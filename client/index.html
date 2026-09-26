@@ -121,13 +121,39 @@
                 </h3>
               </div>
               <div class="stage-tools">
-              <div class="view-switch" role="group" aria-label="Modo de visualização">
-                <button type="button" class="view-button active" data-view="grade" title="Grade de participantes" aria-label="Grade de participantes">▦</button
-                ><button type="button" class="view-button" data-view="destaque" title="Destacar a transmissão" aria-label="Destacar a transmissão">▤</button
-                ><button type="button" class="view-button" data-view="transmissao" title="Só a transmissão" aria-label="Só a transmissão">▣</button>
+                <div
+                  class="view-switch"
+                  role="group"
+                  aria-label="Modo de visualização"
+                >
+                  <button
+                    type="button"
+                    class="view-button active"
+                    data-view="grade"
+                    title="Grade de participantes"
+                    aria-label="Grade de participantes"
+                  >
+                    ▦</button
+                  ><button
+                    type="button"
+                    class="view-button"
+                    data-view="destaque"
+                    title="Destacar a transmissão"
+                    aria-label="Destacar a transmissão"
+                  >
+                    ▤</button
+                  ><button
+                    type="button"
+                    class="view-button"
+                    data-view="transmissao"
+                    title="Só a transmissão"
+                    aria-label="Só a transmissão"
+                  >
+                    ▣
+                  </button>
+                </div>
+                <span class="live-pill"><i></i> ao vivo</span>
               </div>
-              <span class="live-pill"><i></i> ao vivo</span>
-            </div>
             </div>
             <div class="participant-grid" id="participantGrid"></div>
             <div
@@ -166,7 +192,16 @@
                 aria-label="Ligar microfone"
                 aria-pressed="true"
               >
-                <span class="control-icon" id="muteIcon"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="glyph" d="M12 3a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3Z"/><path class="glyph" d="M5 11a7 7 0 0 0 14 0"/><path class="glyph" d="M12 18v3"/><path class="slash" d="M4 4l16 16"/></svg></span>
+                <span class="control-icon" id="muteIcon"
+                  ><svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path
+                      class="glyph"
+                      d="M12 3a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3Z"
+                    />
+                    <path class="glyph" d="M5 11a7 7 0 0 0 14 0" />
+                    <path class="glyph" d="M12 18v3" />
+                    <path class="slash" d="M4 4l16 16" /></svg
+                ></span>
               </button>
               <button
                 class="control-button round"
@@ -175,7 +210,13 @@
                 aria-label="Silenciar tudo"
                 aria-pressed="false"
               >
-                <span class="control-icon" id="deafenIcon"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="glyph" d="M4 14v-2a8 8 0 0 1 16 0v2"/><path class="glyph" d="M4 14h3v6H5a1 1 0 0 1-1-1v-5Z"/><path class="glyph" d="M20 14h-3v6h2a1 1 0 0 0 1-1v-5Z"/><path class="slash" d="M4 4l16 16"/></svg></span>
+                <span class="control-icon" id="deafenIcon"
+                  ><svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path class="glyph" d="M4 14v-2a8 8 0 0 1 16 0v2" />
+                    <path class="glyph" d="M4 14h3v6H5a1 1 0 0 1-1-1v-5Z" />
+                    <path class="glyph" d="M20 14h-3v6h2a1 1 0 0 0 1-1v-5Z" />
+                    <path class="slash" d="M4 4l16 16" /></svg
+                ></span>
               </button>
               <button
                 class="control-button round subtle"
@@ -184,7 +225,14 @@
                 aria-label="Ajustes de áudio"
                 aria-expanded="false"
               >
-                <span class="control-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle class="glyph" cx="12" cy="12" r="3.2"/><path class="glyph" d="M12 2.6v2.6M12 18.8v2.6M2.6 12h2.6M18.8 12h2.6M5.4 5.4l1.9 1.9M16.7 16.7l1.9 1.9M18.6 5.4l-1.9 1.9M7.3 16.7l-1.9 1.9"/></svg></span>
+                <span class="control-icon"
+                  ><svg viewBox="0 0 24 24" aria-hidden="true">
+                    <circle class="glyph" cx="12" cy="12" r="3.2" />
+                    <path
+                      class="glyph"
+                      d="M12 2.6v2.6M12 18.8v2.6M2.6 12h2.6M18.8 12h2.6M5.4 5.4l1.9 1.9M16.7 16.7l1.9 1.9M18.6 5.4l-1.9 1.9M7.3 16.7l-1.9 1.9"
+                    /></svg
+                ></span>
               </button>
             </div>
             <button
@@ -194,7 +242,19 @@
               aria-label="Compartilhar tela e áudio do sistema"
               aria-pressed="false"
             >
-              <span class="control-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect class="glyph" x="3" y="4" width="18" height="12.5" rx="2"/><path class="glyph" d="M8.5 20.5h7M12 16.5v4"/><path class="glyph" d="M12 12.5V7.8m0 0-2 2m2-2 2 2"/></svg></span>
+              <span class="control-icon"
+                ><svg viewBox="0 0 24 24" aria-hidden="true">
+                  <rect
+                    class="glyph"
+                    x="3"
+                    y="4"
+                    width="18"
+                    height="12.5"
+                    rx="2"
+                  />
+                  <path class="glyph" d="M8.5 20.5h7M12 16.5v4" />
+                  <path class="glyph" d="M12 12.5V7.8m0 0-2 2m2-2 2 2" /></svg
+              ></span>
             </button>
             <button
               class="control-button round danger"
@@ -202,7 +262,13 @@
               title="Sair da sala"
               aria-label="Sair da sala"
             >
-              <span class="control-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="glyph" d="M4.2 13.4c4.3-4.2 11.3-4.2 15.6 0l-1.7 2.6-3.2-1.1v-2.3a11 11 0 0 0-5.8 0v2.3l-3.2 1.1-1.7-2.6Z"/></svg></span>
+              <span class="control-icon"
+                ><svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path
+                    class="glyph"
+                    d="M4.2 13.4c4.3-4.2 11.3-4.2 15.6 0l-1.7 2.6-3.2-1.1v-2.3a11 11 0 0 0-5.8 0v2.3l-3.2 1.1-1.7-2.6Z"
+                  /></svg
+              ></span>
             </button>
           </div>
         </footer>
@@ -364,7 +430,9 @@
             <span class="share-switch-track" aria-hidden="true"><i></i></span>
             <span class="share-switch-text">
               <strong>Áudio do sistema</strong>
-              <small id="shareAudioNote">o som do PC vai junto com a tela</small>
+              <small id="shareAudioNote"
+                >o som do PC vai junto com a tela</small
+              >
             </span>
           </label>
           <label class="share-output" id="shareOutputField">
@@ -396,7 +464,9 @@
           <input type="range" id="micGain" min="0" max="200" step="5" />
         </label>
         <label class="panel-slider">
-          <span>Sensibilidade <b id="micSensitivityValue">sempre aberto</b></span>
+          <span
+            >Sensibilidade <b id="micSensitivityValue">sempre aberto</b></span
+          >
           <input type="range" id="micSensitivity" min="0" max="30" step="1" />
           <span class="mic-meter"><i id="micLevel"></i></span>
         </label>
