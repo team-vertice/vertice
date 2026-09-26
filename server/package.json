@@ -1,0 +1,17 @@
+{
+  "name": "vertice-server",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Servidor de sinalização e estáticos do Vértice",
+  "type": "module",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
