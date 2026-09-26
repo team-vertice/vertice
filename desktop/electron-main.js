@@ -1,0 +1,618 @@
+import {
+  app,
+  BrowserWindow,
+  desktopCapturer,
+  dialog,
+  ipcMain,
+  session,
+  shell,
+} from "electron";
+import { createConnection } from "node:net";
+import { readFileSync } from "node:fs";
+import { readFile, writeFile } from "node:fs/promises";
+import { fileURLToPath } from "node:url";
+import { dirname, join } from "node:path";
+import { startVerticeServer } from "../server/server.js";
+import * as systemAudio from "./system-audio.js";
+
+const currentDir = dirname(fileURLToPath(import.meta.url));
+
+const requestedPort = Number(process.env.PORT || 8080);
+
+// Servidor remoto: o app vira só o cliente e não sobe servidor nenhum.
+// Precedência: --server=... > VERTICE_SERVER > config.json do usuário.
+function normalizarServidor(bruto) {
+  try {
+    const url = new URL(String(bruto).trim());
+    if (url.protocol !== "http:" && url.protocol !== "https:") return null;
+    return url.origin;
+  } catch {
+    return null;
+  }
+}
+
+function servidorConfigurado() {
+  const daLinhaDeComando = process.argv
+    .find((arg) => arg.startsWith("--server="))
+    ?.slice("--server=".length);
+  const bruto =
+    daLinhaDeComando || process.env.VERTICE_SERVER || lerConfig()?.server;
+  if (!bruto) return null;
+  const origem = normalizarServidor(bruto);
+  if (!origem)
+    console.error(`[vertice] endereço de servidor inválido: ${bruto}`);
+  return origem;
+}
+
+// "Nunca configurado" é diferente de "escolheu o servidor desta máquina": o
+// segundo grava server: null, e não faz sentido perguntar de novo.
+function precisaConfigurar() {
+  // No Windows quem pergunta é o instalador.
+  if (process.platform === "win32") return false;
+  if (process.env.VERTICE_SMOKE === "1") return false;
+  if (process.env.VERTICE_TEST_SCRIPT && !process.env.VERTICE_SETUP_SCRIPT)
+    return false;
+  if (servidorConfigurado()) return false;
+  return lerConfig() === null;
+}
+
+// Duas origens de configuração: a do usuário (editável a qualquer momento) e a
+// que o instalador do Windows grava com o endereço informado na instalação.
+function arquivosDeConfig() {
+  const arquivos = [join(app.getPath("userData"), "config.json")];
+  if (app.isPackaged)
+    arquivos.push(join(process.resourcesPath, "app-config.json"));
+  return arquivos;
+}
+
+function arquivoDeConfigDoUsuario() {
+  return join(app.getPath("userData"), "config.json");
+}
+
+function lerConfig() {
+  for (const arquivo of arquivosDeConfig()) {
+    try {
+      const conteudo = JSON.parse(readFileSync(arquivo, "utf8"));
+      if (conteudo && typeof conteudo === "object" && "server" in conteudo)
+        return conteudo;
+    } catch {
+      /* arquivo ausente ou inválido: tenta o próximo */
+    }
+  }
+  return null;
+}
+
+// Tela de primeira execução: roda antes de qualquer conexão, carregada de um
+// arquivo local, porque neste ponto ainda não se sabe qual servidor usar.
+let escolhaDeServidor = null;
+// Entre fechar a tela de configuração e abrir a janela principal não existe
+// nenhuma janela; sem esta marca o Electron encerraria o app nesse intervalo.
+let configurando = false;
+
+function abrirConfiguracaoInicial() {
+  configurando = true;
+  return new Promise((resolve) => {
+    const janela = new BrowserWindow({
+      width: 480,
+      height: 620,
+      resizable: false,
+      backgroundColor: "#101312",
+      title: "Vértice",
+      webPreferences: {
+        preload: join(currentDir, "setup-preload.cjs"),
+        contextIsolation: true,
+        nodeIntegration: false,
+        sandbox: true,
+      },
+    });
+    janela.setMenuBarVisibility(false);
+    escolhaDeServidor = { resolve, janela };
+    janela.loadFile(join(currentDir, "setup.html")).then(async () => {
+      if (app.isPackaged || !process.env.VERTICE_SETUP_SCRIPT) return;
+      const roteiro = await readFile(process.env.VERTICE_SETUP_SCRIPT, "utf8");
+      janela.webContents
+        .executeJavaScript(
+          `window.VERTICE_SETUP_URL = ${JSON.stringify(process.env.VERTICE_SETUP_URL || "")};`,
+        )
+        .then(() => janela.webContents.executeJavaScript(roteiro, true))
+        .then((resultado) => console.log(`SETUP ${JSON.stringify(resultado)}`))
+        .catch((error) => console.error("[vertice] roteiro da tela:", error));
+    });
+    janela.on("closed", () => {
+      // Fechar sem escolher significa desistir de abrir o app.
+      if (!escolhaDeServidor) return;
+      escolhaDeServidor = null;
+      resolve(false);
+    });
+  });
+}
+
+async function gravarServidor(bruto) {
+  const origem = bruto === null || bruto === "" ? null : normalizarServidor(bruto);
+  if (bruto && !origem)
+    return { error: "Use um endereço começando com http:// ou https://" };
+  await writeFile(
+    arquivoDeConfigDoUsuario(),
+    `${JSON.stringify({ server: origem }, null, 2)}\n`,
+  );
+  log(origem ? `servidor salvo: ${origem}` : "servidor salvo: desta máquina");
+  return { ok: true, server: origem };
+}
+const secure = Boolean(process.env.HTTPS_KEY && process.env.HTTPS_CERT);
+const isDev =
+  !app.isPackaged ||
+  process.argv.includes("--dev") ||
+  process.env.NODE_ENV === "development";
+const isSmokeTest = process.env.VERTICE_SMOKE === "1";
+
+let server = null;
+let appUrl = "";
+let appOrigin = "";
+let mainWindow = null;
+// Fonte escolhida no seletor do app, lida pelo handler de getDisplayMedia.
+let pendingCapture = null;
+// Fontes da última listagem do seletor: evita uma segunda varredura (lenta) na
+// hora de responder ao getDisplayMedia.
+let cachedSources = [];
+
+// Uma janela por máquina: a segunda execução apenas foca a que já está aberta.
+if (!app.requestSingleInstanceLock()) app.exit(0);
+
+// Chromium só entrega microfone e captura de tela em contexto seguro. Um
+// servidor caseiro em http://ip-da-rede não é considerado seguro, e sem isto o
+// app abriria com o áudio simplesmente inexistente, sem explicação.
+const servidorInseguro = (() => {
+  const configurado = servidorConfigurado();
+  if (!configurado || configurado.startsWith("https://")) return null;
+  if (/^http:\/\/(localhost|127\.0\.0\.1)(:|$)/.test(configurado)) return null;
+  return configurado;
+})();
+
+if (servidorInseguro) {
+  app.commandLine.appendSwitch(
+    "unsafely-treat-insecure-origin-as-secure",
+    servidorInseguro,
+  );
+}
+
+if (process.platform === "linux") {
+  // Captura de tela nativa via portal/PipeWire só vale sob Wayland.
+  if (process.env.WAYLAND_DISPLAY || process.env.XDG_SESSION_TYPE === "wayland") {
+    app.commandLine.appendSwitch("enable-features", "WebRTCPipeWireCapturer");
+    app.commandLine.appendSwitch("ozone-platform-hint", "auto");
+  }
+}
+
+function log(message) {
+  console.log(`[vertice] ${message}`);
+}
+
+function isPortOpen(port) {
+  return new Promise((resolve) => {
+    const socket = createConnection({ host: "127.0.0.1", port });
+    const finish = (value) => {
+      socket.destroy();
+      resolve(value);
+    };
+    socket.setTimeout(1000);
+    socket.once("connect", () => finish(true));
+    socket.once("timeout", () => finish(false));
+    socket.once("error", () => finish(false));
+  });
+}
+
+async function resolveServer() {
+  const remoto = servidorConfigurado();
+  if (remoto) {
+    appUrl = remoto;
+    log(`usando o servidor ${appUrl} (nenhum servidor local será iniciado)`);
+    if (servidorInseguro)
+      console.warn(
+        `[vertice] atenção: ${appUrl} não usa HTTPS. O microfone foi liberado` +
+          " para este endereço, mas a sinalização (inclusive senhas de conta)" +
+          " trafega sem criptografia. Use HTTPS fora da sua rede local.",
+      );
+    return;
+  }
+  // Em desenvolvimento é comum já existir um `pnpm dev:server` rodando: reusa.
+  if (await isPortOpen(requestedPort)) {
+    appUrl = `${secure ? "https" : "http"}://localhost:${requestedPort}`;
+    log(`reaproveitando servidor já ativo em ${appUrl}`);
+    return;
+  }
+  server = await startVerticeServer({
+    port: requestedPort,
+    fallbackToFreePort: true,
+  });
+  appUrl = server.url;
+  log(`servidor em ${appUrl}`);
+}
+
+async function stopServer() {
+  if (!server) return;
+  const closing = server.close();
+  server = null;
+  await closing;
+}
+
+function configureSession() {
+  const media = new Set([
+    "media",
+    "display-capture",
+    "audioCapture",
+    "videoCapture",
+    "clipboard-read",
+    "clipboard-sanitized-write",
+    "fullscreen",
+  ]);
+  // O Chromium manda a origem ora com barra final, ora vazia (com o valor real
+  // em `details`). Comparar a string crua reprovava o próprio app, e sem a
+  // permissão concedida o renderer não enxerga nenhum dispositivo de áudio.
+  const fromApp = (...candidates) => {
+    for (const candidate of candidates) {
+      if (!candidate) continue;
+      try {
+        if (new URL(candidate).origin === appOrigin) return true;
+      } catch {
+        /* valor não é uma URL: tenta o próximo */
+      }
+    }
+    return false;
+  };
+
+  // Microfone, tela e área de transferência liberados só para a própria origem.
+  session.defaultSession.setPermissionRequestHandler(
+    (contents, permission, callback) =>
+      callback(media.has(permission) && fromApp(contents.getURL())),
+  );
+  session.defaultSession.setPermissionCheckHandler(
+    (contents, permission, origin, details) =>
+      media.has(permission) &&
+      fromApp(
+        origin,
+        details?.securityOrigin,
+        details?.embeddingOrigin,
+        details?.requestingUrl,
+        contents?.getURL(),
+      ),
+  );
+
+  session.defaultSession.setDisplayMediaRequestHandler(
+    async (request, callback) => {
+      // Se este callback não for chamado, o getDisplayMedia do renderer fica
+      // pendurado para sempre e o compartilhamento trava sem erro nenhum.
+      log(`captura solicitada (fonte ${pendingCapture?.sourceId || "padrão"})`);
+      let respondido = false;
+      const responder = (resposta) => {
+        if (respondido) return;
+        respondido = true;
+        callback(resposta);
+      };
+      const desistir = setTimeout(() => {
+        console.error("[vertice] não consegui listar as telas a tempo.");
+        responder({});
+      }, 8000);
+      try {
+        const escolhida = cachedSources.find(
+          (item) => item.id === pendingCapture?.sourceId,
+        );
+        const sources = escolhida
+          ? [escolhida]
+          : await desktopCapturer.getSources({
+              types: ["screen", "window"],
+              thumbnailSize: { width: 0, height: 0 },
+            });
+        // O seletor do app já disse o que compartilhar; sem ele, cai na tela principal.
+        const source =
+          sources.find((item) => item.id === pendingCapture?.sourceId) ||
+          sources.find((item) => item.id.startsWith("screen")) ||
+          sources[0];
+        if (!source) return responder({});
+        // Áudio do sistema por loopback existe apenas no Windows; no Linux ele
+        // vem de uma source virtual capturada separadamente pelo renderer.
+        const wantsAudio = pendingCapture
+          ? pendingCapture.withSystemAudio
+          : request.audioRequested;
+        const audio =
+          wantsAudio && process.platform === "win32" ? "loopback" : undefined;
+        log(`captura entregue: ${source.name}${audio ? " com áudio" : ""}`);
+        responder(audio ? { video: source, audio } : { video: source });
+      } catch (error) {
+        console.error("[vertice] captura de tela falhou:", error);
+        responder({});
+      } finally {
+        clearTimeout(desistir);
+      }
+    },
+  );
+}
+
+function fromAppWindow(event) {
+  const url = event.senderFrame?.url || "";
+  try {
+    return new URL(url).origin === appOrigin;
+  } catch {
+    return false;
+  }
+}
+
+function registerBridge() {
+  // Usado pela tela de primeira execução e pelas configurações do app.
+  ipcMain.handle("vertice:definir-servidor", async (evento, bruto) => {
+    // Só a tela de configuração inicial ou a janela do app mudam isto.
+    const daTelaInicial =
+      escolhaDeServidor?.janela?.webContents === evento.sender;
+    if (!daTelaInicial && !fromAppWindow(evento))
+      return { error: "origem não autorizada" };
+    const resultado = await gravarServidor(bruto).catch((error) => ({
+      error: error.message,
+    }));
+    if (resultado.error) return resultado;
+
+    if (escolhaDeServidor) {
+      // Primeira execução: segue o fluxo normal com a escolha feita.
+      const { resolve, janela } = escolhaDeServidor;
+      escolhaDeServidor = null;
+      janela.destroy();
+      resolve(true);
+      return resultado;
+    }
+    // Troca pelas configurações: o endereço só vale a partir do próximo início.
+    app.relaunch();
+    app.exit(0);
+    return resultado;
+  });
+
+  // Só a janela do próprio app fala com estes canais.
+  const guard = (handler) => async (event, payload) => {
+    if (!fromAppWindow(event)) return { error: "origem não autorizada" };
+    try {
+      return await handler(payload);
+    } catch (error) {
+      console.error("[vertice] ponte falhou:", error);
+      return { error: error.message };
+    }
+  };
+
+  ipcMain.handle(
+    "vertice:servidor",
+    guard(async () => ({
+      emUso: appUrl,
+      configurado: lerConfig()?.server ?? null,
+      embutido: !servidorConfigurado(),
+    })),
+  );
+
+  ipcMain.handle(
+    "vertice:sources",
+    guard(async () => {
+      const sources = await desktopCapturer.getSources({
+        types: ["screen", "window"],
+        thumbnailSize: { width: 320, height: 180 },
+        fetchWindowIcons: true,
+      });
+      cachedSources = sources;
+      return {
+        sources: sources.map((source) => ({
+          id: source.id,
+          name: source.name,
+          kind: source.id.startsWith("screen") ? "screen" : "window",
+          thumbnail: source.thumbnail.isEmpty()
+            ? null
+            : source.thumbnail.toDataURL(),
+          icon: source.appIcon?.isEmpty() ? null : source.appIcon?.toDataURL(),
+        })),
+      };
+    }),
+  );
+
+  ipcMain.handle(
+    "vertice:audio-outputs",
+    guard(async () => ({
+      mode: systemAudio.systemAudioMode(),
+      available: await systemAudio.isAvailable(),
+      excludesSelf: await systemAudio.canExcludeSelf(),
+      outputs: await systemAudio.listOutputs(),
+      diagnostico: systemAudio.diagnostico(),
+    })),
+  );
+
+  ipcMain.handle(
+    "vertice:prepare-capture",
+    guard(async ({ sourceId, withSystemAudio, outputId } = {}) => {
+      pendingCapture = { sourceId, withSystemAudio: Boolean(withSystemAudio) };
+      if (!withSystemAudio) {
+        await systemAudio.stop();
+        return {
+          mode: systemAudio.systemAudioMode(),
+          audioLabel: null,
+          excludesSelf: true,
+        };
+      }
+      const started = await systemAudio.start(outputId);
+      return {
+        mode: started.mode,
+        audioLabel: started.label,
+        // Diz ao renderer se a captura já exclui o áudio da própria chamada
+        // ou se ele precisa atenuar para não gerar eco.
+        excludesSelf: Boolean(started.excludesSelf),
+      };
+    }),
+  );
+
+  ipcMain.handle(
+    "vertice:release-capture",
+    guard(async () => {
+      pendingCapture = null;
+      await systemAudio.stop();
+      return { ok: true };
+    }),
+  );
+}
+
+function fail(title, error) {
+  const message = error?.stack || error?.message || String(error);
+  console.error(`[vertice] ${title}: ${message}`);
+  if (isSmokeTest) {
+    app.exit(1);
+    return;
+  }
+  dialog.showErrorBox(title, message);
+  app.exit(1);
+}
+
+async function createWindow() {
+  mainWindow = new BrowserWindow({
+    width: 1280,
+    height: 820,
+    minWidth: 900,
+    minHeight: 620,
+    show: false,
+    backgroundColor: "#101312",
+    title: "Vértice",
+    webPreferences: {
+      preload: join(currentDir, "preload.cjs"),
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: true,
+      autoplayPolicy: "no-user-gesture-required",
+    },
+  });
+
+  mainWindow.once("ready-to-show", () => {
+    mainWindow.show();
+    if (isDev) mainWindow.webContents.openDevTools({ mode: "detach" });
+  });
+  mainWindow.on("closed", () => {
+    mainWindow = null;
+  });
+  // Links externos (convites, docs) abrem no navegador, não em janelas órfãs.
+  mainWindow.webContents.setWindowOpenHandler(({ url }) => {
+    if (url.startsWith("http")) shell.openExternal(url);
+    return { action: "deny" };
+  });
+  mainWindow.webContents.on(
+    "did-fail-load",
+    (_event, code, description, url, isMainFrame) => {
+      if (!isMainFrame || code === -3) return;
+      fail("Vértice não carregou", `${description} (${code}) ao abrir ${url}`);
+    },
+  );
+  mainWindow.webContents.on("render-process-gone", (_event, details) =>
+    console.error("[vertice] renderer encerrou:", details.reason),
+  );
+  // Em desenvolvimento, erro na página aparece no terminal: sem isso um
+  // problema no renderer fica invisível para quem está depurando.
+  if (!app.isPackaged)
+    mainWindow.webContents.on("console-message", (...args) => {
+      // A assinatura mudou entre versões do Electron: aceita as duas.
+      const evento = args[0];
+      const nivel = typeof evento === "object" ? evento.level : args[1];
+      const texto = typeof evento === "object" ? evento.message : args[2];
+      if (nivel === "error" || nivel === "warning" || nivel >= 2)
+        console.error(`[página] ${texto}`);
+    });
+
+  await mainWindow.loadURL(appUrl);
+  log("janela pronta");
+  await runDevHooks();
+  if (isSmokeTest) {
+    await Promise.allSettled([stopServer(), systemAudio.stop()]);
+    app.exit(0);
+  }
+}
+
+// Ganchos usados pelos scripts de teste (`pnpm shot`, `pnpm test:audio`).
+// Nunca ativos no app empacotado: rodar JS arbitrário vindo do ambiente só faz
+// sentido na máquina de quem desenvolve.
+async function runDevHooks() {
+  if (app.isPackaged) return;
+  const scriptPath = process.env.VERTICE_TEST_SCRIPT;
+  if (scriptPath) {
+    const source = await readFile(scriptPath, "utf8");
+    try {
+      const result = await mainWindow.webContents.executeJavaScript(
+        source,
+        true,
+      );
+      console.log(`RESULTADO ${JSON.stringify(result)}`);
+    } catch (error) {
+      console.error(`RESULTADO ${JSON.stringify({ error: error.message })}`);
+      app.exit(1);
+      return;
+    }
+  }
+  const shotDir = process.env.VERTICE_SHOT;
+  if (shotDir) {
+    for (const size of (process.env.VERTICE_SHOT_SIZES || "1280x820,900x620")
+      .split(",")
+      .map((pair) => pair.split("x").map(Number))) {
+      mainWindow.setContentSize(size[0], size[1]);
+      await new Promise((resolve) => setTimeout(resolve, 900));
+      const image = await mainWindow.webContents.capturePage();
+      const file = join(shotDir, `vertice-${size[0]}x${size[1]}.png`);
+      await writeFile(file, image.toPNG());
+      log(`captura salva em ${file}`);
+    }
+  }
+  // O teste de chamada precisa que este app continue vivo enquanto o segundo
+  // cliente conecta; quem o iniciou encerra o processo no fim.
+  if ((scriptPath || shotDir) && process.env.VERTICE_TEST_KEEPALIVE !== "1") {
+    // `app.exit` não dispara before-quit: desmontar o áudio aqui evita deixar
+    // sink e source virtuais carregados no servidor de som.
+    await Promise.allSettled([stopServer(), systemAudio.stop()]);
+    app.exit(0);
+  }
+}
+
+// Certificado self-signed em localhost é aceito; qualquer outro host não.
+app.on("certificate-error", (event, _contents, url, _error, _cert, callback) => {
+  const isLocal =
+    url.startsWith(appUrl) && /^https:\/\/(localhost|127\.0\.0\.1)/.test(appUrl);
+  if (!isLocal) return callback(false);
+  event.preventDefault();
+  callback(true);
+});
+
+app.on("second-instance", () => {
+  if (!mainWindow) return;
+  if (mainWindow.isMinimized()) mainWindow.restore();
+  mainWindow.focus();
+});
+
+app.whenReady().then(async () => {
+  try {
+    registerBridge();
+    if (precisaConfigurar() && !(await abrirConfiguracaoInicial())) {
+      app.exit(0);
+      return;
+    }
+    await resolveServer();
+    appOrigin = new URL(appUrl).origin;
+    configureSession();
+    await createWindow();
+    configurando = false;
+  } catch (error) {
+    configurando = false;
+    fail("Falha ao iniciar o Vértice", error);
+  }
+
+  app.on("activate", async () => {
+    if (BrowserWindow.getAllWindows().length === 0) await createWindow();
+  });
+});
+
+app.on("window-all-closed", () => {
+  if (configurando) return;
+  if (process.platform !== "darwin") app.quit();
+});
+
+app.on("before-quit", (event) => {
+  if (!server && !systemAudio.isRunning()) return;
+  event.preventDefault();
+  Promise.allSettled([stopServer(), systemAudio.stop()]).then(() => app.quit());
+});
+
+process.on("unhandledRejection", (error) =>
+  fail("Erro inesperado no Vértice", error),
+);
