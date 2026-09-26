@@ -1,0 +1,8 @@
+{
+  "name": "vertice-client-structured",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check": "node --check index.js"
+  }
+}
