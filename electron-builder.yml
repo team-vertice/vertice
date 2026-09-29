@@ -1,0 +1,25 @@
+appId: com.vertice.voice
+productName: Vértice
+files:
+  - desktop/
+  - server/server.js
+  - client/dist/
+  - package.json
+asar: true
+linux:
+  executableName: vertice
+  syncDesktopName: true
+  target:
+    - AppImage
+    - deb
+  category: AudioVideo
+  artifactName: "${productName}-${version}-${arch}.${ext}"
+win:
+  target:
+    - nsis
+  artifactName: "${productName}-Setup-${version}.${ext}"
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+  # Página que pergunta o endereço do servidor durante a instalação.
+  include: build/installer.nsh
