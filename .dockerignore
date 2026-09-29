@@ -1,0 +1,9 @@
+node_modules
+/dist
+desktop
+scripts
+build
+docs
+.env
+*.key
+*.crt

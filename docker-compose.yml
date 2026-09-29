@@ -1,0 +1,61 @@
+# Pilha do Vértice: o servidor e, junto, o TURN que faz a chamada funcionar
+# entre redes restritas. Em produção, coloque um proxy reverso com TLS na
+# frente do servidor (ver README): o navegador só libera microfone e tela em
+# HTTPS.
+#
+# Antes de subir, defina no mínimo:
+#   VERTICE_HOST   endereço público que os clientes usam (host ou IP)
+#   TURN_PASSWORD  senha do TURN
+#
+# O TURN é anunciado aos navegadores com VERTICE_HOST, e não com um nome de
+# serviço do Docker: quem precisa alcançá-lo é o navegador de cada pessoa, de
+# fora desta máquina.
+services:
+  vertice:
+    build:
+      context: .
+    image: vertice-server
+    restart: unless-stopped
+    ports:
+      - "${VERTICE_PORT:-8080}:8080"
+    environment:
+      PORT: 8080
+      TURN_URL: turn:${VERTICE_HOST:-vertice.devcesar.com}:3478
+      TURN_USER: ${TURN_USER:-vertice}
+      TURN_PASSWORD: ${TURN_PASSWORD:-UThHrovagtopbQ5FREw8}
+      # Substitui as três variáveis acima quando você quer controlar a lista
+      # inteira de servidores ICE.
+      # ICE_SERVERS_JSON: '[{"urls":["stun:stun.l.google.com:19302"]}]'
+    depends_on:
+      - turn
+
+  # O coturn roda através de um shell de propósito: só assim o endereço externo
+  # pode ser descoberto na partida. Passado como lista de argumentos, ele
+  # receberia o texto "$(detect-external-ip)" literal e o recusaria com
+  # "Unknown argument".
+  #
+  # network_mode: host porque o TURN precisa das portas de mídia reais; mapear
+  # a faixa 49160-49200 pelo bridge do Docker é lento e frágil.
+  turn:
+    image: coturn/coturn:4.6
+    restart: unless-stopped
+    network_mode: host
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - >
+        exec turnserver
+        -n
+        --log-file=stdout
+        --realm=${TURN_REALM:-vertice.local}
+        --server-name=${TURN_REALM:-vertice.local}
+        --listening-port=3478
+        --min-port=49160
+        --max-port=49200
+        --fingerprint
+        --lt-cred-mech
+        --user=${TURN_USER:-vertice}:${TURN_PASSWORD:-UThHrovagtopbQ5FREw8}
+        --no-cli
+        --no-multicast-peers
+        --external-ip=${TURN_EXTERNAL_IP:-$$(detect-external-ip)}
+        --no-tls
+        --no-dtls
