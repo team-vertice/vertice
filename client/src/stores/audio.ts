@@ -1,0 +1,134 @@
+// Ajustes de áudio. Todos locais, exceto o ganho do microfone — que muda o que
+// os outros ouvem e por isso fica numa seção separada da interface.
+import { create } from "zustand";
+import { ARMAZENAMENTO, PADROES } from "@/config";
+import type {
+  PreferenciasDoMicrofone,
+  VolumesDoParticipante,
+} from "@/types/domain";
+
+function lerJson<T>(chave: string, padrao: T): T {
+  try {
+    const bruto = localStorage.getItem(chave);
+    return bruto ? ({ ...padrao, ...JSON.parse(bruto) } as T) : padrao;
+  } catch {
+    return padrao;
+  }
+}
+
+function lerNumero(chave: string, padrao: number): number {
+  const bruto = Number(localStorage.getItem(chave));
+  return Number.isFinite(bruto) && localStorage.getItem(chave) !== null
+    ? bruto
+    : padrao;
+}
+
+function guardar(chave: string, valor: unknown): void {
+  try {
+    localStorage.setItem(
+      chave,
+      typeof valor === "string" ? valor : JSON.stringify(valor),
+    );
+  } catch {
+    /* modo privado: vale só para esta sessão */
+  }
+}
+
+/**
+ * Limiar do portão do microfone, em amplitude de 0 a 1 — não a posição do
+ * controle. Uma versão anterior gravou aqui o valor cru do controle (0 a 30),
+ * que como amplitude manteria o microfone sempre fechado; acima de 1 é
+ * impossível, então é leitura antiga e volta para a escala certa.
+ */
+function lerSensibilidade(): number {
+  const guardado = lerNumero(ARMAZENAMENTO.sensibilidade, 0);
+  return Math.min(1, Math.max(0, guardado > 1 ? guardado / 100 : guardado));
+}
+
+interface EstadoDoAudio {
+  mudo: boolean;
+  surdo: boolean;
+  microfoneAntesDaSurdez: boolean;
+  volumeGeral: number;
+  ganhoDoMicrofone: number;
+  sensibilidade: number;
+  preferenciasDoMicrofone: PreferenciasDoMicrofone;
+  /** Volumes guardados por NOME: o id muda a cada conexão. */
+  volumes: Record<string, VolumesDoParticipante>;
+  avisosSonoros: boolean;
+  protecaoExtra: boolean;
+
+  definirMudo: (mudo: boolean) => void;
+  definirSurdo: (surdo: boolean, microfoneAntes?: boolean) => void;
+  definirVolumeGeral: (valor: number) => void;
+  definirGanhoDoMicrofone: (valor: number) => void;
+  definirSensibilidade: (valor: number) => void;
+  definirPreferencias: (mudanca: Partial<PreferenciasDoMicrofone>) => void;
+  volumesDe: (nome: string) => VolumesDoParticipante;
+  ajustarVolume: (nome: string, mudanca: Partial<VolumesDoParticipante>) => void;
+  definirAvisosSonoros: (ativo: boolean) => void;
+  definirProtecaoExtra: (ativo: boolean) => void;
+}
+
+export const useAudio = create<EstadoDoAudio>((set, get) => ({
+  mudo: true,
+  surdo: false,
+  microfoneAntesDaSurdez: true,
+  volumeGeral: lerNumero(ARMAZENAMENTO.volumeGeral, 1),
+  ganhoDoMicrofone: lerNumero(ARMAZENAMENTO.ganhoDoMicrofone, 1),
+  sensibilidade: lerSensibilidade(),
+  preferenciasDoMicrofone: lerJson(ARMAZENAMENTO.microfone, {
+    ...PADROES.microfone,
+  }),
+  volumes: lerJson<Record<string, VolumesDoParticipante>>(
+    ARMAZENAMENTO.volumes,
+    {},
+  ),
+  avisosSonoros: localStorage.getItem(ARMAZENAMENTO.avisosSonoros) !== "0",
+  protecaoExtra: localStorage.getItem(ARMAZENAMENTO.protecaoDeRetorno) === "1",
+
+  definirMudo: (mudo) => set({ mudo }),
+  definirSurdo: (surdo, microfoneAntes) =>
+    set((estado) => ({
+      surdo,
+      microfoneAntesDaSurdez: microfoneAntes ?? estado.microfoneAntesDaSurdez,
+    })),
+  definirVolumeGeral: (volumeGeral) => {
+    guardar(ARMAZENAMENTO.volumeGeral, String(volumeGeral));
+    set({ volumeGeral });
+  },
+  definirGanhoDoMicrofone: (ganhoDoMicrofone) => {
+    guardar(ARMAZENAMENTO.ganhoDoMicrofone, String(ganhoDoMicrofone));
+    set({ ganhoDoMicrofone });
+  },
+  definirSensibilidade: (sensibilidade) => {
+    guardar(ARMAZENAMENTO.sensibilidade, String(sensibilidade));
+    set({ sensibilidade });
+  },
+  definirPreferencias: (mudanca) =>
+    set((estado) => {
+      const preferenciasDoMicrofone = {
+        ...estado.preferenciasDoMicrofone,
+        ...mudanca,
+      };
+      guardar(ARMAZENAMENTO.microfone, preferenciasDoMicrofone);
+      return { preferenciasDoMicrofone };
+    }),
+  volumesDe: (nome) =>
+    get().volumes[nome] ?? { ...PADROES.volumes },
+  ajustarVolume: (nome, mudanca) =>
+    set((estado) => {
+      const atual = estado.volumes[nome] ?? { ...PADROES.volumes };
+      const volumes = { ...estado.volumes, [nome]: { ...atual, ...mudanca } };
+      guardar(ARMAZENAMENTO.volumes, volumes);
+      return { volumes };
+    }),
+  definirAvisosSonoros: (avisosSonoros) => {
+    guardar(ARMAZENAMENTO.avisosSonoros, avisosSonoros ? "1" : "0");
+    set({ avisosSonoros });
+  },
+  definirProtecaoExtra: (protecaoExtra) => {
+    guardar(ARMAZENAMENTO.protecaoDeRetorno, protecaoExtra ? "1" : "0");
+    set({ protecaoExtra });
+  },
+}));

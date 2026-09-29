@@ -93,7 +93,9 @@ class MixMinus extends AudioWorkletProcessor {
         this.atrasoAlvo = this.atraso;
         this.ganhoAlvo =
           atual.ganho > 0.02 && atual.ganho < 4 ? atual.ganho : 0;
-        this.estimativasBoas = this.ganhoAlvo ? this.estimativasBoas + 1 : 0;
+        this.estimativasBoas = this.ganhoAlvo
+          ? Math.min(this.estimativasBoas + 1, 8)
+          : Math.max(this.estimativasBoas - 1, 0);
         return;
       }
     }
@@ -185,7 +187,9 @@ class MixMinus extends AudioWorkletProcessor {
     const ganhoRazoavel = melhorGanho > 0.02 && melhorGanho < 4;
     this.atrasoAlvo = melhorAtraso;
     this.ganhoAlvo = ajudou && ganhoRazoavel ? melhorGanho : 0;
-    this.estimativasBoas = this.ganhoAlvo ? this.estimativasBoas + 1 : 0;
+    this.estimativasBoas = this.ganhoAlvo
+      ? Math.min(this.estimativasBoas + 1, 8)
+      : Math.max(this.estimativasBoas - 1, 0);
   }
 
   process(entradas, saidas) {

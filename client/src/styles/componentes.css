@@ -1,0 +1,296 @@
+/* Estilos dos componentes de base novos. O resto do visual vem de base.css,
+   que é a folha original do projeto — a migração trocou o motor, não o design. */
+
+.botao {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 8px 14px;
+  background: var(--panel-soft);
+  color: var(--ink);
+  transition: border-color 0.16s ease, background 0.16s ease;
+}
+.botao:hover:not(:disabled) {
+  border-color: rgba(199, 242, 119, 0.4);
+}
+.botao:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.botao--primario {
+  background: var(--lime);
+  border-color: transparent;
+  color: #10130f;
+  font-weight: 600;
+}
+.botao--perigo {
+  color: var(--coral);
+  border-color: rgba(239, 128, 107, 0.4);
+}
+.botao--icone {
+  padding: 8px;
+  border-radius: 50%;
+}
+.botao.is-ativo {
+  border-color: var(--lime);
+  color: var(--lime);
+}
+
+.modal-fundo {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgba(8, 10, 9, 0.72);
+  z-index: 40;
+}
+.modal__cabecalho {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.modal__cabecalho h2 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+.modal__fechar {
+  background: none;
+  border: 0;
+  color: var(--muted);
+  font-size: 1.1rem;
+}
+.modal__corpo {
+  margin-top: 14px;
+}
+.modal__rodape {
+  margin-top: 18px;
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.painel__titulo {
+  margin: 0 0 4px;
+  font-size: 0.82rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.painel__descricao {
+  margin: 0 0 12px;
+  font-size: 0.82rem;
+  color: var(--faint);
+}
+
+.slider {
+  display: block;
+  margin-bottom: 14px;
+}
+.slider__rotulo {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.85rem;
+  margin-bottom: 6px;
+}
+.slider__valor {
+  color: var(--lime);
+}
+.slider input {
+  width: 100%;
+}
+
+.interruptor {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  margin-bottom: 10px;
+  font-size: 0.88rem;
+}
+.interruptor__texto small {
+  display: block;
+  color: var(--faint);
+  font-size: 0.76rem;
+}
+
+/* Listagens vazias, que no app antigo simplesmente não existiam no HTML. */
+.room-empty,
+.share-empty {
+  color: var(--faint);
+  font-size: 0.84rem;
+  padding: 10px 12px;
+  margin: 0;
+}
+.participant.is-failed {
+  border-color: rgba(239, 128, 107, 0.45);
+}
+
+/* Prévia do próprio compartilhamento: mesma caixa dos vídeos recebidos, com
+   uma marca discreta para não ser confundida com a transmissão de outra pessoa. */
+.remote-media-card.is-previa .media-name {
+  color: var(--lime);
+}
+/* Na grade a prévia é só conferência: em tamanho cheio ela empurraria os
+   participantes para fora da tela. Nos modos de vídeo ela acompanha os demais. */
+body.view-grade .remote-media-card.is-previa {
+  max-width: 420px;
+}
+.previa-pausada {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  display: grid;
+  place-content: center;
+  padding: 12px;
+  text-align: center;
+  font-size: 12px;
+  color: var(--faint);
+  background: var(--panel);
+}
+
+/* Cadeado das salas com senha: acompanha o nome sem empurrar a contagem. */
+.room-lock {
+  margin-left: 6px;
+  font-style: normal;
+  font-size: 0.72em;
+  opacity: 0.75;
+}
+
+/* Medidor de tempo de resposta, ao lado do nome. O ponto colorido carrega a
+   informação de longe; o número, de perto. */
+.ping {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 4px;
+  margin-left: 8px;
+  font-variant-numeric: tabular-nums;
+  /* A barra lateral é estreita: sem isto o número cai sozinho para a linha de
+     baixo e parece desgarrado do nome. */
+  white-space: nowrap;
+}
+.ping i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.ping--boa {
+  color: var(--lime);
+}
+.ping--media {
+  color: var(--yellow);
+}
+.ping--ruim {
+  color: var(--coral);
+}
+.ping--sem-medida {
+  color: var(--faint);
+}
+/* Sem conexão, o último número medido não vale mais: fica apagado em vez de
+   mentir que está tudo bem. */
+.ping.is-parada {
+  opacity: 0.4;
+}
+
+/* ---- telefone ---- */
+
+/* Painel flutuante mais alto que a tela: no telefone deitado ele passava do
+   rodapé e a parte de baixo ficava inalcançável. Agora ele para na borda e
+   rola por dentro. */
+.floating-panel {
+  max-height: calc(100dvh - 24px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+@media (max-height: 560px) and (max-width: 1000px) {
+  /* A barra lateral vira uma faixa de ícones, mas criar sala é ação principal:
+     some o rótulo, não o botão. */
+  .sidebar-section-heading {
+    display: flex;
+    justify-content: center;
+    padding: 0;
+    margin-bottom: 8px;
+  }
+  .sidebar-section-heading span {
+    display: none;
+  }
+
+  /* Do medidor sobra o ponto colorido, que é o que se lê de relance; o número
+     não caberia na faixa. */
+  .profile-row .ping {
+    display: inline-flex;
+    margin: 0;
+    font-size: 0;
+    gap: 0;
+  }
+  .profile-row .ping i {
+    width: 7px;
+    height: 7px;
+  }
+  .profile-row {
+    flex-direction: column;
+    gap: 6px;
+  }
+}
+
+/* ---- barras de rolagem ----
+   O padrão do sistema entra claro e largo no meio de uma interface escura, e
+   rouba atenção de tudo. Aqui elas ficam finas, translúcidas e só ganham cor
+   quando o ponteiro chega perto.
+
+   As duas formas convivem de propósito: as propriedades padrão valem em
+   navegadores recentes, e o seletor -webkit- cobre as versões que ainda não as
+   entendem. */
+:root {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(199, 242, 119, 0.24) transparent;
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(199, 242, 119, 0.22);
+  border: 3px solid transparent;
+  border-radius: 100px;
+  /* O recorte deixa a alça estreita sem encolher a área de agarrar. */
+  background-clip: content-box;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(199, 242, 119, 0.45);
+  background-clip: content-box;
+}
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+/* A faixa de salas no telefone rola com o dedo: a barra ali é só ruído. */
+@media (max-width: 720px) {
+  .room-list {
+    scrollbar-width: none;
+  }
+  .room-list::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* No telefone o aviso desce para perto dos controles: no topo ele cobria a
+   faixa de salas, que é justamente onde o dedo está. */
+@media (max-width: 720px) {
+  .toast {
+    top: auto;
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 84px);
+    left: 16px;
+    right: 16px;
+    max-width: none;
+    transform: translateY(8px);
+  }
+  .toast.visible {
+    transform: translateY(0);
+  }
+}

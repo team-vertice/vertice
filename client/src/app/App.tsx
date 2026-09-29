@@ -1,0 +1,113 @@
+import { useCallback, useEffect, useState } from "react";
+import { Aviso } from "@/components/Aviso";
+import { AvisoDeIncompatibilidade } from "@/features/auth/AvisoDeIncompatibilidade";
+import { EntradaModal } from "@/features/auth/EntradaModal";
+import { PainelDeAudio } from "@/features/audio/PainelDeAudio";
+import { PainelDeVolume, type AlvoDoVolume } from "@/features/audio/PainelDeVolume";
+import { ControlesDaChamada } from "@/features/call/ControlesDaChamada";
+import { PalcoDeVoz } from "@/features/call/PalcoDeVoz";
+import { Topo } from "@/features/call/Topo";
+import { BarraLateral } from "@/features/rooms/BarraLateral";
+import { CriarSalaModal } from "@/features/rooms/CriarSalaModal";
+import { SenhaDaSalaModal } from "@/features/rooms/SenhaDaSalaModal";
+import { SeletorDeTela } from "@/features/screenshare/SeletorDeTela";
+import { entrarNaSala, iniciar } from "@/lib/runtime";
+import { useChamada } from "@/stores/chamada";
+import { useClassesDoCorpo } from "./useClassesDoCorpo";
+
+export function App() {
+  const [aviso, setAviso] = useState<string | null>(null);
+  const [ancoraDosAjustes, setAncoraDosAjustes] = useState<DOMRect | null>(null);
+  const [contaAberta, setContaAberta] = useState(false);
+  const [criandoSala, setCriandoSala] = useState(false);
+  const [alvoDoVolume, setAlvoDoVolume] = useState<AlvoDoVolume | null>(null);
+  const sala = useChamada((estado) => estado.sala);
+  const autenticado = useChamada((estado) => estado.autenticado);
+
+  useClassesDoCorpo();
+
+  const avisar = useCallback((mensagem: string) => setAviso(mensagem), []);
+
+  useEffect(() => {
+    iniciar(avisar);
+  }, [avisar]);
+
+  // Um link de convite entra direto na sala assim que a sessão é aceita.
+  useEffect(() => {
+    if (!autenticado) return;
+    const codigo = new URLSearchParams(location.search).get("sala");
+    if (codigo) entrarNaSala(codigo.toUpperCase());
+  }, [autenticado]);
+
+  const abrirVolume = useCallback(
+    (peerId: string, nome: string, ancora: DOMRect) =>
+      setAlvoDoVolume({ peerId, nome, ancora }),
+    [],
+  );
+
+  // Abrir um painel fecha o outro: dois flutuantes ao mesmo tempo se cobrem.
+  const alternarAjustes = useCallback((ancora: DOMRect) => {
+    setAlvoDoVolume(null);
+    setAncoraDosAjustes((atual) => (atual ? null : ancora));
+  }, []);
+
+  return (
+    <>
+      <div className="app-shell">
+        <BarraLateral
+          aoAbrirConta={() => setContaAberta(true)}
+          aoCriarSala={() => setCriandoSala(true)}
+        />
+
+        <main className="main-content">
+          <Topo aoAvisar={avisar} />
+
+          <section className="content-scroll">
+            <div className="welcome-block">
+              <span className="eyebrow">sala de voz</span>
+              <h2>Encontre seu ritmo.</h2>
+              <p>Entre por código. Áudio e tela ficam sob seu controle.</p>
+            </div>
+
+            {sala ? (
+              <PalcoDeVoz aoAbrirVolume={abrirVolume} />
+            ) : (
+              <section className="room-notes" data-testid="sem-sala">
+                <div className="note-icon">◌</div>
+                <div>
+                  <strong>Escolha uma sala para começar.</strong>
+                  <p>Crie uma nova ou entre com um código na barra lateral.</p>
+                </div>
+              </section>
+            )}
+
+            <section className="room-notes">
+              <div className="note-icon">◌</div>
+              <div>
+                <strong>Um espaço para ouvir.</strong>
+                <p>
+                  Ao compartilhar a tela você escolhe a fonte e se o áudio do sistema
+                  vai junto.
+                </p>
+              </div>
+            </section>
+          </section>
+
+          <ControlesDaChamada
+            ajustesAbertos={Boolean(ancoraDosAjustes)}
+            aoAlternarAjustes={alternarAjustes}
+          />
+        </main>
+      </div>
+
+      <Aviso mensagem={aviso} aoExpirar={() => setAviso(null)} />
+      <AvisoDeIncompatibilidade />
+      <EntradaModal aberto={contaAberta} aoFechar={() => setContaAberta(false)} />
+      <SeletorDeTela />
+      <CriarSalaModal aberto={criandoSala} aoFechar={() => setCriandoSala(false)} />
+      <SenhaDaSalaModal />
+      <PainelDeAudio ancora={ancoraDosAjustes} aoFechar={() => setAncoraDosAjustes(null)} />
+      <PainelDeVolume alvo={alvoDoVolume} aoFechar={() => setAlvoDoVolume(null)} />
+    </>
+  );
+}

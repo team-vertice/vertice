@@ -1634,3 +1634,12 @@ body.tem-transmissao.view-transmissao .remote-media-card {
     scrollbar-width: thin;
   }
 }
+
+/* Participante sem conexão: o cartão precisa contar isso, senão a pessoa só
+   percebe que "não ouve fulano" e não sabe por quê. */
+.participant.com-problema {
+  border-color: rgba(239, 128, 107, 0.45);
+}
+.participant.com-problema .participant-state {
+  color: var(--coral);
+}

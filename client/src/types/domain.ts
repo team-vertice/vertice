@@ -1,0 +1,52 @@
+// Tipos do domínio da interface: o que a tela mostra e o que o usuário ajusta.
+
+export type TipoDeCanal = "voz" | "transmissao";
+
+export interface Participante {
+  id: string;
+  nome: string;
+  conta: boolean;
+  mudo: boolean;
+  compartilhando: boolean;
+  surdo: boolean;
+  /** Estado da conexão P2P; "failed" é o que explica "não ouço fulano". */
+  conexao?: RTCPeerConnectionState;
+}
+
+export interface VolumesDoParticipante {
+  voz: number;
+  transmissao: number;
+  silenciado: boolean;
+}
+
+export interface PreferenciasDoMicrofone {
+  noiseSuppression: boolean;
+  echoCancellation: boolean;
+  autoGainControl: boolean;
+}
+
+export interface Qualidade {
+  /** 0 = resolução nativa da tela. */
+  altura: number;
+  fps: number;
+  /** bits por segundo do som da transmissão. */
+  audio: number;
+}
+
+export type ModoDeVisualizacao = "grade" | "destaque" | "transmissao";
+
+export interface FonteDeCaptura {
+  id: string;
+  name: string;
+  kind: "screen" | "window";
+  thumbnail: string | null;
+  icon: string | null;
+}
+
+export interface SaidaDeAudio {
+  id: string;
+  name: string;
+  isDefault: boolean;
+}
+
+export type AvisoSonoro = "entrou" | "saiu" | "microfone" | "surdez" | "tela";

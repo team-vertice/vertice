@@ -1,0 +1,44 @@
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { CriarSalaModal } from "./CriarSalaModal";
+
+vi.mock("@/lib/runtime", () => ({ criarSala: vi.fn() }));
+const runtime = await import("@/lib/runtime");
+
+describe("criação de sala", () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it("cria sem senha quando não se pede senha", async () => {
+    render(<CriarSalaModal aberto aoFechar={() => {}} />);
+    await userEvent.click(screen.getByTestId("confirmar-nova-sala"));
+    expect(runtime.criarSala).toHaveBeenCalledWith(undefined, undefined);
+  });
+
+  it("o campo de senha só aparece quando pedido", async () => {
+    render(<CriarSalaModal aberto aoFechar={() => {}} />);
+    expect(screen.queryByTestId("senha-da-nova-sala")).not.toBeInTheDocument();
+    await userEvent.click(screen.getByTestId("sala-com-senha"));
+    expect(screen.getByTestId("senha-da-nova-sala")).toBeInTheDocument();
+  });
+
+  it("não cria sala com senha curta demais", async () => {
+    render(<CriarSalaModal aberto aoFechar={() => {}} />);
+    await userEvent.click(screen.getByTestId("sala-com-senha"));
+    await userEvent.type(screen.getByTestId("senha-da-nova-sala"), "abc");
+    expect(screen.getByTestId("confirmar-nova-sala")).toBeDisabled();
+    expect(screen.getByTestId("senha-curta")).toBeInTheDocument();
+    expect(runtime.criarSala).not.toHaveBeenCalled();
+  });
+
+  it("leva código e senha para o servidor", async () => {
+    const aoFechar = vi.fn();
+    render(<CriarSalaModal aberto aoFechar={aoFechar} />);
+    await userEvent.type(screen.getByTestId("codigo-da-nova-sala"), "ensaio");
+    await userEvent.click(screen.getByTestId("sala-com-senha"));
+    await userEvent.type(screen.getByTestId("senha-da-nova-sala"), "segredo");
+    await userEvent.click(screen.getByTestId("confirmar-nova-sala"));
+    expect(runtime.criarSala).toHaveBeenCalledWith("ensaio", "segredo");
+    expect(aoFechar).toHaveBeenCalled();
+  });
+});

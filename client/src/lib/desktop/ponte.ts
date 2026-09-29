@@ -1,0 +1,58 @@
+// Ponte com o processo principal do Electron (desktop/preload.cjs). No
+// navegador ela não existe, e é essa ausência que decide entre o seletor
+// próprio de tela e o nativo do Chrome.
+import type { FonteDeCaptura, SaidaDeAudio } from "@/types/domain";
+
+interface RespostaDeFontes {
+  sources?: FonteDeCaptura[];
+  error?: string;
+}
+
+interface RespostaDeSaidas {
+  mode?: "loopback" | "virtual-source" | "unsupported";
+  available?: boolean;
+  excludesSelf?: boolean;
+  outputs?: SaidaDeAudio[];
+  diagnostico?: DiagnosticoDeAudio;
+  error?: string;
+}
+
+export interface DiagnosticoDeAudio {
+  modo: "exclusao" | "portao" | "desconhecido";
+  espelhados?: string[];
+  ignorados?: string[];
+}
+
+interface RespostaDePreparo {
+  mode?: string;
+  audioLabel?: string | null;
+  excludesSelf?: boolean;
+  error?: string;
+}
+
+export interface PonteDoDesktop {
+  desktop: true;
+  platform: NodeJS.Platform;
+  listSources(): Promise<RespostaDeFontes>;
+  listAudioOutputs(): Promise<RespostaDeSaidas>;
+  prepareCapture(opcoes: {
+    sourceId: string;
+    withSystemAudio: boolean;
+    outputId?: string | null;
+  }): Promise<RespostaDePreparo>;
+  releaseCapture(): Promise<unknown>;
+  servidor(): Promise<{ emUso: string; configurado: string | null; embutido: boolean; error?: string }>;
+  definirServidor(endereco: string | null): Promise<{ ok?: boolean; error?: string }>;
+}
+
+declare global {
+  interface Window {
+    vertice?: PonteDoDesktop;
+  }
+}
+
+export function obterPonte(): PonteDoDesktop | null {
+  return window.vertice?.desktop ? window.vertice : null;
+}
+
+export const noWindows = (): boolean => obterPonte()?.platform === "win32";
