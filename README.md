@@ -1,0 +1,561 @@
+# Vértice
+
+Salas de voz com React, servidor Node.js e WebRTC. O servidor é independente do
+cliente: você hospeda o servidor em uma máquina e as pessoas entram pelo
+navegador ou pelo app desktop.
+
+```
+client/     front-end React + TypeScript (Vite); a build sai em client/dist
+server/     sinalização WebSocket + entrega do cliente — é isto que você hospeda
+desktop/    embalagem Electron: captura de tela, áudio do sistema, janela
+scripts/    testes automatizados e utilitários de desenvolvimento
+```
+
+Dentro de `client/src`, a organização segue o padrão Bulletproof React:
+
+```
+app/         composição da tela
+features/    auth, rooms, call, audio, screenshare — cada uma com seus componentes
+components/  peças de base reutilizáveis (modal, aviso, slider, botão)
+stores/      estado da interface (Zustand): chamada, áudio, transmissão
+lib/         o que não é interface: sinalização, WebRTC, grafo de áudio, ponte
+config/      números e chaves de armazenamento
+```
+
+`lib/runtime.ts` é o único ponto que conhece todas as peças: as features chamam
+as ações dele e leem as stores, nunca o WebRTC direto.
+
+O cliente é o mesmo nos dois caminhos. No app desktop ele ganha a ponte de
+captura (`desktop/preload.cjs`), que habilita o seletor de tela próprio e o
+áudio do sistema; no navegador, esses recursos caem no seletor nativo.
+
+## Executar
+
+O projeto usa pnpm (há um `pnpm-lock.yaml`), mas npm também funciona.
+
+```bash
+pnpm install
+pnpm dev          # app desktop com servidor embutido, em modo desenvolvimento
+```
+
+Só o servidor, para usar pelo navegador em http://localhost:8080:
+
+```bash
+pnpm start
+```
+
+Contas e salas ficam em memória enquanto o servidor estiver rodando.
+
+### Scripts
+
+| Script                | O que faz                                                             |
+| --------------------- | --------------------------------------------------------------------- |
+| `pnpm dev`            | App desktop em modo desenvolvimento (DevTools abertos).               |
+| `pnpm dev:server`     | Só o servidor, com `node --watch` (reinicia ao salvar).               |
+| `pnpm start`          | Só o servidor, sem watch.                                             |
+| `pnpm desktop`        | App desktop sem DevTools, como o usuário final vê.                    |
+| `pnpm smoke`          | Sobe o app de verdade, confere servidor e janela, e encerra.          |
+| `pnpm dev:client`     | Só o front-end, com recarga instantânea (Vite) em http://localhost:5173. |
+| `pnpm test`           | Testes de unidade e, em seguida, os de ponta a ponta.                 |
+| `pnpm test:unit`      | Vitest + Testing Library (stores, componentes e features).            |
+| `pnpm test:e2e`       | Os roteiros abaixo, com janelas e áudio de verdade.                   |
+| `pnpm test:signaling` | Clientes reais contra o servidor: salas, presença, autenticação.      |
+| `pnpm test:salas`     | Salas com senha: cadeado, recusa sem senha, entrada com a senha.     |
+| `pnpm test:setup`     | Primeira execução: a tela pergunta o servidor e guarda a escolha.     |
+| `pnpm test:hosted`    | Servidor rodando sozinho e app desktop só como cliente.               |
+| `pnpm test:audio`     | Toca um tom no PC e confere que o app captura o áudio do sistema.     |
+| `pnpm test:echo`      | Confere que a captura traz outro app e não o som da própria chamada.  |
+| `pnpm test:voz`       | Qualidade da voz entre dois clientes: pureza, continuidade e ganho.   |
+| `pnpm test:fala`      | A marca de "falando" acende e apaga junto com a voz de quem fala.    |
+| `pnpm test:call`      | Dois clientes numa chamada: o segundo precisa ouvir e ver o primeiro. |
+| `pnpm test:controls`  | Volumes locais, microfone, surdez, qualidade e modos de vídeo.        |
+| `pnpm test:varredura` | Abre tela por tela e falha se alguma quebrar ou lançar erro.         |
+| `pnpm test:mobile`    | Encaixe da interface em tela de telefone, em pé e deitado.           |
+| `pnpm test:turn`      | Prova que o TURN retransmite (pulado sem `TURN_URL`).                |
+| `pnpm shot`           | Captura a interface em 1280x820 e 900x620 (`--share` abre o seletor). |
+| `pnpm check`          | Tipos do cliente e sintaxe dos arquivos JS.                           |
+| `pnpm build:client`   | Build do front-end em `client/dist` (roda antes de empacotar).        |
+| `pnpm build`          | Gera tudo para o desktop: `.deb`, AppImage e `.exe`.                  |
+| `pnpm build:linux`    | AppImage e `.deb`.                                                    |
+| `pnpm build:windows`  | Instalador `.exe` (usa Wine fora do Windows).                         |
+| `pnpm build:dir`      | Empacota sem gerar instalador (teste rápido).                         |
+| `pnpm build:server`   | `.tar.gz` com `server/` e a build do cliente, para hospedagem.        |
+| `pnpm build:docker`   | Imagem Docker do servidor.                                            |
+
+Os testes abrem janelas de verdade, então precisam de uma sessão gráfica
+(`xvfb-run -a pnpm test` em CI) e, no caso do áudio, de PipeWire ou PulseAudio
+com `paplay` disponível.
+
+Fluxo confortável para mexer no front-end: deixe `pnpm dev:server` rodando em um
+terminal e `pnpm dev:client` em outro, e abra http://localhost:5173 — o Vite
+aplica as mudanças sem recarregar a página. Para mexer no que depende do
+Electron (seletor de tela, áudio do sistema), use `pnpm build:client` seguido de
+`pnpm dev`: o app carrega a build de `client/dist`.
+
+Para mudar a porta: `PORT=9000 pnpm dev`. Se a porta estiver ocupada por outro
+programa, o app escolhe uma livre e informa a URL no terminal.
+
+### Aplicativo desktop
+
+O app sobe o servidor dentro do próprio processo (ou usa o seu, veja
+[Apontar o app desktop](#apontar-o-app-desktop-para-o-seu-servidor)) e pede
+captura nativa de tela e áudio do sistema.
+
+```bash
+pnpm build           # .deb + AppImage + .exe
+pnpm build:linux     # só Linux
+pnpm build:windows   # só Windows
+```
+
+O `.exe` pode ser gerado a partir do Linux: o electron-builder usa o Wine para
+rodar o compilador NSIS. Sem o Wine a build falha no meio e deixa um `.exe`
+truncado, por isso `pnpm build:windows` confere antes e remove sobras:
+
+```bash
+sudo apt install wine     # Debian/Ubuntu
+```
+
+Durante a instalação no Windows o usuário informa o endereço do servidor. O
+instalador grava a resposta em `resources/app-config.json` dentro da pasta do
+programa, e é isso que o app lê ao abrir. Em branco, ele usa o servidor
+embutido.
+
+A borda verde no cartão de alguém quer dizer que essa pessoa está falando
+agora. A detecção é local, feita do áudio que já chega: ninguém anuncia "estou
+falando" pela rede. Com o microfone fechado — ou com o portão da sensibilidade
+fechado — sua borda não acende, porque ninguém está de fato ouvindo você.
+
+### Aperto de mão e versões
+
+Ao abrir a conexão, servidor e cliente se identificam: o servidor manda seu
+número de protocolo e sua versão como primeira mensagem, e só conversa depois
+de o cliente fazer o mesmo. Protocolos diferentes são recusados dos dois lados,
+com uma mensagem dizendo quem está desatualizado. O número do protocolo vive em
+três lugares — `server/server.js`, `client/src/config` e `desktop/electron-main.js`
+— e sobe junto quando uma mudança quebra a conversa entre as pontas.
+
+É esse aperto de mão que valida o endereço na tela de configuração. Responder a
+uma requisição não prova nada (qualquer site responde); falar o protocolo, sim.
+Endereço de site, endereço morto e servidor de versão incompatível são recusados
+ali mesmo, com o motivo escrito, e a tela continua aberta para corrigir.
+
+O endereço pode ser digitado sem `http://` — `192.168.0.10:8080` ou
+`servidor.local` bastam, e o app assume `http` quando o esquema falta. Se o
+servidor configurado deixar de responder, a tela de configuração volta sozinha
+explicando o motivo, em vez de deixar o aplicativo sem saída.
+
+### Salas com senha
+
+Ao criar uma sala dá para exigir uma senha (4 caracteres ou mais). Ela aparece
+na lista com um cadeado, e quem tiver só o código continua sendo barrado — o
+servidor guarda a senha derivada com scrypt e sal, nunca o texto. A senha
+digitada vale enquanto o aplicativo estiver aberto, então uma queda de conexão
+não faz o app perguntar de novo; fechar e reabrir faz.
+
+Uma sala criada por usuário some da lista quando fica vazia, com senha ou sem:
+ao esvaziar, o código fica livre para quem quiser criar outra com o mesmo nome.
+
+O painel de áudio mostra em que taxa a reprodução, o microfone e a transmissão
+estão rodando, e avisa quando elas divergem — taxas diferentes significam
+reamostragem, que é o que faz o som parecer metálico.
+
+Enquanto você compartilha, o palco mostra uma prévia do que está sendo enviado.
+Ela só desenha imagem com o app em foco: fora dele ninguém está olhando, e
+decodificar a própria tela tiraria quadros da transmissão. O compartilhamento
+segue normalmente com a prévia pausada.
+
+No Windows, a captura de áudio do sistema usa o loopback do Electron. No Linux,
+mantenha PipeWire e `xdg-desktop-portal` ativos; sob Wayland o app habilita
+`WebRTCPipeWireCapturer` automaticamente.
+
+### Se o app não abrir
+
+- **`does not provide an export named 'BrowserWindow'`**: o terminal exporta
+  `ELECTRON_RUN_AS_NODE=1` (padrão nos terminais embutidos do VS Code e do
+  Cursor) e isso faz o Electron rodar como Node puro. Use `pnpm dev`, que limpa
+  essa variável; `electron .` direto não funciona nesses terminais.
+- **`Electron failed to install correctly`**: o pnpm bloqueia scripts de
+  instalação por padrão. Aprove o build do Electron e refaça o download:
+
+  ```bash
+  pnpm approve-builds electron
+  pnpm rebuild electron
+  ```
+
+## Áudio do sistema
+
+Ao clicar em `Tela + áudio do PC` o app abre seu próprio seletor: escolha a tela
+ou janela, ligue **Áudio do sistema** e, no Linux, escolha de qual saída o som
+será capturado. O áudio do PC e a tela vão juntos para os outros participantes.
+
+Como funciona em cada plataforma:
+
+- **Windows**: o Electron entrega o som do sistema junto com o vídeo
+  (`audio: "loopback"`), sem configuração nenhuma.
+- **Linux**: o Chromium não expõe os _monitores_ do PulseAudio/PipeWire para a
+  página, e em X11 não existe portal de captura com áudio. Então o app monta o
+  próprio caminho: um sink virtual que recebe cópia do áudio dos outros
+  aplicativos (via `pw-link`) e uma fonte virtual sobre ele, capturada como se
+  fosse um microfone. Tudo é removido quando o compartilhamento termina —
+  inclusive sobras de um encerramento à força, na execução seguinte.
+
+### Sem eco
+
+Compartilhar o monitor da saída inteira devolveria as vozes dos outros
+participantes para eles próprios, porque elas também saem pelo seu alto-falante.
+Duas defesas evitam isso:
+
+1. **Linux (preferida)**: para o sink virtual vai apenas o som dos _outros_
+   aplicativos. Os fluxos do próprio Vértice são reconhecidos pela árvore de
+   processos e ficam de fora, então a chamada nunca entra na captura. Medido:
+   58 dB de diferença entre o áudio de outro programa e o da própria chamada.
+   Como programas abrem fluxos novos o tempo todo, a varredura se repete a cada
+   1,2 s durante o compartilhamento.
+2. **Windows, ou Linux sem `pw-link`**: o loopback entrega a saída inteira, sem
+   como separar. Aí o áudio compartilhado é **fechado** sempre que o app emite
+   som, e reabre 0,4 s depois do último. Duas coisas importam aqui: o portão
+   fecha de vez (só abaixar deixa a realimentação crescer), e ele mede a saída
+   do próprio app — é exatamente esse sinal que vaza para o loopback. O seletor
+   avisa qual dos dois modos está valendo.
+
+`VERTICE_SEM_PWLINK=1` força o modo 2 no Linux. Serve para testar o caminho do
+Windows (`pnpm test:echo:portao` faz isso) e como saída de emergência se o
+`pw-link` der problema na sua máquina.
+
+Requisitos no Linux: PipeWire ou PulseAudio com `pactl` no PATH (padrão em
+praticamente toda distribuição atual). Com `pw-link` disponível (pacote do
+PipeWire) entra o modo sem eco descrito abaixo. Sem isso o seletor mostra a opção de
+áudio desativada e o compartilhamento segue só com vídeo.
+
+No navegador, em vez do seletor do app, aparece o seletor nativo do Chrome —
+marque **compartilhar áudio da guia/tela** ali. O Firefox não oferece áudio do
+sistema nessa API.
+
+## Controles de áudio
+
+Os volumes são **locais**: mexer neles muda só o que você ouve, nunca o que os
+outros recebem. A única exceção é o ganho do microfone, que naturalmente muda o
+que sai de você — por isso ele fica numa seção separada no painel.
+
+Na barra inferior, o grupo com borda reúne microfone, fone e a engrenagem que
+configura os dois:
+
+- **Microfone**: liga e desliga o que você transmite.
+- **Fone**: silencia tudo o que chega e, como no Discord, fecha o microfone
+  junto. Ao voltar, o microfone retorna ao estado anterior.
+- **Engrenagem**: ganho e **sensibilidade** do microfone, cancelamento de ruído,
+  cancelamento de eco e ganho automático, mais o volume geral do que você ouve.
+
+A sensibilidade é um portão: abaixo do limiar o microfone não transmite nada,
+então ele para de ficar sempre aberto. O medidor embaixo do controle mostra o
+nível atual e fica verde quando o som está passando — é por ele que se acha o
+ponto certo. Em "sempre aberto" o portão fica desligado.
+
+Se o navegador aceitar a troca de cancelamento de ruído mas não aplicar, o app
+recaptura o microfone para a escolha valer de verdade.
+
+Cada participante tem um botão de volume no próprio cartão, com controles
+separados para **voz** e **transmissão** (o som da tela que a pessoa compartilha)
+de 0 a 200%, além de silenciar só para você. Esses ajustes ficam guardados por
+nome e valem nas próximas conversas.
+
+## Assistir a uma transmissão
+
+Quando alguém compartilha a tela, o vídeo ganha uma barra com o nome de quem
+transmite, o volume daquela transmissão e o botão de tela cheia (duplo clique no
+vídeo faz o mesmo). Três modos de visualização ficam ao lado de "ao vivo":
+
+| Modo           | Para quê                                                           |
+| -------------- | ------------------------------------------------------------------ |
+| Grade          | Todo mundo do mesmo tamanho, como numa sala de voz comum.          |
+| Destaque       | O vídeo ocupa o palco e os participantes viram uma faixa compacta. |
+| Só transmissão | Esconde os participantes e deixa a tela com o vídeo.               |
+
+Quando a primeira transmissão aparece, o app vai para Destaque sozinho; se você
+escolher um modo na mão, a escolha é respeitada e lembrada.
+
+Antes de compartilhar, o seletor deixa escolher **resolução** (720p a nativa),
+**taxa de quadros** (15, 30 ou 60) e **qualidade do som** (64, 128 ou 256 kbps).
+A escolha limita a captura e também a banda de envio, então dá para transmitir
+leve numa rede ruim.
+
+O som da transmissão sai em estéreo com a taxa escolhida. Sem isso o WebRTC
+negocia Opus no perfil de voz — mono e por volta de 32 kbps —, que é o que fazia
+música e vídeo soarem abafados.
+
+### No celular
+
+Em pé, a lista de salas vira uma faixa no topo. Deitado, a barra lateral encolhe
+para um trilho de ícones e tudo que não é a transmissão sai da frente, porque a
+altura disponível é pouca — era ali que o vídeo sumia.
+
+## Hospedar o servidor
+
+O servidor precisa apenas de `server/` e `client/` — nada do Electron vai junto.
+
+### Com Docker
+
+```bash
+docker compose up -d --build     # constrói pelo Dockerfile e publica na porta 8080
+```
+
+### Sem Docker
+
+Copie as duas pastas para a máquina e instale só as dependências do servidor:
+
+```bash
+scp -r server client usuario@seu-host:/opt/vertice/
+ssh usuario@seu-host
+cd /opt/vertice/server && npm install --omit=dev
+PORT=8080 node server.js
+```
+
+Para manter no ar, um serviço systemd resolve:
+
+```ini
+[Unit]
+Description=Vertice
+After=network.target
+
+[Service]
+WorkingDirectory=/opt/vertice
+ExecStart=/usr/bin/node server/server.js
+Environment=PORT=8080
+Restart=always
+User=vertice
+
+[Install]
+WantedBy=multi-user.target
+```
+
+### HTTPS não é opcional
+
+Fora de `localhost`, o navegador só libera microfone e compartilhamento de tela
+em contexto seguro. Coloque um proxy reverso com TLS na frente — o servidor
+também aceita certificado direto, via `HTTPS_KEY` e `HTTPS_CERT`. O proxy
+precisa repassar WebSocket; no Nginx:
+
+```nginx
+location / {
+    proxy_pass http://127.0.0.1:8080;
+    proxy_http_version 1.1;
+    proxy_set_header Upgrade $http_upgrade;
+    proxy_set_header Connection "upgrade";
+    proxy_set_header Host $host;
+
+    # Sem isto o nginx derruba a conexão após 60 s sem tráfego, e numa sala
+    # parada o participante "sai e volta sozinho". O servidor manda batimento
+    # a cada 25 s, mas a folga aqui evita brigar com o relógio.
+    proxy_read_timeout 300s;
+    proxy_send_timeout 300s;
+}
+```
+
+Entre redes diferentes, configure também um TURN (seção
+[Produção e redes restritas](#produção-e-redes-restritas)); só STUN não basta
+quando os dois lados estão atrás de NAT restrito.
+
+### Variáveis do servidor
+
+| Variável                                   | Para quê                                              |
+| ------------------------------------------ | ----------------------------------------------------- |
+| `PORT`                                     | Porta HTTP (padrão 8080).                             |
+| `HTTPS_KEY` / `HTTPS_CERT`                 | Servir HTTPS direto, sem proxy.                       |
+| `ICE_SERVERS_JSON`                         | Lista de servidores ICE entregue ao navegador.        |
+| `TURN_URL` / `TURN_USER` / `TURN_PASSWORD` | Alternativa simples ao JSON.                          |
+| `VERTICE_CLIENT_DIR`                       | Pasta do cliente, se não estiver ao lado do servidor. |
+
+### Subir com Docker, junto com o TURN
+
+Quando aparece "Sem conexão com fulano. Em rede restrita é preciso um servidor
+TURN", os dois lados estão atrás de NAT e só STUN não alcança. A pilha do
+`docker-compose.yml` já sobe o servidor e um coturn juntos:
+
+```bash
+export VERTICE_HOST=vertice.exemplo.com   # endereço público que os clientes usam
+export TURN_PASSWORD=uma-senha-longa
+docker compose up -d --build
+```
+
+`VERTICE_HOST` é o endereço anunciado aos navegadores como o do TURN: precisa
+ser alcançável de fora da máquina, e não um nome interno do Docker. O coturn
+descobre o próprio endereço público na partida; se errar (nuvem com várias
+interfaces), fixe com `TURN_EXTERNAL_IP`.
+
+No firewall (e no grupo de segurança da nuvem, se houver), libere **3478/UDP e
+TCP** e a faixa **49160-49200/UDP**, que é por onde a mídia passa. Esta é a
+parte que mais esquece: sem as portas abertas o coturn sobe sem reclamar e não
+retransmite nada.
+
+O TURN em `turn:` funciona numa página servida por HTTPS. A regra de conteúdo
+misto do navegador vale para requisições da página, não para o ICE do WebRTC —
+não é preciso TLS no TURN para o site em HTTPS funcionar. Em redes que bloqueiam
+UDP, o próprio 3478/TCP já serve de saída.
+
+#### Portainer
+
+Pelo Portainer, use **Stacks → Add stack → Repository**, apontando para este
+repositório: o método de repositório sabe construir a imagem a partir do
+`Dockerfile`. Em *Environment variables*, informe `VERTICE_HOST` e
+`TURN_PASSWORD`. Pelo editor de texto (*Web editor*) o Portainer não tem o
+código para construir — nesse caso publique a imagem num registro e troque o
+bloco `build:` por `image: seu-registro/vertice-server:1.1.1`.
+
+O serviço do TURN usa `network_mode: host`, que o Portainer aceita, mas que não
+existe no Docker Desktop de macOS e Windows — lá o coturn precisa rodar numa
+máquina Linux.
+
+#### Conferir que o TURN funciona
+
+Subir sem erro não basta: credencial errada, porta fechada ou endereço externo
+errado deixam o coturn de pé e inútil.
+
+```bash
+TURN_URL=turn:$VERTICE_HOST:3478 TURN_USER=vertice TURN_PASSWORD=$TURN_PASSWORD \
+  pnpm test:turn
+```
+
+Ele obriga o WebRTC a usar só retransmissão e falha se nenhum candidato
+`relay` aparecer. Na interface, engrenagem → Transmissão mostra se o cliente
+recebeu TURN ou está "só STUN".
+
+## Apontar o app desktop para o seu servidor
+
+Por padrão o app sobe um servidor próprio e fala sozinho. Para usar a sua
+hospedagem, basta dizer o endereço — aí ele vira só cliente:
+
+```bash
+pnpm desktop -- --server=https://vertice.exemplo.com    # na linha de comando
+VERTICE_SERVER=https://vertice.exemplo.com pnpm desktop # por variável
+```
+
+### Pela primeira execução (Linux)
+
+No Linux, a primeira vez que o app abre ele pergunta o endereço antes de tentar
+qualquer conexão. A resposta vira o padrão e não é perguntada de novo. Quem quer
+usar só a própria máquina escolhe "Usar o servidor desta máquina".
+
+No Windows não há essa tela: quem pergunta é o instalador.
+
+### Pelas configurações do app
+
+Nos dois sistemas, a engrenagem ao lado do seu nome abre as configurações, que
+trazem o campo **Servidor**. Ao salvar, o app reinicia já conectado no novo
+endereço.
+
+### Pelo arquivo de configuração
+
+Se preferir editar à mão, o `config.json` fica na pasta de dados do usuário. O
+nome da pasta é `vertice-voice` (vem do `name` do `package.json`, não do nome
+exibido):
+
+| Sistema | Caminho                               |
+| ------- | ------------------------------------- |
+| Linux   | `~/.config/vertice-voice/config.json` |
+| Windows | `%APPDATA%\vertice-voice\config.json` |
+
+```json
+{ "server": "https://vertice.exemplo.com" }
+```
+
+O mesmo arquivo vale para o app em desenvolvimento. No Windows, quem instala
+pelo `.exe` normalmente não precisa disso: o instalador já pergunta o endereço.
+
+A ordem de precedência é `--server=` > `VERTICE_SERVER` > `config.json`. Sem
+nenhum dos três, o app usa o servidor embutido.
+
+### O que vai na URL
+
+É o mesmo endereço que você abriria no navegador para usar o Vértice:
+protocolo, host e porta, se não for a padrão. O app guarda só a origem — um
+caminho no fim é ignorado, e barra sobrando não atrapalha.
+
+```
+https://vertice.exemplo.com          # atrás de proxy com TLS
+https://vertice.exemplo.com:8443     # porta própria
+http://192.168.31.10:8080            # servidor na sua rede local
+```
+
+Não precisa configurar nada de WebSocket: o app deriva `ws://`/`wss://` da
+própria origem.
+
+Sobre `http://` em endereço de rede: o Chromium só libera microfone e captura
+de tela em contexto seguro, então uma página em `http://192.168.x.x` normalmente
+ficaria sem áudio nenhum. O app desktop trata a origem que **você configurou**
+como segura para que funcione na rede local — e avisa no terminal que a
+sinalização (inclusive senhas de conta) vai sem criptografia. Fora da sua rede,--
+use HTTPS. No navegador não há esse escape: sem HTTPS, sem microfone.
+
+Um aviso que vale a pena: a ponte de captura (telas, janelas e áudio do
+sistema) é liberada para a origem que o app carrega. Aponte o app apenas para
+servidores em que você confia.
+
+## Quando alguém não ouve ninguém
+
+Se **alguns pares** se ouvem e outros não, o problema quase sempre é NAT: o
+WebRTC tenta conexão direta e, atrás de NAT restrito, ela não existe. Só STUN
+não resolve — é preciso um TURN, que retransmite a mídia (veja
+[Produção e redes restritas](#produção-e-redes-restritas)).
+
+O app mostra isso: o cartão de quem não conectou fica com borda vermelha e o
+texto "sem conexão", e um aviso explica que falta TURN. Em
+engrenagem → Transmissão, a última linha diz se há TURN configurado ou se está
+"só STUN".
+
+Já uma sala em que **todos** param de se ouvir ao mesmo tempo costuma ser a
+sinalização caindo — veja o `proxy_read_timeout` na seção de HTTPS.
+
+## Testar cliente x cliente
+
+1. Abra o endereço em dois navegadores ou dispositivos.
+2. Entre com nomes diferentes.
+3. Em um cliente, crie uma sala e copie o código exibido no cabeçalho.
+4. No outro, informe o código em `código da sala`.
+5. Autorize o microfone nos dois clientes e teste o compartilhamento de tela.
+
+Na mesma rede, o servidor pode ser acessado pelo IP da máquina que executa o Node, por exemplo `http://192.168.0.10:8080`. Para microfone e tela em outros dispositivos, prefira HTTPS.
+
+Mensagens como `Binding request timed out` do STUN não são um crash do Electron. Elas significam que aquela interface de rede não conseguiu consultar o servidor STUN. Em uma mesma LAN, candidatos locais ainda podem funcionar; entre redes diferentes, configure TURN.
+
+## Recursos
+
+- Entre com nome temporário ou crie uma conta local.
+- Crie uma sala e compartilhe o código ou convite.
+- Microfone via WebRTC com `echoCancellation`, `noiseSuppression` e `autoGainControl`.
+- Compartilhamento de tela com seletor próprio: telas ou janelas, com miniaturas
+  e escolha de qualidade.
+- Volume por participante (voz e transmissão separadas), mudo local e volume geral.
+- Microfone com ganho e cancelamento de ruído/eco configuráveis.
+- Sem dependências externas em tempo de execução: as fontes são servidas pelo
+  próprio servidor, então o cliente funciona offline e não conversa com o Google.
+- Áudio do sistema junto com a tela no Linux (PipeWire/PulseAudio) e no Windows.
+- Sinalização WebSocket para usuários em máquinas diferentes.
+
+## Produção e redes restritas
+
+O WebRTC tenta conexão direta com STUN. Para usuários atrás de NAT restrito,
+é preciso um TURN — a pilha do `docker-compose.yml` já sobe um junto com o
+servidor, e a receita está em
+[Subir com Docker, junto com o TURN](#subir-com-docker-junto-com-o-turn).
+
+Para usar um TURN que já existe, sem a pilha, aponte o ICE para ele:
+
+```bash
+export ICE_SERVERS_JSON='[{"urls":["stun:seu-host:3478","turn:seu-host:3478"],"username":"vertice","credential":"troque-esta-senha"}]'
+pnpm start
+```
+
+Como alternativa ao JSON, o servidor monta a configuração automaticamente:
+
+```bash
+export TURN_URL='turn:seu-host:3478'
+export TURN_USER='vertice'
+export TURN_PASSWORD='troque-esta-senha'
+pnpm start
+```
+
+O navegador recebe essas credenciais somente para negociar a conexão WebRTC. Em produção, prefira credenciais TURN temporárias e use `turns:` com TLS quando o servidor estiver configurado para isso.
+
+Para HTTPS, defina `HTTPS_KEY` e `HTTPS_CERT` conforme o `.env.example`. Em produção, use certificado válido, banco de dados para contas/salas e credenciais TURN temporárias em vez de uma senha fixa.
+
+Detalhes de como o áudio do sistema é capturado em cada plataforma estão na seção [Áudio do sistema](#áudio-do-sistema).
