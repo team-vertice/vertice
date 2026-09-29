@@ -118,11 +118,29 @@
       const campo = document.querySelector("#endereco");
       const erro = document.querySelector("#erro");
 
+      const botao = document.querySelector("#conectar");
+      const textoDoBotao = botao.textContent;
+
       async function salvar(endereco) {
+        // A checagem conversa com o servidor e leva alguns segundos; sem este
+        // retorno o clique parece não ter feito nada.
         erro.textContent = "";
-        const resposta = await window.verticeSetup.salvar(endereco);
-        if (resposta?.error) erro.textContent = resposta.error;
+        botao.disabled = true;
+        botao.textContent = endereco ? "Verificando..." : textoDoBotao;
+        try {
+          const resposta = await window.verticeSetup.salvar(endereco);
+          if (resposta?.error) erro.textContent = resposta.error;
+        } finally {
+          botao.disabled = false;
+          botao.textContent = textoDoBotao;
+        }
       }
+
+      // Quando a tela volta por causa de um servidor que não respondeu, o
+      // motivo chega por aqui.
+      document.addEventListener("vertice:motivo", () => {
+        erro.textContent = window.verticeMotivo || "";
+      });
 
       document.querySelector("#conectar").addEventListener("click", () => {
         const valor = campo.value.trim();

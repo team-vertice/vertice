@@ -8,6 +8,7 @@ import {
   shell,
 } from "electron";
 import { createConnection } from "node:net";
+import { WebSocket } from "ws";
 import { readFileSync } from "node:fs";
 import { readFile, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
@@ -19,12 +20,29 @@ const currentDir = dirname(fileURLToPath(import.meta.url));
 
 const requestedPort = Number(process.env.PORT || 8080);
 
+// Mesmo número do servidor e do cliente web: o aperto de mão só faz sentido se
+// as três pontas do projeto carregarem a mesma noção de compatibilidade.
+const PROTOCOLO = 1;
+const VERSAO = JSON.parse(
+  readFileSync(join(currentDir, "..", "package.json"), "utf8"),
+).version;
+
 // Servidor remoto: o app vira só o cliente e não sobe servidor nenhum.
 // Precedência: --server=... > VERTICE_SERVER > config.json do usuário.
 function normalizarServidor(bruto) {
+  const texto = String(bruto ?? "").trim();
+  if (!texto) return null;
+  // Endereço de máquina na rede local costuma ser digitado sem esquema
+  // ("192.168.0.10:8080", "servidor.local"). Exigir http:// à mão só cria
+  // atrito; na dúvida assume-se http, que é o que um servidor de rede local
+  // serve.
+  const comEsquema = /^[a-z][a-z0-9+.-]*:\/\//i.test(texto)
+    ? texto
+    : `http://${texto}`;
   try {
-    const url = new URL(String(bruto).trim());
+    const url = new URL(comEsquema);
     if (url.protocol !== "http:" && url.protocol !== "https:") return null;
+    if (!url.hostname) return null;
     return url.origin;
   } catch {
     return null;
@@ -89,7 +107,7 @@ let escolhaDeServidor = null;
 // nenhuma janela; sem esta marca o Electron encerraria o app nesse intervalo.
 let configurando = false;
 
-function abrirConfiguracaoInicial() {
+function abrirConfiguracaoInicial(motivo = null) {
   configurando = true;
   return new Promise((resolve) => {
     const janela = new BrowserWindow({
@@ -108,11 +126,19 @@ function abrirConfiguracaoInicial() {
     janela.setMenuBarVisibility(false);
     escolhaDeServidor = { resolve, janela };
     janela.loadFile(join(currentDir, "setup.html")).then(async () => {
+      // O motivo de a tela ter voltado precisa aparecer nela, senão a pessoa
+      // repete o mesmo endereço.
+      if (motivo)
+        await janela.webContents.executeJavaScript(
+          `window.verticeMotivo = ${JSON.stringify(motivo)};` +
+            `document.dispatchEvent(new Event("vertice:motivo"));`,
+        );
       if (app.isPackaged || !process.env.VERTICE_SETUP_SCRIPT) return;
       const roteiro = await readFile(process.env.VERTICE_SETUP_SCRIPT, "utf8");
       janela.webContents
         .executeJavaScript(
-          `window.VERTICE_SETUP_URL = ${JSON.stringify(process.env.VERTICE_SETUP_URL || "")};`,
+          `window.VERTICE_SETUP_URL = ${JSON.stringify(process.env.VERTICE_SETUP_URL || "")};` +
+            `window.VERTICE_IMPOSTOR = ${JSON.stringify(process.env.VERTICE_IMPOSTOR || "")};`,
         )
         .then(() => janela.webContents.executeJavaScript(roteiro, true))
         .then((resultado) => console.log(`SETUP ${JSON.stringify(resultado)}`))
@@ -127,10 +153,108 @@ function abrirConfiguracaoInicial() {
   });
 }
 
+/**
+ * Confere que o endereço é mesmo um servidor Vértice.
+ *
+ * Responder a uma requisição não prova nada: qualquer site do mundo devolve
+ * uma página. O que distingue é falar o protocolo — abrir o WebSocket e mandar
+ * as mensagens de abertura. Sem esta checagem, um endereço qualquer era gravado
+ * e o app reiniciava apontando para o nada, sem caminho de volta.
+ */
+/**
+ * Traduz a falha para algo que diga o que fazer. "Unexpected server response:
+ * 200" é verdade e não ajuda ninguém: quem digitou o endereço de um site
+ * precisa ler que aquilo não é um servidor Vértice.
+ */
+function explicarFalha(origem, erro) {
+  const texto = String(erro?.message || erro?.code || "");
+  if (/Unexpected server response/i.test(texto))
+    return `${origem} respondeu, mas não é um servidor Vértice.`;
+  if (/ECONNREFUSED/i.test(texto))
+    return `Nada está atendendo em ${origem}. Confira o endereço e a porta.`;
+  if (/ENOTFOUND|EAI_AGAIN/i.test(texto))
+    return `Não encontrei ${origem}. Confira o endereço.`;
+  if (/ETIMEDOUT|EHOSTUNREACH|ENETUNREACH/i.test(texto))
+    return `${origem} não respondeu. Confira se o servidor está no ar e acessível daqui.`;
+  if (/certificate|SSL|TLS/i.test(texto))
+    return `O certificado de ${origem} não foi aceito.`;
+  return `Não consegui falar com ${origem}${texto ? `: ${texto}` : "."}`;
+}
+
+function verificarServidor(origem, tempoLimite = 8000) {
+  return new Promise((resolve) => {
+    let socket;
+    let encerrado = false;
+    const terminar = (resultado) => {
+      if (encerrado) return;
+      encerrado = true;
+      clearTimeout(relogio);
+      try {
+        socket?.terminate();
+      } catch {
+        /* já caiu */
+      }
+      resolve(resultado);
+    };
+    const relogio = setTimeout(
+      () =>
+        terminar({
+          error: `${origem} não respondeu a tempo. Confira o endereço e se o servidor está no ar.`,
+        }),
+      tempoLimite,
+    );
+
+    try {
+      socket = new WebSocket(origem.replace(/^http/, "ws"));
+    } catch (erro) {
+      return terminar({ error: explicarFalha(origem, erro) });
+    }
+
+    socket.on("open", () =>
+      socket.send(
+        JSON.stringify({ type: "cliente", protocolo: PROTOCOLO, versao: VERSAO }),
+      ),
+    );
+    socket.on("error", (erro) => terminar({ error: explicarFalha(origem, erro) }));
+    socket.on("close", () =>
+      terminar({
+        error: `${origem} fechou a conexão sem se identificar como servidor Vértice.`,
+      }),
+    );
+    socket.on("message", (dados) => {
+      let mensagem;
+      try {
+        mensagem = JSON.parse(String(dados));
+      } catch {
+        return terminar({
+          error: `${origem} respondeu, mas não é um servidor Vértice.`,
+        });
+      }
+      if (mensagem?.type === "incompativel")
+        return terminar({ error: mensagem.message });
+      if (mensagem?.type !== "vertice")
+        return terminar({
+          error: `${origem} respondeu, mas não é um servidor Vértice.`,
+        });
+      if (mensagem.protocolo !== PROTOCOLO)
+        return terminar({
+          error:
+            `${origem} está na versão ${mensagem.versao} (protocolo ${mensagem.protocolo}) ` +
+            `e este aplicativo na ${VERSAO} (protocolo ${PROTOCOLO}). Atualize o lado mais antigo.`,
+        });
+      terminar({ ok: true, versao: mensagem.versao });
+    });
+  });
+}
+
 async function gravarServidor(bruto) {
   const origem = bruto === null || bruto === "" ? null : normalizarServidor(bruto);
   if (bruto && !origem)
     return { error: "Use um endereço começando com http:// ou https://" };
+  if (origem) {
+    const verificacao = await verificarServidor(origem);
+    if (verificacao.error) return verificacao;
+  }
   await writeFile(
     arquivoDeConfigDoUsuario(),
     `${JSON.stringify({ server: origem }, null, 2)}\n`,
@@ -493,8 +617,22 @@ async function createWindow() {
   });
   mainWindow.webContents.on(
     "did-fail-load",
-    (_event, code, description, url, isMainFrame) => {
+    async (_event, code, description, url, isMainFrame) => {
       if (!isMainFrame || code === -3) return;
+      // Endereço configurado que não abre deixava o aplicativo sem saída: a
+      // tela de configuração não voltava, e só editando o arquivo à mão dava
+      // para consertar. Agora ela volta, com o motivo escrito.
+      if (servidorConfigurado()) {
+        log(`servidor configurado não respondeu: ${description} (${code})`);
+        mainWindow?.destroy();
+        mainWindow = null;
+        const escolheu = await abrirConfiguracaoInicial(
+          `Não consegui abrir ${url}: ${description}.`,
+        );
+        if (escolheu) app.relaunch();
+        app.exit(0);
+        return;
+      }
       fail("Vértice não carregou", `${description} (${code}) ao abrir ${url}`);
     },
   );
@@ -513,7 +651,12 @@ async function createWindow() {
         console.error(`[página] ${texto}`);
     });
 
-  await mainWindow.loadURL(appUrl);
+  // Os roteiros de ponta a ponta observam o estado interno do cliente; ele só
+  // é publicado quando a página é aberta assim, nunca em uso normal.
+  const urlDaJanela = process.env.VERTICE_TEST_SCRIPT
+    ? new URL("?teste=1", appUrl).href
+    : appUrl;
+  await mainWindow.loadURL(urlDaJanela);
   log("janela pronta");
   await runDevHooks();
   if (isSmokeTest) {
