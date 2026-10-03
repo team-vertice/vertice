@@ -27,7 +27,9 @@ export function PreviaLocal() {
     }
     const fluxo = fluxoDaMinhaTela();
     if (elemento.srcObject !== fluxo) elemento.srcObject = fluxo;
-    void elemento.play().catch(() => {
+    // play() nem sempre devolve promessa; encapsular evita estourar quando ela
+    // não vem.
+    void Promise.resolve(elemento.play()).catch(() => {
       /* sem gesto do usuário ainda: o próximo clique resolve */
     });
   }, [emFoco, compartilhando]);
