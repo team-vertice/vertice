@@ -29,6 +29,7 @@ import {
 import { obterPonte, noWindows } from "./desktop/ponte";
 import { ClienteDeSinalizacao } from "./signaling/cliente";
 import { GerenciadorDePares } from "./webrtc/pares";
+import { quemMostrarNoPalco } from "./webrtc/palco";
 import { restricoesDeVideo } from "./webrtc/qualidade";
 
 type Aviso = (mensagem: string) => void;
@@ -109,20 +110,22 @@ function aplicarVolumesDe(peerId: string): void {
     aplicarVolume(peerId, tipo, ajustes.silenciado ? 0 : ajustes[tipo]);
 }
 
-/** O painel de vídeo é governado pela presença; a track só diz se há imagem. */
+/** O painel de vídeo é governado pela presença; a track só diz se há imagem.
+ *  A regra fica em webrtc/palco.ts, com o porquê e os testes. */
 function atualizarTransmissoes(): void {
   const { participantes } = useChamada.getState();
-  const comVideo = participantes
-    .filter((participante) => {
-      if (!participante.compartilhando) return false;
-      const par = pares.obter(participante.id);
-      const track = par?.conexao
-        .getReceivers()
-        .find((item) => item.track?.kind === "video")?.track;
-      return Boolean(track && track.readyState !== "ended" && !track.muted);
-    })
-    .map((participante) => participante.id);
-  useTransmissao.getState().definirTransmissoes(comVideo);
+  const noPalco = useTransmissao.getState().transmissoes;
+  const candidatos = participantes.map((participante) => ({
+    id: participante.id,
+    compartilhando: participante.compartilhando,
+    track: pares
+      .obter(participante.id)
+      ?.conexao.getReceivers()
+      .find((item) => item.track?.kind === "video")?.track,
+  }));
+  useTransmissao
+    .getState()
+    .definirTransmissoes(quemMostrarNoPalco(candidatos, noPalco));
 }
 
 function anunciarPresenca(): void {
@@ -159,7 +162,11 @@ function tratar(mensagem: MensagemDoServidor): void {
       return;
     case "authenticated":
       sinalizacao.token ??= null;
-      chamada.definirSessao(chamada.meuId ?? "", mensagem.name, mensagem.account);
+      chamada.definirSessao(
+        chamada.meuId ?? "",
+        mensagem.name,
+        mensagem.account,
+      );
       return;
     case "auth-error":
       sinalizacao.credenciais = null;
@@ -230,7 +237,10 @@ function tratar(mensagem: MensagemDoServidor): void {
       const anterior = chamada.participantes.find(
         (p) => p.id === mensagem.peer.id,
       );
-      chamada.alterarParticipante(mensagem.peer.id, participanteDe(mensagem.peer));
+      chamada.alterarParticipante(
+        mensagem.peer.id,
+        participanteDe(mensagem.peer),
+      );
       if (mensagem.peer.screenSharing && anterior && !anterior.compartilhando)
         som("tela");
       atualizarTransmissoes();
@@ -266,27 +276,33 @@ function desmontarPares(): void {
 export function iniciar(mostrarAviso: Aviso): void {
   avisar = mostrarAviso;
   sinalizacao.aoReceber(tratar);
-  sinalizacao.aoMudarEstado(({ conectado, reconectando, desistiu, incompativel }) => {
-    const chamada = useChamada.getState();
-    if (incompativel) {
-      desmontarPares();
-      chamada.definirIncompatibilidade(incompativel);
-      chamada.definirSituacao("sem-conexao");
-      return;
-    }
-    if (desistiu) {
-      desmontarPares();
-      chamada.definirSituacao("sem-conexao");
-      return;
-    }
-    chamada.definirSituacao(
-      conectado ? "conectado" : reconectando ? "reconectando" : "conectando",
-    );
-  });
-  sinalizacao.aoMedirLatencia((ms) => useChamada.getState().definirLatencia(ms));
+  sinalizacao.aoMudarEstado(
+    ({ conectado, reconectando, desistiu, incompativel }) => {
+      const chamada = useChamada.getState();
+      if (incompativel) {
+        desmontarPares();
+        chamada.definirIncompatibilidade(incompativel);
+        chamada.definirSituacao("sem-conexao");
+        return;
+      }
+      if (desistiu) {
+        desmontarPares();
+        chamada.definirSituacao("sem-conexao");
+        return;
+      }
+      chamada.definirSituacao(
+        conectado ? "conectado" : reconectando ? "reconectando" : "conectando",
+      );
+    },
+  );
+  sinalizacao.aoMedirLatencia((ms) =>
+    useChamada.getState().definirLatencia(ms),
+  );
   prepararAudio();
   sinalizacao.conectar();
-  document.addEventListener("pointerdown", liberarReproducao, { passive: true });
+  document.addEventListener("pointerdown", liberarReproducao, {
+    passive: true,
+  });
   document.addEventListener("keydown", liberarReproducao, { passive: true });
 }
 
@@ -352,7 +368,8 @@ export function definirCapturaDeMicrofone(
 ): void {
   capturarMicrofone =
     captura ??
-    ((restricoes) => navigator.mediaDevices.getUserMedia({ audio: restricoes }));
+    ((restricoes) =>
+      navigator.mediaDevices.getUserMedia({ audio: restricoes }));
 }
 
 export async function alternarMicrofone(): Promise<void> {
@@ -403,7 +420,10 @@ export async function alternarSurdez(): Promise<void> {
     if (audio.microfoneAntesDaSurdez === false && useAudio.getState().mudo)
       await alternarMicrofone();
   }
-  definirVolumeGeral(useAudio.getState().volumeGeral, useAudio.getState().surdo);
+  definirVolumeGeral(
+    useAudio.getState().volumeGeral,
+    useAudio.getState().surdo,
+  );
   anunciarPresenca();
 }
 
@@ -487,7 +507,8 @@ export async function iniciarTransmissao(): Promise<void> {
       withSystemAudio: transmissao.comAudio,
       outputId: transmissao.comAudio ? transmissao.saidaEscolhida : null,
     });
-    if (preparo.error) avisar(`Não preparei o áudio do sistema: ${preparo.error}`);
+    if (preparo.error)
+      avisar(`Não preparei o áudio do sistema: ${preparo.error}`);
     rotuloDoAudio = preparo.audioLabel ?? null;
     capturaExcluiProprio = Boolean(preparo.excludesSelf);
   }
@@ -504,7 +525,10 @@ export async function iniciarTransmissao(): Promise<void> {
       navigator.mediaDevices.getDisplayMedia({
         video: ponte
           ? restricoesDeVideo(transmissao.qualidade)
-          : { ...restricoesDeVideo(transmissao.qualidade), displaySurface: "monitor" },
+          : {
+              ...restricoesDeVideo(transmissao.qualidade),
+              displaySurface: "monitor",
+            },
         // No Windows o áudio vem junto do vídeo (loopback); no Linux é capturado
         // à parte, da source virtual criada pelo app.
         audio: ponte
@@ -549,7 +573,8 @@ export async function iniciarTransmissao(): Promise<void> {
   await pares.atualizarTracks();
   anunciarPresenca();
 
-  if (!transmissao.comAudio) avisar("Tela compartilhada, sem áudio do sistema.");
+  if (!transmissao.comAudio)
+    avisar("Tela compartilhada, sem áudio do sistema.");
   else if (somDaTransmissao?.getAudioTracks().length)
     avisar(
       capturaExcluiProprio
@@ -576,7 +601,9 @@ export async function pararTransmissao(): Promise<void> {
 
 /** Os rótulos só existem com permissão concedida, e a source virtual leva
  *  alguns ciclos para o Chromium enxergar. */
-async function capturarSomDoSistema(rotulo: string): Promise<MediaStream | null> {
+async function capturarSomDoSistema(
+  rotulo: string,
+): Promise<MediaStream | null> {
   for (let tentativa = 0; tentativa < 16; tentativa += 1) {
     const dispositivos = await navigator.mediaDevices.enumerateDevices();
     const entradas = dispositivos.filter((d) => d.kind === "audioinput");
@@ -650,7 +677,10 @@ export function diagnosticoDeAudio() {
 }
 
 export function prepararAudio(): void {
-  definirVolumeGeral(useAudio.getState().volumeGeral, useAudio.getState().surdo);
+  definirVolumeGeral(
+    useAudio.getState().volumeGeral,
+    useAudio.getState().surdo,
+  );
 }
 
 export { PADROES };
