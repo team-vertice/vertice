@@ -33,8 +33,9 @@ export const AUDIO = {
   limiarDeEmissao: 0.01,
   /** Tempo que o portão segura fechado após o último som. */
   esperaDoPortao: 400,
-  /** Atenuação quando o mix-minus está confiável (em vez de fechar). */
-  atenuacaoLeve: 0.25,
+  /** Redução medida, em dB, a partir da qual o cancelador dispensa o portão.
+   *  Abaixo disso ele não está tirando o próprio som e a proteção precisa agir. */
+  reducaoQueDispensaOPortao: 10,
   /** Sensibilidade do microfone: tempo aberto após o último som acima do limiar. */
   esperaDoPortaoDoMicrofone: 450,
   /** Acima disto, considera-se que a pessoa está falando. */
