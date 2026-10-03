@@ -142,14 +142,23 @@ function atualizarPortao(): void {
   const segurando = performance.now() - estado.ultimoSom < AUDIO.esperaDoPortao;
   const agindo = emitindo || segurando;
 
-  // Com o cancelador confiável sobra pouca coisa para vazar: basta atenuar, e a
-  // música compartilhada continua audível. Sem ele, fecha de vez — só abaixar
-  // deixaria a realimentação crescer.
-  const cancelandoBem = estado.ativo && Boolean(estado.relatorio?.confiavel);
-  const alvo = agindo ? (cancelandoBem ? AUDIO.atenuacaoLeve : 0) : 1;
+  // Só a redução MEDIDA dispensa o portão.
+  //
+  // "confiavel" diz apenas que o estimador aceitou um ganho várias vezes
+  // seguidas — não que tenha subtraído alguma coisa. Confiar nele deixou o
+  // portão aberto com reducao_dB = 0, ou seja, sem cancelamento nenhum, e o
+  // retorno voltou. Quem prova que o próprio som saiu do sinal é a energia que
+  // entrou contra a que saiu.
+  const cancelandoBem =
+    estado.ativo &&
+    Boolean(estado.relatorio?.confiavel) &&
+    (estado.relatorio?.reducao_dB ?? 0) >= AUDIO.reducaoQueDispensaOPortao;
+  const alvo = agindo && !cancelandoBem ? 0 : 1;
   estado.ganho.gain.setTargetAtTime(
     alvo,
     contexto.currentTime,
+    // Fecha depressa (o eco não espera) e reabre devagar, para a volta do som
+    // não soar como um solavanco.
     alvo === 0 ? 0.01 : 0.2,
   );
 }
