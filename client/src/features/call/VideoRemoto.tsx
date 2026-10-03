@@ -18,7 +18,9 @@ export function VideoRemoto({ peerId, nome, aoAbrirVolume }: Props) {
     const fluxo = fluxoDaTransmissaoDe(peerId) ?? null;
     if (!elemento || elemento.srcObject === fluxo) return;
     elemento.srcObject = fluxo;
-    void elemento.play().catch(() => {
+    // play() nem sempre devolve promessa; encapsular evita estourar quando ela
+    // não vem.
+    void Promise.resolve(elemento.play()).catch(() => {
       /* autoplay barrado: o clique de liberação resolve */
     });
   });
@@ -40,10 +42,15 @@ export function VideoRemoto({ peerId, nome, aoAbrirVolume }: Props) {
       data-media-peer={peerId}
       data-testid={`transmissao-${peerId}`}
     >
+      {/* Sem som, sempre. O fluxo remoto traz as trilhas de áudio junto com a
+          imagem: deixar o <video> tocá-las faria o áudio sair duas vezes, uma
+          aqui e outra pelo grafo de reprodução — e a daqui escaparia do volume
+          por pessoa, do volume geral e da surdez, que só agem no grafo. */}
       <video
         ref={video}
         autoPlay
         playsInline
+        muted
         onDoubleClick={() => void alternarTelaCheia()}
       />
       <div className="media-bar">
