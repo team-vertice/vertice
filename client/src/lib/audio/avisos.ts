@@ -16,6 +16,14 @@ const ARQUIVOS: Record<AvisoSonoro, string[]> = {
   tela: ["share-screen", "screen-share", "share"],
 };
 
+const soundsName: { [key: string]: string } = {
+  connect: "connect.wav",
+  daefen: "daefen.mp3",
+  disconnect: "disconnect.wav",
+  mute: "mute.mp3",
+  "share-screen": "share-screen.mp3",
+};
+
 const cache = new Map<string, AudioBuffer | null>();
 let ganho: GainNode | null = null;
 
@@ -26,7 +34,8 @@ async function carregar(nome: string): Promise<AudioBuffer | null> {
   const contexto = obterContexto();
   if (!contexto) return null;
   try {
-    const resposta = await fetch(`assets/sounds/${nome}.mp3`);
+    const currentSoundFile = soundsName[nome];
+    const resposta = await fetch(`assets/sounds/${currentSoundFile}`);
     if (!resposta.ok) throw new Error(`HTTP ${resposta.status}`);
     const buffer = await contexto.decodeAudioData(await resposta.arrayBuffer());
     cache.set(nome, buffer);
