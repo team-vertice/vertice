@@ -18,11 +18,15 @@ services:
     restart: unless-stopped
     ports:
       - "${VERTICE_PORT:-8080}:8080"
+      - "${CLOUDFLARE_STURN_PORT:-3478}:3478"
+      - "${CLOUDFLARE_TURN_PORT:-5349}:5349"
     environment:
       PORT: 8080
       TURN_URL: turn:${VERTICE_HOST:-vertice.devcesar.com}:3478
       TURN_USER: ${TURN_USER:-vertice}
       TURN_PASSWORD: ${TURN_PASSWORD:-UThHrovagtopbQ5FREw8}
+      CLOUDFLARE_TURN_KEY_ID: ${CLOUDFLARE_TURN_KEY_ID:-}
+      CLOUDFLARE_TURN_API_TOKEN: ${CLOUDFLARE_TURN_API_TOKEN:-}
       # Substitui as três variáveis acima quando você quer controlar a lista
       # inteira de servidores ICE.
       # ICE_SERVERS_JSON: '[{"urls":["stun:stun.l.google.com:19302"]}]'
