@@ -11,6 +11,11 @@ desktop/    embalagem Electron: captura de tela, áudio do sistema, janela
 scripts/    testes automatizados e utilitários de desenvolvimento
 ```
 
+Para mexer no código, comece pelo
+[guia de desenvolvimento](docs/DESENVOLVIMENTO.md): arquitetura, protocolo,
+mapa do áudio, estratégia de testes, as armadilhas que já causaram bugs e as
+pendências conhecidas.
+
 Dentro de `client/src`, a organização segue o padrão Bulletproof React:
 
 ```
