@@ -3,6 +3,7 @@ import { MedidorDePing } from "@/features/call/MedidorDePing";
 import { iniciais } from "@/lib/formato";
 import { entrarNaSala } from "@/lib/runtime";
 import { useChamada } from "@/stores/chamada";
+import { version } from "../../../../package.json";
 
 interface Props {
   aoAbrirConta: () => void;
@@ -30,7 +31,10 @@ export function BarraLateral({ aoAbrirConta, aoCriarSala }: Props) {
           <span />
         </div>
         <div>
-          <span className="brand-name">vértice</span>
+          <div className="brand-title">
+            <span className="brand-name">Vértice </span>
+            <span className="brand-version">v{version}</span>
+          </div>
           <span className="brand-caption">conversa sem ruído</span>
         </div>
       </div>
@@ -58,12 +62,20 @@ export function BarraLateral({ aoAbrirConta, aoCriarSala }: Props) {
           data-testid="entrada-codigo"
           onChange={(evento) => setCodigo(evento.target.value)}
         />
-        <button type="submit" title="Entrar por código" aria-label="Entrar por código">
+        <button
+          type="submit"
+          title="Entrar por código"
+          aria-label="Entrar por código"
+        >
           ↗
         </button>
       </form>
 
-      <nav className="room-list" aria-label="Salas disponíveis" data-testid="lista-de-salas">
+      <nav
+        className="room-list"
+        aria-label="Salas disponíveis"
+        data-testid="lista-de-salas"
+      >
         {salas.length === 0 && <p className="room-empty">nenhuma sala ainda</p>}
         {salas.map((item) => (
           <button
@@ -95,7 +107,9 @@ export function BarraLateral({ aoAbrirConta, aoCriarSala }: Props) {
 
       <div className="sidebar-footer">
         <div className="profile-row">
-          <div className="avatar avatar-coral">{iniciais(nome || "visitante")}</div>
+          <div className="avatar avatar-coral">
+            {iniciais(nome || "visitante")}
+          </div>
           <div className="profile-details">
             <strong data-testid="meu-nome">{nome || "visitante"}</strong>
             <span>
