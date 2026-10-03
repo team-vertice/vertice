@@ -4,26 +4,107 @@ import { readFileSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { extname, join, normalize, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
-import { randomBytes, randomUUID } from "node:crypto";
+import {
+  randomBytes,
+  randomUUID,
+  scryptSync,
+  timingSafeEqual,
+} from "node:crypto";
 import { WebSocketServer } from "ws";
 
-// O front-end vive em client/, ao lado deste arquivo: o servidor é o mesmo
-// tanto para o navegador quanto para o app desktop. VERTICE_CLIENT_DIR permite
-// apontar para outro lugar em uma hospedagem com layout diferente.
-const root = process.env.VERTICE_CLIENT_DIR
-  ? join(resolve(process.env.VERTICE_CLIENT_DIR), sep)
-  : fileURLToPath(new URL("../client/", import.meta.url));
-const defaultPort = Number(process.env.PORT || 8080);
-const iceServers = parseIceServers();
-const users = new Map();
-const rooms = new Map();
-const sockets = new Map();
+const fallbackIceServers = [
+  {
+    urls: ["stun:stun.l.google.com:19302"],
+  },
+  { urls: ["stun:stun.cloudflare.com:3478"] },
+];
 
-function parseIceServers() {
-  const fallback = [
-    { urls: ["stun:stun.l.google.com:19302"] },
-    { urls: ["stun:stun.cloudflare.com:3478"] },
-  ];
+// A Cloudflare emite credenciais de TURN de curta duração: é preciso pedi-las
+// à API dela, e não basta colar uma URL fixa. Guardamos o resultado até perto
+// do vencimento — pedir a cada conexão gastaria uma chamada por pessoa que
+// entra, e a credencial vale para todas.
+const TTL_DA_CLOUDFLARE = Number(process.env.CLOUDFLARE_TURN_TTL || 86400);
+const BASE_DA_CLOUDFLARE =
+  process.env.CLOUDFLARE_TURN_BASE || "https://rtc.live.cloudflare.com/v1";
+let credencialDaCloudflare = null;
+
+/**
+ * A porta 53 vem na resposta da Cloudflare, mas os navegadores a bloqueiam: a
+ * URL fica esperando até estourar o tempo. Tirá-la evita candidatos que só
+ * atrasam a conexão.
+ */
+function semPortasBloqueadas(servidores) {
+  return servidores.map((servidor) => {
+    const urls = []
+      .concat(servidor.urls ?? [])
+      .filter((url) => !/:53(\?|$)/.test(String(url)));
+    return { ...servidor, urls };
+  });
+}
+
+async function turnDaCloudflare() {
+  const chave = process.env.CLOUDFLARE_TURN_KEY_ID;
+  const token = process.env.CLOUDFLARE_TURN_API_TOKEN;
+  // Uma das duas sozinha não serve; exigir as duas evita uma chamada que já
+  // nasce recusada.
+  if (!chave || !token) return null;
+
+  if (credencialDaCloudflare && Date.now() < credencialDaCloudflare.vence)
+    return credencialDaCloudflare.servidores;
+
+  const resposta = await fetch(
+    `${BASE_DA_CLOUDFLARE}/turn/keys/${chave}/credentials/generate-ice-servers`,
+    {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ ttl: TTL_DA_CLOUDFLARE }),
+    },
+  );
+  if (!resposta.ok)
+    throw new Error(
+      `a Cloudflare recusou o pedido de credenciais (HTTP ${resposta.status})`,
+    );
+
+  // A resposta vem embrulhada: { iceServers: [...] }. Devolver o embrulho
+  // inteiro entregaria ao navegador um objeto onde ele espera uma lista.
+  const corpo = await resposta.json();
+  const servidores = Array.isArray(corpo?.iceServers)
+    ? corpo.iceServers
+    : corpo?.iceServers
+      ? [corpo.iceServers]
+      : null;
+  if (!servidores?.length)
+    throw new Error("a Cloudflare respondeu sem servidores de ICE");
+
+  const limpos = semPortasBloqueadas(servidores);
+  // Renova antes do fim: credencial vencida no meio de uma chamada derruba a
+  // retransmissão.
+  credencialDaCloudflare = {
+    servidores: limpos,
+    vence: Date.now() + Math.max(TTL_DA_CLOUDFLARE - 300, 60) * 1000,
+  };
+  return limpos;
+}
+
+/**
+ * Ordem de precedência: Cloudflare (quando configurada), depois uma lista
+ * explícita em ICE_SERVERS_JSON, depois um TURN próprio, e por fim só STUN.
+ *
+ * Nenhum caminho pode devolver vazio: sem lista de ICE o navegador nem tenta
+ * conectar.
+ */
+export async function getIceServers() {
+  try {
+    const cloudflare = await turnDaCloudflare();
+    if (cloudflare) return cloudflare;
+  } catch (erro) {
+    // Falhar aqui não pode derrubar a chamada: seguimos para as outras opções.
+    console.warn(`TURN da Cloudflare indisponível: ${erro.message}`);
+  }
+
   if (process.env.ICE_SERVERS_JSON) {
     try {
       const parsed = JSON.parse(process.env.ICE_SERVERS_JSON);
@@ -44,19 +125,31 @@ function parseIceServers() {
     .filter(Boolean);
   const turnUser = String(process.env.TURN_USER || "").trim();
   const turnPassword = String(process.env.TURN_PASSWORD || "");
-  if (turnUrls.length && turnUser && turnPassword) {
+
+  if (turnUrls.length && turnUser && turnPassword)
     return [
-      ...fallback,
+      ...fallbackIceServers,
       { urls: turnUrls, username: turnUser, credential: turnPassword },
     ];
-  }
-  if (turnUrls.length || turnUser || turnPassword) {
+
+  if (turnUrls.length || turnUser || turnPassword)
     console.warn(
       "TURN incompleto; defina TURN_URL, TURN_USER e TURN_PASSWORD juntos.",
     );
-  }
-  return fallback;
+
+  return fallbackIceServers;
 }
+
+// O front-end vive em client/, ao lado deste arquivo: o servidor é o mesmo
+// tanto para o navegador quanto para o app desktop. VERTICE_CLIENT_DIR permite
+// apontar para outro lugar em uma hospedagem com layout diferente.
+const root = process.env.VERTICE_CLIENT_DIR
+  ? join(resolve(process.env.VERTICE_CLIENT_DIR), sep)
+  : fileURLToPath(new URL("../client/dist/", import.meta.url));
+const defaultPort = Number(process.env.PORT || 8080);
+const users = new Map();
+const rooms = new Map();
+const sockets = new Map();
 
 const defaultRooms = [
   {
@@ -73,6 +166,41 @@ const defaultRooms = [
   },
   { code: "VARANDA", name: "Varanda", description: "fim de tarde", icon: "✳" },
 ];
+// Sem tráfego, proxies e NATs derrubam a conexão por inatividade (o padrão do
+// nginx é 60 s). Numa conversa parada isso fazia o participante "sair e voltar
+// sozinho". O batimento mantém o canal vivo e detecta quem morreu de verdade.
+const intervaloDePing = Number(process.env.VERTICE_PING_MS || 25000);
+
+// Quando a sinalização cai, a conexão de mídia entre os navegadores continua
+// viva. Por isso a vaga na sala é guardada por um tempo: se a pessoa voltar
+// dentro dele, ninguém é avisado de saída e a chamada segue sem piscar.
+const tempoDeRetomada = Number(process.env.VERTICE_RETOMADA_MS || 20000);
+const sessoes = new Map();
+
+// Handshake. O número do protocolo sobe quando uma mudança quebra a conversa
+// entre as duas pontas; a versão é só para leitura humana. Cliente e servidor
+// carregam o mesmo número, cada um no seu pacote — é exatamente por isso que
+// ele precisa ser conferido em vez de presumido.
+const PROTOCOLO = 1;
+// No repositório a versão está no package.json da raiz; no pacote de
+// hospedagem só existe o do próprio servidor, ao lado deste arquivo. Ler um só
+// dos dois fazia o servidor cair na largada em produção.
+const VERSAO = (() => {
+  for (const caminho of ["../package.json", "./package.json"]) {
+    try {
+      const { version } = JSON.parse(
+        readFileSync(new URL(caminho, import.meta.url), "utf8"),
+      );
+      // Um package.json sem versão (o mínimo que a imagem Docker escreve) não
+      // serve: seguir para o próximo em vez de anunciar "undefined".
+      if (version) return version;
+    } catch {
+      /* tenta o próximo */
+    }
+  }
+  return "desconhecida";
+})();
+
 const permanentRooms = new Set(defaultRooms.map((room) => room.code));
 for (const room of defaultRooms)
   rooms.set(room.code, { ...room, owner: null, members: new Map() });
@@ -86,19 +214,57 @@ function text(value, max = 64) {
 }
 
 function send(socket, message) {
-  if (socket.readyState === 1) socket.send(JSON.stringify(message));
+  if (socket.readyState !== 1) return;
+  try {
+    socket.send(JSON.stringify(message));
+  } catch (error) {
+    // O socket pode fechar entre a checagem e o envio. Sem este try, o erro
+    // sobe pelo temporizador do batimento e derruba o servidor inteiro — aí
+    // sim todo mundo cai de uma vez.
+    console.error("Envio falhou:", error.message);
+  }
+}
+
+// A senha da sala nunca é guardada como texto: se alguém ler a memória ou um
+// despejo do processo, ainda assim não sai daqui uma senha utilizável.
+function protegerSenha(senha) {
+  const sal = randomBytes(16);
+  return { sal, chave: scryptSync(senha, sal, 32) };
+}
+
+function senhaConfere(protecao, tentativa) {
+  if (!protecao) return true;
+  const chave = scryptSync(String(tentativa ?? ""), protecao.sal, 32);
+  return timingSafeEqual(chave, protecao.chave);
 }
 
 function roomList() {
   return [...rooms.values()].map(
-    ({ code, name, description, icon, members }) => ({
+    ({ code, name, description, icon, members, senha }) => ({
       code,
       name,
       description,
       icon,
       count: members.size,
+      // Só o fato de ter senha é público; a senha em si nunca sai do servidor.
+      protegida: Boolean(senha),
     }),
   );
+}
+
+// Remove de vez quem não voltou a tempo.
+function encerrarSessao(token) {
+  const sessao = sessoes.get(token);
+  if (!sessao) return;
+  sessoes.delete(token);
+  clearTimeout(sessao.relogio);
+  const room = rooms.get(sessao.roomCode);
+  if (!room || !room.members.has(sessao.id)) return;
+  room.members.delete(sessao.id);
+  broadcast(room, { type: "peer-left", id: sessao.id });
+  if (!permanentRooms.has(room.code) && room.members.size === 0)
+    rooms.delete(room.code);
+  announceRooms();
 }
 
 function announceRooms() {
@@ -137,7 +303,7 @@ function roomSnapshot(room, socket) {
     }));
 }
 
-function createRoom(socket, requestedName) {
+function createRoom(socket, requestedName, senha) {
   const code = (text(requestedName, 32) || randomBytes(3).toString("hex"))
     .replace(/[^a-z0-9]/gi, "")
     .toUpperCase()
@@ -147,26 +313,41 @@ function createRoom(socket, requestedName) {
       type: "error",
       message: "Esse código de sala já está em uso.",
     });
+  const limpa = String(senha ?? "");
+  if (limpa && limpa.length < 4)
+    return send(socket, {
+      type: "error",
+      message: "A senha da sala precisa de 4 caracteres ou mais.",
+    });
   rooms.set(code, {
     code,
     name: "Nova sala",
-    description: "sala privada por convite",
-    icon: "✦",
+    description: limpa ? "sala com senha" : "sala privada por convite",
+    icon: limpa ? "🔒" : "✦",
     owner: socket.user?.id || null,
+    senha: limpa ? protegerSenha(limpa) : null,
     members: new Map(),
   });
-  send(socket, { type: "room-created", code });
+  send(socket, { type: "room-created", code, protegida: Boolean(limpa) });
   // Entrar já: uma sala sem membros nunca seria limpa e ficaria na lista.
-  joinRoom(socket, code);
+  joinRoom(socket, code, limpa);
 }
 
-function joinRoom(socket, code) {
+function joinRoom(socket, code, senha) {
   const normalizedCode = text(code, 8).toUpperCase();
   const room = rooms.get(normalizedCode);
   if (!room)
     return send(socket, {
       type: "error",
       message: "Sala não encontrada. Confira o código.",
+    });
+  if (room.senha && !senhaConfere(room.senha, senha))
+    // Um tipo próprio, e não um erro genérico: é assim que o cliente sabe
+    // pedir a senha em vez de só mostrar um aviso.
+    return send(socket, {
+      type: "senha-necessaria",
+      code: room.code,
+      tentativaErrada: senha !== undefined && senha !== null && senha !== "",
     });
   leaveRoom(socket, { announce: false });
   socket.roomCode = normalizedCode;
@@ -193,6 +374,7 @@ function joinRoom(socket, code) {
       name: room.name,
       description: room.description,
       icon: room.icon,
+      protegida: Boolean(room.senha),
     },
     peers: roomSnapshot(room, socket),
   });
@@ -236,50 +418,53 @@ function updateMember(socket, values) {
   );
 }
 
-// Só o front-end é público: a raiz do projeto também guarda server.js,
-// package.json e um eventual .env, que não podem vazar pela rede local.
-const publicFiles = new Map([
-  ["/", "index.html"],
-  ["/index.html", "index.html"],
-  ["/app.js", "app.js"],
-  ["/styles.css", "styles.css"],
-  ["/fonts.css", "fonts.css"],
-  ["/mix-minus.js", "mix-minus.js"],
-]);
-
-// As fontes são vários arquivos com nomes que mudam quando a família muda;
-// liberar a pasta inteira (só .woff2) evita ter que listar um por um.
-function arquivoDeFonte(requestPath) {
-  return /^\/fonts\/[A-Za-z0-9._-]+\.woff2$/.test(requestPath)
-    ? requestPath.slice(1)
-    : null;
-}
-
+// client/dist é a build do front-end: tudo lá dentro é público por
+// construção. O que não pode vazar (server.js, .env, package.json) mora fora
+// dela, então basta impedir a saída do diretório e servir só tipos conhecidos.
 const mimeTypes = {
   ".woff2": "font/woff2",
+  ".mp3": "audio/mpeg",
+  ".ogg": "audio/ogg",
+  ".wav": "audio/wav",
   ".html": "text/html",
   ".js": "text/javascript",
   ".css": "text/css",
   ".json": "application/json",
+  ".map": "application/json",
+  ".svg": "image/svg+xml",
+  ".png": "image/png",
+  ".ico": "image/x-icon",
 };
+
+// O cliente é uma página só: qualquer rota sem extensão devolve o index para
+// que o app resolva a navegação (um link de convite, por exemplo).
+function caminhoDoArquivo(requestPath) {
+  if (requestPath === "/" || !extname(requestPath)) return "index.html";
+  try {
+    return decodeURIComponent(requestPath).slice(1);
+  } catch {
+    return null; // percentual malformado: não é caminho que exista aqui
+  }
+}
 
 const requestHandler = async (request, response) => {
   const requestPath = new URL(request.url, `http://${request.headers.host}`)
     .pathname;
-  const relativePath =
-    publicFiles.get(requestPath) || arquivoDeFonte(requestPath);
+  const relativePath = caminhoDoArquivo(requestPath);
   if (!relativePath) return response.writeHead(404).end("Not found");
   const filePath = normalize(join(root, relativePath));
   if (!filePath.startsWith(root))
     return response.writeHead(403).end("Forbidden");
+  const tipo = mimeTypes[extname(filePath)];
+  if (!tipo) return response.writeHead(404).end("Not found");
   try {
     const data = await readFile(filePath);
-    const tipo = mimeTypes[extname(filePath)] || "application/octet-stream";
     // charset só faz sentido em texto; em fonte binária é ruído.
     response.writeHead(200, {
-      "Content-Type": tipo.startsWith("text/") || tipo.endsWith("javascript")
-        ? `${tipo}; charset=utf-8`
-        : tipo,
+      "Content-Type":
+        tipo.startsWith("text/") || tipo.endsWith("javascript")
+          ? `${tipo}; charset=utf-8`
+          : tipo,
     });
     response.end(data);
   } catch {
@@ -287,19 +472,47 @@ const requestHandler = async (request, response) => {
   }
 };
 
+/** Encerra a conexão dizendo por quê, para o cliente poder mostrar o motivo. */
+function recusar(socket, motivo) {
+  send(socket, {
+    type: "incompativel",
+    message: motivo,
+    protocolo: PROTOCOLO,
+    versao: VERSAO,
+  });
+  setTimeout(() => {
+    try {
+      socket.close(4001, "incompativel");
+    } catch {
+      /* já fechou */
+    }
+  }, 50);
+}
+
 function handleConnection(socket) {
   socket.id = randomUUID();
+  socket.ultimoSinal = Date.now();
+  // O pong do protocolo é automático em qualquer navegador, inclusive em
+  // clientes de versões antigas. Exigir resposta no nível do aplicativo
+  // desconectaria justamente quem ainda não tem o código novo.
+  socket.on("pong", () => {
+    socket.ultimoSinal = Date.now();
+  });
   socket.presence = { muted: true, screenSharing: false };
   sockets.set(socket.id, socket);
   socket.on("error", (error) =>
     console.error("Socket com erro:", error.message),
   );
-  // O cliente precisa saber o próprio id para não se tratar como um peer remoto.
-  send(socket, { type: "session", id: socket.id });
-  send(socket, { type: "ice-config", servers: iceServers });
-  send(socket, { type: "rooms", rooms: roomList() });
+  // Primeira mensagem, sempre: é ela que prova que do outro lado tem um
+  // servidor Vértice, e não um site qualquer que respondeu à conexão.
+  send(socket, {
+    type: "vertice",
+    protocolo: PROTOCOLO,
+    versao: VERSAO,
+  });
 
-  socket.on("message", (raw) => {
+  socket.on("message", async (raw) => {
+    socket.ultimoSinal = Date.now();
     let message;
     try {
       message = JSON.parse(raw.toString());
@@ -308,6 +521,27 @@ function handleConnection(socket) {
     }
     // Uma mensagem malformada não pode derrubar o servidor inteiro.
     try {
+      if (!socket.apresentado) {
+        if (message.type !== "cliente")
+          return recusar(
+            socket,
+            "Este servidor precisa de um cliente Vértice atualizado.",
+          );
+        if (message.protocolo !== PROTOCOLO)
+          return recusar(
+            socket,
+            `Cliente na versão ${message.versao ?? "desconhecida"} (protocolo ${message.protocolo}) ` +
+              `e servidor na ${VERSAO} (protocolo ${PROTOCOLO}). Atualize o aplicativo.`,
+          );
+        socket.apresentado = true;
+        // Só depois do aperto de mão o cliente ganha identidade e a lista de
+        // salas: antes disso não há com quem conversar.
+        socket.token = randomUUID();
+        send(socket, { type: "session", id: socket.id, token: socket.token });
+        send(socket, { type: "ice-config", servers: await getIceServers() });
+        send(socket, { type: "rooms", rooms: roomList() });
+        return;
+      }
       handleClientMessage(socket, message);
     } catch (error) {
       console.error("Mensagem rejeitada:", error);
@@ -315,13 +549,68 @@ function handleConnection(socket) {
     }
   });
   socket.on("close", () => {
-    leaveRoom(socket);
     sockets.delete(socket.id);
+    // Guarda a vaga: quem cair e voltar em seguida retoma a mesma identidade.
+    if (socket.name && socket.roomCode) {
+      const token = socket.token;
+      const sessao = {
+        token,
+        id: socket.id,
+        name: socket.name,
+        user: socket.user,
+        presence: socket.presence,
+        roomCode: socket.roomCode,
+        expira: Date.now() + tempoDeRetomada,
+      };
+      sessao.relogio = setTimeout(() => encerrarSessao(token), tempoDeRetomada);
+      sessoes.set(token, sessao);
+      return;
+    }
+    leaveRoom(socket);
   });
 }
 
 function handleClientMessage(socket, message) {
   {
+    // Resposta ao batimento: não exige identidade nem faz mais nada.
+    if (message.type === "pong") return;
+
+    if (message.type === "retomar") {
+      const sessao = sessoes.get(text(message.token, 64));
+      const room = sessao && rooms.get(sessao.roomCode);
+      const membro = room?.members.get(sessao.id);
+      if (!sessao || !membro) return send(socket, { type: "retomada-falhou" });
+
+      clearTimeout(sessao.relogio);
+      sessoes.delete(sessao.token);
+      // Reassume a identidade antiga: para os outros, nada aconteceu.
+      sockets.delete(socket.id);
+      socket.id = sessao.id;
+      socket.name = sessao.name;
+      socket.user = sessao.user;
+      socket.presence = sessao.presence;
+      socket.roomCode = sessao.roomCode;
+      socket.token = randomUUID();
+      sockets.set(socket.id, socket);
+      membro.socket = socket;
+      send(socket, {
+        type: "retomado",
+        id: socket.id,
+        token: socket.token,
+        name: socket.name,
+        account: Boolean(socket.user),
+        room: {
+          code: room.code,
+          name: room.name,
+          description: room.description,
+          icon: room.icon,
+          protegida: Boolean(room.senha),
+        },
+        peers: roomSnapshot(room, socket),
+      });
+      send(socket, { type: "rooms", rooms: roomList() });
+      return;
+    }
     if (message.type === "register" || message.type === "login") {
       const username = text(message.username, 20).toLowerCase();
       const password = String(message.password ?? "");
@@ -370,8 +659,15 @@ function handleClientMessage(socket, message) {
         type: "error",
         message: "Entre com um nome antes de usar as salas.",
       });
-    if (message.type === "create-room") return createRoom(socket, message.code);
-    if (message.type === "join-room") return joinRoom(socket, message.code);
+    // Eco para o medidor de latência: devolve o carimbo do cliente sem tocar
+    // nele. Quem mede é o cliente, porque só ele sabe quando mandou — relógios
+    // de máquinas diferentes não são comparáveis.
+    if (message.type === "eco")
+      return send(socket, { type: "eco", t: message.t });
+    if (message.type === "create-room")
+      return createRoom(socket, message.code, message.password);
+    if (message.type === "join-room")
+      return joinRoom(socket, message.code, message.password);
     if (message.type === "presence") {
       socket.presence = {
         muted: Boolean(message.muted),
@@ -413,7 +709,29 @@ export function createVerticeServer() {
     : http.createServer(requestHandler);
   const websocket = new WebSocketServer({ server });
   websocket.on("connection", handleConnection);
-  return { server, websocket, protocol: secure ? "https" : "http" };
+
+  const batimento = setInterval(() => {
+    const agora = Date.now();
+    for (const cliente of websocket.clients) {
+      if (cliente.readyState !== 1) continue;
+      // Três batidas sem resposta: a conexão está morta, não só quieta.
+      if (agora - (cliente.ultimoSinal || agora) > intervaloDePing * 3) {
+        cliente.terminate();
+        continue;
+      }
+      try {
+        cliente.ping();
+      } catch {
+        /* socket fechando */
+      }
+      // Além do ping do protocolo, uma mensagem de verdade: há proxies que só
+      // contam quadros de dados para o tempo de inatividade.
+      send(cliente, { type: "ping" });
+    }
+  }, intervaloDePing);
+  websocket.on("close", () => clearInterval(batimento));
+
+  return { server, websocket, protocol: secure ? "https" : "http", batimento };
 }
 
 export function startVerticeServer({
@@ -421,7 +739,7 @@ export function startVerticeServer({
   host,
   fallbackToFreePort = false,
 } = {}) {
-  const { server, websocket, protocol } = createVerticeServer();
+  const { server, websocket, protocol, batimento } = createVerticeServer();
   return new Promise((resolve, reject) => {
     let retried = false;
     server.on("error", (error) => {
@@ -444,6 +762,7 @@ export function startVerticeServer({
         url: `${protocol}://localhost:${activePort}`,
         close: () =>
           new Promise((done) => {
+            clearInterval(batimento);
             for (const client of websocket.clients) client.terminate();
             websocket.close(() => server.close(() => done()));
           }),
@@ -454,9 +773,21 @@ export function startVerticeServer({
 }
 
 const executedDirectly =
-  process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+  process.argv[1] &&
+  resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+
+// Um erro inesperado não pode derrubar a sala inteira: registra e segue.
+function protegerProcesso() {
+  process.on("uncaughtException", (error) =>
+    console.error("Erro não tratado:", error),
+  );
+  process.on("unhandledRejection", (error) =>
+    console.error("Promessa rejeitada:", error),
+  );
+}
 
 if (executedDirectly) {
+  protegerProcesso();
   startVerticeServer({ fallbackToFreePort: false })
     .then(({ url }) => console.log(`Vértice em ${url}`))
     .catch((error) => {
