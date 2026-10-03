@@ -82,12 +82,25 @@ button {
 .brand-mark span:nth-child(3) {
   height: 7px;
 }
+.brand-title {
+  display: flex;
+  flex-direction: row;
+  gap: 4px;
+}
 .brand-name {
   display: block;
   font:
     700 18px/1 "Space Grotesk",
     sans-serif;
   letter-spacing: -0.5px;
+}
+.brand-version {
+  display: block;
+  font:
+    700 12px/1 "Space Grotesk",
+    sans-serif;
+  letter-spacing: -0.5px;
+  color: var(--lime);
 }
 .brand-caption {
   display: block;
