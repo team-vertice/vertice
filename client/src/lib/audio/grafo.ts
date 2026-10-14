@@ -20,7 +20,11 @@ interface SaidaDeParticipante {
 }
 
 let contexto: AudioContext | null = null;
+// master: tudo o que o app toca, no volume geral — é a referência do mix-minus.
+// vozes: só os outros (vozes e transmissões), antes do master. Ficar surdo
+// cala as vozes, não o app inteiro: o aviso de "fiquei surdo" ainda se ouve.
 let master: GainNode | null = null;
+let vozes: GainNode | null = null;
 const saidas = new Map<string, SaidaDeParticipante>();
 // Guardado à parte porque o volume pode ser ajustado antes de existir contexto:
 // ele só nasce quando há som de verdade para tocar.
@@ -45,10 +49,11 @@ export function obterContexto(): AudioContext | null {
     try {
       contexto = new AudioContext();
       master = contexto.createGain();
-      master.gain.value = surdoDesejado
-        ? 0
-        : Math.min(volumeDesejado, AUDIO.volumeMaximo);
+      master.gain.value = Math.min(volumeDesejado, AUDIO.volumeMaximo);
       master.connect(contexto.destination);
+      vozes = contexto.createGain();
+      vozes.gain.value = surdoDesejado ? 0 : 1;
+      vozes.connect(master);
       // Piso inaudível (~-180 dBFS) direto no destino, fora do master para o
       // medidor da proteção não o ver. Depois de 30 s de zeros exatos — surdo,
       // ou ninguém falando — o Chromium troca a saída real por uma movida a
@@ -69,6 +74,8 @@ export function obterContexto(): AudioContext | null {
 }
 
 export const obterMaster = (): GainNode | null => (obterContexto(), master);
+/** Onde entram as vozes e transmissões dos outros — o que a surdez cala. */
+export const obterVozes = (): GainNode | null => (obterContexto(), vozes);
 
 /** O que o contexto está usando de verdade, para o diagnóstico da interface. */
 export const dadosDoContexto = () =>
@@ -111,12 +118,12 @@ export function conectarAudioRemoto(
   }
 
   saida.elemento.srcObject = stream;
-  if (ctx && master) {
+  if (ctx && vozes) {
     try {
       saida.fonte?.disconnect();
       saida.fonte = ctx.createMediaStreamSource(stream);
       saida.ganho ??= ctx.createGain();
-      saida.fonte.connect(saida.ganho).connect(master);
+      saida.fonte.connect(saida.ganho).connect(vozes);
       if (tipo === "voz") {
         saida.medidor ??= ctx.createAnalyser();
         saida.medidor.fftSize = 1024;
@@ -154,8 +161,9 @@ export function definirVolumeGeral(valor: number, surdo: boolean): void {
   surdoDesejado = surdo;
   // Sem contexto ainda não há o que ajustar; o valor fica guardado para quando
   // ele nascer, e assim mexer no volume não força a criação cedo demais.
-  if (!contexto || !master) return;
-  master.gain.value = surdo ? 0 : Math.min(valor, AUDIO.volumeMaximo);
+  if (!contexto || !master || !vozes) return;
+  master.gain.value = Math.min(valor, AUDIO.volumeMaximo);
+  vozes.gain.value = surdo ? 0 : 1;
   // Sem Web Audio, o silêncio tem que ir no próprio elemento.
   for (const saida of saidas.values())
     if (!saida.ganho) saida.elemento.muted = surdo;

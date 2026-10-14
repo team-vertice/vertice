@@ -92,4 +92,26 @@ describe("grafo de reprodução", () => {
     expect(await grafo.definirSaida("fone-desplugado")).toBe(false);
     expect(contexto.sinkId).toBe("");
   });
+
+  it("surdo cala as vozes, mas o volume geral (e os avisos) continuam", async () => {
+    vi.stubGlobal("AudioContext", ContextoFalso);
+    const grafo = await import("./grafo");
+    grafo.obterContexto();
+    grafo.definirVolumeGeral(0.8, true);
+    // Os avisos tocam no master: é por isso que o som de ficar surdo se ouve.
+    expect(grafo.obterMaster()?.gain.value).toBe(0.8);
+    expect(grafo.obterVozes()?.gain.value).toBe(0);
+    grafo.definirVolumeGeral(0.8, false);
+    expect(grafo.obterVozes()?.gain.value).toBe(1);
+  });
+
+  it("surdo antes de existir o contexto já nasce com as vozes caladas", async () => {
+    vi.stubGlobal("AudioContext", ContextoFalso);
+    const grafo = await import("./grafo");
+    grafo.definirVolumeGeral(1.2, true);
+    grafo.obterContexto();
+    expect(grafo.obterMaster()?.gain.value).toBe(1.2);
+    expect(grafo.obterVozes()?.gain.value).toBe(0);
+    expect((grafo.obterVozes() as unknown as { ligacoes: unknown[] }).ligacoes).toContain(grafo.obterMaster());
+  });
 });
