@@ -11,6 +11,7 @@ import {
   timingSafeEqual,
 } from "node:crypto";
 import { WebSocketServer } from "ws";
+import { criarChat } from "./chat/index.js";
 
 const fallbackIceServers = [
   {
@@ -177,6 +178,60 @@ const intervaloDePing = Number(process.env.VERTICE_PING_MS || 25000);
 const tempoDeRetomada = Number(process.env.VERTICE_RETOMADA_MS || 20000);
 const sessoes = new Map();
 
+// O chat é um módulo à parte (server/chat/). Daqui ele vê só esta porta — não
+// o mapa de salas — e o servidor o chama por três ganchos: mensagens `chat:*`,
+// rotas `/chat/` e sala removida. Sem chat (falhou ao iniciar), a voz segue.
+let chat = null;
+const portaDasSalas = {
+  salaDe: (socket) => socket.roomCode ?? null,
+  membros: (codigo) =>
+    [...(rooms.get(codigo)?.members.values() ?? [])].map((membro) => membro.socket),
+  enviar: (socket, mensagem) => send(socket, mensagem),
+  socketPorToken: (token) =>
+    [...sockets.values()].find((socket) => socket.token === token) ?? null,
+  salasExistentes: () => [...rooms.keys()],
+};
+
+function lerDias(bruto) {
+  const dias = Number(bruto);
+  // Vazio, zero ou inválido: permanente.
+  return Number.isFinite(dias) && dias > 0 ? dias : null;
+}
+
+async function iniciarChat({ dados } = {}) {
+  if (chat) return;
+  try {
+    chat = await criarChat({
+      salas: portaDasSalas,
+      // A variável de ambiente, quando existe, vence o padrão de quem chama
+      // (o app desktop passa a pasta de dados dele).
+      dados: process.env.VERTICE_CHAT_DADOS || dados || join(process.cwd(), "dados"),
+      databaseUrl: process.env.DATABASE_URL || undefined,
+      dias: lerDias(process.env.VERTICE_CHAT_DIAS),
+      maxMb: Number(process.env.VERTICE_CHAT_MAX_MB) || 100,
+      // Com endpoint, os arquivos vão para o MinIO; sem, para a pasta `dados`.
+      s3: {
+        endpoint: process.env.VERTICE_CHAT_S3_ENDPOINT,
+        bucket: process.env.VERTICE_CHAT_S3_BUCKET || "vertice",
+        usuario: process.env.VERTICE_CHAT_S3_USUARIO,
+        senha: process.env.VERTICE_CHAT_S3_SENHA,
+        // Um prefixo por banco: na partida, o que estiver no prefixo e o banco
+        // não conhecer é apagado como órfão.
+        prefixo: process.env.VERTICE_CHAT_S3_PREFIXO || "chat/",
+      },
+    });
+  } catch (erro) {
+    console.error("Chat indisponível; a voz segue sem ele:", erro.message);
+  }
+}
+
+/** Sala criada por usuário e agora vazia some — e o chat dela junto. */
+function removerSeVazia(room) {
+  if (permanentRooms.has(room.code) || room.members.size > 0) return;
+  rooms.delete(room.code);
+  chat?.aoSalaRemovida(room.code);
+}
+
 // Handshake. O número do protocolo sobe quando uma mudança quebra a conversa
 // entre as duas pontas; a versão é só para leitura humana. Cliente e servidor
 // carregam o mesmo número, cada um no seu pacote — é exatamente por isso que
@@ -262,8 +317,7 @@ function encerrarSessao(token) {
   if (!room || !room.members.has(sessao.id)) return;
   room.members.delete(sessao.id);
   broadcast(room, { type: "peer-left", id: sessao.id });
-  if (!permanentRooms.has(room.code) && room.members.size === 0)
-    rooms.delete(room.code);
+  removerSeVazia(room);
   announceRooms();
 }
 
@@ -280,8 +334,7 @@ function leaveRoom(socket, { announce = true } = {}) {
   room.members.delete(socket.id);
   broadcast(room, { type: "peer-left", id: socket.id });
   // Sala criada por usuário e agora vazia: some da lista em vez de acumular.
-  if (!permanentRooms.has(room.code) && room.members.size === 0)
-    rooms.delete(room.code);
+  removerSeVazia(room);
   if (announce) announceRooms();
 }
 
@@ -448,6 +501,10 @@ function caminhoDoArquivo(requestPath) {
 }
 
 const requestHandler = async (request, response) => {
+  if (request.url?.startsWith("/chat/")) {
+    if (chat && (await chat.aoHttp(request, response))) return;
+    return response.writeHead(chat ? 404 : 503).end();
+  }
   const requestPath = new URL(request.url, `http://${request.headers.host}`)
     .pathname;
   const relativePath = caminhoDoArquivo(requestPath);
@@ -666,6 +723,14 @@ function handleClientMessage(socket, message) {
         type: "error",
         message: "Entre com um nome antes de usar as salas.",
       });
+    if (typeof message.type === "string" && message.type.startsWith("chat:")) {
+      if (!chat)
+        return send(socket, {
+          type: "chat:erro",
+          message: "O chat não está disponível neste servidor.",
+        });
+      return void chat.aoMensagem(socket, message);
+    }
     if (message.type === "create-room")
       return createRoom(socket, message.code, message.password);
     if (message.type === "join-room")
@@ -709,7 +774,9 @@ export function createVerticeServer() {
         requestHandler,
       )
     : http.createServer(requestHandler);
-  const websocket = new WebSocketServer({ server });
+  // Arquivos do chat vão por HTTP; aqui só passam mensagens pequenas. O padrão
+  // do ws (100 MiB) deixava qualquer um encher a memória do servidor.
+  const websocket = new WebSocketServer({ server, maxPayload: 1024 * 1024 });
   websocket.on("connection", handleConnection);
   // O ws reemite aqui os erros do servidor HTTP. Sem ouvinte, um EADDRINUSE
   // virava exceção antes de `startVerticeServer` escolher outra porta — o
@@ -740,11 +807,13 @@ export function createVerticeServer() {
   return { server, websocket, protocol: secure ? "https" : "http", batimento };
 }
 
-export function startVerticeServer({
+export async function startVerticeServer({
   port = defaultPort,
   host,
   fallbackToFreePort = false,
+  chat: opcoesDoChat,
 } = {}) {
+  await iniciarChat(opcoesDoChat);
   const { server, websocket, protocol, batimento } = createVerticeServer();
   return new Promise((resolve, reject) => {
     let retried = false;
@@ -770,7 +839,13 @@ export function startVerticeServer({
           new Promise((done) => {
             clearInterval(batimento);
             for (const client of websocket.clients) client.terminate();
-            websocket.close(() => server.close(() => done()));
+            websocket.close(() =>
+              server.close(async () => {
+                await chat?.encerrar();
+                chat = null;
+                done();
+              }),
+            );
           }),
       });
     });
