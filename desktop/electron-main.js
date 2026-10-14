@@ -476,7 +476,7 @@ function fromAppWindow(event) {
 // Atalhos globais registrados a pedido da página. O formato é o "accelerator"
 // do Electron; a validação repete a da página, porque daqui não se confia no
 // que vem de lá — um atalho sem modificador tiraria a tecla do sistema todo.
-const ACOES_DE_ATALHO = new Set(["microfone", "audio"]);
+const ACOES_DE_ATALHO = new Set(["microfone", "som", "audio"]);
 const ATALHO_VALIDO =
   /^(?:(?:Ctrl|Alt|Shift|Super)\+)+(?:[A-Z0-9]|F(?:[1-9]|1[0-9]|2[0-4])|Space|Up|Down|Left|Right|Home|End|PageUp|PageDown|Insert|Delete|num[0-9])$|^F(?:[1-9]|1[0-9]|2[0-4])$/;
 const atalhosRegistrados = new Set();
