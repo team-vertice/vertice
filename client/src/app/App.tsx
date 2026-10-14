@@ -19,6 +19,7 @@ import { useAtalhosDeTeclado } from "@/hooks/useAtalhosDeTeclado";
 import type { AcaoDeAtalho } from "@/lib/atalhos/atalhos";
 import {
   alternarMicrofone,
+  alternarSoSom,
   alternarSurdez,
   canalDeSinalizacao,
   entrarNaSala,
@@ -63,7 +64,9 @@ export function App() {
   }, [sala]);
 
   const executarAtalho = useCallback((acao: AcaoDeAtalho) => {
-    void (acao === "microfone" ? alternarMicrofone() : alternarSurdez());
+    if (acao === "microfone") void alternarMicrofone();
+    else if (acao === "som") alternarSoSom();
+    else void alternarSurdez();
   }, []);
   useAtalhosDeTeclado(executarAtalho, autenticado);
 
