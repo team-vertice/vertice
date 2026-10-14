@@ -6,13 +6,27 @@ import { PainelDeAudio } from "@/features/audio/PainelDeAudio";
 import { PainelDeVolume, type AlvoDoVolume } from "@/features/audio/PainelDeVolume";
 import { ControlesDaChamada } from "@/features/call/ControlesDaChamada";
 import { PalcoDeVoz } from "@/features/call/PalcoDeVoz";
+import { BotaoDoChat } from "@/features/chat/BotaoDoChat";
+import { GavetaDoChat } from "@/features/chat/GavetaDoChat";
+import { JanelaDoChat } from "@/features/chat/JanelaDoChat";
 import { Topo } from "@/features/call/Topo";
 import { BarraLateral } from "@/features/rooms/BarraLateral";
 import { CriarSalaModal } from "@/features/rooms/CriarSalaModal";
 import { SenhaDaSalaModal } from "@/features/rooms/SenhaDaSalaModal";
 import { SeletorDeTela } from "@/features/screenshare/SeletorDeTela";
-import { entrarNaSala, iniciar } from "@/lib/runtime";
+import { ligarChat, sairDoChat } from "@/lib/chat/cliente";
+import { useAtalhosDeTeclado } from "@/hooks/useAtalhosDeTeclado";
+import type { AcaoDeAtalho } from "@/lib/atalhos/atalhos";
+import {
+  alternarMicrofone,
+  alternarSurdez,
+  canalDeSinalizacao,
+  entrarNaSala,
+  iniciar,
+} from "@/lib/runtime";
+import { enderecoHttpDoServidor } from "@/lib/signaling/cliente";
 import { useChamada } from "@/stores/chamada";
+import { useChat } from "@/stores/chat";
 import { useClassesDoCorpo } from "./useClassesDoCorpo";
 
 export function App() {
@@ -23,6 +37,7 @@ export function App() {
   const [alvoDoVolume, setAlvoDoVolume] = useState<AlvoDoVolume | null>(null);
   const sala = useChamada((estado) => estado.sala);
   const autenticado = useChamada((estado) => estado.autenticado);
+  const chatDestacado = useChat((estado) => estado.destacado);
 
   useClassesDoCorpo();
 
@@ -31,6 +46,26 @@ export function App() {
   useEffect(() => {
     iniciar(avisar);
   }, [avisar]);
+
+  // O chat conversa pelo mesmo canal, mas sozinho: o runtime não sabe dele.
+  useEffect(
+    () =>
+      ligarChat({
+        canal: canalDeSinalizacao(),
+        meuNome: () => useChamada.getState().nome,
+        servidor: enderecoHttpDoServidor,
+      }),
+    [],
+  );
+
+  useEffect(() => {
+    if (!sala) sairDoChat();
+  }, [sala]);
+
+  const executarAtalho = useCallback((acao: AcaoDeAtalho) => {
+    void (acao === "microfone" ? alternarMicrofone() : alternarSurdez());
+  }, []);
+  useAtalhosDeTeclado(executarAtalho, autenticado);
 
   // Um link de convite entra direto na sala assim que a sessão é aceita.
   useEffect(() => {
@@ -108,6 +143,15 @@ export function App() {
       <SenhaDaSalaModal />
       <PainelDeAudio ancora={ancoraDosAjustes} aoFechar={() => setAncoraDosAjustes(null)} />
       <PainelDeVolume alvo={alvoDoVolume} aoFechar={() => setAlvoDoVolume(null)} />
+      {sala &&
+        (chatDestacado ? (
+          <JanelaDoChat />
+        ) : (
+          <>
+            <GavetaDoChat />
+            <BotaoDoChat />
+          </>
+        ))}
     </>
   );
 }
