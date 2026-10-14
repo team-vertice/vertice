@@ -30,6 +30,23 @@ services:
       # Substitui as três variáveis acima quando você quer controlar a lista
       # inteira de servidores ICE.
       # ICE_SERVERS_JSON: '[{"urls":["stun:stun.l.google.com:19302"]}]'
+      # Chat: dias que mensagens e arquivos não fixados ficam guardados. Vazio
+      # = para sempre. Fixados nunca expiram.
+      VERTICE_CHAT_DIAS: ${VERTICE_CHAT_DIAS:-}
+      VERTICE_CHAT_MAX_MB: ${VERTICE_CHAT_MAX_MB:-100}
+      # Postgres para o chat (ex.: postgres://usuario:senha@host:5432/vertice).
+      # Vazio = SQLite no volume abaixo. Defina no .env, nunca aqui.
+      DATABASE_URL: ${DATABASE_URL:-}
+      # Arquivos do chat no MinIO (API S3, não o console). Vazio = volume abaixo.
+      VERTICE_CHAT_S3_ENDPOINT: ${VERTICE_CHAT_S3_ENDPOINT:-}
+      VERTICE_CHAT_S3_BUCKET: ${VERTICE_CHAT_S3_BUCKET:-vertice}
+      VERTICE_CHAT_S3_USUARIO: ${VERTICE_CHAT_S3_USUARIO:-}
+      VERTICE_CHAT_S3_SENHA: ${VERTICE_CHAT_S3_SENHA:-}
+      # Um prefixo por banco: na partida, o que estiver nele e o banco não
+      # conhecer é apagado como órfão.
+      VERTICE_CHAT_S3_PREFIXO: ${VERTICE_CHAT_S3_PREFIXO:-chat/}
+    volumes:
+      - vertice-dados:/app/dados
     depends_on:
       - turn
 
@@ -63,3 +80,6 @@ services:
         --external-ip=${TURN_EXTERNAL_IP:-$$(detect-external-ip)}
         --no-tls
         --no-dtls
+
+volumes:
+  vertice-dados:
