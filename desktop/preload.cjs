@@ -13,4 +13,11 @@ contextBridge.exposeInMainWorld("vertice", {
   // Grava o endereço e reinicia o app para valer já.
   definirServidor: (endereco) =>
     ipcRenderer.invoke("vertice:definir-servidor", endereco),
+  // Atalhos globais: valem com o app em segundo plano.
+  definirAtalhos: (mapa) => ipcRenderer.invoke("vertice:atalhos", mapa),
+  aoAtalho: (ouvinte) => {
+    const repassar = (_evento, acao) => ouvinte(acao);
+    ipcRenderer.on("vertice:atalho", repassar);
+    return () => ipcRenderer.removeListener("vertice:atalho", repassar);
+  },
 });
