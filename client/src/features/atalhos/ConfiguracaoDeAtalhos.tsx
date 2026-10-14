@@ -60,7 +60,7 @@ export function ConfiguracaoDeAtalhos() {
         <div className="hotkey-row" key={acao}>
           <span className="hotkey-label">{rotulo}</span>
           <kbd className={`hotkey-keys${gravando === acao ? " is-recording" : ""}`} data-testid={`atalho-${acao}`}>
-            {gravando === acao ? "aperte a combinação…" : formatarAtalho(atalhos[acao])}
+            {gravando === acao ? "aperte as teclas…" : formatarAtalho(atalhos[acao])}
           </kbd>
           <div className="hotkey-actions">
             <button
