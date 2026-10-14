@@ -1,0 +1,390 @@
+# Guia de desenvolvimento do Vértice
+
+Para quem vai mexer no código: o que existe, por que está do jeito que está, e
+onde ficam as armadilhas. O [README](../README.md) cobre uso e hospedagem; aqui
+é a parte de dentro.
+
+Leia a seção [Armadilhas](#armadilhas-aprendidas-na-marra) antes de mexer em
+áudio ou vídeo. Quase toda ela foi escrita depois de um bug em produção.
+
+---
+
+## As quatro partes
+
+```
+client/     front-end React + TypeScript (Vite). Build em client/dist.
+server/     server.js — sinalização WebSocket e entrega dos estáticos.
+desktop/    Electron: janela, captura de tela, áudio do sistema, configuração.
+scripts/    testes de ponta a ponta e utilitários.
+```
+
+O cliente é **o mesmo** no navegador e no app desktop. A diferença é uma ponte
+(`desktop/preload.cjs`) que, quando existe, habilita o seletor de tela próprio e
+a captura de áudio do sistema. Sem ela, o cliente cai no seletor nativo do
+navegador. Essa é a razão de `lib/desktop/ponte.ts` existir: toda decisão de
+"estou no desktop ou no navegador?" passa por `obterPonte()`.
+
+### Por dentro do cliente
+
+Organização no padrão Bulletproof React:
+
+```
+app/         composição da tela e classes do <body>
+features/    auth, rooms, call, audio, screenshare — cada uma com seus componentes
+components/  peças de base (modal, aviso, slider, botão, ícone)
+stores/      estado da interface (Zustand): chamada, audio, transmissao
+lib/         o que não é interface — e é a maior parte
+config/      números e chaves de armazenamento, num lugar só
+hooks/       pedaços de comportamento reaproveitáveis
+testing/     superfície de inspeção para os testes (só com ?teste=1)
+```
+
+**`lib/runtime.ts` é o centro.** É o único módulo que conhece sinalização,
+WebRTC e áudio ao mesmo tempo. As features chamam ações dele e leem as stores;
+nenhuma delas fala com WebRTC direto. Se você precisa de uma ação nova que
+atravessa camadas, ela nasce ali.
+
+As stores guardam **só o que provoca render**. Nível de microfone, ganho de nós
+de áudio e afins são lidos por amostragem (`hooks/useNivelDoMicrofone`,
+`hooks/useQuemFala`), nunca guardados em store — senão a sala inteira
+renderizaria dez vezes por segundo.
+
+---
+
+## Mídia: o SFU
+
+Áudio e vídeo **não** trafegam mais entre as pessoas. Cada uma envia suas
+trilhas uma única vez ao servidor, que as retransmite para as outras. Antes era
+malha: quem compartilhava a tela subia o vídeo uma vez **por participante**, e
+com cinco pessoas isso dava 18 Mbps de upload — o motivo da migração.
+
+```
+server/midia.js        mediasoup: workers, routers, transports, producers
+client/lib/sfu/
+  transporte.ts        um canal de envio, um de recepção
+  trilhas.ts           produzir as minhas, consumir as dos outros
+```
+
+`server.js` não sabe o que é router ou transport: fala com `midia.js` por nove
+funções e só. Uma sala do Vértice é um router do mediasoup, criado quando a
+primeira pessoa entra e fechado quando ela esvazia.
+
+Cada trilha carrega um rótulo — `voz`, `tela`, `somDaTela` — que viaja do
+produtor até o consumidor. Antes o cliente adivinhava pela ordem das m-lines no
+SDP, o que era frágil e quebrou mais de uma vez.
+
+**O que a migração eliminou**: `lib/webrtc/pares.ts` (a malha) e
+`lib/webrtc/sdp.ts` (o remendo de SDP escrito à mão, origem da colisão de
+payload que degradava voz e transmissão ao mesmo tempo). Estéreo e taxa do Opus
+agora são parâmetros do produtor.
+
+**O que não mudou**: `lib/audio/` inteiro, `desktop/system-audio.js`, salas,
+senhas, presença e aperto de mão. Captura e sinalização são independentes do
+transporte.
+
+**Em produção**, dois ajustes são obrigatórios, sob pena de a mídia não chegar
+a ninguém de fora: `VERTICE_IP_ANUNCIADO` com o endereço público e a faixa
+`VERTICE_RTC_MIN`-`VERTICE_RTC_MAX` (padrão 40000-40100/UDP) aberta no
+firewall. A pilha do Docker usa rede de host por isso.
+
+## O protocolo
+
+WebSocket, JSON, uma mensagem por quadro. Os tipos estão em
+`client/src/types/signaling.ts` e são a documentação viva — o servidor é
+JavaScript e não os compartilha, então **os dois lados precisam andar juntos à
+mão**.
+
+### Aperto de mão
+
+Toda conexão começa assim, e nada mais acontece antes:
+
+```
+servidor → { type: "vertice", protocolo, versao }    primeira mensagem, sempre
+cliente  → { type: "cliente", protocolo, versao }
+servidor → session, ice-config, rooms               só depois disto
+```
+
+Protocolos diferentes são recusados dos dois lados com `incompativel`, dizendo
+as duas versões. O número vive em **três** lugares e sobe junto quando uma
+mudança quebra a conversa:
+
+- `server/server.js` → `PROTOCOLO`
+- `client/src/config/index.ts` → `PROTOCOLO`
+- `desktop/electron-main.js` → `PROTOCOLO`
+
+É esse aperto de mão que valida o endereço na tela de configuração: responder a
+uma requisição não prova nada (qualquer site responde), falar o protocolo prova.
+
+### Mensagens
+
+| Cliente → servidor | Para quê |
+| --- | --- |
+| `cliente` | apresentação (obrigatória, primeira) |
+| `guest` / `login` / `register` | identidade |
+| `retomar` | volta à mesma vaga depois de uma queda |
+| `create-room` / `join-room` / `leave-room` | salas (`password` opcional) |
+| `presence` | mudo, surdo, compartilhando |
+| `signal` | oferta/resposta/candidato do WebRTC |
+| `eco` | medição de latência (o carimbo volta intacto) |
+| `pong` | resposta ao batimento |
+
+| Servidor → cliente | Para quê |
+| --- | --- |
+| `vertice` / `incompativel` | aperto de mão |
+| `session` / `ice-config` / `rooms` | abertura |
+| `authenticated` / `auth-error` | identidade |
+| `room-created` / `room-joined` / `senha-necessaria` | salas |
+| `retomado` / `retomada-falhou` | retomada de sessão |
+| `peer-joined` / `peer-updated` / `peer-left` | presença alheia |
+| `signal` | repasse do WebRTC |
+| `eco` / `ping` | latência e batimento |
+| `error` | recado para a pessoa |
+
+### Queda de conexão
+
+A sinalização cair **não** derruba a chamada: os transportes de mídia com o
+servidor continuam de pé. O
+servidor guarda a vaga por `VERTICE_RETOMADA_MS` (padrão 20 s) e o cliente tenta
+`retomar` com o token. Ninguém na sala vê saída nem entrada. Se a retomada
+falhar, o cliente entra de novo pelo caminho normal — e por isso ele guarda a
+senha da sala em memória durante a sessão.
+
+---
+
+## Áudio: o mapa
+
+A parte mais difícil do projeto. Três módulos em `lib/audio/`:
+
+**`grafo.ts`** — um único `AudioContext` para tudo que o app toca. Único de
+propósito: o medidor da proteção precisa escutar a MESMA saída que vai para os
+alto-falantes, e nós de contextos diferentes nem se conectam. Cada participante
+tem dois canais (`voz` e `transmissao`), cada um com seu nó de ganho — é assim
+que o volume por pessoa funciona.
+
+**`microfone.ts`** — captura → ganho → portão de sensibilidade → destino. O
+ganho vem antes do portão, e o medidor lê depois do ganho: o nível que você vê
+é o mesmo que decide abrir ou fechar.
+
+**`protecao.ts`** — anti-eco. Duas camadas, descritas abaixo.
+
+### Áudio do sistema: dois mundos
+
+**Linux** — `desktop/system-audio.js` cria uma source virtual e liga nela, com
+`pw-link`, **só as aplicações que não são o Vértice**. O áudio do app nunca é
+capturado. É exclusão na origem, e é o melhor caminho: nada a cancelar depois.
+
+**Windows** — o loopback do Electron captura tudo, inclusive o que o próprio app
+está tocando. Daí as duas camadas de `protecao.ts`:
+
+1. **Mix-minus** (`client/public/mix-minus.js`, um AudioWorklet): estima atraso
+   e ganho entre o que tocamos e o que foi capturado, e subtrai.
+2. **Portão**: se o mix-minus não estiver reduzindo de verdade, corta o som
+   compartilhado enquanto o app emite som.
+
+A engrenagem → Transmissão mostra qual modo está valendo.
+
+---
+
+## Testes
+
+Duas camadas, com propósitos diferentes.
+
+### Unidade — `pnpm test:unit`
+
+Vitest + Testing Library, ao lado do código (`*.test.ts[x]`). Cobrem regras
+puras e comportamento de componente. Rápidos: rodam em segundos.
+
+### Ponta a ponta — `pnpm test:e2e`
+
+Abrem **janelas Electron de verdade**, com áudio de verdade. Precisam de sessão
+gráfica (`xvfb-run -a pnpm test` em CI) e de PipeWire/PulseAudio com `paplay`.
+
+| Teste | O que prova |
+| --- | --- |
+| `test:signaling` | salas, presença, autenticação, aperto de mão |
+| `test:salas` | salas com senha, pela interface, com dois clientes |
+| `test:batimento` | o canal sobrevive a proxies silenciosos |
+| `test:reconexao` | queda da sinalização não derruba a chamada |
+| `test:sons` | cada aviso sonoro sai pela saída do app |
+| `test:setup` | tela de configuração recusa endereço inválido e site qualquer |
+| `test:hosted` | app desktop como cliente de um servidor externo |
+| `test:audio` | o áudio do sistema chega ao app com sinal |
+| `test:echo` (+`:portao`) | o próprio som não vai junto com a transmissão |
+| `test:retorno` (+`:portao`) | a voz de quem assiste não volta na transmissão |
+| `test:voz` | qualidade da voz: pureza, continuidade, ganho |
+| `test:fala` | a marca de "falando" acende e apaga junto com a voz |
+| `test:call` | o segundo participante ouve e vê o primeiro |
+| `test:grupos` | quatro pessoas em duas salas: entrega certa e **nada vaza entre salas** |
+| `test:controls` | volumes, microfone, surdez, qualidade, modos, prévia |
+| `test:varredura` | abre tela por tela e falha se alguma lançar erro |
+| `test:mobile` | encaixe da interface em tela de telefone |
+| `test:turn` | o TURN retransmite mesmo (pulado sem `TURN_URL`) |
+
+### Como os testes dirigem o app
+
+O cliente publica uma superfície de inspeção **apenas** quando a página é aberta
+com `?teste=1` (`client/src/testing/exposicao.ts`). Quem liga a flag é o harness
+— `desktop/electron-main.js` quando há `VERTICE_TEST_SCRIPT`, e
+`scripts/listener/main.cjs`. Em uso normal nada disso existe no `window`.
+
+A superfície dá:
+
+- `state` — sala, participantes, mudo, surdo, qualidade, modo, microfone…
+- `ui` — `clicar`, `definir`, `marcar`, `texto`, `existe`, `elemento`
+  (disparando os eventos que o React escuta)
+- `playback`, `duck`, `mixMinus` — nós e relatórios de áudio
+- `acoes` — `falarTom`, `alternarSurdez` e afins
+- `avisos` — tocar e inspecionar avisos sonoros
+
+**Escrever um teste novo**: um roteiro em `scripts/drive-*.js` (roda dentro da
+página, devolve um objeto) e um harness em `scripts/test-*.mjs` (sobe os
+processos, lê o `RESULTADO` e afirma). Para dois clientes, o segundo vem de
+`scripts/listener/`, que é o caminho "navegador" — sem a ponte do desktop.
+
+Dois hábitos que vieram de erro cometido aqui:
+
+1. **Limpe o `--user-data-dir` a cada execução.** Preferência deixada por uma
+   execução anterior já fez um teste passar sem exercitar nada.
+2. **Quebre o código de propósito e veja o teste falhar.** Um teste que nunca
+   falhou não prova coisa alguma — dois testes desta suíte passavam com o bug
+   presente antes de serem corrigidos.
+
+---
+
+## Armadilhas aprendidas na marra
+
+Cada uma destas custou um bug em produção. Estão aqui para não voltarem.
+
+### O `<video>` remoto precisa de `muted`
+
+O fluxo remoto traz as trilhas de áudio junto com a imagem. Um `<video>` sem
+`muted` toca esse áudio **em paralelo** com o grafo — som duplicado, e a cópia
+escapa do volume por pessoa, do volume geral e da surdez, que só agem no grafo.
+Guardado por teste em `features/call/VideoRemoto.test.tsx`.
+
+### Track muda não derruba o painel
+
+Uma track de vídeo remota fica muda quando o codificador pausa, e ele pausa
+sempre que a tela compartilhada está **parada**. Remover o painel aí faz a
+transmissão sumir e voltar sozinha. A regra está isolada em
+`lib/webrtc/palco.ts`: muda só impede o painel de nascer, nunca o derruba.
+
+### `confiavel` não é `reducao_dB`
+
+O mix-minus publica os dois. `confiavel` diz apenas que o estimador aceitou um
+ganho várias vezes seguidas; `reducao_dB` mede energia que entrou contra energia
+que saiu. Já apareceu `confiavel: true` com `reducao_dB: 0` — convergiu sem
+cancelar nada. **Decida pela redução medida.**
+
+### Opus: as duas m-lines compartilhavam o payload (resolvido pelo SFU)
+
+Voz e transmissão usam o mesmo payload 111 dentro do mesmo grupo BUNDLE. O
+navegador exige parâmetros **idênticos** para um payload ali; divergir derruba a
+negociação com `codec collision for payload_type` e degrada os dois canais ao
+mesmo tempo. Com o SFU o problema deixou de existir por construção: cada trilha
+é um produtor independente, e estéreo e taxa são parâmetros dele. O arquivo
+`lib/webrtc/sdp.ts` foi deletado. Fica registrado porque a lição vale para
+qualquer remendo de SDP escrito à mão.
+
+### O `AudioContext` nasce no primeiro som
+
+A taxa de amostragem trava na criação. Criá-lo na abertura do app o prende à
+taxa do dispositivo que estiver ativo naquele instante; se a pessoa trocar de
+fone depois, tudo passa a ser reamostrado e soa metálico.
+
+### Unidades do controle de sensibilidade
+
+O controle vai de 0 a 30; o limiar do portão é **amplitude de 0 a 1**. Passar o
+valor cru fecha o microfone para sempre. A store converte e migra valores
+antigos gravados errado.
+
+### A folha de estilo é a original
+
+O visual veio do app pré-React e **depende dos nomes de classe antigos** e de
+classes no `<body>` (`in-room`, `tem-transmissao`, `view-*`, `em-tela-cheia`),
+que `app/useClassesDoCorpo.ts` mantém. Trocar um nome de classe por outro "mais
+bonito" apaga o estilo em silêncio — foi assim que o aviso flutuante virou texto
+solto no rodapé por semanas.
+
+### Painéis flutuantes são posicionados em JS
+
+`.floating-panel` é `position: fixed` sem coordenadas na folha: quem posiciona é
+`hooks/usePainelFlutuante.ts`. Renderizar um sem ele o deixa fora da tela.
+
+### A árvore modular em `server/` é código morto
+
+`server/app/`, `server/config/`, `server/features/`, `server/infrastructure/`,
+`server/shared/` e `server/index.js` são sobra de um refactor revertido. **Nada
+importa esses arquivos** — o servidor que roda é `server/server.js`. Eles não
+têm aperto de mão nem salas com senha, e o `server/README.md` ainda manda
+usá-los. Já houve uma implementação escrita ali que nunca executou.
+**Recomendação: apagar a árvore.**
+
+### `package.json` não está no git
+
+É o único arquivo central fora do controle de versão. Ele já foi salvo truncado
+uma vez, levando junto os 39 scripts e as devDependencies — a recuperação veio
+do `pnpm-lock.yaml`. **Recomendação: versioná-lo.**
+
+---
+
+## Publicar uma versão
+
+```bash
+# 1. versão em package.json E server/package.json (os dois juntos)
+# 2. suíte completa
+pnpm test
+# 3. pacotes
+pnpm build:linux      # .deb + AppImage
+pnpm build:windows    # .exe (usa Wine fora do Windows)
+pnpm build:server     # tar.gz de hospedagem
+docker build -t vertice-server .
+```
+
+**Confira os artefatos, não só a suíte.** Três defeitos já escaparam dos testes
+e só apareceram ao rodar o que foi empacotado: o pacote de hospedagem levando o
+servidor errado, o servidor caindo na largada por ler o `package.json` da raiz
+(que não existe naquele layout) e a versão saindo `undefined` na imagem Docker.
+Extraia o tarball num diretório limpo e suba; rode a imagem e confira o aperto
+de mão.
+
+---
+
+## Pendências conhecidas
+
+Honestamente, o que está em aberto:
+
+1. **O mix-minus não está cancelando.** Reporta `reducao_dB: 0` nas medições.
+   No loopback do Windows o áudio capturado é cópia digital do que o app tocou,
+   então ganho + atraso deveria cancelar bem — 0 dB aponta para alinhamento
+   errado (estima ~147 ms, alto demais) ou defeito na correlação. Investigar
+   exige um banco de teste em que o **próprio som domine a captura**; o atual
+   mede um cenário onde ele já chega 27 dB abaixo, e por isso não exercita a
+   cancelação.
+2. **Portão versus volume estável.** Enquanto o mix-minus não cancelar, o portão
+   é a única defesa e corta o som compartilhado enquanto alguém fala. Foi relatado
+   como "o volume da transmissão flutua". É uma troca, não um conserto.
+3. **Retorno no Linux.** Relatado, mas não reproduzido: com exclusão na origem
+   nem cancelador nem portão atuam. Se acontecer, a hipótese é a exclusão
+   falhando — a engrenagem → Transmissão diz qual modo está valendo.
+4. **Instabilidade ocasional nos testes.** `test:varredura` já deu 2/3 uma vez e
+   3/3 nas seguintes, sem causa identificada. `test:reconexao` já falhou por o
+   segundo cliente não reportar a tempo.
+5. **Layout de celular só verificado pelo navegador.** A janela do Electron tem
+   mínimo de 900×620; `pnpm test:mobile` usa o caminho do navegador para medir
+   390×780 e 780×390.
+
+---
+
+## Onde mexer para cada coisa
+
+| Quero… | Vá para |
+| --- | --- |
+| mudar o que aparece na tela | `client/src/features/` |
+| adicionar uma ação que atravessa camadas | `client/src/lib/runtime.ts` |
+| mexer no protocolo | `types/signaling.ts` **e** `server/server.js` |
+| mexer no áudio | `client/src/lib/audio/` |
+| mexer na captura de tela/sistema | `desktop/system-audio.js` |
+| ajustar números (limiares, tempos) | `client/src/config/index.ts` |
+| mudar a janela, o seletor, a configuração | `desktop/electron-main.js` |
+| mudar salas, autenticação, ICE | `server/server.js` |
