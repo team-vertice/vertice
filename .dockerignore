@@ -7,3 +7,5 @@ docs
 .env
 *.key
 *.crt
+dados
+*.tar
