@@ -1,0 +1,67 @@
+// Avisos sonoros: cada evento precisa decodificar, sair pela mesma saída da
+// conversa e calar quando o usuário pede silêncio.
+import { spawn } from "node:child_process";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const projectRoot = dirname(dirname(fileURLToPath(import.meta.url)));
+const env = { ...process.env };
+delete env.ELECTRON_RUN_AS_NODE;
+
+const app = spawn(
+  process.execPath,
+  [
+    join(projectRoot, "scripts", "launch.mjs"),
+    "--no-dev",
+    "--user-data-dir=/tmp/vertice-teste-sons",
+  ],
+  {
+    cwd: projectRoot,
+    env: {
+      ...env,
+      PORT: "0",
+      VERTICE_TEST_SCRIPT: join(projectRoot, "scripts", "drive-sons.js"),
+    },
+    detached: true,
+    stdio: ["ignore", "pipe", "pipe"],
+  },
+);
+let saida = "";
+app.stdout.on("data", (c) => (saida += c));
+app.stderr.on("data", (c) => (saida += c));
+
+const limite = setTimeout(() => {
+  console.error("Falhou: o app não respondeu.");
+  try {
+    process.kill(-app.pid, "SIGKILL");
+  } catch {
+    app.kill("SIGKILL");
+  }
+  process.exit(1);
+}, 180000);
+
+app.on("exit", () => {
+  clearTimeout(limite);
+  const linha = saida.split("\n").find((l) => l.includes("RESULTADO "));
+  const r = linha ? JSON.parse(linha.split("RESULTADO ")[1]) : null;
+  console.log("\n" + JSON.stringify(r, null, 2));
+
+  const avisos = r?.avisos || {};
+  const eventos = ["entrou", "saiu", "microfone", "surdez", "tela"];
+  const checagens = [
+    // Nomes alternativos são tentados de propósito; o que importa é que os
+    // arquivos existentes decodifiquem — um por evento.
+    ["os arquivos presentes decodificam",
+      (r?.decodificados || []).filter((d) => !d.includes("falhou")).length >= 5],
+    ...eventos.map((e) => [`aviso de "${e}" sai pela saída do app`, avisos[e] > 0.05]),
+    ["nada toca com você surdo", (r?.comSurdez ?? 1) < 0.01],
+    ["nada toca com o aviso desligado", (r?.desligado ?? 1) < 0.01],
+  ];
+  let falhas = 0;
+  for (const [nome, ok] of checagens) {
+    console.log(`${ok ? "  ok  " : " FALHA"} ${nome}`);
+    if (!ok) falhas += 1;
+  }
+  console.log(`\n${checagens.length - falhas}/${checagens.length} verificações passaram.`);
+  process.exit(falhas ? 1 : 0);
+});

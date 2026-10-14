@@ -1,0 +1,53 @@
+// Anfitrião: compartilha tela + som do PC e mede se a VOZ do outro participante
+// está voltando dentro do que ele transmite.
+(async () => {
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  const esperar = async (c, n = 80) => { for (let i = 0; i < n; i++) { if (c()) return true; await wait(250); } return false; };
+  const r = {};
+  ui.definir("entrada-nome", "anfitriao");
+  ui.clicar("botao-visitante");
+  await esperar(() => state.authenticated);
+  await esperar(() => ui.elemento("sala-PATIO"));
+  ui.clicar("sala-PATIO");
+  await esperar(() => state.room);
+
+  ui.clicar("botao-tela");
+  await esperar(() => document.querySelector(".share-source"), 120);
+  document.querySelector(".share-source")?.click();
+  await wait(300);
+  ui.marcar("com-audio", true);
+  ui.clicar("confirmar-compartilhamento");
+  if (!(await esperar(() => state.screenSharing, 140))) return { erro: "não compartilhou" };
+  r.modoExclusivo = share.audioExcludesSelf;
+
+  if (!(await esperar(() => state.peers.size > 0, 160))) return { ...r, erro: "ninguém conectou" };
+  // espera a voz sintética do outro lado começar
+  await wait(12000);
+
+  const analise = new AudioContext();
+  const an = analise.createAnalyser();
+  an.fftSize = 8192;
+  analise.createMediaStreamSource(state.systemAudioStream).connect(an);
+  const espectro = new Float32Array(an.frequencyBinCount);
+  const porBin = analise.sampleRate / an.fftSize;
+  const nivel = (hz) => {
+    const c = Math.round(hz / porBin);
+    let m = -Infinity;
+    for (let i = c - 2; i <= c + 2; i += 1) m = Math.max(m, espectro[i]);
+    return m;
+  };
+  let vozDoOutro = -Infinity;
+  let outroApp = -Infinity;
+  for (let i = 0; i < 40; i += 1) {
+    await wait(80);
+    an.getFloatFrequencyData(espectro);
+    vozDoOutro = Math.max(vozDoOutro, nivel(660));
+    outroApp = Math.max(outroApp, nivel(440));
+  }
+  r.vozDoOutro_dB = Number(vozDoOutro.toFixed(1));
+  r.outroApp_dB = Number(outroApp.toFixed(1));
+  r.estaDevolvendoAVoz = vozDoOutro > -70;
+  r.ganhoDoPortao = duck.gain ? Number(duck.gain.gain.value.toFixed(3)) : null;
+  await analise.close();
+  return r;
+})();
