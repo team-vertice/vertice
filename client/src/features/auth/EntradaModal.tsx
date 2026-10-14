@@ -1,5 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { ARMAZENAMENTO } from "@/config";
+import { ConfiguracaoDeAtalhos } from "@/features/atalhos/ConfiguracaoDeAtalhos";
+import { esquecerNome, nomeLembrado } from "@/lib/identidade/nomeLembrado";
 import { entrarComConta, entrarComoVisitante } from "@/lib/runtime";
 import { useChamada } from "@/stores/chamada";
 import { ConfiguracaoDoServidor } from "./ConfiguracaoDoServidor";
@@ -14,7 +16,9 @@ export function EntradaModal({ aberto = false, aoFechar }: Props) {
   const autenticado = useChamada((estado) => estado.autenticado);
   const nomeAtual = useChamada((estado) => estado.nome);
   const erro = useChamada((estado) => estado.erroDeAutenticacao);
-  const [aba, setAba] = useState<"guest" | "account">("guest");
+  const entrandoSozinho = useChamada((estado) => estado.entrandoSozinho);
+  const [aba, setAba] = useState<"guest" | "account" | "config">("guest");
+  const [lembrado, setLembrado] = useState(() => nomeLembrado());
   const [nome, setNome] = useState(
     () => localStorage.getItem(ARMAZENAMENTO.nome) ?? "",
   );
@@ -23,6 +27,8 @@ export function EntradaModal({ aberto = false, aoFechar }: Props) {
 
   // Com sessão ativa o modal só aparece quando pedido, e aí dá para fechar.
   if (autenticado && !aberto) return null;
+  // Entrando com o nome lembrado: nada a perguntar.
+  if (!autenticado && entrandoSozinho) return null;
   const podeFechar = autenticado && Boolean(aoFechar);
 
   const entrarVisitante = (evento: FormEvent) => {
@@ -30,8 +36,10 @@ export function EntradaModal({ aberto = false, aoFechar }: Props) {
     const limpo = nome.trim();
     if (!limpo) return;
     localStorage.setItem(ARMAZENAMENTO.nome, limpo);
-    // Mesmo já autenticado: trocar o nome é entrar de novo com ele.
+    // Mesmo já autenticado: trocar o nome é entrar de novo com ele (e o
+    // runtime o guarda no cookie para a próxima abertura).
     if (limpo !== nomeAtual) entrarComoVisitante(limpo);
+    setLembrado(limpo);
     aoFechar?.();
   };
 
@@ -73,9 +81,37 @@ export function EntradaModal({ aberto = false, aoFechar }: Props) {
           >
             Conta
           </button>
+          <button
+            type="button"
+            className={`auth-tab ${aba === "config" ? "active" : ""}`}
+            data-testid="aba-configuracao"
+            onClick={() => setAba("config")}
+          >
+            Configuração
+          </button>
         </div>
 
-        {aba === "guest" ? (
+        {aba === "config" ? (
+          <div>
+            <ConfiguracaoDeAtalhos />
+            {lembrado && (
+              <p className="modal-hint">
+                Este dispositivo entra sozinho como <b>{lembrado}</b>.{" "}
+                <button
+                  type="button"
+                  className="link-button"
+                  data-testid="esquecer-nome"
+                  onClick={() => {
+                    esquecerNome();
+                    setLembrado(null);
+                  }}
+                >
+                  Esquecer meu nome
+                </button>
+              </p>
+            )}
+          </div>
+        ) : aba === "guest" ? (
           <div>
             <label htmlFor="nameInput">Como podemos chamar você?</label>
             <input
