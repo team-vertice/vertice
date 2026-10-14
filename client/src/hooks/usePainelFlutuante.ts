@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 const MARGEM = 12;
 
@@ -9,10 +9,34 @@ const MARGEM = 12;
  * A medição só é possível depois que o painel existe na tela, então ele nasce
  * fora de vista e é colocado no lugar no mesmo quadro — antes de pintar, para
  * ninguém ver o salto.
+ *
+ * Com `aoFechar`, um clique fora do painel o fecha. O clique sobre o botão que
+ * o abriu é deixado para o próprio botão: fechar aqui e o click dele reabrir
+ * faria o painel nunca fechar por ele.
  */
-export function usePainelFlutuante<T extends HTMLElement>(ancora: DOMRect | null) {
+export function usePainelFlutuante<T extends HTMLElement>(
+  ancora: DOMRect | null,
+  aoFechar?: () => void,
+) {
   const painel = useRef<T>(null);
   const [posicao, setPosicao] = useState({ top: -9999, left: -9999 });
+  // Quem chama costuma passar uma função nova a cada render; o ouvinte não
+  // precisa ser refeito por isso.
+  const fechar = useRef(aoFechar);
+  fechar.current = aoFechar;
+
+  useEffect(() => {
+    if (!ancora) return;
+    const aoTocar = (evento: PointerEvent) => {
+      if (painel.current?.contains(evento.target as Node)) return;
+      const { clientX: x, clientY: y } = evento;
+      const noBotao =
+        x >= ancora.left && x <= ancora.right && y >= ancora.top && y <= ancora.bottom;
+      if (!noBotao) fechar.current?.();
+    };
+    document.addEventListener("pointerdown", aoTocar);
+    return () => document.removeEventListener("pointerdown", aoTocar);
+  }, [ancora]);
 
   useLayoutEffect(() => {
     if (!ancora || !painel.current) return;
