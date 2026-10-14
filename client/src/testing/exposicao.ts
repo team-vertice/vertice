@@ -80,6 +80,10 @@ export function expor(): void {
     get systemAudioStream() {
       return internos().somDaTransmissao;
     },
+    /** O som do sistema como foi capturado, antes do mix-minus e do portão. */
+    get systemAudioRaw() {
+      return internos().somDaTransmissaoBruto;
+    },
     /** Mapa com os nomes antigos (connection/remoteStream) que os roteiros leem. */
     get peers() {
       const nomes = useChamada.getState().participantes;
