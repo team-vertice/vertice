@@ -9,7 +9,7 @@ const apertar = (code: string, mods: KeyboardEventInit = {}) =>
 describe("atalhos no navegador", () => {
   beforeEach(() => {
     useAtalhos.setState({
-      atalhos: { microfone: "Ctrl+Shift+M", audio: "F9" },
+      atalhos: { microfone: "Ctrl+Shift+M", som: "Alt+S", audio: "F9" },
       capturando: false,
     });
   });
@@ -18,8 +18,9 @@ describe("atalhos no navegador", () => {
     const executar = vi.fn();
     renderHook(() => useAtalhosDeTeclado(executar, true));
     apertar("KeyM", { ctrlKey: true, shiftKey: true });
+    apertar("KeyS", { altKey: true });
     apertar("F9");
-    expect(executar.mock.calls).toEqual([["microfone"], ["audio"]]);
+    expect(executar.mock.calls).toEqual([["microfone"], ["som"], ["audio"]]);
   });
 
   it("outra combinação não faz nada", () => {
@@ -55,17 +56,19 @@ describe("atalhos no desktop", () => {
       definirAtalhos,
       aoAtalho: (f: (acao: string) => void) => ((avisar = f), () => {}),
     };
-    useAtalhos.setState({ atalhos: { microfone: "Ctrl+Shift+M", audio: "F9" }, capturando: false });
+    useAtalhos.setState({ atalhos: { microfone: "Ctrl+Shift+M", som: null, audio: "F9" }, capturando: false });
     const executar = vi.fn();
     renderHook(() => useAtalhosDeTeclado(executar, true));
     await act(async () => {});
 
-    expect(definirAtalhos).toHaveBeenCalledWith({ microfone: "Ctrl+Shift+M", audio: "F9" });
+    expect(definirAtalhos).toHaveBeenCalledWith({ microfone: "Ctrl+Shift+M", som: null, audio: "F9" });
     expect(useAtalhos.getState().recusados).toEqual({ audio: "em uso por outro programa" });
     avisar("microfone");
-    expect(executar).toHaveBeenCalledWith("microfone");
+    avisar("som");
+    avisar("inventada");
+    expect(executar.mock.calls).toEqual([["microfone"], ["som"]]);
     // No desktop quem ouve é o sistema; o teclado da página não duplica.
     apertar("F9");
-    expect(executar).toHaveBeenCalledTimes(1);
+    expect(executar).toHaveBeenCalledTimes(2);
   });
 });

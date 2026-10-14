@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { atalhoDoEvento, type AcaoDeAtalho } from "@/lib/atalhos/atalhos";
+import { ACOES_DE_ATALHO, atalhoDoEvento, type AcaoDeAtalho } from "@/lib/atalhos/atalhos";
 import { obterPonte } from "@/lib/desktop/ponte";
 import { useAtalhos } from "@/stores/atalhos";
 
@@ -20,12 +20,14 @@ export function useAtalhosDeTeclado(
   useEffect(() => {
     const ponte = obterPonte();
     if (ponte?.definirAtalhos && ponte.aoAtalho) {
-      const pedido = ligados ? atalhos : { microfone: null, audio: null };
+      const pedido = ligados
+        ? atalhos
+        : Object.fromEntries(ACOES_DE_ATALHO.map((acao) => [acao, null]));
       void ponte.definirAtalhos(pedido).then((resposta) =>
         useAtalhos.getState().definirRecusados(resposta?.recusados ?? {}),
       );
       const parar = ponte.aoAtalho((acao) => {
-        if (acao === "microfone" || acao === "audio") executar(acao);
+        if ((ACOES_DE_ATALHO as readonly string[]).includes(acao)) executar(acao as AcaoDeAtalho);
       });
       return parar;
     }
