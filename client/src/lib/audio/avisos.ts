@@ -1,7 +1,7 @@
-// Avisos sonoros. Tocam pelo mesmo grafo da conversa: seguem o volume geral,
-// calam quando você está surdo e, por serem som do próprio app, não vazam para
-// a transmissão (no Linux ficam fora da captura; no Windows o cancelador os
-// remove).
+// Avisos sonoros. Tocam no master do grafo da conversa: seguem o volume geral
+// e, por serem som do próprio app, não vazam para a transmissão (no Linux
+// ficam fora da captura; no Windows o cancelador os remove). Ficar surdo cala
+// as vozes, não o master — quem decide que aviso toca surdo é o runtime.
 import { AUDIO } from "@/config";
 import type { AvisoSonoro } from "@/types/domain";
 import { obterContexto, obterMaster } from "./grafo";
