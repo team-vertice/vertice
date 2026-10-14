@@ -3,6 +3,7 @@ import {
   BrowserWindow,
   desktopCapturer,
   dialog,
+  globalShortcut,
   ipcMain,
   session,
   shell,
@@ -356,6 +357,9 @@ async function resolveServer() {
   server = await startVerticeServer({
     port: requestedPort,
     fallbackToFreePort: true,
+    // Chat (banco e arquivos) do servidor embutido fica com os dados do app,
+    // não na pasta em que ele foi aberto.
+    chat: { dados: join(app.getPath("userData"), "chat") },
   });
   appUrl = server.url;
   log(`servidor em ${appUrl}`);
@@ -469,6 +473,34 @@ function fromAppWindow(event) {
   }
 }
 
+// Atalhos globais registrados a pedido da página. O formato é o "accelerator"
+// do Electron; a validação repete a da página, porque daqui não se confia no
+// que vem de lá — um atalho sem modificador tiraria a tecla do sistema todo.
+const ACOES_DE_ATALHO = new Set(["microfone", "audio"]);
+const ATALHO_VALIDO =
+  /^(?:(?:Ctrl|Alt|Shift|Super)\+)+(?:[A-Z0-9]|F(?:[1-9]|1[0-9]|2[0-4])|Space|Up|Down|Left|Right|Home|End|PageUp|PageDown|Insert|Delete|num[0-9])$|^F(?:[1-9]|1[0-9]|2[0-4])$/;
+const atalhosRegistrados = new Set();
+
+function registrarAtalhos(mapa) {
+  for (const atalho of atalhosRegistrados) globalShortcut.unregister(atalho);
+  atalhosRegistrados.clear();
+  const recusados = {};
+  for (const [acao, atalho] of Object.entries(mapa ?? {})) {
+    if (!ACOES_DE_ATALHO.has(acao) || atalho === null) continue;
+    if (typeof atalho !== "string" || !ATALHO_VALIDO.test(atalho)) {
+      recusados[acao] = "combinação inválida";
+      continue;
+    }
+    // Falso quando outro programa (ou o sistema) já usa a combinação.
+    const aceito = globalShortcut.register(atalho, () =>
+      mainWindow?.webContents.send("vertice:atalho", acao),
+    );
+    if (aceito) atalhosRegistrados.add(atalho);
+    else recusados[acao] = "em uso por outro programa";
+  }
+  return { recusados };
+}
+
 function registerBridge() {
   // Usado pela tela de primeira execução e pelas configurações do app.
   ipcMain.handle("vertice:definir-servidor", async (evento, bruto) => {
@@ -506,6 +538,11 @@ function registerBridge() {
       return { error: error.message };
     }
   };
+
+  ipcMain.handle(
+    "vertice:atalhos",
+    guard(async (mapa) => registrarAtalhos(mapa)),
+  );
 
   ipcMain.handle(
     "vertice:servidor",
@@ -620,9 +657,34 @@ async function createWindow() {
     mainWindow = null;
   });
   // Links externos (convites, docs) abrem no navegador, não em janelas órfãs.
-  mainWindow.webContents.setWindowOpenHandler(({ url }) => {
-    if (url.startsWith("http")) shell.openExternal(url);
+  // A única janela que a página pode abrir é a do chat destacado: em branco,
+  // com nome fixo, e desenhada pela própria página (mesma conexão, mesmo
+  // estado). Qualquer outra coisa continua negada.
+  mainWindow.webContents.setWindowOpenHandler(({ url, frameName }) => {
+    if (frameName === "vertice-chat" && (url === "" || url === "about:blank"))
+      return {
+        action: "allow",
+        overrideBrowserWindowOptions: {
+          title: "Chat — Vértice",
+          minWidth: 320,
+          minHeight: 360,
+          backgroundColor: "#171a19",
+          autoHideMenuBar: true,
+          webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true },
+        },
+      };
+    if (url.startsWith("http")) shell.openExternal(url).catch(() => {});
     return { action: "deny" };
+  });
+  // A janela do chat é filha desta página: sem a principal, ela não tem o que
+  // mostrar — e, aberta, impediria o app de terminar.
+  const filhas = new Set();
+  mainWindow.webContents.on("did-create-window", (janela) => {
+    filhas.add(janela);
+    janela.on("closed", () => filhas.delete(janela));
+  });
+  mainWindow.on("close", () => {
+    for (const janela of filhas) janela.close();
   });
   mainWindow.webContents.on(
     "did-fail-load",
@@ -761,6 +823,8 @@ app.on("window-all-closed", () => {
   if (configurando) return;
   if (process.platform !== "darwin") app.quit();
 });
+
+app.on("will-quit", () => globalShortcut.unregisterAll());
 
 app.on("before-quit", (event) => {
   if (!server && !systemAudio.isRunning()) return;
