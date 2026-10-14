@@ -28,6 +28,7 @@ import {
   relatorioDoCancelador,
 } from "./audio/protecao";
 import { obterPonte, noWindows } from "./desktop/ponte";
+import { esquecerNome, lembrarNome, nomeLembrado } from "./identidade/nomeLembrado";
 import { ClienteDeSinalizacao } from "./signaling/cliente";
 import { GerenciadorDePares } from "./webrtc/pares";
 import { quemMostrarNoPalco } from "./webrtc/palco";
@@ -282,6 +283,9 @@ export function iniciar(mostrarAviso: Aviso): void {
   sinalizacao.aoMudarEstado(
     ({ conectado, reconectando, desistiu, incompativel }) => {
       const chamada = useChamada.getState();
+      // Sem servidor, a entrada sozinha não vai acontecer: o modal precisa
+      // aparecer — é nele que se troca o endereço.
+      if (incompativel || desistiu) useChamada.setState({ entrandoSozinho: false });
       if (incompativel) {
         desmontarPares();
         chamada.definirIncompatibilidade(incompativel);
@@ -302,6 +306,13 @@ export function iniciar(mostrarAviso: Aviso): void {
     useChamada.getState().definirLatencia(ms),
   );
   prepararAudio();
+  // Quem já entrou com um nome temporário entra sozinho: as credenciais vão
+  // no primeiro contato, e o modal de entrada espera em vez de piscar.
+  const lembrado = nomeLembrado();
+  if (lembrado) {
+    sinalizacao.credenciais = { type: "guest", name: lembrado };
+    useChamada.setState({ entrandoSozinho: true });
+  }
   sinalizacao.conectar();
   document.addEventListener("pointerdown", liberarReproducao, {
     passive: true,
@@ -310,6 +321,7 @@ export function iniciar(mostrarAviso: Aviso): void {
 }
 
 export function entrarComoVisitante(nome: string): void {
+  lembrarNome(nome);
   sinalizacao.credenciais = { type: "guest", name: nome };
   sinalizacao.enviar(sinalizacao.credenciais);
 }
@@ -319,6 +331,9 @@ export function entrarComConta(
   username: string,
   password: string,
 ): void {
+  // Com conta, o nome temporário não vale mais: senão a próxima abertura
+  // entraria sozinha como visitante.
+  esquecerNome();
   sinalizacao.credenciais = { type: "login", username, password };
   sinalizacao.enviar({ type: tipo, username, password });
 }
@@ -736,6 +751,9 @@ export { PADROES };
 
 /** Superfície de inspeção para os roteiros de ponta a ponta. Fica fora do
  *  caminho normal: quem chama é apenas src/testing/exposicao.ts. */
+/** O canal com o servidor, para módulos que conversam por ele sozinhos (o chat). */
+export const canalDeSinalizacao = (): ClienteDeSinalizacao => sinalizacao;
+
 export const internos = () => ({
   pares,
   sinalizacao,
