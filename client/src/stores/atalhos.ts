@@ -7,8 +7,11 @@ import type { AcaoDeAtalho } from "@/lib/atalhos/atalhos";
 export type MapaDeAtalhos = Record<AcaoDeAtalho, string | null>;
 
 // Os mesmos do Discord: quem vem de lá já tem os dedos treinados.
+// "Só o som" começa sem tecla: um padrão óbvio (Ctrl+Shift+S) seria tirado do
+// sistema inteiro, e é o "salvar como" de quase todo programa.
 export const ATALHOS_PADRAO: MapaDeAtalhos = {
   microfone: "Ctrl+Shift+M",
+  som: null,
   audio: "Ctrl+Shift+D",
 };
 
