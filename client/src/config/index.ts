@@ -77,4 +77,6 @@ export const ARMAZENAMENTO = {
   avisosSonoros: "vertice-avisos-sonoros",
   microfoneId: "vertice-dispositivo-microfone",
   saidaId: "vertice-dispositivo-saida",
+  chatPosicao: "vertice-chat-posicao",
+  atalhos: "vertice-atalhos",
 } as const;
