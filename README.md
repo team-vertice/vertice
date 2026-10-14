@@ -1,8 +1,13 @@
 # Vértice
 
-Salas de voz com React, servidor Node.js e WebRTC. O servidor é independente do
-cliente: você hospeda o servidor em uma máquina e as pessoas entram pelo
-navegador ou pelo app desktop.
+Salas de voz com React, servidor Node.js e WebRTC. O servidor faz a sinalização
+e **retransmite a mídia** (SFU, com mediasoup): cada pessoa envia áudio e vídeo
+uma vez só, e o servidor distribui — por isso uma sala de cinco não derruba a
+conexão de quem compartilha a tela. Você hospeda o servidor em uma máquina e as
+pessoas entram pelo navegador ou pelo app desktop.
+
+Como a mídia passa pelo servidor, ela **não** é ponta a ponta: o tráfego é
+cifrado em trânsito, mas quem opera o servidor está no caminho.
 
 ```
 client/     front-end React + TypeScript (Vite); a build sai em client/dist
