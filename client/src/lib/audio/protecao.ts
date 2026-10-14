@@ -10,6 +10,7 @@
 // Web Audio para a mesma track remota devolve silêncio no Chromium, e o portão
 // ficava aberto para sempre.
 import { AUDIO } from "@/config";
+import { estimarCaminhoDoEco } from "./estimadorDoEco";
 import { obterContexto, obterMaster } from "./grafo";
 
 export interface RelatorioDoCancelador {
@@ -21,6 +22,9 @@ export interface RelatorioDoCancelador {
 
 interface Estado {
   no: AudioWorkletNode | null;
+  /** Onde o master entra na proteção: é dele que ele precisa ser desligado,
+   *  senão o worklet de uma transmissão encerrada segue ouvindo o app. */
+  entradaDaReferencia: GainNode | null;
   juntador: ChannelMergerNode | null;
   ganho: GainNode | null;
   analisador: AnalyserNode | null;
@@ -33,6 +37,7 @@ interface Estado {
 
 const estado: Estado = {
   no: null,
+  entradaDaReferencia: null,
   juntador: null,
   ganho: null,
   analisador: null,
@@ -79,8 +84,24 @@ export async function iniciarCancelamento(
     const juntador = contexto.createChannelMerger(4);
     const separaCaptura = contexto.createChannelSplitter(2);
     const separaReferencia = contexto.createChannelSplitter(2);
-    contexto.createMediaStreamSource(capturado).connect(separaCaptura);
-    master.connect(separaReferencia);
+    // O master sai mono quando só há vozes mono tocando, e o splitter (sempre
+    // "discrete", não aceita outra coisa) não espalha o mono: o canal direito
+    // vinha em silêncio. A referência chegava pela metade — ganho estimado em
+    // dobro — e a subtração tirava o dobro do eco à esquerda e nada à
+    // direita. Um nó estéreo antes de cada splitter faz o mono virar L=R.
+    const emEstereo = () =>
+      new GainNode(contexto, {
+        channelCount: 2,
+        channelCountMode: "explicit",
+        channelInterpretation: "speakers",
+      });
+    const capturaEstereo = emEstereo();
+    const referenciaEstereo = emEstereo();
+    contexto
+      .createMediaStreamSource(capturado)
+      .connect(capturaEstereo)
+      .connect(separaCaptura);
+    master.connect(referenciaEstereo).connect(separaReferencia);
     separaCaptura.connect(juntador, 0, 0);
     separaCaptura.connect(juntador, 1, 1);
     separaReferencia.connect(juntador, 0, 2);
@@ -89,9 +110,24 @@ export async function iniciarCancelamento(
     no.connect(destino);
 
     no.port.onmessage = ({ data }) => {
+      // O worklet pede a busca do caminho do eco (FFTs grandes demais para a
+      // thread de áudio) e recebe a resposta pela mesma porta.
+      if (data?.tipo === "amostras") {
+        const caminho = estimarCaminhoDoEco(
+          data.capturado,
+          data.referencia,
+          contexto.sampleRate,
+        );
+        no.port.postMessage({
+          tipo: "caminho",
+          ...(caminho ?? { atraso: 0, ganho: 0, confianca: 0 }),
+        });
+        return;
+      }
       estado.relatorio = data as RelatorioDoCancelador;
     };
     estado.no = no;
+    estado.entradaDaReferencia = referenciaEstereo;
     estado.juntador = juntador;
     estado.ativo = true;
     return destino.stream;
@@ -174,16 +210,18 @@ export function encerrarProtecao(): void {
       /* já desconectado */
     }
   }
-  if (estado.juntador && master) {
+  if (estado.entradaDaReferencia && master) {
     try {
-      master.disconnect(estado.juntador);
+      master.disconnect(estado.entradaDaReferencia);
     } catch {
       /* já desconectado */
     }
-    estado.juntador.disconnect();
   }
+  estado.juntador?.disconnect();
+  if (estado.no) estado.no.port.onmessage = null;
   estado.no?.disconnect();
   estado.no = null;
+  estado.entradaDaReferencia = null;
   estado.juntador = null;
   estado.analisador = null;
   estado.buffer = null;
