@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { useChamada } from "@/stores/chamada";
+import { useChat } from "@/stores/chat";
 import { useTransmissao } from "@/stores/transmissao";
 
 /**
@@ -16,6 +17,10 @@ export function useClassesDoCorpo(): void {
   const transmissoes = useTransmissao((estado) => estado.transmissoes.length);
   const compartilhando = useTransmissao((estado) => estado.compartilhando);
   const temTransmissao = transmissoes > 0 || compartilhando;
+  // Destacado, o chat está noutra janela: aqui não há gaveta para empurrar a sala.
+  const chatAberto =
+    useChat((estado) => estado.aberto && !estado.destacado) && naSala;
+  const ladoDoChat = useChat((estado) => estado.lado);
 
   useEffect(() => {
     document.body.classList.toggle("in-room", naSala);
@@ -24,6 +29,14 @@ export function useClassesDoCorpo(): void {
   useEffect(() => {
     document.body.classList.toggle("tem-transmissao", temTransmissao);
   }, [temTransmissao]);
+
+  // A gaveta do chat empurra a sala em vez de cobri-la: os controles da
+  // chamada (microfone, sair) não podem sumir enquanto se conversa por texto.
+  useEffect(() => {
+    document.body.classList.toggle("chat-aberto", chatAberto);
+    for (const lado of ["esquerda", "direita", "topo", "baixo"])
+      document.body.classList.toggle(`chat-lado-${lado}`, chatAberto && ladoDoChat === lado);
+  }, [chatAberto, ladoDoChat]);
 
   useEffect(() => {
     document.body.classList.remove("view-grade", "view-destaque", "view-transmissao");
