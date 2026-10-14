@@ -26,6 +26,11 @@ const saidas = new Map<string, SaidaDeParticipante>();
 // ele só nasce quando há som de verdade para tocar.
 let volumeDesejado = 1;
 let surdoDesejado = false;
+/** deviceId da saída; vazio é o padrão do sistema. */
+let saidaDesejada = "";
+
+/** setSinkId ainda não está em todas as definições de tipo do DOM. */
+type ComSaida = { setSinkId?: (id: string) => Promise<void> };
 
 /**
  * O contexto nasce no primeiro som, nunca na abertura do app.
@@ -44,6 +49,16 @@ export function obterContexto(): AudioContext | null {
         ? 0
         : Math.min(volumeDesejado, AUDIO.volumeMaximo);
       master.connect(contexto.destination);
+      // Piso inaudível (~-180 dBFS) direto no destino, fora do master para o
+      // medidor da proteção não o ver. Depois de 30 s de zeros exatos — surdo,
+      // ou ninguém falando — o Chromium troca a saída real por uma movida a
+      // timer, que perde ciclos; o som da tela, processado neste contexto,
+      // chega picotado a quem assiste.
+      const piso = contexto.createConstantSource();
+      piso.offset.value = 1e-9;
+      piso.connect(contexto.destination);
+      piso.start();
+      if (saidaDesejada) void aplicarSaida(saidaDesejada);
     } catch (erro) {
       console.warn("Sem Web Audio; volumes ficam limitados:", erro);
       contexto = null;
@@ -115,6 +130,8 @@ export function conectarAudioRemoto(
       console.warn("Reprodução pelo elemento de áudio:", erro);
       saida.ganho = null;
       saida.elemento.muted = false;
+      if (saidaDesejada)
+        void (saida.elemento as ComSaida).setSinkId?.(saidaDesejada).catch(() => {});
     }
   }
   void saida.elemento.play().catch(aoFalharReproducao);
@@ -142,6 +159,37 @@ export function definirVolumeGeral(valor: number, surdo: boolean): void {
   // Sem Web Audio, o silêncio tem que ir no próprio elemento.
   for (const saida of saidas.values())
     if (!saida.ganho) saida.elemento.muted = surdo;
+}
+
+async function aplicarSaida(id: string): Promise<boolean> {
+  try {
+    await (contexto as ComSaida | null)?.setSinkId?.(id);
+    // Sem Web Audio, cada elemento toca por conta própria.
+    await Promise.all(
+      [...saidas.values()]
+        .filter((saida) => !saida.ganho)
+        .map((saida) => (saida.elemento as ComSaida).setSinkId?.(id)),
+    );
+    return true;
+  } catch (erro) {
+    // O dispositivo sumiu (fone desplugado, id de outra máquina): o som não
+    // pode simplesmente parar, então volta para o padrão do sistema.
+    console.warn("Saída de som indisponível; usando a padrão:", erro);
+    saidaDesejada = "";
+    if (id) await aplicarSaida("");
+    return false;
+  }
+}
+
+/**
+ * Para onde vai todo o som do app — vozes, transmissões e avisos passam pelo
+ * mesmo contexto. Escolhida antes de o contexto existir, vale quando ele
+ * nascer. Devolve false se o dispositivo não existe e o padrão assumiu.
+ */
+export async function definirSaida(id: string): Promise<boolean> {
+  saidaDesejada = id;
+  if (!contexto) return true;
+  return aplicarSaida(id);
 }
 
 export function removerParticipante(peerId: string): void {
