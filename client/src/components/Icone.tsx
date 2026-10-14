@@ -12,7 +12,12 @@ type Nome =
   | "reduzir"
   | "grade"
   | "destaque"
-  | "somente-transmissao";
+  | "somente-transmissao"
+  | "chat"
+  | "clipe"
+  | "alfinete"
+  | "fechar"
+  | "enviar";
 
 const caminhos: Record<Nome, string> = {
   microfone:
@@ -33,6 +38,12 @@ const caminhos: Record<Nome, string> = {
   grade: "M3 3h8v8H3V3Zm10 0h8v8h-8V3ZM3 13h8v8H3v-8Zm10 0h8v8h-8v-8Z",
   destaque: "M3 3h18v12H3V3Zm0 14h5v4H3v-4Zm6.5 0h5v4h-5v-4Zm6.5 0h5v4h-5v-4Z",
   "somente-transmissao": "M3 4h18v16H3V4Zm2 2v12h14V6H5Z",
+  chat: "M4 3h16a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H9l-5 4v-4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm0 2v11h2v1.8L8.3 16H20V5H4Zm3 3h10v2H7V8Zm0 4h7v2H7v-2Z",
+  clipe:
+    "M16.5 6v11a4.5 4.5 0 0 1-9 0V5a3 3 0 0 1 6 0v10.5a1.5 1.5 0 0 1-3 0V6H9v9.5a3 3 0 0 0 6 0V5a4.5 4.5 0 0 0-9 0v12a6 6 0 0 0 12 0V6h-1.5Z",
+  alfinete: "M16 3v2h-1v6l3 3v2h-5v6h-2v-6H6v-2l3-3V5H8V3h8Zm-3 2h-2v6.8L9.8 13h4.4L13 11.8V5Z",
+  fechar: "M6.4 5 5 6.4 10.6 12 5 17.6 6.4 19l5.6-5.6 5.6 5.6 1.4-1.4-5.6-5.6L19 6.4 17.6 5 12 10.6 6.4 5Z",
+  enviar: "M3 20.5V14l9-2-9-2V3.5L22 12 3 20.5Z",
 };
 
 interface Props {
