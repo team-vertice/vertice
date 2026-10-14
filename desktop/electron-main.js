@@ -339,10 +339,19 @@ async function resolveServer() {
     return;
   }
   // Em desenvolvimento é comum já existir um `pnpm dev:server` rodando: reusa.
+  // Porta ocupada não prova nada — o Steam, por exemplo, deixa a depuração do
+  // navegador embutido em 127.0.0.1:8080, e a janela (com a ponte e as
+  // permissões de microfone e tela) carregava a página dele. Só reaproveita
+  // quem fala o protocolo; senão o servidor embutido sobe em outra porta.
   if (await isPortOpen(requestedPort)) {
-    appUrl = `${secure ? "https" : "http"}://localhost:${requestedPort}`;
-    log(`reaproveitando servidor já ativo em ${appUrl}`);
-    return;
+    const local = `${secure ? "https" : "http"}://localhost:${requestedPort}`;
+    const verificacao = await verificarServidor(local, 3000);
+    if (verificacao.ok) {
+      appUrl = local;
+      log(`reaproveitando servidor já ativo em ${appUrl}`);
+      return;
+    }
+    log(`a porta ${requestedPort} está ocupada por outro programa (${verificacao.error})`);
   }
   server = await startVerticeServer({
     port: requestedPort,
@@ -679,6 +688,9 @@ async function runDevHooks() {
         true,
       );
       console.log(`RESULTADO ${JSON.stringify(result)}`);
+      // Janela fora de vista, como quando a pessoa transmite um jogo: é aí que
+      // o Chromium segura os timers da página.
+      if (process.env.VERTICE_TEST_ESCONDER === "1") mainWindow.hide();
     } catch (error) {
       console.error(`RESULTADO ${JSON.stringify({ error: error.message })}`);
       app.exit(1);
