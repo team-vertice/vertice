@@ -3,6 +3,8 @@ productName: Vértice
 files:
   - desktop/
   - server/server.js
+  - server/chat/
+  - "!server/chat/**/*.test.js"
   - client/dist/
   - package.json
 asar: true
