@@ -141,7 +141,11 @@ function anunciarPresenca(): void {
 }
 
 function som(evento: AvisoSonoro): void {
-  void tocarAviso(evento, useAudio.getState().avisosSonoros);
+  const { avisosSonoros, surdo } = useAudio.getState();
+  // Surdo, só o aviso da própria surdez toca: é a confirmação de que ficou
+  // surdo. Os outros (alguém entrou, saiu) calam junto com as vozes.
+  if (surdo && evento !== "surdez") return;
+  void tocarAviso(evento, avisosSonoros);
 }
 
 function tratar(mensagem: MensagemDoServidor): void {
@@ -433,8 +437,10 @@ export async function alternarSurdez(): Promise<void> {
   const surdo = !audio.surdo;
   if (surdo) {
     audio.definirSurdo(true, audio.mudo);
-    // Igual ao Discord: ficar surdo também fecha o microfone.
+    // Igual ao Discord: ficar surdo também fecha o microfone. O aviso do
+    // microfone não toca (surdo já vale); toca só o da surdez, abaixo.
     if (!audio.mudo) await alternarMicrofone();
+    som("surdez");
   } else {
     audio.definirSurdo(false);
     som("surdez");
@@ -445,6 +451,21 @@ export async function alternarSurdez(): Promise<void> {
     useAudio.getState().volumeGeral,
     useAudio.getState().surdo,
   );
+  anunciarPresenca();
+}
+
+/**
+ * Só o som: para (ou volta a) ouvir sem tocar no microfone — quem está surdo
+ * assim continua falando. A surdez de `alternarSurdez` é a do Discord, que
+ * fecha o microfone junto.
+ */
+export function alternarSoSom(): void {
+  const audio = useAudio.getState();
+  const surdo = !audio.surdo;
+  // `true` em "microfone antes": nada a reabrir depois — este modo não fechou nada.
+  audio.definirSurdo(surdo, true);
+  som("surdez");
+  definirVolumeGeral(audio.volumeGeral, surdo);
   anunciarPresenca();
 }
 
