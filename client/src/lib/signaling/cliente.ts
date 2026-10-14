@@ -30,6 +30,11 @@ function enderecoDoServidor(): string {
   return `${protocolo}://${location.host}`;
 }
 
+/** O mesmo servidor, por HTTP: é por onde sobem e descem os arquivos do chat. */
+export function enderecoHttpDoServidor(): string {
+  return enderecoDoServidor().replace(/^ws/, "http");
+}
+
 export class ClienteDeSinalizacao {
   /** Público só para leitura nos roteiros de teste; o app usa enviar(). */
   socket: WebSocket | null = null;
