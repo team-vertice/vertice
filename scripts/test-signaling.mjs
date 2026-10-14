@@ -215,6 +215,32 @@ try {
   );
   recemChegado.close();
 
+  // 8c. Chat integrado: o módulo recebe as mensagens da sala certa, e só dela.
+  const escritor = await login(url, "escritor");
+  const leitor = await login(url, "leitor");
+  const vizinho = await login(url, "vizinho");
+  escritor.send({ type: "join-room", code: "VARANDA" });
+  leitor.send({ type: "join-room", code: "VARANDA" });
+  vizinho.send({ type: "join-room", code: "ESTUDIO" });
+  await escritor.expect("room-joined");
+  await leitor.expect("room-joined");
+  await vizinho.expect("room-joined");
+  escritor.send({ type: "chat:enviar", texto: "olá, varanda", idLocal: "x1" });
+  const noChat = await leitor.expect("chat:mensagem");
+  check("chat entrega a mensagem a quem está na sala", noChat?.mensagem?.texto === "olá, varanda");
+  check("e diz quem escreveu", noChat?.mensagem?.autor === "escritor");
+  await wait(150);
+  check(
+    "chat não vaza para outra sala",
+    !vizinho.inbox.some((mensagem) => mensagem.type === "chat:mensagem"),
+  );
+  // O WebSocket agora só aceita mensagens pequenas; arquivo vai por HTTP.
+  const fechou = new Promise((resolve) => vizinho.socket.once("close", (codigo) => resolve(codigo)));
+  vizinho.socket.send("x".repeat(2 * 1024 * 1024));
+  check("mensagem gigante no WebSocket é recusada", (await fechou) === 1009);
+  escritor.close();
+  leitor.close();
+
   // 9. Aperto de mão: o servidor se identifica e confere quem chegou.
   const cru = client(url);
   await new Promise((resolve, reject) => {
