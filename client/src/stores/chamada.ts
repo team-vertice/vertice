@@ -16,6 +16,8 @@ interface EstadoDaChamada {
   sala: Sala | null;
   participantes: Participante[];
   erroDeAutenticacao: string | null;
+  /** Entrando com o nome lembrado: o modal de entrada espera em vez de piscar. */
+  entrandoSozinho: boolean;
   /** Sala que pediu senha, esperando o que a pessoa vai digitar. */
   salaPedindoSenha: { codigo: string; tentativaErrada: boolean } | null;
   /** Servidor incompatível: reconectar não adianta, só trocar o endereço. */
@@ -47,12 +49,13 @@ export const useChamada = create<EstadoDaChamada>((set) => ({
   sala: null,
   participantes: [],
   erroDeAutenticacao: null,
+  entrandoSozinho: false,
   salaPedindoSenha: null,
   incompatibilidade: null,
   latencia: null,
 
   definirSessao: (meuId, nome, conta) =>
-    set({ meuId, nome, conta, autenticado: true, erroDeAutenticacao: null }),
+    set({ meuId, nome, conta, autenticado: true, erroDeAutenticacao: null, entrandoSozinho: false }),
   definirSituacao: (situacao) => set({ situacao }),
   definirSalas: (salas) => set({ salas }),
   definirSala: (sala) => set({ sala }),
@@ -67,7 +70,8 @@ export const useChamada = create<EstadoDaChamada>((set) => ({
     set((estado) => ({
       participantes: estado.participantes.filter((item) => item.id !== id),
     })),
-  definirErroDeAutenticacao: (erroDeAutenticacao) => set({ erroDeAutenticacao }),
+  definirErroDeAutenticacao: (erroDeAutenticacao) =>
+    set({ erroDeAutenticacao, entrandoSozinho: false }),
   pedirSenhaDaSala: (codigo, tentativaErrada) =>
     set({ salaPedindoSenha: { codigo, tentativaErrada } }),
   fecharPedidoDeSenha: () => set({ salaPedindoSenha: null }),
