@@ -10,12 +10,17 @@ RUN pnpm run build:client
 FROM node:22-alpine
 WORKDIR /app
 ENV NODE_ENV=production
-# O servidor precisa apenas de ws; electron, Vite e afins ficam de fora. Um
-# package.json próprio evita arrastar as dependências de desenvolvimento.
-COPY --from=build /app/node_modules/ws ./node_modules/ws
-RUN printf '{"name":"vertice-server","private":true,"type":"module"}\n' > package.json
+# Só as dependências do servidor (ws, kysely, pg), a partir do package.json
+# dele: electron, Vite e afins ficam de fora.
+COPY server/package.json ./package.json
+RUN npm install --omit=dev --no-audit --no-fund && npm cache clean --force
 COPY server ./server
 COPY --from=build /app/client/dist ./client/dist
+# Banco SQLite e arquivos do chat. Monte um volume aqui para não perdê-los ao
+# recriar o container.
+ENV VERTICE_CHAT_DADOS=/app/dados
+RUN mkdir -p /app/dados && chown node:node /app/dados
+VOLUME /app/dados
 EXPOSE 8080
 USER node
 CMD ["node", "server/server.js"]
