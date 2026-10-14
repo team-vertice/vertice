@@ -786,6 +786,13 @@ body.chat-janela {
   grid-column: 1 / -1;
   color: var(--ink);
   font-size: 13px;
+  font-weight: 600;
+}
+.hotkey-label small {
+  margin-left: 4px;
+  color: var(--faint);
+  font-size: 11px;
+  font-weight: 400;
 }
 .hotkey-keys {
   justify-self: start;
