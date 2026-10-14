@@ -23,6 +23,24 @@ function lerNumero(chave: string, padrao: number): number {
     : padrao;
 }
 
+function lerTexto(chave: string): string {
+  try {
+    return localStorage.getItem(chave) ?? "";
+  } catch {
+    return "";
+  }
+}
+
+/** Texto vazio é "padrão do sistema": nada a guardar. */
+function guardarOuApagar(chave: string, valor: string): void {
+  try {
+    if (valor) localStorage.setItem(chave, valor);
+    else localStorage.removeItem(chave);
+  } catch {
+    /* modo privado: vale só para esta sessão */
+  }
+}
+
 function guardar(chave: string, valor: unknown): void {
   try {
     localStorage.setItem(
@@ -57,6 +75,9 @@ interface EstadoDoAudio {
   volumes: Record<string, VolumesDoParticipante>;
   avisosSonoros: boolean;
   protecaoExtra: boolean;
+  /** deviceId escolhido; vazio é o padrão do sistema. */
+  microfoneId: string;
+  saidaId: string;
 
   definirMudo: (mudo: boolean) => void;
   definirSurdo: (surdo: boolean, microfoneAntes?: boolean) => void;
@@ -68,6 +89,8 @@ interface EstadoDoAudio {
   ajustarVolume: (nome: string, mudanca: Partial<VolumesDoParticipante>) => void;
   definirAvisosSonoros: (ativo: boolean) => void;
   definirProtecaoExtra: (ativo: boolean) => void;
+  definirMicrofoneId: (id: string) => void;
+  definirSaidaId: (id: string) => void;
 }
 
 export const useAudio = create<EstadoDoAudio>((set, get) => ({
@@ -86,6 +109,8 @@ export const useAudio = create<EstadoDoAudio>((set, get) => ({
   ),
   avisosSonoros: localStorage.getItem(ARMAZENAMENTO.avisosSonoros) !== "0",
   protecaoExtra: localStorage.getItem(ARMAZENAMENTO.protecaoDeRetorno) === "1",
+  microfoneId: lerTexto(ARMAZENAMENTO.microfoneId),
+  saidaId: lerTexto(ARMAZENAMENTO.saidaId),
 
   definirMudo: (mudo) => set({ mudo }),
   definirSurdo: (surdo, microfoneAntes) =>
@@ -130,5 +155,13 @@ export const useAudio = create<EstadoDoAudio>((set, get) => ({
   definirProtecaoExtra: (protecaoExtra) => {
     guardar(ARMAZENAMENTO.protecaoDeRetorno, protecaoExtra ? "1" : "0");
     set({ protecaoExtra });
+  },
+  definirMicrofoneId: (microfoneId) => {
+    guardarOuApagar(ARMAZENAMENTO.microfoneId, microfoneId);
+    set({ microfoneId });
+  },
+  definirSaidaId: (saidaId) => {
+    guardarOuApagar(ARMAZENAMENTO.saidaId, saidaId);
+    set({ saidaId });
   },
 }));

@@ -58,3 +58,34 @@ describe("sensibilidade do microfone", () => {
     expect(recarregada.getState().sensibilidade).toBeLessThanOrEqual(1);
   });
 });
+
+describe("dispositivos de áudio", () => {
+  beforeEach(() => {
+    localStorage.clear();
+    vi.resetModules();
+  });
+
+  it("começa no padrão do sistema", () => {
+    expect(useAudio.getState().microfoneId).toBe("");
+    expect(useAudio.getState().saidaId).toBe("");
+  });
+
+  it("guarda as escolhas e as lê de volta ao abrir", async () => {
+    useAudio.getState().definirMicrofoneId("mic-usb");
+    useAudio.getState().definirSaidaId("fone");
+    expect(localStorage.getItem(ARMAZENAMENTO.microfoneId)).toBe("mic-usb");
+    expect(localStorage.getItem(ARMAZENAMENTO.saidaId)).toBe("fone");
+
+    const { useAudio: reaberto } = await import("./audio");
+    expect(reaberto.getState()).toMatchObject({
+      microfoneId: "mic-usb",
+      saidaId: "fone",
+    });
+  });
+
+  it("voltar ao padrão apaga a escolha guardada", () => {
+    useAudio.getState().definirSaidaId("fone");
+    useAudio.getState().definirSaidaId("");
+    expect(localStorage.getItem(ARMAZENAMENTO.saidaId)).toBeNull();
+  });
+});
