@@ -13,6 +13,7 @@ import {
   aplicarVolume,
   conectarAudioRemoto,
   dadosDoContexto,
+  definirSaida,
   definirVolumeGeral,
   liberarReproducao,
   removerParticipante as removerAudioDoParticipante,
@@ -275,6 +276,8 @@ function desmontarPares(): void {
 
 export function iniciar(mostrarAviso: Aviso): void {
   avisar = mostrarAviso;
+  // A saída guardada vale desde o primeiro som; o contexto ainda nem existe.
+  void definirSaida(useAudio.getState().saidaId);
   sinalizacao.aoReceber(tratar);
   sinalizacao.aoMudarEstado(
     ({ conectado, reconectando, desistiu, incompativel }) => {
@@ -379,10 +382,13 @@ export async function alternarMicrofone(): Promise<void> {
     audio.definirMudo(true);
   } else {
     try {
-      microfoneBruto = await capturarMicrofone({
-        ...audio.preferenciasDoMicrofone,
-        channelCount: 1,
-      });
+      microfoneBruto = (
+        await microfone.capturarDispositivo(
+          capturarMicrofone,
+          audio.preferenciasDoMicrofone,
+          audio.microfoneId,
+        )
+      ).fluxo;
       microfoneProcessado = microfone.processar(
         microfoneBruto,
         audio.ganhoDoMicrofone,
@@ -461,7 +467,11 @@ export async function trocarPreferenciasDoMicrofone(
   const audio = useAudio.getState();
   audio.definirPreferencias(mudanca);
   const novas = useAudio.getState().preferenciasDoMicrofone;
-  const novo = await microfone.aplicarPreferencias(microfoneBruto, novas);
+  const novo = await microfone.aplicarPreferencias(
+    microfoneBruto,
+    novas,
+    useAudio.getState().microfoneId,
+  );
   if (!novo || novo === microfoneBruto) return;
   microfoneBruto = novo;
   microfoneProcessado = microfone.processar(
@@ -470,6 +480,45 @@ export async function trocarPreferenciasDoMicrofone(
     useAudio.getState().sensibilidade,
   );
   await pares.atualizarTracks();
+}
+
+/**
+ * Troca o microfone. Aberto, troca na hora — a captura antiga fecha antes,
+ * porque uma nova com a antiga viva herda a fonte já aberta; fechado, a
+ * escolha vale na próxima vez que abrir.
+ */
+export async function trocarMicrofone(id: string): Promise<void> {
+  const audio = useAudio.getState();
+  audio.definirMicrofoneId(id);
+  if (audio.mudo) return;
+  pararMicrofone();
+  try {
+    microfoneBruto = (
+      await microfone.capturarDispositivo(
+        capturarMicrofone,
+        audio.preferenciasDoMicrofone,
+        id,
+      )
+    ).fluxo;
+    microfoneProcessado = microfone.processar(
+      microfoneBruto,
+      audio.ganhoDoMicrofone,
+      audio.sensibilidade,
+    );
+  } catch {
+    // Sem captura, o microfone fica fechado de verdade — e a interface diz isso.
+    audio.definirMudo(true);
+    avisar("Não consegui abrir esse microfone.");
+  }
+  await pares.atualizarTracks();
+  anunciarPresenca();
+}
+
+/** Troca a saída de todo o som do app. */
+export async function trocarSaida(id: string): Promise<void> {
+  useAudio.getState().definirSaidaId(id);
+  if (!(await definirSaida(id)))
+    avisar("Essa saída de som não está disponível; usando a padrão do sistema.");
 }
 
 export const nivelDoMicrofone = microfone.nivelDoMicrofone;
