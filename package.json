@@ -1,6 +1,6 @@
 {
   "name": "vertice-voice",
-  "version": "1.2.3",
+  "version": "1.3.0",
   "private": true,
   "description": "Salas de voz P2P para Linux e Windows",
   "author": {
@@ -19,8 +19,9 @@
     "desktop": "node scripts/launch.mjs --no-dev",
     "check": "tsc --noEmit -p client/tsconfig.json && node --check server/server.js && node --check desktop/electron-main.js && node --check desktop/system-audio.js && node --check desktop/preload.cjs && node --check scripts/launch.mjs && node --check scripts/smoke.mjs",
     "smoke": "node scripts/smoke.mjs",
-    "test": "npm run test:unit && npm run test:e2e",
+    "test": "npm run test:unit && npm run test:server && npm run test:e2e",
     "test:unit": "vitest run --config client/vite.config.ts",
+    "test:server": "node --test server/chat/*.test.js",
     "pretest:e2e": "npm run build:client",
     "test:watch": "vitest --config client/vite.config.ts",
     "test:e2e": "node scripts/test-signaling.mjs && node scripts/test-salas.mjs && node scripts/test-batimento.mjs && node scripts/test-reconexao.mjs && node scripts/test-sons.mjs && node scripts/test-setup.mjs && node scripts/test-hosted.mjs && node scripts/test-audio.mjs && node scripts/test-echo.mjs && npm run test:echo:portao && npm run test:retorno && npm run test:retorno:portao && node scripts/test-voz.mjs && node scripts/test-fala.mjs && node scripts/test-call.mjs && node scripts/test-controls.mjs && node scripts/test-varredura.mjs && node scripts/test-mobile.mjs && node scripts/test-turn.mjs",
@@ -43,6 +44,7 @@
     "test:varredura": "node scripts/test-varredura.mjs",
     "test:mobile": "node scripts/test-mobile.mjs",
     "test:turn": "node scripts/test-turn.mjs",
+    "test:chat": "node scripts/test-chat.mjs",
     "shot": "node scripts/shot.mjs",
     "electron:install": "pnpm rebuild electron",
     "build:client": "vite build --config client/vite.config.ts",
@@ -54,6 +56,9 @@
     "build:docker": "docker build -t vertice-server ."
   },
   "dependencies": {
+    "kysely": "^0.29.6",
+    "minio": "^8.0.7",
+    "pg": "^8.23.1",
     "react": "^19.3.0",
     "react-dom": "^19.3.0",
     "ws": "^8.18.0",
