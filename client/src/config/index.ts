@@ -75,4 +75,6 @@ export const ARMAZENAMENTO = {
   visualizacao: "vertice-visualizacao",
   protecaoDeRetorno: "vertice-protecao-retorno",
   avisosSonoros: "vertice-avisos-sonoros",
+  microfoneId: "vertice-dispositivo-microfone",
+  saidaId: "vertice-dispositivo-saida",
 } as const;
