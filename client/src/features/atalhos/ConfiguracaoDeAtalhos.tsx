@@ -8,9 +8,10 @@ import {
 import { obterPonte } from "@/lib/desktop/ponte";
 import { ATALHOS_PADRAO, useAtalhos } from "@/stores/atalhos";
 
-const ACOES: { acao: AcaoDeAtalho; rotulo: string }[] = [
-  { acao: "microfone", rotulo: "Ligar/desligar o microfone" },
-  { acao: "audio", rotulo: "Ligar/desligar o áudio (surdo)" },
+const ACOES: { acao: AcaoDeAtalho; rotulo: string; detalhe: string }[] = [
+  { acao: "microfone", rotulo: "Mudo", detalhe: "liga e desliga o microfone" },
+  { acao: "som", rotulo: "Surdo", detalhe: "para de ouvir; o microfone fica como está" },
+  { acao: "audio", rotulo: "Ambos", detalhe: "surdo e mudo de uma vez" },
 ];
 
 export function ConfiguracaoDeAtalhos() {
@@ -56,9 +57,11 @@ export function ConfiguracaoDeAtalhos() {
           ? "Valem mesmo com o Vértice em segundo plano — num jogo, por exemplo."
           : "No navegador, valem com esta página em foco."}
       </p>
-      {ACOES.map(({ acao, rotulo }) => (
+      {ACOES.map(({ acao, rotulo, detalhe }) => (
         <div className="hotkey-row" key={acao}>
-          <span className="hotkey-label">{rotulo}</span>
+          <span className="hotkey-label">
+            {rotulo} <small>{detalhe}</small>
+          </span>
           <kbd className={`hotkey-keys${gravando === acao ? " is-recording" : ""}`} data-testid={`atalho-${acao}`}>
             {gravando === acao ? "aperte as teclas…" : formatarAtalho(atalhos[acao])}
           </kbd>

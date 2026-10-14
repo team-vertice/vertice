@@ -11,7 +11,7 @@ const apertar = (code: string, mods: KeyboardEventInit = {}) =>
 describe("configuração de atalhos", () => {
   beforeEach(() => {
     localStorage.clear();
-    useAtalhos.setState({ atalhos: { microfone: "Ctrl+Shift+M", audio: "Ctrl+Shift+D" }, recusados: {}, capturando: false });
+    useAtalhos.setState({ atalhos: { microfone: "Ctrl+Shift+M", som: null, audio: "Ctrl+Shift+D" }, recusados: {}, capturando: false });
   });
 
   it("grava a próxima combinação apertada", () => {
@@ -41,6 +41,13 @@ describe("configuração de atalhos", () => {
     apertar("Escape");
     expect(useAtalhos.getState().atalhos.microfone).toBe("Ctrl+Shift+M");
     expect(useAtalhos.getState().capturando).toBe(false);
+  });
+
+  it("mostra as três ações, e o só-som começa sem tecla", () => {
+    render(<ConfiguracaoDeAtalhos />);
+    const rotulos = [...document.querySelectorAll(".hotkey-label")].map((r) => r.firstChild?.textContent?.trim());
+    expect(rotulos).toEqual(["Mudo", "Surdo", "Ambos"]);
+    expect(screen.getByTestId("atalho-som")).toHaveTextContent("sem atalho");
   });
 
   it("remover deixa a ação sem atalho", () => {
