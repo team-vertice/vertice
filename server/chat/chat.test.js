@@ -1,0 +1,369 @@
+// O chat inteiro pela sua interface pública: só o que o server.js usa. A porta
+// das salas é falsa, o banco é SQLite em memória e os arquivos vão para uma
+// pasta temporária — nada aqui depende do resto do servidor.
+import { strict as assert } from "node:assert";
+import { mkdtemp, readdir, rm, writeFile } from "node:fs/promises";
+import http from "node:http";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { after, beforeEach, describe, it } from "node:test";
+import { criarChat } from "./index.js";
+
+const DIA = 24 * 60 * 60 * 1000;
+
+/** Salas em memória: sockets são objetos que guardam o que receberam. */
+function salasFalsas() {
+  const salas = new Map();
+  const porta = {
+    salaDe: (socket) => socket.sala ?? null,
+    membros: (codigo) => [...(salas.get(codigo) ?? [])],
+    enviar: (socket, mensagem) => socket.caixa.push(mensagem),
+    socketPorToken: (token) =>
+      [...salas.values()].flatMap((s) => [...s]).find((s) => s.token === token) ?? null,
+    salasExistentes: () => [...salas.keys()],
+  };
+  const entrar = (nome, sala) => {
+    const socket = { name: nome, sala, token: `token-${nome}`, caixa: [] };
+    if (!salas.has(sala)) salas.set(sala, new Set());
+    salas.get(sala).add(socket);
+    return socket;
+  };
+  return { porta, entrar, salas };
+}
+
+const ultima = (socket, tipo) =>
+  [...socket.caixa].reverse().find((mensagem) => mensagem.type === tipo);
+
+let pasta;
+let relogio;
+const abertos = [];
+
+// Com esta variável, a mesma suíte roda contra Postgres — é o que prova que as
+// queries valem igual nos dois bancos. Sem ela, SQLite em memória.
+const POSTGRES = process.env.VERTICE_TESTE_DATABASE_URL;
+
+async function esvaziarPostgres() {
+  const { default: pg } = await import("pg");
+  const cliente = new pg.Client({ connectionString: POSTGRES });
+  await cliente.connect();
+  await cliente.query("delete from mensagens").catch(() => {}); // 1ª vez: tabela ainda não existe
+  await cliente.end();
+}
+
+async function montar({ dias = null, maxMb = 1, salas = salasFalsas() } = {}) {
+  pasta = await mkdtemp(join(tmpdir(), "vertice-chat-"));
+  relogio = { agora: 1_000_000_000_000 };
+  if (POSTGRES) await esvaziarPostgres();
+  const chat = await criarChat({
+    salas: salas.porta,
+    dados: pasta,
+    databaseUrl: POSTGRES,
+    arquivoDoBanco: ":memory:",
+    dias,
+    maxMb,
+    agora: () => relogio.agora,
+  });
+  abertos.push(chat);
+  return { chat, ...salas };
+}
+
+after(async () => {
+  for (const chat of abertos) await chat.encerrar();
+});
+
+describe("mensagens", () => {
+  it("quem está na sala escreve e todos da sala recebem", async () => {
+    const { chat, entrar } = await montar();
+    const ana = entrar("ana", "PATIO");
+    const bia = entrar("bia", "PATIO");
+    const fora = entrar("caio", "ESTUDIO");
+
+    await chat.aoMensagem(ana, { type: "chat:enviar", texto: "oi", idLocal: "l1" });
+
+    const recebida = ultima(bia, "chat:mensagem");
+    assert.equal(recebida.mensagem.texto, "oi");
+    assert.equal(recebida.mensagem.autor, "ana");
+    assert.equal(ultima(ana, "chat:mensagem").idLocal, "l1");
+    assert.equal(ultima(fora, "chat:mensagem"), undefined);
+  });
+
+  it("fora de sala não escreve", async () => {
+    const { chat } = await montar();
+    const solto = { name: "x", sala: null, caixa: [] };
+    await chat.aoMensagem(solto, { type: "chat:enviar", texto: "oi" });
+    assert.ok(ultima(solto, "chat:erro"));
+  });
+
+  it("texto vazio ou gigante é recusado", async () => {
+    const { chat, entrar } = await montar();
+    const ana = entrar("ana", "PATIO");
+    await chat.aoMensagem(ana, { type: "chat:enviar", texto: "   " });
+    await chat.aoMensagem(ana, { type: "chat:enviar", texto: "a".repeat(5000) });
+    assert.equal(ultima(ana, "chat:mensagem"), undefined);
+  });
+
+  it("o histórico é só da própria sala, do mais antigo ao mais novo", async () => {
+    const { chat, entrar } = await montar();
+    const ana = entrar("ana", "PATIO");
+    const caio = entrar("caio", "ESTUDIO");
+    for (const texto of ["um", "dois"]) {
+      relogio.agora += 1000;
+      await chat.aoMensagem(ana, { type: "chat:enviar", texto });
+    }
+    await chat.aoMensagem(caio, { type: "chat:enviar", texto: "outra sala" });
+
+    await chat.aoMensagem(ana, { type: "chat:historico" });
+    const historico = ultima(ana, "chat:historico");
+    assert.deepEqual(historico.mensagens.map((m) => m.texto), ["um", "dois"]);
+    assert.equal(historico.temMais, false);
+  });
+
+  it("pagina o histórico para trás", async () => {
+    const { chat, entrar } = await montar();
+    const ana = entrar("ana", "PATIO");
+    for (let i = 0; i < 120; i += 1) {
+      relogio.agora += 1000;
+      await chat.aoMensagem(ana, { type: "chat:enviar", texto: `m${i}` });
+    }
+    await chat.aoMensagem(ana, { type: "chat:historico" });
+    const primeira = ultima(ana, "chat:historico");
+    assert.equal(primeira.mensagens.length, 100);
+    assert.equal(primeira.temMais, true);
+    assert.equal(primeira.mensagens.at(-1).texto, "m119");
+
+    await chat.aoMensagem(ana, {
+      type: "chat:historico",
+      antesDe: primeira.mensagens[0].criadaEm,
+    });
+    const segunda = ultima(ana, "chat:historico");
+    assert.equal(segunda.mensagens.length, 20);
+    assert.equal(segunda.temMais, false);
+  });
+});
+
+describe("fixados", () => {
+  it("qualquer um na sala fixa, e a sala inteira fica sabendo", async () => {
+    const { chat, entrar } = await montar();
+    const ana = entrar("ana", "PATIO");
+    const bia = entrar("bia", "PATIO");
+    await chat.aoMensagem(ana, { type: "chat:enviar", texto: "importante" });
+    const { id } = ultima(ana, "chat:mensagem").mensagem;
+
+    await chat.aoMensagem(bia, { type: "chat:fixar", id, fixar: true });
+    const fixacao = ultima(ana, "chat:fixacao").mensagem;
+    assert.equal(fixacao.fixadaPor, "bia");
+    assert.ok(fixacao.fixadaEm);
+
+    await chat.aoMensagem(ana, { type: "chat:historico" });
+    assert.deepEqual(ultima(ana, "chat:historico").fixados.map((m) => m.id), [id]);
+
+    await chat.aoMensagem(ana, { type: "chat:fixar", id, fixar: false });
+    assert.equal(ultima(bia, "chat:fixacao").mensagem.fixadaEm, null);
+  });
+
+  it("não fixa item de outra sala", async () => {
+    const { chat, entrar } = await montar();
+    const ana = entrar("ana", "PATIO");
+    const caio = entrar("caio", "ESTUDIO");
+    await chat.aoMensagem(ana, { type: "chat:enviar", texto: "meu" });
+    const { id } = ultima(ana, "chat:mensagem").mensagem;
+    await chat.aoMensagem(caio, { type: "chat:fixar", id, fixar: true });
+    assert.equal(ultima(ana, "chat:fixacao"), undefined);
+  });
+});
+
+describe("validade", () => {
+  it("apaga o que venceu, menos os fixados, e avisa a sala", async () => {
+    const { chat, entrar } = await montar({ dias: 7 });
+    const ana = entrar("ana", "PATIO");
+    await chat.aoMensagem(ana, { type: "chat:enviar", texto: "velha" });
+    const velha = ultima(ana, "chat:mensagem").mensagem.id;
+    await chat.aoMensagem(ana, { type: "chat:enviar", texto: "fixada" });
+    const fixada = ultima(ana, "chat:mensagem").mensagem.id;
+    await chat.aoMensagem(ana, { type: "chat:fixar", id: fixada, fixar: true });
+
+    relogio.agora += 7 * DIA + 1;
+    await chat.aoMensagem(ana, { type: "chat:enviar", texto: "nova" });
+    await chat.limpar();
+
+    assert.deepEqual(ultima(ana, "chat:removidas").ids, [velha]);
+    await chat.aoMensagem(ana, { type: "chat:historico" });
+    assert.deepEqual(
+      ultima(ana, "chat:historico").mensagens.map((m) => m.texto),
+      ["fixada", "nova"],
+    );
+  });
+
+  it("sem validade configurada, nada expira", async () => {
+    const { chat, entrar } = await montar({ dias: null });
+    const ana = entrar("ana", "PATIO");
+    await chat.aoMensagem(ana, { type: "chat:enviar", texto: "para sempre" });
+    relogio.agora += 3650 * DIA;
+    await chat.limpar();
+    await chat.aoMensagem(ana, { type: "chat:historico" });
+    assert.equal(ultima(ana, "chat:historico").mensagens.length, 1);
+  });
+});
+
+describe("sala que some", () => {
+  it("leva o chat inteiro, fixados e arquivos inclusive", async () => {
+    const { chat, entrar } = await montar();
+    const ana = entrar("ana", "MINHA");
+    const servidor = await subir(chat);
+    await enviarArquivo(servidor, ana, "foto.png", "image/png", Buffer.from("png"));
+    await chat.aoMensagem(ana, { type: "chat:enviar", texto: "oi" });
+    const { id } = ultima(ana, "chat:mensagem").mensagem;
+    await chat.aoMensagem(ana, { type: "chat:fixar", id, fixar: true });
+
+    await chat.aoSalaRemovida("MINHA");
+
+    await chat.aoMensagem(ana, { type: "chat:historico" });
+    const historico = ultima(ana, "chat:historico");
+    assert.equal(historico.mensagens.length, 0);
+    assert.equal(historico.fixados.length, 0);
+    assert.deepEqual(await arquivosEmDisco(), []);
+    fechar(servidor);
+  });
+
+  it("ao iniciar, apaga o chat de salas que não existem mais", async () => {
+    const salas = salasFalsas();
+    const ana = salas.entrar("ana", "EFEMERA");
+    const { chat } = await montar({ salas });
+    await chat.aoMensagem(ana, { type: "chat:enviar", texto: "oi" });
+    salas.salas.delete("EFEMERA");
+
+    await chat.limparOrfas();
+
+    const volta = salas.entrar("ana", "EFEMERA");
+    await chat.aoMensagem(volta, { type: "chat:historico" });
+    assert.equal(ultima(volta, "chat:historico").mensagens.length, 0);
+  });
+});
+
+describe("arquivos sem dono", () => {
+  it("ao iniciar, apaga do armazenamento o que nenhum item referencia", async () => {
+    const { chat, entrar } = await montar();
+    const ana = entrar("ana", "PATIO");
+    const servidor = await subir(chat);
+    await enviarArquivo(servidor, ana, "fica.txt", "text/plain", Buffer.from("x"));
+    fechar(servidor);
+    const [referenciado] = await arquivosEmDisco();
+    // Sobra de um banco trocado, e meio upload de uma queda.
+    await writeFile(join(pasta, "arquivos", "11111111-1111-4111-8111-111111111111"), "órfão");
+    await writeFile(join(pasta, "arquivos", "22222222-2222-4222-8222-222222222222.parcial"), "meio");
+
+    await chat.limparOrfas();
+
+    assert.deepEqual(await readdir(join(pasta, "arquivos")), [referenciado]);
+  });
+});
+
+describe("arquivos", () => {
+  let servidor;
+  beforeEach(() => fechar(servidor));
+  after(() => fechar(servidor));
+
+  it("envia, anuncia na sala e baixa pela URL assinada", async () => {
+    const { chat, entrar } = await montar();
+    const ana = entrar("ana", "PATIO");
+    const bia = entrar("bia", "PATIO");
+    servidor = await subir(chat);
+
+    const resposta = await enviarArquivo(servidor, ana, "nota 1.ogg", "audio/ogg", Buffer.from("som"), "voz");
+    assert.equal(resposta.status, 201);
+    const { mensagem } = ultima(bia, "chat:mensagem");
+    assert.equal(mensagem.tipo, "voz");
+    assert.equal(mensagem.arquivo.nome, "nota 1.ogg");
+    assert.equal(mensagem.arquivo.tamanho, 3);
+
+    const baixado = await fetch(new URL(mensagem.arquivo.url, servidor.url));
+    assert.equal(baixado.status, 200);
+    assert.equal(await baixado.text(), "som");
+    assert.equal(baixado.headers.get("content-type"), "audio/ogg");
+    assert.equal(baixado.headers.get("x-content-type-options"), "nosniff");
+  });
+
+  it("sem token de quem está na sala, não envia", async () => {
+    const { chat } = await montar();
+    servidor = await subir(chat);
+    const intruso = { token: "inventado" };
+    const resposta = await enviarArquivo(servidor, intruso, "a.txt", "text/plain", Buffer.from("x"));
+    assert.equal(resposta.status, 401);
+    assert.deepEqual(await arquivosEmDisco(), []);
+  });
+
+  it("acima do limite é recusado e nada fica no disco", async () => {
+    const { chat, entrar } = await montar({ maxMb: 1 });
+    const ana = entrar("ana", "PATIO");
+    servidor = await subir(chat);
+    const grande = Buffer.alloc(1024 * 1024 + 1);
+    const resposta = await enviarArquivo(servidor, ana, "g.bin", "application/octet-stream", grande);
+    assert.equal(resposta.status, 413);
+    assert.deepEqual(await arquivosEmDisco(), []);
+    assert.equal(ultima(ana, "chat:mensagem"), undefined);
+  });
+
+  it("URL adulterada não baixa", async () => {
+    const { chat, entrar } = await montar();
+    const ana = entrar("ana", "PATIO");
+    servidor = await subir(chat);
+    await enviarArquivo(servidor, ana, "a.txt", "text/plain", Buffer.from("x"));
+    const url = new URL(ultima(ana, "chat:mensagem").mensagem.arquivo.url, servidor.url);
+    url.searchParams.set("sig", "0".repeat(64));
+    assert.equal((await fetch(url)).status, 403);
+  });
+
+  it("SVG e tipos desconhecidos vão como download, nunca na página", async () => {
+    const { chat, entrar } = await montar();
+    const ana = entrar("ana", "PATIO");
+    servidor = await subir(chat);
+    await enviarArquivo(servidor, ana, "x.svg", "image/svg+xml", Buffer.from("<svg/>"));
+    const url = new URL(ultima(ana, "chat:mensagem").mensagem.arquivo.url, servidor.url);
+    const resposta = await fetch(url);
+    assert.match(resposta.headers.get("content-disposition"), /^attachment/);
+    assert.equal(resposta.headers.get("content-type"), "application/octet-stream");
+  });
+});
+
+// ---------------------------------------------------------------------------
+
+/** close() sozinho espera as conexões keep-alive do fetch, que não terminam. */
+function fechar(servidor) {
+  servidor?.closeAllConnections();
+  servidor?.close();
+}
+
+function subir(chat) {
+  return new Promise((resolve) => {
+    const servidor = http.createServer(async (pedido, resposta) => {
+      if (!(await chat.aoHttp(pedido, resposta))) resposta.writeHead(404).end();
+    });
+    servidor.listen(0, "127.0.0.1", () => {
+      servidor.url = `http://127.0.0.1:${servidor.address().port}`;
+      resolve(servidor);
+    });
+  });
+}
+
+function enviarArquivo(servidor, socket, nome, mime, corpo, tipo = "arquivo") {
+  return fetch(`${servidor.url}/chat/arquivos`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${socket.token}`,
+      "Content-Type": mime,
+      "X-Vertice-Nome": encodeURIComponent(nome),
+      "X-Vertice-Tipo": tipo,
+    },
+    body: corpo,
+  });
+}
+
+async function arquivosEmDisco() {
+  try {
+    return (await readdir(join(pasta, "arquivos"))).filter((n) => !n.endsWith(".parcial"));
+  } catch {
+    return [];
+  }
+}
+
+after(() => rm(pasta, { recursive: true, force: true }));
