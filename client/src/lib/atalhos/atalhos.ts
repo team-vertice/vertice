@@ -2,7 +2,9 @@
 // é o que o processo principal registra como atalho global, e o navegador usa
 // o mesmo texto para comparar.
 
-export type AcaoDeAtalho = "microfone" | "audio";
+/** microfone = só mudo; som = só surdo; audio = surdo e mudo (o de antes). */
+export type AcaoDeAtalho = "microfone" | "som" | "audio";
+export const ACOES_DE_ATALHO: readonly AcaoDeAtalho[] = ["microfone", "som", "audio"];
 
 const MODIFICADORES = new Set([
   "ShiftLeft", "ShiftRight", "ControlLeft", "ControlRight",
