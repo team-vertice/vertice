@@ -6,10 +6,13 @@ import {
   ajustarSensibilidade,
   ajustarVolumeGeral,
   estadoDaProtecao,
+  trocarMicrofone,
   trocarPreferenciasDoMicrofone,
+  trocarSaida,
 } from "@/lib/runtime";
 import { usePainelFlutuante } from "@/hooks/usePainelFlutuante";
 import { useAudio } from "@/stores/audio";
+import { type Dispositivo, useDispositivos } from "./useDispositivos";
 import { useNivelDoMicrofone } from "./useNivelDoMicrofone";
 
 interface Props {
@@ -23,11 +26,49 @@ function descreverSensibilidade(valor: number): string {
   return valor > 0 ? `${Math.round(valor * 100)}%` : "sempre aberto";
 }
 
+/** Aparelho guardado que não está plugado agora aparece como o padrão — e a
+ *  escolha continua guardada, para valer de novo quando ele voltar. */
+const escolhaVisivel = (id: string, lista: Dispositivo[]): string =>
+  lista.some((dispositivo) => dispositivo.id === id) ? id : "";
+
+function SeletorDeDispositivo({
+  rotulo,
+  testId,
+  valor,
+  lista,
+  aoEscolher,
+}: {
+  rotulo: string;
+  testId: string;
+  valor: string;
+  lista: Dispositivo[];
+  aoEscolher: (id: string) => void;
+}) {
+  return (
+    <label className="panel-select">
+      <span>{rotulo}</span>
+      <select
+        value={escolhaVisivel(valor, lista)}
+        data-testid={testId}
+        onChange={(evento) => aoEscolher(evento.target.value)}
+      >
+        <option value="">Padrão do sistema</option>
+        {lista.map((dispositivo) => (
+          <option key={dispositivo.id} value={dispositivo.id}>
+            {dispositivo.nome}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
 export function PainelDeAudio({ ancora, aoFechar }: Props) {
   const aberto = Boolean(ancora);
   const audio = useAudio();
-  const { painel, estilo } = usePainelFlutuante<HTMLElement>(ancora);
+  const { painel, estilo } = usePainelFlutuante<HTMLElement>(ancora, aoFechar);
   const nivel = useNivelDoMicrofone(aberto && !audio.mudo);
+  const dispositivos = useDispositivos(aberto);
   const [diagnostico, setDiagnostico] = useState("");
   const [numeros, setNumeros] = useState<ReturnType<typeof diagnosticoDeAudio> | null>(null);
   const [turn, setTurn] = useState(false);
@@ -72,6 +113,13 @@ export function PainelDeAudio({ ancora, aoFechar }: Props) {
       <div className="panel-group">
         <h3>Meu microfone</h3>
         <p className="panel-note">isto muda o que os outros ouvem de você</p>
+        <SeletorDeDispositivo
+          rotulo="Microfone"
+          testId="dispositivo-microfone"
+          valor={audio.microfoneId}
+          lista={dispositivos.microfones}
+          aoEscolher={(id) => void trocarMicrofone(id)}
+        />
         <label className="panel-slider">
           <span>
             Ganho <b data-testid="valor-ganho">{Math.round(audio.ganhoDoMicrofone * 100)}%</b>
@@ -203,6 +251,13 @@ export function PainelDeAudio({ ancora, aoFechar }: Props) {
 
       <div className="panel-group">
         <h3>O que eu ouço</h3>
+        <SeletorDeDispositivo
+          rotulo="Saída de som"
+          testId="dispositivo-saida"
+          valor={audio.saidaId}
+          lista={dispositivos.saidas}
+          aoEscolher={(id) => void trocarSaida(id)}
+        />
         <label className="panel-check">
           <input
             type="checkbox"
