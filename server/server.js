@@ -574,6 +574,13 @@ function handleClientMessage(socket, message) {
   {
     // Resposta ao batimento: não exige identidade nem faz mais nada.
     if (message.type === "pong") return;
+    // Eco para o medidor de latência: devolve o carimbo do cliente sem tocar
+    // nele. Quem mede é o cliente, porque só ele sabe quando mandou — relógios
+    // de máquinas diferentes não são comparáveis. Fica antes da exigência de
+    // nome: a medição começa no aperto de mão, e o erro virava o aviso "Entre
+    // com um nome" em toda abertura do app.
+    if (message.type === "eco")
+      return send(socket, { type: "eco", t: message.t });
 
     if (message.type === "retomar") {
       const sessao = sessoes.get(text(message.token, 64));
@@ -659,11 +666,6 @@ function handleClientMessage(socket, message) {
         type: "error",
         message: "Entre com um nome antes de usar as salas.",
       });
-    // Eco para o medidor de latência: devolve o carimbo do cliente sem tocar
-    // nele. Quem mede é o cliente, porque só ele sabe quando mandou — relógios
-    // de máquinas diferentes não são comparáveis.
-    if (message.type === "eco")
-      return send(socket, { type: "eco", t: message.t });
     if (message.type === "create-room")
       return createRoom(socket, message.code, message.password);
     if (message.type === "join-room")
@@ -709,6 +711,10 @@ export function createVerticeServer() {
     : http.createServer(requestHandler);
   const websocket = new WebSocketServer({ server });
   websocket.on("connection", handleConnection);
+  // O ws reemite aqui os erros do servidor HTTP. Sem ouvinte, um EADDRINUSE
+  // virava exceção antes de `startVerticeServer` escolher outra porta — o
+  // fallback nunca funcionava. Quem trata é o ouvinte do próprio servidor.
+  websocket.on("error", () => {});
 
   const batimento = setInterval(() => {
     const agora = Date.now();
