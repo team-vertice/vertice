@@ -2,6 +2,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ARMAZENAMENTO } from "@/config";
+import { esquecerNome, lembrarNome, nomeLembrado } from "@/lib/identidade/nomeLembrado";
 import { useChamada } from "@/stores/chamada";
 import { EntradaModal } from "./EntradaModal";
 
@@ -17,7 +18,25 @@ describe("EntradaModal", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     localStorage.clear();
-    useChamada.setState({ autenticado: false, erroDeAutenticacao: null });
+    useChamada.setState({ autenticado: false, erroDeAutenticacao: null, entrandoSozinho: false });
+    esquecerNome();
+  });
+
+  it("não aparece enquanto entra sozinho com o nome lembrado", () => {
+    useChamada.setState({ entrandoSozinho: true });
+    render(<EntradaModal />);
+    expect(screen.queryByTestId("modal-entrada")).not.toBeInTheDocument();
+  });
+
+  it("a aba Configuração mostra os atalhos e deixa esquecer o nome", async () => {
+    lembrarNome("marina");
+    render(<EntradaModal />);
+    await userEvent.click(screen.getByTestId("aba-configuracao"));
+    expect(screen.getByTestId("configuracao-de-atalhos")).toBeInTheDocument();
+    expect(screen.getByText("marina")).toBeInTheDocument();
+    await userEvent.click(screen.getByTestId("esquecer-nome"));
+    expect(nomeLembrado()).toBeNull();
+    expect(screen.queryByTestId("esquecer-nome")).not.toBeInTheDocument();
   });
 
   it("some assim que a sessão é aceita", () => {
