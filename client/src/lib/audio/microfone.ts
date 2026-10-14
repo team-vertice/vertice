@@ -32,6 +32,38 @@ export function definirGanho(valor: number): void {
   if (cadeia) cadeia.ganho.gain.value = valor;
 }
 
+type Captura = (restricoes: MediaTrackConstraints) => Promise<MediaStream>;
+
+const capturaDoNavegador: Captura = (restricoes) =>
+  navigator.mediaDevices.getUserMedia({ audio: restricoes });
+
+/**
+ * Captura o microfone escolhido (`id` vazio é o padrão do sistema). Se ele não
+ * existe mais — desplugado, ou id de outra máquina —, cai para o padrão em vez
+ * de deixar a pessoa sem microfone; `idUsado` diz qual valeu. Permissão negada
+ * não cai: trocar de aparelho não resolve e esconderia o motivo.
+ */
+export async function capturarDispositivo(
+  capturar: Captura,
+  preferencias: PreferenciasDoMicrofone,
+  id: string,
+): Promise<{ fluxo: MediaStream; idUsado: string }> {
+  const base = { ...preferencias, channelCount: 1 };
+  if (id) {
+    try {
+      return {
+        fluxo: await capturar({ ...base, deviceId: { exact: id } }),
+        idUsado: id,
+      };
+    } catch (erro) {
+      const nome = (erro as { name?: string })?.name;
+      if (nome !== "OverconstrainedError" && nome !== "NotFoundError") throw erro;
+      console.warn("Microfone escolhido indisponível; usando o padrão:", erro);
+    }
+  }
+  return { fluxo: await capturar(base), idUsado: "" };
+}
+
 /** Monta a cadeia e devolve o stream que deve ser enviado aos participantes. */
 export function processar(
   bruto: MediaStream,
@@ -112,6 +144,7 @@ export function encerrar(): void {
 export async function aplicarPreferencias(
   atual: MediaStream | null,
   preferencias: PreferenciasDoMicrofone,
+  dispositivo = "",
 ): Promise<MediaStream | null> {
   const track = atual?.getAudioTracks()[0];
   if (!track) return null;
@@ -131,9 +164,10 @@ export async function aplicarPreferencias(
 
   atual?.getTracks().forEach((item) => item.stop());
   encerrar();
-  return navigator.mediaDevices.getUserMedia({
-    audio: { ...preferencias, channelCount: 1 },
-  });
+  // Recaptura do MESMO aparelho: sem o id, a troca de processamento levava a
+  // pessoa de volta ao microfone padrão sem avisar.
+  return (await capturarDispositivo(capturaDoNavegador, preferencias, dispositivo))
+    .fluxo;
 }
 
 /** Valores aplicados na cadeia, para os roteiros de teste conferirem o efeito
