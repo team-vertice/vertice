@@ -15,7 +15,10 @@ interface Props {
 
 export function PainelDeVolume({ alvo, aoFechar }: Props) {
   const volumesDe = useAudio((estado) => estado.volumesDe);
-  const { painel, estilo } = usePainelFlutuante<HTMLElement>(alvo?.ancora ?? null);
+  const { painel, estilo } = usePainelFlutuante<HTMLElement>(
+    alvo?.ancora ?? null,
+    aoFechar,
+  );
   // Assinar o mapa mantém o painel em dia quando o valor muda.
   useAudio((estado) => estado.volumes);
 
