@@ -43,6 +43,12 @@ export interface PonteDoDesktop {
   releaseCapture(): Promise<unknown>;
   servidor(): Promise<{ emUso: string; configurado: string | null; embutido: boolean; error?: string }>;
   definirServidor(endereco: string | null): Promise<{ ok?: boolean; error?: string }>;
+  /** Registra os atalhos globais; devolve os que o sistema recusou. */
+  definirAtalhos?(
+    mapa: Record<string, string | null>,
+  ): Promise<{ recusados?: Record<string, string>; error?: string }>;
+  /** Avisa quando um atalho global é apertado; devolve como parar. */
+  aoAtalho?(ouvinte: (acao: string) => void): () => void;
 }
 
 declare global {
