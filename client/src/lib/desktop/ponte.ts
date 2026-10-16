@@ -49,6 +49,18 @@ export interface PonteDoDesktop {
   ): Promise<{ recusados?: Record<string, string>; error?: string }>;
   /** Avisa quando um atalho global é apertado; devolve como parar. */
   aoAtalho?(ouvinte: (acao: string) => void): () => void;
+  /** Controles da janela sem moldura (Linux e Windows); ausente no macOS. */
+  janela?: ControlesDaJanela;
+}
+
+export interface ControlesDaJanela {
+  minimizar(): void;
+  alternarMaximizar(): void;
+  /** Fecha para a bandeja; quem encerra o app é o "Sair" de lá. */
+  fechar(): void;
+  maximizada(): Promise<boolean>;
+  /** Avisa quando a janela maximiza ou restaura; devolve como parar. */
+  aoMudarMaximizada(ouvinte: (maximizada: boolean) => void): () => void;
 }
 
 declare global {
