@@ -4,7 +4,7 @@
 // Os nomes são os que os roteiros já usavam antes da migração: o que mudou foi
 // o motor por baixo, não o que precisa ser observado.
 import { cacheDeSons, tocarAviso } from "@/lib/audio/avisos";
-import { saidasDeReproducao, obterContexto, obterMaster } from "@/lib/audio/grafo";
+import { saidasDeReproducao, obterContexto, obterMaster, obterVozes } from "@/lib/audio/grafo";
 import { cadeiaAplicada } from "@/lib/audio/microfone";
 import { ganhoDoPortao, relatorioDoCancelador } from "@/lib/audio/protecao";
 import {
@@ -109,6 +109,10 @@ export function expor(): void {
     },
     get master() {
       return obterMaster();
+    },
+    /** Barramento das vozes dos outros: é o que a surdez cala. */
+    get vozes() {
+      return obterVozes();
     },
     get saidas() {
       return saidasDeReproducao();
