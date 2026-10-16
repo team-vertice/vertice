@@ -49,16 +49,20 @@ async function dialetoPostgres(url) {
   return new PostgresDialect({ pool: new pg.Pool({ connectionString: url }) });
 }
 
-/** Devolve um Kysely pronto, com as migrações aplicadas. */
-export async function abrirBanco({ url, arquivo }) {
+/**
+ * Devolve um Kysely pronto, com as migrações aplicadas. Quem usa pode trazer as
+ * suas (`migracoes`) e o prefixo das tabelas de controle: o painel
+ * administrativo tem as dele, sem misturar com as do chat.
+ */
+export async function abrirBanco({ url, arquivo, migracoes: dele = migracoes, prefixo = "chat" }) {
   const db = new Kysely({
     dialect: url ? await dialetoPostgres(url) : await dialetoSqlite(arquivo),
   });
   const migrador = new Migrator({
     db,
-    provider: { getMigrations: async () => migracoes },
-    migrationTableName: "chat_migracoes",
-    migrationLockTableName: "chat_migracoes_trava",
+    provider: { getMigrations: async () => dele },
+    migrationTableName: `${prefixo}_migracoes`,
+    migrationLockTableName: `${prefixo}_migracoes_trava`,
   });
   const { error } = await migrador.migrateToLatest();
   if (error) {
