@@ -32,6 +32,52 @@ export function criarRepositorio(db) {
         .orderBy("fixada_em", "desc")
         .execute(),
 
+    /** Substitui o conteúdo por uma lápide; a linha fica como rastro. */
+    async excluir(id, excluidaEm) {
+      await db
+        .updateTable("mensagens")
+        .set({
+          texto: null,
+          previa: null,
+          fixada_em: null,
+          fixada_por: null,
+          arquivo_id: null,
+          arquivo_nome: null,
+          arquivo_mime: null,
+          arquivo_tamanho: null,
+          excluida_em: excluidaEm,
+        })
+        .where("id", "=", id)
+        .execute();
+    },
+
+    /** Substitui o conteúdo por uma lápide; a linha fica como rastro. */
+    async excluir(id, excluidaEm) {
+      await db
+        .updateTable("mensagens")
+        .set({
+          texto: null,
+          previa: null,
+          fixada_em: null,
+          fixada_por: null,
+          arquivo_id: null,
+          arquivo_nome: null,
+          arquivo_mime: null,
+          arquivo_tamanho: null,
+          excluida_em: excluidaEm,
+        })
+        .where("id", "=", id)
+        .execute();
+    },
+
+    async definirPrevia(id, previa) {
+      await db
+        .updateTable("mensagens")
+        .set({ previa: JSON.stringify(previa) })
+        .where("id", "=", id)
+        .execute();
+    },
+
     async definirFixacao(id, fixadaEm, fixadaPor) {
       await db
         .updateTable("mensagens")
@@ -49,7 +95,11 @@ export function criarRepositorio(db) {
 
     async apagarVencidas(limite) {
       const vencidas = (consulta) =>
-        consulta.where("criada_em", "<", limite).where("fixada_em", "is", null);
+        consulta
+          .where("criada_em", "<", limite)
+          .where("fixada_em", "is", null)
+          // A lápide é o rastro da exclusão: não some na faxina dos ativos.
+          .where("excluida_em", "is", null);
       const linhas = await vencidas(tabela()).execute();
       await vencidas(db.deleteFrom("mensagens")).execute();
       return linhas;
