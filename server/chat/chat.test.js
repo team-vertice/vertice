@@ -41,6 +41,12 @@ const abertos = [];
 // Com esta variável, a mesma suíte roda contra Postgres — é o que prova que as
 // queries valem igual nos dois bancos. Sem ela, SQLite em memória.
 const POSTGRES = process.env.VERTICE_TESTE_DATABASE_URL;
+// Os testes APAGAM a tabela a cada caso. Num banco de verdade isso destruiria
+// a conversa de produção — já aconteceu. Só roda num banco "…_teste".
+if (POSTGRES && !/_teste$/.test(new URL(POSTGRES).pathname.slice(1)))
+  throw new Error(
+    `VERTICE_TESTE_DATABASE_URL precisa apontar para um banco terminado em "_teste" (recebido: ${new URL(POSTGRES).pathname.slice(1)}). Os testes apagam a tabela.`,
+  );
 
 async function esvaziarPostgres() {
   const { default: pg } = await import("pg");
@@ -50,7 +56,7 @@ async function esvaziarPostgres() {
   await cliente.end();
 }
 
-async function montar({ dias = null, maxMb = 1, salas = salasFalsas() } = {}) {
+async function montar({ dias = null, maxMb = 1, salas = salasFalsas(), buscarPrevia = null } = {}) {
   pasta = await mkdtemp(join(tmpdir(), "vertice-chat-"));
   relogio = { agora: 1_000_000_000_000 };
   if (POSTGRES) await esvaziarPostgres();
@@ -61,6 +67,7 @@ async function montar({ dias = null, maxMb = 1, salas = salasFalsas() } = {}) {
     arquivoDoBanco: ":memory:",
     dias,
     maxMb,
+    buscarPrevia,
     agora: () => relogio.agora,
   });
   abertos.push(chat);
@@ -138,6 +145,101 @@ describe("mensagens", () => {
     const segunda = ultima(ana, "chat:historico");
     assert.equal(segunda.mensagens.length, 20);
     assert.equal(segunda.temMais, false);
+  });
+});
+
+describe("prévias de links", () => {
+  const previaFalsa = (pedidos) => async (url) => {
+    pedidos.push(url);
+    return { url, titulo: "Título da página", descricao: null, imagem: null, site: "exemplo.com" };
+  };
+  const esperarPrevia = async (socket) => {
+    for (let i = 0; i < 50 && !ultima(socket, "chat:previa"); i++) await new Promise((r) => setTimeout(r, 10));
+    return ultima(socket, "chat:previa");
+  };
+
+  it("busca a prévia do link, avisa a sala e guarda no histórico", async () => {
+    const pedidos = [];
+    const { chat, entrar } = await montar({ buscarPrevia: previaFalsa(pedidos) });
+    const ana = entrar("ana", "PATIO");
+    const bia = entrar("bia", "PATIO");
+    await chat.aoMensagem(ana, { type: "chat:enviar", texto: "olha https://exemplo.com/artigo." });
+    const aviso = await esperarPrevia(bia);
+    assert.equal(aviso.previa.titulo, "Título da página");
+    assert.deepEqual(pedidos, ["https://exemplo.com/artigo"]);
+    await chat.aoMensagem(bia, { type: "chat:historico" });
+    assert.equal(ultima(bia, "chat:historico").mensagens[0].previa.site, "exemplo.com");
+  });
+
+  it("YouTube (tem player próprio) e links dentro de código não são buscados", async () => {
+    const pedidos = [];
+    const { chat, entrar } = await montar({ buscarPrevia: previaFalsa(pedidos) });
+    const ana = entrar("ana", "PATIO");
+    await chat.aoMensagem(ana, { type: "chat:enviar", texto: "https://youtu.be/dQw4w9WgXcQ" });
+    await chat.aoMensagem(ana, { type: "chat:enviar", texto: "```\nhttps://interno.local/x\n```" });
+    await new Promise((r) => setTimeout(r, 50));
+    assert.deepEqual(pedidos, []);
+  });
+
+  it("sem buscador (prévias desligadas), nada é buscado", async () => {
+    const { chat, entrar } = await montar({ buscarPrevia: null });
+    const ana = entrar("ana", "PATIO");
+    await chat.aoMensagem(ana, { type: "chat:enviar", texto: "https://exemplo.com" });
+    await new Promise((r) => setTimeout(r, 50));
+    assert.equal(ultima(ana, "chat:previa"), undefined);
+  });
+});
+
+describe("exclusão", () => {
+  it("quem enviou apaga para toda a sala, inclusive arquivo e fixado", async () => {
+    const { chat, entrar } = await montar();
+    const ana = entrar("ana", "PATIO");
+    const bia = entrar("bia", "PATIO");
+    const servidor = await subir(chat);
+    await enviarArquivo(servidor, ana, "foto.png", "image/png", Buffer.from("png"));
+    const mensagem = ultima(ana, "chat:mensagem").mensagem;
+    await chat.aoMensagem(ana, { type: "chat:fixar", id: mensagem.id, fixar: true });
+
+    await chat.aoMensagem(ana, { type: "chat:apagar", id: mensagem.id });
+
+    const excluida = ultima(bia, "chat:excluida").mensagem;
+    assert.deepEqual(excluida, {
+      id: mensagem.id,
+      autor: "ana",
+      criadaEm: mensagem.criadaEm,
+      excluidaEm: relogio.agora,
+    });
+    const baixado = await fetch(new URL(mensagem.arquivo.url, servidor.url));
+    assert.equal(baixado.status, 404);
+    await chat.aoMensagem(ana, { type: "chat:historico" });
+    const guardada = ultima(ana, "chat:historico").mensagens[0];
+    assert.deepEqual(guardada, excluida);
+    assert.deepEqual(ultima(ana, "chat:historico").fixados, []);
+    fechar(servidor);
+  });
+
+  it("outra pessoa não apaga a mensagem", async () => {
+    const { chat, entrar } = await montar();
+    const ana = entrar("ana", "PATIO");
+    const bia = entrar("bia", "PATIO");
+    await chat.aoMensagem(ana, { type: "chat:enviar", texto: "minha" });
+    const id = ultima(ana, "chat:mensagem").mensagem.id;
+
+    await chat.aoMensagem(bia, { type: "chat:apagar", id });
+
+    assert.ok(ultima(bia, "chat:erro"));
+    await chat.aoMensagem(ana, { type: "chat:historico" });
+    assert.equal(ultima(ana, "chat:historico").mensagens[0].id, id);
+  });
+
+  it("não apaga item de outra sala", async () => {
+    const { chat, entrar } = await montar();
+    const ana = entrar("ana", "PATIO");
+    const caio = entrar("caio", "ESTUDIO");
+    await chat.aoMensagem(ana, { type: "chat:enviar", texto: "minha" });
+    const id = ultima(ana, "chat:mensagem").mensagem.id;
+    await chat.aoMensagem(caio, { type: "chat:apagar", id });
+    assert.ok(ultima(caio, "chat:erro"));
   });
 });
 
@@ -283,6 +385,43 @@ describe("arquivos", () => {
     assert.equal(baixado.headers.get("x-content-type-options"), "nosniff");
   });
 
+  it("áudio que chega sem tipo ganha o tipo pela extensão e toca no app", async () => {
+    const { chat, entrar } = await montar();
+    const ana = entrar("ana", "PATIO");
+    servidor = await subir(chat);
+    await enviarArquivo(servidor, ana, "musica.mp3", "", Buffer.from("ID3"));
+    const { mensagem } = ultima(ana, "chat:mensagem");
+    assert.equal(mensagem.arquivo.mime, "audio/mpeg");
+    const resposta = await fetch(new URL(mensagem.arquivo.url, servidor.url));
+    assert.equal(resposta.headers.get("content-type"), "audio/mpeg");
+    assert.match(resposta.headers.get("content-disposition"), /^inline/);
+  });
+
+  it("entrega trechos (Range): é o que deixa pular dentro do áudio e do vídeo", async () => {
+    const { chat, entrar } = await montar();
+    const ana = entrar("ana", "PATIO");
+    servidor = await subir(chat);
+    await enviarArquivo(servidor, ana, "voz.webm", "audio/webm", Buffer.from("0123456789"), "voz");
+    const url = new URL(ultima(ana, "chat:mensagem").mensagem.arquivo.url, servidor.url);
+    const trecho = (faixa) => fetch(url, { headers: { Range: faixa } });
+
+    const meio = await trecho("bytes=2-5");
+    assert.equal(meio.status, 206);
+    assert.equal(meio.headers.get("content-range"), "bytes 2-5/10");
+    assert.equal(meio.headers.get("accept-ranges"), "bytes");
+    assert.equal(await meio.text(), "2345");
+    assert.equal(await (await trecho("bytes=7-")).text(), "789");
+    assert.equal(await (await trecho("bytes=-3")).text(), "789");
+    // Fim além do arquivo é cortado no fim, como o navegador espera.
+    assert.equal(await (await trecho("bytes=8-99")).text(), "89");
+    const fora = await trecho("bytes=50-");
+    assert.equal(fora.status, 416);
+    assert.equal(fora.headers.get("content-range"), "bytes */10");
+    const inteiro = await fetch(url);
+    assert.equal(inteiro.status, 200);
+    assert.equal(inteiro.headers.get("accept-ranges"), "bytes");
+  });
+
   it("sem token de quem está na sala, não envia", async () => {
     const { chat } = await montar();
     servidor = await subir(chat);
@@ -350,7 +489,8 @@ function enviarArquivo(servidor, socket, nome, mime, corpo, tipo = "arquivo") {
     method: "POST",
     headers: {
       Authorization: `Bearer ${socket.token}`,
-      "Content-Type": mime,
+      // Vazio simula o arquivo que o sistema entrega sem tipo.
+      "Content-Type": mime || "application/octet-stream",
       "X-Vertice-Nome": encodeURIComponent(nome),
       "X-Vertice-Tipo": tipo,
     },
