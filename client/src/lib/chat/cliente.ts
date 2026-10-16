@@ -53,6 +53,12 @@ export function ligarChat(nova: Ligacao): () => void {
       case "chat:fixacao":
         chat().aplicarFixacao(mensagem.mensagem);
         return;
+      case "chat:excluida":
+        chat().aplicarExclusao(mensagem.mensagem);
+        return;
+      case "chat:previa":
+        chat().aplicarPrevia(mensagem.id, mensagem.previa);
+        return;
       case "chat:removidas":
         chat().remover(mensagem.ids);
         return;
@@ -91,6 +97,11 @@ export function enviarTexto(texto: string): void {
 
 export function fixar(id: string, fixar: boolean): void {
   ligacao?.canal.enviar({ type: "chat:fixar", id, fixar });
+}
+
+/** Só quem enviou pode pedir a exclusão; o servidor confirma a permissão. */
+export function apagar(id: string): void {
+  ligacao?.canal.enviar({ type: "chat:apagar", id });
 }
 
 /** A URL que vem do servidor é relativa a ele, não à página. */
