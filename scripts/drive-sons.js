@@ -36,12 +36,16 @@
     ([nome, b]) => `${nome}:${b ? Math.round(b.duration * 1000) + "ms" : "falhou"}`,
   );
 
-  // Surdo, nada pode sair.
-  await acoes.alternarSurdez();
-  avisos.tocar("entrou");
-  resultado.comSurdez = await pico(1200);
-  await acoes.alternarSurdez();
+  // Ficar surdo cala as vozes (o barramento delas), não o app: o aviso da
+  // própria surdez toca, como confirmação. Os avisos de sala (alguém entrou)
+  // calam no runtime, que é quem decide o que toca surdo.
   await wait(300);
+  await acoes.alternarSurdez();
+  resultado.confirmacaoDaSurdez = await pico(1200);
+  resultado.vozesComSurdez = playback.vozes?.gain.value ?? null;
+  resultado.masterComSurdez = playback.master?.gain.value ?? null;
+  await acoes.alternarSurdez();
+  await wait(1500);
 
   // Desligado nas configurações, também não.
   avisos.definirAtivos(false);

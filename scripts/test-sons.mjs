@@ -54,7 +54,8 @@ app.on("exit", () => {
     ["os arquivos presentes decodificam",
       (r?.decodificados || []).filter((d) => !d.includes("falhou")).length >= 5],
     ...eventos.map((e) => [`aviso de "${e}" sai pela saída do app`, avisos[e] > 0.05]),
-    ["nada toca com você surdo", (r?.comSurdez ?? 1) < 0.01],
+    ["ficar surdo toca a confirmação", (r?.confirmacaoDaSurdez ?? 0) > 0.01],
+    ["surdo, as vozes calam e o app não", r?.vozesComSurdez === 0 && (r?.masterComSurdez ?? 0) > 0],
     ["nada toca com o aviso desligado", (r?.desligado ?? 1) < 0.01],
   ];
   let falhas = 0;
