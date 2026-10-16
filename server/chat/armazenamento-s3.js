@@ -78,10 +78,21 @@ export function criarArmazenamentoS3({ endpoint, bucket, usuario, senha, prefixo
       return { id, tamanho };
     },
 
-    async abrir(id) {
+    async tamanho(id) {
+      const s3 = await cliente();
+      return (await s3.statObject(bucket, nome(id))).size;
+    },
+
+    /** `faixa` (bytes, fim incluído) entrega só um trecho — é o que deixa pular no player. */
+    async abrir(id, { inicio, fim } = {}) {
       const s3 = await cliente();
       const { size } = await s3.statObject(bucket, nome(id));
-      return { fluxo: await s3.getObject(bucket, nome(id)), tamanho: size };
+      if (inicio === undefined) return { fluxo: await s3.getObject(bucket, nome(id)), tamanho: size };
+      const ate = fim ?? size - 1;
+      return {
+        fluxo: await s3.getPartialObject(bucket, nome(id), inicio, ate - inicio + 1),
+        tamanho: size,
+      };
     },
 
     async apagar(id) {
