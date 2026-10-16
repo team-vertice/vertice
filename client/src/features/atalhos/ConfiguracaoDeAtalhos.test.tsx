@@ -25,14 +25,12 @@ describe("configuração de atalhos", () => {
     expect(useAtalhos.getState().capturando).toBe(false);
   });
 
-  it("tecla sozinha é recusada e a gravação continua", () => {
+  it("aceita uma tecla sozinha", () => {
     render(<ConfiguracaoDeAtalhos />);
     fireEvent.click(screen.getByTestId("alterar-atalho-audio"));
     apertar("KeyM");
-    expect(screen.getByTestId("problema-do-atalho")).toBeInTheDocument();
-    expect(useAtalhos.getState().atalhos.audio).toBe("Ctrl+Shift+D");
-    apertar("F10");
-    expect(useAtalhos.getState().atalhos.audio).toBe("F10");
+    expect(useAtalhos.getState().atalhos.audio).toBe("M");
+    expect(useAtalhos.getState().capturando).toBe(false);
   });
 
   it("Esc desiste sem mudar nada", () => {
