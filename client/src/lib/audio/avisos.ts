@@ -31,11 +31,14 @@ async function carregar(nome: string): Promise<AudioBuffer | null> {
   const guardado = cache.get(nome);
   if (guardado !== undefined) return guardado;
 
+  // Nome alternativo sem arquivo: pular, em vez de pedir "assets/sounds/undefined"
+  // (o servidor devolve a página, e o decodificador reclama no console).
+  const arquivo = soundsName[nome];
+  if (!arquivo) return null;
   const contexto = obterContexto();
   if (!contexto) return null;
   try {
-    const currentSoundFile = soundsName[nome];
-    const resposta = await fetch(`assets/sounds/${currentSoundFile}`);
+    const resposta = await fetch(`assets/sounds/${arquivo}`);
     if (!resposta.ok) throw new Error(`HTTP ${resposta.status}`);
     const buffer = await contexto.decodeAudioData(await resposta.arrayBuffer());
     cache.set(nome, buffer);
