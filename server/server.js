@@ -12,6 +12,12 @@ import {
 } from "node:crypto";
 import { WebSocketServer } from "ws";
 import { criarChat } from "./chat/index.js";
+import { criarAdmin } from "./admin/admin.js";
+import { criarInstaladores } from "./admin/instaladores.js";
+import { abrirPersistencia } from "./admin/persistencia.js";
+import { criarRegistro } from "./admin/registro.js";
+import { criarArmazenamentoEmDisco } from "./chat/armazenamento.js";
+import { criarArmazenamentoS3 } from "./chat/armazenamento-s3.js";
 import { criarBuscadorDePrevia } from "./chat/previa.js";
 
 const fallbackIceServers = [
@@ -199,6 +205,58 @@ function lerDias(bruto) {
   return Number.isFinite(dias) && dias > 0 ? dias : null;
 }
 
+// Tudo o que acontece vira evento aqui; o painel administrativo lê deste
+// registro. Antes de `iniciarRegistro` ele só guarda em memória; depois, também
+// no banco (Postgres com DATABASE_URL, senão SQLite).
+let registro = criarRegistro();
+let instaladores = null;
+let persistenciaDoPainel = null;
+let podaDosLogs = null;
+let consoleCapturado = false;
+
+const pastaDeDados = (dados) => process.env.VERTICE_CHAT_DADOS || dados || join(process.cwd(), "dados");
+
+async function iniciarRegistro(dados) {
+  const pasta = pastaDeDados(dados);
+  // O que o servidor já escreve em console.* (avisos, erros) entra junto.
+  if (!consoleCapturado) {
+    consoleCapturado = true;
+    registro.capturarConsole(console);
+  }
+  const maxBytes = (Number(process.env.VERTICE_INSTALADOR_MAX_MB) || 1024) * 1024 * 1024;
+  try {
+    persistenciaDoPainel = await abrirPersistencia({
+      url: process.env.DATABASE_URL || undefined,
+      arquivo: join(pasta, "admin.sqlite"),
+    });
+    await registro.usarPersistencia(persistenciaDoPainel.logs);
+    // Histórico que cresce sem fim vira problema: guarda os últimos N dias.
+    const dias = Number(process.env.VERTICE_LOG_DIAS) || 30;
+    const podar = () => persistenciaDoPainel?.logs.podar(Date.now() - dias * 86_400_000).catch(() => {});
+    await podar();
+    podaDosLogs = setInterval(podar, 60 * 60 * 1000);
+    podaDosLogs.unref();
+    // Os arquivos vão para o mesmo bucket do chat, em outro prefixo (a faxina
+    // de órfãos do chat só olha o dele).
+    const armazenamento = process.env.VERTICE_CHAT_S3_ENDPOINT
+      ? criarArmazenamentoS3({
+          endpoint: process.env.VERTICE_CHAT_S3_ENDPOINT,
+          bucket: process.env.VERTICE_CHAT_S3_BUCKET || "vertice",
+          usuario: process.env.VERTICE_CHAT_S3_USUARIO,
+          senha: process.env.VERTICE_CHAT_S3_SENHA,
+          prefixo: process.env.VERTICE_INSTALADOR_S3_PREFIXO || "instaladores/",
+        })
+      : criarArmazenamentoEmDisco(join(pasta, "instaladores"));
+    instaladores = criarInstaladores({ armazenamento, catalogo: persistenciaDoPainel.catalogo, maxBytes });
+  } catch (erro) {
+    // Sem banco, o painel ainda funciona: histórico em memória, instaladores
+    // em disco. Só não sobrevivem a recriar o container.
+    registro.erro("admin", `banco do painel indisponível; usando disco e memória: ${erro.message}`);
+    persistenciaDoPainel = null;
+    instaladores = criarInstaladores({ pasta: join(pasta, "instaladores"), maxBytes });
+  }
+}
+
 async function iniciarChat({ dados } = {}) {
   if (chat) return;
   try {
@@ -206,7 +264,7 @@ async function iniciarChat({ dados } = {}) {
       salas: portaDasSalas,
       // A variável de ambiente, quando existe, vence o padrão de quem chama
       // (o app desktop passa a pasta de dados dele).
-      dados: process.env.VERTICE_CHAT_DADOS || dados || join(process.cwd(), "dados"),
+      dados: pastaDeDados(dados),
       databaseUrl: process.env.DATABASE_URL || undefined,
       dias: lerDias(process.env.VERTICE_CHAT_DIAS),
       maxMb: Number(process.env.VERTICE_CHAT_MAX_MB) || 100,
@@ -336,6 +394,7 @@ function leaveRoom(socket, { announce = true } = {}) {
   socket.roomCode = null;
   if (!room) return;
   room.members.delete(socket.id);
+  registro.info("sala", `${socket.name} saiu de ${room.code}`, { sala: room.code, id: socket.id });
   broadcast(room, { type: "peer-left", id: socket.id });
   // Sala criada por usuário e agora vazia: some da lista em vez de acumular.
   removerSeVazia(room);
@@ -385,6 +444,7 @@ function createRoom(socket, requestedName, senha) {
     senha: limpa ? protegerSenha(limpa) : null,
     members: new Map(),
   });
+  registro.info("sala", `${socket.name} criou ${code}${limpa ? " (com senha)" : ""}`, { sala: code });
   send(socket, { type: "room-created", code, protegida: Boolean(limpa) });
   // Entrar já: uma sala sem membros nunca seria limpa e ficaria na lista.
   joinRoom(socket, code, limpa);
@@ -398,16 +458,24 @@ function joinRoom(socket, code, senha) {
       type: "error",
       message: "Sala não encontrada. Confira o código.",
     });
-  if (room.senha && !senhaConfere(room.senha, senha))
+  if (room.senha && !senhaConfere(room.senha, senha)) {
     // Um tipo próprio, e não um erro genérico: é assim que o cliente sabe
     // pedir a senha em vez de só mostrar um aviso.
+    const errada = senha !== undefined && senha !== null && senha !== "";
+    if (errada) registro.aviso("sala", `senha errada na sala ${room.code}: ${socket.name}`, { sala: room.code, ip: socket.ip });
     return send(socket, {
       type: "senha-necessaria",
       code: room.code,
-      tentativaErrada: senha !== undefined && senha !== null && senha !== "",
+      tentativaErrada: errada,
     });
+  }
   leaveRoom(socket, { announce: false });
   socket.roomCode = normalizedCode;
+  registro.info("sala", `${socket.name} entrou em ${normalizedCode}`, {
+    sala: normalizedCode,
+    id: socket.id,
+    pessoas: room.members.size + 1,
+  });
   // Quem troca de sala com o microfone aberto continua aberto para os novos
   // colegas; antes o servidor forçava `muted: true` e todos o viam mudo.
   const presence = socket.presence || {
@@ -504,6 +572,16 @@ function caminhoDoArquivo(requestPath) {
   }
 }
 
+/** Quem está do outro lado: atrás do Cloudflare/proxy vale o cabeçalho dele. */
+function ipDoPedido(pedido) {
+  return (
+    pedido.headers["cf-connecting-ip"] ||
+    String(pedido.headers["x-forwarded-for"] ?? "").split(",")[0].trim() ||
+    pedido.socket?.remoteAddress ||
+    "?"
+  );
+}
+
 const requestHandler = async (request, response) => {
   if (request.url?.startsWith("/chat/")) {
     if (chat && (await chat.aoHttp(request, response))) return;
@@ -511,6 +589,33 @@ const requestHandler = async (request, response) => {
   }
   const requestPath = new URL(request.url, `http://${request.headers.host}`)
     .pathname;
+  if (requestPath === "/api/downloads") {
+    response.writeHead(200, {
+      "Content-Type": "application/json; charset=utf-8",
+      "Cache-Control": "no-store",
+    });
+    return response.end(
+      JSON.stringify(instaladores ? await instaladores.publicos() : { versao: null, links: [] }),
+    );
+  }
+  const baixar = /^\/baixar\/([\w-]+)\/[^/]+$/.exec(requestPath);
+  if (baixar) {
+    const arquivo = await instaladores?.abrir(baixar[1]);
+    if (!arquivo) return response.writeHead(404).end("Not found");
+    const { entrada, fluxo } = arquivo;
+    registro.info("download", `${entrada.rotulo} ${entrada.versao} baixado`, {
+      id: entrada.id,
+      ip: ipDoPedido(request),
+    });
+    response.writeHead(200, {
+      "Content-Type": "application/octet-stream",
+      "Content-Length": entrada.tamanho,
+      "Content-Disposition": `attachment; filename*=UTF-8''${encodeURIComponent(entrada.nome)}`,
+      "X-Content-Type-Options": "nosniff",
+    });
+    fluxo.on("error", () => response.destroy());
+    return fluxo.pipe(response);
+  }
   const relativePath = caminhoDoArquivo(requestPath);
   if (!relativePath) return response.writeHead(404).end("Not found");
   const filePath = normalize(join(root, relativePath));
@@ -550,8 +655,10 @@ function recusar(socket, motivo) {
   }, 50);
 }
 
-function handleConnection(socket) {
+function handleConnection(socket, pedido) {
   socket.id = randomUUID();
+  socket.ip = pedido ? ipDoPedido(pedido) : "?";
+  registro.info("conexao", "conexão aberta", { id: socket.id, ip: socket.ip });
   socket.ultimoSinal = Date.now();
   // O pong do protocolo é automático em qualquer navegador, inclusive em
   // clientes de versões antigas. Exigir resposta no nível do aplicativo
@@ -595,6 +702,11 @@ function handleConnection(socket) {
               `e servidor na ${VERSAO} (protocolo ${PROTOCOLO}). Atualize o aplicativo.`,
           );
         socket.apresentado = true;
+        registro.info("conexao", "cliente apresentado", {
+          id: socket.id,
+          versao: message.versao,
+          protocolo: message.protocolo,
+        });
         // Só depois do aperto de mão o cliente ganha identidade e a lista de
         // salas: antes disso não há com quem conversar.
         socket.token = randomUUID();
@@ -610,6 +722,10 @@ function handleConnection(socket) {
     }
   });
   socket.on("close", () => {
+    registro.info("conexao", `conexão fechada${socket.name ? `: ${socket.name}` : ""}`, {
+      id: socket.id,
+      ip: socket.ip,
+    });
     sockets.delete(socket.id);
     // Guarda a vaga: quem cair e voltar em seguida retoma a mesma identidade.
     if (socket.name && socket.roomCode) {
@@ -697,15 +813,20 @@ function handleClientMessage(socket, message) {
       if (
         message.type === "login" &&
         (!existing || existing.password !== password)
-      )
+      ) {
+        registro.aviso("conta", `login recusado: ${username}`, { ip: socket.ip });
         return send(socket, {
           type: "auth-error",
           message: "Nome ou senha incorretos.",
         });
+      }
       const user = existing || { id: randomUUID(), username, password };
       users.set(username, user);
       socket.user = user;
       socket.name = username;
+      registro.info("conta", `${message.type === "register" ? "conta criada" : "login"}: ${username}`, {
+        ip: socket.ip,
+      });
       send(socket, { type: "authenticated", name: username, account: true });
       return;
     }
@@ -717,6 +838,7 @@ function handleClientMessage(socket, message) {
           message: "Informe um nome temporário com pelo menos 2 caracteres.",
         });
       socket.name = name;
+      registro.info("conta", `visitante entrou: ${name}`, { ip: socket.ip });
       send(socket, { type: "authenticated", name, account: false });
       return;
     }
@@ -733,6 +855,8 @@ function handleClientMessage(socket, message) {
           type: "chat:erro",
           message: "O chat não está disponível neste servidor.",
         });
+      // Só o tipo e a sala: o conteúdo das mensagens não vai para o registro.
+      registro.info("chat", message.type, { sala: socket.roomCode, autor: socket.name });
       return void chat.aoMensagem(socket, message);
     }
     if (message.type === "create-room")
@@ -781,7 +905,7 @@ export function createVerticeServer() {
   // Arquivos do chat vão por HTTP; aqui só passam mensagens pequenas. O padrão
   // do ws (100 MiB) deixava qualquer um encher a memória do servidor.
   const websocket = new WebSocketServer({ server, maxPayload: 1024 * 1024 });
-  websocket.on("connection", handleConnection);
+  websocket.on("connection", (socket, pedido) => handleConnection(socket, pedido));
   // O ws reemite aqui os erros do servidor HTTP. Sem ouvinte, um EADDRINUSE
   // virava exceção antes de `startVerticeServer` escolher outra porta — o
   // fallback nunca funcionava. Quem trata é o ouvinte do próprio servidor.
@@ -811,14 +935,39 @@ export function createVerticeServer() {
   return { server, websocket, protocol: secure ? "https" : "http", batimento };
 }
 
+/** O painel só sobe com porta E senha; sem senha, avisa e segue sem ele. */
+async function abrirAdmin() {
+  const porta = process.env.VERTICE_ADMIN_PORT;
+  if (!porta) return null;
+  if (!process.env.VERTICE_ADMIN_SENHA) {
+    registro.erro("admin", "VERTICE_ADMIN_PORT definida sem VERTICE_ADMIN_SENHA: painel desligado");
+    return null;
+  }
+  const admin = criarAdmin({
+    registro,
+    instaladores,
+    senha: process.env.VERTICE_ADMIN_SENHA,
+    hostsPermitidos: String(process.env.VERTICE_ADMIN_HOSTS ?? "").split(",").map((h) => h.trim()).filter(Boolean),
+  });
+  try {
+    await admin.abrir({ porta: Number(porta), host: process.env.VERTICE_ADMIN_HOST || "127.0.0.1" });
+    return admin;
+  } catch (erro) {
+    registro.erro("admin", `painel não abriu: ${erro.message}`);
+    return null;
+  }
+}
+
 export async function startVerticeServer({
   port = defaultPort,
   host,
   fallbackToFreePort = false,
   chat: opcoesDoChat,
 } = {}) {
+  await iniciarRegistro(opcoesDoChat?.dados);
   await iniciarChat(opcoesDoChat);
   const { server, websocket, protocol, batimento } = createVerticeServer();
+  const admin = await abrirAdmin();
   return new Promise((resolve, reject) => {
     let retried = false;
     server.on("error", (error) => {
@@ -842,11 +991,16 @@ export async function startVerticeServer({
         close: () =>
           new Promise((done) => {
             clearInterval(batimento);
+            admin?.fechar();
             for (const client of websocket.clients) client.terminate();
             websocket.close(() =>
               server.close(async () => {
                 await chat?.encerrar();
                 chat = null;
+                clearInterval(podaDosLogs);
+                await registro.esvaziar();
+                await persistenciaDoPainel?.encerrar();
+                persistenciaDoPainel = null;
                 done();
               }),
             );
@@ -869,6 +1023,11 @@ function protegerProcesso() {
   process.on("unhandledRejection", (error) =>
     console.error("Promessa rejeitada:", error),
   );
+  // `docker stop` manda SIGTERM: grava o que ainda está na fila do registro.
+  for (const sinal of ["SIGTERM", "SIGINT"])
+    process.on(sinal, () => {
+      registro.esvaziar().finally(() => process.exit(0));
+    });
 }
 
 if (executedDirectly) {
