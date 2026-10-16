@@ -11,33 +11,66 @@ const VALIDADE_DA_URL = 7 * 24 * 60 * 60 * 1000;
 // Rajada aceitável por pessoa: 10 mensagens a cada 10 s.
 const RAJADA = { capacidade: 10, recargaMs: 1000 };
 
+// Links fora de ```código```; YouTube tem player próprio no cliente.
+const LINK = /\bhttps?:\/\/[^\s<>"']+/i;
+const DO_YOUTUBE = /^https?:\/\/(?:[\w-]+\.)?(?:youtube\.com|youtu\.be)\//i;
+function linkParaPrevia(texto) {
+  const semCodigo = texto.replace(/```[\s\S]*?```/g, " ").replace(/`[^`\n]*`/g, " ");
+  const url = LINK.exec(semCodigo)?.[0]?.replace(/[.,;:!?)\]}'"]+$/, "");
+  return url && !DO_YOUTUBE.test(url) ? url : null;
+}
+
+function lerPrevia(bruta) {
+  try {
+    return bruta ? JSON.parse(bruta) : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * @param {object} deps
+ * @param {((url: string) => Promise<object|null>) | null} [deps.buscarPrevia]
+ *   quem busca a prévia de um link (previa.js); null desliga as prévias
+ */
 export function criarServicoDeChat({
   repositorio,
   armazenamento,
   assinador,
   salas,
   dias,
+  buscarPrevia = null,
   agora = Date.now,
 }) {
   const baldes = new WeakMap();
 
-  const paraCliente = (linha) => ({
-    id: linha.id,
-    autor: linha.autor,
-    tipo: linha.tipo,
-    texto: linha.texto ?? null,
-    criadaEm: linha.criada_em,
-    fixadaEm: linha.fixada_em ?? null,
-    fixadaPor: linha.fixada_por ?? null,
-    arquivo: linha.arquivo_id
-      ? {
-          nome: linha.arquivo_nome,
-          mime: linha.arquivo_mime,
-          tamanho: linha.arquivo_tamanho,
-          url: urlDoArquivo(linha.arquivo_id),
-        }
-      : null,
-  });
+  const paraCliente = (linha) => {
+    if (linha.excluida_em)
+      return {
+        id: linha.id,
+        autor: linha.autor,
+        criadaEm: linha.criada_em,
+        excluidaEm: linha.excluida_em,
+      };
+    return {
+      id: linha.id,
+      autor: linha.autor,
+      tipo: linha.tipo,
+      texto: linha.texto ?? null,
+      criadaEm: linha.criada_em,
+      fixadaEm: linha.fixada_em ?? null,
+      fixadaPor: linha.fixada_por ?? null,
+      previa: lerPrevia(linha.previa),
+      arquivo: linha.arquivo_id
+        ? {
+            nome: linha.arquivo_nome,
+            mime: linha.arquivo_mime,
+            tamanho: linha.arquivo_tamanho,
+            url: urlDoArquivo(linha.arquivo_id),
+          }
+        : null,
+    };
+  };
 
   function urlDoArquivo(arquivoId) {
     const { exp, sig } = assinador.assinar(arquivoId, VALIDADE_DA_URL);
@@ -92,6 +125,17 @@ export function criarServicoDeChat({
     return mensagem;
   }
 
+  async function anexarPrevia(sala, id, link) {
+    try {
+      const previa = await buscarPrevia(link);
+      if (!previa) return;
+      await repositorio.definirPrevia(id, previa);
+      paraSala(sala, { type: "chat:previa", id, previa });
+    } catch (erro) {
+      console.warn("[chat] prévia de link falhou:", erro.message);
+    }
+  }
+
   async function apagarArquivosDe(linhas) {
     await Promise.all(
       linhas.filter((l) => l.arquivo_id).map((l) => armazenamento.apagar(l.arquivo_id)),
@@ -125,11 +169,15 @@ export function criarServicoDeChat({
         return recusar(socket, `Mensagens vão de 1 a ${MAXIMO_DE_CARACTERES} caracteres.`);
       if (!dentroDaRajada(socket))
         return recusar(socket, "Calma: muitas mensagens seguidas.");
-      await publicar(
+      const mensagem = await publicar(
         socket,
         { tipo: "texto", texto: limpo },
         typeof idLocal === "string" ? idLocal.slice(0, 64) : null,
       );
+      // A prévia vem depois, sem segurar a mensagem: buscar uma página leva
+      // tempo, e a conversa não espera.
+      const link = buscarPrevia && linkParaPrevia(limpo);
+      if (link) void anexarPrevia(salas.salaDe(socket), mensagem.id, link);
     },
 
     /** Um arquivo já gravado vira item da sala de quem enviou. */
@@ -145,6 +193,25 @@ export function criarServicoDeChat({
         },
         idLocal,
       );
+    },
+
+    async excluir(socket, id) {
+      const sala = salas.salaDe(socket);
+      const linha = sala && (await repositorio.obter(String(id ?? "")));
+      // Item de outra sala ou já apagado: não confirma que existe.
+      if (!linha || linha.sala !== sala || linha.excluida_em)
+        return recusar(socket, "Mensagem não encontrada.");
+      if (linha.autor !== socket.name)
+        return recusar(socket, "Só quem enviou pode excluir esta mensagem.");
+      const excluidaEm = agora();
+      // Primeiro tira a referência do banco: se o armazenamento falhar, a
+      // faxina de órfãos apaga o arquivo depois; nunca fica arquivo acessível.
+      await repositorio.excluir(linha.id, excluidaEm);
+      if (linha.arquivo_id) await armazenamento.apagar(linha.arquivo_id);
+      paraSala(sala, {
+        type: "chat:excluida",
+        mensagem: paraCliente({ ...linha, excluida_em: excluidaEm }),
+      });
     },
 
     async fixar(socket, id, fixar) {
