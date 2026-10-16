@@ -1,24 +1,45 @@
+import { useMemo, useRef } from "react";
 import { Icone } from "@/components/Icone";
-import { fixar, urlDoArquivo } from "@/lib/chat/cliente";
+import { apagar, fixar, urlDoArquivo } from "@/lib/chat/cliente";
+import { idDoYoutube } from "@/lib/chat/links";
+import { interpretar, linksForaDoCodigo } from "@/lib/chat/markdown";
 import { formatarHorario, formatarTamanho } from "@/lib/formato";
-import type { AnexoDoChat, MensagemDoChat } from "@/types/chat";
+import { useChat } from "@/stores/chat";
+import { useChamada } from "@/stores/chamada";
+import type { AnexoDoChat, MensagemDoChat, MensagemExcluidaDoChat } from "@/types/chat";
+import { CartaoDePrevia } from "./CartaoDePrevia";
+import { EmbedDoYoutube } from "./EmbedDoYoutube";
+import { TextoDaMensagem } from "./TextoDaMensagem";
+import { IMAGEM, tipoDeMidia } from "./tipos";
+import { useSaidaEscolhida } from "./useSaidaEscolhida";
 
-// Os mesmos tipos que o servidor deixa abrir na página; o resto é download.
-const IMAGEM = /^image\/(png|jpeg|gif|webp|avif|bmp)$/;
-const VIDEO = /^video\/(mp4|webm|ogg)$/;
+function Midia({ tipo, url }: { tipo: "audio" | "video"; url: string }) {
+  const elemento = useRef<HTMLMediaElement>(null);
+  useSaidaEscolhida(elemento);
+  return tipo === "audio" ? (
+    <audio ref={elemento} className="chat-audio" src={url} controls preload="metadata" />
+  ) : (
+    <video ref={elemento as React.RefObject<HTMLVideoElement>} className="chat-video" src={url} controls preload="metadata" />
+  );
+}
 
-function Anexo({ anexo }: { anexo: AnexoDoChat }) {
+function Anexo({ anexo, idDaMensagem }: { anexo: AnexoDoChat; idDaMensagem: string }) {
+  const abrirImagem = useChat((estado) => estado.abrirImagem);
   const url = urlDoArquivo(anexo.url);
   if (IMAGEM.test(anexo.mime))
     return (
-      <a className="chat-image" href={url} target="_blank" rel="noreferrer">
+      <button
+        type="button"
+        className="chat-image"
+        aria-label={`Abrir ${anexo.nome}`}
+        data-testid={`abrir-imagem-${idDaMensagem}`}
+        onClick={() => abrirImagem(idDaMensagem)}
+      >
         <img src={url} alt={anexo.nome} loading="lazy" />
-      </a>
+      </button>
     );
-  if (anexo.mime.startsWith("audio/"))
-    return <audio className="chat-audio" src={url} controls preload="metadata" />;
-  if (VIDEO.test(anexo.mime))
-    return <video className="chat-video" src={url} controls preload="metadata" />;
+  const tipo = tipoDeMidia(anexo);
+  if (tipo) return <Midia tipo={tipo} url={url} />;
   return (
     <a className="chat-file" href={url} download={anexo.nome}>
       <Icone nome="clipe" tamanho={16} />
@@ -28,7 +49,32 @@ function Anexo({ anexo }: { anexo: AnexoDoChat }) {
   );
 }
 
-export function ItemDoChat({ mensagem }: { mensagem: MensagemDoChat }) {
+// Mais que isto numa mensagem só vira parede de vídeo.
+const MAXIMO_DE_EMBEDS = 3;
+
+export function ItemDoChat({ mensagem }: { mensagem: MensagemDoChat | MensagemExcluidaDoChat }) {
+  // O servidor é a autoridade; isto só evita mostrar o botão de excluir nas
+  // mensagens de outra pessoa.
+  const autorAtual = useChamada((estado) => estado.nome);
+  // Os hooks ficam antes da lápide: uma mensagem ativa pode virar excluída
+  // mantendo a mesma chave React, e hooks condicionais quebrariam essa troca.
+  const texto = "texto" in mensagem ? mensagem.texto : null;
+  const blocos = useMemo(() => (texto ? interpretar(texto) : []), [texto]);
+  const youtube = useMemo(
+    () =>
+      [...new Set(linksForaDoCodigo(blocos).map(idDoYoutube).filter((id): id is string => Boolean(id)))].slice(
+        0,
+        MAXIMO_DE_EMBEDS,
+      ),
+    [blocos],
+  );
+  if ("excluidaEm" in mensagem) {
+    return (
+      <article className="chat-item is-deleted" data-testid={`item-${mensagem.id}`}>
+        <p className="chat-deleted">Mensagem excluída</p>
+      </article>
+    );
+  }
   const fixado = Boolean(mensagem.fixadaEm);
   return (
     <article className={`chat-item${fixado ? " is-pinned" : ""}`} data-testid={`item-${mensagem.id}`}>
@@ -37,6 +83,20 @@ export function ItemDoChat({ mensagem }: { mensagem: MensagemDoChat }) {
         <time dateTime={new Date(mensagem.criadaEm).toISOString()}>
           {formatarHorario(mensagem.criadaEm)}
         </time>
+        {mensagem.autor === autorAtual && (
+          <button
+            type="button"
+            className="chat-delete"
+            aria-label="Excluir mensagem"
+            title="Excluir mensagem"
+            data-testid={`apagar-${mensagem.id}`}
+            onClick={() => {
+              if (window.confirm("Excluir esta mensagem para todos na sala?")) apagar(mensagem.id);
+            }}
+          >
+            <Icone nome="fechar" tamanho={14} />
+          </button>
+        )}
         <button
           type="button"
           className="chat-pin"
@@ -50,8 +110,12 @@ export function ItemDoChat({ mensagem }: { mensagem: MensagemDoChat }) {
         </button>
       </header>
       {mensagem.tipo === "voz" && <span className="chat-tag">mensagem de voz</span>}
-      {mensagem.texto && <p className="chat-text">{mensagem.texto}</p>}
-      {mensagem.arquivo && <Anexo anexo={mensagem.arquivo} />}
+      {blocos.length > 0 && <TextoDaMensagem blocos={blocos} />}
+      {youtube.map((id) => (
+        <EmbedDoYoutube key={id} id={id} />
+      ))}
+      {mensagem.previa && <CartaoDePrevia previa={mensagem.previa} />}
+      {mensagem.arquivo && <Anexo anexo={mensagem.arquivo} idDaMensagem={mensagem.id} />}
       {fixado && mensagem.fixadaPor && (
         <small className="chat-pinned-by">fixado por {mensagem.fixadaPor}</small>
       )}
