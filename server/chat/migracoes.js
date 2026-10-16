@@ -32,4 +32,24 @@ export const migracoes = {
       await db.schema.dropTable("mensagens").execute();
     },
   },
+  "002_previa_de_link": {
+    // Prévia do primeiro link (título, descrição, imagem), como JSON. Buscada
+    // uma vez, depois de a mensagem sair; vazia até lá ou se não houver.
+    async up(db) {
+      await db.schema.alterTable("mensagens").addColumn("previa", "text").execute();
+    },
+    async down(db) {
+      await db.schema.alterTable("mensagens").dropColumn("previa").execute();
+    },
+  },
+  "003_lapide_de_exclusao": {
+    // Exclusão é lógica: autor, horário e a lápide continuam no histórico,
+    // mas texto, prévia, anexo e fixação somem. A lápide não expira.
+    async up(db) {
+      await db.schema.alterTable("mensagens").addColumn("excluida_em", "bigint").execute();
+    },
+    async down(db) {
+      await db.schema.alterTable("mensagens").dropColumn("excluida_em").execute();
+    },
+  },
 };
