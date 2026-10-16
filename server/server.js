@@ -12,6 +12,7 @@ import {
 } from "node:crypto";
 import { WebSocketServer } from "ws";
 import { criarChat } from "./chat/index.js";
+import { criarBuscadorDePrevia } from "./chat/previa.js";
 
 const fallbackIceServers = [
   {
@@ -219,6 +220,9 @@ async function iniciarChat({ dados } = {}) {
         // não conhecer é apagado como órfão.
         prefixo: process.env.VERTICE_CHAT_S3_PREFIXO || "chat/",
       },
+      // Prévia de links (o servidor busca a página, com proteção contra a rede
+      // interna). VERTICE_CHAT_PREVIAS=0 desliga.
+      buscarPrevia: process.env.VERTICE_CHAT_PREVIAS === "0" ? null : criarBuscadorDePrevia(),
     });
   } catch (erro) {
     console.error("Chat indisponível; a voz segue sem ele:", erro.message);
