@@ -20,4 +20,21 @@ contextBridge.exposeInMainWorld("vertice", {
     ipcRenderer.on("vertice:atalho", repassar);
     return () => ipcRenderer.removeListener("vertice:atalho", repassar);
   },
+  // Barra de título própria: só onde a janela é sem moldura (fora do macOS).
+  ...(process.platform === "darwin"
+    ? {}
+    : {
+        janela: {
+          minimizar: () => ipcRenderer.invoke("vertice:janela", "minimizar"),
+          alternarMaximizar: () => ipcRenderer.invoke("vertice:janela", "alternar-maximizar"),
+          fechar: () => ipcRenderer.invoke("vertice:janela", "fechar"),
+          maximizada: () =>
+            ipcRenderer.invoke("vertice:janela", "estado").then((r) => Boolean(r?.maximizada)),
+          aoMudarMaximizada: (ouvinte) => {
+            const repassar = (_evento, maximizada) => ouvinte(maximizada);
+            ipcRenderer.on("vertice:janela-maximizada", repassar);
+            return () => ipcRenderer.removeListener("vertice:janela-maximizada", repassar);
+          },
+        },
+      }),
 });
