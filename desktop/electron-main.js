@@ -5,9 +5,13 @@ import {
   dialog,
   globalShortcut,
   ipcMain,
+  Menu,
+  nativeImage,
   session,
   shell,
+  Tray,
 } from "electron";
+import { createRequire } from "node:module";
 import { createConnection } from "node:net";
 import { WebSocket } from "ws";
 import { readFileSync } from "node:fs";
@@ -15,6 +19,9 @@ import { readFile, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import { startVerticeServer } from "../server/server.js";
+import { atalhoGlobalValido, criarEscutaPassiva } from "./atalhos.js";
+import { criarBandeja } from "./bandeja.js";
+import { desenharIcone } from "./icone.js";
 import * as systemAudio from "./system-audio.js";
 
 const currentDir = dirname(fileURLToPath(import.meta.url));
@@ -117,6 +124,7 @@ function abrirConfiguracaoInicial(motivo = null) {
       resizable: false,
       backgroundColor: "#101312",
       title: "Vértice",
+      icon: obterIconeDaJanela(),
       webPreferences: {
         preload: join(currentDir, "setup-preload.cjs"),
         contextIsolation: true,
@@ -274,6 +282,20 @@ let server = null;
 let appUrl = "";
 let appOrigin = "";
 let mainWindow = null;
+// Fechar a janela só a esconde na bandeja; `saindo` marca o encerramento de
+// verdade (Sair da bandeja, logout do sistema), quando ela fecha mesmo.
+let bandeja = null;
+let saindo = false;
+const SEM_MOLDURA = process.platform !== "darwin";
+
+// Ícone da janela (barra de tarefas, alt-tab). O dos pacotes vem de
+// build/icon.png, gerado do mesmo desenho.
+let iconeDaJanela;
+const obterIconeDaJanela = () =>
+  (iconeDaJanela ??= nativeImage.createFromBitmap(desenharIcone(256, { fundo: true }), {
+    width: 256,
+    height: 256,
+  }));
 // Fonte escolhida no seletor do app, lida pelo handler de getDisplayMedia.
 let pendingCapture = null;
 // Fontes da última listagem do seletor: evita uma segunda varredura (lenta) na
@@ -473,21 +495,55 @@ function fromAppWindow(event) {
   }
 }
 
-// Atalhos globais registrados a pedido da página. O formato é o "accelerator"
-// do Electron; a validação repete a da página, porque daqui não se confia no
-// que vem de lá — um atalho sem modificador tiraria a tecla do sistema todo.
+// Atalhos globais pedidos pela página. O formato é o "accelerator" do
+// Electron; a validação repete a da página, porque daqui não se confia no que
+// vem de lá (regras e testes em desktop/atalhos.js).
+//
+// O caminho preferido só ESCUTA o teclado (libuiohook): a tecla segue para o
+// programa em foco — com M vinculado ao mudo, o M continua digitando M — e a
+// ação acontece junto. O globalShortcut, ao contrário, toma a tecla do sistema
+// inteiro; fica só para quando a escuta não sobe (Wayland, biblioteca ausente).
 const ACOES_DE_ATALHO = new Set(["microfone", "som", "audio"]);
-const ATALHO_VALIDO =
-  /^(?:(?:Ctrl|Alt|Shift|Super)\+)+(?:[A-Z0-9]|F(?:[1-9]|1[0-9]|2[0-4])|Space|Up|Down|Left|Right|Home|End|PageUp|PageDown|Insert|Delete|num[0-9])$|^F(?:[1-9]|1[0-9]|2[0-4])$/;
 const atalhosRegistrados = new Set();
+let escutaPassiva;
+
+function obterEscutaPassiva() {
+  if (escutaPassiva !== undefined) return escutaPassiva;
+  escutaPassiva = null;
+  // Em Wayland nenhum programa enxerga as teclas dos outros.
+  if (process.env.WAYLAND_DISPLAY || process.env.XDG_SESSION_TYPE === "wayland") {
+    log("atalhos: sessão Wayland, usando atalhos exclusivos do sistema");
+    return escutaPassiva;
+  }
+  try {
+    const { uIOhook } = createRequire(import.meta.url)("uiohook-napi");
+    escutaPassiva = criarEscutaPassiva({
+      teclado: uIOhook,
+      aoAcionar: (acao) => mainWindow?.webContents.send("vertice:atalho", acao),
+    });
+    uIOhook.start();
+    app.on("will-quit", () => uIOhook.stop());
+    log("atalhos: escuta passiva do teclado ativa");
+  } catch (erro) {
+    escutaPassiva = null;
+    log(`atalhos: escuta passiva indisponível (${erro.message}); usando atalhos exclusivos`);
+  }
+  return escutaPassiva;
+}
 
 function registrarAtalhos(mapa) {
+  const pedidos = Object.fromEntries(
+    Object.entries(mapa ?? {}).filter(([acao]) => ACOES_DE_ATALHO.has(acao)),
+  );
+  const passiva = obterEscutaPassiva();
+  if (passiva) return passiva.definir(pedidos);
+
   for (const atalho of atalhosRegistrados) globalShortcut.unregister(atalho);
   atalhosRegistrados.clear();
   const recusados = {};
-  for (const [acao, atalho] of Object.entries(mapa ?? {})) {
-    if (!ACOES_DE_ATALHO.has(acao) || atalho === null) continue;
-    if (typeof atalho !== "string" || !ATALHO_VALIDO.test(atalho)) {
+  for (const [acao, atalho] of Object.entries(pedidos)) {
+    if (atalho === null) continue;
+    if (!atalhoGlobalValido(atalho)) {
       recusados[acao] = "combinação inválida";
       continue;
     }
@@ -542,6 +598,20 @@ function registerBridge() {
   ipcMain.handle(
     "vertice:atalhos",
     guard(async (mapa) => registrarAtalhos(mapa)),
+  );
+
+  // Botões da barra de título própria (janela sem moldura). Fechar passa pelo
+  // mesmo caminho do X do sistema: esconde na bandeja.
+  ipcMain.handle(
+    "vertice:janela",
+    guard(async (acao) => {
+      if (!mainWindow) return { maximizada: false };
+      if (acao === "minimizar") mainWindow.minimize();
+      else if (acao === "alternar-maximizar")
+        mainWindow.isMaximized() ? mainWindow.unmaximize() : mainWindow.maximize();
+      else if (acao === "fechar") mainWindow.close();
+      return { maximizada: mainWindow.isMaximized() };
+    }),
   );
 
   ipcMain.handle(
@@ -640,6 +710,10 @@ async function createWindow() {
     show: false,
     backgroundColor: "#101312",
     title: "Vértice",
+    icon: obterIconeDaJanela(),
+    // Linux e Windows: sem a moldura do sistema, a página desenha a barra de
+    // título (BarraDeTitulo). No macOS fica a nativa, com os botões do sistema.
+    frame: !SEM_MOLDURA,
     webPreferences: {
       preload: join(currentDir, "preload.cjs"),
       contextIsolation: true,
@@ -656,6 +730,9 @@ async function createWindow() {
   mainWindow.on("closed", () => {
     mainWindow = null;
   });
+  // A barra de título troca o botão entre maximizar e restaurar.
+  for (const [evento, maximizada] of [["maximize", true], ["unmaximize", false]])
+    mainWindow.on(evento, () => mainWindow?.webContents.send("vertice:janela-maximizada", maximizada));
   // Links externos (convites, docs) abrem no navegador, não em janelas órfãs.
   // A única janela que a página pode abrir é a do chat destacado: em branco,
   // com nome fixo, e desenhada pela própria página (mesma conexão, mesmo
@@ -683,7 +760,14 @@ async function createWindow() {
     filhas.add(janela);
     janela.on("closed", () => filhas.delete(janela));
   });
-  mainWindow.on("close", () => {
+  mainWindow.on("close", (evento) => {
+    // Sem bandeja (o sistema não tem onde mostrar o ícone), esconder deixaria
+    // o app inacessível: aí fechar encerra, como antes.
+    if (!saindo && bandeja) {
+      evento.preventDefault();
+      mainWindow.hide();
+      return;
+    }
     for (const janela of filhas) janela.close();
   });
   mainWindow.webContents.on(
@@ -791,14 +875,43 @@ app.on("certificate-error", (event, _contents, url, _error, _cert, callback) => 
   callback(true);
 });
 
-app.on("second-instance", () => {
+function mostrarJanela() {
   if (!mainWindow) return;
   if (mainWindow.isMinimized()) mainWindow.restore();
+  mainWindow.show();
   mainWindow.focus();
-});
+}
+
+// Abrir o Vértice de novo (menu de aplicativos) traz de volta a janela, mesmo
+// escondida na bandeja — é a saída quando o ícone da bandeja não aparece
+// (GNOME sem extensão de bandeja, por exemplo).
+app.on("second-instance", mostrarJanela);
+
+function montarBandeja() {
+  if (isSmokeTest) return;
+  try {
+    bandeja = criarBandeja({
+      Tray,
+      Menu,
+      nativeImage,
+      mostrar: mostrarJanela,
+      sair: () => {
+        saindo = true;
+        app.quit();
+      },
+    });
+  } catch (erro) {
+    bandeja = null;
+    log(`bandeja indisponível (${erro.message}); fechar a janela encerra o app`);
+  }
+}
 
 app.whenReady().then(async () => {
   try {
+    // Sem a barra de menus (Arquivo, Editar…) no Linux e no Windows: a barra
+    // de título própria não tem menus. No macOS o menu do sistema fica — é
+    // dele que vêm Cmd+Q e copiar/colar.
+    if (SEM_MOLDURA) Menu.setApplicationMenu(null);
     registerBridge();
     if (precisaConfigurar() && !(await abrirConfiguracaoInicial())) {
       app.exit(0);
@@ -807,6 +920,9 @@ app.whenReady().then(async () => {
     await resolveServer();
     appOrigin = new URL(appUrl).origin;
     configureSession();
+    // A bandeja vem antes da janela: um X logo na abertura (página ainda
+    // carregando) já tem para onde ir, em vez de encerrar o app.
+    montarBandeja();
     await createWindow();
     configurando = false;
   } catch (error) {
@@ -816,6 +932,7 @@ app.whenReady().then(async () => {
 
   app.on("activate", async () => {
     if (BrowserWindow.getAllWindows().length === 0) await createWindow();
+    else mostrarJanela();
   });
 });
 
@@ -827,6 +944,7 @@ app.on("window-all-closed", () => {
 app.on("will-quit", () => globalShortcut.unregisterAll());
 
 app.on("before-quit", (event) => {
+  saindo = true;
   if (!server && !systemAudio.isRunning()) return;
   event.preventDefault();
   Promise.allSettled([stopServer(), systemAudio.stop()]).then(() => app.quit());
