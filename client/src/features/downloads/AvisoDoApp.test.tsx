@@ -1,0 +1,113 @@
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { AvisoDoApp } from "./AvisoDoApp";
+
+const links = [
+  { id: "windows", sistema: "windows", rotulo: "Windows", url: "https://baixar.exemplo/vertice.exe" },
+  { id: "linux-deb", sistema: "linux", rotulo: "Linux (.deb)", url: "https://baixar.exemplo/vertice.deb" },
+  { id: "linux-appimage", sistema: "linux", rotulo: "Linux (AppImage)", url: "https://baixar.exemplo/vertice.AppImage" },
+  { id: "macos", sistema: "macos", rotulo: "macOS", url: "https://baixar.exemplo/vertice.dmg" },
+];
+
+const WINDOWS = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/140";
+const LINUX = "Mozilla/5.0 (X11; Linux x86_64; rv:130.0) Firefox/130";
+const CELULAR = "Mozilla/5.0 (Linux; Android 14; Pixel 8) Chrome/140 Mobile";
+
+const comNavegador = (userAgent: string) =>
+  Object.defineProperty(navigator, "userAgent", { value: userAgent, configurable: true });
+const servidorCom = (dados: unknown) =>
+  vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify(dados))));
+const montar = async (props: Parameters<typeof AvisoDoApp>[0] = {}) => {
+  const resultado = render(<AvisoDoApp servidor={() => "https://vertice.exemplo"} {...props} />);
+  await act(async () => {});
+  return resultado;
+};
+
+describe("aviso para baixar o app", () => {
+  beforeEach(() => sessionStorage.clear());
+  afterEach(() => {
+    delete (window as { vertice?: unknown }).vertice;
+    vi.unstubAllGlobals();
+    document.body.classList.remove("com-aviso-do-app");
+  });
+
+  it("no navegador, já vem com o download do sistema da pessoa", async () => {
+    comNavegador(WINDOWS);
+    servidorCom({ versao: null, links });
+    await montar();
+    expect(screen.getByTestId("aviso-do-app")).toBeInTheDocument();
+    expect((screen.getByTestId("aviso-sistema") as HTMLSelectElement).value).toBe("windows");
+    expect(screen.getByTestId("aviso-baixar")).toHaveAttribute("href", "https://baixar.exemplo/vertice.exe");
+    expect(document.body.classList.contains("com-aviso-do-app")).toBe(true);
+  });
+
+  it("trocar o sistema troca o link; no Linux o .deb vem primeiro", async () => {
+    comNavegador(LINUX);
+    servidorCom({ versao: null, links });
+    await montar();
+    expect(screen.getByTestId("aviso-baixar")).toHaveAttribute("href", "https://baixar.exemplo/vertice.deb");
+    fireEvent.change(screen.getByTestId("aviso-sistema"), { target: { value: "macos" } });
+    expect(screen.getByTestId("aviso-baixar")).toHaveAttribute("href", "https://baixar.exemplo/vertice.dmg");
+  });
+
+  it("pode ser fechado, e então o espaço que reservava volta", async () => {
+    comNavegador(WINDOWS);
+    servidorCom({ versao: null, links });
+    await montar();
+    fireEvent.click(screen.getByRole("button", { name: "Fechar aviso" }));
+    expect(screen.queryByTestId("aviso-do-app")).toBeNull();
+    expect(document.body.classList.contains("com-aviso-do-app")).toBe(false);
+  });
+
+  it("aparece uma vez por sessão: depois de visto, não volta nem se a página recarregar", async () => {
+    comNavegador(WINDOWS);
+    servidorCom({ versao: null, links });
+    const primeira = await montar();
+    expect(screen.getByTestId("aviso-do-app")).toBeInTheDocument();
+    primeira.unmount();
+    await montar();
+    expect(screen.queryByTestId("aviso-do-app")).toBeNull();
+  });
+
+  it("celular, servidor sem links ou servidor fora do ar: nada aparece, e nada é gasto", async () => {
+    comNavegador(CELULAR);
+    servidorCom({ versao: null, links });
+    await montar();
+    expect(screen.queryByTestId("aviso-do-app")).toBeNull();
+
+    comNavegador(WINDOWS);
+    servidorCom({ versao: null, links: [] });
+    await montar();
+    expect(screen.queryByTestId("aviso-do-app")).toBeNull();
+
+    vi.stubGlobal("fetch", vi.fn(async () => { throw new Error("fora do ar"); }));
+    await montar();
+    expect(screen.queryByTestId("aviso-do-app")).toBeNull();
+    // Nenhuma dessas vezes contou como "a pessoa já viu".
+    expect(sessionStorage.length).toBe(0);
+  });
+
+  describe("no app desktop", () => {
+    const noDesktop = (platform: string) => {
+      (window as { vertice?: unknown }).vertice = { desktop: true, platform };
+    };
+
+    it("não faz o convite para baixar; só avisa de versão mais nova, com o link do sistema", async () => {
+      noDesktop("linux");
+      servidorCom({ versao: "9.0.0", links });
+      await montar({ versaoInstalada: "1.4.3" });
+      const aviso = screen.getByTestId("aviso-do-app");
+      expect(aviso).toHaveTextContent("9.0.0");
+      expect(aviso).toHaveTextContent("1.4.3");
+      expect(screen.getByTestId("aviso-baixar")).toHaveAttribute("href", "https://baixar.exemplo/vertice.deb");
+    });
+
+    it("na versão mais recente, não aparece nada", async () => {
+      noDesktop("win32");
+      servidorCom({ versao: "1.4.3", links });
+      await montar({ versaoInstalada: "1.4.3" });
+      expect(screen.queryByTestId("aviso-do-app")).toBeNull();
+      expect(sessionStorage.length).toBe(0);
+    });
+  });
+});

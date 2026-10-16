@@ -1,0 +1,139 @@
+import { useEffect, useMemo, useState } from "react";
+import { Icone } from "@/components/Icone";
+import {
+  buscarDownloads,
+  escolhaInicial,
+  sistemaDoNavegador,
+  versaoMaisNova,
+  type DownloadsDoServidor,
+  type SistemaDeDownload,
+} from "@/lib/downloads/downloads";
+import { obterPonte } from "@/lib/desktop/ponte";
+import { enderecoHttpDoServidor } from "@/lib/signaling/cliente";
+import { version } from "../../../../package.json";
+
+// Só uma vez por sessão (a aba): marcado quando o aviso aparece, não quando é
+// fechado — recarregar a página não o traz de volta.
+const JA_MOSTRADO = "vertice-aviso-do-app";
+
+const SISTEMA_DO_DESKTOP: Record<string, SistemaDeDownload> = {
+  win32: "windows",
+  linux: "linux",
+  darwin: "macos",
+};
+
+const jaMostrado = (): boolean => {
+  try {
+    return sessionStorage.getItem(JA_MOSTRADO) === "1";
+  } catch {
+    return false;
+  }
+};
+const marcarMostrado = (): void => {
+  try {
+    sessionStorage.setItem(JA_MOSTRADO, "1");
+  } catch {
+    /* sem armazenamento: pode reaparecer; é só um convite */
+  }
+};
+
+interface Props {
+  /** Endereço HTTP do servidor, de onde vêm os links. */
+  servidor?: () => string;
+  /** Versão deste app (só conta no desktop, para o aviso de atualização). */
+  versaoInstalada?: string;
+}
+
+/**
+ * Faixa no topo da tela. No navegador convida a baixar o app, com o instalador
+ * do sistema da pessoa já escolhido; no app desktop só aparece quando há versão
+ * mais nova. Independente: busca o que precisa e não depende do resto da tela.
+ */
+export function AvisoDoApp({
+  servidor = enderecoHttpDoServidor,
+  versaoInstalada = version,
+}: Props) {
+  const [dados, setDados] = useState<DownloadsDoServidor | null>(null);
+  const [aberto, setAberto] = useState(false);
+  const [escolhido, setEscolhido] = useState<string | null>(null);
+  const ponte = obterPonte();
+  const sistema = ponte
+    ? (SISTEMA_DO_DESKTOP[ponte.platform] ?? null)
+    : sistemaDoNavegador(navigator.userAgent);
+  const atualizacao = Boolean(ponte);
+
+  useEffect(() => {
+    if (jaMostrado()) return;
+    // Celular não tem app para baixar: nem gasta o pedido.
+    if (!ponte && !sistema) return;
+    const cancelar = new AbortController();
+    void buscarDownloads(servidor(), cancelar.signal).then((recebido) => {
+      if (!recebido || cancelar.signal.aborted || recebido.links.length === 0)
+        return;
+      if (
+        atualizacao &&
+        !(recebido.versao && versaoMaisNova(recebido.versao, versaoInstalada))
+      )
+        return;
+      marcarMostrado();
+      setDados(recebido);
+      setEscolhido(escolhaInicial(recebido.links, sistema)?.id ?? null);
+      setAberto(true);
+    });
+    return () => cancelar.abort();
+    // Uma busca por montagem: o sistema e o modo não mudam durante a sessão.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    if (!aberto) return;
+    document.body.classList.add("com-aviso-do-app");
+    return () => document.body.classList.remove("com-aviso-do-app");
+  }, [aberto]);
+
+  const link = useMemo(
+    () => dados?.links.find((l) => l.id === escolhido) ?? null,
+    [dados, escolhido],
+  );
+  if (!aberto || !dados || !link) return null;
+
+  return (
+    <aside className="app-notice" role="status" data-testid="aviso-do-app">
+      <span className="app-notice-text">
+        {atualizacao
+          ? `Ops! há uma nova versão ${dados.versao} do Vértice disponível para você — sua atual ${versaoInstalada}.`
+          : "Baixe o Vértice para desktop e desbloqueie atalhos exclusivos e compartilhamento de tela sem limitações."}
+      </span>
+      <select
+        className="app-notice-select"
+        aria-label="Sistema"
+        data-testid="aviso-sistema"
+        value={link.id}
+        onChange={(evento) => setEscolhido(evento.target.value)}
+      >
+        {dados.links.map((opcao) => (
+          <option key={opcao.id} value={opcao.id}>
+            {opcao.rotulo}
+          </option>
+        ))}
+      </select>
+      <a
+        className="app-notice-button"
+        href={link.url}
+        target="_blank"
+        rel="noreferrer noopener"
+        data-testid="aviso-baixar"
+      >
+        Baixar
+      </a>
+      <button
+        type="button"
+        className="app-notice-close"
+        aria-label="Fechar aviso"
+        onClick={() => setAberto(false)}
+      >
+        <Icone nome="fechar" tamanho={14} />
+      </button>
+    </aside>
+  );
+}
