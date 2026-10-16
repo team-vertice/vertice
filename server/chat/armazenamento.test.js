@@ -36,6 +36,15 @@ function contrato(nome, montar) {
       assert.deepEqual(await restantes(), antes);
     });
 
+    it("devolve só um trecho, e diz o tamanho inteiro", async () => {
+      const { armazenamento } = await montar();
+      const { id } = await armazenamento.salvar(fluxo("0123456789"), 100);
+      assert.equal(await armazenamento.tamanho(id), 10);
+      assert.equal(await text((await armazenamento.abrir(id, { inicio: 2, fim: 5 })).fluxo), "2345");
+      assert.equal(await text((await armazenamento.abrir(id, { inicio: 7 })).fluxo), "789");
+      await armazenamento.apagar(id);
+    });
+
     it("lista o que guarda", async () => {
       const { armazenamento } = await montar();
       const { id } = await armazenamento.salvar(fluxo("a"), 10);

@@ -1,4 +1,4 @@
-// Arquivos do chat em disco. A interface (salvar, abrir, apagar, listar) é tudo
+// Arquivos do chat em disco. A interface (salvar, tamanho, abrir, apagar, listar) é tudo
 // o que o resto do chat conhece: guardar em outro lugar é trocar este arquivo.
 import { randomUUID } from "node:crypto";
 import { createReadStream, createWriteStream } from "node:fs";
@@ -44,9 +44,12 @@ export function criarArmazenamentoEmDisco(pasta) {
       return { id, tamanho };
     },
 
-    async abrir(id) {
+    tamanho: async (id) => (await stat(caminho(id))).size,
+
+    /** `faixa` (bytes, fim incluído) entrega só um trecho — é o que deixa pular no player. */
+    async abrir(id, { inicio, fim } = {}) {
       const { size } = await stat(caminho(id));
-      return { fluxo: createReadStream(caminho(id)), tamanho: size };
+      return { fluxo: createReadStream(caminho(id), { start: inicio, end: fim }), tamanho: size };
     },
 
     apagar: (id) => rm(caminho(id), { force: true }),
