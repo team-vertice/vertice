@@ -6,7 +6,8 @@ import { useAtalhos } from "@/stores/atalhos";
 /**
  * Liga as teclas escolhidas às ações. No desktop os atalhos são globais —
  * valem com o app em segundo plano, registrados pelo processo principal. No
- * navegador, só com a página em foco. Quem diz o que cada ação faz é quem
+ * navegador, só com a página em foco. Nos dois, a tecla não é tomada: ela
+ * continua com a função normal e a ação acontece junto. Quem diz o que cada ação faz é quem
  * chama: este hook não conhece microfone nem áudio.
  */
 export function useAtalhosDeTeclado(
@@ -37,7 +38,8 @@ export function useAtalhosDeTeclado(
       if (!apertado) return;
       const acao = (Object.keys(atalhos) as AcaoDeAtalho[]).find((a) => atalhos[a] === apertado);
       if (!acao) return;
-      evento.preventDefault();
+      // Sem preventDefault: a tecla continua fazendo o que faz (o M digita M
+      // no chat) e a ação acontece junto, igual ao desktop.
       executar(acao);
     };
     document.addEventListener("keydown", aoTeclar);

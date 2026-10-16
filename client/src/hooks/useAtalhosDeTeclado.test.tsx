@@ -23,6 +23,15 @@ describe("atalhos no navegador", () => {
     expect(executar.mock.calls).toEqual([["microfone"], ["som"], ["audio"]]);
   });
 
+  it("a tecla do atalho continua com a função dela: não é bloqueada", () => {
+    const executar = vi.fn();
+    renderHook(() => useAtalhosDeTeclado(executar, true));
+    const evento = new KeyboardEvent("keydown", { code: "F9", bubbles: true, cancelable: true });
+    document.dispatchEvent(evento);
+    expect(executar).toHaveBeenCalledWith("audio");
+    expect(evento.defaultPrevented).toBe(false);
+  });
+
   it("outra combinação não faz nada", () => {
     const executar = vi.fn();
     renderHook(() => useAtalhosDeTeclado(executar, true));
