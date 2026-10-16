@@ -1,0 +1,169 @@
+// Prévia de links (título, descrição, imagem), como no Discord. Quem busca é o
+// servidor — o navegador não pode, por CORS —, e um servidor que busca
+// qualquer URL do chat é uma ponte para a rede interna (SSRF): alguém manda
+// http://192.168.31.2:9021 e o servidor vai lá. Por isso:
+//
+// - só http e https;
+// - o endereço é conferido NA CONEXÃO (pelo `lookup`), não antes: conferir o
+//   nome e depois conectar deixaria o DNS trocar a resposta no meio;
+// - endereços internos são recusados — rede local, localhost, link-local
+//   (inclusive 169.254.169.254, metadados de nuvem), CGNAT, IPv6 local;
+// - no máximo 3 redirecionamentos, cada um conferido de novo;
+// - prazo curto e leitura limitada.
+import { lookup as resolverNome } from "node:dns";
+import http from "node:http";
+import https from "node:https";
+import { BlockList, isIP } from "node:net";
+
+const INTERNOS = new BlockList();
+for (const [rede, bits] of [
+  ["0.0.0.0", 8], ["10.0.0.0", 8], ["100.64.0.0", 10], ["127.0.0.0", 8],
+  ["169.254.0.0", 16], ["172.16.0.0", 12], ["192.0.0.0", 24], ["192.168.0.0", 16],
+  ["198.18.0.0", 15], ["224.0.0.0", 4], ["240.0.0.0", 4],
+])
+  INTERNOS.addSubnet(rede, bits, "ipv4");
+for (const [rede, bits] of [["::", 128], ["::1", 128], ["fc00::", 7], ["fe80::", 10], ["ff00::", 8]])
+  INTERNOS.addSubnet(rede, bits, "ipv6");
+
+/** O endereço (já resolvido) é da internet, e não da rede interna? */
+export function enderecoPublico(endereco) {
+  // IPv4 escrito como IPv6 (::ffff:192.168.0.1) conta como o IPv4 que é.
+  const mapeado = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/i.exec(endereco)?.[1];
+  const ip = mapeado ?? endereco;
+  const familia = isIP(ip);
+  if (!familia) return false;
+  return !INTERNOS.check(ip, familia === 4 ? "ipv4" : "ipv6");
+}
+
+const decodificar = (texto) =>
+  texto
+    .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n)))
+    .replace(/&#x([0-9a-f]+);/gi, (_, n) => String.fromCodePoint(parseInt(n, 16)))
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;|&apos;/g, "'")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&nbsp;/g, " ")
+    .replace(/&amp;/g, "&")
+    .replace(/\s+/g, " ")
+    .trim();
+
+function meta(html, ...nomes) {
+  for (const nome of nomes) {
+    // property="og:x" content="…" ou content="…" property="og:x", com aspas simples ou duplas.
+    const antes = new RegExp(`<meta[^>]+(?:property|name)=["']${nome}["'][^>]*content=["']([^"']*)["']`, "i");
+    const depois = new RegExp(`<meta[^>]+content=["']([^"']*)["'][^>]*(?:property|name)=["']${nome}["']`, "i");
+    const achado = antes.exec(html)?.[1] ?? depois.exec(html)?.[1];
+    if (achado) return decodificar(achado);
+  }
+  return null;
+}
+
+const corte = (texto, tamanho) => (texto && texto.length > tamanho ? `${texto.slice(0, tamanho - 1)}…` : texto);
+
+function urlSegura(bruta, base) {
+  try {
+    const url = new URL(bruta, base);
+    return url.protocol === "http:" || url.protocol === "https:" ? url.href : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * @param {object} [opcoes]
+ * @param {(endereco: string) => boolean} [opcoes.permitir] quais endereços
+ *   resolvidos podem ser buscados; padrão: só os públicos. Os testes trocam.
+ * @param {number} [opcoes.prazoMs]  tempo máximo de cada busca
+ * @param {number} [opcoes.maxBytes] quanto se lê da página, no máximo
+ */
+export function criarBuscadorDePrevia({ permitir = enderecoPublico, prazoMs = 5000, maxBytes = 512 * 1024 } = {}) {
+  // Resolve o nome e só conecta se TODOS os endereços forem permitidos: assim
+  // o endereço conferido é exatamente o usado na conexão.
+  const lookup = (nome, opcoes, pronto) =>
+    resolverNome(nome, { ...opcoes, all: true }, (erro, enderecos) => {
+      if (erro) return pronto(erro);
+      if (!enderecos.length || !enderecos.every((e) => permitir(e.address)))
+        return pronto(Object.assign(new Error("endereço interno recusado"), { code: "EINTERNO" }));
+      if (opcoes.all) return pronto(null, enderecos);
+      pronto(null, enderecos[0].address, enderecos[0].family);
+    });
+
+  function pedir(url, saltos, prazo) {
+    return new Promise((resolve) => {
+      const destino = new URL(url);
+      // IP literal também passa pela conferência (lookup não roda para IPs).
+      if (isIP(destino.hostname.replace(/^\[|\]$/g, "")) && !permitir(destino.hostname.replace(/^\[|\]$/g, "")))
+        return resolve(null);
+      const cliente = destino.protocol === "https:" ? https : http;
+      const pedido = cliente.get(
+        destino,
+        {
+          lookup,
+          signal: prazo,
+          headers: {
+            "User-Agent": "VerticeBot/1.0 (prévia de link do chat)",
+            Accept: "text/html,application/xhtml+xml,image/*;q=0.8",
+          },
+        },
+        (resposta) => {
+          const { statusCode = 0, headers } = resposta;
+          if (statusCode >= 300 && statusCode < 400 && headers.location) {
+            resposta.resume();
+            const proximo = urlSegura(headers.location, destino);
+            return resolve(saltos > 0 && proximo ? pedir(proximo, saltos - 1, prazo) : null);
+          }
+          const tipo = String(headers["content-type"] ?? "").toLowerCase();
+          if (statusCode !== 200) return resposta.resume(), resolve(null);
+          if (tipo.startsWith("image/")) {
+            resposta.resume();
+            return resolve({ url: destino.href, imagem: destino.href, tipo: "imagem" });
+          }
+          if (!tipo.includes("html")) return resposta.resume(), resolve(null);
+          let lido = "";
+          let bytes = 0;
+          resposta.setEncoding("utf8");
+          resposta.on("data", (pedaco) => {
+            bytes += Buffer.byteLength(pedaco);
+            lido += pedaco;
+            // O que interessa está no <head>; passou do limite, para de ler.
+            if (bytes > maxBytes || /<\/head>/i.test(lido)) resposta.destroy();
+          });
+          const terminar = () => resolve({ url: destino.href, html: lido.slice(0, maxBytes), tipo: "pagina" });
+          resposta.on("end", terminar);
+          resposta.on("close", terminar);
+        },
+      );
+      pedido.on("error", () => resolve(null));
+    });
+  }
+
+  /** A prévia do link, ou null (link interno, fora do ar, sem nada útil…). */
+  return async function buscar(endereco) {
+    const url = urlSegura(endereco);
+    if (!url) return null;
+    const prazo = AbortSignal.timeout(prazoMs);
+    let resultado;
+    try {
+      resultado = await pedir(url, 3, prazo);
+    } catch {
+      return null;
+    }
+    if (!resultado) return null;
+    if (resultado.tipo === "imagem")
+      return { url, titulo: null, descricao: null, imagem: resultado.imagem, site: new URL(url).hostname };
+    const { html } = resultado;
+    const titulo = meta(html, "og:title", "twitter:title") ?? decodificar(/<title[^>]*>([^<]*)<\/title>/i.exec(html)?.[1] ?? "");
+    const descricao = meta(html, "og:description", "twitter:description", "description");
+    const imagemBruta = meta(html, "og:image", "og:image:url", "twitter:image");
+    const imagem = imagemBruta ? urlSegura(imagemBruta, resultado.url) : null;
+    if (!titulo && !descricao && !imagem) return null;
+    return {
+      url,
+      titulo: corte(titulo || null, 200),
+      descricao: corte(descricao, 300),
+      imagem,
+      site: corte(meta(html, "og:site_name") ?? new URL(resultado.url).hostname, 80),
+    };
+  };
+}
