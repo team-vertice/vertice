@@ -4,6 +4,24 @@ import { carregarMaisAntigas, enviarArquivo } from "@/lib/chat/cliente";
 import { useChat } from "@/stores/chat";
 import { Compositor } from "./Compositor";
 import { ItemDoChat } from "./ItemDoChat";
+import { VisualizadorDeImagem } from "./VisualizadorDeImagem";
+
+const doisDigitos = (n: number) => String(n).padStart(2, "0");
+
+/**
+ * Print colado (Print Screen, ferramenta de captura) chega como "image.png",
+ * sem nome de verdade: ganha um com o horário, para não virar uma fila de
+ * "image.png" iguais no chat. Arquivo copiado com nome próprio mantém o dele.
+ */
+function nomeDoColado(arquivo: File): string {
+  if (arquivo.name && !/^image\.[a-z0-9]+$/i.test(arquivo.name)) return arquivo.name;
+  const d = new Date();
+  const quando = [d.getFullYear(), d.getMonth() + 1, d.getDate(), d.getHours(), d.getMinutes(), d.getSeconds()]
+    .map(doisDigitos)
+    .join("-");
+  const extensao = arquivo.type.split("/")[1]?.replace("jpeg", "jpg") || "png";
+  return `print-${quando}.${extensao}`;
+}
 
 function Pendentes() {
   const pendentes = useChat((estado) => estado.pendentes);
@@ -99,6 +117,9 @@ export function GavetaDoChat({ destacada = false }: { destacada?: boolean }) {
   const { fechar, escolherAba, definirAviso, destacar, recolher } = useChat.getState();
   const [arrastando, setArrastando] = useState(false);
   const gaveta = useRef<HTMLElement>(null);
+  // O visualizador abre no documento da gaveta: na janela destacada, é o dela.
+  const [documento, setDocumento] = useState<Document | null>(null);
+  useLayoutEffect(() => setDocumento(gaveta.current?.ownerDocument ?? document), []);
 
   // Esc fecha a gaveta no app. Na janela destacada não: lá quem fecha é o X
   // da própria janela, e o documento é outro.
@@ -137,6 +158,14 @@ export function GavetaDoChat({ destacada = false }: { destacada?: boolean }) {
         evento.preventDefault();
         setArrastando(false);
         for (const arquivo of evento.dataTransfer.files) void enviarArquivo(arquivo, arquivo.name);
+      }}
+      // Ctrl+V com imagem (ou print) copiada: vai como anexo. Só texto na
+      // área de transferência segue o caminho normal, para a caixa de mensagem.
+      onPaste={(evento) => {
+        const arquivos = [...evento.clipboardData.files];
+        if (!arquivos.length) return;
+        evento.preventDefault();
+        for (const arquivo of arquivos) void enviarArquivo(arquivo, nomeDoColado(arquivo));
       }}
     >
       <header className="chat-header">
@@ -195,6 +224,7 @@ export function GavetaDoChat({ destacada = false }: { destacada?: boolean }) {
       {aba === "mensagens" ? <Mensagens /> : <Fixados />}
       {aba === "mensagens" && <Compositor />}
       {arrastando && <div className="chat-drop">Solte para enviar</div>}
+      {documento && <VisualizadorDeImagem documento={documento} />}
     </aside>
   );
 }
