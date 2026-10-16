@@ -29,6 +29,7 @@ const UMA_HORA = 60 * 60 * 1000;
  * @param {number} [opcoes.maxMb]       limite por arquivo
  * @param {object} [opcoes.s3]          { endpoint, bucket, usuario, senha }: arquivos
  *                                      num MinIO/S3 em vez da pasta `dados`
+ * @param {Function|null} [opcoes.buscarPrevia] prévia de links (previa.js); null desliga
  */
 export async function criarChat({
   salas,
@@ -38,6 +39,7 @@ export async function criarChat({
   dias = null,
   maxMb = 100,
   s3,
+  buscarPrevia = null,
   agora = Date.now,
 }) {
   // O SQLite não cria a pasta do próprio arquivo.
@@ -53,6 +55,7 @@ export async function criarChat({
     assinador,
     salas,
     dias,
+    buscarPrevia,
     agora,
   });
   const rotas = criarRotasDeArquivo({
@@ -79,6 +82,7 @@ export async function criarChat({
           await servico.enviarTexto(socket, mensagem.texto, mensagem.idLocal);
         else if (mensagem.type === "chat:fixar")
           await servico.fixar(socket, mensagem.id, Boolean(mensagem.fixar));
+        else if (mensagem.type === "chat:apagar") await servico.excluir(socket, mensagem.id);
       } catch (erro) {
         falhou(erro);
         salas.enviar(socket, { type: "chat:erro", message: "O chat falhou; tente de novo." });
