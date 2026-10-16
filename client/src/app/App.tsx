@@ -13,6 +13,7 @@ import { Topo } from "@/features/call/Topo";
 import { BarraLateral } from "@/features/rooms/BarraLateral";
 import { CriarSalaModal } from "@/features/rooms/CriarSalaModal";
 import { SenhaDaSalaModal } from "@/features/rooms/SenhaDaSalaModal";
+import { BarraDeTitulo } from "@/features/janela/BarraDeTitulo";
 import { SeletorDeTela } from "@/features/screenshare/SeletorDeTela";
 import { ligarChat, sairDoChat } from "@/lib/chat/cliente";
 import { useAtalhosDeTeclado } from "@/hooks/useAtalhosDeTeclado";
@@ -91,6 +92,7 @@ export function App() {
 
   return (
     <>
+      <BarraDeTitulo />
       <div className="app-shell">
         <BarraLateral
           aoAbrirConta={() => setContaAberta(true)}
