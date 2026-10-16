@@ -27,7 +27,7 @@ export function BotaoDoChat() {
   const estilo =
     arraste.posicao ??
     (nasLaterais
-      ? { top: `calc(${posicao} * (100dvh - 84px) + 16px)` }
+      ? { top: `calc(${posicao} * (100dvh - 84px - var(--topo-da-janela)) + 16px + var(--topo-da-janela))` }
       : { left: `calc(${posicao} * (100vw - 84px) + 16px)` });
 
   return (
