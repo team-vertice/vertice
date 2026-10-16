@@ -1,4 +1,6 @@
 :root {
+  /* Altura da barra de título própria do desktop; 0 no navegador. */
+  --topo-da-janela: 0px;
   --ink: #e9e9e2;
   --muted: #8e938e;
   --faint: #868c87;
@@ -32,7 +34,8 @@ button {
 }
 .app-shell {
   display: flex;
-  height: 100vh;
+  height: calc(100vh - var(--topo-da-janela));
+  margin-top: var(--topo-da-janela);
   overflow: hidden;
   background:
     radial-gradient(
@@ -655,7 +658,7 @@ h1 {
   position: fixed;
   z-index: 70;
   right: 24px;
-  top: 96px;
+  top: calc(96px + var(--topo-da-janela));
   max-width: 300px;
   padding: 11px 14px;
   border: 1px solid rgba(199, 242, 119, 0.35);
@@ -677,7 +680,7 @@ h1 {
 .modal-backdrop {
   position: fixed;
   z-index: 50;
-  inset: 0;
+  inset: var(--topo-da-janela) 0 0;
   display: grid;
   place-items: center;
   padding: 20px;
@@ -812,7 +815,7 @@ audio {
      `overflow: hidden` do desktop cortava justamente a área do vídeo. */
   .app-shell {
     flex-direction: column;
-    height: 100dvh;
+    height: calc(100dvh - var(--topo-da-janela));
   }
   .sidebar {
     flex: 0 0 auto;
@@ -869,7 +872,7 @@ audio {
 /* ---- seletor de compartilhamento ---- */
 .share-modal {
   width: min(680px, 100%);
-  max-height: min(680px, calc(100vh - 48px));
+  max-height: min(680px, calc(100vh - 48px - var(--topo-da-janela)));
   display: flex;
   flex-direction: column;
   gap: 14px;
