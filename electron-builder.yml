@@ -8,8 +8,16 @@ files:
   - client/dist/
   - package.json
 asar: true
+# Módulos nativos da app (uiohook-napi) usam N-API e trazem binário pronto
+# para cada sistema: valem para qualquer Electron. Recompilar exigiria
+# toolchain C e cabeçalhos do X11 na máquina que empacota — e falha sem eles.
+npmRebuild: false
+# Gerado por `pnpm icones` a partir de desktop/icone.js.
+icon: build/icon.png
 linux:
   executableName: vertice
+  # Um PNG por tamanho, nítido em cada um (também gerados por `pnpm icones`).
+  icon: build/icons
   syncDesktopName: true
   target:
     - AppImage
