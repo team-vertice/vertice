@@ -72,7 +72,7 @@ describe("store do chat", () => {
     estado().aplicarFixacao(item("m1", { fixadaEm: 10, fixadaPor: "bia" }));
     estado().aplicarFixacao(item("m2", { fixadaEm: 20, fixadaPor: "bia" }));
     expect(estado().fixados.map((m) => m.id)).toEqual(["m2", "m1"]);
-    expect(estado().mensagens[0]?.fixadaPor).toBe("bia");
+    expect((estado().mensagens[0] as MensagemDoChat | undefined)?.fixadaPor).toBe("bia");
 
     estado().aplicarFixacao(item("m2"));
     expect(estado().fixados.map((m) => m.id)).toEqual(["m1"]);
@@ -84,6 +84,13 @@ describe("store do chat", () => {
       fixados: [item("m1", { fixadaEm: 5, fixadaPor: "ana" })],
     });
     expect(estado().fixados.map((m) => m.id)).toEqual(["m1"]);
+  });
+
+  it("exclusão deixa o rastro, mas tira o arquivo e os fixados", () => {
+    estado().aplicarHistorico(historico([item("m1", { texto: "apagar", fixadaEm: 1, arquivo: { nome: "x.png", mime: "image/png", tamanho: 1, url: "/x" } })]));
+    estado().aplicarExclusao({ id: "m1", autor: "ana", criadaEm: 1, excluidaEm: 9 });
+    expect(estado().mensagens).toEqual([{ id: "m1", autor: "ana", criadaEm: 1, excluidaEm: 9 }]);
+    expect(estado().fixados).toEqual([]);
   });
 
   it("itens vencidos somem das duas listas", () => {

@@ -2,7 +2,12 @@
 // servidor é lib/chat; aqui só se junta o que chega.
 import { create } from "zustand";
 import { ARMAZENAMENTO } from "@/config";
-import type { MensagemDoChat, MensagemDoChatVindaDoServidor } from "@/types/chat";
+import type {
+  MensagemDoChat,
+  MensagemDoChatVindaDoServidor,
+  MensagemExcluidaDoChat,
+  PreviaDeLink,
+} from "@/types/chat";
 
 export type AbaDoChat = "mensagens" | "fixados";
 /** Borda da tela em que o botão gruda — e de onde a gaveta abre. */
@@ -42,7 +47,7 @@ interface EstadoDoChat {
   aba: AbaDoChat;
   sala: string | null;
   /** Do mais antigo ao mais novo. */
-  mensagens: MensagemDoChat[];
+  mensagens: (MensagemDoChat | MensagemExcluidaDoChat)[];
   /** Fixado mais recentemente primeiro. Pode ter itens fora da página carregada. */
   fixados: MensagemDoChat[];
   temMais: boolean;
@@ -56,6 +61,9 @@ interface EstadoDoChat {
   posicao: number;
   /** Chat numa janela própria, fora do app. */
   destacado: boolean;
+  /** Mensagem cuja imagem está aberta no visualizador. */
+  imagemAberta: string | null;
+  abrirImagem: (id: string | null) => void;
 
   posicionar: (lado: LadoDoChat, posicao: number) => void;
   destacar: () => void;
@@ -72,6 +80,8 @@ interface EstadoDoChat {
     origem: { idLocal?: string; deOutraPessoa: boolean },
   ) => void;
   aplicarFixacao: (mensagem: MensagemDoChat) => void;
+  aplicarExclusao: (mensagem: MensagemExcluidaDoChat) => void;
+  aplicarPrevia: (id: string, previa: PreviaDeLink) => void;
   remover: (ids: string[]) => void;
   adicionarPendente: (idLocal: string, rotulo: string) => void;
   progredir: (idLocal: string, progresso: number) => void;
@@ -80,12 +90,17 @@ interface EstadoDoChat {
   definirAviso: (aviso: string | null) => void;
 }
 
-const porCriacao = (a: MensagemDoChat, b: MensagemDoChat) =>
-  a.criadaEm - b.criadaEm || a.id.localeCompare(b.id);
+const porCriacao = (
+  a: MensagemDoChat | MensagemExcluidaDoChat,
+  b: MensagemDoChat | MensagemExcluidaDoChat,
+) => a.criadaEm - b.criadaEm || a.id.localeCompare(b.id);
 const porFixacao = (a: MensagemDoChat, b: MensagemDoChat) =>
   (b.fixadaEm ?? 0) - (a.fixadaEm ?? 0);
 
-function juntar(atuais: MensagemDoChat[], novas: MensagemDoChat[]): MensagemDoChat[] {
+function juntar(
+  atuais: (MensagemDoChat | MensagemExcluidaDoChat)[],
+  novas: (MensagemDoChat | MensagemExcluidaDoChat)[],
+): (MensagemDoChat | MensagemExcluidaDoChat)[] {
   const porId = new Map(atuais.map((m) => [m.id, m]));
   for (const nova of novas) porId.set(nova.id, nova);
   return [...porId.values()].sort(porCriacao);
@@ -104,6 +119,8 @@ export const useChat = create<EstadoDoChat>((set) => ({
   aviso: null,
   ...lerPosicao(),
   destacado: false,
+  imagemAberta: null,
+  abrirImagem: (imagemAberta) => set({ imagemAberta }),
 
   posicionar: (lado, posicao) => {
     const escolha = { lado, posicao: prender(posicao) };
@@ -128,6 +145,7 @@ export const useChat = create<EstadoDoChat>((set) => ({
       sala,
       // Fora de sala não há chat — nem na janela destacada.
       destacado: sala ? estado.destacado : false,
+      imagemAberta: null,
       mensagens: [],
       fixados: [],
       temMais: false,
@@ -169,6 +187,19 @@ export const useChat = create<EstadoDoChat>((set) => ({
         fixados: mensagem.fixadaEm ? [mensagem, ...outros].sort(porFixacao) : outros,
       };
     }),
+
+  aplicarExclusao: (mensagem) =>
+    set((estado) => ({
+      mensagens: estado.mensagens.map((m) => (m.id === mensagem.id ? mensagem : m)),
+      fixados: estado.fixados.filter((m) => m.id !== mensagem.id),
+      imagemAberta: estado.imagemAberta === mensagem.id ? null : estado.imagemAberta,
+    })),
+
+  aplicarPrevia: (id, previa) =>
+    set((estado) => ({
+      mensagens: estado.mensagens.map((m) => (m.id === id ? { ...m, previa } : m)),
+      fixados: estado.fixados.map((m) => (m.id === id ? { ...m, previa } : m)),
+    })),
 
   remover: (ids) =>
     set((estado) => {
