@@ -20,6 +20,9 @@ services:
       - "${VERTICE_PORT:-8080}:8080"
       - "${CLOUDFLARE_STURN_PORT:-3478}:3478"
       - "${CLOUDFLARE_TURN_PORT:-5349}:5349"
+      # Painel administrativo: aberto em todas as interfaces (0.0.0.0). A
+      # senha é a única barreira; use uma forte e não exponha à internet.
+      - "0.0.0.0:${VERTICE_ADMIN_PORT:-8081}:${VERTICE_ADMIN_PORT:-8081}"
     environment:
       PORT: 8080
       TURN_URL: turn:${VERTICE_HOST:-vertice.devcesar.com}:3478
@@ -45,6 +48,21 @@ services:
       # Um prefixo por banco: na partida, o que estiver nele e o banco não
       # conhecer é apagado como órfão.
       VERTICE_CHAT_S3_PREFIXO: ${VERTICE_CHAT_S3_PREFIXO:-chat/}
+      # Painel administrativo (logs ao vivo e instaladores para baixar). Só
+      # liga com porta E senha. Defina a senha no .env, nunca aqui.
+      VERTICE_ADMIN_PORT: ${VERTICE_ADMIN_PORT:-}
+      VERTICE_ADMIN_SENHA: ${VERTICE_ADMIN_SENHA:-}
+      # Dentro do container escuta em todas as interfaces.
+      VERTICE_ADMIN_HOST: 0.0.0.0
+      # Qualquer Host (IP ou nome) é aceito. Para restringir: nomes separados por vírgula.
+      VERTICE_ADMIN_HOSTS: ${VERTICE_ADMIN_HOSTS:-*}
+      VERTICE_INSTALADOR_MAX_MB: ${VERTICE_INSTALADOR_MAX_MB:-1024}
+      # O painel guarda no mesmo Postgres (DATABASE_URL) e no mesmo bucket do
+      # chat: eventos e catálogo em tabelas admin_*, instaladores no prefixo
+      # abaixo. Sem DATABASE_URL, usa SQLite no volume; sem endpoint S3, disco.
+      VERTICE_INSTALADOR_S3_PREFIXO: ${VERTICE_INSTALADOR_S3_PREFIXO:-instaladores/}
+      # Quantos dias de logs ficam guardados no banco.
+      VERTICE_LOG_DIAS: ${VERTICE_LOG_DIAS:-30}
     volumes:
       - vertice-dados:/app/dados
     depends_on:
