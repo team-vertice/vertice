@@ -1,0 +1,29 @@
+(async () => {
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  const esperar = async (c, n = 160) => { for (let i = 0; i < n; i++) { if (c()) return true; await wait(250); } return false; };
+  ui.definir("entrada-nome", "ouvinte");
+  ui.clicar("botao-visitante");
+  await esperar(() => state.authenticated);
+  await esperar(() => ui.elemento("sala-PATIO"));
+  ui.clicar("sala-PATIO");
+  await esperar(() => state.room);
+  await esperar(() => Number(ui.texto("nao-lidas")) >= 1);
+  ui.clicar("botao-chat");
+  if (!(await esperar(() => document.querySelector(".chat-audio")))) return { erro: "não apareceu player" };
+  const audio = document.querySelector(".chat-audio");
+  let erro = null;
+  audio.onerror = () => (erro = `${audio.error?.code} ${audio.error?.message}`);
+  await audio.play().catch((e) => (erro = e.message));
+  await wait(900);
+  const antes = audio.currentTime;
+  audio.currentTime = 1.5;
+  await wait(300);
+  return {
+    player: true,
+    tipo: audio.currentSrc || audio.src,
+    duracao: Number(audio.duration.toFixed(2)),
+    tocou: antes > 0.2,
+    pulou: Math.abs(audio.currentTime - 1.5) < 0.6,
+    erro,
+  };
+})();
