@@ -3,6 +3,7 @@ import { Icone } from "@/components/Icone";
 import { capturarDispositivo } from "@/lib/audio/microfone";
 import { enviarArquivo, enviarTexto } from "@/lib/chat/cliente";
 import { comecarGravacao, type Gravacao } from "@/lib/chat/gravador";
+import { blocoDeCodigoAberto } from "@/lib/chat/markdown";
 import { useAudio } from "@/stores/audio";
 
 /** A gravação usa o mesmo microfone escolhido no painel de áudio. */
@@ -115,13 +116,14 @@ export function Compositor() {
         value={texto}
         rows={1}
         maxLength={4000}
-        placeholder="Mensagem"
+        placeholder="Mensagem — aceita markdown e ```código```"
         aria-label="Mensagem"
         data-testid="campo-do-chat"
         onChange={(evento) => setTexto(evento.target.value)}
         onKeyDown={(evento) => {
-          // Enter envia; Shift+Enter quebra a linha.
-          if (evento.key === "Enter" && !evento.shiftKey) {
+          // Enter envia; Shift+Enter quebra a linha. Com um ``` aberto, Enter
+          // também quebra: está escrevendo um bloco de código.
+          if (evento.key === "Enter" && !evento.shiftKey && !blocoDeCodigoAberto(texto)) {
             evento.preventDefault();
             mandar();
           }
