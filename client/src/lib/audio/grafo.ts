@@ -26,6 +26,9 @@ let contexto: AudioContext | null = null;
 let master: GainNode | null = null;
 let vozes: GainNode | null = null;
 const saidas = new Map<string, SaidaDeParticipante>();
+// Elementos <audio>/<video> do chat. Um elemento só pode ter uma fonte Web
+// Audio criada na vida; o WeakMap deixa desmontar e montar de novo sem erro.
+const midiasDoChat = new WeakMap<HTMLMediaElement, MediaElementAudioSourceNode>();
 // Guardado à parte porque o volume pode ser ajustado antes de existir contexto:
 // ele só nasce quando há som de verdade para tocar.
 let volumeDesejado = 1;
@@ -198,6 +201,42 @@ export async function definirSaida(id: string): Promise<boolean> {
   saidaDesejada = id;
   if (!contexto) return true;
   return aplicarSaida(id);
+}
+
+/**
+ * Áudio e vídeo enviados pelo chat entram no mesmo grafo das vozes da sala:
+ * respeitam a saída escolhida, o volume geral e a surdez. Antes cada player
+ * tocava direto no dispositivo padrão e podia avançar sem produzir som no
+ * fone que a pessoa tinha escolhido para o Vértice.
+ */
+export function conectarMidiaDoChat(elemento: HTMLMediaElement): () => void {
+  const ctx = obterContexto();
+  const destino = obterVozes();
+  if (!ctx || !destino) return () => {};
+  try {
+    let fonte = midiasDoChat.get(elemento);
+    if (!fonte) {
+      fonte = ctx.createMediaElementSource(elemento);
+      midiasDoChat.set(elemento, fonte);
+    }
+    // Ao criar MediaElementAudioSourceNode, o navegador já redireciona a
+    // saída do elemento para o grafo. Não mutar: em alguns Chromiums `muted`
+    // também silencia o sinal que entra no nó, e o player avança sem som.
+    fonte.connect(destino);
+    return () => {
+      try {
+        fonte.disconnect(destino);
+      } catch {
+        /* já desconectada */
+      }
+    };
+  } catch (erro) {
+    // Se o navegador recusar a fonte (elemento vindo de outra árvore, por
+    // exemplo), deixa tocar direto em vez de ficar silencioso.
+    console.warn("Mídia do chat fora do grafo:", erro);
+    elemento.muted = false;
+    return () => {};
+  }
 }
 
 export function removerParticipante(peerId: string): void {
