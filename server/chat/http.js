@@ -16,12 +16,49 @@ const CORS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
   "Access-Control-Allow-Headers":
-    "Authorization, Content-Type, X-Vertice-Nome, X-Vertice-Tipo, X-Vertice-Id-Local",
+    "Authorization, Content-Type, Range, X-Vertice-Nome, X-Vertice-Tipo, X-Vertice-Id-Local",
 };
 
 function responder(resposta, status, corpo) {
   resposta.writeHead(status, { ...CORS, "Content-Type": "application/json; charset=utf-8" });
   resposta.end(JSON.stringify(corpo));
+}
+
+// Quando o sistema não diz o tipo (acontece com .mp3, .m4a, .ogg…), a extensão
+// diz. Sem isso o arquivo virava download em vez de tocar no chat.
+const TIPO_PELA_EXTENSAO = {
+  mp3: "audio/mpeg", m4a: "audio/mp4", aac: "audio/aac", ogg: "audio/ogg", oga: "audio/ogg",
+  opus: "audio/ogg", wav: "audio/wav", flac: "audio/flac", weba: "audio/webm",
+  mp4: "video/mp4", m4v: "video/mp4", webm: "video/webm", ogv: "video/ogg",
+  png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif",
+  webp: "image/webp", avif: "image/avif", bmp: "image/bmp", pdf: "application/pdf",
+  txt: "text/plain",
+};
+
+function tipoDoArquivo(declarado, nome) {
+  if (MIME.test(declarado) && declarado !== "application/octet-stream") return declarado;
+  const extensao = /\.([a-z0-9]+)$/i.exec(nome)?.[1]?.toLowerCase();
+  return TIPO_PELA_EXTENSAO[extensao] ?? "application/octet-stream";
+}
+
+/**
+ * `Range: bytes=…` → trecho com fim incluído. Só um intervalo (é o que players
+ * pedem). null = sem pedido de trecho; "fora" = pedido além do arquivo.
+ */
+function faixaPedida(cabecalho, total) {
+  const partes = /^bytes=(\d*)-(\d*)$/.exec(String(cabecalho ?? "").trim());
+  if (!partes || (!partes[1] && !partes[2])) return null;
+  let inicio;
+  let fim;
+  if (!partes[1]) {
+    // "-N": os últimos N bytes.
+    inicio = Math.max(0, total - Number(partes[2]));
+    fim = total - 1;
+  } else {
+    inicio = Number(partes[1]);
+    fim = partes[2] ? Math.min(Number(partes[2]), total - 1) : total - 1;
+  }
+  return inicio >= total || inicio > fim ? "fora" : { inicio, fim };
 }
 
 function nomeSeguro(bruto) {
@@ -70,10 +107,11 @@ export function criarRotasDeArquivo({ servico, armazenamento, assinador, salas, 
       return responder(resposta, 409, { erro: "Você saiu da sala." });
     }
     const tipoDeclarado = String(pedido.headers["content-type"] ?? "").split(";")[0].trim().toLowerCase();
+    const nome = nomeSeguro(pedido.headers["x-vertice-nome"]);
     const mensagem = await servico.publicarArquivo(socket, {
       arquivoId: gravado.id,
-      nome: nomeSeguro(pedido.headers["x-vertice-nome"]),
-      mime: MIME.test(tipoDeclarado) ? tipoDeclarado : "application/octet-stream",
+      nome,
+      mime: tipoDoArquivo(tipoDeclarado, nome),
       tamanho: gravado.tamanho,
       tipo: pedido.headers["x-vertice-tipo"],
       idLocal: String(pedido.headers["x-vertice-id-local"] ?? "").slice(0, 64) || null,
@@ -81,22 +119,33 @@ export function criarRotasDeArquivo({ servico, armazenamento, assinador, salas, 
     responder(resposta, 201, { mensagem });
   }
 
-  async function entregar(arquivoId, busca, resposta) {
+  async function entregar(arquivoId, pedido, busca, resposta) {
     if (!assinador.conferir(arquivoId, busca.get("exp"), busca.get("sig")))
       return responder(resposta, 403, { erro: "Link inválido ou vencido." });
     const linha = await servico.arquivoParaBaixar(arquivoId);
     if (!linha) return responder(resposta, 404, { erro: "Arquivo não existe mais." });
-    let aberto;
+    let total;
     try {
-      aberto = await armazenamento.abrir(arquivoId);
+      total = await armazenamento.tamanho(arquivoId);
     } catch {
       return responder(resposta, 404, { erro: "Arquivo não existe mais." });
     }
+    // Players de áudio e vídeo pedem trechos para pular; sem isto, nada de
+    // avançar nem voltar.
+    const faixa = faixaPedida(pedido.headers.range, total);
+    if (faixa === "fora") {
+      resposta.writeHead(416, { ...CORS, "Content-Range": `bytes */${total}` });
+      return resposta.end();
+    }
+    const aberto = await armazenamento.abrir(arquivoId, faixa ?? {});
     const mostravel = MOSTRAVEL.test(linha.arquivo_mime);
-    resposta.writeHead(200, {
+    resposta.writeHead(faixa ? 206 : 200, {
       ...CORS,
+      "Access-Control-Expose-Headers": "Content-Range, Accept-Ranges",
+      "Accept-Ranges": "bytes",
+      ...(faixa ? { "Content-Range": `bytes ${faixa.inicio}-${faixa.fim}/${total}` } : {}),
       "Content-Type": mostravel ? linha.arquivo_mime : "application/octet-stream",
-      "Content-Length": aberto.tamanho,
+      "Content-Length": faixa ? faixa.fim - faixa.inicio + 1 : total,
       "Content-Disposition": `${mostravel ? "inline" : "attachment"}; filename*=UTF-8''${encodeURIComponent(linha.arquivo_nome)}`,
       "X-Content-Type-Options": "nosniff",
       // Mesmo aberto direto numa aba, o arquivo não roda nada.
@@ -122,7 +171,7 @@ export function criarRotasDeArquivo({ servico, armazenamento, assinador, salas, 
     const baixar = /^\/chat\/arquivos\/([^/]+)$/.exec(url.pathname);
     if (baixar && pedido.method === "GET") {
       if (!UUID.test(baixar[1])) responder(resposta, 404, { erro: "Não encontrado." });
-      else await entregar(baixar[1], url.searchParams, resposta);
+      else await entregar(baixar[1], pedido, url.searchParams, resposta);
       return true;
     }
     return false;
