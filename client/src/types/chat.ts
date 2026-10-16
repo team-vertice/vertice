@@ -11,6 +11,23 @@ export interface AnexoDoChat {
   url: string;
 }
 
+/** Prévia do primeiro link da mensagem, buscada pelo servidor. */
+export interface PreviaDeLink {
+  url: string;
+  titulo: string | null;
+  descricao: string | null;
+  imagem: string | null;
+  site: string;
+}
+
+/** Lápide de exclusão: o rastro fica, o conteúdo não. */
+export interface MensagemExcluidaDoChat {
+  id: string;
+  autor: string;
+  criadaEm: number;
+  excluidaEm: number;
+}
+
 export interface MensagemDoChat {
   id: string;
   autor: string;
@@ -20,6 +37,9 @@ export interface MensagemDoChat {
   fixadaEm: number | null;
   fixadaPor: string | null;
   arquivo: AnexoDoChat | null;
+  /** Chega depois da mensagem (chat:previa); ausente em mensagens antigas. */
+  previa?: PreviaDeLink | null;
+  excluidaEm?: never;
 }
 
 export type MensagemDoChatVindaDoServidor =
@@ -33,10 +53,13 @@ export type MensagemDoChatVindaDoServidor =
     }
   | { type: "chat:mensagem"; mensagem: MensagemDoChat; idLocal?: string }
   | { type: "chat:fixacao"; mensagem: MensagemDoChat }
+  | { type: "chat:excluida"; mensagem: MensagemExcluidaDoChat }
+  | { type: "chat:previa"; id: string; previa: PreviaDeLink }
   | { type: "chat:removidas"; ids: string[] }
   | { type: "chat:erro"; message: string };
 
 export type MensagemDoChatParaOServidor =
   | { type: "chat:historico"; antesDe?: number }
   | { type: "chat:enviar"; texto: string; idLocal: string }
-  | { type: "chat:fixar"; id: string; fixar: boolean };
+  | { type: "chat:fixar"; id: string; fixar: boolean }
+  | { type: "chat:apagar"; id: string };
