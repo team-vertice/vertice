@@ -18,16 +18,23 @@ describe("atalho a partir do teclado", () => {
     expect(atalhoDoEvento(tecla("ControlRight", { ctrlKey: true }))).toBeNull();
   });
 
-  it("tecla sem equivalente no Electron não vira atalho", () => {
-    expect(atalhoDoEvento(tecla("IntlBackslash", { ctrlKey: true }))).toBeNull();
+  it("aceita teclas sozinhas, símbolos, navegação e teclado numérico", () => {
+    expect(atalhoDoEvento(tecla("KeyM"))).toBe("M");
+    expect(atalhoDoEvento(tecla("Escape"))).toBe("Esc");
+    expect(atalhoDoEvento(tecla("Tab"))).toBe("Tab");
+    expect(atalhoDoEvento(tecla("Semicolon"))).toBe(";");
+    expect(atalhoDoEvento(tecla("NumpadAdd"))).toBe("numadd");
+    expect(atalhoDoEvento(tecla("MediaPlayPause"))).toBe("MediaPlayPause");
+    expect(atalhoDoEvento(tecla("IntlBackslash", { ctrlKey: true }))).toBe("Ctrl+\\");
   });
 });
 
 describe("validação", () => {
-  it("tecla comum sozinha seria roubada do sistema inteiro", () => {
-    expect(problemaDoAtalho("M")).toMatch(/Ctrl, Alt, Shift/);
+  it("qualquer tecla completa é permitida; o sistema decide se pode registrar", () => {
+    expect(problemaDoAtalho("M")).toBeNull();
     expect(problemaDoAtalho("Shift+M")).toBeNull();
     expect(problemaDoAtalho("F9")).toBeNull();
+    expect(problemaDoAtalho("Ctrl+")).toMatch(/incomplet/);
   });
 });
 
