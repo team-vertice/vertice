@@ -28,6 +28,11 @@ if (process.platform !== "win32") {
   }
 }
 
+execFileSync(process.execPath, [join(projectRoot, "scripts", "build-process-loopback.mjs")], {
+  cwd: projectRoot,
+  stdio: "inherit",
+});
+
 // Um .exe truncado de uma tentativa anterior confunde mais do que ajuda.
 const { version, build } = JSON.parse(
   readFileSync(join(projectRoot, "package.json"), "utf8"),
@@ -39,9 +44,21 @@ const alvo = join(
 );
 if (existsSync(alvo)) rmSync(alvo);
 
+const comando =
+  process.platform === "win32"
+    ? process.execPath
+    : join(projectRoot, "node_modules", ".bin", "electron-builder");
+const argumentos =
+  process.platform === "win32"
+    ? [
+        join(projectRoot, "node_modules", "electron-builder", "cli.js"),
+        "--win",
+        ...process.argv.slice(2),
+      ]
+    : ["--win", ...process.argv.slice(2)];
 const resultado = spawnSync(
-  join(projectRoot, "node_modules", ".bin", "electron-builder"),
-  ["--win", ...process.argv.slice(2)],
+  comando,
+  argumentos,
   { cwd: projectRoot, stdio: "inherit" },
 );
 process.exit(resultado.status ?? 1);
