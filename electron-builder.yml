@@ -1,5 +1,5 @@
 appId: com.vertice.voice
-productName: Vértice
+productName: Vertice
 files:
   - desktop/
   - server/server.js
