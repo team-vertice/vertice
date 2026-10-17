@@ -18,6 +18,7 @@ import {
   liberarReproducao,
   removerParticipante as removerAudioDoParticipante,
   temCanalDeTransmissao,
+  obterContexto,
 } from "./audio/grafo";
 import * as microfone from "./audio/microfone";
 import {
@@ -47,8 +48,9 @@ let microfoneProcessado: MediaStream | null = null;
 let telaStream: MediaStream | null = null;
 let somDaTransmissao: MediaStream | null = null;
 let somDaTransmissaoBruto: MediaStream | null = null;
+let pararCapturaProcessLoopback: (() => void) | null = null;
 /** A captura já exclui o som do próprio app? No Linux sim (source virtual com
- *  tee seletivo); no Windows o loopback pega tudo e a proteção entra em cena. */
+ *  tee seletivo); no Windows o loopback inclui o app e usa mix-minus. */
 let capturaExcluiProprio = false;
 let avisar: Aviso = () => {};
 
@@ -91,6 +93,14 @@ export const temTurn = (): boolean =>
       .concat(servidor.urls ?? [])
       .some((url) => String(url).startsWith("turn")),
   );
+
+export function deveIgnorarSomProprio({
+  capturaExcluiProprio,
+}: {
+  capturaExcluiProprio: boolean;
+}): boolean {
+  return !capturaExcluiProprio;
+}
 
 function participanteDe(peer: PeerRemoto): Participante {
   return {
@@ -584,18 +594,44 @@ export async function iniciarTransmissao(): Promise<void> {
   const transmissao = useTransmissao.getState();
   const ponte = obterPonte();
   let rotuloDoAudio: string | null = null;
+  let fluxoProcessLoopback: MediaStream | null = null;
+  let modoProcessLoopback = false;
+  let modoLoopbackComCancelamento = false;
+  let erroDoAudioSistema: string | null = null;
   capturaExcluiProprio = false;
 
   if (ponte) {
+    if (noWindows() && transmissao.comAudio)
+      fluxoProcessLoopback = await criarFluxoProcessLoopback(ponte);
     const preparo = await ponte.prepareCapture({
       sourceId: transmissao.fonteEscolhida ?? "",
       withSystemAudio: transmissao.comAudio,
       outputId: transmissao.comAudio ? transmissao.saidaEscolhida : null,
     });
-    if (preparo.error)
-      avisar(`Não preparei o áudio do sistema: ${preparo.error}`);
+    erroDoAudioSistema = preparo.error ?? null;
     rotuloDoAudio = preparo.audioLabel ?? null;
     capturaExcluiProprio = Boolean(preparo.excludesSelf);
+    modoProcessLoopback =
+      preparo.mode === "process-loopback" && Boolean(fluxoProcessLoopback);
+    modoLoopbackComCancelamento = preparo.mode === "loopback-cancel";
+    if (preparo.mode === "process-loopback" && !fluxoProcessLoopback) {
+      erroDoAudioSistema =
+        "O WASAPI não conseguiu entregar áudio. O canal do sistema não será enviado.";
+      await ponte.releaseCapture();
+    }
+    if (!modoProcessLoopback) {
+      pararCapturaProcessLoopback?.();
+      pararCapturaProcessLoopback = null;
+      fluxoProcessLoopback = null;
+    }
+    if (
+      noWindows() &&
+      transmissao.comAudio &&
+      !modoProcessLoopback &&
+      !modoLoopbackComCancelamento
+    )
+      erroDoAudioSistema ??=
+        "A exclusão nativa do áudio do Vértice não está disponível. O sistema será compartilhado sem áudio.";
   }
 
   try {
@@ -617,11 +653,13 @@ export async function iniciarTransmissao(): Promise<void> {
         // No Windows o áudio vem junto do vídeo (loopback); no Linux é capturado
         // à parte, da source virtual criada pelo app.
         audio: ponte
-          ? noWindows() && transmissao.comAudio
+          ? noWindows() && transmissao.comAudio && modoLoopbackComCancelamento
           : ({ systemAudio: "include" } as MediaTrackConstraints),
       } as DisplayMediaStreamOptions),
     ]);
   } catch (erro) {
+    pararCapturaProcessLoopback?.();
+    pararCapturaProcessLoopback = null;
     if (ponte) await ponte.releaseCapture();
     const falha = erro as Error & { name?: string };
     console.error("Falha ao iniciar o compartilhamento:", falha);
@@ -638,19 +676,39 @@ export async function iniciarTransmissao(): Promise<void> {
   });
 
   const embutido = telaStream.getAudioTracks();
-  if (embutido.length) somDaTransmissao = new MediaStream(embutido);
+  if (modoProcessLoopback) somDaTransmissao = fluxoProcessLoopback;
+  else if (embutido.length) somDaTransmissao = new MediaStream(embutido);
   else if (rotuloDoAudio)
     somDaTransmissao = await capturarSomDoSistema(rotuloDoAudio);
   else somDaTransmissao = null;
 
   if (
+    noWindows() &&
     somDaTransmissao &&
-    (!capturaExcluiProprio || useAudio.getState().protecaoExtra)
+    !capturaExcluiProprio &&
+    !modoLoopbackComCancelamento
+  ) {
+    somDaTransmissao.getTracks().forEach((track) => track.stop());
+    somDaTransmissao = null;
+    erroDoAudioSistema ??=
+      "A captura não confirmou exclusão WASAPI; o áudio do sistema foi omitido para evitar retorno.";
+  }
+
+  if (
+    somDaTransmissao &&
+    deveIgnorarSomProprio({
+      capturaExcluiProprio,
+    })
   ) {
     somDaTransmissaoBruto = somDaTransmissao;
-    // Primeiro tenta cancelar o próprio som; o portão fica de reserva.
+    // No Windows o loopback pega a saída inteira do sistema; a correção é
+    // remover só o som do próprio app, sem abaixar a música dos outros apps.
     const cancelado = await iniciarCancelamento(somDaTransmissao);
-    somDaTransmissao = iniciarPortao(cancelado ?? somDaTransmissao);
+    // O portão corta tudo o que está saindo, então ele fica reservado para o
+    // Linux sem exclusão do próprio áudio; no Windows o sinal fica com o mix-minus.
+    somDaTransmissao = noWindows() || capturaExcluiProprio
+      ? cancelado ?? somDaTransmissao
+      : iniciarPortao(cancelado ?? somDaTransmissao);
   }
 
   useTransmissao.getState().definirCompartilhando(true);
@@ -662,14 +720,22 @@ export async function iniciarTransmissao(): Promise<void> {
     avisar("Tela compartilhada, sem áudio do sistema.");
   else if (somDaTransmissao?.getAudioTracks().length)
     avisar(
-      capturaExcluiProprio
+      modoLoopbackComCancelamento
+        ? "WASAPI indisponível; compartilhando com cancelamento de retorno."
+        : noWindows() || capturaExcluiProprio
         ? "Tela e áudio do sistema compartilhados, sem o som da chamada."
         : "Tela e áudio compartilhados; o som do app é cortado para não dar eco.",
     );
-  else avisar("Tela compartilhada, mas não achei o áudio do sistema.");
+  else
+    avisar(
+      erroDoAudioSistema ??
+        "Tela compartilhada, mas não achei o áudio do sistema.",
+    );
 }
 
 export async function pararTransmissao(): Promise<void> {
+  pararCapturaProcessLoopback?.();
+  pararCapturaProcessLoopback = null;
   telaStream?.getTracks().forEach((track) => track.stop());
   somDaTransmissao?.getTracks().forEach((track) => track.stop());
   somDaTransmissaoBruto?.getTracks().forEach((track) => track.stop());
@@ -682,6 +748,40 @@ export async function pararTransmissao(): Promise<void> {
   useTransmissao.getState().definirCompartilhando(false);
   await pares.atualizarTracks();
   anunciarPresenca();
+}
+
+async function criarFluxoProcessLoopback(
+  ponte: NonNullable<ReturnType<typeof obterPonte>>,
+): Promise<MediaStream | null> {
+  const contexto = obterContexto();
+  if (!contexto?.audioWorklet || !ponte.onProcessLoopbackFrame) return null;
+
+  try {
+    await contexto.audioWorklet.addModule("process-loopback.js");
+    const no = new AudioWorkletNode(contexto, "process-loopback", {
+      numberOfInputs: 0,
+      numberOfOutputs: 1,
+      outputChannelCount: [2],
+    });
+    const destino = contexto.createMediaStreamDestination();
+    const removerOuvinte = ponte.onProcessLoopbackFrame((pcm) => {
+      const copia = new Uint8Array(pcm);
+      no.port.postMessage(copia, [copia.buffer]);
+    });
+    if (!removerOuvinte) {
+      no.disconnect();
+      return null;
+    }
+    no.connect(destino);
+    pararCapturaProcessLoopback = () => {
+      removerOuvinte();
+      no.disconnect();
+    };
+    return destino.stream;
+  } catch (erro) {
+    console.warn("Captura WASAPI por processo indisponível:", erro);
+    return null;
+  }
 }
 
 /** Os rótulos só existem com permissão concedida, e a source virtual leva
