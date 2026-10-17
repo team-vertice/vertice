@@ -1,9 +1,9 @@
 // Proteção contra retorno de áudio.
 //
-// Quando a captura do som do sistema inclui o que o próprio app está tocando
-// (Windows, e Linux sem pw-link), a voz de quem assiste volta para ele. Duas
-// camadas resolvem: o mix-minus subtrai nosso sinal do capturado, e um portão
-// entra como reserva quando o cancelamento não está confiável.
+// Quando a captura do sistema ainda inclui o que o próprio app toca (Windows
+// anterior ao process-loopback e Linux sem pw-link), mix-minus subtrai nosso
+// sinal. O portão é reserva só para o fallback Linux; Windows nunca abaixa o
+// mix inteiro.
 //
 // O medidor escuta a SAÍDA do app — exatamente o sinal que vaza para o
 // loopback. Medir cada participante em separado não funciona: uma segunda fonte

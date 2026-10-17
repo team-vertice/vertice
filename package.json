@@ -1,6 +1,6 @@
 {
   "name": "vertice-voice",
-  "version": "1.4.4",
+  "version": "1.4.5",
   "private": true,
   "description": "Salas de voz P2P para Linux e Windows",
   "author": {
@@ -48,11 +48,12 @@
     "shot": "node scripts/shot.mjs",
     "electron:install": "pnpm rebuild electron",
     "build:client": "vite build --config client/vite.config.ts",
+    "build:process-loopback": "node scripts/build-process-loopback.mjs",
     "build": "npm run build:client && npm run build:linux && npm run build:windows",
     "icones": "electron scripts/gerar-icones.mjs",
     "build:linux": "npm run build:client && electron-builder --linux",
     "build:windows": "node scripts/build-windows.mjs",
-    "build:dir": "npm run build:client && electron-builder --dir",
+    "build:dir": "npm run build:client && npm run build:process-loopback && electron-builder --dir",
     "build:server": "node scripts/build-server.mjs",
     "build:docker": "docker build -t vertice-server ."
   },

@@ -1,8 +1,6 @@
-// Mix-minus: do áudio capturado do sistema, subtrai o que o próprio app está
-// tocando. No Windows o loopback entrega a mistura inteira — inclusive as vozes
-// da chamada — e cortar tudo enquanto alguém fala (o "portão") estraga a
-// música compartilhada. Aqui o som dos outros programas continua passando e só
-// a nossa contribuição sai fora.
+// Mix-minus: fallback para capturas que ainda incluem o áudio do app (Windows
+// anterior ao WASAPI process-loopback e Linux sem tee seletivo). Do áudio
+// capturado, subtrai o que o próprio app está tocando; o restante continua.
 //
 // O eco é digital, não acústico: o que volta no loopback é cópia do que
 // tocamos, atrasada e com outro volume. Estimar atraso e ganho e subtrair
@@ -72,6 +70,13 @@ class MixMinus extends AudioWorkletProcessor {
     return buffer[(this.escrita - atras) & this.mascara];
   }
 
+  emAnelFracionario(buffer, atras) {
+    const inteiro = Math.floor(atras);
+    const fracao = atras - inteiro;
+    const amostra = this.emAnel(buffer, inteiro);
+    return amostra * (1 - fracao) + this.emAnel(buffer, inteiro + 1) * fracao;
+  }
+
   receberCaminho({ atraso, ganho, confianca }) {
     this.aguardando = false;
     const bom =
@@ -82,9 +87,11 @@ class MixMinus extends AudioWorkletProcessor {
       // Mesmo atraso de antes é confirmação: o ganho entra na média, porque
       // uma amostra só traz o erro da música misturada; sobrescrever fazia o
       // ganho pular e o eco vazar.
-      const confirmacao = this.travado && atraso === this.atrasoAlvo;
+      const confirmacao = this.travado && Math.abs(atraso - this.atrasoAlvo) < 1;
       this.ganhoAlvo = confirmacao ? 0.8 * this.ganhoAlvo + 0.2 * ganho : ganho;
-      this.atrasoAlvo = atraso;
+      this.atrasoAlvo = confirmacao
+        ? 0.8 * this.atrasoAlvo + 0.2 * atraso
+        : atraso;
       this.travado = true;
       this.estimativasBoas = Math.min(this.estimativasBoas + 1, 8);
     } else {
@@ -164,6 +171,8 @@ class MixMinus extends AudioWorkletProcessor {
     }
 
     // Só troca de atraso com o ganho baixo, senão o salto estala.
+    if (Math.abs(this.atraso - this.atrasoAlvo) < 0.5)
+      this.atraso = this.atrasoAlvo;
     if (this.atraso !== this.atrasoAlvo) {
       if (this.ganho < 0.01) this.atraso = this.atrasoAlvo;
       else this.ganho = Math.max(0, this.ganho - 0.05);
@@ -177,8 +186,14 @@ class MixMinus extends AudioWorkletProcessor {
       const atras = quadros - i;
       const cE = this.emAnel(this.capturadoEsq, atras);
       const cD = this.emAnel(this.capturadoDir, atras);
-      const rE = this.emAnel(this.referenciaEsq, atras + this.atraso);
-      const rD = this.emAnel(this.referenciaDir, atras + this.atraso);
+      const rE = this.emAnelFracionario(
+        this.referenciaEsq,
+        atras + this.atraso,
+      );
+      const rD = this.emAnelFracionario(
+        this.referenciaDir,
+        atras + this.atraso,
+      );
       const limpoE = cE - this.ganho * rE;
       const limpoD = cD - this.ganho * rD;
       saidaE[i] = limpoE;

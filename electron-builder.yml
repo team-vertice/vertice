@@ -10,6 +10,8 @@ files:
   - client/dist/
   - package.json
 asar: true
+asarUnpack:
+  - desktop/process-loopback.exe
 # Módulos nativos da app (uiohook-napi) usam N-API e trazem binário pronto
 # para cada sistema: valem para qualquer Electron. Recompilar exigiria
 # toolchain C e cabeçalhos do X11 na máquina que empacota — e falha sem eles.

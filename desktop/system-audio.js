@@ -1,7 +1,8 @@
 // Áudio do sistema para o compartilhamento de tela.
 //
-// Windows: o Electron entrega o áudio junto do vídeo via `audio: "loopback"`,
-// então aqui não há trabalho nenhum.
+// Windows: a captura process-loopback WASAPI é iniciada por electron-main.js,
+// excluindo a árvore do Vértice. Se o Windows não oferece essa API, o renderer
+// usa loopback normal com mix-minus; este módulo só informa o fallback.
 //
 // Linux: o Chromium NÃO expõe as *monitor sources* do PulseAudio/PipeWire em
 // `enumerateDevices()`, e em X11 não há portal de captura com áudio. Então o
@@ -194,13 +195,16 @@ async function teeOtherApps(sinkIndex) {
 }
 
 export function systemAudioMode() {
-  if (process.platform === "win32") return "loopback";
   if (process.platform === "linux") return "virtual-source";
   return "unsupported";
 }
 
+export async function canExcludeSelf() {
+  if (systemAudioMode() !== "virtual-source") return false;
+  return canTeeStreams();
+}
+
 export async function isAvailable() {
-  if (systemAudioMode() === "loopback") return true;
   if (systemAudioMode() !== "virtual-source") return false;
   try {
     await pactl(["info"], 3000);
@@ -208,13 +212,6 @@ export async function isAvailable() {
   } catch {
     return false;
   }
-}
-
-// A interface precisa saber se a captura já exclui o som da própria chamada
-// ou se vai depender da atenuação automática.
-export async function canExcludeSelf() {
-  if (systemAudioMode() !== "virtual-source") return false;
-  return canTeeStreams();
 }
 
 export async function listOutputs() {
@@ -258,8 +255,6 @@ export async function start(sinkId) {
     return {
       mode: systemAudioMode(),
       label: null,
-      // O loopback do Windows entrega a saída inteira, inclusive o som da
-      // própria chamada: o renderer precisa atenuar para não gerar eco.
       excludesSelf: false,
     };
   await stop();
@@ -345,7 +340,7 @@ export async function stop() {
 export function diagnostico() {
   return (
     ultimoDiagnostico || {
-      modo: systemAudioMode() === "loopback" ? "portao" : "desconhecido",
+      modo: "desconhecido",
       espelhados: [],
       ignorados: [],
     }

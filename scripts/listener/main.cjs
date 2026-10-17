@@ -19,7 +19,9 @@ app.whenReady().then(async () => {
   });
   // ?teste=1 publica a superfície de inspeção do cliente, que é o que os
   // roteiros de medição leem.
-  await win.loadURL(new URL("?teste=1", process.env.VERTICE_URL).href);
+  const query = new URLSearchParams({ teste: "1" });
+  if (process.env.VERTICE_AUDIO_ONLY === "1") query.set("audio-only", "1");
+  await win.loadURL(new URL(`?${query}`, process.env.VERTICE_URL).href);
   if (process.env.VERTICE_HOLD_MS)
     await win.webContents.executeJavaScript(
       `window.VERTICE_HOLD_MS = ${Number(process.env.VERTICE_HOLD_MS)};`,
