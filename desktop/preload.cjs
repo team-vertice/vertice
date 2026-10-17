@@ -9,6 +9,11 @@ contextBridge.exposeInMainWorld("vertice", {
   listAudioOutputs: () => ipcRenderer.invoke("vertice:audio-outputs"),
   prepareCapture: (options) => ipcRenderer.invoke("vertice:prepare-capture", options),
   releaseCapture: () => ipcRenderer.invoke("vertice:release-capture"),
+  onProcessLoopbackFrame: (ouvinte) => {
+    const repassar = (_evento, pcm) => ouvinte(pcm);
+    ipcRenderer.on("vertice:process-loopback-frame", repassar);
+    return () => ipcRenderer.removeListener("vertice:process-loopback-frame", repassar);
+  },
   servidor: () => ipcRenderer.invoke("vertice:servidor"),
   // Grava o endereço e reinicia o app para valer já.
   definirServidor: (endereco) =>
