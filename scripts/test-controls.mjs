@@ -5,6 +5,7 @@ import { createRequire } from "node:module";
 import { mkdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { electronArgs } from "./electron-args.mjs";
 
 const require = createRequire(import.meta.url);
 const projectRoot = dirname(dirname(fileURLToPath(import.meta.url)));
@@ -57,7 +58,7 @@ while (!saida.includes("captura entregue")) {
   await new Promise((resolve) => setTimeout(resolve, 300));
 }
 
-const listener = spawn(require("electron"), [join(projectRoot, "scripts", "listener")], {
+const listener = spawn(require("electron"), electronArgs([join(projectRoot, "scripts", "listener")]), {
   env: {
     ...env,
     VERTICE_URL: `http://localhost:${port}`,

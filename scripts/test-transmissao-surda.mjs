@@ -13,6 +13,7 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { electronArgs } from "./electron-args.mjs";
 
 const require = createRequire(import.meta.url);
 const projectRoot = dirname(dirname(fileURLToPath(import.meta.url)));
@@ -147,7 +148,7 @@ if (
   encerrar(1);
 }
 
-ouvinte = spawn(require("electron"), [join(projectRoot, "scripts", "listener")], {
+ouvinte = spawn(require("electron"), electronArgs([join(projectRoot, "scripts", "listener")]), {
   env: {
     ...env,
     VERTICE_URL: `http://localhost:${porta}`,

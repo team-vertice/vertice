@@ -6,6 +6,7 @@ import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { electronArgs } from "./electron-args.mjs";
 
 const require = createRequire(import.meta.url);
 const projectRoot = dirname(dirname(fileURLToPath(import.meta.url)));
@@ -56,7 +57,7 @@ while (!saidaA.includes("janela pronta")) {
   await new Promise((r) => setTimeout(r, 300));
 }
 
-const ouvinte = spawn(require("electron"), [join(projectRoot, "scripts", "listener")], {
+const ouvinte = spawn(require("electron"), electronArgs([join(projectRoot, "scripts", "listener")]), {
   env: {
     ...env,
     VERTICE_URL: `http://localhost:${porta}`,
