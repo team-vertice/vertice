@@ -24,10 +24,15 @@
   // espera a voz sintética do outro lado começar
   await wait(12000);
 
-  const analise = new AudioContext();
+  const analise = playback.context;
+  if (!analise || !playback.master)
+    return { ...r, erro: "sem contexto de reprodução para medir a voz" };
   const an = analise.createAnalyser();
   an.fftSize = 8192;
-  analise.createMediaStreamSource(state.systemAudioStream).connect(an);
+  const fonteCapturada = analise.createMediaStreamSource(
+    state.systemAudioStream,
+  );
+  fonteCapturada.connect(an);
   const referencia = analise.createAnalyser();
   referencia.fftSize = 8192;
   playback.master.connect(referencia);
@@ -63,6 +68,9 @@
   r.outroApp_dB = Number(outroApp.toFixed(1));
   r.estaDevolvendoAVoz = vozDoOutro > -70;
   r.ganhoDoPortao = duck.gain ? Number(duck.gain.gain.value.toFixed(3)) : null;
-  await analise.close();
+  fonteCapturada.disconnect(an);
+  playback.master.disconnect(referencia);
+  an.disconnect();
+  referencia.disconnect();
   return r;
 })();

@@ -111,8 +111,24 @@ matar(b);
 matar(tocador);
 
 const r = linha ? JSON.parse(linha.split("RESULTADO ")[1]) : null;
+if (!r) {
+  console.error("Falhou: o cliente não devolveu medições.");
+  console.error(saidaA.slice(-4000));
+  process.exit(1);
+}
+if (r.error || r.erro) {
+  console.error(`Falhou: ${r.error || r.erro}`);
+  process.exit(1);
+}
+if (
+  ![r.vozDoOutro_dB, r.vozNaSaida_dB, r.outroApp_dB].every(Number.isFinite)
+) {
+  console.error("Falhou: o cliente devolveu medições de áudio incompletas.");
+  console.error(JSON.stringify(r));
+  process.exit(1);
+}
 console.log("\n" + JSON.stringify(r, null, 2));
-const dB = (v) => (v === null || v === undefined ? -Infinity : v);
+const dB = (v) => v;
 
 // Mede o retorno contra a própria voz reproduzida: o nível de outro app varia
 // conforme o dispositivo de áudio e não é uma referência estável.
