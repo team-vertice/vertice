@@ -24,6 +24,9 @@ import { criarBandeja } from "./bandeja.js";
 import { desenharIcone } from "./icone.js";
 import { createSystemAudioCapture } from "./audio-capture.js";
 
+if (process.env.VERTICE_TEST_NO_SANDBOX === "1")
+  app.commandLine.appendSwitch("no-sandbox");
+
 const currentDir = dirname(fileURLToPath(import.meta.url));
 const systemAudio = createSystemAudioCapture({
   platform: process.platform,
