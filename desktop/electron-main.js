@@ -22,9 +22,14 @@ import { startVerticeServer } from "../server/server.js";
 import { atalhoGlobalValido, criarEscutaPassiva } from "./atalhos.js";
 import { criarBandeja } from "./bandeja.js";
 import { desenharIcone } from "./icone.js";
-import * as systemAudio from "./system-audio.js";
+import { createSystemAudioCapture } from "./audio-capture.js";
 
 const currentDir = dirname(fileURLToPath(import.meta.url));
+const systemAudio = createSystemAudioCapture({
+  platform: process.platform,
+  onFrame: (pcm) =>
+    mainWindow?.webContents.send("vertice:process-loopback-frame", pcm),
+});
 
 const requestedPort = Number(process.env.PORT || 8080);
 
@@ -473,8 +478,11 @@ function configureSession() {
           ? pendingCapture.withSystemAudio
           : request.audioRequested;
         const audio =
-          wantsAudio && process.platform === "win32" ? "loopback" : undefined;
-        log(`captura entregue: ${source.name}${audio ? " com áudio" : ""}`);
+          wantsAudio && pendingCapture?.windowsLoopback ? "loopback" : undefined;
+        const temAudio = Boolean(
+          audio || (wantsAudio && pendingCapture?.processLoopback),
+        );
+        log(`captura entregue: ${source.name}${temAudio ? " com áudio" : ""}`);
         responder(audio ? { video: source, audio } : { video: source });
       } catch (error) {
         console.error("[vertice] captura de tela falhou:", error);
@@ -660,7 +668,12 @@ function registerBridge() {
   ipcMain.handle(
     "vertice:prepare-capture",
     guard(async ({ sourceId, withSystemAudio, outputId } = {}) => {
-      pendingCapture = { sourceId, withSystemAudio: Boolean(withSystemAudio) };
+      pendingCapture = {
+        sourceId,
+        withSystemAudio: Boolean(withSystemAudio),
+        processLoopback: false,
+        windowsLoopback: false,
+      };
       if (!withSystemAudio) {
         await systemAudio.stop();
         return {
@@ -670,12 +683,16 @@ function registerBridge() {
         };
       }
       const started = await systemAudio.start(outputId);
+      pendingCapture.processLoopback = started.mode === "process-loopback";
+      pendingCapture.windowsLoopback = started.mode === "loopback-cancel";
+      if (pendingCapture.processLoopback)
+        log("áudio do sistema: exclusão nativa WASAPI ativa");
+      if (started.error) console.error(`[vertice] ${started.error}`);
       return {
         mode: started.mode,
         audioLabel: started.label,
-        // Diz ao renderer se a captura já exclui o áudio da própria chamada
-        // ou se ele precisa atenuar para não gerar eco.
         excludesSelf: Boolean(started.excludesSelf),
+        error: started.error,
       };
     }),
   );
