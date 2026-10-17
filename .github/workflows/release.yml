@@ -1,0 +1,35 @@
+name: Publish release
+
+on:
+  workflow_call:
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify tag matches package version
+        run: |
+          version=$(node -p "require('./package.json').version")
+          if [ "$GITHUB_REF_NAME" != "v$version" ]; then
+            echo "Release tag $GITHUB_REF_NAME does not match package version v$version."
+            exit 1
+          fi
+      - uses: actions/download-artifact@v4
+        with:
+          name: linux-packages
+          path: release/linux
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-installer
+          path: release/windows
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" release/linux/* release/windows/* \
+            --title "$GITHUB_REF_NAME" \
+            --generate-notes
