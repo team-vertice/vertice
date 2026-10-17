@@ -9,7 +9,7 @@ interface RespostaDeFontes {
 }
 
 interface RespostaDeSaidas {
-  mode?: "loopback" | "virtual-source" | "unsupported";
+  mode?: "loopback" | "loopback-cancel" | "process-loopback" | "virtual-source" | "unsupported";
   available?: boolean;
   excludesSelf?: boolean;
   outputs?: SaidaDeAudio[];
@@ -18,7 +18,7 @@ interface RespostaDeSaidas {
 }
 
 export interface DiagnosticoDeAudio {
-  modo: "exclusao" | "portao" | "desconhecido";
+  modo: "exclusao" | "cancelamento" | "portao" | "desconhecido";
   espelhados?: string[];
   ignorados?: string[];
 }
@@ -40,6 +40,7 @@ export interface PonteDoDesktop {
     withSystemAudio: boolean;
     outputId?: string | null;
   }): Promise<RespostaDePreparo>;
+  onProcessLoopbackFrame?(ouvinte: (pcm: Uint8Array) => void): () => void;
   releaseCapture(): Promise<unknown>;
   servidor(): Promise<{ emUso: string; configurado: string | null; embutido: boolean; error?: string }>;
   definirServidor(endereco: string | null): Promise<{ ok?: boolean; error?: string }>;
