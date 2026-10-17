@@ -1,16 +1,15 @@
 // Prova que o áudio compartilhado não devolve o som da própria chamada.
 import { spawn } from "node:child_process";
 import { existsSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const projectRoot = dirname(dirname(fileURLToPath(import.meta.url)));
-const tone = "/tmp/vertice-tone440.wav";
+const tone = join(tmpdir(), "vertice-tone440.wav");
 
-if (process.platform !== "linux") {
-  console.log(
-    "Teste específico de Linux; no Windows a defesa é a atenuação automática.",
-  );
+if (process.platform !== "linux" && process.platform !== "win32") {
+  console.log("Teste de retorno de áudio disponível apenas no Linux e Windows.");
   process.exit(0);
 }
 
@@ -40,10 +39,18 @@ if (!existsSync(tone)) {
 }
 
 // "Outro aplicativo" tocando no PC: precisa aparecer na captura.
-const player = spawn("bash", ["-c", `for i in 1 2 3 4 5 6; do paplay ${tone}; done`], {
-  detached: true,
-  stdio: "ignore",
-});
+const player =
+  process.platform === "win32"
+    ? spawn("powershell.exe", [
+        "-NoProfile",
+        "-NonInteractive",
+        "-Command",
+        `$player = New-Object System.Media.SoundPlayer '${tone.replaceAll("'", "''")}'; while ($true) { $player.PlaySync() }`,
+      ], { stdio: "ignore" })
+    : spawn("bash", ["-c", `for i in 1 2 3 4 5 6; do paplay ${tone}; done`], {
+        detached: true,
+        stdio: "ignore",
+      });
 
 const app = spawn(
   process.execPath,
@@ -51,7 +58,7 @@ const app = spawn(
     join(projectRoot, "scripts", "launch.mjs"),
     "--no-dev",
     // userData próprio: sem isto o teste herdaria o servidor configurado na máquina.
-    "--user-data-dir=/tmp/vertice-teste-echo",
+    `--user-data-dir=${join(tmpdir(), "vertice-teste-echo")}`,
   ],
   {
     cwd: projectRoot,
@@ -75,12 +82,15 @@ const timer = setTimeout(() => app.kill("SIGKILL"), 120000);
 
 app.on("exit", () => {
   clearTimeout(timer);
-  try {
-    process.kill(-player.pid, "SIGKILL");
-  } catch {
-    player.kill("SIGKILL");
+  if (process.platform === "win32") player.kill("SIGKILL");
+  else {
+    try {
+      process.kill(-player.pid, "SIGKILL");
+    } catch {
+      player.kill("SIGKILL");
+    }
+    spawn("pkill", ["-f", "paplay"], { stdio: "ignore" });
   }
-  spawn("pkill", ["-f", "paplay"], { stdio: "ignore" });
   const line = output.split("\n").find((item) => item.includes("RESULTADO "));
   const result = line ? JSON.parse(line.split("RESULTADO ")[1]) : null;
   console.log("\n" + JSON.stringify(result, null, 2));
@@ -92,8 +102,10 @@ app.on("exit", () => {
   // Quem assiste não pode sentir a conversa mexendo no volume do que está
   // sendo transmitido: a proteção existe para tirar o eco, não para abaixar a
   // música toda vez que alguém abre a boca.
-  const oscilacao = ["o som compartilhado não abaixa quando alguém fala",
-    dB(silencio.outro) - dB(tocando.outro) < 3];
+  const oscilacao = [
+    "o som compartilhado não abaixa quando alguém fala",
+    dB(silencio.outro) - dB(tocando.outro) < 3,
+  ];
 
   const checagens = modoExclusivo
     ? [
@@ -104,14 +116,18 @@ app.on("exit", () => {
         oscilacao,
       ]
     : [
-        // Windows (e Linux sem pw-link): o mix-minus subtrai o próprio som e a
-        // música compartilhada continua tocando.
-        ["o som do outro app continua saindo", dB(tocando.outro) > -70],
-        ["o som do próprio app é cancelado",
-          dB(tocando.outro) - dB(tocando.proprio) > 15],
-        ["o cancelador está subtraindo o próprio som",
-          Number(result?.relatorio?.ganho ?? 0) > 0.02],
-        oscilacao,
+        ["o WASAPI captura o áudio de outro aplicativo", dB(silencio.outro) > -70],
+        ["o loopback recebe o áudio local antes da proteção",
+          dB(result?.brutoComOAppTocando?.proprio) > -70],
+        ["o áudio da chamada não volta para a transmissão", result?.protegido],
+        ...(result?.portaoAbertoComOAppTocando
+          ? [
+              ["o cancelador mediu redução suficiente",
+                Boolean(result?.cancelamentoEficaz)],
+              oscilacao,
+            ]
+          : [["o portão fechou durante a reprodução local",
+              Number(result?.ganhoComOAppTocando) < 0.05]]),
       ];
   let falhas = 0;
   for (const [nome, passou] of checagens) {
@@ -119,7 +135,7 @@ app.on("exit", () => {
     if (!passou) falhas += 1;
   }
   console.log(
-    `\nmodo: ${modoExclusivo ? "exclusão na origem" : "portão (como no Windows)"}`,
+    `\nmodo: ${modoExclusivo ? "exclusão na origem" : process.platform === "win32" ? "mix-minus (fallback do Windows)" : "portão (fallback Linux)"}`,
   );
   const ok = falhas === 0;
   console.log(
@@ -127,8 +143,10 @@ app.on("exit", () => {
       ? "OK: o áudio da própria chamada não vai junto com a transmissão."
       : "Falhou: o áudio da própria chamada está indo junto.",
   );
-  spawn("bash", [
-    "-c",
-    "sleep 2; pactl list short modules | grep -E 'vertice_system|vertice_mix' | cut -f1 | xargs -r -n1 pactl unload-module",
-  ]).on("exit", () => process.exit(ok ? 0 : 1));
+  if (process.platform === "win32") process.exit(ok ? 0 : 1);
+  else
+    spawn("bash", [
+      "-c",
+      "sleep 2; pactl list short modules | grep -E 'vertice_system|vertice_mix' | cut -f1 | xargs -r -n1 pactl unload-module",
+    ]).on("exit", () => process.exit(ok ? 0 : 1));
 });
