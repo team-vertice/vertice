@@ -10,7 +10,9 @@ const projectRoot = dirname(dirname(fileURLToPath(import.meta.url)));
 
 if (process.platform !== "win32") {
   try {
-    const versao = execFileSync("wine", ["--version"], { encoding: "utf8" }).trim();
+    const versao = execFileSync("wine", ["--version"], {
+      encoding: "utf8",
+    }).trim();
     console.log(`Usando ${versao} para montar o instalador.`);
   } catch {
     console.error(
@@ -28,10 +30,14 @@ if (process.platform !== "win32") {
   }
 }
 
-execFileSync(process.execPath, [join(projectRoot, "scripts", "build-process-loopback.mjs")], {
-  cwd: projectRoot,
-  stdio: "inherit",
-});
+execFileSync(
+  process.execPath,
+  [join(projectRoot, "scripts", "build-process-loopback.mjs")],
+  {
+    cwd: projectRoot,
+    stdio: "inherit",
+  },
+);
 
 // Um .exe truncado de uma tentativa anterior confunde mais do que ajuda.
 const { version, build } = JSON.parse(
@@ -40,7 +46,7 @@ const { version, build } = JSON.parse(
 const alvo = join(
   projectRoot,
   "dist",
-  `${build?.productName || "Vértice"}-Setup-${version}.exe`,
+  `${build?.productName || "Vertice"}-Setup-${version}.exe`,
 );
 if (existsSync(alvo)) rmSync(alvo);
 
@@ -56,9 +62,8 @@ const argumentos =
         ...process.argv.slice(2),
       ]
     : ["--win", ...process.argv.slice(2)];
-const resultado = spawnSync(
-  comando,
-  argumentos,
-  { cwd: projectRoot, stdio: "inherit" },
-);
+const resultado = spawnSync(comando, argumentos, {
+  cwd: projectRoot,
+  stdio: "inherit",
+});
 process.exit(resultado.status ?? 1);
