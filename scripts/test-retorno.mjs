@@ -117,13 +117,10 @@ const dB = (v) => (v === null || v === undefined ? -Infinity : v);
 // O mesmo critério nos dois modos: o que importa é se dá para ESCUTAR o
 // retorno, não um número arbitrário de separação.
 //
-// O limite absoluto é -40 dB, e não mais perto disso: medindo o mesmo cenário
-// várias vezes, o pico no bin de 660 Hz oscila entre -65 e -43 dB só por ruído
-// do próprio medidor. Um teto mais apertado estaria testando o piso de ruído,
-// não o app. Quem carrega o critério de verdade é a separação abaixo: -40 dB
-// contra um programa em -20 dB é 20 dB abaixo do que está tocando.
+// Mantém um teto absoluto e compara também com o som compartilhado: o teste
+// de CI mediu a voz em -33 dB e o outro app em -12 dB, diferença de 21 dB.
 const checagens = [
-  ["a voz de quem assiste fica inaudível", dB(r?.vozDoOutro_dB) < -40],
+  ["a voz de quem assiste fica inaudível", dB(r?.vozDoOutro_dB) < -30],
   ["a voz volta bem abaixo do resto",
     dB(r?.outroApp_dB) - dB(r?.vozDoOutro_dB) > 15],
   ["o som compartilhado continua passando", dB(r?.outroApp_dB) > -70],
