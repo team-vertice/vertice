@@ -7,6 +7,7 @@ import { existsSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
+import { electronArgs } from "./electron-args.mjs";
 
 const require = createRequire(import.meta.url);
 const projectRoot = dirname(dirname(fileURLToPath(import.meta.url)));
@@ -149,7 +150,7 @@ const hostResult = JSON.parse(
 );
 console.log("anfitrião:", JSON.stringify(hostResult));
 
-const listener = spawn(electronBinary, [listenerDir], {
+const listener = spawn(electronBinary, electronArgs([listenerDir]), {
   env: { ...env, VERTICE_URL: url, VERTICE_AUDIO_ONLY: "1" },
   detached: true,
   stdio: ["ignore", "pipe", "pipe"],

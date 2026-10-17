@@ -4,11 +4,6 @@ const { app, BrowserWindow, session } = require("electron");
 const { readFileSync } = require("node:fs");
 const { join } = require("node:path");
 
-if (process.env.VERTICE_TEST_NO_SANDBOX === "1") {
-  app.commandLine.appendSwitch("no-sandbox");
-  app.commandLine.appendSwitch("disable-dev-shm-usage");
-}
-
 app.commandLine.appendSwitch("autoplay-policy", "no-user-gesture-required");
 
 app.whenReady().then(async () => {

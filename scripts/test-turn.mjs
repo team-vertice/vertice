@@ -10,6 +10,7 @@ import { spawn } from "node:child_process";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { electronArgs } from "./electron-args.mjs";
 
 const require = createRequire(new URL("../package.json", import.meta.url));
 const projectRoot = dirname(dirname(fileURLToPath(import.meta.url)));
@@ -34,7 +35,7 @@ const servidor = spawn(process.execPath, [join(projectRoot, "server", "server.js
 });
 await new Promise((r) => setTimeout(r, 1500));
 
-const janela = spawn(require("electron"), [join(projectRoot, "scripts", "listener")], {
+const janela = spawn(require("electron"), electronArgs([join(projectRoot, "scripts", "listener")]), {
   env: {
     ...env,
     VERTICE_URL: `http://localhost:${porta}`,

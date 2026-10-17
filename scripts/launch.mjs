@@ -10,6 +10,7 @@ import { createRequire } from "node:module";
 import { existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { electronArgs } from "./electron-args.mjs";
 
 const require = createRequire(import.meta.url);
 const projectRoot = dirname(dirname(fileURLToPath(import.meta.url)));
@@ -54,7 +55,10 @@ const forwarded = process.argv.slice(2);
 const dev = !forwarded.includes("--no-dev");
 if (dev) env.NODE_ENV = env.NODE_ENV || "development";
 
-const args = [projectRoot, ...forwarded.filter((arg) => arg !== "--no-dev")];
+const args = electronArgs([
+  projectRoot,
+  ...forwarded.filter((arg) => arg !== "--no-dev"),
+]);
 if (dev && !args.includes("--dev")) args.push("--dev");
 
 const child = spawn(resolveElectron(), args, { stdio: "inherit", env });
