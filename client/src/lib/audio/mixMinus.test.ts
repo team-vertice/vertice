@@ -57,7 +57,14 @@ function ruido(semente: number) {
  * 1,2 s com pausas de 0,8 s — fala de verdade tem pausa, e era nela que o
  * cancelador esquecia o eco. A música de fundo é um tom contínuo.
  */
-function simular(segundos: number, { atraso_ms = 58.7, ganho = 0.343 } = {}) {
+function simular(
+  segundos: number,
+  {
+    atraso_ms = 58.7,
+    ganho = 0.343,
+    tomReferencia = false,
+  }: { atraso_ms?: number; ganho?: number; tomReferencia?: boolean } = {},
+) {
   const mix = new MixMinus();
   const relatorios: Relatorio[] = [];
   // O mesmo vaivém que protecao.ts faz no app: amostra para o estimador, e o
@@ -77,12 +84,17 @@ function simular(segundos: number, { atraso_ms = 58.7, ganho = 0.343 } = {}) {
       });
   };
 
-  const atraso = Math.round((atraso_ms / 1000) * TAXA);
+  const atrasoExato = (atraso_ms / 1000) * TAXA;
+  const atraso = tomReferencia ? atrasoExato : Math.round(atrasoExato);
   const total = segundos * TAXA;
-  const voz = new Float32Array(total + atraso);
+  const voz = new Float32Array(total + Math.ceil(atraso));
   const sorteio = ruido(7);
   for (let n = 0; n < total; n += 1)
-    voz[n] = n % (2 * TAXA) < 1.2 * TAXA ? 0.2 * sorteio() : 0;
+    voz[n] = tomReferencia
+      ? 0.2 * Math.sin((2 * Math.PI * 880 * n) / TAXA)
+      : n % (2 * TAXA) < 1.2 * TAXA
+        ? 0.2 * sorteio()
+        : 0;
 
   // Energia do eco que entrou contra a do que sobrou na saída. A música é
   // conhecida, então o que sobra é exatamente saída menos música.
@@ -101,7 +113,15 @@ function simular(segundos: number, { atraso_ms = 58.7, ganho = 0.343 } = {}) {
       const n = inicio + i;
       const tom = 0.3 * Math.sin((2 * Math.PI * 440 * n) / TAXA);
       musica[i] = tom;
-      const eco = n >= atraso ? ganho * voz[n - atraso]! : 0;
+      const indiceEco = n - atraso;
+      const baseEco = Math.floor(indiceEco);
+      const fracaoEco = indiceEco - baseEco;
+      const eco =
+        baseEco >= 0
+          ? ganho *
+            (voz[baseEco]! * (1 - fracaoEco) +
+              voz[baseEco + 1]! * fracaoEco)
+          : 0;
       capE[i] = capD[i] = tom + eco;
       refE[i] = refD[i] = voz[n]!;
     }
@@ -142,6 +162,24 @@ describe("mix-minus", () => {
     // energia total dava ~0 dB mesmo cancelando.
     expect(Math.min(...finais.map((r) => r.reducao_dB))).toBeGreaterThanOrEqual(10);
     for (const r of finais) expect(r.atraso_ms).toBeCloseTo(58.7, 0);
+  });
+
+  it("cancela loopback com o atraso observado no Windows", () => {
+    const { relatorios, supressao_dB } = simular(16, { atraso_ms: 147 });
+    const finais = relatorios.slice(-6);
+    expect(supressao_dB).toBeGreaterThan(30);
+    expect(finais.every((r) => r.confiavel)).toBe(true);
+    expect(Math.min(...finais.map((r) => r.reducao_dB))).toBeGreaterThanOrEqual(10);
+    for (const r of finais) expect(r.atraso_ms).toBeCloseTo(147, 0);
+  });
+
+  it("cancela um tom contínuo da chamada sem amplificá-lo", () => {
+    const resultado = simular(8, {
+      atraso_ms: 0.7,
+      ganho: 0.08,
+      tomReferencia: true,
+    });
+    expect(resultado.supressao_dB).toBeGreaterThan(30);
   });
 
   it("não mexe no som dos outros programas", () => {
