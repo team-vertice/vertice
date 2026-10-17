@@ -5,7 +5,7 @@
 //    isso faz `electron .` rodar como Node puro, quebrando com
 //    "does not provide an export named 'BrowserWindow'";
 // 2. quando o binário do Electron não baixou, o erro cru não diz o que fazer.
-import { spawn } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import { createRequire } from "node:module";
 import { existsSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -37,6 +37,16 @@ function resolveElectron() {
 }
 
 const env = { ...process.env };
+if (process.platform === "win32" && !existsSync(join(projectRoot, "desktop", "process-loopback.exe"))) {
+  try {
+    execFileSync(process.execPath, [join(projectRoot, "scripts", "build-process-loopback.mjs")], {
+      cwd: projectRoot,
+      stdio: "inherit",
+    });
+  } catch (error) {
+    console.warn(`[vertice] captura WASAPI por processo indisponível: ${error.message}`);
+  }
+}
 // Sem isso o Electron inicia como Node e nenhuma janela abre.
 delete env.ELECTRON_RUN_AS_NODE;
 
