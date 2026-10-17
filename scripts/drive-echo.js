@@ -116,9 +116,14 @@
   resultado.cancelamentoEficaz = Boolean(
     resultado.relatorio?.confiavel && resultado.relatorio.reducao_dB >= 10,
   );
+  const chamadaDb = Number(resultado.comOAppTocando.proprio ?? -Infinity);
+  const outroAppDb = Number(resultado.comOAppTocando.outro ?? -Infinity);
+  // Ruído residual é avaliado pelo volume e pela diferença para o áudio
+  // compartilhado, como no teste de retorno entre dois participantes.
   resultado.protegido = resultado.modoExclusivo
-    ? Number(resultado.comOAppTocando.proprio ?? -Infinity) < -70
-    : Number(resultado.comOAppTocando.proprio ?? -Infinity) < -70 &&
+    ? chamadaDb < -40 && outroAppDb - chamadaDb > 15
+    : chamadaDb < -40 &&
+      outroAppDb - chamadaDb > 15 &&
       (resultado.cancelamentoEficaz || resultado.ganhoComOAppTocando < 0.05);
   await Promise.all([medidor.fechar(), bruto?.fechar(), referencia?.fechar()]);
 
