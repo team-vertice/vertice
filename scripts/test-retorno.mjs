@@ -114,15 +114,13 @@ const r = linha ? JSON.parse(linha.split("RESULTADO ")[1]) : null;
 console.log("\n" + JSON.stringify(r, null, 2));
 const dB = (v) => (v === null || v === undefined ? -Infinity : v);
 
-// O mesmo critério nos dois modos: o que importa é se dá para ESCUTAR o
-// retorno, não um número arbitrário de separação.
+// Mede o retorno contra a própria voz reproduzida: o nível de outro app varia
+// conforme o dispositivo de áudio e não é uma referência estável.
 //
-// Mantém um teto absoluto e compara também com o som compartilhado: o teste
-// de CI mediu a voz em -33 dB e o outro app em -12 dB, diferença de 21 dB.
 const checagens = [
   ["a voz de quem assiste fica inaudível", dB(r?.vozDoOutro_dB) < -30],
-  ["a voz volta bem abaixo do resto",
-    dB(r?.outroApp_dB) - dB(r?.vozDoOutro_dB) > 15],
+  ["a voz retornada fica bem abaixo da voz reproduzida",
+    dB(r?.vozNaSaida_dB) - dB(r?.vozDoOutro_dB) > 15],
   ["o som compartilhado continua passando", dB(r?.outroApp_dB) > -70],
 ];
 let falhas = 0;

@@ -28,7 +28,11 @@
   const an = analise.createAnalyser();
   an.fftSize = 8192;
   analise.createMediaStreamSource(state.systemAudioStream).connect(an);
+  const referencia = analise.createAnalyser();
+  referencia.fftSize = 8192;
+  playback.master.connect(referencia);
   const espectro = new Float32Array(an.frequencyBinCount);
+  const espectroReferencia = new Float32Array(referencia.frequencyBinCount);
   const porBin = analise.sampleRate / an.fftSize;
   const nivel = (hz) => {
     const c = Math.round(hz / porBin);
@@ -36,15 +40,26 @@
     for (let i = c - 2; i <= c + 2; i += 1) m = Math.max(m, espectro[i]);
     return m;
   };
+  const nivelReferencia = (hz) => {
+    const c = Math.round(hz / porBin);
+    let m = -Infinity;
+    for (let i = c - 2; i <= c + 2; i += 1)
+      m = Math.max(m, espectroReferencia[i]);
+    return m;
+  };
   let vozDoOutro = -Infinity;
+  let vozNaSaida = -Infinity;
   let outroApp = -Infinity;
   for (let i = 0; i < 40; i += 1) {
     await wait(80);
     an.getFloatFrequencyData(espectro);
+    referencia.getFloatFrequencyData(espectroReferencia);
     vozDoOutro = Math.max(vozDoOutro, nivel(660));
+    vozNaSaida = Math.max(vozNaSaida, nivelReferencia(660));
     outroApp = Math.max(outroApp, nivel(440));
   }
   r.vozDoOutro_dB = Number(vozDoOutro.toFixed(1));
+  r.vozNaSaida_dB = Number(vozNaSaida.toFixed(1));
   r.outroApp_dB = Number(outroApp.toFixed(1));
   r.estaDevolvendoAVoz = vozDoOutro > -70;
   r.ganhoDoPortao = duck.gain ? Number(duck.gain.gain.value.toFixed(3)) : null;
