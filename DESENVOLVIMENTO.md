@@ -173,13 +173,20 @@ ganho vem antes do portão, e o medidor lê depois do ganho: o nível que você 
 `pw-link`, **só as aplicações que não são o Vértice**. O áudio do app nunca é
 capturado. É exclusão na origem, e é o melhor caminho: nada a cancelar depois.
 
-**Windows** — o loopback do Electron captura tudo, inclusive o que o próprio app
-está tocando. Daí as duas camadas de `protecao.ts`:
+`desktop/audio-capture.js` seleciona o backend por plataforma. O processo
+principal usa apenas a mesma interface (`start`, `stop`, disponibilidade e
+diagnóstico) para ambos; o Linux permanece em `system-audio.js` e o código
+Windows fica em `windows-system-audio.js`.
 
-1. **Mix-minus** (`client/public/mix-minus.js`, um AudioWorklet): estima atraso
-   e ganho entre o que tocamos e o que foi capturado, e subtrai.
-2. **Portão**: se o mix-minus não estiver reduzindo de verdade, corta o som
-   compartilhado enquanto o app emite som.
+**Windows** — `desktop/process-loopback.cs` usa WASAPI process-loopback em modo
+`EXCLUDE_TARGET_PROCESS_TREE`, excluindo o processo Electron e seus filhos na
+origem. O áudio dos demais aplicativos continua inteiro; não há ducking nem
+mix-minus nessa rota. Requer Windows 10 build 20348 ou posterior. O helper é
+compilado por `pnpm build:process-loopback` e empacotado fora do `asar`. Em
+versões antigas ou se a captura nativa não iniciar, o compartilhamento de tela
+continua sem áudio do sistema e mostra o motivo; não há fallback para loopback
+global nem cancelamento que abaixe os outros sons. O portão fica restrito ao
+fallback Linux sem `pw-link`.
 
 A engrenagem → Transmissão mostra qual modo está valendo.
 
@@ -354,20 +361,13 @@ de mão.
 
 Honestamente, o que está em aberto:
 
-1. **O mix-minus não está cancelando.** Reporta `reducao_dB: 0` nas medições.
-   No loopback do Windows o áudio capturado é cópia digital do que o app tocou,
-   então ganho + atraso deveria cancelar bem — 0 dB aponta para alinhamento
-   errado (estima ~147 ms, alto demais) ou defeito na correlação. Investigar
-   exige um banco de teste em que o **próprio som domine a captura**; o atual
-   mede um cenário onde ele já chega 27 dB abaixo, e por isso não exercita a
-   cancelação.
-2. **Portão versus volume estável.** Enquanto o mix-minus não cancelar, o portão
-   é a única defesa e corta o som compartilhado enquanto alguém fala. Foi relatado
-   como "o volume da transmissão flutua". É uma troca, não um conserto.
-3. **Retorno no Linux.** Relatado, mas não reproduzido: com exclusão na origem
+1. **Fallback em Windows anterior ao build 20348.** Nesses sistemas o WASAPI
+   process-loopback não existe; o app usa loopback do Electron e mix-minus, sem
+   portão. O helper nativo deve ser compilado em Windows com `csc.exe`.
+2. **Retorno no Linux.** Relatado, mas não reproduzido: com exclusão na origem
    nem cancelador nem portão atuam. Se acontecer, a hipótese é a exclusão
    falhando — a engrenagem → Transmissão diz qual modo está valendo.
-4. **Instabilidade ocasional nos testes.** `test:varredura` já deu 2/3 uma vez e
+3. **Instabilidade ocasional nos testes.** `test:varredura` já deu 2/3 uma vez e
    3/3 nas seguintes, sem causa identificada. `test:reconexao` já falhou por o
    segundo cliente não reportar a tempo.
 5. **Layout de celular só verificado pelo navegador.** A janela do Electron tem
