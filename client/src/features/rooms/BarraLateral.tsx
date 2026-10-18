@@ -4,6 +4,7 @@ import { iniciais } from "@/lib/formato";
 import { entrarNaSala } from "@/lib/runtime";
 import { useChamada } from "@/stores/chamada";
 import { version } from "../../../../package.json";
+import { IoSettingsOutline } from "react-icons/io5";
 
 interface Props {
   aoAbrirConta: () => void;
@@ -126,7 +127,7 @@ export function BarraLateral({ aoAbrirConta, aoCriarSala }: Props) {
             data-testid="abrir-conta"
             onClick={aoAbrirConta}
           >
-            ⚙
+            <IoSettingsOutline />
           </button>
         </div>
       </div>
