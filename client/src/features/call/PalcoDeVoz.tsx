@@ -6,6 +6,10 @@ import { useTransmissao } from "@/stores/transmissao";
 import type { ModoDeVisualizacao, Participante } from "@/types/domain";
 import { PreviaLocal } from "@/features/screenshare/PreviaLocal";
 import { VideoRemoto } from "./VideoRemoto";
+import { MicIcon } from "@/components/Icons/mic";
+import { PiScreencastBold } from "react-icons/pi";
+import { PhoneIcon } from "@/components/Icons/phone";
+import { AiOutlineDisconnect } from "react-icons/ai";
 
 interface Props {
   aoAbrirVolume: (peerId: string, nome: string, ancora: DOMRect) => void;
@@ -19,11 +23,11 @@ const modos: { valor: ModoDeVisualizacao; icone: string; rotulo: string }[] = [
 
 const cores = ["avatar-lime", "avatar-coral", "avatar-yellow"];
 
-function descrever(pessoa: Participante): string {
-  if (pessoa.conexao === "failed") return "sem conexão";
-  if (pessoa.surdo) return "sem ouvir ninguém";
-  if (pessoa.compartilhando) return "compartilhando tela";
-  return pessoa.mudo ? "microfone desligado" : "microfone ativo";
+function descrever(pessoa: Partial<Participante>): any {
+  if (pessoa.conexao === "failed") return <AiOutlineDisconnect size="10px" />;
+  if (pessoa.surdo) return <PhoneIcon isMuted={pessoa.surdo} />;
+  if (pessoa.compartilhando) return <PiScreencastBold size="10px" />;
+  return pessoa.mudo ? <MicIcon isMuted={pessoa.mudo} /> : "";
 }
 
 export function PalcoDeVoz({ aoAbrirVolume }: Props) {
@@ -31,6 +35,7 @@ export function PalcoDeVoz({ aoAbrirVolume }: Props) {
   const { transmissoes, modo, definirModo } = useTransmissao();
   const compartilhando = useTransmissao((estado) => estado.compartilhando);
   const mudo = useAudio((estado) => estado.mudo);
+  const surdo = useAudio((estado) => estado.surdo);
   const falando = useQuemFala();
   const volumesDe = useAudio((estado) => estado.volumesDe);
   useAudio((estado) => estado.volumes); // acompanha os ajustes locais
@@ -51,7 +56,11 @@ export function PalcoDeVoz({ aoAbrirVolume }: Props) {
           </h3>
         </div>
         <div className="stage-tools">
-          <div className="view-switch" role="group" aria-label="Modo de visualização">
+          <div
+            className="view-switch"
+            role="group"
+            aria-label="Modo de visualização"
+          >
             {modos.map((item) => (
               <button
                 key={item.valor}
@@ -88,7 +97,11 @@ export function PalcoDeVoz({ aoAbrirVolume }: Props) {
           )}
           <strong className="participant-name">{meuNome} (você)</strong>
           <span className="participant-state">
-            {compartilhando ? "compartilhando tela" : mudo ? "microfone desligado" : "microfone ativo"}
+            <span
+              className={`control-icon ${mudo || surdo ? "is-off" : "is-on"}`}
+            >
+              {descrever({ mudo, compartilhando, surdo })}
+            </span>
           </span>
         </article>
 
@@ -137,21 +150,32 @@ export function PalcoDeVoz({ aoAbrirVolume }: Props) {
               </button>
               <strong className="participant-name">{pessoa.nome}</strong>
               <span className="participant-state">
-                {descrever(pessoa)}
                 {detalhe && ` · ${detalhe}`}
+
+                <span
+                  className={`control-icon ${pessoa.surdo || pessoa.mudo ? "is-off" : "is-on"}`}
+                >
+                  {descrever(pessoa)}
+                </span>
               </span>
             </article>
           );
         })}
       </div>
 
-      <div className="remote-media-grid" aria-live="polite" data-testid="grade-de-transmissoes">
+      <div
+        className="remote-media-grid"
+        aria-live="polite"
+        data-testid="grade-de-transmissoes"
+      >
         <PreviaLocal />
         {transmissoes.map((peerId) => (
           <VideoRemoto
             key={peerId}
             peerId={peerId}
-            nome={participantes.find((p) => p.id === peerId)?.nome ?? "participante"}
+            nome={
+              participantes.find((p) => p.id === peerId)?.nome ?? "participante"
+            }
             aoAbrirVolume={aoAbrirVolume}
           />
         ))}
