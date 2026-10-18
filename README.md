@@ -96,6 +96,15 @@ Os testes abrem janelas de verdade, então precisam de uma sessão gráfica
 (`xvfb-run -a pnpm test` em CI) e, no caso do áudio, de PipeWire ou PulseAudio
 com `paplay` disponível.
 
+### CI e releases
+
+O GitHub Actions executa `pnpm check` e a suíte de testes em pull requests e
+em pushes para `main`. Em pushes para `main` e em tags de versão (`v*`), também
+gera os pacotes Linux e o instalador Windows como artefatos do workflow. Para
+publicar um GitHub Release, crie uma tag que corresponda à versão em
+`package.json` (por exemplo, `v1.4.6`); o release inclui os pacotes Linux e o
+instalador Windows.
+
 Fluxo confortável para mexer no front-end: deixe `pnpm dev:server` rodando em um
 terminal e `pnpm dev:client` em outro, e abra http://localhost:5173 — o Vite
 aplica as mudanças sem recarregar a página. Para mexer no que depende do

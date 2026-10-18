@@ -12,13 +12,17 @@
   await esperar(() => state.peers.size > 0);
   // Espera a mídia do colega chegar: é a sobrevivência DELA que se quer provar,
   // e medir antes de existir daria zero dos dois lados.
-  await esperar(() => ([...state.peers.values()][0]?.trilhas?.length ?? 0) > 0, 80);
+  await esperar(
+    () => ([...state.peers.values()][0]?.remoteStream?.getTracks().length ?? 0) > 0,
+    80,
+  );
   await wait(4000);
 
   const antes = {
     peers: state.peers.size,
     conexao: [...state.peers.values()][0]?.connection?.connectionState,
-    tracks: [...state.peers.values()][0]?.trilhas?.length ?? 0,
+    tracks:
+      [...state.peers.values()][0]?.remoteStream?.getTracks().length ?? 0,
   };
 
   state.socket.close();          // derruba só a sinalização
@@ -35,7 +39,7 @@
       peers: state.peers.size,
       sala: state.room?.code,
       conexao: peer?.connection?.connectionState,
-      tracks: peer?.trilhas?.length ?? 0,
+      tracks: peer?.remoteStream?.getTracks().length ?? 0,
       mesmaConexao: antes.conexao === peer?.connection?.connectionState,
     },
   };

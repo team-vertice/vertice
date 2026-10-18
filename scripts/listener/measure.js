@@ -32,13 +32,19 @@
     // nenhuma, e sem ela o outro lado não teria canal de voz para controlar.
     // (Na malha antiga sobrava uma trilha silenciosa, e os testes contavam com
     // esse artefato.)
-    await acoes.falarTom(660, 0.2);
+    const audioOnly = new URLSearchParams(location.search).has("audio-only");
+    if (!audioOnly) await acoes.falarTom(660, 0.2);
     // E publica um tom como som do sistema: dá ao outro lado um canal de
     // transmissão de verdade para os controles agirem sobre. No navegador não
     // há captura de sistema, então o tom faz esse papel.
-    await acoes.transmitirTomComoSistema(520, 0.25);
+    if (!audioOnly) await acoes.transmitirTomComoSistema(520, 0.25);
 
     const peer = [...state.peers.values()][0];
+    const canaisDeAudio =
+      peer?.connection
+        ?.getTransceivers()
+        .filter((item) => item.receiver.track?.kind === "audio") ?? [];
+    const somDaTela = canaisDeAudio[1]?.receiver.track ?? null;
 
     // Espera as trilhas chegarem pelo SFU antes de medir qualquer coisa.
     await esperar(() => (peer?.trilhas?.length ?? 0) > 0, 120);
@@ -51,7 +57,11 @@
       conexao: peer?.connection?.connectionState ?? null,
       tracksRecebidas: remoto ? remoto.getTracks().map((t) => t.kind) : [],
       trilhasRecebidas: [...(peer?.trilhas ?? [])].sort(),
-      parametros: trilhasRecebidas(),
+      parametros: canaisDeAudio.map((item) => ({
+        tipo: item.receiver.track.kind,
+        estado: item.receiver.track.readyState,
+        mid: item.mid,
+      })),
       painelDeVideo: Boolean(document.querySelector(".remote-media-card")),
     };
 
@@ -60,18 +70,26 @@
     const ctx = playback.context;
     await ctx.resume();
     const medidor = ctx.createAnalyser();
-    medidor.fftSize = 2048;
+    medidor.fftSize = 8192;
     playback.master.connect(medidor);
     const onda = new Float32Array(medidor.fftSize);
+    const espectro = new Float32Array(medidor.frequencyBinCount);
+    const resolucao = ctx.sampleRate / medidor.fftSize;
+    const centroSistema = Math.round(440 / resolucao);
     let pico = 0;
+    let somDoSistema = -Infinity;
     for (let i = 0; i < 60; i += 1) {
       await wait(50);
       medidor.getFloatTimeDomainData(onda);
       for (const v of onda) pico = Math.max(pico, Math.abs(v));
+      medidor.getFloatFrequencyData(espectro);
+      for (let bin = centroSistema - 2; bin <= centroSistema + 2; bin += 1)
+        somDoSistema = Math.max(somDoSistema, espectro[bin]);
     }
     out.canaisMedidos = [...playback.saidas.keys()].map((k) => k.split(":")[1]).sort();
     out.picoRecebido = Number(pico.toFixed(4));
-    out.ouviuOAnfitriao = pico > 0.01;
+    out.somDoSistema_dB = Number(somDoSistema.toFixed(1));
+    out.ouviuOAnfitriao = audioOnly ? somDoSistema > -55 : pico > 0.01;
 
     // A transmissão pode demorar a renderizar: espera o cartão antes de medir.
     await esperar(() => document.querySelector(".remote-media-card"), 40);
@@ -84,11 +102,13 @@
     };
 
     // Estéreo e taxa são parâmetros do codec negociado, não mais remendo de SDP.
-    const somDaTela = trilhasRecebidas().find((t) => t.tipo === "somDaTela");
+    const configuracaoSomDaTela = somDaTela?.getSettings();
     out.audioDaTransmissao = {
-      chegou: Boolean(somDaTela),
-      estereo: somDaTela?.canais === 2,
-      taxa: somDaTela?.taxa ? String(somDaTela.taxa) : null,
+      chegou: Boolean(somDaTela && somDaTela.readyState === "live"),
+      estereo: configuracaoSomDaTela?.channelCount === 2,
+      taxa: configuracaoSomDaTela?.sampleRate
+        ? String(configuracaoSomDaTela.sampleRate)
+        : null,
     };
 
     // O áudio remoto tem que sair SÓ pelo grafo: um <video> com som tocaria a
