@@ -485,6 +485,28 @@ h1 {
   color: var(--faint);
   font-size: 10px;
 }
+
+.participant-state .control-icon {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+}
+
+.participant-state .control-icon svg {
+  width: 16px;
+  height: 16px;
+}
+
+.participant-state .is-on svg {
+  fill: var(--faint);
+  stroke-width: 2;
+}
+
+.participant-state .is-off svg {
+  stroke-width: 2;
+  color: var(--coral);
+}
+
 .remote-media-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
@@ -1433,13 +1455,15 @@ body.tem-transmissao.view-transmissao .participant-grid {
 /* Microfone, fone e ajustes formam um grupo: a engrenagem configura esses
    dois, e a borda torna isso visível. */
 .control-group {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 6px;
-  padding: 5px;
-  border: 1px solid var(--line);
+  padding: 4px;
+  border: 2px solid var(--line);
   border-radius: 100px;
   background: rgba(0, 0, 0, 0.22);
+  top: -5px;
 }
 .control-button.subtle {
   color: var(--muted);
@@ -1603,7 +1627,7 @@ body.tem-transmissao.view-transmissao .remote-media-card {
     padding: 8px 12px;
   }
   .control-button.round {
-    width: 38px;
+    width: 15px;
     height: 38px;
   }
   .control-icon svg {
