@@ -1292,6 +1292,45 @@ body.in-room .voice-stage {
   opacity: 0;
   transition: 0.15s ease;
 }
+.participant-shake {
+  position: absolute;
+  top: 10px;
+  right: 42px; /* ao lado do botão de volume, tudo à direita */
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  color: var(--muted);
+  background: rgba(0, 0, 0, 0.35);
+  opacity: 0;
+  transition: 0.15s ease;
+}
+.participant:hover .participant-shake,
+.participant-shake:focus-visible {
+  opacity: 1;
+}
+.participant-shake:hover {
+  color: var(--lime);
+}
+.shake-all {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  color: var(--muted);
+  background: transparent;
+  font-size: 0.8rem;
+}
+.shake-all:hover:not(:disabled) {
+  color: var(--lime);
+}
+.shake-all:disabled {
+  opacity: 0.4;
+}
 .participant:hover .participant-volume,
 .participant-volume:focus-visible,
 .participant.is-silenced .participant-volume {
