@@ -8,6 +8,7 @@ import { useChamada } from "@/stores/chamada";
 import { useTransmissao } from "@/stores/transmissao";
 import type { AvisoSonoro, Participante, TipoDeCanal } from "@/types/domain";
 import type { MensagemDoServidor, PeerRemoto } from "@/types/signaling";
+import { createScreenShake } from "@/features/screenShake";
 import { tocarAviso } from "./audio/avisos";
 import {
   aplicarVolume,
@@ -158,6 +159,30 @@ function som(evento: AvisoSonoro): void {
   void tocarAviso(evento, avisosSonoros);
 }
 
+// O som é o shaking.mp3, tocado por `som`; o efeito traz só o movimento.
+const tremor = createScreenShake({ sound: false });
+const ESPERA_DO_SHAKE_MS = 3000;
+let ultimoShake = 0;
+
+function tremerATela(): void {
+  if (!useAudio.getState().receberShake) return;
+  const alvo = document.getElementById("raiz");
+  if (alvo) tremor.shake(alvo, { duration: 900, intensity: 14 });
+  // Toca mesmo surdo ou mudo: o objetivo é justamente chamar a atenção de
+  // quem não está ouvindo a chamada. Só a opção das configurações o impede.
+  void tocarAviso("shake", true);
+}
+
+/** Chama a atenção de um participante (ou de todos, sem `peerId`). */
+export function chamarAtencao(peerId?: string): boolean {
+  if (!useChamada.getState().sala) return false;
+  const agora = Date.now();
+  if (agora - ultimoShake < ESPERA_DO_SHAKE_MS) return false;
+  if (!sinalizacao.enviar({ type: "shake", to: peerId })) return false;
+  ultimoShake = agora;
+  return true;
+}
+
 function tratar(mensagem: MensagemDoServidor): void {
   const chamada = useChamada.getState();
 
@@ -268,6 +293,9 @@ function tratar(mensagem: MensagemDoServidor): void {
       chamada.removerParticipante(mensagem.id);
       atualizarTransmissoes();
       som("saiu");
+      return;
+    case "shake":
+      tremerATela();
       return;
     case "signal":
       void pares.tratarSinal(mensagem.from, mensagem.signal);
