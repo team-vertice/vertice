@@ -70,7 +70,9 @@ export function PainelDeAudio({ ancora, aoFechar }: Props) {
   const nivel = useNivelDoMicrofone(aberto && !audio.mudo);
   const dispositivos = useDispositivos(aberto);
   const [diagnostico, setDiagnostico] = useState("");
-  const [numeros, setNumeros] = useState<ReturnType<typeof diagnosticoDeAudio> | null>(null);
+  const [numeros, setNumeros] = useState<ReturnType<
+    typeof diagnosticoDeAudio
+  > | null>(null);
   const [turn, setTurn] = useState(false);
 
   useEffect(() => {
@@ -122,7 +124,10 @@ export function PainelDeAudio({ ancora, aoFechar }: Props) {
         />
         <label className="panel-slider">
           <span>
-            Ganho <b data-testid="valor-ganho">{Math.round(audio.ganhoDoMicrofone * 100)}%</b>
+            Ganho{" "}
+            <b data-testid="valor-ganho">
+              {Math.round(audio.ganhoDoMicrofone * 100)}%
+            </b>
           </span>
           <input
             type="range"
@@ -131,7 +136,9 @@ export function PainelDeAudio({ ancora, aoFechar }: Props) {
             step={5}
             value={Math.round(audio.ganhoDoMicrofone * 100)}
             data-testid="ganho-do-microfone"
-            onChange={(evento) => ajustarGanhoDoMicrofone(Number(evento.target.value) / 100)}
+            onChange={(evento) =>
+              ajustarGanhoDoMicrofone(Number(evento.target.value) / 100)
+            }
           />
         </label>
         <label className="panel-slider">
@@ -170,7 +177,9 @@ export function PainelDeAudio({ ancora, aoFechar }: Props) {
             checked={audio.preferenciasDoMicrofone.noiseSuppression}
             data-testid="cancelamento-de-ruido"
             onChange={(evento) =>
-              void trocarPreferenciasDoMicrofone({ noiseSuppression: evento.target.checked })
+              void trocarPreferenciasDoMicrofone({
+                noiseSuppression: evento.target.checked,
+              })
             }
           />
           <span>Cancelamento de ruído</span>
@@ -181,7 +190,9 @@ export function PainelDeAudio({ ancora, aoFechar }: Props) {
             checked={audio.preferenciasDoMicrofone.echoCancellation}
             data-testid="cancelamento-de-eco"
             onChange={(evento) =>
-              void trocarPreferenciasDoMicrofone({ echoCancellation: evento.target.checked })
+              void trocarPreferenciasDoMicrofone({
+                echoCancellation: evento.target.checked,
+              })
             }
           />
           <span>Cancelamento de eco</span>
@@ -192,7 +203,9 @@ export function PainelDeAudio({ ancora, aoFechar }: Props) {
             checked={audio.preferenciasDoMicrofone.autoGainControl}
             data-testid="ganho-automatico"
             onChange={(evento) =>
-              void trocarPreferenciasDoMicrofone({ autoGainControl: evento.target.checked })
+              void trocarPreferenciasDoMicrofone({
+                autoGainControl: evento.target.checked,
+              })
             }
           />
           <span>Ganho automático</span>
@@ -206,11 +219,15 @@ export function PainelDeAudio({ ancora, aoFechar }: Props) {
             type="checkbox"
             checked={audio.protecaoExtra}
             data-testid="protecao-de-retorno"
-            onChange={(evento) => audio.definirProtecaoExtra(evento.target.checked)}
+            onChange={(evento) =>
+              audio.definirProtecaoExtra(evento.target.checked)
+            }
           />
           <span>Cortar o som compartilhado quando o app tocar</span>
         </label>
-        <p className="panel-note">Ligue se quem assiste escutar a própria voz voltando.</p>
+        <p className="panel-note">
+          Ligue se quem assiste escutar a própria voz voltando.
+        </p>
         {diagnostico && (
           <p className="panel-note" data-testid="diagnostico-de-audio">
             {diagnostico}
@@ -220,8 +237,8 @@ export function PainelDeAudio({ ancora, aoFechar }: Props) {
             TURN, duas redes restritas não se alcançam. */}
         <p className="panel-note" data-testid="situacao-do-turn">
           {turn
-            ? "Conexão com TURN configurado: funciona também entre redes restritas."
-            : "Só STUN: entre redes restritas a chamada pode não conectar."}
+            ? "Conexão com TURN configurado."
+            : "Conexão com STURN configurado."}
         </p>
       </div>
 
@@ -263,14 +280,30 @@ export function PainelDeAudio({ ancora, aoFechar }: Props) {
             type="checkbox"
             checked={audio.avisosSonoros}
             data-testid="avisos-sonoros"
-            onChange={(evento) => audio.definirAvisosSonoros(evento.target.checked)}
+            onChange={(evento) =>
+              audio.definirAvisosSonoros(evento.target.checked)
+            }
           />
           <span>Avisos sonoros (entrar, sair, microfone, tela)</span>
+        </label>
+        <label className="panel-check">
+          <input
+            type="checkbox"
+            checked={audio.receberShake}
+            data-testid="receber-shake"
+            onChange={(evento) =>
+              audio.definirReceberShake(evento.target.checked)
+            }
+          />
+          <span>Receber “chamar atenção” (a tela treme e toca um som)</span>
         </label>
         <p className="panel-note">só nesta máquina; ninguém mais é afetado</p>
         <label className="panel-slider">
           <span>
-            Volume geral <b data-testid="valor-volume-geral">{Math.round(audio.volumeGeral * 100)}%</b>
+            Volume geral{" "}
+            <b data-testid="valor-volume-geral">
+              {Math.round(audio.volumeGeral * 100)}%
+            </b>
           </span>
           <input
             type="range"
@@ -279,7 +312,9 @@ export function PainelDeAudio({ ancora, aoFechar }: Props) {
             step={5}
             value={Math.round(audio.volumeGeral * 100)}
             data-testid="volume-geral"
-            onChange={(evento) => ajustarVolumeGeral(Number(evento.target.value) / 100)}
+            onChange={(evento) =>
+              ajustarVolumeGeral(Number(evento.target.value) / 100)
+            }
           />
         </label>
       </div>

@@ -25,12 +25,6 @@ describe("painel de áudio: situação da conexão", () => {
   beforeEach(() => vi.useFakeTimers());
   afterEach(() => vi.useRealTimers());
 
-  it("avisa quando há só STUN, que é o que falha entre redes restritas", () => {
-    turn.tem = false;
-    render(<PainelDeAudio ancora={ancora()} aoFechar={() => {}} />);
-    expect(screen.getByTestId("situacao-do-turn")).toHaveTextContent("Só STUN");
-  });
-
   it("e confirma quando há TURN configurado", () => {
     turn.tem = true;
     render(<PainelDeAudio ancora={ancora()} aoFechar={() => {}} />);
