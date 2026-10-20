@@ -1723,3 +1723,320 @@ body.tem-transmissao.view-transmissao .remote-media-card {
 .participant.com-problema .participant-state {
   color: var(--coral);
 }
+
+/* ---- efeitos sonoros (painel global) ---- */
+.efeitos-panel {
+  width: min(340px, calc(100vw - 24px));
+}
+.efeitos-topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.efeitos-grade {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  max-height: 240px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-right: 2px;
+}
+.efeito {
+  position: relative;
+}
+.efeito-tocar {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  padding: 10px 6px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  color: var(--ink);
+  background: rgba(255, 255, 255, 0.05);
+}
+.efeito-tocar:hover:not(:disabled) {
+  background: rgba(199, 242, 119, 0.12);
+  border-color: rgba(199, 242, 119, 0.4);
+}
+.efeito-tocar:disabled {
+  opacity: 0.45;
+}
+.efeito-icone {
+  font-size: 22px;
+  line-height: 1;
+}
+.efeito-texto {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11px;
+  color: var(--muted);
+}
+.efeito-remover {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  color: var(--muted);
+  background: rgba(0, 0, 0, 0.45);
+  font-size: 13px;
+  line-height: 1;
+  opacity: 0;
+  transition: 0.15s ease;
+}
+.efeito:hover .efeito-remover,
+.efeito-remover:focus-visible {
+  opacity: 1;
+}
+.efeito-remover:hover {
+  color: var(--coral);
+}
+.efeitos-novo {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.efeitos-icones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.efeitos-icones button {
+  width: 30px;
+  height: 30px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  font-size: 17px;
+  background: rgba(255, 255, 255, 0.05);
+}
+.efeitos-icones button.ativo {
+  border-color: var(--lime);
+}
+.efeitos-linha {
+  display: flex;
+  gap: 8px;
+}
+.efeitos-fim {
+  justify-content: flex-end;
+}
+.efeitos-icone-campo {
+  width: 46px;
+  text-align: center;
+}
+.efeitos-texto-campo {
+  flex: 1;
+  min-width: 0;
+}
+.efeitos-icone-campo,
+.efeitos-texto-campo {
+  padding: 7px 9px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: var(--ink);
+  background: var(--panel-soft, rgba(255, 255, 255, 0.05));
+}
+.efeitos-botao {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 11px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: var(--ink);
+  background: rgba(255, 255, 255, 0.06);
+  font-size: 12px;
+  cursor: pointer;
+}
+.efeitos-botao:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.12);
+}
+.efeitos-botao.gravando {
+  color: var(--coral);
+  border-color: rgba(239, 128, 107, 0.5);
+}
+.efeitos-botao.principal {
+  color: #11140f;
+  background: var(--lime);
+  border-color: transparent;
+}
+.efeitos-botao:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.efeitos-previa {
+  width: 100%;
+  height: 32px;
+}
+.efeitos-erro {
+  margin: 0;
+  color: var(--coral);
+  font-size: 12px;
+}
+.participant-efeito {
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  translate: -50% 0;
+  font-size: 26px;
+  line-height: 1;
+  pointer-events: none;
+  animation: efeito-no-card 3.5s ease-out both;
+}
+@keyframes efeito-no-card {
+  0% {
+    opacity: 0;
+    transform: translateY(8px) scale(0.5);
+  }
+  10% {
+    opacity: 1;
+    transform: translateY(0) scale(1.25);
+  }
+  18% {
+    transform: scale(1);
+  }
+  80% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .participant-efeito {
+    animation-name: none;
+  }
+}
+
+.icone-imagem {
+  display: block;
+  width: 1em;
+  height: 1em;
+  object-fit: cover;
+  border-radius: 22%;
+}
+.efeito-icone.icone-imagem {
+  width: 28px;
+  height: 28px;
+}
+.participant-efeito .icone-imagem {
+  width: 30px;
+  height: 30px;
+}
+.efeitos-icone-campo .icone-imagem {
+  width: 24px;
+  height: 24px;
+  margin: 0 auto;
+}
+
+/* formulário de novo efeito: compacto, para caber ao lado do botão no rodapé */
+.efeitos-campo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.efeitos-rotulo {
+  color: var(--muted);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.efeitos-grande {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 52px;
+  height: 52px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.05);
+  font-size: 28px;
+}
+.efeitos-grande .icone-imagem {
+  width: 36px;
+  height: 36px;
+}
+.efeitos-icones {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 3px;
+  flex: 1;
+}
+.efeitos-icones button {
+  width: auto;
+  height: 24px;
+  font-size: 14px;
+}
+.efeitos-salvar {
+  width: 100%;
+  padding: 9px;
+}
+.efeitos-novo .efeitos-botao,
+.efeitos-novo .efeitos-texto-campo {
+  flex: 1;
+}
+
+/* editor de trecho: forma de onda com janela arrastável */
+.trecho {
+  position: relative;
+  height: 64px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.25);
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+}
+.trecho-onda {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.trecho-janela {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-inline: 2px solid var(--lime);
+  background: rgba(199, 242, 119, 0.08);
+  cursor: grab;
+}
+.trecho-janela:active {
+  cursor: grabbing;
+}
+.trecho-alca {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 14px;
+  cursor: ew-resize;
+}
+.trecho-alca.inicio {
+  left: -8px;
+}
+.trecho-alca.fim {
+  right: -8px;
+}
+.trecho-alca::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 4px;
+  height: 22px;
+  translate: -50% -50%;
+  border-radius: 3px;
+  background: var(--lime);
+}
+.trecho-alca:focus-visible {
+  outline: 2px solid var(--lime);
+  outline-offset: -2px;
+}
+.efeitos-trecho-info {
+  color: var(--muted);
+  font-size: 12px;
+}
