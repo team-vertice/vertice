@@ -61,6 +61,9 @@ interface EstadoDoChat {
   posicao: number;
   /** Chat numa janela própria, fora do app. */
   destacado: boolean;
+  /** Conversando no chat de uma sala sem estar na chamada dela. */
+  deFora: boolean;
+  espiarSala: (sala: string) => void;
   /** Mensagem cuja imagem está aberta no visualizador. */
   imagemAberta: string | null;
   abrirImagem: (id: string | null) => void;
@@ -120,7 +123,25 @@ export const useChat = create<EstadoDoChat>((set) => ({
   ...lerPosicao(),
   destacado: false,
   imagemAberta: null,
+  deFora: false,
   abrirImagem: (imagemAberta) => set({ imagemAberta }),
+
+  // A gaveta passa a mostrar a sala espiada; `aberto` porque quem pediu quer ver.
+  espiarSala: (sala) =>
+    set({
+      sala,
+      deFora: true,
+      aberto: true,
+      aba: "mensagens",
+      imagemAberta: null,
+      mensagens: [],
+      fixados: [],
+      temMais: false,
+      carregando: true,
+      pendentes: [],
+      naoLidas: 0,
+      aviso: null,
+    }),
 
   posicionar: (lado, posicao) => {
     const escolha = { lado, posicao: prender(posicao) };
@@ -143,6 +164,7 @@ export const useChat = create<EstadoDoChat>((set) => ({
   entrarNaSala: (sala) =>
     set((estado) => ({
       sala,
+      deFora: false,
       // Fora de sala não há chat — nem na janela destacada.
       destacado: sala ? estado.destacado : false,
       imagemAberta: null,
