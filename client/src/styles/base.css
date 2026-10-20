@@ -216,11 +216,11 @@ button {
   background: rgba(199, 242, 119, 0.09);
   font-size: 17px;
 }
-.room-button:nth-child(2) .room-glyph {
+.room-item:nth-child(2) .room-glyph {
   color: var(--coral);
   background: rgba(239, 128, 107, 0.1);
 }
-.room-button:nth-child(3) .room-glyph {
+.room-item:nth-child(3) .room-glyph {
   color: var(--yellow);
   background: rgba(240, 198, 116, 0.1);
 }
