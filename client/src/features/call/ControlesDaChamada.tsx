@@ -11,11 +11,14 @@ import {
 import { useAudio } from "@/stores/audio";
 import { useChamada } from "@/stores/chamada";
 import { useTransmissao } from "@/stores/transmissao";
+import { GiMusicalNotes } from "react-icons/gi";
 import { IoSettingsOutline } from "react-icons/io5";
 
 interface Props {
   ajustesAbertos: boolean;
   aoAlternarAjustes: (ancora: DOMRect) => void;
+  efeitosAbertos?: boolean;
+  aoAlternarEfeitos?: (ancora: DOMRect) => void;
 }
 
 const situacoes = {
@@ -28,6 +31,8 @@ const situacoes = {
 export function ControlesDaChamada({
   ajustesAbertos,
   aoAlternarAjustes,
+  efeitosAbertos = false,
+  aoAlternarEfeitos,
 }: Props) {
   const { mudo, surdo } = useAudio();
   const { situacao, sala } = useChamada();
@@ -61,6 +66,20 @@ export function ControlesDaChamada({
       </div>
 
       <div className="control-actions">
+        {aoAlternarEfeitos && (
+          <button
+            className="control-button round subtle"
+            title="Efeitos sonoros"
+            aria-label="Efeitos sonoros"
+            aria-expanded={efeitosAbertos}
+            data-testid="botao-efeitos"
+            onClick={(evento) =>
+              aoAlternarEfeitos(evento.currentTarget.getBoundingClientRect())
+            }
+          >
+            <GiMusicalNotes size="18px" />
+          </button>
+        )}
         <div className="control-group">
           <button
             className={`control-button round ${mudo ? "is-off" : ""}`}
@@ -74,6 +93,7 @@ export function ControlesDaChamada({
               <MicIcon isMuted={mudo} />
             </span>
           </button>
+
           <button
             className={`control-button round ${surdo ? "is-off" : ""}`}
             title={surdo ? "Voltar a ouvir" : "Silenciar tudo"}
