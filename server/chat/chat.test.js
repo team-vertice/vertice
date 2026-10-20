@@ -14,12 +14,15 @@ const DIA = 24 * 60 * 60 * 1000;
 /** Salas em memória: sockets são objetos que guardam o que receberam. */
 function salasFalsas() {
   const salas = new Map();
+  const protegidas = new Set();
+  const visitantes = new Set();
   const porta = {
+    salaProtegida: (codigo) => protegidas.has(codigo),
     salaDe: (socket) => socket.sala ?? null,
     membros: (codigo) => [...(salas.get(codigo) ?? [])],
     enviar: (socket, mensagem) => socket.caixa.push(mensagem),
     socketPorToken: (token) =>
-      [...salas.values()].flatMap((s) => [...s]).find((s) => s.token === token) ?? null,
+      [...salas.values(), visitantes].flatMap((s) => [...s]).find((s) => s.token === token) ?? null,
     salasExistentes: () => [...salas.keys()],
   };
   const entrar = (nome, sala) => {
@@ -28,7 +31,13 @@ function salasFalsas() {
     salas.get(sala).add(socket);
     return socket;
   };
-  return { porta, entrar, salas };
+  // Quem não entrou em sala nenhuma, mas está conectado e com nome.
+  const visitante = (nome) => {
+    const socket = { name: nome, sala: null, token: `token-${nome}`, caixa: [] };
+    visitantes.add(socket);
+    return socket;
+  };
+  return { porta, entrar, salas, protegidas, visitante };
 }
 
 const ultima = (socket, tipo) =>
@@ -187,6 +196,152 @@ describe("prévias de links", () => {
     await chat.aoMensagem(ana, { type: "chat:enviar", texto: "https://exemplo.com" });
     await new Promise((r) => setTimeout(r, 50));
     assert.equal(ultima(ana, "chat:previa"), undefined);
+  });
+});
+
+describe("conversar pelo chat sem entrar na chamada", () => {
+  it("quem está de fora lê o histórico de uma sala sem senha", async () => {
+    const { chat, entrar, visitante } = await montar();
+    const ana = entrar("ana", "PATIO");
+    await chat.aoMensagem(ana, { type: "chat:enviar", texto: "oi para quem chegar" });
+    const fora = visitante("caio");
+
+    await chat.aoMensagem(fora, { type: "chat:espiar", sala: "patio" });
+
+    const historico = ultima(fora, "chat:historico");
+    assert.equal(historico.sala, "PATIO");
+    assert.deepEqual(historico.mensagens.map((m) => m.texto), ["oi para quem chegar"]);
+  });
+
+  it("e recebe, ao vivo, o que for dito depois", async () => {
+    const { chat, entrar, visitante } = await montar();
+    const ana = entrar("ana", "PATIO");
+    const fora = visitante("caio");
+    await chat.aoMensagem(fora, { type: "chat:espiar", sala: "PATIO" });
+
+    await chat.aoMensagem(ana, { type: "chat:enviar", texto: "agora sim" });
+
+    assert.equal(ultima(fora, "chat:mensagem").mensagem.texto, "agora sim");
+  });
+
+  it("sala com senha: recusa, como está hoje — nada vaza", async () => {
+    const { chat, entrar, visitante, protegidas } = await montar();
+    const ana = entrar("ana", "COFRE");
+    protegidas.add("COFRE");
+    await chat.aoMensagem(ana, { type: "chat:enviar", texto: "segredo" });
+    const fora = visitante("caio");
+
+    await chat.aoMensagem(fora, { type: "chat:espiar", sala: "COFRE" });
+    await chat.aoMensagem(ana, { type: "chat:enviar", texto: "outro segredo" });
+
+    assert.ok(ultima(fora, "chat:erro"));
+    assert.equal(ultima(fora, "chat:historico"), undefined);
+    assert.equal(ultima(fora, "chat:mensagem"), undefined);
+  });
+
+  it("sala que não existe: recusa", async () => {
+    const { chat, visitante } = await montar();
+    const fora = visitante("caio");
+    await chat.aoMensagem(fora, { type: "chat:espiar", sala: "NADA" });
+    assert.ok(ultima(fora, "chat:erro"));
+  });
+
+  it("de fora também escreve: todos da sala, e quem lê de fora, recebem", async () => {
+    const { chat, entrar, visitante } = await montar();
+    const ana = entrar("ana", "PATIO");
+    const fora = visitante("caio");
+    const outro = visitante("duda");
+    await chat.aoMensagem(fora, { type: "chat:espiar", sala: "PATIO" });
+    await chat.aoMensagem(outro, { type: "chat:espiar", sala: "PATIO" });
+
+    await chat.aoMensagem(fora, { type: "chat:enviar", texto: "oi, falando de fora", idLocal: "l9" });
+
+    const dentro = ultima(ana, "chat:mensagem");
+    assert.equal(dentro.mensagem.texto, "oi, falando de fora");
+    assert.equal(dentro.mensagem.autor, "caio");
+    assert.equal(ultima(fora, "chat:mensagem").idLocal, "l9", "quem mandou reconhece o seu id local");
+    assert.equal(ultima(outro, "chat:mensagem").mensagem.texto, "oi, falando de fora");
+    assert.equal(ultima(outro, "chat:mensagem").idLocal, undefined);
+  });
+
+  it("de fora fixa e apaga a própria mensagem — e não a dos outros", async () => {
+    const { chat, entrar, visitante } = await montar();
+    const ana = entrar("ana", "PATIO");
+    const fora = visitante("caio");
+    await chat.aoMensagem(fora, { type: "chat:espiar", sala: "PATIO" });
+    await chat.aoMensagem(ana, { type: "chat:enviar", texto: "da ana" });
+    const daAna = ultima(ana, "chat:mensagem").mensagem.id;
+    await chat.aoMensagem(fora, { type: "chat:enviar", texto: "do caio" });
+    const doCaio = ultima(fora, "chat:mensagem").mensagem.id;
+
+    await chat.aoMensagem(fora, { type: "chat:fixar", id: daAna, fixar: true });
+    assert.ok(ultima(ana, "chat:fixacao"), "qualquer um na sala pode fixar");
+    await chat.aoMensagem(fora, { type: "chat:apagar", id: daAna });
+    assert.ok(ultima(fora, "chat:erro"), "apagar só a própria");
+    await chat.aoMensagem(fora, { type: "chat:apagar", id: doCaio });
+    assert.equal(ultima(ana, "chat:excluida").mensagem.id, doCaio);
+  });
+
+  it("de fora sobe arquivo e voz pela mesma rota de arquivos", async () => {
+    const { chat, entrar, visitante } = await montar();
+    const ana = entrar("ana", "PATIO");
+    const fora = visitante("caio");
+    await chat.aoMensagem(fora, { type: "chat:espiar", sala: "PATIO" });
+    const servidor = await subir(chat);
+    await enviarArquivo(servidor, fora, "foto.png", "image/png", Buffer.from("png"));
+    assert.equal(ultima(ana, "chat:mensagem").mensagem.autor, "caio");
+    assert.equal(ultima(ana, "chat:mensagem").mensagem.arquivo.nome, "foto.png");
+    fechar(servidor);
+  });
+
+  it("sem espiar nem estar na sala, continua sem escrever", async () => {
+    const { chat, entrar, visitante } = await montar();
+    entrar("ana", "PATIO");
+    const solto = visitante("caio");
+    await chat.aoMensagem(solto, { type: "chat:enviar", texto: "intruso" });
+    assert.ok(ultima(solto, "chat:erro"));
+  });
+
+  it("pedir o histórico de uma sala que não está espiando é recusado", async () => {
+    const { chat, entrar, visitante } = await montar();
+    entrar("ana", "PATIO");
+    const fora = visitante("caio");
+    await chat.aoMensagem(fora, { type: "chat:historico", sala: "PATIO" });
+    assert.ok(ultima(fora, "chat:erro"));
+    assert.equal(ultima(fora, "chat:historico"), undefined);
+  });
+
+  it("parar de espiar, desconectar ou entrar na sala encerra a leitura de fora", async () => {
+    const { chat, entrar, visitante } = await montar();
+    const ana = entrar("ana", "PATIO");
+    const a = visitante("a");
+    const b = visitante("b");
+    const c = visitante("c");
+    for (const f of [a, b, c]) await chat.aoMensagem(f, { type: "chat:espiar", sala: "PATIO" });
+
+    await chat.aoMensagem(a, { type: "chat:parar-de-espiar" });
+    chat.aoDesconectar(b);
+    c.sala = "PATIO"; // entrou na sala: o pedido de histórico dela, sem `sala`, encerra o espiar
+    await chat.aoMensagem(c, { type: "chat:historico" });
+    for (const f of [a, b, c]) f.caixa.length = 0;
+    await chat.aoMensagem(ana, { type: "chat:enviar", texto: "depois" });
+
+    assert.equal(ultima(a, "chat:mensagem"), undefined);
+    assert.equal(ultima(b, "chat:mensagem"), undefined);
+    assert.equal(ultima(c, "chat:mensagem"), undefined, "c não está mais na lista de fora (e o fake não o põe nos membros)");
+  });
+
+  it("fixar e excluir de quem está dentro também chegam a quem espia", async () => {
+    const { chat, entrar, visitante } = await montar();
+    const ana = entrar("ana", "PATIO");
+    const fora = visitante("caio");
+    await chat.aoMensagem(fora, { type: "chat:espiar", sala: "PATIO" });
+    await chat.aoMensagem(ana, { type: "chat:enviar", texto: "x" });
+    const id = ultima(ana, "chat:mensagem").mensagem.id;
+    await chat.aoMensagem(ana, { type: "chat:fixar", id, fixar: true });
+    assert.ok(ultima(fora, "chat:fixacao"));
+    await chat.aoMensagem(ana, { type: "chat:apagar", id });
+    assert.ok(ultima(fora, "chat:excluida"));
   });
 });
 
