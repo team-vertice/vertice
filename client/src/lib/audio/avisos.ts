@@ -14,6 +14,7 @@ const ARQUIVOS: Record<AvisoSonoro, string[]> = {
   microfone: ["mute", "unmute"],
   surdez: ["deafen", "daefen", "undeafen"],
   tela: ["share-screen", "screen-share", "share"],
+  shake: ["shaking"],
 };
 
 const soundsName: { [key: string]: string } = {
@@ -22,6 +23,7 @@ const soundsName: { [key: string]: string } = {
   disconnect: "disconnect.wav",
   mute: "mute.mp3",
   "share-screen": "share-screen.mp3",
+  shaking: "shaking.mp3",
 };
 
 const cache = new Map<string, AudioBuffer | null>();
