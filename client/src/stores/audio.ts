@@ -74,6 +74,8 @@ interface EstadoDoAudio {
   /** Volumes guardados por NOME: o id muda a cada conexão. */
   volumes: Record<string, VolumesDoParticipante>;
   avisosSonoros: boolean;
+  /** Aceitar o "chamar atenção" (tela treme e toca som) vindo de outros. */
+  receberShake: boolean;
   protecaoExtra: boolean;
   /** deviceId escolhido; vazio é o padrão do sistema. */
   microfoneId: string;
@@ -88,6 +90,7 @@ interface EstadoDoAudio {
   volumesDe: (nome: string) => VolumesDoParticipante;
   ajustarVolume: (nome: string, mudanca: Partial<VolumesDoParticipante>) => void;
   definirAvisosSonoros: (ativo: boolean) => void;
+  definirReceberShake: (ativo: boolean) => void;
   definirProtecaoExtra: (ativo: boolean) => void;
   definirMicrofoneId: (id: string) => void;
   definirSaidaId: (id: string) => void;
@@ -108,6 +111,7 @@ export const useAudio = create<EstadoDoAudio>((set, get) => ({
     {},
   ),
   avisosSonoros: localStorage.getItem(ARMAZENAMENTO.avisosSonoros) !== "0",
+  receberShake: localStorage.getItem(ARMAZENAMENTO.receberShake) !== "0",
   protecaoExtra: localStorage.getItem(ARMAZENAMENTO.protecaoDeRetorno) === "1",
   microfoneId: lerTexto(ARMAZENAMENTO.microfoneId),
   saidaId: lerTexto(ARMAZENAMENTO.saidaId),
@@ -151,6 +155,10 @@ export const useAudio = create<EstadoDoAudio>((set, get) => ({
   definirAvisosSonoros: (avisosSonoros) => {
     guardar(ARMAZENAMENTO.avisosSonoros, avisosSonoros ? "1" : "0");
     set({ avisosSonoros });
+  },
+  definirReceberShake: (receberShake) => {
+    guardar(ARMAZENAMENTO.receberShake, receberShake ? "1" : "0");
+    set({ receberShake });
   },
   definirProtecaoExtra: (protecaoExtra) => {
     guardar(ARMAZENAMENTO.protecaoDeRetorno, protecaoExtra ? "1" : "0");
