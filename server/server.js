@@ -12,6 +12,7 @@ import {
 } from "node:crypto";
 import { WebSocketServer } from "ws";
 import { criarChat } from "./chat/index.js";
+import { criarEfeitos } from "./efeitos/index.js";
 import { criarAdmin } from "./admin/admin.js";
 import { criarInstaladores } from "./admin/instaladores.js";
 import { abrirPersistencia } from "./admin/persistencia.js";
@@ -199,6 +200,23 @@ const portaDasSalas = {
   salasExistentes: () => [...rooms.keys()],
   salaProtegida: (codigo) => Boolean(rooms.get(codigo)?.senha),
 };
+
+// Painel global de efeitos sonoros (server/efeitos/). Sem ele, o resto segue.
+let efeitos = null;
+
+async function iniciarEfeitos({ dados } = {}) {
+  if (efeitos) return;
+  try {
+    efeitos = await criarEfeitos({
+      salas: portaDasSalas,
+      todos: () => [...sockets.values()].filter((socket) => socket.name),
+      dados: pastaDeDados(dados),
+      databaseUrl: process.env.DATABASE_URL || undefined,
+    });
+  } catch (erro) {
+    console.error("Efeitos indisponíveis; a voz segue sem eles:", erro.message);
+  }
+}
 
 function lerDias(bruto) {
   const dias = Number(bruto);
@@ -600,6 +618,19 @@ const requestHandler = async (request, response) => {
     if (chat && (await chat.aoHttp(request, response))) return;
     return response.writeHead(chat ? 404 : 503).end();
   }
+  if (request.url?.startsWith("/efeitos")) {
+    if (efeitos) {
+      try {
+        if (await efeitos.aoHttp(request, response)) return;
+      } catch (erro) {
+        console.error("[efeitos]", erro);
+        if (!response.headersSent) response.writeHead(500).end();
+        else response.destroy();
+        return;
+      }
+    }
+    return response.writeHead(efeitos ? 404 : 503).end();
+  }
   const requestPath = new URL(request.url, `http://${request.headers.host}`)
     .pathname;
   if (requestPath === "/api/downloads") {
@@ -873,6 +904,17 @@ function handleClientMessage(socket, message) {
       registro.info("chat", message.type, { sala: socket.roomCode, autor: socket.name });
       return void chat.aoMensagem(socket, message);
     }
+    if (typeof message.type === "string" && message.type.startsWith("efeito:")) {
+      if (!efeitos)
+        return send(socket, {
+          type: "error",
+          message: "Os efeitos não estão disponíveis neste servidor.",
+        });
+      return void efeitos.aoMensagem(socket, message).catch((erro) => {
+        console.error("[efeitos]", erro);
+        send(socket, { type: "error", message: "Os efeitos falharam; tente de novo." });
+      });
+    }
     if (message.type === "create-room")
       return createRoom(socket, message.code, message.password);
     if (message.type === "join-room")
@@ -1006,6 +1048,7 @@ export async function startVerticeServer({
 } = {}) {
   await iniciarRegistro(opcoesDoChat?.dados);
   await iniciarChat(opcoesDoChat);
+  await iniciarEfeitos(opcoesDoChat);
   const { server, websocket, protocol, batimento } = createVerticeServer();
   const admin = await abrirAdmin();
   return new Promise((resolve, reject) => {
@@ -1037,6 +1080,8 @@ export async function startVerticeServer({
               server.close(async () => {
                 await chat?.encerrar();
                 chat = null;
+                await efeitos?.encerrar();
+                efeitos = null;
                 clearInterval(podaDosLogs);
                 await registro.esvaziar();
                 await persistenciaDoPainel?.encerrar();
