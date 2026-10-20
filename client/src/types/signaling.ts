@@ -1,6 +1,7 @@
 // Contratos da sinalização. União discriminada de propósito: deixar de tratar
 // uma mensagem passa a ser erro de compilação, e foi exatamente aí (mensagem
 // inesperada, estado divergente) que nasceram vários bugs do cliente anterior.
+import type { Efeito } from "./domain";
 import type {
   MensagemDoChatParaOServidor,
   MensagemDoChatVindaDoServidor,
@@ -76,6 +77,10 @@ export type MensagemDoServidor =
   | { type: "peer-updated"; peer: PeerRemoto }
   | { type: "peer-left"; id: string }
   | { type: "shake"; from: string }
+  | { type: "efeito:lista"; efeitos: Efeito[] }
+  | { type: "efeito:novo"; efeito: Efeito }
+  | { type: "efeito:removido"; id: string }
+  | { type: "efeito:tocou"; from: string; id: string; icone: string; texto: string }
   | { type: "signal"; from: string; signal: SinalWebRTC }
   | { type: "ping" }
   | { type: "error"; message: string }
@@ -98,5 +103,8 @@ export type MensagemDoCliente =
     }
   | { type: "signal"; to: string; signal: SinalWebRTC }
   | { type: "shake"; to?: string }
+  | { type: "efeito:listar" }
+  | { type: "efeito:tocar"; id: string }
+  | { type: "efeito:remover"; id: string }
   | { type: "pong" }
   | MensagemDoChatParaOServidor;
