@@ -75,6 +75,7 @@ export type MensagemDoServidor =
   | { type: "peer-joined"; peer: PeerRemoto }
   | { type: "peer-updated"; peer: PeerRemoto }
   | { type: "peer-left"; id: string }
+  | { type: "shake"; from: string }
   | { type: "signal"; from: string; signal: SinalWebRTC }
   | { type: "ping" }
   | { type: "error"; message: string }
@@ -96,5 +97,6 @@ export type MensagemDoCliente =
       deafened: boolean;
     }
   | { type: "signal"; to: string; signal: SinalWebRTC }
+  | { type: "shake"; to?: string }
   | { type: "pong" }
   | MensagemDoChatParaOServidor;
