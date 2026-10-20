@@ -49,4 +49,4 @@ export interface SaidaDeAudio {
   isDefault: boolean;
 }
 
-export type AvisoSonoro = "entrou" | "saiu" | "microfone" | "surdez" | "tela";
+export type AvisoSonoro = "entrou" | "saiu" | "microfone" | "surdez" | "tela" | "shake";
