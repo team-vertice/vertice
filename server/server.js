@@ -197,6 +197,7 @@ const portaDasSalas = {
   socketPorToken: (token) =>
     [...sockets.values()].find((socket) => socket.token === token) ?? null,
   salasExistentes: () => [...rooms.keys()],
+  salaProtegida: (codigo) => Boolean(rooms.get(codigo)?.senha),
 };
 
 function lerDias(bruto) {
@@ -365,6 +366,18 @@ function roomList() {
       count: members.size,
       // Só o fato de ter senha é público; a senha em si nunca sai do servidor.
       protegida: Boolean(senha),
+      // Quem está na sala, para a barra lateral — menos nas salas com senha:
+      // ali só a quantidade é pública, como sempre foi.
+      participantes: senha
+        ? []
+        : [...members.values()].map(({ id, name, account, muted, screenSharing, deafened }) => ({
+            id,
+            name,
+            account: Boolean(account),
+            muted: Boolean(muted),
+            screenSharing: Boolean(screenSharing),
+            deafened: Boolean(deafened),
+          })),
     }),
   );
 }
@@ -727,6 +740,7 @@ function handleConnection(socket, pedido) {
       ip: socket.ip,
     });
     sockets.delete(socket.id);
+    chat?.aoDesconectar(socket);
     // Guarda a vaga: quem cair e voltar em seguida retoma a mesma identidade.
     if (socket.name && socket.roomCode) {
       const token = socket.token;
@@ -869,10 +883,13 @@ function handleClientMessage(socket, message) {
         screenSharing: Boolean(message.screenSharing),
         deafened: Boolean(message.deafened),
       };
-      return updateMember(socket, {
+      updateMember(socket, {
         ...socket.presence,
         name: socket.name,
       });
+      // A barra lateral mostra o estado de cada participante de todas as salas.
+      announceRooms();
+      return;
     }
     if (message.type === "signal") {
       // Fora de uma sala `roomCode` é null nos dois lados, e `null === null`
