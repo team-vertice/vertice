@@ -1,21 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { Icone } from "@/components/Icone";
-import { capturarDispositivo } from "@/lib/audio/microfone";
+import { abrirMicrofone } from "@/lib/audio/gravacaoDoMicrofone";
 import { enviarArquivo, enviarTexto } from "@/lib/chat/cliente";
 import { comecarGravacao, type Gravacao } from "@/lib/chat/gravador";
 import { blocoDeCodigoAberto } from "@/lib/chat/markdown";
-import { useAudio } from "@/stores/audio";
-
-/** A gravação usa o mesmo microfone escolhido no painel de áudio. */
-async function abrirMicrofone(): Promise<MediaStream> {
-  const { preferenciasDoMicrofone, microfoneId } = useAudio.getState();
-  const { fluxo } = await capturarDispositivo(
-    (restricoes) => navigator.mediaDevices.getUserMedia({ audio: restricoes }),
-    preferenciasDoMicrofone,
-    microfoneId,
-  );
-  return fluxo;
-}
 
 const extensaoDe = (mime: string) => (mime.includes("ogg") ? "ogg" : "webm");
 
