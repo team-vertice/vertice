@@ -6,6 +6,16 @@ import type {
   MensagemDoChatVindaDoServidor,
 } from "./chat";
 
+/** Quem está numa sala, como a barra lateral mostra. */
+export interface ParticipanteDaLista {
+  id: string;
+  name: string;
+  account: boolean;
+  muted: boolean;
+  screenSharing: boolean;
+  deafened: boolean;
+}
+
 export interface SalaResumo {
   code: string;
   name: string;
@@ -14,6 +24,8 @@ export interface SalaResumo {
   count: number;
   /** Só isto é público; a senha nunca sai do servidor. */
   protegida?: boolean;
+  /** Vazio nas salas com senha: ali só a quantidade é pública. */
+  participantes?: ParticipanteDaLista[];
 }
 
 export interface Sala {
