@@ -50,3 +50,13 @@ export interface SaidaDeAudio {
 }
 
 export type AvisoSonoro = "entrou" | "saiu" | "microfone" | "surdez" | "tela" | "shake";
+
+/** Um efeito do painel global: ícone, texto e um áudio curto guardado no servidor. */
+export interface Efeito {
+  id: string;
+  texto: string;
+  icone: string;
+  autor: string;
+  mime: string;
+  criadoEm: number;
+}
