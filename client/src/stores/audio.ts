@@ -76,6 +76,8 @@ interface EstadoDoAudio {
   avisosSonoros: boolean;
   /** Aceitar o "chamar atenção" (tela treme e toca som) vindo de outros. */
   receberShake: boolean;
+  /** Volume local dos efeitos do painel (o que eu ouço, meu e dos outros). */
+  volumeDosEfeitos: number;
   protecaoExtra: boolean;
   /** deviceId escolhido; vazio é o padrão do sistema. */
   microfoneId: string;
@@ -91,6 +93,7 @@ interface EstadoDoAudio {
   ajustarVolume: (nome: string, mudanca: Partial<VolumesDoParticipante>) => void;
   definirAvisosSonoros: (ativo: boolean) => void;
   definirReceberShake: (ativo: boolean) => void;
+  definirVolumeDosEfeitos: (valor: number) => void;
   definirProtecaoExtra: (ativo: boolean) => void;
   definirMicrofoneId: (id: string) => void;
   definirSaidaId: (id: string) => void;
@@ -111,6 +114,7 @@ export const useAudio = create<EstadoDoAudio>((set, get) => ({
     {},
   ),
   avisosSonoros: localStorage.getItem(ARMAZENAMENTO.avisosSonoros) !== "0",
+  volumeDosEfeitos: lerNumero(ARMAZENAMENTO.volumeDosEfeitos, 1),
   receberShake: localStorage.getItem(ARMAZENAMENTO.receberShake) !== "0",
   protecaoExtra: localStorage.getItem(ARMAZENAMENTO.protecaoDeRetorno) === "1",
   microfoneId: lerTexto(ARMAZENAMENTO.microfoneId),
@@ -155,6 +159,11 @@ export const useAudio = create<EstadoDoAudio>((set, get) => ({
   definirAvisosSonoros: (avisosSonoros) => {
     guardar(ARMAZENAMENTO.avisosSonoros, avisosSonoros ? "1" : "0");
     set({ avisosSonoros });
+  },
+  definirVolumeDosEfeitos: (valor) => {
+    const volumeDosEfeitos = Math.min(2, Math.max(0, valor));
+    guardar(ARMAZENAMENTO.volumeDosEfeitos, String(volumeDosEfeitos));
+    set({ volumeDosEfeitos });
   },
   definirReceberShake: (receberShake) => {
     guardar(ARMAZENAMENTO.receberShake, receberShake ? "1" : "0");
