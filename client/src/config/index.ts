@@ -76,6 +76,7 @@ export const ARMAZENAMENTO = {
   protecaoDeRetorno: "vertice-protecao-retorno",
   avisosSonoros: "vertice-avisos-sonoros",
   receberShake: "vertice-receber-shake",
+  volumeDosEfeitos: "vertice-volume-dos-efeitos",
   microfoneId: "vertice-dispositivo-microfone",
   saidaId: "vertice-dispositivo-saida",
   chatPosicao: "vertice-chat-posicao",
