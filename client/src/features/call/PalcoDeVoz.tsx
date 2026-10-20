@@ -10,6 +10,8 @@ import { MicIcon } from "@/components/Icons/mic";
 import { PiScreencastBold } from "react-icons/pi";
 import { PhoneIcon } from "@/components/Icons/phone";
 import { AiOutlineDisconnect } from "react-icons/ai";
+import { PiVibrate } from "react-icons/pi";
+import { chamarAtencao } from "@/lib/runtime";
 
 interface Props {
   aoAbrirVolume: (peerId: string, nome: string, ancora: DOMRect) => void;
@@ -75,6 +77,17 @@ export function PalcoDeVoz({ aoAbrirVolume }: Props) {
               </button>
             ))}
           </div>
+          <button
+            type="button"
+            className="shake-all"
+            title="Chamar a atenção de todos"
+            aria-label="Chamar a atenção de todos"
+            data-testid="chamar-atencao-todos"
+            disabled={participantes.length === 0}
+            onClick={() => chamarAtencao()}
+          >
+            <PiVibrate size="16px" /> chamar todos
+          </button>
           <span className="live-pill">
             <i /> ao vivo
           </span>
@@ -147,6 +160,16 @@ export function PalcoDeVoz({ aoAbrirVolume }: Props) {
                 }
               >
                 {ajustes.silenciado ? "⊘" : "◍"}
+              </button>
+              <button
+                type="button"
+                className="participant-shake"
+                title={`Chamar a atenção de ${pessoa.nome}`}
+                aria-label={`Chamar a atenção de ${pessoa.nome}`}
+                data-testid={`chamar-atencao-${pessoa.id}`}
+                onClick={() => chamarAtencao(pessoa.id)}
+              >
+                <PiVibrate size="14px" />
               </button>
               <strong className="participant-name">{pessoa.nome}</strong>
               <span className="participant-state">
