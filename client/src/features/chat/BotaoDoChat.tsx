@@ -1,4 +1,5 @@
 import { Icone } from "@/components/Icone";
+import { fecharChat } from "@/lib/chat/cliente";
 import { useChat } from "@/stores/chat";
 import { abrirJanelaEm } from "./JanelaDoChat";
 import { useArrasteDoBotao } from "./useArrasteDoBotao";
@@ -41,7 +42,10 @@ export function BotaoDoChat() {
       data-testid="botao-chat"
       {...arraste.manipuladores}
       onClick={() => {
-        if (!arraste.foiArrasto()) alternar();
+        if (arraste.foiArrasto()) return;
+        // Fechar uma gaveta de leitura de fora devolve o chat da própria sala.
+        if (aberto) fecharChat();
+        else alternar();
       }}
     >
       <Icone nome="chat" tamanho={22} />

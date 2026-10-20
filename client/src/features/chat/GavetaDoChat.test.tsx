@@ -12,9 +12,13 @@ const cliente = vi.hoisted(() => ({
   enviarTexto: vi.fn(),
   enviarArquivo: vi.fn(),
   carregarMaisAntigas: vi.fn(),
+  fecharChat: vi.fn(),
   urlDoArquivo: (url: string) => `http://srv${url}`,
 }));
 vi.mock("@/lib/chat/cliente", () => cliente);
+
+vi.mock("@/lib/runtime", () => ({ entrarNaSala: vi.fn() }));
+const runtime = await import("@/lib/runtime");
 
 const gravacao = vi.hoisted(() => ({
   parar: vi.fn(async () => new Blob(["voz"], { type: "audio/webm;codecs=opus" })),
@@ -60,7 +64,10 @@ function abrirCom(mensagens: MensagemDoChat[]) {
 describe("gaveta do chat", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    useChamada.setState({ nome: "ana" });
+    useChamada.setState({
+      nome: "ana",
+      salas: [{ code: "ESTUDIO", name: "Estúdio", description: "", icon: "x", count: 0, participantes: [] }],
+    });
   });
 
   it("mostra cada tipo de item do jeito certo", () => {
@@ -195,6 +202,60 @@ describe("gaveta do chat", () => {
     expect(apagada.querySelector("img")).toBeNull();
     expect(apagada.querySelector(".chat-text")).toBeNull();
     expect(screen.queryByTestId("apagar-m1")).toBeNull();
+  });
+
+  describe("conversando de fora, sem entrar na chamada", () => {
+    function espiar(mensagens: MensagemDoChat[]) {
+      const chat = useChat.getState();
+      chat.espiarSala("ESTUDIO");
+      chat.aplicarHistorico({
+        type: "chat:historico",
+        sala: "ESTUDIO",
+        antesDe: null,
+        mensagens,
+        fixados: [],
+        temMais: false,
+      });
+      render(<GavetaDoChat />);
+    }
+
+    it("mostra as mensagens e o campo de escrever, com um aviso de que está fora da chamada", () => {
+      espiar([item("a", { texto: "oi da sala" })]);
+      expect(screen.getByText("oi da sala")).toBeInTheDocument();
+      expect(screen.getByTestId("chat-fora-da-chamada")).toHaveTextContent("Estúdio");
+      expect(screen.getByTestId("campo-do-chat")).toBeInTheDocument();
+      expect(screen.getByLabelText("Anexar arquivo")).toBeInTheDocument();
+    });
+
+    it("escreve de fora: a mensagem vai para o chat da sala", () => {
+      espiar([]);
+      fireEvent.change(screen.getByTestId("campo-do-chat"), { target: { value: "oi de fora" } });
+      fireEvent.keyDown(screen.getByTestId("campo-do-chat"), { key: "Enter" });
+      expect(cliente.enviarTexto).toHaveBeenCalledWith("oi de fora");
+    });
+
+    it("'Entrar na sala' entra na chamada", () => {
+      espiar([]);
+      fireEvent.click(screen.getByRole("button", { name: "Entrar na sala" }));
+      expect(runtime.entrarNaSala).toHaveBeenCalledWith("ESTUDIO");
+    });
+
+    it("fixa, exclui a própria mensagem e sobe arquivos, como lá dentro", () => {
+      useChamada.setState({ nome: "bia" });
+      espiar([item("a", { texto: "da bia", autor: "bia" })]);
+      expect(screen.getByTestId("fixar-a")).toBeInTheDocument();
+      expect(screen.getByTestId("apagar-a")).toBeInTheDocument();
+      const arquivo = new File(["x"], "x.png", { type: "image/png" });
+      const gaveta = screen.getByTestId("item-a").closest("aside")!;
+      fireEvent.paste(gaveta, { clipboardData: { files: [arquivo] } });
+      expect(cliente.enviarArquivo).toHaveBeenCalledTimes(1);
+    });
+
+    it("fechar a gaveta deixa de ler a sala (e volta ao chat da própria, se estiver em uma)", () => {
+      espiar([]);
+      fireEvent.click(screen.getByRole("button", { name: "Fechar chat" }));
+      expect(cliente.fecharChat).toHaveBeenCalled();
+    });
   });
 
   it("o alfinete fixa e desafixa", () => {
