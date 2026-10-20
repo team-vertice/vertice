@@ -8,6 +8,7 @@ vi.mock("@/lib/chat/cliente", () => ({
   enviarTexto: vi.fn(),
   enviarArquivo: vi.fn(),
   carregarMaisAntigas: vi.fn(),
+  fecharChat: vi.fn(),
   urlDoArquivo: (url: string) => url,
 }));
 
