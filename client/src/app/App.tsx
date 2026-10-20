@@ -41,6 +41,7 @@ export function App() {
   const sala = useChamada((estado) => estado.sala);
   const autenticado = useChamada((estado) => estado.autenticado);
   const chatDestacado = useChat((estado) => estado.destacado);
+  const lendoDeFora = useChat((estado) => estado.deFora);
 
   useClassesDoCorpo();
 
@@ -150,15 +151,15 @@ export function App() {
       <SenhaDaSalaModal />
       <PainelDeAudio ancora={ancoraDosAjustes} aoFechar={() => setAncoraDosAjustes(null)} />
       <PainelDeVolume alvo={alvoDoVolume} aoFechar={() => setAlvoDoVolume(null)} />
-      {sala &&
-        (chatDestacado ? (
-          <JanelaDoChat />
-        ) : (
-          <>
-            <GavetaDoChat />
-            <BotaoDoChat />
-          </>
-        ))}
+      {sala && chatDestacado ? (
+        <JanelaDoChat />
+      ) : (
+        <>
+          {/* Fora de uma sala só há a gaveta de leitura, aberta pelo ícone da lista. */}
+          {(sala || lendoDeFora) && <GavetaDoChat />}
+          {sala && <BotaoDoChat />}
+        </>
+      )}
     </>
   );
 }
