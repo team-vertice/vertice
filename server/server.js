@@ -904,8 +904,31 @@ function handleClientMessage(socket, message) {
         });
       return;
     }
+    if (message.type === "shake") return chamarAtencao(socket, message);
     if (message.type === "leave-room") return leaveRoom(socket);
   }
+}
+
+// Intervalo mínimo entre dois "chamar atenção" do mesmo participante: sem isso
+// um cliente poderia fazer a tela dos outros tremer sem parar.
+const ESPERA_DO_SHAKE_MS = 3000;
+
+function chamarAtencao(socket, message) {
+  if (!socket.roomCode) return;
+  const agora = Date.now();
+  if (agora - (socket.ultimoShake ?? 0) < ESPERA_DO_SHAKE_MS) return;
+  socket.ultimoShake = agora;
+
+  const aviso = { type: "shake", from: socket.id };
+  if (message.to) {
+    const alvo = sockets.get(text(message.to, 64));
+    if (alvo && alvo.roomCode === socket.roomCode) send(alvo, aviso);
+    return;
+  }
+  // Sem destinatário: todos da sala, menos quem chamou.
+  for (const outro of sockets.values())
+    if (outro !== socket && outro.roomCode === socket.roomCode)
+      send(outro, aviso);
 }
 
 export function createVerticeServer() {
