@@ -2,6 +2,8 @@ import { iniciais } from "@/lib/formato";
 import { EU, useQuemFala } from "@/hooks/useQuemFala";
 import { useAudio } from "@/stores/audio";
 import { useChamada } from "@/stores/chamada";
+import { IconeDoEfeito } from "@/features/efeitos/IconeDoEfeito";
+import { useEfeitos, type EfeitoNoCard as EfeitoNoCardTipo } from "@/stores/efeitos";
 import { useTransmissao } from "@/stores/transmissao";
 import type { ModoDeVisualizacao, Participante } from "@/types/domain";
 import { PreviaLocal } from "@/features/screenshare/PreviaLocal";
@@ -32,8 +34,24 @@ function descrever(pessoa: Partial<Participante>): any {
   return pessoa.mudo ? <MicIcon isMuted={pessoa.mudo} /> : "";
 }
 
+/** O efeito que a pessoa acabou de tocar, em cima do card dela. */
+function EfeitoNoCard({ efeito }: { efeito?: EfeitoNoCardTipo }) {
+  if (!efeito) return null;
+  return (
+    <span
+      key={efeito.toque}
+      className="participant-efeito"
+      title={efeito.texto}
+      data-testid="efeito-no-card"
+    >
+      <IconeDoEfeito icone={efeito.icone} />
+    </span>
+  );
+}
+
 export function PalcoDeVoz({ aoAbrirVolume }: Props) {
-  const { participantes, nome, sala } = useChamada();
+  const { participantes, nome, sala, meuId } = useChamada();
+  const tocando = useEfeitos((estado) => estado.tocando);
   const { transmissoes, modo, definirModo } = useTransmissao();
   const compartilhando = useTransmissao((estado) => estado.compartilhando);
   const mudo = useAudio((estado) => estado.mudo);
@@ -100,6 +118,7 @@ export function PalcoDeVoz({ aoAbrirVolume }: Props) {
           data-testid="participante-local"
           data-falando={falando.has(EU) || undefined}
         >
+          <EfeitoNoCard efeito={meuId ? tocando[meuId] : undefined} />
           <div className="avatar avatar-coral">{iniciais(meuNome)}</div>
           {falando.has(EU) && (
             <div className="speaking-wave">
@@ -135,6 +154,7 @@ export function PalcoDeVoz({ aoAbrirVolume }: Props) {
               data-testid={`participante-${pessoa.id}`}
               data-falando={falando.has(pessoa.id) || undefined}
             >
+              <EfeitoNoCard efeito={tocando[pessoa.id]} />
               <div className={`avatar ${cores[indice % cores.length]}`}>
                 {iniciais(pessoa.nome)}
               </div>
