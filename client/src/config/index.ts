@@ -79,4 +79,5 @@ export const ARMAZENAMENTO = {
   saidaId: "vertice-dispositivo-saida",
   chatPosicao: "vertice-chat-posicao",
   atalhos: "vertice-atalhos",
+  participantesRecolhidos: "vertice-participantes-recolhidos",
 } as const;
