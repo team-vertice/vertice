@@ -116,6 +116,7 @@ export function PalcoDeVoz({ aoAbrirVolume }: Props) {
         <article
           className={`participant ${falando.has(EU) ? "is-speaking" : ""}`}
           data-testid="participante-local"
+          data-local=""
           data-falando={falando.has(EU) || undefined}
         >
           <EfeitoNoCard efeito={meuId ? tocando[meuId] : undefined} />
@@ -152,6 +153,7 @@ export function PalcoDeVoz({ aoAbrirVolume }: Props) {
                 falando.has(pessoa.id) ? "is-speaking" : ""
               }`}
               data-testid={`participante-${pessoa.id}`}
+              data-participante={pessoa.id}
               data-falando={falando.has(pessoa.id) || undefined}
             >
               <EfeitoNoCard efeito={tocando[pessoa.id]} />
