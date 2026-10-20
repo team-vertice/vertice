@@ -7,6 +7,7 @@
 //   enviar(socket, msg)     → manda uma mensagem a um socket
 //   socketPorToken(token)   → o socket dono do token de sessão, ou null
 //   salasExistentes()       → códigos das salas que existem agora
+//   salaProtegida(codigo)   → a sala tem senha? (salas com senha não se espia)
 import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
 import { criarArmazenamentoEmDisco } from "./armazenamento.js";
@@ -77,7 +78,13 @@ export async function criarChat({
     async aoMensagem(socket, mensagem) {
       try {
         if (mensagem.type === "chat:historico")
-          await servico.historico(socket, mensagem.antesDe);
+          await servico.historico(
+            socket,
+            mensagem.antesDe,
+            typeof mensagem.sala === "string" ? mensagem.sala.toUpperCase().slice(0, 8) : undefined,
+          );
+        else if (mensagem.type === "chat:espiar") await servico.espiar(socket, mensagem.sala);
+        else if (mensagem.type === "chat:parar-de-espiar") servico.pararDeEspiar(socket);
         else if (mensagem.type === "chat:enviar")
           await servico.enviarTexto(socket, mensagem.texto, mensagem.idLocal);
         else if (mensagem.type === "chat:fixar")
@@ -100,6 +107,9 @@ export async function criarChat({
         return true;
       }
     },
+
+    /** O socket fechou: some da lista de quem lê de fora. */
+    aoDesconectar: (socket) => servico.aoDesconectar(socket),
 
     aoSalaRemovida: (codigo) => servico.aoSalaRemovida(codigo).catch(falhou),
 
