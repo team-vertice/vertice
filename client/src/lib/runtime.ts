@@ -173,6 +173,14 @@ function tremerATela(): void {
   void tocarAviso("shake", true);
 }
 
+/** Quem chamou vê o card de quem foi chamado tremer — ou todos, no "chamar todos". */
+function tremerCartoes(peerId?: string): void {
+  const cartoes = peerId
+    ? document.querySelectorAll<HTMLElement>(`[data-participante="${CSS.escape(peerId)}"]`)
+    : document.querySelectorAll<HTMLElement>("[data-participante]");
+  cartoes.forEach((cartao) => tremor.shake(cartao, { duration: 800, intensity: 7, rotation: 1.2 }));
+}
+
 /** Chama a atenção de um participante (ou de todos, sem `peerId`). */
 export function chamarAtencao(peerId?: string): boolean {
   if (!useChamada.getState().sala) return false;
@@ -180,6 +188,7 @@ export function chamarAtencao(peerId?: string): boolean {
   if (agora - ultimoShake < ESPERA_DO_SHAKE_MS) return false;
   if (!sinalizacao.enviar({ type: "shake", to: peerId })) return false;
   ultimoShake = agora;
+  tremerCartoes(peerId);
   return true;
 }
 
