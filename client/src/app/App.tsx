@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Aviso } from "@/components/Aviso";
 import { AvisoDeIncompatibilidade } from "@/features/auth/AvisoDeIncompatibilidade";
 import { EntradaModal } from "@/features/auth/EntradaModal";
+import { PainelDeEfeitos } from "@/features/efeitos/PainelDeEfeitos";
 import { PainelDeAudio } from "@/features/audio/PainelDeAudio";
 import { PainelDeVolume, type AlvoDoVolume } from "@/features/audio/PainelDeVolume";
 import { ControlesDaChamada } from "@/features/call/ControlesDaChamada";
@@ -17,6 +18,7 @@ import { AvisoDoApp } from "@/features/downloads/AvisoDoApp";
 import { BarraDeTitulo } from "@/features/janela/BarraDeTitulo";
 import { SeletorDeTela } from "@/features/screenshare/SeletorDeTela";
 import { ligarChat, sairDoChat } from "@/lib/chat/cliente";
+import { ligarEfeitos } from "@/lib/efeitos/cliente";
 import { useAtalhosDeTeclado } from "@/hooks/useAtalhosDeTeclado";
 import type { AcaoDeAtalho } from "@/lib/atalhos/atalhos";
 import {
@@ -35,6 +37,7 @@ import { useClassesDoCorpo } from "./useClassesDoCorpo";
 export function App() {
   const [aviso, setAviso] = useState<string | null>(null);
   const [ancoraDosAjustes, setAncoraDosAjustes] = useState<DOMRect | null>(null);
+  const [ancoraDosEfeitos, setAncoraDosEfeitos] = useState<DOMRect | null>(null);
   const [contaAberta, setContaAberta] = useState(false);
   const [criandoSala, setCriandoSala] = useState(false);
   const [alvoDoVolume, setAlvoDoVolume] = useState<AlvoDoVolume | null>(null);
@@ -57,6 +60,16 @@ export function App() {
       ligarChat({
         canal: canalDeSinalizacao(),
         meuNome: () => useChamada.getState().nome,
+        servidor: enderecoHttpDoServidor,
+      }),
+    [],
+  );
+
+  // O painel de efeitos também fala pelo canal, sozinho.
+  useEffect(
+    () =>
+      ligarEfeitos({
+        canal: canalDeSinalizacao(),
         servidor: enderecoHttpDoServidor,
       }),
     [],
@@ -89,7 +102,14 @@ export function App() {
   // Abrir um painel fecha o outro: dois flutuantes ao mesmo tempo se cobrem.
   const alternarAjustes = useCallback((ancora: DOMRect) => {
     setAlvoDoVolume(null);
+    setAncoraDosEfeitos(null);
     setAncoraDosAjustes((atual) => (atual ? null : ancora));
+  }, []);
+
+  const alternarEfeitos = useCallback((ancora: DOMRect) => {
+    setAlvoDoVolume(null);
+    setAncoraDosAjustes(null);
+    setAncoraDosEfeitos((atual) => (atual ? null : ancora));
   }, []);
 
   return (
@@ -139,6 +159,8 @@ export function App() {
           <ControlesDaChamada
             ajustesAbertos={Boolean(ancoraDosAjustes)}
             aoAlternarAjustes={alternarAjustes}
+            efeitosAbertos={Boolean(ancoraDosEfeitos)}
+            aoAlternarEfeitos={alternarEfeitos}
           />
         </main>
       </div>
@@ -150,6 +172,7 @@ export function App() {
       <CriarSalaModal aberto={criandoSala} aoFechar={() => setCriandoSala(false)} />
       <SenhaDaSalaModal />
       <PainelDeAudio ancora={ancoraDosAjustes} aoFechar={() => setAncoraDosAjustes(null)} />
+      <PainelDeEfeitos ancora={ancoraDosEfeitos} aoFechar={() => setAncoraDosEfeitos(null)} />
       <PainelDeVolume alvo={alvoDoVolume} aoFechar={() => setAlvoDoVolume(null)} />
       {sala && chatDestacado ? (
         <JanelaDoChat />
