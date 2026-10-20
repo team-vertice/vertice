@@ -59,7 +59,9 @@ export type MensagemDoChatVindaDoServidor =
   | { type: "chat:erro"; message: string };
 
 export type MensagemDoChatParaOServidor =
-  | { type: "chat:historico"; antesDe?: number }
+  | { type: "chat:historico"; antesDe?: number; sala?: string }
+  | { type: "chat:espiar"; sala: string }
+  | { type: "chat:parar-de-espiar" }
   | { type: "chat:enviar"; texto: string; idLocal: string }
   | { type: "chat:fixar"; id: string; fixar: boolean }
   | { type: "chat:apagar"; id: string };
