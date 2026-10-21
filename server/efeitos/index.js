@@ -2,14 +2,18 @@
 // e um áudio curto (até 10 s). A lista é de todo o servidor, não de uma sala, e
 // fica no banco — o mesmo do chat (SQLite ou Postgres), em tabelas `efeitos_*`.
 //
-// O áudio mora na própria linha, em base64: são dezenas de KB, e assim não há um
-// segundo lugar (disco/S3) para manter em sincronia com o banco.
+// O áudio mora no MinIO (ou onde o `armazenamento` apontar) e a linha guarda só o
+// `arquivo_id`. Sem armazenamento, ele fica na própria linha, em base64. Linhas
+// antigas, com o áudio no banco, sobem para o armazenamento na partida.
 //
 // Do servidor este módulo conhece só a porta `portaDasSalas` do chat, mais
 // `todos()` (sockets com nome) para anunciar mudanças da lista.
 import { randomUUID } from "node:crypto";
 import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
+import { Readable } from "node:stream";
+import { buffer } from "node:stream/consumers";
+import { pipeline } from "node:stream/promises";
 import { abrirBanco } from "../chat/banco.js";
 
 const MAX_BYTES = 1024 * 1024;
@@ -45,6 +49,16 @@ export const migracoes = {
     async down(db) {
       await db.schema.dropTable("efeitos").execute();
     },
+  },
+};
+
+migracoes["002_efeitos_arquivo"] = {
+  // Id do áudio no armazenamento; nulo enquanto ele ainda está na coluna `audio`.
+  async up(db) {
+    await db.schema.alterTable("efeitos").addColumn("arquivo_id", "text").execute();
+  },
+  async down(db) {
+    await db.schema.alterTable("efeitos").dropColumn("arquivo_id").execute();
   },
 };
 
@@ -102,12 +116,14 @@ function lerCorpo(pedido, limite) {
  * @param {object} opcoes.salas  a porta do chat (`salaDe`, `membros`, `enviar`, `socketPorToken`)
  * @param {Function} opcoes.todos devolve os sockets identificados
  * @param {string} opcoes.dados  pasta do SQLite
+ * @param {object} [opcoes.armazenamento] salvar/abrir/apagar (MinIO); sem ele o áudio fica no banco
  */
 export async function criarEfeitos({
   salas,
   todos,
   dados,
   databaseUrl,
+  armazenamento = null,
   arquivoDoBanco = join(dados, "efeitos.sqlite"),
   agora = Date.now,
 }) {
@@ -122,6 +138,37 @@ export async function criarEfeitos({
   const colunas = ["id", "texto", "icone", "autor", "mime", "criado_em"];
   const listar = async () =>
     (await db.selectFrom("efeitos").select(colunas).orderBy("criado_em", "asc").execute()).map(publico);
+
+  /** Sobe para o armazenamento o áudio que ainda está no banco, uma linha por vez. */
+  async function migrarAudios() {
+    if (!armazenamento) return 0;
+    const pendentes = await db
+      .selectFrom("efeitos")
+      .select(["id", "audio"])
+      .where("arquivo_id", "is", null)
+      .where("audio", "!=", "")
+      .execute();
+    let migrados = 0;
+    for (const { id, audio } of pendentes) {
+      const bytes = Buffer.from(audio, "base64");
+      const { id: arquivoId } = await armazenamento.salvar(Readable.from([bytes]), MAX_BYTES, bytes.length);
+      // Só esvazia a coluna depois de ler de volta o que foi guardado.
+      const lido = await buffer((await armazenamento.abrir(arquivoId)).fluxo);
+      if (!lido.equals(bytes)) {
+        await armazenamento.apagar(arquivoId);
+        throw new Error(`efeito ${id}: o armazenamento devolveu bytes diferentes`);
+      }
+      await db.updateTable("efeitos").set({ arquivo_id: arquivoId, audio: "" }).where("id", "=", id).execute();
+      migrados += 1;
+    }
+    if (migrados) console.log(`[efeitos] ${migrados} áudio(s) migrado(s) para o armazenamento`);
+    return migrados;
+  }
+  // Em segundo plano: o painel já funciona (cada linha troca de lugar de uma vez).
+  const migracaoDosAudios = migrarAudios().catch((erro) => {
+    console.error("[efeitos] migração dos áudios falhou; segue lendo do banco:", erro.message);
+    return 0;
+  });
 
   const anunciar = (mensagem) => {
     for (const socket of todos()) salas.enviar(socket, mensagem);
@@ -166,33 +213,66 @@ export async function criarEfeitos({
     if (Number(n) >= MAX_EFEITOS)
       return responder(resposta, 409, { erro: "O painel está cheio; remova algum efeito." });
 
+    let arquivoId = null;
+    if (armazenamento) {
+      try {
+        ({ id: arquivoId } = await armazenamento.salvar(Readable.from([audio]), MAX_BYTES, audio.length));
+      } catch (erro) {
+        console.error("[efeitos] não consegui guardar o áudio:", erro.message);
+        return responder(resposta, 503, { erro: "Não consegui guardar o áudio; tente de novo." });
+      }
+    }
     const linha = {
       id: randomUUID(),
       texto,
       icone,
       autor: socket.name,
       mime,
-      audio: audio.toString("base64"),
+      audio: arquivoId ? "" : audio.toString("base64"),
+      arquivo_id: arquivoId,
       criado_em: agora(),
     };
-    await db.insertInto("efeitos").values(linha).execute();
+    try {
+      await db.insertInto("efeitos").values(linha).execute();
+    } catch (erro) {
+      // Sem a linha, o objeto ficaria sem dono.
+      if (arquivoId) await armazenamento.apagar(arquivoId).catch(() => {});
+      throw erro;
+    }
     const efeito = publico(linha);
     anunciar({ type: "efeito:novo", efeito });
     responder(resposta, 201, { efeito });
   }
 
   async function entregar(id, resposta) {
-    const linha = await db.selectFrom("efeitos").select(["mime", "audio"]).where("id", "=", id).executeTakeFirst();
+    const linha = await db
+      .selectFrom("efeitos")
+      .select(["mime", "audio", "arquivo_id"])
+      .where("id", "=", id)
+      .executeTakeFirst();
     if (!linha) return responder(resposta, 404, { erro: "Efeito não existe mais." });
-    const bytes = Buffer.from(linha.audio, "base64");
-    resposta.writeHead(200, {
+    const cabecalhos = (tamanho) => ({
       ...CORS,
       "Content-Type": linha.mime,
-      "Content-Length": bytes.length,
+      "Content-Length": tamanho,
       "X-Content-Type-Options": "nosniff",
       "Content-Security-Policy": "sandbox",
       "Cache-Control": "private, max-age=86400",
     });
+    if (linha.arquivo_id) {
+      if (!armazenamento) return responder(resposta, 503, { erro: "O armazenamento dos efeitos não está configurado." });
+      let aberto;
+      try {
+        aberto = await armazenamento.abrir(linha.arquivo_id);
+      } catch {
+        return responder(resposta, 404, { erro: "Efeito não existe mais." });
+      }
+      resposta.writeHead(200, cabecalhos(aberto.tamanho));
+      await pipeline(aberto.fluxo, resposta).catch(() => {});
+      return;
+    }
+    const bytes = Buffer.from(linha.audio, "base64");
+    resposta.writeHead(200, cabecalhos(bytes.length));
     resposta.end(bytes);
   }
 
@@ -204,8 +284,15 @@ export async function criarEfeitos({
       } else if (mensagem.type === "efeito:remover") {
         const id = String(mensagem.id ?? "");
         if (!UUID.test(id)) return;
+        const linha = await db.selectFrom("efeitos").select("arquivo_id").where("id", "=", id).executeTakeFirst();
         const { numDeletedRows } = await db.deleteFrom("efeitos").where("id", "=", id).executeTakeFirst();
-        if (Number(numDeletedRows) > 0) anunciar({ type: "efeito:removido", id });
+        if (Number(numDeletedRows) > 0) {
+          if (linha?.arquivo_id && armazenamento)
+            await armazenamento.apagar(linha.arquivo_id).catch((erro) =>
+              console.warn("[efeitos] objeto não apagado:", erro.message),
+            );
+          anunciar({ type: "efeito:removido", id });
+        }
       } else if (mensagem.type === "efeito:tocar") {
         const id = String(mensagem.id ?? "");
         const sala = salas.salaDe(socket);
@@ -250,6 +337,11 @@ export async function criarEfeitos({
     },
 
     listar,
-    encerrar: () => db.destroy(),
+    /** Resolve quando os áudios antigos terminam de subir (para os testes). */
+    migracaoDosAudios,
+    encerrar: async () => {
+      await migracaoDosAudios;
+      await db.destroy();
+    },
   };
 }
