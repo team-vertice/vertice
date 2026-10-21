@@ -30,7 +30,11 @@ import {
   relatorioDoCancelador,
 } from "./audio/protecao";
 import { obterPonte, noWindows } from "./desktop/ponte";
-import { esquecerNome, lembrarNome, nomeLembrado } from "./identidade/nomeLembrado";
+import {
+  esquecerNome,
+  lembrarNome,
+  nomeLembrado,
+} from "./identidade/nomeLembrado";
 import { ClienteDeSinalizacao } from "./signaling/cliente";
 import { GerenciadorDePares } from "./webrtc/pares";
 import { quemMostrarNoPalco } from "./webrtc/palco";
@@ -142,6 +146,7 @@ function atualizarTransmissoes(): void {
 }
 
 function anunciarPresenca(): void {
+  WASAPI;
   const { mudo, surdo } = useAudio.getState();
   sinalizacao.enviar({
     type: "presence",
@@ -176,9 +181,13 @@ function tremerATela(): void {
 /** Quem chamou vê o card de quem foi chamado tremer — ou todos, no "chamar todos". */
 function tremerCartoes(peerId?: string): void {
   const cartoes = peerId
-    ? document.querySelectorAll<HTMLElement>(`[data-participante="${CSS.escape(peerId)}"]`)
+    ? document.querySelectorAll<HTMLElement>(
+        `[data-participante="${CSS.escape(peerId)}"]`,
+      )
     : document.querySelectorAll<HTMLElement>("[data-participante]");
-  cartoes.forEach((cartao) => tremor.shake(cartao, { duration: 800, intensity: 7, rotation: 1.2 }));
+  cartoes.forEach((cartao) =>
+    tremor.shake(cartao, { duration: 800, intensity: 7, rotation: 1.2 }),
+  );
 }
 
 /** Chama a atenção de um participante (ou de todos, sem `peerId`). */
@@ -336,7 +345,8 @@ export function iniciar(mostrarAviso: Aviso): void {
       const chamada = useChamada.getState();
       // Sem servidor, a entrada sozinha não vai acontecer: o modal precisa
       // aparecer — é nele que se troca o endereço.
-      if (incompativel || desistiu) useChamada.setState({ entrandoSozinho: false });
+      if (incompativel || desistiu)
+        useChamada.setState({ entrandoSozinho: false });
       if (incompativel) {
         desmontarPares();
         chamada.definirIncompatibilidade(incompativel);
@@ -601,7 +611,9 @@ export async function trocarMicrofone(id: string): Promise<void> {
 export async function trocarSaida(id: string): Promise<void> {
   useAudio.getState().definirSaidaId(id);
   if (!(await definirSaida(id)))
-    avisar("Essa saída de som não está disponível; usando a padrão do sistema.");
+    avisar(
+      "Essa saída de som não está disponível; usando a padrão do sistema.",
+    );
 }
 
 export const nivelDoMicrofone = microfone.nivelDoMicrofone;
@@ -743,9 +755,10 @@ export async function iniciarTransmissao(): Promise<void> {
     const cancelado = await iniciarCancelamento(somDaTransmissao);
     // O portão corta tudo o que está saindo, então ele fica reservado para o
     // Linux sem exclusão do próprio áudio; no Windows o sinal fica com o mix-minus.
-    somDaTransmissao = noWindows() || capturaExcluiProprio
-      ? cancelado ?? somDaTransmissao
-      : iniciarPortao(cancelado ?? somDaTransmissao);
+    somDaTransmissao =
+      noWindows() || capturaExcluiProprio
+        ? (cancelado ?? somDaTransmissao)
+        : iniciarPortao(cancelado ?? somDaTransmissao);
   }
 
   useTransmissao.getState().definirCompartilhando(true);
@@ -760,8 +773,8 @@ export async function iniciarTransmissao(): Promise<void> {
       modoLoopbackComCancelamento
         ? "WASAPI indisponível; compartilhando com cancelamento de retorno."
         : noWindows() || capturaExcluiProprio
-        ? "Tela e áudio do sistema compartilhados, sem o som da chamada."
-        : "Tela e áudio compartilhados; o som do app é cortado para não dar eco.",
+          ? "Tela e áudio do sistema compartilhados, sem o som da chamada."
+          : "Tela e áudio compartilhados; o som do app é cortado para não dar eco.",
     );
   else
     avisar(
