@@ -4,6 +4,7 @@ import { MedidorDePing } from "@/features/call/MedidorDePing";
 import { iniciais } from "@/lib/formato";
 import { Icone } from "@/components/Icone";
 import { espiarChat } from "@/lib/chat/cliente";
+import { pedirPermissaoDeNotificacao } from "@/lib/notificacoes/avisar";
 import { entrarNaSala } from "@/lib/runtime";
 import type { ParticipanteDaLista } from "@/types/signaling";
 import { useChamada } from "@/stores/chamada";
@@ -161,7 +162,11 @@ export function BarraLateral({ aoAbrirConta, aoCriarSala }: Props) {
                 className={`room-button ${sala?.code === item.code ? "active" : ""}`}
                 title={item.description}
                 data-testid={`sala-${item.code}`}
-                onClick={() => entrarNaSala(item.code)}
+                onClick={() => {
+                  // Clique é o gesto que o navegador aceita para pedir a permissão de aviso.
+                  void pedirPermissaoDeNotificacao();
+                  entrarNaSala(item.code);
+                }}
               >
                 <span className="room-glyph">{item.icon}</span>
                 <span className="room-name">
