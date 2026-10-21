@@ -52,6 +52,10 @@ export interface PonteDoDesktop {
   aoAtalho?(ouvinte: (acao: string) => void): () => void;
   /** Controles da janela sem moldura (Linux e Windows); ausente no macOS. */
   janela?: ControlesDaJanela;
+  /** Mostra a notificação estilo Steam do Vértice; clicar abre a sala. */
+  notificar?(aviso: { titulo: string; corpo: string; sala: string; codigoDaSala: string }): void;
+  /** Avisa quando clicam numa notificação; devolve como parar. */
+  aoClicarNaNotificacao?(ouvinte: (codigoDaSala: string) => void): () => void;
 }
 
 export interface ControlesDaJanela {
