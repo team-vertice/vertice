@@ -17,7 +17,8 @@ import { SenhaDaSalaModal } from "@/features/rooms/SenhaDaSalaModal";
 import { AvisoDoApp } from "@/features/downloads/AvisoDoApp";
 import { BarraDeTitulo } from "@/features/janela/BarraDeTitulo";
 import { SeletorDeTela } from "@/features/screenshare/SeletorDeTela";
-import { ligarChat, sairDoChat } from "@/lib/chat/cliente";
+import { espiarChat, ligarChat, sairDoChat } from "@/lib/chat/cliente";
+import { obterPonte } from "@/lib/desktop/ponte";
 import { ligarEfeitos } from "@/lib/efeitos/cliente";
 import { useAtalhosDeTeclado } from "@/hooks/useAtalhosDeTeclado";
 import type { AcaoDeAtalho } from "@/lib/atalhos/atalhos";
@@ -85,6 +86,12 @@ export function App() {
     else void alternarSurdez();
   }, []);
   useAtalhosDeTeclado(executarAtalho, autenticado);
+
+  // Clique numa notificação: abre o chat daquela sala (espia se não estiver nela).
+  useEffect(() => {
+    const ponte = obterPonte();
+    return ponte?.aoClicarNaNotificacao?.((codigo) => espiarChat(codigo));
+  }, []);
 
   // Um link de convite entra direto na sala assim que a sessão é aceita.
   useEffect(() => {
