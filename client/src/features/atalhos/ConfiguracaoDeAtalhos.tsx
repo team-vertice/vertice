@@ -52,6 +52,7 @@ export function ConfiguracaoDeAtalhos() {
 
   return (
     <div className="hotkeys" data-testid="configuracao-de-atalhos">
+      <h3 className="config-titulo">Atalhos</h3>
       <p className="modal-hint">
         {global
           ? "Valem mesmo com o Vértice em segundo plano — num jogo, por exemplo."
