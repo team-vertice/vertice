@@ -207,7 +207,19 @@ let efeitos = null;
 async function iniciarEfeitos({ dados } = {}) {
   if (efeitos) return;
   try {
+    // Com o MinIO configurado, o áudio vai para a seção `efeitos/` do bucket
+    // (o chat usa `chat/`, os instaladores `instaladores/`).
+    const armazenamento = process.env.VERTICE_CHAT_S3_ENDPOINT
+      ? criarArmazenamentoS3({
+          endpoint: process.env.VERTICE_CHAT_S3_ENDPOINT,
+          bucket: process.env.VERTICE_CHAT_S3_BUCKET || "vertice",
+          usuario: process.env.VERTICE_CHAT_S3_USUARIO,
+          senha: process.env.VERTICE_CHAT_S3_SENHA,
+          prefixo: process.env.VERTICE_EFEITOS_S3_PREFIXO || "efeitos/",
+        })
+      : null;
     efeitos = await criarEfeitos({
+      armazenamento,
       salas: portaDasSalas,
       todos: () => [...sockets.values()].filter((socket) => socket.name),
       dados: pastaDeDados(dados),
