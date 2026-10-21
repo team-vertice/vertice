@@ -49,7 +49,7 @@ export interface SaidaDeAudio {
   isDefault: boolean;
 }
 
-export type AvisoSonoro = "entrou" | "saiu" | "microfone" | "surdez" | "tela" | "shake";
+export type AvisoSonoro = "entrou" | "saiu" | "microfone" | "surdez" | "tela" | "shake" | "notificacao";
 
 /** Um efeito do painel global: ícone, texto e um áudio curto guardado no servidor. */
 export interface Efeito {
