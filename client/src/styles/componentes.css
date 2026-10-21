@@ -836,6 +836,45 @@ body.chat-janela {
   color: var(--coral);
   font-size: 12px;
 }
+.config-titulo {
+  margin: 0;
+  color: var(--faint);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+/* Uma opção por cartão, com o interruptor à direita. */
+.hotkeys + .hotkeys {
+  margin-top: 22px;
+}
+/* `.modal label` põe display:block e margem; aqui o cartão volta a ser grade. */
+.modal .option-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  margin-bottom: 0;
+  color: var(--ink);
+  font-size: inherit;
+  cursor: pointer;
+}
+.option-row .hotkey-label {
+  grid-column: auto;
+}
+.option-row.is-disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+/* O seletor duplo vence o `.modal input { width: 100% }`. */
+.option-row input[type="checkbox"] {
+  justify-self: end;
+  align-self: center;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  margin: 0;
+  accent-color: var(--lime);
+  cursor: inherit;
+}
 .link-button {
   align-self: flex-start;
   padding: 0;
