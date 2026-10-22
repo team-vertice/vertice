@@ -30,6 +30,14 @@ export interface TracksLocais {
   tela: MediaStreamTrack | null;
 }
 
+/** Uma trilha que está de fato saindo, como os roteiros de teste a leem. */
+export interface TrilhaEnviada {
+  tipo: "microfone" | "somDaTela" | "tela";
+  track: MediaStreamTrack | null;
+  /** Teto de bits por segundo aplicado no envio, quando houver. */
+  maxBitrate: number | null;
+}
+
 export interface OpcoesDosPares {
   iceServers: () => RTCIceServer[];
   tracksLocais: () => TracksLocais;
@@ -53,6 +61,72 @@ export class GerenciadorDePares {
 
   listar(): Par[] {
     return [...this.pares.values()];
+  }
+
+  /**
+   * O que está saindo agora, com o limite de banda aplicado em cada trilha.
+   *
+   * Os roteiros de ponta a ponta precisam disso para conferir qualidade e taxa
+   * de envio, e o layout de transceivers é fixo (áudio 0 = microfone, áudio 1
+   * = som da transmissão, vídeo 0 = tela): dá para dizer o tipo de cada canal
+   * sem adivinhar pelo rótulo da track. Havendo mais de um participante, o
+   * primeiro define o conjunto — as trilhas locais são as mesmas para todos.
+   */
+  trilhasEnviadas(): TrilhaEnviada[] {
+    const porTipo = new Map<TrilhaEnviada["tipo"], TrilhaEnviada>();
+    for (const par of this.pares.values()) {
+      if (par.conexao.connectionState === "closed") continue;
+      const audio = this.canaisDe(par.conexao, "audio");
+      const video = this.canaisDe(par.conexao, "video");
+      const canais: [TrilhaEnviada["tipo"], RTCRtpTransceiver | undefined][] = [
+        ["microfone", audio[0]],
+        ["somDaTela", audio[1]],
+        ["tela", video[0]],
+      ];
+      for (const [tipo, canal] of canais) {
+        if (!canal || porTipo.has(tipo)) continue;
+        porTipo.set(tipo, {
+          tipo,
+          track: canal.sender.track,
+          maxBitrate: this.limiteDeEnvio(canal.sender),
+        });
+      }
+    }
+    return [...porTipo.values()];
+  }
+
+  /**
+   * Rótulos dos canais negociados com um participante, no layout fixo.
+   *
+   * Diz quais canais existem (voz, transmissão, tela), não se estão com sinal:
+   * um canal pode estar negociado e mudo enquanto o outro lado não produz
+   * nada. É o que os roteiros usam para esperar o outro lado aparecer.
+   */
+  trilhasRecebidas(id: string): string[] {
+    const par = this.pares.get(id);
+    if (!par) return [];
+    const audio = this.canaisDe(par.conexao, "audio");
+    const video = this.canaisDe(par.conexao, "video");
+    const canais: [string, RTCRtpTransceiver | undefined][] = [
+      ["voz", audio[0]],
+      ["transmissao", audio[1]],
+      ["tela", video[0]],
+    ];
+    return canais
+      .filter(([, canal]) => {
+        const track = canal?.receiver.track;
+        return Boolean(track) && track!.readyState !== "ended";
+      })
+      .map(([rotulo]) => rotulo);
+  }
+
+  /** O teto aplicado no envio; conexão fechada ou parâmetro ausente vira null. */
+  private limiteDeEnvio(sender: RTCRtpSender): number | null {
+    try {
+      return sender.getParameters().encodings?.[0]?.maxBitrate ?? null;
+    } catch {
+      return null;
+    }
   }
 
   garantir(id: string, ofertante: boolean): Par {

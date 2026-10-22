@@ -144,8 +144,12 @@ const checagens = [
       r?.ganhoAutomatico === false && r?.automaticoNaTrack === false],
     ["cancelamento de eco volta a valer quando religado", r?.ecoReligado === true],
     ["volume geral aplicado", r?.volumeGeral === 0.5],
-    ["fone silencia tudo e fecha o mic", r?.surdo?.ganhoGeral === 0 && r?.surdo?.microfoneMudo === true],
-    ["sair da surdez restaura", r?.voltouDaSurdez?.ganhoGeral === 0.5 && r?.voltouDaSurdez?.microfoneVoltou === true],
+    ["fone silencia tudo e fecha o mic",
+      r?.surdo?.ganhoDasVozes === 0 &&
+        r?.surdo?.ganhoGeral > 0 &&
+        r?.surdo?.microfoneMudo === true],
+    ["sair da surdez restaura",
+      r?.voltouDaSurdez?.ganhoDasVozes === 1 && r?.voltouDaSurdez?.microfoneVoltou === true],
     ["painel de volume do participante abre", r?.painelDeVolumeAbriu],
     ["slider de transmissão aparece quando há som", r?.sliderDeTransmissaoVisivel],
     ["volume da voz vai a zero", r?.ganhoDaVoz === 0],

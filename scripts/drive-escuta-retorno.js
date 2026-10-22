@@ -24,11 +24,30 @@
   // espera a voz sintética do outro lado começar
   await wait(12000);
 
-  const analise = new AudioContext();
+  // Sem exclusão na origem quem protege é o mix-minus + portão. Medir antes de
+  // o estimador convergir mede o transitório dele, não o que a pessoa ouve.
+  if (!r.modoExclusivo) {
+    for (let i = 0; i < 80; i += 1) {
+      const relatorio = mixMinus.relatorio;
+      if (relatorio?.confiavel && relatorio.reducao_dB >= 10) break;
+      await wait(250);
+    }
+  }
+
+  const analise = playback.context;
+  if (!analise || !playback.master)
+    return { ...r, erro: "sem contexto de reprodução para medir a voz" };
   const an = analise.createAnalyser();
   an.fftSize = 8192;
-  analise.createMediaStreamSource(state.systemAudioStream).connect(an);
+  const fonteCapturada = analise.createMediaStreamSource(
+    state.systemAudioStream,
+  );
+  fonteCapturada.connect(an);
+  const referencia = analise.createAnalyser();
+  referencia.fftSize = 8192;
+  playback.master.connect(referencia);
   const espectro = new Float32Array(an.frequencyBinCount);
+  const espectroReferencia = new Float32Array(referencia.frequencyBinCount);
   const porBin = analise.sampleRate / an.fftSize;
   const nivel = (hz) => {
     const c = Math.round(hz / porBin);
@@ -36,18 +55,35 @@
     for (let i = c - 2; i <= c + 2; i += 1) m = Math.max(m, espectro[i]);
     return m;
   };
+  const nivelReferencia = (hz) => {
+    const c = Math.round(hz / porBin);
+    let m = -Infinity;
+    for (let i = c - 2; i <= c + 2; i += 1)
+      m = Math.max(m, espectroReferencia[i]);
+    return m;
+  };
   let vozDoOutro = -Infinity;
+  let vozNaSaida = -Infinity;
   let outroApp = -Infinity;
   for (let i = 0; i < 40; i += 1) {
     await wait(80);
     an.getFloatFrequencyData(espectro);
+    referencia.getFloatFrequencyData(espectroReferencia);
     vozDoOutro = Math.max(vozDoOutro, nivel(660));
+    vozNaSaida = Math.max(vozNaSaida, nivelReferencia(660));
     outroApp = Math.max(outroApp, nivel(440));
   }
   r.vozDoOutro_dB = Number(vozDoOutro.toFixed(1));
+  r.vozNaSaida_dB = Number(vozNaSaida.toFixed(1));
   r.outroApp_dB = Number(outroApp.toFixed(1));
   r.estaDevolvendoAVoz = vozDoOutro > -70;
   r.ganhoDoPortao = duck.gain ? Number(duck.gain.gain.value.toFixed(3)) : null;
-  await analise.close();
+  // O que a própria proteção mediu: é o que diz se o mix-minus convergiu.
+  r.relatorio = mixMinus.relatorio;
+  r.contexto = playback.context?.state ?? null;
+  fonteCapturada.disconnect(an);
+  playback.master.disconnect(referencia);
+  an.disconnect();
+  referencia.disconnect();
   return r;
 })();

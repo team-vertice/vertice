@@ -464,6 +464,27 @@ export function prepararAudio(): void {
   );
 }
 
+/**
+ * Publica um som sintético como se fosse o som do sistema.
+ *
+ * Existe para os roteiros de ponta a ponta: no caminho do navegador não há
+ * captura de tela, e sem som da transmissão o outro lado ficaria sem canal
+ * para os controles de volume e o palco exercitarem. Nunca é chamado pelo app.
+ */
+export async function publicarSomDaTransmissaoParaTeste(
+  stream: MediaStream | null,
+): Promise<void> {
+  estadoDaTransmissao.som = stream;
+  estadoDaTransmissao.somBruto = stream;
+  // O som é gerado aqui dentro: nada do app entra nele, então não há retorno
+  // a remover e a captura pode ser tratada como "exclusão na origem".
+  estadoDaTransmissao.capturaExcluiProprio = true;
+  useTransmissao.getState().definirCompartilhando(Boolean(stream));
+  await pares.atualizarTracks();
+  anunciarPresenca();
+  atualizarTransmissoes();
+}
+
 export { PADROES };
 
 /** Superfície de inspeção para os roteiros de ponta a ponta. Fica fora do

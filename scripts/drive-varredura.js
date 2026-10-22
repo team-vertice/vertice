@@ -95,9 +95,20 @@
   registrar("painel de áudio fechado", !ui.existe("painel-de-audio"));
 
   // 7. Microfone e surdez
+  // Máquina sem entrada de áudio (um runner sem placa de som) não tem o que
+  // abrir: a tela é marcada como pulada em vez de reprovar o aplicativo por um
+  // aparelho que não existe. Se existe entrada e ela não abre, é falha.
+  const temEntrada = (await navigator.mediaDevices.enumerateDevices()).some(
+    (aparelho) => aparelho.kind === "audioinput",
+  );
   ui.clicar("botao-microfone");
-  await esperar(() => !state.muted, 40);
-  registrar("microfone ligado", !state.muted);
+  const ligou = await esperar(() => !state.muted, 40);
+  telas.push({
+    tela: "microfone ligado",
+    abriu: ligou,
+    appVivo: vivo(),
+    pulado: !ligou && !temEntrada,
+  });
   ui.clicar("botao-surdez");
   await wait(600);
   registrar("surdez", state.deafened);

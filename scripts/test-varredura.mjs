@@ -56,12 +56,19 @@ if (!linha) {
 }
 
 const r = JSON.parse(linha.split("RESULTADO ")[1]);
-const naoAbriram = r.telas.filter((tela) => !tela.abriu);
+const puladas = r.telas.filter((tela) => tela.pulado);
+const naoAbriram = r.telas.filter((tela) => !tela.abriu && !tela.pulado);
 const morreu = r.telas.filter((tela) => !tela.appVivo);
 
 console.log(`\n${r.telas.length} telas percorridas.`);
 for (const tela of r.telas)
-  console.log(`${tela.abriu && tela.appVivo ? "  ok  " : " FALHA"} ${tela.tela}`);
+  console.log(
+    `${tela.pulado ? " pulei" : tela.abriu && tela.appVivo ? "  ok  " : " FALHA"} ${tela.tela}`,
+  );
+if (puladas.length)
+  console.log(
+    `\nPulado: ${puladas.map((tela) => tela.tela).join(", ")} — esta máquina não tem microfone.`,
+  );
 if (r.erros.length) {
   console.log("\nErros registrados:");
   for (const erro of r.erros) console.log(`  ${erro}`);

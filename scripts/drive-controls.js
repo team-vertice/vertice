@@ -122,14 +122,20 @@
   await wait(150);
   r.volumeGeral = playback.master?.gain.value ?? null;
 
-  // ---- fone: silencia tudo e fecha o microfone ----
+  // ---- fone: cala as vozes e fecha o microfone ----
+  // O volume geral continua de pé de propósito: os avisos do próprio app ainda
+  // precisam ser ouvidos (é assim que a pessoa sabe que ficou surda).
   ui.clicar("botao-surdez");
   await wait(700);
-  r.surdo = { ganhoGeral: playback.master?.gain.value, microfoneMudo: state.muted };
+  r.surdo = {
+    ganhoDasVozes: playback.vozes?.gain.value,
+    ganhoGeral: playback.master?.gain.value,
+    microfoneMudo: state.muted,
+  };
   ui.clicar("botao-surdez");
   await wait(900);
   r.voltouDaSurdez = {
-    ganhoGeral: playback.master?.gain.value,
+    ganhoDasVozes: playback.vozes?.gain.value,
     microfoneVoltou: !state.muted,
   };
 

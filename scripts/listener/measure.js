@@ -40,15 +40,31 @@
     if (!audioOnly) await acoes.transmitirTomComoSistema(520, 0.25);
 
     const peer = [...state.peers.values()][0];
+
+    // `peer.trilhas` só diz quais canais foram negociados: ele aparece já com a
+    // oferta local, antes de qualquer mídia chegar. Esperar por ele fazia a
+    // medição sair antes da conexão subir, e o relatório dizia "nada recebido"
+    // com o som já tocando. Quem prova que o outro lado está mandando algo é o
+    // fluxo remoto do app.
+    const trilhasDoFluxo = () => peer?.remoteStream?.getTracks() ?? [];
+    await esperar(
+      () =>
+        peer?.connection?.connectionState === "connected" &&
+        trilhasDoFluxo().some((track) => track.kind === "audio"),
+      120,
+    );
+    // A tela chega um instante depois do áudio.
+    await esperar(
+      () => trilhasDoFluxo().some((track) => track.kind === "video"),
+      40,
+    );
+
+    const remoto = peer?.remoteStream ?? null;
     const canaisDeAudio =
       peer?.connection
         ?.getTransceivers()
         .filter((item) => item.receiver.track?.kind === "audio") ?? [];
     const somDaTela = canaisDeAudio[1]?.receiver.track ?? null;
-
-    // Espera as trilhas chegarem pelo SFU antes de medir qualquer coisa.
-    await esperar(() => (peer?.trilhas?.length ?? 0) > 0, 120);
-    const remoto = peer?.remoteStream ?? null;
 
     const out = {
       passos,
