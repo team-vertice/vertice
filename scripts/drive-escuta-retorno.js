@@ -24,6 +24,16 @@
   // espera a voz sintética do outro lado começar
   await wait(12000);
 
+  // Sem exclusão na origem quem protege é o mix-minus + portão. Medir antes de
+  // o estimador convergir mede o transitório dele, não o que a pessoa ouve.
+  if (!r.modoExclusivo) {
+    for (let i = 0; i < 80; i += 1) {
+      const relatorio = mixMinus.relatorio;
+      if (relatorio?.confiavel && relatorio.reducao_dB >= 10) break;
+      await wait(250);
+    }
+  }
+
   const analise = playback.context;
   if (!analise || !playback.master)
     return { ...r, erro: "sem contexto de reprodução para medir a voz" };
@@ -68,6 +78,9 @@
   r.outroApp_dB = Number(outroApp.toFixed(1));
   r.estaDevolvendoAVoz = vozDoOutro > -70;
   r.ganhoDoPortao = duck.gain ? Number(duck.gain.gain.value.toFixed(3)) : null;
+  // O que a própria proteção mediu: é o que diz se o mix-minus convergiu.
+  r.relatorio = mixMinus.relatorio;
+  r.contexto = playback.context?.state ?? null;
   fonteCapturada.disconnect(an);
   playback.master.disconnect(referencia);
   an.disconnect();
