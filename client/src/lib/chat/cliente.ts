@@ -1,6 +1,8 @@
 // O chat do lado do cliente: fala o protocolo `chat:*` pelo canal de
 // sinalização que já existe e sobe arquivos por HTTP. Depende só da interface
 // do canal — não do runtime, nem do WebRTC, nem do áudio.
+import { avisarSeNecessario } from "@/lib/notificacoes/avisar";
+import { useChamada } from "@/stores/chamada";
 import { useChat } from "@/stores/chat";
 import type { TipoDoItem } from "@/types/chat";
 import type { MensagemDoCliente, MensagemDoServidor } from "@/types/signaling";
@@ -38,8 +40,16 @@ export function ligarChat(nova: Ligacao): () => void {
         pedirHistorico();
         return;
       case "retomado":
-        // Durante a queda podem ter chegado mensagens: pede tudo de novo.
-        pedirHistorico();
+        // Durante a queda podem ter chegado mensagens: pede tudo de novo. Quem
+        // só lia de fora precisa pedir para espiar de novo — a conexão é outra.
+        if (chat().deFora && chat().sala) {
+          ligacao?.canal.enviar({ type: "chat:espiar", sala: chat().sala! });
+          chat().definirCarregando(true);
+        } else pedirHistorico();
+        return;
+      case "rooms":
+        // A sala que eu só lia sumiu da lista: não há mais o que ler.
+        if (chat().deFora && !mensagem.rooms.some((r) => r.code === chat().sala)) deixarDeEspiar();
         return;
       case "chat:historico":
         chat().aplicarHistorico(mensagem);
@@ -49,6 +59,7 @@ export function ligarChat(nova: Ligacao): () => void {
           idLocal: mensagem.idLocal,
           deOutraPessoa: mensagem.mensagem.autor !== nova.meuNome(),
         });
+        avisarSeNecessario(mensagem.mensagem);
         return;
       case "chat:fixacao":
         chat().aplicarFixacao(mensagem.mensagem);
@@ -75,13 +86,50 @@ export function ligarChat(nova: Ligacao): () => void {
 
 /** Saiu da sala: o chat dela some da tela. */
 export function sairDoChat(): void {
+  if (useChat.getState().deFora) ligacao?.canal.enviar({ type: "chat:parar-de-espiar" });
   useChat.getState().entrarNaSala(null);
   useChat.getState().fechar();
 }
 
+/**
+ * Abre o chat de uma sala sem entrar na chamada: lê e escreve, só onde o servidor
+ * deixa (salas sem senha). A sala em que a pessoa já está abre o chat normal.
+ */
+export function espiarChat(codigo: string): void {
+  const estou = useChamada.getState().sala?.code;
+  if (estou === codigo) {
+    // Se uma outra sala estava sendo lida, volta a ser a minha.
+    if (useChat.getState().deFora) deixarDeEspiar();
+    useChat.getState().abrir();
+    return;
+  }
+  useChat.getState().espiarSala(codigo);
+  ligacao?.canal.enviar({ type: "chat:espiar", sala: codigo });
+}
+
+/**
+ * Termina a leitura de fora: volta ao chat da sala em que a pessoa está, ou,
+ * se não está em nenhuma, fecha a gaveta.
+ */
+export function deixarDeEspiar(): void {
+  ligacao?.canal.enviar({ type: "chat:parar-de-espiar" });
+  const minha = useChamada.getState().sala?.code ?? null;
+  useChat.getState().entrarNaSala(minha);
+  if (minha) pedirHistorico();
+  else useChat.getState().fechar();
+}
+
+/** Fechar a gaveta: quem estava só lendo de fora também deixa de ler. */
+export function fecharChat(): void {
+  if (useChat.getState().deFora) deixarDeEspiar();
+  useChat.getState().fechar();
+}
+
 export function pedirHistorico(antesDe?: number): void {
+  const { deFora, sala } = useChat.getState();
   if (antesDe) useChat.getState().definirCarregando(true);
-  ligacao?.canal.enviar(antesDe ? { type: "chat:historico", antesDe } : { type: "chat:historico" });
+  const lendo = deFora && sala ? { sala } : {};
+  ligacao?.canal.enviar(antesDe ? { type: "chat:historico", antesDe, ...lendo } : { type: "chat:historico", ...lendo });
 }
 
 export function carregarMaisAntigas(): void {

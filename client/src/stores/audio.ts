@@ -74,6 +74,14 @@ interface EstadoDoAudio {
   /** Volumes guardados por NOME: o id muda a cada conexão. */
   volumes: Record<string, VolumesDoParticipante>;
   avisosSonoros: boolean;
+  /** Aceitar o "chamar atenção" (tela treme e toca som) vindo de outros. */
+  receberShake: boolean;
+  /** Avisar de mensagens e menções do chat (cartão ou notificação do sistema). */
+  notificacoes: boolean;
+  /** Tocar o som quando uma notificação chega. */
+  somDasNotificacoes: boolean;
+  /** Volume local dos efeitos do painel (o que eu ouço, meu e dos outros). */
+  volumeDosEfeitos: number;
   protecaoExtra: boolean;
   /** deviceId escolhido; vazio é o padrão do sistema. */
   microfoneId: string;
@@ -88,6 +96,10 @@ interface EstadoDoAudio {
   volumesDe: (nome: string) => VolumesDoParticipante;
   ajustarVolume: (nome: string, mudanca: Partial<VolumesDoParticipante>) => void;
   definirAvisosSonoros: (ativo: boolean) => void;
+  definirReceberShake: (ativo: boolean) => void;
+  definirNotificacoes: (ativo: boolean) => void;
+  definirSomDasNotificacoes: (ativo: boolean) => void;
+  definirVolumeDosEfeitos: (valor: number) => void;
   definirProtecaoExtra: (ativo: boolean) => void;
   definirMicrofoneId: (id: string) => void;
   definirSaidaId: (id: string) => void;
@@ -108,6 +120,10 @@ export const useAudio = create<EstadoDoAudio>((set, get) => ({
     {},
   ),
   avisosSonoros: localStorage.getItem(ARMAZENAMENTO.avisosSonoros) !== "0",
+  volumeDosEfeitos: lerNumero(ARMAZENAMENTO.volumeDosEfeitos, 1),
+  receberShake: localStorage.getItem(ARMAZENAMENTO.receberShake) !== "0",
+  notificacoes: localStorage.getItem(ARMAZENAMENTO.notificacoes) !== "0",
+  somDasNotificacoes: localStorage.getItem(ARMAZENAMENTO.somDasNotificacoes) !== "0",
   protecaoExtra: localStorage.getItem(ARMAZENAMENTO.protecaoDeRetorno) === "1",
   microfoneId: lerTexto(ARMAZENAMENTO.microfoneId),
   saidaId: lerTexto(ARMAZENAMENTO.saidaId),
@@ -151,6 +167,23 @@ export const useAudio = create<EstadoDoAudio>((set, get) => ({
   definirAvisosSonoros: (avisosSonoros) => {
     guardar(ARMAZENAMENTO.avisosSonoros, avisosSonoros ? "1" : "0");
     set({ avisosSonoros });
+  },
+  definirVolumeDosEfeitos: (valor) => {
+    const volumeDosEfeitos = Math.min(2, Math.max(0, valor));
+    guardar(ARMAZENAMENTO.volumeDosEfeitos, String(volumeDosEfeitos));
+    set({ volumeDosEfeitos });
+  },
+  definirReceberShake: (receberShake) => {
+    guardar(ARMAZENAMENTO.receberShake, receberShake ? "1" : "0");
+    set({ receberShake });
+  },
+  definirNotificacoes: (notificacoes) => {
+    guardar(ARMAZENAMENTO.notificacoes, notificacoes ? "1" : "0");
+    set({ notificacoes });
+  },
+  definirSomDasNotificacoes: (somDasNotificacoes) => {
+    guardar(ARMAZENAMENTO.somDasNotificacoes, somDasNotificacoes ? "1" : "0");
+    set({ somDasNotificacoes });
   },
   definirProtecaoExtra: (protecaoExtra) => {
     guardar(ARMAZENAMENTO.protecaoDeRetorno, protecaoExtra ? "1" : "0");

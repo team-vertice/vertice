@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { ARMAZENAMENTO } from "@/config";
 import { ConfiguracaoDeAtalhos } from "@/features/atalhos/ConfiguracaoDeAtalhos";
+import { ConfiguracaoDeNotificacoes } from "@/features/notificacoes/ConfiguracaoDeNotificacoes";
 import { esquecerNome, nomeLembrado } from "@/lib/identidade/nomeLembrado";
 import { entrarComConta, entrarComoVisitante } from "@/lib/runtime";
 import { useChamada } from "@/stores/chamada";
@@ -94,6 +95,7 @@ export function EntradaModal({ aberto = false, aoFechar }: Props) {
         {aba === "config" ? (
           <div>
             <ConfiguracaoDeAtalhos />
+            <ConfiguracaoDeNotificacoes />
             {lembrado && (
               <p className="modal-hint">
                 Este dispositivo entra sozinho como <b>{lembrado}</b>.{" "}

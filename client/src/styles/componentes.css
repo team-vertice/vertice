@@ -7,7 +7,9 @@
   padding: 8px 14px;
   background: var(--panel-soft);
   color: var(--ink);
-  transition: border-color 0.16s ease, background 0.16s ease;
+  transition:
+    border-color 0.16s ease,
+    background 0.16s ease;
 }
 .botao:hover:not(:disabled) {
   border-color: rgba(199, 242, 119, 0.4);
@@ -338,7 +340,10 @@ body.view-grade .remote-media-card.is-previa {
   color: var(--canvas);
   background: var(--lime);
   box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
-  transition: transform 0.2s ease, left 0.2s ease, right 0.2s ease;
+  transition:
+    transform 0.2s ease,
+    left 0.2s ease,
+    right 0.2s ease;
   touch-action: none;
   cursor: grab;
 }
@@ -396,7 +401,9 @@ body.view-grade .remote-media-card.is-previa {
   box-shadow: -18px 0 40px rgba(0, 0, 0, 0.35);
   transform: translateX(100%);
   visibility: hidden;
-  transition: transform 0.25s ease, visibility 0.25s;
+  transition:
+    transform 0.25s ease,
+    visibility 0.25s;
 }
 .chat-drawer.lado-esquerda {
   right: auto;
@@ -829,6 +836,45 @@ body.chat-janela {
   color: var(--coral);
   font-size: 12px;
 }
+.config-titulo {
+  margin: 0;
+  color: var(--faint);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+/* Uma opção por cartão, com o interruptor à direita. */
+.hotkeys + .hotkeys {
+  margin-top: 22px;
+}
+/* `.modal label` põe display:block e margem; aqui o cartão volta a ser grade. */
+.modal .option-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  margin-bottom: 0;
+  color: var(--ink);
+  font-size: inherit;
+  cursor: pointer;
+}
+.option-row .hotkey-label {
+  grid-column: auto;
+}
+.option-row.is-disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+/* O seletor duplo vence o `.modal input { width: 100% }`. */
+.option-row input[type="checkbox"] {
+  justify-self: end;
+  align-self: center;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  margin: 0;
+  accent-color: var(--lime);
+  cursor: inherit;
+}
 .link-button {
   align-self: flex-start;
   padding: 0;
@@ -907,13 +953,43 @@ body.chat-janela {
   white-space: pre;
 }
 /* Tema das cores, nas da paleta do app. */
-.hljs-keyword, .hljs-selector-tag, .hljs-built_in, .hljs-type { color: #c7f277; }
-.hljs-string, .hljs-attr, .hljs-regexp, .hljs-addition { color: #f0c674; }
-.hljs-number, .hljs-literal, .hljs-symbol { color: #ef806b; }
-.hljs-comment, .hljs-quote, .hljs-meta { color: #6f766f; font-style: italic; }
-.hljs-title, .hljs-section, .hljs-name, .hljs-function .hljs-title { color: #8fd3ff; }
-.hljs-variable, .hljs-template-variable, .hljs-params { color: #e9e9e2; }
-.hljs-deletion { color: #ef806b; }
+.hljs-keyword,
+.hljs-selector-tag,
+.hljs-built_in,
+.hljs-type {
+  color: #c7f277;
+}
+.hljs-string,
+.hljs-attr,
+.hljs-regexp,
+.hljs-addition {
+  color: #f0c674;
+}
+.hljs-number,
+.hljs-literal,
+.hljs-symbol {
+  color: #ef806b;
+}
+.hljs-comment,
+.hljs-quote,
+.hljs-meta {
+  color: #6f766f;
+  font-style: italic;
+}
+.hljs-title,
+.hljs-section,
+.hljs-name,
+.hljs-function .hljs-title {
+  color: #8fd3ff;
+}
+.hljs-variable,
+.hljs-template-variable,
+.hljs-params {
+  color: #e9e9e2;
+}
+.hljs-deletion {
+  color: #ef806b;
+}
 
 button.chat-image {
   display: block;
@@ -1252,4 +1328,167 @@ body.com-aviso-do-app {
   .app-notice-text {
     display: none;
   }
+}
+
+/* ---- lista de salas: participantes e ícone do chat ---- */
+.room-item {
+  display: flex;
+  flex-direction: column;
+}
+.room-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.room-row .room-button {
+  flex: 1 1 auto;
+  min-width: 0;
+  /* Espaço para o ícone do chat, que fica sobre o canto direito da linha. */
+  padding-right: 10px;
+}
+.room-row .room-count {
+  flex: 0 0 auto;
+}
+.room-row .room-count {
+  margin-right: 0;
+}
+.room-chat {
+  position: absolute;
+  top: 50%;
+  right: 62px;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 0;
+  border-radius: 6px;
+  color: var(--faint);
+  background: transparent;
+  opacity: 0;
+  transform: translateY(-50%);
+}
+/* Aparece ao passar o mouse; no teclado e no toque, sempre à mão. */
+.room-row:hover .room-chat,
+.room-chat:focus-visible {
+  opacity: 1;
+}
+@media (hover: none) {
+  .room-chat {
+    opacity: 1;
+  }
+}
+.room-chat:hover {
+  color: var(--lime);
+  background: rgba(199, 242, 119, 0.1);
+}
+.room-members {
+  margin: 0;
+  padding: 2px 10px 8px 46px;
+  list-style: none;
+}
+.room-member {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 0;
+  color: var(--ink);
+  font-size: 14px;
+}
+.room-member-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.room-member-name small {
+  color: var(--muted);
+  font-size: 12px;
+}
+.room-member-state {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  color: var(--coral);
+}
+.room-member-state svg {
+  width: 16px;
+  height: 16px;
+}
+.room-member[data-estado=""] .room-member-state {
+  display: none;
+}
+.room-member[data-estado~="transmitindo"] .room-member-state svg:first-child {
+  color: var(--lime);
+}
+
+/* ---- gaveta do chat de quem está fora da chamada ---- */
+.chat-outside {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 12px;
+}
+.chat-outside b {
+  color: var(--ink);
+}
+.chat-join {
+  flex: 0 0 auto;
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 7px;
+  color: var(--canvas);
+  background: var(--lime);
+  font-weight: 700;
+}
+
+/* A faixa de salas do telefone e a barra só de ícones não têm espaço para a
+   lista de participantes nem para o ícone do chat: ficam como eram. */
+@media (max-width: 720px) {
+  .room-item {
+    flex: 0 0 auto;
+  }
+  .room-members,
+  .room-chat {
+    display: none;
+  }
+  .room-row .room-button {
+    padding-right: 12px;
+  }
+}
+@media (max-height: 560px) and (max-width: 1000px) {
+  .room-members,
+  .room-chat {
+    display: none;
+  }
+  .room-row .room-button {
+    padding-right: 8px;
+  }
+}
+
+/* Botão que recolhe a lista de participantes: fica na linha da sala. */
+.room-members-toggle {
+  position: absolute;
+  top: 50%;
+  right: 34px;
+  transform: translateY(-50%);
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 26px;
+  border: 0;
+  border-radius: 6px;
+  color: var(--faint);
+  background: transparent;
+  font-size: 13px;
+}
+.room-members-toggle:hover {
+  color: var(--lime);
+  background: rgba(199, 242, 119, 0.1);
 }

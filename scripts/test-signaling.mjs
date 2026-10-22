@@ -47,11 +47,16 @@ function client(url) {
   return api;
 }
 
+// O id da sessão chega logo na conexão, mas o login esvazia a caixa de entrada.
+const ids = new WeakMap();
+const socketId = (user) => ids.get(user);
+
 async function login(url, name) {
   const user = client(url);
   await user.ready();
   user.send({ type: "guest", name });
   await user.expect("authenticated");
+  ids.set(user, user.inbox.find((m) => m.type === "session")?.id);
   user.drain();
   return user;
 }
@@ -277,7 +282,62 @@ try {
   const left = await bob.expect("peer-left");
   check("quem fica recebe peer-left", Boolean(left));
 
-  [alice, bob, carol, dave, anon, outsider, target].forEach((user) =>
+  // 11. "Chamar atenção": vai ao alvo, ou à sala toda menos quem chamou, e
+  // nunca atravessa salas; há um intervalo mínimo entre chamadas.
+  const ana = await login(url, "ana");
+  const beto = await login(url, "beto");
+  const caio = await login(url, "caio");
+  const fora = await login(url, "fora");
+  ana.send({ type: "create-room", code: "SHAKE" });
+  await ana.expect("room-joined"); // criar a sala já entra nela
+  for (const u of [beto, caio]) {
+    u.send({ type: "join-room", code: "SHAKE" });
+    await u.expect("room-joined");
+  }
+  fora.send({ type: "create-room", code: "OUTRA" });
+  await fora.expect("room-joined");
+  await wait(200);
+  [ana, beto, caio, fora].forEach((u) => u.drain());
+  ana.send({ type: "shake" });
+  const paraBeto = await beto.expect("shake");
+  const paraCaio = await caio.expect("shake");
+  await wait(200);
+  check(
+    "shake sem destino chega a toda a sala, menos a quem chamou",
+    Boolean(paraBeto && paraCaio) &&
+      !ana.inbox.some((m) => m.type === "shake") &&
+      !fora.inbox.some((m) => m.type === "shake"),
+  );
+  check("shake informa quem chamou", Boolean(paraBeto?.from));
+  beto.drain();
+  caio.drain();
+  ana.send({ type: "shake" });
+  await wait(300);
+  check(
+    "shake repetido dentro do intervalo é ignorado",
+    !beto.inbox.some((m) => m.type === "shake"),
+  );
+  await wait(3100);
+  const caioId = socketId(caio);
+  beto.drain();
+  caio.drain();
+  ana.send({ type: "shake", to: caioId });
+  const soCaio = await caio.expect("shake");
+  await wait(200);
+  check(
+    "shake com destino chega só ao alvo",
+    Boolean(soCaio) && !beto.inbox.some((m) => m.type === "shake"),
+  );
+  await wait(3100);
+  fora.drain();
+  ana.send({ type: "shake", to: socketId(fora) });
+  await wait(300);
+  check(
+    "shake não atravessa salas",
+    !fora.inbox.some((m) => m.type === "shake"),
+  );
+
+  [alice, bob, carol, dave, ana, beto, caio, fora, anon, outsider, target].forEach((user) =>
     user.close(),
   );
 } finally {

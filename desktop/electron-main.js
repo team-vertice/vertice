@@ -7,6 +7,7 @@ import {
   ipcMain,
   Menu,
   nativeImage,
+  screen,
   session,
   shell,
   Tray,
@@ -22,6 +23,7 @@ import { startVerticeServer } from "../server/server.js";
 import { atalhoGlobalValido, criarEscutaPassiva } from "./atalhos.js";
 import { criarBandeja } from "./bandeja.js";
 import { desenharIcone } from "./icone.js";
+import { MAXIMO_NA_PILHA, posicaoDaPilha } from "./notificacoes.js";
 import { createSystemAudioCapture } from "./audio-capture.js";
 
 const currentDir = dirname(fileURLToPath(import.meta.url));
@@ -610,6 +612,36 @@ function registerBridge() {
 
   // Botões da barra de título própria (janela sem moldura). Fechar passa pelo
   // mesmo caminho do X do sistema: esconde na bandeja.
+  // A notificação avisa o que foi apertado; a janela principal abre o chat da sala.
+  ipcMain.handle(
+    "vertice:notificar",
+    guard(async (aviso) => {
+      const texto = (valor, max) => String(valor ?? "").trim().slice(0, max);
+      const codigo = texto(aviso?.codigoDaSala, 8).toUpperCase();
+      if (!/^[A-Z0-9]{1,8}$/.test(codigo)) return { error: "sala inválida" };
+      mostrarNotificacao({
+        titulo: texto(aviso?.titulo, 60) || "Vértice",
+        corpo: texto(aviso?.corpo, 160),
+        sala: texto(aviso?.sala, 40),
+        codigoDaSala: codigo,
+      });
+      return { ok: true };
+    }),
+  );
+  ipcMain.on("notificacao:clicar", (evento) => {
+    const janela = BrowserWindow.fromWebContents(evento.sender);
+    const dados = janela ? avisoDaNotificacao.get(janela) : null;
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      mostrarJanela();
+      if (dados) mainWindow.webContents.send("vertice:abrir-sala", dados.codigoDaSala);
+    }
+    if (janela) fecharNotificacao(janela);
+  });
+  ipcMain.on("notificacao:fechar", (evento) => {
+    const janela = BrowserWindow.fromWebContents(evento.sender);
+    if (janela) fecharNotificacao(janela);
+  });
+
   ipcMain.handle(
     "vertice:janela",
     guard(async (acao) => {
@@ -891,6 +923,77 @@ app.on("certificate-error", (event, _contents, url, _error, _cert, callback) => 
   event.preventDefault();
   callback(true);
 });
+
+// Notificações do Vértice (estilo Steam): janelinhas próprias, no canto da tela.
+const notificacoesAbertas = [];
+// Quem foi mostrado com cada janela: o clique precisa saber a sala.
+const avisoDaNotificacao = new WeakMap();
+const TAMANHO_DA_NOTIFICACAO = { largura: 340, altura: 84 };
+
+// O Electron chama de width/height o que a pilha chama de largura/altura.
+const areaDeTrabalho = () => {
+  const { x, y, width, height } = screen.getPrimaryDisplay().workArea;
+  return { x, y, largura: width, altura: height };
+};
+
+function reposicionarNotificacoes() {
+  const area = areaDeTrabalho();
+  notificacoesAbertas.forEach((janela, indice) => {
+    if (janela.isDestroyed()) return;
+    const { x, y } = posicaoDaPilha({ indice, area, ...TAMANHO_DA_NOTIFICACAO });
+    janela.setPosition(x, y, false);
+  });
+}
+
+function fecharNotificacao(janela) {
+  const indice = notificacoesAbertas.indexOf(janela);
+  if (indice >= 0) notificacoesAbertas.splice(indice, 1);
+  if (!janela.isDestroyed()) janela.close();
+  reposicionarNotificacoes();
+}
+
+function mostrarNotificacao(aviso) {
+  // A mais antiga cede lugar quando a pilha enche.
+  while (notificacoesAbertas.length >= MAXIMO_NA_PILHA) fecharNotificacao(notificacoesAbertas[0]);
+  const { x, y } = posicaoDaPilha({ indice: 0, area: areaDeTrabalho(), ...TAMANHO_DA_NOTIFICACAO });
+  const janela = new BrowserWindow({
+    width: TAMANHO_DA_NOTIFICACAO.largura,
+    height: TAMANHO_DA_NOTIFICACAO.altura,
+    x,
+    y,
+    frame: false,
+    transparent: true,
+    resizable: false,
+    alwaysOnTop: true,
+    skipTaskbar: true,
+    focusable: false,
+    show: false,
+    webPreferences: {
+      preload: join(currentDir, "notificacao-preload.cjs"),
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: true,
+    },
+  });
+  // A nova fica embaixo (índice 0); as antigas sobem.
+  notificacoesAbertas.unshift(janela);
+  avisoDaNotificacao.set(janela, aviso);
+  reposicionarNotificacoes();
+  janela.once("ready-to-show", () => janela.showInactive());
+  janela.webContents.once("did-finish-load", () =>
+    janela.webContents.send("notificacao:dados", aviso),
+  );
+  janela.on("closed", () => {
+    const indice = notificacoesAbertas.indexOf(janela);
+    if (indice >= 0) notificacoesAbertas.splice(indice, 1);
+    reposicionarNotificacoes();
+  });
+  janela.loadFile(join(currentDir, "notificacao.html"));
+  // Some sozinha: quem não clicar não fica com a tela cheia de avisos.
+  setTimeout(() => {
+    if (!janela.isDestroyed()) fecharNotificacao(janela);
+  }, 6200);
+}
 
 function mostrarJanela() {
   if (!mainWindow) return;

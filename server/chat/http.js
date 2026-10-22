@@ -78,7 +78,7 @@ export function criarRotasDeArquivo({ servico, armazenamento, assinador, salas, 
   async function receber(pedido, resposta) {
     const token = /^Bearer (.+)$/.exec(pedido.headers.authorization ?? "")?.[1];
     const socket = token ? salas.socketPorToken(token) : null;
-    if (!socket || !salas.salaDe(socket))
+    if (!socket || !servico.salaDoChat(socket))
       return responder(resposta, 401, { erro: "Entre numa sala para enviar arquivos." });
 
     const declarado = Number(pedido.headers["content-length"]);
@@ -102,7 +102,7 @@ export function criarRotasDeArquivo({ servico, armazenamento, assinador, salas, 
       throw erro;
     }
     // A pessoa pode ter saído da sala enquanto o arquivo subia.
-    if (!salas.salaDe(socket)) {
+    if (!servico.salaDoChat(socket)) {
       await armazenamento.apagar(gravado.id);
       return responder(resposta, 409, { erro: "Você saiu da sala." });
     }

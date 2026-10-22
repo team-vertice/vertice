@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Aviso } from "@/components/Aviso";
 import { AvisoDeIncompatibilidade } from "@/features/auth/AvisoDeIncompatibilidade";
 import { EntradaModal } from "@/features/auth/EntradaModal";
+import { PainelDeEfeitos } from "@/features/efeitos/PainelDeEfeitos";
 import { PainelDeAudio } from "@/features/audio/PainelDeAudio";
 import { PainelDeVolume, type AlvoDoVolume } from "@/features/audio/PainelDeVolume";
 import { ControlesDaChamada } from "@/features/call/ControlesDaChamada";
@@ -16,7 +17,9 @@ import { SenhaDaSalaModal } from "@/features/rooms/SenhaDaSalaModal";
 import { AvisoDoApp } from "@/features/downloads/AvisoDoApp";
 import { BarraDeTitulo } from "@/features/janela/BarraDeTitulo";
 import { SeletorDeTela } from "@/features/screenshare/SeletorDeTela";
-import { ligarChat, sairDoChat } from "@/lib/chat/cliente";
+import { espiarChat, ligarChat, sairDoChat } from "@/lib/chat/cliente";
+import { obterPonte } from "@/lib/desktop/ponte";
+import { ligarEfeitos } from "@/lib/efeitos/cliente";
 import { useAtalhosDeTeclado } from "@/hooks/useAtalhosDeTeclado";
 import type { AcaoDeAtalho } from "@/lib/atalhos/atalhos";
 import {
@@ -35,12 +38,14 @@ import { useClassesDoCorpo } from "./useClassesDoCorpo";
 export function App() {
   const [aviso, setAviso] = useState<string | null>(null);
   const [ancoraDosAjustes, setAncoraDosAjustes] = useState<DOMRect | null>(null);
+  const [ancoraDosEfeitos, setAncoraDosEfeitos] = useState<DOMRect | null>(null);
   const [contaAberta, setContaAberta] = useState(false);
   const [criandoSala, setCriandoSala] = useState(false);
   const [alvoDoVolume, setAlvoDoVolume] = useState<AlvoDoVolume | null>(null);
   const sala = useChamada((estado) => estado.sala);
   const autenticado = useChamada((estado) => estado.autenticado);
   const chatDestacado = useChat((estado) => estado.destacado);
+  const lendoDeFora = useChat((estado) => estado.deFora);
 
   useClassesDoCorpo();
 
@@ -61,6 +66,16 @@ export function App() {
     [],
   );
 
+  // O painel de efeitos também fala pelo canal, sozinho.
+  useEffect(
+    () =>
+      ligarEfeitos({
+        canal: canalDeSinalizacao(),
+        servidor: enderecoHttpDoServidor,
+      }),
+    [],
+  );
+
   useEffect(() => {
     if (!sala) sairDoChat();
   }, [sala]);
@@ -71,6 +86,12 @@ export function App() {
     else void alternarSurdez();
   }, []);
   useAtalhosDeTeclado(executarAtalho, autenticado);
+
+  // Clique numa notificação: abre o chat daquela sala (espia se não estiver nela).
+  useEffect(() => {
+    const ponte = obterPonte();
+    return ponte?.aoClicarNaNotificacao?.((codigo) => espiarChat(codigo));
+  }, []);
 
   // Um link de convite entra direto na sala assim que a sessão é aceita.
   useEffect(() => {
@@ -88,7 +109,14 @@ export function App() {
   // Abrir um painel fecha o outro: dois flutuantes ao mesmo tempo se cobrem.
   const alternarAjustes = useCallback((ancora: DOMRect) => {
     setAlvoDoVolume(null);
+    setAncoraDosEfeitos(null);
     setAncoraDosAjustes((atual) => (atual ? null : ancora));
+  }, []);
+
+  const alternarEfeitos = useCallback((ancora: DOMRect) => {
+    setAlvoDoVolume(null);
+    setAncoraDosAjustes(null);
+    setAncoraDosEfeitos((atual) => (atual ? null : ancora));
   }, []);
 
   return (
@@ -138,6 +166,8 @@ export function App() {
           <ControlesDaChamada
             ajustesAbertos={Boolean(ancoraDosAjustes)}
             aoAlternarAjustes={alternarAjustes}
+            efeitosAbertos={Boolean(ancoraDosEfeitos)}
+            aoAlternarEfeitos={alternarEfeitos}
           />
         </main>
       </div>
@@ -149,16 +179,17 @@ export function App() {
       <CriarSalaModal aberto={criandoSala} aoFechar={() => setCriandoSala(false)} />
       <SenhaDaSalaModal />
       <PainelDeAudio ancora={ancoraDosAjustes} aoFechar={() => setAncoraDosAjustes(null)} />
+      <PainelDeEfeitos ancora={ancoraDosEfeitos} aoFechar={() => setAncoraDosEfeitos(null)} />
       <PainelDeVolume alvo={alvoDoVolume} aoFechar={() => setAlvoDoVolume(null)} />
-      {sala &&
-        (chatDestacado ? (
-          <JanelaDoChat />
-        ) : (
-          <>
-            <GavetaDoChat />
-            <BotaoDoChat />
-          </>
-        ))}
+      {sala && chatDestacado ? (
+        <JanelaDoChat />
+      ) : (
+        <>
+          {/* Fora de uma sala só há a gaveta de leitura, aberta pelo ícone da lista. */}
+          {(sala || lendoDeFora) && <GavetaDoChat />}
+          {sala && <BotaoDoChat />}
+        </>
+      )}
     </>
   );
 }

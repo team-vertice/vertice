@@ -2,10 +2,18 @@ import { iniciais } from "@/lib/formato";
 import { EU, useQuemFala } from "@/hooks/useQuemFala";
 import { useAudio } from "@/stores/audio";
 import { useChamada } from "@/stores/chamada";
+import { IconeDoEfeito } from "@/features/efeitos/IconeDoEfeito";
+import { useEfeitos, type EfeitoNoCard as EfeitoNoCardTipo } from "@/stores/efeitos";
 import { useTransmissao } from "@/stores/transmissao";
 import type { ModoDeVisualizacao, Participante } from "@/types/domain";
 import { PreviaLocal } from "@/features/screenshare/PreviaLocal";
 import { VideoRemoto } from "./VideoRemoto";
+import { MicIcon } from "@/components/Icons/mic";
+import { PiScreencastBold } from "react-icons/pi";
+import { PhoneIcon } from "@/components/Icons/phone";
+import { AiOutlineDisconnect } from "react-icons/ai";
+import { PiVibrate } from "react-icons/pi";
+import { chamarAtencao } from "@/lib/runtime";
 
 interface Props {
   aoAbrirVolume: (peerId: string, nome: string, ancora: DOMRect) => void;
@@ -19,18 +27,35 @@ const modos: { valor: ModoDeVisualizacao; icone: string; rotulo: string }[] = [
 
 const cores = ["avatar-lime", "avatar-coral", "avatar-yellow"];
 
-function descrever(pessoa: Participante): string {
-  if (pessoa.conexao === "failed") return "sem conexão";
-  if (pessoa.surdo) return "sem ouvir ninguém";
-  if (pessoa.compartilhando) return "compartilhando tela";
-  return pessoa.mudo ? "microfone desligado" : "microfone ativo";
+function descrever(pessoa: Partial<Participante>): any {
+  if (pessoa.conexao === "failed") return <AiOutlineDisconnect size="10px" />;
+  if (pessoa.surdo) return <PhoneIcon isMuted={pessoa.surdo} />;
+  if (pessoa.compartilhando) return <PiScreencastBold size="10px" />;
+  return pessoa.mudo ? <MicIcon isMuted={pessoa.mudo} /> : "";
+}
+
+/** O efeito que a pessoa acabou de tocar, em cima do card dela. */
+function EfeitoNoCard({ efeito }: { efeito?: EfeitoNoCardTipo }) {
+  if (!efeito) return null;
+  return (
+    <span
+      key={efeito.toque}
+      className="participant-efeito"
+      title={efeito.texto}
+      data-testid="efeito-no-card"
+    >
+      <IconeDoEfeito icone={efeito.icone} />
+    </span>
+  );
 }
 
 export function PalcoDeVoz({ aoAbrirVolume }: Props) {
-  const { participantes, nome, sala } = useChamada();
+  const { participantes, nome, sala, meuId } = useChamada();
+  const tocando = useEfeitos((estado) => estado.tocando);
   const { transmissoes, modo, definirModo } = useTransmissao();
   const compartilhando = useTransmissao((estado) => estado.compartilhando);
   const mudo = useAudio((estado) => estado.mudo);
+  const surdo = useAudio((estado) => estado.surdo);
   const falando = useQuemFala();
   const volumesDe = useAudio((estado) => estado.volumesDe);
   useAudio((estado) => estado.volumes); // acompanha os ajustes locais
@@ -51,7 +76,11 @@ export function PalcoDeVoz({ aoAbrirVolume }: Props) {
           </h3>
         </div>
         <div className="stage-tools">
-          <div className="view-switch" role="group" aria-label="Modo de visualização">
+          <div
+            className="view-switch"
+            role="group"
+            aria-label="Modo de visualização"
+          >
             {modos.map((item) => (
               <button
                 key={item.valor}
@@ -66,6 +95,17 @@ export function PalcoDeVoz({ aoAbrirVolume }: Props) {
               </button>
             ))}
           </div>
+          <button
+            type="button"
+            className="shake-all"
+            title="Chamar a atenção de todos"
+            aria-label="Chamar a atenção de todos"
+            data-testid="chamar-atencao-todos"
+            disabled={participantes.length === 0}
+            onClick={() => chamarAtencao()}
+          >
+            <PiVibrate size="16px" /> chamar todos
+          </button>
           <span className="live-pill">
             <i /> ao vivo
           </span>
@@ -76,8 +116,10 @@ export function PalcoDeVoz({ aoAbrirVolume }: Props) {
         <article
           className={`participant ${falando.has(EU) ? "is-speaking" : ""}`}
           data-testid="participante-local"
+          data-local=""
           data-falando={falando.has(EU) || undefined}
         >
+          <EfeitoNoCard efeito={meuId ? tocando[meuId] : undefined} />
           <div className="avatar avatar-coral">{iniciais(meuNome)}</div>
           {falando.has(EU) && (
             <div className="speaking-wave">
@@ -88,7 +130,11 @@ export function PalcoDeVoz({ aoAbrirVolume }: Props) {
           )}
           <strong className="participant-name">{meuNome} (você)</strong>
           <span className="participant-state">
-            {compartilhando ? "compartilhando tela" : mudo ? "microfone desligado" : "microfone ativo"}
+            <span
+              className={`control-icon ${mudo || surdo ? "is-off" : "is-on"}`}
+            >
+              {descrever({ mudo, compartilhando, surdo })}
+            </span>
           </span>
         </article>
 
@@ -107,8 +153,10 @@ export function PalcoDeVoz({ aoAbrirVolume }: Props) {
                 falando.has(pessoa.id) ? "is-speaking" : ""
               }`}
               data-testid={`participante-${pessoa.id}`}
+              data-participante={pessoa.id}
               data-falando={falando.has(pessoa.id) || undefined}
             >
+              <EfeitoNoCard efeito={tocando[pessoa.id]} />
               <div className={`avatar ${cores[indice % cores.length]}`}>
                 {iniciais(pessoa.nome)}
               </div>
@@ -135,23 +183,44 @@ export function PalcoDeVoz({ aoAbrirVolume }: Props) {
               >
                 {ajustes.silenciado ? "⊘" : "◍"}
               </button>
+              <button
+                type="button"
+                className="participant-shake"
+                title={`Chamar a atenção de ${pessoa.nome}`}
+                aria-label={`Chamar a atenção de ${pessoa.nome}`}
+                data-testid={`chamar-atencao-${pessoa.id}`}
+                onClick={() => chamarAtencao(pessoa.id)}
+              >
+                <PiVibrate size="14px" />
+              </button>
               <strong className="participant-name">{pessoa.nome}</strong>
               <span className="participant-state">
-                {descrever(pessoa)}
                 {detalhe && ` · ${detalhe}`}
+
+                <span
+                  className={`control-icon ${pessoa.surdo || pessoa.mudo ? "is-off" : "is-on"}`}
+                >
+                  {descrever(pessoa)}
+                </span>
               </span>
             </article>
           );
         })}
       </div>
 
-      <div className="remote-media-grid" aria-live="polite" data-testid="grade-de-transmissoes">
+      <div
+        className="remote-media-grid"
+        aria-live="polite"
+        data-testid="grade-de-transmissoes"
+      >
         <PreviaLocal />
         {transmissoes.map((peerId) => (
           <VideoRemoto
             key={peerId}
             peerId={peerId}
-            nome={participantes.find((p) => p.id === peerId)?.nome ?? "participante"}
+            nome={
+              participantes.find((p) => p.id === peerId)?.nome ?? "participante"
+            }
             aoAbrirVolume={aoAbrirVolume}
           />
         ))}

@@ -39,6 +39,13 @@ describe("EntradaModal", () => {
     expect(screen.queryByTestId("esquecer-nome")).not.toBeInTheDocument();
   });
 
+  it("a aba Configuração traz as opções de notificação", async () => {
+    render(<EntradaModal />);
+    await userEvent.click(screen.getByTestId("aba-configuracao"));
+    expect(screen.getByTestId("notificacoes")).toBeInTheDocument();
+    expect(screen.getByTestId("som-das-notificacoes")).toBeInTheDocument();
+  });
+
   it("some assim que a sessão é aceita", () => {
     useChamada.setState({ autenticado: true });
     render(<EntradaModal />);

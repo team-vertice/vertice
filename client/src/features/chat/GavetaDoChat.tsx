@@ -1,6 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Icone } from "@/components/Icone";
-import { carregarMaisAntigas, enviarArquivo } from "@/lib/chat/cliente";
+import { carregarMaisAntigas, enviarArquivo, fecharChat } from "@/lib/chat/cliente";
+import { entrarNaSala } from "@/lib/runtime";
+import { useChamada } from "@/stores/chamada";
 import { useChat } from "@/stores/chat";
 import { Compositor } from "./Compositor";
 import { ItemDoChat } from "./ItemDoChat";
@@ -114,7 +116,12 @@ export function GavetaDoChat({ destacada = false }: { destacada?: boolean }) {
   const quantosFixados = useChat((estado) => estado.fixados.length);
   const aviso = useChat((estado) => estado.aviso);
   const lado = useChat((estado) => estado.lado);
-  const { fechar, escolherAba, definirAviso, destacar, recolher } = useChat.getState();
+  const deFora = useChat((estado) => estado.deFora);
+  const codigoLido = useChat((estado) => estado.sala);
+  const nomeDaSalaLida = useChamada((estado) => estado.salas.find((s) => s.code === codigoLido)?.name ?? codigoLido);
+  const { escolherAba, definirAviso, destacar, recolher } = useChat.getState();
+  // Quem só lê de fora também deixa de ler ao fechar.
+  const fechar = fecharChat;
   const [arrastando, setArrastando] = useState(false);
   const gaveta = useRef<HTMLElement>(null);
   // O visualizador abre no documento da gaveta: na janela destacada, é o dela.
@@ -126,12 +133,12 @@ export function GavetaDoChat({ destacada = false }: { destacada?: boolean }) {
   useEffect(() => {
     if (!aberto || destacada) return;
     const aoTeclar = (evento: KeyboardEvent) => {
-      if (evento.key === "Escape") fechar();
+      if (evento.key === "Escape") fecharChat();
     };
     const documento = gaveta.current?.ownerDocument ?? document;
     documento.addEventListener("keydown", aoTeclar);
     return () => documento.removeEventListener("keydown", aoTeclar);
-  }, [aberto, destacada, fechar]);
+  }, [aberto, destacada]);
 
   useEffect(() => {
     if (!aviso) return;
@@ -222,6 +229,17 @@ export function GavetaDoChat({ destacada = false }: { destacada?: boolean }) {
       </header>
       {aviso && <p className="chat-notice" role="status">{aviso}</p>}
       {aba === "mensagens" ? <Mensagens /> : <Fixados />}
+      {aba === "mensagens" && deFora && (
+        // Quem lê de fora escreve também; só não está na chamada de voz.
+        <div className="chat-outside" data-testid="chat-fora-da-chamada">
+          <span>
+            Você está fora da chamada de <b>{nomeDaSalaLida}</b>.
+          </span>
+          <button type="button" className="chat-join" onClick={() => codigoLido && entrarNaSala(codigoLido)}>
+            Entrar na sala
+          </button>
+        </div>
+      )}
       {aba === "mensagens" && <Compositor />}
       {arrastando && <div className="chat-drop">Solte para enviar</div>}
       {documento && <VisualizadorDeImagem documento={documento} />}

@@ -12,6 +12,7 @@ import {
 } from "node:crypto";
 import { WebSocketServer } from "ws";
 import { criarChat } from "./chat/index.js";
+import { criarEfeitos } from "./efeitos/index.js";
 import { criarAdmin } from "./admin/admin.js";
 import { criarInstaladores } from "./admin/instaladores.js";
 import { abrirPersistencia } from "./admin/persistencia.js";
@@ -197,7 +198,37 @@ const portaDasSalas = {
   socketPorToken: (token) =>
     [...sockets.values()].find((socket) => socket.token === token) ?? null,
   salasExistentes: () => [...rooms.keys()],
+  salaProtegida: (codigo) => Boolean(rooms.get(codigo)?.senha),
 };
+
+// Painel global de efeitos sonoros (server/efeitos/). Sem ele, o resto segue.
+let efeitos = null;
+
+async function iniciarEfeitos({ dados } = {}) {
+  if (efeitos) return;
+  try {
+    // Com o MinIO configurado, o áudio vai para a seção `efeitos/` do bucket
+    // (o chat usa `chat/`, os instaladores `instaladores/`).
+    const armazenamento = process.env.VERTICE_CHAT_S3_ENDPOINT
+      ? criarArmazenamentoS3({
+          endpoint: process.env.VERTICE_CHAT_S3_ENDPOINT,
+          bucket: process.env.VERTICE_CHAT_S3_BUCKET || "vertice",
+          usuario: process.env.VERTICE_CHAT_S3_USUARIO,
+          senha: process.env.VERTICE_CHAT_S3_SENHA,
+          prefixo: process.env.VERTICE_EFEITOS_S3_PREFIXO || "efeitos/",
+        })
+      : null;
+    efeitos = await criarEfeitos({
+      armazenamento,
+      salas: portaDasSalas,
+      todos: () => [...sockets.values()].filter((socket) => socket.name),
+      dados: pastaDeDados(dados),
+      databaseUrl: process.env.DATABASE_URL || undefined,
+    });
+  } catch (erro) {
+    console.error("Efeitos indisponíveis; a voz segue sem eles:", erro.message);
+  }
+}
 
 function lerDias(bruto) {
   const dias = Number(bruto);
@@ -365,6 +396,18 @@ function roomList() {
       count: members.size,
       // Só o fato de ter senha é público; a senha em si nunca sai do servidor.
       protegida: Boolean(senha),
+      // Quem está na sala, para a barra lateral — menos nas salas com senha:
+      // ali só a quantidade é pública, como sempre foi.
+      participantes: senha
+        ? []
+        : [...members.values()].map(({ id, name, account, muted, screenSharing, deafened }) => ({
+            id,
+            name,
+            account: Boolean(account),
+            muted: Boolean(muted),
+            screenSharing: Boolean(screenSharing),
+            deafened: Boolean(deafened),
+          })),
     }),
   );
 }
@@ -587,6 +630,19 @@ const requestHandler = async (request, response) => {
     if (chat && (await chat.aoHttp(request, response))) return;
     return response.writeHead(chat ? 404 : 503).end();
   }
+  if (request.url?.startsWith("/efeitos")) {
+    if (efeitos) {
+      try {
+        if (await efeitos.aoHttp(request, response)) return;
+      } catch (erro) {
+        console.error("[efeitos]", erro);
+        if (!response.headersSent) response.writeHead(500).end();
+        else response.destroy();
+        return;
+      }
+    }
+    return response.writeHead(efeitos ? 404 : 503).end();
+  }
   const requestPath = new URL(request.url, `http://${request.headers.host}`)
     .pathname;
   if (requestPath === "/api/downloads") {
@@ -727,6 +783,7 @@ function handleConnection(socket, pedido) {
       ip: socket.ip,
     });
     sockets.delete(socket.id);
+    chat?.aoDesconectar(socket);
     // Guarda a vaga: quem cair e voltar em seguida retoma a mesma identidade.
     if (socket.name && socket.roomCode) {
       const token = socket.token;
@@ -859,6 +916,17 @@ function handleClientMessage(socket, message) {
       registro.info("chat", message.type, { sala: socket.roomCode, autor: socket.name });
       return void chat.aoMensagem(socket, message);
     }
+    if (typeof message.type === "string" && message.type.startsWith("efeito:")) {
+      if (!efeitos)
+        return send(socket, {
+          type: "error",
+          message: "Os efeitos não estão disponíveis neste servidor.",
+        });
+      return void efeitos.aoMensagem(socket, message).catch((erro) => {
+        console.error("[efeitos]", erro);
+        send(socket, { type: "error", message: "Os efeitos falharam; tente de novo." });
+      });
+    }
     if (message.type === "create-room")
       return createRoom(socket, message.code, message.password);
     if (message.type === "join-room")
@@ -869,10 +937,13 @@ function handleClientMessage(socket, message) {
         screenSharing: Boolean(message.screenSharing),
         deafened: Boolean(message.deafened),
       };
-      return updateMember(socket, {
+      updateMember(socket, {
         ...socket.presence,
         name: socket.name,
       });
+      // A barra lateral mostra o estado de cada participante de todas as salas.
+      announceRooms();
+      return;
     }
     if (message.type === "signal") {
       // Fora de uma sala `roomCode` é null nos dois lados, e `null === null`
@@ -887,8 +958,31 @@ function handleClientMessage(socket, message) {
         });
       return;
     }
+    if (message.type === "shake") return chamarAtencao(socket, message);
     if (message.type === "leave-room") return leaveRoom(socket);
   }
+}
+
+// Intervalo mínimo entre dois "chamar atenção" do mesmo participante: sem isso
+// um cliente poderia fazer a tela dos outros tremer sem parar.
+const ESPERA_DO_SHAKE_MS = 3000;
+
+function chamarAtencao(socket, message) {
+  if (!socket.roomCode) return;
+  const agora = Date.now();
+  if (agora - (socket.ultimoShake ?? 0) < ESPERA_DO_SHAKE_MS) return;
+  socket.ultimoShake = agora;
+
+  const aviso = { type: "shake", from: socket.id };
+  if (message.to) {
+    const alvo = sockets.get(text(message.to, 64));
+    if (alvo && alvo.roomCode === socket.roomCode) send(alvo, aviso);
+    return;
+  }
+  // Sem destinatário: todos da sala, menos quem chamou.
+  for (const outro of sockets.values())
+    if (outro !== socket && outro.roomCode === socket.roomCode)
+      send(outro, aviso);
 }
 
 export function createVerticeServer() {
@@ -966,6 +1060,7 @@ export async function startVerticeServer({
 } = {}) {
   await iniciarRegistro(opcoesDoChat?.dados);
   await iniciarChat(opcoesDoChat);
+  await iniciarEfeitos(opcoesDoChat);
   const { server, websocket, protocol, batimento } = createVerticeServer();
   const admin = await abrirAdmin();
   return new Promise((resolve, reject) => {
@@ -997,6 +1092,8 @@ export async function startVerticeServer({
               server.close(async () => {
                 await chat?.encerrar();
                 chat = null;
+                await efeitos?.encerrar();
+                efeitos = null;
                 clearInterval(podaDosLogs);
                 await registro.esvaziar();
                 await persistenciaDoPainel?.encerrar();

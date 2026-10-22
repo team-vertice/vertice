@@ -48,6 +48,8 @@ services:
       # Um prefixo por banco: na partida, o que estiver nele e o banco não
       # conhecer é apagado como órfão.
       VERTICE_CHAT_S3_PREFIXO: ${VERTICE_CHAT_S3_PREFIXO:-chat/}
+      # Áudio dos efeitos do painel, no mesmo bucket (só com o endpoint acima).
+      VERTICE_EFEITOS_S3_PREFIXO: ${VERTICE_EFEITOS_S3_PREFIXO:-efeitos/}
       # Painel administrativo (logs ao vivo e instaladores para baixar). Só
       # liga com porta E senha. Defina a senha no .env, nunca aqui.
       VERTICE_ADMIN_PORT: ${VERTICE_ADMIN_PORT:-}

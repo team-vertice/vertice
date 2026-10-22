@@ -1,3 +1,5 @@
+import { MicIcon } from "@/components/Icons/mic";
+import { PhoneIcon } from "@/components/Icons/phone";
 import {
   abrirSeletorDeTela,
   alternarMicrofone,
@@ -9,10 +11,14 @@ import {
 import { useAudio } from "@/stores/audio";
 import { useChamada } from "@/stores/chamada";
 import { useTransmissao } from "@/stores/transmissao";
+import { GiMusicalNotes } from "react-icons/gi";
+import { IoSettingsOutline } from "react-icons/io5";
 
 interface Props {
   ajustesAbertos: boolean;
   aoAlternarAjustes: (ancora: DOMRect) => void;
+  efeitosAbertos?: boolean;
+  aoAlternarEfeitos?: (ancora: DOMRect) => void;
 }
 
 const situacoes = {
@@ -22,7 +28,12 @@ const situacoes = {
   "sem-conexao": "Sem conexão com o servidor",
 } as const;
 
-export function ControlesDaChamada({ ajustesAbertos, aoAlternarAjustes }: Props) {
+export function ControlesDaChamada({
+  ajustesAbertos,
+  aoAlternarAjustes,
+  efeitosAbertos = false,
+  aoAlternarEfeitos,
+}: Props) {
   const { mudo, surdo } = useAudio();
   const { situacao, sala } = useChamada();
   const compartilhando = useTransmissao((estado) => estado.compartilhando);
@@ -55,6 +66,20 @@ export function ControlesDaChamada({ ajustesAbertos, aoAlternarAjustes }: Props)
       </div>
 
       <div className="control-actions">
+        {aoAlternarEfeitos && (
+          <button
+            className="control-button round subtle"
+            title="Efeitos sonoros"
+            aria-label="Efeitos sonoros"
+            aria-expanded={efeitosAbertos}
+            data-testid="botao-efeitos"
+            onClick={(evento) =>
+              aoAlternarEfeitos(evento.currentTarget.getBoundingClientRect())
+            }
+          >
+            <GiMusicalNotes size="18px" />
+          </button>
+        )}
         <div className="control-group">
           <button
             className={`control-button round ${mudo ? "is-off" : ""}`}
@@ -65,14 +90,10 @@ export function ControlesDaChamada({ ajustesAbertos, aoAlternarAjustes }: Props)
             onClick={() => void alternarMicrofone()}
           >
             <span className="control-icon">
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path className="glyph" d="M12 3a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3Z" />
-                <path className="glyph" d="M5 11a7 7 0 0 0 14 0" />
-                <path className="glyph" d="M12 18v3" />
-                {mudo && <path className="slash" d="M4 4l16 16" />}
-              </svg>
+              <MicIcon isMuted={mudo} />
             </span>
           </button>
+
           <button
             className={`control-button round ${surdo ? "is-off" : ""}`}
             title={surdo ? "Voltar a ouvir" : "Silenciar tudo"}
@@ -82,12 +103,7 @@ export function ControlesDaChamada({ ajustesAbertos, aoAlternarAjustes }: Props)
             onClick={() => void alternarSurdez()}
           >
             <span className="control-icon">
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path className="glyph" d="M4 14v-2a8 8 0 0 1 16 0v2" />
-                <path className="glyph" d="M4 14h3v6H5a1 1 0 0 1-1-1v-5Z" />
-                <path className="glyph" d="M20 14h-3v6h2a1 1 0 0 0 1-1v-5Z" />
-                {surdo && <path className="slash" d="M4 4l16 16" />}
-              </svg>
+              <PhoneIcon isMuted={surdo} />
             </span>
           </button>
           <button
@@ -99,23 +115,24 @@ export function ControlesDaChamada({ ajustesAbertos, aoAlternarAjustes }: Props)
             onClick={(evento) =>
               aoAlternarAjustes(evento.currentTarget.getBoundingClientRect())
             }
+            style={{ height: "15px", width: "15px" }}
           >
-            <span className="control-icon">
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <circle className="glyph" cx="12" cy="12" r="3.2" />
-                <path
-                  className="glyph"
-                  d="M12 2.6v2.6M12 18.8v2.6M2.6 12h2.6M18.8 12h2.6M5.4 5.4l1.9 1.9M16.7 16.7l1.9 1.9M18.6 5.4l-1.9 1.9M7.3 16.7l-1.9 1.9"
-                />
-              </svg>
-            </span>
+            <IoSettingsOutline fontSize="20px" />
           </button>
         </div>
 
         <button
           className={`control-button round screen-button ${compartilhando ? "active" : ""}`}
-          title={compartilhando ? "Parar de compartilhar" : "Compartilhar tela e áudio do sistema"}
-          aria-label={compartilhando ? "Parar de compartilhar" : "Compartilhar tela e áudio do sistema"}
+          title={
+            compartilhando
+              ? "Parar de compartilhar"
+              : "Compartilhar tela e áudio do sistema"
+          }
+          aria-label={
+            compartilhando
+              ? "Parar de compartilhar"
+              : "Compartilhar tela e áudio do sistema"
+          }
           aria-pressed={compartilhando}
           disabled={!sala}
           data-testid="botao-tela"
@@ -123,7 +140,14 @@ export function ControlesDaChamada({ ajustesAbertos, aoAlternarAjustes }: Props)
         >
           <span className="control-icon">
             <svg viewBox="0 0 24 24" aria-hidden="true">
-              <rect className="glyph" x="3" y="4" width="18" height="12.5" rx="2" />
+              <rect
+                className="glyph"
+                x="3"
+                y="4"
+                width="18"
+                height="12.5"
+                rx="2"
+              />
               <path className="glyph" d="M8.5 20.5h7M12 16.5v4" />
               {compartilhando ? (
                 <path className="glyph" d="M9.5 8.5h5v5h-5z" />
@@ -141,7 +165,9 @@ export function ControlesDaChamada({ ajustesAbertos, aoAlternarAjustes }: Props)
           disabled={!sala}
           data-testid="botao-sair"
           onClick={sairDaSala}
+          style={{ width: "100px", borderRadius: "30px", gap: "8px" }}
         >
+          <text className="glyph">Desligar</text>
           <span className="control-icon">
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path

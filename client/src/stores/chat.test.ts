@@ -86,6 +86,27 @@ describe("store do chat", () => {
     expect(estado().fixados.map((m) => m.id)).toEqual(["m1"]);
   });
 
+  it("espiar uma sala: o chat dela aparece em modo leitura, sem entrar", () => {
+    estado().entrarNaSala("PATIO");
+    estado().aplicarHistorico(historico([item("m1")]));
+    estado().espiarSala("ESTUDIO");
+    expect(estado()).toMatchObject({ sala: "ESTUDIO", deFora: true, aberto: true, mensagens: [], carregando: true });
+    // O histórico da sala espiada é aceito; o de outra sala ficou para trás.
+    estado().aplicarHistorico(historico([item("m2")], { sala: "ESTUDIO" }));
+    expect(estado().mensagens.map((m) => m.id)).toEqual(["m2"]);
+    estado().aplicarHistorico(historico([item("m3")], { sala: "PATIO" }));
+    expect(estado().mensagens.map((m) => m.id)).toEqual(["m2"]);
+  });
+
+  it("entrar numa sala (ou sair de todas) acaba o modo leitura", () => {
+    estado().espiarSala("ESTUDIO");
+    estado().entrarNaSala("ESTUDIO");
+    expect(estado().deFora).toBe(false);
+    estado().espiarSala("PATIO");
+    estado().entrarNaSala(null);
+    expect(estado().deFora).toBe(false);
+  });
+
   it("exclusão deixa o rastro, mas tira o arquivo e os fixados", () => {
     estado().aplicarHistorico(historico([item("m1", { texto: "apagar", fixadaEm: 1, arquivo: { nome: "x.png", mime: "image/png", tamanho: 1, url: "/x" } })]));
     estado().aplicarExclusao({ id: "m1", autor: "ana", criadaEm: 1, excluidaEm: 9 });

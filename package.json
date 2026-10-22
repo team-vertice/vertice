@@ -1,6 +1,6 @@
 {
   "name": "vertice-voice",
-  "version": "1.4.5",
+  "version": "1.8.0",
   "private": true,
   "description": "Salas de voz P2P para Linux e Windows",
   "author": {
@@ -21,11 +21,12 @@
     "smoke": "node scripts/smoke.mjs",
     "test": "npm run test:unit && npm run test:server && npm run test:e2e",
     "test:unit": "vitest run --config client/vite.config.ts",
-    "test:server": "node --test server/chat/*.test.js",
+    "test:server": "node --test server/chat/*.test.js server/efeitos/*.test.js",
     "pretest:e2e": "npm run build:client",
     "test:watch": "vitest --config client/vite.config.ts",
-    "test:e2e": "node scripts/test-signaling.mjs && node scripts/test-salas.mjs && node scripts/test-batimento.mjs && node scripts/test-reconexao.mjs && node scripts/test-sons.mjs && node scripts/test-setup.mjs && node scripts/test-hosted.mjs && node scripts/test-audio.mjs && node scripts/test-echo.mjs && npm run test:echo:portao && npm run test:retorno && npm run test:retorno:portao && node scripts/test-voz.mjs && node scripts/test-fala.mjs && node scripts/test-call.mjs && node scripts/test-controls.mjs && node scripts/test-varredura.mjs && node scripts/test-mobile.mjs && node scripts/test-turn.mjs",
+    "test:e2e": "node scripts/test-signaling.mjs && node scripts/test-efeitos.mjs && node scripts/test-salas.mjs && node scripts/test-batimento.mjs && node scripts/test-reconexao.mjs && node scripts/test-sons.mjs && node scripts/test-setup.mjs && node scripts/test-hosted.mjs && node scripts/test-audio.mjs && node scripts/test-echo.mjs && npm run test:echo:portao && npm run test:retorno && npm run test:retorno:portao && node scripts/test-voz.mjs && node scripts/test-fala.mjs && node scripts/test-call.mjs && node scripts/test-controls.mjs && node scripts/test-varredura.mjs && node scripts/test-mobile.mjs && node scripts/test-turn.mjs",
     "test:signaling": "node scripts/test-signaling.mjs",
+    "test:efeitos": "node scripts/test-efeitos.mjs",
     "test:salas": "node scripts/test-salas.mjs",
     "test:batimento": "node scripts/test-batimento.mjs",
     "test:reconexao": "node scripts/test-reconexao.mjs",
@@ -64,6 +65,7 @@
     "pg": "^8.23.1",
     "react": "^19.3.0",
     "react-dom": "^19.3.0",
+    "react-icons": "^5.7.0",
     "uiohook-napi": "^1.5.5",
     "ws": "^8.18.0",
     "zustand": "^5.0.15"

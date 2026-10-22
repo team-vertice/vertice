@@ -1,10 +1,21 @@
 // Contratos da sinalização. União discriminada de propósito: deixar de tratar
 // uma mensagem passa a ser erro de compilação, e foi exatamente aí (mensagem
 // inesperada, estado divergente) que nasceram vários bugs do cliente anterior.
+import type { Efeito } from "./domain";
 import type {
   MensagemDoChatParaOServidor,
   MensagemDoChatVindaDoServidor,
 } from "./chat";
+
+/** Quem está numa sala, como a barra lateral mostra. */
+export interface ParticipanteDaLista {
+  id: string;
+  name: string;
+  account: boolean;
+  muted: boolean;
+  screenSharing: boolean;
+  deafened: boolean;
+}
 
 export interface SalaResumo {
   code: string;
@@ -14,6 +25,8 @@ export interface SalaResumo {
   count: number;
   /** Só isto é público; a senha nunca sai do servidor. */
   protegida?: boolean;
+  /** Vazio nas salas com senha: ali só a quantidade é pública. */
+  participantes?: ParticipanteDaLista[];
 }
 
 export interface Sala {
@@ -63,6 +76,11 @@ export type MensagemDoServidor =
   | { type: "peer-joined"; peer: PeerRemoto }
   | { type: "peer-updated"; peer: PeerRemoto }
   | { type: "peer-left"; id: string }
+  | { type: "shake"; from: string }
+  | { type: "efeito:lista"; efeitos: Efeito[] }
+  | { type: "efeito:novo"; efeito: Efeito }
+  | { type: "efeito:removido"; id: string }
+  | { type: "efeito:tocou"; from: string; id: string; icone: string; texto: string }
   | { type: "signal"; from: string; signal: SinalWebRTC }
   | { type: "ping" }
   | { type: "error"; message: string }
@@ -84,5 +102,9 @@ export type MensagemDoCliente =
       deafened: boolean;
     }
   | { type: "signal"; to: string; signal: SinalWebRTC }
+  | { type: "shake"; to?: string }
+  | { type: "efeito:listar" }
+  | { type: "efeito:tocar"; id: string }
+  | { type: "efeito:remover"; id: string }
   | { type: "pong" }
   | MensagemDoChatParaOServidor;

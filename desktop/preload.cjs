@@ -25,6 +25,13 @@ contextBridge.exposeInMainWorld("vertice", {
     ipcRenderer.on("vertice:atalho", repassar);
     return () => ipcRenderer.removeListener("vertice:atalho", repassar);
   },
+  // Notificação estilo Steam, e o clique nela (abre a sala).
+  notificar: (aviso) => ipcRenderer.invoke("vertice:notificar", aviso),
+  aoClicarNaNotificacao: (ouvinte) => {
+    const repassar = (_evento, codigo) => ouvinte(codigo);
+    ipcRenderer.on("vertice:abrir-sala", repassar);
+    return () => ipcRenderer.removeListener("vertice:abrir-sala", repassar);
+  },
   // Barra de título própria: só onde a janela é sem moldura (fora do macOS).
   ...(process.platform === "darwin"
     ? {}
