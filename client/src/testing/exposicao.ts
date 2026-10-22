@@ -12,6 +12,7 @@ import {
   alternarSurdez,
   definirCapturaDeMicrofone,
   internos,
+  publicarSomDaTransmissaoParaTeste,
 } from "@/lib/runtime";
 import { useAudio } from "@/stores/audio";
 import { useChamada } from "@/stores/chamada";
@@ -20,6 +21,8 @@ import type { AvisoSonoro } from "@/types/domain";
 
 /** Ganho do tom de teste, para ligá-lo e desligá-lo durante a medição. */
 let ganhoDoTom: GainNode | null = null;
+/** Oscilador publicado como som do sistema; vivo enquanto o roteiro precisar. */
+let osciladorDoSistema: OscillatorNode | null = null;
 
 export function testeSolicitado(): boolean {
   return new URLSearchParams(location.search).has("teste");
@@ -97,6 +100,9 @@ export function expor(): void {
               name: nomes.find((pessoa) => pessoa.id === par.id)?.nome ?? null,
               connection: par.conexao,
               remoteStream: par.fluxoRemoto,
+              // Canais negociados com esta pessoa: é o que diz se o canal de
+              // voz ou o som da transmissão existem deste lado.
+              trilhas: internos().pares.trilhasRecebidas(par.id),
             },
           ]),
       );
@@ -177,7 +183,33 @@ export function expor(): void {
       await alternarMicrofone();
       return { tocando: !useAudio.getState().mudo };
     },
+    /**
+     * Publica um tom como som do sistema. No caminho do navegador não existe
+     * captura de tela, então é assim que o outro lado ganha um canal de
+     * transmissão de verdade para os controles agirem sobre.
+     */
+    async transmitirTomComoSistema(hz = 520, volume = 0.25) {
+      const contexto = obterContexto();
+      if (!contexto) throw new Error("sem contexto de áudio");
+      await contexto.resume();
+      const oscilador = contexto.createOscillator();
+      const ganho = contexto.createGain();
+      const destino = contexto.createMediaStreamDestination();
+      oscilador.frequency.value = hz;
+      ganho.gain.value = volume;
+      oscilador.connect(ganho).connect(destino);
+      // Publicar duas vezes empilharia tons; o roteiro pode chamar de novo.
+      osciladorDoSistema?.stop();
+      oscilador.start();
+      osciladorDoSistema = oscilador;
+      await publicarSomDaTransmissaoParaTeste(destino.stream);
+      return { transmitindo: true };
+    },
   };
+
+  // O que está saindo de verdade, com o limite de banda de cada trilha: é como
+  // os roteiros conferem qualidade e taxa de envio.
+  alvo.trilhasEnviadas = () => internos().pares.trilhasEnviadas();
 
   // A lista de ICE vinda do servidor, para o roteiro que prova o TURN.
   alvo.__iceConfig = undefined;
