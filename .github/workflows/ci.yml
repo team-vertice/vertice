@@ -9,21 +9,43 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
+    # A suíte de ponta a ponta sobe o Electron uma vez por roteiro. Um teste
+    # travado não pode consumir as seis horas padrão do job.
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup-project
       - name: Install desktop test dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install --no-install-recommends -y pulseaudio pulseaudio-utils xvfb
-      - name: Start virtual audio devices
+          sudo apt-get install --no-install-recommends -y \
+            pulseaudio pulseaudio-utils xvfb dbus-x11 \
+            libgbm1 libnss3 libxkbcommon-x11-0 libxtst6
+      - name: Start session bus
+        # Notificações e atalhos globais conversam com o D-Bus; sem um barramento
+        # o Chromium só registra erros e alguns recursos ficam indisponíveis.
         run: |
-          pulseaudio --start --exit-idle-time=-1
-          pactl load-module module-null-sink sink_name=ci_null
+          if ! dbus-daemon --session --fork --print-address >/tmp/dbus-address 2>/dev/null; then
+            echo "Sem D-Bus nesta imagem; seguindo sem ele."
+          else
+            echo "DBUS_SESSION_BUS_ADDRESS=$(cat /tmp/dbus-address)" >> "$GITHUB_ENV"
+          fi
+      - name: Start virtual audio devices
+        # O runner não tem placa de som. Um sink nulo dá aos testes um destino
+        # real para tocar e um monitor de onde capturar, como no PipeWire.
+        run: |
+          pulseaudio --start --exit-idle-time=-1 --disallow-exit --daemonize=yes
+          for _ in $(seq 1 30); do pactl info >/dev/null 2>&1 && break; sleep 1; done
+          pactl info
+          pactl load-module module-null-sink sink_name=ci_null \
+            sink_properties=device.description=ci_null || true
           pactl set-default-sink ci_null
+          pactl set-sink-mute ci_null 0
+          echo "PULSE_SINK=ci_null" >> "$GITHUB_ENV"
+          echo "PULSE_SOURCE=ci_null.monitor" >> "$GITHUB_ENV"
       - run: pnpm check
       - run: pnpm build:client
       - name: Run test suite
         env:
           VERTICE_TEST_NO_SANDBOX: "1"
-        run: xvfb-run -a pnpm test
+        run: xvfb-run -a --server-args="-screen 0 1280x1024x24" pnpm test
