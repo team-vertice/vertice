@@ -42,7 +42,20 @@ jobs:
           pactl set-default-sink ci_null
           pactl set-sink-mute ci_null 0
           echo "PULSE_SINK=ci_null" >> "$GITHUB_ENV"
-          echo "PULSE_SOURCE=ci_null.monitor" >> "$GITHUB_ENV"
+          # O runner também não tem microfone, e sem nenhuma entrada o app não
+          # abre o microfone. O PipeWire não tem `module-null-source`, então a
+          # entrada vem do monitor remapeado — o mesmo recurso que o app usa
+          # para capturar o som do sistema.
+          pactl load-module module-remap-source master=ci_null.monitor \
+            source_name=ci_mic source_properties=device.description=ci_mic || true
+          if pactl list short sources | grep -q ci_mic; then
+            pactl set-default-source ci_mic
+            echo "microfone virtual: ci_mic"
+            echo "PULSE_SOURCE=ci_mic" >> "$GITHUB_ENV"
+          else
+            echo "::warning::sem microfone virtual: o teste do microfone será pulado"
+            echo "PULSE_SOURCE=ci_null.monitor" >> "$GITHUB_ENV"
+          fi
       - run: pnpm check
       - run: pnpm build:client
       - name: Run test suite
