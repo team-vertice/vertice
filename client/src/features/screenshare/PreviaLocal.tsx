@@ -1,3 +1,4 @@
+import "./PreviaLocal.css";
 import { useEffect, useRef } from "react";
 import { useJanelaEmFoco } from "@/hooks/useJanelaEmFoco";
 import { fluxoDaMinhaTela } from "@/lib/runtime";
