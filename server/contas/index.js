@@ -527,6 +527,10 @@ export async function criarContas({
     // (cargo:listar é de qualquer autenticado) e a de membros é enxuta.
     cargosPublicos: () => servico.listarCargos(),
     membrosPublicos: () => servico.membrosPublicos(),
+    /** Perfil de todas as contas: é a lista de quem enxerga um canal. */
+    perfisDasContas: () => servico.perfisDasContas(),
+    /** Alguém está conectado com esta conta agora? */
+    estaOnline: (contaId) => Boolean(contaId && socketsPorConta.has(contaId)),
     cargoPrincipalDe: (contaId) => servico.cargoPrincipalDe(contaId),
     socketPorAcesso,
     encerrar: async () => {
