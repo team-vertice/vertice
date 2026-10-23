@@ -325,19 +325,14 @@ function tratar(mensagem: MensagemDoServidor): void {
       return;
     case "room-created": {
       const nome = mensagem.name ?? mensagem.code;
+      const variacao = mensagem.tipo === "texto" ? " de texto" : "";
       avisar(
-        `Sala ${nome} criada${mensagem.protegida ? ", com senha" : ""}${
+        `Sala${variacao} ${nome} criada${mensagem.protegida ? ", com senha" : ""}${
           mensagem.temporaria ? " (temporária)" : ""
         }.`,
       );
       return;
     }
-    case "senha-necessaria":
-      // Uma senha guardada que não serve mais não pode ficar atrapalhando as
-      // próximas tentativas.
-      if (mensagem.tentativaErrada) senhasDasSalas.delete(mensagem.code);
-      chamada.pedirSenhaDaSala(mensagem.code, mensagem.tentativaErrada);
-      return;
     case "room-joined": {
       // Trocar de sala desmonta a anterior: peers antigos ficavam no grid e as
       // conexões vazavam.
@@ -435,6 +430,30 @@ function tratar(mensagem: MensagemDoServidor): void {
       return;
     case "signal":
       void pares.tratarSinal(mensagem.from, mensagem.signal);
+      return;
+    case "sala-aberta":
+      // O servidor conferiu acesso/senha e já mandou o histórico; aqui só se
+      // abre o painel central (a sala de voz, se houver, continua de pé).
+      chamada.definirSalaDeTexto({
+        code: mensagem.code,
+        name: mensagem.name,
+        description: mensagem.description ?? "",
+        icon: mensagem.icon ?? "✎",
+        tipo: "texto",
+        podeConversar: mensagem.podeConversar,
+        gerenciar: mensagem.gerenciar,
+      });
+      return;
+    case "senha-necessaria":
+      // Uma senha guardada que não serve mais não pode ficar atrapalhando as
+      // próximas tentativas.
+      if (mensagem.tentativaErrada) senhasDasSalas.delete(mensagem.code);
+      chamada.pedirSenhaDaSala(mensagem.code, mensagem.tentativaErrada, mensagem.texto);
+      return;
+    case "sala:erro":
+      // Só o erro de abrir sala de texto é mostrado aqui; o da tela de
+      // permissões é tratado pela store dela.
+      if (mensagem.texto) avisar(mensagem.message);
       return;
     case "acesso-negado":
       // A sala existe, mas a exceção de @all/cargo/conta não deixa entrar.
@@ -588,6 +607,7 @@ export function sairDaConta(): void {
 const senhasDasSalas = new Map<string, string>();
 
 export function entrarNaSala(codigo: string, senha?: string): void {
+  if (useChamada.getState().salaDeTexto) useChamada.getState().definirSalaDeTexto(null);
   if (useChamada.getState().sala?.code === codigo) return;
   const guardada = senha ?? senhasDasSalas.get(codigo);
   if (senha) senhasDasSalas.set(codigo, senha);
@@ -598,6 +618,8 @@ export interface OpcoesDeCriacaoDeSala {
   /** Código para convites; em branco, sai do nome. */
   codigo?: string;
   nome?: string;
+  /** "texto" troca a chamada pelo chat no centro da tela. */
+  tipo?: "voz" | "texto";
   senha?: string;
   /** Some quando a última pessoa sai. */
   temporaria?: boolean;
@@ -606,6 +628,7 @@ export interface OpcoesDeCriacaoDeSala {
 export function criarSala({
   codigo,
   nome,
+  tipo = "voz",
   senha,
   temporaria = false,
 }: OpcoesDeCriacaoDeSala = {}): void {
@@ -615,6 +638,7 @@ export function criarSala({
     type: "create-room",
     code: codigoLimpo || undefined,
     name: nome?.trim() || undefined,
+    kind: tipo === "texto" ? "texto" : "voz",
     password: senha,
     temporary: Boolean(temporaria),
   });
