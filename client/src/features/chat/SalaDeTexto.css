@@ -93,6 +93,42 @@
 .sala-texto .chat-drop {
   position: absolute;
 }
+/* Bolinha de quem enxerga o canal: o mesmo balão do chat, dentro do painel.
+   Fica acima do compositor para não cobrir o campo de escrita. */
+.people-fab {
+  position: absolute;
+  z-index: 3;
+  right: 16px;
+  bottom: 74px;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border: 1px solid rgba(199, 242, 119, 0.34);
+  border-radius: 50%;
+  color: var(--canvas);
+  background: var(--lime);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.32);
+  transition:
+    transform 0.18s ease,
+    background 0.18s ease;
+}
+.people-fab:hover {
+  transform: translateY(-2px);
+}
+.people-fab[aria-pressed="true"] {
+  color: var(--ink);
+  background: var(--panel-soft);
+}
+/* Com a gaveta aberta ele sai da frente: ela tem o próprio fechar. */
+.people-fab.is-open {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .people-fab {
+    transition: none;
+  }
+}
 @media (max-width: 720px) {
   .sala-texto-area {
     padding: 10px;
