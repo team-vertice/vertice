@@ -1,4 +1,5 @@
 import { useAudio } from "@/stores/audio";
+import { useChamada } from "@/stores/chamada";
 import type { AvisoSonoro } from "@/types/domain";
 import { definirSaida, definirVolumeGeral } from "../audio/grafo";
 import * as microfone from "../audio/microfone";
@@ -24,6 +25,8 @@ export function criarAcoesDeAudio(dependencias: {
 }): {
   definirCapturaDeMicrofone: (captura: CapturarMicrofone | null) => void;
   alternarMicrofone: () => Promise<void>;
+  /** Ao entrar numa chamada: segue o estado do microfone (ligado por padrão). */
+  aplicarMicrofoneNaSala: () => Promise<void>;
   pararMicrofone: () => void;
   alternarSurdez: () => Promise<void>;
   alternarSoSom: () => void;
@@ -63,31 +66,66 @@ export function criarAcoesDeAudio(dependencias: {
         navigator.mediaDevices.getUserMedia({ audio: restricoes }));
   }
 
+  /** Abre a captura e deixa o stream processado pronto (não mexe no estado). */
+  async function ligarCaptura(): Promise<boolean> {
+    const audio = useAudio.getState();
+    if (estadoDoMicrofone.processado) return true;
+    try {
+      const bruto = (
+        await microfone.capturarDispositivo(
+          capturarMicrofone,
+          audio.preferenciasDoMicrofone,
+          audio.microfoneId,
+        )
+      ).fluxo;
+      estadoDoMicrofone.bruto = bruto;
+      estadoDoMicrofone.processado = microfone.processar(
+        bruto,
+        audio.ganhoDoMicrofone,
+        audio.sensibilidade,
+      );
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  /**
+   * Ao entrar numa chamada, o microfone segue a escolha da pessoa — ligado por
+   * padrão. Sem isto, quem saía desmutado voltava com o ícone aberto e sem
+   * áudio nenhum, porque a captura tinha sido fechada na saída.
+   */
+  async function aplicarMicrofoneNaSala(): Promise<void> {
+    if (useAudio.getState().mudo || !useChamada.getState().sala) return;
+    if (!(await ligarCaptura())) {
+      useAudio.getState().definirMudo(true);
+      dependencias.avisar("Permita o acesso ao microfone para falar.");
+      dependencias.anunciarPresenca();
+      return;
+    }
+    await dependencias.atualizarTracks();
+    dependencias.anunciarPresenca();
+  }
+
   async function alternarMicrofone(): Promise<void> {
     const audio = useAudio.getState();
     if (!audio.mudo) {
       pararMicrofone();
       audio.definirMudo(true);
+    } else if (!useChamada.getState().sala) {
+      // Fora de uma chamada o botão é a preferência: nada de segurar o
+      // microfone (e nada de pedir permissão) sem estar falando com alguém.
+      audio.definirMudo(false);
+      dependencias.anunciarPresenca();
+      return;
     } else {
-      try {
-        const bruto = (
-          await microfone.capturarDispositivo(
-            capturarMicrofone,
-            audio.preferenciasDoMicrofone,
-            audio.microfoneId,
-          )
-        ).fluxo;
-        estadoDoMicrofone.bruto = bruto;
-        estadoDoMicrofone.processado = microfone.processar(
-          bruto,
-          audio.ganhoDoMicrofone,
-          audio.sensibilidade,
-        );
-        audio.definirMudo(false);
-      } catch {
+      if (!(await ligarCaptura())) {
         dependencias.avisar("Permita o acesso ao microfone para falar.");
+        audio.definirMudo(true);
+        dependencias.anunciarPresenca();
         return;
       }
+      audio.definirMudo(false);
     }
     await dependencias.atualizarTracks();
     dependencias.anunciarPresenca();
@@ -227,6 +265,7 @@ export function criarAcoesDeAudio(dependencias: {
   return {
     definirCapturaDeMicrofone,
     alternarMicrofone,
+    aplicarMicrofoneNaSala,
     pararMicrofone,
     alternarSurdez,
     alternarSoSom,
