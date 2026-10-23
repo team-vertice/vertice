@@ -25,10 +25,13 @@ export function Compositor() {
   const salaDoChat = useChat((estado) => estado.sala);
   const podeConversar = useChamada((estado) => {
     if (estado.modo === "local") return true;
+    // A lista é reenviada a cada mudança de permissão; o objeto da sala vem do
+    // `room-joined` e pode estar velho. A lista manda.
+    const resumo = estado.salas.find((item) => item.code === salaDoChat);
+    if (resumo) return resumo.podeConversar !== false;
     if (estado.sala && estado.sala.code === salaDoChat)
       return estado.sala.podeConversar !== false;
-    const resumo = estado.salas.find((item) => item.code === salaDoChat);
-    return resumo?.podeConversar !== false;
+    return true;
   });
 
   useEffect(() => {
