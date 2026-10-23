@@ -1,0 +1,18 @@
+/* Aviso temporário (toast) no telefone.
+   Dono: components/Aviso.tsx. O CSS global fica em styles/base.css. */
+
+/* No telefone o aviso desce para perto dos controles: no topo ele cobria a
+   faixa de salas, que é justamente onde o dedo está. */
+@media (max-width: 720px) {
+  .toast {
+    top: auto;
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 84px);
+    left: 16px;
+    right: 16px;
+    max-width: none;
+    transform: translateY(8px);
+  }
+  .toast.visible {
+    transform: translateY(0);
+  }
+}
