@@ -1,9 +1,12 @@
+import "./Compositor.css";
 import { useEffect, useRef, useState } from "react";
 import { Icone } from "@/components/Icone";
 import { abrirMicrofone } from "@/lib/audio/gravacaoDoMicrofone";
 import { enviarArquivo, enviarTexto } from "@/lib/chat/cliente";
 import { comecarGravacao, type Gravacao } from "@/lib/chat/gravador";
 import { blocoDeCodigoAberto } from "@/lib/chat/markdown";
+import { useChamada } from "@/stores/chamada";
+import { useChat } from "@/stores/chat";
 
 const extensaoDe = (mime: string) => (mime.includes("ogg") ? "ogg" : "webm");
 
@@ -17,6 +20,16 @@ export function Compositor() {
   // e um efeito que dependesse do estado rodaria a cada troca — cancelando a
   // gravação justo quando a pessoa clica em enviar.
   const emCurso = useRef<Gravacao | null>(null);
+  // O servidor já resolveu "conversar" para este socket; aqui só se desenha.
+  // No modo local não há exceções e o compositor fica como sempre.
+  const salaDoChat = useChat((estado) => estado.sala);
+  const podeConversar = useChamada((estado) => {
+    if (estado.modo === "local") return true;
+    if (estado.sala && estado.sala.code === salaDoChat)
+      return estado.sala.podeConversar !== false;
+    const resumo = estado.salas.find((item) => item.code === salaDoChat);
+    return resumo?.podeConversar !== false;
+  });
 
   useEffect(() => {
     if (!gravando) return;
@@ -55,6 +68,13 @@ export function Compositor() {
     const nome = `voz-${agora.toISOString().slice(0, 19).replace(/[:T]/g, "-")}.${extensaoDe(audio.type)}`;
     void enviarArquivo(audio, nome, "voz");
   }
+
+  if (!podeConversar)
+    return (
+      <p className="chat-composer-bloqueado" data-testid="chat-bloqueado">
+        Você não pode enviar mensagens nesta sala.
+      </p>
+    );
 
   if (gravando)
     return (
