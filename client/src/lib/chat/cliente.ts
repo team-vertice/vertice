@@ -22,6 +22,8 @@ interface Ligacao {
 }
 
 let ligacao: Ligacao | null = null;
+/** Senhas de salas de texto abertas nesta sessão, para reabrir após uma queda. */
+const senhasDeTexto = new Map<string, string>();
 
 const novoIdLocal = () =>
   globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random()}`;
@@ -39,18 +41,43 @@ export function ligarChat(nova: Ligacao): () => void {
         chat().entrarNaSala(mensagem.room.code);
         pedirHistorico();
         return;
-      case "retomado":
-        // Durante a queda podem ter chegado mensagens: pede tudo de novo. Quem
-        // só lia de fora precisa pedir para espiar de novo — a conexão é outra.
-        if (chat().deFora && chat().sala) {
+      case "room-created":
+        // Sala de texto criada: o servidor já abre o canal (`sala-aberta`), mas
+        // o histórico chega antes — a seleção local precisa estar pronta.
+        if (mensagem.tipo === "texto") {
+          chat().espiarSala(mensagem.code);
+          chat().fechar();
+        }
+        return;
+      case "retomado": {
+        // Durante a queda podem ter chegado mensagens: pede tudo de novo.
+        const aberta = useChamada.getState().salaDeTexto;
+        if (aberta && chat().sala === aberta.code) {
+          // Sala de texto: reabre o canal (a sessão de leitura morreu com a
+          // conexão) com a senha que já foi usada.
+          chat().definirCarregando(true);
+          ligacao?.canal.enviar({
+            type: "sala:abrir",
+            code: aberta.code,
+            password: senhasDeTexto.get(aberta.code),
+          });
+        } else if (chat().deFora && chat().sala) {
           ligacao?.canal.enviar({ type: "chat:espiar", sala: chat().sala! });
           chat().definirCarregando(true);
         } else pedirHistorico();
         return;
-      case "rooms":
+      }
+      case "rooms": {
         // A sala que eu só lia sumiu da lista: não há mais o que ler.
+        const texto = useChamada.getState().salaDeTexto;
+        if (texto && !mensagem.rooms.some((r) => r.code === texto.code)) {
+          useChamada.getState().definirSalaDeTexto(null);
+          if (chat().deFora) deixarDeEspiar();
+          return;
+        }
         if (chat().deFora && !mensagem.rooms.some((r) => r.code === chat().sala)) deixarDeEspiar();
         return;
+      }
       case "chat:historico":
         chat().aplicarHistorico(mensagem);
         return;
@@ -76,6 +103,21 @@ export function ligarChat(nova: Ligacao): () => void {
       case "chat:erro":
         chat().definirAviso(mensagem.message);
         return;
+      // Falhas ao abrir uma sala de texto: a seleção local não pode ficar
+      // apontando para uma sala que o servidor não abriu.
+      case "senha-necessaria":
+      case "sala:erro":
+        if (mensagem.texto) {
+          chat().entrarNaSala(null);
+          chat().fechar();
+        }
+        return;
+      case "acesso-negado":
+        if (chat().deFora && chat().sala === mensagem.code) {
+          chat().entrarNaSala(null);
+          chat().fechar();
+        }
+        return;
     }
   });
   return () => {
@@ -92,6 +134,35 @@ export function sairDoChat(): void {
 }
 
 /**
+ * Abre uma sala de texto no centro: lê e escreve sem entrar na chamada. O
+ * servidor confere acesso/senha e responde `sala-aberta`.
+ */
+export function abrirSalaDeTexto(codigo: string, senha?: string): void {
+  const sala = useChamada.getState().salas.find((item) => item.code === codigo);
+  if (!sala || sala.tipo !== "texto") return;
+  if (senha) senhasDeTexto.set(codigo, senha);
+  useChamada.getState().fecharPedidoDeSenha();
+  // O histórico só entra se a sala já estiver escolhida do lado do cliente.
+  useChat.getState().espiarSala(codigo);
+  useChat.getState().fechar();
+  ligacao?.canal.enviar({ type: "sala:abrir", code: codigo, password: senha });
+}
+
+/** Fecha a sala de texto e devolve o chat para a sala de voz (se houver). */
+export function fecharSalaDeTexto(): void {
+  const chamada = useChamada.getState();
+  if (!chamada.salaDeTexto) return;
+  chamada.definirSalaDeTexto(null);
+  const voz = chamada.sala?.code ?? null;
+  // Sem sala de voz, o chat volta a não ter sala nenhuma — e a gaveta não
+  // reaparece mostrando o canal que acabou de fechar.
+  if (useChat.getState().deFora) ligacao?.canal.enviar({ type: "chat:parar-de-espiar" });
+  useChat.getState().entrarNaSala(voz);
+  if (voz) pedirHistorico();
+  else useChat.getState().fechar();
+}
+
+/**
  * Abre o chat de uma sala sem entrar na chamada: lê e escreve, só onde o servidor
  * deixa (salas sem senha). A sala em que a pessoa já está abre o chat normal.
  */
@@ -103,6 +174,8 @@ export function espiarChat(codigo: string): void {
     useChat.getState().abrir();
     return;
   }
+  // A gaveta toma o lugar da sala de texto, se havia uma aberta.
+  if (useChamada.getState().salaDeTexto) useChamada.getState().definirSalaDeTexto(null);
   useChat.getState().espiarSala(codigo);
   ligacao?.canal.enviar({ type: "chat:espiar", sala: codigo });
 }
