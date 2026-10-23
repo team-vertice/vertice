@@ -30,4 +30,18 @@ export const migracoes = {
       await db.schema.dropTable("salas").execute();
     },
   },
+
+  "002_salas_tipo": {
+    // Variação da sala: "voz" (padrão, como sempre foi) ou "texto", em que o
+    // chat ocupa o centro da tela no lugar da chamada.
+    async up(db) {
+      await db.schema
+        .alterTable("salas")
+        .addColumn("tipo", "text", (c) => c.notNull().defaultTo("voz"))
+        .execute();
+    },
+    async down(db) {
+      await db.schema.alterTable("salas").dropColumn("tipo").execute();
+    },
+  },
 };
