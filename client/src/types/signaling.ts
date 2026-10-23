@@ -64,6 +64,34 @@ export interface MembroDeSala {
   dono: boolean;
 }
 
+/** Um grupo de salas na barra lateral, como vai e volta pelo servidor. */
+export interface GrupoDeSalas {
+  id: string;
+  nome: string;
+  /** Códigos na ordem em que aparecem; mistura salas de voz e canais. */
+  salas: string[];
+}
+
+export interface LayoutDasSalas {
+  grupos: GrupoDeSalas[];
+  /** Salas fora de qualquer grupo ("Sem grupo"). */
+  soltas: string[];
+}
+
+/**
+ * Quem enxerga um canal. Vem pronto do servidor: `online` é ter um socket
+ * aberto agora; `visitante` é quem entrou sem conta; `cargo` é só a etiqueta.
+ */
+export interface PessoaDoCanal {
+  /** Ausente no visitante, que não tem conta. */
+  contaId?: string | null;
+  usuario: string;
+  dono?: boolean;
+  cargo?: CargoResumido | null;
+  online: boolean;
+  visitante?: boolean;
+}
+
 export interface PeerRemoto {
   id: string;
   name: string;
@@ -135,6 +163,21 @@ export type MensagemDoServidor =
       membros: MembroDeSala[];
     }
   | { type: "sala:erro"; code?: string; message: string; texto?: boolean }
+  | {
+      type: "sala:pessoas";
+      code: string;
+      /** Quem pode ver o canal, online primeiro. */
+      pessoas: PessoaDoCanal[];
+      /** Só quando o servidor não conseguiu montar a lista. */
+      erro?: string;
+    }
+  | {
+      type: "sala:grupos";
+      /** `null` = o servidor ainda não tem grupos; o cliente monta o padrão. */
+      layout: LayoutDasSalas | null;
+      /** Só Dono/Administrador organiza os grupos. */
+      podeEditar: boolean;
+    }
   | { type: "room-joined"; room: Sala; peers: PeerRemoto[] }
   | {
       type: "sala-aberta";
@@ -201,6 +244,9 @@ export type MensagemDoCliente =
   | { type: "sala:permissoes"; code: string }
   | { type: "sala:apagar"; code: string }
   | { type: "sala:abrir"; code: string; password?: string }
+  | { type: "sala:pessoas"; code: string }
+  | { type: "sala:grupos" }
+  | { type: "sala:grupos:salvar"; layout: LayoutDasSalas }
   | {
       type: "sala:permissao";
       code: string;
