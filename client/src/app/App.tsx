@@ -13,13 +13,17 @@ import { JanelaDoChat } from "@/features/chat/JanelaDoChat";
 import { Topo } from "@/features/call/Topo";
 import { BarraLateral } from "@/features/rooms/BarraLateral";
 import { CriarSalaModal } from "@/features/rooms/CriarSalaModal";
+import { PermissoesDaSalaModal } from "@/features/rooms/PermissoesDaSalaModal";
 import { SenhaDaSalaModal } from "@/features/rooms/SenhaDaSalaModal";
+import { GerenciadorDeCargos } from "@/features/cargos/GerenciadorDeCargos";
 import { AvisoDoApp } from "@/features/downloads/AvisoDoApp";
 import { BarraDeTitulo } from "@/features/janela/BarraDeTitulo";
 import { SeletorDeTela } from "@/features/screenshare/SeletorDeTela";
 import { espiarChat, ligarChat, sairDoChat } from "@/lib/chat/cliente";
+import { ligarCargos } from "@/lib/cargos/cliente";
 import { obterPonte } from "@/lib/desktop/ponte";
 import { ligarEfeitos } from "@/lib/efeitos/cliente";
+import { ligarPermissoesDeSala } from "@/lib/salas/cliente";
 import { useAtalhosDeTeclado } from "@/hooks/useAtalhosDeTeclado";
 import type { AcaoDeAtalho } from "@/lib/atalhos/atalhos";
 import {
@@ -40,14 +44,25 @@ export function App() {
   const [ancoraDosAjustes, setAncoraDosAjustes] = useState<DOMRect | null>(null);
   const [ancoraDosEfeitos, setAncoraDosEfeitos] = useState<DOMRect | null>(null);
   const [contaAberta, setContaAberta] = useState(false);
+  const [cargosAbertos, setCargosAbertos] = useState(false);
+  const [salaEmPermissoes, setSalaEmPermissoes] = useState<string | null>(null);
   const [criandoSala, setCriandoSala] = useState(false);
   const [alvoDoVolume, setAlvoDoVolume] = useState<AlvoDoVolume | null>(null);
   const sala = useChamada((estado) => estado.sala);
   const autenticado = useChamada((estado) => estado.autenticado);
+  const perfil = useChamada((estado) => estado.perfil);
   const chatDestacado = useChat((estado) => estado.destacado);
   const lendoDeFora = useChat((estado) => estado.deFora);
 
   useClassesDoCorpo();
+
+  // Sair da conta fecha o gerenciador: ele não deve reabrir para outra pessoa.
+  useEffect(() => {
+    if (!autenticado || !perfil) {
+      setCargosAbertos(false);
+      setSalaEmPermissoes(null);
+    }
+  }, [autenticado, perfil]);
 
   const avisar = useCallback((mensagem: string) => setAviso(mensagem), []);
 
@@ -75,6 +90,12 @@ export function App() {
       }),
     [],
   );
+
+  // Cargos também: o módulo escuta `cargo:*`/`membro:*` no mesmo canal.
+  useEffect(() => ligarCargos({ canal: canalDeSinalizacao() }), []);
+
+  // Permissões por sala: o mesmo canal, outro módulo.
+  useEffect(() => ligarPermissoesDeSala({ canal: canalDeSinalizacao() }), []);
 
   useEffect(() => {
     if (!sala) sairDoChat();
@@ -127,6 +148,7 @@ export function App() {
         <BarraLateral
           aoAbrirConta={() => setContaAberta(true)}
           aoCriarSala={() => setCriandoSala(true)}
+          aoGerenciarSala={setSalaEmPermissoes}
         />
 
         <main className="main-content">
@@ -174,9 +196,24 @@ export function App() {
 
       <Aviso mensagem={aviso} aoExpirar={() => setAviso(null)} />
       <AvisoDeIncompatibilidade />
-      <EntradaModal aberto={contaAberta} aoFechar={() => setContaAberta(false)} />
+      <EntradaModal
+        aberto={contaAberta}
+        aoFechar={() => setContaAberta(false)}
+        aoAbrirCargos={() => {
+          setContaAberta(false);
+          setCargosAbertos(true);
+        }}
+      />
+      <GerenciadorDeCargos
+        aberto={cargosAbertos}
+        aoFechar={() => setCargosAbertos(false)}
+      />
       <SeletorDeTela />
       <CriarSalaModal aberto={criandoSala} aoFechar={() => setCriandoSala(false)} />
+      <PermissoesDaSalaModal
+        code={salaEmPermissoes}
+        aoFechar={() => setSalaEmPermissoes(null)}
+      />
       <SenhaDaSalaModal />
       <PainelDeAudio ancora={ancoraDosAjustes} aoFechar={() => setAncoraDosAjustes(null)} />
       <PainelDeEfeitos ancora={ancoraDosEfeitos} aoFechar={() => setAncoraDosEfeitos(null)} />
