@@ -1,3 +1,4 @@
+import "./MedidorDePing.css";
 import { useChamada } from "@/stores/chamada";
 
 /** Faixas de qualidade em milissegundos, do melhor para o pior. */
