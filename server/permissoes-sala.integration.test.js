@@ -336,7 +336,7 @@ describe("salas no banco", () => {
     return {
       linha(code) {
         const achada = conexao
-          .prepare("select code, nome, temporaria, permissoes from salas where code = ?")
+          .prepare("select code, nome, tipo, temporaria, permissoes from salas where code = ?")
           .get(code);
         return achada ? { ...achada } : null;
       },
@@ -378,6 +378,96 @@ describe("salas no banco", () => {
     const linha = await esperarNoBanco((bd) => bd.linha("SALADOCE"));
     assert.equal(linha.nome, "Sala do Cesar");
     assert.equal(linha.temporaria, 0);
+  });
+
+  it("sala de texto: canal na criação, na lista e no banco, sem entrar na chamada", async () => {
+    dono.falar({ type: "create-room", code: "MURAL", name: "Mural", kind: "texto" });
+    const criada = await dono.esperar(
+      (m) => m.type === "room-created" && m.code === "MURAL",
+    );
+    assert.equal(criada.tipo, "texto");
+    assert.equal(criada.name, "Mural");
+    assert.equal(criada.temporaria, false);
+    // Quem cria já fica com o canal aberto; não "entra" nele como numa chamada.
+    await dono.esperar((m) => m.type === "sala-aberta" && m.code === "MURAL");
+    assert.equal(
+      dono.recebidas.some((m) => m.type === "room-joined" && m.room.code === "MURAL"),
+      false,
+    );
+
+    const lista = await visita.esperar(
+      (m) =>
+        m.type === "rooms" &&
+        m.rooms.some((s) => s.code === "MURAL" && s.tipo === "texto"),
+    );
+    assert.equal(lista.rooms.find((s) => s.code === "MURAL").name, "Mural");
+    assert.equal(lista.rooms.find((s) => s.code === "MURAL").count, 0);
+
+    const linha = await esperarNoBanco((bd) => bd.linha("MURAL"));
+    assert.equal(linha.tipo, "texto");
+  });
+
+  it("sala de texto: abre para ler e escrever sem ser membro, e join-room é recusado", async () => {
+    // Uma convidada nova, que não está em nenhuma chamada.
+    const leitora = await visitante("leitora");
+    leitora.falar({ type: "sala:abrir", code: "MURAL" });
+    await leitora.esperar((m) => m.type === "sala-aberta" && m.code === "MURAL");
+    await leitora.esperar((m) => m.type === "chat:historico" && m.sala === "MURAL");
+
+    leitora.falar({ type: "chat:enviar", texto: "oi do convidado", idLocal: "g1" });
+    const minha = await leitora.esperar(
+      (m) => m.type === "chat:mensagem" && m.mensagem?.texto === "oi do convidado",
+    );
+    assert.equal(minha.mensagem.autor, "leitora");
+    // Quem está lendo o canal também recebe (a sala é a mesma).
+    await dono.esperar(
+      (m) => m.type === "chat:mensagem" && m.mensagem?.texto === "oi do convidado",
+    );
+
+    // A sala de texto não é uma chamada: quem já está numa sala de voz continua nela.
+    dono.falar({ type: "join-room", code: "MURAL" });
+    assert.ok(
+      await dono.esperar((m) => m.type === "error" && /só de texto/i.test(m.message)),
+    );
+  });
+
+  it("sala de texto com senha só abre com a senha certa", async () => {
+    dono.falar({
+      type: "create-room",
+      code: "DIARIO",
+      name: "Diário",
+      kind: "texto",
+      password: "1234",
+    });
+    await dono.esperar((m) => m.type === "sala-aberta" && m.code === "DIARIO");
+
+    const bento = await registrar("bento");
+    bento.falar({ type: "sala:abrir", code: "DIARIO" });
+    const semSenha = await bento.esperar(
+      (m) => m.type === "senha-necessaria" && m.code === "DIARIO",
+    );
+    assert.equal(semSenha.texto, true);
+    assert.equal(semSenha.tentativaErrada, false);
+
+    bento.falar({ type: "sala:abrir", code: "DIARIO", password: "errada" });
+    assert.ok(
+      await bento.esperar(
+        (m) => m.type === "senha-necessaria" && m.code === "DIARIO" && m.tentativaErrada === true,
+      ),
+    );
+
+    bento.falar({ type: "sala:abrir", code: "DIARIO", password: "1234" });
+    await bento.esperar((m) => m.type === "sala-aberta" && m.code === "DIARIO");
+  });
+
+  it("convidado não cria sala de texto: não teria como apagar", async () => {
+    const outro = await visitante("outro");
+    outro.falar({ type: "create-room", code: "GUESTE", kind: "texto" });
+    assert.ok(
+      await outro.esperar(
+        (m) => m.type === "error" && /conta para criar uma sala de texto/i.test(m.message),
+      ),
+    );
   });
 
   it("sala persistente continua na lista depois de esvaziar", async () => {
