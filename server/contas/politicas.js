@@ -66,6 +66,13 @@ export const MENSAGENS = {
   "sala:permissao": { acesso: "autenticado" },
   "sala:apagar": { acesso: "autenticado" },
   "sala:abrir": { acesso: "autenticado" },
+  // Grupos da barra lateral: leitura para quem está logado; a escrita depende
+  // do perfil (Dono/Administrador), checada no servidor.
+  "sala:grupos": { acesso: "autenticado" },
+  "sala:grupos:salvar": { acesso: "autenticado" },
+  // Quem enxerga o canal: a checagem de acesso fica no servidor, que conhece as
+  // exceções da sala.
+  "sala:pessoas": { acesso: "autenticado" },
 
   // Chat.
   "chat:historico": { acesso: "autenticado" },
