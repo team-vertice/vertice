@@ -1,3 +1,4 @@
+import "@/components/Painel.css";
 import { useEffect, useState } from "react";
 import {
   temTurn,
