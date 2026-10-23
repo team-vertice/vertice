@@ -1,10 +1,12 @@
 import "./SalaDeTexto.css";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Icone } from "@/components/Icone";
 import { fecharSalaDeTexto } from "@/lib/chat/cliente";
 import { useChamada } from "@/stores/chamada";
 import { useChat } from "@/stores/chat";
 import { Compositor } from "./Compositor";
+import { GavetaDePessoas } from "./GavetaDePessoas";
+import { useOnlineNoCanal } from "./ListaDePessoas";
 import { Fixados, Mensagens } from "./ListaDoChat";
 import { VisualizadorDeImagem } from "./VisualizadorDeImagem";
 import { useArrasteDeArquivos } from "./useArrasteDeArquivos";
@@ -13,6 +15,8 @@ import { useArrasteDeArquivos } from "./useArrasteDeArquivos";
  * Sala só de texto: o chat ocupa o centro no lugar do palco de voz. A conversa
  * é a mesma da gaveta (mesmo store, mesmo histórico) e as permissões de sala
  * continuam valendo — `conversar` negado esconde o compositor no `Compositor`.
+ *
+ * A bolinha no canto abre quem enxerga o canal numa gaveta igual à do chat.
  */
 export function SalaDeTexto() {
   const sala = useChamada((estado) => estado.salaDeTexto);
@@ -22,6 +26,13 @@ export function SalaDeTexto() {
   const { escolherAba, definirAviso } = useChat.getState();
   const { arrastando, props } = useArrasteDeArquivos();
   const area = useRef<HTMLElement>(null);
+  const [pessoasAberto, setPessoasAberto] = useState(false);
+  const fecharPessoas = useCallback(() => setPessoasAberto(false), []);
+  const code = sala?.code ?? "";
+  const online = useOnlineNoCanal(code || null);
+  // O chat é compartilhado com a gaveta: "pessoas" só existe lá, então aqui a
+  // conversa continua sendo a aba padrão.
+  const abaDaSala = aba === "fixados" ? "fixados" : "mensagens";
   // O visualizador abre no documento daqui (na janela destacada é outro).
   const [documento, setDocumento] = useState<Document | null>(null);
   useLayoutEffect(() => setDocumento(area.current?.ownerDocument ?? document), []);
@@ -70,7 +81,7 @@ export function SalaDeTexto() {
             <button
               type="button"
               role="tab"
-              aria-selected={aba === "mensagens"}
+              aria-selected={abaDaSala === "mensagens"}
               data-testid="aba-mensagens"
               onClick={() => escolherAba("mensagens")}
             >
@@ -79,7 +90,7 @@ export function SalaDeTexto() {
             <button
               type="button"
               role="tab"
-              aria-selected={aba === "fixados"}
+              aria-selected={abaDaSala === "fixados"}
               data-testid="aba-fixados"
               onClick={() => escolherAba("fixados")}
             >
@@ -94,11 +105,31 @@ export function SalaDeTexto() {
           </p>
         )}
 
-        {aba === "mensagens" ? <Mensagens /> : <Fixados />}
-        {aba === "mensagens" && <Compositor />}
+        {abaDaSala === "mensagens" ? <Mensagens /> : <Fixados />}
+        {abaDaSala === "mensagens" && <Compositor />}
+
+        <button
+          type="button"
+          className={`people-fab${pessoasAberto ? " is-open" : ""}`}
+          aria-label="Quem enxerga este canal"
+          aria-pressed={pessoasAberto}
+          title="Quem enxerga este canal"
+          data-testid="botao-pessoas-do-canal"
+          onClick={() => setPessoasAberto((aberto) => !aberto)}
+        >
+          <Icone nome="pessoas" tamanho={22} />
+          {online > 0 && (
+            <span className="chat-badge" data-testid="pessoas-online">
+              {online > 99 ? "99+" : online}
+            </span>
+          )}
+        </button>
+
         {arrastando && <div className="chat-drop">Solte para enviar</div>}
         {documento && <VisualizadorDeImagem documento={documento} />}
       </div>
+
+      <GavetaDePessoas code={sala.code} aberta={pessoasAberto} aoFechar={fecharPessoas} />
     </section>
   );
 }
