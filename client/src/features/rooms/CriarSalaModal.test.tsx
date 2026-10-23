@@ -19,6 +19,7 @@ describe("criação de sala", () => {
     await userEvent.click(screen.getByTestId("confirmar-nova-sala"));
     expect(runtime.criarSala).toHaveBeenCalledWith({
       nome: undefined,
+      tipo: "voz",
       codigo: undefined,
       senha: undefined,
       temporaria: false,
@@ -48,6 +49,7 @@ describe("criação de sala", () => {
     await userEvent.click(screen.getByTestId("confirmar-nova-sala"));
     expect(runtime.criarSala).toHaveBeenCalledWith({
       nome: "Sala do Cesar",
+      tipo: "voz",
       codigo: undefined,
       senha: undefined,
       temporaria: true,
@@ -63,10 +65,39 @@ describe("criação de sala", () => {
     await userEvent.click(screen.getByTestId("confirmar-nova-sala"));
     expect(runtime.criarSala).toHaveBeenCalledWith({
       nome: undefined,
+      tipo: "voz",
       codigo: undefined,
       senha: undefined,
       temporaria: true,
     });
+  });
+
+  it("sala de texto avisa o tipo ao servidor", async () => {
+    render(<CriarSalaModal aberto aoFechar={() => {}} />);
+    await userEvent.click(screen.getByTestId("sala-tipo-texto"));
+    await userEvent.type(screen.getByTestId("nome-da-nova-sala"), "Mural");
+    await userEvent.click(screen.getByTestId("confirmar-nova-sala"));
+    expect(runtime.criarSala).toHaveBeenCalledWith({
+      nome: "Mural",
+      tipo: "texto",
+      codigo: undefined,
+      senha: undefined,
+      temporaria: false,
+    });
+  });
+
+  it("sala de texto não é temporária: a caixa fica travada e desmarcada", async () => {
+    render(<CriarSalaModal aberto aoFechar={() => {}} />);
+    await userEvent.click(screen.getByTestId("sala-tipo-texto"));
+    const caixa = screen.getByTestId("sala-temporaria");
+    expect(caixa).not.toBeChecked();
+    expect(caixa).toBeDisabled();
+  });
+
+  it("convidado não cria sala de texto (não teria como apagar)", () => {
+    useChamada.setState({ modo: "servidor", conta: false });
+    render(<CriarSalaModal aberto aoFechar={() => {}} />);
+    expect(screen.getByTestId("sala-tipo-texto")).toBeDisabled();
   });
 
   it("leva código e senha para o servidor", async () => {
@@ -78,6 +109,7 @@ describe("criação de sala", () => {
     await userEvent.click(screen.getByTestId("confirmar-nova-sala"));
     expect(runtime.criarSala).toHaveBeenCalledWith({
       nome: undefined,
+      tipo: "voz",
       codigo: "ensaio",
       senha: "segredo",
       temporaria: false,
