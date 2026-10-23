@@ -318,20 +318,78 @@ solto no rodapé por semanas.
 `.floating-panel` é `position: fixed` sem coordenadas na folha: quem posiciona é
 `hooks/usePainelFlutuante.ts`. Renderizar um sem ele o deixa fora da tela.
 
-### A árvore modular em `server/` é código morto
+### A árvore modular em `server/` é parcialmente código morto
 
-`server/app/`, `server/config/`, `server/features/`, `server/infrastructure/`,
-`server/shared/` e `server/index.js` são sobra de um refactor revertido. **Nada
-importa esses arquivos** — o servidor que roda é `server/server.js`. Eles não
-têm aperto de mão nem salas com senha, e o `server/README.md` ainda manda
-usá-los. Já houve uma implementação escrita ali que nunca executou.
-**Recomendação: apagar a árvore.**
+`server/app/`, `server/features/`, `server/infrastructure/`, `server/shared/` e
+`server/index.js` são sobra de um refactor revertido. **Nada importa esses
+arquivos** — o servidor que roda é `server/server.js`. Eles não têm aperto de mão
+nem salas com senha, e o `server/README.md` ainda manda usá-los. Já houve uma
+implementação escrita ali que nunca executou.
+
+O que **está vivo** fora do `server.js` segue o padrão de módulo com porta:
+`server/chat/`, `server/efeitos/`, `server/admin/` e `server/contas/`, mais
+`server/config/contas.js` (resolução do modo local/servidor). Ao mexer em
+autenticação, cargos ou JWT, o caminho é `server/contas/` — não `features/`.
 
 ### `package.json` não está no git
 
 É o único arquivo central fora do controle de versão. Ele já foi salvo truncado
 uma vez, levando junto os 39 scripts e as devDependencies — a recuperação veio
 do `pnpm-lock.yaml`. **Recomendação: versioná-lo.**
+
+---
+
+## Contas, JWT e cargos (modo publicado)
+
+O modo é resolvido uma vez em `server/config/contas.js`:
+
+- `DATABASE_URL` presente → **servidor**: contas no Postgres, JWT, Google,
+  convidado e cargos. `VERTICE_AUTH=local` desliga; `VERTICE_AUTH=servidor`
+  liga mesmo em SQLite. O desktop passa `auth: "local"` e nunca liga sozinho.
+- sem `DATABASE_URL` → **local**: o `users` em memória do `server.js`, sem JWT e
+  sem cargos. É o comportamento histórico e não deve mudar.
+
+O módulo `server/contas/` recebe do servidor só a porta `conexoes` (`enviar`,
+`todos`, `aoDeslogar`, `anunciarSalas`) e devolve `aoMensagem`, `pode`,
+`socketPorAcesso` e `cargoPrincipalDe`. O `server.js` não conhece as regras de
+cargo; o chat e os efeitos recebem `podeModerar`/`podeFixar`/`podeRemover` como
+funções, sem importar o módulo.
+
+- **Access JWT** HS256 (15 min) + **refresh opaco rotativo** (30 dias); o refresh
+  é guardado só como SHA-256 e reutilizá-lo revoga a sessão. `tv` na conta
+  invalida todos os access tokens.
+- **Google**: ID token do GIS verificado contra o JWKS, com nonce de uso único
+  preso ao socket; não há `client_secret`.
+- **Convidado**: JWT sem conta e sem cargos (`VERTICE_CONVIDADOS=0` desliga).
+- **Cargos**: posições + permissões; só se gerencia abaixo do próprio cargo e
+  ninguém concede o que não tem. O Dono é implícito e imutável.
+- **Permissões por sala** (`server/contas/permissoes-de-sala.js`, módulo puro):
+  `acessar` e `conversar`, com exceções por `@all`, cargo ou conta. Ordem:
+  padrão → `@all` → cargos (permitir vence negar) → conta. Dono/Administrador
+  passam por cima, e quem criou a sala mantém o acesso à própria sala. O
+  `server.js` resolve e entrega ao chat e aos efeitos pela porta `portaDasSalas`
+  (`podeAcessar`/`podeConversar`), então nenhum módulo importa cargos.
+- **Adicionar efeitos** é permissão de cargo (`adicionar_efeitos`): sem ela o
+  POST `/efeitos` responde 403 e o painel esconde o botão.
+- **Salas** (`server/salas/`): tabela `salas`, com migrações próprias. No modo
+  servidor o `server.js` carrega tudo na partida **antes do chat** (a faxina de
+  órfãos usa `salasExistentes()`) e grava nome, senha (scrypt em base64), dono,
+  permissões e `temporaria`. `sala:apagar` remove da memória, do banco e o chat,
+  avisando quem está dentro com `sala-apagada`. Temporária que sobrou no banco
+  (queda com gente dentro) é descartada na partida: sala temporária só existe
+  enquanto tem gente. Sem banco (desktop), as salas ficam em memória e toda sala
+  criada é temporária; convidado também só cria temporária, porque não teria
+  como administrá-la depois.
+- **Rotas**: `/chat/arquivos` e `/efeitos` (POST) validam o JWT e resolvem o
+  socket pelo `sid`; `/api` desconhecida é 404 JSON; download do chat usa URL
+  assinada e áudio dos efeitos é público por UUID. O painel administrativo
+  continua em Basic auth, na porta separada.
+- A matriz de rotas/mensagens está em `server/contas/politicas.js`; uma rota ou
+  mensagem nova sem política é recusada e quebra `server/contas/politicas.test.js`.
+
+Variáveis: `VERTICE_JWT_SEGREDO` (obrigatória com Postgres), `GOOGLE_CLIENT_ID`,
+`VERTICE_DONO`, `VERTICE_CONVIDADOS`, `VERTICE_SENHA_MINIMA`,
+`VERTICE_ACESSO_MIN`, `VERTICE_REFRESH_DIAS`, `VERTICE_CONVIDADO_HORAS`.
 
 ---
 
@@ -388,3 +446,20 @@ Honestamente, o que está em aberto:
 | ajustar números (limiares, tempos) | `client/src/config/index.ts` |
 | mudar a janela, o seletor, a configuração | `desktop/electron-main.js` |
 | mudar salas, autenticação, ICE | `server/server.js` |
+| mudar o visual de uma tela | o `.css` ao lado do componente, em `client/src/features/` |
+
+### CSS
+
+Não existe folha de componentes central. Cada componente dono importa o próprio
+arquivo ao lado (ex.: `features/chat/GavetaDoChat.css` é importado por
+`GavetaDoChat.tsx`), e o topo de cada arquivo diz quem é o dono. Só é global:
+
+- `client/src/styles/base.css` — cores, tipografia e o layout da casca;
+- `client/src/styles/scrollbars.css` — barras de rolagem;
+- `client/src/styles/acoes.css` — `.link-button`, usado por três features.
+
+O CSS global entra antes do App em `main.tsx`; o dos componentes vem depois.
+Quando uma regra precisa vencer outra sem depender dessa ordem (por exemplo a
+largura de `.modal.modal--cargos` sobre `.modal`), o seletor já nasce com a
+especificidade necessária.
+
