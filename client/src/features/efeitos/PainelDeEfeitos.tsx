@@ -1,3 +1,5 @@
+import "./PainelDeEfeitos.css";
+import "@/components/Painel.css";
 import { useEffect, useRef, useState } from "react";
 import { usePainelFlutuante } from "@/hooks/usePainelFlutuante";
 import { abrirMicrofone } from "@/lib/audio/gravacaoDoMicrofone";
@@ -335,6 +337,13 @@ export function PainelDeEfeitos({ ancora, aoFechar }: Props) {
   const [criando, setCriando] = useState(false);
   const lista = useEfeitos((e) => e.lista);
   const sala = useChamada((e) => e.sala);
+  // Criar efeito exige permissão de cargo no modo servidor; no local, todos criam.
+  const modo = useChamada((e) => e.modo);
+  const perfil = useChamada((e) => e.perfil);
+  const podeAdicionar =
+    modo === "local" ||
+    Boolean(perfil?.dono) ||
+    Boolean(perfil?.permissoes?.includes("adicionar_efeitos"));
   const surdo = useAudio((e) => e.surdo);
   const volume = useAudio((e) => e.volumeDosEfeitos);
   const definirVolume = useAudio((e) => e.definirVolumeDosEfeitos);
@@ -380,7 +389,7 @@ export function PainelDeEfeitos({ ancora, aoFechar }: Props) {
         )}
         {criando ? (
           <h3>Novo efeito</h3>
-        ) : (
+        ) : podeAdicionar ? (
           <button
             type="button"
             className="efeitos-botao"
@@ -389,14 +398,20 @@ export function PainelDeEfeitos({ ancora, aoFechar }: Props) {
           >
             + Novo
           </button>
+        ) : (
+          <span className="efeitos-sem-permissao" data-testid="efeito-sem-permissao">
+            sem permissão para criar
+          </span>
         )}
       </div>
 
-      {criando ? (
+      {criando && podeAdicionar ? (
         <Novo aoVoltar={() => setCriando(false)} />
       ) : lista.length === 0 ? (
         <p className="panel-note">
-          Nenhum efeito ainda. Crie o primeiro em “+ Novo”.
+          {podeAdicionar
+            ? "Nenhum efeito ainda. Crie o primeiro em “+ Novo”."
+            : "Nenhum efeito ainda. Peça a alguém com permissão para criar."}
         </p>
       ) : (
         <>
