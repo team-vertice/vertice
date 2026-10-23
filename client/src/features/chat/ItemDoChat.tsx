@@ -1,3 +1,4 @@
+import "./ItemDoChat.css";
 import { useMemo, useRef } from "react";
 import { Icone } from "@/components/Icone";
 import { apagar, fixar, urlDoArquivo } from "@/lib/chat/cliente";
