@@ -1,3 +1,4 @@
+import "./VisualizadorDeImagem.css";
 import { useEffect, useMemo } from "react";
 import { createPortal } from "react-dom";
 import { Icone } from "@/components/Icone";
