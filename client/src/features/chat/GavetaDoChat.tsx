@@ -6,6 +6,7 @@ import { entrarNaSala } from "@/lib/runtime";
 import { useChamada } from "@/stores/chamada";
 import { useChat } from "@/stores/chat";
 import { Compositor } from "./Compositor";
+import { ListaDePessoas } from "./ListaDePessoas";
 import { Fixados, Mensagens } from "./ListaDoChat";
 import { VisualizadorDeImagem } from "./VisualizadorDeImagem";
 import { useArrasteDeArquivos } from "./useArrasteDeArquivos";
@@ -79,6 +80,15 @@ export function GavetaDoChat({ destacada = false }: { destacada?: boolean }) {
           >
             Fixados{quantosFixados ? ` · ${quantosFixados}` : ""}
           </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={aba === "pessoas"}
+            data-testid="aba-pessoas"
+            onClick={() => escolherAba("pessoas")}
+          >
+            Pessoas
+          </button>
         </div>
         <div className="chat-header-actions">
           {destacada ? (
@@ -112,7 +122,9 @@ export function GavetaDoChat({ destacada = false }: { destacada?: boolean }) {
         </div>
       </header>
       {aviso && <p className="chat-notice" role="status">{aviso}</p>}
-      {aba === "mensagens" ? <Mensagens /> : <Fixados />}
+      {aba === "mensagens" && <Mensagens />}
+      {aba === "fixados" && <Fixados />}
+      {aba === "pessoas" && codigoLido && <ListaDePessoas code={codigoLido} />}
       {aba === "mensagens" && deFora && (
         // Quem lê de fora escreve também; só não está na chamada de voz.
         <div className="chat-outside" data-testid="chat-fora-da-chamada">
