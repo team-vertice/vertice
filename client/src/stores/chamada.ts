@@ -1,6 +1,7 @@
 // Estado da chamada que a tela mostra. O que muda em frequência de áudio fica
 // fora daqui, em lib/ — store só guarda o que provoca render.
 import { create } from "zustand";
+import type { Perfil } from "@/types/cargos";
 import type { Participante } from "@/types/domain";
 import type { Sala, SalaResumo } from "@/types/signaling";
 
@@ -11,6 +12,14 @@ interface EstadoDaChamada {
   nome: string;
   conta: boolean;
   autenticado: boolean;
+  /** "local" = contas em memória; "servidor" = JWT, Google e cargos. */
+  modo: "local" | "servidor";
+  perfil: Perfil | null;
+  google: boolean;
+  googleClientId: string | null;
+  convidados: boolean;
+  senhaMinima: number;
+  sessaoExpirada: string | null;
   situacao: SituacaoDaConexao;
   salas: SalaResumo[];
   sala: Sala | null;
@@ -25,7 +34,17 @@ interface EstadoDaChamada {
   /** Tempo de ida e volta até o servidor, em milissegundos. */
   latencia: number | null;
 
-  definirSessao: (id: string, nome: string, conta: boolean) => void;
+  definirSessao: (id: string, nome: string, conta: boolean, perfil?: Perfil | null) => void;
+  definirConfiguracaoDeAuth: (config: {
+    modo: "local" | "servidor";
+    google: boolean;
+    googleClientId?: string;
+    convidados: boolean;
+    senhaMinima: number;
+  }) => void;
+  definirPerfil: (perfil: Perfil) => void;
+  definirSessaoExpirada: (mensagem: string | null) => void;
+  limparSessao: () => void;
   definirSituacao: (situacao: SituacaoDaConexao) => void;
   definirSalas: (salas: SalaResumo[]) => void;
   definirSala: (sala: Sala | null) => void;
@@ -44,6 +63,13 @@ export const useChamada = create<EstadoDaChamada>((set) => ({
   nome: "",
   conta: false,
   autenticado: false,
+  modo: "local",
+  perfil: null,
+  google: false,
+  googleClientId: null,
+  convidados: true,
+  senhaMinima: 4,
+  sessaoExpirada: null,
   situacao: "conectando",
   salas: [],
   sala: null,
@@ -54,8 +80,40 @@ export const useChamada = create<EstadoDaChamada>((set) => ({
   incompatibilidade: null,
   latencia: null,
 
-  definirSessao: (meuId, nome, conta) =>
-    set({ meuId, nome, conta, autenticado: true, erroDeAutenticacao: null, entrandoSozinho: false }),
+  definirSessao: (meuId, nome, conta, perfil) =>
+    set((estado) => ({
+      meuId,
+      nome,
+      conta,
+      autenticado: true,
+      erroDeAutenticacao: null,
+      entrandoSozinho: false,
+      sessaoExpirada: null,
+      ...(perfil === undefined ? { perfil: null } : { perfil }),
+    })),
+  definirConfiguracaoDeAuth: ({ modo, google, googleClientId, convidados, senhaMinima }) =>
+    set({
+      modo,
+      google,
+      googleClientId: googleClientId ?? null,
+      convidados,
+      senhaMinima,
+    }),
+  definirPerfil: (perfil) => set({ perfil }),
+  definirSessaoExpirada: (sessaoExpirada) =>
+    set({ sessaoExpirada, autenticado: false, perfil: null, entrandoSozinho: false }),
+  limparSessao: () =>
+    set({
+      meuId: null,
+      nome: "",
+      conta: false,
+      autenticado: false,
+      perfil: null,
+      sala: null,
+      participantes: [],
+      salaPedindoSenha: null,
+      entrandoSozinho: false,
+    }),
   definirSituacao: (situacao) => set({ situacao }),
   definirSalas: (salas) => set({ salas }),
   definirSala: (sala) => set({ sala }),
