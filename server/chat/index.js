@@ -116,6 +116,10 @@ export async function criarChat({
       }
     },
 
+    /** Abre a leitura de uma sala de texto (a senha já foi conferida). */
+    abrirLeitura: (socket, codigo) =>
+      servico.espiar(socket, codigo, { senhaConferida: true }),
+
     /** O socket fechou: some da lista de quem lê de fora. */
     aoDesconectar: (socket) => servico.aoDesconectar(socket),
 
