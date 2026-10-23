@@ -1,8 +1,17 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { useChamada } from "@/stores/chamada";
 import { useChat } from "@/stores/chat";
 import type { MensagemDoChat } from "@/types/chat";
 import type { MensagemDoCliente, MensagemDoServidor } from "@/types/signaling";
-import { enviarArquivo, enviarTexto, fixar, ligarChat, urlDoArquivo } from "./cliente";
+import {
+  abrirSalaDeTexto,
+  enviarArquivo,
+  enviarTexto,
+  fecharSalaDeTexto,
+  fixar,
+  ligarChat,
+  urlDoArquivo,
+} from "./cliente";
 
 const item = (id: string, autor = "bia"): MensagemDoChat => ({
   id,
@@ -31,7 +40,16 @@ function canalFalso() {
   };
 }
 
-const sala = { code: "PATIO", name: "Pátio", description: "", icon: "" };
+const sala = { code: "PATIO", name: "Pátio", description: "", icon: "", tipo: "voz" as const };
+const canalDeTexto = {
+  code: "MURAL",
+  name: "Mural",
+  description: "sala de texto",
+  icon: "✎",
+  tipo: "texto" as const,
+  count: 0,
+  podeConversar: true,
+};
 
 describe("cliente do chat", () => {
   let canal: ReturnType<typeof canalFalso>;
@@ -67,6 +85,45 @@ describe("cliente do chat", () => {
     enviarTexto("  oi  ");
     expect(canal.enviadas).toHaveLength(1);
     expect(canal.enviadas[0]).toMatchObject({ type: "chat:enviar", texto: "oi" });
+  });
+
+  it("abrir sala de texto escolhe o canal e pede para abrir no servidor", () => {
+    useChamada.setState({ sala: null, salaDeTexto: null, salas: [canalDeTexto] });
+    abrirSalaDeTexto("MURAL", "1234");
+    expect(useChat.getState().sala).toBe("MURAL");
+    expect(useChat.getState().deFora).toBe(true);
+    expect(useChat.getState().aberto).toBe(false);
+    expect(canal.enviadas).toContainEqual({
+      type: "sala:abrir",
+      code: "MURAL",
+      password: "1234",
+    });
+  });
+
+  it("fechar sala de texto sem chamada limpa a leitura e não deixa a gaveta", () => {
+    useChamada.setState({ sala: null, salaDeTexto: canalDeTexto });
+    useChat.getState().espiarSala("MURAL");
+    fecharSalaDeTexto();
+    expect(useChamada.getState().salaDeTexto).toBeNull();
+    expect(useChat.getState().sala).toBeNull();
+    expect(useChat.getState().deFora).toBe(false);
+    expect(canal.enviadas).toContainEqual({ type: "chat:parar-de-espiar" });
+  });
+
+  it("fechar sala de texto com chamada devolve o chat para a sala de voz", () => {
+    useChamada.setState({ sala, salaDeTexto: canalDeTexto });
+    useChat.getState().espiarSala("MURAL");
+    fecharSalaDeTexto();
+    expect(useChat.getState().sala).toBe("PATIO");
+    expect(useChat.getState().deFora).toBe(false);
+    expect(canal.enviadas).toContainEqual({ type: "chat:historico" });
+  });
+
+  it("senha pedida por uma sala de texto desfaz a seleção local", () => {
+    useChat.getState().espiarSala("MURAL");
+    canal.chegar({ type: "senha-necessaria", code: "MURAL", tentativaErrada: false, texto: true });
+    expect(useChat.getState().sala).toBeNull();
+    expect(useChat.getState().deFora).toBe(false);
   });
 
   it("fixa pelo canal", () => {
