@@ -17,7 +17,7 @@ scripts/    testes automatizados e utilitários de desenvolvimento
 ```
 
 Para mexer no código, comece pelo
-[guia de desenvolvimento](docs/DESENVOLVIMENTO.md): arquitetura, protocolo,
+[guia de desenvolvimento](DESENVOLVIMENTO.md): arquitetura, protocolo,
 mapa do áudio, estratégia de testes, as armadilhas que já causaram bugs e as
 pendências conhecidas.
 
@@ -54,7 +54,30 @@ Só o servidor, para usar pelo navegador em http://localhost:8080:
 pnpm start
 ```
 
-Contas e salas ficam em memória enquanto o servidor estiver rodando.
+Sem banco, contas e salas vivem em memória enquanto o servidor estiver de pé.
+Com `DATABASE_URL` (Postgres), o servidor entra no **modo publicado**: contas,
+cargos, salas (nome, senha, permissões e o modo temporário) e chat ficam no
+banco — veja [Contas e cargos](#contas-e-cargos-servidor-publicado).
+
+### Testar como no deploy
+
+O `.env` da raiz é o ambiente de homologação: Postgres, JWT + refresh, cargos e
+permissões por sala, chat e efeitos no MinIO. Ele **não é lido sozinho** por
+`pnpm start` — os scripts `*:deploy` passam `--env-file=.env`:
+
+```bash
+pnpm deploy:local   # build do cliente + servidor lendo o .env (http://localhost:8080)
+pnpm start:deploy   # só o servidor, lendo o .env
+pnpm dev:deploy     # idem, com --watch (reinicia ao salvar)
+```
+
+Abra **http://localhost:8080** — o servidor publica a mesma build que iria para
+produção. Variáveis do terminal vencem o arquivo (`PORT=9000 pnpm start:deploy`),
+e o app desktop (`pnpm dev`) força modo local, então não serve para este teste.
+O painel administrativo sobe na porta separada (`VERTICE_ADMIN_PORT`) com a
+senha de `VERTICE_ADMIN_SENHA`. O banco de homologação é o `vertice-test` e o
+bucket é o `vertice-test`; nenhum dado de produção é tocado.
+
 
 ### Scripts
 
@@ -63,6 +86,9 @@ Contas e salas ficam em memória enquanto o servidor estiver rodando.
 | `pnpm dev`            | App desktop em modo desenvolvimento (DevTools abertos).               |
 | `pnpm dev:server`     | Só o servidor, com `node --watch` (reinicia ao salvar).               |
 | `pnpm start`          | Só o servidor, sem watch.                                             |
+| `pnpm start:deploy`   | Servidor lendo o `.env` (modo publicado, como no deploy).             |
+| `pnpm dev:deploy`     | Idem, com `node --watch`.                                             |
+| `pnpm deploy:local`   | Build do cliente + `start:deploy`, para abrir em localhost:8080.     |
 | `pnpm desktop`        | App desktop sem DevTools, como o usuário final vê.                    |
 | `pnpm smoke`          | Sobe o app de verdade, confere servidor e janela, e encerra.          |
 | `pnpm dev:client`     | Só o front-end, com recarga instantânea (Vite) em http://localhost:5173. |
@@ -578,3 +604,81 @@ O navegador recebe essas credenciais somente para negociar a conexão WebRTC. Em
 Para HTTPS, defina `HTTPS_KEY` e `HTTPS_CERT` conforme o `.env.example`. Em produção, use certificado válido, banco de dados para contas/salas e credenciais TURN temporárias em vez de uma senha fixa.
 
 Detalhes de como o áudio do sistema é capturado em cada plataforma estão na seção [Áudio do sistema](#áudio-do-sistema).
+
+## Contas e cargos (servidor publicado)
+
+O modo é decidido na partida:
+
+- **sem `DATABASE_URL`** → modo local: contas em memória, sem JWT e sem cargos.
+  É o desktop e o servidor independente, com o comportamento de sempre.
+- **com `DATABASE_URL`** → modo publicado: contas no Postgres, access JWT de
+  15 minutos, refresh rotativo de 30 dias, login com Google e cargos.
+- `VERTICE_AUTH=local` desliga os cargos mesmo com Postgres; `VERTICE_AUTH=servidor`
+  liga mesmo em SQLite. O app desktop sempre passa `auth: "local"`.
+
+No modo publicado, a **primeira conta registrada vira Dono** (ou a conta indicada
+em `VERTICE_DONO`, ao entrar). O Dono fica acima de todos os cargos, não pode ser
+editado e é quem cria os cargos iniciais:
+
+| Cargo | Permissões |
+| --- | --- |
+| Administrador | `administrador` (tudo, menos o Dono) |
+| Moderador | `moderar_chat`, `gerenciar_efeitos` |
+| Membro | nenhuma (padrão de toda conta nova) |
+
+Além das permissões de cargo, **cada sala tem as suas**, no estilo do Discord:
+`acessar` e `conversar`, com exceção para `@todos`, para um cargo ou para uma
+conta. A sala nasce aberta; a exceção de conta vence a de cargo e, entre cargos,
+“permitir” vence “negar”. Dono e Administrador não são barrados por exceção de
+sala, e quem criou a sala nunca perde o próprio acesso. O **convidado** não tem
+cargo, então só entra onde `@all` deixa — sala fechada para `@todos` some da
+lista dele. A engrenagem ao lado da sala abre o editor, para quem criou a sala
+ou tem `gerenciar_salas`.
+
+**Adicionar efeito** exige `adicionar_efeitos` (o Dono sempre pode): sem ela, o
+POST `/efeitos` responde 403 e o “+ Novo” nem aparece. Quem tem
+`gerenciar_efeitos` continua podendo apagar os dos outros.
+
+### Salas
+
+Com banco, as salas ficam na tabela `salas` (Postgres ou SQLite): **nome**,
+código, senha (hash scrypt), dono, permissões e o modo temporário. As três
+padrão — Pátio, Estúdio e Varanda — são permanentes e não podem ser apagadas.
+
+- **Criar**: “Nova sala” pede o **nome**, um **código** opcional (sem ele, o
+  servidor monta um a partir do nome) e a senha, se quiser trancar. A sala é
+  criada já com você dentro.
+- **Temporária**: marcando a opção, ela some quando a última pessoa sai (e o
+  chat dela junto). Sem marcar, fica na lista mesmo vazia.
+- **Apagar**: engrenagem da sala → **Apagar sala** (Dono, Administrador,
+  `gerenciar_salas` ou quem criou). O histórico do chat vai junto.
+- **Convidado** e **modo local** criam sempre temporária: sem conta não há como
+  administrar a sala depois.
+
+
+A hierarquia é por posição: só se gerencia cargo/membro abaixo do próprio cargo,
+e ninguém concede uma permissão que não tem. O gerenciador fica na engrenagem →
+**Cargos do servidor**; as etiquetas aparecem na barra lateral e a mudança vale
+na hora para quem está conectado.
+
+**Login com Google** usa ID token (Google Identity Services): só exige
+`GOOGLE_CLIENT_ID`, sem client secret. O script do Google é carregado apenas
+quando a pessoa abre a aba Conta; sem rede ele avisa e a senha continua valendo.
+Autorize a origem do app (`https://seu-host` e `http://localhost:8080`) no Google
+Cloud Console.
+
+**Convidado** recebe um JWT sem conta e sem cargos (`VERTICE_CONVIDADOS=0`
+desliga). **Rotas**: `/chat/arquivos` e `/efeitos` (POST) exigem
+`Authorization: Bearer <access JWT>`; `/api` desconhecida é 404 JSON; o download
+do chat usa URL assinada e o áudio dos efeitos é público por UUID. O painel
+administrativo continua em Basic auth, na porta separada.
+
+O refresh fica no armazenamento local do cliente (para "manter conectado") e o
+access JWT só em memória. Sirva o app por HTTPS: o refresh viaja no login e é o
+que permite voltar sem digitar a senha.
+
+```bash
+VERTICE_JWT_SEGREDO="32-caracteres-ou-mais"   # obrigatório com DATABASE_URL
+GOOGLE_CLIENT_ID="...apps.googleusercontent.com"
+VERTICE_DONO=seu_usuario
+```
