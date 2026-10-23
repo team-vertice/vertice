@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useChamada } from "@/stores/chamada";
 import { useChat } from "@/stores/chat";
+import { usePessoas } from "@/stores/pessoas";
 import type { MensagemDoChat } from "@/types/chat";
 import type { Sala } from "@/types/signaling";
 import { SalaDeTexto } from "./SalaDeTexto";
@@ -68,7 +69,10 @@ function abrir({ sala = {}, chat = {} }: { sala?: Partial<Sala>; chat?: object }
 }
 
 describe("sala de texto", () => {
-  beforeEach(() => vi.clearAllMocks());
+  beforeEach(() => {
+    vi.clearAllMocks();
+    usePessoas.setState({ listas: {}, carregando: {}, erro: {} });
+  });
 
   it("mostra o chat no centro, com o nome da sala e o compositor", () => {
     abrir();
@@ -100,5 +104,46 @@ describe("sala de texto", () => {
     render(<SalaDeTexto />);
     await userEvent.click(screen.getByTestId("aba-fixados"));
     expect(screen.getByText("fixada")).toBeInTheDocument();
+  });
+
+  it("a bolinha conta quem está online e abre a gaveta de quem enxerga", async () => {
+    abrir();
+    usePessoas.setState({
+      listas: {
+        MURAL: [
+          { usuario: "marina", online: true },
+          { usuario: "zeca", online: false },
+        ],
+      },
+      carregando: {},
+      erro: {},
+    });
+    render(<SalaDeTexto />);
+
+    expect(screen.getByTestId("pessoas-online")).toHaveTextContent("1");
+    const gaveta = screen.getByTestId("pessoas-do-canal");
+    // Mesma gaveta do balão do chat, fechada até a bolinha ser clicada.
+    expect(gaveta).toHaveClass("chat-drawer");
+    expect(gaveta).toHaveAttribute("data-aberta", "false");
+
+    await userEvent.click(screen.getByTestId("botao-pessoas-do-canal"));
+    expect(gaveta).toHaveAttribute("data-aberta", "true");
+    expect(gaveta).toHaveClass("is-open");
+    expect(screen.getByTestId("titulo-quem-enxerga")).toHaveTextContent("Quem enxerga · 1");
+    expect(screen.getByTestId("pessoa-MURAL-marina")).toHaveAttribute("data-online", "true");
+    expect(screen.getByTestId("pessoa-MURAL-zeca")).toHaveAttribute("data-online", "false");
+    // A conversa continua ali atrás: a gaveta empurra, não troca de tela.
+    expect(screen.getByText("primeira")).toBeInTheDocument();
+
+    await userEvent.click(screen.getByTestId("fechar-pessoas-do-canal"));
+    expect(gaveta).toHaveAttribute("data-aberta", "false");
+  });
+
+  it("Esc fecha a gaveta de quem enxerga", async () => {
+    abrir();
+    render(<SalaDeTexto />);
+    await userEvent.click(screen.getByTestId("botao-pessoas-do-canal"));
+    await userEvent.keyboard("{Escape}");
+    expect(screen.getByTestId("pessoas-do-canal")).toHaveAttribute("data-aberta", "false");
   });
 });
