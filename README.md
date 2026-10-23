@@ -285,7 +285,10 @@ que sai de você — por isso ele fica numa seção separada no painel.
 Na barra inferior, o grupo com borda reúne microfone, fone e a engrenagem que
 configura os dois:
 
-- **Microfone**: liga e desliga o que você transmite.
+- **Microfone**: liga e desliga o que você transmite. Ele **nasce ligado** e
+  entrar numa chamada não muda a sua escolha: saiu desmutado, volta desmutado
+  (e o microfone abre de verdade ao entrar). Fora de uma sala o botão só guarda
+  a preferência — o app não segura o microfone à toa.
 - **Fone**: silencia tudo o que chega e, como no Discord, fecha o microfone
   junto. Ao voltar, o microfone retorna ao estado anterior.
 - **Engrenagem**: ganho e **sensibilidade** do microfone, cancelamento de ruído,
@@ -570,6 +573,10 @@ Mensagens como `Binding request timed out` do STUN não são um crash do Electro
 - Compartilhamento de tela com seletor próprio: telas ou janelas, com miniaturas
   e escolha de qualidade.
 - Volume por participante (voz e transmissão separadas), mudo local e volume geral.
+- Chat por sala, com anexos e mensagens fixadas. O ícone de chat ao lado de uma
+  sala **lê o chat sem entrar**: a sala aparece no centro — mesmo vazia —,
+  destacada na barra lateral, e o chat abre na lateral; se você já está numa
+  chamada, ela continua de pé e o cabeçalho lembra em qual sala você está.
 - Microfone com ganho e cancelamento de ruído/eco configuráveis.
 - Sem dependências externas em tempo de execução: as fontes são servidas pelo
   próprio servidor, então o cliente funciona offline e não conversa com o Google.
@@ -655,6 +662,22 @@ padrão — Pátio, Estúdio e Varanda — são permanentes e não podem ser apa
   há uma chamada, os controles dela seguem no rodapé e o **×** do painel volta
   para o palco. Não existe “entrar” numa sala de texto por código: o convite é
   a sala aparecer na lista (permissão `acessar`).
+- **Quem enxerga**: a bolinha no canto da sala de texto — e a aba **Pessoas**
+  do chat, dentro de uma sala de voz — lista todas as contas com `acessar`
+  naquele canal e os visitantes conectados, com quem está **online** no topo e
+  a etiqueta de cargo de cada um. A lista vem pronta do servidor e se atualiza
+  sozinha quando alguém entra, sai ou cai; no modo local valem as contas em
+  memória e os visitantes.
+- **Lista**: as salas ficam em **grupos personalizados**, como no Discord — voz e
+  texto podem dividir o mesmo grupo. Quem organiza o servidor é o **Dono ou um
+  Administrador**: “+ Novo grupo” cria, ✎ renomeia e ✕ remove (remover não apaga
+  sala: ela vai para **Sem grupo**), e a alça (⠿) arrasta para reordenar ou
+  trocar de grupo — inclusive para um grupo vazio, que mostra “Arraste uma sala
+  para cá”. Todo mundo vê os mesmos grupos; recolher um grupo é preferência de
+  quem olha (▾), e sala criada depois aparece em “Sem grupo” até ser arrastada.
+  No **modo local** (sem cargos) quem organiza é a **conta criada no app**
+  (aba Conta) — visitante só olha, como no servidor. O layout fica no banco do
+  servidor (no modo local, enquanto ele estiver de pé).
 - **Temporária**: marcando a opção, uma sala de voz some quando a última pessoa
   sai (e o chat dela junto). Sem marcar, fica na lista mesmo vazia. Sala de
   texto nunca é temporária: fica até ser apagada.
