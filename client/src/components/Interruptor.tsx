@@ -1,3 +1,4 @@
+import "./Interruptor.css";
 interface Props {
   rotulo: string;
   descricao?: string;
