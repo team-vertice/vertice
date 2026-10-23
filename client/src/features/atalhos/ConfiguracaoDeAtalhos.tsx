@@ -1,3 +1,5 @@
+import "./ConfiguracaoDeAtalhos.css";
+import "@/styles/acoes.css";
 import { useEffect, useState } from "react";
 import {
   atalhoDoEvento,
