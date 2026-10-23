@@ -1,3 +1,4 @@
+import "./VideoRemoto.css";
 import { useEffect, useRef } from "react";
 import { fluxoDaTransmissaoDe } from "@/lib/runtime";
 
