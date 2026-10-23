@@ -47,6 +47,10 @@ export class ClienteDeSinalizacao {
   /** Credenciais e vaga são guardadas só em memória, para a reconexão. */
   credenciais: MensagemDoCliente | null = null;
   token: string | null = null;
+  /** Token opaco da vaga (retomada de sala); separado do JWT de acesso. */
+  seatToken: string | null = null;
+  /** Refresh do modo servidor; o access JWT fica em `token`. */
+  refreshToken: string | null = null;
   salaParaRetomar: string | null = null;
 
   estado: EstadoDaSinalizacao = {
@@ -78,8 +82,17 @@ export class ClienteDeSinalizacao {
       this.enviar({ type: "cliente", protocolo: PROTOCOLO, versao: VERSAO });
       this.medirLatencia();
 
-      if (this.token && this.salaParaRetomar) {
-        this.enviar({ type: "retomar", token: this.token });
+      if (this.seatToken && this.salaParaRetomar) {
+        this.enviar({ type: "retomar", token: this.seatToken });
+        return;
+      }
+      // Servidor publicado: primeiro tenta a sessão que sobreviveu ao reload.
+      if (this.refreshToken) {
+        this.enviar({ type: "renovar", refresh: this.refreshToken });
+        return;
+      }
+      if (this.token) {
+        this.enviar({ type: "autenticar", token: this.token });
         return;
       }
       if (this.credenciais) {
