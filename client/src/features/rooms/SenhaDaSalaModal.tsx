@@ -26,6 +26,8 @@ export function SenhaDaSalaModal() {
   return (
     <Modal
       titulo={`Senha de ${nome}`}
+      eyebrow="sala protegida"
+      descricao="A senha vale enquanto o servidor estiver no ar; ela não fica guardada no seu computador."
       aberto
       aoFechar={fechar}
       testId="modal-senha-da-sala"
