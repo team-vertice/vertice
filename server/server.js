@@ -13,6 +13,17 @@ import {
 import { WebSocketServer } from "ws";
 import { criarChat } from "./chat/index.js";
 import { criarEfeitos } from "./efeitos/index.js";
+import { criarContas } from "./contas/index.js";
+import { autorizarMensagem, politicaHttp } from "./contas/politicas.js";
+import {
+  CHAVES_DE_SALA,
+  PERMISSOES_DE_SALA,
+  alvoValido,
+  lerValor,
+  limparPermissoesDeSala,
+  podeNaSala,
+} from "./contas/permissoes-de-sala.js";
+import { configuracaoDeContas } from "./config/contas.js";
 import { criarAdmin } from "./admin/admin.js";
 import { criarInstaladores } from "./admin/instaladores.js";
 import { abrirPersistencia } from "./admin/persistencia.js";
@@ -20,6 +31,7 @@ import { criarRegistro } from "./admin/registro.js";
 import { criarArmazenamentoEmDisco } from "./chat/armazenamento.js";
 import { criarArmazenamentoS3 } from "./chat/armazenamento-s3.js";
 import { criarBuscadorDePrevia } from "./chat/previa.js";
+import { criarPersistenciaDeSalas } from "./salas/persistencia.js";
 
 const fallbackIceServers = [
   {
@@ -190,15 +202,51 @@ const sessoes = new Map();
 // o mapa de salas — e o servidor o chama por três ganchos: mensagens `chat:*`,
 // rotas `/chat/` e sala removida. Sem chat (falhou ao iniciar), a voz segue.
 let chat = null;
+// Contas persistentes e cargos: só existem no modo servidor (DATABASE_URL ou
+// VERTICE_AUTH=servidor). No modo local o módulo nem é instanciado.
+let contas = null;
+// Salas no banco (SQLite ou Postgres). Sem banco, ficam só em memória.
+let salasDb = null;
+/**
+ * Regras por sala (acessar/conversar). No modo local não há contas nem cargos:
+ * vale o comportamento de sempre. Sem nome no socket o aperto de mão ainda não
+ * aconteceu — a lista sai completa e é refiltrada depois do login.
+ */
+function podeNaSalaDe(socket, chave, codigo = socket?.roomCode) {
+  if (!contas || !socket?.name || !socket.conta) return true;
+  if (!codigo) return false;
+  const room = rooms.get(codigo);
+  // Quem criou a sala não se tranca fora dela por engano ao fechar @all.
+  if (chave === "acessar" && room?.owner && socket.conta.id === room.owner)
+    return true;
+  return podeNaSala(socket.conta, room?.permissoes, chave);
+}
+
+/** Dono, Administrador, `gerenciar_salas` ou quem criou a sala. */
+function podeGerenciarSala(socket, room) {
+  if (!contas || !room || !socket?.name) return false;
+  const perfil = socket.conta;
+  if (!perfil) return false;
+  if (perfil.dono) return true;
+  if ((perfil.permissoes ?? []).includes("gerenciar_salas")) return true;
+  return Boolean(room.owner && room.owner === perfil.id);
+}
+
 const portaDasSalas = {
   salaDe: (socket) => socket.roomCode ?? null,
   membros: (codigo) =>
     [...(rooms.get(codigo)?.members.values() ?? [])].map((membro) => membro.socket),
   enviar: (socket, mensagem) => send(socket, mensagem),
   socketPorToken: (token) =>
-    [...sockets.values()].find((socket) => socket.token === token) ?? null,
+    contas
+      ? contas.socketPorAcesso(token)
+      : [...sockets.values()].find((socket) => socket.token === token) ?? null,
   salasExistentes: () => [...rooms.keys()],
   salaProtegida: (codigo) => Boolean(rooms.get(codigo)?.senha),
+  // O chat e os efeitos perguntam por aqui: as exceções da sala ficam no
+  // servidor, e nenhum módulo precisa conhecer cargos.
+  podeAcessar: (socket, codigo) => podeNaSalaDe(socket, "acessar", codigo),
+  podeConversar: (socket, codigo) => podeNaSalaDe(socket, "conversar", codigo),
 };
 
 // Painel global de efeitos sonoros (server/efeitos/). Sem ele, o resto segue.
@@ -224,6 +272,12 @@ async function iniciarEfeitos({ dados } = {}) {
       todos: () => [...sockets.values()].filter((socket) => socket.name),
       dados: pastaDeDados(dados),
       databaseUrl: process.env.DATABASE_URL || undefined,
+      // No modo local o comportamento antigo (qualquer um apaga) continua.
+      podeRemover: (socket) =>
+        contas ? contas.pode(socket, "gerenciar_efeitos") : true,
+      // Adicionar efeito é permissão de cargo: no modo local, todos podem.
+      podeAdicionar: (socket) =>
+        contas ? contas.pode(socket, "adicionar_efeitos") : true,
     });
   } catch (erro) {
     console.error("Efeitos indisponíveis; a voz segue sem eles:", erro.message);
@@ -288,6 +342,43 @@ async function iniciarRegistro(dados) {
   }
 }
 
+async function iniciarContas({ dados, config } = {}) {
+  if (contas) return;
+  const resolvida = config ?? configuracaoDeContas(process.env);
+  if (resolvida.modo !== "servidor") return;
+  // Falha aqui derruba a partida: subir sem autenticação em modo publicado
+  // seria pior do que não subir.
+  contas = await criarContas({
+    conexoes: {
+      enviar: (socket, mensagem) => send(socket, mensagem),
+      todos: () => [...sockets.values()].filter((socket) => socket.name),
+      aoDeslogar: (socket) => leaveRoom(socket),
+      // Depois de mudar cargo, a lista de salas é reenviada para as etiquetas
+      // refletirem a hierarquia nova sem esperar a próxima presença.
+      anunciarSalas: () => announceRooms(),
+      // No login, só este socket precisa da lista: agora ela é filtrada pelas
+      // permissões de sala do perfil que acabou de entrar.
+      anunciarSalasPara: (socket) =>
+        send(socket, { type: "rooms", rooms: roomList(socket) }),
+    },
+    dados: pastaDeDados(dados),
+    databaseUrl: process.env.DATABASE_URL || undefined,
+    segredo: resolvida.segredo,
+    googleClientId: resolvida.googleClientId,
+    convidados: resolvida.convidados,
+    senhaMinima: resolvida.senhaMinima,
+    minutosDeAcesso: resolvida.minutosDeAcesso,
+    diasDeRefresh: resolvida.diasDeRefresh,
+    horasDeConvidado: resolvida.horasDeConvidado,
+    donoInicial: resolvida.donoInicial,
+    registro,
+  });
+  registro.info(
+    "contas",
+    `modo servidor${process.env.DATABASE_URL ? " (DATABASE_URL)" : ""}: contas persistentes e cargos ativos`,
+  );
+}
+
 async function iniciarChat({ dados } = {}) {
   if (chat) return;
   try {
@@ -312,17 +403,42 @@ async function iniciarChat({ dados } = {}) {
       // Prévia de links (o servidor busca a página, com proteção contra a rede
       // interna). VERTICE_CHAT_PREVIAS=0 desliga.
       buscarPrevia: process.env.VERTICE_CHAT_PREVIAS === "0" ? null : criarBuscadorDePrevia(),
+      // No modo local ninguém tem cargo, e o comportamento antigo (qualquer um
+      // fixa, só o autor apaga) continua. No modo servidor, só quem tem a
+      // permissão.
+      podeModerar: (socket) =>
+        contas ? contas.pode(socket, "moderar_chat") : false,
+      podeFixar: (socket) =>
+        contas ? contas.pode(socket, "moderar_chat") : true,
+      // Exceções da sala: a mesma resposta que a entrada usa, para chat e
+      // chamada nunca discordarem sobre quem pode o quê.
+      podeAcessar: (socket, codigo) => portaDasSalas.podeAcessar(socket, codigo),
+      podeConversar: (socket, codigo) => portaDasSalas.podeConversar(socket, codigo),
     });
   } catch (erro) {
     console.error("Chat indisponível; a voz segue sem ele:", erro.message);
   }
 }
 
-/** Sala criada por usuário e agora vazia some — e o chat dela junto. */
+/**
+ * Sala temporária vazia some — e o chat dela junto. As demais ficam na lista
+ * mesmo vazias, porque agora são persistentes.
+ */
 function removerSeVazia(room) {
-  if (permanentRooms.has(room.code) || room.members.size > 0) return;
-  rooms.delete(room.code);
+  if (!room || room.members.size > 0) return false;
+  if (room.permanente || !room.temporaria) return false;
+  return removerSala(room);
+}
+
+/** Tira a sala da memória, do banco e o chat dela. */
+function removerSala(room) {
+  if (!rooms.delete(room.code)) return false;
+  if (salasDb)
+    void salasDb
+      .apagar(room.code)
+      .catch((erro) => console.error(`[salas] não consegui apagar ${room.code}:`, erro.message));
   chat?.aoSalaRemovida(room.code);
+  return true;
 }
 
 // Handshake. O número do protocolo sobe quando uma mudança quebra a conversa
@@ -349,9 +465,95 @@ const VERSAO = (() => {
   return "desconhecida";
 })();
 
-const permanentRooms = new Set(defaultRooms.map((room) => room.code));
-for (const room of defaultRooms)
-  rooms.set(room.code, { ...room, owner: null, members: new Map() });
+const MAX_NOME_DE_SALA = 40;
+
+/** Nome com acentos e espaços, sem controles: é o que a pessoa lê. */
+function limparNomeDeSala(bruto) {
+  return String(bruto ?? "")
+    .replace(/[\u0000-\u001f\u007f]/g, "")
+    .trim()
+    .slice(0, MAX_NOME_DE_SALA);
+}
+
+/** Código a partir de um texto: sem acento, só letras/números, até 8. */
+function codigoDeSala(bruto) {
+  return String(bruto ?? "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9]/gi, "")
+    .toUpperCase()
+    .slice(0, 8);
+}
+
+/**
+ * As três salas de sempre existem em toda partida. Com banco, entram nele na
+ * primeira vez; sem banco, ficam só em memória.
+ */
+function semearSalasPadrao({ persistir = true } = {}) {
+  for (const padrao of defaultRooms) {
+    if (rooms.has(padrao.code)) continue;
+    const sala = {
+      ...padrao,
+      owner: null,
+      senha: null,
+      permissoes: {},
+      permanente: true,
+      temporaria: false,
+      criadaEm: Date.now(),
+    };
+    rooms.set(sala.code, { ...sala, members: new Map() });
+    if (persistir)
+      void salasDb?.salvar(sala).catch((erro) =>
+        console.error(`[salas] não consegui guardar ${sala.code}:`, erro.message),
+      );
+  }
+}
+
+/**
+ * Carrega as salas do banco. Precisa rodar antes do chat: a faxina de órfãos do
+ * chat compara as mensagens com `salasExistentes()` e apagaria o histórico de
+ * uma sala que ainda não voltou para a memória.
+ */
+async function iniciarSalas({ dados } = {}) {
+  if (salasDb) return;
+  // Modo local (desktop) segue em memória, como sempre: não há contas para
+  // administrar salas depois, e persistir só criaria sala impossível de apagar.
+  if (!contas) {
+    semearSalasPadrao({ persistir: false });
+    return;
+  }
+  try {
+    salasDb = await criarPersistenciaDeSalas({
+      databaseUrl: process.env.DATABASE_URL || undefined,
+      dados: pastaDeDados(dados),
+    });
+    for (const sala of await salasDb.listar()) {
+      // Temporária só existe enquanto tem gente. Se sobrou no banco (queda do
+      // servidor com alguém dentro), na partida já está vazia: descarta — o
+      // chat dela é limpo pelo `limparOrfas` do chat, que roda em seguida.
+      if (sala.temporaria) {
+        void salasDb
+          .apagar(sala.code)
+          .catch((erro) =>
+            console.error(`[salas] não consegui descartar a temporária ${sala.code}:`, erro.message),
+          );
+        continue;
+      }
+      rooms.set(sala.code, {
+        ...sala,
+        // Defensivo: o banco pode ter sido editado à mão.
+        permissoes: limparPermissoesDeSala(sala.permissoes),
+        members: new Map(),
+      });
+    }
+    semearSalasPadrao();
+    registro.info("salas", `${rooms.size} sala(s) carregada(s) do banco`);
+  } catch (erro) {
+    console.error("Salas sem banco; seguindo só em memória:", erro.message);
+    salasDb = null;
+    semearSalasPadrao({ persistir: false });
+  }
+}
 
 // Todo campo que vem do cliente passa por aqui: um `message.code` numérico
 // derrubava o processo inteiro em `String.replace`.
@@ -386,30 +588,39 @@ function senhaConfere(protecao, tentativa) {
   return timingSafeEqual(chave, protecao.chave);
 }
 
-function roomList() {
-  return [...rooms.values()].map(
-    ({ code, name, description, icon, members, senha }) => ({
-      code,
-      name,
-      description,
-      icon,
-      count: members.size,
-      // Só o fato de ter senha é público; a senha em si nunca sai do servidor.
-      protegida: Boolean(senha),
-      // Quem está na sala, para a barra lateral — menos nas salas com senha:
-      // ali só a quantidade é pública, como sempre foi.
-      participantes: senha
-        ? []
-        : [...members.values()].map(({ id, name, account, muted, screenSharing, deafened }) => ({
-            id,
-            name,
-            account: Boolean(account),
-            muted: Boolean(muted),
-            screenSharing: Boolean(screenSharing),
-            deafened: Boolean(deafened),
-          })),
-    }),
-  );
+function roomList(socket = null) {
+  // Só aparece a sala que a pessoa pode acessar: convidado vê o que @all deixa,
+  // e quem tem cargo vê também as salas liberadas para ele.
+  return [...rooms.values()]
+    .filter((room) => podeNaSalaDe(socket, "acessar", room.code))
+    .map((room) => {
+      const { code, name, description, icon, members, senha } = room;
+      return {
+        code,
+        name,
+        description,
+        icon,
+        count: members.size,
+        // Só o fato de ter senha é público; a senha em si nunca sai do servidor.
+        protegida: Boolean(senha),
+        // O compositor do chat e o botão de permissões são desenhados com isto.
+        podeConversar: podeNaSalaDe(socket, "conversar", code),
+        gerenciar: podeGerenciarSala(socket, room),
+        // Quem está na sala, para a barra lateral — menos nas salas com senha:
+        // ali só a quantidade é pública, como sempre foi.
+        participantes: senha
+          ? []
+          : [...members.values()].map(({ id, name, account, muted, screenSharing, deafened, contaId }) => ({
+              id,
+              name,
+              account: Boolean(account),
+              muted: Boolean(muted),
+              screenSharing: Boolean(screenSharing),
+              deafened: Boolean(deafened),
+              cargo: contas?.cargoPrincipalDe(contaId) ?? null,
+            })),
+      };
+    });
 }
 
 // Remove de vez quem não voltou a tempo.
@@ -427,8 +638,10 @@ function encerrarSessao(token) {
 }
 
 function announceRooms() {
+  // Cada socket recebe a lista que ele pode ver — inclusive o `podeConversar`,
+  // que muda na hora quando alguém mexe nas permissões da sala.
   for (const client of sockets.values())
-    send(client, { type: "rooms", rooms: roomList() });
+    send(client, { type: "rooms", rooms: roomList(client) });
 }
 
 function leaveRoom(socket, { announce = true } = {}) {
@@ -452,44 +665,86 @@ function broadcast(room, message, exceptId = null) {
 function roomSnapshot(room, socket) {
   return [...room.members.values()]
     .filter((member) => member.id !== socket.id)
-    .map(({ id, name, account, muted, screenSharing, deafened }) => ({
+    .map(({ id, name, account, muted, screenSharing, deafened, contaId }) => ({
       id,
       name,
       account,
       muted,
       screenSharing,
       deafened,
+      cargo: contas?.cargoPrincipalDe(contaId) ?? null,
     }));
 }
 
-function createRoom(socket, requestedName, senha) {
-  const code = (text(requestedName, 32) || randomBytes(3).toString("hex"))
-    .replace(/[^a-z0-9]/gi, "")
-    .toUpperCase()
-    .slice(0, 8);
-  if (!code || rooms.has(code))
-    return send(socket, {
-      type: "error",
-      message: "Esse código de sala já está em uso.",
-    });
-  const limpa = String(senha ?? "");
+function createRoom(socket, mensagem = {}) {
+  const nome = limparNomeDeSala(mensagem.name) || "Nova sala";
+  const codigoDigitado = codigoDeSala(mensagem.code);
+  const informouCodigo = Boolean(codigoDigitado);
+
+  let code = codigoDigitado || codigoDeSala(nome);
+  if (!code) code = randomBytes(3).toString("hex").toUpperCase();
+
+  if (rooms.has(code)) {
+    if (informouCodigo)
+      return send(socket, {
+        type: "error",
+        message: "Esse código de sala já está em uso.",
+      });
+    // O nome gerou um código ocupado: sorteia um livre em vez de recusar.
+    code = randomBytes(3).toString("hex").toUpperCase();
+    if (rooms.has(code))
+      return send(socket, {
+        type: "error",
+        message: "Não consegui reservar um código agora; tente de novo.",
+      });
+  }
+
+  const limpa = String(mensagem.password ?? "");
   if (limpa && limpa.length < 4)
     return send(socket, {
       type: "error",
       message: "A senha da sala precisa de 4 caracteres ou mais.",
     });
-  rooms.set(code, {
+
+  // Convidado (sem conta) e modo local não têm como administrar a sala depois:
+  // ela nasce temporária para não virar sala que ninguém consegue apagar.
+  const temporaria = Boolean(mensagem.temporary) || !contas || !socket.conta?.id;
+  const sala = {
     code,
-    name: "Nova sala",
-    description: limpa ? "sala com senha" : "sala privada por convite",
+    name: nome,
+    description:
+      (limpa ? "sala com senha" : "sala privada por convite") +
+      (temporaria ? " · temporária" : ""),
     icon: limpa ? "🔒" : "✦",
-    owner: socket.user?.id || null,
+    // No modo servidor o dono da sala é a conta; no local, o usuário em memória.
+    owner: socket.conta?.id ?? socket.user?.id ?? null,
     senha: limpa ? protegerSenha(limpa) : null,
-    members: new Map(),
+    // Sala nasce aberta: exceções de @all, cargos e contas entram depois.
+    permissoes: {},
+    permanente: false,
+    temporaria,
+    criadaEm: Date.now(),
+  };
+
+  rooms.set(code, { ...sala, members: new Map() });
+  if (salasDb)
+    void salasDb
+      .salvar(sala)
+      .catch((erro) => console.error(`[salas] não consegui guardar ${code}:`, erro.message));
+
+  registro.info(
+    "sala",
+    `${socket.name} criou ${code} (“${nome}”)${limpa ? " com senha" : ""}${temporaria ? ", temporária" : ""}`,
+    { sala: code },
+  );
+  send(socket, {
+    type: "room-created",
+    code,
+    name: nome,
+    protegida: Boolean(limpa),
+    temporaria,
   });
-  registro.info("sala", `${socket.name} criou ${code}${limpa ? " (com senha)" : ""}`, { sala: code });
-  send(socket, { type: "room-created", code, protegida: Boolean(limpa) });
-  // Entrar já: uma sala sem membros nunca seria limpa e ficaria na lista.
+  // Entrar já: quem cria não deve precisar achar o próprio código na lista.
   joinRoom(socket, code, limpa);
 }
 
@@ -512,6 +767,19 @@ function joinRoom(socket, code, senha) {
       tentativaErrada: errada,
     });
   }
+  // Exceção de @all/cargo/conta pode fechar a sala — inclusive para convidado,
+  // que só é alcançado pela linha de @all.
+  if (!podeNaSalaDe(socket, "acessar", room.code)) {
+    registro.aviso("sala", `acesso negado à sala ${room.code}: ${socket.name}`, {
+      sala: room.code,
+      ip: socket.ip,
+    });
+    return send(socket, {
+      type: "acesso-negado",
+      code: room.code,
+      message: "Você não tem acesso a esta sala.",
+    });
+  }
   leaveRoom(socket, { announce: false });
   socket.roomCode = normalizedCode;
   registro.info("sala", `${socket.name} entrou em ${normalizedCode}`, {
@@ -531,6 +799,7 @@ function joinRoom(socket, code, senha) {
     socket,
     name: socket.name,
     account: Boolean(socket.user),
+    contaId: socket.conta?.id ?? null,
     muted: presence.muted,
     screenSharing: presence.screenSharing,
     deafened: presence.deafened,
@@ -543,6 +812,8 @@ function joinRoom(socket, code, senha) {
       description: room.description,
       icon: room.icon,
       protegida: Boolean(room.senha),
+      podeConversar: podeNaSalaDe(socket, "conversar", room.code),
+      gerenciar: podeGerenciarSala(socket, room),
     },
     peers: roomSnapshot(room, socket),
   });
@@ -557,6 +828,7 @@ function joinRoom(socket, code, senha) {
         muted: presence.muted,
         screenSharing: presence.screenSharing,
         deafened: presence.deafened,
+        cargo: contas?.cargoPrincipalDe(socket.conta?.id) ?? null,
       },
     },
     socket.id,
@@ -580,10 +852,154 @@ function updateMember(socket, values) {
         muted: member.muted,
         screenSharing: member.screenSharing,
         deafened: member.deafened,
+        cargo: contas?.cargoPrincipalDe(member.socket?.conta?.id) ?? null,
       },
     },
     socket.id,
   );
+}
+
+// ---- permissões por sala ---------------------------------------------------
+
+/**
+ * Devolve o mapa de exceções da sala mais quem pode ser alvo (cargos e contas).
+ * Só responde a quem gerencia a sala: é a mesma checagem da escrita.
+ */
+async function enviarPermissoesDaSala(socket, code) {
+  const room = rooms.get(text(code, 8).toUpperCase());
+  if (!room)
+    return send(socket, { type: "sala:erro", message: "Sala não encontrada." });
+  if (!podeGerenciarSala(socket, room))
+    return send(socket, {
+      type: "sala:erro",
+      code: room.code,
+      message: "Você não pode gerenciar as permissões desta sala.",
+    });
+  try {
+    const [cargos, membros] = await Promise.all([
+      contas?.cargosPublicos?.() ?? [],
+      contas?.membrosPublicos?.() ?? [],
+    ]);
+    send(socket, {
+      type: "sala:permissoes",
+      code: room.code,
+      permanente: Boolean(room.permanente),
+      permissoes: room.permissoes ?? {},
+      catalogo: PERMISSOES_DE_SALA,
+      cargos,
+      membros,
+    });
+  } catch (erro) {
+    console.error("[sala] permissões:", erro);
+    send(socket, {
+      type: "sala:erro",
+      code: room.code,
+      message: "Não consegui ler as permissões desta sala.",
+    });
+  }
+}
+
+/**
+ * Define (permitir/negar) ou remove (null = herdar) uma exceção. Depois de
+ * mudar, quem perdeu o acesso sai da sala: continuar ouvindo uma sala que não
+ * pode mais ver seria a permissão valendo só no desenho.
+ */
+function definirPermissaoDaSala(socket, mensagem) {
+  const room = rooms.get(text(mensagem.code, 8).toUpperCase());
+  if (!room)
+    return send(socket, { type: "sala:erro", message: "Sala não encontrada." });
+  if (!podeGerenciarSala(socket, room))
+    return send(socket, {
+      type: "sala:erro",
+      code: room.code,
+      message: "Você não pode gerenciar as permissões desta sala.",
+    });
+  const chave = String(mensagem.chave ?? "");
+  if (!CHAVES_DE_SALA.includes(chave))
+    return send(socket, {
+      type: "sala:erro",
+      code: room.code,
+      message: "Permissão desconhecida.",
+    });
+  const alvo = String(mensagem.alvo ?? "");
+  if (!alvoValido(alvo))
+    return send(socket, {
+      type: "sala:erro",
+      code: room.code,
+      message: "Alvo desconhecido.",
+    });
+
+  const valor = lerValor(mensagem.valor);
+  const proximas = { ...(room.permissoes ?? {}) };
+  const doAlvo = { ...(proximas[alvo] ?? {}) };
+  if (valor) doAlvo[chave] = valor;
+  else delete doAlvo[chave];
+  if (Object.keys(doAlvo).length > 0) proximas[alvo] = doAlvo;
+  else delete proximas[alvo];
+  room.permissoes = limparPermissoesDeSala(proximas);
+  if (salasDb)
+    void salasDb
+      .atualizar(room.code, { permissoes: room.permissoes })
+      .catch((erro) =>
+        console.error(`[salas] não consegui guardar as permissões de ${room.code}:`, erro.message),
+      );
+
+  registro.info(
+    "sala",
+    `${socket.name} mudou "${chave}" de ${alvo} em ${room.code} para ${valor ?? "herdar"}`,
+    { sala: room.code },
+  );
+
+  for (const cliente of sockets.values()) {
+    if (cliente.roomCode !== room.code) continue;
+    if (podeNaSalaDe(cliente, "acessar", room.code)) continue;
+    send(cliente, {
+      type: "acesso-removido",
+      code: room.code,
+      message: "Seu acesso a esta sala foi removido.",
+    });
+    leaveRoom(cliente, { announce: false });
+  }
+
+  // A lista leva `podeConversar` e a sala recalculada para todo mundo.
+  announceRooms();
+  void enviarPermissoesDaSala(socket, room.code);
+}
+
+/**
+ * Apaga a sala de vez (memória, banco e chat). Só quem gerencia, e nunca as
+ * três padrão. Quem estava dentro recebe `sala-apagada` e sai.
+ */
+function apagarSala(socket, mensagem) {
+  const room = rooms.get(text(mensagem.code, 8).toUpperCase());
+  if (!room)
+    return send(socket, { type: "sala:erro", message: "Sala não encontrada." });
+  if (!podeGerenciarSala(socket, room))
+    return send(socket, {
+      type: "sala:erro",
+      code: room.code,
+      message: "Você não pode apagar esta sala.",
+    });
+  if (room.permanente)
+    return send(socket, {
+      type: "sala:erro",
+      code: room.code,
+      message: "As salas padrão não podem ser apagadas.",
+    });
+
+  for (const cliente of [...sockets.values()]) {
+    if (cliente.roomCode !== room.code) continue;
+    send(cliente, {
+      type: "sala-apagada",
+      code: room.code,
+      message: "Esta sala foi apagada.",
+    });
+    leaveRoom(cliente, { announce: false });
+  }
+
+  removerSala(room);
+  registro.info("sala", `${socket.name} apagou ${room.code}`, { sala: room.code });
+  announceRooms();
 }
 
 // client/dist é a build do front-end: tudo lá dentro é público por
@@ -626,6 +1042,15 @@ function ipDoPedido(pedido) {
 }
 
 const requestHandler = async (request, response) => {
+  // Matriz de rotas: /api desconhecida é 404 JSON, nunca o index do SPA.
+  const urlDoPedido = new URL(
+    request.url,
+    `http://${request.headers.host || "localhost"}`,
+  );
+  if (politicaHttp(request.method, urlDoPedido.pathname).acesso === "inexistente")
+    return response
+      .writeHead(404, { "Content-Type": "application/json; charset=utf-8" })
+      .end(JSON.stringify({ erro: "Não encontrado." }));
   if (request.url?.startsWith("/chat/")) {
     if (chat && (await chat.aoHttp(request, response))) return;
     return response.writeHead(chat ? 404 : 503).end();
@@ -768,10 +1193,43 @@ function handleConnection(socket, pedido) {
         socket.token = randomUUID();
         send(socket, { type: "session", id: socket.id, token: socket.token });
         send(socket, { type: "ice-config", servers: await getIceServers() });
-        send(socket, { type: "rooms", rooms: roomList() });
+        send(socket, { type: "rooms", rooms: roomList(socket) });
+        // O cliente precisa saber como entrar: modo local (contas em memória,
+        // sem cargos), modo servidor (JWT, Google, convidado) e os limites.
+        send(socket, {
+          type: "auth-config",
+          ...(contas?.capacidades ?? {
+            modo: "local",
+            registro: "aberto",
+            senhaMinima: 4,
+            cargos: false,
+            convidados: true,
+            google: false,
+            expiracaoAcessoMs: 0,
+            expiracaoRefreshMs: 0,
+          }),
+        });
         return;
       }
-      handleClientMessage(socket, message);
+      // Cobertura de rotas: toda mensagem conhecida tem política; o que não
+      // estiver na matriz é recusado antes de chegar em qualquer módulo.
+      const decisao = autorizarMensagem(socket, message, { contas });
+      if (decisao.negado) {
+        // Cargos e membros têm um erro próprio: a tela de gerenciamento mostra
+        // o motivo no painel, não como aviso solto.
+        if (
+          String(message.type).startsWith("cargo:") ||
+          String(message.type).startsWith("membro:")
+        )
+          return send(socket, {
+            type: "conta:erro",
+            message: decisao.mensagem,
+            codigo: "permissao",
+          });
+        return send(socket, { type: "error", message: decisao.mensagem });
+      }
+      if (contas && (await contas.aoMensagem(socket, message))) return;
+      await handleClientMessage(socket, message);
     } catch (error) {
       console.error("Mensagem rejeitada:", error);
       send(socket, { type: "error", message: "Não entendi essa mensagem." });
@@ -784,6 +1242,7 @@ function handleConnection(socket, pedido) {
     });
     sockets.delete(socket.id);
     chat?.aoDesconectar(socket);
+    contas?.aoDesconectar(socket);
     // Guarda a vaga: quem cair e voltar em seguida retoma a mesma identidade.
     if (socket.name && socket.roomCode) {
       const token = socket.token;
@@ -794,6 +1253,8 @@ function handleConnection(socket, pedido) {
         user: socket.user,
         presence: socket.presence,
         roomCode: socket.roomCode,
+        sid: socket.sid ?? null,
+        conta: socket.conta ?? null,
         expira: Date.now() + tempoDeRetomada,
       };
       sessao.relogio = setTimeout(() => encerrarSessao(token), tempoDeRetomada);
@@ -804,7 +1265,7 @@ function handleConnection(socket, pedido) {
   });
 }
 
-function handleClientMessage(socket, message) {
+async function handleClientMessage(socket, message) {
   {
     // Resposta ao batimento: não exige identidade nem faz mais nada.
     if (message.type === "pong") return;
@@ -831,25 +1292,33 @@ function handleClientMessage(socket, message) {
       socket.user = sessao.user;
       socket.presence = sessao.presence;
       socket.roomCode = sessao.roomCode;
+      // A sessão da conta continua a mesma: o JWT das rotas HTTP volta a
+      // apontar para este socket.
+      socket.sid = sessao.sid ?? null;
+      socket.conta = sessao.conta ?? null;
       socket.token = randomUUID();
       sockets.set(socket.id, socket);
       membro.socket = socket;
+      await contas?.aoRetomar(socket);
       send(socket, {
         type: "retomado",
         id: socket.id,
         token: socket.token,
         name: socket.name,
         account: Boolean(socket.user),
+        ...(socket.conta ? { perfil: socket.conta } : {}),
         room: {
           code: room.code,
           name: room.name,
           description: room.description,
           icon: room.icon,
           protegida: Boolean(room.senha),
+          podeConversar: podeNaSalaDe(socket, "conversar", room.code),
+          gerenciar: podeGerenciarSala(socket, room),
         },
         peers: roomSnapshot(room, socket),
       });
-      send(socket, { type: "rooms", rooms: roomList() });
+      send(socket, { type: "rooms", rooms: roomList(socket) });
       return;
     }
     if (message.type === "register" || message.type === "login") {
@@ -927,10 +1396,14 @@ function handleClientMessage(socket, message) {
         send(socket, { type: "error", message: "Os efeitos falharam; tente de novo." });
       });
     }
-    if (message.type === "create-room")
-      return createRoom(socket, message.code, message.password);
+    if (message.type === "create-room") return createRoom(socket, message);
     if (message.type === "join-room")
       return joinRoom(socket, message.code, message.password);
+    if (message.type === "sala:permissoes")
+      return enviarPermissoesDaSala(socket, message.code);
+    if (message.type === "sala:permissao")
+      return definirPermissaoDaSala(socket, message);
+    if (message.type === "sala:apagar") return apagarSala(socket, message);
     if (message.type === "presence") {
       socket.presence = {
         muted: Boolean(message.muted),
@@ -1057,8 +1530,15 @@ export async function startVerticeServer({
   host,
   fallbackToFreePort = false,
   chat: opcoesDoChat,
+  auth,
 } = {}) {
+  const configDeContas = configuracaoDeContas(process.env, auth);
   await iniciarRegistro(opcoesDoChat?.dados);
+  await iniciarContas({ dados: opcoesDoChat?.dados, config: configDeContas });
+  if (configDeContas.modo === "local")
+    registro.info("contas", "modo local: contas em memória; cargos desligados");
+  // Antes do chat: a faxina de órfãos do chat usa a lista de salas.
+  await iniciarSalas(opcoesDoChat);
   await iniciarChat(opcoesDoChat);
   await iniciarEfeitos(opcoesDoChat);
   const { server, websocket, protocol, batimento } = createVerticeServer();
@@ -1090,6 +1570,10 @@ export async function startVerticeServer({
             for (const client of websocket.clients) client.terminate();
             websocket.close(() =>
               server.close(async () => {
+                await contas?.encerrar();
+                contas = null;
+                await salasDb?.encerrar();
+                salasDb = null;
                 await chat?.encerrar();
                 chat = null;
                 await efeitos?.encerrar();
