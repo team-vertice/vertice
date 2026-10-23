@@ -1,6 +1,8 @@
+import "./BarraLateral.css";
 import { useState, type FormEvent } from "react";
 import { ARMAZENAMENTO } from "@/config";
 import { MedidorDePing } from "@/features/call/MedidorDePing";
+import { EtiquetaDeCargo } from "@/features/cargos/EtiquetaDeCargo";
 import { iniciais } from "@/lib/formato";
 import { Icone } from "@/components/Icone";
 import { espiarChat } from "@/lib/chat/cliente";
@@ -14,6 +16,7 @@ import { IoSettingsOutline } from "react-icons/io5";
 interface Props {
   aoAbrirConta: () => void;
   aoCriarSala: () => void;
+  aoGerenciarSala: (codigo: string) => void;
 }
 
 /** O estado em palavras: serve ao leitor de tela e aos testes. */
@@ -44,6 +47,7 @@ function Participante({
       <span className="room-member-name">
         {pessoa.name}
         {eu && <small> (você)</small>}
+        <EtiquetaDeCargo cargo={pessoa.cargo} pequena />
       </span>
       <span className="room-member-state" title={estado || "falando"}>
         {pessoa.screenSharing && <Icone nome="tela" tamanho={12} />}
@@ -71,8 +75,12 @@ function lerRecolhidas(): string[] {
   }
 }
 
-export function BarraLateral({ aoAbrirConta, aoCriarSala }: Props) {
-  const { salas, sala, nome, meuId } = useChamada();
+export function BarraLateral({
+  aoAbrirConta,
+  aoCriarSala,
+  aoGerenciarSala,
+}: Props) {
+  const { salas, sala, nome, meuId, perfil } = useChamada();
   const [codigo, setCodigo] = useState("");
   const [recolhidas, setRecolhidas] = useState<string[]>(lerRecolhidas);
 
@@ -182,8 +190,24 @@ export function BarraLateral({ aoAbrirConta, aoCriarSala }: Props) {
                     </i>
                   )}
                 </span>
+
                 <span className="room-count">{item.count}</span>
               </button>
+
+              {/* Permissões da sala: só aparece para quem gerencia (Dono,
+                Administrador, `gerenciar_salas` ou criador). */}
+              {item.gerenciar && (
+                <button
+                  type="button"
+                  className="room-chat"
+                  title={`Permissões de ${item.name}`}
+                  aria-label={`Permissões de ${item.name}`}
+                  data-testid={`permissoes-da-sala-${item.code}`}
+                  onClick={() => aoGerenciarSala(item.code)}
+                >
+                  <IoSettingsOutline />
+                </button>
+              )}
 
               {/* Ler o chat sem entrar: só nas salas sem senha, como o servidor decide. */}
               {!item.protegida && (
@@ -248,6 +272,14 @@ export function BarraLateral({ aoAbrirConta, aoCriarSala }: Props) {
           </div>
           <div className="profile-details">
             <strong data-testid="meu-nome">{nome || "visitante"}</strong>
+            <EtiquetaDeCargo
+              cargo={
+                perfil?.dono
+                  ? { nome: "Dono", cor: "#f0c674" }
+                  : (perfil?.cargos?.[0] ?? null)
+              }
+              pequena
+            />
             <span>
               <i className="status-dot" /> disponível
             </span>
