@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from "react";
+import "./CriarSalaModal.css";
 import { Modal } from "@/components/Modal";
 import { criarSala } from "@/lib/runtime";
 import { useChamada } from "@/stores/chamada";
@@ -13,6 +14,7 @@ const MAXIMO_DO_NOME = 40;
 
 export function CriarSalaModal({ aberto, aoFechar }: Props) {
   const [nome, setNome] = useState("");
+  const [tipo, setTipo] = useState<"voz" | "texto">("voz");
   const [codigo, setCodigo] = useState("");
   const [comSenha, setComSenha] = useState(false);
   const [senha, setSenha] = useState("");
@@ -22,7 +24,12 @@ export function CriarSalaModal({ aberto, aoFechar }: Props) {
   const modo = useChamada((estado) => estado.modo);
   const conta = useChamada((estado) => estado.conta);
   const sempreTemporaria = modo === "local" || !conta;
-  const efetivaTemporaria = temporaria || sempreTemporaria;
+  // Sala de texto é canal e não some ao esvaziar: fica até ser apagada. Como
+  // convidado não pode apagar, criar sala de texto exige conta (no modo local
+  // ela vive só enquanto o servidor estiver de pé).
+  const podeTexto = modo === "local" || conta;
+  const efetivaTemporaria =
+    tipo === "texto" ? false : temporaria || sempreTemporaria;
 
   const curta = comSenha && senha.length > 0 && senha.length < MINIMO_DA_SENHA;
 
@@ -31,11 +38,13 @@ export function CriarSalaModal({ aberto, aoFechar }: Props) {
     if (comSenha && senha.length < MINIMO_DA_SENHA) return;
     criarSala({
       nome: nome.trim() || undefined,
+      tipo,
       codigo: codigo.trim() || undefined,
       senha: comSenha ? senha : undefined,
       temporaria: efetivaTemporaria,
     });
     setNome("");
+    setTipo("voz");
     setCodigo("");
     setSenha("");
     setComSenha(false);
@@ -65,6 +74,36 @@ export function CriarSalaModal({ aberto, aoFechar }: Props) {
           onChange={(evento) => setNome(evento.target.value)}
         />
 
+        <span className="criar-sala__rotulo">Tipo</span>
+        <div className="tipo-de-sala" role="radiogroup" aria-label="Tipo da sala">
+          <button
+            type="button"
+            role="radio"
+            aria-checked={tipo === "voz"}
+            className={tipo === "voz" ? "is-ativo" : ""}
+            data-testid="sala-tipo-voz"
+            onClick={() => setTipo("voz")}
+          >
+            <span aria-hidden="true">🎙</span>
+            <b>Voz</b>
+            <small>Chamada no centro</small>
+          </button>
+          <button
+            type="button"
+            role="radio"
+            aria-checked={tipo === "texto"}
+            className={tipo === "texto" ? "is-ativo" : ""}
+            disabled={!podeTexto}
+            title={podeTexto ? undefined : "Entre com uma conta para criar sala de texto"}
+            data-testid="sala-tipo-texto"
+            onClick={() => podeTexto && setTipo("texto")}
+          >
+            <span aria-hidden="true">💬</span>
+            <b>Texto</b>
+            <small>{podeTexto ? "Chat no centro" : "precisa de conta"}</small>
+          </button>
+        </div>
+
         <label htmlFor="codigoDaSala">Código (opcional)</label>
         <input
           id="codigoDaSala"
@@ -80,20 +119,28 @@ export function CriarSalaModal({ aberto, aoFechar }: Props) {
           monta um a partir do nome.
         </p>
 
-        <label className={`panel-check${sempreTemporaria ? " is-travada" : ""}`}>
+        <label
+          className={`panel-check${
+            tipo === "texto" || sempreTemporaria ? " is-travada" : ""
+          }`}
+        >
           <input
             type="checkbox"
             checked={efetivaTemporaria}
-            disabled={sempreTemporaria}
+            disabled={tipo === "texto" || sempreTemporaria}
             data-testid="sala-temporaria"
             onChange={(evento) => setTemporaria(evento.target.checked)}
           />
           <span>
             Temporária
             <small>
-              {sempreTemporaria
-                ? "Sem conta, a sala some quando a última pessoa sair."
-                : "Some quando a última pessoa sair."}
+              {tipo === "texto"
+                ? modo === "local"
+                  ? "Sem banco, a sala de texto fica até o app fechar."
+                  : "Sala de texto fica até ser apagada."
+                : sempreTemporaria
+                  ? "Sem conta, a sala some quando a última pessoa sair."
+                  : "Some quando a última pessoa sair."}
             </small>
           </span>
         </label>
