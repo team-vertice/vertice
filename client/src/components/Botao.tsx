@@ -1,3 +1,4 @@
+import "./Botao.css";
 import type { ButtonHTMLAttributes, ReactNode } from "react";
 
 type Aparencia = "primario" | "neutro" | "perigo" | "icone";
