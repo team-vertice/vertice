@@ -5,7 +5,7 @@ import type { SalaResumo } from "@/types/signaling";
 import { BarraLateral } from "./BarraLateral";
 
 vi.mock("@/lib/runtime", () => ({ entrarNaSala: vi.fn() }));
-vi.mock("@/lib/chat/cliente", () => ({ espiarChat: vi.fn() }));
+vi.mock("@/lib/chat/cliente", () => ({ abrirSalaDeTexto: vi.fn(), espiarChat: vi.fn() }));
 vi.mock("@/features/call/MedidorDePing", () => ({ MedidorDePing: () => null }));
 const runtime = await import("@/lib/runtime");
 const cliente = await import("@/lib/chat/cliente");
@@ -35,6 +35,15 @@ const salas: SalaResumo[] = [
   },
   { code: "ESTUDIO", name: "Estúdio", description: "", icon: "◐", count: 0, participantes: [] },
   { code: "COFRE", name: "Cofre", description: "", icon: "🔒", count: 2, protegida: true, participantes: [] },
+  {
+    code: "MURAL",
+    name: "Mural",
+    description: "",
+    icon: "✎",
+    tipo: "texto",
+    count: 0,
+    participantes: [],
+  },
 ];
 
 const montar = (aoGerenciarSala: (codigo: string) => void = () => {}) =>
@@ -65,6 +74,19 @@ describe("lista de salas com participantes", () => {
     expect(screen.getByTestId("participante-PATIO-3")).toHaveAttribute("data-estado", "surdo transmitindo");
     expect(screen.getByTestId("participante-PATIO-1")).toHaveAttribute("data-estado", "");
     expect(screen.queryByTestId("participantes-ESTUDIO")).toBeNull();
+  });
+
+  it("sala de texto é canal: sem participantes e sem ícone de ler de fora", () => {
+    montar();
+    expect(screen.queryByTestId("participantes-MURAL")).toBeNull();
+    expect(screen.queryByTestId("chat-da-sala-MURAL")).toBeNull();
+  });
+
+  it("clicar na sala de texto abre o canal, sem entrar na chamada", () => {
+    montar();
+    fireEvent.click(screen.getByTestId("sala-MURAL"));
+    expect(cliente.abrirSalaDeTexto).toHaveBeenCalledWith("MURAL");
+    expect(runtime.entrarNaSala).not.toHaveBeenCalled();
   });
 
   it("sala com senha: só a quantidade, sem lista e sem ícone do chat", () => {
