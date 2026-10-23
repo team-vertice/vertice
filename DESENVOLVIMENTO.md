@@ -51,37 +51,6 @@ renderizaria dez vezes por segundo.
 
 ---
 
-## Mídia: o SFU
-
-Áudio e vídeo **não** trafegam mais entre as pessoas. Cada uma envia suas
-trilhas uma única vez ao servidor, que as retransmite para as outras. Antes era
-malha: quem compartilhava a tela subia o vídeo uma vez **por participante**, e
-com cinco pessoas isso dava 18 Mbps de upload — o motivo da migração.
-
-```
-server/midia.js        mediasoup: workers, routers, transports, producers
-client/lib/sfu/
-  transporte.ts        um canal de envio, um de recepção
-  trilhas.ts           produzir as minhas, consumir as dos outros
-```
-
-`server.js` não sabe o que é router ou transport: fala com `midia.js` por nove
-funções e só. Uma sala do Vértice é um router do mediasoup, criado quando a
-primeira pessoa entra e fechado quando ela esvazia.
-
-Cada trilha carrega um rótulo — `voz`, `tela`, `somDaTela` — que viaja do
-produtor até o consumidor. Antes o cliente adivinhava pela ordem das m-lines no
-SDP, o que era frágil e quebrou mais de uma vez.
-
-**O que a migração eliminou**: `lib/webrtc/pares.ts` (a malha) e
-`lib/webrtc/sdp.ts` (o remendo de SDP escrito à mão, origem da colisão de
-payload que degradava voz e transmissão ao mesmo tempo). Estéreo e taxa do Opus
-agora são parâmetros do produtor.
-
-**O que não mudou**: `lib/audio/` inteiro, `desktop/system-audio.js`, salas,
-senhas, presença e aperto de mão. Captura e sinalização são independentes do
-transporte.
-
 **Em produção**, dois ajustes são obrigatórios, sob pena de a mídia não chegar
 a ninguém de fora: `VERTICE_IP_ANUNCIADO` com o endereço público e a faixa
 `VERTICE_RTC_MIN`-`VERTICE_RTC_MAX` (padrão 40000-40100/UDP) aberta no
@@ -117,28 +86,28 @@ uma requisição não prova nada (qualquer site responde), falar o protocolo pro
 
 ### Mensagens
 
-| Cliente → servidor | Para quê |
-| --- | --- |
-| `cliente` | apresentação (obrigatória, primeira) |
-| `guest` / `login` / `register` | identidade |
-| `retomar` | volta à mesma vaga depois de uma queda |
-| `create-room` / `join-room` / `leave-room` | salas (`password` opcional) |
-| `presence` | mudo, surdo, compartilhando |
-| `signal` | oferta/resposta/candidato do WebRTC |
-| `eco` | medição de latência (o carimbo volta intacto) |
-| `pong` | resposta ao batimento |
+| Cliente → servidor                         | Para quê                                      |
+| ------------------------------------------ | --------------------------------------------- |
+| `cliente`                                  | apresentação (obrigatória, primeira)          |
+| `guest` / `login` / `register`             | identidade                                    |
+| `retomar`                                  | volta à mesma vaga depois de uma queda        |
+| `create-room` / `join-room` / `leave-room` | salas (`password` opcional)                   |
+| `presence`                                 | mudo, surdo, compartilhando                   |
+| `signal`                                   | oferta/resposta/candidato do WebRTC           |
+| `eco`                                      | medição de latência (o carimbo volta intacto) |
+| `pong`                                     | resposta ao batimento                         |
 
-| Servidor → cliente | Para quê |
-| --- | --- |
-| `vertice` / `incompativel` | aperto de mão |
-| `session` / `ice-config` / `rooms` | abertura |
-| `authenticated` / `auth-error` | identidade |
-| `room-created` / `room-joined` / `senha-necessaria` | salas |
-| `retomado` / `retomada-falhou` | retomada de sessão |
-| `peer-joined` / `peer-updated` / `peer-left` | presença alheia |
-| `signal` | repasse do WebRTC |
-| `eco` / `ping` | latência e batimento |
-| `error` | recado para a pessoa |
+| Servidor → cliente                                  | Para quê             |
+| --------------------------------------------------- | -------------------- |
+| `vertice` / `incompativel`                          | aperto de mão        |
+| `session` / `ice-config` / `rooms`                  | abertura             |
+| `authenticated` / `auth-error`                      | identidade           |
+| `room-created` / `room-joined` / `senha-necessaria` | salas                |
+| `retomado` / `retomada-falhou`                      | retomada de sessão   |
+| `peer-joined` / `peer-updated` / `peer-left`        | presença alheia      |
+| `signal`                                            | repasse do WebRTC    |
+| `eco` / `ping`                                      | latência e batimento |
+| `error`                                             | recado para a pessoa |
 
 ### Queda de conexão
 
@@ -164,6 +133,15 @@ que o volume por pessoa funciona.
 **`microfone.ts`** — captura → ganho → portão de sensibilidade → destino. O
 ganho vem antes do portão, e o medidor lê depois do ganho: o nível que você vê
 é o mesmo que decide abrir ou fechar.
+
+**Microfone × chamada** — `mudo` em `stores/audio.ts` é a *preferência* da
+pessoa e nasce `false` (desmutado). `sairDaSala` fecha a captura mas mantém a
+preferência; ao entrar, `room-joined` chama `aplicarMicrofoneNaSala()`
+(`lib/runtime/audio.ts`), que reabre a captura quando está desmutado e, se
+faltar permissão, avisa e marca mudo — sem isso, quem saía desmutado voltava
+com o ícone aberto e sem track nenhum. Fora de uma sala, `alternarMicrofone` só
+troca a preferência: nada de segurar o microfone (nem pedir permissão) sem
+estar falando com alguém.
 
 **`protecao.ts`** — anti-eco. Duas camadas, descritas abaixo.
 
@@ -206,26 +184,26 @@ puras e comportamento de componente. Rápidos: rodam em segundos.
 Abrem **janelas Electron de verdade**, com áudio de verdade. Precisam de sessão
 gráfica (`xvfb-run -a pnpm test` em CI) e de PipeWire/PulseAudio com `paplay`.
 
-| Teste | O que prova |
-| --- | --- |
-| `test:signaling` | salas, presença, autenticação, aperto de mão |
-| `test:salas` | salas com senha, pela interface, com dois clientes |
-| `test:batimento` | o canal sobrevive a proxies silenciosos |
-| `test:reconexao` | queda da sinalização não derruba a chamada |
-| `test:sons` | cada aviso sonoro sai pela saída do app |
-| `test:setup` | tela de configuração recusa endereço inválido e site qualquer |
-| `test:hosted` | app desktop como cliente de um servidor externo |
-| `test:audio` | o áudio do sistema chega ao app com sinal |
-| `test:echo` (+`:portao`) | o próprio som não vai junto com a transmissão |
-| `test:retorno` (+`:portao`) | a voz de quem assiste não volta na transmissão |
-| `test:voz` | qualidade da voz: pureza, continuidade, ganho |
-| `test:fala` | a marca de "falando" acende e apaga junto com a voz |
-| `test:call` | o segundo participante ouve e vê o primeiro |
-| `test:grupos` | quatro pessoas em duas salas: entrega certa e **nada vaza entre salas** |
-| `test:controls` | volumes, microfone, surdez, qualidade, modos, prévia |
-| `test:varredura` | abre tela por tela e falha se alguma lançar erro |
-| `test:mobile` | encaixe da interface em tela de telefone |
-| `test:turn` | o TURN retransmite mesmo (pulado sem `TURN_URL`) |
+| Teste                       | O que prova                                                             |
+| --------------------------- | ----------------------------------------------------------------------- |
+| `test:signaling`            | salas, presença, autenticação, aperto de mão                            |
+| `test:salas`                | salas com senha, pela interface, com dois clientes                      |
+| `test:batimento`            | o canal sobrevive a proxies silenciosos                                 |
+| `test:reconexao`            | queda da sinalização não derruba a chamada                              |
+| `test:sons`                 | cada aviso sonoro sai pela saída do app                                 |
+| `test:setup`                | tela de configuração recusa endereço inválido e site qualquer           |
+| `test:hosted`               | app desktop como cliente de um servidor externo                         |
+| `test:audio`                | o áudio do sistema chega ao app com sinal                               |
+| `test:echo` (+`:portao`)    | o próprio som não vai junto com a transmissão                           |
+| `test:retorno` (+`:portao`) | a voz de quem assiste não volta na transmissão                          |
+| `test:voz`                  | qualidade da voz: pureza, continuidade, ganho                           |
+| `test:fala`                 | a marca de "falando" acende e apaga junto com a voz                     |
+| `test:call`                 | o segundo participante ouve e vê o primeiro                             |
+| `test:grupos`               | quatro pessoas em duas salas: entrega certa e **nada vaza entre salas** |
+| `test:controls`             | volumes, microfone, surdez, qualidade, modos, prévia                    |
+| `test:varredura`            | abre tela por tela e falha se alguma lançar erro                        |
+| `test:mobile`               | encaixe da interface em tela de telefone                                |
+| `test:turn`                 | o TURN retransmite mesmo (pulado sem `TURN_URL`)                        |
 
 ### Como os testes dirigem o app
 
@@ -389,6 +367,41 @@ funções, sem importar o módulo.
   o store do chat, e as permissões continuam valendo: `conversar` negado esconde
   o compositor. Sala de texto nunca é temporária e convidado (sem conta) não a
   cria; no modo local ela vive enquanto o processo estiver de pé.
+- **Quem enxerga o canal**: `sala:pessoas { code }` só responde a quem tem
+  `acessar` (senão volta `sala:pessoas` com `erro` e lista vazia), assina o
+  socket naquela sala e devolve `pessoas`: as contas com `acessar`, o cargo
+  principal e `online`, mais os visitantes conectados que @all deixa ver.
+  `anunciarPessoas()` reenvia a lista a quem está com ela aberta depois de
+  entrar, sair, ficar offline ou mudar permissões — e não consulta o banco
+  quando ninguém está olhando. O cliente guarda por sala em `stores/pessoas.ts`,
+  pede em `lib/salas/pessoas.ts` e desenha em `ListaDePessoas`, usado na aba
+  **Pessoas** da gaveta do chat e na `GavetaDePessoas` que a bolinha abre na
+  sala de texto — a mesma `.chat-drawer` (largura, encaixe, animação e
+  `body.pessoas-aberto` empurrando a sala), só com o título no lugar das abas.
+- **Ler o chat sem entrar**: `chat:espiar` não abre só a gaveta. O cliente
+  fecha a sala de texto, se havia uma (o painel central e a gaveta mostrariam
+  chats diferentes), marca `deFora` e a `PreviaDaSala` desenha a sala no centro
+  — participantes da lista pública, sem volume, "chamar atenção" nem vídeo —,
+  mesmo vazia. A gaveta empurra a sala (`body.chat-aberto`, que não depende
+  mais de estar numa chamada), a barra lateral destaca a sala lida (com o ícone
+  do chat aceso) e o `Topo` mostra "na voz em X" quando a chamada é outra.
+  Fechar a gaveta encerra a leitura e devolve o palco da chamada; a limpeza
+  automática do chat só acontece sem chamada, sem canal e sem leitura de fora.
+- **Grupos da barra lateral**: `sala:grupos` entrega `{ layout, podeEditar }` a
+  quem está logado (vai junto do login e da retomada) e `sala:grupos:salvar`
+  grava o layout inteiro — só para Dono/Administrador (`podeEditarGrupos`; no
+  modo local, onde não há cargos, vale a conta criada no app — visitante
+  nunca). O layout passa por `server/salas/grupos.js` (id válido e único, nome
+  ≤ 30, código em maiúsculas, sala repetida fora) e fica em `salas_grupos`
+  (uma linha JSON; migração `003_grupos`), com broadcast para todos. No
+  cliente, `lib/salas/grupos.ts` fala o protocolo e `stores/grupos.ts` guarda; o
+  layout local (`vertice-grupos-das-salas`) é só cache para a primeira pintura.
+  Quem desenha é `features/rooms/BarraLateral.tsx`: sem `podeEditar` não há alça
+  nem controles de grupo (recolher continua sendo de quem olha, guardado em
+  `vertice-grupos-recolhidos`). O arraste acompanha o ponteiro na **janela**
+  (ao trocar de grupo a linha é remontada e a alça antiga sai do documento) e o
+  alvo é a sala sob o ponteiro, o rótulo do grupo ou o aviso `room-group-vazio`
+  — que existe justamente para um grupo sem salas aceitar o arraste.
 - **Rotas**: `/chat/arquivos` e `/efeitos` (POST) validam o JWT e resolvem o
   socket pelo `sid`; `/api` desconhecida é 404 JSON; download do chat usa URL
   assinada e áudio dos efeitos é público por UUID. O painel administrativo
@@ -437,7 +450,7 @@ Honestamente, o que está em aberto:
 3. **Instabilidade ocasional nos testes.** `test:varredura` já deu 2/3 uma vez e
    3/3 nas seguintes, sem causa identificada. `test:reconexao` já falhou por o
    segundo cliente não reportar a tempo.
-5. **Layout de celular só verificado pelo navegador.** A janela do Electron tem
+4. **Layout de celular só verificado pelo navegador.** A janela do Electron tem
    mínimo de 900×620; `pnpm test:mobile` usa o caminho do navegador para medir
    390×780 e 780×390.
 
@@ -445,17 +458,17 @@ Honestamente, o que está em aberto:
 
 ## Onde mexer para cada coisa
 
-| Quero… | Vá para |
-| --- | --- |
-| mudar o que aparece na tela | `client/src/features/` |
-| adicionar uma ação que atravessa camadas | `client/src/lib/runtime.ts` |
-| mexer no protocolo | `types/signaling.ts` **e** `server/server.js` |
-| mexer no áudio | `client/src/lib/audio/` |
-| mexer na captura de tela/sistema | `desktop/system-audio.js` |
-| ajustar números (limiares, tempos) | `client/src/config/index.ts` |
-| mudar a janela, o seletor, a configuração | `desktop/electron-main.js` |
-| mudar salas, autenticação, ICE | `server/server.js` |
-| mudar o visual de uma tela | o `.css` ao lado do componente, em `client/src/features/` |
+| Quero…                                    | Vá para                                                   |
+| ----------------------------------------- | --------------------------------------------------------- |
+| mudar o que aparece na tela               | `client/src/features/`                                    |
+| adicionar uma ação que atravessa camadas  | `client/src/lib/runtime.ts`                               |
+| mexer no protocolo                        | `types/signaling.ts` **e** `server/server.js`             |
+| mexer no áudio                            | `client/src/lib/audio/`                                   |
+| mexer na captura de tela/sistema          | `desktop/system-audio.js`                                 |
+| ajustar números (limiares, tempos)        | `client/src/config/index.ts`                              |
+| mudar a janela, o seletor, a configuração | `desktop/electron-main.js`                                |
+| mudar salas, autenticação, ICE            | `server/server.js`                                        |
+| mudar o visual de uma tela                | o `.css` ao lado do componente, em `client/src/features/` |
 
 ### CSS
 
@@ -471,4 +484,3 @@ O CSS global entra antes do App em `main.tsx`; o dos componentes vem depois.
 Quando uma regra precisa vencer outra sem depender dessa ordem (por exemplo a
 largura de `.modal.modal--cargos` sobre `.modal`), o seletor já nasce com a
 especificidade necessária.
-
