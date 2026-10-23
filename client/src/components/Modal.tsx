@@ -1,4 +1,5 @@
-import { useEffect, useRef, type ReactNode } from "react";
+import "./Modal.css";
+import { useEffect, useId, useRef, type ReactNode } from "react";
 
 interface Props {
   titulo: string;
@@ -7,12 +8,28 @@ interface Props {
   children: ReactNode;
   rodape?: ReactNode;
   testId?: string;
+  className?: string;
+  /** Rótulo curto acima do título (o código da sala, por exemplo). */
+  eyebrow?: string;
+  /** Uma linha de contexto logo abaixo do título. */
+  descricao?: string;
 }
 
 /** Diálogo com foco preso e Esc para fechar — o mesmo comportamento das
  *  janelas nativas que o usuário espera. */
-export function Modal({ titulo, aberto, aoFechar, children, rodape, testId }: Props) {
+export function Modal({
+  titulo,
+  aberto,
+  aoFechar,
+  children,
+  rodape,
+  testId,
+  className = "",
+  eyebrow,
+  descricao,
+}: Props) {
   const caixa = useRef<HTMLDivElement>(null);
+  const idDaDescricao = useId();
 
   useEffect(() => {
     if (!aberto) return;
@@ -31,19 +48,36 @@ export function Modal({ titulo, aberto, aoFechar, children, rodape, testId }: Pr
   if (!aberto) return null;
 
   return (
-    <div className="modal-fundo" onPointerDown={(e) => e.target === e.currentTarget && aoFechar()}>
+    <div
+      className="modal-fundo"
+      onPointerDown={(e) => e.target === e.currentTarget && aoFechar()}
+    >
       <div
-        className="modal"
+        className={`modal modal--shell ${className}`.trim()}
         role="dialog"
         aria-modal="true"
         aria-label={titulo}
+        aria-describedby={descricao ? idDaDescricao : undefined}
         tabIndex={-1}
         ref={caixa}
         data-testid={testId}
       >
         <header className="modal__cabecalho">
-          <h2>{titulo}</h2>
-          <button type="button" className="modal__fechar" onClick={aoFechar} aria-label="Fechar">
+          <div className="modal__titulos">
+            {eyebrow && <span className="modal__eyebrow">{eyebrow}</span>}
+            <h2>{titulo}</h2>
+            {descricao && (
+              <p className="modal__descricao" id={idDaDescricao}>
+                {descricao}
+              </p>
+            )}
+          </div>
+          <button
+            type="button"
+            className="modal__fechar"
+            onClick={aoFechar}
+            aria-label="Fechar"
+          >
             ✕
           </button>
         </header>
@@ -53,3 +87,4 @@ export function Modal({ titulo, aberto, aoFechar, children, rodape, testId }: Pr
     </div>
   );
 }
+
