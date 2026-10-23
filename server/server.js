@@ -497,6 +497,7 @@ function semearSalasPadrao({ persistir = true } = {}) {
       owner: null,
       senha: null,
       permissoes: {},
+      tipo: "voz",
       permanente: true,
       temporaria: false,
       criadaEm: Date.now(),
@@ -594,12 +595,13 @@ function roomList(socket = null) {
   return [...rooms.values()]
     .filter((room) => podeNaSalaDe(socket, "acessar", room.code))
     .map((room) => {
-      const { code, name, description, icon, members, senha } = room;
+      const { code, name, description, icon, members, senha, tipo } = room;
       return {
         code,
         name,
         description,
         icon,
+        tipo: tipo === "texto" ? "texto" : "voz",
         count: members.size,
         // Só o fato de ter senha é público; a senha em si nunca sai do servidor.
         protegida: Boolean(senha),
@@ -706,16 +708,29 @@ function createRoom(socket, mensagem = {}) {
       message: "A senha da sala precisa de 4 caracteres ou mais.",
     });
 
-  // Convidado (sem conta) e modo local não têm como administrar a sala depois:
-  // ela nasce temporária para não virar sala que ninguém consegue apagar.
-  const temporaria = Boolean(mensagem.temporary) || !contas || !socket.conta?.id;
+  const tipo = mensagem.kind === "texto" ? "texto" : "voz";
+  // Sala de texto é canal: ninguém "entra" nela, então não existe temporária.
+  // Fica até ser apagada — por isso convidado (que não pode apagar) não cria.
+  if (tipo === "texto" && contas && !socket.conta?.id)
+    return send(socket, {
+      type: "error",
+      message: "Entre com uma conta para criar uma sala de texto.",
+    });
+  // Convidado (sem conta) e modo local não têm como administrar a sala de voz
+  // depois: ela nasce temporária para não virar sala que ninguém consegue apagar.
+  const temporaria =
+    tipo === "texto" ? false : Boolean(mensagem.temporary) || !contas || !socket.conta?.id;
   const sala = {
     code,
     name: nome,
     description:
-      (limpa ? "sala com senha" : "sala privada por convite") +
-      (temporaria ? " · temporária" : ""),
-    icon: limpa ? "🔒" : "✦",
+      (tipo === "texto"
+        ? "sala de texto"
+        : limpa
+          ? "sala com senha"
+          : "sala privada por convite") + (temporaria ? " · temporária" : ""),
+    icon: tipo === "texto" ? "✎" : limpa ? "🔒" : "✦",
+    tipo,
     // No modo servidor o dono da sala é a conta; no local, o usuário em memória.
     owner: socket.conta?.id ?? socket.user?.id ?? null,
     senha: limpa ? protegerSenha(limpa) : null,
@@ -741,10 +756,17 @@ function createRoom(socket, mensagem = {}) {
     type: "room-created",
     code,
     name: nome,
+    tipo,
     protegida: Boolean(limpa),
     temporaria,
   });
-  // Entrar já: quem cria não deve precisar achar o próprio código na lista.
+  // Quem cria já fica com a sala à mão: na de voz, entra nela; na de texto,
+  // abre o canal (sem senha: quem criou já provou que sabe).
+  if (tipo === "texto") {
+    // Não há `joinRoom` para avisar todo mundo: a lista sai daqui.
+    announceRooms();
+    return abrirSalaDeTexto(socket, { code }, { senhaConferida: true });
+  }
   joinRoom(socket, code, limpa);
 }
 
@@ -755,6 +777,13 @@ function joinRoom(socket, code, senha) {
     return send(socket, {
       type: "error",
       message: "Sala não encontrada. Confira o código.",
+    });
+  // Sala de texto não é uma chamada: abre-se para ler e escrever, sem virar
+  // membro — e sem tirar a pessoa da sala de voz em que ela já está.
+  if (room.tipo === "texto")
+    return send(socket, {
+      type: "error",
+      message: "Esta sala é só de texto: abra para ler e escrever.",
     });
   if (room.senha && !senhaConfere(room.senha, senha)) {
     // Um tipo próprio, e não um erro genérico: é assim que o cliente sabe
@@ -811,6 +840,7 @@ function joinRoom(socket, code, senha) {
       name: room.name,
       description: room.description,
       icon: room.icon,
+      tipo: room.tipo === "texto" ? "texto" : "voz",
       protegida: Boolean(room.senha),
       podeConversar: podeNaSalaDe(socket, "conversar", room.code),
       gerenciar: podeGerenciarSala(socket, room),
@@ -967,6 +997,76 @@ function definirPermissaoDaSala(socket, mensagem) {
 }
 
 /**
+ * Abre uma sala de texto para leitura e escrita, sem entrar na chamada. Não
+ * vira membro: quem já está numa sala de voz continua nela.
+ */
+async function abrirSalaDeTexto(socket, mensagem, { senhaConferida = false } = {}) {
+  const room = rooms.get(text(mensagem.code, 8).toUpperCase());
+  if (!room)
+    return send(socket, { type: "sala:erro", texto: true, message: "Sala não encontrada." });
+  if (room.tipo !== "texto")
+    return send(socket, {
+      type: "sala:erro",
+      texto: true,
+      code: room.code,
+      message: "Essa sala é de voz: entre por ela.",
+    });
+  if (!podeNaSalaDe(socket, "acessar", room.code))
+    return send(socket, {
+      type: "acesso-negado",
+      code: room.code,
+      message: "Você não tem acesso a esta sala.",
+    });
+  if (!senhaConferida && room.senha && !senhaConfere(room.senha, mensagem.password)) {
+    const errada =
+      mensagem.password !== undefined && mensagem.password !== null && mensagem.password !== "";
+    if (errada)
+      registro.aviso("sala", `senha errada na sala de texto ${room.code}: ${socket.name}`, {
+        sala: room.code,
+        ip: socket.ip,
+      });
+    return send(socket, {
+      type: "senha-necessaria",
+      code: room.code,
+      tentativaErrada: errada,
+      texto: true,
+    });
+  }
+  if (!chat)
+    return send(socket, {
+      type: "sala:erro",
+      texto: true,
+      code: room.code,
+      message: "O chat não está disponível neste servidor.",
+    });
+  try {
+    await chat.abrirLeitura(socket, room.code);
+  } catch (erro) {
+    console.error("[sala] abrir sala de texto:", erro);
+    return send(socket, {
+      type: "sala:erro",
+      texto: true,
+      code: room.code,
+      message: "Não consegui abrir o chat desta sala.",
+    });
+  }
+  registro.info("sala", `${socket.name} abriu a sala de texto ${room.code}`, {
+    sala: room.code,
+    id: socket.id,
+  });
+  send(socket, {
+    type: "sala-aberta",
+    code: room.code,
+    name: room.name,
+    description: room.description,
+    icon: room.icon,
+    tipo: "texto",
+    podeConversar: podeNaSalaDe(socket, "conversar", room.code),
+    gerenciar: podeGerenciarSala(socket, room),
+  });
+}
+
+/**
  * Apaga a sala de vez (memória, banco e chat). Só quem gerencia, e nunca as
  * três padrão. Quem estava dentro recebe `sala-apagada` e sai.
  */
@@ -996,6 +1096,11 @@ function apagarSala(socket, mensagem) {
     });
     leaveRoom(cliente, { announce: false });
   }
+
+  // Quem apaga uma sala de texto não está dentro dela (é canal): o aviso de
+  // confirmação vai direto para quem pediu.
+  if (socket.roomCode !== room.code)
+    send(socket, { type: "sala-apagada", code: room.code, message: "Esta sala foi apagada." });
 
   removerSala(room);
   registro.info("sala", `${socket.name} apagou ${room.code}`, { sala: room.code });
@@ -1312,6 +1417,7 @@ async function handleClientMessage(socket, message) {
           name: room.name,
           description: room.description,
           icon: room.icon,
+          tipo: room.tipo === "texto" ? "texto" : "voz",
           protegida: Boolean(room.senha),
           podeConversar: podeNaSalaDe(socket, "conversar", room.code),
           gerenciar: podeGerenciarSala(socket, room),
@@ -1404,6 +1510,7 @@ async function handleClientMessage(socket, message) {
     if (message.type === "sala:permissao")
       return definirPermissaoDaSala(socket, message);
     if (message.type === "sala:apagar") return apagarSala(socket, message);
+    if (message.type === "sala:abrir") return abrirSalaDeTexto(socket, message);
     if (message.type === "presence") {
       socket.presence = {
         muted: Boolean(message.muted),
