@@ -44,4 +44,18 @@ export const migracoes = {
       await db.schema.alterTable("salas").dropColumn("tipo").execute();
     },
   },
+  "003_grupos": {
+    // Grupos da barra lateral: uma linha só, com o layout em JSON. É do
+    // servidor (todo mundo vê os mesmos grupos) e só Dono/Administrador edita.
+    async up(db) {
+      await db.schema
+        .createTable("salas_grupos")
+        .addColumn("chave", "text", (c) => c.primaryKey())
+        .addColumn("valor", "text", (c) => c.notNull())
+        .execute();
+    },
+    async down(db) {
+      await db.schema.dropTable("salas_grupos").execute();
+    },
+  },
 };
