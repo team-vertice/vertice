@@ -21,18 +21,25 @@ execFileSync(
   "tar",
   [
     "--exclude=node_modules",
+    "--exclude=*.test.js",
     "-czf",
     arquivo,
     "-C",
     projectRoot,
-    // Só o que o servidor em execução usa. A árvore modular em server/ é sobra
-    // de um refactor revertido: não tem o aperto de mão nem as salas com senha,
-    // e o cliente novo recusaria a conexão com ela. Levá-la junto seria
-    // entregar uma armadilha com o README mandando usá-la. O Dockerfile também
+    // Só o que o servidor em execução usa: entrypoint, módulos vivos e a build
+    // do cliente. A árvore legada (`server/app`, `server/features`,
+    // `server/infrastructure`, `server/shared`, `server/index.js`) fica de fora:
+    // ela não tem o aperto de mão nem as salas com senha. O Dockerfile também
     // fica de fora: ele constrói o cliente a partir do código-fonte, que não
     // existe neste pacote.
     "server/server.js",
     "server/package.json",
+    // Módulos vivos importados pelo server.js (chat, efeitos, admin e contas).
+    "server/chat",
+    "server/efeitos",
+    "server/admin",
+    "server/contas",
+    "server/config",
     "client/dist",
   ],
   { stdio: "inherit" },
