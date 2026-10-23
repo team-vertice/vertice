@@ -1,0 +1,9 @@
+/* Seletor de tela do compartilhamento.
+   Dono: features/screenshare/SeletorDeTela.tsx. O CSS global fica em styles/base.css. */
+
+.share-empty {
+  color: var(--faint);
+  font-size: 0.84rem;
+  padding: 10px 12px;
+  margin: 0;
+}
