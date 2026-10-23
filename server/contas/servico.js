@@ -5,6 +5,7 @@ import { randomBytes, randomUUID, createHash } from "node:crypto";
 import {
   CARGO_MEMBRO,
   CHAVES_DE_PERMISSAO,
+  cargoPrincipal,
   cargoPublico,
   corValida,
   expandirPermissoes,
@@ -764,6 +765,57 @@ export function criarServicoDeContas({
    * sem cargos. Nome de membro já circula na lista de salas, então isto não
    * expõe nada novo — e só é entregue a quem gerencia a sala.
    */
+  /**
+   * Perfil de todas as contas de uma vez, com o cargo principal já resolvido.
+   * É o que a lista de quem enxerga um canal precisa: a mesma regra de
+   * `montarPerfil`, sem e-mail e sem uma consulta por conta.
+   */
+  async function perfisDasContas() {
+    const [contas, cargos, vinculos] = await Promise.all([
+      repositorio.listarContas(),
+      repositorio.listarCargos(),
+      repositorio.vinculos(),
+    ]);
+    const cargoPorId = new Map(cargos.map((cargo) => [cargo.id, cargo]));
+    const porConta = new Map();
+    for (const vinculo of vinculos) {
+      const cargo = cargoPublico(cargoPorId.get(vinculo.cargo_id));
+      if (!cargo) continue;
+      porConta.set(vinculo.conta_id, [
+        ...(porConta.get(vinculo.conta_id) ?? []),
+        cargo,
+      ]);
+    }
+    return contas
+      .map((conta) => {
+        const meus = (porConta.get(conta.id) ?? []).sort(
+          (a, b) => Number(b.posicao) - Number(a.posicao),
+        );
+        const dono = Boolean(conta.dono_em);
+        const perfil = {
+          id: conta.id,
+          usuario: conta.usuario,
+          email: null,
+          dono,
+          convidado: false,
+          cargos: meus,
+          permissoes: dono
+            ? [...CHAVES_DE_PERMISSAO]
+            : expandirPermissoes(meus.flatMap((cargo) => cargo.permissoes)),
+          tv: Number(conta.tv) || 0,
+        };
+        guardarPerfil(perfil);
+        return {
+          contaId: conta.id,
+          usuario: conta.usuario,
+          dono,
+          cargo: cargoPrincipal(perfil),
+          perfil,
+        };
+      })
+      .sort((a, b) => a.usuario.localeCompare(b.usuario, "pt-BR"));
+  }
+
   async function membrosPublicos() {
     const contas = await repositorio.listarContas();
     return contas
@@ -853,6 +905,7 @@ export function criarServicoDeContas({
     reordenarCargos,
     listarMembros,
     membrosPublicos,
+    perfisDasContas,
     atribuirCargo,
     retirarCargo,
     membroDe,
