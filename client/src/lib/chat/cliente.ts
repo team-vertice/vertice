@@ -167,15 +167,17 @@ export function fecharSalaDeTexto(): void {
  * deixa (salas sem senha). A sala em que a pessoa já está abre o chat normal.
  */
 export function espiarChat(codigo: string): void {
-  const estou = useChamada.getState().sala?.code;
-  if (estou === codigo) {
-    // Se uma outra sala estava sendo lida, volta a ser a minha.
+  const chamada = useChamada.getState();
+  // A gaveta toma o lugar da sala de texto, se havia uma aberta: o painel
+  // central e a gaveta mostram chats diferentes, e o central ficaria com o
+  // errado (o título de um e as mensagens do outro).
+  if (chamada.salaDeTexto) chamada.definirSalaDeTexto(null);
+  if (chamada.sala?.code === codigo) {
+    // É a sala em que estou: o chat dela no lugar de qualquer leitura de fora.
     if (useChat.getState().deFora) deixarDeEspiar();
     useChat.getState().abrir();
     return;
   }
-  // A gaveta toma o lugar da sala de texto, se havia uma aberta.
-  if (useChamada.getState().salaDeTexto) useChamada.getState().definirSalaDeTexto(null);
   useChat.getState().espiarSala(codigo);
   ligacao?.canal.enviar({ type: "chat:espiar", sala: codigo });
 }
