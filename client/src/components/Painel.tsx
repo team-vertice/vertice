@@ -1,3 +1,4 @@
+import "./Painel.css";
 import type { ReactNode } from "react";
 
 interface Props {
