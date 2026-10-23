@@ -3,6 +3,15 @@
 // inesperada, estado divergente) que nasceram vários bugs do cliente anterior.
 import type { Efeito } from "./domain";
 import type {
+  Cargo,
+  CargoResumido,
+  MembroDoServidor,
+  Perfil,
+  PermissaoDeSala,
+  PermissoesDaSala,
+  ValorDePermissao,
+} from "./cargos";
+import type {
   MensagemDoChatParaOServidor,
   MensagemDoChatVindaDoServidor,
 } from "./chat";
@@ -15,6 +24,8 @@ export interface ParticipanteDaLista {
   muted: boolean;
   screenSharing: boolean;
   deafened: boolean;
+  /** Cargo mais alto, só para a etiqueta; nulo em servidor local/convidado. */
+  cargo?: CargoResumido | null;
 }
 
 export interface SalaResumo {
@@ -27,6 +38,10 @@ export interface SalaResumo {
   protegida?: boolean;
   /** Vazio nas salas com senha: ali só a quantidade é pública. */
   participantes?: ParticipanteDaLista[];
+  /** Resolvido pelo servidor para este socket: o compositor depende disto. */
+  podeConversar?: boolean;
+  /** Dono da sala, Administrador ou `gerenciar_salas`. */
+  gerenciar?: boolean;
 }
 
 export interface Sala {
@@ -35,6 +50,15 @@ export interface Sala {
   description: string;
   icon: string;
   protegida?: boolean;
+  podeConversar?: boolean;
+  gerenciar?: boolean;
+}
+
+/** Alvo da tela de permissões: uma conta já cadastrada. */
+export interface MembroDeSala {
+  contaId: string;
+  usuario: string;
+  dono: boolean;
 }
 
 export interface PeerRemoto {
@@ -44,6 +68,7 @@ export interface PeerRemoto {
   muted: boolean;
   screenSharing: boolean;
   deafened?: boolean;
+  cargo?: CargoResumido | null;
 }
 
 export type SinalWebRTC =
@@ -58,10 +83,55 @@ export type MensagemDoServidor =
   | { type: "eco"; t: number }
   | { type: "incompativel"; message: string; protocolo: number; versao: string }
   | { type: "rooms"; rooms: SalaResumo[] }
-  | { type: "authenticated"; name: string; account: boolean }
+  | {
+      type: "auth-config";
+      modo: "local" | "servidor";
+      registro: "aberto" | "fechado";
+      senhaMinima: number;
+      cargos: boolean;
+      convidados: boolean;
+      google: boolean;
+      googleClientId?: string;
+      expiracaoAcessoMs: number;
+      expiracaoRefreshMs: number;
+      expiracaoConvidadoMs?: number;
+    }
+  | {
+      type: "auth";
+      acesso: string;
+      expiraEm: number;
+      refresh?: string;
+      refreshExpiraEm?: number;
+      perfil: Perfil;
+    }
+  | { type: "authenticated"; name: string; account: boolean; perfil?: Perfil }
   | { type: "auth-error"; message: string }
-  | { type: "room-created"; code: string; protegida?: boolean }
+  | { type: "sessao-expirada"; motivo: "expirada" | "revogada" | "reuso" }
+  | { type: "google:desafio"; desafio: string }
+  | { type: "deslogado" }
+  | { type: "conta:perfil"; perfil: Perfil }
+  | { type: "conta:erro"; message: string; codigo?: string }
+  | { type: "cargo:lista"; cargos: Cargo[]; meuCargoMaximo: number }
+  | { type: "cargo:criado" | "cargo:atualizado"; cargo: Cargo }
+  | { type: "cargo:removido"; id: string }
+  | { type: "membro:lista"; membros: MembroDoServidor[] }
+  | { type: "membro:atualizado"; membro: MembroDoServidor }
+  | { type: "room-created"; code: string; name?: string; protegida?: boolean; temporaria?: boolean }
   | { type: "senha-necessaria"; code: string; tentativaErrada: boolean }
+  | { type: "acesso-negado"; code: string; message: string }
+  | { type: "acesso-removido"; code: string; message: string }
+  | { type: "sala-apagada"; code: string; message: string }
+  | {
+      type: "sala:permissoes";
+      code: string;
+      /** Salas padrão (Pátio, Estúdio, Varanda) não podem ser apagadas. */
+      permanente?: boolean;
+      permissoes: PermissoesDaSala;
+      catalogo: { chave: PermissaoDeSala; rotulo: string; descricao: string }[];
+      cargos: Cargo[];
+      membros: MembroDeSala[];
+    }
+  | { type: "sala:erro"; code?: string; message: string }
   | { type: "room-joined"; room: Sala; peers: PeerRemoto[] }
   | {
       type: "retomado";
@@ -71,6 +141,7 @@ export type MensagemDoServidor =
       account: boolean;
       room: Sala;
       peers: PeerRemoto[];
+      perfil?: Perfil;
     }
   | { type: "retomada-falhou" }
   | { type: "peer-joined"; peer: PeerRemoto }
@@ -89,11 +160,41 @@ export type MensagemDoServidor =
 export type MensagemDoCliente =
   | { type: "guest"; name: string }
   | { type: "register" | "login"; username: string; password: string }
+  | { type: "autenticar"; token: string }
+  | { type: "renovar"; refresh: string }
+  | { type: "google:desafio"; nonce?: string }
+  | { type: "login:google"; credencial: string; desafio: string }
+  | { type: "logout" }
+  | { type: "cargo:listar" }
+  | { type: "cargo:criar"; nome: string; cor: string; permissoes: string[] }
+  | {
+      type: "cargo:editar";
+      id: string;
+      nome?: string;
+      cor?: string;
+      permissoes?: string[];
+    }
+  | { type: "cargo:remover"; id: string }
+  | { type: "cargo:reordenar"; ids: string[] }
+  | { type: "membro:listar" }
+  | { type: "membro:cargos"; contaId: string }
+  | { type: "membro:atribuir"; contaId: string; cargoId: string }
+  | { type: "membro:retirar"; contaId: string; cargoId: string }
   | { type: "retomar"; token: string }
   | { type: "cliente"; protocolo: number; versao: string }
   | { type: "eco"; t: number }
-  | { type: "create-room"; code?: string; password?: string }
+  | { type: "create-room"; code?: string; name?: string; password?: string; temporary?: boolean }
   | { type: "join-room"; code: string; password?: string }
+  | { type: "sala:permissoes"; code: string }
+  | { type: "sala:apagar"; code: string }
+  | {
+      type: "sala:permissao";
+      code: string;
+      alvo: string;
+      chave: PermissaoDeSala;
+      /** null = voltar a herdar. */
+      valor: ValorDePermissao | null;
+    }
   | { type: "leave-room" }
   | {
       type: "presence";
