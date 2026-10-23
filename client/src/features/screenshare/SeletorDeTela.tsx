@@ -1,3 +1,5 @@
+import "./SeletorDeTela.css";
+import "@/components/Painel.css";
 import { iniciarTransmissao } from "@/lib/runtime";
 import { useTransmissao } from "@/stores/transmissao";
 
