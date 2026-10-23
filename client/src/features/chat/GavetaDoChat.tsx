@@ -1,3 +1,4 @@
+import "./GavetaDoChat.css";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Icone } from "@/components/Icone";
 import { carregarMaisAntigas, enviarArquivo, fecharChat } from "@/lib/chat/cliente";
