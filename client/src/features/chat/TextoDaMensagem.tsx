@@ -1,3 +1,4 @@
+import "./TextoDaMensagem.css";
 import { useMemo, useState, type ReactNode } from "react";
 import { colorir } from "@/lib/chat/destaque";
 import type { Bloco, Trecho } from "@/lib/chat/markdown";
