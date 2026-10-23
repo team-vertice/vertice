@@ -18,6 +18,7 @@ export function paraSala(linha) {
     name: linha.nome,
     description: linha.descricao ?? "",
     icon: linha.icone ?? "✦",
+    tipo: linha.tipo === "texto" ? "texto" : "voz",
     senha:
       linha.senha_sal && linha.senha_chave
         ? {
@@ -40,6 +41,7 @@ export function paraLinha(sala, agora = Date.now()) {
     nome: sala.name,
     descricao: sala.description ?? "",
     icone: sala.icon ?? "✦",
+    tipo: sala.tipo === "texto" ? "texto" : "voz",
     senha_sal: sala.senha ? Buffer.from(sala.senha.sal).toString("base64") : null,
     senha_chave: sala.senha ? Buffer.from(sala.senha.chave).toString("base64") : null,
     dono_conta_id: sala.owner ?? null,
@@ -88,6 +90,7 @@ export async function criarPersistenciaDeSalas({
       if (campos.name !== undefined) linha.nome = campos.name;
       if (campos.description !== undefined) linha.descricao = campos.description;
       if (campos.icon !== undefined) linha.icone = campos.icon;
+      if (campos.tipo !== undefined) linha.tipo = campos.tipo === "texto" ? "texto" : "voz";
       if (campos.owner !== undefined) linha.dono_conta_id = campos.owner;
       if (campos.permanente !== undefined) linha.permanente = campos.permanente ? 1 : 0;
       if (campos.temporaria !== undefined) linha.temporaria = campos.temporaria ? 1 : 0;
