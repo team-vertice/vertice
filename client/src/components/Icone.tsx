@@ -14,6 +14,7 @@ type Nome =
   | "destaque"
   | "somente-transmissao"
   | "chat"
+  | "pessoas"
   | "clipe"
   | "alfinete"
   | "fechar"
@@ -39,6 +40,8 @@ const caminhos: Record<Nome, string> = {
   destaque: "M3 3h18v12H3V3Zm0 14h5v4H3v-4Zm6.5 0h5v4h-5v-4Zm6.5 0h5v4h-5v-4Z",
   "somente-transmissao": "M3 4h18v16H3V4Zm2 2v12h14V6H5Z",
   chat: "M4 3h16a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H9l-5 4v-4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm0 2v11h2v1.8L8.3 16H20V5H4Zm3 3h10v2H7V8Zm0 4h7v2H7v-2Z",
+  pessoas:
+    "M16 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm-8 0a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm0 2c-2.3 0-7 1.2-7 3.5V19h14v-2.5C15 14.2 10.3 13 8 13Zm8 0c-.3 0-.6 0-1 .1 1.2.8 2 2 2 3.4V19h6v-2.5c0-2.3-4.7-3.5-7-3.5Z",
   clipe:
     "M16.5 6v11a4.5 4.5 0 0 1-9 0V5a3 3 0 0 1 6 0v10.5a1.5 1.5 0 0 1-3 0V6H9v9.5a3 3 0 0 0 6 0V5a4.5 4.5 0 0 0-9 0v12a6 6 0 0 0 12 0V6h-1.5Z",
   alfinete: "M16 3v2h-1v6l3 3v2h-5v6h-2v-6H6v-2l3-3V5H8V3h8Zm-3 2h-2v6.8L9.8 13h4.4L13 11.8V5Z",
