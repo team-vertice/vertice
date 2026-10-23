@@ -23,12 +23,14 @@ interface EstadoDaChamada {
   situacao: SituacaoDaConexao;
   salas: SalaResumo[];
   sala: Sala | null;
+  /** Sala de texto aberta: canal de leitura/escrita, sem entrar na chamada. */
+  salaDeTexto: Sala | null;
   participantes: Participante[];
   erroDeAutenticacao: string | null;
   /** Entrando com o nome lembrado: o modal de entrada espera em vez de piscar. */
   entrandoSozinho: boolean;
   /** Sala que pediu senha, esperando o que a pessoa vai digitar. */
-  salaPedindoSenha: { codigo: string; tentativaErrada: boolean } | null;
+  salaPedindoSenha: { codigo: string; tentativaErrada: boolean; texto?: boolean } | null;
   /** Servidor incompatível: reconectar não adianta, só trocar o endereço. */
   incompatibilidade: string | null;
   /** Tempo de ida e volta até o servidor, em milissegundos. */
@@ -48,11 +50,12 @@ interface EstadoDaChamada {
   definirSituacao: (situacao: SituacaoDaConexao) => void;
   definirSalas: (salas: SalaResumo[]) => void;
   definirSala: (sala: Sala | null) => void;
+  definirSalaDeTexto: (sala: Sala | null) => void;
   sincronizarParticipantes: (participantes: Participante[]) => void;
   alterarParticipante: (id: string, mudanca: Partial<Participante>) => void;
   removerParticipante: (id: string) => void;
   definirErroDeAutenticacao: (mensagem: string | null) => void;
-  pedirSenhaDaSala: (codigo: string, tentativaErrada: boolean) => void;
+  pedirSenhaDaSala: (codigo: string, tentativaErrada: boolean, texto?: boolean) => void;
   fecharPedidoDeSenha: () => void;
   definirIncompatibilidade: (motivo: string | null) => void;
   definirLatencia: (ms: number | null) => void;
@@ -73,6 +76,7 @@ export const useChamada = create<EstadoDaChamada>((set) => ({
   situacao: "conectando",
   salas: [],
   sala: null,
+  salaDeTexto: null,
   participantes: [],
   erroDeAutenticacao: null,
   entrandoSozinho: false,
@@ -110,6 +114,7 @@ export const useChamada = create<EstadoDaChamada>((set) => ({
       autenticado: false,
       perfil: null,
       sala: null,
+      salaDeTexto: null,
       participantes: [],
       salaPedindoSenha: null,
       entrandoSozinho: false,
@@ -117,6 +122,7 @@ export const useChamada = create<EstadoDaChamada>((set) => ({
   definirSituacao: (situacao) => set({ situacao }),
   definirSalas: (salas) => set({ salas }),
   definirSala: (sala) => set({ sala }),
+  definirSalaDeTexto: (salaDeTexto) => set({ salaDeTexto }),
   sincronizarParticipantes: (participantes) => set({ participantes }),
   alterarParticipante: (id, mudanca) =>
     set((estado) => ({
@@ -130,8 +136,8 @@ export const useChamada = create<EstadoDaChamada>((set) => ({
     })),
   definirErroDeAutenticacao: (erroDeAutenticacao) =>
     set({ erroDeAutenticacao, entrandoSozinho: false }),
-  pedirSenhaDaSala: (codigo, tentativaErrada) =>
-    set({ salaPedindoSenha: { codigo, tentativaErrada } }),
+  pedirSenhaDaSala: (codigo, tentativaErrada, texto = false) =>
+    set({ salaPedindoSenha: { codigo, tentativaErrada, texto } }),
   fecharPedidoDeSenha: () => set({ salaPedindoSenha: null }),
   definirIncompatibilidade: (incompatibilidade) => set({ incompatibilidade }),
   definirLatencia: (latencia) => set({ latencia }),
