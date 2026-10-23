@@ -1,0 +1,39 @@
+/* Medidor de latência da barra lateral.
+   Dono: features/call/MedidorDePing.tsx. O CSS global fica em styles/base.css. */
+
+/* Medidor de tempo de resposta, ao lado do nome. O ponto colorido carrega a
+   informação de longe; o número, de perto. */
+.ping {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 4px;
+  margin-left: 8px;
+  font-variant-numeric: tabular-nums;
+  /* A barra lateral é estreita: sem isto o número cai sozinho para a linha de
+     baixo e parece desgarrado do nome. */
+  white-space: nowrap;
+}
+.ping i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.ping--boa {
+  color: var(--lime);
+}
+.ping--media {
+  color: var(--yellow);
+}
+.ping--ruim {
+  color: var(--coral);
+}
+.ping--sem-medida {
+  color: var(--faint);
+}
+/* Sem conexão, o último número medido não vale mais: fica apagado em vez de
+   mentir que está tudo bem. */
+.ping.is-parada {
+  opacity: 0.4;
+}
