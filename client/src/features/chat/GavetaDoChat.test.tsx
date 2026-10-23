@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useChat } from "@/stores/chat";
 import { useChamada } from "@/stores/chamada";
+import { usePessoas } from "@/stores/pessoas";
 import type { MensagemDoChat } from "@/types/chat";
 import { BotaoDoChat } from "./BotaoDoChat";
 import { GavetaDoChat } from "./GavetaDoChat";
@@ -64,6 +65,7 @@ function abrirCom(mensagens: MensagemDoChat[]) {
 describe("gaveta do chat", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    usePessoas.setState({ listas: {}, carregando: {}, erro: {} });
     useChamada.setState({
       nome: "ana",
       salas: [{ code: "ESTUDIO", name: "Estúdio", description: "", icon: "x", count: 0, participantes: [] }],
@@ -273,6 +275,26 @@ describe("gaveta do chat", () => {
     expect(screen.getByTestId("aba-fixados")).toHaveTextContent("Fixados · 1");
     expect(screen.getByText("importante")).toBeInTheDocument();
     expect(screen.queryByText("comum")).toBeNull();
+  });
+
+  it("a aba Pessoas lista quem enxerga a sala, online primeiro", () => {
+    abrirCom([item("m1", { texto: "comum" })]);
+    usePessoas.setState({
+      listas: {
+        PATIO: [
+          { usuario: "ana", online: true, cargo: { nome: "DJ", cor: "#c7f277" } },
+          { usuario: "zeca", online: false },
+        ],
+      },
+      carregando: {},
+      erro: {},
+    });
+    fireEvent.click(screen.getByTestId("aba-pessoas"));
+    expect(screen.getByTestId("pessoa-PATIO-ana")).toHaveAttribute("data-online", "true");
+    expect(screen.getByTestId("pessoa-PATIO-zeca")).toHaveAttribute("data-online", "false");
+    // A aba troca o corpo da gaveta: mensagens e compositor saem de cena.
+    expect(screen.queryByText("comum")).toBeNull();
+    expect(screen.queryByTestId("campo-do-chat")).toBeNull();
   });
 
   it("colar uma imagem (ou um print) envia como anexo, com nome pelo horário", () => {
