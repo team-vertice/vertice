@@ -65,6 +65,7 @@ export const MENSAGENS = {
   "sala:permissoes": { acesso: "autenticado" },
   "sala:permissao": { acesso: "autenticado" },
   "sala:apagar": { acesso: "autenticado" },
+  "sala:abrir": { acesso: "autenticado" },
 
   // Chat.
   "chat:historico": { acesso: "autenticado" },
