@@ -26,6 +26,7 @@ const salas: SalaResumo[] = [
     description: "",
     icon: "⌁",
     count: 3,
+    gerenciar: true,
     participantes: [
       pessoa("1", "ana"),
       pessoa("2", "bia", { muted: true }),
@@ -36,7 +37,14 @@ const salas: SalaResumo[] = [
   { code: "COFRE", name: "Cofre", description: "", icon: "🔒", count: 2, protegida: true, participantes: [] },
 ];
 
-const montar = () => render(<BarraLateral aoAbrirConta={() => {}} aoCriarSala={() => {}} />);
+const montar = (aoGerenciarSala: (codigo: string) => void = () => {}) =>
+  render(
+    <BarraLateral
+      aoAbrirConta={() => {}}
+      aoCriarSala={() => {}}
+      aoGerenciarSala={aoGerenciarSala}
+    />,
+  );
 
 describe("lista de salas com participantes", () => {
   beforeEach(() => {
@@ -70,6 +78,15 @@ describe("lista de salas com participantes", () => {
     montar();
     fireEvent.click(screen.getByTestId("chat-da-sala-ESTUDIO"));
     expect(cliente.espiarChat).toHaveBeenCalledWith("ESTUDIO");
+    expect(runtime.entrarNaSala).not.toHaveBeenCalled();
+  });
+
+  it("a engrenagem de permissões só aparece em sala gerenciável", () => {
+    const aoGerenciarSala = vi.fn();
+    montar(aoGerenciarSala);
+    expect(screen.queryByTestId("permissoes-da-sala-ESTUDIO")).toBeNull();
+    fireEvent.click(screen.getByTestId("permissoes-da-sala-PATIO"));
+    expect(aoGerenciarSala).toHaveBeenCalledWith("PATIO");
     expect(runtime.entrarNaSala).not.toHaveBeenCalled();
   });
 
