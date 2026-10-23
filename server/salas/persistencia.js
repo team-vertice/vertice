@@ -107,6 +107,24 @@ export async function criarPersistenciaDeSalas({
       await db.deleteFrom("salas").where("code", "=", code).execute();
     },
 
+    /** Layout dos grupos (JSON) — uma linha só, chave "layout". */
+    async lerGrupos() {
+      const linha = await db
+        .selectFrom("salas_grupos")
+        .select("valor")
+        .where("chave", "=", "layout")
+        .executeTakeFirst();
+      return linha?.valor ?? null;
+    },
+
+    async salvarGrupos(valor) {
+      await db
+        .insertInto("salas_grupos")
+        .values({ chave: "layout", valor })
+        .onConflict((oc) => oc.column("chave").doUpdateSet({ valor }))
+        .execute();
+    },
+
     encerrar: () => db.destroy(),
   };
 }
