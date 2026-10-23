@@ -645,15 +645,24 @@ Com banco, as salas ficam na tabela `salas` (Postgres ou SQLite): **nome**,
 código, senha (hash scrypt), dono, permissões e o modo temporário. As três
 padrão — Pátio, Estúdio e Varanda — são permanentes e não podem ser apagadas.
 
-- **Criar**: “Nova sala” pede o **nome**, um **código** opcional (sem ele, o
-  servidor monta um a partir do nome) e a senha, se quiser trancar. A sala é
-  criada já com você dentro.
-- **Temporária**: marcando a opção, ela some quando a última pessoa sai (e o
-  chat dela junto). Sem marcar, fica na lista mesmo vazia.
+- **Criar**: “Nova sala” pede o **nome**, o **tipo** (voz ou texto), um
+  **código** opcional (sem ele, o servidor monta um a partir do nome) e a senha,
+  se quiser trancar. Sala de voz é criada já com você dentro.
+- **Tipo texto é canal, não chamada**: abrir a sala mostra o chat no centro
+  para **ler e escrever**, com o mesmo histórico e as mesmas permissões da sala
+  (`acessar`/`conversar`) — sem virar membro e sem mexer no microfone. Dá para
+  continuar numa sala de voz (ou fora dela) enquanto conversa no canal; quando
+  há uma chamada, os controles dela seguem no rodapé e o **×** do painel volta
+  para o palco. Não existe “entrar” numa sala de texto por código: o convite é
+  a sala aparecer na lista (permissão `acessar`).
+- **Temporária**: marcando a opção, uma sala de voz some quando a última pessoa
+  sai (e o chat dela junto). Sem marcar, fica na lista mesmo vazia. Sala de
+  texto nunca é temporária: fica até ser apagada.
 - **Apagar**: engrenagem da sala → **Apagar sala** (Dono, Administrador,
   `gerenciar_salas` ou quem criou). O histórico do chat vai junto.
-- **Convidado** e **modo local** criam sempre temporária: sem conta não há como
-  administrar a sala depois.
+- **Convidado** cria sempre sala de voz temporária e **não** cria sala de texto
+  (sem conta não haveria como apagá-la). No **modo local** a sala de texto vale
+  enquanto o servidor estiver de pé, já que não há banco.
 
 
 A hierarquia é por posição: só se gerencia cargo/membro abaixo do próprio cargo,
