@@ -41,6 +41,10 @@ export async function criarChat({
   maxMb = 100,
   s3,
   buscarPrevia = null,
+  podeModerar = () => false,
+  podeFixar = () => true,
+  podeAcessar = () => true,
+  podeConversar = () => true,
   agora = Date.now,
 }) {
   // O SQLite não cria a pasta do próprio arquivo.
@@ -57,6 +61,10 @@ export async function criarChat({
     salas,
     dias,
     buscarPrevia,
+    podeModerar,
+    podeFixar,
+    podeAcessar,
+    podeConversar,
     agora,
   });
   const rotas = criarRotasDeArquivo({
