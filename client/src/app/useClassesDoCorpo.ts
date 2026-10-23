@@ -17,9 +17,10 @@ export function useClassesDoCorpo(): void {
   const transmissoes = useTransmissao((estado) => estado.transmissoes.length);
   const compartilhando = useTransmissao((estado) => estado.compartilhando);
   const temTransmissao = transmissoes > 0 || compartilhando;
-  // Destacado, o chat está noutra janela: aqui não há gaveta para empurrar a sala.
-  const chatAberto =
-    useChat((estado) => estado.aberto && !estado.destacado) && naSala;
+  // Destacado, o chat está noutra janela: aqui não há gaveta para empurrar a
+  // sala. Fora de uma chamada também empurra — ler o chat de uma sala mostra a
+  // sala no centro, e a gaveta não pode cobrir o que está sendo lido.
+  const chatAberto = useChat((estado) => estado.aberto && !estado.destacado);
   const ladoDoChat = useChat((estado) => estado.lado);
 
   useEffect(() => {
