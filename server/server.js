@@ -32,6 +32,7 @@ import { criarArmazenamentoEmDisco } from "./chat/armazenamento.js";
 import { criarArmazenamentoS3 } from "./chat/armazenamento-s3.js";
 import { criarBuscadorDePrevia } from "./chat/previa.js";
 import { criarPersistenciaDeSalas } from "./salas/persistencia.js";
+import { lerLayoutSalvo, limparLayout } from "./salas/grupos.js";
 
 const fallbackIceServers = [
   {
@@ -207,6 +208,9 @@ let chat = null;
 let contas = null;
 // Salas no banco (SQLite ou Postgres). Sem banco, ficam só em memória.
 let salasDb = null;
+// Grupos da barra lateral: do servidor, iguais para todo mundo. `null` = o
+// cliente monta o padrão (voz/texto) a partir das salas que enxerga.
+let gruposDasSalas = null;
 /**
  * Regras por sala (acessar/conversar). No modo local não há contas nem cargos:
  * vale o comportamento de sempre. Sem nome no socket o aperto de mão ainda não
@@ -230,6 +234,17 @@ function podeGerenciarSala(socket, room) {
   if (perfil.dono) return true;
   if ((perfil.permissoes ?? []).includes("gerenciar_salas")) return true;
   return Boolean(room.owner && room.owner === perfil.id);
+}
+
+/**
+ * Mesma regra de `podeNaSalaDe("acessar")`, mas para o perfil de outra pessoa:
+ * a lista de quem enxerga o canal pergunta por todas as contas, não só pelo
+ * socket da vez.
+ */
+function podeVerSala(perfil, room) {
+  if (!contas || !room || !perfil) return true;
+  if (room.owner && perfil.id === room.owner) return true;
+  return podeNaSala(perfil, room.permissoes, "acessar");
 }
 
 const portaDasSalas = {
@@ -358,8 +373,15 @@ async function iniciarContas({ dados, config } = {}) {
       anunciarSalas: () => announceRooms(),
       // No login, só este socket precisa da lista: agora ela é filtrada pelas
       // permissões de sala do perfil que acabou de entrar.
-      anunciarSalasPara: (socket) =>
-        send(socket, { type: "rooms", rooms: roomList(socket) }),
+      anunciarSalasPara: (socket) => {
+        send(socket, { type: "rooms", rooms: roomList(socket) });
+        // Os grupos da barra lateral vão junto: cada um recebe o layout do
+        // servidor e o seu direito (ou não) de editar.
+        enviarGrupos(socket);
+        // A conta acabou de ficar online: quem está com a lista de pessoas
+        // aberta precisa ver o ponto verde sem esperar a próxima entrada.
+        void anunciarPessoas();
+      },
     },
     dados: pastaDeDados(dados),
     databaseUrl: process.env.DATABASE_URL || undefined,
@@ -549,6 +571,11 @@ async function iniciarSalas({ dados } = {}) {
     }
     semearSalasPadrao();
     registro.info("salas", `${rooms.size} sala(s) carregada(s) do banco`);
+    try {
+      gruposDasSalas = lerLayoutSalvo(await salasDb.lerGrupos());
+    } catch (erro) {
+      console.error("[salas] não consegui ler os grupos:", erro.message);
+    }
   } catch (erro) {
     console.error("Salas sem banco; seguindo só em memória:", erro.message);
     salasDb = null;
@@ -644,6 +671,9 @@ function announceRooms() {
   // que muda na hora quando alguém mexe nas permissões da sala.
   for (const client of sockets.values())
     send(client, { type: "rooms", rooms: roomList(client) });
+  // Quem entrou, saiu ou mudou de permissão também muda a lista de quem enxerga
+  // o canal. Sem painel aberto, isto não consulta nada.
+  void anunciarPessoas();
 }
 
 function leaveRoom(socket, { announce = true } = {}) {
@@ -887,6 +917,168 @@ function updateMember(socket, values) {
     },
     socket.id,
   );
+}
+
+// ---- quem enxerga o canal --------------------------------------------------
+
+/**
+ * Todas as pessoas que podem ver este canal e se estão online agora.
+ *
+ * No modo servidor são as contas (mesmas exceções de `acessar`, com o Dono e a
+ * sala criada por alguém passando por cima) mais os visitantes conectados, que
+ * só aparecem onde @all deixa. No modo local não há cargos: valem as contas em
+ * memória e os visitantes. `online` é ter um socket aberto neste momento.
+ */
+async function pessoasDaSala(room) {
+  const pessoas = [];
+  const online = new Set();
+  for (const cliente of sockets.values()) {
+    if (cliente.conta?.id) online.add(cliente.conta.id);
+    if (cliente.user?.id) online.add(cliente.user.id);
+  }
+  const anotar = (pessoa) => {
+    const repetida = pessoas.some(
+      (p) => p.usuario === pessoa.usuario && Boolean(p.visitante) === Boolean(pessoa.visitante),
+    );
+    if (!repetida) pessoas.push(pessoa);
+  };
+
+  if (contas) {
+    for (const { contaId, usuario, dono, cargo, perfil } of await contas.perfisDasContas()) {
+      if (!podeVerSala(perfil, room)) continue;
+      anotar({ contaId, usuario, dono, cargo, online: online.has(contaId) });
+    }
+    for (const cliente of sockets.values()) {
+      if (!cliente.name || cliente.conta?.id || cliente.user?.id) continue;
+      if (!podeNaSalaDe(cliente, "acessar", room.code)) continue;
+      anotar({ usuario: cliente.name, visitante: true, online: true });
+    }
+  } else {
+    for (const user of users.values())
+      anotar({ contaId: user.id, usuario: user.username, online: online.has(user.id) });
+    for (const cliente of sockets.values()) {
+      if (!cliente.name || cliente.user?.id) continue;
+      anotar({ usuario: cliente.name, visitante: true, online: true });
+    }
+  }
+
+  // Quem está online primeiro: a lista serve para ver com quem dá para falar.
+  return pessoas.sort(
+    (a, b) =>
+      Number(b.online) - Number(a.online) || a.usuario.localeCompare(b.usuario, "pt-BR"),
+  );
+}
+
+/**
+ * Responde quem enxerga a sala. Só quem enxerga pode perguntar — e o pedido
+ * também assina as próximas mudanças (entrou, saiu, ficou offline), que chegam
+ * pelo mesmo `sala:pessoas` sem o cliente precisar perguntar de novo.
+ */
+async function enviarPessoas(socket, mensagem) {
+  const code = text(mensagem.code, 8).toUpperCase();
+  const room = rooms.get(code);
+  if (!room || !podeNaSalaDe(socket, "acessar", room.code))
+    return send(socket, {
+      type: "sala:pessoas",
+      code,
+      pessoas: [],
+      erro: "Você não enxerga esta sala.",
+    });
+  socket.pessoasDe ??= new Set();
+  socket.pessoasDe.add(room.code);
+  try {
+    send(socket, {
+      type: "sala:pessoas",
+      code: room.code,
+      pessoas: await pessoasDaSala(room),
+    });
+  } catch (erro) {
+    console.error("[sala] pessoas:", erro);
+    send(socket, {
+      type: "sala:pessoas",
+      code: room.code,
+      pessoas: [],
+      erro: "Não consegui listar quem vê esta sala.",
+    });
+  }
+}
+
+/**
+ * Reenvia a lista para quem está com ela aberta. Sem ninguém olhando, não
+ * consulta nada: presença e entradas em sala não custam banco à toa.
+ */
+async function anunciarPessoas(codigo = null) {
+  const porSala = new Map();
+  for (const cliente of sockets.values()) {
+    for (const code of cliente.pessoasDe ?? []) {
+      if (codigo && code !== codigo) continue;
+      const lista = porSala.get(code) ?? [];
+      lista.push(cliente);
+      porSala.set(code, lista);
+    }
+  }
+  for (const [code, clientes] of porSala) {
+    const room = rooms.get(code);
+    let pessoas = [];
+    if (room) {
+      try {
+        pessoas = await pessoasDaSala(room);
+      } catch (erro) {
+        console.error("[sala] pessoas:", erro);
+      }
+    }
+    for (const cliente of clientes) send(cliente, { type: "sala:pessoas", code, pessoas });
+  }
+}
+
+// ---- grupos da barra lateral -----------------------------------------------
+
+/**
+ * Quem organiza os grupos: Dono e Administrador. No modo local não há cargos —
+ * vale a conta criada no app (registrar/entrar), não o visitante. Convidado
+ * nunca mexe no layout do servidor.
+ */
+function podeEditarGrupos(socket) {
+  if (!socket?.name) return false;
+  if (!contas) return Boolean(socket.user);
+  const perfil = socket.conta;
+  if (!perfil?.id) return false;
+  return Boolean(perfil.dono || (perfil.permissoes ?? []).includes("administrador"));
+}
+
+function enviarGrupos(socket) {
+  if (!socket?.name) return;
+  send(socket, {
+    type: "sala:grupos",
+    layout: gruposDasSalas,
+    podeEditar: podeEditarGrupos(socket),
+  });
+}
+
+/** Layout novo para todo mundo — cada um com o seu `podeEditar`. */
+function anunciarGrupos() {
+  for (const cliente of sockets.values()) enviarGrupos(cliente);
+}
+
+/**
+ * Grava o layout (só Dono/Administrador). O cliente manda o layout inteiro,
+ * porque é ele que tem a lista na mão; o servidor limpa, guarda e distribui.
+ */
+function definirGrupos(socket, mensagem) {
+  if (!podeEditarGrupos(socket))
+    return send(socket, {
+      type: "sala:erro",
+      message: "Só o Dono ou um Administrador organiza os grupos de salas.",
+    });
+  gruposDasSalas = limparLayout(mensagem.layout);
+  if (salasDb)
+    void salasDb
+      .salvarGrupos(JSON.stringify(gruposDasSalas))
+      .catch((erro) =>
+        console.error("[salas] não consegui guardar os grupos:", erro.message),
+      );
+  registro.info("sala", `${socket.name} organizou os grupos de salas`);
+  anunciarGrupos();
 }
 
 // ---- permissões por sala ---------------------------------------------------
@@ -1348,6 +1540,9 @@ function handleConnection(socket, pedido) {
     sockets.delete(socket.id);
     chat?.aoDesconectar(socket);
     contas?.aoDesconectar(socket);
+    // Offline também é mudança de lista — inclusive para quem só estava
+    // lendo um canal e não tem sala de voz.
+    void anunciarPessoas();
     // Guarda a vaga: quem cair e voltar em seguida retoma a mesma identidade.
     if (socket.name && socket.roomCode) {
       const token = socket.token;
@@ -1360,6 +1555,8 @@ function handleConnection(socket, pedido) {
         roomCode: socket.roomCode,
         sid: socket.sid ?? null,
         conta: socket.conta ?? null,
+        // A lista de quem enxerga o canal continua aberta depois da queda.
+        pessoasDe: socket.pessoasDe ?? null,
         expira: Date.now() + tempoDeRetomada,
       };
       sessao.relogio = setTimeout(() => encerrarSessao(token), tempoDeRetomada);
@@ -1401,6 +1598,7 @@ async function handleClientMessage(socket, message) {
       // apontar para este socket.
       socket.sid = sessao.sid ?? null;
       socket.conta = sessao.conta ?? null;
+      socket.pessoasDe = sessao.pessoasDe ?? null;
       socket.token = randomUUID();
       sockets.set(socket.id, socket);
       membro.socket = socket;
@@ -1425,6 +1623,9 @@ async function handleClientMessage(socket, message) {
         peers: roomSnapshot(room, socket),
       });
       send(socket, { type: "rooms", rooms: roomList(socket) });
+      // Voltou: a conta está online de novo para quem está vendo a lista.
+      void anunciarPessoas();
+      enviarGrupos(socket);
       return;
     }
     if (message.type === "register" || message.type === "login") {
@@ -1460,6 +1661,7 @@ async function handleClientMessage(socket, message) {
         ip: socket.ip,
       });
       send(socket, { type: "authenticated", name: username, account: true });
+      enviarGrupos(socket);
       return;
     }
     if (message.type === "guest") {
@@ -1472,6 +1674,7 @@ async function handleClientMessage(socket, message) {
       socket.name = name;
       registro.info("conta", `visitante entrou: ${name}`, { ip: socket.ip });
       send(socket, { type: "authenticated", name, account: false });
+      enviarGrupos(socket);
       return;
     }
     // Daqui para baixo tudo exige identidade: sem isso entravam membros
@@ -1511,6 +1714,9 @@ async function handleClientMessage(socket, message) {
       return definirPermissaoDaSala(socket, message);
     if (message.type === "sala:apagar") return apagarSala(socket, message);
     if (message.type === "sala:abrir") return abrirSalaDeTexto(socket, message);
+    if (message.type === "sala:grupos") return enviarGrupos(socket);
+    if (message.type === "sala:grupos:salvar") return definirGrupos(socket, message);
+    if (message.type === "sala:pessoas") return enviarPessoas(socket, message);
     if (message.type === "presence") {
       socket.presence = {
         muted: Boolean(message.muted),
