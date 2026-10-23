@@ -33,6 +33,8 @@ export interface SalaResumo {
   name: string;
   description: string;
   icon: string;
+  /** "texto": o chat ocupa o centro no lugar da chamada. */
+  tipo?: "voz" | "texto";
   count: number;
   /** Só isto é público; a senha nunca sai do servidor. */
   protegida?: boolean;
@@ -49,6 +51,7 @@ export interface Sala {
   name: string;
   description: string;
   icon: string;
+  tipo?: "voz" | "texto";
   protegida?: boolean;
   podeConversar?: boolean;
   gerenciar?: boolean;
@@ -116,8 +119,8 @@ export type MensagemDoServidor =
   | { type: "cargo:removido"; id: string }
   | { type: "membro:lista"; membros: MembroDoServidor[] }
   | { type: "membro:atualizado"; membro: MembroDoServidor }
-  | { type: "room-created"; code: string; name?: string; protegida?: boolean; temporaria?: boolean }
-  | { type: "senha-necessaria"; code: string; tentativaErrada: boolean }
+  | { type: "room-created"; code: string; name?: string; tipo?: "voz" | "texto"; protegida?: boolean; temporaria?: boolean }
+  | { type: "senha-necessaria"; code: string; tentativaErrada: boolean; texto?: boolean }
   | { type: "acesso-negado"; code: string; message: string }
   | { type: "acesso-removido"; code: string; message: string }
   | { type: "sala-apagada"; code: string; message: string }
@@ -131,8 +134,18 @@ export type MensagemDoServidor =
       cargos: Cargo[];
       membros: MembroDeSala[];
     }
-  | { type: "sala:erro"; code?: string; message: string }
+  | { type: "sala:erro"; code?: string; message: string; texto?: boolean }
   | { type: "room-joined"; room: Sala; peers: PeerRemoto[] }
+  | {
+      type: "sala-aberta";
+      code: string;
+      name: string;
+      description?: string;
+      icon?: string;
+      tipo: "texto";
+      podeConversar?: boolean;
+      gerenciar?: boolean;
+    }
   | {
       type: "retomado";
       id: string;
@@ -183,10 +196,11 @@ export type MensagemDoCliente =
   | { type: "retomar"; token: string }
   | { type: "cliente"; protocolo: number; versao: string }
   | { type: "eco"; t: number }
-  | { type: "create-room"; code?: string; name?: string; password?: string; temporary?: boolean }
+  | { type: "create-room"; code?: string; name?: string; kind?: "voz" | "texto"; password?: string; temporary?: boolean }
   | { type: "join-room"; code: string; password?: string }
   | { type: "sala:permissoes"; code: string }
   | { type: "sala:apagar"; code: string }
+  | { type: "sala:abrir"; code: string; password?: string }
   | {
       type: "sala:permissao";
       code: string;
