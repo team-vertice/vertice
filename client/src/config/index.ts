@@ -84,4 +84,5 @@ export const ARMAZENAMENTO = {
   chatPosicao: "vertice-chat-posicao",
   atalhos: "vertice-atalhos",
   participantesRecolhidos: "vertice-participantes-recolhidos",
+  sessao: "vertice-sessao",
 } as const;
