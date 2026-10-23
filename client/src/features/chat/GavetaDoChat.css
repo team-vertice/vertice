@@ -114,32 +114,6 @@
   background: rgba(239, 128, 107, 0.14);
   font-size: 12px;
 }
-.chat-list {
-  display: flex;
-  flex: 1 1 auto;
-  flex-direction: column;
-  gap: 10px;
-  min-height: 0;
-  padding: 14px;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-}
-.chat-empty {
-  margin: auto 0;
-  color: var(--muted);
-  font-size: 12px;
-  text-align: center;
-}
-.chat-more {
-  align-self: center;
-  padding: 5px 12px;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  color: var(--muted);
-  background: transparent;
-  font-size: 11px;
-}
-
 @media (min-width: 760px) {
   /* Com espaço, a gaveta empurra a sala: microfone e sair seguem à mão. */
   body.chat-aberto .app-shell {
