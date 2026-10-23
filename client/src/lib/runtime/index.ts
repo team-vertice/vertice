@@ -5,6 +5,8 @@
 import { PADROES } from "@/config";
 import { useAudio } from "@/stores/audio";
 import { useChamada } from "@/stores/chamada";
+import { useGrupos } from "@/stores/grupos";
+import { usePessoas } from "@/stores/pessoas";
 import { useTransmissao } from "@/stores/transmissao";
 import type { AvisoSonoro, Participante, TipoDeCanal } from "@/types/domain";
 import type { MensagemDoServidor, PeerRemoto } from "@/types/signaling";
@@ -90,6 +92,9 @@ function terminarSessao(motivo: string | null): void {
   if (useTransmissao.getState().compartilhando) void pararTransmissao();
   const chamada = useChamada.getState();
   chamada.limparSessao();
+  // Quem enxerga um canal e quem organiza os grupos mudam com a conta.
+  usePessoas.getState().limpar();
+  useGrupos.getState().esquecer();
   if (motivo) chamada.definirSessaoExpirada(motivo);
 }
 
@@ -347,6 +352,9 @@ function tratar(mensagem: MensagemDoServidor): void {
       }
       anunciarPresenca();
       atualizarTransmissoes();
+      // A captura foi fechada ao sair da chamada anterior: reabre se a pessoa
+      // está desmutada, em vez de deixá-la "desmutada" e sem áudio.
+      void acoesDeAudio.aplicarMicrofoneNaSala();
       som("entrou");
       return;
     }
