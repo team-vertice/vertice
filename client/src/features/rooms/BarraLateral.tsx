@@ -5,7 +5,7 @@ import { MedidorDePing } from "@/features/call/MedidorDePing";
 import { EtiquetaDeCargo } from "@/features/cargos/EtiquetaDeCargo";
 import { iniciais } from "@/lib/formato";
 import { Icone } from "@/components/Icone";
-import { espiarChat } from "@/lib/chat/cliente";
+import { abrirSalaDeTexto, espiarChat } from "@/lib/chat/cliente";
 import { pedirPermissaoDeNotificacao } from "@/lib/notificacoes/avisar";
 import { entrarNaSala } from "@/lib/runtime";
 import type { ParticipanteDaLista } from "@/types/signaling";
@@ -37,6 +37,7 @@ function Participante({
   pessoa: ParticipanteDaLista;
   eu: boolean;
 }) {
+  // Só salas de voz têm participantes; sala de texto é canal e não entra aqui.
   const estado = estadoDe(pessoa);
   return (
     <li
@@ -80,7 +81,7 @@ export function BarraLateral({
   aoCriarSala,
   aoGerenciarSala,
 }: Props) {
-  const { salas, sala, nome, meuId, perfil } = useChamada();
+  const { salas, sala, salaDeTexto, nome, meuId, perfil } = useChamada();
   const [codigo, setCodigo] = useState("");
   const [recolhidas, setRecolhidas] = useState<string[]>(lerRecolhidas);
 
@@ -167,13 +168,17 @@ export function BarraLateral({
             <div className="room-row">
               <button
                 type="button"
-                className={`room-button ${sala?.code === item.code ? "active" : ""}`}
+                className={`room-button ${
+                  sala?.code === item.code || salaDeTexto?.code === item.code ? "active" : ""
+                }`}
                 title={item.description}
                 data-testid={`sala-${item.code}`}
                 onClick={() => {
                   // Clique é o gesto que o navegador aceita para pedir a permissão de aviso.
                   void pedirPermissaoDeNotificacao();
-                  entrarNaSala(item.code);
+                  // Sala de texto é canal: abre no centro e mantém a chamada.
+                  if (item.tipo === "texto") abrirSalaDeTexto(item.code);
+                  else entrarNaSala(item.code);
                 }}
               >
                 <span className="room-glyph">{item.icon}</span>
@@ -191,7 +196,9 @@ export function BarraLateral({
                   )}
                 </span>
 
-                <span className="room-count">{item.count}</span>
+                {item.tipo !== "texto" && (
+                  <span className="room-count">{item.count}</span>
+                )}
               </button>
 
               {/* Permissões da sala: só aparece para quem gerencia (Dono,
@@ -209,8 +216,8 @@ export function BarraLateral({
                 </button>
               )}
 
-              {/* Ler o chat sem entrar: só nas salas sem senha, como o servidor decide. */}
-              {!item.protegida && (
+              {/* Ler o chat sem entrar: só nas salas de voz sem senha. */}
+              {!item.protegida && item.tipo !== "texto" && (
                 <button
                   type="button"
                   className="room-chat"
