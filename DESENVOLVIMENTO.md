@@ -373,13 +373,22 @@ funções, sem importar o módulo.
   POST `/efeitos` responde 403 e o painel esconde o botão.
 - **Salas** (`server/salas/`): tabela `salas`, com migrações próprias. No modo
   servidor o `server.js` carrega tudo na partida **antes do chat** (a faxina de
-  órfãos usa `salasExistentes()`) e grava nome, senha (scrypt em base64), dono,
-  permissões e `temporaria`. `sala:apagar` remove da memória, do banco e o chat,
-  avisando quem está dentro com `sala-apagada`. Temporária que sobrou no banco
-  (queda com gente dentro) é descartada na partida: sala temporária só existe
-  enquanto tem gente. Sem banco (desktop), as salas ficam em memória e toda sala
-  criada é temporária; convidado também só cria temporária, porque não teria
-  como administrá-la depois.
+  órfãos usa `salasExistentes()`) e grava nome, tipo (`voz`/`texto`), senha
+  (scrypt em base64), dono, permissões e `temporaria`. `sala:apagar` remove da
+  memória, do banco e o chat, avisando quem está dentro com `sala-apagada`.
+  Temporária que sobrou no banco (queda com gente dentro) é descartada na
+  partida: sala temporária só existe enquanto tem gente. Sem banco (desktop), as
+  salas ficam em memória e toda sala criada é temporária; convidado também só
+  cria temporária, porque não teria como administrá-la depois.
+- **Sala de texto**: é canal, não chamada. `sala:abrir { code, password }`
+  confere `acessar` e a senha e chama `chat.abrirLeitura` (o mesmo mecanismo de
+  `chat:espiar`, com a senha já validada); a resposta `sala-aberta` abre o
+  `SalaDeTexto` no centro. Ninguém vira membro, `room-joined` não acontece e
+  `join-room` numa sala de texto é recusado — quem já está numa sala de voz
+  continua nela (a chamada segue, com os controles no rodapé). O histórico usa
+  o store do chat, e as permissões continuam valendo: `conversar` negado esconde
+  o compositor. Sala de texto nunca é temporária e convidado (sem conta) não a
+  cria; no modo local ela vive enquanto o processo estiver de pé.
 - **Rotas**: `/chat/arquivos` e `/efeitos` (POST) validam o JWT e resolvem o
   socket pelo `sid`; `/api` desconhecida é 404 JSON; download do chat usa URL
   assinada e áudio dos efeitos é público por UUID. O painel administrativo
