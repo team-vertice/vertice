@@ -10,9 +10,15 @@ Esta versão separa o servidor original por responsabilidades, seguindo uma orga
 - `features/rooms/` — salas e membros
 - `features/presence/` — estado de presença
 - `features/signaling/` — sinalização WebRTC
+- `contas/` — contas, JWT, Google, convidados e cargos (modo publicado)
 - `infrastructure/http/` — servidor HTTP e arquivos estáticos
 - `infrastructure/websocket/` — conexões e mensagens WebSocket
 - `shared/` — utilitários sem regra de negócio
+
+> O entrypoint em uso é `server/server.js`. A árvore `server/app/` +
+> `server/features/` é legada e não é carregada por `npm start`, pelo desktop nem
+> pelos testes. Os módulos vivos seguem o padrão de `server/chat/`,
+> `server/efeitos/` e `server/contas/` (ligados por portas no `server.js`).
 
 ## Layout esperado
 
@@ -38,6 +44,10 @@ As mesmas variáveis continuam sendo suportadas:
 
 - `PORT`
 - `VERTICE_CLIENT_DIR`
+- `VERTICE_CHAT_*` (ver `.env.example`)
+- `VERTICE_AUTH`, `VERTICE_JWT_SEGREDO`, `GOOGLE_CLIENT_ID`
+- `VERTICE_DONO`, `VERTICE_CONVIDADOS`, `VERTICE_SENHA_MINIMA`
+- `VERTICE_ACESSO_MIN`, `VERTICE_REFRESH_DIAS`, `VERTICE_CONVIDADO_HORAS`
 - `ICE_SERVERS_JSON`
 - `TURN_URL`
 - `TURN_USER`
