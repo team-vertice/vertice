@@ -200,13 +200,17 @@ export function criarServicoDeChat({
       });
     },
 
-    /** Começa a ler o chat de uma sala sem entrar. Só salas sem senha; só leitura. */
-    async espiar(socket, codigo) {
+    /**
+     * Começa a ler o chat de uma sala sem entrar. Só salas sem senha; só leitura.
+     * `senhaConferida` é usado pela sala de texto, cuja senha já foi validada pelo
+     * servidor antes de abrir o canal.
+     */
+    async espiar(socket, codigo, { senhaConferida = false } = {}) {
       const sala = String(codigo ?? "").toUpperCase().slice(0, 8);
       if (!sala || !salas.salasExistentes().includes(sala)) return recusar(socket, "Sala não encontrada.");
       if (!podeAcessar(socket, sala))
         return recusar(socket, "Você não tem acesso a esta sala.");
-      if (salas.salaProtegida?.(sala))
+      if (!senhaConferida && salas.salaProtegida?.(sala))
         return recusar(socket, "Esta sala tem senha: entre para ver o chat.");
       pararDeEspiar(socket);
       espiando.set(socket, sala);
