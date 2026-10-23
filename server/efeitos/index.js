@@ -125,6 +125,10 @@ export async function criarEfeitos({
   databaseUrl,
   armazenamento = null,
   arquivoDoBanco = join(dados, "efeitos.sqlite"),
+  podeRemover = () => true,
+  // Criar efeito exige permissão no modo servidor; no modo local qualquer um
+  // cria, como sempre foi.
+  podeAdicionar = () => true,
   agora = Date.now,
 }) {
   await mkdir(dados, { recursive: true });
@@ -176,8 +180,12 @@ export async function criarEfeitos({
 
   async function receber(pedido, resposta) {
     const token = /^Bearer (.+)$/.exec(pedido.headers.authorization ?? "")?.[1];
-    const socket = token ? salas.socketPorToken(token) : null;
+    const socket = token ? await salas.socketPorToken(token) : null;
     if (!socket?.name) return responder(resposta, 401, { erro: "Entre para criar efeitos." });
+    if (!podeAdicionar(socket)) {
+      pedido.resume();
+      return responder(resposta, 403, { erro: "Você não tem permissão para adicionar efeitos." });
+    }
 
     // JSON com o áudio em base64: o ícone pode ser uma imagem, que não cabe em
     // cabeçalho HTTP. 4/3 do áudio, mais o ícone e uma folga.
@@ -282,6 +290,13 @@ export async function criarEfeitos({
       if (mensagem.type === "efeito:listar") {
         salas.enviar(socket, { type: "efeito:lista", efeitos: await listar() });
       } else if (mensagem.type === "efeito:remover") {
+        if (!podeRemover(socket)) {
+          salas.enviar(socket, {
+            type: "error",
+            message: "Você não tem permissão para isso.",
+          });
+          return;
+        }
         const id = String(mensagem.id ?? "");
         if (!UUID.test(id)) return;
         const linha = await db.selectFrom("efeitos").select("arquivo_id").where("id", "=", id).executeTakeFirst();
