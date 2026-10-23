@@ -5,7 +5,9 @@ import { useChamada } from "@/stores/chamada";
 import { SenhaDaSalaModal } from "./SenhaDaSalaModal";
 
 vi.mock("@/lib/runtime", () => ({ entrarNaSala: vi.fn() }));
+vi.mock("@/lib/chat/cliente", () => ({ abrirSalaDeTexto: vi.fn() }));
 const runtime = await import("@/lib/runtime");
+const chat = await import("@/lib/chat/cliente");
 
 const sala = {
   code: "ENSAIO",
@@ -41,6 +43,17 @@ describe("pedido de senha da sala", () => {
     await userEvent.type(screen.getByTestId("senha-para-entrar"), "segredo");
     await userEvent.click(screen.getByTestId("confirmar-senha-da-sala"));
     expect(runtime.entrarNaSala).toHaveBeenCalledWith("ENSAIO", "segredo");
+  });
+
+  it("sala de texto: abre o canal em vez de entrar na chamada", async () => {
+    useChamada.setState({
+      salaPedindoSenha: { codigo: "ENSAIO", tentativaErrada: false, texto: true },
+    });
+    render(<SenhaDaSalaModal />);
+    await userEvent.type(screen.getByTestId("senha-para-entrar"), "segredo");
+    await userEvent.click(screen.getByTestId("confirmar-senha-da-sala"));
+    expect(chat.abrirSalaDeTexto).toHaveBeenCalledWith("ENSAIO", "segredo");
+    expect(runtime.entrarNaSala).not.toHaveBeenCalled();
   });
 
   it("diz quando a senha estava errada e limpa o campo", () => {
