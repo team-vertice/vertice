@@ -1,17 +1,19 @@
 # Vértice
 
-Salas de voz com React, servidor Node.js e WebRTC. O servidor faz a sinalização
-e **retransmite a mídia** (SFU, com mediasoup): cada pessoa envia áudio e vídeo
-uma vez só, e o servidor distribui — por isso uma sala de cinco não derruba a
-conexão de quem compartilha a tela. Você hospeda o servidor em uma máquina e as
-pessoas entram pelo navegador ou pelo app desktop.
+Salas de voz com React, servidor Node.js e WebRTC. O servidor faz a
+**sinalização** e entrega o cliente; a **mídia vai direto de um navegador para
+o outro** (malha: cada par tem sua própria `RTCPeerConnection`, negociada por
+oferta/resposta passando pelo WebSocket). O áudio e o vídeo são cifrados em
+trânsito (DTLS-SRTP) e **não passam por quem hospeda** — quem opera o servidor
+vê a sinalização, o chat e os dados de entrada, não a conversa.
 
-Como a mídia passa pelo servidor, ela **não** é ponta a ponta: o tráfego é
-cifrado em trânsito, mas quem opera o servidor está no caminho.
+O preço da malha é a banda de quem envia: numa sala de cinco, cada pessoa
+**envia** para as outras quatro. Para uso com muita gente, o caminho é um SFU,
+que este projeto ainda não tem.
 
 ```
 client/     front-end React + TypeScript (Vite); a build sai em client/dist
-server/     sinalização WebSocket + entrega do cliente — é isto que você hospeda
+server/     sinalização WebSocket, chat, efeitos e entrega do cliente
 desktop/    embalagem Electron: captura de tela, áudio do sistema, janela
 scripts/    testes automatizados e utilitários de desenvolvimento
 ```
@@ -24,16 +26,21 @@ pendências conhecidas.
 Dentro de `client/src`, a organização segue o padrão Bulletproof React:
 
 ```
-app/         composição da tela
-features/    auth, rooms, call, audio, screenshare — cada uma com seus componentes
-components/  peças de base reutilizáveis (modal, aviso, slider, botão)
-stores/      estado da interface (Zustand): chamada, áudio, transmissão
-lib/         o que não é interface: sinalização, WebRTC, grafo de áudio, ponte
+app/         composição da tela e as classes do <body>
+features/    auth, rooms, call, chat, audio, cargos, efeitos, screenshare,
+             notificacoes, atalhos, downloads, janela — cada uma com seus componentes
+components/  peças de base reutilizáveis (modal, aviso, slider, botão, ícone)
+stores/      estado da interface (Zustand): chamada, áudio, transmissão, chat,
+             pessoas, grupos, cargos, permissoesDeSala, atalhos, identidade
+lib/         o que não é interface: sinalização, WebRTC, grafo de áudio, chat, ponte
 config/      números e chaves de armazenamento
+hooks/       comportamentos reaproveitáveis (atalhos, painel flutuante, quem fala)
+testing/     superfície de inspeção usada pelos testes (?teste=1)
 ```
 
-`lib/runtime.ts` é o único ponto que conhece todas as peças: as features chamam
-as ações dele e leem as stores, nunca o WebRTC direto.
+`lib/runtime/` é o único ponto que conhece todas as peças: as features chamam
+as ações dele e leem as stores, nunca o WebRTC direto. (`lib/runtime.ts` existe
+só como reexport desse diretório.)
 
 O cliente é o mesmo nos dois caminhos. No app desktop ele ganha a ponte de
 captura (`desktop/preload.cjs`), que habilita o seletor de tela próprio e o
@@ -81,42 +88,70 @@ bucket é o `vertice-test`; nenhum dado de produção é tocado.
 
 ### Scripts
 
-| Script                | O que faz                                                             |
-| --------------------- | --------------------------------------------------------------------- |
-| `pnpm dev`            | App desktop em modo desenvolvimento (DevTools abertos).               |
-| `pnpm dev:server`     | Só o servidor, com `node --watch` (reinicia ao salvar).               |
-| `pnpm start`          | Só o servidor, sem watch.                                             |
-| `pnpm start:deploy`   | Servidor lendo o `.env` (modo publicado, como no deploy).             |
-| `pnpm dev:deploy`     | Idem, com `node --watch`.                                             |
-| `pnpm deploy:local`   | Build do cliente + `start:deploy`, para abrir em localhost:8080.     |
-| `pnpm desktop`        | App desktop sem DevTools, como o usuário final vê.                    |
-| `pnpm smoke`          | Sobe o app de verdade, confere servidor e janela, e encerra.          |
-| `pnpm dev:client`     | Só o front-end, com recarga instantânea (Vite) em http://localhost:5173. |
-| `pnpm test`           | Testes de unidade e, em seguida, os de ponta a ponta.                 |
-| `pnpm test:unit`      | Vitest + Testing Library (stores, componentes e features).            |
-| `pnpm test:e2e`       | Os roteiros abaixo, com janelas e áudio de verdade.                   |
-| `pnpm test:signaling` | Clientes reais contra o servidor: salas, presença, autenticação.      |
-| `pnpm test:salas`     | Salas com senha: cadeado, recusa sem senha, entrada com a senha.     |
-| `pnpm test:setup`     | Primeira execução: a tela pergunta o servidor e guarda a escolha.     |
-| `pnpm test:hosted`    | Servidor rodando sozinho e app desktop só como cliente.               |
-| `pnpm test:audio`     | Toca um tom no PC e confere que o app captura o áudio do sistema.     |
-| `pnpm test:echo`      | Confere que a captura traz outro app e não o som da própria chamada.  |
-| `pnpm test:voz`       | Qualidade da voz entre dois clientes: pureza, continuidade e ganho.   |
-| `pnpm test:fala`      | A marca de "falando" acende e apaga junto com a voz de quem fala.    |
-| `pnpm test:call`      | Dois clientes numa chamada: o segundo precisa ouvir e ver o primeiro. |
-| `pnpm test:controls`  | Volumes locais, microfone, surdez, qualidade e modos de vídeo.        |
-| `pnpm test:varredura` | Abre tela por tela e falha se alguma quebrar ou lançar erro.         |
-| `pnpm test:mobile`    | Encaixe da interface em tela de telefone, em pé e deitado.           |
-| `pnpm test:turn`      | Prova que o TURN retransmite (pulado sem `TURN_URL`).                |
-| `pnpm shot`           | Captura a interface em 1280x820 e 900x620 (`--share` abre o seletor). |
-| `pnpm check`          | Tipos do cliente e sintaxe dos arquivos JS.                           |
-| `pnpm build:client`   | Build do front-end em `client/dist` (roda antes de empacotar).        |
-| `pnpm build`          | Gera tudo para o desktop: `.deb`, AppImage e `.exe`.                  |
-| `pnpm build:linux`    | AppImage e `.deb`.                                                    |
-| `pnpm build:windows`  | Instalador `.exe` (usa Wine fora do Windows).                         |
-| `pnpm build:dir`      | Empacota sem gerar instalador (teste rápido).                         |
-| `pnpm build:server`   | `.tar.gz` com `server/` e a build do cliente, para hospedagem.        |
-| `pnpm build:docker`   | Imagem Docker do servidor.                                            |
+**Desenvolvimento**
+
+| Script | O que faz |
+| --- | --- |
+| `pnpm dev` | App desktop em modo desenvolvimento (servidor embutido, DevTools abertos). |
+| `pnpm dev:server` | Só o servidor, com `node --watch` (reinicia ao salvar). |
+| `pnpm dev:client` | Só o front-end, com recarga instantânea (Vite) em http://localhost:5173. |
+| `pnpm start` | Só o servidor, sem watch. |
+| `pnpm desktop` | App desktop sem DevTools, como o usuário final vê. |
+| `pnpm start:deploy` / `pnpm dev:deploy` | Servidor lendo o `.env` (modo publicado), com e sem watch. |
+| `pnpm deploy:local` | Build do cliente + `start:deploy`, para abrir em localhost:8080. |
+| `pnpm smoke` | Sobe o app de verdade, confere servidor e janela, e encerra. |
+| `pnpm shot` | Captura a interface em 1280x820 e 900x620 (`--share` abre o seletor). |
+| `pnpm check` | Tipos do cliente e sintaxe dos arquivos JS. |
+
+**Testes**
+
+| Script | O que faz |
+| --- | --- |
+| `pnpm test` | Unidade, servidor, admin e, por fim, os roteiros de ponta a ponta. |
+| `pnpm test:unit` | Vitest + Testing Library (stores, componentes e features). |
+| `pnpm test:watch` | O mesmo, em modo watch. |
+| `pnpm test:server` | `node --test` nos módulos do servidor (unidade e integração). |
+| `pnpm test:admin` | `node --test` no painel administrativo. |
+| `pnpm test:e2e` | Os roteiros abaixo, com janelas e áudio de verdade (constrói o cliente antes). |
+| `pnpm test:signaling` | Clientes reais contra o servidor: salas, presença, aperto de mão. |
+| `pnpm test:salas` | Salas com senha: cadeado, recusa sem senha, entrada com a senha. |
+| `pnpm test:batimento` | O canal sobrevive a proxies silenciosos. |
+| `pnpm test:reconexao` | Queda da sinalização não derruba a chamada. |
+| `pnpm test:sons` | Cada aviso sonoro sai pela saída do app. |
+| `pnpm test:setup` | Primeira execução: a tela pergunta o servidor e guarda a escolha. |
+| `pnpm test:hosted` | Servidor rodando sozinho e app desktop só como cliente. |
+| `pnpm test:audio` | Toca um tom no PC e confere que o app captura o áudio do sistema. |
+| `pnpm test:echo` / `pnpm test:echo:portao` | A captura traz outro app e não o som da própria chamada (o segundo força o modo portão). |
+| `pnpm test:retorno` / `pnpm test:retorno:portao` | A voz de quem assiste não volta na transmissão. |
+| `pnpm test:voz` | Qualidade da voz entre dois clientes: pureza, continuidade e ganho. |
+| `pnpm test:fala` | A marca de "falando" acende e apaga junto com a voz de quem fala. |
+| `pnpm test:call` | Dois clientes numa chamada: o segundo precisa ouvir e ver o primeiro. |
+| `pnpm test:efeitos` | O painel de efeitos: criar, tocar e apagar. |
+| `pnpm test:chat` | Chat por sala com dois clientes: enviar, anexar e fixar. |
+| `pnpm test:controls` | Volumes locais, microfone, surdez, qualidade e modos de vídeo. |
+| `pnpm test:varredura` | Abre tela por tela e falha se alguma quebrar ou lançar erro. |
+| `pnpm test:mobile` | Encaixe da interface em tela de telefone, em pé e deitado. |
+| `pnpm test:turn` | Prova que o TURN retransmite (pulado sem `TURN_URL`). |
+
+Dois roteiros existem em `scripts/` e **não** estão no `test:e2e`:
+`node scripts/test-transmissao-surda.mjs` (som da transmissão com quem
+compartilha surdo) e `node scripts/test-grupos.mjs` (quatro pessoas em duas
+salas) — este último foi escrito quando a mídia passava por um SFU e não foi
+reverificado para a malha atual (ver Pendências no guia de desenvolvimento).
+
+**Pacotes**
+
+| Script | O que faz |
+| --- | --- |
+| `pnpm build:client` | Build do front-end em `client/dist` (roda antes de empacotar). |
+| `pnpm build` | `build:client` + `.deb`/AppImage + instalador `.exe`. |
+| `pnpm build:linux` | AppImage e `.deb`. |
+| `pnpm build:windows` | Instalador `.exe` (usa Wine fora do Windows). |
+| `pnpm build:dir` | Empacota sem gerar instalador (teste rápido; compila o helper nativo). |
+| `pnpm build:process-loopback` | Compila o helper C# da captura de áudio no Windows. |
+| `pnpm build:server` | `.tar.gz` com `server/` e a build do cliente, para hospedagem. |
+| `pnpm build:docker` | Imagem Docker do servidor. |
+| `pnpm electron:install` / `pnpm icones` | Reinstala o binário do Electron / regenera os ícones. |
 
 Os testes abrem janelas de verdade, então precisam de uma sessão gráfica
 (`xvfb-run -a pnpm test` em CI) e, no caso do áudio, de PipeWire ou PulseAudio
@@ -197,8 +232,10 @@ servidor guarda a senha derivada com scrypt e sal, nunca o texto. A senha
 digitada vale enquanto o aplicativo estiver aberto, então uma queda de conexão
 não faz o app perguntar de novo; fechar e reabrir faz.
 
-Uma sala criada por usuário some da lista quando fica vazia, com senha ou sem:
-ao esvaziar, o código fica livre para quem quiser criar outra com o mesmo nome.
+Uma sala marcada como **temporária** some da lista quando fica vazia, com senha
+ou sem: ao esvaziar, o código fica livre para quem quiser criar outra com o
+mesmo nome. Sem essa marca (e no modo local, onde toda sala de voz é
+temporária), a sala fica na lista mesmo vazia.
 
 O painel de áudio mostra em que taxa a reprodução, o microfone e a transmissão
 estão rodando, e avisa quando elas divergem — taxas diferentes significam
@@ -235,8 +272,11 @@ será capturado. O áudio do PC e a tela vão juntos para os outros participante
 
 Como funciona em cada plataforma:
 
-- **Windows**: o Electron entrega o som do sistema junto com o vídeo
-  (`audio: "loopback"`), sem configuração nenhuma.
+- **Windows**: o app usa um helper nativo em C# (`desktop/process-loopback.cs`,
+  compilado por `pnpm build:process-loopback`) para capturar o áudio do sistema
+  por **WASAPI process-loopback**, já excluindo o próprio Vértice. Precisa de
+  Windows 10 build 20348 ou mais novo. Onde isso não existe, ele cai no
+  `audio: "loopback"` do Electron e cancela o som da chamada com mix-minus.
 - **Linux**: o Chromium não expõe os _monitores_ do PulseAudio/PipeWire para a
   página, e em X11 não existe portal de captura com áudio. Então o app monta o
   próprio caminho: um sink virtual que recebe cópia do áudio dos outros
@@ -248,29 +288,33 @@ Como funciona em cada plataforma:
 
 Compartilhar o monitor da saída inteira devolveria as vozes dos outros
 participantes para eles próprios, porque elas também saem pelo seu alto-falante.
-Duas defesas evitam isso:
+O app evita isso de três jeitos, do melhor para o mais improvisado:
 
-1. **Linux (preferida)**: para o sink virtual vai apenas o som dos _outros_
-   aplicativos. Os fluxos do próprio Vértice são reconhecidos pela árvore de
-   processos e ficam de fora, então a chamada nunca entra na captura. Medido:
-   58 dB de diferença entre o áudio de outro programa e o da própria chamada.
-   Como programas abrem fluxos novos o tempo todo, a varredura se repete a cada
-   1,2 s durante o compartilhamento.
-2. **Windows, ou Linux sem `pw-link`**: o loopback entrega a saída inteira, sem
-   como separar. Aí o áudio compartilhado é **fechado** sempre que o app emite
-   som, e reabre 0,4 s depois do último. Duas coisas importam aqui: o portão
-   fecha de vez (só abaixar deixa a realimentação crescer), e ele mede a saída
-   do próprio app — é exatamente esse sinal que vaza para o loopback. O seletor
-   avisa qual dos dois modos está valendo.
+1. **Exclusão na origem (Linux com `pw-link`, Windows 10 build 20348+).** No
+   Linux, para o sink virtual vai apenas o som dos _outros_ aplicativos: os
+   fluxos do próprio Vértice são reconhecidos pela árvore de processos e ficam de
+   fora (`desktop/system-audio.js`; a varredura se repete a cada 1,2 s porque
+   programas abrem fluxos novos o tempo todo). No Windows, o helper nativo
+   (`desktop/process-loopback.cs`) usa WASAPI process-loopback em
+   `EXCLUDE_TARGET_PROCESS_TREE` e deixa o processo do Electron e seus filhos de
+   fora. Nada a cancelar depois — e o aviso diz "sem o som da chamada".
+2. **Mix-minus (Windows sem o helper).** Se a captura nativa não estiver
+   disponível, o Windows cai em `loopback-cancel`: o áudio do próprio app é
+   subtraído do que entra (`client/public/mix-minus.js`), sem abaixar os outros
+   sons. O aviso diz "compartilhando com cancelamento de retorno".
+3. **Portão (Linux sem `pw-link`)** — a última instância. Aí o áudio
+   compartilhado é **fechado** sempre que o app emite som e reabre 0,4 s depois do
+   último; o portão mede a saída do próprio app, que é exatamente o sinal que
+   vazaria. O aviso diz "o som do app é cortado para não dar eco".
 
-`VERTICE_SEM_PWLINK=1` força o modo 2 no Linux. Serve para testar o caminho do
-Windows (`pnpm test:echo:portao` faz isso) e como saída de emergência se o
+`VERTICE_SEM_PWLINK=1` força o Linux a usar o portão. Serve para testar esse
+caminho (`pnpm test:echo:portao` faz isso) e como saída de emergência se o
 `pw-link` der problema na sua máquina.
 
 Requisitos no Linux: PipeWire ou PulseAudio com `pactl` no PATH (padrão em
-praticamente toda distribuição atual). Com `pw-link` disponível (pacote do
-PipeWire) entra o modo sem eco descrito abaixo. Sem isso o seletor mostra a opção de
-áudio desativada e o compartilhamento segue só com vídeo.
+praticamente toda distribuição atual). O `pw-link` (pacote do PipeWire) é quem
+permite a exclusão na origem; sem ele o app ainda captura o áudio do sistema,
+com o portão do item 3.
 
 No navegador, em vez do seletor do app, aparece o seletor nativo do Chrome —
 marque **compartilhar áudio da guia/tela** ali. O Firefox não oferece áudio do
@@ -405,13 +449,28 @@ quando os dois lados estão atrás de NAT restrito.
 
 ### Variáveis do servidor
 
-| Variável                                   | Para quê                                              |
-| ------------------------------------------ | ----------------------------------------------------- |
-| `PORT`                                     | Porta HTTP (padrão 8080).                             |
-| `HTTPS_KEY` / `HTTPS_CERT`                 | Servir HTTPS direto, sem proxy.                       |
-| `ICE_SERVERS_JSON`                         | Lista de servidores ICE entregue ao navegador.        |
-| `TURN_URL` / `TURN_USER` / `TURN_PASSWORD` | Alternativa simples ao JSON.                          |
-| `VERTICE_CLIENT_DIR`                       | Pasta do cliente, se não estiver ao lado do servidor. |
+A lista completa e comentada está em [`.env.example`](.env.example). As
+principais:
+
+| Variável | Para quê |
+| --- | --- |
+| `PORT` | Porta HTTP (padrão 8080). |
+| `HTTPS_KEY` / `HTTPS_CERT` | Servir HTTPS direto, sem proxy. |
+| `VERTICE_CLIENT_DIR` | Pasta do cliente, se não estiver ao lado do servidor. |
+| `ICE_SERVERS_JSON` | Lista de servidores ICE entregue ao navegador (vence as três abaixo). |
+| `TURN_URL` / `TURN_USER` / `TURN_PASSWORD` | Alternativa simples ao JSON. |
+| `CLOUDFLARE_TURN_KEY_ID` / `CLOUDFLARE_TURN_API_TOKEN` | Credenciais temporárias de TURN da Cloudflare. |
+| `DATABASE_URL` | Postgres: liga o modo publicado (contas, cargos, salas e chat). |
+| `VERTICE_AUTH` | `local`/`servidor`: força o modo, mesmo com Postgres. |
+| `VERTICE_JWT_SEGREDO` | Obrigatório com `DATABASE_URL` (32 caracteres ou mais). |
+| `GOOGLE_CLIENT_ID` | Liga o login com Google (ID token, sem client secret). |
+| `VERTICE_DONO` / `VERTICE_CONVIDADOS` | Quem é o Dono / se visitante pode entrar. |
+| `VERTICE_SENHA_MINIMA`, `VERTICE_ACESSO_MIN`, `VERTICE_REFRESH_DIAS`, `VERTICE_CONVIDADO_HORAS`, `VERTICE_TROCAR_USUARIO_DIAS` | Entrada e duração das sessões. |
+| `VERTICE_CHAT_DIAS`, `VERTICE_CHAT_MAX_MB`, `VERTICE_CHAT_DADOS`, `VERTICE_CHAT_S3_*` | Retenção, limite e onde ficam as mensagens e os anexos. |
+| `VERTICE_CHAT_PREVIAS` | `0` desliga a prévia de links no chat. |
+| `VERTICE_PING_MS` / `VERTICE_RETOMADA_MS` | Batimento e tempo de retomada da vaga (padrões: 25 s e 20 s). |
+| `VERTICE_ADMIN_PORT` / `VERTICE_ADMIN_SENHA` | Painel administrativo (porta separada, Basic auth). |
+| `VERTICE_LOG_DIAS`, `VERTICE_INSTALADOR_MAX_MB` | Retenção dos logs e limite de upload do instalador. |
 
 ### Subir com Docker, junto com o TURN
 
@@ -550,8 +609,9 @@ WebRTC tenta conexão direta e, atrás de NAT restrito, ela não existe. Só STU
 não resolve — é preciso um TURN, que retransmite a mídia (veja
 [Produção e redes restritas](#produção-e-redes-restritas)).
 
-O app mostra isso: o cartão de quem não conectou fica com borda vermelha e o
-texto "sem conexão", e um aviso explica que falta TURN. Em
+O app mostra isso: o cartão da pessoa ganha um ícone de **desconexão** e um
+aviso explica o motivo ("Sem conexão com fulano. Em rede restrita é preciso um
+servidor TURN."; com TURN configurado, ele diz que está tentando de novo). Em
 engrenagem → Transmissão, a última linha diz se há TURN configurado ou se está
 "só STUN".
 
@@ -582,9 +642,14 @@ Mensagens como `Binding request timed out` do STUN não são um crash do Electro
   sala **lê o chat sem entrar**: a sala aparece no centro — mesmo vazia —,
   destacada na barra lateral, e o chat abre na lateral; se você já está numa
   chamada, ela continua de pé e o cabeçalho lembra em qual sala você está.
+  O que você escreve ali **vai para a sala aberta**, não para a chamada em que
+  você está — e voltar ao chat da sua sala volta a escrever nela.
 - Microfone com ganho e cancelamento de ruído/eco configuráveis.
-- Sem dependências externas em tempo de execução: as fontes são servidas pelo
-  próprio servidor, então o cliente funciona offline e não conversa com o Google.
+- Fontes servidas pelo próprio servidor (`client/public/fonts`), sem CDN. O único
+  contato externo do cliente é opcional: o script do Google Identity Services,
+  carregado só quando a pessoa abre a aba Conta (sem `GOOGLE_CLIENT_ID`, o botão
+  nem aparece), e a busca de prévia dos links colados no chat, feita pelo
+  **servidor** (`VERTICE_CHAT_PREVIAS=0` desliga).
 - Áudio do sistema junto com a tela no Linux (PipeWire/PulseAudio) e no Windows.
 - Sinalização WebSocket para usuários em máquinas diferentes.
 
@@ -660,6 +725,39 @@ fica valendo o do grupo (a linha mostra “Do grupo: negar” quando é o caso).
 Sala que não está em nenhum grupo não tem o que herdar e a tela avisa isso.
 Ligar a herança (ou mudar o grupo) vale na hora: quem perdeu o acesso sai da
 sala e a sala some da lista dele.
+
+**Nome de exibição e nome de usuário são coisas diferentes.** O **login**
+(`nome de usuário`) é o que se digita para entrar; o **nome de exibição** (o
+nick) é o que os outros veem. Os dois ficam na aba **Conta**, com a sessão
+aberta:
+
+- **Nome de exibição**: 2 a 20 caracteres, com letras (acento vale), números,
+  espaço, ponto, hífen ou sublinhado. É ele que aparece no **chat**, na lista de
+  **quem enxerga** o canal (ao lado do `@login`, quando é outro) e nos nomes da
+  chamada. Pode mudar quantas vezes quiser — o histórico do chat guarda o nome
+  de quem escreveu na hora, então mensagens antigas mantêm o nick antigo, mas
+  continuam sendo de quem escreveu (o servidor guarda a conta, não o nome).
+- **Nome de usuário (login)**: muda **a cada `VERTICE_TROCAR_USUARIO_DIAS`
+  dias** (padrão **30**; `0` libera a troca a qualquer momento). Quem nunca
+  trocou pode escolher uma vez, sem esperar. A troca pede a **senha atual** —
+  conta só-Google, que não tem senha, troca direto — e a tela mostra a data da
+  próxima troca. Renomear não derruba a sessão: sai do ar só o nome antigo.
+- Os dois nomes são **únicos**, e um não pode repetir o outro: `@nome` no chat
+  precisa apontar para uma pessoa só, e ninguém se passa por um cargo. Um nick
+  também reserva o nome para convidado (visitante não pode usar o nick de uma
+  conta).
+- **Menções**: digitar `@` no compositor abre a lista de quem enxerga o canal,
+  filtrando pelo nick e pelo login (sem acento, sem caixa). A lista mostra o
+  **nome de exibição** e, ao lado, o `@login` — e é o **`@login`** que entra no
+  texto: sem espaço, único e estável (trocar o nick não quebra menção nenhuma).
+  ↑↓ escolhem, Enter ou Tab completam, Esc fecha, e clicar também completa.
+  No histórico, toda menção a alguém do canal aparece **em verde**; quando é com
+  **você**, o `@` fica em verde cheio e a mensagem inteira ganha a borda verde.
+  **Quem foi marcado é avisado onde estiver** — em outra sala, numa chamada de
+  voz, sem sala nenhuma, só com o app aberto —, desde que esteja online e
+  enxergue o canal onde a mensagem foi escrita (avisar quem não pode ler a sala
+  seria avisar de algo que a pessoa não abre). Vale tanto por `@login` quanto
+  por `@nome de exibição`, e `email@ana.com` não conta como menção.
 
 **Adicionar efeito** exige `adicionar_efeitos` (o Dono sempre pode): sem ela, o
 POST `/efeitos` responde 403 e o “+ Novo” nem aparece. Quem tem
