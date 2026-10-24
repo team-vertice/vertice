@@ -50,6 +50,10 @@ export function App() {
   const [contaAberta, setContaAberta] = useState(false);
   const [cargosAbertos, setCargosAbertos] = useState(false);
   const [salaEmPermissoes, setSalaEmPermissoes] = useState<string | null>(null);
+  const [grupoEmPermissoes, setGrupoEmPermissoes] = useState<{
+    id: string;
+    nome: string;
+  } | null>(null);
   const [criandoSala, setCriandoSala] = useState(false);
   const [alvoDoVolume, setAlvoDoVolume] = useState<AlvoDoVolume | null>(null);
   const sala = useChamada((estado) => estado.sala);
@@ -178,6 +182,7 @@ export function App() {
           aoAbrirConta={() => setContaAberta(true)}
           aoCriarSala={() => setCriandoSala(true)}
           aoGerenciarSala={setSalaEmPermissoes}
+          aoGerenciarGrupo={setGrupoEmPermissoes}
         />
 
         <main className="main-content">
@@ -267,7 +272,11 @@ export function App() {
       <CriarSalaModal aberto={criandoSala} aoFechar={() => setCriandoSala(false)} />
       <PermissoesDaSalaModal
         code={salaEmPermissoes}
-        aoFechar={() => setSalaEmPermissoes(null)}
+        grupo={grupoEmPermissoes}
+        aoFechar={() => {
+          setSalaEmPermissoes(null);
+          setGrupoEmPermissoes(null);
+        }}
       />
       <SenhaDaSalaModal />
       <PainelDeAudio ancora={ancoraDosAjustes} aoFechar={() => setAncoraDosAjustes(null)} />
