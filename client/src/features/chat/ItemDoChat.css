@@ -13,6 +13,14 @@
 .chat-item.is-pinned {
   border-color: rgba(240, 198, 116, 0.4);
 }
+/* Mensagem que menciona você: fica em evidência verde, como no Discord. */
+.chat-item.is-mencao {
+  border-color: rgba(199, 242, 119, 0.45);
+  background:
+    linear-gradient(90deg, rgba(199, 242, 119, 0.1), transparent 65%),
+    var(--panel-soft);
+  box-shadow: inset 2px 0 0 var(--lime);
+}
 .chat-item header {
   display: flex;
   align-items: center;

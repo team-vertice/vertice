@@ -5,12 +5,14 @@ import { apagar, fixar, urlDoArquivo } from "@/lib/chat/cliente";
 import { idDoYoutube } from "@/lib/chat/links";
 import { interpretar, linksForaDoCodigo } from "@/lib/chat/markdown";
 import { formatarHorario, formatarTamanho } from "@/lib/formato";
+import { mencionaAlgum } from "@/lib/notificacoes/regras";
 import { useChat } from "@/stores/chat";
 import { useChamada } from "@/stores/chamada";
+import { usePessoas } from "@/stores/pessoas";
 import type { AnexoDoChat, MensagemDoChat, MensagemExcluidaDoChat } from "@/types/chat";
 import { CartaoDePrevia } from "./CartaoDePrevia";
 import { EmbedDoYoutube } from "./EmbedDoYoutube";
-import { TextoDaMensagem } from "./TextoDaMensagem";
+import { TextoDaMensagem, type DestaquesDeMencao } from "./TextoDaMensagem";
 import { IMAGEM, tipoDeMidia } from "./tipos";
 import { useSaidaEscolhida } from "./useSaidaEscolhida";
 
@@ -55,12 +57,31 @@ const MAXIMO_DE_EMBEDS = 3;
 
 export function ItemDoChat({ mensagem }: { mensagem: MensagemDoChat | MensagemExcluidaDoChat }) {
   // O servidor é a autoridade; isto só evita mostrar o botão de excluir nas
-  // mensagens de outra pessoa.
+  // mensagens de outra pessoa. A conta manda: o nick pode ter mudado desde
+  // que a mensagem saiu.
   const autorAtual = useChamada((estado) => estado.nome);
+  const meuHandle = useChamada((estado) => estado.perfil?.usuario ?? null);
+  const minhaConta = useChamada((estado) => estado.perfil?.id ?? null);
+  const minhaMensagem = mensagem.autorId
+    ? mensagem.autorId === minhaConta
+    : mensagem.autor === autorAtual;
+  // Quem vê o canal é quem pode ser mencionado — a mesma lista do autocompletar.
+  const sala = useChat((estado) => estado.sala);
+  const pessoas = usePessoas((estado) => (sala ? estado.listas[sala] : undefined));
   // Os hooks ficam antes da lápide: uma mensagem ativa pode virar excluída
   // mantendo a mesma chave React, e hooks condicionais quebrariam essa troca.
   const texto = "texto" in mensagem ? mensagem.texto : null;
   const blocos = useMemo(() => (texto ? interpretar(texto) : []), [texto]);
+  const destaques = useMemo<DestaquesDeMencao>(() => {
+    const handles = (pessoas ?? []).map((pessoa) => pessoa.usuario);
+    if (meuHandle && !handles.includes(meuHandle)) handles.push(meuHandle);
+    return { handles, meuHandle };
+  }, [pessoas, meuHandle]);
+  // Menção a mim: pelo `@handle` (o que o autocompletar insere) ou pelo nome
+  // de exibição, para quem escreveu o nome à mão.
+  const menciona =
+    texto !== null &&
+    mencionaAlgum(texto, [meuHandle, autorAtual]);
   const youtube = useMemo(
     () =>
       [...new Set(linksForaDoCodigo(blocos).map(idDoYoutube).filter((id): id is string => Boolean(id)))].slice(
@@ -78,13 +99,17 @@ export function ItemDoChat({ mensagem }: { mensagem: MensagemDoChat | MensagemEx
   }
   const fixado = Boolean(mensagem.fixadaEm);
   return (
-    <article className={`chat-item${fixado ? " is-pinned" : ""}`} data-testid={`item-${mensagem.id}`}>
+    <article
+      className={`chat-item${fixado ? " is-pinned" : ""}${menciona ? " is-mencao" : ""}`}
+      data-testid={`item-${mensagem.id}`}
+      data-mencao={menciona ? "sim" : undefined}
+    >
       <header>
         <b>{mensagem.autor}</b>
         <time dateTime={new Date(mensagem.criadaEm).toISOString()}>
           {formatarHorario(mensagem.criadaEm)}
         </time>
-        {mensagem.autor === autorAtual && (
+        {minhaMensagem && (
           <button
             type="button"
             className="chat-delete"
@@ -111,7 +136,9 @@ export function ItemDoChat({ mensagem }: { mensagem: MensagemDoChat | MensagemEx
         </button>
       </header>
       {mensagem.tipo === "voz" && <span className="chat-tag">mensagem de voz</span>}
-      {blocos.length > 0 && <TextoDaMensagem blocos={blocos} />}
+      {blocos.length > 0 && (
+        <TextoDaMensagem blocos={blocos} destaques={destaques} />
+      )}
       {youtube.map((id) => (
         <EmbedDoYoutube key={id} id={id} />
       ))}
