@@ -1,7 +1,7 @@
 # Guia de desenvolvimento do Vértice
 
 Para quem vai mexer no código: o que existe, por que está do jeito que está, e
-onde ficam as armadilhas. O [README](../README.md) cobre uso e hospedagem; aqui
+onde ficam as armadilhas. O [README](README.md) cobre uso e hospedagem; aqui
 é a parte de dentro.
 
 Leia a seção [Armadilhas](#armadilhas-aprendidas-na-marra) antes de mexer em
@@ -30,38 +30,45 @@ Organização no padrão Bulletproof React:
 
 ```
 app/         composição da tela e classes do <body>
-features/    auth, rooms, call, audio, screenshare — cada uma com seus componentes
+features/    auth, rooms, call, chat, audio, cargos, efeitos, screenshare,
+             notificacoes, atalhos, downloads, janela
 components/  peças de base (modal, aviso, slider, botão, ícone)
-stores/      estado da interface (Zustand): chamada, audio, transmissao
+stores/      estado da interface (Zustand): chamada, audio, transmissao, chat,
+             pessoas, grupos, cargos, permissoesDeSala, atalhos, identidade
 lib/         o que não é interface — e é a maior parte
 config/      números e chaves de armazenamento, num lugar só
-hooks/       pedaços de comportamento reaproveitáveis
+hooks/       pedaços de comportamento reaproveitáveis (atalhos, painel
+             flutuante, janela em foco, quem fala)
 testing/     superfície de inspeção para os testes (só com ?teste=1)
 ```
 
-**`lib/runtime.ts` é o centro.** É o único módulo que conhece sinalização,
+**`lib/runtime/` é o centro.** É o único módulo que conhece sinalização,
 WebRTC e áudio ao mesmo tempo. As features chamam ações dele e leem as stores;
 nenhuma delas fala com WebRTC direto. Se você precisa de uma ação nova que
-atravessa camadas, ela nasce ali.
+atravessa camadas, ela nasce ali. (`lib/runtime.ts` é só um reexport de uma
+linha para esse diretório.)
 
 As stores guardam **só o que provoca render**. Nível de microfone, ganho de nós
-de áudio e afins são lidos por amostragem (`hooks/useNivelDoMicrofone`,
-`hooks/useQuemFala`), nunca guardados em store — senão a sala inteira
+de áudio e afins são lidos por amostragem (`features/audio/useNivelDoMicrofone.ts`,
+`hooks/useQuemFala.ts`), nunca guardados em store — senão a sala inteira
 renderizaria dez vezes por segundo.
 
 ---
 
-**Em produção**, dois ajustes são obrigatórios, sob pena de a mídia não chegar
-a ninguém de fora: `VERTICE_IP_ANUNCIADO` com o endereço público e a faixa
-`VERTICE_RTC_MIN`-`VERTICE_RTC_MAX` (padrão 40000-40100/UDP) aberta no
-firewall. A pilha do Docker usa rede de host por isso.
+**Em produção**, o que importa é o ICE: sem TURN, duas redes restritas não se
+alcançam (`ICE_SERVERS_JSON` ou `TURN_URL`/`TURN_USER`/`TURN_PASSWORD`;
+`CLOUDFLARE_TURN_KEY_ID`+`CLOUDFLARE_TURN_API_TOKEN` para credenciais
+temporárias). **O servidor não tem porta de mídia**: ele só sinaliza, e a mídia
+vai de navegador a navegador — no Docker, só o coturn usa `network_mode: host`,
+porque é ele quem precisa das portas UDP.
 
 ## O protocolo
 
 WebSocket, JSON, uma mensagem por quadro. Os tipos estão em
 `client/src/types/signaling.ts` e são a documentação viva — o servidor é
 JavaScript e não os compartilha, então **os dois lados precisam andar juntos à
-mão**.
+mão**. A matriz que garante cobertura (toda mensagem e toda rota têm política)
+está em `server/contas/politicas.js`.
 
 ### Aperto de mão
 
@@ -86,43 +93,36 @@ uma requisição não prova nada (qualquer site responde), falar o protocolo pro
 
 ### Mensagens
 
-| Cliente → servidor                         | Para quê                                      |
-| ------------------------------------------ | --------------------------------------------- |
-| `cliente`                                  | apresentação (obrigatória, primeira)          |
-| `guest` / `login` / `register`             | identidade                                    |
-| `retomar`                                  | volta à mesma vaga depois de uma queda        |
-| `create-room` / `join-room` / `leave-room` | salas (`password` opcional)                   |
-| `presence`                                 | mudo, surdo, compartilhando                   |
-| `signal`                                   | oferta/resposta/candidato do WebRTC           |
-| `eco`                                      | medição de latência (o carimbo volta intacto) |
-| `pong`                                     | resposta ao batimento                         |
+A lista completa e com política de acesso é `MENSAGENS`, em
+`server/contas/politicas.js` — mensagem nova fora dali é recusada e quebra
+`politicas.test.js`. Por família:
 
-| Servidor → cliente                                  | Para quê             |
-| --------------------------------------------------- | -------------------- |
-| `vertice` / `incompativel`                          | aperto de mão        |
-| `session` / `ice-config` / `rooms`                  | abertura             |
-| `authenticated` / `auth-error`                      | identidade           |
-| `room-created` / `room-joined` / `senha-necessaria` | salas                |
-| `retomado` / `retomada-falhou`                      | retomada de sessão   |
-| `peer-joined` / `peer-updated` / `peer-left`        | presença alheia      |
-| `signal`                                            | repasse do WebRTC    |
-| `eco` / `ping`                                      | latência e batimento |
-| `error`                                             | recado para a pessoa |
+| Família | Cliente → servidor | Servidor → cliente |
+| --- | --- | --- |
+| Aperto de mão e medição | `cliente`, `eco`, `pong` | `vertice`, `incompativel`, `session`, `ice-config`, `eco`, `ping` |
+| Entrada e sessão | `register`, `login`, `guest`, `login:google`, `google:desafio`, `autenticar`, `renovar`, `logout`, `retomar` | `auth`, `auth-error`, `authenticated`, `deslogado`, `sessao-expirada`, `google:desafio`, `retomado`, `retomada-falhou` |
+| Identidade da conta | `conta:exibicao`, `conta:usuario` | `conta:perfil`, `conta:erro` (com `origem`) |
+| Cargos e membros | `cargo:listar/criar/editar/remover/reordenar`, `membro:listar/cargos/atribuir/retirar` | `cargo:lista`, `cargo:criado`, `cargo:atualizado`, `cargo:removido`, `membro:lista`, `membro:atualizado` |
+| Salas e chamada | `create-room`, `join-room`, `leave-room`, `presence`, `signal`, `shake` | `rooms`, `room-created`, `room-joined`, `senha-necessaria`, `acesso-negado`, `acesso-removido`, `sala-apagada`, `peer-joined`, `peer-updated`, `peer-left`, `shake`, `signal` |
+| Permissões e grupos | `sala:permissoes`, `sala:permissao`, `sala:herdar`, `sala:grupo:permissoes`, `sala:grupo:permissao`, `sala:grupos`, `sala:grupos:salvar`, `sala:pessoas`, `sala:abrir`, `sala:apagar` | `sala:permissoes`, `sala:grupo:permissoes`, `sala:pessoas`, `sala:grupos`, `sala:erro`, `sala-aberta` |
+| Chat | `chat:historico`, `chat:espiar`, `chat:parar-de-espiar`, `chat:enviar`, `chat:fixar`, `chat:apagar` | `chat:historico`, `chat:mensagem`, `chat:mencao`, `chat:fixacao`, `chat:excluida`, `chat:previa`, `chat:removidas`, `chat:erro` |
+| Efeitos | `efeito:listar`, `efeito:tocar`, `efeito:remover` | `efeito:lista`, `efeito:novo`, `efeito:removido`, `efeito:tocou` |
+| Genéricos | — | `error`, `incompativel` |
 
 ### Queda de conexão
 
-A sinalização cair **não** derruba a chamada: os transportes de mídia com o
-servidor continuam de pé. O
-servidor guarda a vaga por `VERTICE_RETOMADA_MS` (padrão 20 s) e o cliente tenta
-`retomar` com o token. Ninguém na sala vê saída nem entrada. Se a retomada
-falhar, o cliente entra de novo pelo caminho normal — e por isso ele guarda a
-senha da sala em memória durante a sessão.
+A sinalização cair **não** derruba a chamada: as conexões de mídia são entre os
+navegadores (`RTCPeerConnection` por par, em `lib/webrtc/pares.ts`) e continuam
+de pé sem o WebSocket. O servidor guarda a vaga por `VERTICE_RETOMADA_MS`
+(padrão 20 s) e o cliente tenta `retomar` com o token. Ninguém na sala vê saída
+nem entrada. Se a retomada falhar, o cliente entra de novo pelo caminho normal —
+e por isso ele guarda a senha da sala em memória durante a sessão.
 
 ---
 
 ## Áudio: o mapa
 
-A parte mais difícil do projeto. Três módulos em `lib/audio/`:
+A parte mais difícil do projeto. Os principais módulos de `lib/audio/`:
 
 **`grafo.ts`** — um único `AudioContext` para tudo que o app toca. Único de
 propósito: o medidor da proteção precisa escutar a MESMA saída que vai para os
@@ -143,7 +143,12 @@ com o ícone aberto e sem track nenhum. Fora de uma sala, `alternarMicrofone` s�
 troca a preferência: nada de segurar o microfone (nem pedir permissão) sem
 estar falando com alguém.
 
-**`protecao.ts`** — anti-eco. Duas camadas, descritas abaixo.
+**`protecao.ts`** — o mix-minus: subtrai do áudio capturado o que o próprio app
+está tocando (com `estimadorDoEco.ts` medindo a latência). É o que evita o eco
+no Windows sem o helper nativo e no Linux sem `pw-link`.
+
+**`fala.ts`** — decide quando a borda de "falando" acende, a partir do áudio que
+já chega (ninguém anuncia "estou falando" pela rede).
 
 ### Áudio do sistema: dois mundos
 
@@ -160,24 +165,35 @@ Windows fica em `windows-system-audio.js`.
 `EXCLUDE_TARGET_PROCESS_TREE`, excluindo o processo Electron e seus filhos na
 origem. O áudio dos demais aplicativos continua inteiro; não há ducking nem
 mix-minus nessa rota. Requer Windows 10 build 20348 ou posterior. O helper é
-compilado por `pnpm build:process-loopback` e empacotado fora do `asar`. Em
-versões antigas ou se a captura nativa não iniciar, o compartilhamento de tela
-continua sem áudio do sistema e mostra o motivo; não há fallback para loopback
-global nem cancelamento que abaixe os outros sons. O portão fica restrito ao
-fallback Linux sem `pw-link`.
+compilado por `pnpm build:process-loopback` e empacotado fora do `asar`.
 
-A engrenagem → Transmissão mostra qual modo está valendo.
+Se a captura nativa não estiver disponível (build antigo ou helper ausente), o
+caminho é `loopback-cancel`: o Electron entrega `audio: "loopback"` e o
+**mix-minus** (`client/public/mix-minus.js`, via `lib/audio/protecao.ts`)
+subtrai o som do próprio app — sem abaixar os outros sons. Quem decide é
+`lib/runtime/transmissao.ts`, e o aviso na tela diz qual modo entrou.
+
+O **portão** (fechar o áudio compartilhado enquanto o app emite som) fica
+restrito ao **Linux sem `pw-link`**, que é o único caso de captura que não
+exclui nem cancela. A engrenagem → Transmissão mostra qual modo está valendo.
 
 ---
 
 ## Testes
 
-Duas camadas, com propósitos diferentes.
+Três camadas, com propósitos diferentes.
 
 ### Unidade — `pnpm test:unit`
 
 Vitest + Testing Library, ao lado do código (`*.test.ts[x]`). Cobrem regras
 puras e comportamento de componente. Rápidos: rodam em segundos.
+
+### Servidor — `pnpm test:server` e `pnpm test:admin`
+
+`node --test` direto nos módulos: unidade de regra pura (cargos, permissões,
+herança, identidade, markdown do chat…) e arquivos `*.integration.test.js` que
+sobem o servidor de verdade com `VERTICE_AUTH=servidor` e falam WebSocket como
+um cliente. Usam SQLite em memória e portas falsas; nenhum abre janela.
 
 ### Ponta a ponta — `pnpm test:e2e`
 
@@ -199,7 +215,9 @@ gráfica (`xvfb-run -a pnpm test` em CI) e de PipeWire/PulseAudio com `paplay`.
 | `test:voz`                  | qualidade da voz: pureza, continuidade, ganho                           |
 | `test:fala`                 | a marca de "falando" acende e apaga junto com a voz                     |
 | `test:call`                 | o segundo participante ouve e vê o primeiro                             |
-| `test:grupos`               | quatro pessoas em duas salas: entrega certa e **nada vaza entre salas** |
+| `test:efeitos`              | o painel de efeitos: criar, tocar, remover (com o áudio chegando)       |
+| `test:chat`                 | chat por sala entre dois clientes: enviar, anexar imagem e fixar        |
+| `node scripts/test-grupos.mjs` | quatro pessoas em duas salas (roteiro antigo, da era do SFU — ver Pendências) |
 | `test:controls`             | volumes, microfone, surdez, qualidade, modos, prévia                    |
 | `test:varredura`            | abre tela por tela e falha se alguma lançar erro                        |
 | `test:mobile`               | encaixe da interface em tela de telefone                                |
@@ -214,12 +232,15 @@ com `?teste=1` (`client/src/testing/exposicao.ts`). Quem liga a flag é o harnes
 
 A superfície dá:
 
-- `state` — sala, participantes, mudo, surdo, qualidade, modo, microfone…
+- `state` — sala, participantes, mudo, surdo, qualidade, modo, microfone, situação
+  da conexão, transmissões…
 - `ui` — `clicar`, `definir`, `marcar`, `texto`, `existe`, `elemento`
   (disparando os eventos que o React escuta)
 - `playback`, `duck`, `mixMinus` — nós e relatórios de áudio
-- `acoes` — `falarTom`, `alternarSurdez` e afins
+- `share` — se a captura do sistema já exclui o próprio app
+- `acoes` — `falarTom`, `definirVolumeDoTom`, `alternarSurdez` e afins
 - `avisos` — tocar e inspecionar avisos sonoros
+- `trilhasEnviadas()` — o que este cliente está de fato enviando a cada par
 
 **Escrever um teste novo**: um roteiro em `scripts/drive-*.js` (roda dentro da
 página, devolve um objeto) e um harness em `scripts/test-*.mjs` (sobe os
@@ -261,15 +282,17 @@ ganho várias vezes seguidas; `reducao_dB` mede energia que entrou contra energi
 que saiu. Já apareceu `confiavel: true` com `reducao_dB: 0` — convergiu sem
 cancelar nada. **Decida pela redução medida.**
 
-### Opus: as duas m-lines compartilhavam o payload (resolvido pelo SFU)
+### Opus: as duas m-lines compartilham o payload 111
 
-Voz e transmissão usam o mesmo payload 111 dentro do mesmo grupo BUNDLE. O
-navegador exige parâmetros **idênticos** para um payload ali; divergir derruba a
-negociação com `codec collision for payload_type` e degrada os dois canais ao
-mesmo tempo. Com o SFU o problema deixou de existir por construção: cada trilha
-é um produtor independente, e estéreo e taxa são parâmetros dele. O arquivo
-`lib/webrtc/sdp.ts` foi deletado. Fica registrado porque a lição vale para
-qualquer remendo de SDP escrito à mão.
+Voz e transmissão vão no mesmo grupo BUNDLE e o navegador exige parâmetros
+**idênticos** para um payload ali; divergir derruba a negociação com
+`codec collision for payload_type` e degrada os dois canais ao mesmo tempo.
+É por isso que `lib/webrtc/sdp.ts` (`ajustarSdpDoAudio`, chamado de
+`pares.ts` na oferta e na resposta) escreve estéreo e taxa em **todas** as
+m-lines de áudio, e não só na da transmissão. O limite fino de banda por trilha
+continua sendo `setParameters`. Quem mexer nesse arquivo precisa lembrar disso:
+o teste (`sdp.test.ts`) cobre justamente o caso de as duas m-lines ficarem
+iguais.
 
 ### O `AudioContext` nasce no primeiro som
 
@@ -300,20 +323,27 @@ solto no rodapé por semanas.
 
 `server/app/`, `server/features/`, `server/infrastructure/`, `server/shared/` e
 `server/index.js` são sobra de um refactor revertido. **Nada importa esses
-arquivos** — o servidor que roda é `server/server.js`. Eles não têm aperto de mão
-nem salas com senha, e o `server/README.md` ainda manda usá-los. Já houve uma
-implementação escrita ali que nunca executou.
+arquivos** (só o `index.js` importa os outros, e ninguém importa o `index.js`):
+o servidor que roda é `server/server.js`. Eles não têm aperto de mão nem salas
+com senha, ficam de fora do pacote de hospedagem (`scripts/build-server.mjs`) e
+o `server/README.md` já avisa que são legado. Já houve uma implementação escrita
+ali que nunca executou.
 
 O que **está vivo** fora do `server.js` segue o padrão de módulo com porta:
-`server/chat/`, `server/efeitos/`, `server/admin/` e `server/contas/`, mais
-`server/config/contas.js` (resolução do modo local/servidor). Ao mexer em
-autenticação, cargos ou JWT, o caminho é `server/contas/` — não `features/`.
+`server/chat/`, `server/efeitos/`, `server/admin/`, `server/contas/` e
+`server/salas/`, mais `server/config/contas.js` (resolução do modo
+local/servidor). Ao mexer em autenticação, cargos ou JWT, o caminho é
+`server/contas/` — não `features/`.
 
-### `package.json` não está no git
+### São dois `package.json`, e os dois são versionados
 
-É o único arquivo central fora do controle de versão. Ele já foi salvo truncado
-uma vez, levando junto os 39 scripts e as devDependencies — a recuperação veio
-do `pnpm-lock.yaml`. **Recomendação: versioná-lo.**
+O da raiz (scripts, devDependencies, versão do app) e o de `server/` (só o que a
+hospedagem instala: `ws`, `kysely`, `pg`, `minio`, `jose`, Node 22.5+). Eles
+saem de sincronia fácil, então **a versão sobe nos dois juntos** — é o primeiro
+passo de [Publicar uma versão](#publicar-uma-versão). O `package.json` da raiz
+já foi salvo truncado uma vez, levando junto os scripts e as devDependencies (a
+recuperação veio do `pnpm-lock.yaml`); hoje ele está no git, e vale conferir o
+`git diff` dele antes de commitar.
 
 ---
 
@@ -328,10 +358,11 @@ O modo é resolvido uma vez em `server/config/contas.js`:
   sem cargos. É o comportamento histórico e não deve mudar.
 
 O módulo `server/contas/` recebe do servidor só a porta `conexoes` (`enviar`,
-`todos`, `aoDeslogar`, `anunciarSalas`) e devolve `aoMensagem`, `pode`,
-`socketPorAcesso` e `cargoPrincipalDe`. O `server.js` não conhece as regras de
-cargo; o chat e os efeitos recebem `podeModerar`/`podeFixar`/`podeRemover` como
-funções, sem importar o módulo.
+`todos`, `aoDeslogar`, `aoTrocarNome`, `anunciarSalas`, `anunciarSalasPara`) e
+devolve `aoMensagem`, `pode`, `socketPorAcesso`, `cargoPrincipalDe`,
+`perfisDasContas` e `membrosPublicos`. O `server.js` não conhece as regras de
+cargo; o chat e os efeitos recebem `podeAcessar`/`podeConversar`/`podeModerar`/
+`podeFixar` como funções, sem importar o módulo.
 
 - **Access JWT** HS256 (15 min) + **refresh opaco rotativo** (30 dias); o refresh
   é guardado só como SHA-256 e reutilizá-lo revoga a sessão. `tv` na conta
@@ -405,6 +436,11 @@ funções, sem importar o módulo.
   do chat aceso) e o `Topo` mostra "na voz em X" quando a chamada é outra.
   Fechar a gaveta encerra a leitura e devolve o palco da chamada; a limpeza
   automática do chat só acontece sem chamada, sem canal e sem leitura de fora.
+  **Quem lê de fora escreve ali**: `salaDoChat` é a sala que a pessoa abriu
+  (`espiando`) e só depois a sala em que ela está — antes era o contrário, e
+  quem estava numa chamada e abria o chat de outra sala escrevia na própria.
+  Entrar numa sala encerra a leitura de fora (`chat.aoEntrar`), então depois de
+  trocar de sala escrever volta a ser na sala nova.
 - **Grupos da barra lateral**: `sala:grupos` entrega `{ layout, podeEditar }` a
   quem está logado (vai junto do login e da retomada) e `sala:grupos:salvar`
   grava o layout inteiro — só para Dono/Administrador (`podeEditarGrupos`; no
@@ -438,7 +474,54 @@ funções, sem importar o módulo.
 
 Variáveis: `VERTICE_JWT_SEGREDO` (obrigatória com Postgres), `GOOGLE_CLIENT_ID`,
 `VERTICE_DONO`, `VERTICE_CONVIDADOS`, `VERTICE_SENHA_MINIMA`,
-`VERTICE_ACESSO_MIN`, `VERTICE_REFRESH_DIAS`, `VERTICE_CONVIDADO_HORAS`.
+`VERTICE_ACESSO_MIN`, `VERTICE_REFRESH_DIAS`, `VERTICE_CONVIDADO_HORAS`,
+`VERTICE_TROCAR_USUARIO_DIAS`.
+
+- **Identidade**: `perfil.usuario` é o login e `perfil.exibicao` é o nick; quem
+  vira `socket.name` (e portanto o `autor` do chat, o `name` dos pares e o nome
+  na lista de quem enxerga) é o **nick**. `server/contas/identidade.js` é puro
+  (`limparExibicao`, `chaveDeExibicao`, `proximaTrocaDeUsuario`, `diasAte`) e o
+  serviço só aplica: nick único contra nick e contra login, login único e com
+  prazo (`VERTICE_TROCAR_USUARIO_DIAS`, padrão 30, `0` = livre), contado da
+  última troca (`contas.usuario_trocado_em`, migração `006`). As mensagens
+  `conta:exibicao` e `conta:usuario` estão na matriz e o erro volta em
+  `conta:erro` com `origem` — cargos e identidade dividem esse tipo, e cada tela
+  mostra só o que é dela. Depois de trocar o nome, o servidor corrige o que
+  guardava nomes: a vaga de retomada, o participante na sala (`peer-updated`) e
+  a lista de quem enxerga (`conexoes.aoTrocarNome`).
+- **Autoria no chat**: a mensagem guarda `autor` (o nick da hora) **e**
+  `autor_conta` (migração `004` do chat). “Só quem enviou apaga” compara a
+  conta, então trocar de nick não tira o direito de apagar o que já escreveu,
+  nem entrega a mensagem a quem pegar o nome antigo; mensagens antigas, sem
+  conta, caem no nome.
+- **Modo local**: sem banco nem cargos, mas com a mesma régua — a conta em
+  memória tem `exibicao` e `usuarioTrocadoEm`, o login manda um `perfil`
+  completo em `authenticated` (a aba Conta é uma só) e `aplicarNomeLocal` faz o
+  trabalho do `aoTrocarNome`. `logout` também é tratado aqui; antes o socket
+  continuava com o nome antigo depois de sair.
+- **Menções**: `features/chat/mencoes.ts` acha o trecho em torno do cursor
+  (`mencaoEmCurso`), filtra quem vê o canal (`filtrarMencoes`, nick e login, sem
+  acento), troca o texto (`aplicarMencao`) e separa o que pintar
+  (`realcarMencoes`); o compositor só desenha e cuida do teclado (↑↓, Enter,
+  Tab, Esc). **O que entra no texto é o `@login`**, não o nome de exibição: não
+  tem espaço (o texto continua recortável), é único e sobrevive a um nick novo.
+  A lista sai de `sala:pessoas`, que agora manda `exibicao` em cada pessoa, e é
+  pedida pelo compositor (ao digitar `@`) e pela lista do chat
+  (`useDiretorioDoChat`), porque é dela que sai o verde do histórico: só é
+  menção quem vê o canal, igual à regra do aviso. A mensagem que menciona você
+  ganha `is-mencao` (borda verde) e o aviso aceita os dois nomes
+  (`mencionaAlgum`, usado por `ItemDoChat` e por `notificacoes/avisar`).
+- **Aviso de menção atravessa a sala**: `chat:mensagem` só vai para quem está
+  na sala (ou lendo de fora), então menção não pode depender dela. Em
+  `publicar`, o chat entrega `{ id, sala, texto, autor, autorConta }` ao gancho
+  `mencionar`; quem resolve é o `server.js` (`avisarMencoes`), que percorre os
+  sockets conectados, casa `usuario` **e** `exibicao` (mesma regra de borda do
+  cliente, `mencionaNoTexto`) e entrega `chat:mencao` a cada conta que enxerga a
+  sala — esteja onde estiver. O autor não é avisado de si mesmo, e o visitante
+  não tem `@`, então fica no caminho antigo. No cliente, `lib/chat/cliente.ts`
+  manda `chat:mencao` para `avisarMencao` (som + cartão do app ou notificação do
+  sistema, respeitando a preferência); `avisarSeNecessario` sai de cena quando a
+  conta foi marcada, para não avisar duas vezes a mesma mensagem.
 
 ---
 
@@ -480,6 +563,12 @@ Honestamente, o que está em aberto:
 4. **Layout de celular só verificado pelo navegador.** A janela do Electron tem
    mínimo de 900×620; `pnpm test:mobile` usa o caminho do navegador para medir
    390×780 e 780×390.
+5. **Roteiros antigos da era do SFU.** Cinco arquivos em `scripts/`
+   (`test-grupos.mjs`, `test-controls.mjs`, `listener/measure.js`,
+   `drive-controls.js`, `drive-observa.js`) ainda têm comentários e asserções
+   escritas quando a mídia passava por um SFU — não pela malha atual. O
+   `test-grupos` nem está no `test:e2e`. Vale reler esses roteiros antes de usar
+   os números deles como prova de alguma coisa.
 
 ---
 
@@ -488,10 +577,11 @@ Honestamente, o que está em aberto:
 | Quero…                                    | Vá para                                                   |
 | ----------------------------------------- | --------------------------------------------------------- |
 | mudar o que aparece na tela               | `client/src/features/`                                    |
-| adicionar uma ação que atravessa camadas  | `client/src/lib/runtime.ts`                               |
+| adicionar uma ação que atravessa camadas  | `client/src/lib/runtime/` (o `runtime.ts` é só reexport)  |
 | mexer no protocolo                        | `types/signaling.ts` **e** `server/server.js`             |
 | mexer no áudio                            | `client/src/lib/audio/`                                   |
-| mexer na captura de tela/sistema          | `desktop/system-audio.js`                                 |
+| mexer na captura de tela/sistema          | `desktop/electron-main.js`, `desktop/audio-capture.js`    |
+| mexer no áudio do sistema (Linux/Windows) | `desktop/system-audio.js`, `desktop/windows-system-audio.js` |
 | ajustar números (limiares, tempos)        | `client/src/config/index.ts`                              |
 | mudar a janela, o seletor, a configuração | `desktop/electron-main.js`                                |
 | mudar salas, autenticação, ICE            | `server/server.js`                                        |
