@@ -282,6 +282,25 @@
 .room-grip:active {
   cursor: grabbing;
 }
+/* Alça do grupo: menor que a da sala, alinhada ao rótulo de categoria. */
+.room-group-title .room-grip--grupo {
+  width: 12px;
+  height: 16px;
+  font-size: 11px;
+}
+.room-group-title:hover .room-grip--grupo,
+.room-grip--grupo:focus-visible,
+.room-group.is-movendo .room-grip--grupo {
+  opacity: 0.85;
+}
+/* Grupo levantado: o rótulo acende e o bloco fica acima dos vizinhos. */
+.room-group.is-movendo {
+  position: relative;
+  z-index: 1;
+}
+.room-group.is-movendo .room-group-title {
+  color: var(--lime);
+}
 @media (hover: none) {
   .room-grip {
     opacity: 0.5;
