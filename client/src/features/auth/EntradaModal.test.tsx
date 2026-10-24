@@ -76,6 +76,32 @@ describe("EntradaModal", () => {
     expect(runtime.entrarComConta).not.toHaveBeenCalled();
   });
 
+  it("no modo local também pede a confirmação e cria a conta", async () => {
+    render(<EntradaModal />);
+    await userEvent.click(screen.getByText("Conta"));
+    await userEvent.type(screen.getByTestId("entrada-usuario"), "ana");
+    await userEvent.type(screen.getByTestId("entrada-senha"), "senha-boa-123");
+    await userEvent.type(screen.getByTestId("entrada-senha-confirmacao"), "senha-boa-123");
+    await userEvent.click(screen.getByTestId("botao-registrar"));
+    expect(runtime.entrarComConta).toHaveBeenCalledWith(
+      "register",
+      "ana",
+      "senha-boa-123",
+      expect.any(Boolean),
+    );
+  });
+
+  it("senhas diferentes não viram conta", async () => {
+    render(<EntradaModal />);
+    await userEvent.click(screen.getByText("Conta"));
+    await userEvent.type(screen.getByTestId("entrada-usuario"), "ana");
+    await userEvent.type(screen.getByTestId("entrada-senha"), "senha-boa-123");
+    await userEvent.type(screen.getByTestId("entrada-senha-confirmacao"), "outra-senha-1");
+    await userEvent.click(screen.getByTestId("botao-registrar"));
+    expect(screen.getByTestId("erro-local")).toHaveTextContent(/não conferem/i);
+    expect(runtime.entrarComConta).not.toHaveBeenCalled();
+  });
+
   it("mostra o motivo quando o servidor recusa", async () => {
     useChamada.setState({ erroDeAutenticacao: "Senha incorreta." });
     render(<EntradaModal />);
