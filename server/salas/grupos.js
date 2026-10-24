@@ -4,6 +4,8 @@
 // muda. Aqui ficam só as regras de limpeza — o servidor chama `limparLayout`
 // antes de guardar, para um cliente mal-intencionado não encher o banco nem
 // repetir sala em dois lugares.
+import { limparPermissoesDeSala } from "../contas/permissoes-de-sala.js";
+
 export const NOME_MAXIMO = 30;
 export const GRUPOS_MAXIMOS = 30;
 export const SALAS_MAXIMAS = 200;
@@ -15,14 +17,26 @@ const texto = (bruto, max = NOME_MAXIMO) =>
   typeof bruto === "string" ? bruto.trim().slice(0, max) : "";
 
 /**
- * Deixa só o que faz sentido: id válido e único, nome com tamanho de gente,
- * código de sala (8 maiúsculas, como o servidor usa) e nenhuma sala repetida —
- * cada uma aparece em um lugar só.
+ * As exceções do grupo. Quem só sabe mover salas manda o layout sem esse campo
+ * — nesse caso o que já estava guardado continua valendo, em vez de sumir.
  */
-export function limparLayout(bruto) {
+function permissoesDoGrupo(item, anterior) {
+  const bruto = item?.permissoes === undefined ? anterior?.permissoes : item.permissoes;
+  return limparPermissoesDeSala(bruto);
+}
+
+/**
+ * Deixa só o que faz sentido: id válido e único, nome com tamanho de gente,
+ * código de sala (8 maiúsculas, como o servidor usa), nenhuma sala repetida —
+ * cada uma aparece em um lugar só — e as exceções do grupo limpas.
+ */
+export function limparLayout(bruto, anteriores = []) {
   const grupos = [];
   const ids = new Set();
   const usados = new Set();
+  const porId = new Map(
+    (Array.isArray(anteriores) ? anteriores : []).map((item) => [item?.id, item]),
+  );
 
   const anotarSala = (code) => {
     const codigo = texto(code, 8).toUpperCase();
@@ -41,7 +55,15 @@ export function limparLayout(bruto) {
       const codigo = anotarSala(code);
       if (codigo) salas.push(codigo);
     }
-    grupos.push({ id, nome: texto(item?.nome) || "Grupo", salas });
+    const permissoes = permissoesDoGrupo(item, porId.get(id));
+    grupos.push({
+      id,
+      nome: texto(item?.nome) || "Grupo",
+      salas,
+      // Grupo sem exceção nenhuma não carrega a chave: o layout fica enxuto e
+      // quem só quer mover salas não precisa saber que isso existe.
+      ...(Object.keys(permissoes).length > 0 ? { permissoes } : {}),
+    });
   }
 
   const soltas = [];
