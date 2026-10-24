@@ -8,3 +8,4 @@ desktop/process-loopback.exe
 bkp/
 dados/
 node_modules/
+*.tar
