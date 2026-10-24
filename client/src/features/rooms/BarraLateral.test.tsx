@@ -49,12 +49,16 @@ const salas: SalaResumo[] = [
   },
 ];
 
-const montar = (aoGerenciarSala: (codigo: string) => void = () => {}) =>
+const montar = (
+  aoGerenciarSala: (codigo: string) => void = () => {},
+  aoGerenciarGrupo: (grupo: { id: string; nome: string }) => void = () => {},
+) =>
   render(
     <BarraLateral
       aoAbrirConta={() => {}}
       aoCriarSala={() => {}}
       aoGerenciarSala={aoGerenciarSala}
+      aoGerenciarGrupo={aoGerenciarGrupo}
     />,
   );
 
@@ -100,6 +104,25 @@ const simularAlturas = () => {
         width: 200,
         x: 0,
         y: indice * 40,
+        toJSON: () => ({}),
+      }) as DOMRect;
+  });
+};
+
+/** jsdom não mede nada: cada grupo vira um bloco de 200 px, na ordem do DOM. */
+const simularGrupos = () => {
+  const grupos = [...document.querySelectorAll<HTMLElement>(".room-group[data-grupo]")];
+  grupos.forEach((grupo, indice) => {
+    grupo.getBoundingClientRect = () =>
+      ({
+        top: indice * 200,
+        bottom: indice * 200 + 200,
+        height: 200,
+        left: 0,
+        right: 200,
+        width: 200,
+        x: 0,
+        y: indice * 200,
         toJSON: () => ({}),
       }) as DOMRect;
   });
@@ -221,6 +244,63 @@ describe("lista de salas com participantes", () => {
     expect(salasDoGrupo(1)).toEqual(["MURAL", "ESTUDIO"]);
   });
 
+  it("servidor sem grupos: quem organiza manda o layout que está na tela", () => {
+    useGrupos.setState({ layout: null, podeEditar: true, recebido: true });
+    montar();
+    // Os grupos padrão existem na tela e vão para o servidor — é deles que as
+    // salas vão poder herdar permissões.
+    expect(leituraDeLayout().grupos.map((grupo) => grupo.id)).toHaveLength(2);
+    expect(leituraDeLayout().grupos[0]?.salas.length).toBeGreaterThan(0);
+  });
+
+  it("visitante não manda layout nenhum ao servidor", () => {
+    useGrupos.setState({ layout: null, podeEditar: false, recebido: true });
+    montar();
+    expect(localStorage.getItem(ARMAZENAMENTO.gruposDasSalas)).toBeNull();
+  });
+
+  it("a engrenagem do grupo abre as permissões do grupo", () => {
+    const aoGerenciarGrupo = vi.fn();
+    montar(() => {}, aoGerenciarGrupo);
+    fireEvent.click(screen.getByTestId("permissoes-do-grupo-g-voz"));
+    expect(aoGerenciarGrupo).toHaveBeenCalledWith({ id: "g-voz", nome: "Salas de voz" });
+  });
+
+  it("as setas na alça do grupo sobem e descem a categoria inteira", () => {
+    montar();
+    const alca = screen.getByTestId("mover-grupo-g-texto");
+    fireEvent.keyDown(alca, { key: "ArrowUp" });
+    expect(leituraDeLayout().grupos.map((grupo) => grupo.id)).toEqual([
+      "g-texto",
+      "g-voz",
+    ]);
+    // As salas vão junto: nada muda dentro de cada grupo.
+    expect(salasDoGrupo(0)).toEqual(["MURAL"]);
+    expect(salasDoGrupo(1)).toEqual(["PATIO", "ESTUDIO", "COFRE"]);
+
+    fireEvent.keyDown(alca, { key: "ArrowDown" });
+    expect(leituraDeLayout().grupos.map((grupo) => grupo.id)).toEqual([
+      "g-voz",
+      "g-texto",
+    ]);
+  });
+
+  it("arrastar a alça do grupo troca a ordem dos grupos, sem mexer nas salas", () => {
+    montar();
+    simularGrupos();
+    const alca = screen.getByTestId("mover-grupo-g-texto");
+    fireEvent.pointerDown(alca, { button: 0, clientY: 300 });
+    // Ponteiro no meio do primeiro grupo: o segundo entra antes dele.
+    fireEvent.pointerMove(window, { clientY: 20 });
+    fireEvent.pointerUp(window);
+    expect(leituraDeLayout().grupos.map((grupo) => grupo.id)).toEqual([
+      "g-texto",
+      "g-voz",
+    ]);
+    expect(salasDoGrupo(0)).toEqual(["MURAL"]);
+    expect(salasDoGrupo(1)).toEqual(["PATIO", "ESTUDIO", "COFRE"]);
+  });
+
   it("a sala cujo chat está aberto fica em evidência, mesmo vazia", () => {
     useChat.setState({ deFora: true, sala: "ESTUDIO" });
     montar();
@@ -289,6 +369,8 @@ describe("lista de salas com participantes", () => {
     expect(screen.queryByTestId("novo-grupo")).toBeNull();
     expect(screen.queryByLabelText("Renomear Salas de voz")).toBeNull();
     expect(screen.queryByLabelText("Remover Canais de texto")).toBeNull();
+    expect(screen.queryByTestId("permissoes-do-grupo-g-voz")).toBeNull();
+    expect(screen.queryByTestId("mover-grupo-g-voz")).toBeNull();
     // A lista continua lá, e recolher o grupo é só de quem olha.
     expect(screen.getByTestId("sala-PATIO")).toBeInTheDocument();
     const voz = document.querySelector('[data-grupo="g-voz"]') as HTMLElement;
