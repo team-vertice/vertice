@@ -25,6 +25,7 @@ import { abrirSalaDeTexto, espiarChat, ligarChat, sairDoChat } from "@/lib/chat/
 import { ligarCargos } from "@/lib/cargos/cliente";
 import { obterPonte } from "@/lib/desktop/ponte";
 import { ligarEfeitos } from "@/lib/efeitos/cliente";
+import { ligarIdentidade } from "@/lib/identidade/cliente";
 import { ligarPermissoesDeSala } from "@/lib/salas/cliente";
 import { ligarGrupos, pedirGrupos } from "@/lib/salas/grupos";
 import { ligarPessoas } from "@/lib/salas/pessoas";
@@ -116,6 +117,9 @@ export function App() {
 
   // Quem enxerga cada canal: lista e avisos de presença, no mesmo canal.
   useEffect(() => ligarPessoas({ canal: canalDeSinalizacao() }), []);
+
+  // Identidade da própria conta: nick e troca de login (aba Conta).
+  useEffect(() => ligarIdentidade({ canal: canalDeSinalizacao() }), []);
 
   // Grupos da barra lateral: chegam do servidor (iguais para todo mundo) e só
   // Dono/Administrador pode mudar. Pede de novo a cada login.
