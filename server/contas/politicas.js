@@ -64,6 +64,10 @@ export const MENSAGENS = {
   // e essa checagem fica no servidor, que conhece o mapa de salas.
   "sala:permissoes": { acesso: "autenticado" },
   "sala:permissao": { acesso: "autenticado" },
+  "sala:herdar": { acesso: "autenticado" },
+  // Permissões de grupo: só Dono/Administrador, checado no servidor.
+  "sala:grupo:permissoes": { acesso: "autenticado" },
+  "sala:grupo:permissao": { acesso: "autenticado" },
   "sala:apagar": { acesso: "autenticado" },
   "sala:abrir": { acesso: "autenticado" },
   // Grupos da barra lateral: leitura para quem está logado; a escrita depende
