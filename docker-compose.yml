@@ -76,6 +76,7 @@ services:
       VERTICE_ACESSO_MIN: "${VERTICE_ACESSO_MIN:-15}"
       VERTICE_REFRESH_DIAS: "${VERTICE_REFRESH_DIAS:-30}"
       VERTICE_CONVIDADO_HORAS: "${VERTICE_CONVIDADO_HORAS:-12}"
+      VERTICE_TROCAR_USUARIO_DIAS: "${VERTICE_TROCAR_USUARIO_DIAS:-14}"
     volumes:
       - vertice-dados:/app/dados
     depends_on:
