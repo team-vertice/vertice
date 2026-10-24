@@ -913,24 +913,30 @@ audio {
 }
 
 /* ---- seletor de compartilhamento ---- */
+/* A largura e a rolagem ficam em features/screenshare/SeletorDeTela.css, para
+   vencer o shell `.modal`; aqui é o conteúdo interno. */
 .share-modal {
-  width: min(680px, 100%);
-  max-height: min(680px, calc(100vh - 48px - var(--topo-da-janela)));
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  overflow: hidden;
+  gap: 16px;
+}
+.share-modal h2 {
+  margin-bottom: 4px;
 }
 .share-tabs {
   display: flex;
+  align-self: flex-start;
   gap: 6px;
+  min-width: min(420px, 100%);
+  width: 100%;
   padding: 4px;
   border-radius: 12px;
   background: rgba(0, 0, 0, 0.26);
 }
 .share-tab {
-  flex: 1;
-  padding: 9px 12px;
+  flex: 1 1 0;
+  min-width: 120px;
+  padding: 9px 16px;
   border: 0;
   border-radius: 9px;
   background: transparent;
@@ -951,11 +957,12 @@ audio {
 }
 .share-sources {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
-  gap: 10px;
+  flex: 1 1 auto;
+  /* auto-fit: com poucas fontes, os cartões se espaçam pela largura toda. */
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 14px;
   overflow-y: auto;
-  min-height: 150px;
-  max-height: 46vh;
+  min-height: 160px;
   padding: 2px;
   scrollbar-width: thin;
 }
@@ -963,7 +970,7 @@ audio {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding: 8px;
+  padding: 10px;
   border: 1px solid var(--line);
   border-radius: 12px;
   background: rgba(0, 0, 0, 0.22);
@@ -1037,6 +1044,7 @@ audio {
 }
 .share-audio .share-switch {
   display: flex;
+  flex: 1 1 260px;
   align-items: center;
   gap: 10px;
   margin-bottom: 0;
@@ -1089,9 +1097,11 @@ audio {
 }
 .share-audio .share-output {
   display: flex;
+  flex: 1 1 220px;
   flex-direction: column;
   gap: 4px;
   margin-bottom: 0;
+  max-width: 340px;
   font-size: 0.74rem;
   color: var(--faint);
   text-transform: uppercase;
@@ -1102,7 +1112,8 @@ audio {
   display: none;
 }
 .share-audio .share-output select {
-  max-width: 260px;
+  width: 100%;
+  max-width: none;
   padding: 7px 9px;
   border: 1px solid var(--line);
   border-radius: 9px;
@@ -1118,7 +1129,10 @@ audio {
   gap: 8px;
 }
 .share-actions button {
-  min-width: 128px;
+  width: auto;
+  min-width: 148px;
+  margin-top: 0;
+  padding: 12px 22px;
 }
 .share-actions .primary-button:disabled {
   opacity: 0.45;
