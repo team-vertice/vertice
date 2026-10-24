@@ -103,7 +103,15 @@ export const useChamada = create<EstadoDaChamada>((set) => ({
       convidados,
       senhaMinima,
     }),
-  definirPerfil: (perfil) => set({ perfil }),
+  definirPerfil: (perfil) =>
+    set((estado) => ({
+      perfil,
+      // O nome que a interface usa (`@`, "minha mensagem") é o de exibição, e
+      // ele pode ter mudado agora: o perfil novo é a fonte da verdade.
+      ...(perfil?.id
+        ? { nome: perfil.exibicao ?? perfil.usuario }
+        : { nome: estado.nome }),
+    })),
   definirSessaoExpirada: (sessaoExpirada) =>
     set({ sessaoExpirada, autenticado: false, perfil: null, entrandoSozinho: false }),
   limparSessao: () =>
