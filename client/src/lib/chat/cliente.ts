@@ -1,7 +1,7 @@
 // O chat do lado do cliente: fala o protocolo `chat:*` pelo canal de
 // sinalização que já existe e sobe arquivos por HTTP. Depende só da interface
 // do canal — não do runtime, nem do WebRTC, nem do áudio.
-import { avisarSeNecessario } from "@/lib/notificacoes/avisar";
+import { avisarMencao, avisarSeNecessario } from "@/lib/notificacoes/avisar";
 import { useChamada } from "@/stores/chamada";
 import { useChat } from "@/stores/chat";
 import type { TipoDoItem } from "@/types/chat";
@@ -87,6 +87,10 @@ export function ligarChat(nova: Ligacao): () => void {
           deOutraPessoa: mensagem.mensagem.autor !== nova.meuNome(),
         });
         avisarSeNecessario(mensagem.mensagem);
+        return;
+      // Menção: o servidor avisa direto quem foi marcado, em qualquer sala.
+      case "chat:mencao":
+        avisarMencao(mensagem);
         return;
       case "chat:fixacao":
         chat().aplicarFixacao(mensagem.mensagem);

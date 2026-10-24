@@ -14,6 +14,12 @@ import {
   urlDoArquivo,
 } from "./cliente";
 
+const avisar = vi.hoisted(() => ({
+  avisarMencao: vi.fn(),
+  avisarSeNecessario: vi.fn(),
+}));
+vi.mock("@/lib/notificacoes/avisar", () => avisar);
+
 const item = (id: string, autor = "bia"): MensagemDoChat => ({
   id,
   autor,
@@ -80,6 +86,22 @@ describe("cliente do chat", () => {
     canal.chegar({ type: "chat:mensagem", mensagem: item("m1", "ana") });
     canal.chegar({ type: "chat:mensagem", mensagem: item("m2", "bia") });
     expect(useChat.getState().naoLidas).toBe(1);
+  });
+
+  // A menção chega por mensagem própria, vinda do servidor, justamente para
+  // avisar quem está fora da sala: ela não passa pela lista do chat.
+  it("menção vira aviso sem precisar da mensagem na lista", () => {
+    const mencao = {
+      type: "chat:mencao" as const,
+      id: "m9",
+      de: "bia",
+      sala: { code: "MURAL", name: "Mural" },
+      texto: "oi @ana",
+    };
+    const antes = useChat.getState().mensagens.length;
+    canal.chegar(mencao);
+    expect(avisar.avisarMencao).toHaveBeenCalledWith(mencao);
+    expect(useChat.getState().mensagens).toHaveLength(antes);
   });
 
   it("envia texto aparado e ignora vazio", () => {
