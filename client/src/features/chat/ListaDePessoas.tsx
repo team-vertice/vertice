@@ -12,6 +12,9 @@ const DONO: CargoResumido = { nome: "Dono", cor: "#f0c674" };
 
 function Pessoa({ code, pessoa }: { code: string; pessoa: PessoaDoCanal }) {
   const estado = pessoa.online ? "online" : "offline";
+  // O nick é o nome que aparece no chat (e o que se digita depois do `@`). O
+  // login fica ao lado, pequeno, quando é diferente.
+  const nome = pessoa.exibicao ?? pessoa.usuario;
   return (
     <li
       className="people-row"
@@ -19,10 +22,13 @@ function Pessoa({ code, pessoa }: { code: string; pessoa: PessoaDoCanal }) {
       data-testid={`pessoa-${code}-${pessoa.usuario}`}
     >
       <span className="people-avatar" aria-hidden="true">
-        {iniciais(pessoa.usuario)}
+        {iniciais(nome)}
       </span>
       <span className="people-name">
-        {pessoa.usuario}
+        {nome}
+        {pessoa.exibicao && pessoa.exibicao !== pessoa.usuario && (
+          <small className="people-login">@{pessoa.usuario}</small>
+        )}
         {pessoa.visitante && <small> visitante</small>}
         <EtiquetaDeCargo cargo={pessoa.dono ? DONO : (pessoa.cargo ?? null)} pequena />
       </span>

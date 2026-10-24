@@ -36,6 +36,21 @@ describe("quem enxerga o canal", () => {
     expect(screen.getByTestId("pessoa-MURAL-zeca")).toHaveTextContent("offline");
   });
 
+  it("mostra o nome de exibição, com o login ao lado quando é outro", () => {
+    montar([
+      { contaId: "c1", usuario: "marina", exibicao: "Marina Costa", online: true },
+      { contaId: "c2", usuario: "zeca", exibicao: "zeca", online: true },
+    ]);
+    render(<ListaDePessoas code="MURAL" />);
+
+    const comNick = screen.getByTestId("pessoa-MURAL-marina");
+    expect(comNick).toHaveTextContent("Marina Costa");
+    expect(comNick).toHaveTextContent("@marina");
+
+    // Nick igual ao login: repetir não ajudaria ninguém.
+    expect(screen.getByTestId("pessoa-MURAL-zeca")).not.toHaveTextContent("@zeca");
+  });
+
   it("só a seção que tem gente aparece", () => {
     montar([{ usuario: "ana", online: true }]);
     render(<ListaDePessoas code="MURAL" />);
