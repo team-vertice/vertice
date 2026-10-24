@@ -9,6 +9,15 @@ files:
   - "!server/chat/**/*.test.js"
   - server/efeitos/
   - "!server/efeitos/**/*.test.js"
+  # Contas, cargos, permissões de sala e salas persistentes: importados pelo
+  # server.js. Sem eles o app empacotado morre no main process com
+  # ERR_MODULE_NOT_FOUND antes de abrir a janela.
+  - server/contas/
+  - "!server/contas/**/*.test.js"
+  - server/config/
+  - "!server/config/**/*.test.js"
+  - server/salas/
+  - "!server/salas/**/*.test.js"
   - client/dist/
   - package.json
 asar: true
