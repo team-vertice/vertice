@@ -341,12 +341,30 @@ funções, sem importar o módulo.
 - **Convidado**: JWT sem conta e sem cargos (`VERTICE_CONVIDADOS=0` desliga).
 - **Cargos**: posições + permissões; só se gerencia abaixo do próprio cargo e
   ninguém concede o que não tem. O Dono é implícito e imutável.
+- **Criar conta no modo local**: o formulário da aba Conta (`EntradaModal`)
+  compara as duas senhas antes de mandar, e o campo de confirmação aparece nos
+  dois modos — antes ele só existia no modo servidor e, sem ele, "Criar conta"
+  no modo local era sempre recusado com "As senhas não conferem".
 - **Permissões por sala** (`server/contas/permissoes-de-sala.js`, módulo puro):
   `acessar` e `conversar`, com exceções por `@all`, cargo ou conta. Ordem:
   padrão → `@all` → cargos (permitir vence negar) → conta. Dono/Administrador
   passam por cima, e quem criou a sala mantém o acesso à própria sala. O
   `server.js` resolve e entrega ao chat e aos efeitos pela porta `portaDasSalas`
   (`podeAcessar`/`podeConversar`), então nenhum módulo importa cargos.
+- **Permissões de grupo e herança** (`server/salas/heranca.js`, módulo puro): o
+  grupo guarda o mesmo mapa de exceções (dentro do layout JSON, limpo por
+  `limparLayout`), e cada sala tem a opção `herda_grupo` (coluna da tabela
+  `salas`, migração `004_salas_herda_grupo`). `permissoesDaSala(room)` no
+  `server.js` é o único lugar que resolve a camada: sem herança valem só as
+  exceções da sala; com herança, as do grupo entram **por baixo** e a sala vence
+  chave por chave. Tudo que decide acesso passa por ele — lista, entrada, chat,
+  efeitos e a lista de quem enxerga o canal. Mensagens: `sala:grupo:permissoes`
+  (leitura) e `sala:grupo:permissao` (escrita), ambas só para quem organiza
+  grupos, e `sala:herdar { code, herdar }` para o interruptor da sala (quem
+  gerencia a sala). Mudar qualquer uma das camadas recalcula a lista e retira
+  quem perdeu o acesso (`expulsarQuemPerdeuAcesso`). As exceções do grupo só
+  viajam para Dono/Administrador no `sala:grupos`; para os outros, o grupo vai
+  sem elas.
 - **Adicionar efeitos** é permissão de cargo (`adicionar_efeitos`): sem ela o
   POST `/efeitos` responde 403 e o painel esconde o botão.
 - **Salas** (`server/salas/`): tabela `salas`, com migrações próprias. No modo
@@ -401,7 +419,16 @@ funções, sem importar o módulo.
   `vertice-grupos-recolhidos`). O arraste acompanha o ponteiro na **janela**
   (ao trocar de grupo a linha é remontada e a alça antiga sai do documento) e o
   alvo é a sala sob o ponteiro, o rótulo do grupo ou o aviso `room-group-vazio`
-  — que existe justamente para um grupo sem salas aceitar o arraste.
+  — que existe justamente para um grupo sem salas aceitar o arraste. O
+  **cabeçalho** tem a alça do grupo (`mover-grupo-<id>`): ela arrasta a
+  categoria inteira (`moverGrupo` compara o ponteiro com o meio de cada grupo;
+  `moverGrupoNaLista` faz o mesmo pelo teclado) e manda o layout no `pointerup`,
+  como o arraste de sala. A engrenagem do grupo abre o mesmo
+  `PermissoesDaSalaModal`, agora com alvo: `alvo = { tipo: "sala" | "grupo" }`
+  na store `stores/permissoesDeSala` e `abrirPermissoesDaSala`/
+  `abrirPermissoesDoGrupo` em `lib/salas/cliente.ts`. Na tela da sala, a faixa
+  de herança (`sala-herdar-grupo`) manda `sala:herdar`; as linhas que vêm do
+  grupo aparecem marcadas com “Do grupo: …”.
 - **Rotas**: `/chat/arquivos` e `/efeitos` (POST) validam o JWT e resolvem o
   socket pelo `sid`; `/api` desconhecida é 404 JSON; download do chat usa URL
   assinada e áudio dos efeitos é público por UUID. O painel administrativo
