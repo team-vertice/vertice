@@ -13,6 +13,13 @@ import {
   pode,
   posicaoDoPerfil,
 } from "./cargos.js";
+import {
+  chaveDeExibicao,
+  diasAte,
+  exibicaoDe,
+  limparExibicao,
+  proximaTrocaDeUsuario,
+} from "./identidade.js";
 
 const USUARIO = /^[a-z0-9_.-]{3,20}$/;
 const VALIDADE_DO_DESAFIO_MS = 5 * 60 * 1000;
@@ -95,6 +102,22 @@ export function criarServicoDeContas({
     return valor;
   }
 
+  /**
+   * Quanto falta para poder trocar o nome de usuário. Vai junto do perfil para
+   * a tela da conta não precisar adivinhar o prazo — o servidor é quem sabe.
+   */
+  function trocaDeUsuario(conta) {
+    const proximaEm = proximaTrocaDeUsuario(conta, {
+      dias: config.trocaDeUsuarioDias,
+      agora: agora(),
+    });
+    return {
+      dias: config.trocaDeUsuarioDias,
+      proximaEm,
+      faltamDias: diasAte(proximaEm, agora()),
+    };
+  }
+
   /** Perfil é o que o cliente vê e o que o servidor usa para autorizar. */
   async function montarPerfil(conta) {
     if (!conta) return null;
@@ -109,11 +132,16 @@ export function criarServicoDeContas({
     return {
       id: conta.id,
       usuario: conta.usuario,
+      // `usuario` é o login; `exibicao` é o nome que os outros veem.
+      exibicao: exibicaoDe(conta),
       email: conta.email ?? null,
       dono: Boolean(conta.dono_em),
       convidado: false,
+      // Conta só-Google não tem senha: a tela esconde o campo ao trocar o login.
+      comSenha: Boolean(conta.hash),
       cargos,
       permissoes,
+      troca: trocaDeUsuario(conta),
       tv: Number(conta.tv) || 0,
     };
   }
@@ -543,6 +571,13 @@ export function criarServicoDeContas({
         "Esse nome pertence a uma conta. Escolha outro.",
         "credencial",
       );
+    // O nick de uma conta também reserva o nome: `@nome` não pode apontar para
+    // um visitante que só passou por aqui.
+    if (await repositorio.porExibicao(chaveDeExibicao(nome)))
+      throw new ErroDeConta(
+        "Esse nome é o de exibição de uma conta. Escolha outro.",
+        "credencial",
+      );
     const perfil = {
       id: null,
       usuario: nome,
@@ -556,6 +591,102 @@ export function criarServicoDeContas({
     return abrirSessao(null, perfil, { papel: "convidado", ip });
   }
 
+
+  // ---- identidade: nick e troca de login ---------------------------------
+
+  /**
+   * Define o nome de exibição. Não tem prazo — o prazo é do login. O que ele
+   * não pode é repetir outro nome (nem outro login): `@nome` no chat precisa
+   * apontar para uma pessoa só, e ninguém se passa por um cargo.
+   */
+  async function definirExibicao(contaId, bruta) {
+    const conta = await repositorio.porId(String(contaId ?? ""));
+    if (!conta) throw new ErroDeConta("Conta não encontrada.", "credencial");
+    const exibicao = limparExibicao(bruta);
+    if (!exibicao)
+      throw new ErroDeConta(
+        "O nome de exibição vai de 2 a 20 caracteres: letras, números, espaço, ponto, hífen ou sublinhado.",
+      );
+    const chave = chaveDeExibicao(exibicao);
+    if (chave !== String(conta.exibicao_chave ?? "")) {
+      const ocupado = await repositorio.porExibicao(chave);
+      if (ocupado && ocupado.id !== conta.id)
+        throw new ErroDeConta(
+          "Já existe alguém com esse nome de exibição.",
+          "conflito",
+        );
+      const loginDeOutra = await repositorio.porUsuario(chave);
+      if (loginDeOutra && loginDeOutra.id !== conta.id)
+        throw new ErroDeConta(
+          "Esse nome é o login de outra conta. Escolha outro.",
+          "conflito",
+        );
+    }
+    await repositorio.definirExibicao(conta.id, exibicao, chave);
+    invalidarPerfis();
+    eventos.info("conta", `exibição: ${conta.usuario} → ${exibicao}`, {
+      conta: conta.id,
+    });
+    return perfilAtual(conta.id);
+  }
+
+  /**
+   * Troca o login dentro do prazo (`VERTICE_TROCAR_USUARIO_DIAS`). Pede a senha
+   * atual: um socket deixado aberto não basta para tomar a conta de alguém.
+   * Conta só-Google não tem senha para conferir.
+   */
+  async function trocarUsuario(contaId, { usuario: usuarioBruto, senha: senhaBruta, ip }) {
+    const conta = await repositorio.porId(String(contaId ?? ""));
+    if (!conta) throw new ErroDeConta("Conta não encontrada.", "credencial");
+    limitar(ip, conta.usuario);
+
+    const proximaEm = proximaTrocaDeUsuario(conta, {
+      dias: config.trocaDeUsuarioDias,
+      agora: agora(),
+    });
+    if (proximaEm)
+      throw new ErroDeConta(
+        `O nome de usuário muda a cada ${config.trocaDeUsuarioDias} dias. ` +
+          `Faltam ${diasAte(proximaEm, agora())} dia(s) — a próxima troca é em ` +
+          `${new Date(proximaEm).toLocaleDateString("pt-BR")}.`,
+        "espera",
+      );
+
+    const usuario = validarUsuario(usuarioBruto);
+    if (usuario === conta.usuario)
+      throw new ErroDeConta("Esse já é o seu nome de usuário.");
+
+    if (conta.hash && conta.sal) {
+      if (!senhaBruta)
+        throw new ErroDeConta(
+          "Informe sua senha para trocar o nome de usuário.",
+          "credencial",
+        );
+      if (!(await senha.conferirHash(senhaBruta, conta.sal, conta.hash)))
+        throw new ErroDeConta("Senha incorreta.", "credencial");
+    }
+
+    if (await repositorio.porUsuario(usuario))
+      throw new ErroDeConta(
+        "Essa conta já existe nesta instância.",
+        "conflito",
+      );
+    const exibicaoDeOutra = await repositorio.porExibicao(usuario);
+    if (exibicaoDeOutra && exibicaoDeOutra.id !== conta.id)
+      throw new ErroDeConta(
+        "Alguém usa esse nome como exibição. Escolha outro.",
+        "conflito",
+      );
+
+    const anterior = conta.usuario;
+    await repositorio.definirUsuario(conta.id, usuario, agora());
+    invalidarPerfis();
+    eventos.info("conta", `login: ${anterior} → ${usuario}`, {
+      conta: conta.id,
+      ip,
+    });
+    return { usuarioAnterior: anterior, perfil: await perfilAtual(conta.id) };
+  }
 
   // ---- cargos ------------------------------------------------------------
   function exigir(perfil, chave) {
@@ -707,6 +838,7 @@ export function criarServicoDeContas({
     return {
       contaId: conta.id,
       usuario: conta.usuario,
+      exibicao: exibicaoDe(conta),
       email: conta.email ?? null,
       dono: Boolean(conta.dono_em),
       cargos: cargos
@@ -795,6 +927,7 @@ export function criarServicoDeContas({
         const perfil = {
           id: conta.id,
           usuario: conta.usuario,
+          exibicao: exibicaoDe(conta),
           email: null,
           dono,
           convidado: false,
@@ -808,6 +941,7 @@ export function criarServicoDeContas({
         return {
           contaId: conta.id,
           usuario: conta.usuario,
+          exibicao: perfil.exibicao,
           dono,
           cargo: cargoPrincipal(perfil),
           perfil,
@@ -822,6 +956,7 @@ export function criarServicoDeContas({
       .map((conta) => ({
         contaId: conta.id,
         usuario: conta.usuario,
+        exibicao: exibicaoDe(conta),
         dono: Boolean(conta.dono_em),
       }))
       .sort((a, b) => a.usuario.localeCompare(b.usuario, "pt-BR"));
@@ -893,6 +1028,8 @@ export function criarServicoDeContas({
     autenticar,
     sair,
     sairDeTudo,
+    definirExibicao,
+    trocarUsuario,
     perfilAtual,
     perfilDeContaId,
     podeConta,
