@@ -58,4 +58,16 @@ export const migracoes = {
       await db.schema.dropTable("salas_grupos").execute();
     },
   },
+  "004_salas_herda_grupo": {
+    // A sala pode herdar as exceções do grupo em que está (as próprias vencem).
+    async up(db) {
+      await db.schema
+        .alterTable("salas")
+        .addColumn("herda_grupo", "integer", (c) => c.notNull().defaultTo(0))
+        .execute();
+    },
+    async down(db) {
+      await db.schema.alterTable("salas").dropColumn("herda_grupo").execute();
+    },
+  },
 };
