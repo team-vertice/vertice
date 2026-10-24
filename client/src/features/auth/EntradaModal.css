@@ -80,3 +80,40 @@
   color: var(--muted);
   font-size: 11px;
 }
+
+/* Nick e login: dois campos curtos, cada um com o seu botão ao lado. */
+.conta-identidade {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.conta-identidade label {
+  margin-top: 4px;
+}
+.conta-identidade__linha {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.conta-identidade__linha input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.conta-identidade__linha .secondary-button {
+  flex: 0 0 auto;
+  padding: 9px 14px;
+}
+.conta-identidade__linha .secondary-button:disabled,
+.conta-identidade input:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.conta-identidade .modal-hint {
+  margin: 0;
+}
+.conta-identidade__erro {
+  color: var(--coral);
+  font-weight: 600;
+}
