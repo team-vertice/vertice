@@ -26,7 +26,9 @@ export function SeletorDeTela() {
   const estado = useTransmissao();
   if (!estado.seletorAberto) return null;
 
-  const fontes = estado.fontes.filter((fonte) => fonte.kind === estado.tipoDeFonte);
+  const fontes = estado.fontes.filter(
+    (fonte) => fonte.kind === estado.tipoDeFonte,
+  );
 
   const confirmar = () => {
     if (!estado.fonteEscolhida) return;
@@ -50,7 +52,7 @@ export function SeletorDeTela() {
           data-testid="fechar-seletor"
           onClick={estado.fecharSeletor}
         >
-          ×
+          {"×"}
         </button>
         <span className="eyebrow">compartilhar</span>
         <h2>O que você quer mostrar?</h2>
@@ -71,7 +73,12 @@ export function SeletorDeTela() {
           ))}
         </div>
 
-        <div className="share-sources" role="listbox" aria-label="Fontes disponíveis" tabIndex={0}>
+        <div
+          className="share-sources"
+          role="listbox"
+          aria-label="Fontes disponíveis"
+          tabIndex={0}
+        >
           {fontes.map((fonte) => (
             <button
               key={fonte.id}
@@ -157,7 +164,9 @@ export function SeletorDeTela() {
               checked={estado.comAudio}
               disabled={!estado.audioDisponivel}
               data-testid="com-audio"
-              onChange={(evento) => estado.definirComAudio(evento.target.checked)}
+              onChange={(evento) =>
+                estado.definirComAudio(evento.target.checked)
+              }
             />
             <span className="share-switch-track" aria-hidden="true">
               <i />
