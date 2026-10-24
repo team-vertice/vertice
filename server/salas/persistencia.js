@@ -30,6 +30,7 @@ export function paraSala(linha) {
     permanente: Boolean(linha.permanente),
     temporaria: Boolean(linha.temporaria),
     permissoes,
+    herdaGrupo: Boolean(linha.herda_grupo),
     criadaEm: Number(linha.criada_em) || 0,
   };
 }
@@ -48,6 +49,7 @@ export function paraLinha(sala, agora = Date.now()) {
     permanente: sala.permanente ? 1 : 0,
     temporaria: sala.temporaria ? 1 : 0,
     permissoes: JSON.stringify(sala.permissoes ?? {}),
+    herda_grupo: sala.herdaGrupo ? 1 : 0,
     criada_em: sala.criadaEm ?? agora,
   };
 }
@@ -95,6 +97,7 @@ export async function criarPersistenciaDeSalas({
       if (campos.permanente !== undefined) linha.permanente = campos.permanente ? 1 : 0;
       if (campos.temporaria !== undefined) linha.temporaria = campos.temporaria ? 1 : 0;
       if (campos.permissoes !== undefined) linha.permissoes = JSON.stringify(campos.permissoes ?? {});
+      if (campos.herdaGrupo !== undefined) linha.herda_grupo = campos.herdaGrupo ? 1 : 0;
       if (campos.senha !== undefined)
         linha.senha_sal = campos.senha ? Buffer.from(campos.senha.sal).toString("base64") : null;
       if (campos.senha !== undefined)
