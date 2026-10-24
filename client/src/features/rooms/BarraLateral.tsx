@@ -23,6 +23,8 @@ import {
   layoutPadrao,
   lerLayout,
   moverDeGrupo,
+  moverGrupo,
+  moverGrupoNaLista,
   moverNaLista,
   moverSala,
   removerGrupo,
@@ -39,6 +41,8 @@ interface Props {
   aoAbrirConta: () => void;
   aoCriarSala: () => void;
   aoGerenciarSala: (codigo: string) => void;
+  /** Permissões do grupo — as que as salas dele podem herdar. */
+  aoGerenciarGrupo: (grupo: { id: string; nome: string }) => void;
 }
 
 /** Grupos recolhidos: é preferência de quem olha, não do servidor. */
@@ -71,7 +75,12 @@ function lerRecolhidas(): string[] {
   }
 }
 
-export function BarraLateral({ aoAbrirConta, aoCriarSala, aoGerenciarSala }: Props) {
+export function BarraLateral({
+  aoAbrirConta,
+  aoCriarSala,
+  aoGerenciarSala,
+  aoGerenciarGrupo,
+}: Props) {
   const { salas, sala, salaDeTexto, nome, meuId, perfil, modo, conta } = useChamada();
   const lendoDeFora = useChat((estado) => estado.deFora);
   const codigoLido = useChat((estado) => estado.sala);
@@ -85,6 +94,9 @@ export function BarraLateral({ aoAbrirConta, aoCriarSala, aoGerenciarSala }: Pro
     layoutDoServidor ?? lerLayout(),
   );
   const [arrastando, setArrastando] = useState<string | null>(null);
+  // Grupo sendo arrastado (o cabeçalho inteiro muda de lugar, não as salas).
+  const [movendoGrupo, setMovendoGrupo] = useState<string | null>(null);
+  const arrasteDoGrupo = useRef<{ id: string; inicio: number; moveu: boolean } | null>(null);
   const [editando, setEditando] = useState<string | null>(null);
   const [nomeEmEdicao, setNomeEmEdicao] = useState("");
   const arraste = useRef<{ codigo: string; inicio: number; moveu: boolean } | null>(null);
@@ -109,6 +121,15 @@ export function BarraLateral({ aoAbrirConta, aoCriarSala, aoGerenciarSala }: Pro
     if (layout || !salas.length) return;
     setLayout(layoutPadrao(salas));
   }, [layout, salas]);
+
+  // O servidor sem grupos (primeira vez, ou o visitante que virou conta agora
+  // pode organizar): quem organiza manda o que já está na tela. Sem isso o
+  // servidor fica sem layout nenhum — e o grupo, que guarda as permissões
+  // herdáveis, não existiria lá.
+  useEffect(() => {
+    if (!recebido || layoutDoServidor || !layout || !podeEditar) return;
+    salvarGrupos(layout);
+  }, [recebido, layoutDoServidor, layout, podeEditar]);
 
   useEffect(() => {
     layoutEmUso.current = layout;
@@ -244,6 +265,65 @@ export function BarraLateral({ aoAbrirConta, aoCriarSala, aoGerenciarSala }: Pro
     teclar: teclarArraste,
   };
 
+  /**
+   * Mover o grupo inteiro: a alça do cabeçalho arrasta a categoria (as salas
+   * vão junto). Entra antes do grupo que estiver com o meio abaixo do ponteiro;
+   * passando de todos, vai para o fim.
+   */
+  const comecarArrasteDoGrupo = (
+    evento: PointerEventDoReact<HTMLButtonElement>,
+    id: string,
+  ) => {
+    if (evento.button !== 0 || !podeEditar) return;
+    evento.preventDefault();
+    arrasteDoGrupo.current = { id, inicio: evento.clientY, moveu: false };
+    setMovendoGrupo(id);
+    window.addEventListener("pointermove", aoMoverGrupo);
+    window.addEventListener("pointerup", aoSoltarGrupo);
+    window.addEventListener("pointercancel", aoSoltarGrupo);
+  };
+
+  const aoMoverGrupo = (evento: PointerEvent) => {
+    const atual = arrasteDoGrupo.current;
+    if (!atual) return;
+    if (!atual.moveu && Math.abs(evento.clientY - atual.inicio) < 4) return;
+    atual.moveu = true;
+
+    let antesDe: string | null = null;
+    const grupos = document.querySelectorAll<HTMLElement>(".room-group[data-grupo]");
+    for (const alvo of grupos) {
+      const id = alvo.dataset.grupo;
+      // "Sem grupo" é o fim da lista: não serve de referência.
+      if (!id || id === SEM_GRUPO || id === atual.id) continue;
+      const caixa = alvo.getBoundingClientRect();
+      if (evento.clientY < caixa.top + caixa.height / 2) {
+        antesDe = id;
+        break;
+      }
+    }
+    setLayout((atualLayout) =>
+      atualLayout ? moverGrupo(atualLayout, atual.id, antesDe) : atualLayout,
+    );
+  };
+
+  const aoSoltarGrupo = () => {
+    window.removeEventListener("pointermove", aoMoverGrupo);
+    window.removeEventListener("pointerup", aoSoltarGrupo);
+    window.removeEventListener("pointercancel", aoSoltarGrupo);
+    const moveu = arrasteDoGrupo.current?.moveu;
+    arrasteDoGrupo.current = null;
+    setMovendoGrupo(null);
+    if (moveu && layoutEmUso.current) salvarGrupos(layoutEmUso.current);
+  };
+
+  /** ↑/↓ na alça do grupo: sobe ou desce uma posição, sem arrastar. */
+  const teclarGrupo = (evento: KeyboardEventDoReact<HTMLButtonElement>, id: string) => {
+    if (evento.key !== "ArrowUp" && evento.key !== "ArrowDown") return;
+    evento.preventDefault();
+    const passo: -1 | 1 = evento.key === "ArrowUp" ? -1 : 1;
+    alterar((atual) => moverGrupoNaLista(atual, id, passo));
+  };
+
   const novoGrupo = () => {
     if (!layout || !podeEditar) return;
     const proximo = criarGrupo(layout);
@@ -294,6 +374,20 @@ export function BarraLateral({ aoAbrirConta, aoCriarSala, aoGerenciarSala }: Pro
 
   const tituloDoGrupo = (grupoId: string, nomeDoGrupo: string, recolhido: boolean) => (
     <h3 className="room-group-title">
+      {/* Alça do grupo: arrasta a categoria inteira, com as salas dentro. */}
+      {podeEditar && grupoId !== SEM_GRUPO && editando !== grupoId && (
+        <button
+          type="button"
+          className="room-grip room-grip--grupo"
+          title="Arraste para mover o grupo (↑↓)"
+          aria-label={`Mover ${nomeDoGrupo}`}
+          data-testid={`mover-grupo-${grupoId}`}
+          onPointerDown={(evento) => comecarArrasteDoGrupo(evento, grupoId)}
+          onKeyDown={(evento) => teclarGrupo(evento, grupoId)}
+        >
+          ⠿
+        </button>
+      )}
       {editando === grupoId ? (
         <input
           className="room-group-input"
@@ -332,6 +426,16 @@ export function BarraLateral({ aoAbrirConta, aoCriarSala, aoGerenciarSala }: Pro
       <span className="room-group-linha" aria-hidden="true" />
       {podeEditar && editando !== grupoId && grupoId !== SEM_GRUPO && (
         <span className="room-group-acoes">
+          <button
+            type="button"
+            className="room-group-acao"
+            title={`Permissões de ${nomeDoGrupo} (as salas podem herdar)`}
+            aria-label={`Permissões de ${nomeDoGrupo}`}
+            data-testid={`permissoes-do-grupo-${grupoId}`}
+            onClick={() => aoGerenciarGrupo({ id: grupoId, nome: nomeDoGrupo })}
+          >
+            <IoSettingsOutline />
+          </button>
           <button
             type="button"
             className="room-group-acao"
@@ -416,7 +520,11 @@ export function BarraLateral({ aoAbrirConta, aoCriarSala, aoGerenciarSala }: Pro
         {montado.grupos.map(({ grupo, itens }) => {
           const fechado = Boolean(recolhidos[grupo.id]);
           return (
-            <div className="room-group" key={grupo.id} data-grupo={grupo.id}>
+            <div
+              className={`room-group${movendoGrupo === grupo.id ? " is-movendo" : ""}`}
+              key={grupo.id}
+              data-grupo={grupo.id}
+            >
               {tituloDoGrupo(grupo.id, grupo.nome, fechado)}
               {!fechado && itens.map((item, indice) => montarLinha(item, indice))}
               {!fechado && itens.length === 0 && grupoVazio(grupo.id)}
