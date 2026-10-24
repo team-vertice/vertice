@@ -90,7 +90,10 @@ export interface LayoutDasSalas {
 export interface PessoaDoCanal {
   /** Ausente no visitante, que não tem conta. */
   contaId?: string | null;
+  /** Login da conta (ou o nome do visitante). */
   usuario: string;
+  /** Nome de exibição: é o que a lista mostra e o que se digita depois do `@`. */
+  exibicao?: string;
   dono?: boolean;
   cargo?: CargoResumido | null;
   online: boolean;
@@ -131,6 +134,8 @@ export type MensagemDoServidor =
       expiracaoAcessoMs: number;
       expiracaoRefreshMs: number;
       expiracaoConvidadoMs?: number;
+      /** Dias entre trocas de nome de usuário; 0 = pode trocar sempre. */
+      trocaDeUsuarioDias?: number;
     }
   | {
       type: "auth";
@@ -146,7 +151,13 @@ export type MensagemDoServidor =
   | { type: "google:desafio"; desafio: string }
   | { type: "deslogado" }
   | { type: "conta:perfil"; perfil: Perfil }
-  | { type: "conta:erro"; message: string; codigo?: string }
+  | {
+      type: "conta:erro";
+      message: string;
+      codigo?: string;
+      /** Qual mensagem falhou (`cargo:*`, `membro:*`, `conta:*`). */
+      origem?: string;
+    }
   | { type: "cargo:lista"; cargos: Cargo[]; meuCargoMaximo: number }
   | { type: "cargo:criado" | "cargo:atualizado"; cargo: Cargo }
   | { type: "cargo:removido"; id: string }
@@ -239,6 +250,8 @@ export type MensagemDoCliente =
   | { type: "google:desafio"; nonce?: string }
   | { type: "login:google"; credencial: string; desafio: string }
   | { type: "logout" }
+  | { type: "conta:exibicao"; exibicao: string }
+  | { type: "conta:usuario"; usuario: string; senha: string }
   | { type: "cargo:listar" }
   | { type: "cargo:criar"; nome: string; cor: string; permissoes: string[] }
   | {
