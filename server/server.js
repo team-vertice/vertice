@@ -33,6 +33,7 @@ import { criarArmazenamentoS3 } from "./chat/armazenamento-s3.js";
 import { criarBuscadorDePrevia } from "./chat/previa.js";
 import { criarPersistenciaDeSalas } from "./salas/persistencia.js";
 import { lerLayoutSalvo, limparLayout } from "./salas/grupos.js";
+import { grupoDaSala, permissoesEfetivas } from "./salas/heranca.js";
 
 const fallbackIceServers = [
   {
@@ -212,6 +213,17 @@ let salasDb = null;
 // cliente monta o padrão (voz/texto) a partir das salas que enxerga.
 let gruposDasSalas = null;
 /**
+ * Exceções que valem para a sala: as do grupo, quando ela herda, com as da
+ * própria sala por cima (a sala sempre ganha). Tudo que decide acesso — lista,
+ * entrada, chat, quem vê a sala — passa por aqui.
+ */
+function permissoesDaSala(room) {
+  if (!room) return {};
+  if (!room.herdaGrupo) return room.permissoes ?? {};
+  return permissoesEfetivas(room, gruposDasSalas);
+}
+
+/**
  * Regras por sala (acessar/conversar). No modo local não há contas nem cargos:
  * vale o comportamento de sempre. Sem nome no socket o aperto de mão ainda não
  * aconteceu — a lista sai completa e é refiltrada depois do login.
@@ -223,7 +235,7 @@ function podeNaSalaDe(socket, chave, codigo = socket?.roomCode) {
   // Quem criou a sala não se tranca fora dela por engano ao fechar @all.
   if (chave === "acessar" && room?.owner && socket.conta.id === room.owner)
     return true;
-  return podeNaSala(socket.conta, room?.permissoes, chave);
+  return podeNaSala(socket.conta, permissoesDaSala(room), chave);
 }
 
 /** Dono, Administrador, `gerenciar_salas` ou quem criou a sala. */
@@ -244,7 +256,7 @@ function podeGerenciarSala(socket, room) {
 function podeVerSala(perfil, room) {
   if (!contas || !room || !perfil) return true;
   if (room.owner && perfil.id === room.owner) return true;
-  return podeNaSala(perfil, room.permissoes, "acessar");
+  return podeNaSala(perfil, permissoesDaSala(room), "acessar");
 }
 
 const portaDasSalas = {
@@ -1048,11 +1060,17 @@ function podeEditarGrupos(socket) {
 
 function enviarGrupos(socket) {
   if (!socket?.name) return;
-  send(socket, {
-    type: "sala:grupos",
-    layout: gruposDasSalas,
-    podeEditar: podeEditarGrupos(socket),
-  });
+  const podeEditar = podeEditarGrupos(socket);
+  // As exceções de cada grupo só interessam a quem organiza — o resto do
+  // servidor não precisa saber quem foi barrado de onde.
+  const layout =
+    gruposDasSalas && !podeEditar
+      ? {
+          grupos: gruposDasSalas.grupos.map(({ permissoes, ...resto }) => resto),
+          soltas: gruposDasSalas.soltas,
+        }
+      : gruposDasSalas;
+  send(socket, { type: "sala:grupos", layout, podeEditar });
 }
 
 /** Layout novo para todo mundo — cada um com o seu `podeEditar`. */
@@ -1070,15 +1088,184 @@ function definirGrupos(socket, mensagem) {
       type: "sala:erro",
       message: "Só o Dono ou um Administrador organiza os grupos de salas.",
     });
-  gruposDasSalas = limparLayout(mensagem.layout);
-  if (salasDb)
-    void salasDb
-      .salvarGrupos(JSON.stringify(gruposDasSalas))
-      .catch((erro) =>
-        console.error("[salas] não consegui guardar os grupos:", erro.message),
-      );
+  // As permissões de cada grupo vêm junto; se algum cliente antigo não mandar,
+  // as que já estavam guardadas continuam valendo.
+  gruposDasSalas = limparLayout(mensagem.layout, gruposDasSalas?.grupos);
+  salvarLayoutNoBanco();
   registro.info("sala", `${socket.name} organizou os grupos de salas`);
   anunciarGrupos();
+}
+
+function salvarLayoutNoBanco() {
+  if (!salasDb) return;
+  void salasDb
+    .salvarGrupos(JSON.stringify(gruposDasSalas))
+    .catch((erro) =>
+      console.error("[salas] não consegui guardar os grupos:", erro.message),
+    );
+}
+
+// ---- permissões de grupo ---------------------------------------------------
+
+function acharGrupo(grupoId) {
+  const id = text(grupoId, 32);
+  if (!id) return null;
+  return gruposDasSalas?.grupos.find((grupo) => grupo.id === id) ?? null;
+}
+
+/** Grupo com (ou sem) exceções — sem nenhuma, a chave nem aparece. */
+function comPermissoes(grupo, permissoes) {
+  const { permissoes: anteriores, ...resto } = grupo;
+  return Object.keys(permissoes).length > 0 ? { ...resto, permissoes } : resto;
+}
+
+/**
+ * As exceções do grupo e quem pode ser alvo (cargos e contas). Grupo é coisa de
+ * Dono/Administrador: a leitura usa a mesma checagem da escrita.
+ */
+async function enviarPermissoesDoGrupo(socket, mensagem) {
+  if (!podeEditarGrupos(socket))
+    return send(socket, {
+      type: "sala:erro",
+      message: "Só o Dono ou um Administrador mexe nas permissões dos grupos.",
+    });
+  const grupo = acharGrupo(mensagem?.grupoId);
+  if (!grupo)
+    return send(socket, { type: "sala:erro", message: "Grupo não encontrado." });
+  try {
+    const [cargos, membros] = await Promise.all([
+      contas?.cargosPublicos?.() ?? [],
+      contas?.membrosPublicos?.() ?? [],
+    ]);
+    send(socket, {
+      type: "sala:grupo:permissoes",
+      grupoId: grupo.id,
+      nome: grupo.nome,
+      permissoes: grupo.permissoes ?? {},
+      catalogo: PERMISSOES_DE_SALA,
+      cargos,
+      membros,
+    });
+  } catch (erro) {
+    console.error("[sala] permissões do grupo:", erro);
+    send(socket, {
+      type: "sala:erro",
+      message: "Não consegui ler as permissões deste grupo.",
+    });
+  }
+}
+
+/**
+ * Define (permitir/negar) ou remove (null = herdar) uma exceção do grupo. As
+ * salas que herdam mudam de acesso na hora: a lista é recalculada e quem
+ * perdeu o acesso sai.
+ */
+function definirPermissaoDoGrupo(socket, mensagem) {
+  if (!podeEditarGrupos(socket))
+    return send(socket, {
+      type: "sala:erro",
+      message: "Só o Dono ou um Administrador mexe nas permissões dos grupos.",
+    });
+  const grupo = acharGrupo(mensagem?.grupoId);
+  if (!grupo)
+    return send(socket, { type: "sala:erro", message: "Grupo não encontrado." });
+
+  const chave = String(mensagem.chave ?? "");
+  if (!CHAVES_DE_SALA.includes(chave))
+    return send(socket, { type: "sala:erro", message: "Permissão desconhecida." });
+  const alvo = String(mensagem.alvo ?? "");
+  if (!alvoValido(alvo))
+    return send(socket, { type: "sala:erro", message: "Alvo desconhecido." });
+
+  const valor = lerValor(mensagem.valor);
+  const proximas = { ...(grupo.permissoes ?? {}) };
+  const doAlvo = { ...(proximas[alvo] ?? {}) };
+  if (valor) doAlvo[chave] = valor;
+  else delete doAlvo[chave];
+  if (Object.keys(doAlvo).length > 0) proximas[alvo] = doAlvo;
+  else delete proximas[alvo];
+  const permissoes = limparPermissoesDeSala(proximas);
+
+  gruposDasSalas = {
+    grupos: (gruposDasSalas?.grupos ?? []).map((item) =>
+      item.id === grupo.id ? comPermissoes(item, permissoes) : item,
+    ),
+    soltas: gruposDasSalas?.soltas ?? [],
+  };
+  salvarLayoutNoBanco();
+  registro.info(
+    "sala",
+    `${socket.name} mudou "${chave}" de ${alvo} no grupo ${grupo.nome} para ${valor ?? "herdar"}`,
+  );
+
+  expulsarQuemPerdeuAcesso();
+  anunciarGrupos();
+  announceRooms();
+  void enviarPermissoesDoGrupo(socket, { grupoId: grupo.id });
+}
+
+/**
+ * Opção à parte, por sala: herdar (ou não) as exceções do grupo em que ela
+ * está. Reversível — desligar volta a valer só o que está na própria sala.
+ */
+function definirHerancaDaSala(socket, mensagem) {
+  const room = rooms.get(text(mensagem.code, 8).toUpperCase());
+  if (!room)
+    return send(socket, { type: "sala:erro", message: "Sala não encontrada." });
+  if (!podeGerenciarSala(socket, room))
+    return send(socket, {
+      type: "sala:erro",
+      code: room.code,
+      message: "Você não pode mudar as permissões desta sala.",
+    });
+
+  const herdar = Boolean(mensagem.herdar);
+  if (herdar && !grupoDaSala(gruposDasSalas, room.code))
+    return send(socket, {
+      type: "sala:erro",
+      code: room.code,
+      message: "Esta sala não está em nenhum grupo para herdar.",
+    });
+
+  room.herdaGrupo = herdar;
+  if (salasDb)
+    void salasDb
+      .atualizar(room.code, { herdaGrupo: herdar })
+      .catch((erro) =>
+        console.error(
+          `[salas] não consegui guardar a herança de ${room.code}:`,
+          erro.message,
+        ),
+      );
+
+  registro.info(
+    "sala",
+    `${socket.name} ${herdar ? "ligou" : "desligou"} a herança do grupo em ${room.code}`,
+    { sala: room.code },
+  );
+
+  expulsarQuemPerdeuAcesso(room.code);
+  announceRooms();
+  void enviarPermissoesDaSala(socket, room.code);
+}
+
+/**
+ * Depois de mexer em permissão (da sala ou do grupo), quem está dentro sem
+ * poder mais ver sai: continuar ouvindo a sala seria a regra valendo só no
+ * desenho.
+ */
+function expulsarQuemPerdeuAcesso(codigo = null) {
+  for (const cliente of sockets.values()) {
+    if (!cliente.roomCode) continue;
+    if (codigo && cliente.roomCode !== codigo) continue;
+    if (podeNaSalaDe(cliente, "acessar", cliente.roomCode)) continue;
+    send(cliente, {
+      type: "acesso-removido",
+      code: cliente.roomCode,
+      message: "Seu acesso a esta sala foi removido.",
+    });
+    leaveRoom(cliente, { announce: false });
+  }
 }
 
 // ---- permissões por sala ---------------------------------------------------
@@ -1102,11 +1289,15 @@ async function enviarPermissoesDaSala(socket, code) {
       contas?.cargosPublicos?.() ?? [],
       contas?.membrosPublicos?.() ?? [],
     ]);
+    const grupo = grupoDaSala(gruposDasSalas, room.code);
     send(socket, {
       type: "sala:permissoes",
       code: room.code,
       permanente: Boolean(room.permanente),
+      // As próprias exceções — a herança é uma camada por cima, não uma cópia.
       permissoes: room.permissoes ?? {},
+      herdaGrupo: Boolean(room.herdaGrupo),
+      grupo: grupo ? { id: grupo.id, nome: grupo.nome, permissoes: grupo.permissoes ?? {} } : null,
       catalogo: PERMISSOES_DE_SALA,
       cargos,
       membros,
@@ -1712,6 +1903,11 @@ async function handleClientMessage(socket, message) {
       return enviarPermissoesDaSala(socket, message.code);
     if (message.type === "sala:permissao")
       return definirPermissaoDaSala(socket, message);
+    if (message.type === "sala:herdar") return definirHerancaDaSala(socket, message);
+    if (message.type === "sala:grupo:permissoes")
+      return enviarPermissoesDoGrupo(socket, message);
+    if (message.type === "sala:grupo:permissao")
+      return definirPermissaoDoGrupo(socket, message);
     if (message.type === "sala:apagar") return apagarSala(socket, message);
     if (message.type === "sala:abrir") return abrirSalaDeTexto(socket, message);
     if (message.type === "sala:grupos") return enviarGrupos(socket);
