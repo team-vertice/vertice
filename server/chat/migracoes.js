@@ -52,4 +52,20 @@ export const migracoes = {
       await db.schema.alterTable("mensagens").dropColumn("excluida_em").execute();
     },
   },
+  "004_autor_conta": {
+    // O nome de exibição muda, o autor não: guardar a conta ao lado do nome é o
+    // que mantém "só quem enviou apaga" valendo depois de um nick novo.
+    async up(db) {
+      await db.schema.alterTable("mensagens").addColumn("autor_conta", "text").execute();
+      await db.schema
+        .createIndex("mensagens_por_autor")
+        .on("mensagens")
+        .column("autor_conta")
+        .execute();
+    },
+    async down(db) {
+      await db.schema.dropIndex("mensagens_por_autor").execute();
+      await db.schema.alterTable("mensagens").dropColumn("autor_conta").execute();
+    },
+  },
 };
