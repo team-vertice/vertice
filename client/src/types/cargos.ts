@@ -27,17 +27,32 @@ export interface CargoResumido {
 export interface Perfil {
   /** Nulo em convidado, que não tem conta. */
   id: string | null;
+  /** Login: é o que se digita para entrar. */
   usuario: string;
+  /** Nome que os outros veem (chat, lista de quem enxerga, `@`). */
+  exibicao?: string;
   email?: string | null;
   dono: boolean;
   convidado: boolean;
+  /** A conta tem senha própria (conta só-Google não tem). */
+  comSenha?: boolean;
+  /** Prazo para trocar o login; vem calculado do servidor. */
+  troca?: TrocaDeUsuario;
   cargos: Cargo[];
   permissoes: Permissao[];
+}
+
+/** Quando o login pode mudar de novo. `proximaEm: null` = pode agora. */
+export interface TrocaDeUsuario {
+  dias: number;
+  proximaEm: number | null;
+  faltamDias?: number;
 }
 
 export interface MembroDoServidor {
   contaId: string;
   usuario: string;
+  exibicao?: string;
   email: string | null;
   dono: boolean;
   cargos: Cargo[];
