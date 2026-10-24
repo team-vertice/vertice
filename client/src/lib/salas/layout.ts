@@ -50,6 +50,11 @@ export function lerLayout(): LayoutDasSalas | null {
         id,
         nome: nomeValido(grupo?.nome),
         salas: codigosValidos(grupo?.salas),
+        // As exceções do grupo viajam junto (o servidor manda só para quem
+        // organiza); aqui é cache, e quem valida de verdade é o servidor.
+        ...(grupo?.permissoes && typeof grupo.permissoes === "object"
+          ? { permissoes: grupo.permissoes }
+          : {}),
       });
     }
     return { grupos, soltas: codigosValidos(lido.soltas) };
@@ -230,6 +235,42 @@ export function moverDeGrupo(
   const alvo = destinos[destinos.indexOf(atual) + passo];
   if (!alvo) return layout;
   return moverSala(layout, codigo, alvo);
+}
+
+/**
+ * Move o grupo inteiro para antes de outro (`antesDe`) ou para o fim, sem ele.
+ * As salas não mudam de grupo: muda só a ordem em que os grupos aparecem.
+ */
+export function moverGrupo(
+  layout: LayoutDasSalas,
+  id: string,
+  antesDe: string | null = null,
+): LayoutDasSalas {
+  const grupo = layout.grupos.find((item) => item.id === id);
+  if (!grupo) return layout;
+  const restantes = layout.grupos.filter((item) => item.id !== id);
+  if (!antesDe) return { ...layout, grupos: [...restantes, grupo] };
+  const indice = restantes.findIndex((item) => item.id === antesDe);
+  if (indice < 0) return layout;
+  const grupos = [...restantes];
+  grupos.splice(indice, 0, grupo);
+  return { ...layout, grupos };
+}
+
+/** ↑/↓ no cabeçalho do grupo: sobe ou desce uma posição. */
+export function moverGrupoNaLista(
+  layout: LayoutDasSalas,
+  id: string,
+  passo: -1 | 1,
+): LayoutDasSalas {
+  const de = layout.grupos.findIndex((grupo) => grupo.id === id);
+  const para = de + passo;
+  if (de < 0 || para < 0 || para >= layout.grupos.length) return layout;
+  const grupos = [...layout.grupos];
+  const [movido] = grupos.splice(de, 1);
+  if (!movido) return layout;
+  grupos.splice(para, 0, movido);
+  return { ...layout, grupos };
 }
 
 export function criarGrupo(layout: LayoutDasSalas, nome = "Novo grupo"): LayoutDasSalas {
