@@ -27,6 +27,19 @@
   color: var(--lime);
   overflow-wrap: anywhere;
 }
+/* Menção a alguém do canal: verde no texto, como no autocompletar. A menção a
+   mim é a única que troca o fundo — é a que precisa pular aos olhos. */
+.chat-mencao-realce {
+  padding: 0 3px;
+  border-radius: 5px;
+  color: var(--lime);
+  background: rgba(199, 242, 119, 0.12);
+  font-weight: 600;
+}
+.chat-mencao-realce.is-minha {
+  color: #10130f;
+  background: var(--lime);
+}
 .chat-code-inline {
   padding: 1px 5px;
   border-radius: 5px;
