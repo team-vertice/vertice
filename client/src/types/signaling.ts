@@ -70,6 +70,11 @@ export interface GrupoDeSalas {
   nome: string;
   /** Códigos na ordem em que aparecem; mistura salas de voz e canais. */
   salas: string[];
+  /**
+   * Exceções do grupo (mesmo formato da sala). Só vem para quem pode
+   * organizar, e some quando o grupo não tem nenhuma.
+   */
+  permissoes?: PermissoesDaSala;
 }
 
 export interface LayoutDasSalas {
@@ -157,6 +162,19 @@ export type MensagemDoServidor =
       code: string;
       /** Salas padrão (Pátio, Estúdio, Varanda) não podem ser apagadas. */
       permanente?: boolean;
+      permissoes: PermissoesDaSala;
+      /** A sala está herdando as exceções do grupo? (opção à parte, reversível) */
+      herdaGrupo?: boolean;
+      /** Grupo em que a sala está, com as exceções dele; null = sem grupo. */
+      grupo?: { id: string; nome: string; permissoes: PermissoesDaSala } | null;
+      catalogo: { chave: PermissaoDeSala; rotulo: string; descricao: string }[];
+      cargos: Cargo[];
+      membros: MembroDeSala[];
+    }
+  | {
+      type: "sala:grupo:permissoes";
+      grupoId: string;
+      nome: string;
       permissoes: PermissoesDaSala;
       catalogo: { chave: PermissaoDeSala; rotulo: string; descricao: string }[];
       cargos: Cargo[];
@@ -254,6 +272,24 @@ export type MensagemDoCliente =
       chave: PermissaoDeSala;
       /** null = voltar a herdar. */
       valor: ValorDePermissao | null;
+    }
+  | {
+      type: "sala:grupo:permissoes";
+      grupoId: string;
+    }
+  | {
+      type: "sala:grupo:permissao";
+      grupoId: string;
+      alvo: string;
+      chave: PermissaoDeSala;
+      /** null = voltar a herdar. */
+      valor: ValorDePermissao | null;
+    }
+  | {
+      type: "sala:herdar";
+      code: string;
+      /** Ligar/desligar a herança do grupo. Reversível a qualquer momento. */
+      herdar: boolean;
     }
   | { type: "leave-room" }
   | {
