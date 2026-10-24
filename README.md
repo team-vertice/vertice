@@ -449,6 +449,11 @@ repositório: o método de repositório sabe construir a imagem a partir do
 código para construir — nesse caso publique a imagem num registro e troque o
 bloco `build:` por `image: seu-registro/vertice-server:1.1.1`.
 
+Se precisar importar um arquivo `.tar` em **Images**, gere-o com `bash build.sh`.
+O script exporta diretamente no formato Docker, sem provenance; o arquivo
+criado por `docker save` pode conter metadados OCI que o Portainer interpreta
+como várias imagens e, por isso, ignora a tag informada na importação.
+
 O serviço do TURN usa `network_mode: host`, que o Portainer aceita, mas que não
 existe no Docker Desktop de macOS e Windows — lá o coturn precisa rodar numa
 máquina Linux.
@@ -617,7 +622,9 @@ Detalhes de como o áudio do sistema é capturado em cada plataforma estão na s
 O modo é decidido na partida:
 
 - **sem `DATABASE_URL`** → modo local: contas em memória, sem JWT e sem cargos.
-  É o desktop e o servidor independente, com o comportamento de sempre.
+  É o desktop e o servidor independente, com o comportamento de sempre. Dá para
+  **criar conta** na aba **Conta** do app (nome, senha e a confirmação); é essa
+  conta que organiza os grupos no modo local — visitante só olha.
 - **com `DATABASE_URL`** → modo publicado: contas no Postgres, access JWT de
   15 minutos, refresh rotativo de 30 dias, login com Google e cargos.
 - `VERTICE_AUTH=local` desliga os cargos mesmo com Postgres; `VERTICE_AUTH=servidor`
@@ -641,6 +648,18 @@ sala, e quem criou a sala nunca perde o próprio acesso. O **convidado** não te
 cargo, então só entra onde `@all` deixa — sala fechada para `@todos` some da
 lista dele. A engrenagem ao lado da sala abre o editor, para quem criou a sala
 ou tem `gerenciar_salas`.
+
+**Grupos também têm permissões** — as mesmas chaves, com os mesmos alvos. A
+engrenagem no cabeçalho do grupo abre o editor (só Dono/Administrador, que é
+quem organiza os grupos): o que se decide ali vale para as salas que
+**escolherem herdar**. A herança é uma **opção à parte de cada sala**, na mesma
+tela de permissões dela, e é **reversível**: o interruptor “Herdar as permissões
+de *grupo*” liga e desliga quando quiser. Quando ligado, valem as duas camadas —
+a exceção **da sala vence a do grupo**, chave por chave, e o que a sala não fala
+fica valendo o do grupo (a linha mostra “Do grupo: negar” quando é o caso).
+Sala que não está em nenhum grupo não tem o que herdar e a tela avisa isso.
+Ligar a herança (ou mudar o grupo) vale na hora: quem perdeu o acesso sai da
+sala e a sala some da lista dele.
 
 **Adicionar efeito** exige `adicionar_efeitos` (o Dono sempre pode): sem ela, o
 POST `/efeitos` responde 403 e o “+ Novo” nem aparece. Quem tem
@@ -673,11 +692,13 @@ padrão — Pátio, Estúdio e Varanda — são permanentes e não podem ser apa
   Administrador**: “+ Novo grupo” cria, ✎ renomeia e ✕ remove (remover não apaga
   sala: ela vai para **Sem grupo**), e a alça (⠿) arrasta para reordenar ou
   trocar de grupo — inclusive para um grupo vazio, que mostra “Arraste uma sala
-  para cá”. Todo mundo vê os mesmos grupos; recolher um grupo é preferência de
-  quem olha (▾), e sala criada depois aparece em “Sem grupo” até ser arrastada.
-  No **modo local** (sem cargos) quem organiza é a **conta criada no app**
-  (aba Conta) — visitante só olha, como no servidor. O layout fica no banco do
-  servidor (no modo local, enquanto ele estiver de pé).
+  para cá”. A alça do **cabeçalho do grupo** arrasta a categoria inteira, com as
+  salas dentro (↑↓ no teclado também funciona), e a engrenagem ao lado abre as
+  permissões do grupo. Todo mundo vê os mesmos grupos; recolher um grupo é
+  preferência de quem olha (▾), e sala criada depois aparece em “Sem grupo” até
+  ser arrastada. No **modo local** (sem cargos) quem organiza é a **conta criada
+  no app** (aba Conta) — visitante só olha, como no servidor. O layout fica no
+  banco do servidor (no modo local, enquanto ele estiver de pé).
 - **Temporária**: marcando a opção, uma sala de voz some quando a última pessoa
   sai (e o chat dela junto). Sem marcar, fica na lista mesmo vazia. Sala de
   texto nunca é temporária: fica até ser apagada.
