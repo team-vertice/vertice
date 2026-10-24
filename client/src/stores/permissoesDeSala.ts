@@ -11,10 +11,14 @@ import {
 import type { MembroDeSala } from "@/types/signaling";
 
 interface EstadoDasPermissoes {
-  /** Sala aberta na tela; null = fechada. */
-  code: string | null;
+  /** O que está aberto na tela: uma sala ou um grupo; null = fechada. */
+  alvo: AlvoDePermissoes | null;
   /** Sala padrão (Pátio, Estúdio, Varanda): não pode ser apagada. */
   permanente: boolean;
+  /** A sala herda as exceções do grupo dela? (grupo: sempre false) */
+  herdaGrupo: boolean;
+  /** Grupo da sala aberta — é o que o interruptor de herança oferece. */
+  grupo: GrupoDaSala | null;
   carregando: boolean;
   salvando: boolean;
   erro: string | null;
@@ -23,11 +27,13 @@ interface EstadoDasPermissoes {
   cargos: Cargo[];
   membros: MembroDeSala[];
 
-  abrir: (code: string) => void;
+  abrir: (alvo: AlvoDePermissoes) => void;
   fechar: () => void;
   aplicar: (dados: {
-    code: string;
+    alvo: AlvoDePermissoes;
     permanente?: boolean;
+    herdaGrupo?: boolean;
+    grupo?: GrupoDaSala | null;
     permissoes: PermissoesDaSala;
     catalogo?: { chave: PermissaoDeSala; rotulo: string; descricao: string }[];
     cargos: Cargo[];
@@ -37,45 +43,48 @@ interface EstadoDasPermissoes {
   definirErro: (erro: string | null) => void;
 }
 
-export const usePermissoesDeSala = create<EstadoDasPermissoes>((set) => ({
-  code: null,
+/** Identidade do que está aberto: sala (código) ou grupo (id + nome). */
+export interface AlvoDePermissoes {
+  tipo: "sala" | "grupo";
+  id: string;
+  /** Nome do grupo; a sala é conhecida pelo código. */
+  nome?: string;
+}
+
+export interface GrupoDaSala {
+  id: string;
+  nome: string;
+  permissoes: PermissoesDaSala;
+}
+
+const VAZIO = {
   permanente: false,
+  herdaGrupo: false,
+  grupo: null,
   carregando: false,
   salvando: false,
   erro: null,
-  permissoes: {},
-  catalogo: PERMISSOES_DE_SALA,
-  cargos: [],
-  membros: [],
+  permissoes: {} as PermissoesDaSala,
+  cargos: [] as Cargo[],
+  membros: [] as MembroDeSala[],
+};
 
-  abrir: (code) =>
-    set({
-      code,
-      permanente: false,
-      carregando: true,
-      salvando: false,
-      erro: null,
-      permissoes: {},
-      cargos: [],
-      membros: [],
-    }),
-  fechar: () =>
-    set({
-      code: null,
-      permanente: false,
-      carregando: false,
-      salvando: false,
-      erro: null,
-      permissoes: {},
-      cargos: [],
-      membros: [],
-    }),
-  aplicar: ({ code, permanente, permissoes, catalogo, cargos, membros }) =>
+export const usePermissoesDeSala = create<EstadoDasPermissoes>((set) => ({
+  alvo: null,
+  catalogo: PERMISSOES_DE_SALA,
+  ...VAZIO,
+
+  abrir: (alvo) => set({ alvo, catalogo: PERMISSOES_DE_SALA, ...VAZIO, carregando: true }),
+  fechar: () => set({ alvo: null, ...VAZIO }),
+  aplicar: ({ alvo, permanente, herdaGrupo, grupo, permissoes, catalogo, cargos, membros }) =>
     set((estado) => {
-      // Resposta de outra sala (tela trocada ou fechada) não sobrescreve nada.
-      if (estado.code !== code) return estado;
+      // Resposta de outro alvo (tela trocada ou fechada) não sobrescreve nada.
+      if (!estado.alvo || estado.alvo.tipo !== alvo.tipo || estado.alvo.id !== alvo.id)
+        return estado;
       return {
         permanente: Boolean(permanente),
+        herdaGrupo: Boolean(herdaGrupo),
+        grupo: grupo ?? null,
         carregando: false,
         salvando: false,
         erro: null,
