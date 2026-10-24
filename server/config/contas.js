@@ -17,6 +17,17 @@ const numero = (bruto, padrao) => {
   return Number.isFinite(valor) && valor > 0 ? valor : padrao;
 };
 
+/**
+ * Dias entre trocas de nome de usuário. Zero é um valor de verdade aqui — quer
+ * dizer "pode trocar sempre" —, então não passa pelo `numero`, que descarta o
+ * zero. Qualquer coisa que não seja número volta ao padrão.
+ */
+const dias = (bruto, padrao) => {
+  if (bruto === undefined || bruto === null || bruto === "") return padrao;
+  const valor = Number(bruto);
+  return Number.isFinite(valor) && valor >= 0 ? Math.floor(valor) : padrao;
+};
+
 /** Tudo o que o módulo de contas precisa saber, resolvido uma vez na partida. */
 export function configuracaoDeContas(env = process.env, opcao) {
   return {
@@ -28,6 +39,8 @@ export function configuracaoDeContas(env = process.env, opcao) {
     minutosDeAcesso: numero(env.VERTICE_ACESSO_MIN, 15),
     diasDeRefresh: numero(env.VERTICE_REFRESH_DIAS, 30),
     horasDeConvidado: numero(env.VERTICE_CONVIDADO_HORAS, 12),
+    // `0` libera a troca a qualquer momento; sem a variável, a cada 30 dias.
+    trocaDeUsuarioDias: dias(env.VERTICE_TROCAR_USUARIO_DIAS, 30),
     donoInicial: (env.VERTICE_DONO || "").trim().toLowerCase() || null,
   };
 }
