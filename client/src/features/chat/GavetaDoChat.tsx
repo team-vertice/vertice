@@ -23,7 +23,10 @@ export function GavetaDoChat({ destacada = false }: { destacada?: boolean }) {
   const lado = useChat((estado) => estado.lado);
   const deFora = useChat((estado) => estado.deFora);
   const codigoLido = useChat((estado) => estado.sala);
-  const nomeDaSalaLida = useChamada((estado) => estado.salas.find((s) => s.code === codigoLido)?.name ?? codigoLido);
+  const nomeDaSalaLida = useChamada(
+    (estado) =>
+      estado.salas.find((s) => s.code === codigoLido)?.name ?? codigoLido,
+  );
   const { escolherAba, definirAviso, destacar, recolher } = useChat.getState();
   // Quem só lê de fora também deixa de ler ao fechar.
   const fechar = fecharChat;
@@ -31,7 +34,10 @@ export function GavetaDoChat({ destacada = false }: { destacada?: boolean }) {
   const gaveta = useRef<HTMLElement>(null);
   // O visualizador abre no documento da gaveta: na janela destacada, é o dela.
   const [documento, setDocumento] = useState<Document | null>(null);
-  useLayoutEffect(() => setDocumento(gaveta.current?.ownerDocument ?? document), []);
+  useLayoutEffect(
+    () => setDocumento(gaveta.current?.ownerDocument ?? document),
+    [],
+  );
 
   // Esc fecha a gaveta no app. Na janela destacada não: lá quem fecha é o X
   // da própria janela, e o documento é outro.
@@ -87,7 +93,7 @@ export function GavetaDoChat({ destacada = false }: { destacada?: boolean }) {
             data-testid="aba-pessoas"
             onClick={() => escolherAba("pessoas")}
           >
-            Pessoas
+            Usuários
           </button>
         </div>
         <div className="chat-header-actions">
@@ -114,14 +120,23 @@ export function GavetaDoChat({ destacada = false }: { destacada?: boolean }) {
               >
                 <Icone nome="expandir" tamanho={18} />
               </button>
-              <button type="button" className="chat-icon-button" aria-label="Fechar chat" onClick={fechar}>
+              <button
+                type="button"
+                className="chat-icon-button"
+                aria-label="Fechar chat"
+                onClick={fechar}
+              >
                 <Icone nome="fechar" tamanho={18} />
               </button>
             </>
           )}
         </div>
       </header>
-      {aviso && <p className="chat-notice" role="status">{aviso}</p>}
+      {aviso && (
+        <p className="chat-notice" role="status">
+          {aviso}
+        </p>
+      )}
       {aba === "mensagens" && <Mensagens />}
       {aba === "fixados" && <Fixados />}
       {aba === "pessoas" && codigoLido && <ListaDePessoas code={codigoLido} />}
@@ -131,7 +146,11 @@ export function GavetaDoChat({ destacada = false }: { destacada?: boolean }) {
           <span>
             Você está fora da chamada de <b>{nomeDaSalaLida}</b>.
           </span>
-          <button type="button" className="chat-join" onClick={() => codigoLido && entrarNaSala(codigoLido)}>
+          <button
+            type="button"
+            className="chat-join"
+            onClick={() => codigoLido && entrarNaSala(codigoLido)}
+          >
             Entrar na sala
           </button>
         </div>

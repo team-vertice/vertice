@@ -278,7 +278,9 @@ describe("gaveta do chat", () => {
   });
 
   it("a aba Pessoas lista quem enxerga a sala, online primeiro", () => {
-    abrirCom([item("m1", { texto: "comum" })]);
+    // Antes de desenhar: o item da mensagem e o compositor também assinam a
+    // lista (é dela que saem as menções), e mudar a store depois do render
+    // seria uma atualização fora do act.
     usePessoas.setState({
       listas: {
         PATIO: [
@@ -289,6 +291,7 @@ describe("gaveta do chat", () => {
       carregando: {},
       erro: {},
     });
+    abrirCom([item("m1", { texto: "comum" })]);
     fireEvent.click(screen.getByTestId("aba-pessoas"));
     expect(screen.getByTestId("pessoa-PATIO-ana")).toHaveAttribute("data-online", "true");
     expect(screen.getByTestId("pessoa-PATIO-zeca")).toHaveAttribute("data-online", "false");
