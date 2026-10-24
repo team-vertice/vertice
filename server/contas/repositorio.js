@@ -21,6 +21,24 @@ export function criarRepositorio(db) {
         ? contas().where("email", "=", email).executeTakeFirst()
         : Promise.resolve(undefined),
 
+    porExibicao: (chave) =>
+      contas().where("exibicao_chave", "=", chave).executeTakeFirst(),
+
+    definirExibicao: (id, exibicao, chave) =>
+      db
+        .updateTable("contas")
+        .set({ exibicao, exibicao_chave: chave })
+        .where("id", "=", id)
+        .execute(),
+
+    /** Troca o login e carimba quando: é daqui que o prazo é contado. */
+    definirUsuario: (id, usuario, em) =>
+      db
+        .updateTable("contas")
+        .set({ usuario, usuario_trocado_em: em })
+        .where("id", "=", id)
+        .execute(),
+
     dono: () =>
       contas()
         .where("dono_em", "is not", null)
