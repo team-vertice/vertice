@@ -184,5 +184,42 @@ export const migracoes = {
       await db.deleteFrom("contas_cargos").execute();
     },
   },
+  "006_nome_de_exibicao": {
+    // `exibicao` é o nick (como a pessoa quer ser chamada); `exibicao_chave` é a
+    // mesma coisa em minúsculas, só para a unicidade não depender do caixa — o
+    // `@nome` do chat precisa apontar para uma pessoa só. `usuario_trocado_em`
+    // guarda a última troca de login, de onde o prazo é contado.
+    async up(db) {
+      await db.schema
+        .alterTable("contas")
+        .addColumn("exibicao", "text")
+        .execute();
+      await db.schema
+        .alterTable("contas")
+        .addColumn("exibicao_chave", "text")
+        .execute();
+      await db.schema
+        .alterTable("contas")
+        .addColumn("usuario_trocado_em", "bigint")
+        .execute();
+      await db.schema
+        .createIndex("contas_por_exibicao")
+        .on("contas")
+        .column("exibicao_chave")
+        .execute();
+    },
+    async down(db) {
+      await db.schema.dropIndex("contas_por_exibicao").execute();
+      await db.schema.alterTable("contas").dropColumn("exibicao").execute();
+      await db.schema
+        .alterTable("contas")
+        .dropColumn("exibicao_chave")
+        .execute();
+      await db.schema
+        .alterTable("contas")
+        .dropColumn("usuario_trocado_em")
+        .execute();
+    },
+  },
 };
 
