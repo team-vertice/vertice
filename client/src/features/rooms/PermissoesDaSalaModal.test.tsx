@@ -7,8 +7,11 @@ import { PermissoesDaSalaModal } from "./PermissoesDaSalaModal";
 
 vi.mock("@/lib/salas/cliente", () => ({
   abrirPermissoesDaSala: vi.fn(),
+  abrirPermissoesDoGrupo: vi.fn(),
   fecharPermissoesDaSala: vi.fn(),
   definirPermissaoDaSala: vi.fn(),
+  definirPermissaoDoGrupo: vi.fn(),
+  definirHerancaDaSala: vi.fn(),
   apagarSala: vi.fn(),
 }));
 const salas = await import("@/lib/salas/cliente");
@@ -22,14 +25,23 @@ const membro: Cargo = {
   sistema: true,
 };
 
+const VAZIO = {
+  alvo: null,
+  permanente: false,
+  herdaGrupo: false,
+  grupo: null,
+  carregando: false,
+  salvando: false,
+  erro: null,
+  permissoes: {},
+  cargos: [] as Cargo[],
+  membros: [],
+};
+
 const abrirStore = (extra = {}) =>
   usePermissoesDeSala.setState({
-    code: "PATIO",
-    permanente: false,
-    carregando: false,
-    salvando: false,
-    erro: null,
-    permissoes: {},
+    ...VAZIO,
+    alvo: { tipo: "sala", id: "PATIO" },
     cargos: [membro],
     membros: [{ contaId: "c1", usuario: "marina", dono: false }],
     ...extra,
@@ -38,16 +50,7 @@ const abrirStore = (extra = {}) =>
 describe("permissões da sala", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    usePermissoesDeSala.setState({
-      code: null,
-      permanente: false,
-      carregando: false,
-      salvando: false,
-      erro: null,
-      permissoes: {},
-      cargos: [],
-      membros: [],
-    });
+    usePermissoesDeSala.setState({ ...VAZIO });
   });
 
   it("pede as permissões ao abrir e lista @todos, cargos e contas", () => {
@@ -120,5 +123,71 @@ describe("permissões da sala", () => {
     expect(screen.getByTestId("erro-permissoes-sala")).toHaveTextContent(
       /não pode gerenciar/i,
     );
+  });
+
+  it("liga e desliga a herança do grupo (opção à parte, reversível)", async () => {
+    abrirStore({ grupo: { id: "g-voz", nome: "Salas de voz", permissoes: {} } });
+    render(<PermissoesDaSalaModal code="PATIO" aoFechar={() => {}} />);
+    const interruptor = screen.getByTestId("sala-herdar-grupo");
+    expect(interruptor).toHaveAttribute("aria-checked", "false");
+    await userEvent.click(interruptor);
+    expect(salas.definirHerancaDaSala).toHaveBeenCalledWith("PATIO", true);
+  });
+
+  it("desligar a herança manda herdar: false", async () => {
+    abrirStore({
+      herdaGrupo: true,
+      grupo: { id: "g-voz", nome: "Salas de voz", permissoes: {} },
+    });
+    render(<PermissoesDaSalaModal code="PATIO" aoFechar={() => {}} />);
+    expect(screen.getByTestId("sala-herdar-grupo")).toHaveAttribute("aria-checked", "true");
+    await userEvent.click(screen.getByTestId("sala-herdar-grupo"));
+    expect(salas.definirHerancaDaSala).toHaveBeenCalledWith("PATIO", false);
+  });
+
+  it("sala fora de grupo avisa que não há de onde herdar", () => {
+    abrirStore({ grupo: null });
+    render(<PermissoesDaSalaModal code="PATIO" aoFechar={() => {}} />);
+    expect(screen.getByTestId("sem-grupo-para-herdar")).toBeInTheDocument();
+    expect(screen.queryByTestId("sala-herdar-grupo")).toBeNull();
+  });
+
+  it("quando a sala herda, o valor que vem do grupo aparece", () => {
+    abrirStore({
+      herdaGrupo: true,
+      grupo: { id: "g-voz", nome: "Salas de voz", permissoes: { "@all": { conversar: "negar" } } },
+    });
+    render(<PermissoesDaSalaModal code="PATIO" aoFechar={() => {}} />);
+    expect(screen.getByTestId("sala-permissao-conversar-do-grupo")).toHaveTextContent(
+      /do grupo: negar/i,
+    );
+  });
+
+  it("no grupo, as mudanças vão para o grupo e não para a sala", async () => {
+    usePermissoesDeSala.setState({
+      ...VAZIO,
+      alvo: { tipo: "grupo", id: "g-voz", nome: "Salas de voz" },
+      cargos: [membro],
+      membros: [{ contaId: "c1", usuario: "marina", dono: false }],
+    });
+    render(
+      <PermissoesDaSalaModal
+        code={null}
+        grupo={{ id: "g-voz", nome: "Salas de voz" }}
+        aoFechar={() => {}}
+      />,
+    );
+    expect(salas.abrirPermissoesDoGrupo).toHaveBeenCalledWith("g-voz", "Salas de voz");
+    // A tela do grupo não apaga sala nem oferece herança.
+    expect(screen.queryByTestId("sala-apagar")).toBeNull();
+    expect(screen.queryByTestId("sala-herdar-grupo")).toBeNull();
+    await userEvent.click(screen.getByTestId("sala-permissao-@all-acessar-negar"));
+    expect(salas.definirPermissaoDoGrupo).toHaveBeenCalledWith(
+      "g-voz",
+      "@all",
+      "acessar",
+      "negar",
+    );
+    expect(salas.definirPermissaoDaSala).not.toHaveBeenCalled();
   });
 });
