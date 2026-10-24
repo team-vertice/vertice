@@ -51,6 +51,11 @@ export const MENSAGENS = {
   retomar: { acesso: "publico" },
   logout: { acesso: "autenticado" },
 
+  // Identidade da própria conta: o nick e o login. Só a própria pessoa mexe —
+  // não há alvo na mensagem, o servidor usa a conta do socket.
+  "conta:exibicao": { acesso: "autenticado" },
+  "conta:usuario": { acesso: "autenticado" },
+
   // Salas e mídia.
   "create-room": { acesso: "autenticado" },
   "join-room": { acesso: "autenticado" },
