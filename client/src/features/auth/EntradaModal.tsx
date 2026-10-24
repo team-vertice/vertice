@@ -292,19 +292,21 @@ export function EntradaModal({
               data-testid="entrada-senha"
               onChange={(evento) => setSenha(evento.target.value)}
             />
+            {/* Sempre, nos dois modos: "Criar conta" confere as duas senhas —
+                no modo local o campo faltava e a conta nunca nascia. */}
+            <label htmlFor="passwordConfirm">
+              Confirme a senha (para criar conta)
+            </label>
+            <input
+              id="passwordConfirm"
+              type="password"
+              autoComplete="new-password"
+              value={confirmacao}
+              data-testid="entrada-senha-confirmacao"
+              onChange={(evento) => setConfirmacao(evento.target.value)}
+            />
             {servidor && (
               <>
-                <label htmlFor="passwordConfirm">
-                  Confirme a senha (para criar conta)
-                </label>
-                <input
-                  id="passwordConfirm"
-                  type="password"
-                  autoComplete="new-password"
-                  value={confirmacao}
-                  data-testid="entrada-senha-confirmacao"
-                  onChange={(evento) => setConfirmacao(evento.target.value)}
-                />
                 <label className="panel-check">
                   <input
                     type="checkbox"
