@@ -1,9 +1,22 @@
 // Lista de mensagens compartilhada pela gaveta e pela sala de texto.
 import "./ListaDoChat.css";
-import { useLayoutEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import { carregarMaisAntigas } from "@/lib/chat/cliente";
+import { pedirPessoas } from "@/lib/salas/pessoas";
 import { useChat } from "@/stores/chat";
 import { ItemDoChat } from "./ItemDoChat";
+
+/**
+ * A lista de quem enxerga o canal é a fonte das menções (o verde no texto e o
+ * autocompletar). Pedida uma vez por chat aberto; o servidor devolve na hora e
+ * depois mantém atualizada. Pedir de novo é barato: a store ignora o repetido.
+ */
+function useDiretorioDoChat(): void {
+  const sala = useChat((estado) => estado.sala);
+  useEffect(() => {
+    if (sala) pedirPessoas(sala);
+  }, [sala]);
+}
 
 export function Pendentes() {
   const pendentes = useChat((estado) => estado.pendentes);
@@ -33,6 +46,7 @@ export function Mensagens() {
   const mensagens = useChat((estado) => estado.mensagens);
   const temMais = useChat((estado) => estado.temMais);
   const carregando = useChat((estado) => estado.carregando);
+  useDiretorioDoChat();
   const lista = useRef<HTMLDivElement>(null);
   const ultima = mensagens.at(-1)?.id;
   const colado = useRef(true);
@@ -72,6 +86,7 @@ export function Mensagens() {
 
 export function Fixados() {
   const fixados = useChat((estado) => estado.fixados);
+  useDiretorioDoChat();
   return (
     <div className="chat-list" data-testid="lista-de-fixados">
       {!fixados.length && (
