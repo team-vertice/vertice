@@ -246,6 +246,45 @@ describe("conversar pelo chat sem entrar na chamada", () => {
     assert.ok(ultima(fora, "chat:erro"));
   });
 
+  // O caso que dava errado: numa chamada, abrir o chat de outra sala e
+  // escrever. Vale o chat que está na tela, não a sala em que a pessoa está.
+  it("quem está numa sala e abre o chat de outra escreve na sala aberta", async () => {
+    const { chat, entrar, salas } = await montar();
+    const ana = entrar("ana", "PATIO");
+    const caio = entrar("caio", "PATIO");
+    const bia = entrar("bia", "ESTUDIO");
+
+    await chat.aoMensagem(ana, { type: "chat:espiar", sala: "ESTUDIO" });
+    await chat.aoMensagem(ana, { type: "chat:enviar", texto: "oi do estúdio", idLocal: "l7" });
+
+    assert.equal(ultima(bia, "chat:mensagem").mensagem.texto, "oi do estúdio");
+    assert.equal(ultima(ana, "chat:mensagem").idLocal, "l7");
+    // Nada foi para o Pátio, onde ela está de fato.
+    assert.equal(ultima(caio, "chat:mensagem"), undefined);
+    await chat.aoMensagem(ana, { type: "chat:historico", sala: "ESTUDIO" });
+    assert.deepEqual(
+      ultima(ana, "chat:historico").mensagens.map((m) => m.texto),
+      ["oi do estúdio"],
+      "o histórico é o da sala aberta",
+    );
+    assert.ok(salas.get("PATIO").has(ana), "ela continua no Pátio (a chamada não muda)");
+  });
+
+  it("ao entrar numa sala, a leitura de fora termina", async () => {
+    const { chat, entrar } = await montar();
+    const ana = entrar("ana", "PATIO");
+    const bia = entrar("bia", "ESTUDIO");
+    await chat.aoMensagem(ana, { type: "chat:espiar", sala: "ESTUDIO" });
+
+    // Trocar de sala encerra a leitura de fora: a partir daqui, escrever é na
+    // sala em que ela entrou.
+    ana.sala = "ESTUDIO";
+    chat.aoEntrar(ana);
+    await chat.aoMensagem(ana, { type: "chat:enviar", texto: "agora aqui" });
+
+    assert.equal(ultima(bia, "chat:mensagem").mensagem.texto, "agora aqui");
+  });
+
   it("de fora também escreve: todos da sala, e quem lê de fora, recebem", async () => {
     const { chat, entrar, visitante } = await montar();
     const ana = entrar("ana", "PATIO");
@@ -361,6 +400,8 @@ describe("exclusão", () => {
     assert.deepEqual(excluida, {
       id: mensagem.id,
       autor: "ana",
+      // Sem conta (socket de teste), o autor é só o nome.
+      autorId: null,
       criadaEm: mensagem.criadaEm,
       excluidaEm: relogio.agora,
     });
@@ -395,6 +436,32 @@ describe("exclusão", () => {
     const id = ultima(ana, "chat:mensagem").mensagem.id;
     await chat.aoMensagem(caio, { type: "chat:apagar", id });
     assert.ok(ultima(caio, "chat:erro"));
+  });
+
+  // O nick muda; a mensagem é da conta. Sem isto, quem trocasse de nome
+  // perdia o direito de apagar o que escreveu — e quem pegasse o nome antigo
+  // ganhava esse direito.
+  it("quem trocou o nome de exibição continua dono do que escreveu", async () => {
+    const { chat, entrar } = await montar();
+    const ana = entrar("ana", "PATIO");
+    ana.conta = { id: "conta-ana" };
+    const bia = entrar("bia", "PATIO");
+    bia.conta = { id: "conta-bia" };
+    await chat.aoMensagem(ana, { type: "chat:enviar", texto: "minha" });
+    const { id, autorId } = ultima(ana, "chat:mensagem").mensagem;
+    assert.equal(autorId, "conta-ana");
+
+    ana.name = "Ana Nova";
+    await chat.aoMensagem(ana, { type: "chat:apagar", id });
+    assert.equal(ultima(bia, "chat:excluida").mensagem.id, id);
+
+    // Quem tem outra conta não ganha a mensagem por usar o mesmo nome.
+    const outra = entrar("ana", "PATIO");
+    outra.conta = { id: "conta-outra" };
+    await chat.aoMensagem(outra, { type: "chat:enviar", texto: "não é dela" });
+    const segunda = ultima(outra, "chat:mensagem").mensagem.id;
+    await chat.aoMensagem(ana, { type: "chat:apagar", id: segunda });
+    assert.ok(ultima(ana, "chat:erro"));
   });
 });
 
