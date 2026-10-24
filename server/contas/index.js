@@ -1,7 +1,7 @@
 // Módulo de contas, cargos e sessões. Ponto único de entrada: o servidor monta
 // com `criarContas` e conversa só por estes ganchos:
 //
-//   aoMensagem(socket, mensagem)  trata login, renovação, cargos e membros
+//   aoMensagem(socket, mensagem)  trata login, renovação, identidade, cargos e membros
 //   aoDesconectar(socket)         esquece o socket das sessões ativas
 //   aoRetomar(socket)             devolve o socket à sessão depois de uma queda
 //   socketPorAcesso(token)        valida o JWT das rotas HTTP e acha o socket
@@ -10,8 +10,8 @@
 //   capacidades                   o que o cliente precisa saber para desenhar a tela
 //
 // Do servidor este módulo conhece só a porta `conexoes` (enviar, todos,
-// aoDeslogar, anunciarSalas, anunciarSalasPara). Não importa salas, chat,
-// efeitos nem WebSocket.
+// aoDeslogar, aoTrocarNome, anunciarSalas, anunciarSalasPara). Não importa
+// salas, chat, efeitos nem WebSocket.
 import { mkdir, readFile, writeFile, chmod } from "node:fs/promises";
 import { join } from "node:path";
 import { randomBytes } from "node:crypto";
@@ -36,6 +36,8 @@ const TIPOS_DE_CONTA = new Set([
   "google:desafio",
   "login:google",
   "logout",
+  "conta:exibicao",
+  "conta:usuario",
   "cargo:listar",
   "cargo:criar",
   "cargo:editar",
@@ -101,6 +103,7 @@ export async function criarContas({
   minutosDeAcesso = 15,
   diasDeRefresh = 30,
   horasDeConvidado = 12,
+  trocaDeUsuarioDias = 30,
   donoInicial = null,
   agora = Date.now,
   registro = { info() {}, aviso() {}, erro() {} },
@@ -128,6 +131,7 @@ export async function criarContas({
     minutosDeAcesso,
     diasDeRefresh,
     horasDeConvidado,
+    trocaDeUsuarioDias,
     donoInicial,
   };
   const servico = criarServicoDeContas({
@@ -160,6 +164,7 @@ export async function criarContas({
     expiracaoAcessoMs: minutosDeAcesso * 60_000,
     expiracaoRefreshMs: diasDeRefresh * 86_400_000,
     expiracaoConvidadoMs: horasDeConvidado * 3_600_000,
+    trocaDeUsuarioDias,
   };
 
   // ---- estado dos sockets -------------------------------------------------
@@ -178,7 +183,9 @@ export async function criarContas({
     esquecerSocket(socket);
     socket.sid = sid;
     socket.conta = perfil;
-    socket.name = perfil.usuario;
+    // O socket carrega o nome que aparece para os outros: chat, chamada, lista
+    // de quem enxerga o canal e menções usam `socket.name`.
+    socket.name = perfil.exibicao ?? perfil.usuario;
     socket.user = perfil.id
       ? { id: perfil.id, username: perfil.usuario }
       : null;
@@ -190,13 +197,28 @@ export async function criarContas({
     }
   }
 
+  /**
+   * Nome mudou: todo socket desta conta passa a assinar com o nome novo e o
+   * servidor é avisado para corrigir a sala, a lista de pessoas e a vaga de
+   * retomada — nada disso pertence a este módulo.
+   */
+  function renomearSockets(perfil) {
+    const conjunto = socketsPorConta.get(perfil?.id);
+    if (!conjunto) return;
+    for (const socket of conjunto) {
+      socket.conta = perfil;
+      socket.name = perfil.exibicao ?? perfil.usuario;
+      conexoes.aoTrocarNome?.(socket);
+    }
+  }
+
   function enviarAutenticado(socket, perfil) {
     // A lista de salas foi enviada antes do login, quando ninguém sabia quem
     // era: agora vai de novo, já filtrada pelo perfil (convidado só vê @all).
     conexoes.anunciarSalasPara?.(socket);
     conexoes.enviar(socket, {
       type: "authenticated",
-      name: perfil.usuario,
+      name: perfil.exibicao ?? perfil.usuario,
       account: Boolean(perfil.id),
       perfil,
     });
@@ -219,12 +241,9 @@ export async function criarContas({
     });
   }
 
-  async function perfilDoSocket(socket) {
+  async function perfilDoSocket(socket, motivo = "gerenciar cargos") {
     if (!socket.conta?.id)
-      throw new ErroDeConta(
-        "Entre com uma conta para gerenciar cargos.",
-        "permissao",
-      );
+      throw new ErroDeConta(`Entre com uma conta para ${motivo}.`, "permissao");
     return servico.perfilAtual(socket.conta.id);
   }
 
@@ -281,11 +300,18 @@ export async function criarContas({
     const mensagem = conhecido
       ? erro.message
       : "Não consegui concluir; tente de novo.";
-    if (tipo.startsWith("cargo:") || tipo.startsWith("membro:")) {
+    if (
+      tipo.startsWith("cargo:") ||
+      tipo.startsWith("membro:") ||
+      tipo.startsWith("conta:")
+    ) {
+      // `origem` deixa cada tela saber qual erro é dela: cargos e identidade
+      // dividem o mesmo `conta:erro`.
       conexoes.enviar(socket, {
         type: "conta:erro",
         message: mensagem,
         codigo: conhecido ? erro.codigo : "interno",
+        origem: tipo,
       });
       return;
     }
@@ -393,6 +419,31 @@ export async function criarContas({
           socket.sid = null;
           socket.token = null;
           conexoes.enviar(socket, { type: "deslogado" });
+          return true;
+        }
+        case "conta:exibicao": {
+          const perfil = await perfilDoSocket(socket, "mudar seus dados");
+          const novo = await servico.definirExibicao(
+            perfil.id,
+            mensagem.exibicao,
+          );
+          renomearSockets(novo);
+          // O perfil novo (com o nick) vai para todos os sockets da conta — e
+          // a lista de quem enxerga já sai com o nome certo.
+          await resincronizarPerfis();
+          return true;
+        }
+        case "conta:usuario": {
+          const perfil = await perfilDoSocket(socket, "mudar seus dados");
+          const { perfil: novo } = await servico.trocarUsuario(perfil.id, {
+            usuario: mensagem.usuario,
+            senha: mensagem.senha,
+            ip: socket.ip,
+          });
+          renomearSockets(novo);
+          await resincronizarPerfis();
+          await anunciarCargos();
+          await anunciarMembros();
           return true;
         }
         case "cargo:listar": {
