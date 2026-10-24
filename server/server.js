@@ -24,6 +24,11 @@ import {
   podeNaSala,
 } from "./contas/permissoes-de-sala.js";
 import { configuracaoDeContas } from "./config/contas.js";
+import {
+  diasAte,
+  limparExibicao,
+  proximaTrocaDeUsuario,
+} from "./contas/identidade.js";
 import { criarAdmin } from "./admin/admin.js";
 import { criarInstaladores } from "./admin/instaladores.js";
 import { abrirPersistencia } from "./admin/persistencia.js";
@@ -212,6 +217,10 @@ let salasDb = null;
 // Grupos da barra lateral: do servidor, iguais para todo mundo. `null` = o
 // cliente monta o padrão (voz/texto) a partir das salas que enxerga.
 let gruposDasSalas = null;
+// Prazo entre trocas de nome de usuário. No modo servidor quem aplica é o
+// módulo de contas; no modo local a mesma régua vale para as contas em memória,
+// então o número fica aqui também (`VERTICE_TROCAR_USUARIO_DIAS`).
+let trocaDeUsuarioDias = 30;
 /**
  * Exceções que valem para a sala: as do grupo, quando ela herda, com as da
  * própria sala por cima (a sala sempre ganha). Tudo que decide acesso — lista,
@@ -370,8 +379,10 @@ async function iniciarRegistro(dados) {
 }
 
 async function iniciarContas({ dados, config } = {}) {
-  if (contas) return;
   const resolvida = config ?? configuracaoDeContas(process.env);
+  // Vale nos dois modos: no local a régua é aplicada aqui mesmo.
+  trocaDeUsuarioDias = resolvida.trocaDeUsuarioDias;
+  if (contas) return;
   if (resolvida.modo !== "servidor") return;
   // Falha aqui derruba a partida: subir sem autenticação em modo publicado
   // seria pior do que não subir.
@@ -380,6 +391,21 @@ async function iniciarContas({ dados, config } = {}) {
       enviar: (socket, mensagem) => send(socket, mensagem),
       todos: () => [...sockets.values()].filter((socket) => socket.name),
       aoDeslogar: (socket) => leaveRoom(socket),
+      // O nome de exibição mudou: a sala, a vaga de retomada e a lista de quem
+      // enxerga o canal guardam o nome antigo. Quem sabe corrigir tudo isso é
+      // este arquivo, não o módulo de contas.
+      aoTrocarNome: (socket) => {
+        for (const sessao of sessoes.values())
+          if (sessao.id === socket.id) sessao.name = socket.name;
+        const sala = rooms.get(socket.roomCode);
+        const membro = sala?.members.get(socket.id);
+        if (membro) {
+          membro.name = socket.name;
+          // `peer-updated` com os valores atuais avisa a chamada inteira.
+          updateMember(socket, {});
+        }
+        void anunciarPessoas();
+      },
       // Depois de mudar cargo, a lista de salas é reenviada para as etiquetas
       // refletirem a hierarquia nova sem esperar a próxima presença.
       anunciarSalas: () => announceRooms(),
@@ -404,6 +430,7 @@ async function iniciarContas({ dados, config } = {}) {
     minutosDeAcesso: resolvida.minutosDeAcesso,
     diasDeRefresh: resolvida.diasDeRefresh,
     horasDeConvidado: resolvida.horasDeConvidado,
+    trocaDeUsuarioDias: resolvida.trocaDeUsuarioDias,
     donoInicial: resolvida.donoInicial,
     registro,
   });
@@ -448,6 +475,8 @@ async function iniciarChat({ dados } = {}) {
       // chamada nunca discordarem sobre quem pode o quê.
       podeAcessar: (socket, codigo) => portaDasSalas.podeAcessar(socket, codigo),
       podeConversar: (socket, codigo) => portaDasSalas.podeConversar(socket, codigo),
+      // Menção: o chat entrega o texto e quem resolve conta/presença é daqui.
+      mencionar: (dados) => avisarMencoes(dados),
     });
   } catch (erro) {
     console.error("Chat indisponível; a voz segue sem ele:", erro.message);
@@ -853,6 +882,9 @@ function joinRoom(socket, code, senha) {
   }
   leaveRoom(socket, { announce: false });
   socket.roomCode = normalizedCode;
+  // Entrou numa sala: o chat que ele lia de fora deixa de ser o alvo de
+  // escrita. O chat da sala nova é pedido pelo cliente logo depois.
+  chat?.aoEntrar(socket);
   registro.info("sala", `${socket.name} entrou em ${normalizedCode}`, {
     sala: normalizedCode,
     id: socket.id,
@@ -956,9 +988,9 @@ async function pessoasDaSala(room) {
   };
 
   if (contas) {
-    for (const { contaId, usuario, dono, cargo, perfil } of await contas.perfisDasContas()) {
+    for (const { contaId, usuario, exibicao, dono, cargo, perfil } of await contas.perfisDasContas()) {
       if (!podeVerSala(perfil, room)) continue;
-      anotar({ contaId, usuario, dono, cargo, online: online.has(contaId) });
+      anotar({ contaId, usuario, exibicao, dono, cargo, online: online.has(contaId) });
     }
     for (const cliente of sockets.values()) {
       if (!cliente.name || cliente.conta?.id || cliente.user?.id) continue;
@@ -967,7 +999,14 @@ async function pessoasDaSala(room) {
     }
   } else {
     for (const user of users.values())
-      anotar({ contaId: user.id, usuario: user.username, online: online.has(user.id) });
+      anotar({
+        contaId: user.id,
+        usuario: user.username,
+        // No modo local o nick vive no cadastro em memória; o login continua
+        // sendo `username`.
+        exibicao: user.exibicao ?? user.username,
+        online: online.has(user.id),
+      });
     for (const cliente of sockets.values()) {
       if (!cliente.name || cliente.user?.id) continue;
       anotar({ usuario: cliente.name, visitante: true, online: true });
@@ -975,9 +1014,12 @@ async function pessoasDaSala(room) {
   }
 
   // Quem está online primeiro: a lista serve para ver com quem dá para falar.
+  // A ordem é pelo nome que aparece, que é o que a tela mostra.
+  const nomeVisivel = (pessoa) => pessoa.exibicao ?? pessoa.usuario;
   return pessoas.sort(
     (a, b) =>
-      Number(b.online) - Number(a.online) || a.usuario.localeCompare(b.usuario, "pt-BR"),
+      Number(b.online) - Number(a.online) ||
+      nomeVisivel(a).localeCompare(nomeVisivel(b), "pt-BR"),
   );
 }
 
@@ -1040,6 +1082,119 @@ async function anunciarPessoas(codigo = null) {
       }
     }
     for (const cliente of clientes) send(cliente, { type: "sala:pessoas", code, pessoas });
+  }
+}
+
+// ---- identidade das contas em memória --------------------------------------
+
+/**
+ * No modo local não há JWT nem cargos: a conta é um objeto em `users`. Ainda
+ * assim ela responde no mesmo formato do perfil do modo servidor — a aba Conta
+ * é uma só, e o nick precisa significar a mesma coisa nos dois modos.
+ */
+const nomeVisivelDaContaLocal = (user) => user?.exibicao || user?.username || "";
+
+function trocaDaContaLocal(user) {
+  const proximaEm = proximaTrocaDeUsuario(
+    { usuario_trocado_em: user?.usuarioTrocadoEm, criada_em: user?.criadaEm },
+    { dias: trocaDeUsuarioDias, agora: Date.now() },
+  );
+  return {
+    dias: trocaDeUsuarioDias,
+    proximaEm,
+    faltamDias: diasAte(proximaEm, Date.now()),
+  };
+}
+
+function perfilLocal(user) {
+  return {
+    id: user.id,
+    usuario: user.username,
+    exibicao: nomeVisivelDaContaLocal(user),
+    dono: false,
+    convidado: false,
+    comSenha: true,
+    cargos: [],
+    permissoes: [],
+    troca: trocaDaContaLocal(user),
+  };
+}
+
+/**
+ * O nick mudou: todo socket desta conta passa a assinar com o nome novo. Sala,
+ * vaga de retomada e lista de quem enxerga guardam nomes, então são corrigidos
+ * aqui — o mesmo trabalho que `aoTrocarNome` faz no modo servidor.
+ */
+function aplicarNomeLocal(user) {
+  const nome = nomeVisivelDaContaLocal(user);
+  for (const cliente of sockets.values()) {
+    if (cliente.user !== user) continue;
+    const anterior = cliente.name;
+    cliente.name = nome;
+    for (const sessao of sessoes.values())
+      if (sessao.id === cliente.id) sessao.name = nome;
+    if (anterior !== nome) {
+      const sala = rooms.get(cliente.roomCode);
+      const membro = sala?.members.get(cliente.id);
+      if (membro) {
+        membro.name = nome;
+        updateMember(cliente, {});
+      }
+    }
+    send(cliente, { type: "conta:perfil", perfil: perfilLocal(user) });
+  }
+  announceRooms();
+  void anunciarPessoas();
+}
+
+/** Erro da aba Conta no modo local, no mesmo formato do modo servidor. */
+const erroDeIdentidade = (socket, origem, message, codigo = "validacao") =>
+  send(socket, { type: "conta:erro", message, codigo, origem });
+
+// ---- menções ---------------------------------------------------------------
+
+/** Mesma regra do cliente: `@nome` como palavra inteira, sem diferenciar caixa. */
+function mencionaNoTexto(texto, nome) {
+  if (!texto || !nome) return false;
+  const alvo = String(nome).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return new RegExp(`(^|[^\\w@])@${alvo}(?![\\w.-])`, "i").test(texto);
+}
+
+/**
+ * Avisa quem foi mencionado — **onde a pessoa estiver**. O aviso de mensagem
+ * normal só vale para a sala em que se está (ou para o chat aberto); a menção
+ * atravessa isso: outra chamada, nenhuma sala, só o app aberto. O que ela
+ * precisa é estar conectada e **enxergar** o canal onde a mensagem foi escrita
+ * — avisar quem não pode ler a sala seria avisar de algo que a pessoa não abre.
+ *
+ * O casamento é pelo `@login` (o que o autocompletar insere) e também pelo nome
+ * de exibição, para quem escreve o nome à mão.
+ */
+async function avisarMencoes({ id, sala: codigo, texto, autor, autorConta }) {
+  const room = rooms.get(codigo);
+  if (!room) return;
+  for (const cliente of sockets.values()) {
+    // Modo servidor tem perfil; no local a conta é o registro em memória.
+    const conta = cliente.conta ?? null;
+    const local = contas ? null : cliente.user ?? null;
+    const contaId = conta?.id ?? local?.id ?? null;
+    if (!contaId || contaId === autorConta) continue;
+    const usuario = conta?.usuario ?? local?.username ?? null;
+    const exibicao = conta?.exibicao ?? local?.exibicao ?? usuario;
+    if (!mencionaNoTexto(texto, usuario) && !mencionaNoTexto(texto, exibicao))
+      continue;
+    if (contas && !podeVerSala(conta, room)) continue;
+    send(cliente, {
+      type: "chat:mencao",
+      id,
+      de: autor,
+      sala: { code: room.code, name: room.name },
+      texto,
+    });
+    registro.info("chat", `menção avisada: ${cliente.name}`, {
+      sala: room.code,
+      para: cliente.name,
+    });
   }
 }
 
@@ -1844,14 +1999,29 @@ async function handleClientMessage(socket, message) {
           message: "Nome ou senha incorretos.",
         });
       }
-      const user = existing || { id: randomUUID(), username, password };
+      const user =
+        existing || {
+          id: randomUUID(),
+          username,
+          password,
+          // Conta em memória também tem nick e prazo: o modo local é o app
+          // desktop, e a aba Conta precisa se comportar igual nos dois modos.
+          exibicao: null,
+          usuarioTrocadoEm: null,
+          criadaEm: Date.now(),
+        };
       users.set(username, user);
       socket.user = user;
-      socket.name = username;
+      socket.name = nomeVisivelDaContaLocal(user);
       registro.info("conta", `${message.type === "register" ? "conta criada" : "login"}: ${username}`, {
         ip: socket.ip,
       });
-      send(socket, { type: "authenticated", name: username, account: true });
+      send(socket, {
+        type: "authenticated",
+        name: socket.name,
+        account: true,
+        perfil: perfilLocal(user),
+      });
       enviarGrupos(socket);
       return;
     }
@@ -1875,6 +2045,118 @@ async function handleClientMessage(socket, message) {
         type: "error",
         message: "Entre com um nome antes de usar as salas.",
       });
+    // Sair: sem isso o socket continuava com o nome antigo mesmo depois de o
+    // cliente limpar a sessão, e a pessoa seguia aparecendo na lista.
+    if (message.type === "logout") {
+      leaveRoom(socket);
+      socket.name = null;
+      socket.user = null;
+      send(socket, { type: "deslogado" });
+      announceRooms();
+      void anunciarPessoas();
+      return;
+    }
+    // Identidade da conta em memória. No modo servidor quem responde a estas
+    // duas é o módulo de contas, antes de a mensagem chegar aqui.
+    if (
+      message.type === "conta:exibicao" ||
+      message.type === "conta:usuario"
+    ) {
+      const user = socket.user;
+      if (!user)
+        return erroDeIdentidade(
+          socket,
+          message.type,
+          "Entre com uma conta para mudar seus dados.",
+          "credencial",
+        );
+      if (message.type === "conta:exibicao") {
+        const exibicao = limparExibicao(message.exibicao);
+        if (!exibicao)
+          return erroDeIdentidade(
+            socket,
+            message.type,
+            "O nome de exibição vai de 2 a 20 caracteres: letras, números, espaço, ponto, hífen ou sublinhado.",
+          );
+        const chave = exibicao.toLowerCase();
+        const ocupado = [...users.values()].some(
+          (outro) =>
+            outro !== user &&
+            (outro.username === chave ||
+              (outro.exibicao ?? "").toLowerCase() === chave),
+        );
+        if (ocupado)
+          return erroDeIdentidade(
+            socket,
+            message.type,
+            "Já existe alguém com esse nome.",
+            "conflito",
+          );
+        user.exibicao = exibicao;
+        registro.info("conta", `exibição: ${user.username} → ${exibicao}`);
+        aplicarNomeLocal(user);
+        return;
+      }
+      const proximaEm = proximaTrocaDeUsuario(
+        { usuario_trocado_em: user.usuarioTrocadoEm, criada_em: user.criadaEm },
+        { dias: trocaDeUsuarioDias, agora: Date.now() },
+      );
+      if (proximaEm)
+        return erroDeIdentidade(
+          socket,
+          message.type,
+          `O nome de usuário muda a cada ${trocaDeUsuarioDias} dias. ` +
+            `Faltam ${diasAte(proximaEm)} dia(s).`,
+          "espera",
+        );
+      const usuario = text(message.usuario, 20).toLowerCase();
+      if (!/^[a-z0-9_.-]{3,20}$/.test(usuario))
+        return erroDeIdentidade(
+          socket,
+          message.type,
+          "Use um nome de 3 a 20 caracteres, com letras, números, ponto, hífen ou sublinhado.",
+        );
+      if (usuario === user.username)
+        return erroDeIdentidade(
+          socket,
+          message.type,
+          "Esse já é o seu nome de usuário.",
+        );
+      // A senha atual, como no modo servidor: um socket aberto não basta.
+      if (String(message.senha ?? "") !== user.password)
+        return erroDeIdentidade(
+          socket,
+          message.type,
+          "Senha incorreta.",
+          "credencial",
+        );
+      if (users.has(usuario))
+        return erroDeIdentidade(
+          socket,
+          message.type,
+          "Essa conta já existe nesta instância.",
+          "conflito",
+        );
+      const mesmoNick = [...users.values()].some(
+        (outro) =>
+          outro !== user &&
+          (outro.exibicao ?? "").toLowerCase() === usuario,
+      );
+      if (mesmoNick)
+        return erroDeIdentidade(
+          socket,
+          message.type,
+          "Alguém usa esse nome como exibição. Escolha outro.",
+          "conflito",
+        );
+      users.delete(user.username);
+      user.username = usuario;
+      users.set(usuario, user);
+      user.usuarioTrocadoEm = Date.now();
+      registro.info("conta", `login trocado para ${usuario}`, { ip: socket.ip });
+      aplicarNomeLocal(user);
+      return;
+    }
     if (typeof message.type === "string" && message.type.startsWith("chat:")) {
       if (!chat)
         return send(socket, {
