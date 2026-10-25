@@ -58,6 +58,8 @@ function balde({ capacidade, recargaMs }, agora) {
  * @param {object} deps.servico   `criarServicoDeBots` (autenticar, descobrir…)
  * @param {object|null} [deps.chat] módulo do chat (observar/enviarTextoEm)
  * @param {object|null} [deps.voz]  porta da voz: `entrar`, `sair`, `enviarPara`
+ * @param {(socket: object, codigo: string) => boolean} [deps.podeAcessar]
+ *   a sala ainda dá acesso? (checado a cada evento, não só na inscrição)
  * @param {() => object[]} [deps.salas] salas existentes (para o curinga `*`)
  * @param {() => Promise<object[]>} [deps.iceServers] ICE para o `ready`
  * @param {object} [deps.registro]
@@ -67,6 +69,7 @@ export function criarGateway({
   servico,
   chat = null,
   voz = null,
+  podeAcessar = () => true,
   salas = () => [],
   iceServers = async () => [],
   registro = { info() {}, aviso() {}, erro() {} },
@@ -155,6 +158,10 @@ export function criarGateway({
     }
     if (!estado.bot || mensagem?.type === undefined) return;
     const sala = mensagem.sala ? limparCodigo(mensagem.sala) : null;
+    // A inscrição no chat é feita no `identify`, mas o **acesso** é conferido a
+    // cada evento: tirar a sala do bot no painel (ou fechar @all) tem de valer
+    // na hora, não só na próxima conexão.
+    if (sala && !podeAcessar(estado.socket, sala)) return;
 
     // ---- voz: o servidor repassa o que os pares mandam; nada de MESSAGES aqui
     if (mensagem.type === "signal") {
