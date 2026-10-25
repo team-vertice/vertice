@@ -8,13 +8,16 @@
 import { WebSocketServer } from "ws";
 
 import {
+  CURINGA,
   LIMITES,
+  canalDoBot,
   canalParaFalar,
   limparCodigo,
   limparComandos,
   mencionaOBot,
   passaPeloPrefixo,
   podeEntrarNaVoz,
+  temCuringaDeTexto,
   perfilDoBot,
 } from "./contrato.js";
 
@@ -55,6 +58,7 @@ function balde({ capacidade, recargaMs }, agora) {
  * @param {object} deps.servico   `criarServicoDeBots` (autenticar, descobrir…)
  * @param {object|null} [deps.chat] módulo do chat (observar/enviarTextoEm)
  * @param {object|null} [deps.voz]  porta da voz: `entrar`, `sair`, `enviarPara`
+ * @param {() => object[]} [deps.salas] salas existentes (para o curinga `*`)
  * @param {() => Promise<object[]>} [deps.iceServers] ICE para o `ready`
  * @param {object} [deps.registro]
  * @param {() => number} [deps.agora]
@@ -63,6 +67,7 @@ export function criarGateway({
   servico,
   chat = null,
   voz = null,
+  salas = () => [],
   iceServers = async () => [],
   registro = { info() {}, aviso() {}, erro() {} },
   agora = Date.now,
@@ -98,6 +103,28 @@ export function criarGateway({
     } catch {
       estado.ws.terminate();
     }
+  }
+
+  /**
+   * Canais em que este bot se inscreve para ler. Sem curinga é a lista do
+   * painel; com `*`, entram todos os canais de texto que existem agora.
+   */
+  function canaisParaOuvir(estado) {
+    const lista = estado.bot?.canaisTexto ?? [];
+    const codigos = new Set(
+      lista.filter((canal) => canal.code !== CURINGA && canal.escutar).map((canal) => canal.code),
+    );
+    const curinga = lista.find((canal) => canal.code === CURINGA);
+    if (curinga?.escutar)
+      for (const sala of salas())
+        if (sala.tipo === "texto") codigos.add(sala.code);
+    return [...codigos];
+  }
+
+  /** (Re)inscreve a conexão nos canais que ela pode ler. */
+  function inscreverNosCanais(estado) {
+    if (!chat) return [];
+    return chat.observar(estado.socket, canaisParaOuvir(estado));
   }
 
   /** O socket que o chat e as salas enxergam: nome, perfil sintético e `send`. */
@@ -157,7 +184,7 @@ export function criarGateway({
     }
     if (!estado.intents.includes("MESSAGES")) return;
     if (mensagem.type === "chat:mensagem") {
-      const canal = sala && estado.canais.get(sala);
+      const canal = sala ? canalDoBot(estado.bot, sala) : null;
       // `escutar` é o filtro duro: fora dele o bot nem sabe que a sala existe.
       if (!canal || !canal.escutar) return;
       const item = mensagem.mensagem ?? {};
@@ -188,7 +215,7 @@ export function criarGateway({
       return;
     }
     if (mensagem.type === "chat:excluida") {
-      const canal = sala && estado.canais.get(sala);
+      const canal = sala ? canalDoBot(estado.bot, sala) : null;
       if (!canal || !canal.escutar) return;
       enviar(estado, 0, "message.deleted", {
         id: mensagem.mensagem?.id,
@@ -197,7 +224,7 @@ export function criarGateway({
       return;
     }
     if (mensagem.type === "chat:removidas") {
-      const canal = sala && estado.canais.get(sala);
+      const canal = sala ? canalDoBot(estado.bot, sala) : null;
       if (!canal || !canal.escutar) return;
       for (const id of mensagem.ids ?? [])
         enviar(estado, 0, "message.deleted", { id, sala });
@@ -262,14 +289,7 @@ export function criarGateway({
     porBot.set(bot.id, dono);
 
     // Ouve os canais liberados; o chat decide quais existem e dão acesso.
-    const ouvindo = chat
-      ? chat.observar(
-          estado.socket,
-          [...estado.canais.values()]
-            .filter((canal) => canal.escutar)
-            .map((canal) => canal.code),
-        )
-      : [];
+    const ouvindo = inscreverNosCanais(estado);
 
     enviar(estado, 0, "ready", {
       bot: { id: bot.id, usuario: bot.usuario, exibicao: bot.exibicao },
@@ -548,6 +568,18 @@ export function criarGateway({
     /** O socket virtual do bot (id do membro), para sinalização e afins. */
     socketDe(memberId) {
       return porSocket.get(String(memberId))?.socket ?? null;
+    },
+
+    /**
+     * Nasceu uma sala de texto: quem tem o curinga passa a ouvi-la. Sem isso, o
+     * "todos os canais" valeria só para as salas que existiam na conexão.
+     */
+    aoSalaCriada(_codigo, tipo) {
+      if (tipo !== "texto") return;
+      for (const estado of estados) {
+        if (!estado.bot || !temCuringaDeTexto(estado.bot)) continue;
+        inscreverNosCanais(estado);
+      }
     },
 
     /** Comandos anunciados por um bot conectado (vazio se ele não está). */
