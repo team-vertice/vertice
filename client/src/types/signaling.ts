@@ -26,6 +26,8 @@ export interface ParticipanteDaLista {
   deafened: boolean;
   /** Cargo mais alto, só para a etiqueta; nulo em servidor local/convidado. */
   cargo?: CargoResumido | null;
+  /** É um bot (server/bots/): mostra o selo BOT. */
+  bot?: boolean;
 }
 
 export interface SalaResumo {
@@ -98,6 +100,24 @@ export interface PessoaDoCanal {
   cargo?: CargoResumido | null;
   online: boolean;
   visitante?: boolean;
+  /** É um bot (server/bots/), não uma pessoa: a lista mostra o selo BOT. */
+  bot?: boolean;
+}
+
+/** Comando que um bot anunciou — o autocompletar do compositor usa isto. */
+export interface ComandoDeBot {
+  nome: string;
+  descricao?: string;
+}
+
+/** Um bot que escreve no canal, com o prefixo e o que ele anuncia. */
+export interface BotComComandos {
+  id: string;
+  usuario: string;
+  exibicao?: string;
+  /** Prefixo do canal (`!`); `null` = canal sem prefixo, sem autocompletar. */
+  prefixo: string | null;
+  comandos: ComandoDeBot[];
 }
 
 export interface PeerRemoto {
@@ -108,6 +128,8 @@ export interface PeerRemoto {
   screenSharing: boolean;
   deafened?: boolean;
   cargo?: CargoResumido | null;
+  /** É um bot (server/bots/): mostra o selo BOT. */
+  bot?: boolean;
 }
 
 export type SinalWebRTC =
@@ -201,6 +223,12 @@ export type MensagemDoServidor =
       erro?: string;
     }
   | {
+      type: "sala:comandos";
+      code: string;
+      /** Bots que escrevem no canal e estão conectados agora. */
+      bots: BotComComandos[];
+    }
+  | {
       type: "sala:grupos";
       /** `null` = o servidor ainda não tem grupos; o cliente monta o padrão. */
       layout: LayoutDasSalas | null;
@@ -276,6 +304,7 @@ export type MensagemDoCliente =
   | { type: "sala:apagar"; code: string }
   | { type: "sala:abrir"; code: string; password?: string }
   | { type: "sala:pessoas"; code: string }
+  | { type: "sala:comandos"; code: string }
   | { type: "sala:grupos" }
   | { type: "sala:grupos:salvar"; layout: LayoutDasSalas }
   | {
