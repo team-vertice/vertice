@@ -70,6 +70,12 @@ export const PAGINA = `<!doctype html>
   <section id="bots-aba" hidden>
     <p style="color:var(--muted);font-size:12px;margin-top:0">Um bot é um programa seu (o SDK <code>@vertice/bot-sdk</code> cuida do gateway). Ele não é uma conta: não entra na gestão de membros, não recebe cargo e só vê os canais marcados aqui. O token aparece <strong>uma vez</strong>; quem perdeu, gira de novo.</p>
     <div id="bots-aviso" style="min-height:18px;margin-bottom:8px"></div>
+    <p style="margin:0 0 10px;font-size:12px">
+      Contrato para o SDK:
+      <a href="/api/bots/docs" target="_blank" rel="noopener" style="color:var(--lime)">referência</a> ·
+      <a href="/api/bots/openapi.json" download style="color:var(--lime)">openapi.json</a> ·
+      <a href="/api/bots/asyncapi.json" download style="color:var(--lime)">asyncapi.json</a>
+    </p>
     <table>
       <thead><tr><th>Bot</th><th>Login</th><th>Texto</th><th>Voz</th><th>Intents</th><th>Último uso</th><th></th></tr></thead>
       <tbody id="bots-lista"></tbody>
