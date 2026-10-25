@@ -591,6 +591,21 @@ qualquer jeito. Se a mensagem tem prefixo *e* menção vêm os dois, com o mesmo
 `id` — o SDK documenta `mention` como aviso, não como segunda mensagem. O bot é
 filtrado das próprias menções para não se chamar em laço.
 
+**Contrato publicado (OpenAPI + AsyncAPI).** O contrato dos bots existe em duas
+formas: `bots/README.md` (leitura humana) e os documentos de máquina em
+`bots/especificacao/` — OpenAPI 3.1 para o HTTP (`openapi.js` + `caminhos.js`) e
+AsyncAPI 3.0 para o gateway (`asyncapi.js`), com os schemas separados. O
+painel administrativo serve os três em `GET /api/bots/docs`, `/openapi.json` e
+`/asyncapi.json` **na porta dele** (Basic auth; não é rota da API do bot, então
+não aparece no OpenAPI nem no servidor principal), e a aba **Bots** tem os links.
+Os `.json` versionados são gerados por `npm run spec:bots`. O que mantém o SDK honesto é
+`contrato-api.test.js`: ele lê o fonte do gateway e compara com o documento
+(eventos via `enviar(estado, 0, "…")`, ações via `tipo === "…"`, códigos de
+fechamento via `FECHAMENTOS`), confere que toda rota da matriz de políticas está
+publicada e que nenhum `$ref` aponta para o vazio. Mudar o gateway sem atualizar
+a especificação quebra a suíte — de propósito. A página `/api/bots/docs` é HTML
+autossuficiente (sem CDN), no mesmo estilo do painel.
+
 **Curinga de canais (`*`).** No painel, “todos os canais de texto” e “todos os
 canais de voz” salvam `{ code: "*" }` / `"*"` na lista. O contrato resolve isso
 em `canalDoBot` (o explícito vence o curinga), `canalParaOuvir`/`canalParaFalar`

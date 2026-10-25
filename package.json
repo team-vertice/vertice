@@ -60,6 +60,7 @@
     "build:windows": "node scripts/build-windows.mjs",
     "build:dir": "npm run build:client && npm run build:process-loopback && electron-builder --dir",
     "build:server": "node scripts/build-server.mjs",
+    "spec:bots": "node scripts/exportar-contrato-bots.mjs",
     "build:docker": "docker build -t vertice-server ."
   },
   "dependencies": {
