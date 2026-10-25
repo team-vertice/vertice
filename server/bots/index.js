@@ -10,7 +10,7 @@ import { join } from "node:path";
 import { abrirBanco } from "../chat/banco.js";
 import { criarJwt } from "../contas/jwt.js";
 import { criarRotas } from "./api.js";
-import { perfilDoBot } from "./contrato.js";
+import { canalParaFalar, perfilDoBot } from "./contrato.js";
 import { criarGateway } from "./gateway.js";
 import { migracoes } from "./migracoes.js";
 import { criarRepositorio } from "./repositorio.js";
@@ -26,6 +26,7 @@ import { criarServicoDeBots } from "./servico.js";
  * @param {object|null} [opcoes.chat]      módulo do chat (o bot lê e escreve por ele)
  * @param {object|null} [opcoes.voz]        porta da voz: entrar, sair, enviarPara
  * @param {(code: string) => object|null} [opcoes.resolverSala]
+ * @param {() => object[]} [opcoes.salas]  salas existentes (expande o curinga `*`)
  * @param {() => Promise<object[]>} [opcoes.iceServers]
  * @param {Function} [opcoes.registro]
  * @param {() => number} [opcoes.agora]
@@ -39,6 +40,7 @@ export async function criarBots({
   chat = null,
   voz = null,
   resolverSala = () => null,
+  salas = () => [],
   iceServers = async () => [],
   registro = { info() {}, aviso() {}, erro() {} },
   agora = Date.now,
@@ -76,8 +78,8 @@ export async function criarBots({
     },
   });
 
-  const rotas = criarRotas({ servico, chat, iceServers, registro });
-  const gateway = criarGateway({ servico, chat, voz, iceServers, registro, agora });
+  const rotas = criarRotas({ servico, chat, salas, iceServers, registro });
+  const gateway = criarGateway({ servico, chat, voz, salas, iceServers, registro, agora });
   // Girar token, revogar ou desativar derruba a conexão aberta do bot.
   servico.aoEncerrarSessao((botId) => gateway.derrubar(botId));
 
@@ -106,9 +108,7 @@ export async function criarBots({
       if (!code) return [];
       const saida = [];
       for (const bot of await repositorio.ativos()) {
-        const canal = (bot.canaisTexto ?? []).find(
-          (item) => item.code === code && item.falar,
-        );
+        const canal = canalParaFalar(bot, code);
         if (!canal) continue;
         const comandos = gateway.comandosDe(bot.id);
         if (!comandos.length) continue;
@@ -123,6 +123,9 @@ export async function criarBots({
       }
       return saida;
     },
+
+    /** Sala de texto nova: quem tem o curinga passa a ouvi-la. */
+    aoSalaCriada: (codigo, tipo) => gateway.aoSalaCriada(codigo, tipo),
 
     /** Socket virtual do bot dentro da sala (para o relay de sinalização). */
     socketDe: (memberId) => gateway.socketDe(memberId),
