@@ -8,6 +8,28 @@ import { pode } from "./cargos.js";
 
 export const ROTAS_HTTP = [
   { metodo: "GET", padrao: /^\/api\/downloads$/, acesso: "publico" },
+  // Bots: o token do bot (`Authorization: Bot vtb_…`) vale como credencial. A
+  // sessão curta é o que o SDK usa depois do primeiro par.
+  { metodo: "GET", padrao: /^\/api\/bots\/gateway$/, acesso: "bot" },
+  { metodo: "POST", padrao: /^\/api\/bots\/session$/, acesso: "bot" },
+  { metodo: "GET", padrao: /^\/api\/bots\/me$/, acesso: "bot" },
+  {
+    metodo: "GET",
+    padrao: /^\/api\/bots\/channels\/[A-Za-z0-9_-]{1,8}\/messages$/,
+    acesso: "bot",
+  },
+  {
+    metodo: "POST",
+    padrao: /^\/api\/bots\/channels\/[A-Za-z0-9_-]{1,8}\/messages$/,
+    acesso: "bot",
+  },
+  { metodo: "DELETE", padrao: /^\/api\/bots\/messages\/[\w-]+$/, acesso: "bot" },
+  // Webhook: o segredo na URL é a credencial (não há header de bot aqui).
+  {
+    metodo: "POST",
+    padrao: /^\/api\/bots\/webhook\/[A-Za-z0-9_-]{20,}$/,
+    acesso: "publico",
+  },
   { metodo: "POST", padrao: /^\/chat\/arquivos$/, acesso: "jwt" },
   { metodo: "GET", padrao: /^\/chat\/arquivos\/[^/]+$/, acesso: "assinatura" },
   { metodo: "POST", padrao: /^\/efeitos$/, acesso: "jwt" },
@@ -24,11 +46,16 @@ export const ROTAS_HTTP = [
 export function politicaHttp(metodo, pathname) {
   if (
     pathname === "/api" ||
-    (pathname.startsWith("/api/") && pathname !== "/api/downloads")
+    (pathname.startsWith("/api/") &&
+      pathname !== "/api/downloads" &&
+      !pathname.startsWith("/api/bots/"))
   )
     return { acesso: "inexistente" };
   for (const rota of ROTAS_HTTP)
     if (rota.metodo === metodo && rota.padrao.test(pathname)) return rota;
+  // Prefixo nosso, caminho desconhecido: quem responde 404 é o módulo (ele
+  // conhece as rotas de verdade).
+  if (pathname.startsWith("/api/bots/")) return { acesso: "modulo" };
   if (pathname.startsWith("/chat/") || pathname.startsWith("/efeitos"))
     return { acesso: "modulo" };
   return { acesso: "publico" };
@@ -61,6 +88,8 @@ export const MENSAGENS = {
   "join-room": { acesso: "autenticado" },
   "leave-room": { acesso: "autenticado" },
   presence: { acesso: "autenticado" },
+  // Comandos dos bots do canal: só quem vê a sala pergunta (checado no server).
+  "sala:comandos": { acesso: "autenticado" },
   signal: { acesso: "autenticado" },
   shake: { acesso: "autenticado" },
 
