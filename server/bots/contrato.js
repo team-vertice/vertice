@@ -14,6 +14,8 @@ export const PREFIXO_MAXIMO = 4;
 export const COMANDOS_MAXIMOS = 25;
 export const DESCRICAO_MAXIMA = 80;
 export const CANAIS_MAXIMOS = 20;
+/** Curinga de canal: libera todos os canais daquele tipo (inclusive os novos). */
+export const CURINGA = "*";
 export const NOME_MAXIMO = 40;
 export const EXIBICAO_MAXIMA = 20;
 export const USUARIO_MAXIMO = 20;
@@ -67,9 +69,19 @@ export function limparPrefixo(bruto) {
   return prefixo || null;
 }
 
-/** Um canal de texto da configuração: escutar, falar e prefixo próprios. */
+/** `*` ou um código de sala válido. */
+const codigoOuCuringa = (bruto) => {
+  const texto = String(bruto ?? "").trim();
+  return texto === CURINGA ? CURINGA : limparCodigo(texto);
+};
+
+/**
+ * Um canal de texto da configuração: escutar, falar e prefixo próprios.
+ * `code: "*"` é o curinga: vale para todo canal de texto, inclusive os que
+ * ainda não existem.
+ */
 export function canalDeTexto(bruto) {
-  const code = limparCodigo(bruto?.code);
+  const code = codigoOuCuringa(bruto?.code);
   if (!code) return null;
   return {
     code,
@@ -92,12 +104,16 @@ export function canaisDeTexto(bruto) {
   return canais;
 }
 
-/** Canais de voz permitidos: só o código, sem escutar/falar. */
+/** Canais de voz permitidos: só o código (ou o curinga `*`), sem escutar/falar. */
 export function canaisDeVoz(bruto) {
   const vistos = new Set();
   const canais = [];
   for (const item of Array.isArray(bruto) ? bruto : []) {
-    const code = limparCodigo(typeof item === "string" ? item : item?.code);
+    const brutoCode = typeof item === "string" ? item : item?.code;
+    const code =
+      String(brutoCode ?? "").trim() === CURINGA
+        ? CURINGA
+        : limparCodigo(brutoCode);
     if (!code || vistos.has(code)) continue;
     vistos.add(code);
     canais.push(code);
@@ -112,30 +128,45 @@ export function limparIntents(bruto) {
   return limpos.length ? limpos : [...INTENTS_PADRAO];
 }
 
-/** O canal de texto do bot, quando ele existe e está liberado para ouvir. */
-export function canalParaOuvir(bot, code) {
+/**
+ * O canal de texto que vale para esta sala: o explícito vence o curinga. É o
+ * que carrega `escutar`, `falar` e o prefixo do canal.
+ */
+export function canalDoBot(bot, code) {
   const alvo = limparCodigo(code);
   if (!alvo) return null;
+  const lista = bot?.canaisTexto ?? [];
   return (
-    (bot?.canaisTexto ?? []).find(
-      (canal) => canal.code === alvo && canal.escutar,
-    ) ?? null
+    lista.find((canal) => canal.code === alvo) ??
+    lista.find((canal) => canal.code === CURINGA) ??
+    null
   );
+}
+
+/** O canal de texto do bot, quando está liberado para ouvir. */
+export function canalParaOuvir(bot, code) {
+  const canal = canalDoBot(bot, code);
+  return canal?.escutar ? canal : null;
 }
 
 export function canalParaFalar(bot, code) {
-  const alvo = limparCodigo(code);
-  if (!alvo) return null;
-  return (
-    (bot?.canaisTexto ?? []).find(
-      (canal) => canal.code === alvo && canal.falar,
-    ) ?? null
-  );
+  const canal = canalDoBot(bot, code);
+  return canal?.falar ? canal : null;
 }
+
+/** O bot liberou **todos** os canais de texto? */
+export const temCuringaDeTexto = (bot) =>
+  (bot?.canaisTexto ?? []).some((canal) => canal.code === CURINGA);
+
+/** O bot liberou **todos** os canais de voz? */
+export const temCuringaDeVoz = (bot) =>
+  (bot?.canaisVoz ?? []).includes(CURINGA);
 
 export const podeEntrarNaVoz = (bot, code) => {
   const alvo = limparCodigo(code);
-  return Boolean(alvo && (bot?.canaisVoz ?? []).includes(alvo));
+  if (!alvo) return false;
+  const lista = bot?.canaisVoz ?? [];
+  return lista.includes(alvo) || lista.includes(CURINGA);
 };
 
 export const temIntent = (bot, intent) => (bot?.intents ?? []).includes(intent);

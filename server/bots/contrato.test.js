@@ -4,7 +4,11 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import {
+  CURINGA,
   botPublico,
+  canalDoBot,
+  temCuringaDeTexto,
+  temCuringaDeVoz,
   mencionaNome,
   mencionaOBot,
   canalParaFalar,
@@ -120,6 +124,58 @@ describe("canais do bot", () => {
     assert.equal(passaPeloPrefixo({ prefixo: "!" }, "!toca x"), true);
     assert.equal(passaPeloPrefixo({ prefixo: "!" }, "  !toca x"), true);
     assert.equal(passaPeloPrefixo({ prefixo: "!" }, "toca x"), false);
+  });
+});
+
+describe("todos os canais (curinga)", () => {
+  it("aceita `*` nos canais de texto e de voz", () => {
+    assert.deepEqual(canaisDeTexto([{ code: "*", prefixo: "!" }]), [
+      { code: CURINGA, escutar: true, falar: true, prefixo: "!" },
+    ]);
+    assert.deepEqual(canaisDeVoz(["*"]), [CURINGA]);
+    assert.equal(temCuringaDeTexto({ canaisTexto: canaisDeTexto(["*"]) }), true);
+    assert.equal(temCuringaDeVoz({ canaisVoz: canaisDeVoz(["*"]) }), true);
+    assert.equal(temCuringaDeTexto({ canaisTexto: canaisDeTexto(["MURAL"]) }), false);
+  });
+
+  it("vale para qualquer sala, inclusive as que ainda não existem", () => {
+    const bot = {
+      canaisTexto: canaisDeTexto([{ code: "*" }]),
+      canaisVoz: canaisDeVoz(["*"]),
+    };
+    assert.ok(canalDoBot(bot, "MURAL"));
+    assert.ok(canalDoBot(bot, "SALANOVA"));
+    assert.ok(canalParaOuvir(bot, "SALANOVA"));
+    assert.ok(canalParaFalar(bot, "SALANOVA"));
+    assert.equal(podeEntrarNaVoz(bot, "QUALQUER"), true);
+  });
+
+  it("o canal explícito vence o curinga", () => {
+    const bot = {
+      canaisTexto: canaisDeTexto([
+        { code: "MURAL", falar: false, prefixo: "?" },
+        { code: "*", prefixo: "!" },
+      ]),
+    };
+    assert.equal(canalParaFalar(bot, "MURAL"), null, "MURAL é só de leitura");
+    assert.equal(canalParaOuvir(bot, "MURAL").prefixo, "?");
+    // Fora do MURAL, o curinga vale com o prefixo dele.
+    assert.equal(canalParaFalar(bot, "OUTRA").prefixo, "!");
+  });
+
+  it("curinga com `falar: false` não fala em canal nenhum", () => {
+    const bot = { canaisTexto: canaisDeTexto([{ code: "*", falar: false }]) };
+    assert.ok(canalParaOuvir(bot, "MURAL"));
+    assert.equal(canalParaFalar(bot, "MURAL"), null);
+  });
+
+  it("sem curinga, sala fora da lista continua fora", () => {
+    const bot = {
+      canaisTexto: canaisDeTexto(["MURAL"]),
+      canaisVoz: canaisDeVoz(["PATIO"]),
+    };
+    assert.equal(canalDoBot(bot, "OUTRA"), null);
+    assert.equal(podeEntrarNaVoz(bot, "VARANDA"), false);
   });
 });
 
