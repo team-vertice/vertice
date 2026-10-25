@@ -150,3 +150,38 @@ describe("painel administrativo", () => {
     assert.equal((await pedir("/nao-existe")).status, 404);
   });
 });
+
+describe("contrato dos bots na porta do painel", () => {
+  it("serve a referência e os dois contratos, com a senha do painel", async () => {
+    const { pedir } = await subir();
+
+    const docs = await pedir("/api/bots/docs");
+    assert.equal(docs.status, 200);
+    assert.match(docs.headers.get("content-type"), /text\/html/);
+    const html = await docs.text();
+    assert.match(html, /contrato dos bots/);
+    // Autossuficiente: nada de script ou estilo de fora (o painel também não).
+    assert.equal(/https?:\/\/[^"']+\.(js|css)/.test(html), false);
+
+    const openapi = await pedir("/api/bots/openapi.json");
+    assert.equal(openapi.status, 200);
+    const spec = await openapi.json();
+    assert.equal(spec.openapi, "3.1.0");
+    assert.equal(spec.info.version, "2026-10");
+    assert.ok(spec.paths["/api/bots/channels/{code}/messages"]);
+    // A documentação não é rota da API do bot: não aparece no contrato.
+    assert.equal(spec.paths["/api/bots/docs"], undefined);
+
+    const asyncapi = await pedir("/api/bots/asyncapi.json");
+    assert.equal(asyncapi.status, 200);
+    assert.ok((await asyncapi.json()).components.messages.messageCreated);
+  });
+
+  it("sem a senha do painel, nada de contrato", async () => {
+    const { base } = await subir();
+    for (const caminho of ["/api/bots/docs", "/api/bots/openapi.json", "/api/bots/asyncapi.json"]) {
+      const resposta = await fetch(base + caminho);
+      assert.equal(resposta.status, 401, caminho);
+    }
+  });
+});
