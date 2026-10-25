@@ -88,7 +88,9 @@ export const PAGINA = `<!doctype html>
         <label style="flex-direction:row;align-items:center;gap:4px"><input type="checkbox" class="b-intent" value="PRESENCE"> presença</label>
       </div>
       <div><span style="color:var(--muted);font-size:12px">Canais de texto:</span> <span id="b-texto" style="font-size:12px"></span></div>
+      <div style="margin-top:4px"><label style="flex-direction:row;align-items:center;gap:4px;color:var(--lime);font-size:12px"><input type="checkbox" id="b-texto-todos"> todos os canais de texto (inclusive os criados depois)</label></div>
       <div style="margin-top:6px"><span style="color:var(--muted);font-size:12px">Canais de voz:</span> <span id="b-voz" style="font-size:12px"></span></div>
+      <div style="margin-top:4px"><label style="flex-direction:row;align-items:center;gap:4px;color:var(--lime);font-size:12px"><input type="checkbox" id="b-voz-todos"> todos os canais de voz (inclusive os criados depois)</label></div>
       <div style="margin-top:12px"><button class="acao" id="b-criar">Criar bot</button></div>
       <div id="b-saida" style="margin-top:10px"></div>
     </fieldset>
@@ -205,6 +207,23 @@ export const PAGINA = `<!doctype html>
     }
   };
   const escolhidos = (caixa) => [...caixa.querySelectorAll("input:checked")].map((i) => i.value);
+  /** "Todos": desliga os individuais (o asterisco já cobre) e desabilita a lista. */
+  const ligarTodos = (idCaixa, idTodos) => {
+    $(idTodos).onchange = () => {
+      const todos = $(idTodos).checked;
+      const caixa = $(idCaixa);
+      caixa.style.opacity = todos ? "0.45" : "";
+      for (const entrada of caixa.querySelectorAll("input")) {
+        entrada.disabled = todos;
+        if (todos) entrada.checked = false;
+      }
+    };
+  };
+  ligarTodos("b-texto", "b-texto-todos");
+  ligarTodos("b-voz", "b-voz-todos");
+  /** Canais para enviar: o asterisco quando "todos" está marcado. */
+  const canaisEscolhidos = (idCaixa, idTodos) =>
+    $(idTodos).checked ? ["*"] : escolhidos($(idCaixa));
   let salasDoPainel = [];
   let botsDoPainel = [];
 
@@ -229,8 +248,8 @@ export const PAGINA = `<!doctype html>
       const celula = (texto, classe) => { const td = document.createElement("td"); td.textContent = texto; if (classe) td.className = classe; tr.append(td); };
       celula(bot.exibicao + (bot.desativadoEm ? " (desativado)" : ""));
       celula("@" + bot.usuario);
-      celula(bot.canaisTexto.map((c) => c.code + (c.escutar ? "" : " (só falar)") + (c.falar ? "" : " (só ouvir)") + (c.prefixo ? " " + c.prefixo : "")).join(", ") || "—");
-      celula(bot.canaisVoz.join(", ") || "—");
+      celula(bot.canaisTexto.map((c) => (c.code === "*" ? "todos" : c.code) + (c.escutar ? "" : " (só falar)") + (c.falar ? "" : " (só ouvir)") + (c.prefixo ? " " + c.prefixo : "")).join(", ") || "—");
+      celula(bot.canaisVoz.map((code) => (code === "*" ? "todos" : code)).join(", ") || "—");
       celula(bot.intents.join(", "));
       celula(bot.ultimoUsoEm ? new Date(bot.ultimoUsoEm).toLocaleString("pt-BR") : "nunca");
       const td = document.createElement("td");
@@ -308,10 +327,10 @@ export const PAGINA = `<!doctype html>
 
   $("b-criar").onclick = async () => {
     const intents = [...document.querySelectorAll(".b-intent:checked")].map((i) => i.value);
-    const canaisTexto = escolhidos($("b-texto")).map((code) => ({ code, escutar: true, falar: true, prefixo: $("b-prefixo").value.trim() || null }));
+    const canaisTexto = canaisEscolhidos("b-texto", "b-texto-todos").map((code) => ({ code, escutar: true, falar: true, prefixo: $("b-prefixo").value.trim() || null }));
     const corpo = {
       nome: $("b-nome").value, exibicao: $("b-exibicao").value, usuario: $("b-usuario").value,
-      prefixo: $("b-prefixo").value, intents, canaisTexto, canaisVoz: escolhidos($("b-voz")),
+      prefixo: $("b-prefixo").value, intents, canaisTexto, canaisVoz: canaisEscolhidos("b-voz", "b-voz-todos"),
     };
     const resposta = await fetch("/api/bots", { method: "POST", headers: { "Content-Type": "application/json", ...CABECALHO }, body: JSON.stringify(corpo) });
     const dados = await resposta.json();
