@@ -203,6 +203,12 @@ export function criarGateway({
         autor: item.autor,
         autorId: item.autorId ?? null,
         autorBot: Boolean(item.autorBot),
+        // Onde quem escreveu está na voz agora (null = fora). Sem isso, o bot
+        // teria de perguntar antes de responder "entro na sua sala".
+        autorVoz: voz?.ondeEsta?.({
+          contaId: item.autorId ?? null,
+          nome: item.autor ?? null,
+        }) ?? null,
         tipo: item.tipo,
         texto: item.texto ?? null,
         criadaEm: item.criadaEm,
