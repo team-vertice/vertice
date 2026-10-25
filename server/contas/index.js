@@ -53,8 +53,11 @@ const TIPOS_DE_CONTA = new Set([
  * Segredo do JWT. Com Postgres, exigir a variável é o comportamento seguro:
  * gerar um segredo por instância quebraria um deploy com mais de um processo.
  * Em SQLite (desenvolvimento), gera e guarda em dados/jwt.segredo (0600).
+ *
+ * Exportado porque os bots assinam sessões com o mesmo segredo — e com Postgres
+ * a mesma exigência vale para eles.
  */
-async function resolverSegredo({ segredo, dados, databaseUrl }) {
+export async function resolverSegredo({ segredo, dados, databaseUrl }) {
   if (segredo) {
     if (String(segredo).length < 32)
       throw new Error("VERTICE_JWT_SEGREDO precisa ter 32 caracteres ou mais.");
