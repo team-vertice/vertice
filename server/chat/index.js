@@ -10,8 +10,9 @@
 //   salaProtegida(codigo)   → a sala tem senha? (salas com senha não se espia)
 import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
-import { criarArmazenamentoEmDisco } from "./armazenamento.js";
+import { ArquivoGrandeDemais, criarArmazenamentoEmDisco } from "./armazenamento.js";
 import { criarArmazenamentoS3 } from "./armazenamento-s3.js";
+import { nomeSeguro, tipoDoArquivo } from "./http.js";
 import { criarAssinador } from "./assinatura.js";
 import { abrirBanco } from "./banco.js";
 import { criarRotasDeArquivo } from "./http.js";
@@ -121,6 +122,53 @@ export async function criarChat({
     /** Abre a leitura de uma sala de texto (a senha já foi conferida). */
     abrirLeitura: (socket, codigo) =>
       servico.espiar(socket, codigo, { senhaConferida: true }),
+
+    // ---- ganchos dos bots (server/bots/): ler vários canais, escrever num
+    // canal escolhido e receber o histórico sem entrar na sala. O bot passa um
+    // socket virtual com `name` e `conta` sintética; nada aqui sabe disso.
+    observar: (socket, codigos) => servico.observar(socket, codigos),
+    pararDeObservar: (socket) => servico.pararDeObservar(socket),
+    enviarTextoEm: (socket, codigo, texto) =>
+      servico.enviarTextoEm(socket, codigo, texto),
+    historicoDe: (socket, codigo, opcoes) =>
+      servico.historicoDe(socket, codigo, opcoes),
+    apagarEm: (socket, codigo, id) => servico.apagarEm(socket, codigo, id),
+
+    /**
+     * Áudio (ou qualquer arquivo) publicado num canal por código — é assim que
+     * o bot manda uma mensagem de voz. O corpo chega cru (`fluxo`), como no
+     * upload do chat: nada de multipart e nada de segurar o arquivo na memória.
+     * Devolve `{ mensagem }` ou `{ erro, status }`.
+     */
+    async enviarArquivoEm(socket, codigo, { fluxo, nome, mime, tipo = "arquivo" }) {
+      const sala = String(codigo ?? "").toUpperCase().slice(0, 8);
+      if (!sala || !salas.salasExistentes().includes(sala))
+        return { erro: "Sala não encontrada.", status: 404 };
+      if (!servico.podeConversarEm(socket, sala))
+        return { erro: "O bot não pode enviar arquivos nesta sala.", status: 403 };
+      let gravado;
+      try {
+        gravado = await armazenamento.salvar(fluxo, maxMb * 1024 * 1024);
+      } catch (erro) {
+        if (erro instanceof ArquivoGrandeDemais)
+          return { erro: `Arquivo maior que ${maxMb} MB.`, status: 413 };
+        throw erro;
+      }
+      const nomeLimpo = nomeSeguro(nome || "arquivo");
+      const mensagem = await servico.publicarArquivoEm(socket, sala, {
+        arquivoId: gravado.id,
+        nome: nomeLimpo,
+        mime: tipoDoArquivo(mime, nomeLimpo),
+        tamanho: gravado.tamanho,
+        tipo: tipo === "voz" ? "voz" : "arquivo",
+      });
+      // Permissão tirada no meio do envio: o arquivo não fica órfão nem vaza.
+      if (!mensagem) {
+        await armazenamento.apagar(gravado.id);
+        return { erro: "O bot não pode enviar arquivos nesta sala.", status: 403 };
+      }
+      return { mensagem };
+    },
 
     /**
      * O socket entrou numa sala: a leitura de fora termina. Sem isso, a sala
