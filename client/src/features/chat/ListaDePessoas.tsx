@@ -30,6 +30,11 @@ function Pessoa({ code, pessoa }: { code: string; pessoa: PessoaDoCanal }) {
           <small className="people-login">@{pessoa.usuario}</small>
         )}
         {pessoa.visitante && <small> visitante</small>}
+        {pessoa.bot && (
+          <small className="people-bot" title="Bot">
+            BOT
+          </small>
+        )}
         <EtiquetaDeCargo cargo={pessoa.dono ? DONO : (pessoa.cargo ?? null)} pequena />
       </span>
       <span className="people-state" data-online={pessoa.online}>
