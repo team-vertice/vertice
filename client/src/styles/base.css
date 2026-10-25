@@ -499,6 +499,19 @@ h1 {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* Selo de bot no palco e na prévia: mesma ideia do chat, em escala menor. */
+.bot-tag {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: rgba(120, 170, 255, 0.16);
+  color: #9dc0ff;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  vertical-align: 1px;
+}
 .participant-state {
   display: block;
   margin-top: 4px;
