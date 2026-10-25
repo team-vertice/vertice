@@ -58,11 +58,14 @@ export function criarServicoDeChat({
   const baldes = new WeakMap();
 
   const paraCliente = (linha) => {
+    // Bot não é conta: a marca vai no item, e o cliente usa isso para o selo.
+    const autorBot = Boolean(linha.autor_bot);
     if (linha.excluida_em)
       return {
         id: linha.id,
         autor: linha.autor,
         autorId: linha.autor_conta ?? null,
+        autorBot,
         criadaEm: linha.criada_em,
         excluidaEm: linha.excluida_em,
       };
@@ -70,6 +73,7 @@ export function criarServicoDeChat({
       id: linha.id,
       autor: linha.autor,
       autorId: linha.autor_conta ?? null,
+      autorBot,
       tipo: linha.tipo,
       texto: linha.texto ?? null,
       criadaEm: linha.criada_em,
@@ -95,10 +99,19 @@ export function criarServicoDeChat({
   // Quem lê o chat de uma sala sem estar nela (só leitura, salas sem senha).
   const espectadores = new Map();
   const espiando = new WeakMap();
+  // Quem recebe o chat de canais por inscrição — é assim que o bot ouve as
+  // salas que o painel liberou. Diferente de `espiando`, são várias salas por
+  // socket e nenhuma delas vira alvo de escrita.
+  const observadores = new Map();
+  const observando = new WeakMap();
 
-  /** Quem recebe o que acontece numa sala: os de dentro e os que só leem. */
+  /** Quem recebe o que acontece numa sala: os de dentro, os que só leem e os inscritos. */
   const destinatarios = (codigo) =>
-    new Set([...salas.membros(codigo), ...(espectadores.get(codigo) ?? [])]);
+    new Set([
+      ...salas.membros(codigo),
+      ...(espectadores.get(codigo) ?? []),
+      ...(observadores.get(codigo) ?? []),
+    ]);
 
   const paraSala = (codigo, mensagem) => {
     for (const quem of destinatarios(codigo)) salas.enviar(quem, mensagem);
@@ -121,6 +134,12 @@ export function criarServicoDeChat({
     espectadores.get(sala)?.delete(socket);
   }
 
+  function pararDeObservar(socket) {
+    for (const sala of observando.get(socket) ?? [])
+      observadores.get(sala)?.delete(socket);
+    observando.delete(socket);
+  }
+
   const recusar = (socket, motivo) =>
     salas.enviar(socket, { type: "chat:erro", message: motivo });
 
@@ -138,13 +157,15 @@ export function criarServicoDeChat({
     return true;
   }
 
-  async function publicar(socket, campos, idLocal) {
+  async function publicar(socket, campos, idLocal, salaDoEnvio = salaDoChat(socket)) {
     const linha = {
       id: randomUUID(),
-      sala: salaDoChat(socket),
+      sala: salaDoEnvio,
       autor: socket.name,
       // A conta dona da mensagem não muda quando o nick muda.
       autor_conta: socket.conta?.id ?? socket.user?.id ?? null,
+      // Bot não tem conta: a marca fica gravada para o selo no cliente.
+      autor_bot: socket.conta?.bot ? 1 : 0,
       criada_em: agora(),
       fixada_em: null,
       fixada_por: null,
@@ -160,6 +181,9 @@ export function criarServicoDeChat({
     for (const quem of destinatarios(linha.sala))
       salas.enviar(quem, {
         type: "chat:mensagem",
+        // A sala vai no envelope: quem ouve por inscrição (o bot) recebe de
+        // vários canais e precisa saber de qual é cada mensagem.
+        sala: linha.sala,
         mensagem,
         // Só quem mandou reconhece o id local, para trocar o "enviando".
         ...(quem === socket && idLocal ? { idLocal } : {}),
@@ -176,6 +200,24 @@ export function criarServicoDeChat({
       }).catch((erro) =>
         console.warn("[chat] aviso de menção falhou:", erro.message),
       );
+    return mensagem;
+  }
+
+  /** Regras de um texto publicado numa sala — as mesmas para a tela e para o bot. */
+  async function enviarTextoNaSala(socket, sala, texto, idLocal) {
+    if (!sala) return recusar(socket, "Entre numa sala para escrever.");
+    if (!podeConversar(socket, sala))
+      return recusar(socket, "Você não pode enviar mensagens nesta sala.");
+    const limpo = typeof texto === "string" ? texto.trim() : "";
+    if (!limpo || limpo.length > MAXIMO_DE_CARACTERES)
+      return recusar(socket, `Mensagens vão de 1 a ${MAXIMO_DE_CARACTERES} caracteres.`);
+    if (!dentroDaRajada(socket))
+      return recusar(socket, "Calma: muitas mensagens seguidas.");
+    const mensagem = await publicar(socket, { tipo: "texto", texto: limpo }, idLocal, sala);
+    // A prévia vem depois, sem segurar a mensagem: buscar uma página leva
+    // tempo, e a conversa não espera.
+    const link = buscarPrevia && linkParaPrevia(limpo);
+    if (link) void anexarPrevia(sala, mensagem.id, link);
     return mensagem;
   }
 
@@ -248,28 +290,69 @@ export function criarServicoDeChat({
     pararDeEspiar,
     salaDoChat,
 
-    /** Socket fechado: não fica na lista de quem recebe. */
-    aoDesconectar: pararDeEspiar,
+    /** Socket fechado: sai da lista de quem recebe (leitura e inscrição). */
+    aoDesconectar(socket) {
+      pararDeEspiar(socket);
+      pararDeObservar(socket);
+    },
 
     async enviarTexto(socket, texto, idLocal) {
-      const sala = salaDoChat(socket);
-      if (!sala) return recusar(socket, "Entre numa sala para escrever.");
-      if (!podeConversar(socket, sala))
-        return recusar(socket, "Você não pode enviar mensagens nesta sala.");
-      const limpo = typeof texto === "string" ? texto.trim() : "";
-      if (!limpo || limpo.length > MAXIMO_DE_CARACTERES)
-        return recusar(socket, `Mensagens vão de 1 a ${MAXIMO_DE_CARACTERES} caracteres.`);
-      if (!dentroDaRajada(socket))
-        return recusar(socket, "Calma: muitas mensagens seguidas.");
-      const mensagem = await publicar(
+      return enviarTextoNaSala(
         socket,
-        { tipo: "texto", texto: limpo },
+        salaDoChat(socket),
+        texto,
         typeof idLocal === "string" ? idLocal.slice(0, 64) : null,
       );
-      // A prévia vem depois, sem segurar a mensagem: buscar uma página leva
-      // tempo, e a conversa não espera.
-      const link = buscarPrevia && linkParaPrevia(limpo);
-      if (link) void anexarPrevia(sala, mensagem.id, link);
+    },
+
+    /**
+     * Escreve num canal escolhido, sem passar por "sala aberta na tela". É o
+     * caminho do bot (`POST /api/bots/channels/:code/messages` e a ação
+     * `mensagem` do gateway): o escopo de canal é conferido por quem chama.
+     */
+    async enviarTextoEm(socket, codigo, texto) {
+      const sala = String(codigo ?? "").toUpperCase().slice(0, 8);
+      if (!sala || !salas.salasExistentes().includes(sala))
+        return recusar(socket, "Sala não encontrada.");
+      return enviarTextoNaSala(socket, sala, texto, null);
+    },
+
+    /**
+     * Inscrição de leitura em vários canais — o bot ouve os canais que o painel
+     * liberou sem entrar em nenhum. Devolve os que existem e são acessíveis.
+     */
+    observar(socket, codigos) {
+      pararDeObservar(socket);
+      const inscritos = new Set();
+      for (const bruto of codigos ?? []) {
+        const sala = String(bruto ?? "").toUpperCase().slice(0, 8);
+        if (!sala || !salas.salasExistentes().includes(sala)) continue;
+        if (!podeAcessar(socket, sala)) continue;
+        inscritos.add(sala);
+        if (!observadores.has(sala)) observadores.set(sala, new Set());
+        observadores.get(sala).add(socket);
+      }
+      observando.set(socket, inscritos);
+      return [...inscritos];
+    },
+
+    pararDeObservar,
+
+    /** Histórico de um canal por código (o bot pede sem entrar na sala). */
+    async historicoDe(socket, codigo, { antesDe = null } = {}) {
+      const sala = String(codigo ?? "").toUpperCase().slice(0, 8);
+      if (!sala || !salas.salasExistentes().includes(sala))
+        return { erro: "Sala não encontrada." };
+      if (!podeAcessar(socket, sala)) return { erro: "Sem acesso a esta sala." };
+      const { linhas, temMais } = await repositorio.listar(sala, {
+        antesDe: Number(antesDe) || null,
+        limite: TAMANHO_DA_PAGINA,
+      });
+      return {
+        sala,
+        mensagens: linhas.reverse().map(paraCliente),
+        temMais,
+      };
     },
 
     /**
@@ -277,8 +360,15 @@ export function criarServicoDeChat({
      * quando a sala não aceita mais mensagens dessa pessoa (permissão mudou
      * no meio do upload): quem chama responde 403 e apaga o arquivo.
      */
-    publicarArquivo(socket, { arquivoId, nome, mime, tamanho, tipo, idLocal }) {
-      const sala = salaDoChat(socket);
+    publicarArquivo(socket, campos) {
+      return this.publicarArquivoEm(socket, salaDoChat(socket), campos);
+    },
+
+    /**
+     * Arquivo (ou áudio de voz) num canal por código — o caminho do bot, que não
+     * tem "sala aberta na tela". A permissão é a mesma da tela.
+     */
+    publicarArquivoEm(socket, sala, { arquivoId, nome, mime, tamanho, tipo, idLocal = null }) {
       if (!sala || !podeConversar(socket, sala)) return null;
       return publicar(
         socket,
@@ -290,8 +380,12 @@ export function criarServicoDeChat({
           arquivo_tamanho: tamanho,
         },
         idLocal,
+        sala,
       );
     },
+
+    /** A mesma pergunta de `podeConversar`, por código (usada antes do upload). */
+    podeConversarEm: (socket, sala) => Boolean(sala) && podeConversar(socket, sala),
 
     /** O HTTP usa isto antes de aceitar o corpo: não vale subir o que será recusado. */
     podeConversar: (socket) => {
@@ -300,13 +394,20 @@ export function criarServicoDeChat({
     },
 
     async excluir(socket, id) {
-      const sala = salaDoChat(socket);
+      return this.apagarEm(socket, salaDoChat(socket), id);
+    },
+
+    /**
+     * Apaga um item de um canal por código — o caminho do bot, que não tem
+     * "sala aberta na tela". A regra de dono é a mesma: conta manda, nome é o
+     * desempate de quem não tem conta (visitante) e das mensagens antigas.
+     */
+    async apagarEm(socket, codigo, id) {
+      const sala = String(codigo ?? "").toUpperCase().slice(0, 8) || null;
       const linha = sala && (await repositorio.obter(String(id ?? "")));
       // Item de outra sala ou já apagado: não confirma que existe.
       if (!linha || linha.sala !== sala || linha.excluida_em)
         return recusar(socket, "Mensagem não encontrada.");
-      // Conta manda; o nome é só o desempate de quem não tem conta (visitante)
-      // e das mensagens antigas, gravadas antes da coluna `autor_conta`.
       const minhaConta = socket.conta?.id ?? socket.user?.id ?? null;
       const minha = linha.autor_conta
         ? linha.autor_conta === minhaConta
@@ -320,8 +421,10 @@ export function criarServicoDeChat({
       if (linha.arquivo_id) await armazenamento.apagar(linha.arquivo_id);
       paraSala(sala, {
         type: "chat:excluida",
+        sala,
         mensagem: paraCliente({ ...linha, excluida_em: excluidaEm }),
       });
+      return { id: linha.id };
     },
 
     async fixar(socket, id, fixar) {
@@ -336,6 +439,7 @@ export function criarServicoDeChat({
       await repositorio.definirFixacao(linha.id, fixadaEm, fixadaPor);
       paraSala(sala, {
         type: "chat:fixacao",
+        sala,
         mensagem: paraCliente({ ...linha, fixada_em: fixadaEm, fixada_por: fixadaPor }),
       });
     },
@@ -348,6 +452,9 @@ export function criarServicoDeChat({
     async aoSalaRemovida(codigo) {
       for (const quem of espectadores.get(codigo) ?? []) espiando.delete(quem);
       espectadores.delete(codigo);
+      for (const quem of observadores.get(codigo) ?? [])
+        observando.get(quem)?.delete(codigo);
+      observadores.delete(codigo);
       await apagarArquivosDe(await repositorio.apagarDaSala(codigo));
     },
 
@@ -358,7 +465,11 @@ export function criarServicoDeChat({
       await apagarArquivosDe(vencidas);
       const porSala = Map.groupBy(vencidas, (linha) => linha.sala);
       for (const [sala, linhas] of porSala)
-        paraSala(sala, { type: "chat:removidas", ids: linhas.map((l) => l.id) });
+        paraSala(sala, {
+          type: "chat:removidas",
+          sala,
+          ids: linhas.map((l) => l.id),
+        });
     },
 
     /**
