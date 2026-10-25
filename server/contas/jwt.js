@@ -8,6 +8,9 @@ import { SignJWT, jwtVerify } from "jose";
 const EMISSOR = "vertice";
 const AUD_ACESSO = "vertice:acesso";
 const AUD_DESAFIO = "vertice:desafio";
+// Sessão de bot: audiência própria, para um token de bot nunca servir como
+// token de pessoa (e vice-versa).
+const AUD_BOT = "vertice:bot";
 const TAMANHO_MINIMO_DO_SEGREDO = 32;
 
 function derivar(segredo, contexto) {
@@ -29,6 +32,7 @@ export function criarJwt({ segredo, agora = Date.now, emissor = EMISSOR }) {
 
   const chaveDeAcesso = derivar(segredo, AUD_ACESSO);
   const chaveDeDesafio = derivar(segredo, AUD_DESAFIO);
+  const chaveDeBot = derivar(segredo, AUD_BOT);
 
   async function assinar({ audiencia, chave, dados, ttlMs }) {
     const agoraEmSegundos = Math.floor(agora() / 1000);
@@ -105,6 +109,27 @@ export function criarJwt({ segredo, agora = Date.now, emissor = EMISSOR }) {
         opcoes(AUD_DESAFIO),
       );
       if (!payload.nonce) throw new Error("desafio sem nonce");
+      return payload;
+    },
+
+    /** Sessão de bot: `sub` é o id do bot e `tv` invalida tudo ao girar o token. */
+    assinarBot({ botId, tv = 0, ttlMs }) {
+      return assinar({
+        audiencia: AUD_BOT,
+        chave: chaveDeBot,
+        ttlMs,
+        dados: { sub: String(botId), papel: "bot", tv: Number(tv) || 0 },
+      });
+    },
+
+    async verificarBot(token) {
+      const { payload } = await jwtVerify(
+        String(token ?? ""),
+        chaveDeBot,
+        opcoes(AUD_BOT),
+      );
+      if (!payload.sub || payload.papel !== "bot")
+        throw new Error("sessão de bot inválida");
       return payload;
     },
   };
