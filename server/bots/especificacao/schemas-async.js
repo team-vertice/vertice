@@ -9,6 +9,22 @@ export const mensagem = {
     autor: { type: "string", example: "Música" },
     autorId: { type: ["string", "null"] },
     autorBot: { type: "boolean" },
+    autorVoz: {
+      oneOf: [
+        {
+          type: "object",
+          required: ["code", "nome"],
+          properties: {
+            code: { type: "string", example: "PATIO" },
+            nome: { type: "string", example: "Pátio" },
+          },
+        },
+        { type: "null" },
+      ],
+      description:
+        "Sala de voz em que quem escreveu está agora (`null` = fora da voz). " +
+        "Vem no evento, não no histórico: é o retrato do momento da mensagem.",
+    },
     tipo: { type: "string", enum: ["texto", "arquivo", "voz"] },
     texto: { type: ["string", "null"] },
     criadaEm: { type: "integer" },
