@@ -5,6 +5,7 @@
 // preflight (contra CSRF com a senha já guardada no navegador).
 import { createHash, timingSafeEqual } from "node:crypto";
 import http from "node:http";
+import { criarRotasDeBots } from "./bots.js";
 import { PAGINA } from "./pagina.js";
 
 const HOSTS_LOCAIS = new Set(["localhost", "127.0.0.1", "::1"]);
@@ -26,14 +27,25 @@ const json = (resposta, status, corpo) => {
  * @param {object} deps
  * @param {ReturnType<import("./registro.js").criarRegistro>} deps.registro
  * @param {ReturnType<import("./instaladores.js").criarInstaladores>} deps.instaladores
+ * @param {object|null} [deps.bots]  módulo de bots (sem ele, a aba avisa que está desligada)
+ * @param {() => object[]} [deps.salas] salas do servidor, para escolher os canais do bot
  * @param {string} deps.senha        obrigatória: sem ela o painel não abre
  * @param {string[]} [deps.hostsPermitidos] além de localhost; "*" aceita qualquer Host
  *   (painel aberto para a rede: a senha é a única barreira)
  */
-export function criarAdmin({ registro, instaladores, senha, usuario = "admin", hostsPermitidos = [] }) {
+export function criarAdmin({
+  registro,
+  instaladores,
+  bots = null,
+  salas = () => [],
+  senha,
+  usuario = "admin",
+  hostsPermitidos = [],
+}) {
   if (!senha) throw new Error("O painel administrativo precisa de uma senha (VERTICE_ADMIN_SENHA).");
   const hosts = new Set([...HOSTS_LOCAIS, ...hostsPermitidos.map((h) => h.toLowerCase())]);
   const conexoes = new Set();
+  const atenderBots = criarRotasDeBots({ bots, salas });
   let servidor = null;
 
   const ipDe = (pedido) => pedido.socket.remoteAddress ?? "?";
@@ -120,6 +132,7 @@ export function criarAdmin({ registro, instaladores, senha, usuario = "admin", h
       });
     }
     if (pedido.method === "GET" && pathname === "/api/logs/ao-vivo") return aoVivo(pedido, resposta);
+    if (await atenderBots(pedido, resposta, url)) return;
     if (pedido.method === "GET" && pathname === "/api/instaladores")
       return json(resposta, 200, { instaladores: await instaladores.listar() });
     if (pedido.method === "POST" && pathname === "/api/instaladores") return enviar(pedido, resposta, url);
