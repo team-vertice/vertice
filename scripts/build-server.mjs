@@ -34,12 +34,13 @@ execFileSync(
     // existe neste pacote.
     "server/server.js",
     "server/package.json",
-    // Módulos vivos importados pelo server.js (chat, efeitos, admin, contas,
-    // configuração e salas). Faltar um deles derruba o pacote na partida com
-    // ERR_MODULE_NOT_FOUND.
+    // Módulos vivos importados pelo server.js (chat, efeitos, admin, bots,
+    // contas, configuração e salas). Faltar um deles derruba o pacote na
+    // partida com ERR_MODULE_NOT_FOUND.
     "server/chat",
     "server/efeitos",
     "server/admin",
+    "server/bots",
     "server/contas",
     "server/config",
     "server/salas",
