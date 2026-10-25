@@ -25,6 +25,7 @@ import { criarServicoDeBots } from "./servico.js";
  * @param {object} [opcoes.contas]         módulo de contas (modo publicado)
  * @param {object|null} [opcoes.chat]      módulo do chat (o bot lê e escreve por ele)
  * @param {object|null} [opcoes.voz]        porta da voz: entrar, sair, enviarPara
+ * @param {(socket: object, codigo: string) => boolean} [opcoes.podeAcessar]
  * @param {(code: string) => object|null} [opcoes.resolverSala]
  * @param {() => object[]} [opcoes.salas]  salas existentes (expande o curinga `*`)
  * @param {() => Promise<object[]>} [opcoes.iceServers]
@@ -39,6 +40,7 @@ export async function criarBots({
   contas = null,
   chat = null,
   voz = null,
+  podeAcessar = () => true,
   resolverSala = () => null,
   salas = () => [],
   iceServers = async () => [],
@@ -79,7 +81,16 @@ export async function criarBots({
   });
 
   const rotas = criarRotas({ servico, chat, salas, iceServers, registro });
-  const gateway = criarGateway({ servico, chat, voz, salas, iceServers, registro, agora });
+  const gateway = criarGateway({
+    servico,
+    chat,
+    voz,
+    podeAcessar,
+    salas,
+    iceServers,
+    registro,
+    agora,
+  });
   // Girar token, revogar ou desativar derruba a conexão aberta do bot.
   servico.aoEncerrarSessao((botId) => gateway.derrubar(botId));
 
