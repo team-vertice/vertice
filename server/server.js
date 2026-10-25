@@ -580,6 +580,9 @@ async function iniciarBots({ dados } = {}) {
       // A voz do bot é mais um par da malha: ele entra na sala como qualquer
       // participante e a sinalização passa pelo servidor.
       voz: portaDaVoz,
+      // O acesso à sala é conferido a cada evento, não só na inscrição: fechar
+      // a sala (ou tirar a exceção) vale na hora.
+      podeAcessar: (socket, codigo) => portaDasSalas.podeAcessar(socket, codigo),
       // Para o curinga `*`: o módulo precisa saber quais canais existem (e ser
       // avisado quando um novo nasce).
       salas: () =>
