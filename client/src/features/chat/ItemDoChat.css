@@ -64,6 +64,18 @@
   color: var(--faint);
   font-size: 11px;
 }
+/* Selo de bot: pequeno e legível, ao lado do nome (como o "APP" do Discord). */
+.chat-bot-tag {
+  flex: none;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: rgba(120, 170, 255, 0.16);
+  color: #9dc0ff;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  line-height: 1.5;
+}
 .chat-image img {
   display: block;
   max-width: 100%;
