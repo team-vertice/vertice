@@ -86,3 +86,22 @@ describe("menção no chat", () => {
     expect(screen.queryByTestId("mencao-no-texto-outro")).toBeNull();
   });
 });
+
+describe("selo de bot", () => {
+  const doBot = (): MensagemDoChat => ({
+    ...mensagem("tocando agora"),
+    autor: "Rádio",
+    autorId: "bot-1",
+    autorBot: true,
+  });
+
+  it("mensagem de bot mostra BOT ao lado do nome", () => {
+    render(<ItemDoChat mensagem={doBot()} />);
+    expect(screen.getByTestId("bot-m1")).toHaveTextContent("BOT");
+  });
+
+  it("mensagem de pessoa não mostra selo", () => {
+    render(<ItemDoChat mensagem={mensagem("oi")} />);
+    expect(screen.queryByTestId("bot-m1")).toBeNull();
+  });
+});
