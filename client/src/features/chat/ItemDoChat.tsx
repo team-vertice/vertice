@@ -106,6 +106,11 @@ export function ItemDoChat({ mensagem }: { mensagem: MensagemDoChat | MensagemEx
     >
       <header>
         <b>{mensagem.autor}</b>
+        {mensagem.autorBot && (
+          <span className="chat-bot-tag" title="Bot" data-testid={`bot-${mensagem.id}`}>
+            BOT
+          </span>
+        )}
         <time dateTime={new Date(mensagem.criadaEm).toISOString()}>
           {formatarHorario(mensagem.criadaEm)}
         </time>
