@@ -218,7 +218,7 @@ asyncapi.components.messages.ready = dispatch("ready", {
 asyncapi.components.messages.messageCreated = dispatch(
   "message.created",
   { $ref: "#/components/schemas/Mensagem" },
-  "Mensagem nova num canal que o bot escuta (respeita o prefixo).",
+  "Mensagem nova num canal que o bot escuta (respeita o prefixo). Traz `autorVoz`: onde quem escreveu está na voz agora.",
 );
 asyncapi.components.messages.messageDeleted = dispatch(
   "message.deleted",
@@ -228,7 +228,7 @@ asyncapi.components.messages.messageDeleted = dispatch(
 asyncapi.components.messages.mention = dispatch(
   "mention",
   { $ref: "#/components/schemas/Mensagem" },
-  "Chamaram o bot com `@`: chega mesmo em canal com prefixo (e junto de `message.created` quando ele também passa no prefixo).",
+  "Chamaram o bot com `@`: chega mesmo em canal com prefixo (e junto de `message.created` quando ele também passa no prefixo). Também traz `autorVoz`.",
 );
 asyncapi.components.messages.erro = dispatch(
   "error",
