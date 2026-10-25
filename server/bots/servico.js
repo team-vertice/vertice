@@ -12,8 +12,11 @@ import {
   limparExibicao,
   limparIntents,
   limparNome,
+  CURINGA,
   limparPrefixo,
   perfilDoBot,
+  temCuringaDeTexto,
+  temCuringaDeVoz,
   segredoDeWebhook,
   tokenNovo,
   usuarioDe,
@@ -347,8 +350,57 @@ export function criarServicoDeBots({
   }
 
   /** Descoberta: tudo o que o SDK precisa para operar este bot. */
-  function descobrir(bot, { origem, iceServers = [] } = {}) {
-    const nomeDoCanal = (code) => resolverSala(code)?.name ?? code;
+  function descobrir(bot, { origem, iceServers = [], salas = [] } = {}) {
+    const nomeDoCanal = (code) =>
+      resolverSala(code)?.name ??
+      salas.find((sala) => sala.code === code)?.name ??
+      code;
+
+    // Com curinga, a descoberta lista os canais que existem **agora** e mantém
+    // o `*` no fim: é ele que vale para as salas criadas depois. Sem isso, o
+    // programa do bot não saberia onde pode falar nem qual prefixo usar.
+    const textoDoCuringa = (bot.canaisTexto ?? []).find(
+      (canal) => canal.code === CURINGA,
+    );
+    const canaisTexto = (bot.canaisTexto ?? []).map((canal) => ({
+      code: canal.code,
+      nome: nomeDoCanal(canal.code),
+      escutar: canal.escutar,
+      falar: canal.falar,
+      prefixo: canal.prefixo ?? null,
+    }));
+    if (temCuringaDeTexto(bot) && textoDoCuringa) {
+      const existentes = salas
+        .filter((sala) => sala.tipo === "texto")
+        .filter((sala) => !canaisTexto.some((canal) => canal.code === sala.code))
+        .map((sala) => ({
+          code: sala.code,
+          nome: sala.name,
+          escutar: textoDoCuringa.escutar,
+          falar: textoDoCuringa.falar,
+          prefixo: textoDoCuringa.prefixo ?? null,
+        }));
+      // Antes do `*`, para o curinga ficar no fim da lista.
+      const posicao = canaisTexto.findIndex((canal) => canal.code === CURINGA);
+      canaisTexto.splice(posicao < 0 ? canaisTexto.length : posicao, 0, ...existentes);
+    }
+
+    const canaisVoz = (bot.canaisVoz ?? []).map((code) => ({
+      code,
+      nome: nomeDoCanal(code),
+    }));
+    if (temCuringaDeVoz(bot)) {
+      const existentes = [];
+      for (const sala of salas) {
+        if (sala.tipo === "texto") continue;
+        if (canaisVoz.some((canal) => canal.code === sala.code)) continue;
+        existentes.push({ code: sala.code, nome: sala.name });
+      }
+      // O curinga fica no fim, como no texto.
+      const posicao = canaisVoz.findIndex((canal) => canal.code === CURINGA);
+      canaisVoz.splice(posicao < 0 ? canaisVoz.length : posicao, 0, ...existentes);
+    }
+
     return {
       contrato: CONTRATO,
       bot: { id: bot.id, usuario: bot.usuario, exibicao: bot.exibicao },
@@ -357,19 +409,7 @@ export function criarServicoDeBots({
         url: `${origem}/bots/gateway`,
         heartbeatMs: 30_000,
       },
-      canais: {
-        texto: (bot.canaisTexto ?? []).map((canal) => ({
-          code: canal.code,
-          nome: nomeDoCanal(canal.code),
-          escutar: canal.escutar,
-          falar: canal.falar,
-          prefixo: canal.prefixo ?? null,
-        })),
-        voz: (bot.canaisVoz ?? []).map((code) => ({
-          code,
-          nome: nomeDoCanal(code),
-        })),
-      },
+      canais: { texto: canaisTexto, voz: canaisVoz },
       intents: [...(bot.intents ?? [])],
       iceServers,
       limites: {

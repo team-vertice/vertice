@@ -218,6 +218,32 @@ describe("descoberta", () => {
     await bots.encerrar();
   });
 
+  it("curinga: a descoberta lista os canais de hoje e mantém o `*`", async () => {
+    const bots = await montar();
+    const { token } = await criarMusica(bots, {
+      canaisTexto: [{ code: "*", prefixo: "!" }],
+      canaisVoz: ["*"],
+    });
+    const descoberta = bots.servico.descobrir(await bots.servico.botDoToken(token), {
+      origem: "ws://localhost:8080",
+      salas: [
+        { code: "MURAL", name: "Mural", tipo: "texto" },
+        { code: "MUSICA", name: "Música", tipo: "voz" },
+      ],
+    });
+    assert.deepEqual(
+      descoberta.canais.texto.map((canal) => canal.code),
+      ["MURAL", "*"],
+      "as salas de hoje entram na frente e o curinga fica no fim",
+    );
+    assert.equal(descoberta.canais.texto[0].prefixo, "!");
+    assert.deepEqual(
+      descoberta.canais.voz.map((canal) => canal.code),
+      ["MUSICA", "*"],
+    );
+    await bots.encerrar();
+  });
+
   it("canal que ainda não existe aparece com o código no lugar do nome", async () => {
     const bots = await montar();
     const { token } = await criarMusica(bots, { canaisVoz: ["NOVA"] });
