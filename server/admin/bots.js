@@ -2,6 +2,7 @@
 // porque mexem com regra de bot: o painel só autentica e o serviço decide.
 // O token em claro aparece **uma vez**: na criação e no giro.
 import { ErroDeBot } from "../bots/servico.js";
+import { PAGINA_DE_DOCS, asyncapi, openapi } from "../bots/especificacao/index.js";
 
 const STATUS = {
   validacao: 400,
@@ -44,6 +45,25 @@ export function criarRotasDeBots({ bots, salas = () => [] }) {
   return async function atenderBots(pedido, resposta, url) {
     const { pathname } = url;
     if (!pathname.startsWith("/api/bots")) return false;
+    // ---- contrato dos bots: fica aqui, na porta do painel, e não exposto no
+    // servidor principal. É GET de leitura; a senha do painel é o suficiente.
+    if (pedido.method === "GET" && pathname === "/api/bots/docs") {
+      resposta.writeHead(200, {
+        "Content-Type": "text/html; charset=utf-8",
+        "Cache-Control": "no-store",
+      });
+      resposta.end(PAGINA_DE_DOCS);
+      return true;
+    }
+    if (pedido.method === "GET" && pathname === "/api/bots/openapi.json") {
+      json(resposta, 200, openapi);
+      return true;
+    }
+    if (pedido.method === "GET" && pathname === "/api/bots/asyncapi.json") {
+      json(resposta, 200, asyncapi);
+      return true;
+    }
+
     if (!bots) {
       json(resposta, 503, {
         erro: "Bots desligados: o banco do módulo não abriu.",
