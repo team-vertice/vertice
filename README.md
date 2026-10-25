@@ -469,7 +469,7 @@ principais:
 | `VERTICE_CHAT_DIAS`, `VERTICE_CHAT_MAX_MB`, `VERTICE_CHAT_DADOS`, `VERTICE_CHAT_S3_*` | Retenção, limite e onde ficam as mensagens e os anexos. |
 | `VERTICE_CHAT_PREVIAS` | `0` desliga a prévia de links no chat. |
 | `VERTICE_PING_MS` / `VERTICE_RETOMADA_MS` | Batimento e tempo de retomada da vaga (padrões: 25 s e 20 s). |
-| `VERTICE_ADMIN_PORT` / `VERTICE_ADMIN_SENHA` | Painel administrativo (porta separada, Basic auth). |
+| `VERTICE_ADMIN_PORT` / `VERTICE_ADMIN_SENHA` | Painel administrativo (porta separada, Basic auth). A aba **Bots** cria os bots e mostra o token uma vez. |
 | `VERTICE_LOG_DIAS`, `VERTICE_INSTALADOR_MAX_MB` | Retenção dos logs e limite de upload do instalador. |
 
 ### Subir com Docker, junto com o TURN
@@ -652,6 +652,15 @@ Mensagens como `Binding request timed out` do STUN não são um crash do Electro
   **servidor** (`VERTICE_CHAT_PREVIAS=0` desliga).
 - Áudio do sistema junto com a tela no Linux (PipeWire/PulseAudio) e no Windows.
 - Sinalização WebSocket para usuários em máquinas diferentes.
+- **Bots** escritos por você, com o SDK `@vertice/bot-sdk`: um token por bot no
+  painel administrativo, gateway próprio em `wss://…/bots/gateway` e as mesmas
+  regras de canal das pessoas. Bot não é conta: não aparece na gestão de
+  membros, não recebe cargo e só vê os canais liberados no painel. Ele também
+  **entra na sala de voz como mais um par da malha** (WebRTC, áudio de verdade)
+  quando o programa pede — o servidor continua só repassando sinalização — e
+  manda **áudio como mensagem de voz** no chat.
+  Mensagens e presença de bot levam o selo **BOT** na tela. O contrato está em
+  [`server/bots/README.md`](server/bots/README.md).
 
 ## Produção e redes restritas
 
