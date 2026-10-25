@@ -3,7 +3,7 @@
 set -e
 sudo docker buildx build \
   --provenance=false \
-  --output type=docker,dest=vertice-server-2.0.3.tar \
+  --output type=docker,dest=vertice-server-2.1.0.tar \
   --tag vertice-server:latest \
   .
-sudo chown cesar:cesar vertice-server-2.0.3.tar
+sudo chown cesar:cesar vertice-server-2.1.0.tar
