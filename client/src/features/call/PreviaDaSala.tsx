@@ -63,6 +63,11 @@ export function PreviaDaSala({ sala }: { sala: SalaResumo }) {
                 {iniciais(pessoa.name)}
               </div>
               <strong className="participant-name">{pessoa.name}</strong>
+              {pessoa.bot && (
+                <small className="bot-tag" title="Bot">
+                  BOT
+                </small>
+              )}
               <span className="participant-state">
                 <EtiquetaDeCargo cargo={pessoa.cargo ?? null} pequena />
                 {(pessoa.deafened || pessoa.muted || pessoa.screenSharing) && (
