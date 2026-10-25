@@ -28,6 +28,7 @@ import { ligarEfeitos } from "@/lib/efeitos/cliente";
 import { ligarIdentidade } from "@/lib/identidade/cliente";
 import { ligarPermissoesDeSala } from "@/lib/salas/cliente";
 import { ligarGrupos, pedirGrupos } from "@/lib/salas/grupos";
+import { ligarComandos } from "@/lib/salas/comandos";
 import { ligarPessoas } from "@/lib/salas/pessoas";
 import { useAtalhosDeTeclado } from "@/hooks/useAtalhosDeTeclado";
 import type { AcaoDeAtalho } from "@/lib/atalhos/atalhos";
@@ -117,6 +118,7 @@ export function App() {
 
   // Quem enxerga cada canal: lista e avisos de presença, no mesmo canal.
   useEffect(() => ligarPessoas({ canal: canalDeSinalizacao() }), []);
+  useEffect(() => ligarComandos({ canal: canalDeSinalizacao() }), []);
 
   // Identidade da própria conta: nick e troca de login (aba Conta).
   useEffect(() => ligarIdentidade({ canal: canalDeSinalizacao() }), []);
