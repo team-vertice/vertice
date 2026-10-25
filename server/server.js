@@ -320,6 +320,27 @@ const portaDaVoz = {
     if (socket.roomCode) leaveRoom(socket);
   },
 
+  /**
+   * Em que sala de **voz** esta pessoa está agora (null = fora). É o que deixa o
+   * bot responder "vou tocar na sala em que você está" sem perguntar nada.
+   *
+   * Procura pela conta (a mesma que assina a mensagem) e, para visitante, pelo
+   * nome. Conta em duas salas ao mesmo tempo (duas abas) devolve a primeira —
+   * quem chama não tem como escolher por ela.
+   */
+  ondeEsta({ contaId = null, nome = null } = {}) {
+    if (!contaId && !nome) return null;
+    for (const room of rooms.values()) {
+      if (room.tipo === "texto") continue;
+      for (const membro of room.members.values()) {
+        const mesmaConta = contaId && membro.contaId === contaId;
+        const mesmoNome = !contaId && !membro.contaId && membro.name === nome;
+        if (mesmaConta || mesmoNome) return { code: room.code, nome: room.name };
+      }
+    }
+    return null;
+  },
+
   /** Oferta/resposta/candidato direto ao par, se ele estiver na mesma sala. */
   enviarPara(socket, para, signal) {
     const room = rooms.get(socket.roomCode ?? "");
