@@ -1,0 +1,1240 @@
+{
+  "asyncapi": "3.1.0",
+  "info": {
+    "title": "Vértice — gateway dos bots",
+    "version": "1",
+    "description": "WebSocket em `/bots/gateway`, uma conexão por bot.\n\n**Fluxo.** O servidor manda `hello` (op 10) na abertura; o bot responde com `identify` (op 2) levando a sessão e as intents; o servidor manda `ready` (dispatch) com canais, comandos e ICE. Daí em diante: `heartbeat` (op 1) a cada `heartbeatMs`, com o servidor respondendo `heartbeat_ack` (op 11); eventos chegam como `dispatch` (op 0) numerados; ações saem como op 4.\n\n**Retomada.** Ao reconectar, `resume` (op 6) com `{ sessao, seq }` reenvia o que passou daquela sequência (as últimas 200). Sem `seq`, o servidor manda `ready` de novo.\n\n**Uma conexão por bot.** Identificar de novo derruba a anterior com 4000.\n\n**Voz.** O áudio não passa por aqui: o bot entra na sala como mais um par da malha (WebRTC) e o gateway só repassa oferta/resposta/candidato.",
+    "x-contrato": "2026-10",
+    "x-gateway": 1,
+    "x-limites": {
+      "mensagensPorMinuto": 30,
+      "identifyPorMinuto": 1,
+      "sessaoSegundos": 900
+    },
+    "x-heartbeat": {
+      "intervaloMs": 30000,
+      "semSinalFechaMs": 90000,
+      "descricao": "Sem nada do bot por 90 s, o servidor fecha com 4009."
+    },
+    "x-fechamentos": {
+      "novaConexao": 4000,
+      "tokenInvalido": 4001,
+      "sessaoExpirada": 4002,
+      "intentNaoPermitida": 4003,
+      "jaIdentificado": 4005,
+      "sessaoEncerrada": 4009
+    }
+  },
+  "defaultContentType": "application/json",
+  "servers": {
+    "gateway": {
+      "host": "localhost:8080",
+      "protocol": "wss",
+      "pathname": "/bots/gateway",
+      "description": "O mesmo host do HTTP; `gateway.url` na descoberta já vem pronto."
+    }
+  },
+  "channels": {
+    "gateway": {
+      "address": "/bots/gateway",
+      "title": "Gateway",
+      "description": "O canal único; o roteamento é pelo `op`/`t` do envelope.",
+      "messages": {
+        "hello": {
+          "$ref": "#/components/messages/hello"
+        },
+        "identify": {
+          "$ref": "#/components/messages/identify"
+        },
+        "heartbeat": {
+          "$ref": "#/components/messages/heartbeat"
+        },
+        "resume": {
+          "$ref": "#/components/messages/resume"
+        },
+        "heartbeatAck": {
+          "$ref": "#/components/messages/heartbeatAck"
+        },
+        "acaoMensagem": {
+          "$ref": "#/components/messages/acaoMensagem"
+        },
+        "acaoComandos": {
+          "$ref": "#/components/messages/acaoComandos"
+        },
+        "acaoEntrarNaVoz": {
+          "$ref": "#/components/messages/acaoEntrarNaVoz"
+        },
+        "acaoSairDaVoz": {
+          "$ref": "#/components/messages/acaoSairDaVoz"
+        },
+        "acaoSinal": {
+          "$ref": "#/components/messages/acaoSinal"
+        },
+        "ready": {
+          "$ref": "#/components/messages/ready"
+        },
+        "messageCreated": {
+          "$ref": "#/components/messages/messageCreated"
+        },
+        "messageDeleted": {
+          "$ref": "#/components/messages/messageDeleted"
+        },
+        "mention": {
+          "$ref": "#/components/messages/mention"
+        },
+        "erro": {
+          "$ref": "#/components/messages/erro"
+        },
+        "voiceJoined": {
+          "$ref": "#/components/messages/voiceJoined"
+        },
+        "voiceLeft": {
+          "$ref": "#/components/messages/voiceLeft"
+        },
+        "voiceSignal": {
+          "$ref": "#/components/messages/voiceSignal"
+        },
+        "voicePeerJoined": {
+          "$ref": "#/components/messages/voicePeerJoined"
+        },
+        "voicePeerLeft": {
+          "$ref": "#/components/messages/voicePeerLeft"
+        }
+      }
+    }
+  },
+  "operations": {
+    "enviar": {
+      "action": "send",
+      "channel": {
+        "$ref": "#/channels/gateway"
+      },
+      "summary": "O que o bot manda",
+      "messages": [
+        {
+          "$ref": "#/channels/gateway/messages/identify"
+        },
+        {
+          "$ref": "#/channels/gateway/messages/heartbeat"
+        },
+        {
+          "$ref": "#/channels/gateway/messages/resume"
+        },
+        {
+          "$ref": "#/channels/gateway/messages/acaoMensagem"
+        },
+        {
+          "$ref": "#/channels/gateway/messages/acaoComandos"
+        },
+        {
+          "$ref": "#/channels/gateway/messages/acaoEntrarNaVoz"
+        },
+        {
+          "$ref": "#/channels/gateway/messages/acaoSairDaVoz"
+        },
+        {
+          "$ref": "#/channels/gateway/messages/acaoSinal"
+        }
+      ]
+    },
+    "receber": {
+      "action": "receive",
+      "channel": {
+        "$ref": "#/channels/gateway"
+      },
+      "summary": "O que o servidor manda",
+      "messages": [
+        {
+          "$ref": "#/channels/gateway/messages/hello"
+        },
+        {
+          "$ref": "#/channels/gateway/messages/heartbeatAck"
+        },
+        {
+          "$ref": "#/channels/gateway/messages/ready"
+        },
+        {
+          "$ref": "#/channels/gateway/messages/messageCreated"
+        },
+        {
+          "$ref": "#/channels/gateway/messages/messageDeleted"
+        },
+        {
+          "$ref": "#/channels/gateway/messages/mention"
+        },
+        {
+          "$ref": "#/channels/gateway/messages/erro"
+        },
+        {
+          "$ref": "#/channels/gateway/messages/voiceJoined"
+        },
+        {
+          "$ref": "#/channels/gateway/messages/voiceLeft"
+        },
+        {
+          "$ref": "#/channels/gateway/messages/voiceSignal"
+        },
+        {
+          "$ref": "#/channels/gateway/messages/voicePeerJoined"
+        },
+        {
+          "$ref": "#/channels/gateway/messages/voicePeerLeft"
+        }
+      ]
+    }
+  },
+  "components": {
+    "messages": {
+      "hello": {
+        "name": "hello",
+        "summary": "Primeira mensagem do servidor; diz o ritmo do batimento.",
+        "x-op": 10,
+        "payload": {
+          "type": "object",
+          "required": [
+            "op"
+          ],
+          "properties": {
+            "op": {
+              "type": "integer",
+              "description": "Operação do protocolo."
+            },
+            "t": {
+              "type": "string",
+              "description": "Nome do evento (só dispatch)."
+            },
+            "d": {
+              "type": "object",
+              "properties": {
+                "heartbeatMs": {
+                  "type": "integer"
+                },
+                "versao": {
+                  "type": "integer"
+                }
+              }
+            },
+            "s": {
+              "type": "integer",
+              "description": "Sequência (só dispatch)."
+            }
+          }
+        }
+      },
+      "identify": {
+        "name": "identify",
+        "summary": "Apresenta a sessão, as intents e os comandos.",
+        "x-op": 2,
+        "payload": {
+          "type": "object",
+          "required": [
+            "op"
+          ],
+          "properties": {
+            "op": {
+              "type": "integer",
+              "description": "Operação do protocolo."
+            },
+            "t": {
+              "type": "string",
+              "description": "Nome do evento (só dispatch)."
+            },
+            "d": {
+              "type": "object",
+              "required": [
+                "sessao"
+              ],
+              "properties": {
+                "sessao": {
+                  "type": "string",
+                  "description": "JWT de `POST /api/bots/session`."
+                },
+                "intents": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "enum": [
+                      "MESSAGES",
+                      "MEMBERS",
+                      "ROOMS",
+                      "PRESENCE"
+                    ]
+                  }
+                },
+                "comandos": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ComandoAnunciado"
+                  },
+                  "maxItems": 25
+                }
+              }
+            },
+            "s": {
+              "type": "integer",
+              "description": "Sequência (só dispatch)."
+            }
+          }
+        }
+      },
+      "heartbeat": {
+        "name": "heartbeat",
+        "summary": "Manda a última sequência recebida; o servidor responde `heartbeat_ack`.",
+        "x-op": 1,
+        "payload": {
+          "type": "object",
+          "required": [
+            "op"
+          ],
+          "properties": {
+            "op": {
+              "type": "integer",
+              "description": "Operação do protocolo."
+            },
+            "t": {
+              "type": "string",
+              "description": "Nome do evento (só dispatch)."
+            },
+            "d": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "description": "Último `s` recebido."
+            },
+            "s": {
+              "type": "integer",
+              "description": "Sequência (só dispatch)."
+            }
+          }
+        }
+      },
+      "resume": {
+        "name": "resume",
+        "summary": "Retoma uma conexão: reenvia o que passou de `seq`.",
+        "x-op": 6,
+        "payload": {
+          "type": "object",
+          "required": [
+            "op"
+          ],
+          "properties": {
+            "op": {
+              "type": "integer",
+              "description": "Operação do protocolo."
+            },
+            "t": {
+              "type": "string",
+              "description": "Nome do evento (só dispatch)."
+            },
+            "d": {
+              "type": "object",
+              "required": [
+                "sessao"
+              ],
+              "properties": {
+                "sessao": {
+                  "type": "string"
+                },
+                "seq": {
+                  "type": "integer",
+                  "description": "Última sequência recebida; 0 = manda `ready` de novo."
+                },
+                "comandos": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ComandoAnunciado"
+                  }
+                }
+              }
+            },
+            "s": {
+              "type": "integer",
+              "description": "Sequência (só dispatch)."
+            }
+          }
+        }
+      },
+      "heartbeatAck": {
+        "name": "heartbeat_ack",
+        "summary": "Resposta ao batimento.",
+        "x-op": 11,
+        "payload": {
+          "type": "object",
+          "required": [
+            "op"
+          ],
+          "properties": {
+            "op": {
+              "type": "integer",
+              "description": "Operação do protocolo."
+            },
+            "t": {
+              "type": "string",
+              "description": "Nome do evento (só dispatch)."
+            },
+            "d": {
+              "type": "null"
+            },
+            "s": {
+              "type": "integer",
+              "description": "Sequência (só dispatch)."
+            }
+          }
+        }
+      },
+      "acaoMensagem": {
+        "name": "mensagem",
+        "title": "mensagem",
+        "summary": "Publica texto no canal (mesmas regras do HTTP).",
+        "contentType": "application/json",
+        "x-op": 4,
+        "x-tipo": "mensagem",
+        "payload": {
+          "type": "object",
+          "required": [
+            "op"
+          ],
+          "properties": {
+            "op": {
+              "type": "integer",
+              "description": "Operação do protocolo."
+            },
+            "t": {
+              "type": "string",
+              "description": "Nome do evento (só dispatch)."
+            },
+            "d": {
+              "type": "object",
+              "required": [
+                "tipo"
+              ],
+              "properties": {
+                "tipo": {
+                  "const": "mensagem"
+                },
+                "code": {
+                  "type": "string",
+                  "description": "Canal com `falar`."
+                },
+                "texto": {
+                  "type": "string",
+                  "maxLength": 4000
+                }
+              }
+            },
+            "s": {
+              "type": "integer",
+              "description": "Sequência (só dispatch)."
+            }
+          }
+        }
+      },
+      "acaoComandos": {
+        "name": "comandos",
+        "title": "comandos",
+        "summary": "Troca a lista anunciada, sem reconectar.",
+        "contentType": "application/json",
+        "x-op": 4,
+        "x-tipo": "comandos",
+        "payload": {
+          "type": "object",
+          "required": [
+            "op"
+          ],
+          "properties": {
+            "op": {
+              "type": "integer",
+              "description": "Operação do protocolo."
+            },
+            "t": {
+              "type": "string",
+              "description": "Nome do evento (só dispatch)."
+            },
+            "d": {
+              "type": "object",
+              "required": [
+                "tipo"
+              ],
+              "properties": {
+                "tipo": {
+                  "const": "comandos"
+                },
+                "comandos": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ComandoAnunciado"
+                  }
+                }
+              }
+            },
+            "s": {
+              "type": "integer",
+              "description": "Sequência (só dispatch)."
+            }
+          }
+        }
+      },
+      "acaoEntrarNaVoz": {
+        "name": "voz.entrar",
+        "title": "voz.entrar",
+        "summary": "Entra na sala de voz (o bot vira mais um par da malha).",
+        "contentType": "application/json",
+        "x-op": 4,
+        "x-tipo": "voz.entrar",
+        "payload": {
+          "type": "object",
+          "required": [
+            "op"
+          ],
+          "properties": {
+            "op": {
+              "type": "integer",
+              "description": "Operação do protocolo."
+            },
+            "t": {
+              "type": "string",
+              "description": "Nome do evento (só dispatch)."
+            },
+            "d": {
+              "type": "object",
+              "required": [
+                "tipo"
+              ],
+              "properties": {
+                "tipo": {
+                  "const": "voz.entrar"
+                },
+                "code": {
+                  "type": "string",
+                  "description": "Canal de voz liberado."
+                }
+              }
+            },
+            "s": {
+              "type": "integer",
+              "description": "Sequência (só dispatch)."
+            }
+          }
+        }
+      },
+      "acaoSairDaVoz": {
+        "name": "voz.sair",
+        "title": "voz.sair",
+        "summary": "Sai da sala de voz.",
+        "contentType": "application/json",
+        "x-op": 4,
+        "x-tipo": "voz.sair",
+        "payload": {
+          "type": "object",
+          "required": [
+            "op"
+          ],
+          "properties": {
+            "op": {
+              "type": "integer",
+              "description": "Operação do protocolo."
+            },
+            "t": {
+              "type": "string",
+              "description": "Nome do evento (só dispatch)."
+            },
+            "d": {
+              "type": "object",
+              "required": [
+                "tipo"
+              ],
+              "properties": {
+                "tipo": {
+                  "const": "voz.sair"
+                }
+              }
+            },
+            "s": {
+              "type": "integer",
+              "description": "Sequência (só dispatch)."
+            }
+          }
+        }
+      },
+      "acaoSinal": {
+        "name": "voice.signal",
+        "title": "voice.signal",
+        "summary": "Repassa oferta/resposta/candidato a um par da mesma sala.",
+        "contentType": "application/json",
+        "x-op": 4,
+        "x-tipo": "voice.signal",
+        "payload": {
+          "type": "object",
+          "required": [
+            "op"
+          ],
+          "properties": {
+            "op": {
+              "type": "integer",
+              "description": "Operação do protocolo."
+            },
+            "t": {
+              "type": "string",
+              "description": "Nome do evento (só dispatch)."
+            },
+            "d": {
+              "type": "object",
+              "required": [
+                "tipo"
+              ],
+              "properties": {
+                "tipo": {
+                  "const": "voice.signal"
+                },
+                "para": {
+                  "type": "string",
+                  "description": "Id do par (o `id` de `voice.joined`/`voice.peer.joined`)."
+                },
+                "signal": {
+                  "$ref": "#/components/schemas/SinalDeVoz"
+                }
+              }
+            },
+            "s": {
+              "type": "integer",
+              "description": "Sequência (só dispatch)."
+            }
+          }
+        }
+      },
+      "ready": {
+        "name": "ready",
+        "title": "ready",
+        "summary": "Identificado: canais, comandos, ICE e a sessão em uso.",
+        "contentType": "application/json",
+        "x-op": 0,
+        "x-evento": "ready",
+        "payload": {
+          "type": "object",
+          "required": [
+            "op"
+          ],
+          "properties": {
+            "op": {
+              "type": "integer",
+              "description": "Operação do protocolo."
+            },
+            "t": {
+              "type": "string",
+              "description": "Nome do evento (só dispatch)."
+            },
+            "d": {
+              "type": "object",
+              "properties": {
+                "bot": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "usuario": {
+                      "type": "string"
+                    },
+                    "exibicao": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "canais": {
+                  "type": "object",
+                  "properties": {
+                    "texto": {
+                      "type": "array",
+                      "items": {
+                        "type": "object"
+                      }
+                    },
+                    "voz": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                },
+                "intents": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "ouvindo": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "Canais em que a inscrição valeu."
+                },
+                "comandos": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ComandoAnunciado"
+                  }
+                },
+                "iceServers": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ServidorIce"
+                  }
+                },
+                "sessao": {
+                  "type": "string"
+                }
+              }
+            },
+            "s": {
+              "type": "integer",
+              "description": "Sequência (só dispatch)."
+            }
+          },
+          "description": "Evento `ready` (op 0)."
+        }
+      },
+      "messageCreated": {
+        "name": "message.created",
+        "title": "message.created",
+        "summary": "Mensagem nova num canal que o bot escuta (respeita o prefixo).",
+        "contentType": "application/json",
+        "x-op": 0,
+        "x-evento": "message.created",
+        "payload": {
+          "type": "object",
+          "required": [
+            "op"
+          ],
+          "properties": {
+            "op": {
+              "type": "integer",
+              "description": "Operação do protocolo."
+            },
+            "t": {
+              "type": "string",
+              "description": "Nome do evento (só dispatch)."
+            },
+            "d": {
+              "$ref": "#/components/schemas/Mensagem"
+            },
+            "s": {
+              "type": "integer",
+              "description": "Sequência (só dispatch)."
+            }
+          },
+          "description": "Evento `message.created` (op 0)."
+        }
+      },
+      "messageDeleted": {
+        "name": "message.deleted",
+        "title": "message.deleted",
+        "summary": "Mensagem apagada (ou expirada) num canal que o bot escuta.",
+        "contentType": "application/json",
+        "x-op": 0,
+        "x-evento": "message.deleted",
+        "payload": {
+          "type": "object",
+          "required": [
+            "op"
+          ],
+          "properties": {
+            "op": {
+              "type": "integer",
+              "description": "Operação do protocolo."
+            },
+            "t": {
+              "type": "string",
+              "description": "Nome do evento (só dispatch)."
+            },
+            "d": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "sala": {
+                  "type": "string"
+                }
+              }
+            },
+            "s": {
+              "type": "integer",
+              "description": "Sequência (só dispatch)."
+            }
+          },
+          "description": "Evento `message.deleted` (op 0)."
+        }
+      },
+      "mention": {
+        "name": "mention",
+        "title": "mention",
+        "summary": "Chamaram o bot com `@`: chega mesmo em canal com prefixo (e junto de `message.created` quando ele também passa no prefixo).",
+        "contentType": "application/json",
+        "x-op": 0,
+        "x-evento": "mention",
+        "payload": {
+          "type": "object",
+          "required": [
+            "op"
+          ],
+          "properties": {
+            "op": {
+              "type": "integer",
+              "description": "Operação do protocolo."
+            },
+            "t": {
+              "type": "string",
+              "description": "Nome do evento (só dispatch)."
+            },
+            "d": {
+              "$ref": "#/components/schemas/Mensagem"
+            },
+            "s": {
+              "type": "integer",
+              "description": "Sequência (só dispatch)."
+            }
+          },
+          "description": "Evento `mention` (op 0)."
+        }
+      },
+      "erro": {
+        "name": "error",
+        "title": "error",
+        "summary": "Ação recusada. Não fecha a conexão: fechar é para o que impede continuar.",
+        "contentType": "application/json",
+        "x-op": 0,
+        "x-evento": "error",
+        "payload": {
+          "type": "object",
+          "required": [
+            "op"
+          ],
+          "properties": {
+            "op": {
+              "type": "integer",
+              "description": "Operação do protocolo."
+            },
+            "t": {
+              "type": "string",
+              "description": "Nome do evento (só dispatch)."
+            },
+            "d": {
+              "type": "object",
+              "properties": {
+                "codigo": {
+                  "type": "string",
+                  "enum": [
+                    "canal",
+                    "intent",
+                    "limite",
+                    "chat",
+                    "acao",
+                    "voz"
+                  ]
+                },
+                "mensagem": {
+                  "type": "string"
+                }
+              }
+            },
+            "s": {
+              "type": "integer",
+              "description": "Sequência (só dispatch)."
+            }
+          },
+          "description": "Evento `error` (op 0)."
+        }
+      },
+      "voiceJoined": {
+        "name": "voice.joined",
+        "title": "voice.joined",
+        "summary": "Entrou na sala de voz; `peers` são os que já estavam lá.",
+        "contentType": "application/json",
+        "x-op": 0,
+        "x-evento": "voice.joined",
+        "payload": {
+          "type": "object",
+          "required": [
+            "op"
+          ],
+          "properties": {
+            "op": {
+              "type": "integer",
+              "description": "Operação do protocolo."
+            },
+            "t": {
+              "type": "string",
+              "description": "Nome do evento (só dispatch)."
+            },
+            "d": {
+              "type": "object",
+              "properties": {
+                "code": {
+                  "type": "string"
+                },
+                "nome": {
+                  "type": "string"
+                },
+                "eu": {
+                  "type": "string",
+                  "description": "Id do bot na sala (resolve a oferta cruzada)."
+                },
+                "peers": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "id",
+                      "nome"
+                    ],
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "example": "bot:3f2a…"
+                      },
+                      "nome": {
+                        "type": "string",
+                        "example": "Música"
+                      },
+                      "bot": {
+                        "type": "boolean",
+                        "example": true
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "s": {
+              "type": "integer",
+              "description": "Sequência (só dispatch)."
+            }
+          },
+          "description": "Evento `voice.joined` (op 0)."
+        }
+      },
+      "voiceLeft": {
+        "name": "voice.left",
+        "title": "voice.left",
+        "summary": "Saiu da sala de voz.",
+        "contentType": "application/json",
+        "x-op": 0,
+        "x-evento": "voice.left",
+        "payload": {
+          "type": "object",
+          "required": [
+            "op"
+          ],
+          "properties": {
+            "op": {
+              "type": "integer",
+              "description": "Operação do protocolo."
+            },
+            "t": {
+              "type": "string",
+              "description": "Nome do evento (só dispatch)."
+            },
+            "d": {
+              "type": "object",
+              "properties": {
+                "code": {
+                  "type": "string"
+                },
+                "motivo": {
+                  "type": "string",
+                  "example": "pedido"
+                }
+              }
+            },
+            "s": {
+              "type": "integer",
+              "description": "Sequência (só dispatch)."
+            }
+          },
+          "description": "Evento `voice.left` (op 0)."
+        }
+      },
+      "voiceSignal": {
+        "name": "voice.signal",
+        "title": "voice.signal",
+        "summary": "Sinalização de um par (oferta/resposta/candidato).",
+        "contentType": "application/json",
+        "x-op": 0,
+        "x-evento": "voice.signal",
+        "payload": {
+          "type": "object",
+          "required": [
+            "op"
+          ],
+          "properties": {
+            "op": {
+              "type": "integer",
+              "description": "Operação do protocolo."
+            },
+            "t": {
+              "type": "string",
+              "description": "Nome do evento (só dispatch)."
+            },
+            "d": {
+              "type": "object",
+              "properties": {
+                "de": {
+                  "type": "string"
+                },
+                "signal": {
+                  "$ref": "#/components/schemas/SinalDeVoz"
+                }
+              }
+            },
+            "s": {
+              "type": "integer",
+              "description": "Sequência (só dispatch)."
+            }
+          },
+          "description": "Evento `voice.signal` (op 0)."
+        }
+      },
+      "voicePeerJoined": {
+        "name": "voice.peer.joined",
+        "title": "voice.peer.joined",
+        "summary": "Alguém entrou na sala de voz depois do bot.",
+        "contentType": "application/json",
+        "x-op": 0,
+        "x-evento": "voice.peer.joined",
+        "payload": {
+          "type": "object",
+          "required": [
+            "op"
+          ],
+          "properties": {
+            "op": {
+              "type": "integer",
+              "description": "Operação do protocolo."
+            },
+            "t": {
+              "type": "string",
+              "description": "Nome do evento (só dispatch)."
+            },
+            "d": {
+              "type": "object",
+              "required": [
+                "id",
+                "nome"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "example": "bot:3f2a…"
+                },
+                "nome": {
+                  "type": "string",
+                  "example": "Música"
+                },
+                "bot": {
+                  "type": "boolean",
+                  "example": true
+                }
+              }
+            },
+            "s": {
+              "type": "integer",
+              "description": "Sequência (só dispatch)."
+            }
+          },
+          "description": "Evento `voice.peer.joined` (op 0)."
+        }
+      },
+      "voicePeerLeft": {
+        "name": "voice.peer.left",
+        "title": "voice.peer.left",
+        "summary": "Alguém saiu da sala de voz.",
+        "contentType": "application/json",
+        "x-op": 0,
+        "x-evento": "voice.peer.left",
+        "payload": {
+          "type": "object",
+          "required": [
+            "op"
+          ],
+          "properties": {
+            "op": {
+              "type": "integer",
+              "description": "Operação do protocolo."
+            },
+            "t": {
+              "type": "string",
+              "description": "Nome do evento (só dispatch)."
+            },
+            "d": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                }
+              }
+            },
+            "s": {
+              "type": "integer",
+              "description": "Sequência (só dispatch)."
+            }
+          },
+          "description": "Evento `voice.peer.left` (op 0)."
+        }
+      }
+    },
+    "schemas": {
+      "Mensagem": {
+        "type": "object",
+        "required": [
+          "id",
+          "sala",
+          "autor",
+          "autorBot",
+          "criadaEm"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "sala": {
+            "type": "string",
+            "description": "Canal onde foi publicada.",
+            "example": "MURAL"
+          },
+          "autor": {
+            "type": "string",
+            "example": "Música"
+          },
+          "autorId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "autorBot": {
+            "type": "boolean"
+          },
+          "tipo": {
+            "type": "string",
+            "enum": [
+              "texto",
+              "arquivo",
+              "voz"
+            ]
+          },
+          "texto": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "criadaEm": {
+            "type": "integer"
+          },
+          "fixadaEm": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "arquivo": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "nome": {
+                    "type": "string"
+                  },
+                  "mime": {
+                    "type": "string"
+                  },
+                  "tamanho": {
+                    "type": "integer"
+                  },
+                  "url": {
+                    "type": "string"
+                  }
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "previa": {
+            "type": [
+              "object",
+              "null"
+            ]
+          }
+        }
+      },
+      "ComandoAnunciado": {
+        "type": "object",
+        "required": [
+          "nome"
+        ],
+        "properties": {
+          "nome": {
+            "type": "string",
+            "example": "tocar"
+          },
+          "descricao": {
+            "type": "string",
+            "example": "toca uma faixa"
+          }
+        }
+      },
+      "ServidorIce": {
+        "type": "object",
+        "required": [
+          "urls"
+        ],
+        "properties": {
+          "urls": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            ]
+          },
+          "username": {
+            "type": "string"
+          },
+          "credential": {
+            "type": "string"
+          }
+        }
+      },
+      "SinalDeVoz": {
+        "type": "object",
+        "description": "O `signal` do WebRTC, sem tradução (offer/answer/candidate).",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "offer",
+              "answer",
+              "candidate"
+            ]
+          },
+          "sdp": {
+            "type": "string"
+          },
+          "candidate": {
+            "type": "object"
+          }
+        }
+      }
+    }
+  }
+}

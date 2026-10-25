@@ -180,6 +180,17 @@ describe("api dos bots", () => {
     assert.equal(resposta.status, 401);
   });
 
+  it("a documentação não é servida no servidor principal", async () => {
+    // Ela vive na porta do painel; aqui o prefixo é da API do bot.
+    for (const caminho of ["/api/bots/docs", "/api/bots/openapi.json", "/api/bots/asyncapi.json"]) {
+      const resposta = await fetch(`http://127.0.0.1:${servidor.port}${caminho}`, {
+        headers: { Authorization: `Bot ${token}` },
+      });
+      assert.equal(resposta.status, 404, caminho);
+      assert.match(resposta.headers.get("content-type"), /application\/json/);
+    }
+  });
+
   it("caminho desconhecido em /api/bots é 404 JSON, nunca o index", async () => {
     const resposta = await fetch(
       `http://127.0.0.1:${servidor.port}/api/bots/nao-existe`,

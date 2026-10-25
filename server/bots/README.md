@@ -13,6 +13,49 @@ mais um par da malha), **menção com `@`** (que atravessa o prefixo do canal), 
 painel administrativo, o selo **BOT** no cliente e o **autocompletar de comandos**
 no compositor (o bot anuncia os comandos no `identify`).
 
+## O contrato publicado (para o SDK não sair de sincronia)
+
+Este README é a leitura humana. A versão de máquina é publicada em **dois lugares**,
+com o mesmo conteúdo:
+
+1. **na porta do painel administrativo** (a mesma do `VERTICE_ADMIN_PORT`, com a
+   senha do painel — é documentação de operação, não da API do bot);
+2. **versionada neste repositório**, em `openapi.json` e `asyncapi.json` — é o que
+   o SDK consome no CI, sem depender de servidor no ar.
+
+| Endereço (porta do painel) | O quê |
+| --- | --- |
+| `GET /api/bots/docs` | referência legível das duas (HTML, sem CDN) |
+| `GET /api/bots/openapi.json` | **OpenAPI 3.1** do HTTP (descoberta, sessão, mensagens, webhook) |
+| `GET /api/bots/asyncapi.json` | **AsyncAPI 3.1** do gateway (`{op,t,d,s}`, eventos, ações, fechamentos) |
+
+A aba **Bots** do painel tem os três links prontos. No servidor principal essas
+rotas **não existem**: `/api/bots/*` ali é só a API do bot (404 para o resto).
+
+Os arquivos desta pasta são gerados de `especificacao/`:
+
+```bash
+npm run spec:bots     # regrava os dois .json a partir de server/bots/especificacao/
+```
+
+Validar as duas com as ferramentas oficiais (é o que o CI do SDK deve rodar):
+
+```bash
+npx --yes @redocly/cli lint --config server/bots/redocly.yaml server/bots/openapi.json
+npx --yes @asyncapi/cli validate server/bots/asyncapi.json
+```
+
+**Como a sincronia é garantida.** `contrato-api.test.js` compara o código com os
+documentos e falha quando algo diverge: rota em `politicas.js` sem caminho no
+OpenAPI, evento despachado pelo gateway sem mensagem no AsyncAPI (e o contrário),
+ação do op 4 sem `x-tipo`, código de fechamento diferente de `FECHAMENTOS`, `$ref`
+quebrado, ou `.json` versionado fora de sincronia com o módulo. Ou seja: mudar o
+gateway sem atualizar a especificação **quebra a suíte**.
+
+**Versionamento.** `info.version` do OpenAPI é a versão do contrato (`2026-10`);
+a do AsyncAPI é a do gateway (`1`). Só sobe quando a mudança **quebra** quem já
+está integrado — acrescentar campo é compatível e não muda número.
+
 ## O modelo
 
 Um bot **não é uma conta**: tem tabela própria, token próprio e um perfil
@@ -155,17 +198,50 @@ curl -X POST "https://host/api/bots/webhook/vtw_…?canal=MURAL" --data "deploy 
 
 ## Gateway — `wss://host/bots/gateway`
 
-Envelope: `{ op, t, d, s }`.
+Uma conexão por bot, identificada pela sessão. É o **único** caminho de tempo
+real: o HTTP serve para descobrir, abrir sessão e publicar sob demanda; eventos
+(mensagens, menções, voz) só chegam aqui.
+
+```
+servidor                                     bot
+   │  hello   {op:10, d:{heartbeatMs, versao}}  │   (na abertura, sempre)
+   │ ◄───────────────────────────────────────── │
+   │  identify {op:2, d:{sessao, intents, comandos}}   │
+   │ ─────────────────────────────────────────► │
+   │  ready    {op:0, t:"ready", s:1, d:{canais, ouvindo, comandos, iceServers}} │
+   │ ◄───────────────────────────────────────── │
+   │                                            │
+   │  ◄─ heartbeat {op:1, d:<último s>}          │  a cada heartbeatMs
+   │  ─ heartbeat_ack {op:11} ─────────────────► │
+   │                                            │
+   │  ─ dispatch {op:0, t, s} ─────────────────► │  message.created, mention, voice.*, error
+   │  ◄─ ação {op:4, d:{tipo, …}} ─────────────── │  mensagem, comandos, voz.entrar/sair, voice.signal
+```
+
+Envelope: `{ op, t, d, s }` — `t` e `s` só existem em `dispatch` (op 0).
 
 | op | Nome | Direção | Conteúdo |
 | --- | --- | --- | --- |
-| 10 | `hello` | servidor → bot | `{ heartbeatMs }` |
+| 10 | `hello` | servidor → bot | `{ heartbeatMs, versao }` |
 | 2 | `identify` | bot → servidor | `{ sessao, intents: ["MESSAGES"], comandos: [{ nome, descricao }] }` |
 | 0 | `dispatch` | servidor → bot | `t` = nome do evento, `s` = sequência |
 | 1 | `heartbeat` | bot → servidor | `s` da última sequência recebida |
 | 11 | `heartbeat_ack` | servidor → bot | `null` |
-| 6 | `resume` | bot → servidor | `{ sessao, seq }` |
-| 7 | `reconnect` | servidor → bot | `null` |
+| 6 | `resume` | bot → servidor | `{ sessao, seq, comandos? }` |
+| 4 | `ação` | bot → servidor | `{ tipo, … }` (ver “Ações”) |
+
+**Estados e regras.**
+
+- Antes do `identify` só `hello` acontece. Qualquer outro op fecha com `4001`.
+- `identify` com sessão vencida fecha com `4002`; com token recusado/bot
+  desativado, `4001`; pedindo intent que o painel não deu, `4003`; repetindo o
+  `identify` na mesma conexão, `4005`.
+- **Uma conexão por bot**: identificar de novo derruba a anterior com `4000`. O
+  SDK trata isso como definitivo (não reconecta) — dois processos com o mesmo
+  token brigariam para sempre.
+- Sem nada do bot por **90 s** (três batimentos), o servidor fecha com `4009`.
+- Girar/revogar o token ou desativar o bot fecha com `4009` **na hora**.
+- A sequência (`s`) é por bot, não por conexão: é o que o `resume` usa.
 
 Eventos (`op 0`):
 
@@ -193,14 +269,16 @@ O `message.created` do próprio bot também chega: filtrar por `autorBot` (e por
 `@login` ou `@nome de exibição` (sem diferenciar caixa nem acento) e o bot tem
 o canal com `escutar`. Duas regras que valem a pena saber:
 
-- **atravessa o prefixo**: num canal com `prefixo: "`, `message.created` só
+- **atravessa o prefixo**: num canal com `prefixo: "!"`, `message.created` só
   chega para o que começa com `!`; o `@bot` chega de qualquer jeito;
 - **é aditivo**: se a mensagem tem prefixo *e* menção, vêm os dois eventos com o
   mesmo `id` — trate `mention` como aviso, não como uma segunda mensagem.
 
 O bot não recebe `mention` das próprias mensagens.
 
-Ações pelo gateway (mesmo canal, sem HTTP):
+### Ações (op 4)
+
+Mesmo canal, sem HTTP — é por aqui que o bot responde e entra na voz:
 
 ```json
 { "op": 4, "d": { "tipo": "mensagem", "code": "MUSICA", "texto": "oi" } }
@@ -209,6 +287,17 @@ Ações pelo gateway (mesmo canal, sem HTTP):
 { "op": 4, "d": { "tipo": "voz.sair" } }
 { "op": 4, "d": { "tipo": "voice.signal", "para": "idDoPeer", "signal": { "type": "offer", "sdp": "…" } } }
 ```
+
+| `tipo` | Campos | Quando |
+| --- | --- | --- |
+| `mensagem` | `code`, `texto` | publica no canal (mesmas regras do HTTP, inclusive a rajada) |
+| `comandos` | `comandos: [{ nome, descricao }]` | troca a lista anunciada, sem reconectar |
+| `voz.entrar` | `code` | entra na sala de voz (o bot vira mais um par da malha) |
+| `voz.sair` | — | sai da sala de voz |
+| `voice.signal` | `para`, `signal` | repassa oferta/resposta/candidato a um par da mesma sala |
+
+Ação recusada responde `error` (op 0) e **não** fecha a conexão — fechar é só para
+os códigos abaixo. A exceção é mandar ação sem ter identificado: `4001`.
 
 Fecha a conexão com: `4000` outra conexão do mesmo bot assumiu · `4001` token
 recusado (ou bot desativado) · `4002` sessão expirada (troque o token) · `4003`
@@ -234,6 +323,18 @@ clientes (`client/src/lib/webrtc/pares.ts`):
    usa os do SDP recebido e força `sendrecv` antes de anexar a track.
 4. **Quem entra oferta para todos**; em oferta cruzada, o id lexicograficamente
    menor faz rollback e o maior ignora.
+
+**A sequência, do ponto de vista do bot:**
+
+1. `{ op:4, d:{ tipo:"voz.entrar", code } }` → `voice.joined` com `eu` e `peers`.
+2. Para **cada** par de `peers`, cria a conexão e manda `voice.signal` com
+   `{ type:"offer", sdp }`.
+3. Recebe `voice.signal` de cada par: `offer` → responde com `answer`;
+   `answer` → fecha a negociação; `candidate` → `addIceCandidate`.
+4. `voice.peer.joined` quando alguém entra depois — ofereça para ele também
+   (em oferta cruzada, o maior id ignora).
+5. `voice.sair` (ou cair o gateway) → `voice.left` para quem pediu e `peer-left`
+   para o resto da sala.
 
 O ICE vem do `ready` (`iceServers`): sem TURN, duas redes restritas não se
 alcançam. O bot envia uma cópia por participante — é a malha, não um SFU.

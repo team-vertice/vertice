@@ -45,6 +45,13 @@ devolvem ganchos. É o que permite testar cada um sem subir o servidor.
 - `admin/` sobe numa porta própria e não compartilha sessão com o app. A aba
   **Bots** é a única forma de criar um bot: o token aparece uma vez ali.
 
+O contrato dos bots é servido **na porta do painel** (não na pública):
+`GET /api/bots/docs` (referência), `/api/bots/openapi.json` e
+`/api/bots/asyncapi.json`, atrás do Basic auth do painel. A aba **Bots** já traz
+os links. Os mesmos documentos ficam versionados em `bots/openapi.json` e
+`bots/asyncapi.json`, gerados de `bots/especificacao/` com `npm run spec:bots` — é
+o que o SDK consome no CI.
+
 ## Rodar
 
 ```bash

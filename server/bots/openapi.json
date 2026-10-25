@@ -1,0 +1,1185 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Vértice — API dos bots",
+    "version": "2026-10",
+    "license": {
+      "name": "Uso interno",
+      "identifier": "LicenseRef-Proprietario"
+    },
+    "summary": "HTTP dos bots: descoberta, sessão, mensagens (texto e voz) e webhook.",
+    "description": "Contrato entre o servidor do Vértice e o programa do bot (o SDK `@vertice/bot-sdk` é um cliente deste contrato).\n\n**Credenciais.** `Authorization: Bot vtb_…` (o token do painel) ou `Authorization: Bearer <sessão>`, obtida em `POST /api/bots/session` e válida por 15 minutos. O webhook é a exceção: o segredo vai na URL.\n\n**Gateway.** O tempo real não é HTTP: é o WebSocket em `/bots/gateway`, descrito no AsyncAPI (`GET /api/bots/asyncapi.json`). O `gateway.url` da descoberta é calculado a partir do host do pedido.\n\n**Curinga.** Em `canaisTexto`/`canaisVoz`, `\"*\"` libera todos os canais do tipo, inclusive os criados depois. Canal explícito vence o curinga.",
+    "x-contrato": "2026-10",
+    "x-limites": {
+      "mensagensPorMinuto": 30,
+      "identifyPorMinuto": 1,
+      "sessaoSegundos": 900
+    }
+  },
+  "servers": [
+    {
+      "url": "{baseUrl}",
+      "description": "Servidor do Vértice (HTTP e WebSocket no mesmo host).",
+      "variables": {
+        "baseUrl": {
+          "default": "http://localhost:8080",
+          "description": "Raiz sem barra no fim."
+        }
+      }
+    }
+  ],
+  "security": [
+    {
+      "tokenDoBot": []
+    }
+  ],
+  "tags": [
+    {
+      "name": "Descoberta",
+      "description": "O que este bot pode fazer."
+    },
+    {
+      "name": "Sessão",
+      "description": "Token → sessão curta."
+    },
+    {
+      "name": "Mensagens",
+      "description": "Texto, áudio e histórico."
+    },
+    {
+      "name": "Webhook",
+      "description": "Publicar sem processo rodando."
+    },
+    {
+      "name": "Documentação",
+      "description": "Os próprios contratos."
+    }
+  ],
+  "paths": {
+    "/api/bots/gateway": {
+      "get": {
+        "tags": [
+          "Descoberta"
+        ],
+        "operationId": "descobrir",
+        "summary": "Descobre o contrato, os canais e os limites",
+        "description": "Tudo o que o programa precisa para operar: identidade, URL do gateway, canais liberados (já com o curinga resolvido), intents, ICE para a voz e limites. Não abre sessão: é o primeiro pedido de um bot.",
+        "security": [
+          {
+            "tokenDoBot": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Contrato do bot.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Descoberta"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token/sessão recusado (ou bot desativado).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "O bot não pode fazer isso neste canal.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Passou do limite de requisições.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/bots/session": {
+      "post": {
+        "tags": [
+          "Sessão"
+        ],
+        "operationId": "abrirSessao",
+        "summary": "Troca o token por uma sessão de 15 minutos",
+        "description": "Só aceita `Authorization: Bot vtb_…` (uma sessão não abre outra sessão). Limite de 1 partida por minuto por bot; use `resume` no gateway em vez de pedir sessão a cada reconexão.",
+        "security": [
+          {
+            "tokenDoBot": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sessão curta.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessaoAberta"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token/sessão recusado (ou bot desativado).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "O bot não pode fazer isso neste canal.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Passou do limite de requisições.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/bots/me": {
+      "get": {
+        "tags": [
+          "Descoberta"
+        ],
+        "operationId": "eu",
+        "summary": "Identidade e configuração resolvidas (diagnóstico)",
+        "description": "Aceita token ou sessão; devolve a descoberta mais `configuracao`.",
+        "responses": {
+          "200": {
+            "description": "Descoberta + configuração.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Descoberta"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "configuracao": {
+                          "$ref": "#/components/schemas/BotPublico"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token/sessão recusado (ou bot desativado).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "O bot não pode fazer isso neste canal.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Passou do limite de requisições.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/bots/channels/{code}/messages": {
+      "parameters": [
+        {
+          "name": "code",
+          "in": "path",
+          "required": true,
+          "description": "Código do canal.",
+          "schema": {
+            "$ref": "#/components/schemas/CodigoDeSala"
+          }
+        }
+      ],
+      "get": {
+        "tags": [
+          "Mensagens"
+        ],
+        "operationId": "historico",
+        "summary": "Histórico do canal (100 por página)",
+        "description": "Exige o canal com `escutar`; o curinga vale aqui.",
+        "parameters": [
+          {
+            "name": "antesDe",
+            "in": "query",
+            "required": false,
+            "description": "Epoch em ms: traz o que é anterior a este item.",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Página do histórico.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Historico"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token/sessão recusado (ou bot desativado).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "O bot não pode fazer isso neste canal.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Passou do limite de requisições.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Mensagens"
+        ],
+        "operationId": "publicar",
+        "summary": "Publica texto ou arquivo/áudio no canal",
+        "description": "Dois corpos na mesma rota, escolhidos pelo `Content-Type`:\n\n- `application/json` com `{ \"content\": \"…\" }` → mensagem de texto;\n- qualquer outro tipo → o corpo **cru** é gravado como arquivo. Para\n  mensagem de voz, mande `X-Vertice-Nome` e `X-Vertice-Tipo: voz`.\n\nExige o canal com `falar`. A rajada é de 30 mensagens por minuto.",
+        "parameters": [
+          {
+            "name": "X-Vertice-Nome",
+            "in": "header",
+            "required": false,
+            "description": "Nome do arquivo (só para corpo cru).",
+            "schema": {
+              "type": "string",
+              "example": "recado.wav"
+            }
+          },
+          {
+            "name": "X-Vertice-Tipo",
+            "in": "header",
+            "required": false,
+            "description": "`voz` marca o item como mensagem de voz.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "voz",
+                "arquivo"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "content"
+                ],
+                "properties": {
+                  "content": {
+                    "type": "string",
+                    "maxLength": 4000
+                  }
+                }
+              },
+              "example": {
+                "content": "tocando agora: Chico Buarque"
+              }
+            },
+            "audio/*": {
+              "schema": {
+                "type": "string",
+                "format": "binary",
+                "description": "Corpo **cru** com o áudio (ou qualquer arquivo). O tipo real vem no `Content-Type`; `X-Vertice-Nome` dá o nome e `X-Vertice-Tipo: voz` faz o item aparecer como mensagem de voz."
+              }
+            },
+            "application/octet-stream": {
+              "schema": {
+                "type": "string",
+                "format": "binary",
+                "description": "Arquivo sem tipo conhecido — vira anexo comum."
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Item publicado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "mensagem"
+                  ],
+                  "properties": {
+                    "mensagem": {
+                      "$ref": "#/components/schemas/Mensagem"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token/sessão recusado (ou bot desativado).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "O bot não pode fazer isso neste canal.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Arquivo maior que o limite do chat (`VERTICE_CHAT_MAX_MB`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Passou do limite de requisições.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/bots/messages/{id}": {
+      "delete": {
+        "tags": [
+          "Mensagens"
+        ],
+        "operationId": "apagar",
+        "summary": "Apaga uma mensagem do próprio bot",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "canal",
+            "in": "query",
+            "required": true,
+            "description": "Canal onde a mensagem está.",
+            "schema": {
+              "$ref": "#/components/schemas/CodigoDeSala"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Apagada."
+          },
+          "401": {
+            "description": "Token/sessão recusado (ou bot desativado).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "O bot não pode fazer isso neste canal.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Passou do limite de requisições.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/bots/webhook/{segredo}": {
+      "post": {
+        "tags": [
+          "Webhook"
+        ],
+        "operationId": "publicarPeloWebhook",
+        "summary": "Publica em nome do bot sem processo rodando",
+        "description": "O segredo (`vtw_…`, gerado no painel) vai na URL: é a credencial, então\nnão há header de bot. Corpo texto puro (`curl --data \"oi\"`) ou JSON\n`{ \"content\": \"…\" }`. As regras do canal (`falar`) e a rajada continuam\nvalendo. Bot desativado derruba o webhook; girar o token do gateway não.",
+        "security": [],
+        "parameters": [
+          {
+            "name": "segredo",
+            "in": "path",
+            "required": true,
+            "description": "Segredo do webhook — só aparece uma vez, no painel.",
+            "schema": {
+              "type": "string",
+              "pattern": "^vtw_[A-Za-z0-9_-]{20,}$"
+            }
+          },
+          {
+            "name": "canal",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/CodigoDeSala"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "text/plain": {
+              "schema": {
+                "type": "string",
+                "maxLength": 4000
+              },
+              "example": "deploy verde"
+            },
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "content"
+                ],
+                "properties": {
+                  "content": {
+                    "type": "string",
+                    "maxLength": 4000
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Item publicado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "mensagem"
+                  ],
+                  "properties": {
+                    "mensagem": {
+                      "$ref": "#/components/schemas/Mensagem"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Sem `canal` ou corpo inválido.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Segredo errado, revogado ou bot desativado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "O canal não está liberado para `falar`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Passou do limite de requisições.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "tokenDoBot": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "Authorization",
+        "description": "Token do painel, no formato `Bot vtb_…` (o prefixo `Bot ` faz parte do valor)."
+      },
+      "sessaoDoBot": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "description": "Sessão de `POST /api/bots/session`."
+      }
+    },
+    "schemas": {
+      "Erro": {
+        "type": "object",
+        "required": [
+          "erro"
+        ],
+        "properties": {
+          "erro": {
+            "type": "string",
+            "description": "Mensagem pronta para mostrar.",
+            "example": "O bot não pode escrever em MURAL."
+          },
+          "codigo": {
+            "type": "string",
+            "description": "Código estável para o programa decidir o que fazer.",
+            "enum": [
+              "validacao",
+              "credencial",
+              "permissao",
+              "nao-encontrado",
+              "conflito",
+              "grande",
+              "limite",
+              "sessao-invalida",
+              "sessao-encerrada",
+              "estado"
+            ]
+          }
+        }
+      },
+      "CodigoDeSala": {
+        "type": "string",
+        "pattern": "^[A-Z0-9_-]{3,8}$",
+        "description": "Código da sala/canal, como o `code` do Vértice.",
+        "example": "MURAL"
+      },
+      "CanalDeTexto": {
+        "type": "object",
+        "required": [
+          "code",
+          "nome",
+          "escutar",
+          "falar",
+          "prefixo"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "Código do canal; `*` é o curinga de todos os canais de texto.",
+            "example": "MURAL"
+          },
+          "nome": {
+            "type": "string",
+            "description": "Nome que as pessoas veem; cai no código se a sala sumiu.",
+            "example": "Mural"
+          },
+          "escutar": {
+            "type": "boolean",
+            "description": "O bot recebe eventos deste canal."
+          },
+          "falar": {
+            "type": "boolean",
+            "description": "O bot pode escrever neste canal."
+          },
+          "prefixo": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Prefixo de comando do canal; `null` = recebe tudo o que escuta.",
+            "example": "!"
+          }
+        }
+      },
+      "CanalDeVoz": {
+        "type": "object",
+        "required": [
+          "code",
+          "nome"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "Código do canal de voz; `*` é o curinga.",
+            "example": "PATIO"
+          },
+          "nome": {
+            "type": "string",
+            "description": "Nome que as pessoas veem.",
+            "example": "Pátio"
+          }
+        }
+      },
+      "ServidorIce": {
+        "type": "object",
+        "required": [
+          "urls"
+        ],
+        "properties": {
+          "urls": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            ],
+            "example": [
+              "stun:stun.l.google.com:19302"
+            ]
+          },
+          "username": {
+            "type": "string",
+            "description": "Usuário do TURN, quando houver."
+          },
+          "credential": {
+            "type": "string",
+            "description": "Credencial do TURN, quando houver."
+          }
+        }
+      },
+      "Limites": {
+        "type": "object",
+        "required": [
+          "mensagensPorMinuto",
+          "identifyPorMinuto",
+          "sessaoSegundos"
+        ],
+        "properties": {
+          "mensagensPorMinuto": {
+            "type": "integer",
+            "example": 30
+          },
+          "identifyPorMinuto": {
+            "type": "integer",
+            "example": 1
+          },
+          "sessaoSegundos": {
+            "type": "integer",
+            "example": 900
+          }
+        }
+      },
+      "Gateway": {
+        "type": "object",
+        "required": [
+          "versao",
+          "url",
+          "heartbeatMs"
+        ],
+        "properties": {
+          "versao": {
+            "type": "integer",
+            "example": 1,
+            "description": "Versão do protocolo do gateway."
+          },
+          "url": {
+            "type": "string",
+            "description": "Endereço WebSocket (wss:// ou ws://).",
+            "example": "wss://vertice.exemplo/bots/gateway"
+          },
+          "heartbeatMs": {
+            "type": "integer",
+            "example": 30000
+          }
+        }
+      },
+      "IdentidadeDoBot": {
+        "type": "object",
+        "required": [
+          "id",
+          "usuario",
+          "exibicao"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Id do bot (o mesmo em mensagens, no gateway e no painel)."
+          },
+          "usuario": {
+            "type": "string",
+            "description": "Login do bot, o que entra no `@`.",
+            "example": "musica"
+          },
+          "exibicao": {
+            "type": "string",
+            "description": "Nome que aparece no chat.",
+            "example": "Música"
+          }
+        }
+      },
+      "Descoberta": {
+        "type": "object",
+        "required": [
+          "contrato",
+          "bot",
+          "gateway",
+          "canais",
+          "intents",
+          "iceServers",
+          "limites"
+        ],
+        "properties": {
+          "contrato": {
+            "type": "string",
+            "description": "Versão do contrato (muda só quando quebra).",
+            "example": "2026-10"
+          },
+          "bot": {
+            "$ref": "#/components/schemas/IdentidadeDoBot"
+          },
+          "gateway": {
+            "$ref": "#/components/schemas/Gateway"
+          },
+          "canais": {
+            "type": "object",
+            "required": [
+              "texto",
+              "voz"
+            ],
+            "properties": {
+              "texto": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/CanalDeTexto"
+                },
+                "description": "Canais que existem agora; com curinga, o `*` vem no fim e cobre os criados depois."
+              },
+              "voz": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/CanalDeVoz"
+                }
+              }
+            }
+          },
+          "intents": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "MESSAGES",
+                "MEMBERS",
+                "ROOMS",
+                "PRESENCE"
+              ]
+            }
+          },
+          "iceServers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ServidorIce"
+            }
+          },
+          "limites": {
+            "$ref": "#/components/schemas/Limites"
+          }
+        }
+      },
+      "SessaoAberta": {
+        "type": "object",
+        "required": [
+          "sessao",
+          "expiraEm",
+          "bot",
+          "gateway"
+        ],
+        "properties": {
+          "sessao": {
+            "type": "string",
+            "description": "JWT de 15 min para o `identify` e para o header Bearer."
+          },
+          "expiraEm": {
+            "type": "integer",
+            "description": "Epoch em ms.",
+            "example": 1792880000000
+          },
+          "bot": {
+            "$ref": "#/components/schemas/BotPublico"
+          },
+          "gateway": {
+            "$ref": "#/components/schemas/Gateway"
+          }
+        }
+      },
+      "BotPublico": {
+        "type": "object",
+        "required": [
+          "id",
+          "nome",
+          "exibicao",
+          "usuario",
+          "intents",
+          "canaisTexto",
+          "canaisVoz"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Id do bot."
+          },
+          "nome": {
+            "type": "string",
+            "description": "Nome de cadastro.",
+            "example": "Música"
+          },
+          "exibicao": {
+            "type": "string",
+            "description": "Nome que aparece.",
+            "example": "Música"
+          },
+          "usuario": {
+            "type": "string",
+            "description": "Login (`@musica`)."
+          },
+          "intents": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "canaisTexto": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CanalDeTexto"
+            }
+          },
+          "canaisVoz": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Códigos liberados; `*` = todos.",
+            "example": [
+              "PATIO"
+            ]
+          },
+          "prefixo": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "webhookUrl": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "webhook": {
+            "type": "boolean",
+            "description": "Existe segredo de webhook? (nunca o segredo)."
+          },
+          "criadoEm": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "atualizadoEm": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "ultimoUsoEm": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "desativadoEm": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        }
+      },
+      "Anexo": {
+        "type": "object",
+        "required": [
+          "nome",
+          "mime",
+          "tamanho",
+          "url"
+        ],
+        "properties": {
+          "nome": {
+            "type": "string",
+            "description": "Nome do arquivo.",
+            "example": "recado.wav"
+          },
+          "mime": {
+            "type": "string",
+            "description": "Tipo do arquivo.",
+            "example": "audio/wav"
+          },
+          "tamanho": {
+            "type": "integer",
+            "example": 9644
+          },
+          "url": {
+            "type": "string",
+            "description": "URL assinada (relativa ao servidor) — vale direto em `<audio>`/`<img>`.",
+            "example": "/chat/arquivos/8c2f?exp=1793&sig=…"
+          }
+        }
+      },
+      "Previa": {
+        "type": [
+          "object",
+          "null"
+        ],
+        "properties": {
+          "url": {
+            "type": "string"
+          },
+          "titulo": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "descricao": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "imagem": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "site": {
+            "type": "string"
+          }
+        }
+      },
+      "Mensagem": {
+        "type": "object",
+        "required": [
+          "id",
+          "autor",
+          "autorBot",
+          "criadaEm"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Id da mensagem."
+          },
+          "sala": {
+            "type": "string",
+            "description": "Canal onde foi publicada (preenchido nas respostas)."
+          },
+          "autor": {
+            "type": "string",
+            "description": "Nome de exibição de quem escreveu.",
+            "example": "Música"
+          },
+          "autorId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Id do bot/conta; `null` em visitante e em mensagem antiga."
+          },
+          "autorBot": {
+            "type": "boolean",
+            "description": "Quem escreveu é um bot (inclusive este)."
+          },
+          "tipo": {
+            "type": "string",
+            "enum": [
+              "texto",
+              "arquivo",
+              "voz"
+            ]
+          },
+          "texto": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "criadaEm": {
+            "type": "integer"
+          },
+          "fixadaEm": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "fixadaPor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "arquivo": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Anexo"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "previa": {
+            "$ref": "#/components/schemas/Previa"
+          }
+        }
+      },
+      "Historico": {
+        "type": "object",
+        "required": [
+          "sala",
+          "mensagens",
+          "temMais"
+        ],
+        "properties": {
+          "sala": {
+            "$ref": "#/components/schemas/CodigoDeSala"
+          },
+          "mensagens": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Mensagem"
+            },
+            "description": "Da mais antiga para a mais nova (até 100)."
+          },
+          "temMais": {
+            "type": "boolean",
+            "description": "Passe `antesDe` para trazer a página anterior."
+          }
+        }
+      }
+    }
+  }
+}
