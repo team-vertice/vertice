@@ -6,10 +6,18 @@ import { enviarArquivo, enviarTexto } from "@/lib/chat/cliente";
 import { comecarGravacao, type Gravacao } from "@/lib/chat/gravador";
 import { blocoDeCodigoAberto } from "@/lib/chat/markdown";
 import { iniciais } from "@/lib/formato";
+import { pedirComandos } from "@/lib/salas/comandos";
 import { pedirPessoas } from "@/lib/salas/pessoas";
 import { useChamada } from "@/stores/chamada";
 import { useChat } from "@/stores/chat";
+import { prefixosDoCanal, useComandos } from "@/stores/comandos";
 import { usePessoas } from "@/stores/pessoas";
+import {
+  aplicarComando,
+  comandoEmCurso,
+  filtrarComandos,
+  type ComandoSugerido,
+} from "./comandos";
 import {
   aplicarMencao,
   filtrarMencoes,
@@ -50,13 +58,36 @@ export function Compositor() {
     mencao && chaveDaMencao !== ignorada
       ? filtrarMencoes(pessoasDoCanal ?? [], mencao.termo)
       : [];
-  const posicao = Math.min(indice, Math.max(0, sugestoes.length - 1));
+  // Comandos: os bots do canal dizem o que sabem fazer; o prefixo é do canal.
+  const botsDoCanal = useComandos((estado) =>
+    salaDoChat ? estado.listas[salaDoChat] : undefined,
+  );
+  const prefixos = prefixosDoCanal(botsDoCanal);
+  const comando = comandoEmCurso(texto, caret, prefixos);
+  const chaveDoComando = comando ? `c:${comando.inicio}:${comando.termo}` : null;
+  const sugestoesDeComando =
+    comando && chaveDoComando !== ignorada
+      ? filtrarComandos(botsDoCanal ?? [], comando)
+      : [];
+  // Uma lista por vez: menção tem prioridade (o `@` é mais específico).
+  const menu = sugestoes.length
+    ? { tipo: "mencao" as const, total: sugestoes.length }
+    : sugestoesDeComando.length
+      ? { tipo: "comando" as const, total: sugestoesDeComando.length }
+      : null;
+  const posicao = Math.min(indice, Math.max(0, (menu?.total ?? 0) - 1));
 
-  useEffect(() => setIndice(0), [chaveDaMencao]);
+  useEffect(() => setIndice(0), [chaveDaMencao, chaveDoComando]);
 
   useEffect(() => {
     if (mencao && salaDoChat) pedirPessoas(salaDoChat);
   }, [mencao?.inicio, salaDoChat]);
+
+  // A lista de comandos é pedida ao abrir o `!` — e de novo a cada abertura,
+  // porque um bot pode ter conectado (ou registrado comando) desde a última.
+  useEffect(() => {
+    if (comando && salaDoChat) pedirComandos(salaDoChat);
+  }, [comando?.inicio, comando?.prefixo, salaDoChat]);
 
   const podeConversar = useChamada((estado) => {
     if (estado.modo === "local") return true;
@@ -95,6 +126,21 @@ export function Compositor() {
     setIndice(0);
     // O foco volta para o campo com o cursor depois da menção: quem estava
     // escrevendo continua escrevendo.
+    requestAnimationFrame(() => {
+      const elemento = campo.current;
+      if (!elemento) return;
+      elemento.focus();
+      elemento.setSelectionRange(resultado.caret, resultado.caret);
+    });
+  };
+
+  /** Põe o comando escolhido no lugar do `!` digitado, pronto para argumentos. */
+  const escolherComando = (sugestao: ComandoSugerido) => {
+    if (!comando) return;
+    const resultado = aplicarComando(texto, comando, sugestao);
+    setTexto(resultado.texto);
+    setCaret(resultado.caret);
+    setIndice(0);
     requestAnimationFrame(() => {
       const elemento = campo.current;
       if (!elemento) return;
@@ -209,6 +255,36 @@ export function Compositor() {
             ))}
           </ul>
         )}
+        {sugestoes.length === 0 && sugestoesDeComando.length > 0 && (
+          <ul
+            id="comandos-do-chat"
+            className="chat-mencoes chat-mencoes--comandos"
+            role="listbox"
+            aria-label="Comandos dos bots"
+            data-testid="comandos"
+          >
+            {sugestoesDeComando.map((sugestao, posicaoAtual) => (
+              <li
+                key={sugestao.chave}
+                role="option"
+                aria-selected={posicaoAtual === posicao}
+                className={`chat-mencao${posicaoAtual === posicao ? " is-ativa" : ""}`}
+                data-testid={`comando-${sugestao.nome}`}
+                onMouseDown={(evento) => evento.preventDefault()}
+                onClick={() => escolherComando(sugestao)}
+              >
+                <span className="chat-comando__nome">
+                  {sugestao.prefixo}
+                  {sugestao.nome}
+                </span>
+                <small>
+                  {sugestao.descricao ? `${sugestao.descricao} · ` : ""}
+                  {sugestao.bot}
+                </small>
+              </li>
+            ))}
+          </ul>
+        )}
         <textarea
           ref={campo}
         value={texto}
@@ -226,31 +302,37 @@ export function Compositor() {
         }}
         onSelect={(evento) => setCaret(evento.currentTarget.selectionStart ?? 0)}
         onKeyDown={(evento) => {
-          // Com a lista de menções aberta, as setas e o Enter são dela: sem
-          // isso, Enter enviaria a mensagem no meio de um `@`.
-          if (sugestoes.length > 0) {
+          // Com uma lista aberta (menção ou comando), as setas e o Enter são
+          // dela: sem isso, Enter enviaria a mensagem no meio de um `@`/`!`.
+          if (menu && menu.total > 0) {
             if (evento.key === "ArrowDown") {
               evento.preventDefault();
-              setIndice((atual) => (atual + 1) % sugestoes.length);
+              setIndice((atual) => (atual + 1) % menu.total);
               return;
             }
             if (evento.key === "ArrowUp") {
               evento.preventDefault();
-              setIndice(
-                (atual) => (atual - 1 + sugestoes.length) % sugestoes.length,
-              );
+              setIndice((atual) => (atual - 1 + menu.total) % menu.total);
               return;
             }
             if (evento.key === "Enter" || evento.key === "Tab") {
               evento.preventDefault();
-              const escolhida = sugestoes[posicao];
-              if (escolhida) escolherMencao(escolhida);
+              if (menu.tipo === "mencao") {
+                const escolhida = sugestoes[posicao];
+                if (escolhida) escolherMencao(escolhida);
+              } else {
+                const escolhido = sugestoesDeComando[posicao];
+                if (escolhido) escolherComando(escolhido);
+              }
               return;
             }
           }
-          if (evento.key === "Escape" && chaveDaMencao) {
+          // Esc fecha a lista que está aberta sem mexer no texto.
+          const chaveDaLista =
+            menu?.tipo === "comando" ? chaveDoComando : chaveDaMencao;
+          if (evento.key === "Escape" && chaveDaLista) {
             evento.preventDefault();
-            setIgnorada(chaveDaMencao);
+            setIgnorada(chaveDaLista);
             return;
           }
           // Enter envia; Shift+Enter quebra a linha. Com um ``` aberto, Enter
