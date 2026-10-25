@@ -68,4 +68,18 @@ export const migracoes = {
       await db.schema.alterTable("mensagens").dropColumn("autor_conta").execute();
     },
   },
+  "005_autor_bot": {
+    // Mensagem de bot: o cliente mostra a marca ao lado do nome, e o histórico
+    // também precisa dela. Fica gravado (e não deduzido na hora) porque o bot
+    // pode ser apagado depois e a mensagem continua sendo de um bot.
+    async up(db) {
+      await db.schema
+        .alterTable("mensagens")
+        .addColumn("autor_bot", "integer", (c) => c.notNull().defaultTo(0))
+        .execute();
+    },
+    async down(db) {
+      await db.schema.alterTable("mensagens").dropColumn("autor_bot").execute();
+    },
+  },
 };
