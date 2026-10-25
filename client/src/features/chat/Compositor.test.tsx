@@ -4,6 +4,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useChamada } from "@/stores/chamada";
+import { useComandos } from "@/stores/comandos";
 import { useChat } from "@/stores/chat";
 import { usePessoas } from "@/stores/pessoas";
 import { Compositor } from "./Compositor";
@@ -13,9 +14,11 @@ vi.mock("@/lib/chat/cliente", () => ({
   enviarArquivo: vi.fn(),
 }));
 vi.mock("@/lib/salas/pessoas", () => ({ pedirPessoas: vi.fn() }));
+vi.mock("@/lib/salas/comandos", () => ({ pedirComandos: vi.fn() }));
 
 const chat = await import("@/lib/chat/cliente");
 const pessoas = await import("@/lib/salas/pessoas");
+const comandos = await import("@/lib/salas/comandos");
 
 const PESSOAS = [
   { usuario: "marina", exibicao: "Marina Costa", online: true },
@@ -103,5 +106,70 @@ describe("menções no compositor", () => {
     render(<Compositor />);
     await userEvent.type(screen.getByTestId("campo-do-chat"), "oi @ma");
     expect(screen.queryByTestId("mencoes")).toBeNull();
+  });
+});
+
+describe("comandos de bot no compositor", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    usePessoas.setState({ listas: {}, carregando: {}, erro: {} });
+    useComandos.setState({
+      listas: {
+        MURAL: [
+          {
+            id: "b1",
+            usuario: "musica",
+            exibicao: "Música",
+            prefixo: "!",
+            comandos: [
+              { nome: "tocar", descricao: "toca uma faixa" },
+              { nome: "parar" },
+            ],
+          },
+        ],
+      },
+      carregando: {},
+    });
+    abrir();
+  });
+
+  it("abre a lista no `!` e completa com Enter sem enviar", async () => {
+    render(<Compositor />);
+    const campo = screen.getByTestId("campo-do-chat");
+
+    await userEvent.type(campo, "!to");
+
+    expect(screen.getByTestId("comandos")).toBeInTheDocument();
+    expect(screen.getByTestId("comando-tocar")).toHaveTextContent("!tocar");
+    expect(screen.getByTestId("comando-tocar")).toHaveTextContent("toca uma faixa");
+    // A lista é pedida ao servidor: um bot pode ter conectado desde a última vez.
+    expect(comandos.pedirComandos).toHaveBeenCalledWith("MURAL");
+
+    await userEvent.keyboard("{Enter}");
+
+    expect(campo).toHaveValue("!tocar ");
+    expect(chat.enviarTexto).not.toHaveBeenCalled();
+    expect(screen.queryByTestId("comandos")).toBeNull();
+  });
+
+  it("o clique também completa e mantém o que vinha depois", async () => {
+    render(<Compositor />);
+    const campo = screen.getByTestId("campo-do-chat");
+
+    await userEvent.type(campo, "!to triste");
+    // Depois do primeiro espaço não é mais comando: a lista não aparece.
+    expect(screen.queryByTestId("comandos")).toBeNull();
+
+    await userEvent.clear(campo);
+    await userEvent.type(campo, "!");
+    await userEvent.click(screen.getByTestId("comando-parar"));
+    expect(campo).toHaveValue("!parar ");
+  });
+
+  it("sem bot no canal, `!` não abre nada", async () => {
+    useComandos.setState({ listas: {}, carregando: {} });
+    render(<Compositor />);
+    await userEvent.type(screen.getByTestId("campo-do-chat"), "!to");
+    expect(screen.queryByTestId("comandos")).toBeNull();
   });
 });
