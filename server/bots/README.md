@@ -247,14 +247,14 @@ Eventos (`op 0`):
 
 ```json
 { "op": 0, "s": 7, "t": "ready",            "d": { "bot": {…}, "canais": {…}, "intents": […], "ouvindo": ["MURAL"], "iceServers": […], "sessao": "…" } }
-{ "op": 0, "s": 8, "t": "message.created",  "d": { "id", "sala", "autor", "autorId", "autorBot", "tipo", "texto", "criadaEm", "arquivo": { "nome", "mime", "tamanho", "url" } } }
+{ "op": 0, "s": 8, "t": "message.created",  "d": { "id", "sala", "autor", "autorId", "autorBot", "autorVoz": { "code", "nome" } | null, "tipo", "texto", "criadaEm", "arquivo": { "nome", "mime", "tamanho", "url" } } }
 { "op": 0, "s": 9, "t": "message.deleted",  "d": { "id", "sala" } }
 { "op": 0, "s": 10, "t": "voice.joined",    "d": { "code", "nome", "eu": "bot:<id>", "peers": [{ "id", "nome", "bot" }] } }
 { "op": 0, "s": 11, "t": "voice.left",      "d": { "code", "motivo": "pedido" } }
 { "op": 0, "s": 12, "t": "voice.signal",    "d": { "de", "signal": { "type", … } } }
 { "op": 0, "s": 13, "t": "voice.peer.joined", "d": { "id", "nome", "bot" } }
 { "op": 0, "s": 14, "t": "voice.peer.left",   "d": { "id" } }
-{ "op": 0, "s": 15, "t": "mention",         "d": { "id", "sala", "autor", "autorId", "autorBot", "tipo", "texto", "criadaEm" } }
+{ "op": 0, "s": 15, "t": "mention",         "d": { "id", "sala", "autor", "autorId", "autorBot", "autorVoz": { "code", "nome" } | null, "tipo", "texto", "criadaEm" } }
 { "op": 0, "s": 16, "t": "error",           "d": { "codigo": "canal|intent|limite|chat|acao|voz", "mensagem": "…" } }
 ```
 
@@ -275,6 +275,23 @@ o canal com `escutar`. Duas regras que valem a pena saber:
   mesmo `id` — trate `mention` como aviso, não como uma segunda mensagem.
 
 O bot não recebe `mention` das próprias mensagens.
+
+**`autorVoz`** vem no `message.created` e no `mention`: é a sala de **voz** em que
+quem escreveu está **naquele momento** (`null` = fora da voz). Serve para o caso
+clássico de `!tocar` escrito de dentro de uma chamada — o bot já sabe para onde
+entrar, sem perguntar nada:
+
+```ts
+bot.command("tocar", async ({ mensagem, responder }) => {
+  const sala = mensagem.autorVoz?.code ?? "PATIO";
+  await voz.entrar(sala);
+  await responder(`no ar em ${sala}`);
+});
+```
+
+É um retrato do instante da mensagem, não do histórico: a rota de histórico não
+traz esse campo (ele não é gravado). Visitante também é resolvido — pelo nome.
+
 
 ### Ações (op 4)
 

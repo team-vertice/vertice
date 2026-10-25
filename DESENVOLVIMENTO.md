@@ -606,6 +606,13 @@ publicada e que nenhum `$ref` aponta para o vazio. Mudar o gateway sem atualizar
 a especificação quebra a suíte — de propósito. A página `/api/bots/docs` é HTML
 autossuficiente (sem CDN), no mesmo estilo do painel.
 
+**Onde o autor está na voz.** `message.created` e `mention` levam `autorVoz:
+{ code, nome } | null` — a sala de voz em que quem escreveu está naquele
+instante. Quem responde é `portaDaVoz.ondeEsta` (busca por `contaId` e, para
+visitante, pelo nome, percorrendo `rooms`), injetada no gateway; por isso o bot
+consegue `!tocar` → entrar direto na sala em que a pessoa está. É retrato do
+momento: não vai para o histórico nem para o banco.
+
 **Curinga de canais (`*`).** No painel, “todos os canais de texto” e “todos os
 canais de voz” salvam `{ code: "*" }` / `"*"` na lista. O contrato resolve isso
 em `canalDoBot` (o explícito vence o curinga), `canalParaOuvir`/`canalParaFalar`
