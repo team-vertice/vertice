@@ -35,7 +35,7 @@ const TIPO_PELA_EXTENSAO = {
   txt: "text/plain",
 };
 
-function tipoDoArquivo(declarado, nome) {
+export function tipoDoArquivo(declarado, nome) {
   if (MIME.test(declarado) && declarado !== "application/octet-stream") return declarado;
   const extensao = /\.([a-z0-9]+)$/i.exec(nome)?.[1]?.toLowerCase();
   return TIPO_PELA_EXTENSAO[extensao] ?? "application/octet-stream";
@@ -61,7 +61,7 @@ function faixaPedida(cabecalho, total) {
   return inicio >= total || inicio > fim ? "fora" : { inicio, fim };
 }
 
-function nomeSeguro(bruto) {
+export function nomeSeguro(bruto) {
   let nome = "arquivo";
   try {
     nome = decodeURIComponent(String(bruto ?? ""));
