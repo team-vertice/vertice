@@ -194,6 +194,11 @@ export function PalcoDeVoz({ aoAbrirVolume }: Props) {
                 <PiVibrate size="14px" />
               </button>
               <strong className="participant-name">{pessoa.nome}</strong>
+              {pessoa.bot && (
+                <small className="bot-tag" title="Bot">
+                  BOT
+                </small>
+              )}
               <span className="participant-state">
                 {detalhe && ` · ${detalhe}`}
 
