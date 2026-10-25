@@ -1,23 +1,5 @@
 # Vértice
 
-Salas de voz com React, servidor Node.js e WebRTC. O servidor faz a
-**sinalização** e entrega o cliente; a **mídia vai direto de um navegador para
-o outro** (malha: cada par tem sua própria `RTCPeerConnection`, negociada por
-oferta/resposta passando pelo WebSocket). O áudio e o vídeo são cifrados em
-trânsito (DTLS-SRTP) e **não passam por quem hospeda** — quem opera o servidor
-vê a sinalização, o chat e os dados de entrada, não a conversa.
-
-O preço da malha é a banda de quem envia: numa sala de cinco, cada pessoa
-**envia** para as outras quatro. Para uso com muita gente, o caminho é um SFU,
-que este projeto ainda não tem.
-
-```
-client/     front-end React + TypeScript (Vite); a build sai em client/dist
-server/     sinalização WebSocket, chat, efeitos e entrega do cliente
-desktop/    embalagem Electron: captura de tela, áudio do sistema, janela
-scripts/    testes automatizados e utilitários de desenvolvimento
-```
-
 Para mexer no código, comece pelo
 [guia de desenvolvimento](DESENVOLVIMENTO.md): arquitetura, protocolo,
 mapa do áudio, estratégia de testes, as armadilhas que já causaram bugs e as
