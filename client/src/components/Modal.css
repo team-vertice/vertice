@@ -1,0 +1,396 @@
+/* Shell dos modais e controles de formulário dentro dele.
+   Dono: components/Modal.tsx e features/auth/EntradaModal.tsx. O CSS global fica em styles/base.css. */
+
+/* ---- sistema de modais -------------------------------------------------- */
+/* Dois invólucros convivem: `.modal-fundo` (componente Modal) e
+   `.modal-backdrop` (tela de entrada). Os dois usam o mesmo vidro. */
+.modal-fundo,
+.modal-backdrop {
+  position: fixed;
+  inset: var(--topo-da-janela) 0 0;
+  z-index: 50;
+  display: grid;
+  align-items: center;
+  align-items: safe center;
+  justify-items: center;
+  padding: 24px;
+  overflow-y: auto;
+  background:
+    radial-gradient(
+      circle at 50% -10%,
+      rgba(78, 112, 74, 0.2),
+      transparent 55%
+    ),
+    rgba(6, 8, 7, 0.78);
+  backdrop-filter: blur(10px) saturate(0.85);
+  animation: modal-fundo-entra 0.16s ease-out both;
+}
+
+.modal {
+  position: relative;
+  width: min(100%, 420px);
+  max-height: calc(100dvh - 48px - var(--topo-da-janela));
+  padding: 26px;
+  border: 1px solid rgba(224, 231, 218, 0.12);
+  border-radius: 18px;
+  background:
+    radial-gradient(
+      circle at 16% -12%,
+      rgba(199, 242, 119, 0.08),
+      transparent 44%
+    ),
+    linear-gradient(180deg, #232927 0%, #1a1e1c 58%, #171a19 100%);
+  box-shadow:
+    0 40px 120px rgba(0, 0, 0, 0.55),
+    0 1px 0 rgba(255, 255, 255, 0.05) inset,
+    0 0 0 1px rgba(0, 0, 0, 0.35);
+  animation: modal-entra 0.22s cubic-bezier(0.2, 0.8, 0.25, 1) both;
+}
+/* A linha de luz no topo dá o ar de vidro sem pesar. */
+.modal::before {
+  content: "";
+  position: absolute;
+  inset: 0 12% auto;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(199, 242, 119, 0.5),
+    transparent
+  );
+  pointer-events: none;
+}
+/* A tela de entrada rola inteira; o shell rola só o miolo. */
+.modal:not(.modal--shell) {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.modal--shell {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  overflow: hidden;
+}
+.modal__cabecalho {
+  flex: none;
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 22px 24px 18px;
+  border-bottom: 1px solid var(--line);
+  background: linear-gradient(
+    180deg,
+    rgba(40, 47, 43, 0.72),
+    rgba(30, 35, 32, 0.22)
+  );
+}
+.modal__titulos {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.modal__eyebrow {
+  color: var(--lime);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+.modal__cabecalho h2 {
+  margin: 0;
+  font:
+    600 21px/1.2 "Space Grotesk",
+    sans-serif;
+  letter-spacing: -0.02em;
+}
+.modal__descricao {
+  margin: 0;
+  max-width: 58ch;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.modal__fechar {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  color: var(--muted);
+  background: rgba(16, 19, 18, 0.5);
+  font-size: 13px;
+  transition:
+    color 0.16s ease,
+    border-color 0.16s ease,
+    background 0.16s ease;
+}
+.modal__fechar:hover {
+  color: var(--ink);
+  border-color: rgba(239, 128, 107, 0.45);
+  background: rgba(239, 128, 107, 0.1);
+}
+.modal__corpo {
+  flex: 1 1 auto;
+  min-height: 0;
+  margin: 0;
+  padding: 20px 24px 22px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(224, 231, 218, 0.18) transparent;
+}
+.modal__corpo::-webkit-scrollbar {
+  width: 8px;
+}
+.modal__corpo::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: rgba(224, 231, 218, 0.18);
+}
+.modal__rodape {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  margin: 0;
+  padding: 14px 24px 18px;
+  border-top: 1px solid var(--line);
+  background: rgba(23, 26, 25, 0.9);
+}
+.modal__rodape .primary-button,
+.modal__rodape .secondary-button {
+  margin-top: 0;
+}
+/* Formulários: um respiro entre rótulo, campo e ação. */
+.modal__corpo > form > label {
+  margin-top: 4px;
+}
+.modal__corpo .primary-button,
+.modal__corpo .secondary-button {
+  margin-top: 14px;
+}
+.modal__corpo .auth-actions {
+  margin-top: 16px;
+}
+.modal__corpo .auth-actions .primary-button,
+.modal__corpo .auth-actions .secondary-button {
+  margin-top: 0;
+}
+
+@keyframes modal-fundo-entra {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes modal-entra {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.985);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .modal-fundo,
+  .modal-backdrop,
+  .modal {
+    animation: none;
+  }
+}
+@media (max-width: 560px) {
+  .modal-fundo,
+  .modal-backdrop {
+    align-items: start;
+    padding: 12px;
+  }
+  .modal {
+    width: 100%;
+    max-height: calc(100dvh - 24px - var(--topo-da-janela));
+    border-radius: 16px;
+  }
+  .modal__cabecalho {
+    padding: 18px 18px 14px;
+  }
+  .modal__corpo {
+    padding: 16px 18px 18px;
+  }
+  .modal__rodape {
+    padding: 12px 18px 16px;
+  }
+}
+
+/* ---- formulários dentro dos modais -------------------------------------- */
+/* A folha base estica todo input; caixa de marcar não é campo de texto. */
+.modal input[type="checkbox"],
+.modal input[type="radio"] {
+  appearance: none;
+  -webkit-appearance: none;
+  flex: none;
+  width: 17px;
+  height: 17px;
+  margin: 0;
+  padding: 0;
+  border: 1px solid rgba(224, 231, 218, 0.26);
+  border-radius: 5px;
+  background: rgba(16, 19, 18, 0.85);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition:
+    background 0.14s ease,
+    border-color 0.14s ease,
+    box-shadow 0.14s ease;
+}
+.modal input[type="radio"] {
+  border-radius: 50%;
+}
+.modal input[type="checkbox"]::after {
+  content: "";
+  width: 8px;
+  height: 4px;
+  margin-top: -2px;
+  border-left: 2px solid #10130f;
+  border-bottom: 2px solid #10130f;
+  transform: rotate(-45deg) scale(0.3);
+  opacity: 0;
+  transition:
+    transform 0.12s ease,
+    opacity 0.12s ease;
+}
+.modal input[type="checkbox"]:checked {
+  border-color: var(--lime);
+  background: var(--lime);
+}
+.modal input[type="checkbox"]:checked::after {
+  transform: rotate(-45deg) scale(1);
+  opacity: 1;
+}
+.modal input[type="checkbox"]:hover:not(:disabled) {
+  border-color: rgba(199, 242, 119, 0.55);
+}
+.modal input[type="checkbox"]:focus-visible,
+.modal input[type="radio"]:focus-visible {
+  outline: 2px solid rgba(199, 242, 119, 0.5);
+  outline-offset: 2px;
+}
+.modal input[type="checkbox"]:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.modal
+  input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not(
+    [type="range"]
+  ) {
+  border-radius: 9px;
+  padding: 11px 12px;
+  font-size: 12.5px;
+}
+.modal input::placeholder {
+  color: var(--faint);
+}
+.modal label {
+  color: var(--muted);
+  font-size: 11.5px;
+  letter-spacing: 0.01em;
+}
+
+.modal .modal-hint {
+  font-size: 11px;
+  line-height: 1.55;
+}
+.modal .primary-button,
+.modal .secondary-button {
+  border-radius: 9px;
+  padding: 11px 14px;
+  font-size: 12.5px;
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease,
+    transform 0.15s ease;
+}
+.modal .primary-button {
+  box-shadow: 0 8px 20px -10px rgba(199, 242, 119, 0.7);
+}
+.modal .primary-button:hover:not(:disabled) {
+  background: #d3fa8a;
+}
+.modal .primary-button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.modal .secondary-button:hover:not(:disabled) {
+  border-color: rgba(224, 231, 218, 0.28);
+  background: rgba(224, 231, 218, 0.04);
+}
+
+/* Caixa de marcar com cartão próprio (ex.: "Pedir senha para entrar"). */
+.modal .panel-check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 16px 0 0;
+  padding: 11px 12px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  color: var(--ink);
+  background: rgba(16, 19, 18, 0.5);
+  font-size: 12px;
+  cursor: pointer;
+  transition: border-color 0.15s ease;
+}
+.modal .panel-check:hover {
+  border-color: rgba(199, 242, 119, 0.3);
+}
+.modal .panel-check input[type="checkbox"] {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+}
+.modal .panel-check span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.modal .panel-check small {
+  color: var(--faint);
+  font-size: 10px;
+  line-height: 1.4;
+}
+.modal .panel-check.is-travada {
+  opacity: 0.72;
+  cursor: default;
+}
+.modal .panel-check.is-travada input[type="checkbox"] {
+  cursor: default;
+}
+
+/* `.modal label` põe display:block e margem; aqui o cartão volta a ser grade. */
+.modal .option-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  margin-bottom: 0;
+  color: var(--ink);
+  font-size: inherit;
+  cursor: pointer;
+}
+
+.option-row.is-disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+/* O seletor com `.modal` vence o tamanho padrão da caixa de marcar do modal. */
+.modal .option-row input[type="checkbox"] {
+  justify-self: end;
+  align-self: center;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  margin: 0;
+  accent-color: var(--lime);
+  cursor: inherit;
+}

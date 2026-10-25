@@ -1,0 +1,139 @@
+// Quem enxerga um canal, com o servidor de verdade (SQLite, VERTICE_AUTH=
+// servidor): a lista das contas com `acessar`, o visitante conectado e o ponto
+// verde de quem está online — inclusive quando a presença muda sozinha.
+import assert from "node:assert/strict";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { after, before, describe, it } from "node:test";
+import { WebSocket } from "ws";
+
+delete process.env.DATABASE_URL;
+delete process.env.VERTICE_CHAT_S3_ENDPOINT;
+delete process.env.VERTICE_ADMIN_PORT;
+delete process.env.GOOGLE_CLIENT_ID;
+delete process.env.VERTICE_CONVIDADOS;
+delete process.env.VERTICE_DONO;
+const pasta = mkdtempSync(join(tmpdir(), "vertice-pessoas-"));
+process.env.VERTICE_CHAT_DADOS = pasta;
+process.env.VERTICE_AUTH = "servidor";
+process.env.VERTICE_JWT_SEGREDO = "segredo-de-teste-com-mais-de-32-caracteres";
+const { startVerticeServer } = await import("./server.js");
+
+const SENHA = "senha-boa-123";
+const SALA = "MURAL";
+let servidor;
+const abertos = [];
+
+before(async () => {
+  servidor = await startVerticeServer({ port: 0, chat: { dados: pasta } });
+});
+
+after(async () => {
+  for (const ws of abertos) ws.terminate();
+  await servidor.close();
+  delete process.env.VERTICE_AUTH;
+  delete process.env.VERTICE_JWT_SEGREDO;
+  rmSync(pasta, { recursive: true, force: true });
+});
+
+async function cliente() {
+  const ws = new WebSocket(`ws://localhost:${servidor.port}`);
+  const recebidas = [];
+  ws.on("message", (bruto) => recebidas.push(JSON.parse(String(bruto))));
+  abertos.push(ws);
+  await new Promise((r) => ws.once("open", r));
+  const falar = (m) => ws.send(JSON.stringify(m));
+  const esperar = async (teste, ms = 4000) => {
+    const fim = Date.now() + ms;
+    while (Date.now() < fim) {
+      const achada = [...recebidas].reverse().find(teste);
+      if (achada) return achada;
+      await new Promise((r) => setTimeout(r, 20));
+    }
+    throw new Error("não chegou a mensagem esperada");
+  };
+  falar({ type: "cliente", protocolo: 1, versao: "teste" });
+  await esperar((m) => m.type === "auth-config");
+  return { ws, falar, esperar, recebidas };
+}
+
+async function registrar(nome) {
+  const c = await cliente();
+  c.falar({ type: "register", username: nome, password: SENHA });
+  await c.esperar((m) => m.type === "authenticated");
+  return c;
+}
+
+async function visitante(nome) {
+  const c = await cliente();
+  c.falar({ type: "guest", name: nome });
+  await c.esperar((m) => m.type === "authenticated");
+  return c;
+}
+
+describe("quem enxerga o canal", () => {
+  let dono;
+  let marina;
+  let visita;
+
+  before(async () => {
+    dono = await registrar("dono");
+    marina = await registrar("marina");
+    visita = await visitante("visita");
+    dono.falar({ type: "create-room", code: SALA, name: "Mural", kind: "texto" });
+    await dono.esperar((m) => m.type === "sala-aberta" && m.code === SALA);
+  });
+
+  it("lista as contas com acesso e o visitante, todos online", async () => {
+    dono.falar({ type: "sala:pessoas", code: SALA });
+    const lista = await dono.esperar((m) => m.type === "sala:pessoas" && m.code === SALA);
+    const porNome = Object.fromEntries(lista.pessoas.map((p) => [p.usuario, p]));
+
+    assert.deepEqual(Object.keys(porNome).sort(), ["dono", "marina", "visita"]);
+    assert.equal(porNome.dono.dono, true);
+    assert.equal(porNome.dono.cargo.nome, "Dono");
+    assert.equal(porNome.marina.online, true);
+    assert.equal(porNome.visita.online, true);
+    assert.equal(porNome.visita.visitante, true);
+  });
+
+  it("quem cai aparece offline sem precisar perguntar de novo", async () => {
+    marina.ws.close();
+    // O servidor avisa quem está com a lista aberta; nada de novo pedido.
+    const atualizada = await dono.esperar(
+      (m) =>
+        m.type === "sala:pessoas" &&
+        m.code === SALA &&
+        m.pessoas.some((p) => p.usuario === "marina" && !p.online),
+    );
+    assert.equal(atualizada.pessoas.find((p) => p.usuario === "dono").online, true);
+  });
+
+  it("@all fechando o acesso tira a sala da lista de quem não gerencia", async () => {
+    dono.falar({
+      type: "sala:permissao",
+      code: SALA,
+      alvo: "@all",
+      chave: "acessar",
+      valor: "negar",
+    });
+    await dono.esperar(
+      (m) => m.type === "sala:permissoes" && m.code === SALA && m.permissoes?.["@all"]?.acessar === "negar",
+    );
+
+    dono.falar({ type: "sala:pessoas", code: SALA });
+    const lista = await dono.esperar(
+      (m) => m.type === "sala:pessoas" && m.code === SALA && m.pessoas.length === 1,
+    );
+    assert.equal(lista.pessoas[0].usuario, "dono");
+
+    // O visitante perdeu o acesso: nem a lista ele pode pedir.
+    visita.falar({ type: "sala:pessoas", code: SALA });
+    const recusa = await visita.esperar(
+      (m) => m.type === "sala:pessoas" && m.code === SALA && m.erro,
+    );
+    assert.match(recusa.erro, /não enxerga/i);
+    assert.deepEqual(recusa.pessoas, []);
+  });
+});

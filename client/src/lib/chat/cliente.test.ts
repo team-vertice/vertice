@@ -1,8 +1,24 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { useChamada } from "@/stores/chamada";
 import { useChat } from "@/stores/chat";
 import type { MensagemDoChat } from "@/types/chat";
 import type { MensagemDoCliente, MensagemDoServidor } from "@/types/signaling";
-import { enviarArquivo, enviarTexto, fixar, ligarChat, urlDoArquivo } from "./cliente";
+import {
+  abrirSalaDeTexto,
+  enviarArquivo,
+  enviarTexto,
+  espiarChat,
+  fecharSalaDeTexto,
+  fixar,
+  ligarChat,
+  urlDoArquivo,
+} from "./cliente";
+
+const avisar = vi.hoisted(() => ({
+  avisarMencao: vi.fn(),
+  avisarSeNecessario: vi.fn(),
+}));
+vi.mock("@/lib/notificacoes/avisar", () => avisar);
 
 const item = (id: string, autor = "bia"): MensagemDoChat => ({
   id,
@@ -31,7 +47,16 @@ function canalFalso() {
   };
 }
 
-const sala = { code: "PATIO", name: "Pátio", description: "", icon: "" };
+const sala = { code: "PATIO", name: "Pátio", description: "", icon: "", tipo: "voz" as const };
+const canalDeTexto = {
+  code: "MURAL",
+  name: "Mural",
+  description: "sala de texto",
+  icon: "✎",
+  tipo: "texto" as const,
+  count: 0,
+  podeConversar: true,
+};
 
 describe("cliente do chat", () => {
   let canal: ReturnType<typeof canalFalso>;
@@ -41,6 +66,7 @@ describe("cliente do chat", () => {
     canal = canalFalso();
     desligar = ligarChat({ canal, meuNome: () => "ana", servidor: () => "http://srv:1" });
     useChat.getState().entrarNaSala(null);
+    useChamada.setState({ sala: null, salaDeTexto: null });
   });
   afterEach(() => desligar());
 
@@ -62,11 +88,105 @@ describe("cliente do chat", () => {
     expect(useChat.getState().naoLidas).toBe(1);
   });
 
+  // A menção chega por mensagem própria, vinda do servidor, justamente para
+  // avisar quem está fora da sala: ela não passa pela lista do chat.
+  it("menção vira aviso sem precisar da mensagem na lista", () => {
+    const mencao = {
+      type: "chat:mencao" as const,
+      id: "m9",
+      de: "bia",
+      sala: { code: "MURAL", name: "Mural" },
+      texto: "oi @ana",
+    };
+    const antes = useChat.getState().mensagens.length;
+    canal.chegar(mencao);
+    expect(avisar.avisarMencao).toHaveBeenCalledWith(mencao);
+    expect(useChat.getState().mensagens).toHaveLength(antes);
+  });
+
   it("envia texto aparado e ignora vazio", () => {
     enviarTexto("   ");
     enviarTexto("  oi  ");
     expect(canal.enviadas).toHaveLength(1);
     expect(canal.enviadas[0]).toMatchObject({ type: "chat:enviar", texto: "oi" });
+  });
+
+  it("abrir sala de texto escolhe o canal e pede para abrir no servidor", () => {
+    useChamada.setState({ sala: null, salaDeTexto: null, salas: [canalDeTexto] });
+    abrirSalaDeTexto("MURAL", "1234");
+    expect(useChat.getState().sala).toBe("MURAL");
+    expect(useChat.getState().deFora).toBe(true);
+    expect(useChat.getState().aberto).toBe(false);
+    expect(canal.enviadas).toContainEqual({
+      type: "sala:abrir",
+      code: "MURAL",
+      password: "1234",
+    });
+  });
+
+  it("fechar sala de texto sem chamada limpa a leitura e não deixa a gaveta", () => {
+    useChamada.setState({ sala: null, salaDeTexto: canalDeTexto });
+    useChat.getState().espiarSala("MURAL");
+    fecharSalaDeTexto();
+    expect(useChamada.getState().salaDeTexto).toBeNull();
+    expect(useChat.getState().sala).toBeNull();
+    expect(useChat.getState().deFora).toBe(false);
+    expect(canal.enviadas).toContainEqual({ type: "chat:parar-de-espiar" });
+  });
+
+  it("fechar sala de texto com chamada devolve o chat para a sala de voz", () => {
+    useChamada.setState({ sala, salaDeTexto: canalDeTexto });
+    useChat.getState().espiarSala("MURAL");
+    fecharSalaDeTexto();
+    expect(useChat.getState().sala).toBe("PATIO");
+    expect(useChat.getState().deFora).toBe(false);
+    expect(canal.enviadas).toContainEqual({ type: "chat:historico" });
+  });
+
+  it("senha pedida por uma sala de texto desfaz a seleção local", () => {
+    useChat.getState().espiarSala("MURAL");
+    canal.chegar({ type: "senha-necessaria", code: "MURAL", tentativaErrada: false, texto: true });
+    expect(useChat.getState().sala).toBeNull();
+    expect(useChat.getState().deFora).toBe(false);
+  });
+
+  it("ler o chat de outra sala fecha o canal de texto que estava aberto", () => {
+    const MURAL = {
+      code: "MURAL",
+      name: "Mural",
+      description: "",
+      icon: "✎",
+      tipo: "texto" as const,
+    };
+    useChamada.setState({ sala: null, salaDeTexto: MURAL });
+    useChat.getState().espiarSala("MURAL");
+
+    espiarChat("PATIO");
+
+    expect(useChamada.getState().salaDeTexto).toBeNull();
+    expect(useChat.getState().sala).toBe("PATIO");
+    expect(useChat.getState().deFora).toBe(true);
+    expect(canal.enviadas).toContainEqual({ type: "chat:espiar", sala: "PATIO" });
+  });
+
+  it("ler o chat da própria sala fecha o canal de texto e volta para ela", () => {
+    const MURAL = {
+      code: "MURAL",
+      name: "Mural",
+      description: "",
+      icon: "✎",
+      tipo: "texto" as const,
+    };
+    useChamada.setState({ sala, salaDeTexto: MURAL });
+    useChat.getState().espiarSala("MURAL");
+
+    espiarChat("PATIO");
+
+    expect(useChamada.getState().salaDeTexto).toBeNull();
+    expect(useChat.getState().sala).toBe("PATIO");
+    expect(useChat.getState().deFora).toBe(false);
+    expect(useChat.getState().aberto).toBe(true);
+    expect(canal.enviadas).toContainEqual({ type: "chat:parar-de-espiar" });
   });
 
   it("fixa pelo canal", () => {

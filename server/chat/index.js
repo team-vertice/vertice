@@ -41,6 +41,11 @@ export async function criarChat({
   maxMb = 100,
   s3,
   buscarPrevia = null,
+  podeModerar = () => false,
+  podeFixar = () => true,
+  podeAcessar = () => true,
+  podeConversar = () => true,
+  mencionar = null,
   agora = Date.now,
 }) {
   // O SQLite não cria a pasta do próprio arquivo.
@@ -57,6 +62,11 @@ export async function criarChat({
     salas,
     dias,
     buscarPrevia,
+    podeModerar,
+    podeFixar,
+    podeAcessar,
+    podeConversar,
+    mencionar,
     agora,
   });
   const rotas = criarRotasDeArquivo({
@@ -107,6 +117,16 @@ export async function criarChat({
         return true;
       }
     },
+
+    /** Abre a leitura de uma sala de texto (a senha já foi conferida). */
+    abrirLeitura: (socket, codigo) =>
+      servico.espiar(socket, codigo, { senhaConferida: true }),
+
+    /**
+     * O socket entrou numa sala: a leitura de fora termina. Sem isso, a sala
+     * aberta antes continuaria sendo o alvo de escrita depois da troca.
+     */
+    aoEntrar: (socket) => servico.pararDeEspiar(socket),
 
     /** O socket fechou: some da lista de quem lê de fora. */
     aoDesconectar: (socket) => servico.aoDesconectar(socket),

@@ -77,9 +77,14 @@ function nomeSeguro(bruto) {
 export function criarRotasDeArquivo({ servico, armazenamento, assinador, salas, maxBytes }) {
   async function receber(pedido, resposta) {
     const token = /^Bearer (.+)$/.exec(pedido.headers.authorization ?? "")?.[1];
-    const socket = token ? salas.socketPorToken(token) : null;
+    const socket = token ? await salas.socketPorToken(token) : null;
     if (!socket || !servico.salaDoChat(socket))
       return responder(resposta, 401, { erro: "Entre numa sala para enviar arquivos." });
+    // Sala que restringe mensagens recusa o corpo antes de gastar banda.
+    if (!servico.podeConversar(socket)) {
+      pedido.resume();
+      return responder(resposta, 403, { erro: "Você não pode enviar mensagens nesta sala." });
+    }
 
     const declarado = Number(pedido.headers["content-length"]);
     if (declarado > maxBytes) {
@@ -116,6 +121,11 @@ export function criarRotasDeArquivo({ servico, armazenamento, assinador, salas, 
       tipo: pedido.headers["x-vertice-tipo"],
       idLocal: String(pedido.headers["x-vertice-id-local"] ?? "").slice(0, 64) || null,
     });
+    // Permissão tirada no meio do upload: o arquivo não fica órfão nem vaza.
+    if (!mensagem) {
+      await armazenamento.apagar(gravado.id);
+      return responder(resposta, 403, { erro: "Você não pode enviar mensagens nesta sala." });
+    }
     responder(resposta, 201, { mensagem });
   }
 

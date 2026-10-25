@@ -1,0 +1,468 @@
+/* Permissões por sala (@todos, cargo, conta).
+   Dono: features/rooms/PermissoesDaSalaModal.tsx. O CSS global fica em styles/base.css. */
+
+/* ---- permissões por sala ------------------------------------------------ */
+/* Especificidade acima de `.modal` (largura do shell), sem depender da ordem. */
+.modal.permissoes-sala {
+  width: min(100%, 900px);
+  max-height: min(88dvh, 800px);
+}
+.sala-permissoes {
+  display: grid;
+  grid-template-columns: minmax(220px, 264px) minmax(0, 1fr);
+  gap: 18px;
+  min-height: 360px;
+}
+.sala-permissoes__alvos {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+}
+/* Vence o `.modal input { width: 100%; padding: 12px }` da folha base. */
+.sala-permissoes .sala-permissoes__busca {
+  width: 100%;
+  padding: 9px 11px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  color: var(--ink);
+  background: rgba(16, 19, 18, 0.8);
+  font-size: 12px;
+}
+.sala-permissoes__busca::placeholder {
+  color: var(--faint);
+}
+.sala-permissoes__busca:focus {
+  border-color: rgba(199, 242, 119, 0.45);
+  outline: none;
+}
+.sala-permissoes__rolagem {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 420px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-right: 4px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(224, 231, 218, 0.18) transparent;
+}
+.sala-permissoes__rolagem::-webkit-scrollbar {
+  width: 6px;
+}
+.sala-permissoes__rolagem::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: rgba(224, 231, 218, 0.18);
+}
+.sala-permissoes__grupo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 10px 2px 3px;
+  color: var(--faint);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.sala-permissoes__grupo:first-child {
+  margin-top: 0;
+}
+.sala-permissoes__grupo span {
+  color: var(--muted);
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.sala-permissoes__alvo {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 9px;
+  padding: 7px 9px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  color: inherit;
+  background: transparent;
+  text-align: left;
+  font-size: 12.5px;
+  transition:
+    background 0.14s ease,
+    border-color 0.14s ease;
+}
+.sala-permissoes__alvo:hover {
+  background: rgba(224, 231, 218, 0.045);
+}
+.sala-permissoes__alvo.is-ativo {
+  border-color: rgba(199, 242, 119, 0.32);
+  background: rgba(199, 242, 119, 0.08);
+  box-shadow: inset 2px 0 0 var(--lime);
+}
+.sala-permissoes__selo {
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: #12150f;
+  background: var(--muted);
+  font:
+    700 10px "Space Grotesk",
+    sans-serif;
+}
+.sala-permissoes__selo.is-todos {
+  border: 1px dashed rgba(199, 242, 119, 0.45);
+  color: var(--lime);
+  background: rgba(199, 242, 119, 0.1);
+}
+.sala-permissoes__nome {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sala-permissoes__tipo {
+  color: var(--faint);
+  font-size: 9px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.sala-permissoes__marca {
+  color: var(--lime);
+  font-size: 14px;
+  line-height: 1;
+}
+.sala-permissoes__vazio {
+  margin: 10px 2px;
+  color: var(--faint);
+  font-size: 11px;
+}
+.sala-permissoes__carregando {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+.sala-permissoes__carregando span {
+  height: 44px;
+  border-radius: 11px;
+  background: linear-gradient(
+    90deg,
+    rgba(224, 231, 218, 0.04),
+    rgba(224, 231, 218, 0.09),
+    rgba(224, 231, 218, 0.04)
+  );
+  background-size: 200% 100%;
+  animation: sala-brilho 1.3s linear infinite;
+}
+@keyframes sala-brilho {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+.sala-permissoes__detalhe {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+.sala-permissoes__cabecalho {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background:
+    linear-gradient(180deg, rgba(224, 231, 218, 0.03), transparent),
+    rgba(16, 19, 18, 0.55);
+}
+.sala-permissoes__avatar {
+  flex: none;
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: #12150f;
+  background: var(--muted);
+  font:
+    700 13px "Space Grotesk",
+    sans-serif;
+}
+.sala-permissoes__avatar.is-todos {
+  border: 1px dashed rgba(199, 242, 119, 0.5);
+  color: var(--lime);
+  background: rgba(199, 242, 119, 0.1);
+}
+.sala-permissoes__identidade {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.sala-permissoes__identidade strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 14px;
+}
+.sala-permissoes__identidade small {
+  color: var(--muted);
+  font-size: 9px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.sala-permissoes__contagem {
+  margin-left: auto;
+  flex: none;
+  padding: 4px 9px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--faint);
+  background: rgba(16, 19, 18, 0.6);
+  font-size: 10px;
+}
+.sala-permissoes__cartao {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: rgba(224, 231, 218, 0.02);
+}
+.sala-permissoes__cartao-texto {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.sala-permissoes__cartao-texto strong {
+  font-size: 13px;
+}
+.sala-permissoes__cartao-texto small {
+  max-width: 42ch;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.45;
+}
+.sala-permissoes__segmento {
+  display: flex;
+  flex: none;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--canvas);
+}
+.sala-permissoes__segmento button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 7px 10px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  color: var(--muted);
+  background: transparent;
+  font-size: 11px;
+  font-weight: 600;
+  transition:
+    color 0.14s ease,
+    background 0.14s ease,
+    border-color 0.14s ease;
+}
+.sala-permissoes__segmento button span {
+  font-size: 12px;
+  line-height: 1;
+}
+.sala-permissoes__segmento button:hover:not(:disabled) {
+  color: var(--ink);
+  background: rgba(224, 231, 218, 0.05);
+}
+.sala-permissoes__segmento button.is-ativo {
+  border-color: var(--line);
+  color: var(--ink);
+  background: rgba(224, 231, 218, 0.08);
+}
+.sala-permissoes__segmento button.is-ativo[data-valor="permitir"] {
+  border-color: rgba(199, 242, 119, 0.4);
+  color: var(--lime);
+  background: rgba(199, 242, 119, 0.12);
+}
+.sala-permissoes__segmento button.is-ativo[data-valor="negar"] {
+  border-color: rgba(239, 128, 107, 0.45);
+  color: var(--coral);
+  background: rgba(239, 128, 107, 0.12);
+}
+.sala-permissoes__segmento button:disabled {
+  opacity: 0.55;
+}
+.sala-permissoes__legenda {
+  margin: 2px 0 0;
+  padding: 10px 12px;
+  border-left: 2px solid rgba(199, 242, 119, 0.35);
+  border-radius: 0 9px 9px 0;
+  color: var(--muted);
+  background: rgba(199, 242, 119, 0.045);
+  font-size: 11px;
+  line-height: 1.55;
+}
+.sala-permissoes__legenda strong,
+.sala-permissoes__legenda b {
+  color: var(--ink);
+  font-weight: 600;
+}
+.sala-permissoes__rodape-nota {
+  margin-right: auto;
+  align-self: center;
+  color: var(--faint);
+  font-size: 11px;
+}
+
+/* ---- herança do grupo --------------------------------------------------- */
+/* Faixa no topo da tela: ligar/desligar é uma escolha da sala, reversível. */
+.sala-permissoes__heranca {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+  padding: 11px 13px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: rgba(224, 231, 218, 0.025);
+}
+.sala-permissoes__switch {
+  flex: none;
+  width: 38px;
+  height: 22px;
+  padding: 2px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--canvas);
+  transition:
+    background 0.16s ease,
+    border-color 0.16s ease;
+}
+.sala-permissoes__switch > span {
+  display: block;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--muted);
+  transition:
+    transform 0.16s ease,
+    background 0.16s ease;
+}
+.sala-permissoes__switch.is-ligado {
+  border-color: rgba(199, 242, 119, 0.5);
+  background: rgba(199, 242, 119, 0.16);
+}
+.sala-permissoes__switch.is-ligado > span {
+  background: var(--lime);
+  transform: translateX(16px);
+}
+.sala-permissoes__switch:disabled {
+  opacity: 0.55;
+}
+.sala-permissoes__heranca-texto {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.sala-permissoes__heranca-texto strong {
+  font-size: 12.5px;
+}
+.sala-permissoes__heranca-texto strong b {
+  color: var(--lime);
+  font-weight: 600;
+}
+.sala-permissoes__heranca-texto small {
+  max-width: 62ch;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.45;
+}
+.sala-permissoes__heranca-selo {
+  flex: none;
+  margin-left: auto;
+  padding: 3px 8px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--faint);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.sala-permissoes__heranca-selo.is-ativa {
+  border-color: rgba(199, 242, 119, 0.4);
+  color: var(--lime);
+  background: rgba(199, 242, 119, 0.1);
+}
+.sala-permissoes__heranca-vazio {
+  margin: 0;
+  color: var(--muted);
+  font-size: 11.5px;
+  line-height: 1.5;
+}
+/* Valor que vem do grupo: aparece só quando a sala não fala nada do alvo. */
+.sala-permissoes__cartao-texto small.sala-permissoes__herdado {
+  color: var(--lime);
+  font-size: 10px;
+  letter-spacing: 0.04em;
+}
+
+@media (max-width: 760px) {
+  .sala-permissoes {
+    grid-template-columns: 1fr;
+    min-height: 0;
+  }
+  /* A faixa de herança vira coluna: o selo desce junto com o texto. */
+  .sala-permissoes__heranca {
+    flex-wrap: wrap;
+  }
+  .sala-permissoes__heranca-selo {
+    order: 3;
+    margin-left: 0;
+  }
+  /* Duas colunas de alvos: cabe mais gente sem uma tira estreita de rolagem. */
+  .sala-permissoes__rolagem {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px;
+    max-height: 240px;
+    padding-right: 2px;
+  }
+  .sala-permissoes__grupo {
+    grid-column: 1 / -1;
+  }
+  .sala-permissoes__vazio {
+    grid-column: 1 / -1;
+  }
+  /* O grupo ("Cargos"/"Pessoas") já diz o tipo do alvo. */
+  .sala-permissoes__alvo {
+    grid-template-columns: 24px minmax(0, 1fr) auto;
+  }
+  .sala-permissoes__tipo {
+    display: none;
+  }
+  .sala-permissoes__cartao {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .sala-permissoes__segmento {
+    justify-content: stretch;
+  }
+  .sala-permissoes__segmento button {
+    flex: 1;
+    justify-content: center;
+  }
+}
+@media (max-width: 560px) {
+  .sala-permissoes__grupo {
+    margin-top: 8px;
+  }
+}

@@ -1,3 +1,4 @@
+import "./CartaoDePrevia.css";
 import type { PreviaDeLink } from "@/types/chat";
 
 /**

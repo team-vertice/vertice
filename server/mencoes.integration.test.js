@@ -1,0 +1,185 @@
+// Menção avisa quem foi marcado onde a pessoa estiver: o servidor de verdade
+// (SQLite, VERTICE_AUTH=servidor) resolve conta, presença e acesso à sala, e o
+// aviso chega por `chat:mencao` — não pelo `chat:mensagem`, que só vai para
+// quem está na sala.
+import assert from "node:assert/strict";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { after, before, describe, it } from "node:test";
+import { WebSocket } from "ws";
+
+delete process.env.DATABASE_URL;
+delete process.env.VERTICE_CHAT_S3_ENDPOINT;
+delete process.env.VERTICE_ADMIN_PORT;
+delete process.env.GOOGLE_CLIENT_ID;
+delete process.env.VERTICE_CONVIDADOS;
+delete process.env.VERTICE_DONO;
+const pasta = mkdtempSync(join(tmpdir(), "vertice-mencoes-"));
+process.env.VERTICE_CHAT_DADOS = pasta;
+process.env.VERTICE_AUTH = "servidor";
+process.env.VERTICE_JWT_SEGREDO = "segredo-de-teste-com-mais-de-32-caracteres";
+const { startVerticeServer } = await import("./server.js");
+
+const SENHA = "senha-boa-123";
+const MURAL = "MURAL";
+const OUTRA = "ESTUDIO";
+let servidor;
+const abertos = [];
+
+before(async () => {
+  servidor = await startVerticeServer({ port: 0, chat: { dados: pasta } });
+});
+
+after(async () => {
+  for (const ws of abertos) ws.terminate();
+  await servidor.close();
+  delete process.env.VERTICE_AUTH;
+  delete process.env.VERTICE_JWT_SEGREDO;
+  rmSync(pasta, { recursive: true, force: true });
+});
+
+async function cliente() {
+  const ws = new WebSocket(`ws://localhost:${servidor.port}`);
+  const recebidas = [];
+  ws.on("message", (bruto) => recebidas.push(JSON.parse(String(bruto))));
+  abertos.push(ws);
+  await new Promise((r) => ws.once("open", r));
+  const falar = (m) => ws.send(JSON.stringify(m));
+  const esperar = async (teste, ms = 4000) => {
+    const fim = Date.now() + ms;
+    while (Date.now() < fim) {
+      const achada = [...recebidas].reverse().find(teste);
+      if (achada) return achada;
+      await new Promise((r) => setTimeout(r, 20));
+    }
+    throw new Error("não chegou a mensagem esperada");
+  };
+  /** Dá um tempo curto só para provar que algo *não* chega. */
+  const silencio = async (teste, ms = 600) => {
+    await new Promise((r) => setTimeout(r, ms));
+    return !recebidas.some(teste);
+  };
+  /** Posição atual da caixa: o que chegar daqui para a frente é novo. */
+  const marco = () => recebidas.length;
+  const esperarDepois = async (teste, inicio, ms = 4000) => {
+    const fim = Date.now() + ms;
+    while (Date.now() < fim) {
+      const achada = recebidas.slice(inicio).find(teste);
+      if (achada) return achada;
+      await new Promise((r) => setTimeout(r, 20));
+    }
+    throw new Error("não chegou a mensagem esperada");
+  };
+  const silencioDepois = async (teste, inicio, ms = 600) => {
+    await new Promise((r) => setTimeout(r, ms));
+    return !recebidas.slice(inicio).some(teste);
+  };
+  falar({ type: "cliente", protocolo: 1, versao: "teste" });
+  await esperar((m) => m.type === "auth-config");
+  return {
+    ws,
+    falar,
+    esperar,
+    silencio,
+    marco,
+    esperarDepois,
+    silencioDepois,
+    recebidas,
+  };
+}
+
+async function registrar(nome) {
+  const c = await cliente();
+  c.falar({ type: "register", username: nome, password: SENHA });
+  const auth = await c.esperar((m) => m.type === "auth");
+  await c.esperar((m) => m.type === "authenticated");
+  return { ...c, perfil: auth.perfil };
+}
+
+describe("menção avisa onde a pessoa estiver", () => {
+  let bia;
+  let ana;
+
+  before(async () => {
+    bia = await registrar("bia");
+    // Sala de texto de bia: só ela abre. Ana fica de fora dela.
+    bia.falar({ type: "create-room", code: MURAL, name: "Mural", kind: "texto" });
+    await bia.esperar((m) => m.type === "sala-aberta" && m.code === MURAL);
+
+    // Ana entra noutra sala (a voz ESTUDIO), para provar que não é preciso
+    // estar na mesma sala — nem no mesmo tipo de sala.
+    ana = await registrar("ana");
+    ana.falar({ type: "join-room", code: OUTRA });
+    await ana.esperar((m) => m.type === "room-joined" && m.room.code === OUTRA);
+  });
+
+  it("quem foi marcado recebe o aviso, mesmo em outra sala", async () => {
+    bia.falar({ type: "chat:enviar", texto: "oi @ana, dá uma olhada" });
+
+    const mencao = await ana.esperar((m) => m.type === "chat:mencao");
+    assert.equal(mencao.de, "bia");
+    assert.equal(mencao.sala.code, MURAL);
+    assert.equal(mencao.sala.name, "Mural");
+    assert.match(mencao.texto, /@ana/);
+    assert.ok(mencao.id, "o aviso carrega o id da mensagem");
+
+    // A mensagem em si não vai para quem está fora da sala: quem avisa é a menção.
+    assert.equal(ana.recebidas.some((m) => m.type === "chat:mensagem"), false);
+  });
+
+  it("vale o nome de exibição, com espaço, digitado à mão", async () => {
+    ana.falar({ type: "conta:exibicao", exibicao: "Ana Clara" });
+    await ana.esperar((m) => m.type === "conta:perfil");
+    const inicio = ana.marco();
+
+    bia.falar({ type: "chat:enviar", texto: "@Ana Clara olha isso" });
+
+    const mencao = await ana.esperarDepois((m) => m.type === "chat:mencao", inicio);
+    assert.match(mencao.texto, /@Ana Clara/);
+  });
+
+  it("quem não enxerga a sala não é avisado", async () => {
+    // A conta da ana é barrada explicitamente nesta sala.
+    bia.falar({
+      type: "sala:permissao",
+      code: MURAL,
+      alvo: `conta:${ana.perfil.id}`,
+      chave: "acessar",
+      valor: "negar",
+    });
+    await bia.esperar((m) => m.type === "sala:permissoes");
+
+    const inicio = ana.marco();
+    bia.falar({ type: "chat:enviar", texto: "@ana continua aí?" });
+    assert.equal(
+      await ana.silencioDepois((m) => m.type === "chat:mencao", inicio),
+      true,
+      "menção a quem não pode ler a sala não vira aviso",
+    );
+  });
+
+  it("quem foi bloqueado volta a ser avisado quando o acesso volta", async () => {
+    const inicio = ana.marco();
+    bia.falar({
+      type: "sala:permissao",
+      code: MURAL,
+      alvo: `conta:${ana.perfil.id}`,
+      chave: "acessar",
+      valor: "permitir",
+    });
+    await bia.esperar((m) => m.type === "sala:permissoes");
+
+    bia.falar({ type: "chat:enviar", texto: "@ana voltou" });
+    await ana.esperarDepois((m) => m.type === "chat:mencao", inicio);
+  });
+
+  it("marcar a si mesmo não avisa ninguém", async () => {
+    const inicio = bia.marco();
+    bia.falar({ type: "chat:enviar", texto: "@bia e eu com isso" });
+    assert.equal(
+      await bia.silencioDepois((m) => m.type === "chat:mencao", inicio),
+      true,
+    );
+  });
+});

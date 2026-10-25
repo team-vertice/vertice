@@ -1,0 +1,9 @@
+/* Painel de efeitos sonoros.
+   Dono: features/efeitos/PainelDeEfeitos.tsx. O CSS global fica em styles/base.css. */
+
+.efeitos-sem-permissao {
+  color: var(--muted);
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}

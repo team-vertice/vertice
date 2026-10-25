@@ -1,58 +1,176 @@
-import { useState, type FormEvent } from "react";
+import "./EntradaModal.css";
+import "@/components/Modal.css";
+import "@/styles/acoes.css";
+import { useEffect, useState, type FormEvent } from "react";
 import { ARMAZENAMENTO } from "@/config";
 import { ConfiguracaoDeAtalhos } from "@/features/atalhos/ConfiguracaoDeAtalhos";
 import { ConfiguracaoDeNotificacoes } from "@/features/notificacoes/ConfiguracaoDeNotificacoes";
+import { EtiquetaDeCargo } from "@/features/cargos/EtiquetaDeCargo";
+import { iniciais } from "@/lib/formato";
+import { definirExibicao, trocarUsuario } from "@/lib/identidade/cliente";
 import { esquecerNome, nomeLembrado } from "@/lib/identidade/nomeLembrado";
-import { entrarComConta, entrarComoVisitante } from "@/lib/runtime";
+import {
+  entrarComConta,
+  entrarComoVisitante,
+  sairDaConta,
+} from "@/lib/runtime";
 import { useChamada } from "@/stores/chamada";
+import { useIdentidade } from "@/stores/identidade";
+import { podeNoPerfil } from "@/types/cargos";
+import { BotaoDoGoogle } from "./BotaoDoGoogle";
 import { ConfiguracaoDoServidor } from "./ConfiguracaoDoServidor";
 
 interface Props {
   /** Reaberto pela engrenagem da barra lateral, já com sessão ativa. */
   aberto?: boolean;
   aoFechar?: () => void;
+  /** Abre o gerenciador de cargos (só aparece com permissão). */
+  aoAbrirCargos?: () => void;
 }
 
-export function EntradaModal({ aberto = false, aoFechar }: Props) {
+type Aba = "guest" | "account" | "config";
+
+export function EntradaModal({
+  aberto = false,
+  aoFechar,
+  aoAbrirCargos,
+}: Props) {
   const autenticado = useChamada((estado) => estado.autenticado);
   const nomeAtual = useChamada((estado) => estado.nome);
   const erro = useChamada((estado) => estado.erroDeAutenticacao);
   const entrandoSozinho = useChamada((estado) => estado.entrandoSozinho);
-  const [aba, setAba] = useState<"guest" | "account" | "config">("guest");
+  const modo = useChamada((estado) => estado.modo);
+  const perfil = useChamada((estado) => estado.perfil);
+  const google = useChamada((estado) => estado.google);
+  const googleClientId = useChamada((estado) => estado.googleClientId);
+  const convidados = useChamada((estado) => estado.convidados);
+  const senhaMinima = useChamada((estado) => estado.senhaMinima);
+  const sessaoExpirada = useChamada((estado) => estado.sessaoExpirada);
+
+  const servidor = modo === "servidor";
+  // Conta de verdade (visitante também tem perfil, mas sem `id`): é ela que
+  // ganha o resumo com nick e login na aba Conta.
+  const contaPropria = autenticado && Boolean(perfil?.id);
+  const [aba, setAba] = useState<Aba>(servidor ? "account" : "guest");
   const [lembrado, setLembrado] = useState(() => nomeLembrado());
   const [nome, setNome] = useState(
     () => localStorage.getItem(ARMAZENAMENTO.nome) ?? "",
   );
   const [usuario, setUsuario] = useState("");
   const [senha, setSenha] = useState("");
+  const [confirmacao, setConfirmacao] = useState("");
+  const [lembrar, setLembrar] = useState(true);
+  const [erroLocal, setErroLocal] = useState<string | null>(null);
+
+  // Identidade da conta (aba Conta): nick livre, login com prazo.
+  const [exibicao, setExibicao] = useState(perfil?.exibicao ?? "");
+  const [novoUsuario, setNovoUsuario] = useState(perfil?.usuario ?? "");
+  const [senhaDaTroca, setSenhaDaTroca] = useState("");
+  const salvando = useIdentidade((estado) => estado.salvando);
+  const erroDeIdentidade = useIdentidade((estado) => estado.erro);
+
+  const exibicaoAtual = perfil?.exibicao ?? perfil?.usuario ?? "";
+  const proximaTroca = perfil?.troca?.proximaEm ?? null;
+  const podeTrocarLogin = Boolean(perfil) && !proximaTroca;
+  const diasDaTroca = perfil?.troca?.dias ?? 30;
+  const prazoDoLogin = !perfil
+    ? ""
+    : proximaTroca
+      ? `Você poderá trocar o login em ${new Date(proximaTroca).toLocaleDateString("pt-BR")}.`
+      : `O login pode ser trocado a cada ${diasDaTroca} ${diasDaTroca === 1 ? "dia" : "dias"}.`;
+
+  // O perfil chega depois do primeiro render e muda de novo depois de uma
+  // troca: os campos seguem o que o servidor confirmou.
+  useEffect(() => setExibicao(exibicaoAtual), [exibicaoAtual]);
+  useEffect(() => setNovoUsuario(perfil?.usuario ?? ""), [perfil?.usuario]);
+
+  const salvarExibicao = () => {
+    const limpo = exibicao.trim();
+    if (!limpo || limpo === exibicaoAtual) return;
+    definirExibicao(limpo);
+  };
+
+  const trocarLogin = () => {
+    const limpo = novoUsuario.trim();
+    if (!podeTrocarLogin || !limpo || limpo === perfil?.usuario) return;
+    trocarUsuario(limpo, senhaDaTroca);
+  };
 
   // Com sessão ativa o modal só aparece quando pedido, e aí dá para fechar.
   if (autenticado && !aberto) return null;
-  // Entrando com o nome lembrado: nada a perguntar.
+  // Entrando com o nome/sessão lembrada: nada a perguntar.
   if (!autenticado && entrandoSozinho) return null;
   const podeFechar = autenticado && Boolean(aoFechar);
+
+  const abas: { id: Aba; rotulo: string }[] = servidor
+    ? [
+        ...(convidados && !autenticado
+          ? [{ id: "guest" as const, rotulo: "Convidado" }]
+          : []),
+        { id: "account", rotulo: "Conta" },
+        { id: "config", rotulo: "Configuração" },
+      ]
+    : [
+        { id: "guest", rotulo: "Nome temporário" },
+        { id: "account", rotulo: "Conta" },
+        { id: "config", rotulo: "Configuração" },
+      ];
+  const abaAtual = abas.some((item) => item.id === aba)
+    ? aba
+    : (abas[0]?.id ?? "account");
 
   const entrarVisitante = (evento: FormEvent) => {
     evento.preventDefault();
     const limpo = nome.trim();
     if (!limpo) return;
     localStorage.setItem(ARMAZENAMENTO.nome, limpo);
-    // Mesmo já autenticado: trocar o nome é entrar de novo com ele (e o
-    // runtime o guarda no cookie para a próxima abertura).
     if (limpo !== nomeAtual) entrarComoVisitante(limpo);
     setLembrado(limpo);
     aoFechar?.();
   };
 
+  // Enter no formulário respeita a aba: na conta ele tenta entrar, não vira
+  // um convidado por acidente. Com sessão ativa só há o resumo, e ali cada
+  // ação tem o seu botão — Enter não deve tentar entrar de novo.
+  const enviar = (evento: FormEvent) => {
+    evento.preventDefault();
+    if (autenticado && perfil?.id) return;
+    if (abaAtual === "guest") entrarVisitante(evento);
+    else if (abaAtual === "account" && !(servidor && autenticado))
+      comConta("login");
+  };
+
   const comConta = (tipo: "login" | "register") => {
-    if (!usuario.trim() || senha.length < 4) return;
-    entrarComConta(tipo, usuario.trim(), senha);
+    const limpo = usuario.trim();
+    if (!limpo) {
+      setErroLocal("Informe o nome de usuário.");
+      return;
+    }
+    if (senha.length < senhaMinima) {
+      setErroLocal(`A senha precisa de ${senhaMinima} caracteres ou mais.`);
+      return;
+    }
+    if (tipo === "register" && senha !== confirmacao) {
+      setErroLocal("As senhas não conferem.");
+      return;
+    }
+    setErroLocal(null);
+    // Sempre chama: mesmo que o nome coincida com um visitante, agora é uma
+    // tentativa de conta (e o servidor decide).
+    entrarComConta(tipo, limpo, senha, lembrar);
     aoFechar?.();
   };
 
+  const cargoDestaque = perfil?.dono
+    ? { nome: "Dono", cor: "#f0c674" }
+    : (perfil?.cargos[0] ?? null);
+  const podeGerenciar =
+    podeNoPerfil(perfil, "gerenciar_cargos") ||
+    podeNoPerfil(perfil, "gerenciar_membros");
+
   return (
     <div className="modal-backdrop" data-testid="modal-entrada">
-      <form className="modal" onSubmit={entrarVisitante}>
+      <form className="modal" onSubmit={enviar}>
         {podeFechar && (
           <button
             type="button"
@@ -64,35 +182,53 @@ export function EntradaModal({ aberto = false, aoFechar }: Props) {
             ×
           </button>
         )}
-        <span className="eyebrow">entre no vértice</span>
-        <h2>Fale com sua sala.</h2>
+        <span className="eyebrow">
+          {contaPropria
+            ? "sua conta"
+            : autenticado && perfil?.convidado
+              ? "convidado"
+              : servidor
+                ? "conta do servidor"
+                : "entre no vértice"}
+        </span>
+        <h2>
+          {contaPropria
+            ? "Sua conta."
+            : autenticado && perfil?.convidado
+              ? "Você é convidado."
+              : "Fale com sua sala."}
+        </h2>
+
+        {sessaoExpirada && (
+          <p className="modal-hint" role="alert" data-testid="sessao-expirada">
+            {sessaoExpirada}
+          </p>
+        )}
 
         <div className="auth-tabs">
-          <button
-            type="button"
-            className={`auth-tab ${aba === "guest" ? "active" : ""}`}
-            onClick={() => setAba("guest")}
-          >
-            Nome temporário
-          </button>
-          <button
-            type="button"
-            className={`auth-tab ${aba === "account" ? "active" : ""}`}
-            onClick={() => setAba("account")}
-          >
-            Conta
-          </button>
-          <button
-            type="button"
-            className={`auth-tab ${aba === "config" ? "active" : ""}`}
-            data-testid="aba-configuracao"
-            onClick={() => setAba("config")}
-          >
-            Configuração
-          </button>
+          {abas.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              className={`auth-tab ${abaAtual === item.id ? "active" : ""}`}
+              data-testid={
+                item.id === "config"
+                  ? "aba-configuracao"
+                  : item.id === "account"
+                    ? "aba-conta"
+                    : undefined
+              }
+              onClick={() => {
+                setAba(item.id);
+                setErroLocal(null);
+              }}
+            >
+              {item.rotulo}
+            </button>
+          ))}
         </div>
 
-        {aba === "config" ? (
+        {abaAtual === "config" ? (
           <div>
             <ConfiguracaoDeAtalhos />
             <ConfiguracaoDeNotificacoes />
@@ -113,7 +249,7 @@ export function EntradaModal({ aberto = false, aoFechar }: Props) {
               </p>
             )}
           </div>
-        ) : aba === "guest" ? (
+        ) : abaAtual === "guest" ? (
           <div>
             <label htmlFor="nameInput">Como podemos chamar você?</label>
             <input
@@ -126,6 +262,160 @@ export function EntradaModal({ aberto = false, aoFechar }: Props) {
               data-testid="entrada-nome"
               onChange={(evento) => setNome(evento.target.value)}
             />
+            <button
+              className="primary-button"
+              type="submit"
+              data-testid="botao-visitante"
+            >
+              {autenticado ? "Salvar nome" : "Continuar como visitante"}
+            </button>
+            {!convidados && servidor && (
+              <p className="modal-hint">
+                Este servidor pede uma conta; o nome temporário não está
+                disponível.
+              </p>
+            )}
+          </div>
+        ) : contaPropria && perfil ? (
+          <div className="conta-resumo" data-testid="conta-resumo">
+            <div className="conta-resumo__pessoa">
+              <span className="avatar avatar-coral" aria-hidden="true">
+                {iniciais(perfil.exibicao ?? perfil.usuario)}
+              </span>
+              <span>
+                <strong>{perfil.exibicao ?? perfil.usuario}</strong>
+                <small>
+                  {perfil.dono
+                    ? "Dono do servidor"
+                    : perfil.cargos.length
+                      ? perfil.cargos.map((cargo) => cargo.nome).join(" · ")
+                      : "sem cargo"}
+                  {/* O login continua visível quando o nick é outro: é por ele
+                      que a pessoa entra. */}
+                  {perfil.exibicao && perfil.exibicao !== perfil.usuario && (
+                    <> · @{perfil.usuario}</>
+                  )}
+                </small>
+              </span>
+            </div>
+            <EtiquetaDeCargo cargo={cargoDestaque} />
+            {perfil.email && <p className="modal-hint">{perfil.email}</p>}
+
+            <div className="conta-identidade" data-testid="conta-identidade">
+              <label htmlFor="exibicaoInput">Nome de exibição</label>
+              <div className="conta-identidade__linha">
+                <input
+                  id="exibicaoInput"
+                  maxLength={20}
+                  autoComplete="nickname"
+                  placeholder="ex.: Marina Costa"
+                  value={exibicao}
+                  data-testid="entrada-exibicao"
+                  onChange={(evento) => setExibicao(evento.target.value)}
+                  onKeyDown={(evento) => {
+                    if (evento.key !== "Enter") return;
+                    evento.preventDefault();
+                    salvarExibicao();
+                  }}
+                />
+                <button
+                  type="button"
+                  className="secondary-button"
+                  data-testid="salvar-exibicao"
+                  disabled={salvando || !exibicao.trim() || exibicao === exibicaoAtual}
+                  onClick={salvarExibicao}
+                >
+                  Salvar
+                </button>
+              </div>
+              <p className="modal-hint">
+                É este nome que aparece no chat, na lista de quem enxerga e no{" "}
+                <b>@nome</b> do compositor.
+              </p>
+
+              <label htmlFor="novoUsuarioInput">Nome de usuário (login)</label>
+              <div className="conta-identidade__linha">
+                <input
+                  id="novoUsuarioInput"
+                  maxLength={20}
+                  autoComplete="username"
+                  value={novoUsuario}
+                  data-testid="entrada-novo-usuario"
+                  disabled={!podeTrocarLogin}
+                  onChange={(evento) => setNovoUsuario(evento.target.value)}
+                  onKeyDown={(evento) => {
+                    if (evento.key !== "Enter") return;
+                    evento.preventDefault();
+                    trocarLogin();
+                  }}
+                />
+                <button
+                  type="button"
+                  className="secondary-button"
+                  data-testid="salvar-usuario"
+                  disabled={
+                    !podeTrocarLogin ||
+                    salvando ||
+                    !novoUsuario.trim() ||
+                    novoUsuario === perfil.usuario
+                  }
+                  onClick={trocarLogin}
+                >
+                  Trocar
+                </button>
+              </div>
+              {podeTrocarLogin && perfil.comSenha !== false && (
+                <>
+                  <label htmlFor="senhaDaTrocaInput">Senha atual</label>
+                  <input
+                    id="senhaDaTrocaInput"
+                    type="password"
+                    autoComplete="current-password"
+                    value={senhaDaTroca}
+                    data-testid="entrada-senha-troca"
+                    onChange={(evento) => setSenhaDaTroca(evento.target.value)}
+                    onKeyDown={(evento) => {
+                      if (evento.key !== "Enter") return;
+                      evento.preventDefault();
+                      trocarLogin();
+                    }}
+                  />
+                </>
+              )}
+              <p className="modal-hint" data-testid="prazo-do-usuario">
+                {prazoDoLogin}
+              </p>
+              {erroDeIdentidade && (
+                <p
+                  className="modal-hint conta-identidade__erro"
+                  role="alert"
+                  data-testid="erro-identidade"
+                >
+                  {erroDeIdentidade}
+                </p>
+              )}
+            </div>
+
+            <div className="auth-actions">
+              {podeGerenciar && aoAbrirCargos && (
+                <button
+                  type="button"
+                  className="secondary-button"
+                  data-testid="abrir-cargos"
+                  onClick={aoAbrirCargos}
+                >
+                  Cargos do servidor
+                </button>
+              )}
+              <button
+                type="button"
+                className="primary-button"
+                data-testid="sair-da-conta"
+                onClick={() => sairDaConta()}
+              >
+                Sair
+              </button>
+            </div>
           </div>
         ) : (
           <div>
@@ -143,13 +433,39 @@ export function EntradaModal({ aberto = false, aoFechar }: Props) {
             <input
               id="passwordInput"
               type="password"
-              minLength={4}
+              minLength={senhaMinima}
               autoComplete="current-password"
-              placeholder="mínimo 4 caracteres"
+              placeholder={`mínimo ${senhaMinima} caracteres`}
               value={senha}
               data-testid="entrada-senha"
               onChange={(evento) => setSenha(evento.target.value)}
             />
+            {/* Sempre, nos dois modos: "Criar conta" confere as duas senhas —
+                no modo local o campo faltava e a conta nunca nascia. */}
+            <label htmlFor="passwordConfirm">
+              Confirme a senha (para criar conta)
+            </label>
+            <input
+              id="passwordConfirm"
+              type="password"
+              autoComplete="new-password"
+              value={confirmacao}
+              data-testid="entrada-senha-confirmacao"
+              onChange={(evento) => setConfirmacao(evento.target.value)}
+            />
+            {servidor && (
+              <>
+                <label className="panel-check">
+                  <input
+                    type="checkbox"
+                    checked={lembrar}
+                    data-testid="manter-conectado"
+                    onChange={(evento) => setLembrar(evento.target.checked)}
+                  />
+                  <span>Manter conectado neste dispositivo</span>
+                </label>
+              </>
+            )}
             <div className="auth-actions">
               <button
                 className="secondary-button"
@@ -168,24 +484,32 @@ export function EntradaModal({ aberto = false, aoFechar }: Props) {
                 Entrar
               </button>
             </div>
+            {servidor && google && googleClientId && (
+              <BotaoDoGoogle clientId={googleClientId} lembrar={lembrar} />
+            )}
+
+            {erroLocal && (
+              <p className="modal-hint" data-testid="erro-local" role="alert">
+                {erroLocal}
+              </p>
+            )}
+            {erro && (
+              <p
+                className="modal-hint"
+                data-testid="erro-autenticacao"
+                role="alert"
+              >
+                {erro}
+              </p>
+            )}
+            <p className="modal-hint">
+              {servidor
+                ? "Sua conta fica neste servidor. A senha é guardada só como hash."
+                : "Contas ficam armazenadas somente enquanto o servidor estiver rodando."}
+            </p>
+            <ConfiguracaoDoServidor />
           </div>
         )}
-
-        {aba === "guest" && (
-          <button className="primary-button" type="submit" data-testid="botao-visitante">
-            {autenticado ? "Salvar nome" : "Continuar como visitante"}
-          </button>
-        )}
-
-        {erro && (
-          <p className="modal-hint" data-testid="erro-autenticacao" role="alert">
-            {erro}
-          </p>
-        )}
-        <p className="modal-hint">
-          Contas ficam armazenadas somente enquanto o servidor estiver rodando.
-        </p>
-        <ConfiguracaoDoServidor />
       </form>
     </div>
   );

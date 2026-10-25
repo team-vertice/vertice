@@ -1,3 +1,4 @@
+import "./BarraDeTitulo.css";
 import { useEffect, useState } from "react";
 import { Icone } from "@/components/Icone";
 import { obterPonte } from "@/lib/desktop/ponte";

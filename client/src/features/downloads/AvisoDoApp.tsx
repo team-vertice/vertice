@@ -1,3 +1,4 @@
+import "./AvisoDoApp.css";
 import { useEffect, useMemo, useState } from "react";
 import { Icone } from "@/components/Icone";
 import {

@@ -386,6 +386,9 @@ async function resolveServer() {
   server = await startVerticeServer({
     port: requestedPort,
     fallbackToFreePort: true,
+    // O app desktop é sempre local: mesmo que o ambiente tenha DATABASE_URL,
+    // contas persistentes e cargos não devem ligar sozinhos aqui.
+    auth: "local",
     // Chat (banco e arquivos) do servidor embutido fica com os dados do app,
     // não na pasta em que ele foi aberto.
     chat: { dados: join(app.getPath("userData"), "chat") },

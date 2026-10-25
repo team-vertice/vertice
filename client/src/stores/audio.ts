@@ -106,7 +106,9 @@ interface EstadoDoAudio {
 }
 
 export const useAudio = create<EstadoDoAudio>((set, get) => ({
-  mudo: true,
+  // O microfone nasce ligado: entrar numa chamada não muda o que a pessoa
+  // escolheu. Quem quiser silêncio desliga — e a escolha vale até o app fechar.
+  mudo: false,
   surdo: false,
   microfoneAntesDaSurdez: true,
   volumeGeral: lerNumero(ARMAZENAMENTO.volumeGeral, 1),

@@ -1,22 +1,73 @@
+import "./Compositor.css";
 import { useEffect, useRef, useState } from "react";
 import { Icone } from "@/components/Icone";
 import { abrirMicrofone } from "@/lib/audio/gravacaoDoMicrofone";
 import { enviarArquivo, enviarTexto } from "@/lib/chat/cliente";
 import { comecarGravacao, type Gravacao } from "@/lib/chat/gravador";
 import { blocoDeCodigoAberto } from "@/lib/chat/markdown";
+import { iniciais } from "@/lib/formato";
+import { pedirPessoas } from "@/lib/salas/pessoas";
+import { useChamada } from "@/stores/chamada";
+import { useChat } from "@/stores/chat";
+import { usePessoas } from "@/stores/pessoas";
+import {
+  aplicarMencao,
+  filtrarMencoes,
+  mencaoEmCurso,
+  type MencaoSugerida,
+} from "./mencoes";
 
 const extensaoDe = (mime: string) => (mime.includes("ogg") ? "ogg" : "webm");
 
 export function Compositor() {
   const [texto, setTexto] = useState("");
+  // Onde o cursor está: é o que decide se `@` está sendo digitado agora.
+  const [caret, setCaret] = useState(0);
+  const [indice, setIndice] = useState(0);
+  // Menção descartada com Esc: a lista não volta enquanto o termo for este.
+  const [ignorada, setIgnorada] = useState<string | null>(null);
   const [gravando, setGravando] = useState<Gravacao | null>(null);
   const [segundos, setSegundos] = useState(0);
   const [erro, setErro] = useState<string | null>(null);
   const seletor = useRef<HTMLInputElement>(null);
+  const campo = useRef<HTMLTextAreaElement>(null);
   // A gravação em curso também numa ref: a limpeza ao desmontar precisa dela,
   // e um efeito que dependesse do estado rodaria a cada troca — cancelando a
   // gravação justo quando a pessoa clica em enviar.
   const emCurso = useRef<Gravacao | null>(null);
+  // O servidor já resolveu "conversar" para este socket; aqui só se desenha.
+  // No modo local não há exceções e o compositor fica como sempre.
+  const salaDoChat = useChat((estado) => estado.sala);
+  // Quem enxerga este canal: é daqui que saem os nomes do autocompletar. A
+  // lista só é pedida quando alguém digita `@`, para não assinar presença de
+  // todo chat aberto à toa.
+  const pessoasDoCanal = usePessoas((estado) =>
+    salaDoChat ? estado.listas[salaDoChat] : undefined,
+  );
+  const mencao = mencaoEmCurso(texto, caret);
+  const chaveDaMencao = mencao ? `${mencao.inicio}:${mencao.termo}` : null;
+  const sugestoes =
+    mencao && chaveDaMencao !== ignorada
+      ? filtrarMencoes(pessoasDoCanal ?? [], mencao.termo)
+      : [];
+  const posicao = Math.min(indice, Math.max(0, sugestoes.length - 1));
+
+  useEffect(() => setIndice(0), [chaveDaMencao]);
+
+  useEffect(() => {
+    if (mencao && salaDoChat) pedirPessoas(salaDoChat);
+  }, [mencao?.inicio, salaDoChat]);
+
+  const podeConversar = useChamada((estado) => {
+    if (estado.modo === "local") return true;
+    // A lista é reenviada a cada mudança de permissão; o objeto da sala vem do
+    // `room-joined` e pode estar velho. A lista manda.
+    const resumo = estado.salas.find((item) => item.code === salaDoChat);
+    if (resumo) return resumo.podeConversar !== false;
+    if (estado.sala && estado.sala.code === salaDoChat)
+      return estado.sala.podeConversar !== false;
+    return true;
+  });
 
   useEffect(() => {
     if (!gravando) return;
@@ -31,6 +82,25 @@ export function Compositor() {
   const mandar = () => {
     enviarTexto(texto);
     setTexto("");
+    setCaret(0);
+  };
+
+  /** Põe o handle escolhido no lugar do trecho digitado e devolve o cursor. */
+  const escolherMencao = (sugestao: MencaoSugerida) => {
+    if (!mencao) return;
+    const fim = Math.max(caret, mencao.inicio + 1 + mencao.termo.length);
+    const resultado = aplicarMencao(texto, mencao, fim, sugestao.handle);
+    setTexto(resultado.texto);
+    setCaret(resultado.caret);
+    setIndice(0);
+    // O foco volta para o campo com o cursor depois da menção: quem estava
+    // escrevendo continua escrevendo.
+    requestAnimationFrame(() => {
+      const elemento = campo.current;
+      if (!elemento) return;
+      elemento.focus();
+      elemento.setSelectionRange(resultado.caret, resultado.caret);
+    });
   };
 
   async function gravar() {
@@ -55,6 +125,13 @@ export function Compositor() {
     const nome = `voz-${agora.toISOString().slice(0, 19).replace(/[:T]/g, "-")}.${extensaoDe(audio.type)}`;
     void enviarArquivo(audio, nome, "voz");
   }
+
+  if (!podeConversar)
+    return (
+      <p className="chat-composer-bloqueado" data-testid="chat-bloqueado">
+        Você não pode enviar mensagens nesta sala.
+      </p>
+    );
 
   if (gravando)
     return (
@@ -100,15 +177,82 @@ export function Compositor() {
       >
         <Icone nome="clipe" tamanho={18} />
       </button>
-      <textarea
+      <div className="chat-composer__campo">
+        {sugestoes.length > 0 && (
+          <ul
+            id="mencoes-do-chat"
+            className="chat-mencoes"
+            role="listbox"
+            aria-label="Mencionar alguém"
+            data-testid="mencoes"
+          >
+            {sugestoes.map((sugestao, posicaoAtual) => (
+              <li
+                key={`${sugestao.handle}:${sugestao.nome}`}
+                role="option"
+                aria-selected={posicaoAtual === posicao}
+                className={`chat-mencao${posicaoAtual === posicao ? " is-ativa" : ""}`}
+                data-testid={`mencao-${sugestao.handle}`}
+                // Sem isto, o clique tira o foco do campo antes de o clique
+                // acontecer, e o cursor se perde.
+                onMouseDown={(evento) => evento.preventDefault()}
+                onClick={() => escolherMencao(sugestao)}
+              >
+                <span className="chat-mencao__avatar" aria-hidden="true">
+                  {iniciais(sugestao.nome)}
+                </span>
+                <span className="chat-mencao__nome">{sugestao.nome}</span>
+                {/* O nome é o que se lê; o handle é o que entra no texto — e o
+                    que continua valendo se o nick mudar. */}
+                <small>@{sugestao.handle}</small>
+              </li>
+            ))}
+          </ul>
+        )}
+        <textarea
+          ref={campo}
         value={texto}
         rows={1}
         maxLength={4000}
         placeholder="Mensagem — aceita markdown e ```código```"
         aria-label="Mensagem"
+        aria-autocomplete="list"
+        aria-expanded={sugestoes.length > 0}
+        aria-controls={sugestoes.length > 0 ? "mencoes-do-chat" : undefined}
         data-testid="campo-do-chat"
-        onChange={(evento) => setTexto(evento.target.value)}
+        onChange={(evento) => {
+          setTexto(evento.target.value);
+          setCaret(evento.target.selectionStart ?? evento.target.value.length);
+        }}
+        onSelect={(evento) => setCaret(evento.currentTarget.selectionStart ?? 0)}
         onKeyDown={(evento) => {
+          // Com a lista de menções aberta, as setas e o Enter são dela: sem
+          // isso, Enter enviaria a mensagem no meio de um `@`.
+          if (sugestoes.length > 0) {
+            if (evento.key === "ArrowDown") {
+              evento.preventDefault();
+              setIndice((atual) => (atual + 1) % sugestoes.length);
+              return;
+            }
+            if (evento.key === "ArrowUp") {
+              evento.preventDefault();
+              setIndice(
+                (atual) => (atual - 1 + sugestoes.length) % sugestoes.length,
+              );
+              return;
+            }
+            if (evento.key === "Enter" || evento.key === "Tab") {
+              evento.preventDefault();
+              const escolhida = sugestoes[posicao];
+              if (escolhida) escolherMencao(escolhida);
+              return;
+            }
+          }
+          if (evento.key === "Escape" && chaveDaMencao) {
+            evento.preventDefault();
+            setIgnorada(chaveDaMencao);
+            return;
+          }
           // Enter envia; Shift+Enter quebra a linha. Com um ``` aberto, Enter
           // também quebra: está escrevendo um bloco de código.
           if (evento.key === "Enter" && !evento.shiftKey && !blocoDeCodigoAberto(texto)) {
@@ -116,7 +260,8 @@ export function Compositor() {
             mandar();
           }
         }}
-      />
+        />
+      </div>
       {texto.trim() ? (
         <button
           type="button"

@@ -9,7 +9,8 @@ import type {
   PreviaDeLink,
 } from "@/types/chat";
 
-export type AbaDoChat = "mensagens" | "fixados";
+/** "pessoas" lista quem enxerga a sala; só a gaveta tem essa aba. */
+export type AbaDoChat = "mensagens" | "fixados" | "pessoas";
 /** Borda da tela em que o botão gruda — e de onde a gaveta abre. */
 export type LadoDoChat = "esquerda" | "direita" | "topo" | "baixo";
 const LADOS: readonly LadoDoChat[] = ["esquerda", "direita", "topo", "baixo"];

@@ -1,0 +1,6 @@
+/* Cartão de vídeo remoto.
+   Dono: features/call/VideoRemoto.tsx. O CSS global fica em styles/base.css. */
+
+.participant.is-failed {
+  border-color: rgba(239, 128, 107, 0.45);
+}

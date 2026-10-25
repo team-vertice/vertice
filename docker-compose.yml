@@ -65,6 +65,18 @@ services:
       VERTICE_INSTALADOR_S3_PREFIXO: ${VERTICE_INSTALADOR_S3_PREFIXO:-instaladores/}
       # Quantos dias de logs ficam guardados no banco.
       VERTICE_LOG_DIAS: ${VERTICE_LOG_DIAS:-30}
+      # Contas e cargos: com DATABASE_URL ligam sozinhos. "local" desliga;
+      # "servidor" liga mesmo em SQLite. O segredo é obrigatório com Postgres.
+      VERTICE_AUTH: ${VERTICE_AUTH:-}
+      VERTICE_JWT_SEGREDO: ${VERTICE_JWT_SEGREDO:-}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      VERTICE_DONO: ${VERTICE_DONO:-}
+      VERTICE_CONVIDADOS: "${VERTICE_CONVIDADOS:-1}"
+      VERTICE_SENHA_MINIMA: "${VERTICE_SENHA_MINIMA:-8}"
+      VERTICE_ACESSO_MIN: "${VERTICE_ACESSO_MIN:-15}"
+      VERTICE_REFRESH_DIAS: "${VERTICE_REFRESH_DIAS:-30}"
+      VERTICE_CONVIDADO_HORAS: "${VERTICE_CONVIDADO_HORAS:-12}"
+      VERTICE_TROCAR_USUARIO_DIAS: "${VERTICE_TROCAR_USUARIO_DIAS:-14}"
     volumes:
       - vertice-dados:/app/dados
     depends_on:

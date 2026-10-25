@@ -1,0 +1,18 @@
+/* Seletor de tela do compartilhamento.
+   Dono: features/screenshare/SeletorDeTela.tsx. O CSS global fica em styles/base.css. */
+
+/* É uma galeria de telas: ocupa a largura da janela, não a coluna de um
+   formulário. Precisa de especificidade maior que `.modal` (components/Modal.css)
+   e que `.modal:not(.modal--shell)`, que trazem largura e rolagem próprias. */
+.modal-backdrop > .modal.share-modal {
+  width: min(2040px, calc(100vw - 30%));
+  max-height: calc(100dvh - 100px - var(--topo-da-janela));
+  overflow: hidden;
+}
+
+.share-empty {
+  color: var(--faint);
+  font-size: 0.84rem;
+  padding: 10px 12px;
+  margin: 0;
+}

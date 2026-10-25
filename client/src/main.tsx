@@ -1,9 +1,11 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
+// Antes do App: o CSS global precisa entrar no bundle antes do CSS dos
+// componentes, para os ajustes de componente vencerem o que é base.
+import "@/styles/base.css";
+import "@/styles/scrollbars.css";
 import { App } from "@/app/App";
 import { expor } from "@/testing/exposicao";
-import "@/styles/base.css";
-import "@/styles/componentes.css";
 
 // O harness de ponta a ponta abre a página com ?teste=1 e observa o estado
 // interno por ali; em uso normal nada disso é publicado no window. A montagem é

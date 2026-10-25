@@ -1,0 +1,19 @@
+/* Controle deslizante.
+   Dono: components/Slider.tsx. O CSS global fica em styles/base.css. */
+
+.slider {
+  display: block;
+  margin-bottom: 14px;
+}
+.slider__rotulo {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.85rem;
+  margin-bottom: 6px;
+}
+.slider__valor {
+  color: var(--lime);
+}
+.slider input {
+  width: 100%;
+}

@@ -1,0 +1,84 @@
+/* Lista de atalhos e fileiras de opção da configuração.
+   Dono: features/atalhos/ConfiguracaoDeAtalhos.tsx. O CSS global fica em styles/base.css. */
+
+/* ---- atalhos (aba Configuração do modal de entrada) ---- */
+.hotkeys {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.hotkey-row {
+  display: grid;
+  /* A coluna do atalho encolhe; os botões não saem da caixa. */
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel-soft);
+}
+.hotkey-label {
+  grid-column: 1 / -1;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+}
+.hotkey-label small {
+  margin-left: 4px;
+  color: var(--faint);
+  font-size: 11px;
+  font-weight: 400;
+}
+.hotkey-keys {
+  justify-self: start;
+  padding: 5px 9px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  color: var(--lime);
+  background: var(--canvas);
+  font-family: "Space Grotesk", monospace;
+  font-size: 12px;
+}
+.hotkey-keys.is-recording {
+  border-color: var(--lime);
+  color: var(--ink);
+  animation: chat-rec 1s ease-in-out infinite alternate;
+}
+.hotkey-actions {
+  display: flex;
+  gap: 6px;
+}
+.hotkey-actions .secondary-button {
+  padding: 6px 10px;
+  font-size: 12px;
+}
+.hotkey-error {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--coral);
+  font-size: 12px;
+}
+.config-titulo {
+  margin: 0;
+  color: var(--faint);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+/* Uma opção por cartão, com o interruptor à direita. */
+.hotkeys + .hotkeys {
+  margin-top: 22px;
+}
+
+.option-row .hotkey-label {
+  grid-column: auto;
+}
+
+.hotkey-keys {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

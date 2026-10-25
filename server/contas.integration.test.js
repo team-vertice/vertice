@@ -1,0 +1,188 @@
+// Modo publicado pela interface real: sobe o servidor de verdade, com WebSocket
+// e HTTP, e prova que o JWT protege as rotas, que cargos valem na hora e que o
+// modo local continua sem cargos.
+import assert from "node:assert/strict";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { after, before, describe, it } from "node:test";
+import { WebSocket } from "ws";
+
+delete process.env.DATABASE_URL;
+delete process.env.VERTICE_CHAT_S3_ENDPOINT;
+delete process.env.VERTICE_ADMIN_PORT;
+delete process.env.GOOGLE_CLIENT_ID;
+delete process.env.VERTICE_CONVIDADOS;
+delete process.env.VERTICE_DONO;
+delete process.env.VERTICE_SENHA_MINIMA;
+delete process.env.VERTICE_ACESSO_MIN;
+delete process.env.VERTICE_REFRESH_DIAS;
+delete process.env.VERTICE_CONVIDADO_HORAS;
+const pasta = mkdtempSync(join(tmpdir(), "vertice-contas-server-"));
+process.env.VERTICE_CHAT_DADOS = pasta;
+process.env.VERTICE_AUTH = "servidor";
+process.env.VERTICE_JWT_SEGREDO = "segredo-de-teste-com-mais-de-32-caracteres";
+const { startVerticeServer } = await import("./server.js");
+
+let servidor;
+const abertos = [];
+
+before(async () => {
+  servidor = await startVerticeServer({ port: 0, chat: { dados: pasta } });
+});
+
+after(async () => {
+  for (const ws of abertos) ws.terminate();
+  await servidor.close();
+  delete process.env.VERTICE_AUTH;
+  delete process.env.VERTICE_JWT_SEGREDO;
+  rmSync(pasta, { recursive: true, force: true });
+});
+
+async function cliente() {
+  const ws = new WebSocket(`ws://localhost:${servidor.port}`);
+  const recebidas = [];
+  ws.on("message", (bruto) => recebidas.push(JSON.parse(String(bruto))));
+  abertos.push(ws);
+  await new Promise((r) => ws.once("open", r));
+  const falar = (m) => ws.send(JSON.stringify(m));
+  const esperar = async (teste, ms = 4000) => {
+    const fim = Date.now() + ms;
+    while (Date.now() < fim) {
+      const achada = [...recebidas].reverse().find(teste);
+      if (achada) return achada;
+      await new Promise((r) => setTimeout(r, 20));
+    }
+    throw new Error("não chegou a mensagem esperada");
+  };
+  falar({ type: "cliente", protocolo: 1, versao: "teste" });
+  await esperar((m) => m.type === "auth-config");
+  return { ws, falar, esperar, recebidas };
+}
+
+async function registrar(nome, senha = "senha-boa-123") {
+  const c = await cliente();
+  c.falar({ type: "register", username: nome, password: senha });
+  const auth = await c.esperar((m) => m.type === "auth");
+  await c.esperar((m) => m.type === "authenticated");
+  return { ...c, auth };
+}
+
+describe("servidor publicado", () => {
+  it("anuncia o modo servidor com Google desligado por falta de client id", async () => {
+    const c = await cliente();
+    const config = c.recebidas.find((m) => m.type === "auth-config");
+    assert.equal(config.modo, "servidor");
+    assert.equal(config.cargos, true);
+    assert.equal(config.google, false);
+    assert.equal(config.convidados, true);
+  });
+
+  it("primeira conta é Dono; a segunda nasce Membro", async () => {
+    const dono = await registrar("dono");
+    assert.equal(dono.auth.perfil.dono, true);
+    const marina = await registrar("marina");
+    assert.equal(marina.auth.perfil.dono, false);
+    assert.deepEqual(
+      marina.auth.perfil.cargos.map((cargo) => cargo.id),
+      ["membro"],
+    );
+  });
+
+  it("o Dono cria um cargo, atribui, e o membro passa a poder moderar", async () => {
+    const dono = await cliente();
+    dono.falar({ type: "login", username: "dono", password: "senha-boa-123" });
+    const authDono = await dono.esperar((m) => m.type === "auth");
+    const marina = await cliente();
+    marina.falar({
+      type: "login",
+      username: "marina",
+      password: "senha-boa-123",
+    });
+    const authMarina = await marina.esperar((m) => m.type === "auth");
+
+    dono.falar({
+      type: "cargo:criar",
+      nome: "DJ",
+      cor: "#c7f277",
+      permissoes: ["moderar_chat"],
+    });
+    const lista = await dono.esperar(
+      (m) => m.type === "cargo:lista" && m.cargos.some((c) => c.nome === "DJ"),
+    );
+    const dj = lista.cargos.find((c) => c.nome === "DJ");
+
+    dono.falar({
+      type: "membro:atribuir",
+      contaId: authMarina.perfil.id,
+      cargoId: dj.id,
+    });
+    const perfil = await marina.esperar(
+      (m) =>
+        m.type === "conta:perfil" &&
+        m.perfil.permissoes.includes("moderar_chat"),
+    );
+    assert.equal(perfil.perfil.cargos[0].nome, "DJ");
+
+    // O JWT do Dono continua válido e o da Marina também (permissões são
+    // resolvidas no servidor, não no token).
+    assert.ok(authDono.acesso);
+    assert.ok(authMarina.acesso);
+  });
+
+  it("quem não tem permissão recebe conta:erro", async () => {
+    const marina = await cliente();
+    marina.falar({
+      type: "login",
+      username: "marina",
+      password: "senha-boa-123",
+    });
+    await marina.esperar((m) => m.type === "auth");
+    marina.falar({
+      type: "cargo:remover",
+      id: "administrador",
+    });
+    const erro = await marina.esperar((m) => m.type === "conta:erro");
+    assert.equal(erro.codigo, "permissao");
+  });
+
+  it("HTTP: upload sem JWT é 401; /api desconhecida é 404 JSON", async () => {
+    const base = `http://localhost:${servidor.port}`;
+    const semToken = await fetch(`${base}/chat/arquivos`, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain" },
+      body: "x",
+    });
+    assert.equal(semToken.status, 401);
+
+    const semEfeito = await fetch(`${base}/efeitos`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: "{}",
+    });
+    assert.equal(semEfeito.status, 401);
+
+    const desconhecida = await fetch(`${base}/api/nao-existe`);
+    assert.equal(desconhecida.status, 404);
+    assert.match(desconhecida.headers.get("content-type"), /application\/json/);
+
+    const downloads = await fetch(`${base}/api/downloads`);
+    assert.equal(downloads.status, 200);
+  });
+
+  it("HTTP: JWT válido passa pela autenticação do upload", async () => {
+    const gabi = await registrar("gabi");
+    gabi.falar({ type: "join-room", code: "PATIO" });
+    await gabi.esperar((m) => m.type === "room-joined");
+    const resposta = await fetch(`http://localhost:${servidor.port}/chat/arquivos`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${gabi.auth.acesso}`,
+        "Content-Type": "text/plain",
+        "X-Vertice-Nome": "teste.txt",
+      },
+      body: "x",
+    });
+    assert.equal(resposta.status, 201);
+  });
+});

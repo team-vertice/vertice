@@ -7,19 +7,28 @@ import { PainelDeAudio } from "@/features/audio/PainelDeAudio";
 import { PainelDeVolume, type AlvoDoVolume } from "@/features/audio/PainelDeVolume";
 import { ControlesDaChamada } from "@/features/call/ControlesDaChamada";
 import { PalcoDeVoz } from "@/features/call/PalcoDeVoz";
+import { PreviaDaSala } from "@/features/call/PreviaDaSala";
 import { BotaoDoChat } from "@/features/chat/BotaoDoChat";
 import { GavetaDoChat } from "@/features/chat/GavetaDoChat";
+import { SalaDeTexto } from "@/features/chat/SalaDeTexto";
 import { JanelaDoChat } from "@/features/chat/JanelaDoChat";
 import { Topo } from "@/features/call/Topo";
 import { BarraLateral } from "@/features/rooms/BarraLateral";
 import { CriarSalaModal } from "@/features/rooms/CriarSalaModal";
+import { PermissoesDaSalaModal } from "@/features/rooms/PermissoesDaSalaModal";
 import { SenhaDaSalaModal } from "@/features/rooms/SenhaDaSalaModal";
+import { GerenciadorDeCargos } from "@/features/cargos/GerenciadorDeCargos";
 import { AvisoDoApp } from "@/features/downloads/AvisoDoApp";
 import { BarraDeTitulo } from "@/features/janela/BarraDeTitulo";
 import { SeletorDeTela } from "@/features/screenshare/SeletorDeTela";
-import { espiarChat, ligarChat, sairDoChat } from "@/lib/chat/cliente";
+import { abrirSalaDeTexto, espiarChat, ligarChat, sairDoChat } from "@/lib/chat/cliente";
+import { ligarCargos } from "@/lib/cargos/cliente";
 import { obterPonte } from "@/lib/desktop/ponte";
 import { ligarEfeitos } from "@/lib/efeitos/cliente";
+import { ligarIdentidade } from "@/lib/identidade/cliente";
+import { ligarPermissoesDeSala } from "@/lib/salas/cliente";
+import { ligarGrupos, pedirGrupos } from "@/lib/salas/grupos";
+import { ligarPessoas } from "@/lib/salas/pessoas";
 import { useAtalhosDeTeclado } from "@/hooks/useAtalhosDeTeclado";
 import type { AcaoDeAtalho } from "@/lib/atalhos/atalhos";
 import {
@@ -40,14 +49,38 @@ export function App() {
   const [ancoraDosAjustes, setAncoraDosAjustes] = useState<DOMRect | null>(null);
   const [ancoraDosEfeitos, setAncoraDosEfeitos] = useState<DOMRect | null>(null);
   const [contaAberta, setContaAberta] = useState(false);
+  const [cargosAbertos, setCargosAbertos] = useState(false);
+  const [salaEmPermissoes, setSalaEmPermissoes] = useState<string | null>(null);
+  const [grupoEmPermissoes, setGrupoEmPermissoes] = useState<{
+    id: string;
+    nome: string;
+  } | null>(null);
   const [criandoSala, setCriandoSala] = useState(false);
   const [alvoDoVolume, setAlvoDoVolume] = useState<AlvoDoVolume | null>(null);
   const sala = useChamada((estado) => estado.sala);
+  const salaDeTexto = useChamada((estado) => estado.salaDeTexto);
+  const salas = useChamada((estado) => estado.salas);
   const autenticado = useChamada((estado) => estado.autenticado);
+  const perfil = useChamada((estado) => estado.perfil);
   const chatDestacado = useChat((estado) => estado.destacado);
   const lendoDeFora = useChat((estado) => estado.deFora);
+  const codigoLido = useChat((estado) => estado.sala);
+  // Sala de voz cujo chat está aberto na gaveta, sem entrar nela. É ela que
+  // ocupa o centro: ler o chat de uma sala é ver a sala.
+  const salaEspiada =
+    !salaDeTexto && lendoDeFora
+      ? (salas.find((item) => item.code === codigoLido && item.tipo !== "texto") ?? null)
+      : null;
 
   useClassesDoCorpo();
+
+  // Sair da conta fecha o gerenciador: ele não deve reabrir para outra pessoa.
+  useEffect(() => {
+    if (!autenticado || !perfil) {
+      setCargosAbertos(false);
+      setSalaEmPermissoes(null);
+    }
+  }, [autenticado, perfil]);
 
   const avisar = useCallback((mensagem: string) => setAviso(mensagem), []);
 
@@ -76,9 +109,29 @@ export function App() {
     [],
   );
 
+  // Cargos também: o módulo escuta `cargo:*`/`membro:*` no mesmo canal.
+  useEffect(() => ligarCargos({ canal: canalDeSinalizacao() }), []);
+
+  // Permissões por sala: o mesmo canal, outro módulo.
+  useEffect(() => ligarPermissoesDeSala({ canal: canalDeSinalizacao() }), []);
+
+  // Quem enxerga cada canal: lista e avisos de presença, no mesmo canal.
+  useEffect(() => ligarPessoas({ canal: canalDeSinalizacao() }), []);
+
+  // Identidade da própria conta: nick e troca de login (aba Conta).
+  useEffect(() => ligarIdentidade({ canal: canalDeSinalizacao() }), []);
+
+  // Grupos da barra lateral: chegam do servidor (iguais para todo mundo) e só
+  // Dono/Administrador pode mudar. Pede de novo a cada login.
+  useEffect(() => ligarGrupos({ canal: canalDeSinalizacao() }), []);
   useEffect(() => {
-    if (!sala) sairDoChat();
-  }, [sala]);
+    if (autenticado) pedirGrupos();
+  }, [autenticado]);
+
+  useEffect(() => {
+    // Só limpa o chat quando não há chamada, sala de texto nem leitura de fora.
+    if (!sala && !salaDeTexto && !lendoDeFora) sairDoChat();
+  }, [sala, salaDeTexto, lendoDeFora]);
 
   const executarAtalho = useCallback((acao: AcaoDeAtalho) => {
     if (acao === "microfone") void alternarMicrofone();
@@ -97,7 +150,12 @@ export function App() {
   useEffect(() => {
     if (!autenticado) return;
     const codigo = new URLSearchParams(location.search).get("sala");
-    if (codigo) entrarNaSala(codigo.toUpperCase());
+    if (!codigo) return;
+    const alvo = useChamada
+      .getState()
+      .salas.find((item) => item.code === codigo.toUpperCase());
+    if (alvo?.tipo === "texto") abrirSalaDeTexto(alvo.code);
+    else entrarNaSala(codigo.toUpperCase());
   }, [autenticado]);
 
   const abrirVolume = useCallback(
@@ -127,69 +185,118 @@ export function App() {
         <BarraLateral
           aoAbrirConta={() => setContaAberta(true)}
           aoCriarSala={() => setCriandoSala(true)}
+          aoGerenciarSala={setSalaEmPermissoes}
+          aoGerenciarGrupo={setGrupoEmPermissoes}
         />
 
         <main className="main-content">
           <Topo aoAvisar={avisar} />
 
-          <section className="content-scroll">
-            <div className="welcome-block">
-              <span className="eyebrow">sala de voz</span>
-              <h2>Encontre seu ritmo.</h2>
-              <p>Entre por código. Áudio e tela ficam sob seu controle.</p>
-            </div>
+          {salaDeTexto ? (
+            // Sala de texto: canal no centro. Se a pessoa também está numa sala
+            // de voz, a chamada segue — os controles continuam à mão no rodapé.
+            <>
+              <SalaDeTexto />
+              {sala && (
+                <ControlesDaChamada
+                  ajustesAbertos={Boolean(ancoraDosAjustes)}
+                  aoAlternarAjustes={alternarAjustes}
+                  efeitosAbertos={Boolean(ancoraDosEfeitos)}
+                  aoAlternarEfeitos={alternarEfeitos}
+                />
+              )}
+            </>
+          ) : (
+            <>
+              <section className="content-scroll">
+                {salaEspiada ? (
+                  // Ler o chat de uma sala é ver a sala: o palco dela ocupa o
+                  // centro, mesmo vazio, sem tirar ninguém da chamada.
+                  <PreviaDaSala sala={salaEspiada} />
+                ) : (
+                  <>
+                    <div className="welcome-block">
+                      <span className="eyebrow">sala de voz</span>
+                      <h2>Encontre seu ritmo.</h2>
+                      <p>Entre por código. Áudio e tela ficam sob seu controle.</p>
+                    </div>
 
-            {sala ? (
-              <PalcoDeVoz aoAbrirVolume={abrirVolume} />
-            ) : (
-              <section className="room-notes" data-testid="sem-sala">
-                <div className="note-icon">◌</div>
-                <div>
-                  <strong>Escolha uma sala para começar.</strong>
-                  <p>Crie uma nova ou entre com um código na barra lateral.</p>
-                </div>
+                    {sala ? (
+                      <PalcoDeVoz aoAbrirVolume={abrirVolume} />
+                    ) : (
+                      <section className="room-notes" data-testid="sem-sala">
+                        <div className="note-icon">◌</div>
+                        <div>
+                          <strong>Escolha uma sala para começar.</strong>
+                          <p>Crie uma nova ou entre com um código na barra lateral.</p>
+                        </div>
+                      </section>
+                    )}
+
+                    <section className="room-notes">
+                      <div className="note-icon">◌</div>
+                      <div>
+                        <strong>Um espaço para ouvir.</strong>
+                        <p>
+                          Ao compartilhar a tela você escolhe a fonte e se o áudio do sistema
+                          vai junto.
+                        </p>
+                      </div>
+                    </section>
+                  </>
+                )}
               </section>
-            )}
 
-            <section className="room-notes">
-              <div className="note-icon">◌</div>
-              <div>
-                <strong>Um espaço para ouvir.</strong>
-                <p>
-                  Ao compartilhar a tela você escolhe a fonte e se o áudio do sistema
-                  vai junto.
-                </p>
-              </div>
-            </section>
-          </section>
-
-          <ControlesDaChamada
-            ajustesAbertos={Boolean(ancoraDosAjustes)}
-            aoAlternarAjustes={alternarAjustes}
-            efeitosAbertos={Boolean(ancoraDosEfeitos)}
-            aoAlternarEfeitos={alternarEfeitos}
-          />
+              <ControlesDaChamada
+                ajustesAbertos={Boolean(ancoraDosAjustes)}
+                aoAlternarAjustes={alternarAjustes}
+                efeitosAbertos={Boolean(ancoraDosEfeitos)}
+                aoAlternarEfeitos={alternarEfeitos}
+              />
+            </>
+          )}
         </main>
       </div>
 
       <Aviso mensagem={aviso} aoExpirar={() => setAviso(null)} />
       <AvisoDeIncompatibilidade />
-      <EntradaModal aberto={contaAberta} aoFechar={() => setContaAberta(false)} />
+      <EntradaModal
+        aberto={contaAberta}
+        aoFechar={() => setContaAberta(false)}
+        aoAbrirCargos={() => {
+          setContaAberta(false);
+          setCargosAbertos(true);
+        }}
+      />
+      <GerenciadorDeCargos
+        aberto={cargosAbertos}
+        aoFechar={() => setCargosAbertos(false)}
+      />
       <SeletorDeTela />
       <CriarSalaModal aberto={criandoSala} aoFechar={() => setCriandoSala(false)} />
+      <PermissoesDaSalaModal
+        code={salaEmPermissoes}
+        grupo={grupoEmPermissoes}
+        aoFechar={() => {
+          setSalaEmPermissoes(null);
+          setGrupoEmPermissoes(null);
+        }}
+      />
       <SenhaDaSalaModal />
       <PainelDeAudio ancora={ancoraDosAjustes} aoFechar={() => setAncoraDosAjustes(null)} />
       <PainelDeEfeitos ancora={ancoraDosEfeitos} aoFechar={() => setAncoraDosEfeitos(null)} />
       <PainelDeVolume alvo={alvoDoVolume} aoFechar={() => setAlvoDoVolume(null)} />
-      {sala && chatDestacado ? (
-        <JanelaDoChat />
-      ) : (
-        <>
-          {/* Fora de uma sala só há a gaveta de leitura, aberta pelo ícone da lista. */}
-          {(sala || lendoDeFora) && <GavetaDoChat />}
-          {sala && <BotaoDoChat />}
-        </>
-      )}
+      {/* Na sala de texto o chat já é o centro da tela: nada de gaveta nem FAB. */}
+      {!salaDeTexto &&
+        (sala && chatDestacado ? (
+          <JanelaDoChat />
+        ) : (
+          <>
+            {/* Fora de uma sala só há a gaveta de leitura, aberta pelo ícone da lista. */}
+            {(sala || lendoDeFora) && <GavetaDoChat />}
+            {sala && <BotaoDoChat />}
+          </>
+        ))}
     </>
   );
 }

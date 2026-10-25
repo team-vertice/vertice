@@ -1,0 +1,200 @@
+import { beforeEach, describe, expect, it } from "vitest";
+import { ARMAZENAMENTO } from "@/config";
+import {
+  SEM_GRUPO,
+  agrupar,
+  criarGrupo,
+  encaixarNovas,
+  layoutPadrao,
+  lerLayout,
+  moverDeGrupo,
+  moverGrupo,
+  moverGrupoNaLista,
+  moverNaLista,
+  moverSala,
+  removerGrupo,
+  renomearGrupo,
+  salvarLayout,
+  type LayoutDasSalas,
+} from "./layout";
+
+const salas = [
+  { code: "PATIO", tipo: "voz" as const },
+  { code: "ESTUDIO", tipo: "voz" as const },
+  { code: "MURAL", tipo: "texto" as const },
+];
+
+const LAYOUT: LayoutDasSalas = {
+  grupos: [
+    { id: "g1", nome: "Voz", salas: ["PATIO", "ESTUDIO"] },
+    { id: "g2", nome: "Texto", salas: ["MURAL"] },
+  ],
+  soltas: [],
+};
+
+describe("layout das salas", () => {
+  beforeEach(() => localStorage.clear());
+
+  it("sem nada salvo, não há layout — quem monta é a primeira lista de salas", () => {
+    expect(lerLayout()).toBeNull();
+    localStorage.setItem(ARMAZENAMENTO.gruposDasSalas, "{não é json");
+    expect(lerLayout()).toBeNull();
+    localStorage.setItem(ARMAZENAMENTO.gruposDasSalas, JSON.stringify({ grupos: "x" }));
+    expect(lerLayout()).toBeNull();
+  });
+
+  it("grava e relê o cache local, limpando o que não serve", () => {
+    salvarLayout({ grupos: LAYOUT.grupos, soltas: ["MURAL"] });
+    expect(lerLayout()).toEqual({
+      grupos: [
+        { id: "g1", nome: "Voz", salas: ["PATIO", "ESTUDIO"] },
+        { id: "g2", nome: "Texto", salas: ["MURAL"] },
+      ],
+      soltas: ["MURAL"],
+    });
+
+    localStorage.setItem(
+      ARMAZENAMENTO.gruposDasSalas,
+      JSON.stringify({
+        grupos: [
+          { id: "g1", nome: "  Voz  ", salas: ["PATIO", 3, "ESTUDIO"], recolhido: 1 },
+          { id: "g1", nome: "repetido", salas: [] },
+          { id: SEM_GRUPO, nome: "Sem grupo", salas: ["X"] },
+        ],
+        soltas: "nada",
+      }),
+    );
+    const lido = lerLayout();
+    expect(lido?.grupos).toHaveLength(2);
+    expect(lido?.grupos[0]).toMatchObject({
+      id: "g1",
+      nome: "Voz",
+      salas: ["PATIO", "ESTUDIO"],
+    });
+    expect(lido?.grupos[1]?.id).not.toBe(SEM_GRUPO);
+    expect(lido?.soltas).toEqual([]);
+  });
+
+  it("primeira abertura cria os dois grupos, respeitando a ordem antiga", () => {
+    localStorage.setItem(
+      ARMAZENAMENTO.ordemDasSalas,
+      JSON.stringify({ voz: ["ESTUDIO"], texto: ["MURAL"] }),
+    );
+    const padrao = layoutPadrao(salas);
+    expect(padrao.grupos.map((grupo) => grupo.nome)).toEqual([
+      "Salas de voz",
+      "Canais de texto",
+    ]);
+    expect(padrao.grupos[0]?.salas).toEqual(["ESTUDIO", "PATIO"]);
+    expect(padrao.grupos[1]?.salas).toEqual(["MURAL"]);
+    expect(padrao.soltas).toEqual([]);
+  });
+
+  it("sala nova entra em Sem grupo; sem novidade, o layout é o mesmo objeto", () => {
+    const comNova = encaixarNovas(LAYOUT, [...salas, { code: "NOVA" }]);
+    expect(comNova.soltas).toEqual(["NOVA"]);
+    expect(encaixarNovas(comNova, [...salas, { code: "NOVA" }])).toBe(comNova);
+  });
+
+  it("agrupa na ordem salva e ignora código que não existe mais", () => {
+    const { grupos, soltas } = agrupar(
+      { ...LAYOUT, soltas: ["MURAL", "SUMIU"] },
+      salas,
+    );
+    expect(grupos[0]?.itens.map((item) => item.code)).toEqual(["PATIO", "ESTUDIO"]);
+    // MURAL já está num grupo: não aparece duas vezes.
+    expect(grupos[1]?.itens.map((item) => item.code)).toEqual(["MURAL"]);
+    expect(soltas).toEqual([]);
+  });
+
+  it("moverSala troca de grupo, entra antes da outra e não repete trabalho", () => {
+    const misturado = moverSala(LAYOUT, "MURAL", "g1", "PATIO");
+    expect(misturado.grupos[0]?.salas).toEqual(["MURAL", "PATIO", "ESTUDIO"]);
+    expect(misturado.grupos[1]?.salas).toEqual([]);
+    expect(moverSala(misturado, "MURAL", "g1", "PATIO")).toBe(misturado);
+
+    const fim = moverSala(LAYOUT, "PATIO", "g2");
+    expect(fim.grupos[1]?.salas).toEqual(["MURAL", "PATIO"]);
+
+    const solta = moverSala(LAYOUT, "MURAL", SEM_GRUPO);
+    expect(solta.soltas).toEqual(["MURAL"]);
+    expect(solta.grupos[1]?.salas).toEqual([]);
+  });
+
+  it("moverNaLista sobe e desce dentro do grupo, respeitando as pontas", () => {
+    expect(moverNaLista(LAYOUT, "ESTUDIO", -1).grupos[0]?.salas).toEqual([
+      "ESTUDIO",
+      "PATIO",
+    ]);
+    expect(moverNaLista(LAYOUT, "PATIO", -1)).toBe(LAYOUT);
+    expect(moverNaLista(LAYOUT, "ESTUDIO", 1)).toBe(LAYOUT);
+  });
+
+  it("moverDeGrupo leva para o grupo vizinho e para Sem grupo", () => {
+    expect(moverDeGrupo(LAYOUT, "PATIO", 1).grupos[1]?.salas).toEqual(["MURAL", "PATIO"]);
+    expect(moverDeGrupo(LAYOUT, "MURAL", -1).grupos[0]?.salas).toEqual([
+      "PATIO",
+      "ESTUDIO",
+      "MURAL",
+    ]);
+    const paraSoltas = moverDeGrupo(LAYOUT, "MURAL", 1);
+    expect(paraSoltas.soltas).toEqual(["MURAL"]);
+  });
+
+  it("cria, renomeia e remove grupos sem perder salas", () => {
+    const criado = criarGrupo(LAYOUT, "Música");
+    const novo = criado.grupos[2];
+    expect(novo?.nome).toBe("Música");
+    expect(novo?.salas).toEqual([]);
+
+    const renomeado = renomearGrupo(criado, novo!.id, "  Shows  ");
+    expect(renomeado.grupos[2]?.nome).toBe("Shows");
+    expect(renomearGrupo(renomeado, novo!.id, "   ").grupos[2]?.nome).toBe("Shows");
+
+    const removido = removerGrupo(LAYOUT, "g1");
+    expect(removido.grupos.map((grupo) => grupo.id)).toEqual(["g2"]);
+    expect(removido.soltas).toEqual(["PATIO", "ESTUDIO"]);
+    expect(removerGrupo(LAYOUT, "nao-existe")).toBe(LAYOUT);
+  });
+
+  it("moverGrupo muda a ordem das categorias sem mexer nas salas", () => {
+    const comTres = criarGrupo(LAYOUT, "Música");
+    const [g1, g2, g3] = comTres.grupos;
+
+    // Para o fim (sem referência).
+    expect(moverGrupo(comTres, g1!.id).grupos.map((grupo) => grupo.id)).toEqual([
+      g2!.id,
+      g3!.id,
+      g1!.id,
+    ]);
+    // Antes de outro grupo.
+    expect(moverGrupo(comTres, g3!.id, g1!.id).grupos.map((grupo) => grupo.id)).toEqual([
+      g3!.id,
+      g1!.id,
+      g2!.id,
+    ]);
+    // As salas seguem dentro de cada grupo.
+    const movido = moverGrupo(comTres, g2!.id, g1!.id);
+    expect(movido.grupos[0]?.salas).toEqual(comTres.grupos[1]?.salas);
+    expect(moverGrupo(comTres, "nao-existe", g1!.id)).toBe(comTres);
+  });
+
+  it("moverGrupoNaLista sobe e desce uma posição, parando nas pontas", () => {
+    const comTres = criarGrupo(LAYOUT, "Música");
+    const [g1, g2, g3] = comTres.grupos;
+
+    expect(moverGrupoNaLista(comTres, g2!.id, -1).grupos.map((grupo) => grupo.id)).toEqual([
+      g2!.id,
+      g1!.id,
+      g3!.id,
+    ]);
+    expect(moverGrupoNaLista(comTres, g2!.id, 1).grupos.map((grupo) => grupo.id)).toEqual([
+      g1!.id,
+      g3!.id,
+      g2!.id,
+    ]);
+    // Já está na ponta: nada muda (e o mesmo objeto volta, sem re-render).
+    expect(moverGrupoNaLista(comTres, g1!.id, -1)).toBe(comTres);
+    expect(moverGrupoNaLista(comTres, g3!.id, 1)).toBe(comTres);
+  });
+});

@@ -8,6 +8,8 @@ import { after, before, describe, it } from "node:test";
 import { WebSocket } from "ws";
 
 delete process.env.DATABASE_URL;
+delete process.env.VERTICE_AUTH;
+delete process.env.VERTICE_JWT_SEGREDO;
 delete process.env.VERTICE_CHAT_S3_ENDPOINT;
 delete process.env.VERTICE_ADMIN_PORT;
 const pasta = mkdtempSync(join(tmpdir(), "vertice-salas-"));
@@ -60,7 +62,7 @@ describe("lista de salas com participantes", () => {
     const lista = await bia.esperar(aListaCom("PATIO", (s) => s?.participantes?.length === 2));
     assert.deepEqual(sala(lista, "PATIO").participantes.map((p) => p.name).sort(), ["ana", "bia"]);
     assert.equal(sala(lista, "PATIO").count, 2);
-    assert.deepEqual(Object.keys(sala(lista, "PATIO").participantes[0]).sort(), ["account", "deafened", "id", "muted", "name", "screenSharing"]);
+    assert.deepEqual(Object.keys(sala(lista, "PATIO").participantes[0]).sort(), ["account", "cargo", "deafened", "id", "muted", "name", "screenSharing"]);
     // Quem está fora de qualquer sala também recebe.
     const fora = await cliente("caio");
     const vista = await fora.esperar(aListaCom("PATIO", (s) => s?.participantes?.length === 2));

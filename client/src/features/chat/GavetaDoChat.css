@@ -1,0 +1,202 @@
+/* Gaveta/janela do chat e o espaço que ela ocupa.
+   Dono: features/chat/GavetaDoChat.tsx. O CSS global fica em styles/base.css. */
+
+:root {
+  --chat-largura: min(380px, 100vw);
+  /* No topo ou embaixo a gaveta vira faixa: sobra espaço para a sala. */
+  --chat-altura: min(380px, 55vh);
+}
+
+.chat-drawer {
+  position: fixed;
+  z-index: 45;
+  top: var(--topo-da-janela);
+  right: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  width: var(--chat-largura);
+  border-left: 1px solid var(--line);
+  background: var(--panel);
+  box-shadow: -18px 0 40px rgba(0, 0, 0, 0.35);
+  transform: translateX(100%);
+  visibility: hidden;
+  transition:
+    transform 0.25s ease,
+    visibility 0.25s;
+}
+.chat-drawer.lado-esquerda {
+  right: auto;
+  left: 0;
+  border-right: 1px solid var(--line);
+  border-left: 0;
+  box-shadow: 18px 0 40px rgba(0, 0, 0, 0.35);
+  transform: translateX(-100%);
+}
+.chat-drawer.lado-topo,
+.chat-drawer.lado-baixo {
+  left: 0;
+  right: 0;
+  width: auto;
+  height: var(--chat-altura);
+  border-left: 0;
+}
+.chat-drawer.lado-topo {
+  top: var(--topo-da-janela);
+  bottom: auto;
+  border-bottom: 1px solid var(--line);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
+  transform: translateY(-100%);
+}
+.chat-drawer.lado-baixo {
+  top: auto;
+  bottom: 0;
+  border-top: 1px solid var(--line);
+  box-shadow: 0 -18px 40px rgba(0, 0, 0, 0.35);
+  transform: translateY(100%);
+}
+.chat-drawer.is-open {
+  transform: none;
+  visibility: visible;
+}
+.chat-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 14px 14px 10px;
+  border-bottom: 1px solid var(--line);
+}
+.chat-tabs {
+  display: flex;
+  gap: 4px;
+  padding: 3px;
+  border-radius: 9px;
+  background: var(--canvas);
+}
+.chat-tabs button {
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 7px;
+  color: var(--muted);
+  background: transparent;
+  font-size: 12px;
+  font-weight: 600;
+}
+.chat-tabs button[aria-selected="true"] {
+  color: var(--canvas);
+  background: var(--lime);
+}
+.chat-icon-button {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  color: var(--ink);
+  background: var(--panel-soft);
+}
+.chat-icon-button:hover {
+  border-color: rgba(199, 242, 119, 0.34);
+}
+.chat-icon-button.is-primary {
+  color: var(--canvas);
+  border-color: transparent;
+  background: var(--lime);
+}
+.chat-notice {
+  margin: 8px 14px 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  color: var(--ink);
+  background: rgba(239, 128, 107, 0.14);
+  font-size: 12px;
+}
+@media (min-width: 760px) {
+  /* Com espaço, a gaveta empurra a sala: microfone e sair seguem à mão. */
+  body.chat-aberto .app-shell {
+    padding-right: var(--chat-largura);
+  }
+  body.chat-aberto.chat-lado-esquerda .app-shell {
+    padding-right: 0;
+    padding-left: var(--chat-largura);
+  }
+  .app-shell {
+    transition: padding 0.25s ease;
+  }
+}
+/* No topo ou embaixo a faixa empurra a sala em qualquer largura: embaixo, sem
+   isso, ela cobriria os controles da chamada. */
+body.chat-aberto.chat-lado-topo .app-shell,
+body.chat-aberto.chat-lado-baixo .app-shell {
+  padding-right: 0;
+}
+body.chat-aberto.chat-lado-topo .app-shell {
+  padding-top: var(--chat-altura);
+}
+body.chat-aberto.chat-lado-baixo .app-shell {
+  padding-bottom: var(--chat-altura);
+}
+@media (max-width: 600px) {
+  .chat-fab.lado-direita {
+    right: 16px;
+  }
+  .chat-fab.lado-esquerda {
+    left: 16px;
+  }
+}
+/* Chat destacado numa janela própria: a gaveta ocupa a janela inteira. */
+body.chat-janela {
+  margin: 0;
+  overflow: hidden;
+  background: var(--panel);
+}
+.chat-drawer.is-detached {
+  position: relative;
+  inset: auto;
+  width: 100vw;
+  height: 100vh;
+  border: 0;
+  box-shadow: none;
+  transform: none;
+  visibility: visible;
+}
+.chat-header-actions {
+  display: flex;
+  gap: 6px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .chat-drawer,
+  .chat-fab {
+    transition: none;
+  }
+  .chat-rec-dot {
+    animation: none;
+  }
+}
+
+/* ---- gaveta do chat de quem está fora da chamada ---- */
+.chat-outside {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 12px;
+}
+.chat-outside b {
+  color: var(--ink);
+}
+.chat-join {
+  flex: 0 0 auto;
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 7px;
+  color: var(--canvas);
+  background: var(--lime);
+  font-weight: 700;
+}

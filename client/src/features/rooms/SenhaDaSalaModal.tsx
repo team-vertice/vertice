@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Modal } from "@/components/Modal";
+import { abrirSalaDeTexto } from "@/lib/chat/cliente";
 import { entrarNaSala } from "@/lib/runtime";
 import { useChamada } from "@/stores/chamada";
 
@@ -20,12 +21,16 @@ export function SenhaDaSalaModal() {
   const entrar = (evento: FormEvent) => {
     evento.preventDefault();
     if (!senha) return;
-    entrarNaSala(pedido.codigo, senha);
+    // Sala de texto é canal: abre para ler e escrever, sem entrar na chamada.
+    if (pedido.texto) abrirSalaDeTexto(pedido.codigo, senha);
+    else entrarNaSala(pedido.codigo, senha);
   };
 
   return (
     <Modal
       titulo={`Senha de ${nome}`}
+      eyebrow="sala protegida"
+      descricao="A senha vale enquanto o servidor estiver no ar; ela não fica guardada no seu computador."
       aberto
       aoFechar={fechar}
       testId="modal-senha-da-sala"
@@ -56,7 +61,7 @@ export function SenhaDaSalaModal() {
             disabled={!senha}
             data-testid="confirmar-senha-da-sala"
           >
-            Entrar
+            {pedido.texto ? "Abrir" : "Entrar"}
           </button>
         </div>
       </form>

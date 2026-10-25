@@ -1,3 +1,4 @@
+import "@/components/Painel.css";
 import { usePainelFlutuante } from "@/hooks/usePainelFlutuante";
 import { ajustarVolumeDoParticipante, temSomDaTransmissao } from "@/lib/runtime";
 import { useAudio } from "@/stores/audio";

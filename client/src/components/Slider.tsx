@@ -1,3 +1,4 @@
+import "./Slider.css";
 interface Props {
   rotulo: string;
   valor: number;

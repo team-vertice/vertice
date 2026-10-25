@@ -5,6 +5,8 @@
 import { PADROES } from "@/config";
 import { useAudio } from "@/stores/audio";
 import { useChamada } from "@/stores/chamada";
+import { useGrupos } from "@/stores/grupos";
+import { usePessoas } from "@/stores/pessoas";
 import { useTransmissao } from "@/stores/transmissao";
 import type { AvisoSonoro, Participante, TipoDeCanal } from "@/types/domain";
 import type { MensagemDoServidor, PeerRemoto } from "@/types/signaling";
@@ -32,6 +34,12 @@ import {
   lembrarNome,
   nomeLembrado,
 } from "../identidade/nomeLembrado";
+import {
+  agendarRenovacao,
+  esquecerRefresh,
+  guardarRefresh,
+  lerRefresh,
+} from "../contas/sessao";
 import { ClienteDeSinalizacao } from "../signaling/cliente";
 import { GerenciadorDePares } from "../webrtc/pares";
 import { quemMostrarNoPalco } from "../webrtc/palco";
@@ -47,6 +55,59 @@ let iceServers: RTCIceServer[] = [
 ];
 
 let avisar: Aviso = () => {};
+
+// Renovação do JWT no modo servidor. O access dura 15 min; renovamos em 80% do
+// prazo para a queda nunca aparecer no meio de uma ação.
+let cancelarRenovacao: (() => void) | null = null;
+let renovando = false;
+let lembrarSessao = true;
+/** Sala que precisa ser reentrada depois de reautenticar no modo servidor. */
+let salaParaReentrar: string | null = null;
+
+function pararRenovacao(): void {
+  cancelarRenovacao?.();
+  cancelarRenovacao = null;
+}
+
+function renovarAgora(): void {
+  const refresh = sinalizacao.refreshToken;
+  if (!refresh || renovando) return;
+  renovando = true;
+  sinalizacao.enviar({ type: "renovar", refresh });
+}
+
+function terminarSessao(motivo: string | null): void {
+  pararRenovacao();
+  renovando = false;
+  sinalizacao.token = null;
+  sinalizacao.seatToken = null;
+  sinalizacao.refreshToken = null;
+  sinalizacao.credenciais = null;
+  sinalizacao.salaParaRetomar = null;
+  salaParaReentrar = null;
+  esquecerRefresh();
+  // Sem sessão não há sala: solta as conexões de mídia e o microfone.
+  desmontarPares();
+  pararMicrofone();
+  if (useTransmissao.getState().compartilhando) void pararTransmissao();
+  const chamada = useChamada.getState();
+  chamada.limparSessao();
+  // Quem enxerga um canal e quem organiza os grupos mudam com a conta.
+  usePessoas.getState().limpar();
+  useGrupos.getState().esquecer();
+  if (motivo) chamada.definirSessaoExpirada(motivo);
+}
+
+function reentrarNaSalaSePreciso(): void {
+  if (!salaParaReentrar) return;
+  const codigo = salaParaReentrar;
+  salaParaReentrar = null;
+  sinalizacao.enviar({
+    type: "join-room",
+    code: codigo,
+    password: senhasDasSalas.get(codigo),
+  });
+}
 
 const pares = new GerenciadorDePares({
   iceServers: () => iceServers,
@@ -175,8 +236,34 @@ function tratar(mensagem: MensagemDoServidor): void {
 
   switch (mensagem.type) {
     case "session":
-      sinalizacao.token = mensagem.token ?? null;
+      // No modo servidor, `token` é o JWT de acesso; o token opaco da vaga não
+      // pode sobrescrevê-lo numa reconexão. Ele fica em `seatToken`.
+      sinalizacao.seatToken = mensagem.token ?? null;
+      if (useChamada.getState().modo !== "servidor")
+        sinalizacao.token = mensagem.token ?? null;
       useChamada.setState({ meuId: mensagem.id });
+      return;
+    case "auth-config":
+      chamada.definirConfiguracaoDeAuth({
+        modo: mensagem.modo,
+        google: mensagem.google,
+        googleClientId: mensagem.googleClientId,
+        convidados: mensagem.convidados,
+        senhaMinima: mensagem.senhaMinima,
+      });
+      // Um refresh guardado de outro modo (servidor) não vale no local: sem
+      // isso o modal ficaria escondido esperando uma sessão que não existe.
+      if (mensagem.modo === "local" && sinalizacao.refreshToken) {
+        sinalizacao.refreshToken = null;
+        esquecerRefresh();
+        const lembradoAgora = nomeLembrado();
+        if (lembradoAgora) {
+          sinalizacao.credenciais = { type: "guest", name: lembradoAgora };
+          sinalizacao.enviar(sinalizacao.credenciais);
+        } else {
+          useChamada.setState({ entrandoSozinho: false });
+        }
+      }
       return;
     case "ice-config":
       iceServers = mensagem.servers;
@@ -189,30 +276,68 @@ function tratar(mensagem: MensagemDoServidor): void {
       chamada.definirSalas(mensagem.rooms);
       return;
     case "authenticated":
-      sinalizacao.token ??= null;
       chamada.definirSessao(
         chamada.meuId ?? "",
         mensagem.name,
         mensagem.account,
+        mensagem.perfil,
       );
+      reentrarNaSalaSePreciso();
+      return;
+    case "auth":
+      sinalizacao.token = mensagem.acesso;
+      sinalizacao.refreshToken = mensagem.refresh ?? null;
+      // A senha não fica guardada para a reconexão: o refresh assume o papel.
+      sinalizacao.credenciais = null;
+      renovando = false;
+      pararRenovacao();
+      if (mensagem.refresh && lembrarSessao)
+        guardarRefresh(mensagem.refresh, mensagem.refreshExpiraEm);
+      else esquecerRefresh();
+      if (mensagem.expiraEm)
+        cancelarRenovacao = agendarRenovacao(
+          mensagem.expiraEm,
+          renovarAgora,
+        );
+      chamada.definirSessao(
+        chamada.meuId ?? "",
+        mensagem.perfil.usuario,
+        Boolean(mensagem.perfil.id),
+        mensagem.perfil,
+      );
+      reentrarNaSalaSePreciso();
+      return;
+    case "sessao-expirada":
+      terminarSessao(
+        mensagem.motivo === "reuso"
+          ? "Sua sessão foi encerrada por segurança. Entre de novo."
+          : "Sua sessão expirou. Entre de novo.",
+      );
+      return;
+    case "deslogado":
+      terminarSessao(null);
+      return;
+    case "conta:perfil":
+      chamada.definirPerfil(mensagem.perfil);
+      return;
+    case "google:desafio":
+      // O nonce é gerado pelo cliente e guardado pelo servidor; o eco só
+      // confirma que ele foi aceito.
       return;
     case "auth-error":
       sinalizacao.credenciais = null;
       chamada.definirErroDeAutenticacao(mensagem.message);
       return;
-    case "room-created":
+    case "room-created": {
+      const nome = mensagem.name ?? mensagem.code;
+      const variacao = mensagem.tipo === "texto" ? " de texto" : "";
       avisar(
-        mensagem.protegida
-          ? `Sala ${mensagem.code} criada, com senha.`
-          : `Sala ${mensagem.code} criada.`,
+        `Sala${variacao} ${nome} criada${mensagem.protegida ? ", com senha" : ""}${
+          mensagem.temporaria ? " (temporária)" : ""
+        }.`,
       );
       return;
-    case "senha-necessaria":
-      // Uma senha guardada que não serve mais não pode ficar atrapalhando as
-      // próximas tentativas.
-      if (mensagem.tentativaErrada) senhasDasSalas.delete(mensagem.code);
-      chamada.pedirSenhaDaSala(mensagem.code, mensagem.tentativaErrada);
-      return;
+    }
     case "room-joined": {
       // Trocar de sala desmonta a anterior: peers antigos ficavam no grid e as
       // conexões vazavam.
@@ -227,23 +352,50 @@ function tratar(mensagem: MensagemDoServidor): void {
       }
       anunciarPresenca();
       atualizarTransmissoes();
+      // A captura foi fechada ao sair da chamada anterior: reabre se a pessoa
+      // está desmutada, em vez de deixá-la "desmutada" e sem áudio.
+      void acoesDeAudio.aplicarMicrofoneNaSala();
       som("entrou");
       return;
     }
     case "retomado": {
       // Voltamos à mesma vaga: as conexões de mídia continuaram de pé.
-      sinalizacao.token = mensagem.token ?? null;
+      sinalizacao.seatToken = mensagem.token ?? null;
+      if (chamada.modo !== "servidor")
+        sinalizacao.token = mensagem.token ?? null;
       useChamada.setState({ meuId: mensagem.id });
-      chamada.definirSessao(mensagem.id, mensagem.name, mensagem.account);
+      chamada.definirSessao(
+        mensagem.id,
+        mensagem.name,
+        mensagem.account,
+        mensagem.perfil,
+      );
       chamada.definirSala(mensagem.room);
       sinalizacao.salaParaRetomar = mensagem.room.code;
       chamada.sincronizarParticipantes(mensagem.peers.map(participanteDe));
+      // O JWT pode ter vencido durante a queda; a vaga já está garantida, então
+      // renovar agora só atualiza o token das rotas HTTP.
+      if (chamada.modo === "servidor") renovarAgora();
       avisar("Conexão restabelecida.");
       return;
     }
     case "retomada-falhou":
-      sinalizacao.token = null;
+      sinalizacao.seatToken = null;
       desmontarPares();
+      if (chamada.modo === "servidor") {
+        // A conta já está autenticada no canal; só a vaga expirou. Depois do
+        // auth (renovar/autenticar), a sala é reentrada pelo handler de `auth`.
+        salaParaReentrar = sinalizacao.salaParaRetomar;
+        if (sinalizacao.refreshToken)
+          sinalizacao.enviar({
+            type: "renovar",
+            refresh: sinalizacao.refreshToken,
+          });
+        else if (sinalizacao.token)
+          sinalizacao.enviar({ type: "autenticar", token: sinalizacao.token });
+        return;
+      }
+      sinalizacao.token = null;
       if (sinalizacao.credenciais) sinalizacao.enviar(sinalizacao.credenciais);
       if (sinalizacao.salaParaRetomar)
         sinalizacao.enviar({
@@ -286,6 +438,50 @@ function tratar(mensagem: MensagemDoServidor): void {
       return;
     case "signal":
       void pares.tratarSinal(mensagem.from, mensagem.signal);
+      return;
+    case "sala-aberta":
+      // O servidor conferiu acesso/senha e já mandou o histórico; aqui só se
+      // abre o painel central (a sala de voz, se houver, continua de pé).
+      chamada.definirSalaDeTexto({
+        code: mensagem.code,
+        name: mensagem.name,
+        description: mensagem.description ?? "",
+        icon: mensagem.icon ?? "✎",
+        tipo: "texto",
+        podeConversar: mensagem.podeConversar,
+        gerenciar: mensagem.gerenciar,
+      });
+      return;
+    case "senha-necessaria":
+      // Uma senha guardada que não serve mais não pode ficar atrapalhando as
+      // próximas tentativas.
+      if (mensagem.tentativaErrada) senhasDasSalas.delete(mensagem.code);
+      chamada.pedirSenhaDaSala(mensagem.code, mensagem.tentativaErrada, mensagem.texto);
+      return;
+    case "sala:erro":
+      // Só o erro de abrir sala de texto é mostrado aqui; o da tela de
+      // permissões é tratado pela store dela.
+      if (mensagem.texto) avisar(mensagem.message);
+      return;
+    case "acesso-negado":
+      // A sala existe, mas a exceção de @all/cargo/conta não deixa entrar.
+      chamada.fecharPedidoDeSenha();
+      avisar(mensagem.message);
+      return;
+    case "acesso-removido":
+      // A permissão foi tirada com a pessoa dentro: sai da chamada. O App
+      // fecha o chat sozinho quando `sala` fica nula.
+      desmontarPares();
+      sinalizacao.salaParaRetomar = null;
+      useChamada.getState().definirSala(null);
+      avisar(mensagem.message);
+      return;
+    case "sala-apagada":
+      // Mesma saída de "acesso removido", com o motivo próprio.
+      desmontarPares();
+      sinalizacao.salaParaRetomar = null;
+      useChamada.getState().definirSala(null);
+      avisar(mensagem.message);
       return;
     case "error":
       avisar(mensagem.message);
@@ -338,8 +534,13 @@ export function iniciar(mostrarAviso: Aviso): void {
   prepararAudio();
   // Quem já entrou com um nome temporário entra sozinho: as credenciais vão
   // no primeiro contato, e o modal de entrada espera em vez de piscar.
+  // No modo servidor, a sessão lembrada (refresh) tem prioridade.
+  const sessaoSalva = lerRefresh();
   const lembrado = nomeLembrado();
-  if (lembrado) {
+  if (sessaoSalva) {
+    sinalizacao.refreshToken = sessaoSalva.refresh;
+    useChamada.setState({ entrandoSozinho: true });
+  } else if (lembrado) {
     sinalizacao.credenciais = { type: "guest", name: lembrado };
     useChamada.setState({ entrandoSozinho: true });
   }
@@ -352,6 +553,9 @@ export function iniciar(mostrarAviso: Aviso): void {
 
 export function entrarComoVisitante(nome: string): void {
   lembrarNome(nome);
+  // Entrar como visitante é escolher não usar a conta lembrada.
+  sinalizacao.refreshToken = null;
+  esquecerRefresh();
   sinalizacao.credenciais = { type: "guest", name: nome };
   sinalizacao.enviar(sinalizacao.credenciais);
 }
@@ -360,12 +564,46 @@ export function entrarComConta(
   tipo: "login" | "register",
   username: string,
   password: string,
+  lembrar = true,
 ): void {
   // Com conta, o nome temporário não vale mais: senão a próxima abertura
   // entraria sozinha como visitante.
   esquecerNome();
-  sinalizacao.credenciais = { type: "login", username, password };
+  lembrarSessao = lembrar;
+  if (!lembrar) {
+    esquecerRefresh();
+    sinalizacao.refreshToken = null;
+  }
+  // A senha fica só até a resposta; depois quem reconecta é o refresh.
+  sinalizacao.credenciais = { type: tipo, username, password };
   sinalizacao.enviar({ type: tipo, username, password });
+}
+
+/** Login Google: o ID token veio do GIS e o nonce já foi registrado. */
+export function entrarComGoogle(
+  credencial: string,
+  desafio: string,
+  lembrar = true,
+): void {
+  esquecerNome();
+  lembrarSessao = lembrar;
+  if (!lembrar) {
+    esquecerRefresh();
+    sinalizacao.refreshToken = null;
+  }
+  sinalizacao.credenciais = null;
+  sinalizacao.enviar({ type: "login:google", credencial, desafio });
+}
+
+/** Registra o nonce antes de abrir o seletor do Google (uso único, 5 min). */
+export function pedirDesafioGoogle(nonce: string): void {
+  sinalizacao.enviar({ type: "google:desafio", nonce });
+}
+
+export function sairDaConta(): void {
+  sinalizacao.enviar({ type: "logout" });
+  esquecerNome();
+  terminarSessao(null);
 }
 
 // Ações de sala.
@@ -377,15 +615,41 @@ export function entrarComConta(
 const senhasDasSalas = new Map<string, string>();
 
 export function entrarNaSala(codigo: string, senha?: string): void {
+  if (useChamada.getState().salaDeTexto) useChamada.getState().definirSalaDeTexto(null);
   if (useChamada.getState().sala?.code === codigo) return;
   const guardada = senha ?? senhasDasSalas.get(codigo);
   if (senha) senhasDasSalas.set(codigo, senha);
   sinalizacao.enviar({ type: "join-room", code: codigo, password: guardada });
 }
 
-export function criarSala(codigo?: string, senha?: string): void {
-  if (senha && codigo) senhasDasSalas.set(codigo.toUpperCase(), senha);
-  sinalizacao.enviar({ type: "create-room", code: codigo, password: senha });
+export interface OpcoesDeCriacaoDeSala {
+  /** Código para convites; em branco, sai do nome. */
+  codigo?: string;
+  nome?: string;
+  /** "texto" troca a chamada pelo chat no centro da tela. */
+  tipo?: "voz" | "texto";
+  senha?: string;
+  /** Some quando a última pessoa sai. */
+  temporaria?: boolean;
+}
+
+export function criarSala({
+  codigo,
+  nome,
+  tipo = "voz",
+  senha,
+  temporaria = false,
+}: OpcoesDeCriacaoDeSala = {}): void {
+  const codigoLimpo = codigo?.trim();
+  if (senha && codigoLimpo) senhasDasSalas.set(codigoLimpo.toUpperCase(), senha);
+  sinalizacao.enviar({
+    type: "create-room",
+    code: codigoLimpo || undefined,
+    name: nome?.trim() || undefined,
+    kind: tipo === "texto" ? "texto" : "voz",
+    password: senha,
+    temporary: Boolean(temporaria),
+  });
 }
 
 /** Esquece a senha guardada quando ela se mostra errada. */

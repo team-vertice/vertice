@@ -1,3 +1,4 @@
+import "./BotaoDoChat.css";
 import { Icone } from "@/components/Icone";
 import { fecharChat } from "@/lib/chat/cliente";
 import { useChat } from "@/stores/chat";

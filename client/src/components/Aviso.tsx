@@ -1,3 +1,4 @@
+import "./Aviso.css";
 import { useEffect } from "react";
 
 interface Props {

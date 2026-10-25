@@ -24,6 +24,8 @@ export interface PreviaDeLink {
 export interface MensagemExcluidaDoChat {
   id: string;
   autor: string;
+  /** Conta de quem escreveu; null em visitante e em mensagem antiga. */
+  autorId?: string | null;
   criadaEm: number;
   excluidaEm: number;
 }
@@ -31,6 +33,8 @@ export interface MensagemExcluidaDoChat {
 export interface MensagemDoChat {
   id: string;
   autor: string;
+  /** Conta de quem escreveu; null em visitante e em mensagem antiga. */
+  autorId?: string | null;
   tipo: TipoDoItem;
   texto: string | null;
   criadaEm: number;
@@ -52,6 +56,18 @@ export type MensagemDoChatVindaDoServidor =
       temMais: boolean;
     }
   | { type: "chat:mensagem"; mensagem: MensagemDoChat; idLocal?: string }
+  | {
+      /**
+       * Chega só para quem foi marcado, esteja onde estiver (outra sala, nenhuma
+       * sala). O servidor resolve quem vê o canal e quem está online; aqui só se
+       * entrega o aviso.
+       */
+      type: "chat:mencao";
+      id: string;
+      de: string;
+      sala: { code: string; name: string };
+      texto: string;
+    }
   | { type: "chat:fixacao"; mensagem: MensagemDoChat }
   | { type: "chat:excluida"; mensagem: MensagemExcluidaDoChat }
   | { type: "chat:previa"; id: string; previa: PreviaDeLink }

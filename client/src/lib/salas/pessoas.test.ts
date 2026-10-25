@@ -1,0 +1,102 @@
+import { beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { usePessoas } from "@/stores/pessoas";
+import type { MensagemDoCliente, MensagemDoServidor } from "@/types/signaling";
+import { ligarPessoas, pedirPessoas } from "./pessoas";
+
+/** Canal falso: guarda o que foi enviado e deixa o teste "receber". */
+function canalFalso() {
+  let ouvinte: ((m: MensagemDoServidor) => void) | null = null;
+  const enviadas: MensagemDoCliente[] = [];
+  return {
+    enviadas,
+    aoReceber: (f: (m: MensagemDoServidor) => void) => {
+      ouvinte = f;
+      return () => (ouvinte = null);
+    },
+    enviar: (m: MensagemDoCliente) => enviadas.push(m),
+    chegar: (m: MensagemDoServidor) => ouvinte?.(m),
+  };
+}
+
+describe("lista de quem enxerga o canal", () => {
+  let canal: ReturnType<typeof canalFalso>;
+  let desligar: () => void;
+
+  beforeAll(() => {
+    canal = canalFalso();
+    desligar = ligarPessoas({ canal });
+  });
+  beforeEach(() => {
+    canal.enviadas.length = 0;
+    usePessoas.setState({ listas: {}, carregando: {}, erro: {} });
+  });
+
+  it("pede a lista e guarda a resposta", () => {
+    pedirPessoas("MURAL");
+    expect(canal.enviadas).toEqual([{ type: "sala:pessoas", code: "MURAL" }]);
+    expect(usePessoas.getState().carregando.MURAL).toBe(true);
+
+    canal.chegar({
+      type: "sala:pessoas",
+      code: "MURAL",
+      pessoas: [{ usuario: "ana", online: true }],
+    });
+    expect(usePessoas.getState().listas.MURAL).toEqual([{ usuario: "ana", online: true }]);
+    expect(usePessoas.getState().carregando.MURAL).toBe(false);
+
+    // Já tem lista: o servidor avisa das mudanças, não precisa pedir de novo.
+    pedirPessoas("MURAL");
+    expect(canal.enviadas).toHaveLength(1);
+  });
+
+  it("o aviso de presença substitui a lista antiga", () => {
+    canal.chegar({
+      type: "sala:pessoas",
+      code: "MURAL",
+      pessoas: [{ usuario: "ana", online: true }],
+    });
+    canal.chegar({
+      type: "sala:pessoas",
+      code: "MURAL",
+      pessoas: [{ usuario: "ana", online: false }],
+    });
+    expect(usePessoas.getState().listas.MURAL).toEqual([{ usuario: "ana", online: false }]);
+  });
+
+  it("erro fica guardado e o próximo pedido tenta de novo", () => {
+    canal.chegar({ type: "sala:pessoas", code: "MURAL", pessoas: [], erro: "falhou" });
+    expect(usePessoas.getState().erro.MURAL).toBe("falhou");
+    pedirPessoas("MURAL");
+    expect(canal.enviadas).toHaveLength(1);
+  });
+
+  it("sala apagada some da memória", () => {
+    canal.chegar({
+      type: "sala:pessoas",
+      code: "MURAL",
+      pessoas: [{ usuario: "ana", online: true }],
+    });
+    canal.chegar({ type: "sala-apagada", code: "MURAL", message: "apagada" });
+    expect(usePessoas.getState().listas.MURAL).toBeUndefined();
+    expect(usePessoas.getState().erro.MURAL).toBeUndefined();
+  });
+
+  it("sem ligação, pedir não faz nada", () => {
+    desligar();
+    pedirPessoas("MURAL");
+    expect(canal.enviadas).toHaveLength(0);
+    expect(usePessoas.getState().carregando.MURAL).toBeUndefined();
+  });
+
+  it("fim de sessão esquece todas as listas", () => {
+    canal.chegar({
+      type: "sala:pessoas",
+      code: "MURAL",
+      pessoas: [{ usuario: "ana", online: true }],
+    });
+    usePessoas.getState().limpar();
+    expect(usePessoas.getState().listas).toEqual({});
+    expect(usePessoas.getState().carregando).toEqual({});
+    expect(usePessoas.getState().erro).toEqual({});
+  });
+});
