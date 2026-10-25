@@ -72,7 +72,7 @@ async function lerTexto(pedido, limite = 32 * 1024) {
   return Buffer.concat(partes).toString("utf8");
 }
 
-export function criarRotas({ servico, chat = null, iceServers = () => [], registro }) {
+export function criarRotas({ servico, chat = null, salas = () => [], iceServers = () => [], registro }) {
   // Rajada por bot, na API: o gateway tem o dele, e um bot pode usar os dois
   // caminhos ao mesmo tempo.
   const rajadas = new Map();
@@ -140,6 +140,7 @@ export function criarRotas({ servico, chat = null, iceServers = () => [], regist
           servico.descobrir(bot, {
             origem: origemDoGateway(pedido),
             iceServers: await iceServers(),
+            salas: salas(),
           }),
         );
       }
@@ -176,6 +177,7 @@ export function criarRotas({ servico, chat = null, iceServers = () => [], regist
           ...servico.descobrir(bot, {
             origem: origemDoGateway(pedido),
             iceServers: [],
+            salas: salas(),
           }),
           limites: { ...LIMITES, sessaoSegundos: LIMITES.sessaoSegundos },
           configuracao: botPublico(bot),
