@@ -591,6 +591,17 @@ qualquer jeito. Se a mensagem tem prefixo *e* menção vêm os dois, com o mesmo
 `id` — o SDK documenta `mention` como aviso, não como segunda mensagem. O bot é
 filtrado das próprias menções para não se chamar em laço.
 
+**Curinga de canais (`*`).** No painel, “todos os canais de texto” e “todos os
+canais de voz” salvam `{ code: "*" }` / `"*"` na lista. O contrato resolve isso
+em `canalDoBot` (o explícito vence o curinga), `canalParaOuvir`/`canalParaFalar`
+e `podeEntrarNaVoz`; assim a API, o webhook, as menções e a voz não precisam
+saber do curinga, só chamar as mesmas funções de antes. A **inscrição** no chat é
+o único ponto com estado: `canaisParaOuvir` expande o `*` para as salas de texto
+existentes e `server.js` chama `bots.aoSalaCriada(code, "texto")` quando uma
+nasce, reinscrevendo quem tem o curinga — sem isso, “todos” valeria só para as
+salas do momento. Na descoberta, o `*` fica no fim da lista, depois dos canais
+que existem agora.
+
 **Autocompletar de comandos.** O bot anuncia os comandos no `identify` (e no
 `resume`, para não perdê-los numa reconexão); o gateway guarda por conexão e o
 `server.js` responde `sala:comandos` a quem vê a sala, listando só bots que
