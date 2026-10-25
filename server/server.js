@@ -36,6 +36,7 @@ import { criarRegistro } from "./admin/registro.js";
 import { criarArmazenamentoEmDisco } from "./chat/armazenamento.js";
 import { criarArmazenamentoS3 } from "./chat/armazenamento-s3.js";
 import { criarBuscadorDePrevia } from "./chat/previa.js";
+import { canalDoBot, podeEntrarNaVoz } from "./bots/contrato.js";
 import { criarBots } from "./bots/index.js";
 import { resolverSegredo } from "./contas/index.js";
 import { criarPersistenciaDeSalas } from "./salas/persistencia.js";
@@ -558,6 +559,14 @@ async function iniciarBots({ dados } = {}) {
       // A voz do bot é mais um par da malha: ele entra na sala como qualquer
       // participante e a sinalização passa pelo servidor.
       voz: portaDaVoz,
+      // Para o curinga `*`: o módulo precisa saber quais canais existem (e ser
+      // avisado quando um novo nasce).
+      salas: () =>
+        [...rooms.values()].map((sala) => ({
+          code: sala.code,
+          name: sala.name,
+          tipo: sala.tipo ?? "voz",
+        })),
       iceServers: () => getIceServers(),
       registro,
     });
@@ -919,6 +928,8 @@ function createRoom(socket, mensagem = {}) {
   // Quem cria já fica com a sala à mão: na de voz, entra nela; na de texto,
   // abre o canal (sem senha: quem criou já provou que sabe).
   if (tipo === "texto") {
+    // Bot com "todos os canais de texto" passa a ouvir a sala nova.
+    bots?.aoSalaCriada?.(code, "texto");
     // Não há `joinRoom` para avisar todo mundo: a lista sai daqui.
     announceRooms();
     return abrirSalaDeTexto(socket, { code }, { senhaConferida: true });
@@ -1078,8 +1089,7 @@ async function pessoasDaSala(room) {
   // quando o gateway deles está conectado. Não passam por cargo nem por conta.
   for (const bot of (await bots?.botsAtivos()) ?? []) {
     const enxerga =
-      (bot.canaisTexto ?? []).some((canal) => canal.code === room.code) ||
-      (bot.canaisVoz ?? []).includes(room.code);
+      Boolean(canalDoBot(bot, room.code)) || podeEntrarNaVoz(bot, room.code);
     if (!enxerga) continue;
     anotar({
       contaId: bot.id,
