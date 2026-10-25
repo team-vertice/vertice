@@ -525,6 +525,119 @@ Variáveis: `VERTICE_JWT_SEGREDO` (obrigatória com Postgres), `GOOGLE_CLIENT_ID
 
 ---
 
+## Bots (`server/bots/`)
+
+Um bot **não é uma conta**: tem tabela, token e perfil próprios, e não aparece
+na gestão de membros nem recebe cargo. O que ele tem é um perfil sintético
+(`{ id, usuario, exibicao, bot: true, cargos: [], permissoes: [] }`) que entra
+no servidor como se fosse o de uma pessoa — por isso `podeVerSala`, as exceções
+`conta:<id>` da sala e o aviso de menção funcionam sem nenhum caso especial.
+
+**Peças** (`server/bots/`):
+
+| Arquivo | O quê |
+| --- | --- |
+| `contrato.js` | regras puras: código de canal, login, canais com `escutar`/`falar`/`prefixo`, intents, perfil, token |
+| `migracoes.js` | tabelas `bots` e `bots_tokens` (prefixo `bots_`, migrações separadas) |
+| `repositorio.js` | queries (Kysely, SQLite ou Postgres) |
+| `servico.js` | criar/configurar, girar e revogar token, trocar token por sessão, descoberta |
+| `api.js` | `/api/bots/*`: descoberta, sessão, `me` e mensagens (texto e áudio) |
+| `gateway.js` | `wss://host/bots/gateway`: hello/identify/ready/dispatch/batimento/resume, mensagens e voz |
+| `index.js` | monta tudo e devolve os ganchos (`aoHttp`, `aoUpgrade`, `servico`, `perfilDe`) |
+| `README.md` | **o contrato** — o que um bot feito à mão precisa seguir |
+
+**Token e sessão.** O painel gera `vtb_…` e mostra **uma vez**; o banco guarda
+só o SHA-256. O programa do bot troca esse token por uma sessão JWT de 15 min
+(audiência `vertice:bot`, chave derivada por HKDF em `contas/jwt.js`) e abre o
+gateway com ela. Girar ou revogar o token sobe `tv` e derruba as sessões e a
+conexão aberta (`4009`) na hora — o `servico.aoEncerrarSessao` avisa o gateway.
+
+**O upgrade é roteado por caminho.** Em `createVerticeServer`, o `ws` deixou de
+ser `{ server }` e passou a `noServer`: o listener de `upgrade` pergunta ao
+módulo de bots primeiro (`/bots/gateway`) e, se não for dele, entrega ao
+`handleUpgrade` de sempre. É o único ponto onde a sinalização e os bots se
+encontram.
+
+**O bot no chat é um socket virtual.** `gateway.js` monta
+`{ id, name, conta, readyState: 1, send }`; `send` desfaz o JSON e vira evento
+do gateway. Com isso o chat entrega `chat:mensagem` para ele como entrega a
+qualquer pessoa. Do lado do chat entraram três ganchos (sem caminho paralelo):
+
+- `observar(socket, codigos)` — inscrição em **vários** canais (diferente de
+  `espiar`, que é uma sala só e vira alvo de escrita);
+- `enviarTextoEm(socket, codigo, texto)` e `apagarEm(socket, codigo, id)`;
+- `historicoDe(socket, codigo, { antesDe })`.
+
+A coluna `autor_bot` (migração `005_autor_bot`) guarda a marca, para o selo
+sobreviver no histórico; `paraCliente` devolve `autorBot`. O `chat:mensagem`
+passou a levar `sala` no envelope — quem ouve vários canais precisa saber de
+qual é cada mensagem.
+
+**A voz do bot é a mesma malha das pessoas.** `server.js` expõe `portaDaVoz`
+(`entrar`, `sair`, `enviarPara`) e o gateway só repassa: `voz.entrar` põe o
+socket virtual dentro da sala com `joinRoom` — então `peer-joined`, `peer-left`,
+`roomSnapshot`, a lista de pessoas e o relay de `signal` funcionam sem caminho
+novo. O bot não vive no mapa `sockets`, por isso o handler de `signal` cai em
+`bots.socketDe(id)` quando o destino não é uma pessoa; e `peer-joined`,
+`roomSnapshot` e `sala:pessoas` levam `bot: true`. Ao fechar o gateway, a vaga é
+liberada (`peer-left`). Nada de áudio passa pelo servidor: o bot negocia
+WebRTC como qualquer participante, com o ICE do `ready`.
+
+**Menção atravessa o prefixo.** `contrato.js` ganhou `mencionaNome`/`mencionaOBot`
+(mesma regra do cliente e do aviso de pessoas, sem caixa e **sem acento**), e o
+gateway usa isso em `aoChat`: canal com `escutar` entrega `message.created` só
+para o que começa com o prefixo, mas um `@bot` entrega o evento `mention` de
+qualquer jeito. Se a mensagem tem prefixo *e* menção vêm os dois, com o mesmo
+`id` — o SDK documenta `mention` como aviso, não como segunda mensagem. O bot é
+filtrado das próprias menções para não se chamar em laço.
+
+**Autocompletar de comandos.** O bot anuncia os comandos no `identify` (e no
+`resume`, para não perdê-los numa reconexão); o gateway guarda por conexão e o
+`server.js` responde `sala:comandos` a quem vê a sala, listando só bots que
+**escrevem** naquele canal e estão conectados. No cliente, `stores/comandos.ts`
+guarda por sala (como `pessoas`), `lib/salas/comandos.ts` fala com o socket e
+`features/chat/comandos.ts` tem a regra pura: comando só vale no **primeiro
+token** da mensagem e com um prefixo do canal, daí `filtrarComandos` e
+`aplicarComando`. O compositor reaproveita o menu das menções (uma lista por vez,
+`@` tem prioridade) — ↑↓, Enter/Tab e Esc são os mesmos. Registrar comando depois
+de conectar manda a ação `comandos` e a lista troca sem reconectar.
+
+**Webhook de entrada.** Além do gateway, um bot pode publicar sem processo
+nenhum: `POST /api/bots/webhook/<segredo>?canal=CODE`. O segredo (`vtw_…`) é
+outra credencial, guardada como hash em `bots.webhook_segredo_hash`, gerada no
+painel e mostrada uma vez; por isso está fora do header (`politicas.js` marca a
+rota como `publico` — a URL é a credencial). Corpo texto puro ou `{content}`, e
+as regras de canal (`falar`) e a rajada são as mesmas da rota autenticada. Girar
+o token do gateway não gira o webhook.
+
+**Áudio como mensagem de voz.** A rota de mensagens aceita dois corpos: JSON
+(texto) e **cru** com `Content-Type` de áudio, `X-Vertice-Nome` e
+`X-Vertice-Tipo: voz` — o mesmo desenho do upload do chat, sem multipart e sem
+segurar o arquivo na memória (`chat.enviarArquivoEm` grava em streaming via
+`armazenamento.salvar`, publica com `publicarArquivoEm` e apaga o arquivo se a
+permissão cair no meio). O item sai com `tipo: "voz"` e `arquivo.url` assinada,
+que é o que o `<audio>` do cliente usa.
+
+**No cliente** o único acréscimo é o selo: `chat-bot-tag` em `ItemDoChat` e
+`people-bot` em `ListaDePessoas` (quando o servidor mandar `bot: true` na
+presença). Tipos: `autorBot` em `types/chat.ts`, `bot` em `PeerDoCanal`.
+
+**Testes.** `server/bots/*.test.js` cobrem regra e serviço (SQLite em memória);
+`server/bots.integration.test.js` sobe o servidor de verdade e exercita painel,
+API e gateway (hello, ready, `message.created`, `4002`, `4003`, `4009`).
+
+**O SDK** (`@vertice/bot-sdk`) mora em `bot-service-sdk/`, fora deste
+repositório (está no `.gitignore`) e é versionado e publicado por ele mesmo.
+O SDK já cobre texto, mensagem de voz e voz na sala: `Bot`
+(start/on/command/enviar/enviarVoz/historico/apagar), `wavDeTom` e `Voz` com
+`@roamhq/wrtc` (`criarTransporteWrtc`, `tocarTom`) e menção (`bot.on("mention")`).
+O backlog do plano está fechado. O que fica de ideia para depois: comando de
+barra com `/` (hoje o prefixo é o do canal), bot recebendo arquivos enviados em
+canal liberado e um `bot.ajuda()` que monta a mensagem a partir de
+`bot.comandos`.
+
+---
+
 ## Publicar uma versão
 
 ```bash
@@ -585,6 +698,7 @@ Honestamente, o que está em aberto:
 | ajustar números (limiares, tempos)        | `client/src/config/index.ts`                              |
 | mudar a janela, o seletor, a configuração | `desktop/electron-main.js`                                |
 | mudar salas, autenticação, ICE            | `server/server.js`                                        |
+| criar/ajustar bot, gateway, contrato      | `server/bots/` (contrato em `server/bots/README.md`)       |
 | mudar o visual de uma tela                | o `.css` ao lado do componente, em `client/src/features/` |
 
 ### CSS
