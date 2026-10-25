@@ -948,6 +948,117 @@ describe("todos os canais (curinga)", () => {
   });
 });
 
+describe("onde o autor está na voz", () => {
+  const doBot = [];
+  const doHumano = [];
+  let humano;
+  let ws;
+
+  const esperar = async (caixa, teste, ms = 4000) => {
+    const fim = Date.now() + ms;
+    while (Date.now() < fim) {
+      const achada = [...caixa].reverse().find(teste);
+      if (achada) return achada;
+      await new Promise((r) => setTimeout(r, 20));
+    }
+    throw new Error("não chegou o esperado");
+  };
+
+  /** Manda uma mensagem e devolve o `message.created` que o bot recebeu. */
+  const falar = async (texto) => {
+    const antes = doBot.length;
+    humano.send(JSON.stringify({ type: "chat:enviar", texto, idLocal: texto }));
+    return esperar(
+      doBot,
+      (m) =>
+        doBot.indexOf(m) >= antes &&
+        m.t === "message.created" &&
+        m.d.texto === texto,
+    );
+  };
+
+  before(async () => {
+    const criado = await (
+      await criarNoPainel({
+        nome: "Bussola",
+        canaisTexto: [{ code: "PATIO" }],
+        canaisVoz: ["PATIO", "ESTUDIO"],
+        intents: ["MESSAGES"],
+      })
+    ).json();
+    const sessao = (
+      await (
+        await fetch(`http://127.0.0.1:${servidor.port}/api/bots/session`, {
+          method: "POST",
+          headers: { Authorization: `Bot ${criado.token}` },
+        })
+      ).json()
+    ).sessao;
+
+    ws = new WebSocket(`ws://127.0.0.1:${servidor.port}/bots/gateway`);
+    ws.on("message", (bruto) => doBot.push(JSON.parse(String(bruto))));
+    await new Promise((r) => ws.once("open", r));
+    ws.send(JSON.stringify({ op: 2, d: { sessao, intents: ["MESSAGES"] } }));
+    await esperar(doBot, (m) => m.t === "ready");
+
+    // Uma pessoa com conta: é ela que fala no chat e entra na voz.
+    humano = new WebSocket(`ws://127.0.0.1:${servidor.port}`);
+    humano.on("message", (bruto) => doHumano.push(JSON.parse(String(bruto))));
+    await new Promise((r) => humano.once("open", r));
+    humano.send(JSON.stringify({ type: "cliente", protocolo: 1, versao: "teste" }));
+    await esperar(doHumano, (m) => m.type === "session");
+    humano.send(
+      JSON.stringify({ type: "register", username: "bussola", password: "senha-boa-123" }),
+    );
+    await esperar(doHumano, (m) => m.type === "auth");
+    await esperar(doHumano, (m) => m.type === "authenticated");
+    humano.send(JSON.stringify({ type: "join-room", code: "PATIO" }));
+    await esperar(doHumano, (m) => m.type === "room-joined");
+  });
+
+  after(() => {
+    ws?.terminate();
+    humano?.terminate();
+  });
+
+  it("diz em que sala de voz o autor está, no próprio evento", async () => {
+    const evento = await falar("oi de dentro da voz");
+    assert.deepEqual(evento.d.autorVoz, { code: "PATIO", nome: "Pátio" });
+  });
+
+  it("acompanha a pessoa quando ela troca de sala de voz", async () => {
+    // A pessoa vai para a voz do Estúdio, mas continua escrevendo no Pátio (é
+    // onde o bot escuta). O evento precisa dizer que ela está no Estúdio.
+    humano.send(JSON.stringify({ type: "join-room", code: "ESTUDIO" }));
+    await esperar(
+      doHumano,
+      (m) => m.type === "room-joined" && m.room?.code === "ESTUDIO",
+    );
+    humano.send(JSON.stringify({ type: "chat:espiar", sala: "PATIO" }));
+    await esperar(
+      doHumano,
+      (m) => m.type === "chat:historico" && m.sala === "PATIO",
+    );
+
+    const evento = await falar("agora do estúdio");
+    assert.equal(evento.d.sala, "PATIO");
+    assert.deepEqual(evento.d.autorVoz, { code: "ESTUDIO", nome: "Estúdio" });
+  });
+
+  it("`null` quando o autor está fora da voz (lendo a sala de fora)", async () => {
+    humano.send(JSON.stringify({ type: "leave-room" }));
+    // Fora da voz, mas lendo o Pátio: é por `chat:espiar` que se escreve assim.
+    humano.send(JSON.stringify({ type: "chat:espiar", sala: "PATIO" }));
+    await esperar(
+      doHumano,
+      (m) => m.type === "chat:historico" && m.sala === "PATIO",
+    );
+    const evento = await falar("de fora da voz");
+    assert.equal(evento.d.sala, "PATIO");
+    assert.equal(evento.d.autorVoz, null);
+  });
+});
+
 describe("painel: revogar e apagar", () => {
   it("revogar derruba o token na hora", async () => {
     const [bot] = (await (await doPainel("/api/bots")).json()).bots;
