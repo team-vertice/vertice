@@ -36,6 +36,8 @@ import { criarRegistro } from "./admin/registro.js";
 import { criarArmazenamentoEmDisco } from "./chat/armazenamento.js";
 import { criarArmazenamentoS3 } from "./chat/armazenamento-s3.js";
 import { criarBuscadorDePrevia } from "./chat/previa.js";
+import { criarBots } from "./bots/index.js";
+import { resolverSegredo } from "./contas/index.js";
 import { criarPersistenciaDeSalas } from "./salas/persistencia.js";
 import { lerLayoutSalvo, limparLayout } from "./salas/grupos.js";
 import { grupoDaSala, permissoesEfetivas } from "./salas/heranca.js";
@@ -285,6 +287,48 @@ const portaDasSalas = {
   podeConversar: (socket, codigo) => podeNaSalaDe(socket, "conversar", codigo),
 };
 
+// Voz vista pelos bots (server/bots/gateway.js). O bot entra na sala como
+// qualquer participante: a malha continua sendo entre os pares, e o servidor
+// só repassa a sinalização — nunca toca no áudio.
+const portaDaVoz = {
+  /** Devolve `{ nome, peers }` ou `{ erro }`. */
+  async entrar(socket, codigo) {
+    const room = rooms.get(String(codigo ?? "").toUpperCase());
+    if (!room) return { erro: "Sala não encontrada." };
+    if (room.tipo === "texto") return { erro: "Esta sala é só de texto." };
+    if (room.senha)
+      return { erro: "Esta sala tem senha: bot não digita senha." };
+    if (!podeNaSalaDe(socket, "acessar", room.code))
+      return { erro: "O bot não tem acesso a esta sala." };
+    // O bot publica áudio sempre: não há "mudo" do lado dele.
+    socket.presence = { muted: false, screenSharing: false, deafened: false };
+    joinRoom(socket, room.code);
+    return {
+      nome: room.name,
+      peers: [...room.members.values()]
+        .filter((membro) => membro.socket !== socket)
+        .map((membro) => ({
+          id: membro.id,
+          nome: membro.name,
+          bot: Boolean(membro.socket?.bot),
+        })),
+    };
+  },
+
+  sair(socket) {
+    if (socket.roomCode) leaveRoom(socket);
+  },
+
+  /** Oferta/resposta/candidato direto ao par, se ele estiver na mesma sala. */
+  enviarPara(socket, para, signal) {
+    const room = rooms.get(socket.roomCode ?? "");
+    const alvo = room?.members.get(String(para));
+    if (!alvo) return false;
+    send(alvo.socket, { type: "signal", from: socket.id, signal });
+    return true;
+  },
+};
+
 // Painel global de efeitos sonoros (server/efeitos/). Sem ele, o resto segue.
 let efeitos = null;
 
@@ -480,6 +524,46 @@ async function iniciarChat({ dados } = {}) {
     });
   } catch (erro) {
     console.error("Chat indisponível; a voz segue sem ele:", erro.message);
+  }
+}
+
+// Bots (server/bots/): tokens gerados no painel, sessão curta e, adiante, o
+// gateway. Sem o módulo, o resto do servidor segue igual — só as rotas
+// `/api/bots` respondem 503.
+let bots = null;
+
+async function iniciarBots({ dados } = {}) {
+  if (bots) return;
+  const pasta = pastaDeDados(dados);
+  try {
+    // Mesmo segredo das sessões de gente: em SQLite é gerado em dados/, com
+    // Postgres é o VERTICE_JWT_SEGREDO obrigatório.
+    const segredo = await resolverSegredo({
+      segredo: process.env.VERTICE_JWT_SEGREDO || null,
+      dados: pasta,
+      databaseUrl: process.env.DATABASE_URL || undefined,
+    });
+    bots = await criarBots({
+      dados: pasta,
+      databaseUrl: process.env.DATABASE_URL || undefined,
+      segredo,
+      contas,
+      chat,
+      resolverSala: (code) => {
+        const room = rooms.get(code);
+        return room
+          ? { code: room.code, name: room.name, tipo: room.tipo }
+          : null;
+      },
+      // A voz do bot é mais um par da malha: ele entra na sala como qualquer
+      // participante e a sinalização passa pelo servidor.
+      voz: portaDaVoz,
+      iceServers: () => getIceServers(),
+      registro,
+    });
+    registro.info("bot", "módulo de bots pronto");
+  } catch (erro) {
+    console.error("Bots indisponíveis; o resto segue sem eles:", erro.message);
   }
 }
 
@@ -738,7 +822,7 @@ function broadcast(room, message, exceptId = null) {
 function roomSnapshot(room, socket) {
   return [...room.members.values()]
     .filter((member) => member.id !== socket.id)
-    .map(({ id, name, account, muted, screenSharing, deafened, contaId }) => ({
+    .map(({ id, name, account, muted, screenSharing, deafened, contaId, socket }) => ({
       id,
       name,
       account,
@@ -746,6 +830,7 @@ function roomSnapshot(room, socket) {
       screenSharing,
       deafened,
       cargo: contas?.cargoPrincipalDe(contaId) ?? null,
+      bot: Boolean(socket?.bot),
     }));
 }
 
@@ -933,6 +1018,7 @@ function joinRoom(socket, code, senha) {
         screenSharing: presence.screenSharing,
         deafened: presence.deafened,
         cargo: contas?.cargoPrincipalDe(socket.conta?.id) ?? null,
+        bot: Boolean(socket.bot),
       },
     },
     socket.id,
@@ -957,6 +1043,7 @@ function updateMember(socket, values) {
         screenSharing: member.screenSharing,
         deafened: member.deafened,
         cargo: contas?.cargoPrincipalDe(member.socket?.conta?.id) ?? null,
+        bot: Boolean(member.socket?.bot),
       },
     },
     socket.id,
@@ -986,6 +1073,22 @@ async function pessoasDaSala(room) {
     );
     if (!repetida) pessoas.push(pessoa);
   };
+
+  // Bots que enxergam este canal (painel: `canaisTexto`/`canaisVoz`), online
+  // quando o gateway deles está conectado. Não passam por cargo nem por conta.
+  for (const bot of (await bots?.botsAtivos()) ?? []) {
+    const enxerga =
+      (bot.canaisTexto ?? []).some((canal) => canal.code === room.code) ||
+      (bot.canaisVoz ?? []).includes(room.code);
+    if (!enxerga) continue;
+    anotar({
+      contaId: bot.id,
+      usuario: bot.usuario,
+      exibicao: bot.exibicao,
+      bot: true,
+      online: Boolean(bots?.gateway?.estaConectado(bot.id)),
+    });
+  }
 
   if (contas) {
     for (const { contaId, usuario, exibicao, dono, cargo, perfil } of await contas.perfisDasContas()) {
@@ -1694,6 +1797,18 @@ const requestHandler = async (request, response) => {
     return response
       .writeHead(404, { "Content-Type": "application/json; charset=utf-8" })
       .end(JSON.stringify({ erro: "Não encontrado." }));
+  if (request.url?.startsWith("/api/bots")) {
+    if (bots && (await bots.aoHttp(request, response))) return;
+    return response
+      .writeHead(bots ? 404 : 503, {
+        "Content-Type": "application/json; charset=utf-8",
+      })
+      .end(
+        JSON.stringify({
+          erro: bots ? "Não encontrado." : "Bots desligados neste servidor.",
+        }),
+      );
+  }
   if (request.url?.startsWith("/chat/")) {
     if (chat && (await chat.aoHttp(request, response))) return;
     return response.writeHead(chat ? 404 : 503).end();
@@ -2195,6 +2310,16 @@ async function handleClientMessage(socket, message) {
     if (message.type === "sala:grupos") return enviarGrupos(socket);
     if (message.type === "sala:grupos:salvar") return definirGrupos(socket, message);
     if (message.type === "sala:pessoas") return enviarPessoas(socket, message);
+    // Comandos dos bots que escrevem no canal — o autocompletar do compositor.
+    // Não é permissão: quem vê a sala pode ver os comandos dela.
+    if (message.type === "sala:comandos") {
+      const code = text(message.code, 8).toUpperCase();
+      const room = rooms.get(code);
+      if (!room || !podeNaSalaDe(socket, "acessar", room.code))
+        return send(socket, { type: "sala:comandos", code, bots: [] });
+      const lista = (await bots?.comandosDaSala?.(code)) ?? [];
+      return send(socket, { type: "sala:comandos", code, bots: lista });
+    }
     if (message.type === "presence") {
       socket.presence = {
         muted: Boolean(message.muted),
@@ -2213,7 +2338,10 @@ async function handleClientMessage(socket, message) {
       // Fora de uma sala `roomCode` é null nos dois lados, e `null === null`
       // deixava qualquer socket injetar sinalização em qualquer outro.
       if (!socket.roomCode) return;
-      const target = sockets.get(text(message.to, 64));
+      const destino = text(message.to, 64);
+      // O bot não está no mapa de sockets reais: o módulo de bots responde pelo
+      // socket virtual dele, que é membro da sala como qualquer um.
+      const target = sockets.get(destino) ?? bots?.socketDe(destino);
       if (target && target.roomCode === socket.roomCode)
         send(target, {
           type: "signal",
@@ -2262,8 +2390,17 @@ export function createVerticeServer() {
     : http.createServer(requestHandler);
   // Arquivos do chat vão por HTTP; aqui só passam mensagens pequenas. O padrão
   // do ws (100 MiB) deixava qualquer um encher a memória do servidor.
-  const websocket = new WebSocketServer({ server, maxPayload: 1024 * 1024 });
+  const websocket = new WebSocketServer({ noServer: true, maxPayload: 1024 * 1024 });
   websocket.on("connection", (socket, pedido) => handleConnection(socket, pedido));
+  // O `upgrade` é roteado por caminho: `/bots/gateway` é do módulo de bots, o
+  // resto é a sinalização de sempre. Com `{ server }`, o ws trataria de todos e
+  // o gateway nunca veria o seu.
+  server.on("upgrade", (pedido, socket, head) => {
+    if (bots && bots.aoUpgrade(pedido, socket, head)) return;
+    websocket.handleUpgrade(pedido, socket, head, (ws) =>
+      websocket.emit("connection", ws, pedido),
+    );
+  });
   // O ws reemite aqui os erros do servidor HTTP. Sem ouvinte, um EADDRINUSE
   // virava exceção antes de `startVerticeServer` escolher outra porta — o
   // fallback nunca funcionava. Quem trata é o ouvinte do próprio servidor.
@@ -2304,11 +2441,23 @@ async function abrirAdmin() {
   const admin = criarAdmin({
     registro,
     instaladores,
+    // A aba Bots só aparece com o módulo aberto; as salas alimentam o formulário.
+    bots,
+    salas: () =>
+      [...rooms.values()].map((sala) => ({
+        code: sala.code,
+        name: sala.name,
+        tipo: sala.tipo ?? "voz",
+      })),
     senha: process.env.VERTICE_ADMIN_SENHA,
     hostsPermitidos: String(process.env.VERTICE_ADMIN_HOSTS ?? "").split(",").map((h) => h.trim()).filter(Boolean),
   });
   try {
-    await admin.abrir({ porta: Number(porta), host: process.env.VERTICE_ADMIN_HOST || "127.0.0.1" });
+    const { porta: portaAberta } = await admin.abrir({
+      porta: Number(porta),
+      host: process.env.VERTICE_ADMIN_HOST || "127.0.0.1",
+    });
+    admin.porta = portaAberta;
     return admin;
   } catch (erro) {
     registro.erro("admin", `painel não abriu: ${erro.message}`);
@@ -2331,6 +2480,7 @@ export async function startVerticeServer({
   // Antes do chat: a faxina de órfãos do chat usa a lista de salas.
   await iniciarSalas(opcoesDoChat);
   await iniciarChat(opcoesDoChat);
+  await iniciarBots(opcoesDoChat);
   await iniciarEfeitos(opcoesDoChat);
   const { server, websocket, protocol, batimento } = createVerticeServer();
   const admin = await abrirAdmin();
@@ -2352,6 +2502,9 @@ export async function startVerticeServer({
         server,
         websocket,
         protocol,
+        // O painel, quando aberto: `painel.porta` diz onde (útil em teste e no
+        // app empacotado).
+        painel: admin,
         port: activePort,
         url: `${protocol}://localhost:${activePort}`,
         close: () =>
@@ -2369,6 +2522,8 @@ export async function startVerticeServer({
                 chat = null;
                 await efeitos?.encerrar();
                 efeitos = null;
+                await bots?.encerrar();
+                bots = null;
                 clearInterval(podaDosLogs);
                 await registro.esvaziar();
                 await persistenciaDoPainel?.encerrar();
