@@ -11,6 +11,8 @@ export interface Participante {
   surdo: boolean;
   /** Estado da conexão P2P; "failed" é o que explica "não ouço fulano". */
   conexao?: RTCPeerConnectionState;
+  /** É um bot (server/bots/): o palco mostra o selo BOT. */
+  bot?: boolean;
 }
 
 export interface VolumesDoParticipante {
