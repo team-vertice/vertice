@@ -5,6 +5,7 @@
 import { PADROES } from "@/config";
 import { useAudio } from "@/stores/audio";
 import { useChamada } from "@/stores/chamada";
+import { useComandos } from "@/stores/comandos";
 import { useGrupos } from "@/stores/grupos";
 import { usePessoas } from "@/stores/pessoas";
 import { useTransmissao } from "@/stores/transmissao";
@@ -92,8 +93,10 @@ function terminarSessao(motivo: string | null): void {
   if (useTransmissao.getState().compartilhando) void pararTransmissao();
   const chamada = useChamada.getState();
   chamada.limparSessao();
-  // Quem enxerga um canal e quem organiza os grupos mudam com a conta.
+  // Quem enxerga um canal (e os comandos dos bots dele) e quem organiza os
+  // grupos mudam com a conta.
   usePessoas.getState().limpar();
+  useComandos.getState().limpar();
   useGrupos.getState().esquecer();
   if (motivo) chamada.definirSessaoExpirada(motivo);
 }
@@ -175,6 +178,7 @@ function participanteDe(peer: PeerRemoto): Participante {
     mudo: peer.muted,
     compartilhando: peer.screenSharing,
     surdo: Boolean(peer.deafened),
+    ...(peer.bot ? { bot: true } : {}),
   };
 }
 
