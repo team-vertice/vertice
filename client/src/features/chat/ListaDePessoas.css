@@ -128,3 +128,15 @@
   }
 }
 
+
+/* Selo de bot na lista: é a mesma ideia do selo do chat, em escala menor. */
+.people-bot {
+  flex: none;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: rgba(120, 170, 255, 0.16);
+  color: #9dc0ff;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
