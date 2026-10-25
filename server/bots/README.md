@@ -25,9 +25,10 @@ Com isso ele entra nas mesmas regras de sala das pessoas — inclusive
 - **Sessão** (JWT HS256, audiência `vertice:bot`, 15 min): o que o SDK usa para
   abrir o gateway e chamar a API. O SDK renova trocando o token de novo.
 - **Canais**: lista de canais de texto (com `escutar`, `falar`, `prefixo`) e
-  lista de canais de voz permitidos. O servidor **filtra**: eventos só de canal
-  com `escutar`; ações só em canal com `falar`; entrar na voz só em canal da
-  lista.
+  lista de canais de voz permitidos. Em cada lista, `"*"` significa **todos** os
+  canais daquele tipo — inclusive os criados depois (ver “Curinga” abaixo). O
+  servidor **filtra**: eventos só de canal com `escutar`; ações só em canal com
+  `falar`; entrar na voz só em canal da lista.
 - **Intents**: `MESSAGES`, `MEMBERS`, `ROOMS`, `PRESENCE`. Pedir um intent que o
   bot não tem fecha a conexão com `4003`.
 
@@ -66,6 +67,22 @@ Erros: `401` token inválido/revogado, `403` bot desativado, `429` muitas partid
 
 ### `GET /api/bots/me`
 Identidade, canais e intents resolvidos (para diagnóstico).
+
+### Curinga: todos os canais de um tipo
+
+`canaisTexto: [{ "code": "*", "falar": true, "escutar": true, "prefixo": "!" }]`
+e `canaisVoz: ["*"]` liberam **todos** os canais daquele tipo. Regras:
+
+- o canal **explícito vence** o curinga: dá para liberar tudo e tirar um canal
+  (`{ "code": "MURAL", "falar": false }` junto do `*`);
+- vale para salas criadas **depois**: o servidor reinscreve o bot quando uma sala
+  de texto nasce, então ele recebe `message.created` dela sem reconectar;
+- o prefixo continua valendo: com `prefixo: "`, mensagem sem `!` não vira
+  evento — só `@bot` (menção) atravessa;
+- `escutar`/`falar` do curinga são os do próprio item (dá para “ouvir tudo e não
+  falar em nada”);
+- na descoberta, `canais.texto` lista os canais que existem **agora** e mantém o
+  `*` no fim — é ele que cobre o que ainda não existe.
 
 ### Ações (fase 4)
 
