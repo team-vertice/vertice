@@ -26,6 +26,8 @@ export interface MensagemExcluidaDoChat {
   autor: string;
   /** Conta de quem escreveu; null em visitante e em mensagem antiga. */
   autorId?: string | null;
+  /** Quem escreveu é um bot (server/bots/): o item mostra o selo. */
+  autorBot?: boolean;
   criadaEm: number;
   excluidaEm: number;
 }
@@ -35,6 +37,8 @@ export interface MensagemDoChat {
   autor: string;
   /** Conta de quem escreveu; null em visitante e em mensagem antiga. */
   autorId?: string | null;
+  /** Quem escreveu é um bot (server/bots/): o item mostra o selo. */
+  autorBot?: boolean;
   tipo: TipoDoItem;
   texto: string | null;
   criadaEm: number;
@@ -55,7 +59,7 @@ export type MensagemDoChatVindaDoServidor =
       fixados: MensagemDoChat[];
       temMais: boolean;
     }
-  | { type: "chat:mensagem"; mensagem: MensagemDoChat; idLocal?: string }
+  | { type: "chat:mensagem"; sala?: string; mensagem: MensagemDoChat; idLocal?: string }
   | {
       /**
        * Chega só para quem foi marcado, esteja onde estiver (outra sala, nenhuma
