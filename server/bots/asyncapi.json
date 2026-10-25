@@ -699,7 +699,7 @@
       "messageCreated": {
         "name": "message.created",
         "title": "message.created",
-        "summary": "Mensagem nova num canal que o bot escuta (respeita o prefixo).",
+        "summary": "Mensagem nova num canal que o bot escuta (respeita o prefixo). Traz `autorVoz`: onde quem escreveu está na voz agora.",
         "contentType": "application/json",
         "x-op": 0,
         "x-evento": "message.created",
@@ -771,7 +771,7 @@
       "mention": {
         "name": "mention",
         "title": "mention",
-        "summary": "Chamaram o bot com `@`: chega mesmo em canal com prefixo (e junto de `message.created` quando ele também passa no prefixo).",
+        "summary": "Chamaram o bot com `@`: chega mesmo em canal com prefixo (e junto de `message.created` quando ele também passa no prefixo). Também traz `autorVoz`.",
         "contentType": "application/json",
         "x-op": 0,
         "x-evento": "mention",
@@ -1116,6 +1116,31 @@
           },
           "autorBot": {
             "type": "boolean"
+          },
+          "autorVoz": {
+            "oneOf": [
+              {
+                "type": "object",
+                "required": [
+                  "code",
+                  "nome"
+                ],
+                "properties": {
+                  "code": {
+                    "type": "string",
+                    "example": "PATIO"
+                  },
+                  "nome": {
+                    "type": "string",
+                    "example": "Pátio"
+                  }
+                }
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Sala de voz em que quem escreveu está agora (`null` = fora da voz). Vem no evento, não no histórico: é o retrato do momento da mensagem."
           },
           "tipo": {
             "type": "string",
