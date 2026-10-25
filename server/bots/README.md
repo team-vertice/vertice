@@ -13,6 +13,20 @@ mais um par da malha), **menção com `@`** (que atravessa o prefixo do canal), 
 painel administrativo, o selo **BOT** no cliente e o **autocompletar de comandos**
 no compositor (o bot anuncia os comandos no `identify`).
 
+## Sala fechada para `@all`
+
+Sala privada funciona sem caso especial: o bot é barrado como qualquer pessoa,
+mas a exceção `conta:<idDoBot>` o libera — tanto para ler/escrever (`acessar`,
+`conversar`) quanto para entrar na voz. Duas liberações independentes:
+
+1. no **painel**, o canal/sala na lista do bot (senão ele nem sabe que existe);
+2. na **sala**, a exceção da conta do bot (senão o servidor recusa).
+
+A conferência é **a cada evento e a cada entrada na voz**, não só na conexão:
+tirar a exceção — ou fechar `@all` de novo — vale na hora. O bot para de receber
+`message.created`/`mention` daquele canal e a próxima `voz.entrar` responde
+`error` com “O bot não tem acesso a esta sala”.
+
 ## O contrato publicado (para o SDK não sair de sincronia)
 
 Este README é a leitura humana. A versão de máquina é publicada em **dois lugares**,
