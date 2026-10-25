@@ -62,3 +62,39 @@ describe("sala de voz espiada", () => {
     expect(screen.getByTestId("previa-aviso")).toHaveTextContent(/continua na voz em Estúdio/i);
   });
 });
+
+describe("bot na sala", () => {
+  it("quem é bot leva o selo, e quem é gente não", () => {
+    render(
+      <PreviaDaSala
+        sala={{
+          ...SALA,
+          count: 2,
+          participantes: [
+            {
+              id: "b1",
+              name: "Rádio",
+              account: false,
+              muted: false,
+              screenSharing: false,
+              deafened: false,
+              cargo: null,
+              bot: true,
+            },
+            {
+              id: "p1",
+              name: "ana",
+              account: true,
+              muted: false,
+              screenSharing: false,
+              deafened: false,
+              cargo: null,
+            },
+          ],
+        }}
+      />,
+    );
+    expect(screen.getByTestId("previa-b1")).toHaveTextContent("BOT");
+    expect(screen.getByTestId("previa-p1")).not.toHaveTextContent("BOT");
+  });
+});
