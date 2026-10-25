@@ -783,6 +783,160 @@ describe("comandos no autocompletar", () => {
   });
 });
 
+describe("todos os canais (curinga)", () => {
+  const doHumano = [];
+  const doBot = [];
+  let humano;
+  let ws;
+  let bot;
+
+  const esperar = async (caixa, teste, ms = 4000) => {
+    const fim = Date.now() + ms;
+    while (Date.now() < fim) {
+      const achada = [...caixa].reverse().find(teste);
+      if (achada) return achada;
+      await new Promise((r) => setTimeout(r, 20));
+    }
+    throw new Error("não chegou o esperado");
+  };
+
+  /** Cria uma sala de texto e devolve o código; quem criou já escreve nela. */
+  const criarSalaDeTexto = async (nome) => {
+    humano.send(JSON.stringify({ type: "create-room", name: nome, kind: "texto" }));
+    const criada = await esperar(
+      doHumano,
+      (m) => m.type === "room-created" && m.name === nome,
+    );
+    return criada.code;
+  };
+
+  before(async () => {
+    const criado = await (
+      await criarNoPainel({
+        nome: "Tudo",
+        canaisTexto: [{ code: "*", prefixo: "!" }],
+        canaisVoz: ["*"],
+        intents: ["MESSAGES"],
+      })
+    ).json();
+    bot = criado.bot;
+
+    humano = new WebSocket(`ws://127.0.0.1:${servidor.port}`);
+    humano.on("message", (bruto) => doHumano.push(JSON.parse(String(bruto))));
+    await new Promise((r) => humano.once("open", r));
+    humano.send(JSON.stringify({ type: "cliente", protocolo: 1, versao: "teste" }));
+    await esperar(doHumano, (m) => m.type === "session");
+    // Sala de texto só é criada por conta (convidado não pode apagar depois).
+    humano.send(
+      JSON.stringify({ type: "register", username: "roteirista", password: "senha-boa-123" }),
+    );
+    await esperar(doHumano, (m) => m.type === "auth");
+    await esperar(doHumano, (m) => m.type === "authenticated");
+
+    const sessao = (
+      await (
+        await fetch(`http://127.0.0.1:${servidor.port}/api/bots/session`, {
+          method: "POST",
+          headers: { Authorization: `Bot ${criado.token}` },
+        })
+      ).json()
+    ).sessao;
+    ws = new WebSocket(`ws://127.0.0.1:${servidor.port}/bots/gateway`);
+    ws.on("message", (bruto) => doBot.push(JSON.parse(String(bruto))));
+    await new Promise((r) => ws.once("open", r));
+    ws.send(
+      JSON.stringify({
+        op: 2,
+        d: { sessao, intents: ["MESSAGES"], comandos: [{ nome: "ping" }] },
+      }),
+    );
+    await esperar(doBot, (m) => m.t === "ready");
+  });
+
+  after(() => {
+    ws?.terminate();
+    humano?.terminate();
+  });
+
+  it("o painel guarda o curinga e a descoberta lista os canais de hoje", async () => {
+    const lista = (await (await doPainel("/api/bots")).json()).bots;
+    const tudo = lista.find((item) => item.id === bot.id);
+    assert.deepEqual(tudo.canaisTexto.map((canal) => canal.code), ["*"]);
+    assert.deepEqual(tudo.canaisVoz, ["*"]);
+
+  });
+
+  it("o bot ouve uma sala de texto criada antes dele", async () => {
+    const mural = await criarSalaDeTexto("Mural");
+    // A sala nasceu depois do identify: o servidor reinscreve quem tem o curinga.
+    // O canal tem prefixo `!`: só o que começa por ele vira `message.created`.
+    humano.send(JSON.stringify({ type: "chat:enviar", texto: "!oi do mural", idLocal: "c1" }));
+    const evento = await esperar(
+      doBot,
+      (m) => m.t === "message.created" && m.d.texto === "!oi do mural",
+    );
+    assert.equal(evento.d.sala, mural);
+    assert.equal(evento.d.autorBot, false);
+  });
+
+  it("o bot ouve uma sala de texto criada depois da conexão", async () => {
+    const outra = await criarSalaDeTexto("Oficina");
+    humano.send(JSON.stringify({ type: "chat:enviar", texto: "!agora aqui", idLocal: "c2" }));
+    const evento = await esperar(
+      doBot,
+      (m) => m.t === "message.created" && m.d.texto === "!agora aqui",
+    );
+    assert.equal(evento.d.sala, outra);
+  });
+
+  it("sem o prefixo, a mensagem comum não vira evento", async () => {
+    const antes = doBot.filter((m) => m.t === "message.created").length;
+    humano.send(JSON.stringify({ type: "chat:enviar", texto: "conversa solta", idLocal: "c9" }));
+    // Uma mensagem com prefixo depois garante que a fila andou até o fim.
+    humano.send(JSON.stringify({ type: "chat:enviar", texto: "!fim", idLocal: "c10" }));
+    await esperar(doBot, (m) => m.t === "message.created" && m.d.texto === "!fim");
+    assert.equal(
+      doBot.filter((m) => m.t === "message.created").length,
+      antes + 1,
+      "só o que tem o prefixo chega",
+    );
+  });
+
+  it("a menção atravessa o prefixo do canal mesmo no curinga", async () => {
+    humano.send(JSON.stringify({ type: "chat:enviar", texto: "@tudo chega aí", idLocal: "c3" }));
+    const chamado = await esperar(doBot, (m) => m.t === "mention");
+    assert.equal(chamado.d.texto, "@tudo chega aí");
+  });
+
+  it("entra na voz de qualquer sala, mesmo fora da lista da descoberta", async () => {
+    ws.send(JSON.stringify({ op: 4, d: { tipo: "voz.entrar", code: "VARANDA" } }));
+    const primeira = await esperar(doBot, (m) => m.t === "voice.joined");
+    assert.equal(primeira.d.code, "VARANDA");
+
+    ws.send(JSON.stringify({ op: 4, d: { tipo: "voz.entrar", code: "ESTUDIO" } }));
+    const segunda = await esperar(
+      doBot,
+      (m) => m.t === "voice.joined" && m.d.code === "ESTUDIO",
+    );
+    assert.equal(segunda.d.code, "ESTUDIO");
+  });
+
+  it("os comandos aparecem no autocompletar de qualquer canal de texto", async () => {
+    const antes = doHumano.length;
+    humano.send(JSON.stringify({ type: "sala:comandos", code: "OFICINA" }));
+    const resposta = await esperar(
+      doHumano,
+      (m, _i) =>
+        doHumano.indexOf(m) >= antes &&
+        m.type === "sala:comandos" &&
+        m.code === "OFICINA",
+    );
+    assert.equal(resposta.bots.length, 1);
+    assert.equal(resposta.bots[0].prefixo, "!");
+    assert.deepEqual(resposta.bots[0].comandos, [{ nome: "ping" }]);
+  });
+});
+
 describe("painel: revogar e apagar", () => {
   it("revogar derruba o token na hora", async () => {
     const [bot] = (await (await doPainel("/api/bots")).json()).bots;
