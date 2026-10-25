@@ -36,7 +36,14 @@ devolvem ganchos. É o que permite testar cada um sem subir o servidor.
 - `salas/` guarda o que precisa sobreviver a um reinício: as salas, o layout de
   grupos e a coluna `herda_grupo`. A resolução de permissões em si
   (`heranca.js`, `grupos.js`) é pura.
-- `admin/` sobe numa porta própria e não compartilha sessão com o app.
+- `bots/` (`server/bots/`) é o único módulo que fala WebSocket por conta
+  própria: o upgrade de `/bots/gateway` é roteado para ele antes da sinalização.
+  Recebe `contas` (para o login do bot não colidir com gente), `chat` (o bot lê e
+  escreve por ele), `resolverSala` e `iceServers`; devolve `aoHttp`
+  (`/api/bots/*`), `aoUpgrade`, `servico` (token, sessão, descoberta) e
+  `perfilDe`. O contrato inteiro está em `bots/README.md`.
+- `admin/` sobe numa porta própria e não compartilha sessão com o app. A aba
+  **Bots** é a única forma de criar um bot: o token aparece uma vez ali.
 
 ## Rodar
 
@@ -83,7 +90,7 @@ Os testes de unidade usam SQLite em memória e portas falsas; os
 
 `pnpm build:server` gera `dist/vertice-server-<versão>.tar.gz` com
 `server/server.js`, `server/package.json`, os módulos vivos (`chat`, `efeitos`,
-`admin`, `contas`, `config`, `salas`) e `client/dist`. No destino:
+`admin`, `bots`, `contas`, `config`, `salas`) e `client/dist`. No destino:
 
 ```bash
 tar xzf vertice-server-<versão>.tar.gz
