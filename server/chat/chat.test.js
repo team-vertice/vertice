@@ -402,6 +402,8 @@ describe("exclusão", () => {
       autor: "ana",
       // Sem conta (socket de teste), o autor é só o nome.
       autorId: null,
+      // Ninguém aqui é bot: o selo vem desligado.
+      autorBot: false,
       criadaEm: mensagem.criadaEm,
       excluidaEm: relogio.agora,
     });
