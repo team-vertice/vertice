@@ -151,3 +151,18 @@
   color: var(--muted);
   font-size: 12px;
 }
+
+/* Comandos de bot: mesmo menu das menções, com o nome do comando à esquerda. */
+.chat-mencoes--comandos .chat-mencao {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+.chat-comando__nome {
+  color: var(--ink);
+}
+.chat-mencoes--comandos .chat-mencao small {
+  font-family: system-ui, sans-serif;
+  max-width: 55%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
