@@ -37,7 +37,7 @@ export const PAGINA = `<!doctype html>
 <body>
 <header>
   <h1><span>Vértice</span> · painel</h1>
-  <nav><button id="aba-logs" class="ativa">Logs</button><button id="aba-instaladores">Instaladores</button></nav>
+  <nav><button id="aba-logs" class="ativa">Logs</button><button id="aba-instaladores">Instaladores</button><button id="aba-bots">Bots</button></nav>
   <span id="estado">conectando…</span>
 </header>
 <main>
@@ -67,6 +67,32 @@ export const PAGINA = `<!doctype html>
       <div style="color:var(--muted);font-size:12px">Enviar com o mesmo sistema e rótulo substitui o arquivo anterior. Quem baixa recebe o link por /baixar/… no servidor principal.</div>
     </fieldset>
   </section>
+  <section id="bots-aba" hidden>
+    <p style="color:var(--muted);font-size:12px;margin-top:0">Um bot é um programa seu (o SDK <code>@vertice/bot-sdk</code> cuida do gateway). Ele não é uma conta: não entra na gestão de membros, não recebe cargo e só vê os canais marcados aqui. O token aparece <strong>uma vez</strong>; quem perdeu, gira de novo.</p>
+    <div id="bots-aviso" style="min-height:18px;margin-bottom:8px"></div>
+    <table>
+      <thead><tr><th>Bot</th><th>Login</th><th>Texto</th><th>Voz</th><th>Intents</th><th>Último uso</th><th></th></tr></thead>
+      <tbody id="bots-lista"></tbody>
+    </table>
+    <fieldset>
+      <legend>Novo bot</legend>
+      <label>Nome <input id="b-nome" size="18" placeholder="Música"></label>
+      <label>Exibição <input id="b-exibicao" size="14" placeholder="(o nome)"></label>
+      <label>Login <input id="b-usuario" size="14" placeholder="(do nome)"></label>
+      <label>Prefixo <input id="b-prefixo" size="4" placeholder="!"></label>
+      <div style="margin-bottom:10px">
+        <span style="color:var(--muted);font-size:12px">Intents:</span>
+        <label style="flex-direction:row;align-items:center;gap:4px"><input type="checkbox" class="b-intent" value="MESSAGES" checked> mensagens</label>
+        <label style="flex-direction:row;align-items:center;gap:4px"><input type="checkbox" class="b-intent" value="ROOMS" checked> salas</label>
+        <label style="flex-direction:row;align-items:center;gap:4px"><input type="checkbox" class="b-intent" value="MEMBERS"> membros</label>
+        <label style="flex-direction:row;align-items:center;gap:4px"><input type="checkbox" class="b-intent" value="PRESENCE"> presença</label>
+      </div>
+      <div><span style="color:var(--muted);font-size:12px">Canais de texto:</span> <span id="b-texto" style="font-size:12px"></span></div>
+      <div style="margin-top:6px"><span style="color:var(--muted);font-size:12px">Canais de voz:</span> <span id="b-voz" style="font-size:12px"></span></div>
+      <div style="margin-top:12px"><button class="acao" id="b-criar">Criar bot</button></div>
+      <div id="b-saida" style="margin-top:10px"></div>
+    </fieldset>
+  </section>
 </main>
 <script>
 (() => {
@@ -75,11 +101,12 @@ export const PAGINA = `<!doctype html>
   const SUGESTAO = { windows: "Windows", linux: "Linux (.deb)", macos: "macOS" };
 
   // ---- abas
-  const abas = { logs: ["aba-logs", "logs-aba"], instaladores: ["aba-instaladores", "instaladores-aba"] };
+  const abas = { logs: ["aba-logs", "logs-aba"], instaladores: ["aba-instaladores", "instaladores-aba"], bots: ["aba-bots", "bots-aba"] };
   for (const [nome, [botao, secao]] of Object.entries(abas))
     $(botao).onclick = () => {
       for (const [b, s] of Object.values(abas)) { $(b).classList.toggle("ativa", b === botao); $(s).hidden = s !== secao; }
       if (nome === "instaladores") listarInstaladores();
+      if (nome === "bots") listarBots();
     };
 
   // ---- logs
@@ -161,6 +188,139 @@ export const PAGINA = `<!doctype html>
   };
 
   carregar().then(ligar);
+
+  // ---- bots
+  const marcar = (caixa, valores, aoMudar) => {
+    caixa.replaceChildren();
+    if (!valores.length) { caixa.textContent = "nenhum canal criado ainda."; return; }
+    for (const sala of valores) {
+      const rotulo = document.createElement("label");
+      rotulo.style.cssText = "flex-direction:row;align-items:center;gap:4px;margin:0 10px 4px 0";
+      const entrada = document.createElement("input");
+      entrada.type = "checkbox"; entrada.value = sala.code;
+      if (aoMudar) entrada.checked = aoMudar(sala);
+      const texto = document.createElement("span");
+      texto.textContent = sala.name + " (" + sala.code + ")";
+      rotulo.append(entrada, texto); caixa.append(rotulo);
+    }
+  };
+  const escolhidos = (caixa) => [...caixa.querySelectorAll("input:checked")].map((i) => i.value);
+  let salasDoPainel = [];
+  let botsDoPainel = [];
+
+  async function listarBots() {
+    const r = await fetch("/api/bots");
+    const corpo = await r.json();
+    const aviso = $("bots-aviso");
+    if (!r.ok) { aviso.textContent = corpo.erro || "Não consegui listar os bots."; aviso.className = "erro"; return; }
+    aviso.textContent = ""; aviso.className = "";
+    botsDoPainel = corpo.bots; salasDoPainel = corpo.salas;
+    marcar($("b-texto"), salasDoPainel.filter((s) => s.tipo === "texto"));
+    marcar($("b-voz"), salasDoPainel.filter((s) => s.tipo !== "texto"));
+
+    const corpoTabela = $("bots-lista"); corpoTabela.replaceChildren();
+    if (!botsDoPainel.length) {
+      const tr = document.createElement("tr"); const td = document.createElement("td");
+      td.colSpan = 7; td.className = "vazio"; td.textContent = "Nenhum bot ainda.";
+      tr.append(td); corpoTabela.append(tr); return;
+    }
+    for (const bot of botsDoPainel) {
+      const tr = document.createElement("tr");
+      const celula = (texto, classe) => { const td = document.createElement("td"); td.textContent = texto; if (classe) td.className = classe; tr.append(td); };
+      celula(bot.exibicao + (bot.desativadoEm ? " (desativado)" : ""));
+      celula("@" + bot.usuario);
+      celula(bot.canaisTexto.map((c) => c.code + (c.escutar ? "" : " (só falar)") + (c.falar ? "" : " (só ouvir)") + (c.prefixo ? " " + c.prefixo : "")).join(", ") || "—");
+      celula(bot.canaisVoz.join(", ") || "—");
+      celula(bot.intents.join(", "));
+      celula(bot.ultimoUsoEm ? new Date(bot.ultimoUsoEm).toLocaleString("pt-BR") : "nunca");
+      const td = document.createElement("td");
+      const botao = (texto, classe, aoClicar) => {
+        const b = document.createElement("button"); b.className = "acao " + (classe || ""); b.textContent = texto;
+        b.style.marginRight = "6px"; b.onclick = aoClicar; td.append(b);
+      };
+      botao("Girar token", "", async () => {
+        if (!confirm("Girar o token de @" + bot.usuario + "? O programa atual perde a conexão.")) return;
+        const resposta = await fetch("/api/bots/" + bot.id + "/token", { method: "POST", headers: CABECALHO });
+        const dados = await resposta.json();
+        if (!resposta.ok) return mostrarToken(dados.erro || "Falhou.", null);
+        mostrarToken("Token novo de @" + bot.usuario + " (aparece uma vez só):", dados.token);
+        listarBots();
+      });
+      botao(bot.webhook ? "Webhook" : "Criar webhook", "", async () => {
+        if (bot.webhook && !confirm("Gerar outro segredo de webhook para @" + bot.usuario + "? O anterior para de funcionar.")) return;
+        const resposta = await fetch("/api/bots/" + bot.id + "/webhook", { method: "POST", headers: CABECALHO });
+        const dados = await resposta.json();
+        if (!resposta.ok) return mostrarToken(dados.erro || "Falhou.", null);
+        mostrarWebhook(dados);
+        listarBots();
+      });
+      if (bot.webhook)
+        botao("Remover webhook", "perigo", async () => {
+          if (!confirm("Remover o webhook de @" + bot.usuario + "?")) return;
+          await fetch("/api/bots/" + bot.id + "/webhook", { method: "DELETE", headers: CABECALHO });
+          listarBots();
+        });
+      botao("Revogar", "perigo", async () => {
+        if (!confirm("Revogar o token de @" + bot.usuario + "? Fica sem acesso até girar outro.")) return;
+        await fetch("/api/bots/" + bot.id + "/token", { method: "DELETE", headers: CABECALHO });
+        listarBots();
+      });
+      botao(bot.desativadoEm ? "Ativar" : "Desativar", "", async () => {
+        await fetch("/api/bots/" + bot.id + "/" + (bot.desativadoEm ? "ativar" : "desativar"), { method: "POST", headers: CABECALHO });
+        listarBots();
+      });
+      botao("Apagar", "perigo", async () => {
+        if (!confirm("Apagar @" + bot.usuario + " de vez?")) return;
+        await fetch("/api/bots/" + bot.id, { method: "DELETE", headers: CABECALHO });
+        listarBots();
+      });
+      tr.append(td); corpoTabela.append(tr);
+    }
+  }
+
+  function mostrarToken(titulo, token) {
+    const caixa = $("b-saida"); caixa.replaceChildren();
+    const tituloEl = document.createElement("div"); tituloEl.textContent = titulo; caixa.append(tituloEl);
+    if (!token) { caixa.className = "erro"; return; }
+    caixa.className = "ok";
+    const codigo = document.createElement("code");
+    codigo.textContent = token;
+    codigo.style.cssText = "display:block;padding:8px;margin:6px 0;background:var(--canvas);border:1px solid var(--line);border-radius:6px;overflow-wrap:anywhere";
+    const copiar = document.createElement("button"); copiar.className = "acao"; copiar.textContent = "Copiar";
+    copiar.onclick = () => navigator.clipboard.writeText(token).then(() => { copiar.textContent = "Copiado"; setTimeout(() => { copiar.textContent = "Copiar"; }, 1500); });
+    caixa.append(codigo, copiar);
+  }
+
+  /** O webhook é uma URL com segredo: mostre uma vez e diga como usar. */
+  function mostrarWebhook({ caminho }) {
+    const caixa = $("b-saida");
+    mostrarToken(
+      "Webhook criado. O segredo não aparece de novo:",
+      location.origin + caminho + "?canal=PATIO",
+    );
+    const dica = document.createElement("div");
+    dica.style.cssText = "margin-top:8px;color:var(--muted);font-size:12px";
+    dica.textContent =
+      "Troque o endereço pelo do servidor e o canal por um liberado (falar). " +
+      "O corpo do POST é o texto da mensagem.";
+    caixa.append(dica);
+  }
+
+  $("b-criar").onclick = async () => {
+    const intents = [...document.querySelectorAll(".b-intent:checked")].map((i) => i.value);
+    const canaisTexto = escolhidos($("b-texto")).map((code) => ({ code, escutar: true, falar: true, prefixo: $("b-prefixo").value.trim() || null }));
+    const corpo = {
+      nome: $("b-nome").value, exibicao: $("b-exibicao").value, usuario: $("b-usuario").value,
+      prefixo: $("b-prefixo").value, intents, canaisTexto, canaisVoz: escolhidos($("b-voz")),
+    };
+    const resposta = await fetch("/api/bots", { method: "POST", headers: { "Content-Type": "application/json", ...CABECALHO }, body: JSON.stringify(corpo) });
+    const dados = await resposta.json();
+    if (!resposta.ok) return mostrarToken(dados.erro || "Não consegui criar.", null);
+    mostrarToken("Bot criado. Guarde o token agora — ele não aparece de novo:", dados.token);
+    $("b-nome").value = ""; $("b-exibicao").value = ""; $("b-usuario").value = "";
+    listarBots();
+  };
+
 })();
 </script>
 </body>
