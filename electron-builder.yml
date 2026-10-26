@@ -18,6 +18,11 @@ files:
   - "!server/config/**/*.test.js"
   - server/salas/
   - "!server/salas/**/*.test.js"
+  # Bots: o server.js importa `server/bots/index.js`, e o módulo traz
+  # contrato, gateway, API, repositório, migrações e a especificação publicada.
+  # Sem a pasta o app empacotado morre no main process com ERR_MODULE_NOT_FOUND.
+  - server/bots/
+  - "!server/bots/**/*.test.js"
   - client/dist/
   - package.json
 asar: true
