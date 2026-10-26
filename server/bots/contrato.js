@@ -14,6 +14,14 @@ export const PREFIXO_MAXIMO = 4;
 export const COMANDOS_MAXIMOS = 25;
 export const DESCRICAO_MAXIMA = 80;
 export const CANAIS_MAXIMOS = 20;
+export const BOTOES_MAXIMOS = 6;
+export const ACOES_DO_TEXTO_MAXIMAS = 6;
+/** `[abrir]` no texto do botão de texto: cada um vira um botão inline. */
+export const MARCAS_MAXIMAS = 3;
+export const TEXTO_DO_BOTAO_MAXIMO = 5000;
+export const ROTULO_DE_BOTAO_MAXIMO = 24;
+export const SVG_MAXIMO = 2048;
+export const ESTILOS_MAXIMOS = 240;
 /** Curinga de canal: libera todos os canais daquele tipo (inclusive os novos). */
 export const CURINGA = "*";
 export const NOME_MAXIMO = 40;
@@ -52,6 +60,19 @@ export function usuarioDe(bruto) {
 const textoLimpo = (bruto, max) =>
   String(bruto ?? "")
     .replace(/[\u0000-\u001f\u007f]/g, "")
+    .trim()
+    .slice(0, max);
+
+/**
+ * Texto longo, como o do popup do bot: as quebras de linha fazem parte do
+ * conteúdo, então elas ficam (o resto do controle sai), e no máximo duas
+ * seguidas — três linhas em branco ninguém quis.
+ */
+const textoLongoLimpo = (bruto, max) =>
+  String(bruto ?? "")
+    .replace(/\r\n?/g, "\n")
+    .replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, "")
+    .replace(/\n{3,}/g, "\n\n")
     .trim()
     .slice(0, max);
 
@@ -208,6 +229,188 @@ export function limparComandos(bruto) {
     if (comandos.length >= COMANDOS_MAXIMOS) break;
   }
   return comandos;
+}
+
+/** Propriedades de estilo que um botão de bot pode trazer (as que fazem sentido). */
+export const ESTILOS_DE_BOTAO = [
+  "background",
+  "backgroundColor",
+  "color",
+  "border",
+  "borderColor",
+  "borderRadius",
+  "fontSize",
+  "fontWeight",
+  "padding",
+  "gap",
+  "minWidth",
+  "opacity",
+];
+
+/** `border-radius` (CSS) e `borderRadius` (objeto) são a mesma chave. */
+const camelizar = (chave) => chave.replace(/-([a-z])/g, (_, letra) => letra.toUpperCase());
+
+/** Valor de estilo aceitável: sem `url()`, sem `expression`, sem `javascript:`. */
+const valorDeEstilo = (bruto) => {
+  const valor = textoLimpo(bruto, 60);
+  if (!valor) return null;
+  if (/url\s*\(|expression|javascript:|@import|[<>]/i.test(valor)) return null;
+  if (!/^[#a-zA-Z0-9 .,%()\-_/]+$/.test(valor)) return null;
+  return valor;
+};
+
+/**
+ * Estilos de um botão: `{ background: "#111" }` ou `"background:#111;color:#fff"`.
+ * A string é quebrada em pares e passa pela mesma allowlist — o cliente monta o
+ * objeto final, então nada de CSS cru chegando ao DOM.
+ */
+export function limparEstilosDeBotao(bruto) {
+  const pares = [];
+  if (typeof bruto === "string") {
+    for (const pedaco of bruto.slice(0, ESTILOS_MAXIMOS).split(";")) {
+      const corte = pedaco.indexOf(":");
+      if (corte < 1) continue;
+      const chave = camelizar(pedaco.slice(0, corte).trim());
+      const valor = valorDeEstilo(pedaco.slice(corte + 1));
+      if (valor && ESTILOS_DE_BOTAO.includes(chave)) pares.push([chave, valor]);
+    }
+    return pares.length ? Object.fromEntries(pares) : null;
+  }
+  if (!bruto || typeof bruto !== "object" || Array.isArray(bruto)) return null;
+  for (const [chave, cru] of Object.entries(bruto)) {
+    if (!ESTILOS_DE_BOTAO.includes(chave)) continue;
+    const valor = valorDeEstilo(cru);
+    if (valor) pares.push([chave, valor]);
+  }
+  return pares.length ? Object.fromEntries(pares) : null;
+}
+
+/** SVG de ícone: string curta e sem script/evento/href externo. */
+const iconeValido = (bruto) => {
+  const svg = String(bruto ?? "").trim();
+  if (!svg.startsWith("<svg") || svg.length > SVG_MAXIMO) return null;
+  if (/<script|<foreignObject|<iframe|on[a-z]+\s*=|href\s*=\s*["']?(?!#)|xlink:href\s*=\s*["']?(?!#)/i.test(svg))
+    return null;
+  return svg;
+};
+
+/** Chave de uma marca no texto (`[abrir]`): o que a tabela `actions` indexa. */
+/**
+ * Chave de marca normalizada: sem caixa, sem acento e sem espaço sobrando. Quem
+ * escreve o texto e quem monta `actions` não precisam combinar nada disso —
+ * `[Abrir Música]`, `[abrir musica]` e `[ ABRIR MÚSICA ]` são a mesma chave.
+ */
+const normalizarChave = (bruto) =>
+  String(bruto ?? "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .toLowerCase();
+
+/** Chave aceitável: letras (com acento), números, espaço, `_`, `.` e `-`. */
+const CHAVE_DA_MARCA = /^[\p{L}\p{N} _.-]{1,24}$/u;
+
+/** Uma ação de botão: o que o clique dispara e como ele se desenha. */
+function limparAcaoDeBotao(bruto) {
+  const action = String(bruto?.action ?? "")
+    .trim()
+    .toLowerCase();
+  if (!/^[a-z0-9_.-]{1,32}$/.test(action)) return null;
+  const icone = iconeValido(bruto?.Icone ?? bruto?.icone ?? bruto?.icon);
+  const rotulo = textoLimpo(
+    bruto?.actionText ?? bruto?.rotulo ?? "",
+    ROTULO_DE_BOTAO_MAXIMO,
+  );
+  // No popup a ação precisa mostrar alguma coisa: ícone, rótulo, ou os dois.
+  if (!icone && !rotulo) return null;
+  const acao = { action };
+  if (icone) acao.Icone = icone;
+  if (rotulo) acao.actionText = rotulo;
+  const estilos = limparEstilosDeBotao(bruto?.styles ?? bruto?.estilos);
+  if (estilos) acao.styles = estilos;
+  return acao;
+}
+
+/** Tabela `actions` do item de texto: chave curta → ação. */
+function limparAcoesDoTexto(bruto) {
+  if (!bruto || typeof bruto !== "object" || Array.isArray(bruto)) return {};
+  const tabela = {};
+  let total = 0;
+  for (const [bruta, cru] of Object.entries(bruto)) {
+    if (total >= ACOES_DO_TEXTO_MAXIMAS) break;
+    const chave = normalizarChave(bruta);
+    if (!CHAVE_DA_MARCA.test(chave)) continue;
+    const acao = limparAcaoDeBotao(cru);
+    if (!acao) continue;
+    tabela[chave] = acao;
+    total += 1;
+  }
+  return tabela;
+}
+
+/** Chaves do texto que realmente têm ação (na ordem em que aparecem). */
+function chavesDoTexto(texto, tabela) {
+  const chaves = [];
+  for (const achado of String(texto ?? "").matchAll(/\[([^\]\n]{1,32})\]/g)) {
+    const chave = normalizarChave(achado[1]);
+    if (!tabela[chave] || chaves.includes(chave)) continue;
+    chaves.push(chave);
+  }
+  return chaves;
+}
+
+/**
+ * Botões que o bot põe no próprio card. Dois tipos, no mesmo array:
+ *
+ * - **ícone**: `{ action, Icone, actionText?, styles? }` — clique dispara a
+ *   `action` direto;
+ * - **texto**: `{ texto: "texto [chave] mais texto", actions: { chave: { action,
+ *   Icone?, actionText?, styles? } } }` — o card mostra o texto e o popup o
+ *   repete com cada `[chave]` **substituído pelo botão** daquela chave.
+ *
+ * A `action` é única no bot inteiro (é por ela que o clique identifica o botão),
+ * então ação repetida — no topo ou dentro de `actions` — é descartada. Item que
+ * não sobrou nada para desenhar também sai; e texto com mais marcas válidas do
+ * que o teto é recusado inteiro (melhor o bot saber do que sumir metade).
+ */
+export function limparBotoes(bruto) {
+  const usadas = new Set();
+  const botoes = [];
+  for (const item of Array.isArray(bruto) ? bruto : []) {
+    if (botoes.length >= BOTOES_MAXIMOS) break;
+
+    const texto = textoLongoLimpo(item?.texto ?? item?.text ?? "", TEXTO_DO_BOTAO_MAXIMO);
+    if (texto) {
+      const tabela = limparAcoesDoTexto(item?.actions ?? item?.acoes);
+      // Ação repetida **não** é problema aqui: o clique identifica a ação, e
+      // duas chaves com a mesma ação fazem a mesma coisa. Descartar em silêncio
+      // é o que deixava um botão do texto virando texto sem explicação.
+      const chaves = chavesDoTexto(texto, tabela);
+      if (!chaves.length || chaves.length > MARCAS_MAXIMAS) continue;
+      const actions = {};
+      for (const chave of chaves) actions[chave] = tabela[chave];
+      // `Icone`/`label` trocam o que aparece **no card** (o texto continua sendo
+      // o do popup): só ícone, só rótulo, ou os dois.
+      const iconeDoCard = iconeValido(item?.Icone ?? item?.icone ?? item?.icon);
+      const rotuloDoCard = textoLimpo(
+        item?.label ?? item?.rotulo ?? "",
+        ROTULO_DE_BOTAO_MAXIMO,
+      );
+      const itemDeTexto = { texto, actions };
+      if (iconeDoCard) itemDeTexto.Icone = iconeDoCard;
+      if (rotuloDoCard) itemDeTexto.label = rotuloDoCard;
+      botoes.push(itemDeTexto);
+      continue;
+    }
+
+    // Item de ícone: precisa do ícone (é ele que aparece no card).
+    const acao = limparAcaoDeBotao(item);
+    if (!acao?.Icone || usadas.has(acao.action)) continue;
+    usadas.add(acao.action);
+    botoes.push(acao);
+  }
+  return botoes;
 }
 
 /** O bot foi chamado pelo `@` (login ou exibição)? */
