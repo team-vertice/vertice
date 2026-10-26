@@ -61,6 +61,9 @@
         "acaoComandos": {
           "$ref": "#/components/messages/acaoComandos"
         },
+        "acaoBotoes": {
+          "$ref": "#/components/messages/acaoBotoes"
+        },
         "acaoEntrarNaVoz": {
           "$ref": "#/components/messages/acaoEntrarNaVoz"
         },
@@ -102,6 +105,9 @@
         },
         "voicePeerLeft": {
           "$ref": "#/components/messages/voicePeerLeft"
+        },
+        "interactionCreated": {
+          "$ref": "#/components/messages/interactionCreated"
         }
       }
     }
@@ -128,6 +134,9 @@
         },
         {
           "$ref": "#/channels/gateway/messages/acaoComandos"
+        },
+        {
+          "$ref": "#/channels/gateway/messages/acaoBotoes"
         },
         {
           "$ref": "#/channels/gateway/messages/acaoEntrarNaVoz"
@@ -185,6 +194,9 @@
         },
         {
           "$ref": "#/channels/gateway/messages/voicePeerLeft"
+        },
+        {
+          "$ref": "#/channels/gateway/messages/interactionCreated"
         }
       ]
     }
@@ -273,6 +285,13 @@
                     "$ref": "#/components/schemas/ComandoAnunciado"
                   },
                   "maxItems": 25
+                },
+                "botoes": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/BotaoDeBot"
+                  },
+                  "maxItems": 6
                 }
               }
             },
@@ -471,6 +490,53 @@
                   "items": {
                     "$ref": "#/components/schemas/ComandoAnunciado"
                   }
+                }
+              }
+            },
+            "s": {
+              "type": "integer",
+              "description": "Sequência (só dispatch)."
+            }
+          }
+        }
+      },
+      "acaoBotoes": {
+        "name": "botoes",
+        "title": "botoes",
+        "summary": "Troca os botões do card do bot (vale na hora, para quem está na sala).",
+        "contentType": "application/json",
+        "x-op": 4,
+        "x-tipo": "botoes",
+        "payload": {
+          "type": "object",
+          "required": [
+            "op"
+          ],
+          "properties": {
+            "op": {
+              "type": "integer",
+              "description": "Operação do protocolo."
+            },
+            "t": {
+              "type": "string",
+              "description": "Nome do evento (só dispatch)."
+            },
+            "d": {
+              "type": "object",
+              "required": [
+                "tipo"
+              ],
+              "properties": {
+                "tipo": {
+                  "const": "botoes"
+                },
+                "botoes": {
+                  "type": "array",
+                  "maxItems": 6,
+                  "items": {
+                    "$ref": "#/components/schemas/BotaoDeBot"
+                  },
+                  "description": "Botões do card, anunciados de novo sem reconectar."
                 }
               }
             },
@@ -724,6 +790,12 @@
                   "type": "array",
                   "items": {
                     "$ref": "#/components/schemas/ComandoAnunciado"
+                  }
+                },
+                "botoes": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/BotaoDeBot"
                   }
                 },
                 "iceServers": {
@@ -1136,6 +1208,100 @@
           },
           "description": "Evento `voice.peer.left` (op 0)."
         }
+      },
+      "interactionCreated": {
+        "name": "interaction.created",
+        "title": "interaction.created",
+        "summary": "Alguém clicou num botão do card do bot (traz quem clicou e a voz dele).",
+        "contentType": "application/json",
+        "x-op": 0,
+        "x-evento": "interaction.created",
+        "payload": {
+          "type": "object",
+          "required": [
+            "op"
+          ],
+          "properties": {
+            "op": {
+              "type": "integer",
+              "description": "Operação do protocolo."
+            },
+            "t": {
+              "type": "string",
+              "description": "Nome do evento (só dispatch)."
+            },
+            "d": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "example": "int_…"
+                },
+                "sala": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "action": {
+                  "type": "string",
+                  "example": "tocar"
+                },
+                "actionText": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "texto": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "autor": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "autorId": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "autorVoz": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "required": [
+                        "code",
+                        "nome"
+                      ],
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "nome": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              }
+            },
+            "s": {
+              "type": "integer",
+              "description": "Sequência (só dispatch)."
+            }
+          },
+          "description": "Evento `interaction.created` (op 0)."
+        }
       }
     },
     "schemas": {
@@ -1263,6 +1429,106 @@
           "descricao": {
             "type": "string",
             "example": "toca uma faixa"
+          }
+        }
+      },
+      "BotaoDeBot": {
+        "oneOf": [
+          {
+            "type": "object",
+            "required": [
+              "action",
+              "Icone"
+            ],
+            "properties": {
+              "action": {
+                "type": "string",
+                "example": "tocar"
+              },
+              "Icone": {
+                "type": "string",
+                "description": "SVG inline do botão."
+              },
+              "actionText": {
+                "type": "string",
+                "example": "Tocar"
+              },
+              "styles": {
+                "oneOf": [
+                  {
+                    "type": "object"
+                  },
+                  {
+                    "type": "string"
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "required": [
+              "texto",
+              "actions"
+            ],
+            "properties": {
+              "texto": {
+                "type": "string",
+                "maxLength": 5000,
+                "example": "exemplo de texto interativo [abrir] e mais [fechar]",
+                "description": "Texto do popup (até 5000 caracteres, quebras de linha preservadas); cada `[chave]` casa com uma entrada de `actions`."
+              },
+              "actions": {
+                "type": "object",
+                "maxProperties": 6,
+                "additionalProperties": {
+                  "$ref": "#/components/schemas/AcaoDeBotao"
+                },
+                "description": "Chave usada no texto → ação que o botão dela dispara."
+              },
+              "Icone": {
+                "type": "string",
+                "description": "Ícone que substitui o texto no card (o texto continua sendo o do popup)."
+              },
+              "label": {
+                "type": "string",
+                "example": "Pedir música",
+                "description": "Rótulo mostrado no card no lugar do texto; com `Icone`, os dois aparecem juntos."
+              }
+            }
+          }
+        ]
+      },
+      "AcaoDeBotao": {
+        "type": "object",
+        "required": [
+          "action"
+        ],
+        "properties": {
+          "action": {
+            "type": "string",
+            "example": "tocar",
+            "pattern": "^[a-z0-9_.-]{1,32}$"
+          },
+          "actionText": {
+            "type": "string",
+            "example": "Tocar",
+            "description": "Rótulo (title/aria-label)."
+          },
+          "Icone": {
+            "type": "string",
+            "description": "SVG inline (`<svg …>`); o cliente sanitiza."
+          },
+          "styles": {
+            "description": "CSS do botão: objeto ou string (`background:#111;color:#fff`).",
+            "oneOf": [
+              {
+                "type": "object"
+              },
+              {
+                "type": "string"
+              }
+            ]
           }
         }
       },
