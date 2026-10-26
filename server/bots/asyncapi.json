@@ -945,7 +945,11 @@
                 },
                 "motivo": {
                   "type": "string",
-                  "example": "pedido"
+                  "enum": [
+                    "pedido",
+                    "acesso"
+                  ],
+                  "description": "`pedido`: o bot chamou `voz.sair`. `acesso`: o servidor tirou o bot da sala porque ela saiu da lista de canais de voz do token (editada no painel)."
                 }
               }
             },

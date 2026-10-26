@@ -242,7 +242,18 @@ asyncapi.components.messages.voiceJoined = dispatch(
 );
 asyncapi.components.messages.voiceLeft = dispatch(
   "voice.left",
-  { type: "object", properties: { code: { type: "string" }, motivo: { type: "string", example: "pedido" } } },
+  {
+    type: "object",
+    properties: {
+      code: { type: "string" },
+      motivo: {
+        type: "string",
+        enum: ["pedido", "acesso"],
+        description:
+          "`pedido`: o bot chamou `voz.sair`. `acesso`: o servidor tirou o bot da sala porque ela saiu da lista de canais de voz do token (editada no painel).",
+      },
+    },
+  },
   "Saiu da sala de voz.",
 );
 asyncapi.components.messages.voiceSignal = dispatch(
