@@ -88,6 +88,9 @@ export const MENSAGENS = {
   "join-room": { acesso: "autenticado" },
   "leave-room": { acesso: "autenticado" },
   presence: { acesso: "autenticado" },
+  // Clique num botão do card de um bot: a sala e o botão são checados no
+  // servidor, que é quem conhece a sala e o estado do bot.
+  "bot:acao": { acesso: "autenticado" },
   // Comandos dos bots do canal: só quem vê a sala pergunta (checado no server).
   "sala:comandos": { acesso: "autenticado" },
   signal: { acesso: "autenticado" },
