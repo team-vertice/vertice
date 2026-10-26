@@ -329,6 +329,7 @@ Mesmo canal, sem HTTP — é por aqui que o bot responde e entra na voz:
 ```json
 { "op": 4, "d": { "tipo": "mensagem", "code": "MUSICA", "texto": "oi" } }
 { "op": 4, "d": { "tipo": "comandos", "comandos": [{ "nome": "tocar" }] } }
+{ "op": 4, "d": { "tipo": "botoes", "botoes": [{ "action": "tocar", "Icone": "<svg…>", "actionText": "Tocar" }] } }
 { "op": 4, "d": { "tipo": "voz.entrar", "code": "MUSICA" } }
 { "op": 4, "d": { "tipo": "voz.sair" } }
 { "op": 4, "d": { "tipo": "voz.presenca", "transmitindo": true } }
@@ -339,6 +340,7 @@ Mesmo canal, sem HTTP — é por aqui que o bot responde e entra na voz:
 | --- | --- | --- |
 | `mensagem` | `code`, `texto` | publica no canal (mesmas regras do HTTP, inclusive a rajada) |
 | `comandos` | `comandos: [{ nome, descricao }]` | troca a lista anunciada, sem reconectar |
+| `botoes` | `botoes: [{ action, Icone?, texto?, actionText?, styles? }]` | troca os botões do card (ver “Botões no card do bot”) |
 | `voz.entrar` | `code` | entra na sala de voz (o bot vira mais um par da malha) |
 | `voz.sair` | — | sai da sala de voz |
 | `voz.presenca` | `transmitindo: boolean` | anuncia a transmissão de vídeo (ver “Vídeo”) |
@@ -354,6 +356,77 @@ girado/revogado, bot desativado) ou batimento perdido.
 
 Ao reconectar, `resume` com `{ sessao, seq }` reenvia o que passou daquela
 sequência (as últimas 200); sem `seq`, o servidor manda `ready` de novo.
+
+## Botões no card do bot
+
+O bot pode pôr botões embaixo do próprio nome, no palco de voz. Ele anuncia a
+lista no `identify` (`botoes`) e troca quando quiser com a ação `botoes` — a
+troca vale na hora: quem está na sala recebe `peer-updated` com a lista nova.
+
+```json
+[
+  { "action": "tocar", "Icone": "<svg viewBox=\"0 0 24 24\">…</svg>", "actionText": "Tocar",
+    "styles": "background:#1f2937;color:#c7f277" },
+  {
+    "texto": "[a1] texto exemplo que vai dentro [a2] de um pop [a3]",
+    "Icone": "<svg …>",
+    "label": "Pedir música",
+    "actions": {
+      "a1": { "action": "pedir", "Icone": "<svg …>", "actionText": "Pedir" },
+      "a2": { "action": "fechar", "actionText": "Fechar", "styles": "border-color:#ef806b" },
+      "a3": { "action": "abrir", "Icone": "<svg …>" }
+    }
+  }
+]
+```
+
+Dois formatos no mesmo array:
+
+- **ícone**: `{ action, Icone, actionText?, styles? }` — botão redondo na linha da
+  base do card, e o clique dispara a `action` direto;
+- **texto**: `{ texto, actions }` — o card mostra o `texto` (cada `[chave]`
+  aparece pelo rótulo da ação, como pista) e o **popup** repete o mesmo texto
+  trocando cada `[chave]` pelo **botão** daquela chave. É no popup que a ação é
+  disparada, cada chave com a sua.
+
+`Icone` e `label` no item de texto trocam **o que aparece no card**: só ícone
+(botão redondo), só rótulo (pílula), os dois juntos, ou nenhum dos dois — aí o
+card mostra o `texto` com as chaves como pista. Em todos os casos o clique abre
+o popup, que é sempre o `texto` completo com os botões no lugar das chaves.
+
+A chave da marca é comparada **sem caixa, sem acento e sem espaço sobrando**:
+`[Abrir Música]`, `[abrir musica]` e `[ ABRIR MÚSICA ]` casam com a mesma chave
+de `actions`. Ação repetida **dentro do texto** vale (duas chaves podem disparar a
+mesma `action`); o que não se repete é o item de ícone, que é um por ação.
+
+Limites e defesa (`limparBotoes`, em `contrato.js`): até 6 botões, `action`
+única no bot inteiro (`[a-z0-9_.-]{1,32}`) — inclusive entre as chaves de
+`actions`, porque é a `action` que identifica o botão no clique — `texto` até
+**5000** caracteres (quebras de linha preservadas, o popup rola por dentro) com
+no máximo 3 chaves válidas, `actions` até 6 entradas, `actionText` até 24, e
+cada ação precisa mostrar algo (**ícone ou rótulo**): sem isso o item (ou a
+chave) é descartado. Chave marcada no texto sem entrada em `actions` continua
+texto, com os colchetes.
+
+No `styles` (objeto **ou** string, `"background:#111;color:#fff"`), `url()`,
+`expression` e `javascript:` não entram. O `Icone` só passa se for
+`<svg …>`, curto e sem `<script`, `on*=`, `<foreignObject` ou `href` externo — e
+o cliente ainda sanitiza antes de virar DOM.
+
+**O clique.** O cliente manda `{ "type":"bot:acao", "bot", "sala", "action" }`.
+O servidor exige que quem clicou esteja **na sala** do bot (e com `acessar`) e
+que a ação esteja na lista atual; então entrega ao bot:
+
+```json
+{ "op": 0, "t": "interaction.created", "s": 12, "d": {
+  "id": "int_…", "sala": "PATIO", "action": "tocar", "actionText": "Tocar",
+  "texto": null, "autor": "maicon", "autorId": "…",
+  "autorVoz": { "code": "PATIO", "nome": "Pátio" } } }
+```
+
+Quem clicou recebe `bot:acao:resultado` com `ok` e, quando falha, o motivo (bot
+fora do ar, ação que ele não tem mais, sala errada). O bot não precisa responder
+nada: se quiser falar, é `mensagem` como sempre.
 
 ## Voz: o bot é mais um par da malha
 
