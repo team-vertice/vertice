@@ -235,6 +235,9 @@ function permissoesDaSala(room) {
   return permissoesEfetivas(room, gruposDasSalas);
 }
 
+/** Socket de bot: o que ele alcança vem do token, não das exceções da sala. */
+const ehBot = (socket) => Boolean(socket?.conta?.bot);
+
 /**
  * Regras por sala (acessar/conversar). No modo local não há contas nem cargos:
  * vale o comportamento de sempre. Sem nome no socket o aperto de mão ainda não
@@ -297,8 +300,8 @@ const portaDaVoz = {
     const room = rooms.get(String(codigo ?? "").toUpperCase());
     if (!room) return { erro: "Sala não encontrada." };
     if (room.tipo === "texto") return { erro: "Esta sala é só de texto." };
-    if (room.senha)
-      return { erro: "Esta sala tem senha: bot não digita senha." };
+    // Sem checagem de senha: o bot não digita senha, e o que libera a entrada
+    // dele é o token (a lista de canais do painel), como para o Dono.
     if (!podeNaSalaDe(socket, "acessar", room.code))
       return { erro: "O bot não tem acesso a esta sala." };
     // O bot publica áudio sempre: não há "mudo" do lado dele.
@@ -976,7 +979,9 @@ function joinRoom(socket, code, senha) {
       type: "error",
       message: "Esta sala é só de texto: abra para ler e escrever.",
     });
-  if (room.senha && !senhaConfere(room.senha, senha)) {
+  // Bot não digita senha: a liberação é o token, então ele entra direto (o
+  // Dono ainda precisa digitar; o bot não tem como).
+  if (room.senha && !ehBot(socket) && !senhaConfere(room.senha, senha)) {
     // Um tipo próprio, e não um erro genérico: é assim que o cliente sabe
     // pedir a senha em vez de só mostrar um aviso.
     const errada = senha !== undefined && senha !== null && senha !== "";
@@ -1655,16 +1660,9 @@ function definirPermissaoDaSala(socket, mensagem) {
     { sala: room.code },
   );
 
-  for (const cliente of sockets.values()) {
-    if (cliente.roomCode !== room.code) continue;
-    if (podeNaSalaDe(cliente, "acessar", room.code)) continue;
-    send(cliente, {
-      type: "acesso-removido",
-      code: room.code,
-      message: "Seu acesso a esta sala foi removido.",
-    });
-    leaveRoom(cliente, { announce: false });
-  }
+  // Uma saída só para o caso: gente e bots. Antes havia uma cópia deste laço
+  // aqui, e ela não conhecia o socket virtual do bot.
+  expulsarQuemPerdeuAcesso(room.code);
 
   // A lista leva `podeConversar` e a sala recalculada para todo mundo.
   announceRooms();
@@ -1692,7 +1690,7 @@ async function abrirSalaDeTexto(socket, mensagem, { senhaConferida = false } = {
       code: room.code,
       message: "Você não tem acesso a esta sala.",
     });
-  if (!senhaConferida && room.senha && !senhaConfere(room.senha, mensagem.password)) {
+  if (!senhaConferida && !ehBot(socket) && room.senha && !senhaConfere(room.senha, mensagem.password)) {
     const errada =
       mensagem.password !== undefined && mensagem.password !== null && mensagem.password !== "";
     if (errada)
