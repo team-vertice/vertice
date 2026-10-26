@@ -47,8 +47,21 @@ export interface OpcoesDosPares {
   aoReceberAudio: (peerId: string, track: MediaStreamTrack, tipo: TipoDeCanal) => void;
   aoMudarVideo: (peerId: string) => void;
   aoMudarEstado: (peerId: string, estado: RTCPeerConnectionState) => void;
+  /** O par é um bot? Bot não recebe mídia: para ele, a gente não envia nada. */
+  ehBot: (peerId: string) => boolean;
   aoFalhar: (peerId: string) => void;
 }
+
+/**
+ * Direção das nossas m-lines com um par.
+ *
+ * Com pessoas é `sendrecv` (falam e ouvem). Com **bot** é `recvonly`: a pessoa
+ * continua ouvindo o rádio/vendo a tela que o bot publica, e o bot **não**
+ * recebe microfone, som da tela nem tela de ninguém — nem se ele pedir
+ * `sendrecv` na oferta, porque quem decide o que sai é o nosso lado.
+ */
+export const direcaoDoPar = (ehBot: boolean): RTCRtpTransceiverDirection =>
+  ehBot ? "recvonly" : "sendrecv";
 
 export class GerenciadorDePares {
   private pares = new Map<string, Par>();
@@ -162,11 +175,12 @@ export class GerenciadorDePares {
       if (estado === "connected") {
         if (par.relogioDeQueda) clearTimeout(par.relogioDeQueda);
         par.avisouFalha = false;
-        void aplicarQualidadeDeEnvio(
-          conexao,
-          this.opcoes.qualidade(),
-          this.canaisDe(conexao, "audio"),
-        );
+        if (!this.opcoes.ehBot(id))
+          void aplicarQualidadeDeEnvio(
+            conexao,
+            this.opcoes.qualidade(),
+            this.canaisDe(conexao, "audio"),
+          );
         return;
       }
       if (estado === "disconnected") {
@@ -217,7 +231,7 @@ export class GerenciadorDePares {
 
   /** Reaplica as tracks locais em todas as conexões (mudo, tela, etc.). */
   async atualizarTracks(): Promise<void> {
-    for (const par of this.pares.values()) await this.anexarTracks(par.conexao);
+    for (const par of this.pares.values()) await this.anexarTracks(par.conexao, par.id);
   }
 
   async tratarSinal(de: string, sinal: SinalWebRTC): Promise<void> {
@@ -232,7 +246,7 @@ export class GerenciadorDePares {
         }
         await conexao.setRemoteDescription(sinal.description);
         await this.despejarCandidatos(par);
-        await this.anexarTracks(conexao);
+        await this.anexarTracks(conexao, par.id);
         const resposta = await conexao.createAnswer();
         resposta.sdp = resposta.sdp
           ? ajustarSdpDoAudio(resposta.sdp, this.opcoes.qualidade().audio)
@@ -260,8 +274,8 @@ export class GerenciadorDePares {
 
   private async ofertar(par: Par): Promise<void> {
     const conexao = par.conexao;
-    this.garantirTransceivers(conexao);
-    await this.anexarTracks(conexao);
+    this.garantirTransceivers(conexao, par.id);
+    await this.anexarTracks(conexao, par.id);
     const oferta = await conexao.createOffer();
     oferta.sdp = oferta.sdp
       ? ajustarSdpDoAudio(oferta.sdp, this.opcoes.qualidade().audio)
@@ -274,11 +288,12 @@ export class GerenciadorDePares {
   }
 
   /** Layout fixo: áudio 0 = microfone, áudio 1 = som do sistema, vídeo 0 = tela. */
-  private garantirTransceivers(conexao: RTCPeerConnection): void {
+  private garantirTransceivers(conexao: RTCPeerConnection, peerId: string): void {
     if (conexao.getTransceivers().length) return;
-    conexao.addTransceiver("audio", { direction: "sendrecv" });
-    conexao.addTransceiver("audio", { direction: "sendrecv" });
-    conexao.addTransceiver("video", { direction: "sendrecv" });
+    const direcao = direcaoDoPar(this.opcoes.ehBot(peerId));
+    conexao.addTransceiver("audio", { direction: direcao });
+    conexao.addTransceiver("audio", { direction: direcao });
+    conexao.addTransceiver("video", { direction: direcao });
   }
 
   private canaisDe(
@@ -296,24 +311,29 @@ export class GerenciadorDePares {
     return associados.length ? associados : todos;
   }
 
-  private async anexarTracks(conexao: RTCPeerConnection): Promise<void> {
+  private async anexarTracks(conexao: RTCPeerConnection, peerId: string): Promise<void> {
+    const receberSomente = this.opcoes.ehBot(peerId);
     const { microfone, somDaTransmissao, tela } = this.opcoes.tracksLocais();
     const audio = this.canaisDe(conexao, "audio");
     const video = this.canaisDe(conexao, "video");
-    await this.anexar(audio[0], microfone);
-    await this.anexar(audio[1], somDaTransmissao);
-    await this.anexar(video[0], tela);
-    if (tela)
+    await this.anexar(audio[0], microfone, receberSomente);
+    await this.anexar(audio[1], somDaTransmissao, receberSomente);
+    await this.anexar(video[0], tela, receberSomente);
+    if (tela && !receberSomente)
       await aplicarQualidadeDeEnvio(conexao, this.opcoes.qualidade(), audio);
   }
 
   private async anexar(
     transceiver: RTCRtpTransceiver | undefined,
     track: MediaStreamTrack | null,
+    receberSomente = false,
   ): Promise<void> {
     if (!transceiver) return;
-    if (transceiver.direction !== "sendrecv") transceiver.direction = "sendrecv";
-    await transceiver.sender.replaceTrack(track ?? null);
+    const direcao = direcaoDoPar(receberSomente);
+    if (transceiver.direction !== direcao) transceiver.direction = direcao;
+    // Com bot não há o que enviar: nem a track fica anexada (o navegador
+    // recusaria mandar de qualquer forma, mas assim nem existe candidato).
+    await transceiver.sender.replaceTrack(receberSomente ? null : (track ?? null));
   }
 
   private async despejarCandidatos(par: Par): Promise<void> {
