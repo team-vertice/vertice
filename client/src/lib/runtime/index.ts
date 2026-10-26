@@ -113,6 +113,10 @@ function reentrarNaSalaSePreciso(): void {
 }
 
 const pares = new GerenciadorDePares({
+  // Bot não recebe mídia: quem responde é a lista de participantes (o `bot`
+  // chega junto do par em `room-joined`/`peer-joined`).
+  ehBot: (peerId) =>
+    Boolean(useChamada.getState().participantes.find((p) => p.id === peerId)?.bot),
   iceServers: () => iceServers,
   qualidade: () => useTransmissao.getState().qualidade,
   meuId: () => useChamada.getState().meuId,
