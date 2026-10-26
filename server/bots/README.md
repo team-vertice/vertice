@@ -484,6 +484,23 @@ outra vez depois do `voice.joined` — o SDK faz isso sozinho em
 O que o servidor **não** faz: contar quadro, medir banda, gravar, transcodificar.
 Uma cópia do vídeo por participante é a malha — sala cheia pede resolução baixa.
 
+**Política de mídia: o bot publica, não consome.** Ele é surdo e cego em relação
+às pessoas — nunca recebe microfone, som de tela nem tela de ninguém:
+
+| m-line | bot envia | bot recebe |
+| --- | --- | --- |
+| `audio[0]` microfone | ✅ (`sendonly`) | ❌ |
+| `audio[1]` som da tela | ❌ (`inactive`) | ❌ |
+| `video[0]` tela | ✅ quando transmite | ❌ |
+
+O bot escreve isso na **oferta e na resposta**, e é o SDP que manda: quem
+compartilha ajusta o outro lado e não envia nada para ele. Na outra ponta, o
+cliente faz o mesmo por conta própria (`direcaoDoPar` em
+`client/src/lib/webrtc/pares.ts`): com par **bot**, as três m-lines ficam
+`recvonly` e nenhuma track local é anexada — então nem um bot que peça
+`sendrecv` recebe áudio ou tela. `aoReceberTrack` do SDK continua existindo por
+compatibilidade, mas não é chamado.
+
 ## O que o bot nunca pode
 
 Entrar fora dos canais permitidos, falar em canal sem `falar`, apagar mensagem
