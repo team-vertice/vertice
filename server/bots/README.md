@@ -331,6 +331,7 @@ Mesmo canal, sem HTTP — é por aqui que o bot responde e entra na voz:
 { "op": 4, "d": { "tipo": "comandos", "comandos": [{ "nome": "tocar" }] } }
 { "op": 4, "d": { "tipo": "voz.entrar", "code": "MUSICA" } }
 { "op": 4, "d": { "tipo": "voz.sair" } }
+{ "op": 4, "d": { "tipo": "voz.presenca", "transmitindo": true } }
 { "op": 4, "d": { "tipo": "voice.signal", "para": "idDoPeer", "signal": { "type": "offer", "sdp": "…" } } }
 ```
 
@@ -340,6 +341,7 @@ Mesmo canal, sem HTTP — é por aqui que o bot responde e entra na voz:
 | `comandos` | `comandos: [{ nome, descricao }]` | troca a lista anunciada, sem reconectar |
 | `voz.entrar` | `code` | entra na sala de voz (o bot vira mais um par da malha) |
 | `voz.sair` | — | sai da sala de voz |
+| `voz.presenca` | `transmitindo: boolean` | anuncia a transmissão de vídeo (ver “Vídeo”) |
 | `voice.signal` | `para`, `signal` | repassa oferta/resposta/candidato a um par da mesma sala |
 
 Ação recusada responde `error` (op 0) e **não** fecha a conexão — fechar é só para
@@ -364,7 +366,8 @@ clientes (`client/src/lib/webrtc/pares.ts`):
    `voice.joined` traz `eu` (o id do bot na sala) e quem já estava lá;
    `voice.peer.joined/left` avisam das chegadas e saídas depois disso.
 2. **Layout fixo:** `audio[0]` = microfone (é onde o bot fala), `audio[1]` = som
-   da transmissão, `video[0]` = tela. O bot usa só `audio[0]`.
+   da transmissão, `video[0]` = tela. O bot usa `audio[0]` e, quando transmite,
+   também a `video[0]` (ver “Vídeo” abaixo).
 3. **Quem oferta cria os transceivers** — os três, `sendrecv`. **Quem responde**
    usa os do SDP recebido e força `sendrecv` antes de anexar a track.
 4. **Quem entra oferta para todos**; em oferta cruzada, o id lexicograficamente
@@ -384,6 +387,29 @@ clientes (`client/src/lib/webrtc/pares.ts`):
 
 O ICE vem do `ready` (`iceServers`): sem TURN, duas redes restritas não se
 alcançam. O bot envia uma cópia por participante — é a malha, não um SFU.
+
+## Vídeo: a m-line já existe, o anúncio é obrigatório
+
+O vídeo do bot é o mesmo caminho da voz — mídia de par a par, o servidor só
+repassa `voice.signal`. A `video[0]` já é negociada desde a primeira oferta (sem
+track, ela não manda nada), então publicar **não** precisa de m-line nova:
+
+1. o bot põe a track na `video[0]` e manda `{ op:4, d:{ tipo:"voz.presenca",
+   transmitindo:true } }`;
+2. o servidor guarda em `socket.presence` e avisa a sala (`peer-updated`) e a
+   barra lateral (`rooms`) — é o mesmo caminho da mensagem `presence` das
+   pessoas;
+3. o cliente monta o painel de vídeo **só com a presença**
+   (`client/src/lib/webrtc/palco.ts`): track sem anúncio chega e não aparece;
+4. para parar: `transmitindo:false` (e a track sai da m-line).
+
+`voz.presenca` fora de uma sala de voz responde `error` (não fecha a conexão).
+Entrar de novo na sala zera a presença: se o bot já estava transmitindo, anuncie
+outra vez depois do `voice.joined` — o SDK faz isso sozinho em
+`voz.transmitir(...)`.
+
+O que o servidor **não** faz: contar quadro, medir banda, gravar, transcodificar.
+Uma cópia do vídeo por participante é a malha — sala cheia pede resolução baixa.
 
 ## O que o bot nunca pode
 
