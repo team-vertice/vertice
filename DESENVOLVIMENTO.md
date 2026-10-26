@@ -597,6 +597,18 @@ Trocar a lista avisa a sala na hora via `portaDaVoz.reanunciar`. No cliente, o
 SVG passa por `svgSeguro` (DOMParser + allowlist de tags/atributos) e o `styles`
 por `estilosSeguros` — string ou objeto, sempre filtrado.
 
+**Bot não recebe mídia (política de mídia).** O bot publica no `audio[0]`
+(`sendonly`) e, quando transmite, na `video[0]`; `audio[1]` e o vídeo parado ficam
+`inactive`. Nenhuma m-line recebe: **bot não ouve nem assiste ninguém**. Quem
+manda é o SDP — o bot escreve a direção na oferta *e* na resposta, e o navegador
+ajusta o outro lado. Em paralelo o cliente faz o mesmo por conta própria
+(`direcaoDoPar(ehBot)` em `webrtc/pares.ts`: as três m-lines viram `recvonly` e
+nenhuma track local é anexada), então nem um bot que peça `sendrecv` recebe
+algo. Efeito colateral que os testes cobrem: **bot ↔ bot não troca mídia** (o
+`testes/voz.mjs` provou isso), e a prova de vídeo (`testes/video.mjs`) usa um
+peer tipo navegador, não outro bot. `aoReceberTrack` do SDK ficou na API por
+compatibilidade e não é chamado.
+
 **Vídeo do bot: a m-line já está lá.** O layout da malha sempre reservou
 `video[0]` = tela, e o servidor não olha SDP. Publicar é trocar a track dessa
 m-line e renegociar com cada par — o SDK faz isso em `Voz.transmitir(track)`
