@@ -3,7 +3,10 @@ import { EU, useQuemFala } from "@/hooks/useQuemFala";
 import { useAudio } from "@/stores/audio";
 import { useChamada } from "@/stores/chamada";
 import { IconeDoEfeito } from "@/features/efeitos/IconeDoEfeito";
-import { useEfeitos, type EfeitoNoCard as EfeitoNoCardTipo } from "@/stores/efeitos";
+import {
+  useEfeitos,
+  type EfeitoNoCard as EfeitoNoCardTipo,
+} from "@/stores/efeitos";
 import { useTransmissao } from "@/stores/transmissao";
 import type { ModoDeVisualizacao, Participante } from "@/types/domain";
 import { PreviaLocal } from "@/features/screenshare/PreviaLocal";
@@ -193,12 +196,14 @@ export function PalcoDeVoz({ aoAbrirVolume }: Props) {
               >
                 <PiVibrate size="14px" />
               </button>
-              <strong className="participant-name">{pessoa.nome}</strong>
+              <strong className="participant-name">{pessoa.nome} </strong>
+
               {pessoa.bot && (
                 <small className="bot-tag" title="Bot">
                   BOT
                 </small>
               )}
+
               <span className="participant-state">
                 {detalhe && ` · ${detalhe}`}
 
