@@ -401,10 +401,14 @@ export function criarGateway({
     enviar(estado, 0, "voice.left", { code, motivo });
   }
 
-  /** Oferta, resposta ou candidato: vai direto ao par, dentro da mesma sala. */
+  /**
+   * Oferta, resposta ou candidato: vai direto ao par, dentro da mesma sala.
+   * Fora de uma sala, o sinal é ignorado em silêncio — igual ao caminho das
+   * pessoas. Candidato atrasado de uma sala da qual o bot saiu (ou de onde o
+   * painel o tirou) não é erro de ninguém e não merece um `error` de resposta.
+   */
   function sinalizar(estado, dados) {
-    if (!voz || !estado.voz)
-      return erro(estado, "O bot não está numa sala de voz.", "voz");
+    if (!voz || !estado.voz) return;
     const para = String(dados?.para ?? "");
     if (!para || !dados?.signal)
       return erro(estado, "Sinalização sem destino ou sem sinal.", "voz");
@@ -592,6 +596,37 @@ export function criarGateway({
       for (const estado of estados) {
         if (!estado.bot || !temCuringaDeTexto(estado.bot)) continue;
         inscreverNosCanais(estado);
+      }
+    },
+
+    /**
+     * O painel mudou o bot (canais, intents) e a mudança vale para as conexões
+     * abertas: quem perdeu um canal de texto para de ouvir, quem perdeu a sala
+     * de voz sai dela, e perder uma intent derruba a conexão (a permissão da
+     * sessão veio no `identify`). Sem isso, “restrito pelo token” só valeria
+     * depois de reiniciar o bot.
+     */
+    aoMudarConfiguracao(bot) {
+      for (const estado of estados) {
+        if (!estado.bot || estado.bot.id !== bot?.id) continue;
+        const perdeuIntent = estado.intents.some(
+          (intent) => !(bot.intents ?? []).includes(intent),
+        );
+        if (perdeuIntent) {
+          fechar(
+            estado,
+            FECHAMENTOS.intentNaoPermitida,
+            "o painel tirou uma intent desta conexão",
+          );
+          continue;
+        }
+        estado.bot = { ...estado.bot, ...bot };
+        estado.canais = new Map(
+          (bot.canaisTexto ?? []).map((canal) => [canal.code, canal]),
+        );
+        inscreverNosCanais(estado);
+        if (estado.voz && !podeEntrarNaVoz(estado.bot, estado.voz))
+          void sairDaVoz(estado, "acesso");
       }
     },
 
