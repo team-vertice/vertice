@@ -93,6 +93,8 @@ export async function criarBots({
   });
   // Girar token, revogar ou desativar derruba a conexão aberta do bot.
   servico.aoEncerrarSessao((botId) => gateway.derrubar(botId));
+  // Editar canais/intents no painel vale para quem já está conectado.
+  servico.aoMudarConfiguracao((bot) => gateway.aoMudarConfiguracao(bot));
 
   return {
     /** Trata `/api/bots/*`; devolve false se o pedido não é daqui. */
