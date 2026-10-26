@@ -583,6 +583,37 @@ novo. O bot não vive no mapa `sockets`, por isso o handler de `signal` cai em
 liberada (`peer-left`). Nada de áudio passa pelo servidor: o bot negocia
 WebRTC como qualquer participante, com o ICE do `ready`.
 
+**Vídeo do bot: a m-line já está lá.** O layout da malha sempre reservou
+`video[0]` = tela, e o servidor não olha SDP. Publicar é trocar a track dessa
+m-line e renegociar com cada par — o SDK faz isso em `Voz.transmitir(track)`
+(`replaceTrack` + `createOffer` por conexão; com `null`, a m-line vira
+`recvonly`, porque o wrtc mantém o `msid` e seguiria mandando o último quadro).
+O anúncio é separado e obrigatório: `{op:4, tipo:"voz.presenca", transmitindo}`
+cai em `portaDaVoz.presenca`, que repete o caminho da mensagem `presence`
+(`socket.presence` → `updateMember` → `peer-updated`, mais `announceRooms`). Sem
+ela o cliente recebe a track e **não** monta o painel (`palco.ts`: a presença
+manda). Ao entrar na sala a presença zera — o SDK reanuncia se já havia vídeo.
+
+O teste `testes/video.mjs` (SDK) provou o caminho inteiro e revelou um bug de
+malha: candidato ICE que chegava antes da descrição remota era descartado
+(“Failed to set ICE candidate”), então dois bots não fechavam conexão nenhuma.
+Agora `Voz` enfileira por par e despeja depois de aplicar oferta/resposta — o
+`testes/voz-cliente.mjs` (navegador ↔ bot) continua passando.
+
+**O bot não é trancado por sala.** `podeNaSala` tem o atalho `perfil.bot` junto
+com `dono`/`administrador`: exceção de `@all`, de `conta:<id>`, grupo herdado e
+senha não valem para bot. Quem limita é o **token** — a lista de canais do
+painel, checada a cada evento (`podeAcessar`) e em `podeEntrarNaVoz` — e a senha
+da sala é ignorada para socket de bot (`joinRoom` e `portaDaVoz.entrar`), porque
+ele não tem como digitá-la.
+
+Editar o bot no painel vale para as conexões abertas: `servico.atualizar` avisa
+(`aoMudarConfiguracao`) e o gateway aplica (`gateway.aoMudarConfiguracao`) —
+reinscreve os canais de texto, tira da voz a sala que saiu de `canaisVoz`
+(`voice.left { motivo: "acesso" }`) e derruba a conexão se uma intent pedida no
+`identify` deixou de existir (4003). Sem isso, “restrito pelo token” só valeria
+depois de reiniciar o bot.
+
 **Menção atravessa o prefixo.** `contrato.js` ganhou `mencionaNome`/`mencionaOBot`
 (mesma regra do cliente e do aviso de pessoas, sem caixa e **sem acento**), e o
 gateway usa isso em `aoChat`: canal com `escutar` entrega `message.created` só
