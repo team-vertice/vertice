@@ -16,7 +16,9 @@ import {
   canaisDeTexto,
   canaisDeVoz,
   hashDeToken,
+  limparBotoes,
   limparCodigo,
+  limparEstilosDeBotao,
   limparExibicao,
   limparIntents,
   limparPrefixo,
@@ -258,5 +260,193 @@ describe("perfil e token", () => {
     assert.equal("webhookSegredoHash" in publico, false);
     assert.equal("tv" in publico, false);
     assert.deepEqual(publico.canaisVoz, ["MUSICA"]);
+  });
+});
+
+
+// Botões do card: ícone, e o item de texto com `[chaves]` + tabela `actions`.
+const SVG = '<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>';
+const arredondado = "background:#111;border-radius:999px";
+
+describe("botões do card", () => {
+  it("aceita o botão de ícone e normaliza a ação", () => {
+    const botoes = limparBotoes([
+      { action: " Tocar ", Icone: SVG, actionText: "Tocar", styles: arredondado },
+    ]);
+    assert.equal(botoes.length, 1);
+    assert.equal(botoes[0].action, "tocar");
+    assert.equal(botoes[0].Icone, SVG);
+    assert.equal(botoes[0].actionText, "Tocar");
+    assert.deepEqual(botoes[0].styles, {
+      background: "#111",
+      borderRadius: "999px",
+    });
+  });
+
+  it("o item de texto guarda só as chaves que têm ação válida", () => {
+    const botoes = limparBotoes([
+      {
+        texto: "[a1] texto exemplo que vai dentro [a2] de um pop [sumiu]",
+        actions: {
+          a1: { action: "pedir", Icone: SVG, actionText: "Pedir" },
+          a2: { action: "fechar", actionText: "Fechar" },
+        },
+      },
+    ]);
+    assert.equal(botoes.length, 1);
+    assert.equal(botoes[0].texto, "[a1] texto exemplo que vai dentro [a2] de um pop [sumiu]");
+    assert.deepEqual(Object.keys(botoes[0].actions), ["a1", "a2"]);
+    assert.equal(botoes[0].actions.a1.action, "pedir");
+    assert.equal(botoes[0].actions.a2.actionText, "Fechar");
+  });
+
+  it("o item de texto aceita ícone e/ou label para o card", () => {
+    const acoes = { a1: { action: "pedir", actionText: "Pedir" } };
+    const [comOsDois, soIcone, soRotulo, semNada] = limparBotoes([
+      { texto: "[a1] oi", actions: acoes, Icone: SVG, label: "Pedir música" },
+      { texto: "[a1] oi", actions: { a1: { action: "b1", actionText: "B" } }, icon: SVG },
+      { texto: "[a1] oi", actions: { a1: { action: "c1", actionText: "C" } }, label: "Só rótulo" },
+      { texto: "[a1] oi", actions: { a1: { action: "d1", actionText: "D" } } },
+    ]);
+    assert.equal(comOsDois.Icone, SVG);
+    assert.equal(comOsDois.label, "Pedir música");
+    assert.equal(soIcone.Icone, SVG);
+    assert.equal(soIcone.label, undefined);
+    assert.equal(soRotulo.label, "Só rótulo");
+    assert.equal(soRotulo.Icone, undefined);
+    assert.equal(semNada.Icone, undefined);
+    assert.equal(semNada.label, undefined);
+  });
+
+  it("ícone de card inválido some, mas o item continua (o texto é o popup)", () => {
+    const [botao] = limparBotoes([
+      {
+        texto: "[a1] oi",
+        actions: { a1: { action: "pedir", actionText: "Pedir" } },
+        icon: '<svg onload="alert(1)">',
+      },
+    ]);
+    assert.equal(botao.Icone, undefined);
+    assert.equal(botao.texto, "[a1] oi");
+  });
+
+  it("o texto do popup vai até 5000 caracteres, com as quebras de linha", () => {
+    const acoes = { a1: { action: "pedir", actionText: "Pedir" } };
+    const longo = `[a1] ${"x".repeat(6000)}`;
+    const [cortado] = limparBotoes([{ texto: longo, actions: acoes }]);
+    assert.equal(cortado.texto.length, 5000);
+
+    const [inteiro] = limparBotoes([{ texto: "[a1] curto", actions: acoes }]);
+    assert.equal(inteiro.texto, "[a1] curto");
+
+    // Quebras de linha: CRLF vira LF, o excesso de linhas em branco encolhe e o
+    // controle que não é tabulação/quebra sai.
+    const [quebras] = limparBotoes([
+      { texto: "[a1] linha 1\r\nlinha 2\n\n\n\nlinha 5\u0000", actions: acoes },
+    ]);
+    assert.equal(quebras.texto, "[a1] linha 1\nlinha 2\n\nlinha 5");
+  });
+
+  it("item de texto sem nenhuma chave válida é descartado", () => {
+    assert.deepEqual(limparBotoes([{ texto: "texto [nada]", actions: {} }]), []);
+    assert.deepEqual(limparBotoes([{ texto: "texto sem marca" }]), []);
+    assert.deepEqual(
+      limparBotoes([{ texto: "texto [a]", actions: { a: { action: "x" } } }]),
+      [],
+      "ação sem ícone e sem rótulo não desenha nada",
+    );
+  });
+
+  it("ação repetida vale dentro do texto; item de ícone repetido não", () => {
+    const botoes = limparBotoes([
+      { action: "tocar", Icone: SVG },
+      { action: "tocar", Icone: SVG },
+      {
+        texto: "[a] e [b]",
+        actions: {
+          a: { action: "tocar", Icone: SVG },
+          b: { action: "tocar", Icone: SVG },
+        },
+      },
+    ]);
+    assert.equal(botoes.length, 2, "o segundo item de ícone igual sai");
+    assert.deepEqual(
+      Object.keys(botoes[1].actions),
+      ["a", "b"],
+      "duas chaves com a mesma ação continuam dois botões",
+    );
+  });
+
+  it("casa a chave do texto sem caixa, acento ou espaço sobrando", () => {
+    const [botao] = limparBotoes([
+      {
+        texto: "[Abrir  Música] e [FECHAR]",
+        actions: {
+          "Abrir Musica": { action: "abrir", actionText: "Abrir" },
+          fechar: { action: "fechar", actionText: "Fechar" },
+        },
+      },
+    ]);
+    assert.deepEqual(Object.keys(botao.actions), ["abrir musica", "fechar"]);
+  });
+
+  it("mais de 3 chaves válidas no texto recusa o item inteiro", () => {
+    const actions = { a: { action: "a1", actionText: "A" }, b: { action: "b1", actionText: "B" }, c: { action: "c1", actionText: "C" } };
+    assert.equal(limparBotoes([{ texto: "[a] [b] [c]", actions }]).length, 1);
+    assert.deepEqual(
+      limparBotoes([
+        { texto: "[a] [b] [c] [d]", actions: { ...actions, d: { action: "d1", actionText: "D" } } },
+      ]),
+      [],
+    );
+  });
+
+  it("recusa SVG com script, evento ou href externo", () => {
+    const maus = [
+      '<svg><script>alert(1)</script></svg>',
+      '<svg onload="alert(1)"/>',
+      '<svg><a href="javascript:alert(1)">x</a></svg>',
+      '<svg><foreignObject/></svg>',
+      "<div>não é svg</div>",
+    ];
+    for (const Icone of maus)
+      assert.deepEqual(limparBotoes([{ action: "x", Icone }]), []);
+    assert.deepEqual(
+      limparBotoes([{ texto: "[a]", actions: { a: { action: "x", Icone: maus[1] } } }]),
+      [],
+    );
+  });
+
+  it("estilos: string vira objeto pela allowlist, resto é descartado", () => {
+    assert.deepEqual(limparEstilosDeBotao("background:#111;color:#fff"), {
+      background: "#111",
+      color: "#fff",
+    });
+    assert.deepEqual(limparEstilosDeBotao("border-radius:999px;font-size:11px"), {
+      borderRadius: "999px",
+      fontSize: "11px",
+    });
+    assert.deepEqual(limparEstilosDeBotao("background-image:url(x);color:#fff"), {
+      color: "#fff",
+    });
+    assert.equal(limparEstilosDeBotao("z-index:9"), null);
+    assert.deepEqual(limparEstilosDeBotao({ color: "#fff", position: "fixed" }), {
+      color: "#fff",
+    });
+    assert.equal(limparEstilosDeBotao({ color: "expression(alert(1))" }), null);
+  });
+
+  it("no máximo 6 botões", () => {
+    const muitos = Array.from({ length: 9 }, (_, indice) => ({
+      action: `a${indice}`,
+      Icone: SVG,
+    }));
+    assert.equal(limparBotoes(muitos).length, 6);
+  });
+
+  it("lixo na entrada vira lista vazia", () => {
+    assert.deepEqual(limparBotoes(null), []);
+    assert.deepEqual(limparBotoes("oi"), []);
+    assert.deepEqual(limparBotoes([null, 3, []]), []);
   });
 });
