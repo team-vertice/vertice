@@ -179,6 +179,7 @@ function participanteDe(peer: PeerRemoto): Participante {
     compartilhando: peer.screenSharing,
     surdo: Boolean(peer.deafened),
     ...(peer.bot ? { bot: true } : {}),
+    ...(peer.botoes?.length ? { botoes: peer.botoes } : {}),
   };
 }
 
@@ -233,6 +234,20 @@ const acoesDeAtencao = criarAcoesDeAtencao({
 });
 
 export const chamarAtencao = acoesDeAtencao.chamarAtencao;
+
+/**
+ * Clique num botão do card de um bot: o servidor confere a sala e o botão, e o
+ * programa do bot recebe `interaction.created`. O erro volta por
+ * `bot:acao:resultado` (avisado na tela).
+ *
+ * @param botId Id do bot (o mesmo do card, sem o prefixo `bot:`).
+ * @param action Ação anunciada no botão.
+ */
+export function acionarBotao(botId: string, action: string): void {
+  const sala = useChamada.getState().sala?.code;
+  if (!sala) return;
+  sinalizacao.enviar({ type: "bot:acao", bot: botId, sala, action });
+}
 
 // Mensagens recebidas do servidor.
 function tratar(mensagem: MensagemDoServidor): void {
@@ -416,6 +431,11 @@ function tratar(mensagem: MensagemDoServidor): void {
       ]);
       aplicarVolumesDe(mensagem.peer.id);
       som("entrou");
+      return;
+    case "bot:acao:resultado":
+      // O card já desabilita o botão enquanto espera; aqui só o que deu errado
+      // precisa de voz (bot fora do ar, ação que ele não tem mais…).
+      if (!mensagem.ok && mensagem.erro) avisar(mensagem.erro);
       return;
     case "peer-updated": {
       const anterior = chamada.participantes.find(
