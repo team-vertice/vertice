@@ -1,5 +1,6 @@
-// Sala customizada e fechada para @all: o bot entra pela exceção `conta:<id>`,
-// no texto e na voz — e, quando a exceção cai, o acesso acaba **na hora**.
+// O bot tem o acesso do Dono nas salas — exceção de sala não o tranca. Quem
+// limita o que ele alcança é o **token**: a lista de canais do painel, que vale
+// na hora, inclusive para quem já está conectado (sai da voz, para de ouvir).
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -19,7 +20,6 @@ const { startVerticeServer } = await import("./server.js");
 let servidor;
 let humano;
 let gateway;
-let idDaConta;
 let idDoBot;
 const doHumano = [];
 const doBot = [];
@@ -47,6 +47,39 @@ const doPainel = (caminho, opcoes = {}) =>
     },
   });
 
+const criarSala = async (code, name, kind, extra = {}) => {
+  enviar({ type: "create-room", code, name, kind, ...extra });
+  await esperar(doHumano, (m) => m.type === "room-created" && m.code === code);
+};
+
+const criarBot = async (nome, canais) =>
+  (
+    await doPainel("/api/bots", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-Vertice-Admin": "1" },
+      body: JSON.stringify({ nome, intents: ["MESSAGES"], ...canais }),
+    })
+  ).json();
+
+/** Conecta um bot no gateway; devolve o socket e a caixa de eventos dele. */
+const conectarBot = async (criado) => {
+  const sessao = (
+    await (
+      await fetch(`http://127.0.0.1:${servidor.port}/api/bots/session`, {
+        method: "POST",
+        headers: { Authorization: `Bot ${criado.token}` },
+      })
+    ).json()
+  ).sessao;
+  const caixa = [];
+  const socket = new WebSocket(`ws://127.0.0.1:${servidor.port}/bots/gateway`);
+  socket.on("message", (bruto) => caixa.push(JSON.parse(String(bruto))));
+  await new Promise((r) => socket.once("open", r));
+  socket.send(JSON.stringify({ op: 2, d: { sessao, intents: ["MESSAGES"] } }));
+  await esperar(caixa, (m) => m.t === "ready", 5000, "ready");
+  return { socket, caixa };
+};
+
 before(async () => {
   servidor = await startVerticeServer({ port: 0, chat: { dados: pasta } });
 
@@ -56,59 +89,35 @@ before(async () => {
   enviar({ type: "cliente", protocolo: 1, versao: "teste" });
   await esperar(doHumano, (m) => m.type === "session");
   enviar({ type: "register", username: "maicon", password: "senha-boa-123" });
-  const auth = await esperar(doHumano, (m) => m.type === "auth");
+  await esperar(doHumano, (m) => m.type === "auth");
   await esperar(doHumano, (m) => m.type === "authenticated");
-  idDaConta = auth.perfil.id;
 
-  // Salas customizadas: texto (RADIO) e voz (EQUIPE), as duas fechadas depois.
-  enviar({ type: "create-room", code: "RADIO", name: "Radio", kind: "texto" });
-  await esperar(doHumano, (m) => m.type === "room-created" && m.code === "RADIO");
-  enviar({ type: "create-room", code: "EQUIPE", name: "Equipe", kind: "voz" });
-  await esperar(doHumano, (m) => m.type === "room-created" && m.code === "EQUIPE");
+  await criarSala("RADIO", "Radio", "texto");
+  await criarSala("EQUIPE", "Equipe", "voz");
+  // Sala com senha: o bot não digita senha, então entra direto.
+  await criarSala("COFRE", "Cofre", "voz", { password: "segredo" });
 
-  const criado = await (
-    await doPainel("/api/bots", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "X-Vertice-Admin": "1" },
-      body: JSON.stringify({
-        nome: "Radio Privada",
-        canaisTexto: [{ code: "RADIO", prefixo: "!" }],
-        canaisVoz: ["EQUIPE"],
-        intents: ["MESSAGES"],
-      }),
-    })
-  ).json();
+  const criado = await criarBot("Radio Livre", {
+    canaisTexto: [{ code: "RADIO", prefixo: "!" }],
+    canaisVoz: ["EQUIPE", "COFRE"],
+  });
   idDoBot = criado.bot.id;
 
-  // @all fora; o dono e o bot entram pela exceção da conta.
-  for (const code of ["RADIO", "EQUIPE"]) {
+  // Tudo fechado para @all e **nenhuma** exceção para o bot.
+  for (const code of ["RADIO", "EQUIPE", "COFRE"]) {
     permissao(code, "@all", "acessar", "negar");
     permissao(code, "@all", "conversar", "negar");
-    for (const conta of [idDaConta, idDoBot]) {
-      permissao(code, `conta:${conta}`, "acessar", "permitir");
-      permissao(code, `conta:${conta}`, "conversar", "permitir");
-    }
   }
   await new Promise((r) => setTimeout(r, 400));
 
-  const sessao = (
-    await (
-      await fetch(`http://127.0.0.1:${servidor.port}/api/bots/session`, {
-        method: "POST",
-        headers: { Authorization: `Bot ${criado.token}` },
-      })
-    ).json()
-  ).sessao;
-  gateway = new WebSocket(`ws://127.0.0.1:${servidor.port}/bots/gateway`);
-  gateway.on("message", (bruto) => doBot.push(JSON.parse(String(bruto))));
-  await new Promise((r) => gateway.once("open", r));
-  gateway.send(JSON.stringify({ op: 2, d: { sessao, intents: ["MESSAGES"] } }));
+  // Criar sala muda a sala do socket humano: volta para o canal de texto.
+  enviar({ type: "sala:abrir", code: "RADIO" });
+  await esperar(doHumano, (m) => m.type === "sala-aberta" && m.code === "RADIO");
 
-  // O dono entra na voz da sala fechada e volta a ler o texto dela.
-  enviar({ type: "join-room", code: "EQUIPE" });
-  await esperar(doHumano, (m) => m.type === "room-joined" && m.room?.code === "EQUIPE");
-  enviar({ type: "chat:espiar", sala: "RADIO" });
-  await esperar(doHumano, (m) => m.type === "chat:historico" && m.sala === "RADIO");
+  const conexao = await conectarBot(criado);
+  gateway = conexao.socket;
+  doBot.push(...conexao.caixa);
+  gateway.on("message", (bruto) => doBot.push(JSON.parse(String(bruto))));
 });
 
 after(async () => {
@@ -118,11 +127,8 @@ after(async () => {
   rmSync(pasta, { recursive: true, force: true });
 });
 
-describe("sala fechada para @all", () => {
-  it("o bot entra pela exceção da conta e ouve o texto da sala", async () => {
-    const pronto = await esperar(doBot, (m) => m.t === "ready", 5000, "ready");
-    assert.deepEqual(pronto.d.ouvindo, ["RADIO"]);
-
+describe("bot com o acesso do Dono", () => {
+  it("ouve o texto de uma sala fechada para @all, sem exceção para ele", async () => {
     enviar({ type: "chat:enviar", texto: "!ping", idLocal: "p1" });
     const evento = await esperar(
       doBot,
@@ -138,36 +144,106 @@ describe("sala fechada para @all", () => {
     assert.equal(entrou.d.code, "EQUIPE");
   });
 
-  it("tirada a exceção da voz, a entrada é recusada", async () => {
-    gateway.send(JSON.stringify({ op: 4, d: { tipo: "voz.sair" } }));
-    await esperar(doBot, (m) => m.t === "voice.left");
-    permissao("EQUIPE", `conta:${idDoBot}`, "acessar", null);
-    await new Promise((r) => setTimeout(r, 300));
-
-    gateway.send(JSON.stringify({ op: 4, d: { tipo: "voz.entrar", code: "EQUIPE" } }));
-    const erro = await esperar(doBot, (m) => m.t === "error" && m.d.codigo === "voz");
-    assert.match(erro.d.mensagem, /acesso/i);
+  it("entra na sala com senha sem digitar nada", async () => {
+    gateway.send(JSON.stringify({ op: 4, d: { tipo: "voz.entrar", code: "COFRE" } }));
+    const entrou = await esperar(
+      doBot,
+      (m) => m.t === "voice.joined" && m.d.code === "COFRE",
+      5000,
+      "o cofre",
+    );
+    assert.equal(entrou.d.code, "COFRE");
   });
 
-  it("tirada a exceção do texto, o bot para de ler na hora", async () => {
-    permissao("RADIO", `conta:${idDoBot}`, "acessar", null);
+  it("segue ouvindo e na voz quando a conta do bot é negada na sala", async () => {
+    permissao("RADIO", `conta:${idDoBot}`, "acessar", "negar");
+    permissao("RADIO", `conta:${idDoBot}`, "conversar", "negar");
     await new Promise((r) => setTimeout(r, 300));
 
-    const antes = doBot.filter((m) => m.t === "message.created").length;
     enviar({ type: "chat:enviar", texto: "!depois", idLocal: "p2" });
-    enviar({ type: "chat:enviar", texto: "!depois2", idLocal: "p3" });
-    await new Promise((r) => setTimeout(r, 600));
+    const evento = await esperar(
+      doBot,
+      (m) => m.t === "message.created" && m.d.texto === "!depois",
+    );
+    assert.equal(evento.d.sala, "RADIO");
     assert.equal(
-      doBot.filter((m) => m.t === "message.created").length,
-      antes,
-      "nada de novo depois de fechar a sala",
+      doBot.some((m) => m.t === "voice.left" && m.d.code === "COFRE"),
+      false,
+      "exceção de sala não tira o bot da voz",
     );
   });
+});
 
-  it("e o mesmo vale para a menção", async () => {
-    const antes = doBot.filter((m) => m.t === "mention").length;
-    enviar({ type: "chat:enviar", texto: "@radioprivada oi", idLocal: "p4" });
+describe("quem limita é o token (a lista do painel)", () => {
+  const editar = (id, corpo) =>
+    doPainel(`/api/bots/${id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json", "X-Vertice-Admin": "1" },
+      body: JSON.stringify(corpo),
+    });
+
+  it("outro bot, sem a sala na lista, não ouve nem entra", async () => {
+    await criarSala("PAPO", "Papo", "texto");
+    enviar({ type: "sala:abrir", code: "RADIO" });
+    await esperar(doHumano, (m) => m.type === "sala-aberta" && m.code === "RADIO");
+
+    const criado = await criarBot("Radio Fechado", {
+      canaisTexto: [{ code: "PAPO", prefixo: "!" }],
+      canaisVoz: ["PATIO"],
+    });
+    const outro = await conectarBot(criado);
+
+    // Não ouve RADIO (não está na lista dele).
+    enviar({ type: "chat:enviar", texto: "!ping", idLocal: "p3" });
+    await new Promise((r) => setTimeout(r, 500));
+    assert.equal(
+      outro.caixa.some((m) => m.t === "message.created" && m.d.sala === "RADIO"),
+      false,
+      "o canal fora da lista do bot não chega nele",
+    );
+
+    // E o servidor recusa a entrada na voz fora da lista.
+    outro.socket.send(JSON.stringify({ op: 4, d: { tipo: "voz.entrar", code: "EQUIPE" } }));
+    const erro = await esperar(
+      outro.caixa,
+      (m) => m.t === "error" && m.d.codigo === "canal",
+      5000,
+      "recusa por canal",
+    );
+    assert.match(erro.d.mensagem, /não pode entrar em EQUIPE/);
+    outro.socket.terminate();
+  });
+
+  it("tirar a sala de voz do painel tira o bot da voz na hora", async () => {
+    const antes = doBot.length;
+    await editar(idDoBot, { canaisVoz: [] });
+    const saiu = await esperar(
+      doBot,
+      (m) => doBot.indexOf(m) >= antes && m.t === "voice.left" && m.d.code === "COFRE",
+      5000,
+      "sair do COFRE",
+    );
+    assert.equal(saiu.d.motivo, "acesso");
+  });
+
+  it("tirar o canal de texto do painel para o bot de ouvir na hora", async () => {
+    const antes = doBot.filter((m) => m.t === "message.created").length;
+    await editar(idDoBot, { canaisTexto: [{ code: "OUTRO", prefixo: "!" }] });
+    await new Promise((r) => setTimeout(r, 300));
+
+    enviar({ type: "chat:enviar", texto: "!sumiu", idLocal: "p4" });
     await new Promise((r) => setTimeout(r, 600));
-    assert.equal(doBot.filter((m) => m.t === "mention").length, antes);
+    assert.equal(doBot.filter((m) => m.t === "message.created").length, antes);
+  });
+
+  it("tirar uma intent do painel derruba a conexão", async () => {
+    const fechou = new Promise((r) => gateway.once("close", (codigo) => r(codigo)));
+    const resposta = await editar(idDoBot, { intents: ["ROOMS"] });
+    assert.equal(resposta.status, 200, "o painel aceitou a troca de intents");
+    const codigo = await Promise.race([
+      fechou,
+      new Promise((r) => setTimeout(() => r("sem fechar"), 5000)),
+    ]);
+    assert.equal(codigo, 4003, "fechou com intent não permitida");
   });
 });
