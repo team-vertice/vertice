@@ -81,6 +81,20 @@ export function criarServicoDeBots({
   // Quem precisa saber que as sessões de um bot acabaram (o gateway, para
   // derrubar a conexão na hora). Sem ouvinte, nada acontece.
   const encerramentos = new Set();
+  // Quem precisa saber que a configuração de um bot mudou (o gateway, para
+  // aplicar nos sockets abertos). Sem ouvinte, a mudança vale na próxima
+  // conexão, como antes.
+  const avisosDeConfiguracao = new Set();
+  const avisarConfiguracao = (bot) => {
+    for (const avisar of avisosDeConfiguracao) {
+      try {
+        avisar(bot);
+      } catch {
+        /* quem avisa não derruba o serviço */
+      }
+    }
+  };
+
   const encerrarSessoes = (botId) => {
     for (const avisar of encerramentos) {
       try {
@@ -180,7 +194,10 @@ export function criarServicoDeBots({
       usuario,
       atualizadoEm: agora(),
     });
-    return botPublico(await porId(bot.id));
+    const publico = botPublico(await porId(bot.id));
+    // Canais e intents novos valem para quem já está conectado.
+    avisarConfiguracao(publico);
+    return publico;
   }
 
   async function desativar(id, desativado) {
@@ -437,6 +454,12 @@ export function criarServicoDeBots({
     autenticar,
     descobrir,
     perfilDoBot,
+
+    /** Avisa quando a configuração de um bot muda; devolve como cancelar. */
+    aoMudarConfiguracao(avisar) {
+      avisosDeConfiguracao.add(avisar);
+      return () => avisosDeConfiguracao.delete(avisar);
+    },
 
     /** Avisa quando as sessões de um bot acabam; devolve como cancelar. */
     aoEncerrarSessao(avisar) {
