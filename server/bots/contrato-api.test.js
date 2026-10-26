@@ -124,7 +124,15 @@ describe("AsyncAPI do gateway", () => {
         .filter((mensagem) => mensagem["x-tipo"])
         .map((mensagem) => mensagem["x-tipo"]),
     );
-    for (const tipo of ["mensagem", "comandos", "voz.entrar", "voz.sair", "voz.presenca", "voice.signal"]) {
+    for (const tipo of [
+      "mensagem",
+      "comandos",
+      "botoes",
+      "voz.entrar",
+      "voz.sair",
+      "voz.presenca",
+      "voice.signal",
+    ]) {
       assert.ok(acoesDoCodigo.has(tipo), `o código precisa tratar a ação ${tipo}`);
       assert.ok(documentadas.has(tipo), `ação sem documento: ${tipo}`);
     }
