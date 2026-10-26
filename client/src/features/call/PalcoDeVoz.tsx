@@ -11,6 +11,7 @@ import { useTransmissao } from "@/stores/transmissao";
 import type { ModoDeVisualizacao, Participante } from "@/types/domain";
 import { PreviaLocal } from "@/features/screenshare/PreviaLocal";
 import { VideoRemoto } from "./VideoRemoto";
+import { BotoesDoBot } from "./BotoesDoBot";
 import { MicIcon } from "@/components/Icons/mic";
 import { PiScreencastBold } from "react-icons/pi";
 import { PhoneIcon } from "@/components/Icons/phone";
@@ -154,7 +155,7 @@ export function PalcoDeVoz({ aoAbrirVolume }: Props) {
               key={pessoa.id}
               className={`participant ${ajustes.silenciado ? "is-silenced" : ""} ${
                 falando.has(pessoa.id) ? "is-speaking" : ""
-              }`}
+              } ${pessoa.botoes?.length ? "tem-botoes" : ""}`}
               data-testid={`participante-${pessoa.id}`}
               data-participante={pessoa.id}
               data-falando={falando.has(pessoa.id) || undefined}
@@ -196,13 +197,22 @@ export function PalcoDeVoz({ aoAbrirVolume }: Props) {
               >
                 <PiVibrate size="14px" />
               </button>
-              <strong className="participant-name">{pessoa.nome} </strong>
+              <strong className="participant-name">
+                {pessoa.nome}{" "}
+                {pessoa.bot && (
+                  <small className="bot-tag" title="Bot">
+                    BOT
+                  </small>
+                )}{" "}
+              </strong>
 
-              {pessoa.bot && (
-                <small className="bot-tag" title="Bot">
-                  BOT
-                </small>
-              )}
+              {pessoa.bot && pessoa.botoes?.length ? (
+                <BotoesDoBot
+                  botId={pessoa.id.replace(/^bot:/, "")}
+                  nome={pessoa.nome}
+                  botoes={pessoa.botoes}
+                />
+              ) : null}
 
               <span className="participant-state">
                 {detalhe && ` · ${detalhe}`}
