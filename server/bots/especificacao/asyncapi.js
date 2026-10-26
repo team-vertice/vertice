@@ -186,6 +186,14 @@ asyncapi.components.messages = {
     properties: { code: { type: "string", description: "Canal de voz liberado." } },
   }, "Entra na sala de voz (o bot vira mais um par da malha)."),
   acaoSairDaVoz: acao("voz.sair", { properties: {} }, "Sai da sala de voz."),
+  acaoPresenca: acao("voz.presenca", {
+    properties: {
+      transmitindo: {
+        type: "boolean",
+        description: "`true` = o bot está publicando vídeo; `false` = parou.",
+      },
+    },
+  }, "Anuncia a transmissão de vídeo (a presença que faz o painel nascer no cliente)."),
   acaoSinal: acao("voice.signal", {
     properties: {
       para: { type: "string", description: "Id do par (o `id` de `voice.joined`/`voice.peer.joined`)." },
@@ -282,6 +290,7 @@ asyncapi.channels.gateway.messages = {
   acaoComandos: { $ref: "#/components/messages/acaoComandos" },
   acaoEntrarNaVoz: { $ref: "#/components/messages/acaoEntrarNaVoz" },
   acaoSairDaVoz: { $ref: "#/components/messages/acaoSairDaVoz" },
+  acaoPresenca: { $ref: "#/components/messages/acaoPresenca" },
   acaoSinal: { $ref: "#/components/messages/acaoSinal" },
   ready: { $ref: "#/components/messages/ready" },
   messageCreated: { $ref: "#/components/messages/messageCreated" },
@@ -303,6 +312,7 @@ asyncapi.operations.enviar.messages = [
   { $ref: "#/channels/gateway/messages/acaoComandos" },
   { $ref: "#/channels/gateway/messages/acaoEntrarNaVoz" },
   { $ref: "#/channels/gateway/messages/acaoSairDaVoz" },
+  { $ref: "#/channels/gateway/messages/acaoPresenca" },
   { $ref: "#/channels/gateway/messages/acaoSinal" },
 ];
 

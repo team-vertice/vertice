@@ -67,6 +67,9 @@
         "acaoSairDaVoz": {
           "$ref": "#/components/messages/acaoSairDaVoz"
         },
+        "acaoPresenca": {
+          "$ref": "#/components/messages/acaoPresenca"
+        },
         "acaoSinal": {
           "$ref": "#/components/messages/acaoSinal"
         },
@@ -131,6 +134,9 @@
         },
         {
           "$ref": "#/channels/gateway/messages/acaoSairDaVoz"
+        },
+        {
+          "$ref": "#/channels/gateway/messages/acaoPresenca"
         },
         {
           "$ref": "#/channels/gateway/messages/acaoSinal"
@@ -547,6 +553,49 @@
               "properties": {
                 "tipo": {
                   "const": "voz.sair"
+                }
+              }
+            },
+            "s": {
+              "type": "integer",
+              "description": "Sequência (só dispatch)."
+            }
+          }
+        }
+      },
+      "acaoPresenca": {
+        "name": "voz.presenca",
+        "title": "voz.presenca",
+        "summary": "Anuncia a transmissão de vídeo (a presença que faz o painel nascer no cliente).",
+        "contentType": "application/json",
+        "x-op": 4,
+        "x-tipo": "voz.presenca",
+        "payload": {
+          "type": "object",
+          "required": [
+            "op"
+          ],
+          "properties": {
+            "op": {
+              "type": "integer",
+              "description": "Operação do protocolo."
+            },
+            "t": {
+              "type": "string",
+              "description": "Nome do evento (só dispatch)."
+            },
+            "d": {
+              "type": "object",
+              "required": [
+                "tipo"
+              ],
+              "properties": {
+                "tipo": {
+                  "const": "voz.presenca"
+                },
+                "transmitindo": {
+                  "type": "boolean",
+                  "description": "`true` = o bot está publicando vídeo; `false` = parou."
                 }
               }
             },
