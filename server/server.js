@@ -324,6 +324,23 @@ const portaDaVoz = {
   },
 
   /**
+   * O bot anuncia que está transmitindo vídeo (ou parou). É o mesmo caminho da
+   * mensagem `presence` das pessoas: guarda no socket, avisa a sala
+   * (`peer-updated`) e a barra lateral (`rooms`). Sem esse anúncio o cliente
+   * recebe a track e **não** monta o painel — a regra está em
+   * `client/src/lib/webrtc/palco.ts` (a presença manda, a track só diz se há
+   * imagem).
+   */
+  presenca(socket, { screenSharing } = {}) {
+    socket.presence = {
+      ...(socket.presence ?? {}),
+      screenSharing: Boolean(screenSharing),
+    };
+    updateMember(socket, { ...socket.presence, name: socket.name });
+    announceRooms();
+  },
+
+  /**
    * Em que sala de **voz** esta pessoa está agora (null = fora). É o que deixa o
    * bot responder "vou tocar na sala em que você está" sem perguntar nada.
    *
