@@ -9,6 +9,8 @@
 import { CONTRATO, GATEWAY_VERSAO, LIMITES } from "../contrato.js";
 import { FECHAMENTOS } from "../gateway.js";
 import {
+  acaoDeBotao,
+  botaoDeBot,
   comandoAnunciado,
   mensagem,
   servidorIce,
@@ -120,7 +122,14 @@ export const asyncapi = {
   },
   components: {
     messages: {},
-    schemas: { Mensagem: mensagem, ComandoAnunciado: comandoAnunciado, ServidorIce: servidorIce, SinalDeVoz: sinalDeVoz },
+    schemas: {
+      Mensagem: mensagem,
+      ComandoAnunciado: comandoAnunciado,
+      BotaoDeBot: botaoDeBot,
+      AcaoDeBotao: acaoDeBotao,
+      ServidorIce: servidorIce,
+      SinalDeVoz: sinalDeVoz,
+    },
   },
 };
 
@@ -144,6 +153,7 @@ asyncapi.components.messages = {
         sessao: { type: "string", description: "JWT de `POST /api/bots/session`." },
         intents: { type: "array", items: { type: "string", enum: ["MESSAGES", "MEMBERS", "ROOMS", "PRESENCE"] } },
         comandos: { type: "array", items: { $ref: "#/components/schemas/ComandoAnunciado" }, maxItems: 25 },
+        botoes: { type: "array", items: { $ref: "#/components/schemas/BotaoDeBot" }, maxItems: 6 },
       },
     }),
   },
@@ -182,6 +192,16 @@ asyncapi.components.messages = {
   acaoComandos: acao("comandos", {
     properties: { comandos: { type: "array", items: { $ref: "#/components/schemas/ComandoAnunciado" } } },
   }, "Troca a lista anunciada, sem reconectar."),
+  acaoBotoes: acao("botoes", {
+    properties: {
+      botoes: {
+        type: "array",
+        maxItems: 6,
+        items: { $ref: "#/components/schemas/BotaoDeBot" },
+        description: "Botões do card, anunciados de novo sem reconectar.",
+      },
+    },
+  }, "Troca os botões do card do bot (vale na hora, para quem está na sala)."),
   acaoEntrarNaVoz: acao("voz.entrar", {
     properties: { code: { type: "string", description: "Canal de voz liberado." } },
   }, "Entra na sala de voz (o bot vira mais um par da malha)."),
@@ -218,6 +238,7 @@ asyncapi.components.messages.ready = dispatch("ready", {
     intents: { type: "array", items: { type: "string" } },
     ouvindo: { type: "array", items: { type: "string" }, description: "Canais em que a inscrição valeu." },
     comandos: { type: "array", items: { $ref: "#/components/schemas/ComandoAnunciado" } },
+    botoes: { type: "array", items: { $ref: "#/components/schemas/BotaoDeBot" } },
     iceServers: { type: "array", items: { $ref: "#/components/schemas/ServidorIce" } },
     sessao: { type: "string" },
   },
@@ -280,6 +301,33 @@ asyncapi.components.messages.voicePeerLeft = dispatch(
   "Alguém saiu da sala de voz.",
 );
 
+asyncapi.components.messages.interactionCreated = dispatch(
+  "interaction.created",
+  {
+    type: "object",
+    properties: {
+      id: { type: "string", example: "int_…" },
+      sala: { type: ["string", "null"] },
+      action: { type: "string", example: "tocar" },
+      actionText: { type: ["string", "null"] },
+      texto: { type: ["string", "null"] },
+      autor: { type: ["string", "null"] },
+      autorId: { type: ["string", "null"] },
+      autorVoz: {
+        oneOf: [
+          {
+            type: "object",
+            required: ["code", "nome"],
+            properties: { code: { type: "string" }, nome: { type: "string" } },
+          },
+          { type: "null" },
+        ],
+      },
+    },
+  },
+  "Alguém clicou num botão do card do bot (traz quem clicou e a voz dele).",
+);
+
 asyncapi.channels.gateway.messages = {
   hello: { $ref: "#/components/messages/hello" },
   identify: { $ref: "#/components/messages/identify" },
@@ -288,6 +336,7 @@ asyncapi.channels.gateway.messages = {
   heartbeatAck: { $ref: "#/components/messages/heartbeatAck" },
   acaoMensagem: { $ref: "#/components/messages/acaoMensagem" },
   acaoComandos: { $ref: "#/components/messages/acaoComandos" },
+  acaoBotoes: { $ref: "#/components/messages/acaoBotoes" },
   acaoEntrarNaVoz: { $ref: "#/components/messages/acaoEntrarNaVoz" },
   acaoSairDaVoz: { $ref: "#/components/messages/acaoSairDaVoz" },
   acaoPresenca: { $ref: "#/components/messages/acaoPresenca" },
@@ -302,6 +351,7 @@ asyncapi.channels.gateway.messages = {
   voiceSignal: { $ref: "#/components/messages/voiceSignal" },
   voicePeerJoined: { $ref: "#/components/messages/voicePeerJoined" },
   voicePeerLeft: { $ref: "#/components/messages/voicePeerLeft" },
+  interactionCreated: { $ref: "#/components/messages/interactionCreated" },
 };
 
 asyncapi.operations.enviar.messages = [
@@ -310,6 +360,7 @@ asyncapi.operations.enviar.messages = [
   { $ref: "#/channels/gateway/messages/resume" },
   { $ref: "#/channels/gateway/messages/acaoMensagem" },
   { $ref: "#/channels/gateway/messages/acaoComandos" },
+  { $ref: "#/channels/gateway/messages/acaoBotoes" },
   { $ref: "#/channels/gateway/messages/acaoEntrarNaVoz" },
   { $ref: "#/channels/gateway/messages/acaoSairDaVoz" },
   { $ref: "#/channels/gateway/messages/acaoPresenca" },
@@ -329,4 +380,5 @@ asyncapi.operations.receber.messages = [
   { $ref: "#/channels/gateway/messages/voiceSignal" },
   { $ref: "#/channels/gateway/messages/voicePeerJoined" },
   { $ref: "#/channels/gateway/messages/voicePeerLeft" },
+  { $ref: "#/channels/gateway/messages/interactionCreated" },
 ];
