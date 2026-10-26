@@ -583,6 +583,20 @@ novo. O bot não vive no mapa `sockets`, por isso o handler de `signal` cai em
 liberada (`peer-left`). Nada de áudio passa pelo servidor: o bot negocia
 WebRTC como qualquer participante, com o ICE do `ready`.
 
+**Botões no card do bot.** O bot anuncia `botoes` no `identify` (limpos por
+`limparBotoes`) e troca pela ação op 4 `botoes`; o gateway guarda em
+`estado.botoes` e `server.js` injeta `peer.botoes` em `roomSnapshot`,
+`peer-joined` e `peer-updated` — o card do palco não pergunta nada a mais. Dois
+formatos: ícone (clique direto) e texto `{texto, actions}`, em que cada `[chave]`
+casada com `actions` vira botão dentro do popup — no card ela aparece como pista
+do rótulo. `gateway.acionar` achata as duas formas (`acoesDeBotoes`) para achar a
+ação clicada, que é única no bot inteiro. O clique do cliente vira `bot:acao`, o servidor confere sala (`roomCode`
++ `acessar`) e a ação na lista atual, e chama `bots.acionar` → evento
+`interaction.created` no bot, com `autorVoz` igual ao de `message.created`.
+Trocar a lista avisa a sala na hora via `portaDaVoz.reanunciar`. No cliente, o
+SVG passa por `svgSeguro` (DOMParser + allowlist de tags/atributos) e o `styles`
+por `estilosSeguros` — string ou objeto, sempre filtrado.
+
 **Vídeo do bot: a m-line já está lá.** O layout da malha sempre reservou
 `video[0]` = tela, e o servidor não olha SDP. Publicar é trocar a track dessa
 m-line e renegociar com cada par — o SDK faz isso em `Voz.transmitir(track)`
