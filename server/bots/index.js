@@ -137,6 +137,12 @@ export async function criarBots({
       return saida;
     },
 
+    /** Botões que o bot põe no card dele (vazio se ele não está conectado). */
+    botoesDe: (botId) => gateway.botoesDe(botId),
+
+    /** Clique num botão do bot: entrega `interaction.created` a ele. */
+    acionar: (botId, dados) => gateway.acionar(botId, dados),
+
     /** Sala de texto nova: quem tem o curinga passa a ouvi-la. */
     aoSalaCriada: (codigo, tipo) => gateway.aoSalaCriada(codigo, tipo),
 
