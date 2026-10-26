@@ -1,7 +1,7 @@
 // Contratos da sinalização. União discriminada de propósito: deixar de tratar
 // uma mensagem passa a ser erro de compilação, e foi exatamente aí (mensagem
 // inesperada, estado divergente) que nasceram vários bugs do cliente anterior.
-import type { Efeito } from "./domain";
+import type { BotaoDeBot, Efeito } from "./domain";
 import type {
   Cargo,
   CargoResumido,
@@ -130,6 +130,8 @@ export interface PeerRemoto {
   cargo?: CargoResumido | null;
   /** É um bot (server/bots/): mostra o selo BOT. */
   bot?: boolean;
+  /** Botões do card, anunciados pelo bot no gateway. */
+  botoes?: BotaoDeBot[];
 }
 
 export type SinalWebRTC =
@@ -229,6 +231,16 @@ export type MensagemDoServidor =
       bots: BotComComandos[];
     }
   | {
+      /** Resposta ao clique num botão do card de um bot. */
+      type: "bot:acao:resultado";
+      bot: string;
+      sala: string;
+      action: string;
+      ok: boolean;
+      /** Por que não deu (bot fora do ar, ação que ele não tem…). */
+      erro?: string;
+    }
+  | {
       type: "sala:grupos";
       /** `null` = o servidor ainda não tem grupos; o cliente monta o padrão. */
       layout: LayoutDasSalas | null;
@@ -305,6 +317,7 @@ export type MensagemDoCliente =
   | { type: "sala:abrir"; code: string; password?: string }
   | { type: "sala:pessoas"; code: string }
   | { type: "sala:comandos"; code: string }
+  | { type: "bot:acao"; bot: string; sala: string; action: string }
   | { type: "sala:grupos" }
   | { type: "sala:grupos:salvar"; layout: LayoutDasSalas }
   | {
