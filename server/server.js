@@ -239,6 +239,34 @@ function permissoesDaSala(room) {
 const ehBot = (socket) => Boolean(socket?.conta?.bot);
 
 /**
+ * Clique em botão de bot tem teto por socket: o clique vira evento no programa
+ * do bot, e sem isso um cliente vira flood. O balde vive no próprio socket —
+ * some junto com ele, sem mapa para limpar.
+ */
+const CLIQUES_POR_MINUTO = 30;
+function podeClicarNoBot(socket) {
+  const agoraMs = Date.now();
+  const balde = socket.cliquesDeBotao;
+  if (!balde || agoraMs - balde.desde > 60_000) {
+    socket.cliquesDeBotao = { desde: agoraMs, usados: 1 };
+    return true;
+  }
+  if (balde.usados >= CLIQUES_POR_MINUTO) return false;
+  balde.usados += 1;
+  return true;
+}
+
+/**
+ * Botões que o bot pôs no card dele agora (ele anuncia pelo gateway). Fica
+ * `undefined` quando não há botões, para o payload de quem não é bot não crescer.
+ */
+function botoesDe(socket) {
+  if (!ehBot(socket)) return undefined;
+  const lista = bots?.botoesDe?.(socket.conta?.id) ?? [];
+  return lista.length ? lista : undefined;
+}
+
+/**
  * Regras por sala (acessar/conversar). No modo local não há contas nem cargos:
  * vale o comportamento de sempre. Sem nome no socket o aperto de mão ainda não
  * aconteceu — a lista sai completa e é refiltrada depois do login.
@@ -331,6 +359,16 @@ const portaDaVoz = {
    * `client/src/lib/webrtc/palco.ts` (a presença manda, a track só diz se há
    * imagem).
    */
+  /**
+   * Reavisa a sala com os valores atuais (o bot trocou os botões do card).
+   * `updateMember` é o mesmo caminho do `presence`: manda `peer-updated`.
+   */
+  reanunciar(socket) {
+    if (!socket) return;
+    updateMember(socket, { ...(socket.presence ?? {}), name: socket.name });
+    announceRooms();
+  },
+
   presenca(socket, { screenSharing } = {}) {
     socket.presence = {
       ...(socket.presence ?? {}),
@@ -884,6 +922,7 @@ function roomSnapshot(room, socket) {
       deafened,
       cargo: contas?.cargoPrincipalDe(contaId) ?? null,
       bot: Boolean(socket?.bot),
+      botoes: botoesDe(socket),
     }));
 }
 
@@ -1076,6 +1115,7 @@ function joinRoom(socket, code, senha) {
         deafened: presence.deafened,
         cargo: contas?.cargoPrincipalDe(socket.conta?.id) ?? null,
         bot: Boolean(socket.bot),
+        botoes: botoesDe(socket),
       },
     },
     socket.id,
@@ -1101,6 +1141,7 @@ function updateMember(socket, values) {
         deafened: member.deafened,
         cargo: contas?.cargoPrincipalDe(member.socket?.conta?.id) ?? null,
         bot: Boolean(member.socket?.bot),
+        botoes: botoesDe(member.socket),
       },
     },
     socket.id,
@@ -2368,6 +2409,46 @@ async function handleClientMessage(socket, message) {
         return send(socket, { type: "sala:comandos", code, bots: [] });
       const lista = (await bots?.comandosDaSala?.(code)) ?? [];
       return send(socket, { type: "sala:comandos", code, bots: lista });
+    }
+    // Clique num botão do card de um bot: vira o evento `interaction.created`
+    // no programa dele. Só quem está na sala clica, e só botão que ele anunciou.
+    if (message.type === "bot:acao") {
+      const code = text(message.sala, 8).toUpperCase();
+      const alvo = String(message.bot ?? "").replace(/^bot:/, "");
+      const acao = String(message.action ?? "");
+      const responder = (ok, erro) =>
+        send(socket, {
+          type: "bot:acao:resultado",
+          bot: alvo,
+          sala: code,
+          action: acao,
+          ok,
+          ...(erro ? { erro } : {}),
+        });
+      const room = rooms.get(code);
+      if (!socket.name) return responder(false, "Entre com um nome antes.");
+      if (!room) return responder(false, "Sala não encontrada.");
+      if (socket.roomCode !== room.code)
+        return responder(false, "Você não está nesta sala.");
+      if (!podeNaSalaDe(socket, "acessar", room.code))
+        return responder(false, "Você não tem acesso a esta sala.");
+      if (!room.members.has(`bot:${alvo}`))
+        return responder(false, "O bot não está nesta sala.");
+      if (!podeClicarNoBot(socket))
+        return responder(false, "Calma: muitos cliques seguidos.");
+      if (!bots?.acionar) return responder(false, "Os bots estão desligados.");
+      const resultado = bots.acionar(alvo, {
+        action: acao,
+        sala: room.code,
+        autor: { id: socket.conta?.id ?? null, nome: socket.name },
+      });
+      if (!resultado?.ok)
+        return responder(false, resultado?.erro ?? "O bot não respondeu.");
+      registro.info("bot", `${socket.name} usou "${acao}" do bot ${alvo} em ${code}`, {
+        sala: code,
+        bot: alvo,
+      });
+      return responder(true);
     }
     if (message.type === "presence") {
       socket.presence = {
