@@ -499,6 +499,172 @@ h1 {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* Botões que o bot põe no card: linha absoluta na base, sem empurrar o nome. */
+.participant.tem-botoes {
+  padding-bottom: 44px;
+}
+.participant-botoes {
+  position: absolute;
+  bottom: 10px;
+  left: 10px;
+  right: 10px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.participant-botoes::-webkit-scrollbar {
+  display: none;
+}
+.participant-botao {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  color: var(--muted);
+  background: rgba(0, 0, 0, 0.35);
+  transition: 0.15s ease;
+}
+.participant-botao:hover,
+.participant-botao:focus-visible {
+  border-color: rgba(199, 242, 119, 0.5);
+  color: var(--lime);
+}
+.participant-botao:disabled {
+  cursor: progress;
+  opacity: 0.55;
+}
+.participant-botao-icone {
+  display: grid;
+  place-items: center;
+}
+.participant-botao-icone svg {
+  width: 14px;
+  height: 14px;
+  fill: currentColor;
+}
+/* Item de texto: o card mostra o texto (com as chaves como pistas) e o popup
+   é onde cada chave vira botão de verdade. */
+.participant-botao-texto {
+  display: block;
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  color: var(--muted);
+  background: transparent;
+  font-size: 11px;
+  text-align: left;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.participant-botao-texto:hover,
+.participant-botao-texto:focus-visible {
+  color: var(--ink);
+}
+/* Item de texto que mostra ícone e/ou rótulo no lugar do texto. */
+.participant-botao-rotulo {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--muted);
+  background: rgba(0, 0, 0, 0.35);
+  font-size: 11px;
+  transition: 0.15s ease;
+}
+.participant-botao-rotulo em {
+  font-style: normal;
+  white-space: nowrap;
+}
+.participant-botao-rotulo:hover,
+.participant-botao-rotulo:focus-visible {
+  border-color: rgba(199, 242, 119, 0.5);
+  color: var(--lime);
+}
+.participant-botao-chave {
+  margin: 0 2px;
+  padding: 1px 7px;
+  border: 1px dashed var(--line);
+  border-radius: 999px;
+  color: var(--ink);
+  background: rgba(255, 255, 255, 0.04);
+  font-size: 11px;
+}
+/* O popup: o texto inteiro, com os botões no lugar das chaves. */
+.participant-botoes-texto {
+  margin: 0;
+  max-width: 340px;
+  color: var(--ink);
+  font-size: 13px;
+  line-height: 1.7;
+  /* Texto de até 5000 caracteres: as quebras de linha do bot valem, e a caixa
+     rola por dentro (o `.floating-panel` limita a altura). */
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.participant-botao-acao {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin: 0 3px;
+  padding: 2px 9px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--ink);
+  background: rgba(255, 255, 255, 0.05);
+  font-size: 12px;
+  vertical-align: middle;
+}
+.participant-botao-acao:hover,
+.participant-botao-acao:focus-visible {
+  border-color: var(--lime);
+  color: var(--lime);
+}
+.participant-botao-acao em {
+  font-style: normal;
+}
+.participant-botao-acao:disabled {
+  cursor: progress;
+  opacity: 0.55;
+}
+/* O popup do item de texto: painel flutuante ancorado no `[...]`. */
+.participant-botoes-popover {
+  position: fixed;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+}
+/* No card compacto (destaque com transmissão) sobra a linha dos botões: o
+   texto vira só os `[...]`, que é o que abre o popup. */
+body.tem-transmissao.view-destaque .participant.tem-botoes {
+  padding-bottom: 30px;
+}
+body.tem-transmissao.view-destaque .participant-botoes {
+  bottom: 4px;
+  left: 6px;
+  right: 6px;
+  gap: 4px;
+}
+body.tem-transmissao.view-destaque .participant-botao-texto {
+  font-size: 10px;
+}
+
 /* Selo de bot no palco e na prévia: mesma ideia do chat, em escala menor. */
 .bot-tag {
   display: inline-block;
