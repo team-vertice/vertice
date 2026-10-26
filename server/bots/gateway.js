@@ -5,6 +5,8 @@
 // O bot não ganha um caminho paralelo no chat: ele é um socket virtual com
 // perfil sintético, então as regras de sala, de canal e de menção são as
 // mesmas de qualquer pessoa.
+import { randomUUID } from "node:crypto";
+
 import { WebSocketServer } from "ws";
 
 import {
@@ -12,6 +14,7 @@ import {
   LIMITES,
   canalDoBot,
   canalParaFalar,
+  limparBotoes,
   limparCodigo,
   limparComandos,
   mencionaOBot,
@@ -29,6 +32,18 @@ const INTERVALO_DE_BATIMENTO = 30_000;
 const SEM_SINAL_POR = 90_000;
 // Rajada do bot: o mesmo teto que a descoberta anuncia.
 const MENSAGENS = { capacidade: LIMITES.mensagensPorMinuto, recargaMs: 60_000 };
+
+/**
+ * Todas as ações clicáveis do bot: os itens de ícone e as ações de dentro dos
+ * itens de texto (que levam o texto do card junto, para o evento dizer de onde
+ * veio o clique).
+ */
+const acoesDeBotoes = (botoes) =>
+  (botoes ?? []).flatMap((item) =>
+    item.actions
+      ? Object.values(item.actions).map((acao) => ({ ...acao, texto: item.texto }))
+      : [item],
+  );
 
 /** Códigos de fechamento que o SDK entende (estão no contrato). */
 export const FECHAMENTOS = {
@@ -293,6 +308,7 @@ export function criarGateway({
       (bot.canaisTexto ?? []).map((canal) => [canal.code, canal]),
     );
     estado.comandos = limparComandos(dados?.comandos);
+    estado.botoes = limparBotoes(dados?.botoes);
     estado.socket = socketVirtual(estado);
     estado.rajada = balde(MENSAGENS, agora);
     porSocket.set(estado.socket.id, estado);
@@ -313,6 +329,7 @@ export function criarGateway({
       intents: estado.intents,
       ouvindo,
       comandos: estado.comandos,
+      botoes: estado.botoes,
       iceServers: await iceServers(),
       sessao: estado.sessao,
     });
@@ -337,6 +354,7 @@ export function criarGateway({
     }
     if (Array.isArray(dados?.comandos))
       estado.comandos = limparComandos(dados.comandos);
+    if (Array.isArray(dados?.botoes)) estado.botoes = limparBotoes(dados.botoes);
     const desde = Number(dados?.seq) || 0;
     const dono = porBot.get(estado.botId);
     if (!dono || desde <= 0) {
@@ -413,6 +431,30 @@ export function criarGateway({
   }
 
   /**
+   * Entrega o clique ao bot como evento, com o mesmo retrato que
+   * `message.created` usa: quem clicou, a sala e a voz em que a pessoa está.
+   */
+  function enviarInteracao(estado, botao, dados) {
+    const id = `int_${randomUUID()}`;
+    const autor = dados.autor ?? {};
+    enviar(estado, 0, "interaction.created", {
+      id,
+      sala: dados.sala ?? null,
+      action: botao.action,
+      actionText: botao.actionText ?? null,
+      texto: botao.texto ?? null,
+      autor: autor.nome ?? null,
+      autorId: autor.id ?? null,
+      autorVoz: voz?.ondeEsta?.({ contaId: autor.id ?? null, nome: autor.nome ?? null }) ?? null,
+    });
+    registro.info("bot", `clique em "${botao.action}" de ${estado.bot.usuario}`, {
+      bot: estado.bot.id,
+      sala: dados.sala ?? null,
+    });
+    return { ok: true, id };
+  }
+
+  /**
    * Oferta, resposta ou candidato: vai direto ao par, dentro da mesma sala.
    * Fora de uma sala, o sinal é ignorado em silêncio — igual ao caminho das
    * pessoas. Candidato atrasado de uma sala da qual o bot saiu (ou de onde o
@@ -449,6 +491,14 @@ export function criarGateway({
       if (!estado.rajada())
         return erro(estado, "Calma: muitas mensagens seguidas.", "limite");
       await chat.enviarTextoEm(estado.socket, code, dados.texto);
+      return;
+    }
+
+    if (tipo === "botoes") {
+      // Os botões vivem no card do bot: trocar a lista vale na hora, e quem está
+      // na sala recebe o `peer-updated` com a lista nova.
+      estado.botoes = limparBotoes(dados?.botoes);
+      if (estado.voz) voz?.reanunciar?.(estado.socket);
       return;
     }
 
@@ -645,6 +695,28 @@ export function criarGateway({
     /** Comandos anunciados por um bot conectado (vazio se ele não está). */
     comandosDe(botId) {
       return porBot.get(String(botId))?.estado?.comandos ?? [];
+    },
+
+    /** Botões que o bot pôs no card dele agora (vazio se ele não está). */
+    botoesDe(botId) {
+      return porBot.get(String(botId))?.estado?.botoes ?? [];
+    },
+
+    /**
+     * Alguém clicou num botão do bot: vira o evento `interaction.created`.
+     *
+     * Devolve `{ ok: false, erro }` quando o bot não está conectado ou quando a
+     * ação não está na lista dele — quem chamou responde isso ao cliente.
+     */
+    acionar(botId, dados = {}) {
+      const dono = porBot.get(String(botId));
+      const estado = dono?.estado;
+      if (!estado?.bot) return { ok: false, erro: "O bot não está conectado." };
+      const action = String(dados.action ?? "");
+      const botao = acoesDeBotoes(estado.botoes).find((item) => item.action === action);
+      if (!botao)
+        return { ok: false, erro: "O bot não tem esse botão." };
+      return enviarInteracao(estado, botao, dados);
     },
 
     /** O bot está conectado agora? (usado pela lista de pessoas da sala) */
