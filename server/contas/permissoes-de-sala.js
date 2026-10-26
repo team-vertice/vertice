@@ -80,6 +80,11 @@ export function valorDoAlvo(permissoes, alvo, chave) {
  */
 export function podeNaSala(perfil, permissoes, chave) {
   if (!perfil || !CHAVES_DE_SALA.includes(chave)) return false;
+  // Bot também não: quem decide o que ele alcança é o token dele (a lista de
+  // canais do painel), e não a exceção da sala. É a mesma liberdade do Dono —
+  // sem isso, toda sala com `@all: negar` precisaria de uma linha
+  // `conta:<idDoBot>` só para o bot funcionar.
+  if (perfil.bot) return true;
   // Dono e Administrador não são trancados por exceção de sala.
   if (perfil.dono) return true;
   if ((perfil.permissoes ?? []).includes("administrador")) return true;

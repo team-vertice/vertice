@@ -110,6 +110,22 @@ describe("permissões por sala", () => {
     );
   });
 
+  it("o bot passa por cima como o Dono (quem limita é o token)", () => {
+    const permissoes = {
+      [ALVO_TODOS]: { acessar: "negar", conversar: "negar" },
+      [alvoDeConta("bot-1")]: { acessar: "negar", conversar: "negar" },
+    };
+    const perfil = conta({ id: "bot-1", bot: true });
+    assert.equal(podeNaSala(perfil, permissoes, "acessar"), true);
+    assert.equal(podeNaSala(perfil, permissoes, "conversar"), true);
+    assert.deepEqual(permissoesResolvidas(perfil, permissoes), {
+      acessar: true,
+      conversar: true,
+    });
+    // Sem `bot`, a mesma conta é trancada.
+    assert.equal(podeNaSala(conta({ id: "bot-1" }), permissoes, "acessar"), false);
+  });
+
   it("permissoesResolvidas devolve as duas chaves resolvidas", () => {
     const permissoes = { [ALVO_TODOS]: { conversar: "negar" } };
     assert.deepEqual(permissoesResolvidas(conta(), permissoes), {
