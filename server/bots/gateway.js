@@ -402,6 +402,17 @@ export function criarGateway({
   }
 
   /**
+   * O bot está transmitindo vídeo (ou parou). O painel de vídeo do cliente só
+   * nasce pela presença: a track sozinha não basta. Por isso a ação existe.
+   */
+  function anunciarPresenca(estado, dados) {
+    if (!voz) return erro(estado, "A voz não está ligada neste servidor.", "voz");
+    if (!estado.voz)
+      return erro(estado, "O bot não está numa sala de voz.", "voz");
+    voz.presenca?.(estado.socket, { screenSharing: Boolean(dados?.transmitindo) });
+  }
+
+  /**
    * Oferta, resposta ou candidato: vai direto ao par, dentro da mesma sala.
    * Fora de uma sala, o sinal é ignorado em silêncio — igual ao caminho das
    * pessoas. Candidato atrasado de uma sala da qual o bot saiu (ou de onde o
@@ -449,6 +460,7 @@ export function criarGateway({
 
     if (tipo === "voz.entrar") return entrarNaVoz(estado, dados);
     if (tipo === "voz.sair") return sairDaVoz(estado);
+    if (tipo === "voz.presenca") return anunciarPresenca(estado, dados);
     if (tipo === "voice.signal") return sinalizar(estado, dados);
 
     erro(estado, `Ação desconhecida: ${tipo || "(vazia)"}.`, "acao");
