@@ -1,0 +1,283 @@
+// Botões no card do bot: ele anuncia o array no `identify`, o servidor entrega
+// em `peer.botoes`, e o clique de quem está na sala vira `interaction.created`
+// no programa do bot.
+import assert from "node:assert/strict";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { after, before, describe, it } from "node:test";
+import { WebSocket } from "ws";
+
+delete process.env.DATABASE_URL;
+const pasta = mkdtempSync(join(tmpdir(), "vertice-bots-botoes-"));
+process.env.VERTICE_CHAT_DADOS = pasta;
+process.env.VERTICE_AUTH = "servidor";
+process.env.VERTICE_JWT_SEGREDO = "segredo-de-teste-com-mais-de-32-caracteres";
+process.env.VERTICE_ADMIN_PORT = "0";
+process.env.VERTICE_ADMIN_SENHA = "senha-do-painel-123";
+const { startVerticeServer } = await import("./server.js");
+
+const SVG = '<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>';
+const BOTOES = [
+  { action: "tocar", Icone: SVG, actionText: "Tocar", styles: "background:#1f2937;color:#c7f277" },
+  {
+    texto: "exemplo de texto interativo [abrir] e mais [fechar]",
+    actions: {
+      abrir: { action: "pedir", Icone: SVG, actionText: "Pedir" },
+      fechar: { action: "encerrar", actionText: "Encerrar" },
+    },
+  },
+  { action: "sem-nada" },
+];
+
+let servidor;
+let humano;
+let gateway;
+let criado;
+let idDoBot;
+const doHumano = [];
+const doBot = [];
+
+const esperar = async (caixa, teste, ms = 5000, oque = "evento") => {
+  const fim = Date.now() + ms;
+  while (Date.now() < fim) {
+    const achada = [...caixa].reverse().find(teste);
+    if (achada) return achada;
+    await new Promise((r) => setTimeout(r, 20));
+  }
+  throw new Error(`não chegou: ${oque}`);
+};
+
+const enviar = (mensagem) => humano.send(JSON.stringify(mensagem));
+const clicar = (action, sala = "VOZ1", bot = idDoBot) =>
+  enviar({ type: "bot:acao", bot, sala, action });
+
+const doPainel = (caminho, opcoes = {}) =>
+  fetch(`http://127.0.0.1:${servidor.painel.porta}${caminho}`, {
+    ...opcoes,
+    headers: {
+      Authorization: `Basic ${Buffer.from("admin:senha-do-painel-123").toString("base64")}`,
+      ...(opcoes.headers ?? {}),
+    },
+  });
+
+const criarSala = async (code) => {
+  enviar({ type: "create-room", code, name: code, kind: "voz" });
+  await esperar(doHumano, (m) => m.type === "room-created" && m.code === code);
+};
+
+before(async () => {
+  servidor = await startVerticeServer({ port: 0, chat: { dados: pasta } });
+
+  humano = new WebSocket(`ws://127.0.0.1:${servidor.port}`);
+  humano.on("message", (bruto) => doHumano.push(JSON.parse(String(bruto))));
+  await new Promise((r) => humano.once("open", r));
+  enviar({ type: "cliente", protocolo: 1, versao: "teste" });
+  await esperar(doHumano, (m) => m.type === "session");
+  enviar({ type: "register", username: "maicon", password: "senha-boa-123" });
+  await esperar(doHumano, (m) => m.type === "authenticated");
+
+  await criarSala("VOZ1");
+  await criarSala("VOZ2");
+
+  criado = await (
+    await doPainel("/api/bots", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-Vertice-Admin": "1" },
+      body: JSON.stringify({
+        nome: "Bot dos Botões",
+        canaisTexto: [],
+        canaisVoz: ["VOZ1"],
+        intents: ["MESSAGES"],
+      }),
+    })
+  ).json();
+  idDoBot = criado.bot.id;
+
+  const sessao = (
+    await (
+      await fetch(`http://127.0.0.1:${servidor.port}/api/bots/session`, {
+        method: "POST",
+        headers: { Authorization: `Bot ${criado.token}` },
+      })
+    ).json()
+  ).sessao;
+  gateway = new WebSocket(`ws://127.0.0.1:${servidor.port}/bots/gateway`);
+  gateway.on("message", (bruto) => doBot.push(JSON.parse(String(bruto))));
+  await new Promise((r) => gateway.once("open", r));
+  gateway.send(
+    JSON.stringify({ op: 2, d: { sessao, intents: ["MESSAGES"], botoes: BOTOES } }),
+  );
+  const pronto = await esperar(doBot, (m) => m.t === "ready");
+  assert.equal(pronto.d.botoes.length, 2, "o item sem ícone e sem texto é descartado");
+
+  // O dono entra na VOZ1 para ver o card do bot.
+  enviar({ type: "join-room", code: "VOZ1" });
+  await esperar(doHumano, (m) => m.type === "room-joined" && m.room?.code === "VOZ1");
+  gateway.send(JSON.stringify({ op: 4, d: { tipo: "voz.entrar", code: "VOZ1" } }));
+  await esperar(doBot, (m) => m.t === "voice.joined");
+});
+
+after(async () => {
+  gateway?.terminate();
+  humano?.terminate();
+  await servidor.close();
+  rmSync(pasta, { recursive: true, force: true });
+});
+
+describe("botões no card do bot", () => {
+  it("o card do bot chega com os botões no peer", async () => {
+    const entrou = await esperar(
+      doHumano,
+      (m) => m.type === "peer-joined" && m.peer?.id === `bot:${idDoBot}`,
+    );
+    assert.equal(entrou.peer.bot, true);
+    assert.equal(entrou.peer.botoes[0].action, "tocar");
+    assert.ok(entrou.peer.botoes[1].texto, "o segundo item é o de texto");
+    const tocar = entrou.peer.botoes.find((b) => b.action === "tocar");
+    assert.equal(tocar.actionText, "Tocar");
+    assert.match(tocar.Icone, /^<svg/);
+    assert.deepEqual(tocar.styles, { background: "#1f2937", color: "#c7f277" });
+    const texto = entrou.peer.botoes.find((b) => b.texto);
+    assert.equal(texto.texto, "exemplo de texto interativo [abrir] e mais [fechar]");
+    assert.deepEqual(Object.keys(texto.actions), ["abrir", "fechar"]);
+    assert.equal(texto.actions.abrir.action, "pedir");
+    assert.match(texto.actions.abrir.Icone, /^<svg/);
+    assert.equal(texto.actions.fechar.actionText, "Encerrar");
+  });
+
+  it("o clique chega ao bot como interaction.created", async () => {
+    clicar("tocar");
+    const evento = await esperar(
+      doBot,
+      (m) => m.t === "interaction.created" && m.d.action === "tocar",
+      5000,
+      "a interação no bot",
+    );
+    assert.equal(evento.d.sala, "VOZ1");
+    assert.equal(evento.d.autor, "maicon");
+    assert.equal(evento.d.actionText, "Tocar");
+    assert.equal(evento.d.texto, null);
+    assert.deepEqual(evento.d.autorVoz, { code: "VOZ1", nome: "VOZ1" });
+    assert.match(evento.d.id, /^int_/);
+
+    const resultado = await esperar(
+      doHumano,
+      (m) => m.type === "bot:acao:resultado" && m.action === "tocar",
+    );
+    assert.equal(resultado.ok, true);
+  });
+
+  it("a ação do item de texto chega com o texto do card", async () => {
+    clicar("pedir");
+    const evento = await esperar(
+      doBot,
+      (m) => m.t === "interaction.created" && m.d.action === "pedir",
+    );
+    assert.equal(evento.d.actionText, "Pedir");
+    assert.equal(
+      evento.d.texto,
+      "exemplo de texto interativo [abrir] e mais [fechar]",
+      "o bot recebe o texto do card, para saber de onde veio o clique",
+    );
+
+    // A outra chave do mesmo texto também funciona (cada uma tem a sua ação).
+    clicar("encerrar");
+    const outro = await esperar(
+      doBot,
+      (m) => m.t === "interaction.created" && m.d.action === "encerrar",
+    );
+    assert.equal(outro.d.actionText, "Encerrar");
+  });
+
+  it("ação que o bot não anunciou é recusada, sem evento", async () => {
+    const antes = doBot.filter((m) => m.t === "interaction.created").length;
+    clicar("nao-existe");
+    const resultado = await esperar(
+      doHumano,
+      (m) => m.type === "bot:acao:resultado" && m.action === "nao-existe",
+    );
+    assert.equal(resultado.ok, false);
+    assert.match(resultado.erro, /não tem esse botão/);
+    await new Promise((r) => setTimeout(r, 300));
+    assert.equal(doBot.filter((m) => m.t === "interaction.created").length, antes);
+  });
+
+  it("quem não está na sala do bot não consegue clicar", async () => {
+    enviar({ type: "join-room", code: "VOZ2" });
+    await esperar(doHumano, (m) => m.type === "room-joined" && m.room?.code === "VOZ2");
+    clicar("tocar", "VOZ2");
+    const resultado = await esperar(
+      doHumano,
+      (m) => m.type === "bot:acao:resultado" && m.sala === "VOZ2",
+    );
+    assert.equal(resultado.ok, false);
+    assert.match(resultado.erro, /não está nesta sala/);
+
+    // E clicar "na sala do bot" estando em outra também não vale.
+    const antesDoClique = doHumano.length;
+    clicar("tocar", "VOZ1");
+    const outro = await esperar(
+      doHumano,
+      (m) =>
+        doHumano.indexOf(m) >= antesDoClique &&
+        m.type === "bot:acao:resultado" &&
+        m.sala === "VOZ1" &&
+        m.action === "tocar",
+    );
+    assert.equal(outro.ok, false);
+    assert.match(outro.erro, /não está nesta sala/);
+  });
+
+  it("trocar os botões pelo op 4 avisa a sala na hora", async () => {
+    // O `peer-updated` é da sala do bot: quem está fora não recebe.
+    enviar({ type: "join-room", code: "VOZ1" });
+    await esperar(doHumano, (m) => m.type === "room-joined" && m.room?.code === "VOZ1");
+    const antes = doHumano.length;
+    const corpo = "texto longo do popup ".repeat(200); // ~4000 caracteres
+    gateway.send(
+      JSON.stringify({
+        op: 4,
+        d: {
+          tipo: "botoes",
+          botoes: [
+            { action: "pular", Icone: SVG, actionText: "Pular" },
+            {
+              texto: `[abrir] ${corpo} fim`,
+              actions: { abrir: { action: "detalhar", actionText: "Detalhar" } },
+            },
+          ],
+        },
+      }),
+    );
+    const atualizado = await esperar(
+      doHumano,
+      (m) =>
+        doHumano.indexOf(m) >= antes &&
+        m.type === "peer-updated" &&
+        m.peer?.id === `bot:${idDoBot}`,
+      5000,
+      "peer-updated com os botões novos",
+    );
+    assert.deepEqual(
+      atualizado.peer.botoes.map((b) => b.action ?? "texto"),
+      ["pular", "texto"],
+    );
+    const textoLongo = atualizado.peer.botoes[1].texto;
+    assert.ok(textoLongo.endsWith("fim"), "o texto longo chega inteiro");
+    assert.ok(textoLongo.length > 4000, `chegou com ${textoLongo.length} caracteres`);
+  });
+
+  it("cliques em sequência acima do teto são recusados", async () => {
+    // 30 por minuto: os das outras verificações já gastaram alguns.
+    for (let i = 0; i < 40; i += 1) clicar("pular");
+    const resultado = await esperar(
+      doHumano,
+      (m) => m.type === "bot:acao:resultado" && /Calma/.test(m.erro ?? ""),
+      5000,
+      "o teto de cliques",
+    );
+    assert.equal(resultado.ok, false);
+  });
+
+});
