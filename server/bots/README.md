@@ -13,19 +13,30 @@ mais um par da malha), **menção com `@`** (que atravessa o prefixo do canal), 
 painel administrativo, o selo **BOT** no cliente e o **autocompletar de comandos**
 no compositor (o bot anuncia os comandos no `identify`).
 
-## Sala fechada para `@all`
+## Sala fechada, senha e grupo: o bot entra
 
-Sala privada funciona sem caso especial: o bot é barrado como qualquer pessoa,
-mas a exceção `conta:<idDoBot>` o libera — tanto para ler/escrever (`acessar`,
-`conversar`) quanto para entrar na voz. Duas liberações independentes:
+O bot **não é limitado pelas regras das salas**. Ele tem o mesmo passe do Dono:
+`@all: negar`, exceção `conta:<idDoBot>` negando, sala que herda as permissões do
+grupo, sala com senha — tudo isso vale para as pessoas, e não para ele.
 
-1. no **painel**, o canal/sala na lista do bot (senão ele nem sabe que existe);
-2. na **sala**, a exceção da conta do bot (senão o servidor recusa).
+A regra é uma só: **quem limita o bot é o token**, isto é, a lista de canais que
+o painel deu a ele. O servidor filtra por ela a cada evento (só canal com
+`escutar` vira `message.created`; ação só em canal com `falar`; `voz.entrar` só
+em sala da lista), e a lista vale **na hora**, inclusive para quem já está
+conectado: tirar a sala de `canaisVoz` tira o bot da voz no mesmo instante
+(`voice.left { code, motivo: "acesso" }`, com o `peer.left` correspondente para
+quem ficou), tirar o canal de texto para de entregar mensagem, e tirar uma
+intent derruba a conexão com `4003`.
 
-A conferência é **a cada evento e a cada entrada na voz**, não só na conexão:
-tirar a exceção — ou fechar `@all` de novo — vale na hora. O bot para de receber
-`message.created`/`mention` daquele canal e a próxima `voz.entrar` responde
-`error` com “O bot não tem acesso a esta sala”.
+Por que assim: sem isso, toda sala com `@all: negar` precisaria de uma linha
+`conta:<idDoBot>` — e esquecê-la fazia o bot “sumir” só naquela sala, sem nada
+no painel explicando o motivo. O preço é que **exceção de sala não serve para
+podar bot**: para isso, edite a lista no painel.
+
+A implementação é `perfil.bot` em `podeNaSala` (o mesmo atalho de `dono` e
+`administrador`), e a senha é ignorada para socket de bot — ele não tem como
+digitar uma. O perfil sintético (`{ id, usuario, exibicao, bot: true, … }`)
+continua aparecendo normalmente em `sala:pessoas`, menções e `autorVoz`.
 
 ## O contrato publicado (para o SDK não sair de sincronia)
 
@@ -139,7 +150,11 @@ e `canaisVoz: ["*"]` liberam **todos** os canais daquele tipo. Regras:
 - `escutar`/`falar` do curinga são os do próprio item (dá para “ouvir tudo e não
   falar em nada”);
 - na descoberta, `canais.texto` lista os canais que existem **agora** e mantém o
-  `*` no fim — é ele que cobre o que ainda não existe.
+  `*` no fim — é ele que cobre o que ainda não existe;
+- para a **voz**, a regra do outro lado é a mesma: `*` quer dizer “qualquer
+  sala”, então um código fora da lista continua valendo e quem confere é o
+  servidor, na hora de entrar. Vale a pena implementar assim no seu bot: a
+  descoberta é a foto da conexão, e uma sala criada depois **não está nela**.
 
 ### Ações (fase 4)
 
