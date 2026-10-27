@@ -1,5 +1,6 @@
 // Migrações do painel, em tabelas e controle próprios (admin_*), separadas do
 // chat. Mesma regra: as publicadas não mudam; uma nova vai no fim.
+import { migracaoEnglishLevels } from "./migration-english-levels.js";
 import { migracaoEnglishSchema } from "./migration-english.js";
 
 export const migracoes = {
@@ -37,3 +38,5 @@ export const migracoes = {
 };
 
 migracoes["002_english_schema"] = migracaoEnglishSchema;
+
+migracoes["003_english_levels"] = migracaoEnglishLevels;

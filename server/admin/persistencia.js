@@ -10,7 +10,8 @@ import { migracoes } from "./migracoes.js";
 const paraLinha = (e) => ({
   id: e.id,
   at: e.quando,
-  level: e.nivel,
+  level:
+    e.nivel === "aviso" ? "warning" : e.nivel === "erro" ? "error" : "info",
   source: e.origem,
   message: e.mensagem,
   data:
@@ -19,7 +20,8 @@ const paraLinha = (e) => ({
 const doEvento = (l) => ({
   id: Number(l.id),
   quando: Number(l.at),
-  nivel: l.level,
+  nivel:
+    l.level === "warning" ? "aviso" : l.level === "error" ? "erro" : "info",
   origem: l.source,
   mensagem: l.message,
   dados: l.data === null ? null : JSON.parse(l.data),
