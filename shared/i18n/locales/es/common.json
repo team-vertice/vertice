@@ -117,7 +117,9 @@
     "messagesDetail": "avisa cuando alguien de la llamada escribe o te menciona (@)",
     "sound": "Sonido",
     "soundDetail": "reproduce un sonido junto con el aviso",
-    "localOnly": "Solo en esta máquina; nadie más se ve afectado."
+    "localOnly": "Solo en esta máquina; nadie más se ve afectado.",
+    "mentioned": "{{autor}} te mencionó",
+    "sentFile": "envió un archivo"
   },
   "rooms": {
     "brand": {
@@ -257,5 +259,195 @@
     "medium": "conexión media",
     "bad": "conexión mala",
     "detail": "{{quality}} — {{ms}} ms hasta el servidor"
+  },
+  "app": {
+    "welcomeEyebrow": "sala de voz",
+    "welcomeTitle": "Encuentra tu ritmo.",
+    "welcomeDescription": "Entra por código. El audio y la pantalla quedan bajo tu control.",
+    "chooseRoomTitle": "Elige una sala para empezar.",
+    "chooseRoomDescription": "Crea una nueva o entra con un código en la barra lateral.",
+    "listenTitle": "Un espacio para escuchar.",
+    "listenDescription": "Al compartir la pantalla eliges la fuente y si el audio del sistema va contigo."
+  },
+  "call": {
+    "top": {
+      "noRoom": "Ninguna sala",
+      "textRoomInVoice": "sala de texto · en voz en {{sala}}",
+      "textRoom": "sala de texto · lectura y escritura",
+      "voiceRoomInVoice": "sala de voz · en voz en {{sala}}",
+      "voiceRoomReading": "sala de voz · leyendo sin entrar",
+      "voiceRoomActive": "sala de voz activa",
+      "chooseRoom": "elige una sala en la barra lateral",
+      "webrtc": "WebRTC protegido",
+      "copyCode": "Copiar código de la sala",
+      "code": "código",
+      "codeCopied": "Código copiado.",
+      "copyInvite": "Copiar invitación",
+      "inviteCopied": "Invitación copiada.",
+      "copyFailed": "No pude copiar; el navegador bloqueó el portapapeles."
+    },
+    "status": {
+      "connecting": "Conectando...",
+      "connected": "Listo para conversar",
+      "reconnecting": "Reconectando...",
+      "offline": "Sin conexión con el servidor"
+    },
+    "controls": {
+      "allMuted": "todo silenciado",
+      "micOff": "micrófono apagado",
+      "micOn": "micrófono abierto",
+      "soundEffects": "Efectos de sonido",
+      "unmuteMic": "Encender micrófono",
+      "muteMic": "Apagar micrófono",
+      "undeafen": "Volver a escuchar",
+      "deafen": "Silenciar todo",
+      "audioSettings": "Ajustes de audio",
+      "stopSharing": "Dejar de compartir",
+      "shareScreen": "Compartir pantalla y audio del sistema",
+      "leave": "Salir de la sala",
+      "hangUp": "Colgar"
+    },
+    "stage": {
+      "liveNow": "en vivo ahora",
+      "onePerson": "persona en la sala",
+      "manyPeople": "personas en la sala",
+      "viewMode": "Modo de visualización",
+      "grid": "Cuadrícula de participantes",
+      "highlight": "Destacar la transmisión",
+      "broadcastOnly": "Solo la transmisión",
+      "callEveryone": "Llamar la atención de todos",
+      "callEveryoneShort": "llamar a todos",
+      "live": "en vivo",
+      "you": "{{nome}} (tú)",
+      "guest": "invitado",
+      "mutedByYou": "silenciado por ti",
+      "volumeAt": "voz al {{percent}}%",
+      "volumeOf": "Volumen de {{nome}}",
+      "callAttention": "Llamar la atención de {{nome}}",
+      "bot": "Bot",
+      "participant": "participante"
+    },
+    "video": {
+      "sharing": "{{nome}} está compartiendo",
+      "volume": "Volumen de esta transmisión",
+      "fullscreen": "Pantalla completa"
+    },
+    "preview": {
+      "readingWithoutJoining": "leyendo sin entrar",
+      "onePerson": "persona en la sala",
+      "manyPeople": "personas en la sala",
+      "live": "en vivo",
+      "continuesInVoice": "Sigues en voz en {{sala}}. El chat de {{salaLida}} está en la barra lateral.",
+      "reading": "Estás leyendo {{sala}} sin entrar. El chat está en la barra lateral.",
+      "deafened": "sordo",
+      "muted": "silenciado",
+      "sharing": "transmitiendo",
+      "empty": "Sala vacía — no hay nadie aquí ahora. El chat sigue abierto al lado."
+    },
+    "bot": {
+      "openActions": "Abrir las acciones de {{nome}}",
+      "actions": "Acciones de {{nome}}"
+    },
+    "screenshare": {
+      "previewAria": "Vista previa de lo que estás compartiendo",
+      "paused": "vista previa en pausa — sigues compartiendo",
+      "youAreSharing": "estás compartiendo"
+    }
+  },
+  "chat": {
+    "fab": {
+      "open": "Abrir chat",
+      "close": "Cerrar chat",
+      "hint": "Haz clic para abrir el chat; arrastra para cambiarlo de lado"
+    },
+    "youtube": {
+      "videoTitle": "Vídeo de YouTube",
+      "play": "Reproducir vídeo de YouTube"
+    },
+    "people": {
+      "online": "en línea",
+      "offline": "desconectado",
+      "guest": "invitado",
+      "bot": "Bot",
+      "groupOnline": "En línea",
+      "groupOffline": "Desconectados",
+      "loading": "Buscando quién puede ver este canal…",
+      "empty": "Nadie puede ver este canal.",
+      "drawerTitle": "Quién puede ver",
+      "drawerAria": "Quién puede ver este canal",
+      "closeTitle": "Cerrar la lista",
+      "closeAria": "Cerrar la lista de quién puede ver el canal"
+    },
+    "drawer": {
+      "aria": "Chat de la sala",
+      "messages": "Mensajes",
+      "pinned": "Fijados",
+      "users": "Usuarios",
+      "back": "Volver a la ventana de la app",
+      "detach": "Abrir el chat en una ventana separada",
+      "close": "Cerrar chat",
+      "outside": "Estás fuera de la llamada de <b>{{sala}}</b>.",
+      "join": "Entrar en la sala",
+      "drop": "Suelta para enviar",
+      "blocked": "No pude abrir la ventana del chat (¿el navegador la bloqueó?).",
+      "windowTitle": "Chat — Vértice"
+    },
+    "list": {
+      "loading": "cargando…",
+      "older": "mensajes anteriores",
+      "empty": "Aquí no hay nada aún. ¡Di hola!",
+      "pinnedEmpty": "Nada fijado. Fija un mensaje con el alfiler — los fijados no caducan."
+    },
+    "item": {
+      "openImage": "Abrir {{nome}}",
+      "deleted": "Mensaje eliminado",
+      "bot": "Bot",
+      "delete": "Eliminar mensaje",
+      "deleteConfirm": "¿Eliminar este mensaje para todos en la sala?",
+      "unpin": "Desfijar",
+      "pin": "Fijar",
+      "voice": "mensaje de voz",
+      "pinnedBy": "fijado por {{nome}}"
+    },
+    "text": {
+      "code": "código",
+      "copied": "copiado",
+      "copy": "copiar"
+    },
+    "textRoom": {
+      "aria": "Sala de texto {{nome}}",
+      "subtitle": "sala de texto",
+      "close": "Cerrar la sala de texto",
+      "messages": "Mensajes",
+      "pinned": "Fijados",
+      "seeChannel": "Quién puede ver este canal",
+      "drop": "Suelta para enviar"
+    },
+    "viewer": {
+      "aria": "Imagen: {{nome}}",
+      "counter": "{{atual}} de {{total}}",
+      "download": "Descargar",
+      "close": "Cerrar imagen",
+      "previous": "Imagen anterior",
+      "next": "Imagen siguiente"
+    },
+    "errors": {
+      "offline": "Sin conexión con el servidor.",
+      "upload": "No pude enviar el archivo.",
+      "connectionLost": "La conexión se cayó durante el envío."
+    },
+    "composer": {
+      "micError": "No pude abrir el micrófono para grabar.",
+      "blocked": "No puedes enviar mensajes en esta sala.",
+      "cancel": "Cancelar",
+      "sendVoice": "Enviar voz",
+      "attach": "Adjuntar archivo",
+      "mentionAria": "Mencionar a alguien",
+      "commandsAria": "Comandos de los bots",
+      "placeholder": "Mensaje — acepta markdown y ```código```",
+      "aria": "Mensaje",
+      "send": "Enviar",
+      "recordVoice": "Grabar mensaje de voz"
+    }
   }
 }

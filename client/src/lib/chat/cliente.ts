@@ -1,6 +1,7 @@
 // O chat do lado do cliente: fala o protocolo `chat:*` pelo canal de
 // sinalização que já existe e sobe arquivos por HTTP. Depende só da interface
 // do canal — não do runtime, nem do WebRTC, nem do áudio.
+import { i18n } from "@/i18n";
 import { avisarMencao, avisarSeNecessario } from "@/lib/notificacoes/avisar";
 import { useChamada } from "@/stores/chamada";
 import { useChat } from "@/stores/chat";
@@ -251,7 +252,7 @@ export function enviarArquivo(
   chat.adicionarPendente(idLocal, nome);
   const atual = ligacao;
   if (!atual?.canal.token) {
-    chat.falhar(idLocal, "Sem conexão com o servidor.");
+    chat.falhar(idLocal, i18n.t("chat.errors.offline"));
     return Promise.resolve();
   }
   return new Promise((resolve) => {
@@ -268,7 +269,7 @@ export function enviarArquivo(
     };
     pedido.onload = () => {
       if (pedido.status !== 201) {
-        let motivo = "Não consegui enviar o arquivo.";
+        let motivo = i18n.t("chat.errors.upload");
         try {
           motivo = JSON.parse(pedido.responseText).erro ?? motivo;
         } catch {
@@ -280,7 +281,9 @@ export function enviarArquivo(
       resolve();
     };
     pedido.onerror = () => {
-      useChat.getState().falhar(idLocal, "A conexão caiu durante o envio.");
+      useChat
+        .getState()
+        .falhar(idLocal, i18n.t("chat.errors.connectionLost"));
       resolve();
     };
     pedido.send(arquivo);

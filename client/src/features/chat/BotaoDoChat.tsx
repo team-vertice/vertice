@@ -1,4 +1,5 @@
 import "./BotaoDoChat.css";
+import { useTranslation } from "react-i18next";
 import { Icone } from "@/components/Icone";
 import { fecharChat } from "@/lib/chat/cliente";
 import { useChat } from "@/stores/chat";
@@ -12,6 +13,7 @@ import { useArrasteDoBotao } from "./useArrasteDoBotao";
  * destaca numa janela própria, aberta onde o botão foi solto.
  */
 export function BotaoDoChat() {
+  const { t } = useTranslation();
   const aberto = useChat((estado) => estado.aberto);
   const naoLidas = useChat((estado) => estado.naoLidas);
   const lado = useChat((estado) => estado.lado);
@@ -37,9 +39,9 @@ export function BotaoDoChat() {
       type="button"
       className={`chat-fab lado-${lado}${aberto ? " is-open" : ""}${arraste.arrastando ? " is-dragging" : ""}`}
       style={estilo}
-      aria-label={aberto ? "Fechar chat" : "Abrir chat"}
+      aria-label={aberto ? t("chat.fab.close") : t("chat.fab.open")}
       aria-pressed={aberto}
-      title="Clique para abrir o chat; arraste para mudar de lado"
+      title={t("chat.fab.hint")}
       data-testid="botao-chat"
       {...arraste.manipuladores}
       onClick={() => {

@@ -117,7 +117,9 @@
     "messagesDetail": "notifies when someone in the call writes or mentions you (@)",
     "sound": "Sound",
     "soundDetail": "plays a sound with the notification",
-    "localOnly": "Only on this machine; nobody else is affected."
+    "localOnly": "Only on this machine; nobody else is affected.",
+    "mentioned": "{{autor}} mentioned you",
+    "sentFile": "sent a file"
   },
   "rooms": {
     "brand": {
@@ -257,5 +259,195 @@
     "medium": "fair connection",
     "bad": "poor connection",
     "detail": "{{quality}} — {{ms}} ms to the server"
+  },
+  "app": {
+    "welcomeEyebrow": "voice room",
+    "welcomeTitle": "Find your rhythm.",
+    "welcomeDescription": "Join by code. Audio and screen stay under your control.",
+    "chooseRoomTitle": "Choose a room to get started.",
+    "chooseRoomDescription": "Create a new one or join with a code in the sidebar.",
+    "listenTitle": "A place to listen.",
+    "listenDescription": "When you share your screen, you choose the source and whether system audio comes along."
+  },
+  "call": {
+    "top": {
+      "noRoom": "No room",
+      "textRoomInVoice": "text room · in voice in {{sala}}",
+      "textRoom": "text room · reading and writing",
+      "voiceRoomInVoice": "voice room · in voice in {{sala}}",
+      "voiceRoomReading": "voice room · reading without joining",
+      "voiceRoomActive": "active voice room",
+      "chooseRoom": "choose a room in the sidebar",
+      "webrtc": "WebRTC protected",
+      "copyCode": "Copy room code",
+      "code": "code",
+      "codeCopied": "Code copied.",
+      "copyInvite": "Copy invite",
+      "inviteCopied": "Invite copied.",
+      "copyFailed": "Couldn't copy; the browser blocked the clipboard."
+    },
+    "status": {
+      "connecting": "Connecting...",
+      "connected": "Ready to talk",
+      "reconnecting": "Reconnecting...",
+      "offline": "No connection to the server"
+    },
+    "controls": {
+      "allMuted": "everything muted",
+      "micOff": "microphone off",
+      "micOn": "microphone on",
+      "soundEffects": "Sound effects",
+      "unmuteMic": "Turn microphone on",
+      "muteMic": "Turn microphone off",
+      "undeafen": "Listen again",
+      "deafen": "Mute everything",
+      "audioSettings": "Audio settings",
+      "stopSharing": "Stop sharing",
+      "shareScreen": "Share screen and system audio",
+      "leave": "Leave room",
+      "hangUp": "Hang up"
+    },
+    "stage": {
+      "liveNow": "live now",
+      "onePerson": "person in the room",
+      "manyPeople": "people in the room",
+      "viewMode": "View mode",
+      "grid": "Participant grid",
+      "highlight": "Highlight the stream",
+      "broadcastOnly": "Stream only",
+      "callEveryone": "Get everyone's attention",
+      "callEveryoneShort": "call everyone",
+      "live": "live",
+      "you": "{{nome}} (you)",
+      "guest": "guest",
+      "mutedByYou": "muted by you",
+      "volumeAt": "voice at {{percent}}%",
+      "volumeOf": "Volume for {{nome}}",
+      "callAttention": "Get {{nome}}'s attention",
+      "bot": "Bot",
+      "participant": "participant"
+    },
+    "video": {
+      "sharing": "{{nome}} is sharing",
+      "volume": "Volume for this stream",
+      "fullscreen": "Fullscreen"
+    },
+    "preview": {
+      "readingWithoutJoining": "reading without joining",
+      "onePerson": "person in the room",
+      "manyPeople": "people in the room",
+      "live": "live",
+      "continuesInVoice": "You're still in voice in {{sala}}. The chat for {{salaLida}} is in the sidebar.",
+      "reading": "You're reading {{sala}} without joining. The chat is in the sidebar.",
+      "deafened": "deafened",
+      "muted": "muted",
+      "sharing": "sharing",
+      "empty": "Empty room — nobody here right now. The chat stays open on the side."
+    },
+    "bot": {
+      "openActions": "Open the actions for {{nome}}",
+      "actions": "Actions for {{nome}}"
+    },
+    "screenshare": {
+      "previewAria": "Preview of what you're sharing",
+      "paused": "preview paused — you're still sharing",
+      "youAreSharing": "you are sharing"
+    }
+  },
+  "chat": {
+    "fab": {
+      "open": "Open chat",
+      "close": "Close chat",
+      "hint": "Click to open the chat; drag to move it to another side"
+    },
+    "youtube": {
+      "videoTitle": "YouTube video",
+      "play": "Play YouTube video"
+    },
+    "people": {
+      "online": "online",
+      "offline": "offline",
+      "guest": "guest",
+      "bot": "Bot",
+      "groupOnline": "Online",
+      "groupOffline": "Offline",
+      "loading": "Looking for who can see this channel…",
+      "empty": "Nobody can see this channel.",
+      "drawerTitle": "Who can see",
+      "drawerAria": "Who can see this channel",
+      "closeTitle": "Close the list",
+      "closeAria": "Close the list of who can see the channel"
+    },
+    "drawer": {
+      "aria": "Room chat",
+      "messages": "Messages",
+      "pinned": "Pinned",
+      "users": "Users",
+      "back": "Back to the app window",
+      "detach": "Open the chat in a separate window",
+      "close": "Close chat",
+      "outside": "You're outside the call in <b>{{sala}}</b>.",
+      "join": "Join the room",
+      "drop": "Drop to send",
+      "blocked": "Couldn't open the chat window (did the browser block it?).",
+      "windowTitle": "Chat — Vértice"
+    },
+    "list": {
+      "loading": "loading…",
+      "older": "older messages",
+      "empty": "Nothing here yet. Say hi!",
+      "pinnedEmpty": "Nothing pinned. Pin a message with the pin — pinned messages don't expire."
+    },
+    "item": {
+      "openImage": "Open {{nome}}",
+      "deleted": "Message deleted",
+      "bot": "Bot",
+      "delete": "Delete message",
+      "deleteConfirm": "Delete this message for everyone in the room?",
+      "unpin": "Unpin",
+      "pin": "Pin",
+      "voice": "voice message",
+      "pinnedBy": "pinned by {{nome}}"
+    },
+    "text": {
+      "code": "code",
+      "copied": "copied",
+      "copy": "copy"
+    },
+    "textRoom": {
+      "aria": "Text room {{nome}}",
+      "subtitle": "text room",
+      "close": "Close the text room",
+      "messages": "Messages",
+      "pinned": "Pinned",
+      "seeChannel": "Who can see this channel",
+      "drop": "Drop to send"
+    },
+    "viewer": {
+      "aria": "Image: {{nome}}",
+      "counter": "{{atual}} of {{total}}",
+      "download": "Download",
+      "close": "Close image",
+      "previous": "Previous image",
+      "next": "Next image"
+    },
+    "errors": {
+      "offline": "No connection to the server.",
+      "upload": "Couldn't send the file.",
+      "connectionLost": "The connection dropped while sending."
+    },
+    "composer": {
+      "micError": "Couldn't open the microphone to record.",
+      "blocked": "You can't send messages in this room.",
+      "cancel": "Cancel",
+      "sendVoice": "Send voice",
+      "attach": "Attach file",
+      "mentionAria": "Mention someone",
+      "commandsAria": "Bot commands",
+      "placeholder": "Message — supports markdown and ```code```",
+      "aria": "Message",
+      "send": "Send",
+      "recordVoice": "Record voice message"
+    }
   }
 }

@@ -1,5 +1,6 @@
 // Junta a regra (quando avisar) com a entrega (como avisar). No app instalado a
 // notificação é a própria do Vértice; no navegador, a do sistema, se permitida.
+import { i18n } from "@/i18n";
 import { tocarAviso } from "@/lib/audio/avisos";
 import { obterPonte } from "@/lib/desktop/ponte";
 import { useAudio } from "@/stores/audio";
@@ -74,8 +75,10 @@ export function avisarSeNecessario(mensagem: MensagemDoChat): void {
   const menciona = Boolean(
     mensagem.texto && mencionaAlgum(mensagem.texto, [nome, meuHandle]),
   );
-  const titulo = menciona ? `${mensagem.autor} mencionou você` : mensagem.autor;
-  entregar(titulo, mensagem.texto ?? "enviou um arquivo", sala);
+  const titulo = menciona
+    ? i18n.t("notifications.mentioned", { autor: mensagem.autor })
+    : mensagem.autor;
+  entregar(titulo, mensagem.texto ?? i18n.t("notifications.sentFile"), sala);
 }
 
 /**
@@ -85,7 +88,7 @@ export function avisarSeNecessario(mensagem: MensagemDoChat): void {
  */
 export function avisarMencao({ de, sala, texto }: MencaoRecebida): void {
   if (!useAudio.getState().notificacoes) return;
-  entregar(`${de} mencionou você`, texto, sala);
+  entregar(i18n.t("notifications.mentioned", { autor: de }), texto, sala);
 }
 
 /** Pede a permissão do navegador uma vez (só funciona dentro de um clique). */

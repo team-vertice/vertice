@@ -1,5 +1,6 @@
 import "./EmbedDoYoutube.css";
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 
 /**
  * Vídeo do YouTube no chat. Começa como miniatura com play: um iframe por link
@@ -9,13 +10,14 @@ import { useState } from "react";
  * domínio é o "nocookie", que não grava cookie de rastreio antes do play.
  */
 export function EmbedDoYoutube({ id }: { id: string }) {
+  const { t } = useTranslation();
   const [tocando, setTocando] = useState(false);
   if (tocando)
     return (
       <div className="chat-embed chat-embed-video">
         <iframe
           src={`https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0`}
-          title="Vídeo do YouTube"
+          title={t("chat.youtube.videoTitle")}
           allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
           allowFullScreen
           referrerPolicy="strict-origin-when-cross-origin"
@@ -27,7 +29,7 @@ export function EmbedDoYoutube({ id }: { id: string }) {
     <button
       type="button"
       className="chat-embed chat-embed-video chat-embed-capa"
-      aria-label="Tocar vídeo do YouTube"
+      aria-label={t("chat.youtube.play")}
       data-testid={`capa-youtube-${id}`}
       onClick={() => setTocando(true)}
     >

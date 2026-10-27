@@ -1,5 +1,6 @@
 import "./PreviaLocal.css";
 import { useEffect, useRef } from "react";
+import { useTranslation } from "react-i18next";
 import { useJanelaEmFoco } from "@/hooks/useJanelaEmFoco";
 import { fluxoDaMinhaTela } from "@/lib/runtime";
 import { useTransmissao } from "@/stores/transmissao";
@@ -15,6 +16,7 @@ import { useTransmissao } from "@/stores/transmissao";
  * Sempre sem som: é o áudio que você mesmo está mandando.
  */
 export function PreviaLocal() {
+  const { t } = useTranslation();
   const compartilhando = useTransmissao((estado) => estado.compartilhando);
   const emFoco = useJanelaEmFoco();
   const video = useRef<HTMLVideoElement>(null);
@@ -41,16 +43,18 @@ export function PreviaLocal() {
     <article
       className="remote-media-card is-previa"
       data-testid="previa-local"
-      aria-label="Prévia do que você está compartilhando"
+      aria-label={t("call.screenshare.previewAria")}
     >
       <video ref={video} autoPlay playsInline muted />
       {!emFoco && (
         <p className="previa-pausada" data-testid="previa-pausada">
-          prévia pausada — você continua compartilhando
+          {t("call.screenshare.paused")}
         </p>
       )}
       <div className="media-bar">
-        <span className="media-name">você está compartilhando</span>
+        <span className="media-name">
+          {t("call.screenshare.youAreSharing")}
+        </span>
       </div>
     </article>
   );

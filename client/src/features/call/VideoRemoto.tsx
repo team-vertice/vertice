@@ -1,5 +1,6 @@
 import "./VideoRemoto.css";
 import { useEffect, useRef } from "react";
+import { useTranslation } from "react-i18next";
 import { fluxoDaTransmissaoDe } from "@/lib/runtime";
 
 interface Props {
@@ -11,6 +12,7 @@ interface Props {
 /** O <video> é montado uma vez por participante e só troca de fluxo quando ele
  *  muda — recriar o elemento a cada render era o que fazia a imagem piscar. */
 export function VideoRemoto({ peerId, nome, aoAbrirVolume }: Props) {
+  const { t } = useTranslation();
   const cartao = useRef<HTMLElement>(null);
   const video = useRef<HTMLVideoElement>(null);
 
@@ -55,13 +57,15 @@ export function VideoRemoto({ peerId, nome, aoAbrirVolume }: Props) {
         onDoubleClick={() => void alternarTelaCheia()}
       />
       <div className="media-bar">
-        <span className="media-name">{nome} está compartilhando</span>
+        <span className="media-name">
+          {t("call.video.sharing", { nome })}
+        </span>
         <span className="media-actions">
           <button
             type="button"
             className="media-button"
-            title="Volume desta transmissão"
-            aria-label="Volume desta transmissão"
+            title={t("call.video.volume")}
+            aria-label={t("call.video.volume")}
             data-testid={`volume-${peerId}`}
             onClick={(evento) => {
               evento.stopPropagation();
@@ -73,8 +77,8 @@ export function VideoRemoto({ peerId, nome, aoAbrirVolume }: Props) {
           <button
             type="button"
             className="media-button"
-            title="Tela cheia"
-            aria-label="Tela cheia"
+            title={t("call.video.fullscreen")}
+            aria-label={t("call.video.fullscreen")}
             data-testid={`tela-cheia-${peerId}`}
             onClick={() => void alternarTelaCheia()}
           >

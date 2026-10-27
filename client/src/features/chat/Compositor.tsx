@@ -1,5 +1,6 @@
 import "./Compositor.css";
 import { useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Icone } from "@/components/Icone";
 import { abrirMicrofone } from "@/lib/audio/gravacaoDoMicrofone";
 import { enviarArquivo, enviarTexto } from "@/lib/chat/cliente";
@@ -28,6 +29,7 @@ import {
 const extensaoDe = (mime: string) => (mime.includes("ogg") ? "ogg" : "webm");
 
 export function Compositor() {
+  const { t } = useTranslation();
   const [texto, setTexto] = useState("");
   // Onde o cursor está: é o que decide se `@` está sendo digitado agora.
   const [caret, setCaret] = useState(0);
@@ -156,7 +158,7 @@ export function Compositor() {
       emCurso.current = gravacao;
       setGravando(gravacao);
     } catch {
-      setErro("Não consegui abrir o microfone para gravar.");
+      setErro(t("chat.composer.micError"));
     }
   }
 
@@ -175,7 +177,7 @@ export function Compositor() {
   if (!podeConversar)
     return (
       <p className="chat-composer-bloqueado" data-testid="chat-bloqueado">
-        Você não pode enviar mensagens nesta sala.
+        {t("chat.composer.blocked")}
       </p>
     );
 
@@ -187,7 +189,7 @@ export function Compositor() {
           {Math.floor(segundos / 60)}:{String(segundos % 60).padStart(2, "0")}
         </span>
         <button type="button" className="chat-ghost" onClick={() => void terminar(false)}>
-          Cancelar
+          {t("chat.composer.cancel")}
         </button>
         <button
           type="button"
@@ -195,7 +197,7 @@ export function Compositor() {
           data-testid="enviar-gravacao"
           onClick={() => void terminar(true)}
         >
-          Enviar voz
+          {t("chat.composer.sendVoice")}
         </button>
       </div>
     );
@@ -217,8 +219,8 @@ export function Compositor() {
       <button
         type="button"
         className="chat-icon-button"
-        title="Anexar arquivo"
-        aria-label="Anexar arquivo"
+        title={t("chat.composer.attach")}
+        aria-label={t("chat.composer.attach")}
         onClick={() => seletor.current?.click()}
       >
         <Icone nome="clipe" tamanho={18} />
@@ -229,7 +231,7 @@ export function Compositor() {
             id="mencoes-do-chat"
             className="chat-mencoes"
             role="listbox"
-            aria-label="Mencionar alguém"
+            aria-label={t("chat.composer.mentionAria")}
             data-testid="mencoes"
           >
             {sugestoes.map((sugestao, posicaoAtual) => (
@@ -260,7 +262,7 @@ export function Compositor() {
             id="comandos-do-chat"
             className="chat-mencoes chat-mencoes--comandos"
             role="listbox"
-            aria-label="Comandos dos bots"
+            aria-label={t("chat.composer.commandsAria")}
             data-testid="comandos"
           >
             {sugestoesDeComando.map((sugestao, posicaoAtual) => (
@@ -290,8 +292,8 @@ export function Compositor() {
         value={texto}
         rows={1}
         maxLength={4000}
-        placeholder="Mensagem — aceita markdown e ```código```"
-        aria-label="Mensagem"
+        placeholder={t("chat.composer.placeholder")}
+        aria-label={t("chat.composer.aria")}
         aria-autocomplete="list"
         aria-expanded={sugestoes.length > 0}
         aria-controls={sugestoes.length > 0 ? "mencoes-do-chat" : undefined}
@@ -348,8 +350,8 @@ export function Compositor() {
         <button
           type="button"
           className="chat-icon-button is-primary"
-          title="Enviar"
-          aria-label="Enviar"
+          title={t("chat.composer.send")}
+          aria-label={t("chat.composer.send")}
           data-testid="enviar-mensagem"
           onClick={mandar}
         >
@@ -359,8 +361,8 @@ export function Compositor() {
         <button
           type="button"
           className="chat-icon-button"
-          title="Gravar mensagem de voz"
-          aria-label="Gravar mensagem de voz"
+          title={t("chat.composer.recordVoice")}
+          aria-label={t("chat.composer.recordVoice")}
           data-testid="gravar-voz"
           onClick={() => void gravar()}
         >

@@ -1,17 +1,17 @@
 import "./ListaDePessoas.css";
 import { useEffect } from "react";
+import { useTranslation } from "react-i18next";
 import { EtiquetaDeCargo } from "@/features/cargos/EtiquetaDeCargo";
 import { iniciais } from "@/lib/formato";
 import { pedirPessoas } from "@/lib/salas/pessoas";
 import { quantasOnline, usePessoas } from "@/stores/pessoas";
-import type { CargoResumido } from "@/types/cargos";
 import type { PessoaDoCanal } from "@/types/signaling";
 
-/** Mesma etiqueta que a barra lateral mostra para o Dono. */
-const DONO: CargoResumido = { nome: "Dono", cor: "#f0c674" };
-
 function Pessoa({ code, pessoa }: { code: string; pessoa: PessoaDoCanal }) {
-  const estado = pessoa.online ? "online" : "offline";
+  const { t } = useTranslation();
+  const estado = pessoa.online
+    ? t("chat.people.online")
+    : t("chat.people.offline");
   // O nick é o nome que aparece no chat (e o que se digita depois do `@`). O
   // login fica ao lado, pequeno, quando é diferente.
   const nome = pessoa.exibicao ?? pessoa.usuario;
@@ -29,13 +29,20 @@ function Pessoa({ code, pessoa }: { code: string; pessoa: PessoaDoCanal }) {
         {pessoa.exibicao && pessoa.exibicao !== pessoa.usuario && (
           <small className="people-login">@{pessoa.usuario}</small>
         )}
-        {pessoa.visitante && <small> visitante</small>}
+        {pessoa.visitante && <small> {t("chat.people.guest")}</small>}
         {pessoa.bot && (
-          <small className="people-bot" title="Bot">
+          <small className="people-bot" title={t("chat.people.bot")}>
             BOT
           </small>
         )}
-        <EtiquetaDeCargo cargo={pessoa.dono ? DONO : (pessoa.cargo ?? null)} pequena />
+        <EtiquetaDeCargo
+          cargo={
+            pessoa.dono
+              ? { nome: t("auth.account.owner"), cor: "#f0c674" }
+              : (pessoa.cargo ?? null)
+          }
+          pequena
+        />
       </span>
       <span className="people-state" data-online={pessoa.online}>
         <i className="people-dot" aria-hidden="true" />
@@ -79,6 +86,7 @@ function Grupo({
  * ficou offline), então a lista se atualiza sozinha.
  */
 export function ListaDePessoas({ code }: { code: string }) {
+  const { t } = useTranslation();
   const pessoas = usePessoas((estado) => estado.listas[code]);
   const carregando = usePessoas((estado) => estado.carregando[code]);
   const erro = usePessoas((estado) => estado.erro[code]);
@@ -98,11 +106,13 @@ export function ListaDePessoas({ code }: { code: string }) {
       )}
       {!lista.length && (
         <p className="people-empty" role="status">
-          {carregando ? "Procurando quem enxerga este canal…" : "Ninguém enxerga este canal."}
+          {carregando
+            ? t("chat.people.loading")
+            : t("chat.people.empty")}
         </p>
       )}
-      <Grupo code={code} titulo="Online" pessoas={online} />
-      <Grupo code={code} titulo="Offline" pessoas={offline} />
+      <Grupo code={code} titulo={t("chat.people.groupOnline")} pessoas={online} />
+      <Grupo code={code} titulo={t("chat.people.groupOffline")} pessoas={offline} />
     </div>
   );
 }

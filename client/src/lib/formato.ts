@@ -1,3 +1,8 @@
+import { i18n } from "@/i18n";
+
+/** Idioma atual para números, datas e horas. */
+const idioma = () => i18n.resolvedLanguage ?? i18n.language ?? "pt";
+
 /** Iniciais para o avatar: primeira letra de cada palavra, no máximo duas. */
 export function iniciais(nome: string): string {
   return nome
@@ -17,17 +22,30 @@ export function formatarTamanho(bytes: number): string {
     valor /= 1024;
     indice += 1;
   }
-  const texto = indice === 0 || valor >= 10 ? String(Math.round(valor)) : valor.toFixed(1);
-  return `${texto.replace(".", ",")} ${unidades[indice]}`;
+  const texto =
+    indice === 0 || valor >= 10
+      ? new Intl.NumberFormat(idioma(), {
+          maximumFractionDigits: 0,
+        }).format(Math.round(valor))
+      : new Intl.NumberFormat(idioma(), {
+          minimumFractionDigits: 1,
+          maximumFractionDigits: 1,
+        }).format(valor);
+  return `${texto} ${unidades[indice]}`;
 }
-
-const doisDigitos = (n: number) => String(n).padStart(2, "0");
 
 /** Hora da mensagem; de outro dia, com a data na frente. */
 export function formatarHorario(momento: number, agora = Date.now()): string {
   const data = new Date(momento);
-  const hora = `${doisDigitos(data.getHours())}:${doisDigitos(data.getMinutes())}`;
-  return data.toDateString() === new Date(agora).toDateString()
-    ? hora
-    : `${doisDigitos(data.getDate())}/${doisDigitos(data.getMonth() + 1)} ${hora}`;
+  const hora = new Intl.DateTimeFormat(idioma(), {
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  }).format(data);
+  if (data.toDateString() === new Date(agora).toDateString()) return hora;
+  const dia = new Intl.DateTimeFormat(idioma(), {
+    day: "2-digit",
+    month: "2-digit",
+  }).format(data);
+  return `${dia} ${hora}`;
 }

@@ -1,6 +1,7 @@
 import "./VisualizadorDeImagem.css";
 import { useEffect, useMemo } from "react";
 import { createPortal } from "react-dom";
+import { useTranslation } from "react-i18next";
 import { Icone } from "@/components/Icone";
 import { urlDoArquivo } from "@/lib/chat/cliente";
 import { useChat } from "@/stores/chat";
@@ -13,6 +14,7 @@ import { IMAGEM } from "./tipos";
  * pelas imagens da conversa.
  */
 export function VisualizadorDeImagem({ documento }: { documento: Document }) {
+  const { t } = useTranslation();
   const aberta = useChat((estado) => estado.imagemAberta);
   const mensagens = useChat((estado) => estado.mensagens);
   const abrirImagem = useChat((estado) => estado.abrirImagem);
@@ -46,7 +48,7 @@ export function VisualizadorDeImagem({ documento }: { documento: Document }) {
     <div
       className="image-viewer"
       role="dialog"
-      aria-label={`Imagem: ${atual.arquivo.nome}`}
+      aria-label={t("chat.viewer.aria", { nome: atual.arquivo.nome })}
       data-testid="visualizador-de-imagem"
       onClick={(evento) => {
         if (evento.target === evento.currentTarget) abrirImagem(null);
@@ -57,15 +59,24 @@ export function VisualizadorDeImagem({ documento }: { documento: Document }) {
           {atual.arquivo.nome} <small>· {atual.autor}</small>
         </span>
         <span className="image-viewer-count">
-          {indice + 1} de {imagens.length}
+          {t("chat.viewer.counter", {
+            atual: indice + 1,
+            total: imagens.length,
+          })}
         </span>
-        <a className="chat-icon-button" href={url} download={atual.arquivo.nome} aria-label="Baixar" title="Baixar">
+        <a
+          className="chat-icon-button"
+          href={url}
+          download={atual.arquivo.nome}
+          aria-label={t("chat.viewer.download")}
+          title={t("chat.viewer.download")}
+        >
           <Icone nome="clipe" tamanho={18} />
         </a>
         <button
           type="button"
           className="chat-icon-button"
-          aria-label="Fechar imagem"
+          aria-label={t("chat.viewer.close")}
           data-testid="fechar-imagem"
           onClick={() => abrirImagem(null)}
         >
@@ -73,13 +84,23 @@ export function VisualizadorDeImagem({ documento }: { documento: Document }) {
         </button>
       </header>
       {indice > 0 && (
-        <button type="button" className="image-viewer-nav is-prev" aria-label="Imagem anterior" onClick={() => abrirImagem(imagens[indice - 1]!.id)}>
+        <button
+          type="button"
+          className="image-viewer-nav is-prev"
+          aria-label={t("chat.viewer.previous")}
+          onClick={() => abrirImagem(imagens[indice - 1]!.id)}
+        >
           ‹
         </button>
       )}
       <img className="image-viewer-img" src={url} alt={atual.arquivo.nome} />
       {indice < imagens.length - 1 && (
-        <button type="button" className="image-viewer-nav is-next" aria-label="Próxima imagem" onClick={() => abrirImagem(imagens[indice + 1]!.id)}>
+        <button
+          type="button"
+          className="image-viewer-nav is-next"
+          aria-label={t("chat.viewer.next")}
+          onClick={() => abrirImagem(imagens[indice + 1]!.id)}
+        >
           ›
         </button>
       )}

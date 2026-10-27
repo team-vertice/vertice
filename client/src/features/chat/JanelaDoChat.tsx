@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { useTranslation } from "react-i18next";
 import { useChat } from "@/stores/chat";
 import { GavetaDoChat } from "./GavetaDoChat";
 
@@ -18,6 +19,7 @@ export const abrirJanelaEm = (ponto: { x: number; y: number } | null) => {
  * o chat para dentro do app.
  */
 export function JanelaDoChat() {
+  const { t } = useTranslation();
   const [alvo, setAlvo] = useState<HTMLElement | null>(null);
   const janela = useRef<Window | null>(null);
   const destacado = useChat((estado) => estado.destacado);
@@ -38,13 +40,13 @@ export function JanelaDoChat() {
     const filha = window.open("", NOME_DA_JANELA, `popup,width=${largura},height=${altura}${posicao}`);
     if (!filha) {
       recolher();
-      definirAviso("Não consegui abrir a janela do chat (o navegador bloqueou?).");
+      definirAviso(t("chat.drawer.blocked"));
       return;
     }
 
     janela.current = filha;
     const documento = filha.document;
-    documento.title = "Chat — Vértice";
+    documento.title = t("chat.drawer.windowTitle");
     // Os estilos do app vão junto. `href` já vem absoluto, então a página em
     // branco acha os mesmos arquivos.
     documento.head.replaceChildren(

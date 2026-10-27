@@ -1,5 +1,6 @@
 import "./TextoDaMensagem.css";
 import { useMemo, useState, type ReactNode } from "react";
+import { useTranslation } from "react-i18next";
 import { colorir } from "@/lib/chat/destaque";
 import type { Bloco, Trecho } from "@/lib/chat/markdown";
 import { realcarMencoes } from "./mencoes";
@@ -75,12 +76,13 @@ const trechosDe = (trechos: Trecho[], destaques: DestaquesDeMencao) =>
   ));
 
 function BlocoDeCodigo({ linguagem, codigo }: { linguagem: string | null; codigo: string }) {
+  const { t } = useTranslation();
   const [copiado, setCopiado] = useState(false);
   const cores = useMemo(() => colorir(codigo, linguagem), [codigo, linguagem]);
   return (
     <div className="chat-code-block">
       <div className="chat-code-bar">
-        <span>{linguagem ?? "código"}</span>
+        <span>{linguagem ?? t("chat.text.code")}</span>
         <button
           type="button"
           className="chat-ghost"
@@ -91,7 +93,7 @@ function BlocoDeCodigo({ linguagem, codigo }: { linguagem: string | null; codigo
             });
           }}
         >
-          {copiado ? "copiado" : "copiar"}
+          {copiado ? t("chat.text.copied") : t("chat.text.copy")}
         </button>
       </div>
       <pre>

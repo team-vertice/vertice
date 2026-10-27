@@ -1,5 +1,6 @@
 import "./ItemDoChat.css";
 import { useMemo, useRef } from "react";
+import { useTranslation } from "react-i18next";
 import { Icone } from "@/components/Icone";
 import { apagar, fixar, urlDoArquivo } from "@/lib/chat/cliente";
 import { idDoYoutube } from "@/lib/chat/links";
@@ -27,6 +28,7 @@ function Midia({ tipo, url }: { tipo: "audio" | "video"; url: string }) {
 }
 
 function Anexo({ anexo, idDaMensagem }: { anexo: AnexoDoChat; idDaMensagem: string }) {
+  const { t } = useTranslation();
   const abrirImagem = useChat((estado) => estado.abrirImagem);
   const url = urlDoArquivo(anexo.url);
   if (IMAGEM.test(anexo.mime))
@@ -34,7 +36,7 @@ function Anexo({ anexo, idDaMensagem }: { anexo: AnexoDoChat; idDaMensagem: stri
       <button
         type="button"
         className="chat-image"
-        aria-label={`Abrir ${anexo.nome}`}
+        aria-label={t("chat.item.openImage", { nome: anexo.nome })}
         data-testid={`abrir-imagem-${idDaMensagem}`}
         onClick={() => abrirImagem(idDaMensagem)}
       >
@@ -56,6 +58,7 @@ function Anexo({ anexo, idDaMensagem }: { anexo: AnexoDoChat; idDaMensagem: stri
 const MAXIMO_DE_EMBEDS = 3;
 
 export function ItemDoChat({ mensagem }: { mensagem: MensagemDoChat | MensagemExcluidaDoChat }) {
+  const { t } = useTranslation();
   // O servidor é a autoridade; isto só evita mostrar o botão de excluir nas
   // mensagens de outra pessoa. A conta manda: o nick pode ter mudado desde
   // que a mensagem saiu.
@@ -93,7 +96,7 @@ export function ItemDoChat({ mensagem }: { mensagem: MensagemDoChat | MensagemEx
   if ("excluidaEm" in mensagem) {
     return (
       <article className="chat-item is-deleted" data-testid={`item-${mensagem.id}`}>
-        <p className="chat-deleted">Mensagem excluída</p>
+        <p className="chat-deleted">{t("chat.item.deleted")}</p>
       </article>
     );
   }
@@ -107,7 +110,11 @@ export function ItemDoChat({ mensagem }: { mensagem: MensagemDoChat | MensagemEx
       <header>
         <b>{mensagem.autor}</b>
         {mensagem.autorBot && (
-          <span className="chat-bot-tag" title="Bot" data-testid={`bot-${mensagem.id}`}>
+          <span
+            className="chat-bot-tag"
+            title={t("chat.item.bot")}
+            data-testid={`bot-${mensagem.id}`}
+          >
             BOT
           </span>
         )}
@@ -118,11 +125,11 @@ export function ItemDoChat({ mensagem }: { mensagem: MensagemDoChat | MensagemEx
           <button
             type="button"
             className="chat-delete"
-            aria-label="Excluir mensagem"
-            title="Excluir mensagem"
+            aria-label={t("chat.item.delete")}
+            title={t("chat.item.delete")}
             data-testid={`apagar-${mensagem.id}`}
             onClick={() => {
-              if (window.confirm("Excluir esta mensagem para todos na sala?")) apagar(mensagem.id);
+              if (window.confirm(t("chat.item.deleteConfirm"))) apagar(mensagem.id);
             }}
           >
             <Icone nome="fechar" tamanho={14} />
@@ -132,15 +139,17 @@ export function ItemDoChat({ mensagem }: { mensagem: MensagemDoChat | MensagemEx
           type="button"
           className="chat-pin"
           aria-pressed={fixado}
-          title={fixado ? "Desafixar" : "Fixar"}
-          aria-label={fixado ? "Desafixar" : "Fixar"}
+          title={fixado ? t("chat.item.unpin") : t("chat.item.pin")}
+          aria-label={fixado ? t("chat.item.unpin") : t("chat.item.pin")}
           data-testid={`fixar-${mensagem.id}`}
           onClick={() => fixar(mensagem.id, !fixado)}
         >
           <Icone nome="alfinete" tamanho={14} />
         </button>
       </header>
-      {mensagem.tipo === "voz" && <span className="chat-tag">mensagem de voz</span>}
+      {mensagem.tipo === "voz" && (
+        <span className="chat-tag">{t("chat.item.voice")}</span>
+      )}
       {blocos.length > 0 && (
         <TextoDaMensagem blocos={blocos} destaques={destaques} />
       )}
@@ -150,7 +159,9 @@ export function ItemDoChat({ mensagem }: { mensagem: MensagemDoChat | MensagemEx
       {mensagem.previa && <CartaoDePrevia previa={mensagem.previa} />}
       {mensagem.arquivo && <Anexo anexo={mensagem.arquivo} idDaMensagem={mensagem.id} />}
       {fixado && mensagem.fixadaPor && (
-        <small className="chat-pinned-by">fixado por {mensagem.fixadaPor}</small>
+        <small className="chat-pinned-by">
+          {t("chat.item.pinnedBy", { nome: mensagem.fixadaPor })}
+        </small>
       )}
     </article>
   );

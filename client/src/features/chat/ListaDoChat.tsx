@@ -1,6 +1,7 @@
 // Lista de mensagens compartilhada pela gaveta e pela sala de texto.
 import "./ListaDoChat.css";
 import { useEffect, useLayoutEffect, useRef } from "react";
+import { useTranslation } from "react-i18next";
 import { carregarMaisAntigas } from "@/lib/chat/cliente";
 import { pedirPessoas } from "@/lib/salas/pessoas";
 import { useChat } from "@/stores/chat";
@@ -43,6 +44,7 @@ export function Pendentes() {
 }
 
 export function Mensagens() {
+  const { t } = useTranslation();
   const mensagens = useChat((estado) => estado.mensagens);
   const temMais = useChat((estado) => estado.temMais);
   const carregando = useChat((estado) => estado.carregando);
@@ -70,11 +72,11 @@ export function Mensagens() {
     >
       {temMais && (
         <button type="button" className="chat-more" disabled={carregando} onClick={carregarMaisAntigas}>
-          {carregando ? "carregando…" : "mensagens anteriores"}
+          {carregando ? t("chat.list.loading") : t("chat.list.older")}
         </button>
       )}
       {!mensagens.length && !carregando && (
-        <p className="chat-empty">Nada por aqui ainda. Diga oi!</p>
+        <p className="chat-empty">{t("chat.list.empty")}</p>
       )}
       {mensagens.map((mensagem) => (
         <ItemDoChat key={mensagem.id} mensagem={mensagem} />
@@ -85,14 +87,13 @@ export function Mensagens() {
 }
 
 export function Fixados() {
+  const { t } = useTranslation();
   const fixados = useChat((estado) => estado.fixados);
   useDiretorioDoChat();
   return (
     <div className="chat-list" data-testid="lista-de-fixados">
       {!fixados.length && (
-        <p className="chat-empty">
-          Nada fixado. Fixe uma mensagem pelo alfinete — fixados não expiram.
-        </p>
+        <p className="chat-empty">{t("chat.list.pinnedEmpty")}</p>
       )}
       {fixados.map((mensagem) => (
         <ItemDoChat key={mensagem.id} mensagem={mensagem} />

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { i18n } from "@/i18n";
 import { formatarHorario, formatarTamanho, iniciais } from "./formato";
 
 describe("iniciais do avatar", () => {
@@ -34,5 +35,12 @@ describe("horário da mensagem", () => {
   });
   it("outro dia mostra a data junto", () => {
     expect(formatarHorario(new Date(2026, 9, 2, 21, 0).getTime(), agora)).toBe("02/10 21:00");
+  });
+  it("segue o idioma da interface", async () => {
+    await i18n.changeLanguage("en");
+    expect(formatarTamanho(1536)).toBe("1.5 KB");
+    expect(formatarHorario(new Date(2026, 9, 2, 21, 0).getTime(), agora)).toBe(
+      "10/02 21:00",
+    );
   });
 });

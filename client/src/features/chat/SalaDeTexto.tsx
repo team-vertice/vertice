@@ -1,5 +1,6 @@
 import "./SalaDeTexto.css";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Icone } from "@/components/Icone";
 import { fecharSalaDeTexto } from "@/lib/chat/cliente";
 import { useChamada } from "@/stores/chamada";
@@ -19,6 +20,7 @@ import { useArrasteDeArquivos } from "./useArrasteDeArquivos";
  * A bolinha no canto abre quem enxerga o canal numa gaveta igual à do chat.
  */
 export function SalaDeTexto() {
+  const { t } = useTranslation();
   const sala = useChamada((estado) => estado.salaDeTexto);
   const aba = useChat((estado) => estado.aba);
   const quantosFixados = useChat((estado) => estado.fixados.length);
@@ -49,7 +51,7 @@ export function SalaDeTexto() {
     <section
       ref={area}
       className="sala-texto-area"
-      aria-label={`Sala de texto ${sala.name}`}
+      aria-label={t("chat.textRoom.aria", { nome: sala.name })}
       data-testid="sala-de-texto"
       {...props}
     >
@@ -61,14 +63,14 @@ export function SalaDeTexto() {
           <div className="sala-texto__identidade">
             <strong>{sala.name}</strong>
             <small>
-              sala de texto · <code>{sala.code}</code>
+              {t("chat.textRoom.subtitle")} · <code>{sala.code}</code>
             </small>
           </div>
           <button
             type="button"
             className="chat-icon-button"
-            title="Fechar a sala de texto"
-            aria-label="Fechar a sala de texto"
+            title={t("chat.textRoom.close")}
+            aria-label={t("chat.textRoom.close")}
             data-testid="fechar-sala-de-texto"
             onClick={() => fecharSalaDeTexto()}
           >
@@ -85,7 +87,7 @@ export function SalaDeTexto() {
               data-testid="aba-mensagens"
               onClick={() => escolherAba("mensagens")}
             >
-              Mensagens
+              {t("chat.textRoom.messages")}
             </button>
             <button
               type="button"
@@ -94,7 +96,8 @@ export function SalaDeTexto() {
               data-testid="aba-fixados"
               onClick={() => escolherAba("fixados")}
             >
-              Fixados{quantosFixados ? ` · ${quantosFixados}` : ""}
+              {t("chat.textRoom.pinned")}
+              {quantosFixados ? ` · ${quantosFixados}` : ""}
             </button>
           </div>
         </div>
@@ -111,9 +114,9 @@ export function SalaDeTexto() {
         <button
           type="button"
           className={`people-fab${pessoasAberto ? " is-open" : ""}`}
-          aria-label="Quem enxerga este canal"
+          aria-label={t("chat.textRoom.seeChannel")}
           aria-pressed={pessoasAberto}
-          title="Quem enxerga este canal"
+          title={t("chat.textRoom.seeChannel")}
           data-testid="botao-pessoas-do-canal"
           onClick={() => setPessoasAberto((aberto) => !aberto)}
         >
@@ -125,7 +128,9 @@ export function SalaDeTexto() {
           )}
         </button>
 
-        {arrastando && <div className="chat-drop">Solte para enviar</div>}
+        {arrastando && (
+          <div className="chat-drop">{t("chat.textRoom.drop")}</div>
+        )}
         {documento && <VisualizadorDeImagem documento={documento} />}
       </div>
 

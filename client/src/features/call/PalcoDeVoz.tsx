@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { iniciais } from "@/lib/formato";
 import { EU, useQuemFala } from "@/hooks/useQuemFala";
 import { useAudio } from "@/stores/audio";
@@ -23,10 +24,14 @@ interface Props {
   aoAbrirVolume: (peerId: string, nome: string, ancora: DOMRect) => void;
 }
 
-const modos: { valor: ModoDeVisualizacao; icone: string; rotulo: string }[] = [
-  { valor: "grade", icone: "▦", rotulo: "Grade de participantes" },
-  { valor: "destaque", icone: "▤", rotulo: "Destacar a transmissão" },
-  { valor: "transmissao", icone: "▣", rotulo: "Só a transmissão" },
+const modos: {
+  valor: ModoDeVisualizacao;
+  icone: string;
+  rotuloKey: "call.stage.grid" | "call.stage.highlight" | "call.stage.broadcastOnly";
+}[] = [
+  { valor: "grade", icone: "▦", rotuloKey: "call.stage.grid" },
+  { valor: "destaque", icone: "▤", rotuloKey: "call.stage.highlight" },
+  { valor: "transmissao", icone: "▣", rotuloKey: "call.stage.broadcastOnly" },
 ];
 
 const cores = ["avatar-lime", "avatar-coral", "avatar-yellow"];
@@ -54,6 +59,7 @@ function EfeitoNoCard({ efeito }: { efeito?: EfeitoNoCardTipo }) {
 }
 
 export function PalcoDeVoz({ aoAbrirVolume }: Props) {
+  const { t } = useTranslation();
   const { participantes, nome, sala, meuId } = useChamada();
   const tocando = useEfeitos((estado) => estado.tocando);
   const { transmissoes, modo, definirModo } = useTransmissao();
@@ -67,31 +73,35 @@ export function PalcoDeVoz({ aoAbrirVolume }: Props) {
   if (!sala) return null;
 
   const total = participantes.length + 1;
-  const meuNome = nome || "visitante";
+  const meuNome = nome || t("call.stage.guest");
 
   return (
     <section className="voice-stage" aria-labelledby="voiceStageTitle">
       <div className="section-heading">
         <div>
-          <span className="eyebrow">ao vivo agora</span>
+          <span className="eyebrow">{t("call.stage.liveNow")}</span>
           <h3 id="voiceStageTitle">
             <span data-testid="contagem">{total}</span>{" "}
-            <span>{total === 1 ? "pessoa na sala" : "pessoas na sala"}</span>
+            <span>
+              {total === 1
+                ? t("call.stage.onePerson")
+                : t("call.stage.manyPeople")}
+            </span>
           </h3>
         </div>
         <div className="stage-tools">
           <div
             className="view-switch"
             role="group"
-            aria-label="Modo de visualização"
+            aria-label={t("call.stage.viewMode")}
           >
             {modos.map((item) => (
               <button
                 key={item.valor}
                 type="button"
                 className={`view-button ${modo === item.valor ? "active" : ""}`}
-                title={item.rotulo}
-                aria-label={item.rotulo}
+                title={t(item.rotuloKey)}
+                aria-label={t(item.rotuloKey)}
                 data-testid={`modo-${item.valor}`}
                 onClick={() => definirModo(item.valor)}
               >
@@ -102,16 +112,16 @@ export function PalcoDeVoz({ aoAbrirVolume }: Props) {
           <button
             type="button"
             className="shake-all"
-            title="Chamar a atenção de todos"
-            aria-label="Chamar a atenção de todos"
+            title={t("call.stage.callEveryone")}
+            aria-label={t("call.stage.callEveryone")}
             data-testid="chamar-atencao-todos"
             disabled={participantes.length === 0}
             onClick={() => chamarAtencao()}
           >
-            <PiVibrate size="16px" /> chamar todos
+            <PiVibrate size="16px" /> {t("call.stage.callEveryoneShort")}
           </button>
           <span className="live-pill">
-            <i /> ao vivo
+            <i /> {t("call.stage.live")}
           </span>
         </div>
       </div>
@@ -132,7 +142,9 @@ export function PalcoDeVoz({ aoAbrirVolume }: Props) {
               <i />
             </div>
           )}
-          <strong className="participant-name">{meuNome} (você)</strong>
+          <strong className="participant-name">
+            {t("call.stage.you", { nome: meuNome })}
+          </strong>
           <span className="participant-state">
             <span
               className={`control-icon ${mudo || surdo ? "is-off" : "is-on"}`}
@@ -146,9 +158,9 @@ export function PalcoDeVoz({ aoAbrirVolume }: Props) {
           const ajustes = volumesDe(pessoa.nome);
           const porcentagem = Math.round(ajustes.voz * 100);
           const detalhe = ajustes.silenciado
-            ? "silenciado por você"
+            ? t("call.stage.mutedByYou")
             : porcentagem !== 100
-              ? `voz em ${porcentagem}%`
+              ? t("call.stage.volumeAt", { percent: porcentagem })
               : "";
           return (
             <article
@@ -174,8 +186,8 @@ export function PalcoDeVoz({ aoAbrirVolume }: Props) {
               <button
                 type="button"
                 className="participant-volume"
-                title={`Volume de ${pessoa.nome}`}
-                aria-label={`Volume de ${pessoa.nome}`}
+                title={t("call.stage.volumeOf", { nome: pessoa.nome })}
+                aria-label={t("call.stage.volumeOf", { nome: pessoa.nome })}
                 data-testid={`abrir-volume-${pessoa.id}`}
                 onClick={(evento) =>
                   aoAbrirVolume(
@@ -190,8 +202,10 @@ export function PalcoDeVoz({ aoAbrirVolume }: Props) {
               <button
                 type="button"
                 className="participant-shake"
-                title={`Chamar a atenção de ${pessoa.nome}`}
-                aria-label={`Chamar a atenção de ${pessoa.nome}`}
+                title={t("call.stage.callAttention", { nome: pessoa.nome })}
+                aria-label={t("call.stage.callAttention", {
+                  nome: pessoa.nome,
+                })}
                 data-testid={`chamar-atencao-${pessoa.id}`}
                 onClick={() => chamarAtencao(pessoa.id)}
               >
@@ -200,7 +214,7 @@ export function PalcoDeVoz({ aoAbrirVolume }: Props) {
               <strong className="participant-name">
                 {pessoa.nome}{" "}
                 {pessoa.bot && (
-                  <small className="bot-tag" title="Bot">
+                  <small className="bot-tag" title={t("call.stage.bot")}>
                     BOT
                   </small>
                 )}{" "}
@@ -239,7 +253,8 @@ export function PalcoDeVoz({ aoAbrirVolume }: Props) {
             key={peerId}
             peerId={peerId}
             nome={
-              participantes.find((p) => p.id === peerId)?.nome ?? "participante"
+              participantes.find((p) => p.id === peerId)?.nome ??
+              t("call.stage.participant")
             }
             aoAbrirVolume={aoAbrirVolume}
           />

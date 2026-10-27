@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Aviso } from "@/components/Aviso";
 import { AvisoDeIncompatibilidade } from "@/features/auth/AvisoDeIncompatibilidade";
 import { EntradaModal } from "@/features/auth/EntradaModal";
@@ -46,6 +47,7 @@ import { useChat } from "@/stores/chat";
 import { useClassesDoCorpo } from "./useClassesDoCorpo";
 
 export function App() {
+  const { t } = useTranslation();
   const [aviso, setAviso] = useState<string | null>(null);
   const [ancoraDosAjustes, setAncoraDosAjustes] = useState<DOMRect | null>(null);
   const [ancoraDosEfeitos, setAncoraDosEfeitos] = useState<DOMRect | null>(null);
@@ -218,9 +220,9 @@ export function App() {
                 ) : (
                   <>
                     <div className="welcome-block">
-                      <span className="eyebrow">sala de voz</span>
-                      <h2>Encontre seu ritmo.</h2>
-                      <p>Entre por código. Áudio e tela ficam sob seu controle.</p>
+                      <span className="eyebrow">{t("app.welcomeEyebrow")}</span>
+                      <h2>{t("app.welcomeTitle")}</h2>
+                      <p>{t("app.welcomeDescription")}</p>
                     </div>
 
                     {sala ? (
@@ -229,8 +231,8 @@ export function App() {
                       <section className="room-notes" data-testid="sem-sala">
                         <div className="note-icon">◌</div>
                         <div>
-                          <strong>Escolha uma sala para começar.</strong>
-                          <p>Crie uma nova ou entre com um código na barra lateral.</p>
+                          <strong>{t("app.chooseRoomTitle")}</strong>
+                          <p>{t("app.chooseRoomDescription")}</p>
                         </div>
                       </section>
                     )}
@@ -238,11 +240,8 @@ export function App() {
                     <section className="room-notes">
                       <div className="note-icon">◌</div>
                       <div>
-                        <strong>Um espaço para ouvir.</strong>
-                        <p>
-                          Ao compartilhar a tela você escolhe a fonte e se o áudio do sistema
-                          vai junto.
-                        </p>
+                        <strong>{t("app.listenTitle")}</strong>
+                        <p>{t("app.listenDescription")}</p>
                       </div>
                     </section>
                   </>

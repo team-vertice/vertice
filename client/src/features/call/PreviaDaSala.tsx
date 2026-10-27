@@ -1,4 +1,5 @@
 import "./PreviaDaSala.css";
+import { useTranslation } from "react-i18next";
 import { Icone } from "@/components/Icone";
 import { EtiquetaDeCargo } from "@/features/cargos/EtiquetaDeCargo";
 import { iniciais } from "@/lib/formato";
@@ -23,6 +24,7 @@ function Estado({ pessoa }: { pessoa: ParticipanteDaLista }) {
  * quem está dentro. Entrar é o botão da própria gaveta.
  */
 export function PreviaDaSala({ sala }: { sala: SalaResumo }) {
+  const { t } = useTranslation();
   const minha = useChamada((estado) => estado.sala);
   const pessoas = sala.participantes ?? [];
 
@@ -34,21 +36,28 @@ export function PreviaDaSala({ sala }: { sala: SalaResumo }) {
     >
       <div className="section-heading">
         <div>
-          <span className="eyebrow">lendo sem entrar</span>
+          <span className="eyebrow">
+            {t("call.preview.readingWithoutJoining")}
+          </span>
           <h3 id="previaTitulo">
             <span data-testid="previa-contagem">{sala.count}</span>{" "}
-            {sala.count === 1 ? "pessoa na sala" : "pessoas na sala"}
+            {sala.count === 1
+              ? t("call.preview.onePerson")
+              : t("call.preview.manyPeople")}
           </h3>
         </div>
         <span className="live-pill">
-          <i /> ao vivo
+          <i /> {t("call.preview.live")}
         </span>
       </div>
 
       <p className="previa-aviso" data-testid="previa-aviso">
         {minha
-          ? `Você continua na voz em ${minha.name}. O chat de ${sala.name} está na lateral.`
-          : `Você está lendo ${sala.name} sem entrar. O chat está na lateral.`}
+          ? t("call.preview.continuesInVoice", {
+              sala: minha.name,
+              salaLida: sala.name,
+            })
+          : t("call.preview.reading", { sala: sala.name })}
       </p>
 
       {pessoas.length > 0 ? (
@@ -64,7 +73,7 @@ export function PreviaDaSala({ sala }: { sala: SalaResumo }) {
               </div>
               <strong className="participant-name">{pessoa.name}</strong>
               {pessoa.bot && (
-                <small className="bot-tag" title="Bot">
+                <small className="bot-tag" title={t("call.stage.bot")}>
                   BOT
                 </small>
               )}
@@ -76,7 +85,11 @@ export function PreviaDaSala({ sala }: { sala: SalaResumo }) {
                       pessoa.deafened || pessoa.muted ? "is-off" : "is-on"
                     }`}
                     title={
-                      pessoa.deafened ? "surdo" : pessoa.muted ? "mudo" : "transmitindo"
+                      pessoa.deafened
+                        ? t("call.preview.deafened")
+                        : pessoa.muted
+                          ? t("call.preview.muted")
+                          : t("call.preview.sharing")
                     }
                   >
                     <Estado pessoa={pessoa} />
@@ -88,7 +101,7 @@ export function PreviaDaSala({ sala }: { sala: SalaResumo }) {
         </div>
       ) : (
         <p className="previa-vazia" data-testid="previa-vazia">
-          Sala vazia — ninguém por aqui agora. O chat continua aberto ao lado.
+          {t("call.preview.empty")}
         </p>
       )}
     </section>

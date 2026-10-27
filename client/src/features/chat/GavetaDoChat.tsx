@@ -1,5 +1,6 @@
 import "./GavetaDoChat.css";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Trans, useTranslation } from "react-i18next";
 import { Icone } from "@/components/Icone";
 import { fecharChat } from "@/lib/chat/cliente";
 import { entrarNaSala } from "@/lib/runtime";
@@ -16,6 +17,7 @@ import { useArrasteDeArquivos } from "./useArrasteDeArquivos";
  * (ver JanelaDoChat): ocupa a janela inteira e troca "destacar" por "voltar".
  */
 export function GavetaDoChat({ destacada = false }: { destacada?: boolean }) {
+  const { t } = useTranslation();
   const aberto = useChat((estado) => estado.aberto) || destacada;
   const aba = useChat((estado) => estado.aba);
   const quantosFixados = useChat((estado) => estado.fixados.length);
@@ -61,7 +63,7 @@ export function GavetaDoChat({ destacada = false }: { destacada?: boolean }) {
     <aside
       ref={gaveta}
       className={`chat-drawer ${destacada ? "is-detached" : `lado-${lado}`}${aberto ? " is-open" : ""}${arrastando ? " is-dropping" : ""}`}
-      aria-label="Chat da sala"
+      aria-label={t("chat.drawer.aria")}
       aria-hidden={!aberto}
       data-testid="gaveta-do-chat"
       {...gestos}
@@ -75,7 +77,7 @@ export function GavetaDoChat({ destacada = false }: { destacada?: boolean }) {
             data-testid="aba-mensagens"
             onClick={() => escolherAba("mensagens")}
           >
-            Mensagens
+            {t("chat.drawer.messages")}
           </button>
           <button
             type="button"
@@ -84,7 +86,8 @@ export function GavetaDoChat({ destacada = false }: { destacada?: boolean }) {
             data-testid="aba-fixados"
             onClick={() => escolherAba("fixados")}
           >
-            Fixados{quantosFixados ? ` · ${quantosFixados}` : ""}
+            {t("chat.drawer.pinned")}
+            {quantosFixados ? ` · ${quantosFixados}` : ""}
           </button>
           <button
             type="button"
@@ -93,7 +96,7 @@ export function GavetaDoChat({ destacada = false }: { destacada?: boolean }) {
             data-testid="aba-pessoas"
             onClick={() => escolherAba("pessoas")}
           >
-            Usuários
+            {t("chat.drawer.users")}
           </button>
         </div>
         <div className="chat-header-actions">
@@ -101,8 +104,8 @@ export function GavetaDoChat({ destacada = false }: { destacada?: boolean }) {
             <button
               type="button"
               className="chat-icon-button"
-              title="Voltar para a janela do app"
-              aria-label="Voltar para a janela do app"
+              title={t("chat.drawer.back")}
+              aria-label={t("chat.drawer.back")}
               data-testid="recolher-chat"
               onClick={recolher}
             >
@@ -113,8 +116,8 @@ export function GavetaDoChat({ destacada = false }: { destacada?: boolean }) {
               <button
                 type="button"
                 className="chat-icon-button"
-                title="Abrir o chat numa janela separada"
-                aria-label="Abrir o chat numa janela separada"
+                title={t("chat.drawer.detach")}
+                aria-label={t("chat.drawer.detach")}
                 data-testid="destacar-chat"
                 onClick={destacar}
               >
@@ -123,7 +126,7 @@ export function GavetaDoChat({ destacada = false }: { destacada?: boolean }) {
               <button
                 type="button"
                 className="chat-icon-button"
-                aria-label="Fechar chat"
+                aria-label={t("chat.drawer.close")}
                 onClick={fechar}
               >
                 <Icone nome="fechar" tamanho={18} />
@@ -144,19 +147,25 @@ export function GavetaDoChat({ destacada = false }: { destacada?: boolean }) {
         // Quem lê de fora escreve também; só não está na chamada de voz.
         <div className="chat-outside" data-testid="chat-fora-da-chamada">
           <span>
-            Você está fora da chamada de <b>{nomeDaSalaLida}</b>.
+            <Trans
+              i18nKey="chat.drawer.outside"
+              values={{ sala: nomeDaSalaLida }}
+              components={{ b: <b /> }}
+            />
           </span>
           <button
             type="button"
             className="chat-join"
             onClick={() => codigoLido && entrarNaSala(codigoLido)}
           >
-            Entrar na sala
+            {t("chat.drawer.join")}
           </button>
         </div>
       )}
       {aba === "mensagens" && <Compositor />}
-      {arrastando && <div className="chat-drop">Solte para enviar</div>}
+      {arrastando && (
+        <div className="chat-drop">{t("chat.drawer.drop")}</div>
+      )}
       {documento && <VisualizadorDeImagem documento={documento} />}
     </aside>
   );

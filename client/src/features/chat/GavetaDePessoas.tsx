@@ -1,5 +1,6 @@
 import "./ListaDePessoas.css";
 import { useEffect } from "react";
+import { useTranslation } from "react-i18next";
 import { Icone } from "@/components/Icone";
 import { ListaDePessoas, useOnlineNoCanal } from "./ListaDePessoas";
 
@@ -18,6 +19,7 @@ export function GavetaDePessoas({
   aberta: boolean;
   aoFechar: () => void;
 }) {
+  const { t } = useTranslation();
   const online = useOnlineNoCanal(code);
 
   // Como a gaveta do chat: empurra a sala em vez de cobri-la, para a conversa
@@ -40,7 +42,7 @@ export function GavetaDePessoas({
   return (
     <aside
       className={`chat-drawer lado-direita people-drawer${aberta ? " is-open" : ""}`}
-      aria-label="Quem enxerga este canal"
+      aria-label={t("chat.people.drawerAria")}
       aria-hidden={!aberta}
       data-testid="pessoas-do-canal"
       data-aberta={aberta}
@@ -48,15 +50,16 @@ export function GavetaDePessoas({
       <header className="chat-header">
         <div className="chat-tabs">
           <span className="people-drawer__titulo" data-testid="titulo-quem-enxerga">
-            Quem enxerga{online > 0 ? ` · ${online}` : ""}
+            {t("chat.people.drawerTitle")}
+            {online > 0 ? ` · ${online}` : ""}
           </span>
         </div>
         <div className="chat-header-actions">
           <button
             type="button"
             className="chat-icon-button"
-            title="Fechar a lista"
-            aria-label="Fechar a lista de quem enxerga o canal"
+            title={t("chat.people.closeTitle")}
+            aria-label={t("chat.people.closeAria")}
             data-testid="fechar-pessoas-do-canal"
             onClick={aoFechar}
           >

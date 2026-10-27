@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { createPortal } from "react-dom";
+import { useTranslation } from "react-i18next";
 import { usePainelFlutuante } from "@/hooks/usePainelFlutuante";
 import { estilosSeguros } from "@/lib/estilos-de-botao";
 import { acionarBotao } from "@/lib/runtime";
@@ -42,6 +43,7 @@ function IconeDaAcao({ acao }: { acao: AcaoDeBotao }) {
  * substituído pelo botão daquela chave — é ali que a ação é disparada.
  */
 export function BotoesDoBot({ botId, nome, botoes }: Props) {
+  const { t } = useTranslation();
   const [enviando, setEnviando] = useState<string | null>(null);
   const [aberto, setAberto] = useState<{ texto: BotaoDeTexto; ancora: DOMRect } | null>(
     null,
@@ -83,7 +85,9 @@ export function BotoesDoBot({ botId, nome, botoes }: Props) {
                     : "participant-botao-rotulo"
                 }
                 title={titulo}
-                aria-label={rotuloDoCard ?? `Abrir as ações de ${nome}`}
+                aria-label={
+                  rotuloDoCard ?? t("call.bot.openActions", { nome })
+                }
                 aria-haspopup="dialog"
                 data-testid={`botao-texto-${indice}`}
                 onClick={abrir}
@@ -103,7 +107,7 @@ export function BotoesDoBot({ botId, nome, botoes }: Props) {
               type="button"
               className="participant-botao-texto"
               title={titulo}
-              aria-label={`Abrir as ações de ${nome}`}
+              aria-label={t("call.bot.openActions", { nome })}
               aria-haspopup="dialog"
               data-testid={`botao-texto-${indice}`}
               onClick={abrir}
@@ -173,6 +177,7 @@ function PopupDoTexto({
   aoAcionar: (action: string) => void;
   aoFechar: () => void;
 }) {
+  const { t } = useTranslation();
   const primeiro = useRef<HTMLButtonElement>(null);
   const { painel, estilo } = usePainelFlutuante<HTMLDivElement>(ancora, aoFechar);
 
@@ -191,7 +196,7 @@ function PopupDoTexto({
     <div
       className="floating-panel participant-botoes-popover"
       role="dialog"
-      aria-label={`Ações de ${nome}`}
+      aria-label={t("call.bot.actions", { nome })}
       ref={painel}
       style={estilo}
       data-testid="botoes-do-bot"

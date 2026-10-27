@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { MicIcon } from "@/components/Icons/mic";
 import { PhoneIcon } from "@/components/Icons/phone";
 import {
@@ -22,10 +23,10 @@ interface Props {
 }
 
 const situacoes = {
-  conectando: "Conectando...",
-  conectado: "Pronto para conversar",
-  reconectando: "Reconectando...",
-  "sem-conexao": "Sem conexão com o servidor",
+  conectando: "call.status.connecting",
+  conectado: "call.status.connected",
+  reconectando: "call.status.reconnecting",
+  "sem-conexao": "call.status.offline",
 } as const;
 
 export function ControlesDaChamada({
@@ -34,6 +35,7 @@ export function ControlesDaChamada({
   efeitosAbertos = false,
   aoAlternarEfeitos,
 }: Props) {
+  const { t } = useTranslation();
   const { mudo, surdo } = useAudio();
   const { situacao, sala } = useChamada();
   const compartilhando = useTransmissao((estado) => estado.compartilhando);
@@ -54,13 +56,13 @@ export function ControlesDaChamada({
           <i />
         </span>
         <div>
-          <strong data-testid="situacao">{situacoes[situacao]}</strong>
+          <strong data-testid="situacao">{t(situacoes[situacao])}</strong>
           <span data-testid="detalhe-da-situacao">
             {surdo
-              ? "tudo silenciado"
+              ? t("call.controls.allMuted")
               : mudo
-                ? "microfone desligado"
-                : "microfone aberto"}
+                ? t("call.controls.micOff")
+                : t("call.controls.micOn")}
           </span>
         </div>
       </div>
@@ -69,8 +71,8 @@ export function ControlesDaChamada({
         {aoAlternarEfeitos && (
           <button
             className="control-button round subtle"
-            title="Efeitos sonoros"
-            aria-label="Efeitos sonoros"
+            title={t("call.controls.soundEffects")}
+            aria-label={t("call.controls.soundEffects")}
             aria-expanded={efeitosAbertos}
             data-testid="botao-efeitos"
             onClick={(evento) =>
@@ -83,8 +85,12 @@ export function ControlesDaChamada({
         <div className="control-group">
           <button
             className={`control-button round ${mudo ? "is-off" : ""}`}
-            title={mudo ? "Ligar microfone" : "Desligar microfone"}
-            aria-label={mudo ? "Ligar microfone" : "Desligar microfone"}
+            title={
+              mudo ? t("call.controls.unmuteMic") : t("call.controls.muteMic")
+            }
+            aria-label={
+              mudo ? t("call.controls.unmuteMic") : t("call.controls.muteMic")
+            }
             aria-pressed={mudo}
             data-testid="botao-microfone"
             onClick={() => void alternarMicrofone()}
@@ -96,8 +102,16 @@ export function ControlesDaChamada({
 
           <button
             className={`control-button round ${surdo ? "is-off" : ""}`}
-            title={surdo ? "Voltar a ouvir" : "Silenciar tudo"}
-            aria-label={surdo ? "Voltar a ouvir" : "Silenciar tudo"}
+            title={
+              surdo
+                ? t("call.controls.undeafen")
+                : t("call.controls.deafen")
+            }
+            aria-label={
+              surdo
+                ? t("call.controls.undeafen")
+                : t("call.controls.deafen")
+            }
             aria-pressed={surdo}
             data-testid="botao-surdez"
             onClick={() => void alternarSurdez()}
@@ -108,8 +122,8 @@ export function ControlesDaChamada({
           </button>
           <button
             className="control-button round subtle"
-            title="Ajustes de áudio"
-            aria-label="Ajustes de áudio"
+            title={t("call.controls.audioSettings")}
+            aria-label={t("call.controls.audioSettings")}
             aria-expanded={ajustesAbertos}
             data-testid="botao-ajustes-de-audio"
             onClick={(evento) =>
@@ -125,13 +139,13 @@ export function ControlesDaChamada({
           className={`control-button round screen-button ${compartilhando ? "active" : ""}`}
           title={
             compartilhando
-              ? "Parar de compartilhar"
-              : "Compartilhar tela e áudio do sistema"
+              ? t("call.controls.stopSharing")
+              : t("call.controls.shareScreen")
           }
           aria-label={
             compartilhando
-              ? "Parar de compartilhar"
-              : "Compartilhar tela e áudio do sistema"
+              ? t("call.controls.stopSharing")
+              : t("call.controls.shareScreen")
           }
           aria-pressed={compartilhando}
           disabled={!sala}
@@ -160,14 +174,14 @@ export function ControlesDaChamada({
 
         <button
           className="control-button round danger"
-          title="Sair da sala"
-          aria-label="Sair da sala"
+          title={t("call.controls.leave")}
+          aria-label={t("call.controls.leave")}
           disabled={!sala}
           data-testid="botao-sair"
           onClick={sairDaSala}
           style={{ width: "100px", borderRadius: "30px", gap: "8px" }}
         >
-          <text className="glyph">Desligar</text>
+          <text className="glyph">{t("call.controls.hangUp")}</text>
           <span className="control-icon">
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path
