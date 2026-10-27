@@ -1,6 +1,7 @@
 // Atalhos de teclado, no formato de "accelerator" do Electron ("Ctrl+Shift+M"):
 // é o que o processo principal registra como atalho global, e o navegador usa
 // o mesmo texto para comparar.
+import { i18n } from "@/i18n";
 
 /** microfone = só mudo; som = só surdo; audio = surdo e mudo (o de antes). */
 export type AcaoDeAtalho = "microfone" | "som" | "audio";
@@ -78,8 +79,8 @@ export function atalhoDoEvento(evento: KeyboardEvent): string | null {
  * programa já a usa, o processo principal devolve "em uso" para a tela.
  */
 export function problemaDoAtalho(atalho: string): string | null {
-  return atalhoValido(atalho) ? null : "Combinação incompleta ou não suportada neste sistema.";
+  return atalhoValido(atalho) ? null : i18n.t("shortcuts.incomplete");
 }
 
 export const formatarAtalho = (atalho: string | null): string =>
-  atalho ? atalho.split("+").join(" + ") : "sem atalho";
+  atalho ? atalho.split("+").join(" + ") : i18n.t("shortcuts.noShortcut");

@@ -109,7 +109,9 @@
     "cancel": "Cancel",
     "remove": "Remove",
     "failed": "Didn't work: {{motivo}}.",
-    "restoreDefaults": "Restore default shortcuts"
+    "restoreDefaults": "Restore default shortcuts",
+    "noShortcut": "no shortcut",
+    "incomplete": "Incomplete or unsupported combination on this system."
   },
   "notifications": {
     "title": "Notifications",
@@ -677,6 +679,39 @@
     "editor": {
       "start": "Clip start",
       "end": "Clip end"
+    },
+    "errors": {
+      "offline": "No connection to the server.",
+      "unsupported": "This server doesn't have effects. Update the server.",
+      "server": "Couldn't reach the server.",
+      "createFailed": "Couldn't create the effect (error {{status}})."
     }
+  },
+  "runtime": {
+    "clickToUnlockAudio": "Click the screen to unlock incoming audio.",
+    "aParticipant": "a participant",
+    "connectionRetry": "No connection to {{nome}}. Trying again...",
+    "connectionNoTurn": "No connection to {{nome}}. A TURN server is needed on restricted networks.",
+    "roomCreated": "Room {{nome}} created{{detalhe}}.",
+    "textRoomCreated": "Text room {{nome}} created{{detalhe}}.",
+    "roomDetailPassword": ", with a password",
+    "roomDetailTemporary": " (temporary)",
+    "connectionRestored": "Connection restored.",
+    "sessionEndedSecurity": "Your session was ended for security. Sign in again.",
+    "sessionExpired": "Your session expired. Sign in again.",
+    "listScreensFailed": "Couldn't list the available screens.",
+    "wasapiNoAudio": "WASAPI couldn't deliver audio. The system channel won't be sent.",
+    "nativeExclusionUnavailable": "Native exclusion of Vértice audio is not available. The system will be shared without audio.",
+    "shareCancelled": "Screen sharing cancelled.",
+    "captureFailed": "Couldn't capture the screen: {{motivo}}",
+    "wasapiNotConfirmed": "The capture didn't confirm WASAPI exclusion; system audio was omitted to avoid feedback.",
+    "sharedNoSystemAudio": "Screen shared, without system audio.",
+    "wasapiUnavailable": "WASAPI unavailable; sharing with feedback cancellation.",
+    "sharedWithAudioNoCall": "Screen and system audio shared, without the call sound.",
+    "sharedWithAudioCut": "Screen and audio shared; the app sound is cut to avoid echo.",
+    "sharedNoAudioFound": "Screen shared, but I couldn't find the system audio.",
+    "micPermission": "Allow microphone access to talk.",
+    "micOpenFailed": "Couldn't open that microphone.",
+    "outputUnavailable": "That sound output isn't available; using the system default."
   }
 }

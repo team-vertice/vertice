@@ -1,6 +1,7 @@
 // Efeitos do lado do cliente: mantém a lista em sincronia, toca quando alguém
 // aperta e sobe os novos por HTTP. Como o chat, depende só do canal de
 // sinalização — não do runtime.
+import { i18n } from "@/i18n";
 import { obterContexto, obterMaster } from "@/lib/audio/grafo";
 import { useAudio } from "@/stores/audio";
 import { useChamada } from "@/stores/chamada";
@@ -121,7 +122,7 @@ export async function criarEfeito(
   icone: string,
 ): Promise<string | null> {
   const atual = ligacao;
-  if (!atual?.canal.token) return "Sem conexão com o servidor.";
+  if (!atual?.canal.token) return i18n.t("effects.errors.offline");
   try {
     const resposta = await fetch(`${atual.servidor()}/efeitos`, {
       method: "POST",
@@ -142,9 +143,11 @@ export async function criarEfeito(
     if (erro) return erro;
     // Sem corpo: quem respondeu não é um servidor com o painel de efeitos.
     if (resposta.status === 404 || resposta.status === 503)
-      return "Este servidor não tem os efeitos. Atualize o servidor.";
-    return `Não consegui criar o efeito (erro ${resposta.status}).`;
+      return i18n.t("effects.errors.unsupported");
+    return i18n.t("effects.errors.createFailed", {
+      status: resposta.status,
+    });
   } catch {
-    return "Não consegui falar com o servidor.";
+    return i18n.t("effects.errors.server");
   }
 }

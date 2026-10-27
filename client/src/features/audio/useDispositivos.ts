@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 
 export interface Dispositivo {
   id: string;
@@ -39,6 +40,7 @@ function separar(
 
 /** Microfones e saídas de som, atualizados quando algo é plugado ou tirado. */
 export function useDispositivos(ativo: boolean): Dispositivos {
+  const { t } = useTranslation();
   const [dispositivos, setDispositivos] = useState<Dispositivos>({
     microfones: [],
     saidas: [],
@@ -53,8 +55,12 @@ export function useDispositivos(ativo: boolean): Dispositivos {
         const aparelhos = await midia.enumerateDevices();
         if (!vivo) return;
         setDispositivos({
-          microfones: separar(aparelhos, "audioinput", "Microfone"),
-          saidas: separar(aparelhos, "audiooutput", "Saída"),
+          microfones: separar(
+            aparelhos,
+            "audioinput",
+            t("audio.panel.microphone"),
+          ),
+          saidas: separar(aparelhos, "audiooutput", t("audio.panel.output")),
         });
       } catch {
         /* sem acesso à lista: fica só o padrão do sistema */
@@ -66,7 +72,7 @@ export function useDispositivos(ativo: boolean): Dispositivos {
       vivo = false;
       midia.removeEventListener("devicechange", listar);
     };
-  }, [ativo]);
+  }, [ativo, t]);
 
   return dispositivos;
 }

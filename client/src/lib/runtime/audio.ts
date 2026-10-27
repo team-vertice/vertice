@@ -1,3 +1,4 @@
+import { i18n } from "@/i18n";
 import { useAudio } from "@/stores/audio";
 import { useChamada } from "@/stores/chamada";
 import type { AvisoSonoro } from "@/types/domain";
@@ -99,7 +100,7 @@ export function criarAcoesDeAudio(dependencias: {
     if (useAudio.getState().mudo || !useChamada.getState().sala) return;
     if (!(await ligarCaptura())) {
       useAudio.getState().definirMudo(true);
-      dependencias.avisar("Permita o acesso ao microfone para falar.");
+      dependencias.avisar(i18n.t("runtime.micPermission"));
       dependencias.anunciarPresenca();
       return;
     }
@@ -120,7 +121,7 @@ export function criarAcoesDeAudio(dependencias: {
       return;
     } else {
       if (!(await ligarCaptura())) {
-        dependencias.avisar("Permita o acesso ao microfone para falar.");
+        dependencias.avisar(i18n.t("runtime.micPermission"));
         audio.definirMudo(true);
         dependencias.anunciarPresenca();
         return;
@@ -248,7 +249,7 @@ export function criarAcoesDeAudio(dependencias: {
       );
     } catch {
       audio.definirMudo(true);
-      dependencias.avisar("Não consegui abrir esse microfone.");
+      dependencias.avisar(i18n.t("runtime.micOpenFailed"));
     }
     await dependencias.atualizarTracks();
     dependencias.anunciarPresenca();
@@ -257,9 +258,7 @@ export function criarAcoesDeAudio(dependencias: {
   async function trocarSaida(id: string): Promise<void> {
     useAudio.getState().definirSaidaId(id);
     if (!(await definirSaida(id)))
-      dependencias.avisar(
-        "Essa saída de som não está disponível; usando a padrão do sistema.",
-      );
+      dependencias.avisar(i18n.t("runtime.outputUnavailable"));
   }
 
   return {

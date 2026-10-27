@@ -147,7 +147,7 @@ const pares = new GerenciadorDePares({
     sinalizacao.enviar({ type: "signal", to: para, signal: sinal }),
   aoReceberAudio: (peerId, track, tipo) => {
     conectarAudioRemoto(peerId, track, tipo, () =>
-      avisar("Clique na tela para liberar o áudio recebido."),
+      avisar(i18n.t("runtime.clickToUnlockAudio")),
     );
     aplicarVolumesDe(peerId);
     if (tipo === "transmissao") atualizarTransmissoes();
@@ -158,11 +158,11 @@ const pares = new GerenciadorDePares({
   aoFalhar: (peerId) => {
     const nome =
       useChamada.getState().participantes.find((p) => p.id === peerId)?.nome ??
-      "um participante";
+      i18n.t("runtime.aParticipant");
     avisar(
-      temTurn()
-        ? `Sem conexão com ${nome}. Tentando de novo...`
-        : `Sem conexão com ${nome}. Em rede restrita é preciso um servidor TURN.`,
+      i18n.t(temTurn() ? "runtime.connectionRetry" : "runtime.connectionNoTurn", {
+        nome,
+      }),
     );
   },
 });
@@ -194,7 +194,7 @@ export const temTurn = (): boolean =>
 function participanteDe(peer: PeerRemoto): Participante {
   return {
     id: peer.id,
-    nome: peer.name || "participante",
+    nome: peer.name || i18n.t("call.stage.participant"),
     conta: peer.account,
     mudo: peer.muted,
     compartilhando: peer.screenSharing,
@@ -351,9 +351,11 @@ function tratar(mensagem: MensagemDoServidor): void {
       return;
     case "sessao-expirada":
       terminarSessao(
-        mensagem.motivo === "reuso"
-          ? "Sua sessão foi encerrada por segurança. Entre de novo."
-          : "Sua sessão expirou. Entre de novo.",
+        i18n.t(
+          mensagem.motivo === "reuso"
+            ? "runtime.sessionEndedSecurity"
+            : "runtime.sessionExpired",
+        ),
       );
       return;
     case "deslogado":
@@ -373,11 +375,17 @@ function tratar(mensagem: MensagemDoServidor): void {
       return;
     case "room-created": {
       const nome = mensagem.name ?? mensagem.code;
-      const variacao = mensagem.tipo === "texto" ? " de texto" : "";
+      const detalhe = [
+        mensagem.protegida ? i18n.t("runtime.roomDetailPassword") : "",
+        mensagem.temporaria ? i18n.t("runtime.roomDetailTemporary") : "",
+      ].join("");
       avisar(
-        `Sala${variacao} ${nome} criada${mensagem.protegida ? ", com senha" : ""}${
-          mensagem.temporaria ? " (temporária)" : ""
-        }.`,
+        i18n.t(
+          mensagem.tipo === "texto"
+            ? "runtime.textRoomCreated"
+            : "runtime.roomCreated",
+          { nome, detalhe },
+        ),
       );
       return;
     }
@@ -419,7 +427,7 @@ function tratar(mensagem: MensagemDoServidor): void {
       // O JWT pode ter vencido durante a queda; a vaga já está garantida, então
       // renovar agora só atualiza o token das rotas HTTP.
       if (chamada.modo === "servidor") renovarAgora();
-      avisar("Conexão restabelecida.");
+      avisar(i18n.t("runtime.connectionRestored"));
       return;
     }
     case "retomada-falhou":

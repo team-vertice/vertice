@@ -109,7 +109,9 @@
     "cancel": "Cancelar",
     "remove": "Remover",
     "failed": "Não funcionou: {{motivo}}.",
-    "restoreDefaults": "Restaurar os atalhos padrão"
+    "restoreDefaults": "Restaurar os atalhos padrão",
+    "noShortcut": "sem atalho",
+    "incomplete": "Combinação incompleta ou não suportada neste sistema."
   },
   "notifications": {
     "title": "Notificações",
@@ -677,6 +679,39 @@
     "editor": {
       "start": "Início do trecho",
       "end": "Fim do trecho"
+    },
+    "errors": {
+      "offline": "Sem conexão com o servidor.",
+      "unsupported": "Este servidor não tem os efeitos. Atualize o servidor.",
+      "server": "Não consegui falar com o servidor.",
+      "createFailed": "Não consegui criar o efeito (erro {{status}})."
     }
+  },
+  "runtime": {
+    "clickToUnlockAudio": "Clique na tela para liberar o áudio recebido.",
+    "aParticipant": "um participante",
+    "connectionRetry": "Sem conexão com {{nome}}. Tentando de novo...",
+    "connectionNoTurn": "Sem conexão com {{nome}}. Em rede restrita é preciso um servidor TURN.",
+    "roomCreated": "Sala {{nome}} criada{{detalhe}}.",
+    "textRoomCreated": "Sala de texto {{nome}} criada{{detalhe}}.",
+    "roomDetailPassword": ", com senha",
+    "roomDetailTemporary": " (temporária)",
+    "connectionRestored": "Conexão restabelecida.",
+    "sessionEndedSecurity": "Sua sessão foi encerrada por segurança. Entre de novo.",
+    "sessionExpired": "Sua sessão expirou. Entre de novo.",
+    "listScreensFailed": "Não consegui listar as telas disponíveis.",
+    "wasapiNoAudio": "O WASAPI não conseguiu entregar áudio. O canal do sistema não será enviado.",
+    "nativeExclusionUnavailable": "A exclusão nativa do áudio do Vértice não está disponível. O sistema será compartilhado sem áudio.",
+    "shareCancelled": "Compartilhamento de tela cancelado.",
+    "captureFailed": "Não consegui capturar a tela: {{motivo}}",
+    "wasapiNotConfirmed": "A captura não confirmou exclusão WASAPI; o áudio do sistema foi omitido para evitar retorno.",
+    "sharedNoSystemAudio": "Tela compartilhada, sem áudio do sistema.",
+    "wasapiUnavailable": "WASAPI indisponível; compartilhando com cancelamento de retorno.",
+    "sharedWithAudioNoCall": "Tela e áudio do sistema compartilhados, sem o som da chamada.",
+    "sharedWithAudioCut": "Tela e áudio compartilhados; o som do app é cortado para não dar eco.",
+    "sharedNoAudioFound": "Tela compartilhada, mas não achei o áudio do sistema.",
+    "micPermission": "Permita o acesso ao microfone para falar.",
+    "micOpenFailed": "Não consegui abrir esse microfone.",
+    "outputUnavailable": "Essa saída de som não está disponível; usando a padrão do sistema."
   }
 }

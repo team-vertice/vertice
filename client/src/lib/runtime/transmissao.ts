@@ -1,3 +1,4 @@
+import { i18n } from "@/i18n";
 import { useTransmissao } from "@/stores/transmissao";
 import {
   temCanalDeTransmissao,
@@ -141,7 +142,7 @@ export function criarAcoesDeTransmissao(dependencias: {
       ponte.listAudioOutputs(),
     ]);
     if (!fontes.sources?.length) {
-      dependencias.avisar("Não consegui listar as telas disponíveis.");
+      dependencias.avisar(i18n.t("runtime.listScreensFailed"));
       return false;
     }
     useTransmissao.getState().abrirSeletor({
@@ -179,8 +180,7 @@ export function criarAcoesDeTransmissao(dependencias: {
         preparo.mode === "process-loopback" && Boolean(fluxoProcessLoopback);
       modoLoopbackComCancelamento = preparo.mode === "loopback-cancel";
       if (preparo.mode === "process-loopback" && !fluxoProcessLoopback) {
-        erroDoAudioSistema =
-          "O WASAPI não conseguiu entregar áudio. O canal do sistema não será enviado.";
+        erroDoAudioSistema = i18n.t("runtime.wasapiNoAudio");
         await ponte.releaseCapture();
       }
       if (!modoProcessLoopback) {
@@ -194,8 +194,7 @@ export function criarAcoesDeTransmissao(dependencias: {
         !modoProcessLoopback &&
         !modoLoopbackComCancelamento
       )
-        erroDoAudioSistema ??=
-          "A exclusão nativa do áudio do Vértice não está disponível. O sistema será compartilhado sem áudio.";
+        erroDoAudioSistema ??= i18n.t("runtime.nativeExclusionUnavailable");
     }
 
     try {
@@ -228,8 +227,10 @@ export function criarAcoesDeTransmissao(dependencias: {
       console.error("Falha ao iniciar o compartilhamento:", falha);
       dependencias.avisar(
         falha.name === "NotAllowedError"
-          ? "Compartilhamento de tela cancelado."
-          : `Não consegui capturar a tela: ${falha.message ?? falha.name}`,
+          ? i18n.t("runtime.shareCancelled")
+          : i18n.t("runtime.captureFailed", {
+              motivo: falha.message ?? falha.name,
+            }),
       );
       return;
     }
@@ -256,8 +257,7 @@ export function criarAcoesDeTransmissao(dependencias: {
     ) {
       estadoDaTransmissao.som.getTracks().forEach((track) => track.stop());
       estadoDaTransmissao.som = null;
-      erroDoAudioSistema ??=
-        "A captura não confirmou exclusão WASAPI; o áudio do sistema foi omitido para evitar retorno.";
+      erroDoAudioSistema ??= i18n.t("runtime.wasapiNotConfirmed");
     }
 
     if (
@@ -282,19 +282,20 @@ export function criarAcoesDeTransmissao(dependencias: {
     dependencias.anunciarPresenca();
 
     if (!transmissao.comAudio)
-      dependencias.avisar("Tela compartilhada, sem áudio do sistema.");
+      dependencias.avisar(i18n.t("runtime.sharedNoSystemAudio"));
     else if (estadoDaTransmissao.som?.getAudioTracks().length)
       dependencias.avisar(
-        modoLoopbackComCancelamento
-          ? "WASAPI indisponível; compartilhando com cancelamento de retorno."
-          : noWindows() || estadoDaTransmissao.capturaExcluiProprio
-            ? "Tela e áudio do sistema compartilhados, sem o som da chamada."
-            : "Tela e áudio compartilhados; o som do app é cortado para não dar eco.",
+        i18n.t(
+          modoLoopbackComCancelamento
+            ? "runtime.wasapiUnavailable"
+            : noWindows() || estadoDaTransmissao.capturaExcluiProprio
+              ? "runtime.sharedWithAudioNoCall"
+              : "runtime.sharedWithAudioCut",
+        ),
       );
     else
       dependencias.avisar(
-        erroDoAudioSistema ??
-          "Tela compartilhada, mas não achei o áudio do sistema.",
+        erroDoAudioSistema ?? i18n.t("runtime.sharedNoAudioFound"),
       );
   }
 
