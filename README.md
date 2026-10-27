@@ -361,6 +361,24 @@ Each participant has a volume button on their card, with separate controls for
 200%, plus a mute that affects only you. These adjustments are stored by name and
 apply to future conversations.
 
+## Language
+
+The interface speaks Portuguese, English and Spanish. The instance starts in the
+language from `VERTICE_IDIOMA` (default `pt`); the client build uses `VITE_IDIOMA`
+when the server does not inject the runtime value. Each account can choose a
+language in the settings, and the choice follows the account on any device.
+Guests keep the choice in the browser.
+
+Precedence: `?lang=` > account preference > browser storage > instance default >
+browser/OS language > `pt`. Use `?lang=en` or `?lang=es` to open the interface in
+a specific language without changing the saved preference.
+
+The server keeps sending its protocol messages in Portuguese for compatibility
+with old clients and bots; the client translates the known messages. The admin
+panel has its own language selector, and the desktop app follows the instance
+language and the operating system. The documentation is available in
+[Portuguese](docs/pt/README.md), English and [Spanish](docs/es/README.md).
+
 ## Watching a stream
 
 When someone shares their screen, the video gets a bar with the sharer's name,

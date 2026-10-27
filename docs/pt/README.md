@@ -353,6 +353,26 @@ separados para **voz** e **transmissão** (o som da tela que a pessoa compartilh
 de 0 a 200%, além de silenciar só para você. Esses ajustes ficam guardados por
 nome e valem nas próximas conversas.
 
+## Idioma
+
+A interface fala português, inglês e espanhol. A instância começa no idioma de
+`VERTICE_IDIOMA` (padrão `pt`); a build do cliente usa `VITE_IDIOMA` quando o
+servidor não injeta o valor em tempo de execução. Cada conta escolhe o idioma
+nas configurações, e a escolha acompanha a conta em qualquer dispositivo.
+Visitantes guardam a escolha no navegador.
+
+Precedência: `?lang=` > preferência da conta > armazenamento do navegador >
+padrão da instância > idioma do navegador/SO > `pt`. Use `?lang=en` ou
+`?lang=es` para abrir a interface num idioma específico sem mudar a preferência
+salva.
+
+O servidor continua mandando as mensagens de protocolo em português para não
+quebrar clientes antigos e bots; o cliente traduz as mensagens conhecidas. O
+painel administrativo tem seletor próprio, e o app desktop segue o idioma da
+instância e do sistema operacional. A documentação está disponível em
+[português](README.md), [inglês](../en/README.md) e
+[espanhol](../es/README.md).
+
 ## Assistir a uma transmissão
 
 Quando alguém compartilha a tela, o vídeo ganha uma barra com o nome de quem

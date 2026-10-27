@@ -123,6 +123,24 @@ normal path — which is why it keeps the room password in memory for the sessio
 
 ---
 
+## Language
+
+The interface is translated by `i18next`/`react-i18next`. The catalogs live in
+`shared/i18n/locales/{pt,en,es}/common.json` and are shared by the client and
+the server-side admin panel. `client/src/i18n/index.ts` resolves the language in
+this order: `?lang=`, the account preference (`perfil.idioma`), browser storage
+(`vertice-idioma`), `window.__VERTICE_IDIOMA__` (served by `/config.js` from
+`VERTICE_IDIOMA`), the browser/OS language and finally `pt`.
+
+The account preference travels in `conta:idioma` and comes back in
+`perfil.idioma`; the `accounts.language` column stores it. Guests only have the
+local storage. The server still emits protocol messages in Portuguese — old
+clients and bots depend on them — and `client/src/lib/mensagensDoServidor.ts`
+maps the known messages to catalog keys. The admin panel has its own inline
+catalog and saves the choice in `vertice-admin-idioma`; the desktop main process
+uses `desktop/i18n.js` and follows `VERTICE_IDIOMA`, then the OS locale, then
+`pt`.
+
 ## Audio: the map
 
 The hardest part of the project. The main modules in `lib/audio/`:

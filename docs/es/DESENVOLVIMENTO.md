@@ -125,6 +125,26 @@ la sala en memoria durante la sesión.
 
 ---
 
+## Idioma
+
+La interfaz se traduce con `i18next`/`react-i18next`. Los catálogos están en
+`shared/i18n/locales/{pt,en,es}/common.json` y los comparten el cliente y el
+panel de administración. `client/src/i18n/index.ts` resuelve el idioma en este
+orden: `?lang=`, la preferencia de la cuenta (`perfil.idioma`), el
+almacenamiento del navegador (`vertice-idioma`), `window.__VERTICE_IDIOMA__`
+(servido por `/config.js` desde `VERTICE_IDIOMA`), el idioma del navegador/SO y,
+por último, `pt`.
+
+La preferencia de la cuenta viaja en `conta:idioma` y vuelve en
+`perfil.idioma`; la columna `accounts.language` la guarda. Los invitados solo
+tienen el almacenamiento local. El servidor sigue emitiendo los mensajes de
+protocolo en portugués — los clientes antiguos y los bots dependen de ellos — y
+`client/src/lib/mensagensDoServidor.ts` traduce los mensajes conocidos a claves
+del catálogo. El panel de administración tiene su propio catálogo y guarda la
+elección en `vertice-admin-idioma`; el proceso principal del escritorio usa
+`desktop/i18n.js` y sigue `VERTICE_IDIOMA`, después el locale del SO y, por
+último, `pt`.
+
 ## Audio: el mapa
 
 La parte más difícil del proyecto. Los módulos principales de `lib/audio/`:
