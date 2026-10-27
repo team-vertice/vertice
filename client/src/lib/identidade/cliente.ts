@@ -6,6 +6,7 @@
 // mudança de cargo) e o store da chamada é quem o guarda. Aqui ficam só o
 // "gravando" e o erro da aba Conta: `conta:erro` é dividido com os cargos, e
 // `origem` diz de quem é o recado.
+import type { Idioma } from "@/i18n/idiomas";
 import { useIdentidade } from "@/stores/identidade";
 import type { MensagemDoCliente, MensagemDoServidor } from "@/types/signaling";
 
@@ -61,4 +62,9 @@ export function trocarUsuario(usuario: string, senha: string): void {
   useIdentidade.getState().definirSalvando(true);
   useIdentidade.getState().definirErro(null);
   ligacao?.enviar({ type: "conta:usuario", usuario, senha });
+}
+
+/** Grava a preferência na conta; o perfil novo volta por `conta:perfil`. */
+export function definirIdioma(idioma: Idioma): void {
+  ligacao?.enviar({ type: "conta:idioma", idioma });
 }

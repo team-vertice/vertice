@@ -1,0 +1,122 @@
+{
+  "common": {
+    "cancel": "Cancel",
+    "save": "Save",
+    "close": "Close"
+  },
+  "language": {
+    "label": "Language"
+  },
+  "config": {
+    "title": "Settings",
+    "shortcuts": "Shortcuts",
+    "notifications": "Notifications"
+  },
+  "account": {
+    "title": "Account",
+    "guest": "Guest",
+    "temporaryName": "Temporary name"
+  },
+  "auth": {
+    "close": "Close",
+    "eyebrow": {
+      "account": "your account",
+      "guest": "guest",
+      "serverAccount": "server account",
+      "enter": "sign in to Vértice"
+    },
+    "title": {
+      "account": "Your account.",
+      "guest": "You are a guest.",
+      "login": "Talk to your room."
+    },
+    "rememberedDevice": "This device signs in automatically as <b>{{nome}}</b>.",
+    "forgetName": "Forget my name",
+    "guest": {
+      "nameLabel": "What should we call you?",
+      "namePlaceholder": "e.g. marina",
+      "saveName": "Save name",
+      "continue": "Continue as guest",
+      "disabled": "This server requires an account; temporary names are not available."
+    },
+    "account": {
+      "owner": "Server owner",
+      "noRole": "no role",
+      "displayName": "Display name",
+      "displayNamePlaceholder": "e.g. Marina Costa",
+      "displayNameHint": "This is the name shown in chat, in the viewer list and in the <b>@name</b> autocomplete.",
+      "username": "Username (login)",
+      "change": "Change",
+      "currentPassword": "Current password",
+      "changeCooldown_one": "The login can be changed every {{count}} day.",
+      "changeCooldown_other": "The login can be changed every {{count}} days.",
+      "changeAvailableOn": "You can change your login on {{data}}.",
+      "manageRoles": "Server roles",
+      "logout": "Log out"
+    },
+    "login": {
+      "username": "Username",
+      "usernamePlaceholder": "e.g. marina",
+      "password": "Password",
+      "passwordPlaceholder": "at least {{min}} characters",
+      "confirmPassword": "Confirm password (to create account)",
+      "keepConnected": "Stay signed in on this device",
+      "createAccount": "Create account",
+      "signIn": "Sign in",
+      "localHint": "Accounts are stored only while the server is running.",
+      "serverHint": "Your account lives on this server. The password is stored only as a hash."
+    },
+    "errors": {
+      "usernameRequired": "Enter a username.",
+      "passwordMin": "The password must be at least {{min}} characters.",
+      "passwordMismatch": "The passwords do not match."
+    }
+  },
+  "serverSettings": {
+    "title": "Server",
+    "address": "Address",
+    "placeholder": "https://vertice.example.com",
+    "useThisMachine": "Use this machine",
+    "saveAndRestart": "Save and restart",
+    "embedded": "Using the built-in server at {{endereco}}.",
+    "connected": "Connected to {{endereco}}.",
+    "saved": "Saved. Restarting the app..."
+  },
+  "incompatibility": {
+    "eyebrow": "server",
+    "title": "Can't talk to this server.",
+    "useThisMachine": "Use this machine's server",
+    "retry": "Try again",
+    "browserHint": "Open a Vértice server address in the browser.",
+    "ariaLabel": "Incompatible server"
+  },
+  "google": {
+    "noCredential": "Google did not return a credential.",
+    "unavailable": "Google login unavailable; use username and password."
+  },
+  "shortcuts": {
+    "title": "Shortcuts",
+    "globalHint": "They work even when Vértice is in the background — in a game, for example.",
+    "browserHint": "In the browser, they work while this page has focus.",
+    "mute": "Mute",
+    "muteDetail": "toggles the microphone",
+    "deafen": "Deafen",
+    "deafenDetail": "stops listening; the microphone stays as it is",
+    "both": "Both",
+    "bothDetail": "deafen and mute at once",
+    "recording": "press the keys…",
+    "change": "Change",
+    "cancel": "Cancel",
+    "remove": "Remove",
+    "failed": "Didn't work: {{motivo}}.",
+    "restoreDefaults": "Restore default shortcuts"
+  },
+  "notifications": {
+    "title": "Notifications",
+    "messages": "Messages and mentions",
+    "messagesDetail": "notifies when someone in the call writes or mentions you (@)",
+    "sound": "Sound",
+    "soundDetail": "plays a sound with the notification",
+    "localOnly": "Only on this machine; nobody else is affected."
+  }
+}

@@ -13,6 +13,7 @@ import {
   pode,
   posicaoDoPerfil,
 } from "./cargos.js";
+import { normalizarIdioma } from "../config/idioma.js";
 import {
   chaveDeExibicao,
   diasAte,
@@ -135,6 +136,8 @@ export function criarServicoDeContas({
       // `usuario` é o login; `exibicao` é o nome que os outros veem.
       exibicao: exibicaoDe(conta),
       email: conta.email ?? null,
+      // Nulo = herda o idioma padrão da instância.
+      idioma: normalizarIdioma(conta.idioma) ?? null,
       dono: Boolean(conta.dono_em),
       convidado: false,
       // Conta só-Google não tem senha: a tela esconde o campo ao trocar o login.
@@ -519,6 +522,7 @@ export function criarServicoDeContas({
           id: null,
           usuario: String(payload.usuario ?? "convidado"),
           email: null,
+          idioma: null,
           dono: false,
           convidado: true,
           cargos: [],
@@ -582,6 +586,7 @@ export function criarServicoDeContas({
       id: null,
       usuario: nome,
       email: null,
+      idioma: null,
       dono: false,
       convidado: true,
       cargos: [],
@@ -686,6 +691,24 @@ export function criarServicoDeContas({
       ip,
     });
     return { usuarioAnterior: anterior, perfil: await perfilAtual(conta.id) };
+  }
+
+  /**
+   * Grava o idioma escolhido pela pessoa. A interface já trocou localmente;
+   * esta chamada só garante que a escolha acompanhe a conta em outro aparelho.
+   */
+  async function definirIdioma(contaId, valor) {
+    const conta = await repositorio.porId(String(contaId ?? ""));
+    if (!conta) throw new ErroDeConta("Conta não encontrada.", "credencial");
+    const idioma = normalizarIdioma(valor);
+    if (!idioma)
+      throw new ErroDeConta(
+        "Idioma inválido. Use pt, en ou es.",
+        "validacao",
+      );
+    await repositorio.definirIdioma(conta.id, idioma);
+    invalidarPerfis();
+    return perfilAtual(conta.id);
   }
 
   // ---- cargos ------------------------------------------------------------
@@ -1030,6 +1053,7 @@ export function criarServicoDeContas({
     sairDeTudo,
     definirExibicao,
     trocarUsuario,
+    definirIdioma,
     perfilAtual,
     perfilDeContaId,
     podeConta,

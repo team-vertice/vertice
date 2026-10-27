@@ -2,7 +2,9 @@
 //
 // É o único lugar que conhece todas as peças. As features chamam as ações daqui
 // e leem as stores; nenhuma delas fala com lib/ diretamente.
-import { PADROES } from "@/config";
+import { ARMAZENAMENTO, PADROES } from "@/config";
+import { i18n } from "@/i18n";
+import { normalizarIdioma } from "@/i18n/idiomas";
 import { useAudio } from "@/stores/audio";
 import { useChamada } from "@/stores/chamada";
 import { useComandos } from "@/stores/comandos";
@@ -75,6 +77,21 @@ function renovarAgora(): void {
   if (!refresh || renovando) return;
   renovando = true;
   sinalizacao.enviar({ type: "renovar", refresh });
+}
+
+/**
+ * Aplica o idioma que veio no perfil. A escolha da conta vence a do
+ * dispositivo; o localStorage é atualizado para o próximo carregamento já
+ * abrir no idioma certo, antes mesmo de o servidor responder.
+ */
+function aplicarIdiomaDoPerfil(
+  perfil: { idioma?: string | null } | null | undefined,
+): void {
+  const idioma = normalizarIdioma(perfil?.idioma);
+  if (!idioma) return;
+  localStorage.setItem(ARMAZENAMENTO.idioma, idioma);
+  if (normalizarIdioma(i18n.resolvedLanguage) !== idioma)
+    void i18n.changeLanguage(idioma);
 }
 
 function terminarSessao(motivo: string | null): void {
@@ -299,6 +316,7 @@ function tratar(mensagem: MensagemDoServidor): void {
       chamada.definirSalas(mensagem.rooms);
       return;
     case "authenticated":
+      aplicarIdiomaDoPerfil(mensagem.perfil);
       chamada.definirSessao(
         chamada.meuId ?? "",
         mensagem.name,
@@ -322,6 +340,7 @@ function tratar(mensagem: MensagemDoServidor): void {
           mensagem.expiraEm,
           renovarAgora,
         );
+      aplicarIdiomaDoPerfil(mensagem.perfil);
       chamada.definirSessao(
         chamada.meuId ?? "",
         mensagem.perfil.usuario,
@@ -341,6 +360,7 @@ function tratar(mensagem: MensagemDoServidor): void {
       terminarSessao(null);
       return;
     case "conta:perfil":
+      aplicarIdiomaDoPerfil(mensagem.perfil);
       chamada.definirPerfil(mensagem.perfil);
       return;
     case "google:desafio":

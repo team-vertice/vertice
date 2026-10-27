@@ -2,6 +2,7 @@ import "./BotaoDoGoogle.css";
 // Login com Google (Google Identity Services). O script só é carregado quando a
 // pessoa pede; sem rede ou bloqueado, o botão avisa e a senha continua valendo.
 import { useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { novoNonce } from "@/lib/contas/sessao";
 import { entrarComGoogle, pedirDesafioGoogle } from "@/lib/runtime";
 
@@ -53,8 +54,11 @@ interface Props {
 }
 
 export function BotaoDoGoogle({ clientId, lembrar }: Props) {
+  const { t } = useTranslation();
   const alvo = useRef<HTMLDivElement>(null);
-  const [erro, setErro] = useState<string | null>(null);
+  const [erro, setErro] = useState<
+    "noCredential" | "unavailable" | null
+  >(null);
   const lembrarRef = useRef(lembrar);
   lembrarRef.current = lembrar;
 
@@ -76,7 +80,7 @@ export function BotaoDoGoogle({ clientId, lembrar }: Props) {
           callback: ({ credential }) => {
             if (credential)
               entrarComGoogle(credential, nonce, lembrarRef.current);
-            else setErro("O Google não devolveu uma credencial.");
+            else setErro("noCredential");
           },
         });
         id.renderButton(alvo.current, {
@@ -87,9 +91,7 @@ export function BotaoDoGoogle({ clientId, lembrar }: Props) {
           width: 320,
         });
       })
-      .catch(() =>
-        setErro("Login com Google indisponível; use usuário e senha."),
-      );
+      .catch(() => setErro("unavailable"));
     return () => {
       cancelado = true;
     };
@@ -100,7 +102,11 @@ export function BotaoDoGoogle({ clientId, lembrar }: Props) {
       <div ref={alvo} data-testid="google-button" />
       {erro && (
         <p className="modal-hint" role="alert" data-testid="google-erro">
-          {erro}
+          {t(
+            erro === "noCredential"
+              ? "google.noCredential"
+              : "google.unavailable",
+          )}
         </p>
       )}
     </div>

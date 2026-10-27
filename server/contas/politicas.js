@@ -82,6 +82,7 @@ export const MENSAGENS = {
   // não há alvo na mensagem, o servidor usa a conta do socket.
   "conta:exibicao": { acesso: "autenticado" },
   "conta:usuario": { acesso: "autenticado" },
+  "conta:idioma": { acesso: "autenticado" },
 
   // Salas e mídia.
   "create-room": { acesso: "autenticado" },

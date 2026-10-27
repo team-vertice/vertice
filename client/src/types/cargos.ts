@@ -1,6 +1,8 @@
 // Contratos de contas e cargos. Espelham server/contas/: o servidor é
 // JavaScript e não compartilha os tipos, então os dois lados andam juntos à mão.
 
+import type { Idioma } from "@/i18n/idiomas";
+
 export type Permissao =
   | "administrador"
   | "gerenciar_cargos"
@@ -32,6 +34,8 @@ export interface Perfil {
   /** Nome que os outros veem (chat, lista de quem enxerga, `@`). */
   exibicao?: string;
   email?: string | null;
+  /** Idioma escolhido na conta; nulo = herda o padrão da instância. */
+  idioma?: Idioma | null;
   dono: boolean;
   convidado: boolean;
   /** A conta tem senha própria (conta só-Google não tem). */

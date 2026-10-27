@@ -31,6 +31,10 @@ export function criarRepositorio(db) {
         .where("id", "=", id)
         .execute(),
 
+    /** Idioma escolhido pela pessoa; nulo volta a herdar o padrão da instância. */
+    definirIdioma: (id, idioma) =>
+      db.updateTable("contas").set({ idioma }).where("id", "=", id).execute(),
+
     /** Troca o login e carimba quando: é daqui que o prazo é contado. */
     definirUsuario: (id, usuario, em) =>
       db

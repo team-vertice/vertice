@@ -1,6 +1,7 @@
 // Contratos da sinalização. União discriminada de propósito: deixar de tratar
 // uma mensagem passa a ser erro de compilação, e foi exatamente aí (mensagem
 // inesperada, estado divergente) que nasceram vários bugs do cliente anterior.
+import type { Idioma } from "@/i18n/idiomas";
 import type { BotaoDeBot, Efeito } from "./domain";
 import type {
   Cargo,
@@ -292,6 +293,7 @@ export type MensagemDoCliente =
   | { type: "logout" }
   | { type: "conta:exibicao"; exibicao: string }
   | { type: "conta:usuario"; usuario: string; senha: string }
+  | { type: "conta:idioma"; idioma: Idioma }
   | { type: "cargo:listar" }
   | { type: "cargo:criar"; nome: string; cor: string; permissoes: string[] }
   | {

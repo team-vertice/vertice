@@ -4,6 +4,7 @@ import { createRoot } from "react-dom/client";
 // componentes, para os ajustes de componente vencerem o que é base.
 import "@/styles/base.css";
 import "@/styles/scrollbars.css";
+import "@/i18n";
 import { App } from "@/app/App";
 import { expor } from "@/testing/exposicao";
 

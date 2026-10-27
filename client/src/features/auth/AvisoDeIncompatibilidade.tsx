@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { obterPonte } from "@/lib/desktop/ponte";
 import { useChamada } from "@/stores/chamada";
 
@@ -7,15 +8,20 @@ import { useChamada } from "@/stores/chamada";
  * saída — trocar o endereço, ou voltar para o servidor desta máquina.
  */
 export function AvisoDeIncompatibilidade() {
+  const { t } = useTranslation();
   const motivo = useChamada((estado) => estado.incompatibilidade);
   const ponte = obterPonte();
   if (!motivo) return null;
 
   return (
     <div className="modal-backdrop" data-testid="aviso-de-incompatibilidade">
-      <section className="modal" role="alertdialog" aria-label="Servidor incompatível">
-        <span className="eyebrow">servidor</span>
-        <h2>Não dá para conversar com esse servidor.</h2>
+      <section
+        className="modal"
+        role="alertdialog"
+        aria-label={t("incompatibility.ariaLabel")}
+      >
+        <span className="eyebrow">{t("incompatibility.eyebrow")}</span>
+        <h2>{t("incompatibility.title")}</h2>
         <p className="modal-hint" data-testid="motivo-da-incompatibilidade">
           {motivo}
         </p>
@@ -27,7 +33,7 @@ export function AvisoDeIncompatibilidade() {
               data-testid="voltar-para-esta-maquina"
               onClick={() => void ponte.definirServidor(null)}
             >
-              Usar o servidor desta máquina
+              {t("incompatibility.useThisMachine")}
             </button>
             <button
               type="button"
@@ -35,13 +41,11 @@ export function AvisoDeIncompatibilidade() {
               data-testid="recarregar-app"
               onClick={() => location.reload()}
             >
-              Tentar de novo
+              {t("incompatibility.retry")}
             </button>
           </div>
         ) : (
-          <p className="modal-hint">
-            Abra o endereço de um servidor Vértice no navegador.
-          </p>
+          <p className="modal-hint">{t("incompatibility.browserHint")}</p>
         )}
       </section>
     </div>

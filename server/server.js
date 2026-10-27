@@ -24,6 +24,7 @@ import {
   podeNaSala,
 } from "./contas/permissoes-de-sala.js";
 import { configuracaoDeContas } from "./config/contas.js";
+import { idiomaDaInstancia } from "./config/idioma.js";
 import {
   diasAte,
   limparExibicao,
@@ -1918,6 +1919,16 @@ const requestHandler = async (request, response) => {
   }
   const requestPath = new URL(request.url, `http://${request.headers.host}`)
     .pathname;
+  // Config de runtime: o cliente lê o idioma padrão da instância sem rebuild.
+  if (requestPath === "/config.js") {
+    response.writeHead(200, {
+      "Content-Type": "application/javascript; charset=utf-8",
+      "Cache-Control": "no-store",
+    });
+    return response.end(
+      `window.__VERTICE_IDIOMA__ = ${JSON.stringify(idiomaDaInstancia())};`,
+    );
+  }
   if (requestPath === "/api/downloads") {
     response.writeHead(200, {
       "Content-Type": "application/json; charset=utf-8",

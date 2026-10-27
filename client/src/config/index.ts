@@ -65,6 +65,7 @@ export const PADROES = {
 } as const;
 
 export const ARMAZENAMENTO = {
+  idioma: "vertice-idioma",
   nome: "vertice-name",
   volumes: "vertice-volumes",
   volumeGeral: "vertice-volume-geral",

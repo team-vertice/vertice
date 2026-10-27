@@ -2,9 +2,11 @@ import "./EntradaModal.css";
 import "@/components/Modal.css";
 import "@/styles/acoes.css";
 import { useEffect, useState, type FormEvent } from "react";
+import { Trans, useTranslation } from "react-i18next";
 import { ARMAZENAMENTO } from "@/config";
 import { ConfiguracaoDeAtalhos } from "@/features/atalhos/ConfiguracaoDeAtalhos";
 import { ConfiguracaoDeNotificacoes } from "@/features/notificacoes/ConfiguracaoDeNotificacoes";
+import { SeletorDeIdioma } from "@/features/idioma/SeletorDeIdioma";
 import { EtiquetaDeCargo } from "@/features/cargos/EtiquetaDeCargo";
 import { iniciais } from "@/lib/formato";
 import { definirExibicao, trocarUsuario } from "@/lib/identidade/cliente";
@@ -35,6 +37,7 @@ export function EntradaModal({
   aoFechar,
   aoAbrirCargos,
 }: Props) {
+  const { t, i18n } = useTranslation();
   const autenticado = useChamada((estado) => estado.autenticado);
   const nomeAtual = useChamada((estado) => estado.nome);
   const erro = useChamada((estado) => estado.erroDeAutenticacao);
@@ -76,8 +79,12 @@ export function EntradaModal({
   const prazoDoLogin = !perfil
     ? ""
     : proximaTroca
-      ? `Você poderá trocar o login em ${new Date(proximaTroca).toLocaleDateString("pt-BR")}.`
-      : `O login pode ser trocado a cada ${diasDaTroca} ${diasDaTroca === 1 ? "dia" : "dias"}.`;
+      ? t("auth.account.changeAvailableOn", {
+          data: new Intl.DateTimeFormat(i18n.language, {
+            dateStyle: "short",
+          }).format(new Date(proximaTroca)),
+        })
+      : t("auth.account.changeCooldown", { count: diasDaTroca });
 
   // O perfil chega depois do primeiro render e muda de novo depois de uma
   // troca: os campos seguem o que o servidor confirmou.
@@ -105,15 +112,15 @@ export function EntradaModal({
   const abas: { id: Aba; rotulo: string }[] = servidor
     ? [
         ...(convidados && !autenticado
-          ? [{ id: "guest" as const, rotulo: "Convidado" }]
+          ? [{ id: "guest" as const, rotulo: t("account.guest") }]
           : []),
-        { id: "account", rotulo: "Conta" },
-        { id: "config", rotulo: "Configuração" },
+        { id: "account", rotulo: t("account.title") },
+        { id: "config", rotulo: t("config.title") },
       ]
     : [
-        { id: "guest", rotulo: "Nome temporário" },
-        { id: "account", rotulo: "Conta" },
-        { id: "config", rotulo: "Configuração" },
+        { id: "guest", rotulo: t("account.temporaryName") },
+        { id: "account", rotulo: t("account.title") },
+        { id: "config", rotulo: t("config.title") },
       ];
   const abaAtual = abas.some((item) => item.id === aba)
     ? aba
@@ -143,15 +150,15 @@ export function EntradaModal({
   const comConta = (tipo: "login" | "register") => {
     const limpo = usuario.trim();
     if (!limpo) {
-      setErroLocal("Informe o nome de usuário.");
+      setErroLocal(t("auth.errors.usernameRequired"));
       return;
     }
     if (senha.length < senhaMinima) {
-      setErroLocal(`A senha precisa de ${senhaMinima} caracteres ou mais.`);
+      setErroLocal(t("auth.errors.passwordMin", { min: senhaMinima }));
       return;
     }
     if (tipo === "register" && senha !== confirmacao) {
-      setErroLocal("As senhas não conferem.");
+      setErroLocal(t("auth.errors.passwordMismatch"));
       return;
     }
     setErroLocal(null);
@@ -162,7 +169,7 @@ export function EntradaModal({
   };
 
   const cargoDestaque = perfil?.dono
-    ? { nome: "Dono", cor: "#f0c674" }
+    ? { nome: t("auth.account.owner"), cor: "#f0c674" }
     : (perfil?.cargos[0] ?? null);
   const podeGerenciar =
     podeNoPerfil(perfil, "gerenciar_cargos") ||
@@ -175,7 +182,7 @@ export function EntradaModal({
           <button
             type="button"
             className="modal-close"
-            aria-label="Fechar"
+            aria-label={t("auth.close")}
             data-testid="fechar-entrada"
             onClick={aoFechar}
           >
@@ -184,19 +191,19 @@ export function EntradaModal({
         )}
         <span className="eyebrow">
           {contaPropria
-            ? "sua conta"
+            ? t("auth.eyebrow.account")
             : autenticado && perfil?.convidado
-              ? "convidado"
+              ? t("auth.eyebrow.guest")
               : servidor
-                ? "conta do servidor"
-                : "entre no vértice"}
+                ? t("auth.eyebrow.serverAccount")
+                : t("auth.eyebrow.enter")}
         </span>
         <h2>
           {contaPropria
-            ? "Sua conta."
+            ? t("auth.title.account")
             : autenticado && perfil?.convidado
-              ? "Você é convidado."
-              : "Fale com sua sala."}
+              ? t("auth.title.guest")
+              : t("auth.title.login")}
         </h2>
 
         {sessaoExpirada && (
@@ -230,11 +237,16 @@ export function EntradaModal({
 
         {abaAtual === "config" ? (
           <div>
+            <SeletorDeIdioma />
             <ConfiguracaoDeAtalhos />
             <ConfiguracaoDeNotificacoes />
             {lembrado && (
               <p className="modal-hint">
-                Este dispositivo entra sozinho como <b>{lembrado}</b>.{" "}
+                <Trans
+                  i18nKey="auth.rememberedDevice"
+                  values={{ nome: lembrado }}
+                  components={{ b: <b /> }}
+                />{" "}
                 <button
                   type="button"
                   className="link-button"
@@ -244,20 +256,20 @@ export function EntradaModal({
                     setLembrado(null);
                   }}
                 >
-                  Esquecer meu nome
+                  {t("auth.forgetName")}
                 </button>
               </p>
             )}
           </div>
         ) : abaAtual === "guest" ? (
           <div>
-            <label htmlFor="nameInput">Como podemos chamar você?</label>
+            <label htmlFor="nameInput">{t("auth.guest.nameLabel")}</label>
             <input
               id="nameInput"
               autoFocus
               maxLength={20}
               autoComplete="off"
-              placeholder="ex.: marina"
+              placeholder={t("auth.guest.namePlaceholder")}
               value={nome}
               data-testid="entrada-nome"
               onChange={(evento) => setNome(evento.target.value)}
@@ -267,13 +279,12 @@ export function EntradaModal({
               type="submit"
               data-testid="botao-visitante"
             >
-              {autenticado ? "Salvar nome" : "Continuar como visitante"}
+              {autenticado
+                ? t("auth.guest.saveName")
+                : t("auth.guest.continue")}
             </button>
             {!convidados && servidor && (
-              <p className="modal-hint">
-                Este servidor pede uma conta; o nome temporário não está
-                disponível.
-              </p>
+              <p className="modal-hint">{t("auth.guest.disabled")}</p>
             )}
           </div>
         ) : contaPropria && perfil ? (
@@ -286,10 +297,10 @@ export function EntradaModal({
                 <strong>{perfil.exibicao ?? perfil.usuario}</strong>
                 <small>
                   {perfil.dono
-                    ? "Dono do servidor"
+                    ? t("auth.account.owner")
                     : perfil.cargos.length
                       ? perfil.cargos.map((cargo) => cargo.nome).join(" · ")
-                      : "sem cargo"}
+                      : t("auth.account.noRole")}
                   {/* O login continua visível quando o nick é outro: é por ele
                       que a pessoa entra. */}
                   {perfil.exibicao && perfil.exibicao !== perfil.usuario && (
@@ -302,13 +313,15 @@ export function EntradaModal({
             {perfil.email && <p className="modal-hint">{perfil.email}</p>}
 
             <div className="conta-identidade" data-testid="conta-identidade">
-              <label htmlFor="exibicaoInput">Nome de exibição</label>
+              <label htmlFor="exibicaoInput">
+                {t("auth.account.displayName")}
+              </label>
               <div className="conta-identidade__linha">
                 <input
                   id="exibicaoInput"
                   maxLength={20}
                   autoComplete="nickname"
-                  placeholder="ex.: Marina Costa"
+                  placeholder={t("auth.account.displayNamePlaceholder")}
                   value={exibicao}
                   data-testid="entrada-exibicao"
                   onChange={(evento) => setExibicao(evento.target.value)}
@@ -325,15 +338,19 @@ export function EntradaModal({
                   disabled={salvando || !exibicao.trim() || exibicao === exibicaoAtual}
                   onClick={salvarExibicao}
                 >
-                  Salvar
+                  {t("common.save")}
                 </button>
               </div>
               <p className="modal-hint">
-                É este nome que aparece no chat, na lista de quem enxerga e no{" "}
-                <b>@nome</b> do compositor.
+                <Trans
+                  i18nKey="auth.account.displayNameHint"
+                  components={{ b: <b /> }}
+                />
               </p>
 
-              <label htmlFor="novoUsuarioInput">Nome de usuário (login)</label>
+              <label htmlFor="novoUsuarioInput">
+                {t("auth.account.username")}
+              </label>
               <div className="conta-identidade__linha">
                 <input
                   id="novoUsuarioInput"
@@ -361,12 +378,14 @@ export function EntradaModal({
                   }
                   onClick={trocarLogin}
                 >
-                  Trocar
+                  {t("auth.account.change")}
                 </button>
               </div>
               {podeTrocarLogin && perfil.comSenha !== false && (
                 <>
-                  <label htmlFor="senhaDaTrocaInput">Senha atual</label>
+                  <label htmlFor="senhaDaTrocaInput">
+                    {t("auth.account.currentPassword")}
+                  </label>
                   <input
                     id="senhaDaTrocaInput"
                     type="password"
@@ -404,7 +423,7 @@ export function EntradaModal({
                   data-testid="abrir-cargos"
                   onClick={aoAbrirCargos}
                 >
-                  Cargos do servidor
+                  {t("auth.account.manageRoles")}
                 </button>
               )}
               <button
@@ -413,29 +432,31 @@ export function EntradaModal({
                 data-testid="sair-da-conta"
                 onClick={() => sairDaConta()}
               >
-                Sair
+                {t("auth.account.logout")}
               </button>
             </div>
           </div>
         ) : (
           <div>
-            <label htmlFor="usernameInput">Nome de usuário</label>
+            <label htmlFor="usernameInput">{t("auth.login.username")}</label>
             <input
               id="usernameInput"
               maxLength={20}
               autoComplete="username"
-              placeholder="ex.: marina"
+              placeholder={t("auth.login.usernamePlaceholder")}
               value={usuario}
               data-testid="entrada-usuario"
               onChange={(evento) => setUsuario(evento.target.value)}
             />
-            <label htmlFor="passwordInput">Senha</label>
+            <label htmlFor="passwordInput">{t("auth.login.password")}</label>
             <input
               id="passwordInput"
               type="password"
               minLength={senhaMinima}
               autoComplete="current-password"
-              placeholder={`mínimo ${senhaMinima} caracteres`}
+              placeholder={t("auth.login.passwordPlaceholder", {
+                min: senhaMinima,
+              })}
               value={senha}
               data-testid="entrada-senha"
               onChange={(evento) => setSenha(evento.target.value)}
@@ -443,7 +464,7 @@ export function EntradaModal({
             {/* Sempre, nos dois modos: "Criar conta" confere as duas senhas —
                 no modo local o campo faltava e a conta nunca nascia. */}
             <label htmlFor="passwordConfirm">
-              Confirme a senha (para criar conta)
+              {t("auth.login.confirmPassword")}
             </label>
             <input
               id="passwordConfirm"
@@ -462,7 +483,7 @@ export function EntradaModal({
                     data-testid="manter-conectado"
                     onChange={(evento) => setLembrar(evento.target.checked)}
                   />
-                  <span>Manter conectado neste dispositivo</span>
+                  <span>{t("auth.login.keepConnected")}</span>
                 </label>
               </>
             )}
@@ -473,7 +494,7 @@ export function EntradaModal({
                 data-testid="botao-registrar"
                 onClick={() => comConta("register")}
               >
-                Criar conta
+                {t("auth.login.createAccount")}
               </button>
               <button
                 className="primary-button"
@@ -481,7 +502,7 @@ export function EntradaModal({
                 data-testid="botao-entrar"
                 onClick={() => comConta("login")}
               >
-                Entrar
+                {t("auth.login.signIn")}
               </button>
             </div>
             {servidor && google && googleClientId && (
@@ -504,8 +525,8 @@ export function EntradaModal({
             )}
             <p className="modal-hint">
               {servidor
-                ? "Sua conta fica neste servidor. A senha é guardada só como hash."
-                : "Contas ficam armazenadas somente enquanto o servidor estiver rodando."}
+                ? t("auth.login.serverHint")
+                : t("auth.login.localHint")}
             </p>
             <ConfiguracaoDoServidor />
           </div>

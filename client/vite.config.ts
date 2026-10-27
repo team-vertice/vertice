@@ -19,7 +19,14 @@ export default defineConfig({
   // tempo de execução, e o worklet roda em outro contexto de áudio — nada disso
   // pode passar pelo bundler.
   publicDir: resolve(__dirname, "public"),
-  resolve: { alias: { "@": resolve(__dirname, "src") } },
+  // O .env fica na raiz do repositório; só as variáveis VITE_* chegam ao cliente.
+  envDir: resolve(__dirname, ".."),
+  resolve: {
+    alias: {
+      "@": resolve(__dirname, "src"),
+      "@shared": resolve(__dirname, "../shared"),
+    },
+  },
   build: {
     outDir: resolve(__dirname, "dist"),
     // Separa o bundle de assets/ (sons), que vem de public/ e é servido cru.
@@ -27,7 +34,11 @@ export default defineConfig({
     emptyOutDir: true,
     sourcemap: true,
   },
-  server: { port: 5173 },
+  server: {
+    port: 5173,
+    // Os locales moram em shared/, fora do root do cliente.
+    fs: { allow: [resolve(__dirname, "..")] },
+  },
   test: {
     environment: "jsdom",
     globals: true,

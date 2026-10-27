@@ -1,11 +1,24 @@
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { obterPonte } from "@/lib/desktop/ponte";
+
+type Dica =
+  | { tipo: "embutido" | "conectado"; endereco: string }
+  | { tipo: "salvo" }
+  | { tipo: "erro"; texto: string };
+
+const CHAVES = {
+  embutido: "serverSettings.embedded",
+  conectado: "serverSettings.connected",
+  salvo: "serverSettings.saved",
+} as const;
 
 /** Só aparece no desktop: no navegador o servidor é a própria origem. */
 export function ConfiguracaoDoServidor() {
+  const { t } = useTranslation();
   const ponte = obterPonte();
   const [endereco, setEndereco] = useState("");
-  const [dica, setDica] = useState("");
+  const [dica, setDica] = useState<Dica | null>(null);
 
   useEffect(() => {
     if (!ponte) return;
@@ -13,8 +26,8 @@ export function ConfiguracaoDoServidor() {
       setEndereco(dados.configurado ?? "");
       setDica(
         dados.embutido
-          ? `Usando o servidor embutido em ${dados.emUso}.`
-          : `Conectado a ${dados.emUso}.`,
+          ? { tipo: "embutido", endereco: dados.emUso }
+          : { tipo: "conectado", endereco: dados.emUso },
       );
     });
   }, [ponte]);
@@ -23,19 +36,25 @@ export function ConfiguracaoDoServidor() {
 
   const salvar = async (valor: string | null) => {
     const resposta = await ponte.definirServidor(valor);
-    if (resposta.error) setDica(resposta.error);
-    else setDica("Salvo. Reiniciando o aplicativo...");
+    if (resposta.error) setDica({ tipo: "erro", texto: resposta.error });
+    else setDica({ tipo: "salvo" });
   };
+
+  const textoDaDica = dica
+    ? dica.tipo === "erro"
+      ? dica.texto
+      : t(CHAVES[dica.tipo], "endereco" in dica ? { endereco: dica.endereco } : {})
+    : "";
 
   return (
     <div className="server-settings" data-testid="config-servidor">
-      <h3>Servidor</h3>
-      <label htmlFor="serverInput">Endereço</label>
+      <h3>{t("serverSettings.title")}</h3>
+      <label htmlFor="serverInput">{t("serverSettings.address")}</label>
       <input
         id="serverInput"
         type="url"
         autoComplete="off"
-        placeholder="https://vertice.exemplo.com"
+        placeholder={t("serverSettings.placeholder")}
         value={endereco}
         data-testid="entrada-servidor"
         onChange={(evento) => setEndereco(evento.target.value)}
@@ -47,7 +66,7 @@ export function ConfiguracaoDoServidor() {
           data-testid="servidor-local"
           onClick={() => void salvar(null)}
         >
-          Usar esta máquina
+          {t("serverSettings.useThisMachine")}
         </button>
         <button
           className="primary-button"
@@ -55,10 +74,10 @@ export function ConfiguracaoDoServidor() {
           data-testid="servidor-salvar"
           onClick={() => void salvar(endereco.trim() || null)}
         >
-          Salvar e reiniciar
+          {t("serverSettings.saveAndRestart")}
         </button>
       </div>
-      <p className="modal-hint">{dica}</p>
+      <p className="modal-hint">{textoDaDica}</p>
     </div>
   );
 }

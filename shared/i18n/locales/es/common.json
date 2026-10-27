@@ -1,0 +1,122 @@
+{
+  "common": {
+    "cancel": "Cancelar",
+    "save": "Guardar",
+    "close": "Cerrar"
+  },
+  "language": {
+    "label": "Idioma"
+  },
+  "config": {
+    "title": "Configuración",
+    "shortcuts": "Atajos",
+    "notifications": "Notificaciones"
+  },
+  "account": {
+    "title": "Cuenta",
+    "guest": "Invitado",
+    "temporaryName": "Nombre temporal"
+  },
+  "auth": {
+    "close": "Cerrar",
+    "eyebrow": {
+      "account": "tu cuenta",
+      "guest": "invitado",
+      "serverAccount": "cuenta del servidor",
+      "enter": "entra en Vértice"
+    },
+    "title": {
+      "account": "Tu cuenta.",
+      "guest": "Eres invitado.",
+      "login": "Habla con tu sala."
+    },
+    "rememberedDevice": "Este dispositivo entra automáticamente como <b>{{nome}}</b>.",
+    "forgetName": "Olvidar mi nombre",
+    "guest": {
+      "nameLabel": "¿Cómo podemos llamarte?",
+      "namePlaceholder": "ej.: marina",
+      "saveName": "Guardar nombre",
+      "continue": "Continuar como invitado",
+      "disabled": "Este servidor requiere una cuenta; el nombre temporal no está disponible."
+    },
+    "account": {
+      "owner": "Dueño del servidor",
+      "noRole": "sin cargo",
+      "displayName": "Nombre visible",
+      "displayNamePlaceholder": "ej.: Marina Costa",
+      "displayNameHint": "Este es el nombre que aparece en el chat, en la lista de quienes lo ven y en el autocompletado de <b>@nombre</b>.",
+      "username": "Nombre de usuario (login)",
+      "change": "Cambiar",
+      "currentPassword": "Contraseña actual",
+      "changeCooldown_one": "El login se puede cambiar cada {{count}} día.",
+      "changeCooldown_other": "El login se puede cambiar cada {{count}} días.",
+      "changeAvailableOn": "Podrás cambiar el login el {{data}}.",
+      "manageRoles": "Cargos del servidor",
+      "logout": "Salir"
+    },
+    "login": {
+      "username": "Nombre de usuario",
+      "usernamePlaceholder": "ej.: marina",
+      "password": "Contraseña",
+      "passwordPlaceholder": "mínimo {{min}} caracteres",
+      "confirmPassword": "Confirma la contraseña (para crear cuenta)",
+      "keepConnected": "Mantener la sesión en este dispositivo",
+      "createAccount": "Crear cuenta",
+      "signIn": "Entrar",
+      "localHint": "Las cuentas se guardan solo mientras el servidor esté en marcha.",
+      "serverHint": "Tu cuenta vive en este servidor. La contraseña se guarda solo como hash."
+    },
+    "errors": {
+      "usernameRequired": "Indica el nombre de usuario.",
+      "passwordMin": "La contraseña necesita {{min}} caracteres o más.",
+      "passwordMismatch": "Las contraseñas no coinciden."
+    }
+  },
+  "serverSettings": {
+    "title": "Servidor",
+    "address": "Dirección",
+    "placeholder": "https://vertice.ejemplo.com",
+    "useThisMachine": "Usar esta máquina",
+    "saveAndRestart": "Guardar y reiniciar",
+    "embedded": "Usando el servidor integrado en {{endereco}}.",
+    "connected": "Conectado a {{endereco}}.",
+    "saved": "Guardado. Reiniciando la aplicación..."
+  },
+  "incompatibility": {
+    "eyebrow": "servidor",
+    "title": "No se puede hablar con este servidor.",
+    "useThisMachine": "Usar el servidor de esta máquina",
+    "retry": "Intentar de nuevo",
+    "browserHint": "Abre la dirección de un servidor Vértice en el navegador.",
+    "ariaLabel": "Servidor incompatible"
+  },
+  "google": {
+    "noCredential": "Google no devolvió una credencial.",
+    "unavailable": "Login con Google no disponible; usa usuario y contraseña."
+  },
+  "shortcuts": {
+    "title": "Atajos",
+    "globalHint": "Funcionan incluso con Vértice en segundo plano — en un juego, por ejemplo.",
+    "browserHint": "En el navegador, funcionan mientras esta página tiene el foco.",
+    "mute": "Silenciar",
+    "muteDetail": "activa y desactiva el micrófono",
+    "deafen": "Sordo",
+    "deafenDetail": "deja de escuchar; el micrófono queda como está",
+    "both": "Ambos",
+    "bothDetail": "sordo y silenciado a la vez",
+    "recording": "pulsa las teclas…",
+    "change": "Cambiar",
+    "cancel": "Cancelar",
+    "remove": "Quitar",
+    "failed": "No funcionó: {{motivo}}.",
+    "restoreDefaults": "Restaurar los atajos predeterminados"
+  },
+  "notifications": {
+    "title": "Notificaciones",
+    "messages": "Mensajes y menciones",
+    "messagesDetail": "avisa cuando alguien de la llamada escribe o te menciona (@)",
+    "sound": "Sonido",
+    "soundDetail": "reproduce un sonido junto con el aviso",
+    "localOnly": "Solo en esta máquina; nadie más se ve afectado."
+  }
+}

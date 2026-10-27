@@ -38,6 +38,7 @@ const TIPOS_DE_CONTA = new Set([
   "logout",
   "conta:exibicao",
   "conta:usuario",
+  "conta:idioma",
   "cargo:listar",
   "cargo:criar",
   "cargo:editar",
@@ -447,6 +448,17 @@ export async function criarContas({
           await resincronizarPerfis();
           await anunciarCargos();
           await anunciarMembros();
+          return true;
+        }
+        case "conta:idioma": {
+          const perfil = await perfilDoSocket(socket, "mudar seus dados");
+          const novo = await servico.definirIdioma(
+            perfil.id,
+            mensagem.idioma,
+          );
+          // O perfil novo (com o idioma) vai para todos os sockets da conta.
+          renomearSockets(novo);
+          await resincronizarPerfis();
           return true;
         }
         case "cargo:listar": {

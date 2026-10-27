@@ -221,5 +221,18 @@ export const migracoes = {
         .execute();
     },
   },
+  "007_idioma": {
+    // Preferência de idioma da conta. Nulo = herda o padrão da instância
+    // (VERTICE_IDIOMA); quem escolheu no app tem o valor gravado aqui.
+    async up(db) {
+      await db.schema
+        .alterTable("contas")
+        .addColumn("idioma", "text")
+        .execute();
+    },
+    async down(db) {
+      await db.schema.alterTable("contas").dropColumn("idioma").execute();
+    },
+  },
 };
 

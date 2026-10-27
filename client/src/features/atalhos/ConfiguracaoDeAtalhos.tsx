@@ -1,6 +1,7 @@
 import "./ConfiguracaoDeAtalhos.css";
 import "@/styles/acoes.css";
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import {
   atalhoDoEvento,
   formatarAtalho,
@@ -10,13 +11,33 @@ import {
 import { obterPonte } from "@/lib/desktop/ponte";
 import { ATALHOS_PADRAO, useAtalhos } from "@/stores/atalhos";
 
-const ACOES: { acao: AcaoDeAtalho; rotulo: string; detalhe: string }[] = [
-  { acao: "microfone", rotulo: "Mudo", detalhe: "liga e desliga o microfone" },
-  { acao: "som", rotulo: "Surdo", detalhe: "para de ouvir; o microfone fica como está" },
-  { acao: "audio", rotulo: "Ambos", detalhe: "surdo e mudo de uma vez" },
+const ACOES: {
+  acao: AcaoDeAtalho;
+  rotuloKey: "shortcuts.mute" | "shortcuts.deafen" | "shortcuts.both";
+  detalheKey:
+    | "shortcuts.muteDetail"
+    | "shortcuts.deafenDetail"
+    | "shortcuts.bothDetail";
+}[] = [
+  {
+    acao: "microfone",
+    rotuloKey: "shortcuts.mute",
+    detalheKey: "shortcuts.muteDetail",
+  },
+  {
+    acao: "som",
+    rotuloKey: "shortcuts.deafen",
+    detalheKey: "shortcuts.deafenDetail",
+  },
+  {
+    acao: "audio",
+    rotuloKey: "shortcuts.both",
+    detalheKey: "shortcuts.bothDetail",
+  },
 ];
 
 export function ConfiguracaoDeAtalhos() {
+  const { t } = useTranslation();
   const atalhos = useAtalhos((estado) => estado.atalhos);
   const recusados = useAtalhos((estado) => estado.recusados);
   const { definir, definirCapturando } = useAtalhos.getState();
@@ -54,19 +75,19 @@ export function ConfiguracaoDeAtalhos() {
 
   return (
     <div className="hotkeys" data-testid="configuracao-de-atalhos">
-      <h3 className="config-titulo">Atalhos</h3>
+      <h3 className="config-titulo">{t("shortcuts.title")}</h3>
       <p className="modal-hint">
-        {global
-          ? "Valem mesmo com o Vértice em segundo plano — num jogo, por exemplo."
-          : "No navegador, valem com esta página em foco."}
+        {global ? t("shortcuts.globalHint") : t("shortcuts.browserHint")}
       </p>
-      {ACOES.map(({ acao, rotulo, detalhe }) => (
+      {ACOES.map(({ acao, rotuloKey, detalheKey }) => (
         <div className="hotkey-row" key={acao}>
           <span className="hotkey-label">
-            {rotulo} <small>{detalhe}</small>
+            {t(rotuloKey)} <small>{t(detalheKey)}</small>
           </span>
           <kbd className={`hotkey-keys${gravando === acao ? " is-recording" : ""}`} data-testid={`atalho-${acao}`}>
-            {gravando === acao ? "aperte as teclas…" : formatarAtalho(atalhos[acao])}
+            {gravando === acao
+              ? t("shortcuts.recording")
+              : formatarAtalho(atalhos[acao])}
           </kbd>
           <div className="hotkey-actions">
             <button
@@ -78,7 +99,9 @@ export function ConfiguracaoDeAtalhos() {
                 setGravando(gravando === acao ? null : acao);
               }}
             >
-              {gravando === acao ? "Cancelar" : "Alterar"}
+              {gravando === acao
+                ? t("shortcuts.cancel")
+                : t("shortcuts.change")}
             </button>
             <button
               type="button"
@@ -87,12 +110,12 @@ export function ConfiguracaoDeAtalhos() {
               data-testid={`remover-atalho-${acao}`}
               onClick={() => definir(acao, null)}
             >
-              Remover
+              {t("shortcuts.remove")}
             </button>
           </div>
           {recusados[acao] && (
             <small className="hotkey-error" role="alert">
-              Não funcionou: {recusados[acao]}.
+              {t("shortcuts.failed", { motivo: recusados[acao] })}
             </small>
           )}
         </div>
@@ -109,7 +132,7 @@ export function ConfiguracaoDeAtalhos() {
           for (const { acao } of ACOES) definir(acao, ATALHOS_PADRAO[acao]);
         }}
       >
-        Restaurar os atalhos padrão
+        {t("shortcuts.restoreDefaults")}
       </button>
     </div>
   );
