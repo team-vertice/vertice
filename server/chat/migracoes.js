@@ -1,6 +1,8 @@
 // Migrações do chat, escritas com o construtor de schema do Kysely para valer
 // igual em SQLite e Postgres. Uma nova vai no fim, com nome que ordene depois
 // das anteriores; as já publicadas não mudam mais.
+import { migracaoEnglishSchema } from "./migration-english.js";
+
 export const migracoes = {
   "001_mensagens": {
     async up(db) {
@@ -83,3 +85,5 @@ export const migracoes = {
     },
   },
 };
+
+migracoes["006_english_schema"] = migracaoEnglishSchema;

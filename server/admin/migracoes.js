@@ -1,5 +1,7 @@
 // Migrações do painel, em tabelas e controle próprios (admin_*), separadas do
 // chat. Mesma regra: as publicadas não mudam; uma nova vai no fim.
+import { migracaoEnglishSchema } from "./migration-english.js";
+
 export const migracoes = {
   "001_eventos_e_instaladores": {
     async up(db) {
@@ -33,3 +35,5 @@ export const migracoes = {
     },
   },
 };
+
+migracoes["002_english_schema"] = migracaoEnglishSchema;

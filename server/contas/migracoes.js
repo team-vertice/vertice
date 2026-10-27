@@ -2,6 +2,7 @@
 // chat, então valem igual em SQLite e Postgres. Uma migração nova vai no fim;
 // as publicadas não mudam mais.
 import { CARGO_ADMINISTRADOR, CARGO_MEMBRO, CARGO_MODERADOR } from "./cargos.js";
+import { migracaoEnglishSchema } from "./migration-english.js";
 
 export const migracoes = {
   "001_contas": {
@@ -236,3 +237,5 @@ export const migracoes = {
   },
 };
 
+
+migracoes["008_english_schema"] = migracaoEnglishSchema;

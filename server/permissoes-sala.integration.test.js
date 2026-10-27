@@ -336,7 +336,9 @@ describe("salas no banco", () => {
     return {
       linha(code) {
         const achada = conexao
-          .prepare("select code, nome, tipo, temporaria, permissoes from salas where code = ?")
+          .prepare(
+            "select code, name, kind, temporary, permissions from rooms where code = ?",
+          )
           .get(code);
         return achada ? { ...achada } : null;
       },
@@ -376,8 +378,8 @@ describe("salas no banco", () => {
     assert.equal(lista.rooms.find((s) => s.code === "SALADOCE").name, "Sala do Cesar");
 
     const linha = await esperarNoBanco((bd) => bd.linha("SALADOCE"));
-    assert.equal(linha.nome, "Sala do Cesar");
-    assert.equal(linha.temporaria, 0);
+    assert.equal(linha.name, "Sala do Cesar");
+    assert.equal(linha.temporary, 0);
   });
 
   it("sala de texto: canal na criação, na lista e no banco, sem entrar na chamada", async () => {
@@ -404,7 +406,7 @@ describe("salas no banco", () => {
     assert.equal(lista.rooms.find((s) => s.code === "MURAL").count, 0);
 
     const linha = await esperarNoBanco((bd) => bd.linha("MURAL"));
-    assert.equal(linha.tipo, "texto");
+    assert.equal(linha.kind, "text");
   });
 
   it("sala de texto: abre para ler e escrever sem ser membro, e join-room é recusado", async () => {
@@ -527,7 +529,8 @@ describe("salas no banco", () => {
 
     const linha = await esperarNoBanco((bd) => {
       const achada = bd.linha("PERM");
-      return achada && JSON.parse(achada.permissoes)?.["@all"]?.conversar === "negar"
+      return achada &&
+        JSON.parse(achada.permissions)?.["@all"]?.conversar === "negar"
         ? achada
         : null;
     });

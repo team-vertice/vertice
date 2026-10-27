@@ -139,12 +139,12 @@ describe("grupos da barra lateral", () => {
     while (Date.now() < fim && !linha) {
       const { DatabaseSync } = await import("node:sqlite");
       const conexao = new DatabaseSync(join(pasta, "salas.sqlite"));
-      linha = conexao.prepare("select valor from salas_grupos where chave = 'layout'").get() ?? null;
+      linha = conexao.prepare("select value from room_groups where key = 'layout'").get() ?? null;
       conexao.close();
       if (!linha) await new Promise((r) => setTimeout(r, 50));
     }
     assert.ok(linha, "o layout não chegou ao banco");
-    assert.deepEqual(JSON.parse(linha.valor), LAYOUT);
+    assert.deepEqual(JSON.parse(linha.value), LAYOUT);
   });
 
   it("antes de guardar, o servidor limpa: id repetido, sala em dois lugares e código torto", async () => {

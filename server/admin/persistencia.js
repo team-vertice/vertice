@@ -9,29 +9,30 @@ import { migracoes } from "./migracoes.js";
 
 const paraLinha = (e) => ({
   id: e.id,
-  quando: e.quando,
-  nivel: e.nivel,
-  origem: e.origem,
-  mensagem: e.mensagem,
-  dados: e.dados === null || e.dados === undefined ? null : JSON.stringify(e.dados),
+  at: e.quando,
+  level: e.nivel,
+  source: e.origem,
+  message: e.mensagem,
+  data:
+    e.dados === null || e.dados === undefined ? null : JSON.stringify(e.dados),
 });
 const doEvento = (l) => ({
   id: Number(l.id),
-  quando: Number(l.quando),
-  nivel: l.nivel,
-  origem: l.origem,
-  mensagem: l.mensagem,
-  dados: l.dados === null ? null : JSON.parse(l.dados),
+  quando: Number(l.at),
+  nivel: l.level,
+  origem: l.source,
+  mensagem: l.message,
+  dados: l.data === null ? null : JSON.parse(l.data),
 });
 const doInstalador = (l) => ({
   id: l.id,
-  sistema: l.sistema,
-  rotulo: l.rotulo,
-  versao: l.versao,
-  nome: l.nome,
-  tamanho: Number(l.tamanho),
+  sistema: l.system,
+  rotulo: l.label,
+  versao: l.version,
+  nome: l.name,
+  tamanho: Number(l.size),
   sha256: l.sha256,
-  enviadoEm: Number(l.enviado_em),
+  enviadoEm: Number(l.uploaded_at),
 });
 
 /** @param {{ url?: string, arquivo?: string }} opcoes Postgres (`url`) ou SQLite (`arquivo`) */
@@ -44,30 +45,54 @@ export async function abrirPersistencia({ url, arquivo }) {
 
     logs: {
       async carregar(quantos) {
-        const linhas = await db.selectFrom("admin_eventos").selectAll().orderBy("id", "desc").limit(quantos).execute();
+        const linhas = await db
+          .selectFrom("admin_events")
+          .selectAll()
+          .orderBy("id", "desc")
+          .limit(quantos)
+          .execute();
         return linhas.reverse().map(doEvento);
       },
       async gravar(lote) {
-        if (lote.length) await db.insertInto("admin_eventos").values(lote.map(paraLinha)).execute();
+        if (lote.length)
+          await db
+            .insertInto("admin_events")
+            .values(lote.map(paraLinha))
+            .execute();
       },
       /** Apaga o que é anterior a `limite` (ms desde a época). */
       async podar(limite) {
-        await db.deleteFrom("admin_eventos").where("quando", "<", limite).execute();
+        await db.deleteFrom("admin_events").where("at", "<", limite).execute();
       },
     },
 
     catalogo: {
       async listar() {
-        return (await db.selectFrom("admin_instaladores").selectAll().execute()).map(doInstalador);
+        return (
+          await db.selectFrom("admin_installers").selectAll().execute()
+        ).map(doInstalador);
       },
       async inserir(e) {
         await db
-          .insertInto("admin_instaladores")
-          .values({ id: e.id, sistema: e.sistema, rotulo: e.rotulo, versao: e.versao, nome: e.nome, tamanho: e.tamanho, sha256: e.sha256, enviado_em: e.enviadoEm })
+          .insertInto("admin_installers")
+          .values({
+            id: e.id,
+            system: e.sistema,
+            label: e.rotulo,
+            version: e.versao,
+            name: e.nome,
+            size: e.tamanho,
+            sha256: e.sha256,
+            uploaded_at: e.enviadoEm,
+          })
           .execute();
       },
       async remover(ids) {
-        if (ids.length) await db.deleteFrom("admin_instaladores").where("id", "in", ids).execute();
+        if (ids.length)
+          await db
+            .deleteFrom("admin_installers")
+            .where("id", "in", ids)
+            .execute();
       },
     },
 

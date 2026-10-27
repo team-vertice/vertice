@@ -11,44 +11,44 @@ const json = (bruto, padrao) => {
 
 const paraBot = (linha) => ({
   id: linha.id,
-  nome: linha.nome,
-  exibicao: linha.exibicao ?? null,
-  usuario: linha.usuario,
+  nome: linha.name,
+  exibicao: linha.display_name ?? null,
+  usuario: linha.username,
   intents: json(linha.intents, []),
-  canaisTexto: json(linha.canais_texto, []),
-  canaisVoz: json(linha.canais_voz, []),
-  prefixo: linha.prefixo ?? null,
+  canaisTexto: json(linha.text_channels, []),
+  canaisVoz: json(linha.voice_channels, []),
+  prefixo: linha.prefix ?? null,
   webhookUrl: linha.webhook_url ?? null,
-  webhookSegredoHash: linha.webhook_segredo_hash ?? null,
-  tv: Number(linha.tv) || 0,
-  criadoEm: Number(linha.criado_em) || 0,
-  atualizadoEm: linha.atualizado_em === null ? null : Number(linha.atualizado_em),
-  ultimoUsoEm: linha.ultimo_uso_em === null ? null : Number(linha.ultimo_uso_em),
+  webhookSegredoHash: linha.webhook_secret_hash ?? null,
+  tv: Number(linha.token_version) || 0,
+  criadoEm: Number(linha.created_at) || 0,
+  atualizadoEm: linha.updated_at === null ? null : Number(linha.updated_at),
+  ultimoUsoEm: linha.last_used_at === null ? null : Number(linha.last_used_at),
   desativadoEm:
-    linha.desativado_em === null ? null : Number(linha.desativado_em),
+    linha.disabled_at === null ? null : Number(linha.disabled_at),
 });
 
 const paraLinha = (bot) => ({
   id: bot.id,
-  nome: bot.nome,
-  exibicao: bot.exibicao,
-  usuario: bot.usuario,
+  name: bot.nome,
+  display_name: bot.exibicao,
+  username: bot.usuario,
   intents: JSON.stringify(bot.intents ?? []),
-  canais_texto: JSON.stringify(bot.canaisTexto ?? []),
-  canais_voz: JSON.stringify(bot.canaisVoz ?? []),
-  prefixo: bot.prefixo ?? null,
+  text_channels: JSON.stringify(bot.canaisTexto ?? []),
+  voice_channels: JSON.stringify(bot.canaisVoz ?? []),
+  prefix: bot.prefixo ?? null,
   webhook_url: bot.webhookUrl ?? null,
-  webhook_segredo_hash: bot.webhookSegredoHash ?? null,
-  tv: Number(bot.tv) || 0,
-  criado_em: bot.criadoEm,
-  atualizado_em: bot.atualizadoEm ?? null,
-  ultimo_uso_em: bot.ultimoUsoEm ?? null,
-  desativado_em: bot.desativadoEm ?? null,
+  webhook_secret_hash: bot.webhookSegredoHash ?? null,
+  token_version: Number(bot.tv) || 0,
+  created_at: bot.criadoEm,
+  updated_at: bot.atualizadoEm ?? null,
+  last_used_at: bot.ultimoUsoEm ?? null,
+  disabled_at: bot.desativadoEm ?? null,
 });
 
 export function criarRepositorio(db) {
   const bots = () => db.selectFrom("bots").selectAll();
-  const tokens = () => db.selectFrom("bots_tokens").selectAll();
+  const tokens = () => db.selectFrom("bot_tokens").selectAll();
 
   return {
     // ---- bots
@@ -61,21 +61,21 @@ export function criarRepositorio(db) {
 
     async porUsuario(usuario) {
       const linha = await bots()
-        .where("usuario", "=", String(usuario ?? ""))
+        .where("username", "=", String(usuario ?? ""))
         .executeTakeFirst();
       return linha ? paraBot(linha) : null;
     },
 
     /** Todos, inclusive desativados: o painel precisa mostrá-los. */
     async listar() {
-      const linhas = await bots().orderBy("criado_em", "asc").execute();
+      const linhas = await bots().orderBy("created_at", "asc").execute();
       return linhas.map(paraBot);
     },
 
     /** Bot dono deste segredo de webhook (só o hash fica no banco). */
     async porWebhook(hash) {
       const linha = await bots()
-        .where("webhook_segredo_hash", "=", String(hash ?? ""))
+        .where("webhook_secret_hash", "=", String(hash ?? ""))
         .executeTakeFirst();
       return linha ? paraBot(linha) : null;
     },
@@ -83,33 +83,35 @@ export function criarRepositorio(db) {
     /** Só os que podem atuar: o gateway e as menções usam esta. */
     async ativos() {
       const linhas = await bots()
-        .where("desativado_em", "is", null)
-        .orderBy("criado_em", "asc")
+        .where("disabled_at", "is", null)
+        .orderBy("created_at", "asc")
         .execute();
       return linhas.map(paraBot);
     },
 
     atualizarBot(id, campos) {
       const valores = {};
-      if (campos.nome !== undefined) valores.nome = campos.nome;
-      if (campos.exibicao !== undefined) valores.exibicao = campos.exibicao;
-      if (campos.usuario !== undefined) valores.usuario = campos.usuario;
+      if (campos.nome !== undefined) valores.name = campos.nome;
+      if (campos.exibicao !== undefined)
+        valores.display_name = campos.exibicao;
+      if (campos.usuario !== undefined) valores.username = campos.usuario;
       if (campos.intents !== undefined)
         valores.intents = JSON.stringify(campos.intents ?? []);
       if (campos.canaisTexto !== undefined)
-        valores.canais_texto = JSON.stringify(campos.canaisTexto ?? []);
+        valores.text_channels = JSON.stringify(campos.canaisTexto ?? []);
       if (campos.canaisVoz !== undefined)
-        valores.canais_voz = JSON.stringify(campos.canaisVoz ?? []);
-      if (campos.prefixo !== undefined) valores.prefixo = campos.prefixo;
+        valores.voice_channels = JSON.stringify(campos.canaisVoz ?? []);
+      if (campos.prefixo !== undefined) valores.prefix = campos.prefixo;
       if (campos.webhookUrl !== undefined)
         valores.webhook_url = campos.webhookUrl;
       if (campos.webhookSegredoHash !== undefined)
-        valores.webhook_segredo_hash = campos.webhookSegredoHash;
-      if (campos.tv !== undefined) valores.tv = Number(campos.tv) || 0;
+        valores.webhook_secret_hash = campos.webhookSegredoHash;
+      if (campos.tv !== undefined)
+        valores.token_version = Number(campos.tv) || 0;
       if (campos.atualizadoEm !== undefined)
-        valores.atualizado_em = campos.atualizadoEm;
+        valores.updated_at = campos.atualizadoEm;
       if (campos.desativadoEm !== undefined)
-        valores.desativado_em = campos.desativadoEm;
+        valores.disabled_at = campos.desativadoEm;
       return db
         .updateTable("bots")
         .set(valores)
@@ -120,7 +122,7 @@ export function criarRepositorio(db) {
     tocarUso(id, em) {
       return db
         .updateTable("bots")
-        .set({ ultimo_uso_em: em })
+        .set({ last_used_at: em })
         .where("id", "=", String(id))
         .execute();
     },
@@ -132,15 +134,15 @@ export function criarRepositorio(db) {
     // ---- tokens
     inserirToken: (token) =>
       db
-        .insertInto("bots_tokens")
+        .insertInto("bot_tokens")
         .values({
           id: token.id,
           bot_id: token.botId,
           hash: token.hash,
-          rotulo: token.rotulo ?? null,
-          criado_em: token.criadoEm,
-          ultimo_uso_em: null,
-          revogado_em: null,
+          label: token.rotulo ?? null,
+          created_at: token.criadoEm,
+          last_used_at: null,
+          revoked_at: null,
         })
         .execute(),
 
@@ -153,35 +155,35 @@ export function criarRepositorio(db) {
         id: linha.id,
         botId: linha.bot_id,
         hash: linha.hash,
-        rotulo: linha.rotulo ?? null,
-        criadoEm: Number(linha.criado_em) || 0,
+        rotulo: linha.label ?? null,
+        criadoEm: Number(linha.created_at) || 0,
         ultimoUsoEm:
-          linha.ultimo_uso_em === null ? null : Number(linha.ultimo_uso_em),
+          linha.last_used_at === null ? null : Number(linha.last_used_at),
         revogadoEm:
-          linha.revogado_em === null ? null : Number(linha.revogado_em),
+          linha.revoked_at === null ? null : Number(linha.revoked_at),
       };
     },
 
     tocarUsoDoToken(id, em) {
       return db
-        .updateTable("bots_tokens")
-        .set({ ultimo_uso_em: em })
+        .updateTable("bot_tokens")
+        .set({ last_used_at: em })
         .where("id", "=", String(id))
         .execute();
     },
 
     revogarTokensDoBot(botId, em) {
       return db
-        .updateTable("bots_tokens")
-        .set({ revogado_em: em })
+        .updateTable("bot_tokens")
+        .set({ revoked_at: em })
         .where("bot_id", "=", String(botId))
-        .where("revogado_em", "is", null)
+        .where("revoked_at", "is", null)
         .execute();
     },
 
     removerTokensDoBot(botId) {
       return db
-        .deleteFrom("bots_tokens")
+        .deleteFrom("bot_tokens")
         .where("bot_id", "=", String(botId))
         .execute();
     },

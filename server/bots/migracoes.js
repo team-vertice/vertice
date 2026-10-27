@@ -1,5 +1,7 @@
 // Migrações dos bots, em tabelas próprias (prefixo `bots_`), separadas do chat e
 // do painel. Mesma regra do resto: as publicadas não mudam; uma nova vai no fim.
+import { migracaoEnglishSchema } from "./migration-english.js";
+
 export const migracoes = {
   "001_bots": {
     async up(db) {
@@ -59,3 +61,5 @@ export const migracoes = {
     },
   },
 };
+
+migracoes["003_english_schema"] = migracaoEnglishSchema;

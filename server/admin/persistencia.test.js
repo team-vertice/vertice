@@ -18,8 +18,8 @@ after(() => Promise.all(abertas.map((p) => p.encerrar())));
 async function montar(url) {
   const p = await abrirPersistencia(url ? { url } : { arquivo: ":memory:" });
   abertas.push(p);
-  await p.db.deleteFrom("admin_eventos").execute();
-  await p.db.deleteFrom("admin_instaladores").execute();
+  await p.db.deleteFrom("admin_events").execute();
+  await p.db.deleteFrom("admin_installers").execute();
   return p;
 }
 

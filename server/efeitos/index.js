@@ -15,6 +15,7 @@ import { Readable } from "node:stream";
 import { buffer } from "node:stream/consumers";
 import { pipeline } from "node:stream/promises";
 import { abrirBanco } from "../chat/banco.js";
+import { migracaoEnglishSchema } from "./migration-english.js";
 
 const MAX_BYTES = 1024 * 1024;
 const MAX_EFEITOS = 200;
@@ -62,13 +63,15 @@ migracoes["002_efeitos_arquivo"] = {
   },
 };
 
+migracoes["003_english_schema"] = migracaoEnglishSchema;
+
 const publico = (l) => ({
   id: l.id,
-  texto: l.texto,
-  icone: l.icone,
-  autor: l.autor,
+  texto: l.text,
+  icone: l.icon,
+  autor: l.author,
   mime: l.mime,
-  criadoEm: Number(l.criado_em),
+  criadoEm: Number(l.created_at),
 });
 
 function limpar(bruto, max) {
@@ -139,17 +142,17 @@ export async function criarEfeitos({
     prefixo: "efeitos",
   });
 
-  const colunas = ["id", "texto", "icone", "autor", "mime", "criado_em"];
+  const colunas = ["id", "text", "icon", "author", "mime", "created_at"];
   const listar = async () =>
-    (await db.selectFrom("efeitos").select(colunas).orderBy("criado_em", "asc").execute()).map(publico);
+    (await db.selectFrom("effects").select(colunas).orderBy("created_at", "asc").execute()).map(publico);
 
   /** Sobe para o armazenamento o áudio que ainda está no banco, uma linha por vez. */
   async function migrarAudios() {
     if (!armazenamento) return 0;
     const pendentes = await db
-      .selectFrom("efeitos")
+      .selectFrom("effects")
       .select(["id", "audio"])
-      .where("arquivo_id", "is", null)
+      .where("file_id", "is", null)
       .where("audio", "!=", "")
       .execute();
     let migrados = 0;
@@ -162,7 +165,11 @@ export async function criarEfeitos({
         await armazenamento.apagar(arquivoId);
         throw new Error(`efeito ${id}: o armazenamento devolveu bytes diferentes`);
       }
-      await db.updateTable("efeitos").set({ arquivo_id: arquivoId, audio: "" }).where("id", "=", id).execute();
+      await db
+        .updateTable("effects")
+        .set({ file_id: arquivoId, audio: "" })
+        .where("id", "=", id)
+        .execute();
       migrados += 1;
     }
     if (migrados) console.log(`[efeitos] ${migrados} áudio(s) migrado(s) para o armazenamento`);
@@ -215,7 +222,7 @@ export async function criarEfeitos({
       return responder(resposta, 400, { erro: "Informe um ícone (emoji ou imagem) e um texto." });
 
     const { n } = await db
-      .selectFrom("efeitos")
+      .selectFrom("effects")
       .select((e) => e.fn.countAll().as("n"))
       .executeTakeFirst();
     if (Number(n) >= MAX_EFEITOS)
@@ -232,16 +239,16 @@ export async function criarEfeitos({
     }
     const linha = {
       id: randomUUID(),
-      texto,
-      icone,
-      autor: socket.name,
+      text: texto,
+      icon: icone,
+      author: socket.name,
       mime,
       audio: arquivoId ? "" : audio.toString("base64"),
-      arquivo_id: arquivoId,
-      criado_em: agora(),
+      file_id: arquivoId,
+      created_at: agora(),
     };
     try {
-      await db.insertInto("efeitos").values(linha).execute();
+      await db.insertInto("effects").values(linha).execute();
     } catch (erro) {
       // Sem a linha, o objeto ficaria sem dono.
       if (arquivoId) await armazenamento.apagar(arquivoId).catch(() => {});
@@ -254,8 +261,8 @@ export async function criarEfeitos({
 
   async function entregar(id, resposta) {
     const linha = await db
-      .selectFrom("efeitos")
-      .select(["mime", "audio", "arquivo_id"])
+      .selectFrom("effects")
+      .select(["mime", "audio", "file_id"])
       .where("id", "=", id)
       .executeTakeFirst();
     if (!linha) return responder(resposta, 404, { erro: "Efeito não existe mais." });
@@ -267,11 +274,11 @@ export async function criarEfeitos({
       "Content-Security-Policy": "sandbox",
       "Cache-Control": "private, max-age=86400",
     });
-    if (linha.arquivo_id) {
+    if (linha.file_id) {
       if (!armazenamento) return responder(resposta, 503, { erro: "O armazenamento dos efeitos não está configurado." });
       let aberto;
       try {
-        aberto = await armazenamento.abrir(linha.arquivo_id);
+        aberto = await armazenamento.abrir(linha.file_id);
       } catch {
         return responder(resposta, 404, { erro: "Efeito não existe mais." });
       }
@@ -299,11 +306,18 @@ export async function criarEfeitos({
         }
         const id = String(mensagem.id ?? "");
         if (!UUID.test(id)) return;
-        const linha = await db.selectFrom("efeitos").select("arquivo_id").where("id", "=", id).executeTakeFirst();
-        const { numDeletedRows } = await db.deleteFrom("efeitos").where("id", "=", id).executeTakeFirst();
+        const linha = await db
+          .selectFrom("effects")
+          .select("file_id")
+          .where("id", "=", id)
+          .executeTakeFirst();
+        const { numDeletedRows } = await db
+          .deleteFrom("effects")
+          .where("id", "=", id)
+          .executeTakeFirst();
         if (Number(numDeletedRows) > 0) {
-          if (linha?.arquivo_id && armazenamento)
-            await armazenamento.apagar(linha.arquivo_id).catch((erro) =>
+          if (linha?.file_id && armazenamento)
+            await armazenamento.apagar(linha.file_id).catch((erro) =>
               console.warn("[efeitos] objeto não apagado:", erro.message),
             );
           anunciar({ type: "efeito:removido", id });
@@ -318,14 +332,20 @@ export async function criarEfeitos({
         if (t - (socket.ultimoEfeito ?? 0) < ESPERA_DO_TOQUE_MS) return;
         socket.ultimoEfeito = t;
         const linha = await db
-          .selectFrom("efeitos")
-          .select(["id", "icone", "texto"])
+          .selectFrom("effects")
+          .select(["id", "icon", "text"])
           .where("id", "=", id)
           .executeTakeFirst();
         if (!linha) return;
         // Toda a sala, quem apertou inclusive.
         for (const membro of salas.membros(sala))
-          salas.enviar(membro, { type: "efeito:tocou", from: socket.id, ...linha });
+          salas.enviar(membro, {
+            type: "efeito:tocou",
+            from: socket.id,
+            id: linha.id,
+            icone: linha.icon,
+            texto: linha.text,
+          });
       }
     },
 

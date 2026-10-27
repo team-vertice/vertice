@@ -9,29 +9,29 @@ import { migracoes } from "./migracoes.js";
 export function paraSala(linha) {
   let permissoes = {};
   try {
-    permissoes = JSON.parse(linha.permissoes ?? "{}");
+    permissoes = JSON.parse(linha.permissions ?? "{}");
   } catch {
     permissoes = {};
   }
   return {
     code: linha.code,
-    name: linha.nome,
-    description: linha.descricao ?? "",
-    icon: linha.icone ?? "✦",
-    tipo: linha.tipo === "texto" ? "texto" : "voz",
+    name: linha.name,
+    description: linha.description ?? "",
+    icon: linha.icon ?? "✦",
+    tipo: linha.kind === "text" ? "texto" : "voz",
     senha:
-      linha.senha_sal && linha.senha_chave
+      linha.password_salt && linha.password_hash
         ? {
-            sal: Buffer.from(linha.senha_sal, "base64"),
-            chave: Buffer.from(linha.senha_chave, "base64"),
+            sal: Buffer.from(linha.password_salt, "base64"),
+            chave: Buffer.from(linha.password_hash, "base64"),
           }
         : null,
-    owner: linha.dono_conta_id ?? null,
-    permanente: Boolean(linha.permanente),
-    temporaria: Boolean(linha.temporaria),
+    owner: linha.owner_account_id ?? null,
+    permanente: Boolean(linha.permanent),
+    temporaria: Boolean(linha.temporary),
     permissoes,
-    herdaGrupo: Boolean(linha.herda_grupo),
-    criadaEm: Number(linha.criada_em) || 0,
+    herdaGrupo: Boolean(linha.inherits_group),
+    criadaEm: Number(linha.created_at) || 0,
   };
 }
 
@@ -39,18 +39,22 @@ export function paraSala(linha) {
 export function paraLinha(sala, agora = Date.now()) {
   return {
     code: sala.code,
-    nome: sala.name,
-    descricao: sala.description ?? "",
-    icone: sala.icon ?? "✦",
-    tipo: sala.tipo === "texto" ? "texto" : "voz",
-    senha_sal: sala.senha ? Buffer.from(sala.senha.sal).toString("base64") : null,
-    senha_chave: sala.senha ? Buffer.from(sala.senha.chave).toString("base64") : null,
-    dono_conta_id: sala.owner ?? null,
-    permanente: sala.permanente ? 1 : 0,
-    temporaria: sala.temporaria ? 1 : 0,
-    permissoes: JSON.stringify(sala.permissoes ?? {}),
-    herda_grupo: sala.herdaGrupo ? 1 : 0,
-    criada_em: sala.criadaEm ?? agora,
+    name: sala.name,
+    description: sala.description ?? "",
+    icon: sala.icon ?? "✦",
+    kind: sala.tipo === "texto" ? "text" : "voice",
+    password_salt: sala.senha
+      ? Buffer.from(sala.senha.sal).toString("base64")
+      : null,
+    password_hash: sala.senha
+      ? Buffer.from(sala.senha.chave).toString("base64")
+      : null,
+    owner_account_id: sala.owner ?? null,
+    permanent: sala.permanente ? 1 : 0,
+    temporary: sala.temporaria ? 1 : 0,
+    permissions: JSON.stringify(sala.permissoes ?? {}),
+    inherits_group: sala.herdaGrupo ? 1 : 0,
+    created_at: sala.criadaEm ?? agora,
   };
 }
 
@@ -75,56 +79,69 @@ export async function criarPersistenciaDeSalas({
   return {
     async listar() {
       const linhas = await db
-        .selectFrom("salas")
+        .selectFrom("rooms")
         .selectAll()
-        .orderBy("criada_em", "asc")
+        .orderBy("created_at", "asc")
         .execute();
       return linhas.map(paraSala);
     },
 
     async salvar(sala) {
-      await db.insertInto("salas").values(paraLinha(sala)).execute();
+      await db.insertInto("rooms").values(paraLinha(sala)).execute();
     },
 
     /** Só os campos informados; o resto da linha fica como está. */
     async atualizar(code, campos) {
       const linha = {};
-      if (campos.name !== undefined) linha.nome = campos.name;
-      if (campos.description !== undefined) linha.descricao = campos.description;
-      if (campos.icon !== undefined) linha.icone = campos.icon;
-      if (campos.tipo !== undefined) linha.tipo = campos.tipo === "texto" ? "texto" : "voz";
-      if (campos.owner !== undefined) linha.dono_conta_id = campos.owner;
-      if (campos.permanente !== undefined) linha.permanente = campos.permanente ? 1 : 0;
-      if (campos.temporaria !== undefined) linha.temporaria = campos.temporaria ? 1 : 0;
-      if (campos.permissoes !== undefined) linha.permissoes = JSON.stringify(campos.permissoes ?? {});
-      if (campos.herdaGrupo !== undefined) linha.herda_grupo = campos.herdaGrupo ? 1 : 0;
+      if (campos.name !== undefined) linha.name = campos.name;
+      if (campos.description !== undefined) linha.description = campos.description;
+      if (campos.icon !== undefined) linha.icon = campos.icon;
+      if (campos.tipo !== undefined)
+        linha.kind = campos.tipo === "texto" ? "text" : "voice";
+      if (campos.owner !== undefined) linha.owner_account_id = campos.owner;
+      if (campos.permanente !== undefined)
+        linha.permanent = campos.permanente ? 1 : 0;
+      if (campos.temporaria !== undefined)
+        linha.temporary = campos.temporaria ? 1 : 0;
+      if (campos.permissoes !== undefined)
+        linha.permissions = JSON.stringify(campos.permissoes ?? {});
+      if (campos.herdaGrupo !== undefined)
+        linha.inherits_group = campos.herdaGrupo ? 1 : 0;
       if (campos.senha !== undefined)
-        linha.senha_sal = campos.senha ? Buffer.from(campos.senha.sal).toString("base64") : null;
+        linha.password_salt = campos.senha
+          ? Buffer.from(campos.senha.sal).toString("base64")
+          : null;
       if (campos.senha !== undefined)
-        linha.senha_chave = campos.senha ? Buffer.from(campos.senha.chave).toString("base64") : null;
+        linha.password_hash = campos.senha
+          ? Buffer.from(campos.senha.chave).toString("base64")
+          : null;
       if (Object.keys(linha).length > 0)
-        await db.updateTable("salas").set(linha).where("code", "=", code).execute();
+        await db
+          .updateTable("rooms")
+          .set(linha)
+          .where("code", "=", code)
+          .execute();
     },
 
     async apagar(code) {
-      await db.deleteFrom("salas").where("code", "=", code).execute();
+      await db.deleteFrom("rooms").where("code", "=", code).execute();
     },
 
     /** Layout dos grupos (JSON) — uma linha só, chave "layout". */
     async lerGrupos() {
       const linha = await db
-        .selectFrom("salas_grupos")
-        .select("valor")
-        .where("chave", "=", "layout")
+        .selectFrom("room_groups")
+        .select("value")
+        .where("key", "=", "layout")
         .executeTakeFirst();
-      return linha?.valor ?? null;
+      return linha?.value ?? null;
     },
 
     async salvarGrupos(valor) {
       await db
-        .insertInto("salas_grupos")
-        .values({ chave: "layout", valor })
-        .onConflict((oc) => oc.column("chave").doUpdateSet({ valor }))
+        .insertInto("room_groups")
+        .values({ key: "layout", value: valor })
+        .onConflict((oc) => oc.column("key").doUpdateSet({ value: valor }))
         .execute();
     },
 

@@ -1,5 +1,7 @@
 // Salas persistentes. Ficam no mesmo banco do chat (SQLite ou Postgres), em
 // tabela própria e com controle de migração separado (`salas_migracoes`).
+import { migracaoEnglishSchema } from "./migration-english.js";
+
 export const migracoes = {
   "001_salas": {
     async up(db) {
@@ -71,3 +73,5 @@ export const migracoes = {
     },
   },
 };
+
+migracoes["005_english_schema"] = migracaoEnglishSchema;
