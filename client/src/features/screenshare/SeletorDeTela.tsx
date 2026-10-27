@@ -1,28 +1,30 @@
 import "./SeletorDeTela.css";
 import "@/components/Painel.css";
+import { useTranslation } from "react-i18next";
 import { iniciarTransmissao } from "@/lib/runtime";
 import { useTransmissao } from "@/stores/transmissao";
 
 const resolucoes = [
-  { valor: 720, rotulo: "720p — leve na rede" },
-  { valor: 1080, rotulo: "1080p — equilibrado" },
-  { valor: 1440, rotulo: "1440p — mais nítido" },
-  { valor: 0, rotulo: "Nativa da tela" },
-];
+  { valor: 720, rotuloKey: "share.resolutions.720" },
+  { valor: 1080, rotuloKey: "share.resolutions.1080" },
+  { valor: 1440, rotuloKey: "share.resolutions.1440" },
+  { valor: 0, rotuloKey: "share.resolutions.native" },
+] as const;
 
 const bitrates = [
-  { valor: 64_000, rotulo: "64 kbps — voz e chamadas" },
-  { valor: 128_000, rotulo: "128 kbps — geral" },
-  { valor: 256_000, rotulo: "256 kbps — música" },
-];
+  { valor: 64_000, rotuloKey: "share.bitrates.64" },
+  { valor: 128_000, rotuloKey: "share.bitrates.128" },
+  { valor: 256_000, rotuloKey: "share.bitrates.256" },
+] as const;
 
 const quadros = [
-  { valor: 15, rotulo: "15 fps — leitura e código" },
-  { valor: 30, rotulo: "30 fps — uso geral" },
-  { valor: 60, rotulo: "60 fps — vídeo e jogos" },
-];
+  { valor: 15, rotuloKey: "share.frames.15" },
+  { valor: 30, rotuloKey: "share.frames.30" },
+  { valor: 60, rotuloKey: "share.frames.60" },
+] as const;
 
 export function SeletorDeTela() {
+  const { t } = useTranslation();
   const estado = useTransmissao();
   if (!estado.seletorAberto) return null;
 
@@ -42,22 +44,26 @@ export function SeletorDeTela() {
         className="modal share-modal"
         role="dialog"
         aria-modal="true"
-        aria-label="O que você quer mostrar?"
+        aria-label={t("share.title")}
         data-testid="seletor-de-tela"
       >
         <button
           type="button"
           className="modal-close"
-          aria-label="Fechar seletor"
+          aria-label={t("share.close")}
           data-testid="fechar-seletor"
           onClick={estado.fecharSeletor}
         >
           {"×"}
         </button>
-        <span className="eyebrow">compartilhar</span>
-        <h2>O que você quer mostrar?</h2>
+        <span className="eyebrow">{t("share.eyebrow")}</span>
+        <h2>{t("share.title")}</h2>
 
-        <div className="share-tabs" role="tablist" aria-label="Tipo de fonte">
+        <div
+          className="share-tabs"
+          role="tablist"
+          aria-label={t("share.sourceType")}
+        >
           {(["screen", "window"] as const).map((tipo) => (
             <button
               key={tipo}
@@ -68,7 +74,7 @@ export function SeletorDeTela() {
               data-testid={`aba-${tipo}`}
               onClick={() => estado.definirTipoDeFonte(tipo)}
             >
-              {tipo === "screen" ? "Telas" : "Janelas"}
+              {tipo === "screen" ? t("share.screens") : t("share.windows")}
             </button>
           ))}
         </div>
@@ -76,7 +82,7 @@ export function SeletorDeTela() {
         <div
           className="share-sources"
           role="listbox"
-          aria-label="Fontes disponíveis"
+          aria-label={t("share.sources")}
           tabIndex={0}
         >
           {fontes.map((fonte) => (
@@ -94,12 +100,14 @@ export function SeletorDeTela() {
               <span>{fonte.name}</span>
             </button>
           ))}
-          {fontes.length === 0 && <p className="share-empty">nada por aqui</p>}
+          {fontes.length === 0 && (
+            <p className="share-empty">{t("share.empty")}</p>
+          )}
         </div>
 
         <div className="share-audio share-quality">
           <label className="share-output">
-            <span>Resolução</span>
+            <span>{t("share.resolution")}</span>
             <select
               value={estado.qualidade.altura}
               data-testid="resolucao"
@@ -112,13 +120,13 @@ export function SeletorDeTela() {
             >
               {resolucoes.map((item) => (
                 <option key={item.valor} value={item.valor}>
-                  {item.rotulo}
+                  {t(item.rotuloKey)}
                 </option>
               ))}
             </select>
           </label>
           <label className="share-output">
-            <span>Qualidade do som</span>
+            <span>{t("share.audioQuality")}</span>
             <select
               value={estado.qualidade.audio}
               data-testid="bitrate-do-audio"
@@ -131,13 +139,13 @@ export function SeletorDeTela() {
             >
               {bitrates.map((item) => (
                 <option key={item.valor} value={item.valor}>
-                  {item.rotulo}
+                  {t(item.rotuloKey)}
                 </option>
               ))}
             </select>
           </label>
           <label className="share-output">
-            <span>Taxa de quadros</span>
+            <span>{t("share.frameRate")}</span>
             <select
               value={estado.qualidade.fps}
               data-testid="taxa-de-quadros"
@@ -150,7 +158,7 @@ export function SeletorDeTela() {
             >
               {quadros.map((item) => (
                 <option key={item.valor} value={item.valor}>
-                  {item.rotulo}
+                  {t(item.rotuloKey)}
                 </option>
               ))}
             </select>
@@ -172,19 +180,19 @@ export function SeletorDeTela() {
               <i />
             </span>
             <span className="share-switch-text">
-              <strong>Áudio do sistema</strong>
+              <strong>{t("share.systemAudio")}</strong>
               <small data-testid="nota-do-audio">
                 {!estado.audioDisponivel
-                  ? "não disponível nesta máquina"
+                  ? t("share.audioUnavailable")
                   : estado.audioExcluiProprio
-                    ? "o som do PC vai junto, sem o áudio da chamada"
-                    : "o som do PC vai junto; o áudio da chamada é cortado para não dar eco"}
+                    ? t("share.audioWithoutCall")
+                    : t("share.audioWithCut")}
               </small>
             </span>
           </label>
           {estado.comAudio && estado.saidas.length > 0 && (
             <label className="share-output">
-              <span>Saída capturada</span>
+              <span>{t("share.capturedOutput")}</span>
               <select
                 value={estado.saidaEscolhida ?? ""}
                 data-testid="saida-de-audio"
@@ -207,7 +215,7 @@ export function SeletorDeTela() {
             data-testid="cancelar-compartilhamento"
             onClick={estado.fecharSeletor}
           >
-            Cancelar
+            {t("share.cancel")}
           </button>
           <button
             type="button"
@@ -216,7 +224,7 @@ export function SeletorDeTela() {
             data-testid="confirmar-compartilhamento"
             onClick={confirmar}
           >
-            Compartilhar
+            {t("share.share")}
           </button>
         </div>
       </section>

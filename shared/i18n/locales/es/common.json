@@ -449,5 +449,99 @@
       "send": "Enviar",
       "recordVoice": "Grabar mensaje de voz"
     }
+  },
+  "audio": {
+    "panel": {
+      "title": "Ajustes de audio",
+      "myMic": "Mi micrófono",
+      "myMicNote": "esto cambia lo que los demás oyen de ti",
+      "microphone": "Micrófono",
+      "systemDefault": "Predeterminado del sistema",
+      "gain": "Ganancia",
+      "sensitivity": "Sensibilidad",
+      "alwaysOpen": "siempre abierto",
+      "noiseSuppression": "Cancelación de ruido",
+      "echoCancellation": "Cancelación de eco",
+      "autoGain": "Ganancia automática",
+      "broadcast": "Transmisión",
+      "cutSharedSound": "Cortar el sonido compartido cuando la app suene",
+      "cutSharedHint": "Actívalo si quien mira escucha su propia voz de vuelta.",
+      "mixMinusActive": "Mix-minus activo — {{estado}} el propio sonido.",
+      "cancelling": "cancelando",
+      "estimating": "aún estimando",
+      "turnOk": "Conexión con TURN configurado.",
+      "sturn": "Conexión con STUN configurado.",
+      "howAudioRuns": "Cómo está funcionando el audio",
+      "playbackAt": "reproducción a {{taxa}} kHz",
+      "playbackNotStarted": "reproducción aún no iniciada",
+      "micAt": "micrófono a {{taxa}} kHz",
+      "streamAt": "transmisión a {{taxa}} kHz, {{canais}}",
+      "stereo": "estéreo",
+      "mono": "mono",
+      "rateMismatch": "El micrófono y la reproducción están a tasas diferentes: el sonido se remuestrea y puede sonar metálico. Cierra y vuelve a abrir la app después de elegir los auriculares o la salida de audio.",
+      "whatIHear": "Lo que yo oigo",
+      "output": "Salida de sonido",
+      "soundAlerts": "Avisos sonoros (entrar, salir, micrófono, pantalla)",
+      "receiveShake": "Recibir “llamar la atención” (la pantalla tiembla y suena)",
+      "localOnly": "solo en esta máquina; nadie más se ve afectado",
+      "masterVolume": "Volumen general"
+    },
+    "volume": {
+      "aria": "Volumen de {{nome}}",
+      "onlyForYou": "volumen solo para ti",
+      "voice": "Voz",
+      "stream": "Transmisión",
+      "mutePerson": "Silenciar a esta persona"
+    }
+  },
+  "share": {
+    "title": "¿Qué quieres mostrar?",
+    "close": "Cerrar selector",
+    "eyebrow": "compartir",
+    "sourceType": "Tipo de fuente",
+    "screens": "Pantallas",
+    "windows": "Ventanas",
+    "sources": "Fuentes disponibles",
+    "empty": "no hay nada aquí",
+    "resolution": "Resolución",
+    "audioQuality": "Calidad del sonido",
+    "frameRate": "Tasa de fotogramas",
+    "systemAudio": "Audio del sistema",
+    "audioUnavailable": "no disponible en esta máquina",
+    "audioWithoutCall": "el sonido del PC va contigo, sin el audio de la llamada",
+    "audioWithCut": "el sonido del PC va contigo; el audio de la llamada se corta para no dar eco",
+    "capturedOutput": "Salida capturada",
+    "cancel": "Cancelar",
+    "share": "Compartir",
+    "resolutions": {
+      "720": "720p — ligero en la red",
+      "1080": "1080p — equilibrado",
+      "1440": "1440p — más nítido",
+      "native": "Nativa de la pantalla"
+    },
+    "bitrates": {
+      "64": "64 kbps — voz y llamadas",
+      "128": "128 kbps — general",
+      "256": "256 kbps — música"
+    },
+    "frames": {
+      "15": "15 fps — lectura y código",
+      "30": "30 fps — uso general",
+      "60": "60 fps — vídeo y juegos"
+    }
+  },
+  "downloads": {
+    "update": "¡Vaya! Hay una nueva versión {{versao}} de Vértice disponible para ti — la tuya actual es {{atual}}.",
+    "invite": "Descarga Vértice para escritorio y desbloquea atajos exclusivos y compartir pantalla sin límites.",
+    "system": "Sistema",
+    "download": "Descargar",
+    "close": "Cerrar aviso"
+  },
+  "window": {
+    "minimize": "Minimizar",
+    "maximize": "Maximizar",
+    "restore": "Restaurar",
+    "close": "Cerrar",
+    "closeTitle": "Cerrar (Vértice sigue en la bandeja)"
   }
 }

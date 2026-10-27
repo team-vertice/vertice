@@ -1,5 +1,6 @@
 import "@/components/Painel.css";
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import {
   temTurn,
   diagnosticoDeAudio,
@@ -23,8 +24,8 @@ interface Props {
 }
 
 /** O controle mostra porcentagem; por baixo o limiar é amplitude de 0 a 1. */
-function descreverSensibilidade(valor: number): string {
-  return valor > 0 ? `${Math.round(valor * 100)}%` : "sempre aberto";
+function descreverSensibilidade(valor: number, sempreAberto: string): string {
+  return valor > 0 ? `${Math.round(valor * 100)}%` : sempreAberto;
 }
 
 /** Aparelho guardado que não está plugado agora aparece como o padrão — e a
@@ -45,6 +46,7 @@ function SeletorDeDispositivo({
   lista: Dispositivo[];
   aoEscolher: (id: string) => void;
 }) {
+  const { t } = useTranslation();
   return (
     <label className="panel-select">
       <span>{rotulo}</span>
@@ -53,7 +55,7 @@ function SeletorDeDispositivo({
         data-testid={testId}
         onChange={(evento) => aoEscolher(evento.target.value)}
       >
-        <option value="">Padrão do sistema</option>
+        <option value="">{t("audio.panel.systemDefault")}</option>
         {lista.map((dispositivo) => (
           <option key={dispositivo.id} value={dispositivo.id}>
             {dispositivo.nome}
@@ -65,6 +67,7 @@ function SeletorDeDispositivo({
 }
 
 export function PainelDeAudio({ ancora, aoFechar }: Props) {
+  const { t } = useTranslation();
   const aberto = Boolean(ancora);
   const audio = useAudio();
   const { painel, estilo } = usePainelFlutuante<HTMLElement>(ancora, aoFechar);
@@ -82,7 +85,11 @@ export function PainelDeAudio({ ancora, aoFechar }: Props) {
       const { cancelador, cancelamentoAtivo } = estadoDaProtecao();
       setDiagnostico(
         cancelamentoAtivo
-          ? `Mix-minus ativo — ${cancelador?.confiavel ? "cancelando" : "ainda estimando"} o próprio som.`
+          ? t("audio.panel.mixMinusActive", {
+              estado: cancelador?.confiavel
+                ? t("audio.panel.cancelling")
+                : t("audio.panel.estimating"),
+            })
           : "",
       );
       setNumeros(diagnosticoDeAudio());
@@ -109,15 +116,15 @@ export function PainelDeAudio({ ancora, aoFechar }: Props) {
       ref={painel}
       className="floating-panel audio-panel"
       role="dialog"
-      aria-label="Ajustes de áudio"
+      aria-label={t("audio.panel.title")}
       style={estilo}
       data-testid="painel-de-audio"
     >
       <div className="panel-group">
-        <h3>Meu microfone</h3>
-        <p className="panel-note">isto muda o que os outros ouvem de você</p>
+        <h3>{t("audio.panel.myMic")}</h3>
+        <p className="panel-note">{t("audio.panel.myMicNote")}</p>
         <SeletorDeDispositivo
-          rotulo="Microfone"
+          rotulo={t("audio.panel.microphone")}
           testId="dispositivo-microfone"
           valor={audio.microfoneId}
           lista={dispositivos.microfones}
@@ -125,7 +132,7 @@ export function PainelDeAudio({ ancora, aoFechar }: Props) {
         />
         <label className="panel-slider">
           <span>
-            Ganho{" "}
+            {t("audio.panel.gain")}{" "}
             <b data-testid="valor-ganho">
               {Math.round(audio.ganhoDoMicrofone * 100)}%
             </b>
@@ -144,9 +151,12 @@ export function PainelDeAudio({ ancora, aoFechar }: Props) {
         </label>
         <label className="panel-slider">
           <span>
-            Sensibilidade{" "}
+            {t("audio.panel.sensitivity")}{" "}
             <b data-testid="valor-sensibilidade">
-              {descreverSensibilidade(audio.sensibilidade)}
+              {descreverSensibilidade(
+                audio.sensibilidade,
+                t("audio.panel.alwaysOpen"),
+              )}
             </b>
           </span>
           <input
@@ -183,7 +193,7 @@ export function PainelDeAudio({ ancora, aoFechar }: Props) {
               })
             }
           />
-          <span>Cancelamento de ruído</span>
+          <span>{t("audio.panel.noiseSuppression")}</span>
         </label>
         <label className="panel-check">
           <input
@@ -196,7 +206,7 @@ export function PainelDeAudio({ ancora, aoFechar }: Props) {
               })
             }
           />
-          <span>Cancelamento de eco</span>
+          <span>{t("audio.panel.echoCancellation")}</span>
         </label>
         <label className="panel-check">
           <input
@@ -209,12 +219,12 @@ export function PainelDeAudio({ ancora, aoFechar }: Props) {
               })
             }
           />
-          <span>Ganho automático</span>
+          <span>{t("audio.panel.autoGain")}</span>
         </label>
       </div>
 
       <div className="panel-group">
-        <h3>Transmissão</h3>
+        <h3>{t("audio.panel.broadcast")}</h3>
         <label className="panel-check">
           <input
             type="checkbox"
@@ -224,11 +234,9 @@ export function PainelDeAudio({ ancora, aoFechar }: Props) {
               audio.definirProtecaoExtra(evento.target.checked)
             }
           />
-          <span>Cortar o som compartilhado quando o app tocar</span>
+          <span>{t("audio.panel.cutSharedSound")}</span>
         </label>
-        <p className="panel-note">
-          Ligue se quem assiste escutar a própria voz voltando.
-        </p>
+        <p className="panel-note">{t("audio.panel.cutSharedHint")}</p>
         {diagnostico && (
           <p className="panel-note" data-testid="diagnostico-de-audio">
             {diagnostico}
@@ -237,40 +245,44 @@ export function PainelDeAudio({ ancora, aoFechar }: Props) {
         {/* Quando alguém não conecta, é aqui que se descobre o porquê: sem
             TURN, duas redes restritas não se alcançam. */}
         <p className="panel-note" data-testid="situacao-do-turn">
-          {turn
-            ? "Conexão com TURN configurado."
-            : "Conexão com STURN configurado."}
+          {turn ? t("audio.panel.turnOk") : t("audio.panel.sturn")}
         </p>
       </div>
 
       <div className="panel-group">
-        <h3>Como o áudio está rodando</h3>
+        <h3>{t("audio.panel.howAudioRuns")}</h3>
         <p className="panel-note" data-testid="numeros-do-audio">
           {numeros?.contexto
-            ? `reprodução em ${(numeros.contexto.taxa / 1000).toFixed(1)} kHz`
-            : "reprodução ainda não iniciada"}
+            ? t("audio.panel.playbackAt", {
+                taxa: (numeros.contexto.taxa / 1000).toFixed(1),
+              })
+            : t("audio.panel.playbackNotStarted")}
           {numeros?.microfone &&
-            ` · microfone em ${((numeros.microfone.taxa ?? 0) / 1000).toFixed(1)} kHz`}
+            ` · ${t("audio.panel.micAt", {
+              taxa: ((numeros.microfone.taxa ?? 0) / 1000).toFixed(1),
+            })}`}
           {numeros?.transmissao &&
-            ` · transmissão em ${((numeros.transmissao.taxa ?? 0) / 1000).toFixed(1)} kHz, ${
-              numeros.transmissao.canais === 2 ? "estéreo" : "mono"
-            }`}
+            ` · ${t("audio.panel.streamAt", {
+              taxa: ((numeros.transmissao.taxa ?? 0) / 1000).toFixed(1),
+              canais:
+                numeros.transmissao.canais === 2
+                  ? t("audio.panel.stereo")
+                  : t("audio.panel.mono"),
+            })}`}
         </p>
         {numeros?.contexto &&
           numeros.microfone?.taxa &&
           numeros.microfone.taxa !== numeros.contexto.taxa && (
             <p className="panel-note" data-testid="alerta-de-taxa">
-              O microfone e a reprodução estão em taxas diferentes: o som é
-              reamostrado e pode soar metálico. Feche e abra o aplicativo depois
-              de escolher o fone ou a saída de áudio.
+              {t("audio.panel.rateMismatch")}
             </p>
           )}
       </div>
 
       <div className="panel-group">
-        <h3>O que eu ouço</h3>
+        <h3>{t("audio.panel.whatIHear")}</h3>
         <SeletorDeDispositivo
-          rotulo="Saída de som"
+          rotulo={t("audio.panel.output")}
           testId="dispositivo-saida"
           valor={audio.saidaId}
           lista={dispositivos.saidas}
@@ -285,7 +297,7 @@ export function PainelDeAudio({ ancora, aoFechar }: Props) {
               audio.definirAvisosSonoros(evento.target.checked)
             }
           />
-          <span>Avisos sonoros (entrar, sair, microfone, tela)</span>
+          <span>{t("audio.panel.soundAlerts")}</span>
         </label>
         <label className="panel-check">
           <input
@@ -296,12 +308,12 @@ export function PainelDeAudio({ ancora, aoFechar }: Props) {
               audio.definirReceberShake(evento.target.checked)
             }
           />
-          <span>Receber “chamar atenção” (a tela treme e toca um som)</span>
+          <span>{t("audio.panel.receiveShake")}</span>
         </label>
-        <p className="panel-note">só nesta máquina; ninguém mais é afetado</p>
+        <p className="panel-note">{t("audio.panel.localOnly")}</p>
         <label className="panel-slider">
           <span>
-            Volume geral{" "}
+            {t("audio.panel.masterVolume")}{" "}
             <b data-testid="valor-volume-geral">
               {Math.round(audio.volumeGeral * 100)}%
             </b>

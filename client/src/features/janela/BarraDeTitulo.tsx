@@ -1,5 +1,6 @@
 import "./BarraDeTitulo.css";
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Icone } from "@/components/Icone";
 import { obterPonte } from "@/lib/desktop/ponte";
 import { useChamada } from "@/stores/chamada";
@@ -29,6 +30,7 @@ function GlifoDeJanela({ tipo }: { tipo: "minimizar" | "maximizar" | "restaurar"
  * (moldura nativa) não há ponte de janela, e ela não aparece.
  */
 export function BarraDeTitulo() {
+  const { t } = useTranslation();
   const janela = obterPonte()?.janela ?? null;
   const sala = useChamada((estado) => estado.sala);
   const [maximizada, setMaximizada] = useState(false);
@@ -71,14 +73,22 @@ export function BarraDeTitulo() {
         )}
       </div>
       <div className="titlebar-controls">
-        <button type="button" className="titlebar-button" aria-label="Minimizar" title="Minimizar" onClick={() => janela.minimizar()}>
+        <button
+          type="button"
+          className="titlebar-button"
+          aria-label={t("window.minimize")}
+          title={t("window.minimize")}
+          onClick={() => janela.minimizar()}
+        >
           <GlifoDeJanela tipo="minimizar" />
         </button>
         <button
           type="button"
           className="titlebar-button"
-          aria-label={maximizada ? "Restaurar" : "Maximizar"}
-          title={maximizada ? "Restaurar" : "Maximizar"}
+          aria-label={
+            maximizada ? t("window.restore") : t("window.maximize")
+          }
+          title={maximizada ? t("window.restore") : t("window.maximize")}
           onClick={() => janela.alternarMaximizar()}
         >
           <GlifoDeJanela tipo={maximizada ? "restaurar" : "maximizar"} />
@@ -86,8 +96,8 @@ export function BarraDeTitulo() {
         <button
           type="button"
           className="titlebar-button is-close"
-          aria-label="Fechar"
-          title="Fechar (o Vértice continua na bandeja)"
+          aria-label={t("window.close")}
+          title={t("window.closeTitle")}
           onClick={() => janela.fechar()}
         >
           <Icone nome="fechar" tamanho={14} />

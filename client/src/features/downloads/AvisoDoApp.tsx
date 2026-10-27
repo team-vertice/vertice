@@ -1,5 +1,6 @@
 import "./AvisoDoApp.css";
 import { useEffect, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Icone } from "@/components/Icone";
 import {
   buscarDownloads,
@@ -54,6 +55,7 @@ export function AvisoDoApp({
   servidor = enderecoHttpDoServidor,
   versaoInstalada = version,
 }: Props) {
+  const { t } = useTranslation();
   const [dados, setDados] = useState<DownloadsDoServidor | null>(null);
   const [aberto, setAberto] = useState(false);
   const [escolhido, setEscolhido] = useState<string | null>(null);
@@ -102,12 +104,15 @@ export function AvisoDoApp({
     <aside className="app-notice" role="status" data-testid="aviso-do-app">
       <span className="app-notice-text">
         {atualizacao
-          ? `Ops! há uma nova versão ${dados.versao} do Vértice disponível para você — sua atual ${versaoInstalada}.`
-          : "Baixe o Vértice para desktop e desbloqueie atalhos exclusivos e compartilhamento de tela sem limitações."}
+          ? t("downloads.update", {
+              versao: dados.versao,
+              atual: versaoInstalada,
+            })
+          : t("downloads.invite")}
       </span>
       <select
         className="app-notice-select"
-        aria-label="Sistema"
+        aria-label={t("downloads.system")}
         data-testid="aviso-sistema"
         value={link.id}
         onChange={(evento) => setEscolhido(evento.target.value)}
@@ -125,12 +130,12 @@ export function AvisoDoApp({
         rel="noreferrer noopener"
         data-testid="aviso-baixar"
       >
-        Baixar
+        {t("downloads.download")}
       </a>
       <button
         type="button"
         className="app-notice-close"
-        aria-label="Fechar aviso"
+        aria-label={t("downloads.close")}
         onClick={() => setAberto(false)}
       >
         <Icone nome="fechar" tamanho={14} />

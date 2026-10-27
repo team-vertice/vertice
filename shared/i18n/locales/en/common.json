@@ -449,5 +449,99 @@
       "send": "Send",
       "recordVoice": "Record voice message"
     }
+  },
+  "audio": {
+    "panel": {
+      "title": "Audio settings",
+      "myMic": "My microphone",
+      "myMicNote": "this changes what others hear from you",
+      "microphone": "Microphone",
+      "systemDefault": "System default",
+      "gain": "Gain",
+      "sensitivity": "Sensitivity",
+      "alwaysOpen": "always open",
+      "noiseSuppression": "Noise suppression",
+      "echoCancellation": "Echo cancellation",
+      "autoGain": "Automatic gain",
+      "broadcast": "Streaming",
+      "cutSharedSound": "Cut shared sound when the app plays",
+      "cutSharedHint": "Turn on if viewers hear their own voice coming back.",
+      "mixMinusActive": "Mix-minus active — {{estado}} your own sound.",
+      "cancelling": "cancelling",
+      "estimating": "still estimating",
+      "turnOk": "Connected with TURN configured.",
+      "sturn": "Connected with STUN configured.",
+      "howAudioRuns": "How the audio is running",
+      "playbackAt": "playback at {{taxa}} kHz",
+      "playbackNotStarted": "playback not started yet",
+      "micAt": "microphone at {{taxa}} kHz",
+      "streamAt": "stream at {{taxa}} kHz, {{canais}}",
+      "stereo": "stereo",
+      "mono": "mono",
+      "rateMismatch": "The microphone and playback are at different rates: the sound is resampled and may sound metallic. Close and reopen the app after choosing the headset or audio output.",
+      "whatIHear": "What I hear",
+      "output": "Sound output",
+      "soundAlerts": "Sound alerts (join, leave, microphone, screen)",
+      "receiveShake": "Receive “get attention” (the screen shakes and plays a sound)",
+      "localOnly": "only on this machine; nobody else is affected",
+      "masterVolume": "Master volume"
+    },
+    "volume": {
+      "aria": "Volume for {{nome}}",
+      "onlyForYou": "volume for you only",
+      "voice": "Voice",
+      "stream": "Stream",
+      "mutePerson": "Mute this person"
+    }
+  },
+  "share": {
+    "title": "What do you want to show?",
+    "close": "Close picker",
+    "eyebrow": "share",
+    "sourceType": "Source type",
+    "screens": "Screens",
+    "windows": "Windows",
+    "sources": "Available sources",
+    "empty": "nothing here",
+    "resolution": "Resolution",
+    "audioQuality": "Sound quality",
+    "frameRate": "Frame rate",
+    "systemAudio": "System audio",
+    "audioUnavailable": "not available on this machine",
+    "audioWithoutCall": "PC sound comes along, without the call audio",
+    "audioWithCut": "PC sound comes along; call audio is cut to avoid echo",
+    "capturedOutput": "Captured output",
+    "cancel": "Cancel",
+    "share": "Share",
+    "resolutions": {
+      "720": "720p — light on the network",
+      "1080": "1080p — balanced",
+      "1440": "1440p — sharper",
+      "native": "Native screen"
+    },
+    "bitrates": {
+      "64": "64 kbps — voice and calls",
+      "128": "128 kbps — general",
+      "256": "256 kbps — music"
+    },
+    "frames": {
+      "15": "15 fps — reading and code",
+      "30": "30 fps — general use",
+      "60": "60 fps — video and games"
+    }
+  },
+  "downloads": {
+    "update": "Oops! A new Vértice version {{versao}} is available for you — your current one is {{atual}}.",
+    "invite": "Download Vértice for desktop and unlock exclusive shortcuts and unlimited screen sharing.",
+    "system": "System",
+    "download": "Download",
+    "close": "Close notice"
+  },
+  "window": {
+    "minimize": "Minimize",
+    "maximize": "Maximize",
+    "restore": "Restore",
+    "close": "Close",
+    "closeTitle": "Close (Vértice keeps running in the tray)"
   }
 }

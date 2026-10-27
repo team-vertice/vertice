@@ -1,4 +1,5 @@
 import "@/components/Painel.css";
+import { useTranslation } from "react-i18next";
 import { usePainelFlutuante } from "@/hooks/usePainelFlutuante";
 import { ajustarVolumeDoParticipante, temSomDaTransmissao } from "@/lib/runtime";
 import { useAudio } from "@/stores/audio";
@@ -15,6 +16,7 @@ interface Props {
 }
 
 export function PainelDeVolume({ alvo, aoFechar }: Props) {
+  const { t } = useTranslation();
   const volumesDe = useAudio((estado) => estado.volumesDe);
   const { painel, estilo } = usePainelFlutuante<HTMLElement>(
     alvo?.ancora ?? null,
@@ -32,17 +34,17 @@ export function PainelDeVolume({ alvo, aoFechar }: Props) {
     <section
       className="floating-panel volume-panel"
       role="dialog"
-      aria-label={`Volume de ${alvo.nome}`}
+      aria-label={t("audio.volume.aria", { nome: alvo.nome })}
       ref={painel}
       style={estilo}
       data-testid="painel-de-volume"
       onPointerLeave={aoFechar}
     >
       <h3>{alvo.nome}</h3>
-      <p className="panel-note">volume só para você</p>
+      <p className="panel-note">{t("audio.volume.onlyForYou")}</p>
       <label className="panel-slider">
         <span>
-          Voz <b>{Math.round(ajustes.voz * 100)}%</b>
+          {t("audio.volume.voice")} <b>{Math.round(ajustes.voz * 100)}%</b>
         </span>
         <input
           type="range"
@@ -57,7 +59,8 @@ export function PainelDeVolume({ alvo, aoFechar }: Props) {
       {temSomDaTransmissao(alvo.peerId) && (
         <label className="panel-slider">
           <span>
-            Transmissão <b>{Math.round(ajustes.transmissao * 100)}%</b>
+            {t("audio.volume.stream")}{" "}
+            <b>{Math.round(ajustes.transmissao * 100)}%</b>
           </span>
           <input
             type="range"
@@ -77,7 +80,7 @@ export function PainelDeVolume({ alvo, aoFechar }: Props) {
           data-testid="silenciar-participante"
           onChange={(evento) => mudar({ silenciado: evento.target.checked })}
         />
-        <span>Silenciar esta pessoa</span>
+        <span>{t("audio.volume.mutePerson")}</span>
       </label>
     </section>
   );
