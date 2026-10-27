@@ -1,5 +1,6 @@
 // Permissões por sala do lado do cliente: fala o protocolo `sala:*` pelo canal
 // que já existe e junta o que chega na store. Depende só da interface do canal.
+import { traduzirMensagemDoServidor } from "@/lib/mensagensDoServidor";
 import { usePermissoesDeSala } from "@/stores/permissoesDeSala";
 import type { PermissaoDeSala, ValorDePermissao } from "@/types/cargos";
 import type { MensagemDoCliente, MensagemDoServidor } from "@/types/signaling";
@@ -38,7 +39,9 @@ export function ligarPermissoesDeSala({ canal }: { canal: CanalDasSalas }): () =
         });
         return;
       case "sala:erro":
-        permissoes().definirErro(mensagem.message);
+        permissoes().definirErro(
+          traduzirMensagemDoServidor(mensagem.message),
+        );
         return;
       case "sala-apagada": {
         // A sala apagada não tem mais permissões para mostrar.

@@ -1,3 +1,4 @@
+import { traduzir } from "./i18n.js";
 import * as linuxAudio from "./system-audio.js";
 import { createWindowsSystemAudio } from "./windows-system-audio.js";
 
@@ -11,7 +12,7 @@ const unsupportedAudio = {
     mode: "unsupported",
     label: null,
     excludesSelf: false,
-    error: "Captura de áudio do sistema não suportada nesta plataforma.",
+    error: traduzir("audio.unsupported"),
   }),
   stop: async () => {},
   isRunning: () => false,

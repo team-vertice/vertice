@@ -2,6 +2,7 @@ import { app } from "electron";
 import { spawn } from "node:child_process";
 import { existsSync } from "node:fs";
 import { release } from "node:os";
+import { traduzir } from "./i18n.js";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -58,7 +59,9 @@ export function createWindowsSystemAudio({ onFrame }) {
         mode: "loopback-cancel",
         label: null,
         excludesSelf: false,
-        error: `WASAPI process-loopback indisponível; usando loopback com mix-minus (Windows build ${requiredBuild}+ e helper necessários para exclusão na origem).`,
+        error: traduzir("audio.processLoopbackUnavailable", {
+          build: requiredBuild,
+        }),
       };
 
     const childProcess = spawn(executablePath(), [String(process.pid)], {
@@ -70,7 +73,10 @@ export function createWindowsSystemAudio({ onFrame }) {
 
     return new Promise((resolve) => {
       let settled = false;
-      const timer = setTimeout(() => finish(false, "WASAPI não entregou áudio a tempo."), 5000);
+      const timer = setTimeout(
+        () => finish(false, traduzir("audio.timeout")),
+        5000,
+      );
       const finish = (ok, error) => {
         if (settled) return;
         settled = true;
@@ -89,7 +95,7 @@ export function createWindowsSystemAudio({ onFrame }) {
           if (relay(chunk)) finish(true);
         } catch (error) {
           console.error("[vertice] não repassei o PCM do WASAPI:", error);
-          finish(false, "Falha ao encaminhar o PCM do WASAPI.");
+          finish(false, traduzir("audio.pcm"));
         }
       });
       childProcess.stderr.on("data", (chunk) => {
@@ -102,7 +108,7 @@ export function createWindowsSystemAudio({ onFrame }) {
       childProcess.once("exit", (code) => {
         if (code && !settled)
           console.error(`[vertice] captura WASAPI terminou com código ${code}.`);
-        finish(false, "A captura WASAPI foi encerrada antes de iniciar.");
+        finish(false, traduzir("audio.stopped"));
       });
     });
   }

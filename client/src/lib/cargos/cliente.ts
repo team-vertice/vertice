@@ -1,6 +1,7 @@
 // O cliente de cargos: fala o protocolo `cargo:*` pelo canal que já existe e
 // junta o que chega na store. Depende só da interface do canal — não do runtime,
 // nem do WebRTC, nem do áudio.
+import { traduzirMensagemDoServidor } from "@/lib/mensagensDoServidor";
 import { useCargos } from "@/stores/cargos";
 import type { MensagemDoCliente, MensagemDoServidor } from "@/types/signaling";
 
@@ -36,7 +37,7 @@ export function ligarCargos({ canal }: { canal: CanalDeCargos }): () => void {
         cargos().definirSalvando(false);
         return;
       case "conta:erro":
-        cargos().definirErro(mensagem.message);
+        cargos().definirErro(traduzirMensagemDoServidor(mensagem.message));
         cargos().definirSalvando(false);
         return;
       case "sessao-expirada":

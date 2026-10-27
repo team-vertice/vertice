@@ -7,6 +7,7 @@ import { createHash, timingSafeEqual } from "node:crypto";
 import http from "node:http";
 import { criarRotasDeBots } from "./bots.js";
 import { PAGINA } from "./pagina.js";
+import { idiomaDaInstancia } from "../config/idioma.js";
 
 const HOSTS_LOCAIS = new Set(["localhost", "127.0.0.1", "::1"]);
 const resumo = (texto) => createHash("sha256").update(String(texto)).digest();
@@ -118,7 +119,11 @@ export function criarAdmin({
 
     if (pedido.method === "GET" && pathname === "/") {
       resposta.writeHead(200, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" });
-      return resposta.end(PAGINA);
+      // O idioma padrão da instância entra na página sem build; o seletor
+      // guarda a escolha de quem usa o painel neste navegador.
+      return resposta.end(
+        PAGINA.replace('"__VERTICE_IDIOMA__"', JSON.stringify(idiomaDaInstancia())),
+      );
     }
     if (pedido.method === "GET" && pathname === "/api/logs") {
       const p = url.searchParams;

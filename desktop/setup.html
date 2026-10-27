@@ -2,7 +2,7 @@
 <html lang="pt-BR">
   <head>
     <meta charset="UTF-8" />
-    <title>Vértice — servidor</title>
+    <title data-i18n="setup.title">Vértice — servidor</title>
     <style>
       :root {
         --ink: #e9e9e2;
@@ -92,12 +92,12 @@
   <body>
     <main>
       <div class="marca"><i></i><b>vértice</b></div>
-      <h1>Onde fica o seu servidor?</h1>
-      <p class="ajuda">
+      <h1 data-i18n="setup.heading">Onde fica o seu servidor?</h1>
+      <p class="ajuda" data-i18n="setup.help">
         É o mesmo endereço que você abriria no navegador. Dá para mudar depois,
         nas configurações do aplicativo.
       </p>
-      <label for="endereco">Endereço do servidor</label>
+      <label for="endereco" data-i18n="setup.address">Endereço do servidor</label>
       <input
         id="endereco"
         type="url"
@@ -106,14 +106,79 @@
         spellcheck="false"
       />
       <p class="erro" id="erro" role="alert"></p>
-      <button id="conectar">Conectar</button>
-      <button class="secundario" id="embutido">
+      <button id="conectar" data-i18n="setup.connect">Conectar</button>
+      <button class="secundario" id="embutido" data-i18n="setup.useThisMachine">
         Usar o servidor desta máquina
       </button>
-      <p class="rodape">
+      <p class="rodape" data-i18n="setup.footer">
         O servidor desta máquina atende só você e quem estiver na mesma rede.
       </p>
     </main>
+    <script>
+      (() => {
+        const TEXTOS = {
+          pt: {
+            "setup.title": "Vértice — servidor",
+            "setup.heading": "Onde fica o seu servidor?",
+            "setup.help":
+              "É o mesmo endereço que você abriria no navegador. Dá para mudar depois, nas configurações do aplicativo.",
+            "setup.address": "Endereço do servidor",
+            "setup.connect": "Conectar",
+            "setup.useThisMachine": "Usar o servidor desta máquina",
+            "setup.footer":
+              "O servidor desta máquina atende só você e quem estiver na mesma rede.",
+            "setup.checking": "Verificando...",
+            "setup.emptyAddress":
+              "Informe o endereço ou use o servidor desta máquina.",
+          },
+          en: {
+            "setup.title": "Vértice — server",
+            "setup.heading": "Where is your server?",
+            "setup.help":
+              "It is the same address you would open in the browser. You can change it later in the app settings.",
+            "setup.address": "Server address",
+            "setup.connect": "Connect",
+            "setup.useThisMachine": "Use this machine's server",
+            "setup.footer":
+              "This machine's server only serves you and people on the same network.",
+            "setup.checking": "Checking...",
+            "setup.emptyAddress":
+              "Enter the address or use this machine's server.",
+          },
+          es: {
+            "setup.title": "Vértice — servidor",
+            "setup.heading": "¿Dónde está tu servidor?",
+            "setup.help":
+              "Es la misma dirección que abrirías en el navegador. Puedes cambiarla después en los ajustes de la app.",
+            "setup.address": "Dirección del servidor",
+            "setup.connect": "Conectar",
+            "setup.useThisMachine": "Usar el servidor de esta máquina",
+            "setup.footer":
+              "El servidor de esta máquina solo te atiende a ti y a quien esté en la misma red.",
+            "setup.checking": "Comprobando...",
+            "setup.emptyAddress":
+              "Indica la dirección o usa el servidor de esta máquina.",
+          },
+        };
+        const normalizar = (valor) => {
+          const base = String(valor ?? "").trim().toLowerCase().split(/[-_]/)[0];
+          return base === "pt" || base === "en" || base === "es" ? base : null;
+        };
+        const idioma =
+          normalizar(new URLSearchParams(location.search).get("lang")) ??
+          normalizar(navigator.language) ??
+          "pt";
+        document.documentElement.lang = idioma === "pt" ? "pt-BR" : idioma;
+        window.__t = (chave, valores = {}) => {
+          const modelo = TEXTOS[idioma][chave] ?? TEXTOS.pt[chave] ?? chave;
+          return modelo.replace(/\{\{(\w+)\}\}/g, (_, nome) =>
+            String(valores[nome] ?? ""),
+          );
+        };
+        for (const elemento of document.querySelectorAll("[data-i18n]"))
+          elemento.textContent = window.__t(elemento.dataset.i18n);
+      })();
+    </script>
     <script>
       const campo = document.querySelector("#endereco");
       const erro = document.querySelector("#erro");
@@ -126,7 +191,9 @@
         // retorno o clique parece não ter feito nada.
         erro.textContent = "";
         botao.disabled = true;
-        botao.textContent = endereco ? "Verificando..." : textoDoBotao;
+        botao.textContent = endereco
+          ? window.__t("setup.checking")
+          : textoDoBotao;
         try {
           const resposta = await window.verticeSetup.salvar(endereco);
           if (resposta?.error) erro.textContent = resposta.error;
@@ -145,7 +212,7 @@
       document.querySelector("#conectar").addEventListener("click", () => {
         const valor = campo.value.trim();
         if (!valor) {
-          erro.textContent = "Informe o endereço ou use o servidor desta máquina.";
+          erro.textContent = window.__t("setup.emptyAddress");
           return campo.focus();
         }
         salvar(valor);

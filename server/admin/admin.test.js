@@ -45,7 +45,7 @@ describe("painel administrativo", () => {
     assert.equal(errada.status, 401);
     const certa = await pedir("/");
     assert.equal(certa.status, 200);
-    assert.match(await certa.text(), /<title>.*Vértice/);
+    assert.match(await certa.text(), /<title[^>]*>.*Vértice/);
   });
 
   it("recusa Host de fora (DNS rebinding) mesmo com a senha certa", async () => {

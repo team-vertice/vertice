@@ -22,6 +22,7 @@ import { dirname, join } from "node:path";
 import { startVerticeServer } from "../server/server.js";
 import { atalhoGlobalValido, criarEscutaPassiva } from "./atalhos.js";
 import { criarBandeja } from "./bandeja.js";
+import { idiomaDoDesktop, normalizarIdioma, traduzir } from "./i18n.js";
 import { desenharIcone } from "./icone.js";
 import { MAXIMO_NA_PILHA, posicaoDaPilha } from "./notificacoes.js";
 import { createSystemAudioCapture } from "./audio-capture.js";
@@ -41,6 +42,12 @@ const PROTOCOLO = 1;
 const VERSAO = JSON.parse(
   readFileSync(join(currentDir, "..", "package.json"), "utf8"),
 ).version;
+
+// Idioma das telas do processo principal. `VERTICE_IDIOMA` vence; sem ele, o
+// locale do sistema decide (o Chromium já nasce com ele).
+let idiomaDesktop = idiomaDoDesktop();
+const idiomaDoAmbiente = normalizarIdioma(process.env.VERTICE_IDIOMA);
+if (idiomaDoAmbiente) app.commandLine.appendSwitch("lang", idiomaDoAmbiente);
 
 // Servidor remoto: o app vira só o cliente e não sobe servidor nenhum.
 // Precedência: --server=... > VERTICE_SERVER > config.json do usuário.
@@ -141,7 +148,11 @@ function abrirConfiguracaoInicial(motivo = null) {
     });
     janela.setMenuBarVisibility(false);
     escolhaDeServidor = { resolve, janela };
-    janela.loadFile(join(currentDir, "setup.html")).then(async () => {
+    janela
+      .loadFile(join(currentDir, "setup.html"), {
+        query: { lang: idiomaDesktop },
+      })
+      .then(async () => {
       // O motivo de a tela ter voltado precisa aparecer nela, senão a pessoa
       // repete o mesmo endereço.
       if (motivo)
@@ -185,16 +196,18 @@ function abrirConfiguracaoInicial(motivo = null) {
 function explicarFalha(origem, erro) {
   const texto = String(erro?.message || erro?.code || "");
   if (/Unexpected server response/i.test(texto))
-    return `${origem} respondeu, mas não é um servidor Vértice.`;
+    return traduzir("setup.notVertice", { origem }, idiomaDesktop);
   if (/ECONNREFUSED/i.test(texto))
-    return `Nada está atendendo em ${origem}. Confira o endereço e a porta.`;
+    return traduzir("setup.refused", { origem }, idiomaDesktop);
   if (/ENOTFOUND|EAI_AGAIN/i.test(texto))
-    return `Não encontrei ${origem}. Confira o endereço.`;
+    return traduzir("setup.notFound", { origem }, idiomaDesktop);
   if (/ETIMEDOUT|EHOSTUNREACH|ENETUNREACH/i.test(texto))
-    return `${origem} não respondeu. Confira se o servidor está no ar e acessível daqui.`;
+    return traduzir("setup.unreachable", { origem }, idiomaDesktop);
   if (/certificate|SSL|TLS/i.test(texto))
-    return `O certificado de ${origem} não foi aceito.`;
-  return `Não consegui falar com ${origem}${texto ? `: ${texto}` : "."}`;
+    return traduzir("setup.certificate", { origem }, idiomaDesktop);
+  return texto
+    ? traduzir("setup.genericDetail", { origem, detalhe: texto }, idiomaDesktop)
+    : traduzir("setup.generic", { origem }, idiomaDesktop);
 }
 
 function verificarServidor(origem, tempoLimite = 8000) {
@@ -215,7 +228,7 @@ function verificarServidor(origem, tempoLimite = 8000) {
     const relogio = setTimeout(
       () =>
         terminar({
-          error: `${origem} não respondeu a tempo. Confira o endereço e se o servidor está no ar.`,
+          error: traduzir("setup.timeout", { origem }, idiomaDesktop),
         }),
       tempoLimite,
     );
@@ -234,7 +247,7 @@ function verificarServidor(origem, tempoLimite = 8000) {
     socket.on("error", (erro) => terminar({ error: explicarFalha(origem, erro) }));
     socket.on("close", () =>
       terminar({
-        error: `${origem} fechou a conexão sem se identificar como servidor Vértice.`,
+        error: traduzir("setup.closed", { origem }, idiomaDesktop),
       }),
     );
     socket.on("message", (dados) => {
@@ -243,20 +256,28 @@ function verificarServidor(origem, tempoLimite = 8000) {
         mensagem = JSON.parse(String(dados));
       } catch {
         return terminar({
-          error: `${origem} respondeu, mas não é um servidor Vértice.`,
+          error: traduzir("setup.notVertice", { origem }, idiomaDesktop),
         });
       }
       if (mensagem?.type === "incompativel")
         return terminar({ error: mensagem.message });
       if (mensagem?.type !== "vertice")
         return terminar({
-          error: `${origem} respondeu, mas não é um servidor Vértice.`,
+          error: traduzir("setup.notVertice", { origem }, idiomaDesktop),
         });
       if (mensagem.protocolo !== PROTOCOLO)
         return terminar({
-          error:
-            `${origem} está na versão ${mensagem.versao} (protocolo ${mensagem.protocolo}) ` +
-            `e este aplicativo na ${VERSAO} (protocolo ${PROTOCOLO}). Atualize o lado mais antigo.`,
+          error: traduzir(
+            "setup.versionMismatch",
+            {
+              origem,
+              versao: mensagem.versao,
+              protocolo: mensagem.protocolo,
+              versaoApp: VERSAO,
+              protocoloApp: PROTOCOLO,
+            },
+            idiomaDesktop,
+          ),
         });
       terminar({ ok: true, versao: mensagem.versao });
     });
@@ -266,7 +287,7 @@ function verificarServidor(origem, tempoLimite = 8000) {
 async function gravarServidor(bruto) {
   const origem = bruto === null || bruto === "" ? null : normalizarServidor(bruto);
   if (bruto && !origem)
-    return { error: "Use um endereço começando com http:// ou https://" };
+    return { error: traduzir("setup.invalidAddress", {}, idiomaDesktop) };
   if (origem) {
     const verificacao = await verificarServidor(origem);
     if (verificacao.error) return verificacao;
@@ -557,7 +578,7 @@ function registrarAtalhos(mapa) {
   for (const [acao, atalho] of Object.entries(pedidos)) {
     if (atalho === null) continue;
     if (!atalhoGlobalValido(atalho)) {
-      recusados[acao] = "combinação inválida";
+      recusados[acao] = traduzir("shortcuts.invalid", {}, idiomaDesktop);
       continue;
     }
     // Falso quando outro programa (ou o sistema) já usa a combinação.
@@ -565,7 +586,7 @@ function registrarAtalhos(mapa) {
       mainWindow?.webContents.send("vertice:atalho", acao),
     );
     if (aceito) atalhosRegistrados.add(atalho);
-    else recusados[acao] = "em uso por outro programa";
+    else recusados[acao] = traduzir("shortcuts.inUse", {}, idiomaDesktop);
   }
   return { recusados };
 }
@@ -991,7 +1012,9 @@ function mostrarNotificacao(aviso) {
     if (indice >= 0) notificacoesAbertas.splice(indice, 1);
     reposicionarNotificacoes();
   });
-  janela.loadFile(join(currentDir, "notificacao.html"));
+  janela.loadFile(join(currentDir, "notificacao.html"), {
+    query: { lang: idiomaDesktop },
+  });
   // Some sozinha: quem não clicar não fica com a tela cheia de avisos.
   setTimeout(() => {
     if (!janela.isDestroyed()) fecharNotificacao(janela);
@@ -1018,6 +1041,7 @@ function montarBandeja() {
       Menu,
       nativeImage,
       mostrar: mostrarJanela,
+      idioma: idiomaDesktop,
       sair: () => {
         saindo = true;
         app.quit();
@@ -1030,6 +1054,10 @@ function montarBandeja() {
 }
 
 app.whenReady().then(async () => {
+  idiomaDesktop =
+    normalizarIdioma(process.env.VERTICE_IDIOMA) ??
+    normalizarIdioma(app.getLocale()) ??
+    idiomaDesktop;
   try {
     // Sem a barra de menus (Arquivo, Editar…) no Linux e no Windows: a barra
     // de título própria não tem menus. No macOS o menu do sistema fica — é
@@ -1050,7 +1078,7 @@ app.whenReady().then(async () => {
     configurando = false;
   } catch (error) {
     configurando = false;
-    fail("Falha ao iniciar o Vértice", error);
+    fail(traduzir("app.startFailed", {}, idiomaDesktop), error);
   }
 
   app.on("activate", async () => {

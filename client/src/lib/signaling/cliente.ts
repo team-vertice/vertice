@@ -6,6 +6,7 @@
 // quando isso falha é que se entra de novo do zero.
 import { CONEXAO, PROTOCOLO, VERSAO } from "@/config";
 import { i18n } from "@/i18n";
+import { traduzirMensagemDoServidor } from "@/lib/mensagensDoServidor";
 import type { MensagemDoCliente, MensagemDoServidor } from "@/types/signaling";
 
 type Ouvinte = (mensagem: MensagemDoServidor) => void;
@@ -128,7 +129,7 @@ export class ClienteDeSinalizacao {
         }
       }
       if (mensagem.type === "incompativel") {
-        this.recusar(mensagem.message);
+        this.recusar(traduzirMensagemDoServidor(mensagem.message));
         return;
       }
       if (mensagem.type === "eco") {

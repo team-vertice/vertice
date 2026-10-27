@@ -17,6 +17,7 @@ describe("bandeja", () => {
     const nativeImage = { createFromBitmap: (bitmap, opcoes) => ({ bitmap, opcoes }) };
     const bandeja = criarBandeja({
       Tray, Menu, nativeImage,
+      idioma: "pt",
       mostrar: () => chamadas.push(["mostrar"]),
       sair: () => chamadas.push(["sair"]),
     });

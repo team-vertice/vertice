@@ -7,6 +7,7 @@
 // "gravando" e o erro da aba Conta: `conta:erro` é dividido com os cargos, e
 // `origem` diz de quem é o recado.
 import type { Idioma } from "@/i18n/idiomas";
+import { traduzirMensagemDoServidor } from "@/lib/mensagensDoServidor";
 import { useIdentidade } from "@/stores/identidade";
 import type { MensagemDoCliente, MensagemDoServidor } from "@/types/signaling";
 
@@ -30,7 +31,9 @@ export function ligarIdentidade({ canal }: { canal: CanalDeIdentidade }): () => 
       case "conta:erro":
         if (!mensagem.origem?.startsWith("conta:")) return;
         identidade().definirSalvando(false);
-        identidade().definirErro(mensagem.message);
+        identidade().definirErro(
+          traduzirMensagemDoServidor(mensagem.message),
+        );
         return;
       case "sessao-expirada":
       case "deslogado":

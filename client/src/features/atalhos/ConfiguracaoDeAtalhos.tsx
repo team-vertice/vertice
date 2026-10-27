@@ -44,6 +44,17 @@ export function ConfiguracaoDeAtalhos() {
   const [gravando, setGravando] = useState<AcaoDeAtalho | null>(null);
   const [problema, setProblema] = useState<string | null>(null);
   const global = Boolean(obterPonte()?.definirAtalhos);
+  // O processo principal devolve o motivo em texto (contrato antigo); os
+  // conhecidos ganham a tradução da interface.
+  const motivoTraduzido = (motivo: string) => {
+    const chave =
+      motivo === "combinação inválida" || motivo === "invalid"
+        ? "shortcuts.invalidCombination"
+        : motivo === "em uso por outro programa" || motivo === "inUse"
+          ? "shortcuts.inUse"
+          : null;
+    return chave ? t(chave) : motivo;
+  };
 
   // Gravando: a próxima combinação completa vira o atalho. Esc desiste.
   useEffect(() => {
@@ -115,7 +126,9 @@ export function ConfiguracaoDeAtalhos() {
           </div>
           {recusados[acao] && (
             <small className="hotkey-error" role="alert">
-              {t("shortcuts.failed", { motivo: recusados[acao] })}
+              {t("shortcuts.failed", {
+                motivo: motivoTraduzido(recusados[acao]),
+              })}
             </small>
           )}
         </div>

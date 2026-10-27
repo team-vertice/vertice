@@ -1,12 +1,13 @@
 // A página do painel: um arquivo só, sem biblioteca nem build. Todo texto que
 // vem do servidor (nomes de quem entrou, mensagens) entra por textContent,
-// nunca como HTML.
+// nunca como HTML. Os rótulos da interface seguem o idioma escolhido no
+// seletor, com o mesmo vocabulário do cliente (pt/en/es).
 export const PAGINA = `<!doctype html>
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Vértice — painel</title>
+<title data-i18n="title">Vértice — painel</title>
 <style>
   :root { --canvas:#101312; --panel:#171a19; --line:#2a2f2d; --ink:#e9e9e2; --muted:#9aa09a; --lime:#c7f277; --erro:#ef806b; --aviso:#f0c674; }
   * { box-sizing: border-box; }
@@ -16,6 +17,7 @@ export const PAGINA = `<!doctype html>
   nav { display:flex; gap:4px; } nav button { padding:6px 14px; border:1px solid transparent; border-radius:8px; color:var(--muted); background:none; cursor:pointer; font:inherit; }
   nav button.ativa { color:var(--canvas); background:var(--lime); font-weight:600; }
   #estado { margin-left:auto; font-size:12px; color:var(--muted); } #estado.ok::before { content:"● "; color:var(--lime); } #estado.fora::before { content:"● "; color:var(--erro); }
+  #idioma { padding:5px 8px; border:1px solid var(--line); border-radius:7px; color:var(--ink); background:var(--panel); font:inherit; }
   main { padding:16px 20px; } section[hidden] { display:none; }
   .barra { display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin-bottom:12px; }
   input, select, button.acao { padding:6px 10px; border:1px solid var(--line); border-radius:7px; color:var(--ink); background:var(--panel); font:inherit; }
@@ -36,68 +38,98 @@ export const PAGINA = `<!doctype html>
 </head>
 <body>
 <header>
-  <h1><span>Vértice</span> · painel</h1>
-  <nav><button id="aba-logs" class="ativa">Logs</button><button id="aba-instaladores">Instaladores</button><button id="aba-bots">Bots</button></nav>
-  <span id="estado">conectando…</span>
+  <h1><span>Vértice</span> · <span data-i18n="brand">painel</span></h1>
+  <nav>
+    <button id="aba-logs" class="ativa" data-i18n="tabs.logs">Logs</button>
+    <button id="aba-instaladores" data-i18n="tabs.installers">Instaladores</button>
+    <button id="aba-bots" data-i18n="tabs.bots">Bots</button>
+  </nav>
+  <select id="idioma" aria-label="Idioma">
+    <option value="pt">Português</option>
+    <option value="en">English</option>
+    <option value="es">Español</option>
+  </select>
+  <span id="estado" data-i18n="status.connecting">conectando…</span>
 </header>
 <main>
   <section id="logs-aba">
     <div class="barra">
-      <select id="nivel"><option value="info">Tudo</option><option value="aviso">Avisos e erros</option><option value="erro">Só erros</option></select>
-      <input id="busca" type="search" placeholder="Buscar (nome, sala, mensagem…)" size="34">
-      <label><input id="pausa" type="checkbox"> pausar</label>
-      <button class="acao" id="limpar">Limpar a tela</button>
+      <select id="nivel">
+        <option value="info" data-i18n="logs.all">Tudo</option>
+        <option value="aviso" data-i18n="logs.warnings">Avisos e erros</option>
+        <option value="erro" data-i18n="logs.errors">Só erros</option>
+      </select>
+      <input id="busca" type="search" placeholder="Buscar (nome, sala, mensagem…)" size="34" data-i18n-placeholder="logs.search">
+      <label><input id="pausa" type="checkbox"> <span data-i18n="logs.pause">pausar</span></label>
+      <button class="acao" id="limpar" data-i18n="logs.clear">Limpar a tela</button>
       <span id="contagem" style="color:var(--muted)"></span>
     </div>
     <div id="logs"></div>
   </section>
   <section id="instaladores-aba" hidden>
     <table>
-      <thead><tr><th>Sistema</th><th>Rótulo</th><th>Versão</th><th>Arquivo</th><th>Tamanho</th><th>SHA-256</th><th>Enviado</th><th></th></tr></thead>
+      <thead><tr>
+        <th data-i18n="installers.system">Sistema</th>
+        <th data-i18n="installers.label">Rótulo</th>
+        <th data-i18n="installers.version">Versão</th>
+        <th data-i18n="installers.file">Arquivo</th>
+        <th data-i18n="installers.size">Tamanho</th>
+        <th>SHA-256</th>
+        <th data-i18n="installers.uploaded">Enviado</th>
+        <th></th>
+      </tr></thead>
       <tbody id="lista"></tbody>
     </table>
     <fieldset>
-      <legend>Enviar instalador</legend>
-      <label>Sistema <select id="f-sistema"><option value="windows">Windows</option><option value="linux">Linux</option><option value="macos">macOS</option></select></label>
-      <label>Rótulo (aparece para quem baixa) <input id="f-rotulo" size="22"></label>
-      <label>Versão <input id="f-versao" placeholder="1.4.3" size="10"></label>
-      <label>Arquivo <input id="f-arquivo" type="file"></label>
-      <div><button class="acao" id="enviar">Enviar</button> <progress id="progresso" max="1" value="0" hidden></progress></div>
+      <legend data-i18n="installers.sendTitle">Enviar instalador</legend>
+      <label><span data-i18n="installers.system">Sistema</span> <select id="f-sistema"><option value="windows">Windows</option><option value="linux">Linux</option><option value="macos">macOS</option></select></label>
+      <label><span data-i18n="installers.labelHint">Rótulo (aparece para quem baixa)</span> <input id="f-rotulo" size="22"></label>
+      <label><span data-i18n="installers.version">Versão</span> <input id="f-versao" placeholder="1.4.3" size="10"></label>
+      <label><span data-i18n="installers.file">Arquivo</span> <input id="f-arquivo" type="file"></label>
+      <div><button class="acao" id="enviar" data-i18n="installers.send">Enviar</button> <progress id="progresso" max="1" value="0" hidden></progress></div>
       <div id="aviso"></div>
-      <div style="color:var(--muted);font-size:12px">Enviar com o mesmo sistema e rótulo substitui o arquivo anterior. Quem baixa recebe o link por /baixar/… no servidor principal.</div>
+      <div style="color:var(--muted);font-size:12px" data-i18n="installers.sendHint">Enviar com o mesmo sistema e rótulo substitui o arquivo anterior. Quem baixa recebe o link por /baixar/… no servidor principal.</div>
     </fieldset>
   </section>
   <section id="bots-aba" hidden>
-    <p style="color:var(--muted);font-size:12px;margin-top:0">Um bot é um programa seu (o SDK <code>@vertice/bot-sdk</code> cuida do gateway). Ele não é uma conta: não entra na gestão de membros, não recebe cargo e só vê os canais marcados aqui. O token aparece <strong>uma vez</strong>; quem perdeu, gira de novo.</p>
+    <p style="color:var(--muted);font-size:12px;margin-top:0" data-i18n="bots.intro">Um bot é um programa seu (o SDK @vertice/bot-sdk cuida do gateway). Ele não é uma conta: não entra na gestão de membros, não recebe cargo e só vê os canais marcados aqui. O token aparece uma vez; quem perdeu, gira de novo.</p>
     <div id="bots-aviso" style="min-height:18px;margin-bottom:8px"></div>
     <p style="margin:0 0 10px;font-size:12px">
-      Contrato para o SDK:
-      <a href="/api/bots/docs" target="_blank" rel="noopener" style="color:var(--lime)">referência</a> ·
+      <span data-i18n="bots.contract">Contrato para o SDK:</span>
+      <a href="/api/bots/docs" target="_blank" rel="noopener" style="color:var(--lime)" data-i18n="bots.reference">referência</a> ·
       <a href="/api/bots/openapi.json" download style="color:var(--lime)">openapi.json</a> ·
       <a href="/api/bots/asyncapi.json" download style="color:var(--lime)">asyncapi.json</a>
     </p>
     <table>
-      <thead><tr><th>Bot</th><th>Login</th><th>Texto</th><th>Voz</th><th>Intents</th><th>Último uso</th><th></th></tr></thead>
+      <thead><tr>
+        <th data-i18n="bots.bot">Bot</th>
+        <th data-i18n="bots.login">Login</th>
+        <th data-i18n="bots.text">Texto</th>
+        <th data-i18n="bots.voice">Voz</th>
+        <th>Intents</th>
+        <th data-i18n="bots.lastUse">Último uso</th>
+        <th></th>
+      </tr></thead>
       <tbody id="bots-lista"></tbody>
     </table>
     <fieldset>
-      <legend>Novo bot</legend>
-      <label>Nome <input id="b-nome" size="18" placeholder="Música"></label>
-      <label>Exibição <input id="b-exibicao" size="14" placeholder="(o nome)"></label>
-      <label>Login <input id="b-usuario" size="14" placeholder="(do nome)"></label>
-      <label>Prefixo <input id="b-prefixo" size="4" placeholder="!"></label>
+      <legend data-i18n="bots.newBot">Novo bot</legend>
+      <label><span data-i18n="bots.name">Nome</span> <input id="b-nome" size="18" placeholder="Música" data-i18n-placeholder="bots.namePlaceholder"></label>
+      <label><span data-i18n="bots.display">Exibição</span> <input id="b-exibicao" size="14" placeholder="(o nome)" data-i18n-placeholder="bots.displayPlaceholder"></label>
+      <label><span data-i18n="bots.login">Login</span> <input id="b-usuario" size="14" placeholder="(do nome)" data-i18n-placeholder="bots.loginPlaceholder"></label>
+      <label><span data-i18n="bots.prefix">Prefixo</span> <input id="b-prefixo" size="4" placeholder="!"></label>
       <div style="margin-bottom:10px">
         <span style="color:var(--muted);font-size:12px">Intents:</span>
-        <label style="flex-direction:row;align-items:center;gap:4px"><input type="checkbox" class="b-intent" value="MESSAGES" checked> mensagens</label>
-        <label style="flex-direction:row;align-items:center;gap:4px"><input type="checkbox" class="b-intent" value="ROOMS" checked> salas</label>
-        <label style="flex-direction:row;align-items:center;gap:4px"><input type="checkbox" class="b-intent" value="MEMBERS"> membros</label>
-        <label style="flex-direction:row;align-items:center;gap:4px"><input type="checkbox" class="b-intent" value="PRESENCE"> presença</label>
+        <label style="flex-direction:row;align-items:center;gap:4px"><input type="checkbox" class="b-intent" value="MESSAGES" checked> <span data-i18n="bots.intentMessages">mensagens</span></label>
+        <label style="flex-direction:row;align-items:center;gap:4px"><input type="checkbox" class="b-intent" value="ROOMS" checked> <span data-i18n="bots.intentRooms">salas</span></label>
+        <label style="flex-direction:row;align-items:center;gap:4px"><input type="checkbox" class="b-intent" value="MEMBERS"> <span data-i18n="bots.intentMembers">membros</span></label>
+        <label style="flex-direction:row;align-items:center;gap:4px"><input type="checkbox" class="b-intent" value="PRESENCE"> <span data-i18n="bots.intentPresence">presença</span></label>
       </div>
-      <div><span style="color:var(--muted);font-size:12px">Canais de texto:</span> <span id="b-texto" style="font-size:12px"></span></div>
-      <div style="margin-top:4px"><label style="flex-direction:row;align-items:center;gap:4px;color:var(--lime);font-size:12px"><input type="checkbox" id="b-texto-todos"> todos os canais de texto (inclusive os criados depois)</label></div>
-      <div style="margin-top:6px"><span style="color:var(--muted);font-size:12px">Canais de voz:</span> <span id="b-voz" style="font-size:12px"></span></div>
-      <div style="margin-top:4px"><label style="flex-direction:row;align-items:center;gap:4px;color:var(--lime);font-size:12px"><input type="checkbox" id="b-voz-todos"> todos os canais de voz (inclusive os criados depois)</label></div>
-      <div style="margin-top:12px"><button class="acao" id="b-criar">Criar bot</button></div>
+      <div><span style="color:var(--muted);font-size:12px" data-i18n="bots.textChannels">Canais de texto:</span> <span id="b-texto" style="font-size:12px"></span></div>
+      <div style="margin-top:4px"><label style="flex-direction:row;align-items:center;gap:4px;color:var(--lime);font-size:12px"><input type="checkbox" id="b-texto-todos"> <span data-i18n="bots.allText">todos os canais de texto (inclusive os criados depois)</span></label></div>
+      <div style="margin-top:6px"><span style="color:var(--muted);font-size:12px" data-i18n="bots.voiceChannels">Canais de voz:</span> <span id="b-voz" style="font-size:12px"></span></div>
+      <div style="margin-top:4px"><label style="flex-direction:row;align-items:center;gap:4px;color:var(--lime);font-size:12px"><input type="checkbox" id="b-voz-todos"> <span data-i18n="bots.allVoice">todos os canais de voz (inclusive os criados depois)</span></label></div>
+      <div style="margin-top:12px"><button class="acao" id="b-criar" data-i18n="bots.create">Criar bot</button></div>
       <div id="b-saida" style="margin-top:10px"></div>
     </fieldset>
   </section>
@@ -107,6 +139,319 @@ export const PAGINA = `<!doctype html>
   const $ = (id) => document.getElementById(id);
   const CABECALHO = { "X-Vertice-Admin": "1" };
   const SUGESTAO = { windows: "Windows", linux: "Linux (.deb)", macos: "macOS" };
+  const LOCALES = { pt: "pt-BR", en: "en-US", es: "es-ES" };
+  const TEXTOS = {
+    pt: {
+      "title": "Vértice — painel",
+      "brand": "painel",
+      "tabs.logs": "Logs",
+      "tabs.installers": "Instaladores",
+      "tabs.bots": "Bots",
+      "status.connecting": "conectando…",
+      "status.live": "ao vivo",
+      "status.reconnecting": "reconectando…",
+      "logs.all": "Tudo",
+      "logs.warnings": "Avisos e erros",
+      "logs.errors": "Só erros",
+      "logs.search": "Buscar (nome, sala, mensagem…)",
+      "logs.pause": "pausar",
+      "logs.clear": "Limpar a tela",
+      "logs.events": "{{count}} eventos",
+      "logs.level.info": "info",
+      "logs.level.aviso": "aviso",
+      "logs.level.erro": "erro",
+      "installers.system": "Sistema",
+      "installers.label": "Rótulo",
+      "installers.version": "Versão",
+      "installers.file": "Arquivo",
+      "installers.size": "Tamanho",
+      "installers.uploaded": "Enviado",
+      "installers.sendTitle": "Enviar instalador",
+      "installers.labelHint": "Rótulo (aparece para quem baixa)",
+      "installers.send": "Enviar",
+      "installers.sendHint": "Enviar com o mesmo sistema e rótulo substitui o arquivo anterior. Quem baixa recebe o link por /baixar/… no servidor principal.",
+      "installers.empty": "Nenhum instalador enviado ainda.",
+      "installers.delete": "Apagar",
+      "installers.confirmDelete": "Apagar {{rotulo}} {{versao}}?",
+      "installers.chooseFile": "Escolha o arquivo.",
+      "installers.uploading": "Enviando…",
+      "installers.sent": "Enviado: {{nome}}",
+      "installers.failed": "Falhou ({{status}}).",
+      "installers.connectionLost": "Conexão interrompida.",
+      "bots.intro": "Um bot é um programa seu (o SDK @vertice/bot-sdk cuida do gateway). Ele não é uma conta: não entra na gestão de membros, não recebe cargo e só vê os canais marcados aqui. O token aparece uma vez; quem perdeu, gira de novo.",
+      "bots.contract": "Contrato para o SDK:",
+      "bots.reference": "referência",
+      "bots.bot": "Bot",
+      "bots.login": "Login",
+      "bots.text": "Texto",
+      "bots.voice": "Voz",
+      "bots.lastUse": "Último uso",
+      "bots.newBot": "Novo bot",
+      "bots.name": "Nome",
+      "bots.namePlaceholder": "Música",
+      "bots.display": "Exibição",
+      "bots.displayPlaceholder": "(o nome)",
+      "bots.loginPlaceholder": "(do nome)",
+      "bots.prefix": "Prefixo",
+      "bots.intentMessages": "mensagens",
+      "bots.intentRooms": "salas",
+      "bots.intentMembers": "membros",
+      "bots.intentPresence": "presença",
+      "bots.textChannels": "Canais de texto:",
+      "bots.allText": "todos os canais de texto (inclusive os criados depois)",
+      "bots.voiceChannels": "Canais de voz:",
+      "bots.allVoice": "todos os canais de voz (inclusive os criados depois)",
+      "bots.create": "Criar bot",
+      "bots.empty": "Nenhum bot ainda.",
+      "bots.disabled": " (desativado)",
+      "bots.all": "todos",
+      "bots.speakOnly": " (só falar)",
+      "bots.listenOnly": " (só ouvir)",
+      "bots.never": "nunca",
+      "bots.rotate": "Girar token",
+      "bots.rotateConfirm": "Girar o token de @{{usuario}}? O programa atual perde a conexão.",
+      "bots.tokenNew": "Token novo de @{{usuario}} (aparece uma vez só):",
+      "bots.webhook": "Webhook",
+      "bots.createWebhook": "Criar webhook",
+      "bots.webhookConfirm": "Gerar outro segredo de webhook para @{{usuario}}? O anterior para de funcionar.",
+      "bots.removeWebhook": "Remover webhook",
+      "bots.removeWebhookConfirm": "Remover o webhook de @{{usuario}}?",
+      "bots.revoke": "Revogar",
+      "bots.revokeConfirm": "Revogar o token de @{{usuario}}? Fica sem acesso até girar outro.",
+      "bots.activate": "Ativar",
+      "bots.deactivate": "Desativar",
+      "bots.delete": "Apagar",
+      "bots.deleteConfirm": "Apagar @{{usuario}} de vez?",
+      "bots.copy": "Copiar",
+      "bots.copied": "Copiado",
+      "bots.webhookCreated": "Webhook criado. O segredo não aparece de novo:",
+      "bots.webhookHint": "Troque o endereço pelo do servidor e o canal por um liberado (falar). O corpo do POST é o texto da mensagem.",
+      "bots.created": "Bot criado. Guarde o token agora — ele não aparece de novo:",
+      "bots.listFailed": "Não consegui listar os bots.",
+      "bots.createFailed": "Não consegui criar.",
+      "bots.failed": "Falhou.",
+      "bots.noChannels": "nenhum canal criado ainda.",
+    },
+    en: {
+      "title": "Vértice — admin",
+      "brand": "admin",
+      "tabs.logs": "Logs",
+      "tabs.installers": "Installers",
+      "tabs.bots": "Bots",
+      "status.connecting": "connecting…",
+      "status.live": "live",
+      "status.reconnecting": "reconnecting…",
+      "logs.all": "Everything",
+      "logs.warnings": "Warnings and errors",
+      "logs.errors": "Errors only",
+      "logs.search": "Search (name, room, message…)",
+      "logs.pause": "pause",
+      "logs.clear": "Clear the screen",
+      "logs.events": "{{count}} events",
+      "logs.level.info": "info",
+      "logs.level.aviso": "warn",
+      "logs.level.erro": "error",
+      "installers.system": "System",
+      "installers.label": "Label",
+      "installers.version": "Version",
+      "installers.file": "File",
+      "installers.size": "Size",
+      "installers.uploaded": "Uploaded",
+      "installers.sendTitle": "Upload installer",
+      "installers.labelHint": "Label (shown to whoever downloads)",
+      "installers.send": "Upload",
+      "installers.sendHint": "Uploading with the same system and label replaces the previous file. Whoever downloads gets the link at /baixar/… on the main server.",
+      "installers.empty": "No installer uploaded yet.",
+      "installers.delete": "Delete",
+      "installers.confirmDelete": "Delete {{rotulo}} {{versao}}?",
+      "installers.chooseFile": "Choose the file.",
+      "installers.uploading": "Uploading…",
+      "installers.sent": "Uploaded: {{nome}}",
+      "installers.failed": "Failed ({{status}}).",
+      "installers.connectionLost": "Connection interrupted.",
+      "bots.intro": "A bot is your own program (the @vertice/bot-sdk handles the gateway). It is not an account: it does not join member management, does not get a role and only sees the channels marked here. The token appears once; whoever loses it rotates a new one.",
+      "bots.contract": "SDK contract:",
+      "bots.reference": "reference",
+      "bots.bot": "Bot",
+      "bots.login": "Login",
+      "bots.text": "Text",
+      "bots.voice": "Voice",
+      "bots.lastUse": "Last used",
+      "bots.newBot": "New bot",
+      "bots.name": "Name",
+      "bots.namePlaceholder": "Music",
+      "bots.display": "Display",
+      "bots.displayPlaceholder": "(the name)",
+      "bots.loginPlaceholder": "(from the name)",
+      "bots.prefix": "Prefix",
+      "bots.intentMessages": "messages",
+      "bots.intentRooms": "rooms",
+      "bots.intentMembers": "members",
+      "bots.intentPresence": "presence",
+      "bots.textChannels": "Text channels:",
+      "bots.allText": "all text channels (including ones created later)",
+      "bots.voiceChannels": "Voice channels:",
+      "bots.allVoice": "all voice channels (including ones created later)",
+      "bots.create": "Create bot",
+      "bots.empty": "No bots yet.",
+      "bots.disabled": " (disabled)",
+      "bots.all": "all",
+      "bots.speakOnly": " (speak only)",
+      "bots.listenOnly": " (listen only)",
+      "bots.never": "never",
+      "bots.rotate": "Rotate token",
+      "bots.rotateConfirm": "Rotate the token for @{{usuario}}? The current program loses the connection.",
+      "bots.tokenNew": "New token for @{{usuario}} (shown only once):",
+      "bots.webhook": "Webhook",
+      "bots.createWebhook": "Create webhook",
+      "bots.webhookConfirm": "Generate another webhook secret for @{{usuario}}? The previous one stops working.",
+      "bots.removeWebhook": "Remove webhook",
+      "bots.removeWebhookConfirm": "Remove the webhook for @{{usuario}}?",
+      "bots.revoke": "Revoke",
+      "bots.revokeConfirm": "Revoke the token for @{{usuario}}? It has no access until another is rotated.",
+      "bots.activate": "Activate",
+      "bots.deactivate": "Deactivate",
+      "bots.delete": "Delete",
+      "bots.deleteConfirm": "Delete @{{usuario}} permanently?",
+      "bots.copy": "Copy",
+      "bots.copied": "Copied",
+      "bots.webhookCreated": "Webhook created. The secret is not shown again:",
+      "bots.webhookHint": "Replace the address with the server's and the channel with one allowed to speak. The POST body is the message text.",
+      "bots.created": "Bot created. Save the token now — it is not shown again:",
+      "bots.listFailed": "Couldn't list the bots.",
+      "bots.createFailed": "Couldn't create it.",
+      "bots.failed": "Failed.",
+      "bots.noChannels": "no channel created yet.",
+    },
+    es: {
+      "title": "Vértice — panel",
+      "brand": "panel",
+      "tabs.logs": "Logs",
+      "tabs.installers": "Instaladores",
+      "tabs.bots": "Bots",
+      "status.connecting": "conectando…",
+      "status.live": "en vivo",
+      "status.reconnecting": "reconectando…",
+      "logs.all": "Todo",
+      "logs.warnings": "Avisos y errores",
+      "logs.errors": "Solo errores",
+      "logs.search": "Buscar (nombre, sala, mensaje…)",
+      "logs.pause": "pausar",
+      "logs.clear": "Limpiar la pantalla",
+      "logs.events": "{{count}} eventos",
+      "logs.level.info": "info",
+      "logs.level.aviso": "aviso",
+      "logs.level.erro": "error",
+      "installers.system": "Sistema",
+      "installers.label": "Etiqueta",
+      "installers.version": "Versión",
+      "installers.file": "Archivo",
+      "installers.size": "Tamaño",
+      "installers.uploaded": "Enviado",
+      "installers.sendTitle": "Enviar instalador",
+      "installers.labelHint": "Etiqueta (aparece para quien descarga)",
+      "installers.send": "Enviar",
+      "installers.sendHint": "Enviar con el mismo sistema y etiqueta sustituye el archivo anterior. Quien descarga recibe el enlace por /baixar/… en el servidor principal.",
+      "installers.empty": "Aún no se envió ningún instalador.",
+      "installers.delete": "Borrar",
+      "installers.confirmDelete": "¿Borrar {{rotulo}} {{versao}}?",
+      "installers.chooseFile": "Elige el archivo.",
+      "installers.uploading": "Enviando…",
+      "installers.sent": "Enviado: {{nome}}",
+      "installers.failed": "Falló ({{status}}).",
+      "installers.connectionLost": "Conexión interrumpida.",
+      "bots.intro": "Un bot es un programa tuyo (el SDK @vertice/bot-sdk se encarga del gateway). No es una cuenta: no entra en la gestión de miembros, no recibe cargo y solo ve los canales marcados aquí. El token aparece una vez; quien lo pierde, gira otro.",
+      "bots.contract": "Contrato para el SDK:",
+      "bots.reference": "referencia",
+      "bots.bot": "Bot",
+      "bots.login": "Login",
+      "bots.text": "Texto",
+      "bots.voice": "Voz",
+      "bots.lastUse": "Último uso",
+      "bots.newBot": "Nuevo bot",
+      "bots.name": "Nombre",
+      "bots.namePlaceholder": "Música",
+      "bots.display": "Exhibición",
+      "bots.displayPlaceholder": "(el nombre)",
+      "bots.loginPlaceholder": "(del nombre)",
+      "bots.prefix": "Prefijo",
+      "bots.intentMessages": "mensajes",
+      "bots.intentRooms": "salas",
+      "bots.intentMembers": "miembros",
+      "bots.intentPresence": "presencia",
+      "bots.textChannels": "Canales de texto:",
+      "bots.allText": "todos los canales de texto (incluso los creados después)",
+      "bots.voiceChannels": "Canales de voz:",
+      "bots.allVoice": "todos los canales de voz (incluso los creados después)",
+      "bots.create": "Crear bot",
+      "bots.empty": "Aún no hay bots.",
+      "bots.disabled": " (desactivado)",
+      "bots.all": "todos",
+      "bots.speakOnly": " (solo hablar)",
+      "bots.listenOnly": " (solo escuchar)",
+      "bots.never": "nunca",
+      "bots.rotate": "Girar token",
+      "bots.rotateConfirm": "¿Girar el token de @{{usuario}}? El programa actual pierde la conexión.",
+      "bots.tokenNew": "Token nuevo de @{{usuario}} (aparece una sola vez):",
+      "bots.webhook": "Webhook",
+      "bots.createWebhook": "Crear webhook",
+      "bots.webhookConfirm": "¿Generar otro secreto de webhook para @{{usuario}}? El anterior deja de funcionar.",
+      "bots.removeWebhook": "Quitar webhook",
+      "bots.removeWebhookConfirm": "¿Quitar el webhook de @{{usuario}}?",
+      "bots.revoke": "Revocar",
+      "bots.revokeConfirm": "¿Revocar el token de @{{usuario}}? Queda sin acceso hasta girar otro.",
+      "bots.activate": "Activar",
+      "bots.deactivate": "Desactivar",
+      "bots.delete": "Borrar",
+      "bots.deleteConfirm": "¿Borrar @{{usuario}} definitivamente?",
+      "bots.copy": "Copiar",
+      "bots.copied": "Copiado",
+      "bots.webhookCreated": "Webhook creado. El secreto no aparece de nuevo:",
+      "bots.webhookHint": "Cambia la dirección por la del servidor y el canal por uno permitido (hablar). El cuerpo del POST es el texto del mensaje.",
+      "bots.created": "Bot creado. Guarda el token ahora — no aparece de nuevo:",
+      "bots.listFailed": "No pude listar los bots.",
+      "bots.createFailed": "No pude crearlo.",
+      "bots.failed": "Falló.",
+      "bots.noChannels": "aún no hay canales creados.",
+    },
+  };
+
+  const normalizarIdioma = (valor) => {
+    const base = String(valor ?? "").trim().toLowerCase().split(/[-_]/)[0];
+    return base === "pt" || base === "en" || base === "es" ? base : null;
+  };
+  const idiomaInicial =
+    normalizarIdioma(new URLSearchParams(location.search).get("lang")) ??
+    normalizarIdioma(localStorage.getItem("vertice-admin-idioma")) ??
+    normalizarIdioma("__VERTICE_IDIOMA__") ??
+    normalizarIdioma(navigator.language) ??
+    "pt";
+  let idioma = idiomaInicial;
+
+  const T = (chave, valores = {}) => {
+    const modelo = TEXTOS[idioma][chave] ?? TEXTOS.pt[chave] ?? chave;
+    return modelo.replace(/\{\{(\w+)\}\}/g, (_, nome) =>
+      String(valores[nome] ?? ""),
+    );
+  };
+  const locale = () => LOCALES[idioma];
+  const aplicarIdioma = () => {
+    document.documentElement.lang = idioma === "pt" ? "pt-BR" : idioma;
+    for (const elemento of document.querySelectorAll("[data-i18n]"))
+      elemento.textContent = T(elemento.dataset.i18n);
+    for (const elemento of document.querySelectorAll("[data-i18n-placeholder]"))
+      elemento.placeholder = T(elemento.dataset.i18nPlaceholder);
+    $("idioma").value = idioma;
+  };
+  $("idioma").value = idioma;
+  $("idioma").onchange = () => {
+    idioma = normalizarIdioma($("idioma").value) ?? "pt";
+    localStorage.setItem("vertice-admin-idioma", idioma);
+    aplicarIdioma();
+    // Datas e níveis já desenhados acompanham o novo idioma.
+    if (typeof recarregarTudo === "function") recarregarTudo();
+  };
+  aplicarIdioma();
 
   // ---- abas
   const abas = { logs: ["aba-logs", "logs-aba"], instaladores: ["aba-instaladores", "instaladores-aba"], bots: ["aba-bots", "bots-aba"] };
@@ -121,11 +466,11 @@ export const PAGINA = `<!doctype html>
   const NIVEIS = { info: 0, aviso: 1, erro: 2 };
   const caixa = $("logs");
   let linhas = 0;
-  const hora = (t) => new Date(t).toLocaleTimeString("pt-BR");
+  const hora = (t) => new Date(t).toLocaleTimeString(locale());
   function linha(e) {
     const el = document.createElement("div");
     el.className = "ev " + e.nivel;
-    for (const [classe, texto] of [["hora", hora(e.quando)], ["nivel", e.nivel], ["origem", e.origem], ["msg", e.mensagem]]) {
+    for (const [classe, texto] of [["hora", hora(e.quando)], ["nivel", T("logs.level." + e.nivel)], ["origem", e.origem], ["msg", e.mensagem]]) {
       const s = document.createElement("span"); s.className = classe; s.textContent = texto; el.append(s);
     }
     if (e.dados) {
@@ -140,7 +485,7 @@ export const PAGINA = `<!doctype html>
     const noFim = caixa.scrollTop + caixa.clientHeight >= caixa.scrollHeight - 30;
     caixa.append(linha(e)); linhas++;
     while (caixa.childElementCount > 3000) { caixa.firstChild.remove(); linhas--; }
-    $("contagem").textContent = linhas + " eventos";
+    $("contagem").textContent = T("logs.events", { count: linhas });
     if (noFim) caixa.scrollTop = caixa.scrollHeight;
   }
   async function carregar() {
@@ -153,8 +498,8 @@ export const PAGINA = `<!doctype html>
   $("nivel").onchange = carregar; $("busca").oninput = carregar; $("limpar").onclick = () => { caixa.replaceChildren(); linhas = 0; $("contagem").textContent = ""; };
   function ligar() {
     const fonte = new EventSource("/api/logs/ao-vivo");
-    fonte.onopen = () => { $("estado").className = "ok"; $("estado").textContent = "ao vivo"; };
-    fonte.onerror = () => { $("estado").className = "fora"; $("estado").textContent = "reconectando…"; };
+    fonte.onopen = () => { $("estado").className = "ok"; $("estado").textContent = T("status.live"); };
+    fonte.onerror = () => { $("estado").className = "fora"; $("estado").textContent = T("status.reconnecting"); };
     fonte.onmessage = (m) => { if (!$("pausa").checked) { const e = JSON.parse(m.data); if (passa(e)) adicionar(e); } };
   }
 
@@ -163,14 +508,14 @@ export const PAGINA = `<!doctype html>
   async function listarInstaladores() {
     const { instaladores } = await (await fetch("/api/instaladores")).json();
     const corpo = $("lista"); corpo.replaceChildren();
-    if (!instaladores.length) { const td = document.createElement("td"); td.colSpan = 8; td.className = "vazio"; td.textContent = "Nenhum instalador enviado ainda."; corpo.append(document.createElement("tr")); corpo.lastChild.append(td); return; }
+    if (!instaladores.length) { const td = document.createElement("td"); td.colSpan = 8; td.className = "vazio"; td.textContent = T("installers.empty"); corpo.append(document.createElement("tr")); corpo.lastChild.append(td); return; }
     for (const i of instaladores) {
       const tr = document.createElement("tr");
       const celula = (texto, classe) => { const td = document.createElement("td"); td.textContent = texto; if (classe) td.className = classe; tr.append(td); };
-      celula(i.sistema); celula(i.rotulo); celula(i.versao); celula(i.nome); celula(tamanho(i.tamanho)); celula(i.sha256.slice(0, 12) + "…", "hash"); celula(new Date(i.enviadoEm).toLocaleString("pt-BR"));
+      celula(i.sistema); celula(i.rotulo); celula(i.versao); celula(i.nome); celula(tamanho(i.tamanho)); celula(i.sha256.slice(0, 12) + "…", "hash"); celula(new Date(i.enviadoEm).toLocaleString(locale()));
       const td = document.createElement("td"); const b = document.createElement("button");
-      b.className = "acao perigo"; b.textContent = "Apagar";
-      b.onclick = async () => { if (!confirm("Apagar " + i.rotulo + " " + i.versao + "?")) return; await fetch("/api/instaladores/" + i.id, { method: "DELETE", headers: CABECALHO }); listarInstaladores(); };
+      b.className = "acao perigo"; b.textContent = T("installers.delete");
+      b.onclick = async () => { if (!confirm(T("installers.confirmDelete", { rotulo: i.rotulo, versao: i.versao }))) return; await fetch("/api/instaladores/" + i.id, { method: "DELETE", headers: CABECALHO }); listarInstaladores(); };
       td.append(b); tr.append(td); corpo.append(tr);
     }
   }
@@ -178,20 +523,20 @@ export const PAGINA = `<!doctype html>
   $("f-sistema").onchange = () => { $("f-rotulo").value = SUGESTAO[$("f-sistema").value]; }; $("f-rotulo").value = SUGESTAO.windows;
   $("enviar").onclick = () => {
     const arquivo = $("f-arquivo").files[0];
-    if (!arquivo) return mensagem("Escolha o arquivo.", "erro");
+    if (!arquivo) return mensagem(T("installers.chooseFile"), "erro");
     const q = new URLSearchParams({ sistema: $("f-sistema").value, rotulo: $("f-rotulo").value, versao: $("f-versao").value, nome: arquivo.name });
     const x = new XMLHttpRequest();
     x.open("POST", "/api/instaladores?" + q);
     x.setRequestHeader("X-Vertice-Admin", "1");
-    $("progresso").hidden = false; $("enviar").disabled = true; mensagem("Enviando…");
+    $("progresso").hidden = false; $("enviar").disabled = true; mensagem(T("installers.uploading"));
     x.upload.onprogress = (e) => { if (e.lengthComputable) $("progresso").value = e.loaded / e.total; };
     x.onload = () => {
       $("progresso").hidden = true; $("enviar").disabled = false;
       const corpo = (() => { try { return JSON.parse(x.responseText); } catch { return {}; } })();
-      if (x.status === 201) { mensagem("Enviado: " + corpo.instalador.nome, "ok"); $("f-arquivo").value = ""; listarInstaladores(); }
-      else mensagem(corpo.erro || "Falhou (" + x.status + ").", "erro");
+      if (x.status === 201) { mensagem(T("installers.sent", { nome: corpo.instalador.nome }), "ok"); $("f-arquivo").value = ""; listarInstaladores(); }
+      else mensagem(corpo.erro || T("installers.failed", { status: x.status }), "erro");
     };
-    x.onerror = () => { $("progresso").hidden = true; $("enviar").disabled = false; mensagem("Conexão interrompida.", "erro"); };
+    x.onerror = () => { $("progresso").hidden = true; $("enviar").disabled = false; mensagem(T("installers.connectionLost"), "erro"); };
     x.send(arquivo);
   };
 
@@ -200,7 +545,7 @@ export const PAGINA = `<!doctype html>
   // ---- bots
   const marcar = (caixa, valores, aoMudar) => {
     caixa.replaceChildren();
-    if (!valores.length) { caixa.textContent = "nenhum canal criado ainda."; return; }
+    if (!valores.length) { caixa.textContent = T("bots.noChannels"); return; }
     for (const sala of valores) {
       const rotulo = document.createElement("label");
       rotulo.style.cssText = "flex-direction:row;align-items:center;gap:4px;margin:0 10px 4px 0";
@@ -237,7 +582,7 @@ export const PAGINA = `<!doctype html>
     const r = await fetch("/api/bots");
     const corpo = await r.json();
     const aviso = $("bots-aviso");
-    if (!r.ok) { aviso.textContent = corpo.erro || "Não consegui listar os bots."; aviso.className = "erro"; return; }
+    if (!r.ok) { aviso.textContent = corpo.erro || T("bots.listFailed"); aviso.className = "erro"; return; }
     aviso.textContent = ""; aviso.className = "";
     botsDoPainel = corpo.bots; salasDoPainel = corpo.salas;
     marcar($("b-texto"), salasDoPainel.filter((s) => s.tipo === "texto"));
@@ -246,56 +591,56 @@ export const PAGINA = `<!doctype html>
     const corpoTabela = $("bots-lista"); corpoTabela.replaceChildren();
     if (!botsDoPainel.length) {
       const tr = document.createElement("tr"); const td = document.createElement("td");
-      td.colSpan = 7; td.className = "vazio"; td.textContent = "Nenhum bot ainda.";
+      td.colSpan = 7; td.className = "vazio"; td.textContent = T("bots.empty");
       tr.append(td); corpoTabela.append(tr); return;
     }
     for (const bot of botsDoPainel) {
       const tr = document.createElement("tr");
       const celula = (texto, classe) => { const td = document.createElement("td"); td.textContent = texto; if (classe) td.className = classe; tr.append(td); };
-      celula(bot.exibicao + (bot.desativadoEm ? " (desativado)" : ""));
+      celula(bot.exibicao + (bot.desativadoEm ? T("bots.disabled") : ""));
       celula("@" + bot.usuario);
-      celula(bot.canaisTexto.map((c) => (c.code === "*" ? "todos" : c.code) + (c.escutar ? "" : " (só falar)") + (c.falar ? "" : " (só ouvir)") + (c.prefixo ? " " + c.prefixo : "")).join(", ") || "—");
-      celula(bot.canaisVoz.map((code) => (code === "*" ? "todos" : code)).join(", ") || "—");
+      celula(bot.canaisTexto.map((c) => (c.code === "*" ? T("bots.all") : c.code) + (c.escutar ? "" : T("bots.speakOnly")) + (c.falar ? "" : T("bots.listenOnly")) + (c.prefixo ? " " + c.prefixo : "")).join(", ") || "—");
+      celula(bot.canaisVoz.map((code) => (code === "*" ? T("bots.all") : code)).join(", ") || "—");
       celula(bot.intents.join(", "));
-      celula(bot.ultimoUsoEm ? new Date(bot.ultimoUsoEm).toLocaleString("pt-BR") : "nunca");
+      celula(bot.ultimoUsoEm ? new Date(bot.ultimoUsoEm).toLocaleString(locale()) : T("bots.never"));
       const td = document.createElement("td");
       const botao = (texto, classe, aoClicar) => {
         const b = document.createElement("button"); b.className = "acao " + (classe || ""); b.textContent = texto;
         b.style.marginRight = "6px"; b.onclick = aoClicar; td.append(b);
       };
-      botao("Girar token", "", async () => {
-        if (!confirm("Girar o token de @" + bot.usuario + "? O programa atual perde a conexão.")) return;
+      botao(T("bots.rotate"), "", async () => {
+        if (!confirm(T("bots.rotateConfirm", { usuario: bot.usuario }))) return;
         const resposta = await fetch("/api/bots/" + bot.id + "/token", { method: "POST", headers: CABECALHO });
         const dados = await resposta.json();
-        if (!resposta.ok) return mostrarToken(dados.erro || "Falhou.", null);
-        mostrarToken("Token novo de @" + bot.usuario + " (aparece uma vez só):", dados.token);
+        if (!resposta.ok) return mostrarToken(dados.erro || T("bots.failed"), null);
+        mostrarToken(T("bots.tokenNew", { usuario: bot.usuario }), dados.token);
         listarBots();
       });
-      botao(bot.webhook ? "Webhook" : "Criar webhook", "", async () => {
-        if (bot.webhook && !confirm("Gerar outro segredo de webhook para @" + bot.usuario + "? O anterior para de funcionar.")) return;
+      botao(bot.webhook ? T("bots.webhook") : T("bots.createWebhook"), "", async () => {
+        if (bot.webhook && !confirm(T("bots.webhookConfirm", { usuario: bot.usuario }))) return;
         const resposta = await fetch("/api/bots/" + bot.id + "/webhook", { method: "POST", headers: CABECALHO });
         const dados = await resposta.json();
-        if (!resposta.ok) return mostrarToken(dados.erro || "Falhou.", null);
+        if (!resposta.ok) return mostrarToken(dados.erro || T("bots.failed"), null);
         mostrarWebhook(dados);
         listarBots();
       });
       if (bot.webhook)
-        botao("Remover webhook", "perigo", async () => {
-          if (!confirm("Remover o webhook de @" + bot.usuario + "?")) return;
+        botao(T("bots.removeWebhook"), "perigo", async () => {
+          if (!confirm(T("bots.removeWebhookConfirm", { usuario: bot.usuario }))) return;
           await fetch("/api/bots/" + bot.id + "/webhook", { method: "DELETE", headers: CABECALHO });
           listarBots();
         });
-      botao("Revogar", "perigo", async () => {
-        if (!confirm("Revogar o token de @" + bot.usuario + "? Fica sem acesso até girar outro.")) return;
+      botao(T("bots.revoke"), "perigo", async () => {
+        if (!confirm(T("bots.revokeConfirm", { usuario: bot.usuario }))) return;
         await fetch("/api/bots/" + bot.id + "/token", { method: "DELETE", headers: CABECALHO });
         listarBots();
       });
-      botao(bot.desativadoEm ? "Ativar" : "Desativar", "", async () => {
+      botao(bot.desativadoEm ? T("bots.activate") : T("bots.deactivate"), "", async () => {
         await fetch("/api/bots/" + bot.id + "/" + (bot.desativadoEm ? "ativar" : "desativar"), { method: "POST", headers: CABECALHO });
         listarBots();
       });
-      botao("Apagar", "perigo", async () => {
-        if (!confirm("Apagar @" + bot.usuario + " de vez?")) return;
+      botao(T("bots.delete"), "perigo", async () => {
+        if (!confirm(T("bots.deleteConfirm", { usuario: bot.usuario }))) return;
         await fetch("/api/bots/" + bot.id, { method: "DELETE", headers: CABECALHO });
         listarBots();
       });
@@ -311,8 +656,8 @@ export const PAGINA = `<!doctype html>
     const codigo = document.createElement("code");
     codigo.textContent = token;
     codigo.style.cssText = "display:block;padding:8px;margin:6px 0;background:var(--canvas);border:1px solid var(--line);border-radius:6px;overflow-wrap:anywhere";
-    const copiar = document.createElement("button"); copiar.className = "acao"; copiar.textContent = "Copiar";
-    copiar.onclick = () => navigator.clipboard.writeText(token).then(() => { copiar.textContent = "Copiado"; setTimeout(() => { copiar.textContent = "Copiar"; }, 1500); });
+    const copiar = document.createElement("button"); copiar.className = "acao"; copiar.textContent = T("bots.copy");
+    copiar.onclick = () => navigator.clipboard.writeText(token).then(() => { copiar.textContent = T("bots.copied"); setTimeout(() => { copiar.textContent = T("bots.copy"); }, 1500); });
     caixa.append(codigo, copiar);
   }
 
@@ -320,14 +665,12 @@ export const PAGINA = `<!doctype html>
   function mostrarWebhook({ caminho }) {
     const caixa = $("b-saida");
     mostrarToken(
-      "Webhook criado. O segredo não aparece de novo:",
+      T("bots.webhookCreated"),
       location.origin + caminho + "?canal=PATIO",
     );
     const dica = document.createElement("div");
     dica.style.cssText = "margin-top:8px;color:var(--muted);font-size:12px";
-    dica.textContent =
-      "Troque o endereço pelo do servidor e o canal por um liberado (falar). " +
-      "O corpo do POST é o texto da mensagem.";
+    dica.textContent = T("bots.webhookHint");
     caixa.append(dica);
   }
 
@@ -340,11 +683,17 @@ export const PAGINA = `<!doctype html>
     };
     const resposta = await fetch("/api/bots", { method: "POST", headers: { "Content-Type": "application/json", ...CABECALHO }, body: JSON.stringify(corpo) });
     const dados = await resposta.json();
-    if (!resposta.ok) return mostrarToken(dados.erro || "Não consegui criar.", null);
-    mostrarToken("Bot criado. Guarde o token agora — ele não aparece de novo:", dados.token);
+    if (!resposta.ok) return mostrarToken(dados.erro || T("bots.createFailed"), null);
+    mostrarToken(T("bots.created"), dados.token);
     $("b-nome").value = ""; $("b-exibicao").value = ""; $("b-usuario").value = "";
     listarBots();
   };
+
+  function recarregarTudo() {
+    carregar();
+    listarInstaladores();
+    listarBots();
+  }
 
 })();
 </script>

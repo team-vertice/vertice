@@ -2,6 +2,7 @@
 // sinalização que já existe e sobe arquivos por HTTP. Depende só da interface
 // do canal — não do runtime, nem do WebRTC, nem do áudio.
 import { i18n } from "@/i18n";
+import { traduzirMensagemDoServidor } from "@/lib/mensagensDoServidor";
 import { avisarMencao, avisarSeNecessario } from "@/lib/notificacoes/avisar";
 import { useChamada } from "@/stores/chamada";
 import { useChat } from "@/stores/chat";
@@ -106,7 +107,7 @@ export function ligarChat(nova: Ligacao): () => void {
         chat().remover(mensagem.ids);
         return;
       case "chat:erro":
-        chat().definirAviso(mensagem.message);
+        chat().definirAviso(traduzirMensagemDoServidor(mensagem.message));
         return;
       // Falhas ao abrir uma sala de texto: a seleção local não pode ficar
       // apontando para uma sala que o servidor não abriu.
@@ -271,7 +272,10 @@ export function enviarArquivo(
       if (pedido.status !== 201) {
         let motivo = i18n.t("chat.errors.upload");
         try {
-          motivo = JSON.parse(pedido.responseText).erro ?? motivo;
+          const erro = JSON.parse(pedido.responseText).erro as
+            | string
+            | undefined;
+          if (erro) motivo = traduzirMensagemDoServidor(erro);
         } catch {
           /* resposta sem corpo */
         }

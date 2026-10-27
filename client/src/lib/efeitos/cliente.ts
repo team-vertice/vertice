@@ -3,6 +3,7 @@
 // sinalização — não do runtime.
 import { i18n } from "@/i18n";
 import { obterContexto, obterMaster } from "@/lib/audio/grafo";
+import { traduzirMensagemDoServidor } from "@/lib/mensagensDoServidor";
 import { useAudio } from "@/stores/audio";
 import { useChamada } from "@/stores/chamada";
 import { useEfeitos } from "@/stores/efeitos";
@@ -139,8 +140,10 @@ export async function criarEfeito(
       }),
     });
     if (resposta.ok) return null;
-    const erro = (await resposta.json().catch(() => ({}))).erro as string | undefined;
-    if (erro) return erro;
+    const erro = (await resposta.json().catch(() => ({}))).erro as
+      | string
+      | undefined;
+    if (erro) return traduzirMensagemDoServidor(erro);
     // Sem corpo: quem respondeu não é um servidor com o painel de efeitos.
     if (resposta.status === 404 || resposta.status === 503)
       return i18n.t("effects.errors.unsupported");

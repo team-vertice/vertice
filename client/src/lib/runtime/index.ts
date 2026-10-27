@@ -5,6 +5,7 @@
 import { ARMAZENAMENTO, PADROES } from "@/config";
 import { i18n } from "@/i18n";
 import { normalizarIdioma } from "@/i18n/idiomas";
+import { traduzirMensagemDoServidor } from "@/lib/mensagensDoServidor";
 import { useAudio } from "@/stores/audio";
 import { useChamada } from "@/stores/chamada";
 import { useComandos } from "@/stores/comandos";
@@ -371,7 +372,9 @@ function tratar(mensagem: MensagemDoServidor): void {
       return;
     case "auth-error":
       sinalizacao.credenciais = null;
-      chamada.definirErroDeAutenticacao(mensagem.message);
+      chamada.definirErroDeAutenticacao(
+        traduzirMensagemDoServidor(mensagem.message),
+      );
       return;
     case "room-created": {
       const nome = mensagem.name ?? mensagem.code;
@@ -467,7 +470,8 @@ function tratar(mensagem: MensagemDoServidor): void {
     case "bot:acao:resultado":
       // O card já desabilita o botão enquanto espera; aqui só o que deu errado
       // precisa de voz (bot fora do ar, ação que ele não tem mais…).
-      if (!mensagem.ok && mensagem.erro) avisar(mensagem.erro);
+      if (!mensagem.ok && mensagem.erro)
+        avisar(traduzirMensagemDoServidor(mensagem.erro));
       return;
     case "peer-updated": {
       const anterior = chamada.participantes.find(
@@ -517,12 +521,13 @@ function tratar(mensagem: MensagemDoServidor): void {
     case "sala:erro":
       // Só o erro de abrir sala de texto é mostrado aqui; o da tela de
       // permissões é tratado pela store dela.
-      if (mensagem.texto) avisar(mensagem.message);
+      if (mensagem.texto)
+        avisar(traduzirMensagemDoServidor(mensagem.message));
       return;
     case "acesso-negado":
       // A sala existe, mas a exceção de @all/cargo/conta não deixa entrar.
       chamada.fecharPedidoDeSenha();
-      avisar(mensagem.message);
+      avisar(traduzirMensagemDoServidor(mensagem.message));
       return;
     case "acesso-removido":
       // A permissão foi tirada com a pessoa dentro: sai da chamada. O App
@@ -530,17 +535,17 @@ function tratar(mensagem: MensagemDoServidor): void {
       desmontarPares();
       sinalizacao.salaParaRetomar = null;
       useChamada.getState().definirSala(null);
-      avisar(mensagem.message);
+      avisar(traduzirMensagemDoServidor(mensagem.message));
       return;
     case "sala-apagada":
       // Mesma saída de "acesso removido", com o motivo próprio.
       desmontarPares();
       sinalizacao.salaParaRetomar = null;
       useChamada.getState().definirSala(null);
-      avisar(mensagem.message);
+      avisar(traduzirMensagemDoServidor(mensagem.message));
       return;
     case "error":
-      avisar(mensagem.message);
+      avisar(traduzirMensagemDoServidor(mensagem.message));
       return;
     case "ping":
       return;
