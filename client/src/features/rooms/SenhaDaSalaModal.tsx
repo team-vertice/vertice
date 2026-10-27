@@ -1,10 +1,12 @@
 import { useEffect, useState, type FormEvent } from "react";
+import { useTranslation } from "react-i18next";
 import { Modal } from "@/components/Modal";
 import { abrirSalaDeTexto } from "@/lib/chat/cliente";
 import { entrarNaSala } from "@/lib/runtime";
 import { useChamada } from "@/stores/chamada";
 
 export function SenhaDaSalaModal() {
+  const { t } = useTranslation();
   const pedido = useChamada((estado) => estado.salaPedindoSenha);
   const fechar = useChamada((estado) => estado.fecharPedidoDeSenha);
   const salas = useChamada((estado) => estado.salas);
@@ -28,15 +30,15 @@ export function SenhaDaSalaModal() {
 
   return (
     <Modal
-      titulo={`Senha de ${nome}`}
-      eyebrow="sala protegida"
-      descricao="A senha vale enquanto o servidor estiver no ar; ela não fica guardada no seu computador."
+      titulo={t("rooms.password.title", { nome })}
+      eyebrow={t("rooms.password.eyebrow")}
+      descricao={t("rooms.password.description")}
       aberto
       aoFechar={fechar}
       testId="modal-senha-da-sala"
     >
       <form onSubmit={entrar}>
-        <label htmlFor="senhaParaEntrar">Esta sala pede senha</label>
+        <label htmlFor="senhaParaEntrar">{t("rooms.password.label")}</label>
         <input
           id="senhaParaEntrar"
           type="password"
@@ -48,12 +50,12 @@ export function SenhaDaSalaModal() {
         />
         {pedido.tentativaErrada && (
           <p className="modal-hint" role="alert" data-testid="senha-incorreta">
-            Senha incorreta. Tente de novo.
+            {t("rooms.password.wrong")}
           </p>
         )}
         <div className="auth-actions">
           <button type="button" className="secondary-button" onClick={fechar}>
-            Cancelar
+            {t("common.cancel")}
           </button>
           <button
             type="submit"
@@ -61,7 +63,9 @@ export function SenhaDaSalaModal() {
             disabled={!senha}
             data-testid="confirmar-senha-da-sala"
           >
-            {pedido.texto ? "Abrir" : "Entrar"}
+            {pedido.texto
+              ? t("rooms.password.open")
+              : t("rooms.password.enter")}
           </button>
         </div>
       </form>

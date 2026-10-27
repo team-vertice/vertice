@@ -1,5 +1,6 @@
 import "./Modal.css";
 import { useEffect, useId, useRef, type ReactNode } from "react";
+import { useTranslation } from "react-i18next";
 
 interface Props {
   titulo: string;
@@ -28,6 +29,7 @@ export function Modal({
   eyebrow,
   descricao,
 }: Props) {
+  const { t } = useTranslation();
   const caixa = useRef<HTMLDivElement>(null);
   const idDaDescricao = useId();
 
@@ -76,7 +78,7 @@ export function Modal({
             type="button"
             className="modal__fechar"
             onClick={aoFechar}
-            aria-label="Fechar"
+            aria-label={t("common.close")}
           >
             ✕
           </button>

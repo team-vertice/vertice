@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ARMAZENAMENTO } from "@/config";
+import { i18n } from "@/i18n";
 import { useChamada } from "@/stores/chamada";
 import { useChat } from "@/stores/chat";
 import { useGrupos } from "@/stores/grupos";
@@ -474,5 +475,19 @@ describe("lista de salas com participantes", () => {
     localStorage.setItem("vertice-participantes-recolhidos", JSON.stringify(["PATIO"]));
     montar();
     expect(screen.queryByTestId("participantes-PATIO")).toBeNull();
+  });
+
+  it("troca os textos de interface sem mexer no contrato de data-estado", async () => {
+    await i18n.changeLanguage("en");
+    montar();
+
+    expect(screen.getByText("Your rooms")).toBeInTheDocument();
+    expect(screen.getByLabelText("Main navigation")).toBeInTheDocument();
+    expect(within(screen.getByTestId("participantes-PATIO")).getByText("(you)")).toBeInTheDocument();
+    // O CSS lê este atributo; ele não é texto de interface e fica estável.
+    expect(screen.getByTestId("participante-PATIO-3")).toHaveAttribute(
+      "data-estado",
+      "surdo transmitindo",
+    );
   });
 });

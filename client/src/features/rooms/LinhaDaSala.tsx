@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { Icone } from "@/components/Icone";
 import { EtiquetaDeCargo } from "@/features/cargos/EtiquetaDeCargo";
 import { abrirSalaDeTexto, espiarChat } from "@/lib/chat/cliente";
@@ -49,8 +50,21 @@ function Participante({
   pessoa: ParticipanteDaLista;
   eu: boolean;
 }) {
+  const { t } = useTranslation();
   // Só salas de voz têm participantes; sala de texto é canal e não entra aqui.
   const estado = estadoDe(pessoa);
+  // `data-estado` é contrato interno (o CSS lê "transmitindo"); o título é
+  // texto de interface e acompanha o idioma.
+  const estadoFalado = [
+    pessoa.deafened
+      ? t("rooms.room.deafened")
+      : pessoa.muted
+        ? t("rooms.room.muted")
+        : "",
+    pessoa.screenSharing ? t("rooms.room.sharing") : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
   return (
     <li
       className="room-member"
@@ -59,10 +73,13 @@ function Participante({
     >
       <span className="room-member-name">
         {pessoa.name}
-        {eu && <small> (você)</small>}
+        {eu && <small> {t("rooms.room.you")}</small>}
         <EtiquetaDeCargo cargo={pessoa.cargo} pequena />
       </span>
-      <span className="room-member-state" title={estado || "falando"}>
+      <span
+        className="room-member-state"
+        title={estadoFalado || t("rooms.room.speaking")}
+      >
         {pessoa.screenSharing && <Icone nome="tela" tamanho={12} />}
         {pessoa.deafened ? (
           <Icone nome="fone" tamanho={12} />
@@ -92,6 +109,7 @@ export function LinhaDaSala({
   aoGerenciar,
   aoRecolherParticipantes,
 }: Props) {
+  const { t } = useTranslation();
   const texto = item.tipo === "texto";
   return (
     <div
@@ -103,8 +121,8 @@ export function LinhaDaSala({
           <button
             type="button"
             className="room-grip"
-            title="Arraste para ordenar (↑↓; Ctrl+↑↓ muda de grupo)"
-            aria-label={`Reordenar ${item.name}`}
+            title={t("rooms.room.dragTitle")}
+            aria-label={t("rooms.room.reorder", { nome: item.name })}
             data-testid={`alca-${item.code}`}
             onPointerDown={(evento) => arraste.comecar(evento, item.code)}
             onKeyDown={(evento) => arraste.teclar(evento, item.code)}
@@ -138,8 +156,8 @@ export function LinhaDaSala({
             {item.protegida && (
               <i
                 className="room-lock"
-                title="Sala com senha"
-                aria-label="com senha"
+                title={t("rooms.room.passwordTitle")}
+                aria-label={t("rooms.room.passwordAria")}
                 data-testid={`cadeado-${item.code}`}
               >
                 🔒
@@ -160,8 +178,8 @@ export function LinhaDaSala({
             <button
               type="button"
               className="room-chat"
-              title={`Permissões de ${item.name}`}
-              aria-label={`Permissões de ${item.name}`}
+              title={t("rooms.room.permissions", { nome: item.name })}
+              aria-label={t("rooms.room.permissions", { nome: item.name })}
               data-testid={`permissoes-da-sala-${item.code}`}
               onClick={() => aoGerenciar(item.code)}
             >
@@ -176,10 +194,10 @@ export function LinhaDaSala({
               className={`room-chat${lendo ? " is-lendo" : ""}`}
               title={
                 lendo
-                  ? `Chat de ${item.name} aberto na lateral`
-                  : `Ler o chat de ${item.name} sem entrar`
+                  ? t("rooms.room.chatOpenTitle", { nome: item.name })
+                  : t("rooms.room.readChatTitle", { nome: item.name })
               }
-              aria-label={`Ler o chat de ${item.name} sem entrar`}
+              aria-label={t("rooms.room.readChatTitle", { nome: item.name })}
               data-testid={`chat-da-sala-${item.code}`}
               onClick={() => espiarChat(item.code)}
             >
@@ -194,10 +212,14 @@ export function LinhaDaSala({
               aria-expanded={!recolhida}
               aria-label={
                 recolhida
-                  ? `Mostrar participantes de ${item.name}`
-                  : `Recolher participantes de ${item.name}`
+                  ? t("rooms.room.showParticipants", { nome: item.name })
+                  : t("rooms.room.hideParticipants", { nome: item.name })
               }
-              title={recolhida ? "Mostrar participantes" : "Recolher participantes"}
+              title={
+                recolhida
+                  ? t("rooms.room.showParticipantsTitle")
+                  : t("rooms.room.hideParticipantsTitle")
+              }
               data-testid={`recolher-participantes-${item.code}`}
               onClick={() => aoRecolherParticipantes(item.code)}
             >

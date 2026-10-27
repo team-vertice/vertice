@@ -1,5 +1,6 @@
 import "./PermissoesDaSalaModal.css";
 import { useEffect, useMemo, useState } from "react";
+import { Trans, useTranslation } from "react-i18next";
 import { Modal } from "@/components/Modal";
 import {
   ALVO_TODOS,
@@ -38,16 +39,16 @@ interface Alvo {
 
 /** null = herdar. É o estado explícito de quem não tem exceção. */
 const VALORES: (ValorDePermissao | null)[] = [null, "permitir", "negar"];
-const APARENCIA: Record<"herdar" | "permitir" | "negar", { rotulo: string; icone: string }> = {
-  herdar: { rotulo: "Herdar", icone: "↺" },
-  permitir: { rotulo: "Permitir", icone: "✓" },
-  negar: { rotulo: "Negar", icone: "✕" },
-};
+const APARENCIA = {
+  herdar: { rotuloKey: "rooms.permissions.valueInherit", icone: "↺" },
+  permitir: { rotuloKey: "rooms.permissions.valueAllow", icone: "✓" },
+  negar: { rotuloKey: "rooms.permissions.valueDeny", icone: "✕" },
+} as const;
 
 const TODOS: Alvo = {
   id: ALVO_TODOS,
   nome: "@todos",
-  detalhe: "padrão da sala",
+  detalhe: "",
   tipo: "todos",
 };
 
@@ -62,6 +63,11 @@ function BotaoDeAlvo({
   temExcecao: boolean;
   aoSelecionar: () => void;
 }) {
+  const { t } = useTranslation();
+  const detalhe =
+    alvo.tipo === "todos"
+      ? t("rooms.permissions.targetDefault")
+      : alvo.detalhe;
   return (
     <button
       type="button"
@@ -79,9 +85,12 @@ function BotaoDeAlvo({
         {alvo.tipo === "todos" ? "@" : alvo.nome.slice(0, 1).toUpperCase()}
       </span>
       <span className="sala-permissoes__nome">{alvo.nome}</span>
-      <span className="sala-permissoes__tipo">{alvo.detalhe}</span>
+      <span className="sala-permissoes__tipo">{detalhe}</span>
       {temExcecao && (
-        <span className="sala-permissoes__marca" aria-label="tem exceção">
+        <span
+          className="sala-permissoes__marca"
+          aria-label={t("rooms.permissions.hasException")}
+        >
           •
         </span>
       )}
@@ -98,6 +107,7 @@ function BotaoDeAlvo({
  * escolheram herdar, e as exceções da sala sempre vencem as do grupo.
  */
 export function PermissoesDaSalaModal({ code, grupo = null, aoFechar }: Props) {
+  const { t } = useTranslation();
   const alvoAberto = usePermissoesDeSala((estado) => estado.alvo);
   const permanente = usePermissoesDeSala((estado) => estado.permanente);
   const herdaGrupo = usePermissoesDeSala((estado) => estado.herdaGrupo);
@@ -150,18 +160,20 @@ export function PermissoesDaSalaModal({ code, grupo = null, aoFechar }: Props) {
       ...cargos.map((cargo) => ({
         id: alvoDeCargo(cargo.id),
         nome: cargo.nome,
-        detalhe: "cargo",
+        detalhe: t("rooms.permissions.targetRole"),
         cor: cargo.cor,
         tipo: "cargo" as const,
       })),
       ...membros.map((membro) => ({
         id: alvoDeConta(membro.contaId),
         nome: membro.usuario,
-        detalhe: membro.dono ? "dono" : "conta",
+        detalhe: membro.dono
+          ? t("rooms.permissions.targetOwner")
+          : t("rooms.permissions.targetAccount"),
         tipo: "conta" as const,
       })),
     ],
-    [cargos, membros],
+    [cargos, membros, t],
   );
 
   const selecionado = todosOsAlvos.find((item) => item.id === alvo) ?? TODOS;
@@ -184,12 +196,16 @@ export function PermissoesDaSalaModal({ code, grupo = null, aoFechar }: Props) {
 
   return (
     <Modal
-      titulo={editandoGrupo ? "Permissões do grupo" : "Permissões da sala"}
+      titulo={
+        editandoGrupo
+          ? t("rooms.permissions.titleGroup")
+          : t("rooms.permissions.titleRoom")
+      }
       eyebrow={editandoGrupo ? grupo?.nome : code ?? undefined}
       descricao={
         editandoGrupo
-          ? "O que vale nas salas deste grupo que escolherem herdar. A exceção de cada sala vence a do grupo."
-          : "Quem entra e quem conversa aqui. Sem exceção, a sala fica aberta para todos."
+          ? t("rooms.permissions.descriptionGroup")
+          : t("rooms.permissions.descriptionRoom")
       }
       aberto={aberto}
       aoFechar={aoFechar}
@@ -199,12 +215,12 @@ export function PermissoesDaSalaModal({ code, grupo = null, aoFechar }: Props) {
         code && !editandoGrupo ? (
           permanente ? (
             <span className="sala-permissoes__rodape-nota" data-testid="sala-permanente">
-              Sala padrão: não pode ser apagada.
+              {t("rooms.permissions.permanent")}
             </span>
           ) : confirmandoApagar ? (
             <>
               <span className="sala-permissoes__rodape-nota">
-                Apagar a sala e o histórico dela?
+                {t("rooms.permissions.deleteConfirm")}
               </span>
               <button
                 type="button"
@@ -212,14 +228,14 @@ export function PermissoesDaSalaModal({ code, grupo = null, aoFechar }: Props) {
                 data-testid="sala-apagar-confirmar"
                 onClick={() => apagarSala(code)}
               >
-                Apagar de vez
+                {t("rooms.permissions.deleteForever")}
               </button>
               <button
                 type="button"
                 className="link-button"
                 onClick={() => setConfirmandoApagar(false)}
               >
-                Cancelar
+                {t("common.cancel")}
               </button>
             </>
           ) : (
@@ -229,7 +245,7 @@ export function PermissoesDaSalaModal({ code, grupo = null, aoFechar }: Props) {
               data-testid="sala-apagar"
               onClick={() => setConfirmandoApagar(true)}
             >
-              Apagar sala
+              {t("rooms.permissions.delete")}
             </button>
           )
         ) : undefined
@@ -242,14 +258,19 @@ export function PermissoesDaSalaModal({ code, grupo = null, aoFechar }: Props) {
       )}
 
       {!editandoGrupo && !carregando && (
-        <section className="sala-permissoes__heranca" aria-label="Herança do grupo">
+        <section
+          className="sala-permissoes__heranca"
+          aria-label={t("rooms.permissions.inheritAria")}
+        >
           {grupoDaSala ? (
             <>
               <button
                 type="button"
                 role="switch"
                 aria-checked={herdaGrupo}
-                aria-label={`Herdar as permissões de ${grupoDaSala.nome}`}
+                aria-label={t("rooms.permissions.inherit", {
+                  grupo: grupoDaSala.nome,
+                })}
                 className={`sala-permissoes__switch${herdaGrupo ? " is-ligado" : ""}`}
                 data-testid="sala-herdar-grupo"
                 disabled={salvando}
@@ -259,25 +280,33 @@ export function PermissoesDaSalaModal({ code, grupo = null, aoFechar }: Props) {
               </button>
               <span className="sala-permissoes__heranca-texto">
                 <strong>
-                  Herdar as permissões de <b>{grupoDaSala.nome}</b>
+                  <Trans
+                    i18nKey="rooms.permissions.inheritTitle"
+                    values={{ grupo: grupoDaSala.nome }}
+                    components={{ b: <b /> }}
+                  />
                 </strong>
                 <small>
                   {herdaGrupo
-                    ? "O que o grupo decide vale aqui. As exceções desta sala vencem as do grupo."
-                    : "Desligado: só o que está nesta sala vale. Ligue para valer também o que o grupo decide."}
+                    ? t("rooms.permissions.inheritOn")
+                    : t("rooms.permissions.inheritOff")}
                 </small>
               </span>
               <span
                 className={`sala-permissoes__heranca-selo${herdaGrupo ? " is-ativa" : ""}`}
                 data-testid="estado-heranca"
               >
-                {herdaGrupo ? "herdando" : "à parte"}
+                {herdaGrupo
+                  ? t("rooms.permissions.inheriting")
+                  : t("rooms.permissions.separate")}
               </span>
             </>
           ) : (
-            <p className="sala-permissoes__heranca-vazio" data-testid="sem-grupo-para-herdar">
-              Esta sala não está em nenhum grupo. Coloque-a em um grupo para poder
-              herdar as permissões dele.
+            <p
+              className="sala-permissoes__heranca-vazio"
+              data-testid="sem-grupo-para-herdar"
+            >
+              {t("rooms.permissions.noGroup")}
             </p>
           )}
         </section>
@@ -287,7 +316,7 @@ export function PermissoesDaSalaModal({ code, grupo = null, aoFechar }: Props) {
         <div
           className="sala-permissoes__carregando"
           role="status"
-          aria-label="Carregando as permissões"
+          aria-label={t("rooms.permissions.loading")}
         >
           <span />
           <span />
@@ -299,14 +328,20 @@ export function PermissoesDaSalaModal({ code, grupo = null, aoFechar }: Props) {
             <input
               type="search"
               className="sala-permissoes__busca"
-              placeholder="Buscar cargo ou pessoa"
-              aria-label="Buscar cargo ou pessoa"
+              placeholder={t("rooms.permissions.search")}
+              aria-label={t("rooms.permissions.search")}
               value={busca}
               data-testid="busca-permissoes-sala"
               onChange={(evento) => setBusca(evento.target.value)}
             />
-            <div className="sala-permissoes__rolagem" role="listbox" aria-label="Quem">
-              <p className="sala-permissoes__grupo">Geral</p>
+            <div
+              className="sala-permissoes__rolagem"
+              role="listbox"
+              aria-label={t("rooms.permissions.who")}
+            >
+              <p className="sala-permissoes__grupo">
+                {t("rooms.permissions.general")}
+              </p>
               <BotaoDeAlvo
                 alvo={TODOS}
                 ativo={alvo === TODOS.id}
@@ -317,7 +352,8 @@ export function PermissoesDaSalaModal({ code, grupo = null, aoFechar }: Props) {
               {cargosVisiveis.length > 0 && (
                 <>
                   <p className="sala-permissoes__grupo">
-                    Cargos <span>{cargosVisiveis.length}</span>
+                    {t("rooms.permissions.roles")}{" "}
+                    <span>{cargosVisiveis.length}</span>
                   </p>
                   {cargosVisiveis.map((cargo) => {
                     const id = alvoDeCargo(cargo.id);
@@ -327,7 +363,7 @@ export function PermissoesDaSalaModal({ code, grupo = null, aoFechar }: Props) {
                         alvo={{
                           id,
                           nome: cargo.nome,
-                          detalhe: "cargo",
+                          detalhe: t("rooms.permissions.targetRole"),
                           cor: cargo.cor,
                           tipo: "cargo",
                         }}
@@ -343,7 +379,8 @@ export function PermissoesDaSalaModal({ code, grupo = null, aoFechar }: Props) {
               {membrosVisiveis.length > 0 && (
                 <>
                   <p className="sala-permissoes__grupo">
-                    Pessoas <span>{membrosVisiveis.length}</span>
+                    {t("rooms.permissions.people")}{" "}
+                    <span>{membrosVisiveis.length}</span>
                   </p>
                   {membrosVisiveis.map((membro) => {
                     const id = alvoDeConta(membro.contaId);
@@ -353,7 +390,9 @@ export function PermissoesDaSalaModal({ code, grupo = null, aoFechar }: Props) {
                         alvo={{
                           id,
                           nome: membro.usuario,
-                          detalhe: membro.dono ? "dono" : "conta",
+                          detalhe: membro.dono
+                            ? t("rooms.permissions.targetOwner")
+                            : t("rooms.permissions.targetAccount"),
                           tipo: "conta",
                         }}
                         ativo={alvo === id}
@@ -367,7 +406,7 @@ export function PermissoesDaSalaModal({ code, grupo = null, aoFechar }: Props) {
 
               {nadaEncontrado && (
                 <p className="sala-permissoes__vazio">
-                  Nada encontrado com “{busca}”.
+                  {t("rooms.permissions.nothingFound", { busca })}
                 </p>
               )}
             </div>
@@ -375,7 +414,9 @@ export function PermissoesDaSalaModal({ code, grupo = null, aoFechar }: Props) {
 
           <section
             className="sala-permissoes__detalhe"
-            aria-label={`Permissões de ${selecionado.nome}`}
+            aria-label={t("rooms.room.permissions", {
+              nome: selecionado.nome,
+            })}
           >
             <header className="sala-permissoes__cabecalho">
               <span
@@ -389,12 +430,18 @@ export function PermissoesDaSalaModal({ code, grupo = null, aoFechar }: Props) {
               </span>
               <span className="sala-permissoes__identidade">
                 <strong>{selecionado.nome}</strong>
-                <small>{selecionado.detalhe}</small>
+                <small>
+                  {selecionado.tipo === "todos"
+                    ? t("rooms.permissions.targetDefault")
+                    : selecionado.detalhe}
+                </small>
               </span>
               <span className="sala-permissoes__contagem" data-testid="excecoes-do-alvo">
                 {quantasExcecoes === 0
-                  ? "sem exceção"
-                  : `${quantasExcecoes} ${quantasExcecoes === 1 ? "exceção" : "exceções"}`}
+                  ? t("rooms.permissions.noException")
+                  : t("rooms.permissions.exceptions", {
+                      count: quantasExcecoes,
+                    })}
               </span>
             </header>
 
@@ -412,7 +459,12 @@ export function PermissoesDaSalaModal({ code, grupo = null, aoFechar }: Props) {
                         className="sala-permissoes__herdado"
                         data-testid={`sala-permissao-${item.chave}-do-grupo`}
                       >
-                        Do grupo: {herdado === "permitir" ? "permitir" : "negar"}
+                        {t("rooms.permissions.fromGroup", {
+                          valor:
+                            herdado === "permitir"
+                              ? t("rooms.permissions.allow")
+                              : t("rooms.permissions.deny"),
+                        })}
                       </small>
                     )}
                   </div>
@@ -436,7 +488,7 @@ export function PermissoesDaSalaModal({ code, grupo = null, aoFechar }: Props) {
                           onClick={() => definir(item.chave as PermissaoDeSala, valor)}
                         >
                           <span aria-hidden="true">{aparencia.icone}</span>
-                          {aparencia.rotulo}
+                          {t(aparencia.rotuloKey)}
                         </button>
                       );
                     })}
@@ -446,10 +498,11 @@ export function PermissoesDaSalaModal({ code, grupo = null, aoFechar }: Props) {
             })}
 
             <p className="sala-permissoes__legenda">
-              <strong>Como decide:</strong> a exceção da conta vence a do cargo,
-              que vence a de <b>@todos</b>. Entre cargos, “permitir” vence
-              “negar”. Quando a sala herda o grupo, a exceção da sala vence a do
-              grupo. Dono e Administrador não são barrados por aqui.
+              <strong>{t("rooms.permissions.legendLabel")}</strong>{" "}
+              <Trans
+                i18nKey="rooms.permissions.legend"
+                components={{ b: <b /> }}
+              />
             </p>
           </section>
         </div>

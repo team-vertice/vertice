@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from "react";
+import { useTranslation } from "react-i18next";
 import "./CriarSalaModal.css";
 import { Modal } from "@/components/Modal";
 import { criarSala } from "@/lib/runtime";
@@ -13,6 +14,7 @@ const MINIMO_DA_SENHA = 4;
 const MAXIMO_DO_NOME = 40;
 
 export function CriarSalaModal({ aberto, aoFechar }: Props) {
+  const { t } = useTranslation();
   const [nome, setNome] = useState("");
   const [tipo, setTipo] = useState<"voz" | "texto">("voz");
   const [codigo, setCodigo] = useState("");
@@ -54,28 +56,32 @@ export function CriarSalaModal({ aberto, aoFechar }: Props) {
 
   return (
     <Modal
-      titulo="Nova sala"
-      eyebrow="salas"
-      descricao="A sala fica na lista do servidor. Marcada como temporária, some quando a última pessoa sair."
+      titulo={t("rooms.create.title")}
+      eyebrow={t("rooms.create.eyebrow")}
+      descricao={t("rooms.create.description")}
       aberto={aberto}
       aoFechar={aoFechar}
       testId="modal-criar-sala"
     >
       <form onSubmit={criar}>
-        <label htmlFor="nomeDaSala">Nome da sala</label>
+        <label htmlFor="nomeDaSala">{t("rooms.create.name")}</label>
         <input
           id="nomeDaSala"
           maxLength={MAXIMO_DO_NOME}
           autoFocus
           autoComplete="off"
-          placeholder="ex.: Sala do Cesar"
+          placeholder={t("rooms.create.namePlaceholder")}
           value={nome}
           data-testid="nome-da-nova-sala"
           onChange={(evento) => setNome(evento.target.value)}
         />
 
-        <span className="criar-sala__rotulo">Tipo</span>
-        <div className="tipo-de-sala" role="radiogroup" aria-label="Tipo da sala">
+        <span className="criar-sala__rotulo">{t("rooms.create.type")}</span>
+        <div
+          className="tipo-de-sala"
+          role="radiogroup"
+          aria-label={t("rooms.create.typeAria")}
+        >
           <button
             type="button"
             role="radio"
@@ -85,8 +91,8 @@ export function CriarSalaModal({ aberto, aoFechar }: Props) {
             onClick={() => setTipo("voz")}
           >
             <span aria-hidden="true">🎙</span>
-            <b>Voz</b>
-            <small>Chamada no centro</small>
+            <b>{t("rooms.create.voice")}</b>
+            <small>{t("rooms.create.voiceDetail")}</small>
           </button>
           <button
             type="button"
@@ -94,30 +100,33 @@ export function CriarSalaModal({ aberto, aoFechar }: Props) {
             aria-checked={tipo === "texto"}
             className={tipo === "texto" ? "is-ativo" : ""}
             disabled={!podeTexto}
-            title={podeTexto ? undefined : "Entre com uma conta para criar sala de texto"}
+            title={
+              podeTexto ? undefined : t("rooms.create.textRequiresAccount")
+            }
             data-testid="sala-tipo-texto"
             onClick={() => podeTexto && setTipo("texto")}
           >
             <span aria-hidden="true">💬</span>
-            <b>Texto</b>
-            <small>{podeTexto ? "Chat no centro" : "precisa de conta"}</small>
+            <b>{t("rooms.create.text")}</b>
+            <small>
+              {podeTexto
+                ? t("rooms.create.textDetail")
+                : t("rooms.create.textNeedsAccount")}
+            </small>
           </button>
         </div>
 
-        <label htmlFor="codigoDaSala">Código (opcional)</label>
+        <label htmlFor="codigoDaSala">{t("rooms.create.code")}</label>
         <input
           id="codigoDaSala"
           maxLength={8}
           autoComplete="off"
-          placeholder="sai do nome se ficar em branco"
+          placeholder={t("rooms.create.codePlaceholder")}
           value={codigo}
           data-testid="codigo-da-nova-sala"
           onChange={(evento) => setCodigo(evento.target.value)}
         />
-        <p className="modal-hint">
-          O código é o que se digita para entrar direto. Sem ele, o servidor
-          monta um a partir do nome.
-        </p>
+        <p className="modal-hint">{t("rooms.create.codeHint")}</p>
 
         <label
           className={`panel-check${
@@ -132,15 +141,15 @@ export function CriarSalaModal({ aberto, aoFechar }: Props) {
             onChange={(evento) => setTemporaria(evento.target.checked)}
           />
           <span>
-            Temporária
+            {t("rooms.create.temporary")}
             <small>
               {tipo === "texto"
                 ? modo === "local"
-                  ? "Sem banco, a sala de texto fica até o app fechar."
-                  : "Sala de texto fica até ser apagada."
+                  ? t("rooms.create.temporaryTextLocal")
+                  : t("rooms.create.temporaryText")
                 : sempreTemporaria
-                  ? "Sem conta, a sala some quando a última pessoa sair."
-                  : "Some quando a última pessoa sair."}
+                  ? t("rooms.create.temporaryNoAccount")
+                  : t("rooms.create.temporaryDefault")}
             </small>
           </span>
         </label>
@@ -153,20 +162,22 @@ export function CriarSalaModal({ aberto, aoFechar }: Props) {
             onChange={(evento) => setComSenha(evento.target.checked)}
           />
           <span>
-            Pedir senha para entrar
-            <small>A senha vale enquanto o servidor estiver no ar.</small>
+            {t("rooms.create.requirePassword")}
+            <small>{t("rooms.create.passwordHint")}</small>
           </span>
         </label>
 
         {comSenha && (
           <>
-            <label htmlFor="senhaDaSala">Senha</label>
+            <label htmlFor="senhaDaSala">{t("rooms.create.password")}</label>
             <input
               id="senhaDaSala"
               type="password"
               autoComplete="new-password"
               minLength={MINIMO_DA_SENHA}
-              placeholder={`mínimo ${MINIMO_DA_SENHA} caracteres`}
+              placeholder={t("rooms.create.passwordPlaceholder", {
+                min: MINIMO_DA_SENHA,
+              })}
               value={senha}
               data-testid="senha-da-nova-sala"
               onChange={(evento) => setSenha(evento.target.value)}
@@ -176,7 +187,7 @@ export function CriarSalaModal({ aberto, aoFechar }: Props) {
 
         <div className="auth-actions">
           <button type="button" className="secondary-button" onClick={aoFechar}>
-            Cancelar
+            {t("common.cancel")}
           </button>
           <button
             type="submit"
@@ -184,12 +195,12 @@ export function CriarSalaModal({ aberto, aoFechar }: Props) {
             disabled={comSenha && senha.length < MINIMO_DA_SENHA}
             data-testid="confirmar-nova-sala"
           >
-            Criar sala
+            {t("rooms.create.create")}
           </button>
         </div>
         {curta && (
           <p className="modal-hint" role="alert" data-testid="senha-curta">
-            A senha precisa de {MINIMO_DA_SENHA} caracteres ou mais.
+            {t("rooms.create.passwordShort", { min: MINIMO_DA_SENHA })}
           </p>
         )}
       </form>

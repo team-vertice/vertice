@@ -7,6 +7,7 @@ import {
   type KeyboardEvent as KeyboardEventDoReact,
   type PointerEvent as PointerEventDoReact,
 } from "react";
+import { useTranslation } from "react-i18next";
 import { ARMAZENAMENTO } from "@/config";
 import { MedidorDePing } from "@/features/call/MedidorDePing";
 import { EtiquetaDeCargo } from "@/features/cargos/EtiquetaDeCargo";
@@ -81,6 +82,7 @@ export function BarraLateral({
   aoGerenciarSala,
   aoGerenciarGrupo,
 }: Props) {
+  const { t } = useTranslation();
   const { salas, sala, salaDeTexto, nome, meuId, perfil, modo, conta } = useChamada();
   const lendoDeFora = useChat((estado) => estado.deFora);
   const codigoLido = useChat((estado) => estado.sala);
@@ -368,7 +370,7 @@ export function BarraLateral({
   /** Grupo sem salas: um alvo visível para quem vai arrastar uma para cá. */
   const grupoVazio = (grupoId: string) => (
     <p className="room-group-vazio" data-testid={`grupo-vazio-${grupoId}`}>
-      {podeEditar ? "Arraste uma sala para cá" : "Nenhuma sala aqui"}
+      {podeEditar ? t("rooms.group.emptyCanDrag") : t("rooms.group.empty")}
     </p>
   );
 
@@ -379,8 +381,8 @@ export function BarraLateral({
         <button
           type="button"
           className="room-grip room-grip--grupo"
-          title="Arraste para mover o grupo (↑↓)"
-          aria-label={`Mover ${nomeDoGrupo}`}
+          title={t("rooms.group.dragTitle")}
+          aria-label={t("rooms.group.move", { nome: nomeDoGrupo })}
           data-testid={`mover-grupo-${grupoId}`}
           onPointerDown={(evento) => comecarArrasteDoGrupo(evento, grupoId)}
           onKeyDown={(evento) => teclarGrupo(evento, grupoId)}
@@ -394,7 +396,7 @@ export function BarraLateral({
           value={nomeEmEdicao}
           maxLength={30}
           autoFocus
-          aria-label="Nome do grupo"
+          aria-label={t("rooms.group.nameLabel")}
           data-testid={`nome-do-grupo-${grupoId}`}
           onFocus={(evento) => evento.currentTarget.select()}
           onChange={(evento) => setNomeEmEdicao(evento.target.value)}
@@ -413,7 +415,11 @@ export function BarraLateral({
           type="button"
           className="room-group-toggle"
           aria-expanded={!recolhido}
-          aria-label={`${recolhido ? "Abrir" : "Recolher"} ${nomeDoGrupo}`}
+          aria-label={
+            recolhido
+              ? t("rooms.group.open", { nome: nomeDoGrupo })
+              : t("rooms.group.close", { nome: nomeDoGrupo })
+          }
           data-testid={`grupo-${grupoId}`}
           onClick={() => alternarGrupo(grupoId)}
         >
@@ -429,8 +435,8 @@ export function BarraLateral({
           <button
             type="button"
             className="room-group-acao"
-            title={`Permissões de ${nomeDoGrupo} (as salas podem herdar)`}
-            aria-label={`Permissões de ${nomeDoGrupo}`}
+            title={t("rooms.group.permissionsTitle", { nome: nomeDoGrupo })}
+            aria-label={t("rooms.group.permissions", { nome: nomeDoGrupo })}
             data-testid={`permissoes-do-grupo-${grupoId}`}
             onClick={() => aoGerenciarGrupo({ id: grupoId, nome: nomeDoGrupo })}
           >
@@ -439,8 +445,8 @@ export function BarraLateral({
           <button
             type="button"
             className="room-group-acao"
-            title={`Renomear ${nomeDoGrupo}`}
-            aria-label={`Renomear ${nomeDoGrupo}`}
+            title={t("rooms.group.rename", { nome: nomeDoGrupo })}
+            aria-label={t("rooms.group.rename", { nome: nomeDoGrupo })}
             data-testid={`renomear-${grupoId}`}
             onClick={() => {
               setEditando(grupoId);
@@ -452,8 +458,8 @@ export function BarraLateral({
           <button
             type="button"
             className="room-group-acao"
-            title={`Remover ${nomeDoGrupo} (as salas ficam em "Sem grupo")`}
-            aria-label={`Remover ${nomeDoGrupo}`}
+            title={t("rooms.group.removeTitle", { nome: nomeDoGrupo })}
+            aria-label={t("rooms.group.remove", { nome: nomeDoGrupo })}
             data-testid={`remover-${grupoId}`}
             onClick={() => alterar((atual) => removerGrupo(atual, grupoId))}
           >
@@ -465,7 +471,7 @@ export function BarraLateral({
   );
 
   return (
-    <aside className="sidebar" aria-label="Navegação principal">
+    <aside className="sidebar" aria-label={t("rooms.sidebar.navigation")}>
       <div className="brand-lockup">
         <div className="brand-mark" aria-hidden="true">
           <span />
@@ -478,16 +484,16 @@ export function BarraLateral({
             <span className="brand-name">Vértice </span>
             <span className="brand-version">v{version}</span>
           </div>
-          <span className="brand-caption">conversa sem ruído</span>
+          <span className="brand-caption">{t("rooms.brand.caption")}</span>
         </div>
       </div>
 
       <div className="sidebar-section-heading">
-        <span>Suas salas</span>
+        <span>{t("rooms.sidebar.yourRooms")}</span>
         <button
           className="icon-button small"
-          title="Criar sala"
-          aria-label="Criar sala"
+          title={t("rooms.sidebar.createRoom")}
+          aria-label={t("rooms.sidebar.createRoom")}
           data-testid="criar-sala"
           onClick={aoCriarSala}
         >
@@ -499,23 +505,29 @@ export function BarraLateral({
         <input
           maxLength={8}
           autoComplete="off"
-          placeholder="código da sala"
-          aria-label="Código da sala"
+          placeholder={t("rooms.sidebar.codePlaceholder")}
+          aria-label={t("rooms.sidebar.codeLabel")}
           value={codigo}
           data-testid="entrada-codigo"
           onChange={(evento) => setCodigo(evento.target.value)}
         />
-        <button type="submit" title="Entrar por código" aria-label="Entrar por código">
+        <button
+          type="submit"
+          title={t("rooms.sidebar.joinByCode")}
+          aria-label={t("rooms.sidebar.joinByCode")}
+        >
           ↗
         </button>
       </form>
 
       <nav
         className={`room-list${arrastando ? " arrastando" : ""}`}
-        aria-label="Salas disponíveis"
+        aria-label={t("rooms.sidebar.available")}
         data-testid="lista-de-salas"
       >
-        {salas.length === 0 && <p className="room-empty">nenhuma sala ainda</p>}
+        {salas.length === 0 && (
+          <p className="room-empty">{t("rooms.sidebar.empty")}</p>
+        )}
 
         {montado.grupos.map(({ grupo, itens }) => {
           const fechado = Boolean(recolhidos[grupo.id]);
@@ -534,7 +546,11 @@ export function BarraLateral({
 
         {montado.soltas.length > 0 && (
           <div className="room-group" data-grupo={SEM_GRUPO}>
-            {tituloDoGrupo(SEM_GRUPO, "Sem grupo", Boolean(recolhidos[SEM_GRUPO]))}
+            {tituloDoGrupo(
+              SEM_GRUPO,
+              t("rooms.sidebar.ungrouped"),
+              Boolean(recolhidos[SEM_GRUPO]),
+            )}
             {!recolhidos[SEM_GRUPO] &&
               montado.soltas.map((item, indice) => montarLinha(item, indice))}
           </div>
@@ -544,28 +560,34 @@ export function BarraLateral({
           <button
             type="button"
             className="room-group-nova"
-            title="Criar um grupo e arrastar salas para ele"
+            title={t("rooms.sidebar.newGroupTitle")}
             data-testid="novo-grupo"
             onClick={novoGrupo}
           >
-            + Novo grupo
+            {t("rooms.sidebar.newGroup")}
           </button>
         )}
       </nav>
 
       <div className="sidebar-footer">
         <div className="profile-row">
-          <div className="avatar avatar-coral">{iniciais(nome || "visitante")}</div>
+          <div className="avatar avatar-coral">
+            {iniciais(nome || t("rooms.sidebar.guest"))}
+          </div>
           <div className="profile-details">
-            <strong data-testid="meu-nome">{nome || "visitante"}</strong>
+            <strong data-testid="meu-nome">
+              {nome || t("rooms.sidebar.guest")}
+            </strong>
             <EtiquetaDeCargo
               cargo={
-                perfil?.dono ? { nome: "Dono", cor: "#f0c674" } : (perfil?.cargos?.[0] ?? null)
+                perfil?.dono
+                  ? { nome: t("auth.account.owner"), cor: "#f0c674" }
+                  : (perfil?.cargos?.[0] ?? null)
               }
               pequena
             />
             <span>
-              <i className="status-dot" /> disponível
+              <i className="status-dot" /> {t("rooms.sidebar.online")}
             </span>
           </div>
           {/* Fora do bloco do nome de propósito: na faixa estreita do telefone
@@ -573,8 +595,8 @@ export function BarraLateral({
           <MedidorDePing />
           <button
             className="icon-button"
-            title="Nome e servidor"
-            aria-label="Nome e servidor"
+            title={t("rooms.sidebar.nameAndServer")}
+            aria-label={t("rooms.sidebar.nameAndServer")}
             data-testid="abrir-conta"
             onClick={aoAbrirConta}
           >

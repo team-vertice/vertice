@@ -1,14 +1,16 @@
 import "./MedidorDePing.css";
+import { useTranslation } from "react-i18next";
 import { useChamada } from "@/stores/chamada";
 
 /** Faixas de qualidade em milissegundos, do melhor para o pior. */
 const FAIXAS = [
-  { ate: 80, nome: "boa", rotulo: "conexão boa" },
-  { ate: 200, nome: "media", rotulo: "conexão média" },
-  { ate: Infinity, nome: "ruim", rotulo: "conexão ruim" },
+  { ate: 80, nome: "boa", rotuloKey: "ping.good" },
+  { ate: 200, nome: "media", rotuloKey: "ping.medium" },
+  { ate: Infinity, nome: "ruim", rotuloKey: "ping.bad" },
 ] as const;
 
 export function MedidorDePing() {
+  const { t } = useTranslation();
   const latencia = useChamada((estado) => estado.latencia);
   const situacao = useChamada((estado) => estado.situacao);
 
@@ -16,7 +18,7 @@ export function MedidorDePing() {
     return (
       <span
         className="ping ping--sem-medida"
-        title="Ainda sem medida do tempo de resposta"
+        title={t("ping.noMeasure")}
         data-testid="ping"
       >
         <i />
@@ -30,7 +32,10 @@ export function MedidorDePing() {
   return (
     <span
       className={`ping ping--${faixa.nome} ${desatualizada ? "is-parada" : ""}`}
-      title={`${faixa.rotulo} — ${latencia} ms até o servidor`}
+      title={t("ping.detail", {
+        quality: t(faixa.rotuloKey),
+        ms: latencia,
+      })}
       data-testid="ping"
       data-ms={latencia}
       data-qualidade={faixa.nome}
