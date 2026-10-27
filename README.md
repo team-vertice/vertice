@@ -1,408 +1,420 @@
 # Vértice
 
-Salas de voz com React, servidor Node.js e WebRTC. O servidor faz a
-**sinalização** e entrega o cliente; a **mídia vai direto de um navegador para
-o outro** (malha: cada par tem sua própria `RTCPeerConnection`, negociada por
-oferta/resposta passando pelo WebSocket). O áudio e o vídeo são cifrados em
-trânsito (DTLS-SRTP) e **não passam por quem hospeda** — quem opera o servidor
-vê a sinalização, o chat e os dados de entrada, não a conversa.
+**Português:** [README.md](docs/pt/README.md) · **English:** this file · **Español:** [README.md](docs/es/README.md)
 
-O preço da malha é a banda de quem envia: numa sala de cinco, cada pessoa
-**envia** para as outras quatro. Para uso com muita gente, o caminho é um SFU,
-que este projeto ainda não tem.
+Voice rooms built with React, a Node.js server and WebRTC. The server handles
+**signaling** and serves the client; **media travels directly from one browser to
+another** (a mesh: each pair has its own `RTCPeerConnection`, negotiated through
+offer/answer messages over the WebSocket). Audio and video are encrypted in
+transit (DTLS-SRTP) and **never pass through the host** — whoever runs the server
+sees signaling, chat and connection metadata, not the conversation.
 
-```
-client/     front-end React + TypeScript (Vite); a build sai em client/dist
-server/     sinalização WebSocket, chat, efeitos e entrega do cliente
-desktop/    embalagem Electron: captura de tela, áudio do sistema, janela
-scripts/    testes automatizados e utilitários de desenvolvimento
-```
-
-Para mexer no código, comece pelo
-[guia de desenvolvimento](DESENVOLVIMENTO.md): arquitetura, protocolo,
-mapa do áudio, estratégia de testes, as armadilhas que já causaram bugs e as
-pendências conhecidas.
-
-Dentro de `client/src`, a organização segue o padrão Bulletproof React:
+The price of a mesh is the sender's bandwidth: in a room of five, each person
+**sends** to the other four. For larger groups the answer is an SFU, which this
+project does not have yet.
 
 ```
-app/         composição da tela e as classes do <body>
-features/    auth, rooms, call, chat, audio, cargos, efeitos, screenshare,
-             notificacoes, atalhos, downloads, janela — cada uma com seus componentes
-components/  peças de base reutilizáveis (modal, aviso, slider, botão, ícone)
-stores/      estado da interface (Zustand): chamada, áudio, transmissão, chat,
-             pessoas, grupos, cargos, permissoesDeSala, atalhos, identidade
-lib/         o que não é interface: sinalização, WebRTC, grafo de áudio, chat, ponte
-config/      números e chaves de armazenamento
-hooks/       comportamentos reaproveitáveis (atalhos, painel flutuante, quem fala)
-testing/     superfície de inspeção usada pelos testes (?teste=1)
+client/     React + TypeScript front end (Vite); the build goes to client/dist
+server/     WebSocket signaling, chat, effects and client delivery
+desktop/    Electron packaging: screen capture, system audio, window
+scripts/    automated tests and development utilities
 ```
 
-`lib/runtime/` é o único ponto que conhece todas as peças: as features chamam
-as ações dele e leem as stores, nunca o WebRTC direto. (`lib/runtime.ts` existe
-só como reexport desse diretório.)
+To work on the code, start with the
+[development guide](DESENVOLVIMENTO.md): architecture, protocol, audio map,
+testing strategy, the pitfalls that have already caused bugs and the known
+open issues.
 
-O cliente é o mesmo nos dois caminhos. No app desktop ele ganha a ponte de
-captura (`desktop/preload.cjs`), que habilita o seletor de tela próprio e o
-áudio do sistema; no navegador, esses recursos caem no seletor nativo.
+Inside `client/src`, the organization follows Bulletproof React:
 
-## Executar
+```
+app/         screen composition and the <body> classes
+features/    auth, rooms, call, chat, audio, roles, effects, screenshare,
+             notifications, shortcuts, downloads, window — each with its components
+components/  reusable base pieces (modal, notice, slider, button, icon)
+stores/      UI state (Zustand): call, audio, streaming, chat,
+             people, groups, roles, roomPermissions, shortcuts, identity
+lib/         everything that is not UI: signaling, WebRTC, audio graph, chat, bridge
+config/      numbers and storage keys
+hooks/       reusable behaviors (shortcuts, floating panel, who is speaking)
+testing/     inspection surface used by the tests (?teste=1)
+```
 
-O projeto usa pnpm (há um `pnpm-lock.yaml`), mas npm também funciona.
+`lib/runtime/` is the only place that knows every part: features call its
+actions and read the stores, never WebRTC directly. (`lib/runtime.ts` exists
+only as a re-export of that directory.)
+
+The client is the same in both paths. In the desktop app it gains the capture
+bridge (`desktop/preload.cjs`), which enables the app's own screen picker and
+system audio; in the browser, those features fall back to the native picker.
+
+## Running
+
+The project uses pnpm (there is a `pnpm-lock.yaml`), but npm also works.
 
 ```bash
 pnpm install
-pnpm dev          # app desktop com servidor embutido, em modo desenvolvimento
+pnpm dev          # desktop app with an embedded server, in development mode
 ```
 
-Só o servidor, para usar pelo navegador em http://localhost:8080:
+Server only, to use from the browser at http://localhost:8080:
 
 ```bash
 pnpm start
 ```
 
-Sem banco, contas e salas vivem em memória enquanto o servidor estiver de pé.
-Com `DATABASE_URL` (Postgres), o servidor entra no **modo publicado**: contas,
-cargos, salas (nome, senha, permissões e o modo temporário) e chat ficam no
-banco — veja [Contas e cargos](#contas-e-cargos-servidor-publicado).
+Without a database, accounts and rooms live in memory while the server is up.
+With `DATABASE_URL` (Postgres), the server enters **server mode**: accounts,
+roles, rooms (name, password, permissions and temporary mode) and chat are stored
+in the database — see [Accounts and roles](#accounts-and-roles-server-mode).
 
-### Testar como no deploy
+### Testing like the deployment
 
-O `.env` da raiz é o ambiente de homologação: Postgres, JWT + refresh, cargos e
-permissões por sala, chat e efeitos no MinIO. Ele **não é lido sozinho** por
-`pnpm start` — os scripts `*:deploy` passam `--env-file=.env`:
+The root `.env` is the staging environment: Postgres, JWT + refresh, roles and
+per-room permissions, chat and effects in MinIO. It is **not read automatically**
+by `pnpm start` — the `*:deploy` scripts pass `--env-file=.env`:
 
 ```bash
-pnpm deploy:local   # build do cliente + servidor lendo o .env (http://localhost:8080)
-pnpm start:deploy   # só o servidor, lendo o .env
-pnpm dev:deploy     # idem, com --watch (reinicia ao salvar)
+pnpm deploy:local   # client build + server reading .env (http://localhost:8080)
+pnpm start:deploy   # server only, reading .env
+pnpm dev:deploy     # same, with --watch (restarts on save)
 ```
 
-Abra **http://localhost:8080** — o servidor publica a mesma build que iria para
-produção. Variáveis do terminal vencem o arquivo (`PORT=9000 pnpm start:deploy`),
-e o app desktop (`pnpm dev`) força modo local, então não serve para este teste.
-O painel administrativo sobe na porta separada (`VERTICE_ADMIN_PORT`) com a
-senha de `VERTICE_ADMIN_SENHA`. O banco de homologação é o `vertice-test` e o
-bucket é o `vertice-test`; nenhum dado de produção é tocado.
-
+Open **http://localhost:8080** — the server publishes the same build that would
+go to production. Terminal variables override the file (`PORT=9000 pnpm
+start:deploy`), and the desktop app (`pnpm dev`) forces local mode, so it is not
+useful for this test. The admin panel runs on a separate port
+(`VERTICE_ADMIN_PORT`) with the password from `VERTICE_ADMIN_SENHA`. The staging
+database is `vertice-test` and the bucket is `vertice-test`; no production data
+is touched.
 
 ### Scripts
 
-**Desenvolvimento**
+**Development**
 
-| Script | O que faz |
+| Script | What it does |
 | --- | --- |
-| `pnpm dev` | App desktop em modo desenvolvimento (servidor embutido, DevTools abertos). |
-| `pnpm dev:server` | Só o servidor, com `node --watch` (reinicia ao salvar). |
-| `pnpm dev:client` | Só o front-end, com recarga instantânea (Vite) em http://localhost:5173. |
-| `pnpm start` | Só o servidor, sem watch. |
-| `pnpm desktop` | App desktop sem DevTools, como o usuário final vê. |
-| `pnpm start:deploy` / `pnpm dev:deploy` | Servidor lendo o `.env` (modo publicado), com e sem watch. |
-| `pnpm deploy:local` | Build do cliente + `start:deploy`, para abrir em localhost:8080. |
-| `pnpm smoke` | Sobe o app de verdade, confere servidor e janela, e encerra. |
-| `pnpm shot` | Captura a interface em 1280x820 e 900x620 (`--share` abre o seletor). |
-| `pnpm check` | Tipos do cliente e sintaxe dos arquivos JS. |
+| `pnpm dev` | Desktop app in development mode (embedded server, DevTools open). |
+| `pnpm dev:server` | Server only, with `node --watch` (restarts on save). |
+| `pnpm dev:client` | Front end only, with instant reload (Vite) at http://localhost:5173. |
+| `pnpm start` | Server only, without watch. |
+| `pnpm desktop` | Desktop app without DevTools, as the end user sees it. |
+| `pnpm start:deploy` / `pnpm dev:deploy` | Server reading `.env` (server mode), with and without watch. |
+| `pnpm deploy:local` | Client build + `start:deploy`, to open at localhost:8080. |
+| `pnpm smoke` | Starts the real app, checks the server and the window, then exits. |
+| `pnpm shot` | Captures the interface at 1280x820 and 900x620 (`--share` opens the picker). |
+| `pnpm check` | Client types and syntax of the JS files. |
 
-**Testes**
+**Tests**
 
-| Script | O que faz |
+| Script | What it does |
 | --- | --- |
-| `pnpm test` | Unidade, servidor, admin e, por fim, os roteiros de ponta a ponta. |
-| `pnpm test:unit` | Vitest + Testing Library (stores, componentes e features). |
-| `pnpm test:watch` | O mesmo, em modo watch. |
-| `pnpm test:server` | `node --test` nos módulos do servidor (unidade e integração). |
-| `pnpm test:admin` | `node --test` no painel administrativo. |
-| `pnpm test:e2e` | Os roteiros abaixo, com janelas e áudio de verdade (constrói o cliente antes). |
-| `pnpm test:signaling` | Clientes reais contra o servidor: salas, presença, aperto de mão. |
-| `pnpm test:salas` | Salas com senha: cadeado, recusa sem senha, entrada com a senha. |
-| `pnpm test:batimento` | O canal sobrevive a proxies silenciosos. |
-| `pnpm test:reconexao` | Queda da sinalização não derruba a chamada. |
-| `pnpm test:sons` | Cada aviso sonoro sai pela saída do app. |
-| `pnpm test:setup` | Primeira execução: a tela pergunta o servidor e guarda a escolha. |
-| `pnpm test:hosted` | Servidor rodando sozinho e app desktop só como cliente. |
-| `pnpm test:audio` | Toca um tom no PC e confere que o app captura o áudio do sistema. |
-| `pnpm test:echo` / `pnpm test:echo:portao` | A captura traz outro app e não o som da própria chamada (o segundo força o modo portão). |
-| `pnpm test:retorno` / `pnpm test:retorno:portao` | A voz de quem assiste não volta na transmissão. |
-| `pnpm test:voz` | Qualidade da voz entre dois clientes: pureza, continuidade e ganho. |
-| `pnpm test:fala` | A marca de "falando" acende e apaga junto com a voz de quem fala. |
-| `pnpm test:call` | Dois clientes numa chamada: o segundo precisa ouvir e ver o primeiro. |
-| `pnpm test:efeitos` | O painel de efeitos: criar, tocar e apagar. |
-| `pnpm test:chat` | Chat por sala com dois clientes: enviar, anexar e fixar. |
-| `pnpm test:controls` | Volumes locais, microfone, surdez, qualidade e modos de vídeo. |
-| `pnpm test:varredura` | Abre tela por tela e falha se alguma quebrar ou lançar erro. |
-| `pnpm test:mobile` | Encaixe da interface em tela de telefone, em pé e deitado. |
-| `pnpm test:turn` | Prova que o TURN retransmite (pulado sem `TURN_URL`). |
+| `pnpm test` | Unit, server, admin and finally the end-to-end scripts. |
+| `pnpm test:unit` | Vitest + Testing Library (stores, components and features). |
+| `pnpm test:watch` | The same, in watch mode. |
+| `pnpm test:server` | `node --test` on the server modules (unit and integration). |
+| `pnpm test:admin` | `node --test` on the admin panel. |
+| `pnpm test:e2e` | The scripts below, with real windows and audio (builds the client first). |
+| `pnpm test:signaling` | Real clients against the server: rooms, presence, handshake. |
+| `pnpm test:salas` | Password-protected rooms: padlock, refusal without a password, entry with it. |
+| `pnpm test:batimento` | The channel survives silent proxies. |
+| `pnpm test:reconexao` | A signaling drop does not end the call. |
+| `pnpm test:sons` | Every notification sound comes out through the app's output. |
+| `pnpm test:setup` | First run: the screen asks for the server and stores the choice. |
+| `pnpm test:hosted` | Server running on its own and the desktop app acting only as a client. |
+| `pnpm test:audio` | Plays a tone on the PC and checks that the app captures system audio. |
+| `pnpm test:echo` / `pnpm test:echo:portao` | Capture includes another app but not the call's own sound (the second forces gate mode). |
+| `pnpm test:retorno` / `pnpm test:retorno:portao` | The listener's voice does not come back in the stream. |
+| `pnpm test:voz` | Voice quality between two clients: clarity, continuity and gain. |
+| `pnpm test:fala` | The "speaking" marker turns on and off with the speaker's voice. |
+| `pnpm test:call` | Two clients in a call: the second must hear and see the first. |
+| `pnpm test:efeitos` | The effects panel: create, play and delete. |
+| `pnpm test:chat` | Per-room chat with two clients: send, attach and pin. |
+| `pnpm test:controls` | Local volumes, microphone, deafen, quality and video modes. |
+| `pnpm test:varredura` | Opens every screen and fails if one breaks or throws. |
+| `pnpm test:mobile` | Interface fit on a phone screen, portrait and landscape. |
+| `pnpm test:turn` | Proves that TURN relays media (skipped without `TURN_URL`). |
 
-Dois roteiros existem em `scripts/` e **não** estão no `test:e2e`:
-`node scripts/test-transmissao-surda.mjs` (som da transmissão com quem
-compartilha surdo) e `node scripts/test-grupos.mjs` (quatro pessoas em duas
-salas) — este último foi escrito quando a mídia passava por um SFU e não foi
-reverificado para a malha atual (ver Pendências no guia de desenvolvimento).
+Two scripts exist in `scripts/` and are **not** part of `test:e2e`:
+`node scripts/test-transmissao-surda.mjs` (stream audio with a deafened sharer)
+and `node scripts/test-grupos.mjs` (four people in two rooms) — the latter was
+written when media passed through an SFU and has not been rechecked for the
+current mesh (see Open issues in the development guide).
 
-**Pacotes**
+**Packages**
 
-| Script | O que faz |
+| Script | What it does |
 | --- | --- |
-| `pnpm build:client` | Build do front-end em `client/dist` (roda antes de empacotar). |
-| `pnpm build` | `build:client` + `.deb`/AppImage + instalador `.exe`. |
-| `pnpm build:linux` | AppImage e `.deb`. |
-| `pnpm build:windows` | Instalador `.exe` (usa Wine fora do Windows). |
-| `pnpm build:dir` | Empacota sem gerar instalador (teste rápido; compila o helper nativo). |
-| `pnpm build:process-loopback` | Compila o helper C# da captura de áudio no Windows. |
-| `pnpm build:server` | `.tar.gz` com `server/` e a build do cliente, para hospedagem. |
-| `pnpm build:docker` | Imagem Docker do servidor. |
-| `pnpm electron:install` / `pnpm icones` | Reinstala o binário do Electron / regenera os ícones. |
+| `pnpm build:client` | Front-end build into `client/dist` (runs before packaging). |
+| `pnpm build` | `build:client` + `.deb`/AppImage + `.exe` installer. |
+| `pnpm build:linux` | AppImage and `.deb`. |
+| `pnpm build:windows` | `.exe` installer (uses Wine outside Windows). |
+| `pnpm build:dir` | Packages without generating an installer (quick test; compiles the native helper). |
+| `pnpm build:process-loopback` | Compiles the C# system-audio capture helper on Windows. |
+| `pnpm build:server` | `.tar.gz` with `server/` and the client build, for hosting. |
+| `pnpm build:docker` | Docker image of the server. |
+| `pnpm electron:install` / `pnpm icones` | Reinstalls the Electron binary / regenerates the icons. |
 
-Os testes abrem janelas de verdade, então precisam de uma sessão gráfica
-(`xvfb-run -a pnpm test` em CI) e, no caso do áudio, de PipeWire ou PulseAudio
-com `paplay` disponível.
+The tests open real windows, so they need a graphical session
+(`xvfb-run -a pnpm test` in CI) and, for audio, PipeWire or PulseAudio with
+`paplay` available.
 
-### CI e releases
+### CI and releases
 
-O GitHub Actions executa `pnpm check` e a suíte de testes em pull requests e
-em pushes para `main`. Em pushes para `main` e em tags de versão (`v*`), também
-gera os pacotes Linux e o instalador Windows como artefatos do workflow. Para
-publicar um GitHub Release, crie uma tag que corresponda à versão em
-`package.json` (por exemplo, `v1.4.6`); o release inclui os pacotes Linux e o
-instalador Windows.
+GitHub Actions runs `pnpm check` and the test suite on pull requests and on
+pushes to `main`. On pushes to `main` and on version tags (`v*`), it also builds
+the Linux packages and the Windows installer as workflow artifacts. To publish a
+GitHub Release, create a tag matching the version in `package.json` (for example
+`v1.4.6`); the release includes the Linux packages and the Windows installer.
 
-Fluxo confortável para mexer no front-end: deixe `pnpm dev:server` rodando em um
-terminal e `pnpm dev:client` em outro, e abra http://localhost:5173 — o Vite
-aplica as mudanças sem recarregar a página. Para mexer no que depende do
-Electron (seletor de tela, áudio do sistema), use `pnpm build:client` seguido de
-`pnpm dev`: o app carrega a build de `client/dist`.
+A comfortable front-end workflow: run `pnpm dev:server` in one terminal and
+`pnpm dev:client` in another, then open http://localhost:5173 — Vite applies
+changes without reloading the page. To work on anything that depends on Electron
+(screen picker, system audio), use `pnpm build:client` followed by `pnpm dev`:
+the app loads the build from `client/dist`.
 
-Para mudar a porta: `PORT=9000 pnpm dev`. Se a porta estiver ocupada por outro
-programa, o app escolhe uma livre e informa a URL no terminal.
+To change the port: `PORT=9000 pnpm dev`. If the port is taken by another
+program, the app picks a free one and prints the URL in the terminal.
 
-### Aplicativo desktop
+### Desktop application
 
-O app sobe o servidor dentro do próprio processo (ou usa o seu, veja
-[Apontar o app desktop](#apontar-o-app-desktop-para-o-seu-servidor)) e pede
-captura nativa de tela e áudio do sistema.
+The app starts the server inside its own process (or uses yours, see
+[Pointing the desktop app at your server](#pointing-the-desktop-app-at-your-server))
+and asks for native screen and system-audio capture.
 
 ```bash
 pnpm build           # .deb + AppImage + .exe
-pnpm build:linux     # só Linux
-pnpm build:windows   # só Windows
+pnpm build:linux     # Linux only
+pnpm build:windows   # Windows only
 ```
 
-O `.exe` pode ser gerado a partir do Linux: o electron-builder usa o Wine para
-rodar o compilador NSIS. Sem o Wine a build falha no meio e deixa um `.exe`
-truncado, por isso `pnpm build:windows` confere antes e remove sobras:
+The `.exe` can be built from Linux: electron-builder uses Wine to run the NSIS
+compiler. Without Wine the build fails halfway and leaves a truncated `.exe`, so
+`pnpm build:windows` checks first and removes leftovers:
 
 ```bash
 sudo apt install wine     # Debian/Ubuntu
 ```
 
-Durante a instalação no Windows o usuário informa o endereço do servidor. O
-instalador grava a resposta em `resources/app-config.json` dentro da pasta do
-programa, e é isso que o app lê ao abrir. Em branco, ele usa o servidor
-embutido.
+During installation on Windows, the user enters the server address. The
+installer writes the answer to `resources/app-config.json` inside the program
+folder, and that is what the app reads when it starts. If left blank, it uses the
+embedded server.
 
-A borda verde no cartão de alguém quer dizer que essa pessoa está falando
-agora. A detecção é local, feita do áudio que já chega: ninguém anuncia "estou
-falando" pela rede. Com o microfone fechado — ou com o portão da sensibilidade
-fechado — sua borda não acende, porque ninguém está de fato ouvindo você.
+The green border on someone's card means that person is speaking now. Detection
+is local, based on the audio that already arrives: nobody announces "I am
+speaking" over the network. With the microphone closed — or with the sensitivity
+gate closed — your border does not light up, because nobody is actually hearing
+you.
 
-### Aperto de mão e versões
+### Handshake and versions
 
-Ao abrir a conexão, servidor e cliente se identificam: o servidor manda seu
-número de protocolo e sua versão como primeira mensagem, e só conversa depois
-de o cliente fazer o mesmo. Protocolos diferentes são recusados dos dois lados,
-com uma mensagem dizendo quem está desatualizado. O número do protocolo vive em
-três lugares — `server/server.js`, `client/src/config` e `desktop/electron-main.js`
-— e sobe junto quando uma mudança quebra a conversa entre as pontas.
+When the connection opens, server and client identify themselves: the server
+sends its protocol number and version as the first message, and only continues
+after the client does the same. Different protocols are refused on both sides,
+with a message saying which side is out of date. The protocol number lives in
+three places — `server/server.js`, `client/src/config` and
+`desktop/electron-main.js` — and goes up whenever a change breaks communication
+between the ends.
 
-É esse aperto de mão que valida o endereço na tela de configuração. Responder a
-uma requisição não prova nada (qualquer site responde); falar o protocolo, sim.
-Endereço de site, endereço morto e servidor de versão incompatível são recusados
-ali mesmo, com o motivo escrito, e a tela continua aberta para corrigir.
+This handshake is what validates the address on the settings screen. Replying to
+an HTTP request proves nothing (any website replies); speaking the protocol does.
+A website address, a dead address and an incompatible server are refused right
+there, with the reason written out, and the screen stays open so it can be fixed.
 
-O endereço pode ser digitado sem `http://` — `192.168.0.10:8080` ou
-`servidor.local` bastam, e o app assume `http` quando o esquema falta. Se o
-servidor configurado deixar de responder, a tela de configuração volta sozinha
-explicando o motivo, em vez de deixar o aplicativo sem saída.
+The address can be entered without `http://` — `192.168.0.10:8080` or
+`servidor.local` are enough, and the app assumes `http` when the scheme is
+missing. If the configured server stops responding, the settings screen comes
+back on its own explaining why, instead of leaving the app with no way out.
 
-### Salas com senha
+### Password-protected rooms
 
-Ao criar uma sala dá para exigir uma senha (4 caracteres ou mais). Ela aparece
-na lista com um cadeado, e quem tiver só o código continua sendo barrado — o
-servidor guarda a senha derivada com scrypt e sal, nunca o texto. A senha
-digitada vale enquanto o aplicativo estiver aberto, então uma queda de conexão
-não faz o app perguntar de novo; fechar e reabrir faz.
+When creating a room you can require a password (4 characters or more). It
+appears in the list with a padlock, and knowing only the code is still not
+enough — the server stores the password derived with scrypt and salt, never the
+plain text. The password you type is valid while the app is open, so a
+connection drop does not make the app ask again; closing and reopening does.
 
-Uma sala marcada como **temporária** some da lista quando fica vazia, com senha
-ou sem: ao esvaziar, o código fica livre para quem quiser criar outra com o
-mesmo nome. Sem essa marca (e no modo local, onde toda sala de voz é
-temporária), a sala fica na lista mesmo vazia.
+A room marked **temporary** disappears from the list when it becomes empty, with
+or without a password: once empty, the code is free for anyone who wants to
+create another room with the same name. Without that mark (and in local mode,
+where every voice room is temporary), the room stays in the list even when
+empty.
 
-O painel de áudio mostra em que taxa a reprodução, o microfone e a transmissão
-estão rodando, e avisa quando elas divergem — taxas diferentes significam
-reamostragem, que é o que faz o som parecer metálico.
+The audio panel shows the sample rate used by playback, the microphone and the
+stream, and warns when they differ — different rates mean resampling, which is
+what makes sound metallic.
 
-Enquanto você compartilha, o palco mostra uma prévia do que está sendo enviado.
-Ela só desenha imagem com o app em foco: fora dele ninguém está olhando, e
-decodificar a própria tela tiraria quadros da transmissão. O compartilhamento
-segue normalmente com a prévia pausada.
+While you share, the stage shows a preview of what is being sent. It only draws
+frames while the app has focus: outside it nobody is looking, and decoding your
+own screen would steal frames from the stream. Sharing continues normally with
+the preview paused.
 
-No Windows, a captura de áudio do sistema usa o loopback do Electron. No Linux,
-mantenha PipeWire e `xdg-desktop-portal` ativos; sob Wayland o app habilita
-`WebRTCPipeWireCapturer` automaticamente.
+On Windows, system audio capture uses Electron's loopback. On Linux, keep
+PipeWire and `xdg-desktop-portal` running; under Wayland the app enables
+`WebRTCPipeWireCapturer` automatically.
 
-### Se o app não abrir
+### If the app does not open
 
-- **`does not provide an export named 'BrowserWindow'`**: o terminal exporta
-  `ELECTRON_RUN_AS_NODE=1` (padrão nos terminais embutidos do VS Code e do
-  Cursor) e isso faz o Electron rodar como Node puro. Use `pnpm dev`, que limpa
-  essa variável; `electron .` direto não funciona nesses terminais.
-- **`Electron failed to install correctly`**: o pnpm bloqueia scripts de
-  instalação por padrão. Aprove o build do Electron e refaça o download:
+- **`does not provide an export named 'BrowserWindow'`**: the terminal exports
+  `ELECTRON_RUN_AS_NODE=1` (the default in VS Code and Cursor integrated
+  terminals), which makes Electron run as plain Node. Use `pnpm dev`, which
+  clears that variable; running `electron .` directly does not work in those
+  terminals.
+- **`Electron failed to install correctly`**: pnpm blocks install scripts by
+  default. Approve the Electron build and download it again:
 
   ```bash
   pnpm approve-builds electron
   pnpm rebuild electron
   ```
 
-## Áudio do sistema
+## System audio
 
-Ao clicar em `Tela + áudio do PC` o app abre seu próprio seletor: escolha a tela
-ou janela, ligue **Áudio do sistema** e, no Linux, escolha de qual saída o som
-será capturado. O áudio do PC e a tela vão juntos para os outros participantes.
+Clicking **Screen + PC audio** opens the app's own picker: choose the screen or
+window, turn on **System audio** and, on Linux, choose which output the sound
+will be captured from. PC audio and the screen go together to the other
+participants.
 
-Como funciona em cada plataforma:
+How it works on each platform:
 
-- **Windows**: o app usa um helper nativo em C# (`desktop/process-loopback.cs`,
-  compilado por `pnpm build:process-loopback`) para capturar o áudio do sistema
-  por **WASAPI process-loopback**, já excluindo o próprio Vértice. Precisa de
-  Windows 10 build 20348 ou mais novo. Onde isso não existe, ele cai no
-  `audio: "loopback"` do Electron e cancela o som da chamada com mix-minus.
-- **Linux**: o Chromium não expõe os _monitores_ do PulseAudio/PipeWire para a
-  página, e em X11 não existe portal de captura com áudio. Então o app monta o
-  próprio caminho: um sink virtual que recebe cópia do áudio dos outros
-  aplicativos (via `pw-link`) e uma fonte virtual sobre ele, capturada como se
-  fosse um microfone. Tudo é removido quando o compartilhamento termina —
-  inclusive sobras de um encerramento à força, na execução seguinte.
+- **Windows**: the app uses a native C# helper (`desktop/process-loopback.cs`,
+  compiled by `pnpm build:process-loopback`) to capture system audio through
+  **WASAPI process-loopback**, already excluding Vértice itself. It requires
+  Windows 10 build 20348 or newer. Where that is not available, it falls back to
+  Electron's `audio: "loopback"` and cancels the call audio with mix-minus.
+- **Linux**: Chromium does not expose PulseAudio/PipeWire _monitors_ to the page,
+  and on X11 there is no capture portal with audio. So the app builds its own
+  path: a virtual sink that receives a copy of the audio from the other
+  applications (via `pw-link`) and a virtual source on top of it, captured as if
+  it were a microphone. Everything is removed when sharing ends — including
+  leftovers from a forced shutdown, on the next run.
 
-### Sem eco
+### Without echo
 
-Compartilhar o monitor da saída inteira devolveria as vozes dos outros
-participantes para eles próprios, porque elas também saem pelo seu alto-falante.
-O app evita isso de três jeitos, do melhor para o mais improvisado:
+Sharing the monitor of the whole output would send the other participants' voices
+back to them, because they also come out of your speaker. The app avoids that in
+three ways, from best to most improvised:
 
-1. **Exclusão na origem (Linux com `pw-link`, Windows 10 build 20348+).** No
-   Linux, para o sink virtual vai apenas o som dos _outros_ aplicativos: os
-   fluxos do próprio Vértice são reconhecidos pela árvore de processos e ficam de
-   fora (`desktop/system-audio.js`; a varredura se repete a cada 1,2 s porque
-   programas abrem fluxos novos o tempo todo). No Windows, o helper nativo
-   (`desktop/process-loopback.cs`) usa WASAPI process-loopback em
-   `EXCLUDE_TARGET_PROCESS_TREE` e deixa o processo do Electron e seus filhos de
-   fora. Nada a cancelar depois — e o aviso diz "sem o som da chamada".
-2. **Mix-minus (Windows sem o helper).** Se a captura nativa não estiver
-   disponível, o Windows cai em `loopback-cancel`: o áudio do próprio app é
-   subtraído do que entra (`client/public/mix-minus.js`), sem abaixar os outros
-   sons. O aviso diz "compartilhando com cancelamento de retorno".
-3. **Portão (Linux sem `pw-link`)** — a última instância. Aí o áudio
-   compartilhado é **fechado** sempre que o app emite som e reabre 0,4 s depois do
-   último; o portão mede a saída do próprio app, que é exatamente o sinal que
-   vazaria. O aviso diz "o som do app é cortado para não dar eco".
+1. **Exclusion at the source (Linux with `pw-link`, Windows 10 build 20348+).**
+   On Linux, only the sound of _other_ applications goes to the virtual sink:
+   Vértice's own streams are recognized by the process tree and left out
+   (`desktop/system-audio.js`; the scan repeats every 1.2 s because programs open
+   new streams all the time). On Windows, the native helper
+   (`desktop/process-loopback.cs`) uses WASAPI process-loopback with
+   `EXCLUDE_TARGET_PROCESS_TREE` and leaves the Electron process and its children
+   out. Nothing to cancel afterwards — and the notice says "without the call
+   sound".
+2. **Mix-minus (Windows without the helper).** If native capture is not
+   available, Windows falls back to `loopback-cancel`: the app's own audio is
+   subtracted from what comes in (`client/public/mix-minus.js`), without lowering
+   the other sounds. The notice says "sharing with feedback cancellation".
+3. **Gate (Linux without `pw-link`)** — the last resort. The shared audio is
+   **closed** whenever the app emits sound and reopens 0.4 s after the last
+   sound; the gate measures the app's own output, which is exactly the signal
+   that would leak. The notice says "the app sound is cut to avoid echo".
 
-`VERTICE_SEM_PWLINK=1` força o Linux a usar o portão. Serve para testar esse
-caminho (`pnpm test:echo:portao` faz isso) e como saída de emergência se o
-`pw-link` der problema na sua máquina.
+`VERTICE_SEM_PWLINK=1` forces Linux to use the gate. It is useful for testing
+that path (`pnpm test:echo:portao` does this) and as an emergency exit if
+`pw-link` causes problems on your machine.
 
-Requisitos no Linux: PipeWire ou PulseAudio com `pactl` no PATH (padrão em
-praticamente toda distribuição atual). O `pw-link` (pacote do PipeWire) é quem
-permite a exclusão na origem; sem ele o app ainda captura o áudio do sistema,
-com o portão do item 3.
+Linux requirements: PipeWire or PulseAudio with `pactl` in `PATH` (the default
+on practically every current distribution). `pw-link` (part of PipeWire) is what
+enables exclusion at the source; without it the app still captures system audio,
+using the gate from item 3.
 
-No navegador, em vez do seletor do app, aparece o seletor nativo do Chrome —
-marque **compartilhar áudio da guia/tela** ali. O Firefox não oferece áudio do
-sistema nessa API.
+In the browser, the native Chrome picker appears instead of the app picker —
+check **share tab/screen audio** there. Firefox does not offer system audio
+through that API.
 
-## Controles de áudio
+## Audio controls
 
-Os volumes são **locais**: mexer neles muda só o que você ouve, nunca o que os
-outros recebem. A única exceção é o ganho do microfone, que naturalmente muda o
-que sai de você — por isso ele fica numa seção separada no painel.
+Volumes are **local**: changing them only changes what you hear, never what
+others receive. The only exception is microphone gain, which naturally changes
+what leaves your machine — that is why it lives in a separate section of the
+panel.
 
-Na barra inferior, o grupo com borda reúne microfone, fone e a engrenagem que
-configura os dois:
+In the bottom bar, the bordered group holds the microphone, the headphones and
+the gear that configures both:
 
-- **Microfone**: liga e desliga o que você transmite. Ele **nasce ligado** e
-  entrar numa chamada não muda a sua escolha: saiu desmutado, volta desmutado
-  (e o microfone abre de verdade ao entrar). Fora de uma sala o botão só guarda
-  a preferência — o app não segura o microfone à toa.
-- **Fone**: silencia tudo o que chega e, como no Discord, fecha o microfone
-  junto. Ao voltar, o microfone retorna ao estado anterior.
-- **Engrenagem**: ganho e **sensibilidade** do microfone, cancelamento de ruído,
-  cancelamento de eco e ganho automático, mais o volume geral do que você ouve.
+- **Microphone**: turns what you transmit on and off. It **starts on**, and
+  joining a call does not change your choice: if you left it unmuted, it comes
+  back unmuted (and the microphone actually opens when you join). Outside a room
+  the button only stores the preference — the app does not hold the microphone
+  for nothing.
+- **Headphones**: mutes everything that arrives and, like Discord, closes the
+  microphone as well. When you turn it back on, the microphone returns to its
+  previous state.
+- **Gear**: microphone gain and **sensitivity**, noise cancellation, echo
+  cancellation and automatic gain, plus the overall volume of what you hear.
 
-A sensibilidade é um portão: abaixo do limiar o microfone não transmite nada,
-então ele para de ficar sempre aberto. O medidor embaixo do controle mostra o
-nível atual e fica verde quando o som está passando — é por ele que se acha o
-ponto certo. Em "sempre aberto" o portão fica desligado.
+Sensitivity is a gate: below the threshold the microphone transmits nothing, so
+it stops being open all the time. The meter below the control shows the current
+level and turns green when sound is passing — that is how you find the right
+point. In "always open" the gate is disabled.
 
-Se o navegador aceitar a troca de cancelamento de ruído mas não aplicar, o app
-recaptura o microfone para a escolha valer de verdade.
+If the browser accepts the noise-cancellation switch but does not apply it, the
+app recaptures the microphone so the choice actually takes effect.
 
-Cada participante tem um botão de volume no próprio cartão, com controles
-separados para **voz** e **transmissão** (o som da tela que a pessoa compartilha)
-de 0 a 200%, além de silenciar só para você. Esses ajustes ficam guardados por
-nome e valem nas próximas conversas.
+Each participant has a volume button on their card, with separate controls for
+**voice** and **stream** (the sound of the screen that person shares) from 0 to
+200%, plus a mute that affects only you. These adjustments are stored by name and
+apply to future conversations.
 
-## Assistir a uma transmissão
+## Watching a stream
 
-Quando alguém compartilha a tela, o vídeo ganha uma barra com o nome de quem
-transmite, o volume daquela transmissão e o botão de tela cheia (duplo clique no
-vídeo faz o mesmo). Três modos de visualização ficam ao lado de "ao vivo":
+When someone shares their screen, the video gets a bar with the sharer's name,
+that stream's volume and a fullscreen button (double-clicking the video does the
+same). Three viewing modes sit next to "live":
 
-| Modo           | Para quê                                                           |
-| -------------- | ------------------------------------------------------------------ |
-| Grade          | Todo mundo do mesmo tamanho, como numa sala de voz comum.          |
-| Destaque       | O vídeo ocupa o palco e os participantes viram uma faixa compacta. |
-| Só transmissão | Esconde os participantes e deixa a tela com o vídeo.               |
+| Mode | What it is for |
+| --- | --- |
+| Grid | Everyone the same size, like a regular voice room. |
+| Spotlight | The video takes the stage and participants become a compact strip. |
+| Stream only | Hides the participants and leaves the screen with the video. |
 
-Quando a primeira transmissão aparece, o app vai para Destaque sozinho; se você
-escolher um modo na mão, a escolha é respeitada e lembrada.
+When the first stream appears, the app switches to Spotlight on its own; if you
+choose a mode manually, the choice is respected and remembered.
 
-Antes de compartilhar, o seletor deixa escolher **resolução** (720p a nativa),
-**taxa de quadros** (15, 30 ou 60) e **qualidade do som** (64, 128 ou 256 kbps).
-A escolha limita a captura e também a banda de envio, então dá para transmitir
-leve numa rede ruim.
+Before sharing, the picker lets you choose **resolution** (720p up to native),
+**frame rate** (15, 30 or 60) and **sound quality** (64, 128 or 256 kbps). The
+choice limits both capture and upload bandwidth, so you can stream lightly on a
+poor network.
 
-O som da transmissão sai em estéreo com a taxa escolhida. Sem isso o WebRTC
-negocia Opus no perfil de voz — mono e por volta de 32 kbps —, que é o que fazia
-música e vídeo soarem abafados.
+Stream audio is sent in stereo at the chosen rate. Without that, WebRTC
+negotiates Opus in the voice profile — mono and around 32 kbps — which is what
+made music and video sound muffled.
 
-### No celular
+### On mobile
 
-Em pé, a lista de salas vira uma faixa no topo. Deitado, a barra lateral encolhe
-para um trilho de ícones e tudo que não é a transmissão sai da frente, porque a
-altura disponível é pouca — era ali que o vídeo sumia.
+In portrait, the room list becomes a strip at the top. In landscape, the sidebar
+shrinks to an icon rail and everything that is not the stream moves out of the
+way, because there is little vertical space — that is where the video used to
+disappear.
 
-## Hospedar o servidor
+## Hosting the server
 
-O servidor precisa apenas de `server/` e `client/` — nada do Electron vai junto.
+The server only needs `server/` and `client/` — nothing from Electron is
+included.
 
-### Com Docker
+### With Docker
 
 ```bash
-docker compose up -d --build     # constrói pelo Dockerfile e publica na porta 8080
+docker compose up -d --build     # builds from the Dockerfile and publishes on port 8080
 ```
 
-### Sem Docker
+### Without Docker
 
-Copie as duas pastas para a máquina e instale só as dependências do servidor:
+Copy the two folders to the machine and install only the server dependencies:
 
 ```bash
-scp -r server client usuario@seu-host:/opt/vertice/
-ssh usuario@seu-host
+scp -r server client user@your-host:/opt/vertice/
+ssh user@your-host
 cd /opt/vertice/server && npm install --omit=dev
 PORT=8080 node server.js
 ```
 
-Para manter no ar, um serviço systemd resolve:
+A systemd service keeps it running:
 
 ```ini
 [Unit]
@@ -420,12 +432,12 @@ User=vertice
 WantedBy=multi-user.target
 ```
 
-### HTTPS não é opcional
+### HTTPS is not optional
 
-Fora de `localhost`, o navegador só libera microfone e compartilhamento de tela
-em contexto seguro. Coloque um proxy reverso com TLS na frente — o servidor
-também aceita certificado direto, via `HTTPS_KEY` e `HTTPS_CERT`. O proxy
-precisa repassar WebSocket; no Nginx:
+Outside `localhost`, the browser only allows microphone and screen sharing in a
+secure context. Put a reverse proxy with TLS in front — the server can also serve
+TLS directly through `HTTPS_KEY` and `HTTPS_CERT`. The proxy must forward
+WebSocket; in Nginx:
 
 ```nginx
 location / {
@@ -435,410 +447,427 @@ location / {
     proxy_set_header Connection "upgrade";
     proxy_set_header Host $host;
 
-    # Sem isto o nginx derruba a conexão após 60 s sem tráfego, e numa sala
-    # parada o participante "sai e volta sozinho". O servidor manda batimento
-    # a cada 25 s, mas a folga aqui evita brigar com o relógio.
+    # Without this nginx closes the connection after 60 s without traffic,
+    # and in a quiet room the participant "leaves and comes back alone".
+    # The server sends a heartbeat every 25 s, but this margin avoids
+    # fighting the clock.
     proxy_read_timeout 300s;
     proxy_send_timeout 300s;
 }
 ```
 
-Entre redes diferentes, configure também um TURN (seção
-[Produção e redes restritas](#produção-e-redes-restritas)); só STUN não basta
-quando os dois lados estão atrás de NAT restrito.
+Between different networks, also configure TURN (section
+[Production and restricted networks](#production-and-restricted-networks)); STUN
+alone is not enough when both sides are behind a restrictive NAT.
 
-### Variáveis do servidor
+### Server variables
 
-A lista completa e comentada está em [`.env.example`](.env.example). As
-principais:
+The complete commented list is in [`.env.example`](.env.example). The main ones:
 
-| Variável | Para quê |
+| Variable | What it is for |
 | --- | --- |
-| `PORT` | Porta HTTP (padrão 8080). |
-| `HTTPS_KEY` / `HTTPS_CERT` | Servir HTTPS direto, sem proxy. |
-| `VERTICE_CLIENT_DIR` | Pasta do cliente, se não estiver ao lado do servidor. |
-| `ICE_SERVERS_JSON` | Lista de servidores ICE entregue ao navegador (vence as três abaixo). |
-| `TURN_URL` / `TURN_USER` / `TURN_PASSWORD` | Alternativa simples ao JSON. |
-| `CLOUDFLARE_TURN_KEY_ID` / `CLOUDFLARE_TURN_API_TOKEN` | Credenciais temporárias de TURN da Cloudflare. |
-| `DATABASE_URL` | Postgres: liga o modo publicado (contas, cargos, salas e chat). |
-| `VERTICE_AUTH` | `local`/`servidor`: força o modo, mesmo com Postgres. |
-| `VERTICE_JWT_SEGREDO` | Obrigatório com `DATABASE_URL` (32 caracteres ou mais). |
-| `GOOGLE_CLIENT_ID` | Liga o login com Google (ID token, sem client secret). |
-| `VERTICE_DONO` / `VERTICE_CONVIDADOS` | Quem é o Dono / se visitante pode entrar. |
-| `VERTICE_SENHA_MINIMA`, `VERTICE_ACESSO_MIN`, `VERTICE_REFRESH_DIAS`, `VERTICE_CONVIDADO_HORAS`, `VERTICE_TROCAR_USUARIO_DIAS` | Entrada e duração das sessões. |
-| `VERTICE_CHAT_DIAS`, `VERTICE_CHAT_MAX_MB`, `VERTICE_CHAT_DADOS`, `VERTICE_CHAT_S3_*` | Retenção, limite e onde ficam as mensagens e os anexos. |
-| `VERTICE_CHAT_PREVIAS` | `0` desliga a prévia de links no chat. |
-| `VERTICE_PING_MS` / `VERTICE_RETOMADA_MS` | Batimento e tempo de retomada da vaga (padrões: 25 s e 20 s). |
-| `VERTICE_ADMIN_PORT` / `VERTICE_ADMIN_SENHA` | Painel administrativo (porta separada, Basic auth). A aba **Bots** cria os bots e mostra o token uma vez. |
-| `VERTICE_LOG_DIAS`, `VERTICE_INSTALADOR_MAX_MB` | Retenção dos logs e limite de upload do instalador. |
+| `PORT` | HTTP port (default 8080). |
+| `HTTPS_KEY` / `HTTPS_CERT` | Serve HTTPS directly, without a proxy. |
+| `VERTICE_CLIENT_DIR` | Client folder, if it is not next to the server. |
+| `ICE_SERVERS_JSON` | List of ICE servers delivered to the browser (overrides the three below). |
+| `TURN_URL` / `TURN_USER` / `TURN_PASSWORD` | Simple alternative to the JSON. |
+| `CLOUDFLARE_TURN_KEY_ID` / `CLOUDFLARE_TURN_API_TOKEN` | Temporary Cloudflare TURN credentials. |
+| `DATABASE_URL` | Postgres: enables server mode (accounts, roles, rooms and chat). |
+| `VERTICE_AUTH` | `local`/`servidor`: forces the mode even with Postgres. |
+| `VERTICE_JWT_SEGREDO` | Required with `DATABASE_URL` (32 characters or more). |
+| `GOOGLE_CLIENT_ID` | Enables Google sign-in (ID token, no client secret). |
+| `VERTICE_DONO` / `VERTICE_CONVIDADOS` | Who is the Owner / whether guests may join. |
+| `VERTICE_SENHA_MINIMA`, `VERTICE_ACESSO_MIN`, `VERTICE_REFRESH_DIAS`, `VERTICE_CONVIDADO_HORAS`, `VERTICE_TROCAR_USUARIO_DIAS` | Sign-in and session lifetimes. |
+| `VERTICE_CHAT_DIAS`, `VERTICE_CHAT_MAX_MB`, `VERTICE_CHAT_DADOS`, `VERTICE_CHAT_S3_*` | Retention, limit and where messages and attachments live. |
+| `VERTICE_CHAT_PREVIAS` | `0` disables link previews in chat. |
+| `VERTICE_PING_MS` / `VERTICE_RETOMADA_MS` | Heartbeat and seat-resume timing (defaults: 25 s and 20 s). |
+| `VERTICE_ADMIN_PORT` / `VERTICE_ADMIN_SENHA` | Admin panel (separate port, Basic auth). The **Bots** tab creates bots and shows the token once. |
+| `VERTICE_LOG_DIAS`, `VERTICE_INSTALADOR_MAX_MB` | Log retention and installer upload limit. |
 
-### Subir com Docker, junto com o TURN
+### Running with Docker and TURN
 
-Quando aparece "Sem conexão com fulano. Em rede restrita é preciso um servidor
-TURN", os dois lados estão atrás de NAT e só STUN não alcança. A pilha do
-`docker-compose.yml` já sobe o servidor e um coturn juntos:
+When "No connection to so-and-so. On a restricted network a TURN server is
+needed" appears, both sides are behind NAT and STUN alone cannot reach them. The
+`docker-compose.yml` stack already starts the server and a coturn together:
 
 ```bash
-export VERTICE_HOST=vertice.exemplo.com   # endereço público que os clientes usam
-export TURN_PASSWORD=uma-senha-longa
+export VERTICE_HOST=vertice.example.com   # public address clients use
+export TURN_PASSWORD=a-long-password
 docker compose up -d --build
 ```
 
-`VERTICE_HOST` é o endereço anunciado aos navegadores como o do TURN: precisa
-ser alcançável de fora da máquina, e não um nome interno do Docker. O coturn
-descobre o próprio endereço público na partida; se errar (nuvem com várias
-interfaces), fixe com `TURN_EXTERNAL_IP`.
+`VERTICE_HOST` is the address announced to browsers as the TURN address: it must
+be reachable from outside the machine, not an internal Docker name. coturn
+discovers its own public address at startup; if it gets it wrong (cloud hosts
+with several interfaces), pin it with `TURN_EXTERNAL_IP`.
 
-No firewall (e no grupo de segurança da nuvem, se houver), libere **3478/UDP e
-TCP** e a faixa **49160-49200/UDP**, que é por onde a mídia passa. Esta é a
-parte que mais esquece: sem as portas abertas o coturn sobe sem reclamar e não
-retransmite nada.
+On the firewall (and the cloud security group, if any), open **3478/UDP and TCP**
+and the **49160-49200/UDP** range, which is where media flows. This is the part
+people forget most: without the open ports coturn starts without complaining and
+relays nothing.
 
-O TURN em `turn:` funciona numa página servida por HTTPS. A regra de conteúdo
-misto do navegador vale para requisições da página, não para o ICE do WebRTC —
-não é preciso TLS no TURN para o site em HTTPS funcionar. Em redes que bloqueiam
-UDP, o próprio 3478/TCP já serve de saída.
+A `turn:` TURN server works on a page served over HTTPS. The browser's mixed
+content rule applies to page requests, not to WebRTC ICE — TURN does not need TLS
+for an HTTPS site to work. On networks that block UDP, 3478/TCP itself is enough
+as an exit.
 
 #### Portainer
 
-Pelo Portainer, use **Stacks → Add stack → Repository**, apontando para este
-repositório: o método de repositório sabe construir a imagem a partir do
-`Dockerfile`. Em *Environment variables*, informe `VERTICE_HOST` e
-`TURN_PASSWORD`. Pelo editor de texto (*Web editor*) o Portainer não tem o
-código para construir — nesse caso publique a imagem num registro e troque o
-bloco `build:` por `image: seu-registro/vertice-server:1.1.1`.
+In Portainer, use **Stacks → Add stack → Repository**, pointing at this
+repository: the repository method can build the image from the `Dockerfile`. In
+*Environment variables*, provide `VERTICE_HOST` and `TURN_PASSWORD`. Through the
+*Web editor* Portainer does not have the code to build — in that case publish the
+image to a registry and replace the `build:` block with
+`image: your-registry/vertice-server:1.1.1`.
 
-Se precisar importar um arquivo `.tar` em **Images**, gere-o com `bash build.sh`.
-O script exporta diretamente no formato Docker, sem provenance; o arquivo
-criado por `docker save` pode conter metadados OCI que o Portainer interpreta
-como várias imagens e, por isso, ignora a tag informada na importação.
+If you need to import a `.tar` file under **Images**, generate it with
+`bash build.sh`. The script exports directly in Docker format, without
+provenance; a file created by `docker save` may contain OCI metadata that
+Portainer interprets as several images and therefore ignores the tag given during
+import.
 
-O serviço do TURN usa `network_mode: host`, que o Portainer aceita, mas que não
-existe no Docker Desktop de macOS e Windows — lá o coturn precisa rodar numa
-máquina Linux.
+The TURN service uses `network_mode: host`, which Portainer accepts but which
+does not exist in Docker Desktop for macOS and Windows — there coturn must run on
+a Linux machine.
 
-#### Conferir que o TURN funciona
+#### Checking that TURN works
 
-Subir sem erro não basta: credencial errada, porta fechada ou endereço externo
-errado deixam o coturn de pé e inútil.
+Starting without errors is not enough: a wrong credential, a closed port or a
+wrong external address leave coturn up and useless.
 
 ```bash
 TURN_URL=turn:$VERTICE_HOST:3478 TURN_USER=vertice TURN_PASSWORD=$TURN_PASSWORD \
   pnpm test:turn
 ```
 
-Ele obriga o WebRTC a usar só retransmissão e falha se nenhum candidato
-`relay` aparecer. Na interface, engrenagem → Transmissão mostra se o cliente
-recebeu TURN ou está "só STUN".
+It forces WebRTC to use relay only and fails if no `relay` candidate appears. In
+the interface, gear → Stream shows whether the client received TURN or is
+"STUN only".
 
-## Apontar o app desktop para o seu servidor
+## Pointing the desktop app at your server
 
-Por padrão o app sobe um servidor próprio e fala sozinho. Para usar a sua
-hospedagem, basta dizer o endereço — aí ele vira só cliente:
+By default the app starts its own server and talks to itself. To use your own
+hosting, just provide the address — then it becomes only a client:
 
 ```bash
-pnpm desktop -- --server=https://vertice.exemplo.com    # na linha de comando
-VERTICE_SERVER=https://vertice.exemplo.com pnpm desktop # por variável
+pnpm desktop -- --server=https://vertice.example.com    # on the command line
+VERTICE_SERVER=https://vertice.example.com pnpm desktop # through a variable
 ```
 
-### Pela primeira execução (Linux)
+### On first run (Linux)
 
-No Linux, a primeira vez que o app abre ele pergunta o endereço antes de tentar
-qualquer conexão. A resposta vira o padrão e não é perguntada de novo. Quem quer
-usar só a própria máquina escolhe "Usar o servidor desta máquina".
+On Linux, the first time the app opens it asks for the address before trying any
+connection. The answer becomes the default and is not asked again. Anyone who
+wants to use only their own machine chooses "Use this machine's server".
 
-No Windows não há essa tela: quem pergunta é o instalador.
+On Windows there is no such screen: the installer asks.
 
-### Pelas configurações do app
+### Through the app settings
 
-Nos dois sistemas, a engrenagem ao lado do seu nome abre as configurações, que
-trazem o campo **Servidor**. Ao salvar, o app reinicia já conectado no novo
-endereço.
+On both systems, the gear next to your name opens the settings, which include
+the **Server** field. On save, the app restarts already connected to the new
+address.
 
-### Pelo arquivo de configuração
+### Through the configuration file
 
-Se preferir editar à mão, o `config.json` fica na pasta de dados do usuário. O
-nome da pasta é `vertice-voice` (vem do `name` do `package.json`, não do nome
-exibido):
+If you prefer to edit by hand, `config.json` lives in the user data folder. The
+folder name is `vertice-voice` (from the `name` in `package.json`, not from the
+displayed name):
 
-| Sistema | Caminho                               |
-| ------- | ------------------------------------- |
-| Linux   | `~/.config/vertice-voice/config.json` |
+| System | Path |
+| --- | --- |
+| Linux | `~/.config/vertice-voice/config.json` |
 | Windows | `%APPDATA%\vertice-voice\config.json` |
 
 ```json
-{ "server": "https://vertice.exemplo.com" }
+{ "server": "https://vertice.example.com" }
 ```
 
-O mesmo arquivo vale para o app em desenvolvimento. No Windows, quem instala
-pelo `.exe` normalmente não precisa disso: o instalador já pergunta o endereço.
+The same file works for the app in development. On Windows, people who install
+through the `.exe` normally do not need it: the installer already asks for the
+address.
 
-A ordem de precedência é `--server=` > `VERTICE_SERVER` > `config.json`. Sem
-nenhum dos três, o app usa o servidor embutido.
+The precedence order is `--server=` > `VERTICE_SERVER` > `config.json`. Without
+any of the three, the app uses the embedded server.
 
-### O que vai na URL
+### What goes in the URL
 
-É o mesmo endereço que você abriria no navegador para usar o Vértice:
-protocolo, host e porta, se não for a padrão. O app guarda só a origem — um
-caminho no fim é ignorado, e barra sobrando não atrapalha.
+It is the same address you would open in the browser to use Vértice: scheme,
+host and port, if not the default. The app stores only the origin — a trailing
+path is ignored, and a leftover slash does not hurt.
 
 ```
-https://vertice.exemplo.com          # atrás de proxy com TLS
-https://vertice.exemplo.com:8443     # porta própria
-http://192.168.31.10:8080            # servidor na sua rede local
+https://vertice.example.com          # behind a TLS proxy
+https://vertice.example.com:8443     # custom port
+http://192.168.31.10:8080            # server on your local network
 ```
 
-Não precisa configurar nada de WebSocket: o app deriva `ws://`/`wss://` da
-própria origem.
+There is nothing to configure for WebSocket: the app derives `ws://`/`wss://`
+from the origin itself.
 
-Sobre `http://` em endereço de rede: o Chromium só libera microfone e captura
-de tela em contexto seguro, então uma página em `http://192.168.x.x` normalmente
-ficaria sem áudio nenhum. O app desktop trata a origem que **você configurou**
-como segura para que funcione na rede local — e avisa no terminal que a
-sinalização (inclusive senhas de conta) vai sem criptografia. Fora da sua rede,--
-use HTTPS. No navegador não há esse escape: sem HTTPS, sem microfone.
+About `http://` on a network address: Chromium only allows microphone and screen
+capture in a secure context, so a page at `http://192.168.x.x` would normally
+have no audio at all. The desktop app treats the origin **you configured** as
+secure so it works on the local network — and warns in the terminal that
+signaling (including account passwords) travels unencrypted. Outside your
+network, use HTTPS. In the browser there is no such escape: no HTTPS, no
+microphone.
 
-Um aviso que vale a pena: a ponte de captura (telas, janelas e áudio do
-sistema) é liberada para a origem que o app carrega. Aponte o app apenas para
-servidores em que você confia.
+One warning worth repeating: the capture bridge (screens, windows and system
+audio) is exposed to the origin the app loads. Point the app only at servers you
+trust.
 
-## Quando alguém não ouve ninguém
+## When someone cannot hear anyone
 
-Se **alguns pares** se ouvem e outros não, o problema quase sempre é NAT: o
-WebRTC tenta conexão direta e, atrás de NAT restrito, ela não existe. Só STUN
-não resolve — é preciso um TURN, que retransmite a mídia (veja
-[Produção e redes restritas](#produção-e-redes-restritas)).
+If **some pairs** can hear each other and others cannot, the problem is almost
+always NAT: WebRTC tries a direct connection and, behind a restrictive NAT, there
+is none. STUN alone does not solve it — you need TURN, which relays the media
+(see [Production and restricted networks](#production-and-restricted-networks)).
 
-O app mostra isso: o cartão da pessoa ganha um ícone de **desconexão** e um
-aviso explica o motivo ("Sem conexão com fulano. Em rede restrita é preciso um
-servidor TURN."; com TURN configurado, ele diz que está tentando de novo). Em
-engrenagem → Transmissão, a última linha diz se há TURN configurado ou se está
-"só STUN".
+The app shows this: the person's card gets a **disconnected** icon and a notice
+explains why ("No connection to so-and-so. On a restricted network a TURN server
+is needed"; with TURN configured, it says it is trying again). In gear → Stream,
+the last line says whether TURN is configured or whether it is "STUN only".
 
-Já uma sala em que **todos** param de se ouvir ao mesmo tempo costuma ser a
-sinalização caindo — veja o `proxy_read_timeout` na seção de HTTPS.
+A room where **everyone** stops hearing each other at the same time is usually
+signaling going down — see `proxy_read_timeout` in the HTTPS section.
 
-## Testar cliente x cliente
+## Testing client to client
 
-1. Abra o endereço em dois navegadores ou dispositivos.
-2. Entre com nomes diferentes.
-3. Em um cliente, crie uma sala e copie o código exibido no cabeçalho.
-4. No outro, informe o código em `código da sala`.
-5. Autorize o microfone nos dois clientes e teste o compartilhamento de tela.
+1. Open the address in two browsers or devices.
+2. Sign in with different names.
+3. In one client, create a room and copy the code shown in the header.
+4. In the other, enter the code in `room code`.
+5. Allow the microphone in both clients and test screen sharing.
 
-Na mesma rede, o servidor pode ser acessado pelo IP da máquina que executa o Node, por exemplo `http://192.168.0.10:8080`. Para microfone e tela em outros dispositivos, prefira HTTPS.
+On the same network, the server can be reached through the IP of the machine
+running Node, for example `http://192.168.0.10:8080`. For microphone and screen
+on other devices, prefer HTTPS.
 
-Mensagens como `Binding request timed out` do STUN não são um crash do Electron. Elas significam que aquela interface de rede não conseguiu consultar o servidor STUN. Em uma mesma LAN, candidatos locais ainda podem funcionar; entre redes diferentes, configure TURN.
+Messages such as STUN's `Binding request timed out` are not an Electron crash.
+They mean that network interface could not reach the STUN server. On the same
+LAN, local candidates may still work; between different networks, configure
+TURN.
 
-## Recursos
+## Features
 
-- Entre com nome temporário ou crie uma conta local.
-- Crie uma sala e compartilhe o código ou convite.
-- Microfone via WebRTC com `echoCancellation`, `noiseSuppression` e `autoGainControl`.
-- Compartilhamento de tela com seletor próprio: telas ou janelas, com miniaturas
-  e escolha de qualidade.
-- Volume por participante (voz e transmissão separadas), mudo local e volume geral.
-- Chat por sala, com anexos e mensagens fixadas. O ícone de chat ao lado de uma
-  sala **lê o chat sem entrar**: a sala aparece no centro — mesmo vazia —,
-  destacada na barra lateral, e o chat abre na lateral; se você já está numa
-  chamada, ela continua de pé e o cabeçalho lembra em qual sala você está.
-  O que você escreve ali **vai para a sala aberta**, não para a chamada em que
-  você está — e voltar ao chat da sua sala volta a escrever nela.
-- Microfone com ganho e cancelamento de ruído/eco configuráveis.
-- Fontes servidas pelo próprio servidor (`client/public/fonts`), sem CDN. O único
-  contato externo do cliente é opcional: o script do Google Identity Services,
-  carregado só quando a pessoa abre a aba Conta (sem `GOOGLE_CLIENT_ID`, o botão
-  nem aparece), e a busca de prévia dos links colados no chat, feita pelo
-  **servidor** (`VERTICE_CHAT_PREVIAS=0` desliga).
-- Áudio do sistema junto com a tela no Linux (PipeWire/PulseAudio) e no Windows.
-- Sinalização WebSocket para usuários em máquinas diferentes.
-- **Bots** escritos por você, com o SDK `@vertice/bot-sdk`: um token por bot no
-  painel administrativo, gateway próprio em `wss://…/bots/gateway` e as mesmas
-  regras de canal das pessoas. Bot não é conta: não aparece na gestão de
-  membros, não recebe cargo e só vê os canais liberados no painel. Ele também
-  **entra na sala de voz como mais um par da malha** (WebRTC, áudio de verdade)
-  quando o programa pede — o servidor continua só repassando sinalização — e
-  manda **áudio como mensagem de voz** no chat.
-  Mensagens e presença de bot levam o selo **BOT** na tela. O contrato está em
+- Sign in with a temporary name or create a local account.
+- Create a room and share the code or invitation.
+- Microphone over WebRTC with `echoCancellation`, `noiseSuppression` and `autoGainControl`.
+- Screen sharing with the app's own picker: screens or windows, with thumbnails
+  and quality selection.
+- Per-participant volume (voice and stream separately), local mute and master volume.
+- Per-room chat with attachments and pinned messages. The chat icon next to a
+  room **reads the chat without joining**: the room appears in the center — even
+  empty — highlighted in the sidebar, and the chat opens on the side; if you are
+  already in a call, it stays up and the header reminds you which room you are
+  in. What you type there **goes to the open room**, not to the call you are in —
+  and going back to your room's chat writes there again.
+- Microphone with configurable gain and noise/echo cancellation.
+- Fonts served by the server itself (`client/public/fonts`), with no CDN. The
+  client's only external contact is optional: the Google Identity Services
+  script, loaded only when the person opens the Account tab (without
+  `GOOGLE_CLIENT_ID` the button does not even appear), and link previews for
+  links pasted in chat, fetched by the **server** (`VERTICE_CHAT_PREVIAS=0`
+  disables them).
+- System audio together with the screen on Linux (PipeWire/PulseAudio) and Windows.
+- WebSocket signaling for users on different machines.
+- **Bots** written by you, with the `@vertice/bot-sdk`: one token per bot in the
+  admin panel, its own gateway at `wss://…/bots/gateway` and the same channel
+  rules as people. A bot is not an account: it does not appear in member
+  management, does not receive roles and only sees the channels allowed in the
+  panel. It also **joins the voice room as one more mesh peer** (WebRTC, real
+  audio) when the program asks — the server still only relays signaling — and
+  sends **audio as a voice message** in chat. Bot messages and presence carry the
+  **BOT** badge on screen. The contract is in
   [`server/bots/README.md`](server/bots/README.md).
 
-## Produção e redes restritas
+## Production and restricted networks
 
-O WebRTC tenta conexão direta com STUN. Para usuários atrás de NAT restrito,
-é preciso um TURN — a pilha do `docker-compose.yml` já sobe um junto com o
-servidor, e a receita está em
-[Subir com Docker, junto com o TURN](#subir-com-docker-junto-com-o-turn).
+WebRTC tries a direct connection with STUN. For users behind a restrictive NAT,
+TURN is required — the `docker-compose.yml` stack already starts one together
+with the server, and the recipe is in
+[Running with Docker and TURN](#running-with-docker-and-turn).
 
-Para usar um TURN que já existe, sem a pilha, aponte o ICE para ele:
+To use an existing TURN server without the stack, point ICE at it:
 
 ```bash
-export ICE_SERVERS_JSON='[{"urls":["stun:seu-host:3478","turn:seu-host:3478"],"username":"vertice","credential":"troque-esta-senha"}]'
+export ICE_SERVERS_JSON='[{"urls":["stun:your-host:3478","turn:your-host:3478"],"username":"vertice","credential":"change-this-password"}]'
 pnpm start
 ```
 
-Como alternativa ao JSON, o servidor monta a configuração automaticamente:
+As an alternative to JSON, the server builds the configuration automatically:
 
 ```bash
-export TURN_URL='turn:seu-host:3478'
+export TURN_URL='turn:your-host:3478'
 export TURN_USER='vertice'
-export TURN_PASSWORD='troque-esta-senha'
+export TURN_PASSWORD='change-this-password'
 pnpm start
 ```
 
-O navegador recebe essas credenciais somente para negociar a conexão WebRTC. Em produção, prefira credenciais TURN temporárias e use `turns:` com TLS quando o servidor estiver configurado para isso.
+The browser receives these credentials only to negotiate the WebRTC connection.
+In production, prefer temporary TURN credentials and use `turns:` with TLS when
+the server is configured for it.
 
-Para HTTPS, defina `HTTPS_KEY` e `HTTPS_CERT` conforme o `.env.example`. Em produção, use certificado válido, banco de dados para contas/salas e credenciais TURN temporárias em vez de uma senha fixa.
+For HTTPS, set `HTTPS_KEY` and `HTTPS_CERT` as described in `.env.example`. In
+production, use a valid certificate, a database for accounts/rooms and temporary
+TURN credentials instead of a fixed password.
 
-Detalhes de como o áudio do sistema é capturado em cada plataforma estão na seção [Áudio do sistema](#áudio-do-sistema).
+Details on how system audio is captured on each platform are in
+[System audio](#system-audio).
 
-## Contas e cargos (servidor publicado)
+## Accounts and roles (server mode)
 
-O modo é decidido na partida:
+The mode is decided at startup:
 
-- **sem `DATABASE_URL`** → modo local: contas em memória, sem JWT e sem cargos.
-  É o desktop e o servidor independente, com o comportamento de sempre. Dá para
-  **criar conta** na aba **Conta** do app (nome, senha e a confirmação); é essa
-  conta que organiza os grupos no modo local — visitante só olha.
-- **com `DATABASE_URL`** → modo publicado: contas no Postgres, access JWT de
-  15 minutos, refresh rotativo de 30 dias, login com Google e cargos.
-- `VERTICE_AUTH=local` desliga os cargos mesmo com Postgres; `VERTICE_AUTH=servidor`
-  liga mesmo em SQLite. O app desktop sempre passa `auth: "local"`.
+- **without `DATABASE_URL`** → local mode: accounts in memory, no JWT and no
+  roles. This is the desktop app and the standalone server, with the usual
+  behavior. You can **create an account** in the app's **Account** tab (name,
+  password and confirmation); that account organizes groups in local mode —
+  guests can only look.
+- **with `DATABASE_URL`** → server mode: accounts in Postgres, 15-minute access
+  JWT, 30-day rotating refresh, Google sign-in and roles.
+- `VERTICE_AUTH=local` disables roles even with Postgres; `VERTICE_AUTH=servidor`
+  enables them even on SQLite. The desktop app always passes `auth: "local"`.
 
-No modo publicado, a **primeira conta registrada vira Dono** (ou a conta indicada
-em `VERTICE_DONO`, ao entrar). O Dono fica acima de todos os cargos, não pode ser
-editado e é quem cria os cargos iniciais:
+In server mode, the **first registered account becomes the Owner** (or the
+account named in `VERTICE_DONO`, when it signs in). The Owner sits above every
+role, cannot be edited, and is the one who creates the initial roles:
 
-| Cargo | Permissões |
+| Role | Permissions |
 | --- | --- |
-| Administrador | `administrador` (tudo, menos o Dono) |
-| Moderador | `moderar_chat`, `gerenciar_efeitos` |
-| Membro | nenhuma (padrão de toda conta nova) |
+| Administrator | `administrador` (everything except the Owner) |
+| Moderator | `moderar_chat`, `gerenciar_efeitos` |
+| Member | none (the default for every new account) |
 
-Além das permissões de cargo, **cada sala tem as suas**, no estilo do Discord:
-`acessar` e `conversar`, com exceção para `@todos`, para um cargo ou para uma
-conta. A sala nasce aberta; a exceção de conta vence a de cargo e, entre cargos,
-“permitir” vence “negar”. Dono e Administrador não são barrados por exceção de
-sala, e quem criou a sala nunca perde o próprio acesso. O **convidado** não tem
-cargo, então só entra onde `@all` deixa — sala fechada para `@todos` some da
-lista dele. A engrenagem ao lado da sala abre o editor, para quem criou a sala
-ou tem `gerenciar_salas`.
+Besides role permissions, **each room has its own**, Discord-style: `acessar`
+and `conversar`, with exceptions for `@todos`, a role or an account. A room
+starts open; an account exception wins over a role exception and, between roles,
+"allow" wins over "deny". Owner and Administrator are not blocked by room
+exceptions, and whoever created the room never loses their own access. A
+**guest** has no role, so they only join where `@all` allows — a room closed to
+`@todos` disappears from their list. The gear next to the room opens the editor
+for whoever created the room or has `gerenciar_salas`.
 
-**Grupos também têm permissões** — as mesmas chaves, com os mesmos alvos. A
-engrenagem no cabeçalho do grupo abre o editor (só Dono/Administrador, que é
-quem organiza os grupos): o que se decide ali vale para as salas que
-**escolherem herdar**. A herança é uma **opção à parte de cada sala**, na mesma
-tela de permissões dela, e é **reversível**: o interruptor “Herdar as permissões
-de *grupo*” liga e desliga quando quiser. Quando ligado, valem as duas camadas —
-a exceção **da sala vence a do grupo**, chave por chave, e o que a sala não fala
-fica valendo o do grupo (a linha mostra “Do grupo: negar” quando é o caso).
-Sala que não está em nenhum grupo não tem o que herdar e a tela avisa isso.
-Ligar a herança (ou mudar o grupo) vale na hora: quem perdeu o acesso sai da
-sala e a sala some da lista dele.
+**Groups also have permissions** — the same keys, with the same targets. The
+gear in the group header opens the editor (Owner/Administrator only, since they
+organize groups): what is decided there applies to rooms that **choose to
+inherit**. Inheritance is a **separate option on each room**, on the room's
+permissions screen, and it is **reversible**: the "Inherit permissions from
+*group*" switch can be turned on and off at any time. When on, both layers apply
+— the **room exception wins over the group exception**, key by key, and whatever
+the room does not specify comes from the group (the row shows "From the group:
+deny" when that is the case). A room that is not in any group has nothing to
+inherit, and the screen says so. Turning inheritance on (or changing the group)
+takes effect immediately: whoever lost access leaves the room and the room
+disappears from their list.
 
-**Nome de exibição e nome de usuário são coisas diferentes.** O **login**
-(`nome de usuário`) é o que se digita para entrar; o **nome de exibição** (o
-nick) é o que os outros veem. Os dois ficam na aba **Conta**, com a sessão
-aberta:
+**Display name and username are different things.** The **login** (`username`)
+is what you type to sign in; the **display name** (the nick) is what others see.
+Both live in the **Account** tab, while signed in:
 
-- **Nome de exibição**: 2 a 20 caracteres, com letras (acento vale), números,
-  espaço, ponto, hífen ou sublinhado. É ele que aparece no **chat**, na lista de
-  **quem enxerga** o canal (ao lado do `@login`, quando é outro) e nos nomes da
-  chamada. Pode mudar quantas vezes quiser — o histórico do chat guarda o nome
-  de quem escreveu na hora, então mensagens antigas mantêm o nick antigo, mas
-  continuam sendo de quem escreveu (o servidor guarda a conta, não o nome).
-- **Nome de usuário (login)**: muda **a cada `VERTICE_TROCAR_USUARIO_DIAS`
-  dias** (padrão **30**; `0` libera a troca a qualquer momento). Quem nunca
-  trocou pode escolher uma vez, sem esperar. A troca pede a **senha atual** —
-  conta só-Google, que não tem senha, troca direto — e a tela mostra a data da
-  próxima troca. Renomear não derruba a sessão: sai do ar só o nome antigo.
-- Os dois nomes são **únicos**, e um não pode repetir o outro: `@nome` no chat
-  precisa apontar para uma pessoa só, e ninguém se passa por um cargo. Um nick
-  também reserva o nome para convidado (visitante não pode usar o nick de uma
-  conta).
-- **Menções**: digitar `@` no compositor abre a lista de quem enxerga o canal,
-  filtrando pelo nick e pelo login (sem acento, sem caixa). A lista mostra o
-  **nome de exibição** e, ao lado, o `@login` — e é o **`@login`** que entra no
-  texto: sem espaço, único e estável (trocar o nick não quebra menção nenhuma).
-  ↑↓ escolhem, Enter ou Tab completam, Esc fecha, e clicar também completa.
-  No histórico, toda menção a alguém do canal aparece **em verde**; quando é com
-  **você**, o `@` fica em verde cheio e a mensagem inteira ganha a borda verde.
-  **Quem foi marcado é avisado onde estiver** — em outra sala, numa chamada de
-  voz, sem sala nenhuma, só com o app aberto —, desde que esteja online e
-  enxergue o canal onde a mensagem foi escrita (avisar quem não pode ler a sala
-  seria avisar de algo que a pessoa não abre). Vale tanto por `@login` quanto
-  por `@nome de exibição`, e `email@ana.com` não conta como menção.
+- **Display name**: 2 to 20 characters, with letters (accents allowed), numbers,
+  spaces, dots, hyphens or underscores. It appears in **chat**, in the list of
+  **who can see** the channel (next to `@login`, when it is someone else) and in
+  call names. You can change it as many times as you want — chat history stores
+  the name of whoever wrote at the time, so old messages keep the old nick but
+  still belong to the same author (the server stores the account, not the name).
+- **Username (login)**: changes **every `VERTICE_TROCAR_USUARIO_DIAS` days**
+  (default **30**; `0` allows a change at any time). Anyone who has never changed
+  it can choose once, without waiting. Changing it requires the **current
+  password** — a Google-only account, which has no password, changes it directly
+  — and the screen shows the date of the next change. Renaming does not end the
+  session: only the old name goes away.
+- Both names are **unique**, and one cannot repeat the other: `@name` in chat
+  must point to exactly one person, and nobody can impersonate a role. A nick
+  also reserves the name for guests (a guest cannot use an account's nick).
+- **Mentions**: typing `@` in the composer opens the list of people who can see
+  the channel, filtering by nick and login (accent-insensitive, case-insensitive).
+  The list shows the **display name** and, next to it, the `@login` — and it is
+  the **`@login`** that goes into the text: no spaces, unique and stable
+  (changing the nick breaks no mention). ↑↓ choose, Enter or Tab completes, Esc
+  closes, and clicking also completes. In history, every mention of someone in
+  the channel appears **in green**; when it is **you**, the `@` is solid green
+  and the whole message gets a green border. **The person mentioned is notified
+  wherever they are** — in another room, in a voice call, in no room at all, as
+  long as the app is open — provided they are online and can see the channel
+  where the message was written (notifying someone who cannot read the room would
+  be notifying them about something they cannot open). It works with `@login` and
+  with `@display name`, and `email@ana.com` does not count as a mention.
 
-**Adicionar efeito** exige `adicionar_efeitos` (o Dono sempre pode): sem ela, o
-POST `/efeitos` responde 403 e o “+ Novo” nem aparece. Quem tem
-`gerenciar_efeitos` continua podendo apagar os dos outros.
+**Adding an effect** requires `adicionar_efeitos` (the Owner always can):
+without it, `POST /efeitos` returns 403 and "+ New" does not even appear. Anyone
+with `gerenciar_efeitos` can still delete other people's effects.
 
-### Salas
+### Rooms
 
-Com banco, as salas ficam na tabela `salas` (Postgres ou SQLite): **nome**,
-código, senha (hash scrypt), dono, permissões e o modo temporário. As três
-padrão — Pátio, Estúdio e Varanda — são permanentes e não podem ser apagadas.
+With a database, rooms live in the `salas` table (Postgres or SQLite): **name**,
+code, password (scrypt hash), owner, permissions and temporary mode. The three
+defaults — Pátio, Estúdio and Varanda — are permanent and cannot be deleted.
 
-- **Criar**: “Nova sala” pede o **nome**, o **tipo** (voz ou texto), um
-  **código** opcional (sem ele, o servidor monta um a partir do nome) e a senha,
-  se quiser trancar. Sala de voz é criada já com você dentro.
-- **Tipo texto é canal, não chamada**: abrir a sala mostra o chat no centro
-  para **ler e escrever**, com o mesmo histórico e as mesmas permissões da sala
-  (`acessar`/`conversar`) — sem virar membro e sem mexer no microfone. Dá para
-  continuar numa sala de voz (ou fora dela) enquanto conversa no canal; quando
-  há uma chamada, os controles dela seguem no rodapé e o **×** do painel volta
-  para o palco. Não existe “entrar” numa sala de texto por código: o convite é
-  a sala aparecer na lista (permissão `acessar`).
-- **Quem enxerga**: a bolinha no canto da sala de texto — e a aba **Pessoas**
-  do chat, dentro de uma sala de voz — lista todas as contas com `acessar`
-  naquele canal e os visitantes conectados, com quem está **online** no topo e
-  a etiqueta de cargo de cada um. A lista vem pronta do servidor e se atualiza
-  sozinha quando alguém entra, sai ou cai; no modo local valem as contas em
-  memória e os visitantes.
-- **Lista**: as salas ficam em **grupos personalizados**, como no Discord — voz e
-  texto podem dividir o mesmo grupo. Quem organiza o servidor é o **Dono ou um
-  Administrador**: “+ Novo grupo” cria, ✎ renomeia e ✕ remove (remover não apaga
-  sala: ela vai para **Sem grupo**), e a alça (⠿) arrasta para reordenar ou
-  trocar de grupo — inclusive para um grupo vazio, que mostra “Arraste uma sala
-  para cá”. A alça do **cabeçalho do grupo** arrasta a categoria inteira, com as
-  salas dentro (↑↓ no teclado também funciona), e a engrenagem ao lado abre as
-  permissões do grupo. Todo mundo vê os mesmos grupos; recolher um grupo é
-  preferência de quem olha (▾), e sala criada depois aparece em “Sem grupo” até
-  ser arrastada. No **modo local** (sem cargos) quem organiza é a **conta criada
-  no app** (aba Conta) — visitante só olha, como no servidor. O layout fica no
-  banco do servidor (no modo local, enquanto ele estiver de pé).
-- **Temporária**: marcando a opção, uma sala de voz some quando a última pessoa
-  sai (e o chat dela junto). Sem marcar, fica na lista mesmo vazia. Sala de
-  texto nunca é temporária: fica até ser apagada.
-- **Apagar**: engrenagem da sala → **Apagar sala** (Dono, Administrador,
-  `gerenciar_salas` ou quem criou). O histórico do chat vai junto.
-- **Convidado** cria sempre sala de voz temporária e **não** cria sala de texto
-  (sem conta não haveria como apagá-la). No **modo local** a sala de texto vale
-  enquanto o servidor estiver de pé, já que não há banco.
+- **Create**: "New room" asks for the **name**, the **type** (voice or text), an
+  optional **code** (without it, the server builds one from the name) and the
+  password, if you want to lock it. A voice room is created with you already
+  inside.
+- **Text type is a channel, not a call**: opening the room shows the chat in the
+  center for **reading and writing**, with the same history and the same room
+  permissions (`acessar`/`conversar`) — without becoming a member and without
+  touching the microphone. You can stay in a voice room (or outside one) while
+  chatting in the channel; when there is a call, its controls stay in the footer
+  and the panel's **×** returns to the stage. There is no "join" for a text room
+  by code: the invitation is the room appearing in the list (`acessar`
+  permission).
+- **Who can see it**: the dot in the corner of a text room — and the chat's
+  **People** tab, inside a voice room — lists every account with `acessar` on
+  that channel and the connected guests, with **online** people at the top and
+  each person's role tag. The list comes ready from the server and updates itself
+  when someone joins, leaves or drops; in local mode it uses the in-memory
+  accounts and guests.
+- **List**: rooms live in **custom groups**, Discord-style — voice and text can
+  share the same group. The person who organizes the server is the **Owner or an
+  Administrator**: "+ New group" creates, ✎ renames and ✕ removes (removing does
+  not delete the room: it goes to **No group**), and the handle (⠿) drags to
+  reorder or move between groups — including an empty group, which shows "Drag a
+  room here". The **group header** handle drags the whole category, with its
+  rooms (↑↓ on the keyboard also works), and the gear next to it opens the
+  group's permissions. Everyone sees the same groups; collapsing a group is a
+  viewer preference (▾), and a room created later appears under "No group" until
+  it is dragged. In **local mode** (no roles) the organizer is the **account
+  created in the app** (Account tab) — guests can only look, as on the server.
+  The layout lives in the server database (in local mode, while the server is
+  up).
+- **Temporary**: with the option checked, a voice room disappears when the last
+  person leaves (and its chat with it). Without it, the room stays in the list
+  even when empty. A text room is never temporary: it stays until deleted.
+- **Delete**: room gear → **Delete room** (Owner, Administrator,
+  `gerenciar_salas` or whoever created it). Chat history goes with it.
+- **Guest** always creates a temporary voice room and does **not** create a text
+  room (without an account there would be no way to delete it). In **local
+  mode** a text room lasts while the server is up, since there is no database.
 
+The hierarchy is positional: you only manage roles/members below your own role,
+and nobody can grant a permission they do not have. The manager is in gear →
+**Server roles**; tags appear in the sidebar and changes apply immediately to
+connected people.
 
-A hierarquia é por posição: só se gerencia cargo/membro abaixo do próprio cargo,
-e ninguém concede uma permissão que não tem. O gerenciador fica na engrenagem →
-**Cargos do servidor**; as etiquetas aparecem na barra lateral e a mudança vale
-na hora para quem está conectado.
+**Google sign-in** uses an ID token (Google Identity Services): it only requires
+`GOOGLE_CLIENT_ID`, with no client secret. The Google script is loaded only when
+the person opens the Account tab; without a network it warns and the password
+keeps working. Authorize the app origin (`https://your-host` and
+`http://localhost:8080`) in Google Cloud Console.
 
-**Login com Google** usa ID token (Google Identity Services): só exige
-`GOOGLE_CLIENT_ID`, sem client secret. O script do Google é carregado apenas
-quando a pessoa abre a aba Conta; sem rede ele avisa e a senha continua valendo.
-Autorize a origem do app (`https://seu-host` e `http://localhost:8080`) no Google
-Cloud Console.
+**Guest** receives a JWT without an account and without roles
+(`VERTICE_CONVIDADOS=0` disables it). **Routes**: `/chat/arquivos` and `/efeitos`
+(POST) require `Authorization: Bearer <access JWT>`; an unknown `/api` returns a
+JSON 404; chat downloads use a signed URL and effect audio is public by UUID. The
+admin panel remains on Basic auth, on a separate port.
 
-**Convidado** recebe um JWT sem conta e sem cargos (`VERTICE_CONVIDADOS=0`
-desliga). **Rotas**: `/chat/arquivos` e `/efeitos` (POST) exigem
-`Authorization: Bearer <access JWT>`; `/api` desconhecida é 404 JSON; o download
-do chat usa URL assinada e o áudio dos efeitos é público por UUID. O painel
-administrativo continua em Basic auth, na porta separada.
-
-O refresh fica no armazenamento local do cliente (para "manter conectado") e o
-access JWT só em memória. Sirva o app por HTTPS: o refresh viaja no login e é o
-que permite voltar sem digitar a senha.
+The refresh token lives in the client's local storage (for "stay signed in") and
+the access JWT only in memory. Serve the app over HTTPS: the refresh token travels
+during sign-in and is what lets you come back without typing the password.
 
 ```bash
-VERTICE_JWT_SEGREDO="32-caracteres-ou-mais"   # obrigatório com DATABASE_URL
+VERTICE_JWT_SEGREDO="32-characters-or-more"   # required with DATABASE_URL
 GOOGLE_CLIENT_ID="...apps.googleusercontent.com"
-VERTICE_DONO=seu_usuario
+VERTICE_DONO=your_user
 ```
