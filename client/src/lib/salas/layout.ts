@@ -5,6 +5,7 @@
 // Sala que ainda não foi colocada fica em "Sem grupo", de onde pode ser
 // arrastada para qualquer lugar.
 import { ARMAZENAMENTO } from "@/config";
+import { i18n } from "@/i18n";
 import type { GrupoDeSalas, LayoutDasSalas } from "@/types/signaling";
 
 export type { GrupoDeSalas, LayoutDasSalas };
@@ -18,7 +19,10 @@ export function idDeGrupo(): string {
   return `g-${Math.random().toString(36).slice(2, 9)}`;
 }
 
-const nomeValido = (bruto: unknown, padrao = "Grupo"): string =>
+const nomeValido = (
+  bruto: unknown,
+  padrao = i18n.t("rooms.group.defaultName"),
+): string =>
   (typeof bruto === "string" ? bruto.trim().slice(0, NOME_MAXIMO) : "") || padrao;
 
 const codigosValidos = (bruto: unknown): string[] =>
@@ -102,8 +106,18 @@ export function layoutPadrao(salas: { code: string; tipo?: "voz" | "texto" }[]):
     antiga?.texto,
   ).map((item) => item.code);
   const grupos: GrupoDeSalas[] = [];
-  if (voz.length) grupos.push({ id: idDeGrupo(), nome: "Salas de voz", salas: voz });
-  if (texto.length) grupos.push({ id: idDeGrupo(), nome: "Canais de texto", salas: texto });
+  if (voz.length)
+    grupos.push({
+      id: idDeGrupo(),
+      nome: i18n.t("rooms.group.defaultVoice"),
+      salas: voz,
+    });
+  if (texto.length)
+    grupos.push({
+      id: idDeGrupo(),
+      nome: i18n.t("rooms.group.defaultText"),
+      salas: texto,
+    });
   return { grupos, soltas: [] };
 }
 
@@ -273,12 +287,19 @@ export function moverGrupoNaLista(
   return { ...layout, grupos };
 }
 
-export function criarGrupo(layout: LayoutDasSalas, nome = "Novo grupo"): LayoutDasSalas {
+export function criarGrupo(
+  layout: LayoutDasSalas,
+  nome = i18n.t("rooms.group.defaultNewName"),
+): LayoutDasSalas {
   return {
     ...layout,
     grupos: [
       ...layout.grupos,
-      { id: idDeGrupo(), nome: nomeValido(nome, "Novo grupo"), salas: [] },
+      {
+        id: idDeGrupo(),
+        nome: nomeValido(nome, i18n.t("rooms.group.defaultNewName")),
+        salas: [],
+      },
     ],
   };
 }

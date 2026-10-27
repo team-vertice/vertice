@@ -5,6 +5,7 @@
 // continuam vivas; (2) ao reconectar, tenta-se retomar a mesma vaga, e só
 // quando isso falha é que se entra de novo do zero.
 import { CONEXAO, PROTOCOLO, VERSAO } from "@/config";
+import { i18n } from "@/i18n";
 import type { MensagemDoCliente, MensagemDoServidor } from "@/types/signaling";
 
 type Ouvinte = (mensagem: MensagemDoServidor) => void;
@@ -116,9 +117,12 @@ export class ClienteDeSinalizacao {
         this.apresentado = mensagem.protocolo === PROTOCOLO;
         if (!this.apresentado) {
           this.recusar(
-            `O servidor está na versão ${mensagem.versao} (protocolo ` +
-              `${mensagem.protocolo}) e este aplicativo na ${VERSAO} ` +
-              `(protocolo ${PROTOCOLO}). Atualize o lado mais antigo.`,
+            i18n.t("incompatibility.versionMismatch", {
+              versaoServidor: mensagem.versao,
+              protocoloServidor: mensagem.protocolo,
+              versaoApp: VERSAO,
+              protocoloApp: PROTOCOLO,
+            }),
           );
           return;
         }

@@ -88,7 +88,8 @@
     "useThisMachine": "Usar el servidor de esta máquina",
     "retry": "Intentar de nuevo",
     "browserHint": "Abre la dirección de un servidor Vértice en el navegador.",
-    "ariaLabel": "Servidor incompatible"
+    "ariaLabel": "Servidor incompatible",
+    "versionMismatch": "El servidor está en la versión {{versaoServidor}} (protocolo {{protocoloServidor}}) y esta app en la {{versaoApp}} (protocolo {{protocoloApp}}). Actualiza el lado más antiguo."
   },
   "google": {
     "noCredential": "Google no devolvió una credencial.",
@@ -155,7 +156,11 @@
       "permissions": "Permisos de {{nome}}",
       "rename": "Renombrar {{nome}}",
       "removeTitle": "Quitar {{nome}} (las salas van a \"Sin grupo\")",
-      "remove": "Quitar {{nome}}"
+      "remove": "Quitar {{nome}}",
+      "defaultName": "Grupo",
+      "defaultNewName": "Nuevo grupo",
+      "defaultVoice": "Salas de voz",
+      "defaultText": "Canales de texto"
     },
     "room": {
       "dragTitle": "Arrastra para ordenar (↑↓; Ctrl+↑↓ cambia de grupo)",

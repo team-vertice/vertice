@@ -88,7 +88,8 @@
     "useThisMachine": "Use this machine's server",
     "retry": "Try again",
     "browserHint": "Open a Vértice server address in the browser.",
-    "ariaLabel": "Incompatible server"
+    "ariaLabel": "Incompatible server",
+    "versionMismatch": "The server is on version {{versaoServidor}} (protocol {{protocoloServidor}}) and this app is on {{versaoApp}} (protocol {{protocoloApp}}). Update the older side."
   },
   "google": {
     "noCredential": "Google did not return a credential.",
@@ -155,7 +156,11 @@
       "permissions": "Permissions for {{nome}}",
       "rename": "Rename {{nome}}",
       "removeTitle": "Remove {{nome}} (rooms move to \"Ungrouped\")",
-      "remove": "Remove {{nome}}"
+      "remove": "Remove {{nome}}",
+      "defaultName": "Group",
+      "defaultNewName": "New group",
+      "defaultVoice": "Voice rooms",
+      "defaultText": "Text channels"
     },
     "room": {
       "dragTitle": "Drag to reorder (↑↓; Ctrl+↑↓ moves between groups)",
