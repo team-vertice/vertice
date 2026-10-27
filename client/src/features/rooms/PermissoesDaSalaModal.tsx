@@ -177,7 +177,25 @@ export function PermissoesDaSalaModal({ code, grupo = null, aoFechar }: Props) {
   );
 
   const selecionado = todosOsAlvos.find((item) => item.id === alvo) ?? TODOS;
-  const chaves = catalogo.length > 0 ? catalogo : PERMISSOES_DE_SALA;
+  // O servidor manda o catálogo com os textos em português (contrato antigo).
+  // Quando a chave é conhecida, o texto sai do locale do cliente.
+  const chaves = useMemo(() => {
+    const porChave = new Map(
+      PERMISSOES_DE_SALA.map((item) => [item.chave, item] as const),
+    );
+    return (catalogo.length > 0 ? catalogo : PERMISSOES_DE_SALA).map(
+      (item) => {
+        const cliente = porChave.get(item.chave);
+        return {
+          chave: item.chave,
+          rotulo: cliente?.rotuloKey ? t(cliente.rotuloKey) : item.rotulo,
+          descricao: cliente?.descricaoKey
+            ? t(cliente.descricaoKey)
+            : item.descricao,
+        };
+      },
+    );
+  }, [catalogo, t]);
   const quantasExcecoes = Object.keys(permissoes?.[alvo] ?? {}).length;
   // Só faz sentido reclamar de busca sem resultado: servidor sem cargos (modo
   // local) mostra só @todos, e isso não é "nada encontrado".

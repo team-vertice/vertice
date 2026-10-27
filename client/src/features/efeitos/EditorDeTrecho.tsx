@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, type KeyboardEvent, type PointerEvent } from "react";
+import { useTranslation } from "react-i18next";
 import {
   moverFim,
   moverInicio,
@@ -22,6 +23,7 @@ const PASSO_DO_TECLADO_S = 0.1;
  * miolo desliza a janela inteira; a janela nunca passa de 10 s.
  */
 export function EditorDeTrecho({ buffer, trecho, aoMudar }: Props) {
+  const { t } = useTranslation();
   const tela = useRef<HTMLCanvasElement>(null);
   const caixa = useRef<HTMLDivElement>(null);
   const duracao = buffer.duration;
@@ -91,7 +93,7 @@ export function EditorDeTrecho({ buffer, trecho, aoMudar }: Props) {
           className="trecho-alca inicio"
           role="slider"
           tabIndex={0}
-          aria-label="Início do trecho"
+          aria-label={t("effects.editor.start")}
           aria-valuemin={0}
           aria-valuemax={duracao}
           aria-valuenow={Number(trecho.inicio.toFixed(2))}
@@ -105,7 +107,7 @@ export function EditorDeTrecho({ buffer, trecho, aoMudar }: Props) {
           className="trecho-alca fim"
           role="slider"
           tabIndex={0}
-          aria-label="Fim do trecho"
+          aria-label={t("effects.editor.end")}
           aria-valuemin={0}
           aria-valuemax={duracao}
           aria-valuenow={Number(trecho.fim.toFixed(2))}

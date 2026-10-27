@@ -2,6 +2,7 @@ import "./GerenciadorDeCargos.css";
 import "@/components/Interruptor.css";
 import "@/styles/acoes.css";
 import { useEffect, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Modal } from "@/components/Modal";
 import {
   CORES_DE_CARGO,
@@ -25,7 +26,7 @@ import {
   retirarCargo,
 } from "@/lib/cargos/cliente";
 
-const DONO = { nome: "Dono", cor: "#f0c674" };
+const DONO = { cor: "#f0c674" };
 
 interface EditorProps {
   cargo: Cargo | null;
@@ -50,6 +51,7 @@ function EditorDeCargo({
   aoSalvar,
   aoApagar,
 }: EditorProps) {
+  const { t } = useTranslation();
   const [nome, setNome] = useState(cargo?.nome ?? "");
   const [cor, setCor] = useState(cargo?.cor ?? CORES_DE_CARGO[0]);
   const [permissoes, setPermissoes] = useState<Permissao[]>(
@@ -76,16 +78,20 @@ function EditorDeCargo({
     perfil.dono || perfil.permissoes.includes(chave);
 
   return (
-    <section className="cargos__editor" aria-label="Editor do cargo">
-      <span className="eyebrow">{novo ? "novo cargo" : "editando"}</span>
-      <h3>{novo ? "Novo cargo" : (cargo?.nome ?? "Cargo")}</h3>
+    <section className="cargos__editor" aria-label={t("roles.editorAria")}>
+      <span className="eyebrow">
+        {novo ? t("roles.newEyebrow") : t("roles.editingEyebrow")}
+      </span>
+      <h3>
+        {novo ? t("roles.newTitle") : (cargo?.nome ?? t("roles.defaultTitle"))}
+      </h3>
       {!podeGerir && (
         <p className="panel-note" data-testid="cargo-sem-permissao">
-          Este cargo está no seu nível ou acima: você não pode editá-lo.
+          {t("roles.cannotEdit")}
         </p>
       )}
 
-      <label htmlFor="cargoNome">Nome</label>
+      <label htmlFor="cargoNome">{t("roles.name")}</label>
       <input
         id="cargoNome"
         maxLength={32}
@@ -95,15 +101,19 @@ function EditorDeCargo({
         onChange={(evento) => setNome(evento.target.value)}
       />
 
-      <span className="cargos__rotulo">Cor</span>
-      <div className="cargos__cores" role="group" aria-label="Cor do cargo">
+      <span className="cargos__rotulo">{t("roles.color")}</span>
+      <div
+        className="cargos__cores"
+        role="group"
+        aria-label={t("roles.colorAria")}
+      >
         {CORES_DE_CARGO.map((opcao) => (
           <button
             key={opcao}
             type="button"
             className={`cargos__cor${cor === opcao ? " is-ativa" : ""}`}
             style={{ backgroundColor: opcao }}
-            aria-label={`Cor ${opcao}`}
+            aria-label={t("roles.colorOption", { cor: opcao })}
             aria-pressed={cor === opcao}
             disabled={!podeGerir}
             data-testid={`cargo-cor-${opcao}`}
@@ -113,7 +123,7 @@ function EditorDeCargo({
         <input
           type="color"
           className="cargos__cor-livre"
-          aria-label="Outra cor"
+          aria-label={t("roles.otherColor")}
           value={cor}
           disabled={!podeGerir}
           onChange={(evento) => setCor(evento.target.value)}
@@ -121,7 +131,7 @@ function EditorDeCargo({
       </div>
 
       <fieldset className="permissoes" disabled={!podeGerir}>
-        <legend>Permissões</legend>
+        <legend>{t("roles.permissions")}</legend>
         {PERMISSOES.map((item) => (
           <label className="interruptor" key={item.chave}>
             <input
@@ -134,8 +144,10 @@ function EditorDeCargo({
               }
             />
             <span className="interruptor__texto">
-              {item.rotulo}
-              <small>{item.descricao}</small>
+              {item.rotuloKey ? t(item.rotuloKey) : item.rotulo}
+              <small>
+                {item.descricaoKey ? t(item.descricaoKey) : item.descricao}
+              </small>
             </span>
           </label>
         ))}
@@ -149,7 +161,11 @@ function EditorDeCargo({
           data-testid="cargo-salvar"
           onClick={() => aoSalvar({ nome: nome.trim(), cor, permissoes })}
         >
-          {salvando ? "Salvando…" : novo ? "Criar cargo" : "Salvar alterações"}
+          {salvando
+            ? t("roles.saving")
+            : novo
+              ? t("roles.create")
+              : t("roles.saveChanges")}
         </button>
         {podeApagar &&
           (confirmando ? (
@@ -160,14 +176,14 @@ function EditorDeCargo({
                 data-testid="cargo-apagar-confirmar"
                 onClick={aoApagar}
               >
-                Apagar de vez
+                {t("roles.deleteForever")}
               </button>
               <button
                 type="button"
                 className="link-button"
                 onClick={() => setConfirmando(false)}
               >
-                Cancelar
+                {t("common.cancel")}
               </button>
             </span>
           ) : (
@@ -177,14 +193,12 @@ function EditorDeCargo({
               data-testid="cargo-apagar"
               onClick={() => setConfirmando(true)}
             >
-              Apagar cargo
+              {t("roles.delete")}
             </button>
           ))}
       </div>
       {cargo?.sistema && (
-        <p className="modal-hint">
-          Cargo inicial do servidor: pode ser editado, mas não apagado.
-        </p>
+        <p className="modal-hint">{t("roles.systemHint")}</p>
       )}
     </section>
   );
@@ -213,15 +227,16 @@ function ListaDeCargos({
   aoNovo,
   aoMover,
 }: ListaProps) {
+  const { t } = useTranslation();
   const contagem = (id: string) =>
     membros.filter((membro) => membro.cargos.some((c) => c.id === id)).length;
   const gerivel = (cargo: Cargo) => dono || Number(cargo.posicao) < meuCargoMaximo;
   const geriveis = cargos.filter(gerivel);
 
   return (
-    <aside className="cargos__lista" aria-label="Cargos do servidor">
+    <aside className="cargos__lista" aria-label={t("roles.listAria")}>
       <div className="cargos__lista-topo">
-        <span className="cargos__rotulo">Cargos</span>
+        <span className="cargos__rotulo">{t("roles.tabRoles")}</span>
         {podeCriar && (
           <button
             type="button"
@@ -229,7 +244,7 @@ function ListaDeCargos({
             data-testid="cargo-novo"
             onClick={aoNovo}
           >
-            + Novo
+            {t("roles.new")}
           </button>
         )}
       </div>
@@ -238,10 +253,10 @@ function ListaDeCargos({
         <li className="cargo cargo--dono">
           <span className="cargo__cor" style={{ backgroundColor: DONO.cor }} />
           <span className="cargo__nome">
-            <b>{DONO.nome}</b>
-            <small>acima de todos</small>
+            <b>{t("roles.owner")}</b>
+            <small>{t("roles.aboveAll")}</small>
           </span>
-          <span className="cargo__contagem" title="Criador do servidor">
+          <span className="cargo__contagem" title={t("roles.ownerTitle")}>
             ♛
           </span>
         </li>
@@ -270,7 +285,7 @@ function ListaDeCargos({
                 <span className="cargo__nome">
                   <b>{cargo.nome}</b>
                   <small>
-                    {contagem(cargo.id)} {contagem(cargo.id) === 1 ? "membro" : "membros"}
+                    {t("roles.member", { count: contagem(cargo.id) })}
                   </small>
                 </span>
               </button>
@@ -278,7 +293,7 @@ function ListaDeCargos({
                 <button
                   type="button"
                   className="cargo__mover"
-                  aria-label={`Mover ${cargo.nome} para cima`}
+                  aria-label={t("roles.moveUp", { nome: cargo.nome })}
                   disabled={!podeCriar || !podeSubir}
                   data-testid={`cargo-subir-${cargo.id}`}
                   onClick={() => aoMover(cargo.id, -1)}
@@ -288,7 +303,7 @@ function ListaDeCargos({
                 <button
                   type="button"
                   className="cargo__mover"
-                  aria-label={`Mover ${cargo.nome} para baixo`}
+                  aria-label={t("roles.moveDown", { nome: cargo.nome })}
                   disabled={!podeCriar || !podeDescer}
                   data-testid={`cargo-descer-${cargo.id}`}
                   onClick={() => aoMover(cargo.id, 1)}
@@ -301,9 +316,7 @@ function ListaDeCargos({
         })}
       </ul>
 
-      <p className="modal-hint">
-        A ordem é a hierarquia: quem está acima gerencia quem está abaixo.
-      </p>
+      <p className="modal-hint">{t("roles.orderHint")}</p>
     </aside>
   );
 }
@@ -324,6 +337,7 @@ function MembrosDoServidor({
   meuCargoMaximo,
   salvando,
 }: MembrosProps) {
+  const { t } = useTranslation();
   const [busca, setBusca] = useState("");
   const [aberto, setAberto] = useState<string | null>(null);
   const termo = busca.trim().toLowerCase();
@@ -348,22 +362,22 @@ function MembrosDoServidor({
         meuCargoMaximo);
 
   return (
-    <aside className="cargos__membros" aria-label="Membros do servidor">
+    <aside className="cargos__membros" aria-label={t("roles.membersAria")}>
       <div className="cargos__lista-topo">
-        <span className="cargos__rotulo">Membros</span>
+        <span className="cargos__rotulo">{t("roles.members")}</span>
         <span className="cargo__contagem">{membros.length}</span>
       </div>
       <input
         type="search"
-        placeholder="buscar pessoa"
-        aria-label="Buscar membro"
+        placeholder={t("roles.searchPlaceholder")}
+        aria-label={t("roles.searchAria")}
         value={busca}
         data-testid="membro-busca"
         onChange={(evento) => setBusca(evento.target.value)}
       />
 
       {lista.length === 0 ? (
-        <p className="panel-note">Nenhum membro encontrado.</p>
+        <p className="panel-note">{t("roles.noMembers")}</p>
       ) : (
         <ul className="membros" role="list">
           {lista.map((membro) => {
@@ -391,10 +405,10 @@ function MembrosDoServidor({
                     <b>{membro.usuario}</b>
                     <small>
                       {membro.dono
-                        ? "Dono"
+                        ? t("roles.owner")
                         : membro.cargos.length
                           ? membro.cargos.map((c) => c.nome).join(" · ")
-                          : "sem cargo"}
+                          : t("roles.noRole")}
                     </small>
                   </span>
                   <span className="membro__seta" aria-hidden="true">
@@ -428,7 +442,9 @@ function MembrosDoServidor({
                             />
                             <span>{cargo.nome}</span>
                             {!gerivelCargo && (
-                              <small className="membro__acima">acima de você</small>
+                              <small className="membro__acima">
+                                {t("roles.aboveYou")}
+                              </small>
                             )}
                           </label>
                         </li>
@@ -442,9 +458,7 @@ function MembrosDoServidor({
         </ul>
       )}
       <p className="modal-hint">
-        {podeAtribuir
-          ? "Você só pode dar cargos abaixo do seu. As mudanças valem na hora."
-          : "Você pode ver os membros, mas não tem permissão para dar cargos."}
+        {podeAtribuir ? t("roles.assignHint") : t("roles.readOnlyHint")}
       </p>
     </aside>
   );
@@ -457,6 +471,7 @@ interface Props {
 }
 
 export function GerenciadorDeCargos({ aberto, aoFechar }: Props) {
+  const { t } = useTranslation();
   const perfil = useChamada((estado) => estado.perfil);
   const modo = useChamada((estado) => estado.modo);
   const {
@@ -521,16 +536,20 @@ export function GerenciadorDeCargos({ aberto, aoFechar }: Props) {
 
   return (
     <Modal
-      titulo="Cargos do servidor"
-      eyebrow="hierarquia"
-      descricao="Crie cargos, escolha o que cada um pode fazer e dê cargos às pessoas."
+      titulo={t("roles.title")}
+      eyebrow={t("roles.eyebrow")}
+      descricao={t("roles.description")}
       aberto
       aoFechar={aoFechar}
       testId="modal-cargos"
       className="modal--cargos"
     >
       <div className="cargos">
-        <div className="cargos__abas" role="tablist" aria-label="Seções">
+        <div
+          className="cargos__abas"
+          role="tablist"
+          aria-label={t("roles.tabsAria")}
+        >
           <button
             type="button"
             role="tab"
@@ -539,7 +558,7 @@ export function GerenciadorDeCargos({ aberto, aoFechar }: Props) {
             data-testid="aba-cargos"
             onClick={() => setAba("cargos")}
           >
-            Cargos
+            {t("roles.tabRoles")}
           </button>
           <button
             type="button"
@@ -553,7 +572,7 @@ export function GerenciadorDeCargos({ aberto, aoFechar }: Props) {
               listarMembros();
             }}
           >
-            Membros
+            {t("roles.tabMembers")}
           </button>
         </div>
 
@@ -565,7 +584,7 @@ export function GerenciadorDeCargos({ aberto, aoFechar }: Props) {
 
         {carregando && cargos.length === 0 ? (
           <p className="panel-note" data-testid="cargos-carregando">
-            Carregando cargos…
+            {t("roles.loading")}
           </p>
         ) : aba === "cargos" ? (
           <div className="cargos__grade">
@@ -600,9 +619,7 @@ export function GerenciadorDeCargos({ aberto, aoFechar }: Props) {
                 }}
               />
             ) : (
-              <p className="panel-note">
-                Selecione um cargo para editar ou crie um novo.
-              </p>
+              <p className="panel-note">{t("roles.selectHint")}</p>
             )}
           </div>
         ) : (
@@ -615,10 +632,7 @@ export function GerenciadorDeCargos({ aberto, aoFechar }: Props) {
           />
         )}
 
-        <p className="modal-hint cargos__rodape">
-          O Dono fica acima de todos os cargos e não pode ser editado. As
-          mudanças valem na hora para quem está conectado.
-        </p>
+        <p className="modal-hint cargos__rodape">{t("roles.footer")}</p>
       </div>
     </Modal>
   );

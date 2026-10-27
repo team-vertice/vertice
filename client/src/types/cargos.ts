@@ -67,41 +67,57 @@ export const PERMISSOES: {
   chave: Permissao;
   rotulo: string;
   descricao: string;
+  rotuloKey?: `roles.permissionsCatalog.${Permissao}.label`;
+  descricaoKey?: `roles.permissionsCatalog.${Permissao}.description`;
 }[] = [
   {
     chave: "administrador",
     rotulo: "Administrador",
     descricao: "Acesso total, exceto mexer no Dono.",
+    rotuloKey: "roles.permissionsCatalog.administrador.label",
+    descricaoKey: "roles.permissionsCatalog.administrador.description",
   },
   {
     chave: "gerenciar_cargos",
     rotulo: "Gerenciar cargos",
     descricao: "Criar, editar, apagar e reordenar cargos abaixo do seu.",
+    rotuloKey: "roles.permissionsCatalog.gerenciar_cargos.label",
+    descricaoKey: "roles.permissionsCatalog.gerenciar_cargos.description",
   },
   {
     chave: "gerenciar_membros",
     rotulo: "Gerenciar membros",
     descricao: "Dar e tirar cargos abaixo do seu.",
+    rotuloKey: "roles.permissionsCatalog.gerenciar_membros.label",
+    descricaoKey: "roles.permissionsCatalog.gerenciar_membros.description",
   },
   {
     chave: "moderar_chat",
     rotulo: "Moderar chat",
     descricao: "Fixar e apagar mensagens de qualquer pessoa.",
+    rotuloKey: "roles.permissionsCatalog.moderar_chat.label",
+    descricaoKey: "roles.permissionsCatalog.moderar_chat.description",
   },
   {
     chave: "gerenciar_efeitos",
     rotulo: "Gerenciar efeitos",
     descricao: "Apagar efeitos sonoros criados por outras pessoas.",
+    rotuloKey: "roles.permissionsCatalog.gerenciar_efeitos.label",
+    descricaoKey: "roles.permissionsCatalog.gerenciar_efeitos.description",
   },
   {
     chave: "adicionar_efeitos",
     rotulo: "Adicionar efeitos",
     descricao: "Criar novos efeitos sonoros no painel.",
+    rotuloKey: "roles.permissionsCatalog.adicionar_efeitos.label",
+    descricaoKey: "roles.permissionsCatalog.adicionar_efeitos.description",
   },
   {
     chave: "gerenciar_salas",
     rotulo: "Gerenciar salas",
     descricao: "Mudar as permissões de acesso e de conversa de qualquer sala.",
+    rotuloKey: "roles.permissionsCatalog.gerenciar_salas.label",
+    descricaoKey: "roles.permissionsCatalog.gerenciar_salas.description",
   },
 ];
 
@@ -125,16 +141,22 @@ export const PERMISSOES_DE_SALA: {
   chave: PermissaoDeSala;
   rotulo: string;
   descricao: string;
+  rotuloKey?: `rooms.permissions.catalog.${PermissaoDeSala}.label`;
+  descricaoKey?: `rooms.permissions.catalog.${PermissaoDeSala}.description`;
 }[] = [
   {
     chave: "acessar",
     rotulo: "Acessar a sala",
     descricao: "Ver a sala na lista, entrar na chamada e ler o chat.",
+    rotuloKey: "rooms.permissions.catalog.acessar.label",
+    descricaoKey: "rooms.permissions.catalog.acessar.description",
   },
   {
     chave: "conversar",
     rotulo: "Enviar mensagens",
     descricao: "Escrever e mandar arquivos no chat desta sala.",
+    rotuloKey: "rooms.permissions.catalog.conversar.label",
+    descricaoKey: "rooms.permissions.catalog.conversar.description",
   },
 ];
 

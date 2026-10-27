@@ -250,7 +250,17 @@
       "valueAllow": "Allow",
       "valueDeny": "Deny",
       "allow": "allow",
-      "deny": "deny"
+      "deny": "deny",
+      "catalog": {
+        "acessar": {
+          "label": "Access the room",
+          "description": "See the room in the list, join the call and read the chat."
+        },
+        "conversar": {
+          "label": "Send messages",
+          "description": "Write and send files in this room's chat."
+        }
+      }
     }
   },
   "ping": {
@@ -543,5 +553,130 @@
     "restore": "Restore",
     "close": "Close",
     "closeTitle": "Close (Vértice keeps running in the tray)"
+  },
+  "roles": {
+    "title": "Server roles",
+    "eyebrow": "hierarchy",
+    "description": "Create roles, choose what each one can do and give roles to people.",
+    "tabsAria": "Sections",
+    "tabRoles": "Roles",
+    "tabMembers": "Members",
+    "loading": "Loading roles…",
+    "selectHint": "Select a role to edit or create a new one.",
+    "new": "+ New",
+    "footer": "The Owner sits above every role and cannot be edited. Changes apply immediately to everyone connected.",
+    "editorAria": "Role editor",
+    "newEyebrow": "new role",
+    "editingEyebrow": "editing",
+    "newTitle": "New role",
+    "defaultTitle": "Role",
+    "cannotEdit": "This role is at or above your level: you can't edit it.",
+    "name": "Name",
+    "color": "Color",
+    "colorAria": "Role color",
+    "colorOption": "Color {{cor}}",
+    "otherColor": "Other color",
+    "permissions": "Permissions",
+    "saving": "Saving…",
+    "create": "Create role",
+    "saveChanges": "Save changes",
+    "deleteForever": "Delete permanently",
+    "delete": "Delete role",
+    "systemHint": "Server starter role: it can be edited, but not deleted.",
+    "listAria": "Server roles",
+    "owner": "Owner",
+    "aboveAll": "above everyone",
+    "ownerTitle": "Server creator",
+    "member_one": "{{count}} member",
+    "member_other": "{{count}} members",
+    "moveUp": "Move {{nome}} up",
+    "moveDown": "Move {{nome}} down",
+    "orderHint": "Order is hierarchy: whoever is above manages whoever is below.",
+    "membersAria": "Server members",
+    "members": "Members",
+    "searchPlaceholder": "search person",
+    "searchAria": "Search member",
+    "noMembers": "No members found.",
+    "noRole": "no role",
+    "aboveYou": "above you",
+    "assignHint": "You can only give roles below yours. Changes apply immediately.",
+    "readOnlyHint": "You can see members, but you don't have permission to give roles.",
+    "permissionsCatalog": {
+      "administrador": {
+        "label": "Administrator",
+        "description": "Full access, except changing the Owner."
+      },
+      "gerenciar_cargos": {
+        "label": "Manage roles",
+        "description": "Create, edit, delete and reorder roles below yours."
+      },
+      "gerenciar_membros": {
+        "label": "Manage members",
+        "description": "Give and remove roles below yours."
+      },
+      "moderar_chat": {
+        "label": "Moderate chat",
+        "description": "Pin and delete anyone's messages."
+      },
+      "gerenciar_efeitos": {
+        "label": "Manage effects",
+        "description": "Delete sound effects created by other people."
+      },
+      "adicionar_efeitos": {
+        "label": "Add effects",
+        "description": "Create new sound effects in the panel."
+      },
+      "gerenciar_salas": {
+        "label": "Manage rooms",
+        "description": "Change access and chat permissions for any room."
+      }
+    }
+  },
+  "effects": {
+    "panelAria": "Effects",
+    "title": "Effects",
+    "newTitle": "New effect",
+    "back": "← Back",
+    "new": "+ New",
+    "noPermission": "no permission to create",
+    "emptyCanCreate": "No effects yet. Create the first one in “+ New”.",
+    "emptyAsk": "No effects yet. Ask someone with permission to create one.",
+    "playTitle": "{{nome}} · by {{autor}}",
+    "removeTitle": "Remove {{nome}}",
+    "removeConfirm": "Remove “{{nome}}” for everyone?",
+    "deaf": "You're deafened: turn listening back on to use effects.",
+    "joinRoom": "Join a room to play effects.",
+    "volume": "Effect volume",
+    "volumeAria": "Effect volume",
+    "volumeHint": "only on this machine; applies to your effects and everyone else's",
+    "newEffect": {
+      "icon": "Icon",
+      "suggestedIcons": "Suggested icons",
+      "removeImage": "Remove image",
+      "otherEmoji": "Other emoji",
+      "otherEmojiPlaceholder": "Other emoji…",
+      "useImage": "Use image",
+      "name": "Name",
+      "namePlaceholder": "e.g. Applause",
+      "sound": "Sound (clip up to {{segundos}}s)",
+      "stop": "■ Stop ({{segundos}}s)",
+      "record": "● Record",
+      "upload": "Upload file",
+      "segment": "{{inicio}}s – {{fim}}s · {{duracao}}s of {{maximo}}s",
+      "listen": "▶ Listen to clip",
+      "stopListen": "■ Stop",
+      "chooseOther": "Choose another",
+      "saving": "Saving…",
+      "save": "Save effect",
+      "errors": {
+        "readAudio": "Couldn't read that audio.",
+        "openMic": "Couldn't open the microphone to record.",
+        "readImage": "Couldn't read that image."
+      }
+    },
+    "editor": {
+      "start": "Clip start",
+      "end": "Clip end"
+    }
   }
 }

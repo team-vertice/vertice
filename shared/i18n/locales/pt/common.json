@@ -250,7 +250,17 @@
       "valueAllow": "Permitir",
       "valueDeny": "Negar",
       "allow": "permitir",
-      "deny": "negar"
+      "deny": "negar",
+      "catalog": {
+        "acessar": {
+          "label": "Acessar a sala",
+          "description": "Ver a sala na lista, entrar na chamada e ler o chat."
+        },
+        "conversar": {
+          "label": "Enviar mensagens",
+          "description": "Escrever e mandar arquivos no chat desta sala."
+        }
+      }
     }
   },
   "ping": {
@@ -543,5 +553,130 @@
     "restore": "Restaurar",
     "close": "Fechar",
     "closeTitle": "Fechar (o Vértice continua na bandeja)"
+  },
+  "roles": {
+    "title": "Cargos do servidor",
+    "eyebrow": "hierarquia",
+    "description": "Crie cargos, escolha o que cada um pode fazer e dê cargos às pessoas.",
+    "tabsAria": "Seções",
+    "tabRoles": "Cargos",
+    "tabMembers": "Membros",
+    "loading": "Carregando cargos…",
+    "selectHint": "Selecione um cargo para editar ou crie um novo.",
+    "new": "+ Novo",
+    "footer": "O Dono fica acima de todos os cargos e não pode ser editado. As mudanças valem na hora para quem está conectado.",
+    "editorAria": "Editor do cargo",
+    "newEyebrow": "novo cargo",
+    "editingEyebrow": "editando",
+    "newTitle": "Novo cargo",
+    "defaultTitle": "Cargo",
+    "cannotEdit": "Este cargo está no seu nível ou acima: você não pode editá-lo.",
+    "name": "Nome",
+    "color": "Cor",
+    "colorAria": "Cor do cargo",
+    "colorOption": "Cor {{cor}}",
+    "otherColor": "Outra cor",
+    "permissions": "Permissões",
+    "saving": "Salvando…",
+    "create": "Criar cargo",
+    "saveChanges": "Salvar alterações",
+    "deleteForever": "Apagar de vez",
+    "delete": "Apagar cargo",
+    "systemHint": "Cargo inicial do servidor: pode ser editado, mas não apagado.",
+    "listAria": "Cargos do servidor",
+    "owner": "Dono",
+    "aboveAll": "acima de todos",
+    "ownerTitle": "Criador do servidor",
+    "member_one": "{{count}} membro",
+    "member_other": "{{count}} membros",
+    "moveUp": "Mover {{nome}} para cima",
+    "moveDown": "Mover {{nome}} para baixo",
+    "orderHint": "A ordem é a hierarquia: quem está acima gerencia quem está abaixo.",
+    "membersAria": "Membros do servidor",
+    "members": "Membros",
+    "searchPlaceholder": "buscar pessoa",
+    "searchAria": "Buscar membro",
+    "noMembers": "Nenhum membro encontrado.",
+    "noRole": "sem cargo",
+    "aboveYou": "acima de você",
+    "assignHint": "Você só pode dar cargos abaixo do seu. As mudanças valem na hora.",
+    "readOnlyHint": "Você pode ver os membros, mas não tem permissão para dar cargos.",
+    "permissionsCatalog": {
+      "administrador": {
+        "label": "Administrador",
+        "description": "Acesso total, exceto mexer no Dono."
+      },
+      "gerenciar_cargos": {
+        "label": "Gerenciar cargos",
+        "description": "Criar, editar, apagar e reordenar cargos abaixo do seu."
+      },
+      "gerenciar_membros": {
+        "label": "Gerenciar membros",
+        "description": "Dar e tirar cargos abaixo do seu."
+      },
+      "moderar_chat": {
+        "label": "Moderar chat",
+        "description": "Fixar e apagar mensagens de qualquer pessoa."
+      },
+      "gerenciar_efeitos": {
+        "label": "Gerenciar efeitos",
+        "description": "Apagar efeitos sonoros criados por outras pessoas."
+      },
+      "adicionar_efeitos": {
+        "label": "Adicionar efeitos",
+        "description": "Criar novos efeitos sonoros no painel."
+      },
+      "gerenciar_salas": {
+        "label": "Gerenciar salas",
+        "description": "Mudar as permissões de acesso e de conversa de qualquer sala."
+      }
+    }
+  },
+  "effects": {
+    "panelAria": "Efeitos",
+    "title": "Efeitos",
+    "newTitle": "Novo efeito",
+    "back": "← Voltar",
+    "new": "+ Novo",
+    "noPermission": "sem permissão para criar",
+    "emptyCanCreate": "Nenhum efeito ainda. Crie o primeiro em “+ Novo”.",
+    "emptyAsk": "Nenhum efeito ainda. Peça a alguém com permissão para criar.",
+    "playTitle": "{{nome}} · por {{autor}}",
+    "removeTitle": "Remover {{nome}}",
+    "removeConfirm": "Remover “{{nome}}” para todo mundo?",
+    "deaf": "Você está surdo: volte a ouvir para usar os efeitos.",
+    "joinRoom": "Entre numa sala para tocar os efeitos.",
+    "volume": "Volume dos efeitos",
+    "volumeAria": "Volume dos efeitos",
+    "volumeHint": "só nesta máquina; vale para os seus efeitos e para os dos outros",
+    "newEffect": {
+      "icon": "Ícone",
+      "suggestedIcons": "Ícones sugeridos",
+      "removeImage": "Tirar a imagem",
+      "otherEmoji": "Outro emoji",
+      "otherEmojiPlaceholder": "Outro emoji…",
+      "useImage": "Usar imagem",
+      "name": "Nome",
+      "namePlaceholder": "Ex.: Aplausos",
+      "sound": "Som (trecho de até {{segundos}}s)",
+      "stop": "■ Parar ({{segundos}}s)",
+      "record": "● Gravar",
+      "upload": "Enviar arquivo",
+      "segment": "{{inicio}}s – {{fim}}s · {{duracao}}s de {{maximo}}s",
+      "listen": "▶ Ouvir trecho",
+      "stopListen": "■ Parar",
+      "chooseOther": "Escolher outro",
+      "saving": "Salvando…",
+      "save": "Salvar efeito",
+      "errors": {
+        "readAudio": "Não consegui ler esse áudio.",
+        "openMic": "Não consegui abrir o microfone para gravar.",
+        "readImage": "Não consegui ler essa imagem."
+      }
+    },
+    "editor": {
+      "start": "Início do trecho",
+      "end": "Fim do trecho"
+    }
   }
 }

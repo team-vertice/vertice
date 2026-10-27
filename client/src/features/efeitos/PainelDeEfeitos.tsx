@@ -1,6 +1,7 @@
 import "./PainelDeEfeitos.css";
 import "@/components/Painel.css";
 import { useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { usePainelFlutuante } from "@/hooks/usePainelFlutuante";
 import { abrirMicrofone } from "@/lib/audio/gravacaoDoMicrofone";
 import { comecarGravacao, type Gravacao } from "@/lib/chat/gravador";
@@ -43,6 +44,7 @@ const SUGESTOES = [
 ];
 
 function Novo({ aoVoltar }: { aoVoltar: () => void }) {
+  const { t } = useTranslation();
   const [icone, setIcone] = useState<string>("🔊");
   const [texto, setTexto] = useState("");
   // O áudio escolhido inteiro; o que vai para o servidor é só o trecho.
@@ -81,7 +83,7 @@ function Novo({ aoVoltar }: { aoVoltar: () => void }) {
       setBuffer(decodificado);
       setTrecho(trechoInicial(decodificado.duration));
     } catch {
-      setErro("Não consegui ler esse áudio.");
+      setErro(t("effects.newEffect.errors.readAudio"));
     }
   }
 
@@ -119,7 +121,7 @@ function Novo({ aoVoltar }: { aoVoltar: () => void }) {
         }
       }, 200);
     } catch {
-      setErro("Não consegui abrir o microfone para gravar.");
+      setErro(t("effects.newEffect.errors.openMic"));
     }
   }
 
@@ -129,7 +131,7 @@ function Novo({ aoVoltar }: { aoVoltar: () => void }) {
     try {
       setIcone(await ajustarImagem(arquivo));
     } catch {
-      setErro("Não consegui ler essa imagem.");
+      setErro(t("effects.newEffect.errors.readImage"));
     }
   }
 
@@ -164,7 +166,7 @@ function Novo({ aoVoltar }: { aoVoltar: () => void }) {
   return (
     <div className="efeitos-novo" data-testid="efeitos-novo">
       <div className="efeitos-campo">
-        <span className="efeitos-rotulo">Ícone</span>
+        <span className="efeitos-rotulo">{t("effects.newEffect.icon")}</span>
         <div className="efeitos-linha">
           <div className="efeitos-grande" aria-hidden="true">
             <IconeDoEfeito icone={icone} />
@@ -172,7 +174,7 @@ function Novo({ aoVoltar }: { aoVoltar: () => void }) {
           <div
             className="efeitos-icones"
             role="group"
-            aria-label="Ícones sugeridos"
+            aria-label={t("effects.newEffect.suggestedIcons")}
           >
             {SUGESTOES.map((s) => (
               <button
@@ -195,13 +197,13 @@ function Novo({ aoVoltar }: { aoVoltar: () => void }) {
               data-testid="efeito-icone-imagem"
               onClick={() => setIcone("🔊")}
             >
-              Tirar a imagem
+              {t("effects.newEffect.removeImage")}
             </button>
           ) : (
             <input
               className="efeitos-texto-campo"
-              aria-label="Outro emoji"
-              placeholder="Outro emoji…"
+              aria-label={t("effects.newEffect.otherEmoji")}
+              placeholder={t("effects.newEffect.otherEmojiPlaceholder")}
               data-testid="efeito-icone"
               value={icone}
               maxLength={8}
@@ -209,7 +211,7 @@ function Novo({ aoVoltar }: { aoVoltar: () => void }) {
             />
           )}
           <label className="efeitos-botao">
-            Usar imagem
+            {t("effects.newEffect.useImage")}
             <input
               type="file"
               accept="image/png,image/jpeg,image/webp,image/gif"
@@ -225,10 +227,10 @@ function Novo({ aoVoltar }: { aoVoltar: () => void }) {
       </div>
 
       <label className="efeitos-campo">
-        <span className="efeitos-rotulo">Nome</span>
+        <span className="efeitos-rotulo">{t("effects.newEffect.name")}</span>
         <input
           className="efeitos-texto-campo"
-          placeholder="Ex.: Aplausos"
+          placeholder={t("effects.newEffect.namePlaceholder")}
           data-testid="efeito-texto"
           value={texto}
           maxLength={40}
@@ -238,7 +240,7 @@ function Novo({ aoVoltar }: { aoVoltar: () => void }) {
 
       <div className="efeitos-campo">
         <span className="efeitos-rotulo">
-          Som (trecho de até {DURACAO_MAXIMA_S}s)
+          {t("effects.newEffect.sound", { segundos: DURACAO_MAXIMA_S })}
         </span>
         <div className="efeitos-linha">
           {gravando ? (
@@ -248,7 +250,7 @@ function Novo({ aoVoltar }: { aoVoltar: () => void }) {
               data-testid="efeito-parar"
               onClick={() => void terminar(gravando)}
             >
-              ■ Parar ({restante}s)
+              {t("effects.newEffect.stop", { segundos: restante })}
             </button>
           ) : (
             <button
@@ -257,11 +259,11 @@ function Novo({ aoVoltar }: { aoVoltar: () => void }) {
               data-testid="efeito-gravar"
               onClick={() => void gravar()}
             >
-              ● Gravar
+              {t("effects.newEffect.record")}
             </button>
           )}
           <label className="efeitos-botao">
-            Enviar arquivo
+            {t("effects.newEffect.upload")}
             <input
               type="file"
               accept="audio/*"
@@ -286,9 +288,12 @@ function Novo({ aoVoltar }: { aoVoltar: () => void }) {
             />
             <div className="efeitos-linha efeitos-trecho-info">
               <span data-testid="trecho-duracao">
-                {trecho.inicio.toFixed(1)}s – {trecho.fim.toFixed(1)}s ·{" "}
-                {(trecho.fim - trecho.inicio).toFixed(1)}s de {DURACAO_MAXIMA_S}
-                s
+                {t("effects.newEffect.segment", {
+                  inicio: trecho.inicio.toFixed(1),
+                  fim: trecho.fim.toFixed(1),
+                  duracao: (trecho.fim - trecho.inicio).toFixed(1),
+                  maximo: DURACAO_MAXIMA_S,
+                })}
               </span>
             </div>
             <div className="efeitos-linha">
@@ -298,7 +303,9 @@ function Novo({ aoVoltar }: { aoVoltar: () => void }) {
                 data-testid="efeito-ouvir"
                 onClick={ouvir}
               >
-                {ouvindo ? "■ Parar" : "▶ Ouvir trecho"}
+                {ouvindo
+                  ? t("effects.newEffect.stopListen")
+                  : t("effects.newEffect.listen")}
               </button>
               <button
                 type="button"
@@ -306,7 +313,7 @@ function Novo({ aoVoltar }: { aoVoltar: () => void }) {
                 data-testid="efeito-resetar"
                 onClick={esquecerAudio}
               >
-                Escolher outro
+                {t("effects.newEffect.chooseOther")}
               </button>
             </div>
           </>
@@ -326,13 +333,16 @@ function Novo({ aoVoltar }: { aoVoltar: () => void }) {
         data-testid="efeito-salvar"
         onClick={() => void salvar()}
       >
-        {ocupado ? "Salvando…" : "Salvar efeito"}
+        {ocupado
+          ? t("effects.newEffect.saving")
+          : t("effects.newEffect.save")}
       </button>
     </div>
   );
 }
 
 export function PainelDeEfeitos({ ancora, aoFechar }: Props) {
+  const { t } = useTranslation();
   const aberto = Boolean(ancora);
   const [criando, setCriando] = useState(false);
   const lista = useEfeitos((e) => e.lista);
@@ -370,7 +380,7 @@ export function PainelDeEfeitos({ ancora, aoFechar }: Props) {
       ref={painel}
       className="floating-panel efeitos-panel"
       role="dialog"
-      aria-label="Efeitos"
+      aria-label={t("effects.panelAria")}
       style={estilo}
       data-testid="painel-de-efeitos"
     >
@@ -382,13 +392,13 @@ export function PainelDeEfeitos({ ancora, aoFechar }: Props) {
             data-testid="efeito-voltar"
             onClick={() => setCriando(false)}
           >
-            ← Voltar
+            {t("effects.back")}
           </button>
         ) : (
-          <h3>Efeitos</h3>
+          <h3>{t("effects.title")}</h3>
         )}
         {criando ? (
-          <h3>Novo efeito</h3>
+          <h3>{t("effects.newTitle")}</h3>
         ) : podeAdicionar ? (
           <button
             type="button"
@@ -396,11 +406,11 @@ export function PainelDeEfeitos({ ancora, aoFechar }: Props) {
             data-testid="efeito-novo"
             onClick={() => setCriando(true)}
           >
-            + Novo
+            {t("effects.new")}
           </button>
         ) : (
           <span className="efeitos-sem-permissao" data-testid="efeito-sem-permissao">
-            sem permissão para criar
+            {t("effects.noPermission")}
           </span>
         )}
       </div>
@@ -410,8 +420,8 @@ export function PainelDeEfeitos({ ancora, aoFechar }: Props) {
       ) : lista.length === 0 ? (
         <p className="panel-note">
           {podeAdicionar
-            ? "Nenhum efeito ainda. Crie o primeiro em “+ Novo”."
-            : "Nenhum efeito ainda. Peça a alguém com permissão para criar."}
+            ? t("effects.emptyCanCreate")
+            : t("effects.emptyAsk")}
         </p>
       ) : (
         <>
@@ -421,7 +431,10 @@ export function PainelDeEfeitos({ ancora, aoFechar }: Props) {
                 <button
                   type="button"
                   className="efeito-tocar"
-                  title={`${efeito.texto} · por ${efeito.autor}`}
+                  title={t("effects.playTitle", {
+                    nome: efeito.texto,
+                    autor: efeito.autor,
+                  })}
                   disabled={!sala || surdo}
                   data-testid={`efeito-${efeito.id}`}
                   onClick={() => tocarEfeito(efeito.id)}
@@ -435,13 +448,15 @@ export function PainelDeEfeitos({ ancora, aoFechar }: Props) {
                 <button
                   type="button"
                   className="efeito-remover"
-                  title={`Remover ${efeito.texto}`}
-                  aria-label={`Remover ${efeito.texto}`}
+                  title={t("effects.removeTitle", { nome: efeito.texto })}
+                  aria-label={t("effects.removeTitle", {
+                    nome: efeito.texto,
+                  })}
                   data-testid={`remover-efeito-${efeito.id}`}
                   onClick={() => {
                     if (
                       window.confirm(
-                        `Remover “${efeito.texto}” para todo mundo?`,
+                        t("effects.removeConfirm", { nome: efeito.texto }),
                       )
                     )
                       removerEfeito(efeito.id);
@@ -454,13 +469,11 @@ export function PainelDeEfeitos({ ancora, aoFechar }: Props) {
           </div>
           {surdo ? (
             <p className="panel-note" data-testid="efeitos-surdo">
-              Você está surdo: volte a ouvir para usar os efeitos.
+              {t("effects.deaf")}
             </p>
           ) : (
             !sala && (
-              <p className="panel-note">
-                Entre numa sala para tocar os efeitos.
-              </p>
+              <p className="panel-note">{t("effects.joinRoom")}</p>
             )
           )}
         </>
@@ -468,7 +481,7 @@ export function PainelDeEfeitos({ ancora, aoFechar }: Props) {
 
       <label className="panel-slider efeitos-volume">
         <span>
-          Volume dos efeitos{" "}
+          {t("effects.volume")}{" "}
           <b data-testid="valor-volume-efeitos">{Math.round(volume * 100)}%</b>
         </span>
         <input
@@ -477,13 +490,11 @@ export function PainelDeEfeitos({ ancora, aoFechar }: Props) {
           max={200}
           step={5}
           value={Math.round(volume * 100)}
-          aria-label="Volume dos efeitos"
+          aria-label={t("effects.volumeAria")}
           data-testid="volume-efeitos"
           onChange={(e) => definirVolume(Number(e.target.value) / 100)}
         />
-        <small className="panel-note">
-          só nesta máquina; vale para os seus efeitos e para os dos outros
-        </small>
+        <small className="panel-note">{t("effects.volumeHint")}</small>
       </label>
     </section>
   );
