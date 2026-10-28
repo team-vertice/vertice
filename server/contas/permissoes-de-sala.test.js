@@ -41,35 +41,35 @@ describe("permissões por sala", () => {
   });
 
   it("@all negar fecha a sala para convidado e para quem não tem exceção", () => {
-    const permissoes = { [ALVO_TODOS]: { acessar: "negar" } };
-    assert.equal(podeNaSala(convidado(), permissoes, "acessar"), false);
-    assert.equal(podeNaSala(conta(), permissoes, "acessar"), false);
+    const permissions = { [ALVO_TODOS]: { acessar: "negar" } };
+    assert.equal(podeNaSala(convidado(), permissions, "acessar"), false);
+    assert.equal(podeNaSala(conta(), permissions, "acessar"), false);
     // Só a chave fechada fecha: conversar continua como estava.
-    assert.equal(podeNaSala(conta(), permissoes, "conversar"), true);
+    assert.equal(podeNaSala(conta(), permissions, "conversar"), true);
   });
 
   it("cargo com permitir vence o @all fechado", () => {
-    const permissoes = {
+    const permissions = {
       [ALVO_TODOS]: { acessar: "negar" },
       [alvoDeCargo("membro")]: { acessar: "permitir" },
     };
     assert.equal(
-      podeNaSala(conta({ cargos: [{ id: "membro", posicao: 10 }] }), permissoes, "acessar"),
+      podeNaSala(conta({ cargos: [{ id: "membro", posicao: 10 }] }), permissions, "acessar"),
       true,
     );
     // Convidado não tem cargo: continua fora.
-    assert.equal(podeNaSala(convidado(), permissoes, "acessar"), false);
+    assert.equal(podeNaSala(convidado(), permissions, "acessar"), false);
   });
 
   it("cargo com negar fecha para quem tem o cargo", () => {
-    const permissoes = { [alvoDeCargo("membro")]: { conversar: "negar" } };
+    const permissions = { [alvoDeCargo("membro")]: { conversar: "negar" } };
     const marina = conta({ cargos: [{ id: "membro", posicao: 10 }] });
-    assert.equal(podeNaSala(marina, permissoes, "conversar"), false);
-    assert.equal(podeNaSala(conta(), permissoes, "conversar"), true);
+    assert.equal(podeNaSala(marina, permissions, "conversar"), false);
+    assert.equal(podeNaSala(conta(), permissions, "conversar"), true);
   });
 
   it("entre dois cargos, permitir vence negar", () => {
-    const permissoes = {
+    const permissions = {
       [alvoDeCargo("membro")]: { conversar: "negar" },
       [alvoDeCargo("dj")]: { conversar: "permitir" },
     };
@@ -79,17 +79,17 @@ describe("permissões por sala", () => {
         { id: "dj", posicao: 40 },
       ],
     });
-    assert.equal(podeNaSala(marina, permissoes, "conversar"), true);
+    assert.equal(podeNaSala(marina, permissions, "conversar"), true);
   });
 
   it("a exceção da conta é a última palavra", () => {
-    const permissoes = {
+    const permissions = {
       [ALVO_TODOS]: { conversar: "negar" },
       [alvoDeCargo("membro")]: { conversar: "permitir" },
       [alvoDeConta("conta-1")]: { conversar: "negar" },
     };
     const marina = conta({ cargos: [{ id: "membro", posicao: 10 }] });
-    assert.equal(podeNaSala(marina, permissoes, "conversar"), false);
+    assert.equal(podeNaSala(marina, permissions, "conversar"), false);
 
     const liberada = {
       [ALVO_TODOS]: { conversar: "negar" },
@@ -99,36 +99,36 @@ describe("permissões por sala", () => {
   });
 
   it("Dono e Administrador passam por cima das exceções", () => {
-    const permissoes = { [ALVO_TODOS]: { acessar: "negar", conversar: "negar" } };
+    const permissions = { [ALVO_TODOS]: { acessar: "negar", conversar: "negar" } };
     assert.equal(
-      podeNaSala(conta({ dono: true }), permissoes, "acessar"),
+      podeNaSala(conta({ dono: true }), permissions, "acessar"),
       true,
     );
     assert.equal(
-      podeNaSala(conta({ permissoes: ["administrador"] }), permissoes, "conversar"),
+      podeNaSala(conta({ permissoes: ["administrador"] }), permissions, "conversar"),
       true,
     );
   });
 
   it("o bot passa por cima como o Dono (quem limita é o token)", () => {
-    const permissoes = {
+    const permissions = {
       [ALVO_TODOS]: { acessar: "negar", conversar: "negar" },
       [alvoDeConta("bot-1")]: { acessar: "negar", conversar: "negar" },
     };
     const perfil = conta({ id: "bot-1", bot: true });
-    assert.equal(podeNaSala(perfil, permissoes, "acessar"), true);
-    assert.equal(podeNaSala(perfil, permissoes, "conversar"), true);
-    assert.deepEqual(permissoesResolvidas(perfil, permissoes), {
+    assert.equal(podeNaSala(perfil, permissions, "acessar"), true);
+    assert.equal(podeNaSala(perfil, permissions, "conversar"), true);
+    assert.deepEqual(permissoesResolvidas(perfil, permissions), {
       acessar: true,
       conversar: true,
     });
     // Sem `bot`, a mesma conta é trancada.
-    assert.equal(podeNaSala(conta({ id: "bot-1" }), permissoes, "acessar"), false);
+    assert.equal(podeNaSala(conta({ id: "bot-1" }), permissions, "acessar"), false);
   });
 
   it("permissoesResolvidas devolve as duas chaves resolvidas", () => {
-    const permissoes = { [ALVO_TODOS]: { conversar: "negar" } };
-    assert.deepEqual(permissoesResolvidas(conta(), permissoes), {
+    const permissions = { [ALVO_TODOS]: { conversar: "negar" } };
+    assert.deepEqual(permissoesResolvidas(conta(), permissions), {
       acessar: true,
       conversar: false,
     });
@@ -137,14 +137,14 @@ describe("permissões por sala", () => {
 
 describe("saneamento do mapa de exceções", () => {
   it("descarta alvo, chave e valor desconhecidos", () => {
-    const limpo = limparPermissoesDeSala({
+    const clean = limparPermissoesDeSala({
       [ALVO_TODOS]: { acessar: "permitir", conversar: "talvez", outra: "negar" },
       [alvoDeCargo("membro")]: { conversar: "negar" },
       "cargo:../etc": { acessar: "negar" },
       "usuario:1": { acessar: "negar" },
       nada: "sim",
     });
-    assert.deepEqual(limpo, {
+    assert.deepEqual(clean, {
       [ALVO_TODOS]: { acessar: "permitir" },
       [alvoDeCargo("membro")]: { conversar: "negar" },
     });

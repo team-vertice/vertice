@@ -27,27 +27,27 @@ after(async () => {
   rmSync(pasta, { recursive: true, force: true });
 });
 
-async function cliente(nome) {
+async function cliente(name) {
   const ws = new WebSocket(`ws://localhost:${servidor.port}`);
-  const recebidas = [];
-  ws.on("message", (bruto) => recebidas.push(JSON.parse(String(bruto))));
+  const received = [];
+  ws.on("message", (bruto) => received.push(JSON.parse(String(bruto))));
   abertos.push(ws);
   await new Promise((r) => ws.once("open", r));
-  const falar = (m) => ws.send(JSON.stringify(m));
+  const speak = (m) => ws.send(JSON.stringify(m));
   const esperar = async (teste, ms = 3000) => {
     const fim = Date.now() + ms;
     while (Date.now() < fim) {
-      const achada = [...recebidas].reverse().find(teste);
+      const achada = [...received].reverse().find(teste);
       if (achada) return achada;
       await new Promise((r) => setTimeout(r, 20));
     }
     throw new Error("não chegou a mensagem esperada");
   };
-  falar({ type: "cliente", protocolo: 1, versao: "teste" });
+  speak({ type: "cliente", protocolo: 1, versao: "teste" });
   await esperar((m) => m.type === "rooms");
-  falar({ type: "guest", name: nome });
+  speak({ type: "guest", name: name });
   await esperar((m) => m.type === "authenticated");
-  return { falar, esperar, recebidas };
+  return { falar: speak, esperar, recebidas: received };
 }
 
 const sala = (m, codigo) => m.rooms.find((r) => r.code === codigo);
@@ -59,10 +59,10 @@ describe("lista de salas com participantes", () => {
     const bia = await cliente("bia");
     ana.falar({ type: "join-room", code: "PATIO" });
     bia.falar({ type: "join-room", code: "PATIO" });
-    const lista = await bia.esperar(aListaCom("PATIO", (s) => s?.participantes?.length === 2));
-    assert.deepEqual(sala(lista, "PATIO").participantes.map((p) => p.name).sort(), ["ana", "bia"]);
-    assert.equal(sala(lista, "PATIO").count, 2);
-    assert.deepEqual(Object.keys(sala(lista, "PATIO").participantes[0]).sort(), ["account", "cargo", "deafened", "id", "muted", "name", "screenSharing"]);
+    const list = await bia.esperar(aListaCom("PATIO", (s) => s?.participantes?.length === 2));
+    assert.deepEqual(sala(list, "PATIO").participantes.map((p) => p.name).sort(), ["ana", "bia"]);
+    assert.equal(sala(list, "PATIO").count, 2);
+    assert.deepEqual(Object.keys(sala(list, "PATIO").participantes[0]).sort(), ["account", "cargo", "deafened", "id", "muted", "name", "screenSharing"]);
     // Anyone outside any room also receives it.
     const fora = await cliente("caio");
     const vista = await fora.esperar(aListaCom("PATIO", (s) => s?.participantes?.length === 2));
@@ -75,16 +75,16 @@ describe("lista de salas com participantes", () => {
     dani.falar({ type: "join-room", code: "VARANDA" });
     await eva.esperar(aListaCom("VARANDA", (s) => s?.participantes?.some((p) => p.name === "dani")));
     dani.falar({ type: "presence", muted: false, screenSharing: true, deafened: false });
-    const lista = await eva.esperar(aListaCom("VARANDA", (s) => s?.participantes?.find((p) => p.name === "dani")?.screenSharing === true));
-    assert.equal(sala(lista, "VARANDA").participantes.find((p) => p.name === "dani").muted, false);
+    const list = await eva.esperar(aListaCom("VARANDA", (s) => s?.participantes?.find((p) => p.name === "dani")?.screenSharing === true));
+    assert.equal(sala(list, "VARANDA").participantes.find((p) => p.name === "dani").muted, false);
   });
 
   it("sala com senha: só a quantidade, sem nomes", async () => {
-    const dono = await cliente("dono");
-    dono.falar({ type: "create-room", code: "COFRE", password: "abcd" });
-    const lista = await dono.esperar(aListaCom("COFRE", (s) => s?.count === 1));
-    assert.equal(sala(lista, "COFRE").protegida, true);
-    assert.deepEqual(sala(lista, "COFRE").participantes, []);
+    const owner = await cliente("dono");
+    owner.falar({ type: "create-room", code: "COFRE", password: "abcd" });
+    const list = await owner.esperar(aListaCom("COFRE", (s) => s?.count === 1));
+    assert.equal(sala(list, "COFRE").protegida, true);
+    assert.deepEqual(sala(list, "COFRE").participantes, []);
     const curioso = await cliente("curioso");
     const vista = await curioso.esperar(aListaCom("COFRE", (s) => s?.count === 1));
     assert.deepEqual(sala(vista, "COFRE").participantes, []);
@@ -92,10 +92,10 @@ describe("lista de salas com participantes", () => {
   });
 
   it("espiar o chat de uma sala com senha é recusado pelo servidor de verdade", async () => {
-    const dono = await cliente("dono2");
-    dono.falar({ type: "create-room", code: "TRANCA", password: "abcd" });
-    await dono.esperar((m) => m.type === "room-joined");
-    dono.falar({ type: "chat:enviar", texto: "só para dentro" });
+    const owner = await cliente("dono2");
+    owner.falar({ type: "create-room", code: "TRANCA", password: "abcd" });
+    await owner.esperar((m) => m.type === "room-joined");
+    owner.falar({ type: "chat:enviar", texto: "só para dentro" });
     const curioso = await cliente("curioso2");
     curioso.falar({ type: "chat:espiar", sala: "TRANCA" });
     await curioso.esperar((m) => m.type === "chat:erro");

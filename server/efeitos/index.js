@@ -84,19 +84,19 @@ const IMAGEM = /^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/]+={0,2}$/;
 
 /** Emoji/short text or a small image; anything else becomes "". */
 function iconeValido(bruto) {
-  const valor = String(bruto ?? "").trim();
-  if (valor.startsWith("data:")) return valor.length <= MAX_IMAGEM && IMAGEM.test(valor) ? valor : "";
-  return limpar(valor, MAX_ICONE);
+  const value = String(bruto ?? "").trim();
+  if (value.startsWith("data:")) return value.length <= MAX_IMAGEM && IMAGEM.test(value) ? value : "";
+  return limpar(value, MAX_ICONE);
 }
 
-function responder(resposta, status, corpo) {
+function responder(resposta, status, body) {
   resposta.writeHead(status, { ...CORS, "Content-Type": "application/json; charset=utf-8" });
-  resposta.end(JSON.stringify(corpo));
+  resposta.end(JSON.stringify(body));
 }
 
 /** Reads the whole body, rejecting anyone over the limit without buffering the excess. */
 function lerCorpo(pedido, limite) {
-  return new Promise((ok, falha) => {
+  return new Promise((ok, failure) => {
     const pedacos = [];
     let total = 0;
     pedido.on("data", (p) => {
@@ -110,7 +110,7 @@ function lerCorpo(pedido, limite) {
       pedacos.push(p);
     });
     pedido.on("end", () => ok(Buffer.concat(pedacos)));
-    pedido.on("error", falha);
+    pedido.on("error", failure);
   });
 }
 
@@ -143,7 +143,7 @@ export async function criarEfeitos({
   });
 
   const colunas = ["id", "text", "icon", "author", "mime", "created_at"];
-  const listar = async () =>
+  const list = async () =>
     (await db.selectFrom("effects").select(colunas).orderBy("created_at", "asc").execute()).map(publico);
 
   /** Moves audio that is still in the database up to storage, one row at a time. */
@@ -176,13 +176,13 @@ export async function criarEfeitos({
     return migrados;
   }
   // In the background: the panel already works (each row switches location at once).
-  const migracaoDosAudios = migrarAudios().catch((erro) => {
-    console.error("[efeitos] migração dos áudios falhou; segue lendo do banco:", erro.message);
+  const migracaoDosAudios = migrarAudios().catch((error) => {
+    console.error("[efeitos] migração dos áudios falhou; segue lendo do banco:", error.message);
     return 0;
   });
 
-  const anunciar = (mensagem) => {
-    for (const socket of todos()) salas.enviar(socket, mensagem);
+  const anunciar = (message) => {
+    for (const socket of todos()) salas.enviar(socket, message);
   };
 
   async function receber(pedido, resposta) {
@@ -205,20 +205,20 @@ export async function criarEfeitos({
     const bruto = await lerCorpo(pedido, limiteDoCorpo);
     if (!bruto) return responder(resposta, 413, { erro: "Áudio grande demais." });
 
-    let dados;
+    let data;
     try {
-      dados = JSON.parse(bruto.toString("utf8"));
+      data = JSON.parse(bruto.toString("utf8"));
     } catch {
       return responder(resposta, 400, { erro: "Pedido inválido." });
     }
-    const mime = String(dados.mime ?? "").split(";")[0].trim().toLowerCase();
-    const texto = limpar(dados.texto, MAX_TEXTO);
-    const icone = iconeValido(dados.icone);
-    const audio = Buffer.from(String(dados.audio ?? ""), "base64");
+    const mime = String(data.mime ?? "").split(";")[0].trim().toLowerCase();
+    const text = limpar(data.texto, MAX_TEXTO);
+    const icon = iconeValido(data.icone);
+    const audio = Buffer.from(String(data.audio ?? ""), "base64");
     if (!MIME.test(mime) || !audio.length)
       return responder(resposta, 415, { erro: "Envie um arquivo de áudio." });
     if (audio.length > MAX_BYTES) return responder(resposta, 413, { erro: "Áudio grande demais." });
-    if (!texto || !icone)
+    if (!text || !icon)
       return responder(resposta, 400, { erro: "Informe um ícone (emoji ou imagem) e um texto." });
 
     const { n } = await db
@@ -239,8 +239,8 @@ export async function criarEfeitos({
     }
     const linha = {
       id: randomUUID(),
-      text: texto,
-      icon: icone,
+      text: text,
+      icon: icon,
       author: socket.name,
       mime,
       audio: arquivoId ? "" : audio.toString("base64"),
@@ -254,9 +254,9 @@ export async function criarEfeitos({
       if (arquivoId) await armazenamento.apagar(arquivoId).catch(() => {});
       throw erro;
     }
-    const efeito = publico(linha);
-    anunciar({ type: "efeito:novo", efeito });
-    responder(resposta, 201, { efeito });
+    const effect = publico(linha);
+    anunciar({ type: "efeito:novo", efeito: effect });
+    responder(resposta, 201, { efeito: effect });
   }
 
   async function entregar(id, resposta) {
@@ -266,10 +266,10 @@ export async function criarEfeitos({
       .where("id", "=", id)
       .executeTakeFirst();
     if (!linha) return responder(resposta, 404, { erro: "Efeito não existe mais." });
-    const cabecalhos = (tamanho) => ({
+    const cabecalhos = (size) => ({
       ...CORS,
       "Content-Type": linha.mime,
-      "Content-Length": tamanho,
+      "Content-Length": size,
       "X-Content-Type-Options": "nosniff",
       "Content-Security-Policy": "sandbox",
       "Cache-Control": "private, max-age=86400",
@@ -293,10 +293,10 @@ export async function criarEfeitos({
 
   return {
     /** `efeito:*` WebSocket message. */
-    async aoMensagem(socket, mensagem) {
-      if (mensagem.type === "efeito:listar") {
-        salas.enviar(socket, { type: "efeito:lista", efeitos: await listar() });
-      } else if (mensagem.type === "efeito:remover") {
+    async aoMensagem(socket, message) {
+      if (message.type === "efeito:listar") {
+        salas.enviar(socket, { type: "efeito:lista", efeitos: await list() });
+      } else if (message.type === "efeito:remover") {
         if (!podeRemover(socket)) {
           salas.enviar(socket, {
             type: "error",
@@ -304,7 +304,7 @@ export async function criarEfeitos({
           });
           return;
         }
-        const id = String(mensagem.id ?? "");
+        const id = String(message.id ?? "");
         if (!UUID.test(id)) return;
         const linha = await db
           .selectFrom("effects")
@@ -317,15 +317,15 @@ export async function criarEfeitos({
           .executeTakeFirst();
         if (Number(numDeletedRows) > 0) {
           if (linha?.file_id && armazenamento)
-            await armazenamento.apagar(linha.file_id).catch((erro) =>
-              console.warn("[efeitos] objeto não apagado:", erro.message),
+            await armazenamento.apagar(linha.file_id).catch((error) =>
+              console.warn("[efeitos] objeto não apagado:", error.message),
             );
           anunciar({ type: "efeito:removido", id });
         }
-      } else if (mensagem.type === "efeito:tocar") {
-        const id = String(mensagem.id ?? "");
-        const sala = salas.salaDe(socket);
-        if (!sala || !UUID.test(id)) return;
+      } else if (message.type === "efeito:tocar") {
+        const id = String(message.id ?? "");
+        const room = salas.salaDe(socket);
+        if (!room || !UUID.test(id)) return;
         // Deafened users do not use effects.
         if (socket.presence?.deafened) return;
         const t = agora();
@@ -338,8 +338,8 @@ export async function criarEfeitos({
           .executeTakeFirst();
         if (!linha) return;
         // The whole room, including the person who triggered it.
-        for (const membro of salas.membros(sala))
-          salas.enviar(membro, {
+        for (const member of salas.membros(room))
+          salas.enviar(member, {
             type: "efeito:tocou",
             from: socket.id,
             id: linha.id,
@@ -371,7 +371,7 @@ export async function criarEfeitos({
       return false;
     },
 
-    listar,
+    listar: list,
     /** Resolves when the old audio files finish uploading (for tests). */
     migracaoDosAudios,
     encerrar: async () => {

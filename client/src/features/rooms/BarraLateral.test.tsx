@@ -122,9 +122,9 @@ const simularAlturas = () => {
  * jsdom doesn't measure anything: each group becomes a block of 200 px, in the order of DOM.
  */
 const simularGrupos = () => {
-  const grupos = [...document.querySelectorAll<HTMLElement>(".room-group[data-grupo]")];
-  grupos.forEach((grupo, indice) => {
-    grupo.getBoundingClientRect = () =>
+  const groups = [...document.querySelectorAll<HTMLElement>(".room-group[data-grupo]")];
+  groups.forEach((group, indice) => {
+    group.getBoundingClientRect = () =>
       ({
         top: indice * 200,
         bottom: indice * 200 + 200,
@@ -150,13 +150,13 @@ describe("lista de salas com participantes", () => {
 
   it("cada sala lista quem está nela, com o estado de cada um", () => {
     montar();
-    const lista = screen.getByTestId("participantes-PATIO");
-    expect(within(lista).getAllByRole("listitem").map((li) => li.textContent)).toEqual([
+    const list = screen.getByTestId("participantes-PATIO");
+    expect(within(list).getAllByRole("listitem").map((li) => li.textContent)).toEqual([
       expect.stringContaining("ana"),
       expect.stringContaining("bia"),
       expect.stringContaining("caio"),
     ]);
-    expect(within(lista).getByText("(você)")).toBeInTheDocument();
+    expect(within(list).getByText("(você)")).toBeInTheDocument();
     expect(screen.getByTestId("participante-PATIO-2")).toHaveAttribute("data-estado", "mudo");
     expect(screen.getByTestId("participante-PATIO-3")).toHaveAttribute("data-estado", "surdo transmitindo");
     expect(screen.getByTestId("participante-PATIO-1")).toHaveAttribute("data-estado", "");
@@ -174,11 +174,11 @@ describe("lista de salas com participantes", () => {
     expect(screen.getByText("Salas de voz")).toBeInTheDocument();
     expect(screen.getByText("Canais de texto")).toBeInTheDocument();
 
-    const voz = document.querySelector('[data-grupo="g-voz"]') as HTMLElement;
-    const texto = document.querySelector('[data-grupo="g-texto"]') as HTMLElement;
-    expect(within(voz).getByTestId("sala-PATIO")).toBeInTheDocument();
-    expect(within(voz).queryByTestId("sala-MURAL")).toBeNull();
-    expect(within(texto).getByTestId("sala-MURAL")).toBeInTheDocument();
+    const voice = document.querySelector('[data-grupo="g-voz"]') as HTMLElement;
+    const text = document.querySelector('[data-grupo="g-texto"]') as HTMLElement;
+    expect(within(voice).getByTestId("sala-PATIO")).toBeInTheDocument();
+    expect(within(voice).queryByTestId("sala-MURAL")).toBeNull();
+    expect(within(text).getByTestId("sala-MURAL")).toBeInTheDocument();
 
     // Text channel: "#" dashed and uncounted; voice room: icon and pill.
     const canal = screen.getByTestId("sala-MURAL");
@@ -237,8 +237,8 @@ describe("lista de salas com participantes", () => {
     const layout = leituraDeLayout();
     expect(layout.grupos[0]?.salas).toEqual(["MURAL", "PATIO", "ESTUDIO", "COFRE"]);
     expect(layout.grupos[1]?.salas).toEqual([]);
-    const voz = document.querySelector('[data-grupo="g-voz"]') as HTMLElement;
-    expect(within(voz).getByTestId("sala-MURAL")).toBeInTheDocument();
+    const voice = document.querySelector('[data-grupo="g-voz"]') as HTMLElement;
+    expect(within(voice).getByTestId("sala-MURAL")).toBeInTheDocument();
   });
 
   it("as setas na alça sobem e descem a sala; Ctrl muda de grupo", () => {
@@ -260,7 +260,7 @@ describe("lista de salas com participantes", () => {
     montar();
     // Default groups exist on the screen and go to the server — they are where the
     // rooms will be able to inherit permissions.
-    expect(leituraDeLayout().grupos.map((grupo) => grupo.id)).toHaveLength(2);
+    expect(leituraDeLayout().grupos.map((group) => group.id)).toHaveLength(2);
     expect(leituraDeLayout().grupos[0]?.salas.length).toBeGreaterThan(0);
   });
 
@@ -281,7 +281,7 @@ describe("lista de salas com participantes", () => {
     montar();
     const alca = screen.getByTestId("mover-grupo-g-texto");
     fireEvent.keyDown(alca, { key: "ArrowUp" });
-    expect(leituraDeLayout().grupos.map((grupo) => grupo.id)).toEqual([
+    expect(leituraDeLayout().grupos.map((group) => group.id)).toEqual([
       "g-texto",
       "g-voz",
     ]);
@@ -290,7 +290,7 @@ describe("lista de salas com participantes", () => {
     expect(salasDoGrupo(1)).toEqual(["PATIO", "ESTUDIO", "COFRE"]);
 
     fireEvent.keyDown(alca, { key: "ArrowDown" });
-    expect(leituraDeLayout().grupos.map((grupo) => grupo.id)).toEqual([
+    expect(leituraDeLayout().grupos.map((group) => group.id)).toEqual([
       "g-voz",
       "g-texto",
     ]);
@@ -304,7 +304,7 @@ describe("lista de salas com participantes", () => {
     // Pointer in the middle of the first group: the second enters before it.
     fireEvent.pointerMove(window, { clientY: 20 });
     fireEvent.pointerUp(window);
-    expect(leituraDeLayout().grupos.map((grupo) => grupo.id)).toEqual([
+    expect(leituraDeLayout().grupos.map((group) => group.id)).toEqual([
       "g-texto",
       "g-voz",
     ]);
@@ -343,21 +343,21 @@ describe("lista de salas com participantes", () => {
     fireEvent.change(campo, { target: { value: "Música" } });
     fireEvent.keyDown(campo, { key: "Enter" });
     expect(screen.getByText("Música")).toBeInTheDocument();
-    expect(leituraDeLayout().grupos.map((grupo) => grupo.nome)).toEqual([
+    expect(leituraDeLayout().grupos.map((group) => group.nome)).toEqual([
       "Salas de voz",
       "Canais de texto",
       "Música",
     ]);
 
-    const voz = screen.getByText("Salas de voz").closest(".room-group") as HTMLElement;
-    fireEvent.click(within(voz).getByLabelText("Renomear Salas de voz"));
+    const voice = screen.getByText("Salas de voz").closest(".room-group") as HTMLElement;
+    fireEvent.click(within(voice).getByLabelText("Renomear Salas de voz"));
     const renomear = screen.getByLabelText("Nome do grupo") as HTMLInputElement;
     fireEvent.change(renomear, { target: { value: "Conversas" } });
     fireEvent.keyDown(renomear, { key: "Enter" });
     expect(screen.getByText("Conversas")).toBeInTheDocument();
 
-    const texto = screen.getByText("Canais de texto").closest(".room-group") as HTMLElement;
-    fireEvent.click(within(texto).getByLabelText("Remover Canais de texto"));
+    const text = screen.getByText("Canais de texto").closest(".room-group") as HTMLElement;
+    fireEvent.click(within(text).getByLabelText("Remover Canais de texto"));
     expect(screen.queryByText("Canais de texto")).toBeNull();
     // Without the group, the room does not disappear: it goes to "No group".
     const semGrupo = document.querySelector('[data-grupo="sem-grupo"]') as HTMLElement;
@@ -366,10 +366,10 @@ describe("lista de salas com participantes", () => {
 
   it("recolher o grupo esconde as salas sem apagar nada", () => {
     montar();
-    const voz = document.querySelector('[data-grupo="g-voz"]') as HTMLElement;
-    fireEvent.click(within(voz).getByRole("button", { name: "Recolher Salas de voz" }));
+    const voice = document.querySelector('[data-grupo="g-voz"]') as HTMLElement;
+    fireEvent.click(within(voice).getByRole("button", { name: "Recolher Salas de voz" }));
     expect(screen.queryByTestId("sala-PATIO")).toBeNull();
-    fireEvent.click(within(voz).getByRole("button", { name: "Abrir Salas de voz" }));
+    fireEvent.click(within(voice).getByRole("button", { name: "Abrir Salas de voz" }));
     expect(screen.getByTestId("sala-PATIO")).toBeInTheDocument();
   });
 
@@ -384,8 +384,8 @@ describe("lista de salas com participantes", () => {
     expect(screen.queryByTestId("mover-grupo-g-voz")).toBeNull();
     // The list is still there, and collecting the group is up to those who look.
     expect(screen.getByTestId("sala-PATIO")).toBeInTheDocument();
-    const voz = document.querySelector('[data-grupo="g-voz"]') as HTMLElement;
-    fireEvent.click(within(voz).getByRole("button", { name: "Recolher Salas de voz" }));
+    const voice = document.querySelector('[data-grupo="g-voz"]') as HTMLElement;
+    fireEvent.click(within(voice).getByRole("button", { name: "Recolher Salas de voz" }));
     expect(screen.queryByTestId("sala-PATIO")).toBeNull();
   });
 

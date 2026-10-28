@@ -33,15 +33,15 @@ if (process.platform !== "linux") {
 if (!existsSync(tom)) {
   const taxa = 48000;
   const quadros = taxa * 170;
-  const dados = Buffer.alloc(quadros * 4);
+  const data = Buffer.alloc(quadros * 4);
   for (let i = 0; i < quadros; i += 1) {
     const v = Math.round(16000 * Math.sin((2 * Math.PI * 440 * i) / taxa));
-    dados.writeInt16LE(v, i * 4);
-    dados.writeInt16LE(v, i * 4 + 2);
+    data.writeInt16LE(v, i * 4);
+    data.writeInt16LE(v, i * 4 + 2);
   }
   const cabecalho = Buffer.alloc(44);
   cabecalho.write("RIFF", 0);
-  cabecalho.writeUInt32LE(36 + dados.length, 4);
+  cabecalho.writeUInt32LE(36 + data.length, 4);
   cabecalho.write("WAVEfmt ", 8);
   cabecalho.writeUInt32LE(16, 16);
   cabecalho.writeUInt16LE(1, 20);
@@ -51,8 +51,8 @@ if (!existsSync(tom)) {
   cabecalho.writeUInt16LE(4, 32);
   cabecalho.writeUInt16LE(16, 34);
   cabecalho.write("data", 36);
-  cabecalho.writeUInt32LE(dados.length, 40);
-  writeFileSync(tom, Buffer.concat([cabecalho, dados]));
+  cabecalho.writeUInt32LE(data.length, 40);
+  writeFileSync(tom, Buffer.concat([cabecalho, data]));
 }
 
 const env = { ...process.env };
@@ -206,11 +206,11 @@ ouvinte.on("exit", () => {
       envioTarde.every((e) => e.enviado.estalos === 0)],
     ["o ouvinte recebe o som sem estalos", tarde.every((j) => j.estalos === 0)],
   ];
-  let falhas = 0;
+  let failures = 0;
   for (const [nome, ok] of checagens) {
     console.log(`${ok ? "  ok  " : " FALHA"} ${nome}`);
-    if (!ok) falhas += 1;
+    if (!ok) failures += 1;
   }
-  console.log(`${checagens.length - falhas}/${checagens.length} verificações passaram.`);
-  encerrar(falhas ? 1 : 0);
+  console.log(`${checagens.length - failures}/${checagens.length} verificações passaram.`);
+  encerrar(failures ? 1 : 0);
 });

@@ -2,15 +2,15 @@
 // they notify: anyone who only reads or writes from outside does not trigger anything, not even with mention.
 // Pure function, without React or browser, to test alone.
 
-const escapar = (texto: string) => texto.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const escapar = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 /**
  * `@nome` as a whole word: "@anabela" and "email@ana.com" do not count.
  */
-export function mencionaVoce(texto: string, meuNome: string): boolean {
+export function mencionaVoce(text: string, meuNome: string): boolean {
   if (!meuNome) return false;
   const padrao = new RegExp(`(^|[^\\w@])@${escapar(meuNome)}(?![\\w.-])`, "i");
-  return padrao.test(texto);
+  return padrao.test(text);
 }
 
 /**
@@ -19,10 +19,10 @@ export function mencionaVoce(texto: string, meuNome: string): boolean {
  * handy display name is also calling the same person.
  */
 export function mencionaAlgum(
-  texto: string,
-  nomes: ReadonlyArray<string | null | undefined>,
+  text: string,
+  names: ReadonlyArray<string | null | undefined>,
 ): boolean {
-  return nomes.some((nome) => (nome ? mencionaVoce(texto, nome) : false));
+  return names.some((name) => (name ? mencionaVoce(text, name) : false));
 }
 
 export interface MensagemParaAvisar {

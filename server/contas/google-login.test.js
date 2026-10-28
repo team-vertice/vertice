@@ -12,15 +12,15 @@ const SEGREDO = "teste-de-segredo-com-mais-de-32-caracteres";
 let pasta;
 let modulo;
 
-function socket(nome) {
-  return { id: nome, ip: "127.0.0.1", name: null, caixa: [], readyState: 1 };
+function socket(name) {
+  return { id: name, ip: "127.0.0.1", name: null, caixa: [], readyState: 1 };
 }
 
 const ultima = (s, tipo) =>
-  [...s.caixa].reverse().find((mensagem) => mensagem.type === tipo);
+  [...s.caixa].reverse().find((message) => message.type === tipo);
 
-async function enviar(s, mensagem) {
-  assert.equal(await modulo.aoMensagem(s, mensagem), true);
+async function enviar(s, message) {
+  assert.equal(await modulo.aoMensagem(s, message), true);
   return s.caixa.at(-1);
 }
 
@@ -28,7 +28,7 @@ before(async () => {
   pasta = await mkdtemp(join(tmpdir(), "vertice-google-"));
   modulo = await criarContas({
     conexoes: {
-      enviar: (s, mensagem) => s.caixa.push(mensagem),
+      enviar: (s, message) => s.caixa.push(message),
       todos: () => [],
       aoDeslogar: () => {},
     },

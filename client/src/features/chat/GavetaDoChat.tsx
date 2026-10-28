@@ -18,20 +18,20 @@ import { useArrasteDeArquivos } from "./useArrasteDeArquivos";
  */
 export function GavetaDoChat({ destacada = false }: { destacada?: boolean }) {
   const { t } = useTranslation();
-  const aberto = useChat((estado) => estado.aberto) || destacada;
-  const aba = useChat((estado) => estado.aba);
-  const quantosFixados = useChat((estado) => estado.fixados.length);
-  const aviso = useChat((estado) => estado.aviso);
-  const lado = useChat((estado) => estado.lado);
-  const deFora = useChat((estado) => estado.deFora);
-  const codigoLido = useChat((estado) => estado.sala);
+  const aberto = useChat((state) => state.aberto) || destacada;
+  const aba = useChat((state) => state.aba);
+  const quantosFixados = useChat((state) => state.fixados.length);
+  const notice = useChat((state) => state.aviso);
+  const lado = useChat((state) => state.lado);
+  const deFora = useChat((state) => state.deFora);
+  const codigoLido = useChat((state) => state.sala);
   const nomeDaSalaLida = useChamada(
-    (estado) =>
-      estado.salas.find((s) => s.code === codigoLido)?.name ?? codigoLido,
+    (state) =>
+      state.salas.find((s) => s.code === codigoLido)?.name ?? codigoLido,
   );
   const { escolherAba, definirAviso, destacar, recolher } = useChat.getState();
   // Those who only read from the outside also stop reading when closing.
-  const fechar = fecharChat;
+  const close = fecharChat;
   const { arrastando, props: gestos } = useArrasteDeArquivos();
   const gaveta = useRef<HTMLElement>(null);
   // The viewer opens in the drawer document: in the highlighted window, it is hers.
@@ -45,19 +45,19 @@ export function GavetaDoChat({ destacada = false }: { destacada?: boolean }) {
   // from the window itself, and the document is another.
   useEffect(() => {
     if (!aberto || destacada) return;
-    const aoTeclar = (evento: KeyboardEvent) => {
-      if (evento.key === "Escape") fecharChat();
+    const aoTeclar = (event: KeyboardEvent) => {
+      if (event.key === "Escape") fecharChat();
     };
-    const documento = gaveta.current?.ownerDocument ?? document;
-    documento.addEventListener("keydown", aoTeclar);
-    return () => documento.removeEventListener("keydown", aoTeclar);
+    const doc = gaveta.current?.ownerDocument ?? document;
+    doc.addEventListener("keydown", aoTeclar);
+    return () => doc.removeEventListener("keydown", aoTeclar);
   }, [aberto, destacada]);
 
   useEffect(() => {
-    if (!aviso) return;
+    if (!notice) return;
     const relogio = window.setTimeout(() => definirAviso(null), 4000);
     return () => clearTimeout(relogio);
-  }, [aviso, definirAviso]);
+  }, [notice, definirAviso]);
 
   return (
     <aside
@@ -127,7 +127,7 @@ export function GavetaDoChat({ destacada = false }: { destacada?: boolean }) {
                 type="button"
                 className="chat-icon-button"
                 aria-label={t("chat.drawer.close")}
-                onClick={fechar}
+                onClick={close}
               >
                 <Icone nome="fechar" tamanho={18} />
               </button>
@@ -135,9 +135,9 @@ export function GavetaDoChat({ destacada = false }: { destacada?: boolean }) {
           )}
         </div>
       </header>
-      {aviso && (
+      {notice && (
         <p className="chat-notice" role="status">
-          {aviso}
+          {notice}
         </p>
       )}
       {aba === "mensagens" && <Mensagens />}

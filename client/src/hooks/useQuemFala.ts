@@ -14,19 +14,19 @@ const iguais = (a: ReadonlySet<string>, b: ReadonlySet<string>) =>
  * talk: without this the entire room would render ten times per second for nothing.
  */
 export function useQuemFala(): ReadonlySet<string> {
-  const participantes = useChamada((estado) => estado.participantes);
-  const mudo = useAudio((estado) => estado.mudo);
+  const participantes = useChamada((state) => state.participantes);
+  const muted = useAudio((state) => state.mudo);
   const [falando, setFalando] = useState<ReadonlySet<string>>(new Set());
 
   useEffect(() => {
-    const ids = participantes.map((pessoa) => pessoa.id);
+    const ids = participantes.map((person) => person.id);
     const ler = () => {
-      const agora = quemEstaFalando(ids, !mudo);
-      setFalando((anterior) => (iguais(anterior, agora) ? anterior : agora));
+      const now = quemEstaFalando(ids, !muted);
+      setFalando((anterior) => (iguais(anterior, now) ? anterior : now));
     };
     const relogio = window.setInterval(ler, AUDIO.intervaloDaFala);
     return () => clearInterval(relogio);
-  }, [participantes, mudo]);
+  }, [participantes, muted]);
 
   useEffect(() => esquecerQuemFalava, []);
 

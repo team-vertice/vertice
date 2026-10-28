@@ -67,15 +67,15 @@ function EditorDeCargo({
   const podeApagar = Boolean(cargo && !cargo.sistema && podeGerir);
   const semNome = nome.trim().length === 0;
 
-  const alternarPermissao = (chave: Permissao, ativo: boolean) =>
+  const alternarPermissao = (key: Permissao, ativo: boolean) =>
     setPermissoes((atuais) =>
       ativo
-        ? [...new Set([...atuais, chave])]
-        : atuais.filter((item) => item !== chave),
+        ? [...new Set([...atuais, key])]
+        : atuais.filter((item) => item !== key),
     );
 
-  const permitidaParaMim = (chave: Permissao) =>
-    perfil.dono || perfil.permissoes.includes(chave);
+  const permitidaParaMim = (key: Permissao) =>
+    perfil.dono || perfil.permissoes.includes(key);
 
   return (
     <section className="cargos__editor" aria-label={t("roles.editorAria")}>
@@ -98,7 +98,7 @@ function EditorDeCargo({
         value={nome}
         disabled={!podeGerir}
         data-testid="cargo-nome"
-        onChange={(evento) => setNome(evento.target.value)}
+        onChange={(event) => setNome(event.target.value)}
       />
 
       <span className="cargos__rotulo">{t("roles.color")}</span>
@@ -126,7 +126,7 @@ function EditorDeCargo({
           aria-label={t("roles.otherColor")}
           value={cor}
           disabled={!podeGerir}
-          onChange={(evento) => setCor(evento.target.value)}
+          onChange={(event) => setCor(event.target.value)}
         />
       </div>
 
@@ -139,8 +139,8 @@ function EditorDeCargo({
               checked={permissoes.includes(item.chave)}
               disabled={!podeGerir || !permitidaParaMim(item.chave)}
               data-testid={`permissao-${item.chave}`}
-              onChange={(evento) =>
-                alternarPermissao(item.chave, evento.target.checked)
+              onChange={(event) =>
+                alternarPermissao(item.chave, event.target.checked)
               }
             />
             <span className="interruptor__texto">
@@ -229,8 +229,8 @@ function ListaDeCargos({
 }: ListaProps) {
   const { t } = useTranslation();
   const contagem = (id: string) =>
-    membros.filter((membro) => membro.cargos.some((c) => c.id === id)).length;
-  const gerivel = (cargo: Cargo) => dono || Number(cargo.posicao) < meuCargoMaximo;
+    membros.filter((member) => member.cargos.some((c) => c.id === id)).length;
+  const gerivel = (role: Cargo) => dono || Number(role.posicao) < meuCargoMaximo;
   const geriveis = cargos.filter(gerivel);
 
   return (
@@ -261,31 +261,31 @@ function ListaDeCargos({
           </span>
         </li>
 
-        {cargos.map((cargo) => {
-          const indice = geriveis.findIndex((item) => item.id === cargo.id);
+        {cargos.map((role) => {
+          const indice = geriveis.findIndex((item) => item.id === role.id);
           const podeSubir = indice > 0;
           const podeDescer = indice >= 0 && indice < geriveis.length - 1;
           return (
             <li
-              key={cargo.id}
-              className={`cargo${cargo.id === selecionadoId ? " is-selecionado" : ""}`}
-              data-testid={`cargo-${cargo.id}`}
+              key={role.id}
+              className={`cargo${role.id === selecionadoId ? " is-selecionado" : ""}`}
+              data-testid={`cargo-${role.id}`}
             >
               <button
                 type="button"
                 className="cargo__corpo"
-                aria-pressed={cargo.id === selecionadoId}
-                onClick={() => aoSelecionar(cargo.id)}
+                aria-pressed={role.id === selecionadoId}
+                onClick={() => aoSelecionar(role.id)}
               >
                 <span
                   className="cargo__cor"
-                  style={{ backgroundColor: cargo.cor }}
+                  style={{ backgroundColor: role.cor }}
                   aria-hidden="true"
                 />
                 <span className="cargo__nome">
-                  <b>{cargo.nome}</b>
+                  <b>{role.nome}</b>
                   <small>
-                    {t("roles.member", { count: contagem(cargo.id) })}
+                    {t("roles.member", { count: contagem(role.id) })}
                   </small>
                 </span>
               </button>
@@ -293,20 +293,20 @@ function ListaDeCargos({
                 <button
                   type="button"
                   className="cargo__mover"
-                  aria-label={t("roles.moveUp", { nome: cargo.nome })}
+                  aria-label={t("roles.moveUp", { nome: role.nome })}
                   disabled={!podeCriar || !podeSubir}
-                  data-testid={`cargo-subir-${cargo.id}`}
-                  onClick={() => aoMover(cargo.id, -1)}
+                  data-testid={`cargo-subir-${role.id}`}
+                  onClick={() => aoMover(role.id, -1)}
                 >
                   ↑
                 </button>
                 <button
                   type="button"
                   className="cargo__mover"
-                  aria-label={t("roles.moveDown", { nome: cargo.nome })}
+                  aria-label={t("roles.moveDown", { nome: role.nome })}
                   disabled={!podeCriar || !podeDescer}
-                  data-testid={`cargo-descer-${cargo.id}`}
-                  onClick={() => aoMover(cargo.id, 1)}
+                  data-testid={`cargo-descer-${role.id}`}
+                  onClick={() => aoMover(role.id, 1)}
                 >
                   ↓
                 </button>
@@ -341,24 +341,24 @@ function MembrosDoServidor({
   const [busca, setBusca] = useState("");
   const [aberto, setAberto] = useState<string | null>(null);
   const termo = busca.trim().toLowerCase();
-  const lista = useMemo(
+  const list = useMemo(
     () =>
-      membros.filter((membro) =>
-        `${membro.usuario} ${membro.email ?? ""}`
+      membros.filter((member) =>
+        `${member.usuario} ${member.email ?? ""}`
           .toLowerCase()
           .includes(termo),
       ),
     [membros, termo],
   );
 
-  const podeGerirCargo = (cargo: Cargo) =>
-    perfil.dono || Number(cargo.posicao) < meuCargoMaximo;
+  const podeGerirCargo = (role: Cargo) =>
+    perfil.dono || Number(role.posicao) < meuCargoMaximo;
   const podeAtribuir = podeNoPerfil(perfil, "gerenciar_membros");
-  const podeGerirMembro = (membro: MembroDoServidor) =>
+  const podeGerirMembro = (member: MembroDoServidor) =>
     podeAtribuir &&
-    !membro.dono &&
+    !member.dono &&
     (perfil.dono ||
-      Math.max(0, ...membro.cargos.map((cargo) => Number(cargo.posicao))) <
+      Math.max(0, ...member.cargos.map((role) => Number(role.posicao))) <
         meuCargoMaximo);
 
   return (
@@ -373,21 +373,21 @@ function MembrosDoServidor({
         aria-label={t("roles.searchAria")}
         value={busca}
         data-testid="membro-busca"
-        onChange={(evento) => setBusca(evento.target.value)}
+        onChange={(event) => setBusca(event.target.value)}
       />
 
-      {lista.length === 0 ? (
+      {list.length === 0 ? (
         <p className="panel-note">{t("roles.noMembers")}</p>
       ) : (
         <ul className="membros" role="list">
-          {lista.map((membro) => {
-            const gerivel = podeGerirMembro(membro);
-            const expandido = aberto === membro.contaId;
+          {list.map((member) => {
+            const gerivel = podeGerirMembro(member);
+            const expandido = aberto === member.contaId;
             return (
               <li
-                key={membro.contaId}
+                key={member.contaId}
                 className="membro"
-                data-testid={`membro-${membro.contaId}`}
+                data-testid={`membro-${member.contaId}`}
               >
                 <button
                   type="button"
@@ -395,19 +395,19 @@ function MembrosDoServidor({
                   aria-expanded={expandido}
                   disabled={!gerivel}
                   onClick={() =>
-                    setAberto(expandido ? null : membro.contaId)
+                    setAberto(expandido ? null : member.contaId)
                   }
                 >
                   <span className="avatar avatar-coral" aria-hidden="true">
-                    {membro.usuario.slice(0, 1).toUpperCase()}
+                    {member.usuario.slice(0, 1).toUpperCase()}
                   </span>
                   <span className="membro__nome">
-                    <b>{membro.usuario}</b>
+                    <b>{member.usuario}</b>
                     <small>
-                      {membro.dono
+                      {member.dono
                         ? t("roles.owner")
-                        : membro.cargos.length
-                          ? membro.cargos.map((c) => c.nome).join(" · ")
+                        : member.cargos.length
+                          ? member.cargos.map((c) => c.nome).join(" · ")
                           : t("roles.noRole")}
                     </small>
                   </span>
@@ -418,29 +418,29 @@ function MembrosDoServidor({
 
                 {expandido && gerivel && (
                   <ul className="membro__cargos" role="list">
-                    {cargos.map((cargo) => {
-                      const tem = membro.cargos.some((c) => c.id === cargo.id);
-                      const gerivelCargo = podeGerirCargo(cargo);
+                    {cargos.map((role) => {
+                      const tem = member.cargos.some((c) => c.id === role.id);
+                      const gerivelCargo = podeGerirCargo(role);
                       return (
-                        <li key={cargo.id}>
+                        <li key={role.id}>
                           <label className="membro__cargo">
                             <input
                               type="checkbox"
                               checked={tem}
                               disabled={!podeAtribuir || !gerivelCargo || salvando}
-                              data-testid={`membro-${membro.contaId}-${cargo.id}`}
-                              onChange={(evento) =>
-                                evento.target.checked
-                                  ? atribuirCargo(membro.contaId, cargo.id)
-                                  : retirarCargo(membro.contaId, cargo.id)
+                              data-testid={`membro-${member.contaId}-${role.id}`}
+                              onChange={(event) =>
+                                event.target.checked
+                                  ? atribuirCargo(member.contaId, role.id)
+                                  : retirarCargo(member.contaId, role.id)
                               }
                             />
                             <span
                               className="cargo__cor"
-                              style={{ backgroundColor: cargo.cor }}
+                              style={{ backgroundColor: role.cor }}
                               aria-hidden="true"
                             />
-                            <span>{cargo.nome}</span>
+                            <span>{role.nome}</span>
                             {!gerivelCargo && (
                               <small className="membro__acima">
                                 {t("roles.aboveYou")}
@@ -472,8 +472,8 @@ interface Props {
 
 export function GerenciadorDeCargos({ aberto, aoFechar }: Props) {
   const { t } = useTranslation();
-  const perfil = useChamada((estado) => estado.perfil);
-  const modo = useChamada((estado) => estado.modo);
+  const perfil = useChamada((state) => state.perfil);
+  const modo = useChamada((state) => state.modo);
   const {
     cargos,
     membros,
@@ -488,7 +488,7 @@ export function GerenciadorDeCargos({ aberto, aoFechar }: Props) {
 
   const gerenciaCargos = podeNoPerfil(perfil, "gerenciar_cargos");
   const gerenciaMembros = podeNoPerfil(perfil, "gerenciar_membros");
-  const selecionado = cargos.find((cargo) => cargo.id === selecionadoId) ?? null;
+  const selecionado = cargos.find((role) => role.id === selecionadoId) ?? null;
 
   useEffect(() => {
     if (!aberto || modo !== "servidor") return;
@@ -503,35 +503,35 @@ export function GerenciadorDeCargos({ aberto, aoFechar }: Props) {
   if (!aberto || modo !== "servidor" || !perfil) return null;
   if (!gerenciaCargos && !gerenciaMembros) return null;
 
-  const salvar = (dados: {
+  const save = (data: {
     nome: string;
     cor: string;
     permissoes: Permissao[];
   }) => {
     if (criando || !selecionado) {
-      criarCargo(dados.nome, dados.cor, dados.permissoes);
+      criarCargo(data.nome, data.cor, data.permissoes);
       setCriando(false);
       return;
     }
     editarCargo(selecionado.id, {
-      nome: dados.nome,
-      cor: dados.cor,
-      permissoes: dados.permissoes,
+      nome: data.nome,
+      cor: data.cor,
+      permissoes: data.permissoes,
     });
   };
 
-  const mover = (id: string, direcao: -1 | 1) => {
+  const move = (id: string, direcao: -1 | 1) => {
     const geriveis = cargos.filter(
-      (cargo) => perfil.dono || Number(cargo.posicao) < meuCargoMaximo,
+      (role) => perfil.dono || Number(role.posicao) < meuCargoMaximo,
     );
-    const indice = geriveis.findIndex((cargo) => cargo.id === id);
+    const indice = geriveis.findIndex((role) => role.id === id);
     const alvo = indice + direcao;
     if (indice < 0 || alvo < 0 || alvo >= geriveis.length) return;
     const ordenados = [...geriveis];
     const [movido] = ordenados.splice(indice, 1);
     if (!movido) return;
     ordenados.splice(alvo, 0, movido);
-    reordenarCargos(ordenados.map((cargo) => cargo.id));
+    reordenarCargos(ordenados.map((role) => role.id));
   };
 
   return (
@@ -603,7 +603,7 @@ export function GerenciadorDeCargos({ aberto, aoFechar }: Props) {
                 setCriando(true);
                 useCargos.getState().selecionar(null);
               }}
-              aoMover={mover}
+              aoMover={move}
             />
             {criando || selecionado ? (
               <EditorDeCargo
@@ -613,7 +613,7 @@ export function GerenciadorDeCargos({ aberto, aoFechar }: Props) {
                 perfil={perfil}
                 meuCargoMaximo={meuCargoMaximo}
                 salvando={salvando}
-                aoSalvar={salvar}
+                aoSalvar={save}
                 aoApagar={() => {
                   if (selecionado) removerCargo(selecionado.id);
                 }}

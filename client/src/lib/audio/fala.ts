@@ -26,14 +26,14 @@ export function quemEstaFalando(
   idsRemotos: readonly string[],
   microfoneAberto: boolean,
 ): Set<string> {
-  const agora = performance.now();
-  const falando = new Set<string>();
+  const now = performance.now();
+  const speaking = new Set<string>();
 
-  const avaliar = (id: string, nivel: number) => {
-    if (nivel >= AUDIO.limiarDeFala) ultimoSom.set(id, agora);
+  const avaliar = (id: string, level: number) => {
+    if (level >= AUDIO.limiarDeFala) ultimoSom.set(id, now);
     const desde = ultimoSom.get(id);
-    if (desde !== undefined && agora - desde < AUDIO.esperaDaFala)
-      falando.add(id);
+    if (desde !== undefined && now - desde < AUDIO.esperaDaFala)
+      speaking.add(id);
   };
 
   // With the microphone closed there is nothing to announce, no remains from before. And the
@@ -50,7 +50,7 @@ export function quemEstaFalando(
   for (const id of ultimoSom.keys())
     if (id !== EU && !idsRemotos.includes(id)) ultimoSom.delete(id);
 
-  return falando;
+  return speaking;
 }
 
 export function esquecerQuemFalava(): void {

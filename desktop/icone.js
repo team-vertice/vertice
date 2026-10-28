@@ -61,19 +61,19 @@ function dentroDoQuadrado(x, y) {
  * BGRA bitmap of side `tamanho`, premultiplied alpha (as Chromium and
  * nativeImage expect). `fundo` puts the dark square behind the symbol.
  */
-export function desenharIcone(tamanho, { fundo = false } = {}) {
-  const bitmap = Buffer.alloc(tamanho * tamanho * 4);
+export function desenharIcone(size, { fundo = false } = {}) {
+  const bitmap = Buffer.alloc(size * size * 4);
   // With a background, the symbol shrinks and centers inside the square.
   const lado = fundo ? SIMBOLO_NO_FUNDO : 1;
   const margem = (1 - lado) / 2;
-  for (let py = 0; py < tamanho; py++) {
-    for (let px = 0; px < tamanho; px++) {
+  for (let py = 0; py < size; py++) {
+    for (let px = 0; px < size; px++) {
       let simbolo = 0;
       let quadrado = 0;
       for (let sy = 0; sy < AMOSTRAS; sy++)
         for (let sx = 0; sx < AMOSTRAS; sx++) {
-          const u = (px + (sx + 0.5) / AMOSTRAS) / tamanho;
-          const v = (py + (sy + 0.5) / AMOSTRAS) / tamanho;
+          const u = (px + (sx + 0.5) / AMOSTRAS) / size;
+          const v = (py + (sy + 0.5) / AMOSTRAS) / size;
           if (fundo && dentroDoQuadrado(u, v)) quadrado++;
           if (dentroDoSimbolo(((u - margem) / lado) * CAIXA, ((v - margem) / lado) * CAIXA)) simbolo++;
         }
@@ -83,7 +83,7 @@ export function desenharIcone(tamanho, { fundo = false } = {}) {
       // Symbol over the background ("over" operation, already premultiplied).
       const alfa = aSimbolo + aFundo * (1 - aSimbolo);
       const canal = (c) => Math.round(LIMAO[c] * aSimbolo + FUNDO[c] * aFundo * (1 - aSimbolo));
-      const i = (py * tamanho + px) * 4;
+      const i = (py * size + px) * 4;
       bitmap[i] = canal("b");
       bitmap[i + 1] = canal("g");
       bitmap[i + 2] = canal("r");

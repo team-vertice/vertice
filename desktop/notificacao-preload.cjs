@@ -3,8 +3,8 @@
 const { contextBridge, ipcRenderer } = require("electron");
 
 contextBridge.exposeInMainWorld("notificacao", {
-  aoDados: (ouvinte) => {
-    ipcRenderer.on("notificacao:dados", (_evento, dados) => ouvinte(dados));
+  aoDados: (listener) => {
+    ipcRenderer.on("notificacao:dados", (_evento, data) => listener(data));
   },
   clicar: () => ipcRenderer.send("notificacao:clicar"),
   fechar: () => ipcRenderer.send("notificacao:fechar"),

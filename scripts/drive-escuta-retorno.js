@@ -49,7 +49,7 @@
   const espectro = new Float32Array(an.frequencyBinCount);
   const espectroReferencia = new Float32Array(referencia.frequencyBinCount);
   const porBin = analise.sampleRate / an.fftSize;
-  const nivel = (hz) => {
+  const level = (hz) => {
     const c = Math.round(hz / porBin);
     let m = -Infinity;
     for (let i = c - 2; i <= c + 2; i += 1) m = Math.max(m, espectro[i]);
@@ -69,9 +69,9 @@
     await wait(80);
     an.getFloatFrequencyData(espectro);
     referencia.getFloatFrequencyData(espectroReferencia);
-    vozDoOutro = Math.max(vozDoOutro, nivel(660));
+    vozDoOutro = Math.max(vozDoOutro, level(660));
     vozNaSaida = Math.max(vozNaSaida, nivelReferencia(660));
-    outroApp = Math.max(outroApp, nivel(440));
+    outroApp = Math.max(outroApp, level(440));
   }
   r.vozDoOutro_dB = Number(vozDoOutro.toFixed(1));
   r.vozNaSaida_dB = Number(vozNaSaida.toFixed(1));

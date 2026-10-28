@@ -58,13 +58,13 @@ export async function criarBots({
 
   // The bot's login cannot repeat a person's login (nor their display name):
   // `@nome` in chat must point to just one.
-  const usuarioDeConta = async (usuario) => {
+  const usuarioDeConta = async (user) => {
     if (!contas) return false;
     const perfis = await contas.perfisDasContas();
     return perfis.some(
       (perfil) =>
-        String(perfil.usuario).toLowerCase() === usuario ||
-        String(perfil.exibicao ?? "").toLowerCase() === usuario,
+        String(perfil.usuario).toLowerCase() === user ||
+        String(perfil.exibicao ?? "").toLowerCase() === user,
     );
   };
 
@@ -75,8 +75,8 @@ export async function criarBots({
     resolverSala,
     agora,
     eventos: {
-      info: (origem, mensagem, dados) => registro.info?.(origem, mensagem, dados),
-      aviso: (origem, mensagem, dados) => registro.aviso?.(origem, mensagem, dados),
+      info: (origem, message, data) => registro.info?.(origem, message, data),
+      aviso: (origem, message, data) => registro.aviso?.(origem, message, data),
     },
   });
 
@@ -127,13 +127,13 @@ export async function criarBots({
     async comandosDaSala(codigo) {
       const code = String(codigo ?? "").toUpperCase().slice(0, 8);
       if (!code) return [];
-      const saida = [];
+      const output = [];
       for (const bot of await repositorio.ativos()) {
         const canal = canalParaFalar(bot, code);
         if (!canal) continue;
         const comandos = gateway.comandosDe(bot.id);
         if (!comandos.length) continue;
-        saida.push({
+        output.push({
           id: bot.id,
           usuario: bot.usuario,
           exibicao: bot.exibicao,
@@ -142,7 +142,7 @@ export async function criarBots({
           comandos,
         });
       }
-      return saida;
+      return output;
     },
 
     /**
@@ -153,14 +153,14 @@ export async function criarBots({
     /**
  * Click on a bot button: deliver `interaction.created` to it.
  */
-    acionar: (botId, dados) => gateway.acionar(botId, dados),
+    acionar: (botId, data) => gateway.acionar(botId, data),
 
     /** A new text room: whoever has the wildcard starts listening to it. */
     aoSalaCriada: (codigo, tipo) => gateway.aoSalaCriada(codigo, tipo),
 
     /** The bot's virtual socket inside the room (for the signaling relay). */
     socketDe: (memberId) => gateway.socketDe(memberId),
-    porUsuario: (usuario) => repositorio.porUsuario(usuario),
+    porUsuario: (user) => repositorio.porUsuario(user),
 
     async encerrar() {
       gateway.encerrar();

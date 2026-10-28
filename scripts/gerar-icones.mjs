@@ -12,15 +12,15 @@ import { desenharIcone } from "../desktop/icone.js";
 const raiz = dirname(dirname(fileURLToPath(import.meta.url)));
 const TAMANHOS = [16, 24, 32, 48, 64, 128, 256, 512];
 
-const png = (tamanho) =>
+const png = (size) =>
   nativeImage
-    .createFromBitmap(desenharIcone(tamanho, { fundo: true }), { width: tamanho, height: tamanho })
+    .createFromBitmap(desenharIcone(size, { fundo: true }), { width: size, height: size })
     .toPNG();
 
 app.whenReady().then(() => {
   const pasta = join(raiz, "build", "icons");
   mkdirSync(pasta, { recursive: true });
-  for (const tamanho of TAMANHOS) writeFileSync(join(pasta, `${tamanho}x${tamanho}.png`), png(tamanho));
+  for (const size of TAMANHOS) writeFileSync(join(pasta, `${size}x${size}.png`), png(size));
   writeFileSync(join(raiz, "build", "icon.png"), png(512));
   console.log(`ícones salvos em ${pasta} e build/icon.png`);
   app.exit(0);

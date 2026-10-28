@@ -4,18 +4,18 @@
 (async () => {
   const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
   const campo = document.querySelector("#endereco");
-  const erro = document.querySelector("#erro");
+  const error = document.querySelector("#erro");
   const conectar = document.querySelector("#conectar");
 
   // Each attempt talks to the network and disables the button meanwhile;
   // clicking on top of it would do nothing.
-  const tentar = async (valor, tentativas = 100) => {
+  const tentar = async (value, tentativas = 100) => {
     for (let i = 0; i < 40 && conectar.disabled; i += 1) await wait(250);
-    erro.textContent = "";
-    campo.value = valor;
+    error.textContent = "";
+    campo.value = value;
     conectar.click();
     for (let i = 0; i < tentativas; i += 1) {
-      if (erro.textContent) return erro.textContent;
+      if (error.textContent) return error.textContent;
       await wait(250);
     }
     return "";

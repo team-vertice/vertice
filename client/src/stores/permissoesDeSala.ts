@@ -89,10 +89,10 @@ export const usePermissoesDeSala = create<EstadoDasPermissoes>((set) => ({
   abrir: (alvo) => set({ alvo, catalogo: PERMISSOES_DE_SALA, ...VAZIO, carregando: true }),
   fechar: () => set({ alvo: null, ...VAZIO }),
   aplicar: ({ alvo, permanente, herdaGrupo, grupo, permissoes, catalogo, cargos, membros }) =>
-    set((estado) => {
+    set((state) => {
       // Response from another target (screen switched or closed) does not overwrite anything.
-      if (!estado.alvo || estado.alvo.tipo !== alvo.tipo || estado.alvo.id !== alvo.id)
-        return estado;
+      if (!state.alvo || state.alvo.tipo !== alvo.tipo || state.alvo.id !== alvo.id)
+        return state;
       return {
         permanente: Boolean(permanente),
         herdaGrupo: Boolean(herdaGrupo),
@@ -101,20 +101,20 @@ export const usePermissoesDeSala = create<EstadoDasPermissoes>((set) => ({
         salvando: false,
         erro: null,
         permissoes: permissoes ?? {},
-        catalogo: catalogo?.length ? catalogo : estado.catalogo,
+        catalogo: catalogo?.length ? catalogo : state.catalogo,
         cargos,
         membros,
       };
     }),
   definirSalvando: (salvando) => set({ salvando }),
-  definirErro: (erro) => set({ erro, carregando: false, salvando: false }),
+  definirErro: (error) => set({ erro: error, carregando: false, salvando: false }),
 }));
 
 /**
  * Target raw exception: "allow" | "deny" | undefined (inherits).
  */
 export const valorDaExcecao = (
-  permissoes: PermissoesDaSala,
+  permissions: PermissoesDaSala,
   alvo: string,
-  chave: PermissaoDeSala,
-): ValorDePermissao | undefined => permissoes?.[alvo]?.[chave];
+  key: PermissaoDeSala,
+): ValorDePermissao | undefined => permissions?.[alvo]?.[key];

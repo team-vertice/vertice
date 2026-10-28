@@ -16,10 +16,10 @@ vi.mock("@/lib/chat/cliente", () => ({
  * A false child window: own document, listeners and close().
  */
 function janelaFalsa() {
-  const documento = document.implementation.createHTMLDocument("filha");
+  const doc = document.implementation.createHTMLDocument("filha");
   const ouvintes = new Map<string, () => void>();
   return {
-    document: documento,
+    document: doc,
     closed: false,
     close: vi.fn(function (this: { closed: boolean }) {
       this.closed = true;
@@ -42,13 +42,13 @@ describe("janela do chat destacado", () => {
   afterEach(() => vi.restoreAllMocks());
 
   it("abre uma janela própria e desenha o chat nela, com os estilos do app", () => {
-    const estilo = document.head.appendChild(document.createElement("style"));
-    estilo.textContent = ".x{}";
+    const style = document.head.appendChild(document.createElement("style"));
+    style.textContent = ".x{}";
     render(<JanelaDoChat />);
     expect(window.open).toHaveBeenCalledWith("", "vertice-chat", expect.any(String));
     expect(filha.document.querySelector('[data-testid="gaveta-do-chat"]')).toBeTruthy();
     expect(filha.document.head.querySelector("style")?.textContent).toBe(".x{}");
-    estilo.remove();
+    style.remove();
   });
 
   it("fechar a janela devolve o chat para dentro do app", () => {

@@ -12,12 +12,12 @@ const STATUS = {
   limite: 429,
 };
 
-const json = (resposta, status, corpo) => {
+const json = (resposta, status, body) => {
   resposta.writeHead(status, {
     "Content-Type": "application/json; charset=utf-8",
     "Cache-Control": "no-store",
   });
-  resposta.end(JSON.stringify(corpo));
+  resposta.end(JSON.stringify(body));
 };
 
 async function lerJson(pedido, limite = 32 * 1024) {
@@ -76,10 +76,10 @@ export function criarRotasDeBots({ bots, salas = () => [] }) {
         json(resposta, 200, {
           bots: await bots.servico.listar(),
           salas: salas()
-            .map((sala) => ({
-              code: sala.code,
-              name: sala.name,
-              tipo: sala.tipo ?? "voz",
+            .map((room) => ({
+              code: room.code,
+              name: room.name,
+              tipo: room.tipo ?? "voz",
             }))
             .sort((a, b) => a.name.localeCompare(b.name, "pt-BR")),
         });
@@ -92,19 +92,19 @@ export function criarRotasDeBots({ bots, salas = () => [] }) {
         return true;
       }
 
-      const um = /^\/api\/bots\/([\w-]+)$/.exec(pathname);
+      const one = /^\/api\/bots\/([\w-]+)$/.exec(pathname);
       const acao =
         /^\/api\/bots\/([\w-]+)\/(token|desativar|ativar|webhook)$/.exec(pathname);
 
-      if (um && pedido.method === "PATCH") {
+      if (one && pedido.method === "PATCH") {
         json(resposta, 200, {
-          bot: await bots.servico.atualizar(um[1], await lerJson(pedido)),
+          bot: await bots.servico.atualizar(one[1], await lerJson(pedido)),
         });
         return true;
       }
 
-      if (um && pedido.method === "DELETE") {
-        await bots.servico.remover(um[1]);
+      if (one && pedido.method === "DELETE") {
+        await bots.servico.remover(one[1]);
         resposta.writeHead(204);
         resposta.end();
         return true;
@@ -121,9 +121,9 @@ export function criarRotasDeBots({ bots, salas = () => [] }) {
           return true;
         }
         if (qual === "desativar" && pedido.method === "POST") {
-          const corpo = await lerJson(pedido);
+          const body = await lerJson(pedido);
           json(resposta, 200, {
-            bot: await bots.servico.desativar(id, corpo?.desativado !== false),
+            bot: await bots.servico.desativar(id, body?.desativado !== false),
           });
           return true;
         }

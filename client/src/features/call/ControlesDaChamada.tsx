@@ -38,10 +38,10 @@ export function ControlesDaChamada({
   const { t } = useTranslation();
   const { mudo, surdo } = useAudio();
   const { situacao, sala } = useChamada();
-  const compartilhando = useTransmissao((estado) => estado.compartilhando);
+  const sharing = useTransmissao((state) => state.compartilhando);
 
   const alternarTela = async () => {
-    if (compartilhando) return pararTransmissao();
+    if (sharing) return pararTransmissao();
     // In the browser, the selector is that of Chrome itself; on the desktop we open ours.
     if (await abrirSeletorDeTela()) await iniciarTransmissao();
   };
@@ -75,8 +75,8 @@ export function ControlesDaChamada({
             aria-label={t("call.controls.soundEffects")}
             aria-expanded={efeitosAbertos}
             data-testid="botao-efeitos"
-            onClick={(evento) =>
-              aoAlternarEfeitos(evento.currentTarget.getBoundingClientRect())
+            onClick={(event) =>
+              aoAlternarEfeitos(event.currentTarget.getBoundingClientRect())
             }
           >
             <GiMusicalNotes size="18px" />
@@ -126,8 +126,8 @@ export function ControlesDaChamada({
             aria-label={t("call.controls.audioSettings")}
             aria-expanded={ajustesAbertos}
             data-testid="botao-ajustes-de-audio"
-            onClick={(evento) =>
-              aoAlternarAjustes(evento.currentTarget.getBoundingClientRect())
+            onClick={(event) =>
+              aoAlternarAjustes(event.currentTarget.getBoundingClientRect())
             }
             style={{ height: "15px", width: "15px" }}
           >
@@ -136,18 +136,18 @@ export function ControlesDaChamada({
         </div>
 
         <button
-          className={`control-button round screen-button ${compartilhando ? "active" : ""}`}
+          className={`control-button round screen-button ${sharing ? "active" : ""}`}
           title={
-            compartilhando
+            sharing
               ? t("call.controls.stopSharing")
               : t("call.controls.shareScreen")
           }
           aria-label={
-            compartilhando
+            sharing
               ? t("call.controls.stopSharing")
               : t("call.controls.shareScreen")
           }
-          aria-pressed={compartilhando}
+          aria-pressed={sharing}
           disabled={!sala}
           data-testid="botao-tela"
           onClick={() => void alternarTela()}
@@ -163,7 +163,7 @@ export function ControlesDaChamada({
                 rx="2"
               />
               <path className="glyph" d="M8.5 20.5h7M12 16.5v4" />
-              {compartilhando ? (
+              {sharing ? (
                 <path className="glyph" d="M9.5 8.5h5v5h-5z" />
               ) : (
                 <path className="glyph" d="M12 12.5V7.8m0 0-2 2m2-2 2 2" />

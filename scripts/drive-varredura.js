@@ -22,8 +22,8 @@
 
   const telas = [];
   const vivo = () => Boolean(document.querySelector(".app-shell, .modal-backdrop"));
-  const registrar = (nome, presente) =>
-    telas.push({ tela: nome, abriu: Boolean(presente), appVivo: vivo() });
+  const registrar = (name, presente) =>
+    telas.push({ tela: name, abriu: Boolean(presente), appVivo: vivo() });
 
   // 1. Entry
   registrar("entrada", ui.existe("modal-entrada"));

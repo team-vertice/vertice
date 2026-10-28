@@ -23,13 +23,13 @@ export const abrirJanelaEm = (ponto: { x: number; y: number } | null) => {
 export function JanelaDoChat() {
   const { t } = useTranslation();
   const [alvo, setAlvo] = useState<HTMLElement | null>(null);
-  const janela = useRef<Window | null>(null);
-  const destacado = useChat((estado) => estado.destacado);
+  const appWindow = useRef<Window | null>(null);
+  const destacado = useChat((state) => state.destacado);
 
   // Collapse (via the "back" button or by leaving the room) closes the window here
   // even, without depending on who assembled this component.
   useEffect(() => {
-    if (!destacado && janela.current && !janela.current.closed) janela.current.close();
+    if (!destacado && appWindow.current && !appWindow.current.closed) appWindow.current.close();
   }, [destacado]);
 
   useEffect(() => {
@@ -46,21 +46,21 @@ export function JanelaDoChat() {
       return;
     }
 
-    janela.current = filha;
-    const documento = filha.document;
-    documento.title = t("chat.drawer.windowTitle");
+    appWindow.current = filha;
+    const doc = filha.document;
+    doc.title = t("chat.drawer.windowTitle");
     // The app's styles go with it. `href` is already absolute, so the page in
     // white finds the same files.
-    documento.head.replaceChildren(
+    doc.head.replaceChildren(
       ...[...document.querySelectorAll('link[rel="stylesheet"], style')].map((original) => {
         const copia = original.cloneNode(true) as HTMLElement;
         if (original instanceof HTMLLinkElement) (copia as HTMLLinkElement).href = original.href;
         return copia;
       }),
     );
-    documento.body.className = "chat-janela";
-    const raiz = documento.createElement("div");
-    documento.body.replaceChildren(raiz);
+    doc.body.className = "chat-janela";
+    const raiz = doc.createElement("div");
+    doc.body.replaceChildren(raiz);
     setAlvo(raiz);
     filha.focus();
 
@@ -70,7 +70,7 @@ export function JanelaDoChat() {
     return () => {
       filha.removeEventListener("pagehide", aoFechar);
       setAlvo(null);
-      janela.current = null;
+      appWindow.current = null;
       if (!filha.closed) filha.close();
     };
   }, []);

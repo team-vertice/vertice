@@ -78,31 +78,31 @@ export async function criarChat({
     maxBytes: maxMb * 1024 * 1024,
   });
 
-  const falhou = (erro) => console.error("[chat]", erro);
+  const failed = (error) => console.error("[chat]", error);
   await servico.limparOrfas();
   await servico.limpar();
-  const faxina = dias ? setInterval(() => servico.limpar().catch(falhou), UMA_HORA) : null;
+  const faxina = dias ? setInterval(() => servico.limpar().catch(failed), UMA_HORA) : null;
   faxina?.unref();
 
   return {
     /** Trata uma mensagem `chat:*` do WebSocket. */
-    async aoMensagem(socket, mensagem) {
+    async aoMensagem(socket, message) {
       try {
-        if (mensagem.type === "chat:historico")
+        if (message.type === "chat:historico")
           await servico.historico(
             socket,
-            mensagem.antesDe,
-            typeof mensagem.sala === "string" ? mensagem.sala.toUpperCase().slice(0, 8) : undefined,
+            message.antesDe,
+            typeof message.sala === "string" ? message.sala.toUpperCase().slice(0, 8) : undefined,
           );
-        else if (mensagem.type === "chat:espiar") await servico.espiar(socket, mensagem.sala);
-        else if (mensagem.type === "chat:parar-de-espiar") servico.pararDeEspiar(socket);
-        else if (mensagem.type === "chat:enviar")
-          await servico.enviarTexto(socket, mensagem.texto, mensagem.idLocal);
-        else if (mensagem.type === "chat:fixar")
-          await servico.fixar(socket, mensagem.id, Boolean(mensagem.fixar));
-        else if (mensagem.type === "chat:apagar") await servico.excluir(socket, mensagem.id);
+        else if (message.type === "chat:espiar") await servico.espiar(socket, message.sala);
+        else if (message.type === "chat:parar-de-espiar") servico.pararDeEspiar(socket);
+        else if (message.type === "chat:enviar")
+          await servico.enviarTexto(socket, message.texto, message.idLocal);
+        else if (message.type === "chat:fixar")
+          await servico.fixar(socket, message.id, Boolean(message.fixar));
+        else if (message.type === "chat:apagar") await servico.excluir(socket, message.id);
       } catch (erro) {
-        falhou(erro);
+        failed(erro);
         salas.enviar(socket, { type: "chat:erro", message: "O chat falhou; tente de novo." });
       }
     },
@@ -112,7 +112,7 @@ export async function criarChat({
       try {
         return await rotas(pedido, resposta);
       } catch (erro) {
-        falhou(erro);
+        failed(erro);
         if (!resposta.headersSent) resposta.writeHead(500).end();
         else resposta.destroy();
         return true;
@@ -128,8 +128,8 @@ export async function criarChat({
     // socket virtual com `name` e `conta` sintética; nada aqui sabe disso.
     observar: (socket, codigos) => servico.observar(socket, codigos),
     pararDeObservar: (socket) => servico.pararDeObservar(socket),
-    enviarTextoEm: (socket, codigo, texto) =>
-      servico.enviarTextoEm(socket, codigo, texto),
+    enviarTextoEm: (socket, codigo, text) =>
+      servico.enviarTextoEm(socket, codigo, text),
     historicoDe: (socket, codigo, opcoes) =>
       servico.historicoDe(socket, codigo, opcoes),
     apagarEm: (socket, codigo, id) => servico.apagarEm(socket, codigo, id),
@@ -141,10 +141,10 @@ export async function criarChat({
      * Devolve `{ mensagem }` ou `{ erro, status }`.
      */
     async enviarArquivoEm(socket, codigo, { fluxo, nome, mime, tipo = "arquivo" }) {
-      const sala = String(codigo ?? "").toUpperCase().slice(0, 8);
-      if (!sala || !salas.salasExistentes().includes(sala))
+      const room = String(codigo ?? "").toUpperCase().slice(0, 8);
+      if (!room || !salas.salasExistentes().includes(room))
         return { erro: "Sala não encontrada.", status: 404 };
-      if (!servico.podeConversarEm(socket, sala))
+      if (!servico.podeConversarEm(socket, room))
         return { erro: "O bot não pode enviar arquivos nesta sala.", status: 403 };
       let gravado;
       try {
@@ -155,7 +155,7 @@ export async function criarChat({
         throw erro;
       }
       const nomeLimpo = nomeSeguro(nome || "arquivo");
-      const mensagem = await servico.publicarArquivoEm(socket, sala, {
+      const message = await servico.publicarArquivoEm(socket, room, {
         arquivoId: gravado.id,
         nome: nomeLimpo,
         mime: tipoDoArquivo(mime, nomeLimpo),
@@ -163,11 +163,11 @@ export async function criarChat({
         tipo: tipo === "voz" ? "voz" : "arquivo",
       });
       // Permissão tirada no meio do envio: o arquivo não fica órfão nem vaza.
-      if (!mensagem) {
+      if (!message) {
         await armazenamento.apagar(gravado.id);
         return { erro: "O bot não pode enviar arquivos nesta sala.", status: 403 };
       }
-      return { mensagem };
+      return { mensagem: message };
     },
 
     /**
@@ -179,7 +179,7 @@ export async function criarChat({
     /** O socket fechou: some da lista de quem lê de fora. */
     aoDesconectar: (socket) => servico.aoDesconectar(socket),
 
-    aoSalaRemovida: (codigo) => servico.aoSalaRemovida(codigo).catch(falhou),
+    aoSalaRemovida: (codigo) => servico.aoSalaRemovida(codigo).catch(failed),
 
     limpar: () => servico.limpar(),
     limparOrfas: () => servico.limparOrfas(),

@@ -12,13 +12,13 @@ const scrypt = promisify(scryptCallback);
 const TAMANHO_DA_CHAVE = 64;
 const TAMANHO_DO_SAL = 16;
 
-export async function criarHash(senha) {
+export async function criarHash(password) {
   const sal = randomBytes(TAMANHO_DO_SAL);
-  const chave = await scrypt(String(senha), sal, TAMANHO_DA_CHAVE);
-  return { sal: sal.toString("hex"), hash: chave.toString("hex") };
+  const key = await scrypt(String(password), sal, TAMANHO_DA_CHAVE);
+  return { sal: sal.toString("hex"), hash: key.toString("hex") };
 }
 
-export async function conferirHash(senha, salHex, hashHex) {
+export async function conferirHash(password, salHex, hashHex) {
   if (!salHex || !hashHex) return false;
   let esperado;
   try {
@@ -28,8 +28,8 @@ export async function conferirHash(senha, salHex, hashHex) {
   }
   if (esperado.length !== TAMANHO_DA_CHAVE) return false;
   const sal = Buffer.from(String(salHex), "hex");
-  const chave = await scrypt(String(senha ?? ""), sal, TAMANHO_DA_CHAVE);
-  return timingSafeEqual(chave, esperado);
+  const key = await scrypt(String(password ?? ""), sal, TAMANHO_DA_CHAVE);
+  return timingSafeEqual(key, esperado);
 }
 
 /**

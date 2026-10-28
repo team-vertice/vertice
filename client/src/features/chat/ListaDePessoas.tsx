@@ -9,12 +9,12 @@ import type { PessoaDoCanal } from "@/types/signaling";
 
 function Pessoa({ code, pessoa }: { code: string; pessoa: PessoaDoCanal }) {
   const { t } = useTranslation();
-  const estado = pessoa.online
+  const state = pessoa.online
     ? t("chat.people.online")
     : t("chat.people.offline");
   // The nickname is the name that appears in the chat (and what is typed after the `@`). THE
   // login is on the side, small, when it is different.
-  const nome = pessoa.exibicao ?? pessoa.usuario;
+  const name = pessoa.exibicao ?? pessoa.usuario;
   return (
     <li
       className="people-row"
@@ -22,10 +22,10 @@ function Pessoa({ code, pessoa }: { code: string; pessoa: PessoaDoCanal }) {
       data-testid={`pessoa-${code}-${pessoa.usuario}`}
     >
       <span className="people-avatar" aria-hidden="true">
-        {iniciais(nome)}
+        {iniciais(name)}
       </span>
       <span className="people-name">
-        {nome}
+        {name}
         {pessoa.exibicao && pessoa.exibicao !== pessoa.usuario && (
           <small className="people-login">@{pessoa.usuario}</small>
         )}
@@ -46,7 +46,7 @@ function Pessoa({ code, pessoa }: { code: string; pessoa: PessoaDoCanal }) {
       </span>
       <span className="people-state" data-online={pessoa.online}>
         <i className="people-dot" aria-hidden="true" />
-        {estado}
+        {state}
       </span>
     </li>
   );
@@ -68,11 +68,11 @@ function Grupo({
         {titulo} · {pessoas.length}
       </h4>
       <ul className="people-list">
-        {pessoas.map((pessoa) => (
+        {pessoas.map((person) => (
           <Pessoa
-            key={`${pessoa.visitante ? "v" : "c"}:${pessoa.usuario}`}
+            key={`${person.visitante ? "v" : "c"}:${person.usuario}`}
             code={code}
-            pessoa={pessoa}
+            pessoa={person}
           />
         ))}
       </ul>
@@ -87,24 +87,24 @@ function Grupo({
  */
 export function ListaDePessoas({ code }: { code: string }) {
   const { t } = useTranslation();
-  const pessoas = usePessoas((estado) => estado.listas[code]);
-  const carregando = usePessoas((estado) => estado.carregando[code]);
-  const erro = usePessoas((estado) => estado.erro[code]);
+  const people = usePessoas((state) => state.listas[code]);
+  const carregando = usePessoas((state) => state.carregando[code]);
+  const error = usePessoas((state) => state.erro[code]);
 
   useEffect(() => pedirPessoas(code), [code]);
 
-  const lista = pessoas ?? [];
-  const online = lista.filter((pessoa) => pessoa.online);
-  const offline = lista.filter((pessoa) => !pessoa.online);
+  const list = people ?? [];
+  const online = list.filter((person) => person.online);
+  const offline = list.filter((person) => !person.online);
 
   return (
     <div className="people" data-testid={`pessoas-${code}`}>
-      {erro && (
+      {error && (
         <p className="chat-notice" role="status">
-          {erro}
+          {error}
         </p>
       )}
-      {!lista.length && (
+      {!list.length && (
         <p className="people-empty" role="status">
           {carregando
             ? t("chat.people.loading")
@@ -121,6 +121,6 @@ export function ListaDePessoas({ code }: { code: string }) {
  * Counting to the balloon: who is online now.
  */
 export function useOnlineNoCanal(code: string | null): number {
-  const pessoas = usePessoas((estado) => (code ? estado.listas[code] : undefined));
-  return quantasOnline(pessoas);
+  const people = usePessoas((state) => (code ? state.listas[code] : undefined));
+  return quantasOnline(people);
 }

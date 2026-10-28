@@ -179,7 +179,7 @@ try {
   })();
   check(
     "a lista mostra que a sala pede senha, sem revelar a senha",
-    listaComCofre?.rooms.some((sala) => sala.code === "COFRE" && sala.protegida) &&
+    listaComCofre?.rooms.some((room) => room.code === "COFRE" && room.protegida) &&
       !JSON.stringify(listaComCofre).includes("segredo"),
   );
 
@@ -216,7 +216,7 @@ try {
   check("eco responde antes do login", ecoAntesDoNome?.t === 1234);
   check(
     "e não manda erro para quem ainda não entrou",
-    !recemChegado.inbox.some((mensagem) => mensagem.type === "error"),
+    !recemChegado.inbox.some((message) => message.type === "error"),
   );
   recemChegado.close();
 
@@ -237,7 +237,7 @@ try {
   await wait(150);
   check(
     "chat não vaza para outra sala",
-    !vizinho.inbox.some((mensagem) => mensagem.type === "chat:mensagem"),
+    !vizinho.inbox.some((message) => message.type === "chat:mensagem"),
   );
   // O WebSocket agora só aceita mensagens pequenas; arquivo vai por HTTP.
   const fechou = new Promise((resolve) => vizinho.socket.once("close", (codigo) => resolve(codigo)));

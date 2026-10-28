@@ -34,9 +34,9 @@ const esperar = async (caixa, teste, ms = 5000, oque = "evento") => {
   throw new Error(`não chegou: ${oque}`);
 };
 
-const enviar = (mensagem) => humano.send(JSON.stringify(mensagem));
-const permissao = (code, alvo, chave, valor) =>
-  enviar({ type: "sala:permissao", code, alvo, chave, valor });
+const enviar = (message) => humano.send(JSON.stringify(message));
+const permissao = (code, alvo, key, value) =>
+  enviar({ type: "sala:permissao", code, alvo, chave: key, valor: value });
 
 const doPainel = (caminho, opcoes = {}) =>
   fetch(`http://127.0.0.1:${servidor.painel.porta}${caminho}`, {
@@ -52,18 +52,18 @@ const criarSala = async (code, name, kind, extra = {}) => {
   await esperar(doHumano, (m) => m.type === "room-created" && m.code === code);
 };
 
-const criarBot = async (nome, canais) =>
+const criarBot = async (name, canais) =>
   (
     await doPainel("/api/bots", {
       method: "POST",
       headers: { "Content-Type": "application/json", "X-Vertice-Admin": "1" },
-      body: JSON.stringify({ nome, intents: ["MESSAGES"], ...canais }),
+      body: JSON.stringify({ nome: name, intents: ["MESSAGES"], ...canais }),
     })
   ).json();
 
 /** Conecta um bot no gateway; devolve o socket e a caixa de eventos dele. */
 const conectarBot = async (criado) => {
-  const sessao = (
+  const session = (
     await (
       await fetch(`http://127.0.0.1:${servidor.port}/api/bots/session`, {
         method: "POST",
@@ -75,7 +75,7 @@ const conectarBot = async (criado) => {
   const socket = new WebSocket(`ws://127.0.0.1:${servidor.port}/bots/gateway`);
   socket.on("message", (bruto) => caixa.push(JSON.parse(String(bruto))));
   await new Promise((r) => socket.once("open", r));
-  socket.send(JSON.stringify({ op: 2, d: { sessao, intents: ["MESSAGES"] } }));
+  socket.send(JSON.stringify({ op: 2, d: { sessao: session, intents: ["MESSAGES"] } }));
   await esperar(caixa, (m) => m.t === "ready", 5000, "ready");
   return { socket, caixa };
 };
@@ -114,9 +114,9 @@ before(async () => {
   enviar({ type: "sala:abrir", code: "RADIO" });
   await esperar(doHumano, (m) => m.type === "sala-aberta" && m.code === "RADIO");
 
-  const conexao = await conectarBot(criado);
-  gateway = conexao.socket;
-  doBot.push(...conexao.caixa);
+  const connection = await conectarBot(criado);
+  gateway = connection.socket;
+  doBot.push(...connection.caixa);
   gateway.on("message", (bruto) => doBot.push(JSON.parse(String(bruto))));
 });
 
@@ -130,12 +130,12 @@ after(async () => {
 describe("bot com o acesso do Dono", () => {
   it("ouve o texto de uma sala fechada para @all, sem exceção para ele", async () => {
     enviar({ type: "chat:enviar", texto: "!ping", idLocal: "p1" });
-    const evento = await esperar(
+    const event = await esperar(
       doBot,
       (m) => m.t === "message.created" && m.d.texto === "!ping",
     );
-    assert.equal(evento.d.sala, "RADIO");
-    assert.equal(evento.d.autor, "maicon");
+    assert.equal(event.d.sala, "RADIO");
+    assert.equal(event.d.autor, "maicon");
   });
 
   it("entra na voz da sala fechada", async () => {
@@ -161,11 +161,11 @@ describe("bot com o acesso do Dono", () => {
     await new Promise((r) => setTimeout(r, 300));
 
     enviar({ type: "chat:enviar", texto: "!depois", idLocal: "p2" });
-    const evento = await esperar(
+    const event = await esperar(
       doBot,
       (m) => m.t === "message.created" && m.d.texto === "!depois",
     );
-    assert.equal(evento.d.sala, "RADIO");
+    assert.equal(event.d.sala, "RADIO");
     assert.equal(
       doBot.some((m) => m.t === "voice.left" && m.d.code === "COFRE"),
       false,
@@ -175,11 +175,11 @@ describe("bot com o acesso do Dono", () => {
 });
 
 describe("quem limita é o token (a lista do painel)", () => {
-  const editar = (id, corpo) =>
+  const editar = (id, body) =>
     doPainel(`/api/bots/${id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json", "X-Vertice-Admin": "1" },
-      body: JSON.stringify(corpo),
+      body: JSON.stringify(body),
     });
 
   it("outro bot, sem a sala na lista, não ouve nem entra", async () => {
@@ -204,13 +204,13 @@ describe("quem limita é o token (a lista do painel)", () => {
 
     // E o servidor recusa a entrada na voz fora da lista.
     outro.socket.send(JSON.stringify({ op: 4, d: { tipo: "voz.entrar", code: "EQUIPE" } }));
-    const erro = await esperar(
+    const error = await esperar(
       outro.caixa,
       (m) => m.t === "error" && m.d.codigo === "canal",
       5000,
       "recusa por canal",
     );
-    assert.match(erro.d.mensagem, /não pode entrar em EQUIPE/);
+    assert.match(error.d.mensagem, /não pode entrar em EQUIPE/);
     outro.socket.terminate();
   });
 

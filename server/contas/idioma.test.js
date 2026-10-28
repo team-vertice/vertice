@@ -26,19 +26,19 @@ function socket(nome = "socket") {
 }
 
 const ultima = (s, tipo) =>
-  [...s.caixa].reverse().find((mensagem) => mensagem.type === tipo);
+  [...s.caixa].reverse().find((message) => message.type === tipo);
 
-async function enviar(s, mensagem) {
-  const tratou = await modulo.aoMensagem(s, mensagem);
-  assert.equal(tratou, true, `mensagem não tratada: ${mensagem.type}`);
+async function enviar(s, message) {
+  const tratou = await modulo.aoMensagem(s, message);
+  assert.equal(tratou, true, `mensagem não tratada: ${message.type}`);
   return s.caixa.at(-1);
 }
 
-async function registrar(nome) {
-  const s = socket(nome);
+async function registrar(name) {
+  const s = socket(name);
   await enviar(s, {
     type: "register",
-    username: nome,
+    username: name,
     password: "senha-boa-123",
   });
   return { s, auth: ultima(s, "auth") };
@@ -48,7 +48,7 @@ before(async () => {
   pasta = await mkdtemp(join(tmpdir(), "vertice-idioma-"));
   modulo = await criarContas({
     conexoes: {
-      enviar: (s, mensagem) => s.caixa.push(mensagem),
+      enviar: (s, message) => s.caixa.push(message),
       todos: () => sockets.filter((s) => s.name),
       aoDeslogar: () => {},
     },
@@ -89,8 +89,8 @@ describe("idioma da conta", () => {
 
     await enviar(s, { type: "conta:idioma", idioma: "fr" });
 
-    const erro = ultima(s, "conta:erro");
-    assert.match(erro.message, /Idioma inválido/);
-    assert.equal(erro.origem, "conta:idioma");
+    const error = ultima(s, "conta:erro");
+    assert.match(error.message, /Idioma inválido/);
+    assert.equal(error.origem, "conta:idioma");
   });
 });

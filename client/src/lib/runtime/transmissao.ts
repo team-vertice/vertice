@@ -75,7 +75,7 @@ export function criarAcoesDeTransmissao(dependencias: {
         numberOfOutputs: 1,
         outputChannelCount: [2],
       });
-      const destino = contexto.createMediaStreamDestination();
+      const destination = contexto.createMediaStreamDestination();
       const removerOuvinte = ponte.onProcessLoopbackFrame((pcm) => {
         const copia = new Uint8Array(pcm);
         no.port.postMessage(copia, [copia.buffer]);
@@ -84,12 +84,12 @@ export function criarAcoesDeTransmissao(dependencias: {
         no.disconnect();
         return null;
       }
-      no.connect(destino);
+      no.connect(destination);
       estadoDaTransmissao.pararCapturaProcessLoopback = () => {
         removerOuvinte();
         no.disconnect();
       };
-      return destino.stream;
+      return destination.stream;
     } catch (erro) {
       console.warn("Captura WASAPI por processo indisponível:", erro);
       return null;
@@ -109,12 +109,12 @@ export function criarAcoesDeTransmissao(dependencias: {
 
   /** Aguarda a source virtual aparecer na lista de dispositivos do Chromium. */
   async function capturarSomDoSistema(
-    rotulo: string,
+    label: string,
   ): Promise<MediaStream | null> {
     for (let tentativa = 0; tentativa < 16; tentativa += 1) {
       const dispositivos = await navigator.mediaDevices.enumerateDevices();
       const entradas = dispositivos.filter((d) => d.kind === "audioinput");
-      const achado = entradas.find((d) => d.label === rotulo);
+      const achado = entradas.find((d) => d.label === label);
       if (achado)
         return navigator.mediaDevices
           .getUserMedia({
@@ -126,8 +126,8 @@ export function criarAcoesDeTransmissao(dependencias: {
               autoGainControl: false,
             },
           })
-          .catch((erro) => {
-            console.warn("Falha ao capturar o áudio do sistema:", erro);
+          .catch((error) => {
+            console.warn("Falha ao capturar o áudio do sistema:", error);
             return null;
           });
       if (entradas.some((d) => !d.label)) await desbloquearRotulos();
@@ -158,7 +158,7 @@ export function criarAcoesDeTransmissao(dependencias: {
   }
 
   async function iniciarTransmissao(): Promise<void> {
-    const transmissao = useTransmissao.getState();
+    const transmission = useTransmissao.getState();
     const ponte = obterPonte();
     let rotuloDoAudio: string | null = null;
     let fluxoProcessLoopback: MediaStream | null = null;
@@ -168,12 +168,12 @@ export function criarAcoesDeTransmissao(dependencias: {
     estadoDaTransmissao.capturaExcluiProprio = false;
 
     if (ponte) {
-      if (noWindows() && transmissao.comAudio)
+      if (noWindows() && transmission.comAudio)
         fluxoProcessLoopback = await criarFluxoProcessLoopback(ponte);
       const preparo = await ponte.prepareCapture({
-        sourceId: transmissao.fonteEscolhida ?? "",
-        withSystemAudio: transmissao.comAudio,
-        outputId: transmissao.comAudio ? transmissao.saidaEscolhida : null,
+        sourceId: transmission.fonteEscolhida ?? "",
+        withSystemAudio: transmission.comAudio,
+        outputId: transmission.comAudio ? transmission.saidaEscolhida : null,
       });
       erroDoAudioSistema = preparo.error ?? null;
       rotuloDoAudio = preparo.audioLabel ?? null;
@@ -192,7 +192,7 @@ export function criarAcoesDeTransmissao(dependencias: {
       }
       if (
         noWindows() &&
-        transmissao.comAudio &&
+        transmission.comAudio &&
         !modoProcessLoopback &&
         !modoLoopbackComCancelamento
       )
@@ -210,14 +210,14 @@ export function criarAcoesDeTransmissao(dependencias: {
         limite,
         navigator.mediaDevices.getDisplayMedia({
           video: ponte
-            ? restricoesDeVideo(transmissao.qualidade)
+            ? restricoesDeVideo(transmission.qualidade)
             : {
-                ...restricoesDeVideo(transmissao.qualidade),
+                ...restricoesDeVideo(transmission.qualidade),
                 displaySurface: "monitor",
               },
           // Windows captures the loopback along with the video; on Linux, the source is separate.
           audio: ponte
-            ? noWindows() && transmissao.comAudio && modoLoopbackComCancelamento
+            ? noWindows() && transmission.comAudio && modoLoopbackComCancelamento
             : ({ systemAudio: "include" } as MediaTrackConstraints),
         } as DisplayMediaStreamOptions),
       ]);
@@ -225,13 +225,13 @@ export function criarAcoesDeTransmissao(dependencias: {
       estadoDaTransmissao.pararCapturaProcessLoopback?.();
       estadoDaTransmissao.pararCapturaProcessLoopback = null;
       if (ponte) await ponte.releaseCapture();
-      const falha = erro as Error & { name?: string };
-      console.error("Falha ao iniciar o compartilhamento:", falha);
+      const failure = erro as Error & { name?: string };
+      console.error("Falha ao iniciar o compartilhamento:", failure);
       dependencias.avisar(
-        falha.name === "NotAllowedError"
+        failure.name === "NotAllowedError"
           ? i18n.t("runtime.shareCancelled")
           : i18n.t("runtime.captureFailed", {
-              motivo: falha.message ?? falha.name,
+              motivo: failure.message ?? failure.name,
             }),
       );
       return;
@@ -283,7 +283,7 @@ export function criarAcoesDeTransmissao(dependencias: {
     await dependencias.atualizarTracks();
     dependencias.anunciarPresenca();
 
-    if (!transmissao.comAudio)
+    if (!transmission.comAudio)
       dependencias.avisar(i18n.t("runtime.sharedNoSystemAudio"));
     else if (estadoDaTransmissao.som?.getAudioTracks().length)
       dependencias.avisar(

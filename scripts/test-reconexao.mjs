@@ -6,8 +6,8 @@ const raiz = dirname(dirname(fileURLToPath(import.meta.url)));
 const porta = "8270";
 const env = { ...process.env };
 delete env.ELECTRON_RUN_AS_NODE;
-const cliente = (nome, extra, roteiro) =>
-  spawn(process.execPath, [join(raiz, "scripts", "launch.mjs"), "--no-dev", `--user-data-dir=/tmp/vq-${nome}`], {
+const cliente = (name, extra, roteiro) =>
+  spawn(process.execPath, [join(raiz, "scripts", "launch.mjs"), "--no-dev", `--user-data-dir=/tmp/vq-${name}`], {
     cwd: raiz, env: { ...env, ...extra, VERTICE_TEST_KEEPALIVE: "1", VERTICE_TEST_SCRIPT: join(raiz, "scripts", roteiro) },
     detached: true, stdio: ["ignore", "pipe", "pipe"] });
 const a = cliente("a", { PORT: porta }, "drive-observa.js");

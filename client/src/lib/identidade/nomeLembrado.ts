@@ -18,8 +18,8 @@ export function nomeLembrado(): string | null {
   return null;
 }
 
-export function lembrarNome(nome: string): void {
-  document.cookie = `${COOKIE}=${encodeURIComponent(nome)}; max-age=${UM_ANO}; path=/; samesite=lax`;
+export function lembrarNome(name: string): void {
+  document.cookie = `${COOKIE}=${encodeURIComponent(name)}; max-age=${UM_ANO}; path=/; samesite=lax`;
 }
 
 export function esquecerNome(): void {

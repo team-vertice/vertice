@@ -263,7 +263,7 @@ export const migracaoEnglishSchema = {
         .renameTo("contas_membros")
         .execute();
 
-      const voltar = async (tabela, pares) => {
+      const revert = async (tabela, pares) => {
         for (const [de, para] of pares)
           await db.schema
             .alterTable(tabela)
@@ -271,7 +271,7 @@ export const migracaoEnglishSchema = {
             .execute();
       };
 
-      await voltar("contas", [
+      await revert("contas", [
         ["username", "usuario"],
         ["salt", "sal"],
         ["created_at", "criada_em"],
@@ -283,14 +283,14 @@ export const migracaoEnglishSchema = {
         ["username_changed_at", "usuario_trocado_em"],
         ["language", "idioma"],
       ]);
-      await voltar("contas_identidades", [
+      await revert("contas_identidades", [
         ["provider", "provedor"],
         ["subject", "sujeito"],
         ["account_id", "conta_id"],
         ["name", "nome"],
         ["created_at", "criada_em"],
       ]);
-      await voltar("contas_sessoes", [
+      await revert("contas_sessoes", [
         ["account_id", "conta_id"],
         ["kind", "papel"],
         ["previous_hash", "anterior_hash"],
@@ -301,7 +301,7 @@ export const migracaoEnglishSchema = {
         ["token_version", "tv"],
         ["user_agent", "agente"],
       ]);
-      await voltar("contas_cargos", [
+      await revert("contas_cargos", [
         ["name", "nome"],
         ["color", "cor"],
         ["position", "posicao"],
@@ -309,7 +309,7 @@ export const migracaoEnglishSchema = {
         ["system", "sistema"],
         ["created_at", "criada_em"],
       ]);
-      await voltar("contas_membros", [
+      await revert("contas_membros", [
         ["account_id", "conta_id"],
         ["role_id", "cargo_id"],
         ["created_at", "criada_em"],

@@ -47,12 +47,12 @@ export function Compositor() {
   const emCurso = useRef<Gravacao | null>(null);
   // The server has already decided to "talk" to this socket; Here you just draw.
   // In local mode there are no exceptions and the composer remains as usual.
-  const salaDoChat = useChat((estado) => estado.sala);
+  const salaDoChat = useChat((state) => state.sala);
   // Whoever sees this channel: this is where the autocomplete names come from. THE
   // list is only requested when someone types `@`, so as not to sign the presence of
   // every chat open for nothing.
-  const pessoasDoCanal = usePessoas((estado) =>
-    salaDoChat ? estado.listas[salaDoChat] : undefined,
+  const pessoasDoCanal = usePessoas((state) =>
+    salaDoChat ? state.listas[salaDoChat] : undefined,
   );
   const mencao = mencaoEmCurso(texto, caret);
   const chaveDaMencao = mencao ? `${mencao.inicio}:${mencao.termo}` : null;
@@ -61,8 +61,8 @@ export function Compositor() {
       ? filtrarMencoes(pessoasDoCanal ?? [], mencao.termo)
       : [];
   // Commands: channel bots say what they know how to do; the prefix is ​​of the channel.
-  const botsDoCanal = useComandos((estado) =>
-    salaDoChat ? estado.listas[salaDoChat] : undefined,
+  const botsDoCanal = useComandos((state) =>
+    salaDoChat ? state.listas[salaDoChat] : undefined,
   );
   const prefixos = prefixosDoCanal(botsDoCanal);
   const comando = comandoEmCurso(texto, caret, prefixos);
@@ -91,14 +91,14 @@ export function Compositor() {
     if (comando && salaDoChat) pedirComandos(salaDoChat);
   }, [comando?.inicio, comando?.prefixo, salaDoChat]);
 
-  const podeConversar = useChamada((estado) => {
-    if (estado.modo === "local") return true;
+  const podeConversar = useChamada((state) => {
+    if (state.modo === "local") return true;
     // The list is resent with each permission change; the object in the room comes from
     // `room-joined` e pode estar velho. A lista manda.
-    const resumo = estado.salas.find((item) => item.code === salaDoChat);
+    const resumo = state.salas.find((item) => item.code === salaDoChat);
     if (resumo) return resumo.podeConversar !== false;
-    if (estado.sala && estado.sala.code === salaDoChat)
-      return estado.sala.podeConversar !== false;
+    if (state.sala && state.sala.code === salaDoChat)
+      return state.sala.podeConversar !== false;
     return true;
   });
 
@@ -131,10 +131,10 @@ export function Compositor() {
     // The focus returns to the field with the cursor after the mention: who was
     // escrevendo continua escrevendo.
     requestAnimationFrame(() => {
-      const elemento = campo.current;
-      if (!elemento) return;
-      elemento.focus();
-      elemento.setSelectionRange(resultado.caret, resultado.caret);
+      const element = campo.current;
+      if (!element) return;
+      element.focus();
+      element.setSelectionRange(resultado.caret, resultado.caret);
     });
   };
 
@@ -148,10 +148,10 @@ export function Compositor() {
     setCaret(resultado.caret);
     setIndice(0);
     requestAnimationFrame(() => {
-      const elemento = campo.current;
-      if (!elemento) return;
-      elemento.focus();
-      elemento.setSelectionRange(resultado.caret, resultado.caret);
+      const element = campo.current;
+      if (!element) return;
+      element.focus();
+      element.setSelectionRange(resultado.caret, resultado.caret);
     });
   };
 
@@ -166,16 +166,16 @@ export function Compositor() {
     }
   }
 
-  async function terminar(enviar: boolean) {
+  async function terminar(send: boolean) {
     const atual = gravando;
     if (!atual) return;
     emCurso.current = null;
     setGravando(null);
-    if (!enviar) return atual.cancelar();
+    if (!send) return atual.cancelar();
     const audio = await atual.parar();
-    const agora = new Date();
-    const nome = `voz-${agora.toISOString().slice(0, 19).replace(/[:T]/g, "-")}.${extensaoDe(audio.type)}`;
-    void enviarArquivo(audio, nome, "voz");
+    const now = new Date();
+    const name = `voz-${now.toISOString().slice(0, 19).replace(/[:T]/g, "-")}.${extensaoDe(audio.type)}`;
+    void enviarArquivo(audio, name, "voz");
   }
 
   if (!podeConversar)
@@ -215,9 +215,9 @@ export function Compositor() {
         multiple
         hidden
         data-testid="anexar-arquivo"
-        onChange={(evento) => {
-          for (const arquivo of evento.target.files ?? []) void enviarArquivo(arquivo, arquivo.name);
-          evento.target.value = "";
+        onChange={(event) => {
+          for (const file of event.target.files ?? []) void enviarArquivo(file, file.name);
+          event.target.value = "";
         }}
       />
       <button
@@ -247,7 +247,7 @@ export function Compositor() {
                 data-testid={`mencao-${sugestao.handle}`}
                 // Without this, the click takes focus away from the field before the click
                 // acontecer, e o cursor se perde.
-                onMouseDown={(evento) => evento.preventDefault()}
+                onMouseDown={(event) => event.preventDefault()}
                 onClick={() => escolherMencao(sugestao)}
               >
                 <span className="chat-mencao__avatar" aria-hidden="true">
@@ -278,7 +278,7 @@ export function Compositor() {
                 aria-selected={posicaoAtual === posicao}
                 className={`chat-mencao${posicaoAtual === posicao ? " is-ativa" : ""}`}
                 data-testid={`comando-${sugestao.nome}`}
-                onMouseDown={(evento) => evento.preventDefault()}
+                onMouseDown={(event) => event.preventDefault()}
                 onClick={() => escolherComando(sugestao)}
               >
                 <span className="chat-comando__nome">
@@ -304,27 +304,27 @@ export function Compositor() {
         aria-expanded={sugestoes.length > 0}
         aria-controls={sugestoes.length > 0 ? "mencoes-do-chat" : undefined}
         data-testid="campo-do-chat"
-        onChange={(evento) => {
-          setTexto(evento.target.value);
-          setCaret(evento.target.selectionStart ?? evento.target.value.length);
+        onChange={(event) => {
+          setTexto(event.target.value);
+          setCaret(event.target.selectionStart ?? event.target.value.length);
         }}
-        onSelect={(evento) => setCaret(evento.currentTarget.selectionStart ?? 0)}
-        onKeyDown={(evento) => {
+        onSelect={(event) => setCaret(event.currentTarget.selectionStart ?? 0)}
+        onKeyDown={(event) => {
           // With an open list (mention or command), arrows and Enter are
           // her: without this, Enter would send the message in the middle of a `@`/`!`.
           if (menu && menu.total > 0) {
-            if (evento.key === "ArrowDown") {
-              evento.preventDefault();
+            if (event.key === "ArrowDown") {
+              event.preventDefault();
               setIndice((atual) => (atual + 1) % menu.total);
               return;
             }
-            if (evento.key === "ArrowUp") {
-              evento.preventDefault();
+            if (event.key === "ArrowUp") {
+              event.preventDefault();
               setIndice((atual) => (atual - 1 + menu.total) % menu.total);
               return;
             }
-            if (evento.key === "Enter" || evento.key === "Tab") {
-              evento.preventDefault();
+            if (event.key === "Enter" || event.key === "Tab") {
+              event.preventDefault();
               if (menu.tipo === "mencao") {
                 const escolhida = sugestoes[posicao];
                 if (escolhida) escolherMencao(escolhida);
@@ -338,15 +338,15 @@ export function Compositor() {
           // Esc closes the open list without changing the text.
           const chaveDaLista =
             menu?.tipo === "comando" ? chaveDoComando : chaveDaMencao;
-          if (evento.key === "Escape" && chaveDaLista) {
-            evento.preventDefault();
+          if (event.key === "Escape" && chaveDaLista) {
+            event.preventDefault();
             setIgnorada(chaveDaLista);
             return;
           }
           // Enter sends; Shift+Enter breaks the line. With an open ```, Enter
           // also breaks: you are writing a block of code.
-          if (evento.key === "Enter" && !evento.shiftKey && !blocoDeCodigoAberto(texto)) {
-            evento.preventDefault();
+          if (event.key === "Enter" && !event.shiftKey && !blocoDeCodigoAberto(texto)) {
+            event.preventDefault();
             mandar();
           }
         }}

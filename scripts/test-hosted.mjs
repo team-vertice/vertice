@@ -20,9 +20,9 @@ const servidor = spawn(process.execPath, [join(projectRoot, "server", "server.js
 let logDoServidor = "";
 servidor.stdout.on("data", (chunk) => (logDoServidor += chunk.toString()));
 
-const portaAberta = (porta) =>
+const portaAberta = (port) =>
   new Promise((resolve) => {
-    const socket = createConnection({ host: "127.0.0.1", port: Number(porta) });
+    const socket = createConnection({ host: "127.0.0.1", port: Number(port) });
     socket.once("connect", () => (socket.destroy(), resolve(true)));
     socket.once("error", () => (socket.destroy(), resolve(false)));
   });
@@ -98,13 +98,13 @@ app.on("exit", async () => {
     ["ponte de captura liberada para essa origem", r?.ponteFunciona === true],
     ["o servidor externo seguiu no ar", aindaNoAr],
   ];
-  let falhas = 0;
+  let failures = 0;
   for (const [nome, ok] of checagens) {
     console.log(`${ok ? "  ok  " : " FALHA"} ${nome}`);
-    if (!ok) falhas += 1;
+    if (!ok) failures += 1;
   }
   console.log(
-    `\n${checagens.length - falhas}/${checagens.length} verificações passaram.`,
+    `\n${checagens.length - failures}/${checagens.length} verificações passaram.`,
   );
-  process.exit(falhas ? 1 : 0);
+  process.exit(failures ? 1 : 0);
 });

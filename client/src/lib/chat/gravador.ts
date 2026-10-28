@@ -28,11 +28,11 @@ export async function comecarGravacao(
   const mime = formatoDeGravacao();
   const gravador = new MediaRecorder(fluxo, mime ? { mimeType: mime } : undefined);
   const pedacos: Blob[] = [];
-  gravador.ondataavailable = (evento) => {
-    if (evento.data.size) pedacos.push(evento.data);
+  gravador.ondataavailable = (event) => {
+    if (event.data.size) pedacos.push(event.data);
   };
   // The recording microphone is hers alone: ​​close it together, otherwise the LED will stay lit.
-  const soltar = () => fluxo.getTracks().forEach((trilha) => trilha.stop());
+  const drop = () => fluxo.getTracks().forEach((trilha) => trilha.stop());
   gravador.start();
 
   return {
@@ -40,15 +40,15 @@ export async function comecarGravacao(
     parar: () =>
       new Promise((resolve) => {
         gravador.onstop = () => {
-          soltar();
+          drop();
           resolve(new Blob(pedacos, { type: gravador.mimeType || mime || "audio/webm" }));
         };
         gravador.stop();
       }),
     cancelar() {
-      gravador.onstop = soltar;
+      gravador.onstop = drop;
       if (gravador.state !== "inactive") gravador.stop();
-      else soltar();
+      else drop();
       pedacos.length = 0;
     },
   };

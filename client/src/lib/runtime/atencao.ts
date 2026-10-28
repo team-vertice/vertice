@@ -41,10 +41,10 @@ export function criarAcoesDeAtencao(dependencias: {
  */
   function chamarAtencao(peerId?: string): boolean {
     if (!dependencias.temSala()) return false;
-    const agora = Date.now();
-    if (agora - ultimoShake < ESPERA_DO_SHAKE_MS) return false;
+    const now = Date.now();
+    if (now - ultimoShake < ESPERA_DO_SHAKE_MS) return false;
     if (!dependencias.enviarShake(peerId)) return false;
-    ultimoShake = agora;
+    ultimoShake = now;
     tremerCartoes(peerId);
     return true;
   }

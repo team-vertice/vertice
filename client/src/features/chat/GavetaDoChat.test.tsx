@@ -39,22 +39,22 @@ const item = (id: string, extra: Partial<MensagemDoChat> = {}): MensagemDoChat =
   arquivo: null,
   ...extra,
 });
-const anexo = (nome: string, mime: string, tamanho = 2048) => ({
-  nome,
+const anexo = (name: string, mime: string, tamanho = 2048) => ({
+  nome: name,
   mime,
   tamanho,
-  url: `/chat/arquivos/${nome}`,
+  url: `/chat/arquivos/${name}`,
 });
 
-function abrirCom(mensagens: MensagemDoChat[]) {
+function abrirCom(messages: MensagemDoChat[]) {
   const chat = useChat.getState();
   chat.entrarNaSala("PATIO");
   chat.aplicarHistorico({
     type: "chat:historico",
     sala: "PATIO",
     antesDe: null,
-    mensagens,
-    fixados: mensagens.filter((m) => m.fixadaEm),
+    mensagens: messages,
+    fixados: messages.filter((m) => m.fixadaEm),
     temMais: false,
   });
   chat.abrir();
@@ -207,14 +207,14 @@ describe("gaveta do chat", () => {
   });
 
   describe("conversando de fora, sem entrar na chamada", () => {
-    function espiar(mensagens: MensagemDoChat[]) {
+    function espiar(messages: MensagemDoChat[]) {
       const chat = useChat.getState();
       chat.espiarSala("ESTUDIO");
       chat.aplicarHistorico({
         type: "chat:historico",
         sala: "ESTUDIO",
         antesDe: null,
-        mensagens,
+        mensagens: messages,
         fixados: [],
         temMais: false,
       });
@@ -247,9 +247,9 @@ describe("gaveta do chat", () => {
       espiar([item("a", { texto: "da bia", autor: "bia" })]);
       expect(screen.getByTestId("fixar-a")).toBeInTheDocument();
       expect(screen.getByTestId("apagar-a")).toBeInTheDocument();
-      const arquivo = new File(["x"], "x.png", { type: "image/png" });
+      const file = new File(["x"], "x.png", { type: "image/png" });
       const gaveta = screen.getByTestId("item-a").closest("aside")!;
-      fireEvent.paste(gaveta, { clipboardData: { files: [arquivo] } });
+      fireEvent.paste(gaveta, { clipboardData: { files: [file] } });
       expect(cliente.enviarArquivo).toHaveBeenCalledTimes(1);
     });
 
@@ -367,11 +367,11 @@ describe("arrastar o botão do chat", () => {
     Object.defineProperty(window, "innerHeight", { value: 800, configurable: true });
   });
 
-  const arrastar = (botao: HTMLElement, ate: { x: number; y: number }) => {
+  const drag = (botao: HTMLElement, until: { x: number; y: number }) => {
     fireEvent.pointerDown(botao, { button: 0, clientX: 950, clientY: 600, pointerId: 1 });
     fireEvent.pointerMove(botao, { clientX: 700, clientY: 500, pointerId: 1 });
-    fireEvent.pointerMove(botao, { clientX: ate.x, clientY: ate.y, pointerId: 1 });
-    fireEvent.pointerUp(botao, { clientX: ate.x, clientY: ate.y, pointerId: 1 });
+    fireEvent.pointerMove(botao, { clientX: until.x, clientY: until.y, pointerId: 1 });
+    fireEvent.pointerUp(botao, { clientX: until.x, clientY: until.y, pointerId: 1 });
     fireEvent.click(botao);
   };
 
@@ -384,14 +384,14 @@ describe("arrastar o botão do chat", () => {
   ])("gruda na borda mais próxima ($lado) e não abre a gaveta", ({ ate, lado, posicao }) => {
     render(<BotaoDoChat />);
     const botao = screen.getByTestId("botao-chat");
-    arrastar(botao, ate);
+    drag(botao, ate);
     expect(useChat.getState()).toMatchObject({ lado, posicao, aberto: false });
     expect(botao).toHaveClass(`lado-${lado}`);
   });
 
   it("solto fora da janela, destaca o chat em vez de mudar de lado", () => {
     render(<BotaoDoChat />);
-    arrastar(screen.getByTestId("botao-chat"), { x: 1100, y: 300 });
+    drag(screen.getByTestId("botao-chat"), { x: 1100, y: 300 });
     expect(useChat.getState()).toMatchObject({ destacado: true, lado: "direita" });
   });
 

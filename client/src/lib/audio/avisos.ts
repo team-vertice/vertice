@@ -31,31 +31,31 @@ const soundsName: { [key: string]: string } = {
 const cache = new Map<string, AudioBuffer | null>();
 let ganho: GainNode | null = null;
 
-async function carregar(nome: string): Promise<AudioBuffer | null> {
-  const guardado = cache.get(nome);
+async function carregar(name: string): Promise<AudioBuffer | null> {
+  const guardado = cache.get(name);
   if (guardado !== undefined) return guardado;
 
   // Alternative name without file: skip, instead of asking for "assets/sounds/undefined"
   // (the server returns the page, and the decoder complains to the console).
-  const arquivo = soundsName[nome];
-  if (!arquivo) return null;
+  const file = soundsName[name];
+  if (!file) return null;
   const contexto = obterContexto();
   if (!contexto) return null;
   try {
-    const resposta = await fetch(`assets/sounds/${arquivo}`);
+    const resposta = await fetch(`assets/sounds/${file}`);
     if (!resposta.ok) throw new Error(`HTTP ${resposta.status}`);
     const buffer = await contexto.decodeAudioData(await resposta.arrayBuffer());
-    cache.set(nome, buffer);
+    cache.set(name, buffer);
     return buffer;
   } catch (erro) {
-    console.warn(`Aviso sonoro ${nome} indisponível:`, (erro as Error).message);
-    cache.set(nome, null);
+    console.warn(`Aviso sonoro ${name} indisponível:`, (erro as Error).message);
+    cache.set(name, null);
     return null;
   }
 }
 
 export async function tocarAviso(
-  evento: AvisoSonoro,
+  event: AvisoSonoro,
   ativo: boolean,
 ): Promise<void> {
   if (!ativo) return;
@@ -64,8 +64,8 @@ export async function tocarAviso(
   if (!contexto || !master) return;
 
   let buffer: AudioBuffer | null = null;
-  for (const nome of ARQUIVOS[evento]) {
-    buffer = await carregar(nome);
+  for (const name of ARQUIVOS[event]) {
+    buffer = await carregar(name);
     if (buffer) break;
   }
   if (!buffer) return;

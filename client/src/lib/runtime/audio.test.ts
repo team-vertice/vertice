@@ -32,19 +32,19 @@ const SALA: Sala = {
 const FLUXO = { getTracks: () => [], getAudioTracks: () => [] };
 
 function criar() {
-  const eventos = { avisos: [] as string[], presenca: 0, sons: [] as string[], tracks: 0 };
+  const events = { avisos: [] as string[], presenca: 0, sons: [] as string[], tracks: 0 };
   const acoes = criarAcoesDeAudio({
-    avisar: (mensagem) => eventos.avisos.push(mensagem),
+    avisar: (message) => events.avisos.push(message),
     anunciarPresenca: () => {
-      eventos.presenca += 1;
+      events.presenca += 1;
     },
-    som: (evento) => eventos.sons.push(evento),
+    som: (event) => events.sons.push(event),
     aplicarVolumesDe: () => {},
     atualizarTracks: async () => {
-      eventos.tracks += 1;
+      events.tracks += 1;
     },
   });
-  return { acoes, eventos };
+  return { acoes, eventos: events };
 }
 
 describe("microfone nas chamadas", () => {

@@ -111,75 +111,75 @@ export function conectarAudioRemoto(
 ): void {
   const ctx = obterContexto();
   const stream = new MediaStream([track]);
-  let saida = saidas.get(chave(peerId, tipo));
+  let output = saidas.get(chave(peerId, tipo));
 
-  if (!saida) {
-    const elemento = document.createElement("audio");
-    elemento.dataset.peer = peerId;
-    elemento.dataset.tipo = tipo;
-    elemento.autoplay = true;
-    document.body.append(elemento);
-    saida = {
-      elemento,
+  if (!output) {
+    const element = document.createElement("audio");
+    element.dataset.peer = peerId;
+    element.dataset.tipo = tipo;
+    element.autoplay = true;
+    document.body.append(element);
+    output = {
+      elemento: element,
       ganho: null,
       fonte: null,
       tipo,
       medidor: null,
       amostras: null,
     };
-    saidas.set(chave(peerId, tipo), saida);
+    saidas.set(chave(peerId, tipo), output);
   }
 
-  saida.elemento.srcObject = stream;
+  output.elemento.srcObject = stream;
   if (ctx && vozes) {
     try {
-      saida.fonte?.disconnect();
-      saida.fonte = ctx.createMediaStreamSource(stream);
-      saida.ganho ??= ctx.createGain();
-      saida.fonte.connect(saida.ganho).connect(vozes);
+      output.fonte?.disconnect();
+      output.fonte = ctx.createMediaStreamSource(stream);
+      output.ganho ??= ctx.createGain();
+      output.fonte.connect(output.ganho).connect(vozes);
       if (tipo === "voz") {
-        saida.medidor ??= ctx.createAnalyser();
-        saida.medidor.fftSize = 1024;
-        saida.amostras ??= new Float32Array(
-          new ArrayBuffer(saida.medidor.fftSize * 4),
+        output.medidor ??= ctx.createAnalyser();
+        output.medidor.fftSize = 1024;
+        output.amostras ??= new Float32Array(
+          new ArrayBuffer(output.medidor.fftSize * 4),
         );
-        saida.fonte.connect(saida.medidor);
+        output.fonte.connect(output.medidor);
       }
-      saida.elemento.muted = true;
+      output.elemento.muted = true;
     } catch (erro) {
       console.warn("Reprodução pelo elemento de áudio:", erro);
-      saida.ganho = null;
-      saida.elemento.muted = false;
+      output.ganho = null;
+      output.elemento.muted = false;
       if (saidaDesejada)
-        void (saida.elemento as ComSaida).setSinkId?.(saidaDesejada).catch(() => {});
+        void (output.elemento as ComSaida).setSinkId?.(saidaDesejada).catch(() => {});
     }
   }
-  void saida.elemento.play().catch(aoFalharReproducao);
+  void output.elemento.play().catch(aoFalharReproducao);
 }
 
 export function aplicarVolume(
   peerId: string,
   tipo: TipoDeCanal,
-  valor: number,
+  value: number,
 ): void {
-  const saida = saidas.get(chave(peerId, tipo));
-  if (!saida) return;
-  if (saida.ganho) saida.ganho.gain.value = valor;
+  const output = saidas.get(chave(peerId, tipo));
+  if (!output) return;
+  if (output.ganho) output.ganho.gain.value = value;
   // Without Web Audio the element is no more than 100%.
-  else saida.elemento.volume = Math.min(1, valor);
+  else output.elemento.volume = Math.min(1, value);
 }
 
-export function definirVolumeGeral(valor: number, surdo: boolean): void {
-  volumeDesejado = valor;
-  surdoDesejado = surdo;
+export function definirVolumeGeral(value: number, deafened: boolean): void {
+  volumeDesejado = value;
+  surdoDesejado = deafened;
   // Without context there is still nothing to adjust; the value is saved for when
   // it is born, and so changing the volume does not force creation too early.
   if (!contexto || !master || !vozes) return;
-  master.gain.value = Math.min(valor, AUDIO.volumeMaximo);
-  vozes.gain.value = surdo ? 0 : 1;
+  master.gain.value = Math.min(value, AUDIO.volumeMaximo);
+  vozes.gain.value = deafened ? 0 : 1;
   // Without Web Audio, the silence has to be in the element itself.
-  for (const saida of saidas.values())
-    if (!saida.ganho) saida.elemento.muted = surdo;
+  for (const output of saidas.values())
+    if (!output.ganho) output.elemento.muted = deafened;
 }
 
 async function aplicarSaida(id: string): Promise<boolean> {
@@ -188,8 +188,8 @@ async function aplicarSaida(id: string): Promise<boolean> {
     // Without Web Audio, each element plays on its own.
     await Promise.all(
       [...saidas.values()]
-        .filter((saida) => !saida.ganho)
-        .map((saida) => (saida.elemento as ComSaida).setSinkId?.(id)),
+        .filter((output) => !output.ganho)
+        .map((output) => (output.elemento as ComSaida).setSinkId?.(id)),
     );
     return true;
   } catch (erro) {
@@ -219,23 +219,23 @@ export async function definirSaida(id: string): Promise<boolean> {
  * played directly on the default device and could advance without producing sound on the
  * phone that the person had chosen for the Vértice.
  */
-export function conectarMidiaDoChat(elemento: HTMLMediaElement): () => void {
+export function conectarMidiaDoChat(element: HTMLMediaElement): () => void {
   const ctx = obterContexto();
-  const destino = obterVozes();
-  if (!ctx || !destino) return () => {};
+  const destination = obterVozes();
+  if (!ctx || !destination) return () => {};
   try {
-    let fonte = midiasDoChat.get(elemento);
+    let fonte = midiasDoChat.get(element);
     if (!fonte) {
-      fonte = ctx.createMediaElementSource(elemento);
-      midiasDoChat.set(elemento, fonte);
+      fonte = ctx.createMediaElementSource(element);
+      midiasDoChat.set(element, fonte);
     }
     // When creating MediaElementAudioSourceNode, the browser already redirects the
     // output of the element to the graph. Do not mutate: on some Chromiums `muted`
     // it also mutes the signal entering the node, and the player advances without sound.
-    fonte.connect(destino);
+    fonte.connect(destination);
     return () => {
       try {
-        fonte.disconnect(destino);
+        fonte.disconnect(destination);
       } catch {
         /*
  * already disconnected
@@ -246,20 +246,20 @@ export function conectarMidiaDoChat(elemento: HTMLMediaElement): () => void {
     // If the browser rejects the source (element coming from another tree, for
     // example), lets it play straight away instead of remaining silent.
     console.warn("Mídia do chat fora do grafo:", erro);
-    elemento.muted = false;
+    element.muted = false;
     return () => {};
   }
 }
 
 export function removerParticipante(peerId: string): void {
   for (const tipo of ["voz", "transmissao"] as const) {
-    const saida = saidas.get(chave(peerId, tipo));
-    if (!saida) continue;
-    saida.fonte?.disconnect();
-    saida.ganho?.disconnect();
-    saida.medidor?.disconnect();
-    saida.elemento.srcObject = null;
-    saida.elemento.remove();
+    const output = saidas.get(chave(peerId, tipo));
+    if (!output) continue;
+    output.fonte?.disconnect();
+    output.ganho?.disconnect();
+    output.medidor?.disconnect();
+    output.elemento.srcObject = null;
+    output.elemento.remove();
     saidas.delete(chave(peerId, tipo));
   }
 }
@@ -268,11 +268,11 @@ export function removerParticipante(peerId: string): void {
  * Level of voice coming from someone, from 0 to 1. Zero when there is no channel.
  */
 export function nivelDaVozDe(peerId: string): number {
-  const saida = saidas.get(chave(peerId, "voz"));
-  if (!saida?.medidor || !saida.amostras) return 0;
-  saida.medidor.getFloatTimeDomainData(saida.amostras);
+  const output = saidas.get(chave(peerId, "voz"));
+  if (!output?.medidor || !output.amostras) return 0;
+  output.medidor.getFloatTimeDomainData(output.amostras);
   let pico = 0;
-  for (const valor of saida.amostras) pico = Math.max(pico, Math.abs(valor));
+  for (const value of output.amostras) pico = Math.max(pico, Math.abs(value));
   return pico;
 }
 
@@ -283,8 +283,8 @@ export const canaisAtivos = (): string[] => [...saidas.keys()];
 
 export function liberarReproducao(): void {
   if (contexto?.state === "suspended") void contexto.resume().catch(() => {});
-  for (const saida of saidas.values())
-    void saida.elemento.play().catch(() => {});
+  for (const output of saidas.values())
+    void output.elemento.play().catch(() => {});
 }
 
 /**

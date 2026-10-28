@@ -41,28 +41,28 @@ after(async () => {
 
 async function cliente() {
   const ws = new WebSocket(`ws://localhost:${servidor.port}`);
-  const recebidas = [];
-  ws.on("message", (bruto) => recebidas.push(JSON.parse(String(bruto))));
+  const received = [];
+  ws.on("message", (bruto) => received.push(JSON.parse(String(bruto))));
   abertos.push(ws);
   await new Promise((r) => ws.once("open", r));
-  const falar = (m) => ws.send(JSON.stringify(m));
+  const speak = (m) => ws.send(JSON.stringify(m));
   const esperar = async (teste, ms = 4000) => {
     const fim = Date.now() + ms;
     while (Date.now() < fim) {
-      const achada = [...recebidas].reverse().find(teste);
+      const achada = [...received].reverse().find(teste);
       if (achada) return achada;
       await new Promise((r) => setTimeout(r, 20));
     }
     throw new Error("não chegou a mensagem esperada");
   };
-  falar({ type: "cliente", protocolo: 1, versao: "teste" });
+  speak({ type: "cliente", protocolo: 1, versao: "teste" });
   await esperar((m) => m.type === "auth-config");
-  return { ws, falar, esperar, recebidas };
+  return { ws, falar: speak, esperar, recebidas: received };
 }
 
-async function registrar(nome, senha = "senha-boa-123") {
+async function registrar(name, senha = "senha-boa-123") {
   const c = await cliente();
-  c.falar({ type: "register", username: nome, password: senha });
+  c.falar({ type: "register", username: name, password: senha });
   const auth = await c.esperar((m) => m.type === "auth");
   await c.esperar((m) => m.type === "authenticated");
   return { ...c, auth };
@@ -79,20 +79,20 @@ describe("servidor publicado", () => {
   });
 
   it("primeira conta é Dono; a segunda nasce Membro", async () => {
-    const dono = await registrar("dono");
-    assert.equal(dono.auth.perfil.dono, true);
+    const owner = await registrar("dono");
+    assert.equal(owner.auth.perfil.dono, true);
     const marina = await registrar("marina");
     assert.equal(marina.auth.perfil.dono, false);
     assert.deepEqual(
-      marina.auth.perfil.cargos.map((cargo) => cargo.id),
+      marina.auth.perfil.cargos.map((role) => role.id),
       ["membro"],
     );
   });
 
   it("o Dono cria um cargo, atribui, e o membro passa a poder moderar", async () => {
-    const dono = await cliente();
-    dono.falar({ type: "login", username: "dono", password: "senha-boa-123" });
-    const authDono = await dono.esperar((m) => m.type === "auth");
+    const owner = await cliente();
+    owner.falar({ type: "login", username: "dono", password: "senha-boa-123" });
+    const authDono = await owner.esperar((m) => m.type === "auth");
     const marina = await cliente();
     marina.falar({
       type: "login",
@@ -101,18 +101,18 @@ describe("servidor publicado", () => {
     });
     const authMarina = await marina.esperar((m) => m.type === "auth");
 
-    dono.falar({
+    owner.falar({
       type: "cargo:criar",
       nome: "DJ",
       cor: "#c7f277",
       permissoes: ["moderar_chat"],
     });
-    const lista = await dono.esperar(
+    const list = await owner.esperar(
       (m) => m.type === "cargo:lista" && m.cargos.some((c) => c.nome === "DJ"),
     );
-    const dj = lista.cargos.find((c) => c.nome === "DJ");
+    const dj = list.cargos.find((c) => c.nome === "DJ");
 
-    dono.falar({
+    owner.falar({
       type: "membro:atribuir",
       contaId: authMarina.perfil.id,
       cargoId: dj.id,
@@ -142,8 +142,8 @@ describe("servidor publicado", () => {
       type: "cargo:remover",
       id: "administrador",
     });
-    const erro = await marina.esperar((m) => m.type === "conta:erro");
-    assert.equal(erro.codigo, "permissao");
+    const error = await marina.esperar((m) => m.type === "conta:erro");
+    assert.equal(error.codigo, "permissao");
   });
 
   it("HTTP: upload sem JWT é 401; /api desconhecida é 404 JSON", async () => {

@@ -46,61 +46,61 @@ after(async () => {
 
 async function cliente() {
   const ws = new WebSocket(`ws://localhost:${servidor.port}`);
-  const recebidas = [];
-  ws.on("message", (bruto) => recebidas.push(JSON.parse(String(bruto))));
+  const received = [];
+  ws.on("message", (bruto) => received.push(JSON.parse(String(bruto))));
   abertos.push(ws);
   await new Promise((r) => ws.once("open", r));
-  const falar = (m) => ws.send(JSON.stringify(m));
+  const speak = (m) => ws.send(JSON.stringify(m));
   const esperar = async (teste, ms = 4000) => {
     const fim = Date.now() + ms;
     while (Date.now() < fim) {
-      const achada = [...recebidas].reverse().find(teste);
+      const achada = [...received].reverse().find(teste);
       if (achada) return achada;
       await new Promise((r) => setTimeout(r, 20));
     }
     throw new Error("não chegou a mensagem esperada");
   };
-  falar({ type: "cliente", protocolo: 1, versao: "teste" });
+  speak({ type: "cliente", protocolo: 1, versao: "teste" });
   await esperar((m) => m.type === "auth-config");
-  return { ws, falar, esperar, recebidas };
+  return { ws, falar: speak, esperar, recebidas: received };
 }
 
-async function registrar(nome) {
+async function registrar(name) {
   const c = await cliente();
-  c.falar({ type: "register", username: nome, password: SENHA });
+  c.falar({ type: "register", username: name, password: SENHA });
   await c.esperar((m) => m.type === "authenticated");
   return c;
 }
 
-async function visitante(nome) {
+async function visitante(name) {
   const c = await cliente();
-  c.falar({ type: "guest", name: nome });
+  c.falar({ type: "guest", name: name });
   await c.esperar((m) => m.type === "authenticated");
   return c;
 }
 
-const layoutCom = (tamanho) => (m) => m.type === "sala:grupos" && m.layout?.grupos?.length === tamanho;
+const layoutCom = (size) => (m) => m.type === "sala:grupos" && m.layout?.grupos?.length === size;
 
 describe("grupos da barra lateral", () => {
-  let dono;
+  let owner;
   let marina;
 
   before(async () => {
-    dono = await registrar("dono");
+    owner = await registrar("dono");
     marina = await registrar("marina");
   });
 
   it("começa sem grupos, e o Dono recebe o direito de editar", async () => {
-    dono.falar({ type: "sala:grupos" });
-    const grupos = await dono.esperar((m) => m.type === "sala:grupos");
-    assert.equal(grupos.layout, null);
-    assert.equal(grupos.podeEditar, true);
+    owner.falar({ type: "sala:grupos" });
+    const groups = await owner.esperar((m) => m.type === "sala:grupos");
+    assert.equal(groups.layout, null);
+    assert.equal(groups.podeEditar, true);
   });
 
   it("o Dono salva e o layout vai para todo mundo; só ele pode editar", async () => {
-    dono.falar({ type: "sala:grupos:salvar", layout: LAYOUT });
+    owner.falar({ type: "sala:grupos:salvar", layout: LAYOUT });
 
-    const noDono = await dono.esperar(layoutCom(2));
+    const noDono = await owner.esperar(layoutCom(2));
     assert.equal(noDono.podeEditar, true);
     assert.deepEqual(noDono.layout, LAYOUT);
 
@@ -111,8 +111,8 @@ describe("grupos da barra lateral", () => {
 
   it("quem não é Dono nem Administrador não muda nada", async () => {
     marina.falar({ type: "sala:grupos:salvar", layout: { grupos: [], soltas: [] } });
-    const erro = await marina.esperar((m) => m.type === "sala:erro");
-    assert.match(erro.message, /Dono ou um Administrador/i);
+    const error = await marina.esperar((m) => m.type === "sala:erro");
+    assert.match(error.message, /Dono ou um Administrador/i);
 
     marina.falar({ type: "sala:grupos" });
     const atual = await marina.esperar(layoutCom(2));
@@ -128,8 +128,8 @@ describe("grupos da barra lateral", () => {
     visita.falar({ type: "sala:grupos:salvar", layout: { grupos: [], soltas: [] } });
     await visita.esperar((m) => m.type === "sala:erro" && /Administrador/i.test(m.message));
 
-    dono.falar({ type: "sala:grupos" });
-    const atual = await dono.esperar(layoutCom(2));
+    owner.falar({ type: "sala:grupos" });
+    const atual = await owner.esperar(layoutCom(2));
     assert.deepEqual(atual.layout, LAYOUT);
   });
 
@@ -138,9 +138,9 @@ describe("grupos da barra lateral", () => {
     let linha = null;
     while (Date.now() < fim && !linha) {
       const { DatabaseSync } = await import("node:sqlite");
-      const conexao = new DatabaseSync(join(pasta, "salas.sqlite"));
-      linha = conexao.prepare("select value from room_groups where key = 'layout'").get() ?? null;
-      conexao.close();
+      const connection = new DatabaseSync(join(pasta, "salas.sqlite"));
+      linha = connection.prepare("select value from room_groups where key = 'layout'").get() ?? null;
+      connection.close();
       if (!linha) await new Promise((r) => setTimeout(r, 50));
     }
     assert.ok(linha, "o layout não chegou ao banco");
@@ -148,7 +148,7 @@ describe("grupos da barra lateral", () => {
   });
 
   it("antes de guardar, o servidor limpa: id repetido, sala em dois lugares e código torto", async () => {
-    dono.falar({
+    owner.falar({
       type: "sala:grupos:salvar",
       layout: {
         grupos: [
@@ -159,10 +159,10 @@ describe("grupos da barra lateral", () => {
         soltas: ["MURAL", "ESTUDIO"],
       },
     });
-    const grupos = await dono.esperar(
+    const groups = await owner.esperar(
       (m) => m.type === "sala:grupos" && m.layout?.grupos?.[0]?.nome === "Um",
     );
-    assert.deepEqual(grupos.layout, {
+    assert.deepEqual(groups.layout, {
       grupos: [{ id: "g1", nome: "Um", salas: ["PATIO", "MURAL"] }],
       soltas: ["ESTUDIO"],
     });

@@ -34,9 +34,9 @@ export const useCargos = create<EstadoDosCargos>((set) => ({
   salvando: false,
   erro: null,
 
-  aplicarLista: (cargos, meuCargoMaximo) =>
-    set((estado) => {
-      const ordenados = [...cargos].sort(
+  aplicarLista: (roles, meuCargoMaximo) =>
+    set((state) => {
+      const ordenados = [...roles].sort(
         (a, b) => Number(b.posicao) - Number(a.posicao),
       );
       return {
@@ -44,25 +44,25 @@ export const useCargos = create<EstadoDosCargos>((set) => ({
         meuCargoMaximo,
         carregando: false,
         selecionadoId:
-          estado.selecionadoId && ordenados.some((c) => c.id === estado.selecionadoId)
-            ? estado.selecionadoId
+          state.selecionadoId && ordenados.some((c) => c.id === state.selecionadoId)
+            ? state.selecionadoId
             : (ordenados[0]?.id ?? null),
       };
     }),
 
-  aplicarMembros: (membros) => set({ membros }),
-  aplicarMembro: (membro) =>
-    set((estado) => ({
-      membros: estado.membros.some((item) => item.contaId === membro.contaId)
-        ? estado.membros.map((item) =>
-            item.contaId === membro.contaId ? membro : item,
+  aplicarMembros: (members) => set({ membros: members }),
+  aplicarMembro: (member) =>
+    set((state) => ({
+      membros: state.membros.some((item) => item.contaId === member.contaId)
+        ? state.membros.map((item) =>
+            item.contaId === member.contaId ? member : item,
           )
-        : [...estado.membros, membro],
+        : [...state.membros, member],
     })),
   selecionar: (selecionadoId) => set({ selecionadoId, erro: null }),
   definirCarregando: (carregando) => set({ carregando }),
   definirSalvando: (salvando) => set({ salvando }),
-  definirErro: (erro) => set({ erro }),
+  definirErro: (error) => set({ erro: error }),
   limpar: () =>
     set({
       cargos: [],

@@ -7,15 +7,15 @@ const sala = { code: "PATIO", name: "Pátio", description: "", icon: "⌁" };
 
 function ponteFalsa() {
   let avisarMaximizada: (maximizada: boolean) => void = () => {};
-  const janela = {
+  const appWindow = {
     minimizar: vi.fn(),
     alternarMaximizar: vi.fn(),
     fechar: vi.fn(),
     maximizada: vi.fn(async () => false),
     aoMudarMaximizada: (f: (m: boolean) => void) => ((avisarMaximizada = f), () => {}),
   };
-  (window as { vertice?: unknown }).vertice = { desktop: true, platform: "linux", janela };
-  return { janela, maximizar: (m: boolean) => avisarMaximizada(m) };
+  (window as { vertice?: unknown }).vertice = { desktop: true, platform: "linux", janela: appWindow };
+  return { janela: appWindow, maximizar: (m: boolean) => avisarMaximizada(m) };
 }
 
 describe("barra de título do desktop", () => {

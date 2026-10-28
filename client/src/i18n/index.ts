@@ -62,10 +62,10 @@ void i18n
     react: { useSuspense: false },
   });
 
-function aplicarIdioma(valor: string): void {
+function aplicarIdioma(value: string): void {
   if (typeof document === "undefined") return;
-  const idioma = normalizarIdioma(valor) ?? IDIOMA_PADRAO;
-  document.documentElement.lang = LOCALES[idioma];
+  const language = normalizarIdioma(value) ?? IDIOMA_PADRAO;
+  document.documentElement.lang = LOCALES[language];
 }
 
 aplicarIdioma(i18n.resolvedLanguage ?? IDIOMA_PADRAO);

@@ -29,17 +29,17 @@ describe("tamanho de arquivo", () => {
 });
 
 describe("horário da mensagem", () => {
-  const agora = new Date(2026, 9, 14, 15, 30).getTime();
+  const now = new Date(2026, 9, 14, 15, 30).getTime();
   it("hoje mostra só a hora", () => {
-    expect(formatarHorario(new Date(2026, 9, 14, 9, 5).getTime(), agora)).toBe("09:05");
+    expect(formatarHorario(new Date(2026, 9, 14, 9, 5).getTime(), now)).toBe("09:05");
   });
   it("outro dia mostra a data junto", () => {
-    expect(formatarHorario(new Date(2026, 9, 2, 21, 0).getTime(), agora)).toBe("02/10 21:00");
+    expect(formatarHorario(new Date(2026, 9, 2, 21, 0).getTime(), now)).toBe("02/10 21:00");
   });
   it("segue o idioma da interface", async () => {
     await i18n.changeLanguage("en");
     expect(formatarTamanho(1536)).toBe("1.5 KB");
-    expect(formatarHorario(new Date(2026, 9, 2, 21, 0).getTime(), agora)).toBe(
+    expect(formatarHorario(new Date(2026, 9, 2, 21, 0).getTime(), now)).toBe(
       "10/02 21:00",
     );
   });

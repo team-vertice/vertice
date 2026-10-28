@@ -17,15 +17,15 @@ if (process.platform !== "linux") {
 if (!existsSync(tom)) {
   const taxa = 48000;
   const quadros = taxa * 10;
-  const dados = Buffer.alloc(quadros * 4);
+  const data = Buffer.alloc(quadros * 4);
   for (let i = 0; i < quadros; i += 1) {
     const v = Math.round(16000 * Math.sin((2 * Math.PI * 440 * i) / taxa));
-    dados.writeInt16LE(v, i * 4);
-    dados.writeInt16LE(v, i * 4 + 2);
+    data.writeInt16LE(v, i * 4);
+    data.writeInt16LE(v, i * 4 + 2);
   }
   const cabecalho = Buffer.alloc(44);
   cabecalho.write("RIFF", 0);
-  cabecalho.writeUInt32LE(36 + dados.length, 4);
+  cabecalho.writeUInt32LE(36 + data.length, 4);
   cabecalho.write("WAVEfmt ", 8);
   cabecalho.writeUInt32LE(16, 16);
   cabecalho.writeUInt16LE(1, 20);
@@ -35,8 +35,8 @@ if (!existsSync(tom)) {
   cabecalho.writeUInt16LE(4, 32);
   cabecalho.writeUInt16LE(16, 34);
   cabecalho.write("data", 36);
-  cabecalho.writeUInt32LE(dados.length, 40);
-  writeFileSync(tom, Buffer.concat([cabecalho, dados]));
+  cabecalho.writeUInt32LE(data.length, 40);
+  writeFileSync(tom, Buffer.concat([cabecalho, data]));
 }
 
 const env = { ...process.env };
@@ -48,13 +48,13 @@ const tocador = spawn(
   { detached: true, stdio: "ignore" },
 );
 
-const cliente = (nome, extra, roteiro) =>
+const cliente = (name, extra, roteiro) =>
   spawn(
     process.execPath,
     [
       join(projectRoot, "scripts", "launch.mjs"),
       "--no-dev",
-      `--user-data-dir=/tmp/vertice-retorno-${nome}`,
+      `--user-data-dir=/tmp/vertice-retorno-${name}`,
     ],
     {
       cwd: projectRoot,

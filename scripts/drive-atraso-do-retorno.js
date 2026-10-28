@@ -66,9 +66,9 @@
 
   // Bursts of 150 ms every second, white noise at -14 dBFS.
   const ruido = ctx.createBuffer(1, taxa * segundos, taxa);
-  const dados = ruido.getChannelData(0);
-  for (let i = 0; i < dados.length; i += 1)
-    dados[i] = i % taxa < taxa * 0.15 ? (Math.random() * 2 - 1) * 0.2 : 0;
+  const data = ruido.getChannelData(0);
+  for (let i = 0; i < data.length; i += 1)
+    data[i] = i % taxa < taxa * 0.15 ? (Math.random() * 2 - 1) * 0.2 : 0;
   const fonte = ctx.createBufferSource();
   fonte.buffer = ruido;
   fonte.connect(playback.master);
@@ -102,18 +102,18 @@
     if (c.rho > melhor.rho) melhor = { atraso, ...c };
   }
   // How much subtracting with this delay and this gain removes from the capture.
-  let antes = 0, depois = 0;
+  let before = 0, after = 0;
   for (let n = melhor.atraso; n < cap.length; n += 1) {
     const e = cap[n] - melhor.ganho * ref[n - melhor.atraso];
-    antes += cap[n] * cap[n];
-    depois += e * e;
+    before += cap[n] * cap[n];
+    after += e * e;
   }
   return {
     taxa,
     atraso_ms: Number(((melhor.atraso / taxa) * 1000).toFixed(1)),
     correlacao: Number(melhor.rho.toFixed(3)),
     ganho: Number(melhor.ganho.toFixed(3)),
-    reducaoPossivel_dB: Number((10 * Math.log10(antes / (depois || 1e-12))).toFixed(1)),
+    reducaoPossivel_dB: Number((10 * Math.log10(before / (after || 1e-12))).toFixed(1)),
     relatorioDoCancelador: mixMinus.relatorio,
   };
 })();

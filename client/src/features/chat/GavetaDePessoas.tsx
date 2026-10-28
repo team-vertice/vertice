@@ -32,8 +32,8 @@ export function GavetaDePessoas({
   // Esc closes, just like the chat drawer.
   useEffect(() => {
     if (!aberta) return;
-    const aoTeclar = (evento: KeyboardEvent) => {
-      if (evento.key === "Escape") aoFechar();
+    const aoTeclar = (event: KeyboardEvent) => {
+      if (event.key === "Escape") aoFechar();
     };
     document.addEventListener("keydown", aoTeclar);
     return () => document.removeEventListener("keydown", aoTeclar);

@@ -13,10 +13,10 @@ const AUD_DESAFIO = "vertice:desafio";
 const AUD_BOT = "vertice:bot";
 const TAMANHO_MINIMO_DO_SEGREDO = 32;
 
-function derivar(segredo, contexto) {
+function derivar(secret, contexto) {
   const bytes = hkdfSync(
     "sha256",
-    Buffer.from(String(segredo), "utf8"),
+    Buffer.from(String(secret), "utf8"),
     Buffer.from("vertice-contas", "utf8"),
     Buffer.from(contexto, "utf8"),
     32,

@@ -14,12 +14,12 @@ let ligacao: CanalDosGrupos | null = null;
 
 export function ligarGrupos({ canal }: { canal: CanalDosGrupos }): () => void {
   ligacao = canal;
-  const grupos = () => useGrupos.getState();
-  const desligar = canal.aoReceber((mensagem) => {
-    if (mensagem.type !== "sala:grupos") return;
-    grupos().aplicar(mensagem.layout ?? null, Boolean(mensagem.podeEditar));
+  const groups = () => useGrupos.getState();
+  const desligar = canal.aoReceber((message) => {
+    if (message.type !== "sala:grupos") return;
+    groups().aplicar(message.layout ?? null, Boolean(message.podeEditar));
     // Cache: the next time you open the list, it already contains the right groups.
-    if (mensagem.layout) salvarLayout(mensagem.layout);
+    if (message.layout) salvarLayout(message.layout);
   });
   return () => {
     desligar();

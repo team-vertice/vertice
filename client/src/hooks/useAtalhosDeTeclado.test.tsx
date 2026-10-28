@@ -26,10 +26,10 @@ describe("atalhos no navegador", () => {
   it("a tecla do atalho continua com a função dela: não é bloqueada", () => {
     const executar = vi.fn();
     renderHook(() => useAtalhosDeTeclado(executar, true));
-    const evento = new KeyboardEvent("keydown", { code: "F9", bubbles: true, cancelable: true });
-    document.dispatchEvent(evento);
+    const event = new KeyboardEvent("keydown", { code: "F9", bubbles: true, cancelable: true });
+    document.dispatchEvent(event);
     expect(executar).toHaveBeenCalledWith("audio");
-    expect(evento.defaultPrevented).toBe(false);
+    expect(event.defaultPrevented).toBe(false);
   });
 
   it("outra combinação não faz nada", () => {
@@ -58,12 +58,12 @@ describe("atalhos no desktop", () => {
   });
 
   it("registra no processo principal e executa o que ele avisar", async () => {
-    let avisar: (acao: string) => void = () => {};
+    let notify: (acao: string) => void = () => {};
     const definirAtalhos = vi.fn(async () => ({ recusados: { audio: "em uso por outro programa" } }));
     (window as { vertice?: unknown }).vertice = {
       desktop: true,
       definirAtalhos,
-      aoAtalho: (f: (acao: string) => void) => ((avisar = f), () => {}),
+      aoAtalho: (f: (acao: string) => void) => ((notify = f), () => {}),
     };
     useAtalhos.setState({ atalhos: { microfone: "Ctrl+Shift+M", som: null, audio: "F9" }, capturando: false });
     const executar = vi.fn();
@@ -72,9 +72,9 @@ describe("atalhos no desktop", () => {
 
     expect(definirAtalhos).toHaveBeenCalledWith({ microfone: "Ctrl+Shift+M", som: null, audio: "F9" });
     expect(useAtalhos.getState().recusados).toEqual({ audio: "em uso por outro programa" });
-    avisar("microfone");
-    avisar("som");
-    avisar("inventada");
+    notify("microfone");
+    notify("som");
+    notify("inventada");
     expect(executar.mock.calls).toEqual([["microfone"], ["som"]]);
     // On the desktop, the system listens; the page keyboard does not duplicate.
     apertar("F9");

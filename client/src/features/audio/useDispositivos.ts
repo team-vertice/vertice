@@ -22,7 +22,7 @@ const DO_VERTICE = /^Vertice-/;
 function separar(
   aparelhos: MediaDeviceInfo[],
   tipo: MediaDeviceKind,
-  rotulo: string,
+  label: string,
 ): Dispositivo[] {
   return aparelhos
     .filter(
@@ -34,7 +34,7 @@ function separar(
     .map((aparelho, indice) => ({
       id: aparelho.deviceId,
       // Without microphone permission yet, the browser hides the names.
-      nome: aparelho.label || `${rotulo} ${indice + 1}`,
+      nome: aparelho.label || `${label} ${indice + 1}`,
     }));
 }
 
@@ -52,7 +52,7 @@ export function useDispositivos(ativo: boolean): Dispositivos {
     const midia = navigator.mediaDevices;
     if (!ativo || !midia?.enumerateDevices) return;
     let vivo = true;
-    const listar = async () => {
+    const list = async () => {
       try {
         const aparelhos = await midia.enumerateDevices();
         if (!vivo) return;
@@ -70,11 +70,11 @@ export function useDispositivos(ativo: boolean): Dispositivos {
  */
       }
     };
-    void listar();
-    midia.addEventListener("devicechange", listar);
+    void list();
+    midia.addEventListener("devicechange", list);
     return () => {
       vivo = false;
-      midia.removeEventListener("devicechange", listar);
+      midia.removeEventListener("devicechange", list);
     };
   }, [ativo, t]);
 

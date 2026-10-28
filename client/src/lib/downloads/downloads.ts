@@ -53,12 +53,12 @@ export function versaoMaisNova(candidata: string, atual: string): boolean {
   return false;
 }
 
-export async function buscarDownloads(servidor: string, sinal?: AbortSignal): Promise<DownloadsDoServidor | null> {
+export async function buscarDownloads(server: string, sinal?: AbortSignal): Promise<DownloadsDoServidor | null> {
   try {
-    const resposta = await fetch(new URL("/api/downloads", servidor), { signal: sinal ?? null });
+    const resposta = await fetch(new URL("/api/downloads", server), { signal: sinal ?? null });
     if (!resposta.ok) return null;
-    const dados = (await resposta.json()) as Partial<DownloadsDoServidor>;
-    return { versao: dados.versao ?? null, links: Array.isArray(dados.links) ? dados.links : [] };
+    const data = (await resposta.json()) as Partial<DownloadsDoServidor>;
+    return { versao: data.versao ?? null, links: Array.isArray(data.links) ? data.links : [] };
   } catch {
     return null;
   }

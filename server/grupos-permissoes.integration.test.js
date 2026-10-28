@@ -40,54 +40,54 @@ after(async () => {
 
 async function cliente() {
   const ws = new WebSocket(`ws://localhost:${servidor.port}`);
-  const recebidas = [];
-  ws.on("message", (bruto) => recebidas.push(JSON.parse(String(bruto))));
+  const received = [];
+  ws.on("message", (bruto) => received.push(JSON.parse(String(bruto))));
   abertos.push(ws);
   await new Promise((r) => ws.once("open", r));
-  const falar = (m) => ws.send(JSON.stringify(m));
+  const speak = (m) => ws.send(JSON.stringify(m));
   const esperar = async (teste, ms = 4000) => {
     const fim = Date.now() + ms;
     while (Date.now() < fim) {
-      const achada = [...recebidas].reverse().find(teste);
+      const achada = [...received].reverse().find(teste);
       if (achada) return achada;
       await new Promise((r) => setTimeout(r, 20));
     }
     throw new Error("não chegou a mensagem esperada");
   };
-  falar({ type: "cliente", protocolo: 1, versao: "teste" });
+  speak({ type: "cliente", protocolo: 1, versao: "teste" });
   await esperar((m) => m.type === "auth-config");
-  return { ws, falar, esperar, recebidas };
+  return { ws, falar: speak, esperar, recebidas: received };
 }
 
-async function registrar(nome) {
+async function registrar(name) {
   const c = await cliente();
-  c.falar({ type: "register", username: nome, password: SENHA });
+  c.falar({ type: "register", username: name, password: SENHA });
   await c.esperar((m) => m.type === "auth");
   await c.esperar((m) => m.type === "authenticated");
   return c;
 }
 
 const naLista = (m, codigo) =>
-  m.type === "rooms" && m.rooms.some((sala) => sala.code === codigo);
+  m.type === "rooms" && m.rooms.some((room) => room.code === codigo);
 const foraDaLista = (m, codigo) =>
-  m.type === "rooms" && !m.rooms.some((sala) => sala.code === codigo);
+  m.type === "rooms" && !m.rooms.some((room) => room.code === codigo);
 
 describe("permissões de grupo e herança por sala", () => {
-  let dono;
+  let owner;
   let marina;
 
   before(async () => {
-    dono = await registrar("dono");
-    dono.falar({ type: "create-room", code: SALA });
-    await dono.esperar((m) => m.type === "room-created" && m.code === SALA);
-    await dono.esperar((m) => m.type === "room-joined" && m.room.code === SALA);
+    owner = await registrar("dono");
+    owner.falar({ type: "create-room", code: SALA });
+    await owner.esperar((m) => m.type === "room-created" && m.code === SALA);
+    await owner.esperar((m) => m.type === "room-joined" && m.room.code === SALA);
 
     // A sala mora no grupo: é o layout que o Dono salva.
-    dono.falar({
+    owner.falar({
       type: "sala:grupos:salvar",
       layout: { grupos: [{ id: GRUPO, nome: "Salas de voz", salas: [SALA] }], soltas: [] },
     });
-    await dono.esperar(
+    await owner.esperar(
       (m) => m.type === "sala:grupos" && m.layout?.grupos?.[0]?.salas?.[0] === SALA,
     );
 
@@ -102,10 +102,10 @@ describe("permissões de grupo e herança por sala", () => {
       chave: "acessar",
       valor: "negar",
     });
-    const erro = await marina.esperar(
+    const error = await marina.esperar(
       (m) => m.type === "sala:erro" && /Dono|Administrador/i.test(m.message),
     );
-    assert.ok(erro);
+    assert.ok(error);
 
     marina.falar({ type: "sala:grupo:permissoes", grupoId: GRUPO });
     const erroLeitura = await marina.esperar(
@@ -115,34 +115,34 @@ describe("permissões de grupo e herança por sala", () => {
   });
 
   it("o Dono lê e define exceções do grupo", async () => {
-    dono.falar({ type: "sala:grupo:permissoes", grupoId: GRUPO });
-    const resposta = await dono.esperar(
+    owner.falar({ type: "sala:grupo:permissoes", grupoId: GRUPO });
+    const resposta = await owner.esperar(
       (m) => m.type === "sala:grupo:permissoes" && m.grupoId === GRUPO,
     );
     assert.deepEqual(resposta.permissoes, {});
     assert.equal(resposta.nome, "Salas de voz");
-    assert.ok(resposta.cargos.some((cargo) => cargo.id === "membro"));
+    assert.ok(resposta.cargos.some((role) => role.id === "membro"));
 
-    dono.falar({
+    owner.falar({
       type: "sala:grupo:permissao",
       grupoId: GRUPO,
       alvo: "@all",
       chave: "acessar",
       valor: "negar",
     });
-    const atualizado = await dono.esperar(
+    const updated = await owner.esperar(
       (m) =>
         m.type === "sala:grupo:permissoes" &&
         m.grupoId === GRUPO &&
         m.permissoes?.["@all"]?.acessar === "negar",
     );
-    assert.ok(atualizado);
+    assert.ok(updated);
   });
 
   it("enquanto a sala não herda, o grupo não muda nada nela", async () => {
     // A sala continua aberta: a herança é uma opção à parte, desligada.
-    const lista = await marina.esperar((m) => naLista(m, SALA));
-    assert.ok(lista);
+    const list = await marina.esperar((m) => naLista(m, SALA));
+    assert.ok(list);
     marina.falar({ type: "join-room", code: SALA });
     await marina.esperar((m) => m.type === "room-joined" && m.room.code === SALA);
     marina.falar({ type: "leave-room" });
@@ -152,8 +152,8 @@ describe("permissões de grupo e herança por sala", () => {
   });
 
   it("ligar a herança aplica o grupo: quem não pode entra fica de fora", async () => {
-    dono.falar({ type: "sala:herdar", code: SALA, herdar: true });
-    const resposta = await dono.esperar(
+    owner.falar({ type: "sala:herdar", code: SALA, herdar: true });
+    const resposta = await owner.esperar(
       (m) => m.type === "sala:permissoes" && m.code === SALA && m.herdaGrupo === true,
     );
     assert.equal(resposta.grupo?.id, GRUPO);
@@ -168,14 +168,14 @@ describe("permissões de grupo e herança por sala", () => {
   });
 
   it("a exceção da sala vence a do grupo (cargo liberado continua entrando)", async () => {
-    dono.falar({
+    owner.falar({
       type: "sala:permissao",
       code: SALA,
       alvo: "cargo:membro",
       chave: "acessar",
       valor: "permitir",
     });
-    await dono.esperar(
+    await owner.esperar(
       (m) =>
         m.type === "sala:permissoes" &&
         m.code === SALA &&
@@ -189,7 +189,7 @@ describe("permissões de grupo e herança por sala", () => {
 
   it("quem perde o acesso com a mudança é retirado na hora", async () => {
     // Marina está dentro pelo cargo; tirar o cargo a deixa só com o grupo (@all nega).
-    dono.falar({
+    owner.falar({
       type: "sala:permissao",
       code: SALA,
       alvo: "cargo:membro",
@@ -203,8 +203,8 @@ describe("permissões de grupo e herança por sala", () => {
   });
 
   it("desligar a herança devolve o que a sala era antes (reversível)", async () => {
-    dono.falar({ type: "sala:herdar", code: SALA, herdar: false });
-    const resposta = await dono.esperar(
+    owner.falar({ type: "sala:herdar", code: SALA, herdar: false });
+    const resposta = await owner.esperar(
       (m) => m.type === "sala:permissoes" && m.code === SALA && m.herdaGrupo === false,
     );
     assert.ok(resposta);
@@ -213,8 +213,8 @@ describe("permissões de grupo e herança por sala", () => {
   });
 
   it("só quem organiza os grupos vê as exceções deles no layout", async () => {
-    dono.falar({ type: "sala:grupos" });
-    const doDono = await dono.esperar(
+    owner.falar({ type: "sala:grupos" });
+    const doDono = await owner.esperar(
       (m) => m.type === "sala:grupos" && m.layout?.grupos?.[0]?.permissoes,
     );
     assert.deepEqual(doDono.layout.grupos[0].permissoes, { "@all": { acessar: "negar" } });
@@ -227,10 +227,10 @@ describe("permissões de grupo e herança por sala", () => {
   });
 
   it("sala fora de grupo não pode herdar", async () => {
-    dono.falar({ type: "create-room", code: "SOLTA1" });
-    await dono.esperar((m) => m.type === "room-created" && m.code === "SOLTA1");
-    dono.falar({ type: "sala:herdar", code: "SOLTA1", herdar: true });
-    const erro = await dono.esperar((m) => m.type === "sala:erro" && m.code === "SOLTA1");
-    assert.match(erro.message, /não está em nenhum grupo/i);
+    owner.falar({ type: "create-room", code: "SOLTA1" });
+    await owner.esperar((m) => m.type === "room-created" && m.code === "SOLTA1");
+    owner.falar({ type: "sala:herdar", code: "SOLTA1", herdar: true });
+    const error = await owner.esperar((m) => m.type === "sala:erro" && m.code === "SOLTA1");
+    assert.match(error.message, /não está em nenhum grupo/i);
   });
 });

@@ -14,13 +14,13 @@ let ligacao: CanalDosComandos | null = null;
 export function ligarComandos({ canal }: { canal: CanalDosComandos }): () => void {
   ligacao = canal;
   const comandos = () => useComandos.getState();
-  const desligar = canal.aoReceber((mensagem) => {
-    switch (mensagem.type) {
+  const desligar = canal.aoReceber((message) => {
+    switch (message.type) {
       case "sala:comandos":
-        comandos().aplicar(mensagem.code, mensagem.bots ?? []);
+        comandos().aplicar(message.code, message.bots ?? []);
         return;
       case "sala-apagada":
-        comandos().esquecer(mensagem.code);
+        comandos().esquecer(message.code);
         return;
     }
   });

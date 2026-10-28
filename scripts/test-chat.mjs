@@ -90,11 +90,11 @@ ouvinte.on("exit", () => {
     ["o fixado aparece para quem está na sala", b?.fixadoVisto === true],
     ["e está na aba de fixados", b?.abaDeFixados?.includes("olá do anfitrião")],
   ];
-  let falhas = 0;
+  let failures = 0;
   for (const [nome, ok] of checagens) {
     console.log(`${ok ? "  ok  " : " FALHA"} ${nome}`);
-    if (!ok) falhas += 1;
+    if (!ok) failures += 1;
   }
-  console.log(`${checagens.length - falhas}/${checagens.length} verificações passaram.`);
-  process.exit(falhas ? 1 : 0);
+  console.log(`${checagens.length - failures}/${checagens.length} verificações passaram.`);
+  process.exit(failures ? 1 : 0);
 });

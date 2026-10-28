@@ -31,7 +31,7 @@ function permissoesDoGrupo(item, anterior) {
  * each appears in only one place — and the group's exceptions cleaned.
  */
 export function limparLayout(bruto, anteriores = []) {
-  const grupos = [];
+  const groups = [];
   const ids = new Set();
   const usados = new Set();
   const porId = new Map(
@@ -49,20 +49,20 @@ export function limparLayout(bruto, anteriores = []) {
     const id = texto(item?.id, 32);
     if (!idValido.test(id) || ids.has(id) || id === SEM_GRUPO) continue;
     ids.add(id);
-    const salas = [];
+    const rooms = [];
     for (const code of Array.isArray(item?.salas) ? item.salas : []) {
-      if (salas.length >= SALAS_MAXIMAS) break;
+      if (rooms.length >= SALAS_MAXIMAS) break;
       const codigo = anotarSala(code);
-      if (codigo) salas.push(codigo);
+      if (codigo) rooms.push(codigo);
     }
-    const permissoes = permissoesDoGrupo(item, porId.get(id));
-    grupos.push({
+    const permissions = permissoesDoGrupo(item, porId.get(id));
+    groups.push({
       id,
       nome: texto(item?.nome) || "Grupo",
-      salas,
+      salas: rooms,
       // A group with no exceptions does not carry the key: the layout stays lean and
       // whoever only wants to move rooms does not need to know this exists.
-      ...(Object.keys(permissoes).length > 0 ? { permissoes } : {}),
+      ...(Object.keys(permissions).length > 0 ? { permissoes: permissions } : {}),
     });
   }
 
@@ -73,14 +73,14 @@ export function limparLayout(bruto, anteriores = []) {
     if (codigo) soltas.push(codigo);
   }
 
-  return { grupos, soltas };
+  return { grupos: groups, soltas };
 }
 
 /** Layout that came from the database (JSON) — garbage becomes `null`, and the client builds the default. */
-export function lerLayoutSalvo(valor) {
-  if (!valor) return null;
+export function lerLayoutSalvo(value) {
+  if (!value) return null;
   try {
-    const lido = JSON.parse(valor);
+    const lido = JSON.parse(value);
     return lido && Array.isArray(lido.grupos) ? limparLayout(lido) : null;
   } catch {
     return null;

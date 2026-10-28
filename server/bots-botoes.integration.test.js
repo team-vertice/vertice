@@ -48,7 +48,7 @@ const esperar = async (caixa, teste, ms = 5000, oque = "evento") => {
   throw new Error(`não chegou: ${oque}`);
 };
 
-const enviar = (mensagem) => humano.send(JSON.stringify(mensagem));
+const enviar = (message) => humano.send(JSON.stringify(message));
 const clicar = (action, sala = "VOZ1", bot = idDoBot) =>
   enviar({ type: "bot:acao", bot, sala, action });
 
@@ -94,7 +94,7 @@ before(async () => {
   ).json();
   idDoBot = criado.bot.id;
 
-  const sessao = (
+  const session = (
     await (
       await fetch(`http://127.0.0.1:${servidor.port}/api/bots/session`, {
         method: "POST",
@@ -106,7 +106,7 @@ before(async () => {
   gateway.on("message", (bruto) => doBot.push(JSON.parse(String(bruto))));
   await new Promise((r) => gateway.once("open", r));
   gateway.send(
-    JSON.stringify({ op: 2, d: { sessao, intents: ["MESSAGES"], botoes: BOTOES } }),
+    JSON.stringify({ op: 2, d: { sessao: session, intents: ["MESSAGES"], botoes: BOTOES } }),
   );
   const pronto = await esperar(doBot, (m) => m.t === "ready");
   assert.equal(pronto.d.botoes.length, 2, "o item sem ícone e sem texto é descartado");
@@ -134,32 +134,32 @@ describe("botões no card do bot", () => {
     assert.equal(entrou.peer.bot, true);
     assert.equal(entrou.peer.botoes[0].action, "tocar");
     assert.ok(entrou.peer.botoes[1].texto, "o segundo item é o de texto");
-    const tocar = entrou.peer.botoes.find((b) => b.action === "tocar");
-    assert.equal(tocar.actionText, "Tocar");
-    assert.match(tocar.Icone, /^<svg/);
-    assert.deepEqual(tocar.styles, { background: "#1f2937", color: "#c7f277" });
-    const texto = entrou.peer.botoes.find((b) => b.texto);
-    assert.equal(texto.texto, "exemplo de texto interativo [abrir] e mais [fechar]");
-    assert.deepEqual(Object.keys(texto.actions), ["abrir", "fechar"]);
-    assert.equal(texto.actions.abrir.action, "pedir");
-    assert.match(texto.actions.abrir.Icone, /^<svg/);
-    assert.equal(texto.actions.fechar.actionText, "Encerrar");
+    const play = entrou.peer.botoes.find((b) => b.action === "tocar");
+    assert.equal(play.actionText, "Tocar");
+    assert.match(play.Icone, /^<svg/);
+    assert.deepEqual(play.styles, { background: "#1f2937", color: "#c7f277" });
+    const text = entrou.peer.botoes.find((b) => b.texto);
+    assert.equal(text.texto, "exemplo de texto interativo [abrir] e mais [fechar]");
+    assert.deepEqual(Object.keys(text.actions), ["abrir", "fechar"]);
+    assert.equal(text.actions.abrir.action, "pedir");
+    assert.match(text.actions.abrir.Icone, /^<svg/);
+    assert.equal(text.actions.fechar.actionText, "Encerrar");
   });
 
   it("o clique chega ao bot como interaction.created", async () => {
     clicar("tocar");
-    const evento = await esperar(
+    const event = await esperar(
       doBot,
       (m) => m.t === "interaction.created" && m.d.action === "tocar",
       5000,
       "a interação no bot",
     );
-    assert.equal(evento.d.sala, "VOZ1");
-    assert.equal(evento.d.autor, "maicon");
-    assert.equal(evento.d.actionText, "Tocar");
-    assert.equal(evento.d.texto, null);
-    assert.deepEqual(evento.d.autorVoz, { code: "VOZ1", nome: "VOZ1" });
-    assert.match(evento.d.id, /^int_/);
+    assert.equal(event.d.sala, "VOZ1");
+    assert.equal(event.d.autor, "maicon");
+    assert.equal(event.d.actionText, "Tocar");
+    assert.equal(event.d.texto, null);
+    assert.deepEqual(event.d.autorVoz, { code: "VOZ1", nome: "VOZ1" });
+    assert.match(event.d.id, /^int_/);
 
     const resultado = await esperar(
       doHumano,
@@ -170,13 +170,13 @@ describe("botões no card do bot", () => {
 
   it("a ação do item de texto chega com o texto do card", async () => {
     clicar("pedir");
-    const evento = await esperar(
+    const event = await esperar(
       doBot,
       (m) => m.t === "interaction.created" && m.d.action === "pedir",
     );
-    assert.equal(evento.d.actionText, "Pedir");
+    assert.equal(event.d.actionText, "Pedir");
     assert.equal(
-      evento.d.texto,
+      event.d.texto,
       "exemplo de texto interativo [abrir] e mais [fechar]",
       "o bot recebe o texto do card, para saber de onde veio o clique",
     );
@@ -234,7 +234,7 @@ describe("botões no card do bot", () => {
     enviar({ type: "join-room", code: "VOZ1" });
     await esperar(doHumano, (m) => m.type === "room-joined" && m.room?.code === "VOZ1");
     const antes = doHumano.length;
-    const corpo = "texto longo do popup ".repeat(200); // ~4000 caracteres
+    const body = "texto longo do popup ".repeat(200); // ~4000 caracteres
     gateway.send(
       JSON.stringify({
         op: 4,
@@ -243,14 +243,14 @@ describe("botões no card do bot", () => {
           botoes: [
             { action: "pular", Icone: SVG, actionText: "Pular" },
             {
-              texto: `[abrir] ${corpo} fim`,
+              texto: `[abrir] ${body} fim`,
               actions: { abrir: { action: "detalhar", actionText: "Detalhar" } },
             },
           ],
         },
       }),
     );
-    const atualizado = await esperar(
+    const updated = await esperar(
       doHumano,
       (m) =>
         doHumano.indexOf(m) >= antes &&
@@ -260,10 +260,10 @@ describe("botões no card do bot", () => {
       "peer-updated com os botões novos",
     );
     assert.deepEqual(
-      atualizado.peer.botoes.map((b) => b.action ?? "texto"),
+      updated.peer.botoes.map((b) => b.action ?? "texto"),
       ["pular", "texto"],
     );
-    const textoLongo = atualizado.peer.botoes[1].texto;
+    const textoLongo = updated.peer.botoes[1].texto;
     assert.ok(textoLongo.endsWith("fim"), "o texto longo chega inteiro");
     assert.ok(textoLongo.length > 4000, `chegou com ${textoLongo.length} caracteres`);
   });

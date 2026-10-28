@@ -90,8 +90,8 @@ export function BarraLateral({
 }: Props) {
   const { t } = useTranslation();
   const { salas, sala, salaDeTexto, nome, meuId, perfil, modo, conta } = useChamada();
-  const lendoDeFora = useChat((estado) => estado.deFora);
-  const codigoLido = useChat((estado) => estado.sala);
+  const lendoDeFora = useChat((state) => state.deFora);
+  const codigoLido = useChat((state) => state.sala);
   const { layout: layoutDoServidor, podeEditar: podeEditarNoServidor, recebido } = useGrupos();
   const [codigo, setCodigo] = useState("");
   const [recolhidas, setRecolhidas] = useState<string[]>(lerRecolhidas);
@@ -158,31 +158,31 @@ export function BarraLateral({
   /**
  * Change made by the editor: it is valid on the screen and goes to the server.
  */
-  const alterar = (mudanca: (atual: LayoutDasSalas) => LayoutDasSalas) => {
+  const change = (mudanca: (atual: LayoutDasSalas) => LayoutDasSalas) => {
     if (!podeEditar) return;
-    const proximo = layout ? mudanca(layout) : layout;
-    if (!proximo || proximo === layout) return;
-    setLayout(proximo);
-    salvarGrupos(proximo);
+    const next = layout ? mudanca(layout) : layout;
+    if (!next || next === layout) return;
+    setLayout(next);
+    salvarGrupos(next);
   };
 
   const alternarGrupo = (id: string) =>
     setRecolhidos((atual) => {
-      const proximo = { ...atual, [id]: !atual[id] };
+      const next = { ...atual, [id]: !atual[id] };
       try {
-        localStorage.setItem(ARMAZENAMENTO.gruposRecolhidos, JSON.stringify(proximo));
+        localStorage.setItem(ARMAZENAMENTO.gruposRecolhidos, JSON.stringify(next));
       } catch {
         /*
  * private mode: valid only in this session
  */
       }
-      return proximo;
+      return next;
     });
 
-  const alternarRecolhida = (sala: string) => {
-    const proximas = recolhidas.includes(sala)
-      ? recolhidas.filter((c) => c !== sala)
-      : [...recolhidas, sala];
+  const alternarRecolhida = (room: string) => {
+    const proximas = recolhidas.includes(room)
+      ? recolhidas.filter((c) => c !== room)
+      : [...recolhidas, room];
     setRecolhidas(proximas);
     try {
       localStorage.setItem(
@@ -196,22 +196,22 @@ export function BarraLateral({
     }
   };
 
-  const entrarPorCodigo = (evento: FormEvent) => {
-    evento.preventDefault();
-    const limpo = codigo.trim().toUpperCase();
-    if (!limpo) return;
-    entrarNaSala(limpo);
+  const entrarPorCodigo = (event: FormEvent) => {
+    event.preventDefault();
+    const clean = codigo.trim().toUpperCase();
+    if (!clean) return;
+    entrarNaSala(clean);
     setCodigo("");
   };
 
   const comecarArraste = (
-    evento: PointerEventDoReact<HTMLButtonElement>,
+    event: PointerEventDoReact<HTMLButtonElement>,
     codigo: string,
   ) => {
-    if (evento.button !== 0 || !podeEditar) return;
+    if (event.button !== 0 || !podeEditar) return;
     // No focus or text selection mid-drag.
-    evento.preventDefault();
-    arraste.current = { codigo, inicio: evento.clientY, moveu: false };
+    event.preventDefault();
+    arraste.current = { codigo, inicio: event.clientY, moveu: false };
     setArrastando(codigo);
 
     // The pointer is tracked in the window, not in the handle: when changing from group to
@@ -227,23 +227,23 @@ export function BarraLateral({
  * before her; on the label or empty group notice, enters at the end. So a
  * empty group also accepts the drag (and shows where).
  */
-  const aoMoverArraste = (evento: PointerEvent) => {
+  const aoMoverArraste = (event: PointerEvent) => {
     const atual = arraste.current;
     if (!atual) return;
-    if (!atual.moveu && Math.abs(evento.clientY - atual.inicio) < 4) return;
+    if (!atual.moveu && Math.abs(event.clientY - atual.inicio) < 4) return;
     atual.moveu = true;
     const alvos = document.querySelectorAll<HTMLElement>(
       ".room-item, .room-group-title, .room-group-vazio",
     );
     for (const alvo of alvos) {
       const caixa = alvo.getBoundingClientRect();
-      if (evento.clientY < caixa.top || evento.clientY > caixa.bottom) continue;
-      const destino = alvo.closest<HTMLElement>(".room-group")?.dataset.grupo;
-      if (!destino) return;
+      if (event.clientY < caixa.top || event.clientY > caixa.bottom) continue;
+      const destination = alvo.closest<HTMLElement>(".room-group")?.dataset.grupo;
+      if (!destination) return;
       const antesDe = alvo.dataset.codigo;
       if (antesDe === atual.codigo) return;
       setLayout((atualLayout) =>
-        atualLayout ? moverSala(atualLayout, atual.codigo, destino, antesDe) : atualLayout,
+        atualLayout ? moverSala(atualLayout, atual.codigo, destination, antesDe) : atualLayout,
       );
       return;
     }
@@ -266,14 +266,14 @@ export function BarraLateral({
  * Keyboard: ↑/↓ reorders in group; Ctrl+↑/↓ changes group.
  */
   const teclarArraste = (
-    evento: KeyboardEventDoReact<HTMLButtonElement>,
+    event: KeyboardEventDoReact<HTMLButtonElement>,
     codigo: string,
   ) => {
-    if (evento.key !== "ArrowUp" && evento.key !== "ArrowDown") return;
-    evento.preventDefault();
-    const passo: -1 | 1 = evento.key === "ArrowUp" ? -1 : 1;
-    const deGrupo = evento.ctrlKey || evento.metaKey;
-    alterar((atual) =>
+    if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return;
+    event.preventDefault();
+    const passo: -1 | 1 = event.key === "ArrowUp" ? -1 : 1;
+    const deGrupo = event.ctrlKey || event.metaKey;
+    change((atual) =>
       deGrupo ? moverDeGrupo(atual, codigo, passo) : moverNaLista(atual, codigo, passo),
     );
   };
@@ -289,32 +289,32 @@ export function BarraLateral({
  * passing them all, it goes to the end.
  */
   const comecarArrasteDoGrupo = (
-    evento: PointerEventDoReact<HTMLButtonElement>,
+    event: PointerEventDoReact<HTMLButtonElement>,
     id: string,
   ) => {
-    if (evento.button !== 0 || !podeEditar) return;
-    evento.preventDefault();
-    arrasteDoGrupo.current = { id, inicio: evento.clientY, moveu: false };
+    if (event.button !== 0 || !podeEditar) return;
+    event.preventDefault();
+    arrasteDoGrupo.current = { id, inicio: event.clientY, moveu: false };
     setMovendoGrupo(id);
     window.addEventListener("pointermove", aoMoverGrupo);
     window.addEventListener("pointerup", aoSoltarGrupo);
     window.addEventListener("pointercancel", aoSoltarGrupo);
   };
 
-  const aoMoverGrupo = (evento: PointerEvent) => {
+  const aoMoverGrupo = (event: PointerEvent) => {
     const atual = arrasteDoGrupo.current;
     if (!atual) return;
-    if (!atual.moveu && Math.abs(evento.clientY - atual.inicio) < 4) return;
+    if (!atual.moveu && Math.abs(event.clientY - atual.inicio) < 4) return;
     atual.moveu = true;
 
     let antesDe: string | null = null;
-    const grupos = document.querySelectorAll<HTMLElement>(".room-group[data-grupo]");
-    for (const alvo of grupos) {
+    const groups = document.querySelectorAll<HTMLElement>(".room-group[data-grupo]");
+    for (const alvo of groups) {
       const id = alvo.dataset.grupo;
       // "No group" is the end of the list: it is not a reference.
       if (!id || id === SEM_GRUPO || id === atual.id) continue;
       const caixa = alvo.getBoundingClientRect();
-      if (evento.clientY < caixa.top + caixa.height / 2) {
+      if (event.clientY < caixa.top + caixa.height / 2) {
         antesDe = id;
         break;
       }
@@ -337,27 +337,27 @@ export function BarraLateral({
   /**
  * ↑/↓ on the group handle: move up or down one role, without dragging.
  */
-  const teclarGrupo = (evento: KeyboardEventDoReact<HTMLButtonElement>, id: string) => {
-    if (evento.key !== "ArrowUp" && evento.key !== "ArrowDown") return;
-    evento.preventDefault();
-    const passo: -1 | 1 = evento.key === "ArrowUp" ? -1 : 1;
-    alterar((atual) => moverGrupoNaLista(atual, id, passo));
+  const teclarGrupo = (event: KeyboardEventDoReact<HTMLButtonElement>, id: string) => {
+    if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return;
+    event.preventDefault();
+    const passo: -1 | 1 = event.key === "ArrowUp" ? -1 : 1;
+    change((atual) => moverGrupoNaLista(atual, id, passo));
   };
 
   const novoGrupo = () => {
     if (!layout || !podeEditar) return;
-    const proximo = criarGrupo(layout);
-    const criado = proximo.grupos[proximo.grupos.length - 1];
-    setLayout(proximo);
-    salvarGrupos(proximo);
+    const next = criarGrupo(layout);
+    const criado = next.grupos[next.grupos.length - 1];
+    setLayout(next);
+    salvarGrupos(next);
     if (!criado) return;
     setEditando(criado.id);
     setNomeEmEdicao(criado.nome);
   };
 
   const salvarNomeDoGrupo = (id: string) => {
-    const nome = nomeEmEdicao.trim();
-    if (nome) alterar((atual) => renomearGrupo(atual, id, nome));
+    const name = nomeEmEdicao.trim();
+    if (name) change((atual) => renomearGrupo(atual, id, name));
     setEditando(null);
   };
 
@@ -406,8 +406,8 @@ export function BarraLateral({
           title={t("rooms.group.dragTitle")}
           aria-label={t("rooms.group.move", { nome: nomeDoGrupo })}
           data-testid={`mover-grupo-${grupoId}`}
-          onPointerDown={(evento) => comecarArrasteDoGrupo(evento, grupoId)}
-          onKeyDown={(evento) => teclarGrupo(evento, grupoId)}
+          onPointerDown={(event) => comecarArrasteDoGrupo(event, grupoId)}
+          onKeyDown={(event) => teclarGrupo(event, grupoId)}
         >
           ⠿
         </button>
@@ -420,14 +420,14 @@ export function BarraLateral({
           autoFocus
           aria-label={t("rooms.group.nameLabel")}
           data-testid={`nome-do-grupo-${grupoId}`}
-          onFocus={(evento) => evento.currentTarget.select()}
-          onChange={(evento) => setNomeEmEdicao(evento.target.value)}
+          onFocus={(event) => event.currentTarget.select()}
+          onChange={(event) => setNomeEmEdicao(event.target.value)}
           onBlur={() => salvarNomeDoGrupo(grupoId)}
-          onKeyDown={(evento) => {
-            if (evento.key === "Enter") {
-              evento.preventDefault();
+          onKeyDown={(event) => {
+            if (event.key === "Enter") {
+              event.preventDefault();
               salvarNomeDoGrupo(grupoId);
-            } else if (evento.key === "Escape") {
+            } else if (event.key === "Escape") {
               setEditando(null);
             }
           }}
@@ -483,7 +483,7 @@ export function BarraLateral({
             title={t("rooms.group.removeTitle", { nome: nomeDoGrupo })}
             aria-label={t("rooms.group.remove", { nome: nomeDoGrupo })}
             data-testid={`remover-${grupoId}`}
-            onClick={() => alterar((atual) => removerGrupo(atual, grupoId))}
+            onClick={() => change((atual) => removerGrupo(atual, grupoId))}
           >
             ✕
           </button>
@@ -531,7 +531,7 @@ export function BarraLateral({
           aria-label={t("rooms.sidebar.codeLabel")}
           value={codigo}
           data-testid="entrada-codigo"
-          onChange={(evento) => setCodigo(evento.target.value)}
+          onChange={(event) => setCodigo(event.target.value)}
         />
         <button
           type="submit"

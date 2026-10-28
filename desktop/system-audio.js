@@ -178,8 +178,8 @@ async function teeOtherApps(sinkIndex) {
     );
   }
   await Promise.allSettled(tarefas);
-  apps.forEach((nome) => espelhadosNaSessao.add(String(nome)));
-  ignorados.forEach((nome) => ignoradosNaSessao.add(String(nome)));
+  apps.forEach((name) => espelhadosNaSessao.add(String(name)));
+  ignorados.forEach((name) => ignoradosNaSessao.add(String(name)));
   ultimoDiagnostico = {
     modo: "exclusao",
     espelhados: [...espelhadosNaSessao],

@@ -11,19 +11,19 @@
   ui.clicar("botao-chat");
   if (!(await esperar(() => document.querySelector(".chat-audio")))) return { erro: "não apareceu player" };
   const audio = document.querySelector(".chat-audio");
-  let erro = null;
-  audio.onerror = () => (erro = `${audio.error?.code} ${audio.error?.message}`);
-  await audio.play().catch((e) => (erro = e.message));
+  let error = null;
+  audio.onerror = () => (error = `${audio.error?.code} ${audio.error?.message}`);
+  await audio.play().catch((e) => (error = e.message));
   await wait(900);
-  const antes = audio.currentTime;
+  const before = audio.currentTime;
   audio.currentTime = 1.5;
   await wait(300);
   return {
     player: true,
     tipo: audio.currentSrc || audio.src,
     duracao: Number(audio.duration.toFixed(2)),
-    tocou: antes > 0.2,
+    tocou: before > 0.2,
     pulou: Math.abs(audio.currentTime - 1.5) < 0.6,
-    erro,
+    erro: error,
   };
 })();

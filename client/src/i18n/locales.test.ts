@@ -6,11 +6,11 @@ import es from "@shared/i18n/locales/es/common.json";
 /**
  * List of leaf paths, to compare the structure of the three locales.
  */
-function chaves(valor: unknown, prefixo = ""): string[] {
-  if (!valor || typeof valor !== "object" || Array.isArray(valor)) {
+function chaves(value: unknown, prefixo = ""): string[] {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
     return [prefixo];
   }
-  return Object.entries(valor as Record<string, unknown>).flatMap(
+  return Object.entries(value as Record<string, unknown>).flatMap(
     ([chave, filho]) => chaves(filho, prefixo ? `${prefixo}.${chave}` : chave),
   );
 }
@@ -25,14 +25,14 @@ describe("locales", () => {
   it("nenhuma tradução está vazia", () => {
     for (const [idioma, locale] of Object.entries({ pt, en, es })) {
       for (const caminho of chaves(locale)) {
-        const valor = caminho
+        const value = caminho
           .split(".")
           .reduce<unknown>(
             (atual, parte) =>
               (atual as Record<string, unknown> | undefined)?.[parte],
             locale,
           );
-        expect(String(valor ?? "").trim(), `${idioma}:${caminho}`).not.toBe(
+        expect(String(value ?? "").trim(), `${idioma}:${caminho}`).not.toBe(
           "",
         );
       }

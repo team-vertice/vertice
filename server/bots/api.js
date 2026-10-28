@@ -13,12 +13,12 @@ const STATUS = {
   limite: 429,
 };
 
-const json = (resposta, status, corpo) => {
+const json = (resposta, status, body) => {
   resposta.writeHead(status, {
     "Content-Type": "application/json; charset=utf-8",
     "Cache-Control": "no-store",
   });
-  resposta.end(JSON.stringify(corpo));
+  resposta.end(JSON.stringify(body));
   // The caller returns true: this is how the server knows that the route responded
   // (and does not try to serve the index of SPA above).
   return true;
@@ -108,12 +108,12 @@ export function criarRotas({ servico, chat = null, salas = () => [], iceServers 
       name: bot.exibicao || bot.usuario,
       conta: perfilDoBot(bot),
       bot: true,
-      send: (mensagem) => {
+      send: (message) => {
         // `send` of the server already serializes; Here what matters is the error.
-        let item = mensagem;
-        if (typeof mensagem === "string") {
+        let item = message;
+        if (typeof message === "string") {
           try {
-            item = JSON.parse(mensagem);
+            item = JSON.parse(message);
           } catch {
             return;
           }
@@ -253,15 +253,15 @@ export function criarRotas({ servico, chat = null, salas = () => [], iceServers 
           });
         }
 
-        const corpo = await lerJson(pedido);
-        const texto = corpo?.content ?? corpo?.texto ?? "";
-        const mensagem = await chat.enviarTextoEm(socket, code, texto);
-        if (!mensagem)
+        const body = await lerJson(pedido);
+        const text = body?.content ?? body?.texto ?? "";
+        const message = await chat.enviarTextoEm(socket, code, text);
+        if (!message)
           throw new ErroDeBot(
             recusas[0] ?? "O chat recusou a mensagem.",
             "permissao",
           );
-        return json(resposta, 201, { mensagem: { ...mensagem, sala: code } });
+        return json(resposta, 201, { mensagem: { ...message, sala: code } });
       }
 
       const umaMensagem = /^\/api\/bots\/messages\/([\w-]+)$/.exec(url.pathname);
@@ -303,20 +303,20 @@ export function criarRotas({ servico, chat = null, salas = () => [], iceServers 
           .trim()
           .toLowerCase();
         // JSON (`{ content }`) or plain text, so a `curl --data` is enough.
-        const texto =
+        const text =
           tipo === "application/json"
             ? (await lerJson(pedido))?.content ?? ""
             : await lerTexto(pedido);
 
         const recusas = [];
-        const mensagem = await chat.enviarTextoEm(
+        const message = await chat.enviarTextoEm(
           socketDoBot(bot, recusas),
           code,
-          texto,
+          text,
         );
-        if (!mensagem)
+        if (!message)
           throw new ErroDeBot(recusas[0] ?? "O chat recusou a mensagem.", "permissao");
-        return json(resposta, 201, { mensagem: { ...mensagem, sala: code } });
+        return json(resposta, 201, { mensagem: { ...message, sala: code } });
       }
 
       return json(resposta, 404, { erro: "Não encontrado." });

@@ -13,14 +13,14 @@ const porta = process.env.PORT || "8300";
 const env = { ...process.env };
 delete env.ELECTRON_RUN_AS_NODE;
 
-const cliente = (nome, extra, roteiro) => {
-  rmSync(`/tmp/vertice-fala-${nome}`, { recursive: true, force: true });
+const cliente = (name, extra, roteiro) => {
+  rmSync(`/tmp/vertice-fala-${name}`, { recursive: true, force: true });
   return spawn(
     process.execPath,
     [
       join(projectRoot, "scripts", "launch.mjs"),
       "--no-dev",
-      `--user-data-dir=/tmp/vertice-fala-${nome}`,
+      `--user-data-dir=/tmp/vertice-fala-${name}`,
     ],
     {
       cwd: projectRoot,
@@ -51,8 +51,8 @@ let saidaFala = "";
 falante.stdout.on("data", (c) => (saidaFala += c));
 falante.stderr.on("data", (c) => (saidaFala += c));
 
-const achar = (texto) =>
-  texto.split("\n").find((linha) => linha.includes("RESULTADO "));
+const achar = (text) =>
+  text.split("\n").find((linha) => linha.includes("RESULTADO "));
 const prazo = Date.now() + 200000;
 while (Date.now() < prazo && !achar(saidaObs))
   await new Promise((r) => setTimeout(r, 400));

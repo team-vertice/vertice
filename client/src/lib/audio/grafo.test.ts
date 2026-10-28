@@ -3,9 +3,9 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 // Just enough Web Audio to know what arrives at the destination.
 class NoFalso {
   ligacoes: unknown[] = [];
-  connect(destino: unknown) {
-    this.ligacoes.push(destino);
-    return destino;
+  connect(destination: unknown) {
+    this.ligacoes.push(destination);
+    return destination;
   }
   disconnect() {}
 }

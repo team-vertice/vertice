@@ -56,22 +56,22 @@ if (!linha) {
 }
 
 const r = JSON.parse(linha.split("RESULTADO ")[1]);
-const puladas = r.telas.filter((tela) => tela.pulado);
-const naoAbriram = r.telas.filter((tela) => !tela.abriu && !tela.pulado);
-const morreu = r.telas.filter((tela) => !tela.appVivo);
+const puladas = r.telas.filter((screen) => screen.pulado);
+const naoAbriram = r.telas.filter((screen) => !screen.abriu && !screen.pulado);
+const morreu = r.telas.filter((screen) => !screen.appVivo);
 
 console.log(`\n${r.telas.length} telas percorridas.`);
-for (const tela of r.telas)
+for (const screen of r.telas)
   console.log(
-    `${tela.pulado ? " pulei" : tela.abriu && tela.appVivo ? "  ok  " : " FALHA"} ${tela.tela}`,
+    `${screen.pulado ? " pulei" : screen.abriu && screen.appVivo ? "  ok  " : " FALHA"} ${screen.tela}`,
   );
 if (puladas.length)
   console.log(
-    `\nPulado: ${puladas.map((tela) => tela.tela).join(", ")} — esta máquina não tem microfone.`,
+    `\nPulado: ${puladas.map((screen) => screen.tela).join(", ")} — esta máquina não tem microfone.`,
   );
 if (r.erros.length) {
   console.log("\nErros registrados:");
-  for (const erro of r.erros) console.log(`  ${erro}`);
+  for (const error of r.erros) console.log(`  ${error}`);
 }
 
 const checagens = [

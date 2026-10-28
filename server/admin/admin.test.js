@@ -38,9 +38,9 @@ describe("painel administrativo", () => {
 
   it("exige a senha: sem ela 401 pedindo login; errada também; certa entra", async () => {
     const { base, pedir } = await subir();
-    const sem = await fetch(base + "/");
-    assert.equal(sem.status, 401);
-    assert.match(sem.headers.get("www-authenticate"), /Basic/);
+    const without = await fetch(base + "/");
+    assert.equal(without.status, 401);
+    assert.match(without.headers.get("www-authenticate"), /Basic/);
     const errada = await fetch(base + "/", { headers: { authorization: "Basic " + Buffer.from("admin:outra").toString("base64") } });
     assert.equal(errada.status, 401);
     const certa = await pedir("/");
@@ -64,10 +64,10 @@ describe("painel administrativo", () => {
 
   it("com hostsPermitidos '*', atende qualquer Host — a senha continua valendo", async () => {
     const { base, basic } = await subir({ hostsPermitidos: ["*"] });
-    const porta = new URL(base).port;
+    const port = new URL(base).port;
     const pedir = (headers) =>
       new Promise((resolver, rejeitar) => {
-        const p = http.request({ host: "127.0.0.1", port: porta, path: "/", headers }, (r) => {
+        const p = http.request({ host: "127.0.0.1", port: port, path: "/", headers }, (r) => {
           r.resume();
           resolver(r.statusCode);
         });
@@ -81,8 +81,8 @@ describe("painel administrativo", () => {
   it("falha de login vira evento no registro — e a senha nunca", async () => {
     const { base, registro } = await subir();
     await fetch(base + "/", { headers: { authorization: "Basic " + Buffer.from("admin:tentativa-errada").toString("base64") } });
-    const eventos = registro.recentes({ busca: "admin" });
-    assert.ok(eventos.some((e) => e.nivel === "aviso" && /login/i.test(e.mensagem)));
+    const events = registro.recentes({ busca: "admin" });
+    assert.ok(events.some((e) => e.nivel === "aviso" && /login/i.test(e.mensagem)));
     assert.equal(JSON.stringify(registro.recentes()).includes("tentativa-errada"), false);
   });
 
@@ -90,8 +90,8 @@ describe("painel administrativo", () => {
     const { pedir, registro } = await subir();
     registro.info("sala", "ana entrou");
     registro.erro("sala", "bia caiu");
-    const todos = await (await pedir("/api/logs")).json();
-    assert.ok(todos.eventos.some((e) => e.mensagem === "bia caiu"));
+    const all = await (await pedir("/api/logs")).json();
+    assert.ok(all.eventos.some((e) => e.mensagem === "bia caiu"));
     const so = await (await pedir("/api/logs?nivel=erro&busca=bia")).json();
     assert.deepEqual(so.eventos.map((e) => e.mensagem), ["bia caiu"]);
   });
@@ -102,15 +102,15 @@ describe("painel administrativo", () => {
     assert.match(resposta.headers.get("content-type"), /text\/event-stream/);
     const leitor = resposta.body.getReader();
     registro.info("sala", "evento ao vivo");
-    let texto = "";
+    let text = "";
     const decoder = new TextDecoder();
-    for (let i = 0; i < 20 && !texto.includes("evento ao vivo"); i++) {
+    for (let i = 0; i < 20 && !text.includes("evento ao vivo"); i++) {
       const { value, done } = await leitor.read();
       if (done) break;
-      texto += decoder.decode(value);
+      text += decoder.decode(value);
     }
     await leitor.cancel();
-    assert.match(texto, /evento ao vivo/);
+    assert.match(text, /evento ao vivo/);
   });
 
   it("instaladores: enviar, listar e apagar — e cada ação vira evento", async () => {
@@ -122,19 +122,19 @@ describe("painel administrativo", () => {
     assert.equal(enviado.status, 201);
     const { instalador } = await enviado.json();
     assert.equal(instalador.tamanho, 15);
-    const lista = await (await pedir("/api/instaladores")).json();
-    assert.deepEqual(lista.instaladores.map((i) => i.id), [instalador.id]);
+    const list = await (await pedir("/api/instaladores")).json();
+    assert.deepEqual(list.instaladores.map((i) => i.id), [instalador.id]);
     const apagado = await pedir(`/api/instaladores/${instalador.id}`, { method: "DELETE", headers: marca });
     assert.equal(apagado.status, 204);
     assert.deepEqual((await (await pedir("/api/instaladores")).json()).instaladores, []);
-    const mensagens = registro.recentes({ busca: "instalador" }).map((e) => e.mensagem);
-    assert.ok(mensagens.some((m) => /enviado/.test(m)) && mensagens.some((m) => /apagado/.test(m)));
+    const messages = registro.recentes({ busca: "instalador" }).map((e) => e.mensagem);
+    assert.ok(messages.some((m) => /enviado/.test(m)) && messages.some((m) => /apagado/.test(m)));
   });
 
   it("ações que mudam algo exigem o cabeçalho próprio (barra pedido de outra página)", async () => {
     const { pedir, instaladores } = await subir();
-    const sem = await pedir("/api/instaladores?sistema=linux&rotulo=x&versao=1.0.0&nome=a.deb", { method: "POST", body: "x" });
-    assert.equal(sem.status, 403);
+    const without = await pedir("/api/instaladores?sistema=linux&rotulo=x&versao=1.0.0&nome=a.deb", { method: "POST", body: "x" });
+    assert.equal(without.status, 403);
     assert.deepEqual(await instaladores.listar(), []);
   });
 

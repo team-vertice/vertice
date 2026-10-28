@@ -56,30 +56,30 @@ export function alvoValido(bruto) {
  */
 export function limparPermissoesDeSala(bruto) {
   if (!bruto || typeof bruto !== "object" || Array.isArray(bruto)) return {};
-  const limpo = {};
+  const clean = {};
   for (const [alvo, valores] of Object.entries(bruto)) {
     if (!alvoValido(alvo)) continue;
     if (!valores || typeof valores !== "object" || Array.isArray(valores)) continue;
     const excecoes = {};
-    for (const chave of CHAVES_DE_SALA) {
-      const valor = lerValor(valores[chave]);
-      if (valor) excecoes[chave] = valor;
+    for (const key of CHAVES_DE_SALA) {
+      const value = lerValor(valores[key]);
+      if (value) excecoes[key] = value;
     }
-    if (Object.keys(excecoes).length > 0) limpo[alvo] = excecoes;
+    if (Object.keys(excecoes).length > 0) clean[alvo] = excecoes;
   }
-  return limpo;
+  return clean;
 }
 
-export function valorDoAlvo(permissoes, alvo, chave) {
-  return lerValor(permissoes?.[alvo]?.[chave]);
+export function valorDoAlvo(permissions, alvo, key) {
+  return lerValor(permissions?.[alvo]?.[key]);
 }
 
 /**
  * Resolve uma permissão de sala para um perfil. `perfil` é o mesmo objeto que
  * o servidor guarda em `socket.conta`; sem perfil, ninguém entra.
  */
-export function podeNaSala(perfil, permissoes, chave) {
-  if (!perfil || !CHAVES_DE_SALA.includes(chave)) return false;
+export function podeNaSala(perfil, permissions, key) {
+  if (!perfil || !CHAVES_DE_SALA.includes(key)) return false;
   // Bot também não: quem decide o que ele alcança é o token dele (a lista de
   // canais do painel), e não a exceção da sala. É a mesma liberdade do Dono —
   // sem isso, toda sala com `@all: negar` precisaria de uma linha
@@ -92,7 +92,7 @@ export function podeNaSala(perfil, permissoes, chave) {
   // Sala aberta por padrão: só uma exceção explícita fecha.
   let permitido = true;
 
-  const deTodos = valorDoAlvo(permissoes, ALVO_TODOS, chave);
+  const deTodos = valorDoAlvo(permissions, ALVO_TODOS, key);
   if (deTodos) permitido = deTodos === "permitir";
 
   // Entre cargos, "permitir" vence "negar": dois cargos, um libera e outro
@@ -100,17 +100,17 @@ export function podeNaSala(perfil, permissoes, chave) {
   // um cargo mesmo com @all fechado.
   let algumPermitiu = false;
   let algumNegou = false;
-  for (const cargo of perfil.cargos ?? []) {
-    const valor = valorDoAlvo(permissoes, alvoDeCargo(cargo.id), chave);
-    if (valor === "permitir") algumPermitiu = true;
-    else if (valor === "negar") algumNegou = true;
+  for (const role of perfil.cargos ?? []) {
+    const value = valorDoAlvo(permissions, alvoDeCargo(role.id), key);
+    if (value === "permitir") algumPermitiu = true;
+    else if (value === "negar") algumNegou = true;
   }
   if (algumPermitiu) permitido = true;
   else if (algumNegou) permitido = false;
 
   // A exceção da própria conta é a última palavra.
   if (perfil.id) {
-    const daConta = valorDoAlvo(permissoes, alvoDeConta(perfil.id), chave);
+    const daConta = valorDoAlvo(permissions, alvoDeConta(perfil.id), key);
     if (daConta) permitido = daConta === "permitir";
   }
 
@@ -118,8 +118,8 @@ export function podeNaSala(perfil, permissoes, chave) {
 }
 
 /** O que a interface precisa para desenhar a sala: cada chave já resolvida. */
-export function permissoesResolvidas(perfil, permissoes) {
+export function permissoesResolvidas(perfil, permissions) {
   return Object.fromEntries(
-    CHAVES_DE_SALA.map((chave) => [chave, podeNaSala(perfil, permissoes, chave)]),
+    CHAVES_DE_SALA.map((key) => [key, podeNaSala(perfil, permissions, key)]),
   );
 }

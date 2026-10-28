@@ -23,13 +23,13 @@ let limiar = 0;
 
 export const nivelDoMicrofone = (): number => nivelAtual;
 
-export function definirSensibilidade(valor: number): void {
-  limiar = valor;
-  if (cadeia && valor <= 0) cadeia.portao.gain.value = 1;
+export function definirSensibilidade(value: number): void {
+  limiar = value;
+  if (cadeia && value <= 0) cadeia.portao.gain.value = 1;
 }
 
-export function definirGanho(valor: number): void {
-  if (cadeia) cadeia.ganho.gain.value = valor;
+export function definirGanho(value: number): void {
+  if (cadeia) cadeia.ganho.gain.value = value;
 }
 
 type Captura = (restricoes: MediaTrackConstraints) => Promise<MediaStream>;
@@ -56,8 +56,8 @@ export async function capturarDispositivo(
         idUsado: id,
       };
     } catch (erro) {
-      const nome = (erro as { name?: string })?.name;
-      if (nome !== "OverconstrainedError" && nome !== "NotFoundError") throw erro;
+      const name = (erro as { name?: string })?.name;
+      if (name !== "OverconstrainedError" && name !== "NotFoundError") throw erro;
       console.warn("Microfone escolhido indisponível; usando o padrão:", erro);
     }
   }
@@ -84,22 +84,22 @@ export function processar(
     portao.gain.value = sensibilidade > 0 ? 0 : 1;
     const analisador = contexto.createAnalyser();
     analisador.fftSize = 1024;
-    const destino = contexto.createMediaStreamDestination();
+    const destination = contexto.createMediaStreamDestination();
 
     fonte.connect(ganho);
     ganho.connect(analisador);
-    ganho.connect(portao).connect(destino);
+    ganho.connect(portao).connect(destination);
 
     cadeia = {
       ganho,
       portao,
       analisador,
       buffer: new Float32Array(new ArrayBuffer(analisador.fftSize * 4)),
-      destino,
+      destino: destination,
     };
     if (relogio) clearInterval(relogio);
     relogio = window.setInterval(atualizarPortao, 60);
-    return destino.stream;
+    return destination.stream;
   } catch (erro) {
     console.warn("Microfone sem ajuste de ganho:", erro);
     cadeia = null;
@@ -112,7 +112,7 @@ function atualizarPortao(): void {
   if (!cadeia || !contexto) return;
   cadeia.analisador.getFloatTimeDomainData(cadeia.buffer);
   let pico = 0;
-  for (const valor of cadeia.buffer) pico = Math.max(pico, Math.abs(valor));
+  for (const value of cadeia.buffer) pico = Math.max(pico, Math.abs(value));
   nivelAtual = pico;
 
   if (limiar <= 0) {

@@ -13,14 +13,14 @@ let ligacao: CanalDasPessoas | null = null;
 
 export function ligarPessoas({ canal }: { canal: CanalDasPessoas }): () => void {
   ligacao = canal;
-  const pessoas = () => usePessoas.getState();
-  const desligar = canal.aoReceber((mensagem) => {
-    switch (mensagem.type) {
+  const people = () => usePessoas.getState();
+  const desligar = canal.aoReceber((message) => {
+    switch (message.type) {
       case "sala:pessoas":
-        pessoas().aplicar(mensagem.code, mensagem.pessoas ?? [], mensagem.erro ?? null);
+        people().aplicar(message.code, message.pessoas ?? [], message.erro ?? null);
         return;
       case "sala-apagada":
-        pessoas().esquecer(mensagem.code);
+        people().esquecer(message.code);
         return;
     }
   });
@@ -37,8 +37,8 @@ export function ligarPessoas({ canal }: { canal: CanalDasPessoas }): () => void 
  */
 export function pedirPessoas(code: string): void {
   if (!code || !ligacao) return;
-  const estado = usePessoas.getState();
-  if (estado.listas[code] && !estado.erro[code]) return;
-  estado.carregar(code);
+  const state = usePessoas.getState();
+  if (state.listas[code] && !state.erro[code]) return;
+  state.carregar(code);
   ligacao.enviar({ type: "sala:pessoas", code });
 }

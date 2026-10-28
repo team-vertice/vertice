@@ -114,17 +114,17 @@ function BotaoDeAlvo({
  */
 export function PermissoesDaSalaModal({ code, grupo = null, aoFechar }: Props) {
   const { t } = useTranslation();
-  const alvoAberto = usePermissoesDeSala((estado) => estado.alvo);
-  const permanente = usePermissoesDeSala((estado) => estado.permanente);
-  const herdaGrupo = usePermissoesDeSala((estado) => estado.herdaGrupo);
-  const grupoDaSala = usePermissoesDeSala((estado) => estado.grupo);
-  const carregando = usePermissoesDeSala((estado) => estado.carregando);
-  const salvando = usePermissoesDeSala((estado) => estado.salvando);
-  const erro = usePermissoesDeSala((estado) => estado.erro);
-  const permissoes = usePermissoesDeSala((estado) => estado.permissoes);
-  const catalogo = usePermissoesDeSala((estado) => estado.catalogo);
-  const cargos = usePermissoesDeSala((estado) => estado.cargos);
-  const membros = usePermissoesDeSala((estado) => estado.membros);
+  const alvoAberto = usePermissoesDeSala((state) => state.alvo);
+  const permanente = usePermissoesDeSala((state) => state.permanente);
+  const herdaGrupo = usePermissoesDeSala((state) => state.herdaGrupo);
+  const grupoDaSala = usePermissoesDeSala((state) => state.grupo);
+  const carregando = usePermissoesDeSala((state) => state.carregando);
+  const salvando = usePermissoesDeSala((state) => state.salvando);
+  const error = usePermissoesDeSala((state) => state.erro);
+  const permissions = usePermissoesDeSala((state) => state.permissoes);
+  const catalogo = usePermissoesDeSala((state) => state.catalogo);
+  const roles = usePermissoesDeSala((state) => state.cargos);
+  const members = usePermissoesDeSala((state) => state.membros);
   const [alvo, setAlvo] = useState<string>(ALVO_TODOS);
   const [busca, setBusca] = useState("");
   const [confirmandoApagar, setConfirmandoApagar] = useState(false);
@@ -152,40 +152,40 @@ export function PermissoesDaSalaModal({ code, grupo = null, aoFechar }: Props) {
 
   const termo = busca.trim().toLowerCase();
   const cargosVisiveis = useMemo(
-    () => cargos.filter((cargo) => !termo || cargo.nome.toLowerCase().includes(termo)),
-    [cargos, termo],
+    () => roles.filter((role) => !termo || role.nome.toLowerCase().includes(termo)),
+    [roles, termo],
   );
   const membrosVisiveis = useMemo(
-    () => membros.filter((membro) => !termo || membro.usuario.toLowerCase().includes(termo)),
-    [membros, termo],
+    () => members.filter((member) => !termo || member.usuario.toLowerCase().includes(termo)),
+    [members, termo],
   );
 
   const todosOsAlvos = useMemo<Alvo[]>(
     () => [
       TODOS,
-      ...cargos.map((cargo) => ({
-        id: alvoDeCargo(cargo.id),
-        nome: cargo.nome,
+      ...roles.map((role) => ({
+        id: alvoDeCargo(role.id),
+        nome: role.nome,
         detalhe: t("rooms.permissions.targetRole"),
-        cor: cargo.cor,
+        cor: role.cor,
         tipo: "cargo" as const,
       })),
-      ...membros.map((membro) => ({
-        id: alvoDeConta(membro.contaId),
-        nome: membro.usuario,
-        detalhe: membro.dono
+      ...members.map((member) => ({
+        id: alvoDeConta(member.contaId),
+        nome: member.usuario,
+        detalhe: member.dono
           ? t("rooms.permissions.targetOwner")
           : t("rooms.permissions.targetAccount"),
         tipo: "conta" as const,
       })),
     ],
-    [cargos, membros, t],
+    [roles, members, t],
   );
 
   const selecionado = todosOsAlvos.find((item) => item.id === alvo) ?? TODOS;
   // The server sends the catalog with texts in Portuguese (old contract).
   // When the key is known, the text leaves the client's locale.
-  const chaves = useMemo(() => {
+  const keys = useMemo(() => {
     const porChave = new Map(
       PERMISSOES_DE_SALA.map((item) => [item.chave, item] as const),
     );
@@ -202,7 +202,7 @@ export function PermissoesDaSalaModal({ code, grupo = null, aoFechar }: Props) {
       },
     );
   }, [catalogo, t]);
-  const quantasExcecoes = Object.keys(permissoes?.[alvo] ?? {}).length;
+  const quantasExcecoes = Object.keys(permissions?.[alvo] ?? {}).length;
   // It only makes sense to complain about a search without results: server without roles (mode
   // local) only shows @todos, and that is "nothing found".
   const nadaEncontrado =
@@ -211,16 +211,16 @@ export function PermissoesDaSalaModal({ code, grupo = null, aoFechar }: Props) {
   /**
  * Send the change to the room or group, depending on the open screen.
  */
-  const definir = (chave: PermissaoDeSala, valor: ValorDePermissao | null) => {
-    if (grupo) definirPermissaoDoGrupo(grupo.id, alvo, chave, valor);
-    else if (code) definirPermissaoDaSala(code, alvo, chave, valor);
+  const set = (key: PermissaoDeSala, value: ValorDePermissao | null) => {
+    if (grupo) definirPermissaoDoGrupo(grupo.id, alvo, key, value);
+    else if (code) definirPermissaoDaSala(code, alvo, key, value);
   };
 
   /**
  * What the group decides for the chosen target — only when the room inherits.
  */
-  const doGrupo = (chave: PermissaoDeSala): ValorDePermissao | undefined =>
-    !editandoGrupo && herdaGrupo ? grupoDaSala?.permissoes?.[alvo]?.[chave] : undefined;
+  const doGrupo = (key: PermissaoDeSala): ValorDePermissao | undefined =>
+    !editandoGrupo && herdaGrupo ? grupoDaSala?.permissoes?.[alvo]?.[key] : undefined;
 
   return (
     <Modal
@@ -279,9 +279,9 @@ export function PermissoesDaSalaModal({ code, grupo = null, aoFechar }: Props) {
         ) : undefined
       }
     >
-      {erro && (
+      {error && (
         <p className="cargos__erro" role="alert" data-testid="erro-permissoes-sala">
-          {erro}
+          {error}
         </p>
       )}
 
@@ -360,7 +360,7 @@ export function PermissoesDaSalaModal({ code, grupo = null, aoFechar }: Props) {
               aria-label={t("rooms.permissions.search")}
               value={busca}
               data-testid="busca-permissoes-sala"
-              onChange={(evento) => setBusca(evento.target.value)}
+              onChange={(event) => setBusca(event.target.value)}
             />
             <div
               className="sala-permissoes__rolagem"
@@ -373,7 +373,7 @@ export function PermissoesDaSalaModal({ code, grupo = null, aoFechar }: Props) {
               <BotaoDeAlvo
                 alvo={TODOS}
                 ativo={alvo === TODOS.id}
-                temExcecao={Boolean(permissoes?.[TODOS.id])}
+                temExcecao={Boolean(permissions?.[TODOS.id])}
                 aoSelecionar={() => setAlvo(TODOS.id)}
               />
 
@@ -383,20 +383,20 @@ export function PermissoesDaSalaModal({ code, grupo = null, aoFechar }: Props) {
                     {t("rooms.permissions.roles")}{" "}
                     <span>{cargosVisiveis.length}</span>
                   </p>
-                  {cargosVisiveis.map((cargo) => {
-                    const id = alvoDeCargo(cargo.id);
+                  {cargosVisiveis.map((role) => {
+                    const id = alvoDeCargo(role.id);
                     return (
                       <BotaoDeAlvo
                         key={id}
                         alvo={{
                           id,
-                          nome: cargo.nome,
+                          nome: role.nome,
                           detalhe: t("rooms.permissions.targetRole"),
-                          cor: cargo.cor,
+                          cor: role.cor,
                           tipo: "cargo",
                         }}
                         ativo={alvo === id}
-                        temExcecao={Boolean(permissoes?.[id])}
+                        temExcecao={Boolean(permissions?.[id])}
                         aoSelecionar={() => setAlvo(id)}
                       />
                     );
@@ -410,21 +410,21 @@ export function PermissoesDaSalaModal({ code, grupo = null, aoFechar }: Props) {
                     {t("rooms.permissions.people")}{" "}
                     <span>{membrosVisiveis.length}</span>
                   </p>
-                  {membrosVisiveis.map((membro) => {
-                    const id = alvoDeConta(membro.contaId);
+                  {membrosVisiveis.map((member) => {
+                    const id = alvoDeConta(member.contaId);
                     return (
                       <BotaoDeAlvo
                         key={id}
                         alvo={{
                           id,
-                          nome: membro.usuario,
-                          detalhe: membro.dono
+                          nome: member.usuario,
+                          detalhe: member.dono
                             ? t("rooms.permissions.targetOwner")
                             : t("rooms.permissions.targetAccount"),
                           tipo: "conta",
                         }}
                         ativo={alvo === id}
-                        temExcecao={Boolean(permissoes?.[id])}
+                        temExcecao={Boolean(permissions?.[id])}
                         aoSelecionar={() => setAlvo(id)}
                       />
                     );
@@ -473,9 +473,9 @@ export function PermissoesDaSalaModal({ code, grupo = null, aoFechar }: Props) {
               </span>
             </header>
 
-            {chaves.map((item) => {
+            {keys.map((item) => {
               const atual =
-                valorDaExcecao(permissoes, alvo, item.chave as PermissaoDeSala) ?? null;
+                valorDaExcecao(permissions, alvo, item.chave as PermissaoDeSala) ?? null;
               const herdado = doGrupo(item.chave);
               return (
                 <article className="sala-permissoes__cartao" key={item.chave}>
@@ -501,19 +501,19 @@ export function PermissoesDaSalaModal({ code, grupo = null, aoFechar }: Props) {
                     role="group"
                     aria-label={item.rotulo}
                   >
-                    {VALORES.map((valor) => {
-                      const chaveDoTeste = valor ?? "herdar";
+                    {VALORES.map((value) => {
+                      const chaveDoTeste = value ?? "herdar";
                       const aparencia = APARENCIA[chaveDoTeste];
                       return (
                         <button
                           key={chaveDoTeste}
                           type="button"
                           data-valor={chaveDoTeste}
-                          className={atual === valor ? "is-ativo" : ""}
-                          aria-pressed={atual === valor}
+                          className={atual === value ? "is-ativo" : ""}
+                          aria-pressed={atual === value}
                           disabled={salvando}
                           data-testid={`sala-permissao-${alvo}-${item.chave}-${chaveDoTeste}`}
-                          onClick={() => definir(item.chave as PermissaoDeSala, valor)}
+                          onClick={() => set(item.chave as PermissaoDeSala, value)}
                         >
                           <span aria-hidden="true">{aparencia.icone}</span>
                           {t(aparencia.rotuloKey)}

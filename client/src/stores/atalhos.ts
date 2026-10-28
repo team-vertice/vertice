@@ -53,13 +53,13 @@ export const useAtalhos = create<EstadoDosAtalhos>((set) => ({
   recusados: {},
   capturando: false,
   definirCapturando: (capturando) => set({ capturando }),
-  definir: (acao, atalho) =>
-    set((estado) => {
+  definir: (acao, shortcut) =>
+    set((state) => {
       // The same combination in two actions would make one tighten both.
-      const atalhos = { ...estado.atalhos };
-      for (const outra of Object.keys(atalhos) as AcaoDeAtalho[])
-        if (outra !== acao && atalho && atalhos[outra] === atalho) atalhos[outra] = null;
-      atalhos[acao] = atalho;
+      const atalhos = { ...state.atalhos };
+      for (const other of Object.keys(atalhos) as AcaoDeAtalho[])
+        if (other !== acao && shortcut && atalhos[other] === shortcut) atalhos[other] = null;
+      atalhos[acao] = shortcut;
       try {
         localStorage.setItem(ARMAZENAMENTO.atalhos, JSON.stringify(atalhos));
       } catch {

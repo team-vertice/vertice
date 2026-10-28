@@ -68,11 +68,11 @@ describe("mensagens WebSocket", () => {
   });
 
   it("no modo servidor a permissão é exigida", () => {
-    const contas = { pode: () => false };
+    const accounts = { pode: () => false };
     const semPerfil = autorizarMensagem(
       { name: "marina", conta: { permissoes: [], dono: false } },
       { type: "cargo:criar" },
-      { contas },
+      { contas: accounts },
     );
     assert.equal(semPerfil.negado, true);
 
@@ -82,7 +82,7 @@ describe("mensagens WebSocket", () => {
         conta: { permissoes: ["gerenciar_cargos"], dono: false },
       },
       { type: "cargo:criar" },
-      { contas },
+      { contas: accounts },
     );
     assert.equal(comPerfil.negado, false);
   });

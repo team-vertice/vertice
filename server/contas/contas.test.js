@@ -27,11 +27,11 @@ function socket(nome = "socket") {
 }
 
 const ultima = (s, tipo) =>
-  [...s.caixa].reverse().find((mensagem) => mensagem.type === tipo);
+  [...s.caixa].reverse().find((message) => message.type === tipo);
 
-async function enviar(s, mensagem) {
-  const tratou = await modulo.aoMensagem(s, mensagem);
-  assert.equal(tratou, true, `mensagem não tratada: ${mensagem.type}`);
+async function enviar(s, message) {
+  const tratou = await modulo.aoMensagem(s, message);
+  assert.equal(tratou, true, `mensagem não tratada: ${message.type}`);
   return s.caixa.at(-1);
 }
 
@@ -39,7 +39,7 @@ before(async () => {
   pasta = await mkdtemp(join(tmpdir(), "vertice-contas-"));
   modulo = await criarContas({
     conexoes: {
-      enviar: (s, mensagem) => s.caixa.push(mensagem),
+      enviar: (s, message) => s.caixa.push(message),
       todos: () => sockets.filter((s) => s.name),
       aoDeslogar: () => {},
     },
@@ -57,34 +57,34 @@ after(async () => {
 
 describe("contas e sessões", () => {
   it("a primeira conta registrada vira Dono e recebe JWT", async () => {
-    const dono = socket("dono");
-    await enviar(dono, {
+    const owner = socket("dono");
+    await enviar(owner, {
       type: "register",
       username: "dono",
       password: "senha-boa-123",
     });
-    const auth = ultima(dono, "auth");
+    const auth = ultima(owner, "auth");
     assert.ok(auth.acesso);
     assert.equal(auth.perfil.dono, true);
     assert.ok(auth.perfil.permissoes.includes("administrador"));
-    assert.equal(ultima(dono, "authenticated").account, true);
+    assert.equal(ultima(owner, "authenticated").account, true);
 
     const achado = await modulo.socketPorAcesso(auth.acesso);
-    assert.equal(achado, dono);
-    assert.equal(dono.name, "dono");
+    assert.equal(achado, owner);
+    assert.equal(owner.name, "dono");
   });
 
   it("a segunda conta nasce como Membro", async () => {
-    const membro = socket("membro");
-    await enviar(membro, {
+    const member = socket("membro");
+    await enviar(member, {
       type: "register",
       username: "marina",
       password: "senha-boa-123",
     });
-    const auth = ultima(membro, "auth");
+    const auth = ultima(member, "auth");
     assert.equal(auth.perfil.dono, false);
     assert.deepEqual(
-      auth.perfil.cargos.map((cargo) => cargo.id),
+      auth.perfil.cargos.map((role) => role.id),
       ["membro"],
     );
     assert.deepEqual(auth.perfil.permissoes, []);
@@ -136,8 +136,8 @@ describe("renovação e cargos", () => {
     });
     const primeira = ultima(s, "auth");
     await enviar(s, { type: "renovar", refresh: primeira.refresh });
-    const segunda = ultima(s, "auth");
-    assert.notEqual(segunda.refresh, primeira.refresh);
+    const second = ultima(s, "auth");
+    assert.notEqual(second.refresh, primeira.refresh);
 
     // Voltar com o refresh antigo é sinal de cópia: a sessão inteira cai.
     await enviar(s, { type: "renovar", refresh: primeira.refresh });
@@ -149,25 +149,25 @@ describe("renovação e cargos", () => {
   });
 
   it("o Dono cria um cargo e o vê na lista", async () => {
-    const dono = sockets.find((s) => s.name === "dono");
-    await enviar(dono, {
+    const owner = sockets.find((s) => s.name === "dono");
+    await enviar(owner, {
       type: "cargo:criar",
       nome: "DJ",
       cor: "#c7f277",
       permissoes: ["moderar_chat"],
     });
-    const lista = ultima(dono, "cargo:lista");
-    const dj = lista.cargos.find((cargo) => cargo.nome === "DJ");
+    const list = ultima(owner, "cargo:lista");
+    const dj = list.cargos.find((role) => role.nome === "DJ");
     assert.ok(dj);
     assert.deepEqual(dj.permissoes, ["moderar_chat"]);
   });
 
   it("o Dono atribui o cargo e o membro recebe o perfil novo na hora", async () => {
-    const dono = sockets.find((s) => s.name === "dono");
+    const owner = sockets.find((s) => s.name === "dono");
     const marina = sockets.find((s) => s.name === "marina");
-    const lista = ultima(dono, "cargo:lista");
-    const dj = lista.cargos.find((cargo) => cargo.nome === "DJ");
-    await enviar(dono, {
+    const list = ultima(owner, "cargo:lista");
+    const dj = list.cargos.find((role) => role.nome === "DJ");
+    await enviar(owner, {
       type: "membro:atribuir",
       contaId: marina.conta.id,
       cargoId: dj.id,
@@ -186,8 +186,8 @@ describe("renovação e cargos", () => {
       cor: "#ffffff",
       permissoes: ["administrador"],
     });
-    const erro = ultima(marina, "conta:erro");
-    assert.equal(erro.codigo, "permissao");
+    const error = ultima(marina, "conta:erro");
+    assert.equal(error.codigo, "permissao");
     assert.equal(
       ultima(marina, "cargo:lista").cargos.some((c) => c.nome === "Invasor"),
       false,
@@ -195,11 +195,11 @@ describe("renovação e cargos", () => {
   });
 
   it("a hierarquia impede editar cargo no próprio nível", async () => {
-    const dono = sockets.find((s) => s.name === "dono");
+    const owner = sockets.find((s) => s.name === "dono");
     const marina = sockets.find((s) => s.name === "marina");
-    const lista = ultima(dono, "cargo:lista");
-    const admin = lista.cargos.find((cargo) => cargo.nome === "Administrador");
-    await enviar(dono, {
+    const list = ultima(owner, "cargo:lista");
+    const admin = list.cargos.find((role) => role.nome === "Administrador");
+    await enviar(owner, {
       type: "membro:atribuir",
       contaId: marina.conta.id,
       cargoId: admin.id,
@@ -226,29 +226,29 @@ describe("renovação e cargos", () => {
   });
 
   it("o Dono edita, reordena e apaga um cargo", async () => {
-    const dono = sockets.find((s) => s.name === "dono");
-    let lista = ultima(dono, "cargo:lista");
-    const dj = lista.cargos.find((cargo) => cargo.nome === "DJ");
-    await enviar(dono, {
+    const owner = sockets.find((s) => s.name === "dono");
+    let list = ultima(owner, "cargo:lista");
+    const dj = list.cargos.find((role) => role.nome === "DJ");
+    await enviar(owner, {
       type: "cargo:editar",
       id: dj.id,
       nome: "DJ residente",
       cor: "#f0c674",
     });
-    lista = ultima(dono, "cargo:lista");
-    const editado = lista.cargos.find((cargo) => cargo.id === dj.id);
+    list = ultima(owner, "cargo:lista");
+    const editado = list.cargos.find((role) => role.id === dj.id);
     assert.equal(editado.nome, "DJ residente");
     assert.equal(editado.cor, "#f0c674");
 
-    await enviar(dono, {
+    await enviar(owner, {
       type: "cargo:reordenar",
-      ids: [dj.id, ...lista.cargos.filter((c) => c.id !== dj.id).map((c) => c.id)],
+      ids: [dj.id, ...list.cargos.filter((c) => c.id !== dj.id).map((c) => c.id)],
     });
-    lista = ultima(dono, "cargo:lista");
-    assert.equal(lista.cargos[0].id, dj.id);
+    list = ultima(owner, "cargo:lista");
+    assert.equal(list.cargos[0].id, dj.id);
 
-    await enviar(dono, { type: "cargo:remover", id: dj.id });
-    lista = ultima(dono, "cargo:lista");
-    assert.equal(lista.cargos.some((cargo) => cargo.id === dj.id), false);
+    await enviar(owner, { type: "cargo:remover", id: dj.id });
+    list = ultima(owner, "cargo:lista");
+    assert.equal(list.cargos.some((role) => role.id === dj.id), false);
   });
 });

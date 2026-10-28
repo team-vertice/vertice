@@ -81,18 +81,18 @@ export const useTransmissao = create<EstadoDaTransmissao>((set) => ({
   comAudio: true,
   saidaEscolhida: null,
 
-  definirCompartilhando: (compartilhando) => set({ compartilhando }),
+  definirCompartilhando: (sharing) => set({ compartilhando: sharing }),
   definirTransmissoes: (transmissoes) =>
-    set((estado) => {
+    set((state) => {
       // The first broadcast highlights itself, like on Discord — but
       // a manual choice by the user dictates more.
       if (
         transmissoes.length &&
-        !estado.modoEscolhidoPeloUsuario &&
-        estado.modo === "grade"
+        !state.modoEscolhidoPeloUsuario &&
+        state.modo === "grade"
       )
         return { transmissoes, modo: "destaque" };
-      if (!transmissoes.length && estado.modo !== "grade")
+      if (!transmissoes.length && state.modo !== "grade")
         return { transmissoes, modo: "grade" };
       return { transmissoes };
     }),
@@ -116,9 +116,9 @@ export const useTransmissao = create<EstadoDaTransmissao>((set) => ({
  */
       }
     }
-    set((estado) => ({
+    set((state) => ({
       modo,
-      modoEscolhidoPeloUsuario: doUsuario || estado.modoEscolhidoPeloUsuario,
+      modoEscolhidoPeloUsuario: doUsuario || state.modoEscolhidoPeloUsuario,
     }));
   },
   abrirSeletor: ({ fontes, saidas, audioDisponivel, audioExcluiProprio, modoDeAudio }) =>

@@ -7,11 +7,11 @@ import { migracoes } from "./migracoes.js";
 
 /** Database row → object the server uses in memory. */
 export function paraSala(linha) {
-  let permissoes = {};
+  let permissions = {};
   try {
-    permissoes = JSON.parse(linha.permissions ?? "{}");
+    permissions = JSON.parse(linha.permissions ?? "{}");
   } catch {
-    permissoes = {};
+    permissions = {};
   }
   return {
     code: linha.code,
@@ -29,32 +29,32 @@ export function paraSala(linha) {
     owner: linha.owner_account_id ?? null,
     permanente: Boolean(linha.permanent),
     temporaria: Boolean(linha.temporary),
-    permissoes,
+    permissoes: permissions,
     herdaGrupo: Boolean(linha.inherits_group),
     criadaEm: Number(linha.created_at) || 0,
   };
 }
 
 /** In-memory object → database row. */
-export function paraLinha(sala, agora = Date.now()) {
+export function paraLinha(room, agora = Date.now()) {
   return {
-    code: sala.code,
-    name: sala.name,
-    description: sala.description ?? "",
-    icon: sala.icon ?? "✦",
-    kind: sala.tipo === "texto" ? "text" : "voice",
-    password_salt: sala.senha
-      ? Buffer.from(sala.senha.sal).toString("base64")
+    code: room.code,
+    name: room.name,
+    description: room.description ?? "",
+    icon: room.icon ?? "✦",
+    kind: room.tipo === "texto" ? "text" : "voice",
+    password_salt: room.senha
+      ? Buffer.from(room.senha.sal).toString("base64")
       : null,
-    password_hash: sala.senha
-      ? Buffer.from(sala.senha.chave).toString("base64")
+    password_hash: room.senha
+      ? Buffer.from(room.senha.chave).toString("base64")
       : null,
-    owner_account_id: sala.owner ?? null,
-    permanent: sala.permanente ? 1 : 0,
-    temporary: sala.temporaria ? 1 : 0,
-    permissions: JSON.stringify(sala.permissoes ?? {}),
-    inherits_group: sala.herdaGrupo ? 1 : 0,
-    created_at: sala.criadaEm ?? agora,
+    owner_account_id: room.owner ?? null,
+    permanent: room.permanente ? 1 : 0,
+    temporary: room.temporaria ? 1 : 0,
+    permissions: JSON.stringify(room.permissoes ?? {}),
+    inherits_group: room.herdaGrupo ? 1 : 0,
+    created_at: room.criadaEm ?? agora,
   };
 }
 
@@ -86,8 +86,8 @@ export async function criarPersistenciaDeSalas({
       return linhas.map(paraSala);
     },
 
-    async salvar(sala) {
-      await db.insertInto("rooms").values(paraLinha(sala)).execute();
+    async salvar(room) {
+      await db.insertInto("rooms").values(paraLinha(room)).execute();
     },
 
     /** Only the given fields; the rest of the row stays as it is. */
@@ -137,11 +137,11 @@ export async function criarPersistenciaDeSalas({
       return linha?.value ?? null;
     },
 
-    async salvarGrupos(valor) {
+    async salvarGrupos(value) {
       await db
         .insertInto("room_groups")
-        .values({ key: "layout", value: valor })
-        .onConflict((oc) => oc.column("key").doUpdateSet({ value: valor }))
+        .values({ key: "layout", value: value })
+        .onConflict((oc) => oc.column("key").doUpdateSet({ value: value }))
         .execute();
     },
 

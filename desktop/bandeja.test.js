@@ -9,9 +9,9 @@ describe("bandeja", () => {
     let aoClicar = null;
     class Tray {
       constructor(imagem) { chamadas.push(["tray", imagem]); }
-      setToolTip(texto) { chamadas.push(["dica", texto]); }
+      setToolTip(text) { chamadas.push(["dica", text]); }
       setContextMenu(m) { menu = m; }
-      on(evento, f) { if (evento === "click") aoClicar = f; }
+      on(event, f) { if (event === "click") aoClicar = f; }
     }
     const Menu = { buildFromTemplate: (itens) => itens };
     const nativeImage = { createFromBitmap: (bitmap, opcoes) => ({ bitmap, opcoes }) };

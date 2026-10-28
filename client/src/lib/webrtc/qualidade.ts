@@ -23,7 +23,7 @@ export function restricoesDeVideo(qualidade: Qualidade): MediaTrackConstraints {
 
 async function ajustar(
   sender: RTCRtpSender | undefined,
-  valores: Partial<RTCRtpEncodingParameters>,
+  values: Partial<RTCRtpEncodingParameters>,
 ): Promise<void> {
   if (!sender) return;
   try {
@@ -31,7 +31,7 @@ async function ajustar(
     parametros.encodings = parametros.encodings?.length
       ? parametros.encodings
       : [{}];
-    Object.assign(parametros.encodings[0]!, valores);
+    Object.assign(parametros.encodings[0]!, values);
     await sender.setParameters(parametros);
   } catch (erro) {
     console.warn("Não apliquei o limite de qualidade:", erro);
@@ -44,11 +44,11 @@ async function ajustar(
  * refuses setParameters.
  */
 export async function aplicarQualidadeDeEnvio(
-  conexao: RTCPeerConnection,
+  connection: RTCPeerConnection,
   qualidade: Qualidade,
   canaisDeAudio: RTCRtpTransceiver[],
 ): Promise<void> {
-  const video = conexao
+  const video = connection
     .getSenders()
     .find((item) => item.track?.kind === "video");
   await ajustar(video, {

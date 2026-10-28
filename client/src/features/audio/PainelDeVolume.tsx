@@ -17,16 +17,16 @@ interface Props {
 
 export function PainelDeVolume({ alvo, aoFechar }: Props) {
   const { t } = useTranslation();
-  const volumesDe = useAudio((estado) => estado.volumesDe);
+  const volumesDe = useAudio((state) => state.volumesDe);
   const { painel, estilo } = usePainelFlutuante<HTMLElement>(
     alvo?.ancora ?? null,
     aoFechar,
   );
   // Subscribing to the map keeps the dashboard up to date when the value changes.
-  useAudio((estado) => estado.volumes);
+  useAudio((state) => state.volumes);
 
   if (!alvo) return null;
-  const ajustes = volumesDe(alvo.nome);
+  const settings = volumesDe(alvo.nome);
   const mudar = (mudanca: Parameters<typeof ajustarVolumeDoParticipante>[2]) =>
     ajustarVolumeDoParticipante(alvo.peerId, alvo.nome, mudanca);
 
@@ -44,41 +44,41 @@ export function PainelDeVolume({ alvo, aoFechar }: Props) {
       <p className="panel-note">{t("audio.volume.onlyForYou")}</p>
       <label className="panel-slider">
         <span>
-          {t("audio.volume.voice")} <b>{Math.round(ajustes.voz * 100)}%</b>
+          {t("audio.volume.voice")} <b>{Math.round(settings.voz * 100)}%</b>
         </span>
         <input
           type="range"
           min={0}
           max={200}
           step={5}
-          value={Math.round(ajustes.voz * 100)}
+          value={Math.round(settings.voz * 100)}
           data-testid="volume-voz"
-          onChange={(evento) => mudar({ voz: Number(evento.target.value) / 100 })}
+          onChange={(event) => mudar({ voz: Number(event.target.value) / 100 })}
         />
       </label>
       {temSomDaTransmissao(alvo.peerId) && (
         <label className="panel-slider">
           <span>
             {t("audio.volume.stream")}{" "}
-            <b>{Math.round(ajustes.transmissao * 100)}%</b>
+            <b>{Math.round(settings.transmissao * 100)}%</b>
           </span>
           <input
             type="range"
             min={0}
             max={200}
             step={5}
-            value={Math.round(ajustes.transmissao * 100)}
+            value={Math.round(settings.transmissao * 100)}
             data-testid="volume-transmissao"
-            onChange={(evento) => mudar({ transmissao: Number(evento.target.value) / 100 })}
+            onChange={(event) => mudar({ transmissao: Number(event.target.value) / 100 })}
           />
         </label>
       )}
       <label className="panel-check">
         <input
           type="checkbox"
-          checked={ajustes.silenciado}
+          checked={settings.silenciado}
           data-testid="silenciar-participante"
-          onChange={(evento) => mudar({ silenciado: evento.target.checked })}
+          onChange={(event) => mudar({ silenciado: event.target.checked })}
         />
         <span>{t("audio.volume.mutePerson")}</span>
       </label>

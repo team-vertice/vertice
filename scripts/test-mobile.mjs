@@ -25,22 +25,22 @@ await new Promise((r) => setTimeout(r, 1500));
 // Em pé e deitado: os dois têm regras próprias e quebram de formas diferentes.
 const tamanhos = ["390x780", "780x390"];
 const medidas = {};
-for (const tamanho of tamanhos) {
-  const janela = spawn(require("electron"), electronArgs([join(projectRoot, "scripts", "listener")]), {
+for (const size of tamanhos) {
+  const appWindow = spawn(require("electron"), electronArgs([join(projectRoot, "scripts", "listener")]), {
     env: {
       ...env,
       VERTICE_URL: `http://localhost:${porta}`,
-      VERTICE_SIZE: tamanho,
+      VERTICE_SIZE: size,
       VERTICE_MEASURE: "medir-mobile.js",
     },
     stdio: ["ignore", "pipe", "pipe"],
   });
-  let saida = "";
-  janela.stdout.on("data", (c) => (saida += c));
-  janela.stderr.on("data", (c) => (saida += c));
-  await new Promise((r) => janela.on("exit", r));
-  const linha = saida.split("\n").find((l) => l.includes("LISTENER "));
-  medidas[tamanho] = linha ? JSON.parse(linha.split("LISTENER ")[1]) : null;
+  let output = "";
+  appWindow.stdout.on("data", (c) => (output += c));
+  appWindow.stderr.on("data", (c) => (output += c));
+  await new Promise((r) => appWindow.on("exit", r));
+  const linha = output.split("\n").find((l) => l.includes("LISTENER "));
+  medidas[size] = linha ? JSON.parse(linha.split("LISTENER ")[1]) : null;
 }
 
 try {
@@ -66,24 +66,24 @@ const essenciais = [
 ];
 
 const checagens = [];
-for (const tamanho of tamanhos) {
-  const m = medidas[tamanho];
+for (const size of tamanhos) {
+  const m = medidas[size];
   if (!m || m.erro) {
-    checagens.push([`${tamanho}: a medição aconteceu`, false]);
+    checagens.push([`${size}: a medição aconteceu`, false]);
     continue;
   }
   for (const alvo of essenciais)
     checagens.push([
-      `${tamanho}: ${alvo} visível e dentro da tela`,
+      `${size}: ${alvo} visível e dentro da tela`,
       Boolean(m.medidas?.[alvo]?.visivel && m.medidas[alvo].dentro),
     ]);
   checagens.push([
-    `${tamanho}: o painel de áudio cabe na tela`,
+    `${size}: o painel de áudio cabe na tela`,
     Boolean(m.medidas?.painelDeAudio?.visivel && m.medidas.painelDeAudio.dentro),
   ]);
-  checagens.push([`${tamanho}: nada transborda para o lado`, m.rolagemHorizontal === false]);
+  checagens.push([`${size}: nada transborda para o lado`, m.rolagemHorizontal === false]);
   checagens.push([
-    `${tamanho}: a página não fica mais alta que a tela`,
+    `${size}: a página não fica mais alta que a tela`,
     m.alturaDoDocumento <= m.janela[1] + 1,
   ]);
 }

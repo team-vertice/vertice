@@ -11,9 +11,9 @@ const PESSOAS: PessoaDoCanal[] = [
   { contaId: "c2", usuario: "zeca", online: false },
 ];
 
-function montar(pessoas: PessoaDoCanal[] | undefined, extra: { carregando?: boolean; erro?: string } = {}) {
+function montar(people: PessoaDoCanal[] | undefined, extra: { carregando?: boolean; erro?: string } = {}) {
   usePessoas.setState({
-    listas: pessoas ? { MURAL: pessoas } : {},
+    listas: people ? { MURAL: people } : {},
     carregando: extra.carregando ? { MURAL: true } : {},
     erro: extra.erro ? { MURAL: extra.erro } : {},
   });

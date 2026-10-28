@@ -74,8 +74,8 @@ listener.stdout.on("data", (chunk) => {
   process.stdout.write(`[ouvinte] ${chunk}`);
 });
 listener.stderr.on("data", (chunk) => {
-  const texto = chunk.toString();
-  if (/error|erro|LISTENER/i.test(texto)) process.stdout.write(`[ouvinte] ${texto}`);
+  const text = chunk.toString();
+  if (/error|erro|LISTENER/i.test(text)) process.stdout.write(`[ouvinte] ${text}`);
 });
 listener.on("exit", (code) => console.log(`[ouvinte] saiu com código ${code}`));
 
@@ -94,11 +94,11 @@ const limite = setTimeout(() => {
   process.exit(1);
 }, 180000);
 
-async function esperarPor(obter, prazo, oQue) {
+async function esperarPor(get, prazo, oQue) {
   const limite = Date.now() + prazo;
   while (Date.now() < limite) {
-    const valor = obter();
-    if (valor) return valor;
+    const value = get();
+    if (value) return value;
     await new Promise((resolve) => setTimeout(resolve, 300));
   }
   console.error(`Falhou: ${oQue}`);

@@ -70,14 +70,14 @@ export function BotoesDoBot({ botId, nome, botoes }: Props) {
     <div className="participant-botoes" data-testid={`botoes-${botId}`}>
       {botoes.map((botao, indice) => {
         if (ehBotaoDeTexto(botao)) {
-          const chaves = Object.values(botao.actions);
+          const keys = Object.values(botao.actions);
           const rotuloDoCard = botao.label;
           const svgDoCard = svgSeguro(botao.Icone);
-          const abrir = (evento: MouseEvent<HTMLButtonElement>) => {
-            const ancora = evento.currentTarget.getBoundingClientRect();
+          const open = (event: MouseEvent<HTMLButtonElement>) => {
+            const ancora = event.currentTarget.getBoundingClientRect();
             setAberto((atual) => (atual ? null : { texto: botao, ancora }));
           };
-          const titulo = chaves.map((acao) => acao.actionText ?? acao.action).join(" · ");
+          const title = keys.map((acao) => acao.actionText ?? acao.action).join(" · ");
           // Icon and/or label change the display of the text on the card; without both,
           // the line of text (with the braces as a clue) is what appears.
           if (svgDoCard || rotuloDoCard)
@@ -90,13 +90,13 @@ export function BotoesDoBot({ botId, nome, botoes }: Props) {
                     ? "participant-botao"
                     : "participant-botao-rotulo"
                 }
-                title={titulo}
+                title={title}
                 aria-label={
                   rotuloDoCard ?? t("call.bot.openActions", { nome })
                 }
                 aria-haspopup="dialog"
                 data-testid={`botao-texto-${indice}`}
-                onClick={abrir}
+                onClick={open}
               >
                 {svgDoCard ? (
                   <span
@@ -112,11 +112,11 @@ export function BotoesDoBot({ botId, nome, botoes }: Props) {
               key={`texto-${indice}`}
               type="button"
               className="participant-botao-texto"
-              title={titulo}
+              title={title}
               aria-label={t("call.bot.openActions", { nome })}
               aria-haspopup="dialog"
               data-testid={`botao-texto-${indice}`}
-              onClick={abrir}
+              onClick={open}
             >
               {partesDoTexto(botao.texto, botao.actions).map((parte, posicao) =>
                 parte.tipo === "texto" ? (
@@ -132,14 +132,14 @@ export function BotoesDoBot({ botId, nome, botoes }: Props) {
           );
         }
 
-        const rotulo = botao.actionText ?? botao.action;
+        const label = botao.actionText ?? botao.action;
         return (
           <button
             key={botao.action}
             type="button"
             className="participant-botao"
-            title={`${rotulo} — ${nome}`}
-            aria-label={`${rotulo} — ${nome}`}
+            title={`${label} — ${nome}`}
+            aria-label={`${label} — ${nome}`}
             data-testid={`botao-${botao.action}`}
             disabled={enviando === botao.action}
             style={estilosSeguros(botao.styles)}
@@ -184,13 +184,13 @@ function PopupDoTexto({
   aoFechar: () => void;
 }) {
   const { t } = useTranslation();
-  const primeiro = useRef<HTMLButtonElement>(null);
+  const first = useRef<HTMLButtonElement>(null);
   const { painel, estilo } = usePainelFlutuante<HTMLDivElement>(ancora, aoFechar);
 
   useEffect(() => {
-    primeiro.current?.focus();
-    const aoTeclar = (evento: KeyboardEvent) => {
-      if (evento.key === "Escape") aoFechar();
+    first.current?.focus();
+    const aoTeclar = (event: KeyboardEvent) => {
+      if (event.key === "Escape") aoFechar();
     };
     document.addEventListener("keydown", aoTeclar);
     return () => document.removeEventListener("keydown", aoTeclar);
@@ -210,8 +210,8 @@ function PopupDoTexto({
       <p className="participant-botoes-texto">
         {partesDoTexto(texto.texto, texto.actions).map((parte, posicao) => {
           if (parte.tipo === "texto") return <span key={posicao}>{parte.valor}</span>;
-          const rotulo = parte.acao.actionText ?? parte.acao.action;
-          const ref = primeiroBotao ? primeiro : undefined;
+          const label = parte.acao.actionText ?? parte.acao.action;
+          const ref = primeiroBotao ? first : undefined;
           primeiroBotao = false;
           return (
             <button
@@ -219,8 +219,8 @@ function PopupDoTexto({
               ref={ref}
               type="button"
               className="participant-botao-acao"
-              title={rotulo}
-              aria-label={rotulo}
+              title={label}
+              aria-label={label}
               data-testid={`botao-${parte.acao.action}`}
               disabled={enviando === parte.acao.action}
               style={estilosSeguros(parte.acao.styles)}

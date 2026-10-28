@@ -23,8 +23,8 @@ import {
 } from "./contrato.js";
 
 export class ErroDeBot extends Error {
-  constructor(mensagem, codigo = "validacao") {
-    super(mensagem);
+  constructor(message, codigo = "validacao") {
+    super(message);
     this.name = "ErroDeBot";
     this.codigo = codigo;
   }
@@ -35,12 +35,12 @@ export class ErroDeBot extends Error {
  */
 function criarBalde({ capacidade = 1, recargaMs = 60_000, agora = Date.now }) {
   const baldes = new Map();
-  return function consumir(chave) {
+  return function consumir(key) {
     const instante = agora();
-    let balde = baldes.get(chave);
+    let balde = baldes.get(key);
     if (!balde) {
       balde = { fichas: capacidade, em: instante };
-      baldes.set(chave, balde);
+      baldes.set(key, balde);
     }
     const recargas = Math.floor((instante - balde.em) / recargaMs);
     if (recargas > 0) {
@@ -88,9 +88,9 @@ export function criarServicoDeBots({
   // connection, as before.
   const avisosDeConfiguracao = new Set();
   const avisarConfiguracao = (bot) => {
-    for (const avisar of avisosDeConfiguracao) {
+    for (const notify of avisosDeConfiguracao) {
       try {
-        avisar(bot);
+        notify(bot);
       } catch {
         /*
  * whoever warns does not take down the service
@@ -100,9 +100,9 @@ export function criarServicoDeBots({
   };
 
   const encerrarSessoes = (botId) => {
-    for (const avisar of encerramentos) {
+    for (const notify of encerramentos) {
       try {
-        avisar(botId);
+        notify(botId);
       } catch {
         /*
  * whoever warns does not take down the service
@@ -111,31 +111,31 @@ export function criarServicoDeBots({
     }
   };
 
-  async function exigirUsuarioLivre(usuario, proprioId = null) {
-    if (!usuario)
+  async function exigirUsuarioLivre(user, proprioId = null) {
+    if (!user)
       throw new ErroDeBot(
         "O login do bot precisa ter de 3 a 20 letras, números, ponto, hífen ou sublinhado.",
       );
-    const doBot = await repositorio.porUsuario(usuario);
+    const doBot = await repositorio.porUsuario(user);
     if (doBot && doBot.id !== proprioId)
       throw new ErroDeBot("Já existe um bot com esse login.", "conflito");
-    if (await usuarioDeConta(usuario))
+    if (await usuarioDeConta(user))
       throw new ErroDeBot(
         "Esse nome já é usado por uma pessoa (login ou exibição).",
         "conflito",
       );
-    return usuario;
+    return user;
   }
 
   /**
  * Already clean configuration: this is what the panel and API accept.
  */
   function configuracao(bruto, atual = null) {
-    const nome = limparNome(bruto?.nome ?? atual?.nome);
-    if (!nome) throw new ErroDeBot("Dê um nome ao bot.");
-    const exibicao = limparExibicao(bruto?.exibicao ?? atual?.exibicao) || nome;
+    const name = limparNome(bruto?.nome ?? atual?.nome);
+    if (!name) throw new ErroDeBot("Dê um nome ao bot.");
+    const exibicao = limparExibicao(bruto?.exibicao ?? atual?.exibicao) || name;
     return {
-      nome,
+      nome: name,
       exibicao,
       intents: limparIntents(bruto?.intents ?? atual?.intents),
       canaisTexto: canaisDeTexto(bruto?.canaisTexto ?? atual?.canaisTexto),
@@ -153,14 +153,14 @@ export function criarServicoDeBots({
 
   async function criar(bruto) {
     const config = configuracao(bruto);
-    const usuario = await exigirUsuarioLivre(
+    const user = await exigirUsuarioLivre(
       usuarioDe(bruto?.usuario || config.exibicao),
     );
     const instante = agora();
     const bot = {
       id: ids(),
       ...config,
-      usuario,
+      usuario: user,
       webhookSegredoHash: null,
       tv: 0,
       criadoEm: instante,
@@ -182,8 +182,8 @@ export function criarServicoDeBots({
     return { bot: botPublico(bot), token };
   }
 
-  const listar = () =>
-    repositorio.listar().then((lista) => lista.map(botPublico));
+  const list = () =>
+    repositorio.listar().then((list) => list.map(botPublico));
 
   async function porId(id) {
     const bot = await repositorio.porId(id);
@@ -194,12 +194,12 @@ export function criarServicoDeBots({
   async function atualizar(id, bruto) {
     const bot = await porId(id);
     const config = configuracao(bruto, bot);
-    let usuario = bot.usuario;
+    let user = bot.usuario;
     if (bruto?.usuario !== undefined)
-      usuario = await exigirUsuarioLivre(usuarioDe(bruto.usuario), bot.id);
+      user = await exigirUsuarioLivre(usuarioDe(bruto.usuario), bot.id);
     await repositorio.atualizarBot(bot.id, {
       ...config,
-      usuario,
+      usuario: user,
       atualizadoEm: agora(),
     });
     const publico = botPublico(await porId(bot.id));
@@ -306,9 +306,9 @@ export function criarServicoDeBots({
     await repositorio.tocarUsoDoToken(registro.id, instante);
     await repositorio.tocarUso(bot.id, instante);
     const ttlMs = sessaoSegundos * 1000;
-    const sessao = await jwt.assinarBot({ botId: bot.id, tv: bot.tv, ttlMs });
+    const session = await jwt.assinarBot({ botId: bot.id, tv: bot.tv, ttlMs });
     eventos.info("bot", `sessão aberta: ${bot.usuario}`, { bot: bot.id, ip });
-    return { sessao, expiraEm: instante + ttlMs, bot: botPublico(bot) };
+    return { sessao: session, expiraEm: instante + ttlMs, bot: botPublico(bot) };
   }
 
   /**
@@ -318,17 +318,17 @@ export function criarServicoDeBots({
    */
   async function criarWebhook(id) {
     const bot = await porId(id);
-    const segredo = segredoDeWebhook();
+    const secret = segredoDeWebhook();
     await repositorio.atualizarBot(bot.id, {
-      webhookSegredoHash: hashDeToken(segredo),
+      webhookSegredoHash: hashDeToken(secret),
       atualizadoEm: agora(),
     });
     eventos.info("bot", `webhook criado: ${bot.usuario}`, { bot: bot.id });
     return {
       bot: botPublico(await porId(bot.id)),
-      segredo,
+      segredo: secret,
       // Relative path: whoever builds the URL knows the public address.
-      caminho: `/api/bots/webhook/${segredo}`,
+      caminho: `/api/bots/webhook/${secret}`,
     };
   }
 
@@ -343,18 +343,18 @@ export function criarServicoDeBots({
   }
 
   /** Secret → bot. A deactivated bot's webhook is not valid. */
-  async function botDoWebhook(segredo) {
-    const bot = await repositorio.porWebhook(hashDeToken(segredo));
+  async function botDoWebhook(secret) {
+    const bot = await repositorio.porWebhook(hashDeToken(secret));
     if (!bot || bot.desativadoEm)
       throw new ErroDeBot("Webhook inválido ou revogado.", "credencial");
     return bot;
   }
 
   /** Session (JWT) → bot. A different `tv` means the session is over. */
-  async function autenticar(sessao) {
+  async function autenticar(session) {
     let payload;
     try {
-      payload = await jwt.verificarBot(sessao);
+      payload = await jwt.verificarBot(session);
     } catch {
       // The caller distinguishes "rotate the token" (4002 on the gateway) from "token
       // refused" (4001). Hence the dedicated code.
@@ -378,7 +378,7 @@ export function criarServicoDeBots({
   function descobrir(bot, { origem, iceServers = [], salas = [] } = {}) {
     const nomeDoCanal = (code) =>
       resolverSala(code)?.name ??
-      salas.find((sala) => sala.code === code)?.name ??
+      salas.find((room) => room.code === code)?.name ??
       code;
 
     // With a wildcard, discovery lists the channels that exist **now** and keeps
@@ -396,11 +396,11 @@ export function criarServicoDeBots({
     }));
     if (temCuringaDeTexto(bot) && textoDoCuringa) {
       const existentes = salas
-        .filter((sala) => sala.tipo === "texto")
-        .filter((sala) => !canaisTexto.some((canal) => canal.code === sala.code))
-        .map((sala) => ({
-          code: sala.code,
-          nome: sala.name,
+        .filter((room) => room.tipo === "texto")
+        .filter((room) => !canaisTexto.some((canal) => canal.code === room.code))
+        .map((room) => ({
+          code: room.code,
+          nome: room.name,
           escutar: textoDoCuringa.escutar,
           falar: textoDoCuringa.falar,
           prefixo: textoDoCuringa.prefixo ?? null,
@@ -416,10 +416,10 @@ export function criarServicoDeBots({
     }));
     if (temCuringaDeVoz(bot)) {
       const existentes = [];
-      for (const sala of salas) {
-        if (sala.tipo === "texto") continue;
-        if (canaisVoz.some((canal) => canal.code === sala.code)) continue;
-        existentes.push({ code: sala.code, nome: sala.name });
+      for (const room of salas) {
+        if (room.tipo === "texto") continue;
+        if (canaisVoz.some((canal) => canal.code === room.code)) continue;
+        existentes.push({ code: room.code, nome: room.name });
       }
       // The wildcard stays at the end, as in text.
       const posicao = canaisVoz.findIndex((canal) => canal.code === CURINGA);
@@ -447,7 +447,7 @@ export function criarServicoDeBots({
 
   return {
     criar,
-    listar,
+    listar: list,
     porId,
     atualizar,
     desativar,
@@ -464,15 +464,15 @@ export function criarServicoDeBots({
     perfilDoBot,
 
     /** Notifies when a bot's configuration changes; returns how to cancel. */
-    aoMudarConfiguracao(avisar) {
-      avisosDeConfiguracao.add(avisar);
-      return () => avisosDeConfiguracao.delete(avisar);
+    aoMudarConfiguracao(notify) {
+      avisosDeConfiguracao.add(notify);
+      return () => avisosDeConfiguracao.delete(notify);
     },
 
     /** Notifies when a bot's sessions end; returns how to cancel. */
-    aoEncerrarSessao(avisar) {
-      encerramentos.add(avisar);
-      return () => encerramentos.delete(avisar);
+    aoEncerrarSessao(notify) {
+      encerramentos.add(notify);
+      return () => encerramentos.delete(notify);
     },
   };
 }

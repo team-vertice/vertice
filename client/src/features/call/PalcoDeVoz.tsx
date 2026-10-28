@@ -36,11 +36,11 @@ const modos: {
 
 const cores = ["avatar-lime", "avatar-coral", "avatar-yellow"];
 
-function descrever(pessoa: Partial<Participante>): any {
-  if (pessoa.conexao === "failed") return <AiOutlineDisconnect size="10px" />;
-  if (pessoa.surdo) return <PhoneIcon isMuted={pessoa.surdo} />;
-  if (pessoa.compartilhando) return <PiScreencastBold size="10px" />;
-  return pessoa.mudo ? <MicIcon isMuted={pessoa.mudo} /> : "";
+function descrever(person: Partial<Participante>): any {
+  if (person.conexao === "failed") return <AiOutlineDisconnect size="10px" />;
+  if (person.surdo) return <PhoneIcon isMuted={person.surdo} />;
+  if (person.compartilhando) return <PiScreencastBold size="10px" />;
+  return person.mudo ? <MicIcon isMuted={person.mudo} /> : "";
 }
 
 /**
@@ -63,14 +63,14 @@ function EfeitoNoCard({ efeito }: { efeito?: EfeitoNoCardTipo }) {
 export function PalcoDeVoz({ aoAbrirVolume }: Props) {
   const { t } = useTranslation();
   const { participantes, nome, sala, meuId } = useChamada();
-  const tocando = useEfeitos((estado) => estado.tocando);
+  const tocando = useEfeitos((state) => state.tocando);
   const { transmissoes, modo, definirModo } = useTransmissao();
-  const compartilhando = useTransmissao((estado) => estado.compartilhando);
-  const mudo = useAudio((estado) => estado.mudo);
-  const surdo = useAudio((estado) => estado.surdo);
-  const falando = useQuemFala();
-  const volumesDe = useAudio((estado) => estado.volumesDe);
-  useAudio((estado) => estado.volumes); // monitors local adjustments
+  const sharing = useTransmissao((state) => state.compartilhando);
+  const muted = useAudio((state) => state.mudo);
+  const deafened = useAudio((state) => state.surdo);
+  const speaking = useQuemFala();
+  const volumesDe = useAudio((state) => state.volumesDe);
+  useAudio((state) => state.volumes); // monitors local adjustments
 
   if (!sala) return null;
 
@@ -130,14 +130,14 @@ export function PalcoDeVoz({ aoAbrirVolume }: Props) {
 
       <div className="participant-grid" data-testid="grade-de-participantes">
         <article
-          className={`participant ${falando.has(EU) ? "is-speaking" : ""}`}
+          className={`participant ${speaking.has(EU) ? "is-speaking" : ""}`}
           data-testid="participante-local"
           data-local=""
-          data-falando={falando.has(EU) || undefined}
+          data-falando={speaking.has(EU) || undefined}
         >
           <EfeitoNoCard efeito={meuId ? tocando[meuId] : undefined} />
           <div className="avatar avatar-coral">{iniciais(meuNome)}</div>
-          {falando.has(EU) && (
+          {speaking.has(EU) && (
             <div className="speaking-wave">
               <i />
               <i />
@@ -149,36 +149,36 @@ export function PalcoDeVoz({ aoAbrirVolume }: Props) {
           </strong>
           <span className="participant-state">
             <span
-              className={`control-icon ${mudo || surdo ? "is-off" : "is-on"}`}
+              className={`control-icon ${muted || deafened ? "is-off" : "is-on"}`}
             >
-              {descrever({ mudo, compartilhando, surdo })}
+              {descrever({ mudo: muted, compartilhando: sharing, surdo: deafened })}
             </span>
           </span>
         </article>
 
-        {participantes.map((pessoa, indice) => {
-          const ajustes = volumesDe(pessoa.nome);
-          const porcentagem = Math.round(ajustes.voz * 100);
-          const detalhe = ajustes.silenciado
+        {participantes.map((person, indice) => {
+          const settings = volumesDe(person.nome);
+          const porcentagem = Math.round(settings.voz * 100);
+          const detalhe = settings.silenciado
             ? t("call.stage.mutedByYou")
             : porcentagem !== 100
               ? t("call.stage.volumeAt", { percent: porcentagem })
               : "";
           return (
             <article
-              key={pessoa.id}
-              className={`participant ${ajustes.silenciado ? "is-silenced" : ""} ${
-                falando.has(pessoa.id) ? "is-speaking" : ""
-              } ${pessoa.botoes?.length ? "tem-botoes" : ""}`}
-              data-testid={`participante-${pessoa.id}`}
-              data-participante={pessoa.id}
-              data-falando={falando.has(pessoa.id) || undefined}
+              key={person.id}
+              className={`participant ${settings.silenciado ? "is-silenced" : ""} ${
+                speaking.has(person.id) ? "is-speaking" : ""
+              } ${person.botoes?.length ? "tem-botoes" : ""}`}
+              data-testid={`participante-${person.id}`}
+              data-participante={person.id}
+              data-falando={speaking.has(person.id) || undefined}
             >
-              <EfeitoNoCard efeito={tocando[pessoa.id]} />
+              <EfeitoNoCard efeito={tocando[person.id]} />
               <div className={`avatar ${cores[indice % cores.length]}`}>
-                {iniciais(pessoa.nome)}
+                {iniciais(person.nome)}
               </div>
-              {falando.has(pessoa.id) && (
+              {speaking.has(person.id) && (
                 <div className="speaking-wave">
                   <i />
                   <i />
@@ -188,45 +188,45 @@ export function PalcoDeVoz({ aoAbrirVolume }: Props) {
               <button
                 type="button"
                 className="participant-volume"
-                title={t("call.stage.volumeOf", { nome: pessoa.nome })}
-                aria-label={t("call.stage.volumeOf", { nome: pessoa.nome })}
-                data-testid={`abrir-volume-${pessoa.id}`}
-                onClick={(evento) =>
+                title={t("call.stage.volumeOf", { nome: person.nome })}
+                aria-label={t("call.stage.volumeOf", { nome: person.nome })}
+                data-testid={`abrir-volume-${person.id}`}
+                onClick={(event) =>
                   aoAbrirVolume(
-                    pessoa.id,
-                    pessoa.nome,
-                    evento.currentTarget.getBoundingClientRect(),
+                    person.id,
+                    person.nome,
+                    event.currentTarget.getBoundingClientRect(),
                   )
                 }
               >
-                {ajustes.silenciado ? "⊘" : "◍"}
+                {settings.silenciado ? "⊘" : "◍"}
               </button>
               <button
                 type="button"
                 className="participant-shake"
-                title={t("call.stage.callAttention", { nome: pessoa.nome })}
+                title={t("call.stage.callAttention", { nome: person.nome })}
                 aria-label={t("call.stage.callAttention", {
-                  nome: pessoa.nome,
+                  nome: person.nome,
                 })}
-                data-testid={`chamar-atencao-${pessoa.id}`}
-                onClick={() => chamarAtencao(pessoa.id)}
+                data-testid={`chamar-atencao-${person.id}`}
+                onClick={() => chamarAtencao(person.id)}
               >
                 <PiVibrate size="14px" />
               </button>
               <strong className="participant-name">
-                {pessoa.nome}{" "}
-                {pessoa.bot && (
+                {person.nome}{" "}
+                {person.bot && (
                   <small className="bot-tag" title={t("call.stage.bot")}>
                     BOT
                   </small>
                 )}{" "}
               </strong>
 
-              {pessoa.bot && pessoa.botoes?.length ? (
+              {person.bot && person.botoes?.length ? (
                 <BotoesDoBot
-                  botId={pessoa.id.replace(/^bot:/, "")}
-                  nome={pessoa.nome}
-                  botoes={pessoa.botoes}
+                  botId={person.id.replace(/^bot:/, "")}
+                  nome={person.nome}
+                  botoes={person.botoes}
                 />
               ) : null}
 
@@ -234,9 +234,9 @@ export function PalcoDeVoz({ aoAbrirVolume }: Props) {
                 {detalhe && ` · ${detalhe}`}
 
                 <span
-                  className={`control-icon ${pessoa.surdo || pessoa.mudo ? "is-off" : "is-on"}`}
+                  className={`control-icon ${person.surdo || person.mudo ? "is-off" : "is-on"}`}
                 >
-                  {descrever(pessoa)}
+                  {descrever(person)}
                 </span>
               </span>
             </article>

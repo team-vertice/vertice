@@ -60,19 +60,19 @@ export function App() {
   } | null>(null);
   const [criandoSala, setCriandoSala] = useState(false);
   const [alvoDoVolume, setAlvoDoVolume] = useState<AlvoDoVolume | null>(null);
-  const sala = useChamada((estado) => estado.sala);
-  const salaDeTexto = useChamada((estado) => estado.salaDeTexto);
-  const salas = useChamada((estado) => estado.salas);
-  const autenticado = useChamada((estado) => estado.autenticado);
-  const perfil = useChamada((estado) => estado.perfil);
-  const chatDestacado = useChat((estado) => estado.destacado);
-  const lendoDeFora = useChat((estado) => estado.deFora);
-  const codigoLido = useChat((estado) => estado.sala);
+  const room = useChamada((state) => state.sala);
+  const salaDeTexto = useChamada((state) => state.salaDeTexto);
+  const rooms = useChamada((state) => state.salas);
+  const autenticado = useChamada((state) => state.autenticado);
+  const perfil = useChamada((state) => state.perfil);
+  const chatDestacado = useChat((state) => state.destacado);
+  const lendoDeFora = useChat((state) => state.deFora);
+  const codigoLido = useChat((state) => state.sala);
   // Voice room whose chat is open in the drawer, without entering it. It is she who
   // occupies the center: reading a room's chat is seeing the room.
   const salaEspiada =
     !salaDeTexto && lendoDeFora
-      ? (salas.find((item) => item.code === codigoLido && item.tipo !== "texto") ?? null)
+      ? (rooms.find((item) => item.code === codigoLido && item.tipo !== "texto") ?? null)
       : null;
 
   useClassesDoCorpo();
@@ -85,11 +85,11 @@ export function App() {
     }
   }, [autenticado, perfil]);
 
-  const avisar = useCallback((mensagem: string) => setAviso(mensagem), []);
+  const notify = useCallback((message: string) => setAviso(message), []);
 
   useEffect(() => {
-    iniciar(avisar);
-  }, [avisar]);
+    iniciar(notify);
+  }, [notify]);
 
   // The chat chats via the same channel, but alone: ​​the runtime doesn't know about it.
   useEffect(
@@ -134,8 +134,8 @@ export function App() {
 
   useEffect(() => {
     // It only clears the chat when there is no call, text room or outside reading.
-    if (!sala && !salaDeTexto && !lendoDeFora) sairDoChat();
-  }, [sala, salaDeTexto, lendoDeFora]);
+    if (!room && !salaDeTexto && !lendoDeFora) sairDoChat();
+  }, [room, salaDeTexto, lendoDeFora]);
 
   const executarAtalho = useCallback((acao: AcaoDeAtalho) => {
     if (acao === "microfone") void alternarMicrofone();
@@ -163,8 +163,8 @@ export function App() {
   }, [autenticado]);
 
   const abrirVolume = useCallback(
-    (peerId: string, nome: string, ancora: DOMRect) =>
-      setAlvoDoVolume({ peerId, nome, ancora }),
+    (peerId: string, name: string, ancora: DOMRect) =>
+      setAlvoDoVolume({ peerId, nome: name, ancora }),
     [],
   );
 
@@ -194,14 +194,14 @@ export function App() {
         />
 
         <main className="main-content">
-          <Topo aoAvisar={avisar} />
+          <Topo aoAvisar={notify} />
 
           {salaDeTexto ? (
             // Text room: channel in the center. If the person is also in a room
             // voice, the call continues — the controls are still at hand on the footer.
             <>
               <SalaDeTexto />
-              {sala && (
+              {room && (
                 <ControlesDaChamada
                   ajustesAbertos={Boolean(ancoraDosAjustes)}
                   aoAlternarAjustes={alternarAjustes}
@@ -225,7 +225,7 @@ export function App() {
                       <p>{t("app.welcomeDescription")}</p>
                     </div>
 
-                    {sala ? (
+                    {room ? (
                       <PalcoDeVoz aoAbrirVolume={abrirVolume} />
                     ) : (
                       <section className="room-notes" data-testid="sem-sala">
@@ -291,15 +291,15 @@ export function App() {
  * In the text room, the chat is already the center of the screen: no drawer or FAB.
  */}
       {!salaDeTexto &&
-        (sala && chatDestacado ? (
+        (room && chatDestacado ? (
           <JanelaDoChat />
         ) : (
           <>
             {/*
  * Outside a room there is only the reading drawer, opened by the list icon.
  */}
-            {(sala || lendoDeFora) && <GavetaDoChat />}
-            {sala && <BotaoDoChat />}
+            {(room || lendoDeFora) && <GavetaDoChat />}
+            {room && <BotaoDoChat />}
           </>
         ))}
     </>

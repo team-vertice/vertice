@@ -12,11 +12,11 @@ describe("avisos sonoros", () => {
   afterEach(() => vi.unstubAllGlobals());
 
   it("só busca arquivos que existem: nada de assets/sounds/undefined", async () => {
-    const buscar = vi.fn(async (_url: string) => new Response(new ArrayBuffer(8)));
-    vi.stubGlobal("fetch", buscar);
+    const search = vi.fn(async (_url: string) => new Response(new ArrayBuffer(8)));
+    vi.stubGlobal("fetch", search);
     const { tocarAviso } = await import("./avisos");
     await tocarAviso("surdez", true);
-    const pedidos = buscar.mock.calls.map(([url]) => String(url));
+    const pedidos = search.mock.calls.map(([url]) => String(url));
     expect(pedidos).toEqual(["assets/sounds/daefen.mp3"]);
   });
 });

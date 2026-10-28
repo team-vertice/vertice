@@ -167,8 +167,8 @@ export const MENSAGENS_CONHECIDAS = Object.keys(MENSAGENS);
  * envia o erro. Autenticação é por identidade do socket, já estabelecida no
  * login — não se revalida JWT a cada mensagem.
  */
-export function autorizarMensagem(socket, mensagem, { contas = null } = {}) {
-  const regra = MENSAGENS[String(mensagem?.type ?? "")];
+export function autorizarMensagem(socket, message, { contas = null } = {}) {
+  const regra = MENSAGENS[String(message?.type ?? "")];
   if (!regra)
     return { negado: true, mensagem: "Não entendi essa mensagem." };
   if (regra.acesso === "publico") return { negado: false };
@@ -183,7 +183,7 @@ export function autorizarMensagem(socket, mensagem, { contas = null } = {}) {
       perfil &&
       (perfil.dono ||
         perfil.permissoes?.includes("administrador") ||
-        regra.permissoes.some((chave) => pode(perfil.permissoes, chave)));
+        regra.permissoes.some((key) => pode(perfil.permissoes, key)));
     if (!permitido)
       return {
         negado: true,

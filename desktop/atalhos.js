@@ -16,11 +16,11 @@ const TECLAS = new Set([
   "MediaPlayPause", "MediaStop", "MediaNextTrack", "MediaPreviousTrack", "VolumeUp", "VolumeDown", "VolumeMute",
 ]);
 
-export function atalhoGlobalValido(atalho) {
-  if (typeof atalho !== "string" || !atalho) return false;
-  const partes = atalho.split("+");
-  const tecla = partes.pop();
-  if (!TECLAS.has(tecla) || new Set(partes).size !== partes.length) return false;
+export function atalhoGlobalValido(shortcut) {
+  if (typeof shortcut !== "string" || !shortcut) return false;
+  const partes = shortcut.split("+");
+  const key = partes.pop();
+  if (!TECLAS.has(key) || new Set(partes).size !== partes.length) return false;
   return partes.every((parte) => MODIFICADORES.has(parte));
 }
 
@@ -47,15 +47,15 @@ const NOME_DO_CODIGO = new Map([
 ]);
 
 /** The text of the pressed shortcut (same format as the renderer), or null. */
-export function atalhoDoTeclado(evento) {
-  const tecla = NOME_DO_CODIGO.get(evento.keycode);
-  if (!tecla) return null;
+export function atalhoDoTeclado(event) {
+  const key = NOME_DO_CODIGO.get(event.keycode);
+  if (!key) return null;
   return [
-    evento.ctrlKey && "Ctrl",
-    evento.altKey && "Alt",
-    evento.shiftKey && "Shift",
-    evento.metaKey && "Super",
-    tecla,
+    event.ctrlKey && "Ctrl",
+    event.altKey && "Alt",
+    event.shiftKey && "Shift",
+    event.metaKey && "Super",
+    key,
   ]
     .filter(Boolean)
     .join("+");
@@ -70,13 +70,13 @@ export function criarEscutaPassiva({ teclado, aoAcionar }) {
   let porAtalho = new Map();
   // Holding a key repeats keydown: trigger only on the first, until released.
   const apertadas = new Set();
-  teclado.on("keydown", (evento) => {
-    if (apertadas.has(evento.keycode)) return;
-    apertadas.add(evento.keycode);
-    const acao = porAtalho.get(atalhoDoTeclado(evento));
+  teclado.on("keydown", (event) => {
+    if (apertadas.has(event.keycode)) return;
+    apertadas.add(event.keycode);
+    const acao = porAtalho.get(atalhoDoTeclado(event));
     if (acao) aoAcionar(acao);
   });
-  teclado.on("keyup", (evento) => apertadas.delete(evento.keycode));
+  teclado.on("keyup", (event) => apertadas.delete(event.keycode));
 
   return {
     definir(mapa) {

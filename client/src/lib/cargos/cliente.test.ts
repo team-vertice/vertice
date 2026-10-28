@@ -4,20 +4,20 @@ import type { MensagemDoServidor } from "@/types/signaling";
 import { criarCargo, ligarCargos, listarCargos } from "./cliente";
 
 function canalFalso() {
-  let ouvinte: ((mensagem: MensagemDoServidor) => void) | null = null;
-  const enviadas: unknown[] = [];
+  let listener: ((mensagem: MensagemDoServidor) => void) | null = null;
+  const sent: unknown[] = [];
   return {
     canal: {
-      aoReceber: (novo: (mensagem: MensagemDoServidor) => void) => {
-        ouvinte = novo;
+      aoReceber: (newItem: (mensagem: MensagemDoServidor) => void) => {
+        listener = newItem;
         return () => {
-          ouvinte = null;
+          listener = null;
         };
       },
-      enviar: (mensagem: unknown) => enviadas.push(mensagem),
+      enviar: (message: unknown) => sent.push(message),
     },
-    receber: (mensagem: MensagemDoServidor) => ouvinte?.(mensagem),
-    enviadas,
+    receber: (message: MensagemDoServidor) => listener?.(message),
+    enviadas: sent,
   };
 }
 

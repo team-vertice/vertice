@@ -19,18 +19,18 @@ const QUEM_VE = [
   { usuario: "zeca", exibicao: "zeca", online: true },
 ];
 
-const mensagem = (texto: string): MensagemDoChat => ({
+const mensagem = (text: string): MensagemDoChat => ({
   id: "m1",
   autor: "marina",
   tipo: "texto",
-  texto,
+  texto: text,
   criadaEm: 1,
   fixadaEm: null,
   fixadaPor: null,
   arquivo: null,
 });
 
-function abrir(texto: string, { sou = "zeca" } = {}) {
+function abrir(text: string, { sou = "zeca" } = {}) {
   useChamada.setState({
     nome: sou === "zeca" ? "zeca" : "Marina Costa",
     perfil: {
@@ -49,7 +49,7 @@ function abrir(texto: string, { sou = "zeca" } = {}) {
     carregando: {},
     erro: {},
   });
-  render(<ItemDoChat mensagem={mensagem(texto)} />);
+  render(<ItemDoChat mensagem={mensagem(text)} />);
 }
 
 describe("menção no chat", () => {

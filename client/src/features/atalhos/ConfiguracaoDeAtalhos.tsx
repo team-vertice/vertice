@@ -38,8 +38,8 @@ const ACOES: {
 
 export function ConfiguracaoDeAtalhos() {
   const { t } = useTranslation();
-  const atalhos = useAtalhos((estado) => estado.atalhos);
-  const recusados = useAtalhos((estado) => estado.recusados);
+  const atalhos = useAtalhos((state) => state.atalhos);
+  const recusados = useAtalhos((state) => state.recusados);
   const { definir, definirCapturando } = useAtalhos.getState();
   const [gravando, setGravando] = useState<AcaoDeAtalho | null>(null);
   const [problema, setProblema] = useState<string | null>(null);
@@ -47,32 +47,32 @@ export function ConfiguracaoDeAtalhos() {
   // The main process returns the reason in text (old contract); you
   // acquaintances gain interface translation.
   const motivoTraduzido = (motivo: string) => {
-    const chave =
+    const key =
       motivo === "combinação inválida" || motivo === "invalid"
         ? "shortcuts.invalidCombination"
         : motivo === "em uso por outro programa" || motivo === "inUse"
           ? "shortcuts.inUse"
           : null;
-    return chave ? t(chave) : motivo;
+    return key ? t(key) : motivo;
   };
 
   // Recording: the next complete combination becomes the shortcut. Esc gives up.
   useEffect(() => {
     if (!gravando) return;
     definirCapturando(true);
-    const aoTeclar = (evento: KeyboardEvent) => {
-      evento.preventDefault();
-      evento.stopPropagation();
-      if (evento.code === "Escape") {
+    const aoTeclar = (event: KeyboardEvent) => {
+      event.preventDefault();
+      event.stopPropagation();
+      if (event.code === "Escape") {
         setGravando(null);
         setProblema(null);
         return;
       }
-      const atalho = atalhoDoEvento(evento);
-      if (!atalho) return; // only modifiers so far
-      const motivo = problemaDoAtalho(atalho);
+      const shortcut = atalhoDoEvento(event);
+      if (!shortcut) return; // only modifiers so far
+      const motivo = problemaDoAtalho(shortcut);
       if (motivo) return setProblema(motivo);
-      definir(gravando, atalho);
+      definir(gravando, shortcut);
       setProblema(null);
       setGravando(null);
     };

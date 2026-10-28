@@ -21,9 +21,9 @@ const fmtpDe = (secao: string) =>
 
 describe("ajuste do SDP de áudio", () => {
   it("pede estéreo e a taxa escolhida", () => {
-    const voz = ajustarSdpDoAudio(base, 256_000).split("\r\nm=")[1] ?? "";
-    expect(voz).toContain("stereo=1");
-    expect(voz).toContain("maxaveragebitrate=256000");
+    const voice = ajustarSdpDoAudio(base, 256_000).split("\r\nm=")[1] ?? "";
+    expect(voice).toContain("stereo=1");
+    expect(voice).toContain("maxaveragebitrate=256000");
   });
 
   it("dá parâmetros idênticos às duas m-lines de áudio", () => {

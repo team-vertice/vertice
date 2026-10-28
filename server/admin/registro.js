@@ -11,12 +11,12 @@ const LOTE_A_CADA_MS = 500;
 /**
  * Data that has not seen JSON (cycles, BigInt) cannot overturn the recorder.
  */
-function seguro(dados) {
-  if (dados === undefined) return null;
+function seguro(data) {
+  if (data === undefined) return null;
   try {
-    return JSON.parse(JSON.stringify(dados));
+    return JSON.parse(JSON.stringify(data));
   } catch {
-    return { indisponivel: String(dados) };
+    return { indisponivel: String(data) };
   }
 }
 
@@ -25,8 +25,8 @@ function seguro(dados) {
  * @param {number} [opcoes.capacidade] how many events are in memory
  */
 export function criarRegistro({ capacidade = 2000, agora = Date.now } = {}) {
-  let eventos = [];
-  let proximo = 1;
+  let events = [];
+  let next = 1;
   const ouvintes = new Set();
   /**
  * @type {{ load(n: number): Promise<object[]>, write(batch: object[]): Promise<void> } | null}
@@ -42,8 +42,8 @@ export function criarRegistro({ capacidade = 2000, agora = Date.now } = {}) {
     if (!persistencia || !fila.length) return gravando;
     const lote = fila;
     fila = [];
-    const destino = persistencia;
-    gravando = gravando.then(() => destino.gravar(lote)).catch(() => {
+    const destination = persistencia;
+    gravando = gravando.then(() => destination.gravar(lote)).catch(() => {
       /*
  * database down: the memorial ring is still valid
  */
@@ -51,31 +51,31 @@ export function criarRegistro({ capacidade = 2000, agora = Date.now } = {}) {
     return gravando;
   }
 
-  function registrar(nivel, origem, mensagem, dados) {
-    const evento = { id: proximo++, quando: agora(), nivel, origem, mensagem: String(mensagem), dados: seguro(dados) };
-    eventos.push(evento);
-    if (eventos.length > capacidade) eventos.shift();
+  function registrar(level, origem, message, data) {
+    const event = { id: next++, quando: agora(), nivel: level, origem, mensagem: String(message), dados: seguro(data) };
+    events.push(event);
+    if (events.length > capacidade) events.shift();
     if (persistencia) {
-      fila.push(evento);
+      fila.push(event);
       relogio ??= setTimeout(descarregar, LOTE_A_CADA_MS).unref();
     }
-    for (const ouvinte of ouvintes) {
+    for (const listener of ouvintes) {
       try {
-        ouvinte(evento);
+        listener(event);
       } catch {
         /*
  * a faulty listener cannot mute the record
  */
       }
     }
-    return evento;
+    return event;
   }
 
   return {
     registrar,
-    info: (origem, mensagem, dados) => registrar("info", origem, mensagem, dados),
-    aviso: (origem, mensagem, dados) => registrar("aviso", origem, mensagem, dados),
-    erro: (origem, mensagem, dados) => registrar("erro", origem, mensagem, dados),
+    info: (origem, message, data) => registrar("info", origem, message, data),
+    aviso: (origem, message, data) => registrar("aviso", origem, message, data),
+    erro: (origem, message, data) => registrar("erro", origem, message, data),
 
     /**
  * `nivel` is the minimum; `busca` matches any field, case insensitive.
@@ -83,7 +83,7 @@ export function criarRegistro({ capacidade = 2000, agora = Date.now } = {}) {
     recentes({ nivel, busca, depoisDe = 0, limite } = {}) {
       const minimo = NIVEIS[nivel] ?? 0;
       const termo = String(busca ?? "").trim().toLowerCase();
-      const achados = eventos.filter(
+      const achados = events.filter(
         (e) =>
           e.id > depoisDe &&
           NIVEIS[e.nivel] >= minimo &&
@@ -92,9 +92,9 @@ export function criarRegistro({ capacidade = 2000, agora = Date.now } = {}) {
       return limite ? achados.slice(-limite) : achados;
     },
 
-    assinar(ouvinte) {
-      ouvintes.add(ouvinte);
-      return () => ouvintes.delete(ouvinte);
+    assinar(listener) {
+      ouvintes.add(listener);
+      return () => ouvintes.delete(listener);
     },
 
     /**
@@ -118,18 +118,18 @@ export function criarRegistro({ capacidade = 2000, agora = Date.now } = {}) {
  * in memory before that (the start of the process) gains number after the
  * history and is also recorded.
  */
-    async usarPersistencia(destino) {
-      const antigos = await destino.carregar(capacidade);
-      const antesDoBanco = eventos;
-      eventos = antigos;
-      proximo = (antigos.at(-1)?.id ?? 0) + 1;
-      persistencia = destino;
+    async usarPersistencia(destination) {
+      const antigos = await destination.carregar(capacidade);
+      const antesDoBanco = events;
+      events = antigos;
+      next = (antigos.at(-1)?.id ?? 0) + 1;
+      persistencia = destination;
       for (const e of antesDoBanco) {
-        e.id = proximo++;
-        eventos.push(e);
+        e.id = next++;
+        events.push(e);
         fila.push(e);
       }
-      if (eventos.length > capacidade) eventos = eventos.slice(-capacidade);
+      if (events.length > capacidade) events = events.slice(-capacidade);
       return descarregar();
     },
 

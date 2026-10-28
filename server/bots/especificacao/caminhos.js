@@ -7,8 +7,8 @@ const json = (schema, exemplo) => ({
   },
 });
 
-const erro = (descricao) => ({
-  description: descricao,
+const erro = (description) => ({
+  description: description,
   content: json({ $ref: "#/components/schemas/Erro" }),
 });
 

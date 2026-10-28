@@ -25,18 +25,18 @@ export const useComandos = create<EstadoDosComandos>((set) => ({
   carregando: {},
 
   carregar: (code) =>
-    set((estado) => ({ carregando: { ...estado.carregando, [code]: true } })),
+    set((state) => ({ carregando: { ...state.carregando, [code]: true } })),
 
   aplicar: (code, bots) =>
-    set((estado) => ({
-      listas: { ...estado.listas, [code]: bots },
-      carregando: { ...estado.carregando, [code]: false },
+    set((state) => ({
+      listas: { ...state.listas, [code]: bots },
+      carregando: { ...state.carregando, [code]: false },
     })),
 
   esquecer: (code) =>
-    set((estado) => {
-      const listas = { ...estado.listas };
-      const carregando = { ...estado.carregando };
+    set((state) => {
+      const listas = { ...state.listas };
+      const carregando = { ...state.carregando };
       delete listas[code];
       delete carregando[code];
       return { listas, carregando };

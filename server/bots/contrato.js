@@ -106,8 +106,8 @@ export function limparPrefixo(bruto) {
  * `*` or a valid room code.
  */
 const codigoOuCuringa = (bruto) => {
-  const texto = String(bruto ?? "").trim();
-  return texto === CURINGA ? CURINGA : limparCodigo(texto);
+  const text = String(bruto ?? "").trim();
+  return text === CURINGA ? CURINGA : limparCodigo(text);
 };
 
 /**
@@ -172,10 +172,10 @@ export function limparIntents(bruto) {
 export function canalDoBot(bot, code) {
   const alvo = limparCodigo(code);
   if (!alvo) return null;
-  const lista = bot?.canaisTexto ?? [];
+  const list = bot?.canaisTexto ?? [];
   return (
-    lista.find((canal) => canal.code === alvo) ??
-    lista.find((canal) => canal.code === CURINGA) ??
+    list.find((canal) => canal.code === alvo) ??
+    list.find((canal) => canal.code === CURINGA) ??
     null
   );
 }
@@ -208,8 +208,8 @@ export const temCuringaDeVoz = (bot) =>
 export const podeEntrarNaVoz = (bot, code) => {
   const alvo = limparCodigo(code);
   if (!alvo) return false;
-  const lista = bot?.canaisVoz ?? [];
-  return lista.includes(alvo) || lista.includes(CURINGA);
+  const list = bot?.canaisVoz ?? [];
+  return list.includes(alvo) || list.includes(CURINGA);
 };
 
 export const temIntent = (bot, intent) => (bot?.intents ?? []).includes(intent);
@@ -220,15 +220,15 @@ export const temIntent = (bot, intent) => (bot?.intents ?? []).includes(intent);
  * The bot has two possible names: login (`@musica`) and display
  * (`@Música`).
  */
-export function mencionaNome(texto, nome) {
-  if (!texto || !nome) return false;
+export function mencionaNome(text, name) {
+  if (!text || !name) return false;
   // Without an accent on both sides: `@Música` finds `musica`, and vice versa.
-  const alvo = semAcento(nome).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  return new RegExp(`(^|[^\\w@])@${alvo}(?![\\w.-])`, "i").test(semAcento(texto));
+  const alvo = semAcento(name).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return new RegExp(`(^|[^\\w@])@${alvo}(?![\\w.-])`, "i").test(semAcento(text));
 }
 
-const semAcento = (valor) =>
-  String(valor)
+const semAcento = (value) =>
+  String(value)
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "");
 
@@ -240,14 +240,14 @@ export function limparComandos(bruto) {
   const vistos = new Set();
   const comandos = [];
   for (const item of Array.isArray(bruto) ? bruto : []) {
-    const nome = String(item?.nome ?? "")
+    const name = String(item?.nome ?? "")
       .trim()
       .toLowerCase()
       .replace(/^[!/]/, "");
-    if (!/^[a-z0-9_-]{1,24}$/.test(nome) || vistos.has(nome)) continue;
-    vistos.add(nome);
-    const descricao = textoLimpo(item?.descricao ?? "", DESCRICAO_MAXIMA);
-    comandos.push(descricao ? { nome, descricao } : { nome });
+    if (!/^[a-z0-9_-]{1,24}$/.test(name) || vistos.has(name)) continue;
+    vistos.add(name);
+    const description = textoLimpo(item?.descricao ?? "", DESCRICAO_MAXIMA);
+    comandos.push(description ? { nome: name, descricao: description } : { nome: name });
     if (comandos.length >= COMANDOS_MAXIMOS) break;
   }
   return comandos;
@@ -274,17 +274,17 @@ export const ESTILOS_DE_BOTAO = [
 /**
  * `border-radius` (CSS) and `borderRadius` (object) are the same key.
  */
-const camelizar = (chave) => chave.replace(/-([a-z])/g, (_, letra) => letra.toUpperCase());
+const camelizar = (key) => key.replace(/-([a-z])/g, (_, letra) => letra.toUpperCase());
 
 /**
  * Acceptable style value: no `url()`, no `expression`, no `javascript:`.
  */
 const valorDeEstilo = (bruto) => {
-  const valor = textoLimpo(bruto, 60);
-  if (!valor) return null;
-  if (/url\s*\(|expression|javascript:|@import|[<>]/i.test(valor)) return null;
-  if (!/^[#a-zA-Z0-9 .,%()\-_/]+$/.test(valor)) return null;
-  return valor;
+  const value = textoLimpo(bruto, 60);
+  if (!value) return null;
+  if (/url\s*\(|expression|javascript:|@import|[<>]/i.test(value)) return null;
+  if (!/^[#a-zA-Z0-9 .,%()\-_/]+$/.test(value)) return null;
+  return value;
 };
 
 /**
@@ -296,19 +296,19 @@ export function limparEstilosDeBotao(bruto) {
   const pares = [];
   if (typeof bruto === "string") {
     for (const pedaco of bruto.slice(0, ESTILOS_MAXIMOS).split(";")) {
-      const corte = pedaco.indexOf(":");
-      if (corte < 1) continue;
-      const chave = camelizar(pedaco.slice(0, corte).trim());
-      const valor = valorDeEstilo(pedaco.slice(corte + 1));
-      if (valor && ESTILOS_DE_BOTAO.includes(chave)) pares.push([chave, valor]);
+      const cut = pedaco.indexOf(":");
+      if (cut < 1) continue;
+      const key = camelizar(pedaco.slice(0, cut).trim());
+      const value = valorDeEstilo(pedaco.slice(cut + 1));
+      if (value && ESTILOS_DE_BOTAO.includes(key)) pares.push([key, value]);
     }
     return pares.length ? Object.fromEntries(pares) : null;
   }
   if (!bruto || typeof bruto !== "object" || Array.isArray(bruto)) return null;
   for (const [chave, cru] of Object.entries(bruto)) {
     if (!ESTILOS_DE_BOTAO.includes(chave)) continue;
-    const valor = valorDeEstilo(cru);
-    if (valor) pares.push([chave, valor]);
+    const value = valorDeEstilo(cru);
+    if (value) pares.push([chave, value]);
   }
   return pares.length ? Object.fromEntries(pares) : null;
 }
@@ -345,16 +345,16 @@ function limparAcaoDeBotao(bruto) {
     .trim()
     .toLowerCase();
   if (!/^[a-z0-9_.-]{1,32}$/.test(action)) return null;
-  const icone = iconeValido(bruto?.Icone ?? bruto?.icone ?? bruto?.icon);
-  const rotulo = textoLimpo(
+  const icon = iconeValido(bruto?.Icone ?? bruto?.icone ?? bruto?.icon);
+  const label = textoLimpo(
     bruto?.actionText ?? bruto?.rotulo ?? "",
     ROTULO_DE_BOTAO_MAXIMO,
   );
   // In the popup the action must show something: icon, label, or both.
-  if (!icone && !rotulo) return null;
+  if (!icon && !label) return null;
   const acao = { action };
-  if (icone) acao.Icone = icone;
-  if (rotulo) acao.actionText = rotulo;
+  if (icon) acao.Icone = icon;
+  if (label) acao.actionText = label;
   const estilos = limparEstilosDeBotao(bruto?.styles ?? bruto?.estilos);
   if (estilos) acao.styles = estilos;
   return acao;
@@ -367,25 +367,25 @@ function limparAcoesDoTexto(bruto) {
   let total = 0;
   for (const [bruta, cru] of Object.entries(bruto)) {
     if (total >= ACOES_DO_TEXTO_MAXIMAS) break;
-    const chave = normalizarChave(bruta);
-    if (!CHAVE_DA_MARCA.test(chave)) continue;
+    const key = normalizarChave(bruta);
+    if (!CHAVE_DA_MARCA.test(key)) continue;
     const acao = limparAcaoDeBotao(cru);
     if (!acao) continue;
-    tabela[chave] = acao;
+    tabela[key] = acao;
     total += 1;
   }
   return tabela;
 }
 
 /** Keys in the text that actually have an action (in the order they appear). */
-function chavesDoTexto(texto, tabela) {
-  const chaves = [];
-  for (const achado of String(texto ?? "").matchAll(/\[([^\]\n]{1,32})\]/g)) {
-    const chave = normalizarChave(achado[1]);
-    if (!tabela[chave] || chaves.includes(chave)) continue;
-    chaves.push(chave);
+function chavesDoTexto(text, tabela) {
+  const keys = [];
+  for (const achado of String(text ?? "").matchAll(/\[([^\]\n]{1,32})\]/g)) {
+    const key = normalizarChave(achado[1]);
+    if (!tabela[key] || keys.includes(key)) continue;
+    keys.push(key);
   }
-  return chaves;
+  return keys;
 }
 
 /**
@@ -408,16 +408,16 @@ export function limparBotoes(bruto) {
   for (const item of Array.isArray(bruto) ? bruto : []) {
     if (botoes.length >= BOTOES_MAXIMOS) break;
 
-    const texto = textoLongoLimpo(item?.texto ?? item?.text ?? "", TEXTO_DO_BOTAO_MAXIMO);
-    if (texto) {
+    const text = textoLongoLimpo(item?.texto ?? item?.text ?? "", TEXTO_DO_BOTAO_MAXIMO);
+    if (text) {
       const tabela = limparAcoesDoTexto(item?.actions ?? item?.acoes);
       // A repeated action **is not** a problem here: the click identifies the action, and
       // two keys with the same action do the same thing. Silently discarding
       // was what turned a text button into text without explanation.
-      const chaves = chavesDoTexto(texto, tabela);
-      if (!chaves.length || chaves.length > MARCAS_MAXIMAS) continue;
+      const keys = chavesDoTexto(text, tabela);
+      if (!keys.length || keys.length > MARCAS_MAXIMAS) continue;
       const actions = {};
-      for (const chave of chaves) actions[chave] = tabela[chave];
+      for (const key of keys) actions[key] = tabela[key];
       // `Icone`/`label` change what appears **on the card** (the text remains
       // the popup's): icon only, label only, or both.
       const iconeDoCard = iconeValido(item?.Icone ?? item?.icone ?? item?.icon);
@@ -425,7 +425,7 @@ export function limparBotoes(bruto) {
         item?.label ?? item?.rotulo ?? "",
         ROTULO_DE_BOTAO_MAXIMO,
       );
-      const itemDeTexto = { texto, actions };
+      const itemDeTexto = { texto: text, actions };
       if (iconeDoCard) itemDeTexto.Icone = iconeDoCard;
       if (rotuloDoCard) itemDeTexto.label = rotuloDoCard;
       botoes.push(itemDeTexto);
@@ -442,11 +442,11 @@ export function limparBotoes(bruto) {
 }
 
 /** Was the bot called with `@` (login or display name)? */
-export function mencionaOBot(bot, texto) {
-  if (!bot || !texto) return false;
+export function mencionaOBot(bot, text) {
+  if (!bot || !text) return false;
   return (
-    mencionaNome(texto, bot.usuario) ||
-      mencionaNome(texto, bot.exibicao || bot.usuario)
+    mencionaNome(text, bot.usuario) ||
+      mencionaNome(text, bot.exibicao || bot.usuario)
   );
 }
 
@@ -513,8 +513,8 @@ export function botPublico(bot) {
  * Delivery filter: with a prefix configured on the channel, the bot only receives what
  * starts with it. Without a prefix, it receives everything it can hear.
  */
-export function passaPeloPrefixo(canal, texto) {
+export function passaPeloPrefixo(canal, text) {
   const prefixo = canal?.prefixo;
   if (!prefixo) return true;
-  return String(texto ?? "").trimStart().startsWith(prefixo);
+  return String(text ?? "").trimStart().startsWith(prefixo);
 }

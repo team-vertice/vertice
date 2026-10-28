@@ -78,44 +78,44 @@ const pessoas = [
 const processos = [];
 const saidas = new Map();
 
-function subir(pessoa) {
-  rmSync(`/tmp/vertice-grupo-${pessoa.nome}`, { recursive: true, force: true });
+function subir(person) {
+  rmSync(`/tmp/vertice-grupo-${person.nome}`, { recursive: true, force: true });
   const filho = spawn(
     process.execPath,
     [
       join(projectRoot, "scripts", "launch.mjs"),
       "--no-dev",
-      `--user-data-dir=/tmp/vertice-grupo-${pessoa.nome}`,
+      `--user-data-dir=/tmp/vertice-grupo-${person.nome}`,
     ],
     {
       cwd: projectRoot,
       env: {
         ...env,
-        ...(pessoa.anfitriao
+        ...(person.anfitriao
           ? { PORT: porta }
           : { VERTICE_SERVER: `http://localhost:${porta}` }),
         VERTICE_TEST_KEEPALIVE: "1",
-        VERTICE_TEST_SCRIPT: roteiro(pessoa),
+        VERTICE_TEST_SCRIPT: roteiro(person),
       },
       detached: true,
       stdio: ["ignore", "pipe", "pipe"],
     },
   );
-  saidas.set(pessoa.nome, "");
-  filho.stdout.on("data", (c) => saidas.set(pessoa.nome, saidas.get(pessoa.nome) + c));
-  filho.stderr.on("data", (c) => saidas.set(pessoa.nome, saidas.get(pessoa.nome) + c));
+  saidas.set(person.nome, "");
+  filho.stdout.on("data", (c) => saidas.set(person.nome, saidas.get(person.nome) + c));
+  filho.stderr.on("data", (c) => saidas.set(person.nome, saidas.get(person.nome) + c));
   processos.push(filho);
 }
 
 // O anfitrião sobe primeiro: é ele que serve o servidor para os outros três.
 subir(pessoas[0]);
 await new Promise((r) => setTimeout(r, 10000));
-for (const pessoa of pessoas.slice(1)) {
-  subir(pessoa);
+for (const person of pessoas.slice(1)) {
+  subir(person);
   await new Promise((r) => setTimeout(r, 3000));
 }
 
-const achar = (texto) => texto.split("\n").find((l) => l.includes("RESULTADO "));
+const achar = (text) => text.split("\n").find((l) => l.includes("RESULTADO "));
 const prazo = Date.now() + 240000;
 while (
   Date.now() < prazo &&
@@ -132,18 +132,18 @@ for (const filho of processos) {
 }
 
 const resultados = {};
-for (const pessoa of pessoas) {
-  const linha = achar(saidas.get(pessoa.nome) ?? "");
-  resultados[pessoa.nome] = linha
+for (const person of pessoas) {
+  const linha = achar(saidas.get(person.nome) ?? "");
+  resultados[person.nome] = linha
     ? JSON.parse(linha.split("RESULTADO ")[1])
-    : { nome: pessoa.nome, erro: "não relatou" };
+    : { nome: person.nome, erro: "não relatou" };
 }
 console.log("\n" + JSON.stringify(resultados, null, 2));
 
 const { ana, bia, caio, dani } = resultados;
-const soDoColega = (pessoa, colega) =>
-  (pessoa?.recebendo ?? []).length > 0 &&
-  (pessoa?.recebendo ?? []).every((t) => t.startsWith(colega + ":"));
+const soDoColega = (person, colega) =>
+  (person?.recebendo ?? []).length > 0 &&
+  (person?.recebendo ?? []).every((t) => t.startsWith(colega + ":"));
 
 const checagens = [
   ["os quatro entraram na sala certa",

@@ -5,9 +5,9 @@
 // A test (`contrato-api.test.js`) compares the two things and breaks when
 // someone moves one without moving the other.
 
-const texto = (descricao, exemplo) => ({
+const texto = (description, exemplo) => ({
   type: "string",
-  ...(descricao ? { description: descricao } : {}),
+  ...(description ? { description: description } : {}),
   ...(exemplo !== undefined ? { example: exemplo } : {}),
 });
 

@@ -14,10 +14,10 @@ import { useArrasteDoBotao } from "./useArrasteDoBotao";
  */
 export function BotaoDoChat() {
   const { t } = useTranslation();
-  const aberto = useChat((estado) => estado.aberto);
-  const naoLidas = useChat((estado) => estado.naoLidas);
-  const lado = useChat((estado) => estado.lado);
-  const posicao = useChat((estado) => estado.posicao);
+  const aberto = useChat((state) => state.aberto);
+  const naoLidas = useChat((state) => state.naoLidas);
+  const lado = useChat((state) => state.lado);
+  const posicao = useChat((state) => state.posicao);
   const { alternar, posicionar, destacar } = useChat.getState();
   const arraste = useArrasteDoBotao((soltura) => {
     if (!soltura.fora) return posicionar(soltura.lado, soltura.posicao);
@@ -28,7 +28,7 @@ export function BotaoDoChat() {
   // When stopped, the role is the proportion of the window: it survives resizing. THE
   // button never touches the corners (52 px of the button + 16 px of clearance on each side).
   const nasLaterais = lado === "esquerda" || lado === "direita";
-  const estilo =
+  const style =
     arraste.posicao ??
     (nasLaterais
       ? { top: `calc(${posicao} * (100dvh - 84px - var(--topo-da-janela)) + 16px + var(--topo-da-janela))` }
@@ -38,7 +38,7 @@ export function BotaoDoChat() {
     <button
       type="button"
       className={`chat-fab lado-${lado}${aberto ? " is-open" : ""}${arraste.arrastando ? " is-dragging" : ""}`}
-      style={estilo}
+      style={style}
       aria-label={aberto ? t("chat.fab.close") : t("chat.fab.open")}
       aria-pressed={aberto}
       title={t("chat.fab.hint")}

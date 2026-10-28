@@ -18,20 +18,20 @@
   await esperar(() => document.querySelectorAll(".chat-item").length >= 1);
 
   // A real image, drawn here, goes in through the file picker.
-  const tela = Object.assign(document.createElement("canvas"), { width: 64, height: 48 });
-  const pincel = tela.getContext("2d");
+  const screen = Object.assign(document.createElement("canvas"), { width: 64, height: 48 });
+  const pincel = screen.getContext("2d");
   pincel.fillStyle = "#c7f277";
   pincel.fillRect(0, 0, 64, 48);
-  const png = await new Promise((r) => tela.toBlob(r, "image/png"));
-  const entrada = ui.elemento("anexar-arquivo");
-  const lista = new DataTransfer();
-  lista.items.add(new File([png], "quadro.png", { type: "image/png" }));
-  entrada.files = lista.files;
-  entrada.dispatchEvent(new Event("change", { bubbles: true }));
+  const png = await new Promise((r) => screen.toBlob(r, "image/png"));
+  const input = ui.elemento("anexar-arquivo");
+  const list = new DataTransfer();
+  list.items.add(new File([png], "quadro.png", { type: "image/png" }));
+  input.files = list.files;
+  input.dispatchEvent(new Event("change", { bubbles: true }));
   await esperar(() => document.querySelectorAll(".chat-item").length >= 2);
 
-  const texto = [...document.querySelectorAll(".chat-item")].find((i) => i.textContent.includes("olá do anfitrião"));
-  texto?.querySelector(".chat-pin")?.click();
+  const text = [...document.querySelectorAll(".chat-item")].find((i) => i.textContent.includes("olá do anfitrião"));
+  text?.querySelector(".chat-pin")?.click();
   await esperar(() => document.querySelector(".chat-item.is-pinned"));
   return {
     itens: document.querySelectorAll(".chat-item").length,

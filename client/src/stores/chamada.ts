@@ -96,11 +96,11 @@ export const useChamada = create<EstadoDaChamada>((set) => ({
   incompatibilidade: null,
   latencia: null,
 
-  definirSessao: (meuId, nome, conta, perfil) =>
-    set((estado) => ({
+  definirSessao: (meuId, name, account, perfil) =>
+    set((state) => ({
       meuId,
-      nome,
-      conta,
+      nome: name,
+      conta: account,
       autenticado: true,
       erroDeAutenticacao: null,
       entrandoSozinho: false,
@@ -116,13 +116,13 @@ export const useChamada = create<EstadoDaChamada>((set) => ({
       senhaMinima,
     }),
   definirPerfil: (perfil) =>
-    set((estado) => ({
+    set((state) => ({
       perfil,
       // The name the interface uses (`@`, "my message") is the display name, and
       // he may have changed now: the new profile is the source of truth.
       ...(perfil?.id
         ? { nome: perfil.exibicao ?? perfil.usuario }
-        : { nome: estado.nome }),
+        : { nome: state.nome }),
     })),
   definirSessaoExpirada: (sessaoExpirada) =>
     set({ sessaoExpirada, autenticado: false, perfil: null, entrandoSozinho: false }),
@@ -140,19 +140,19 @@ export const useChamada = create<EstadoDaChamada>((set) => ({
       entrandoSozinho: false,
     }),
   definirSituacao: (situacao) => set({ situacao }),
-  definirSalas: (salas) => set({ salas }),
-  definirSala: (sala) => set({ sala }),
+  definirSalas: (rooms) => set({ salas: rooms }),
+  definirSala: (room) => set({ sala: room }),
   definirSalaDeTexto: (salaDeTexto) => set({ salaDeTexto }),
   sincronizarParticipantes: (participantes) => set({ participantes }),
   alterarParticipante: (id, mudanca) =>
-    set((estado) => ({
-      participantes: estado.participantes.map((item) =>
+    set((state) => ({
+      participantes: state.participantes.map((item) =>
         item.id === id ? { ...item, ...mudanca } : item,
       ),
     })),
   removerParticipante: (id) =>
-    set((estado) => ({
-      participantes: estado.participantes.filter((item) => item.id !== id),
+    set((state) => ({
+      participantes: state.participantes.filter((item) => item.id !== id),
     })),
   definirErroDeAutenticacao: (erroDeAutenticacao) =>
     set({ erroDeAutenticacao, entrandoSozinho: false }),

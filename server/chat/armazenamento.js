@@ -1,8 +1,8 @@
 // Arquivos do chat em disco. A interface (salvar, tamanho, abrir, apagar, listar) é tudo
 // o que o resto do chat conhece: guardar em outro lugar é trocar este arquivo.
 import { randomUUID } from "node:crypto";
-import { createReadStream, createWriteStream } from "node:fs";
-import { mkdir, readdir, rename, rm, stat } from "node:fs/promises";
+import { createReadStream, createWriteStream, mkdirSync } from "node:fs";
+import { readdir, rename, rm, stat } from "node:fs/promises";
 import { join } from "node:path";
 import { Transform } from "node:stream";
 import { pipeline } from "node:stream/promises";
@@ -11,7 +11,7 @@ export class ArquivoGrandeDemais extends Error {}
 
 export function criarArmazenamentoEmDisco(pasta) {
   const raiz = join(pasta, "arquivos");
-  const pronta = mkdir(raiz, { recursive: true });
+  mkdirSync(raiz, { recursive: true });
   // O id é sempre um UUID gerado aqui: nada vindo de fora vira caminho.
   const caminho = (id) => join(raiz, id);
 
@@ -23,25 +23,24 @@ export function criarArmazenamentoEmDisco(pasta) {
      * interface) não serve aqui: o disco grava em streaming de qualquer jeito.
      */
     async salvar(fluxo, limiteDeBytes) {
-      await pronta;
       const id = randomUUID();
       const parcial = `${caminho(id)}.parcial`;
-      let tamanho = 0;
-      const contador = new Transform({
+      let size = 0;
+      const counter = new Transform({
         transform(pedaco, _codificacao, seguir) {
-          tamanho += pedaco.length;
-          if (tamanho > limiteDeBytes) seguir(new ArquivoGrandeDemais());
+          size += pedaco.length;
+          if (size > limiteDeBytes) seguir(new ArquivoGrandeDemais());
           else seguir(null, pedaco);
         },
       });
       try {
-        await pipeline(fluxo, contador, createWriteStream(parcial));
+        await pipeline(fluxo, counter, createWriteStream(parcial));
         await rename(parcial, caminho(id));
       } catch (erro) {
         await rm(parcial, { force: true });
         throw erro;
       }
-      return { id, tamanho };
+      return { id, tamanho: size };
     },
 
     tamanho: async (id) => (await stat(caminho(id))).size,
@@ -59,7 +58,6 @@ export function criarArmazenamentoEmDisco(pasta) {
      * no meio, que só existe como sobra. Serve para a faxina de órfãos.
      */
     async *listar() {
-      await pronta;
       yield* await readdir(raiz);
     },
   };

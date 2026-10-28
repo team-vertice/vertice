@@ -38,12 +38,12 @@ const TECLAS_ACEITAS = new Set<string>([
   ...Array.from({ length: 10 }, (_, i) => `num${i}`),
   ...Object.values(ESPECIAIS),
 ]);
-export const atalhoValido = (atalho: string): boolean => {
-  const partes = atalho.split("+");
-  const tecla = partes.at(-1) ?? "";
+export const atalhoValido = (shortcut: string): boolean => {
+  const partes = shortcut.split("+");
+  const key = partes.at(-1) ?? "";
   const modificadores = partes.slice(0, -1);
   return (
-    TECLAS_ACEITAS.has(tecla) &&
+    TECLAS_ACEITAS.has(key) &&
     modificadores.every((m) => ["Ctrl", "Alt", "Shift", "Super"].includes(m)) &&
     new Set(modificadores).size === modificadores.length
   );
@@ -64,16 +64,16 @@ function teclaDe(code: string): string | null {
 /**
  * The tight combination, or null if it's not already a complete shortcut.
  */
-export function atalhoDoEvento(evento: KeyboardEvent): string | null {
-  if (MODIFICADORES.has(evento.code)) return null;
-  const tecla = teclaDe(evento.code);
-  if (!tecla) return null;
+export function atalhoDoEvento(event: KeyboardEvent): string | null {
+  if (MODIFICADORES.has(event.code)) return null;
+  const key = teclaDe(event.code);
+  if (!key) return null;
   return [
-    evento.ctrlKey && "Ctrl",
-    evento.altKey && "Alt",
-    evento.shiftKey && "Shift",
-    evento.metaKey && "Super",
-    tecla,
+    event.ctrlKey && "Ctrl",
+    event.altKey && "Alt",
+    event.shiftKey && "Shift",
+    event.metaKey && "Super",
+    key,
   ]
     .filter(Boolean)
     .join("+");
@@ -84,9 +84,9 @@ export function atalhoDoEvento(evento: KeyboardEvent): string | null {
  * The operating system can actually reserve the key: if something else
  * program already uses it, the main process returns "in use" to the screen.
  */
-export function problemaDoAtalho(atalho: string): string | null {
-  return atalhoValido(atalho) ? null : i18n.t("shortcuts.incomplete");
+export function problemaDoAtalho(shortcut: string): string | null {
+  return atalhoValido(shortcut) ? null : i18n.t("shortcuts.incomplete");
 }
 
-export const formatarAtalho = (atalho: string | null): string =>
-  atalho ? atalho.split("+").join(" + ") : i18n.t("shortcuts.noShortcut");
+export const formatarAtalho = (shortcut: string | null): string =>
+  shortcut ? shortcut.split("+").join(" + ") : i18n.t("shortcuts.noShortcut");

@@ -32,11 +32,11 @@ function adaptarNodeSqlite(banco) {
   };
 }
 
-async function dialetoSqlite(arquivo) {
+async function dialetoSqlite(file) {
   const { DatabaseSync } = await import("node:sqlite");
-  const banco = new DatabaseSync(arquivo);
+  const banco = new DatabaseSync(file);
   // WAL deixa leitura e escrita andarem juntas; sem efeito em memória.
-  if (arquivo !== ":memory:") banco.exec("PRAGMA journal_mode = WAL");
+  if (file !== ":memory:") banco.exec("PRAGMA journal_mode = WAL");
   return new SqliteDialect({ database: adaptarNodeSqlite(banco) });
 }
 

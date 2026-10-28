@@ -119,14 +119,14 @@ export const migracaoEnglishSchema = {
 
     await db.schema.alterTable("messages").renameTo("mensagens").execute();
 
-    const voltar = async (pares) => {
+    const revert = async (pares) => {
       for (const [de, para] of pares)
         await db.schema
           .alterTable("mensagens")
           .renameColumn(de, para)
           .execute();
     };
-    await voltar([
+    await revert([
       ["room_code", "sala"],
       ["author", "autor"],
       ["kind", "tipo"],

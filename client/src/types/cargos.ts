@@ -193,8 +193,8 @@ export const CORES_DE_CARGO = [
 
 export function podeNoPerfil(
   perfil: Perfil | null,
-  chave: Permissao,
+  key: Permissao,
 ): boolean {
   if (!perfil) return false;
-  return perfil.dono || perfil.permissoes.includes(chave);
+  return perfil.dono || perfil.permissoes.includes(key);
 }

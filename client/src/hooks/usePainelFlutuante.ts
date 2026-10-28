@@ -29,25 +29,25 @@ export function usePainelFlutuante<T extends HTMLElement>(
   });
   // The caller usually passes a new function to each render; the listener does not
   // needs to be redone for this reason.
-  const fechar = useRef(aoFechar);
-  fechar.current = aoFechar;
+  const close = useRef(aoFechar);
+  close.current = aoFechar;
 
   useEffect(() => {
     if (!ancora) return;
-    const aoTocar = (evento: PointerEvent) => {
-      if (painel.current?.contains(evento.target as Node)) return;
-      const { clientX: x, clientY: y } = evento;
+    const aoTocar = (event: PointerEvent) => {
+      if (painel.current?.contains(event.target as Node)) return;
+      const { clientX: x, clientY: y } = event;
       const noBotao =
         x >= ancora.left && x <= ancora.right && y >= ancora.top && y <= ancora.bottom;
-      if (!noBotao) fechar.current?.();
+      if (!noBotao) close.current?.();
     };
     document.addEventListener("pointerdown", aoTocar);
     return () => document.removeEventListener("pointerdown", aoTocar);
   }, [ancora]);
 
   useLayoutEffect(() => {
-    const elemento = painel.current;
-    if (!ancora || !elemento) return;
+    const element = painel.current;
+    if (!ancora || !element) return;
 
     const posicionar = () => {
       const barra = parseFloat(
@@ -55,8 +55,8 @@ export function usePainelFlutuante<T extends HTMLElement>(
       );
       const limiteDeCima = MARGEM + (Number.isFinite(barra) ? barra : 0);
       // Height that the content wants to be, without cutting the max-height.
-      const natural = elemento.scrollHeight + (elemento.offsetHeight - elemento.clientHeight);
-      const largura = elemento.getBoundingClientRect().width;
+      const natural = element.scrollHeight + (element.offsetHeight - element.clientHeight);
+      const largura = element.getBoundingClientRect().width;
       const left = Math.min(
         Math.max(MARGEM, ancora.left + ancora.width / 2 - largura / 2),
         window.innerWidth - largura - MARGEM,
@@ -81,7 +81,7 @@ export function usePainelFlutuante<T extends HTMLElement>(
     // more items): accompanies, instead of staying where it was born.
     const observador =
       typeof ResizeObserver === "undefined" ? null : new ResizeObserver(posicionar);
-    observador?.observe(elemento);
+    observador?.observe(element);
     window.addEventListener("resize", posicionar);
     return () => {
       observador?.disconnect();

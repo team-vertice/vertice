@@ -19,9 +19,9 @@ const CORS = {
     "Authorization, Content-Type, Range, X-Vertice-Nome, X-Vertice-Tipo, X-Vertice-Id-Local",
 };
 
-function responder(resposta, status, corpo) {
+function responder(resposta, status, body) {
   resposta.writeHead(status, { ...CORS, "Content-Type": "application/json; charset=utf-8" });
-  resposta.end(JSON.stringify(corpo));
+  resposta.end(JSON.stringify(body));
 }
 
 // Quando o sistema não diz o tipo (acontece com .mp3, .m4a, .ogg…), a extensão
@@ -35,9 +35,9 @@ const TIPO_PELA_EXTENSAO = {
   txt: "text/plain",
 };
 
-export function tipoDoArquivo(declarado, nome) {
+export function tipoDoArquivo(declarado, name) {
   if (MIME.test(declarado) && declarado !== "application/octet-stream") return declarado;
-  const extensao = /\.([a-z0-9]+)$/i.exec(nome)?.[1]?.toLowerCase();
+  const extensao = /\.([a-z0-9]+)$/i.exec(name)?.[1]?.toLowerCase();
   return TIPO_PELA_EXTENSAO[extensao] ?? "application/octet-stream";
 }
 
@@ -48,30 +48,30 @@ export function tipoDoArquivo(declarado, nome) {
 function faixaPedida(cabecalho, total) {
   const partes = /^bytes=(\d*)-(\d*)$/.exec(String(cabecalho ?? "").trim());
   if (!partes || (!partes[1] && !partes[2])) return null;
-  let inicio;
+  let start;
   let fim;
   if (!partes[1]) {
     // "-N": os últimos N bytes.
-    inicio = Math.max(0, total - Number(partes[2]));
+    start = Math.max(0, total - Number(partes[2]));
     fim = total - 1;
   } else {
-    inicio = Number(partes[1]);
+    start = Number(partes[1]);
     fim = partes[2] ? Math.min(Number(partes[2]), total - 1) : total - 1;
   }
-  return inicio >= total || inicio > fim ? "fora" : { inicio, fim };
+  return start >= total || start > fim ? "fora" : { inicio: start, fim };
 }
 
 export function nomeSeguro(bruto) {
-  let nome = "arquivo";
+  let name = "arquivo";
   try {
-    nome = decodeURIComponent(String(bruto ?? ""));
+    name = decodeURIComponent(String(bruto ?? ""));
   } catch {
     /* mal codificado: fica o genérico */
   }
   // Nome é só rótulo — nunca vira caminho —, mas barra e controle não têm
   // por que aparecer nele.
-  nome = nome.replace(/[\u0000-\u001f\u007f/\\]/g, "_").trim().slice(0, 200);
-  return nome || "arquivo";
+  name = name.replace(/[\u0000-\u001f\u007f/\\]/g, "_").trim().slice(0, 200);
+  return name || "arquivo";
 }
 
 export function criarRotasDeArquivo({ servico, armazenamento, assinador, salas, maxBytes }) {
@@ -112,21 +112,21 @@ export function criarRotasDeArquivo({ servico, armazenamento, assinador, salas, 
       return responder(resposta, 409, { erro: "Você saiu da sala." });
     }
     const tipoDeclarado = String(pedido.headers["content-type"] ?? "").split(";")[0].trim().toLowerCase();
-    const nome = nomeSeguro(pedido.headers["x-vertice-nome"]);
-    const mensagem = await servico.publicarArquivo(socket, {
+    const name = nomeSeguro(pedido.headers["x-vertice-nome"]);
+    const message = await servico.publicarArquivo(socket, {
       arquivoId: gravado.id,
-      nome,
-      mime: tipoDoArquivo(tipoDeclarado, nome),
+      nome: name,
+      mime: tipoDoArquivo(tipoDeclarado, name),
       tamanho: gravado.tamanho,
       tipo: pedido.headers["x-vertice-tipo"],
       idLocal: String(pedido.headers["x-vertice-id-local"] ?? "").slice(0, 64) || null,
     });
     // Permissão tirada no meio do upload: o arquivo não fica órfão nem vaza.
-    if (!mensagem) {
+    if (!message) {
       await armazenamento.apagar(gravado.id);
       return responder(resposta, 403, { erro: "Você não pode enviar mensagens nesta sala." });
     }
-    responder(resposta, 201, { mensagem });
+    responder(resposta, 201, { mensagem: message });
   }
 
   async function entregar(arquivoId, pedido, busca, resposta) {
@@ -178,10 +178,10 @@ export function criarRotasDeArquivo({ servico, armazenamento, assinador, salas, 
         return true;
       }
     }
-    const baixar = /^\/chat\/arquivos\/([^/]+)$/.exec(url.pathname);
-    if (baixar && pedido.method === "GET") {
-      if (!UUID.test(baixar[1])) responder(resposta, 404, { erro: "Não encontrado." });
-      else await entregar(baixar[1], pedido, url.searchParams, resposta);
+    const download = /^\/chat\/arquivos\/([^/]+)$/.exec(url.pathname);
+    if (download && pedido.method === "GET") {
+      if (!UUID.test(download[1])) responder(resposta, 404, { erro: "Não encontrado." });
+      else await entregar(download[1], pedido, url.searchParams, resposta);
       return true;
     }
     return false;

@@ -47,22 +47,22 @@ app.on("exit", () => {
   console.log("\n" + JSON.stringify(r, null, 2));
 
   const avisos = r?.avisos || {};
-  const eventos = ["entrou", "saiu", "microfone", "surdez", "tela"];
+  const events = ["entrou", "saiu", "microfone", "surdez", "tela"];
   const checagens = [
     // Nomes alternativos são tentados de propósito; o que importa é que os
     // arquivos existentes decodifiquem — um por evento.
     ["os arquivos presentes decodificam",
       (r?.decodificados || []).filter((d) => !d.includes("falhou")).length >= 5],
-    ...eventos.map((e) => [`aviso de "${e}" sai pela saída do app`, avisos[e] > 0.05]),
+    ...events.map((e) => [`aviso de "${e}" sai pela saída do app`, avisos[e] > 0.05]),
     ["ficar surdo toca a confirmação", (r?.confirmacaoDaSurdez ?? 0) > 0.01],
     ["surdo, as vozes calam e o app não", r?.vozesComSurdez === 0 && (r?.masterComSurdez ?? 0) > 0],
     ["nada toca com o aviso desligado", (r?.desligado ?? 1) < 0.01],
   ];
-  let falhas = 0;
+  let failures = 0;
   for (const [nome, ok] of checagens) {
     console.log(`${ok ? "  ok  " : " FALHA"} ${nome}`);
-    if (!ok) falhas += 1;
+    if (!ok) failures += 1;
   }
-  console.log(`\n${checagens.length - falhas}/${checagens.length} verificações passaram.`);
-  process.exit(falhas ? 1 : 0);
+  console.log(`\n${checagens.length - failures}/${checagens.length} verificações passaram.`);
+  process.exit(failures ? 1 : 0);
 });

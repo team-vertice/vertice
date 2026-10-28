@@ -22,7 +22,7 @@ async function montar({ contas = [], agora = () => Date.now() } = {}) {
     segredo: SEGREDO,
     contas: {
       perfisDasContas: async () =>
-        contas.map((usuario) => ({ usuario, exibicao: usuario })),
+        contas.map((user) => ({ usuario: user, exibicao: user })),
     },
     resolverSala: (code) => SALAS[code] ?? null,
     iceServers: async () => [{ urls: ["stun:stun.l.google.com:19302"] }],
@@ -90,16 +90,16 @@ describe("criação e configuração", () => {
     const bots = await montar();
     const { bot } = await criarMusica(bots);
     const outro = await bots.servico.criar({ nome: "Rádio" });
-    const atualizado = await bots.servico.atualizar(bot.id, {
+    const updated = await bots.servico.atualizar(bot.id, {
       canaisTexto: [{ code: "MURAL", escutar: false, prefixo: null }],
       intents: ["MESSAGES"],
       prefixo: "#",
     });
-    assert.deepEqual(atualizado.canaisTexto, [
+    assert.deepEqual(updated.canaisTexto, [
       { code: "MURAL", escutar: false, falar: true, prefixo: null },
     ]);
-    assert.deepEqual(atualizado.intents, ["MESSAGES"]);
-    assert.equal(atualizado.prefixo, "#");
+    assert.deepEqual(updated.intents, ["MESSAGES"]);
+    assert.equal(updated.prefixo, "#");
     await assert.rejects(
       bots.servico.atualizar(bot.id, { usuario: outro.bot.usuario }),
       { codigo: "conflito" },
@@ -166,8 +166,8 @@ describe("sessão, giro e revogação", () => {
     await bots.servico.revogarTokens(bot.id);
     await assert.rejects(bots.servico.botDoToken(token), { codigo: "credencial" });
     await assert.rejects(bots.servico.autenticar(sessao), { codigo: "sessao-encerrada" });
-    const novo = await bots.servico.girarToken(bot.id);
-    assert.equal((await bots.servico.botDoToken(novo.token)).id, bot.id);
+    const newItem = await bots.servico.girarToken(bot.id);
+    assert.equal((await bots.servico.botDoToken(newItem.token)).id, bot.id);
     await bots.encerrar();
   });
 
@@ -180,8 +180,8 @@ describe("sessão, giro e revogação", () => {
     const ativado = await bots.servico.desativar(bot.id, false);
     assert.equal(ativado.desativadoEm, null);
     await assert.rejects(bots.servico.botDoToken(token), { codigo: "credencial" });
-    const novo = await bots.servico.girarToken(bot.id);
-    assert.ok(await bots.servico.botDoToken(novo.token));
+    const newItem = await bots.servico.girarToken(bot.id);
+    assert.ok(await bots.servico.botDoToken(newItem.token));
     await bots.encerrar();
   });
 

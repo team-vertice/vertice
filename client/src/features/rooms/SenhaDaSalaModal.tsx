@@ -7,9 +7,9 @@ import { useChamada } from "@/stores/chamada";
 
 export function SenhaDaSalaModal() {
   const { t } = useTranslation();
-  const pedido = useChamada((estado) => estado.salaPedindoSenha);
-  const fechar = useChamada((estado) => estado.fecharPedidoDeSenha);
-  const salas = useChamada((estado) => estado.salas);
+  const pedido = useChamada((state) => state.salaPedindoSenha);
+  const close = useChamada((state) => state.fecharPedidoDeSenha);
+  const rooms = useChamada((state) => state.salas);
   const [senha, setSenha] = useState("");
 
   // Each order starts with a clean field, even after making a mistake.
@@ -17,11 +17,11 @@ export function SenhaDaSalaModal() {
 
   if (!pedido) return null;
 
-  const nome =
-    salas.find((sala) => sala.code === pedido.codigo)?.name ?? pedido.codigo;
+  const name =
+    rooms.find((room) => room.code === pedido.codigo)?.name ?? pedido.codigo;
 
-  const entrar = (evento: FormEvent) => {
-    evento.preventDefault();
+  const join = (event: FormEvent) => {
+    event.preventDefault();
     if (!senha) return;
     // Text room is a channel: open to read and write, without joining the call.
     if (pedido.texto) abrirSalaDeTexto(pedido.codigo, senha);
@@ -30,14 +30,14 @@ export function SenhaDaSalaModal() {
 
   return (
     <Modal
-      titulo={t("rooms.password.title", { nome })}
+      titulo={t("rooms.password.title", { nome: name })}
       eyebrow={t("rooms.password.eyebrow")}
       descricao={t("rooms.password.description")}
       aberto
-      aoFechar={fechar}
+      aoFechar={close}
       testId="modal-senha-da-sala"
     >
-      <form onSubmit={entrar}>
+      <form onSubmit={join}>
         <label htmlFor="senhaParaEntrar">{t("rooms.password.label")}</label>
         <input
           id="senhaParaEntrar"
@@ -46,7 +46,7 @@ export function SenhaDaSalaModal() {
           autoComplete="off"
           value={senha}
           data-testid="senha-para-entrar"
-          onChange={(evento) => setSenha(evento.target.value)}
+          onChange={(event) => setSenha(event.target.value)}
         />
         {pedido.tentativaErrada && (
           <p className="modal-hint" role="alert" data-testid="senha-incorreta">
@@ -54,7 +54,7 @@ export function SenhaDaSalaModal() {
           </p>
         )}
         <div className="auth-actions">
-          <button type="button" className="secondary-button" onClick={fechar}>
+          <button type="button" className="secondary-button" onClick={close}>
             {t("common.cancel")}
           </button>
           <button

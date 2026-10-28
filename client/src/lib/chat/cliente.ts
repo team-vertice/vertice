@@ -40,20 +40,20 @@ const novoIdLocal = () =>
  * Connect chat to the channel. Entering a room (or returning to it after a fall)
  * reloads history; the rest are the `chat:*` messages.
  */
-export function ligarChat(nova: Ligacao): () => void {
-  ligacao = nova;
+export function ligarChat(newItem: Ligacao): () => void {
+  ligacao = newItem;
   const chat = () => useChat.getState();
-  const desligar = nova.canal.aoReceber((mensagem) => {
-    switch (mensagem.type) {
+  const desligar = newItem.canal.aoReceber((message) => {
+    switch (message.type) {
       case "room-joined":
-        chat().entrarNaSala(mensagem.room.code);
+        chat().entrarNaSala(message.room.code);
         pedirHistorico();
         return;
       case "room-created":
         // Text room created: the server already opens the channel (`sala-aberta`), but
         // the history arrives first — the local selection needs to be ready.
-        if (mensagem.tipo === "texto") {
-          chat().espiarSala(mensagem.code);
+        if (message.tipo === "texto") {
+          chat().espiarSala(message.code);
           chat().fechar();
         }
         return;
@@ -77,55 +77,55 @@ export function ligarChat(nova: Ligacao): () => void {
       }
       case "rooms": {
         // The room I only read in disappeared from the list: there is nothing left to read.
-        const texto = useChamada.getState().salaDeTexto;
-        if (texto && !mensagem.rooms.some((r) => r.code === texto.code)) {
+        const text = useChamada.getState().salaDeTexto;
+        if (text && !message.rooms.some((r) => r.code === text.code)) {
           useChamada.getState().definirSalaDeTexto(null);
           if (chat().deFora) deixarDeEspiar();
           return;
         }
-        if (chat().deFora && !mensagem.rooms.some((r) => r.code === chat().sala)) deixarDeEspiar();
+        if (chat().deFora && !message.rooms.some((r) => r.code === chat().sala)) deixarDeEspiar();
         return;
       }
       case "chat:historico":
-        chat().aplicarHistorico(mensagem);
+        chat().aplicarHistorico(message);
         return;
       case "chat:mensagem":
-        chat().receber(mensagem.mensagem, {
-          idLocal: mensagem.idLocal,
-          deOutraPessoa: mensagem.mensagem.autor !== nova.meuNome(),
+        chat().receber(message.mensagem, {
+          idLocal: message.idLocal,
+          deOutraPessoa: message.mensagem.autor !== newItem.meuNome(),
         });
-        avisarSeNecessario(mensagem.mensagem);
+        avisarSeNecessario(message.mensagem);
         return;
       // Mention: the server notifies you directly of who has been tagged, in any room.
       case "chat:mencao":
-        avisarMencao(mensagem);
+        avisarMencao(message);
         return;
       case "chat:fixacao":
-        chat().aplicarFixacao(mensagem.mensagem);
+        chat().aplicarFixacao(message.mensagem);
         return;
       case "chat:excluida":
-        chat().aplicarExclusao(mensagem.mensagem);
+        chat().aplicarExclusao(message.mensagem);
         return;
       case "chat:previa":
-        chat().aplicarPrevia(mensagem.id, mensagem.previa);
+        chat().aplicarPrevia(message.id, message.previa);
         return;
       case "chat:removidas":
-        chat().remover(mensagem.ids);
+        chat().remover(message.ids);
         return;
       case "chat:erro":
-        chat().definirAviso(traduzirMensagemDoServidor(mensagem.message));
+        chat().definirAviso(traduzirMensagemDoServidor(message.message));
         return;
       // Crashes when opening a text room: local selection cannot stay
       // pointing to a room that the server did not open.
       case "senha-necessaria":
       case "sala:erro":
-        if (mensagem.texto) {
+        if (message.texto) {
           chat().entrarNaSala(null);
           chat().fechar();
         }
         return;
       case "acesso-negado":
-        if (chat().deFora && chat().sala === mensagem.code) {
+        if (chat().deFora && chat().sala === message.code) {
           chat().entrarNaSala(null);
           chat().fechar();
         }
@@ -134,7 +134,7 @@ export function ligarChat(nova: Ligacao): () => void {
   });
   return () => {
     desligar();
-    if (ligacao === nova) ligacao = null;
+    if (ligacao === newItem) ligacao = null;
   };
 }
 
@@ -151,30 +151,30 @@ export function sairDoChat(): void {
  * Open a text room in the center: read and write without joining the call. O
  * server checks access/password and responds `sala-aberta`.
  */
-export function abrirSalaDeTexto(codigo: string, senha?: string): void {
-  const sala = useChamada.getState().salas.find((item) => item.code === codigo);
-  if (!sala || sala.tipo !== "texto") return;
-  if (senha) senhasDeTexto.set(codigo, senha);
+export function abrirSalaDeTexto(codigo: string, password?: string): void {
+  const room = useChamada.getState().salas.find((item) => item.code === codigo);
+  if (!room || room.tipo !== "texto") return;
+  if (password) senhasDeTexto.set(codigo, password);
   useChamada.getState().fecharPedidoDeSenha();
   // The history is only included if the room is already chosen on the client's side.
   useChat.getState().espiarSala(codigo);
   useChat.getState().fechar();
-  ligacao?.canal.enviar({ type: "sala:abrir", code: codigo, password: senha });
+  ligacao?.canal.enviar({ type: "sala:abrir", code: codigo, password: password });
 }
 
 /**
  * Closes the text room and returns the chat to the voice room (if there is one).
  */
 export function fecharSalaDeTexto(): void {
-  const chamada = useChamada.getState();
-  if (!chamada.salaDeTexto) return;
-  chamada.definirSalaDeTexto(null);
-  const voz = chamada.sala?.code ?? null;
+  const call = useChamada.getState();
+  if (!call.salaDeTexto) return;
+  call.definirSalaDeTexto(null);
+  const voice = call.sala?.code ?? null;
   // Without a voice room, the chat will no longer have a room at all — and the drawer will not
   // reappears showing the channel you just closed.
   if (useChat.getState().deFora) ligacao?.canal.enviar({ type: "chat:parar-de-espiar" });
-  useChat.getState().entrarNaSala(voz);
-  if (voz) pedirHistorico();
+  useChat.getState().entrarNaSala(voice);
+  if (voice) pedirHistorico();
   else useChat.getState().fechar();
 }
 
@@ -183,12 +183,12 @@ export function fecharSalaDeTexto(): void {
  * leaves (rooms without password). The room the person is already in opens the normal chat.
  */
 export function espiarChat(codigo: string): void {
-  const chamada = useChamada.getState();
+  const call = useChamada.getState();
   // The drawer takes the place of the text room, if there was one open: the panel
   // central and the drawer show different chats, and the central one would have the
   // wrong (the title of one and the messages of the other).
-  if (chamada.salaDeTexto) chamada.definirSalaDeTexto(null);
-  if (chamada.sala?.code === codigo) {
+  if (call.salaDeTexto) call.definirSalaDeTexto(null);
+  if (call.sala?.code === codigo) {
     // It's the room I'm in: her chat instead of any outside reading.
     if (useChat.getState().deFora) deixarDeEspiar();
     useChat.getState().abrir();
@@ -230,14 +230,14 @@ export function carregarMaisAntigas(): void {
   if (primeira) pedirHistorico(primeira.criadaEm);
 }
 
-export function enviarTexto(texto: string): void {
-  const limpo = texto.trim();
-  if (!limpo) return;
-  ligacao?.canal.enviar({ type: "chat:enviar", texto: limpo, idLocal: novoIdLocal() });
+export function enviarTexto(text: string): void {
+  const clean = text.trim();
+  if (!clean) return;
+  ligacao?.canal.enviar({ type: "chat:enviar", texto: clean, idLocal: novoIdLocal() });
 }
 
-export function fixar(id: string, fixar: boolean): void {
-  ligacao?.canal.enviar({ type: "chat:fixar", id, fixar });
+export function fixar(id: string, pin: boolean): void {
+  ligacao?.canal.enviar({ type: "chat:fixar", id, fixar: pin });
 }
 
 /**
@@ -260,13 +260,13 @@ export function urlDoArquivo(relativa: string): string {
  * replaces the pending with the local id.
  */
 export function enviarArquivo(
-  arquivo: Blob,
-  nome: string,
+  file: Blob,
+  name: string,
   tipo: Exclude<TipoDoItem, "texto"> = "arquivo",
 ): Promise<void> {
   const chat = useChat.getState();
   const idLocal = novoIdLocal();
-  chat.adicionarPendente(idLocal, nome);
+  chat.adicionarPendente(idLocal, name);
   const atual = ligacao;
   if (!atual?.canal.token) {
     chat.falhar(idLocal, i18n.t("chat.errors.offline"));
@@ -276,22 +276,22 @@ export function enviarArquivo(
     const pedido = new XMLHttpRequest();
     pedido.open("POST", `${atual.servidor()}/chat/arquivos`);
     pedido.setRequestHeader("Authorization", `Bearer ${atual.canal.token}`);
-    pedido.setRequestHeader("Content-Type", arquivo.type || "application/octet-stream");
-    pedido.setRequestHeader("X-Vertice-Nome", encodeURIComponent(nome));
+    pedido.setRequestHeader("Content-Type", file.type || "application/octet-stream");
+    pedido.setRequestHeader("X-Vertice-Nome", encodeURIComponent(name));
     pedido.setRequestHeader("X-Vertice-Tipo", tipo);
     pedido.setRequestHeader("X-Vertice-Id-Local", idLocal);
-    pedido.upload.onprogress = (evento) => {
-      if (evento.lengthComputable)
-        useChat.getState().progredir(idLocal, evento.loaded / evento.total);
+    pedido.upload.onprogress = (event) => {
+      if (event.lengthComputable)
+        useChat.getState().progredir(idLocal, event.loaded / event.total);
     };
     pedido.onload = () => {
       if (pedido.status !== 201) {
         let motivo = i18n.t("chat.errors.upload");
         try {
-          const erro = JSON.parse(pedido.responseText).erro as
+          const error = JSON.parse(pedido.responseText).erro as
             | string
             | undefined;
-          if (erro) motivo = traduzirMensagemDoServidor(erro);
+          if (error) motivo = traduzirMensagemDoServidor(error);
         } catch {
           /*
  * disembodied response
@@ -308,6 +308,6 @@ export function enviarArquivo(
         .falhar(idLocal, i18n.t("chat.errors.connectionLost"));
       resolve();
     };
-    pedido.send(arquivo);
+    pedido.send(file);
   });
 }

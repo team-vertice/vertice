@@ -15,12 +15,12 @@ const item = (id: string, extra: Partial<MensagemDoChat> = {}): MensagemDoChat =
   ...extra,
 });
 
-const historico = (mensagens: MensagemDoChat[], extra = {}) => ({
+const historico = (messages: MensagemDoChat[], extra = {}) => ({
   type: "chat:historico" as const,
   sala: "PATIO",
   antesDe: null,
-  mensagens,
-  fixados: mensagens.filter((m) => m.fixadaEm),
+  mensagens: messages,
+  fixados: messages.filter((m) => m.fixadaEm),
   temMais: false,
   ...extra,
 });

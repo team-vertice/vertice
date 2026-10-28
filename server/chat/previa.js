@@ -26,17 +26,17 @@ for (const [rede, bits] of [["::", 128], ["::1", 128], ["fc00::", 7], ["fe80::",
   INTERNOS.addSubnet(rede, bits, "ipv6");
 
 /** O endereço (já resolvido) é da internet, e não da rede interna? */
-export function enderecoPublico(endereco) {
+export function enderecoPublico(address) {
   // IPv4 escrito como IPv6 (::ffff:192.168.0.1) conta como o IPv4 que é.
-  const mapeado = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/i.exec(endereco)?.[1];
-  const ip = mapeado ?? endereco;
+  const mapeado = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/i.exec(address)?.[1];
+  const ip = mapeado ?? address;
   const familia = isIP(ip);
   if (!familia) return false;
   return !INTERNOS.check(ip, familia === 4 ? "ipv4" : "ipv6");
 }
 
-const decodificar = (texto) =>
-  texto
+const decodificar = (text) =>
+  text
     .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n)))
     .replace(/&#x([0-9a-f]+);/gi, (_, n) => String.fromCodePoint(parseInt(n, 16)))
     .replace(/&quot;/g, '"')
@@ -49,17 +49,17 @@ const decodificar = (texto) =>
     .trim();
 
 function meta(html, ...nomes) {
-  for (const nome of nomes) {
+  for (const name of nomes) {
     // property="og:x" content="…" ou content="…" property="og:x", com aspas simples ou duplas.
-    const antes = new RegExp(`<meta[^>]+(?:property|name)=["']${nome}["'][^>]*content=["']([^"']*)["']`, "i");
-    const depois = new RegExp(`<meta[^>]+content=["']([^"']*)["'][^>]*(?:property|name)=["']${nome}["']`, "i");
-    const achado = antes.exec(html)?.[1] ?? depois.exec(html)?.[1];
+    const before = new RegExp(`<meta[^>]+(?:property|name)=["']${name}["'][^>]*content=["']([^"']*)["']`, "i");
+    const after = new RegExp(`<meta[^>]+content=["']([^"']*)["'][^>]*(?:property|name)=["']${name}["']`, "i");
+    const achado = before.exec(html)?.[1] ?? after.exec(html)?.[1];
     if (achado) return decodificar(achado);
   }
   return null;
 }
 
-const corte = (texto, tamanho) => (texto && texto.length > tamanho ? `${texto.slice(0, tamanho - 1)}…` : texto);
+const corte = (text, size) => (text && text.length > size ? `${text.slice(0, size - 1)}…` : text);
 
 function urlSegura(bruta, base) {
   try {
@@ -80,9 +80,9 @@ function urlSegura(bruta, base) {
 export function criarBuscadorDePrevia({ permitir = enderecoPublico, prazoMs = 5000, maxBytes = 512 * 1024 } = {}) {
   // Resolve o nome e só conecta se TODOS os endereços forem permitidos: assim
   // o endereço conferido é exatamente o usado na conexão.
-  const lookup = (nome, opcoes, pronto) =>
-    resolverNome(nome, { ...opcoes, all: true }, (erro, enderecos) => {
-      if (erro) return pronto(erro);
+  const lookup = (name, opcoes, pronto) =>
+    resolverNome(name, { ...opcoes, all: true }, (error, enderecos) => {
+      if (error) return pronto(error);
       if (!enderecos.length || !enderecos.every((e) => permitir(e.address)))
         return pronto(Object.assign(new Error("endereço interno recusado"), { code: "EINTERNO" }));
       if (opcoes.all) return pronto(null, enderecos);
@@ -91,13 +91,13 @@ export function criarBuscadorDePrevia({ permitir = enderecoPublico, prazoMs = 50
 
   function pedir(url, saltos, prazo) {
     return new Promise((resolve) => {
-      const destino = new URL(url);
+      const destination = new URL(url);
       // IP literal também passa pela conferência (lookup não roda para IPs).
-      if (isIP(destino.hostname.replace(/^\[|\]$/g, "")) && !permitir(destino.hostname.replace(/^\[|\]$/g, "")))
+      if (isIP(destination.hostname.replace(/^\[|\]$/g, "")) && !permitir(destination.hostname.replace(/^\[|\]$/g, "")))
         return resolve(null);
-      const cliente = destino.protocol === "https:" ? https : http;
+      const cliente = destination.protocol === "https:" ? https : http;
       const pedido = cliente.get(
-        destino,
+        destination,
         {
           lookup,
           signal: prazo,
@@ -110,14 +110,14 @@ export function criarBuscadorDePrevia({ permitir = enderecoPublico, prazoMs = 50
           const { statusCode = 0, headers } = resposta;
           if (statusCode >= 300 && statusCode < 400 && headers.location) {
             resposta.resume();
-            const proximo = urlSegura(headers.location, destino);
-            return resolve(saltos > 0 && proximo ? pedir(proximo, saltos - 1, prazo) : null);
+            const next = urlSegura(headers.location, destination);
+            return resolve(saltos > 0 && next ? pedir(next, saltos - 1, prazo) : null);
           }
           const tipo = String(headers["content-type"] ?? "").toLowerCase();
           if (statusCode !== 200) return resposta.resume(), resolve(null);
           if (tipo.startsWith("image/")) {
             resposta.resume();
-            return resolve({ url: destino.href, imagem: destino.href, tipo: "imagem" });
+            return resolve({ url: destination.href, imagem: destination.href, tipo: "imagem" });
           }
           if (!tipo.includes("html")) return resposta.resume(), resolve(null);
           let lido = "";
@@ -129,7 +129,7 @@ export function criarBuscadorDePrevia({ permitir = enderecoPublico, prazoMs = 50
             // O que interessa está no <head>; passou do limite, para de ler.
             if (bytes > maxBytes || /<\/head>/i.test(lido)) resposta.destroy();
           });
-          const terminar = () => resolve({ url: destino.href, html: lido.slice(0, maxBytes), tipo: "pagina" });
+          const terminar = () => resolve({ url: destination.href, html: lido.slice(0, maxBytes), tipo: "pagina" });
           resposta.on("end", terminar);
           resposta.on("close", terminar);
         },
@@ -139,8 +139,8 @@ export function criarBuscadorDePrevia({ permitir = enderecoPublico, prazoMs = 50
   }
 
   /** A prévia do link, ou null (link interno, fora do ar, sem nada útil…). */
-  return async function buscar(endereco) {
-    const url = urlSegura(endereco);
+  return async function buscar(address) {
+    const url = urlSegura(address);
     if (!url) return null;
     const prazo = AbortSignal.timeout(prazoMs);
     let resultado;
@@ -153,15 +153,15 @@ export function criarBuscadorDePrevia({ permitir = enderecoPublico, prazoMs = 50
     if (resultado.tipo === "imagem")
       return { url, titulo: null, descricao: null, imagem: resultado.imagem, site: new URL(url).hostname };
     const { html } = resultado;
-    const titulo = meta(html, "og:title", "twitter:title") ?? decodificar(/<title[^>]*>([^<]*)<\/title>/i.exec(html)?.[1] ?? "");
-    const descricao = meta(html, "og:description", "twitter:description", "description");
+    const title = meta(html, "og:title", "twitter:title") ?? decodificar(/<title[^>]*>([^<]*)<\/title>/i.exec(html)?.[1] ?? "");
+    const description = meta(html, "og:description", "twitter:description", "description");
     const imagemBruta = meta(html, "og:image", "og:image:url", "twitter:image");
     const imagem = imagemBruta ? urlSegura(imagemBruta, resultado.url) : null;
-    if (!titulo && !descricao && !imagem) return null;
+    if (!title && !description && !imagem) return null;
     return {
       url,
-      titulo: corte(titulo || null, 200),
-      descricao: corte(descricao, 300),
+      titulo: corte(title || null, 200),
+      descricao: corte(description, 300),
       imagem,
       site: corte(meta(html, "og:site_name") ?? new URL(resultado.url).hostname, 80),
     };

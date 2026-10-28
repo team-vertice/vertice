@@ -8,25 +8,25 @@ interface Props {
 
 export function Topo({ aoAvisar }: Props) {
   const { t } = useTranslation();
-  const sala = useChamada((estado) => estado.sala);
-  const salaDeTexto = useChamada((estado) => estado.salaDeTexto);
-  const salas = useChamada((estado) => estado.salas);
-  const lendoDeFora = useChat((estado) => estado.deFora);
-  const codigoLido = useChat((estado) => estado.sala);
+  const room = useChamada((state) => state.sala);
+  const salaDeTexto = useChamada((state) => state.salaDeTexto);
+  const rooms = useChamada((state) => state.salas);
+  const lendoDeFora = useChat((state) => state.deFora);
+  const codigoLido = useChat((state) => state.sala);
   // Voice room whose chat is open in the drawer, without entering it.
   const espiada =
     !salaDeTexto && lendoDeFora
-      ? (salas.find((item) => item.code === codigoLido && item.tipo !== "texto") ?? null)
+      ? (rooms.find((item) => item.code === codigoLido && item.tipo !== "texto") ?? null)
       : null;
-  const texto = Boolean(salaDeTexto);
+  const text = Boolean(salaDeTexto);
   // The header talks about the room on the screen — not the call, which can be
   // another (then it appears as "in the voice in …").
-  const mostrada = salaDeTexto ?? espiada ?? sala;
-  const convite = !texto && !espiada;
+  const mostrada = salaDeTexto ?? espiada ?? room;
+  const convite = !text && !espiada;
 
-  const copiar = async (texto: string, confirmacao: string) => {
+  const copy = async (text: string, confirmacao: string) => {
     try {
-      await navigator.clipboard.writeText(texto);
+      await navigator.clipboard.writeText(text);
       aoAvisar(confirmacao);
     } catch {
       aoAvisar(t("call.top.copyFailed"));
@@ -37,22 +37,22 @@ export function Topo({ aoAvisar }: Props) {
     <header className="topbar">
       <div className="room-heading">
         <div className="room-symbol" aria-hidden="true">
-          {texto ? "✎" : (espiada?.icon ?? "⌁")}
+          {text ? "✎" : (espiada?.icon ?? "⌁")}
         </div>
         <div>
           <h1 data-testid="titulo-da-sala">
             {mostrada?.name ?? t("call.top.noRoom")}
           </h1>
           <p>
-            {texto
-              ? sala
-                ? t("call.top.textRoomInVoice", { sala: sala.name })
+            {text
+              ? room
+                ? t("call.top.textRoomInVoice", { sala: room.name })
                 : t("call.top.textRoom")
               : espiada
-                ? sala
-                  ? t("call.top.voiceRoomInVoice", { sala: sala.name })
+                ? room
+                  ? t("call.top.voiceRoomInVoice", { sala: room.name })
                   : t("call.top.voiceRoomReading")
-                : sala
+                : room
                   ? t("call.top.voiceRoomActive")
                   : t("call.top.chooseRoom")}
           </p>
@@ -69,23 +69,23 @@ export function Topo({ aoAvisar }: Props) {
             <button
               className="code-button"
               title={t("call.top.copyCode")}
-              disabled={!sala}
+              disabled={!room}
               data-testid="codigo-da-sala"
               onClick={() =>
-                sala && void copiar(sala.code, t("call.top.codeCopied"))
+                room && void copy(room.code, t("call.top.codeCopied"))
               }
             >
-              {t("call.top.code")} <strong>{sala?.code ?? "---"}</strong>
+              {t("call.top.code")} <strong>{room?.code ?? "---"}</strong>
             </button>
             <button
               className="icon-button"
               title={t("call.top.copyInvite")}
               aria-label={t("call.top.copyInvite")}
-              disabled={!sala}
+              disabled={!room}
               onClick={() =>
-                sala &&
-                void copiar(
-                  `${location.origin}/?sala=${sala.code}`,
+                room &&
+                void copy(
+                  `${location.origin}/?sala=${room.code}`,
                   t("call.top.inviteCopied"),
                 )
               }

@@ -65,7 +65,7 @@ describe("painel de áudio: dispositivos", () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  const abrir = async () => {
+  const open = async () => {
     render(<PainelDeAudio ancora={ancora()} aoFechar={() => {}} />);
     await act(async () => {});
   };
@@ -73,7 +73,7 @@ describe("painel de áudio: dispositivos", () => {
     [...screen.getByTestId<HTMLSelectElement>(testId).options].map((o) => o.textContent);
 
   it("lista microfones e saídas, com o padrão do sistema primeiro", async () => {
-    await abrir();
+    await open();
     expect(opcoes("dispositivo-microfone")).toEqual([
       "Padrão do sistema",
       "Microfone USB",
@@ -83,7 +83,7 @@ describe("painel de áudio: dispositivos", () => {
   });
 
   it("escolher um aparelho troca de verdade", async () => {
-    await abrir();
+    await open();
     fireEvent.change(screen.getByTestId("dispositivo-microfone"), {
       target: { value: "mic-usb" },
     });
@@ -96,12 +96,12 @@ describe("painel de áudio: dispositivos", () => {
 
   it("aparelho guardado que sumiu aparece como o padrão", async () => {
     useAudio.setState({ microfoneId: "mic-desplugado" });
-    await abrir();
+    await open();
     expect(screen.getByTestId<HTMLSelectElement>("dispositivo-microfone").value).toBe("");
   });
 
   it("acompanha aparelhos plugados com o painel aberto", async () => {
-    await abrir();
+    await open();
     aparelhos.push({ kind: "audiooutput", deviceId: "hdmi", label: "HDMI" });
     await act(async () => aoMudar?.());
     expect(opcoes("dispositivo-saida")).toContain("HDMI");

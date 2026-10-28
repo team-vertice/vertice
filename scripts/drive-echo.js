@@ -18,12 +18,12 @@
   // knows it is emitting sound.
   const contexto = playback.context;
   await contexto.resume();
-  const voz = contexto.createOscillator();
+  const voice = contexto.createOscillator();
   const volume = contexto.createGain();
-  voz.frequency.value = 880;
+  voice.frequency.value = 880;
   volume.gain.value = 0.3;
-  voz.connect(volume).connect(playback.master);
-  voz.start();
+  voice.connect(volume).connect(playback.master);
+  voice.start();
   await wait(1500);
 
   ui.clicar("botao-tela");
@@ -40,7 +40,7 @@
   await wait(500);
 
   if (!state.systemAudioStream?.getAudioTracks().length) {
-    voz.stop();
+    voice.stop();
     return { erro: "não capturou áudio do sistema" };
   }
 
@@ -57,7 +57,7 @@
     else analise.createMediaStreamSource(fluxo).connect(analisador);
     const espectro = new Float32Array(analisador.frequencyBinCount);
     const porBin = analise.sampleRate / analisador.fftSize;
-    const nivel = (hz) => {
+    const level = (hz) => {
       const centro = Math.round(hz / porBin);
       let maior = -Infinity;
       for (let i = centro - 2; i <= centro + 2; i += 1)
@@ -71,8 +71,8 @@
         for (let i = 0; i < voltas; i += 1) {
           await wait(80);
           analisador.getFloatFrequencyData(espectro);
-          outro = Math.max(outro, nivel(440));
-          proprio = Math.max(proprio, nivel(880));
+          outro = Math.max(outro, level(440));
+          proprio = Math.max(proprio, level(880));
         }
         return {
           outro: Number(outro.toFixed(1)),
@@ -106,8 +106,8 @@
   // Read with the sound still playing: stopped, the reference disappears and the gain drops to zero.
   resultado.relatorio = mixMinus.relatorio || null;
   resultado.mixMinusConfiavel = Boolean(mixMinus.relatorio?.confiavel);
-  voz.stop();
-  voz.disconnect();
+  voice.stop();
+  voice.disconnect();
   volume.disconnect();
   await wait(2000);
   resultado.comOAppEmSilencio = await medidor.medir(25);

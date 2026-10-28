@@ -9,42 +9,42 @@ import { criarBuscadorDePrevia, enderecoPublico } from "./previa.js";
 const servidores = [];
 function servir(rotas) {
   return new Promise((resolve) => {
-    const servidor = http.createServer((pedido, resposta) => {
+    const server = http.createServer((pedido, resposta) => {
       const rota = rotas[pedido.url];
       if (!rota) return resposta.writeHead(404).end();
       rota(resposta);
     });
-    servidor.listen(0, "127.0.0.1", () => {
-      servidores.push(servidor);
-      resolve(`http://127.0.0.1:${servidor.address().port}`);
+    server.listen(0, "127.0.0.1", () => {
+      servidores.push(server);
+      resolve(`http://127.0.0.1:${server.address().port}`);
     });
   });
 }
 after(() => servidores.forEach((s) => (s.closeAllConnections(), s.close())));
 
-const html = (corpo) => (resposta) => {
+const html = (body) => (resposta) => {
   resposta.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
-  resposta.end(corpo);
+  resposta.end(body);
 };
 
 // Os testes servem em 127.0.0.1, que a proteção recusa de propósito: aqui ela
 // é trocada por uma que libera só o servidor do teste.
-const soOTeste = (endereco) => endereco === "127.0.0.1";
+const soOTeste = (address) => address === "127.0.0.1";
 
 describe("o que o servidor se recusa a buscar", () => {
-  for (const endereco of [
+  for (const address of [
     "127.0.0.1", "10.0.0.5", "172.16.3.4", "192.168.31.2", "169.254.169.254",
     "100.64.0.1", "0.0.0.0", "::1", "fe80::1", "fd00::1", "::ffff:192.168.0.1",
   ])
-    it(`${endereco} é interno`, () => assert.equal(enderecoPublico(endereco), false));
+    it(`${address} é interno`, () => assert.equal(enderecoPublico(address), false));
 
-  for (const endereco of ["8.8.8.8", "104.16.0.1", "2606:4700::1111"])
-    it(`${endereco} é público`, () => assert.equal(enderecoPublico(endereco), true));
+  for (const address of ["8.8.8.8", "104.16.0.1", "2606:4700::1111"])
+    it(`${address} é público`, () => assert.equal(enderecoPublico(address), true));
 
   it("com a proteção padrão, endereço interno nem é buscado", async () => {
     const base = await servir({ "/": html("<title>segredo</title>") });
-    const buscar = criarBuscadorDePrevia();
-    assert.equal(await buscar(`${base}/`), null);
+    const search = criarBuscadorDePrevia();
+    assert.equal(await search(`${base}/`), null);
   });
 
   it("redirecionamento para endereço interno é recusado", async () => {
@@ -53,14 +53,14 @@ describe("o que o servidor se recusa a buscar", () => {
     const base = await servir({
       "/vai": (r) => r.writeHead(302, { Location: interno.replace("127.0.0.1", "localhost") + "/" }).end(),
     });
-    const buscar = criarBuscadorDePrevia({ permitir: soOTeste });
-    assert.equal(await buscar(`${base}/vai`), null);
+    const search = criarBuscadorDePrevia({ permitir: soOTeste });
+    assert.equal(await search(`${base}/vai`), null);
   });
 
   it("só http e https", async () => {
-    const buscar = criarBuscadorDePrevia({ permitir: () => true });
-    assert.equal(await buscar("file:///etc/passwd"), null);
-    assert.equal(await buscar("ftp://exemplo.com/"), null);
+    const search = criarBuscadorDePrevia({ permitir: () => true });
+    assert.equal(await search("file:///etc/passwd"), null);
+    assert.equal(await search("ftp://exemplo.com/"), null);
   });
 });
 
@@ -74,8 +74,8 @@ describe("o que se lê da página", () => {
         <meta property="og:site_name" content="Exemplo">
         <title>outro</title></head></html>`),
     });
-    const buscar = criarBuscadorDePrevia({ permitir: soOTeste });
-    assert.deepEqual(await buscar(`${base}/artigo`), {
+    const search = criarBuscadorDePrevia({ permitir: soOTeste });
+    assert.deepEqual(await search(`${base}/artigo`), {
       url: `${base}/artigo`,
       titulo: "Título & mais",
       descricao: "Uma descrição",
@@ -121,10 +121,10 @@ describe("o que se lê da página", () => {
       "/grande": html("x".repeat(1024 * 1024) + "<title>tarde demais</title>"),
       "/lento": () => {},
     });
-    const buscar = criarBuscadorDePrevia({ permitir: soOTeste, prazoMs: 300 });
-    assert.equal(await buscar(`${base}/grande`), null);
-    const inicio = Date.now();
-    assert.equal(await buscar(`${base}/lento`), null);
-    assert.ok(Date.now() - inicio < 2000);
+    const search = criarBuscadorDePrevia({ permitir: soOTeste, prazoMs: 300 });
+    assert.equal(await search(`${base}/grande`), null);
+    const start = Date.now();
+    assert.equal(await search(`${base}/lento`), null);
+    assert.ok(Date.now() - start < 2000);
   });
 });

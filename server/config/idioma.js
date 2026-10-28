@@ -5,8 +5,8 @@ export const IDIOMAS_DO_CLIENTE = ["pt", "en", "es"];
 const CONJUNTO = new Set(IDIOMAS_DO_CLIENTE);
 
 /** Aceita `pt`, `pt-BR`, `en_US`, `es-419`; o resto vira `null`. */
-export function normalizarIdioma(valor) {
-  const bruto = String(valor ?? "")
+export function normalizarIdioma(value) {
+  const bruto = String(value ?? "")
     .trim()
     .toLowerCase()
     .split(/[-_]/)[0];

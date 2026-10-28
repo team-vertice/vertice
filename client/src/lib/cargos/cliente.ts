@@ -14,35 +14,35 @@ let ligacao: CanalDeCargos | null = null;
 
 export function ligarCargos({ canal }: { canal: CanalDeCargos }): () => void {
   ligacao = canal;
-  const cargos = () => useCargos.getState();
-  const desligar = canal.aoReceber((mensagem) => {
-    switch (mensagem.type) {
+  const roles = () => useCargos.getState();
+  const desligar = canal.aoReceber((message) => {
+    switch (message.type) {
       case "cargo:lista":
-        cargos().aplicarLista(mensagem.cargos, mensagem.meuCargoMaximo);
-        cargos().definirErro(null);
+        roles().aplicarLista(message.cargos, message.meuCargoMaximo);
+        roles().definirErro(null);
         return;
       case "cargo:criado":
       case "cargo:atualizado":
         // The full list arrives soon after; here we just remove the "saving".
-        cargos().definirSalvando(false);
+        roles().definirSalvando(false);
         return;
       case "cargo:removido":
-        cargos().definirSalvando(false);
+        roles().definirSalvando(false);
         return;
       case "membro:lista":
-        cargos().aplicarMembros(mensagem.membros);
+        roles().aplicarMembros(message.membros);
         return;
       case "membro:atualizado":
-        cargos().aplicarMembro(mensagem.membro);
-        cargos().definirSalvando(false);
+        roles().aplicarMembro(message.membro);
+        roles().definirSalvando(false);
         return;
       case "conta:erro":
-        cargos().definirErro(traduzirMensagemDoServidor(mensagem.message));
-        cargos().definirSalvando(false);
+        roles().definirErro(traduzirMensagemDoServidor(message.message));
+        roles().definirSalvando(false);
         return;
       case "sessao-expirada":
       case "deslogado":
-        cargos().limpar();
+        roles().limpar();
         return;
     }
   });
@@ -61,19 +61,19 @@ export function listarMembros(): void {
   ligacao?.enviar({ type: "membro:listar" });
 }
 
-export function criarCargo(nome: string, cor: string, permissoes: string[]): void {
+export function criarCargo(name: string, color: string, permissions: string[]): void {
   useCargos.getState().definirSalvando(true);
   useCargos.getState().definirErro(null);
-  ligacao?.enviar({ type: "cargo:criar", nome, cor, permissoes });
+  ligacao?.enviar({ type: "cargo:criar", nome: name, cor: color, permissoes: permissions });
 }
 
 export function editarCargo(
   id: string,
-  valores: { nome?: string; cor?: string; permissoes?: string[] },
+  values: { nome?: string; cor?: string; permissoes?: string[] },
 ): void {
   useCargos.getState().definirSalvando(true);
   useCargos.getState().definirErro(null);
-  ligacao?.enviar({ type: "cargo:editar", id, ...valores });
+  ligacao?.enviar({ type: "cargo:editar", id, ...values });
 }
 
 export function removerCargo(id: string): void {

@@ -17,29 +17,29 @@ import {
   sinalDeVoz,
 } from "./schemas-async.js";
 
-const envelope = (corpo, extra = {}) => ({
+const envelope = (body, extra = {}) => ({
   type: "object",
   required: ["op"],
   properties: {
     op: { type: "integer", description: "Operação do protocolo." },
     t: { type: "string", description: "Nome do evento (só dispatch)." },
-    d: corpo,
+    d: body,
     s: { type: "integer", description: "Sequência (só dispatch)." },
   },
   ...extra,
 });
 
-const dispatch = (nome, corpo, resumo) => ({
-  name: nome,
-  title: nome,
+const dispatch = (name, body, resumo) => ({
+  name: name,
+  title: name,
   summary: resumo,
   contentType: "application/json",
   "x-op": 0,
-  "x-evento": nome,
-  payload: envelope(corpo, { description: `Evento \`${nome}\` (op 0).` }),
+  "x-evento": name,
+  payload: envelope(body, { description: `Evento \`${name}\` (op 0).` }),
 });
 
-const acao = (tipo, corpo, resumo) => ({
+const acao = (tipo, body, resumo) => ({
   name: tipo,
   title: tipo,
   summary: resumo,
@@ -49,7 +49,7 @@ const acao = (tipo, corpo, resumo) => ({
   payload: envelope({
     type: "object",
     required: ["tipo"],
-    properties: { tipo: { const: tipo }, ...corpo.properties },
+    properties: { tipo: { const: tipo }, ...body.properties },
   }),
 });
 

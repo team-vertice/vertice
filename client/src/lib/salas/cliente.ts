@@ -14,39 +14,39 @@ let ligacao: CanalDasSalas | null = null;
 
 export function ligarPermissoesDeSala({ canal }: { canal: CanalDasSalas }): () => void {
   ligacao = canal;
-  const permissoes = () => usePermissoesDeSala.getState();
-  const desligar = canal.aoReceber((mensagem) => {
-    switch (mensagem.type) {
+  const permissions = () => usePermissoesDeSala.getState();
+  const desligar = canal.aoReceber((message) => {
+    switch (message.type) {
       case "sala:permissoes":
-        permissoes().aplicar({
-          alvo: { tipo: "sala", id: mensagem.code },
-          permanente: mensagem.permanente,
-          herdaGrupo: mensagem.herdaGrupo,
-          grupo: mensagem.grupo,
-          permissoes: mensagem.permissoes,
-          catalogo: mensagem.catalogo,
-          cargos: mensagem.cargos,
-          membros: mensagem.membros,
+        permissions().aplicar({
+          alvo: { tipo: "sala", id: message.code },
+          permanente: message.permanente,
+          herdaGrupo: message.herdaGrupo,
+          grupo: message.grupo,
+          permissoes: message.permissoes,
+          catalogo: message.catalogo,
+          cargos: message.cargos,
+          membros: message.membros,
         });
         return;
       case "sala:grupo:permissoes":
-        permissoes().aplicar({
-          alvo: { tipo: "grupo", id: mensagem.grupoId, nome: mensagem.nome },
-          permissoes: mensagem.permissoes,
-          catalogo: mensagem.catalogo,
-          cargos: mensagem.cargos,
-          membros: mensagem.membros,
+        permissions().aplicar({
+          alvo: { tipo: "grupo", id: message.grupoId, nome: message.nome },
+          permissoes: message.permissoes,
+          catalogo: message.catalogo,
+          cargos: message.cargos,
+          membros: message.membros,
         });
         return;
       case "sala:erro":
-        permissoes().definirErro(
-          traduzirMensagemDoServidor(mensagem.message),
+        permissions().definirErro(
+          traduzirMensagemDoServidor(message.message),
         );
         return;
       case "sala-apagada": {
         // The deleted room no longer has permissions to show.
-        const aberto = permissoes().alvo;
-        if (aberto?.tipo === "sala" && aberto.id === mensagem.code) permissoes().fechar();
+        const aberto = permissions().alvo;
+        if (aberto?.tipo === "sala" && aberto.id === message.code) permissions().fechar();
         return;
       }
     }
@@ -69,8 +69,8 @@ export function abrirPermissoesDaSala(code: string): void {
  * Opens a group's exceptions screen — those that its rooms can inherit.
  * Only Owner/Administrator gets here (the server checks again).
  */
-export function abrirPermissoesDoGrupo(grupoId: string, nome: string): void {
-  usePermissoesDeSala.getState().abrir({ tipo: "grupo", id: grupoId, nome });
+export function abrirPermissoesDoGrupo(grupoId: string, name: string): void {
+  usePermissoesDeSala.getState().abrir({ tipo: "grupo", id: grupoId, nome: name });
   ligacao?.enviar({ type: "sala:grupo:permissoes", grupoId });
 }
 
@@ -84,13 +84,13 @@ export function fecharPermissoesDaSala(): void {
 export function definirPermissaoDaSala(
   code: string,
   alvo: string,
-  chave: PermissaoDeSala,
-  valor: ValorDePermissao | null,
+  key: PermissaoDeSala,
+  value: ValorDePermissao | null,
 ): void {
-  const estado = usePermissoesDeSala.getState();
-  estado.definirErro(null);
-  estado.definirSalvando(true);
-  ligacao?.enviar({ type: "sala:permissao", code, alvo, chave, valor });
+  const state = usePermissoesDeSala.getState();
+  state.definirErro(null);
+  state.definirSalvando(true);
+  ligacao?.enviar({ type: "sala:permissao", code, alvo, chave: key, valor: value });
 }
 
 /**
@@ -99,13 +99,13 @@ export function definirPermissaoDaSala(
 export function definirPermissaoDoGrupo(
   grupoId: string,
   alvo: string,
-  chave: PermissaoDeSala,
-  valor: ValorDePermissao | null,
+  key: PermissaoDeSala,
+  value: ValorDePermissao | null,
 ): void {
-  const estado = usePermissoesDeSala.getState();
-  estado.definirErro(null);
-  estado.definirSalvando(true);
-  ligacao?.enviar({ type: "sala:grupo:permissao", grupoId, alvo, chave, valor });
+  const state = usePermissoesDeSala.getState();
+  state.definirErro(null);
+  state.definirSalvando(true);
+  ligacao?.enviar({ type: "sala:grupo:permissao", grupoId, alvo, chave: key, valor: value });
 }
 
 /**
@@ -114,9 +114,9 @@ export function definirPermissaoDoGrupo(
  * in the room itself.
  */
 export function definirHerancaDaSala(code: string, herdar: boolean): void {
-  const estado = usePermissoesDeSala.getState();
-  estado.definirErro(null);
-  estado.definirSalvando(true);
+  const state = usePermissoesDeSala.getState();
+  state.definirErro(null);
+  state.definirSalvando(true);
   ligacao?.enviar({ type: "sala:herdar", code, herdar });
 }
 

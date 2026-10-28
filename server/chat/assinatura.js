@@ -5,18 +5,18 @@
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 
 export function criarAssinador({ segredo = randomBytes(32), agora = Date.now } = {}) {
-  const calcular = (id, expira) =>
+  const calculate = (id, expira) =>
     createHmac("sha256", segredo).update(`${id}.${expira}`).digest("hex");
 
   return {
     assinar(id, validadeMs) {
       const expira = agora() + validadeMs;
-      return { exp: String(expira), sig: calcular(id, expira) };
+      return { exp: String(expira), sig: calculate(id, expira) };
     },
     conferir(id, exp, sig) {
       const expira = Number(exp);
       if (!Number.isFinite(expira) || expira < agora()) return false;
-      const esperada = Buffer.from(calcular(id, expira));
+      const esperada = Buffer.from(calculate(id, expira));
       const recebida = Buffer.from(String(sig ?? ""));
       return esperada.length === recebida.length && timingSafeEqual(esperada, recebida);
     },

@@ -36,32 +36,32 @@ const pastas = [];
 after(() => Promise.all(pastas.map((p) => rm(p, { recursive: true, force: true }))));
 
 async function montar({ armazenamento, pasta } = {}) {
-  const dados = pasta ?? (await mkdtemp(join(tmpdir(), "vertice-efeitos-teste-")));
-  if (!pasta) pastas.push(dados);
-  const enviadas = [];
+  const data = pasta ?? (await mkdtemp(join(tmpdir(), "vertice-efeitos-teste-")));
+  if (!pasta) pastas.push(data);
+  const sent = [];
   const socket = { id: "s1", name: "ana" };
-  const salas = {
+  const rooms = {
     socketPorToken: (t) => (t === "tok" ? socket : null),
-    enviar: (_s, m) => enviadas.push(m),
+    enviar: (_s, m) => sent.push(m),
     salaDe: () => "SALA",
     membros: () => [socket],
   };
-  const efeitos = await criarEfeitos({ salas, todos: () => [socket], dados, armazenamento });
-  const http = createServer((p, r) => efeitos.aoHttp(p, r).then((tratou) => tratou || r.writeHead(404).end()));
+  const effects = await criarEfeitos({ salas: rooms, todos: () => [socket], dados: data, armazenamento });
+  const http = createServer((p, r) => effects.aoHttp(p, r).then((tratou) => tratou || r.writeHead(404).end()));
   await new Promise((ok) => http.listen(0, ok));
   const base = `http://127.0.0.1:${http.address().port}`;
-  const criar = (audio = Buffer.from("audio-falso")) =>
+  const create = (audio = Buffer.from("audio-falso")) =>
     fetch(`${base}/efeitos`, {
       method: "POST",
       headers: { Authorization: "Bearer tok", "Content-Type": "application/json" },
       body: JSON.stringify({ texto: "oi", icone: "🔔", mime: "audio/webm", audio: audio.toString("base64") }),
     });
-  const fechar = async () => {
+  const close = async () => {
     http.closeAllConnections();
     http.close();
-    await efeitos.encerrar();
+    await effects.encerrar();
   };
-  return { efeitos, base, criar, enviadas, fechar, dados };
+  return { efeitos: effects, base, criar: create, enviadas: sent, fechar: close, dados: data };
 }
 
 describe("efeitos com MinIO", () => {
@@ -107,9 +107,9 @@ describe("efeitos com MinIO", () => {
     const pasta = await mkdtemp(join(tmpdir(), "vertice-efeitos-migra-"));
     pastas.push(pasta);
     // Before: without storage, audio lives in the database.
-    const antes = await montar({ pasta });
-    const { efeito } = await (await antes.criar(Buffer.from("antigo"))).json();
-    await antes.fechar();
+    const before = await montar({ pasta });
+    const { efeito } = await (await before.criar(Buffer.from("antigo"))).json();
+    await before.fechar();
 
     // After: the same database, now with storage.
     const armazenamento = armazenamentoDeMemoria();

@@ -15,27 +15,27 @@ import { IMAGEM } from "./tipos";
  */
 export function VisualizadorDeImagem({ documento }: { documento: Document }) {
   const { t } = useTranslation();
-  const aberta = useChat((estado) => estado.imagemAberta);
-  const mensagens = useChat((estado) => estado.mensagens);
-  const abrirImagem = useChat((estado) => estado.abrirImagem);
+  const aberta = useChat((state) => state.imagemAberta);
+  const messages = useChat((state) => state.mensagens);
+  const abrirImagem = useChat((state) => state.abrirImagem);
   const imagens = useMemo(
     () =>
-      mensagens.filter(
+      messages.filter(
         (m): m is MensagemDoChat => "arquivo" in m && Boolean(m.arquivo && IMAGEM.test(m.arquivo.mime)),
       ),
-    [mensagens],
+    [messages],
   );
   const indice = imagens.findIndex((m) => m.id === aberta);
   const atual = indice >= 0 ? imagens[indice] : null;
 
   useEffect(() => {
     if (!atual) return;
-    const aoTeclar = (evento: KeyboardEvent) => {
-      if (evento.key === "Escape") {
-        evento.stopPropagation(); // does not close the drawer together
+    const aoTeclar = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.stopPropagation(); // does not close the drawer together
         abrirImagem(null);
-      } else if (evento.key === "ArrowLeft" && indice > 0) abrirImagem(imagens[indice - 1]!.id);
-      else if (evento.key === "ArrowRight" && indice < imagens.length - 1)
+      } else if (event.key === "ArrowLeft" && indice > 0) abrirImagem(imagens[indice - 1]!.id);
+      else if (event.key === "ArrowRight" && indice < imagens.length - 1)
         abrirImagem(imagens[indice + 1]!.id);
     };
     documento.addEventListener("keydown", aoTeclar, true);
@@ -50,8 +50,8 @@ export function VisualizadorDeImagem({ documento }: { documento: Document }) {
       role="dialog"
       aria-label={t("chat.viewer.aria", { nome: atual.arquivo.nome })}
       data-testid="visualizador-de-imagem"
-      onClick={(evento) => {
-        if (evento.target === evento.currentTarget) abrirImagem(null);
+      onClick={(event) => {
+        if (event.target === event.currentTarget) abrirImagem(null);
       }}
     >
       <header className="image-viewer-bar">

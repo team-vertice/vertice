@@ -8,9 +8,9 @@
     ui.definir("entrada-nome", "ouvinte"); ui.clicar("botao-visitante");
     await esperar(() => state.authenticated);
     await esperar(() => q("participantes-PATIO"));
-    const cores = {};
-    for (const c of ["PATIO", "ESTUDIO", "VARANDA"]) cores[c] = getComputedStyle(q(`sala-${c}`).querySelector(".room-glyph")).color;
-    r.coresDosIcones = cores;
+    const colors = {};
+    for (const c of ["PATIO", "ESTUDIO", "VARANDA"]) colors[c] = getComputedStyle(q(`sala-${c}`).querySelector(".room-glyph")).color;
+    r.coresDosIcones = colors;
     q("chat-da-sala-PATIO").click();
     await esperar(() => q("campo-do-chat"), 40);
     r.temCampoDeEscrever = Boolean(q("campo-do-chat"));

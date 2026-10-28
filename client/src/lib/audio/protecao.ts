@@ -81,7 +81,7 @@ export async function iniciarCancelamento(
       channelCountMode: "explicit",
       channelInterpretation: "discrete",
     });
-    const destino = contexto.createMediaStreamDestination();
+    const destination = contexto.createMediaStreamDestination();
 
     // Channels 0 and 1: what was captured. Channels 2 and 3: what we're playing.
     // Two separate entries were not enough to deliver the reference.
@@ -111,7 +111,7 @@ export async function iniciarCancelamento(
     separaReferencia.connect(juntador, 0, 2);
     separaReferencia.connect(juntador, 1, 3);
     juntador.connect(no);
-    no.connect(destino);
+    no.connect(destination);
 
     no.port.onmessage = ({ data }) => {
       // The worklet asks to search for the echo path (FFTs too large for the
@@ -134,7 +134,7 @@ export async function iniciarCancelamento(
     estado.entradaDaReferencia = referenciaEstereo;
     estado.juntador = juntador;
     estado.ativo = true;
-    return destino.stream;
+    return destination.stream;
   } catch (erro) {
     console.warn("Mix-minus indisponível:", erro);
     return null;
@@ -151,8 +151,8 @@ export function iniciarPortao(fluxo: MediaStream): MediaStream {
 
   try {
     estado.ganho = contexto.createGain();
-    const destino = contexto.createMediaStreamDestination();
-    contexto.createMediaStreamSource(fluxo).connect(estado.ganho).connect(destino);
+    const destination = contexto.createMediaStreamDestination();
+    contexto.createMediaStreamSource(fluxo).connect(estado.ganho).connect(destination);
 
     estado.analisador = contexto.createAnalyser();
     estado.analisador.fftSize = 512;
@@ -163,7 +163,7 @@ export function iniciarPortao(fluxo: MediaStream): MediaStream {
 
     if (estado.relogio) clearInterval(estado.relogio);
     estado.relogio = window.setInterval(atualizarPortao, 90);
-    return destino.stream;
+    return destination.stream;
   } catch (erro) {
     console.warn("Sem proteção contra eco:", erro);
     encerrarProtecao();
@@ -177,7 +177,7 @@ function atualizarPortao(): void {
 
   estado.analisador.getFloatTimeDomainData(estado.buffer);
   let pico = 0;
-  for (const valor of estado.buffer) pico = Math.max(pico, Math.abs(valor));
+  for (const value of estado.buffer) pico = Math.max(pico, Math.abs(value));
 
   const emitindo = pico > AUDIO.limiarDeEmissao;
   if (emitindo) estado.ultimoSom = performance.now();

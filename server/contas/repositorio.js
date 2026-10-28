@@ -27,21 +27,21 @@ const contaDe = (linha) =>
     idioma: linha.language,
   };
 
-const valoresDaConta = (conta) =>
+const valoresDaConta = (account) =>
   semUndefined({
-    id: conta.id,
-    username: conta.usuario,
-    salt: conta.sal,
-    hash: conta.hash,
-    email: conta.email,
-    created_at: conta.criada_em,
-    owner_since: conta.dono_em,
-    disabled_at: conta.desativada_em,
-    token_version: conta.tv,
-    display_name: conta.exibicao,
-    display_name_key: conta.exibicao_chave,
-    username_changed_at: conta.usuario_trocado_em,
-    language: conta.idioma,
+    id: account.id,
+    username: account.usuario,
+    salt: account.sal,
+    hash: account.hash,
+    email: account.email,
+    created_at: account.criada_em,
+    owner_since: account.dono_em,
+    disabled_at: account.desativada_em,
+    token_version: account.tv,
+    display_name: account.exibicao,
+    display_name_key: account.exibicao_chave,
+    username_changed_at: account.usuario_trocado_em,
+    language: account.idioma,
   });
 
 const cargoDe = (linha) =>
@@ -55,15 +55,15 @@ const cargoDe = (linha) =>
     criada_em: linha.created_at,
   };
 
-const valoresDoCargo = (cargo) =>
+const valoresDoCargo = (role) =>
   semUndefined({
-    id: cargo.id,
-    name: cargo.nome,
-    color: cargo.cor,
-    position: cargo.posicao,
-    permissions: cargo.permissoes,
-    system: cargo.sistema,
-    created_at: cargo.criada_em,
+    id: role.id,
+    name: role.nome,
+    color: role.cor,
+    position: role.posicao,
+    permissions: role.permissoes,
+    system: role.sistema,
+    created_at: role.criada_em,
   });
 
 const identidadeDe = (linha) =>
@@ -92,25 +92,25 @@ const sessaoDe = (linha) =>
     agente: linha.user_agent,
   };
 
-const valoresDaSessao = (sessao) =>
+const valoresDaSessao = (session) =>
   semUndefined({
-    sid: sessao.sid,
-    account_id: sessao.conta_id,
+    sid: session.sid,
+    account_id: session.conta_id,
     kind:
-      sessao.papel === undefined
+      session.papel === undefined
         ? undefined
-        : sessao.papel === "convidado"
+        : session.papel === "convidado"
           ? "guest"
           : "account",
-    refresh_hash: sessao.refresh_hash,
-    previous_hash: sessao.anterior_hash,
-    generation: sessao.geracao,
-    created_at: sessao.criada_em,
-    expires_at: sessao.expira_em,
-    revoked_at: sessao.revogada_em,
-    token_version: sessao.tv,
-    ip: sessao.ip,
-    user_agent: sessao.agente,
+    refresh_hash: session.refresh_hash,
+    previous_hash: session.anterior_hash,
+    generation: session.geracao,
+    created_at: session.criada_em,
+    expires_at: session.expira_em,
+    revoked_at: session.revogada_em,
+    token_version: session.tv,
+    ip: session.ip,
+    user_agent: session.agente,
   });
 
 const valoresDaIdentidade = (identidade) =>
@@ -124,66 +124,66 @@ const valoresDaIdentidade = (identidade) =>
   });
 
 export function criarRepositorio(db) {
-  const contas = () => db.selectFrom("accounts").selectAll();
-  const cargos = () => db.selectFrom("account_roles").selectAll();
+  const accounts = () => db.selectFrom("accounts").selectAll();
+  const roles = () => db.selectFrom("account_roles").selectAll();
   const sessoes = () => db.selectFrom("account_sessions").selectAll();
 
   return {
     // ---- contas
-    inserirConta: (conta) =>
-      db.insertInto("accounts").values(valoresDaConta(conta)).execute(),
+    inserirConta: (account) =>
+      db.insertInto("accounts").values(valoresDaConta(account)).execute(),
 
     porId: (id) =>
-      contas()
+      accounts()
         .where("id", "=", id)
         .executeTakeFirst()
         .then(contaDe),
 
-    porUsuario: (usuario) =>
-      contas()
-        .where("username", "=", usuario)
+    porUsuario: (user) =>
+      accounts()
+        .where("username", "=", user)
         .executeTakeFirst()
         .then(contaDe),
 
     porEmail: (email) =>
       email
-        ? contas()
+        ? accounts()
             .where("email", "=", email)
             .executeTakeFirst()
             .then(contaDe)
         : Promise.resolve(undefined),
 
-    porExibicao: (chave) =>
-      contas()
-        .where("display_name_key", "=", chave)
+    porExibicao: (key) =>
+      accounts()
+        .where("display_name_key", "=", key)
         .executeTakeFirst()
         .then(contaDe),
 
-    definirExibicao: (id, exibicao, chave) =>
+    definirExibicao: (id, exibicao, key) =>
       db
         .updateTable("accounts")
-        .set({ display_name: exibicao, display_name_key: chave })
+        .set({ display_name: exibicao, display_name_key: key })
         .where("id", "=", id)
         .execute(),
 
     /** Idioma escolhido pela pessoa; nulo volta a herdar o padrão da instância. */
-    definirIdioma: (id, idioma) =>
+    definirIdioma: (id, language) =>
       db
         .updateTable("accounts")
-        .set({ language: idioma })
+        .set({ language: language })
         .where("id", "=", id)
         .execute(),
 
     /** Troca o login e carimba quando: é daqui que o prazo é contado. */
-    definirUsuario: (id, usuario, em) =>
+    definirUsuario: (id, user, em) =>
       db
         .updateTable("accounts")
-        .set({ username: usuario, username_changed_at: em })
+        .set({ username: user, username_changed_at: em })
         .where("id", "=", id)
         .execute(),
 
     dono: () =>
-      contas()
+      accounts()
         .where("owner_since", "is not", null)
         .orderBy("owner_since", "asc")
         .executeTakeFirst()
@@ -197,7 +197,7 @@ export function criarRepositorio(db) {
         .execute(),
 
     listarContas: () =>
-      contas().orderBy("username", "asc").execute().then((linhas) =>
+      accounts().orderBy("username", "asc").execute().then((linhas) =>
         linhas.map(contaDe),
       ),
 
@@ -235,10 +235,10 @@ export function criarRepositorio(db) {
         .execute(),
 
     // ---- sessões
-    inserirSessao: (sessao) =>
+    inserirSessao: (session) =>
       db
         .insertInto("account_sessions")
-        .values(valoresDaSessao(sessao))
+        .values(valoresDaSessao(session))
         .execute(),
 
     sessao: (sid) =>
@@ -259,10 +259,10 @@ export function criarRepositorio(db) {
         .executeTakeFirst()
         .then(sessaoDe),
 
-    rotacionarSessao: (sid, valores) =>
+    rotacionarSessao: (sid, values) =>
       db
         .updateTable("account_sessions")
-        .set(valoresDaSessao({ ...valores, sid }))
+        .set(valoresDaSessao({ ...values, sid }))
         .where("sid", "=", sid)
         .execute(),
 
@@ -289,23 +289,23 @@ export function criarRepositorio(db) {
 
     // ---- cargos
     listarCargos: () =>
-      cargos().orderBy("position", "desc").execute().then((linhas) =>
+      roles().orderBy("position", "desc").execute().then((linhas) =>
         linhas.map(cargoDe),
       ),
 
     cargo: (id) =>
-      cargos()
+      roles()
         .where("id", "=", id)
         .executeTakeFirst()
         .then(cargoDe),
 
-    inserirCargo: (cargo) =>
-      db.insertInto("account_roles").values(valoresDoCargo(cargo)).execute(),
+    inserirCargo: (role) =>
+      db.insertInto("account_roles").values(valoresDoCargo(role)).execute(),
 
-    atualizarCargo: (id, valores) =>
+    atualizarCargo: (id, values) =>
       db
         .updateTable("account_roles")
-        .set(valoresDoCargo(valores))
+        .set(valoresDoCargo(values))
         .where("id", "=", id)
         .execute(),
 
@@ -313,9 +313,9 @@ export function criarRepositorio(db) {
       db.deleteFrom("account_roles").where("id", "=", id).execute(),
 
     /** Reordena em transação: uma falha no meio não deixa posições trocadas. */
-    reordenarCargos: (lista) =>
+    reordenarCargos: (list) =>
       db.transaction().execute(async (trx) => {
-        for (const { id, posicao } of lista)
+        for (const { id, posicao } of list)
           await trx
             .updateTable("account_roles")
             .set({ position: posicao })

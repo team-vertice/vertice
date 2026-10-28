@@ -80,7 +80,7 @@ const trechosDe = (trechos: Trecho[], destaques: DestaquesDeMencao) =>
 function BlocoDeCodigo({ linguagem, codigo }: { linguagem: string | null; codigo: string }) {
   const { t } = useTranslation();
   const [copiado, setCopiado] = useState(false);
-  const cores = useMemo(() => colorir(codigo, linguagem), [codigo, linguagem]);
+  const colors = useMemo(() => colorir(codigo, linguagem), [codigo, linguagem]);
   return (
     <div className="chat-code-block">
       <div className="chat-code-bar">
@@ -99,9 +99,9 @@ function BlocoDeCodigo({ linguagem, codigo }: { linguagem: string | null; codigo
         </button>
       </div>
       <pre>
-        {cores ? (
+        {colors ? (
           // Safe: highlight.js escapes the code before coloring (see lib/chat/highlight).
-          <code className="hljs" dangerouslySetInnerHTML={{ __html: cores }} />
+          <code className="hljs" dangerouslySetInnerHTML={{ __html: colors }} />
         ) : (
           <code>{codigo}</code>
         )}

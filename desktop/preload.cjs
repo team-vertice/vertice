@@ -9,26 +9,26 @@ contextBridge.exposeInMainWorld("vertice", {
   listAudioOutputs: () => ipcRenderer.invoke("vertice:audio-outputs"),
   prepareCapture: (options) => ipcRenderer.invoke("vertice:prepare-capture", options),
   releaseCapture: () => ipcRenderer.invoke("vertice:release-capture"),
-  onProcessLoopbackFrame: (ouvinte) => {
-    const repassar = (_evento, pcm) => ouvinte(pcm);
+  onProcessLoopbackFrame: (listener) => {
+    const repassar = (_evento, pcm) => listener(pcm);
     ipcRenderer.on("vertice:process-loopback-frame", repassar);
     return () => ipcRenderer.removeListener("vertice:process-loopback-frame", repassar);
   },
   servidor: () => ipcRenderer.invoke("vertice:servidor"),
   // Saves the address and restarts the app to take effect immediately.
-  definirServidor: (endereco) =>
-    ipcRenderer.invoke("vertice:definir-servidor", endereco),
+  definirServidor: (address) =>
+    ipcRenderer.invoke("vertice:definir-servidor", address),
   // Global shortcuts: active while the app is in the background.
   definirAtalhos: (mapa) => ipcRenderer.invoke("vertice:atalhos", mapa),
-  aoAtalho: (ouvinte) => {
-    const repassar = (_evento, acao) => ouvinte(acao);
+  aoAtalho: (listener) => {
+    const repassar = (_evento, acao) => listener(acao);
     ipcRenderer.on("vertice:atalho", repassar);
     return () => ipcRenderer.removeListener("vertice:atalho", repassar);
   },
   // Steam-style notification, and clicking it (opens the room).
-  notificar: (aviso) => ipcRenderer.invoke("vertice:notificar", aviso),
-  aoClicarNaNotificacao: (ouvinte) => {
-    const repassar = (_evento, codigo) => ouvinte(codigo);
+  notificar: (notice) => ipcRenderer.invoke("vertice:notificar", notice),
+  aoClicarNaNotificacao: (listener) => {
+    const repassar = (_evento, codigo) => listener(codigo);
     ipcRenderer.on("vertice:abrir-sala", repassar);
     return () => ipcRenderer.removeListener("vertice:abrir-sala", repassar);
   },
@@ -42,8 +42,8 @@ contextBridge.exposeInMainWorld("vertice", {
           fechar: () => ipcRenderer.invoke("vertice:janela", "fechar"),
           maximizada: () =>
             ipcRenderer.invoke("vertice:janela", "estado").then((r) => Boolean(r?.maximizada)),
-          aoMudarMaximizada: (ouvinte) => {
-            const repassar = (_evento, maximizada) => ouvinte(maximizada);
+          aoMudarMaximizada: (listener) => {
+            const repassar = (_evento, maximizada) => listener(maximizada);
             ipcRenderer.on("vertice:janela-maximizada", repassar);
             return () => ipcRenderer.removeListener("vertice:janela-maximizada", repassar);
           },

@@ -2,8 +2,8 @@
 // live in the service. Postgres when there is URL, SQLite otherwise — same as the rest.
 const json = (bruto, padrao) => {
   try {
-    const valor = JSON.parse(bruto ?? "null");
-    return valor ?? padrao;
+    const value = JSON.parse(bruto ?? "null");
+    return value ?? padrao;
   } catch {
     return padrao;
   }
@@ -59,9 +59,9 @@ export function criarRepositorio(db) {
       return linha ? paraBot(linha) : null;
     },
 
-    async porUsuario(usuario) {
+    async porUsuario(user) {
       const linha = await bots()
-        .where("username", "=", String(usuario ?? ""))
+        .where("username", "=", String(user ?? ""))
         .executeTakeFirst();
       return linha ? paraBot(linha) : null;
     },
@@ -96,31 +96,31 @@ export function criarRepositorio(db) {
     },
 
     atualizarBot(id, campos) {
-      const valores = {};
-      if (campos.nome !== undefined) valores.name = campos.nome;
+      const values = {};
+      if (campos.nome !== undefined) values.name = campos.nome;
       if (campos.exibicao !== undefined)
-        valores.display_name = campos.exibicao;
-      if (campos.usuario !== undefined) valores.username = campos.usuario;
+        values.display_name = campos.exibicao;
+      if (campos.usuario !== undefined) values.username = campos.usuario;
       if (campos.intents !== undefined)
-        valores.intents = JSON.stringify(campos.intents ?? []);
+        values.intents = JSON.stringify(campos.intents ?? []);
       if (campos.canaisTexto !== undefined)
-        valores.text_channels = JSON.stringify(campos.canaisTexto ?? []);
+        values.text_channels = JSON.stringify(campos.canaisTexto ?? []);
       if (campos.canaisVoz !== undefined)
-        valores.voice_channels = JSON.stringify(campos.canaisVoz ?? []);
-      if (campos.prefixo !== undefined) valores.prefix = campos.prefixo;
+        values.voice_channels = JSON.stringify(campos.canaisVoz ?? []);
+      if (campos.prefixo !== undefined) values.prefix = campos.prefixo;
       if (campos.webhookUrl !== undefined)
-        valores.webhook_url = campos.webhookUrl;
+        values.webhook_url = campos.webhookUrl;
       if (campos.webhookSegredoHash !== undefined)
-        valores.webhook_secret_hash = campos.webhookSegredoHash;
+        values.webhook_secret_hash = campos.webhookSegredoHash;
       if (campos.tv !== undefined)
-        valores.token_version = Number(campos.tv) || 0;
+        values.token_version = Number(campos.tv) || 0;
       if (campos.atualizadoEm !== undefined)
-        valores.updated_at = campos.atualizadoEm;
+        values.updated_at = campos.atualizadoEm;
       if (campos.desativadoEm !== undefined)
-        valores.disabled_at = campos.desativadoEm;
+        values.disabled_at = campos.desativadoEm;
       return db
         .updateTable("bots")
-        .set(valores)
+        .set(values)
         .where("id", "=", String(id))
         .execute();
     },

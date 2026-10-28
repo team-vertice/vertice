@@ -19,13 +19,13 @@ export function VideoRemoto({ peerId, nome, aoAbrirVolume }: Props) {
   const video = useRef<HTMLVideoElement>(null);
 
   useEffect(() => {
-    const elemento = video.current;
+    const element = video.current;
     const fluxo = fluxoDaTransmissaoDe(peerId) ?? null;
-    if (!elemento || elemento.srcObject === fluxo) return;
-    elemento.srcObject = fluxo;
+    if (!element || element.srcObject === fluxo) return;
+    element.srcObject = fluxo;
     // play() does not always return promise; encapsulate prevents it from bursting when it
     // doesn't come.
-    void Promise.resolve(elemento.play()).catch(() => {
+    void Promise.resolve(element.play()).catch(() => {
       /*
  * Barred autoplay: release click resolves
  */
@@ -73,9 +73,9 @@ export function VideoRemoto({ peerId, nome, aoAbrirVolume }: Props) {
             title={t("call.video.volume")}
             aria-label={t("call.video.volume")}
             data-testid={`volume-${peerId}`}
-            onClick={(evento) => {
-              evento.stopPropagation();
-              aoAbrirVolume(peerId, nome, evento.currentTarget.getBoundingClientRect());
+            onClick={(event) => {
+              event.stopPropagation();
+              aoAbrirVolume(peerId, nome, event.currentTarget.getBoundingClientRect());
             }}
           >
             ◍

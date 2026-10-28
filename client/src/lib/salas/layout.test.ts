@@ -81,7 +81,7 @@ describe("layout das salas", () => {
       JSON.stringify({ voz: ["ESTUDIO"], texto: ["MURAL"] }),
     );
     const padrao = layoutPadrao(salas);
-    expect(padrao.grupos.map((grupo) => grupo.nome)).toEqual([
+    expect(padrao.grupos.map((group) => group.nome)).toEqual([
       "Salas de voz",
       "Canais de texto",
     ]);
@@ -143,16 +143,16 @@ describe("layout das salas", () => {
 
   it("cria, renomeia e remove grupos sem perder salas", () => {
     const criado = criarGrupo(LAYOUT, "Música");
-    const novo = criado.grupos[2];
-    expect(novo?.nome).toBe("Música");
-    expect(novo?.salas).toEqual([]);
+    const newItem = criado.grupos[2];
+    expect(newItem?.nome).toBe("Música");
+    expect(newItem?.salas).toEqual([]);
 
-    const renomeado = renomearGrupo(criado, novo!.id, "  Shows  ");
+    const renomeado = renomearGrupo(criado, newItem!.id, "  Shows  ");
     expect(renomeado.grupos[2]?.nome).toBe("Shows");
-    expect(renomearGrupo(renomeado, novo!.id, "   ").grupos[2]?.nome).toBe("Shows");
+    expect(renomearGrupo(renomeado, newItem!.id, "   ").grupos[2]?.nome).toBe("Shows");
 
     const removido = removerGrupo(LAYOUT, "g1");
-    expect(removido.grupos.map((grupo) => grupo.id)).toEqual(["g2"]);
+    expect(removido.grupos.map((group) => group.id)).toEqual(["g2"]);
     expect(removido.soltas).toEqual(["PATIO", "ESTUDIO"]);
     expect(removerGrupo(LAYOUT, "nao-existe")).toBe(LAYOUT);
   });
@@ -162,13 +162,13 @@ describe("layout das salas", () => {
     const [g1, g2, g3] = comTres.grupos;
 
     // To the end (no reference).
-    expect(moverGrupo(comTres, g1!.id).grupos.map((grupo) => grupo.id)).toEqual([
+    expect(moverGrupo(comTres, g1!.id).grupos.map((group) => group.id)).toEqual([
       g2!.id,
       g3!.id,
       g1!.id,
     ]);
     // Before another group.
-    expect(moverGrupo(comTres, g3!.id, g1!.id).grupos.map((grupo) => grupo.id)).toEqual([
+    expect(moverGrupo(comTres, g3!.id, g1!.id).grupos.map((group) => group.id)).toEqual([
       g3!.id,
       g1!.id,
       g2!.id,
@@ -183,12 +183,12 @@ describe("layout das salas", () => {
     const comTres = criarGrupo(LAYOUT, "Música");
     const [g1, g2, g3] = comTres.grupos;
 
-    expect(moverGrupoNaLista(comTres, g2!.id, -1).grupos.map((grupo) => grupo.id)).toEqual([
+    expect(moverGrupoNaLista(comTres, g2!.id, -1).grupos.map((group) => group.id)).toEqual([
       g2!.id,
       g1!.id,
       g3!.id,
     ]);
-    expect(moverGrupoNaLista(comTres, g2!.id, 1).grupos.map((grupo) => grupo.id)).toEqual([
+    expect(moverGrupoNaLista(comTres, g2!.id, 1).grupos.map((group) => group.id)).toEqual([
       g1!.id,
       g3!.id,
       g2!.id,

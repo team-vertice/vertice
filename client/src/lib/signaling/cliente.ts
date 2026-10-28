@@ -120,21 +120,21 @@ export class ClienteDeSinalizacao {
 
     socket.addEventListener("message", ({ data }) => {
       this.ultimaMensagem = Date.now();
-      let mensagem: MensagemDoServidor;
+      let message: MensagemDoServidor;
       try {
-        mensagem = JSON.parse(String(data)) as MensagemDoServidor;
+        message = JSON.parse(String(data)) as MensagemDoServidor;
       } catch (erro) {
         console.error("Mensagem do servidor ignorada:", erro);
         return;
       }
-      if (mensagem.type === "vertice") {
-        this.servidor = { protocolo: mensagem.protocolo, versao: mensagem.versao };
-        this.apresentado = mensagem.protocolo === PROTOCOLO;
+      if (message.type === "vertice") {
+        this.servidor = { protocolo: message.protocolo, versao: message.versao };
+        this.apresentado = message.protocolo === PROTOCOLO;
         if (!this.apresentado) {
           this.recusar(
             i18n.t("incompatibility.versionMismatch", {
-              versaoServidor: mensagem.versao,
-              protocoloServidor: mensagem.protocolo,
+              versaoServidor: message.versao,
+              protocoloServidor: message.protocolo,
               versaoApp: VERSAO,
               protocoloApp: PROTOCOLO,
             }),
@@ -142,20 +142,20 @@ export class ClienteDeSinalizacao {
           return;
         }
       }
-      if (mensagem.type === "incompativel") {
-        this.recusar(traduzirMensagemDoServidor(mensagem.message));
+      if (message.type === "incompativel") {
+        this.recusar(traduzirMensagemDoServidor(message.message));
         return;
       }
-      if (mensagem.type === "eco") {
-        this.registrarLatencia(Date.now() - mensagem.t);
+      if (message.type === "eco") {
+        this.registrarLatencia(Date.now() - message.t);
         return;
       }
       // The beat is answered here: keeps the channel alive by traversing proxies.
-      if (mensagem.type === "ping") {
+      if (message.type === "ping") {
         this.enviar({ type: "pong" });
         return;
       }
-      for (const ouvinte of this.ouvintes) ouvinte(mensagem);
+      for (const listener of this.ouvintes) listener(message);
     });
 
     socket.addEventListener("close", () => {
@@ -237,32 +237,32 @@ export class ClienteDeSinalizacao {
     this.aoMedir?.(Math.round(this.latencia));
   }
 
-  aoMedirLatencia(ouvinte: (ms: number | null) => void): void {
-    this.aoMedir = ouvinte;
+  aoMedirLatencia(listener: (ms: number | null) => void): void {
+    this.aoMedir = listener;
   }
 
-  enviar(mensagem: MensagemDoCliente): boolean {
+  enviar(message: MensagemDoCliente): boolean {
     if (this.socket?.readyState !== WebSocket.OPEN) return false;
-    this.socket.send(JSON.stringify(mensagem));
+    this.socket.send(JSON.stringify(message));
     return true;
   }
 
-  aoReceber(ouvinte: Ouvinte): () => void {
-    this.ouvintes.add(ouvinte);
-    return () => this.ouvintes.delete(ouvinte);
+  aoReceber(listener: Ouvinte): () => void {
+    this.ouvintes.add(listener);
+    return () => this.ouvintes.delete(listener);
   }
 
-  aoMudarEstado(ouvinte: (estado: EstadoDaSinalizacao) => void): () => void {
-    this.mudancas.add(ouvinte);
-    return () => this.mudancas.delete(ouvinte);
+  aoMudarEstado(listener: (estado: EstadoDaSinalizacao) => void): () => void {
+    this.mudancas.add(listener);
+    return () => this.mudancas.delete(listener);
   }
 
   fechar(): void {
     this.socket?.close();
   }
 
-  private atualizar(estado: EstadoDaSinalizacao): void {
-    this.estado = estado;
-    for (const ouvinte of this.mudancas) ouvinte(estado);
+  private atualizar(state: EstadoDaSinalizacao): void {
+    this.estado = state;
+    for (const listener of this.mudancas) listener(state);
   }
 }

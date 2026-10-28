@@ -7,25 +7,25 @@ import type {
   VolumesDoParticipante,
 } from "@/types/domain";
 
-function lerJson<T>(chave: string, padrao: T): T {
+function lerJson<T>(key: string, padrao: T): T {
   try {
-    const bruto = localStorage.getItem(chave);
+    const bruto = localStorage.getItem(key);
     return bruto ? ({ ...padrao, ...JSON.parse(bruto) } as T) : padrao;
   } catch {
     return padrao;
   }
 }
 
-function lerNumero(chave: string, padrao: number): number {
-  const bruto = Number(localStorage.getItem(chave));
-  return Number.isFinite(bruto) && localStorage.getItem(chave) !== null
+function lerNumero(key: string, padrao: number): number {
+  const bruto = Number(localStorage.getItem(key));
+  return Number.isFinite(bruto) && localStorage.getItem(key) !== null
     ? bruto
     : padrao;
 }
 
-function lerTexto(chave: string): string {
+function lerTexto(key: string): string {
   try {
-    return localStorage.getItem(chave) ?? "";
+    return localStorage.getItem(key) ?? "";
   } catch {
     return "";
   }
@@ -34,10 +34,10 @@ function lerTexto(chave: string): string {
 /**
  * Empty text is "system default": nothing to save.
  */
-function guardarOuApagar(chave: string, valor: string): void {
+function guardarOuApagar(key: string, value: string): void {
   try {
-    if (valor) localStorage.setItem(chave, valor);
-    else localStorage.removeItem(chave);
+    if (value) localStorage.setItem(key, value);
+    else localStorage.removeItem(key);
   } catch {
     /*
  * private mode: only valid for this session
@@ -45,11 +45,11 @@ function guardarOuApagar(chave: string, valor: string): void {
   }
 }
 
-function guardar(chave: string, valor: unknown): void {
+function guardar(key: string, value: unknown): void {
   try {
     localStorage.setItem(
-      chave,
-      typeof valor === "string" ? valor : JSON.stringify(valor),
+      key,
+      typeof value === "string" ? value : JSON.stringify(value),
     );
   } catch {
     /*
@@ -148,11 +148,11 @@ export const useAudio = create<EstadoDoAudio>((set, get) => ({
   microfoneId: lerTexto(ARMAZENAMENTO.microfoneId),
   saidaId: lerTexto(ARMAZENAMENTO.saidaId),
 
-  definirMudo: (mudo) => set({ mudo }),
-  definirSurdo: (surdo, microfoneAntes) =>
-    set((estado) => ({
-      surdo,
-      microfoneAntesDaSurdez: microfoneAntes ?? estado.microfoneAntesDaSurdez,
+  definirMudo: (muted) => set({ mudo: muted }),
+  definirSurdo: (deafened, microfoneAntes) =>
+    set((state) => ({
+      surdo: deafened,
+      microfoneAntesDaSurdez: microfoneAntes ?? state.microfoneAntesDaSurdez,
     })),
   definirVolumeGeral: (volumeGeral) => {
     guardar(ARMAZENAMENTO.volumeGeral, String(volumeGeral));
@@ -167,20 +167,20 @@ export const useAudio = create<EstadoDoAudio>((set, get) => ({
     set({ sensibilidade });
   },
   definirPreferencias: (mudanca) =>
-    set((estado) => {
+    set((state) => {
       const preferenciasDoMicrofone = {
-        ...estado.preferenciasDoMicrofone,
+        ...state.preferenciasDoMicrofone,
         ...mudanca,
       };
       guardar(ARMAZENAMENTO.microfone, preferenciasDoMicrofone);
       return { preferenciasDoMicrofone };
     }),
-  volumesDe: (nome) =>
-    get().volumes[nome] ?? { ...PADROES.volumes },
-  ajustarVolume: (nome, mudanca) =>
-    set((estado) => {
-      const atual = estado.volumes[nome] ?? { ...PADROES.volumes };
-      const volumes = { ...estado.volumes, [nome]: { ...atual, ...mudanca } };
+  volumesDe: (name) =>
+    get().volumes[name] ?? { ...PADROES.volumes },
+  ajustarVolume: (name, mudanca) =>
+    set((state) => {
+      const atual = state.volumes[name] ?? { ...PADROES.volumes };
+      const volumes = { ...state.volumes, [name]: { ...atual, ...mudanca } };
       guardar(ARMAZENAMENTO.volumes, volumes);
       return { volumes };
     }),
@@ -188,8 +188,8 @@ export const useAudio = create<EstadoDoAudio>((set, get) => ({
     guardar(ARMAZENAMENTO.avisosSonoros, avisosSonoros ? "1" : "0");
     set({ avisosSonoros });
   },
-  definirVolumeDosEfeitos: (valor) => {
-    const volumeDosEfeitos = Math.min(2, Math.max(0, valor));
+  definirVolumeDosEfeitos: (value) => {
+    const volumeDosEfeitos = Math.min(2, Math.max(0, value));
     guardar(ARMAZENAMENTO.volumeDosEfeitos, String(volumeDosEfeitos));
     set({ volumeDosEfeitos });
   },
@@ -197,9 +197,9 @@ export const useAudio = create<EstadoDoAudio>((set, get) => ({
     guardar(ARMAZENAMENTO.receberShake, receberShake ? "1" : "0");
     set({ receberShake });
   },
-  definirNotificacoes: (notificacoes) => {
-    guardar(ARMAZENAMENTO.notificacoes, notificacoes ? "1" : "0");
-    set({ notificacoes });
+  definirNotificacoes: (notifications) => {
+    guardar(ARMAZENAMENTO.notificacoes, notifications ? "1" : "0");
+    set({ notificacoes: notifications });
   },
   definirSomDasNotificacoes: (somDasNotificacoes) => {
     guardar(ARMAZENAMENTO.somDasNotificacoes, somDasNotificacoes ? "1" : "0");

@@ -14,8 +14,8 @@ export function useAtalhosDeTeclado(
   executar: (acao: AcaoDeAtalho) => void,
   ativo: boolean,
 ): void {
-  const atalhos = useAtalhos((estado) => estado.atalhos);
-  const capturando = useAtalhos((estado) => estado.capturando);
+  const atalhos = useAtalhos((state) => state.atalhos);
+  const capturando = useAtalhos((state) => state.capturando);
   const ligados = ativo && !capturando;
 
   useEffect(() => {
@@ -27,14 +27,14 @@ export function useAtalhosDeTeclado(
       void ponte.definirAtalhos(pedido).then((resposta) =>
         useAtalhos.getState().definirRecusados(resposta?.recusados ?? {}),
       );
-      const parar = ponte.aoAtalho((acao) => {
+      const stop = ponte.aoAtalho((acao) => {
         if ((ACOES_DE_ATALHO as readonly string[]).includes(acao)) executar(acao as AcaoDeAtalho);
       });
-      return parar;
+      return stop;
     }
     if (!ligados) return;
-    const aoTeclar = (evento: KeyboardEvent) => {
-      const apertado = atalhoDoEvento(evento);
+    const aoTeclar = (event: KeyboardEvent) => {
+      const apertado = atalhoDoEvento(event);
       if (!apertado) return;
       const acao = (Object.keys(atalhos) as AcaoDeAtalho[]).find((a) => atalhos[a] === apertado);
       if (!acao) return;

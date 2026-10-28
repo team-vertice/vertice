@@ -23,9 +23,9 @@ describe("medidor de ping", () => {
     const qualidadeDe = (ms: number) => {
       useChamada.setState({ latencia: ms });
       const { unmount } = render(<MedidorDePing />);
-      const valor = screen.getByTestId("ping").dataset.qualidade;
+      const value = screen.getByTestId("ping").dataset.qualidade;
       unmount();
-      return valor;
+      return value;
     };
     expect(qualidadeDe(30)).toBe("boa");
     expect(qualidadeDe(150)).toBe("media");

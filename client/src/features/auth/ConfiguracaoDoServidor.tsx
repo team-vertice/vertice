@@ -24,20 +24,20 @@ export function ConfiguracaoDoServidor() {
 
   useEffect(() => {
     if (!ponte) return;
-    void ponte.servidor().then((dados) => {
-      setEndereco(dados.configurado ?? "");
+    void ponte.servidor().then((data) => {
+      setEndereco(data.configurado ?? "");
       setDica(
-        dados.embutido
-          ? { tipo: "embutido", endereco: dados.emUso }
-          : { tipo: "conectado", endereco: dados.emUso },
+        data.embutido
+          ? { tipo: "embutido", endereco: data.emUso }
+          : { tipo: "conectado", endereco: data.emUso },
       );
     });
   }, [ponte]);
 
   if (!ponte) return null;
 
-  const salvar = async (valor: string | null) => {
-    const resposta = await ponte.definirServidor(valor);
+  const save = async (value: string | null) => {
+    const resposta = await ponte.definirServidor(value);
     if (resposta.error) setDica({ tipo: "erro", texto: resposta.error });
     else setDica({ tipo: "salvo" });
   };
@@ -59,14 +59,14 @@ export function ConfiguracaoDoServidor() {
         placeholder={t("serverSettings.placeholder")}
         value={endereco}
         data-testid="entrada-servidor"
-        onChange={(evento) => setEndereco(evento.target.value)}
+        onChange={(event) => setEndereco(event.target.value)}
       />
       <div className="auth-actions">
         <button
           className="secondary-button"
           type="button"
           data-testid="servidor-local"
-          onClick={() => void salvar(null)}
+          onClick={() => void save(null)}
         >
           {t("serverSettings.useThisMachine")}
         </button>
@@ -74,7 +74,7 @@ export function ConfiguracaoDoServidor() {
           className="primary-button"
           type="button"
           data-testid="servidor-salvar"
-          onClick={() => void salvar(endereco.trim() || null)}
+          onClick={() => void save(endereco.trim() || null)}
         >
           {t("serverSettings.saveAndRestart")}
         </button>

@@ -149,8 +149,8 @@ export function criarAcoesDeAudio(dependencias: {
 
   async function alternarSurdez(): Promise<void> {
     const audio = useAudio.getState();
-    const surdo = !audio.surdo;
-    if (surdo) {
+    const deafened = !audio.surdo;
+    if (deafened) {
       audio.definirSurdo(true, audio.mudo);
       // Like Discord, going deafened also closes the microphone.
       // The microphone warning is muted; it only touches on deafness.
@@ -174,36 +174,36 @@ export function criarAcoesDeAudio(dependencias: {
 
   function alternarSoSom(): void {
     const audio = useAudio.getState();
-    const surdo = !audio.surdo;
+    const deafened = !audio.surdo;
     // This mode does not affect the microphone; there is nothing to reopen later.
-    audio.definirSurdo(surdo, true);
+    audio.definirSurdo(deafened, true);
     dependencias.som("surdez");
-    definirVolumeGeral(audio.volumeGeral, surdo);
+    definirVolumeGeral(audio.volumeGeral, deafened);
     dependencias.anunciarPresenca();
   }
 
-  function ajustarVolumeGeral(valor: number): void {
-    useAudio.getState().definirVolumeGeral(valor);
-    definirVolumeGeral(valor, useAudio.getState().surdo);
+  function ajustarVolumeGeral(value: number): void {
+    useAudio.getState().definirVolumeGeral(value);
+    definirVolumeGeral(value, useAudio.getState().surdo);
   }
 
   function ajustarVolumeDoParticipante(
     peerId: string,
-    nome: string,
+    name: string,
     mudanca: Partial<{ voz: number; transmissao: number; silenciado: boolean }>,
   ): void {
-    useAudio.getState().ajustarVolume(nome, mudanca);
+    useAudio.getState().ajustarVolume(name, mudanca);
     dependencias.aplicarVolumesDe(peerId);
   }
 
-  function ajustarGanhoDoMicrofone(valor: number): void {
-    useAudio.getState().definirGanhoDoMicrofone(valor);
-    microfone.definirGanho(valor);
+  function ajustarGanhoDoMicrofone(value: number): void {
+    useAudio.getState().definirGanhoDoMicrofone(value);
+    microfone.definirGanho(value);
   }
 
-  function ajustarSensibilidade(valor: number): void {
-    useAudio.getState().definirSensibilidade(valor);
-    microfone.definirSensibilidade(valor);
+  function ajustarSensibilidade(value: number): void {
+    useAudio.getState().definirSensibilidade(value);
+    microfone.definirSensibilidade(value);
   }
 
   async function trocarPreferenciasDoMicrofone(
@@ -216,15 +216,15 @@ export function criarAcoesDeAudio(dependencias: {
     const audio = useAudio.getState();
     audio.definirPreferencias(mudanca);
     const novas = useAudio.getState().preferenciasDoMicrofone;
-    const novo = await microfone.aplicarPreferencias(
+    const newItem = await microfone.aplicarPreferencias(
       estadoDoMicrofone.bruto,
       novas,
       useAudio.getState().microfoneId,
     );
-    if (!novo || novo === estadoDoMicrofone.bruto) return;
-    estadoDoMicrofone.bruto = novo;
+    if (!newItem || newItem === estadoDoMicrofone.bruto) return;
+    estadoDoMicrofone.bruto = newItem;
     estadoDoMicrofone.processado = microfone.processar(
-      novo,
+      newItem,
       useAudio.getState().ganhoDoMicrofone,
       useAudio.getState().sensibilidade,
     );

@@ -14,38 +14,38 @@ import { FECHAMENTOS } from "./gateway.js";
 
 const pasta = dirname(fileURLToPath(import.meta.url));
 const fonte = readFileSync(join(pasta, "gateway.js"), "utf8");
-const lerJson = (arquivo) => JSON.parse(readFileSync(join(pasta, arquivo), "utf8"));
+const lerJson = (file) => JSON.parse(readFileSync(join(pasta, file), "utf8"));
 
 /**
  * Concrete way to hit the route matrix without inventing anything.
  */
 const concretizar = (caminho) =>
-  caminho
-    .replace("{code}", "MURAL")
-    .replace("{id}", "00000000-0000-4000-8000-000000000000")
-    .replace("{segredo}", `vtw_${"a".repeat(43)}`);
+caminho.
+replace("{code}", "MURAL").
+replace("{id}", "00000000-0000-4000-8000-000000000000").
+replace("{segredo}", `vtw_${"a".repeat(43)}`);
 
-const metodosDe = (documento) =>
-  Object.entries(documento.paths).flatMap(([caminho, metodos]) =>
-    Object.keys(metodos)
-      .filter((metodo) => metodo !== "parameters")
-      .map((metodo) => ({ caminho, metodo: metodo.toUpperCase() })),
-  );
+const metodosDe = (doc) =>
+Object.entries(doc.paths).flatMap(([caminho, metodos]) =>
+Object.keys(metodos).
+filter((metodo) => metodo !== "parameters").
+map((metodo) => ({ caminho, metodo: metodo.toUpperCase() }))
+);
 
 /** Every internal `$ref` must exist — a broken pointer fools the SDK. */
 function referencias(schema, achadas = new Set()) {
   if (!schema || typeof schema !== "object") return achadas;
   if (typeof schema.$ref === "string" && schema.$ref.startsWith("#/"))
-    achadas.add(schema.$ref);
-  for (const valor of Object.values(schema)) referencias(valor, achadas);
+  achadas.add(schema.$ref);
+  for (const value of Object.values(schema)) referencias(value, achadas);
   return achadas;
 }
 
-const resolver = (documento, referencia) =>
-  referencia
-    .slice(2)
-    .split("/")
-    .reduce((alvo, chave) => alvo?.[chave], documento);
+const resolver = (doc, referencia) =>
+referencia.
+slice(2).
+split("/").
+reduce((alvo, key) => alvo?.[key], doc);
 
 describe("OpenAPI dos bots", () => {
   it("declara a mesma versão de contrato do código", () => {
@@ -57,11 +57,11 @@ describe("OpenAPI dos bots", () => {
   });
 
   it("todo `$ref` interno resolve nos dois documentos", () => {
-    for (const documento of [openapi, asyncapi]) {
-      for (const referencia of referencias(documento)) {
+    for (const doc of [openapi, asyncapi]) {
+      for (const referencia of referencias(doc)) {
         assert.ok(
-          resolver(documento, referencia) !== undefined,
-          `referência quebrada: ${referencia}`,
+          resolver(doc, referencia) !== undefined,
+          `referência quebrada: ${referencia}`
         );
       }
     }
@@ -73,14 +73,14 @@ describe("OpenAPI dos bots", () => {
       assert.notEqual(
         politica.acesso,
         "inexistente",
-        `${metodo} ${caminho} não está em politicas.js`,
+        `${metodo} ${caminho} não está em politicas.js`
       );
     }
   });
 
   it("toda rota de bot da matriz está publicada", () => {
     const documentadas = metodosDe(openapi).map(
-      ({ caminho, metodo }) => `${metodo} ${concretizar(caminho)}`,
+      ({ caminho, metodo }) => `${metodo} ${concretizar(caminho)}`
     );
     const daMatriz = ROTAS_HTTP.filter((rota) => rota.padrao.source.includes("bots"));
     assert.ok(daMatriz.length > 0, "a matriz precisa listar as rotas dos bots");
@@ -101,45 +101,47 @@ describe("OpenAPI dos bots", () => {
 
 describe("AsyncAPI do gateway", () => {
   const eventosDoCodigo = new Set(
-    [...fonte.matchAll(/enviar\(estado, 0, "([\w.]+)"/g)].map((achado) => achado[1]),
+    [...fonte.matchAll(/(?:enviar|send)\((?:estado|state), 0, "([\w.]+)"/g)].map(
+      (achado) => achado[1]
+    )
   );
   const acoesDoCodigo = new Set(
-    [...fonte.matchAll(/tipo === "([\w.]+)"/g)].map((achado) => achado[1]),
+    [...fonte.matchAll(/tipo === "([\w.]+)"/g)].map((achado) => achado[1])
   );
 
   it("todo evento despachado pelo gateway está documentado", () => {
     assert.ok(eventosDoCodigo.size >= 5, "o regex precisa achar os eventos");
     const documentados = new Set(
-      Object.values(asyncapi.components.messages)
-        .filter((mensagem) => mensagem["x-evento"])
-        .map((mensagem) => mensagem["x-evento"]),
+      Object.values(asyncapi.components.messages).
+      filter((message) => message["x-evento"]).
+      map((message) => message["x-evento"])
     );
-    for (const evento of eventosDoCodigo)
-      assert.ok(documentados.has(evento), `evento sem documento: ${evento}`);
-    for (const evento of documentados)
-      assert.ok(eventosDoCodigo.has(evento), `documento sem evento no código: ${evento}`);
+    for (const event of eventosDoCodigo)
+    assert.ok(documentados.has(event), `evento sem documento: ${event}`);
+    for (const event of documentados)
+    assert.ok(eventosDoCodigo.has(event), `documento sem evento no código: ${event}`);
   });
 
   it("toda ação do op 4 está documentada (e vice-versa)", () => {
     const documentadas = new Set(
-      Object.values(asyncapi.components.messages)
-        .filter((mensagem) => mensagem["x-tipo"])
-        .map((mensagem) => mensagem["x-tipo"]),
+      Object.values(asyncapi.components.messages).
+      filter((message) => message["x-tipo"]).
+      map((message) => message["x-tipo"])
     );
     for (const tipo of [
-      "mensagem",
-      "comandos",
-      "botoes",
-      "voz.entrar",
-      "voz.sair",
-      "voz.presenca",
-      "voice.signal",
-    ]) {
+    "mensagem",
+    "comandos",
+    "botoes",
+    "voz.entrar",
+    "voz.sair",
+    "voz.presenca",
+    "voice.signal"])
+    {
       assert.ok(acoesDoCodigo.has(tipo), `o código precisa tratar a ação ${tipo}`);
       assert.ok(documentadas.has(tipo), `ação sem documento: ${tipo}`);
     }
     for (const tipo of documentadas)
-      assert.ok(acoesDoCodigo.has(tipo), `ação documentada que o código não tem: ${tipo}`);
+    assert.ok(acoesDoCodigo.has(tipo), `ação documentada que o código não tem: ${tipo}`);
   });
 
   it("os códigos de fechamento são os mesmos do código", () => {
@@ -149,16 +151,16 @@ describe("AsyncAPI do gateway", () => {
   });
 
   it("o envelope é o mesmo em toda mensagem", () => {
-    for (const mensagem of Object.values(asyncapi.components.messages)) {
-      assert.ok(mensagem.payload, `${mensagem.name}: sem payload`);
+    for (const message of Object.values(asyncapi.components.messages)) {
+      assert.ok(message.payload, `${message.name}: sem payload`);
       assert.deepEqual(
-        mensagem.payload.required,
+        message.payload.required,
         ["op"],
-        `${mensagem.name}: o envelope precisa exigir op`,
+        `${message.name}: o envelope precisa exigir op`
       );
       assert.ok(
-        mensagem.payload.properties.d !== undefined,
-        `${mensagem.name}: sem campo d`,
+        message.payload.properties.d !== undefined,
+        `${message.name}: sem campo d`
       );
     }
   });
@@ -166,10 +168,10 @@ describe("AsyncAPI do gateway", () => {
   it("toda mensagem está numa das duas operações", () => {
     const nasOperacoes = new Set(
       Object.values(asyncapi.operations).flatMap((operacao) =>
-        (operacao.messages ?? []).map((ref) => ref.$ref.split("/").pop()),
-      ),
+      (operacao.messages ?? []).map((ref) => ref.$ref.split("/").pop())
+      )
     );
-    for (const chave of Object.keys(asyncapi.components.messages))
-      assert.ok(nasOperacoes.has(chave), `mensagem fora das operações: ${chave}`);
+    for (const key of Object.keys(asyncapi.components.messages))
+    assert.ok(nasOperacoes.has(key), `mensagem fora das operações: ${key}`);
   });
 });

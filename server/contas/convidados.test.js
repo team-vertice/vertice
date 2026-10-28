@@ -15,7 +15,7 @@ before(async () => {
   pasta = await mkdtemp(join(tmpdir(), "vertice-sem-convidados-"));
   modulo = await criarContas({
     conexoes: {
-      enviar: (socket, mensagem) => socket.caixa.push(mensagem),
+      enviar: (socket, message) => socket.caixa.push(message),
       todos: () => [],
       aoDeslogar() {},
     },

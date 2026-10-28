@@ -39,10 +39,10 @@ describe("quem aparece no palco", () => {
   });
 
   it("uma tela parada não derruba o painel de outra pessoa", () => {
-    const lista = [
+    const list = [
       candidato({ id: "ana", track: { readyState: "live", muted: true } }),
       candidato({ id: "bia" }),
     ];
-    expect(quemMostrarNoPalco(lista, ["ana"])).toEqual(["ana", "bia"]);
+    expect(quemMostrarNoPalco(list, ["ana"])).toEqual(["ana", "bia"]);
   });
 });

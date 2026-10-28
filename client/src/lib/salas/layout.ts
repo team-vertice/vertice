@@ -43,27 +43,27 @@ export function lerLayout(): LayoutDasSalas | null {
     ) as Partial<LayoutDasSalas> | null;
     if (!lido || !Array.isArray(lido.grupos)) return null;
     const vistos = new Set<string>();
-    const grupos: GrupoDeSalas[] = [];
+    const groups: GrupoDeSalas[] = [];
     for (const bruto of lido.grupos) {
-      const grupo = bruto as Partial<GrupoDeSalas>;
+      const group = bruto as Partial<GrupoDeSalas>;
       const id =
-        typeof grupo?.id === "string" && grupo.id && grupo.id !== SEM_GRUPO
-          ? grupo.id
+        typeof group?.id === "string" && group.id && group.id !== SEM_GRUPO
+          ? group.id
           : idDeGrupo();
       if (vistos.has(id)) continue;
       vistos.add(id);
-      grupos.push({
+      groups.push({
         id,
-        nome: nomeValido(grupo?.nome),
-        salas: codigosValidos(grupo?.salas),
+        nome: nomeValido(group?.nome),
+        salas: codigosValidos(group?.salas),
         // The exceptions of the group travel together (the server sends only to those who
         // organizes); Here it is cache, and the server is the one who actually validates it.
-        ...(grupo?.permissoes && typeof grupo.permissoes === "object"
-          ? { permissoes: grupo.permissoes }
+        ...(group?.permissoes && typeof group.permissoes === "object"
+          ? { permissoes: group.permissoes }
           : {}),
       });
     }
-    return { grupos, soltas: codigosValidos(lido.soltas) };
+    return { grupos: groups, soltas: codigosValidos(lido.soltas) };
   } catch {
     return null;
   }
@@ -94,39 +94,39 @@ function ordemAntiga(): { voz: string[]; texto: string[] } | null {
   }
 }
 
-const porOrdemSalva = <T extends { code: string }>(lista: T[], salva?: string[]): T[] => {
+const porOrdemSalva = <T extends { code: string }>(list: T[], salva?: string[]): T[] => {
   const posicao = new Map((salva ?? []).map((codigo, indice) => [codigo, indice]));
   const peso = (codigo: string) => posicao.get(codigo) ?? Number.MAX_SAFE_INTEGER;
-  return [...lista].sort((a, b) => peso(a.code) - peso(b.code));
+  return [...list].sort((a, b) => peso(a.code) - peso(b.code));
 };
 
 /**
  * First opening: two categories, voice rooms and text channels.
  */
-export function layoutPadrao(salas: { code: string; tipo?: "voz" | "texto" }[]): LayoutDasSalas {
+export function layoutPadrao(rooms: { code: string; tipo?: "voz" | "texto" }[]): LayoutDasSalas {
   const antiga = ordemAntiga();
-  const voz = porOrdemSalva(
-    salas.filter((item) => item.tipo !== "texto"),
+  const voice = porOrdemSalva(
+    rooms.filter((item) => item.tipo !== "texto"),
     antiga?.voz,
   ).map((item) => item.code);
-  const texto = porOrdemSalva(
-    salas.filter((item) => item.tipo === "texto"),
+  const text = porOrdemSalva(
+    rooms.filter((item) => item.tipo === "texto"),
     antiga?.texto,
   ).map((item) => item.code);
-  const grupos: GrupoDeSalas[] = [];
-  if (voz.length)
-    grupos.push({
+  const groups: GrupoDeSalas[] = [];
+  if (voice.length)
+    groups.push({
       id: idDeGrupo(),
       nome: i18n.t("rooms.group.defaultVoice"),
-      salas: voz,
+      salas: voice,
     });
-  if (texto.length)
-    grupos.push({
+  if (text.length)
+    groups.push({
       id: idDeGrupo(),
       nome: i18n.t("rooms.group.defaultText"),
-      salas: texto,
+      salas: text,
     });
-  return { grupos, soltas: [] };
+  return { grupos: groups, soltas: [] };
 }
 
 /**
@@ -134,11 +134,11 @@ export function layoutPadrao(salas: { code: string; tipo?: "voz" | "texto" }[]):
  */
 export function encaixarNovas(
   layout: LayoutDasSalas,
-  salas: { code: string }[],
+  rooms: { code: string }[],
 ): LayoutDasSalas {
   const conhecidas = new Set(layout.soltas);
-  for (const grupo of layout.grupos) for (const codigo of grupo.salas) conhecidas.add(codigo);
-  const novas = salas.map((item) => item.code).filter((codigo) => !conhecidas.has(codigo));
+  for (const group of layout.grupos) for (const codigo of group.salas) conhecidas.add(codigo);
+  const novas = rooms.map((item) => item.code).filter((codigo) => !conhecidas.has(codigo));
   if (!novas.length) return layout;
   return { ...layout, soltas: [...layout.soltas, ...novas] };
 }
@@ -153,16 +153,16 @@ export interface GrupoMontado<T> {
  */
 export function agrupar<T extends { code: string }>(
   layout: LayoutDasSalas,
-  salas: T[],
+  rooms: T[],
 ): { grupos: GrupoMontado<T>[]; soltas: T[] } {
-  const porCodigo = new Map(salas.map((item) => [item.code, item]));
+  const porCodigo = new Map(rooms.map((item) => [item.code, item]));
   const colocadas = new Set<string>();
-  const grupos = layout.grupos.map((grupo) => {
-    const itens = grupo.salas
+  const groups = layout.grupos.map((group) => {
+    const itens = group.salas
       .map((codigo) => porCodigo.get(codigo))
       .filter((item): item is T => Boolean(item));
     for (const item of itens) colocadas.add(item.code);
-    return { grupo, itens };
+    return { grupo: group, itens };
   });
   const soltas: T[] = [];
   for (const codigo of layout.soltas) {
@@ -172,8 +172,8 @@ export function agrupar<T extends { code: string }>(
     colocadas.add(codigo);
   }
   // Safety net: what hasn't been `encaixarNovas` yet doesn't disappear.
-  for (const item of salas) if (!colocadas.has(item.code)) soltas.push(item);
-  return { grupos, soltas };
+  for (const item of rooms) if (!colocadas.has(item.code)) soltas.push(item);
+  return { grupos: groups, soltas };
 }
 
 /**
@@ -184,10 +184,10 @@ export function agrupar<T extends { code: string }>(
 export function moverSala(
   layout: LayoutDasSalas,
   codigo: string,
-  destino: string,
+  destination: string,
   antesDe?: string,
 ): LayoutDasSalas {
-  const grupoAtual = layout.grupos.find((grupo) => grupo.salas.includes(codigo));
+  const grupoAtual = layout.grupos.find((group) => group.salas.includes(codigo));
   const listaAtual = grupoAtual
     ? grupoAtual.salas
     : layout.soltas.includes(codigo)
@@ -196,25 +196,25 @@ export function moverSala(
   if (!listaAtual) return layout;
   // It's already exactly there: nothing changes (and the drag doesn't keep re-rendering).
   const seguindo = listaAtual[listaAtual.indexOf(codigo) + 1];
-  if ((grupoAtual?.id ?? SEM_GRUPO) === destino && seguindo === antesDe) return layout;
+  if ((grupoAtual?.id ?? SEM_GRUPO) === destination && seguindo === antesDe) return layout;
 
-  const grupos = layout.grupos.map((grupo) => ({
-    ...grupo,
-    salas: grupo.salas.filter((item) => item !== codigo),
+  const groups = layout.grupos.map((group) => ({
+    ...group,
+    salas: group.salas.filter((item) => item !== codigo),
   }));
   const soltas = layout.soltas.filter((item) => item !== codigo);
-  if (destino === SEM_GRUPO) {
+  if (destination === SEM_GRUPO) {
     const indice = antesDe ? soltas.indexOf(antesDe) : -1;
     if (indice >= 0) soltas.splice(indice, 0, codigo);
     else soltas.push(codigo);
-    return { ...layout, grupos, soltas };
+    return { ...layout, grupos: groups, soltas };
   }
-  const alvo = grupos.find((grupo) => grupo.id === destino);
+  const alvo = groups.find((group) => group.id === destination);
   if (!alvo) return layout;
   const indice = antesDe ? alvo.salas.indexOf(antesDe) : -1;
   if (indice >= 0) alvo.salas.splice(indice, 0, codigo);
   else alvo.salas.push(codigo);
-  return { ...layout, grupos, soltas };
+  return { ...layout, grupos: groups, soltas };
 }
 
 /**
@@ -225,18 +225,18 @@ export function moverNaLista(
   codigo: string,
   passo: -1 | 1,
 ): LayoutDasSalas {
-  const grupo = layout.grupos.find((item) => item.salas.includes(codigo));
-  if (grupo) {
-    const de = grupo.salas.indexOf(codigo);
+  const group = layout.grupos.find((item) => item.salas.includes(codigo));
+  if (group) {
+    const de = group.salas.indexOf(codigo);
     const para = de + passo;
-    if (para < 0 || para >= grupo.salas.length) return layout;
-    const salas = [...grupo.salas];
-    salas.splice(de, 1);
-    salas.splice(para, 0, codigo);
+    if (para < 0 || para >= group.salas.length) return layout;
+    const rooms = [...group.salas];
+    rooms.splice(de, 1);
+    rooms.splice(para, 0, codigo);
     return {
       ...layout,
       grupos: layout.grupos.map((item) =>
-        item.id === grupo.id ? { ...item, salas } : item,
+        item.id === group.id ? { ...item, salas: rooms } : item,
       ),
     };
   }
@@ -257,9 +257,9 @@ export function moverDeGrupo(
   codigo: string,
   passo: -1 | 1,
 ): LayoutDasSalas {
-  const destinos = [...layout.grupos.map((grupo) => grupo.id), SEM_GRUPO];
+  const destinos = [...layout.grupos.map((group) => group.id), SEM_GRUPO];
   const atual =
-    layout.grupos.find((grupo) => grupo.salas.includes(codigo))?.id ??
+    layout.grupos.find((group) => group.salas.includes(codigo))?.id ??
     (layout.soltas.includes(codigo) ? SEM_GRUPO : null);
   if (!atual) return layout;
   const alvo = destinos[destinos.indexOf(atual) + passo];
@@ -276,15 +276,15 @@ export function moverGrupo(
   id: string,
   antesDe: string | null = null,
 ): LayoutDasSalas {
-  const grupo = layout.grupos.find((item) => item.id === id);
-  if (!grupo) return layout;
+  const group = layout.grupos.find((item) => item.id === id);
+  if (!group) return layout;
   const restantes = layout.grupos.filter((item) => item.id !== id);
-  if (!antesDe) return { ...layout, grupos: [...restantes, grupo] };
+  if (!antesDe) return { ...layout, grupos: [...restantes, group] };
   const indice = restantes.findIndex((item) => item.id === antesDe);
   if (indice < 0) return layout;
-  const grupos = [...restantes];
-  grupos.splice(indice, 0, grupo);
-  return { ...layout, grupos };
+  const groups = [...restantes];
+  groups.splice(indice, 0, group);
+  return { ...layout, grupos: groups };
 }
 
 /**
@@ -295,14 +295,14 @@ export function moverGrupoNaLista(
   id: string,
   passo: -1 | 1,
 ): LayoutDasSalas {
-  const de = layout.grupos.findIndex((grupo) => grupo.id === id);
+  const de = layout.grupos.findIndex((group) => group.id === id);
   const para = de + passo;
   if (de < 0 || para < 0 || para >= layout.grupos.length) return layout;
-  const grupos = [...layout.grupos];
-  const [movido] = grupos.splice(de, 1);
+  const groups = [...layout.grupos];
+  const [movido] = groups.splice(de, 1);
   if (!movido) return layout;
-  grupos.splice(para, 0, movido);
-  return { ...layout, grupos };
+  groups.splice(para, 0, movido);
+  return { ...layout, grupos: groups };
 }
 
 export function criarGrupo(
@@ -325,12 +325,12 @@ export function criarGrupo(
 export function renomearGrupo(
   layout: LayoutDasSalas,
   id: string,
-  nome: string,
+  name: string,
 ): LayoutDasSalas {
   return {
     ...layout,
-    grupos: layout.grupos.map((grupo) =>
-      grupo.id === id ? { ...grupo, nome: nomeValido(nome, grupo.nome) } : grupo,
+    grupos: layout.grupos.map((group) =>
+      group.id === id ? { ...group, nome: nomeValido(name, group.nome) } : group,
     ),
   };
 }
@@ -339,11 +339,11 @@ export function renomearGrupo(
  * Deleting the group does not delete the room: they return to "No group".
  */
 export function removerGrupo(layout: LayoutDasSalas, id: string): LayoutDasSalas {
-  const grupo = layout.grupos.find((item) => item.id === id);
-  if (!grupo) return layout;
+  const group = layout.grupos.find((item) => item.id === id);
+  if (!group) return layout;
   return {
     ...layout,
     grupos: layout.grupos.filter((item) => item.id !== id),
-    soltas: [...layout.soltas, ...grupo.salas],
+    soltas: [...layout.soltas, ...group.salas],
   };
 }

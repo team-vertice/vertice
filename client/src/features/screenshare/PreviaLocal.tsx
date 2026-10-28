@@ -17,29 +17,29 @@ import { useTransmissao } from "@/stores/transmissao";
  */
 export function PreviaLocal() {
   const { t } = useTranslation();
-  const compartilhando = useTransmissao((estado) => estado.compartilhando);
+  const sharing = useTransmissao((state) => state.compartilhando);
   const emFoco = useJanelaEmFoco();
   const video = useRef<HTMLVideoElement>(null);
 
   useEffect(() => {
-    const elemento = video.current;
-    if (!elemento) return;
+    const element = video.current;
+    if (!element) return;
     if (!emFoco) {
-      elemento.pause();
+      element.pause();
       return;
     }
     const fluxo = fluxoDaMinhaTela();
-    if (elemento.srcObject !== fluxo) elemento.srcObject = fluxo;
+    if (element.srcObject !== fluxo) element.srcObject = fluxo;
     // play() does not always return promise; encapsulate prevents it from bursting when it
     // doesn't come.
-    void Promise.resolve(elemento.play()).catch(() => {
+    void Promise.resolve(element.play()).catch(() => {
       /*
  * no user gesture yet: next click resolves
  */
     });
-  }, [emFoco, compartilhando]);
+  }, [emFoco, sharing]);
 
-  if (!compartilhando) return null;
+  if (!sharing) return null;
 
   return (
     <article

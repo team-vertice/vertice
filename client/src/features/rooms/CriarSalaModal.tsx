@@ -23,20 +23,20 @@ export function CriarSalaModal({ aberto, aoFechar }: Props) {
   const [temporaria, setTemporaria] = useState(false);
   // Guest and local mode do not have an account to manage the room later: the
   // server creates it temporarily anyway, so the box is already locked.
-  const modo = useChamada((estado) => estado.modo);
-  const conta = useChamada((estado) => estado.conta);
-  const sempreTemporaria = modo === "local" || !conta;
+  const modo = useChamada((state) => state.modo);
+  const account = useChamada((state) => state.conta);
+  const sempreTemporaria = modo === "local" || !account;
   // Text room is a channel and does not disappear when emptied: it stays until it is deleted. As
   // guest cannot delete, creating text room requires account (in local mode
   // it only lives as long as the server is up).
-  const podeTexto = modo === "local" || conta;
+  const podeTexto = modo === "local" || account;
   const efetivaTemporaria =
     tipo === "texto" ? false : temporaria || sempreTemporaria;
 
   const curta = comSenha && senha.length > 0 && senha.length < MINIMO_DA_SENHA;
 
-  const criar = (evento: FormEvent) => {
-    evento.preventDefault();
+  const create = (event: FormEvent) => {
+    event.preventDefault();
     if (comSenha && senha.length < MINIMO_DA_SENHA) return;
     criarSala({
       nome: nome.trim() || undefined,
@@ -63,7 +63,7 @@ export function CriarSalaModal({ aberto, aoFechar }: Props) {
       aoFechar={aoFechar}
       testId="modal-criar-sala"
     >
-      <form onSubmit={criar}>
+      <form onSubmit={create}>
         <label htmlFor="nomeDaSala">{t("rooms.create.name")}</label>
         <input
           id="nomeDaSala"
@@ -73,7 +73,7 @@ export function CriarSalaModal({ aberto, aoFechar }: Props) {
           placeholder={t("rooms.create.namePlaceholder")}
           value={nome}
           data-testid="nome-da-nova-sala"
-          onChange={(evento) => setNome(evento.target.value)}
+          onChange={(event) => setNome(event.target.value)}
         />
 
         <span className="criar-sala__rotulo">{t("rooms.create.type")}</span>
@@ -124,7 +124,7 @@ export function CriarSalaModal({ aberto, aoFechar }: Props) {
           placeholder={t("rooms.create.codePlaceholder")}
           value={codigo}
           data-testid="codigo-da-nova-sala"
-          onChange={(evento) => setCodigo(evento.target.value)}
+          onChange={(event) => setCodigo(event.target.value)}
         />
         <p className="modal-hint">{t("rooms.create.codeHint")}</p>
 
@@ -138,7 +138,7 @@ export function CriarSalaModal({ aberto, aoFechar }: Props) {
             checked={efetivaTemporaria}
             disabled={tipo === "texto" || sempreTemporaria}
             data-testid="sala-temporaria"
-            onChange={(evento) => setTemporaria(evento.target.checked)}
+            onChange={(event) => setTemporaria(event.target.checked)}
           />
           <span>
             {t("rooms.create.temporary")}
@@ -159,7 +159,7 @@ export function CriarSalaModal({ aberto, aoFechar }: Props) {
             type="checkbox"
             checked={comSenha}
             data-testid="sala-com-senha"
-            onChange={(evento) => setComSenha(evento.target.checked)}
+            onChange={(event) => setComSenha(event.target.checked)}
           />
           <span>
             {t("rooms.create.requirePassword")}
@@ -180,7 +180,7 @@ export function CriarSalaModal({ aberto, aoFechar }: Props) {
               })}
               value={senha}
               data-testid="senha-da-nova-sala"
-              onChange={(evento) => setSenha(evento.target.value)}
+              onChange={(event) => setSenha(event.target.value)}
             />
           </>
         )}

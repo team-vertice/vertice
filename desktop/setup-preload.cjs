@@ -2,5 +2,5 @@
 const { contextBridge, ipcRenderer } = require("electron");
 
 contextBridge.exposeInMainWorld("verticeSetup", {
-  salvar: (servidor) => ipcRenderer.invoke("vertice:definir-servidor", servidor),
+  salvar: (server) => ipcRenderer.invoke("vertice:definir-servidor", server),
 });

@@ -18,7 +18,7 @@
   );
   await wait(4000);
 
-  const antes = {
+  const before = {
     peers: state.peers.size,
     conexao: [...state.peers.values()][0]?.connection?.connectionState,
     tracks:
@@ -33,14 +33,14 @@
   await wait(3000);
   const peer = [...state.peers.values()][0];
   return {
-    antes,
+    antes: before,
     duranteQueda,
     depois: {
       peers: state.peers.size,
       sala: state.room?.code,
       conexao: peer?.connection?.connectionState,
       tracks: peer?.remoteStream?.getTracks().length ?? 0,
-      mesmaConexao: antes.conexao === peer?.connection?.connectionState,
+      mesmaConexao: before.conexao === peer?.connection?.connectionState,
     },
   };
 })();

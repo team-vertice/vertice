@@ -75,9 +75,9 @@ export function AvisoDoApp({
     if (jaMostrado()) return;
     // Cell phones don't have an app to download: they don't even cost the order.
     if (!ponte && !sistema) return;
-    const cancelar = new AbortController();
-    void buscarDownloads(servidor(), cancelar.signal).then((recebido) => {
-      if (!recebido || cancelar.signal.aborted || recebido.links.length === 0)
+    const cancel = new AbortController();
+    void buscarDownloads(servidor(), cancel.signal).then((recebido) => {
+      if (!recebido || cancel.signal.aborted || recebido.links.length === 0)
         return;
       if (
         atualizacao &&
@@ -89,7 +89,7 @@ export function AvisoDoApp({
       setEscolhido(escolhaInicial(recebido.links, sistema)?.id ?? null);
       setAberto(true);
     });
-    return () => cancelar.abort();
+    return () => cancel.abort();
     // A mount search: system and mode do not change during the session.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -121,7 +121,7 @@ export function AvisoDoApp({
         aria-label={t("downloads.system")}
         data-testid="aviso-sistema"
         value={link.id}
-        onChange={(evento) => setEscolhido(evento.target.value)}
+        onChange={(event) => setEscolhido(event.target.value)}
       >
         {dados.links.map((opcao) => (
           <option key={opcao.id} value={opcao.id}>

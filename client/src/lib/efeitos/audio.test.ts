@@ -27,11 +27,11 @@ describe("trecho do efeito", () => {
 
 describe("forma de onda", () => {
   it("normaliza os picos pelo maior", () => {
-    const dados = new Float32Array([0, 0.25, 0, -0.5]);
+    const data = new Float32Array([0, 0.25, 0, -0.5]);
     const buffer = {
       length: 4,
       numberOfChannels: 1,
-      getChannelData: () => dados,
+      getChannelData: () => data,
     } as unknown as AudioBuffer;
     expect([...picos(buffer, 2)]).toEqual([0.5, 1]);
   });

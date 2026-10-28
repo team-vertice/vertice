@@ -26,15 +26,15 @@ async function montar(url) {
 const evento = (id, extra = {}) => ({ id, quando: 1000 + id, nivel: "info", origem: "sala", mensagem: `m${id}`, dados: { n: id }, ...extra });
 const entrada = (id, extra = {}) => ({ id, sistema: "linux", rotulo: "Linux (.deb)", versao: "1.4.3", nome: "v.deb", tamanho: 10, sha256: "a".repeat(64), enviadoEm: 5, ...extra });
 
-function contrato(nome, url) {
-  describe(nome, () => {
+function contrato(name, url) {
+  describe(name, () => {
     it("logs: grava em lote e carrega os mais recentes, em ordem, com dados", async () => {
       const { logs } = await montar(url);
       await logs.gravar([evento(1), evento(2), evento(3, { dados: null })]);
       assert.deepEqual((await logs.carregar(2)).map((e) => e.id), [2, 3]);
-      const todos = await logs.carregar(10);
-      assert.deepEqual(todos[0], evento(1));
-      assert.equal(todos[2].dados, null);
+      const all = await logs.carregar(10);
+      assert.deepEqual(all[0], evento(1));
+      assert.equal(all[2].dados, null);
     });
 
     it("logs: podar apaga o que é mais velho que o limite", async () => {

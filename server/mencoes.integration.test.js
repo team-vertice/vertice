@@ -41,15 +41,15 @@ after(async () => {
 
 async function cliente() {
   const ws = new WebSocket(`ws://localhost:${servidor.port}`);
-  const recebidas = [];
-  ws.on("message", (bruto) => recebidas.push(JSON.parse(String(bruto))));
+  const received = [];
+  ws.on("message", (bruto) => received.push(JSON.parse(String(bruto))));
   abertos.push(ws);
   await new Promise((r) => ws.once("open", r));
-  const falar = (m) => ws.send(JSON.stringify(m));
+  const speak = (m) => ws.send(JSON.stringify(m));
   const esperar = async (teste, ms = 4000) => {
     const fim = Date.now() + ms;
     while (Date.now() < fim) {
-      const achada = [...recebidas].reverse().find(teste);
+      const achada = [...received].reverse().find(teste);
       if (achada) return achada;
       await new Promise((r) => setTimeout(r, 20));
     }
@@ -60,42 +60,42 @@ async function cliente() {
  */
   const silencio = async (teste, ms = 600) => {
     await new Promise((r) => setTimeout(r, ms));
-    return !recebidas.some(teste);
+    return !received.some(teste);
   };
   /**
  * Current role of the box: what arrives from now on is new.
  */
-  const marco = () => recebidas.length;
-  const esperarDepois = async (teste, inicio, ms = 4000) => {
+  const marco = () => received.length;
+  const esperarDepois = async (teste, start, ms = 4000) => {
     const fim = Date.now() + ms;
     while (Date.now() < fim) {
-      const achada = recebidas.slice(inicio).find(teste);
+      const achada = received.slice(start).find(teste);
       if (achada) return achada;
       await new Promise((r) => setTimeout(r, 20));
     }
     throw new Error("não chegou a mensagem esperada");
   };
-  const silencioDepois = async (teste, inicio, ms = 600) => {
+  const silencioDepois = async (teste, start, ms = 600) => {
     await new Promise((r) => setTimeout(r, ms));
-    return !recebidas.slice(inicio).some(teste);
+    return !received.slice(start).some(teste);
   };
-  falar({ type: "cliente", protocolo: 1, versao: "teste" });
+  speak({ type: "cliente", protocolo: 1, versao: "teste" });
   await esperar((m) => m.type === "auth-config");
   return {
     ws,
-    falar,
+    falar: speak,
     esperar,
     silencio,
     marco,
     esperarDepois,
     silencioDepois,
-    recebidas,
+    recebidas: received,
   };
 }
 
-async function registrar(nome) {
+async function registrar(name) {
   const c = await cliente();
-  c.falar({ type: "register", username: nome, password: SENHA });
+  c.falar({ type: "register", username: name, password: SENHA });
   const auth = await c.esperar((m) => m.type === "auth");
   await c.esperar((m) => m.type === "authenticated");
   return { ...c, perfil: auth.perfil };
@@ -135,11 +135,11 @@ describe("menção avisa onde a pessoa estiver", () => {
   it("vale o nome de exibição, com espaço, digitado à mão", async () => {
     ana.falar({ type: "conta:exibicao", exibicao: "Ana Clara" });
     await ana.esperar((m) => m.type === "conta:perfil");
-    const inicio = ana.marco();
+    const start = ana.marco();
 
     bia.falar({ type: "chat:enviar", texto: "@Ana Clara olha isso" });
 
-    const mencao = await ana.esperarDepois((m) => m.type === "chat:mencao", inicio);
+    const mencao = await ana.esperarDepois((m) => m.type === "chat:mencao", start);
     assert.match(mencao.texto, /@Ana Clara/);
   });
 
@@ -154,17 +154,17 @@ describe("menção avisa onde a pessoa estiver", () => {
     });
     await bia.esperar((m) => m.type === "sala:permissoes");
 
-    const inicio = ana.marco();
+    const start = ana.marco();
     bia.falar({ type: "chat:enviar", texto: "@ana continua aí?" });
     assert.equal(
-      await ana.silencioDepois((m) => m.type === "chat:mencao", inicio),
+      await ana.silencioDepois((m) => m.type === "chat:mencao", start),
       true,
       "menção a quem não pode ler a sala não vira aviso",
     );
   });
 
   it("quem foi bloqueado volta a ser avisado quando o acesso volta", async () => {
-    const inicio = ana.marco();
+    const start = ana.marco();
     bia.falar({
       type: "sala:permissao",
       code: MURAL,
@@ -175,14 +175,14 @@ describe("menção avisa onde a pessoa estiver", () => {
     await bia.esperar((m) => m.type === "sala:permissoes");
 
     bia.falar({ type: "chat:enviar", texto: "@ana voltou" });
-    await ana.esperarDepois((m) => m.type === "chat:mencao", inicio);
+    await ana.esperarDepois((m) => m.type === "chat:mencao", start);
   });
 
   it("marcar a si mesmo não avisa ninguém", async () => {
-    const inicio = bia.marco();
+    const start = bia.marco();
     bia.falar({ type: "chat:enviar", texto: "@bia e eu com isso" });
     assert.equal(
-      await bia.silencioDepois((m) => m.type === "chat:mencao", inicio),
+      await bia.silencioDepois((m) => m.type === "chat:mencao", start),
       true,
     );
   });

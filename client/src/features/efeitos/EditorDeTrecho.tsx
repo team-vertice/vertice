@@ -24,13 +24,13 @@ const PASSO_DO_TECLADO_S = 0.1;
  */
 export function EditorDeTrecho({ buffer, trecho, aoMudar }: Props) {
   const { t } = useTranslation();
-  const tela = useRef<HTMLCanvasElement>(null);
+  const screen = useRef<HTMLCanvasElement>(null);
   const caixa = useRef<HTMLDivElement>(null);
   const duracao = buffer.duration;
   const alturas = useMemo(() => picos(buffer, BARRAS), [buffer]);
 
   useEffect(() => {
-    const contexto = tela.current?.getContext("2d");
+    const contexto = screen.current?.getContext("2d");
     if (!contexto) return;
     contexto.clearRect(0, 0, BARRAS * 3, ALTURA);
     alturas.forEach((altura, i) => {
@@ -42,33 +42,33 @@ export function EditorDeTrecho({ buffer, trecho, aoMudar }: Props) {
   }, [alturas, trecho, duracao]);
 
   function arrastar(modo: "inicio" | "fim" | "janela") {
-    return (evento: PointerEvent) => {
-      evento.preventDefault();
+    return (event: PointerEvent) => {
+      event.preventDefault();
       const largura = caixa.current?.getBoundingClientRect().width || 1;
-      const x0 = evento.clientX;
+      const x0 = event.clientX;
       const base = trecho;
-      const mover = (ev: globalThis.PointerEvent) => {
+      const move = (ev: globalThis.PointerEvent) => {
         const delta = ((ev.clientX - x0) / largura) * duracao;
         if (modo === "inicio") aoMudar(moverInicio(base.inicio + delta, base.fim));
         else if (modo === "fim") aoMudar(moverFim(base.fim + delta, base.inicio, duracao));
         else aoMudar(moverTrecho(base, delta, duracao));
       };
-      const soltar = () => {
-        window.removeEventListener("pointermove", mover);
-        window.removeEventListener("pointerup", soltar);
-        window.removeEventListener("pointercancel", soltar);
+      const drop = () => {
+        window.removeEventListener("pointermove", move);
+        window.removeEventListener("pointerup", drop);
+        window.removeEventListener("pointercancel", drop);
       };
-      window.addEventListener("pointermove", mover);
-      window.addEventListener("pointerup", soltar);
-      window.addEventListener("pointercancel", soltar);
+      window.addEventListener("pointermove", move);
+      window.addEventListener("pointerup", drop);
+      window.addEventListener("pointercancel", drop);
     };
   }
 
   function teclar(modo: "inicio" | "fim") {
-    return (evento: KeyboardEvent) => {
-      const sentido = evento.key === "ArrowLeft" ? -1 : evento.key === "ArrowRight" ? 1 : 0;
+    return (event: KeyboardEvent) => {
+      const sentido = event.key === "ArrowLeft" ? -1 : event.key === "ArrowRight" ? 1 : 0;
       if (!sentido) return;
-      evento.preventDefault();
+      event.preventDefault();
       const passo = sentido * PASSO_DO_TECLADO_S;
       aoMudar(
         modo === "inicio"
@@ -83,7 +83,7 @@ export function EditorDeTrecho({ buffer, trecho, aoMudar }: Props) {
 
   return (
     <div className="trecho" ref={caixa} data-testid="editor-de-trecho">
-      <canvas ref={tela} width={BARRAS * 3} height={ALTURA} className="trecho-onda" />
+      <canvas ref={screen} width={BARRAS * 3} height={ALTURA} className="trecho-onda" />
       <div
         className="trecho-janela"
         style={{ left: `${esquerda}%`, width: `${largura}%` }}

@@ -34,9 +34,9 @@ describe("registro de eventos", () => {
   it("quem assina recebe cada evento novo até parar", () => {
     const registro = criarRegistro();
     const vistos = [];
-    const parar = registro.assinar((e) => vistos.push(e.mensagem));
+    const stop = registro.assinar((e) => vistos.push(e.mensagem));
     registro.info("x", "um");
-    parar();
+    stop();
     registro.info("x", "dois");
     assert.deepEqual(vistos, ["um"]);
   });

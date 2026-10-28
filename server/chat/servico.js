@@ -14,8 +14,8 @@ const RAJADA = { capacidade: 10, recargaMs: 1000 };
 // Links fora de ```código```; YouTube tem player próprio no cliente.
 const LINK = /\bhttps?:\/\/[^\s<>"']+/i;
 const DO_YOUTUBE = /^https?:\/\/(?:[\w-]+\.)?(?:youtube\.com|youtu\.be)\//i;
-function linkParaPrevia(texto) {
-  const semCodigo = texto.replace(/```[\s\S]*?```/g, " ").replace(/`[^`\n]*`/g, " ");
+function linkParaPrevia(text) {
+  const semCodigo = text.replace(/```[\s\S]*?```/g, " ").replace(/`[^`\n]*`/g, " ");
   const url = LINK.exec(semCodigo)?.[0]?.replace(/[.,;:!?)\]}'"]+$/, "");
   return url && !DO_YOUTUBE.test(url) ? url : null;
 }
@@ -113,8 +113,8 @@ export function criarServicoDeChat({
       ...(observadores.get(codigo) ?? []),
     ]);
 
-  const paraSala = (codigo, mensagem) => {
-    for (const quem of destinatarios(codigo)) salas.enviar(quem, mensagem);
+  const paraSala = (codigo, message) => {
+    for (const quem of destinatarios(codigo)) salas.enviar(quem, message);
   };
 
   /**
@@ -128,15 +128,15 @@ export function criarServicoDeChat({
     espiando.get(socket) ?? salas.salaDe(socket) ?? null;
 
   function pararDeEspiar(socket) {
-    const sala = espiando.get(socket);
-    if (!sala) return;
+    const room = espiando.get(socket);
+    if (!room) return;
     espiando.delete(socket);
-    espectadores.get(sala)?.delete(socket);
+    espectadores.get(room)?.delete(socket);
   }
 
   function pararDeObservar(socket) {
-    for (const sala of observando.get(socket) ?? [])
-      observadores.get(sala)?.delete(socket);
+    for (const room of observando.get(socket) ?? [])
+      observadores.get(room)?.delete(socket);
     observando.delete(socket);
   }
 
@@ -177,14 +177,14 @@ export function criarServicoDeChat({
       ...campos,
     };
     await repositorio.inserir(linha);
-    const mensagem = paraCliente(linha);
+    const message = paraCliente(linha);
     for (const quem of destinatarios(linha.sala))
       salas.enviar(quem, {
         type: "chat:mensagem",
         // A sala vai no envelope: quem ouve por inscrição (o bot) recebe de
         // vários canais e precisa saber de qual é cada mensagem.
         sala: linha.sala,
-        mensagem,
+        mensagem: message,
         // Só quem mandou reconhece o id local, para trocar o "enviando".
         ...(quem === socket && idLocal ? { idLocal } : {}),
       });
@@ -197,36 +197,36 @@ export function criarServicoDeChat({
         texto: linha.texto,
         autor: linha.autor,
         autorConta: linha.autor_conta ?? null,
-      }).catch((erro) =>
-        console.warn("[chat] aviso de menção falhou:", erro.message),
+      }).catch((error) =>
+        console.warn("[chat] aviso de menção falhou:", error.message),
       );
-    return mensagem;
+    return message;
   }
 
   /** Regras de um texto publicado numa sala — as mesmas para a tela e para o bot. */
-  async function enviarTextoNaSala(socket, sala, texto, idLocal) {
-    if (!sala) return recusar(socket, "Entre numa sala para escrever.");
-    if (!podeConversar(socket, sala))
+  async function enviarTextoNaSala(socket, room, text, idLocal) {
+    if (!room) return recusar(socket, "Entre numa sala para escrever.");
+    if (!podeConversar(socket, room))
       return recusar(socket, "Você não pode enviar mensagens nesta sala.");
-    const limpo = typeof texto === "string" ? texto.trim() : "";
-    if (!limpo || limpo.length > MAXIMO_DE_CARACTERES)
+    const clean = typeof text === "string" ? text.trim() : "";
+    if (!clean || clean.length > MAXIMO_DE_CARACTERES)
       return recusar(socket, `Mensagens vão de 1 a ${MAXIMO_DE_CARACTERES} caracteres.`);
     if (!dentroDaRajada(socket))
       return recusar(socket, "Calma: muitas mensagens seguidas.");
-    const mensagem = await publicar(socket, { tipo: "texto", texto: limpo }, idLocal, sala);
+    const message = await publicar(socket, { tipo: "texto", texto: clean }, idLocal, room);
     // A prévia vem depois, sem segurar a mensagem: buscar uma página leva
     // tempo, e a conversa não espera.
-    const link = buscarPrevia && linkParaPrevia(limpo);
-    if (link) void anexarPrevia(sala, mensagem.id, link);
-    return mensagem;
+    const link = buscarPrevia && linkParaPrevia(clean);
+    if (link) void anexarPrevia(room, message.id, link);
+    return message;
   }
 
-  async function anexarPrevia(sala, id, link) {
+  async function anexarPrevia(room, id, link) {
     try {
       const previa = await buscarPrevia(link);
       if (!previa) return;
       await repositorio.definirPrevia(id, previa);
-      paraSala(sala, { type: "chat:previa", id, previa });
+      paraSala(room, { type: "chat:previa", id, previa });
     } catch (erro) {
       console.warn("[chat] prévia de link falhou:", erro.message);
     }
@@ -245,22 +245,22 @@ export function criarServicoDeChat({
      * ser espectador.
      */
     async historico(socket, antesDe, salaPedida) {
-      let sala = salas.salaDe(socket);
-      if (salaPedida && salaPedida !== sala) {
+      let room = salas.salaDe(socket);
+      if (salaPedida && salaPedida !== room) {
         if (espiando.get(socket) !== salaPedida)
           return recusar(socket, "Abra o chat da sala antes de pedir as mensagens.");
-        sala = salaPedida;
-      } else if (sala) pararDeEspiar(socket);
-      if (!sala) return recusar(socket, "Entre numa sala para ver o chat.");
-      const { linhas, temMais } = await repositorio.listar(sala, {
+        room = salaPedida;
+      } else if (room) pararDeEspiar(socket);
+      if (!room) return recusar(socket, "Entre numa sala para ver o chat.");
+      const { linhas, temMais } = await repositorio.listar(room, {
         antesDe: Number(antesDe) || null,
         limite: TAMANHO_DA_PAGINA,
       });
       // Só a primeira página leva os fixados; as seguintes são só rolagem.
-      const fixados = antesDe ? [] : await repositorio.fixados(sala);
+      const fixados = antesDe ? [] : await repositorio.fixados(room);
       salas.enviar(socket, {
         type: "chat:historico",
-        sala,
+        sala: room,
         antesDe: antesDe ?? null,
         mensagens: linhas.reverse().map(paraCliente),
         fixados: fixados.map(paraCliente),
@@ -274,17 +274,17 @@ export function criarServicoDeChat({
      * servidor antes de abrir o canal.
      */
     async espiar(socket, codigo, { senhaConferida = false } = {}) {
-      const sala = String(codigo ?? "").toUpperCase().slice(0, 8);
-      if (!sala || !salas.salasExistentes().includes(sala)) return recusar(socket, "Sala não encontrada.");
-      if (!podeAcessar(socket, sala))
+      const room = String(codigo ?? "").toUpperCase().slice(0, 8);
+      if (!room || !salas.salasExistentes().includes(room)) return recusar(socket, "Sala não encontrada.");
+      if (!podeAcessar(socket, room))
         return recusar(socket, "Você não tem acesso a esta sala.");
-      if (!senhaConferida && salas.salaProtegida?.(sala))
+      if (!senhaConferida && salas.salaProtegida?.(room))
         return recusar(socket, "Esta sala tem senha: entre para ver o chat.");
       pararDeEspiar(socket);
-      espiando.set(socket, sala);
-      if (!espectadores.has(sala)) espectadores.set(sala, new Set());
-      espectadores.get(sala).add(socket);
-      await this.historico(socket, null, sala);
+      espiando.set(socket, room);
+      if (!espectadores.has(room)) espectadores.set(room, new Set());
+      espectadores.get(room).add(socket);
+      await this.historico(socket, null, room);
     },
 
     pararDeEspiar,
@@ -296,11 +296,11 @@ export function criarServicoDeChat({
       pararDeObservar(socket);
     },
 
-    async enviarTexto(socket, texto, idLocal) {
+    async enviarTexto(socket, text, idLocal) {
       return enviarTextoNaSala(
         socket,
         salaDoChat(socket),
-        texto,
+        text,
         typeof idLocal === "string" ? idLocal.slice(0, 64) : null,
       );
     },
@@ -310,11 +310,11 @@ export function criarServicoDeChat({
      * caminho do bot (`POST /api/bots/channels/:code/messages` e a ação
      * `mensagem` do gateway): o escopo de canal é conferido por quem chama.
      */
-    async enviarTextoEm(socket, codigo, texto) {
-      const sala = String(codigo ?? "").toUpperCase().slice(0, 8);
-      if (!sala || !salas.salasExistentes().includes(sala))
+    async enviarTextoEm(socket, codigo, text) {
+      const room = String(codigo ?? "").toUpperCase().slice(0, 8);
+      if (!room || !salas.salasExistentes().includes(room))
         return recusar(socket, "Sala não encontrada.");
-      return enviarTextoNaSala(socket, sala, texto, null);
+      return enviarTextoNaSala(socket, room, text, null);
     },
 
     /**
@@ -325,12 +325,12 @@ export function criarServicoDeChat({
       pararDeObservar(socket);
       const inscritos = new Set();
       for (const bruto of codigos ?? []) {
-        const sala = String(bruto ?? "").toUpperCase().slice(0, 8);
-        if (!sala || !salas.salasExistentes().includes(sala)) continue;
-        if (!podeAcessar(socket, sala)) continue;
-        inscritos.add(sala);
-        if (!observadores.has(sala)) observadores.set(sala, new Set());
-        observadores.get(sala).add(socket);
+        const room = String(bruto ?? "").toUpperCase().slice(0, 8);
+        if (!room || !salas.salasExistentes().includes(room)) continue;
+        if (!podeAcessar(socket, room)) continue;
+        inscritos.add(room);
+        if (!observadores.has(room)) observadores.set(room, new Set());
+        observadores.get(room).add(socket);
       }
       observando.set(socket, inscritos);
       return [...inscritos];
@@ -340,16 +340,16 @@ export function criarServicoDeChat({
 
     /** Histórico de um canal por código (o bot pede sem entrar na sala). */
     async historicoDe(socket, codigo, { antesDe = null } = {}) {
-      const sala = String(codigo ?? "").toUpperCase().slice(0, 8);
-      if (!sala || !salas.salasExistentes().includes(sala))
+      const room = String(codigo ?? "").toUpperCase().slice(0, 8);
+      if (!room || !salas.salasExistentes().includes(room))
         return { erro: "Sala não encontrada." };
-      if (!podeAcessar(socket, sala)) return { erro: "Sem acesso a esta sala." };
-      const { linhas, temMais } = await repositorio.listar(sala, {
+      if (!podeAcessar(socket, room)) return { erro: "Sem acesso a esta sala." };
+      const { linhas, temMais } = await repositorio.listar(room, {
         antesDe: Number(antesDe) || null,
         limite: TAMANHO_DA_PAGINA,
       });
       return {
-        sala,
+        sala: room,
         mensagens: linhas.reverse().map(paraCliente),
         temMais,
       };
@@ -368,8 +368,8 @@ export function criarServicoDeChat({
      * Arquivo (ou áudio de voz) num canal por código — o caminho do bot, que não
      * tem "sala aberta na tela". A permissão é a mesma da tela.
      */
-    publicarArquivoEm(socket, sala, { arquivoId, nome, mime, tamanho, tipo, idLocal = null }) {
-      if (!sala || !podeConversar(socket, sala)) return null;
+    publicarArquivoEm(socket, room, { arquivoId, nome, mime, tamanho, tipo, idLocal = null }) {
+      if (!room || !podeConversar(socket, room)) return null;
       return publicar(
         socket,
         {
@@ -380,17 +380,17 @@ export function criarServicoDeChat({
           arquivo_tamanho: tamanho,
         },
         idLocal,
-        sala,
+        room,
       );
     },
 
     /** A mesma pergunta de `podeConversar`, por código (usada antes do upload). */
-    podeConversarEm: (socket, sala) => Boolean(sala) && podeConversar(socket, sala),
+    podeConversarEm: (socket, room) => Boolean(room) && podeConversar(socket, room),
 
     /** O HTTP usa isto antes de aceitar o corpo: não vale subir o que será recusado. */
     podeConversar: (socket) => {
-      const sala = salaDoChat(socket);
-      return Boolean(sala) && podeConversar(socket, sala);
+      const room = salaDoChat(socket);
+      return Boolean(room) && podeConversar(socket, room);
     },
 
     async excluir(socket, id) {
@@ -403,10 +403,10 @@ export function criarServicoDeChat({
      * desempate de quem não tem conta (visitante) e das mensagens antigas.
      */
     async apagarEm(socket, codigo, id) {
-      const sala = String(codigo ?? "").toUpperCase().slice(0, 8) || null;
-      const linha = sala && (await repositorio.obter(String(id ?? "")));
+      const room = String(codigo ?? "").toUpperCase().slice(0, 8) || null;
+      const linha = room && (await repositorio.obter(String(id ?? "")));
       // Item de outra sala ou já apagado: não confirma que existe.
-      if (!linha || linha.sala !== sala || linha.excluida_em)
+      if (!linha || linha.sala !== room || linha.excluida_em)
         return recusar(socket, "Mensagem não encontrada.");
       const minhaConta = socket.conta?.id ?? socket.user?.id ?? null;
       const minha = linha.autor_conta
@@ -419,27 +419,27 @@ export function criarServicoDeChat({
       // faxina de órfãos apaga o arquivo depois; nunca fica arquivo acessível.
       await repositorio.excluir(linha.id, excluidaEm);
       if (linha.arquivo_id) await armazenamento.apagar(linha.arquivo_id);
-      paraSala(sala, {
+      paraSala(room, {
         type: "chat:excluida",
-        sala,
+        sala: room,
         mensagem: paraCliente({ ...linha, excluida_em: excluidaEm }),
       });
       return { id: linha.id };
     },
 
-    async fixar(socket, id, fixar) {
-      const sala = salaDoChat(socket);
-      const linha = sala && (await repositorio.obter(String(id ?? "")));
+    async fixar(socket, id, pin) {
+      const room = salaDoChat(socket);
+      const linha = room && (await repositorio.obter(String(id ?? "")));
       // Item de outra sala é como item inexistente: nem confirma que existe.
-      if (!linha || linha.sala !== sala) return recusar(socket, "Mensagem não encontrada.");
+      if (!linha || linha.sala !== room) return recusar(socket, "Mensagem não encontrada.");
       if (!podeFixar(socket))
         return recusar(socket, "Só quem modera pode fixar mensagens.");
-      const fixadaEm = fixar ? agora() : null;
-      const fixadaPor = fixar ? socket.name : null;
+      const fixadaEm = pin ? agora() : null;
+      const fixadaPor = pin ? socket.name : null;
       await repositorio.definirFixacao(linha.id, fixadaEm, fixadaPor);
-      paraSala(sala, {
+      paraSala(room, {
         type: "chat:fixacao",
-        sala,
+        sala: room,
         mensagem: paraCliente({ ...linha, fixada_em: fixadaEm, fixada_por: fixadaPor }),
       });
     },
@@ -484,8 +484,8 @@ export function criarServicoDeChat({
       for await (const id of armazenamento.listar()) guardados.push(id);
       // Em lotes: uma lista de milhares de ids numa consulta só estoura limites
       // de parâmetros do SQLite.
-      for (let inicio = 0; inicio < guardados.length; inicio += 500) {
-        const lote = guardados.slice(inicio, inicio + 500);
+      for (let start = 0; start < guardados.length; start += 500) {
+        const lote = guardados.slice(start, start + 500);
         const usados = await repositorio.arquivosReferenciados(lote);
         await Promise.all(lote.filter((id) => !usados.has(id)).map((id) => armazenamento.apagar(id)));
       }

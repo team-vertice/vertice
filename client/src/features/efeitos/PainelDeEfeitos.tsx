@@ -54,7 +54,7 @@ function Novo({ aoVoltar }: { aoVoltar: () => void }) {
   const [buffer, setBuffer] = useState<AudioBuffer | null>(null);
   const [trecho, setTrecho] = useState<Trecho | null>(null);
   const [ouvindo, setOuvindo] = useState(false);
-  const parar = useRef<(() => void) | null>(null);
+  const stop = useRef<(() => void) | null>(null);
   const [gravando, setGravando] = useState<Gravacao | null>(null);
   const [restante, setRestante] = useState(DURACAO_MAXIMA_S);
   const [ocupado, setOcupado] = useState(false);
@@ -65,13 +65,13 @@ function Novo({ aoVoltar }: { aoVoltar: () => void }) {
   useEffect(
     () => () => {
       emCurso.current?.cancelar();
-      parar.current?.();
+      stop.current?.();
     },
     [],
   );
 
   function esquecerAudio() {
-    parar.current?.();
+    stop.current?.();
     setOriginal(null);
     setBuffer(null);
     setTrecho(null);
@@ -90,10 +90,10 @@ function Novo({ aoVoltar }: { aoVoltar: () => void }) {
   }
 
   function ouvir() {
-    if (ouvindo) return parar.current?.();
+    if (ouvindo) return stop.current?.();
     if (!buffer || !trecho) return;
     setOuvindo(true);
-    parar.current = tocarTrecho(buffer, trecho, () => setOuvindo(false));
+    stop.current = tocarTrecho(buffer, trecho, () => setOuvindo(false));
   }
 
   async function terminar(gravacao: Gravacao) {
@@ -111,10 +111,10 @@ function Novo({ aoVoltar }: { aoVoltar: () => void }) {
       setGravando(gravacao);
       esquecerAudio();
       setRestante(DURACAO_MAXIMA_S);
-      const inicio = Date.now();
+      const start = Date.now();
       const relogio = window.setInterval(() => {
         const falta =
-          DURACAO_MAXIMA_S - Math.floor((Date.now() - inicio) / 1000);
+          DURACAO_MAXIMA_S - Math.floor((Date.now() - start) / 1000);
         setRestante(Math.max(0, falta));
         // It went beyond 10 seconds or was stopped in another way: it closes by itself.
         if (falta <= 0 || emCurso.current !== gravacao) {
@@ -127,20 +127,20 @@ function Novo({ aoVoltar }: { aoVoltar: () => void }) {
     }
   }
 
-  async function escolherImagem(arquivo: File | undefined) {
-    if (!arquivo) return;
+  async function escolherImagem(file: File | undefined) {
+    if (!file) return;
     setErro(null);
     try {
-      setIcone(await ajustarImagem(arquivo));
+      setIcone(await ajustarImagem(file));
     } catch {
       setErro(t("effects.newEffect.errors.readImage"));
     }
   }
 
-  async function escolherArquivo(arquivo: File | undefined) {
-    if (!arquivo) return;
+  async function escolherArquivo(file: File | undefined) {
+    if (!file) return;
     setErro(null);
-    await usarAudio(arquivo);
+    await usarAudio(file);
   }
 
   async function salvar() {
@@ -283,9 +283,9 @@ function Novo({ aoVoltar }: { aoVoltar: () => void }) {
             <EditorDeTrecho
               buffer={buffer}
               trecho={trecho}
-              aoMudar={(novo) => {
-                parar.current?.();
-                setTrecho(novo);
+              aoMudar={(newItem) => {
+                stop.current?.();
+                setTrecho(newItem);
               }}
             />
             <div className="efeitos-linha efeitos-trecho-info">
@@ -347,8 +347,8 @@ export function PainelDeEfeitos({ ancora, aoFechar }: Props) {
   const { t } = useTranslation();
   const aberto = Boolean(ancora);
   const [criando, setCriando] = useState(false);
-  const lista = useEfeitos((e) => e.lista);
-  const sala = useChamada((e) => e.sala);
+  const list = useEfeitos((e) => e.lista);
+  const room = useChamada((e) => e.sala);
   // Creating effect requires role permission in server mode; on site, everyone creates.
   const modo = useChamada((e) => e.modo);
   const perfil = useChamada((e) => e.perfil);
@@ -356,20 +356,20 @@ export function PainelDeEfeitos({ ancora, aoFechar }: Props) {
     modo === "local" ||
     Boolean(perfil?.dono) ||
     Boolean(perfil?.permissoes?.includes("adicionar_efeitos"));
-  const surdo = useAudio((e) => e.surdo);
+  const deafened = useAudio((e) => e.surdo);
   const volume = useAudio((e) => e.volumeDosEfeitos);
   const definirVolume = useAudio((e) => e.definirVolumeDosEfeitos);
   // New screen or more items change height: panel is repositioned.
   const { painel, estilo } = usePainelFlutuante<HTMLElement>(
     ancora,
     aoFechar,
-    `${criando}-${lista.length}`,
+    `${criando}-${list.length}`,
   );
 
   useEffect(() => {
     if (!aberto) return setCriando(false);
-    const aoTeclar = (evento: KeyboardEvent) => {
-      if (evento.key === "Escape") aoFechar();
+    const aoTeclar = (event: KeyboardEvent) => {
+      if (event.key === "Escape") aoFechar();
     };
     document.addEventListener("keydown", aoTeclar);
     return () => document.removeEventListener("keydown", aoTeclar);
@@ -419,7 +419,7 @@ export function PainelDeEfeitos({ ancora, aoFechar }: Props) {
 
       {criando && podeAdicionar ? (
         <Novo aoVoltar={() => setCriando(false)} />
-      ) : lista.length === 0 ? (
+      ) : list.length === 0 ? (
         <p className="panel-note">
           {podeAdicionar
             ? t("effects.emptyCanCreate")
@@ -428,40 +428,40 @@ export function PainelDeEfeitos({ ancora, aoFechar }: Props) {
       ) : (
         <>
           <div className="efeitos-grade" data-testid="efeitos-grade">
-            {lista.map((efeito) => (
-              <div key={efeito.id} className="efeito">
+            {list.map((effect) => (
+              <div key={effect.id} className="efeito">
                 <button
                   type="button"
                   className="efeito-tocar"
                   title={t("effects.playTitle", {
-                    nome: efeito.texto,
-                    autor: efeito.autor,
+                    nome: effect.texto,
+                    autor: effect.autor,
                   })}
-                  disabled={!sala || surdo}
-                  data-testid={`efeito-${efeito.id}`}
-                  onClick={() => tocarEfeito(efeito.id)}
+                  disabled={!room || deafened}
+                  data-testid={`efeito-${effect.id}`}
+                  onClick={() => tocarEfeito(effect.id)}
                 >
                   <IconeDoEfeito
-                    icone={efeito.icone}
+                    icone={effect.icone}
                     className="efeito-icone"
                   />
-                  <span className="efeito-texto">{efeito.texto}</span>
+                  <span className="efeito-texto">{effect.texto}</span>
                 </button>
                 <button
                   type="button"
                   className="efeito-remover"
-                  title={t("effects.removeTitle", { nome: efeito.texto })}
+                  title={t("effects.removeTitle", { nome: effect.texto })}
                   aria-label={t("effects.removeTitle", {
-                    nome: efeito.texto,
+                    nome: effect.texto,
                   })}
-                  data-testid={`remover-efeito-${efeito.id}`}
+                  data-testid={`remover-efeito-${effect.id}`}
                   onClick={() => {
                     if (
                       window.confirm(
-                        t("effects.removeConfirm", { nome: efeito.texto }),
+                        t("effects.removeConfirm", { nome: effect.texto }),
                       )
                     )
-                      removerEfeito(efeito.id);
+                      removerEfeito(effect.id);
                   }}
                 >
                   ×
@@ -469,12 +469,12 @@ export function PainelDeEfeitos({ ancora, aoFechar }: Props) {
               </div>
             ))}
           </div>
-          {surdo ? (
+          {deafened ? (
             <p className="panel-note" data-testid="efeitos-surdo">
               {t("effects.deaf")}
             </p>
           ) : (
-            !sala && (
+            !room && (
               <p className="panel-note">{t("effects.joinRoom")}</p>
             )
           )}

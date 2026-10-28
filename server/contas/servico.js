@@ -28,27 +28,27 @@ const MAXIMO_DE_DESAFIOS = 10_000;
 const SENHA_MAXIMA = 200;
 
 export class ErroDeConta extends Error {
-  constructor(mensagem, codigo = "validacao") {
-    super(mensagem);
+  constructor(message, codigo = "validacao") {
+    super(message);
     this.name = "ErroDeConta";
     this.codigo = codigo;
   }
 }
 
-const resumo = (texto) =>
-  createHash("sha256").update(String(texto)).digest("hex");
+const resumo = (text) =>
+  createHash("sha256").update(String(text)).digest("hex");
 
 /**
  * Token bucket per key: holds repeated attempts without crashing NAT.
  */
 function criarBalde({ capacidade = 8, recargaMs = 60_000, agora = Date.now }) {
   const baldes = new Map();
-  return function consumir(chave) {
+  return function consumir(key) {
     const instante = agora();
-    let balde = baldes.get(chave);
+    let balde = baldes.get(key);
     if (!balde) {
       balde = { fichas: capacidade, em: instante };
-      baldes.set(chave, balde);
+      baldes.set(key, balde);
     }
     const recargas = Math.floor((instante - balde.em) / recargaMs);
     if (recargas > 0) {
@@ -77,8 +77,8 @@ export function criarServicoDeContas({
   const perfis = new Map();
 
   function limitar(ip, identificador) {
-    const chave = `${ip ?? "?"}|${String(identificador ?? "").toLowerCase()}`;
-    if (!permitirPorIp(ip ?? "?") || !permitirPorIdentidade(chave))
+    const key = `${ip ?? "?"}|${String(identificador ?? "").toLowerCase()}`;
+    if (!permitirPorIp(ip ?? "?") || !permitirPorIdentidade(key))
       throw new ErroDeConta(
         "Muitas tentativas. Espere um minuto e tente de novo.",
         "limite",
@@ -86,31 +86,31 @@ export function criarServicoDeContas({
   }
 
   function validarUsuario(bruto) {
-    const usuario = String(bruto ?? "").trim().toLowerCase();
-    if (!USUARIO.test(usuario))
+    const user = String(bruto ?? "").trim().toLowerCase();
+    if (!USUARIO.test(user))
       throw new ErroDeConta(
         "Use um nome de 3 a 20 caracteres, com letras, números, ponto, hífen ou sublinhado.",
       );
-    return usuario;
+    return user;
   }
 
   function validarSenha(bruto) {
-    const valor = String(bruto ?? "");
-    if (valor.length < config.senhaMinima)
+    const value = String(bruto ?? "");
+    if (value.length < config.senhaMinima)
       throw new ErroDeConta(
         `A senha precisa de ${config.senhaMinima} caracteres ou mais.`,
       );
-    if (valor.length > SENHA_MAXIMA)
+    if (value.length > SENHA_MAXIMA)
       throw new ErroDeConta("A senha é longa demais.");
-    return valor;
+    return value;
   }
 
   /**
  * How long will it take to change your username. Go to the profile to
  * the account screen doesn't need to guess the deadline — the server is the one who knows.
  */
-  function trocaDeUsuario(conta) {
-    const proximaEm = proximaTrocaDeUsuario(conta, {
+  function trocaDeUsuario(account) {
+    const proximaEm = proximaTrocaDeUsuario(account, {
       dias: config.trocaDeUsuarioDias,
       agora: agora(),
     });
@@ -124,32 +124,32 @@ export function criarServicoDeContas({
   /**
  * Profile is what the client sees and what the server uses to authorize.
  */
-  async function montarPerfil(conta) {
-    if (!conta) return null;
-    const cargos = (await repositorio.cargosDaConta(conta.id))
+  async function montarPerfil(account) {
+    if (!account) return null;
+    const roles = (await repositorio.cargosDaConta(account.id))
       .map(cargoPublico)
       .filter(Boolean)
       .sort((a, b) => b.posicao - a.posicao);
-    const brutas = cargos.flatMap((cargo) => cargo.permissoes);
-    const permissoes = conta.dono_em
+    const brutas = roles.flatMap((role) => role.permissoes);
+    const permissions = account.dono_em
       ? [...CHAVES_DE_PERMISSAO]
       : expandirPermissoes(brutas);
     return {
-      id: conta.id,
-      usuario: conta.usuario,
+      id: account.id,
+      usuario: account.usuario,
       // `usuario` is the login; `exibicao` is the name that others see.
-      exibicao: exibicaoDe(conta),
-      email: conta.email ?? null,
+      exibicao: exibicaoDe(account),
+      email: account.email ?? null,
       // Null = inherits the instance's default language.
-      idioma: normalizarIdioma(conta.idioma) ?? null,
-      dono: Boolean(conta.dono_em),
+      idioma: normalizarIdioma(account.idioma) ?? null,
+      dono: Boolean(account.dono_em),
       convidado: false,
       // Google-only account does not have a password: the screen hides the field when changing the login.
-      comSenha: Boolean(conta.hash),
-      cargos,
-      permissoes,
-      troca: trocaDeUsuario(conta),
-      tv: Number(conta.tv) || 0,
+      comSenha: Boolean(account.hash),
+      cargos: roles,
+      permissoes: permissions,
+      troca: trocaDeUsuario(account),
+      tv: Number(account.tv) || 0,
     };
   }
 
@@ -165,15 +165,15 @@ export function criarServicoDeContas({
   async function perfilDeContaId(contaId) {
     if (!contaId) return null;
     if (perfis.has(contaId)) return perfis.get(contaId);
-    const conta = await repositorio.porId(contaId);
-    if (!conta) return null;
-    return guardarPerfil(await montarPerfil(conta));
+    const account = await repositorio.porId(contaId);
+    if (!account) return null;
+    return guardarPerfil(await montarPerfil(account));
   }
 
   async function perfilAtual(contaId) {
-    const conta = await repositorio.porId(contaId);
-    if (!conta) throw new ErroDeConta("Conta não encontrada.", "credencial");
-    return guardarPerfil(await montarPerfil(conta));
+    const account = await repositorio.porId(contaId);
+    if (!account) throw new ErroDeConta("Conta não encontrada.", "credencial");
+    return guardarPerfil(await montarPerfil(account));
   }
 
   function cargoPrincipalDe(contaId) {
@@ -185,13 +185,13 @@ export function criarServicoDeContas({
       : null;
   }
 
-  async function podeConta(contaId, chave) {
+  async function podeConta(contaId, key) {
     const perfil = await perfilDeContaId(contaId);
-    return Boolean(perfil && (perfil.dono || pode(perfil.permissoes, chave)));
+    return Boolean(perfil && (perfil.dono || pode(perfil.permissoes, key)));
   }
 
   // ---- sessions -----------------------------------------------------------
-  async function abrirSessao(conta, perfil, { papel, ip, agente }) {
+  async function abrirSessao(account, perfil, { papel, ip, agente }) {
     const instante = agora();
     const sid = randomUUID();
     const convidado = papel === "convidado";
@@ -199,11 +199,11 @@ export function criarServicoDeContas({
       ? instante + config.horasDeConvidado * 3_600_000
       : instante + config.diasDeRefresh * 86_400_000;
     const refresh = convidado ? null : randomBytes(32).toString("base64url");
-    const tv = Number(conta?.tv) || 0;
+    const tv = Number(account?.tv) || 0;
 
     await repositorio.inserirSessao({
       sid,
-      conta_id: conta?.id ?? null,
+      conta_id: account?.id ?? null,
       papel,
       refresh_hash: refresh ? resumo(refresh) : null,
       anterior_hash: null,
@@ -220,7 +220,7 @@ export function criarServicoDeContas({
       ? config.horasDeConvidado * 3_600_000
       : config.minutosDeAcesso * 60_000;
     const acesso = await jwt.assinarAcesso({
-      contaId: conta?.id ?? null,
+      contaId: account?.id ?? null,
       sid,
       papel,
       usuario: perfil.usuario,
@@ -239,41 +239,41 @@ export function criarServicoDeContas({
     };
   }
 
-  async function garantirDono(conta) {
-    if (!conta) return conta;
-    const dono = await repositorio.dono();
-    if (dono) return conta;
-    if (config.donoInicial && config.donoInicial !== conta.usuario) return conta;
+  async function garantirDono(account) {
+    if (!account) return account;
+    const owner = await repositorio.dono();
+    if (owner) return account;
+    if (config.donoInicial && config.donoInicial !== account.usuario) return account;
     const em = agora();
-    await repositorio.definirDono(conta.id, em);
+    await repositorio.definirDono(account.id, em);
     // First two accounts registered at the same time: whoever is first on the
     // order of `dono_em` is the Owner; the other misses the mark.
     const escolhido = await repositorio.dono();
-    if (escolhido?.id !== conta.id) {
-      await repositorio.definirDono(conta.id, null);
-      conta.dono_em = null;
-      return conta;
+    if (escolhido?.id !== account.id) {
+      await repositorio.definirDono(account.id, null);
+      account.dono_em = null;
+      return account;
     }
-    conta.dono_em = em;
+    account.dono_em = em;
     invalidarPerfis();
-    eventos.info("conta", `dono definido: ${conta.usuario}`, {
-      conta: conta.id,
+    eventos.info("conta", `dono definido: ${account.usuario}`, {
+      conta: account.id,
     });
-    return conta;
+    return account;
   }
 
   // ---- Prohibited -----------------------------------------------------------
   async function registrar({ usuario: usuarioBruto, senha: senhaBruta, ip }) {
     limitar(ip, usuarioBruto);
-    const usuario = validarUsuario(usuarioBruto);
+    const user = validarUsuario(usuarioBruto);
     const senhaLimpa = validarSenha(senhaBruta);
-    if (await repositorio.porUsuario(usuario))
+    if (await repositorio.porUsuario(user))
       throw new ErroDeConta("Essa conta já existe nesta instância.");
 
     const { sal, hash } = await senha.criarHash(senhaLimpa);
-    const conta = {
+    const account = {
       id: ids(),
-      usuario,
+      usuario: user,
       sal,
       hash,
       email: null,
@@ -282,31 +282,31 @@ export function criarServicoDeContas({
       desativada_em: null,
       tv: 0,
     };
-    await repositorio.inserirConta(conta);
-    await repositorio.vincular(conta.id, CARGO_MEMBRO, agora());
-    await garantirDono(conta);
-    const perfil = guardarPerfil(await montarPerfil(conta));
-    eventos.info("conta", `conta criada: ${usuario}`, { conta: conta.id, ip });
-    return abrirSessao(conta, perfil, { papel: "conta", ip });
+    await repositorio.inserirConta(account);
+    await repositorio.vincular(account.id, CARGO_MEMBRO, agora());
+    await garantirDono(account);
+    const perfil = guardarPerfil(await montarPerfil(account));
+    eventos.info("conta", `conta criada: ${user}`, { conta: account.id, ip });
+    return abrirSessao(account, perfil, { papel: "conta", ip });
   }
 
   async function entrar({ usuario: usuarioBruto, senha: senhaBruta, ip }) {
-    const usuario = String(usuarioBruto ?? "").trim().toLowerCase();
-    limitar(ip, usuario);
-    const conta = await repositorio.porUsuario(usuario);
+    const user = String(usuarioBruto ?? "").trim().toLowerCase();
+    limitar(ip, user);
+    const account = await repositorio.porUsuario(user);
     // Even without an account, the cost of scrypt is paid: time does not betray the name.
-    if (!conta?.hash || !conta?.sal || conta.desativada_em) {
+    if (!account?.hash || !account?.sal || account.desativada_em) {
       await senha.gastarTempoDeVerificacao();
       throw new ErroDeConta("Nome ou senha incorretos.", "credencial");
     }
-    if (!(await senha.conferirHash(senhaBruta, conta.sal, conta.hash))) {
-      eventos.aviso("conta", `login recusado: ${usuario}`, { ip });
+    if (!(await senha.conferirHash(senhaBruta, account.sal, account.hash))) {
+      eventos.aviso("conta", `login recusado: ${user}`, { ip });
       throw new ErroDeConta("Nome ou senha incorretos.", "credencial");
     }
-    await garantirDono(conta);
-    const perfil = guardarPerfil(await montarPerfil(conta));
-    eventos.info("conta", `login: ${usuario}`, { conta: conta.id, ip });
-    return abrirSessao(conta, perfil, { papel: "conta", ip });
+    await garantirDono(account);
+    const perfil = guardarPerfil(await montarPerfil(account));
+    eventos.info("conta", `login: ${user}`, { conta: account.id, ip });
+    return abrirSessao(account, perfil, { papel: "conta", ip });
   }
 
 
@@ -338,23 +338,23 @@ export function criarServicoDeContas({
   }
 
   function consumirDesafio(nonce, socketId) {
-    const chave = String(nonce ?? "");
-    const dados = desafios.get(chave);
-    desafios.delete(chave);
-    if (!dados || dados.expira <= agora())
+    const key = String(nonce ?? "");
+    const data = desafios.get(key);
+    desafios.delete(key);
+    if (!data || data.expira <= agora())
       throw new ErroDeConta(
         "O login com Google expirou. Tente de novo.",
         "credencial",
       );
-    if (dados.socketId && socketId && dados.socketId !== socketId)
+    if (data.socketId && socketId && data.socketId !== socketId)
       throw new ErroDeConta(
         "O login com Google expirou. Tente de novo.",
         "credencial",
       );
   }
 
-  function usuarioDoGoogle(email, nome) {
-    const base = String(email?.split("@")[0] ?? nome ?? "membro")
+  function usuarioDoGoogle(email, name) {
+    const base = String(email?.split("@")[0] ?? name ?? "membro")
       .toLowerCase()
       .replace(/[^a-z0-9_.-]/g, "")
       .slice(0, 20);
@@ -369,9 +369,9 @@ export function criarServicoDeContas({
       );
     limitar(ip, "google");
     consumirDesafio(desafio, socketId);
-    let dados;
+    let data;
     try {
-      dados = await google(credencial, { nonceEsperado: desafio });
+      data = await google(credencial, { nonceEsperado: desafio });
     } catch (erro) {
       eventos.aviso("conta", "Google recusado", { ip, motivo: erro.message });
       throw new ErroDeConta(
@@ -380,52 +380,52 @@ export function criarServicoDeContas({
       );
     }
 
-    const identidade = await repositorio.identidade("google", dados.sujeito);
-    let conta = identidade
+    const identidade = await repositorio.identidade("google", data.sujeito);
+    let account = identidade
       ? await repositorio.porId(identidade.conta_id)
       : null;
 
-    if (!conta) {
+    if (!account) {
       // No automatic email link: one password account with the same
       // Email is not hijacked by whoever controls the Google account.
-      let usuario = usuarioDoGoogle(dados.email, dados.nome);
+      let user = usuarioDoGoogle(data.email, data.nome);
       let tentativa = 2;
-      while (await repositorio.porUsuario(usuario)) {
+      while (await repositorio.porUsuario(user)) {
         const sufixo = `-${tentativa++}`;
-        usuario = `${usuario.slice(0, 20 - sufixo.length)}${sufixo}`;
+        user = `${user.slice(0, 20 - sufixo.length)}${sufixo}`;
       }
-      conta = {
+      account = {
         id: ids(),
-        usuario,
+        usuario: user,
         sal: null,
         hash: null,
-        email: dados.email,
+        email: data.email,
         criada_em: agora(),
         dono_em: null,
         desativada_em: null,
         tv: 0,
       };
-      await repositorio.inserirConta(conta);
+      await repositorio.inserirConta(account);
       await repositorio.inserirIdentidade({
         provedor: "google",
-        sujeito: dados.sujeito,
-        conta_id: conta.id,
-        email: dados.email,
-        nome: dados.nome,
+        sujeito: data.sujeito,
+        conta_id: account.id,
+        email: data.email,
+        nome: data.nome,
         criada_em: agora(),
       });
-      await repositorio.vincular(conta.id, CARGO_MEMBRO, agora());
-      eventos.info("conta", `conta Google criada: ${conta.usuario}`, {
-        conta: conta.id,
+      await repositorio.vincular(account.id, CARGO_MEMBRO, agora());
+      eventos.info("conta", `conta Google criada: ${account.usuario}`, {
+        conta: account.id,
         ip,
       });
-    } else if (conta.desativada_em) {
+    } else if (account.desativada_em) {
       throw new ErroDeConta("Esta conta está desativada.", "credencial");
     }
 
-    await garantirDono(conta);
-    const perfil = guardarPerfil(await montarPerfil(conta));
-    return abrirSessao(conta, perfil, { papel: "conta", ip });
+    await garantirDono(account);
+    const perfil = guardarPerfil(await montarPerfil(account));
+    return abrirSessao(account, perfil, { papel: "conta", ip });
   }
 
   // ---- renewal and resumption ------------------------------------------------
@@ -433,16 +433,16 @@ export function criarServicoDeContas({
     if (!refresh)
       throw new ErroDeConta("Sessão expirada. Entre de novo.", "credencial");
     const hash = resumo(refresh);
-    const sessao = await repositorio.sessaoPorRefresh(hash);
+    const session = await repositorio.sessaoPorRefresh(hash);
 
-    if (!sessao) {
+    if (!session) {
       // Refresh that has already been rotated returning: copied token signal.
       const usada = await repositorio.sessaoPorAnterior(hash);
       if (usada?.conta_id) {
         await repositorio.revogarSessao(usada.sid, agora());
-        const conta = await repositorio.porId(usada.conta_id);
-        if (conta) {
-          await repositorio.definirTv(conta.id, Number(conta.tv) + 1);
+        const account = await repositorio.porId(usada.conta_id);
+        if (account) {
+          await repositorio.definirTv(account.id, Number(account.tv) + 1);
           invalidarPerfis();
         }
         eventos.aviso("conta", "refresh reutilizado; sessão revogada", {
@@ -458,47 +458,47 @@ export function criarServicoDeContas({
     }
 
     if (
-      sessao.revogada_em ||
-      Number(sessao.expira_em) <= agora() ||
-      sessao.papel !== "conta" ||
-      !sessao.conta_id
+      session.revogada_em ||
+      Number(session.expira_em) <= agora() ||
+      session.papel !== "conta" ||
+      !session.conta_id
     )
       throw new ErroDeConta("Sessão expirada. Entre de novo.", "credencial");
 
-    const conta = await repositorio.porId(sessao.conta_id);
+    const account = await repositorio.porId(session.conta_id);
     if (
-      !conta ||
-      conta.desativada_em ||
-      Number(conta.tv) !== Number(sessao.tv)
+      !account ||
+      account.desativada_em ||
+      Number(account.tv) !== Number(session.tv)
     ) {
-      await repositorio.revogarSessao(sessao.sid, agora());
+      await repositorio.revogarSessao(session.sid, agora());
       throw new ErroDeConta("Sessão encerrada. Entre de novo.", "credencial");
     }
 
     const novoRefresh = randomBytes(32).toString("base64url");
     const expiraEm = agora() + config.diasDeRefresh * 86_400_000;
-    await repositorio.rotacionarSessao(sessao.sid, {
+    await repositorio.rotacionarSessao(session.sid, {
       refresh_hash: resumo(novoRefresh),
-      anterior_hash: sessao.refresh_hash,
-      geracao: Number(sessao.geracao) + 1,
+      anterior_hash: session.refresh_hash,
+      geracao: Number(session.geracao) + 1,
       expira_em: expiraEm,
-      tv: Number(conta.tv),
-      ip: ip ?? sessao.ip ?? null,
+      tv: Number(account.tv),
+      ip: ip ?? session.ip ?? null,
     });
 
-    const perfil = guardarPerfil(await montarPerfil(conta));
+    const perfil = guardarPerfil(await montarPerfil(account));
     const ttlMs = config.minutosDeAcesso * 60_000;
     const acesso = await jwt.assinarAcesso({
-      contaId: conta.id,
-      sid: sessao.sid,
+      contaId: account.id,
+      sid: session.sid,
       papel: "conta",
       usuario: perfil.usuario,
       dono: perfil.dono,
-      tv: Number(conta.tv),
+      tv: Number(account.tv),
       ttlMs,
     });
     return {
-      sid: sessao.sid,
+      sid: session.sid,
       acesso,
       expiraEm: agora() + ttlMs,
       refresh: novoRefresh,
@@ -509,18 +509,18 @@ export function criarServicoDeContas({
 
   async function autenticar({ token }) {
     const payload = await jwt.verificarAcesso(token);
-    const sessao = await repositorio.sessao(payload.sid);
+    const session = await repositorio.sessao(payload.sid);
     if (
-      !sessao ||
-      sessao.revogada_em ||
-      Number(sessao.expira_em) <= agora() ||
-      sessao.papel !== payload.papel
+      !session ||
+      session.revogada_em ||
+      Number(session.expira_em) <= agora() ||
+      session.papel !== payload.papel
     )
       throw new ErroDeConta("Sessão expirada. Entre de novo.", "credencial");
 
     if (payload.papel === "convidado") {
       return {
-        sid: sessao.sid,
+        sid: session.sid,
         conta: null,
         perfil: {
           id: null,
@@ -536,15 +536,15 @@ export function criarServicoDeContas({
       };
     }
 
-    const conta = await repositorio.porId(sessao.conta_id);
+    const account = await repositorio.porId(session.conta_id);
     if (
-      !conta ||
-      conta.desativada_em ||
-      Number(conta.tv) !== Number(payload.tv)
+      !account ||
+      account.desativada_em ||
+      Number(account.tv) !== Number(payload.tv)
     )
       throw new ErroDeConta("Sessão encerrada. Entre de novo.", "credencial");
-    const perfil = guardarPerfil(await montarPerfil(conta));
-    return { sid: sessao.sid, conta, perfil };
+    const perfil = guardarPerfil(await montarPerfil(account));
+    return { sid: session.sid, conta: account, perfil };
   }
 
   async function sair(sid) {
@@ -552,10 +552,10 @@ export function criarServicoDeContas({
   }
 
   async function sairDeTudo(contaId) {
-    const conta = await repositorio.porId(contaId);
-    if (!conta) return;
-    await repositorio.definirTv(conta.id, Number(conta.tv) + 1);
-    await repositorio.revogarSessoesDaConta(conta.id, agora());
+    const account = await repositorio.porId(contaId);
+    if (!account) return;
+    await repositorio.definirTv(account.id, Number(account.tv) + 1);
+    await repositorio.revogarSessoesDaConta(account.id, agora());
     invalidarPerfis();
   }
 
@@ -565,30 +565,30 @@ export function criarServicoDeContas({
         "Este servidor pede uma conta para entrar.",
         "credencial",
       );
-    const nome = String(nomeBruto ?? "")
+    const name = String(nomeBruto ?? "")
       .replace(/[\u0000-\u001f\u007f]/g, "")
       .trim()
       .slice(0, 20);
-    if (nome.length < 2)
+    if (name.length < 2)
       throw new ErroDeConta(
         "Informe um nome temporário com pelo menos 2 caracteres.",
       );
-    limitar(ip, `convidado:${nome}`);
-    if (await repositorio.porUsuario(nome.toLowerCase()))
+    limitar(ip, `convidado:${name}`);
+    if (await repositorio.porUsuario(name.toLowerCase()))
       throw new ErroDeConta(
         "Esse nome pertence a uma conta. Escolha outro.",
         "credencial",
       );
     // An account's nickname also reserves the name: `@nome` cannot point to
     // a guest who only stopped by.
-    if (await repositorio.porExibicao(chaveDeExibicao(nome)))
+    if (await repositorio.porExibicao(chaveDeExibicao(name)))
       throw new ErroDeConta(
         "Esse nome é o de exibição de uma conta. Escolha outro.",
         "credencial",
       );
     const perfil = {
       id: null,
-      usuario: nome,
+      usuario: name,
       email: null,
       idioma: null,
       dono: false,
@@ -609,34 +609,34 @@ export function criarServicoDeContas({
  * point to just one person, and no one pretends to have a role.
  */
   async function definirExibicao(contaId, bruta) {
-    const conta = await repositorio.porId(String(contaId ?? ""));
-    if (!conta) throw new ErroDeConta("Conta não encontrada.", "credencial");
+    const account = await repositorio.porId(String(contaId ?? ""));
+    if (!account) throw new ErroDeConta("Conta não encontrada.", "credencial");
     const exibicao = limparExibicao(bruta);
     if (!exibicao)
       throw new ErroDeConta(
         "O nome de exibição vai de 2 a 20 caracteres: letras, números, espaço, ponto, hífen ou sublinhado.",
       );
-    const chave = chaveDeExibicao(exibicao);
-    if (chave !== String(conta.exibicao_chave ?? "")) {
-      const ocupado = await repositorio.porExibicao(chave);
-      if (ocupado && ocupado.id !== conta.id)
+    const key = chaveDeExibicao(exibicao);
+    if (key !== String(account.exibicao_chave ?? "")) {
+      const ocupado = await repositorio.porExibicao(key);
+      if (ocupado && ocupado.id !== account.id)
         throw new ErroDeConta(
           "Já existe alguém com esse nome de exibição.",
           "conflito",
         );
-      const loginDeOutra = await repositorio.porUsuario(chave);
-      if (loginDeOutra && loginDeOutra.id !== conta.id)
+      const loginDeOutra = await repositorio.porUsuario(key);
+      if (loginDeOutra && loginDeOutra.id !== account.id)
         throw new ErroDeConta(
           "Esse nome é o login de outra conta. Escolha outro.",
           "conflito",
         );
     }
-    await repositorio.definirExibicao(conta.id, exibicao, chave);
+    await repositorio.definirExibicao(account.id, exibicao, key);
     invalidarPerfis();
-    eventos.info("conta", `exibição: ${conta.usuario} → ${exibicao}`, {
-      conta: conta.id,
+    eventos.info("conta", `exibição: ${account.usuario} → ${exibicao}`, {
+      conta: account.id,
     });
-    return perfilAtual(conta.id);
+    return perfilAtual(account.id);
   }
 
   /**
@@ -645,11 +645,11 @@ export function criarServicoDeContas({
  * Google-only account does not have a password to check.
  */
   async function trocarUsuario(contaId, { usuario: usuarioBruto, senha: senhaBruta, ip }) {
-    const conta = await repositorio.porId(String(contaId ?? ""));
-    if (!conta) throw new ErroDeConta("Conta não encontrada.", "credencial");
-    limitar(ip, conta.usuario);
+    const account = await repositorio.porId(String(contaId ?? ""));
+    if (!account) throw new ErroDeConta("Conta não encontrada.", "credencial");
+    limitar(ip, account.usuario);
 
-    const proximaEm = proximaTrocaDeUsuario(conta, {
+    const proximaEm = proximaTrocaDeUsuario(account, {
       dias: config.trocaDeUsuarioDias,
       agora: agora(),
     });
@@ -661,74 +661,74 @@ export function criarServicoDeContas({
         "espera",
       );
 
-    const usuario = validarUsuario(usuarioBruto);
-    if (usuario === conta.usuario)
+    const user = validarUsuario(usuarioBruto);
+    if (user === account.usuario)
       throw new ErroDeConta("Esse já é o seu nome de usuário.");
 
-    if (conta.hash && conta.sal) {
+    if (account.hash && account.sal) {
       if (!senhaBruta)
         throw new ErroDeConta(
           "Informe sua senha para trocar o nome de usuário.",
           "credencial",
         );
-      if (!(await senha.conferirHash(senhaBruta, conta.sal, conta.hash)))
+      if (!(await senha.conferirHash(senhaBruta, account.sal, account.hash)))
         throw new ErroDeConta("Senha incorreta.", "credencial");
     }
 
-    if (await repositorio.porUsuario(usuario))
+    if (await repositorio.porUsuario(user))
       throw new ErroDeConta(
         "Essa conta já existe nesta instância.",
         "conflito",
       );
-    const exibicaoDeOutra = await repositorio.porExibicao(usuario);
-    if (exibicaoDeOutra && exibicaoDeOutra.id !== conta.id)
+    const exibicaoDeOutra = await repositorio.porExibicao(user);
+    if (exibicaoDeOutra && exibicaoDeOutra.id !== account.id)
       throw new ErroDeConta(
         "Alguém usa esse nome como exibição. Escolha outro.",
         "conflito",
       );
 
-    const anterior = conta.usuario;
-    await repositorio.definirUsuario(conta.id, usuario, agora());
+    const anterior = account.usuario;
+    await repositorio.definirUsuario(account.id, user, agora());
     invalidarPerfis();
-    eventos.info("conta", `login: ${anterior} → ${usuario}`, {
-      conta: conta.id,
+    eventos.info("conta", `login: ${anterior} → ${user}`, {
+      conta: account.id,
       ip,
     });
-    return { usuarioAnterior: anterior, perfil: await perfilAtual(conta.id) };
+    return { usuarioAnterior: anterior, perfil: await perfilAtual(account.id) };
   }
 
   /**
  * Records the language chosen by the person. The interface has already changed locally;
  * This call only ensures that the choice accompanies the account on another device.
  */
-  async function definirIdioma(contaId, valor) {
-    const conta = await repositorio.porId(String(contaId ?? ""));
-    if (!conta) throw new ErroDeConta("Conta não encontrada.", "credencial");
-    const idioma = normalizarIdioma(valor);
-    if (!idioma)
+  async function definirIdioma(contaId, value) {
+    const account = await repositorio.porId(String(contaId ?? ""));
+    if (!account) throw new ErroDeConta("Conta não encontrada.", "credencial");
+    const language = normalizarIdioma(value);
+    if (!language)
       throw new ErroDeConta(
         "Idioma inválido. Use pt, en ou es.",
         "validacao",
       );
-    await repositorio.definirIdioma(conta.id, idioma);
+    await repositorio.definirIdioma(account.id, language);
     invalidarPerfis();
-    return perfilAtual(conta.id);
+    return perfilAtual(account.id);
   }
 
   // ---- roles ------------------------------------------------------------
-  function exigir(perfil, chave) {
-    if (!perfil || !(perfil.dono || pode(perfil.permissoes, chave)))
+  function exigir(perfil, key) {
+    if (!perfil || !(perfil.dono || pode(perfil.permissoes, key)))
       throw new ErroDeConta("Você não tem permissão para isso.", "permissao");
   }
 
-  function validarPermissoes(perfil, lista) {
-    if (!Array.isArray(lista))
+  function validarPermissoes(perfil, list) {
+    if (!Array.isArray(list))
       throw new ErroDeConta("Lista de permissões inválida.");
-    const limpas = [...new Set(lista.map(String))];
-    for (const chave of limpas) {
-      if (!CHAVES_DE_PERMISSAO.includes(chave))
-        throw new ErroDeConta(`Permissão desconhecida: ${chave}.`);
-      if (!perfil.dono && !pode(perfil.permissoes, chave))
+    const limpas = [...new Set(list.map(String))];
+    for (const key of limpas) {
+      if (!CHAVES_DE_PERMISSAO.includes(key))
+        throw new ErroDeConta(`Permissão desconhecida: ${key}.`);
+      if (!perfil.dono && !pode(perfil.permissoes, key))
         throw new ErroDeConta(
           "Você não pode conceder uma permissão que não tem.",
           "permissao",
@@ -737,10 +737,10 @@ export function criarServicoDeContas({
     return limpas;
   }
 
-  function podeGerenciarCargo(perfil, cargo) {
-    if (!perfil || !cargo) return false;
+  function podeGerenciarCargo(perfil, role) {
+    if (!perfil || !role) return false;
     if (perfil.dono) return true;
-    return posicaoDoPerfil(perfil) > Number(cargo.posicao);
+    return posicaoDoPerfil(perfil) > Number(role.posicao);
   }
 
   async function listarCargos() {
@@ -757,13 +757,13 @@ export function criarServicoDeContas({
     if (existentes.length >= 50)
       throw new ErroDeConta("Este servidor já tem cargos demais.");
     const abaixo = existentes
-      .filter((cargo) => Number(cargo.posicao) < posicaoDoPerfil(perfil))
+      .filter((role) => Number(role.posicao) < posicaoDoPerfil(perfil))
       .sort((a, b) => Number(b.posicao) - Number(a.posicao));
     const referencia = abaixo[0]
       ? Number(abaixo[0].posicao)
       : posicaoDoPerfil(perfil);
     const posicao = Math.max(1, referencia - 1);
-    const cargo = {
+    const role = {
       id: ids(),
       nome: nomeLimpo,
       cor: corLimpa,
@@ -772,74 +772,74 @@ export function criarServicoDeContas({
       sistema: 0,
       criada_em: agora(),
     };
-    await repositorio.inserirCargo(cargo);
+    await repositorio.inserirCargo(role);
     invalidarPerfis();
-    return cargoPublico(cargo);
+    return cargoPublico(role);
   }
 
   async function editarCargo(perfil, { id, nome, cor, permissoes }) {
     exigir(perfil, "gerenciar_cargos");
-    const cargo = await repositorio.cargo(String(id ?? ""));
-    if (!cargo) throw new ErroDeConta("Cargo não encontrado.");
-    if (!podeGerenciarCargo(perfil, cargo))
+    const role = await repositorio.cargo(String(id ?? ""));
+    if (!role) throw new ErroDeConta("Cargo não encontrado.");
+    if (!podeGerenciarCargo(perfil, role))
       throw new ErroDeConta(
         "Você só pode editar cargos abaixo do seu.",
         "hierarquia",
       );
-    const valores = {};
+    const values = {};
     if (nome !== undefined) {
-      const limpo = limparNomeDeCargo(nome);
-      if (!limpo) throw new ErroDeConta("Dê um nome ao cargo.");
-      valores.nome = limpo;
+      const clean = limparNomeDeCargo(nome);
+      if (!clean) throw new ErroDeConta("Dê um nome ao cargo.");
+      values.nome = clean;
     }
     if (cor !== undefined) {
       if (!corValida(cor)) throw new ErroDeConta("Cor inválida.");
-      valores.cor = cor.toLowerCase();
+      values.cor = cor.toLowerCase();
     }
     if (permissoes !== undefined)
-      valores.permissoes = JSON.stringify(
+      values.permissoes = JSON.stringify(
         validarPermissoes(perfil, permissoes),
       );
-    if (Object.keys(valores).length === 0) return cargoPublico(cargo);
-    await repositorio.atualizarCargo(cargo.id, valores);
+    if (Object.keys(values).length === 0) return cargoPublico(role);
+    await repositorio.atualizarCargo(role.id, values);
     invalidarPerfis();
-    const atualizado = await repositorio.cargo(cargo.id);
-    return cargoPublico(atualizado);
+    const updated = await repositorio.cargo(role.id);
+    return cargoPublico(updated);
   }
 
   async function removerCargo(perfil, id) {
     exigir(perfil, "gerenciar_cargos");
-    const cargo = await repositorio.cargo(String(id ?? ""));
-    if (!cargo) throw new ErroDeConta("Cargo não encontrado.");
-    if (cargo.sistema)
+    const role = await repositorio.cargo(String(id ?? ""));
+    if (!role) throw new ErroDeConta("Cargo não encontrado.");
+    if (role.sistema)
       throw new ErroDeConta(
         "Os cargos iniciais não podem ser apagados; edite-os.",
       );
-    if (!podeGerenciarCargo(perfil, cargo))
+    if (!podeGerenciarCargo(perfil, role))
       throw new ErroDeConta(
         "Você só pode apagar cargos abaixo do seu.",
         "hierarquia",
       );
-    const afetados = (await repositorio.contasDoCargo(cargo.id)).map(
+    const afetados = (await repositorio.contasDoCargo(role.id)).map(
       (linha) => linha.conta_id,
     );
-    await repositorio.removerVinculosDoCargo(cargo.id);
-    await repositorio.removerCargo(cargo.id);
+    await repositorio.removerVinculosDoCargo(role.id);
+    await repositorio.removerCargo(role.id);
     invalidarPerfis();
-    return { id: cargo.id, afetados };
+    return { id: role.id, afetados };
   }
 
   async function reordenarCargos(perfil, ids) {
     exigir(perfil, "gerenciar_cargos");
     if (!Array.isArray(ids) || ids.length === 0)
       throw new ErroDeConta("Ordem inválida.");
-    const lista = [...new Set(ids.map(String))];
-    const cargos = await repositorio.listarCargos();
-    const porId = new Map(cargos.map((cargo) => [cargo.id, cargo]));
-    for (const id of lista) {
-      const cargo = porId.get(id);
-      if (!cargo) throw new ErroDeConta("Cargo não encontrado.");
-      if (!podeGerenciarCargo(perfil, cargo))
+    const list = [...new Set(ids.map(String))];
+    const roles = await repositorio.listarCargos();
+    const porId = new Map(roles.map((role) => [role.id, role]));
+    for (const id of list) {
+      const role = porId.get(id);
+      if (!role) throw new ErroDeConta("Cargo não encontrado.");
+      if (!podeGerenciarCargo(perfil, role))
         throw new ErroDeConta(
           "Você só pode reordenar cargos abaixo do seu.",
           "hierarquia",
@@ -848,7 +848,7 @@ export function criarServicoDeContas({
     const base = perfil.dono
       ? 900
       : Math.max(1, posicaoDoPerfil(perfil) - 1);
-    const posicoes = lista.map((id, indice) => ({
+    const posicoes = list.map((id, indice) => ({
       id,
       posicao: base - indice * 10,
     }));
@@ -861,13 +861,13 @@ export function criarServicoDeContas({
 
 
   // ---- members -----------------------------------------------------------
-  function membroPublico(conta, cargos = []) {
+  function membroPublico(account, cargos = []) {
     return {
-      contaId: conta.id,
-      usuario: conta.usuario,
-      exibicao: exibicaoDe(conta),
-      email: conta.email ?? null,
-      dono: Boolean(conta.dono_em),
+      contaId: account.id,
+      usuario: account.usuario,
+      exibicao: exibicaoDe(account),
+      email: account.email ?? null,
+      dono: Boolean(account.dono_em),
       cargos: cargos
         .map(cargoPublico)
         .filter(Boolean)
@@ -876,10 +876,10 @@ export function criarServicoDeContas({
   }
 
   async function membroDe(contaId) {
-    const conta = await repositorio.porId(contaId);
-    if (!conta) return null;
-    const cargos = await repositorio.cargosDaConta(conta.id);
-    return membroPublico(conta, cargos);
+    const account = await repositorio.porId(contaId);
+    if (!account) return null;
+    const roles = await repositorio.cargosDaConta(account.id);
+    return membroPublico(account, roles);
   }
 
   async function listarMembros(perfil) {
@@ -896,23 +896,23 @@ export function criarServicoDeContas({
       repositorio.vinculos(),
       repositorio.listarCargos(),
     ]);
-    const cargoPorId = new Map(cargos.map((cargo) => [cargo.id, cargo]));
+    const cargoPorId = new Map(cargos.map((role) => [role.id, role]));
     const porConta = new Map();
     for (const vinculo of vinculos) {
-      const cargo = cargoPorId.get(vinculo.cargo_id);
-      if (!cargo) continue;
-      const lista = porConta.get(vinculo.conta_id) ?? [];
-      lista.push(cargo);
-      porConta.set(vinculo.conta_id, lista);
+      const role = cargoPorId.get(vinculo.cargo_id);
+      if (!role) continue;
+      const list = porConta.get(vinculo.conta_id) ?? [];
+      list.push(role);
+      porConta.set(vinculo.conta_id, list);
     }
-    const membros = contas.map((conta) =>
-      membroPublico(conta, porConta.get(conta.id) ?? []),
+    const members = contas.map((account) =>
+      membroPublico(account, porConta.get(account.id) ?? []),
     );
-    const posicaoDoMembro = (membro) =>
-      membro.dono
+    const posicaoDoMembro = (member) =>
+      member.dono
         ? Infinity
-        : Math.max(0, ...membro.cargos.map((cargo) => cargo.posicao));
-    return membros.sort(
+        : Math.max(0, ...member.cargos.map((role) => role.posicao));
+    return members.sort(
       (a, b) =>
         posicaoDoMembro(b) - posicaoDoMembro(a) ||
         a.usuario.localeCompare(b.usuario, "pt-BR"),
@@ -935,41 +935,41 @@ export function criarServicoDeContas({
       repositorio.listarCargos(),
       repositorio.vinculos(),
     ]);
-    const cargoPorId = new Map(cargos.map((cargo) => [cargo.id, cargo]));
+    const cargoPorId = new Map(cargos.map((role) => [role.id, role]));
     const porConta = new Map();
     for (const vinculo of vinculos) {
-      const cargo = cargoPublico(cargoPorId.get(vinculo.cargo_id));
-      if (!cargo) continue;
+      const role = cargoPublico(cargoPorId.get(vinculo.cargo_id));
+      if (!role) continue;
       porConta.set(vinculo.conta_id, [
         ...(porConta.get(vinculo.conta_id) ?? []),
-        cargo,
+        role,
       ]);
     }
     return contas
-      .map((conta) => {
-        const meus = (porConta.get(conta.id) ?? []).sort(
+      .map((account) => {
+        const meus = (porConta.get(account.id) ?? []).sort(
           (a, b) => Number(b.posicao) - Number(a.posicao),
         );
-        const dono = Boolean(conta.dono_em);
+        const owner = Boolean(account.dono_em);
         const perfil = {
-          id: conta.id,
-          usuario: conta.usuario,
-          exibicao: exibicaoDe(conta),
+          id: account.id,
+          usuario: account.usuario,
+          exibicao: exibicaoDe(account),
           email: null,
-          dono,
+          dono: owner,
           convidado: false,
           cargos: meus,
-          permissoes: dono
+          permissoes: owner
             ? [...CHAVES_DE_PERMISSAO]
-            : expandirPermissoes(meus.flatMap((cargo) => cargo.permissoes)),
-          tv: Number(conta.tv) || 0,
+            : expandirPermissoes(meus.flatMap((role) => role.permissoes)),
+          tv: Number(account.tv) || 0,
         };
         guardarPerfil(perfil);
         return {
-          contaId: conta.id,
-          usuario: conta.usuario,
+          contaId: account.id,
+          usuario: account.usuario,
           exibicao: perfil.exibicao,
-          dono,
+          dono: owner,
           cargo: cargoPrincipal(perfil),
           perfil,
         };
@@ -978,31 +978,31 @@ export function criarServicoDeContas({
   }
 
   async function membrosPublicos() {
-    const contas = await repositorio.listarContas();
-    return contas
-      .map((conta) => ({
-        contaId: conta.id,
-        usuario: conta.usuario,
-        exibicao: exibicaoDe(conta),
-        dono: Boolean(conta.dono_em),
+    const accounts = await repositorio.listarContas();
+    return accounts
+      .map((account) => ({
+        contaId: account.id,
+        usuario: account.usuario,
+        exibicao: exibicaoDe(account),
+        dono: Boolean(account.dono_em),
       }))
       .sort((a, b) => a.usuario.localeCompare(b.usuario, "pt-BR"));
   }
 
   async function atribuirCargo(perfil, contaId, cargoId) {
     exigir(perfil, "gerenciar_membros");
-    const conta = await repositorio.porId(String(contaId ?? ""));
-    if (!conta) throw new ErroDeConta("Membro não encontrado.");
-    if (conta.dono_em)
+    const account = await repositorio.porId(String(contaId ?? ""));
+    if (!account) throw new ErroDeConta("Membro não encontrado.");
+    if (account.dono_em)
       throw new ErroDeConta("O Dono não recebe cargos.", "hierarquia");
-    const cargo = await repositorio.cargo(String(cargoId ?? ""));
-    if (!cargo) throw new ErroDeConta("Cargo não encontrado.");
-    if (!podeGerenciarCargo(perfil, cargo))
+    const role = await repositorio.cargo(String(cargoId ?? ""));
+    if (!role) throw new ErroDeConta("Cargo não encontrado.");
+    if (!podeGerenciarCargo(perfil, role))
       throw new ErroDeConta(
         "Você só pode dar cargos abaixo do seu.",
         "hierarquia",
       );
-    const cargosDoAlvo = await repositorio.cargosDaConta(conta.id);
+    const cargosDoAlvo = await repositorio.cargosDaConta(account.id);
     const posicaoAlvo = Math.max(
       0,
       ...cargosDoAlvo.map((cargoDoAlvo) => Number(cargoDoAlvo.posicao)),
@@ -1012,25 +1012,25 @@ export function criarServicoDeContas({
         "Você não pode gerenciar alguém no seu nível ou acima.",
         "hierarquia",
       );
-    await repositorio.vincular(conta.id, cargo.id, agora());
+    await repositorio.vincular(account.id, role.id, agora());
     invalidarPerfis();
-    return membroDe(conta.id);
+    return membroDe(account.id);
   }
 
   async function retirarCargo(perfil, contaId, cargoId) {
     exigir(perfil, "gerenciar_membros");
-    const conta = await repositorio.porId(String(contaId ?? ""));
-    if (!conta) throw new ErroDeConta("Membro não encontrado.");
-    if (conta.dono_em)
+    const account = await repositorio.porId(String(contaId ?? ""));
+    if (!account) throw new ErroDeConta("Membro não encontrado.");
+    if (account.dono_em)
       throw new ErroDeConta("O Dono não perde cargos.", "hierarquia");
-    const cargo = await repositorio.cargo(String(cargoId ?? ""));
-    if (!cargo) throw new ErroDeConta("Cargo não encontrado.");
-    if (!podeGerenciarCargo(perfil, cargo))
+    const role = await repositorio.cargo(String(cargoId ?? ""));
+    if (!role) throw new ErroDeConta("Cargo não encontrado.");
+    if (!podeGerenciarCargo(perfil, role))
       throw new ErroDeConta(
         "Você só pode tirar cargos abaixo do seu.",
         "hierarquia",
       );
-    const cargosDoAlvo = await repositorio.cargosDaConta(conta.id);
+    const cargosDoAlvo = await repositorio.cargosDaConta(account.id);
     const posicaoAlvo = Math.max(
       0,
       ...cargosDoAlvo.map((cargoDoAlvo) => Number(cargoDoAlvo.posicao)),
@@ -1040,9 +1040,9 @@ export function criarServicoDeContas({
         "Você não pode gerenciar alguém no seu nível ou acima.",
         "hierarquia",
       );
-    await repositorio.desvincular(conta.id, cargo.id);
+    await repositorio.desvincular(account.id, role.id);
     invalidarPerfis();
-    return membroDe(conta.id);
+    return membroDe(account.id);
   }
 
   return {

@@ -154,12 +154,12 @@ export class GerenciadorDePares {
     const existente = this.pares.get(id);
     if (existente) return existente;
 
-    const conexao = new RTCPeerConnection({
+    const connection = new RTCPeerConnection({
       iceServers: this.opcoes.iceServers(),
     });
     const par: Par = {
       id,
-      conexao,
+      conexao: connection,
       fluxoRemoto: new MediaStream(),
       candidatosPendentes: [],
       ofertante,
@@ -168,7 +168,7 @@ export class GerenciadorDePares {
     };
     this.pares.set(id, par);
 
-    conexao.onicecandidate = ({ candidate }) => {
+    connection.onicecandidate = ({ candidate }) => {
       if (candidate)
         this.opcoes.enviarSinal(id, {
           type: "candidate",
@@ -176,38 +176,38 @@ export class GerenciadorDePares {
         });
     };
 
-    conexao.onconnectionstatechange = () => {
-      const estado = conexao.connectionState;
-      this.opcoes.aoMudarEstado(id, estado);
+    connection.onconnectionstatechange = () => {
+      const state = connection.connectionState;
+      this.opcoes.aoMudarEstado(id, state);
 
-      if (estado === "connected") {
+      if (state === "connected") {
         if (par.relogioDeQueda) clearTimeout(par.relogioDeQueda);
         par.avisouFalha = false;
         if (!this.opcoes.ehBot(id))
           void aplicarQualidadeDeEnvio(
-            conexao,
+            connection,
             this.opcoes.qualidade(),
-            this.canaisDe(conexao, "audio"),
+            this.canaisDe(connection, "audio"),
           );
         return;
       }
-      if (estado === "disconnected") {
+      if (state === "disconnected") {
         if (par.relogioDeQueda) clearTimeout(par.relogioDeQueda);
         par.relogioDeQueda = window.setTimeout(() => {
-          if (conexao.connectionState === "disconnected") this.reatar(par);
+          if (connection.connectionState === "disconnected") this.reatar(par);
         }, 6000);
         return;
       }
-      if (estado === "failed") this.reatar(par);
+      if (state === "failed") this.reatar(par);
     };
 
-    conexao.ontrack = ({ track, transceiver }) => {
+    connection.ontrack = ({ track, transceiver }) => {
       if (!par.fluxoRemoto.getTracks().some((item) => item.id === track.id))
         par.fluxoRemoto.addTrack(track);
 
       if (track.kind === "audio") {
         // The order of the m-lines is fixed: voice, then broadcast sound.
-        const canais = this.canaisDe(conexao, "audio");
+        const canais = this.canaisDe(connection, "audio");
         const tipo: TipoDeCanal =
           canais.indexOf(transceiver) === 1 ? "transmissao" : "voz";
         this.opcoes.aoReceberAudio(id, track, tipo);
@@ -246,36 +246,36 @@ export class GerenciadorDePares {
 
   async tratarSinal(de: string, sinal: SinalWebRTC): Promise<void> {
     const par = this.garantir(de, false);
-    const conexao = par.conexao;
+    const connection = par.conexao;
     try {
       if (sinal.type === "offer") {
-        if (conexao.signalingState !== "stable") {
+        if (connection.signalingState !== "stable") {
           const educado = String(this.opcoes.meuId()) < String(de);
           if (!educado) return;
-          await conexao.setLocalDescription({ type: "rollback" });
+          await connection.setLocalDescription({ type: "rollback" });
         }
-        await conexao.setRemoteDescription(sinal.description);
+        await connection.setRemoteDescription(sinal.description);
         await this.despejarCandidatos(par);
-        await this.anexarTracks(conexao, par.id);
-        const resposta = await conexao.createAnswer();
+        await this.anexarTracks(connection, par.id);
+        const resposta = await connection.createAnswer();
         resposta.sdp = resposta.sdp
           ? ajustarSdpDoAudio(resposta.sdp, this.opcoes.qualidade().audio)
           : resposta.sdp;
-        await conexao.setLocalDescription(resposta);
+        await connection.setLocalDescription(resposta);
         this.opcoes.enviarSinal(de, {
           type: "answer",
-          description: conexao.localDescription!,
+          description: connection.localDescription!,
         });
         return;
       }
       if (sinal.type === "answer") {
-        if (conexao.signalingState !== "have-local-offer") return;
-        await conexao.setRemoteDescription(sinal.description);
+        if (connection.signalingState !== "have-local-offer") return;
+        await connection.setRemoteDescription(sinal.description);
         await this.despejarCandidatos(par);
         return;
       }
-      if (conexao.remoteDescription)
-        await conexao.addIceCandidate(sinal.candidate);
+      if (connection.remoteDescription)
+        await connection.addIceCandidate(sinal.candidate);
       else par.candidatosPendentes.push(sinal.candidate);
     } catch (erro) {
       console.error(`Sinal ${sinal.type} de ${de} rejeitado:`, erro);
@@ -283,56 +283,56 @@ export class GerenciadorDePares {
   }
 
   private async ofertar(par: Par): Promise<void> {
-    const conexao = par.conexao;
-    this.garantirTransceivers(conexao, par.id);
-    await this.anexarTracks(conexao, par.id);
-    const oferta = await conexao.createOffer();
+    const connection = par.conexao;
+    this.garantirTransceivers(connection, par.id);
+    await this.anexarTracks(connection, par.id);
+    const oferta = await connection.createOffer();
     oferta.sdp = oferta.sdp
       ? ajustarSdpDoAudio(oferta.sdp, this.opcoes.qualidade().audio)
       : oferta.sdp;
-    await conexao.setLocalDescription(oferta);
+    await connection.setLocalDescription(oferta);
     this.opcoes.enviarSinal(par.id, {
       type: "offer",
-      description: conexao.localDescription!,
+      description: connection.localDescription!,
     });
   }
 
   /**
  * Fixed layout: audio 0 = microphone, audio 1 = system sound, video 0 = screen.
  */
-  private garantirTransceivers(conexao: RTCPeerConnection, peerId: string): void {
-    if (conexao.getTransceivers().length) return;
+  private garantirTransceivers(connection: RTCPeerConnection, peerId: string): void {
+    if (connection.getTransceivers().length) return;
     const direcao = direcaoDoPar(this.opcoes.ehBot(peerId));
-    conexao.addTransceiver("audio", { direction: direcao });
-    conexao.addTransceiver("audio", { direction: direcao });
-    conexao.addTransceiver("video", { direction: direcao });
+    connection.addTransceiver("audio", { direction: direcao });
+    connection.addTransceiver("audio", { direction: direcao });
+    connection.addTransceiver("video", { direction: direcao });
   }
 
   private canaisDe(
-    conexao: RTCPeerConnection,
+    connection: RTCPeerConnection,
     tipo: "audio" | "video",
   ): RTCRtpTransceiver[] {
-    const todos = conexao
+    const all = connection
       .getTransceivers()
       .filter(
         (item) =>
           (item.receiver.track?.kind ?? item.sender.track?.kind) === tipo,
       );
     // The associates (with mid) are those who are actually in the negotiation.
-    const associados = todos.filter((item) => item.mid !== null);
-    return associados.length ? associados : todos;
+    const associados = all.filter((item) => item.mid !== null);
+    return associados.length ? associados : all;
   }
 
-  private async anexarTracks(conexao: RTCPeerConnection, peerId: string): Promise<void> {
+  private async anexarTracks(connection: RTCPeerConnection, peerId: string): Promise<void> {
     const receberSomente = this.opcoes.ehBot(peerId);
     const { microfone, somDaTransmissao, tela } = this.opcoes.tracksLocais();
-    const audio = this.canaisDe(conexao, "audio");
-    const video = this.canaisDe(conexao, "video");
+    const audio = this.canaisDe(connection, "audio");
+    const video = this.canaisDe(connection, "video");
     await this.anexar(audio[0], microfone, receberSomente);
     await this.anexar(audio[1], somDaTransmissao, receberSomente);
     await this.anexar(video[0], tela, receberSomente);
     if (tela && !receberSomente)
-      await aplicarQualidadeDeEnvio(conexao, this.opcoes.qualidade(), audio);
+      await aplicarQualidadeDeEnvio(connection, this.opcoes.qualidade(), audio);
   }
 
   private async anexar(
@@ -354,7 +354,7 @@ export class GerenciadorDePares {
     for (const candidato of pendentes)
       await par.conexao
         .addIceCandidate(candidato)
-        .catch((erro) => console.warn("Candidato ICE descartado:", erro));
+        .catch((error) => console.warn("Candidato ICE descartado:", error));
   }
 
   private reatar(par: Par): void {

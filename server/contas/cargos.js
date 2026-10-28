@@ -48,25 +48,25 @@ export const CHAVES_DE_PERMISSAO = PERMISSOES.map((item) => item.chave);
 
 export function lerPermissoes(bruto) {
   try {
-    const lista = Array.isArray(bruto) ? bruto : JSON.parse(bruto ?? "[]");
-    if (!Array.isArray(lista)) return [];
-    return [...new Set(lista.filter((chave) => CHAVES_DE_PERMISSAO.includes(chave)))];
+    const list = Array.isArray(bruto) ? bruto : JSON.parse(bruto ?? "[]");
+    if (!Array.isArray(list)) return [];
+    return [...new Set(list.filter((key) => CHAVES_DE_PERMISSAO.includes(key)))];
   } catch {
     return [];
   }
 }
 
 /** `administrador` implica todas as outras, sem precisar gravar todas. */
-export function expandirPermissoes(permissoes) {
-  const lista = lerPermissoes(permissoes);
-  return lista.includes("administrador")
+export function expandirPermissoes(permissions) {
+  const list = lerPermissoes(permissions);
+  return list.includes("administrador")
     ? [...CHAVES_DE_PERMISSAO]
-    : lista;
+    : list;
 }
 
-export function pode(permissoes, chave) {
-  const lista = expandirPermissoes(permissoes);
-  return lista.includes(chave);
+export function pode(permissions, key) {
+  const list = expandirPermissoes(permissions);
+  return list.includes(key);
 }
 
 /** Posição efetiva de um perfil; o Dono fica acima de qualquer cargo. */
@@ -75,7 +75,7 @@ export function posicaoDoPerfil(perfil) {
   if (perfil.dono) return POSICAO_DO_DONO;
   return Math.max(
     0,
-    ...(perfil.cargos ?? []).map((cargo) => Number(cargo.posicao) || 0),
+    ...(perfil.cargos ?? []).map((role) => Number(role.posicao) || 0),
   );
 }
 
@@ -98,8 +98,8 @@ export function cargoPrincipal(perfil) {
   const ordenados = [...(perfil.cargos ?? [])].sort(
     (a, b) => Number(b.posicao) - Number(a.posicao),
   );
-  const primeiro = ordenados[0];
-  return primeiro ? { nome: primeiro.nome, cor: primeiro.cor } : null;
+  const first = ordenados[0];
+  return first ? { nome: first.nome, cor: first.cor } : null;
 }
 
 /** Nome de cargo aceitável: sem controles, 1–32 caracteres. */

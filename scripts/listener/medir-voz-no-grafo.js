@@ -11,9 +11,9 @@
   const audio = document.querySelector(".chat-audio");
   const ctx = playback.context; await ctx.resume();
   const an = ctx.createAnalyser(); an.fftSize = 2048; playback.master.connect(an);
-  const onda = new Float32Array(an.fftSize); let pico = 0; let erro = null;
-  audio.onerror = () => (erro = String(audio.error?.code));
-  await audio.play().catch((e) => (erro = e.message));
+  const onda = new Float32Array(an.fftSize); let pico = 0; let error = null;
+  audio.onerror = () => (error = String(audio.error?.code));
+  await audio.play().catch((e) => (error = e.message));
   for (let i = 0; i < 40; i++) { await wait(50); an.getFloatTimeDomainData(onda); for (const v of onda) pico = Math.max(pico, Math.abs(v)); }
-  return { player: true, tocou: audio.currentTime > 0.5, picoNoGrafo: Number(pico.toFixed(3)), erro };
+  return { player: true, tocou: audio.currentTime > 0.5, picoNoGrafo: Number(pico.toFixed(3)), erro: error };
 })();

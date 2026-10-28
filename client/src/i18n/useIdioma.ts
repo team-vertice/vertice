@@ -11,18 +11,18 @@ import { IDIOMA_PADRAO, normalizarIdioma, type Idioma } from "./idiomas";
  */
 export function useIdioma() {
   const { i18n } = useTranslation();
-  const idioma = normalizarIdioma(i18n.resolvedLanguage) ?? IDIOMA_PADRAO;
+  const language = normalizarIdioma(i18n.resolvedLanguage) ?? IDIOMA_PADRAO;
 
   const mudarIdioma = useCallback(
-    async (novo: Idioma) => {
-      await i18n.changeLanguage(novo);
-      localStorage.setItem(ARMAZENAMENTO.idioma, novo);
+    async (newItem: Idioma) => {
+      await i18n.changeLanguage(newItem);
+      localStorage.setItem(ARMAZENAMENTO.idioma, newItem);
       // Guest does not have an account: the choice remains only on this device.
       const { modo, perfil } = useChamada.getState();
-      if (modo === "servidor" && perfil?.id) definirIdiomaDaConta(novo);
+      if (modo === "servidor" && perfil?.id) definirIdiomaDaConta(newItem);
     },
     [i18n],
   );
 
-  return { idioma, mudarIdioma };
+  return { idioma: language, mudarIdioma };
 }

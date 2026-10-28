@@ -96,7 +96,7 @@ app.on("exit", () => {
   console.log("\n" + JSON.stringify(result, null, 2));
   const modoExclusivo = result?.modoExclusivo;
   // Silêncio absoluto vira null no JSON (-Infinity): trate como -Infinity.
-  const dB = (valor) => (valor === null || valor === undefined ? -Infinity : valor);
+  const dB = (value) => (value === null || value === undefined ? -Infinity : value);
   const tocando = result?.comOAppTocando || {};
   const silencio = result?.comOAppEmSilencio || {};
   // Quem assiste não pode sentir a conversa mexendo no volume do que está
@@ -129,15 +129,15 @@ app.on("exit", () => {
           : [["o portão fechou durante a reprodução local",
               Number(result?.ganhoComOAppTocando) < 0.05]]),
       ];
-  let falhas = 0;
+  let failures = 0;
   for (const [nome, passou] of checagens) {
     console.log(`${passou ? "  ok  " : " FALHA"} ${nome}`);
-    if (!passou) falhas += 1;
+    if (!passou) failures += 1;
   }
   console.log(
     `\nmodo: ${modoExclusivo ? "exclusão na origem" : process.platform === "win32" ? "mix-minus (fallback do Windows)" : "portão (fallback Linux)"}`,
   );
-  const ok = falhas === 0;
+  const ok = failures === 0;
   console.log(
     ok
       ? "OK: o áudio da própria chamada não vai junto com a transmissão."

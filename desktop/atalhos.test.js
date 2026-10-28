@@ -4,7 +4,7 @@ import { atalhoGlobalValido } from "./atalhos.js";
 
 describe("atalhos globais do Electron", () => {
   it("aceita qualquer número de modificadores, inclusive Ctrl+Shift+S", () => {
-    for (const atalho of [
+    for (const shortcut of [
       "M",
       "Ctrl+S",
       "Ctrl+Shift+S",
@@ -14,12 +14,12 @@ describe("atalhos globais do Electron", () => {
       "Ctrl+Shift+Space",
       "Ctrl+Shift+num5",
     ])
-      assert.equal(atalhoGlobalValido(atalho), true, atalho);
+      assert.equal(atalhoGlobalValido(shortcut), true, shortcut);
   });
 
   it("recusa só combinação incompleta, duplicada ou tecla desconhecida", () => {
-    for (const atalho of ["", "Ctrl+", "Ctrl+Ctrl+S", "Ctrl+Shift+Desconhecida"])
-      assert.equal(atalhoGlobalValido(atalho), false, atalho);
+    for (const shortcut of ["", "Ctrl+", "Ctrl+Ctrl+S", "Ctrl+Shift+Desconhecida"])
+      assert.equal(atalhoGlobalValido(shortcut), false, shortcut);
   });
 });
 

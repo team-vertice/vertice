@@ -10,7 +10,7 @@ import { PAGINA } from "./pagina.js";
 import { idiomaDaInstancia } from "../config/idioma.js";
 
 const HOSTS_LOCAIS = new Set(["localhost", "127.0.0.1", "::1"]);
-const resumo = (texto) => createHash("sha256").update(String(texto)).digest();
+const resumo = (text) => createHash("sha256").update(String(text)).digest();
 const igual = (a, b) => timingSafeEqual(resumo(a), resumo(b));
 
 function nomeDoHost(cabecalho) {
@@ -19,9 +19,9 @@ function nomeDoHost(cabecalho) {
   return host.startsWith("[") ? host.slice(1, host.indexOf("]")) : host.replace(/:\d+$/, "");
 }
 
-const json = (resposta, status, corpo) => {
+const json = (resposta, status, body) => {
   resposta.writeHead(status, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
-  resposta.end(JSON.stringify(corpo));
+  resposta.end(JSON.stringify(body));
 };
 
 /**
@@ -47,7 +47,7 @@ export function criarAdmin({
   const hosts = new Set([...HOSTS_LOCAIS, ...hostsPermitidos.map((h) => h.toLowerCase())]);
   const conexoes = new Set();
   const atenderBots = criarRotasDeBots({ bots, salas });
-  let servidor = null;
+  let server = null;
 
   const ipDe = (pedido) => pedido.socket.remoteAddress ?? "?";
   const autenticado = (pedido) => {
@@ -65,19 +65,19 @@ export function criarAdmin({
   function aoVivo(pedido, resposta) {
     resposta.writeHead(200, { "Content-Type": "text/event-stream", "Cache-Control": "no-store", Connection: "keep-alive" });
     resposta.write("retry: 2000\n\n");
-    const parar = registro.assinar((evento) => resposta.write(`data: ${JSON.stringify(evento)}\n\n`));
+    const stop = registro.assinar((event) => resposta.write(`data: ${JSON.stringify(event)}\n\n`));
     // Proxies cut silent connection: a comment every 20 s keeps it open.
     const batida = setInterval(() => resposta.write(": batida\n\n"), 20_000);
     const fim = () => {
       clearInterval(batida);
-      parar();
+      stop();
     };
     pedido.on("close", fim);
     resposta.on("close", fim);
   }
 
   async function enviar(pedido, resposta, url) {
-    const dados = {
+    const data = {
       sistema: url.searchParams.get("sistema"),
       rotulo: url.searchParams.get("rotulo"),
       versao: url.searchParams.get("versao"),
@@ -86,19 +86,19 @@ export function criarAdmin({
       tamanhoDeclarado: Number(pedido.headers["content-length"]) || undefined,
     };
     try {
-      const entrada = await instaladores.salvar(pedido, dados);
-      registro.info("admin", `instalador enviado: ${entrada.rotulo} ${entrada.versao} (${entrada.nome})`, {
-        id: entrada.id,
-        tamanho: entrada.tamanho,
-        sha256: entrada.sha256,
+      const input = await instaladores.salvar(pedido, data);
+      registro.info("admin", `instalador enviado: ${input.rotulo} ${input.versao} (${input.nome})`, {
+        id: input.id,
+        tamanho: input.tamanho,
+        sha256: input.sha256,
       });
-      json(resposta, 201, { instalador: entrada });
+      json(resposta, 201, { instalador: input });
     } catch (erro) {
-      const grande = erro.codigo === "grande-demais";
-      registro.aviso("admin", `envio de instalador recusado: ${erro.message}`, { nome: dados.nome, sistema: dados.sistema });
-      if (!grande && erro.codigo !== "invalido") throw erro;
+      const large = erro.codigo === "grande-demais";
+      registro.aviso("admin", `envio de instalador recusado: ${erro.message}`, { nome: data.nome, sistema: data.sistema });
+      if (!large && erro.codigo !== "invalido") throw erro;
       resposta.setHeader("Connection", "close");
-      json(resposta, grande ? 413 : 400, { erro: erro.message });
+      json(resposta, large ? 413 : 400, { erro: erro.message });
     }
   }
 
@@ -141,12 +141,12 @@ export function criarAdmin({
     if (pedido.method === "GET" && pathname === "/api/instaladores")
       return json(resposta, 200, { instaladores: await instaladores.listar() });
     if (pedido.method === "POST" && pathname === "/api/instaladores") return enviar(pedido, resposta, url);
-    const apagar = pedido.method === "DELETE" && /^\/api\/instaladores\/([\w-]+)$/.exec(pathname);
-    if (apagar) {
-      const id = apagar[1];
-      const entrada = (await instaladores.listar()).find((i) => i.id === id);
+    const deleteMessage = pedido.method === "DELETE" && /^\/api\/instaladores\/([\w-]+)$/.exec(pathname);
+    if (deleteMessage) {
+      const id = deleteMessage[1];
+      const input = (await instaladores.listar()).find((i) => i.id === id);
       if (!(await instaladores.apagar(id))) return json(resposta, 404, { erro: "Instalador não encontrado." });
-      registro.info("admin", `instalador apagado: ${entrada?.rotulo} ${entrada?.versao} (${entrada?.nome})`, { id });
+      registro.info("admin", `instalador apagado: ${input?.rotulo} ${input?.versao} (${input?.nome})`, { id });
       resposta.writeHead(204);
       return resposta.end();
     }
@@ -158,31 +158,31 @@ export function criarAdmin({
  * Open the door. Default: only the machine itself (host 127.0.0.1).
  */
     abrir({ porta, host = "127.0.0.1" }) {
-      servidor = http.createServer((pedido, resposta) => {
-        atender(pedido, resposta).catch((erro) => {
-          registro.erro("admin", `erro no painel: ${erro.message}`);
+      server = http.createServer((pedido, resposta) => {
+        atender(pedido, resposta).catch((error) => {
+          registro.erro("admin", `erro no painel: ${error.message}`);
           if (!resposta.headersSent) json(resposta, 500, { erro: "Erro interno." });
           else resposta.end();
         });
       });
-      servidor.on("connection", (c) => {
+      server.on("connection", (c) => {
         conexoes.add(c);
         c.on("close", () => conexoes.delete(c));
       });
       return new Promise((resolver, rejeitar) => {
-        servidor.once("error", rejeitar);
-        servidor.listen(porta, host, () => {
-          const endereco = servidor.address();
-          registro.info("admin", `painel administrativo em http://${host}:${endereco.port}`);
-          resolver({ porta: endereco.port });
+        server.once("error", rejeitar);
+        server.listen(porta, host, () => {
+          const address = server.address();
+          registro.info("admin", `painel administrativo em http://${host}:${address.port}`);
+          resolver({ porta: address.port });
         });
       });
     },
     fechar() {
       return new Promise((pronto) => {
-        if (!servidor) return pronto();
+        if (!server) return pronto();
         for (const c of conexoes) c.destroy();
-        servidor.close(() => pronto());
+        server.close(() => pronto());
       });
     },
   };

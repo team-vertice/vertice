@@ -19,7 +19,7 @@ export function criarVerificadorGoogle({
   agora = Date.now,
 } = {}) {
   if (!clientId) return null;
-  const chaves = jwks ?? createRemoteJWKSet(JWKS_DO_GOOGLE);
+  const keys = jwks ?? createRemoteJWKSet(JWKS_DO_GOOGLE);
 
   /**
    * @param {string} credencial ID token devolvido pelo GIS
@@ -27,7 +27,7 @@ export function criarVerificadorGoogle({
    * @param {string} [opcoes.nonceEsperado]
    */
   return async function verificar(credencial, { nonceEsperado } = {}) {
-    const { payload } = await jwtVerify(String(credencial ?? ""), chaves, {
+    const { payload } = await jwtVerify(String(credencial ?? ""), keys, {
       issuer: ["https://accounts.google.com", "accounts.google.com"],
       audience: clientId,
       algorithms: ["RS256"],

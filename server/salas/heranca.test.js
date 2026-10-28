@@ -27,38 +27,38 @@ describe("herança das permissões do grupo", () => {
   });
 
   it("sem herança, valem só as exceções da sala", () => {
-    const sala = { code: "PATIO", permissoes: { "conta:c1": { conversar: "permitir" } } };
-    assert.deepEqual(permissoesEfetivas(sala, LAYOUT), {
+    const room = { code: "PATIO", permissoes: { "conta:c1": { conversar: "permitir" } } };
+    assert.deepEqual(permissoesEfetivas(room, LAYOUT), {
       "conta:c1": { conversar: "permitir" },
     });
   });
 
   it("com herança, o grupo entra por baixo", () => {
-    const sala = { code: "PATIO", herdaGrupo: true, permissoes: {} };
-    assert.deepEqual(permissoesEfetivas(sala, LAYOUT), {
+    const room = { code: "PATIO", herdaGrupo: true, permissoes: {} };
+    assert.deepEqual(permissoesEfetivas(room, LAYOUT), {
       "@all": { acessar: "negar", conversar: "negar" },
     });
   });
 
   it("a exceção da sala vence a do grupo, chave por chave", () => {
-    const sala = {
+    const room = {
       code: "PATIO",
       herdaGrupo: true,
       // The room grants access to @all, but says nothing about talking.
       permissoes: { "@all": { acessar: "permitir" } },
     };
-    assert.deepEqual(permissoesEfetivas(sala, LAYOUT), {
+    assert.deepEqual(permissoesEfetivas(room, LAYOUT), {
       "@all": { acessar: "permitir", conversar: "negar" },
     });
   });
 
   it("alvo que só a sala tem continua valendo, e vice-versa", () => {
-    const sala = {
+    const room = {
       code: "PATIO",
       herdaGrupo: true,
       permissoes: { "cargo:mod": { acessar: "permitir" } },
     };
-    const efetivas = permissoesEfetivas(sala, LAYOUT);
+    const efetivas = permissoesEfetivas(room, LAYOUT);
     assert.deepEqual(efetivas["cargo:mod"], { acessar: "permitir" });
     assert.deepEqual(efetivas["@all"], { acessar: "negar", conversar: "negar" });
   });
@@ -81,12 +81,12 @@ describe("herança das permissões do grupo", () => {
   });
 
   it("lixo no grupo e na sala não vira exceção", () => {
-    const sala = {
+    const room = {
       code: "PATIO",
       herdaGrupo: true,
       permissoes: { "@all": { acessar: "talvez" }, "alvo:torto": { acessar: "negar" } },
     };
-    assert.deepEqual(permissoesEfetivas(sala, {
+    assert.deepEqual(permissoesEfetivas(room, {
       grupos: [{ id: "g", nome: "G", salas: ["PATIO"], permissoes: { "@all": { nope: 1 } } }],
       soltas: [],
     }), {});

@@ -75,7 +75,7 @@ before(async () => {
   await ligar(humano, doHumano);
   // Aperto de mão antes de tudo: sem ele o servidor nem manda `session`.
   humano.send(JSON.stringify({ type: "cliente", protocolo: 1, versao: "teste" }));
-  const sessao = await esperar(doHumano, (m) => m.type === "session");
+  const session = await esperar(doHumano, (m) => m.type === "session");
   // Sem nome o servidor recusa entrar em sala: aqui é um visitante.
   humano.send(JSON.stringify({ type: "guest", name: "Convidado" }));
   await esperar(doHumano, (m) => m.type === "authenticated");
@@ -86,7 +86,7 @@ before(async () => {
   await ligar(gw, doBot);
   gw.send(JSON.stringify({ op: 2, d: { sessao: aberta.sessao, intents: ["MESSAGES"] } }));
   await esperar(doBot, (m) => m.t === "ready");
-  humano.id = sessao.id;
+  humano.id = session.id;
 });
 
 after(async () => {
@@ -110,13 +110,13 @@ describe("voz do bot", () => {
   });
 
   it("quem já estava na sala vê o bot entrar marcado como bot", async () => {
-    const aviso = await esperar(
+    const notice = await esperar(
       doHumano,
       (m) => m.type === "peer-joined" && m.peer?.name === "Locutor",
     );
-    assert.equal(aviso.peer.bot, true);
-    assert.equal(aviso.peer.id, `bot:${bot.id}`);
-    assert.equal(aviso.peer.muted, false, "o bot publica áudio: não entra mudo");
+    assert.equal(notice.peer.bot, true);
+    assert.equal(notice.peer.id, `bot:${bot.id}`);
+    assert.equal(notice.peer.muted, false, "o bot publica áudio: não entra mudo");
   });
 
   it("a sinalização vai e volta", async () => {
@@ -153,25 +153,25 @@ describe("voz do bot", () => {
         d: { tipo: "voice.signal", para: "ninguem", signal: { type: "offer" } },
       }),
     );
-    const erro = await esperar(doBot, (m) => m.t === "error");
-    assert.equal(erro.d.codigo, "voz");
+    const error = await esperar(doBot, (m) => m.t === "error");
+    assert.equal(error.d.codigo, "voz");
     gw.send(JSON.stringify({ op: 1, d: null }));
     assert.ok(await esperar(doBot, (m) => m.op === 11));
   });
 
   it("canal de voz fora do painel é recusado", async () => {
     gw.send(JSON.stringify({ op: 4, d: { tipo: "voz.entrar", code: "VARANDA" } }));
-    const erro = await esperar(doBot, (m) => m.t === "error" && m.d.codigo === "canal");
-    assert.match(erro.d.mensagem, /VARANDA/);
+    const error = await esperar(doBot, (m) => m.t === "error" && m.d.codigo === "canal");
+    assert.match(error.d.mensagem, /VARANDA/);
   });
 
   it("o bot aparece na lista de pessoas da sala, com o selo", async () => {
     humano.send(JSON.stringify({ type: "sala:pessoas", code: "PATIO" }));
-    const lista = await esperar(
+    const list = await esperar(
       doHumano,
       (m) => m.type === "sala:pessoas" && m.code === "PATIO",
     );
-    const locutor = lista.pessoas.find((p) => p.usuario === "locutor");
+    const locutor = list.pessoas.find((p) => p.usuario === "locutor");
     assert.ok(locutor, "o bot precisa aparecer na lista");
     assert.equal(locutor.bot, true);
     assert.equal(locutor.online, true);
@@ -182,11 +182,11 @@ describe("voz do bot", () => {
     const saiu = await esperar(doBot, (m) => m.t === "voice.left");
     assert.equal(saiu.d.code, "PATIO");
     assert.equal(saiu.d.motivo, "pedido");
-    const aviso = await esperar(
+    const notice = await esperar(
       doHumano,
       (m) => m.type === "peer-left" && m.id === `bot:${bot.id}`,
     );
-    assert.equal(aviso.id, `bot:${bot.id}`);
+    assert.equal(notice.id, `bot:${bot.id}`);
   });
 
   it("cair o gateway também libera a vaga", async () => {
@@ -197,11 +197,11 @@ describe("voz do bot", () => {
     );
     await esperar(doHumano, (m) => m.type === "peer-joined" && m.peer?.id === `bot:${bot.id}`);
     gw.close();
-    const aviso = await esperar(
+    const notice = await esperar(
       doHumano,
       (m) => m.type === "peer-left" && m.id === `bot:${bot.id}`,
       5000,
     );
-    assert.equal(aviso.id, `bot:${bot.id}`);
+    assert.equal(notice.id, `bot:${bot.id}`);
   });
 });

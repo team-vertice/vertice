@@ -8,8 +8,8 @@ const idioma = () => i18n.resolvedLanguage ?? i18n.language ?? "pt";
 /**
  * Initials for the avatar: first letter of each word, maximum two.
  */
-export function iniciais(nome: string): string {
-  return nome
+export function iniciais(name: string): string {
+  return name
     .split(" ")
     .map((palavra) => palavra[0] ?? "")
     .join("")
@@ -22,22 +22,22 @@ export function iniciais(nome: string): string {
  */
 export function formatarTamanho(bytes: number): string {
   const unidades = ["B", "KB", "MB", "GB"];
-  let valor = bytes;
+  let value = bytes;
   let indice = 0;
-  while (valor >= 1024 && indice < unidades.length - 1) {
-    valor /= 1024;
+  while (value >= 1024 && indice < unidades.length - 1) {
+    value /= 1024;
     indice += 1;
   }
-  const texto =
-    indice === 0 || valor >= 10
+  const text =
+    indice === 0 || value >= 10
       ? new Intl.NumberFormat(idioma(), {
           maximumFractionDigits: 0,
-        }).format(Math.round(valor))
+        }).format(Math.round(value))
       : new Intl.NumberFormat(idioma(), {
           minimumFractionDigits: 1,
           maximumFractionDigits: 1,
-        }).format(valor);
-  return `${texto} ${unidades[indice]}`;
+        }).format(value);
+  return `${text} ${unidades[indice]}`;
 }
 
 /**

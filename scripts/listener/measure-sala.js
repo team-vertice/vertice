@@ -12,13 +12,13 @@
 
     let visivelAntes = false;
     let apareceu = false;
-    const inicio = Date.now();
+    const start = Date.now();
     // Acompanha 32s: tempo de o anfitrião compartilhar, ficar, e trocar de sala.
-    while (Date.now() - inicio < 32000) {
+    while (Date.now() - start < 32000) {
       const visivel = Boolean(document.querySelector(".remote-media-card"));
       if (visivel !== visivelAntes) {
         out.transicoes.push(
-          `${Math.round((Date.now() - inicio) / 1000)}s:${visivel ? "apareceu" : "sumiu"}`,
+          `${Math.round((Date.now() - start) / 1000)}s:${visivel ? "apareceu" : "sumiu"}`,
         );
         visivelAntes = visivel;
         if (visivel) apareceu = true;

@@ -24,16 +24,16 @@ export function fft(re: Float64Array, im: Float64Array, inversa = false): void {
       [im[i], im[j]] = [im[j]!, im[i]!];
     }
   }
-  for (let tamanho = 2; tamanho <= n; tamanho <<= 1) {
-    const angulo = ((inversa ? 2 : -2) * Math.PI) / tamanho;
+  for (let size = 2; size <= n; size <<= 1) {
+    const angulo = ((inversa ? 2 : -2) * Math.PI) / size;
     const passoRe = Math.cos(angulo);
     const passoIm = Math.sin(angulo);
-    for (let inicio = 0; inicio < n; inicio += tamanho) {
+    for (let start = 0; start < n; start += size) {
       let wRe = 1;
       let wIm = 0;
-      for (let k = 0; k < tamanho / 2; k += 1) {
-        const a = inicio + k;
-        const b = a + tamanho / 2;
+      for (let k = 0; k < size / 2; k += 1) {
+        const a = start + k;
+        const b = a + size / 2;
         const tRe = re[b]! * wRe - im[b]! * wIm;
         const tIm = re[b]! * wIm + im[b]! * wRe;
         re[b] = re[a]! - tRe;
@@ -106,10 +106,10 @@ export function estimarCaminhoDoEco(
   let pico = -Infinity;
   let soma = 0;
   for (let d = 0; d < limite; d += 1) {
-    const valor = cRe[d]!;
-    soma += Math.abs(valor);
-    if (valor > pico) {
-      pico = valor;
+    const value = cRe[d]!;
+    soma += Math.abs(value);
+    if (value > pico) {
+      pico = value;
       atraso = d;
     }
   }

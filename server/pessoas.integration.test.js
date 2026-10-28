@@ -39,56 +39,56 @@ after(async () => {
 
 async function cliente() {
   const ws = new WebSocket(`ws://localhost:${servidor.port}`);
-  const recebidas = [];
-  ws.on("message", (bruto) => recebidas.push(JSON.parse(String(bruto))));
+  const received = [];
+  ws.on("message", (bruto) => received.push(JSON.parse(String(bruto))));
   abertos.push(ws);
   await new Promise((r) => ws.once("open", r));
-  const falar = (m) => ws.send(JSON.stringify(m));
+  const speak = (m) => ws.send(JSON.stringify(m));
   const esperar = async (teste, ms = 4000) => {
     const fim = Date.now() + ms;
     while (Date.now() < fim) {
-      const achada = [...recebidas].reverse().find(teste);
+      const achada = [...received].reverse().find(teste);
       if (achada) return achada;
       await new Promise((r) => setTimeout(r, 20));
     }
     throw new Error("não chegou a mensagem esperada");
   };
-  falar({ type: "cliente", protocolo: 1, versao: "teste" });
+  speak({ type: "cliente", protocolo: 1, versao: "teste" });
   await esperar((m) => m.type === "auth-config");
-  return { ws, falar, esperar, recebidas };
+  return { ws, falar: speak, esperar, recebidas: received };
 }
 
-async function registrar(nome) {
+async function registrar(name) {
   const c = await cliente();
-  c.falar({ type: "register", username: nome, password: SENHA });
+  c.falar({ type: "register", username: name, password: SENHA });
   await c.esperar((m) => m.type === "authenticated");
   return c;
 }
 
-async function visitante(nome) {
+async function visitante(name) {
   const c = await cliente();
-  c.falar({ type: "guest", name: nome });
+  c.falar({ type: "guest", name: name });
   await c.esperar((m) => m.type === "authenticated");
   return c;
 }
 
 describe("quem enxerga o canal", () => {
-  let dono;
+  let owner;
   let marina;
   let visita;
 
   before(async () => {
-    dono = await registrar("dono");
+    owner = await registrar("dono");
     marina = await registrar("marina");
     visita = await visitante("visita");
-    dono.falar({ type: "create-room", code: SALA, name: "Mural", kind: "texto" });
-    await dono.esperar((m) => m.type === "sala-aberta" && m.code === SALA);
+    owner.falar({ type: "create-room", code: SALA, name: "Mural", kind: "texto" });
+    await owner.esperar((m) => m.type === "sala-aberta" && m.code === SALA);
   });
 
   it("lista as contas com acesso e o visitante, todos online", async () => {
-    dono.falar({ type: "sala:pessoas", code: SALA });
-    const lista = await dono.esperar((m) => m.type === "sala:pessoas" && m.code === SALA);
-    const porNome = Object.fromEntries(lista.pessoas.map((p) => [p.usuario, p]));
+    owner.falar({ type: "sala:pessoas", code: SALA });
+    const list = await owner.esperar((m) => m.type === "sala:pessoas" && m.code === SALA);
+    const porNome = Object.fromEntries(list.pessoas.map((p) => [p.usuario, p]));
 
     assert.deepEqual(Object.keys(porNome).sort(), ["dono", "marina", "visita"]);
     assert.equal(porNome.dono.dono, true);
@@ -101,7 +101,7 @@ describe("quem enxerga o canal", () => {
   it("quem cai aparece offline sem precisar perguntar de novo", async () => {
     marina.ws.close();
     // O servidor avisa quem está com a lista aberta; nada de novo pedido.
-    const atualizada = await dono.esperar(
+    const atualizada = await owner.esperar(
       (m) =>
         m.type === "sala:pessoas" &&
         m.code === SALA &&
@@ -111,22 +111,22 @@ describe("quem enxerga o canal", () => {
   });
 
   it("@all fechando o acesso tira a sala da lista de quem não gerencia", async () => {
-    dono.falar({
+    owner.falar({
       type: "sala:permissao",
       code: SALA,
       alvo: "@all",
       chave: "acessar",
       valor: "negar",
     });
-    await dono.esperar(
+    await owner.esperar(
       (m) => m.type === "sala:permissoes" && m.code === SALA && m.permissoes?.["@all"]?.acessar === "negar",
     );
 
-    dono.falar({ type: "sala:pessoas", code: SALA });
-    const lista = await dono.esperar(
+    owner.falar({ type: "sala:pessoas", code: SALA });
+    const list = await owner.esperar(
       (m) => m.type === "sala:pessoas" && m.code === SALA && m.pessoas.length === 1,
     );
-    assert.equal(lista.pessoas[0].usuario, "dono");
+    assert.equal(list.pessoas[0].usuario, "dono");
 
     // O visitante perdeu o acesso: nem a lista ele pode pedir.
     visita.falar({ type: "sala:pessoas", code: SALA });

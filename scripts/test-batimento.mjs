@@ -40,20 +40,20 @@ const espera = (ms) => new Promise((r) => setTimeout(r, ms));
 
 function cliente(responde) {
   const socket = new WebSocket(`ws://localhost:${porta}`);
-  const estado = { pings: 0, fechado: false, aberto: false };
+  const state = { pings: 0, fechado: false, aberto: false };
   socket.on("open", () => {
-    estado.aberto = true;
+    state.aberto = true;
     // Aperto de mão: sem ele o servidor recusa a conexão.
     socket.send(JSON.stringify({ type: "cliente", protocolo: 1, versao: "teste" }));
   });
-  socket.on("close", () => (estado.fechado = true));
+  socket.on("close", () => (state.fechado = true));
   socket.on("message", (raw) => {
-    const mensagem = JSON.parse(raw.toString());
-    if (mensagem.type !== "ping") return;
-    estado.pings += 1;
+    const message = JSON.parse(raw.toString());
+    if (message.type !== "ping") return;
+    state.pings += 1;
     if (responde) socket.send(JSON.stringify({ type: "pong" }));
   });
-  return { socket, estado };
+  return { socket, estado: state };
 }
 
 const vivo = cliente(true);

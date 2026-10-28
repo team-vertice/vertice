@@ -10,18 +10,18 @@ import { useTransmissao } from "@/stores/transmissao";
  * it just translates.
  */
 export function useClassesDoCorpo(): void {
-  const naSala = useChamada((estado) => Boolean(estado.sala));
-  const modo = useTransmissao((estado) => estado.modo);
+  const naSala = useChamada((state) => Boolean(state.sala));
+  const modo = useTransmissao((state) => state.modo);
   // The local preview counts as on-stage video: it is what appears when you
   // shares and no one else is transmitting.
-  const transmissoes = useTransmissao((estado) => estado.transmissoes.length);
-  const compartilhando = useTransmissao((estado) => estado.compartilhando);
-  const temTransmissao = transmissoes > 0 || compartilhando;
+  const transmissoes = useTransmissao((state) => state.transmissoes.length);
+  const sharing = useTransmissao((state) => state.compartilhando);
+  const temTransmissao = transmissoes > 0 || sharing;
   // Highlighted, the chat is in another window: here there is no drawer to push the
   // room. Outside of a call it also pushes — reading a room's chat shows the
   // room in the center, and the drawer cannot cover what is being read.
-  const chatAberto = useChat((estado) => estado.aberto && !estado.destacado);
-  const ladoDoChat = useChat((estado) => estado.lado);
+  const chatAberto = useChat((state) => state.aberto && !state.destacado);
+  const ladoDoChat = useChat((state) => state.lado);
 
   useEffect(() => {
     document.body.classList.toggle("in-room", naSala);

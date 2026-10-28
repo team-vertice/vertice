@@ -97,7 +97,7 @@ export function expor(): void {
  * Map with the old names (connection/remoteStream) that the routes read.
  */
     get peers() {
-      const nomes = useChamada.getState().participantes;
+      const names = useChamada.getState().participantes;
       return new Map(
         internos()
           .pares.listar()
@@ -105,7 +105,7 @@ export function expor(): void {
             par.id,
             {
               id: par.id,
-              name: nomes.find((pessoa) => pessoa.id === par.id)?.nome ?? null,
+              name: names.find((person) => person.id === par.id)?.nome ?? null,
               connection: par.conexao,
               remoteStream: par.fluxoRemoto,
               // Channels negotiated with this person: this is what it says if the channel
@@ -137,8 +137,8 @@ export function expor(): void {
 
   alvo.duck = {
     get gain() {
-      const valor = ganhoDoPortao();
-      return valor === null ? null : { gain: { value: valor } };
+      const value = ganhoDoPortao();
+      return value === null ? null : { gain: { value: value } };
     },
   };
 
@@ -151,8 +151,8 @@ export function expor(): void {
   // Actions that the script needs to trigger without going through a click — touching a
   // isolated warning, for example, that in real life comes from a room event.
   alvo.avisos = {
-    tocar: (evento: AvisoSonoro) =>
-      tocarAviso(evento, useAudio.getState().avisosSonoros),
+    tocar: (event: AvisoSonoro) =>
+      tocarAviso(event, useAudio.getState().avisosSonoros),
     decodificados: () => cacheDeSons(),
     definirAtivos: (ativo: boolean) =>
       useAudio.getState().definirAvisosSonoros(ativo),
@@ -184,13 +184,13 @@ export function expor(): void {
       await contexto.resume();
       const oscilador = contexto.createOscillator();
       const ganho = contexto.createGain();
-      const destino = contexto.createMediaStreamDestination();
+      const destination = contexto.createMediaStreamDestination();
       oscilador.frequency.value = hz;
       ganho.gain.value = volume;
-      oscilador.connect(ganho).connect(destino);
+      oscilador.connect(ganho).connect(destination);
       ganhoDoTom = ganho;
       oscilador.start();
-      definirCapturaDeMicrofone(async () => destino.stream);
+      definirCapturaDeMicrofone(async () => destination.stream);
       if (!useAudio.getState().mudo) await alternarMicrofone();
       await alternarMicrofone();
       return { tocando: !useAudio.getState().mudo };
@@ -206,15 +206,15 @@ export function expor(): void {
       await contexto.resume();
       const oscilador = contexto.createOscillator();
       const ganho = contexto.createGain();
-      const destino = contexto.createMediaStreamDestination();
+      const destination = contexto.createMediaStreamDestination();
       oscilador.frequency.value = hz;
       ganho.gain.value = volume;
-      oscilador.connect(ganho).connect(destino);
+      oscilador.connect(ganho).connect(destination);
       // Publishing twice would pile tones; the script may call again.
       osciladorDoSistema?.stop();
       oscilador.start();
       osciladorDoSistema = oscilador;
-      await publicarSomDaTransmissaoParaTeste(destino.stream);
+      await publicarSomDaTransmissaoParaTeste(destination.stream);
       return { transmitindo: true };
     },
   };
@@ -236,12 +236,12 @@ function elemento(testId: string): HTMLElement | null {
   return document.querySelector<HTMLElement>(`[data-testid="${testId}"]`);
 }
 
-function disparar(alvo: HTMLInputElement | HTMLSelectElement, valor: string): void {
+function disparar(alvo: HTMLInputElement | HTMLSelectElement, value: string): void {
   // React stores the previous value in the node; touching the property directly does not
   // warn. Writing by the prototype setter is the path it recognizes.
   const prototipo = Object.getPrototypeOf(alvo);
   const descritor = Object.getOwnPropertyDescriptor(prototipo, "value");
-  descritor?.set?.call(alvo, valor);
+  descritor?.set?.call(alvo, value);
   alvo.dispatchEvent(new Event("input", { bubbles: true }));
   alvo.dispatchEvent(new Event("change", { bubbles: true }));
 }
@@ -255,10 +255,10 @@ export const ui = {
     alvo?.click();
     return Boolean(alvo);
   },
-  definir(testId: string, valor: string | number) {
+  definir(testId: string, value: string | number) {
     const alvo = elemento(testId) as HTMLInputElement | HTMLSelectElement | null;
     if (!alvo) return false;
-    disparar(alvo, String(valor));
+    disparar(alvo, String(value));
     return true;
   },
   marcar(testId: string, ligado: boolean) {

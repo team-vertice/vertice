@@ -140,10 +140,10 @@ describe("BotoesDoBot", () => {
   });
 
   it("texto longo não é cortado no popup", () => {
-    const corpo = "linha de texto ".repeat(300); // ~4500 caracteres
+    const body = "linha de texto ".repeat(300); // ~4500 caracteres
     montar([
       {
-        texto: `[a1] ${corpo} fim`,
+        texto: `[a1] ${body} fim`,
         actions: { a1: { action: "pedir", actionText: "Pedir" } },
       },
     ]);

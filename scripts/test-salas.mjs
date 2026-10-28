@@ -10,16 +10,16 @@ const porta = process.env.PORT || "8290";
 const env = { ...process.env };
 delete env.ELECTRON_RUN_AS_NODE;
 
-const cliente = (nome, extra, roteiro) => {
+const cliente = (name, extra, roteiro) => {
   // Estado limpo: o dono guarda a senha da sessão, e sobra dela mascararia o
   // pedido de senha do visitante.
-  rmSync(`/tmp/vertice-salas-${nome}`, { recursive: true, force: true });
+  rmSync(`/tmp/vertice-salas-${name}`, { recursive: true, force: true });
   return spawn(
     process.execPath,
     [
       join(projectRoot, "scripts", "launch.mjs"),
       "--no-dev",
-      `--user-data-dir=/tmp/vertice-salas-${nome}`,
+      `--user-data-dir=/tmp/vertice-salas-${name}`,
     ],
     {
       cwd: projectRoot,
@@ -54,8 +54,8 @@ let saidaDono = "";
 dono.stdout.on("data", (c) => (saidaDono += c));
 dono.stderr.on("data", (c) => (saidaDono += c));
 
-const achar = (texto) =>
-  texto.split("\n").find((linha) => linha.includes("RESULTADO "));
+const achar = (text) =>
+  text.split("\n").find((linha) => linha.includes("RESULTADO "));
 
 // A porta pedida pode estar ocupada — o app então escolhe outra e anuncia qual.
 // Apontar o visitante para a porta suposta dava conexão recusada.

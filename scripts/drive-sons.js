@@ -27,9 +27,9 @@
   };
 
   const resultado = { silencioDeBase: await pico(400), avisos: {} };
-  for (const evento of ["entrou", "saiu", "microfone", "surdez", "tela"]) {
-    avisos.tocar(evento);
-    resultado.avisos[evento] = await pico(1200);
+  for (const event of ["entrou", "saiu", "microfone", "surdez", "tela"]) {
+    avisos.tocar(event);
+    resultado.avisos[event] = await pico(1200);
     await wait(400);
   }
   resultado.decodificados = [...avisos.decodificados().entries()].map(

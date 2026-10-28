@@ -44,23 +44,23 @@ function bordaMaisProxima(x: number, y: number): Extract<Soltura, { fora: false 
  * button cannot open the drawer.
  */
 export function useArrasteDoBotao(aoSoltar: (soltura: Soltura) => void) {
-  const inicio = useRef<{ x: number; y: number; dx: number; dy: number } | null>(null);
+  const start = useRef<{ x: number; y: number; dx: number; dy: number } | null>(null);
   const engolirClique = useRef(false);
   const [posicao, setPosicao] = useState<{ left: number; top: number } | null>(null);
 
-  function aoPressionar(evento: EventoDePonteiro<HTMLElement>) {
-    if (evento.button !== 0) return;
-    const caixa = evento.currentTarget.getBoundingClientRect();
-    inicio.current = {
-      x: evento.clientX,
-      y: evento.clientY,
-      dx: evento.clientX - caixa.left,
-      dy: evento.clientY - caixa.top,
+  function aoPressionar(event: EventoDePonteiro<HTMLElement>) {
+    if (event.button !== 0) return;
+    const caixa = event.currentTarget.getBoundingClientRect();
+    start.current = {
+      x: event.clientX,
+      y: event.clientY,
+      dx: event.clientX - caixa.left,
+      dy: event.clientY - caixa.top,
     };
     // Capturing keeps the drag alive even if the pointer escapes the button. THE
     // Chromium launches if the pointer is not already active; without capture, it still works.
     try {
-      evento.currentTarget.setPointerCapture?.(evento.pointerId);
+      event.currentTarget.setPointerCapture?.(event.pointerId);
     } catch {
       /*
  * pointer already loose
@@ -68,23 +68,23 @@ export function useArrasteDoBotao(aoSoltar: (soltura: Soltura) => void) {
     }
   }
 
-  function aoMover(evento: EventoDePonteiro<HTMLElement>) {
-    const comeco = inicio.current;
+  function aoMover(event: EventoDePonteiro<HTMLElement>) {
+    const comeco = start.current;
     if (!comeco) return;
-    const andou = Math.hypot(evento.clientX - comeco.x, evento.clientY - comeco.y);
+    const andou = Math.hypot(event.clientX - comeco.x, event.clientY - comeco.y);
     if (!posicao && andou < LIMIAR_DE_ARRASTO) return;
-    setPosicao({ left: evento.clientX - comeco.dx, top: evento.clientY - comeco.dy });
+    setPosicao({ left: event.clientX - comeco.dx, top: event.clientY - comeco.dy });
   }
 
-  function aoLevantar(evento: EventoDePonteiro<HTMLElement>) {
+  function aoLevantar(event: EventoDePonteiro<HTMLElement>) {
     const arrastou = posicao !== null;
-    inicio.current = null;
+    start.current = null;
     setPosicao(null);
     if (!arrastou) return;
     engolirClique.current = true;
-    const { clientX: x, clientY: y } = evento;
+    const { clientX: x, clientY: y } = event;
     const fora = x < 0 || y < 0 || x > window.innerWidth || y > window.innerHeight;
-    aoSoltar(fora ? { fora: true, telaX: evento.screenX, telaY: evento.screenY } : bordaMaisProxima(x, y));
+    aoSoltar(fora ? { fora: true, telaX: event.screenX, telaY: event.screenY } : bordaMaisProxima(x, y));
   }
 
   /**
@@ -108,7 +108,7 @@ export function useArrasteDoBotao(aoSoltar: (soltura: Soltura) => void) {
       onPointerMove: aoMover,
       onPointerUp: aoLevantar,
       onPointerCancel: () => {
-        inicio.current = null;
+        start.current = null;
         setPosicao(null);
       },
     },

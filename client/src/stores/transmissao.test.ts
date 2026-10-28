@@ -39,9 +39,9 @@ describe("store da transmissão", () => {
       audioExcluiProprio: true,
       modoDeAudio: "virtual-source",
     });
-    const estado = useTransmissao.getState();
-    expect(estado.saidaEscolhida).toBe("b");
-    expect(estado.comAudio).toBe(true);
-    expect(estado.fonteEscolhida).toBeNull();
+    const state = useTransmissao.getState();
+    expect(state.saidaEscolhida).toBe("b");
+    expect(state.comAudio).toBe(true);
+    expect(state.fonteEscolhida).toBeNull();
   });
 });

@@ -35,17 +35,17 @@ const item = (id: string, autor = "bia"): MensagemDoChat => ({
  * Fake channel: saves what the chat sent and lets the test "receive".
  */
 function canalFalso() {
-  let ouvinte: ((m: MensagemDoServidor) => void) | null = null;
-  const enviadas: MensagemDoCliente[] = [];
+  let listener: ((m: MensagemDoServidor) => void) | null = null;
+  const sent: MensagemDoCliente[] = [];
   return {
-    enviadas,
+    enviadas: sent,
     token: "tok" as string | null,
     aoReceber: (f: (m: MensagemDoServidor) => void) => {
-      ouvinte = f;
-      return () => (ouvinte = null);
+      listener = f;
+      return () => (listener = null);
     },
-    enviar: (m: MensagemDoCliente) => enviadas.push(m),
-    chegar: (m: MensagemDoServidor) => ouvinte?.(m),
+    enviar: (m: MensagemDoCliente) => sent.push(m),
+    chegar: (m: MensagemDoServidor) => listener?.(m),
   };
 }
 
@@ -100,10 +100,10 @@ describe("cliente do chat", () => {
       sala: { code: "MURAL", name: "Mural" },
       texto: "oi @ana",
     };
-    const antes = useChat.getState().mensagens.length;
+    const before = useChat.getState().mensagens.length;
     canal.chegar(mencao);
     expect(avisar.avisarMencao).toHaveBeenCalledWith(mencao);
-    expect(useChat.getState().mensagens).toHaveLength(antes);
+    expect(useChat.getState().mensagens).toHaveLength(before);
   });
 
   it("envia texto aparado e ignora vazio", () => {
@@ -219,11 +219,11 @@ describe("cliente do chat", () => {
         this.metodo = metodo;
         this.url = url;
       }
-      setRequestHeader(nome: string, valor: string) {
-        this.cabecalhos[nome] = valor;
+      setRequestHeader(name: string, value: string) {
+        this.cabecalhos[name] = value;
       }
-      send(corpo: unknown) {
-        this.corpo = corpo;
+      send(body: unknown) {
+        this.corpo = body;
       }
     }
     beforeEach(() => {
@@ -233,8 +233,8 @@ describe("cliente do chat", () => {
     afterEach(() => vi.unstubAllGlobals());
 
     it("sobe com o token da sessão e mostra o progresso", () => {
-      const arquivo = new Blob(["abc"], { type: "image/png" });
-      void enviarArquivo(arquivo, "foto 1.png");
+      const file = new Blob(["abc"], { type: "image/png" });
+      void enviarArquivo(file, "foto 1.png");
       const [pedido] = pedidos;
       expect(pedido?.url).toBe("http://srv:1/chat/arquivos");
       expect(pedido?.cabecalhos).toMatchObject({

@@ -60,34 +60,34 @@ async function tocarSom(id: string): Promise<void> {
   fonte.start();
 }
 
-export function ligarEfeitos(nova: Ligacao): () => void {
-  ligacao = nova;
-  const pedirLista = () => nova.canal.enviar({ type: "efeito:listar" });
-  const desligar = nova.canal.aoReceber((mensagem) => {
-    switch (mensagem.type) {
+export function ligarEfeitos(newItem: Ligacao): () => void {
+  ligacao = newItem;
+  const pedirLista = () => newItem.canal.enviar({ type: "efeito:listar" });
+  const desligar = newItem.canal.aoReceber((message) => {
+    switch (message.type) {
       // Once identified (or after returning from a fall), ask for the list.
       case "authenticated":
       case "retomado":
         pedirLista();
         return;
       case "efeito:lista":
-        useEfeitos.getState().definirLista(mensagem.efeitos);
+        useEfeitos.getState().definirLista(message.efeitos);
         return;
       case "efeito:novo":
-        useEfeitos.getState().adicionar(mensagem.efeito);
-        void carregar(mensagem.efeito.id); // already leaves it decoded for the first ring
+        useEfeitos.getState().adicionar(message.efeito);
+        void carregar(message.efeito.id); // already leaves it decoded for the first ring
         return;
       case "efeito:removido":
-        useEfeitos.getState().remover(mensagem.id);
-        buffers.delete(mensagem.id);
+        useEfeitos.getState().remover(message.id);
+        buffers.delete(message.id);
         return;
       case "efeito:tocou": {
         const { mostrar, esconder } = useEfeitos.getState();
-        mostrar(mensagem.from, { icone: mensagem.icone, texto: mensagem.texto });
-        const toque = useEfeitos.getState().tocando[mensagem.from]?.toque;
+        mostrar(message.from, { icone: message.icone, texto: message.texto });
+        const toque = useEfeitos.getState().tocando[message.from]?.toque;
         if (toque !== undefined)
-          window.setTimeout(() => esconder(mensagem.from, toque), TEMPO_DO_ICONE_MS);
-        void tocarSom(mensagem.id);
+          window.setTimeout(() => esconder(message.from, toque), TEMPO_DO_ICONE_MS);
+        void tocarSom(message.id);
         return;
       }
     }
@@ -96,7 +96,7 @@ export function ligarEfeitos(nova: Ligacao): () => void {
   if (useChamada.getState().autenticado) pedirLista();
   return () => {
     desligar();
-    if (ligacao === nova) ligacao = null;
+    if (ligacao === newItem) ligacao = null;
   };
 }
 
@@ -110,10 +110,10 @@ export const removerEfeito = (id: string): void =>
   ligacao?.canal.enviar({ type: "efeito:remover", id });
 
 function paraBase64(blob: Blob): Promise<string> {
-  return new Promise((ok, falha) => {
+  return new Promise((ok, failure) => {
     const leitor = new FileReader();
     leitor.onload = () => ok(String(leitor.result).split(",")[1] ?? "");
-    leitor.onerror = () => falha(leitor.error);
+    leitor.onerror = () => failure(leitor.error);
     leitor.readAsDataURL(blob);
   });
 }
@@ -123,8 +123,8 @@ function paraBase64(blob: Blob): Promise<string> {
  */
 export async function criarEfeito(
   audio: Blob,
-  texto: string,
-  icone: string,
+  text: string,
+  icon: string,
 ): Promise<string | null> {
   const atual = ligacao;
   if (!atual?.canal.token) return i18n.t("effects.errors.offline");
@@ -136,18 +136,18 @@ export async function criarEfeito(
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        texto,
-        icone,
+        texto: text,
+        icone: icon,
         // File without declared type: the decoder recognizes it by content.
         mime: audio.type.startsWith("audio/") ? audio.type : "audio/mpeg",
         audio: await paraBase64(audio),
       }),
     });
     if (resposta.ok) return null;
-    const erro = (await resposta.json().catch(() => ({}))).erro as
+    const error = (await resposta.json().catch(() => ({}))).erro as
       | string
       | undefined;
-    if (erro) return traduzirMensagemDoServidor(erro);
+    if (error) return traduzirMensagemDoServidor(error);
     // No body: The responder is not a server with the effects panel.
     if (resposta.status === 404 || resposta.status === 503)
       return i18n.t("effects.errors.unsupported");

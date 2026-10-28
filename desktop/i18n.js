@@ -5,8 +5,8 @@ const IDIOMAS = ["pt", "en", "es"];
 const CONJUNTO = new Set(IDIOMAS);
 
 /** Accepts `pt`, `pt-BR`, `en_US`, `es-419`; anything else becomes `null`. */
-export function normalizarIdioma(valor) {
-  const bruto = String(valor ?? "")
+export function normalizarIdioma(value) {
+  const bruto = String(value ?? "")
     .trim()
     .toLowerCase()
     .split(/[-_]/)[0];
@@ -157,11 +157,11 @@ const TEXTOS = {
 };
 
 /** Translated text; an unknown key returns the key itself. */
-export function traduzir(chave, valores = {}, idioma = idiomaDoDesktop()) {
+export function traduzir(key, valores = {}, idioma = idiomaDoDesktop()) {
   const textos = TEXTOS[normalizarIdioma(idioma) ?? "pt"];
-  const modelo = textos[chave] ?? TEXTOS.pt[chave] ?? chave;
-  return modelo.replace(/\{\{(\w+)\}\}/g, (_, nome) =>
-    String(valores[nome] ?? ""),
+  const modelo = textos[key] ?? TEXTOS.pt[key] ?? key;
+  return modelo.replace(/\{\{(\w+)\}\}/g, (_, name) =>
+    String(valores[name] ?? ""),
   );
 }
 

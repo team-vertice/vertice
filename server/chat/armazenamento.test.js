@@ -13,8 +13,8 @@ import { criarArmazenamentoS3 } from "./armazenamento-s3.js";
 
 const fluxo = (conteudo) => Readable.from([Buffer.from(conteudo)]);
 
-function contrato(nome, montar) {
-  describe(nome, () => {
+function contrato(name, montar) {
+  describe(name, () => {
     it("guarda, devolve e apaga", async () => {
       const { armazenamento } = await montar();
       const { id, tamanho } = await armazenamento.salvar(fluxo("conteúdo"), 1024);
@@ -28,12 +28,12 @@ function contrato(nome, montar) {
 
     it("acima do limite recusa e não deixa sobra", async () => {
       const { armazenamento, restantes } = await montar();
-      const antes = await restantes();
+      const before = await restantes();
       await assert.rejects(
         () => armazenamento.salvar(fluxo("x".repeat(2000)), 1000),
         ArquivoGrandeDemais,
       );
-      assert.deepEqual(await restantes(), antes);
+      assert.deepEqual(await restantes(), before);
     });
 
     it("devolve só um trecho, e diz o tamanho inteiro", async () => {

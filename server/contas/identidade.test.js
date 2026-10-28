@@ -25,27 +25,27 @@ let modulo;
 let relogio = Date.UTC(2026, 0, 10, 12);
 const sockets = [];
 
-function socket(nome, ip = "127.0.0.1") {
-  const s = { id: nome, ip, name: null, caixa: [], readyState: 1 };
+function socket(name, ip = "127.0.0.1") {
+  const s = { id: name, ip, name: null, caixa: [], readyState: 1 };
   sockets.push(s);
   return s;
 }
 
 const ultima = (s, tipo) =>
-  [...s.caixa].reverse().find((mensagem) => mensagem.type === tipo);
-const erros = (s) => s.caixa.filter((mensagem) => mensagem.type === "conta:erro");
+  [...s.caixa].reverse().find((message) => message.type === tipo);
+const erros = (s) => s.caixa.filter((message) => message.type === "conta:erro");
 
-async function enviar(s, mensagem) {
-  const tratou = await modulo.aoMensagem(s, mensagem);
-  assert.equal(tratou, true, `mensagem não tratada: ${mensagem.type}`);
+async function enviar(s, message) {
+  const tratou = await modulo.aoMensagem(s, message);
+  assert.equal(tratou, true, `mensagem não tratada: ${message.type}`);
   return s.caixa.at(-1);
 }
 
-async function registrar(nome, ip) {
-  const s = socket(nome, ip);
+async function registrar(name, ip) {
+  const s = socket(name, ip);
   await enviar(s, {
     type: "register",
-    username: nome,
+    username: name,
     password: "senha-boa-123",
   });
   return s;
@@ -55,7 +55,7 @@ before(async () => {
   pasta = await mkdtemp(join(tmpdir(), "vertice-identidade-"));
   modulo = await criarContas({
     conexoes: {
-      enviar: (s, mensagem) => s.caixa.push(mensagem),
+      enviar: (s, message) => s.caixa.push(message),
       todos: () => sockets.filter((s) => s.name),
       aoDeslogar: () => {},
       // Aviso de que o nome mudou: o servidor corrige sala e listas.
@@ -91,36 +91,36 @@ describe("regras do nome de exibição", () => {
   });
 
   it("o prazo da troca de login vem da última troca", () => {
-    const agora = Date.UTC(2026, 0, 10);
+    const now = Date.UTC(2026, 0, 10);
     // Quem nunca trocou pode escolher de novo na primeira vez.
     assert.equal(
       proximaTrocaDeUsuario(
-        { criada_em: agora - 10 * DIA, usuario_trocado_em: null },
-        { dias: 30, agora },
+        { criada_em: now - 10 * DIA, usuario_trocado_em: null },
+        { dias: 30, agora: now },
       ),
       null,
     );
     assert.equal(
       proximaTrocaDeUsuario(
-        { usuario_trocado_em: agora - 10 * DIA },
-        { dias: 30, agora },
+        { usuario_trocado_em: now - 10 * DIA },
+        { dias: 30, agora: now },
       ),
-      agora + 20 * DIA,
+      now + 20 * DIA,
     );
     assert.equal(
-      proximaTrocaDeUsuario({ usuario_trocado_em: agora }, { dias: 0, agora }),
+      proximaTrocaDeUsuario({ usuario_trocado_em: now }, { dias: 0, agora: now }),
       null,
     );
     assert.equal(
       proximaTrocaDeUsuario(
-        { usuario_trocado_em: agora - 31 * DIA },
-        { dias: 30, agora },
+        { usuario_trocado_em: now - 31 * DIA },
+        { dias: 30, agora: now },
       ),
       null,
       "já passou do prazo",
     );
-    assert.equal(diasAte(agora + 20 * DIA, agora), 20);
-    assert.equal(diasAte(null, agora), 0);
+    assert.equal(diasAte(now + 20 * DIA, now), 20);
+    assert.equal(diasAte(null, now), 0);
   });
 });
 
@@ -143,9 +143,9 @@ describe("nome de exibição", () => {
   it("nome inválido é recusado com o motivo", async () => {
     const bia = await registrar("bia", "10.0.0.2");
     await enviar(bia, { type: "conta:exibicao", exibicao: "b" });
-    const erro = erros(bia).at(-1);
-    assert.equal(erro.origem, "conta:exibicao");
-    assert.match(erro.message, /2 a 20 caracteres/);
+    const error = erros(bia).at(-1);
+    assert.equal(error.origem, "conta:exibicao");
+    assert.match(error.message, /2 a 20 caracteres/);
     assert.equal(bia.name, "bia", "nada mudou");
   });
 
@@ -162,9 +162,9 @@ describe("nome de exibição", () => {
   it("o nick de uma conta reserva o nome para convidado", async () => {
     const visita = socket("visita", "10.0.0.4");
     await enviar(visita, { type: "guest", name: "marina costa" });
-    const erro = ultima(visita, "auth-error");
-    assert.ok(erro, "o convidado foi recusado");
-    assert.match(erro.message, /exibição de uma conta/i);
+    const error = ultima(visita, "auth-error");
+    assert.ok(error, "o convidado foi recusado");
+    assert.match(error.message, /exibição de uma conta/i);
   });
 });
 
@@ -212,9 +212,9 @@ describe("troca de nome de usuário", () => {
       usuario: "dora-3",
       senha: "senha-boa-123",
     });
-    const erro = erros(dora).at(-1);
-    assert.equal(erro.codigo, "espera");
-    assert.match(erro.message, /30 dias/);
+    const error = erros(dora).at(-1);
+    assert.equal(error.codigo, "espera");
+    assert.match(error.message, /30 dias/);
 
     // O prazo aparece no perfil: a tela mostra quando a troca volta.
     const perfil = ultima(dora, "conta:perfil").perfil;
@@ -257,7 +257,7 @@ describe("troca de nome de usuário", () => {
     const outraPasta = await mkdtemp(join(tmpdir(), "vertice-identidade-livre-"));
     const livre = await criarContas({
       conexoes: {
-        enviar: (s, mensagem) => s.caixa.push(mensagem),
+        enviar: (s, message) => s.caixa.push(message),
         todos: () => [],
         aoDeslogar: () => {},
       },

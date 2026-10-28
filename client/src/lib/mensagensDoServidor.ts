@@ -58,9 +58,9 @@ const MODELOS: {
  * Translates a protocol message; unknown returns intact.
  */
 export function traduzirMensagemDoServidor(
-  texto: string | null | undefined,
+  text: string | null | undefined,
 ): string {
-  const original = String(texto ?? "");
+  const original = String(text ?? "");
   if (!original) return original;
 
   const exata = EXATAS[original];
@@ -69,10 +69,10 @@ export function traduzirMensagemDoServidor(
   for (const modelo of MODELOS) {
     const achado = original.match(modelo.padrao);
     if (!achado) continue;
-    const valores = Object.fromEntries(
-      modelo.nomes.map((nome, indice) => [nome, achado[indice + 1] ?? ""]),
+    const values = Object.fromEntries(
+      modelo.nomes.map((name, indice) => [name, achado[indice + 1] ?? ""]),
     );
-    return t(modelo.chave, valores);
+    return t(modelo.chave, values);
   }
 
   return original;

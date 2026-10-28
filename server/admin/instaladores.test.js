@@ -13,14 +13,14 @@ const montar = (opcoes = {}) => {
   return { pasta, instaladores: criarInstaladores({ pasta, agora: () => 5000, ...opcoes }) };
 };
 after(() => pastas.forEach((p) => rmSync(p, { recursive: true, force: true })));
-const fluxo = (texto) => Readable.from([Buffer.from(texto)]);
+const fluxo = (text) => Readable.from([Buffer.from(text)]);
 const ler = async (leitura) => {
   const partes = [];
   for await (const p of leitura) partes.push(p);
   return Buffer.concat(partes).toString();
 };
-const enviar = (i, texto, extra = {}) =>
-  i.salvar(fluxo(texto), { sistema: "linux", rotulo: "Linux (.deb)", versao: "1.4.3", nome: "vertice.deb", ...extra });
+const enviar = (i, text, extra = {}) =>
+  i.salvar(fluxo(text), { sistema: "linux", rotulo: "Linux (.deb)", versao: "1.4.3", nome: "vertice.deb", ...extra });
 
 describe("instaladores hospedados", () => {
   it("salva o arquivo e guarda o que dá para conferir: tamanho e sha256", async () => {
@@ -37,8 +37,8 @@ describe("instaladores hospedados", () => {
   it("o mesmo rótulo substitui o anterior, e o arquivo velho some do disco", async () => {
     const { pasta, instaladores } = montar();
     const velho = await enviar(instaladores, "velho", { versao: "1.0.0" });
-    const novo = await enviar(instaladores, "novo", { versao: "1.1.0" });
-    assert.deepEqual((await instaladores.listar()).map((e) => e.id), [novo.id]);
+    const newItem = await enviar(instaladores, "novo", { versao: "1.1.0" });
+    assert.deepEqual((await instaladores.listar()).map((e) => e.id), [newItem.id]);
     assert.equal(await instaladores.abrir(velho.id), null);
     assert.equal(readdirSync(join(pasta, "arquivos")).length, 1);
   });
@@ -55,8 +55,8 @@ describe("instaladores hospedados", () => {
   it("o catálogo sobrevive a reabrir", async () => {
     const { pasta, instaladores } = montar();
     const e = await enviar(instaladores, "x");
-    const outra = criarInstaladores({ pasta });
-    assert.deepEqual((await outra.listar()).map((i) => i.id), [e.id]);
+    const other = criarInstaladores({ pasta });
+    assert.deepEqual((await other.listar()).map((i) => i.id), [e.id]);
   });
 
   it("público: links pelo endereço de baixar do próprio servidor e a maior versão", async () => {
@@ -76,14 +76,14 @@ describe("instaladores hospedados", () => {
   it("recusa sistema, extensão e versão inválidos; nada fica no disco", async () => {
     const { pasta, instaladores } = montar();
     for (const ruim of [{ sistema: "amiga" }, { nome: "vertice.sh" }, { versao: "um" }, { rotulo: "" }]) {
-      await assert.rejects(() => enviar(instaladores, "x", ruim), (erro) => erro.codigo === "invalido", JSON.stringify(ruim));
+      await assert.rejects(() => enviar(instaladores, "x", ruim), (error) => error.codigo === "invalido", JSON.stringify(ruim));
     }
     assert.equal(readdirSync(join(pasta, "arquivos")).length, 0);
   });
 
   it("passou do limite: recusa e não deixa arquivo pela metade", async () => {
     const { pasta, instaladores } = montar({ maxBytes: 10 });
-    await assert.rejects(() => enviar(instaladores, "x".repeat(50)), (erro) => erro.codigo === "grande-demais");
+    await assert.rejects(() => enviar(instaladores, "x".repeat(50)), (error) => error.codigo === "grande-demais");
     assert.equal(readdirSync(join(pasta, "arquivos")).length, 0);
     assert.equal(existsSync(join(pasta, "catalogo.json")), false);
   });
@@ -100,13 +100,13 @@ describe("instaladores hospedados", () => {
 
   it("com armazenamento e catálogo injetados (MinIO + banco), usa os dois — e nenhuma pasta", async () => {
     const guardados = new Map();
-    let contador = 0;
+    let counter = 0;
     const armazenamento = {
       salvar: async (fluxo, limite, declarado) => {
-        const corpo = await ler(fluxo);
-        const id = `id-externo-${++contador}`;
-        guardados.set(id, { corpo, limite, declarado });
-        return { id, tamanho: corpo.length };
+        const body = await ler(fluxo);
+        const id = `id-externo-${++counter}`;
+        guardados.set(id, { corpo: body, limite, declarado });
+        return { id, tamanho: body.length };
       },
       abrir: async (id) => ({ fluxo: fluxo(guardados.get(id).corpo), tamanho: guardados.get(id).corpo.length }),
       apagar: async (id) => guardados.delete(id),
@@ -125,8 +125,8 @@ describe("instaladores hospedados", () => {
     assert.deepEqual((await instaladores.listar()).map((i) => i.id), ["id-externo-1"]);
     assert.equal(await ler((await instaladores.abrir("id-externo-1")).fluxo), "abc");
     // The same label replaces: the old file leaves storage.
-    const novo = await instaladores.salvar(fluxo("xyz"), { sistema: "linux", rotulo: "L", versao: "1.1.0", nome: "a.deb" });
-    assert.equal(novo.id, "id-externo-2");
+    const newItem = await instaladores.salvar(fluxo("xyz"), { sistema: "linux", rotulo: "L", versao: "1.1.0", nome: "a.deb" });
+    assert.equal(newItem.id, "id-externo-2");
     assert.deepEqual(linhas.map((l) => l.id), ["id-externo-2"]);
     assert.equal(guardados.has("id-externo-1"), false, "o arquivo velho saiu do armazenamento");
     assert.equal(await instaladores.apagar("id-externo-2"), true);

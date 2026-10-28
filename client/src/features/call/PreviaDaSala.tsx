@@ -27,8 +27,8 @@ function Estado({ pessoa }: { pessoa: ParticipanteDaLista }) {
  */
 export function PreviaDaSala({ sala }: { sala: SalaResumo }) {
   const { t } = useTranslation();
-  const minha = useChamada((estado) => estado.sala);
-  const pessoas = sala.participantes ?? [];
+  const minha = useChamada((state) => state.sala);
+  const people = sala.participantes ?? [];
 
   return (
     <section
@@ -62,39 +62,39 @@ export function PreviaDaSala({ sala }: { sala: SalaResumo }) {
           : t("call.preview.reading", { sala: sala.name })}
       </p>
 
-      {pessoas.length > 0 ? (
+      {people.length > 0 ? (
         <div className="participant-grid">
-          {pessoas.map((pessoa, indice) => (
+          {people.map((person, indice) => (
             <article
               className="participant"
-              key={pessoa.id}
-              data-testid={`previa-${pessoa.id}`}
+              key={person.id}
+              data-testid={`previa-${person.id}`}
             >
               <div className={`avatar ${cores[indice % cores.length]}`}>
-                {iniciais(pessoa.name)}
+                {iniciais(person.name)}
               </div>
-              <strong className="participant-name">{pessoa.name}</strong>
-              {pessoa.bot && (
+              <strong className="participant-name">{person.name}</strong>
+              {person.bot && (
                 <small className="bot-tag" title={t("call.stage.bot")}>
                   BOT
                 </small>
               )}
               <span className="participant-state">
-                <EtiquetaDeCargo cargo={pessoa.cargo ?? null} pequena />
-                {(pessoa.deafened || pessoa.muted || pessoa.screenSharing) && (
+                <EtiquetaDeCargo cargo={person.cargo ?? null} pequena />
+                {(person.deafened || person.muted || person.screenSharing) && (
                   <span
                     className={`control-icon ${
-                      pessoa.deafened || pessoa.muted ? "is-off" : "is-on"
+                      person.deafened || person.muted ? "is-off" : "is-on"
                     }`}
                     title={
-                      pessoa.deafened
+                      person.deafened
                         ? t("call.preview.deafened")
-                        : pessoa.muted
+                        : person.muted
                           ? t("call.preview.muted")
                           : t("call.preview.sharing")
                     }
                   >
-                    <Estado pessoa={pessoa} />
+                    <Estado pessoa={person} />
                   </span>
                 )}
               </span>

@@ -36,7 +36,7 @@ export function Slider({
         value={valor}
         disabled={desabilitado}
         data-testid={testId}
-        onChange={(evento) => aoMudar(Number(evento.target.value))}
+        onChange={(event) => aoMudar(Number(event.target.value))}
       />
     </label>
   );

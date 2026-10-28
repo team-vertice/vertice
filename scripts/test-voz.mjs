@@ -13,17 +13,17 @@ const porta = process.env.PORT || "8260";
 const env = { ...process.env };
 delete env.ELECTRON_RUN_AS_NODE;
 
-const cliente = (nome, extra, roteiro) => {
+const cliente = (name, extra, roteiro) => {
   // Estado limpo: preferências deixadas por uma execução anterior fariam o
   // controle já estar no valor que o teste vai pedir, e aí o React ignoraria a
   // mudança — o teste passaria sem ter exercitado nada.
-  rmSync(`/tmp/vertice-voz-${nome}`, { recursive: true, force: true });
+  rmSync(`/tmp/vertice-voz-${name}`, { recursive: true, force: true });
   return spawn(
     process.execPath,
     [
       join(projectRoot, "scripts", "launch.mjs"),
       "--no-dev",
-      `--user-data-dir=/tmp/vertice-voz-${nome}`,
+      `--user-data-dir=/tmp/vertice-voz-${name}`,
     ],
     {
       cwd: projectRoot,

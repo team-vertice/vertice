@@ -43,8 +43,8 @@ export function Modal({
     if (!aberto) return;
     const anterior = document.activeElement as HTMLElement | null;
     caixa.current?.focus();
-    const aoTeclar = (evento: KeyboardEvent) => {
-      if (evento.key === "Escape") aoFechar();
+    const aoTeclar = (event: KeyboardEvent) => {
+      if (event.key === "Escape") aoFechar();
     };
     document.addEventListener("keydown", aoTeclar);
     return () => {

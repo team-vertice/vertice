@@ -33,22 +33,22 @@ after(async () => {
 
 async function cliente() {
   const ws = new WebSocket(`ws://localhost:${servidor.port}`);
-  const recebidas = [];
-  ws.on("message", (bruto) => recebidas.push(JSON.parse(String(bruto))));
+  const received = [];
+  ws.on("message", (bruto) => received.push(JSON.parse(String(bruto))));
   abertos.push(ws);
   await new Promise((r) => ws.once("open", r));
-  const falar = (m) => ws.send(JSON.stringify(m));
+  const speak = (m) => ws.send(JSON.stringify(m));
   const esperar = async (teste, ms = 3000) => {
     const fim = Date.now() + ms;
     while (Date.now() < fim) {
-      const achada = [...recebidas].reverse().find(teste);
+      const achada = [...received].reverse().find(teste);
       if (achada) return achada;
       await new Promise((r) => setTimeout(r, 20));
     }
     throw new Error("não chegou a mensagem esperada");
   };
-  falar({ type: "cliente", protocolo: 1, versao: "teste" });
-  return { falar, esperar, recebidas };
+  speak({ type: "cliente", protocolo: 1, versao: "teste" });
+  return { falar: speak, esperar, recebidas: received };
 }
 
 describe("modo local forçado", () => {
@@ -62,8 +62,8 @@ describe("modo local forçado", () => {
 
   it("convidado continua entrando em memória, com o token opaco de sempre", async () => {
     const c = await cliente();
-    const sessao = await c.esperar((m) => m.type === "session");
-    assert.ok(sessao.token);
+    const session = await c.esperar((m) => m.type === "session");
+    assert.ok(session.token);
     c.falar({ type: "guest", name: "visita" });
     const auth = await c.esperar((m) => m.type === "authenticated");
     assert.equal(auth.account, false);

@@ -65,7 +65,7 @@ const ATRIBUTOS_PERMITIDOS = new Set([
 /**
  * `href` only applies to the document itself (`#id`), never outside.
  */
-const hrefLocal = (valor: string): boolean => valor.trim().startsWith("#");
+const hrefLocal = (value: string): boolean => value.trim().startsWith("#");
 
 /**
  * Returns the safe SVG, or `""` when there is nothing drawable left.
@@ -79,29 +79,29 @@ export function svgSeguro(markup: unknown): string {
   // Outside the browser (SSR, test without DOM) there is no parser: nothing is drawn.
   if (typeof DOMParser === "undefined") return "";
 
-  let documento: Document;
+  let doc: Document;
   try {
-    documento = new DOMParser().parseFromString(bruto, "image/svg+xml");
+    doc = new DOMParser().parseFromString(bruto, "image/svg+xml");
   } catch {
     return "";
   }
-  const raiz = documento.documentElement;
+  const raiz = doc.documentElement;
   if (!raiz || raiz.nodeName.toLowerCase() !== "svg") return "";
-  if (documento.querySelector("parsererror")) return "";
+  if (doc.querySelector("parsererror")) return "";
 
   limparArvore(raiz);
-  const saida = serializar(raiz);
-  return saida.startsWith("<svg") && raiz.children.length ? saida : "";
+  const output = serializar(raiz);
+  return output.startsWith("<svg") && raiz.children.length ? output : "";
 }
 
-const escapar = (valor: string): string =>
-  valor.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+const escapar = (value: string): string =>
+  value.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
 /**
  * Serializes only what passed in the allowlist (without depending on `outerHTML`).
  */
 function serializar(no: Element): string {
-  const nome = no.nodeName.toLowerCase();
+  const name = no.nodeName.toLowerCase();
   const atributos = [...no.attributes]
     .filter((atributo) => !suspeito(atributo))
     .map((atributo) => ` ${atributo.name}="${escapar(atributo.value)}"`)
@@ -110,17 +110,17 @@ function serializar(no: Element): string {
     .filter((filho) => TAGS_PERMITIDAS.has(filho.nodeName.toLowerCase()))
     .map(serializar)
     .join("");
-  return `<${nome}${atributos}>${filhos}</${nome}>`;
+  return `<${name}${atributos}>${filhos}</${name}>`;
 }
 
 /**
  * Attribute that cannot go to DOM (event, outside the list, external href).
  */
 function suspeito(atributo: Attr): boolean {
-  const nome = atributo.name.toLowerCase();
-  if (nome.startsWith("on")) return true;
-  if (nome === "href" || nome === "xlink:href") return !hrefLocal(atributo.value);
-  return !ATRIBUTOS_PERMITIDOS.has(nome);
+  const name = atributo.name.toLowerCase();
+  if (name.startsWith("on")) return true;
+  if (name === "href" || name === "xlink:href") return !hrefLocal(atributo.value);
+  return !ATRIBUTOS_PERMITIDOS.has(name);
 }
 
 /**

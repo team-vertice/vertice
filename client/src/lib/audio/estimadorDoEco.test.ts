@@ -2,10 +2,10 @@ import { describe, expect, it } from "vitest";
 import { estimarCaminhoDoEco, fft } from "./estimadorDoEco";
 
 function ruido(semente: number) {
-  let estado = semente;
+  let state = semente;
   return () => {
-    estado = (estado * 1664525 + 1013904223) >>> 0;
-    return estado / 2 ** 31 - 1;
+    state = (state * 1664525 + 1013904223) >>> 0;
+    return state / 2 ** 31 - 1;
   };
 }
 

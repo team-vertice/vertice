@@ -29,8 +29,8 @@ if (simular) {
     await cliente.end();
   }
 } else {
-  for (const nome of ["VERTICE_CHAT_S3_ENDPOINT", "VERTICE_CHAT_S3_USUARIO", "VERTICE_CHAT_S3_SENHA"])
-    if (!process.env[nome]) throw new Error(`Defina ${nome}.`);
+  for (const name of ["VERTICE_CHAT_S3_ENDPOINT", "VERTICE_CHAT_S3_USUARIO", "VERTICE_CHAT_S3_SENHA"])
+    if (!process.env[name]) throw new Error(`Defina ${name}.`);
   const armazenamento = criarArmazenamentoS3({
     endpoint: process.env.VERTICE_CHAT_S3_ENDPOINT,
     bucket: process.env.VERTICE_CHAT_S3_BUCKET || "vertice",
@@ -38,14 +38,14 @@ if (simular) {
     senha: process.env.VERTICE_CHAT_S3_SENHA,
     prefixo: process.env.VERTICE_EFEITOS_S3_PREFIXO || "efeitos/",
   });
-  const efeitos = await criarEfeitos({
+  const effects = await criarEfeitos({
     salas: {},
     todos: () => [],
     dados: tmpdir(),
     databaseUrl: url,
     armazenamento,
   });
-  const migrados = await efeitos.migracaoDosAudios;
-  console.log(`Migrados: ${migrados}. Efeitos no banco: ${(await efeitos.listar()).length}.`);
-  await efeitos.encerrar();
+  const migrados = await effects.migracaoDosAudios;
+  console.log(`Migrados: ${migrados}. Efeitos no banco: ${(await effects.listar()).length}.`);
+  await effects.encerrar();
 }

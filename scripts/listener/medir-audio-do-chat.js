@@ -19,13 +19,13 @@
     const link = item.querySelector(".chat-file");
     const info = { texto: item.innerText.replace(/\s+/g, " ").slice(0, 60), temPlayer: Boolean(audio), viraDownload: Boolean(link) };
     if (audio) {
-      let erro = null; audio.onerror = () => (erro = audio.error?.code + " " + audio.error?.message);
-      try { await audio.play(); } catch (e) { erro = e.message; }
+      let error = null; audio.onerror = () => (error = audio.error?.code + " " + audio.error?.message);
+      try { await audio.play(); } catch (e) { error = e.message; }
       await wait(1500);
       info.tocou = audio.currentTime > 0.3;
       info.duracao = audio.duration;
       info.pulou = (() => { try { audio.currentTime = 0.5; return Math.abs(audio.currentTime - 0.5) < 0.2; } catch { return false; } })();
-      info.erro = erro;
+      info.erro = error;
       audio.pause();
     }
     r.push(info);

@@ -40,27 +40,27 @@ export const usePessoas = create<EstadoDasPessoas>((set) => ({
   erro: {},
 
   carregar: (code) =>
-    set((estado) => ({
-      carregando: { ...estado.carregando, [code]: true },
-      erro: { ...estado.erro, [code]: null },
+    set((state) => ({
+      carregando: { ...state.carregando, [code]: true },
+      erro: { ...state.erro, [code]: null },
     })),
 
-  aplicar: (code, pessoas, erro = null) =>
-    set((estado) => ({
-      listas: { ...estado.listas, [code]: pessoas },
-      carregando: { ...estado.carregando, [code]: false },
-      erro: { ...estado.erro, [code]: erro },
+  aplicar: (code, people, erro = null) =>
+    set((state) => ({
+      listas: { ...state.listas, [code]: people },
+      carregando: { ...state.carregando, [code]: false },
+      erro: { ...state.erro, [code]: erro },
     })),
 
   esquecer: (code) =>
-    set((estado) => {
-      const listas = { ...estado.listas };
-      const carregando = { ...estado.carregando };
-      const erro = { ...estado.erro };
+    set((state) => {
+      const listas = { ...state.listas };
+      const carregando = { ...state.carregando };
+      const error = { ...state.erro };
       delete listas[code];
       delete carregando[code];
-      delete erro[code];
-      return { listas, carregando, erro };
+      delete error[code];
+      return { listas, carregando, erro: error };
     }),
 
   limpar: () => set({ listas: {}, carregando: {}, erro: {} }),
@@ -69,5 +69,5 @@ export const usePessoas = create<EstadoDasPessoas>((set) => ({
 /**
  * How many people on the list are online now.
  */
-export const quantasOnline = (pessoas: PessoaDoCanal[] | undefined): number =>
-  (pessoas ?? []).filter((pessoa) => pessoa.online).length;
+export const quantasOnline = (people: PessoaDoCanal[] | undefined): number =>
+  (people ?? []).filter((person) => person.online).length;

@@ -19,8 +19,8 @@ export function SeletorDeIdioma() {
         value={idioma}
         aria-label={t("language.label")}
         data-testid="seletor-de-idioma"
-        onChange={(evento) =>
-          void mudarIdioma(evento.target.value as Idioma)
+        onChange={(event) =>
+          void mudarIdioma(event.target.value as Idioma)
         }
       >
         {IDIOMAS.map((id) => (

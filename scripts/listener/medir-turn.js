@@ -13,28 +13,28 @@
 
     const servidores = await new Promise((resolve) => {
       const tentar = () => {
-        const lista = window.__iceConfig;
-        if (lista) return resolve(lista);
+        const list = window.__iceConfig;
+        if (list) return resolve(list);
         setTimeout(tentar, 200);
       };
       tentar();
     });
 
-    const conexao = new RTCPeerConnection({
+    const connection = new RTCPeerConnection({
       iceServers: servidores,
       iceTransportPolicy: "relay",
     });
     const candidatos = [];
     const erros = [];
-    conexao.onicecandidate = (e) => {
+    connection.onicecandidate = (e) => {
       if (e.candidate?.candidate) candidatos.push(e.candidate.candidate);
     };
-    conexao.onicecandidateerror = (e) =>
+    connection.onicecandidateerror = (e) =>
       erros.push(`${e.errorCode} ${e.errorText} (${e.url})`);
-    conexao.addTransceiver("audio", { direction: "recvonly" });
-    await conexao.setLocalDescription(await conexao.createOffer());
-    await esperar(() => conexao.iceGatheringState === "complete", 40);
-    conexao.close();
+    connection.addTransceiver("audio", { direction: "recvonly" });
+    await connection.setLocalDescription(await connection.createOffer());
+    await esperar(() => connection.iceGatheringState === "complete", 40);
+    connection.close();
 
     const relays = candidatos.filter((c) => c.includes(" typ relay"));
     return {

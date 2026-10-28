@@ -37,11 +37,11 @@ export const normalizarChave = (bruto: unknown): string =>
  * @param maximum How many `[chave]` become buttons.
  */
 export function partesDoTexto(
-  texto: unknown,
+  text: unknown,
   actions: Record<string, AcaoDeBotao> = {},
   maximo = MARCAS_MAXIMAS,
 ): ParteDoTexto[] {
-  const bruto = String(texto ?? "");
+  const bruto = String(text ?? "");
   if (!bruto) return [];
   // The table comes from the server already normalized; normalizing again is cheap and
   // accepts any origin (a bot that assembles `actions` in the hand, for example).
@@ -53,23 +53,23 @@ export function partesDoTexto(
 
   const partes: ParteDoTexto[] = [];
   const marca = /\[([^\]\n]{1,32})\]/g;
-  let ultimo = 0;
+  let last = 0;
   let botoes = 0;
   for (const achado of bruto.matchAll(marca)) {
-    const chave = normalizarChave(achado[1]);
-    const inicio = achado.index ?? 0;
-    const antes = bruto.slice(ultimo, inicio);
-    if (antes) partes.push({ tipo: "texto", valor: antes });
-    const acao = tabela.get(chave);
+    const key = normalizarChave(achado[1]);
+    const start = achado.index ?? 0;
+    const before = bruto.slice(last, start);
+    if (before) partes.push({ tipo: "texto", valor: before });
+    const acao = tabela.get(key);
     if (!acao || botoes >= maximo) {
       partes.push({ tipo: "texto", valor: achado[0] });
     } else {
-      partes.push({ tipo: "botao", chave, acao, indice: botoes });
+      partes.push({ tipo: "botao", chave: key, acao, indice: botoes });
       botoes += 1;
     }
-    ultimo = inicio + achado[0].length;
+    last = start + achado[0].length;
   }
-  const resto = bruto.slice(ultimo);
+  const resto = bruto.slice(last);
   if (resto) partes.push({ tipo: "texto", valor: resto });
   return partes;
 }
@@ -78,6 +78,6 @@ export function partesDoTexto(
  * How many buttons the text actually has (key with action, inside the ceiling).
  */
 export const contarBotoesDoTexto = (
-  texto: unknown,
+  text: unknown,
   actions: Record<string, AcaoDeBotao> = {},
-): number => partesDoTexto(texto, actions).filter((parte) => parte.tipo === "botao").length;
+): number => partesDoTexto(text, actions).filter((parte) => parte.tipo === "botao").length;

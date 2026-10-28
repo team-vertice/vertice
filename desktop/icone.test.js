@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { desenharIcone } from "./icone.js";
 
-const pixel = (bitmap, tamanho, x, y) => {
-  const i = (y * tamanho + x) * 4;
+const pixel = (bitmap, size, x, y) => {
+  const i = (y * size + x) * 4;
   return { b: bitmap[i], g: bitmap[i + 1], r: bitmap[i + 2], a: bitmap[i + 3] };
 };
 

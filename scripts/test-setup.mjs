@@ -106,9 +106,9 @@ app.on("exit", () => {
   const setup = linhaSetup ? JSON.parse(linhaSetup.split("SETUP ")[1]) : null;
   const linhaApp = saida.split("\n").find((l) => l.includes("RESULTADO "));
   const resultado = linhaApp ? JSON.parse(linhaApp.split("RESULTADO ")[1]) : null;
-  const arquivo = join(dadosDoUsuario, "config.json");
-  const gravado = existsSync(arquivo)
-    ? JSON.parse(readFileSync(arquivo, "utf8"))
+  const file = join(dadosDoUsuario, "config.json");
+  const gravado = existsSync(file)
+    ? JSON.parse(readFileSync(file, "utf8"))
     : null;
 
   console.log("\n" + JSON.stringify({ setup, resultado, gravado }, null, 2));
@@ -127,12 +127,12 @@ app.on("exit", () => {
     ["entrou na sala pelo servidor escolhido", resultado?.sala === "PATIO"],
     ["a ponte de captura seguiu funcionando", resultado?.ponteFunciona === true],
   ];
-  let falhas = 0;
+  let failures = 0;
   for (const [nome, ok] of checagens) {
     console.log(`${ok ? "  ok  " : " FALHA"} ${nome}`);
-    if (!ok) falhas += 1;
+    if (!ok) failures += 1;
   }
-  console.log(`\n${checagens.length - falhas}/${checagens.length} verificações passaram.`);
+  console.log(`\n${checagens.length - failures}/${checagens.length} verificações passaram.`);
   impostor.close();
-  process.exit(falhas ? 1 : 0);
+  process.exit(failures ? 1 : 0);
 });

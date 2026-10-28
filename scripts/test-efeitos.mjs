@@ -41,11 +41,11 @@ async function login(url, name) {
   return user;
 }
 
-const criar = (base, token, texto, icone, corpo = Buffer.from("audio-falso"), tipo = "audio/webm") =>
+const criar = (base, token, text, icon, corpo = Buffer.from("audio-falso"), tipo = "audio/webm") =>
   fetch(`${base}/efeitos`, {
     method: "POST",
     headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ texto, icone, mime: tipo, audio: corpo.toString("base64") }),
+    body: JSON.stringify({ texto: text, icone: icon, mime: tipo, audio: corpo.toString("base64") }),
   });
 
 const dados = mkdtempSync(join(tmpdir(), "vertice-efeitos-"));
@@ -71,8 +71,8 @@ try {
   check("criar sem texto é recusado", semTexto.status === 400);
   const naoAudio = await criar(base, ana.session.token, "x", "🔊", Buffer.from("a"), "text/html");
   check("criar com tipo que não é áudio é recusado", naoAudio.status === 415);
-  const grande = await criar(base, ana.session.token, "x", "🔊", Buffer.alloc(1024 * 1024 + 1));
-  check("áudio acima do limite é recusado", grande.status === 413);
+  const large = await criar(base, ana.session.token, "x", "🔊", Buffer.alloc(1024 * 1024 + 1));
+  check("áudio acima do limite é recusado", large.status === 413);
 
   const PNG = "data:image/png;base64,iVBORw0KGgo=";
   const imagemPropria = await criar(base, ana.session.token, "Com imagem", PNG);
@@ -95,8 +95,8 @@ try {
   );
 
   beto.send({ type: "efeito:listar" });
-  const lista = await beto.expect("efeito:lista");
-  check("listar traz o efeito, sem o áudio embutido", lista?.efeitos?.length === 2 && !("audio" in lista.efeitos[0]));
+  const list = await beto.expect("efeito:lista");
+  check("listar traz o efeito, sem o áudio embutido", list?.efeitos?.length === 2 && !("audio" in list.efeitos[0]));
 
   [ana, beto, fora].forEach((u) => (u.inbox.length = 0));
   ana.send({ type: "efeito:tocar", id: efeito.id });
@@ -133,8 +133,8 @@ try {
   url = base.replace("http", "ws");
   const carla = await login(url, "carlaefeito");
   carla.send({ type: "efeito:listar" });
-  const depois = await carla.expect("efeito:lista");
-  check("os efeitos sobrevivem a reiniciar o servidor", depois?.efeitos?.some((e) => e.id === efeito.id));
+  const after = await carla.expect("efeito:lista");
+  check("os efeitos sobrevivem a reiniciar o servidor", after?.efeitos?.some((e) => e.id === efeito.id));
   const audioDepois = await fetch(`${base}/efeitos/${efeito.id}`);
   check("e o áudio também", (await audioDepois.text()) === "audio-falso");
 

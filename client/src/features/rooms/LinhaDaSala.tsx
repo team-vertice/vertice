@@ -39,10 +39,10 @@ interface Props {
 /**
  * The state in words: serves the screen reader and tests.
  */
-const estadoDe = (pessoa: ParticipanteDaLista): string =>
+const estadoDe = (person: ParticipanteDaLista): string =>
   [
-    pessoa.deafened ? "surdo" : pessoa.muted ? "mudo" : "",
-    pessoa.screenSharing ? "transmitindo" : "",
+    person.deafened ? "surdo" : person.muted ? "mudo" : "",
+    person.screenSharing ? "transmitindo" : "",
   ]
     .filter(Boolean)
     .join(" ");
@@ -58,7 +58,7 @@ function Participante({
 }) {
   const { t } = useTranslation();
   // Only voice rooms have participants; text room is a channel and does not go here.
-  const estado = estadoDe(pessoa);
+  const state = estadoDe(pessoa);
   // `data-estado` is internal contract (the CSS reads "transmitting"); the title is
   // interface text and follows the language.
   const estadoFalado = [
@@ -75,7 +75,7 @@ function Participante({
     <li
       className="room-member"
       data-testid={`participante-${codigo}-${pessoa.id}`}
-      data-estado={estado}
+      data-estado={state}
     >
       <span className="room-member-name">
         {pessoa.name}
@@ -116,7 +116,7 @@ export function LinhaDaSala({
   aoRecolherParticipantes,
 }: Props) {
   const { t } = useTranslation();
-  const texto = item.tipo === "texto";
+  const text = item.tipo === "texto";
   return (
     <div
       className={`room-item${arrastando ? " is-arrastando" : ""}`}
@@ -130,8 +130,8 @@ export function LinhaDaSala({
             title={t("rooms.room.dragTitle")}
             aria-label={t("rooms.room.reorder", { nome: item.name })}
             data-testid={`alca-${item.code}`}
-            onPointerDown={(evento) => arraste.comecar(evento, item.code)}
-            onKeyDown={(evento) => arraste.teclar(evento, item.code)}
+            onPointerDown={(event) => arraste.comecar(event, item.code)}
+            onKeyDown={(event) => arraste.teclar(event, item.code)}
           >
             ⠿
           </button>
@@ -146,16 +146,16 @@ export function LinhaDaSala({
             // Click is the gesture that the browser accepts to ask for warning permission.
             void pedirPermissaoDeNotificacao();
             // Text room is a channel: opens in the center and maintains the call.
-            if (texto) abrirSalaDeTexto(item.code);
+            if (text) abrirSalaDeTexto(item.code);
             else entrarNaSala(item.code);
           }}
         >
           <span
-            className={`room-glyph${texto ? " is-texto" : ""}`}
+            className={`room-glyph${text ? " is-texto" : ""}`}
             data-cor={indice % 3}
             aria-hidden="true"
           >
-            {texto ? "#" : item.icon}
+            {text ? "#" : item.icon}
           </span>
           <span className="room-name">
             {item.name}
@@ -170,7 +170,7 @@ export function LinhaDaSala({
               </i>
             )}
           </span>
-          {!texto && (
+          {!text && (
             <span className={`room-count${item.count > 0 ? " is-cheia" : ""}`}>
               {item.count}
             </span>
@@ -198,7 +198,7 @@ export function LinhaDaSala({
           {/*
  * Read the chat without logging in: only in voice rooms without a password.
  */}
-          {!item.protegida && !texto && (
+          {!item.protegida && !text && (
             <button
               type="button"
               className={`room-chat${lendo ? " is-lendo" : ""}`}
@@ -241,12 +241,12 @@ export function LinhaDaSala({
 
       {!!item.participantes?.length && !recolhida && (
         <ul className="room-members" data-testid={`participantes-${item.code}`}>
-          {item.participantes.map((pessoa) => (
+          {item.participantes.map((person) => (
             <Participante
-              key={pessoa.id}
+              key={person.id}
               codigo={item.code}
-              pessoa={pessoa}
-              eu={pessoa.id === eu}
+              pessoa={person}
+              eu={person.id === eu}
             />
           ))}
         </ul>

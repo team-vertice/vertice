@@ -42,23 +42,23 @@ export function EntradaModal({
   aoAbrirCargos,
 }: Props) {
   const { t, i18n } = useTranslation();
-  const autenticado = useChamada((estado) => estado.autenticado);
-  const nomeAtual = useChamada((estado) => estado.nome);
-  const erro = useChamada((estado) => estado.erroDeAutenticacao);
-  const entrandoSozinho = useChamada((estado) => estado.entrandoSozinho);
-  const modo = useChamada((estado) => estado.modo);
-  const perfil = useChamada((estado) => estado.perfil);
-  const google = useChamada((estado) => estado.google);
-  const googleClientId = useChamada((estado) => estado.googleClientId);
-  const convidados = useChamada((estado) => estado.convidados);
-  const senhaMinima = useChamada((estado) => estado.senhaMinima);
-  const sessaoExpirada = useChamada((estado) => estado.sessaoExpirada);
+  const autenticado = useChamada((state) => state.autenticado);
+  const nomeAtual = useChamada((state) => state.nome);
+  const error = useChamada((state) => state.erroDeAutenticacao);
+  const entrandoSozinho = useChamada((state) => state.entrandoSozinho);
+  const modo = useChamada((state) => state.modo);
+  const perfil = useChamada((state) => state.perfil);
+  const google = useChamada((state) => state.google);
+  const googleClientId = useChamada((state) => state.googleClientId);
+  const convidados = useChamada((state) => state.convidados);
+  const senhaMinima = useChamada((state) => state.senhaMinima);
+  const sessaoExpirada = useChamada((state) => state.sessaoExpirada);
 
-  const servidor = modo === "servidor";
+  const server = modo === "servidor";
   // Real account (guest also has a profile, but without `id`): this is the one
   // get the summary with nickname and login in the Account tab.
   const contaPropria = autenticado && Boolean(perfil?.id);
-  const [aba, setAba] = useState<Aba>(servidor ? "account" : "guest");
+  const [aba, setAba] = useState<Aba>(server ? "account" : "guest");
   const [lembrado, setLembrado] = useState(() => nomeLembrado());
   const [nome, setNome] = useState(
     () => localStorage.getItem(ARMAZENAMENTO.nome) ?? "",
@@ -73,8 +73,8 @@ export function EntradaModal({
   const [exibicao, setExibicao] = useState(perfil?.exibicao ?? "");
   const [novoUsuario, setNovoUsuario] = useState(perfil?.usuario ?? "");
   const [senhaDaTroca, setSenhaDaTroca] = useState("");
-  const salvando = useIdentidade((estado) => estado.salvando);
-  const erroDeIdentidade = useIdentidade((estado) => estado.erro);
+  const salvando = useIdentidade((state) => state.salvando);
+  const erroDeIdentidade = useIdentidade((state) => state.erro);
 
   const exibicaoAtual = perfil?.exibicao ?? perfil?.usuario ?? "";
   const proximaTroca = perfil?.troca?.proximaEm ?? null;
@@ -96,15 +96,15 @@ export function EntradaModal({
   useEffect(() => setNovoUsuario(perfil?.usuario ?? ""), [perfil?.usuario]);
 
   const salvarExibicao = () => {
-    const limpo = exibicao.trim();
-    if (!limpo || limpo === exibicaoAtual) return;
-    definirExibicao(limpo);
+    const clean = exibicao.trim();
+    if (!clean || clean === exibicaoAtual) return;
+    definirExibicao(clean);
   };
 
   const trocarLogin = () => {
-    const limpo = novoUsuario.trim();
-    if (!podeTrocarLogin || !limpo || limpo === perfil?.usuario) return;
-    trocarUsuario(limpo, senhaDaTroca);
+    const clean = novoUsuario.trim();
+    if (!podeTrocarLogin || !clean || clean === perfil?.usuario) return;
+    trocarUsuario(clean, senhaDaTroca);
   };
 
   // With an active session, the modal only appears when requested, and then you can close it.
@@ -113,7 +113,7 @@ export function EntradaModal({
   if (!autenticado && entrandoSozinho) return null;
   const podeFechar = autenticado && Boolean(aoFechar);
 
-  const abas: { id: Aba; rotulo: string }[] = servidor
+  const abas: { id: Aba; rotulo: string }[] = server
     ? [
         ...(convidados && !autenticado
           ? [{ id: "guest" as const, rotulo: t("account.guest") }]
@@ -130,30 +130,30 @@ export function EntradaModal({
     ? aba
     : (abas[0]?.id ?? "account");
 
-  const entrarVisitante = (evento: FormEvent) => {
-    evento.preventDefault();
-    const limpo = nome.trim();
-    if (!limpo) return;
-    localStorage.setItem(ARMAZENAMENTO.nome, limpo);
-    if (limpo !== nomeAtual) entrarComoVisitante(limpo);
-    setLembrado(limpo);
+  const entrarVisitante = (event: FormEvent) => {
+    event.preventDefault();
+    const clean = nome.trim();
+    if (!clean) return;
+    localStorage.setItem(ARMAZENAMENTO.nome, clean);
+    if (clean !== nomeAtual) entrarComoVisitante(clean);
+    setLembrado(clean);
     aoFechar?.();
   };
 
   // Entering the form respects the tab: he tries to enter the account, does not turn
   // a guest by accident. With an active session there is only the summary, and there each
   // action has its button — Enter should not try to enter again.
-  const enviar = (evento: FormEvent) => {
-    evento.preventDefault();
+  const send = (event: FormEvent) => {
+    event.preventDefault();
     if (autenticado && perfil?.id) return;
-    if (abaAtual === "guest") entrarVisitante(evento);
-    else if (abaAtual === "account" && !(servidor && autenticado))
+    if (abaAtual === "guest") entrarVisitante(event);
+    else if (abaAtual === "account" && !(server && autenticado))
       comConta("login");
   };
 
   const comConta = (tipo: "login" | "register") => {
-    const limpo = usuario.trim();
-    if (!limpo) {
+    const clean = usuario.trim();
+    if (!clean) {
       setErroLocal(t("auth.errors.usernameRequired"));
       return;
     }
@@ -168,7 +168,7 @@ export function EntradaModal({
     setErroLocal(null);
     // Always calls: even if the name matches a guest, it is now a
     // account attempt (and the server decides).
-    entrarComConta(tipo, limpo, senha, lembrar);
+    entrarComConta(tipo, clean, senha, lembrar);
     aoFechar?.();
   };
 
@@ -181,7 +181,7 @@ export function EntradaModal({
 
   return (
     <div className="modal-backdrop" data-testid="modal-entrada">
-      <form className="modal" onSubmit={enviar}>
+      <form className="modal" onSubmit={send}>
         {podeFechar && (
           <button
             type="button"
@@ -198,7 +198,7 @@ export function EntradaModal({
             ? t("auth.eyebrow.account")
             : autenticado && perfil?.convidado
               ? t("auth.eyebrow.guest")
-              : servidor
+              : server
                 ? t("auth.eyebrow.serverAccount")
                 : t("auth.eyebrow.enter")}
         </span>
@@ -276,7 +276,7 @@ export function EntradaModal({
               placeholder={t("auth.guest.namePlaceholder")}
               value={nome}
               data-testid="entrada-nome"
-              onChange={(evento) => setNome(evento.target.value)}
+              onChange={(event) => setNome(event.target.value)}
             />
             <button
               className="primary-button"
@@ -287,7 +287,7 @@ export function EntradaModal({
                 ? t("auth.guest.saveName")
                 : t("auth.guest.continue")}
             </button>
-            {!convidados && servidor && (
+            {!convidados && server && (
               <p className="modal-hint">{t("auth.guest.disabled")}</p>
             )}
           </div>
@@ -303,7 +303,7 @@ export function EntradaModal({
                   {perfil.dono
                     ? t("auth.account.owner")
                     : perfil.cargos.length
-                      ? perfil.cargos.map((cargo) => cargo.nome).join(" · ")
+                      ? perfil.cargos.map((role) => role.nome).join(" · ")
                       : t("auth.account.noRole")}
                   {/*
  * The login remains visible when the nickname is different: that's why
@@ -330,10 +330,10 @@ export function EntradaModal({
                   placeholder={t("auth.account.displayNamePlaceholder")}
                   value={exibicao}
                   data-testid="entrada-exibicao"
-                  onChange={(evento) => setExibicao(evento.target.value)}
-                  onKeyDown={(evento) => {
-                    if (evento.key !== "Enter") return;
-                    evento.preventDefault();
+                  onChange={(event) => setExibicao(event.target.value)}
+                  onKeyDown={(event) => {
+                    if (event.key !== "Enter") return;
+                    event.preventDefault();
                     salvarExibicao();
                   }}
                 />
@@ -365,10 +365,10 @@ export function EntradaModal({
                   value={novoUsuario}
                   data-testid="entrada-novo-usuario"
                   disabled={!podeTrocarLogin}
-                  onChange={(evento) => setNovoUsuario(evento.target.value)}
-                  onKeyDown={(evento) => {
-                    if (evento.key !== "Enter") return;
-                    evento.preventDefault();
+                  onChange={(event) => setNovoUsuario(event.target.value)}
+                  onKeyDown={(event) => {
+                    if (event.key !== "Enter") return;
+                    event.preventDefault();
                     trocarLogin();
                   }}
                 />
@@ -398,10 +398,10 @@ export function EntradaModal({
                     autoComplete="current-password"
                     value={senhaDaTroca}
                     data-testid="entrada-senha-troca"
-                    onChange={(evento) => setSenhaDaTroca(evento.target.value)}
-                    onKeyDown={(evento) => {
-                      if (evento.key !== "Enter") return;
-                      evento.preventDefault();
+                    onChange={(event) => setSenhaDaTroca(event.target.value)}
+                    onKeyDown={(event) => {
+                      if (event.key !== "Enter") return;
+                      event.preventDefault();
                       trocarLogin();
                     }}
                   />
@@ -452,7 +452,7 @@ export function EntradaModal({
               placeholder={t("auth.login.usernamePlaceholder")}
               value={usuario}
               data-testid="entrada-usuario"
-              onChange={(evento) => setUsuario(evento.target.value)}
+              onChange={(event) => setUsuario(event.target.value)}
             />
             <label htmlFor="passwordInput">{t("auth.login.password")}</label>
             <input
@@ -465,7 +465,7 @@ export function EntradaModal({
               })}
               value={senha}
               data-testid="entrada-senha"
-              onChange={(evento) => setSenha(evento.target.value)}
+              onChange={(event) => setSenha(event.target.value)}
             />
             {/*
  * Always, in both modes: "Create account" checks both passwords —
@@ -480,16 +480,16 @@ export function EntradaModal({
               autoComplete="new-password"
               value={confirmacao}
               data-testid="entrada-senha-confirmacao"
-              onChange={(evento) => setConfirmacao(evento.target.value)}
+              onChange={(event) => setConfirmacao(event.target.value)}
             />
-            {servidor && (
+            {server && (
               <>
                 <label className="panel-check">
                   <input
                     type="checkbox"
                     checked={lembrar}
                     data-testid="manter-conectado"
-                    onChange={(evento) => setLembrar(evento.target.checked)}
+                    onChange={(event) => setLembrar(event.target.checked)}
                   />
                   <span>{t("auth.login.keepConnected")}</span>
                 </label>
@@ -513,7 +513,7 @@ export function EntradaModal({
                 {t("auth.login.signIn")}
               </button>
             </div>
-            {servidor && google && googleClientId && (
+            {server && google && googleClientId && (
               <BotaoDoGoogle clientId={googleClientId} lembrar={lembrar} />
             )}
 
@@ -522,17 +522,17 @@ export function EntradaModal({
                 {erroLocal}
               </p>
             )}
-            {erro && (
+            {error && (
               <p
                 className="modal-hint"
                 data-testid="erro-autenticacao"
                 role="alert"
               >
-                {erro}
+                {error}
               </p>
             )}
             <p className="modal-hint">
-              {servidor
+              {server
                 ? t("auth.login.serverHint")
                 : t("auth.login.localHint")}
             </p>

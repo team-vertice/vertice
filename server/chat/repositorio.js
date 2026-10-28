@@ -38,37 +38,37 @@ const mensagemDe = (linha) =>
     autor_bot: linha.author_is_bot,
   };
 
-const valoresDaMensagem = (mensagem) =>
+const valoresDaMensagem = (message) =>
   semUndefined({
-    id: mensagem.id,
-    room_code: mensagem.sala,
-    author: mensagem.autor,
+    id: message.id,
+    room_code: message.sala,
+    author: message.autor,
     kind:
-      mensagem.tipo === undefined
+      message.tipo === undefined
         ? undefined
-        : (TIPO_PARA_BANCO[mensagem.tipo] ?? mensagem.tipo),
-    text: mensagem.texto,
-    created_at: mensagem.criada_em,
-    pinned_at: mensagem.fixada_em,
-    pinned_by: mensagem.fixada_por,
-    attachment_id: mensagem.arquivo_id,
-    attachment_name: mensagem.arquivo_nome,
-    attachment_mime: mensagem.arquivo_mime,
-    attachment_size: mensagem.arquivo_tamanho,
-    preview: mensagem.previa,
-    deleted_at: mensagem.excluida_em,
-    author_account_id: mensagem.autor_conta,
-    author_is_bot: mensagem.autor_bot,
+        : (TIPO_PARA_BANCO[message.tipo] ?? message.tipo),
+    text: message.texto,
+    created_at: message.criada_em,
+    pinned_at: message.fixada_em,
+    pinned_by: message.fixada_por,
+    attachment_id: message.arquivo_id,
+    attachment_name: message.arquivo_nome,
+    attachment_mime: message.arquivo_mime,
+    attachment_size: message.arquivo_tamanho,
+    preview: message.previa,
+    deleted_at: message.excluida_em,
+    author_account_id: message.autor_conta,
+    author_is_bot: message.autor_bot,
   });
 
 export function criarRepositorio(db) {
   const tabela = () => db.selectFrom("messages").selectAll();
 
   return {
-    async inserir(mensagem) {
+    async inserir(message) {
       await db
         .insertInto("messages")
-        .values(valoresDaMensagem(mensagem))
+        .values(valoresDaMensagem(message))
         .execute();
     },
 
@@ -87,8 +87,8 @@ export function criarRepositorio(db) {
     /**
  * Newest first, `limite + 1` to see if there are more.
  */
-    async listar(sala, { antesDe, limite }) {
-      let consulta = tabela().where("room_code", "=", sala);
+    async listar(room, { antesDe, limite }) {
+      let consulta = tabela().where("room_code", "=", room);
       if (antesDe) consulta = consulta.where("created_at", "<", antesDe);
       const linhas = await consulta
         .orderBy("created_at", "desc")
@@ -101,9 +101,9 @@ export function criarRepositorio(db) {
       };
     },
 
-    fixados: (sala) =>
+    fixados: (room) =>
       tabela()
-        .where("room_code", "=", sala)
+        .where("room_code", "=", room)
         .where("pinned_at", "is not", null)
         .orderBy("pinned_at", "desc")
         .execute()
@@ -149,9 +149,9 @@ export function criarRepositorio(db) {
     /**
  * Delete and return what you deleted — whoever calls needs to clean the files.
  */
-    async apagarDaSala(sala) {
-      const linhas = await tabela().where("room_code", "=", sala).execute();
-      await db.deleteFrom("messages").where("room_code", "=", sala).execute();
+    async apagarDaSala(room) {
+      const linhas = await tabela().where("room_code", "=", room).execute();
+      await db.deleteFrom("messages").where("room_code", "=", room).execute();
       return linhas.map(mensagemDe);
     },
 
@@ -180,9 +180,9 @@ export function criarRepositorio(db) {
       return new Set(linhas.map((linha) => linha.attachment_id));
     },
 
-    async apagarForaDe(salas) {
+    async apagarForaDe(rooms) {
       const fora = (consulta) =>
-        salas.length ? consulta.where("room_code", "not in", salas) : consulta;
+        rooms.length ? consulta.where("room_code", "not in", rooms) : consulta;
       const linhas = await fora(tabela()).execute();
       await fora(db.deleteFrom("messages")).execute();
       return linhas.map(mensagemDe);

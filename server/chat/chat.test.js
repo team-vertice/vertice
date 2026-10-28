@@ -13,35 +13,35 @@ const DIA = 24 * 60 * 60 * 1000;
 
 /** Salas em memória: sockets são objetos que guardam o que receberam. */
 function salasFalsas() {
-  const salas = new Map();
+  const rooms = new Map();
   const protegidas = new Set();
   const visitantes = new Set();
-  const porta = {
+  const port = {
     salaProtegida: (codigo) => protegidas.has(codigo),
     salaDe: (socket) => socket.sala ?? null,
-    membros: (codigo) => [...(salas.get(codigo) ?? [])],
-    enviar: (socket, mensagem) => socket.caixa.push(mensagem),
+    membros: (codigo) => [...(rooms.get(codigo) ?? [])],
+    enviar: (socket, message) => socket.caixa.push(message),
     socketPorToken: (token) =>
-      [...salas.values(), visitantes].flatMap((s) => [...s]).find((s) => s.token === token) ?? null,
-    salasExistentes: () => [...salas.keys()],
+      [...rooms.values(), visitantes].flatMap((s) => [...s]).find((s) => s.token === token) ?? null,
+    salasExistentes: () => [...rooms.keys()],
   };
-  const entrar = (nome, sala) => {
-    const socket = { name: nome, sala, token: `token-${nome}`, caixa: [] };
-    if (!salas.has(sala)) salas.set(sala, new Set());
-    salas.get(sala).add(socket);
+  const entrar = (name, room) => {
+    const socket = { name: name, sala: room, token: `token-${name}`, caixa: [] };
+    if (!rooms.has(room)) rooms.set(room, new Set());
+    rooms.get(room).add(socket);
     return socket;
   };
   // Quem não entrou em sala nenhuma, mas está conectado e com nome.
-  const visitante = (nome) => {
-    const socket = { name: nome, sala: null, token: `token-${nome}`, caixa: [] };
+  const guest = (name) => {
+    const socket = { name: name, sala: null, token: `token-${name}`, caixa: [] };
     visitantes.add(socket);
     return socket;
   };
-  return { porta, entrar, salas, protegidas, visitante };
+  return { porta: port, entrar, salas: rooms, protegidas, visitante: guest };
 }
 
 const ultima = (socket, tipo) =>
-  [...socket.caixa].reverse().find((mensagem) => mensagem.type === tipo);
+  [...socket.caixa].reverse().find((message) => message.type === tipo);
 
 let pasta;
 let relogio;
@@ -122,9 +122,9 @@ describe("mensagens", () => {
     const { chat, entrar } = await montar();
     const ana = entrar("ana", "PATIO");
     const caio = entrar("caio", "ESTUDIO");
-    for (const texto of ["um", "dois"]) {
+    for (const text of ["um", "dois"]) {
       relogio.agora += 1000;
-      await chat.aoMensagem(ana, { type: "chat:enviar", texto });
+      await chat.aoMensagem(ana, { type: "chat:enviar", texto: text });
     }
     await chat.aoMensagem(caio, { type: "chat:enviar", texto: "outra sala" });
 
@@ -151,9 +151,9 @@ describe("mensagens", () => {
       type: "chat:historico",
       antesDe: primeira.mensagens[0].criadaEm,
     });
-    const segunda = ultima(ana, "chat:historico");
-    assert.equal(segunda.mensagens.length, 20);
-    assert.equal(segunda.temMais, false);
+    const second = ultima(ana, "chat:historico");
+    assert.equal(second.mensagens.length, 20);
+    assert.equal(second.temMais, false);
   });
 });
 
@@ -173,8 +173,8 @@ describe("prévias de links", () => {
     const ana = entrar("ana", "PATIO");
     const bia = entrar("bia", "PATIO");
     await chat.aoMensagem(ana, { type: "chat:enviar", texto: "olha https://exemplo.com/artigo." });
-    const aviso = await esperarPrevia(bia);
-    assert.equal(aviso.previa.titulo, "Título da página");
+    const notice = await esperarPrevia(bia);
+    assert.equal(notice.previa.titulo, "Título da página");
     assert.deepEqual(pedidos, ["https://exemplo.com/artigo"]);
     await chat.aoMensagem(bia, { type: "chat:historico" });
     assert.equal(ultima(bia, "chat:historico").mensagens[0].previa.site, "exemplo.com");
@@ -326,11 +326,11 @@ describe("conversar pelo chat sem entrar na chamada", () => {
     const ana = entrar("ana", "PATIO");
     const fora = visitante("caio");
     await chat.aoMensagem(fora, { type: "chat:espiar", sala: "PATIO" });
-    const servidor = await subir(chat);
-    await enviarArquivo(servidor, fora, "foto.png", "image/png", Buffer.from("png"));
+    const server = await subir(chat);
+    await enviarArquivo(server, fora, "foto.png", "image/png", Buffer.from("png"));
     assert.equal(ultima(ana, "chat:mensagem").mensagem.autor, "caio");
     assert.equal(ultima(ana, "chat:mensagem").mensagem.arquivo.nome, "foto.png");
-    fechar(servidor);
+    fechar(server);
   });
 
   it("sem espiar nem estar na sala, continua sem escrever", async () => {
@@ -389,31 +389,31 @@ describe("exclusão", () => {
     const { chat, entrar } = await montar();
     const ana = entrar("ana", "PATIO");
     const bia = entrar("bia", "PATIO");
-    const servidor = await subir(chat);
-    await enviarArquivo(servidor, ana, "foto.png", "image/png", Buffer.from("png"));
-    const mensagem = ultima(ana, "chat:mensagem").mensagem;
-    await chat.aoMensagem(ana, { type: "chat:fixar", id: mensagem.id, fixar: true });
+    const server = await subir(chat);
+    await enviarArquivo(server, ana, "foto.png", "image/png", Buffer.from("png"));
+    const message = ultima(ana, "chat:mensagem").mensagem;
+    await chat.aoMensagem(ana, { type: "chat:fixar", id: message.id, fixar: true });
 
-    await chat.aoMensagem(ana, { type: "chat:apagar", id: mensagem.id });
+    await chat.aoMensagem(ana, { type: "chat:apagar", id: message.id });
 
     const excluida = ultima(bia, "chat:excluida").mensagem;
     assert.deepEqual(excluida, {
-      id: mensagem.id,
+      id: message.id,
       autor: "ana",
       // Sem conta (socket de teste), o autor é só o nome.
       autorId: null,
       // Ninguém aqui é bot: o selo vem desligado.
       autorBot: false,
-      criadaEm: mensagem.criadaEm,
+      criadaEm: message.criadaEm,
       excluidaEm: relogio.agora,
     });
-    const baixado = await fetch(new URL(mensagem.arquivo.url, servidor.url));
+    const baixado = await fetch(new URL(message.arquivo.url, server.url));
     assert.equal(baixado.status, 404);
     await chat.aoMensagem(ana, { type: "chat:historico" });
     const guardada = ultima(ana, "chat:historico").mensagens[0];
     assert.deepEqual(guardada, excluida);
     assert.deepEqual(ultima(ana, "chat:historico").fixados, []);
-    fechar(servidor);
+    fechar(server);
   });
 
   it("outra pessoa não apaga a mensagem", async () => {
@@ -458,11 +458,11 @@ describe("exclusão", () => {
     assert.equal(ultima(bia, "chat:excluida").mensagem.id, id);
 
     // Quem tem outra conta não ganha a mensagem por usar o mesmo nome.
-    const outra = entrar("ana", "PATIO");
-    outra.conta = { id: "conta-outra" };
-    await chat.aoMensagem(outra, { type: "chat:enviar", texto: "não é dela" });
-    const segunda = ultima(outra, "chat:mensagem").mensagem.id;
-    await chat.aoMensagem(ana, { type: "chat:apagar", id: segunda });
+    const other = entrar("ana", "PATIO");
+    other.conta = { id: "conta-outra" };
+    await chat.aoMensagem(other, { type: "chat:enviar", texto: "não é dela" });
+    const second = ultima(other, "chat:mensagem").mensagem.id;
+    await chat.aoMensagem(ana, { type: "chat:apagar", id: second });
     assert.ok(ultima(ana, "chat:erro"));
   });
 });
@@ -535,8 +535,8 @@ describe("sala que some", () => {
   it("leva o chat inteiro, fixados e arquivos inclusive", async () => {
     const { chat, entrar } = await montar();
     const ana = entrar("ana", "MINHA");
-    const servidor = await subir(chat);
-    await enviarArquivo(servidor, ana, "foto.png", "image/png", Buffer.from("png"));
+    const server = await subir(chat);
+    await enviarArquivo(server, ana, "foto.png", "image/png", Buffer.from("png"));
     await chat.aoMensagem(ana, { type: "chat:enviar", texto: "oi" });
     const { id } = ultima(ana, "chat:mensagem").mensagem;
     await chat.aoMensagem(ana, { type: "chat:fixar", id, fixar: true });
@@ -548,19 +548,19 @@ describe("sala que some", () => {
     assert.equal(historico.mensagens.length, 0);
     assert.equal(historico.fixados.length, 0);
     assert.deepEqual(await arquivosEmDisco(), []);
-    fechar(servidor);
+    fechar(server);
   });
 
   it("ao iniciar, apaga o chat de salas que não existem mais", async () => {
-    const salas = salasFalsas();
-    const ana = salas.entrar("ana", "EFEMERA");
-    const { chat } = await montar({ salas });
+    const rooms = salasFalsas();
+    const ana = rooms.entrar("ana", "EFEMERA");
+    const { chat } = await montar({ salas: rooms });
     await chat.aoMensagem(ana, { type: "chat:enviar", texto: "oi" });
-    salas.salas.delete("EFEMERA");
+    rooms.salas.delete("EFEMERA");
 
     await chat.limparOrfas();
 
-    const volta = salas.entrar("ana", "EFEMERA");
+    const volta = rooms.entrar("ana", "EFEMERA");
     await chat.aoMensagem(volta, { type: "chat:historico" });
     assert.equal(ultima(volta, "chat:historico").mensagens.length, 0);
   });
@@ -570,9 +570,9 @@ describe("arquivos sem dono", () => {
   it("ao iniciar, apaga do armazenamento o que nenhum item referencia", async () => {
     const { chat, entrar } = await montar();
     const ana = entrar("ana", "PATIO");
-    const servidor = await subir(chat);
-    await enviarArquivo(servidor, ana, "fica.txt", "text/plain", Buffer.from("x"));
-    fechar(servidor);
+    const server = await subir(chat);
+    await enviarArquivo(server, ana, "fica.txt", "text/plain", Buffer.from("x"));
+    fechar(server);
     const [referenciado] = await arquivosEmDisco();
     // Sobra de um banco trocado, e meio upload de uma queda.
     await writeFile(join(pasta, "arquivos", "11111111-1111-4111-8111-111111111111"), "órfão");
@@ -585,24 +585,24 @@ describe("arquivos sem dono", () => {
 });
 
 describe("arquivos", () => {
-  let servidor;
-  beforeEach(() => fechar(servidor));
-  after(() => fechar(servidor));
+  let server;
+  beforeEach(() => fechar(server));
+  after(() => fechar(server));
 
   it("envia, anuncia na sala e baixa pela URL assinada", async () => {
     const { chat, entrar } = await montar();
     const ana = entrar("ana", "PATIO");
     const bia = entrar("bia", "PATIO");
-    servidor = await subir(chat);
+    server = await subir(chat);
 
-    const resposta = await enviarArquivo(servidor, ana, "nota 1.ogg", "audio/ogg", Buffer.from("som"), "voz");
+    const resposta = await enviarArquivo(server, ana, "nota 1.ogg", "audio/ogg", Buffer.from("som"), "voz");
     assert.equal(resposta.status, 201);
     const { mensagem } = ultima(bia, "chat:mensagem");
     assert.equal(mensagem.tipo, "voz");
     assert.equal(mensagem.arquivo.nome, "nota 1.ogg");
     assert.equal(mensagem.arquivo.tamanho, 3);
 
-    const baixado = await fetch(new URL(mensagem.arquivo.url, servidor.url));
+    const baixado = await fetch(new URL(mensagem.arquivo.url, server.url));
     assert.equal(baixado.status, 200);
     assert.equal(await baixado.text(), "som");
     assert.equal(baixado.headers.get("content-type"), "audio/ogg");
@@ -612,11 +612,11 @@ describe("arquivos", () => {
   it("áudio que chega sem tipo ganha o tipo pela extensão e toca no app", async () => {
     const { chat, entrar } = await montar();
     const ana = entrar("ana", "PATIO");
-    servidor = await subir(chat);
-    await enviarArquivo(servidor, ana, "musica.mp3", "", Buffer.from("ID3"));
+    server = await subir(chat);
+    await enviarArquivo(server, ana, "musica.mp3", "", Buffer.from("ID3"));
     const { mensagem } = ultima(ana, "chat:mensagem");
     assert.equal(mensagem.arquivo.mime, "audio/mpeg");
-    const resposta = await fetch(new URL(mensagem.arquivo.url, servidor.url));
+    const resposta = await fetch(new URL(mensagem.arquivo.url, server.url));
     assert.equal(resposta.headers.get("content-type"), "audio/mpeg");
     assert.match(resposta.headers.get("content-disposition"), /^inline/);
   });
@@ -624,9 +624,9 @@ describe("arquivos", () => {
   it("entrega trechos (Range): é o que deixa pular dentro do áudio e do vídeo", async () => {
     const { chat, entrar } = await montar();
     const ana = entrar("ana", "PATIO");
-    servidor = await subir(chat);
-    await enviarArquivo(servidor, ana, "voz.webm", "audio/webm", Buffer.from("0123456789"), "voz");
-    const url = new URL(ultima(ana, "chat:mensagem").mensagem.arquivo.url, servidor.url);
+    server = await subir(chat);
+    await enviarArquivo(server, ana, "voz.webm", "audio/webm", Buffer.from("0123456789"), "voz");
+    const url = new URL(ultima(ana, "chat:mensagem").mensagem.arquivo.url, server.url);
     const trecho = (faixa) => fetch(url, { headers: { Range: faixa } });
 
     const meio = await trecho("bytes=2-5");
@@ -648,9 +648,9 @@ describe("arquivos", () => {
 
   it("sem token de quem está na sala, não envia", async () => {
     const { chat } = await montar();
-    servidor = await subir(chat);
+    server = await subir(chat);
     const intruso = { token: "inventado" };
-    const resposta = await enviarArquivo(servidor, intruso, "a.txt", "text/plain", Buffer.from("x"));
+    const resposta = await enviarArquivo(server, intruso, "a.txt", "text/plain", Buffer.from("x"));
     assert.equal(resposta.status, 401);
     assert.deepEqual(await arquivosEmDisco(), []);
   });
@@ -658,9 +658,9 @@ describe("arquivos", () => {
   it("acima do limite é recusado e nada fica no disco", async () => {
     const { chat, entrar } = await montar({ maxMb: 1 });
     const ana = entrar("ana", "PATIO");
-    servidor = await subir(chat);
-    const grande = Buffer.alloc(1024 * 1024 + 1);
-    const resposta = await enviarArquivo(servidor, ana, "g.bin", "application/octet-stream", grande);
+    server = await subir(chat);
+    const large = Buffer.alloc(1024 * 1024 + 1);
+    const resposta = await enviarArquivo(server, ana, "g.bin", "application/octet-stream", large);
     assert.equal(resposta.status, 413);
     assert.deepEqual(await arquivosEmDisco(), []);
     assert.equal(ultima(ana, "chat:mensagem"), undefined);
@@ -669,9 +669,9 @@ describe("arquivos", () => {
   it("URL adulterada não baixa", async () => {
     const { chat, entrar } = await montar();
     const ana = entrar("ana", "PATIO");
-    servidor = await subir(chat);
-    await enviarArquivo(servidor, ana, "a.txt", "text/plain", Buffer.from("x"));
-    const url = new URL(ultima(ana, "chat:mensagem").mensagem.arquivo.url, servidor.url);
+    server = await subir(chat);
+    await enviarArquivo(server, ana, "a.txt", "text/plain", Buffer.from("x"));
+    const url = new URL(ultima(ana, "chat:mensagem").mensagem.arquivo.url, server.url);
     url.searchParams.set("sig", "0".repeat(64));
     assert.equal((await fetch(url)).status, 403);
   });
@@ -679,9 +679,9 @@ describe("arquivos", () => {
   it("SVG e tipos desconhecidos vão como download, nunca na página", async () => {
     const { chat, entrar } = await montar();
     const ana = entrar("ana", "PATIO");
-    servidor = await subir(chat);
-    await enviarArquivo(servidor, ana, "x.svg", "image/svg+xml", Buffer.from("<svg/>"));
-    const url = new URL(ultima(ana, "chat:mensagem").mensagem.arquivo.url, servidor.url);
+    server = await subir(chat);
+    await enviarArquivo(server, ana, "x.svg", "image/svg+xml", Buffer.from("<svg/>"));
+    const url = new URL(ultima(ana, "chat:mensagem").mensagem.arquivo.url, server.url);
     const resposta = await fetch(url);
     assert.match(resposta.headers.get("content-disposition"), /^attachment/);
     assert.equal(resposta.headers.get("content-type"), "application/octet-stream");
@@ -691,34 +691,34 @@ describe("arquivos", () => {
 // ---------------------------------------------------------------------------
 
 /** close() sozinho espera as conexões keep-alive do fetch, que não terminam. */
-function fechar(servidor) {
-  servidor?.closeAllConnections();
-  servidor?.close();
+function fechar(server) {
+  server?.closeAllConnections();
+  server?.close();
 }
 
 function subir(chat) {
   return new Promise((resolve) => {
-    const servidor = http.createServer(async (pedido, resposta) => {
+    const server = http.createServer(async (pedido, resposta) => {
       if (!(await chat.aoHttp(pedido, resposta))) resposta.writeHead(404).end();
     });
-    servidor.listen(0, "127.0.0.1", () => {
-      servidor.url = `http://127.0.0.1:${servidor.address().port}`;
-      resolve(servidor);
+    server.listen(0, "127.0.0.1", () => {
+      server.url = `http://127.0.0.1:${server.address().port}`;
+      resolve(server);
     });
   });
 }
 
-function enviarArquivo(servidor, socket, nome, mime, corpo, tipo = "arquivo") {
-  return fetch(`${servidor.url}/chat/arquivos`, {
+function enviarArquivo(server, socket, name, mime, body, tipo = "arquivo") {
+  return fetch(`${server.url}/chat/arquivos`, {
     method: "POST",
     headers: {
       Authorization: `Bearer ${socket.token}`,
       // Vazio simula o arquivo que o sistema entrega sem tipo.
       "Content-Type": mime || "application/octet-stream",
-      "X-Vertice-Nome": encodeURIComponent(nome),
+      "X-Vertice-Nome": encodeURIComponent(name),
       "X-Vertice-Tipo": tipo,
     },
-    body: corpo,
+    body: body,
   });
 }
 

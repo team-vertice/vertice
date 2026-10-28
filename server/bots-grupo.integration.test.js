@@ -36,7 +36,7 @@ const esperar = async (caixa, teste, ms = 5000, oque = "evento") => {
   throw new Error(`não chegou: ${oque}`);
 };
 
-const enviar = (mensagem) => humano.send(JSON.stringify(mensagem));
+const enviar = (message) => humano.send(JSON.stringify(message));
 
 const doPainel = (caminho, opcoes = {}) =>
   fetch(`http://127.0.0.1:${servidor.painel.porta}${caminho}`, {
@@ -92,8 +92,8 @@ before(async () => {
   });
   await esperar(doHumano, (m) => m.type === "sala:grupos");
 
-  const grupoPerm = (alvo, chave, valor) =>
-    enviar({ type: "sala:grupo:permissao", grupoId: GRUPO, alvo, chave, valor });
+  const grupoPerm = (alvo, key, value) =>
+    enviar({ type: "sala:grupo:permissao", grupoId: GRUPO, alvo, chave: key, valor: value });
   grupoPerm("@all", "acessar", "negar");
   grupoPerm("@all", "conversar", "negar");
   grupoPerm(`conta:${auth.perfil.id}`, "acessar", "permitir");
@@ -104,7 +104,7 @@ before(async () => {
     enviar({ type: "sala:herdar", code, herdar: true });
   await new Promise((r) => setTimeout(r, 500));
 
-  const sessao = (
+  const session = (
     await (
       await fetch(`http://127.0.0.1:${servidor.port}/api/bots/session`, {
         method: "POST",
@@ -115,7 +115,7 @@ before(async () => {
   gateway = new WebSocket(`ws://127.0.0.1:${servidor.port}/bots/gateway`);
   gateway.on("message", (bruto) => doBot.push(JSON.parse(String(bruto))));
   await new Promise((r) => gateway.once("open", r));
-  gateway.send(JSON.stringify({ op: 2, d: { sessao, intents: ["MESSAGES"] } }));
+  gateway.send(JSON.stringify({ op: 2, d: { sessao: session, intents: ["MESSAGES"] } }));
 
   // O dono entra na voz da sala que herda e passa a ler o texto dela.
   enviar({ type: "join-room", code: "EQUIPE" });
@@ -138,11 +138,11 @@ describe("sala que herda permissões do grupo", () => {
     assert.deepEqual(pronto.d.ouvindo, ["RADIO"]);
 
     enviar({ type: "chat:enviar", texto: "!ping", idLocal: "g1" });
-    const evento = await esperar(
+    const event = await esperar(
       doBot,
       (m) => m.t === "message.created" && m.d.texto === "!ping",
     );
-    assert.equal(evento.d.sala, "RADIO");
+    assert.equal(event.d.sala, "RADIO");
 
     gateway.send(JSON.stringify({ op: 4, d: { tipo: "voz.entrar", code: "EQUIPE" } }));
     const entrou = await esperar(doBot, (m) => m.t === "voice.joined");
@@ -169,13 +169,13 @@ describe("sala que herda permissões do grupo", () => {
 
     // E o texto continua chegando (o dono segue podendo falar pela exceção).
     enviar({ type: "chat:enviar", texto: "!ping2", idLocal: "g2" });
-    const evento = await esperar(
+    const event = await esperar(
       doBot,
       (m) => m.t === "message.created" && m.d.texto === "!ping2",
       5000,
       "o texto com o grupo fechado",
     );
-    assert.equal(evento.d.sala, "RADIO");
+    assert.equal(event.d.sala, "RADIO");
   });
 
   it("desligar a herança também não muda nada para o bot", async () => {

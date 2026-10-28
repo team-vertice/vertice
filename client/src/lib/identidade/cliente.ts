@@ -21,18 +21,18 @@ let ligacao: CanalDeIdentidade | null = null;
 export function ligarIdentidade({ canal }: { canal: CanalDeIdentidade }): () => void {
   ligacao = canal;
   const identidade = () => useIdentidade.getState();
-  const desligar = canal.aoReceber((mensagem) => {
-    switch (mensagem.type) {
+  const desligar = canal.aoReceber((message) => {
+    switch (message.type) {
       // The server resent the profile: it worked, and the form can be returned.
       case "conta:perfil":
         identidade().definirSalvando(false);
         identidade().definirErro(null);
         return;
       case "conta:erro":
-        if (!mensagem.origem?.startsWith("conta:")) return;
+        if (!message.origem?.startsWith("conta:")) return;
         identidade().definirSalvando(false);
         identidade().definirErro(
-          traduzirMensagemDoServidor(mensagem.message),
+          traduzirMensagemDoServidor(message.message),
         );
         return;
       case "sessao-expirada":
@@ -61,15 +61,15 @@ export function definirExibicao(exibicao: string): void {
  * Change login. Asks for the current password — the account without a password (Google only) changes without
  * her, and the server knows this.
  */
-export function trocarUsuario(usuario: string, senha: string): void {
+export function trocarUsuario(user: string, password: string): void {
   useIdentidade.getState().definirSalvando(true);
   useIdentidade.getState().definirErro(null);
-  ligacao?.enviar({ type: "conta:usuario", usuario, senha });
+  ligacao?.enviar({ type: "conta:usuario", usuario: user, senha: password });
 }
 
 /**
  * Save the preference in the account; the new profile returns to `conta:perfil`.
  */
-export function definirIdioma(idioma: Idioma): void {
-  ligacao?.enviar({ type: "conta:idioma", idioma });
+export function definirIdioma(language: Idioma): void {
+  ligacao?.enviar({ type: "conta:idioma", idioma: language });
 }

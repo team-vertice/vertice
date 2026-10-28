@@ -33,29 +33,29 @@ function GlifoDeJanela({ tipo }: { tipo: "minimizar" | "maximizar" | "restaurar"
  */
 export function BarraDeTitulo() {
   const { t } = useTranslation();
-  const janela = obterPonte()?.janela ?? null;
-  const sala = useChamada((estado) => estado.sala);
+  const appWindow = obterPonte()?.janela ?? null;
+  const room = useChamada((state) => state.sala);
   const [maximizada, setMaximizada] = useState(false);
 
   useEffect(() => {
-    if (!janela) return;
+    if (!appWindow) return;
     // The rest of the app drops the size of the bar (--top-of-window at CSS).
     document.body.classList.add("com-barra-de-titulo");
-    void janela.maximizada().then(setMaximizada);
-    const parar = janela.aoMudarMaximizada(setMaximizada);
+    void appWindow.maximizada().then(setMaximizada);
+    const stop = appWindow.aoMudarMaximizada(setMaximizada);
     return () => {
-      parar();
+      stop();
       document.body.classList.remove("com-barra-de-titulo");
     };
-  }, [janela]);
+  }, [appWindow]);
 
-  if (!janela) return null;
+  if (!appWindow) return null;
   return (
     <header className="titlebar" data-testid="barra-de-titulo">
       <div
         className="titlebar-drag"
         data-testid="barra-de-titulo-arraste"
-        onDoubleClick={() => janela.alternarMaximizar()}
+        onDoubleClick={() => appWindow.alternarMaximizar()}
       >
         <span className="brand-mark titlebar-mark" aria-hidden="true">
           <span />
@@ -63,13 +63,13 @@ export function BarraDeTitulo() {
           <span />
         </span>
         <span className="titlebar-app">Vértice</span>
-        {sala && (
+        {room && (
           <>
             <span className="titlebar-sep" aria-hidden="true">
               /
             </span>
             <span className="titlebar-room" data-testid="titulo-da-janela-sala">
-              {sala.name}
+              {room.name}
             </span>
           </>
         )}
@@ -80,7 +80,7 @@ export function BarraDeTitulo() {
           className="titlebar-button"
           aria-label={t("window.minimize")}
           title={t("window.minimize")}
-          onClick={() => janela.minimizar()}
+          onClick={() => appWindow.minimizar()}
         >
           <GlifoDeJanela tipo="minimizar" />
         </button>
@@ -91,7 +91,7 @@ export function BarraDeTitulo() {
             maximizada ? t("window.restore") : t("window.maximize")
           }
           title={maximizada ? t("window.restore") : t("window.maximize")}
-          onClick={() => janela.alternarMaximizar()}
+          onClick={() => appWindow.alternarMaximizar()}
         >
           <GlifoDeJanela tipo={maximizada ? "restaurar" : "maximizar"} />
         </button>
@@ -100,7 +100,7 @@ export function BarraDeTitulo() {
           className="titlebar-button is-close"
           aria-label={t("window.close")}
           title={t("window.closeTitle")}
-          onClick={() => janela.fechar()}
+          onClick={() => appWindow.fechar()}
         >
           <Icone nome="fechar" tamanho={14} />
         </button>

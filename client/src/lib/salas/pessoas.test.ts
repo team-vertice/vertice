@@ -7,16 +7,16 @@ import { ligarPessoas, pedirPessoas } from "./pessoas";
  * Fake channel: saves what was sent and lets the test "receive".
  */
 function canalFalso() {
-  let ouvinte: ((m: MensagemDoServidor) => void) | null = null;
-  const enviadas: MensagemDoCliente[] = [];
+  let listener: ((m: MensagemDoServidor) => void) | null = null;
+  const sent: MensagemDoCliente[] = [];
   return {
-    enviadas,
+    enviadas: sent,
     aoReceber: (f: (m: MensagemDoServidor) => void) => {
-      ouvinte = f;
-      return () => (ouvinte = null);
+      listener = f;
+      return () => (listener = null);
     },
-    enviar: (m: MensagemDoCliente) => enviadas.push(m),
-    chegar: (m: MensagemDoServidor) => ouvinte?.(m),
+    enviar: (m: MensagemDoCliente) => sent.push(m),
+    chegar: (m: MensagemDoServidor) => listener?.(m),
   };
 }
 

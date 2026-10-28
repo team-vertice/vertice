@@ -47,10 +47,10 @@ beforeAll(async () => {
  * Deterministic generator, so the test does not depend on luck.
  */
 function ruido(semente: number) {
-  let estado = semente;
+  let state = semente;
   return () => {
-    estado = (estado * 1664525 + 1013904223) >>> 0;
-    return estado / 2 ** 31 - 1;
+    state = (state * 1664525 + 1013904223) >>> 0;
+    return state / 2 ** 31 - 1;
   };
 }
 
@@ -89,10 +89,10 @@ function simular(
   const atrasoExato = (atraso_ms / 1000) * TAXA;
   const atraso = tomReferencia ? atrasoExato : Math.round(atrasoExato);
   const total = segundos * TAXA;
-  const voz = new Float32Array(total + Math.ceil(atraso));
+  const voice = new Float32Array(total + Math.ceil(atraso));
   const sorteio = ruido(7);
   for (let n = 0; n < total; n += 1)
-    voz[n] = tomReferencia
+    voice[n] = tomReferencia
       ? 0.2 * Math.sin((2 * Math.PI * 880 * n) / TAXA)
       : n % (2 * TAXA) < 1.2 * TAXA
         ? 0.2 * sorteio()
@@ -105,14 +105,14 @@ function simular(
   let musicaAntes = 0;
   let musicaDepois = 0;
 
-  for (let inicio = 0; inicio < total; inicio += QUADRO) {
+  for (let start = 0; start < total; start += QUADRO) {
     const capE = new Float32Array(QUADRO);
     const capD = new Float32Array(QUADRO);
     const refE = new Float32Array(QUADRO);
     const refD = new Float32Array(QUADRO);
     const musica = new Float32Array(QUADRO);
     for (let i = 0; i < QUADRO; i += 1) {
-      const n = inicio + i;
+      const n = start + i;
       const tom = 0.3 * Math.sin((2 * Math.PI * 440 * n) / TAXA);
       musica[i] = tom;
       const indiceEco = n - atraso;
@@ -121,18 +121,18 @@ function simular(
       const eco =
         baseEco >= 0
           ? ganho *
-            (voz[baseEco]! * (1 - fracaoEco) +
-              voz[baseEco + 1]! * fracaoEco)
+            (voice[baseEco]! * (1 - fracaoEco) +
+              voice[baseEco + 1]! * fracaoEco)
           : 0;
       capE[i] = capD[i] = tom + eco;
-      refE[i] = refD[i] = voz[n]!;
+      refE[i] = refD[i] = voice[n]!;
     }
     const saidaE = new Float32Array(QUADRO);
     const saidaD = new Float32Array(QUADRO);
     mix.process([[capE, capD, refE, refD]], [[saidaE, saidaD]]);
 
     // It only measures the second half: the first is the time to learn.
-    if (inicio < total / 2) continue;
+    if (start < total / 2) continue;
     for (let i = 0; i < QUADRO; i += 1) {
       const tom = musica[i]!;
       const eco = capE[i]! - tom;

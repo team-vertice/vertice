@@ -34,7 +34,7 @@ const esperar = async (caixa, teste, ms = 5000, oque = "evento") => {
   throw new Error(`não chegou: ${oque}`);
 };
 
-const enviar = (mensagem) => humano.send(JSON.stringify(mensagem));
+const enviar = (message) => humano.send(JSON.stringify(message));
 
 const doPainel = (caminho, opcoes = {}) =>
   fetch(`http://127.0.0.1:${servidor.painel.porta}${caminho}`, {
@@ -73,7 +73,7 @@ before(async () => {
   ).json();
   idDoBot = criado.bot.id;
 
-  const sessao = (
+  const session = (
     await (
       await fetch(`http://127.0.0.1:${servidor.port}/api/bots/session`, {
         method: "POST",
@@ -84,7 +84,7 @@ before(async () => {
   gateway = new WebSocket(`ws://127.0.0.1:${servidor.port}/bots/gateway`);
   gateway.on("message", (bruto) => doBot.push(JSON.parse(String(bruto))));
   await new Promise((r) => gateway.once("open", r));
-  gateway.send(JSON.stringify({ op: 2, d: { sessao, intents: ["MESSAGES"] } }));
+  gateway.send(JSON.stringify({ op: 2, d: { sessao: session, intents: ["MESSAGES"] } }));
   await esperar(doBot, (m) => m.t === "ready");
 
   // O dono entra na sala para receber o anúncio de dentro dela.
@@ -114,7 +114,7 @@ describe("voz.presenca (transmissão de vídeo)", () => {
   it("transmitindo: a sala recebe peer-updated com screenSharing", async () => {
     const antes = doHumano.length;
     gateway.send(JSON.stringify({ op: 4, d: { tipo: "voz.presenca", transmitindo: true } }));
-    const atualizado = await esperar(
+    const updated = await esperar(
       doHumano,
       (m) =>
         doHumano.indexOf(m) >= antes &&
@@ -123,22 +123,22 @@ describe("voz.presenca (transmissão de vídeo)", () => {
       5000,
       "peer-updated do bot",
     );
-    assert.equal(atualizado.peer.screenSharing, true);
-    assert.equal(atualizado.peer.bot, true);
+    assert.equal(updated.peer.screenSharing, true);
+    assert.equal(updated.peer.bot, true);
   });
 
   it("a barra lateral (rooms) mostra a transmissão", async () => {
     // O anúncio é o que dispara `announceRooms`; repetir `true` é idempotente.
     const antes = doHumano.length;
     gateway.send(JSON.stringify({ op: 4, d: { tipo: "voz.presenca", transmitindo: true } }));
-    const lista = await esperar(
+    const list = await esperar(
       doHumano,
       (m) => doHumano.indexOf(m) >= antes && m.type === "rooms",
       5000,
       "rooms",
     );
-    const sala = (lista.rooms ?? []).find((item) => item.code === "CINEMA");
-    const bot = (sala?.participantes ?? []).find((p) => p.id === `bot:${idDoBot}`);
+    const room = (list.rooms ?? []).find((item) => item.code === "CINEMA");
+    const bot = (room?.participantes ?? []).find((p) => p.id === `bot:${idDoBot}`);
     assert.ok(bot, "o bot aparece na sala");
     assert.equal(bot.screenSharing, true);
   });
@@ -146,22 +146,22 @@ describe("voz.presenca (transmissão de vídeo)", () => {
   it("parou de transmitir: volta a falso", async () => {
     const antes = doHumano.length;
     gateway.send(JSON.stringify({ op: 4, d: { tipo: "voz.presenca", transmitindo: false } }));
-    const atualizado = await esperar(
+    const updated = await esperar(
       doHumano,
       (m) =>
         doHumano.indexOf(m) >= antes &&
         m.type === "peer-updated" &&
         m.peer?.id === `bot:${idDoBot}`,
     );
-    assert.equal(atualizado.peer.screenSharing, false);
+    assert.equal(updated.peer.screenSharing, false);
   });
 
   it("fora da voz, o anúncio é recusado", async () => {
     gateway.send(JSON.stringify({ op: 4, d: { tipo: "voz.sair" } }));
     await esperar(doBot, (m) => m.t === "voice.left");
     gateway.send(JSON.stringify({ op: 4, d: { tipo: "voz.presenca", transmitindo: true } }));
-    const erro = await esperar(doBot, (m) => m.t === "error" && m.d.codigo === "voz");
-    assert.match(erro.d.mensagem, /não está numa sala de voz/);
+    const error = await esperar(doBot, (m) => m.t === "error" && m.d.codigo === "voz");
+    assert.match(error.d.mensagem, /não está numa sala de voz/);
   });
 
   it("ao voltar para a voz, a presença recomeça em falso", async () => {

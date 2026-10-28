@@ -34,14 +34,14 @@ export const useEfeitos = create<EstadoDosEfeitos>((set) => ({
   carregada: false,
   tocando: {},
 
-  definirLista: (lista) => set({ lista, carregada: true }),
-  adicionar: (efeito) =>
+  definirLista: (list) => set({ lista: list, carregada: true }),
+  adicionar: (effect) =>
     set((e) => ({
-      lista: e.lista.some((x) => x.id === efeito.id) ? e.lista : [...e.lista, efeito],
+      lista: e.lista.some((x) => x.id === effect.id) ? e.lista : [...e.lista, effect],
     })),
   remover: (id) => set((e) => ({ lista: e.lista.filter((x) => x.id !== id) })),
-  mostrar: (peerId, efeito) =>
-    set((e) => ({ tocando: { ...e.tocando, [peerId]: { ...efeito, toque: ++contador } } })),
+  mostrar: (peerId, effect) =>
+    set((e) => ({ tocando: { ...e.tocando, [peerId]: { ...effect, toque: ++contador } } })),
   // It only goes off if it's still the same touch: a second effect does not disappear with the timer of the first.
   esconder: (peerId, toque) =>
     set((e) => {

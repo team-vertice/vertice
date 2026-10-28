@@ -59,23 +59,23 @@
   );
   const grafo = playback.context;
   let relogio = { parede: performance.now(), audio: grafo.currentTime };
-  const inicio = performance.now();
+  const start = performance.now();
   setInterval(async () => {
-    const agora = { parede: performance.now(), audio: grafo.currentTime };
+    const now = { parede: performance.now(), audio: grafo.currentTime };
     console.warn(
       "ESTALOS " +
         JSON.stringify({
-          aos_s: Math.round((agora.parede - inicio) / 1000),
+          aos_s: Math.round((now.parede - start) / 1000),
           // How far the playback graph advanced per second of wall
           // clock: 1 on the real output; the fake output loses cycles.
           ritmoDoGrafo: Number(
-            ((agora.audio - relogio.audio) / ((agora.parede - relogio.parede) / 1000)).toFixed(3),
+            ((now.audio - relogio.audio) / ((now.parede - relogio.parede) / 1000)).toFixed(3),
           ),
           bruto: await bruto.colher(),
           enviado: await enviado.colher(),
         }),
     );
-    relogio = agora;
+    relogio = now;
   }, 5000);
 
   return {

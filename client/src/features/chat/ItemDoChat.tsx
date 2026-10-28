@@ -18,18 +18,18 @@ import { IMAGEM, tipoDeMidia } from "./tipos";
 import { useSaidaEscolhida } from "./useSaidaEscolhida";
 
 function Midia({ tipo, url }: { tipo: "audio" | "video"; url: string }) {
-  const elemento = useRef<HTMLMediaElement>(null);
-  useSaidaEscolhida(elemento);
+  const element = useRef<HTMLMediaElement>(null);
+  useSaidaEscolhida(element);
   return tipo === "audio" ? (
-    <audio ref={elemento} className="chat-audio" src={url} controls preload="metadata" />
+    <audio ref={element} className="chat-audio" src={url} controls preload="metadata" />
   ) : (
-    <video ref={elemento as React.RefObject<HTMLVideoElement>} className="chat-video" src={url} controls preload="metadata" />
+    <video ref={element as React.RefObject<HTMLVideoElement>} className="chat-video" src={url} controls preload="metadata" />
   );
 }
 
 function Anexo({ anexo, idDaMensagem }: { anexo: AnexoDoChat; idDaMensagem: string }) {
   const { t } = useTranslation();
-  const abrirImagem = useChat((estado) => estado.abrirImagem);
+  const abrirImagem = useChat((state) => state.abrirImagem);
   const url = urlDoArquivo(anexo.url);
   if (IMAGEM.test(anexo.mime))
     return (
@@ -62,29 +62,29 @@ export function ItemDoChat({ mensagem }: { mensagem: MensagemDoChat | MensagemEx
   // The server is the authority; This just avoids showing the delete button in
   // messages from someone else. The account says: the nickname may have changed since
   // the message went out.
-  const autorAtual = useChamada((estado) => estado.nome);
-  const meuHandle = useChamada((estado) => estado.perfil?.usuario ?? null);
-  const minhaConta = useChamada((estado) => estado.perfil?.id ?? null);
+  const autorAtual = useChamada((state) => state.nome);
+  const meuHandle = useChamada((state) => state.perfil?.usuario ?? null);
+  const minhaConta = useChamada((state) => state.perfil?.id ?? null);
   const minhaMensagem = mensagem.autorId
     ? mensagem.autorId === minhaConta
     : mensagem.autor === autorAtual;
   // Whoever views the channel is who can be mentioned — the same list as in autocomplete.
-  const sala = useChat((estado) => estado.sala);
-  const pessoas = usePessoas((estado) => (sala ? estado.listas[sala] : undefined));
+  const room = useChat((state) => state.sala);
+  const people = usePessoas((state) => (room ? state.listas[room] : undefined));
   // Hooks are before the tombstone: an active message can become deleted
   // keeping the same React key, and conditional hooks would break this exchange.
-  const texto = "texto" in mensagem ? mensagem.texto : null;
-  const blocos = useMemo(() => (texto ? interpretar(texto) : []), [texto]);
+  const text = "texto" in mensagem ? mensagem.texto : null;
+  const blocos = useMemo(() => (text ? interpretar(text) : []), [text]);
   const destaques = useMemo<DestaquesDeMencao>(() => {
-    const handles = (pessoas ?? []).map((pessoa) => pessoa.usuario);
+    const handles = (people ?? []).map((person) => person.usuario);
     if (meuHandle && !handles.includes(meuHandle)) handles.push(meuHandle);
     return { handles, meuHandle };
-  }, [pessoas, meuHandle]);
+  }, [people, meuHandle]);
   // Mention me: by `@handle` (what autocomplete inserts) or by name
   // display, for those who wrote the name by hand.
   const menciona =
-    texto !== null &&
-    mencionaAlgum(texto, [meuHandle, autorAtual]);
+    text !== null &&
+    mencionaAlgum(text, [meuHandle, autorAtual]);
   const youtube = useMemo(
     () =>
       [...new Set(linksForaDoCodigo(blocos).map(idDoYoutube).filter((id): id is string => Boolean(id)))].slice(
@@ -100,10 +100,10 @@ export function ItemDoChat({ mensagem }: { mensagem: MensagemDoChat | MensagemEx
       </article>
     );
   }
-  const fixado = Boolean(mensagem.fixadaEm);
+  const pinned = Boolean(mensagem.fixadaEm);
   return (
     <article
-      className={`chat-item${fixado ? " is-pinned" : ""}${menciona ? " is-mencao" : ""}`}
+      className={`chat-item${pinned ? " is-pinned" : ""}${menciona ? " is-mencao" : ""}`}
       data-testid={`item-${mensagem.id}`}
       data-mencao={menciona ? "sim" : undefined}
     >
@@ -138,11 +138,11 @@ export function ItemDoChat({ mensagem }: { mensagem: MensagemDoChat | MensagemEx
         <button
           type="button"
           className="chat-pin"
-          aria-pressed={fixado}
-          title={fixado ? t("chat.item.unpin") : t("chat.item.pin")}
-          aria-label={fixado ? t("chat.item.unpin") : t("chat.item.pin")}
+          aria-pressed={pinned}
+          title={pinned ? t("chat.item.unpin") : t("chat.item.pin")}
+          aria-label={pinned ? t("chat.item.unpin") : t("chat.item.pin")}
           data-testid={`fixar-${mensagem.id}`}
-          onClick={() => fixar(mensagem.id, !fixado)}
+          onClick={() => fixar(mensagem.id, !pinned)}
         >
           <Icone nome="alfinete" tamanho={14} />
         </button>
@@ -158,7 +158,7 @@ export function ItemDoChat({ mensagem }: { mensagem: MensagemDoChat | MensagemEx
       ))}
       {mensagem.previa && <CartaoDePrevia previa={mensagem.previa} />}
       {mensagem.arquivo && <Anexo anexo={mensagem.arquivo} idDaMensagem={mensagem.id} />}
-      {fixado && mensagem.fixadaPor && (
+      {pinned && mensagem.fixadaPor && (
         <small className="chat-pinned-by">
           {t("chat.item.pinnedBy", { nome: mensagem.fixadaPor })}
         </small>

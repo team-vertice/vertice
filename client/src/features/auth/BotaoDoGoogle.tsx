@@ -32,7 +32,7 @@ let carregamento: Promise<void> | null = null;
 
 function carregarGis(): Promise<void> {
   if (window.google?.accounts?.id) return Promise.resolve();
-  carregamento ??= new Promise((ok, falha) => {
+  carregamento ??= new Promise((ok, failure) => {
     const script = document.createElement("script");
     script.src = "https://accounts.google.com/gsi/client";
     script.async = true;
@@ -41,7 +41,7 @@ function carregarGis(): Promise<void> {
     script.onerror = () => {
       // A network failure cannot poison the next attempt.
       carregamento = null;
-      falha(new Error("Google Identity Services indisponível"));
+      failure(new Error("Google Identity Services indisponível"));
     };
     document.head.appendChild(script);
   });

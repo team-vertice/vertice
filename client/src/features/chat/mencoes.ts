@@ -23,15 +23,15 @@ const TERMO_MAXIMO = 20;
  * of `@` ends the mention (the name may have space, but then it was already chosen in the
  * list, which inserts the entire name at once).
  */
-export function mencaoEmCurso(texto: string, caret: number): MencaoEmCurso | null {
-  const ate = Math.max(0, Math.min(caret, texto.length));
-  const antes = texto.slice(0, ate);
-  const arroba = antes.lastIndexOf("@");
+export function mencaoEmCurso(text: string, caret: number): MencaoEmCurso | null {
+  const until = Math.max(0, Math.min(caret, text.length));
+  const before = text.slice(0, until);
+  const arroba = before.lastIndexOf("@");
   if (arroba < 0) return null;
-  const termo = antes.slice(arroba + 1);
+  const termo = before.slice(arroba + 1);
   if (termo.length > TERMO_MAXIMO) return null;
   if (/[\s@]/.test(termo)) return null;
-  const anterior = arroba > 0 ? antes[arroba - 1] : "";
+  const anterior = arroba > 0 ? before[arroba - 1] : "";
   if (anterior && !/\s/.test(anterior)) return null;
   return { inicio: arroba, termo };
 }
@@ -39,8 +39,8 @@ export function mencaoEmCurso(texto: string, caret: number): MencaoEmCurso | nul
 /**
  * Compare without accent and without box: "joao" thinks "João".
  */
-const semAcento = (texto: string) =>
-  texto
+const semAcento = (text: string) =>
+  text
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase();
@@ -63,16 +63,16 @@ export interface MencaoSugerida {
  * because the list is used to call someone who is there now.
  */
 export function filtrarMencoes(
-  pessoas: PessoaDoCanal[],
+  people: PessoaDoCanal[],
   termo: string,
   limite = 6,
 ): MencaoSugerida[] {
   const busca = semAcento(termo.trim());
-  return pessoas
-    .map((pessoa) => ({
-      pessoa,
-      nome: pessoa.exibicao ?? pessoa.usuario,
-      handle: pessoa.usuario,
+  return people
+    .map((person) => ({
+      pessoa: person,
+      nome: person.exibicao ?? person.usuario,
+      handle: person.usuario,
     }))
     .filter(
       ({ nome, handle }) =>
@@ -94,20 +94,20 @@ export function filtrarMencoes(
  * a name that the person started typing.
  */
 export function aplicarMencao(
-  texto: string,
+  text: string,
   mencao: MencaoEmCurso,
   caret: number,
   handle: string,
 ): { texto: string; caret: number } {
-  const antes = texto.slice(0, mencao.inicio);
-  const resto = texto.slice(Math.max(caret, mencao.inicio + 1));
+  const before = text.slice(0, mencao.inicio);
+  const resto = text.slice(Math.max(caret, mencao.inicio + 1));
   const quebra = resto.search(/[\s@]/);
-  const depois = quebra < 0 ? "" : resto.slice(quebra);
+  const after = quebra < 0 ? "" : resto.slice(quebra);
   // The space at the end separates the mention from what comes after — but does not duplicate what
   // it was already there.
-  const espaco = depois.startsWith(" ") ? "" : " ";
+  const espaco = after.startsWith(" ") ? "" : " ";
   const inserido = `@${handle}${espaco}`;
-  return { texto: `${antes}${inserido}${depois}`, caret: antes.length + inserido.length };
+  return { texto: `${before}${inserido}${after}`, caret: before.length + inserido.length };
 }
 
 export interface PedacoRealcado {
@@ -118,7 +118,7 @@ export interface PedacoRealcado {
   mencao: null | "outro" | "minha";
 }
 
-const escapar = (texto: string) => texto.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const escapar = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 /**
  * Separates the text into the mentions that exist (`@handle`) and the rest, for the drawing
@@ -127,15 +127,15 @@ const escapar = (texto: string) => texto.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
  * of `@anabela`).
  */
 export function realcarMencoes(
-  texto: string,
+  text: string,
   handles: readonly string[],
   meuHandle?: string | null,
 ): PedacoRealcado[] {
   const validos = [...new Set(handles.filter(Boolean))].sort(
     (a, b) => b.length - a.length,
   );
-  if (!validos.length || !texto.includes("@"))
-    return [{ texto, mencao: null }];
+  if (!validos.length || !text.includes("@"))
+    return [{ texto: text, mencao: null }];
 
   const padrao = new RegExp(
     `(^|[^\\w@])@(${validos.map(escapar).join("|")})(?![\\w.-])`,
@@ -143,20 +143,20 @@ export function realcarMencoes(
   );
   const eu = String(meuHandle ?? "").toLowerCase();
   const pedacos: PedacoRealcado[] = [];
-  let ultimo = 0;
-  for (const achado of texto.matchAll(padrao)) {
-    const inicio = (achado.index ?? 0) + (achado[1]?.length ?? 0);
-    const fim = inicio + 1 + (achado[2]?.length ?? 0);
-    if (inicio > ultimo)
-      pedacos.push({ texto: texto.slice(ultimo, inicio), mencao: null });
+  let last = 0;
+  for (const achado of text.matchAll(padrao)) {
+    const start = (achado.index ?? 0) + (achado[1]?.length ?? 0);
+    const fim = start + 1 + (achado[2]?.length ?? 0);
+    if (start > last)
+      pedacos.push({ texto: text.slice(last, start), mencao: null });
     pedacos.push({
-      texto: texto.slice(inicio, fim),
+      texto: text.slice(start, fim),
       mencao:
         eu && achado[2]?.toLowerCase() === eu ? "minha" : "outro",
     });
-    ultimo = fim;
+    last = fim;
   }
-  if (ultimo < texto.length)
-    pedacos.push({ texto: texto.slice(ultimo), mencao: null });
+  if (last < text.length)
+    pedacos.push({ texto: text.slice(last), mencao: null });
   return pedacos;
 }

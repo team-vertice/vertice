@@ -16,12 +16,12 @@ const EXTENSAO = /\.(exe|msi|deb|rpm|appimage|dmg|pkg|zip|tar\.gz)$/i;
 const VERSAO = /^\d+\.\d+\.\d+(?:[-+][\w.]+)?$/;
 
 export class ErroDeInstalador extends Error {
-  constructor(codigo, mensagem) {
-    super(mensagem);
+  constructor(codigo, message) {
+    super(message);
     this.codigo = codigo;
   }
 }
-const invalido = (mensagem) => new ErroDeInstalador("invalido", mensagem);
+const invalido = (message) => new ErroDeInstalador("invalido", message);
 
 function partes(versao) {
   return /^(\d+)\.(\d+)\.(\d+)/.exec(versao)?.slice(1).map(Number) ?? [0, 0, 0];
@@ -37,26 +37,26 @@ const compararVersoes = (a, b) => {
  * Just the file name: the browser sends entire paths (C:\folder\x.exe).
  */
 function limparNome(bruto) {
-  const nome = basename(String(bruto ?? "").replace(/\\/g, "/")).trim();
-  if (!nome || nome.startsWith(".") || !/^[\w .()+@-]+$/.test(nome) || !EXTENSAO.test(nome))
+  const name = basename(String(bruto ?? "").replace(/\\/g, "/")).trim();
+  if (!name || name.startsWith(".") || !/^[\w .()+@-]+$/.test(name) || !EXTENSAO.test(name))
     throw invalido("Nome de arquivo inválido: use .exe, .msi, .deb, .rpm, .AppImage, .dmg, .pkg, .zip ou .tar.gz.");
-  return nome;
+  return name;
 }
 
 /**
  * Catalog in a file JSON, written by exchange: it is never half done.
  */
-function catalogoEmArquivo(arquivo) {
+function catalogoEmArquivo(file) {
   const ler = () => {
     try {
-      return JSON.parse(readFileSync(arquivo, "utf8"));
+      return JSON.parse(readFileSync(file, "utf8"));
     } catch {
       return [];
     }
   };
-  const gravar = (lista) => {
-    writeFileSync(`${arquivo}.tmp`, JSON.stringify(lista, null, 2));
-    renameSync(`${arquivo}.tmp`, arquivo);
+  const gravar = (list) => {
+    writeFileSync(`${file}.tmp`, JSON.stringify(list, null, 2));
+    renameSync(`${file}.tmp`, file);
   };
   return {
     listar: async () => ler(),
@@ -94,11 +94,11 @@ export function criarInstaladores({ pasta, armazenamento, catalogo, maxBytes = 1
  * What the app warning shows: links related to the server and the newest version.
  */
     async publicos() {
-      const lista = (await catalogo.listar()).sort((a, b) => ORDEM.get(a.sistema) - ORDEM.get(b.sistema) || a.rotulo.localeCompare(b.rotulo));
-      const versao = lista.map((i) => i.versao).sort(compararVersoes).at(-1) ?? null;
+      const list = (await catalogo.listar()).sort((a, b) => ORDEM.get(a.sistema) - ORDEM.get(b.sistema) || a.rotulo.localeCompare(b.rotulo));
+      const versao = list.map((i) => i.versao).sort(compararVersoes).at(-1) ?? null;
       return {
         versao,
-        links: lista.map((i) => ({ id: i.id, sistema: i.sistema, rotulo: i.rotulo, url: `/baixar/${i.id}/${encodeURIComponent(i.nome)}` })),
+        links: list.map((i) => ({ id: i.id, sistema: i.sistema, rotulo: i.rotulo, url: `/baixar/${i.id}/${encodeURIComponent(i.nome)}` })),
       };
     },
 
@@ -122,7 +122,7 @@ export function criarInstaladores({ pasta, armazenamento, catalogo, maxBytes = 1
             seguir(null, pedaco);
           },
         });
-        fluxo.once?.("error", (erro) => medir.destroy(erro));
+        fluxo.once?.("error", (error) => medir.destroy(error));
         let guardado;
         try {
           guardado = await armazenamento.salvar(fluxo.pipe(medir), maxBytes, tamanhoDeclarado);
@@ -130,13 +130,13 @@ export function criarInstaladores({ pasta, armazenamento, catalogo, maxBytes = 1
           if (erro instanceof ArquivoGrandeDemais) throw new ErroDeInstalador("grande-demais", "Arquivo maior que o limite.");
           throw erro;
         }
-        const entrada = { id: guardado.id, sistema, rotulo: rotuloLimpo, versao, nome: nomeLimpo, tamanho: guardado.tamanho, sha256: hash.digest("hex"), enviadoEm: agora() };
+        const input = { id: guardado.id, sistema, rotulo: rotuloLimpo, versao, nome: nomeLimpo, tamanho: guardado.tamanho, sha256: hash.digest("hex"), enviadoEm: agora() };
         // The same label is the same seat: the new replaces the old.
         const antigos = (await catalogo.listar()).filter((i) => i.sistema === sistema && i.rotulo === rotuloLimpo);
-        await catalogo.inserir(entrada);
-        await catalogo.remover(antigos.map((i) => i.id).filter((id) => id !== entrada.id));
-        for (const antigo of antigos) if (antigo.id !== entrada.id) await armazenamento.apagar(antigo.id);
-        return entrada;
+        await catalogo.inserir(input);
+        await catalogo.remover(antigos.map((i) => i.id).filter((id) => id !== input.id));
+        for (const antigo of antigos) if (antigo.id !== input.id) await armazenamento.apagar(antigo.id);
+        return input;
       });
     },
 
@@ -153,11 +153,11 @@ export function criarInstaladores({ pasta, armazenamento, catalogo, maxBytes = 1
  * The reading stream, or null if the id does not exist.
  */
     async abrir(id) {
-      const entrada = (await catalogo.listar()).find((i) => i.id === id);
-      if (!entrada) return null;
+      const input = (await catalogo.listar()).find((i) => i.id === id);
+      if (!input) return null;
       try {
         const { fluxo } = await armazenamento.abrir(id);
-        return { entrada, fluxo };
+        return { entrada: input, fluxo };
       } catch {
         return null;
       }

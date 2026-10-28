@@ -15,13 +15,13 @@
     if (!(await esperar(() => state.peers.size > 0))) return { erro: "ninguém na sala" };
 
     const [peerId, peer] = [...state.peers.entries()][0];
-    const chave = `${peerId}:transmissao`;
-    if (!(await esperar(() => playback.saidas.has(chave), 160)))
+    const key = `${peerId}:transmissao`;
+    if (!(await esperar(() => playback.saidas.has(key), 160)))
       return { erro: "o som da transmissão não chegou" };
-    const saida = playback.saidas.get(chave);
-    const trilha = saida.elemento.srcObject.getAudioTracks()[0];
+    const output = playback.saidas.get(key);
+    const trilha = output.elemento.srcObject.getAudioTracks()[0];
     // Estalos no que a pessoa ouviria, medidos no grafo depois do volume.
-    const detector = await instalarDetector(playback.context, saida.ganho);
+    const detector = await instalarDetector(playback.context, output.ganho);
     await detector.colher(); // descarta o que veio antes da medição
 
     const ler = async () => {
@@ -36,22 +36,22 @@
     const total = Number(window.VERTICE_DURACAO_MS || 75000);
     const janelas = [];
     let anterior = await ler();
-    const inicio = performance.now();
-    while (performance.now() - inicio < total) {
+    const start = performance.now();
+    while (performance.now() - start < total) {
       await wait(janelaMs);
       const atual = await ler();
       if (!anterior || !atual) return { erro: "sem estatística da trilha", janelas };
-      const recebidas = atual.totalSamplesReceived - anterior.totalSamplesReceived;
+      const received = atual.totalSamplesReceived - anterior.totalSamplesReceived;
       const inventadas = atual.concealedSamples - anterior.concealedSamples;
       janelas.push({
-        aos_s: Math.round((performance.now() - inicio) / 1000),
-        inventado_pct: recebidas ? Number(((100 * inventadas) / recebidas).toFixed(2)) : 100,
+        aos_s: Math.round((performance.now() - start) / 1000),
+        inventado_pct: received ? Number(((100 * inventadas) / received).toFixed(2)) : 100,
         eventos: atual.concealmentEvents - anterior.concealmentEvents,
         ...(await detector.colher()),
       });
       anterior = atual;
     }
-    return { janelas, ganho: saida.ganho?.gain.value ?? null, contexto: playback.context.state };
+    return { janelas, ganho: output.ganho?.gain.value ?? null, contexto: playback.context.state };
   } catch (erro) {
     return { erro: String(erro?.message || erro) };
   }

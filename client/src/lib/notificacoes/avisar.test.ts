@@ -12,8 +12,8 @@ import {
 const tocarAviso = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/audio/avisos", () => ({ tocarAviso }));
 
-const msg = (autor: string, texto: string): MensagemDoChat => ({
-  id: "m1", autor, tipo: "texto", texto, criadaEm: 1, fixadaEm: null, fixadaPor: null, arquivo: null,
+const msg = (autor: string, text: string): MensagemDoChat => ({
+  id: "m1", autor, tipo: "texto", texto: text, criadaEm: 1, fixadaEm: null, fixadaPor: null, arquivo: null,
 });
 
 const MENCAO = {
@@ -24,12 +24,12 @@ const MENCAO = {
 };
 
 describe("avisar", () => {
-  let notificar: ReturnType<typeof vi.fn>;
+  let notify: ReturnType<typeof vi.fn>;
   beforeEach(() => {
-    notificar = vi.fn();
+    notify = vi.fn();
     tocarAviso.mockClear();
     useAudio.setState({ notificacoes: true, somDasNotificacoes: true, avisosSonoros: true, surdo: false } as never);
-    (window as { vertice?: unknown }).vertice = { desktop: true, platform: "linux", notificar };
+    (window as { vertice?: unknown }).vertice = { desktop: true, platform: "linux", notificar: notify };
     useChamada.setState({ nome: "ana", sala: { code: "PATIO", name: "Pátio", description: "", icon: "x" } } as never);
     useChamada.setState({ participantes: [{ id: "2", nome: "bia" }] } as never);
     // Real account: it is the one that receives mention by the server.
@@ -53,12 +53,12 @@ describe("avisar", () => {
 
   it("no app instalado, manda para a notificação própria, com sala e autor", () => {
     avisarSeNecessario(msg("bia", "oi"));
-    expect(notificar).toHaveBeenCalledWith({ titulo: "bia", corpo: "oi", sala: "Pátio", codigoDaSala: "PATIO" });
+    expect(notify).toHaveBeenCalledWith({ titulo: "bia", corpo: "oi", sala: "Pátio", codigoDaSala: "PATIO" });
   });
 
   it("quem não está na chamada não dispara aviso", () => {
     avisarSeNecessario(msg("caio", "@ana oi"));
-    expect(notificar).not.toHaveBeenCalled();
+    expect(notify).not.toHaveBeenCalled();
   });
 
   // In an account, the mention is notified by the server (`chat:mencao`), which delivers
@@ -66,14 +66,14 @@ describe("avisar", () => {
   it("na conta, a menção não é avisada por este caminho", () => {
     useChat.setState({ aberto: false } as never);
     avisarSeNecessario(msg("bia", "@ana olha isso"));
-    expect(notificar).not.toHaveBeenCalled();
+    expect(notify).not.toHaveBeenCalled();
   });
 
   it("no visitante (sem conta, sem @), a menção segue o caminho de sempre", () => {
     useChamada.setState({ perfil: null } as never);
     useChat.setState({ aberto: true } as never);
     avisarSeNecessario(msg("bia", "@ana olha isso"));
-    expect(notificar).toHaveBeenCalledWith(
+    expect(notify).toHaveBeenCalledWith(
       expect.objectContaining({ titulo: "bia mencionou você" }),
     );
   });
@@ -81,7 +81,7 @@ describe("avisar", () => {
   describe("menção avisada pelo servidor", () => {
     it("mostra o cartão do app com quem marcou e a sala da mensagem", () => {
       avisarMencao(MENCAO);
-      expect(notificar).toHaveBeenCalledWith({
+      expect(notify).toHaveBeenCalledWith({
         titulo: "bia mencionou você",
         corpo: "oi @ana, olha isso",
         sala: "Mural",
@@ -99,7 +99,7 @@ describe("avisar", () => {
       useChamada.setState({ sala: null, participantes: [] } as never);
       useChat.setState({ aberto: false, sala: null } as never);
       avisarMencao(MENCAO);
-      expect(notificar).toHaveBeenCalledTimes(1);
+      expect(notify).toHaveBeenCalledTimes(1);
     });
 
     it("no navegador, usa a notificação do sistema", () => {
@@ -117,7 +117,7 @@ describe("avisar", () => {
     it("com as notificações desligadas, nem cartão nem som", () => {
       useAudio.setState({ notificacoes: false } as never);
       avisarMencao(MENCAO);
-      expect(notificar).not.toHaveBeenCalled();
+      expect(notify).not.toHaveBeenCalled();
       expect(tocarAviso).not.toHaveBeenCalled();
     });
   });
@@ -172,13 +172,13 @@ describe("avisar", () => {
       useAudio.setState({ surdo: true } as never);
       avisarSeNecessario(msg("bia", "oi"));
       expect(tocarAviso).not.toHaveBeenCalled();
-      expect(notificar).toHaveBeenCalledTimes(1);
+      expect(notify).toHaveBeenCalledTimes(1);
     });
 
     it("com o som das notificações desligado, o cartão aparece e não toca", () => {
       useAudio.setState({ somDasNotificacoes: false } as never);
       avisarSeNecessario(msg("bia", "oi"));
-      expect(notificar).toHaveBeenCalledTimes(1);
+      expect(notify).toHaveBeenCalledTimes(1);
       expect(tocarAviso).toHaveBeenCalledWith("notificacao", false);
     });
 
@@ -207,7 +207,7 @@ describe("avisar", () => {
 
     it("no app instalado, nem cartão nem som", () => {
       avisarSeNecessario(msg("bia", "@ana oi"));
-      expect(notificar).not.toHaveBeenCalled();
+      expect(notify).not.toHaveBeenCalled();
       expect(tocarAviso).not.toHaveBeenCalled();
     });
 

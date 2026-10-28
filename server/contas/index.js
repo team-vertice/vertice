@@ -68,21 +68,21 @@ export async function resolverSegredo({ segredo, dados, databaseUrl }) {
     throw new Error(
       "Defina VERTICE_JWT_SEGREDO (32 caracteres ou mais) quando há DATABASE_URL.",
     );
-  const arquivo = join(dados, "jwt.segredo");
+  const file = join(dados, "jwt.segredo");
   try {
-    const lido = (await readFile(arquivo, "utf8")).trim();
+    const lido = (await readFile(file, "utf8")).trim();
     if (lido.length >= 32) return lido;
   } catch {
     /* primeira partida */
   }
-  const novo = randomBytes(48).toString("base64url");
+  const newItem = randomBytes(48).toString("base64url");
   await mkdir(dados, { recursive: true });
-  await writeFile(arquivo, novo, { mode: 0o600 });
-  await chmod(arquivo, 0o600).catch(() => {});
+  await writeFile(file, newItem, { mode: 0o600 });
+  await chmod(file, 0o600).catch(() => {});
   console.warn(
     "[contas] segredo JWT gerado em dados/jwt.segredo; defina VERTICE_JWT_SEGREDO em produção",
   );
-  return novo;
+  return newItem;
 }
 
 /**
@@ -151,8 +151,8 @@ export async function criarContas({
   const sessoesAtivas = new Map();
   const socketsPorConta = new Map();
   const faxina = setInterval(() => {
-    servico.limparSessoesVencidas().catch((erro) =>
-      registro.erro("contas", `faxina de sessões: ${erro.message}`),
+    servico.limparSessoesVencidas().catch((error) =>
+      registro.erro("contas", `faxina de sessões: ${error.message}`),
     );
   }, INTERVALO_DA_FAXINA);
   faxina.unref();
@@ -266,12 +266,12 @@ export async function criarContas({
   }
 
   async function anunciarCargos() {
-    const cargos = await servico.listarCargos();
+    const roles = await servico.listarCargos();
     for (const socket of conexoes.todos()) {
       if (!socket.conta) continue;
       conexoes.enviar(socket, {
         type: "cargo:lista",
-        cargos,
+        cargos: roles,
         meuCargoMaximo: posicaoDoPerfil(socket.conta),
       });
     }
@@ -290,19 +290,19 @@ export async function criarContas({
     for (const socket of conexoes.todos()) {
       if (!gerenciaMembros(socket.conta)) continue;
       try {
-        const membros = await servico.listarMembros(socket.conta);
-        conexoes.enviar(socket, { type: "membro:lista", membros });
+        const members = await servico.listarMembros(socket.conta);
+        conexoes.enviar(socket, { type: "membro:lista", membros: members });
       } catch {
         /* cargo/permissão mudou no meio: a próxima escrita corrige */
       }
     }
   }
 
-  function responderErro(socket, tipo, erro) {
-    const conhecido = erro instanceof ErroDeConta;
-    if (!conhecido) registro.erro("contas", `${tipo}: ${erro.message}`);
-    const mensagem = conhecido
-      ? erro.message
+  function responderErro(socket, tipo, error) {
+    const conhecido = error instanceof ErroDeConta;
+    if (!conhecido) registro.erro("contas", `${tipo}: ${error.message}`);
+    const message = conhecido
+      ? error.message
       : "Não consegui concluir; tente de novo.";
     if (
       tipo.startsWith("cargo:") ||
@@ -313,13 +313,13 @@ export async function criarContas({
       // dividem o mesmo `conta:erro`.
       conexoes.enviar(socket, {
         type: "conta:erro",
-        message: mensagem,
-        codigo: conhecido ? erro.codigo : "interno",
+        message: message,
+        codigo: conhecido ? error.codigo : "interno",
         origem: tipo,
       });
       return;
     }
-    conexoes.enviar(socket, { type: "auth-error", message: mensagem });
+    conexoes.enviar(socket, { type: "auth-error", message: message });
     if (tipo === "renovar" || tipo === "autenticar") {
       // Um refresh/access recusado encerra a sessão do socket também: quem
       // ignora o aviso não continua conversando com a identidade antiga.
@@ -332,15 +332,15 @@ export async function criarContas({
       socket.token = null;
       conexoes.enviar(socket, {
         type: "sessao-expirada",
-        motivo: conhecido && erro.codigo === "reuso" ? "reuso" : "expirada",
+        motivo: conhecido && error.codigo === "reuso" ? "reuso" : "expirada",
       });
     }
   }
 
 
   // ---- mensagens ----------------------------------------------------------
-  async function aoMensagem(socket, mensagem) {
-    const tipo = String(mensagem?.type ?? "");
+  async function aoMensagem(socket, message) {
+    const tipo = String(message?.type ?? "");
     if (!TIPOS_DE_CONTA.has(tipo)) return false;
     try {
       switch (tipo) {
@@ -348,8 +348,8 @@ export async function criarContas({
           aplicarSessao(
             socket,
             await servico.registrar({
-              usuario: mensagem.username,
-              senha: mensagem.password,
+              usuario: message.username,
+              senha: message.password,
               ip: socket.ip,
             }),
           );
@@ -358,8 +358,8 @@ export async function criarContas({
           aplicarSessao(
             socket,
             await servico.entrar({
-              usuario: mensagem.username,
-              senha: mensagem.password,
+              usuario: message.username,
+              senha: message.password,
               ip: socket.ip,
             }),
           );
@@ -368,7 +368,7 @@ export async function criarContas({
           aplicarSessao(
             socket,
             await servico.entrarComoConvidado({
-              nome: mensagem.name,
+              nome: message.name,
               ip: socket.ip,
             }),
           );
@@ -378,7 +378,7 @@ export async function criarContas({
             type: "google:desafio",
             desafio: servico.criarDesafio(
               socket.ip,
-              mensagem.nonce,
+              message.nonce,
               socket.id,
             ),
           });
@@ -387,8 +387,8 @@ export async function criarContas({
           aplicarSessao(
             socket,
             await servico.entrarComGoogle({
-              credencial: mensagem.credencial,
-              desafio: mensagem.desafio,
+              credencial: message.credencial,
+              desafio: message.desafio,
               ip: socket.ip,
               socketId: socket.id,
             }),
@@ -396,7 +396,7 @@ export async function criarContas({
           return true;
         case "autenticar": {
           const resultado = await servico.autenticar({
-            token: mensagem.token,
+            token: message.token,
           });
           registrarSocket(socket, resultado.perfil, resultado.sid);
           enviarAutenticado(socket, resultado.perfil);
@@ -406,7 +406,7 @@ export async function criarContas({
           aplicarSessao(
             socket,
             await servico.renovar({
-              refresh: mensagem.refresh,
+              refresh: message.refresh,
               ip: socket.ip,
             }),
           );
@@ -427,11 +427,11 @@ export async function criarContas({
         }
         case "conta:exibicao": {
           const perfil = await perfilDoSocket(socket, "mudar seus dados");
-          const novo = await servico.definirExibicao(
+          const newItem = await servico.definirExibicao(
             perfil.id,
-            mensagem.exibicao,
+            message.exibicao,
           );
-          renomearSockets(novo);
+          renomearSockets(newItem);
           // O perfil novo (com o nick) vai para todos os sockets da conta — e
           // a lista de quem enxerga já sai com o nome certo.
           await resincronizarPerfis();
@@ -440,8 +440,8 @@ export async function criarContas({
         case "conta:usuario": {
           const perfil = await perfilDoSocket(socket, "mudar seus dados");
           const { perfil: novo } = await servico.trocarUsuario(perfil.id, {
-            usuario: mensagem.usuario,
-            senha: mensagem.senha,
+            usuario: message.usuario,
+            senha: message.senha,
             ip: socket.ip,
           });
           renomearSockets(novo);
@@ -452,45 +452,45 @@ export async function criarContas({
         }
         case "conta:idioma": {
           const perfil = await perfilDoSocket(socket, "mudar seus dados");
-          const novo = await servico.definirIdioma(
+          const newItem = await servico.definirIdioma(
             perfil.id,
-            mensagem.idioma,
+            message.idioma,
           );
           // O perfil novo (com o idioma) vai para todos os sockets da conta.
-          renomearSockets(novo);
+          renomearSockets(newItem);
           await resincronizarPerfis();
           return true;
         }
         case "cargo:listar": {
-          const cargos = await servico.listarCargos();
+          const roles = await servico.listarCargos();
           conexoes.enviar(socket, {
             type: "cargo:lista",
-            cargos,
+            cargos: roles,
             meuCargoMaximo: posicaoDoPerfil(socket.conta),
           });
           return true;
         }
         case "cargo:criar": {
           const perfil = await perfilDoSocket(socket);
-          const cargo = await servico.criarCargo(perfil, {
-            nome: mensagem.nome,
-            cor: mensagem.cor,
-            permissoes: mensagem.permissoes,
+          const role = await servico.criarCargo(perfil, {
+            nome: message.nome,
+            cor: message.cor,
+            permissoes: message.permissoes,
           });
-          conexoes.enviar(socket, { type: "cargo:criado", cargo });
+          conexoes.enviar(socket, { type: "cargo:criado", cargo: role });
           await resincronizarPerfis();
           await anunciarCargos();
           return true;
         }
         case "cargo:editar": {
           const perfil = await perfilDoSocket(socket);
-          const cargo = await servico.editarCargo(perfil, {
-            id: mensagem.id,
-            nome: mensagem.nome,
-            cor: mensagem.cor,
-            permissoes: mensagem.permissoes,
+          const role = await servico.editarCargo(perfil, {
+            id: message.id,
+            nome: message.nome,
+            cor: message.cor,
+            permissoes: message.permissoes,
           });
-          conexoes.enviar(socket, { type: "cargo:atualizado", cargo });
+          conexoes.enviar(socket, { type: "cargo:atualizado", cargo: role });
           await resincronizarPerfis();
           await anunciarCargos();
           await anunciarMembros();
@@ -498,7 +498,7 @@ export async function criarContas({
         }
         case "cargo:remover": {
           const perfil = await perfilDoSocket(socket);
-          const resultado = await servico.removerCargo(perfil, mensagem.id);
+          const resultado = await servico.removerCargo(perfil, message.id);
           conexoes.enviar(socket, {
             type: "cargo:removido",
             id: resultado.id,
@@ -510,7 +510,7 @@ export async function criarContas({
         }
         case "cargo:reordenar": {
           const perfil = await perfilDoSocket(socket);
-          await servico.reordenarCargos(perfil, mensagem.ids);
+          await servico.reordenarCargos(perfil, message.ids);
           await resincronizarPerfis();
           await anunciarCargos();
           await anunciarMembros();
@@ -520,33 +520,33 @@ export async function criarContas({
 
         case "membro:listar": {
           const perfil = await perfilDoSocket(socket);
-          const membros = await servico.listarMembros(perfil);
-          conexoes.enviar(socket, { type: "membro:lista", membros });
+          const members = await servico.listarMembros(perfil);
+          conexoes.enviar(socket, { type: "membro:lista", membros: members });
           return true;
         }
         case "membro:cargos": {
           await perfilDoSocket(socket);
-          const membro = await servico.membroDe(mensagem.contaId);
-          if (!membro) throw new ErroDeConta("Membro não encontrado.");
-          conexoes.enviar(socket, { type: "membro:atualizado", membro });
+          const member = await servico.membroDe(message.contaId);
+          if (!member) throw new ErroDeConta("Membro não encontrado.");
+          conexoes.enviar(socket, { type: "membro:atualizado", membro: member });
           return true;
         }
         case "membro:atribuir":
         case "membro:retirar": {
           const perfil = await perfilDoSocket(socket);
-          const membro =
+          const member =
             tipo === "membro:atribuir"
               ? await servico.atribuirCargo(
                   perfil,
-                  mensagem.contaId,
-                  mensagem.cargoId,
+                  message.contaId,
+                  message.cargoId,
                 )
               : await servico.retirarCargo(
                   perfil,
-                  mensagem.contaId,
-                  mensagem.cargoId,
+                  message.contaId,
+                  message.cargoId,
                 );
-          conexoes.enviar(socket, { type: "membro:atualizado", membro });
+          conexoes.enviar(socket, { type: "membro:atualizado", membro: member });
           await resincronizarPerfis();
           await anunciarCargos();
           await anunciarMembros();
@@ -569,10 +569,10 @@ export async function criarContas({
     }
   }
 
-  function pode(socket, chave) {
+  function pode(socket, key) {
     const perfil = socket?.conta;
     if (!perfil) return false;
-    return Boolean(perfil.dono || podePermissao(perfil.permissoes, chave));
+    return Boolean(perfil.dono || podePermissao(perfil.permissoes, key));
   }
 
   return {

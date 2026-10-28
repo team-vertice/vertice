@@ -15,8 +15,8 @@ const CELULAR = "Mozilla/5.0 (Linux; Android 14; Pixel 8) Chrome/140 Mobile";
 
 const comNavegador = (userAgent: string) =>
   Object.defineProperty(navigator, "userAgent", { value: userAgent, configurable: true });
-const servidorCom = (dados: unknown) =>
-  vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify(dados))));
+const servidorCom = (data: unknown) =>
+  vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify(data))));
 const montar = async (props: Parameters<typeof AvisoDoApp>[0] = {}) => {
   const resultado = render(<AvisoDoApp servidor={() => "https://vertice.exemplo"} {...props} />);
   await act(async () => {});
@@ -96,9 +96,9 @@ describe("aviso para baixar o app", () => {
       noDesktop("linux");
       servidorCom({ versao: "9.0.0", links });
       await montar({ versaoInstalada: "1.4.3" });
-      const aviso = screen.getByTestId("aviso-do-app");
-      expect(aviso).toHaveTextContent("9.0.0");
-      expect(aviso).toHaveTextContent("1.4.3");
+      const notice = screen.getByTestId("aviso-do-app");
+      expect(notice).toHaveTextContent("9.0.0");
+      expect(notice).toHaveTextContent("1.4.3");
       expect(screen.getByTestId("aviso-baixar")).toHaveAttribute("href", "https://baixar.exemplo/vertice.deb");
     });
 

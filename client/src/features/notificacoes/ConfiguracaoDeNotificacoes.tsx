@@ -6,8 +6,8 @@ import { useAudio } from "@/stores/audio";
  */
 export function ConfiguracaoDeNotificacoes() {
   const { t } = useTranslation();
-  const notificacoes = useAudio((estado) => estado.notificacoes);
-  const somDasNotificacoes = useAudio((estado) => estado.somDasNotificacoes);
+  const notifications = useAudio((state) => state.notificacoes);
+  const somDasNotificacoes = useAudio((state) => state.somDasNotificacoes);
   const { definirNotificacoes, definirSomDasNotificacoes } = useAudio.getState();
 
   return (
@@ -20,12 +20,12 @@ export function ConfiguracaoDeNotificacoes() {
         </span>
         <input
           type="checkbox"
-          checked={notificacoes}
+          checked={notifications}
           data-testid="notificacoes"
-          onChange={(evento) => definirNotificacoes(evento.target.checked)}
+          onChange={(event) => definirNotificacoes(event.target.checked)}
         />
       </label>
-      <label className={`hotkey-row option-row${notificacoes ? "" : " is-disabled"}`}>
+      <label className={`hotkey-row option-row${notifications ? "" : " is-disabled"}`}>
         <span className="hotkey-label">
           {t("notifications.sound")}{" "}
           <small>{t("notifications.soundDetail")}</small>
@@ -33,9 +33,9 @@ export function ConfiguracaoDeNotificacoes() {
         <input
           type="checkbox"
           checked={somDasNotificacoes}
-          disabled={!notificacoes}
+          disabled={!notifications}
           data-testid="som-das-notificacoes"
-          onChange={(evento) => definirSomDasNotificacoes(evento.target.checked)}
+          onChange={(event) => definirSomDasNotificacoes(event.target.checked)}
         />
       </label>
       <p className="modal-hint">{t("notifications.localOnly")}</p>

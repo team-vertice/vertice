@@ -25,14 +25,14 @@ const VALOR = /^[#a-zA-Z0-9 .,%()\-_/]+$/;
 /**
  * `border-radius` (CSS) and `borderRadius` (object) are the same key.
  */
-const camelizar = (chave: string): string =>
-  chave.replace(/-([a-z])/g, (_, letra: string) => letra.toUpperCase());
+const camelizar = (key: string): string =>
+  key.replace(/-([a-z])/g, (_, letra: string) => letra.toUpperCase());
 
 const valorSeguro = (bruto: unknown): string | null => {
-  const valor = String(bruto ?? "").trim().slice(0, 60);
-  if (!valor || !VALOR.test(valor)) return null;
-  if (/url\s*\(|expression|javascript:|@import|[<>]/i.test(valor)) return null;
-  return valor;
+  const value = String(bruto ?? "").trim().slice(0, 60);
+  if (!value || !VALOR.test(value)) return null;
+  if (/url\s*\(|expression|javascript:|@import|[<>]/i.test(value)) return null;
+  return value;
 };
 
 /**
@@ -47,21 +47,21 @@ export function estilosSeguros(bruto: unknown): CSSProperties | undefined {
   const pares: [string, string][] = [];
   if (typeof bruto === "string") {
     for (const pedaco of bruto.slice(0, 240).split(";")) {
-      const corte = pedaco.indexOf(":");
-      if (corte < 1) continue;
-      const chave = camelizar(pedaco.slice(0, corte).trim());
-      const valor = valorSeguro(pedaco.slice(corte + 1));
-      if (valor && ehPermitido(chave)) pares.push([chave, valor]);
+      const cut = pedaco.indexOf(":");
+      if (cut < 1) continue;
+      const key = camelizar(pedaco.slice(0, cut).trim());
+      const value = valorSeguro(pedaco.slice(cut + 1));
+      if (value && ehPermitido(key)) pares.push([key, value]);
     }
   } else if (bruto && typeof bruto === "object" && !Array.isArray(bruto)) {
     for (const [chave, cru] of Object.entries(bruto as Record<string, unknown>)) {
       if (!ehPermitido(chave)) continue;
-      const valor = valorSeguro(cru);
-      if (valor) pares.push([chave, valor]);
+      const value = valorSeguro(cru);
+      if (value) pares.push([chave, value]);
     }
   }
   return pares.length ? (Object.fromEntries(pares) as CSSProperties) : undefined;
 }
 
-const ehPermitido = (chave: string): boolean =>
-  (ESTILOS_PERMITIDOS as readonly string[]).includes(chave);
+const ehPermitido = (key: string): boolean =>
+  (ESTILOS_PERMITIDOS as readonly string[]).includes(key);

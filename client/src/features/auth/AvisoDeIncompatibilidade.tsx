@@ -9,7 +9,7 @@ import { useChamada } from "@/stores/chamada";
  */
 export function AvisoDeIncompatibilidade() {
   const { t } = useTranslation();
-  const motivo = useChamada((estado) => estado.incompatibilidade);
+  const motivo = useChamada((state) => state.incompatibilidade);
   const ponte = obterPonte();
   if (!motivo) return null;
 

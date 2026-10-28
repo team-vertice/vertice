@@ -12,9 +12,9 @@
     await esperar(() => state.room);
     await wait(800);
 
-    const cabe = (elemento) => {
-      if (!elemento) return null;
-      const r = elemento.getBoundingClientRect();
+    const cabe = (element) => {
+      if (!element) return null;
+      const r = element.getBoundingClientRect();
       return {
         visivel: r.width > 0 && r.height > 0,
         dentro:

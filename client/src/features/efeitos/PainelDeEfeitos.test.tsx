@@ -13,9 +13,9 @@ const cliente = vi.hoisted(() => ({
 vi.mock("@/lib/efeitos/cliente", () => cliente);
 
 const ancora = new DOMRect(10, 10, 40, 40);
-const efeito = (id: string, texto: string) => ({
+const efeito = (id: string, text: string) => ({
   id,
-  texto,
+  texto: text,
   icone: "👏",
   autor: "ana",
   mime: "audio/webm",
@@ -50,12 +50,12 @@ describe("painel de efeitos", () => {
 
   it("remove só depois de confirmar", () => {
     useEfeitos.setState({ lista: [efeito("a", "Aplausos")] });
-    const confirmar = vi.spyOn(window, "confirm");
+    const confirm = vi.spyOn(window, "confirm");
     render(<PainelDeEfeitos ancora={ancora} aoFechar={() => {}} />);
-    confirmar.mockReturnValueOnce(false);
+    confirm.mockReturnValueOnce(false);
     fireEvent.click(screen.getByTestId("remover-efeito-a"));
     expect(cliente.removerEfeito).not.toHaveBeenCalled();
-    confirmar.mockReturnValueOnce(true);
+    confirm.mockReturnValueOnce(true);
     fireEvent.click(screen.getByTestId("remover-efeito-a"));
     expect(cliente.removerEfeito).toHaveBeenCalledWith("a");
   });

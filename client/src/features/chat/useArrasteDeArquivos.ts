@@ -10,10 +10,10 @@ const doisDigitos = (n: number) => String(n).padStart(2, "0");
  * without a real name: get one with the schedule, so as not to become a queue of
  * "image.png" the same in chat. File copied with its own name keeps its own.
  */
-export function nomeDoColado(arquivo: File): string {
-  if (arquivo.name && !/^image\.[a-z0-9]+$/i.test(arquivo.name)) return arquivo.name;
+export function nomeDoColado(file: File): string {
+  if (file.name && !/^image\.[a-z0-9]+$/i.test(file.name)) return file.name;
   const d = new Date();
-  const quando = [
+  const when = [
     d.getFullYear(),
     d.getMonth() + 1,
     d.getDate(),
@@ -23,8 +23,8 @@ export function nomeDoColado(arquivo: File): string {
   ]
     .map(doisDigitos)
     .join("-");
-  const extensao = arquivo.type.split("/")[1]?.replace("jpeg", "jpg") || "png";
-  return `print-${quando}.${extensao}`;
+  const extensao = file.type.split("/")[1]?.replace("jpeg", "jpg") || "png";
+  return `print-${when}.${extensao}`;
 }
 
 export function useArrasteDeArquivos() {
@@ -33,29 +33,29 @@ export function useArrasteDeArquivos() {
   return {
     arrastando,
     props: {
-      onDragOver(evento: DragEvent<HTMLElement>) {
-        if (!evento.dataTransfer.types.includes("Files")) return;
-        evento.preventDefault();
+      onDragOver(event: DragEvent<HTMLElement>) {
+        if (!event.dataTransfer.types.includes("Files")) return;
+        event.preventDefault();
         setArrastando(true);
       },
-      onDragLeave(evento: DragEvent<HTMLElement>) {
-        if (!evento.currentTarget.contains(evento.relatedTarget as Node))
+      onDragLeave(event: DragEvent<HTMLElement>) {
+        if (!event.currentTarget.contains(event.relatedTarget as Node))
           setArrastando(false);
       },
-      onDrop(evento: DragEvent<HTMLElement>) {
-        evento.preventDefault();
+      onDrop(event: DragEvent<HTMLElement>) {
+        event.preventDefault();
         setArrastando(false);
-        for (const arquivo of evento.dataTransfer.files)
-          void enviarArquivo(arquivo, arquivo.name);
+        for (const file of event.dataTransfer.files)
+          void enviarArquivo(file, file.name);
       },
       // Ctrl+V with image (or print) copied: goes as an attachment. Just text on
       // clipboard follows the normal path, to the message box.
-      onPaste(evento: ClipboardEvent<HTMLElement>) {
-        const arquivos = [...evento.clipboardData.files];
-        if (!arquivos.length) return;
-        evento.preventDefault();
-        for (const arquivo of arquivos)
-          void enviarArquivo(arquivo, nomeDoColado(arquivo));
+      onPaste(event: ClipboardEvent<HTMLElement>) {
+        const files = [...event.clipboardData.files];
+        if (!files.length) return;
+        event.preventDefault();
+        for (const file of files)
+          void enviarArquivo(file, nomeDoColado(file));
       },
     },
   };

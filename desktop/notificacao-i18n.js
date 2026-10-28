@@ -6,8 +6,8 @@ const TEXTOS = {
   es: "Cerrar",
 };
 
-const normalizar = (valor) => {
-  const base = String(valor ?? "")
+const normalizar = (value) => {
+  const base = String(value ?? "")
     .trim()
     .toLowerCase()
     .split(/[-_]/)[0];

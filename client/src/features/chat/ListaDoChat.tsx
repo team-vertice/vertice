@@ -13,15 +13,15 @@ import { ItemDoChat } from "./ItemDoChat";
  * then keep it updated. Ordering again is cheap: the store ignores the repeat order.
  */
 function useDiretorioDoChat(): void {
-  const sala = useChat((estado) => estado.sala);
+  const room = useChat((state) => state.sala);
   useEffect(() => {
-    if (sala) pedirPessoas(sala);
-  }, [sala]);
+    if (room) pedirPessoas(room);
+  }, [room]);
 }
 
 export function Pendentes() {
-  const pendentes = useChat((estado) => estado.pendentes);
-  const descartar = useChat((estado) => estado.descartarPendente);
+  const pendentes = useChat((state) => state.pendentes);
+  const descartar = useChat((state) => state.descartarPendente);
   return (
     <>
       {pendentes.map((pendente) => (
@@ -45,28 +45,28 @@ export function Pendentes() {
 
 export function Mensagens() {
   const { t } = useTranslation();
-  const mensagens = useChat((estado) => estado.mensagens);
-  const temMais = useChat((estado) => estado.temMais);
-  const carregando = useChat((estado) => estado.carregando);
+  const messages = useChat((state) => state.mensagens);
+  const temMais = useChat((state) => state.temMais);
+  const carregando = useChat((state) => state.carregando);
   useDiretorioDoChat();
-  const lista = useRef<HTMLDivElement>(null);
-  const ultima = mensagens.at(-1)?.id;
+  const list = useRef<HTMLDivElement>(null);
+  const ultima = messages.at(-1)?.id;
   const colado = useRef(true);
 
   // New message scrolls to the end only if the person was already there: reading
   // the history, it is not torn from its place.
   useLayoutEffect(() => {
-    const caixa = lista.current;
+    const caixa = list.current;
     if (caixa && colado.current) caixa.scrollTop = caixa.scrollHeight;
   }, [ultima]);
 
   return (
     <div
-      ref={lista}
+      ref={list}
       className="chat-list"
       data-testid="lista-do-chat"
-      onScroll={(evento) => {
-        const caixa = evento.currentTarget;
+      onScroll={(event) => {
+        const caixa = event.currentTarget;
         colado.current = caixa.scrollHeight - caixa.scrollTop - caixa.clientHeight < 40;
       }}
     >
@@ -75,11 +75,11 @@ export function Mensagens() {
           {carregando ? t("chat.list.loading") : t("chat.list.older")}
         </button>
       )}
-      {!mensagens.length && !carregando && (
+      {!messages.length && !carregando && (
         <p className="chat-empty">{t("chat.list.empty")}</p>
       )}
-      {mensagens.map((mensagem) => (
-        <ItemDoChat key={mensagem.id} mensagem={mensagem} />
+      {messages.map((message) => (
+        <ItemDoChat key={message.id} mensagem={message} />
       ))}
       <Pendentes />
     </div>
@@ -88,15 +88,15 @@ export function Mensagens() {
 
 export function Fixados() {
   const { t } = useTranslation();
-  const fixados = useChat((estado) => estado.fixados);
+  const fixados = useChat((state) => state.fixados);
   useDiretorioDoChat();
   return (
     <div className="chat-list" data-testid="lista-de-fixados">
       {!fixados.length && (
         <p className="chat-empty">{t("chat.list.pinnedEmpty")}</p>
       )}
-      {fixados.map((mensagem) => (
-        <ItemDoChat key={mensagem.id} mensagem={mensagem} />
+      {fixados.map((message) => (
+        <ItemDoChat key={message.id} mensagem={message} />
       ))}
     </div>
   );

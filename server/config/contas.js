@@ -13,8 +13,8 @@ export function modoDeContas(env = process.env, opcao) {
 }
 
 const numero = (bruto, padrao) => {
-  const valor = Number(bruto);
-  return Number.isFinite(valor) && valor > 0 ? valor : padrao;
+  const value = Number(bruto);
+  return Number.isFinite(value) && value > 0 ? value : padrao;
 };
 
 /**
@@ -24,8 +24,8 @@ const numero = (bruto, padrao) => {
  */
 const dias = (bruto, padrao) => {
   if (bruto === undefined || bruto === null || bruto === "") return padrao;
-  const valor = Number(bruto);
-  return Number.isFinite(valor) && valor >= 0 ? Math.floor(valor) : padrao;
+  const value = Number(bruto);
+  return Number.isFinite(value) && value >= 0 ? Math.floor(value) : padrao;
 };
 
 /**

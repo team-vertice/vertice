@@ -27,27 +27,27 @@ const TERMO_MAXIMO = 24;
  * "hi! how are you" doesn't open anything.
  */
 export function comandoEmCurso(
-  texto: string,
+  text: string,
   caret: number,
   prefixos: readonly string[],
 ): ComandoEmCurso | null {
-  const ate = Math.max(0, Math.min(caret, texto.length));
-  const antes = texto.slice(0, ate);
-  const primeiro = antes.search(/\s/);
-  if (primeiro >= 0) return null; // already past the first token
+  const until = Math.max(0, Math.min(caret, text.length));
+  const before = text.slice(0, until);
+  const first = before.search(/\s/);
+  if (first >= 0) return null; // already past the first token
   // Longest prefix first: if the channel uses `!!`, it is not `!` + `!cmd`.
   const ordenados = [...prefixos].filter(Boolean).sort((a, b) => b.length - a.length);
   for (const prefixo of ordenados) {
-    if (!antes.startsWith(prefixo)) continue;
-    const termo = antes.slice(prefixo.length);
+    if (!before.startsWith(prefixo)) continue;
+    const termo = before.slice(prefixo.length);
     if (/\s/.test(termo) || termo.length > TERMO_MAXIMO) return null;
     return { inicio: 0, termo, prefixo };
   }
   return null;
 }
 
-const semAcento = (valor: string) =>
-  valor
+const semAcento = (value: string) =>
+  value
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase();
@@ -104,12 +104,12 @@ export function filtrarComandos(
  * cursor ready for arguments — and doesn't duplicate what was already there.
  */
 export function aplicarComando(
-  texto: string,
+  text: string,
   emCurso: ComandoEmCurso,
   sugestao: ComandoSugerido,
 ): { texto: string; caret: number } {
-  const depois = texto.slice(emCurso.prefixo.length + emCurso.termo.length);
-  const espaco = depois.startsWith(" ") ? "" : " ";
+  const after = text.slice(emCurso.prefixo.length + emCurso.termo.length);
+  const espaco = after.startsWith(" ") ? "" : " ";
   const inserido = `${sugestao.prefixo}${sugestao.nome}${espaco}`;
-  return { texto: `${inserido}${depois}`, caret: inserido.length };
+  return { texto: `${inserido}${after}`, caret: inserido.length };
 }

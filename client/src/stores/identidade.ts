@@ -20,6 +20,6 @@ export const useIdentidade = create<EstadoDaIdentidade>((set) => ({
   erro: null,
 
   definirSalvando: (salvando) => set({ salvando }),
-  definirErro: (erro) => set({ erro }),
+  definirErro: (error) => set({ erro: error }),
   limpar: () => set({ salvando: false, erro: null }),
 }));

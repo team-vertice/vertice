@@ -21,16 +21,16 @@ import { useArrasteDeArquivos } from "./useArrasteDeArquivos";
  */
 export function SalaDeTexto() {
   const { t } = useTranslation();
-  const sala = useChamada((estado) => estado.salaDeTexto);
-  const aba = useChat((estado) => estado.aba);
-  const quantosFixados = useChat((estado) => estado.fixados.length);
-  const aviso = useChat((estado) => estado.aviso);
+  const room = useChamada((state) => state.salaDeTexto);
+  const aba = useChat((state) => state.aba);
+  const quantosFixados = useChat((state) => state.fixados.length);
+  const notice = useChat((state) => state.aviso);
   const { escolherAba, definirAviso } = useChat.getState();
   const { arrastando, props } = useArrasteDeArquivos();
   const area = useRef<HTMLElement>(null);
   const [pessoasAberto, setPessoasAberto] = useState(false);
   const fecharPessoas = useCallback(() => setPessoasAberto(false), []);
-  const code = sala?.code ?? "";
+  const code = room?.code ?? "";
   const online = useOnlineNoCanal(code || null);
   // The chat is shared with the drawer: "people" only exists there, so here the
   // conversation remains the default tab.
@@ -40,18 +40,18 @@ export function SalaDeTexto() {
   useLayoutEffect(() => setDocumento(area.current?.ownerDocument ?? document), []);
 
   useEffect(() => {
-    if (!aviso) return;
+    if (!notice) return;
     const relogio = window.setTimeout(() => definirAviso(null), 4000);
     return () => clearTimeout(relogio);
-  }, [aviso, definirAviso]);
+  }, [notice, definirAviso]);
 
-  if (!sala) return null;
+  if (!room) return null;
 
   return (
     <section
       ref={area}
       className="sala-texto-area"
-      aria-label={t("chat.textRoom.aria", { nome: sala.name })}
+      aria-label={t("chat.textRoom.aria", { nome: room.name })}
       data-testid="sala-de-texto"
       {...props}
     >
@@ -61,9 +61,9 @@ export function SalaDeTexto() {
             ✎
           </span>
           <div className="sala-texto__identidade">
-            <strong>{sala.name}</strong>
+            <strong>{room.name}</strong>
             <small>
-              {t("chat.textRoom.subtitle")} · <code>{sala.code}</code>
+              {t("chat.textRoom.subtitle")} · <code>{room.code}</code>
             </small>
           </div>
           <button
@@ -102,9 +102,9 @@ export function SalaDeTexto() {
           </div>
         </div>
 
-        {aviso && (
+        {notice && (
           <p className="chat-notice" role="status">
-            {aviso}
+            {notice}
           </p>
         )}
 
@@ -134,7 +134,7 @@ export function SalaDeTexto() {
         {documento && <VisualizadorDeImagem documento={documento} />}
       </div>
 
-      <GavetaDePessoas code={sala.code} aberta={pessoasAberto} aoFechar={fecharPessoas} />
+      <GavetaDePessoas code={room.code} aberta={pessoasAberto} aoFechar={fecharPessoas} />
     </section>
   );
 }

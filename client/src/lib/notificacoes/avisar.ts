@@ -20,23 +20,23 @@ function tocarSom(): void {
  * The app card (when installed) or system notification.
  */
 function entregar(
-  titulo: string,
-  corpo: string,
-  sala: { code: string; name: string },
+  title: string,
+  body: string,
+  room: { code: string; name: string },
 ): void {
   tocarSom();
   const ponte = obterPonte();
   if (ponte?.notificar) {
-    ponte.notificar({ titulo, corpo, sala: sala.name, codigoDaSala: sala.code });
+    ponte.notificar({ titulo: title, corpo: body, sala: room.name, codigoDaSala: room.code });
     return;
   }
   if (typeof Notification === "undefined" || Notification.permission !== "granted")
     return;
   // Change: the sound was already that of the app, and the system notification does not add anything else.
-  const aviso = new Notification(titulo, { body: corpo, tag: sala.code, silent: true });
-  aviso.onclick = () => {
+  const notice = new Notification(title, { body: body, tag: room.code, silent: true });
+  notice.onclick = () => {
     window.focus();
-    aviso.close();
+    notice.close();
   };
 }
 
@@ -50,7 +50,7 @@ export interface MencaoRecebida {
   texto: string;
 }
 
-export function avisarSeNecessario(mensagem: MensagemDoChat): void {
+export function avisarSeNecessario(message: MensagemDoChat): void {
   if (!useAudio.getState().notificacoes) return;
   const { nome, sala, participantes, perfil } = useChamada.getState();
   const chat = useChat.getState();
@@ -62,27 +62,27 @@ export function avisarSeNecessario(mensagem: MensagemDoChat): void {
   const meuHandle = perfil?.usuario ?? null;
   if (
     perfil?.id &&
-    mensagem.texto &&
-    mencionaAlgum(mensagem.texto, [nome, meuHandle])
+    message.texto &&
+    mencionaAlgum(message.texto, [nome, meuHandle])
   )
     return;
-  const nomes = participantes.map((p) => p.nome);
+  const names = participantes.map((p) => p.nome);
   const ok = deveNotificar({
     meuNome: nome,
     meusNomes: [meuHandle],
-    autor: mensagem.autor,
-    texto: mensagem.texto,
-    participantes: nomes,
+    autor: message.autor,
+    texto: message.texto,
+    participantes: names,
     lendoEsteChat: chat.aberto,
   });
   if (!ok) return;
   const menciona = Boolean(
-    mensagem.texto && mencionaAlgum(mensagem.texto, [nome, meuHandle]),
+    message.texto && mencionaAlgum(message.texto, [nome, meuHandle]),
   );
-  const titulo = menciona
-    ? i18n.t("notifications.mentioned", { autor: mensagem.autor })
-    : mensagem.autor;
-  entregar(titulo, mensagem.texto ?? i18n.t("notifications.sentFile"), sala);
+  const title = menciona
+    ? i18n.t("notifications.mentioned", { autor: message.autor })
+    : message.autor;
+  entregar(title, message.texto ?? i18n.t("notifications.sentFile"), sala);
 }
 
 /**

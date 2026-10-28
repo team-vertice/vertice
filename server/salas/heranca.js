@@ -11,8 +11,8 @@ import { limparPermissoesDeSala } from "../contas/permissoes-de-sala.js";
 export function grupoDaSala(layout, code) {
   const alvo = String(code ?? "").toUpperCase();
   if (!alvo) return null;
-  for (const grupo of layout?.grupos ?? []) {
-    if ((grupo.salas ?? []).includes(alvo)) return grupo;
+  for (const group of layout?.grupos ?? []) {
+    if ((group.salas ?? []).includes(alvo)) return group;
   }
   return null;
 }
@@ -21,10 +21,10 @@ export function grupoDaSala(layout, code) {
  * Exceptions that apply to the room: the group's (if it inherits) with its own
  * on top. Without inheritance, or without a group, it is only what is on the room.
  */
-export function permissoesEfetivas(sala, layout) {
-  const proprias = limparPermissoesDeSala(sala?.permissoes);
-  if (!sala?.herdaGrupo) return proprias;
-  const doGrupo = limparPermissoesDeSala(grupoDaSala(layout, sala.code)?.permissoes);
+export function permissoesEfetivas(room, layout) {
+  const proprias = limparPermissoesDeSala(room?.permissoes);
+  if (!room?.herdaGrupo) return proprias;
+  const doGrupo = limparPermissoesDeSala(grupoDaSala(layout, room.code)?.permissoes);
   if (Object.keys(doGrupo).length === 0) return proprias;
 
   const efetivas = {};
