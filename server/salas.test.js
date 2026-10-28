@@ -1,5 +1,5 @@
-// A lista de salas que o servidor manda a todos: quem está em cada sala, e só
-// nas salas sem senha. Sobe o servidor de verdade, com clientes WebSocket.
+// The list of rooms that the server sends to everyone: who is in each room, and only
+// in rooms without a password. Up the real server, with WebSocket clients.
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -63,7 +63,7 @@ describe("lista de salas com participantes", () => {
     assert.deepEqual(sala(lista, "PATIO").participantes.map((p) => p.name).sort(), ["ana", "bia"]);
     assert.equal(sala(lista, "PATIO").count, 2);
     assert.deepEqual(Object.keys(sala(lista, "PATIO").participantes[0]).sort(), ["account", "cargo", "deafened", "id", "muted", "name", "screenSharing"]);
-    // Quem está fora de qualquer sala também recebe.
+    // Anyone outside any room also receives it.
     const fora = await cliente("caio");
     const vista = await fora.esperar(aListaCom("PATIO", (s) => s?.participantes?.length === 2));
     assert.equal(sala(vista, "ESTUDIO").participantes.length, 0);

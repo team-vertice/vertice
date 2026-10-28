@@ -1,5 +1,5 @@
-// Cliente desktop conectado a um servidor externo: precisa funcionar igual,
-// inclusive a ponte de captura (que é liberada só para a origem do servidor).
+// Desktop client connected to an external server: must work the same,
+// including the capture bridge (which is released only for the server origin).
 (async () => {
   const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
   ui.definir("entrada-nome", "remoto");

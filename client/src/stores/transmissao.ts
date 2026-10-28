@@ -1,4 +1,4 @@
-// Compartilhamento de tela: estado do seletor, qualidade e modo de exibição.
+// Screen sharing: selector state, quality and display mode.
 import { create } from "zustand";
 import { ARMAZENAMENTO, PADROES } from "@/config";
 import type {
@@ -26,7 +26,9 @@ function lerModo(): ModoDeVisualizacao {
 
 interface EstadoDaTransmissao {
   compartilhando: boolean;
-  /** Ids de quem está transmitindo vídeo neste momento. */
+  /**
+ * Ids of whoever is currently streaming video.
+ */
   transmissoes: string[];
   qualidade: Qualidade;
   modo: ModoDeVisualizacao;
@@ -82,8 +84,8 @@ export const useTransmissao = create<EstadoDaTransmissao>((set) => ({
   definirCompartilhando: (compartilhando) => set({ compartilhando }),
   definirTransmissoes: (transmissoes) =>
     set((estado) => {
-      // A primeira transmissão puxa o destaque sozinha, como no Discord — mas
-      // uma escolha manual do usuário manda mais.
+      // The first broadcast highlights itself, like on Discord — but
+      // a manual choice by the user dictates more.
       if (
         transmissoes.length &&
         !estado.modoEscolhidoPeloUsuario &&
@@ -98,7 +100,9 @@ export const useTransmissao = create<EstadoDaTransmissao>((set) => ({
     try {
       localStorage.setItem(ARMAZENAMENTO.qualidade, JSON.stringify(qualidade));
     } catch {
-      /* sem persistência no modo privado */
+      /*
+ * no persistence in private mode
+ */
     }
     set({ qualidade });
   },
@@ -107,7 +111,9 @@ export const useTransmissao = create<EstadoDaTransmissao>((set) => ({
       try {
         localStorage.setItem(ARMAZENAMENTO.visualizacao, modo);
       } catch {
-        /* sem persistência no modo privado */
+        /*
+ * no persistence in private mode
+ */
       }
     }
     set((estado) => ({
@@ -128,8 +134,8 @@ export const useTransmissao = create<EstadoDaTransmissao>((set) => ({
       tipoDeFonte: fontes.some((f) => f.kind === "screen") ? "screen" : "window",
       saidaEscolhida: saidas.find((s) => s.isDefault)?.id ?? saidas[0]?.id ?? null,
     }),
-  // Fechar não desescolhe: a transmissão começa depois que o seletor sai da
-  // tela e ainda precisa saber qual fonte foi picada. Quem limpa é abrirSeletor.
+  // Closing does not unselect: transmission begins after the selector leaves the
+  // screen and still need to know which source was stung. Whoever cleans is abrirSeletor.
   fecharSeletor: () => set({ seletorAberto: false }),
   escolherFonte: (fonteEscolhida) => set({ fonteEscolhida }),
   definirTipoDeFonte: (tipoDeFonte) => set({ tipoDeFonte, fonteEscolhida: null }),

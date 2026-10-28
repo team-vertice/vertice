@@ -26,7 +26,7 @@ describe("atalhos globais do Electron", () => {
 import { EventEmitter } from "node:events";
 import { atalhoDoTeclado, criarEscutaPassiva } from "./atalhos.js";
 
-// Códigos do libuiohook (os mesmos de UiohookKey).
+// libuiohook codes (the same as UiohookKey).
 const COD = { M: 50, S: 31, F8: 66, Space: 57, Ctrl: 29, Shift: 42, Num5: 76, VolumeUp: 0xe030, Backslash: 43 };
 const evento = (keycode, mods = {}) => ({ keycode, ctrlKey: false, altKey: false, shiftKey: false, metaKey: false, ...mods });
 

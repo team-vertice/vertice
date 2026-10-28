@@ -1,12 +1,14 @@
-// Estado da tela de cargos. Quem fala com o servidor é lib/cargos; aqui só se
-// junta o que chega e o que a interface selecionou.
+// role screen status. The person talking to the server is lib/cargos; here only if
+// combines what arrives and what the interface selected.
 import { create } from "zustand";
 import type { Cargo, MembroDoServidor } from "@/types/cargos";
 
 interface EstadoDosCargos {
   cargos: Cargo[];
   membros: MembroDoServidor[];
-  /** Posição do cargo mais alto do meu perfil; 0 para convidado. */
+  /**
+ * role of the highest role in my profile; 0 for guest.
+ */
   meuCargoMaximo: number;
   selecionadoId: string | null;
   carregando: boolean;

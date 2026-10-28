@@ -12,7 +12,7 @@ function Painel({ ancora, aoFechar }: { ancora: DOMRect | null; aoFechar: () => 
   );
 }
 
-// O botão que abriu o painel ocupa este retângulo na tela.
+// The button that opened the panel occupies this rectangle on the screen.
 const ancora = new DOMRect(100, 100, 40, 40);
 
 describe("painel flutuante", () => {
@@ -31,7 +31,7 @@ describe("painel flutuante", () => {
   });
 
   it("deixa o botão de origem alternar sozinho", () => {
-    // Fechar aqui e o click do botão reabrir faria o painel nunca fechar por ele.
+    // Closing here and clicking the reopen button would make the panel never close for it.
     const aoFechar = vi.fn();
     render(<Painel ancora={ancora} aoFechar={aoFechar} />);
     fireEvent.pointerDown(document.body, { clientX: 120, clientY: 120 });

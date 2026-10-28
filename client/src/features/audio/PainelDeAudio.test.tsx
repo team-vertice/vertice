@@ -36,7 +36,7 @@ describe("painel de áudio: situação da conexão", () => {
 
 describe("painel de áudio: dispositivos", () => {
   const aparelhos = [
-    // O Chromium lista também pseudo-aparelhos: o painel já tem "Padrão".
+    // Chromium also lists pseudo-devices: the panel already has "Default".
     { kind: "audioinput", deviceId: "default", label: "Padrão - Microfone" },
     { kind: "audioinput", deviceId: "mic-usb", label: "Microfone USB" },
     { kind: "audioinput", deviceId: "mic-sem-nome", label: "" },
@@ -44,7 +44,7 @@ describe("painel de áudio: dispositivos", () => {
     { kind: "audiooutput", deviceId: "communications", label: "Comunicação" },
     { kind: "audiooutput", deviceId: "fone", label: "Fone" },
     { kind: "videoinput", deviceId: "cam", label: "Câmera" },
-    // Os aparelhos virtuais da captura do som do PC não são microfone.
+    // Virtual PC sound capture devices are not microphones.
     { kind: "audioinput", deviceId: "virtual", label: "Vertice-audio-do-sistema" },
     { kind: "audiooutput", deviceId: "mix", label: "Vertice-mix" },
   ];

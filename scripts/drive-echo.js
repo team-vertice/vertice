@@ -1,6 +1,6 @@
-// Verifica duas defesas contra eco:
-// A) a captura do som do PC não inclui o áudio do próprio Vértice;
-// B) a atenuação automática abaixa o compartilhamento quando alguém fala.
+// Checks two defenses against echo:
+// A) the PC sound capture does not include the app's own audio;
+// B) automatic attenuation lowers the sharing when someone speaks.
 (async () => {
   const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
   const resultado = {};
@@ -13,9 +13,9 @@
   ui.clicar("sala-PATIO");
   for (let i = 0; i < 40 && !state.room; i += 1) await wait(250);
 
-  // O app toca 880 Hz pelo MESMO caminho das vozes remotas (o grafo de
-  // reprodução). Tocar por fora não serviria: é por esse caminho que o app
-  // sabe que está emitindo som.
+  // The app plays 880 Hz through the SAME path as remote voices (the
+  // playback graph). Playing outside it would not help: it is through this path that the app
+  // knows it is emitting sound.
   const contexto = playback.context;
   await contexto.resume();
   const voz = contexto.createOscillator();
@@ -27,7 +27,7 @@
   await wait(1500);
 
   ui.clicar("botao-tela");
-  // Espera as miniaturas chegarem em vez de apostar num tempo fixo.
+  // Waits for the thumbnails to arrive instead of betting on a fixed time.
   for (let i = 0; i < 60 && !document.querySelector(".share-source"); i += 1)
     await wait(250);
   const fonte = document.querySelector(".share-source");
@@ -46,8 +46,8 @@
 
   resultado.modoExclusivo = share.audioExcludesSelf;
 
-  // Mede o que está REALMENTE saindo para os outros (já com o portão, quando
-  // ele existe), em duas situações: com o app tocando e em silêncio.
+  // Measures what is REALLY going out to others (already with the gate, when
+  // it exists), in two situations: with the app playing and in silence.
   const criarMedidor = (fluxo, contextoCompartilhado = null) => {
     if (!fluxo) return null;
     const analise = contextoCompartilhado || new AudioContext();
@@ -90,9 +90,9 @@
   const referencia = criarMedidor(playback.master, contexto);
   if (!medidor) return { erro: "sem medidor de áudio transmitido" };
 
-  // Dá tempo de a proteção entrar em regime. Esperar o PORTÃO seria cedo demais:
-  // ele fecha quase na hora, e o cancelador ainda está juntando estimativas —
-  // sair aqui mediria o portão em vez do mix-minus, que é o que este modo testa.
+  // Gives the protection time to settle. Waiting for the GATE would be too early:
+  // it closes almost immediately, and the canceller is still gathering estimates —
+  // measuring here would measure the gate instead of mix-minus, which is what this mode tests.
   for (let i = 0; i < 60; i += 1) {
     if (share.audioExcludesSelf || mixMinus.relatorio?.confiavel) break;
     await wait(250);
@@ -103,7 +103,7 @@
     ? await referencia.medir(25)
     : null;
   resultado.ganhoComOAppTocando = Number((duck.gain?.gain.value ?? 1).toFixed(3));
-  // Lido com o som ainda tocando: parado, a referência some e o ganho zera.
+  // Read with the sound still playing: stopped, the reference disappears and the gain drops to zero.
   resultado.relatorio = mixMinus.relatorio || null;
   resultado.mixMinusConfiavel = Boolean(mixMinus.relatorio?.confiavel);
   voz.stop();
@@ -118,8 +118,8 @@
   );
   const chamadaDb = Number(resultado.comOAppTocando.proprio ?? -Infinity);
   const outroAppDb = Number(resultado.comOAppTocando.outro ?? -Infinity);
-  // Ruído residual é avaliado pelo volume e pela diferença para o áudio
-  // compartilhado, como no teste de retorno entre dois participantes.
+  // Residual noise is evaluated by the volume and by the difference from the
+  // shared audio, as in the return test between two participants.
   resultado.protegido = resultado.modoExclusivo
     ? chamadaDb < -40 && outroAppDb - chamadaDb > 15
     : chamadaDb < -40 &&

@@ -1,9 +1,9 @@
-// Layout dos grupos da barra lateral: quem entra em cada grupo e em que ordem.
+// Sidebar group layout: who goes in each group and in what order.
 //
-// Vive no servidor (todo mundo vê os mesmos grupos) e só Dono/Administrador
-// muda. Aqui ficam só as regras de limpeza — o servidor chama `limparLayout`
-// antes de guardar, para um cliente mal-intencionado não encher o banco nem
-// repetir sala em dois lugares.
+// Lives on the server (everyone sees the same groups) and only Owner/Administrator
+// changes it. Only the cleanup rules live here — the server calls `limparLayout`
+// before saving, so a malicious client cannot fill the database or
+// repeat a room in two places.
 import { limparPermissoesDeSala } from "../contas/permissoes-de-sala.js";
 
 export const NOME_MAXIMO = 30;
@@ -17,8 +17,8 @@ const texto = (bruto, max = NOME_MAXIMO) =>
   typeof bruto === "string" ? bruto.trim().slice(0, max) : "";
 
 /**
- * As exceções do grupo. Quem só sabe mover salas manda o layout sem esse campo
- * — nesse caso o que já estava guardado continua valendo, em vez de sumir.
+ * The group's exceptions. Someone who only knows how to move rooms sends the layout without this field
+ * — in that case what was already stored remains valid, instead of disappearing.
  */
 function permissoesDoGrupo(item, anterior) {
   const bruto = item?.permissoes === undefined ? anterior?.permissoes : item.permissoes;
@@ -26,9 +26,9 @@ function permissoesDoGrupo(item, anterior) {
 }
 
 /**
- * Deixa só o que faz sentido: id válido e único, nome com tamanho de gente,
- * código de sala (8 maiúsculas, como o servidor usa), nenhuma sala repetida —
- * cada uma aparece em um lugar só — e as exceções do grupo limpas.
+ * Keeps only what makes sense: a valid, unique id, a human-sized name,
+ * a room code (8 uppercase letters, as the server uses), no repeated room —
+ * each appears in only one place — and the group's exceptions cleaned.
  */
 export function limparLayout(bruto, anteriores = []) {
   const grupos = [];
@@ -60,8 +60,8 @@ export function limparLayout(bruto, anteriores = []) {
       id,
       nome: texto(item?.nome) || "Grupo",
       salas,
-      // Grupo sem exceção nenhuma não carrega a chave: o layout fica enxuto e
-      // quem só quer mover salas não precisa saber que isso existe.
+      // A group with no exceptions does not carry the key: the layout stays lean and
+      // whoever only wants to move rooms does not need to know this exists.
       ...(Object.keys(permissoes).length > 0 ? { permissoes } : {}),
     });
   }
@@ -76,7 +76,7 @@ export function limparLayout(bruto, anteriores = []) {
   return { grupos, soltas };
 }
 
-/** Layout que veio do banco (JSON) — lixo vira `null`, e o cliente monta o padrão. */
+/** Layout that came from the database (JSON) — garbage becomes `null`, and the client builds the default. */
 export function lerLayoutSalvo(valor) {
   if (!valor) return null;
   try {

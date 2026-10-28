@@ -1,5 +1,5 @@
-// Visitante: encontra a sala com cadeado, é barrado sem senha, erra uma vez e
-// entra com a senha certa.
+// Guest: finds the room with a padlock, is turned away without a password, gets it wrong once and
+// enters with the right password.
 (async () => {
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const esperar = async (c, n = 80) => { for (let i = 0; i < n; i++) { if (c()) return true; await wait(250); } return false; };

@@ -1,9 +1,9 @@
-// Sinalização: WebSocket, batimento e retomada de vaga.
+// Signaling: WebSocket, beat and seat resumption.
 //
 // Duas regras nasceram de bugs reais e precisam sobreviver a qualquer
-// refatoração: (1) a queda do WebSocket NÃO derruba as conexões de mídia, que
-// continuam vivas; (2) ao reconectar, tenta-se retomar a mesma vaga, e só
-// quando isso falha é que se entra de novo do zero.
+// refactoring: (1) WebSocket dropping does NOT drop media connections, which
+// they remain alive; (2) when reconnecting, an attempt is made to resume the same seat, and only
+// When that fails, you start again from scratch.
 import { CONEXAO, PROTOCOLO, VERSAO } from "@/config";
 import { i18n } from "@/i18n";
 import { traduzirMensagemDoServidor } from "@/lib/mensagensDoServidor";
@@ -15,15 +15,17 @@ export interface EstadoDaSinalizacao {
   conectado: boolean;
   reconectando: boolean;
   desistiu: boolean;
-  /** Preenchido quando o outro lado não é um servidor Vértice compatível.
-   *  Reconectar não resolve, então o app para de tentar. */
+  /**
+ * Populated when the other side is not a compatible Vertex server.
+ *  Reconnecting doesn't help, so the app stops trying.
+ */
   incompativel?: string;
 }
 
 /**
- * Em produção o cliente é servido pelo próprio servidor, então basta falar com
- * a origem da página. Em `pnpm dev:client` o Vite serve o front-end de outra
- * porta, e aí VITE_SERVIDOR aponta para onde a sinalização está de fato.
+ * In production, the client is served by the server itself, so just talk to
+ * the origin of the page. At `pnpm dev:client` Vite serves the front-end of another
+ * door, and then VITE_SERVIDOR points to where the signage actually is.
  */
 function enderecoDoServidor(): string {
   const configurado = import.meta.env.VITE_SERVIDOR;
@@ -32,13 +34,17 @@ function enderecoDoServidor(): string {
   return `${protocolo}://${location.host}`;
 }
 
-/** O mesmo servidor, por HTTP: é por onde sobem e descem os arquivos do chat. */
+/**
+ * The same server, by HTTP: is where the chat files go up and down.
+ */
 export function enderecoHttpDoServidor(): string {
   return enderecoDoServidor().replace(/^ws/, "http");
 }
 
 export class ClienteDeSinalizacao {
-  /** Público só para leitura nos roteiros de teste; o app usa enviar(). */
+  /**
+ * Read-only audience in test scripts; the app uses enviar().
+ */
   socket: WebSocket | null = null;
   private ouvintes = new Set<Ouvinte>();
   private mudancas = new Set<(estado: EstadoDaSinalizacao) => void>();
@@ -46,12 +52,18 @@ export class ClienteDeSinalizacao {
   private vigia: number | null = null;
   private desistir: number | null = null;
 
-  /** Credenciais e vaga são guardadas só em memória, para a reconexão. */
+  /**
+ * Credentials and seat are only saved in memory, for reconnection.
+ */
   credenciais: MensagemDoCliente | null = null;
   token: string | null = null;
-  /** Token opaco da vaga (retomada de sala); separado do JWT de acesso. */
+  /**
+ * Opaque token of the seat (room resumption); separate from the access JWT.
+ */
   seatToken: string | null = null;
-  /** Refresh do modo servidor; o access JWT fica em `token`. */
+  /**
+ * Server mode refresh; access JWT is at `token`.
+ */
   refreshToken: string | null = null;
   salaParaRetomar: string | null = null;
 
@@ -61,7 +73,9 @@ export class ClienteDeSinalizacao {
     desistiu: false,
   };
 
-  /** Quem está do outro lado, depois do aperto de mão. */
+  /**
+ * Who is on the other side, after the handshake.
+ */
   servidor: { protocolo: number; versao: string } | null = null;
   private apresentado = false;
   private relogioDaLatencia: number | null = null;
@@ -77,8 +91,8 @@ export class ClienteDeSinalizacao {
       this.atualizar({ conectado: true, reconectando: false, desistiu: false });
       if (this.desistir) clearTimeout(this.desistir);
 
-      // Aperto de mão antes de qualquer outra coisa: o servidor só conversa
-      // depois de saber quem chegou, e nós só confiamos depois de saber onde
+      // Handshake before anything else: the server just talks
+      // after knowing who arrived, and we only trust after knowing where
       // chegamos.
       this.apresentado = false;
       this.enviar({ type: "cliente", protocolo: PROTOCOLO, versao: VERSAO });
@@ -88,7 +102,7 @@ export class ClienteDeSinalizacao {
         this.enviar({ type: "retomar", token: this.seatToken });
         return;
       }
-      // Servidor publicado: primeiro tenta a sessão que sobreviveu ao reload.
+      // Published server: first tries the session that survived the reload.
       if (this.refreshToken) {
         this.enviar({ type: "renovar", refresh: this.refreshToken });
         return;
@@ -136,7 +150,7 @@ export class ClienteDeSinalizacao {
         this.registrarLatencia(Date.now() - mensagem.t);
         return;
       }
-      // O batimento é respondido aqui: mantém o canal vivo atravessando proxies.
+      // The beat is answered here: keeps the channel alive by traversing proxies.
       if (mensagem.type === "ping") {
         this.enviar({ type: "pong" });
         return;
@@ -146,8 +160,8 @@ export class ClienteDeSinalizacao {
 
     socket.addEventListener("close", () => {
       this.pararDeMedir();
-      // Incompatibilidade não se resolve tentando de novo: insistir só
-      // esconderia a mensagem que explica o que fazer.
+      // Incompatibility cannot be resolved by trying again: just insist
+      // would hide the message that explains what to do.
       if (this.estado.incompativel) return;
       this.atualizar({ conectado: false, reconectando: true, desistiu: false });
       if (this.desistir) clearTimeout(this.desistir);
@@ -167,7 +181,9 @@ export class ClienteDeSinalizacao {
     }, CONEXAO.intervaloDoVigia);
   }
 
-  /** Encerra de vez, guardando o motivo para a interface explicar. */
+  /**
+ * Closes for good, saving the reason for the interface to explain.
+ */
   private recusar(motivo: string): void {
     console.error("Servidor recusado:", motivo);
     this.atualizar({
@@ -181,14 +197,16 @@ export class ClienteDeSinalizacao {
     try {
       this.socket?.close();
     } catch {
-      /* já estava fechando */
+      /*
+ * it was already closing
+ */
     }
   }
 
   /**
-   * Mede o tempo de ida e volta até o servidor. O carimbo vai e volta sem ser
-   * tocado, então não importa se os relógios das duas máquinas discordam.
-   */
+ * Measures the round trip time to the server. The stamp comes and goes without being
+ * played, then it doesn't matter if the clocks of the two machines disagree.
+ */
   private medirLatencia(): void {
     this.pararDeMedir();
     const medir = () => {
@@ -210,7 +228,7 @@ export class ClienteDeSinalizacao {
   }
 
   private registrarLatencia(ida: number): void {
-    // Média com peso: uma medição ruim sozinha não pode fazer o número saltar.
+    // Weighted averaging: A bad measurement alone cannot make the number jump.
     this.latencia =
       this.latencia === null
         ? ida

@@ -68,8 +68,8 @@ export function App() {
   const chatDestacado = useChat((estado) => estado.destacado);
   const lendoDeFora = useChat((estado) => estado.deFora);
   const codigoLido = useChat((estado) => estado.sala);
-  // Sala de voz cujo chat está aberto na gaveta, sem entrar nela. É ela que
-  // ocupa o centro: ler o chat de uma sala é ver a sala.
+  // Voice room whose chat is open in the drawer, without entering it. It is she who
+  // occupies the center: reading a room's chat is seeing the room.
   const salaEspiada =
     !salaDeTexto && lendoDeFora
       ? (salas.find((item) => item.code === codigoLido && item.tipo !== "texto") ?? null)
@@ -77,7 +77,7 @@ export function App() {
 
   useClassesDoCorpo();
 
-  // Sair da conta fecha o gerenciador: ele não deve reabrir para outra pessoa.
+  // Leaving the account closes the manager: it should not be reopened to someone else.
   useEffect(() => {
     if (!autenticado || !perfil) {
       setCargosAbertos(false);
@@ -91,7 +91,7 @@ export function App() {
     iniciar(avisar);
   }, [avisar]);
 
-  // O chat conversa pelo mesmo canal, mas sozinho: o runtime não sabe dele.
+  // The chat chats via the same channel, but alone: ​​the runtime doesn't know about it.
   useEffect(
     () =>
       ligarChat({
@@ -102,7 +102,7 @@ export function App() {
     [],
   );
 
-  // O painel de efeitos também fala pelo canal, sozinho.
+  // The effects panel also speaks for the channel, alone.
   useEffect(
     () =>
       ligarEfeitos({
@@ -112,28 +112,28 @@ export function App() {
     [],
   );
 
-  // Cargos também: o módulo escuta `cargo:*`/`membro:*` no mesmo canal.
+  // roles too: the module listens to `cargo:*`/`membro:*` on the same channel.
   useEffect(() => ligarCargos({ canal: canalDeSinalizacao() }), []);
 
-  // Permissões por sala: o mesmo canal, outro módulo.
+  // Permissions per room: same channel, other module.
   useEffect(() => ligarPermissoesDeSala({ canal: canalDeSinalizacao() }), []);
 
-  // Quem enxerga cada canal: lista e avisos de presença, no mesmo canal.
+  // Who sees each channel: list and presence notices, on the same channel.
   useEffect(() => ligarPessoas({ canal: canalDeSinalizacao() }), []);
   useEffect(() => ligarComandos({ canal: canalDeSinalizacao() }), []);
 
-  // Identidade da própria conta: nick e troca de login (aba Conta).
+  // Identity of the account itself: nickname and login change (Account tab).
   useEffect(() => ligarIdentidade({ canal: canalDeSinalizacao() }), []);
 
-  // Grupos da barra lateral: chegam do servidor (iguais para todo mundo) e só
-  // Dono/Administrador pode mudar. Pede de novo a cada login.
+  // Sidebar groups: arrive from the server (the same for everyone) and only
+  // Owner/Administrator may change. It asks again at each login.
   useEffect(() => ligarGrupos({ canal: canalDeSinalizacao() }), []);
   useEffect(() => {
     if (autenticado) pedirGrupos();
   }, [autenticado]);
 
   useEffect(() => {
-    // Só limpa o chat quando não há chamada, sala de texto nem leitura de fora.
+    // It only clears the chat when there is no call, text room or outside reading.
     if (!sala && !salaDeTexto && !lendoDeFora) sairDoChat();
   }, [sala, salaDeTexto, lendoDeFora]);
 
@@ -144,13 +144,13 @@ export function App() {
   }, []);
   useAtalhosDeTeclado(executarAtalho, autenticado);
 
-  // Clique numa notificação: abre o chat daquela sala (espia se não estiver nela).
+  // Click on a notification: open the chat for that room (peep if you're not in it).
   useEffect(() => {
     const ponte = obterPonte();
     return ponte?.aoClicarNaNotificacao?.((codigo) => espiarChat(codigo));
   }, []);
 
-  // Um link de convite entra direto na sala assim que a sessão é aceita.
+  // An invitation link goes directly into the room once the session is accepted.
   useEffect(() => {
     if (!autenticado) return;
     const codigo = new URLSearchParams(location.search).get("sala");
@@ -168,7 +168,7 @@ export function App() {
     [],
   );
 
-  // Abrir um painel fecha o outro: dois flutuantes ao mesmo tempo se cobrem.
+  // Opening one panel closes the other: two floating panels cover each other at the same time.
   const alternarAjustes = useCallback((ancora: DOMRect) => {
     setAlvoDoVolume(null);
     setAncoraDosEfeitos(null);
@@ -197,8 +197,8 @@ export function App() {
           <Topo aoAvisar={avisar} />
 
           {salaDeTexto ? (
-            // Sala de texto: canal no centro. Se a pessoa também está numa sala
-            // de voz, a chamada segue — os controles continuam à mão no rodapé.
+            // Text room: channel in the center. If the person is also in a room
+            // voice, the call continues — the controls are still at hand on the footer.
             <>
               <SalaDeTexto />
               {sala && (
@@ -214,8 +214,8 @@ export function App() {
             <>
               <section className="content-scroll">
                 {salaEspiada ? (
-                  // Ler o chat de uma sala é ver a sala: o palco dela ocupa o
-                  // centro, mesmo vazio, sem tirar ninguém da chamada.
+                  // Reading a room's chat is seeing the room: its stage occupies the
+                  // center, even empty, without removing anyone from the call.
                   <PreviaDaSala sala={salaEspiada} />
                 ) : (
                   <>
@@ -287,13 +287,17 @@ export function App() {
       <PainelDeAudio ancora={ancoraDosAjustes} aoFechar={() => setAncoraDosAjustes(null)} />
       <PainelDeEfeitos ancora={ancoraDosEfeitos} aoFechar={() => setAncoraDosEfeitos(null)} />
       <PainelDeVolume alvo={alvoDoVolume} aoFechar={() => setAlvoDoVolume(null)} />
-      {/* Na sala de texto o chat já é o centro da tela: nada de gaveta nem FAB. */}
+      {/*
+ * In the text room, the chat is already the center of the screen: no drawer or FAB.
+ */}
       {!salaDeTexto &&
         (sala && chatDestacado ? (
           <JanelaDoChat />
         ) : (
           <>
-            {/* Fora de uma sala só há a gaveta de leitura, aberta pelo ícone da lista. */}
+            {/*
+ * Outside a room there is only the reading drawer, opened by the list icon.
+ */}
             {(sala || lendoDeFora) && <GavetaDoChat />}
             {sala && <BotaoDoChat />}
           </>

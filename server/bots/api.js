@@ -1,5 +1,5 @@
-// Rotas HTTP dos bots. Falam só com o serviço (que fala com o repositório) e
-// devolvem JSON; nada aqui conhece WebSocket.
+// Bots' HTTP routes. They only talk to the service (which talks to the repository) and
+// return JSON; nothing here knows WebSocket.
 import { LIMITES, botPublico, canalParaFalar, canalParaOuvir, limparCodigo, perfilDoBot } from "./contrato.js";
 import { ErroDeBot } from "./servico.js";
 
@@ -19,12 +19,14 @@ const json = (resposta, status, corpo) => {
     "Cache-Control": "no-store",
   });
   resposta.end(JSON.stringify(corpo));
-  // Quem chama devolve true: é assim que o servidor sabe que a rota respondeu
-  // (e não tenta servir o index do SPA em cima).
+  // The caller returns true: this is how the server knows that the route responded
+  // (and does not try to serve the index of SPA above).
   return true;
 };
 
-/** Corpo JSON com teto: mensagem de bot é pequena; multipart é outra rota. */
+/**
+ * Body JSON with roof: bot message is small; multipart is another route.
+ */
 async function lerJson(pedido, limite = 64 * 1024) {
   const partes = [];
   let total = 0;
@@ -41,7 +43,9 @@ async function lerJson(pedido, limite = 64 * 1024) {
   }
 }
 
-/** `Authorization: Bot <token>` ou `Bearer <sessão>`. */
+/**
+ * `Authorization: Bot <token>` or `Bearer <sessão>`.
+ */
 function credencialDoPedido(pedido) {
   const [tipo, valor] = String(pedido.headers.authorization ?? "").split(" ");
   if (!valor) return null;
@@ -50,7 +54,9 @@ function credencialDoPedido(pedido) {
   return null;
 }
 
-/** Origem do WebSocket a partir do próprio pedido (atrás de proxy ou não). */
+/**
+ * WebSocket origin from the request itself (behind proxy or not).
+ */
 function origemDoGateway(pedido) {
   const encaminhado = String(pedido.headers["x-forwarded-proto"] ?? "")
     .split(",")[0]
@@ -60,7 +66,9 @@ function origemDoGateway(pedido) {
   return `${seguro ? "wss" : "ws"}://${host}`;
 }
 
-/** Corpo cru com teto, usado pelo webhook quando não é JSON. */
+/**
+ * Raw body with ceiling, used by the webhook when it is not JSON.
+ */
 async function lerTexto(pedido, limite = 32 * 1024) {
   const partes = [];
   let total = 0;
@@ -73,8 +81,8 @@ async function lerTexto(pedido, limite = 32 * 1024) {
 }
 
 export function criarRotas({ servico, chat = null, salas = () => [], iceServers = () => [], registro }) {
-  // Rajada por bot, na API: o gateway tem o dele, e um bot pode usar os dois
-  // caminhos ao mesmo tempo.
+  // Burst by bot, at API: the gateway has its own, and a bot can use both
+  // paths at the same time.
   const rajadas = new Map();
   function dentroDaRajada(botId, agora = Date.now) {
     const instante = agora();
@@ -91,9 +99,9 @@ export function criarRotas({ servico, chat = null, salas = () => [], iceServers 
   }
 
   /**
-   * O socket que o chat enxerga. `send` não vai a lugar nenhum: numa chamada
-   * HTTP a recusa do chat (que chega por `chat:erro`) vira o corpo da resposta.
-   */
+ * The socket that the chat sees. `send` goes nowhere: on a call
+ * HTTP the chat refusal (which arrives by `chat:erro`) becomes the body of the response.
+ */
   function socketDoBot(bot, recusas) {
     return {
       id: `bot:${bot.id}`,
@@ -101,7 +109,7 @@ export function criarRotas({ servico, chat = null, salas = () => [], iceServers 
       conta: perfilDoBot(bot),
       bot: true,
       send: (mensagem) => {
-        // `send` do servidor já serializa; aqui o que interessa é o erro.
+        // `send` of the server already serializes; Here what matters is the error.
         let item = mensagem;
         if (typeof mensagem === "string") {
           try {
@@ -131,7 +139,7 @@ export function criarRotas({ servico, chat = null, salas = () => [], iceServers 
     const url = new URL(pedido.url, "http://local");
     if (!url.pathname.startsWith("/api/bots")) return false;
     try {
-      // Descoberta: tudo o que o SDK precisa, a partir do token.
+      // Discovery: everything SDK needs, from the token.
       if (pedido.method === "GET" && url.pathname === "/api/bots/gateway") {
         const bot = await botDoPedido(pedido);
         return json(
@@ -145,8 +153,8 @@ export function criarRotas({ servico, chat = null, salas = () => [], iceServers 
         );
       }
 
-      // Troca do token por uma sessão curta (só com o token: sessão não gera
-      // sessão, senão ela se renovaria para sempre).
+      // Token exchange for a short session (only with the token: a session does not generate
+      // a session, or it would renew itself forever).
       if (pedido.method === "POST" && url.pathname === "/api/bots/session") {
         const credencial = credencialDoPedido(pedido);
         if (credencial?.tipo !== "token")
@@ -170,7 +178,7 @@ export function criarRotas({ servico, chat = null, salas = () => [], iceServers 
         });
       }
 
-      // Identidade e canais resolvidos (diagnóstico).
+      // Identity and resolved channels (diagnostic).
       if (pedido.method === "GET" && url.pathname === "/api/bots/me") {
         const bot = await botDoPedido(pedido);
         return json(resposta, 200, {
@@ -184,7 +192,7 @@ export function criarRotas({ servico, chat = null, salas = () => [], iceServers 
         });
       }
 
-      // ---- mensagens: as mesmas regras do chat, com o escopo de canal do bot
+      // ---- messages: the same chat rules, with the bot's channel scope
       const canalDeMensagens = /^\/api\/bots\/channels\/([A-Za-z0-9_-]{1,8})\/messages$/.exec(
         url.pathname,
       );
@@ -215,8 +223,8 @@ export function criarRotas({ servico, chat = null, salas = () => [], iceServers 
         if (!dentroDaRajada(bot.id))
           throw new ErroDeBot("Muitas mensagens seguidas.", "limite");
 
-        // Dois corpos na mesma rota: JSON é texto; qualquer outro tipo é
-        // arquivo/áudio indo cru para o armazenamento (como no upload do chat).
+        // Two bodies on the same route: JSON is text; any other type is
+        // a file/audio going raw to storage (as in chat upload).
         const tipoDeConteudo = String(pedido.headers["content-type"] ?? "")
           .split(";")[0]
           .trim()
@@ -275,7 +283,7 @@ export function criarRotas({ servico, chat = null, salas = () => [], iceServers 
         return true;
       }
 
-      // ---- webhook de entrada: o segredo na URL é a credencial
+      // ---- incoming webhook: the secret in the URL is the credential
       const webhook = /^\/api\/bots\/webhook\/([A-Za-z0-9_-]{20,})$/.exec(
         url.pathname,
       );
@@ -294,7 +302,7 @@ export function criarRotas({ servico, chat = null, salas = () => [], iceServers 
           .split(";")[0]
           .trim()
           .toLowerCase();
-        // JSON (`{ content }`) ou texto puro, para um `curl --data` bastar.
+        // JSON (`{ content }`) or plain text, so a `curl --data` is enough.
         const texto =
           tipo === "application/json"
             ? (await lerJson(pedido))?.content ?? ""

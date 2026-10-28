@@ -39,7 +39,7 @@ describe("barra de título do desktop", () => {
     expect(screen.queryByTestId("titulo-da-janela-sala")).toBeNull();
     act(() => useChamada.setState({ sala }));
     expect(screen.getByTestId("titulo-da-janela-sala")).toHaveTextContent("Pátio");
-    // Reserva o espaço: o resto do app desce para não ficar embaixo da barra.
+    // Reserve space: the rest of the app drops down to avoid being under the bar.
     expect(document.body.classList.contains("com-barra-de-titulo")).toBe(true);
   });
 

@@ -1,6 +1,6 @@
-// Quem enxerga cada canal: pede ao servidor pelo canal que já existe e guarda
-// na store. Fica fora de lib/salas/cliente.ts (permissões) de propósito — a
-// lista é pública para quem vê a sala e não passa por gerenciamento.
+// Who sees each channel: asks the server for the channel that already exists and saves it
+// in the store. Stays out of lib/rooms/cliente.ts (permissions) on purpose — a
+// The list is public to anyone who sees the room and is not managed.
 import { usePessoas } from "@/stores/pessoas";
 import type { MensagemDoCliente, MensagemDoServidor } from "@/types/signaling";
 
@@ -31,9 +31,9 @@ export function ligarPessoas({ canal }: { canal: CanalDasPessoas }): () => void 
 }
 
 /**
- * Pede a lista da sala. O servidor responde e passa a avisar das mudanças
- * (entrou, saiu, ficou offline) pelo mesmo `sala:pessoas`, então uma lista já
- * recebida não precisa ser pedida de novo — só quando o pedido anterior falhou.
+ * Ask for the room list. The server responds and starts notifying you of changes
+ * (entered, left, went offline) for the same `sala:pessoas`, so a list already
+ * received does not need to be requested again — only when the previous request failed.
  */
 export function pedirPessoas(code: string): void {
   if (!code || !ligacao) return;

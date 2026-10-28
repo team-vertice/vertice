@@ -1,7 +1,7 @@
-// Validação dos accelerators que chegam pela IPC. Fica fora do processo
-// principal para poder testar sem carregar Electron. Aceita qualquer número de
-// modificadores (Ctrl+Shift+S, Ctrl+Alt+Shift+Super+S…) e qualquer tecla que o
-// Electron conhece nesta versão.
+// Validation of accelerators coming over IPC. Lives outside the main process
+// so it can be tested without loading Electron. Accepts any number of
+// modifiers (Ctrl+Shift+S, Ctrl+Alt+Shift+Super+S…) and any key Electron
+// knows in this version.
 const MODIFICADORES = new Set(["Ctrl", "Alt", "Shift", "Super"]);
 
 const TECLAS = new Set([
@@ -24,8 +24,8 @@ export function atalhoGlobalValido(atalho) {
   return partes.every((parte) => MODIFICADORES.has(parte));
 }
 
-// Códigos de tecla do libuiohook (iguais aos de UiohookKey), para o nome que o
-// renderer grava. Só as teclas do teclado: modificadores entram como flags.
+// libuiohook key codes (same as UiohookKey), mapped to the name the renderer
+// records. Keyboard keys only: modifiers come in as flags.
 const NOME_DO_CODIGO = new Map([
   ...[30, 48, 46, 32, 18, 33, 34, 35, 23, 36, 37, 38, 50, 49, 24, 25, 16, 19, 31, 20, 22, 47, 17, 45, 21, 44].map(
     (codigo, i) => [codigo, String.fromCharCode(65 + i)],
@@ -46,7 +46,7 @@ const NOME_DO_CODIGO = new Map([
   [0xe030, "VolumeUp"], [0xe02e, "VolumeDown"], [0xe020, "VolumeMute"],
 ]);
 
-/** O texto do atalho apertado (mesmo formato do renderer), ou null. */
+/** The text of the pressed shortcut (same format as the renderer), or null. */
 export function atalhoDoTeclado(evento) {
   const tecla = NOME_DO_CODIGO.get(evento.keycode);
   if (!tecla) return null;
@@ -62,13 +62,13 @@ export function atalhoDoTeclado(evento) {
 }
 
 /**
- * Atalhos que só escutam: a tecla segue para o programa em foco (o M continua
- * digitando M) e a ação acontece junto. `teclado` emite "keydown"/"keyup" com
- * eventos do libuiohook — o uIOhook de verdade no app, um EventEmitter nos testes.
+ * Listen-only shortcuts: the key goes through to the focused program (M keeps
+ * typing M) and the action happens alongside. `teclado` emits "keydown"/"keyup"
+ * with libuiohook events — the real uIOhook in the app, an EventEmitter in tests.
  */
 export function criarEscutaPassiva({ teclado, aoAcionar }) {
   let porAtalho = new Map();
-  // Segurar uma tecla repete o keydown: aciona só no primeiro, até soltar.
+  // Holding a key repeats keydown: trigger only on the first, until released.
   const apertadas = new Set();
   teclado.on("keydown", (evento) => {
     if (apertadas.has(evento.keycode)) return;

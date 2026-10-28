@@ -4,13 +4,15 @@ import type { CargoResumido } from "@/types/cargos";
 
 interface Props {
   cargo?: CargoResumido | null;
-  /** Versão compacta para a lista de participantes. */
+  /**
+ * Compact version for the participant list.
+ */
   pequena?: boolean;
 }
 
 /**
- * Etiqueta do cargo mais alto. A cor é só um acento: o nome fica sempre
- * visível, então quem não distingue cor continua entendendo a hierarquia.
+ * Highest role etiquette. The color is just an accent: the name always remains
+ * visible, so those who do not distinguish color continue to understand the hierarchy.
  */
 export function EtiquetaDeCargo({ cargo, pequena = false }: Props) {
   if (!cargo?.nome) return null;

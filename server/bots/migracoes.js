@@ -1,5 +1,5 @@
-// Migrações dos bots, em tabelas próprias (prefixo `bots_`), separadas do chat e
-// do painel. Mesma regra do resto: as publicadas não mudam; uma nova vai no fim.
+// Bot migrations, in their own tables (prefix `bots_`), separate from the chat and
+// of the panel. Same rule as the rest: those published do not change; a new one goes at the end.
 import { migracaoEnglishSchema } from "./migration-english.js";
 
 export const migracoes = {
@@ -10,8 +10,8 @@ export const migracoes = {
         .addColumn("id", "text", (c) => c.primaryKey())
         .addColumn("nome", "text", (c) => c.notNull())
         .addColumn("exibicao", "text")
-        // O login do bot: é o `@handle` das menções e não colide com conta nem
-        // com nick (unicidade garantida aqui e checada no serviço).
+        // The bot login: is the `@handle` of mentions and does not collide with any account or
+        // with nickname (uniqueness guaranteed here and checked on the service).
         .addColumn("usuario", "text", (c) => c.notNull().unique())
         .addColumn("intents", "text", (c) => c.notNull().defaultTo("[]"))
         .addColumn("canais_texto", "text", (c) => c.notNull().defaultTo("[]"))
@@ -19,7 +19,7 @@ export const migracoes = {
         .addColumn("prefixo", "text")
         .addColumn("webhook_url", "text")
         .addColumn("webhook_segredo_hash", "text")
-        // Sobe ao girar/revogar o token: invalida as sessões abertas.
+        // Goes up when rotating/revoking the token: invalidates open sessions.
         .addColumn("tv", "integer", (c) => c.notNull().defaultTo(0))
         .addColumn("criado_em", "bigint", (c) => c.notNull())
         .addColumn("atualizado_em", "bigint")
@@ -38,7 +38,7 @@ export const migracoes = {
   },
 
   "002_tokens": {
-    // O token em claro só existe na resposta que o gera; aqui fica o SHA-256.
+    // The clear token only exists in the response that generates it; here is SHA-256.
     async up(db) {
       await db.schema
         .createTable("bots_tokens")

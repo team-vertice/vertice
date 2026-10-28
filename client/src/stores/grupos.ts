@@ -1,18 +1,24 @@
-// Grupos das salas, como o servidor mandou. Todo mundo vê os mesmos; só Dono e
-// Administrador podem editar (`podeEditar`). Quem fala com o socket é
-// lib/salas/grupos; aqui fica só o que a tela desenha.
+// Room groups, as the server ordered. Everyone sees the same ones; only owner and
+// Administrator can edit (`podeEditar`). Whoever talks to the socket is
+// lib/rooms/groups; here is just what the screen draws.
 import { create } from "zustand";
 import type { LayoutDasSalas } from "@/lib/salas/layout";
 
 interface EstadoDosGrupos {
-  /** Layout do servidor; `null` = ele não tem grupos (o cliente monta o padrão). */
+  /**
+ * Server layout; `null` = it has no groups (the client assembles the pattern).
+ */
   layout: LayoutDasSalas | null;
   podeEditar: boolean;
-  /** O servidor já respondeu nesta sessão. */
+  /**
+ * The server has already responded in this session.
+ */
   recebido: boolean;
 
   aplicar: (layout: LayoutDasSalas | null, podeEditar: boolean) => void;
-  /** Mudança local otimista (o servidor confirma com um broadcast). */
+  /**
+ * Optimistic local change (server confirms with a broadcast).
+ */
   definir: (layout: LayoutDasSalas) => void;
   esquecer: () => void;
 }

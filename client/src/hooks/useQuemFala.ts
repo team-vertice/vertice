@@ -8,10 +8,10 @@ const iguais = (a: ReadonlySet<string>, b: ReadonlySet<string>) =>
   a.size === b.size && [...a].every((item) => b.has(item));
 
 /**
- * Conjunto de quem está falando, com "eu" para a própria pessoa.
+ * Set of who is speaking, with "I" for the person themselves.
  *
- * A leitura é contínua, mas o estado só muda quando alguém começa ou para de
- * falar: sem isso a sala inteira renderizaria dez vezes por segundo à toa.
+ * Reading is continuous, but the state only changes when someone starts or stops reading.
+ * talk: without this the entire room would render ten times per second for nothing.
  */
 export function useQuemFala(): ReadonlySet<string> {
   const participantes = useChamada((estado) => estado.participantes);

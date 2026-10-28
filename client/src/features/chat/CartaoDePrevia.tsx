@@ -2,8 +2,8 @@ import "./CartaoDePrevia.css";
 import type { PreviaDeLink } from "@/types/chat";
 
 /**
- * Cartão do link: site, título, descrição e imagem, como o servidor achou na
- * página. A imagem vem do próprio site (não passa pelo servidor do Vértice).
+ * Link card: website, title, description and image, as the server found it in
+ * page. The image comes from the website itself (it does not go through the Vértice server).
  */
 export function CartaoDePrevia({ previa }: { previa: PreviaDeLink }) {
   const soImagem = !previa.titulo && !previa.descricao;

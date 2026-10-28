@@ -1,5 +1,5 @@
-// Regras puras dos bots: código de sala, login, canais com permissão própria,
-// perfil sintético e token. Nada aqui toca banco — é o contrato do módulo.
+// Pure bot rules: room code, login, channels with own permission,
+// synthetic profile and token. Nothing here touches the database — it's the module contract.
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
@@ -161,7 +161,7 @@ describe("todos os canais (curinga)", () => {
     };
     assert.equal(canalParaFalar(bot, "MURAL"), null, "MURAL é só de leitura");
     assert.equal(canalParaOuvir(bot, "MURAL").prefixo, "?");
-    // Fora do MURAL, o curinga vale com o prefixo dele.
+    // Outside of MURAL, the wildcard is valid with its prefix.
     assert.equal(canalParaFalar(bot, "OUTRA").prefixo, "!");
   });
 
@@ -264,7 +264,7 @@ describe("perfil e token", () => {
 });
 
 
-// Botões do card: ícone, e o item de texto com `[chaves]` + tabela `actions`.
+// Card buttons: icon, and text item with `[chaves]` + table `actions`.
 const SVG = '<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>';
 const arredondado = "background:#111;border-radius:999px";
 
@@ -339,8 +339,8 @@ describe("botões do card", () => {
     const [inteiro] = limparBotoes([{ texto: "[a1] curto", actions: acoes }]);
     assert.equal(inteiro.texto, "[a1] curto");
 
-    // Quebras de linha: CRLF vira LF, o excesso de linhas em branco encolhe e o
-    // controle que não é tabulação/quebra sai.
+    // Line breaks: CRLF becomes LF, excess blank lines shrink, and
+    // control characters that are not tab/break are removed.
     const [quebras] = limparBotoes([
       { texto: "[a1] linha 1\r\nlinha 2\n\n\n\nlinha 5\u0000", actions: acoes },
     ]);

@@ -1,16 +1,20 @@
-// Mensagem de voz: grava do microfone com o MediaRecorder, em Opus. Quem abre o
-// microfone é quem chama — assim a gravação respeita o aparelho escolhido sem
-// que o chat dependa do áudio da chamada.
+// Voice message: records from the microphone with MediaRecorder, in Opus. Who opens the
+// microphone is the caller — so the recording respects the chosen device without
+// that the chat depends on the audio of the call.
 
 export interface Gravacao {
-  /** Termina e devolve o áudio gravado. */
+  /**
+ * Ends and returns the recorded audio.
+ */
   parar: () => Promise<Blob>;
-  /** Descarta tudo. */
+  /**
+ * Discard everything.
+ */
   cancelar: () => void;
   readonly mime: string;
 }
 
-// Em ordem de preferência; o Chromium (Electron) fica no primeiro.
+// In order of preference; Chromium (Electron) is first.
 const FORMATOS = ["audio/webm;codecs=opus", "audio/ogg;codecs=opus", "audio/webm"];
 
 export function formatoDeGravacao(): string {
@@ -27,7 +31,7 @@ export async function comecarGravacao(
   gravador.ondataavailable = (evento) => {
     if (evento.data.size) pedacos.push(evento.data);
   };
-  // O microfone da gravação é só dela: fecha junto, senão o LED fica aceso.
+  // The recording microphone is hers alone: ​​close it together, otherwise the LED will stay lit.
   const soltar = () => fluxo.getTracks().forEach((trilha) => trilha.stop());
   gravador.start();
 

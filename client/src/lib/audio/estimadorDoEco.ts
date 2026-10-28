@@ -1,16 +1,18 @@
-// Onde está o eco: quanto tempo o som que o app toca leva para voltar na
-// captura do sistema, e com que ganho.
+// Where is the echo: how long does the sound the app plays take to return to the
+// system capture, and with what gain.
 //
 // Roda no thread principal, a pedido do worklet do mix-minus: a busca precisa
-// de FFTs de dezenas de milhares de pontos, e a thread de áudio não pode parar
-// para isso.
+// of FFTs of tens of thousands of points, and the audio thread cannot stop
+// for that.
 //
-// GCC-PHAT, e não correlação simples: a captura é dominada pelo som dos outros
-// programas, quase sempre grave e tonal, e na correlação simples um tom casa
-// com qualquer atraso. Branquear o espectro dá o mesmo peso a cada frequência,
-// e o eco — cópia fiel da referência em todas elas — aparece como um pico só.
+// GCC-PHAT, not simple correlation: capture is dominated by the sound of others
+// programs, almost always low and tonal, and in simple correlation a home tone
+// with any delay. Whitening the spectrum gives the same weight to each frequency,
+// and the echo — a faithful copy of the reference in all of them — appears as a single peak.
 
-/** FFT complexa radix-2, no lugar. `re.length` precisa ser potência de 2. */
+/**
+ * FFT radix-2 complex, in place. `re.length` must be power of 2.
+ */
 export function fft(re: Float64Array, im: Float64Array, inversa = false): void {
   const n = re.length;
   for (let i = 1, j = 0; i < n; i += 1) {
@@ -52,17 +54,21 @@ export function fft(re: Float64Array, im: Float64Array, inversa = false): void {
 }
 
 export interface CaminhoDoEco {
-  /** Em amostras: a captura repete a referência este tanto depois. */
+  /**
+ * In samples: capture repeats the reference this much later.
+ */
   atraso: number;
   ganho: number;
-  /** Altura do pico sobre o resto da correlação. Acima de ~6 é eco de verdade. */
+  /**
+ * Peak height over the rest of the correlation. Above ~6 is a real echo.
+ */
   confianca: number;
 }
 
 /**
- * `capturado` e `referencia` são os mesmos instantes, lado a lado, com
- * comprimento potência de 2. Devolve null se a referência estiver em silêncio
- * — sem som nosso não há eco para achar.
+ * `capturado` and `referencia` are the same instants, side by side, with
+ * length power of 2. Returns null if the reference is silent
+ * — without our sound there is no echo to find.
  */
 export function estimarCaminhoDoEco(
   capturado: Float32Array,
@@ -82,9 +88,9 @@ export function estimarCaminhoDoEco(
   fft(cRe, cIm);
   fft(rRe, rIm);
 
-  // C · conj(R), branqueado. PHAT completo (expoente 1) dá peso igual também
-  // às frequências em que a referência quase não tem som, e ali só há ruído;
-  // 0,7 é o meio-termo de costume.
+  // C · conj(R), bleached. PHAT full (exponent 1) gives equal weight too
+  // to frequencies where the reference has almost no sound, and there is only noise;
+  // 0.7 is the usual compromise.
   for (let k = 0; k < n; k += 1) {
     const re = cRe[k]! * rRe[k]! + cIm[k]! * rIm[k]!;
     const im = cIm[k]! * rRe[k]! - cRe[k]! * rIm[k]!;
@@ -94,7 +100,7 @@ export function estimarCaminhoDoEco(
   }
   fft(cRe, cIm, true);
 
-  // A correlação é circular: atrasos acima de n/2 seriam negativos.
+  // The correlation is circular: delays above n/2 would be negative.
   const limite = Math.min(Math.round(atrasoMaximo_s * taxa), n / 2);
   let atraso = 0;
   let pico = -Infinity;
@@ -153,7 +159,7 @@ export function estimarCaminhoDoEco(
   const media = (soma - Math.abs(pico)) / Math.max(1, limite - 1);
   const confianca = media > 0 ? pico / media : 0;
 
-  // Com o atraso certo, o ganho sai por mínimos quadrados no tempo.
+  // With the right delay, the gain comes out in least squares in time.
   let produto = 0;
   let energia = 0;
   for (let i = Math.ceil(atraso); i < n; i += 1) {

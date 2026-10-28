@@ -1,7 +1,7 @@
-// Onde o painel guarda o que precisa sobreviver: o histórico de eventos e o
-// catálogo de instaladores. Postgres quando há URL, SQLite senão — o mesmo
-// banco do chat, em tabelas próprias (admin_*). Os arquivos dos instaladores
-// não vêm para cá: ficam no armazenamento (disco ou MinIO).
+// Where the panel keeps what needs to survive: the event history and the
+// installers catalogue. Postgres when there is URL, SQLite otherwise — same
+// chat database, in its own tables (admin_*). The installer files
+// they don't come here: they stay in storage (disk or MinIO).
 import { mkdirSync } from "node:fs";
 import { dirname } from "node:path";
 import { abrirBanco } from "../chat/banco.js";
@@ -37,9 +37,11 @@ const doInstalador = (l) => ({
   enviadoEm: Number(l.uploaded_at),
 });
 
-/** @param {{ url?: string, arquivo?: string }} opcoes Postgres (`url`) ou SQLite (`arquivo`) */
+/**
+ * @param {{ url?: string, file?: string }} options Postgres (`url`) or SQLite (`arquivo`)
+ */
 export async function abrirPersistencia({ url, arquivo }) {
-  // O SQLite não cria a pasta do próprio arquivo.
+  // SQLite does not create the file folder itself.
   if (!url && arquivo && arquivo !== ":memory:") mkdirSync(dirname(arquivo), { recursive: true });
   const db = await abrirBanco({ url, arquivo, migracoes, prefixo: "admin" });
   return {
@@ -62,7 +64,9 @@ export async function abrirPersistencia({ url, arquivo }) {
             .values(lote.map(paraLinha))
             .execute();
       },
-      /** Apaga o que é anterior a `limite` (ms desde a época). */
+      /**
+ * Deletes what is before `limite` (ms since epoch).
+ */
       async podar(limite) {
         await db.deleteFrom("admin_events").where("at", "<", limite).execute();
       },

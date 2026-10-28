@@ -23,7 +23,9 @@ import { EditorDeTrecho } from "./EditorDeTrecho";
 import { IconeDoEfeito } from "./IconeDoEfeito";
 
 interface Props {
-  /** Retângulo do botão que abriu o painel; nulo quando ele está fechado. */
+  /**
+ * Rectangle of the button that opened the panel; null when it is closed.
+ */
   ancora: DOMRect | null;
   aoFechar: () => void;
 }
@@ -47,7 +49,7 @@ function Novo({ aoVoltar }: { aoVoltar: () => void }) {
   const { t } = useTranslation();
   const [icone, setIcone] = useState<string>("🔊");
   const [texto, setTexto] = useState("");
-  // O áudio escolhido inteiro; o que vai para o servidor é só o trecho.
+  // The entire chosen audio; what goes to the server is just the excerpt.
   const [original, setOriginal] = useState<Blob | null>(null);
   const [buffer, setBuffer] = useState<AudioBuffer | null>(null);
   const [trecho, setTrecho] = useState<Trecho | null>(null);
@@ -59,7 +61,7 @@ function Novo({ aoVoltar }: { aoVoltar: () => void }) {
   const [erro, setErro] = useState<string | null>(null);
   const emCurso = useRef<Gravacao | null>(null);
 
-  // Fechar o painel no meio de uma gravação não pode deixar o microfone aceso.
+  // Closing the panel in the middle of a recording cannot leave the microphone on.
   useEffect(
     () => () => {
       emCurso.current?.cancelar();
@@ -114,7 +116,7 @@ function Novo({ aoVoltar }: { aoVoltar: () => void }) {
         const falta =
           DURACAO_MAXIMA_S - Math.floor((Date.now() - inicio) / 1000);
         setRestante(Math.max(0, falta));
-        // Passou dos 10 s ou foi parado por outro caminho: encerra sozinho.
+        // It went beyond 10 seconds or was stopped in another way: it closes by itself.
         if (falta <= 0 || emCurso.current !== gravacao) {
           clearInterval(relogio);
           void terminar(gravacao);
@@ -145,7 +147,7 @@ function Novo({ aoVoltar }: { aoVoltar: () => void }) {
     if (!original || !buffer || !trecho || !texto.trim() || !icone.trim())
       return;
     setOcupado(true);
-    // Áudio inteiro que já cabe segue como está; senão, só o trecho, em WAV.
+    // Entire audio that already fits remains as it is; otherwise, just the section, at WAV.
     const inteiro = trecho.inicio < 0.01 && trecho.fim > buffer.duration - 0.01;
     const audio =
       inteiro &&
@@ -347,7 +349,7 @@ export function PainelDeEfeitos({ ancora, aoFechar }: Props) {
   const [criando, setCriando] = useState(false);
   const lista = useEfeitos((e) => e.lista);
   const sala = useChamada((e) => e.sala);
-  // Criar efeito exige permissão de cargo no modo servidor; no local, todos criam.
+  // Creating effect requires role permission in server mode; on site, everyone creates.
   const modo = useChamada((e) => e.modo);
   const perfil = useChamada((e) => e.perfil);
   const podeAdicionar =
@@ -357,7 +359,7 @@ export function PainelDeEfeitos({ ancora, aoFechar }: Props) {
   const surdo = useAudio((e) => e.surdo);
   const volume = useAudio((e) => e.volumeDosEfeitos);
   const definirVolume = useAudio((e) => e.definirVolumeDosEfeitos);
-  // Nova tela ou mais itens mudam a altura: o painel é reposicionado.
+  // New screen or more items change height: panel is repositioned.
   const { painel, estilo } = usePainelFlutuante<HTMLElement>(
     ancora,
     aoFechar,

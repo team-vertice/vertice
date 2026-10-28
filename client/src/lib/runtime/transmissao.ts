@@ -22,7 +22,9 @@ export const estadoDaTransmissao: {
   som: MediaStream | null;
   somBruto: MediaStream | null;
   pararCapturaProcessLoopback: (() => void) | null;
-  /** Indica se o loopback já exclui o áudio do próprio aplicativo. */
+  /**
+ * Indicates whether the loopback already deletes the audio from the application itself.
+ */
   capturaExcluiProprio: boolean;
 } = {
   telaStream: null,
@@ -101,7 +103,7 @@ export function criarAcoesDeTransmissao(dependencias: {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       stream.getTracks().forEach((track) => track.stop());
     } catch {
-      // Sem permissão, seguimos sem os rótulos dos dispositivos.
+      // Without permission, we proceed without device labels.
     }
   }
 
@@ -213,7 +215,7 @@ export function criarAcoesDeTransmissao(dependencias: {
                 ...restricoesDeVideo(transmissao.qualidade),
                 displaySurface: "monitor",
               },
-          // O Windows captura o loopback junto do vídeo; no Linux, a source é separada.
+          // Windows captures the loopback along with the video; on Linux, the source is separate.
           audio: ponte
             ? noWindows() && transmissao.comAudio && modoLoopbackComCancelamento
             : ({ systemAudio: "include" } as MediaTrackConstraints),
@@ -267,9 +269,9 @@ export function criarAcoesDeTransmissao(dependencias: {
       })
     ) {
       estadoDaTransmissao.somBruto = estadoDaTransmissao.som;
-      // O mix-minus remove o áudio do app sem abaixar os outros sons do sistema.
+      // mix-minus removes app audio without lowering other system sounds.
       const cancelado = await iniciarCancelamento(estadoDaTransmissao.som);
-      // O portão fica para capturas sem exclusão nativa do próprio áudio.
+      // The gate is for captures without native exclusion of the audio itself.
       estadoDaTransmissao.som =
         noWindows() || estadoDaTransmissao.capturaExcluiProprio
           ? (cancelado ?? estadoDaTransmissao.som)

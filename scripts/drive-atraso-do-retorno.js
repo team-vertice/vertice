@@ -1,10 +1,10 @@
-// Diagnóstico: quanto tempo o som que o app toca leva para voltar na captura
-// do sistema, e com que ganho. É o que o mix-minus precisa estimar sozinho.
+// Diagnostic: how long the sound the app plays takes to come back in the
+// system capture, and with what gain. That is what mix-minus must estimate on its own.
 //
-// Toca rajadas de ruído pelo master (o mesmo caminho das vozes), grava a
-// referência e a captura bruta lado a lado no MESMO grafo e correlaciona.
-// Ruído, e não um tom: um tom casa igualmente bem a cada período e a
-// correlação não diz qual é o atraso.
+// Plays noise bursts through the master (the same path as voices), records the
+// reference and the raw capture side by side in the SAME graph and correlates them.
+// Noise, not a tone: a tone matches equally well at every period and the
+// correlation does not say which delay it is.
 (async () => {
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const esperar = async (c, n = 80) => { for (let i = 0; i < n; i++) { if (c()) return true; await wait(250); } return false; };
@@ -64,7 +64,7 @@
   playback.master.connect(gravador, 0, 0);
   ctx.createMediaStreamSource(state.systemAudioRaw).connect(gravador, 0, 1);
 
-  // Rajadas de 150 ms a cada segundo, ruído branco a -14 dBFS.
+  // Bursts of 150 ms every second, white noise at -14 dBFS.
   const ruido = ctx.createBuffer(1, taxa * segundos, taxa);
   const dados = ruido.getChannelData(0);
   for (let i = 0; i < dados.length; i += 1)
@@ -76,8 +76,8 @@
   fonte.start();
   const { ref, cap } = await gravado;
 
-  // Correlação cruzada normalizada para atrasos de 0 a 1,5 s, decimada por 4
-  // na busca grossa e refinada amostra a amostra em volta do pico.
+  // Normalized cross-correlation for delays from 0 to 1.5 s, decimated by 4
+  // in the coarse search and refined sample by sample around the peak.
   const correlacao = (atraso) => {
     let produto = 0, energiaRef = 0, energiaCap = 0;
     for (let n = atraso; n < ref.length; n += 1) {
@@ -101,7 +101,7 @@
     const c = correlacao(atraso);
     if (c.rho > melhor.rho) melhor = { atraso, ...c };
   }
-  // Quanto subtrair com esse atraso e esse ganho tira da captura.
+  // How much subtracting with this delay and this gain removes from the capture.
   let antes = 0, depois = 0;
   for (let n = melhor.atraso; n < cap.length; n += 1) {
     const e = cap[n] - melhor.ganho * ref[n - melhor.atraso];

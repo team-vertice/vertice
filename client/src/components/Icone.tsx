@@ -1,4 +1,4 @@
-// Ícones em linha: evitam uma fonte extra e acompanham a cor do botão.
+// In-line icons: avoid an extra font and match the color of the button.
 type Nome =
   | "microfone"
   | "microfone-cortado"

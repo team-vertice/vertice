@@ -9,7 +9,9 @@ function ruido(semente: number) {
   };
 }
 
-/** Voz sintética: ruído em frases, com pausa no meio. */
+/**
+ * Synthetic voice: noise in sentences, with a pause in the middle.
+ */
 function cena(n: number, atraso: number, ganho: number, musica = 0.3) {
   const sorteio = ruido(3);
   const referencia = new Float32Array(n);
@@ -39,8 +41,8 @@ describe("estimarCaminhoDoEco", () => {
     const { capturado, referencia } = cena(65536, 2818, 0.343);
     const caminho = estimarCaminhoDoEco(capturado, referencia, 48000);
     expect(caminho?.atraso).toBe(2818);
-    // A música correlaciona um pouco com a voz numa janela finita: poucos por
-    // cento de erro, que ainda tiram ~30 dB do eco e o worklet refina depois.
+    // The music correlates somewhat with the voice in a finite window: few per
+    // error rate, which still removes ~30 dB from the echo and the worklet refines it later.
     expect(Math.abs((caminho?.ganho ?? 0) / 0.343 - 1)).toBeLessThan(0.05);
     expect(caminho?.confianca).toBeGreaterThan(6);
   });

@@ -1,4 +1,4 @@
-// Renderiza a notificação. Todo texto entra por textContent: nada vira HTML.
+// Renders the notification. All text goes in through textContent: nothing becomes HTML.
 const DURACAO_MS = 6000;
 const $ = (id) => document.getElementById(id);
 
@@ -10,7 +10,7 @@ window.notificacao.aoDados((dados) => {
   const barra = $("barra");
   barra.animate([{ width: "100%" }, { width: "0%" }], { duration: DURACAO_MS, fill: "forwards" });
   const relogio = setTimeout(() => window.notificacao.fechar(), DURACAO_MS);
-  // Passar o mouse segura a notificação: quem está lendo não a perde.
+  // Hovering holds the notification: whoever is reading does not lose it.
   const cartao = $("cartao");
   cartao.addEventListener("mouseenter", () => { clearTimeout(relogio); barra.getAnimations().forEach((a) => a.pause()); });
   cartao.addEventListener("mouseleave", () => window.notificacao.fechar());

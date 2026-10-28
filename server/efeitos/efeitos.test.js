@@ -1,5 +1,5 @@
-// Onde mora o áudio dos efeitos: no banco (sem armazenamento) ou no MinIO.
-// O armazenamento aqui é um de memória com a mesma interface do disco e do S3.
+// Where effect audio lives: in the database (no storage) or in MinIO.
+// The storage here is an in-memory one with the same interface as disk and S3.
 import { strict as assert } from "node:assert";
 import { randomUUID } from "node:crypto";
 import { createServer } from "node:http";
@@ -106,12 +106,12 @@ describe("efeitos com MinIO", () => {
   it("efeitos antigos (áudio no banco) migram para o armazenamento ao subir", async () => {
     const pasta = await mkdtemp(join(tmpdir(), "vertice-efeitos-migra-"));
     pastas.push(pasta);
-    // Antes: sem armazenamento, o áudio mora no banco.
+    // Before: without storage, audio lives in the database.
     const antes = await montar({ pasta });
     const { efeito } = await (await antes.criar(Buffer.from("antigo"))).json();
     await antes.fechar();
 
-    // Depois: o mesmo banco, agora com armazenamento.
+    // After: the same database, now with storage.
     const armazenamento = armazenamentoDeMemoria();
     const depois = await montar({ pasta, armazenamento });
     await depois.efeitos.migracaoDosAudios;
@@ -119,7 +119,7 @@ describe("efeitos com MinIO", () => {
     assert.equal([...armazenamento.objetos.values()][0].toString(), "antigo");
     const audio = await fetch(`${depois.base}/efeitos/${efeito.id}`);
     assert.equal(Buffer.from(await audio.arrayBuffer()).toString(), "antigo");
-    // Segunda subida não duplica.
+    // A second startup does not duplicate.
     await depois.efeitos.migracaoDosAudios;
     assert.equal(armazenamento.objetos.size, 1);
     await depois.fechar();

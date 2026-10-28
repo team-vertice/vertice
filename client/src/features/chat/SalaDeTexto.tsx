@@ -13,11 +13,11 @@ import { VisualizadorDeImagem } from "./VisualizadorDeImagem";
 import { useArrasteDeArquivos } from "./useArrasteDeArquivos";
 
 /**
- * Sala só de texto: o chat ocupa o centro no lugar do palco de voz. A conversa
- * é a mesma da gaveta (mesmo store, mesmo histórico) e as permissões de sala
- * continuam valendo — `conversar` negado esconde o compositor no `Compositor`.
+ * Text-only room: the chat takes center stage instead of the voice stage. The conversation
+ * is the same as the drawer (same store, same history) and the room permissions
+ * are still valid — `conversar` negated hides the composer in `Compositor`.
  *
- * A bolinha no canto abre quem enxerga o canal numa gaveta igual à do chat.
+ * The little ball in the corner opens whoever views the channel to a drawer similar to the chat box.
  */
 export function SalaDeTexto() {
   const { t } = useTranslation();
@@ -32,10 +32,10 @@ export function SalaDeTexto() {
   const fecharPessoas = useCallback(() => setPessoasAberto(false), []);
   const code = sala?.code ?? "";
   const online = useOnlineNoCanal(code || null);
-  // O chat é compartilhado com a gaveta: "pessoas" só existe lá, então aqui a
-  // conversa continua sendo a aba padrão.
+  // The chat is shared with the drawer: "people" only exists there, so here the
+  // conversation remains the default tab.
   const abaDaSala = aba === "fixados" ? "fixados" : "mensagens";
-  // O visualizador abre no documento daqui (na janela destacada é outro).
+  // The viewer opens in the document from here (in the highlighted window is another).
   const [documento, setDocumento] = useState<Document | null>(null);
   useLayoutEffect(() => setDocumento(area.current?.ownerDocument ?? document), []);
 

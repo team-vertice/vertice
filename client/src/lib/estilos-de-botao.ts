@@ -1,9 +1,9 @@
 import type { CSSProperties } from "react";
 
 /**
- * CSS que um bot pode aplicar no próprio botão. A lista é curta de propósito:
- * é estilo de botão, não de página — nada de `position`, `z-index` ou o que
- * pudesse cobrir a interface.
+ * CSS that a bot can apply to the button itself. The list is purposely short:
+ * it's button style, not page style — no `role`, `z-index` or whatever
+ * could cover the interface.
  */
 export const ESTILOS_PERMITIDOS = [
   "background",
@@ -22,7 +22,9 @@ export const ESTILOS_PERMITIDOS = [
 
 const VALOR = /^[#a-zA-Z0-9 .,%()\-_/]+$/;
 
-/** `border-radius` (CSS) e `borderRadius` (objeto) são a mesma chave. */
+/**
+ * `border-radius` (CSS) and `borderRadius` (object) are the same key.
+ */
 const camelizar = (chave: string): string =>
   chave.replace(/-([a-z])/g, (_, letra: string) => letra.toUpperCase());
 
@@ -34,12 +36,12 @@ const valorSeguro = (bruto: unknown): string | null => {
 };
 
 /**
- * Estilos do botão, filtrados: aceita objeto (`{ color: "#fff" }`) ou a string
- * que o bot manda (`"color:#fff;border-radius:999px"`). O que não passa na
- * allowlist simplesmente não entra — nunca chega ao DOM.
+ * Button styles, filtered: accepts object (`{ color: "#fff" }`) or string
+ * that the bot sends (`"color:#fff;border-radius:999px"`). What doesn't happen in
+ * allowlist simply doesn't go in — it never gets to DOM.
  *
- * @param bruto O que veio no `styles` do botão.
- * @returns Objeto pronto para o `style` do React, ou `undefined`.
+ * @param gross What came in the `styles` of the button.
+ * @returns Object ready for React's `style`, or `undefined`.
  */
 export function estilosSeguros(bruto: unknown): CSSProperties | undefined {
   const pares: [string, string][] = [];

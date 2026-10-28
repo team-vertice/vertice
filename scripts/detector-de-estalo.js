@@ -1,14 +1,14 @@
-// Detector de estalos para um tom puro, compartilhado pelos roteiros de som.
+// Click detector for a pure tone, shared by the sound scripts.
 //
-// Num seno, cada amostra é prevista exatamente pelas duas anteriores:
-// x[n] = 2·cos(ω)·x[n-1] − x[n-2]. Codec e reamostragem deixam um erro de
-// previsão pequeno e constante; um buraco ou um salto no fluxo vira erro do
-// tamanho do próprio tom. Roda num AudioWorklet, então mede TODAS as amostras,
-// sem depender de timer da página — que fica lento com a janela escondida.
+// For a sine wave, each sample is predicted exactly by the previous two:
+// x[n] = 2·cos(ω)·x[n-1] − x[n-2]. Codec and resampling leave a small,
+// constant prediction error; a hole or jump in the stream becomes an error
+// the size of the tone itself. Runs in an AudioWorklet, so it measures ALL
+// samples, without depending on a page timer — which gets slow with the window hidden.
 //
-// Os orquestradores leem este arquivo e o colam antes do roteiro: ele define
-// `instalarDetector(contexto, no, hz)`, que devolve `colher()` com o acumulado
-// desde a última colheita.
+// The orchestrators read this file and paste it before the script: it defines
+// `instalarDetector(contexto, no, hz)`, which returns `colher()` with the
+// accumulated value since the last collection.
 const CODIGO_DO_DETECTOR = `
 class DetectorDeEstalo extends AudioWorkletProcessor {
   constructor({ processorOptions }) {
@@ -38,7 +38,7 @@ class DetectorDeEstalo extends AudioWorkletProcessor {
     if (!x) return true;
     for (let i = 0; i < x.length; i += 1) {
       const v = x[i];
-      // Amplitude com decaimento lento: acompanha o tom sem seguir o estalo.
+      // Amplitude with slow decay: tracks the tone without following the click.
       this.amplitude = Math.max(Math.abs(v), this.amplitude * 0.99995);
       const erro = Math.abs(v - this.k * this.a + this.b);
       if (this.amplitude > 0.01) {

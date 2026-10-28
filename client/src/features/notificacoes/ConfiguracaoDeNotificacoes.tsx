@@ -1,7 +1,9 @@
 import { useTranslation } from "react-i18next";
 import { useAudio } from "@/stores/audio";
 
-/** Aba Configuração do modal de entrada: ligar/desligar as notificações e o som delas. */
+/**
+ * Input modal configuration tab: turn on/off notifications and their sound.
+ */
 export function ConfiguracaoDeNotificacoes() {
   const { t } = useTranslation();
   const notificacoes = useAudio((estado) => estado.notificacoes);

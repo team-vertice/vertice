@@ -1,5 +1,5 @@
-// Comandos de bot no compositor: quando o `!` vale, o que casa com o termo e
-// como o texto fica depois de escolher. Sem DOM — o componente só desenha.
+// Bot commands in the composer: when `!` is valid, what matches the term and
+// how the text looks after choosing. Without DOM — the component only draws.
 import { describe, expect, it } from "vitest";
 import type { BotComComandos } from "@/types/signaling";
 import { aplicarComando, comandoEmCurso, filtrarComandos } from "./comandos";
@@ -21,7 +21,7 @@ const BOTS: BotComComandos[] = [
     prefixo: "!",
     comandos: [{ nome: "ping", descricao: "responde pong" }],
   },
-  // Canal sem prefixo: não entra no autocompletar.
+  // Channel without prefix: does not enter autocomplete.
   { id: "b3", usuario: "mudo", prefixo: null, comandos: [{ nome: "nada" }] },
 ];
 
@@ -29,9 +29,9 @@ describe("comando em digitação", () => {
   it("só vale no começo da mensagem e com prefixo do canal", () => {
     expect(comandoEmCurso("!to", 3, ["!"])).toEqual({ inicio: 0, termo: "to", prefixo: "!" });
     expect(comandoEmCurso("!", 1, ["!"])).toEqual({ inicio: 0, termo: "", prefixo: "!" });
-    // Depois do primeiro espaço não é mais comando.
+    // After the first space there is no more command.
     expect(comandoEmCurso("!tocar agora", 12, ["!"])).toBeNull();
-    // No meio do texto, `!` é pontuação.
+    // In the middle of the text, `!` is punctuation.
     expect(comandoEmCurso("oi! tudo", 8, ["!"])).toBeNull();
     expect(comandoEmCurso("to", 2, ["!"])).toBeNull();
     expect(comandoEmCurso("!to", 3, [])).toBeNull();

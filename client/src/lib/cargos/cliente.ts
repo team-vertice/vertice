@@ -1,6 +1,6 @@
-// O cliente de cargos: fala o protocolo `cargo:*` pelo canal que já existe e
-// junta o que chega na store. Depende só da interface do canal — não do runtime,
-// nem do WebRTC, nem do áudio.
+// The role client: speaks protocol `cargo:*` through the channel that already exists and
+// gather what arrives at the store. It depends only on the channel interface — not the runtime,
+// neither WebRTC nor audio.
 import { traduzirMensagemDoServidor } from "@/lib/mensagensDoServidor";
 import { useCargos } from "@/stores/cargos";
 import type { MensagemDoCliente, MensagemDoServidor } from "@/types/signaling";
@@ -23,7 +23,7 @@ export function ligarCargos({ canal }: { canal: CanalDeCargos }): () => void {
         return;
       case "cargo:criado":
       case "cargo:atualizado":
-        // A lista completa chega logo depois; aqui só tiramos o "salvando".
+        // The full list arrives soon after; here we just remove the "saving".
         cargos().definirSalvando(false);
         return;
       case "cargo:removido":

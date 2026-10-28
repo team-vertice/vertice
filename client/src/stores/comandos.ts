@@ -1,13 +1,17 @@
-// Comandos que os bots de cada canal anunciam, para o autocompletar do
-// compositor. Mesma ideia da store de pessoas: uma lista por sala, e quem fala
-// com o socket é lib/salas/comandos.
+// Commands that the bots on each channel announce, to autocomplete the
+// composer. Same idea as the people store: a list per room, and who is speaking
+// with the socket it is lib/salas/comandos.
 import { create } from "zustand";
 import type { BotComComandos } from "@/types/signaling";
 
 interface EstadoDosComandos {
-  /** Por código de sala: os bots que escrevem nela e o que eles anunciam. */
+  /**
+ * By room code: the bots that write in it and what they announce.
+ */
   listas: Record<string, BotComComandos[]>;
-  /** Salas cuja resposta ainda não chegou. */
+  /**
+ * Rooms whose response has not yet arrived.
+ */
   carregando: Record<string, boolean>;
 
   carregar: (code: string) => void;
@@ -41,7 +45,9 @@ export const useComandos = create<EstadoDosComandos>((set) => ({
   limpar: () => set({ listas: {}, carregando: {} }),
 }));
 
-/** Os prefixos de comando que valem neste canal (`!`, `?`…), sem repetir. */
+/**
+ * The command prefixes that are valid on this channel (`!`, `?`…), without repeating.
+ */
 export const prefixosDoCanal = (bots: BotComComandos[] | undefined): string[] => [
   ...new Set((bots ?? []).map((bot) => bot.prefixo).filter((p): p is string => Boolean(p))),
 ];

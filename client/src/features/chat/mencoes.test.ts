@@ -1,5 +1,5 @@
-// Menções: o trecho em torno do cursor, quem casa com ele, o texto que sai
-// depois da escolha e o realce verde do que já foi escrito. Tudo puro.
+// Mentions: the section around the cursor, who matches it, the text that comes out
+// after the choice and the green highlighting of what has already been written. Everything pure.
 import { describe, expect, it } from "vitest";
 import type { PessoaDoCanal } from "@/types/signaling";
 import {
@@ -100,7 +100,7 @@ describe("realce das menções", () => {
   });
 
   it("não corta um nome pela metade nem erra a caixa", () => {
-    // "@marinas" não é "@marina" seguido de "s".
+    // "@marinas" is not "@marina" followed by "s".
     expect(realcarMencoes("@marinas", ["marina"])).toEqual([
       { texto: "@marinas", mencao: null },
     ]);

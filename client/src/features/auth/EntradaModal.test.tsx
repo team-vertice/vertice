@@ -105,8 +105,8 @@ describe("EntradaModal", () => {
   it("mostra o motivo quando o servidor recusa", async () => {
     useChamada.setState({ erroDeAutenticacao: "Senha incorreta." });
     render(<EntradaModal />);
-    // O aviso do servidor aparece na aba Conta; no modo local a aba inicial é
-    // a de visitante.
+    // The server warning appears in the Account tab; in local mode the home tab is
+    // that of a guest.
     await userEvent.click(screen.getByText("Conta"));
     expect(screen.getByTestId("erro-autenticacao")).toHaveTextContent("Senha incorreta.");
   });

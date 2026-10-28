@@ -10,7 +10,7 @@ const runtime = await import("@/lib/runtime");
 describe("criação de sala", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    // Conta de servidor: o modo local e o convidado criam sala sempre temporária.
+    // Server account: local and guest mode create always temporary room.
     useChamada.setState({ modo: "servidor", conta: true });
   });
 

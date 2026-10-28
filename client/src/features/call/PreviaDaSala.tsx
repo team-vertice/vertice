@@ -8,7 +8,9 @@ import type { ParticipanteDaLista, SalaResumo } from "@/types/signaling";
 
 const cores = ["avatar-lime", "avatar-coral", "avatar-yellow"];
 
-/** Microfone, fone ou transmissão: o mesmo estado que a barra lateral mostra. */
+/**
+ * Microphone, Headset, or Stream: Same state as the sidebar shows.
+ */
 function Estado({ pessoa }: { pessoa: ParticipanteDaLista }) {
   if (pessoa.deafened) return <Icone nome="fone" tamanho={16} />;
   if (pessoa.screenSharing) return <Icone nome="tela" tamanho={16} />;
@@ -16,12 +18,12 @@ function Estado({ pessoa }: { pessoa: ParticipanteDaLista }) {
 }
 
 /**
- * A sala de voz cujo chat está aberto na gaveta, desenhada só para leitura.
+ * The voice room whose chat is open in the drawer, designed for reading only.
  *
- * É o "ler sem entrar" levado à tela: mostra quem está na sala (mesmo que
- * ninguém), o estado do microfone e de que chamada você continua — sem vídeo,
- * volume, "chamar atenção" ou qualquer outro gesto que só faz sentido para
- * quem está dentro. Entrar é o botão da própria gaveta.
+ * It's "reading without entering" brought to the screen: it shows who is in the room (even if
+ * no one), the microphone status and which call you continue from — no video,
+ * volume, "drawing attention" or any other gesture that only makes sense for
+ * who is inside. Enter is the button on the drawer itself.
  */
 export function PreviaDaSala({ sala }: { sala: SalaResumo }) {
   const { t } = useTranslation();

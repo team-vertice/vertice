@@ -43,7 +43,9 @@ function descrever(pessoa: Partial<Participante>): any {
   return pessoa.mudo ? <MicIcon isMuted={pessoa.mudo} /> : "";
 }
 
-/** O efeito que a pessoa acabou de tocar, em cima do card dela. */
+/**
+ * The effect that the person just touched, on top of their card.
+ */
 function EfeitoNoCard({ efeito }: { efeito?: EfeitoNoCardTipo }) {
   if (!efeito) return null;
   return (
@@ -68,7 +70,7 @@ export function PalcoDeVoz({ aoAbrirVolume }: Props) {
   const surdo = useAudio((estado) => estado.surdo);
   const falando = useQuemFala();
   const volumesDe = useAudio((estado) => estado.volumesDe);
-  useAudio((estado) => estado.volumes); // acompanha os ajustes locais
+  useAudio((estado) => estado.volumes); // monitors local adjustments
 
   if (!sala) return null;
 

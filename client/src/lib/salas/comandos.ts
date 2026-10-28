@@ -1,6 +1,6 @@
-// Comandos que os bots de cada canal anunciam: pede ao servidor e guarda na
-// store. Fica ao lado de `pessoas.ts` porque o caminho é o mesmo — quem enxerga
-// a sala pergunta, e o servidor responde pelo mesmo canal de sinalização.
+// Commands that the bots on each channel announce: ask the server and save in the
+// store. It is next to `pessoas.ts` because the path is the same — whoever sees
+// the room asks, and the server responds via the same signaling channel.
 import { useComandos } from "@/stores/comandos";
 import type { MensagemDoCliente, MensagemDoServidor } from "@/types/signaling";
 
@@ -31,9 +31,9 @@ export function ligarComandos({ canal }: { canal: CanalDosComandos }): () => voi
 }
 
 /**
- * Pede os comandos do canal. Diferente da lista de pessoas, esta lista muda
- * quando um bot conecta ou registra um comando novo — por isso o pedido é
- * repetido a cada abertura do autocompletar, e não só na primeira vez.
+ * Asks for channel commands. Unlike the list of people, this list changes
+ * when a bot connects or registers a new command — that's why the request is
+ * repeated each time autocomplete is opened, and not just the first time.
  */
 export function pedirComandos(code: string): void {
   if (!code || !ligacao) return;

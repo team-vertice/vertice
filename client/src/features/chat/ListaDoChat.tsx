@@ -1,4 +1,4 @@
-// Lista de mensagens compartilhada pela gaveta e pela sala de texto.
+// List of messages shared by the drawer and the text room.
 import "./ListaDoChat.css";
 import { useEffect, useLayoutEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
@@ -8,9 +8,9 @@ import { useChat } from "@/stores/chat";
 import { ItemDoChat } from "./ItemDoChat";
 
 /**
- * A lista de quem enxerga o canal é a fonte das menções (o verde no texto e o
- * autocompletar). Pedida uma vez por chat aberto; o servidor devolve na hora e
- * depois mantém atualizada. Pedir de novo é barato: a store ignora o repetido.
+ * The list of those who view the channel is the source of the mentions (the green in the text and the
+ * autocomplete). Requested once per open chat; the server returns it immediately and
+ * then keep it updated. Ordering again is cheap: the store ignores the repeat order.
  */
 function useDiretorioDoChat(): void {
   const sala = useChat((estado) => estado.sala);
@@ -53,8 +53,8 @@ export function Mensagens() {
   const ultima = mensagens.at(-1)?.id;
   const colado = useRef(true);
 
-  // Mensagem nova rola para o fim só se a pessoa já estava lá embaixo: lendo
-  // o histórico, ela não é arrancada do lugar.
+  // New message scrolls to the end only if the person was already there: reading
+  // the history, it is not torn from its place.
   useLayoutEffect(() => {
     const caixa = lista.current;
     if (caixa && colado.current) caixa.scrollTop = caixa.scrollHeight;

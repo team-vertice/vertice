@@ -1,5 +1,5 @@
-// Ponte da janelinha de notificação: só recebe os dados e devolve clique e
-// fechar. Nada de Node exposto à página.
+// Bridge for the notification window: only receives the data and returns click
+// and close. No Node exposed to the page.
 const { contextBridge, ipcRenderer } = require("electron");
 
 contextBridge.exposeInMainWorld("notificacao", {

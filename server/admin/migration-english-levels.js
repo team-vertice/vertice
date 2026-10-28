@@ -1,5 +1,5 @@
-// Traduz os níveis gravados no histórico do painel. A API e o painel continuam
-// falando `info`/`aviso`/`erro`; a conversão fica na borda da persistência.
+// Translates the levels recorded in the panel history. A API and the panel continues
+// speaking `info`/`aviso`/`erro`; the conversion sits on the edge of persistence.
 export const migracaoEnglishLevels = {
   async up(db) {
     await db

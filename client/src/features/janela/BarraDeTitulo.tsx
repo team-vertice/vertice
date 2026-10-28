@@ -5,7 +5,9 @@ import { Icone } from "@/components/Icone";
 import { obterPonte } from "@/lib/desktop/ponte";
 import { useChamada } from "@/stores/chamada";
 
-/** Os glifos de janela, desenhados no traço dos outros ícones do app. */
+/**
+ * The window glyphs, drawn in line with the other app icons.
+ */
 function GlifoDeJanela({ tipo }: { tipo: "minimizar" | "maximizar" | "restaurar" }) {
   return (
     <svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true">
@@ -24,10 +26,10 @@ function GlifoDeJanela({ tipo }: { tipo: "minimizar" | "maximizar" | "restaurar"
 }
 
 /**
- * A barra de cima da janela do desktop, no lugar da moldura do sistema: o
- * nome do app e o da sala, e os botões da janela. Arrastar move a janela
- * (-webkit-app-region no CSS); clique duplo maximiza. No navegador e no macOS
- * (moldura nativa) não há ponte de janela, e ela não aparece.
+ * The top bar of the desktop window, in place of the system frame: the
+ * app name and room name, and window buttons. Dragging moves the window
+ * (-webkit-app-region at CSS); double click maximizes. In browser and macOS
+ * (native frame) there is no window bridge, and it does not appear.
  */
 export function BarraDeTitulo() {
   const { t } = useTranslation();
@@ -37,7 +39,7 @@ export function BarraDeTitulo() {
 
   useEffect(() => {
     if (!janela) return;
-    // O resto do app desce o tamanho da barra (--topo-da-janela no CSS).
+    // The rest of the app drops the size of the bar (--top-of-window at CSS).
     document.body.classList.add("com-barra-de-titulo");
     void janela.maximizada().then(setMaximizada);
     const parar = janela.aoMudarMaximizada(setMaximizada);

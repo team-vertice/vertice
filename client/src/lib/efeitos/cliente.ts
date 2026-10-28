@@ -1,6 +1,6 @@
-// Efeitos do lado do cliente: mantém a lista em sincronia, toca quando alguém
-// aperta e sobe os novos por HTTP. Como o chat, depende só do canal de
-// sinalização — não do runtime.
+// Client-side effects: keeps list in sync, rings when someone
+// press and increase the new ones by HTTP. Like chat, it just depends on the channel
+// signaling — not from the runtime.
 import { i18n } from "@/i18n";
 import { obterContexto, obterMaster } from "@/lib/audio/grafo";
 import { traduzirMensagemDoServidor } from "@/lib/mensagensDoServidor";
@@ -14,7 +14,9 @@ interface Ligacao {
   servidor: () => string;
 }
 
-/** Quanto tempo o ícone fica no card de quem tocou. */
+/**
+ * How long the icon stays on the card of the person who touched it.
+ */
 const TEMPO_DO_ICONE_MS = 3500;
 
 let ligacao: Ligacao | null = null;
@@ -32,7 +34,7 @@ function carregar(id: string): Promise<AudioBuffer | null> {
         return await contexto.decodeAudioData(await resposta.arrayBuffer());
       } catch (erro) {
         console.warn(`Efeito ${id} indisponível:`, (erro as Error).message);
-        buffers.delete(id); // tenta de novo no próximo toque
+        buffers.delete(id); // try again on the next touch
         return null;
       }
     })();
@@ -42,7 +44,7 @@ function carregar(id: string): Promise<AudioBuffer | null> {
 }
 
 async function tocarSom(id: string): Promise<void> {
-  // Surdo não ouve nada da chamada, nem o painel; o ícone aparece do mesmo jeito.
+  // The deafened person does not hear anything about the call, nor does the panel; the icon appears the same way.
   if (useAudio.getState().surdo) return;
   const buffer = await carregar(id);
   const contexto = obterContexto();
@@ -50,7 +52,7 @@ async function tocarSom(id: string): Promise<void> {
   if (!buffer || !contexto || !master) return;
   const fonte = contexto.createBufferSource();
   fonte.buffer = buffer;
-  // Volume só dos efeitos, local: vale para os meus e para os dos outros.
+  // Volume only of effects, local: applies to mine and others.
   const ganho = contexto.createGain();
   ganho.gain.value = useAudio.getState().volumeDosEfeitos;
   fonte.connect(ganho);
@@ -63,7 +65,7 @@ export function ligarEfeitos(nova: Ligacao): () => void {
   const pedirLista = () => nova.canal.enviar({ type: "efeito:listar" });
   const desligar = nova.canal.aoReceber((mensagem) => {
     switch (mensagem.type) {
-      // Depois de identificado (ou de voltar de uma queda) pede a lista.
+      // Once identified (or after returning from a fall), ask for the list.
       case "authenticated":
       case "retomado":
         pedirLista();
@@ -73,7 +75,7 @@ export function ligarEfeitos(nova: Ligacao): () => void {
         return;
       case "efeito:novo":
         useEfeitos.getState().adicionar(mensagem.efeito);
-        void carregar(mensagem.efeito.id); // já deixa decodificado para o primeiro toque
+        void carregar(mensagem.efeito.id); // already leaves it decoded for the first ring
         return;
       case "efeito:removido":
         useEfeitos.getState().remover(mensagem.id);
@@ -90,7 +92,7 @@ export function ligarEfeitos(nova: Ligacao): () => void {
       }
     }
   });
-  // Já autenticado quando a ligação nasce (ex.: recarga do módulo): pede já.
+  // Already authenticated when the connection is created (e.g. recharging the module): order now.
   if (useChamada.getState().autenticado) pedirLista();
   return () => {
     desligar();
@@ -99,7 +101,7 @@ export function ligarEfeitos(nova: Ligacao): () => void {
 }
 
 export const tocarEfeito = (id: string): void => {
-  // Surdo não usa os efeitos (o servidor também recusa).
+  // Surdo does not use the effects (the server also refuses).
   if (useAudio.getState().surdo) return;
   ligacao?.canal.enviar({ type: "efeito:tocar", id });
 };
@@ -116,7 +118,9 @@ function paraBase64(blob: Blob): Promise<string> {
   });
 }
 
-/** Sobe um efeito novo. Devolve o motivo quando falha, ou null se deu certo. */
+/**
+ * A new effect appears. Returns the reason when it fails, or null if it succeeds.
+ */
 export async function criarEfeito(
   audio: Blob,
   texto: string,
@@ -134,7 +138,7 @@ export async function criarEfeito(
       body: JSON.stringify({
         texto,
         icone,
-        // Arquivo sem tipo declarado: o decodificador reconhece pelo conteúdo.
+        // File without declared type: the decoder recognizes it by content.
         mime: audio.type.startsWith("audio/") ? audio.type : "audio/mpeg",
         audio: await paraBase64(audio),
       }),
@@ -144,7 +148,7 @@ export async function criarEfeito(
       | string
       | undefined;
     if (erro) return traduzirMensagemDoServidor(erro);
-    // Sem corpo: quem respondeu não é um servidor com o painel de efeitos.
+    // No body: The responder is not a server with the effects panel.
     if (resposta.status === 404 || resposta.status === 503)
       return i18n.t("effects.errors.unsupported");
     return i18n.t("effects.errors.createFailed", {

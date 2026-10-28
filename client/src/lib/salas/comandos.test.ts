@@ -1,5 +1,5 @@
-// Comandos dos bots no cliente: pedir ao servidor, guardar por sala e esquecer
-// quando a sala some. O canal falso imita o socket de sinalização.
+// Bot commands on the client: ask the server, save by room and forget
+// when the room disappears. The dummy channel imitates the signaling socket.
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { useComandos } from "@/stores/comandos";
 import type { MensagemDoCliente, MensagemDoServidor } from "@/types/signaling";

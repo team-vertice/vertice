@@ -1,19 +1,23 @@
-// Efeitos do painel global e quem está "tocando" um agora (o ícone aparece no
-// card dessa pessoa por alguns segundos).
+// Global panel effects and who is "playing" one now (the icon appears in the
+// card from that person for a few seconds).
 import { create } from "zustand";
 import type { Efeito } from "@/types/domain";
 
 export interface EfeitoNoCard {
   icone: string;
   texto: string;
-  /** Muda a cada toque, mesmo do mesmo efeito, para reiniciar a animação. */
+  /**
+ * Changes with each tap, even of the same effect, to restart the animation.
+ */
   toque: number;
 }
 
 interface EstadoDosEfeitos {
   lista: Efeito[];
   carregada: boolean;
-  /** Por id do participante. */
+  /**
+ * By participant id.
+ */
   tocando: Record<string, EfeitoNoCard>;
 
   definirLista: (lista: Efeito[]) => void;
@@ -38,7 +42,7 @@ export const useEfeitos = create<EstadoDosEfeitos>((set) => ({
   remover: (id) => set((e) => ({ lista: e.lista.filter((x) => x.id !== id) })),
   mostrar: (peerId, efeito) =>
     set((e) => ({ tocando: { ...e.tocando, [peerId]: { ...efeito, toque: ++contador } } })),
-  // Só apaga se ainda for o mesmo toque: um segundo efeito não some com o timer do primeiro.
+  // It only goes off if it's still the same touch: a second effect does not disappear with the timer of the first.
   esconder: (peerId, toque) =>
     set((e) => {
       if (e.tocando[peerId]?.toque !== toque) return e;

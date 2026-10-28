@@ -49,7 +49,7 @@ export async function criarChat({
   mencionar = null,
   agora = Date.now,
 }) {
-  // O SQLite não cria a pasta do próprio arquivo.
+  // SQLite does not create the file folder itself.
   await mkdir(dados, { recursive: true });
   const db = await abrirBanco({ url: databaseUrl, arquivo: arquivoDoBanco });
   const armazenamento = s3?.endpoint

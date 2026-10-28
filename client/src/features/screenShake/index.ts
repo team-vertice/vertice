@@ -1,21 +1,31 @@
 /**
- * Efeito "Chamar atenção" inspirado no MSN Messenger.
+ * "Get attention" effect inspired by MSN Messenger.
  *
- * Shakeia um elemento DOM sem alterar permanentemente seu transform.
- * Uso:
+ * Shakes an element DOM without permanently changing its transform.
+ * Usage:
  *   const shake = createScreenShake();
  *   shake.shake(element);
  */
 export interface ScreenShakeOptions {
-  /** Duração total em ms. */
+  /**
+ * Total duration in ms.
+ */
   duration?: number;
-  /** Deslocamento máximo aproximado em px. */
+  /**
+ * Approximate maximum displacement in px.
+ */
   intensity?: number;
-  /** Rotação máxima em graus. */
+  /**
+ * Maximum rotation in degrees.
+ */
   rotation?: number;
-  /** Intervalo entre mudanças de direção em ms. */
+  /**
+ * Interval between direction changes in ms.
+ */
   stepDuration?: number;
-  /** Reproduz um som curto usando Web Audio API. */
+  /**
+ * Plays a short sound using Web Audio API.
+ */
   sound?: boolean;
 }
 
@@ -51,7 +61,7 @@ export function createScreenShake(options: ScreenShakeOptions = {}): ScreenShake
       if (!AudioContextClass) return;
       const ctx = new AudioContextClass();
       const start = ctx.currentTime;
-      // Dois tons curtos, lembrando o "toque" de atenção sem copiar áudio proprietário.
+      // Two short tones, reminiscent of the "tap" of attention without copying proprietary audio.
       [740, 520, 740].forEach((frequency, index) => {
         const oscillator = ctx.createOscillator();
         const gain = ctx.createGain();
@@ -68,7 +78,7 @@ export function createScreenShake(options: ScreenShakeOptions = {}): ScreenShake
       });
       window.setTimeout(() => void ctx.close(), 600);
     } catch {
-      // Áudio pode ser bloqueado pelo navegador até haver interação do usuário.
+      // Audio may be blocked by the browser until user interaction.
     }
   }
 
@@ -112,7 +122,7 @@ export function createScreenShake(options: ScreenShakeOptions = {}): ScreenShake
         return;
       }
 
-      // O tremor diminui gradualmente, como uma resposta amortecida.
+      // The tremor gradually decreases, like a damped response.
       const progress = elapsed / opts.duration;
       const envelope = Math.pow(1 - progress, 0.55);
       const direction = step % 2 === 0 ? 1 : -1;

@@ -3,19 +3,19 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 const MARGEM = 12;
 
 /**
- * Posiciona um painel flutuante junto do botão que o abriu: centralizado nele,
- * preso dentro da janela e abrindo para cima quando não há espaço embaixo.
+ * roles a floating panel next to the button that opened it: centered on it,
+ * stuck inside the window and opening upwards when there is no space below.
  *
- * A medição só é possível depois que o painel existe na tela, então ele nasce
- * fora de vista e é colocado no lugar no mesmo quadro — antes de pintar, para
- * ninguém ver o salto.
+ * Measurement is only possible after the panel exists on the screen, so it is born
+ * out of sight and is placed in place in the same frame—before painting, to
+ * no one sees the jump.
  *
- * `conteudo` é qualquer valor que muda quando o painel muda de tamanho (outra
- * tela dentro dele, mais itens): o painel é medido e posicionado de novo.
+ * `conteudo` is any value that changes when the panel changes size (another
+ * screen inside it, more items): the panel is measured and positioned again.
  *
- * Com `aoFechar`, um clique fora do painel o fecha. O clique sobre o botão que
- * o abriu é deixado para o próprio botão: fechar aqui e o click dele reabrir
- * faria o painel nunca fechar por ele.
+ * With `aoFechar`, clicking outside the panel closes it. Clicking on the button that
+ * the opened is left to the button itself: close here and its click reopen
+ * would make the panel never close for him.
  */
 export function usePainelFlutuante<T extends HTMLElement>(
   ancora: DOMRect | null,
@@ -27,8 +27,8 @@ export function usePainelFlutuante<T extends HTMLElement>(
     top: -9999,
     left: -9999,
   });
-  // Quem chama costuma passar uma função nova a cada render; o ouvinte não
-  // precisa ser refeito por isso.
+  // The caller usually passes a new function to each render; the listener does not
+  // needs to be redone for this reason.
   const fechar = useRef(aoFechar);
   fechar.current = aoFechar;
 
@@ -54,15 +54,15 @@ export function usePainelFlutuante<T extends HTMLElement>(
         getComputedStyle(document.documentElement).getPropertyValue("--topo-da-janela"),
       );
       const limiteDeCima = MARGEM + (Number.isFinite(barra) ? barra : 0);
-      // Altura que o conteúdo quer ter, sem o corte do max-height.
+      // Height that the content wants to be, without cutting the max-height.
       const natural = elemento.scrollHeight + (elemento.offsetHeight - elemento.clientHeight);
       const largura = elemento.getBoundingClientRect().width;
       const left = Math.min(
         Math.max(MARGEM, ancora.left + ancora.width / 2 - largura / 2),
         window.innerWidth - largura - MARGEM,
       );
-      // O lado com mais espaço: o painel nunca cobre o botão que o abriu, e o
-      // que não couber rola por dentro.
+      // The side with the most space: the panel never covers the button that opened it, and the
+      // If it doesn't fit, it rolls inside.
       const abaixo = window.innerHeight - ancora.bottom - 8 - MARGEM;
       const acima = ancora.top - 8 - limiteDeCima;
       const emBaixo = natural <= abaixo || abaixo >= acima;
@@ -77,8 +77,8 @@ export function usePainelFlutuante<T extends HTMLElement>(
     };
 
     posicionar();
-    // O painel muda de tamanho depois de aberto (outra tela, forma de onda,
-    // mais itens): acompanha, em vez de ficar onde nasceu.
+    // The panel changes size after opening (another screen, waveform,
+    // more items): accompanies, instead of staying where it was born.
     const observador =
       typeof ResizeObserver === "undefined" ? null : new ResizeObserver(posicionar);
     observador?.observe(elemento);

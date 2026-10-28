@@ -1,11 +1,11 @@
 /**
- * SVG vindo de um bot é código: antes de desenhar, ele passa por uma allowlist
- * de tags e atributos. O parser do navegador (`DOMParser`) monta a árvore, a
- * gente joga fora tudo o que não está na lista e serializa de novo — o que sai
- * daqui é o único SVG que chega ao DOM.
+ * SVG coming from a bot is code: before drawing, it goes through an allowlist
+ * of tags and attributes. The browser parser (`DOMParser`) assembles the tree,
+ * we throw away everything that is not on the list and serialize it again — what comes out
+ * from here is the only SVG that reaches DOM.
  *
- * A defesa do servidor (`limparBotoes`) é a primeira camada; esta é a que vale,
- * porque é aqui que o markup vira DOM.
+ * Server defense (`limparBotoes`) is the first layer; this is the one that counts,
+ * because this is where the markup becomes DOM.
  */
 const TAGS_PERMITIDAS = new Set([
   "svg",
@@ -62,19 +62,21 @@ const ATRIBUTOS_PERMITIDOS = new Set([
   "id",
 ]);
 
-/** `href` só vale para o próprio documento (`#id`), nunca para fora. */
+/**
+ * `href` only applies to the document itself (`#id`), never outside.
+ */
 const hrefLocal = (valor: string): boolean => valor.trim().startsWith("#");
 
 /**
- * Devolve o SVG seguro, ou `""` quando não sobra nada desenhável.
+ * Returns the safe SVG, or `""` when there is nothing drawable left.
  *
- * @param markup String com o `<svg …>` anunciado pelo bot.
- * @returns Markup com apenas tags/atributos da allowlist.
+ * @param markup String with the `<svg …>` announced by the bot.
+ * @returns Markup with only tags/attributes from the allowlist.
  */
 export function svgSeguro(markup: unknown): string {
   const bruto = String(markup ?? "").trim();
   if (!bruto.startsWith("<svg") || bruto.length > 2048) return "";
-  // Fora do navegador (SSR, teste sem DOM) não há parser: nada é desenhado.
+  // Outside the browser (SSR, test without DOM) there is no parser: nothing is drawn.
   if (typeof DOMParser === "undefined") return "";
 
   let documento: Document;
@@ -95,7 +97,9 @@ export function svgSeguro(markup: unknown): string {
 const escapar = (valor: string): string =>
   valor.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
-/** Serializa só o que passou na allowlist (sem depender de `outerHTML`). */
+/**
+ * Serializes only what passed in the allowlist (without depending on `outerHTML`).
+ */
 function serializar(no: Element): string {
   const nome = no.nodeName.toLowerCase();
   const atributos = [...no.attributes]
@@ -109,7 +113,9 @@ function serializar(no: Element): string {
   return `<${nome}${atributos}>${filhos}</${nome}>`;
 }
 
-/** Atributo que não pode ir para o DOM (evento, fora da lista, href externo). */
+/**
+ * Attribute that cannot go to DOM (event, outside the list, external href).
+ */
 function suspeito(atributo: Attr): boolean {
   const nome = atributo.name.toLowerCase();
   if (nome.startsWith("on")) return true;
@@ -117,7 +123,9 @@ function suspeito(atributo: Attr): boolean {
   return !ATRIBUTOS_PERMITIDOS.has(nome);
 }
 
-/** Tira tags fora da lista (com o conteúdo) e atributos suspeitos. */
+/**
+ * Remove tags outside the list (with the content) and suspicious attributes.
+ */
 function limparArvore(no: Element): void {
   for (const filho of [...no.children]) {
     if (!TAGS_PERMITIDAS.has(filho.nodeName.toLowerCase())) {

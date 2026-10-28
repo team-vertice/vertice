@@ -3,9 +3,9 @@ import { obterPonte } from "@/lib/desktop/ponte";
 import { useChamada } from "@/stores/chamada";
 
 /**
- * Fim de linha: o endereço configurado não é um servidor Vértice compatível.
- * Tentar de novo não resolveria, então o que a tela oferece é o caminho de
- * saída — trocar o endereço, ou voltar para o servidor desta máquina.
+ * End of line: the configured address is not a compatible Vertex server.
+ * Trying again wouldn't solve it, so what the screen offers is the way to
+ * exit — change the address, or return to the server of this machine.
  */
 export function AvisoDeIncompatibilidade() {
   const { t } = useTranslation();

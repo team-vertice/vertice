@@ -1,9 +1,11 @@
 // Atalhos de teclado, no formato de "accelerator" do Electron ("Ctrl+Shift+M"):
-// é o que o processo principal registra como atalho global, e o navegador usa
-// o mesmo texto para comparar.
+// is what the main process registers as a global shortcut, and the browser uses
+// the same text to compare.
 import { i18n } from "@/i18n";
 
-/** microfone = só mudo; som = só surdo; audio = surdo e mudo (o de antes). */
+/**
+ * microphone = mute only; sound = only deafened; audio = deafened and dumb (as before).
+ */
 export type AcaoDeAtalho = "microfone" | "som" | "audio";
 export const ACOES_DE_ATALHO: readonly AcaoDeAtalho[] = ["microfone", "som", "audio"];
 
@@ -26,7 +28,9 @@ const ESPECIAIS: Record<string, string> = {
   AudioVolumeMute: "VolumeMute",
 };
 
-/** Formatos que o Electron aceita como accelerator. Exportado para a UI testar. */
+/**
+ * Formats that Electron accepts as an accelerator. Exported to the UI to test.
+ */
 const TECLAS_ACEITAS = new Set<string>([
   ...Array.from({ length: 26 }, (_, i) => String.fromCharCode(65 + i)),
   ...Array.from({ length: 10 }, (_, i) => String(i)),
@@ -46,8 +50,8 @@ export const atalhoValido = (atalho: string): boolean => {
 };
 
 /**
- * Pela tecla física (`code`), não pelo caractere: Shift+1 continua "1", e o
- * atalho não muda com o layout do teclado.
+ * By the physical key (`code`), not by the character: Shift+1 remains "1", and the
+ * shortcut does not change with keyboard layout.
  */
 function teclaDe(code: string): string | null {
   if (/^Key[A-Z]$/.test(code)) return code.slice(3);
@@ -57,7 +61,9 @@ function teclaDe(code: string): string | null {
   return ESPECIAIS[code] ?? null;
 }
 
-/** A combinação apertada, ou null se ainda não é um atalho completo. */
+/**
+ * The tight combination, or null if it's not already a complete shortcut.
+ */
 export function atalhoDoEvento(evento: KeyboardEvent): string | null {
   if (MODIFICADORES.has(evento.code)) return null;
   const tecla = teclaDe(evento.code);
@@ -74,9 +80,9 @@ export function atalhoDoEvento(evento: KeyboardEvent): string | null {
 }
 
 /**
- * Toda tecla física que o Electron conhece é permitida, sozinha ou combinada.
- * Quem pode reservar a tecla de verdade é o sistema operacional: se outro
- * programa já a usa, o processo principal devolve "em uso" para a tela.
+ * Every physical key that Electron knows is allowed, alone or in combination.
+ * The operating system can actually reserve the key: if something else
+ * program already uses it, the main process returns "in use" to the screen.
  */
 export function problemaDoAtalho(atalho: string): string | null {
   return atalhoValido(atalho) ? null : i18n.t("shortcuts.incomplete");

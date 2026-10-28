@@ -1,24 +1,36 @@
-// Quem enxerga cada canal, como o servidor mandou. Os painéis (a bolinha da
-// sala de texto e a aba Pessoas do chat) leem daqui; quem fala com o socket é
-// lib/salas/pessoas. Uma lista por sala: o painel e a gaveta podem estar
-// abertos em salas diferentes ao mesmo tempo.
+// Who sees each channel, as the server ordered. The panels (the little ball of
+// text room and the People tab of the chat) read from here; whoever talks to the socket is
+// lib/rooms/people. One list per room: the panel and drawer can be
+// open in different rooms at the same time.
 import { create } from "zustand";
 import type { PessoaDoCanal } from "@/types/signaling";
 
 interface EstadoDasPessoas {
-  /** Por código de sala: a última lista recebida. */
+  /**
+ * By room code: the last list received.
+ */
   listas: Record<string, PessoaDoCanal[]>;
-  /** Salas cuja resposta ainda não chegou. */
+  /**
+ * Rooms whose response has not yet arrived.
+ */
   carregando: Record<string, boolean>;
   erro: Record<string, string | null>;
 
-  /** Marca o pedido em andamento (a store não fala com o socket). */
+  /**
+ * Mark the order in progress (the store does not talk to the socket).
+ */
   carregar: (code: string) => void;
-  /** Resposta do servidor, inclusive as atualizações de presença. */
+  /**
+ * Server response, including presence updates.
+ */
   aplicar: (code: string, pessoas: PessoaDoCanal[], erro?: string | null) => void;
-  /** A sala sumiu: nada para mostrar. */
+  /**
+ * The room is gone: nothing to show.
+ */
   esquecer: (code: string) => void;
-  /** Fim de sessão: a próxima pessoa não vê a lista de quem saiu. */
+  /**
+ * End of session: the next person does not see the list of those who left.
+ */
   limpar: () => void;
 }
 
@@ -54,6 +66,8 @@ export const usePessoas = create<EstadoDasPessoas>((set) => ({
   limpar: () => set({ listas: {}, carregando: {}, erro: {} }),
 }));
 
-/** Quantas pessoas da lista estão online agora. */
+/**
+ * How many people on the list are online now.
+ */
 export const quantasOnline = (pessoas: PessoaDoCanal[] | undefined): number =>
   (pessoas ?? []).filter((pessoa) => pessoa.online).length;

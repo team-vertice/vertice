@@ -1,9 +1,9 @@
-// Schemas compartilhados pelos dois contratos (OpenAPI e AsyncAPI).
+// Schemas shared by both contracts (OpenAPI and AsyncAPI).
 //
-// São a descrição do que `server/bots/` já faz — a fonte da verdade continua
-// sendo o código; estes objetos são o que o SDK lê para não sair de sincronia.
-// Um teste (`contrato-api.test.js`) compara as duas coisas e quebra quando
-// alguém mexe numa sem mexer na outra.
+// They are the description of what `server/bots/` already does — the source of truth continues
+// being the code; these objects are what SDK reads to not get out of sync.
+// A test (`contrato-api.test.js`) compares the two things and breaks when
+// someone moves one without moving the other.
 
 const texto = (descricao, exemplo) => ({
   type: "string",
@@ -246,7 +246,9 @@ export const historico = {
   },
 };
 
-/** Todos, por nome, para o `components.schemas` do OpenAPI. */
+/**
+ * All, by name, to OpenAPI's `components.schemas`.
+ */
 export const schemas = {
   Erro: erro,
   CodigoDeSala: codigoDeSala,

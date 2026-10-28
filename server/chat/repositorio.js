@@ -1,7 +1,7 @@
-// Tudo o que o chat lê e grava no banco. Só queries — as regras (quem pode,
-// quando expira) moram no serviço. Recebe um Kysely e não sabe qual banco é.
+// Everything that chat reads and writes to the database. Only queries — the rules (who can,
+// when it expires) live in the service. You receive a Kysely and don't know which database it is.
 //
-// O schema é em inglês; o serviço e o protocolo continuam falando português.
+// The schema is in English; the service and protocol continue to speak Portuguese.
 const TIPO_PARA_BANCO = {
   texto: "text",
   arquivo: "file",
@@ -84,7 +84,9 @@ export function criarRepositorio(db) {
         .executeTakeFirst()
         .then(mensagemDe),
 
-    /** As mais recentes primeiro, `limite + 1` para saber se há mais. */
+    /**
+ * Newest first, `limite + 1` to see if there are more.
+ */
     async listar(sala, { antesDe, limite }) {
       let consulta = tabela().where("room_code", "=", sala);
       if (antesDe) consulta = consulta.where("created_at", "<", antesDe);
@@ -107,7 +109,9 @@ export function criarRepositorio(db) {
         .execute()
         .then((linhas) => linhas.map(mensagemDe)),
 
-    /** Substitui o conteúdo por uma lápide; a linha fica como rastro. */
+    /**
+ * Replaces the contents with a tombstone; the line remains as a trail.
+ */
     async excluir(id, excluidaEm) {
       await db
         .updateTable("messages")
@@ -142,7 +146,9 @@ export function criarRepositorio(db) {
         .execute();
     },
 
-    /** Apaga e devolve o que apagou — quem chama precisa limpar os arquivos. */
+    /**
+ * Delete and return what you deleted — whoever calls needs to clean the files.
+ */
     async apagarDaSala(sala) {
       const linhas = await tabela().where("room_code", "=", sala).execute();
       await db.deleteFrom("messages").where("room_code", "=", sala).execute();
@@ -154,14 +160,16 @@ export function criarRepositorio(db) {
         consulta
           .where("created_at", "<", limite)
           .where("pinned_at", "is", null)
-          // A lápide é o rastro da exclusão: não some na faxina dos ativos.
+          // The tombstone is the trail of exclusion: it does not disappear when cleaning up assets.
           .where("deleted_at", "is", null);
       const linhas = await vencidas(tabela()).execute();
       await vencidas(db.deleteFrom("messages")).execute();
       return linhas.map(mensagemDe);
     },
 
-    /** Dos ids dados, os que algum item ainda referencia. */
+    /**
+ * Of the given ids, those that some item still references.
+ */
     async arquivosReferenciados(ids) {
       if (!ids.length) return new Set();
       const linhas = await db

@@ -1,5 +1,5 @@
-// Estado da chamada que a tela mostra. O que muda em frequência de áudio fica
-// fora daqui, em lib/ — store só guarda o que provoca render.
+// Call status the screen shows. What changes in audio frequency stays
+// Outside of here, in lib/ — store only stores what causes rendering.
 import { create } from "zustand";
 import type { Perfil } from "@/types/cargos";
 import type { Participante } from "@/types/domain";
@@ -12,7 +12,9 @@ interface EstadoDaChamada {
   nome: string;
   conta: boolean;
   autenticado: boolean;
-  /** "local" = contas em memória; "servidor" = JWT, Google e cargos. */
+  /**
+ * "local" = accounts in memory; "server" = JWT, Google and roles.
+ */
   modo: "local" | "servidor";
   perfil: Perfil | null;
   google: boolean;
@@ -23,17 +25,27 @@ interface EstadoDaChamada {
   situacao: SituacaoDaConexao;
   salas: SalaResumo[];
   sala: Sala | null;
-  /** Sala de texto aberta: canal de leitura/escrita, sem entrar na chamada. */
+  /**
+ * Open text room: read/write channel, without joining the call.
+ */
   salaDeTexto: Sala | null;
   participantes: Participante[];
   erroDeAutenticacao: string | null;
-  /** Entrando com o nome lembrado: o modal de entrada espera em vez de piscar. */
+  /**
+ * Entering remembered name: input modal waits instead of blinking.
+ */
   entrandoSozinho: boolean;
-  /** Sala que pediu senha, esperando o que a pessoa vai digitar. */
+  /**
+ * Room that asked for a password, waiting for what the person will type.
+ */
   salaPedindoSenha: { codigo: string; tentativaErrada: boolean; texto?: boolean } | null;
-  /** Servidor incompatível: reconectar não adianta, só trocar o endereço. */
+  /**
+ * Incompatible server: reconnecting is no use, just changing the address.
+ */
   incompatibilidade: string | null;
-  /** Tempo de ida e volta até o servidor, em milissegundos. */
+  /**
+ * Round trip time to the server, in milliseconds.
+ */
   latencia: number | null;
 
   definirSessao: (id: string, nome: string, conta: boolean, perfil?: Perfil | null) => void;
@@ -106,8 +118,8 @@ export const useChamada = create<EstadoDaChamada>((set) => ({
   definirPerfil: (perfil) =>
     set((estado) => ({
       perfil,
-      // O nome que a interface usa (`@`, "minha mensagem") é o de exibição, e
-      // ele pode ter mudado agora: o perfil novo é a fonte da verdade.
+      // The name the interface uses (`@`, "my message") is the display name, and
+      // he may have changed now: the new profile is the source of truth.
       ...(perfil?.id
         ? { nome: perfil.exibicao ?? perfil.usuario }
         : { nome: estado.nome }),

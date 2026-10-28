@@ -1,6 +1,6 @@
-// Serviço dos bots com banco de verdade (SQLite em memória): criação, troca de
-// token por sessão, giro, revogação e desligamento. É aqui que as regras de
-// acesso do módulo ficam provadas.
+// Bot service with real database (SQLite in memory): creation, exchange of
+// token per session, rotation, revocation and shutdown. This is where the rules of
+// module access are proven.
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
@@ -12,7 +12,9 @@ const SALAS = {
   MUSICA: { code: "MUSICA", name: "Música", tipo: "voz" },
 };
 
-/** Um módulo novo por teste: `:memory:` é isolado e não sobra arquivo. */
+/**
+ * One new module per test: `:memory:` is isolated and there is no file left.
+ */
 async function montar({ contas = [], agora = () => Date.now() } = {}) {
   return criarBots({
     dados: "/tmp",
@@ -102,7 +104,7 @@ describe("criação e configuração", () => {
       bots.servico.atualizar(bot.id, { usuario: outro.bot.usuario }),
       { codigo: "conflito" },
     );
-    // O próprio login continua valendo.
+    // The login itself is still valid.
     assert.equal((await bots.servico.atualizar(bot.id, { usuario: "musica" })).usuario, "musica");
     await bots.encerrar();
   });

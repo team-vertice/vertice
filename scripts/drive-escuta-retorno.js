@@ -1,5 +1,5 @@
-// Anfitrião: compartilha tela + som do PC e mede se a VOZ do outro participante
-// está voltando dentro do que ele transmite.
+// Host: shares screen + PC sound and measures whether the other participant's VOICE
+// is coming back inside what it transmits.
 (async () => {
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const esperar = async (c, n = 80) => { for (let i = 0; i < n; i++) { if (c()) return true; await wait(250); } return false; };
@@ -21,11 +21,11 @@
   r.modoExclusivo = share.audioExcludesSelf;
 
   if (!(await esperar(() => state.peers.size > 0, 160))) return { ...r, erro: "ninguém conectou" };
-  // espera a voz sintética do outro lado começar
+  // waits for the synthetic voice on the other side to start
   await wait(12000);
 
-  // Sem exclusão na origem quem protege é o mix-minus + portão. Medir antes de
-  // o estimador convergir mede o transitório dele, não o que a pessoa ouve.
+  // Without exclusion at the source, mix-minus + gate provide the protection. Measuring before
+  // the estimator converges measures its transient, not what the person hears.
   if (!r.modoExclusivo) {
     for (let i = 0; i < 80; i += 1) {
       const relatorio = mixMinus.relatorio;
@@ -78,7 +78,7 @@
   r.outroApp_dB = Number(outroApp.toFixed(1));
   r.estaDevolvendoAVoz = vozDoOutro > -70;
   r.ganhoDoPortao = duck.gain ? Number(duck.gain.gain.value.toFixed(3)) : null;
-  // O que a própria proteção mediu: é o que diz se o mix-minus convergiu.
+  // What the protection itself measured: that is what says whether mix-minus converged.
   r.relatorio = mixMinus.relatorio;
   r.contexto = playback.context?.state ?? null;
   fonteCapturada.disconnect(an);

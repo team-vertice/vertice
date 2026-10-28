@@ -1,7 +1,7 @@
-// O caminho do bot de ponta a ponta, com servidor de verdade: o Dono cria o bot
-// no painel, o programa do bot se descobre, troca o token por sessão e chama a
-// API. Também prova que `/api/bots` não cai no index do SPA e que ação sem o
-// cabeçalho do painel é recusada (CSRF).
+// The end-to-end bot path, with a real server: the Owner creates the bot
+// on the panel, the bot program discovers itself, exchanges the token per session and calls the
+// API. It also proves that `/api/bots` does not fall into the index of SPA and that action without the
+// panel header is declined (CSRF).
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -28,7 +28,7 @@ const doPainel = (caminho, opcoes = {}) =>
   fetch(`http://127.0.0.1:${painel.porta}${caminho}`, {
     ...opcoes,
     headers: {
-      // Basic do painel (usuário `admin`).
+      // Basic from the panel (user `admin`).
       Authorization: `Basic ${Buffer.from("admin:senha-do-painel-123").toString("base64")}`,
       ...(opcoes.headers ?? {}),
     },
@@ -82,7 +82,7 @@ describe("painel: cadastro do bot", () => {
     const { bot, token } = await resposta.json();
     assert.match(token, /^vtb_/);
     assert.equal(bot.usuario, "musica");
-    // A lista não repete o token.
+    // The list does not repeat the token.
     const lista = await (await doPainel("/api/bots")).json();
     assert.equal(JSON.stringify(lista).includes(token), false);
   });
@@ -134,7 +134,7 @@ describe("api dos bots", () => {
       `ws://127.0.0.1:${servidor.port}/bots/gateway`,
     );
     assert.equal(corpo.gateway.heartbeatMs, 30_000);
-    // A sala existe de verdade: o nome vem do servidor, não do código.
+    // The room actually exists: the name comes from the server, not the code.
     assert.deepEqual(corpo.canais.voz, [{ code: "PATIO", nome: "Pátio" }]);
     assert.deepEqual(corpo.canais.texto, [
       {
@@ -181,7 +181,7 @@ describe("api dos bots", () => {
   });
 
   it("a documentação não é servida no servidor principal", async () => {
-    // Ela vive na porta do painel; aqui o prefixo é da API do bot.
+    // She lives in the panel door; here the prefix is ​​the API of the bot.
     for (const caminho of ["/api/bots/docs", "/api/bots/openapi.json", "/api/bots/asyncapi.json"]) {
       const resposta = await fetch(`http://127.0.0.1:${servidor.port}${caminho}`, {
         headers: { Authorization: `Bot ${token}` },
@@ -333,7 +333,7 @@ describe("mensagem de voz", () => {
   let token;
   let sessao;
 
-  // WAV PCM 16 bits mono com 0,1 s de silêncio: o cabeçalho é o que importa.
+  // WAV PCM 16-bit mono with 0.1 s silence: the header is what matters.
   const wav = (() => {
     const amostras = 4800;
     const bytes = Buffer.alloc(44 + amostras * 2);
@@ -409,7 +409,7 @@ describe("mensagem de voz", () => {
     const recado = corpo.mensagens.find((m) => m.tipo === "voz");
     assert.ok(recado, "a mensagem de voz precisa estar no histórico");
 
-    // A URL assinada é o que o cliente usa no <audio>: baixa os mesmos bytes.
+    // The signed URL is what the client uses in <audio>: it downloads the same bytes.
     const baixado = await fetch(
       `http://127.0.0.1:${servidor.port}${recado.arquivo.url}`,
     );
@@ -474,7 +474,7 @@ describe("menção ao bot", () => {
     });
 
   before(async () => {
-    // Um bot de canal com prefixo (só comandos) e um que fala tudo.
+    // A channel bot with a prefix (only commands) and one that says everything.
     sino = await (
       await criarNoPainel({
         nome: "Sino",
@@ -504,7 +504,7 @@ describe("menção ao bot", () => {
     await new Promise((r) => ws.once("open", r));
     ws.send(JSON.stringify({ op: 2, d: { sessao, intents: ["MESSAGES"] } }));
     const pronto = await esperar((m) => m.t === "ready");
-    // Sem inscrição no canal, nenhum dos testes abaixo teria o que esperar.
+    // Without subscribing to the channel, none of the tests below would have anything to look forward to.
     assert.deepEqual(pronto.d.ouvindo, ["PATIO"]);
   });
 
@@ -517,7 +517,7 @@ describe("menção ao bot", () => {
     assert.equal(chamado.d.autor, "Aviso");
     assert.equal(chamado.d.autorBot, true);
     assert.equal(chamado.d.texto, "oi @sino, tudo bem?");
-    // Sem o prefixo, não vem como mensagem comum: só o aviso de menção.
+    // Without the prefix, it doesn't come as a regular message: just the mention notice.
     assert.equal(
       recebidas.filter((m) => m.t === "message.created").length,
       0,
@@ -546,7 +546,7 @@ describe("menção ao bot", () => {
   it("o bot não se marca sozinho", async () => {
     const antes = recebidas.filter((m) => m.t === "mention").length;
     assert.equal((await publicar(sino.token, "aqui é o @sino")).status, 201);
-    // Um evento posterior garante que a fila andou até o fim do que foi enviado.
+    // A subsequent event ensures that the queue has moved to the end of what was sent.
     assert.equal((await publicar(sino.token, "!depois")).status, 201);
     await esperar((m) => m.t === "message.created" && m.d.texto === "!depois");
     assert.equal(recebidas.filter((m) => m.t === "mention").length, antes);
@@ -588,7 +588,7 @@ describe("webhook", () => {
     assert.match(corpo.segredo, /^vtw_/);
     assert.equal(corpo.caminho, `/api/bots/webhook/${corpo.segredo}`);
     assert.equal(corpo.bot.webhook, true);
-    // O segredo não volta na lista: só o "existe".
+    // The secret does not return to the list: it only “exists”.
     const lista = await (await doPainel("/api/bots")).json();
     assert.equal(JSON.stringify(lista).includes(corpo.segredo), false);
     segredo = corpo.segredo;
@@ -648,9 +648,9 @@ describe("webhook", () => {
       method: "POST",
       headers: { "X-Vertice-Admin": "1" },
     });
-    // O segredo continua o mesmo: o que caiu foi o bot, não o webhook.
+    // The secret remains the same: what crashed was the bot, not the webhook.
     assert.equal((await postar("voltou")).status, 201);
-    // Girar o token do gateway não mexe no webhook (credenciais separadas).
+    // Rotating the gateway token does not affect the webhook (separate credentials).
     await doPainel(`/api/bots/${bot.id}/token`, {
       method: "POST",
       headers: { "X-Vertice-Admin": "1" },
@@ -736,7 +736,7 @@ describe("comandos no autocompletar", () => {
     );
     await new Promise((r) => setTimeout(r, 150));
 
-    // Um convidado na sala é quem pergunta, como o cliente faria.
+    // A guest in the room is the one asking, as a client would.
     humano = new WebSocket(`ws://127.0.0.1:${servidor.port}`);
     humano.on("message", (bruto) => doHumano.push(JSON.parse(String(bruto))));
     await new Promise((r) => humano.once("open", r));
@@ -760,7 +760,7 @@ describe("comandos no autocompletar", () => {
     const [entrada] = resposta.bots;
     assert.equal(entrada.usuario, "painel");
     assert.equal(entrada.prefixo, "!");
-    // Nome normalizado; o inválido cai fora; dedupe pelo nome.
+    // Standardized name; the invalid leaves; guess from the name.
     assert.deepEqual(entrada.comandos, [
       { nome: "ping", descricao: "responde pong" },
       { nome: "eco" },
@@ -811,7 +811,9 @@ describe("todos os canais (curinga)", () => {
     throw new Error("não chegou o esperado");
   };
 
-  /** Cria uma sala de texto e devolve o código; quem criou já escreve nela. */
+  /**
+ * Creates a text room and returns the code; Whoever created it already writes on it.
+ */
   const criarSalaDeTexto = async (nome) => {
     humano.send(JSON.stringify({ type: "create-room", name: nome, kind: "texto" }));
     const criada = await esperar(
@@ -837,7 +839,7 @@ describe("todos os canais (curinga)", () => {
     await new Promise((r) => humano.once("open", r));
     humano.send(JSON.stringify({ type: "cliente", protocolo: 1, versao: "teste" }));
     await esperar(doHumano, (m) => m.type === "session");
-    // Sala de texto só é criada por conta (convidado não pode apagar depois).
+    // Text room is only created per account (guest cannot delete later).
     humano.send(
       JSON.stringify({ type: "register", username: "roteirista", password: "senha-boa-123" }),
     );
@@ -879,8 +881,8 @@ describe("todos os canais (curinga)", () => {
 
   it("o bot ouve uma sala de texto criada antes dele", async () => {
     const mural = await criarSalaDeTexto("Mural");
-    // A sala nasceu depois do identify: o servidor reinscreve quem tem o curinga.
-    // O canal tem prefixo `!`: só o que começa por ele vira `message.created`.
+    // The room was born after identify: the server reinscribes whoever has the wildcard.
+    // The channel has a prefix `!`: only what starts with it becomes `message.created`.
     humano.send(JSON.stringify({ type: "chat:enviar", texto: "!oi do mural", idLocal: "c1" }));
     const evento = await esperar(
       doBot,
@@ -903,7 +905,7 @@ describe("todos os canais (curinga)", () => {
   it("sem o prefixo, a mensagem comum não vira evento", async () => {
     const antes = doBot.filter((m) => m.t === "message.created").length;
     humano.send(JSON.stringify({ type: "chat:enviar", texto: "conversa solta", idLocal: "c9" }));
-    // Uma mensagem com prefixo depois garante que a fila andou até o fim.
+    // A message with a prefix after ensures that the queue has moved to the end.
     humano.send(JSON.stringify({ type: "chat:enviar", texto: "!fim", idLocal: "c10" }));
     await esperar(doBot, (m) => m.t === "message.created" && m.d.texto === "!fim");
     assert.equal(
@@ -964,7 +966,9 @@ describe("onde o autor está na voz", () => {
     throw new Error("não chegou o esperado");
   };
 
-  /** Manda uma mensagem e devolve o `message.created` que o bot recebeu. */
+  /**
+ * Send a message and return the `message.created` that the bot received.
+ */
   const falar = async (texto) => {
     const antes = doBot.length;
     humano.send(JSON.stringify({ type: "chat:enviar", texto, idLocal: texto }));
@@ -1001,7 +1005,7 @@ describe("onde o autor está na voz", () => {
     ws.send(JSON.stringify({ op: 2, d: { sessao, intents: ["MESSAGES"] } }));
     await esperar(doBot, (m) => m.t === "ready");
 
-    // Uma pessoa com conta: é ela que fala no chat e entra na voz.
+    // A person with an account: they are the ones who speak in the chat and enter the voice.
     humano = new WebSocket(`ws://127.0.0.1:${servidor.port}`);
     humano.on("message", (bruto) => doHumano.push(JSON.parse(String(bruto))));
     await new Promise((r) => humano.once("open", r));
@@ -1027,8 +1031,8 @@ describe("onde o autor está na voz", () => {
   });
 
   it("acompanha a pessoa quando ela troca de sala de voz", async () => {
-    // A pessoa vai para a voz do Estúdio, mas continua escrevendo no Pátio (é
-    // onde o bot escuta). O evento precisa dizer que ela está no Estúdio.
+    // The person goes to the Studio voice, but continues writing in the Patio (it is
+    // where the bot listens). The event needs to say that she is in the Studio.
     humano.send(JSON.stringify({ type: "join-room", code: "ESTUDIO" }));
     await esperar(
       doHumano,
@@ -1047,7 +1051,7 @@ describe("onde o autor está na voz", () => {
 
   it("`null` quando o autor está fora da voz (lendo a sala de fora)", async () => {
     humano.send(JSON.stringify({ type: "leave-room" }));
-    // Fora da voz, mas lendo o Pátio: é por `chat:espiar` que se escreve assim.
+    // Outside of the voice, but reading the Pátio: it is written like this by `chat:espiar`.
     humano.send(JSON.stringify({ type: "chat:espiar", sala: "PATIO" }));
     await esperar(
       doHumano,

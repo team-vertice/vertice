@@ -63,7 +63,9 @@ const montar = (
     />,
   );
 
-/** Layout com ids fixos: os grupos do dia a dia, com voz e texto já separados. */
+/**
+ * Layout with fixed ids: everyday groups, with voice and text already separated.
+ */
 const LAYOUT = {
   grupos: [
     { id: "g-voz", nome: "Salas de voz", salas: ["PATIO", "ESTUDIO", "COFRE"] },
@@ -72,7 +74,9 @@ const LAYOUT = {
   soltas: [] as string[],
 };
 
-/** Layout que foi para o servidor (aqui, para o cache local). */
+/**
+ * Layout that went to the server (here, to the local cache).
+ */
 const leituraDeLayout = () =>
   JSON.parse(localStorage.getItem(ARMAZENAMENTO.gruposDasSalas) ?? "{}") as {
     grupos: { id: string; nome: string; salas: string[] }[];
@@ -81,13 +85,17 @@ const leituraDeLayout = () =>
 
 const salasDoGrupo = (indice: number) => leituraDeLayout().grupos[indice]?.salas ?? [];
 
-/** Centro da faixa simulada de uma sala (ou de qualquer alvo com data-codigo). */
+/**
+ * Center of simulated range of a room (or any target with date code).
+ */
 const centro = (codigo: string) => {
   const caixa = document!.querySelector(`[data-codigo="${codigo}"]`)!.getBoundingClientRect();
   return caixa.top + (caixa.bottom - caixa.top) / 2;
 };
 
-/** jsdom não mede nada: cada linha vira uma faixa de 40 px, na ordem do DOM. */
+/**
+ * jsdom doesn't measure anything: each line becomes a 40 px strip, in the order of DOM.
+ */
 const simularAlturas = () => {
   const linhas = [
     ...document.querySelectorAll<HTMLElement>(
@@ -110,7 +118,9 @@ const simularAlturas = () => {
   });
 };
 
-/** jsdom não mede nada: cada grupo vira um bloco de 200 px, na ordem do DOM. */
+/**
+ * jsdom doesn't measure anything: each group becomes a block of 200 px, in the order of DOM.
+ */
 const simularGrupos = () => {
   const grupos = [...document.querySelectorAll<HTMLElement>(".room-group[data-grupo]")];
   grupos.forEach((grupo, indice) => {
@@ -170,7 +180,7 @@ describe("lista de salas com participantes", () => {
     expect(within(voz).queryByTestId("sala-MURAL")).toBeNull();
     expect(within(texto).getByTestId("sala-MURAL")).toBeInTheDocument();
 
-    // Canal de texto: "#" tracejado e sem contagem; sala de voz: ícone e pílula.
+    // Text channel: "#" dashed and uncounted; voice room: icon and pill.
     const canal = screen.getByTestId("sala-MURAL");
     expect(canal.querySelector(".room-glyph")).toHaveTextContent("#");
     expect(canal.querySelector(".room-glyph")).toHaveClass("is-texto");
@@ -210,7 +220,7 @@ describe("lista de salas com participantes", () => {
     expect(
       [...document.querySelectorAll(".room-item")].map((i) => i.getAttribute("data-codigo")).slice(0, 2),
     ).toEqual(["ESTUDIO", "PATIO"]);
-    // Arrastar não entra na sala nem abre o chat.
+    // Dragging does not enter the room or open the chat.
     expect(runtime.entrarNaSala).not.toHaveBeenCalled();
     expect(cliente.espiarChat).not.toHaveBeenCalled();
   });
@@ -240,7 +250,7 @@ describe("lista de salas com participantes", () => {
     fireEvent.keyDown(alca, { key: "ArrowDown" });
     expect(salasDoGrupo(0)).toEqual(["PATIO", "ESTUDIO", "COFRE"]);
 
-    // Ctrl+↓ leva para o grupo seguinte, no fim.
+    // Ctrl+↓ takes you to the next group at the end.
     fireEvent.keyDown(alca, { key: "ArrowDown", ctrlKey: true });
     expect(salasDoGrupo(1)).toEqual(["MURAL", "ESTUDIO"]);
   });
@@ -248,8 +258,8 @@ describe("lista de salas com participantes", () => {
   it("servidor sem grupos: quem organiza manda o layout que está na tela", () => {
     useGrupos.setState({ layout: null, podeEditar: true, recebido: true });
     montar();
-    // Os grupos padrão existem na tela e vão para o servidor — é deles que as
-    // salas vão poder herdar permissões.
+    // Default groups exist on the screen and go to the server — they are where the
+    // rooms will be able to inherit permissions.
     expect(leituraDeLayout().grupos.map((grupo) => grupo.id)).toHaveLength(2);
     expect(leituraDeLayout().grupos[0]?.salas.length).toBeGreaterThan(0);
   });
@@ -275,7 +285,7 @@ describe("lista de salas com participantes", () => {
       "g-texto",
       "g-voz",
     ]);
-    // As salas vão junto: nada muda dentro de cada grupo.
+    // The rooms go together: nothing changes within each group.
     expect(salasDoGrupo(0)).toEqual(["MURAL"]);
     expect(salasDoGrupo(1)).toEqual(["PATIO", "ESTUDIO", "COFRE"]);
 
@@ -291,7 +301,7 @@ describe("lista de salas com participantes", () => {
     simularGrupos();
     const alca = screen.getByTestId("mover-grupo-g-texto");
     fireEvent.pointerDown(alca, { button: 0, clientY: 300 });
-    // Ponteiro no meio do primeiro grupo: o segundo entra antes dele.
+    // Pointer in the middle of the first group: the second enters before it.
     fireEvent.pointerMove(window, { clientY: 20 });
     fireEvent.pointerUp(window);
     expect(leituraDeLayout().grupos.map((grupo) => grupo.id)).toEqual([
@@ -349,7 +359,7 @@ describe("lista de salas com participantes", () => {
     const texto = screen.getByText("Canais de texto").closest(".room-group") as HTMLElement;
     fireEvent.click(within(texto).getByLabelText("Remover Canais de texto"));
     expect(screen.queryByText("Canais de texto")).toBeNull();
-    // Sem o grupo, a sala não some: vai para "Sem grupo".
+    // Without the group, the room does not disappear: it goes to "No group".
     const semGrupo = document.querySelector('[data-grupo="sem-grupo"]') as HTMLElement;
     expect(within(semGrupo).getByTestId("sala-MURAL")).toBeInTheDocument();
   });
@@ -372,7 +382,7 @@ describe("lista de salas com participantes", () => {
     expect(screen.queryByLabelText("Remover Canais de texto")).toBeNull();
     expect(screen.queryByTestId("permissoes-do-grupo-g-voz")).toBeNull();
     expect(screen.queryByTestId("mover-grupo-g-voz")).toBeNull();
-    // A lista continua lá, e recolher o grupo é só de quem olha.
+    // The list is still there, and collecting the group is up to those who look.
     expect(screen.getByTestId("sala-PATIO")).toBeInTheDocument();
     const voz = document.querySelector('[data-grupo="g-voz"]') as HTMLElement;
     fireEvent.click(within(voz).getByRole("button", { name: "Recolher Salas de voz" }));
@@ -392,7 +402,7 @@ describe("lista de salas com participantes", () => {
   });
 
   it("no modo local, visitante não organiza e conta criada no app organiza", () => {
-    // Antes da resposta do servidor, o direito vem do perfil.
+    // Before the server response, the right comes from the profile.
     useGrupos.setState({ layout: LAYOUT, podeEditar: false, recebido: false });
     useChamada.setState({ modo: "local", conta: false });
     montar();
@@ -484,7 +494,7 @@ describe("lista de salas com participantes", () => {
     expect(screen.getByText("Your rooms")).toBeInTheDocument();
     expect(screen.getByLabelText("Main navigation")).toBeInTheDocument();
     expect(within(screen.getByTestId("participantes-PATIO")).getByText("(you)")).toBeInTheDocument();
-    // O CSS lê este atributo; ele não é texto de interface e fica estável.
+    // The CSS reads this attribute; it is not interface text and is stable.
     expect(screen.getByTestId("participante-PATIO-3")).toHaveAttribute(
       "data-estado",
       "surdo transmitindo",

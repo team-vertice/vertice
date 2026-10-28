@@ -1,5 +1,5 @@
-// Os caminhos do OpenAPI, separados dos metadados para caber num arquivo só.
-// Helpers locais: o resto do documento não precisa deles.
+// The OpenAPI paths, separated from the metadata to fit into a single file.
+// Local helpers: the rest of the document doesn't need them.
 const json = (schema, exemplo) => ({
   "application/json": {
     schema,

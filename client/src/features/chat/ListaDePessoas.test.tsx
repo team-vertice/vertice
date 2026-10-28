@@ -47,7 +47,7 @@ describe("quem enxerga o canal", () => {
     expect(comNick).toHaveTextContent("Marina Costa");
     expect(comNick).toHaveTextContent("@marina");
 
-    // Nick igual ao login: repetir não ajudaria ninguém.
+    // Nickname the same as login: repeating it wouldn't help anyone.
     expect(screen.getByTestId("pessoa-MURAL-zeca")).not.toHaveTextContent("@zeca");
   });
 

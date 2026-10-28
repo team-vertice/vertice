@@ -18,11 +18,13 @@ export function criarAcoesDeAtencao(dependencias: {
     if (!useAudio.getState().receberShake) return;
     const alvo = document.getElementById("raiz");
     if (alvo) tremor.shake(alvo, { duration: 900, intensity: 14 });
-    // O aviso continua chamando atenção mesmo quando a pessoa está surda.
+    // The warning continues to draw attention even when the person is deafened.
     void tocarAviso("shake", true);
   }
 
-  /** Treme o card do alvo ou todos os cards quando não há peerId. */
+  /**
+ * Shakes the target card or all cards when there is no peerId.
+ */
   function tremerCartoes(peerId?: string): void {
     const cartoes = peerId
       ? document.querySelectorAll<HTMLElement>(
@@ -34,7 +36,9 @@ export function criarAcoesDeAtencao(dependencias: {
     );
   }
 
-  /** Chama a atenção de um participante ou de todos, respeitando o intervalo. */
+  /**
+ * It attracts the attention of one participant or everyone, respecting the interval.
+ */
   function chamarAtencao(peerId?: string): boolean {
     if (!dependencias.temSala()) return false;
     const agora = Date.now();

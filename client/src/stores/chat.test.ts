@@ -91,7 +91,7 @@ describe("store do chat", () => {
     estado().aplicarHistorico(historico([item("m1")]));
     estado().espiarSala("ESTUDIO");
     expect(estado()).toMatchObject({ sala: "ESTUDIO", deFora: true, aberto: true, mensagens: [], carregando: true });
-    // O histórico da sala espiada é aceito; o de outra sala ficou para trás.
+    // The history of the peeked room is accepted; the one in another room was left behind.
     estado().aplicarHistorico(historico([item("m2")], { sala: "ESTUDIO" }));
     expect(estado().mensagens.map((m) => m.id)).toEqual(["m2"]);
     estado().aplicarHistorico(historico([item("m3")], { sala: "PATIO" }));

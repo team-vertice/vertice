@@ -44,7 +44,7 @@ describe("sensibilidade do microfone", () => {
   });
 
   it("converte o valor cru que uma versão anterior gravou", async () => {
-    // 10 como amplitude manteria o microfone fechado para sempre.
+    // 10 as amplitude would keep the microphone closed forever.
     localStorage.setItem(ARMAZENAMENTO.sensibilidade, "10");
     vi.resetModules();
     const { useAudio: recarregada } = await import("./audio");

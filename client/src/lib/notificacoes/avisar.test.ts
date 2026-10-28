@@ -32,7 +32,7 @@ describe("avisar", () => {
     (window as { vertice?: unknown }).vertice = { desktop: true, platform: "linux", notificar };
     useChamada.setState({ nome: "ana", sala: { code: "PATIO", name: "Pátio", description: "", icon: "x" } } as never);
     useChamada.setState({ participantes: [{ id: "2", nome: "bia" }] } as never);
-    // Conta de verdade: é ela que recebe menção pelo servidor.
+    // Real account: it is the one that receives mention by the server.
     useChamada.setState({
       perfil: {
         id: "conta-ana",
@@ -61,8 +61,8 @@ describe("avisar", () => {
     expect(notificar).not.toHaveBeenCalled();
   });
 
-  // Numa conta, a menção é avisada pelo servidor (`chat:mencao`), que a entrega
-  // em qualquer sala; o caminho da mensagem não repete o aviso.
+  // In an account, the mention is notified by the server (`chat:mencao`), which delivers
+  // in any room; the message path does not repeat the warning.
   it("na conta, a menção não é avisada por este caminho", () => {
     useChat.setState({ aberto: false } as never);
     avisarSeNecessario(msg("bia", "@ana olha isso"));
@@ -94,7 +94,7 @@ describe("avisar", () => {
       expect(tocarAviso).toHaveBeenCalledWith("notificacao", true);
     });
 
-    // Vale mesmo sem estar na sala da mensagem: é o ponto do aviso pelo servidor.
+    // It's valid even without being in the message room: it's the point of the server's announcement.
     it("não depende de estar na sala nem na chamada", () => {
       useChamada.setState({ sala: null, participantes: [] } as never);
       useChat.setState({ aberto: false, sala: null } as never);

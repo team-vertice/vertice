@@ -1,5 +1,5 @@
-// Observa a marca de "falando": o outro cliente emite um tom em rajadas, e a
-// borda tem que acender e apagar junto — a dele e a minha.
+// Observes the "speaking" indicator: the other client emits a tone in bursts, and the
+// border has to turn on and off along with it — both theirs and mine.
 (async () => {
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const esperar = async (c, n = 160) => { for (let i = 0; i < n; i++) { if (c()) return true; await wait(250); } return false; };
@@ -16,13 +16,13 @@
   const euMarcado = () => ui.elemento("participante-local")?.dataset.falando === "true";
 
   const r = { peer: peer.name };
-  // Antes de qualquer som ninguém pode estar marcado.
+  // Before any sound, no one may be marked.
   await wait(1500);
   r.emSilencioNinguemMarcado = !marcado() && !euMarcado();
 
-  // O outro começa a falar em rajadas de ~3 s com ~3 s de silêncio.
+  // The other starts speaking in bursts of ~3 s with ~3 s of silence.
   r.acendeuQuandoFalou = await esperar(() => marcado(), 60);
-  // Dentro de uma rajada a marca não pode piscar.
+  // Within a burst the indicator must not flicker.
   let piscou = false;
   for (let i = 0; i < 10; i += 1) {
     await wait(150);
@@ -32,7 +32,7 @@
   r.apagouNoSilencio = await esperar(() => !marcado(), 40);
   r.acendeuDeNovo = await esperar(() => marcado(), 60);
 
-  // Eu continuo mudo o tempo todo: minha borda nunca pode acender.
+  // I stay muted the whole time: my border must never light up.
   r.euNuncaMarquei = !euMarcado() && state.muted;
   return r;
 })();

@@ -22,9 +22,13 @@ import {
 } from "@/lib/salas/cliente";
 
 interface Props {
-  /** Sala aberta; null fecha a tela (a não ser que venha um grupo). */
+  /**
+ * Open room; null closes the screen (unless a group comes).
+ */
   code: string | null;
-  /** Grupo aberto — as exceções que as salas dele podem herdar. */
+  /**
+ * Open group — the exceptions that its rooms can inherit.
+ */
   grupo?: { id: string; nome: string } | null;
   aoFechar: () => void;
 }
@@ -37,7 +41,9 @@ interface Alvo {
   tipo: "todos" | "cargo" | "conta";
 }
 
-/** null = herdar. É o estado explícito de quem não tem exceção. */
+/**
+ * null = inherit. It is the explicit state of someone who has no exception.
+ */
 const VALORES: (ValorDePermissao | null)[] = [null, "permitir", "negar"];
 const APARENCIA = {
   herdar: { rotuloKey: "rooms.permissions.valueInherit", icone: "↺" },
@@ -99,12 +105,12 @@ function BotaoDeAlvo({
 }
 
 /**
- * Permissões de uma sala, no estilo do Discord: escolhe-se quem (@todos, um
- * cargo ou uma conta) e o que ele pode fazer ali. Sem escolha, herda o padrão
- * da sala — que é aberto.
+ * Permissions for a room, Discord style: you choose who (@todos, one
+ * role or an account) and what he can do there. No choice, inherit the default
+ * of the room — which is open.
  *
- * A mesma tela serve para o grupo: as exceções dele valem para as salas que
- * escolheram herdar, e as exceções da sala sempre vencem as do grupo.
+ * The same screen works for the group: its exceptions apply to the rooms that
+ * they chose to inherit, and the exceptions in the room always win over those in the group.
  */
 export function PermissoesDaSalaModal({ code, grupo = null, aoFechar }: Props) {
   const { t } = useTranslation();
@@ -141,7 +147,7 @@ export function PermissoesDaSalaModal({ code, grupo = null, aoFechar }: Props) {
     if (grupo) abrirPermissoesDoGrupo(grupo.id, grupo.nome);
     else if (code) abrirPermissoesDaSala(code);
     return () => fecharPermissoesDaSala();
-    // A identidade resume o que muda a tela: sala/grupo e o id da vez.
+    // The identity summarizes what changes the screen: room/group and the id of the turn.
   }, [identidade]);
 
   const termo = busca.trim().toLowerCase();
@@ -177,8 +183,8 @@ export function PermissoesDaSalaModal({ code, grupo = null, aoFechar }: Props) {
   );
 
   const selecionado = todosOsAlvos.find((item) => item.id === alvo) ?? TODOS;
-  // O servidor manda o catálogo com os textos em português (contrato antigo).
-  // Quando a chave é conhecida, o texto sai do locale do cliente.
+  // The server sends the catalog with texts in Portuguese (old contract).
+  // When the key is known, the text leaves the client's locale.
   const chaves = useMemo(() => {
     const porChave = new Map(
       PERMISSOES_DE_SALA.map((item) => [item.chave, item] as const),
@@ -197,18 +203,22 @@ export function PermissoesDaSalaModal({ code, grupo = null, aoFechar }: Props) {
     );
   }, [catalogo, t]);
   const quantasExcecoes = Object.keys(permissoes?.[alvo] ?? {}).length;
-  // Só faz sentido reclamar de busca sem resultado: servidor sem cargos (modo
-  // local) mostra só @todos, e isso não é "nada encontrado".
+  // It only makes sense to complain about a search without results: server without roles (mode
+  // local) only shows @todos, and that is "nothing found".
   const nadaEncontrado =
     Boolean(termo) && cargosVisiveis.length === 0 && membrosVisiveis.length === 0;
 
-  /** Manda a mudança para a sala ou para o grupo, conforme a tela aberta. */
+  /**
+ * Send the change to the room or group, depending on the open screen.
+ */
   const definir = (chave: PermissaoDeSala, valor: ValorDePermissao | null) => {
     if (grupo) definirPermissaoDoGrupo(grupo.id, alvo, chave, valor);
     else if (code) definirPermissaoDaSala(code, alvo, chave, valor);
   };
 
-  /** O que o grupo decide para o alvo escolhido — só quando a sala herda. */
+  /**
+ * What the group decides for the chosen target — only when the room inherits.
+ */
   const doGrupo = (chave: PermissaoDeSala): ValorDePermissao | undefined =>
     !editandoGrupo && herdaGrupo ? grupoDaSala?.permissoes?.[alvo]?.[chave] : undefined;
 

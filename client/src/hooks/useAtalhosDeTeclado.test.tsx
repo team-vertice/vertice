@@ -76,7 +76,7 @@ describe("atalhos no desktop", () => {
     avisar("som");
     avisar("inventada");
     expect(executar.mock.calls).toEqual([["microfone"], ["som"]]);
-    // No desktop quem ouve é o sistema; o teclado da página não duplica.
+    // On the desktop, the system listens; the page keyboard does not duplicate.
     apertar("F9");
     expect(executar).toHaveBeenCalledTimes(2);
   });

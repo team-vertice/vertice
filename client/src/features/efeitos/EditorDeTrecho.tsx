@@ -19,8 +19,8 @@ const ALTURA = 64;
 const PASSO_DO_TECLADO_S = 0.1;
 
 /**
- * Forma de onda com a janela escolhida. As duas alças ajustam início e fim, o
- * miolo desliza a janela inteira; a janela nunca passa de 10 s.
+ * Waveform with the chosen window. The two handles adjust start and end, the
+ * core slides the entire window; the window never exceeds 10 s.
  */
 export function EditorDeTrecho({ buffer, trecho, aoMudar }: Props) {
   const { t } = useTranslation();

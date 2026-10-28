@@ -3,7 +3,9 @@ import pt from "@shared/i18n/locales/pt/common.json";
 import en from "@shared/i18n/locales/en/common.json";
 import es from "@shared/i18n/locales/es/common.json";
 
-/** Lista de caminhos folha, para comparar a estrutura dos três locales. */
+/**
+ * List of leaf paths, to compare the structure of the three locales.
+ */
 function chaves(valor: unknown, prefixo = ""): string[] {
   if (!valor || typeof valor !== "object" || Array.isArray(valor)) {
     return [prefixo];

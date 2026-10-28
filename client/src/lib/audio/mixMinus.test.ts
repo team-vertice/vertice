@@ -1,6 +1,6 @@
-// O worklet do mix-minus rodando de verdade, alimentado com sinais sintéticos
-// que imitam o loopback do Windows: o que o app toca volta na captura como
-// cópia digital, atrasada e com outro volume, somada ao som dos outros
+// The mix-minus worklet running for real, fed with synthetic signals
+// that imitate Windows loopback: what the app plays comes back in the capture as
+// digital copy, delayed and with another volume, added to the sound of others
 // programas.
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { estimarCaminhoDoEco } from "./estimadorDoEco";
@@ -43,7 +43,9 @@ beforeAll(async () => {
   await import("../../../public/mix-minus.js");
 });
 
-/** Gerador determinístico, para o teste não depender da sorte. */
+/**
+ * Deterministic generator, so the test does not depend on luck.
+ */
 function ruido(semente: number) {
   let estado = semente;
   return () => {
@@ -53,9 +55,9 @@ function ruido(semente: number) {
 }
 
 /**
- * Roda o cancelador por `segundos`. A "voz" (referência) fala em frases de
- * 1,2 s com pausas de 0,8 s — fala de verdade tem pausa, e era nela que o
- * cancelador esquecia o eco. A música de fundo é um tom contínuo.
+ * Rotate the canceller by `segundos`. The "voice" (reference) speaks in phrases of
+ * 1.2 s with pauses of 0.8 s — real speech has a pause, and it was there that the
+ * canceller forgot the echo. The background music is a continuous tone.
  */
 function simular(
   segundos: number,
@@ -67,8 +69,8 @@ function simular(
 ) {
   const mix = new MixMinus();
   const relatorios: Relatorio[] = [];
-  // O mesmo vaivém que protecao.ts faz no app: amostra para o estimador, e o
-  // caminho do eco de volta para o worklet.
+  // The same back and forth that protecao.ts does in the app: sample for the estimator, and the
+  // echo path back to the worklet.
   mix.port.postMessage = (dado) => {
     if (dado.tipo === "relatorio") relatorios.push(dado);
     else
@@ -96,8 +98,8 @@ function simular(
         ? 0.2 * sorteio()
         : 0;
 
-  // Energia do eco que entrou contra a do que sobrou na saída. A música é
-  // conhecida, então o que sobra é exatamente saída menos música.
+  // Energy of the echo that entered versus that of what was left at the exit. The music is
+  // known, then what is left is exactly less music output.
   let ecoAntes = 0;
   let ecoDepois = 0;
   let musicaAntes = 0;
@@ -129,7 +131,7 @@ function simular(
     const saidaD = new Float32Array(QUADRO);
     mix.process([[capE, capD, refE, refD]], [[saidaE, saidaD]]);
 
-    // Mede só a segunda metade: a primeira é o tempo de aprender.
+    // It only measures the second half: the first is the time to learn.
     if (inicio < total / 2) continue;
     for (let i = 0; i < QUADRO; i += 1) {
       const tom = musica[i]!;
@@ -143,7 +145,7 @@ function simular(
   return {
     relatorios,
     supressao_dB: 10 * Math.log10(ecoAntes / (ecoDepois || 1e-30)),
-    // Projeção da saída na música: 1 = passou inteira.
+    // Projection of the output onto the music: 1 = passed completely.
     musica: musicaDepois / musicaAntes,
   };
 }
@@ -158,8 +160,8 @@ describe("mix-minus", () => {
     const { relatorios } = simular(16);
     const finais = relatorios.slice(-6);
     expect(finais.every((r) => r.confiavel)).toBe(true);
-    // A régua que dispensa o portão: com a música alta na mistura, medir a
-    // energia total dava ~0 dB mesmo cancelando.
+    // The ruler that dispenses with the gate: with the music loud in the mix, measure the
+    // total energy gave ~0 dB even canceling.
     expect(Math.min(...finais.map((r) => r.reducao_dB))).toBeGreaterThanOrEqual(10);
     for (const r of finais) expect(r.atraso_ms).toBeCloseTo(58.7, 0);
   });

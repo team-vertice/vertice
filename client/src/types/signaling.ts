@@ -1,6 +1,6 @@
-// Contratos da sinalização. União discriminada de propósito: deixar de tratar
-// uma mensagem passa a ser erro de compilação, e foi exatamente aí (mensagem
-// inesperada, estado divergente) que nasceram vários bugs do cliente anterior.
+// Signage contracts. Union discriminated against on purpose: failing to treat
+// a message becomes a compilation error, and it was exactly there (message
+// unexpected, divergent state) that several bugs were born from the previous client.
 import type { Idioma } from "@/i18n/idiomas";
 import type { BotaoDeBot, Efeito } from "./domain";
 import type {
@@ -17,7 +17,9 @@ import type {
   MensagemDoChatVindaDoServidor,
 } from "./chat";
 
-/** Quem está numa sala, como a barra lateral mostra. */
+/**
+ * Who is in a room, as the sidebar shows.
+ */
 export interface ParticipanteDaLista {
   id: string;
   name: string;
@@ -25,9 +27,13 @@ export interface ParticipanteDaLista {
   muted: boolean;
   screenSharing: boolean;
   deafened: boolean;
-  /** Cargo mais alto, só para a etiqueta; nulo em servidor local/convidado. */
+  /**
+ * Higher role, just for the etiquette; null on local/guest server.
+ */
   cargo?: CargoResumido | null;
-  /** É um bot (server/bots/): mostra o selo BOT. */
+  /**
+ * It's a bot (server/bots/): it shows the badge BOT.
+ */
   bot?: boolean;
 }
 
@@ -36,16 +42,26 @@ export interface SalaResumo {
   name: string;
   description: string;
   icon: string;
-  /** "texto": o chat ocupa o centro no lugar da chamada. */
+  /**
+ * "text": the chat takes center stage instead of the call.
+ */
   tipo?: "voz" | "texto";
   count: number;
-  /** Só isto é público; a senha nunca sai do servidor. */
+  /**
+ * Only this is public; the password never leaves the server.
+ */
   protegida?: boolean;
-  /** Vazio nas salas com senha: ali só a quantidade é pública. */
+  /**
+ * Empty in rooms with password: only the quantity there is public.
+ */
   participantes?: ParticipanteDaLista[];
-  /** Resolvido pelo servidor para este socket: o compositor depende disto. */
+  /**
+ * Server-resolved for this socket: composer depends on this.
+ */
   podeConversar?: boolean;
-  /** Dono da sala, Administrador ou `gerenciar_salas`. */
+  /**
+ * Room owner, Administrator or `gerenciar_salas`.
+ */
   gerenciar?: boolean;
 }
 
@@ -60,63 +76,85 @@ export interface Sala {
   gerenciar?: boolean;
 }
 
-/** Alvo da tela de permissões: uma conta já cadastrada. */
+/**
+ * Target of the permissions screen: an already registered account.
+ */
 export interface MembroDeSala {
   contaId: string;
   usuario: string;
   dono: boolean;
 }
 
-/** Um grupo de salas na barra lateral, como vai e volta pelo servidor. */
+/**
+ * A group of rooms in the sidebar, as you go back and forth across the server.
+ */
 export interface GrupoDeSalas {
   id: string;
   nome: string;
-  /** Códigos na ordem em que aparecem; mistura salas de voz e canais. */
+  /**
+ * Codes in the order they appear; mixes voice rooms and channels.
+ */
   salas: string[];
   /**
-   * Exceções do grupo (mesmo formato da sala). Só vem para quem pode
-   * organizar, e some quando o grupo não tem nenhuma.
-   */
+ * Group exceptions (same room format). It only comes to those who can
+ * organize, and disappears when the group has none.
+ */
   permissoes?: PermissoesDaSala;
 }
 
 export interface LayoutDasSalas {
   grupos: GrupoDeSalas[];
-  /** Salas fora de qualquer grupo ("Sem grupo"). */
+  /**
+ * Rooms outside any group ("No Group").
+ */
   soltas: string[];
 }
 
 /**
- * Quem enxerga um canal. Vem pronto do servidor: `online` é ter um socket
- * aberto agora; `visitante` é quem entrou sem conta; `cargo` é só a etiqueta.
+ * Who sees a channel. It comes ready from the server: `online` is to have a socket
+ * open now; `visitante` is the one who entered without an account; `cargo` is just the label.
  */
 export interface PessoaDoCanal {
-  /** Ausente no visitante, que não tem conta. */
+  /**
+ * Absent in the guest, who does not have an account.
+ */
   contaId?: string | null;
-  /** Login da conta (ou o nome do visitante). */
+  /**
+ * Account login (or guest name).
+ */
   usuario: string;
-  /** Nome de exibição: é o que a lista mostra e o que se digita depois do `@`. */
+  /**
+ * Display name: this is what the list shows and what you type after the `@`.
+ */
   exibicao?: string;
   dono?: boolean;
   cargo?: CargoResumido | null;
   online: boolean;
   visitante?: boolean;
-  /** É um bot (server/bots/), não uma pessoa: a lista mostra o selo BOT. */
+  /**
+ * It's a bot (server/bots/), not a person: the list shows the badge BOT.
+ */
   bot?: boolean;
 }
 
-/** Comando que um bot anunciou — o autocompletar do compositor usa isto. */
+/**
+ * Command that a bot announced — composer autocomplete uses this.
+ */
 export interface ComandoDeBot {
   nome: string;
   descricao?: string;
 }
 
-/** Um bot que escreve no canal, com o prefixo e o que ele anuncia. */
+/**
+ * A bot that writes to the channel, with the prefix and what it announces.
+ */
 export interface BotComComandos {
   id: string;
   usuario: string;
   exibicao?: string;
-  /** Prefixo do canal (`!`); `null` = canal sem prefixo, sem autocompletar. */
+  /**
+ * Channel prefix (`!`); `null` = channel without prefix, without autocomplete.
+ */
   prefixo: string | null;
   comandos: ComandoDeBot[];
 }
@@ -129,9 +167,13 @@ export interface PeerRemoto {
   screenSharing: boolean;
   deafened?: boolean;
   cargo?: CargoResumido | null;
-  /** É um bot (server/bots/): mostra o selo BOT. */
+  /**
+ * It's a bot (server/bots/): it shows the badge BOT.
+ */
   bot?: boolean;
-  /** Botões do card, anunciados pelo bot no gateway. */
+  /**
+ * Card buttons, announced by the bot at the gateway.
+ */
   botoes?: BotaoDeBot[];
 }
 
@@ -159,7 +201,9 @@ export type MensagemDoServidor =
       expiracaoAcessoMs: number;
       expiracaoRefreshMs: number;
       expiracaoConvidadoMs?: number;
-      /** Dias entre trocas de nome de usuário; 0 = pode trocar sempre. */
+      /**
+ * Days between username changes; 0 = can always change.
+ */
       trocaDeUsuarioDias?: number;
     }
   | {
@@ -180,7 +224,9 @@ export type MensagemDoServidor =
       type: "conta:erro";
       message: string;
       codigo?: string;
-      /** Qual mensagem falhou (`cargo:*`, `membro:*`, `conta:*`). */
+      /**
+ * Which message failed (`cargo:*`, `membro:*`, `conta:*`).
+ */
       origem?: string;
     }
   | { type: "cargo:lista"; cargos: Cargo[]; meuCargoMaximo: number }
@@ -196,12 +242,18 @@ export type MensagemDoServidor =
   | {
       type: "sala:permissoes";
       code: string;
-      /** Salas padrão (Pátio, Estúdio, Varanda) não podem ser apagadas. */
+      /**
+ * Standard rooms (Courtyard, Studio, Balcony) cannot be deleted.
+ */
       permanente?: boolean;
       permissoes: PermissoesDaSala;
-      /** A sala está herdando as exceções do grupo? (opção à parte, reversível) */
+      /**
+ * Is the room inheriting group exceptions? (option separately, reversible)
+ */
       herdaGrupo?: boolean;
-      /** Grupo em que a sala está, com as exceções dele; null = sem grupo. */
+      /**
+ * Group the room is in, with its exceptions; null = no group.
+ */
       grupo?: { id: string; nome: string; permissoes: PermissoesDaSala } | null;
       catalogo: { chave: PermissaoDeSala; rotulo: string; descricao: string }[];
       cargos: Cargo[];
@@ -220,32 +272,46 @@ export type MensagemDoServidor =
   | {
       type: "sala:pessoas";
       code: string;
-      /** Quem pode ver o canal, online primeiro. */
+      /**
+ * Who can view the channel, online first.
+ */
       pessoas: PessoaDoCanal[];
-      /** Só quando o servidor não conseguiu montar a lista. */
+      /**
+ * Only when the server was unable to assemble the list.
+ */
       erro?: string;
     }
   | {
       type: "sala:comandos";
       code: string;
-      /** Bots que escrevem no canal e estão conectados agora. */
+      /**
+ * Bots that write to the channel and are connected now.
+ */
       bots: BotComComandos[];
     }
   | {
-      /** Resposta ao clique num botão do card de um bot. */
+      /**
+ * Response to clicking a button on a bot card.
+ */
       type: "bot:acao:resultado";
       bot: string;
       sala: string;
       action: string;
       ok: boolean;
-      /** Por que não deu (bot fora do ar, ação que ele não tem…). */
+      /**
+ * Why didn't it work (bot down, action he doesn't have...).
+ */
       erro?: string;
     }
   | {
       type: "sala:grupos";
-      /** `null` = o servidor ainda não tem grupos; o cliente monta o padrão. */
+      /**
+ * `null` = the server has no groups yet; the customer assembles the pattern.
+ */
       layout: LayoutDasSalas | null;
-      /** Só Dono/Administrador organiza os grupos. */
+      /**
+ * Only the Owner/Administrator organizes the groups.
+ */
       podeEditar: boolean;
     }
   | { type: "room-joined"; room: Sala; peers: PeerRemoto[] }
@@ -327,7 +393,9 @@ export type MensagemDoCliente =
       code: string;
       alvo: string;
       chave: PermissaoDeSala;
-      /** null = voltar a herdar. */
+      /**
+ * null = return to inherit.
+ */
       valor: ValorDePermissao | null;
     }
   | {
@@ -339,13 +407,17 @@ export type MensagemDoCliente =
       grupoId: string;
       alvo: string;
       chave: PermissaoDeSala;
-      /** null = voltar a herdar. */
+      /**
+ * null = return to inherit.
+ */
       valor: ValorDePermissao | null;
     }
   | {
       type: "sala:herdar";
       code: string;
-      /** Ligar/desligar a herança do grupo. Reversível a qualquer momento. */
+      /**
+ * Turn on/off group inheritance. Reversible at any time.
+ */
       herdar: boolean;
     }
   | { type: "leave-room" }

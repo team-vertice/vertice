@@ -1,5 +1,5 @@
-// Roteiro usado pelas capturas: entra com um nome longo de propósito (20
-// caracteres sem espaço, o pior caso do grid) e abre uma sala.
+// Script used by the screenshots: enters with a deliberately long name (20
+// characters without spaces, the worst case for the grid) and opens a room.
 (async () => {
   const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
   ui.definir("entrada-nome", "marianadossantosxy");

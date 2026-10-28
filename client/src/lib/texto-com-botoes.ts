@@ -1,7 +1,7 @@
 /**
- * O texto de um item de botão tem botões dentro: cada `[chave]` que existe em
- * `actions` vira um botão, e o resto é texto. Parser puro (e testado) porque o
- * componente só desenha o que sai daqui — nada de HTML vindo do bot.
+ * The text of a button item has buttons inside: each `[chave]` that exists in
+ * `actions` becomes a button, and the rest is text. Pure (and tested) parser because the
+ * component only draws what comes out of here — no HTML coming from the bot.
  */
 import type { AcaoDeBotao } from "@/types/domain";
 
@@ -9,12 +9,14 @@ export type ParteDoTexto =
   | { tipo: "texto"; valor: string }
   | { tipo: "botao"; chave: string; acao: AcaoDeBotao; indice: number };
 
-/** Teto de botões por texto (o servidor recusa acima disso). */
+/**
+ * Ceiling of buttons by text (the server refuses above this).
+ */
 export const MARCAS_MAXIMAS = 3;
 
 /**
- * A mesma normalização do servidor: `[Abrir Música]` e a chave `abrir musica`
- * são a mesma coisa (sem caixa, sem espaço sobrando).
+ * The same server normalization: `[Abrir Música]` and the key `abrir musica`
+ * they are the same thing (no box, no space left).
  */
 export const normalizarChave = (bruto: unknown): string =>
   String(bruto ?? "")
@@ -25,14 +27,14 @@ export const normalizarChave = (bruto: unknown): string =>
     .toLowerCase();
 
 /**
- * Quebra o texto em pedaços, na ordem em que aparecem.
+ * Breaks the text into pieces, in the order they appear.
  *
- * Chave sem ação correspondente continua **texto** (inclusive os colchetes): o
- * bot vê o que mandou e nada some da tela sem explicação.
+ * Key without corresponding action continues **text** (including brackets): o
+ * bot sees what it sent and nothing disappears from the screen without explanation.
  *
- * @param texto Texto anunciado pelo bot.
- * @param actions Chave → ação, do item.
- * @param maximo Quantos `[chave]` viram botão.
+ * @param text Text announced by the bot.
+ * @param actions Key → action, of the item.
+ * @param maximum How many `[chave]` become buttons.
  */
 export function partesDoTexto(
   texto: unknown,
@@ -41,8 +43,8 @@ export function partesDoTexto(
 ): ParteDoTexto[] {
   const bruto = String(texto ?? "");
   if (!bruto) return [];
-  // A tabela vem do servidor já normalizada; normalizar de novo é barato e
-  // aceita qualquer origem (um bot que monte `actions` na mão, por exemplo).
+  // The table comes from the server already normalized; normalizing again is cheap and
+  // accepts any origin (a bot that assembles `actions` in the hand, for example).
   const tabela = new Map<string, AcaoDeBotao>();
   for (const [chave, acao] of Object.entries(actions)) {
     const normalizada = normalizarChave(chave);
@@ -72,7 +74,9 @@ export function partesDoTexto(
   return partes;
 }
 
-/** Quantos botões o texto tem de verdade (chave com ação, dentro do teto). */
+/**
+ * How many buttons the text actually has (key with action, inside the ceiling).
+ */
 export const contarBotoesDoTexto = (
   texto: unknown,
   actions: Record<string, AcaoDeBotao> = {},

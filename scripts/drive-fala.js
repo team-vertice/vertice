@@ -1,10 +1,10 @@
-// Cliente que fala: entra na sala e emite um tom de 660 Hz pelo caminho real do
-// microfone (captura trocada, ganho, portão, transceiver, codec). Mexe nos
-// controles em momentos combinados para o outro lado medir o efeito.
+// Speaking client: enters the room and emits a 660 Hz tone through the real
+// microphone path (swapped capture, gain, gate, transceiver, codec). Adjusts the
+// controls at coordinated times so the other side can measure the effect.
 //
-// Processamento de captura (ruído, eco, ganho automático) NÃO é testado aqui:
-// trocar essas opções recaptura o dispositivo real e o tom se perde. Quem
-// cuida disso é o teste de controles, com o microfone de verdade.
+// Capture processing (noise, echo, automatic gain) is NOT tested here:
+// changing these options recaptures the real device and the tone is lost. That
+// is handled by the controls test, with the real microphone.
 (async () => {
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const esperar = async (c, n = 120) => { for (let i = 0; i < n; i++) { if (c()) return true; await wait(250); } return false; };
@@ -23,8 +23,8 @@
   await wait(500);
 
   // ---- sensibilidade ----
-  // O limiar é amplitude (0 a 1). Com a unidade errada ele viraria a posição do
-  // controle, que nenhuma voz alcança, e o portão fecharia para sempre.
+  // The threshold is amplitude (0 to 1). With the wrong unit it would become the control
+  // position, which no voice reaches, and the gate would close forever.
   const controle = ui.elemento("sensibilidade");
   const valorAnterior = controle?.value;
   const alvo = valorAnterior === "10" ? "12" : "10";
@@ -43,9 +43,9 @@
       }),
   );
 
-  // ---- ganho do microfone ----
-  // Combinado com o outro lado: ele mede a qualidade e o volume normal antes
-  // daqui, e o volume dobrado depois.
+  // ---- microphone gain ----
+  // Coordinated with the other side: it measures the quality and the normal volume before
+  // this point, and the doubled volume afterwards.
   await wait(20000);
   ui.definir("ganho-do-microfone", 200);
   await wait(800);

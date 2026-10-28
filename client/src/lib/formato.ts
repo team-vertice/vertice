@@ -1,9 +1,13 @@
 import { i18n } from "@/i18n";
 
-/** Idioma atual para números, datas e horas. */
+/**
+ * Current language for numbers, dates and times.
+ */
 const idioma = () => i18n.resolvedLanguage ?? i18n.language ?? "pt";
 
-/** Iniciais para o avatar: primeira letra de cada palavra, no máximo duas. */
+/**
+ * Initials for the avatar: first letter of each word, maximum two.
+ */
 export function iniciais(nome: string): string {
   return nome
     .split(" ")
@@ -13,7 +17,9 @@ export function iniciais(nome: string): string {
     .toUpperCase();
 }
 
-/** Tamanho de arquivo legível, com vírgula decimal: "1,5 KB", "25 MB". */
+/**
+ * Readable file size, with decimal point: "1.5 KB", "25 MB".
+ */
 export function formatarTamanho(bytes: number): string {
   const unidades = ["B", "KB", "MB", "GB"];
   let valor = bytes;
@@ -34,7 +40,9 @@ export function formatarTamanho(bytes: number): string {
   return `${texto} ${unidades[indice]}`;
 }
 
-/** Hora da mensagem; de outro dia, com a data na frente. */
+/**
+ * Message time; from another day, with the date on the front.
+ */
 export function formatarHorario(momento: number, agora = Date.now()): string {
   const data = new Date(momento);
   const hora = new Intl.DateTimeFormat(idioma(), {

@@ -5,7 +5,9 @@ import { useGrupos } from "@/stores/grupos";
 import type { MensagemDoCliente, MensagemDoServidor } from "@/types/signaling";
 import { ligarGrupos, pedirGrupos, salvarGrupos } from "./grupos";
 
-/** Canal falso: guarda o que foi enviado e deixa o teste "receber". */
+/**
+ * Fake channel: saves what was sent and lets the test "receive".
+ */
 function canalFalso() {
   let ouvinte: ((m: MensagemDoServidor) => void) | null = null;
   const enviadas: MensagemDoCliente[] = [];
@@ -48,7 +50,7 @@ describe("grupos pelo canal", () => {
       podeEditar: false,
       recebido: true,
     });
-    // O cache deixa a próxima abertura já com os grupos certos.
+    // The cache leaves the next opening with the right groups.
     expect(cache()).toEqual(LAYOUT);
   });
 

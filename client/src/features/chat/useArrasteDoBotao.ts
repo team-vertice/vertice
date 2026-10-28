@@ -1,20 +1,26 @@
 import { useRef, useState, type PointerEvent as EventoDePonteiro } from "react";
 import type { LadoDoChat } from "@/stores/chat";
 
-// Menos que isto é um toque com a mão tremendo, não um arrasto.
+// Anything less is a touch with a shaking hand, not a drag.
 const LIMIAR_DE_ARRASTO = 5;
 
 type Soltura =
   | {
       fora: false;
       lado: LadoDoChat;
-      /** Onde, ao longo dessa borda, em proporção da janela. */
+      /**
+ * Where, along that edge, in proportion to the window.
+ */
       posicao: number;
     }
-  /** Solto além da janela: o ponto, em coordenadas da tela. */
+  /**
+ * Dropped beyond the window: the point, in screen coordinates.
+ */
   | { fora: true; telaX: number; telaY: number };
 
-/** A borda mais perto do ponto em que o botão foi solto. */
+/**
+ * The edge closest to the point where the button was released.
+ */
 function bordaMaisProxima(x: number, y: number): Extract<Soltura, { fora: false }> {
   const largura = window.innerWidth;
   const altura = window.innerHeight;
@@ -30,12 +36,12 @@ function bordaMaisProxima(x: number, y: number): Extract<Soltura, { fora: false 
 }
 
 /**
- * Arrastar um botão flutuante pela tela. Enquanto arrasta, ele segue o
- * ponteiro; ao soltar, ele vai para a borda mais próxima — qualquer das quatro.
- * Solto além da janela (o ponteiro capturado continua sendo seguido lá fora),
- * a soltura diz isso, para quem chama destacar o chat.
- * O clique que o navegador dispara depois de um arrasto é engolido — soltar o
- * botão não pode abrir a gaveta.
+ * Drag a floating button across the screen. While dragging, it follows the
+ * pointer; when released, he goes to the nearest ledge — any of the four.
+ * Released beyond the window (the captured pointer continues to be followed outside),
+ * the release says this, for callers to highlight the chat.
+ * The click that the browser triggers after a drag is swallowed — releasing the
+ * button cannot open the drawer.
  */
 export function useArrasteDoBotao(aoSoltar: (soltura: Soltura) => void) {
   const inicio = useRef<{ x: number; y: number; dx: number; dy: number } | null>(null);
@@ -51,12 +57,14 @@ export function useArrasteDoBotao(aoSoltar: (soltura: Soltura) => void) {
       dx: evento.clientX - caixa.left,
       dy: evento.clientY - caixa.top,
     };
-    // Capturar mantém o arrasto vivo mesmo se o ponteiro escapar do botão. O
-    // Chromium lança se o ponteiro já não está ativo; sem captura, ainda funciona.
+    // Capturing keeps the drag alive even if the pointer escapes the button. THE
+    // Chromium launches if the pointer is not already active; without capture, it still works.
     try {
       evento.currentTarget.setPointerCapture?.(evento.pointerId);
     } catch {
-      /* ponteiro já solto */
+      /*
+ * pointer already loose
+ */
     }
   }
 
@@ -79,7 +87,9 @@ export function useArrasteDoBotao(aoSoltar: (soltura: Soltura) => void) {
     aoSoltar(fora ? { fora: true, telaX: evento.screenX, telaY: evento.screenY } : bordaMaisProxima(x, y));
   }
 
-  /** Para o onClick: true se este clique é o fim de um arrasto. */
+  /**
+ * For onClick: true if this click is the end of a drag.
+ */
   function foiArrasto(): boolean {
     const era = engolirClique.current;
     engolirClique.current = false;
@@ -88,7 +98,9 @@ export function useArrasteDoBotao(aoSoltar: (soltura: Soltura) => void) {
 
   return {
     arrastando: posicao !== null,
-    /** Só durante o arrasto: onde o botão está agora. */
+    /**
+ * Only during dragging: where the button is now.
+ */
     posicao,
     foiArrasto,
     manipuladores: {

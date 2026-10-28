@@ -14,8 +14,8 @@ import { obterPonte } from "@/lib/desktop/ponte";
 import { enderecoHttpDoServidor } from "@/lib/signaling/cliente";
 import { version } from "../../../../package.json";
 
-// Só uma vez por sessão (a aba): marcado quando o aviso aparece, não quando é
-// fechado — recarregar a página não o traz de volta.
+// Only once per session (the tab): marked when the warning appears, not when it is
+// closed — reloading the page does not bring it back.
 const JA_MOSTRADO = "vertice-aviso-do-app";
 
 const SISTEMA_DO_DESKTOP: Record<string, SistemaDeDownload> = {
@@ -35,21 +35,27 @@ const marcarMostrado = (): void => {
   try {
     sessionStorage.setItem(JA_MOSTRADO, "1");
   } catch {
-    /* sem armazenamento: pode reaparecer; é só um convite */
+    /*
+ * no storage: may reappear; It's just an invitation
+ */
   }
 };
 
 interface Props {
-  /** Endereço HTTP do servidor, de onde vêm os links. */
+  /**
+ * Server address HTTP, where the links come from.
+ */
   servidor?: () => string;
-  /** Versão deste app (só conta no desktop, para o aviso de atualização). */
+  /**
+ * Version of this app (only counts on desktop, for update notice).
+ */
   versaoInstalada?: string;
 }
 
 /**
- * Faixa no topo da tela. No navegador convida a baixar o app, com o instalador
- * do sistema da pessoa já escolhido; no app desktop só aparece quando há versão
- * mais nova. Independente: busca o que precisa e não depende do resto da tela.
+ * Banner at the top of the screen. In the browser, it invites you to download the app, with the installer
+ * of the person's already chosen system; in the desktop app it only appears when there is a version
+ * younger. Independent: searches for what it needs and does not depend on the rest of the screen.
  */
 export function AvisoDoApp({
   servidor = enderecoHttpDoServidor,
@@ -67,7 +73,7 @@ export function AvisoDoApp({
 
   useEffect(() => {
     if (jaMostrado()) return;
-    // Celular não tem app para baixar: nem gasta o pedido.
+    // Cell phones don't have an app to download: they don't even cost the order.
     if (!ponte && !sistema) return;
     const cancelar = new AbortController();
     void buscarDownloads(servidor(), cancelar.signal).then((recebido) => {
@@ -84,7 +90,7 @@ export function AvisoDoApp({
       setAberto(true);
     });
     return () => cancelar.abort();
-    // Uma busca por montagem: o sistema e o modo não mudam durante a sessão.
+    // A mount search: system and mode do not change during the session.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

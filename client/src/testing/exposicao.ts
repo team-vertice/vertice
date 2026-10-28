@@ -1,8 +1,8 @@
-// Superfície de teste. Só é montada quando a página é aberta com ?teste=1 —
-// é o harness de ponta a ponta que pede, e nunca acontece em uso normal.
+// Test surface. It is only mounted when the page is opened with ?teste=1 —
+// It's the end-to-end harness that asks for it, and it never happens in normal use.
 //
-// Os nomes são os que os roteiros já usavam antes da migração: o que mudou foi
-// o motor por baixo, não o que precisa ser observado.
+// The names are those that the scripts already used before the migration: what changed was
+// the engine underneath, not what needs to be looked at.
 import { cacheDeSons, tocarAviso } from "@/lib/audio/avisos";
 import { saidasDeReproducao, obterContexto, obterMaster, obterVozes } from "@/lib/audio/grafo";
 import { cadeiaAplicada } from "@/lib/audio/microfone";
@@ -19,9 +19,13 @@ import { useChamada } from "@/stores/chamada";
 import { useTransmissao } from "@/stores/transmissao";
 import type { AvisoSonoro } from "@/types/domain";
 
-/** Ganho do tom de teste, para ligá-lo e desligá-lo durante a medição. */
+/**
+ * Test tone gain, to turn it on and off during measurement.
+ */
 let ganhoDoTom: GainNode | null = null;
-/** Oscilador publicado como som do sistema; vivo enquanto o roteiro precisar. */
+/**
+ * Oscillator published as system sound; I live as long as the script requires.
+ */
 let osciladorDoSistema: OscillatorNode | null = null;
 
 export function testeSolicitado(): boolean {
@@ -83,11 +87,15 @@ export function expor(): void {
     get systemAudioStream() {
       return internos().somDaTransmissao;
     },
-    /** O som do sistema como foi capturado, antes do mix-minus e do portão. */
+    /**
+ * The system sound as captured, before mix-minus and gate.
+ */
     get systemAudioRaw() {
       return internos().somDaTransmissaoBruto;
     },
-    /** Mapa com os nomes antigos (connection/remoteStream) que os roteiros leem. */
+    /**
+ * Map with the old names (connection/remoteStream) that the routes read.
+ */
     get peers() {
       const nomes = useChamada.getState().participantes;
       return new Map(
@@ -100,8 +108,8 @@ export function expor(): void {
               name: nomes.find((pessoa) => pessoa.id === par.id)?.nome ?? null,
               connection: par.conexao,
               remoteStream: par.fluxoRemoto,
-              // Canais negociados com esta pessoa: é o que diz se o canal de
-              // voz ou o som da transmissão existem deste lado.
+              // Channels negotiated with this person: this is what it says if the channel
+              // voice or transmission sound exists on this side.
               trilhas: internos().pares.trilhasRecebidas(par.id),
             },
           ]),
@@ -116,7 +124,9 @@ export function expor(): void {
     get master() {
       return obterMaster();
     },
-    /** Barramento das vozes dos outros: é o que a surdez cala. */
+    /**
+ * Barring the voices of others: this is what deafness silences.
+ */
     get vozes() {
       return obterVozes();
     },
@@ -138,8 +148,8 @@ export function expor(): void {
     },
   };
 
-  // Ações que o roteiro precisa disparar sem passar por um clique — tocar um
-  // aviso isolado, por exemplo, que na vida real vem de um evento da sala.
+  // Actions that the script needs to trigger without going through a click — touching a
+  // isolated warning, for example, that in real life comes from a room event.
   alvo.avisos = {
     tocar: (evento: AvisoSonoro) =>
       tocarAviso(evento, useAudio.getState().avisosSonoros),
@@ -157,12 +167,14 @@ export function expor(): void {
   alvo.acoes = {
     alternarSurdez,
     /**
-     * Fala um tom puro pelo caminho real do microfone: a captura é trocada por
-     * um oscilador e o resto segue igual — ganho, portão, transceiver, codec.
-     * É o que permite medir a qualidade do que chega do outro lado.
-     */
-    /** Liga e desliga o tom sem recapturar nada: é assim que o roteiro fala
-     *  em rajadas e o outro lado vê a marca acender e apagar. */
+ * Speaks a pure tone through the actual microphone path: capture is switched by
+ * an oscillator and the rest remains the same — gain, gate, transceiver, codec.
+ * This is what makes it possible to measure the quality of what arrives on the other side.
+ */
+    /**
+ * Turns the tone on and off without recapturing anything: that's how the script says it
+ *  in bursts and the other side sees the mark light up and go out.
+ */
     definirVolumeDoTom(volume: number) {
       if (ganhoDoTom) ganhoDoTom.gain.value = volume;
     },
@@ -184,10 +196,10 @@ export function expor(): void {
       return { tocando: !useAudio.getState().mudo };
     },
     /**
-     * Publica um tom como som do sistema. No caminho do navegador não existe
-     * captura de tela, então é assim que o outro lado ganha um canal de
-     * transmissão de verdade para os controles agirem sobre.
-     */
+ * Publishes a tone as system sound. There is no browser path
+ * screenshot, so this is how the other side gains a channel of
+ * actual transmission for the controls to act upon.
+ */
     async transmitirTomComoSistema(hz = 520, volume = 0.25) {
       const contexto = obterContexto();
       if (!contexto) throw new Error("sem contexto de áudio");
@@ -198,7 +210,7 @@ export function expor(): void {
       oscilador.frequency.value = hz;
       ganho.gain.value = volume;
       oscilador.connect(ganho).connect(destino);
-      // Publicar duas vezes empilharia tons; o roteiro pode chamar de novo.
+      // Publishing twice would pile tones; the script may call again.
       osciladorDoSistema?.stop();
       oscilador.start();
       osciladorDoSistema = oscilador;
@@ -207,24 +219,26 @@ export function expor(): void {
     },
   };
 
-  // O que está saindo de verdade, com o limite de banda de cada trilha: é como
+  // What's actually coming out, with each track's bandwidth limit: it's like
   // os roteiros conferem qualidade e taxa de envio.
   alvo.trilhasEnviadas = () => internos().pares.trilhasEnviadas();
 
-  // A lista de ICE vinda do servidor, para o roteiro que prova o TURN.
+  // The list of ICE coming from the server, to the script that proves the TURN.
   alvo.__iceConfig = undefined;
   alvo.ui = ui;
 }
 
-/** Atalhos para os roteiros mexerem na interface como uma pessoa mexeria:
- *  pelo data-testid, e disparando os eventos que o React escuta. */
+/**
+ * Shortcuts for scripts to change the interface like a person would:
+ *  by data-testid, and triggering the events that React listens to.
+ */
 function elemento(testId: string): HTMLElement | null {
   return document.querySelector<HTMLElement>(`[data-testid="${testId}"]`);
 }
 
 function disparar(alvo: HTMLInputElement | HTMLSelectElement, valor: string): void {
-  // O React guarda o valor anterior no nó; mexer na propriedade direto não o
-  // avisa. Escrever pelo setter do protótipo é o caminho que ele reconhece.
+  // React stores the previous value in the node; touching the property directly does not
+  // warn. Writing by the prototype setter is the path it recognizes.
   const prototipo = Object.getPrototypeOf(alvo);
   const descritor = Object.getOwnPropertyDescriptor(prototipo, "value");
   descritor?.set?.call(alvo, valor);
@@ -250,7 +264,7 @@ export const ui = {
   marcar(testId: string, ligado: boolean) {
     const alvo = elemento(testId) as HTMLInputElement | null;
     if (!alvo || alvo.checked === ligado) return Boolean(alvo);
-    alvo.click(); // caixas de seleção no React respondem ao clique, não ao valor
+    alvo.click(); // checkboxes in React respond to click, not value
     return true;
   },
 };

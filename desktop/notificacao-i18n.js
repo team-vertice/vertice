@@ -1,5 +1,5 @@
-// Só o rótulo fixo da notificação; título e corpo vêm do cliente, já no
-// idioma de quem escolheu.
+// Only the notification's fixed label; title and body come from the client,
+// already in the language the person chose.
 const TEXTOS = {
   pt: "Fechar",
   en: "Close",

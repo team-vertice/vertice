@@ -1,7 +1,7 @@
-// Orquestração: liga sinalização, WebRTC e áudio às stores da interface.
+// Orchestration: connects signaling, WebRTC and audio to the interface stores.
 //
-// É o único lugar que conhece todas as peças. As features chamam as ações daqui
-// e leem as stores; nenhuma delas fala com lib/ diretamente.
+// It's the only place that knows all the pieces. Features call actions from here
+// and read the stores; none of them talk to lib/ directly.
 import { ARMAZENAMENTO, PADROES } from "@/config";
 import { i18n } from "@/i18n";
 import { normalizarIdioma } from "@/i18n/idiomas";
@@ -60,12 +60,14 @@ let iceServers: RTCIceServer[] = [
 
 let avisar: Aviso = () => {};
 
-// Renovação do JWT no modo servidor. O access dura 15 min; renovamos em 80% do
-// prazo para a queda nunca aparecer no meio de uma ação.
+// JWT renewal in server mode. Access lasts 15 minutes; we renewed 80% of the
+// Deadline for fall never appears in the middle of an action.
 let cancelarRenovacao: (() => void) | null = null;
 let renovando = false;
 let lembrarSessao = true;
-/** Sala que precisa ser reentrada depois de reautenticar no modo servidor. */
+/**
+ * Room that needs to be re-entered after re-authenticating in server mode.
+ */
 let salaParaReentrar: string | null = null;
 
 function pararRenovacao(): void {
@@ -81,9 +83,9 @@ function renovarAgora(): void {
 }
 
 /**
- * Aplica o idioma que veio no perfil. A escolha da conta vence a do
- * dispositivo; o localStorage é atualizado para o próximo carregamento já
- * abrir no idioma certo, antes mesmo de o servidor responder.
+ * Apply the language that came in the profile. The choice of account beats the choice of
+ * device; the localStorage is updated for the next load already
+ * open in the right language, even before the server responds.
  */
 function aplicarIdiomaDoPerfil(
   perfil: { idioma?: string | null } | null | undefined,
@@ -105,14 +107,14 @@ function terminarSessao(motivo: string | null): void {
   sinalizacao.salaParaRetomar = null;
   salaParaReentrar = null;
   esquecerRefresh();
-  // Sem sessão não há sala: solta as conexões de mídia e o microfone.
+  // Without a session there is no room: loosen the media connections and the microphone.
   desmontarPares();
   pararMicrofone();
   if (useTransmissao.getState().compartilhando) void pararTransmissao();
   const chamada = useChamada.getState();
   chamada.limparSessao();
-  // Quem enxerga um canal (e os comandos dos bots dele) e quem organiza os
-  // grupos mudam com a conta.
+  // Who sees a channel (and its bot commands) and who organizes the
+  // groups change with the account.
   usePessoas.getState().limpar();
   useComandos.getState().limpar();
   useGrupos.getState().esquecer();
@@ -131,7 +133,7 @@ function reentrarNaSalaSePreciso(): void {
 }
 
 const pares = new GerenciadorDePares({
-  // Bot não recebe mídia: quem responde é a lista de participantes (o `bot`
+  // Bot does not receive media: the list of participants (the `bot`
   // chega junto do par em `room-joined`/`peer-joined`).
   ehBot: (peerId) =>
     Boolean(useChamada.getState().participantes.find((p) => p.id === peerId)?.bot),
@@ -191,7 +193,7 @@ export const temTurn = (): boolean =>
       .some((url) => String(url).startsWith("turn")),
   );
 
-// Participantes e áudio remoto.
+// Participants and remote audio.
 function participanteDe(peer: PeerRemoto): Participante {
   return {
     id: peer.id,
@@ -214,8 +216,10 @@ function aplicarVolumesDe(peerId: string): void {
     aplicarVolume(peerId, tipo, ajustes.silenciado ? 0 : ajustes[tipo]);
 }
 
-/** O painel de vídeo é governado pela presença; a track só diz se há imagem.
- *  A regra fica em webrtc/palco.ts, com o porquê e os testes. */
+/**
+ * The video board is governed by presence; the track only says if there is an image.
+ *  The rule is in webrtc/palco.ts, with the why and the tests.
+ */
 function atualizarTransmissoes(): void {
   const { participantes } = useChamada.getState();
   const noPalco = useTransmissao.getState().transmissoes;
@@ -244,8 +248,8 @@ function anunciarPresenca(): void {
 
 function som(evento: AvisoSonoro): void {
   const { avisosSonoros, surdo } = useAudio.getState();
-  // Surdo, só o aviso da própria surdez toca: é a confirmação de que ficou
-  // surdo. Os outros (alguém entrou, saiu) calam junto com as vozes.
+  // deafened, only the warning of your own deafness rings: it is confirmation that you have become
+  // deafened. The others (someone entered, left) fall silent along with the voices.
   if (surdo && evento !== "surdez") return;
   void tocarAviso(evento, avisosSonoros);
 }
@@ -258,12 +262,12 @@ const acoesDeAtencao = criarAcoesDeAtencao({
 export const chamarAtencao = acoesDeAtencao.chamarAtencao;
 
 /**
- * Clique num botão do card de um bot: o servidor confere a sala e o botão, e o
- * programa do bot recebe `interaction.created`. O erro volta por
- * `bot:acao:resultado` (avisado na tela).
+ * Click on a button on a bot's card: the server checks the room and the button, and the
+ * bot program receives `interaction.created`. The error returns
+ * `bot:acao:resultado` (notified on screen).
  *
- * @param botId Id do bot (o mesmo do card, sem o prefixo `bot:`).
- * @param action Ação anunciada no botão.
+ * @param botId Bot ID (the same as the card, without the prefix `bot:`).
+ * @param action Action announced on the button.
  */
 export function acionarBotao(botId: string, action: string): void {
   const sala = useChamada.getState().sala?.code;
@@ -271,14 +275,14 @@ export function acionarBotao(botId: string, action: string): void {
   sinalizacao.enviar({ type: "bot:acao", bot: botId, sala, action });
 }
 
-// Mensagens recebidas do servidor.
+// Messages received from the server.
 function tratar(mensagem: MensagemDoServidor): void {
   const chamada = useChamada.getState();
 
   switch (mensagem.type) {
     case "session":
-      // No modo servidor, `token` é o JWT de acesso; o token opaco da vaga não
-      // pode sobrescrevê-lo numa reconexão. Ele fica em `seatToken`.
+      // In server mode, `token` is the access JWT; the opaque token of the seat does not
+      // you can overwrite it on reconnection. It stays at `seatToken`.
       sinalizacao.seatToken = mensagem.token ?? null;
       if (useChamada.getState().modo !== "servidor")
         sinalizacao.token = mensagem.token ?? null;
@@ -292,8 +296,8 @@ function tratar(mensagem: MensagemDoServidor): void {
         convidados: mensagem.convidados,
         senhaMinima: mensagem.senhaMinima,
       });
-      // Um refresh guardado de outro modo (servidor) não vale no local: sem
-      // isso o modal ficaria escondido esperando uma sessão que não existe.
+      // A refresh saved in another way (server) is not valid locally: without
+      // That way, the modal would be hidden waiting for a session that doesn't exist.
       if (mensagem.modo === "local" && sinalizacao.refreshToken) {
         sinalizacao.refreshToken = null;
         esquecerRefresh();
@@ -308,7 +312,7 @@ function tratar(mensagem: MensagemDoServidor): void {
       return;
     case "ice-config":
       iceServers = mensagem.servers;
-      // Publicada para o roteiro que prova o TURN; em uso normal ninguém lê.
+      // Published for the script that proves the TURN; in normal use no one reads it.
       if ("__iceConfig" in window)
         (window as unknown as Record<string, unknown>).__iceConfig =
           mensagem.servers;
@@ -329,7 +333,7 @@ function tratar(mensagem: MensagemDoServidor): void {
     case "auth":
       sinalizacao.token = mensagem.acesso;
       sinalizacao.refreshToken = mensagem.refresh ?? null;
-      // A senha não fica guardada para a reconexão: o refresh assume o papel.
+      // The password is not saved for reconnection: refresh takes over the role.
       sinalizacao.credenciais = null;
       renovando = false;
       pararRenovacao();
@@ -367,8 +371,8 @@ function tratar(mensagem: MensagemDoServidor): void {
       chamada.definirPerfil(mensagem.perfil);
       return;
     case "google:desafio":
-      // O nonce é gerado pelo cliente e guardado pelo servidor; o eco só
-      // confirma que ele foi aceito.
+      // The nonce is generated by the client and saved by the server; the echo alone
+      // confirms that it has been accepted.
       return;
     case "auth-error":
       sinalizacao.credenciais = null;
@@ -393,8 +397,8 @@ function tratar(mensagem: MensagemDoServidor): void {
       return;
     }
     case "room-joined": {
-      // Trocar de sala desmonta a anterior: peers antigos ficavam no grid e as
-      // conexões vazavam.
+      // Changing rooms dismantles the previous one: old peers remained on the grid and the
+      // connections leaked.
       desmontarPares();
       chamada.definirSala(mensagem.room);
       chamada.fecharPedidoDeSenha();
@@ -406,14 +410,14 @@ function tratar(mensagem: MensagemDoServidor): void {
       }
       anunciarPresenca();
       atualizarTransmissoes();
-      // A captura foi fechada ao sair da chamada anterior: reabre se a pessoa
-      // está desmutada, em vez de deixá-la "desmutada" e sem áudio.
+      // The capture was closed when leaving the previous call: it reopens if the person
+      // is unmuted, instead of leaving it "unmuted" and without audio.
       void acoesDeAudio.aplicarMicrofoneNaSala();
       som("entrou");
       return;
     }
     case "retomado": {
-      // Voltamos à mesma vaga: as conexões de mídia continuaram de pé.
+      // We returned to the same wave: the media connections remained standing.
       sinalizacao.seatToken = mensagem.token ?? null;
       if (chamada.modo !== "servidor")
         sinalizacao.token = mensagem.token ?? null;
@@ -427,8 +431,8 @@ function tratar(mensagem: MensagemDoServidor): void {
       chamada.definirSala(mensagem.room);
       sinalizacao.salaParaRetomar = mensagem.room.code;
       chamada.sincronizarParticipantes(mensagem.peers.map(participanteDe));
-      // O JWT pode ter vencido durante a queda; a vaga já está garantida, então
-      // renovar agora só atualiza o token das rotas HTTP.
+      // The JWT may have won during the fall; the place is already guaranteed, so
+      // renewing now only updates the token for routes HTTP.
       if (chamada.modo === "servidor") renovarAgora();
       avisar(i18n.t("runtime.connectionRestored"));
       return;
@@ -437,8 +441,8 @@ function tratar(mensagem: MensagemDoServidor): void {
       sinalizacao.seatToken = null;
       desmontarPares();
       if (chamada.modo === "servidor") {
-        // A conta já está autenticada no canal; só a vaga expirou. Depois do
-        // auth (renovar/autenticar), a sala é reentrada pelo handler de `auth`.
+        // The account is already authenticated on the channel; only the seat has expired. After the
+        // auth (renew/authenticate), the room is re-entered by the handler of `auth`.
         salaParaReentrar = sinalizacao.salaParaRetomar;
         if (sinalizacao.refreshToken)
           sinalizacao.enviar({
@@ -455,7 +459,7 @@ function tratar(mensagem: MensagemDoServidor): void {
         sinalizacao.enviar({
           type: "join-room",
           code: sinalizacao.salaParaRetomar,
-          // Sala com senha: sem ela o servidor recusaria a volta.
+          // Room with password: without it, the server would refuse access.
           password: senhasDasSalas.get(sinalizacao.salaParaRetomar),
         });
       return;
@@ -468,8 +472,8 @@ function tratar(mensagem: MensagemDoServidor): void {
       som("entrou");
       return;
     case "bot:acao:resultado":
-      // O card já desabilita o botão enquanto espera; aqui só o que deu errado
-      // precisa de voz (bot fora do ar, ação que ele não tem mais…).
+      // The card already disables the button while waiting; here's just what went wrong
+      // needs a voice (bot down, action it no longer has…).
       if (!mensagem.ok && mensagem.erro)
         avisar(traduzirMensagemDoServidor(mensagem.erro));
       return;
@@ -500,8 +504,8 @@ function tratar(mensagem: MensagemDoServidor): void {
       void pares.tratarSinal(mensagem.from, mensagem.signal);
       return;
     case "sala-aberta":
-      // O servidor conferiu acesso/senha e já mandou o histórico; aqui só se
-      // abre o painel central (a sala de voz, se houver, continua de pé).
+      // The server checked the access/password and sent the history; here only if
+      // opens the central panel (the voice room, if there is one, remains standing).
       chamada.definirSalaDeTexto({
         code: mensagem.code,
         name: mensagem.name,
@@ -513,32 +517,32 @@ function tratar(mensagem: MensagemDoServidor): void {
       });
       return;
     case "senha-necessaria":
-      // Uma senha guardada que não serve mais não pode ficar atrapalhando as
-      // próximas tentativas.
+      // A saved password that is no longer useful cannot interfere with
+      // next attempts.
       if (mensagem.tentativaErrada) senhasDasSalas.delete(mensagem.code);
       chamada.pedirSenhaDaSala(mensagem.code, mensagem.tentativaErrada, mensagem.texto);
       return;
     case "sala:erro":
-      // Só o erro de abrir sala de texto é mostrado aqui; o da tela de
-      // permissões é tratado pela store dela.
+      // Only the error of opening text room is shown here; the screen
+      // Permissions are handled by her store.
       if (mensagem.texto)
         avisar(traduzirMensagemDoServidor(mensagem.message));
       return;
     case "acesso-negado":
-      // A sala existe, mas a exceção de @all/cargo/conta não deixa entrar.
+      // The room exists, but the exception of @all/role/account does not allow entry.
       chamada.fecharPedidoDeSenha();
       avisar(traduzirMensagemDoServidor(mensagem.message));
       return;
     case "acesso-removido":
-      // A permissão foi tirada com a pessoa dentro: sai da chamada. O App
-      // fecha o chat sozinho quando `sala` fica nula.
+      // Permission was taken with the person inside: leave the call. The App
+      // closes the chat alone when `sala` becomes null.
       desmontarPares();
       sinalizacao.salaParaRetomar = null;
       useChamada.getState().definirSala(null);
       avisar(traduzirMensagemDoServidor(mensagem.message));
       return;
     case "sala-apagada":
-      // Mesma saída de "acesso removido", com o motivo próprio.
+      // Same output as "access removed", with its own reason.
       desmontarPares();
       sinalizacao.salaParaRetomar = null;
       useChamada.getState().definirSala(null);
@@ -552,7 +556,7 @@ function tratar(mensagem: MensagemDoServidor): void {
   }
 }
 
-// Limpeza de conexões.
+// Cleaning connections.
 function desmontarPares(): void {
   for (const par of pares.listar()) removerAudioDoParticipante(par.id);
   pares.removerTodos();
@@ -560,17 +564,17 @@ function desmontarPares(): void {
   atualizarTransmissoes();
 }
 
-// Ações de conexão e identidade.
+// Connection and identity actions.
 export function iniciar(mostrarAviso: Aviso): void {
   avisar = mostrarAviso;
-  // A saída guardada vale desde o primeiro som; o contexto ainda nem existe.
+  // The saved output is valid from the first sound; the context doesn't even exist yet.
   void definirSaida(useAudio.getState().saidaId);
   sinalizacao.aoReceber(tratar);
   sinalizacao.aoMudarEstado(
     ({ conectado, reconectando, desistiu, incompativel }) => {
       const chamada = useChamada.getState();
-      // Sem servidor, a entrada sozinha não vai acontecer: o modal precisa
-      // aparecer — é nele que se troca o endereço.
+      // Without a server, entry alone will not happen: the modal needs
+      // appears — this is where the address is changed.
       if (incompativel || desistiu)
         useChamada.setState({ entrandoSozinho: false });
       if (incompativel) {
@@ -593,9 +597,9 @@ export function iniciar(mostrarAviso: Aviso): void {
     useChamada.getState().definirLatencia(ms),
   );
   prepararAudio();
-  // Quem já entrou com um nome temporário entra sozinho: as credenciais vão
-  // no primeiro contato, e o modal de entrada espera em vez de piscar.
-  // No modo servidor, a sessão lembrada (refresh) tem prioridade.
+  // Anyone who has already entered with a temporary name enters alone: ​​the credentials will
+  // on first contact, and the input modal waits instead of blinking.
+  // In server mode, the remembered session (refresh) has priority.
   const sessaoSalva = lerRefresh();
   const lembrado = nomeLembrado();
   if (sessaoSalva) {
@@ -614,7 +618,7 @@ export function iniciar(mostrarAviso: Aviso): void {
 
 export function entrarComoVisitante(nome: string): void {
   lembrarNome(nome);
-  // Entrar como visitante é escolher não usar a conta lembrada.
+  // Entering as a guest means choosing not to use the remembered account.
   sinalizacao.refreshToken = null;
   esquecerRefresh();
   sinalizacao.credenciais = { type: "guest", name: nome };
@@ -627,20 +631,22 @@ export function entrarComConta(
   password: string,
   lembrar = true,
 ): void {
-  // Com conta, o nome temporário não vale mais: senão a próxima abertura
-  // entraria sozinha como visitante.
+  // With account, the temporary name is no longer valid: otherwise the next opening
+  // I would enter alone as a guest.
   esquecerNome();
   lembrarSessao = lembrar;
   if (!lembrar) {
     esquecerRefresh();
     sinalizacao.refreshToken = null;
   }
-  // A senha fica só até a resposta; depois quem reconecta é o refresh.
+  // The password remains only until the response; then the person who reconnects is the refresher.
   sinalizacao.credenciais = { type: tipo, username, password };
   sinalizacao.enviar({ type: tipo, username, password });
 }
 
-/** Login Google: o ID token veio do GIS e o nonce já foi registrado. */
+/**
+ * Google Login: the ID token came from GIS and the nonce has already been registered.
+ */
 export function entrarComGoogle(
   credencial: string,
   desafio: string,
@@ -656,7 +662,9 @@ export function entrarComGoogle(
   sinalizacao.enviar({ type: "login:google", credencial, desafio });
 }
 
-/** Registra o nonce antes de abrir o seletor do Google (uso único, 5 min). */
+/**
+ * Registers the nonce before opening the Google picker (single use, 5 min).
+ */
 export function pedirDesafioGoogle(nonce: string): void {
   sinalizacao.enviar({ type: "google:desafio", nonce });
 }
@@ -667,11 +675,11 @@ export function sairDaConta(): void {
   terminarSessao(null);
 }
 
-// Ações de sala.
+// Room actions.
 /**
- * Senhas de sala usadas nesta sessão, para reentrar sem perguntar de novo —
- * ao voltar de uma queda, por exemplo. Ficam só na memória: uma senha não
- * sobrevive ao fechar o aplicativo.
+ * Room passwords used in this session, to re-enter without asking again —
+ * when returning from a fall, for example. They remain only in memory: a password does not
+ * survives when closing the application.
  */
 const senhasDasSalas = new Map<string, string>();
 
@@ -684,13 +692,19 @@ export function entrarNaSala(codigo: string, senha?: string): void {
 }
 
 export interface OpcoesDeCriacaoDeSala {
-  /** Código para convites; em branco, sai do nome. */
+  /**
+ * Code for invitations; blank, leave the name.
+ */
   codigo?: string;
   nome?: string;
-  /** "texto" troca a chamada pelo chat no centro da tela. */
+  /**
+ * "text" switches the call to chat in the center of the screen.
+ */
   tipo?: "voz" | "texto";
   senha?: string;
-  /** Some quando a última pessoa sai. */
+  /**
+ * Disappear when the last person leaves.
+ */
   temporaria?: boolean;
 }
 
@@ -713,7 +727,9 @@ export function criarSala({
   });
 }
 
-/** Esquece a senha guardada quando ela se mostra errada. */
+/**
+ * Forget the saved password when it turns out to be wrong.
+ */
 export function esquecerSenhaDaSala(codigo: string): void {
   senhasDasSalas.delete(codigo);
 }
@@ -729,7 +745,7 @@ export function sairDaSala(): void {
   anunciarPresenca();
 }
 
-// Ações de áudio e microfone.
+// Audio and microphone actions.
 export const definirCapturaDeMicrofone =
   acoesDeAudio.definirCapturaDeMicrofone;
 export const alternarMicrofone = acoesDeAudio.alternarMicrofone;
@@ -748,7 +764,7 @@ export const trocarMicrofone = acoesDeAudio.trocarMicrofone;
 export const trocarSaida = acoesDeAudio.trocarSaida;
 export const nivelDoMicrofone = acoesDeAudio.nivelDoMicrofone;
 
-// Compartilhamento de tela e áudio do sistema.
+// Screen sharing and system audio.
 export const abrirSeletorDeTela = acoesDeTransmissao.abrirSeletorDeTela;
 export const iniciarTransmissao = acoesDeTransmissao.iniciarTransmissao;
 export const pararTransmissao = acoesDeTransmissao.pararTransmissao;
@@ -760,9 +776,9 @@ export const temSomDaTransmissao =
   acoesDeTransmissao.temSomDaTransmissao;
 
 /**
- * Números do áudio como ele está de fato: é o que responde "por que está
- * soando metálico?". Taxa diferente entre o contexto e a captura significa
- * reamostragem; um canal só no som compartilhado significa mono.
+ * Audio numbers as it actually is: this is what answers "why is it
+ * sounding metallic?" Different rate between context and capture means
+ * resampling; one channel only in shared sound means mono.
  */
 export function diagnosticoDeAudio() {
   const doContexto = dadosDoContexto();
@@ -781,7 +797,9 @@ export function diagnosticoDeAudio() {
   };
 }
 
-/** Define o volume salvo antes da criação do contexto de áudio. */
+/**
+ * Sets the volume saved before creating the audio context.
+ */
 export function prepararAudio(): void {
   definirVolumeGeral(
     useAudio.getState().volumeGeral,
@@ -790,19 +808,19 @@ export function prepararAudio(): void {
 }
 
 /**
- * Publica um som sintético como se fosse o som do sistema.
+ * Publishes a synthetic sound as if it were the system sound.
  *
- * Existe para os roteiros de ponta a ponta: no caminho do navegador não há
- * captura de tela, e sem som da transmissão o outro lado ficaria sem canal
- * para os controles de volume e o palco exercitarem. Nunca é chamado pelo app.
+ * It exists for end-to-end routes: in the browser path there is no
+ * screenshot, and without sound from the transmission the other side would have no channel
+ * for the volume controls and the stage to exercise. It is never called by the app.
  */
 export async function publicarSomDaTransmissaoParaTeste(
   stream: MediaStream | null,
 ): Promise<void> {
   estadoDaTransmissao.som = stream;
   estadoDaTransmissao.somBruto = stream;
-  // O som é gerado aqui dentro: nada do app entra nele, então não há retorno
-  // a remover e a captura pode ser tratada como "exclusão na origem".
+  // The sound is generated inside: nothing from the app enters it, so there is no feedback
+  // to remove and the capture can be treated as "deletion at source".
   estadoDaTransmissao.capturaExcluiProprio = true;
   useTransmissao.getState().definirCompartilhando(Boolean(stream));
   await pares.atualizarTracks();
@@ -812,9 +830,13 @@ export async function publicarSomDaTransmissaoParaTeste(
 
 export { PADROES };
 
-/** Superfície de inspeção para os roteiros de ponta a ponta. Fica fora do
- *  caminho normal: quem chama é apenas src/testing/exposicao.ts. */
-/** O canal com o servidor, para módulos que conversam por ele sozinhos (o chat). */
+/**
+ * Inspection surface for end-to-end routes. Stay out of
+ *  normal path: the caller is just src/testing/exposicao.ts.
+ */
+/**
+ * The channel with the server, for modules that talk to it alone (the chat).
+ */
 export const canalDeSinalizacao = (): ClienteDeSinalizacao => sinalizacao;
 
 export const internos = () => ({
@@ -828,5 +850,7 @@ export const internos = () => ({
   capturaExcluiProprio: estadoDaTransmissao.capturaExcluiProprio,
 });
 
-/** O que estou transmitindo neste momento, para a prévia local. */
+/**
+ * What I'm broadcasting right now, for the local preview.
+ */
 export const fluxoDaMinhaTela = acoesDeTransmissao.fluxoDaMinhaTela;

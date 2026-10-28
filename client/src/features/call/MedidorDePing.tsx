@@ -2,7 +2,9 @@ import "./MedidorDePing.css";
 import { useTranslation } from "react-i18next";
 import { useChamada } from "@/stores/chamada";
 
-/** Faixas de qualidade em milissegundos, do melhor para o pior. */
+/**
+ * Quality ranges in milliseconds, from best to worst.
+ */
 const FAIXAS = [
   { ate: 80, nome: "boa", rotuloKey: "ping.good" },
   { ate: 200, nome: "media", rotuloKey: "ping.medium" },
@@ -41,8 +43,10 @@ export function MedidorDePing() {
       data-qualidade={faixa.nome}
     >
       <i />
-      {/* Na mesma máquina a volta é mais rápida que um milissegundo; "0 ms"
-          pareceria medida quebrada. */}
+      {/*
+ * On the same machine the turnaround is faster than a millisecond; "0 ms"
+ *           it would seem like a broken measure.
+ */}
       {latencia < 1 ? "<1 ms" : `${latencia} ms`}
     </span>
   );

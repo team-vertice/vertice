@@ -12,8 +12,8 @@ function Pessoa({ code, pessoa }: { code: string; pessoa: PessoaDoCanal }) {
   const estado = pessoa.online
     ? t("chat.people.online")
     : t("chat.people.offline");
-  // O nick é o nome que aparece no chat (e o que se digita depois do `@`). O
-  // login fica ao lado, pequeno, quando é diferente.
+  // The nickname is the name that appears in the chat (and what is typed after the `@`). THE
+  // login is on the side, small, when it is different.
   const nome = pessoa.exibicao ?? pessoa.usuario;
   return (
     <li
@@ -81,9 +81,9 @@ function Grupo({
 }
 
 /**
- * Quem enxerga o canal: a lista inteira, com quem está online no topo. Pede a
- * lista ao abrir; depois disso o servidor avisa das mudanças (entrou, saiu,
- * ficou offline), então a lista se atualiza sozinha.
+ * Who sees the channel: the entire list, with those online at the top. Ask for
+ * list when opening; After that, the server notifies you of the changes (entered, left,
+ * went offline), so the list updates itself.
  */
 export function ListaDePessoas({ code }: { code: string }) {
   const { t } = useTranslation();
@@ -117,7 +117,9 @@ export function ListaDePessoas({ code }: { code: string }) {
   );
 }
 
-/** Contagem para o balão: quem está online agora. */
+/**
+ * Counting to the balloon: who is online now.
+ */
 export function useOnlineNoCanal(code: string | null): number {
   const pessoas = usePessoas((estado) => (code ? estado.listas[code] : undefined));
   return quantasOnline(pessoas);

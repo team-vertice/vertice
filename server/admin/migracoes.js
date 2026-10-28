@@ -1,5 +1,5 @@
-// Migrações do painel, em tabelas e controle próprios (admin_*), separadas do
-// chat. Mesma regra: as publicadas não mudam; uma nova vai no fim.
+// Panel migrations, in its own tables and control (admin_*), separate from the
+// chat. Same rule: those published do not change; a new one goes at the end.
 import { migracaoEnglishLevels } from "./migration-english-levels.js";
 import { migracaoEnglishSchema } from "./migration-english.js";
 
@@ -13,13 +13,13 @@ export const migracoes = {
         .addColumn("nivel", "text", (c) => c.notNull())
         .addColumn("origem", "text", (c) => c.notNull())
         .addColumn("mensagem", "text", (c) => c.notNull())
-        // JSON em texto; igual nos dois bancos.
+        // JSON in text; the same in both banks.
         .addColumn("dados", "text")
         .execute();
       await db.schema.createIndex("admin_eventos_por_quando").on("admin_eventos").column("quando").execute();
       await db.schema
         .createTable("admin_instaladores")
-        // O id é o do armazenamento (disco ou MinIO).
+        // The id is that of the storage (disk or MinIO).
         .addColumn("id", "text", (c) => c.primaryKey())
         .addColumn("sistema", "text", (c) => c.notNull())
         .addColumn("rotulo", "text", (c) => c.notNull())

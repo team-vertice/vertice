@@ -1,6 +1,6 @@
-// Contrato da persistência do painel: o mesmo conjunto vale para SQLite e
-// Postgres (este só roda com VERTICE_TESTE_DATABASE_URL, num banco "..._teste":
-// os testes apagam as tabelas do painel).
+// Panel persistence contract: the same set applies to SQLite and
+// Postgres (this only runs with VERTICE_TESTE_DATABASE_URL, in a "..._test" database:
+// the tests drop the panel tables).
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";

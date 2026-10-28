@@ -1,11 +1,11 @@
-// AsyncAPI 3.0 do gateway dos bots (`/bots/gateway`). O OpenAPI cobre o HTTP;
-// aqui está o tempo real: handshake, batimento, retomada, eventos e ações.
+// Bot gateway AsyncAPI 3.0 (`/bots/gateway`). OpenAPI covers HTTP;
+// here is the real time: handshake, beat, resume, events and actions.
 //
-// O envelope é sempre `{ op, t, d, s }`:
-//   op  → número da operação (tabela abaixo, e no `x-op` de cada mensagem)
-//   t   → nome do evento (só em `dispatch`)
-//   d   → corpo
-//   s   → sequência (só em `dispatch`), usada no `resume`
+// The envelope is always `{ op, t, d, s }`:
+// op → operation number (table below, and in the `x-op` of each message)
+// t → event name (only in `dispatch`)
+//   d   → body
+// s → sequence (only in `dispatch`), used in `resume`
 import { CONTRATO, GATEWAY_VERSAO, LIMITES } from "../contrato.js";
 import { FECHAMENTOS } from "../gateway.js";
 import {
@@ -133,7 +133,7 @@ export const asyncapi = {
   },
 };
 
-// ---- mensagens do bot (send) ----------------------------------------------
+// ---- bot messages (send) ----------------------------------------------
 
 asyncapi.components.messages = {
   hello: {
@@ -222,7 +222,7 @@ asyncapi.components.messages = {
   }, "Repassa oferta/resposta/candidato a um par da mesma sala."),
 };
 
-// ---- mensagens do servidor (receive) --------------------------------------
+// ---- server messages (receive) --------------------------------------
 
 asyncapi.components.messages.ready = dispatch("ready", {
   type: "object",

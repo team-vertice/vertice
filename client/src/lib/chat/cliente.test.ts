@@ -31,7 +31,9 @@ const item = (id: string, autor = "bia"): MensagemDoChat => ({
   arquivo: null,
 });
 
-/** Canal falso: guarda o que o chat enviou e deixa o teste "receber". */
+/**
+ * Fake channel: saves what the chat sent and lets the test "receive".
+ */
 function canalFalso() {
   let ouvinte: ((m: MensagemDoServidor) => void) | null = null;
   const enviadas: MensagemDoCliente[] = [];
@@ -88,8 +90,8 @@ describe("cliente do chat", () => {
     expect(useChat.getState().naoLidas).toBe(1);
   });
 
-  // A menção chega por mensagem própria, vinda do servidor, justamente para
-  // avisar quem está fora da sala: ela não passa pela lista do chat.
+  // The mention arrives via its own message, coming from the server, precisely to
+  // warn anyone who is outside the room: it does not go through the chat list.
   it("menção vira aviso sem precisar da mensagem na lista", () => {
     const mencao = {
       type: "chat:mencao" as const,

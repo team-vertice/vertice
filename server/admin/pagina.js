@@ -1,7 +1,7 @@
-// A página do painel: um arquivo só, sem biblioteca nem build. Todo texto que
-// vem do servidor (nomes de quem entrou, mensagens) entra por textContent,
-// nunca como HTML. Os rótulos da interface seguem o idioma escolhido no
-// seletor, com o mesmo vocabulário do cliente (pt/en/es).
+// The panel page: a single file, without library or build. Any text that
+// comes from the server (names of those who entered, messages) enters by textContent,
+// never like HTML. The interface labels follow the language chosen in the
+// selector, with the same vocabulary as the client (pt/en/es).
 export const PAGINA = `<!doctype html>
 <html lang="pt-BR">
 <head>

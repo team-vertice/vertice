@@ -5,10 +5,10 @@ import { Icone } from "@/components/Icone";
 import { ListaDePessoas, useOnlineNoCanal } from "./ListaDePessoas";
 
 /**
- * Quem enxerga o canal numa gaveta igual à do chat: mesma largura, mesmo
- * encaixe na borda, mesma animação e o mesmo cabeçalho (título no lugar das
- * abas). Na sala de texto ela abre pela bolinha; dentro de uma sala de voz, a
- * mesma lista aparece na aba Pessoas da `GavetaDoChat`.
+ * Who sees the channel in a drawer like the chat: same width, same
+ * snap to the edge, same animation and the same header (title instead of
+ * tabs). In the text room it opens through the ball; inside a voice room, the
+ * The same list appears in the People tab of `GavetaDoChat`.
  */
 export function GavetaDePessoas({
   code,
@@ -22,14 +22,14 @@ export function GavetaDePessoas({
   const { t } = useTranslation();
   const online = useOnlineNoCanal(code);
 
-  // Como a gaveta do chat: empurra a sala em vez de cobri-la, para a conversa
-  // e os controles da chamada continuarem à mão.
+  // Like the chat drawer: pushes the room, rather than covering it, into the conversation
+  // and call controls remain at hand.
   useEffect(() => {
     document.body.classList.toggle("pessoas-aberto", aberta);
     return () => document.body.classList.remove("pessoas-aberto");
   }, [aberta]);
 
-  // Esc fecha, igual à gaveta do chat.
+  // Esc closes, just like the chat drawer.
   useEffect(() => {
     if (!aberta) return;
     const aoTeclar = (evento: KeyboardEvent) => {

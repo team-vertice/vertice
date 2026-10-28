@@ -12,7 +12,7 @@ export function SenhaDaSalaModal() {
   const salas = useChamada((estado) => estado.salas);
   const [senha, setSenha] = useState("");
 
-  // Cada pedido começa com o campo limpo, inclusive depois de errar.
+  // Each order starts with a clean field, even after making a mistake.
   useEffect(() => setSenha(""), [pedido?.codigo, pedido?.tentativaErrada]);
 
   if (!pedido) return null;
@@ -23,7 +23,7 @@ export function SenhaDaSalaModal() {
   const entrar = (evento: FormEvent) => {
     evento.preventDefault();
     if (!senha) return;
-    // Sala de texto é canal: abre para ler e escrever, sem entrar na chamada.
+    // Text room is a channel: open to read and write, without joining the call.
     if (pedido.texto) abrirSalaDeTexto(pedido.codigo, senha);
     else entrarNaSala(pedido.codigo, senha);
   };

@@ -1,11 +1,11 @@
-// O cliente da identidade da própria conta: nick e troca de login. Fala o
-// protocolo `conta:*` pelo canal que já existe. Depende só da interface do
-// canal — não do runtime, nem do WebRTC.
+// The client's own account identity: nickname and login change. Speak the
+// protocol `conta:*` over the channel that already exists. It just depends on the interface
+// channel — not from the runtime, not from WebRTC.
 //
-// O perfil novo desta conta chega por `conta:perfil` (o mesmo caminho de uma
-// mudança de cargo) e o store da chamada é quem o guarda. Aqui ficam só o
-// "gravando" e o erro da aba Conta: `conta:erro` é dividido com os cargos, e
-// `origem` diz de quem é o recado.
+// The new profile for this account arrives via `conta:perfil` (the same route as a
+// change of role) and the call store is the one who stores it. Here are just the
+// "recording" and the Account tab error: `conta:erro` is divided with the roles, and
+// `origem` says who the message is from.
 import type { Idioma } from "@/i18n/idiomas";
 import { traduzirMensagemDoServidor } from "@/lib/mensagensDoServidor";
 import { useIdentidade } from "@/stores/identidade";
@@ -23,7 +23,7 @@ export function ligarIdentidade({ canal }: { canal: CanalDeIdentidade }): () => 
   const identidade = () => useIdentidade.getState();
   const desligar = canal.aoReceber((mensagem) => {
     switch (mensagem.type) {
-      // O servidor reenviou o perfil: deu certo, e o formulário pode voltar.
+      // The server resent the profile: it worked, and the form can be returned.
       case "conta:perfil":
         identidade().definirSalvando(false);
         identidade().definirErro(null);
@@ -48,8 +48,8 @@ export function ligarIdentidade({ canal }: { canal: CanalDeIdentidade }): () => 
 }
 
 /**
- * Muda o nome que aparece para os outros. Sem prazo: o prazo é do login. O
- * servidor recusa nome repetido (de nick ou de login) e devolve o motivo.
+ * Change the name that appears to others. No deadline: the deadline is upon login. O
+ * server refuses repeated name (nickname or login) and returns the reason.
  */
 export function definirExibicao(exibicao: string): void {
   useIdentidade.getState().definirSalvando(true);
@@ -58,8 +58,8 @@ export function definirExibicao(exibicao: string): void {
 }
 
 /**
- * Troca o login. Pede a senha atual — a conta sem senha (só Google) troca sem
- * ela, e o servidor sabe disso.
+ * Change login. Asks for the current password — the account without a password (Google only) changes without
+ * her, and the server knows this.
  */
 export function trocarUsuario(usuario: string, senha: string): void {
   useIdentidade.getState().definirSalvando(true);
@@ -67,7 +67,9 @@ export function trocarUsuario(usuario: string, senha: string): void {
   ligacao?.enviar({ type: "conta:usuario", usuario, senha });
 }
 
-/** Grava a preferência na conta; o perfil novo volta por `conta:perfil`. */
+/**
+ * Save the preference in the account; the new profile returns to `conta:perfil`.
+ */
 export function definirIdioma(idioma: Idioma): void {
   ligacao?.enviar({ type: "conta:idioma", idioma });
 }

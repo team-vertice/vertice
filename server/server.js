@@ -51,19 +51,19 @@ const fallbackIceServers = [
   { urls: ["stun:stun.cloudflare.com:3478"] },
 ];
 
-// A Cloudflare emite credenciais de TURN de curta duração: é preciso pedi-las
-// à API dela, e não basta colar uma URL fixa. Guardamos o resultado até perto
-// do vencimento — pedir a cada conexão gastaria uma chamada por pessoa que
-// entra, e a credencial vale para todas.
+// Cloudflare issues short-lived TURN credentials: they must be requested from
+// its API, and a fixed URL is not enough. We cache the result until close to
+// expiry — requesting on every connection would cost one call per person who
+// joins, and the credential works for everyone.
 const TTL_DA_CLOUDFLARE = Number(process.env.CLOUDFLARE_TURN_TTL || 86400);
 const BASE_DA_CLOUDFLARE =
   process.env.CLOUDFLARE_TURN_BASE || "https://rtc.live.cloudflare.com/v1";
 let credencialDaCloudflare = null;
 
 /**
- * A porta 53 vem na resposta da Cloudflare, mas os navegadores a bloqueiam: a
- * URL fica esperando até estourar o tempo. Tirá-la evita candidatos que só
- * atrasam a conexão.
+ * Port 53 comes back in Cloudflare's response, but browsers block it: the
+ * URL waits until it times out. Removing it avoids candidates that only
+ * delay the connection.
  */
 function semPortasBloqueadas(servidores) {
   return servidores.map((servidor) => {
@@ -77,8 +77,8 @@ function semPortasBloqueadas(servidores) {
 async function turnDaCloudflare() {
   const chave = process.env.CLOUDFLARE_TURN_KEY_ID;
   const token = process.env.CLOUDFLARE_TURN_API_TOKEN;
-  // Uma das duas sozinha não serve; exigir as duas evita uma chamada que já
-  // nasce recusada.
+  // Either one alone is not enough; requiring both avoids a call that is
+  // rejected before it starts.
   if (!chave || !token) return null;
 
   if (credencialDaCloudflare && Date.now() < credencialDaCloudflare.vence)
@@ -100,8 +100,8 @@ async function turnDaCloudflare() {
       `a Cloudflare recusou o pedido de credenciais (HTTP ${resposta.status})`,
     );
 
-  // A resposta vem embrulhada: { iceServers: [...] }. Devolver o embrulho
-  // inteiro entregaria ao navegador um objeto onde ele espera uma lista.
+  // The response comes wrapped: { iceServers: [...] }. Returning the whole
+  // wrapper would hand the browser an object where it expects a list.
   const corpo = await resposta.json();
   const servidores = Array.isArray(corpo?.iceServers)
     ? corpo.iceServers
@@ -112,8 +112,8 @@ async function turnDaCloudflare() {
     throw new Error("a Cloudflare respondeu sem servidores de ICE");
 
   const limpos = semPortasBloqueadas(servidores);
-  // Renova antes do fim: credencial vencida no meio de uma chamada derruba a
-  // retransmissão.
+  // Renew before expiry: a credential that expires mid-call drops the
+  // stream.
   credencialDaCloudflare = {
     servidores: limpos,
     vence: Date.now() + Math.max(TTL_DA_CLOUDFLARE - 300, 60) * 1000,
@@ -122,18 +122,18 @@ async function turnDaCloudflare() {
 }
 
 /**
- * Ordem de precedência: Cloudflare (quando configurada), depois uma lista
- * explícita em ICE_SERVERS_JSON, depois um TURN próprio, e por fim só STUN.
+ * Precedence order: Cloudflare (when configured), then an explicit list
+ * in ICE_SERVERS_JSON, then a dedicated TURN, and finally STUN only.
  *
- * Nenhum caminho pode devolver vazio: sem lista de ICE o navegador nem tenta
- * conectar.
+ * No path may return empty: without an ICE list the browser does not even
+ * try to connect.
  */
 export async function getIceServers() {
   try {
     const cloudflare = await turnDaCloudflare();
     if (cloudflare) return cloudflare;
   } catch (erro) {
-    // Falhar aqui não pode derrubar a chamada: seguimos para as outras opções.
+    // Failing here must not break the call: we move on to the other options.
     console.warn(`TURN da Cloudflare indisponível: ${erro.message}`);
   }
 
@@ -172,9 +172,9 @@ export async function getIceServers() {
   return fallbackIceServers;
 }
 
-// O front-end vive em client/, ao lado deste arquivo: o servidor é o mesmo
-// tanto para o navegador quanto para o app desktop. VERTICE_CLIENT_DIR permite
-// apontar para outro lugar em uma hospedagem com layout diferente.
+// The front-end lives in client/, next to this file: the server is the same
+// for both the browser and the desktop app. VERTICE_CLIENT_DIR lets you
+// point to another location on a host with a different layout.
 const root = process.env.VERTICE_CLIENT_DIR
   ? join(resolve(process.env.VERTICE_CLIENT_DIR), sep)
   : fileURLToPath(new URL("../client/dist/", import.meta.url));
@@ -198,37 +198,39 @@ const defaultRooms = [
   },
   { code: "VARANDA", name: "Varanda", description: "fim de tarde", icon: "✳" },
 ];
-// Sem tráfego, proxies e NATs derrubam a conexão por inatividade (o padrão do
-// nginx é 60 s). Numa conversa parada isso fazia o participante "sair e voltar
-// sozinho". O batimento mantém o canal vivo e detecta quem morreu de verdade.
+// Without traffic, proxies and NATs drop the connection for inactivity (the
+// nginx default is 60 s). In a quiet conversation this made the participant
+// "leave and come back" on their own. The heartbeat keeps the channel alive
+// and detects who actually died.
 const intervaloDePing = Number(process.env.VERTICE_PING_MS || 25000);
 
-// Quando a sinalização cai, a conexão de mídia entre os navegadores continua
-// viva. Por isso a vaga na sala é guardada por um tempo: se a pessoa voltar
-// dentro dele, ninguém é avisado de saída e a chamada segue sem piscar.
+// When signaling drops, the media connection between browsers stays
+// alive. That is why the seat in the room is held for a while: if the person
+// comes back within that time, nobody is notified of a departure and the call
+// continues without flickering.
 const tempoDeRetomada = Number(process.env.VERTICE_RETOMADA_MS || 20000);
 const sessoes = new Map();
 
-// O chat é um módulo à parte (server/chat/). Daqui ele vê só esta porta — não
-// o mapa de salas — e o servidor o chama por três ganchos: mensagens `chat:*`,
-// rotas `/chat/` e sala removida. Sem chat (falhou ao iniciar), a voz segue.
+// Chat is a separate module (server/chat/). From here it sees only this port — not
+// the room map — and the server calls it through three hooks: `chat:*` messages,
+// `/chat/` routes and room removed. Without chat (failed to start), voice continues.
 let chat = null;
-// Contas persistentes e cargos: só existem no modo servidor (DATABASE_URL ou
-// VERTICE_AUTH=servidor). No modo local o módulo nem é instanciado.
+// Persistent accounts and roles: they only exist in server mode (DATABASE_URL or
+// VERTICE_AUTH=servidor). In local mode the module is not even instantiated.
 let contas = null;
-// Salas no banco (SQLite ou Postgres). Sem banco, ficam só em memória.
+// Rooms in the database (SQLite or Postgres). Without a database, they stay in memory only.
 let salasDb = null;
-// Grupos da barra lateral: do servidor, iguais para todo mundo. `null` = o
-// cliente monta o padrão (voz/texto) a partir das salas que enxerga.
+// Sidebar groups: server-wide, the same for everyone. `null` = the
+// client builds the default (voice/text) from the rooms it can see.
 let gruposDasSalas = null;
-// Prazo entre trocas de nome de usuário. No modo servidor quem aplica é o
-// módulo de contas; no modo local a mesma régua vale para as contas em memória,
-// então o número fica aqui também (`VERTICE_TROCAR_USUARIO_DIAS`).
+// Interval between username changes. In server mode the accounts module
+// enforces it; in local mode the same rule applies to in-memory accounts,
+// so the number lives here too (`VERTICE_TROCAR_USUARIO_DIAS`).
 let trocaDeUsuarioDias = 30;
 /**
- * Exceções que valem para a sala: as do grupo, quando ela herda, com as da
- * própria sala por cima (a sala sempre ganha). Tudo que decide acesso — lista,
- * entrada, chat, quem vê a sala — passa por aqui.
+ * Exceptions that apply to the room: the group's, when it inherits, with the
+ * room's own on top (the room always wins). Everything that decides access — list,
+ * entry, chat, who sees the room — goes through here.
  */
 function permissoesDaSala(room) {
   if (!room) return {};
@@ -236,13 +238,13 @@ function permissoesDaSala(room) {
   return permissoesEfetivas(room, gruposDasSalas);
 }
 
-/** Socket de bot: o que ele alcança vem do token, não das exceções da sala. */
+/** Bot socket: what it can reach comes from the token, not from room exceptions. */
 const ehBot = (socket) => Boolean(socket?.conta?.bot);
 
 /**
- * Clique em botão de bot tem teto por socket: o clique vira evento no programa
- * do bot, e sem isso um cliente vira flood. O balde vive no próprio socket —
- * some junto com ele, sem mapa para limpar.
+ * Clicking a bot button is capped per socket: the click becomes an event in the
+ * bot program, and without this a client becomes a flood. The bucket lives on the socket itself —
+ * it disappears with it, with no map to clean up.
  */
 const CLIQUES_POR_MINUTO = 30;
 function podeClicarNoBot(socket) {
@@ -258,8 +260,8 @@ function podeClicarNoBot(socket) {
 }
 
 /**
- * Botões que o bot pôs no card dele agora (ele anuncia pelo gateway). Fica
- * `undefined` quando não há botões, para o payload de quem não é bot não crescer.
+ * Buttons the bot put on its card right now (it announces them through the gateway). Stays
+ * `undefined` when there are no buttons, so the payload of non-bots does not grow.
  */
 function botoesDe(socket) {
   if (!ehBot(socket)) return undefined;
@@ -268,21 +270,21 @@ function botoesDe(socket) {
 }
 
 /**
- * Regras por sala (acessar/conversar). No modo local não há contas nem cargos:
- * vale o comportamento de sempre. Sem nome no socket o aperto de mão ainda não
- * aconteceu — a lista sai completa e é refiltrada depois do login.
+ * Per-room rules (access/talk). In local mode there are no accounts or roles:
+ * the usual behavior applies. Without a name on the socket the handshake has not
+ * happened yet — the list goes out complete and is filtered again after login.
  */
 function podeNaSalaDe(socket, chave, codigo = socket?.roomCode) {
   if (!contas || !socket?.name || !socket.conta) return true;
   if (!codigo) return false;
   const room = rooms.get(codigo);
-  // Quem criou a sala não se tranca fora dela por engano ao fechar @all.
+  // The room creator is not locked out of their own room by mistake when closing @all.
   if (chave === "acessar" && room?.owner && socket.conta.id === room.owner)
     return true;
   return podeNaSala(socket.conta, permissoesDaSala(room), chave);
 }
 
-/** Dono, Administrador, `gerenciar_salas` ou quem criou a sala. */
+/** Owner, Administrator, `gerenciar_salas`, or whoever created the room. */
 function podeGerenciarSala(socket, room) {
   if (!contas || !room || !socket?.name) return false;
   const perfil = socket.conta;
@@ -293,9 +295,9 @@ function podeGerenciarSala(socket, room) {
 }
 
 /**
- * Mesma regra de `podeNaSalaDe("acessar")`, mas para o perfil de outra pessoa:
- * a lista de quem enxerga o canal pergunta por todas as contas, não só pelo
- * socket da vez.
+ * Same rule as `podeNaSalaDe("acessar")`, but for another person's profile:
+ * the list of who can see the channel asks about every account, not just the
+ * current socket.
  */
 function podeVerSala(perfil, room) {
   if (!contas || !room || !perfil) return true;
@@ -314,26 +316,26 @@ const portaDasSalas = {
       : [...sockets.values()].find((socket) => socket.token === token) ?? null,
   salasExistentes: () => [...rooms.keys()],
   salaProtegida: (codigo) => Boolean(rooms.get(codigo)?.senha),
-  // O chat e os efeitos perguntam por aqui: as exceções da sala ficam no
-  // servidor, e nenhum módulo precisa conhecer cargos.
+  // Chat and effects ask here: room exceptions stay on the
+  // server, and no module needs to know about roles.
   podeAcessar: (socket, codigo) => podeNaSalaDe(socket, "acessar", codigo),
   podeConversar: (socket, codigo) => podeNaSalaDe(socket, "conversar", codigo),
 };
 
-// Voz vista pelos bots (server/bots/gateway.js). O bot entra na sala como
-// qualquer participante: a malha continua sendo entre os pares, e o servidor
-// só repassa a sinalização — nunca toca no áudio.
+// Voice as seen by bots (server/bots/gateway.js). The bot joins the room like
+// any participant: the mesh remains peer-to-peer, and the server
+// only relays signaling — it never touches the audio.
 const portaDaVoz = {
   /** Devolve `{ nome, peers }` ou `{ erro }`. */
   async entrar(socket, codigo) {
     const room = rooms.get(String(codigo ?? "").toUpperCase());
     if (!room) return { erro: "Sala não encontrada." };
     if (room.tipo === "texto") return { erro: "Esta sala é só de texto." };
-    // Sem checagem de senha: o bot não digita senha, e o que libera a entrada
-    // dele é o token (a lista de canais do painel), como para o Dono.
+    // No password check: the bot does not type a password, and what grants it
+    // entry is the token (the panel's channel list), as for the Owner.
     if (!podeNaSalaDe(socket, "acessar", room.code))
       return { erro: "O bot não tem acesso a esta sala." };
-    // O bot publica áudio sempre: não há "mudo" do lado dele.
+    // The bot always publishes audio: there is no "muted" on its side.
     socket.presence = { muted: false, screenSharing: false, deafened: false };
     joinRoom(socket, room.code);
     return {
@@ -353,16 +355,16 @@ const portaDaVoz = {
   },
 
   /**
-   * O bot anuncia que está transmitindo vídeo (ou parou). É o mesmo caminho da
-   * mensagem `presence` das pessoas: guarda no socket, avisa a sala
-   * (`peer-updated`) e a barra lateral (`rooms`). Sem esse anúncio o cliente
-   * recebe a track e **não** monta o painel — a regra está em
-   * `client/src/lib/webrtc/palco.ts` (a presença manda, a track só diz se há
-   * imagem).
+   * The bot announces that it is streaming video (or stopped). It is the same path as
+   * people's `presence` message: stores it on the socket, notifies the room
+   * (`peer-updated`) and the sidebar (`rooms`). Without this announcement the client
+   * receives the track and does **not** mount the panel — the rule is in
+   * `client/src/lib/webrtc/palco.ts` (presence decides, the track only says whether
+   * there is an image).
    */
   /**
-   * Reavisa a sala com os valores atuais (o bot trocou os botões do card).
-   * `updateMember` é o mesmo caminho do `presence`: manda `peer-updated`.
+   * Re-announces the room with the current values (the bot changed the card buttons).
+   * `updateMember` is the same path as `presence`: sends `peer-updated`.
    */
   reanunciar(socket) {
     if (!socket) return;
@@ -380,12 +382,12 @@ const portaDaVoz = {
   },
 
   /**
-   * Em que sala de **voz** esta pessoa está agora (null = fora). É o que deixa o
-   * bot responder "vou tocar na sala em que você está" sem perguntar nada.
+   * Which **voice** room this person is in right now (null = outside). This lets the
+   * bot answer "I'll play in the room you're in" without asking anything.
    *
-   * Procura pela conta (a mesma que assina a mensagem) e, para visitante, pelo
-   * nome. Conta em duas salas ao mesmo tempo (duas abas) devolve a primeira —
-   * quem chama não tem como escolher por ela.
+   * Looks up by account (the same one that signs the message) and, for a guest, by
+   * name. An account in two rooms at once (two tabs) returns the first —
+   * the caller has no way to choose for them.
    */
   ondeEsta({ contaId = null, nome = null } = {}) {
     if (!contaId && !nome) return null;
@@ -400,7 +402,7 @@ const portaDaVoz = {
     return null;
   },
 
-  /** Oferta/resposta/candidato direto ao par, se ele estiver na mesma sala. */
+  /** Offer/answer/candidate straight to the peer, if they are in the same room. */
   enviarPara(socket, para, signal) {
     const room = rooms.get(socket.roomCode ?? "");
     const alvo = room?.members.get(String(para));
@@ -410,14 +412,14 @@ const portaDaVoz = {
   },
 };
 
-// Painel global de efeitos sonoros (server/efeitos/). Sem ele, o resto segue.
+// Global sound effects panel (server/efeitos/). Without it, the rest continues.
 let efeitos = null;
 
 async function iniciarEfeitos({ dados } = {}) {
   if (efeitos) return;
   try {
-    // Com o MinIO configurado, o áudio vai para a seção `efeitos/` do bucket
-    // (o chat usa `chat/`, os instaladores `instaladores/`).
+    // With MinIO configured, the audio goes to the `efeitos/` section of the bucket
+    // (chat uses `chat/`, installers use `instaladores/`).
     const armazenamento = process.env.VERTICE_CHAT_S3_ENDPOINT
       ? criarArmazenamentoS3({
           endpoint: process.env.VERTICE_CHAT_S3_ENDPOINT,
@@ -433,10 +435,10 @@ async function iniciarEfeitos({ dados } = {}) {
       todos: () => [...sockets.values()].filter((socket) => socket.name),
       dados: pastaDeDados(dados),
       databaseUrl: process.env.DATABASE_URL || undefined,
-      // No modo local o comportamento antigo (qualquer um apaga) continua.
+      // In local mode the old behavior (anyone can delete) continues.
       podeRemover: (socket) =>
         contas ? contas.pode(socket, "gerenciar_efeitos") : true,
-      // Adicionar efeito é permissão de cargo: no modo local, todos podem.
+      // Adding an effect is a role permission: in local mode, everyone can.
       podeAdicionar: (socket) =>
         contas ? contas.pode(socket, "adicionar_efeitos") : true,
     });
@@ -451,9 +453,9 @@ function lerDias(bruto) {
   return Number.isFinite(dias) && dias > 0 ? dias : null;
 }
 
-// Tudo o que acontece vira evento aqui; o painel administrativo lê deste
-// registro. Antes de `iniciarRegistro` ele só guarda em memória; depois, também
-// no banco (Postgres com DATABASE_URL, senão SQLite).
+// Everything that happens becomes an event here; the admin panel reads from this
+// log. Before `iniciarRegistro` it only stores in memory; afterwards, also
+// in the database (Postgres with DATABASE_URL, otherwise SQLite).
 let registro = criarRegistro();
 let instaladores = null;
 let persistenciaDoPainel = null;
@@ -464,7 +466,7 @@ const pastaDeDados = (dados) => process.env.VERTICE_CHAT_DADOS || dados || join(
 
 async function iniciarRegistro(dados) {
   const pasta = pastaDeDados(dados);
-  // O que o servidor já escreve em console.* (avisos, erros) entra junto.
+  // Whatever the server already writes to console.* (warnings, errors) is captured too.
   if (!consoleCapturado) {
     consoleCapturado = true;
     registro.capturarConsole(console);
@@ -476,14 +478,14 @@ async function iniciarRegistro(dados) {
       arquivo: join(pasta, "admin.sqlite"),
     });
     await registro.usarPersistencia(persistenciaDoPainel.logs);
-    // Histórico que cresce sem fim vira problema: guarda os últimos N dias.
+    // History that grows without end becomes a problem: keep the last N days.
     const dias = Number(process.env.VERTICE_LOG_DIAS) || 30;
     const podar = () => persistenciaDoPainel?.logs.podar(Date.now() - dias * 86_400_000).catch(() => {});
     await podar();
     podaDosLogs = setInterval(podar, 60 * 60 * 1000);
     podaDosLogs.unref();
-    // Os arquivos vão para o mesmo bucket do chat, em outro prefixo (a faxina
-    // de órfãos do chat só olha o dele).
+    // Files go to the same bucket as chat, under another prefix (the chat's orphan
+    // cleanup only looks at its own).
     const armazenamento = process.env.VERTICE_CHAT_S3_ENDPOINT
       ? criarArmazenamentoS3({
           endpoint: process.env.VERTICE_CHAT_S3_ENDPOINT,
@@ -495,8 +497,8 @@ async function iniciarRegistro(dados) {
       : criarArmazenamentoEmDisco(join(pasta, "instaladores"));
     instaladores = criarInstaladores({ armazenamento, catalogo: persistenciaDoPainel.catalogo, maxBytes });
   } catch (erro) {
-    // Sem banco, o painel ainda funciona: histórico em memória, instaladores
-    // em disco. Só não sobrevivem a recriar o container.
+    // Without a database, the panel still works: history in memory, installers
+    // on disk. They just do not survive recreating the container.
     registro.erro("admin", `banco do painel indisponível; usando disco e memória: ${erro.message}`);
     persistenciaDoPainel = null;
     instaladores = criarInstaladores({ pasta: join(pasta, "instaladores"), maxBytes });
@@ -505,20 +507,20 @@ async function iniciarRegistro(dados) {
 
 async function iniciarContas({ dados, config } = {}) {
   const resolvida = config ?? configuracaoDeContas(process.env);
-  // Vale nos dois modos: no local a régua é aplicada aqui mesmo.
+  // Applies in both modes: in local mode the rule is enforced right here.
   trocaDeUsuarioDias = resolvida.trocaDeUsuarioDias;
   if (contas) return;
   if (resolvida.modo !== "servidor") return;
-  // Falha aqui derruba a partida: subir sem autenticação em modo publicado
-  // seria pior do que não subir.
+  // Failure here aborts startup: running without authentication in published mode
+  // would be worse than not starting.
   contas = await criarContas({
     conexoes: {
       enviar: (socket, mensagem) => send(socket, mensagem),
       todos: () => [...sockets.values()].filter((socket) => socket.name),
       aoDeslogar: (socket) => leaveRoom(socket),
-      // O nome de exibição mudou: a sala, a vaga de retomada e a lista de quem
-      // enxerga o canal guardam o nome antigo. Quem sabe corrigir tudo isso é
-      // este arquivo, não o módulo de contas.
+      // The display name changed: the room, the resume seat and the list of who
+      // can see the channel hold the old name. This file is what knows how to fix all of
+      // that, not the accounts module.
       aoTrocarNome: (socket) => {
         for (const sessao of sessoes.values())
           if (sessao.id === socket.id) sessao.name = socket.name;
@@ -526,23 +528,23 @@ async function iniciarContas({ dados, config } = {}) {
         const membro = sala?.members.get(socket.id);
         if (membro) {
           membro.name = socket.name;
-          // `peer-updated` com os valores atuais avisa a chamada inteira.
+          // `peer-updated` with the current values notifies the whole call.
           updateMember(socket, {});
         }
         void anunciarPessoas();
       },
-      // Depois de mudar cargo, a lista de salas é reenviada para as etiquetas
-      // refletirem a hierarquia nova sem esperar a próxima presença.
+      // After a role change, the room list is sent again so the tags
+      // reflect the new hierarchy without waiting for the next presence update.
       anunciarSalas: () => announceRooms(),
-      // No login, só este socket precisa da lista: agora ela é filtrada pelas
-      // permissões de sala do perfil que acabou de entrar.
+      // On login, only this socket needs the list: it is now filtered by the
+      // room permissions of the profile that just entered.
       anunciarSalasPara: (socket) => {
         send(socket, { type: "rooms", rooms: roomList(socket) });
-        // Os grupos da barra lateral vão junto: cada um recebe o layout do
-        // servidor e o seu direito (ou não) de editar.
+        // The sidebar groups go along: each one receives the server's
+        // layout and whether they have the right to edit it.
         enviarGrupos(socket);
-        // A conta acabou de ficar online: quem está com a lista de pessoas
-        // aberta precisa ver o ponto verde sem esperar a próxima entrada.
+        // The account just came online: whoever has the people list
+        // open needs to see the green dot without waiting for the next join.
         void anunciarPessoas();
       },
     },
@@ -570,37 +572,37 @@ async function iniciarChat({ dados } = {}) {
   try {
     chat = await criarChat({
       salas: portaDasSalas,
-      // A variável de ambiente, quando existe, vence o padrão de quem chama
-      // (o app desktop passa a pasta de dados dele).
+      // The environment variable, when present, overrides the caller's default
+      // (the desktop app passes its own data folder).
       dados: pastaDeDados(dados),
       databaseUrl: process.env.DATABASE_URL || undefined,
       dias: lerDias(process.env.VERTICE_CHAT_DIAS),
       maxMb: Number(process.env.VERTICE_CHAT_MAX_MB) || 100,
-      // Com endpoint, os arquivos vão para o MinIO; sem, para a pasta `dados`.
+      // With an endpoint, files go to MinIO; without one, to the `dados` folder.
       s3: {
         endpoint: process.env.VERTICE_CHAT_S3_ENDPOINT,
         bucket: process.env.VERTICE_CHAT_S3_BUCKET || "vertice",
         usuario: process.env.VERTICE_CHAT_S3_USUARIO,
         senha: process.env.VERTICE_CHAT_S3_SENHA,
-        // Um prefixo por banco: na partida, o que estiver no prefixo e o banco
-        // não conhecer é apagado como órfão.
+        // One prefix per database: at startup, anything in the prefix that the database
+        // does not know about is deleted as an orphan.
         prefixo: process.env.VERTICE_CHAT_S3_PREFIXO || "chat/",
       },
-      // Prévia de links (o servidor busca a página, com proteção contra a rede
-      // interna). VERTICE_CHAT_PREVIAS=0 desliga.
+      // Link previews (the server fetches the page, with protection against the internal
+      // network). VERTICE_CHAT_PREVIAS=0 disables it.
       buscarPrevia: process.env.VERTICE_CHAT_PREVIAS === "0" ? null : criarBuscadorDePrevia(),
-      // No modo local ninguém tem cargo, e o comportamento antigo (qualquer um
-      // fixa, só o autor apaga) continua. No modo servidor, só quem tem a
-      // permissão.
+      // In local mode nobody has a role, and the old behavior (anyone can
+      // pin, only the author deletes) continues. In server mode, only those with
+      // permission.
       podeModerar: (socket) =>
         contas ? contas.pode(socket, "moderar_chat") : false,
       podeFixar: (socket) =>
         contas ? contas.pode(socket, "moderar_chat") : true,
-      // Exceções da sala: a mesma resposta que a entrada usa, para chat e
-      // chamada nunca discordarem sobre quem pode o quê.
+      // Room exceptions: the same answer entry uses, so chat and
+      // call never disagree about who can do what.
       podeAcessar: (socket, codigo) => portaDasSalas.podeAcessar(socket, codigo),
       podeConversar: (socket, codigo) => portaDasSalas.podeConversar(socket, codigo),
-      // Menção: o chat entrega o texto e quem resolve conta/presença é daqui.
+      // Mention: chat delivers the text, and resolving account/presence happens here.
       mencionar: (dados) => avisarMencoes(dados),
     });
   } catch (erro) {
@@ -608,17 +610,17 @@ async function iniciarChat({ dados } = {}) {
   }
 }
 
-// Bots (server/bots/): tokens gerados no painel, sessão curta e, adiante, o
-// gateway. Sem o módulo, o resto do servidor segue igual — só as rotas
-// `/api/bots` respondem 503.
+// Bots (server/bots/): tokens generated in the panel, short session and, later, the
+// gateway. Without the module, the rest of the server continues the same — only the
+// `/api/bots` routes respond 503.
 let bots = null;
 
 async function iniciarBots({ dados } = {}) {
   if (bots) return;
   const pasta = pastaDeDados(dados);
   try {
-    // Mesmo segredo das sessões de gente: em SQLite é gerado em dados/, com
-    // Postgres é o VERTICE_JWT_SEGREDO obrigatório.
+    // Same secret as people's sessions: in SQLite it is generated under dados/, with
+    // Postgres it is the required VERTICE_JWT_SEGREDO.
     const segredo = await resolverSegredo({
       segredo: process.env.VERTICE_JWT_SEGREDO || null,
       dados: pasta,
@@ -636,14 +638,14 @@ async function iniciarBots({ dados } = {}) {
           ? { code: room.code, name: room.name, tipo: room.tipo }
           : null;
       },
-      // A voz do bot é mais um par da malha: ele entra na sala como qualquer
-      // participante e a sinalização passa pelo servidor.
+      // The bot's voice is one more peer in the mesh: it joins the room like any
+      // participant and signaling goes through the server.
       voz: portaDaVoz,
-      // O acesso à sala é conferido a cada evento, não só na inscrição: fechar
-      // a sala (ou tirar a exceção) vale na hora.
+      // Room access is checked on every event, not only on subscription: closing
+      // the room (or removing the exception) takes effect immediately.
       podeAcessar: (socket, codigo) => portaDasSalas.podeAcessar(socket, codigo),
-      // Para o curinga `*`: o módulo precisa saber quais canais existem (e ser
-      // avisado quando um novo nasce).
+      // For the `*` wildcard: the module needs to know which channels exist (and be
+      // notified when a new one is born).
       salas: () =>
         [...rooms.values()].map((sala) => ({
           code: sala.code,
@@ -660,8 +662,8 @@ async function iniciarBots({ dados } = {}) {
 }
 
 /**
- * Sala temporária vazia some — e o chat dela junto. As demais ficam na lista
- * mesmo vazias, porque agora são persistentes.
+ * An empty temporary room disappears — and its chat along with it. The others stay in the list
+ * even when empty, because they are now persistent.
  */
 function removerSeVazia(room) {
   if (!room || room.members.size > 0) return false;
@@ -669,7 +671,7 @@ function removerSeVazia(room) {
   return removerSala(room);
 }
 
-/** Tira a sala da memória, do banco e o chat dela. */
+/** Removes the room from memory, the database and its chat. */
 function removerSala(room) {
   if (!rooms.delete(room.code)) return false;
   if (salasDb)
@@ -680,25 +682,25 @@ function removerSala(room) {
   return true;
 }
 
-// Handshake. O número do protocolo sobe quando uma mudança quebra a conversa
-// entre as duas pontas; a versão é só para leitura humana. Cliente e servidor
-// carregam o mesmo número, cada um no seu pacote — é exatamente por isso que
-// ele precisa ser conferido em vez de presumido.
+// Handshake. The protocol number goes up when a change breaks the conversation
+// between the two ends; the version is only for human reading. Client and server
+// carry the same number, each in its own package — that is exactly why
+// it must be checked instead of assumed.
 const PROTOCOLO = 1;
-// No repositório a versão está no package.json da raiz; no pacote de
-// hospedagem só existe o do próprio servidor, ao lado deste arquivo. Ler um só
-// dos dois fazia o servidor cair na largada em produção.
+// In the repository the version is in the root package.json; in the hosting
+// package only the server's own exists, next to this file. Reading only one
+// of the two made the server crash at startup in production.
 const VERSAO = (() => {
   for (const caminho of ["../package.json", "./package.json"]) {
     try {
       const { version } = JSON.parse(
         readFileSync(new URL(caminho, import.meta.url), "utf8"),
       );
-      // Um package.json sem versão (o mínimo que a imagem Docker escreve) não
-      // serve: seguir para o próximo em vez de anunciar "undefined".
+      // A package.json without a version (the minimum the Docker image writes) does not
+      // work: move on to the next one instead of announcing "undefined".
       if (version) return version;
     } catch {
-      /* tenta o próximo */
+      /* try the next one */
     }
   }
   return "desconhecida";
@@ -706,7 +708,7 @@ const VERSAO = (() => {
 
 const MAX_NOME_DE_SALA = 40;
 
-/** Nome com acentos e espaços, sem controles: é o que a pessoa lê. */
+/** Name with accents and spaces, without control characters: it is what the person reads. */
 function limparNomeDeSala(bruto) {
   return String(bruto ?? "")
     .replace(/[\u0000-\u001f\u007f]/g, "")
@@ -714,7 +716,7 @@ function limparNomeDeSala(bruto) {
     .slice(0, MAX_NOME_DE_SALA);
 }
 
-/** Código a partir de um texto: sem acento, só letras/números, até 8. */
+/** Code from a text: no accents, letters/numbers only, up to 8. */
 function codigoDeSala(bruto) {
   return String(bruto ?? "")
     .normalize("NFD")
@@ -725,8 +727,8 @@ function codigoDeSala(bruto) {
 }
 
 /**
- * As três salas de sempre existem em toda partida. Com banco, entram nele na
- * primeira vez; sem banco, ficam só em memória.
+ * The three usual rooms exist in every startup. With a database, they enter it on the
+ * first time; without a database, they stay in memory only.
  */
 function semearSalasPadrao({ persistir = true } = {}) {
   for (const padrao of defaultRooms) {
@@ -750,14 +752,14 @@ function semearSalasPadrao({ persistir = true } = {}) {
 }
 
 /**
- * Carrega as salas do banco. Precisa rodar antes do chat: a faxina de órfãos do
- * chat compara as mensagens com `salasExistentes()` e apagaria o histórico de
- * uma sala que ainda não voltou para a memória.
+ * Loads the rooms from the database. Must run before chat: the chat's orphan cleanup
+ * compares messages with `salasExistentes()` and would delete the history of
+ * a room that has not yet returned to memory.
  */
 async function iniciarSalas({ dados } = {}) {
   if (salasDb) return;
-  // Modo local (desktop) segue em memória, como sempre: não há contas para
-  // administrar salas depois, e persistir só criaria sala impossível de apagar.
+  // Local mode (desktop) stays in memory, as always: there are no accounts to
+  // manage rooms afterwards, and persisting would only create a room impossible to delete.
   if (!contas) {
     semearSalasPadrao({ persistir: false });
     return;
@@ -768,9 +770,9 @@ async function iniciarSalas({ dados } = {}) {
       dados: pastaDeDados(dados),
     });
     for (const sala of await salasDb.listar()) {
-      // Temporária só existe enquanto tem gente. Se sobrou no banco (queda do
-      // servidor com alguém dentro), na partida já está vazia: descarta — o
-      // chat dela é limpo pelo `limparOrfas` do chat, que roda em seguida.
+      // A temporary room exists only while people are in it. If one was left in the database (server
+      // crash with someone inside), at startup it is already empty: discard it — its
+      // chat is cleaned by the chat's `limparOrfas`, which runs next.
       if (sala.temporaria) {
         void salasDb
           .apagar(sala.code)
@@ -781,7 +783,7 @@ async function iniciarSalas({ dados } = {}) {
       }
       rooms.set(sala.code, {
         ...sala,
-        // Defensivo: o banco pode ter sido editado à mão.
+        // Defensive: the database may have been edited by hand.
         permissoes: limparPermissoesDeSala(sala.permissoes),
         members: new Map(),
       });
@@ -800,8 +802,8 @@ async function iniciarSalas({ dados } = {}) {
   }
 }
 
-// Todo campo que vem do cliente passa por aqui: um `message.code` numérico
-// derrubava o processo inteiro em `String.replace`.
+// Every field that comes from the client goes through here: a numeric `message.code`
+// used to crash the whole process in `String.replace`.
 function text(value, max = 64) {
   return String(value ?? "")
     .trim()
@@ -813,15 +815,15 @@ function send(socket, message) {
   try {
     socket.send(JSON.stringify(message));
   } catch (error) {
-    // O socket pode fechar entre a checagem e o envio. Sem este try, o erro
-    // sobe pelo temporizador do batimento e derruba o servidor inteiro — aí
-    // sim todo mundo cai de uma vez.
+    // The socket may close between the check and the send. Without this try, the error
+    // bubbles up through the heartbeat timer and takes down the whole server — then
+    // everyone really does drop at once.
     console.error("Envio falhou:", error.message);
   }
 }
 
-// A senha da sala nunca é guardada como texto: se alguém ler a memória ou um
-// despejo do processo, ainda assim não sai daqui uma senha utilizável.
+// The room password is never stored as plain text: if someone reads memory or a
+// process dump, a usable password still does not come out of here.
 function protegerSenha(senha) {
   const sal = randomBytes(16);
   return { sal, chave: scryptSync(senha, sal, 32) };
@@ -834,8 +836,8 @@ function senhaConfere(protecao, tentativa) {
 }
 
 function roomList(socket = null) {
-  // Só aparece a sala que a pessoa pode acessar: convidado vê o que @all deixa,
-  // e quem tem cargo vê também as salas liberadas para ele.
+  // Only rooms the person can access appear: a guest sees what @all allows,
+  // and someone with a role also sees the rooms released to them.
   return [...rooms.values()]
     .filter((room) => podeNaSalaDe(socket, "acessar", room.code))
     .map((room) => {
@@ -847,13 +849,13 @@ function roomList(socket = null) {
         icon,
         tipo: tipo === "texto" ? "texto" : "voz",
         count: members.size,
-        // Só o fato de ter senha é público; a senha em si nunca sai do servidor.
+        // Only the fact that there is a password is public; the password itself never leaves the server.
         protegida: Boolean(senha),
-        // O compositor do chat e o botão de permissões são desenhados com isto.
+        // The chat composer and the permissions button are drawn with this.
         podeConversar: podeNaSalaDe(socket, "conversar", code),
         gerenciar: podeGerenciarSala(socket, room),
-        // Quem está na sala, para a barra lateral — menos nas salas com senha:
-        // ali só a quantidade é pública, como sempre foi.
+        // Who is in the room, for the sidebar — except in password-protected rooms:
+        // there only the count is public, as it always was.
         participantes: senha
           ? []
           : [...members.values()].map(({ id, name, account, muted, screenSharing, deafened, contaId }) => ({
@@ -869,7 +871,7 @@ function roomList(socket = null) {
     });
 }
 
-// Remove de vez quem não voltou a tempo.
+// Permanently removes whoever did not come back in time.
 function encerrarSessao(token) {
   const sessao = sessoes.get(token);
   if (!sessao) return;
@@ -884,12 +886,12 @@ function encerrarSessao(token) {
 }
 
 function announceRooms() {
-  // Cada socket recebe a lista que ele pode ver — inclusive o `podeConversar`,
-  // que muda na hora quando alguém mexe nas permissões da sala.
+  // Each socket receives the list it can see — including `podeConversar`,
+  // which changes immediately when someone edits the room permissions.
   for (const client of sockets.values())
     send(client, { type: "rooms", rooms: roomList(client) });
-  // Quem entrou, saiu ou mudou de permissão também muda a lista de quem enxerga
-  // o canal. Sem painel aberto, isto não consulta nada.
+  // Who joined, left or had a permission change also changes the list of who can see
+  // the channel. With no panel open, this queries nothing.
   void anunciarPessoas();
 }
 
@@ -901,7 +903,7 @@ function leaveRoom(socket, { announce = true } = {}) {
   room.members.delete(socket.id);
   registro.info("sala", `${socket.name} saiu de ${room.code}`, { sala: room.code, id: socket.id });
   broadcast(room, { type: "peer-left", id: socket.id });
-  // Sala criada por usuário e agora vazia: some da lista em vez de acumular.
+  // A user-created room that is now empty: it disappears from the list instead of accumulating.
   removerSeVazia(room);
   if (announce) announceRooms();
 }
@@ -941,7 +943,7 @@ function createRoom(socket, mensagem = {}) {
         type: "error",
         message: "Esse código de sala já está em uso.",
       });
-    // O nome gerou um código ocupado: sorteia um livre em vez de recusar.
+    // The name generated a code that is already taken: draw a free one instead of refusing.
     code = randomBytes(3).toString("hex").toUpperCase();
     if (rooms.has(code))
       return send(socket, {
@@ -958,15 +960,15 @@ function createRoom(socket, mensagem = {}) {
     });
 
   const tipo = mensagem.kind === "texto" ? "texto" : "voz";
-  // Sala de texto é canal: ninguém "entra" nela, então não existe temporária.
-  // Fica até ser apagada — por isso convidado (que não pode apagar) não cria.
+  // A text room is a channel: nobody "joins" it, so there is no temporary room.
+  // It stays until deleted — which is why a guest (who cannot delete) cannot create one.
   if (tipo === "texto" && contas && !socket.conta?.id)
     return send(socket, {
       type: "error",
       message: "Entre com uma conta para criar uma sala de texto.",
     });
-  // Convidado (sem conta) e modo local não têm como administrar a sala de voz
-  // depois: ela nasce temporária para não virar sala que ninguém consegue apagar.
+  // A guest (no account) and local mode have no way to manage the voice room
+  // afterwards: it starts temporary so it does not become a room nobody can delete.
   const temporaria =
     tipo === "texto" ? false : Boolean(mensagem.temporary) || !contas || !socket.conta?.id;
   const sala = {
@@ -980,10 +982,10 @@ function createRoom(socket, mensagem = {}) {
           : "sala privada por convite") + (temporaria ? " · temporária" : ""),
     icon: tipo === "texto" ? "✎" : limpa ? "🔒" : "✦",
     tipo,
-    // No modo servidor o dono da sala é a conta; no local, o usuário em memória.
+    // In server mode the room owner is the account; in local mode, the in-memory user.
     owner: socket.conta?.id ?? socket.user?.id ?? null,
     senha: limpa ? protegerSenha(limpa) : null,
-    // Sala nasce aberta: exceções de @all, cargos e contas entram depois.
+    // A room starts open: @all exceptions, roles and accounts come later.
     permissoes: {},
     permanente: false,
     temporaria,
@@ -1009,12 +1011,12 @@ function createRoom(socket, mensagem = {}) {
     protegida: Boolean(limpa),
     temporaria,
   });
-  // Quem cria já fica com a sala à mão: na de voz, entra nela; na de texto,
-  // abre o canal (sem senha: quem criou já provou que sabe).
+  // The creator already has the room at hand: for voice, they join it; for text,
+  // they open the channel (without a password: the creator already proved they know it).
   if (tipo === "texto") {
-    // Bot com "todos os canais de texto" passa a ouvir a sala nova.
+    // A bot with "all text channels" starts listening to the new room.
     bots?.aoSalaCriada?.(code, "texto");
-    // Não há `joinRoom` para avisar todo mundo: a lista sai daqui.
+    // There is no `joinRoom` to notify everyone: the list goes out from here.
     announceRooms();
     return abrirSalaDeTexto(socket, { code }, { senhaConferida: true });
   }
@@ -1029,18 +1031,18 @@ function joinRoom(socket, code, senha) {
       type: "error",
       message: "Sala não encontrada. Confira o código.",
     });
-  // Sala de texto não é uma chamada: abre-se para ler e escrever, sem virar
-  // membro — e sem tirar a pessoa da sala de voz em que ela já está.
+  // A text room is not a call: it is opened for reading and writing, without becoming
+  // a member — and without taking the person out of the voice room they are already in.
   if (room.tipo === "texto")
     return send(socket, {
       type: "error",
       message: "Esta sala é só de texto: abra para ler e escrever.",
     });
-  // Bot não digita senha: a liberação é o token, então ele entra direto (o
-  // Dono ainda precisa digitar; o bot não tem como).
+  // A bot does not type a password: the token is the authorization, so it enters directly (the
+  // Owner still has to type it; the bot cannot).
   if (room.senha && !ehBot(socket) && !senhaConfere(room.senha, senha)) {
-    // Um tipo próprio, e não um erro genérico: é assim que o cliente sabe
-    // pedir a senha em vez de só mostrar um aviso.
+    // A dedicated type, not a generic error: this is how the client knows
+    // to ask for the password instead of just showing a warning.
     const errada = senha !== undefined && senha !== null && senha !== "";
     if (errada) registro.aviso("sala", `senha errada na sala ${room.code}: ${socket.name}`, { sala: room.code, ip: socket.ip });
     return send(socket, {
@@ -1049,8 +1051,8 @@ function joinRoom(socket, code, senha) {
       tentativaErrada: errada,
     });
   }
-  // Exceção de @all/cargo/conta pode fechar a sala — inclusive para convidado,
-  // que só é alcançado pela linha de @all.
+  // An @all/role/account exception can close the room — including for a guest,
+  // who is only reached by the @all line.
   if (!podeNaSalaDe(socket, "acessar", room.code)) {
     registro.aviso("sala", `acesso negado à sala ${room.code}: ${socket.name}`, {
       sala: room.code,
@@ -1064,16 +1066,16 @@ function joinRoom(socket, code, senha) {
   }
   leaveRoom(socket, { announce: false });
   socket.roomCode = normalizedCode;
-  // Entrou numa sala: o chat que ele lia de fora deixa de ser o alvo de
-  // escrita. O chat da sala nova é pedido pelo cliente logo depois.
+  // Joined a room: the chat they were reading from outside is no longer the writing
+  // target. The new room's chat is requested by the client right after.
   chat?.aoEntrar(socket);
   registro.info("sala", `${socket.name} entrou em ${normalizedCode}`, {
     sala: normalizedCode,
     id: socket.id,
     pessoas: room.members.size + 1,
   });
-  // Quem troca de sala com o microfone aberto continua aberto para os novos
-  // colegas; antes o servidor forçava `muted: true` e todos o viam mudo.
+  // Whoever switches rooms with the microphone open stays open to the new
+  // colleagues; previously the server forced `muted: true` and everyone saw them muted.
   const presence = socket.presence || {
     muted: true,
     screenSharing: false,
@@ -1149,15 +1151,15 @@ function updateMember(socket, values) {
   );
 }
 
-// ---- quem enxerga o canal --------------------------------------------------
+// ---- who can see the channel --------------------------------------------------
 
 /**
- * Todas as pessoas que podem ver este canal e se estão online agora.
+ * All the people who can see this channel and whether they are online now.
  *
- * No modo servidor são as contas (mesmas exceções de `acessar`, com o Dono e a
- * sala criada por alguém passando por cima) mais os visitantes conectados, que
- * só aparecem onde @all deixa. No modo local não há cargos: valem as contas em
- * memória e os visitantes. `online` é ter um socket aberto neste momento.
+ * In server mode these are the accounts (same `acessar` exceptions, with the Owner and the
+ * room created by someone taking precedence) plus connected guests, who
+ * only appear where @all allows. In local mode there are no roles: in-memory accounts
+ * and guests count. `online` means having a socket open right now.
  */
 async function pessoasDaSala(room) {
   const pessoas = [];
@@ -1173,8 +1175,8 @@ async function pessoasDaSala(room) {
     if (!repetida) pessoas.push(pessoa);
   };
 
-  // Bots que enxergam este canal (painel: `canaisTexto`/`canaisVoz`), online
-  // quando o gateway deles está conectado. Não passam por cargo nem por conta.
+  // Bots that can see this channel (panel: `canaisTexto`/`canaisVoz`), online
+  // when their gateway is connected. They do not go through role or account checks.
   for (const bot of (await bots?.botsAtivos()) ?? []) {
     const enxerga =
       Boolean(canalDoBot(bot, room.code)) || podeEntrarNaVoz(bot, room.code);
@@ -1203,8 +1205,8 @@ async function pessoasDaSala(room) {
       anotar({
         contaId: user.id,
         usuario: user.username,
-        // No modo local o nick vive no cadastro em memória; o login continua
-        // sendo `username`.
+        // In local mode the nick lives in the in-memory registration; the login remains
+        // `username`.
         exibicao: user.exibicao ?? user.username,
         online: online.has(user.id),
       });
@@ -1214,8 +1216,8 @@ async function pessoasDaSala(room) {
     }
   }
 
-  // Quem está online primeiro: a lista serve para ver com quem dá para falar.
-  // A ordem é pelo nome que aparece, que é o que a tela mostra.
+  // Online people first: the list is for seeing who you can talk to.
+  // The order is by the visible name, which is what the screen shows.
   const nomeVisivel = (pessoa) => pessoa.exibicao ?? pessoa.usuario;
   return pessoas.sort(
     (a, b) =>
@@ -1225,9 +1227,9 @@ async function pessoasDaSala(room) {
 }
 
 /**
- * Responde quem enxerga a sala. Só quem enxerga pode perguntar — e o pedido
- * também assina as próximas mudanças (entrou, saiu, ficou offline), que chegam
- * pelo mesmo `sala:pessoas` sem o cliente precisar perguntar de novo.
+ * Answers who can see the room. Only those who can see it may ask — and the request
+ * also subscribes to the next changes (joined, left, went offline), which arrive
+ * through the same `sala:pessoas` without the client needing to ask again.
  */
 async function enviarPessoas(socket, mensagem) {
   const code = text(mensagem.code, 8).toUpperCase();
@@ -1259,8 +1261,8 @@ async function enviarPessoas(socket, mensagem) {
 }
 
 /**
- * Reenvia a lista para quem está com ela aberta. Sem ninguém olhando, não
- * consulta nada: presença e entradas em sala não custam banco à toa.
+ * Resends the list to whoever has it open. With nobody watching, it queries
+ * nothing: presence and room joins do not cost database calls for nothing.
  */
 async function anunciarPessoas(codigo = null) {
   const porSala = new Map();
@@ -1286,12 +1288,12 @@ async function anunciarPessoas(codigo = null) {
   }
 }
 
-// ---- identidade das contas em memória --------------------------------------
+// ---- in-memory account identity --------------------------------------
 
 /**
- * No modo local não há JWT nem cargos: a conta é um objeto em `users`. Ainda
- * assim ela responde no mesmo formato do perfil do modo servidor — a aba Conta
- * é uma só, e o nick precisa significar a mesma coisa nos dois modos.
+ * In local mode there is no JWT or roles: the account is an object in `users`. Even so,
+ * it responds in the same profile format as server mode — the Account tab
+ * is a single one, and the nick must mean the same thing in both modes.
  */
 const nomeVisivelDaContaLocal = (user) => user?.exibicao || user?.username || "";
 
@@ -1322,9 +1324,9 @@ function perfilLocal(user) {
 }
 
 /**
- * O nick mudou: todo socket desta conta passa a assinar com o nome novo. Sala,
- * vaga de retomada e lista de quem enxerga guardam nomes, então são corrigidos
- * aqui — o mesmo trabalho que `aoTrocarNome` faz no modo servidor.
+ * The nick changed: every socket of this account starts signing with the new name. Room,
+ * resume seat and list of who can see store names, so they are fixed
+ * here — the same work `aoTrocarNome` does in server mode.
  */
 function aplicarNomeLocal(user) {
   const nome = nomeVisivelDaContaLocal(user);
@@ -1348,13 +1350,13 @@ function aplicarNomeLocal(user) {
   void anunciarPessoas();
 }
 
-/** Erro da aba Conta no modo local, no mesmo formato do modo servidor. */
+/** Account tab error in local mode, in the same format as server mode. */
 const erroDeIdentidade = (socket, origem, message, codigo = "validacao") =>
   send(socket, { type: "conta:erro", message, codigo, origem });
 
-// ---- menções ---------------------------------------------------------------
+// ---- mentions ---------------------------------------------------------------
 
-/** Mesma regra do cliente: `@nome` como palavra inteira, sem diferenciar caixa. */
+/** Same rule as the client: `@nome` as a whole word, case-insensitive. */
 function mencionaNoTexto(texto, nome) {
   if (!texto || !nome) return false;
   const alvo = String(nome).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -1362,20 +1364,20 @@ function mencionaNoTexto(texto, nome) {
 }
 
 /**
- * Avisa quem foi mencionado — **onde a pessoa estiver**. O aviso de mensagem
- * normal só vale para a sala em que se está (ou para o chat aberto); a menção
- * atravessa isso: outra chamada, nenhuma sala, só o app aberto. O que ela
- * precisa é estar conectada e **enxergar** o canal onde a mensagem foi escrita
- * — avisar quem não pode ler a sala seria avisar de algo que a pessoa não abre.
+ * Notifies whoever was mentioned — **wherever the person is**. The normal message
+ * notification only applies to the room you are in (or the open chat); a mention
+ * crosses that: another call, no room, just the app open. What it
+ * requires is being connected and **seeing** the channel where the message was written
+ * — notifying someone who cannot read the room would mean notifying about something the person cannot open.
  *
- * O casamento é pelo `@login` (o que o autocompletar insere) e também pelo nome
- * de exibição, para quem escreve o nome à mão.
+ * Matching is by `@login` (what autocomplete inserts) and also by the display
+ * name, for those who type the name by hand.
  */
 async function avisarMencoes({ id, sala: codigo, texto, autor, autorConta }) {
   const room = rooms.get(codigo);
   if (!room) return;
   for (const cliente of sockets.values()) {
-    // Modo servidor tem perfil; no local a conta é o registro em memória.
+    // Server mode has a profile; in local mode the account is the in-memory record.
     const conta = cliente.conta ?? null;
     const local = contas ? null : cliente.user ?? null;
     const contaId = conta?.id ?? local?.id ?? null;
@@ -1399,12 +1401,12 @@ async function avisarMencoes({ id, sala: codigo, texto, autor, autorConta }) {
   }
 }
 
-// ---- grupos da barra lateral -----------------------------------------------
+// ---- sidebar groups -----------------------------------------------
 
 /**
- * Quem organiza os grupos: Dono e Administrador. No modo local não há cargos —
- * vale a conta criada no app (registrar/entrar), não o visitante. Convidado
- * nunca mexe no layout do servidor.
+ * Who organizes the groups: Owner and Administrator. In local mode there are no roles —
+ * the account created in the app (register/login) counts, not the guest. A guest
+ * never edits the server layout.
  */
 function podeEditarGrupos(socket) {
   if (!socket?.name) return false;
@@ -1417,8 +1419,8 @@ function podeEditarGrupos(socket) {
 function enviarGrupos(socket) {
   if (!socket?.name) return;
   const podeEditar = podeEditarGrupos(socket);
-  // As exceções de cada grupo só interessam a quem organiza — o resto do
-  // servidor não precisa saber quem foi barrado de onde.
+  // Each group's exceptions only matter to whoever organizes them — the rest of the
+  // server does not need to know who was blocked from where.
   const layout =
     gruposDasSalas && !podeEditar
       ? {
@@ -1429,14 +1431,14 @@ function enviarGrupos(socket) {
   send(socket, { type: "sala:grupos", layout, podeEditar });
 }
 
-/** Layout novo para todo mundo — cada um com o seu `podeEditar`. */
+/** New layout for everyone — each with their own `podeEditar`. */
 function anunciarGrupos() {
   for (const cliente of sockets.values()) enviarGrupos(cliente);
 }
 
 /**
- * Grava o layout (só Dono/Administrador). O cliente manda o layout inteiro,
- * porque é ele que tem a lista na mão; o servidor limpa, guarda e distribui.
+ * Saves the layout (Owner/Administrator only). The client sends the whole layout,
+ * because it is the one holding the list; the server cleans, stores and distributes it.
  */
 function definirGrupos(socket, mensagem) {
   if (!podeEditarGrupos(socket))
@@ -1444,8 +1446,8 @@ function definirGrupos(socket, mensagem) {
       type: "sala:erro",
       message: "Só o Dono ou um Administrador organiza os grupos de salas.",
     });
-  // As permissões de cada grupo vêm junto; se algum cliente antigo não mandar,
-  // as que já estavam guardadas continuam valendo.
+  // Each group's permissions come along; if an older client does not send them,
+  // the ones already stored remain valid.
   gruposDasSalas = limparLayout(mensagem.layout, gruposDasSalas?.grupos);
   salvarLayoutNoBanco();
   registro.info("sala", `${socket.name} organizou os grupos de salas`);
@@ -1461,7 +1463,7 @@ function salvarLayoutNoBanco() {
     );
 }
 
-// ---- permissões de grupo ---------------------------------------------------
+// ---- group permissions ---------------------------------------------------
 
 function acharGrupo(grupoId) {
   const id = text(grupoId, 32);
@@ -1469,15 +1471,15 @@ function acharGrupo(grupoId) {
   return gruposDasSalas?.grupos.find((grupo) => grupo.id === id) ?? null;
 }
 
-/** Grupo com (ou sem) exceções — sem nenhuma, a chave nem aparece. */
+/** Group with (or without) exceptions — with none, the key does not even appear. */
 function comPermissoes(grupo, permissoes) {
   const { permissoes: anteriores, ...resto } = grupo;
   return Object.keys(permissoes).length > 0 ? { ...resto, permissoes } : resto;
 }
 
 /**
- * As exceções do grupo e quem pode ser alvo (cargos e contas). Grupo é coisa de
- * Dono/Administrador: a leitura usa a mesma checagem da escrita.
+ * The group's exceptions and who can be a target (roles and accounts). Groups are an
+ * Owner/Administrator matter: reading uses the same check as writing.
  */
 async function enviarPermissoesDoGrupo(socket, mensagem) {
   if (!podeEditarGrupos(socket))
@@ -1512,9 +1514,9 @@ async function enviarPermissoesDoGrupo(socket, mensagem) {
 }
 
 /**
- * Define (permitir/negar) ou remove (null = herdar) uma exceção do grupo. As
- * salas que herdam mudam de acesso na hora: a lista é recalculada e quem
- * perdeu o acesso sai.
+ * Sets (allow/deny) or removes (null = inherit) a group exception. Rooms that
+ * inherit change access immediately: the list is recalculated and whoever
+ * lost access leaves.
  */
 function definirPermissaoDoGrupo(socket, mensagem) {
   if (!podeEditarGrupos(socket))
@@ -1561,8 +1563,8 @@ function definirPermissaoDoGrupo(socket, mensagem) {
 }
 
 /**
- * Opção à parte, por sala: herdar (ou não) as exceções do grupo em que ela
- * está. Reversível — desligar volta a valer só o que está na própria sala.
+ * A separate option, per room: inherit (or not) the exceptions of the group it
+ * is in. Reversible — turning it off means only what is in the room itself applies.
  */
 function definirHerancaDaSala(socket, mensagem) {
   const room = rooms.get(text(mensagem.code, 8).toUpperCase());
@@ -1606,9 +1608,9 @@ function definirHerancaDaSala(socket, mensagem) {
 }
 
 /**
- * Depois de mexer em permissão (da sala ou do grupo), quem está dentro sem
- * poder mais ver sai: continuar ouvindo a sala seria a regra valendo só no
- * desenho.
+ * After changing a permission (room or group), whoever is inside without
+ * being able to see it anymore leaves: continuing to hear the room would mean the rule only applies
+ * on paper.
  */
 function expulsarQuemPerdeuAcesso(codigo = null) {
   for (const cliente of sockets.values()) {
@@ -1624,11 +1626,11 @@ function expulsarQuemPerdeuAcesso(codigo = null) {
   }
 }
 
-// ---- permissões por sala ---------------------------------------------------
+// ---- room permissions ---------------------------------------------------
 
 /**
- * Devolve o mapa de exceções da sala mais quem pode ser alvo (cargos e contas).
- * Só responde a quem gerencia a sala: é a mesma checagem da escrita.
+ * Returns the room's exception map plus who can be a target (roles and accounts).
+ * Only answers those who manage the room: it is the same check as writing.
  */
 async function enviarPermissoesDaSala(socket, code) {
   const room = rooms.get(text(code, 8).toUpperCase());
@@ -1650,7 +1652,7 @@ async function enviarPermissoesDaSala(socket, code) {
       type: "sala:permissoes",
       code: room.code,
       permanente: Boolean(room.permanente),
-      // As próprias exceções — a herança é uma camada por cima, não uma cópia.
+      // The room's own exceptions — inheritance is a layer on top, not a copy.
       permissoes: room.permissoes ?? {},
       herdaGrupo: Boolean(room.herdaGrupo),
       grupo: grupo ? { id: grupo.id, nome: grupo.nome, permissoes: grupo.permissoes ?? {} } : null,
@@ -1669,9 +1671,9 @@ async function enviarPermissoesDaSala(socket, code) {
 }
 
 /**
- * Define (permitir/negar) ou remove (null = herdar) uma exceção. Depois de
- * mudar, quem perdeu o acesso sai da sala: continuar ouvindo uma sala que não
- * pode mais ver seria a permissão valendo só no desenho.
+ * Sets (allow/deny) or removes (null = inherit) an exception. After
+ * changing it, whoever lost access leaves the room: continuing to hear a room they can no
+ * longer see would mean the permission only applies on paper.
  */
 function definirPermissaoDaSala(socket, mensagem) {
   const room = rooms.get(text(mensagem.code, 8).toUpperCase());
@@ -1719,18 +1721,18 @@ function definirPermissaoDaSala(socket, mensagem) {
     { sala: room.code },
   );
 
-  // Uma saída só para o caso: gente e bots. Antes havia uma cópia deste laço
-  // aqui, e ela não conhecia o socket virtual do bot.
+  // A single exit for the case: people and bots. There used to be a copy of this loop
+  // here, and it did not know about the bot's virtual socket.
   expulsarQuemPerdeuAcesso(room.code);
 
-  // A lista leva `podeConversar` e a sala recalculada para todo mundo.
+  // The list carries `podeConversar` and the recalculated room for everyone.
   announceRooms();
   void enviarPermissoesDaSala(socket, room.code);
 }
 
 /**
- * Abre uma sala de texto para leitura e escrita, sem entrar na chamada. Não
- * vira membro: quem já está numa sala de voz continua nela.
+ * Opens a text room for reading and writing, without joining the call. Does not
+ * become a member: whoever is already in a voice room stays in it.
  */
 async function abrirSalaDeTexto(socket, mensagem, { senhaConferida = false } = {}) {
   const room = rooms.get(text(mensagem.code, 8).toUpperCase());
@@ -1799,8 +1801,8 @@ async function abrirSalaDeTexto(socket, mensagem, { senhaConferida = false } = {
 }
 
 /**
- * Apaga a sala de vez (memória, banco e chat). Só quem gerencia, e nunca as
- * três padrão. Quem estava dentro recebe `sala-apagada` e sai.
+ * Deletes the room for good (memory, database and chat). Only those who manage it, and never the
+ * three default ones. Whoever was inside receives `sala-apagada` and leaves.
  */
 function apagarSala(socket, mensagem) {
   const room = rooms.get(text(mensagem.code, 8).toUpperCase());
@@ -1829,8 +1831,8 @@ function apagarSala(socket, mensagem) {
     leaveRoom(cliente, { announce: false });
   }
 
-  // Quem apaga uma sala de texto não está dentro dela (é canal): o aviso de
-  // confirmação vai direto para quem pediu.
+  // Whoever deletes a text room is not inside it (it is a channel): the confirmation
+  // notice goes straight to the requester.
   if (socket.roomCode !== room.code)
     send(socket, { type: "sala-apagada", code: room.code, message: "Esta sala foi apagada." });
 
@@ -1839,9 +1841,9 @@ function apagarSala(socket, mensagem) {
   announceRooms();
 }
 
-// client/dist é a build do front-end: tudo lá dentro é público por
-// construção. O que não pode vazar (server.js, .env, package.json) mora fora
-// dela, então basta impedir a saída do diretório e servir só tipos conhecidos.
+// client/dist is the front-end build: everything inside is public by
+// construction. What must not leak (server.js, .env, package.json) lives outside
+// it, so it is enough to prevent leaving the directory and serve only known types.
 const mimeTypes = {
   ".woff2": "font/woff2",
   ".mp3": "audio/mpeg",
@@ -1857,18 +1859,18 @@ const mimeTypes = {
   ".ico": "image/x-icon",
 };
 
-// O cliente é uma página só: qualquer rota sem extensão devolve o index para
-// que o app resolva a navegação (um link de convite, por exemplo).
+// The client is a single page: any route without an extension returns index so
+// the app can handle navigation (an invite link, for example).
 function caminhoDoArquivo(requestPath) {
   if (requestPath === "/" || !extname(requestPath)) return "index.html";
   try {
     return decodeURIComponent(requestPath).slice(1);
   } catch {
-    return null; // percentual malformado: não é caminho que exista aqui
+    return null; // malformed percent-encoding: not a path that exists here
   }
 }
 
-/** Quem está do outro lado: atrás do Cloudflare/proxy vale o cabeçalho dele. */
+/** Who is on the other side: behind Cloudflare/proxy its header wins. */
 function ipDoPedido(pedido) {
   return (
     pedido.headers["cf-connecting-ip"] ||
@@ -1879,7 +1881,7 @@ function ipDoPedido(pedido) {
 }
 
 const requestHandler = async (request, response) => {
-  // Matriz de rotas: /api desconhecida é 404 JSON, nunca o index do SPA.
+  // Route matrix: unknown /api is a JSON 404, never the SPA index.
   const urlDoPedido = new URL(
     request.url,
     `http://${request.headers.host || "localhost"}`,
@@ -1919,7 +1921,7 @@ const requestHandler = async (request, response) => {
   }
   const requestPath = new URL(request.url, `http://${request.headers.host}`)
     .pathname;
-  // Config de runtime: o cliente lê o idioma padrão da instância sem rebuild.
+  // Runtime config: the client reads the instance's default language without a rebuild.
   if (requestPath === "/config.js") {
     response.writeHead(200, {
       "Content-Type": "application/javascript; charset=utf-8",
@@ -1965,7 +1967,7 @@ const requestHandler = async (request, response) => {
   if (!tipo) return response.writeHead(404).end("Not found");
   try {
     const data = await readFile(filePath);
-    // charset só faz sentido em texto; em fonte binária é ruído.
+    // charset only makes sense in text; in a binary font it is noise.
     response.writeHead(200, {
       "Content-Type":
         tipo.startsWith("text/") || tipo.endsWith("javascript")
@@ -1978,7 +1980,7 @@ const requestHandler = async (request, response) => {
   }
 };
 
-/** Encerra a conexão dizendo por quê, para o cliente poder mostrar o motivo. */
+/** Closes the connection saying why, so the client can show the reason. */
 function recusar(socket, motivo) {
   send(socket, {
     type: "incompativel",
@@ -1990,7 +1992,7 @@ function recusar(socket, motivo) {
     try {
       socket.close(4001, "incompativel");
     } catch {
-      /* já fechou */
+      /* already closed */
     }
   }, 50);
 }
@@ -2000,9 +2002,9 @@ function handleConnection(socket, pedido) {
   socket.ip = pedido ? ipDoPedido(pedido) : "?";
   registro.info("conexao", "conexão aberta", { id: socket.id, ip: socket.ip });
   socket.ultimoSinal = Date.now();
-  // O pong do protocolo é automático em qualquer navegador, inclusive em
-  // clientes de versões antigas. Exigir resposta no nível do aplicativo
-  // desconectaria justamente quem ainda não tem o código novo.
+  // The protocol pong is automatic in any browser, including
+  // clients from older versions. Requiring an application-level response
+  // would disconnect exactly those who do not yet have the new code.
   socket.on("pong", () => {
     socket.ultimoSinal = Date.now();
   });
@@ -2011,8 +2013,8 @@ function handleConnection(socket, pedido) {
   socket.on("error", (error) =>
     console.error("Socket com erro:", error.message),
   );
-  // Primeira mensagem, sempre: é ela que prova que do outro lado tem um
-  // servidor Vértice, e não um site qualquer que respondeu à conexão.
+  // First message, always: it proves that the other side is a
+  // Vértice server, and not some random site that answered the connection.
   send(socket, {
     type: "vertice",
     protocolo: PROTOCOLO,
@@ -2027,7 +2029,7 @@ function handleConnection(socket, pedido) {
     } catch {
       return send(socket, { type: "error", message: "Mensagem inválida." });
     }
-    // Uma mensagem malformada não pode derrubar o servidor inteiro.
+    // A malformed message must not take down the whole server.
     try {
       if (!socket.apresentado) {
         if (message.type !== "cliente")
@@ -2047,14 +2049,14 @@ function handleConnection(socket, pedido) {
           versao: message.versao,
           protocolo: message.protocolo,
         });
-        // Só depois do aperto de mão o cliente ganha identidade e a lista de
-        // salas: antes disso não há com quem conversar.
+        // Only after the handshake does the client get an identity and the room
+        // list: before that there is no one to talk to.
         socket.token = randomUUID();
         send(socket, { type: "session", id: socket.id, token: socket.token });
         send(socket, { type: "ice-config", servers: await getIceServers() });
         send(socket, { type: "rooms", rooms: roomList(socket) });
-        // O cliente precisa saber como entrar: modo local (contas em memória,
-        // sem cargos), modo servidor (JWT, Google, convidado) e os limites.
+        // The client needs to know how to log in: local mode (in-memory accounts,
+        // no roles), server mode (JWT, Google, guest) and the limits.
         send(socket, {
           type: "auth-config",
           ...(contas?.capacidades ?? {
@@ -2070,12 +2072,12 @@ function handleConnection(socket, pedido) {
         });
         return;
       }
-      // Cobertura de rotas: toda mensagem conhecida tem política; o que não
-      // estiver na matriz é recusado antes de chegar em qualquer módulo.
+      // Route coverage: every known message has a policy; anything not
+      // in the matrix is refused before reaching any module.
       const decisao = autorizarMensagem(socket, message, { contas });
       if (decisao.negado) {
-        // Cargos e membros têm um erro próprio: a tela de gerenciamento mostra
-        // o motivo no painel, não como aviso solto.
+        // Roles and members have their own error: the management screen shows
+        // the reason in the panel, not as a loose warning.
         if (
           String(message.type).startsWith("cargo:") ||
           String(message.type).startsWith("membro:")
@@ -2102,10 +2104,10 @@ function handleConnection(socket, pedido) {
     sockets.delete(socket.id);
     chat?.aoDesconectar(socket);
     contas?.aoDesconectar(socket);
-    // Offline também é mudança de lista — inclusive para quem só estava
-    // lendo um canal e não tem sala de voz.
+    // Offline is also a list change — including for someone who was only
+    // reading a channel and has no voice room.
     void anunciarPessoas();
-    // Guarda a vaga: quem cair e voltar em seguida retoma a mesma identidade.
+    // Holds the seat: whoever drops and comes back right away resumes the same identity.
     if (socket.name && socket.roomCode) {
       const token = socket.token;
       const sessao = {
@@ -2117,7 +2119,7 @@ function handleConnection(socket, pedido) {
         roomCode: socket.roomCode,
         sid: socket.sid ?? null,
         conta: socket.conta ?? null,
-        // A lista de quem enxerga o canal continua aberta depois da queda.
+        // The list of who can see the channel stays open after the drop.
         pessoasDe: socket.pessoasDe ?? null,
         expira: Date.now() + tempoDeRetomada,
       };
@@ -2131,13 +2133,13 @@ function handleConnection(socket, pedido) {
 
 async function handleClientMessage(socket, message) {
   {
-    // Resposta ao batimento: não exige identidade nem faz mais nada.
+    // Response to the heartbeat: requires no identity and does nothing else.
     if (message.type === "pong") return;
-    // Eco para o medidor de latência: devolve o carimbo do cliente sem tocar
-    // nele. Quem mede é o cliente, porque só ele sabe quando mandou — relógios
-    // de máquinas diferentes não são comparáveis. Fica antes da exigência de
-    // nome: a medição começa no aperto de mão, e o erro virava o aviso "Entre
-    // com um nome" em toda abertura do app.
+    // Echo for the latency meter: returns the client's timestamp without touching
+    // it. The client is the one measuring, because only it knows when it sent — clocks
+    // from different machines are not comparable. This comes before the name
+    // requirement: measurement starts at the handshake, and the error became the "Enter
+    // a name" notice on every app launch.
     if (message.type === "eco")
       return send(socket, { type: "eco", t: message.t });
 
@@ -2149,15 +2151,15 @@ async function handleClientMessage(socket, message) {
 
       clearTimeout(sessao.relogio);
       sessoes.delete(sessao.token);
-      // Reassume a identidade antiga: para os outros, nada aconteceu.
+      // Resumes the old identity: for others, nothing happened.
       sockets.delete(socket.id);
       socket.id = sessao.id;
       socket.name = sessao.name;
       socket.user = sessao.user;
       socket.presence = sessao.presence;
       socket.roomCode = sessao.roomCode;
-      // A sessão da conta continua a mesma: o JWT das rotas HTTP volta a
-      // apontar para este socket.
+      // The account session remains the same: the JWT for HTTP routes points
+      // to this socket again.
       socket.sid = sessao.sid ?? null;
       socket.conta = sessao.conta ?? null;
       socket.pessoasDe = sessao.pessoasDe ?? null;
@@ -2185,7 +2187,7 @@ async function handleClientMessage(socket, message) {
         peers: roomSnapshot(room, socket),
       });
       send(socket, { type: "rooms", rooms: roomList(socket) });
-      // Voltou: a conta está online de novo para quem está vendo a lista.
+      // Back: the account is online again for those viewing the list.
       void anunciarPessoas();
       enviarGrupos(socket);
       return;
@@ -2220,8 +2222,8 @@ async function handleClientMessage(socket, message) {
           id: randomUUID(),
           username,
           password,
-          // Conta em memória também tem nick e prazo: o modo local é o app
-          // desktop, e a aba Conta precisa se comportar igual nos dois modos.
+          // An in-memory account also has a nick and a deadline: local mode is the desktop
+          // app, and the Account tab must behave the same in both modes.
           exibicao: null,
           usuarioTrocadoEm: null,
           criadaEm: Date.now(),
@@ -2254,15 +2256,15 @@ async function handleClientMessage(socket, message) {
       enviarGrupos(socket);
       return;
     }
-    // Daqui para baixo tudo exige identidade: sem isso entravam membros
-    // anônimos, que os outros viam como "undefined".
+    // From here down everything requires identity: without it, anonymous members
+    // entered, whom others saw as "undefined".
     if (!socket.name)
       return send(socket, {
         type: "error",
         message: "Entre com um nome antes de usar as salas.",
       });
-    // Sair: sem isso o socket continuava com o nome antigo mesmo depois de o
-    // cliente limpar a sessão, e a pessoa seguia aparecendo na lista.
+    // Logout: without this the socket kept the old name even after the
+    // client cleared the session, and the person kept appearing in the list.
     if (message.type === "logout") {
       leaveRoom(socket);
       socket.name = null;
@@ -2272,8 +2274,8 @@ async function handleClientMessage(socket, message) {
       void anunciarPessoas();
       return;
     }
-    // Identidade da conta em memória. No modo servidor quem responde a estas
-    // duas é o módulo de contas, antes de a mensagem chegar aqui.
+    // In-memory account identity. In server mode the accounts module answers these
+    // two before the message reaches here.
     if (
       message.type === "conta:exibicao" ||
       message.type === "conta:usuario"

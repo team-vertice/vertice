@@ -1,14 +1,14 @@
-// Proteção contra retorno de áudio.
+// Audio feedback protection.
 //
-// Quando a captura do sistema ainda inclui o que o próprio app toca (Windows
-// anterior ao process-loopback e Linux sem pw-link), mix-minus subtrai nosso
-// sinal. O portão é reserva só para o fallback Linux; Windows nunca abaixa o
+// When the system capture still includes what the app itself plays (Windows
+// prior to process-loopback and Linux without pw-link), mix-minus subtracts our
+// signal. The gate is reserved only for the Linux fallback; Windows never lowers the
 // mix inteiro.
 //
-// O medidor escuta a SAÍDA do app — exatamente o sinal que vaza para o
-// loopback. Medir cada participante em separado não funciona: uma segunda fonte
-// Web Audio para a mesma track remota devolve silêncio no Chromium, e o portão
-// ficava aberto para sempre.
+// The meter listens to the app's OUTPUT — exactly the signal that leaks to the
+// loopback. Measuring each participant separately doesn't work: a second source
+// Web Audio for the same remote track returns silence in Chromium, and the gate
+// it stayed open forever.
 import { AUDIO } from "@/config";
 import { estimarCaminhoDoEco } from "./estimadorDoEco";
 import { obterContexto, obterMaster } from "./grafo";
@@ -22,8 +22,10 @@ export interface RelatorioDoCancelador {
 
 interface Estado {
   no: AudioWorkletNode | null;
-  /** Onde o master entra na proteção: é dele que ele precisa ser desligado,
-   *  senão o worklet de uma transmissão encerrada segue ouvindo o app. */
+  /**
+ * Where the master comes into protection: it is from it that it needs to be turned off,
+ *  Otherwise, the worklet of a finished transmission continues listening to the app.
+ */
   entradaDaReferencia: GainNode | null;
   juntador: ChannelMergerNode | null;
   ganho: GainNode | null;
@@ -56,7 +58,9 @@ export const cancelamentoAtivo = (): boolean => estado.ativo;
 export const ganhoDoPortao = (): number | null =>
   estado.ganho?.gain.value ?? null;
 
-/** Tenta o mix-minus; devolve null se não der, para o portão assumir sozinho. */
+/**
+ * Try the mix-minus; returns null if it doesn't, so the gate can take over on its own.
+ */
 export async function iniciarCancelamento(
   capturado: MediaStream,
 ): Promise<MediaStream | null> {
@@ -79,16 +83,16 @@ export async function iniciarCancelamento(
     });
     const destino = contexto.createMediaStreamDestination();
 
-    // Canais 0 e 1: o que foi capturado. Canais 2 e 3: o que estamos tocando.
-    // Duas entradas separadas não chegavam a entregar a referência.
+    // Channels 0 and 1: what was captured. Channels 2 and 3: what we're playing.
+    // Two separate entries were not enough to deliver the reference.
     const juntador = contexto.createChannelMerger(4);
     const separaCaptura = contexto.createChannelSplitter(2);
     const separaReferencia = contexto.createChannelSplitter(2);
-    // O master sai mono quando só há vozes mono tocando, e o splitter (sempre
-    // "discrete", não aceita outra coisa) não espalha o mono: o canal direito
-    // vinha em silêncio. A referência chegava pela metade — ganho estimado em
-    // dobro — e a subtração tirava o dobro do eco à esquerda e nada à
-    // direita. Um nó estéreo antes de cada splitter faz o mono virar L=R.
+    // The master outputs mono when there are only mono voices playing, and the splitter (always
+    // "discrete", does not accept anything else) does not spread mono: the right channel
+    // came in silence. The reference was half as much — an estimated gain of
+    // double — and the subtraction took away twice as much of the echo on the left and nothing on the left.
+    // right. A stereo node before each splitter makes the mono become L=R.
     const emEstereo = () =>
       new GainNode(contexto, {
         channelCount: 2,
@@ -110,8 +114,8 @@ export async function iniciarCancelamento(
     no.connect(destino);
 
     no.port.onmessage = ({ data }) => {
-      // O worklet pede a busca do caminho do eco (FFTs grandes demais para a
-      // thread de áudio) e recebe a resposta pela mesma porta.
+      // The worklet asks to search for the echo path (FFTs too large for the
+      // audio thread) and receives the response through the same port.
       if (data?.tipo === "amostras") {
         const caminho = estimarCaminhoDoEco(
           data.capturado,
@@ -137,7 +141,9 @@ export async function iniciarCancelamento(
   }
 }
 
-/** Portão: última linha de defesa, sobre o sinal que sai para os outros. */
+/**
+ * Gate: last line of defense, over the signal that goes out to others.
+ */
 export function iniciarPortao(fluxo: MediaStream): MediaStream {
   const contexto = obterContexto();
   const master = obterMaster();
@@ -178,13 +184,13 @@ function atualizarPortao(): void {
   const segurando = performance.now() - estado.ultimoSom < AUDIO.esperaDoPortao;
   const agindo = emitindo || segurando;
 
-  // Só a redução MEDIDA dispensa o portão.
+  // Only reduction MEDIDA eliminates the gate.
   //
-  // "confiavel" diz apenas que o estimador aceitou um ganho várias vezes
-  // seguidas — não que tenha subtraído alguma coisa. Confiar nele deixou o
-  // portão aberto com reducao_dB = 0, ou seja, sem cancelamento nenhum, e o
-  // retorno voltou. Quem prova que o próprio som saiu do sinal é a energia que
-  // entrou contra a que saiu.
+  // "reliable" just says that the estimator accepted a gain multiple times
+  // in a row — not that I took anything away. Trusting him left the
+  // gate open with reducao_dB = 0, that is, without any cancellation, and the
+  // return came back. What proves that the sound itself came out of the signal is the energy that
+  // entered against the one that left.
   const cancelandoBem =
     estado.ativo &&
     Boolean(estado.relatorio?.confiavel) &&
@@ -193,8 +199,8 @@ function atualizarPortao(): void {
   estado.ganho.gain.setTargetAtTime(
     alvo,
     contexto.currentTime,
-    // Fecha depressa (o eco não espera) e reabre devagar, para a volta do som
-    // não soar como um solavanco.
+    // It closes quickly (the echo doesn't wait) and reopens slowly, for the sound to return
+    // not sound like a bump.
     alvo === 0 ? 0.01 : 0.2,
   );
 }
@@ -207,14 +213,18 @@ export function encerrarProtecao(): void {
     try {
       master.disconnect(estado.analisador);
     } catch {
-      /* já desconectado */
+      /*
+ * already disconnected
+ */
     }
   }
   if (estado.entradaDaReferencia && master) {
     try {
       master.disconnect(estado.entradaDaReferencia);
     } catch {
-      /* já desconectado */
+      /*
+ * already disconnected
+ */
     }
   }
   estado.juntador?.disconnect();

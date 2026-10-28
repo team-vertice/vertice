@@ -1,5 +1,5 @@
-// Limites de envio da transmissão. Sem eles o navegador insiste em mandar mais
-// do que a rede aguenta e a imagem trava.
+// Broadcast sending limits. Without them, the browser insists on sending more
+// than the network can handle and the image freezes.
 import { VIDEO } from "@/config";
 import type { Qualidade } from "@/types/domain";
 
@@ -39,9 +39,9 @@ async function ajustar(
 }
 
 /**
- * Aplica os limites por conexão. Precisa ser refeito a cada participante novo,
- * e de novo quando a conexão fica pronta: antes disso o navegador às vezes
- * recusa o setParameters.
+ * Enforces limits per connection. It needs to be redone for each new participant,
+ * and again when the connection is ready: before that the browser sometimes
+ * refuses setParameters.
  */
 export async function aplicarQualidadeDeEnvio(
   conexao: RTCPeerConnection,

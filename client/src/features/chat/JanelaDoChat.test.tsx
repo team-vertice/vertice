@@ -12,7 +12,9 @@ vi.mock("@/lib/chat/cliente", () => ({
   urlDoArquivo: (url: string) => url,
 }));
 
-/** Uma janela-filha de mentira: documento próprio, ouvintes e close(). */
+/**
+ * A false child window: own document, listeners and close().
+ */
 function janelaFalsa() {
   const documento = document.implementation.createHTMLDocument("filha");
   const ouvintes = new Map<string, () => void>();

@@ -1,6 +1,6 @@
-// Mede a QUALIDADE da voz que chega pelo WebRTC: um tom puro de 660 Hz tem que
-// chegar puro. Distorção ("robótico") espalha energia pelos harmônicos e pelo
-// resto do espectro; picotes aparecem como janelas sem som.
+// Measures the QUALITY of the voice arriving over WebRTC: a pure 660 Hz tone has to
+// arrive pure. Distortion ("robotic") spreads energy through the harmonics and the
+// rest of the spectrum; dropouts show up as windows with no sound.
 (async () => {
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const esperar = async (c, n = 160) => { for (let i = 0; i < n; i++) { if (c()) return true; await wait(250); } return false; };
@@ -27,8 +27,8 @@
   const binDe = (hz) => Math.round(hz / porBin);
   const lin = (dB) => 10 ** (dB / 20);
 
-  // Linha do tempo combinada com quem fala: ele muda a sensibilidade por volta
-  // dos 2 s e dobra o ganho aos 20 s, contados do início do tom.
+  // Timeline coordinated with the speaker: it changes the sensitivity around
+  // 2 s and doubles the gain at 20 s, counted from the start of the tone.
   await wait(5000);
   const janelas = [];
   let fundamental = -Infinity, harmonicos = -Infinity, ruido = -Infinity;
@@ -49,7 +49,7 @@
       for (let k = b - 2; k <= b + 2; k += 1)
         harmonicos = Math.max(harmonicos, espectro[k]);
     }
-    // Energia longe do tom: é aí que aparece o "robótico".
+    // Energy away from the tone: that is where the "robotic" sound shows up.
     let somaRuido = 0, n = 0;
     for (let k = binDe(300); k < binDe(5000); k += 1) {
       if (Math.abs(k - c) <= 4) continue;
@@ -73,10 +73,10 @@
     return Number(maior.toFixed(4));
   };
 
-  // O falante mexe nos controles de processamento por volta daqui e, ao fim,
-  // dobra o ganho do microfone. As duas janelas comparam o antes e o depois.
+  // The speaker adjusts the processing controls around here and, at the end,
+  // doubles the microphone gain. The two windows compare before and after.
   const picoComGanhoNormal = await picoEm(6);
-  await wait(10000); // o ganho dobra por volta daqui
+  await wait(10000); // the gain doubles around here
   const picoComGanhoDobrado = await picoEm(8);
 
   return {

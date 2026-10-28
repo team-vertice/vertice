@@ -14,15 +14,15 @@ import {
 } from "./idiomas";
 
 /**
- * Ordem de precedência:
- *   1. `?lang=` (testes/depuração; não persiste)
- *   2. preferência salva neste dispositivo
- *   3. `VERTICE_IDIOMA` injetado pelo servidor (ou `VITE_IDIOMA` na build)
- *   4. idioma do navegador
+ * Order of precedence:
+ *   1. `?lang=` (testing/debugging; does not persist)
+ *   2. Preference saved on this device
+ *   3. `VERTICE_IDIOMA` injected by the server (or `VITE_IDIOMA` in the build)
+ *   4. browser language
  *   5. `pt`
  *
- * A preferência da conta entra por cima disto quando houver sessão: o
- * runtime chama `i18n.changeLanguage` assim que o perfil chega.
+ * The account preference goes over this when there is a session: the
+ * runtime calls `i18n.changeLanguage` as soon as the profile arrives.
  */
 const idiomaDaInstancia =
   normalizarIdioma(

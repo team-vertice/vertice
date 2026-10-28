@@ -1,9 +1,9 @@
-// Quando este servidor é "publicado". A presença de DATABASE_URL (Postgres) é o
-// sinal automático: é o que a pilha do docker-compose usa em produção. O desktop
-// e os testes passam `auth` explícito para nunca dependerem do ambiente.
+// When this server is "published". The presence of DATABASE_URL (Postgres) is the
+// automatic signal: this is what the docker-compose stack uses in production. The desktop
+// and tests pass explicit `auth` so they never depend on the environment.
 //
-// VERTICE_AUTH faz override: "local" desliga contas persistentes mesmo com
-// Postgres; "servidor" liga mesmo em SQLite (útil para homologação).
+// VERTICE_AUTH makes override: "local" turns off persistent accounts even with
+// Postgres; "server" even connects in SQLite (useful for approval).
 const MODOS = new Set(["local", "servidor"]);
 
 export function modoDeContas(env = process.env, opcao) {
@@ -18,9 +18,9 @@ const numero = (bruto, padrao) => {
 };
 
 /**
- * Dias entre trocas de nome de usuário. Zero é um valor de verdade aqui — quer
- * dizer "pode trocar sempre" —, então não passa pelo `numero`, que descarta o
- * zero. Qualquer coisa que não seja número volta ao padrão.
+ * Days between username changes. Zero is a truth value here — either
+ * say "you can always change" —, then it doesn't go through `numero`, which discards the
+ * zero. Anything that is not a number returns to the default.
  */
 const dias = (bruto, padrao) => {
   if (bruto === undefined || bruto === null || bruto === "") return padrao;
@@ -28,7 +28,9 @@ const dias = (bruto, padrao) => {
   return Number.isFinite(valor) && valor >= 0 ? Math.floor(valor) : padrao;
 };
 
-/** Tudo o que o módulo de contas precisa saber, resolvido uma vez na partida. */
+/**
+ * Everything the accounts module needs to know, resolved once at startup.
+ */
 export function configuracaoDeContas(env = process.env, opcao) {
   return {
     modo: modoDeContas(env, opcao),
@@ -39,7 +41,7 @@ export function configuracaoDeContas(env = process.env, opcao) {
     minutosDeAcesso: numero(env.VERTICE_ACESSO_MIN, 15),
     diasDeRefresh: numero(env.VERTICE_REFRESH_DIAS, 30),
     horasDeConvidado: numero(env.VERTICE_CONVIDADO_HORAS, 12),
-    // `0` libera a troca a qualquer momento; sem a variável, a cada 30 dias.
+    // `0` releases the exchange at any time; without the variable, every 30 days.
     trocaDeUsuarioDias: dias(env.VERTICE_TROCAR_USUARIO_DIAS, 30),
     donoInicial: (env.VERTICE_DONO || "").trim().toLowerCase() || null,
   };

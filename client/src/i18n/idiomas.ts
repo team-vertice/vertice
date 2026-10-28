@@ -4,14 +4,18 @@ export type Idioma = (typeof IDIOMAS)[number];
 
 export const IDIOMA_PADRAO: Idioma = "pt";
 
-/** Autônimos: o nome do idioma não muda quando a interface muda. */
+/**
+ * Autonyms: The language name does not change when the interface changes.
+ */
 export const NOMES_DOS_IDIOMAS: Record<Idioma, string> = {
   pt: "Português",
   en: "English",
   es: "Español",
 };
 
-/** Locale BCP 47 usado em datas, números e no atributo `lang`. */
+/**
+ * Locale BCP 47 used in dates, numbers and the attribute `lang`.
+ */
 export const LOCALES: Record<Idioma, string> = {
   pt: "pt-BR",
   en: "en-US",

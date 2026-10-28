@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 
 /**
- * Diz se a janela do app está em foco. Serve para segurar trabalho que só
- * interessa a quem está olhando — decodificar vídeo, por exemplo.
+ * Tells whether the app window has focus. It serves to hold work that only
+ * interests whoever is looking — decoding video, for example.
  */
 export function useJanelaEmFoco(): boolean {
   const [emFoco, setEmFoco] = useState(() =>
@@ -12,7 +12,7 @@ export function useJanelaEmFoco(): boolean {
   useEffect(() => {
     const ganhou = () => setEmFoco(true);
     const perdeu = () => setEmFoco(false);
-    // visibilitychange cobre a janela minimizada, que não dispara blur em todos
+    // visibilitychange covers the minimized window, which doesn't trigger blur at all
     // os sistemas.
     const mudouVisibilidade = () =>
       setEmFoco(!document.hidden && document.hasFocus());

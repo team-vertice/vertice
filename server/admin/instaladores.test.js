@@ -92,7 +92,7 @@ describe("instaladores hospedados", () => {
     const { instaladores } = montar();
     const e = await enviar(instaladores, "x", { nome: "C:\\pasta\\Vertice.exe", sistema: "windows", rotulo: "Windows" });
     assert.equal(e.nome, "Vertice.exe");
-    // Subir de pasta não leva a lugar nenhum: o caminho é descartado.
+    // Going up a folder doesn't take you anywhere: the path is discarded.
     const travessia = await enviar(instaladores, "x", { nome: "../../etc/passwd.deb" });
     assert.equal(travessia.nome, "passwd.deb");
     assert.equal(existsSync(join(pastas.at(-1), "arquivos", travessia.id)), true, "gravado dentro da pasta de arquivos");
@@ -124,7 +124,7 @@ describe("instaladores hospedados", () => {
     assert.deepEqual([guardados.get("id-externo-1").limite, guardados.get("id-externo-1").declarado], [99, 3]);
     assert.deepEqual((await instaladores.listar()).map((i) => i.id), ["id-externo-1"]);
     assert.equal(await ler((await instaladores.abrir("id-externo-1")).fluxo), "abc");
-    // O mesmo rótulo substitui: o arquivo velho sai do armazenamento.
+    // The same label replaces: the old file leaves storage.
     const novo = await instaladores.salvar(fluxo("xyz"), { sistema: "linux", rotulo: "L", versao: "1.1.0", nome: "a.deb" });
     assert.equal(novo.id, "id-externo-2");
     assert.deepEqual(linhas.map((l) => l.id), ["id-externo-2"]);

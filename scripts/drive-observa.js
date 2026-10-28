@@ -1,4 +1,4 @@
-// O outro lado: registra se em algum momento viu o colega sair.
+// The other side: records whether at any point it saw the colleague leave.
 (async () => {
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const esperar = async (c, n = 120) => { for (let i = 0; i < n; i++) { if (c()) return true; await wait(250); } return false; };
@@ -9,9 +9,9 @@
   ui.clicar("sala-PATIO");
   await esperar(() => state.room);
   await esperar(() => state.peers.size > 0, 160);
-  // Produz voz: é a mídia cuja sobrevivência à queda da sinalização se quer
-  // provar. Sem microfone aberto o SFU não cria trilha nenhuma, e não haveria
-  // o que medir.
+  // Produces voice: it is the media whose survival through the signaling drop is to be
+  // proven. Without an open microphone the SFU creates no track, and there would be
+  // nothing to measure.
   await acoes.falarTom(440, 0.25);
   await wait(1500);
 

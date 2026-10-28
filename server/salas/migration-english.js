@@ -1,6 +1,6 @@
-// Traduz o schema das salas para inglês sem perder dados. O tipo da sala é
-// gravado como `voice`/`text`; a persistência converte de volta para o
-// vocabulário do protocolo.
+// Translates the room schema to English without losing data. The room kind is
+// stored as `voice`/`text`; persistence converts it back to the
+// protocol vocabulary.
 export const migracaoEnglishSchema = {
   async up(db) {
     await db.schema.dropIndex("salas_por_criacao").ifExists().execute();

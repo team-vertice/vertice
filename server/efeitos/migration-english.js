@@ -1,4 +1,4 @@
-// Traduz o schema dos efeitos para inglês sem perder dados.
+// Translates the effects schema to English without losing data.
 export const migracaoEnglishSchema = {
   async up(db) {
     await db.schema

@@ -1,8 +1,8 @@
-// A página de referência dos contratos: um arquivo só, sem build e **sem CDN**
-// (o Vértice não busca nada de fora). Ela lê os dois JSON que o próprio servidor
-// serve e monta a lista — o mesmo desenho do painel administrativo.
+// The contract reference page: a single file, without build and **without CDN**
+// (the Vertex does not seek anything from outside). It reads both JSON that the server itself
+// serves and assembles the list — the same design as the administrative panel.
 //
-// O que é exportado é uma string: nada aqui roda no servidor, é só HTML.
+// What is exported is a string: nothing here runs on the server, it's just HTML.
 const css = `
 :root{--canvas:#101312;--panel:#171a19;--line:#2a2f2d;--ink:#e9e9e2;--muted:#9aa09a;--lime:#c7f277;--azul:#9dc0ff}
 *{box-sizing:border-box}

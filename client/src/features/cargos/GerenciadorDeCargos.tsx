@@ -495,8 +495,8 @@ export function GerenciadorDeCargos({ aberto, aoFechar }: Props) {
     setCriando(false);
     if (!gerenciaCargos && !gerenciaMembros) return;
     listarCargos();
-    // A lista de membros alimenta a contagem dos cargos e a aba Membros; quem
-    // só gerencia cargos a vê em modo leitura.
+    // The list of members feeds the role count and the Members tab; who
+    // You only manage roles and see it in read mode.
     listarMembros();
   }, [aberto, modo, gerenciaCargos, gerenciaMembros]);
 

@@ -1,14 +1,14 @@
-// Conexões com os participantes.
+// Connections with participants.
 //
-// Regras que vieram de bugs reais e precisam sobreviver:
-// 1. Só quem oferta cria transceivers. Quem responde usa os que nascem do
-//    setRemoteDescription — criar os próprios deixava as tracks em transceivers
-//    fantasma e o outro lado recebia tudo mudo.
-// 2. A direção é forçada para sendrecv ao anexar: quem responde recebe
-//    "recvonly" e sem isso o áudio nunca sai.
-// 3. Ofertas cruzadas: quem tem o id menor cede e faz rollback; o outro ignora.
-// 4. "disconnected" costuma se resolver sozinho; só "failed" (ou insistência)
-//    dispara reinício de ICE.
+// Rules that came from real bugs and need to survive:
+// 1. Only those who offer create transceivers. Whoever responds uses those who are born from
+// setRemoteDescription — creating your own left tracks on transceivers
+// ghost and the other side received everything silent.
+// 2. The direction is forced to sendrecv when attaching: whoever responds receives
+// "recvonly" and without that the audio never comes out.
+// 3. Crossed offers: whoever has the smallest ID gives in and rolls back; the other ignores it.
+// 4. "disconnected" usually resolves itself; just "failed" (or insistence)
+// triggers reset from ICE.
 import type { SinalWebRTC } from "@/types/signaling";
 import type { Qualidade, TipoDeCanal } from "@/types/domain";
 import { ajustarSdpDoAudio } from "./sdp";
@@ -30,11 +30,15 @@ export interface TracksLocais {
   tela: MediaStreamTrack | null;
 }
 
-/** Uma trilha que está de fato saindo, como os roteiros de teste a leem. */
+/**
+ * A track that is actually coming out, as the test scripts read it.
+ */
 export interface TrilhaEnviada {
   tipo: "microfone" | "somDaTela" | "tela";
   track: MediaStreamTrack | null;
-  /** Teto de bits por segundo aplicado no envio, quando houver. */
+  /**
+ * Bits per second ceiling applied when sending, if applicable.
+ */
   maxBitrate: number | null;
 }
 
@@ -47,18 +51,20 @@ export interface OpcoesDosPares {
   aoReceberAudio: (peerId: string, track: MediaStreamTrack, tipo: TipoDeCanal) => void;
   aoMudarVideo: (peerId: string) => void;
   aoMudarEstado: (peerId: string, estado: RTCPeerConnectionState) => void;
-  /** O par é um bot? Bot não recebe mídia: para ele, a gente não envia nada. */
+  /**
+ * Is the peer a bot? Bot doesn't receive media: we don't send anything to it.
+ */
   ehBot: (peerId: string) => boolean;
   aoFalhar: (peerId: string) => void;
 }
 
 /**
- * Direção das nossas m-lines com um par.
+ * Direction of our m-lines with a pair.
  *
- * Com pessoas é `sendrecv` (falam e ouvem). Com **bot** é `recvonly`: a pessoa
- * continua ouvindo o rádio/vendo a tela que o bot publica, e o bot **não**
- * recebe microfone, som da tela nem tela de ninguém — nem se ele pedir
- * `sendrecv` na oferta, porque quem decide o que sai é o nosso lado.
+ * With people it is `sendrecv` (they speak and listen). With **bot** it is `recvonly`: the person
+ * continues listening to the radio/seeing the screen that the bot publishes, and the bot **doesn't**
+ * receives a microphone, sound from the screen or anyone else’s screen — not even if they ask
+ * `sendrecv` on the offer, because whoever decides what comes out is our side.
  */
 export const direcaoDoPar = (ehBot: boolean): RTCRtpTransceiverDirection =>
   ehBot ? "recvonly" : "sendrecv";
@@ -77,14 +83,14 @@ export class GerenciadorDePares {
   }
 
   /**
-   * O que está saindo agora, com o limite de banda aplicado em cada trilha.
-   *
-   * Os roteiros de ponta a ponta precisam disso para conferir qualidade e taxa
-   * de envio, e o layout de transceivers é fixo (áudio 0 = microfone, áudio 1
-   * = som da transmissão, vídeo 0 = tela): dá para dizer o tipo de cada canal
-   * sem adivinhar pelo rótulo da track. Havendo mais de um participante, o
-   * primeiro define o conjunto — as trilhas locais são as mesmas para todos.
-   */
+ * What's coming out now, with bandwidth capping applied to each track.
+ *
+ * End-to-end itineraries need this to ensure quality and rate
+ * sending, and the transceiver layout is fixed (audio 0 = microphone, audio 1
+ * = broadcast sound, video 0 = screen): you can tell the type of each channel
+ * without guessing from the track label. If there is more than one participant, the
+ * first defines the set — local tracks are the same for everyone.
+ */
   trilhasEnviadas(): TrilhaEnviada[] {
     const porTipo = new Map<TrilhaEnviada["tipo"], TrilhaEnviada>();
     for (const par of this.pares.values()) {
@@ -109,12 +115,12 @@ export class GerenciadorDePares {
   }
 
   /**
-   * Rótulos dos canais negociados com um participante, no layout fixo.
-   *
-   * Diz quais canais existem (voz, transmissão, tela), não se estão com sinal:
-   * um canal pode estar negociado e mudo enquanto o outro lado não produz
-   * nada. É o que os roteiros usam para esperar o outro lado aparecer.
-   */
+ * Channel labels negotiated with a participant, in the fixed layout.
+ *
+ * Tells you which channels exist (voice, broadcast, screen), whether they have a signal:
+ * one channel can be negotiated and muted while the other side does not produce
+ * nothing. It's what scripts use to wait for the other side to appear.
+ */
   trilhasRecebidas(id: string): string[] {
     const par = this.pares.get(id);
     if (!par) return [];
@@ -133,7 +139,9 @@ export class GerenciadorDePares {
       .map(([rotulo]) => rotulo);
   }
 
-  /** O teto aplicado no envio; conexão fechada ou parâmetro ausente vira null. */
+  /**
+ * The ceiling applied to shipping; connection closed or missing parameter becomes null.
+ */
   private limiteDeEnvio(sender: RTCRtpSender): number | null {
     try {
       return sender.getParameters().encodings?.[0]?.maxBitrate ?? null;
@@ -198,7 +206,7 @@ export class GerenciadorDePares {
         par.fluxoRemoto.addTrack(track);
 
       if (track.kind === "audio") {
-        // A ordem das m-lines é fixa: voz, depois som da transmissão.
+        // The order of the m-lines is fixed: voice, then broadcast sound.
         const canais = this.canaisDe(conexao, "audio");
         const tipo: TipoDeCanal =
           canais.indexOf(transceiver) === 1 ? "transmissao" : "voz";
@@ -229,7 +237,9 @@ export class GerenciadorDePares {
     for (const id of [...this.pares.keys()]) this.remover(id);
   }
 
-  /** Reaplica as tracks locais em todas as conexões (mudo, tela, etc.). */
+  /**
+ * Reapplies local tracks to all connections (mute, screen, etc.).
+ */
   async atualizarTracks(): Promise<void> {
     for (const par of this.pares.values()) await this.anexarTracks(par.conexao, par.id);
   }
@@ -287,7 +297,9 @@ export class GerenciadorDePares {
     });
   }
 
-  /** Layout fixo: áudio 0 = microfone, áudio 1 = som do sistema, vídeo 0 = tela. */
+  /**
+ * Fixed layout: audio 0 = microphone, audio 1 = system sound, video 0 = screen.
+ */
   private garantirTransceivers(conexao: RTCPeerConnection, peerId: string): void {
     if (conexao.getTransceivers().length) return;
     const direcao = direcaoDoPar(this.opcoes.ehBot(peerId));
@@ -306,7 +318,7 @@ export class GerenciadorDePares {
         (item) =>
           (item.receiver.track?.kind ?? item.sender.track?.kind) === tipo,
       );
-    // Os associados (com mid) são os que estão de fato na negociação.
+    // The associates (with mid) are those who are actually in the negotiation.
     const associados = todos.filter((item) => item.mid !== null);
     return associados.length ? associados : todos;
   }
@@ -331,7 +343,7 @@ export class GerenciadorDePares {
     if (!transceiver) return;
     const direcao = direcaoDoPar(receberSomente);
     if (transceiver.direction !== direcao) transceiver.direction = direcao;
-    // Com bot não há o que enviar: nem a track fica anexada (o navegador
+    // With a bot there is nothing to send: not even the track is attached (the browser
     // recusaria mandar de qualquer forma, mas assim nem existe candidato).
     await transceiver.sender.replaceTrack(receberSomente ? null : (track ?? null));
   }
@@ -350,10 +362,12 @@ export class GerenciadorDePares {
     try {
       par.conexao.restartIce();
     } catch {
-      /* navegador sem restartIce: a oferta nova resolve */
+      /*
+ * browser without restartIce: the new offer resolves
+ */
     }
     const tentar = () => void this.ofertar(par).catch(() => undefined);
-    // Quem ofertou tenta primeiro; o outro assume se nada acontecer.
+    // Whoever offered tries first; the other takes over if nothing happens.
     if (par.ofertante) tentar();
     else
       window.setTimeout(() => {

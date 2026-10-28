@@ -11,12 +11,12 @@ interface Dispositivos {
   saidas: Dispositivo[];
 }
 
-// O Chromium lista "default" e, no Windows, "communications" como se fossem
-// aparelhos: são apelidos de um dos reais, e o painel já tem "Padrão do sistema".
+// Chromium lists "default" and, on Windows, "communications" as if they were
+// devices: they are nicknames of one of the real ones, and the panel already has "System default".
 const APELIDOS = new Set(["default", "communications"]);
-// Aparelhos virtuais que o próprio Vértice cria para capturar o som do PC
-// (desktop/system-audio.js). Escolhido como microfone, transmitiria o áudio do
-// sistema no lugar da voz.
+// Virtual devices that Vértice himself creates to capture PC sound
+// (desktop/system-audio.js). Chosen as a microphone, it would transmit the audio from the
+// system in place of voice.
 const DO_VERTICE = /^Vertice-/;
 
 function separar(
@@ -33,12 +33,14 @@ function separar(
     )
     .map((aparelho, indice) => ({
       id: aparelho.deviceId,
-      // Sem permissão de microfone ainda, o navegador esconde os nomes.
+      // Without microphone permission yet, the browser hides the names.
       nome: aparelho.label || `${rotulo} ${indice + 1}`,
     }));
 }
 
-/** Microfones e saídas de som, atualizados quando algo é plugado ou tirado. */
+/**
+ * Microphones and sound outputs, updated when something is plugged in or taken out.
+ */
 export function useDispositivos(ativo: boolean): Dispositivos {
   const { t } = useTranslation();
   const [dispositivos, setDispositivos] = useState<Dispositivos>({
@@ -63,7 +65,9 @@ export function useDispositivos(ativo: boolean): Dispositivos {
           saidas: separar(aparelhos, "audiooutput", t("audio.panel.output")),
         });
       } catch {
-        /* sem acesso à lista: fica só o padrão do sistema */
+        /*
+ * without access to the list: only the system default remains
+ */
       }
     };
     void listar();

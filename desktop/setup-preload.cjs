@@ -1,4 +1,4 @@
-// Ponte mínima da tela de primeira execução: só grava a escolha do servidor.
+// Minimal bridge for the first-run screen: only saves the server choice.
 const { contextBridge, ipcRenderer } = require("electron");
 
 contextBridge.exposeInMainWorld("verticeSetup", {

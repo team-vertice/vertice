@@ -1,7 +1,7 @@
-// Menção avisa quem foi marcado onde a pessoa estiver: o servidor de verdade
-// (SQLite, VERTICE_AUTH=servidor) resolve conta, presença e acesso à sala, e o
-// aviso chega por `chat:mencao` — não pelo `chat:mensagem`, que só vai para
-// quem está na sala.
+// Mention notifies who has been tagged wherever the person is: the real server
+// (SQLite, VERTICE_AUTH=server) resolves account, presence and room access, and the
+// warning arrives for `chat:mencao` — not for `chat:mensagem`, which only goes to
+// who is in the room.
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -55,12 +55,16 @@ async function cliente() {
     }
     throw new Error("não chegou a mensagem esperada");
   };
-  /** Dá um tempo curto só para provar que algo *não* chega. */
+  /**
+ * It only takes a short time to prove that something is *not* enough.
+ */
   const silencio = async (teste, ms = 600) => {
     await new Promise((r) => setTimeout(r, ms));
     return !recebidas.some(teste);
   };
-  /** Posição atual da caixa: o que chegar daqui para a frente é novo. */
+  /**
+ * Current role of the box: what arrives from now on is new.
+ */
   const marco = () => recebidas.length;
   const esperarDepois = async (teste, inicio, ms = 4000) => {
     const fim = Date.now() + ms;
@@ -103,12 +107,12 @@ describe("menção avisa onde a pessoa estiver", () => {
 
   before(async () => {
     bia = await registrar("bia");
-    // Sala de texto de bia: só ela abre. Ana fica de fora dela.
+    // Bia text room: only it opens. Ana stays out of it.
     bia.falar({ type: "create-room", code: MURAL, name: "Mural", kind: "texto" });
     await bia.esperar((m) => m.type === "sala-aberta" && m.code === MURAL);
 
-    // Ana entra noutra sala (a voz ESTUDIO), para provar que não é preciso
-    // estar na mesma sala — nem no mesmo tipo de sala.
+    // Ana enters another room (voice ESTUDIO), to prove that there is no need
+    // being in the same room — not even the same type of room.
     ana = await registrar("ana");
     ana.falar({ type: "join-room", code: OUTRA });
     await ana.esperar((m) => m.type === "room-joined" && m.room.code === OUTRA);
@@ -124,7 +128,7 @@ describe("menção avisa onde a pessoa estiver", () => {
     assert.match(mencao.texto, /@ana/);
     assert.ok(mencao.id, "o aviso carrega o id da mensagem");
 
-    // A mensagem em si não vai para quem está fora da sala: quem avisa é a menção.
+    // The message itself does not go to those outside the room: the mention is the one who warns.
     assert.equal(ana.recebidas.some((m) => m.type === "chat:mensagem"), false);
   });
 
@@ -140,7 +144,7 @@ describe("menção avisa onde a pessoa estiver", () => {
   });
 
   it("quem não enxerga a sala não é avisado", async () => {
-    // A conta da ana é barrada explicitamente nesta sala.
+    // Ana's account is explicitly blocked from this room.
     bia.falar({
       type: "sala:permissao",
       code: MURAL,

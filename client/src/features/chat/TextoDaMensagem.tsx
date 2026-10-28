@@ -6,9 +6,9 @@ import type { Bloco, Trecho } from "@/lib/chat/markdown";
 import { realcarMencoes } from "./mencoes";
 
 /**
- * Quem pode ser mencionado nesta conversa. Vem da lista de quem enxerga o canal:
- * menção a quem não está ali (ou nome digitado à mão sem o `@handle`) é texto
- * comum — o mesmo que o servidor faz ao avisar alguém.
+ * Who can be mentioned in this conversation. It comes from the list of those who view the channel:
+ * mention of someone who is not there (or name typed by hand without the `@handle`) is text
+ * common — the same thing the server does when notifying someone.
  */
 export interface DestaquesDeMencao {
   handles: readonly string[];
@@ -17,7 +17,9 @@ export interface DestaquesDeMencao {
 
 const SEM_DESTAQUES: DestaquesDeMencao = { handles: [] };
 
-/** Texto comum, com as menções que existem pintadas de verde. */
+/**
+ * Common text, with the mentions that exist painted in green.
+ */
 function TextoComMencoes({
   valor,
   destaques,
@@ -53,7 +55,7 @@ function TrechoDoTexto({
     case "texto":
       return <TextoComMencoes valor={trecho.valor} destaques={destaques} />;
     case "link":
-      // No desktop, abrir em outra aba vai para o navegador do sistema.
+      // On the desktop, opening in another tab goes to the system browser.
       return (
         <a href={trecho.url} target="_blank" rel="noreferrer noopener">
           {trecho.url}
@@ -98,7 +100,7 @@ function BlocoDeCodigo({ linguagem, codigo }: { linguagem: string | null; codigo
       </div>
       <pre>
         {cores ? (
-          // Seguro: o highlight.js escapa o código antes de colorir (ver lib/chat/destaque).
+          // Safe: highlight.js escapes the code before coloring (see lib/chat/highlight).
           <code className="hljs" dangerouslySetInnerHTML={{ __html: cores }} />
         ) : (
           <code>{codigo}</code>
@@ -108,7 +110,9 @@ function BlocoDeCodigo({ linguagem, codigo }: { linguagem: string | null; codigo
   );
 }
 
-/** O texto de uma mensagem, já interpretado como markdown. */
+/**
+ * The text of a message, already interpreted as markdown.
+ */
 export function TextoDaMensagem({
   blocos,
   destaques = SEM_DESTAQUES,

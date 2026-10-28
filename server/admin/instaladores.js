@@ -1,9 +1,9 @@
-// Instaladores do app desktop hospedados pelo próprio servidor. O painel
-// administrativo envia e apaga; qualquer pessoa baixa por /baixar/<id>/<nome>.
+// Desktop app installers hosted by the server itself. The panel
+// administrative sends and deletes; anyone downloads by / downloader/<id>/<name>.
 //
-// Duas peças trocáveis: o `armazenamento` (onde o arquivo mora: disco ou
-// MinIO — a mesma interface do chat) e o `catalogo` (a lista do que existe:
-// banco ou arquivo JSON). Só com `pasta`, usa disco e JSON.
+// Two swappable pieces: the `armazenamento` (where the file lives: disk or
+// MinIO — the same chat interface) and `catalogo` (the list of what exists:
+// database or archive JSON). Only with `pasta`, use disk and JSON.
 import { createHash } from "node:crypto";
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
@@ -33,7 +33,9 @@ const compararVersoes = (a, b) => {
   return 0;
 };
 
-/** Só o nome do arquivo: o navegador manda caminhos inteiros (C:\pasta\x.exe). */
+/**
+ * Just the file name: the browser sends entire paths (C:\folder\x.exe).
+ */
 function limparNome(bruto) {
   const nome = basename(String(bruto ?? "").replace(/\\/g, "/")).trim();
   if (!nome || nome.startsWith(".") || !/^[\w .()+@-]+$/.test(nome) || !EXTENSAO.test(nome))
@@ -41,7 +43,9 @@ function limparNome(bruto) {
   return nome;
 }
 
-/** Catálogo num arquivo JSON, escrito por troca: nunca fica pela metade. */
+/**
+ * Catalog in a file JSON, written by exchange: it is never half done.
+ */
 function catalogoEmArquivo(arquivo) {
   const ler = () => {
     try {
@@ -62,11 +66,11 @@ function catalogoEmArquivo(arquivo) {
 }
 
 /**
- * @param {object} opcoes
- * @param {string} [opcoes.pasta] disco + JSON, quando não vêm as peças abaixo
- * @param {object} [opcoes.armazenamento] salvar/abrir/apagar, como o do chat
- * @param {object} [opcoes.catalogo] listar/inserir/remover
- * @param {number} [opcoes.maxBytes] tamanho máximo de um instalador
+ * @param {object} options
+ * @param {string} [opcoes.pasta] disk + JSON, when the pieces below do not come
+ * @param {object} [opcoes.armazenamento] save/open/delete, like chat
+ * @param {object} [opcoes.catalogo] list/insert/remove
+ * @param {number} [options.maxBytes] maximum size of an installer
  */
 export function criarInstaladores({ pasta, armazenamento, catalogo, maxBytes = 1024 ** 3, agora = Date.now }) {
   if (pasta) {
@@ -75,7 +79,7 @@ export function criarInstaladores({ pasta, armazenamento, catalogo, maxBytes = 1
     catalogo ??= catalogoEmArquivo(join(pasta, "catalogo.json"));
   }
   if (!armazenamento || !catalogo) throw new Error("criarInstaladores precisa de `pasta` ou de armazenamento e catálogo.");
-  // Uma escrita por vez: dois envios juntos não podem se atropelar na troca do mesmo rótulo.
+  // One writing at a time: two submissions together cannot run over each other when changing the same label.
   let fila = Promise.resolve();
   const serial = (tarefa) => {
     const resultado = fila.then(tarefa, tarefa);
@@ -86,7 +90,9 @@ export function criarInstaladores({ pasta, armazenamento, catalogo, maxBytes = 1
   return {
     listar: () => catalogo.listar(),
 
-    /** O que o aviso do app mostra: links relativos ao servidor e a versão mais nova. */
+    /**
+ * What the app warning shows: links related to the server and the newest version.
+ */
     async publicos() {
       const lista = (await catalogo.listar()).sort((a, b) => ORDEM.get(a.sistema) - ORDEM.get(b.sistema) || a.rotulo.localeCompare(b.rotulo));
       const versao = lista.map((i) => i.versao).sort(compararVersoes).at(-1) ?? null;
@@ -96,7 +102,9 @@ export function criarInstaladores({ pasta, armazenamento, catalogo, maxBytes = 1
       };
     },
 
-    /** `tamanhoDeclarado` (o Content-Length) deixa o MinIO enviar em pedaços pequenos. */
+    /**
+ * `tamanhoDeclarado` (the Content-Length) lets MinIO send in small chunks.
+ */
     async salvar(fluxo, { sistema, rotulo, versao, nome, tamanhoDeclarado }) {
       if (!SISTEMAS.includes(sistema)) throw invalido(`Sistema inválido (use ${SISTEMAS.join(", ")}).`);
       const rotuloLimpo = String(rotulo ?? "").trim().slice(0, 40);
@@ -105,8 +113,8 @@ export function criarInstaladores({ pasta, armazenamento, catalogo, maxBytes = 1
       const nomeLimpo = limparNome(nome);
 
       return serial(async () => {
-        // O hash passa pelo fluxo enquanto ele segue para o armazenamento: o
-        // arquivo nunca fica inteiro na memória.
+        // The hash passes through the stream as it heads to storage: the
+        // file never stays in memory in its entirety.
         const hash = createHash("sha256");
         const medir = new Transform({
           transform(pedaco, _codificacao, seguir) {
@@ -123,7 +131,7 @@ export function criarInstaladores({ pasta, armazenamento, catalogo, maxBytes = 1
           throw erro;
         }
         const entrada = { id: guardado.id, sistema, rotulo: rotuloLimpo, versao, nome: nomeLimpo, tamanho: guardado.tamanho, sha256: hash.digest("hex"), enviadoEm: agora() };
-        // O mesmo rótulo é a mesma vaga: o novo substitui o velho.
+        // The same label is the same seat: the new replaces the old.
         const antigos = (await catalogo.listar()).filter((i) => i.sistema === sistema && i.rotulo === rotuloLimpo);
         await catalogo.inserir(entrada);
         await catalogo.remover(antigos.map((i) => i.id).filter((id) => id !== entrada.id));
@@ -141,7 +149,9 @@ export function criarInstaladores({ pasta, armazenamento, catalogo, maxBytes = 1
       });
     },
 
-    /** O fluxo de leitura, ou null se o id não existe. */
+    /**
+ * The reading stream, or null if the id does not exist.
+ */
     async abrir(id) {
       const entrada = (await catalogo.listar()).find((i) => i.id === id);
       if (!entrada) return null;

@@ -1,8 +1,8 @@
-// Varredura tela a tela: abre tudo o que o app tem, uma coisa de cada vez, e
-// registra qualquer erro de JavaScript que apareça no caminho.
+// Sweep screen by screen: opens everything the app has, one thing at a time, and
+// records any JavaScript error that shows up along the way.
 //
-// O que se procura aqui não é o comportamento de cada tela — disso cuidam os
-// outros testes — mas que nenhuma delas quebre ao abrir, fechar ou reabrir.
+// What is looked for here is not the behavior of each screen — the
+// other tests handle that — but that none of them breaks when opening, closing or reopening.
 (async () => {
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const esperar = async (c, n = 80) => { for (let i = 0; i < n; i++) { if (c()) return true; await wait(250); } return false; };
@@ -25,9 +25,9 @@
   const registrar = (nome, presente) =>
     telas.push({ tela: nome, abriu: Boolean(presente), appVivo: vivo() });
 
-  // 1. Entrada
+  // 1. Entry
   registrar("entrada", ui.existe("modal-entrada"));
-  ui.clicar("botao-visitante"); // sem nome: não pode entrar nem quebrar
+  ui.clicar("botao-visitante"); // without a name: must not enter or break
   await wait(300);
   registrar("entrada sem nome", ui.existe("modal-entrada"));
   ui.definir("entrada-nome", "vistoria");
@@ -35,10 +35,10 @@
   await esperar(() => state.authenticated);
   registrar("entrou", state.authenticated);
 
-  // 2. Sala vazia
+  // 2. Empty room
   registrar("sem sala", ui.existe("sem-sala"));
 
-  // 3. Conta e servidor
+  // 3. Account and server
   ui.clicar("abrir-conta");
   await wait(400);
   registrar("conta e servidor", ui.existe("modal-entrada"));
@@ -46,7 +46,7 @@
   await wait(300);
   registrar("conta fechada", !ui.existe("modal-entrada"));
 
-  // 4. Criar sala, com e sem senha
+  // 4. Create room, with and without password
   ui.clicar("criar-sala");
   await wait(300);
   registrar("criar sala", ui.existe("modal-criar-sala"));
@@ -60,12 +60,12 @@
   await wait(300);
   registrar("criação fechada", !ui.existe("modal-criar-sala"));
 
-  // 5. Dentro da sala
+  // 5. Inside the room
   ui.clicar("sala-PATIO");
   await esperar(() => state.room);
   registrar("sala", ui.existe("grade-de-participantes"));
 
-  // 6. Painel de áudio e todos os seus controles
+  // 6. Audio panel and all its controls
   ui.clicar("botao-ajustes-de-audio");
   await wait(400);
   registrar("painel de áudio", ui.existe("painel-de-audio"));
@@ -94,10 +94,10 @@
   await wait(300);
   registrar("painel de áudio fechado", !ui.existe("painel-de-audio"));
 
-  // 7. Microfone e surdez
-  // Máquina sem entrada de áudio (um runner sem placa de som) não tem o que
-  // abrir: a tela é marcada como pulada em vez de reprovar o aplicativo por um
-  // aparelho que não existe. Se existe entrada e ela não abre, é falha.
+  // 7. Microphone and deafness
+  // A machine without audio input (a runner without a sound card) has nothing to
+  // open: the screen is marked as skipped instead of failing the app for a
+  // device that does not exist. If input exists and it does not open, it is a failure.
   const temEntrada = (await navigator.mediaDevices.enumerateDevices()).some(
     (aparelho) => aparelho.kind === "audioinput",
   );
@@ -119,7 +119,7 @@
   await wait(400);
   registrar("microfone desligado", state.muted);
 
-  // 8. Modos de visualização, sem transmissão nenhuma
+  // 8. View modes, without any stream
   for (const modo of ["grade", "destaque", "transmissao"]) {
     ui.clicar(`modo-${modo}`);
     await wait(250);
@@ -128,7 +128,7 @@
   ui.clicar("modo-grade");
   await wait(200);
 
-  // 9. Seletor de tela: abre, troca de aba, cancela
+  // 9. Screen picker: opens, switches tab, cancels
   ui.clicar("botao-tela");
   await esperar(() => ui.existe("seletor-de-tela"), 80);
   registrar("seletor de tela", ui.existe("seletor-de-tela"));
@@ -146,7 +146,7 @@
   await wait(400);
   registrar("seletor cancelado", !ui.existe("seletor-de-tela"));
 
-  // 10. Compartilhar de verdade, com prévia
+  // 10. Share for real, with preview
   ui.clicar("botao-tela");
   await esperar(() => document.querySelector(".share-source"), 80);
   document.querySelector(".share-source")?.click();
@@ -170,11 +170,11 @@
   await esperar(() => !state.screenSharing, 60);
   registrar("parou de compartilhar", !state.screenSharing);
 
-  // 11. Medidor de tempo de resposta
+  // 11. Response time meter
   await esperar(() => ui.elemento("ping")?.dataset.ms, 40);
   registrar("medidor de ping", Boolean(ui.elemento("ping")?.dataset.ms));
 
-  // 12. Trocar de sala e sair
+  // 12. Change room and leave
   ui.clicar("sala-ESTUDIO");
   await esperar(() => state.room?.code === "ESTUDIO", 60);
   registrar("troca de sala", state.room?.code === "ESTUDIO");

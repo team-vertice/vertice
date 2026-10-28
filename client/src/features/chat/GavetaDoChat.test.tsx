@@ -87,15 +87,15 @@ describe("gaveta do chat", () => {
     expect(playerDeVoz).toBeTruthy();
     expect(getComputedStyle(playerDeVoz!).display).not.toBe("none");
     expect(screen.getByText("mensagem de voz")).toBeInTheDocument();
-    // Mensagens antigas ou de alguns sistemas guardaram o tipo genérico, mas
-    // o nome ainda diz que é áudio: não podem virar só texto de arquivo.
+    // Old messages or messages from some systems kept the generic type, but
+    // the name still says it's audio: they can't just become file text.
     expect(
       screen.getByTestId("item-f").querySelector("audio"),
     ).toBeTruthy();
     const pdf = screen.getByText("notas.pdf").closest("a");
     expect(pdf).toHaveAttribute("download", "notas.pdf");
     expect(pdf).toHaveTextContent("2,0 KB");
-    // SVG nunca vira <img>: é baixado como qualquer arquivo.
+    // SVG never becomes <img>: it is downloaded like any file.
     expect(screen.getByTestId("item-s").querySelector("img")).toBeNull();
   });
 
@@ -113,7 +113,7 @@ describe("gaveta do chat", () => {
     expect(screen.getByTestId("visualizador-de-imagem")).toHaveTextContent("2 de 2");
     fireEvent.keyDown(document, { key: "Escape" });
     expect(screen.queryByTestId("visualizador-de-imagem")).toBeNull();
-    // Esc do visualizador não fecha a gaveta junto.
+    // Viewer Esc does not close the drawer together.
     expect(useChat.getState().aberto).toBe(true);
   });
 
@@ -198,7 +198,7 @@ describe("gaveta do chat", () => {
     abrirCom([item("m1", { autor: "ana", texto: "segredo", arquivo: anexo("x.png", "image/png") })]);
     act(() => useChat.getState().aplicarExclusao({ id: "m1", autor: "ana", criadaEm: 1, excluidaEm: 2 }));
     const apagada = screen.getByTestId("item-m1");
-    // Só o aviso: sem quem enviou e sem horário.
+    // Just a warning: no one who sent it and no time.
     expect(apagada).toHaveTextContent(/^Mensagem excluída$/);
     expect(apagada.querySelector("time, header")).toBeNull();
     expect(apagada.querySelector("img")).toBeNull();
@@ -278,9 +278,9 @@ describe("gaveta do chat", () => {
   });
 
   it("a aba Pessoas lista quem enxerga a sala, online primeiro", () => {
-    // Antes de desenhar: o item da mensagem e o compositor também assinam a
-    // lista (é dela que saem as menções), e mudar a store depois do render
-    // seria uma atualização fora do act.
+    // Before drawing: the message item and the composer also sign the
+    // list (this is where the mentions come from), and change the store after rendering
+    // it would be an update outside the act.
     usePessoas.setState({
       listas: {
         PATIO: [
@@ -295,7 +295,7 @@ describe("gaveta do chat", () => {
     fireEvent.click(screen.getByTestId("aba-pessoas"));
     expect(screen.getByTestId("pessoa-PATIO-ana")).toHaveAttribute("data-online", "true");
     expect(screen.getByTestId("pessoa-PATIO-zeca")).toHaveAttribute("data-online", "false");
-    // A aba troca o corpo da gaveta: mensagens e compositor saem de cena.
+    // The flap changes the body of the drawer: messages and composer leave the scene.
     expect(screen.queryByText("comum")).toBeNull();
     expect(screen.queryByTestId("campo-do-chat")).toBeNull();
   });
@@ -376,7 +376,7 @@ describe("arrastar o botão do chat", () => {
   };
 
   it.each([
-    // Solto onde a borda mais próxima é...
+    // Dropped where the nearest edge is...
     { ate: { x: 120, y: 400 }, lado: "esquerda", posicao: 0.5 },
     { ate: { x: 900, y: 200 }, lado: "direita", posicao: 0.25 },
     { ate: { x: 250, y: 40 }, lado: "topo", posicao: 0.25 },

@@ -13,7 +13,9 @@ const CHAVES = {
   salvo: "serverSettings.saved",
 } as const;
 
-/** Só aparece no desktop: no navegador o servidor é a própria origem. */
+/**
+ * It only appears on the desktop: in the browser the server is the origin itself.
+ */
 export function ConfiguracaoDoServidor() {
   const { t } = useTranslation();
   const ponte = obterPonte();

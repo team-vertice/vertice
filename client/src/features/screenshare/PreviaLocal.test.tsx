@@ -6,7 +6,7 @@ import { PreviaLocal } from "./PreviaLocal";
 const fluxo = { id: "tela-local" } as unknown as MediaStream;
 vi.mock("@/lib/runtime", () => ({ fluxoDaMinhaTela: () => fluxo }));
 
-// jsdom não implementa play/pause nem o foco real da janela.
+// jsdom does not implement play/pause nor actual window focus.
 const play = vi.fn(() => Promise.resolve());
 const pause = vi.fn();
 let temFoco = true;

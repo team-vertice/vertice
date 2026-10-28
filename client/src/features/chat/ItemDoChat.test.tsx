@@ -1,5 +1,5 @@
-// A menção no chat: verde no texto e destaque na mensagem inteira quando é com
-// você. A lista de quem pode ser mencionado vem de quem enxerga o canal.
+// The mention in the chat: green in the text and highlighted in the entire message when it is with
+// you. The list of who can be mentioned comes from those who view the channel.
 import { render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useChamada } from "@/stores/chamada";

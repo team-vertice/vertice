@@ -1,23 +1,27 @@
-// Menções `@` no compositor: descobrir o trecho que está sendo digitado e
-// filtrar quem pode ser chamado. Funções puras — o componente só desenha, e o
-// teste não precisa de DOM.
+// Mentions `@` in composer: discover the passage being typed and
+// filter who can be called. Pure functions — the component only draws, and the
+// test does not need DOM.
 import type { PessoaDoCanal } from "@/types/signaling";
 
 export interface MencaoEmCurso {
-  /** Onde o `@` começa, no texto. */
+  /**
+ * Where the `@` begins, in the text.
+ */
   inicio: number;
-  /** O que já foi digitado depois do `@` (vazio logo depois dele). */
+  /**
+ * What has already been typed after `@` (empty right after it).
+ */
   termo: string;
 }
 
-// O nome de exibição vai até 20 caracteres: além disso não é menção, é texto.
+// The display name is up to 20 characters: beyond that it is not a mention, it is text.
 const TERMO_MAXIMO = 20;
 
 /**
- * O trecho de menção em torno do cursor, ou `null`. O `@` só vale no começo do
- * texto ou depois de espaço — `email@ana.com` não é menção, e um espaço depois
- * do `@` encerra a menção (o nome pode ter espaço, mas aí já foi escolhido na
- * lista, que insere o nome inteiro de uma vez).
+ * The mention snippet around the cursor, or `null`. The `@` is only valid at the beginning of the
+ * text or after space — `email@ana.com` is not a mention, and a space after
+ * of `@` ends the mention (the name may have space, but then it was already chosen in the
+ * list, which inserts the entire name at once).
  */
 export function mencaoEmCurso(texto: string, caret: number): MencaoEmCurso | null {
   const ate = Math.max(0, Math.min(caret, texto.length));
@@ -32,7 +36,9 @@ export function mencaoEmCurso(texto: string, caret: number): MencaoEmCurso | nul
   return { inicio: arroba, termo };
 }
 
-/** Compara sem acento e sem caixa: "joao" acha "João". */
+/**
+ * Compare without accent and without box: "joao" thinks "João".
+ */
 const semAcento = (texto: string) =>
   texto
     .normalize("NFD")
@@ -40,19 +46,21 @@ const semAcento = (texto: string) =>
     .toLowerCase();
 
 export interface MencaoSugerida {
-  /** Nome de exibição: é o que a lista mostra. */
+  /**
+ * Display name: This is what the list shows.
+ */
   nome: string;
   /**
-   * `@login` — o que entra no texto. Sem espaço, único e estável: o handle não
-   * muda quando a pessoa troca o nome de exibição, então a menção não quebra.
-   */
+ * `@login` — what goes into the text. No space, unique and stable: the handle does not
+ * changes when the person changes their display name, so the mention doesn't break.
+ */
   handle: string;
   pessoa: PessoaDoCanal;
 }
 
 /**
- * Quem casa com o termo: pelo nick e pelo login. Quem está online vem primeiro,
- * porque a lista serve para chamar alguém que está ali agora.
+ * Who matches the term: by nickname and login. Whoever is online comes first,
+ * because the list is used to call someone who is there now.
  */
 export function filtrarMencoes(
   pessoas: PessoaDoCanal[],
@@ -81,9 +89,9 @@ export function filtrarMencoes(
 }
 
 /**
- * Troca o trecho digitado pela menção escolhida e diz onde o cursor fica.
- * O fim do trecho é o próximo espaço — não o cursor, que pode estar no meio de
- * um nome que a pessoa começou a digitar.
+ * Swaps the typed excerpt with the chosen mention and tells where the cursor is.
+ * The end of the passage is the next space — not the cursor, which may be in the middle of
+ * a name that the person started typing.
  */
 export function aplicarMencao(
   texto: string,
@@ -95,8 +103,8 @@ export function aplicarMencao(
   const resto = texto.slice(Math.max(caret, mencao.inicio + 1));
   const quebra = resto.search(/[\s@]/);
   const depois = quebra < 0 ? "" : resto.slice(quebra);
-  // O espaço no fim separa a menção do que vier depois — mas não duplica o que
-  // já estava lá.
+  // The space at the end separates the mention from what comes after — but does not duplicate what
+  // it was already there.
   const espaco = depois.startsWith(" ") ? "" : " ";
   const inserido = `@${handle}${espaco}`;
   return { texto: `${antes}${inserido}${depois}`, caret: antes.length + inserido.length };
@@ -104,17 +112,19 @@ export function aplicarMencao(
 
 export interface PedacoRealcado {
   texto: string;
-  /** `null` = texto comum; `outro`/`minha` = menção a alguém/a mim. */
+  /**
+ * `null` = common text; `outro`/`minha` = mention of someone/me.
+ */
   mencao: null | "outro" | "minha";
 }
 
 const escapar = (texto: string) => texto.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 /**
- * Separa o texto nas menções que existem (`@handle`) e no resto, para o desenho
- * pintar só elas. O `@` só vale no começo ou depois de espaço — `email@ana.com`
- * não é menção — e o handle precisa terminar ali (senão `@ana` casaria dentro
- * de `@anabela`).
+ * Separates the text into the mentions that exist (`@handle`) and the rest, for the drawing
+ * paint just them. `@` is only valid at the beginning or after space — `email@ana.com`
+ * is not a mention — and the handle must end there (otherwise `@ana` would match inside
+ * of `@anabela`).
  */
 export function realcarMencoes(
   texto: string,

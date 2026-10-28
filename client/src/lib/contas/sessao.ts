@@ -1,5 +1,5 @@
-// O que sobrevive a recarregar a página no modo publicado: só o refresh token.
-// O access JWT fica em memória (15 min) e é renovado a cada uso.
+// What survives reloading the page in published mode: just the refresh token.
+// Access JWT remains in memory (15 min) and is renewed with each use.
 import { ARMAZENAMENTO } from "@/config";
 
 interface SessaoSalva {
@@ -15,7 +15,9 @@ export function guardarRefresh(refresh?: string, expiraEm?: number): void {
       JSON.stringify({ refresh, expiraEm }),
     );
   } catch {
-    /* modo privado: vale só nesta sessão */
+    /*
+ * private mode: valid only in this session
+ */
   }
 }
 
@@ -32,7 +34,9 @@ export function lerRefresh(): SessaoSalva | null {
     )
       return { refresh: bruto.refresh, expiraEm: bruto.expiraEm };
   } catch {
-    /* estragado: como se não houvesse */
+    /*
+ * spoiled: as if there were none
+ */
   }
   return null;
 }
@@ -41,11 +45,15 @@ export function esquecerRefresh(): void {
   try {
     localStorage.removeItem(ARMAZENAMENTO.sessao);
   } catch {
-    /* sem armazenamento */
+    /*
+ * no storage
+ */
   }
 }
 
-/** Agenda a renovação em 80% da validade; devolve como cancelar. */
+/**
+ * Schedule renewal at 80% of validity; return how to cancel.
+ */
 export function agendarRenovacao(
   expiraEm: number,
   renovar: () => void,
@@ -55,7 +63,9 @@ export function agendarRenovacao(
   return () => window.clearTimeout(id);
 }
 
-/** Nonce do Google: o servidor guarda exatamente este valor de uso único. */
+/**
+ * Google nonce: the server stores exactly this single-use value.
+ */
 export function novoNonce(): string {
   const sorte = globalThis.crypto?.randomUUID?.();
   if (sorte) return sorte.replace(/-/g, "");

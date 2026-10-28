@@ -3,7 +3,9 @@ import { usePessoas } from "@/stores/pessoas";
 import type { MensagemDoCliente, MensagemDoServidor } from "@/types/signaling";
 import { ligarPessoas, pedirPessoas } from "./pessoas";
 
-/** Canal falso: guarda o que foi enviado e deixa o teste "receber". */
+/**
+ * Fake channel: saves what was sent and lets the test "receive".
+ */
 function canalFalso() {
   let ouvinte: ((m: MensagemDoServidor) => void) | null = null;
   const enviadas: MensagemDoCliente[] = [];
@@ -44,7 +46,7 @@ describe("lista de quem enxerga o canal", () => {
     expect(usePessoas.getState().listas.MURAL).toEqual([{ usuario: "ana", online: true }]);
     expect(usePessoas.getState().carregando.MURAL).toBe(false);
 
-    // Já tem lista: o servidor avisa das mudanças, não precisa pedir de novo.
+    // You already have a list: the server notifies you of changes, you don't need to ask again.
     pedirPessoas("MURAL");
     expect(canal.enviadas).toHaveLength(1);
   });

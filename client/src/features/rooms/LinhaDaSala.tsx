@@ -18,21 +18,27 @@ export interface ArrasteDaSala {
 
 interface Props {
   item: SalaResumo;
-  /** Posição dentro do grupo: define a cor do glifo. */
+  /**
+ * role within the group: defines the color of the glyph.
+ */
   indice: number;
   ativa: boolean;
   lendo: boolean;
   arrastando: boolean;
   recolhida: boolean;
   eu: string | null;
-  /** Só Dono/Administrador arrasta: para os outros a alça nem aparece. */
+  /**
+ * Only the Owner/Administrator drags it: for others, the handle doesn't even appear.
+ */
   podeArrastar: boolean;
   arraste: ArrasteDaSala;
   aoGerenciar: (codigo: string) => void;
   aoRecolherParticipantes: (codigo: string) => void;
 }
 
-/** O estado em palavras: serve ao leitor de tela e aos testes. */
+/**
+ * The state in words: serves the screen reader and tests.
+ */
 const estadoDe = (pessoa: ParticipanteDaLista): string =>
   [
     pessoa.deafened ? "surdo" : pessoa.muted ? "mudo" : "",
@@ -51,10 +57,10 @@ function Participante({
   eu: boolean;
 }) {
   const { t } = useTranslation();
-  // Só salas de voz têm participantes; sala de texto é canal e não entra aqui.
+  // Only voice rooms have participants; text room is a channel and does not go here.
   const estado = estadoDe(pessoa);
-  // `data-estado` é contrato interno (o CSS lê "transmitindo"); o título é
-  // texto de interface e acompanha o idioma.
+  // `data-estado` is internal contract (the CSS reads "transmitting"); the title is
+  // interface text and follows the language.
   const estadoFalado = [
     pessoa.deafened
       ? t("rooms.room.deafened")
@@ -92,9 +98,9 @@ function Participante({
 }
 
 /**
- * Uma sala na lista: alça de arraste, glifo, nome, contagem (nas de voz) e as
- * ações que aparecem por cima da linha ao passar o mouse. O realce é da linha
- * inteira — inclusive a alça e as ações —, e não só do botão do nome.
+ * A room in the list: drag handle, glyph, name, count (voice numbers), and the
+ * actions that appear above the line when hovering the mouse. The highlight is the line
+ * entire — including the handle and actions — and not just the name button.
  */
 export function LinhaDaSala({
   item,
@@ -137,9 +143,9 @@ export function LinhaDaSala({
           title={item.description}
           data-testid={`sala-${item.code}`}
           onClick={() => {
-            // Clique é o gesto que o navegador aceita para pedir a permissão de aviso.
+            // Click is the gesture that the browser accepts to ask for warning permission.
             void pedirPermissaoDeNotificacao();
-            // Sala de texto é canal: abre no centro e mantém a chamada.
+            // Text room is a channel: opens in the center and maintains the call.
             if (texto) abrirSalaDeTexto(item.code);
             else entrarNaSala(item.code);
           }}
@@ -172,8 +178,10 @@ export function LinhaDaSala({
         </button>
 
         <div className="room-actions">
-          {/* Permissões: só para quem gerencia (Dono, Administrador,
-              `gerenciar_salas` ou criador). */}
+          {/*
+ * Permissions: only for those who manage it (Owner, Administrator,
+ *               `gerenciar_salas` or creator).
+ */}
           {item.gerenciar && (
             <button
               type="button"
@@ -187,7 +195,9 @@ export function LinhaDaSala({
             </button>
           )}
 
-          {/* Ler o chat sem entrar: só nas salas de voz sem senha. */}
+          {/*
+ * Read the chat without logging in: only in voice rooms without a password.
+ */}
           {!item.protegida && !texto && (
             <button
               type="button"

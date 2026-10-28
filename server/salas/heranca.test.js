@@ -1,5 +1,5 @@
-// Regra da herança de grupo: qual exceção vale em cada sala. Puro — sem socket,
-// sem banco —, porque é a parte que precisa estar certa em qualquer caminho.
+// Group inheritance rule: which exception applies in each room. Pure — no socket,
+// no database — because it is the part that must be right on every path.
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { grupoDaSala, permissoesEfetivas } from "./heranca.js";
@@ -44,7 +44,7 @@ describe("herança das permissões do grupo", () => {
     const sala = {
       code: "PATIO",
       herdaGrupo: true,
-      // A sala libera o acesso de @all, mas não fala de conversar.
+      // The room grants access to @all, but says nothing about talking.
       permissoes: { "@all": { acessar: "permitir" } },
     };
     assert.deepEqual(permissoesEfetivas(sala, LAYOUT), {

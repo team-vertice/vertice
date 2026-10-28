@@ -34,7 +34,7 @@ export function leaveRoom(socket, sockets, { announce = true } = {}) {
 
   broadcast(room, { type: "peer-left", id: socket.id });
 
-  // Sala criada por usuário e agora vazia: some da lista em vez de acumular.
+  // Room created by user and now empty: disappear from the list instead of accumulating.
   if (!permanentRooms.has(room.code) && room.members.size === 0) {
     rooms.delete(room.code);
   }
@@ -89,7 +89,7 @@ export function createRoom(socket, requestedName, sockets) {
 
   send(socket, { type: "room-created", code });
 
-  // Entrar já: uma sala sem membros nunca seria limpa e ficaria na lista.
+  // Join now: a room without members would never be cleaned and would remain on the list.
   joinRoom(socket, code, sockets);
 }
 
@@ -108,8 +108,8 @@ export function joinRoom(socket, code, sockets) {
 
   socket.roomCode = normalizedCode;
 
-  // Quem troca de sala com o microfone aberto continua aberto para os novos
-  // colegas; antes o servidor forçava `muted: true`.
+  // Anyone who changes rooms with an open microphone remains open for new people
+  // colleagues; before the server forced `muted: true`.
   const presence = socket.presence || {
     muted: true,
     screenSharing: false,

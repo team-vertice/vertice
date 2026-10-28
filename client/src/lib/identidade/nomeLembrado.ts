@@ -1,7 +1,7 @@
-// O nome temporário, lembrado num cookie: quem já entrou não precisa digitar
-// de novo a cada abertura. Cookie, e não localStorage, porque o localStorage é
-// separado por porta — e o servidor embutido às vezes sobe noutra porta —,
-// enquanto o cookie vale para o endereço inteiro.
+// The temporary name, remembered in a cookie: those who have already entered do not need to type
+// again with each opening. Cookie, not localStorage, because localStorage is
+// separated by port — and the embedded server sometimes goes up on another port —,
+// while the cookie is valid for the entire address.
 const COOKIE = "vertice_nome";
 const UM_ANO = 365 * 24 * 60 * 60;
 

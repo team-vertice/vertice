@@ -6,14 +6,14 @@ import { fluxoDaMinhaTela } from "@/lib/runtime";
 import { useTransmissao } from "@/stores/transmissao";
 
 /**
- * Prévia do que você está compartilhando.
+ * Preview of what you are sharing.
  *
- * A imagem só roda com o app em foco: fora dele ninguém está olhando, e decodar
- * a própria tela custaria quadros à transmissão. Em foco, compartilhando esta
- * mesma tela, a prévia se mostra dentro de si — é o espelho esperado, e é o
- * preço de poder conferir o que está indo.
+ * The image only runs with the app in focus: outside of it, no one is looking, and decoding
+ * the screen itself would cost the transmission frames. In focus, sharing this
+ * same screen, the preview shows itself within itself — it is the expected mirror, and it is the
+ * price of being able to check out what's going on.
  *
- * Sempre sem som: é o áudio que você mesmo está mandando.
+ * Always muted: it's the audio you're sending yourself.
  */
 export function PreviaLocal() {
   const { t } = useTranslation();
@@ -30,10 +30,12 @@ export function PreviaLocal() {
     }
     const fluxo = fluxoDaMinhaTela();
     if (elemento.srcObject !== fluxo) elemento.srcObject = fluxo;
-    // play() nem sempre devolve promessa; encapsular evita estourar quando ela
-    // não vem.
+    // play() does not always return promise; encapsulate prevents it from bursting when it
+    // doesn't come.
     void Promise.resolve(elemento.play()).catch(() => {
-      /* sem gesto do usuário ainda: o próximo clique resolve */
+      /*
+ * no user gesture yet: next click resolves
+ */
     });
   }, [emFoco, compartilhando]);
 

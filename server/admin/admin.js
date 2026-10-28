@@ -1,8 +1,8 @@
-// Painel administrativo: uma porta à parte, só para o dono do servidor. Mostra
-// o registro de eventos (ao vivo) e gerencia os instaladores disponíveis.
-// Proteções: exige senha; só atende Host local (contra DNS rebinding); ações
-// que mudam algo exigem um cabeçalho que outra página não consegue mandar sem
-// preflight (contra CSRF com a senha já guardada no navegador).
+// Administrative panel: a separate port, only for the server owner. Show
+// Event registration (live) and manages available installers.
+// Protections: requires password; only serves local host (against DNS rebinding); actions
+// that change something require a header that another page cannot send without
+// preflight (against CSRF with the password already saved in the browser).
 import { createHash, timingSafeEqual } from "node:crypto";
 import http from "node:http";
 import { criarRotasDeBots } from "./bots.js";
@@ -28,11 +28,11 @@ const json = (resposta, status, corpo) => {
  * @param {object} deps
  * @param {ReturnType<import("./registro.js").criarRegistro>} deps.registro
  * @param {ReturnType<import("./instaladores.js").criarInstaladores>} deps.instaladores
- * @param {object|null} [deps.bots]  módulo de bots (sem ele, a aba avisa que está desligada)
- * @param {() => object[]} [deps.salas] salas do servidor, para escolher os canais do bot
- * @param {string} deps.senha        obrigatória: sem ela o painel não abre
- * @param {string[]} [deps.hostsPermitidos] além de localhost; "*" aceita qualquer Host
- *   (painel aberto para a rede: a senha é a única barreira)
+ * @param {object|null} [deps.bots] bots module (without it, the tab warns that it is turned off)
+ * @param {() => object[]} [deps.salas] server rooms, to choose bot channels
+ * @param {string} deps.senha mandatory: without it the panel will not open
+ * @param {string[]} [deps.hostsPermitidos] plus localhost; "*" accepts any Host
+ *   (open panel to the network: the password is the only barrier)
  */
 export function criarAdmin({
   registro,
@@ -56,7 +56,7 @@ export function criarAdmin({
     const credencial = Buffer.from(valor, "base64").toString();
     const separador = credencial.indexOf(":");
     if (separador < 0) return false;
-    // As duas comparações sempre rodam: o tempo não diz qual errou.
+    // The two comparisons always run: time doesn't tell which one was wrong.
     const usuarioCerto = igual(credencial.slice(0, separador), usuario);
     const senhaCerta = igual(credencial.slice(separador + 1), senha);
     return usuarioCerto && senhaCerta;
@@ -66,7 +66,7 @@ export function criarAdmin({
     resposta.writeHead(200, { "Content-Type": "text/event-stream", "Cache-Control": "no-store", Connection: "keep-alive" });
     resposta.write("retry: 2000\n\n");
     const parar = registro.assinar((evento) => resposta.write(`data: ${JSON.stringify(evento)}\n\n`));
-    // Proxies cortam conexão calada: um comentário a cada 20 s mantém aberta.
+    // Proxies cut silent connection: a comment every 20 s keeps it open.
     const batida = setInterval(() => resposta.write(": batida\n\n"), 20_000);
     const fim = () => {
       clearInterval(batida);
@@ -82,7 +82,7 @@ export function criarAdmin({
       rotulo: url.searchParams.get("rotulo"),
       versao: url.searchParams.get("versao"),
       nome: url.searchParams.get("nome"),
-      // Com o tamanho, o MinIO recebe o arquivo em pedaços pequenos.
+      // With the size, MinIO receives the file in small chunks.
       tamanhoDeclarado: Number(pedido.headers["content-length"]) || undefined,
     };
     try {
@@ -119,8 +119,8 @@ export function criarAdmin({
 
     if (pedido.method === "GET" && pathname === "/") {
       resposta.writeHead(200, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" });
-      // O idioma padrão da instância entra na página sem build; o seletor
-      // guarda a escolha de quem usa o painel neste navegador.
+      // The instance's default language appears on the page without build; the selector
+      // stores the choice of the panel user in this browser.
       return resposta.end(
         PAGINA.replace('"__VERTICE_IDIOMA__"', JSON.stringify(idiomaDaInstancia())),
       );
@@ -154,7 +154,9 @@ export function criarAdmin({
   }
 
   return {
-    /** Abre a porta. Padrão: só a própria máquina (host 127.0.0.1). */
+    /**
+ * Open the door. Default: only the machine itself (host 127.0.0.1).
+ */
     abrir({ porta, host = "127.0.0.1" }) {
       servidor = http.createServer((pedido, resposta) => {
         atender(pedido, resposta).catch((erro) => {

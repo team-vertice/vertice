@@ -73,7 +73,7 @@ describe("registro de eventos", () => {
       gravar: async (lote) => gravados.push(...lote),
     };
     const registro = criarRegistro();
-    registro.info("x", "antes do banco"); // nasce em memória, antes de o banco abrir
+    registro.info("x", "antes do banco"); // born in memory, before the database opens
     await registro.usarPersistencia(sink);
     registro.info("x", "depois");
     await registro.esvaziar();

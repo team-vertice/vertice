@@ -32,8 +32,8 @@ describe("quem aparece no palco", () => {
   });
 
   it("mantém o painel quando a tela para e a track fica muda", () => {
-    // É este o caso do "piscar": tela parada pausa o codificador, a track fica
-    // muda e o painel sumia. O último quadro tem que continuar na tela.
+    // This is the case of "blinking": a stopped screen pauses the encoder, the track remains
+    // changes and the panel disappears. The last frame must remain on the screen.
     const muda = candidato({ track: { readyState: "live", muted: true } });
     expect(quemMostrarNoPalco([muda], ["ana"])).toEqual(["ana"]);
   });

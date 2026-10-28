@@ -1,6 +1,6 @@
 import "./BotaoDoGoogle.css";
-// Login com Google (Google Identity Services). O script só é carregado quando a
-// pessoa pede; sem rede ou bloqueado, o botão avisa e a senha continua valendo.
+// Login with Google (Google Identity Services). The script is only loaded when the
+// person asks; without a network or blocked, the button warns and the password remains valid.
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { novoNonce } from "@/lib/contas/sessao";
@@ -39,7 +39,7 @@ function carregarGis(): Promise<void> {
     script.defer = true;
     script.onload = () => ok();
     script.onerror = () => {
-      // Uma falha de rede não pode envenenar a próxima tentativa.
+      // A network failure cannot poison the next attempt.
       carregamento = null;
       falha(new Error("Google Identity Services indisponível"));
     };
@@ -70,8 +70,8 @@ export function BotaoDoGoogle({ clientId, lembrar }: Props) {
         const id = window.google?.accounts?.id;
         if (!id) throw new Error("Google Identity Services indisponível");
 
-        // O nonce é gerado aqui e registrado no servidor antes do clique; o
-        // token do Google volta com ele e o servidor confere o par.
+        // The nonce is generated here and registered on the server before the click; the
+        // Google token comes back with it and the server checks the pair.
         const nonce = novoNonce();
         pedirDesafioGoogle(nonce);
         id.initialize({

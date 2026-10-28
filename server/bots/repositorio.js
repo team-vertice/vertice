@@ -1,5 +1,5 @@
-// O que os bots leem e gravam. Só queries: as regras (token, escopo, prazo)
-// moram no serviço. Postgres quando há URL, SQLite senão — igual ao resto.
+// What bots read and write. Just queries: the rules (token, scope, deadline)
+// live in the service. Postgres when there is URL, SQLite otherwise — same as the rest.
 const json = (bruto, padrao) => {
   try {
     const valor = JSON.parse(bruto ?? "null");
@@ -66,13 +66,17 @@ export function criarRepositorio(db) {
       return linha ? paraBot(linha) : null;
     },
 
-    /** Todos, inclusive desativados: o painel precisa mostrá-los. */
+    /**
+ * All, including disabled: the dashboard needs to show them.
+ */
     async listar() {
       const linhas = await bots().orderBy("created_at", "asc").execute();
       return linhas.map(paraBot);
     },
 
-    /** Bot dono deste segredo de webhook (só o hash fica no banco). */
+    /**
+ * Bot that owns this webhook secret (only the hash remains in the database).
+ */
     async porWebhook(hash) {
       const linha = await bots()
         .where("webhook_secret_hash", "=", String(hash ?? ""))
@@ -80,7 +84,9 @@ export function criarRepositorio(db) {
       return linha ? paraBot(linha) : null;
     },
 
-    /** Só os que podem atuar: o gateway e as menções usam esta. */
+    /**
+ * Only those who can act: the gateway and mentions use this one.
+ */
     async ativos() {
       const linhas = await bots()
         .where("disabled_at", "is", null)

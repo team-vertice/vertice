@@ -1,10 +1,12 @@
-// Quando uma mensagem do chat vira notificação. Só participantes da sala
-// notificam: quem só lê ou escreve de fora não dispara nada, nem com menção.
-// Função pura, sem React nem navegador, para testar sozinha.
+// When a chat message becomes a notification. Room participants only
+// they notify: anyone who only reads or writes from outside does not trigger anything, not even with mention.
+// Pure function, without React or browser, to test alone.
 
 const escapar = (texto: string) => texto.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
-/** `@nome` como palavra inteira: "@anabela" e "email@ana.com" não contam. */
+/**
+ * `@nome` as a whole word: "@anabela" and "email@ana.com" do not count.
+ */
 export function mencionaVoce(texto: string, meuNome: string): boolean {
   if (!meuNome) return false;
   const padrao = new RegExp(`(^|[^\\w@])@${escapar(meuNome)}(?![\\w.-])`, "i");
@@ -12,9 +14,9 @@ export function mencionaVoce(texto: string, meuNome: string): boolean {
 }
 
 /**
- * A mensagem menciona algum destes nomes? Serve para o nick e para o login: o
- * autocompletar insere `@login` (curto, sem espaço, estável), mas quem escreve o
- * nome de exibição à mão também está chamando a mesma pessoa.
+ * Does the message mention any of these names? Used for nickname and login: o
+ * autocomplete inserts `@login` (short, no space, stable), but whoever writes the
+ * handy display name is also calling the same person.
  */
 export function mencionaAlgum(
   texto: string,
@@ -25,13 +27,19 @@ export function mencionaAlgum(
 
 export interface MensagemParaAvisar {
   meuNome: string;
-  /** Outros nomes meus: o `@login` da conta. */
+  /**
+ * Other names of mine: the `@login` on the account.
+ */
   meusNomes?: ReadonlyArray<string | null | undefined>;
   autor: string;
   texto: string | null;
-  /** Nomes de quem está na chamada da sala agora. */
+  /**
+ * Names of whoever is on the call in the room right now.
+ */
   participantes: string[];
-  /** O chat está aberto e a pessoa está lendo ele. */
+  /**
+ * The chat is open and the person is reading it.
+ */
   lendoEsteChat: boolean;
 }
 

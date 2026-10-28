@@ -42,7 +42,7 @@ describe("sala de voz espiada", () => {
     expect(screen.getByTestId("previa-p1")).toHaveTextContent("ana");
     expect(screen.getByTestId("previa-p1")).toHaveTextContent("DJ");
     expect(screen.getByTestId("previa-p2")).toHaveTextContent("zeca");
-    // Nada de volume, "chamar atenção" ou entrar: quem lê de fora não age nela.
+    // No volume, "drawing attention" or entering: those who read from the outside do not act on it.
     expect(screen.queryByTestId(/^abrir-volume-/)).toBeNull();
     expect(screen.queryByTestId(/^chamar-atencao-/)).toBeNull();
     expect(screen.getByTestId("previa-aviso")).toHaveTextContent(/lendo Pátio sem entrar/i);

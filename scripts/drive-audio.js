@@ -1,5 +1,5 @@
-// Percorre o fluxo real: entra na sala, abre o seletor, escolhe a primeira
-// tela com áudio do sistema ligado e mede o nível capturado.
+// Walks the real flow: enters the room, opens the picker, chooses the first
+// screen with system audio enabled and measures the captured level.
 (async () => {
   const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
   ui.definir("entrada-nome", "teste");
@@ -27,7 +27,7 @@
     temVideo: Boolean(state.screenStream?.getVideoTracks().length),
     temAudioDoSistema: Boolean(track),
     rotuloDoAudio: track?.label || null,
-    // O sender de áudio 2 é o do sistema; confere se foi anexado de verdade.
+    // Audio sender 2 is the system one; checks that it was actually attached.
     tracksNoPeer: [...state.peers.values()].map((peer) =>
       peer.connection?.getSenders().map((sender) => sender.track?.kind || null),
     ),

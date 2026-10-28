@@ -1,8 +1,8 @@
-// Microfone: captura, ganho de saída e portão de sensibilidade.
+// Microphone: capture, output gain and sensitivity gate.
 //
-// O ganho é aplicado depois da captura, então mexer no controle vale na hora,
-// sem renegociar nada. O portão fica depois do ganho: o nível que o medidor
-// mostra é o mesmo que decide abrir ou fechar.
+// The gain is applied after the capture, so moving the control is worth it right away,
+// without renegotiating anything. The gate is after the gain: the level that the meter
+// shows is the same as deciding whether to open or close.
 import { AUDIO } from "@/config";
 import type { PreferenciasDoMicrofone } from "@/types/domain";
 import { obterContexto } from "./grafo";
@@ -38,10 +38,10 @@ const capturaDoNavegador: Captura = (restricoes) =>
   navigator.mediaDevices.getUserMedia({ audio: restricoes });
 
 /**
- * Captura o microfone escolhido (`id` vazio é o padrão do sistema). Se ele não
- * existe mais — desplugado, ou id de outra máquina —, cai para o padrão em vez
- * de deixar a pessoa sem microfone; `idUsado` diz qual valeu. Permissão negada
- * não cai: trocar de aparelho não resolve e esconderia o motivo.
+ * Captures the chosen microphone (empty `id` is the system default). If he doesn't
+ * there is more — unplugged, or id from another machine —, it falls to the default instead
+ * leaving the person without a microphone; `idUsado` says which one was worth it. Permission denied
+ * it doesn't fall: changing devices doesn't solve the problem and would hide the reason.
  */
 export async function capturarDispositivo(
   capturar: Captura,
@@ -64,7 +64,9 @@ export async function capturarDispositivo(
   return { fluxo: await capturar(base), idUsado: "" };
 }
 
-/** Monta a cadeia e devolve o stream que deve ser enviado aos participantes. */
+/**
+ * Assembles the chain and returns the stream that must be sent to the participants.
+ */
 export function processar(
   bruto: MediaStream,
   ganhoInicial: number,
@@ -118,8 +120,8 @@ function atualizarPortao(): void {
     return;
   }
   if (pico >= limiar) ultimoSom = performance.now();
-  // Abre rápido para não cortar o começo da fala; fecha devagar para não
-  // picotar entre sílabas.
+  // Open quickly so as not to cut off the beginning of the speech; closes slowly so as not to
+  // puncture between syllables.
   const aberto =
     performance.now() - ultimoSom < AUDIO.esperaDoPortaoDoMicrofone;
   cadeia.portao.gain.setTargetAtTime(
@@ -137,9 +139,9 @@ export function encerrar(): void {
 }
 
 /**
- * Troca o processamento (ruído, eco, ganho automático). O navegador às vezes
- * aceita a mudança e não aplica, e uma captura nova com a antiga ainda aberta
- * herda a fonte já configurada — por isso a antiga fecha primeiro.
+ * Changes processing (noise, echo, automatic gain). The browser sometimes
+ * accepts the change and does not apply it, and a new capture with the old one still open
+ * inherits the already configured source — that's why the old one closes first.
  */
 export async function aplicarPreferencias(
   atual: MediaStream | null,
@@ -164,14 +166,16 @@ export async function aplicarPreferencias(
 
   atual?.getTracks().forEach((item) => item.stop());
   encerrar();
-  // Recaptura do MESMO aparelho: sem o id, a troca de processamento levava a
-  // pessoa de volta ao microfone padrão sem avisar.
+  // Recapture of the MESMO device: without the id, the processing change led to
+  // person back to the default microphone without warning.
   return (await capturarDispositivo(capturaDoNavegador, preferencias, dispositivo))
     .fluxo;
 }
 
-/** Valores aplicados na cadeia, para os roteiros de teste conferirem o efeito
- *  real dos controles — e não só o que a store guardou. */
+/**
+ * Values applied in the chain, for test scripts to check the effect
+ *  of the controls — and not just what the store saved.
+ */
 export const cadeiaAplicada = () => ({
   ganho: cadeia?.ganho.gain.value ?? null,
   portao: cadeia?.portao.gain.value ?? null,

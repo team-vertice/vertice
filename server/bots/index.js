@@ -1,10 +1,10 @@
-// Módulo dos bots. Ponto único de entrada: o servidor monta com `criarBots` e
-// conversa só por estes ganchos — rotas `/api/bots/`, o gateway (fase 3), a
-// lista de bots para "quem enxerga" e o painel administrativo.
+// Bots module. Single point of entry: the server mounts with `criarBots` and
+// conversation only through these hooks — routes `/api/bots/`, the gateway (phase 3), the
+// list of bots for "sighted" and the administrative panel.
 //
-// Do servidor este módulo conhece só portas: `resolverSala` (nome da sala para a
-// descoberta), `usuarioDeConta` (para o login do bot não colidir com gente) e
-// `iceServers` (o mesmo ICE dos clientes, para a voz do bot).
+// From the server this module only knows ports: `resolverSala` (name of the room for the
+// discovery), `usuarioDeConta` (so the bot login doesn't collide with people) and
+// `iceServers` (the same ICE as customers, for the bot's voice).
 import { join } from "node:path";
 
 import { abrirBanco } from "../chat/banco.js";
@@ -17,18 +17,18 @@ import { criarRepositorio } from "./repositorio.js";
 import { criarServicoDeBots } from "./servico.js";
 
 /**
- * @param {object} opcoes
- * @param {string} opcoes.dados            pasta do SQLite
- * @param {string} [opcoes.databaseUrl]    Postgres, quando há
- * @param {string} [opcoes.arquivoDoBanco]
- * @param {string} opcoes.segredo          o mesmo VERTICE_JWT_SEGREDO das sessões
- * @param {object} [opcoes.contas]         módulo de contas (modo publicado)
- * @param {object|null} [opcoes.chat]      módulo do chat (o bot lê e escreve por ele)
- * @param {object|null} [opcoes.voz]        porta da voz: entrar, sair, enviarPara
- * @param {(socket: object, codigo: string) => boolean} [opcoes.podeAcessar]
- * @param {(code: string) => object|null} [opcoes.resolverSala]
- * @param {() => object[]} [opcoes.salas]  salas existentes (expande o curinga `*`)
- * @param {() => Promise<object[]>} [opcoes.iceServers]
+ * @param {object} options
+ * @param {string} opcoes.dados SQLite folder
+ * @param {string} [options.databaseUrl] Postgres, when there is
+ * @param {string} [options.arquivoDoBanco]
+ * @param {string} opcoes.segredo the same VERTICE_JWT_SEGREDO as sessions
+ * @param {object} [opcoes.contas] accounts module (published mode)
+ * @param {object|null} [opcoes.chat] chat module (the bot reads and writes for it)
+ * @param {object|null} [opcoes.voz] voice port: enter, exit, enviarPara
+ * @param {(socket: object, code: string) => boolean} [options.podeAcessar]
+ * @param {(code: string) => object|null} [options.resolverSala]
+ * @param {() => object[]} [opcoes.salas] existing rooms (expands wildcard `*`)
+ * @param {() => Promise<object[]>} [options.iceServers]
  * @param {Function} [opcoes.registro]
  * @param {() => number} [opcoes.agora]
  */
@@ -56,8 +56,8 @@ export async function criarBots({
   const repositorio = criarRepositorio(db);
   const jwt = criarJwt({ segredo, agora });
 
-  // O login do bot não pode repetir o de uma pessoa (nem o nome de exibição):
-  // `@nome` no chat precisa apontar para um só.
+  // The bot's login cannot repeat a person's login (nor their display name):
+  // `@nome` in chat must point to just one.
   const usuarioDeConta = async (usuario) => {
     if (!contas) return false;
     const perfis = await contas.perfisDasContas();
@@ -91,31 +91,39 @@ export async function criarBots({
     registro,
     agora,
   });
-  // Girar token, revogar ou desativar derruba a conexão aberta do bot.
+  // Rotating token, revoking or deactivating drops the bot's open connection.
   servico.aoEncerrarSessao((botId) => gateway.derrubar(botId));
-  // Editar canais/intents no painel vale para quem já está conectado.
+  // Editing channels/intents on the panel applies to those who are already connected.
   servico.aoMudarConfiguracao((bot) => gateway.aoMudarConfiguracao(bot));
 
   return {
-    /** Trata `/api/bots/*`; devolve false se o pedido não é daqui. */
+    /**
+ * Treats `/api/bots/*`; returns false if the request is not from here.
+ */
     aoHttp: (pedido, resposta) => rotas(pedido, resposta),
 
-    /** Trata o upgrade de `/bots/gateway`; devolve false se não é dele. */
+    /**
+ * Handles the upgrade from `/bots/gateway`; returns false if it is not his.
+ */
     aoUpgrade: (pedido, socket, head) => gateway.aoUpgrade(pedido, socket, head),
     gateway,
 
-    /** Configuração do bot (as funções de administração ficam em `servico`). */
+    /**
+ * Bot configuration (administration functions are at `servico`).
+ */
     servico,
     repositorio,
 
-    /** Perfil sintético para o resto do servidor (sala, pessoas, menções). */
+    /**
+ * Synthetic profile for the rest of the server (room, people, mentions).
+ */
     perfilDe: async (botId) => perfilDoBot(await repositorio.porId(botId)),
     botsAtivos: () => repositorio.ativos(),
     /**
-     * Comandos dos bots que escrevem neste canal, para o autocompletar do
-     * cliente. Só o que o programa anunciou no identify: o servidor não inventa
-     * comando nem executa nada.
-     */
+ * Commands from bots that write to this channel, to autocomplete the
+ * customer. Just what the program announced in identify: the server does not invent
+ * command doesn't even execute anything.
+ */
     async comandosDaSala(codigo) {
       const code = String(codigo ?? "").toUpperCase().slice(0, 8);
       if (!code) return [];
@@ -129,7 +137,7 @@ export async function criarBots({
           id: bot.id,
           usuario: bot.usuario,
           exibicao: bot.exibicao,
-          // O prefixo é do canal: é ele que o compositor insere antes do nome.
+          // The prefix belongs to the channel: it is what the composer inserts before the name.
           prefixo: canal.prefixo ?? null,
           comandos,
         });
@@ -137,16 +145,20 @@ export async function criarBots({
       return saida;
     },
 
-    /** Botões que o bot põe no card dele (vazio se ele não está conectado). */
+    /**
+ * Buttons that the bot places on his card (empty if he is not connected).
+ */
     botoesDe: (botId) => gateway.botoesDe(botId),
 
-    /** Clique num botão do bot: entrega `interaction.created` a ele. */
+    /**
+ * Click on a bot button: deliver `interaction.created` to it.
+ */
     acionar: (botId, dados) => gateway.acionar(botId, dados),
 
-    /** Sala de texto nova: quem tem o curinga passa a ouvi-la. */
+    /** A new text room: whoever has the wildcard starts listening to it. */
     aoSalaCriada: (codigo, tipo) => gateway.aoSalaCriada(codigo, tipo),
 
-    /** Socket virtual do bot dentro da sala (para o relay de sinalização). */
+    /** The bot's virtual socket inside the room (for the signaling relay). */
     socketDe: (memberId) => gateway.socketDe(memberId),
     porUsuario: (usuario) => repositorio.porUsuario(usuario),
 

@@ -1,10 +1,12 @@
-// Preparo do áudio de um efeito: nunca passa de 10 s nem de 1 MB.
+// Preparing the audio for an effect: never exceeds 10 s or 1 MB.
 export const DURACAO_MAXIMA_S = 10;
 export const TAMANHO_MAXIMO = 1024 * 1024;
 
 const TAXA = 24_000;
 
-/** PCM de 16 bits, mono, dentro de um contêiner WAV. */
+/**
+ * 16-bit PCM, mono, inside a WAV container.
+ */
 function codificarWav(amostras: Float32Array, taxa: number): Blob {
   const dados = new DataView(new ArrayBuffer(44 + amostras.length * 2));
   const texto = (deslocamento: number, valor: string) =>
@@ -29,8 +31,8 @@ function codificarWav(amostras: Float32Array, taxa: number): Blob {
 }
 
 /**
- * Imagem escolhida como ícone: recortada ao centro e reduzida a 64×64, para
- * caber em poucos KB. Animações viram o primeiro quadro.
+ * Image chosen as icon: cropped in the center and reduced to 64×64, to
+ * fit into a few KB. Animations saw the first frame.
  */
 export async function ajustarImagem(arquivo: Blob): Promise<string> {
   const imagem = await createImageBitmap(arquivo);
@@ -56,7 +58,9 @@ export async function ajustarImagem(arquivo: Blob): Promise<string> {
   return webp.startsWith("data:image/webp") ? webp : tela.toDataURL("image/png");
 }
 
-/** Menor trecho que ainda faz sentido como efeito. */
+/**
+ * Shortest excerpt that still makes sense as an effect.
+ */
 export const TRECHO_MINIMO_S = 0.2;
 
 export interface Trecho {
@@ -64,7 +68,9 @@ export interface Trecho {
   fim: number;
 }
 
-/** De saída, os primeiros 10 s (ou o áudio todo, se for mais curto). */
+/**
+ * Output, the first 10 s (or the entire audio, if shorter).
+ */
 export const trechoInicial = (duracao: number): Trecho => ({
   inicio: 0,
   fim: Math.min(duracao, DURACAO_MAXIMA_S),
@@ -73,19 +79,25 @@ export const trechoInicial = (duracao: number): Trecho => ({
 const entre = (valor: number, minimo: number, maximo: number) =>
   Math.min(Math.max(valor, minimo), Math.max(minimo, maximo));
 
-/** Arrasta a alça da esquerda: nunca passa de 10 s de janela nem cruza a direita. */
+/**
+ * Drag the left handle: it never goes beyond 10 seconds of window or crosses to the right.
+ */
 export const moverInicio = (valor: number, fim: number): Trecho => ({
   inicio: entre(valor, Math.max(0, fim - DURACAO_MAXIMA_S), fim - TRECHO_MINIMO_S),
   fim,
 });
 
-/** Arrasta a alça da direita. */
+/**
+ * Drag the right handle.
+ */
 export const moverFim = (valor: number, inicio: number, duracao: number): Trecho => ({
   inicio,
   fim: entre(valor, inicio + TRECHO_MINIMO_S, Math.min(duracao, inicio + DURACAO_MAXIMA_S)),
 });
 
-/** Desliza a janela inteira, mantendo o tamanho dela. */
+/**
+ * Slides the entire window, maintaining its size.
+ */
 export function moverTrecho(trecho: Trecho, delta: number, duracao: number): Trecho {
   const tamanho = trecho.fim - trecho.inicio;
   const inicio = entre(trecho.inicio + delta, 0, duracao - tamanho);
@@ -101,7 +113,9 @@ export async function decodificar(audio: Blob): Promise<AudioBuffer> {
   }
 }
 
-/** Altura (0 a 1) de `quantos` fatias do áudio, para desenhar a forma de onda. */
+/**
+ * Height (0 to 1) of `quantos` audio slices, to draw the waveform.
+ */
 export function picos(buffer: AudioBuffer, quantos: number): Float32Array {
   const resultado = new Float32Array(quantos);
   const passo = buffer.length / quantos;
@@ -119,7 +133,9 @@ export function picos(buffer: AudioBuffer, quantos: number): Float32Array {
   return resultado.map((v) => v / topo);
 }
 
-/** O trecho escolhido, como WAV mono (a renderização já reamostra e mistura canais). */
+/**
+ * The chosen section, such as WAV mono (the rendering already resamples and mixes channels).
+ */
 export async function recortar(buffer: AudioBuffer, { inicio, fim }: Trecho): Promise<Blob> {
   const duracao = fim - inicio;
   const fora = new OfflineAudioContext(1, Math.ceil(duracao * TAXA), TAXA);
@@ -131,7 +147,9 @@ export async function recortar(buffer: AudioBuffer, { inicio, fim }: Trecho): Pr
   return codificarWav(pronto.getChannelData(0), TAXA);
 }
 
-/** Toca só o trecho (fora do grafo da chamada: é uma prévia). Devolve o "parar". */
+/**
+ * Only play the part (outside the call graph: it is a preview). Returns "stop".
+ */
 export function tocarTrecho(buffer: AudioBuffer, { inicio, fim }: Trecho, aoTerminar: () => void) {
   const contexto = new AudioContext();
   const fonte = contexto.createBufferSource();
@@ -150,7 +168,9 @@ export function tocarTrecho(buffer: AudioBuffer, { inicio, fim }: Trecho, aoTerm
     try {
       fonte.stop();
     } catch {
-      /* já tinha parado */
+      /*
+ * had already stopped
+ */
     }
     terminar();
   };

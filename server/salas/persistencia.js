@@ -1,11 +1,11 @@
-// Persistência das salas no mesmo banco do chat. O servidor guarda aqui o que
-// antes só existia em memória: nome, senha (hash), dono, permissões e se a
-// sala é permanente ou temporária.
+// Room persistence in the same database as chat. The server stores here what
+// used to exist only in memory: name, password (hash), owner, permissions, and whether the
+// room is permanent or temporary.
 import { join } from "node:path";
 import { abrirBanco } from "../chat/banco.js";
 import { migracoes } from "./migracoes.js";
 
-/** Linha do banco → objeto que o servidor usa em memória. */
+/** Database row → object the server uses in memory. */
 export function paraSala(linha) {
   let permissoes = {};
   try {
@@ -35,7 +35,7 @@ export function paraSala(linha) {
   };
 }
 
-/** Objeto de memória → linha do banco. */
+/** In-memory object → database row. */
 export function paraLinha(sala, agora = Date.now()) {
   return {
     code: sala.code,
@@ -60,8 +60,8 @@ export function paraLinha(sala, agora = Date.now()) {
 
 /**
  * @param {object} opcoes
- * @param {string} [opcoes.databaseUrl] Postgres; sem ele, SQLite
- * @param {string} opcoes.dados         pasta do SQLite
+ * @param {string} [opcoes.databaseUrl] Postgres; without it, SQLite
+ * @param {string} opcoes.dados         SQLite folder
  * @param {string} [opcoes.arquivoDoBanco]
  */
 export async function criarPersistenciaDeSalas({
@@ -90,7 +90,7 @@ export async function criarPersistenciaDeSalas({
       await db.insertInto("rooms").values(paraLinha(sala)).execute();
     },
 
-    /** Só os campos informados; o resto da linha fica como está. */
+    /** Only the given fields; the rest of the row stays as it is. */
     async atualizar(code, campos) {
       const linha = {};
       if (campos.name !== undefined) linha.name = campos.name;
@@ -127,7 +127,7 @@ export async function criarPersistenciaDeSalas({
       await db.deleteFrom("rooms").where("code", "=", code).execute();
     },
 
-    /** Layout dos grupos (JSON) — uma linha só, chave "layout". */
+    /** Group layout (JSON) — a single row, key "layout". */
     async lerGrupos() {
       const linha = await db
         .selectFrom("room_groups")

@@ -1,5 +1,5 @@
-// Salas persistentes. Ficam no mesmo banco do chat (SQLite ou Postgres), em
-// tabela própria e com controle de migração separado (`salas_migracoes`).
+// Persistent rooms. They live in the same database as chat (SQLite or Postgres), in
+// their own table with separate migration tracking (`salas_migracoes`).
 import { migracaoEnglishSchema } from "./migration-english.js";
 
 export const migracoes = {
@@ -11,13 +11,13 @@ export const migracoes = {
         .addColumn("nome", "text", (c) => c.notNull())
         .addColumn("descricao", "text", (c) => c.notNull().defaultTo(""))
         .addColumn("icone", "text", (c) => c.notNull().defaultTo("✦"))
-        // Senha nunca em texto: sal + chave do scrypt, em base64.
+        // Password never in plain text: salt + scrypt key, in base64.
         .addColumn("senha_sal", "text")
         .addColumn("senha_chave", "text")
         .addColumn("dono_conta_id", "text")
-        // As três salas de sempre não podem ser apagadas.
+        // The three built-in rooms cannot be deleted.
         .addColumn("permanente", "integer", (c) => c.notNull().defaultTo(0))
-        // Temporária = some quando a última pessoa sai.
+        // Temporary = disappears when the last person leaves.
         .addColumn("temporaria", "integer", (c) => c.notNull().defaultTo(0))
         .addColumn("permissoes", "text", (c) => c.notNull().defaultTo("{}"))
         .addColumn("criada_em", "bigint", (c) => c.notNull())
@@ -34,8 +34,8 @@ export const migracoes = {
   },
 
   "002_salas_tipo": {
-    // Variação da sala: "voz" (padrão, como sempre foi) ou "texto", em que o
-    // chat ocupa o centro da tela no lugar da chamada.
+    // Room kind: "voz" (default, as it has always been) or "texto", where the
+    // chat takes the center of the screen instead of the call.
     async up(db) {
       await db.schema
         .alterTable("salas")
@@ -47,8 +47,8 @@ export const migracoes = {
     },
   },
   "003_grupos": {
-    // Grupos da barra lateral: uma linha só, com o layout em JSON. É do
-    // servidor (todo mundo vê os mesmos grupos) e só Dono/Administrador edita.
+    // Sidebar groups: a single row with the layout as JSON. It is
+    // server-wide (everyone sees the same groups) and only Owner/Administrator edits it.
     async up(db) {
       await db.schema
         .createTable("salas_grupos")
@@ -61,7 +61,7 @@ export const migracoes = {
     },
   },
   "004_salas_herda_grupo": {
-    // A sala pode herdar as exceções do grupo em que está (as próprias vencem).
+    // The room can inherit the exceptions of the group it is in (its own take precedence).
     async up(db) {
       await db.schema
         .alterTable("salas")

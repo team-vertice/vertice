@@ -1,5 +1,5 @@
-// Anfitrião: compartilha tela + som do PC e fica surdo, que é o cenário em que
-// o som da transmissão passava a picotar depois de uns 30 s.
+// Host: shares screen + PC sound and goes deaf, which is the scenario where
+// the stream sound started to stutter after about 30 s.
 (async () => {
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const esperar = async (c, n = 80) => { for (let i = 0; i < n; i++) { if (c()) return true; await wait(250); } return false; };
@@ -18,8 +18,8 @@
   ui.clicar("confirmar-compartilhamento");
   if (!(await esperar(() => state.screenSharing, 140))) return { erro: "não compartilhou" };
 
-  // Pico do que sai para os outros: separa "o tom não foi capturado" de "a
-  // surdez cortou a transmissão".
+  // Peak of what goes out to others: separates "the tone was not captured" from
+  // "deafness cut the stream".
   const medir = async () => {
     const analise = new AudioContext();
     const an = analise.createAnalyser();
@@ -40,10 +40,10 @@
   await esperar(() => state.deafened);
   await wait(1500);
 
-  // Medição contínua depois de ficar surdo, relatada pelo console (a página
-  // segue viva depois do RESULTADO). O contexto de medição tem o próprio piso
-  // inaudível: sem ele, ele mesmo poderia cair na saída falsa e estragar a
-  // régua.
+  // Continuous measurement after going deaf, reported through the console (the page
+  // stays alive after the RESULT). The measurement context has its own inaudible
+  // floor: without it, it could itself fall into the fake output and ruin the
+  // ruler.
   const analise = new AudioContext();
   const piso = analise.createConstantSource();
   piso.offset.value = 1e-9;
@@ -66,8 +66,8 @@
       "ESTALOS " +
         JSON.stringify({
           aos_s: Math.round((agora.parede - inicio) / 1000),
-          // Quanto o grafo de reprodução andou por segundo de relógio de
-          // parede: 1 na saída real; a saída falsa perde ciclos.
+          // How far the playback graph advanced per second of wall
+          // clock: 1 on the real output; the fake output loses cycles.
           ritmoDoGrafo: Number(
             ((agora.audio - relogio.audio) / ((agora.parede - relogio.parede) / 1000)).toFixed(3),
           ),
@@ -85,8 +85,8 @@
     compartilhando: state.screenSharing,
     surdo: state.deafened,
     temAudioDoSistema: Boolean(state.systemAudioStream?.getAudioTracks().length),
-    // Sem exclusão na origem o som da tela passa pelo grafo de reprodução —
-    // o caminho em que o defeito acontece.
+    // Without exclusion at the source, the screen sound goes through the playback graph —
+    // the path where the defect happens.
     modoExclusivo: share.audioExcludesSelf,
   };
 })();

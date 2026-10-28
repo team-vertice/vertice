@@ -1,5 +1,5 @@
-// Ajustes de áudio. Todos locais, exceto o ganho do microfone — que muda o que
-// os outros ouvem e por isso fica numa seção separada da interface.
+// Audio adjustments. All local except microphone gain — which changes what
+// the others hear it and so it is in a separate section of the interface.
 import { create } from "zustand";
 import { ARMAZENAMENTO, PADROES } from "@/config";
 import type {
@@ -31,13 +31,17 @@ function lerTexto(chave: string): string {
   }
 }
 
-/** Texto vazio é "padrão do sistema": nada a guardar. */
+/**
+ * Empty text is "system default": nothing to save.
+ */
 function guardarOuApagar(chave: string, valor: string): void {
   try {
     if (valor) localStorage.setItem(chave, valor);
     else localStorage.removeItem(chave);
   } catch {
-    /* modo privado: vale só para esta sessão */
+    /*
+ * private mode: only valid for this session
+ */
   }
 }
 
@@ -48,15 +52,17 @@ function guardar(chave: string, valor: unknown): void {
       typeof valor === "string" ? valor : JSON.stringify(valor),
     );
   } catch {
-    /* modo privado: vale só para esta sessão */
+    /*
+ * private mode: only valid for this session
+ */
   }
 }
 
 /**
- * Limiar do portão do microfone, em amplitude de 0 a 1 — não a posição do
- * controle. Uma versão anterior gravou aqui o valor cru do controle (0 a 30),
- * que como amplitude manteria o microfone sempre fechado; acima de 1 é
- * impossível, então é leitura antiga e volta para a escala certa.
+ * Microphone gate threshold, in range 0 to 1 — not microphone role
+ * control. A previous version recorded the control's raw value (0 to 30) here,
+ * which as amplitude would keep the microphone always closed; above 1 is
+ * impossible, so it's an old reading and goes back to the right scale.
  */
 function lerSensibilidade(): number {
   const guardado = lerNumero(ARMAZENAMENTO.sensibilidade, 0);
@@ -71,19 +77,31 @@ interface EstadoDoAudio {
   ganhoDoMicrofone: number;
   sensibilidade: number;
   preferenciasDoMicrofone: PreferenciasDoMicrofone;
-  /** Volumes guardados por NOME: o id muda a cada conexão. */
+  /**
+ * Volumes saved by NOME: the id changes with each connection.
+ */
   volumes: Record<string, VolumesDoParticipante>;
   avisosSonoros: boolean;
-  /** Aceitar o "chamar atenção" (tela treme e toca som) vindo de outros. */
+  /**
+ * Accept the "attention-seeking" (screen shakes and sound plays) coming from others.
+ */
   receberShake: boolean;
-  /** Avisar de mensagens e menções do chat (cartão ou notificação do sistema). */
+  /**
+ * Notify you of chat messages and mentions (card or system notification).
+ */
   notificacoes: boolean;
-  /** Tocar o som quando uma notificação chega. */
+  /**
+ * Play the sound when a notification arrives.
+ */
   somDasNotificacoes: boolean;
-  /** Volume local dos efeitos do painel (o que eu ouço, meu e dos outros). */
+  /**
+ * Local volume of panel effects (what I hear, mine and others).
+ */
   volumeDosEfeitos: number;
   protecaoExtra: boolean;
-  /** deviceId escolhido; vazio é o padrão do sistema. */
+  /**
+ * deviceId chosen; empty is the system default.
+ */
   microfoneId: string;
   saidaId: string;
 
@@ -106,8 +124,8 @@ interface EstadoDoAudio {
 }
 
 export const useAudio = create<EstadoDoAudio>((set, get) => ({
-  // O microfone nasce ligado: entrar numa chamada não muda o que a pessoa
-  // escolheu. Quem quiser silêncio desliga — e a escolha vale até o app fechar.
+  // The microphone is turned on: joining a call does not change what the person
+  // he chose. If you want silence, turn it off — and the choice is valid until the app closes.
   mudo: false,
   surdo: false,
   microfoneAntesDaSurdez: true,

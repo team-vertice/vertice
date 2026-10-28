@@ -21,8 +21,8 @@ describe("saída da mídia do chat", () => {
     expect(grafo.conectarMidiaDoChat).toHaveBeenCalledTimes(1);
     const elemento = grafo.conectarMidiaDoChat.mock.calls[0]![0];
     expect(elemento).toBeInstanceOf(HTMLAudioElement);
-    // O MediaElementAudioSourceNode já redireciona o som para o grafo: mutar
-    // o elemento aqui também mutaria a fonte e deixaria o player silencioso.
+    // The MediaElementAudioSourceNode already redirects the sound to the graph: mute
+    // the element here would also mute the font and make the player silent.
     expect(elemento.muted).toBe(false);
   });
 });

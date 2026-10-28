@@ -1,10 +1,10 @@
-// Gateway dos bots: um WebSocket por bot, identificado pela sessão curta.
-// Envelope `{ op, t, d, s }` — o mesmo desenho em todo lugar (hello, identify,
-// dispatch, heartbeat, resume), para o SDK não precisar de casos especiais.
+// Bot gateway: one WebSocket per bot, identified by the short session.
+// Envelope `{ op, t, d, s }` — the same design everywhere (hello, identify,
+// dispatch, heartbeat, resume), so SDK does not need special cases.
 //
-// O bot não ganha um caminho paralelo no chat: ele é um socket virtual com
-// perfil sintético, então as regras de sala, de canal e de menção são as
-// mesmas de qualquer pessoa.
+// The bot does not have a parallel path in the chat: it is a virtual socket with
+// synthetic profile, then the room, channel and mention rules are those
+// same as anyone else.
 import { randomUUID } from "node:crypto";
 
 import { WebSocketServer } from "ws";
@@ -30,13 +30,13 @@ const ABERTO = 1;
 const BUFFER_DE_EVENTOS = 200;
 const INTERVALO_DE_BATIMENTO = 30_000;
 const SEM_SINAL_POR = 90_000;
-// Rajada do bot: o mesmo teto que a descoberta anuncia.
+// Bot blast: the same ceiling that discovery announces.
 const MENSAGENS = { capacidade: LIMITES.mensagensPorMinuto, recargaMs: 60_000 };
 
 /**
- * Todas as ações clicáveis do bot: os itens de ícone e as ações de dentro dos
- * itens de texto (que levam o texto do card junto, para o evento dizer de onde
- * veio o clique).
+ * All clickable bot actions: icon items and actions within
+ * text items (which carry the card text along with it, so the event can say where
+ * the click came).
  */
 const acoesDeBotoes = (botoes) =>
   (botoes ?? []).flatMap((item) =>
@@ -45,7 +45,9 @@ const acoesDeBotoes = (botoes) =>
       : [item],
   );
 
-/** Códigos de fechamento que o SDK entende (estão no contrato). */
+/**
+ * Closing codes that SDK understands (are in the contract).
+ */
 export const FECHAMENTOS = {
   novaConexao: 4000,
   tokenInvalido: 4001,
@@ -70,13 +72,13 @@ function balde({ capacidade, recargaMs }, agora) {
 
 /**
  * @param {object} deps
- * @param {object} deps.servico   `criarServicoDeBots` (autenticar, descobrir…)
- * @param {object|null} [deps.chat] módulo do chat (observar/enviarTextoEm)
- * @param {object|null} [deps.voz]  porta da voz: `entrar`, `sair`, `enviarPara`
- * @param {(socket: object, codigo: string) => boolean} [deps.podeAcessar]
- *   a sala ainda dá acesso? (checado a cada evento, não só na inscrição)
- * @param {() => object[]} [deps.salas] salas existentes (para o curinga `*`)
- * @param {() => Promise<object[]>} [deps.iceServers] ICE para o `ready`
+ * @param {object} deps.servico `criarServicoDeBots` (authenticate, discover…)
+ * @param {object|null} [deps.chat] chat module (observe/enviarTextoEm)
+ * @param {object|null} [deps.voz] voice port: `entrar`, `sair`, `enviarPara`
+ * @param {(socket: object, code: string) => boolean} [deps.podeAcessar]
+ *   Does the room still have access? (checked at each event, not just at registration)
+ * @param {() => object[]} [deps.salas] existing rooms (for wildcard `*`)
+ * @param {() => Promise<object[]>} [deps.iceServers] ICE to `ready`
  * @param {object} [deps.registro]
  * @param {() => number} [deps.agora]
  */
@@ -91,10 +93,12 @@ export function criarGateway({
   agora = Date.now,
 }) {
   const wss = new WebSocketServer({ noServer: true, maxPayload: 512 * 1024 });
-  /** botId → { seq, eventos, estado }: sequência e replay por bot, não por socket. */
+  /**
+ * botId → { seq, events, state }: sequence and replay per bot, not per socket.
+ */
   const porBot = new Map();
-  // id do membro (`bot:<id>`) → conexão: é por aqui que a sinalização dos
-  // clientes encontra o bot, que não vive no mapa de sockets do servidor.
+  // member id (`bot:<id>`) → connection: this is where the signaling of
+  // clients finds the bot, which does not live in the server's socket map.
   const porSocket = new Map();
   const estados = new Set();
 
@@ -124,9 +128,9 @@ export function criarGateway({
   }
 
   /**
-   * Canais em que este bot se inscreve para ler. Sem curinga é a lista do
-   * painel; com `*`, entram todos os canais de texto que existem agora.
-   */
+ * Channels this bot subscribes to read. No wild card is the list of
+ * panel; with `*`, all text channels that currently exist are included.
+ */
   function canaisParaOuvir(estado) {
     const lista = estado.bot?.canaisTexto ?? [];
     const codigos = new Set(
@@ -139,30 +143,34 @@ export function criarGateway({
     return [...codigos];
   }
 
-  /** (Re)inscreve a conexão nos canais que ela pode ler. */
+  /**
+ * (Re)subscribes the connection to the channels it can read.
+ */
   function inscreverNosCanais(estado) {
     if (!chat) return [];
     return chat.observar(estado.socket, canaisParaOuvir(estado));
   }
 
-  /** O socket que o chat e as salas enxergam: nome, perfil sintético e `send`. */
+  /**
+ * The socket that chat and rooms see: name, synthetic profile and `send`.
+ */
   function socketVirtual(estado) {
     return {
       id: `bot:${estado.bot.id}`,
       name: estado.bot.exibicao || estado.bot.usuario,
       conta: perfilDoBot(estado.bot),
       bot: true,
-      // O servidor só entrega a quem está "aberto" (`send` checa isto). O bot
-      // está: a conexão dele é o WebSocket do gateway, não este objeto.
+      // The server only delivers to those who are "open" (`send` checks this). The bot
+      // is: his connection is the gateway's WebSocket, not this object.
       readyState: ABERTO,
       send: (mensagem) => aoChat(estado, mensagem),
     };
   }
 
-  /** O que o chat manda para o bot vira evento do gateway (nada mais). */
+  /** What chat sends to the bot becomes a gateway event (nothing more). */
   function aoChat(estado, bruto) {
-    // O servidor entrega já serializado (`send` faz o JSON); o socket virtual
-    // recebe o texto e desfaz aqui.
+    // The server delivers already serialized (`send` does the JSON); the virtual socket
+    // receives the text and unwraps it here.
     let mensagem = bruto;
     if (typeof bruto === "string") {
       try {
@@ -173,12 +181,12 @@ export function criarGateway({
     }
     if (!estado.bot || mensagem?.type === undefined) return;
     const sala = mensagem.sala ? limparCodigo(mensagem.sala) : null;
-    // A inscrição no chat é feita no `identify`, mas o **acesso** é conferido a
-    // cada evento: tirar a sala do bot no painel (ou fechar @all) tem de valer
-    // na hora, não só na próxima conexão.
+    // Chat subscription is done in `identify`, but **access** is checked on
+    // every event: removing the room from the bot in the panel (or closing @all) must take effect
+    // immediately, not only on the next connection.
     if (sala && !podeAcessar(estado.socket, sala)) return;
 
-    // ---- voz: o servidor repassa o que os pares mandam; nada de MESSAGES aqui
+    // ---- voice: the server relays what peers send; no MESSAGES here
     if (mensagem.type === "signal") {
       enviar(estado, 0, "voice.signal", {
         de: mensagem.from,
@@ -207,17 +215,17 @@ export function criarGateway({
     if (!estado.intents.includes("MESSAGES")) return;
     if (mensagem.type === "chat:mensagem") {
       const canal = sala ? canalDoBot(estado.bot, sala) : null;
-      // `escutar` é o filtro duro: fora dele o bot nem sabe que a sala existe.
+      // `escutar` is the hard filter: outside it the bot does not even know the room exists.
       if (!canal || !canal.escutar) return;
       const item = mensagem.mensagem ?? {};
       const texto = item.texto ?? "";
-      // O bot não se marca: escrever "@eu mesmo" na resposta não é ser chamado.
+      // The bot does not mention itself: writing "@myself" in the reply is not being called.
       const chamado =
         !(item.autorBot && item.autorId === estado.bot.id) &&
         mencionaOBot(estado.bot, texto);
       const doPrefixo = passaPeloPrefixo(canal, texto);
-      // Canal com prefixo só entrega o que começa por ele — mas o `@bot`
-      // atravessa isso: é assim que se chama o bot numa sala de comandos.
+      // A channel with a prefix only delivers what starts with it — but `@bot`
+      // crosses that: that is how you call the bot in a command room.
       if (!doPrefixo && !chamado) return;
       const dados = {
         id: item.id,
@@ -225,8 +233,8 @@ export function criarGateway({
         autor: item.autor,
         autorId: item.autorId ?? null,
         autorBot: Boolean(item.autorBot),
-        // Onde quem escreveu está na voz agora (null = fora). Sem isso, o bot
-        // teria de perguntar antes de responder "entro na sua sala".
+        // Where the author is in voice right now (null = outside). Without this, the bot
+        // would have to ask before replying "I will join your room".
         autorVoz: voz?.ondeEsta?.({
           contaId: item.autorId ?? null,
           nome: item.autor ?? null,
@@ -293,7 +301,7 @@ export function criarGateway({
       return;
     }
 
-    // Uma conexão por bot: a antiga cai (o processo reiniciou, por exemplo).
+    // One connection per bot: the old one drops (the process restarted, for example).
     const anterior = porBot.get(bot.id)?.estado;
     if (anterior && anterior !== estado) {
       anterior.bot = null;
@@ -317,7 +325,7 @@ export function criarGateway({
     dono.estado = estado;
     porBot.set(bot.id, dono);
 
-    // Ouve os canais liberados; o chat decide quais existem e dão acesso.
+    // Listens to the channels it is allowed to; chat decides which exist and grant access.
     const ouvindo = inscreverNosCanais(estado);
 
     enviar(estado, 0, "ready", {
@@ -339,7 +347,7 @@ export function criarGateway({
     });
   }
 
-  /** Retomada: mesma sessão, mesma conexão. Reenvia o que passou do `seq`. */
+  /** Resume: same session, same connection. Replays what came after `seq`. */
   async function retomar(estado, dados) {
     if (!estado.bot) return identificar(estado, dados);
     try {
@@ -383,8 +391,8 @@ export function criarGateway({
   }
 
   /**
-   * Entrar na voz: o servidor põe o bot na sala como mais um par da malha e
-   * devolve quem já está lá. O áudio em si nunca passa por aqui.
+   * Join voice: the server puts the bot in the room as one more mesh peer and
+   * returns who is already there. The audio itself never passes through here.
    */
   async function entrarNaVoz(estado, dados) {
     if (!voz) return erro(estado, "A voz não está ligada neste servidor.", "voz");
@@ -400,8 +408,8 @@ export function criarGateway({
     enviar(estado, 0, "voice.joined", {
       code,
       nome: resultado?.nome ?? code,
-      // O id do bot na sala: é com ele que a disputa de oferta (glare) é
-      // resolvida dos dois lados.
+      // The bot's id in the room: it is with it that the offer dispute (glare) is
+      // resolved on both sides.
       eu: estado.socket.id,
       peers: resultado?.peers ?? [],
     });
@@ -420,8 +428,8 @@ export function criarGateway({
   }
 
   /**
-   * O bot está transmitindo vídeo (ou parou). O painel de vídeo do cliente só
-   * nasce pela presença: a track sozinha não basta. Por isso a ação existe.
+   * The bot is streaming video (or stopped). The client's video panel only
+   * appears through presence: the track alone is not enough. That is why the action exists.
    */
   function anunciarPresenca(estado, dados) {
     if (!voz) return erro(estado, "A voz não está ligada neste servidor.", "voz");
@@ -431,8 +439,8 @@ export function criarGateway({
   }
 
   /**
-   * Entrega o clique ao bot como evento, com o mesmo retrato que
-   * `message.created` usa: quem clicou, a sala e a voz em que a pessoa está.
+   * Delivers the click to the bot as an event, with the same snapshot that
+   * `message.created` uses: who clicked, the room, and the voice the person is in.
    */
   function enviarInteracao(estado, botao, dados) {
     const id = `int_${randomUUID()}`;
@@ -455,10 +463,10 @@ export function criarGateway({
   }
 
   /**
-   * Oferta, resposta ou candidato: vai direto ao par, dentro da mesma sala.
-   * Fora de uma sala, o sinal é ignorado em silêncio — igual ao caminho das
-   * pessoas. Candidato atrasado de uma sala da qual o bot saiu (ou de onde o
-   * painel o tirou) não é erro de ninguém e não merece um `error` de resposta.
+   * Offer, answer, or candidate: goes straight to the peer, inside the same room.
+   * Outside a room, the signal is silently ignored — same as the path for
+   * people. A late candidate from a room the bot left (or from where the
+   * panel removed it) is nobody's error and does not deserve an `error` response.
    */
   function sinalizar(estado, dados) {
     if (!voz || !estado.voz) return;
@@ -469,7 +477,7 @@ export function criarGateway({
     if (!foi) return erro(estado, "Esse par não está na sala.", "voz");
   }
 
-  /** Ações do bot (op 4). Cada uma confere o escopo antes de tocar em algo. */
+  /** Bot actions (op 4). Each one checks the scope before touching anything. */
   async function acao(estado, dados) {
     if (!estado.bot) {
       fechar(estado, FECHAMENTOS.tokenInvalido, "identifique-se antes");
@@ -495,15 +503,15 @@ export function criarGateway({
     }
 
     if (tipo === "botoes") {
-      // Os botões vivem no card do bot: trocar a lista vale na hora, e quem está
-      // na sala recebe o `peer-updated` com a lista nova.
+      // Buttons live on the bot's card: changing the list takes effect immediately, and whoever is
+      // in the room receives `peer-updated` with the new list.
       estado.botoes = limparBotoes(dados?.botoes);
       if (estado.voz) voz?.reanunciar?.(estado.socket);
       return;
     }
 
     if (tipo === "comandos") {
-      // Registrar um comando depois do `start()` não pode exigir reconectar.
+      // Registering a command after `start()` must not require reconnecting.
       estado.comandos = limparComandos(dados?.comandos);
       return;
     }
@@ -544,11 +552,11 @@ export function criarGateway({
     if (estado.socket) {
       porSocket.delete(estado.socket.id);
       chat?.pararDeObservar(estado.socket);
-      // Sair da sala de voz é o que avisa `peer-left` para quem ficou.
+      // Leaving the voice room is what notifies `peer-left` to those who stayed.
       if (estado.voz) voz?.sair(estado.socket);
     }
     const dono = estado.botId ? porBot.get(estado.botId) : null;
-    // O buffer fica: quem reconectar com `resume` recebe o que perdeu.
+    // The buffer stays: whoever reconnects with `resume` receives what they missed.
     if (dono && dono.estado === estado) dono.estado = null;
     if (estado.bot)
       registro.info("bot", `desconectado: ${estado.bot.usuario}`, {
@@ -566,16 +574,16 @@ export function criarGateway({
       canais: new Map(),
       socket: null,
       rajada: null,
-      // Sala de voz em que o bot está agora (null = fora).
+      // Voice room the bot is in now (null = outside).
       voz: null,
-      // Comandos anunciados no identify (ou atualizados depois, em `comandos`).
+      // Commands announced in identify (or updated later, in `comandos`).
       comandos: [],
       ultimoSinal: agora(),
       vivo: true,
     };
     estados.add(estado);
-    // O `hello` vai na hora, antes de qualquer coisa: é ele que diz o ritmo
-    // do batimento e a versão do protocolo.
+    // `hello` goes out immediately, before anything else: it is what states the
+    // heartbeat rate and the protocol version.
     enviar(estado, 10, null, {
       heartbeatMs: INTERVALO_DE_BATIMENTO,
       versao: 1,
@@ -596,8 +604,8 @@ export function criarGateway({
 
   wss.on("connection", (ws) => aoConexao(ws));
 
-  // Um único vigia para todos: ping do protocolo (proxies contam quadros) e
-  // queda de quem parou de responder.
+  // A single watchdog for everyone: protocol ping (proxies count frames) and
+  // disconnection of whoever stopped responding.
   const vigia = setInterval(() => {
     const instante = agora();
     for (const estado of estados) {
@@ -616,7 +624,7 @@ export function criarGateway({
   vigia.unref?.();
 
   return {
-    /** Trata o upgrade de `/bots/gateway`; devolve false para o resto. */
+    /** Handles the `/bots/gateway` upgrade; returns false for everything else. */
     aoUpgrade(pedido, socket, head) {
       let caminho;
       try {
@@ -631,7 +639,7 @@ export function criarGateway({
       return true;
     },
 
-    /** Token girado, revogado ou bot desativado: a conexão cai na hora. */
+    /** Token rotated, revoked, or bot deactivated: the connection drops immediately. */
     derrubar(botId) {
       const dono = porBot.get(String(botId));
       if (dono?.estado)
@@ -644,14 +652,14 @@ export function criarGateway({
 
     conexoes: () => estados.size,
 
-    /** O socket virtual do bot (id do membro), para sinalização e afins. */
+    /** The bot's virtual socket (member id), for signaling and the like. */
     socketDe(memberId) {
       return porSocket.get(String(memberId))?.socket ?? null;
     },
 
     /**
-     * Nasceu uma sala de texto: quem tem o curinga passa a ouvi-la. Sem isso, o
-     * "todos os canais" valeria só para as salas que existiam na conexão.
+     * A text room was created: whoever has the wildcard starts listening to it. Without this,
+     * "all channels" would only apply to rooms that existed at connection time.
      */
     aoSalaCriada(_codigo, tipo) {
       if (tipo !== "texto") return;
@@ -662,11 +670,11 @@ export function criarGateway({
     },
 
     /**
-     * O painel mudou o bot (canais, intents) e a mudança vale para as conexões
-     * abertas: quem perdeu um canal de texto para de ouvir, quem perdeu a sala
-     * de voz sai dela, e perder uma intent derruba a conexão (a permissão da
-     * sessão veio no `identify`). Sem isso, “restrito pelo token” só valeria
-     * depois de reiniciar o bot.
+     * The panel changed the bot (channels, intents) and the change applies to open
+     * connections: whoever lost a text channel stops listening, whoever lost the voice
+     * room leaves it, and losing an intent drops the connection (the session
+     * permission came in `identify`). Without this, "restricted by the token" would only apply
+     * after restarting the bot.
      */
     aoMudarConfiguracao(bot) {
       for (const estado of estados) {
@@ -692,21 +700,21 @@ export function criarGateway({
       }
     },
 
-    /** Comandos anunciados por um bot conectado (vazio se ele não está). */
+    /** Commands announced by a connected bot (empty if it is not connected). */
     comandosDe(botId) {
       return porBot.get(String(botId))?.estado?.comandos ?? [];
     },
 
-    /** Botões que o bot pôs no card dele agora (vazio se ele não está). */
+    /** Buttons the bot put on its card now (empty if it is not connected). */
     botoesDe(botId) {
       return porBot.get(String(botId))?.estado?.botoes ?? [];
     },
 
     /**
-     * Alguém clicou num botão do bot: vira o evento `interaction.created`.
+     * Someone clicked a button on the bot: becomes the `interaction.created` event.
      *
-     * Devolve `{ ok: false, erro }` quando o bot não está conectado ou quando a
-     * ação não está na lista dele — quem chamou responde isso ao cliente.
+     * Returns `{ ok: false, erro }` when the bot is not connected or when the
+     * action is not in its list — the caller reports this to the client.
      */
     acionar(botId, dados = {}) {
       const dono = porBot.get(String(botId));
@@ -719,7 +727,7 @@ export function criarGateway({
       return enviarInteracao(estado, botao, dados);
     },
 
-    /** O bot está conectado agora? (usado pela lista de pessoas da sala) */
+    /** Is the bot connected now? (used by the room's people list) */
     estaConectado(botId) {
       const dono = porBot.get(String(botId));
       return Boolean(dono?.estado && dono.estado.bot);

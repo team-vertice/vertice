@@ -1,5 +1,5 @@
-// Contratos de contas e cargos. Espelham server/contas/: o servidor é
-// JavaScript e não compartilha os tipos, então os dois lados andam juntos à mão.
+// Account contracts and roles. Mirror server/accounts/: the server is
+// JavaScript does not share types, so the two sides go hand in hand.
 
 import type { Idioma } from "@/i18n/idiomas";
 
@@ -27,26 +27,40 @@ export interface CargoResumido {
 }
 
 export interface Perfil {
-  /** Nulo em convidado, que não tem conta. */
+  /**
+ * Null on guest, who has no account.
+ */
   id: string | null;
-  /** Login: é o que se digita para entrar. */
+  /**
+ * Login: this is what you type to enter.
+ */
   usuario: string;
-  /** Nome que os outros veem (chat, lista de quem enxerga, `@`). */
+  /**
+ * Name that others see (chat, list of those who can see, `@`).
+ */
   exibicao?: string;
   email?: string | null;
-  /** Idioma escolhido na conta; nulo = herda o padrão da instância. */
+  /**
+ * Language chosen in the account; null = inherits the default from the instance.
+ */
   idioma?: Idioma | null;
   dono: boolean;
   convidado: boolean;
-  /** A conta tem senha própria (conta só-Google não tem). */
+  /**
+ * The account has its own password (a Google-only account does not).
+ */
   comSenha?: boolean;
-  /** Prazo para trocar o login; vem calculado do servidor. */
+  /**
+ * Deadline for changing login; comes calculated from the server.
+ */
   troca?: TrocaDeUsuario;
   cargos: Cargo[];
   permissoes: Permissao[];
 }
 
-/** Quando o login pode mudar de novo. `proximaEm: null` = pode agora. */
+/**
+ * When the login may change again. `proximaEm: null` = can now.
+ */
 export interface TrocaDeUsuario {
   dias: number;
   proximaEm: number | null;
@@ -62,7 +76,9 @@ export interface MembroDoServidor {
   cargos: Cargo[];
 }
 
-/** Catálogo mostrado no editor de cargos; a ordem é a da tela. */
+/**
+ * Catalog shown in the job editor; the order is that of the screen.
+ */
 export const PERMISSOES: {
   chave: Permissao;
   rotulo: string;
@@ -121,15 +137,21 @@ export const PERMISSOES: {
   },
 ];
 
-/** Permissões que só existem dentro de uma sala (estilo Discord). */
+/**
+ * Permissions that only exist within a room (Discord style).
+ */
 export type PermissaoDeSala = "acessar" | "conversar";
 
-/** Ausente = herda. Não existe terceiro valor: evita estado impossível. */
+/**
+ * Absent = inherits. There is no third value: it avoids an impossible state.
+ */
 export type ValorDePermissao = "permitir" | "negar";
 
 export type ExcecoesDeSala = Partial<Record<PermissaoDeSala, ValorDePermissao>>;
 
-/** alvo → chave → valor. Alvos: `@all`, `cargo:<id>`, `conta:<id>`. */
+/**
+ * target → key → value. Targets: `@all`, `cargo:<id>`, `conta:<id>`.
+ */
 export type PermissoesDaSala = Record<string, ExcecoesDeSala>;
 
 export const ALVO_TODOS = "@all";

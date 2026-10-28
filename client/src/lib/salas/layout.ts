@@ -1,16 +1,18 @@
-// Grupos da barra lateral, como no Discord: cada grupo é uma lista de salas —
-// voz e texto misturados, na ordem que a pessoa quiser. O layout é do servidor
-// (todo mundo vê o mesmo, e só Dono/Administrador edita); o que fica guardado
-// aqui é só o cache local, para a lista já aparecer certa na primeira pintura.
-// Sala que ainda não foi colocada fica em "Sem grupo", de onde pode ser
-// arrastada para qualquer lugar.
+// Sidebar groups, like in Discord: each group is a list of rooms —
+// voice and text mixed, in whatever order the person wants. The layout is from the server
+// (everyone sees the same, and only the Owner/Administrator edits); what is kept
+// here it's just the local cache, so the list appears correctly on the first painting.
+// Room that has not yet been placed is in "No group", from where it can be
+// dragged anywhere.
 import { ARMAZENAMENTO } from "@/config";
 import { i18n } from "@/i18n";
 import type { GrupoDeSalas, LayoutDasSalas } from "@/types/signaling";
 
 export type { GrupoDeSalas, LayoutDasSalas };
 
-/** Grupo implícito das salas que não estão em nenhum grupo. */
+/**
+ * Implicit group of rooms that are not in any group.
+ */
 export const SEM_GRUPO = "sem-grupo";
 
 const NOME_MAXIMO = 30;
@@ -31,8 +33,8 @@ const codigosValidos = (bruto: unknown): string[] =>
     : [];
 
 /**
- * Layout guardado; `null` quando ainda não há nada (primeira abertura), que é
- * quando os grupos padrão entram. Lixo no armazenamento também vira `null`.
+ * Saved layout; `null` when there is still nothing (first opening), which is
+ * when default groups enter. Trash in storage also becomes `null`.
  */
 export function lerLayout(): LayoutDasSalas | null {
   try {
@@ -54,8 +56,8 @@ export function lerLayout(): LayoutDasSalas | null {
         id,
         nome: nomeValido(grupo?.nome),
         salas: codigosValidos(grupo?.salas),
-        // As exceções do grupo viajam junto (o servidor manda só para quem
-        // organiza); aqui é cache, e quem valida de verdade é o servidor.
+        // The exceptions of the group travel together (the server sends only to those who
+        // organizes); Here it is cache, and the server is the one who actually validates it.
         ...(grupo?.permissoes && typeof grupo.permissoes === "object"
           ? { permissoes: grupo.permissoes }
           : {}),
@@ -71,11 +73,15 @@ export function salvarLayout(layout: LayoutDasSalas): void {
   try {
     localStorage.setItem(ARMAZENAMENTO.gruposDasSalas, JSON.stringify(layout));
   } catch {
-    /* modo privado: vale só nesta sessão */
+    /*
+ * private mode: valid only in this session
+ */
   }
 }
 
-/** Ordem que a versão anterior (voz/texto separados) tinha guardado, se havia. */
+/**
+ * Order that the previous version (separate voice/text) had saved, if any.
+ */
 function ordemAntiga(): { voz: string[]; texto: string[] } | null {
   try {
     const lido = JSON.parse(
@@ -94,7 +100,9 @@ const porOrdemSalva = <T extends { code: string }>(lista: T[], salva?: string[])
   return [...lista].sort((a, b) => peso(a.code) - peso(b.code));
 };
 
-/** Primeira abertura: duas categorias, salas de voz e canais de texto. */
+/**
+ * First opening: two categories, voice rooms and text channels.
+ */
 export function layoutPadrao(salas: { code: string; tipo?: "voz" | "texto" }[]): LayoutDasSalas {
   const antiga = ordemAntiga();
   const voz = porOrdemSalva(
@@ -121,7 +129,9 @@ export function layoutPadrao(salas: { code: string; tipo?: "voz" | "texto" }[]):
   return { grupos, soltas: [] };
 }
 
-/** Sala que apareceu depois (criada ou liberada por permissão) fica sem grupo. */
+/**
+ * Room that appeared later (created or released by permission) is left without a group.
+ */
 export function encaixarNovas(
   layout: LayoutDasSalas,
   salas: { code: string }[],
@@ -138,7 +148,9 @@ export interface GrupoMontado<T> {
   itens: T[];
 }
 
-/** Junta layout e lista do servidor: só as salas que existem, na ordem salva. */
+/**
+ * Adds layout and server list: only the rooms that exist, in the saved order.
+ */
 export function agrupar<T extends { code: string }>(
   layout: LayoutDasSalas,
   salas: T[],
@@ -159,15 +171,15 @@ export function agrupar<T extends { code: string }>(
     soltas.push(item);
     colocadas.add(codigo);
   }
-  // Rede de segurança: o que ainda não passou por `encaixarNovas` não some.
+  // Safety net: what hasn't been `encaixarNovas` yet doesn't disappear.
   for (const item of salas) if (!colocadas.has(item.code)) soltas.push(item);
   return { grupos, soltas };
 }
 
 /**
- * Leva a sala para um grupo (ou para "Sem grupo"), no lugar de `antesDe` quando
- * houver — é o que o arraste faz ao passar por cima de outra sala. Passar pelo
- * rótulo do grupo põe no fim.
+ * Moves the room to a group (or to "No group"), in place of `antesDe` when
+ * there is — that's what the drag does when it passes over another room. Go through
+ * group label puts at the end.
  */
 export function moverSala(
   layout: LayoutDasSalas,
@@ -182,7 +194,7 @@ export function moverSala(
       ? layout.soltas
       : null;
   if (!listaAtual) return layout;
-  // Já está exatamente ali: nada muda (e o arraste não fica re-renderizando).
+  // It's already exactly there: nothing changes (and the drag doesn't keep re-rendering).
   const seguindo = listaAtual[listaAtual.indexOf(codigo) + 1];
   if ((grupoAtual?.id ?? SEM_GRUPO) === destino && seguindo === antesDe) return layout;
 
@@ -205,7 +217,9 @@ export function moverSala(
   return { ...layout, grupos, soltas };
 }
 
-/** ↑/↓: sobe ou desce uma posição, dentro do mesmo grupo. */
+/**
+ * ↑/↓: moves up or down one role within the same group.
+ */
 export function moverNaLista(
   layout: LayoutDasSalas,
   codigo: string,
@@ -235,7 +249,9 @@ export function moverNaLista(
   return { ...layout, soltas };
 }
 
-/** Ctrl+↑/↓: muda de grupo, entrando no fim do grupo vizinho. */
+/**
+ * Ctrl+↑/↓: change group, entering the end of the neighboring group.
+ */
 export function moverDeGrupo(
   layout: LayoutDasSalas,
   codigo: string,
@@ -252,8 +268,8 @@ export function moverDeGrupo(
 }
 
 /**
- * Move o grupo inteiro para antes de outro (`antesDe`) ou para o fim, sem ele.
- * As salas não mudam de grupo: muda só a ordem em que os grupos aparecem.
+ * Moves the entire group to before another (`antesDe`) or to the end without it.
+ * The rooms do not change groups: only the order in which the groups appear changes.
  */
 export function moverGrupo(
   layout: LayoutDasSalas,
@@ -271,7 +287,9 @@ export function moverGrupo(
   return { ...layout, grupos };
 }
 
-/** ↑/↓ no cabeçalho do grupo: sobe ou desce uma posição. */
+/**
+ * ↑/↓ in the group header: move up or down one role.
+ */
 export function moverGrupoNaLista(
   layout: LayoutDasSalas,
   id: string,
@@ -317,7 +335,9 @@ export function renomearGrupo(
   };
 }
 
-/** Apagar o grupo não apaga sala: elas voltam para "Sem grupo". */
+/**
+ * Deleting the group does not delete the room: they return to "No group".
+ */
 export function removerGrupo(layout: LayoutDasSalas, id: string): LayoutDasSalas {
   const grupo = layout.grupos.find((item) => item.id === id);
   if (!grupo) return layout;

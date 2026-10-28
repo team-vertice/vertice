@@ -1,46 +1,64 @@
-// Tipos do domínio da interface: o que a tela mostra e o que o usuário ajusta.
+// Interface domain types: what the screen shows and what the user adjusts.
 
 export type TipoDeCanal = "voz" | "transmissao";
 
-/** CSS de um botão: objeto ou a string que o bot manda. */
+/**
+ * CSS of a button: object or the string that the bot sends.
+ */
 export type EstilosDeBotao = Record<string, string> | string;
 
-/** O que um clique dispara e como o botão se desenha. */
+/**
+ * What a click triggers and how the button is designed.
+ */
 export interface AcaoDeBotao {
-  /** Vai no `interaction.created` quando o botão é usado. */
+  /**
+ * Goes to `interaction.created` when the button is used.
+ */
   action: string;
-  /** Rótulo curto: `title`, `aria-label` e o texto ao lado do ícone. */
+  /**
+ * Short label: `title`, `aria-label` and the text next to the icon.
+ */
   actionText?: string;
-  /** SVG inline; sanitizado antes de desenhar. */
+  /**
+ * SVG inline; sanitized before drawing.
+ */
   Icone?: string;
   styles?: EstilosDeBotao;
 }
 
-/** Botão de ícone: aparece na linha da base do card e dispara a ação no clique. */
+/**
+ * Icon button: appears on the bottom line of the card and triggers the action on click.
+ */
 export interface BotaoDeIcone extends AcaoDeBotao {
   Icone: string;
 }
 
 /**
- * Item de texto: o card mostra `texto` e o popup o repete trocando cada
- * `[chave]` pelo botão daquela chave (`actions[chave]`).
+ * Text item: the card shows `texto` and the popup repeats it, changing each
+ * `[chave]` by the button of that key (`actions[chave]`).
  */
 export interface BotaoDeTexto {
   texto: string;
   actions: Record<string, AcaoDeBotao>;
   /**
-   * Ícone que **substitui** o texto no card (o texto continua sendo o do
-   * popup). Pode vir sozinho, com `label`, ou os dois independentes.
-   */
+ * Icon that **replaces** the text on the card (the text continues to be that of the
+ * popup). It can come alone, with `label`, or both independently.
+ */
   Icone?: string;
-  /** Rótulo curto mostrado no card no lugar do texto (com ou sem ícone). */
+  /**
+ * Short label shown on the card in place of text (with or without icon).
+ */
   label?: string;
 }
 
-/** Botão que um bot põe no próprio card (abaixo do nome). */
+/**
+ * Button that a bot places on the card itself (below the name).
+ */
 export type BotaoDeBot = BotaoDeIcone | BotaoDeTexto;
 
-/** Discriminante do item de texto (o de ícone tem `action` no topo). */
+/**
+ * Discriminant of the text item (the icon has `action` at the top).
+ */
 export const ehBotaoDeTexto = (botao: BotaoDeBot): botao is BotaoDeTexto =>
   "actions" in botao && Boolean(botao.texto);
 
@@ -51,11 +69,17 @@ export interface Participante {
   mudo: boolean;
   compartilhando: boolean;
   surdo: boolean;
-  /** Estado da conexão P2P; "failed" é o que explica "não ouço fulano". */
+  /**
+ * Connection status P2P; "failed" is what explains "I don't listen to so-and-so".
+ */
   conexao?: RTCPeerConnectionState;
-  /** É um bot (server/bots/): o palco mostra o selo BOT. */
+  /**
+ * It's a bot (server/bots/): the stage shows the badge BOT.
+ */
   bot?: boolean;
-  /** Botões que o bot pôs no card (só existe em bot). */
+  /**
+ * Buttons that the bot placed on the card (only exists in bots).
+ */
   botoes?: BotaoDeBot[];
 }
 
@@ -72,10 +96,14 @@ export interface PreferenciasDoMicrofone {
 }
 
 export interface Qualidade {
-  /** 0 = resolução nativa da tela. */
+  /**
+ * 0 = native screen resolution.
+ */
   altura: number;
   fps: number;
-  /** bits por segundo do som da transmissão. */
+  /**
+ * bits per second of broadcast sound.
+ */
   audio: number;
 }
 
@@ -97,7 +125,9 @@ export interface SaidaDeAudio {
 
 export type AvisoSonoro = "entrou" | "saiu" | "microfone" | "surdez" | "tela" | "shake" | "notificacao";
 
-/** Um efeito do painel global: ícone, texto e um áudio curto guardado no servidor. */
+/**
+ * A global panel effect: icon, text and a short audio saved on the server.
+ */
 export interface Efeito {
   id: string;
   texto: string;

@@ -1,10 +1,10 @@
-// Grafo de reprodução: um único AudioContext para tudo que o app toca.
+// Playback graph: a single AudioContext for everything the app plays.
 //
-// Por que um só: o medidor da proteção contra retorno precisa escutar a MESMA
-// saída que vai para os alto-falantes, e nós de contextos diferentes nem se
-// conectam. Além disso, criar uma segunda fonte para uma track remota já
-// consumida devolve silêncio no Chromium — então cada track tem exatamente um
-// caminho aqui.
+// Why only one: the feedback protection meter needs to listen to MESMA
+// output that goes to the speakers, and we from different contexts don't even
+// connect. Additionally, creating a second source for an already remote track
+// consumed returns silence in Chromium — so each track has exactly one
+// way here.
 import { AUDIO } from "@/config";
 import type { TipoDeCanal } from "@/types/domain";
 
@@ -13,39 +13,45 @@ interface SaidaDeParticipante {
   ganho: GainNode | null;
   fonte: MediaStreamAudioSourceNode | null;
   tipo: TipoDeCanal;
-  /** Só na voz, e ligado ANTES do volume: quem você silenciou continua
-   *  aparecendo como falando — você é que escolheu não ouvir. */
+  /**
+ * Voice only, and volume ANTES on: whoever you muted continues
+ *  appearing as speaking — you are the one who chose not to listen.
+ */
   medidor: AnalyserNode | null;
   amostras: Float32Array<ArrayBuffer> | null;
 }
 
 let contexto: AudioContext | null = null;
-// master: tudo o que o app toca, no volume geral — é a referência do mix-minus.
-// vozes: só os outros (vozes e transmissões), antes do master. Ficar surdo
-// cala as vozes, não o app inteiro: o aviso de "fiquei surdo" ainda se ouve.
+// master: everything the app plays, at general volume — is the mix-minus reference.
+// voices: only the others (voices and transmissions), before the master. Go deafened
+// mute the voices, not the entire app: the "I've gone deafened" warning is still heard.
 let master: GainNode | null = null;
 let vozes: GainNode | null = null;
 const saidas = new Map<string, SaidaDeParticipante>();
-// Elementos <audio>/<video> do chat. Um elemento só pode ter uma fonte Web
-// Audio criada na vida; o WeakMap deixa desmontar e montar de novo sem erro.
+// <audio>/<video> chat elements. An element can only have one web font
+// Audio created in life; WeakMap lets you disassemble and reassemble without error.
 const midiasDoChat = new WeakMap<HTMLMediaElement, MediaElementAudioSourceNode>();
-// Guardado à parte porque o volume pode ser ajustado antes de existir contexto:
-// ele só nasce quando há som de verdade para tocar.
+// Saved separately because the volume can be adjusted before there is context:
+// it is only born when there is real sound to play.
 let volumeDesejado = 1;
 let surdoDesejado = false;
-/** deviceId da saída; vazio é o padrão do sistema. */
+/**
+ * deviceId of the output; empty is the system default.
+ */
 let saidaDesejada = "";
 
-/** setSinkId ainda não está em todas as definições de tipo do DOM. */
+/**
+ * setSinkId is not yet in all type definitions of DOM.
+ */
 type ComSaida = { setSinkId?: (id: string) => Promise<void> };
 
 /**
- * O contexto nasce no primeiro som, nunca na abertura do app.
+ * The context comes from the first sound, never from opening the app.
  *
- * A taxa de amostragem fica travada no momento da criação, com o dispositivo
- * que estiver ativo. Criar cedo demais — antes de a pessoa dar permissão ou
- * escolher o fone — prende o app na taxa do dispositivo errado, e tudo o que
- * passa por aqui sai reamostrado.
+ * The sample rate is locked at creation time, with the device
+ * that is active. Creating too soon — before the person gives permission or
+ * choose the phone — locks the app to the wrong device's rate, and everything that
+ * passes through here and comes out resampled.
  */
 export function obterContexto(): AudioContext | null {
   if (!contexto) {
@@ -57,10 +63,10 @@ export function obterContexto(): AudioContext | null {
       vozes = contexto.createGain();
       vozes.gain.value = surdoDesejado ? 0 : 1;
       vozes.connect(master);
-      // Piso inaudível (~-180 dBFS) direto no destino, fora do master para o
-      // medidor da proteção não o ver. Depois de 30 s de zeros exatos — surdo,
-      // ou ninguém falando — o Chromium troca a saída real por uma movida a
-      // timer, que perde ciclos; o som da tela, processado neste contexto,
+      // Inaudible floor (~-180 dBFS) direct at destination, off master to
+      // protection meter does not see it. After 30 s of exact zeros — deafened,
+      // or no one talking — Chromium swaps real output for one powered by
+      // timer, which loses cycles; the sound of the screen, processed in this context,
       // chega picotado a quem assiste.
       const piso = contexto.createConstantSource();
       piso.offset.value = 1e-9;
@@ -77,10 +83,14 @@ export function obterContexto(): AudioContext | null {
 }
 
 export const obterMaster = (): GainNode | null => (obterContexto(), master);
-/** Onde entram as vozes e transmissões dos outros — o que a surdez cala. */
+/**
+ * Where the voices and transmissions of others come in — what deafness silences.
+ */
 export const obterVozes = (): GainNode | null => (obterContexto(), vozes);
 
-/** O que o contexto está usando de verdade, para o diagnóstico da interface. */
+/**
+ * What the context is actually using, for diagnosing the interface.
+ */
 export const dadosDoContexto = () =>
   contexto
     ? { taxa: contexto.sampleRate, estado: contexto.state }
@@ -89,9 +99,9 @@ export const dadosDoContexto = () =>
 const chave = (peerId: string, tipo: TipoDeCanal): string => `${peerId}:${tipo}`;
 
 /**
- * Liga uma track remota ao grafo. O elemento de áudio continua existindo mesmo
- * quando o som sai pelo Web Audio: o Chromium só mantém a track remota fluindo
- * se ela estiver anexada a um.
+ * Connects a remote track to the graph. The audio element continues to exist even
+ * when the sound comes out through Web Audio: Chromium only keeps the remote track flowing
+ * if it is attached to one.
  */
 export function conectarAudioRemoto(
   peerId: string,
@@ -155,19 +165,19 @@ export function aplicarVolume(
   const saida = saidas.get(chave(peerId, tipo));
   if (!saida) return;
   if (saida.ganho) saida.ganho.gain.value = valor;
-  // Sem Web Audio o elemento não passa de 100%.
+  // Without Web Audio the element is no more than 100%.
   else saida.elemento.volume = Math.min(1, valor);
 }
 
 export function definirVolumeGeral(valor: number, surdo: boolean): void {
   volumeDesejado = valor;
   surdoDesejado = surdo;
-  // Sem contexto ainda não há o que ajustar; o valor fica guardado para quando
-  // ele nascer, e assim mexer no volume não força a criação cedo demais.
+  // Without context there is still nothing to adjust; the value is saved for when
+  // it is born, and so changing the volume does not force creation too early.
   if (!contexto || !master || !vozes) return;
   master.gain.value = Math.min(valor, AUDIO.volumeMaximo);
   vozes.gain.value = surdo ? 0 : 1;
-  // Sem Web Audio, o silêncio tem que ir no próprio elemento.
+  // Without Web Audio, the silence has to be in the element itself.
   for (const saida of saidas.values())
     if (!saida.ganho) saida.elemento.muted = surdo;
 }
@@ -175,7 +185,7 @@ export function definirVolumeGeral(valor: number, surdo: boolean): void {
 async function aplicarSaida(id: string): Promise<boolean> {
   try {
     await (contexto as ComSaida | null)?.setSinkId?.(id);
-    // Sem Web Audio, cada elemento toca por conta própria.
+    // Without Web Audio, each element plays on its own.
     await Promise.all(
       [...saidas.values()]
         .filter((saida) => !saida.ganho)
@@ -183,8 +193,8 @@ async function aplicarSaida(id: string): Promise<boolean> {
     );
     return true;
   } catch (erro) {
-    // O dispositivo sumiu (fone desplugado, id de outra máquina): o som não
-    // pode simplesmente parar, então volta para o padrão do sistema.
+    // The device disappeared (phone unplugged, ID from another machine): the sound is not
+    // it can simply stop, then it goes back to the system default.
     console.warn("Saída de som indisponível; usando a padrão:", erro);
     saidaDesejada = "";
     if (id) await aplicarSaida("");
@@ -193,9 +203,9 @@ async function aplicarSaida(id: string): Promise<boolean> {
 }
 
 /**
- * Para onde vai todo o som do app — vozes, transmissões e avisos passam pelo
- * mesmo contexto. Escolhida antes de o contexto existir, vale quando ele
- * nascer. Devolve false se o dispositivo não existe e o padrão assumiu.
+ * Where does all the sound from the app go — voices, broadcasts and warnings pass through the
+ * same context. Chosen before the context exists, it is valid when it
+ * be born. Returns false if the device does not exist and defaulted.
  */
 export async function definirSaida(id: string): Promise<boolean> {
   saidaDesejada = id;
@@ -204,10 +214,10 @@ export async function definirSaida(id: string): Promise<boolean> {
 }
 
 /**
- * Áudio e vídeo enviados pelo chat entram no mesmo grafo das vozes da sala:
- * respeitam a saída escolhida, o volume geral e a surdez. Antes cada player
- * tocava direto no dispositivo padrão e podia avançar sem produzir som no
- * fone que a pessoa tinha escolhido para o Vértice.
+ * Audio and video sent via chat enter the same graph as the voices in the room:
+ * respect the chosen output, the general volume and the deafness. Before each player
+ * played directly on the default device and could advance without producing sound on the
+ * phone that the person had chosen for the Vértice.
  */
 export function conectarMidiaDoChat(elemento: HTMLMediaElement): () => void {
   const ctx = obterContexto();
@@ -219,20 +229,22 @@ export function conectarMidiaDoChat(elemento: HTMLMediaElement): () => void {
       fonte = ctx.createMediaElementSource(elemento);
       midiasDoChat.set(elemento, fonte);
     }
-    // Ao criar MediaElementAudioSourceNode, o navegador já redireciona a
-    // saída do elemento para o grafo. Não mutar: em alguns Chromiums `muted`
-    // também silencia o sinal que entra no nó, e o player avança sem som.
+    // When creating MediaElementAudioSourceNode, the browser already redirects the
+    // output of the element to the graph. Do not mutate: on some Chromiums `muted`
+    // it also mutes the signal entering the node, and the player advances without sound.
     fonte.connect(destino);
     return () => {
       try {
         fonte.disconnect(destino);
       } catch {
-        /* já desconectada */
+        /*
+ * already disconnected
+ */
       }
     };
   } catch (erro) {
-    // Se o navegador recusar a fonte (elemento vindo de outra árvore, por
-    // exemplo), deixa tocar direto em vez de ficar silencioso.
+    // If the browser rejects the source (element coming from another tree, for
+    // example), lets it play straight away instead of remaining silent.
     console.warn("Mídia do chat fora do grafo:", erro);
     elemento.muted = false;
     return () => {};
@@ -252,7 +264,9 @@ export function removerParticipante(peerId: string): void {
   }
 }
 
-/** Nível da voz que chega de alguém, de 0 a 1. Zero quando não há canal. */
+/**
+ * Level of voice coming from someone, from 0 to 1. Zero when there is no channel.
+ */
 export function nivelDaVozDe(peerId: string): number {
   const saida = saidas.get(chave(peerId, "voz"));
   if (!saida?.medidor || !saida.amostras) return 0;
@@ -273,7 +287,9 @@ export function liberarReproducao(): void {
     void saida.elemento.play().catch(() => {});
 }
 
-/** Só para os roteiros de teste: o mapa vivo das saídas, chaveado
- *  `peerId:tipo`. Nada no app lê daqui. */
+/**
+ * Only for test routes: the live exit map, keyed
+ *  `peerId:tipo`. Nothing in the app reads from here.
+ */
 export const saidasDeReproducao = (): ReadonlyMap<string, SaidaDeParticipante> =>
   saidas;

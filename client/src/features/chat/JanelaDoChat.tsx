@@ -6,17 +6,19 @@ import { GavetaDoChat } from "./GavetaDoChat";
 
 const NOME_DA_JANELA = "vertice-chat";
 
-/** Onde a janela nasce: perto de onde o botão foi solto, se se sabe. */
+/**
+ * Where the window appears: close to where the button was released, if known.
+ */
 let ondeAbrir: { x: number; y: number } | null = null;
 export const abrirJanelaEm = (ponto: { x: number; y: number } | null) => {
   ondeAbrir = ponto;
 };
 
 /**
- * O chat numa janela própria. A janela é uma página em branco aberta por esta
- * mesma, e o chat é desenhado nela por portal: mesmo React, mesmo estado,
- * mesma conexão — nada de segunda sessão no servidor. Fechar a janela devolve
- * o chat para dentro do app.
+ * Chat in your own window. The window is a blank page opened by this
+ * same, and the chat is designed in it by portal: same React, same state,
+ * same connection — no second session on the server. Closing the window returns
+ * chat within the app.
  */
 export function JanelaDoChat() {
   const { t } = useTranslation();
@@ -24,8 +26,8 @@ export function JanelaDoChat() {
   const janela = useRef<Window | null>(null);
   const destacado = useChat((estado) => estado.destacado);
 
-  // Recolher (pelo botão "voltar" ou por sair da sala) fecha a janela aqui
-  // mesmo, sem depender de quem montou este componente.
+  // Collapse (via the "back" button or by leaving the room) closes the window here
+  // even, without depending on who assembled this component.
   useEffect(() => {
     if (!destacado && janela.current && !janela.current.closed) janela.current.close();
   }, [destacado]);
@@ -47,8 +49,8 @@ export function JanelaDoChat() {
     janela.current = filha;
     const documento = filha.document;
     documento.title = t("chat.drawer.windowTitle");
-    // Os estilos do app vão junto. `href` já vem absoluto, então a página em
-    // branco acha os mesmos arquivos.
+    // The app's styles go with it. `href` is already absolute, so the page in
+    // white finds the same files.
     documento.head.replaceChildren(
       ...[...document.querySelectorAll('link[rel="stylesheet"], style')].map((original) => {
         const copia = original.cloneNode(true) as HTMLElement;
@@ -62,7 +64,7 @@ export function JanelaDoChat() {
     setAlvo(raiz);
     filha.focus();
 
-    // Fechar a janela (pelo X do sistema) é o jeito de trazer o chat de volta.
+    // Closing the window (using the system's X) is the way to bring the chat back.
     const aoFechar = () => useChat.getState().recolher();
     filha.addEventListener("pagehide", aoFechar);
     return () => {

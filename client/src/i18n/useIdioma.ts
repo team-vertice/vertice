@@ -6,8 +6,8 @@ import { useChamada } from "@/stores/chamada";
 import { IDIOMA_PADRAO, normalizarIdioma, type Idioma } from "./idiomas";
 
 /**
- * Idioma efetivo + troca. Hoje a escolha fica no dispositivo; quando houver
- * conta, o runtime também grava no perfil e reaplica no login.
+ * Effective language + exchange. Today the choice remains with the device; when there is
+ * account, the runtime also writes to the profile and reapplies it at login.
  */
 export function useIdioma() {
   const { i18n } = useTranslation();
@@ -17,7 +17,7 @@ export function useIdioma() {
     async (novo: Idioma) => {
       await i18n.changeLanguage(novo);
       localStorage.setItem(ARMAZENAMENTO.idioma, novo);
-      // Convidado não tem conta: a escolha fica só neste dispositivo.
+      // Guest does not have an account: the choice remains only on this device.
       const { modo, perfil } = useChamada.getState();
       if (modo === "servidor" && perfil?.id) definirIdiomaDaConta(novo);
     },

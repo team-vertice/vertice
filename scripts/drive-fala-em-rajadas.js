@@ -1,5 +1,5 @@
-// Fala em rajadas: ~3 s de tom e ~3 s de silêncio, para o outro lado ver a
-// marca de "falando" acender e apagar.
+// Speaks in bursts: ~3 s of tone and ~3 s of silence, so the other side sees the
+// "speaking" indicator turn on and off.
 (async () => {
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const esperar = async (c, n = 120) => { for (let i = 0; i < n; i++) { if (c()) return true; await wait(250); } return false; };

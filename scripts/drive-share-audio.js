@@ -1,4 +1,4 @@
-// Anfitrião da chamada de teste: entra na sala e compartilha tela + áudio do PC.
+// Test call host: enters the room and shares screen + PC audio.
 (async () => {
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   ui.definir("entrada-nome", "anfitriao");
@@ -9,7 +9,7 @@
   ui.clicar("sala-PATIO");
   for (let i = 0; i < 40 && !state.room; i += 1) await wait(250);
   ui.clicar("botao-tela");
-  // Espera as miniaturas chegarem em vez de apostar num tempo fixo.
+  // Waits for the thumbnails to arrive instead of betting on a fixed time.
   for (let i = 0; i < 60 && !document.querySelector(".share-source"); i += 1)
     await wait(250);
   const fonte = document.querySelector(".share-source");

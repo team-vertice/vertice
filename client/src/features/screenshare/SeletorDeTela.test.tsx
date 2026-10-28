@@ -38,7 +38,7 @@ describe("SeletorDeTela", () => {
     render(<SeletorDeTela />);
     await userEvent.click(screen.getByTestId("fonte-tela:0"));
     await userEvent.click(screen.getByTestId("confirmar-compartilhamento"));
-    // A transmissão começa com o seletor já fora da tela e ainda precisa saber
+    // The transmission starts with the selector already off the screen and you still need to know
     // qual fonte foi escolhida.
     expect(useTransmissao.getState().seletorAberto).toBe(false);
     expect(useTransmissao.getState().fonteEscolhida).toBe("tela:0");

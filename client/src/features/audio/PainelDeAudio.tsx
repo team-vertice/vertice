@@ -18,18 +18,24 @@ import { type Dispositivo, useDispositivos } from "./useDispositivos";
 import { useNivelDoMicrofone } from "./useNivelDoMicrofone";
 
 interface Props {
-  /** Retângulo do botão que abriu o painel; nulo quando ele está fechado. */
+  /**
+ * Rectangle of the button that opened the panel; null when it is closed.
+ */
   ancora: DOMRect | null;
   aoFechar: () => void;
 }
 
-/** O controle mostra porcentagem; por baixo o limiar é amplitude de 0 a 1. */
+/**
+ * The control shows percentage; below the threshold is range from 0 to 1.
+ */
 function descreverSensibilidade(valor: number, sempreAberto: string): string {
   return valor > 0 ? `${Math.round(valor * 100)}%` : sempreAberto;
 }
 
-/** Aparelho guardado que não está plugado agora aparece como o padrão — e a
- *  escolha continua guardada, para valer de novo quando ele voltar. */
+/**
+ * Stored device that is not plugged in now appears as the default — and the
+ *  choice remains saved, to be valid again when he returns.
+ */
 const escolhaVisivel = (id: string, lista: Dispositivo[]): string =>
   lista.some((dispositivo) => dispositivo.id === id) ? id : "";
 
@@ -242,8 +248,10 @@ export function PainelDeAudio({ ancora, aoFechar }: Props) {
             {diagnostico}
           </p>
         )}
-        {/* Quando alguém não conecta, é aqui que se descobre o porquê: sem
-            TURN, duas redes restritas não se alcançam. */}
+        {/*
+ * When someone doesn't connect, this is where you find out why: without
+ *             TURN, two restricted networks cannot reach each other.
+ */}
         <p className="panel-note" data-testid="situacao-do-turn">
           {turn ? t("audio.panel.turnOk") : t("audio.panel.sturn")}
         </p>

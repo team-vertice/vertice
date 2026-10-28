@@ -1,14 +1,14 @@
-// Teclas de atalho escolhidas. Guardadas nesta máquina; quem as executa é o
-// hook useAtalhos (global no desktop, na página no navegador).
+// Chosen shortcut keys. Stored in this machine; who executes them is the
+// hook useAtalhos (global on desktop, on page in browser).
 import { create } from "zustand";
 import { ARMAZENAMENTO } from "@/config";
 import type { AcaoDeAtalho } from "@/lib/atalhos/atalhos";
 
 export type MapaDeAtalhos = Record<AcaoDeAtalho, string | null>;
 
-// Os mesmos do Discord: quem vem de lá já tem os dedos treinados.
-// "Só o som" começa sem tecla: um padrão óbvio (Ctrl+Shift+S) seria tirado do
-// sistema inteiro, e é o "salvar como" de quase todo programa.
+// The same as Discord: those who come from there already have their fingers trained.
+// "Only the sound" starts without a key: an obvious pattern (Ctrl+Shift+S) would be taken from the
+// entire system, and is the "save as" of almost every program.
 export const ATALHOS_PADRAO: MapaDeAtalhos = {
   microfone: "Ctrl+Shift+M",
   som: null,
@@ -26,16 +26,22 @@ function lerAtalhos(): MapaDeAtalhos {
       return mapa;
     }
   } catch {
-    /* estragado ou sem acesso: ficam os padrões */
+    /*
+ * damaged or without access: the defaults remain
+ */
   }
   return { ...ATALHOS_PADRAO };
 }
 
 interface EstadoDosAtalhos {
   atalhos: MapaDeAtalhos;
-  /** Atalho que o sistema recusou (em uso por outro programa), por ação. */
+  /**
+ * Shortcut that the system refused (in use by another program), by action.
+ */
   recusados: Partial<Record<AcaoDeAtalho, string>>;
-  /** Gravando uma combinação nova: os atalhos ficam suspensos enquanto isso. */
+  /**
+ * Saving a new combination: Shortcuts are suspended in the meantime.
+ */
   capturando: boolean;
   definirCapturando: (capturando: boolean) => void;
   definir: (acao: AcaoDeAtalho, atalho: string | null) => void;
@@ -49,7 +55,7 @@ export const useAtalhos = create<EstadoDosAtalhos>((set) => ({
   definirCapturando: (capturando) => set({ capturando }),
   definir: (acao, atalho) =>
     set((estado) => {
-      // A mesma combinação em duas ações faria uma apertar as duas.
+      // The same combination in two actions would make one tighten both.
       const atalhos = { ...estado.atalhos };
       for (const outra of Object.keys(atalhos) as AcaoDeAtalho[])
         if (outra !== acao && atalho && atalhos[outra] === atalho) atalhos[outra] = null;
@@ -57,7 +63,9 @@ export const useAtalhos = create<EstadoDosAtalhos>((set) => ({
       try {
         localStorage.setItem(ARMAZENAMENTO.atalhos, JSON.stringify(atalhos));
       } catch {
-        /* modo privado: vale só nesta sessão */
+        /*
+ * private mode: valid only in this session
+ */
       }
       return { atalhos };
     }),

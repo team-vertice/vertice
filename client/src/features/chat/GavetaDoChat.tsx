@@ -13,8 +13,8 @@ import { VisualizadorDeImagem } from "./VisualizadorDeImagem";
 import { useArrasteDeArquivos } from "./useArrasteDeArquivos";
 
 /**
- * A gaveta do chat. `destacada` é a mesma gaveta desenhada numa janela própria
- * (ver JanelaDoChat): ocupa a janela inteira e troca "destacar" por "voltar".
+ * The chat drawer. `destacada` is the same drawer drawn in its own window
+ * (see JanelaDoChat): occupies the entire window and replaces "highlight" with "back".
  */
 export function GavetaDoChat({ destacada = false }: { destacada?: boolean }) {
   const { t } = useTranslation();
@@ -30,19 +30,19 @@ export function GavetaDoChat({ destacada = false }: { destacada?: boolean }) {
       estado.salas.find((s) => s.code === codigoLido)?.name ?? codigoLido,
   );
   const { escolherAba, definirAviso, destacar, recolher } = useChat.getState();
-  // Quem só lê de fora também deixa de ler ao fechar.
+  // Those who only read from the outside also stop reading when closing.
   const fechar = fecharChat;
   const { arrastando, props: gestos } = useArrasteDeArquivos();
   const gaveta = useRef<HTMLElement>(null);
-  // O visualizador abre no documento da gaveta: na janela destacada, é o dela.
+  // The viewer opens in the drawer document: in the highlighted window, it is hers.
   const [documento, setDocumento] = useState<Document | null>(null);
   useLayoutEffect(
     () => setDocumento(gaveta.current?.ownerDocument ?? document),
     [],
   );
 
-  // Esc fecha a gaveta no app. Na janela destacada não: lá quem fecha é o X
-  // da própria janela, e o documento é outro.
+  // Esc closes the drawer in the app. Not in the highlighted window: the X is the one who closes it there
+  // from the window itself, and the document is another.
   useEffect(() => {
     if (!aberto || destacada) return;
     const aoTeclar = (evento: KeyboardEvent) => {
@@ -144,7 +144,7 @@ export function GavetaDoChat({ destacada = false }: { destacada?: boolean }) {
       {aba === "fixados" && <Fixados />}
       {aba === "pessoas" && codigoLido && <ListaDePessoas code={codigoLido} />}
       {aba === "mensagens" && deFora && (
-        // Quem lê de fora escreve também; só não está na chamada de voz.
+        // Those who read from outside also write; it's just not on the voice call.
         <div className="chat-outside" data-testid="chat-fora-da-chamada">
           <span>
             <Trans

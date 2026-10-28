@@ -31,26 +31,26 @@ const extensaoDe = (mime: string) => (mime.includes("ogg") ? "ogg" : "webm");
 export function Compositor() {
   const { t } = useTranslation();
   const [texto, setTexto] = useState("");
-  // Onde o cursor está: é o que decide se `@` está sendo digitado agora.
+  // Where the cursor is: This is what decides whether `@` is being typed now.
   const [caret, setCaret] = useState(0);
   const [indice, setIndice] = useState(0);
-  // Menção descartada com Esc: a lista não volta enquanto o termo for este.
+  // Mention discarded with Esc: the list does not return as long as the term is this.
   const [ignorada, setIgnorada] = useState<string | null>(null);
   const [gravando, setGravando] = useState<Gravacao | null>(null);
   const [segundos, setSegundos] = useState(0);
   const [erro, setErro] = useState<string | null>(null);
   const seletor = useRef<HTMLInputElement>(null);
   const campo = useRef<HTMLTextAreaElement>(null);
-  // A gravação em curso também numa ref: a limpeza ao desmontar precisa dela,
-  // e um efeito que dependesse do estado rodaria a cada troca — cancelando a
-  // gravação justo quando a pessoa clica em enviar.
+  // Recording in progress also in a ref: cleaning when dismantling needs it,
+  // and a state-dependent effect would rotate with each exchange — canceling the
+  // recording just when the person clicks send.
   const emCurso = useRef<Gravacao | null>(null);
-  // O servidor já resolveu "conversar" para este socket; aqui só se desenha.
-  // No modo local não há exceções e o compositor fica como sempre.
+  // The server has already decided to "talk" to this socket; Here you just draw.
+  // In local mode there are no exceptions and the composer remains as usual.
   const salaDoChat = useChat((estado) => estado.sala);
-  // Quem enxerga este canal: é daqui que saem os nomes do autocompletar. A
-  // lista só é pedida quando alguém digita `@`, para não assinar presença de
-  // todo chat aberto à toa.
+  // Whoever sees this channel: this is where the autocomplete names come from. THE
+  // list is only requested when someone types `@`, so as not to sign the presence of
+  // every chat open for nothing.
   const pessoasDoCanal = usePessoas((estado) =>
     salaDoChat ? estado.listas[salaDoChat] : undefined,
   );
@@ -60,7 +60,7 @@ export function Compositor() {
     mencao && chaveDaMencao !== ignorada
       ? filtrarMencoes(pessoasDoCanal ?? [], mencao.termo)
       : [];
-  // Comandos: os bots do canal dizem o que sabem fazer; o prefixo é do canal.
+  // Commands: channel bots say what they know how to do; the prefix is ​​of the channel.
   const botsDoCanal = useComandos((estado) =>
     salaDoChat ? estado.listas[salaDoChat] : undefined,
   );
@@ -71,7 +71,7 @@ export function Compositor() {
     comando && chaveDoComando !== ignorada
       ? filtrarComandos(botsDoCanal ?? [], comando)
       : [];
-  // Uma lista por vez: menção tem prioridade (o `@` é mais específico).
+  // One list at a time: mention has priority (`@` is more specific).
   const menu = sugestoes.length
     ? { tipo: "mencao" as const, total: sugestoes.length }
     : sugestoesDeComando.length
@@ -85,15 +85,15 @@ export function Compositor() {
     if (mencao && salaDoChat) pedirPessoas(salaDoChat);
   }, [mencao?.inicio, salaDoChat]);
 
-  // A lista de comandos é pedida ao abrir o `!` — e de novo a cada abertura,
-  // porque um bot pode ter conectado (ou registrado comando) desde a última.
+  // The list of commands is requested when opening `!` — and again with each opening,
+  // because a bot may have connected (or registered command) since the last one.
   useEffect(() => {
     if (comando && salaDoChat) pedirComandos(salaDoChat);
   }, [comando?.inicio, comando?.prefixo, salaDoChat]);
 
   const podeConversar = useChamada((estado) => {
     if (estado.modo === "local") return true;
-    // A lista é reenviada a cada mudança de permissão; o objeto da sala vem do
+    // The list is resent with each permission change; the object in the room comes from
     // `room-joined` e pode estar velho. A lista manda.
     const resumo = estado.salas.find((item) => item.code === salaDoChat);
     if (resumo) return resumo.podeConversar !== false;
@@ -109,7 +109,7 @@ export function Compositor() {
     return () => clearInterval(relogio);
   }, [gravando]);
 
-  // Fechar a gaveta no meio de uma gravação não pode deixar o microfone aceso.
+  // Closing the drawer in the middle of a recording cannot leave the microphone on.
   useEffect(() => () => emCurso.current?.cancelar(), []);
 
   const mandar = () => {
@@ -118,7 +118,9 @@ export function Compositor() {
     setCaret(0);
   };
 
-  /** Põe o handle escolhido no lugar do trecho digitado e devolve o cursor. */
+  /**
+ * Puts the chosen handle in the place of the typed part and returns the cursor.
+ */
   const escolherMencao = (sugestao: MencaoSugerida) => {
     if (!mencao) return;
     const fim = Math.max(caret, mencao.inicio + 1 + mencao.termo.length);
@@ -126,7 +128,7 @@ export function Compositor() {
     setTexto(resultado.texto);
     setCaret(resultado.caret);
     setIndice(0);
-    // O foco volta para o campo com o cursor depois da menção: quem estava
+    // The focus returns to the field with the cursor after the mention: who was
     // escrevendo continua escrevendo.
     requestAnimationFrame(() => {
       const elemento = campo.current;
@@ -136,7 +138,9 @@ export function Compositor() {
     });
   };
 
-  /** Põe o comando escolhido no lugar do `!` digitado, pronto para argumentos. */
+  /**
+ * Puts the chosen command in place of the typed `!`, ready for arguments.
+ */
   const escolherComando = (sugestao: ComandoSugerido) => {
     if (!comando) return;
     const resultado = aplicarComando(texto, comando, sugestao);
@@ -241,7 +245,7 @@ export function Compositor() {
                 aria-selected={posicaoAtual === posicao}
                 className={`chat-mencao${posicaoAtual === posicao ? " is-ativa" : ""}`}
                 data-testid={`mencao-${sugestao.handle}`}
-                // Sem isto, o clique tira o foco do campo antes de o clique
+                // Without this, the click takes focus away from the field before the click
                 // acontecer, e o cursor se perde.
                 onMouseDown={(evento) => evento.preventDefault()}
                 onClick={() => escolherMencao(sugestao)}
@@ -250,8 +254,10 @@ export function Compositor() {
                   {iniciais(sugestao.nome)}
                 </span>
                 <span className="chat-mencao__nome">{sugestao.nome}</span>
-                {/* O nome é o que se lê; o handle é o que entra no texto — e o
-                    que continua valendo se o nick mudar. */}
+                {/*
+ * The name is what it reads; the handle is what goes into the text — and the
+ *                     which remains valid if the nickname changes.
+ */}
                 <small>@{sugestao.handle}</small>
               </li>
             ))}
@@ -304,8 +310,8 @@ export function Compositor() {
         }}
         onSelect={(evento) => setCaret(evento.currentTarget.selectionStart ?? 0)}
         onKeyDown={(evento) => {
-          // Com uma lista aberta (menção ou comando), as setas e o Enter são
-          // dela: sem isso, Enter enviaria a mensagem no meio de um `@`/`!`.
+          // With an open list (mention or command), arrows and Enter are
+          // her: without this, Enter would send the message in the middle of a `@`/`!`.
           if (menu && menu.total > 0) {
             if (evento.key === "ArrowDown") {
               evento.preventDefault();
@@ -329,7 +335,7 @@ export function Compositor() {
               return;
             }
           }
-          // Esc fecha a lista que está aberta sem mexer no texto.
+          // Esc closes the open list without changing the text.
           const chaveDaLista =
             menu?.tipo === "comando" ? chaveDoComando : chaveDaMencao;
           if (evento.key === "Escape" && chaveDaLista) {
@@ -337,8 +343,8 @@ export function Compositor() {
             setIgnorada(chaveDaLista);
             return;
           }
-          // Enter envia; Shift+Enter quebra a linha. Com um ``` aberto, Enter
-          // também quebra: está escrevendo um bloco de código.
+          // Enter sends; Shift+Enter breaks the line. With an open ```, Enter
+          // also breaks: you are writing a block of code.
           if (evento.key === "Enter" && !evento.shiftKey && !blocoDeCodigoAberto(texto)) {
             evento.preventDefault();
             mandar();

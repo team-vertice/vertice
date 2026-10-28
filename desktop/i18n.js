@@ -1,10 +1,10 @@
-// Textos do processo principal do Electron (bandeja, tela de configuração e
-// avisos). O cliente tem o seu próprio i18n; aqui a escolha é a da instância,
-// porque estas telas aparecem antes de qualquer conta entrar.
+// Electron main-process texts (tray, setup screen and
+// notifications). The client has its own i18n; here the choice belongs to the instance,
+// because these screens appear before any account signs in.
 const IDIOMAS = ["pt", "en", "es"];
 const CONJUNTO = new Set(IDIOMAS);
 
-/** Aceita `pt`, `pt-BR`, `en_US`, `es-419`; o resto vira `null`. */
+/** Accepts `pt`, `pt-BR`, `en_US`, `es-419`; anything else becomes `null`. */
 export function normalizarIdioma(valor) {
   const bruto = String(valor ?? "")
     .trim()
@@ -13,7 +13,7 @@ export function normalizarIdioma(valor) {
   return CONJUNTO.has(bruto) ? bruto : null;
 }
 
-/** Idioma do processo: env, locale do sistema e, por fim, português. */
+/** Process language: env, system locale and, finally, Portuguese. */
 export function idiomaDoDesktop(locale = process.env.LC_ALL || process.env.LANG) {
   return (
     normalizarIdioma(process.env.VERTICE_IDIOMA) ??
@@ -156,7 +156,7 @@ const TEXTOS = {
   },
 };
 
-/** Texto traduzido; chave desconhecida devolve a própria chave. */
+/** Translated text; an unknown key returns the key itself. */
 export function traduzir(chave, valores = {}, idioma = idiomaDoDesktop()) {
   const textos = TEXTOS[normalizarIdioma(idioma) ?? "pt"];
   const modelo = textos[chave] ?? TEXTOS.pt[chave] ?? chave;

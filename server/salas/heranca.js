@@ -1,13 +1,13 @@
-// Permissões de grupo e herança: o grupo guarda exceções como uma sala, e a
-// sala que está dentro dele pode herdá-las — ou não. Módulo puro, para os
-// testes de regra não precisarem de socket nem de banco.
+// Group permissions and inheritance: the group stores exceptions like a room, and the
+// room inside it can inherit them — or not. Pure module, so the rule
+// tests do not need a socket or a database.
 //
-// Quando a sala herda, a conta é por alvo e por chave: a exceção da sala vence
-// a do grupo, e o que a sala não fala fica valendo o do grupo. É a mesma ideia
-// do Discord com categorias, só que a herança é opcional e reversível.
+// When the room inherits, the calculation is per target and per key: the room's exception wins
+// over the group's, and what the room does not specify falls back to the group's. It is the same idea
+// as Discord with categories, except inheritance is optional and reversible.
 import { limparPermissoesDeSala } from "../contas/permissoes-de-sala.js";
 
-/** Grupo em que a sala está, se estiver em algum. */
+/** Group the room is in, if it is in one. */
 export function grupoDaSala(layout, code) {
   const alvo = String(code ?? "").toUpperCase();
   if (!alvo) return null;
@@ -18,8 +18,8 @@ export function grupoDaSala(layout, code) {
 }
 
 /**
- * Exceções que valem para a sala: as do grupo (se ela herda) com as próprias
- * por cima. Sem herança, ou sem grupo, é só o que está na sala.
+ * Exceptions that apply to the room: the group's (if it inherits) with its own
+ * on top. Without inheritance, or without a group, it is only what is on the room.
  */
 export function permissoesEfetivas(sala, layout) {
   const proprias = limparPermissoesDeSala(sala?.permissoes);

@@ -42,7 +42,7 @@ export function ControlesDaChamada({
 
   const alternarTela = async () => {
     if (compartilhando) return pararTransmissao();
-    // No navegador o seletor é o do próprio Chrome; no desktop abrimos o nosso.
+    // In the browser, the selector is that of Chrome itself; on the desktop we open ours.
     if (await abrirSeletorDeTela()) await iniciarTransmissao();
   };
 

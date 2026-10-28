@@ -36,28 +36,28 @@ const systemAudio = createSystemAudioCapture({
 
 const requestedPort = Number(process.env.PORT || 8080);
 
-// Mesmo número do servidor e do cliente web: o aperto de mão só faz sentido se
-// as três pontas do projeto carregarem a mesma noção de compatibilidade.
+// Same number as the server and the web client: the handshake only makes sense if
+// all three ends of the project carry the same notion of compatibility.
 const PROTOCOLO = 1;
 const VERSAO = JSON.parse(
   readFileSync(join(currentDir, "..", "package.json"), "utf8"),
 ).version;
 
-// Idioma das telas do processo principal. `VERTICE_IDIOMA` vence; sem ele, o
-// locale do sistema decide (o Chromium já nasce com ele).
+// Language of the main-process screens. `VERTICE_IDIOMA` wins; without it, the
+// system locale decides (Chromium is already born with it).
 let idiomaDesktop = idiomaDoDesktop();
 const idiomaDoAmbiente = normalizarIdioma(process.env.VERTICE_IDIOMA);
 if (idiomaDoAmbiente) app.commandLine.appendSwitch("lang", idiomaDoAmbiente);
 
-// Servidor remoto: o app vira só o cliente e não sobe servidor nenhum.
-// Precedência: --server=... > VERTICE_SERVER > config.json do usuário.
+// Remote server: the app becomes only the client and starts no server at all.
+// Precedence: --server=... > VERTICE_SERVER > the user's config.json.
 function normalizarServidor(bruto) {
   const texto = String(bruto ?? "").trim();
   if (!texto) return null;
-  // Endereço de máquina na rede local costuma ser digitado sem esquema
-  // ("192.168.0.10:8080", "servidor.local"). Exigir http:// à mão só cria
-  // atrito; na dúvida assume-se http, que é o que um servidor de rede local
-  // serve.
+  // A machine address on the local network is usually typed without a scheme
+  // ("192.168.0.10:8080", "servidor.local"). Requiring http:// by hand only creates
+  // friction; when in doubt, assume http, which is what a local-network server
+  // serves.
   const comEsquema = /^[a-z][a-z0-9+.-]*:\/\//i.test(texto)
     ? texto
     : `http://${texto}`;
@@ -84,10 +84,10 @@ function servidorConfigurado() {
   return origem;
 }
 
-// "Nunca configurado" é diferente de "escolheu o servidor desta máquina": o
-// segundo grava server: null, e não faz sentido perguntar de novo.
+// "Never configured" is different from "chose this machine's server": the
+// latter writes server: null, and it makes no sense to ask again.
 function precisaConfigurar() {
-  // No Windows quem pergunta é o instalador.
+  // On Windows, the installer asks.
   if (process.platform === "win32") return false;
   if (process.env.VERTICE_SMOKE === "1") return false;
   if (process.env.VERTICE_TEST_SCRIPT && !process.env.VERTICE_SETUP_SCRIPT)
@@ -96,8 +96,8 @@ function precisaConfigurar() {
   return lerConfig() === null;
 }
 
-// Duas origens de configuração: a do usuário (editável a qualquer momento) e a
-// que o instalador do Windows grava com o endereço informado na instalação.
+// Two configuration sources: the user's (editable at any time) and the
+// one the Windows installer writes with the address provided during installation.
 function arquivosDeConfig() {
   const arquivos = [join(app.getPath("userData"), "config.json")];
   if (app.isPackaged)
@@ -116,17 +116,17 @@ function lerConfig() {
       if (conteudo && typeof conteudo === "object" && "server" in conteudo)
         return conteudo;
     } catch {
-      /* arquivo ausente ou inválido: tenta o próximo */
+      /* missing or invalid file: try the next one */
     }
   }
   return null;
 }
 
-// Tela de primeira execução: roda antes de qualquer conexão, carregada de um
-// arquivo local, porque neste ponto ainda não se sabe qual servidor usar.
+// First-run screen: runs before any connection, loaded from a
+// local file, because at this point it is not yet known which server to use.
 let escolhaDeServidor = null;
-// Entre fechar a tela de configuração e abrir a janela principal não existe
-// nenhuma janela; sem esta marca o Electron encerraria o app nesse intervalo.
+// Between closing the setup screen and opening the main window there is
+// no window; without this flag Electron would quit the app in that interval.
 let configurando = false;
 
 function abrirConfiguracaoInicial(motivo = null) {
@@ -153,8 +153,8 @@ function abrirConfiguracaoInicial(motivo = null) {
         query: { lang: idiomaDesktop },
       })
       .then(async () => {
-      // O motivo de a tela ter voltado precisa aparecer nela, senão a pessoa
-      // repete o mesmo endereço.
+      // The reason the screen came back must appear on it, otherwise the person
+      // retypes the same address.
       if (motivo)
         await janela.webContents.executeJavaScript(
           `window.verticeMotivo = ${JSON.stringify(motivo)};` +
@@ -172,7 +172,7 @@ function abrirConfiguracaoInicial(motivo = null) {
         .catch((error) => console.error("[vertice] roteiro da tela:", error));
     });
     janela.on("closed", () => {
-      // Fechar sem escolher significa desistir de abrir o app.
+      // Closing without choosing means giving up on opening the app.
       if (!escolhaDeServidor) return;
       escolhaDeServidor = null;
       resolve(false);
@@ -181,17 +181,17 @@ function abrirConfiguracaoInicial(motivo = null) {
 }
 
 /**
- * Confere que o endereço é mesmo um servidor Vértice.
+ * Checks that the address really is a Vértice server.
  *
- * Responder a uma requisição não prova nada: qualquer site do mundo devolve
- * uma página. O que distingue é falar o protocolo — abrir o WebSocket e mandar
- * as mensagens de abertura. Sem esta checagem, um endereço qualquer era gravado
- * e o app reiniciava apontando para o nada, sem caminho de volta.
+ * Responding to a request proves nothing: any site in the world returns
+ * a page. What distinguishes it is speaking the protocol — opening the WebSocket and sending
+ * the opening messages. Without this check, any address was saved
+ * and the app restarted pointing at nothing, with no way back.
  */
 /**
- * Traduz a falha para algo que diga o que fazer. "Unexpected server response:
- * 200" é verdade e não ajuda ninguém: quem digitou o endereço de um site
- * precisa ler que aquilo não é um servidor Vértice.
+ * Translates the failure into something that says what to do. "Unexpected server response:
+ * 200" is true and helps no one: whoever typed a website's address
+ * needs to read that it is not a Vértice server.
  */
 function explicarFalha(origem, erro) {
   const texto = String(erro?.message || erro?.code || "");
@@ -221,7 +221,7 @@ function verificarServidor(origem, tempoLimite = 8000) {
       try {
         socket?.terminate();
       } catch {
-        /* já caiu */
+        /* already down */
       }
       resolve(resultado);
     };
@@ -310,32 +310,32 @@ let server = null;
 let appUrl = "";
 let appOrigin = "";
 let mainWindow = null;
-// Fechar a janela só a esconde na bandeja; `saindo` marca o encerramento de
-// verdade (Sair da bandeja, logout do sistema), quando ela fecha mesmo.
+// Closing the window only hides it in the tray; `saindo` marks the actual
+// shutdown (Quit from the tray, system logout), when it really closes.
 let bandeja = null;
 let saindo = false;
 const SEM_MOLDURA = process.platform !== "darwin";
 
-// Ícone da janela (barra de tarefas, alt-tab). O dos pacotes vem de
-// build/icon.png, gerado do mesmo desenho.
+// Window icon (taskbar, alt-tab). The packages' one comes from
+// build/icon.png, generated from the same drawing.
 let iconeDaJanela;
 const obterIconeDaJanela = () =>
   (iconeDaJanela ??= nativeImage.createFromBitmap(desenharIcone(256, { fundo: true }), {
     width: 256,
     height: 256,
   }));
-// Fonte escolhida no seletor do app, lida pelo handler de getDisplayMedia.
+// Source chosen in the app selector, read by the getDisplayMedia handler.
 let pendingCapture = null;
-// Fontes da última listagem do seletor: evita uma segunda varredura (lenta) na
-// hora de responder ao getDisplayMedia.
+// Sources from the last selector listing: avoids a second (slow) scan
+// when responding to getDisplayMedia.
 let cachedSources = [];
 
-// Uma janela por máquina: a segunda execução apenas foca a que já está aberta.
+// One window per machine: the second run only focuses the one already open.
 if (!app.requestSingleInstanceLock()) app.exit(0);
 
-// Chromium só entrega microfone e captura de tela em contexto seguro. Um
-// servidor caseiro em http://ip-da-rede não é considerado seguro, e sem isto o
-// app abriria com o áudio simplesmente inexistente, sem explicação.
+// Chromium only grants microphone and screen capture in a secure context. A
+// home server at http://network-ip is not considered secure, and without this the
+// app would open with audio simply nonexistent, with no explanation.
 const servidorInseguro = (() => {
   const configurado = servidorConfigurado();
   if (!configurado || configurado.startsWith("https://")) return null;
@@ -351,7 +351,7 @@ if (servidorInseguro) {
 }
 
 if (process.platform === "linux") {
-  // Captura de tela nativa via portal/PipeWire só vale sob Wayland.
+  // Native screen capture via portal/PipeWire only works under Wayland.
   if (process.env.WAYLAND_DISPLAY || process.env.XDG_SESSION_TYPE === "wayland") {
     app.commandLine.appendSwitch("enable-features", "WebRTCPipeWireCapturer");
     app.commandLine.appendSwitch("ozone-platform-hint", "auto");
@@ -389,11 +389,11 @@ async function resolveServer() {
       );
     return;
   }
-  // Em desenvolvimento é comum já existir um `pnpm dev:server` rodando: reusa.
-  // Porta ocupada não prova nada — o Steam, por exemplo, deixa a depuração do
-  // navegador embutido em 127.0.0.1:8080, e a janela (com a ponte e as
-  // permissões de microfone e tela) carregava a página dele. Só reaproveita
-  // quem fala o protocolo; senão o servidor embutido sobe em outra porta.
+  // In development a `pnpm dev:server` is often already running: reuse it.
+  // A busy port proves nothing — Steam, for example, leaves the embedded
+  // browser debugging at 127.0.0.1:8080, and the window (with the bridge and
+  // the microphone and screen permissions) loaded its page. Only reuses
+  // whoever speaks the protocol; otherwise the embedded server starts on another port.
   if (await isPortOpen(requestedPort)) {
     const local = `${secure ? "https" : "http"}://localhost:${requestedPort}`;
     const verificacao = await verificarServidor(local, 3000);
@@ -407,11 +407,11 @@ async function resolveServer() {
   server = await startVerticeServer({
     port: requestedPort,
     fallbackToFreePort: true,
-    // O app desktop é sempre local: mesmo que o ambiente tenha DATABASE_URL,
-    // contas persistentes e cargos não devem ligar sozinhos aqui.
+    // The desktop app is always local: even if the environment has DATABASE_URL,
+    // persistent accounts and roles must not turn on by themselves here.
     auth: "local",
-    // Chat (banco e arquivos) do servidor embutido fica com os dados do app,
-    // não na pasta em que ele foi aberto.
+    // Chat (database and files) of the embedded server stays with the app's data,
+    // not in the folder where it was opened.
     chat: { dados: join(app.getPath("userData"), "chat") },
   });
   appUrl = server.url;
@@ -435,22 +435,22 @@ function configureSession() {
     "clipboard-sanitized-write",
     "fullscreen",
   ]);
-  // O Chromium manda a origem ora com barra final, ora vazia (com o valor real
-  // em `details`). Comparar a string crua reprovava o próprio app, e sem a
-  // permissão concedida o renderer não enxerga nenhum dispositivo de áudio.
+  // Chromium sends the origin sometimes with a trailing slash, sometimes empty (with the real value
+  // in `details`). Comparing the raw string rejected the app itself, and without the
+  // permission granted the renderer sees no audio device at all.
   const fromApp = (...candidates) => {
     for (const candidate of candidates) {
       if (!candidate) continue;
       try {
         if (new URL(candidate).origin === appOrigin) return true;
       } catch {
-        /* valor não é uma URL: tenta o próximo */
+        /* value is not a URL: try the next one */
       }
     }
     return false;
   };
 
-  // Microfone, tela e área de transferência liberados só para a própria origem.
+  // Microphone, screen and clipboard granted only to the app's own origin.
   session.defaultSession.setPermissionRequestHandler(
     (contents, permission, callback) =>
       callback(media.has(permission) && fromApp(contents.getURL())),
@@ -469,8 +469,8 @@ function configureSession() {
 
   session.defaultSession.setDisplayMediaRequestHandler(
     async (request, callback) => {
-      // Se este callback não for chamado, o getDisplayMedia do renderer fica
-      // pendurado para sempre e o compartilhamento trava sem erro nenhum.
+      // If this callback is not called, the renderer's getDisplayMedia hangs
+      // forever and sharing gets stuck with no error at all.
       log(`captura solicitada (fonte ${pendingCapture?.sourceId || "padrão"})`);
       let respondido = false;
       const responder = (resposta) => {
@@ -492,14 +492,14 @@ function configureSession() {
               types: ["screen", "window"],
               thumbnailSize: { width: 0, height: 0 },
             });
-        // O seletor do app já disse o que compartilhar; sem ele, cai na tela principal.
+        // The app selector already said what to share; without it, fall back to the main screen.
         const source =
           sources.find((item) => item.id === pendingCapture?.sourceId) ||
           sources.find((item) => item.id.startsWith("screen")) ||
           sources[0];
         if (!source) return responder({});
-        // Áudio do sistema por loopback existe apenas no Windows; no Linux ele
-        // vem de uma source virtual capturada separadamente pelo renderer.
+        // System audio over loopback exists only on Windows; on Linux it
+        // comes from a virtual source captured separately by the renderer.
         const wantsAudio = pendingCapture
           ? pendingCapture.withSystemAudio
           : request.audioRequested;
@@ -529,14 +529,14 @@ function fromAppWindow(event) {
   }
 }
 
-// Atalhos globais pedidos pela página. O formato é o "accelerator" do
-// Electron; a validação repete a da página, porque daqui não se confia no que
-// vem de lá (regras e testes em desktop/atalhos.js).
+// Global shortcuts requested by the page. The format is Electron's
+// "accelerator"; validation repeats the page's, because nothing coming from
+// there is trusted (rules and tests in desktop/atalhos.js).
 //
-// O caminho preferido só ESCUTA o teclado (libuiohook): a tecla segue para o
-// programa em foco — com M vinculado ao mudo, o M continua digitando M — e a
-// ação acontece junto. O globalShortcut, ao contrário, toma a tecla do sistema
-// inteiro; fica só para quando a escuta não sobe (Wayland, biblioteca ausente).
+// The preferred path only LISTENS to the keyboard (libuiohook): the key goes to
+// the focused program — with M bound to mute, M keeps typing M — and the
+// action happens alongside. globalShortcut, by contrast, takes the key from the whole
+// system; it remains only for when listening does not start (Wayland, missing library).
 const ACOES_DE_ATALHO = new Set(["microfone", "som", "audio"]);
 const atalhosRegistrados = new Set();
 let escutaPassiva;
@@ -544,7 +544,7 @@ let escutaPassiva;
 function obterEscutaPassiva() {
   if (escutaPassiva !== undefined) return escutaPassiva;
   escutaPassiva = null;
-  // Em Wayland nenhum programa enxerga as teclas dos outros.
+  // On Wayland no program sees other programs' keys.
   if (process.env.WAYLAND_DISPLAY || process.env.XDG_SESSION_TYPE === "wayland") {
     log("atalhos: sessão Wayland, usando atalhos exclusivos do sistema");
     return escutaPassiva;
@@ -581,7 +581,7 @@ function registrarAtalhos(mapa) {
       recusados[acao] = traduzir("shortcuts.invalid", {}, idiomaDesktop);
       continue;
     }
-    // Falso quando outro programa (ou o sistema) já usa a combinação.
+    // False when another program (or the system) already uses the combination.
     const aceito = globalShortcut.register(atalho, () =>
       mainWindow?.webContents.send("vertice:atalho", acao),
     );
@@ -592,9 +592,9 @@ function registrarAtalhos(mapa) {
 }
 
 function registerBridge() {
-  // Usado pela tela de primeira execução e pelas configurações do app.
+  // Used by the first-run screen and the app settings.
   ipcMain.handle("vertice:definir-servidor", async (evento, bruto) => {
-    // Só a tela de configuração inicial ou a janela do app mudam isto.
+    // Only the initial setup screen or the app window change this.
     const daTelaInicial =
       escolhaDeServidor?.janela?.webContents === evento.sender;
     if (!daTelaInicial && !fromAppWindow(evento))
@@ -605,20 +605,20 @@ function registerBridge() {
     if (resultado.error) return resultado;
 
     if (escolhaDeServidor) {
-      // Primeira execução: segue o fluxo normal com a escolha feita.
+      // First run: continues the normal flow with the choice made.
       const { resolve, janela } = escolhaDeServidor;
       escolhaDeServidor = null;
       janela.destroy();
       resolve(true);
       return resultado;
     }
-    // Troca pelas configurações: o endereço só vale a partir do próximo início.
+    // Change from settings: the address only takes effect from the next start.
     app.relaunch();
     app.exit(0);
     return resultado;
   });
 
-  // Só a janela do próprio app fala com estes canais.
+  // Only the app's own window talks to these channels.
   const guard = (handler) => async (event, payload) => {
     if (!fromAppWindow(event)) return { error: "origem não autorizada" };
     try {
@@ -634,9 +634,9 @@ function registerBridge() {
     guard(async (mapa) => registrarAtalhos(mapa)),
   );
 
-  // Botões da barra de título própria (janela sem moldura). Fechar passa pelo
-  // mesmo caminho do X do sistema: esconde na bandeja.
-  // A notificação avisa o que foi apertado; a janela principal abre o chat da sala.
+  // Custom title bar buttons (frameless window). Closing goes through the
+  // same path as the system X: hides in the tray.
+  // The notification says what was pressed; the main window opens the room chat.
   ipcMain.handle(
     "vertice:notificar",
     guard(async (aviso) => {
@@ -784,8 +784,8 @@ async function createWindow() {
     backgroundColor: "#101312",
     title: "Vértice",
     icon: obterIconeDaJanela(),
-    // Linux e Windows: sem a moldura do sistema, a página desenha a barra de
-    // título (BarraDeTitulo). No macOS fica a nativa, com os botões do sistema.
+    // Linux and Windows: without the system frame, the page draws the title
+    // bar (BarraDeTitulo). On macOS the native one remains, with the system buttons.
     frame: !SEM_MOLDURA,
     webPreferences: {
       preload: join(currentDir, "preload.cjs"),
@@ -803,13 +803,13 @@ async function createWindow() {
   mainWindow.on("closed", () => {
     mainWindow = null;
   });
-  // A barra de título troca o botão entre maximizar e restaurar.
+  // The title bar toggles the button between maximize and restore.
   for (const [evento, maximizada] of [["maximize", true], ["unmaximize", false]])
     mainWindow.on(evento, () => mainWindow?.webContents.send("vertice:janela-maximizada", maximizada));
-  // Links externos (convites, docs) abrem no navegador, não em janelas órfãs.
-  // A única janela que a página pode abrir é a do chat destacado: em branco,
-  // com nome fixo, e desenhada pela própria página (mesma conexão, mesmo
-  // estado). Qualquer outra coisa continua negada.
+  // External links (invites, docs) open in the browser, not in orphan windows.
+  // The only window the page can open is the detached chat: blank,
+  // with a fixed name, and drawn by the page itself (same connection, same
+  // state). Anything else remains denied.
   mainWindow.webContents.setWindowOpenHandler(({ url, frameName }) => {
     if (frameName === "vertice-chat" && (url === "" || url === "about:blank"))
       return {
@@ -826,16 +826,16 @@ async function createWindow() {
     if (url.startsWith("http")) shell.openExternal(url).catch(() => {});
     return { action: "deny" };
   });
-  // A janela do chat é filha desta página: sem a principal, ela não tem o que
-  // mostrar — e, aberta, impediria o app de terminar.
+  // The chat window is a child of this page: without the main one, it has nothing to
+  // show — and, if open, it would prevent the app from quitting.
   const filhas = new Set();
   mainWindow.webContents.on("did-create-window", (janela) => {
     filhas.add(janela);
     janela.on("closed", () => filhas.delete(janela));
   });
   mainWindow.on("close", (evento) => {
-    // Sem bandeja (o sistema não tem onde mostrar o ícone), esconder deixaria
-    // o app inacessível: aí fechar encerra, como antes.
+    // Without a tray (the system has nowhere to show the icon), hiding would leave
+    // the app inaccessible: then closing quits, as before.
     if (!saindo && bandeja) {
       evento.preventDefault();
       mainWindow.hide();
@@ -847,9 +847,9 @@ async function createWindow() {
     "did-fail-load",
     async (_event, code, description, url, isMainFrame) => {
       if (!isMainFrame || code === -3) return;
-      // Endereço configurado que não abre deixava o aplicativo sem saída: a
-      // tela de configuração não voltava, e só editando o arquivo à mão dava
-      // para consertar. Agora ela volta, com o motivo escrito.
+      // A configured address that does not open left the application with no way out: the
+      // setup screen did not come back, and only editing the file by hand could
+      // fix it. Now it comes back, with the reason written.
       if (servidorConfigurado()) {
         log(`servidor configurado não respondeu: ${description} (${code})`);
         mainWindow?.destroy();
@@ -867,11 +867,11 @@ async function createWindow() {
   mainWindow.webContents.on("render-process-gone", (_event, details) =>
     console.error("[vertice] renderer encerrou:", details.reason),
   );
-  // Em desenvolvimento, erro na página aparece no terminal: sem isso um
-  // problema no renderer fica invisível para quem está depurando.
+  // In development, an error on the page appears in the terminal: without this a
+  // renderer problem stays invisible to whoever is debugging.
   if (!app.isPackaged)
     mainWindow.webContents.on("console-message", (...args) => {
-      // A assinatura mudou entre versões do Electron: aceita as duas.
+      // The signature changed between Electron versions: accept both.
       const evento = args[0];
       const nivel = typeof evento === "object" ? evento.level : args[1];
       const texto = typeof evento === "object" ? evento.message : args[2];
@@ -879,8 +879,8 @@ async function createWindow() {
         console.error(`[página] ${texto}`);
     });
 
-  // Os roteiros de ponta a ponta observam o estado interno do cliente; ele só
-  // é publicado quando a página é aberta assim, nunca em uso normal.
+  // The end-to-end scripts observe the client's internal state; it is only
+  // published when the page is opened this way, never in normal use.
   const urlDaJanela = process.env.VERTICE_TEST_SCRIPT
     ? new URL("?teste=1", appUrl).href
     : appUrl;
@@ -893,9 +893,9 @@ async function createWindow() {
   }
 }
 
-// Ganchos usados pelos scripts de teste (`pnpm shot`, `pnpm test:audio`).
-// Nunca ativos no app empacotado: rodar JS arbitrário vindo do ambiente só faz
-// sentido na máquina de quem desenvolve.
+// Hooks used by the test scripts (`pnpm shot`, `pnpm test:audio`).
+// Never active in the packaged app: running arbitrary JS from the environment only
+// makes sense on the developer's machine.
 async function runDevHooks() {
   if (app.isPackaged) return;
   const scriptPath = process.env.VERTICE_TEST_SCRIPT;
@@ -907,8 +907,8 @@ async function runDevHooks() {
         true,
       );
       console.log(`RESULTADO ${JSON.stringify(result)}`);
-      // Janela fora de vista, como quando a pessoa transmite um jogo: é aí que
-      // o Chromium segura os timers da página.
+      // Window out of view, as when the person streams a game: that is when
+      // Chromium throttles the page's timers.
       if (process.env.VERTICE_TEST_ESCONDER === "1") mainWindow.hide();
     } catch (error) {
       console.error(`RESULTADO ${JSON.stringify({ error: error.message })}`);
@@ -929,17 +929,17 @@ async function runDevHooks() {
       log(`captura salva em ${file}`);
     }
   }
-  // O teste de chamada precisa que este app continue vivo enquanto o segundo
-  // cliente conecta; quem o iniciou encerra o processo no fim.
+  // The call test needs this app to stay alive while the second
+  // client connects; whoever started it terminates the process at the end.
   if ((scriptPath || shotDir) && process.env.VERTICE_TEST_KEEPALIVE !== "1") {
-    // `app.exit` não dispara before-quit: desmontar o áudio aqui evita deixar
-    // sink e source virtuais carregados no servidor de som.
+    // `app.exit` does not fire before-quit: tearing down the audio here avoids leaving
+    // virtual sink and source loaded in the sound server.
     await Promise.allSettled([stopServer(), systemAudio.stop()]);
     app.exit(0);
   }
 }
 
-// Certificado self-signed em localhost é aceito; qualquer outro host não.
+// A self-signed certificate on localhost is accepted; any other host is not.
 app.on("certificate-error", (event, _contents, url, _error, _cert, callback) => {
   const isLocal =
     url.startsWith(appUrl) && /^https:\/\/(localhost|127\.0\.0\.1)/.test(appUrl);
@@ -948,13 +948,13 @@ app.on("certificate-error", (event, _contents, url, _error, _cert, callback) => 
   callback(true);
 });
 
-// Notificações do Vértice (estilo Steam): janelinhas próprias, no canto da tela.
+// Vértice notifications (Steam style): their own small windows, in the corner of the screen.
 const notificacoesAbertas = [];
-// Quem foi mostrado com cada janela: o clique precisa saber a sala.
+// Who was shown with each window: the click needs to know the room.
 const avisoDaNotificacao = new WeakMap();
 const TAMANHO_DA_NOTIFICACAO = { largura: 340, altura: 84 };
 
-// O Electron chama de width/height o que a pilha chama de largura/altura.
+// Electron calls width/height what the stack calls largura/altura.
 const areaDeTrabalho = () => {
   const { x, y, width, height } = screen.getPrimaryDisplay().workArea;
   return { x, y, largura: width, altura: height };
@@ -977,7 +977,7 @@ function fecharNotificacao(janela) {
 }
 
 function mostrarNotificacao(aviso) {
-  // A mais antiga cede lugar quando a pilha enche.
+  // The oldest gives way when the stack fills up.
   while (notificacoesAbertas.length >= MAXIMO_NA_PILHA) fecharNotificacao(notificacoesAbertas[0]);
   const { x, y } = posicaoDaPilha({ indice: 0, area: areaDeTrabalho(), ...TAMANHO_DA_NOTIFICACAO });
   const janela = new BrowserWindow({
@@ -999,7 +999,7 @@ function mostrarNotificacao(aviso) {
       sandbox: true,
     },
   });
-  // A nova fica embaixo (índice 0); as antigas sobem.
+  // The new one goes at the bottom (index 0); the old ones move up.
   notificacoesAbertas.unshift(janela);
   avisoDaNotificacao.set(janela, aviso);
   reposicionarNotificacoes();
@@ -1015,7 +1015,7 @@ function mostrarNotificacao(aviso) {
   janela.loadFile(join(currentDir, "notificacao.html"), {
     query: { lang: idiomaDesktop },
   });
-  // Some sozinha: quem não clicar não fica com a tela cheia de avisos.
+  // Disappears on its own: whoever does not click is not left with a screen full of notices.
   setTimeout(() => {
     if (!janela.isDestroyed()) fecharNotificacao(janela);
   }, 6200);
@@ -1028,9 +1028,9 @@ function mostrarJanela() {
   mainWindow.focus();
 }
 
-// Abrir o Vértice de novo (menu de aplicativos) traz de volta a janela, mesmo
-// escondida na bandeja — é a saída quando o ícone da bandeja não aparece
-// (GNOME sem extensão de bandeja, por exemplo).
+// Opening Vértice again (app menu) brings the window back, even
+// hidden in the tray — it is the way out when the tray icon does not appear
+// (GNOME without a tray extension, for example).
 app.on("second-instance", mostrarJanela);
 
 function montarBandeja() {
@@ -1059,9 +1059,9 @@ app.whenReady().then(async () => {
     normalizarIdioma(app.getLocale()) ??
     idiomaDesktop;
   try {
-    // Sem a barra de menus (Arquivo, Editar…) no Linux e no Windows: a barra
-    // de título própria não tem menus. No macOS o menu do sistema fica — é
-    // dele que vêm Cmd+Q e copiar/colar.
+    // Without the menu bar (File, Edit…) on Linux and Windows: the custom
+    // title bar has no menus. On macOS the system menu remains — that is
+    // where Cmd+Q and copy/paste come from.
     if (SEM_MOLDURA) Menu.setApplicationMenu(null);
     registerBridge();
     if (precisaConfigurar() && !(await abrirConfiguracaoInicial())) {
@@ -1071,8 +1071,8 @@ app.whenReady().then(async () => {
     await resolveServer();
     appOrigin = new URL(appUrl).origin;
     configureSession();
-    // A bandeja vem antes da janela: um X logo na abertura (página ainda
-    // carregando) já tem para onde ir, em vez de encerrar o app.
+    // The tray comes before the window: an X right at opening (page still
+    // loading) already has somewhere to go, instead of quitting the app.
     montarBandeja();
     await createWindow();
     configurando = false;

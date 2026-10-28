@@ -1,6 +1,6 @@
-// O contrato publicado (OpenAPI + AsyncAPI) contra o código. Este teste é o que
-// impede o SDK de sair de sincronia: se uma rota, evento, ação ou código de
-// fechamento mudar sem passar pela especificação, ele quebra.
+// The published contract (OpenAPI + AsyncAPI) against the code. This test is what
+// prevents SDK from getting out of sync: if a route, event, action or code
+// closure changes without going through the specification, it breaks.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -16,7 +16,9 @@ const pasta = dirname(fileURLToPath(import.meta.url));
 const fonte = readFileSync(join(pasta, "gateway.js"), "utf8");
 const lerJson = (arquivo) => JSON.parse(readFileSync(join(pasta, arquivo), "utf8"));
 
-/** Caminho concreto para bater na matriz de rotas sem inventar nada. */
+/**
+ * Concrete way to hit the route matrix without inventing anything.
+ */
 const concretizar = (caminho) =>
   caminho
     .replace("{code}", "MURAL")
@@ -30,7 +32,7 @@ const metodosDe = (documento) =>
       .map((metodo) => ({ caminho, metodo: metodo.toUpperCase() })),
   );
 
-/** Todo `$ref` interno precisa existir — ponteiro quebrado engana o SDK. */
+/** Every internal `$ref` must exist — a broken pointer fools the SDK. */
 function referencias(schema, achadas = new Set()) {
   if (!schema || typeof schema !== "object") return achadas;
   if (typeof schema.$ref === "string" && schema.$ref.startsWith("#/"))

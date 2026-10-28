@@ -26,7 +26,9 @@ export function criarAcoesDeAudio(dependencias: {
 }): {
   definirCapturaDeMicrofone: (captura: CapturarMicrofone | null) => void;
   alternarMicrofone: () => Promise<void>;
-  /** Ao entrar numa chamada: segue o estado do microfone (ligado por padrão). */
+  /**
+ * When joining a call: monitors the microphone status (on by default).
+ */
   aplicarMicrofoneNaSala: () => Promise<void>;
   pararMicrofone: () => void;
   alternarSurdez: () => Promise<void>;
@@ -54,7 +56,7 @@ export function criarAcoesDeAudio(dependencias: {
   trocarSaida: (id: string) => Promise<void>;
   nivelDoMicrofone: typeof microfone.nivelDoMicrofone;
 } {
-  // Os testes de ponta a ponta podem substituir a captura por um tom conhecido.
+  // End-to-end tests can replace the capture with a known tone.
   let capturarMicrofone: CapturarMicrofone = (restricoes) =>
     navigator.mediaDevices.getUserMedia({ audio: restricoes });
 
@@ -67,7 +69,9 @@ export function criarAcoesDeAudio(dependencias: {
         navigator.mediaDevices.getUserMedia({ audio: restricoes }));
   }
 
-  /** Abre a captura e deixa o stream processado pronto (não mexe no estado). */
+  /**
+ * Open the capture and leave the processed stream ready (does not change the state).
+ */
   async function ligarCaptura(): Promise<boolean> {
     const audio = useAudio.getState();
     if (estadoDoMicrofone.processado) return true;
@@ -92,10 +96,10 @@ export function criarAcoesDeAudio(dependencias: {
   }
 
   /**
-   * Ao entrar numa chamada, o microfone segue a escolha da pessoa — ligado por
-   * padrão. Sem isto, quem saía desmutado voltava com o ícone aberto e sem
-   * áudio nenhum, porque a captura tinha sido fechada na saída.
-   */
+ * When joining a call, the microphone follows the person's choice — turned on by
+ * default. Without this, whoever left unmuted would return with the icon open and without
+ * no audio, because the capture had been closed at the output.
+ */
   async function aplicarMicrofoneNaSala(): Promise<void> {
     if (useAudio.getState().mudo || !useChamada.getState().sala) return;
     if (!(await ligarCaptura())) {
@@ -114,8 +118,8 @@ export function criarAcoesDeAudio(dependencias: {
       pararMicrofone();
       audio.definirMudo(true);
     } else if (!useChamada.getState().sala) {
-      // Fora de uma chamada o botão é a preferência: nada de segurar o
-      // microfone (e nada de pedir permissão) sem estar falando com alguém.
+      // Outside of a call, the button is preferred: no holding down the
+      // microphone (and no asking permission) without talking to someone.
       audio.definirMudo(false);
       dependencias.anunciarPresenca();
       return;
@@ -148,8 +152,8 @@ export function criarAcoesDeAudio(dependencias: {
     const surdo = !audio.surdo;
     if (surdo) {
       audio.definirSurdo(true, audio.mudo);
-      // Como no Discord, ficar surdo também fecha o microfone.
-      // O aviso de microfone fica silenciado; só toca o da surdez.
+      // Like Discord, going deafened also closes the microphone.
+      // The microphone warning is muted; it only touches on deafness.
       if (!audio.mudo) await alternarMicrofone();
       dependencias.som("surdez");
     } else {
@@ -171,7 +175,7 @@ export function criarAcoesDeAudio(dependencias: {
   function alternarSoSom(): void {
     const audio = useAudio.getState();
     const surdo = !audio.surdo;
-    // Este modo não mexe no microfone; não há nada a reabrir depois.
+    // This mode does not affect the microphone; there is nothing to reopen later.
     audio.definirSurdo(surdo, true);
     dependencias.som("surdez");
     definirVolumeGeral(audio.volumeGeral, surdo);
@@ -231,7 +235,7 @@ export function criarAcoesDeAudio(dependencias: {
     const audio = useAudio.getState();
     audio.definirMicrofoneId(id);
     if (audio.mudo) return;
-    // Fecha a antiga antes de abrir a nova: assim a captura não herda a fonte anterior.
+    // Closes the old one before opening the new one: this way the capture does not inherit the previous source.
     pararMicrofone();
     try {
       const bruto = (

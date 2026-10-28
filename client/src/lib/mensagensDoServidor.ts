@@ -1,6 +1,6 @@
-// O servidor fala português no protocolo por compatibilidade com clientes
-// antigos. Aqui os textos conhecidos ganham a tradução da interface; o que não
-// for reconhecido continua aparecendo como veio (fallback legado).
+// The server speaks Portuguese in the protocol for compatibility with clients
+// old ones. Here known texts are translated by the interface; what not
+// is recognized continues to appear as it came (legacy fallback).
 import pt from "@shared/i18n/locales/pt/common.json";
 import { i18n } from "@/i18n";
 
@@ -54,7 +54,9 @@ const MODELOS: {
   },
 ];
 
-/** Traduz uma mensagem do protocolo; desconhecida volta intacta. */
+/**
+ * Translates a protocol message; unknown returns intact.
+ */
 export function traduzirMensagemDoServidor(
   texto: string | null | undefined,
 ): string {

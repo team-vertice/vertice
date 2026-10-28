@@ -33,7 +33,7 @@ describe("BotoesDoBot", () => {
     const { container } = montar([icone()]);
     const botao = screen.getByTestId("botao-tocar");
     expect(botao.querySelector("svg")).not.toBeNull();
-    expect(botao.textContent).toBe(""); // só ícone, sem texto
+    expect(botao.textContent).toBe(""); // just icon, no text
     expect(botao).toHaveAttribute("aria-label", "Tocar — Radio");
 
     fireEvent.click(botao);
@@ -46,7 +46,7 @@ describe("BotoesDoBot", () => {
     montar([comTexto()]);
     const linha = screen.getByTestId("botao-texto-0");
     expect(linha.textContent).toContain("texto exemplo que vai dentro");
-    // No card, a marca aparece pelo rótulo da ação (é a pista do popup).
+    // On the card, the brand appears through the action label (it is the popup clue).
     expect(linha.textContent).toContain("Pedir");
 
     fireEvent.click(linha);
@@ -88,14 +88,14 @@ describe("BotoesDoBot", () => {
   it("ícone e/ou label trocam a exibição do texto no card", () => {
     const acoes = { a1: { action: "pedir", actionText: "Pedir" } };
     const { rerender } = montar([{ texto: "[a1] oi", actions: acoes, Icone: SVG }]);
-    // Só ícone: botão redondo, sem texto visível.
+    // Icon only: round button, no visible text.
     let botao = screen.getByTestId("botao-texto-0");
     expect(botao.className).toContain("participant-botao");
     expect(botao.className).not.toContain("participant-botao-texto");
     expect(botao.querySelector("svg")).not.toBeNull();
     expect(botao.textContent).toBe("");
 
-    // Ícone + label: pílula com os dois.
+    // Icon + label: pill with both.
     rerender(
       <BotoesDoBot
         botId="abc"
@@ -108,7 +108,7 @@ describe("BotoesDoBot", () => {
     expect(botao.textContent).toBe("Pedir música");
     expect(botao.querySelector("svg")).not.toBeNull();
 
-    // Só label: pílula sem ícone.
+    // Only label: pill without icon.
     rerender(
       <BotoesDoBot
         botId="abc"
@@ -120,7 +120,7 @@ describe("BotoesDoBot", () => {
     expect(botao.textContent).toBe("Só rótulo");
     expect(botao.querySelector("svg")).toBeNull();
 
-    // Sem ícone e sem label: volta a ser a linha de texto.
+    // No icon and no label: returns to the text line.
     rerender(<BotoesDoBot botId="abc" nome="Radio" botoes={[{ texto: "[a1] oi", actions: acoes }]} />);
     expect(screen.getByTestId("botao-texto-0").className).toContain("participant-botao-texto");
   });

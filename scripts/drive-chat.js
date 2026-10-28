@@ -1,5 +1,5 @@
-// Anfitrião do teste do chat: escreve, anexa uma imagem e fixa a mensagem —
-// tudo pela interface, como uma pessoa faria.
+// Chat test host: writes, attaches an image and pins the message —
+// all through the interface, as a person would.
 (async () => {
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const esperar = async (c, n = 120) => { for (let i = 0; i < n; i++) { if (c()) return true; await wait(250); } return false; };
@@ -17,7 +17,7 @@
   ui.elemento("campo-do-chat").dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
   await esperar(() => document.querySelectorAll(".chat-item").length >= 1);
 
-  // Uma imagem de verdade, desenhada aqui, entra pelo seletor de arquivo.
+  // A real image, drawn here, goes in through the file picker.
   const tela = Object.assign(document.createElement("canvas"), { width: 64, height: 48 });
   const pincel = tela.getContext("2d");
   pincel.fillStyle = "#c7f277";

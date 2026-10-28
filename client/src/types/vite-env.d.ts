@@ -1,9 +1,13 @@
 /// <reference types="vite/client" />
 
 interface ImportMetaEnv {
-  /** Endereço do servidor quando o front-end roda em outra porta (dev). */
+  /**
+ * Server address when the front-end runs on another port (dev).
+ */
   readonly VITE_SERVIDOR?: string;
-  /** Idioma padrão da build, quando o servidor não injeta VERTICE_IDIOMA. */
+  /**
+ * Default build language, when the server does not inject VERTICE_IDIOMA.
+ */
   readonly VITE_IDIOMA?: string;
 }
 
@@ -12,9 +16,13 @@ interface ImportMeta {
 }
 
 interface Window {
-  /** Idioma padrão da instância, servido em /config.js pelo servidor. */
+  /**
+ * Default language of the instance, served at /config.js by the server.
+ */
   __VERTICE_IDIOMA__?: string;
 }
 
-/** Versão do pacote, injetada pelo Vite na build. */
+/**
+ * Package version, injected by Vite in the build.
+ */
 declare const __VERSAO__: string;

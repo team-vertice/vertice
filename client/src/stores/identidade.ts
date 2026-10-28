@@ -1,6 +1,6 @@
-// Estado da aba Conta quando ela está gravando: só isto precisa provocar
-// render. O perfil (login, nick, prazo) vem do servidor e mora em
-// stores/chamada — duplicar aqui daria duas verdades.
+// State of the Account tab when it is recording: this alone needs to trigger
+// render. The profile (login, nickname, term) comes from the server and lives in
+// stores/call — duplicating here would give two truths.
 import { create } from "zustand";
 
 interface EstadoDaIdentidade {
@@ -9,7 +9,9 @@ interface EstadoDaIdentidade {
 
   definirSalvando: (salvando: boolean) => void;
   definirErro: (erro: string | null) => void;
-  /** Fim de sessão: a próxima pessoa não vê o erro da anterior. */
+  /**
+ * End of session: the next person does not see the previous person's error.
+ */
   limpar: () => void;
 }
 

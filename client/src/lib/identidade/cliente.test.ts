@@ -76,7 +76,7 @@ describe("cliente da identidade", () => {
     ligarIdentidade({ canal: falso.canal });
     definirExibicao("Marina");
 
-    // Erro de cargo: a tela de cargos é quem mostra.
+    // role error: the roles screen shows it.
     falso.receber({
       type: "conta:erro",
       message: "Você não tem permissão para isso.",

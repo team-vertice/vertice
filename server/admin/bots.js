@@ -1,6 +1,6 @@
-// Rotas do painel administrativo para os bots. Ficam aqui (e não em admin.js)
-// porque mexem com regra de bot: o painel só autentica e o serviço decide.
-// O token em claro aparece **uma vez**: na criação e no giro.
+// Routes from the admin panel to the bots. They stay here (and not in admin.js)
+// because they mess with bot rules: the panel only authenticates and the service decides.
+// The clear token appears **once**: at creation and at spin.
 import { ErroDeBot } from "../bots/servico.js";
 import { PAGINA_DE_DOCS, asyncapi, openapi } from "../bots/especificacao/index.js";
 
@@ -38,15 +38,15 @@ async function lerJson(pedido, limite = 32 * 1024) {
 
 /**
  * @param {object} deps
- * @param {object|null} deps.bots  módulo de bots (`server/bots/index.js`)
- * @param {() => object[]} [deps.salas] salas do servidor, para o formulário
+ * @param {object|null} deps.bots bots module (`server/bots/index.js`)
+ * @param {() => object[]} [deps.salas] server rooms, for form
  */
 export function criarRotasDeBots({ bots, salas = () => [] }) {
   return async function atenderBots(pedido, resposta, url) {
     const { pathname } = url;
     if (!pathname.startsWith("/api/bots")) return false;
-    // ---- contrato dos bots: fica aqui, na porta do painel, e não exposto no
-    // servidor principal. É GET de leitura; a senha do painel é o suficiente.
+    // ---- bot contract: it is here, on the panel door, and not exposed on the
+    // main server. It is GET reading; the panel password is enough.
     if (pedido.method === "GET" && pathname === "/api/bots/docs") {
       resposta.writeHead(200, {
         "Content-Type": "text/html; charset=utf-8",
@@ -71,7 +71,7 @@ export function criarRotasDeBots({ bots, salas = () => [] }) {
       return true;
     }
     try {
-      // Lista + salas existentes: o formulário monta os canais daqui.
+      // List + existing rooms: the form assembles the channels from here.
       if (pedido.method === "GET" && pathname === "/api/bots") {
         json(resposta, 200, {
           bots: await bots.servico.listar(),

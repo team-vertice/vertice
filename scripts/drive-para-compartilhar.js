@@ -1,5 +1,5 @@
-// Anfitrião: compartilha, para de compartilhar (sem sair da sala) e depois
-// troca de sala — os dois caminhos em que o painel ficava congelado do outro lado.
+// Host: shares, stops sharing (without leaving the room) and then
+// changes rooms — the two paths where the panel got stuck on the other side.
 (async () => {
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const esperar = async (cond, n = 80) => {
@@ -25,7 +25,7 @@
   if (!(await esperar(() => state.peers.size > 0, 160))) return { erro: "ninguém conectou" };
 
   await wait(9000);
-  ui.clicar("botao-tela");   // para de compartilhar
+  ui.clicar("botao-tela");   // stops sharing
   await esperar(() => !state.screenSharing);
   r.parouDeCompartilhar = !state.screenSharing;
   await wait(9000);

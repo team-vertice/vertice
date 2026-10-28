@@ -1,14 +1,14 @@
-// Arrastar-e-soltar e colar arquivos no chat. Usado pela gaveta e pela sala de
-// texto, para as duas aceitarem o mesmo gesto.
+// Drag-and-drop and paste files into chat. Used by drawer and room
+// text, so that they both accept the same gesture.
 import { useState, type ClipboardEvent, type DragEvent } from "react";
 import { enviarArquivo } from "@/lib/chat/cliente";
 
 const doisDigitos = (n: number) => String(n).padStart(2, "0");
 
 /**
- * Print colado (Print Screen, ferramenta de captura) chega como "image.png",
- * sem nome de verdade: ganha um com o horário, para não virar uma fila de
- * "image.png" iguais no chat. Arquivo copiado com nome próprio mantém o dele.
+ * Print pasted (Print Screen, capture tool) arrives as "image.png",
+ * without a real name: get one with the schedule, so as not to become a queue of
+ * "image.png" the same in chat. File copied with its own name keeps its own.
  */
 export function nomeDoColado(arquivo: File): string {
   if (arquivo.name && !/^image\.[a-z0-9]+$/i.test(arquivo.name)) return arquivo.name;
@@ -48,8 +48,8 @@ export function useArrasteDeArquivos() {
         for (const arquivo of evento.dataTransfer.files)
           void enviarArquivo(arquivo, arquivo.name);
       },
-      // Ctrl+V com imagem (ou print) copiada: vai como anexo. Só texto na
-      // área de transferência segue o caminho normal, para a caixa de mensagem.
+      // Ctrl+V with image (or print) copied: goes as an attachment. Just text on
+      // clipboard follows the normal path, to the message box.
       onPaste(evento: ClipboardEvent<HTMLElement>) {
         const arquivos = [...evento.clipboardData.files];
         if (!arquivos.length) return;

@@ -7,10 +7,10 @@ import { abrirJanelaEm } from "./JanelaDoChat";
 import { useArrasteDoBotao } from "./useArrasteDoBotao";
 
 /**
- * Botão flutuante que abre e fecha a gaveta, com o contador de não lidas. Dá
- * para arrastá-lo: ele gruda na borda mais próxima de onde for solto — qualquer
- * das quatro —, e a gaveta abre dali. Puxado para fora da janela, o chat se
- * destaca numa janela própria, aberta onde o botão foi solto.
+ * Floating button that opens and closes the drawer, with the unread counter. Give
+ * to drag it: it sticks to the edge closest to where it is dropped — whatever
+ * four o'clock — and the drawer opens from there. Pulled out of the window, the chat becomes
+ * highlights in its own window, opened where the button was released.
  */
 export function BotaoDoChat() {
   const { t } = useTranslation();
@@ -25,8 +25,8 @@ export function BotaoDoChat() {
     destacar();
   });
 
-  // Parado, a posição é proporção da janela: sobrevive a redimensionar. O
-  // botão nunca encosta nos cantos (52 px do botão + 16 px de folga de cada lado).
+  // When stopped, the role is the proportion of the window: it survives resizing. THE
+  // button never touches the corners (52 px of the button + 16 px of clearance on each side).
   const nasLaterais = lado === "esquerda" || lado === "direita";
   const estilo =
     arraste.posicao ??
@@ -46,7 +46,7 @@ export function BotaoDoChat() {
       {...arraste.manipuladores}
       onClick={() => {
         if (arraste.foiArrasto()) return;
-        // Fechar uma gaveta de leitura de fora devolve o chat da própria sala.
+        // Closing a reading drawer from outside returns the chat to the room itself.
         if (aberto) fecharChat();
         else alternar();
       }}

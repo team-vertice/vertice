@@ -15,8 +15,8 @@ export function Aviso({ mensagem, aoExpirar, duracao = 6000 }: Props) {
   }, [mensagem, duracao, aoExpirar]);
 
   if (!mensagem) return null;
-  // A classe é `toast` porque é dela que vem o estilo desta caixa na folha
-  // principal: com outro nome o aviso saía como texto solto no fim da página.
+  // The class is `toast` because that is where the style of this box on the sheet comes from
+  // main: with another name, the warning appeared as loose text at the end of the page.
   return (
     <div
       className="toast visible"

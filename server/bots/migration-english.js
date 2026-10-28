@@ -1,4 +1,4 @@
-// Traduz o schema dos bots para inglês sem perder dados.
+// Translates bot schema into English without losing data.
 export const migracaoEnglishSchema = {
   async up(db) {
     await db.schema.dropIndex("bots_por_usuario").ifExists().execute();

@@ -41,8 +41,8 @@ describe("quando notificar", () => {
     expect(deveNotificar({ ...base, lendoEsteChat: true, texto: "@ana olha isso" })).toBe(true);
   });
 
-  // O autocompletar insere o `@login`; quem digita o nick à mão também chama a
-  // mesma pessoa. As duas formas avisam.
+  // Autocomplete inserts `@login`; whoever types the nickname by hand also calls the
+  // same person. Both ways warn.
   it("vale o @login e o nome de exibição", () => {
     expect(mencionaAlgum("@ana-clara olha", ["Ana Clara", "ana-clara"])).toBe(true);
     expect(mencionaAlgum("@ana clara olha", ["Ana Clara", "ana-clara"])).toBe(true);

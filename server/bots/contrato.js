@@ -1,9 +1,11 @@
-// Regras puras dos bots: o que é um canal permitido, quais intents existem, como
-// um bot vira perfil e como um token é gerado/guardado. Sem banco e sem HTTP —
-// é o que os testes de regra exercitam.
+// Pure bot rules: what is a permitted channel, what intents exist, how
+// a bot becomes a profile and how a token is generated/saved. No database and no HTTP —
+// that's what rule tests exercise.
 import { createHash, randomBytes } from "node:crypto";
 
-/** Versão do contrato e do gateway (o SDK confere as duas na descoberta). */
+/**
+ * Contract and gateway version (SDK checks both on discovery).
+ */
 export const CONTRATO = "2026-10";
 export const GATEWAY_VERSAO = 1;
 
@@ -16,37 +18,47 @@ export const DESCRICAO_MAXIMA = 80;
 export const CANAIS_MAXIMOS = 20;
 export const BOTOES_MAXIMOS = 6;
 export const ACOES_DO_TEXTO_MAXIMAS = 6;
-/** `[abrir]` no texto do botão de texto: cada um vira um botão inline. */
+/**
+ * `[abrir]` in button text: each becomes an inline button.
+ */
 export const MARCAS_MAXIMAS = 3;
 export const TEXTO_DO_BOTAO_MAXIMO = 5000;
 export const ROTULO_DE_BOTAO_MAXIMO = 24;
 export const SVG_MAXIMO = 2048;
 export const ESTILOS_MAXIMOS = 240;
-/** Curinga de canal: libera todos os canais daquele tipo (inclusive os novos). */
+/**
+ * Channel wildcard: releases all channels of that type (including new ones).
+ */
 export const CURINGA = "*";
 export const NOME_MAXIMO = 40;
 export const EXIBICAO_MAXIMA = 20;
 export const USUARIO_MAXIMO = 20;
 
-/** Limites que aparecem no `GET /api/bots/gateway` e são aplicados no servidor. */
+/**
+ * Limits that appear in `GET /api/bots/gateway` and are applied on the server.
+ */
 export const LIMITES = {
   mensagensPorMinuto: 30,
   identifyPorMinuto: 1,
   sessaoSegundos: 900,
 };
 
-// O mesmo formato que o servidor usa para código de sala: 3 a 8 maiúsculas,
-// números, hífen ou sublinhado.
+// The same format the server uses for room code: 3 to 8 capital letters,
+// numbers, hyphen or underscore.
 const CODIGO = /^[A-Z0-9_-]{3,8}$/;
 const USUARIO = /^[a-z0-9_.-]{3,20}$/;
 
-/** Código de sala normalizado, ou `null` se não serve. */
+/**
+ * Standard room code, or `null` if it doesn't work.
+ */
 export function limparCodigo(bruto) {
   const codigo = String(bruto ?? "").trim().toUpperCase();
   return CODIGO.test(codigo) ? codigo : null;
 }
 
-/** "Música" → "musica"; acentos e espaços viram o que o `@` aceita. */
+/**
+ * "Music" → "music"; accents and spaces become what `@` accepts.
+ */
 export function usuarioDe(bruto) {
   const base = String(bruto ?? "")
     .normalize("NFD")
@@ -64,9 +76,9 @@ const textoLimpo = (bruto, max) =>
     .slice(0, max);
 
 /**
- * Texto longo, como o do popup do bot: as quebras de linha fazem parte do
- * conteúdo, então elas ficam (o resto do controle sai), e no máximo duas
- * seguidas — três linhas em branco ninguém quis.
+ * Long text, like the one in the bot popup: line breaks are part of the
+ * content, then they stay (the rest of the control goes), and at most two
+ * in a row — no one wanted three blank lines.
  */
 const textoLongoLimpo = (bruto, max) =>
   String(bruto ?? "")
@@ -80,8 +92,8 @@ export const limparNome = (bruto) => textoLimpo(bruto, NOME_MAXIMO);
 export const limparExibicao = (bruto) => textoLimpo(bruto, EXIBICAO_MAXIMA);
 
 /**
- * Prefixo de comando. `""`/`null` desliga o filtro (o bot recebe tudo o que
- * pode ouvir); qualquer outra coisa é o começo da mensagem, sem espaço.
+ * Command prefix. `""`/`null` turns off the filter (the bot receives everything that
+ * can hear); anything else is the beginning of the message, no space.
  */
 export function limparPrefixo(bruto) {
   const prefixo = String(bruto ?? "")
@@ -90,16 +102,18 @@ export function limparPrefixo(bruto) {
   return prefixo || null;
 }
 
-/** `*` ou um código de sala válido. */
+/**
+ * `*` or a valid room code.
+ */
 const codigoOuCuringa = (bruto) => {
   const texto = String(bruto ?? "").trim();
   return texto === CURINGA ? CURINGA : limparCodigo(texto);
 };
 
 /**
- * Um canal de texto da configuração: escutar, falar e prefixo próprios.
- * `code: "*"` é o curinga: vale para todo canal de texto, inclusive os que
- * ainda não existem.
+ * A configuration text channel: own listening, speaking and prefix.
+ * `code: "*"` is the wildcard: it applies to all text channels, including those that
+ * do not yet exist.
  */
 export function canalDeTexto(bruto) {
   const code = codigoOuCuringa(bruto?.code);
@@ -125,7 +139,9 @@ export function canaisDeTexto(bruto) {
   return canais;
 }
 
-/** Canais de voz permitidos: só o código (ou o curinga `*`), sem escutar/falar. */
+/**
+ * Allowed voice channels: only the code (or the wildcard `*`), without listening/speaking.
+ */
 export function canaisDeVoz(bruto) {
   const vistos = new Set();
   const canais = [];
@@ -150,8 +166,8 @@ export function limparIntents(bruto) {
 }
 
 /**
- * O canal de texto que vale para esta sala: o explícito vence o curinga. É o
- * que carrega `escutar`, `falar` e o prefixo do canal.
+ * The text channel that applies to this room: the explicit beats the wild card. It's the
+ * which carries `escutar`, `falar` and the channel prefix.
  */
 export function canalDoBot(bot, code) {
   const alvo = limparCodigo(code);
@@ -164,7 +180,9 @@ export function canalDoBot(bot, code) {
   );
 }
 
-/** O canal de texto do bot, quando está liberado para ouvir. */
+/**
+ * The bot's text channel, when it is allowed to listen.
+ */
 export function canalParaOuvir(bot, code) {
   const canal = canalDoBot(bot, code);
   return canal?.escutar ? canal : null;
@@ -175,11 +193,15 @@ export function canalParaFalar(bot, code) {
   return canal?.falar ? canal : null;
 }
 
-/** O bot liberou **todos** os canais de texto? */
+/**
+ * Did the bot release **all** text channels?
+ */
 export const temCuringaDeTexto = (bot) =>
   (bot?.canaisTexto ?? []).some((canal) => canal.code === CURINGA);
 
-/** O bot liberou **todos** os canais de voz? */
+/**
+ * Did the bot release **all** voice channels?
+ */
 export const temCuringaDeVoz = (bot) =>
   (bot?.canaisVoz ?? []).includes(CURINGA);
 
@@ -193,14 +215,14 @@ export const podeEntrarNaVoz = (bot, code) => {
 export const temIntent = (bot, intent) => (bot?.intents ?? []).includes(intent);
 
 /**
- * `@nome` como palavra inteira, sem diferenciar caixa — a mesma regra do
- * cliente e do aviso de menção das pessoas (`mencionaNoTexto` no server.js).
- * O bot tem dois nomes possíveis: o login (`@musica`) e o de exibição
+ * `@nome` as a whole word, without case differentiation — the same rule as
+ * client and notice mentioning people (`mencionaNoTexto` in server.js).
+ * The bot has two possible names: login (`@musica`) and display
  * (`@Música`).
  */
 export function mencionaNome(texto, nome) {
   if (!texto || !nome) return false;
-  // Sem acento dos dois lados: `@Música` acha `musica`, e vice-versa.
+  // Without an accent on both sides: `@Música` finds `musica`, and vice versa.
   const alvo = semAcento(nome).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   return new RegExp(`(^|[^\\w@])@${alvo}(?![\\w.-])`, "i").test(semAcento(texto));
 }
@@ -211,8 +233,8 @@ const semAcento = (valor) =>
     .replace(/[\u0300-\u036f]/g, "");
 
 /**
- * Comandos que o bot anuncia para o autocompletar do cliente. Só o rótulo: quem
- * executa é o programa do bot, aqui isso é publicidade.
+ * Commands that the bot announces for the customer's autocomplete. Just the label: who
+ * executes is the bot program, here this is advertising.
  */
 export function limparComandos(bruto) {
   const vistos = new Set();
@@ -231,7 +253,9 @@ export function limparComandos(bruto) {
   return comandos;
 }
 
-/** Propriedades de estilo que um botão de bot pode trazer (as que fazem sentido). */
+/**
+ * Style properties that a bot button can bring (the ones that make sense).
+ */
 export const ESTILOS_DE_BOTAO = [
   "background",
   "backgroundColor",
@@ -247,10 +271,14 @@ export const ESTILOS_DE_BOTAO = [
   "opacity",
 ];
 
-/** `border-radius` (CSS) e `borderRadius` (objeto) são a mesma chave. */
+/**
+ * `border-radius` (CSS) and `borderRadius` (object) are the same key.
+ */
 const camelizar = (chave) => chave.replace(/-([a-z])/g, (_, letra) => letra.toUpperCase());
 
-/** Valor de estilo aceitável: sem `url()`, sem `expression`, sem `javascript:`. */
+/**
+ * Acceptable style value: no `url()`, no `expression`, no `javascript:`.
+ */
 const valorDeEstilo = (bruto) => {
   const valor = textoLimpo(bruto, 60);
   if (!valor) return null;
@@ -260,9 +288,9 @@ const valorDeEstilo = (bruto) => {
 };
 
 /**
- * Estilos de um botão: `{ background: "#111" }` ou `"background:#111;color:#fff"`.
- * A string é quebrada em pares e passa pela mesma allowlist — o cliente monta o
- * objeto final, então nada de CSS cru chegando ao DOM.
+ * Styles for a button: `{ background: "#111" }` or `"background:#111;color:#fff"`.
+ * The string is split into pairs and goes through the same allowlist — the client builds the
+ * final object, so no raw CSS reaches the DOM.
  */
 export function limparEstilosDeBotao(bruto) {
   const pares = [];
@@ -285,7 +313,7 @@ export function limparEstilosDeBotao(bruto) {
   return pares.length ? Object.fromEntries(pares) : null;
 }
 
-/** SVG de ícone: string curta e sem script/evento/href externo. */
+/** Icon SVG: a short string without script/event/external href. */
 const iconeValido = (bruto) => {
   const svg = String(bruto ?? "").trim();
   if (!svg.startsWith("<svg") || svg.length > SVG_MAXIMO) return null;
@@ -294,11 +322,11 @@ const iconeValido = (bruto) => {
   return svg;
 };
 
-/** Chave de uma marca no texto (`[abrir]`): o que a tabela `actions` indexa. */
+/** Key of a marker in the text (`[abrir]`): what the `actions` table indexes. */
 /**
- * Chave de marca normalizada: sem caixa, sem acento e sem espaço sobrando. Quem
- * escreve o texto e quem monta `actions` não precisam combinar nada disso —
- * `[Abrir Música]`, `[abrir musica]` e `[ ABRIR MÚSICA ]` são a mesma chave.
+ * Normalized marker key: no case, no accents and no extra spaces. Whoever
+ * writes the text and whoever builds `actions` do not need to agree on any of that —
+ * `[Abrir Música]`, `[abrir musica]` and `[ ABRIR MÚSICA ]` are the same key.
  */
 const normalizarChave = (bruto) =>
   String(bruto ?? "")
@@ -308,10 +336,10 @@ const normalizarChave = (bruto) =>
     .trim()
     .toLowerCase();
 
-/** Chave aceitável: letras (com acento), números, espaço, `_`, `.` e `-`. */
+/** Acceptable key: letters (with accents), numbers, space, `_`, `.` and `-`. */
 const CHAVE_DA_MARCA = /^[\p{L}\p{N} _.-]{1,24}$/u;
 
-/** Uma ação de botão: o que o clique dispara e como ele se desenha. */
+/** A button action: what the click triggers and how it draws itself. */
 function limparAcaoDeBotao(bruto) {
   const action = String(bruto?.action ?? "")
     .trim()
@@ -322,7 +350,7 @@ function limparAcaoDeBotao(bruto) {
     bruto?.actionText ?? bruto?.rotulo ?? "",
     ROTULO_DE_BOTAO_MAXIMO,
   );
-  // No popup a ação precisa mostrar alguma coisa: ícone, rótulo, ou os dois.
+  // In the popup the action must show something: icon, label, or both.
   if (!icone && !rotulo) return null;
   const acao = { action };
   if (icone) acao.Icone = icone;
@@ -332,7 +360,7 @@ function limparAcaoDeBotao(bruto) {
   return acao;
 }
 
-/** Tabela `actions` do item de texto: chave curta → ação. */
+/** `actions` table of the text item: short key → action. */
 function limparAcoesDoTexto(bruto) {
   if (!bruto || typeof bruto !== "object" || Array.isArray(bruto)) return {};
   const tabela = {};
@@ -349,7 +377,7 @@ function limparAcoesDoTexto(bruto) {
   return tabela;
 }
 
-/** Chaves do texto que realmente têm ação (na ordem em que aparecem). */
+/** Keys in the text that actually have an action (in the order they appear). */
 function chavesDoTexto(texto, tabela) {
   const chaves = [];
   for (const achado of String(texto ?? "").matchAll(/\[([^\]\n]{1,32})\]/g)) {
@@ -361,18 +389,18 @@ function chavesDoTexto(texto, tabela) {
 }
 
 /**
- * Botões que o bot põe no próprio card. Dois tipos, no mesmo array:
+ * Buttons the bot puts on its own card. Two types, in the same array:
  *
- * - **ícone**: `{ action, Icone, actionText?, styles? }` — clique dispara a
- *   `action` direto;
- * - **texto**: `{ texto: "texto [chave] mais texto", actions: { chave: { action,
- *   Icone?, actionText?, styles? } } }` — o card mostra o texto e o popup o
- *   repete com cada `[chave]` **substituído pelo botão** daquela chave.
+ * - **icon**: `{ action, Icone, actionText?, styles? }` — the click triggers the
+ *   `action` directly;
+ * - **text**: `{ texto: "texto [chave] mais texto", actions: { chave: { action,
+ *   Icone?, actionText?, styles? } } }` — the card shows the text and the popup
+ *   repeats it with each `[chave]` **replaced by the button** for that key.
  *
- * A `action` é única no bot inteiro (é por ela que o clique identifica o botão),
- * então ação repetida — no topo ou dentro de `actions` — é descartada. Item que
- * não sobrou nada para desenhar também sai; e texto com mais marcas válidas do
- * que o teto é recusado inteiro (melhor o bot saber do que sumir metade).
+ * `action` is unique across the whole bot (the click identifies the button by it),
+ * so a repeated action — at the top level or inside `actions` — is discarded. An item
+ * with nothing left to draw also goes; and text with more valid markers than
+ * the cap is rejected entirely (better for the bot to know than to lose half).
  */
 export function limparBotoes(bruto) {
   const usadas = new Set();
@@ -383,15 +411,15 @@ export function limparBotoes(bruto) {
     const texto = textoLongoLimpo(item?.texto ?? item?.text ?? "", TEXTO_DO_BOTAO_MAXIMO);
     if (texto) {
       const tabela = limparAcoesDoTexto(item?.actions ?? item?.acoes);
-      // Ação repetida **não** é problema aqui: o clique identifica a ação, e
-      // duas chaves com a mesma ação fazem a mesma coisa. Descartar em silêncio
-      // é o que deixava um botão do texto virando texto sem explicação.
+      // A repeated action **is not** a problem here: the click identifies the action, and
+      // two keys with the same action do the same thing. Silently discarding
+      // was what turned a text button into text without explanation.
       const chaves = chavesDoTexto(texto, tabela);
       if (!chaves.length || chaves.length > MARCAS_MAXIMAS) continue;
       const actions = {};
       for (const chave of chaves) actions[chave] = tabela[chave];
-      // `Icone`/`label` trocam o que aparece **no card** (o texto continua sendo
-      // o do popup): só ícone, só rótulo, ou os dois.
+      // `Icone`/`label` change what appears **on the card** (the text remains
+      // the popup's): icon only, label only, or both.
       const iconeDoCard = iconeValido(item?.Icone ?? item?.icone ?? item?.icon);
       const rotuloDoCard = textoLimpo(
         item?.label ?? item?.rotulo ?? "",
@@ -404,7 +432,7 @@ export function limparBotoes(bruto) {
       continue;
     }
 
-    // Item de ícone: precisa do ícone (é ele que aparece no card).
+    // Icon item: it needs the icon (that is what appears on the card).
     const acao = limparAcaoDeBotao(item);
     if (!acao?.Icone || usadas.has(acao.action)) continue;
     usadas.add(acao.action);
@@ -413,7 +441,7 @@ export function limparBotoes(bruto) {
   return botoes;
 }
 
-/** O bot foi chamado pelo `@` (login ou exibição)? */
+/** Was the bot called with `@` (login or display name)? */
 export function mencionaOBot(bot, texto) {
   if (!bot || !texto) return false;
   return (
@@ -423,9 +451,9 @@ export function mencionaOBot(bot, texto) {
 }
 
 /**
- * O perfil que o resto do servidor usa: é o mesmo formato de `socket.conta`,
- * então `podeNaSala`, `podeVerSala` e as exceções `conta:<id>` funcionam sem
- * nenhum caso especial. Bot nunca é Dono nem tem cargos.
+ * The profile the rest of the server uses: it is the same format as `socket.conta`,
+ * so `podeNaSala`, `podeVerSala` and the `conta:<id>` exceptions work without
+ * any special case. A bot is never Owner and has no roles.
  */
 export function perfilDoBot(bot) {
   if (!bot) return null;
@@ -443,15 +471,15 @@ export function perfilDoBot(bot) {
   };
 }
 
-/** Nome que aparece para as pessoas: "Música", nunca o slug. */
+/** Name that appears to people: "Música", never the slug. */
 export const nomeVisivel = (bot) => bot?.exibicao || bot?.usuario || "bot";
 
-/** Token novo, opaco: só o hash vai para o banco. */
+/** New opaque token: only the hash goes to the database. */
 export function tokenNovo() {
   return `vtb_${randomBytes(32).toString("base64url")}`;
 }
 
-/** Segredo do webhook (`vtw_…`): também só o hash fica guardado. */
+/** Webhook secret (`vtw_…`): only the hash is stored as well. */
 export function segredoDeWebhook() {
   return `vtw_${randomBytes(32).toString("base64url")}`;
 }
@@ -459,7 +487,7 @@ export function segredoDeWebhook() {
 export const hashDeToken = (token) =>
   createHash("sha256").update(String(token ?? "")).digest("hex");
 
-/** O que sai pela API: sem hash e sem segredo de webhook. */
+/** What comes out through the API: no hash and no webhook secret. */
 export function botPublico(bot) {
   if (!bot) return null;
   return {
@@ -472,7 +500,7 @@ export function botPublico(bot) {
     canaisVoz: [...(bot.canaisVoz ?? [])],
     prefixo: bot.prefixo ?? null,
     webhookUrl: bot.webhookUrl ?? null,
-    // O segredo em si nunca sai daqui depois de criado; isto é só "existe".
+    // The secret itself never leaves here after it is created; this is only "exists".
     webhook: Boolean(bot.webhookSegredoHash),
     criadoEm: bot.criadoEm ?? null,
     atualizadoEm: bot.atualizadoEm ?? null,
@@ -482,8 +510,8 @@ export function botPublico(bot) {
 }
 
 /**
- * Filtro de entrega: com prefixo configurado no canal, o bot só recebe o que
- * começa por ele. Sem prefixo, recebe tudo o que pode ouvir.
+ * Delivery filter: with a prefix configured on the channel, the bot only receives what
+ * starts with it. Without a prefix, it receives everything it can hear.
  */
 export function passaPeloPrefixo(canal, texto) {
   const prefixo = canal?.prefixo;

@@ -1,14 +1,16 @@
-// Registro de tudo o que acontece no servidor: um anel em memória (o painel
-// lê dele, ao vivo) com cópia no banco, para sobreviver a reinício. Os eventos
-// do servidor entram por `info/aviso/erro`; o que sai por console.* entra por
-// `capturarConsole`. O banco entra por `usarPersistencia`, quando já está
-// aberto — até lá o registro vive só em memória.
+// Record of everything that happens on the server: a ring in memory (the dashboard
+// reads from him, live) with a copy in the database, to survive the restart. The events
+// from the server enter as `info/aviso/erro`; what comes out through the console.* comes in through
+// `capturarConsole`. The database enters for `usarPersistencia`, when it is already
+// open — until then the record lives only in memory.
 import { format } from "node:util";
 
 const NIVEIS = { info: 0, aviso: 1, erro: 2 };
 const LOTE_A_CADA_MS = 500;
 
-/** Dados que não viram JSON (ciclos, BigInt) não podem derrubar quem registra. */
+/**
+ * Data that has not seen JSON (cycles, BigInt) cannot overturn the recorder.
+ */
 function seguro(dados) {
   if (dados === undefined) return null;
   try {
@@ -19,20 +21,22 @@ function seguro(dados) {
 }
 
 /**
- * @param {object} [opcoes]
- * @param {number} [opcoes.capacidade] quantos eventos ficam em memória
+ * @param {object} [options]
+ * @param {number} [opcoes.capacidade] how many events are in memory
  */
 export function criarRegistro({ capacidade = 2000, agora = Date.now } = {}) {
   let eventos = [];
   let proximo = 1;
   const ouvintes = new Set();
-  /** @type {{ carregar(n: number): Promise<object[]>, gravar(lote: object[]): Promise<void> } | null} */
+  /**
+ * @type {{ load(n: number): Promise<object[]>, write(batch: object[]): Promise<void> } | null}
+ */
   let persistencia = null;
   let fila = [];
   let relogio = null;
   let gravando = Promise.resolve();
 
-  // Em lote: um insert por evento sobrecarregaria o banco em horário de pico.
+  // In batch: one insert per event would overload the database at peak times.
   function descarregar() {
     relogio = null;
     if (!persistencia || !fila.length) return gravando;
@@ -40,7 +44,9 @@ export function criarRegistro({ capacidade = 2000, agora = Date.now } = {}) {
     fila = [];
     const destino = persistencia;
     gravando = gravando.then(() => destino.gravar(lote)).catch(() => {
-      /* banco fora do ar: o anel em memória continua valendo */
+      /*
+ * database down: the memorial ring is still valid
+ */
     });
     return gravando;
   }
@@ -57,7 +63,9 @@ export function criarRegistro({ capacidade = 2000, agora = Date.now } = {}) {
       try {
         ouvinte(evento);
       } catch {
-        /* um ouvinte com defeito não pode calar o registro */
+        /*
+ * a faulty listener cannot mute the record
+ */
       }
     }
     return evento;
@@ -69,7 +77,9 @@ export function criarRegistro({ capacidade = 2000, agora = Date.now } = {}) {
     aviso: (origem, mensagem, dados) => registrar("aviso", origem, mensagem, dados),
     erro: (origem, mensagem, dados) => registrar("erro", origem, mensagem, dados),
 
-    /** `nivel` é o mínimo; `busca` casa em qualquer campo, sem diferenciar maiúsculas. */
+    /**
+ * `nivel` is the minimum; `busca` matches any field, case insensitive.
+ */
     recentes({ nivel, busca, depoisDe = 0, limite } = {}) {
       const minimo = NIVEIS[nivel] ?? 0;
       const termo = String(busca ?? "").trim().toLowerCase();
@@ -87,7 +97,9 @@ export function criarRegistro({ capacidade = 2000, agora = Date.now } = {}) {
       return () => ouvintes.delete(ouvinte);
     },
 
-    /** O console continua escrevendo; o registro apenas ouve. Devolve como desfazer. */
+    /**
+ * The console continues writing; the registry just listens. Returns as undo.
+ */
     capturarConsole(alvo = console) {
       const originais = {};
       for (const [metodo, nivel] of [["log", "info"], ["info", "info"], ["warn", "aviso"], ["error", "erro"]]) {
@@ -102,10 +114,10 @@ export function criarRegistro({ capacidade = 2000, agora = Date.now } = {}) {
     },
 
     /**
-     * Liga o banco: traz o histórico e passa a gravar. O que já foi registrado
-     * em memória antes disso (o início do processo) ganha número depois do
-     * histórico e também é gravado.
-     */
+ * Turn on the database: bring up the history and start recording. What has already been recorded
+ * in memory before that (the start of the process) gains number after the
+ * history and is also recorded.
+ */
     async usarPersistencia(destino) {
       const antigos = await destino.carregar(capacidade);
       const antesDoBanco = eventos;
@@ -121,7 +133,9 @@ export function criarRegistro({ capacidade = 2000, agora = Date.now } = {}) {
       return descarregar();
     },
 
-    /** Espera o que está na fila chegar ao banco (testes e encerramento). */
+    /**
+ * Wait for the person in the queue to arrive at the database (tests and closing).
+ */
     esvaziar() {
       if (relogio) clearTimeout(relogio);
       return descarregar();

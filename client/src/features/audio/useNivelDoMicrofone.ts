@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
 import { nivelDoMicrofone } from "@/lib/runtime";
 
-/** Lê o nível por quadro de animação: é medição contínua, não estado de store. */
+/**
+ * Reads the level per frame of animation: it is continuous measurement, not store status.
+ */
 export function useNivelDoMicrofone(ativo: boolean): number {
   const [nivel, setNivel] = useState(0);
 

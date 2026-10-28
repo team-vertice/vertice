@@ -22,7 +22,7 @@ export function PainelDeVolume({ alvo, aoFechar }: Props) {
     alvo?.ancora ?? null,
     aoFechar,
   );
-  // Assinar o mapa mantém o painel em dia quando o valor muda.
+  // Subscribing to the map keeps the dashboard up to date when the value changes.
   useAudio((estado) => estado.volumes);
 
   if (!alvo) return null;

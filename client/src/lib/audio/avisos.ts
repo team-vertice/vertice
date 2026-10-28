@@ -1,13 +1,13 @@
-// Avisos sonoros. Tocam no master do grafo da conversa: seguem o volume geral
-// e, por serem som do próprio app, não vazam para a transmissão (no Linux
-// ficam fora da captura; no Windows o cancelador os remove). Ficar surdo cala
-// as vozes, não o master — quem decide que aviso toca surdo é o runtime.
+// Audible warnings. Touch the master of the conversation graph: follow the general volume
+// and, because they are the sound of the app itself, they do not leak into the transmission (in Linux
+// stay out of capture; on Windows the canceller removes them). Go deafened shut up
+// the voices, not the master — the runtime decides which warning sounds deafened.
 import { AUDIO } from "@/config";
 import type { AvisoSonoro } from "@/types/domain";
 import { obterContexto, obterMaster } from "./grafo";
 
-// Cada evento aceita mais de um nome de arquivo: o primeiro que existir vence.
-// Assim dá para renomear "daefen.mp3" para "deafen.mp3" sem mexer no código.
+// Each event accepts more than one file name: the first one that exists wins.
+// This way you can rename "daefen.mp3" to "deafen.mp3" without changing the code.
 const ARQUIVOS: Record<AvisoSonoro, string[]> = {
   entrou: ["connect", "join"],
   saiu: ["disconnect", "leave"],
@@ -35,8 +35,8 @@ async function carregar(nome: string): Promise<AudioBuffer | null> {
   const guardado = cache.get(nome);
   if (guardado !== undefined) return guardado;
 
-  // Nome alternativo sem arquivo: pular, em vez de pedir "assets/sounds/undefined"
-  // (o servidor devolve a página, e o decodificador reclama no console).
+  // Alternative name without file: skip, instead of asking for "assets/sounds/undefined"
+  // (the server returns the page, and the decoder complains to the console).
   const arquivo = soundsName[nome];
   if (!arquivo) return null;
   const contexto = obterContexto();
@@ -83,5 +83,7 @@ export async function tocarAviso(
   }
 }
 
-/** Só para os roteiros: o que já foi decodificado, por nome de arquivo. */
+/**
+ * Only for scripts: what has already been decoded, by file name.
+ */
 export const cacheDeSons = (): ReadonlyMap<string, AudioBuffer | null> => cache;

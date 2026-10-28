@@ -1,7 +1,9 @@
 import { useAudio } from "@/stores/audio";
 import { capturarDispositivo } from "./microfone";
 
-/** A gravação usa o mesmo microfone escolhido no painel de áudio. */
+/**
+ * The recording uses the same microphone chosen in the audio panel.
+ */
 export async function abrirMicrofone(): Promise<MediaStream> {
   const { preferenciasDoMicrofone, microfoneId } = useAudio.getState();
   const { fluxo } = await capturarDispositivo(

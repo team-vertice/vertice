@@ -9,9 +9,9 @@ import type { MensagemDoChat } from "@/types/chat";
 import { IMAGEM } from "./tipos";
 
 /**
- * Imagem do chat em tela cheia, dentro do app — no documento em que a gaveta
- * está (na janela destacada, abre lá). Esc ou clique fora fecha; ← e → passam
- * pelas imagens da conversa.
+ * Image of the chat in full screen, within the app — in the document where the drawer
+ * is (in the highlighted window, open there). Esc or click outside closes; ← and → pass
+ * through the images of the conversation.
  */
 export function VisualizadorDeImagem({ documento }: { documento: Document }) {
   const { t } = useTranslation();
@@ -32,7 +32,7 @@ export function VisualizadorDeImagem({ documento }: { documento: Document }) {
     if (!atual) return;
     const aoTeclar = (evento: KeyboardEvent) => {
       if (evento.key === "Escape") {
-        evento.stopPropagation(); // não fecha a gaveta junto
+        evento.stopPropagation(); // does not close the drawer together
         abrirImagem(null);
       } else if (evento.key === "ArrowLeft" && indice > 0) abrirImagem(imagens[indice - 1]!.id);
       else if (evento.key === "ArrowRight" && indice < imagens.length - 1)

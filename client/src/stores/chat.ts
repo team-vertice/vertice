@@ -1,5 +1,5 @@
-// Estado do chat da sala atual: o que provoca render na gaveta. Quem fala com o
-// servidor é lib/chat; aqui só se junta o que chega.
+// Chat status of the current room: what causes the drawer to yield. Who talks to
+// server is lib/chat; here only what arrives gathers.
 import { create } from "zustand";
 import { ARMAZENAMENTO } from "@/config";
 import type {
@@ -9,9 +9,13 @@ import type {
   PreviaDeLink,
 } from "@/types/chat";
 
-/** "pessoas" lista quem enxerga a sala; só a gaveta tem essa aba. */
+/**
+ * "people" lists who sees the room; Only the drawer has this flap.
+ */
 export type AbaDoChat = "mensagens" | "fixados" | "pessoas";
-/** Borda da tela em que o botão gruda — e de onde a gaveta abre. */
+/**
+ * Edge of the screen where the button sticks — and where the drawer opens.
+ */
 export type LadoDoChat = "esquerda" | "direita" | "topo" | "baixo";
 const LADOS: readonly LadoDoChat[] = ["esquerda", "direita", "topo", "baixo"];
 
@@ -24,16 +28,20 @@ function lerPosicao(): { lado: LadoDoChat; posicao: number } {
     if (guardada && LADOS.includes(guardada.lado))
       return {
         lado: guardada.lado,
-        // `altura` era o nome quando só havia esquerda e direita.
+        // `altura` was the name when there was only left and right.
         posicao: prender(Number(guardada.posicao ?? guardada.altura) || 0),
       };
   } catch {
-    /* estragado ou sem acesso: fica o padrão */
+    /*
+ * damaged or without access: the default remains
+ */
   }
   return { ...POSICAO_PADRAO };
 }
 
-/** Um envio em andamento — some quando a mensagem de verdade chega. */
+/**
+ * A sending in progress — disappears when the actual message arrives.
+ */
 export interface Pendente {
   idLocal: string;
   rotulo: string;
@@ -47,9 +55,13 @@ interface EstadoDoChat {
   aberto: boolean;
   aba: AbaDoChat;
   sala: string | null;
-  /** Do mais antigo ao mais novo. */
+  /**
+ * From oldest to newest.
+ */
   mensagens: (MensagemDoChat | MensagemExcluidaDoChat)[];
-  /** Fixado mais recentemente primeiro. Pode ter itens fora da página carregada. */
+  /**
+ * Most recently pinned first. It may have items outside the loaded page.
+ */
   fixados: MensagemDoChat[];
   temMais: boolean;
   carregando: boolean;
@@ -57,15 +69,23 @@ interface EstadoDoChat {
   naoLidas: number;
   aviso: string | null;
   lado: LadoDoChat;
-  /** Onde o botão está ao longo da borda, de 0 a 1 (de cima para baixo nas
-   *  laterais, da esquerda para a direita no topo e embaixo). */
+  /**
+ * Where the button is along the edge, from 0 to 1 (top to bottom
+ *  sides, from left to right at the top and bottom).
+ */
   posicao: number;
-  /** Chat numa janela própria, fora do app. */
+  /**
+ * Chat in a separate window, outside the app.
+ */
   destacado: boolean;
-  /** Conversando no chat de uma sala sem estar na chamada dela. */
+  /**
+ * Chatting in a room without being on the call.
+ */
   deFora: boolean;
   espiarSala: (sala: string) => void;
-  /** Mensagem cuja imagem está aberta no visualizador. */
+  /**
+ * Message whose image is open in the viewer.
+ */
   imagemAberta: string | null;
   abrirImagem: (id: string | null) => void;
 
@@ -127,7 +147,7 @@ export const useChat = create<EstadoDoChat>((set) => ({
   deFora: false,
   abrirImagem: (imagemAberta) => set({ imagemAberta }),
 
-  // A gaveta passa a mostrar a sala espiada; `aberto` porque quem pediu quer ver.
+  // The drawer starts to show the room being spied on; `aberto` because whoever asked for it wants to see it.
   espiarSala: (sala) =>
     set({
       sala,
@@ -149,11 +169,13 @@ export const useChat = create<EstadoDoChat>((set) => ({
     try {
       localStorage.setItem(ARMAZENAMENTO.chatPosicao, JSON.stringify(escolha));
     } catch {
-      /* modo privado: vale só nesta sessão */
+      /*
+ * private mode: valid only in this session
+ */
     }
     set(escolha);
   },
-  // Destacado conta como aberto: a janela está à vista, nada fica não lido.
+  // Highlighted counts as open: the window is in view, nothing remains unread.
   destacar: () => set({ destacado: true, aberto: true, naoLidas: 0 }),
   recolher: () => set((estado) => (estado.destacado ? { destacado: false, aberto: true } : {})),
   abrir: () => set({ aberto: true, naoLidas: 0 }),
@@ -166,7 +188,7 @@ export const useChat = create<EstadoDoChat>((set) => ({
     set((estado) => ({
       sala,
       deFora: false,
-      // Fora de sala não há chat — nem na janela destacada.
+      // There is no chat outside the room — not even in the highlighted window.
       destacado: sala ? estado.destacado : false,
       imagemAberta: null,
       mensagens: [],
@@ -182,11 +204,11 @@ export const useChat = create<EstadoDoChat>((set) => ({
 
   aplicarHistorico: (historico) =>
     set((estado) => {
-      // Resposta de uma sala que já ficou para trás.
+      // Response from a room that has already been left behind.
       if (historico.sala !== estado.sala) return {};
       return {
         mensagens: juntar(estado.mensagens, historico.mensagens),
-        // A primeira página traz a lista completa de fixados; as seguintes, nada.
+        // The first page has the complete list of pinned items; the following ones, nothing.
         fixados: historico.antesDe ? estado.fixados : [...historico.fixados].sort(porFixacao),
         temMais: historico.temMais,
         carregando: false,

@@ -42,11 +42,15 @@ interface Props {
   aoAbrirConta: () => void;
   aoCriarSala: () => void;
   aoGerenciarSala: (codigo: string) => void;
-  /** Permissões do grupo — as que as salas dele podem herdar. */
+  /**
+ * Group permissions — those that its rooms can inherit.
+ */
   aoGerenciarGrupo: (grupo: { id: string; nome: string }) => void;
 }
 
-/** Grupos recolhidos: é preferência de quem olha, não do servidor. */
+/**
+ * Collected groups: this is the preference of the viewer, not the server.
+ */
 function lerGruposRecolhidos(): Record<string, boolean> {
   try {
     const lidos = JSON.parse(
@@ -62,7 +66,9 @@ function lerGruposRecolhidos(): Record<string, boolean> {
   }
 }
 
-/** Salas cuja lista de participantes foi recolhida; guardado para sobreviver a recarregar. */
+/**
+ * Rooms whose list of participants was collected; saved to survive reloading.
+ */
 function lerRecolhidas(): string[] {
   try {
     const lidas = JSON.parse(
@@ -90,44 +96,44 @@ export function BarraLateral({
   const [codigo, setCodigo] = useState("");
   const [recolhidas, setRecolhidas] = useState<string[]>(lerRecolhidas);
   const [recolhidos, setRecolhidos] = useState<Record<string, boolean>>(lerGruposRecolhidos);
-  // Enquanto o servidor não respondeu, vale o cache local (e o direito que o
-  // perfil já conta); depois quem manda é o servidor.
+  // While the server did not respond, the local cache (and the right that the
+  // profile already counts); Afterwards, the server is in charge.
   const [layout, setLayout] = useState<LayoutDasSalas | null>(() =>
     layoutDoServidor ?? lerLayout(),
   );
   const [arrastando, setArrastando] = useState<string | null>(null);
-  // Grupo sendo arrastado (o cabeçalho inteiro muda de lugar, não as salas).
+  // Group being dragged (entire header moves, not rooms).
   const [movendoGrupo, setMovendoGrupo] = useState<string | null>(null);
   const arrasteDoGrupo = useRef<{ id: string; inicio: number; moveu: boolean } | null>(null);
   const [editando, setEditando] = useState<string | null>(null);
   const [nomeEmEdicao, setNomeEmEdicao] = useState("");
   const arraste = useRef<{ codigo: string; inicio: number; moveu: boolean } | null>(null);
-  // O arraste mexe no layout várias vezes; o servidor só recebe no fim.
+  // Dragging changes the layout several times; the server only receives it at the end.
   const layoutEmUso = useRef<LayoutDasSalas | null>(null);
 
-  // Antes da resposta do servidor: no modo local vale a conta criada no app
-  // (visitante não organiza); no modo servidor, Dono/Administrador.
+  // Before the server's response: in local mode, the account created in the app applies
+  // (guest does not organize); in server mode, Owner/Administrator.
   const podeEditar = recebido
     ? podeEditarNoServidor
     : modo === "local"
       ? conta
       : Boolean(perfil?.dono || perfil?.permissoes?.includes("administrador"));
 
-  // Layout novo do servidor (login, outra pessoa editando) substitui o local.
+  // New server layout (login, someone else editing) replaces location.
   useEffect(() => {
     if (layoutDoServidor) setLayout(layoutDoServidor);
   }, [layoutDoServidor]);
 
-  // Primeira abertura com salas: dois grupos (voz e texto) como ponto de partida.
+  // First opening with rooms: two groups (voice and text) as a starting point.
   useEffect(() => {
     if (layout || !salas.length) return;
     setLayout(layoutPadrao(salas));
   }, [layout, salas]);
 
-  // O servidor sem grupos (primeira vez, ou o visitante que virou conta agora
-  // pode organizar): quem organiza manda o que já está na tela. Sem isso o
-  // servidor fica sem layout nenhum — e o grupo, que guarda as permissões
-  // herdáveis, não existiria lá.
+  // The server without groups (first time, or the guest who became an account now
+  // can organize): whoever organizes sends what is already on the screen. Without this the
+  // server is left without any layout — and the group, which holds the permissions
+  // inheritable, would not exist there.
   useEffect(() => {
     if (!recebido || layoutDoServidor || !layout || !podeEditar) return;
     salvarGrupos(layout);
@@ -137,8 +143,8 @@ export function BarraLateral({
     layoutEmUso.current = layout;
   }, [layout]);
 
-  // Sala que apareceu depois — criada ou liberada por permissão — fica sem grupo.
-  // Só quem edita grava isso: para os outros, a tela já mostra em "Sem grupo".
+  // Room that appeared later — created or released by permission — is left without a group.
+  // Only those who edit record this: for others, the screen already shows "No group".
   useEffect(() => {
     if (!layout || !podeEditar) return;
     const encaixado = encaixarNovas(layout, salas);
@@ -149,7 +155,9 @@ export function BarraLateral({
 
   const montado = agrupar(layout ?? { grupos: [], soltas: [] }, salas);
 
-  /** Mudança feita por quem edita: vale na tela e vai para o servidor. */
+  /**
+ * Change made by the editor: it is valid on the screen and goes to the server.
+ */
   const alterar = (mudanca: (atual: LayoutDasSalas) => LayoutDasSalas) => {
     if (!podeEditar) return;
     const proximo = layout ? mudanca(layout) : layout;
@@ -164,7 +172,9 @@ export function BarraLateral({
       try {
         localStorage.setItem(ARMAZENAMENTO.gruposRecolhidos, JSON.stringify(proximo));
       } catch {
-        /* modo privado: vale só nesta sessão */
+        /*
+ * private mode: valid only in this session
+ */
       }
       return proximo;
     });
@@ -180,7 +190,9 @@ export function BarraLateral({
         JSON.stringify(proximas),
       );
     } catch {
-      /* modo privado: vale só nesta sessão */
+      /*
+ * private mode: valid only in this session
+ */
     }
   };
 
@@ -197,24 +209,24 @@ export function BarraLateral({
     codigo: string,
   ) => {
     if (evento.button !== 0 || !podeEditar) return;
-    // Sem foco nem seleção de texto no meio do arraste.
+    // No focus or text selection mid-drag.
     evento.preventDefault();
     arraste.current = { codigo, inicio: evento.clientY, moveu: false };
     setArrastando(codigo);
 
-    // O ponteiro é acompanhado na janela, e não na alça: ao mudar de grupo a
-    // linha é remontada (outro pai), e a alça antiga sai do documento no meio
-    // do arraste. Com os ouvintes na janela, o gesto continua até soltar.
+    // The pointer is tracked in the window, not in the handle: when changing from group to
+    // line is reassembled (another parent), and the old handle leaves the document in the middle
+    // of the drag. With listeners at the window, the gesture continues until released.
     window.addEventListener("pointermove", aoMoverArraste);
     window.addEventListener("pointerup", aoSoltarArraste);
     window.addEventListener("pointercancel", aoSoltarArraste);
   };
 
   /**
-   * A sala ou o grupo sob o ponteiro cede o lugar: em cima de outra sala entra
-   * antes dela; no rótulo ou no aviso de grupo vazio, entra no fim. Assim um
-   * grupo vazio também aceita o arraste (e mostra onde).
-   */
+ * The room or group under the pointer gives up its place: on top of another room it enters
+ * before her; on the label or empty group notice, enters at the end. So a
+ * empty group also accepts the drag (and shows where).
+ */
   const aoMoverArraste = (evento: PointerEvent) => {
     const atual = arraste.current;
     if (!atual) return;
@@ -237,7 +249,9 @@ export function BarraLateral({
     }
   };
 
-  /** Soltar é o momento de mandar: durante o arraste o layout só muda na tela. */
+  /**
+ * Letting go is the moment to send: during dragging the layout only changes on the screen.
+ */
   const aoSoltarArraste = () => {
     window.removeEventListener("pointermove", aoMoverArraste);
     window.removeEventListener("pointerup", aoSoltarArraste);
@@ -248,7 +262,9 @@ export function BarraLateral({
     if (moveu && layoutEmUso.current) salvarGrupos(layoutEmUso.current);
   };
 
-  /** Teclado: ↑/↓ reordena no grupo; Ctrl+↑/↓ muda de grupo. */
+  /**
+ * Keyboard: ↑/↓ reorders in group; Ctrl+↑/↓ changes group.
+ */
   const teclarArraste = (
     evento: KeyboardEventDoReact<HTMLButtonElement>,
     codigo: string,
@@ -268,10 +284,10 @@ export function BarraLateral({
   };
 
   /**
-   * Mover o grupo inteiro: a alça do cabeçalho arrasta a categoria (as salas
-   * vão junto). Entra antes do grupo que estiver com o meio abaixo do ponteiro;
-   * passando de todos, vai para o fim.
-   */
+ * Move entire group: The header handle drags the category (rooms
+ * go together). Enter before the group with the middle below the pointer;
+ * passing them all, it goes to the end.
+ */
   const comecarArrasteDoGrupo = (
     evento: PointerEventDoReact<HTMLButtonElement>,
     id: string,
@@ -295,7 +311,7 @@ export function BarraLateral({
     const grupos = document.querySelectorAll<HTMLElement>(".room-group[data-grupo]");
     for (const alvo of grupos) {
       const id = alvo.dataset.grupo;
-      // "Sem grupo" é o fim da lista: não serve de referência.
+      // "No group" is the end of the list: it is not a reference.
       if (!id || id === SEM_GRUPO || id === atual.id) continue;
       const caixa = alvo.getBoundingClientRect();
       if (evento.clientY < caixa.top + caixa.height / 2) {
@@ -318,7 +334,9 @@ export function BarraLateral({
     if (moveu && layoutEmUso.current) salvarGrupos(layoutEmUso.current);
   };
 
-  /** ↑/↓ na alça do grupo: sobe ou desce uma posição, sem arrastar. */
+  /**
+ * ↑/↓ on the group handle: move up or down one role, without dragging.
+ */
   const teclarGrupo = (evento: KeyboardEventDoReact<HTMLButtonElement>, id: string) => {
     if (evento.key !== "ArrowUp" && evento.key !== "ArrowDown") return;
     evento.preventDefault();
@@ -345,8 +363,8 @@ export function BarraLateral({
 
   const montarLinha = (item: SalaResumo, indice: number) => {
     const lendo = lendoDeFora && codigoLido === item.code;
-    // Em evidência: a sala da chamada, o canal aberto no centro ou a que está
-    // sendo lida na lateral — mesmo vazia.
+    // Highlight: the call room, the open channel in the center or the one that is
+    // being read on the side — even empty.
     const ativa =
       sala?.code === item.code || salaDeTexto?.code === item.code || lendo;
     return (
@@ -367,7 +385,9 @@ export function BarraLateral({
     );
   };
 
-  /** Grupo sem salas: um alvo visível para quem vai arrastar uma para cá. */
+  /**
+ * Group without rooms: a visible target for anyone who is going to drag one here.
+ */
   const grupoVazio = (grupoId: string) => (
     <p className="room-group-vazio" data-testid={`grupo-vazio-${grupoId}`}>
       {podeEditar ? t("rooms.group.emptyCanDrag") : t("rooms.group.empty")}
@@ -376,7 +396,9 @@ export function BarraLateral({
 
   const tituloDoGrupo = (grupoId: string, nomeDoGrupo: string, recolhido: boolean) => (
     <h3 className="room-group-title">
-      {/* Alça do grupo: arrasta a categoria inteira, com as salas dentro. */}
+      {/*
+ * Group handle: drags the entire category, with the rooms inside.
+ */}
       {podeEditar && grupoId !== SEM_GRUPO && editando !== grupoId && (
         <button
           type="button"
@@ -590,8 +612,10 @@ export function BarraLateral({
               <i className="status-dot" /> {t("rooms.sidebar.online")}
             </span>
           </div>
-          {/* Fora do bloco do nome de propósito: na faixa estreita do telefone
-              deitado aquele bloco some, e o medidor precisa sobreviver. */}
+          {/*
+ * Outside the name block on purpose: in the narrow range of the phone
+ *               lying down, that block disappears, and the meter needs to survive.
+ */}
           <MedidorDePing />
           <button
             className="icon-button"

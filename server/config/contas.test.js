@@ -1,5 +1,5 @@
-// O modo publicado é decidido pela presença de Postgres, com override
-// explícito e com o desktop sempre local.
+// Published mode is decided by the presence of Postgres, with override
+// explicit and with the desktop always local.
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 

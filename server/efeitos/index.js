@@ -1,13 +1,13 @@
-// Painel global de efeitos sonoros (soundboard). Um efeito é um ícone, um texto
-// e um áudio curto (até 10 s). A lista é de todo o servidor, não de uma sala, e
-// fica no banco — o mesmo do chat (SQLite ou Postgres), em tabelas `efeitos_*`.
+// Global soundboard panel. An effect is an icon, a text
+// and a short audio clip (up to 10 s). The list is server-wide, not per room, and
+// lives in the database — the same one as chat (SQLite or Postgres), in `efeitos_*` tables.
 //
-// O áudio mora no MinIO (ou onde o `armazenamento` apontar) e a linha guarda só o
-// `arquivo_id`. Sem armazenamento, ele fica na própria linha, em base64. Linhas
-// antigas, com o áudio no banco, sobem para o armazenamento na partida.
+// The audio lives in MinIO (or wherever `armazenamento` points) and the row stores only the
+// `arquivo_id`. Without storage, it stays in the row itself, as base64. Old
+// rows, with audio in the database, move up to storage on startup.
 //
-// Do servidor este módulo conhece só a porta `portaDasSalas` do chat, mais
-// `todos()` (sockets com nome) para anunciar mudanças da lista.
+// On the server side this module knows only the chat's `portaDasSalas` port, plus
+// `todos()` (named sockets) to announce list changes.
 import { randomUUID } from "node:crypto";
 import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
@@ -54,7 +54,7 @@ export const migracoes = {
 };
 
 migracoes["002_efeitos_arquivo"] = {
-  // Id do áudio no armazenamento; nulo enquanto ele ainda está na coluna `audio`.
+  // Audio id in storage; null while it is still in the `audio` column.
   async up(db) {
     await db.schema.alterTable("efeitos").addColumn("arquivo_id", "text").execute();
   },
@@ -78,11 +78,11 @@ function limpar(bruto, max) {
   return String(bruto ?? "").replace(/[\u0000-\u001f\u007f]/g, "").trim().slice(0, max);
 }
 
-// Imagem como ícone: só formatos que o navegador desenha sem executar nada (SVG
-// fica de fora: é XML com script).
+// Image as icon: only formats the browser draws without executing anything (SVG
+// is out: it is XML with script).
 const IMAGEM = /^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/]+={0,2}$/;
 
-/** Emoji/texto curto ou imagem pequena; qualquer outra coisa vira "". */
+/** Emoji/short text or a small image; anything else becomes "". */
 function iconeValido(bruto) {
   const valor = String(bruto ?? "").trim();
   if (valor.startsWith("data:")) return valor.length <= MAX_IMAGEM && IMAGEM.test(valor) ? valor : "";
@@ -94,7 +94,7 @@ function responder(resposta, status, corpo) {
   resposta.end(JSON.stringify(corpo));
 }
 
-/** Lê o corpo inteiro, recusando quem passar do limite sem segurar o excesso. */
+/** Reads the whole body, rejecting anyone over the limit without buffering the excess. */
 function lerCorpo(pedido, limite) {
   return new Promise((ok, falha) => {
     const pedacos = [];
@@ -116,10 +116,10 @@ function lerCorpo(pedido, limite) {
 
 /**
  * @param {object} opcoes
- * @param {object} opcoes.salas  a porta do chat (`salaDe`, `membros`, `enviar`, `socketPorToken`)
- * @param {Function} opcoes.todos devolve os sockets identificados
- * @param {string} opcoes.dados  pasta do SQLite
- * @param {object} [opcoes.armazenamento] salvar/abrir/apagar (MinIO); sem ele o áudio fica no banco
+ * @param {object} opcoes.salas  the chat port (`salaDe`, `membros`, `enviar`, `socketPorToken`)
+ * @param {Function} opcoes.todos returns the identified sockets
+ * @param {string} opcoes.dados  SQLite folder
+ * @param {object} [opcoes.armazenamento] save/open/delete (MinIO); without it the audio stays in the database
  */
 export async function criarEfeitos({
   salas,
@@ -129,8 +129,8 @@ export async function criarEfeitos({
   armazenamento = null,
   arquivoDoBanco = join(dados, "efeitos.sqlite"),
   podeRemover = () => true,
-  // Criar efeito exige permissão no modo servidor; no modo local qualquer um
-  // cria, como sempre foi.
+  // Creating an effect requires permission in server mode; in local mode anyone
+  // can create one, as it has always been.
   podeAdicionar = () => true,
   agora = Date.now,
 }) {
@@ -146,7 +146,7 @@ export async function criarEfeitos({
   const listar = async () =>
     (await db.selectFrom("effects").select(colunas).orderBy("created_at", "asc").execute()).map(publico);
 
-  /** Sobe para o armazenamento o áudio que ainda está no banco, uma linha por vez. */
+  /** Moves audio that is still in the database up to storage, one row at a time. */
   async function migrarAudios() {
     if (!armazenamento) return 0;
     const pendentes = await db
@@ -159,7 +159,7 @@ export async function criarEfeitos({
     for (const { id, audio } of pendentes) {
       const bytes = Buffer.from(audio, "base64");
       const { id: arquivoId } = await armazenamento.salvar(Readable.from([bytes]), MAX_BYTES, bytes.length);
-      // Só esvazia a coluna depois de ler de volta o que foi guardado.
+      // Only clears the column after reading back what was stored.
       const lido = await buffer((await armazenamento.abrir(arquivoId)).fluxo);
       if (!lido.equals(bytes)) {
         await armazenamento.apagar(arquivoId);
@@ -175,7 +175,7 @@ export async function criarEfeitos({
     if (migrados) console.log(`[efeitos] ${migrados} áudio(s) migrado(s) para o armazenamento`);
     return migrados;
   }
-  // Em segundo plano: o painel já funciona (cada linha troca de lugar de uma vez).
+  // In the background: the panel already works (each row switches location at once).
   const migracaoDosAudios = migrarAudios().catch((erro) => {
     console.error("[efeitos] migração dos áudios falhou; segue lendo do banco:", erro.message);
     return 0;
@@ -194,8 +194,8 @@ export async function criarEfeitos({
       return responder(resposta, 403, { erro: "Você não tem permissão para adicionar efeitos." });
     }
 
-    // JSON com o áudio em base64: o ícone pode ser uma imagem, que não cabe em
-    // cabeçalho HTTP. 4/3 do áudio, mais o ícone e uma folga.
+    // JSON with base64 audio: the icon can be an image, which does not fit in
+    // an HTTP header. 4/3 of the audio, plus the icon and some slack.
     const limiteDoCorpo = Math.ceil((MAX_BYTES * 4) / 3) + MAX_IMAGEM + 4096;
     if (Number(pedido.headers["content-length"]) > limiteDoCorpo) {
       responder(resposta, 413, { erro: "Áudio grande demais." });
@@ -250,7 +250,7 @@ export async function criarEfeitos({
     try {
       await db.insertInto("effects").values(linha).execute();
     } catch (erro) {
-      // Sem a linha, o objeto ficaria sem dono.
+      // Without the row, the object would be left ownerless.
       if (arquivoId) await armazenamento.apagar(arquivoId).catch(() => {});
       throw erro;
     }
@@ -292,7 +292,7 @@ export async function criarEfeitos({
   }
 
   return {
-    /** Mensagem `efeito:*` do WebSocket. */
+    /** `efeito:*` WebSocket message. */
     async aoMensagem(socket, mensagem) {
       if (mensagem.type === "efeito:listar") {
         salas.enviar(socket, { type: "efeito:lista", efeitos: await listar() });
@@ -326,7 +326,7 @@ export async function criarEfeitos({
         const id = String(mensagem.id ?? "");
         const sala = salas.salaDe(socket);
         if (!sala || !UUID.test(id)) return;
-        // Quem está surdo não usa os efeitos.
+        // Deafened users do not use effects.
         if (socket.presence?.deafened) return;
         const t = agora();
         if (t - (socket.ultimoEfeito ?? 0) < ESPERA_DO_TOQUE_MS) return;
@@ -337,7 +337,7 @@ export async function criarEfeitos({
           .where("id", "=", id)
           .executeTakeFirst();
         if (!linha) return;
-        // Toda a sala, quem apertou inclusive.
+        // The whole room, including the person who triggered it.
         for (const membro of salas.membros(sala))
           salas.enviar(membro, {
             type: "efeito:tocou",
@@ -349,7 +349,7 @@ export async function criarEfeitos({
       }
     },
 
-    /** Pedido HTTP; false se não é dos efeitos. */
+    /** HTTP request; false if it is not for effects. */
     async aoHttp(pedido, resposta) {
       const url = new URL(pedido.url, "http://local");
       if (url.pathname === "/efeitos") {
@@ -372,7 +372,7 @@ export async function criarEfeitos({
     },
 
     listar,
-    /** Resolve quando os áudios antigos terminam de subir (para os testes). */
+    /** Resolves when the old audio files finish uploading (for tests). */
     migracaoDosAudios,
     encerrar: async () => {
       await migracaoDosAudios;

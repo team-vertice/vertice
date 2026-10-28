@@ -1,6 +1,6 @@
-// Grupos da barra lateral pelo canal que já existe: pede o layout ao servidor,
-// guarda o que chega e manda de volta o que Dono/Administrador mudou. O cache
-// local é atualizado junto, para a próxima abertura já desenhar os grupos.
+// Sidebar groups for the channel that already exists: requests the layout from the server,
+// saves what arrives and sends back what the Owner/Administrator changed. The cache
+// location is updated together, for the next opening already design the groups.
 import { salvarLayout, type LayoutDasSalas } from "@/lib/salas/layout";
 import { useGrupos } from "@/stores/grupos";
 import type { MensagemDoCliente, MensagemDoServidor } from "@/types/signaling";
@@ -18,7 +18,7 @@ export function ligarGrupos({ canal }: { canal: CanalDosGrupos }): () => void {
   const desligar = canal.aoReceber((mensagem) => {
     if (mensagem.type !== "sala:grupos") return;
     grupos().aplicar(mensagem.layout ?? null, Boolean(mensagem.podeEditar));
-    // Cache: na próxima abertura a lista já vem com os grupos certos.
+    // Cache: the next time you open the list, it already contains the right groups.
     if (mensagem.layout) salvarLayout(mensagem.layout);
   });
   return () => {
@@ -27,14 +27,16 @@ export function ligarGrupos({ canal }: { canal: CanalDosGrupos }): () => void {
   };
 }
 
-/** Pede o layout (o servidor também manda sozinho depois do login). */
+/**
+ * Ask for the layout (the server also sends it itself after login).
+ */
 export function pedirGrupos(): void {
   ligacao?.enviar({ type: "sala:grupos" });
 }
 
 /**
- * Só Dono/Administrador chama isto. A tela muda na hora (otimista) e o
- * servidor confirma distribuindo o layout limpo para todo mundo.
+ * Only Owner/Administrator calls this. The screen changes on the fly (optimistic) and the
+ * server confirms by distributing the clean layout to everyone.
  */
 export function salvarGrupos(layout: LayoutDasSalas): void {
   if (!useGrupos.getState().podeEditar) return;

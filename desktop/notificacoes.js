@@ -1,13 +1,13 @@
-// Notificação própria do Vértice (estilo Steam): janelas pequenas empilhadas no
-// canto inferior direito da tela. Matemática pura, sem Electron, para testar.
+// Vértice's own notification (Steam style): small windows stacked in the
+// bottom-right corner of the screen. Pure math, no Electron, for testing.
 
 export const MAXIMO_NA_PILHA = 4;
 const MARGEM = 16;
 const ESPACAMENTO = 10;
 
 /**
- * Onde pôr a notificação de número `indice` (0 é a mais recente, embaixo).
- * `area` é a área útil do monitor (sem a barra de tarefas), em coordenadas da tela.
+ * Where to place the notification with index `indice` (0 is the newest, at the bottom).
+ * `area` is the monitor's usable area (without the taskbar), in screen coordinates.
  */
 export function posicaoDaPilha({ indice, area, largura, altura }) {
   const x = area.x + area.largura - largura - MARGEM;

@@ -54,25 +54,25 @@ function Anexo({ anexo, idDaMensagem }: { anexo: AnexoDoChat; idDaMensagem: stri
   );
 }
 
-// Mais que isto numa mensagem só vira parede de vídeo.
+// More than this, a message just becomes a video wall.
 const MAXIMO_DE_EMBEDS = 3;
 
 export function ItemDoChat({ mensagem }: { mensagem: MensagemDoChat | MensagemExcluidaDoChat }) {
   const { t } = useTranslation();
-  // O servidor é a autoridade; isto só evita mostrar o botão de excluir nas
-  // mensagens de outra pessoa. A conta manda: o nick pode ter mudado desde
-  // que a mensagem saiu.
+  // The server is the authority; This just avoids showing the delete button in
+  // messages from someone else. The account says: the nickname may have changed since
+  // the message went out.
   const autorAtual = useChamada((estado) => estado.nome);
   const meuHandle = useChamada((estado) => estado.perfil?.usuario ?? null);
   const minhaConta = useChamada((estado) => estado.perfil?.id ?? null);
   const minhaMensagem = mensagem.autorId
     ? mensagem.autorId === minhaConta
     : mensagem.autor === autorAtual;
-  // Quem vê o canal é quem pode ser mencionado — a mesma lista do autocompletar.
+  // Whoever views the channel is who can be mentioned — the same list as in autocomplete.
   const sala = useChat((estado) => estado.sala);
   const pessoas = usePessoas((estado) => (sala ? estado.listas[sala] : undefined));
-  // Os hooks ficam antes da lápide: uma mensagem ativa pode virar excluída
-  // mantendo a mesma chave React, e hooks condicionais quebrariam essa troca.
+  // Hooks are before the tombstone: an active message can become deleted
+  // keeping the same React key, and conditional hooks would break this exchange.
   const texto = "texto" in mensagem ? mensagem.texto : null;
   const blocos = useMemo(() => (texto ? interpretar(texto) : []), [texto]);
   const destaques = useMemo<DestaquesDeMencao>(() => {
@@ -80,8 +80,8 @@ export function ItemDoChat({ mensagem }: { mensagem: MensagemDoChat | MensagemEx
     if (meuHandle && !handles.includes(meuHandle)) handles.push(meuHandle);
     return { handles, meuHandle };
   }, [pessoas, meuHandle]);
-  // Menção a mim: pelo `@handle` (o que o autocompletar insere) ou pelo nome
-  // de exibição, para quem escreveu o nome à mão.
+  // Mention me: by `@handle` (what autocomplete inserts) or by name
+  // display, for those who wrote the name by hand.
   const menciona =
     texto !== null &&
     mencionaAlgum(texto, [meuHandle, autorAtual]);

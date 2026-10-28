@@ -1,5 +1,5 @@
 // O autocompletar de `@` no compositor: a lista vem de quem enxerga o canal,
-// as setas escolhem, Enter completa (em vez de enviar) e Esc fecha.
+// arrows choose, Enter completes (instead of send) and Esc closes.
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -65,7 +65,7 @@ describe("menções no compositor", () => {
 
     expect(screen.getByTestId("mencoes")).toBeInTheDocument();
     expect(screen.getByTestId("mencao-marina")).toHaveTextContent("Marina Costa");
-    // A lista é pedida ao servidor na primeira vez (o canal pode não estar na store).
+    // The list is requested from the server the first time (the channel may not be in the store).
     expect(pessoas.pedirPessoas).toHaveBeenCalledWith("MURAL");
 
     await userEvent.keyboard("{Enter}");
@@ -142,7 +142,7 @@ describe("comandos de bot no compositor", () => {
     expect(screen.getByTestId("comandos")).toBeInTheDocument();
     expect(screen.getByTestId("comando-tocar")).toHaveTextContent("!tocar");
     expect(screen.getByTestId("comando-tocar")).toHaveTextContent("toca uma faixa");
-    // A lista é pedida ao servidor: um bot pode ter conectado desde a última vez.
+    // The list is requested from the server: a bot may have connected since the last time.
     expect(comandos.pedirComandos).toHaveBeenCalledWith("MURAL");
 
     await userEvent.keyboard("{Enter}");
@@ -157,7 +157,7 @@ describe("comandos de bot no compositor", () => {
     const campo = screen.getByTestId("campo-do-chat");
 
     await userEvent.type(campo, "!to triste");
-    // Depois do primeiro espaço não é mais comando: a lista não aparece.
+    // After the first space there is no more command: the list does not appear.
     expect(screen.queryByTestId("comandos")).toBeNull();
 
     await userEvent.clear(campo);

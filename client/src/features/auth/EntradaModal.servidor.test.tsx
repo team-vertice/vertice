@@ -124,7 +124,7 @@ describe("EntradaModal no servidor publicado", () => {
 
     const campo = screen.getByTestId("entrada-exibicao");
     expect(campo).toHaveValue("Marina Costa");
-    // Nada mudou: o botão começa desligado.
+    // Nothing has changed: the button starts off.
     expect(screen.getByTestId("salvar-exibicao")).toBeDisabled();
 
     await userEvent.clear(campo);
@@ -173,7 +173,7 @@ describe("EntradaModal no servidor publicado", () => {
     expect(screen.getByTestId("prazo-do-usuario")).toHaveTextContent(
       new Date(proximaEm).toLocaleDateString("pt-BR"),
     );
-    // Sem poder trocar, a senha nem é pedida.
+    // Without being able to change it, the password is not even asked for.
     expect(screen.queryByTestId("entrada-senha-troca")).toBeNull();
   });
 

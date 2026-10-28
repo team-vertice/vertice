@@ -1,5 +1,5 @@
-// Cores dos blocos de código. Só o núcleo do highlight.js e as linguagens
-// listadas aqui entram no pacote — o completo traz quase 200.
+// Code block colors. Only the core of highlight.js and the languages
+// listed here are included in the package — the complete one comes with almost 200.
 import hljs from "highlight.js/lib/core";
 import bash from "highlight.js/lib/languages/bash";
 import c from "highlight.js/lib/languages/c";
@@ -20,7 +20,7 @@ import yaml from "highlight.js/lib/languages/yaml";
 
 const LINGUAGENS = { bash, c, cpp, css, diff, go, java, javascript, json, markdown, python, rust, sql, typescript, xml, yaml };
 for (const [nome, definicao] of Object.entries(LINGUAGENS)) hljs.registerLanguage(nome, definicao);
-// Apelidos que as pessoas digitam depois das crases.
+// Nicknames that people type after backticks.
 hljs.registerAliases(["js", "jsx", "mjs", "cjs"], { languageName: "javascript" });
 hljs.registerAliases(["ts", "tsx"], { languageName: "typescript" });
 hljs.registerAliases(["py"], { languageName: "python" });
@@ -35,9 +35,9 @@ export const linguagemConhecida = (linguagem: string | null): boolean =>
   Boolean(linguagem && hljs.getLanguage(linguagem));
 
 /**
- * HTML com as cores. Seguro de pôr na página: o highlight.js escapa o código
- * antes de envolver os pedaços em <span class="hljs-…">. Linguagem
- * desconhecida devolve null — o bloco sai sem cor, como texto.
+ * HTML with colors. Safe to put on the page: highlight.js escapes the code
+ * before wrapping the pieces in <span class="hljs-…">. Language
+ * unknown returns null — the block comes out without color, as text.
  */
 export function colorir(codigo: string, linguagem: string | null): string | null {
   if (!linguagem || !hljs.getLanguage(linguagem)) return null;

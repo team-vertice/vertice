@@ -1,6 +1,6 @@
-// Ponte com o processo principal do Electron (desktop/preload.cjs). No
-// navegador ela não existe, e é essa ausência que decide entre o seletor
-// próprio de tela e o nativo do Chrome.
+// Bridge with the main Electron process (desktop/preload.cjs). Node
+// browser it does not exist, and it is this absence that decides between the selector
+// screen and native Chrome.
 import type { FonteDeCaptura, SaidaDeAudio } from "@/types/domain";
 
 interface RespostaDeFontes {
@@ -44,27 +44,41 @@ export interface PonteDoDesktop {
   releaseCapture(): Promise<unknown>;
   servidor(): Promise<{ emUso: string; configurado: string | null; embutido: boolean; error?: string }>;
   definirServidor(endereco: string | null): Promise<{ ok?: boolean; error?: string }>;
-  /** Registra os atalhos globais; devolve os que o sistema recusou. */
+  /**
+ * Registers global shortcuts; returns those that the system refused.
+ */
   definirAtalhos?(
     mapa: Record<string, string | null>,
   ): Promise<{ recusados?: Record<string, string>; error?: string }>;
-  /** Avisa quando um atalho global é apertado; devolve como parar. */
+  /**
+ * Warns when a global shortcut is pressed; returns how to stop.
+ */
   aoAtalho?(ouvinte: (acao: string) => void): () => void;
-  /** Controles da janela sem moldura (Linux e Windows); ausente no macOS. */
+  /**
+ * Frameless window controls (Linux and Windows); missing on macOS.
+ */
   janela?: ControlesDaJanela;
-  /** Mostra a notificação estilo Steam do Vértice; clicar abre a sala. */
+  /**
+ * Shows the Vértice Steam-style notification; clicking opens the room.
+ */
   notificar?(aviso: { titulo: string; corpo: string; sala: string; codigoDaSala: string }): void;
-  /** Avisa quando clicam numa notificação; devolve como parar. */
+  /**
+ * Notifies you when they click on a notification; returns how to stop.
+ */
   aoClicarNaNotificacao?(ouvinte: (codigoDaSala: string) => void): () => void;
 }
 
 export interface ControlesDaJanela {
   minimizar(): void;
   alternarMaximizar(): void;
-  /** Fecha para a bandeja; quem encerra o app é o "Sair" de lá. */
+  /**
+ * Closes to the tray; The person who closes the app is "Exit" from there.
+ */
   fechar(): void;
   maximizada(): Promise<boolean>;
-  /** Avisa quando a janela maximiza ou restaura; devolve como parar. */
+  /**
+ * Notifies you when the window maximizes or restores; returns how to stop.
+ */
   aoMudarMaximizada(ouvinte: (maximizada: boolean) => void): () => void;
 }
 

@@ -1,22 +1,26 @@
-// Quem está falando agora.
+// Who is speaking now.
 //
-// A detecção é local: o nível de cada voz é medido no próprio grafo de
-// reprodução, e o da pessoa no medidor do microfone. Nada disso viaja pela
-// rede — anunciar "estou falando" a cada sílaba custaria tráfego e chegaria
-// atrasado, enquanto o áudio que decide já está aqui.
+// Detection is local: the level of each voice is measured in the voice graph itself.
+// playback, and that of the person in the microphone meter. None of this travels through
+// network — announcing "I'm speaking" with every syllable would cost traffic and reach
+// delayed, while the audio that decides is already here.
 import { AUDIO } from "@/config";
 import { nivelDaVozDe } from "./grafo";
 import { cadeiaAplicada, nivelDoMicrofone } from "./microfone";
 
-/** Último instante em que cada um passou do limiar. */
+/**
+ * Last moment in which each one passed the threshold.
+ */
 const ultimoSom = new Map<string, number>();
 
-/** Identificador da própria pessoa nesta medição. */
+/**
+ * Identifier of the person in this measurement.
+ */
 export const EU = "eu";
 
 /**
- * Quem passou do limiar agora, ou passou há pouco. A espera evita a marca
- * piscando entre as sílabas de uma mesma frase.
+ * Who has passed the threshold now, or has passed recently. Waiting avoids the mark
+ * flashing between syllables of the same sentence.
  */
 export function quemEstaFalando(
   idsRemotos: readonly string[],
@@ -32,9 +36,9 @@ export function quemEstaFalando(
       falando.add(id);
   };
 
-  // Com o microfone fechado não há o que anunciar, nem restos de antes. E o
-  // portão da sensibilidade entra na conta: se ele está fechado, ninguém está
-  // ouvindo, por mais que o medidor acuse som.
+  // With the microphone closed there is nothing to announce, no remains from before. And the
+  // gate of sensitivity comes into play: if it is closed, no one is
+  // listening, no matter how much the meter indicates sound.
   if (microfoneAberto) {
     const portao = cadeiaAplicada().portao ?? 1;
     avaliar(EU, nivelDoMicrofone() * portao);
@@ -42,7 +46,7 @@ export function quemEstaFalando(
 
   for (const id of idsRemotos) avaliar(id, nivelDaVozDe(id));
 
-  // Quem saiu da sala não precisa continuar ocupando memória.
+  // Whoever left the room does not need to continue occupying memory.
   for (const id of ultimoSom.keys())
     if (id !== EU && !idsRemotos.includes(id)) ultimoSom.delete(id);
 

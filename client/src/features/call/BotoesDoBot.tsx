@@ -14,16 +14,22 @@ import {
 } from "@/types/domain";
 
 interface Props {
-  /** Id do bot sem o prefixo `bot:` (é o que o servidor espera). */
+  /**
+ * Bot ID without the `bot:` prefix (this is what the server expects).
+ */
   botId: string;
   nome: string;
   botoes: BotaoDeBot[];
 }
 
-/** Quanto tempo o botão fica "enviando" depois do clique (o servidor responde antes). */
+/**
+ * How long the button is "sending" after clicking (the server responds first).
+ */
 const ESPERA_DO_CLIQUE = 1200;
 
-/** Ícone de uma ação (sanitizado), quando ela tem um. */
+/**
+ * Icon of an action (sanitized), when it has one.
+ */
 function IconeDaAcao({ acao }: { acao: AcaoDeBotao }) {
   const svg = svgSeguro(acao.Icone);
   if (!svg) return null;
@@ -36,11 +42,11 @@ function IconeDaAcao({ acao }: { acao: AcaoDeBotao }) {
 }
 
 /**
- * Os botões que o bot põe no próprio card.
+ * The buttons that the bot places on the card itself.
  *
- * O item de **ícone** dispara a ação direto. O item de **texto** mostra o texto
- * no card e abre um popup onde o mesmo texto aparece com cada `[chave]`
- * substituído pelo botão daquela chave — é ali que a ação é disparada.
+ * The **icon** item triggers the action directly. The **text** item shows the text
+ * on the card and opens a popup where the same text appears with each `[chave]`
+ * replaced by the button on that key — that's where the action is triggered.
  */
 export function BotoesDoBot({ botId, nome, botoes }: Props) {
   const { t } = useTranslation();
@@ -72,8 +78,8 @@ export function BotoesDoBot({ botId, nome, botoes }: Props) {
             setAberto((atual) => (atual ? null : { texto: botao, ancora }));
           };
           const titulo = chaves.map((acao) => acao.actionText ?? acao.action).join(" · ");
-          // Ícone e/ou rótulo trocam a exibição do texto no card; sem os dois,
-          // a linha do texto (com as chaves como pista) é o que aparece.
+          // Icon and/or label change the display of the text on the card; without both,
+          // the line of text (with the braces as a clue) is what appears.
           if (svgDoCard || rotuloDoCard)
             return (
               <button
@@ -116,7 +122,7 @@ export function BotoesDoBot({ botId, nome, botoes }: Props) {
                 parte.tipo === "texto" ? (
                   <span key={posicao}>{parte.valor}</span>
                 ) : (
-                  // No card a marca é só uma pista do que o popup tem.
+                  // On the card, the brand is just a clue as to what the popup has.
                   <span key={posicao} className="participant-botao-chave">
                     {parte.acao.actionText ?? parte.chave}
                   </span>
@@ -159,8 +165,8 @@ export function BotoesDoBot({ botId, nome, botoes }: Props) {
 }
 
 /**
- * O popup do item de texto: o texto com os `[chave]` trocados pelos botões.
- * Cada botão dispara a ação da sua chave e fecha o popup.
+ * The text item popup: the text with the `[chave]` replaced by the buttons.
+ * Each button triggers the action of its key and closes the popup.
  */
 function PopupDoTexto({
   texto,

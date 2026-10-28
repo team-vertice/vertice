@@ -187,8 +187,8 @@
       const textoDoBotao = botao.textContent;
 
       async function salvar(endereco) {
-        // A checagem conversa com o servidor e leva alguns segundos; sem este
-        // retorno o clique parece não ter feito nada.
+        // The check talks to the server and takes a few seconds; without this
+        // feedback the click seems to have done nothing.
         erro.textContent = "";
         botao.disabled = true;
         botao.textContent = endereco
@@ -203,8 +203,8 @@
         }
       }
 
-      // Quando a tela volta por causa de um servidor que não respondeu, o
-      // motivo chega por aqui.
+      // When the screen comes back because a server did not respond, the
+      // reason arrives here.
       document.addEventListener("vertice:motivo", () => {
         erro.textContent = window.verticeMotivo || "";
       });

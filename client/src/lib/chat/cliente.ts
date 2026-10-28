@@ -1,6 +1,6 @@
-// O chat do lado do cliente: fala o protocolo `chat:*` pelo canal de
-// sinalização que já existe e sobe arquivos por HTTP. Depende só da interface
-// do canal — não do runtime, nem do WebRTC, nem do áudio.
+// The client-side chat: speaks protocol `chat:*` over the channel
+// flag that already exists and uploads files by HTTP. It just depends on the interface
+// channel — not the runtime, not WebRTC, not the audio.
 import { i18n } from "@/i18n";
 import { traduzirMensagemDoServidor } from "@/lib/mensagensDoServidor";
 import { avisarMencao, avisarSeNecessario } from "@/lib/notificacoes/avisar";
@@ -12,27 +12,33 @@ import type { MensagemDoCliente, MensagemDoServidor } from "@/types/signaling";
 export interface CanalDoChat {
   aoReceber: (ouvinte: (mensagem: MensagemDoServidor) => void) => () => void;
   enviar: (mensagem: MensagemDoCliente) => void;
-  /** Token da sessão atual; autentica o upload. */
+  /**
+ * Current session token; authenticates the upload.
+ */
   readonly token: string | null;
 }
 
 interface Ligacao {
   canal: CanalDoChat;
   meuNome: () => string;
-  /** Endereço HTTP do servidor, sem barra no fim. */
+  /**
+ * Server address HTTP, without slash at the end.
+ */
   servidor: () => string;
 }
 
 let ligacao: Ligacao | null = null;
-/** Senhas de salas de texto abertas nesta sessão, para reabrir após uma queda. */
+/**
+ * Passwords for text rooms opened this session, to reopen after an outage.
+ */
 const senhasDeTexto = new Map<string, string>();
 
 const novoIdLocal = () =>
   globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random()}`;
 
 /**
- * Liga o chat ao canal. Entrar numa sala (ou voltar a ela depois de uma queda)
- * recarrega o histórico; o resto são as mensagens `chat:*`.
+ * Connect chat to the channel. Entering a room (or returning to it after a fall)
+ * reloads history; the rest are the `chat:*` messages.
  */
 export function ligarChat(nova: Ligacao): () => void {
   ligacao = nova;
@@ -44,19 +50,19 @@ export function ligarChat(nova: Ligacao): () => void {
         pedirHistorico();
         return;
       case "room-created":
-        // Sala de texto criada: o servidor já abre o canal (`sala-aberta`), mas
-        // o histórico chega antes — a seleção local precisa estar pronta.
+        // Text room created: the server already opens the channel (`sala-aberta`), but
+        // the history arrives first — the local selection needs to be ready.
         if (mensagem.tipo === "texto") {
           chat().espiarSala(mensagem.code);
           chat().fechar();
         }
         return;
       case "retomado": {
-        // Durante a queda podem ter chegado mensagens: pede tudo de novo.
+        // Messages may have arrived during the fall: ask for everything again.
         const aberta = useChamada.getState().salaDeTexto;
         if (aberta && chat().sala === aberta.code) {
-          // Sala de texto: reabre o canal (a sessão de leitura morreu com a
-          // conexão) com a senha que já foi usada.
+          // Text room: reopen the channel (the reading session died with the
+          // connection) with the password that has already been used.
           chat().definirCarregando(true);
           ligacao?.canal.enviar({
             type: "sala:abrir",
@@ -70,7 +76,7 @@ export function ligarChat(nova: Ligacao): () => void {
         return;
       }
       case "rooms": {
-        // A sala que eu só lia sumiu da lista: não há mais o que ler.
+        // The room I only read in disappeared from the list: there is nothing left to read.
         const texto = useChamada.getState().salaDeTexto;
         if (texto && !mensagem.rooms.some((r) => r.code === texto.code)) {
           useChamada.getState().definirSalaDeTexto(null);
@@ -90,7 +96,7 @@ export function ligarChat(nova: Ligacao): () => void {
         });
         avisarSeNecessario(mensagem.mensagem);
         return;
-      // Menção: o servidor avisa direto quem foi marcado, em qualquer sala.
+      // Mention: the server notifies you directly of who has been tagged, in any room.
       case "chat:mencao":
         avisarMencao(mensagem);
         return;
@@ -109,8 +115,8 @@ export function ligarChat(nova: Ligacao): () => void {
       case "chat:erro":
         chat().definirAviso(traduzirMensagemDoServidor(mensagem.message));
         return;
-      // Falhas ao abrir uma sala de texto: a seleção local não pode ficar
-      // apontando para uma sala que o servidor não abriu.
+      // Crashes when opening a text room: local selection cannot stay
+      // pointing to a room that the server did not open.
       case "senha-necessaria":
       case "sala:erro":
         if (mensagem.texto) {
@@ -132,7 +138,9 @@ export function ligarChat(nova: Ligacao): () => void {
   };
 }
 
-/** Saiu da sala: o chat dela some da tela. */
+/**
+ * She left the room: her chat disappears from the screen.
+ */
 export function sairDoChat(): void {
   if (useChat.getState().deFora) ligacao?.canal.enviar({ type: "chat:parar-de-espiar" });
   useChat.getState().entrarNaSala(null);
@@ -140,28 +148,30 @@ export function sairDoChat(): void {
 }
 
 /**
- * Abre uma sala de texto no centro: lê e escreve sem entrar na chamada. O
- * servidor confere acesso/senha e responde `sala-aberta`.
+ * Open a text room in the center: read and write without joining the call. O
+ * server checks access/password and responds `sala-aberta`.
  */
 export function abrirSalaDeTexto(codigo: string, senha?: string): void {
   const sala = useChamada.getState().salas.find((item) => item.code === codigo);
   if (!sala || sala.tipo !== "texto") return;
   if (senha) senhasDeTexto.set(codigo, senha);
   useChamada.getState().fecharPedidoDeSenha();
-  // O histórico só entra se a sala já estiver escolhida do lado do cliente.
+  // The history is only included if the room is already chosen on the client's side.
   useChat.getState().espiarSala(codigo);
   useChat.getState().fechar();
   ligacao?.canal.enviar({ type: "sala:abrir", code: codigo, password: senha });
 }
 
-/** Fecha a sala de texto e devolve o chat para a sala de voz (se houver). */
+/**
+ * Closes the text room and returns the chat to the voice room (if there is one).
+ */
 export function fecharSalaDeTexto(): void {
   const chamada = useChamada.getState();
   if (!chamada.salaDeTexto) return;
   chamada.definirSalaDeTexto(null);
   const voz = chamada.sala?.code ?? null;
-  // Sem sala de voz, o chat volta a não ter sala nenhuma — e a gaveta não
-  // reaparece mostrando o canal que acabou de fechar.
+  // Without a voice room, the chat will no longer have a room at all — and the drawer will not
+  // reappears showing the channel you just closed.
   if (useChat.getState().deFora) ligacao?.canal.enviar({ type: "chat:parar-de-espiar" });
   useChat.getState().entrarNaSala(voz);
   if (voz) pedirHistorico();
@@ -169,17 +179,17 @@ export function fecharSalaDeTexto(): void {
 }
 
 /**
- * Abre o chat de uma sala sem entrar na chamada: lê e escreve, só onde o servidor
- * deixa (salas sem senha). A sala em que a pessoa já está abre o chat normal.
+ * Open a room's chat without joining the call: read and write, only where the server
+ * leaves (rooms without password). The room the person is already in opens the normal chat.
  */
 export function espiarChat(codigo: string): void {
   const chamada = useChamada.getState();
-  // A gaveta toma o lugar da sala de texto, se havia uma aberta: o painel
-  // central e a gaveta mostram chats diferentes, e o central ficaria com o
-  // errado (o título de um e as mensagens do outro).
+  // The drawer takes the place of the text room, if there was one open: the panel
+  // central and the drawer show different chats, and the central one would have the
+  // wrong (the title of one and the messages of the other).
   if (chamada.salaDeTexto) chamada.definirSalaDeTexto(null);
   if (chamada.sala?.code === codigo) {
-    // É a sala em que estou: o chat dela no lugar de qualquer leitura de fora.
+    // It's the room I'm in: her chat instead of any outside reading.
     if (useChat.getState().deFora) deixarDeEspiar();
     useChat.getState().abrir();
     return;
@@ -189,8 +199,8 @@ export function espiarChat(codigo: string): void {
 }
 
 /**
- * Termina a leitura de fora: volta ao chat da sala em que a pessoa está, ou,
- * se não está em nenhuma, fecha a gaveta.
+ * End reading from outside: return to the chat room the person is in, or,
+ * If it's not in any, close the drawer.
  */
 export function deixarDeEspiar(): void {
   ligacao?.canal.enviar({ type: "chat:parar-de-espiar" });
@@ -200,7 +210,9 @@ export function deixarDeEspiar(): void {
   else useChat.getState().fechar();
 }
 
-/** Fechar a gaveta: quem estava só lendo de fora também deixa de ler. */
+/**
+ * Close the drawer: those who were just reading from the outside also stop reading.
+ */
 export function fecharChat(): void {
   if (useChat.getState().deFora) deixarDeEspiar();
   useChat.getState().fechar();
@@ -228,20 +240,24 @@ export function fixar(id: string, fixar: boolean): void {
   ligacao?.canal.enviar({ type: "chat:fixar", id, fixar });
 }
 
-/** Só quem enviou pode pedir a exclusão; o servidor confirma a permissão. */
+/**
+ * Only the person who sent it can request deletion; the server confirms the permission.
+ */
 export function apagar(id: string): void {
   ligacao?.canal.enviar({ type: "chat:apagar", id });
 }
 
-/** A URL que vem do servidor é relativa a ele, não à página. */
+/**
+ * The URL that comes from the server is relative to it, not the page.
+ */
 export function urlDoArquivo(relativa: string): string {
   return `${ligacao?.servidor() ?? ""}${relativa}`;
 }
 
 /**
- * Sobe um arquivo (ou uma gravação de voz) para a sala. O progresso aparece na
- * gaveta como item "enviando"; quando o servidor anuncia a mensagem, ela
- * substitui o pendente pelo id local.
+ * Upload a file (or a voice recording) to the room. Progress appears in
+ * drawer as "sending" item; When the server announces the message, it
+ * replaces the pending with the local id.
  */
 export function enviarArquivo(
   arquivo: Blob,
@@ -277,11 +293,13 @@ export function enviarArquivo(
             | undefined;
           if (erro) motivo = traduzirMensagemDoServidor(erro);
         } catch {
-          /* resposta sem corpo */
+          /*
+ * disembodied response
+ */
         }
         useChat.getState().falhar(idLocal, motivo);
       }
-      // No sucesso, quem tira o pendente é o anúncio da mensagem na sala.
+      // If successful, the person who removes the pendant announces the message in the room.
       resolve();
     };
     pedido.onerror = () => {

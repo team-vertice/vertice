@@ -9,8 +9,10 @@ interface Props {
   aoAbrirVolume: (peerId: string, nome: string, ancora: DOMRect) => void;
 }
 
-/** O <video> é montado uma vez por participante e só troca de fluxo quando ele
- *  muda — recriar o elemento a cada render era o que fazia a imagem piscar. */
+/**
+ * The <video> is mounted once per participant and only changes stream when it
+ *  changes — recreating the element with each render was what made the image flicker.
+ */
 export function VideoRemoto({ peerId, nome, aoAbrirVolume }: Props) {
   const { t } = useTranslation();
   const cartao = useRef<HTMLElement>(null);
@@ -21,14 +23,16 @@ export function VideoRemoto({ peerId, nome, aoAbrirVolume }: Props) {
     const fluxo = fluxoDaTransmissaoDe(peerId) ?? null;
     if (!elemento || elemento.srcObject === fluxo) return;
     elemento.srcObject = fluxo;
-    // play() nem sempre devolve promessa; encapsular evita estourar quando ela
-    // não vem.
+    // play() does not always return promise; encapsulate prevents it from bursting when it
+    // doesn't come.
     void Promise.resolve(elemento.play()).catch(() => {
-      /* autoplay barrado: o clique de liberação resolve */
+      /*
+ * Barred autoplay: release click resolves
+ */
     });
   });
 
-  // Tela cheia de verdade, a do sistema: é o que o usuário espera de um vídeo.
+  // Real full screen, the system screen: this is what the user expects from a video.
   const alternarTelaCheia = async () => {
     try {
       if (document.fullscreenElement) await document.exitFullscreen();
@@ -45,10 +49,12 @@ export function VideoRemoto({ peerId, nome, aoAbrirVolume }: Props) {
       data-media-peer={peerId}
       data-testid={`transmissao-${peerId}`}
     >
-      {/* Sem som, sempre. O fluxo remoto traz as trilhas de áudio junto com a
-          imagem: deixar o <video> tocá-las faria o áudio sair duas vezes, uma
-          aqui e outra pelo grafo de reprodução — e a daqui escaparia do volume
-          por pessoa, do volume geral e da surdez, que só agem no grafo. */}
+      {/*
+ * No sound, always. Remote streaming brings the audio tracks along with the
+ *           image: letting <video> play them would make the audio output twice, once
+ *           here and another through the reproduction graph — and the one here would escape the volume
+ *           per person, general volume and deafness, which only act on the graph.
+ */}
       <video
         ref={video}
         autoPlay

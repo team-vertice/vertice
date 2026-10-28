@@ -2,9 +2,9 @@ import { useEffect, type RefObject } from "react";
 import { conectarMidiaDoChat } from "@/lib/audio/grafo";
 
 /**
- * Mídia do chat (áudio e vídeo) toca no mesmo grafo das vozes da chamada.
- * Assim o player usa a saída escolhida no painel e não fica mudo em outro
- * dispositivo, mesmo que o relógio do elemento esteja avançando.
+ * Chat media (audio and video) plays in the same graph as the call voices.
+ * This way the player uses the output chosen on the panel and is not muted on another
+ * device, even if the element's clock is advancing.
  */
 export function useSaidaEscolhida(elemento: RefObject<HTMLMediaElement | null>): void {
   useEffect(() => {

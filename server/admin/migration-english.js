@@ -1,4 +1,4 @@
-// Traduz o schema do painel administrativo para inglês sem perder dados.
+// Translates the administrative panel schema into English without losing data.
 export const migracaoEnglishSchema = {
   async up(db) {
     await db.schema

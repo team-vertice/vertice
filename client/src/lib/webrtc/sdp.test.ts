@@ -27,9 +27,9 @@ describe("ajuste do SDP de áudio", () => {
   });
 
   it("dá parâmetros idênticos às duas m-lines de áudio", () => {
-    // Elas dividem o payload 111 dentro do mesmo BUNDLE; parâmetros diferentes
-    // são colisão de codec, e o navegador entrega áudio picotado nos dois
-    // canais quando isso acontece.
+    // They divide the payload 111 within the same BUNDLE; different parameters
+    // are codec collision, and the browser delivers choppy audio in both
+    // channels when this happens.
     const secoes = ajustarSdpDoAudio(base, 128_000).split("\r\nm=");
     expect(fmtpDe(secoes[1] ?? "")).toBe(fmtpDe(secoes[2] ?? ""));
     expect(fmtpDe(secoes[1] ?? "")).toContain("maxaveragebitrate=128000");

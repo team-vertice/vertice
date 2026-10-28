@@ -44,8 +44,8 @@ export function ConfiguracaoDeAtalhos() {
   const [gravando, setGravando] = useState<AcaoDeAtalho | null>(null);
   const [problema, setProblema] = useState<string | null>(null);
   const global = Boolean(obterPonte()?.definirAtalhos);
-  // O processo principal devolve o motivo em texto (contrato antigo); os
-  // conhecidos ganham a tradução da interface.
+  // The main process returns the reason in text (old contract); you
+  // acquaintances gain interface translation.
   const motivoTraduzido = (motivo: string) => {
     const chave =
       motivo === "combinação inválida" || motivo === "invalid"
@@ -56,7 +56,7 @@ export function ConfiguracaoDeAtalhos() {
     return chave ? t(chave) : motivo;
   };
 
-  // Gravando: a próxima combinação completa vira o atalho. Esc desiste.
+  // Recording: the next complete combination becomes the shortcut. Esc gives up.
   useEffect(() => {
     if (!gravando) return;
     definirCapturando(true);
@@ -69,14 +69,14 @@ export function ConfiguracaoDeAtalhos() {
         return;
       }
       const atalho = atalhoDoEvento(evento);
-      if (!atalho) return; // só modificadores até agora
+      if (!atalho) return; // only modifiers so far
       const motivo = problemaDoAtalho(atalho);
       if (motivo) return setProblema(motivo);
       definir(gravando, atalho);
       setProblema(null);
       setGravando(null);
     };
-    // Na captura: chega antes de qualquer outro ouvinte (inclusive o Esc do modal).
+    // On capture: arrives before any other listener (including the modal's Esc).
     document.addEventListener("keydown", aoTeclar, true);
     return () => {
       document.removeEventListener("keydown", aoTeclar, true);

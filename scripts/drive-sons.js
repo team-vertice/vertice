@@ -1,4 +1,4 @@
-// Toca cada aviso e mede a saída do app: só "não deu erro" não prova nada.
+// Plays each notification and measures the app output: "no error" alone proves nothing.
 (async () => {
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const esperar = async (c, n = 120) => { for (let i = 0; i < n; i++) { if (c()) return true; await wait(250); } return false; };
@@ -36,9 +36,9 @@
     ([nome, b]) => `${nome}:${b ? Math.round(b.duration * 1000) + "ms" : "falhou"}`,
   );
 
-  // Ficar surdo cala as vozes (o barramento delas), não o app: o aviso da
-  // própria surdez toca, como confirmação. Os avisos de sala (alguém entrou)
-  // calam no runtime, que é quem decide o que toca surdo.
+  // Going deaf mutes the voices (their bus), not the app: the deafness
+  // notification itself plays, as confirmation. Room notifications (someone entered)
+  // are muted in the runtime, which is what decides what plays while deaf.
   await wait(300);
   await acoes.alternarSurdez();
   resultado.confirmacaoDaSurdez = await pico(1200);
@@ -47,7 +47,7 @@
   await acoes.alternarSurdez();
   await wait(1500);
 
-  // Desligado nas configurações, também não.
+  // Turned off in the settings, it does not play either.
   avisos.definirAtivos(false);
   avisos.tocar("entrou");
   resultado.desligado = await pico(1200);

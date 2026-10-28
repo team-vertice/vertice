@@ -1,5 +1,5 @@
-// Estado da tela de permissões de uma sala. Quem fala com o servidor é
-// lib/salas; aqui só se junta o que chega e o alvo selecionado.
+// State of a room's permissions screen. Whoever talks to the server is
+// lib/rooms; here only what arrives and the selected target are combined.
 import { create } from "zustand";
 import {
   PERMISSOES_DE_SALA,
@@ -11,13 +11,21 @@ import {
 import type { MembroDeSala } from "@/types/signaling";
 
 interface EstadoDasPermissoes {
-  /** O que está aberto na tela: uma sala ou um grupo; null = fechada. */
+  /**
+ * What is open on the screen: a room or a group; null = closed.
+ */
   alvo: AlvoDePermissoes | null;
-  /** Sala padrão (Pátio, Estúdio, Varanda): não pode ser apagada. */
+  /**
+ * Standard room (Courtyard, Studio, Balcony): cannot be deleted.
+ */
   permanente: boolean;
-  /** A sala herda as exceções do grupo dela? (grupo: sempre false) */
+  /**
+ * Does the room inherit its group's exceptions? (group: always false)
+ */
   herdaGrupo: boolean;
-  /** Grupo da sala aberta — é o que o interruptor de herança oferece. */
+  /**
+ * Open Room Group — that's what the legacy switch offers.
+ */
   grupo: GrupoDaSala | null;
   carregando: boolean;
   salvando: boolean;
@@ -43,11 +51,15 @@ interface EstadoDasPermissoes {
   definirErro: (erro: string | null) => void;
 }
 
-/** Identidade do que está aberto: sala (código) ou grupo (id + nome). */
+/**
+ * Identity of what is open: room (code) or group (id + name).
+ */
 export interface AlvoDePermissoes {
   tipo: "sala" | "grupo";
   id: string;
-  /** Nome do grupo; a sala é conhecida pelo código. */
+  /**
+ * Group name; the room is known by code.
+ */
   nome?: string;
 }
 
@@ -78,7 +90,7 @@ export const usePermissoesDeSala = create<EstadoDasPermissoes>((set) => ({
   fechar: () => set({ alvo: null, ...VAZIO }),
   aplicar: ({ alvo, permanente, herdaGrupo, grupo, permissoes, catalogo, cargos, membros }) =>
     set((estado) => {
-      // Resposta de outro alvo (tela trocada ou fechada) não sobrescreve nada.
+      // Response from another target (screen switched or closed) does not overwrite anything.
       if (!estado.alvo || estado.alvo.tipo !== alvo.tipo || estado.alvo.id !== alvo.id)
         return estado;
       return {
@@ -98,7 +110,9 @@ export const usePermissoesDeSala = create<EstadoDasPermissoes>((set) => ({
   definirErro: (erro) => set({ erro, carregando: false, salvando: false }),
 }));
 
-/** Exceção crua do alvo: "permitir" | "negar" | undefined (herda). */
+/**
+ * Target raw exception: "allow" | "deny" | undefined (inherits).
+ */
 export const valorDaExcecao = (
   permissoes: PermissoesDaSala,
   alvo: string,

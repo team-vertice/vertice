@@ -13,14 +13,14 @@ export function Topo({ aoAvisar }: Props) {
   const salas = useChamada((estado) => estado.salas);
   const lendoDeFora = useChat((estado) => estado.deFora);
   const codigoLido = useChat((estado) => estado.sala);
-  // Sala de voz cujo chat está aberto na gaveta, sem entrar nela.
+  // Voice room whose chat is open in the drawer, without entering it.
   const espiada =
     !salaDeTexto && lendoDeFora
       ? (salas.find((item) => item.code === codigoLido && item.tipo !== "texto") ?? null)
       : null;
   const texto = Boolean(salaDeTexto);
-  // O cabeçalho fala da sala que está na tela — não da chamada, que pode ser
-  // outra (aí ela aparece como "na voz em …").
+  // The header talks about the room on the screen — not the call, which can be
+  // another (then it appears as "in the voice in …").
   const mostrada = salaDeTexto ?? espiada ?? sala;
   const convite = !texto && !espiada;
 

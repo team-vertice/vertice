@@ -1,4 +1,4 @@
-// Persistência das salas: ida e volta pelo banco sem passar pelo servidor.
+// Room persistence: round trip through the database without going through the server.
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";

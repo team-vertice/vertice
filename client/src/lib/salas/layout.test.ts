@@ -102,7 +102,7 @@ describe("layout das salas", () => {
       salas,
     );
     expect(grupos[0]?.itens.map((item) => item.code)).toEqual(["PATIO", "ESTUDIO"]);
-    // MURAL já está num grupo: não aparece duas vezes.
+    // MURAL is already in a group: it does not appear twice.
     expect(grupos[1]?.itens.map((item) => item.code)).toEqual(["MURAL"]);
     expect(soltas).toEqual([]);
   });
@@ -161,19 +161,19 @@ describe("layout das salas", () => {
     const comTres = criarGrupo(LAYOUT, "Música");
     const [g1, g2, g3] = comTres.grupos;
 
-    // Para o fim (sem referência).
+    // To the end (no reference).
     expect(moverGrupo(comTres, g1!.id).grupos.map((grupo) => grupo.id)).toEqual([
       g2!.id,
       g3!.id,
       g1!.id,
     ]);
-    // Antes de outro grupo.
+    // Before another group.
     expect(moverGrupo(comTres, g3!.id, g1!.id).grupos.map((grupo) => grupo.id)).toEqual([
       g3!.id,
       g1!.id,
       g2!.id,
     ]);
-    // As salas seguem dentro de cada grupo.
+    // The rooms follow within each group.
     const movido = moverGrupo(comTres, g2!.id, g1!.id);
     expect(movido.grupos[0]?.salas).toEqual(comTres.grupos[1]?.salas);
     expect(moverGrupo(comTres, "nao-existe", g1!.id)).toBe(comTres);
@@ -193,7 +193,7 @@ describe("layout das salas", () => {
       g3!.id,
       g2!.id,
     ]);
-    // Já está na ponta: nada muda (e o mesmo objeto volta, sem re-render).
+    // It's already at the tip: nothing changes (and the same object comes back, without re-rendering).
     expect(moverGrupoNaLista(comTres, g1!.id, -1)).toBe(comTres);
     expect(moverGrupoNaLista(comTres, g3!.id, 1)).toBe(comTres);
   });

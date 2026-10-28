@@ -23,10 +23,14 @@ import { BotaoDoGoogle } from "./BotaoDoGoogle";
 import { ConfiguracaoDoServidor } from "./ConfiguracaoDoServidor";
 
 interface Props {
-  /** Reaberto pela engrenagem da barra lateral, já com sessão ativa. */
+  /**
+ * Reopened by the sidebar gear, already with an active session.
+ */
   aberto?: boolean;
   aoFechar?: () => void;
-  /** Abre o gerenciador de cargos (só aparece com permissão). */
+  /**
+ * Open the job manager (only appears with permission).
+ */
   aoAbrirCargos?: () => void;
 }
 
@@ -51,8 +55,8 @@ export function EntradaModal({
   const sessaoExpirada = useChamada((estado) => estado.sessaoExpirada);
 
   const servidor = modo === "servidor";
-  // Conta de verdade (visitante também tem perfil, mas sem `id`): é ela que
-  // ganha o resumo com nick e login na aba Conta.
+  // Real account (guest also has a profile, but without `id`): this is the one
+  // get the summary with nickname and login in the Account tab.
   const contaPropria = autenticado && Boolean(perfil?.id);
   const [aba, setAba] = useState<Aba>(servidor ? "account" : "guest");
   const [lembrado, setLembrado] = useState(() => nomeLembrado());
@@ -65,7 +69,7 @@ export function EntradaModal({
   const [lembrar, setLembrar] = useState(true);
   const [erroLocal, setErroLocal] = useState<string | null>(null);
 
-  // Identidade da conta (aba Conta): nick livre, login com prazo.
+  // Account identity (Account tab): free nickname, login with a deadline.
   const [exibicao, setExibicao] = useState(perfil?.exibicao ?? "");
   const [novoUsuario, setNovoUsuario] = useState(perfil?.usuario ?? "");
   const [senhaDaTroca, setSenhaDaTroca] = useState("");
@@ -86,8 +90,8 @@ export function EntradaModal({
         })
       : t("auth.account.changeCooldown", { count: diasDaTroca });
 
-  // O perfil chega depois do primeiro render e muda de novo depois de uma
-  // troca: os campos seguem o que o servidor confirmou.
+  // The profile arrives after the first render and changes again after a
+  // exchange: the fields follow what the server confirmed.
   useEffect(() => setExibicao(exibicaoAtual), [exibicaoAtual]);
   useEffect(() => setNovoUsuario(perfil?.usuario ?? ""), [perfil?.usuario]);
 
@@ -103,9 +107,9 @@ export function EntradaModal({
     trocarUsuario(limpo, senhaDaTroca);
   };
 
-  // Com sessão ativa o modal só aparece quando pedido, e aí dá para fechar.
+  // With an active session, the modal only appears when requested, and then you can close it.
   if (autenticado && !aberto) return null;
-  // Entrando com o nome/sessão lembrada: nada a perguntar.
+  // Entering the name/session remembered: nothing to ask.
   if (!autenticado && entrandoSozinho) return null;
   const podeFechar = autenticado && Boolean(aoFechar);
 
@@ -136,9 +140,9 @@ export function EntradaModal({
     aoFechar?.();
   };
 
-  // Enter no formulário respeita a aba: na conta ele tenta entrar, não vira
-  // um convidado por acidente. Com sessão ativa só há o resumo, e ali cada
-  // ação tem o seu botão — Enter não deve tentar entrar de novo.
+  // Entering the form respects the tab: he tries to enter the account, does not turn
+  // a guest by accident. With an active session there is only the summary, and there each
+  // action has its button — Enter should not try to enter again.
   const enviar = (evento: FormEvent) => {
     evento.preventDefault();
     if (autenticado && perfil?.id) return;
@@ -162,8 +166,8 @@ export function EntradaModal({
       return;
     }
     setErroLocal(null);
-    // Sempre chama: mesmo que o nome coincida com um visitante, agora é uma
-    // tentativa de conta (e o servidor decide).
+    // Always calls: even if the name matches a guest, it is now a
+    // account attempt (and the server decides).
     entrarComConta(tipo, limpo, senha, lembrar);
     aoFechar?.();
   };
@@ -301,8 +305,10 @@ export function EntradaModal({
                     : perfil.cargos.length
                       ? perfil.cargos.map((cargo) => cargo.nome).join(" · ")
                       : t("auth.account.noRole")}
-                  {/* O login continua visível quando o nick é outro: é por ele
-                      que a pessoa entra. */}
+                  {/*
+ * The login remains visible when the nickname is different: that's why
+ *                       that the person enters.
+ */}
                   {perfil.exibicao && perfil.exibicao !== perfil.usuario && (
                     <> · @{perfil.usuario}</>
                   )}
@@ -461,8 +467,10 @@ export function EntradaModal({
               data-testid="entrada-senha"
               onChange={(evento) => setSenha(evento.target.value)}
             />
-            {/* Sempre, nos dois modos: "Criar conta" confere as duas senhas —
-                no modo local o campo faltava e a conta nunca nascia. */}
+            {/*
+ * Always, in both modes: "Create account" checks both passwords —
+ *                 in local mode the field was missing and the account was never created.
+ */}
             <label htmlFor="passwordConfirm">
               {t("auth.login.confirmPassword")}
             </label>

@@ -1,6 +1,6 @@
-// Dono da sala: cria uma sala com senha pela interface e fica dentro dela —
-// sala criada por usuário some da lista quando esvazia, e o outro cliente
-// precisa encontrá-la.
+// Room Owner: creates a room with a password through the interface and stays inside it —
+// a user-created room disappears from the list when it empties, and the other client
+// needs to find it.
 (async () => {
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const esperar = async (c, n = 80) => { for (let i = 0; i < n; i++) { if (c()) return true; await wait(250); } return false; };
@@ -9,7 +9,7 @@
   ui.clicar("botao-visitante");
   await esperar(() => state.authenticated);
 
-  // cria uma sala com senha pela interface
+  // creates a room with a password through the interface
   ui.clicar("criar-sala");
   await wait(400);
   r.modalDeCriacao = ui.existe("modal-criar-sala");
@@ -23,12 +23,12 @@
   r.entrouNaSalaCriada = state.room?.code === "COFRE";
   r.cadeadoNaLista = ui.existe("cadeado-COFRE");
 
-  // Relata já: quem orquestra derruba este cliente assim que o visitante
-  // terminar, e esperar o fim perderia o relato.
+  // Reports right away: the orchestrator kills this client as soon as the guest
+  // finishes, and waiting for the end would lose the report.
   console.error("DONO " + JSON.stringify(r));
 
-  // E fica na sala: uma sala criada por usuário some da lista quando esvazia,
-  // e o outro cliente precisa encontrá-la.
+  // And stays in the room: a user-created room disappears from the list when it empties,
+  // and the other client needs to find it.
   await wait(120000);
   return r;
 })();

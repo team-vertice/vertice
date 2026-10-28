@@ -77,7 +77,7 @@ describe("permissões da sala", () => {
   it("trocar de alvo muda os controles para aquele cargo", async () => {
     abrirStore({ permissoes: { "@all": { acessar: "negar" } } });
     render(<PermissoesDaSalaModal code="PATIO" aoFechar={() => {}} />);
-    // O alvo com exceção fica marcado.
+    // The excepted target is marked.
     expect(screen.getByTestId("alvo-@all")).toHaveTextContent("•");
     await userEvent.click(screen.getByTestId("alvo-cargo:membro"));
     await userEvent.click(screen.getByTestId("sala-permissao-cargo:membro-conversar-permitir"));
@@ -178,7 +178,7 @@ describe("permissões da sala", () => {
       />,
     );
     expect(salas.abrirPermissoesDoGrupo).toHaveBeenCalledWith("g-voz", "Salas de voz");
-    // A tela do grupo não apaga sala nem oferece herança.
+    // The group screen does not delete the room or offer inheritance.
     expect(screen.queryByTestId("sala-apagar")).toBeNull();
     expect(screen.queryByTestId("sala-herdar-grupo")).toBeNull();
     await userEvent.click(screen.getByTestId("sala-permissao-@all-acessar-negar"));

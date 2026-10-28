@@ -21,14 +21,14 @@ export function CriarSalaModal({ aberto, aoFechar }: Props) {
   const [comSenha, setComSenha] = useState(false);
   const [senha, setSenha] = useState("");
   const [temporaria, setTemporaria] = useState(false);
-  // Convidado e modo local não têm conta para administrar a sala depois: o
-  // servidor a cria temporária de qualquer jeito, então a caixa já vem travada.
+  // Guest and local mode do not have an account to manage the room later: the
+  // server creates it temporarily anyway, so the box is already locked.
   const modo = useChamada((estado) => estado.modo);
   const conta = useChamada((estado) => estado.conta);
   const sempreTemporaria = modo === "local" || !conta;
-  // Sala de texto é canal e não some ao esvaziar: fica até ser apagada. Como
-  // convidado não pode apagar, criar sala de texto exige conta (no modo local
-  // ela vive só enquanto o servidor estiver de pé).
+  // Text room is a channel and does not disappear when emptied: it stays until it is deleted. As
+  // guest cannot delete, creating text room requires account (in local mode
+  // it only lives as long as the server is up).
   const podeTexto = modo === "local" || conta;
   const efetivaTemporaria =
     tipo === "texto" ? false : temporaria || sempreTemporaria;

@@ -4,22 +4,22 @@ import { useChat } from "@/stores/chat";
 import { useTransmissao } from "@/stores/transmissao";
 
 /**
- * O layout do palco é governado por classes no <body>: é assim que a folha de
- * estilo sabe encolher a lista de participantes, esticar o vídeo e esconder o
- * cabeçalho conforme o modo. Quem decide continua sendo o estado; este efeito
- * só traduz.
+ * The stage layout is governed by classes in the <body>: this is how the sheet
+ * style knows how to shrink the list of participants, stretch the video and hide the
+ * header depending on the mode. The state continues to decide; this effect
+ * it just translates.
  */
 export function useClassesDoCorpo(): void {
   const naSala = useChamada((estado) => Boolean(estado.sala));
   const modo = useTransmissao((estado) => estado.modo);
-  // A prévia local conta como vídeo no palco: é ela que aparece quando você
-  // compartilha e mais ninguém está transmitindo.
+  // The local preview counts as on-stage video: it is what appears when you
+  // shares and no one else is transmitting.
   const transmissoes = useTransmissao((estado) => estado.transmissoes.length);
   const compartilhando = useTransmissao((estado) => estado.compartilhando);
   const temTransmissao = transmissoes > 0 || compartilhando;
-  // Destacado, o chat está noutra janela: aqui não há gaveta para empurrar a
-  // sala. Fora de uma chamada também empurra — ler o chat de uma sala mostra a
-  // sala no centro, e a gaveta não pode cobrir o que está sendo lido.
+  // Highlighted, the chat is in another window: here there is no drawer to push the
+  // room. Outside of a call it also pushes — reading a room's chat shows the
+  // room in the center, and the drawer cannot cover what is being read.
   const chatAberto = useChat((estado) => estado.aberto && !estado.destacado);
   const ladoDoChat = useChat((estado) => estado.lado);
 
@@ -31,8 +31,8 @@ export function useClassesDoCorpo(): void {
     document.body.classList.toggle("tem-transmissao", temTransmissao);
   }, [temTransmissao]);
 
-  // A gaveta do chat empurra a sala em vez de cobri-la: os controles da
-  // chamada (microfone, sair) não podem sumir enquanto se conversa por texto.
+  // The chat drawer pushes the room instead of covering it: the chat controls
+  // call (mic, hang out) cannot disappear while chatting via text.
   useEffect(() => {
     document.body.classList.toggle("chat-aberto", chatAberto);
     for (const lado of ["esquerda", "direita", "topo", "baixo"])

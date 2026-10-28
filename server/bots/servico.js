@@ -1,6 +1,6 @@
-// Regras dos bots: criar, configurar, girar token e trocar token por sessão.
-// Não conhece WebSocket nem HTTP — recebe repositório, JWT e um relógio, como o
-// serviço de contas. O gateway (fase 3) fala com este módulo, não com o banco.
+// Bot rules: create, configure, rotate token and exchange token per session.
+// Does not know WebSocket nor HTTP — receives repository, JWT and a clock, like
+// account service. The gateway (phase 3) talks to this module, not the database.
 import {
   CONTRATO,
   GATEWAY_VERSAO,
@@ -30,7 +30,9 @@ export class ErroDeBot extends Error {
   }
 }
 
-/** Balde de fichas por chave: o mesmo padrão do serviço de contas. */
+/**
+ * Token bucket per key: the same standard as the accounts service.
+ */
 function criarBalde({ capacidade = 1, recargaMs = 60_000, agora = Date.now }) {
   const baldes = new Map();
   return function consumir(chave) {
@@ -54,12 +56,12 @@ function criarBalde({ capacidade = 1, recargaMs = 60_000, agora = Date.now }) {
 /**
  * @param {object} deps
  * @param {ReturnType<import("./repositorio.js").criarRepositorio>} deps.repositorio
- * @param {ReturnType<import("../contas/jwt.js").criarJwt>} deps.jwt
- * @param {(usuario: string) => Promise<boolean>} [deps.usuarioDeConta]
- *   quem já usa este nome como login ou nome de exibição (contas)
- * @param {(codigo: string) => ({ code: string, name: string, tipo?: string } | null)} [deps.resolverSala]
+ * @param {ReturnType<import("../accounts/jwt.js").criarJwt>} deps.jwt
+ * @param {(user: string) => Promise<boolean>} [deps.usuarioDeConta]
+ *   who already uses this name as a login or display name (accounts)
+ * @param {(code: string) => ({ code: string, name: string, type?: string } | null)} [deps.resolverSala]
  * @param {() => number} [deps.agora]
- * @param {{info: Function, aviso: Function}} [deps.eventos]
+ * @param {{info: Function, warning: Function}} [deps.eventos]
  * @param {() => string} [deps.ids]
  */
 export function criarServicoDeBots({
@@ -78,19 +80,21 @@ export function criarServicoDeBots({
     agora,
   });
 
-  // Quem precisa saber que as sessões de um bot acabaram (o gateway, para
-  // derrubar a conexão na hora). Sem ouvinte, nada acontece.
+  // Who needs to know that a bot's sessions are over (the gateway, for
+  // drop the connection right away). Without a listener, nothing happens.
   const encerramentos = new Set();
-  // Quem precisa saber que a configuração de um bot mudou (o gateway, para
-  // aplicar nos sockets abertos). Sem ouvinte, a mudança vale na próxima
-  // conexão, como antes.
+  // Who needs to know that a bot's configuration has changed (the gateway, to
+  // apply to open sockets). Without a listener, the change is valid next time
+  // connection, as before.
   const avisosDeConfiguracao = new Set();
   const avisarConfiguracao = (bot) => {
     for (const avisar of avisosDeConfiguracao) {
       try {
         avisar(bot);
       } catch {
-        /* quem avisa não derruba o serviço */
+        /*
+ * whoever warns does not take down the service
+ */
       }
     }
   };
@@ -100,7 +104,9 @@ export function criarServicoDeBots({
       try {
         avisar(botId);
       } catch {
-        /* quem avisa não derruba o serviço */
+        /*
+ * whoever warns does not take down the service
+ */
       }
     }
   };
@@ -121,7 +127,9 @@ export function criarServicoDeBots({
     return usuario;
   }
 
-  /** Configuração já limpa: é o que o painel e a API aceitam. */
+  /**
+ * Already clean configuration: this is what the panel and API accept.
+ */
   function configuracao(bruto, atual = null) {
     const nome = limparNome(bruto?.nome ?? atual?.nome);
     if (!nome) throw new ErroDeBot("Dê um nome ao bot.");
@@ -170,7 +178,7 @@ export function criarServicoDeBots({
       criadoEm: instante,
     });
     eventos.info("bot", `bot criado: ${bot.usuario}`, { bot: bot.id });
-    // O token em claro só existe aqui: quem perdeu, gira de novo.
+    // The clear token only exists here: whoever lost, spins again.
     return { bot: botPublico(bot), token };
   }
 
@@ -195,7 +203,7 @@ export function criarServicoDeBots({
       atualizadoEm: agora(),
     });
     const publico = botPublico(await porId(bot.id));
-    // Canais e intents novos valem para quem já está conectado.
+    // New channels and intents are valid for those who are already connected.
     avisarConfiguracao(publico);
     return publico;
   }
@@ -204,7 +212,7 @@ export function criarServicoDeBots({
     const bot = await porId(id);
     await repositorio.atualizarBot(bot.id, {
       desativadoEm: desativado ? agora() : null,
-      // Desativar derruba as sessões: não adianta continuar conectado.
+      // Deactivating drops the sessions: there is no point in staying connected.
       ...(desativado ? { tv: bot.tv + 1 } : {}),
       atualizadoEm: agora(),
     });
@@ -220,7 +228,7 @@ export function criarServicoDeBots({
     return botPublico(await porId(bot.id));
   }
 
-  /** Token novo, e os antigos caem na hora (`tv` sobe). */
+  /** New token, and the old ones drop immediately (`tv` goes up). */
   async function girarToken(id) {
     const bot = await porId(id);
     const instante = agora();
@@ -264,8 +272,8 @@ export function criarServicoDeBots({
   }
 
   /**
-   * Token em claro → bot, sem abrir sessão. É o que a descoberta
-   * (`GET /api/bots/gateway`) precisa: saber quem é, sem gastar partida.
+   * Clear token → bot, without opening a session. This is what discovery
+   * (`GET /api/bots/gateway`) needs: to know who it is, without using up an attempt.
    */
   async function botDoToken(token) {
     const registro = await repositorio.tokenPorHash(hashDeToken(token));
@@ -279,8 +287,8 @@ export function criarServicoDeBots({
   }
 
   /**
-   * Token em claro → sessão curta. Limita partidas por bot, para um token que
-   * vazou não virar porta de força bruta.
+   * Clear token → short session. Limits starts per bot, so a leaked token
+   * does not become a brute-force entry point.
    */
   async function trocarToken(token, { ip } = {}) {
     const registro = await repositorio.tokenPorHash(hashDeToken(token));
@@ -304,9 +312,9 @@ export function criarServicoDeBots({
   }
 
   /**
-   * Webhook de entrada: o segredo vale como credencial, então é gerado aqui e
-   * mostrado uma vez. Guardar o hash é o que impede que um vazamento do banco
-   * vire acesso de escrita no chat.
+   * Incoming webhook: the secret acts as a credential, so it is generated here and
+   * shown once. Storing the hash is what prevents a database leak
+   * from becoming write access to chat.
    */
   async function criarWebhook(id) {
     const bot = await porId(id);
@@ -319,7 +327,7 @@ export function criarServicoDeBots({
     return {
       bot: botPublico(await porId(bot.id)),
       segredo,
-      // Caminho relativo: quem monta a URL é quem sabe o endereço público.
+      // Relative path: whoever builds the URL knows the public address.
       caminho: `/api/bots/webhook/${segredo}`,
     };
   }
@@ -334,7 +342,7 @@ export function criarServicoDeBots({
     return botPublico(await porId(bot.id));
   }
 
-  /** Segredo → bot. Webhook de bot desativado não vale. */
+  /** Secret → bot. A deactivated bot's webhook is not valid. */
   async function botDoWebhook(segredo) {
     const bot = await repositorio.porWebhook(hashDeToken(segredo));
     if (!bot || bot.desativadoEm)
@@ -342,14 +350,14 @@ export function criarServicoDeBots({
     return bot;
   }
 
-  /** Sessão (JWT) → bot. `tv` diferente é sessão encerrada. */
+  /** Session (JWT) → bot. A different `tv` means the session is over. */
   async function autenticar(sessao) {
     let payload;
     try {
       payload = await jwt.verificarBot(sessao);
     } catch {
-      // Quem chama distingue "troque o token" (4002 no gateway) de "token
-      // recusado" (4001). Por isso o código próprio.
+      // The caller distinguishes "rotate the token" (4002 on the gateway) from "token
+      // refused" (4001). Hence the dedicated code.
       throw new ErroDeBot(
         "Sessão expirada. Troque o token de novo.",
         "sessao-invalida",
@@ -366,16 +374,16 @@ export function criarServicoDeBots({
     return bot;
   }
 
-  /** Descoberta: tudo o que o SDK precisa para operar este bot. */
+  /** Discovery: everything the SDK needs to operate this bot. */
   function descobrir(bot, { origem, iceServers = [], salas = [] } = {}) {
     const nomeDoCanal = (code) =>
       resolverSala(code)?.name ??
       salas.find((sala) => sala.code === code)?.name ??
       code;
 
-    // Com curinga, a descoberta lista os canais que existem **agora** e mantém
-    // o `*` no fim: é ele que vale para as salas criadas depois. Sem isso, o
-    // programa do bot não saberia onde pode falar nem qual prefixo usar.
+    // With a wildcard, discovery lists the channels that exist **now** and keeps
+    // the `*` at the end: it is what applies to rooms created later. Without this, the
+    // bot program would not know where it can speak or which prefix to use.
     const textoDoCuringa = (bot.canaisTexto ?? []).find(
       (canal) => canal.code === CURINGA,
     );
@@ -397,7 +405,7 @@ export function criarServicoDeBots({
           falar: textoDoCuringa.falar,
           prefixo: textoDoCuringa.prefixo ?? null,
         }));
-      // Antes do `*`, para o curinga ficar no fim da lista.
+      // Before `*`, so the wildcard stays at the end of the list.
       const posicao = canaisTexto.findIndex((canal) => canal.code === CURINGA);
       canaisTexto.splice(posicao < 0 ? canaisTexto.length : posicao, 0, ...existentes);
     }
@@ -413,7 +421,7 @@ export function criarServicoDeBots({
         if (canaisVoz.some((canal) => canal.code === sala.code)) continue;
         existentes.push({ code: sala.code, nome: sala.name });
       }
-      // O curinga fica no fim, como no texto.
+      // The wildcard stays at the end, as in text.
       const posicao = canaisVoz.findIndex((canal) => canal.code === CURINGA);
       canaisVoz.splice(posicao < 0 ? canaisVoz.length : posicao, 0, ...existentes);
     }
@@ -455,13 +463,13 @@ export function criarServicoDeBots({
     descobrir,
     perfilDoBot,
 
-    /** Avisa quando a configuração de um bot muda; devolve como cancelar. */
+    /** Notifies when a bot's configuration changes; returns how to cancel. */
     aoMudarConfiguracao(avisar) {
       avisosDeConfiguracao.add(avisar);
       return () => avisosDeConfiguracao.delete(avisar);
     },
 
-    /** Avisa quando as sessões de um bot acabam; devolve como cancelar. */
+    /** Notifies when a bot's sessions end; returns how to cancel. */
     aoEncerrarSessao(avisar) {
       encerramentos.add(avisar);
       return () => encerramentos.delete(avisar);

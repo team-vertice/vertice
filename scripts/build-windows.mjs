@@ -1,6 +1,6 @@
-// Instalador do Windows. Em Linux/macOS o electron-builder precisa do Wine
-// para rodar o compilador NSIS; sem ele a build falha no meio e deixa um .exe
-// truncado, que parece pronto mas não instala nada.
+// Windows installer. On Linux/macOS electron-builder needs Wine
+// to run the NSIS compiler; without it the build fails midway and leaves a
+// truncated .exe that looks ready but installs nothing.
 import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, readFileSync, rmSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -39,7 +39,7 @@ execFileSync(
   },
 );
 
-// Um .exe truncado de uma tentativa anterior confunde mais do que ajuda.
+// A truncated .exe from a previous attempt is more confusing than helpful.
 const { version, build } = JSON.parse(
   readFileSync(join(projectRoot, "package.json"), "utf8"),
 );

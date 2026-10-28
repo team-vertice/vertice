@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-// Um contexto de áudio de mentira: o que interessa aqui é o que é buscado.
+// A fake audio context: what matters here is what is sought.
 const contexto = vi.hoisted(() => ({
   decodeAudioData: vi.fn(async () => ({ duration: 1 })),
   createGain: () => ({ gain: { value: 1 }, connect: () => {} }),

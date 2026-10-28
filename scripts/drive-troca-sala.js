@@ -1,4 +1,4 @@
-// Anfitrião: compartilha no Pátio, espera o outro conectar, troca de sala.
+// Host: shares in the Pátio, waits for the other to connect, changes rooms.
 (async () => {
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const esperar = async (cond, n = 80) => {
@@ -28,7 +28,7 @@
   r.compartilhandoNoPatio = state.screenSharing;
   await wait(9000);
 
-  // troca de sala mantendo o compartilhamento ligado
+  // changes rooms while keeping sharing on
   ui.clicar("sala-ESTUDIO");
   await esperar(() => state.room?.code === "ESTUDIO");
   await wait(6000);

@@ -1,5 +1,5 @@
-// Schemas exclusivos do gateway (o AsyncAPI não compartilha os do OpenAPI
-// porque as referências `#/components/schemas` apontariam para outro documento).
+// Gateway-exclusive schemas (AsyncAPI does not share those of OpenAPI
+// because references `#/components/schemas` would point to another document).
 export const mensagem = {
   type: "object",
   required: ["id", "sala", "autor", "autorBot", "criadaEm"],
@@ -56,7 +56,9 @@ export const comandoAnunciado = {
   },
 };
 
-/** O que um clique dispara e como ele se desenha (chave do texto ou item de ícone). */
+/**
+ * What a click triggers and how it is designed (text key or icon item).
+ */
 export const acaoDeBotao = {
   type: "object",
   required: ["action"],
@@ -72,11 +74,11 @@ export const acaoDeBotao = {
 };
 
 /**
- * Um botão do card do bot, em dois formatos:
+ * A bot card button, in two formats:
  *
- * - ícone: `{ action, Icone, … }` — clique dispara a ação direto;
- * - texto: `{ texto: "… [chave] …", actions: { chave: <AcaoDeBotao> } }` — o card
- *   mostra o texto e o popup o repete com cada `[chave]` substituído pelo botão.
+ * - icon: `{ action, Icone, … }` — click triggers the action directly;
+ * - text: `{ texto: "… [chave] …", actions: { chave: <AcaoDeBotao> } }` — the card
+ *   shows the text and the popup repeats it with each `[chave]` replaced by the button.
  */
 export const botaoDeBot = {
   oneOf: [

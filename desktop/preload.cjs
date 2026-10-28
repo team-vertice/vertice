@@ -1,5 +1,5 @@
-// Ponte entre o renderer e o processo principal. CommonJS de propósito: com
-// `sandbox: true` o preload não pode ser ESM.
+// Bridge between the renderer and the main process. CommonJS on purpose: with
+// `sandbox: true` the preload cannot be ESM.
 const { contextBridge, ipcRenderer } = require("electron");
 
 contextBridge.exposeInMainWorld("vertice", {
@@ -15,24 +15,24 @@ contextBridge.exposeInMainWorld("vertice", {
     return () => ipcRenderer.removeListener("vertice:process-loopback-frame", repassar);
   },
   servidor: () => ipcRenderer.invoke("vertice:servidor"),
-  // Grava o endereço e reinicia o app para valer já.
+  // Saves the address and restarts the app to take effect immediately.
   definirServidor: (endereco) =>
     ipcRenderer.invoke("vertice:definir-servidor", endereco),
-  // Atalhos globais: valem com o app em segundo plano.
+  // Global shortcuts: active while the app is in the background.
   definirAtalhos: (mapa) => ipcRenderer.invoke("vertice:atalhos", mapa),
   aoAtalho: (ouvinte) => {
     const repassar = (_evento, acao) => ouvinte(acao);
     ipcRenderer.on("vertice:atalho", repassar);
     return () => ipcRenderer.removeListener("vertice:atalho", repassar);
   },
-  // Notificação estilo Steam, e o clique nela (abre a sala).
+  // Steam-style notification, and clicking it (opens the room).
   notificar: (aviso) => ipcRenderer.invoke("vertice:notificar", aviso),
   aoClicarNaNotificacao: (ouvinte) => {
     const repassar = (_evento, codigo) => ouvinte(codigo);
     ipcRenderer.on("vertice:abrir-sala", repassar);
     return () => ipcRenderer.removeListener("vertice:abrir-sala", repassar);
   },
-  // Barra de título própria: só onde a janela é sem moldura (fora do macOS).
+  // Custom title bar: only where the window is frameless (outside macOS).
   ...(process.platform === "darwin"
     ? {}
     : {

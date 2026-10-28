@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-// Só o bastante de Web Audio para saber o que chega ao destino.
+// Just enough Web Audio to know what arrives at the destination.
 class NoFalso {
   ligacoes: unknown[] = [];
   connect(destino: unknown) {
@@ -31,7 +31,9 @@ class ContextoFalso {
     return no;
   }
   sinkId = "";
-  /** Dispositivos que "existem": os outros falham como no Chromium. */
+  /**
+ * Devices that "exist": the others fail like in Chromium.
+ */
   static saidasExistentes = new Set(["", "fone"]);
   setSinkId(id: string) {
     if (!ContextoFalso.saidasExistentes.has(id))
@@ -57,8 +59,8 @@ describe("grafo de reprodução", () => {
 
     const contexto = grafo.obterContexto() as unknown as ContextoFalso;
 
-    // Com zeros exatos por 30 s o Chromium troca a saída real por uma movida
-    // a timer, e tudo que este contexto manda para o WebRTC passa a picotar.
+    // With exact zeros for 30 s, Chromium swaps the real output for a moved one
+    // the timer, and everything that this context sends to WebRTC starts to shred.
     const piso = contexto.constantes.find((no) =>
       no.ligacoes.includes(contexto.destination),
     );
@@ -98,7 +100,7 @@ describe("grafo de reprodução", () => {
     const grafo = await import("./grafo");
     grafo.obterContexto();
     grafo.definirVolumeGeral(0.8, true);
-    // Os avisos tocam no master: é por isso que o som de ficar surdo se ouve.
+    // Warnings play on the master: that's why the sound of going deafened is heard.
     expect(grafo.obterMaster()?.gain.value).toBe(0.8);
     expect(grafo.obterVozes()?.gain.value).toBe(0);
     grafo.definirVolumeGeral(0.8, false);

@@ -160,7 +160,7 @@ describe("contrato dos bots na porta do painel", () => {
     assert.match(docs.headers.get("content-type"), /text\/html/);
     const html = await docs.text();
     assert.match(html, /contrato dos bots/);
-    // Autossuficiente: nada de script ou estilo de fora (o painel também não).
+    // Self-sufficient: no scripting or outside styling (neither does the panel).
     assert.equal(/https?:\/\/[^"']+\.(js|css)/.test(html), false);
 
     const openapi = await pedir("/api/bots/openapi.json");
@@ -169,7 +169,7 @@ describe("contrato dos bots na porta do painel", () => {
     assert.equal(spec.openapi, "3.1.0");
     assert.equal(spec.info.version, "2026-10");
     assert.ok(spec.paths["/api/bots/channels/{code}/messages"]);
-    // A documentação não é rota da API do bot: não aparece no contrato.
+    // The documentation is not the bot's API route: it does not appear in the contract.
     assert.equal(spec.paths["/api/bots/docs"], undefined);
 
     const asyncapi = await pedir("/api/bots/asyncapi.json");

@@ -83,7 +83,7 @@ describe("aviso para baixar o app", () => {
     vi.stubGlobal("fetch", vi.fn(async () => { throw new Error("fora do ar"); }));
     await montar();
     expect(screen.queryByTestId("aviso-do-app")).toBeNull();
-    // Nenhuma dessas vezes contou como "a pessoa já viu".
+    // None of those times counted as "the person has seen it."
     expect(sessionStorage.length).toBe(0);
   });
 

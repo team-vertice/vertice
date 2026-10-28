@@ -1,24 +1,30 @@
-// Comandos de bot no compositor: descobrir o trecho `!cmd` em digitação,
-// filtrar o que os bots do canal anunciam e trocar pelo comando escolhido.
-// Funções puras — o componente só desenha, e o teste não precisa de DOM.
+// Bot commands in composer: discover the `!cmd` part in typing,
+// filter what the channel bots announce and exchange it for the chosen command.
+// Pure functions — the component only draws, and the test does not need DOM.
 import type { BotComComandos } from "@/types/signaling";
 
 export interface ComandoEmCurso {
-  /** Onde o prefixo começa, no texto. */
+  /**
+ * Where the prefix begins, in the text.
+ */
   inicio: number;
-  /** O que já foi digitado depois do prefixo (vazio logo depois dele). */
+  /**
+ * What has already been typed after the prefix (empty right after it).
+ */
   termo: string;
-  /** O prefixo que abriu o comando (`!`). */
+  /**
+ * The prefix that opened the command (`!`).
+ */
   prefixo: string;
 }
 
-// Nome de comando é curto: além disso não é comando, é texto.
+// Command name is short: besides, it's not a command, it's text.
 const TERMO_MAXIMO = 24;
 
 /**
- * O comando em digitação, ou `null`. Só vale **no começo da mensagem** — é lá
- * que o bot lê o comando — e só com um dos prefixos do canal. Um `!` no meio de
- * "oi! tudo bem" não abre nada.
+ * The command in typing, or `null`. It only applies **at the beginning of the message** — that's there
+ * that the bot reads the command — and only with one of the channel prefixes. A `!` in the middle of
+ * "hi! how are you" doesn't open anything.
  */
 export function comandoEmCurso(
   texto: string,
@@ -28,8 +34,8 @@ export function comandoEmCurso(
   const ate = Math.max(0, Math.min(caret, texto.length));
   const antes = texto.slice(0, ate);
   const primeiro = antes.search(/\s/);
-  if (primeiro >= 0) return null; // já passou do primeiro token
-  // O prefixo mais longo primeiro: se o canal usa `!!`, não é `!` + `!cmd`.
+  if (primeiro >= 0) return null; // already past the first token
+  // Longest prefix first: if the channel uses `!!`, it is not `!` + `!cmd`.
   const ordenados = [...prefixos].filter(Boolean).sort((a, b) => b.length - a.length);
   for (const prefixo of ordenados) {
     if (!antes.startsWith(prefixo)) continue;
@@ -47,19 +53,25 @@ const semAcento = (valor: string) =>
     .toLowerCase();
 
 export interface ComandoSugerido {
-  /** Chave única na lista (`bot:comando`). */
+  /**
+ * Unique key in the list (`bot:comando`).
+ */
   chave: string;
-  /** O prefixo do canal do bot — é o que entra antes do nome. */
+  /**
+ * The bot channel prefix — this is what goes before the name.
+ */
   prefixo: string;
   nome: string;
   descricao?: string;
-  /** Bot que atende; aparece ao lado na lista. */
+  /**
+ * Bot that answers; appears next to the list.
+ */
   bot: string;
 }
 
 /**
- * O que casa com o termo, na ordem em que os bots vieram. Um termo vazio mostra
- * tudo: é o `!` sozinho, quando ainda não se sabe o que pedir.
+ * Which matches the term, in the order in which the bots came. An empty term shows
+ * everything: it's `!` alone, when you still don't know what to ask for.
  */
 export function filtrarComandos(
   bots: BotComComandos[],
@@ -88,8 +100,8 @@ export function filtrarComandos(
 }
 
 /**
- * Troca o que foi digitado pelo comando escolhido. O espaço no fim já deixa o
- * cursor pronto para os argumentos — e não duplica o que já estava lá.
+ * Swap what was typed with the chosen command. The space at the end already leaves the
+ * cursor ready for arguments — and doesn't duplicate what was already there.
  */
 export function aplicarComando(
   texto: string,

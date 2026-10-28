@@ -1,8 +1,8 @@
-// Markdown do chat: um subconjunto, interpretado em árvore — nunca HTML. Quem
-// desenha é o componente, com elementos do React; nada do texto vira marcação.
+// Chat Markdown: a subset, interpreted as a tree — never HTML. Who
+// draw is the component, with React elements; none of the text becomes marking.
 //
-// Suportado: ```bloco de código``` (com linguagem), `código`, **negrito**,
-// *itálico* / _itálico_, ~~riscado~~, > citação, e links.
+// Supported: ```bloco de código``` (com linguagem), `code`, **bold**,
+// *italics* / _italics_, ~~crossed out~~, > citation, and links.
 import { partesDoTexto } from "./links";
 
 export type Trecho =
@@ -15,7 +15,7 @@ export type Bloco =
   | { tipo: "codigo"; linguagem: string | null; codigo: string }
   | { tipo: "paragrafo" | "citacao"; conteudo: Trecho[] };
 
-// ```linguagem\n…``` ou ```…``` na mesma linha. A linguagem só vale colada às crases.
+// ```linguagem\n…``` ou ```…``` on the same line. Language is only valid when glued to crases.
 const CERCA = /```(?:([\w+#.-]+)\n)?([\s\S]*?)```/g;
 
 export const blocoDeCodigoAberto = (texto: string): boolean =>
@@ -25,7 +25,7 @@ const ENFASES: { tipo: "negrito" | "italico" | "riscado"; padrao: RegExp }[] = [
   { tipo: "negrito", padrao: /\*\*(?=\S)([\s\S]+?)\*\*/ },
   { tipo: "riscado", padrao: /~~(?=\S)([\s\S]+?)~~/ },
   { tipo: "italico", padrao: /\*(?=[^\s*])([^*]+?)\*/ },
-  // Sublinhado só fora de palavra: nome_de_variavel não é itálico.
+  // Underlined only outside words: nome_de_variavel is not italicized.
   { tipo: "italico", padrao: /(?<![\p{L}\p{N}])_(?=\S)([^_]+?)_(?![\p{L}\p{N}])/u },
 ];
 
@@ -44,7 +44,9 @@ function enfases(texto: string): Trecho[] {
   ];
 }
 
-/** Trechos de uma linha: `código` primeiro (nada dentro dele é interpretado). */
+/**
+ * One-line excerpts: `código` first (nothing inside is interpreted).
+ */
 function trechos(texto: string): Trecho[] {
   const saida: Trecho[] = [];
   let ultimo = 0;
@@ -58,7 +60,9 @@ function trechos(texto: string): Trecho[] {
   return saida;
 }
 
-/** Texto fora de código: linhas com "> " viram citação, o resto parágrafo. */
+/**
+ * Text outside the code: lines with "> " become quotations, the rest paragraphs.
+ */
 function prosa(texto: string): Bloco[] {
   const blocos: Bloco[] = [];
   type Acumulado = { tipo: "paragrafo" | "citacao"; linhas: string[] };
@@ -74,7 +78,7 @@ function prosa(texto: string): Bloco[] {
     atual.linhas.push(conteudo);
   }
   if (atual) blocos.push({ tipo: atual.tipo, conteudo: trechos(atual.linhas.join("\n")) });
-  // Linha em branco solta entre blocos não vira parágrafo vazio.
+  // Loose blank lines between blocks do not become empty paragraphs.
   return blocos.filter(
     (b) => b.tipo !== "paragrafo" || b.conteudo.some((t) => t.tipo !== "texto" || t.valor.trim()),
   );
@@ -98,7 +102,9 @@ export function interpretar(texto: string): Bloco[] {
   return blocos;
 }
 
-/** Links do texto que não estão em código — os que podem virar embed. */
+/**
+ * Text links that are not in code — those that can become embed.
+ */
 export function linksForaDoCodigo(blocos: Bloco[]): string[] {
   const links: string[] = [];
   const visitar = (lista: Trecho[]) => {

@@ -1,9 +1,9 @@
-// O símbolo do app (o .brand-mark do CSS) desenhado em pixels: serve à bandeja
-// (sem fundo) e ao ícone da janela e dos pacotes (com fundo). Desenhar aqui
-// evita depender de editor de imagem — `pnpm icones` regera build/icon.png.
+// The app symbol (the CSS .brand-mark) drawn in pixels: used by the tray
+// (without background) and by the window and package icon (with background). Drawing here
+// avoids depending on an image editor — `pnpm icones` regenerates build/icon.png.
 //
-// Numa caixa de 27 unidades: anel de 2 de espessura e três barras de 3 de
-// largura, 2 de vão, com 10, 15 e 7 de altura, tudo girado 12° para a esquerda.
+// In a 27-unit box: a 2-thick ring and three bars 3
+// wide, 2 apart, with heights 10, 15 and 7, all rotated 12° to the left.
 const CAIXA = 27;
 const CENTRO = CAIXA / 2;
 const ANEL = { externo: 13.5, interno: 11.5 };
@@ -15,12 +15,12 @@ const BARRAS = [
 const LARGURA_DA_BARRA = 3;
 const GIRO = (12 * Math.PI) / 180;
 const LIMAO = { r: 0xc7, g: 0xf2, b: 0x77 };
-// A cor de fundo do app: o símbolo sozinho some em menus claros.
+// The app background color: the symbol alone disappears in light menus.
 const FUNDO = { r: 0x10, g: 0x13, b: 0x12 };
-// Com fundo, o símbolo ocupa esta fração do quadrado; o canto arredonda tanto.
+// With a background, the symbol takes up this fraction of the square; the corner rounds by as much.
 const SIMBOLO_NO_FUNDO = 0.72;
 const RAIO_DO_CANTO = 0.22;
-// Amostras por eixo dentro de cada pixel: borda suave sem biblioteca gráfica.
+// Samples per axis inside each pixel: smooth edges without a graphics library.
 const AMOSTRAS = 4;
 
 function dentroDaBarra(x, y) {
@@ -28,7 +28,7 @@ function dentroDaBarra(x, y) {
   for (const barra of BARRAS) {
     const cx = barra.x + raio;
     if (Math.abs(x - cx) > raio) continue;
-    // Pílula: retângulo com as pontas arredondadas.
+    // Pill: rectangle with rounded ends.
     const topo = CENTRO - barra.altura / 2 + raio;
     const base = CENTRO + barra.altura / 2 - raio;
     const dy = y < topo ? topo - y : y > base ? y - base : 0;
@@ -37,19 +37,19 @@ function dentroDaBarra(x, y) {
   return false;
 }
 
-/** (x, y) em unidades da caixa de 27. */
+/** (x, y) in units of the 27 box. */
 function dentroDoSimbolo(x, y) {
   const dx = x - CENTRO;
   const dy = y - CENTRO;
   const distancia = Math.hypot(dx, dy);
   if (distancia >= ANEL.interno && distancia <= ANEL.externo) return true;
-  // Desfaz o giro do CSS para testar no desenho original.
+  // Undo the CSS rotation to test against the original drawing.
   const gx = CENTRO + dx * Math.cos(GIRO) - dy * Math.sin(GIRO);
   const gy = CENTRO + dx * Math.sin(GIRO) + dy * Math.cos(GIRO);
   return dentroDaBarra(gx, gy);
 }
 
-/** (x, y) de 0 a 1 no quadrado inteiro. */
+/** (x, y) from 0 to 1 across the whole square. */
 function dentroDoQuadrado(x, y) {
   const r = RAIO_DO_CANTO;
   const cx = Math.min(Math.max(x, r), 1 - r);
@@ -58,12 +58,12 @@ function dentroDoQuadrado(x, y) {
 }
 
 /**
- * Bitmap BGRA de lado `tamanho`, alfa pré-multiplicado (como o Chromium e o
- * nativeImage esperam). `fundo` põe o quadrado escuro atrás do símbolo.
+ * BGRA bitmap of side `tamanho`, premultiplied alpha (as Chromium and
+ * nativeImage expect). `fundo` puts the dark square behind the symbol.
  */
 export function desenharIcone(tamanho, { fundo = false } = {}) {
   const bitmap = Buffer.alloc(tamanho * tamanho * 4);
-  // Com fundo, o símbolo encolhe e centraliza dentro do quadrado.
+  // With a background, the symbol shrinks and centers inside the square.
   const lado = fundo ? SIMBOLO_NO_FUNDO : 1;
   const margem = (1 - lado) / 2;
   for (let py = 0; py < tamanho; py++) {
@@ -80,7 +80,7 @@ export function desenharIcone(tamanho, { fundo = false } = {}) {
       const total = AMOSTRAS ** 2;
       const aSimbolo = simbolo / total;
       const aFundo = fundo ? quadrado / total : 0;
-      // Símbolo por cima do fundo (operação "over", já pré-multiplicada).
+      // Symbol over the background ("over" operation, already premultiplied).
       const alfa = aSimbolo + aFundo * (1 - aSimbolo);
       const canal = (c) => Math.round(LIMAO[c] * aSimbolo + FUNDO[c] * aFundo * (1 - aSimbolo));
       const i = (py * tamanho + px) * 4;

@@ -10,14 +10,20 @@ interface Props {
   rodape?: ReactNode;
   testId?: string;
   className?: string;
-  /** Rótulo curto acima do título (o código da sala, por exemplo). */
+  /**
+ * Short label above the title (the room code, for example).
+ */
   eyebrow?: string;
-  /** Uma linha de contexto logo abaixo do título. */
+  /**
+ * A line of context just below the title.
+ */
   descricao?: string;
 }
 
-/** Diálogo com foco preso e Esc para fechar — o mesmo comportamento das
- *  janelas nativas que o usuário espera. */
+/**
+ * Dialog with focus stuck and Esc to close — the same behavior as
+ *  native windows that the user expects.
+ */
 export function Modal({
   titulo,
   aberto,

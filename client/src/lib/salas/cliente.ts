@@ -1,5 +1,5 @@
-// Permissões por sala do lado do cliente: fala o protocolo `sala:*` pelo canal
-// que já existe e junta o que chega na store. Depende só da interface do canal.
+// Permissions per room on the client side: protocol `sala:*` speaks over the channel
+// that already exists and combines what arrives at the store. It just depends on the channel interface.
 import { traduzirMensagemDoServidor } from "@/lib/mensagensDoServidor";
 import { usePermissoesDeSala } from "@/stores/permissoesDeSala";
 import type { PermissaoDeSala, ValorDePermissao } from "@/types/cargos";
@@ -44,7 +44,7 @@ export function ligarPermissoesDeSala({ canal }: { canal: CanalDasSalas }): () =
         );
         return;
       case "sala-apagada": {
-        // A sala apagada não tem mais permissões para mostrar.
+        // The deleted room no longer has permissions to show.
         const aberto = permissoes().alvo;
         if (aberto?.tipo === "sala" && aberto.id === mensagem.code) permissoes().fechar();
         return;
@@ -57,15 +57,17 @@ export function ligarPermissoesDeSala({ canal }: { canal: CanalDasSalas }): () =
   };
 }
 
-/** Abre a tela de uma sala e pede o mapa de exceções ao servidor. */
+/**
+ * Open a room screen and ask the server for the exception map.
+ */
 export function abrirPermissoesDaSala(code: string): void {
   usePermissoesDeSala.getState().abrir({ tipo: "sala", id: code });
   ligacao?.enviar({ type: "sala:permissoes", code });
 }
 
 /**
- * Abre a tela das exceções de um grupo — as que as salas dele podem herdar.
- * Só Dono/Administrador chega aqui (o servidor confere de novo).
+ * Opens a group's exceptions screen — those that its rooms can inherit.
+ * Only Owner/Administrator gets here (the server checks again).
  */
 export function abrirPermissoesDoGrupo(grupoId: string, nome: string): void {
   usePermissoesDeSala.getState().abrir({ tipo: "grupo", id: grupoId, nome });
@@ -76,7 +78,9 @@ export function fecharPermissoesDaSala(): void {
   usePermissoesDeSala.getState().fechar();
 }
 
-/** `valor: null` volta a herdar. O servidor responde com o mapa já atualizado. */
+/**
+ * `valor: null` inherits again. The server responds with the map already updated.
+ */
 export function definirPermissaoDaSala(
   code: string,
   alvo: string,
@@ -89,7 +93,9 @@ export function definirPermissaoDaSala(
   ligacao?.enviar({ type: "sala:permissao", code, alvo, chave, valor });
 }
 
-/** Mesma coisa no grupo: vale para todas as salas que herdam dele. */
+/**
+ * Same thing in the group: it applies to all rooms that inherit from it.
+ */
 export function definirPermissaoDoGrupo(
   grupoId: string,
   alvo: string,
@@ -103,9 +109,9 @@ export function definirPermissaoDoGrupo(
 }
 
 /**
- * Liga/desliga a herança do grupo nesta sala. É uma opção à parte da sala e
- * pode ser revertida a qualquer momento — desligar volta a valer só o que está
- * na própria sala.
+ * Turns group inheritance on/off in this room. It is an option separate from the room and
+ * can be reversed at any time — turning off only the value that is
+ * in the room itself.
  */
 export function definirHerancaDaSala(code: string, herdar: boolean): void {
   const estado = usePermissoesDeSala.getState();
@@ -114,7 +120,9 @@ export function definirHerancaDaSala(code: string, herdar: boolean): void {
   ligacao?.enviar({ type: "sala:herdar", code, herdar });
 }
 
-/** Apaga a sala de vez. Quem está dentro recebe `sala-apagada` do servidor. */
+/**
+ * Erase the room once and for all. Whoever is inside receives `sala-apagada` from the server.
+ */
 export function apagarSala(code: string): void {
   ligacao?.enviar({ type: "sala:apagar", code });
 }

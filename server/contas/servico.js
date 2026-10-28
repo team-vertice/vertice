@@ -1,6 +1,6 @@
-// Regras de conta, sessão, convidado e cargos. Não conhece WebSocket nem HTTP:
-// recebe repositório, JWT, hash de senha e um relógio. O adaptador de transporte
-// (index.js) é quem converte isto em mensagens.
+// Account, session, guest and roles rules. Does not know WebSocket or HTTP:
+// receives repository, JWT, password hash, and a clock. The transport adapter
+// (index.js) is what converts this into messages.
 import { randomBytes, randomUUID, createHash } from "node:crypto";
 import {
   CARGO_MEMBRO,
@@ -38,7 +38,9 @@ export class ErroDeConta extends Error {
 const resumo = (texto) =>
   createHash("sha256").update(String(texto)).digest("hex");
 
-/** Balde de fichas por chave: segura tentativas repetidas sem travar NAT. */
+/**
+ * Token bucket per key: holds repeated attempts without crashing NAT.
+ */
 function criarBalde({ capacidade = 8, recargaMs = 60_000, agora = Date.now }) {
   const baldes = new Map();
   return function consumir(chave) {
@@ -104,9 +106,9 @@ export function criarServicoDeContas({
   }
 
   /**
-   * Quanto falta para poder trocar o nome de usuário. Vai junto do perfil para
-   * a tela da conta não precisar adivinhar o prazo — o servidor é quem sabe.
-   */
+ * How long will it take to change your username. Go to the profile to
+ * the account screen doesn't need to guess the deadline — the server is the one who knows.
+ */
   function trocaDeUsuario(conta) {
     const proximaEm = proximaTrocaDeUsuario(conta, {
       dias: config.trocaDeUsuarioDias,
@@ -119,7 +121,9 @@ export function criarServicoDeContas({
     };
   }
 
-  /** Perfil é o que o cliente vê e o que o servidor usa para autorizar. */
+  /**
+ * Profile is what the client sees and what the server uses to authorize.
+ */
   async function montarPerfil(conta) {
     if (!conta) return null;
     const cargos = (await repositorio.cargosDaConta(conta.id))
@@ -133,14 +137,14 @@ export function criarServicoDeContas({
     return {
       id: conta.id,
       usuario: conta.usuario,
-      // `usuario` é o login; `exibicao` é o nome que os outros veem.
+      // `usuario` is the login; `exibicao` is the name that others see.
       exibicao: exibicaoDe(conta),
       email: conta.email ?? null,
-      // Nulo = herda o idioma padrão da instância.
+      // Null = inherits the instance's default language.
       idioma: normalizarIdioma(conta.idioma) ?? null,
       dono: Boolean(conta.dono_em),
       convidado: false,
-      // Conta só-Google não tem senha: a tela esconde o campo ao trocar o login.
+      // Google-only account does not have a password: the screen hides the field when changing the login.
       comSenha: Boolean(conta.hash),
       cargos,
       permissoes,
@@ -186,7 +190,7 @@ export function criarServicoDeContas({
     return Boolean(perfil && (perfil.dono || pode(perfil.permissoes, chave)));
   }
 
-  // ---- sessões -----------------------------------------------------------
+  // ---- sessions -----------------------------------------------------------
   async function abrirSessao(conta, perfil, { papel, ip, agente }) {
     const instante = agora();
     const sid = randomUUID();
@@ -242,8 +246,8 @@ export function criarServicoDeContas({
     if (config.donoInicial && config.donoInicial !== conta.usuario) return conta;
     const em = agora();
     await repositorio.definirDono(conta.id, em);
-    // Duas primeiras contas registradas ao mesmo tempo: quem ficar primeiro na
-    // ordem de `dono_em` é o Dono; a outra perde a marca.
+    // First two accounts registered at the same time: whoever is first on the
+    // order of `dono_em` is the Owner; the other misses the mark.
     const escolhido = await repositorio.dono();
     if (escolhido?.id !== conta.id) {
       await repositorio.definirDono(conta.id, null);
@@ -258,7 +262,7 @@ export function criarServicoDeContas({
     return conta;
   }
 
-  // ---- entrada -----------------------------------------------------------
+  // ---- Prohibited -----------------------------------------------------------
   async function registrar({ usuario: usuarioBruto, senha: senhaBruta, ip }) {
     limitar(ip, usuarioBruto);
     const usuario = validarUsuario(usuarioBruto);
@@ -290,7 +294,7 @@ export function criarServicoDeContas({
     const usuario = String(usuarioBruto ?? "").trim().toLowerCase();
     limitar(ip, usuario);
     const conta = await repositorio.porUsuario(usuario);
-    // Mesmo sem conta, o custo do scrypt é pago: o tempo não denuncia o nome.
+    // Even without an account, the cost of scrypt is paid: time does not betray the name.
     if (!conta?.hash || !conta?.sal || conta.desativada_em) {
       await senha.gastarTempoDeVerificacao();
       throw new ErroDeConta("Nome ou senha incorretos.", "credencial");
@@ -307,7 +311,7 @@ export function criarServicoDeContas({
 
 
   function criarDesafio(ip, nonceSugerido, socketId) {
-    // O desafio só é limitado por IP: pedir nonce não é tentativa de login.
+    // The challenge is only limited by IP: asking for a nonce is not a login attempt.
     if (!permitirPorIp(ip ?? "?"))
       throw new ErroDeConta(
         "Muitas tentativas. Espere um minuto e tente de novo.",
@@ -318,14 +322,14 @@ export function criarServicoDeContas({
       for (const [chave, dados] of desafios)
         if (dados.expira <= instante) desafios.delete(chave);
     }
-    // O cliente pode mandar o nonce que vai usar no GIS; assim não há uma
-    // requisição de ida e volta só para combiná-lo. Formato inválido cai no
-    // nonce sorteado pelo servidor.
+    // The client can send the nonce they will use in GIS; so there is no
+    // round trip request just to match it. Invalid format falls into
+    // nonce drawn by the server.
     const sugerido = String(nonceSugerido ?? "");
     const nonce = /^[A-Za-z0-9_-]{16,128}$/.test(sugerido)
       ? sugerido
       : randomBytes(18).toString("base64url");
-    // Fica preso ao socket que pediu: um nonce não serve para outro cliente.
+    // It is stuck with the socket you requested: a nonce is no use for another client.
     desafios.set(nonce, {
       expira: instante + VALIDADE_DO_DESAFIO_MS,
       socketId: socketId ?? null,
@@ -382,8 +386,8 @@ export function criarServicoDeContas({
       : null;
 
     if (!conta) {
-      // Sem vínculo automático por e-mail: uma conta de senha com o mesmo
-      // e-mail não é sequestrada por quem controla a conta Google.
+      // No automatic email link: one password account with the same
+      // Email is not hijacked by whoever controls the Google account.
       let usuario = usuarioDoGoogle(dados.email, dados.nome);
       let tentativa = 2;
       while (await repositorio.porUsuario(usuario)) {
@@ -424,7 +428,7 @@ export function criarServicoDeContas({
     return abrirSessao(conta, perfil, { papel: "conta", ip });
   }
 
-  // ---- renovação e retomada ---------------------------------------------
+  // ---- renewal and resumption ------------------------------------------------
   async function renovar({ refresh, ip }) {
     if (!refresh)
       throw new ErroDeConta("Sessão expirada. Entre de novo.", "credencial");
@@ -432,7 +436,7 @@ export function criarServicoDeContas({
     const sessao = await repositorio.sessaoPorRefresh(hash);
 
     if (!sessao) {
-      // Refresh que já foi rotacionado voltando: sinal de token copiado.
+      // Refresh that has already been rotated returning: copied token signal.
       const usada = await repositorio.sessaoPorAnterior(hash);
       if (usada?.conta_id) {
         await repositorio.revogarSessao(usada.sid, agora());
@@ -575,8 +579,8 @@ export function criarServicoDeContas({
         "Esse nome pertence a uma conta. Escolha outro.",
         "credencial",
       );
-    // O nick de uma conta também reserva o nome: `@nome` não pode apontar para
-    // um visitante que só passou por aqui.
+    // An account's nickname also reserves the name: `@nome` cannot point to
+    // a guest who only stopped by.
     if (await repositorio.porExibicao(chaveDeExibicao(nome)))
       throw new ErroDeConta(
         "Esse nome é o de exibição de uma conta. Escolha outro.",
@@ -600,10 +604,10 @@ export function criarServicoDeContas({
   // ---- identidade: nick e troca de login ---------------------------------
 
   /**
-   * Define o nome de exibição. Não tem prazo — o prazo é do login. O que ele
-   * não pode é repetir outro nome (nem outro login): `@nome` no chat precisa
-   * apontar para uma pessoa só, e ninguém se passa por um cargo.
-   */
+ * Sets the display name. There is no deadline — the deadline is upon login. What does he
+ * You cannot repeat another name (or another login): `@nome` in the chat you need
+ * point to just one person, and no one pretends to have a role.
+ */
   async function definirExibicao(contaId, bruta) {
     const conta = await repositorio.porId(String(contaId ?? ""));
     if (!conta) throw new ErroDeConta("Conta não encontrada.", "credencial");
@@ -636,10 +640,10 @@ export function criarServicoDeContas({
   }
 
   /**
-   * Troca o login dentro do prazo (`VERTICE_TROCAR_USUARIO_DIAS`). Pede a senha
-   * atual: um socket deixado aberto não basta para tomar a conta de alguém.
-   * Conta só-Google não tem senha para conferir.
-   */
+ * Change login within the deadline (`VERTICE_TROCAR_USUARIO_DIAS`). Ask for password
+ * current: a socket left open is not enough to take over someone's account.
+ * Google-only account does not have a password to check.
+ */
   async function trocarUsuario(contaId, { usuario: usuarioBruto, senha: senhaBruta, ip }) {
     const conta = await repositorio.porId(String(contaId ?? ""));
     if (!conta) throw new ErroDeConta("Conta não encontrada.", "credencial");
@@ -694,9 +698,9 @@ export function criarServicoDeContas({
   }
 
   /**
-   * Grava o idioma escolhido pela pessoa. A interface já trocou localmente;
-   * esta chamada só garante que a escolha acompanhe a conta em outro aparelho.
-   */
+ * Records the language chosen by the person. The interface has already changed locally;
+ * This call only ensures that the choice accompanies the account on another device.
+ */
   async function definirIdioma(contaId, valor) {
     const conta = await repositorio.porId(String(contaId ?? ""));
     if (!conta) throw new ErroDeConta("Conta não encontrada.", "credencial");
@@ -711,7 +715,7 @@ export function criarServicoDeContas({
     return perfilAtual(conta.id);
   }
 
-  // ---- cargos ------------------------------------------------------------
+  // ---- roles ------------------------------------------------------------
   function exigir(perfil, chave) {
     if (!perfil || !(perfil.dono || pode(perfil.permissoes, chave)))
       throw new ErroDeConta("Você não tem permissão para isso.", "permissao");
@@ -856,7 +860,7 @@ export function criarServicoDeContas({
   }
 
 
-  // ---- membros -----------------------------------------------------------
+  // ---- members -----------------------------------------------------------
   function membroPublico(conta, cargos = []) {
     return {
       contaId: conta.id,
@@ -916,15 +920,15 @@ export function criarServicoDeContas({
   }
 
   /**
-   * Lista enxuta para a tela de permissões de sala: quem é quem, sem e-mail e
-   * sem cargos. Nome de membro já circula na lista de salas, então isto não
-   * expõe nada novo — e só é entregue a quem gerencia a sala.
-   */
+ * Lean list for room permissions screen: who's who, no email and
+ * no roles. Member name already appears in the room list, so this does not
+ * exposes nothing new — and is only delivered to those who manage the room.
+ */
   /**
-   * Perfil de todas as contas de uma vez, com o cargo principal já resolvido.
-   * É o que a lista de quem enxerga um canal precisa: a mesma regra de
-   * `montarPerfil`, sem e-mail e sem uma consulta por conta.
-   */
+ * Profile all accounts at once, with the main role already resolved.
+ * That's what the list of those who watch a channel needs: the same rule of
+ * `montarPerfil`, without email and without a query per account.
+ */
   async function perfisDasContas() {
     const [contas, cargos, vinculos] = await Promise.all([
       repositorio.listarContas(),

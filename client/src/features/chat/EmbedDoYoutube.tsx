@@ -3,11 +3,11 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
 /**
- * Vídeo do YouTube no chat. Começa como miniatura com play: um iframe por link
- * deixaria o histórico pesado. O player só carrega no clique.
+ * YouTube video in chat. Starts as a thumbnail with play: one iframe per link
+ * It would make the history heavy. The player only loads on click.
  *
- * O iframe NÃO recebe microfone nem câmera (a lista `allow` não os inclui), e o
- * domínio é o "nocookie", que não grava cookie de rastreio antes do play.
+ * The iframe does NOT receive a microphone or camera (the list `allow` does not include them), and the
+ * domain is "nocookie", which does not record a tracking cookie before play.
  */
 export function EmbedDoYoutube({ id }: { id: string }) {
   const { t } = useTranslation();

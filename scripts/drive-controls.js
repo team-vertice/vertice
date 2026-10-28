@@ -1,4 +1,4 @@
-// Exercita os controles locais com um participante de verdade na sala.
+// Exercises the local controls with a real participant in the room.
 (async () => {
   const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
   const r = {};
@@ -18,7 +18,7 @@
   ui.clicar("sala-PATIO");
   if (!(await esperar(() => state.room))) return { erro: "não entrou na sala" };
 
-  // compartilha tela + som do PC, para existir a track de transmissão
+  // shares screen + PC sound, so the stream track exists
   ui.clicar("botao-tela");
   for (let i = 0; i < 60 && !document.querySelector(".share-source"); i += 1)
     await wait(250);
@@ -27,13 +27,13 @@
   document.querySelector(".share-source").click();
   await wait(300);
   ui.marcar("com-audio", true);
-  // qualidade escolhida antes de compartilhar
+  // quality chosen before sharing
   ui.definir("resolucao", 720);
   ui.definir("taxa-de-quadros", 15);
   ui.clicar("confirmar-compartilhamento");
   if (!(await esperar(() => state.screenSharing, 140)))
     return { ...r, erro: "não começou a compartilhar" };
-  // As dimensões só aparecem quando os primeiros quadros saem.
+  // The dimensions only show up once the first frames go out.
   let video = {};
   for (let i = 0; i < 24; i += 1) {
     video = state.screenStream?.getVideoTracks()[0]?.getSettings() || {};
@@ -47,14 +47,14 @@
     persistida: JSON.parse(localStorage.getItem("vertice-qualidade") || "{}"),
   };
 
-  // espera o outro participante conectar e mandar as tracks
+  // waits for the other participant to connect and send the tracks
   if (!(await esperar(() => playback.saidas.size, 120)))
     return { ...r, erro: "nenhum participante conectou" };
   await wait(1500);
   const peer = [...state.peers.values()][0];
   r.peerConectado = Boolean(peer);
   if (!peer) return r;
-  // Acompanha se o participante some no meio do caminho.
+  // Tracks whether the participant disappears along the way.
   window.__linhaDoTempo = [];
   setInterval(
     () =>
@@ -63,21 +63,21 @@
       ),
     2000,
   );
-  // Com SFU o limite é aplicado uma vez, no envio ao servidor — não mais por
-  // participante. É no produtor que ele aparece.
+  // With SFU the limit is applied once, when sending to the server — no longer per
+  // participant. It shows up on the producer.
   for (let i = 0; i < 20; i += 1) {
     r.qualidade.bandaMaxima =
       trilhasEnviadas().find((t) => t.tipo === "tela")?.maxBitrate ?? null;
     if (r.qualidade.bandaMaxima) break;
     await wait(250);
   }
-  // A taxa do som da transmissão é aplicada no envio ao SFU; o consumidor não a
-  // reporta de volta, então é aqui que ela se verifica.
+  // The stream sound bitrate is applied when sending to the SFU; the consumer does
+  // not report it back, so this is where it gets verified.
   r.taxaEnviadaDoSom =
     trilhasEnviadas().find((t) => t.tipo === "somDaTela")?.maxBitrate ?? null;
   r.canaisDeAudio = [...playback.saidas.keys()].map((k) => k.split(":")[1]).sort();
 
-  // ---- meu microfone (config separada) ----
+  // ---- my microphone (separate config) ----
   ui.clicar("botao-ajustes-de-audio");
   await wait(200);
   r.painelDeAudioAbriu = ui.existe("painel-de-audio");
@@ -88,8 +88,8 @@
   await wait(200);
   r.ganhoDoMicrofone = state.microfone.ganho;
   ui.marcar("cancelamento-de-ruido", false);
-  // A troca pode exigir recapturar o microfone, que demora bem mais que um
-  // tempo fixo; espera a track refletir a escolha.
+  // The change may require recapturing the microphone, which takes much longer
+  // than a fixed time; waits for the track to reflect the choice.
   await esperar(
     () =>
       state.micSource?.getAudioTracks()[0]?.getSettings()?.noiseSuppression ===
@@ -100,8 +100,8 @@
   const naTrack = () => state.micSource?.getAudioTracks()[0]?.getSettings() ?? {};
   r.ruidoNaTrack = naTrack().noiseSuppression;
 
-  // Eco e ganho automático seguem o mesmo caminho: o que vale é o que o
-  // navegador aplicou na captura, não o que a interface marcou.
+  // Echo and automatic gain follow the same path: what matters is what the
+  // browser applied to the capture, not what the interface checked.
   ui.marcar("cancelamento-de-eco", false);
   await esperar(() => naTrack().echoCancellation === false, 40);
   r.cancelamentoDeEco = state.micPrefs.echoCancellation;
@@ -112,7 +112,7 @@
   r.ganhoAutomatico = state.micPrefs.autoGainControl;
   r.automaticoNaTrack = naTrack().autoGainControl;
 
-  // E voltam a valer quando religados.
+  // And they take effect again when turned back on.
   ui.marcar("cancelamento-de-eco", true);
   await esperar(() => naTrack().echoCancellation === true, 40);
   r.ecoReligado = naTrack().echoCancellation;
@@ -122,9 +122,9 @@
   await wait(150);
   r.volumeGeral = playback.master?.gain.value ?? null;
 
-  // ---- fone: cala as vozes e fecha o microfone ----
-  // O volume geral continua de pé de propósito: os avisos do próprio app ainda
-  // precisam ser ouvidos (é assim que a pessoa sabe que ficou surda).
+  // ---- headphones: mutes the voices and closes the microphone ----
+  // The master volume stays up on purpose: the app's own notifications still
+  // need to be heard (that is how the person knows they went deaf).
   ui.clicar("botao-surdez");
   await wait(700);
   r.surdo = {
@@ -167,7 +167,7 @@
   ui.definir("volume-voz", 100);
   await wait(200);
 
-  // ---- modos de visualização ----
+  // ---- view modes ----
   r.temTransmissao = state.transmissoes.length > 0;
   const modos = {};
   for (const modo of ["grade", "destaque", "transmissao"]) {
@@ -184,9 +184,9 @@
   }
   r.modos = modos;
 
-  // ---- prévia do próprio compartilhamento ----
-  // A janela de teste não tem foco do sistema, então a prévia deve nascer
-  // pausada; o evento de foco cobre o outro lado do comportamento.
+  // ---- preview of the user's own sharing ----
+  // The test window has no system focus, so the preview should start
+  // paused; the focus event covers the other side of the behavior.
   r.previa = { existe: ui.existe("previa-local"), pausadaSemFoco: ui.existe("previa-pausada") };
   window.dispatchEvent(new Event("focus"));
   await esperar(() => !ui.existe("previa-pausada"), 20);
@@ -198,7 +198,7 @@
     aindaCompartilhando: state.screenSharing,
   };
 
-  // deixa em destaque com o painel aberto para a captura de tela
+  // leaves it in focus mode with the panel open for the screenshot
   ui.clicar("modo-destaque");
   await wait(300);
   ui.clicar(`volume-${peer.id}`);
