@@ -2,7 +2,7 @@
 // because they mess with bot rules: the panel only authenticates and the service decides.
 // The clear token appears **once**: at creation and at spin.
 import { ErroDeBot } from "../bots/servico.js";
-import { PAGINA_DE_DOCS, asyncapi, openapi } from "../bots/especificacao/index.js";
+import { PAGINA_DE_DOCS, asyncapi, openapi } from "../bots/specification/index.js";
 
 const STATUS = {
   validacao: 400,

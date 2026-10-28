@@ -7,7 +7,7 @@ import {
   formatarAtalho,
   problemaDoAtalho,
   type AcaoDeAtalho,
-} from "@/lib/atalhos/atalhos";
+} from "@/lib/shortcuts/atalhos";
 import { obterPonte } from "@/lib/desktop/ponte";
 import { ATALHOS_PADRAO, useAtalhos } from "@/stores/atalhos";
 

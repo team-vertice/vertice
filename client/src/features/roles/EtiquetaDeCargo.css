@@ -1,5 +1,5 @@
 /* Etiqueta de cargo.
-   Dono: features/cargos/EtiquetaDeCargo.tsx. O CSS global fica em styles/base.css. */
+   Dono: features/roles/EtiquetaDeCargo.tsx. O CSS global fica em styles/base.css. */
 
 .etiqueta-cargo {
   display: inline-flex;

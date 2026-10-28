@@ -1,5 +1,5 @@
 /* Interruptor (caixa + rótulo).
-   Dono: components/Interruptor.tsx e features/cargos/GerenciadorDeCargos.tsx. O CSS global fica em styles/base.css. */
+   Dono: components/Interruptor.tsx e features/roles/GerenciadorDeCargos.tsx. O CSS global fica em styles/base.css. */
 
 .interruptor {
   display: flex;

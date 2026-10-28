@@ -24,7 +24,7 @@
     "smoke": "node scripts/smoke.mjs",
     "test": "npm run test:unit && npm run test:server && npm run test:admin && npm run test:e2e",
     "test:unit": "vitest run --config client/vite.config.ts",
-    "test:server": "node --test server/chat/*.test.js server/efeitos/*.test.js server/bots/*.test.js server/contas/*.test.js server/config/*.test.js server/salas/*.test.js server/*.test.js",
+    "test:server": "node --test server/chat/*.test.js server/effects/*.test.js server/bots/*.test.js server/accounts/*.test.js server/config/*.test.js server/rooms/*.test.js server/*.test.js",
     "test:admin": "node --test server/admin/*.test.js",
     "pretest:e2e": "npm run build:client",
     "test:watch": "vitest --config client/vite.config.ts",

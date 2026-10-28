@@ -1,7 +1,7 @@
 import "./PreviaDaSala.css";
 import { useTranslation } from "react-i18next";
 import { Icone } from "@/components/Icone";
-import { EtiquetaDeCargo } from "@/features/cargos/EtiquetaDeCargo";
+import { EtiquetaDeCargo } from "@/features/roles/EtiquetaDeCargo";
 import { iniciais } from "@/lib/formato";
 import { useChamada } from "@/stores/chamada";
 import type { ParticipanteDaLista, SalaResumo } from "@/types/signaling";

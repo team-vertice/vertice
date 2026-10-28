@@ -7,9 +7,9 @@ import { dirname, join } from "node:path";
 import { describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { ROTAS_HTTP, politicaHttp } from "../contas/politicas.js";
+import { ROTAS_HTTP, politicaHttp } from "../accounts/politicas.js";
 import { CONTRATO, GATEWAY_VERSAO } from "./contrato.js";
-import { asyncapi, openapi } from "./especificacao/index.js";
+import { asyncapi, openapi } from "./specification/index.js";
 import { FECHAMENTOS } from "./gateway.js";
 
 const pasta = dirname(fileURLToPath(import.meta.url));

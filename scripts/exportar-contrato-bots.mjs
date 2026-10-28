@@ -1,5 +1,5 @@
 // Grava os contratos dos bots em JSON, a partir dos módulos de
-// `server/bots/especificacao/`. É o que fica versionado para abrir em qualquer
+// `server/bots/specification/`. É o que fica versionado para abrir em qualquer
 // ferramenta (Swagger Editor, Redoc, AsyncAPI Studio) e para o SDK comparar.
 //
 //   node scripts/exportar-contrato-bots.mjs
@@ -10,7 +10,7 @@ import { writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { asyncapi, openapi } from "../server/bots/especificacao/index.js";
+import { asyncapi, openapi } from "../server/bots/specification/index.js";
 
 const raiz = join(dirname(fileURLToPath(import.meta.url)), "..");
 const destino = join(raiz, "server/bots");

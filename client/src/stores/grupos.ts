@@ -2,7 +2,7 @@
 // Administrator can edit (`podeEditar`). Whoever talks to the socket is
 // lib/rooms/groups; here is just what the screen draws.
 import { create } from "zustand";
-import type { LayoutDasSalas } from "@/lib/salas/layout";
+import type { LayoutDasSalas } from "@/lib/rooms/layout";
 
 interface EstadoDosGrupos {
   /**

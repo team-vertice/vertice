@@ -49,7 +49,7 @@ O contrato dos bots é servido **na porta do painel** (não na pública):
 `GET /api/bots/docs` (referência), `/api/bots/openapi.json` e
 `/api/bots/asyncapi.json`, atrás do Basic auth do painel. A aba **Bots** já traz
 os links. Os mesmos documentos ficam versionados em `bots/openapi.json` e
-`bots/asyncapi.json`, gerados de `bots/especificacao/` com `npm run spec:bots` — é
+`bots/asyncapi.json`, gerados de `bots/specification/` com `npm run spec:bots` — é
 o que o SDK consome no CI.
 
 ## Rodar

@@ -24,7 +24,7 @@ import {
   removerCargo,
   reordenarCargos,
   retirarCargo,
-} from "@/lib/cargos/cliente";
+} from "@/lib/roles/cliente";
 
 const DONO = { cor: "#f0c674" };
 

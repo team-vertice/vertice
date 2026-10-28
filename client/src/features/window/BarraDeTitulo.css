@@ -1,5 +1,5 @@
 /* Barra de título do desktop e deslocamento do topo.
-   Dono: features/janela/BarraDeTitulo.tsx. O CSS global fica em styles/base.css. */
+   Dono: features/window/BarraDeTitulo.tsx. O CSS global fica em styles/base.css. */
 
 /* O que fica fixo no topo: a barra de título (desktop) e o aviso do app. */
 body {

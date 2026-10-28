@@ -6,7 +6,7 @@ import { apagar, fixar, urlDoArquivo } from "@/lib/chat/cliente";
 import { idDoYoutube } from "@/lib/chat/links";
 import { interpretar, linksForaDoCodigo } from "@/lib/chat/markdown";
 import { formatarHorario, formatarTamanho } from "@/lib/formato";
-import { mencionaAlgum } from "@/lib/notificacoes/regras";
+import { mencionaAlgum } from "@/lib/notifications/regras";
 import { useChat } from "@/stores/chat";
 import { useChamada } from "@/stores/chamada";
 import { usePessoas } from "@/stores/pessoas";

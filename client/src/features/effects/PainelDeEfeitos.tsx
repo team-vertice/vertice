@@ -14,8 +14,8 @@ import {
   tocarTrecho,
   trechoInicial,
   type Trecho,
-} from "@/lib/efeitos/audio";
-import { criarEfeito, removerEfeito, tocarEfeito } from "@/lib/efeitos/cliente";
+} from "@/lib/effects/audio";
+import { criarEfeito, removerEfeito, tocarEfeito } from "@/lib/effects/cliente";
 import { useChamada } from "@/stores/chamada";
 import { useAudio } from "@/stores/audio";
 import { useEfeitos } from "@/stores/efeitos";

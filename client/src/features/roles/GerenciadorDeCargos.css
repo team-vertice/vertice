@@ -1,5 +1,5 @@
 /* Gerenciador de cargos e membros.
-   Dono: features/cargos/GerenciadorDeCargos.tsx. O CSS global fica em styles/base.css. */
+   Dono: features/roles/GerenciadorDeCargos.tsx. O CSS global fica em styles/base.css. */
 
 /* Especificidade acima de `.modal` (da folha do shell), para a largura não
    depender da ordem em que os arquivos entram no bundle. */

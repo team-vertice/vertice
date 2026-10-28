@@ -3,7 +3,7 @@
 // channel — not the runtime, not WebRTC, not the audio.
 import { i18n } from "@/i18n";
 import { traduzirMensagemDoServidor } from "@/lib/mensagensDoServidor";
-import { avisarMencao, avisarSeNecessario } from "@/lib/notificacoes/avisar";
+import { avisarMencao, avisarSeNecessario } from "@/lib/notifications/avisar";
 import { useChamada } from "@/stores/chamada";
 import { useChat } from "@/stores/chat";
 import type { TipoDoItem } from "@/types/chat";

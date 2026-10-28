@@ -5,7 +5,7 @@
 // When the room inherits, the calculation is per target and per key: the room's exception wins
 // over the group's, and what the room does not specify falls back to the group's. It is the same idea
 // as Discord with categories, except inheritance is optional and reversible.
-import { limparPermissoesDeSala } from "../contas/permissoes-de-sala.js";
+import { limparPermissoesDeSala } from "../accounts/permissoes-de-sala.js";
 
 /** Group the room is in, if it is in one. */
 export function grupoDaSala(layout, code) {

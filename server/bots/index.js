@@ -8,7 +8,7 @@
 import { join } from "node:path";
 
 import { abrirBanco } from "../chat/banco.js";
-import { criarJwt } from "../contas/jwt.js";
+import { criarJwt } from "../accounts/jwt.js";
 import { criarRotas } from "./api.js";
 import { canalParaFalar, perfilDoBot } from "./contrato.js";
 import { criarGateway } from "./gateway.js";

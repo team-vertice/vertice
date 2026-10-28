@@ -4,7 +4,7 @@
 // changes it. Only the cleanup rules live here — the server calls `limparLayout`
 // before saving, so a malicious client cannot fill the database or
 // repeat a room in two places.
-import { limparPermissoesDeSala } from "../contas/permissoes-de-sala.js";
+import { limparPermissoesDeSala } from "../accounts/permissoes-de-sala.js";
 
 export const NOME_MAXIMO = 30;
 export const GRUPOS_MAXIMOS = 30;

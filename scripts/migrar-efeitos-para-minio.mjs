@@ -5,7 +5,7 @@
 // Seguro repetir: só mexe em linha que ainda não tem `arquivo_id`.
 import { tmpdir } from "node:os";
 import { criarArmazenamentoS3 } from "../server/chat/armazenamento-s3.js";
-import { criarEfeitos } from "../server/efeitos/index.js";
+import { criarEfeitos } from "../server/effects/index.js";
 
 const simular = process.argv.includes("--simular");
 const url = process.env.DATABASE_URL;

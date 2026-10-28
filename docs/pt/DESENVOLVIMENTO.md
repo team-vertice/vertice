@@ -70,7 +70,7 @@ WebSocket, JSON, uma mensagem por quadro. Os tipos estão em
 `client/src/types/signaling.ts` e são a documentação viva — o servidor é
 JavaScript e não os compartilha, então **os dois lados precisam andar juntos à
 mão**. A matriz que garante cobertura (toda mensagem e toda rota têm política)
-está em `server/contas/politicas.js`.
+está em `server/accounts/politicas.js`.
 
 ### Aperto de mão
 
@@ -96,7 +96,7 @@ uma requisição não prova nada (qualquer site responde), falar o protocolo pro
 ### Mensagens
 
 A lista completa e com política de acesso é `MENSAGENS`, em
-`server/contas/politicas.js` — mensagem nova fora dali é recusada e quebra
+`server/accounts/politicas.js` — mensagem nova fora dali é recusada e quebra
 `politicas.test.js`. Por família:
 
 | Família | Cliente → servidor | Servidor → cliente |
@@ -351,10 +351,10 @@ o `server/README.md` já avisa que são legado. Já houve uma implementação es
 ali que nunca executou.
 
 O que **está vivo** fora do `server.js` segue o padrão de módulo com porta:
-`server/chat/`, `server/efeitos/`, `server/admin/`, `server/contas/` e
-`server/salas/`, mais `server/config/contas.js` (resolução do modo
+`server/chat/`, `server/effects/`, `server/admin/`, `server/accounts/` e
+`server/rooms/`, mais `server/config/contas.js` (resolução do modo
 local/servidor). Ao mexer em autenticação, cargos ou JWT, o caminho é
-`server/contas/` — não `features/`.
+`server/accounts/` — não `features/`.
 
 ### São dois `package.json`, e os dois são versionados
 
@@ -378,7 +378,7 @@ O modo é resolvido uma vez em `server/config/contas.js`:
 - sem `DATABASE_URL` → **local**: o `users` em memória do `server.js`, sem JWT e
   sem cargos. É o comportamento histórico e não deve mudar.
 
-O módulo `server/contas/` recebe do servidor só a porta `conexoes` (`enviar`,
+O módulo `server/accounts/` recebe do servidor só a porta `conexoes` (`enviar`,
 `todos`, `aoDeslogar`, `aoTrocarNome`, `anunciarSalas`, `anunciarSalasPara`) e
 devolve `aoMensagem`, `pode`, `socketPorAcesso`, `cargoPrincipalDe`,
 `perfisDasContas` e `membrosPublicos`. O `server.js` não conhece as regras de
@@ -397,13 +397,13 @@ cargo; o chat e os efeitos recebem `podeAcessar`/`podeConversar`/`podeModerar`/
   compara as duas senhas antes de mandar, e o campo de confirmação aparece nos
   dois modos — antes ele só existia no modo servidor e, sem ele, "Criar conta"
   no modo local era sempre recusado com "As senhas não conferem".
-- **Permissões por sala** (`server/contas/permissoes-de-sala.js`, módulo puro):
+- **Permissões por sala** (`server/accounts/permissoes-de-sala.js`, módulo puro):
   `acessar` e `conversar`, com exceções por `@all`, cargo ou conta. Ordem:
   padrão → `@all` → cargos (permitir vence negar) → conta. Dono/Administrador
   passam por cima, e quem criou a sala mantém o acesso à própria sala. O
   `server.js` resolve e entrega ao chat e aos efeitos pela porta `portaDasSalas`
   (`podeAcessar`/`podeConversar`), então nenhum módulo importa cargos.
-- **Permissões de grupo e herança** (`server/salas/heranca.js`, módulo puro): o
+- **Permissões de grupo e herança** (`server/rooms/heranca.js`, módulo puro): o
   grupo guarda o mesmo mapa de exceções (dentro do layout JSON, limpo por
   `limparLayout`), e cada sala tem a opção `herda_grupo` (coluna da tabela
   `salas`, migração `004_salas_herda_grupo`). `permissoesDaSala(room)` no
@@ -419,7 +419,7 @@ cargo; o chat e os efeitos recebem `podeAcessar`/`podeConversar`/`podeModerar`/
   sem elas.
 - **Adicionar efeitos** é permissão de cargo (`adicionar_efeitos`): sem ela o
   POST `/efeitos` responde 403 e o painel esconde o botão.
-- **Salas** (`server/salas/`): tabela `salas`, com migrações próprias. No modo
+- **Salas** (`server/rooms/`): tabela `salas`, com migrações próprias. No modo
   servidor o `server.js` carrega tudo na partida **antes do chat** (a faxina de
   órfãos usa `salasExistentes()`) e grava nome, tipo (`voz`/`texto`), senha
   (scrypt em base64), dono, permissões e `temporaria`. `sala:apagar` remove da
@@ -444,7 +444,7 @@ cargo; o chat e os efeitos recebem `podeAcessar`/`podeConversar`/`podeModerar`/
   `anunciarPessoas()` reenvia a lista a quem está com ela aberta depois de
   entrar, sair, ficar offline ou mudar permissões — e não consulta o banco
   quando ninguém está olhando. O cliente guarda por sala em `stores/pessoas.ts`,
-  pede em `lib/salas/pessoas.ts` e desenha em `ListaDePessoas`, usado na aba
+  pede em `lib/rooms/pessoas.ts` e desenha em `ListaDePessoas`, usado na aba
   **Pessoas** da gaveta do chat e na `GavetaDePessoas` que a bolinha abre na
   sala de texto — a mesma `.chat-drawer` (largura, encaixe, animação e
   `body.pessoas-aberto` empurrando a sala), só com o título no lugar das abas.
@@ -466,10 +466,10 @@ cargo; o chat e os efeitos recebem `podeAcessar`/`podeConversar`/`podeModerar`/
   quem está logado (vai junto do login e da retomada) e `sala:grupos:salvar`
   grava o layout inteiro — só para Dono/Administrador (`podeEditarGrupos`; no
   modo local, onde não há cargos, vale a conta criada no app — visitante
-  nunca). O layout passa por `server/salas/grupos.js` (id válido e único, nome
+  nunca). O layout passa por `server/rooms/grupos.js` (id válido e único, nome
   ≤ 30, código em maiúsculas, sala repetida fora) e fica em `salas_grupos`
   (uma linha JSON; migração `003_grupos`), com broadcast para todos. No
-  cliente, `lib/salas/grupos.ts` fala o protocolo e `stores/grupos.ts` guarda; o
+  cliente, `lib/rooms/grupos.ts` fala o protocolo e `stores/grupos.ts` guarda; o
   layout local (`vertice-grupos-das-salas`) é só cache para a primeira pintura.
   Quem desenha é `features/rooms/BarraLateral.tsx`: sem `podeEditar` não há alça
   nem controles de grupo (recolher continua sendo de quem olha, guardado em
@@ -483,15 +483,15 @@ cargo; o chat e os efeitos recebem `podeAcessar`/`podeConversar`/`podeModerar`/
   como o arraste de sala. A engrenagem do grupo abre o mesmo
   `PermissoesDaSalaModal`, agora com alvo: `alvo = { tipo: "sala" | "grupo" }`
   na store `stores/permissoesDeSala` e `abrirPermissoesDaSala`/
-  `abrirPermissoesDoGrupo` em `lib/salas/cliente.ts`. Na tela da sala, a faixa
+  `abrirPermissoesDoGrupo` em `lib/rooms/cliente.ts`. Na tela da sala, a faixa
   de herança (`sala-herdar-grupo`) manda `sala:herdar`; as linhas que vêm do
   grupo aparecem marcadas com “Do grupo: …”.
 - **Rotas**: `/chat/arquivos` e `/efeitos` (POST) validam o JWT e resolvem o
   socket pelo `sid`; `/api` desconhecida é 404 JSON; download do chat usa URL
   assinada e áudio dos efeitos é público por UUID. O painel administrativo
   continua em Basic auth, na porta separada.
-- A matriz de rotas/mensagens está em `server/contas/politicas.js`; uma rota ou
-  mensagem nova sem política é recusada e quebra `server/contas/politicas.test.js`.
+- A matriz de rotas/mensagens está em `server/accounts/politicas.js`; uma rota ou
+  mensagem nova sem política é recusada e quebra `server/accounts/politicas.test.js`.
 
 Variáveis: `VERTICE_JWT_SEGREDO` (obrigatória com Postgres), `GOOGLE_CLIENT_ID`,
 `VERTICE_DONO`, `VERTICE_CONVIDADOS`, `VERTICE_SENHA_MINIMA`,
@@ -500,7 +500,7 @@ Variáveis: `VERTICE_JWT_SEGREDO` (obrigatória com Postgres), `GOOGLE_CLIENT_ID
 
 - **Identidade**: `perfil.usuario` é o login e `perfil.exibicao` é o nick; quem
   vira `socket.name` (e portanto o `autor` do chat, o `name` dos pares e o nome
-  na lista de quem enxerga) é o **nick**. `server/contas/identidade.js` é puro
+  na lista de quem enxerga) é o **nick**. `server/accounts/identidade.js` é puro
   (`limparExibicao`, `chaveDeExibicao`, `proximaTrocaDeUsuario`, `diasAte`) e o
   serviço só aplica: nick único contra nick e contra login, login único e com
   prazo (`VERTICE_TROCAR_USUARIO_DIAS`, padrão 30, `0` = livre), contado da
@@ -671,7 +671,7 @@ filtrado das próprias menções para não se chamar em laço.
 
 **Contrato publicado (OpenAPI + AsyncAPI).** O contrato dos bots existe em duas
 formas: `bots/README.md` (leitura humana) e os documentos de máquina em
-`bots/especificacao/` — OpenAPI 3.1 para o HTTP (`openapi.js` + `caminhos.js`) e
+`bots/specification/` — OpenAPI 3.1 para o HTTP (`openapi.js` + `caminhos.js`) e
 AsyncAPI 3.0 para o gateway (`asyncapi.js`), com os schemas separados. O
 painel administrativo serve os três em `GET /api/bots/docs`, `/openapi.json` e
 `/asyncapi.json` **na porta dele** (Basic auth; não é rota da API do bot, então
@@ -706,7 +706,7 @@ que existem agora.
 `resume`, para não perdê-los numa reconexão); o gateway guarda por conexão e o
 `server.js` responde `sala:comandos` a quem vê a sala, listando só bots que
 **escrevem** naquele canal e estão conectados. No cliente, `stores/comandos.ts`
-guarda por sala (como `pessoas`), `lib/salas/comandos.ts` fala com o socket e
+guarda por sala (como `pessoas`), `lib/rooms/comandos.ts` fala com o socket e
 `features/chat/comandos.ts` tem a regra pura: comando só vale no **primeiro
 token** da mensagem e com um prefixo do canal, daí `filtrarComandos` e
 `aplicarComando`. O compositor reaproveita o menu das menções (uma lista por vez,

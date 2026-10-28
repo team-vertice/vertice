@@ -1,8 +1,8 @@
 import { useTranslation } from "react-i18next";
 import { Icone } from "@/components/Icone";
-import { EtiquetaDeCargo } from "@/features/cargos/EtiquetaDeCargo";
+import { EtiquetaDeCargo } from "@/features/roles/EtiquetaDeCargo";
 import { abrirSalaDeTexto, espiarChat } from "@/lib/chat/cliente";
-import { pedirPermissaoDeNotificacao } from "@/lib/notificacoes/avisar";
+import { pedirPermissaoDeNotificacao } from "@/lib/notifications/avisar";
 import { entrarNaSala } from "@/lib/runtime";
 import type { ParticipanteDaLista, SalaResumo } from "@/types/signaling";
 import type {

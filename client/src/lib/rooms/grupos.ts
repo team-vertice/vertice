@@ -1,7 +1,7 @@
 // Sidebar groups for the channel that already exists: requests the layout from the server,
 // saves what arrives and sends back what the Owner/Administrator changed. The cache
 // location is updated together, for the next opening already design the groups.
-import { salvarLayout, type LayoutDasSalas } from "@/lib/salas/layout";
+import { salvarLayout, type LayoutDasSalas } from "@/lib/rooms/layout";
 import { useGrupos } from "@/stores/grupos";
 import type { MensagemDoCliente, MensagemDoServidor } from "@/types/signaling";
 

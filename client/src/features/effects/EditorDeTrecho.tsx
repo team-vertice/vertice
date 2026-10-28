@@ -6,7 +6,7 @@ import {
   moverTrecho,
   picos,
   type Trecho,
-} from "@/lib/efeitos/audio";
+} from "@/lib/effects/audio";
 
 interface Props {
   buffer: AudioBuffer;

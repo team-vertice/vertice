@@ -125,7 +125,7 @@ export const PAGINA_DE_DOCS = `<!doctype html>
 </header>
 <main>
   <p class="dica">
-    Gerado a partir de <code>server/bots/especificacao/</code>. Para abrir no Swagger Editor ou no
+    Gerado a partir de <code>server/bots/specification/</code>. Para abrir no Swagger Editor ou no
     Redoc, baixe o <code>openapi.json</code>; o gateway é descrito em AsyncAPI.
     O SDK <code>@vertice/bot-sdk</code> consome estes mesmos documentos.
   </p>

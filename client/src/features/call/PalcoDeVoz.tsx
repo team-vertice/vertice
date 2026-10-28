@@ -3,7 +3,7 @@ import { iniciais } from "@/lib/formato";
 import { EU, useQuemFala } from "@/hooks/useQuemFala";
 import { useAudio } from "@/stores/audio";
 import { useChamada } from "@/stores/chamada";
-import { IconeDoEfeito } from "@/features/efeitos/IconeDoEfeito";
+import { IconeDoEfeito } from "@/features/effects/IconeDoEfeito";
 import {
   useEfeitos,
   type EfeitoNoCard as EfeitoNoCardTipo,

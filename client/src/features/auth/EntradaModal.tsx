@@ -4,13 +4,13 @@ import "@/styles/acoes.css";
 import { useEffect, useState, type FormEvent } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { ARMAZENAMENTO } from "@/config";
-import { ConfiguracaoDeAtalhos } from "@/features/atalhos/ConfiguracaoDeAtalhos";
-import { ConfiguracaoDeNotificacoes } from "@/features/notificacoes/ConfiguracaoDeNotificacoes";
-import { SeletorDeIdioma } from "@/features/idioma/SeletorDeIdioma";
-import { EtiquetaDeCargo } from "@/features/cargos/EtiquetaDeCargo";
+import { ConfiguracaoDeAtalhos } from "@/features/shortcuts/ConfiguracaoDeAtalhos";
+import { ConfiguracaoDeNotificacoes } from "@/features/notifications/ConfiguracaoDeNotificacoes";
+import { SeletorDeIdioma } from "@/features/language/SeletorDeIdioma";
+import { EtiquetaDeCargo } from "@/features/roles/EtiquetaDeCargo";
 import { iniciais } from "@/lib/formato";
-import { definirExibicao, trocarUsuario } from "@/lib/identidade/cliente";
-import { esquecerNome, nomeLembrado } from "@/lib/identidade/nomeLembrado";
+import { definirExibicao, trocarUsuario } from "@/lib/identity/cliente";
+import { esquecerNome, nomeLembrado } from "@/lib/identity/nomeLembrado";
 import {
   entrarComConta,
   entrarComoVisitante,

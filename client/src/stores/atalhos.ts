@@ -2,7 +2,7 @@
 // hook useAtalhos (global on desktop, on page in browser).
 import { create } from "zustand";
 import { ARMAZENAMENTO } from "@/config";
-import type { AcaoDeAtalho } from "@/lib/atalhos/atalhos";
+import type { AcaoDeAtalho } from "@/lib/shortcuts/atalhos";
 
 export type MapaDeAtalhos = Record<AcaoDeAtalho, string | null>;
 

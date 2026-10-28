@@ -1,9 +1,9 @@
 import "./ListaDePessoas.css";
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { EtiquetaDeCargo } from "@/features/cargos/EtiquetaDeCargo";
+import { EtiquetaDeCargo } from "@/features/roles/EtiquetaDeCargo";
 import { iniciais } from "@/lib/formato";
-import { pedirPessoas } from "@/lib/salas/pessoas";
+import { pedirPessoas } from "@/lib/rooms/pessoas";
 import { quantasOnline, usePessoas } from "@/stores/pessoas";
 import type { PessoaDoCanal } from "@/types/signaling";
 

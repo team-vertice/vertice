@@ -13,12 +13,12 @@ vi.mock("@/lib/chat/cliente", () => ({
   enviarTexto: vi.fn(),
   enviarArquivo: vi.fn(),
 }));
-vi.mock("@/lib/salas/pessoas", () => ({ pedirPessoas: vi.fn() }));
-vi.mock("@/lib/salas/comandos", () => ({ pedirComandos: vi.fn() }));
+vi.mock("@/lib/rooms/pessoas", () => ({ pedirPessoas: vi.fn() }));
+vi.mock("@/lib/rooms/comandos", () => ({ pedirComandos: vi.fn() }));
 
 const chat = await import("@/lib/chat/cliente");
-const pessoas = await import("@/lib/salas/pessoas");
-const comandos = await import("@/lib/salas/comandos");
+const pessoas = await import("@/lib/rooms/pessoas");
+const comandos = await import("@/lib/rooms/comandos");
 
 const PESSOAS = [
   { usuario: "marina", exibicao: "Marina Costa", online: true },

@@ -11,13 +11,13 @@ vi.mock("@/lib/runtime", () => ({
   entrarComoVisitante: vi.fn(),
   sairDaConta: vi.fn(),
 }));
-vi.mock("@/lib/identidade/cliente", () => ({
+vi.mock("@/lib/identity/cliente", () => ({
   definirExibicao: vi.fn(),
   trocarUsuario: vi.fn(),
 }));
 vi.mock("@/lib/desktop/ponte", () => ({ obterPonte: () => null }));
 
-const identidade = await import("@/lib/identidade/cliente");
+const identidade = await import("@/lib/identity/cliente");
 
 const perfil: Perfil = {
   id: "conta-1",

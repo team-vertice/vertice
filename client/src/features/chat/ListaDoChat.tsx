@@ -3,7 +3,7 @@ import "./ListaDoChat.css";
 import { useEffect, useLayoutEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { carregarMaisAntigas } from "@/lib/chat/cliente";
-import { pedirPessoas } from "@/lib/salas/pessoas";
+import { pedirPessoas } from "@/lib/rooms/pessoas";
 import { useChat } from "@/stores/chat";
 import { ItemDoChat } from "./ItemDoChat";
 

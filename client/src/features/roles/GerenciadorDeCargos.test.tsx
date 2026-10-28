@@ -6,7 +6,7 @@ import { useChamada } from "@/stores/chamada";
 import type { Perfil } from "@/types/cargos";
 import { GerenciadorDeCargos } from "./GerenciadorDeCargos";
 
-vi.mock("@/lib/cargos/cliente", () => ({
+vi.mock("@/lib/roles/cliente", () => ({
   listarCargos: vi.fn(),
   listarMembros: vi.fn(),
   criarCargo: vi.fn(),
@@ -17,7 +17,7 @@ vi.mock("@/lib/cargos/cliente", () => ({
   retirarCargo: vi.fn(),
 }));
 
-const runtime = await import("@/lib/cargos/cliente");
+const runtime = await import("@/lib/roles/cliente");
 
 const perfilDono: Perfil = {
   id: "conta-dono",

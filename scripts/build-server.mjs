@@ -38,12 +38,12 @@ execFileSync(
     // accounts, config and rooms). Missing one makes the package fail on
     // startup with ERR_MODULE_NOT_FOUND.
     "server/chat",
-    "server/efeitos",
+    "server/effects",
     "server/admin",
     "server/bots",
-    "server/contas",
+    "server/accounts",
     "server/config",
-    "server/salas",
+    "server/rooms",
     "client/dist",
   ],
   { stdio: "inherit" },

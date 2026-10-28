@@ -18,7 +18,7 @@ const avisar = vi.hoisted(() => ({
   avisarMencao: vi.fn(),
   avisarSeNecessario: vi.fn(),
 }));
-vi.mock("@/lib/notificacoes/avisar", () => avisar);
+vi.mock("@/lib/notifications/avisar", () => avisar);
 
 const item = (id: string, autor = "bia"): MensagemDoChat => ({
   id,

@@ -3,7 +3,7 @@ import "./BotaoDoGoogle.css";
 // person asks; without a network or blocked, the button warns and the password remains valid.
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { novoNonce } from "@/lib/contas/sessao";
+import { novoNonce } from "@/lib/accounts/sessao";
 import { entrarComGoogle, pedirDesafioGoogle } from "@/lib/runtime";
 
 interface ContaGoogle {

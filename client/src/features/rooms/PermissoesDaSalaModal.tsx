@@ -19,7 +19,7 @@ import {
   definirPermissaoDaSala,
   definirPermissaoDoGrupo,
   fecharPermissoesDaSala,
-} from "@/lib/salas/cliente";
+} from "@/lib/rooms/cliente";
 
 interface Props {
   /**

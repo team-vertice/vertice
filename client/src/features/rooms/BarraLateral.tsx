@@ -10,7 +10,7 @@ import {
 import { useTranslation } from "react-i18next";
 import { ARMAZENAMENTO } from "@/config";
 import { MedidorDePing } from "@/features/call/MedidorDePing";
-import { EtiquetaDeCargo } from "@/features/cargos/EtiquetaDeCargo";
+import { EtiquetaDeCargo } from "@/features/roles/EtiquetaDeCargo";
 import { iniciais } from "@/lib/formato";
 import { entrarNaSala } from "@/lib/runtime";
 import type { SalaResumo } from "@/types/signaling";
@@ -31,8 +31,8 @@ import {
   removerGrupo,
   renomearGrupo,
   type LayoutDasSalas,
-} from "@/lib/salas/layout";
-import { salvarGrupos } from "@/lib/salas/grupos";
+} from "@/lib/rooms/layout";
+import { salvarGrupos } from "@/lib/rooms/grupos";
 import { useGrupos } from "@/stores/grupos";
 import { LinhaDaSala, type ArrasteDaSala } from "./LinhaDaSala";
 import { version } from "../../../../package.json";

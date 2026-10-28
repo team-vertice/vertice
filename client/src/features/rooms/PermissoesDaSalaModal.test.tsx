@@ -5,7 +5,7 @@ import { usePermissoesDeSala } from "@/stores/permissoesDeSala";
 import type { Cargo } from "@/types/cargos";
 import { PermissoesDaSalaModal } from "./PermissoesDaSalaModal";
 
-vi.mock("@/lib/salas/cliente", () => ({
+vi.mock("@/lib/rooms/cliente", () => ({
   abrirPermissoesDaSala: vi.fn(),
   abrirPermissoesDoGrupo: vi.fn(),
   fecharPermissoesDaSala: vi.fn(),
@@ -14,7 +14,7 @@ vi.mock("@/lib/salas/cliente", () => ({
   definirHerancaDaSala: vi.fn(),
   apagarSala: vi.fn(),
 }));
-const salas = await import("@/lib/salas/cliente");
+const salas = await import("@/lib/rooms/cliente");
 
 const membro: Cargo = {
   id: "membro",

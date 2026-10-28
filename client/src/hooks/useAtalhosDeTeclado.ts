@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { ACOES_DE_ATALHO, atalhoDoEvento, type AcaoDeAtalho } from "@/lib/atalhos/atalhos";
+import { ACOES_DE_ATALHO, atalhoDoEvento, type AcaoDeAtalho } from "@/lib/shortcuts/atalhos";
 import { obterPonte } from "@/lib/desktop/ponte";
 import { useAtalhos } from "@/stores/atalhos";
 

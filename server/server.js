@@ -12,9 +12,9 @@ import {
 } from "node:crypto";
 import { WebSocketServer } from "ws";
 import { criarChat } from "./chat/index.js";
-import { criarEfeitos } from "./efeitos/index.js";
-import { criarContas } from "./contas/index.js";
-import { autorizarMensagem, politicaHttp } from "./contas/politicas.js";
+import { criarEfeitos } from "./effects/index.js";
+import { criarContas } from "./accounts/index.js";
+import { autorizarMensagem, politicaHttp } from "./accounts/politicas.js";
 import {
   CHAVES_DE_SALA,
   PERMISSOES_DE_SALA,
@@ -22,14 +22,14 @@ import {
   lerValor,
   limparPermissoesDeSala,
   podeNaSala,
-} from "./contas/permissoes-de-sala.js";
+} from "./accounts/permissoes-de-sala.js";
 import { configuracaoDeContas } from "./config/contas.js";
 import { idiomaDaInstancia } from "./config/idioma.js";
 import {
   diasAte,
   limparExibicao,
   proximaTrocaDeUsuario,
-} from "./contas/identidade.js";
+} from "./accounts/identidade.js";
 import { criarAdmin } from "./admin/admin.js";
 import { criarInstaladores } from "./admin/instaladores.js";
 import { abrirPersistencia } from "./admin/persistencia.js";
@@ -39,10 +39,10 @@ import { criarArmazenamentoS3 } from "./chat/armazenamento-s3.js";
 import { criarBuscadorDePrevia } from "./chat/previa.js";
 import { canalDoBot, podeEntrarNaVoz } from "./bots/contrato.js";
 import { criarBots } from "./bots/index.js";
-import { resolverSegredo } from "./contas/index.js";
-import { criarPersistenciaDeSalas } from "./salas/persistencia.js";
-import { lerLayoutSalvo, limparLayout } from "./salas/grupos.js";
-import { grupoDaSala, permissoesEfetivas } from "./salas/heranca.js";
+import { resolverSegredo } from "./accounts/index.js";
+import { criarPersistenciaDeSalas } from "./rooms/persistencia.js";
+import { lerLayoutSalvo, limparLayout } from "./rooms/grupos.js";
+import { grupoDaSala, permissoesEfetivas } from "./rooms/heranca.js";
 
 const fallbackIceServers = [
   {
@@ -412,7 +412,7 @@ const portaDaVoz = {
   },
 };
 
-// Global sound effects panel (server/efeitos/). Without it, the rest continues.
+// Global sound effects panel (server/effects/). Without it, the rest continues.
 let efeitos = null;
 
 async function iniciarEfeitos({ dados } = {}) {

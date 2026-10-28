@@ -2,7 +2,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ARMAZENAMENTO } from "@/config";
-import { esquecerNome, lembrarNome, nomeLembrado } from "@/lib/identidade/nomeLembrado";
+import { esquecerNome, lembrarNome, nomeLembrado } from "@/lib/identity/nomeLembrado";
 import { useChamada } from "@/stores/chamada";
 import { EntradaModal } from "./EntradaModal";
 

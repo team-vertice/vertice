@@ -37,13 +37,13 @@ import {
   esquecerNome,
   lembrarNome,
   nomeLembrado,
-} from "../identidade/nomeLembrado";
+} from "../identity/nomeLembrado";
 import {
   agendarRenovacao,
   esquecerRefresh,
   guardarRefresh,
   lerRefresh,
-} from "../contas/sessao";
+} from "../accounts/sessao";
 import { ClienteDeSinalizacao } from "../signaling/cliente";
 import { GerenciadorDePares } from "../webrtc/pares";
 import { quemMostrarNoPalco } from "../webrtc/palco";

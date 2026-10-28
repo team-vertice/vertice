@@ -1,4 +1,4 @@
-// role screen status. The person talking to the server is lib/cargos; here only if
+// role screen status. The person talking to the server is lib/roles; here only if
 // combines what arrives and what the interface selected.
 import { create } from "zustand";
 import type { Cargo, MembroDoServidor } from "@/types/cargos";

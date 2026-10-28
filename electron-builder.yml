@@ -7,17 +7,17 @@ files:
   - "!server/admin/**/*.test.js"
   - server/chat/
   - "!server/chat/**/*.test.js"
-  - server/efeitos/
-  - "!server/efeitos/**/*.test.js"
+  - server/effects/
+  - "!server/effects/**/*.test.js"
   # Contas, cargos, permissões de sala e salas persistentes: importados pelo
   # server.js. Sem eles o app empacotado morre no main process com
   # ERR_MODULE_NOT_FOUND antes de abrir a janela.
-  - server/contas/
-  - "!server/contas/**/*.test.js"
+  - server/accounts/
+  - "!server/accounts/**/*.test.js"
   - server/config/
   - "!server/config/**/*.test.js"
-  - server/salas/
-  - "!server/salas/**/*.test.js"
+  - server/rooms/
+  - "!server/rooms/**/*.test.js"
   # Bots: o server.js importa `server/bots/index.js`, e o módulo traz
   # contrato, gateway, API, repositório, migrações e a especificação publicada.
   # Sem a pasta o app empacotado morre no main process com ERR_MODULE_NOT_FOUND.

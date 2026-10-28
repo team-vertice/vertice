@@ -57,10 +57,10 @@ com o mesmo conteúdo:
 A aba **Bots** do painel tem os três links prontos. No servidor principal essas
 rotas **não existem**: `/api/bots/*` ali é só a API do bot (404 para o resto).
 
-Os arquivos desta pasta são gerados de `especificacao/`:
+Os arquivos desta pasta são gerados de `specification/`:
 
 ```bash
-npm run spec:bots     # regrava os dois .json a partir de server/bots/especificacao/
+npm run spec:bots     # regrava os dois .json a partir de server/bots/specification/
 ```
 
 Validar as duas com as ferramentas oficiais (é o que o CI do SDK deve rodar):

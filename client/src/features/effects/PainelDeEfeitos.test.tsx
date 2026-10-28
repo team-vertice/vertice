@@ -10,7 +10,7 @@ const cliente = vi.hoisted(() => ({
   removerEfeito: vi.fn(),
   criarEfeito: vi.fn(),
 }));
-vi.mock("@/lib/efeitos/cliente", () => cliente);
+vi.mock("@/lib/effects/cliente", () => cliente);
 
 const ancora = new DOMRect(10, 10, 40, 40);
 const efeito = (id: string, text: string) => ({

@@ -1,6 +1,6 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { ARMAZENAMENTO } from "@/config";
-import type { LayoutDasSalas } from "@/lib/salas/layout";
+import type { LayoutDasSalas } from "@/lib/rooms/layout";
 import { useGrupos } from "@/stores/grupos";
 import type { MensagemDoCliente, MensagemDoServidor } from "@/types/signaling";
 import { ligarGrupos, pedirGrupos, salvarGrupos } from "./grupos";

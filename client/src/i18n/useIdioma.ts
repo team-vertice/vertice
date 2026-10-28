@@ -1,7 +1,7 @@
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { ARMAZENAMENTO } from "@/config";
-import { definirIdioma as definirIdiomaDaConta } from "@/lib/identidade/cliente";
+import { definirIdioma as definirIdiomaDaConta } from "@/lib/identity/cliente";
 import { useChamada } from "@/stores/chamada";
 import { IDIOMA_PADRAO, normalizarIdioma, type Idioma } from "./idiomas";
 

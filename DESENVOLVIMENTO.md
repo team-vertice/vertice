@@ -71,7 +71,7 @@ WebSocket, JSON, one message per frame. The types are in
 `client/src/types/signaling.ts` and are the living documentation — the server is
 JavaScript and does not share them, so **both sides must move together by hand**.
 The matrix that guarantees coverage (every message and every route has a policy)
-is in `server/contas/politicas.js`.
+is in `server/accounts/politicas.js`.
 
 ### Handshake
 
@@ -97,7 +97,7 @@ a request proves nothing (any website replies), speaking the protocol proves it.
 ### Messages
 
 The complete list with access policy is `MENSAGENS`, in
-`server/contas/politicas.js` — a new message outside it is refused and breaks
+`server/accounts/politicas.js` — a new message outside it is refused and breaks
 `politicas.test.js`. By family:
 
 | Family | Client → server | Server → client |
@@ -354,9 +354,9 @@ password-protected rooms, they are left out of the hosting package
 legacy. There was once an implementation written there that never ran.
 
 What **is alive** outside `server.js` follows the module-with-port pattern:
-`server/chat/`, `server/efeitos/`, `server/admin/`, `server/contas/` and
-`server/salas/`, plus `server/config/contas.js` (local/server mode resolution).
-When touching authentication, roles or JWT, the path is `server/contas/` — not
+`server/chat/`, `server/effects/`, `server/admin/`, `server/accounts/` and
+`server/rooms/`, plus `server/config/contas.js` (local/server mode resolution).
+When touching authentication, roles or JWT, the path is `server/accounts/` — not
 `features/`.
 
 ### There are two `package.json` files, and both are versioned
@@ -383,7 +383,7 @@ The mode is resolved once in `server/config/contas.js`:
   without JWT and without roles. This is the historical behavior and must not
   change.
 
-The `server/contas/` module receives only the `conexoes` port from the server
+The `server/accounts/` module receives only the `conexoes` port from the server
 (`enviar`, `todos`, `aoDeslogar`, `aoTrocarNome`, `anunciarSalas`,
 `anunciarSalasPara`) and returns `aoMensagem`, `pode`, `socketPorAcesso`,
 `cargoPrincipalDe`, `perfisDasContas` and `membrosPublicos`. `server.js` does not
@@ -403,13 +403,13 @@ know role rules; chat and effects receive `podeAcessar`/`podeConversar`/
   compares both passwords before sending, and the confirmation field appears in
   both modes — before, it only existed in server mode and, without it, "Create
   account" in local mode was always refused with "Passwords do not match".
-- **Per-room permissions** (`server/contas/permissoes-de-sala.js`, pure module):
+- **Per-room permissions** (`server/accounts/permissoes-de-sala.js`, pure module):
   `acessar` and `conversar`, with exceptions per `@all`, role or account. Order:
   default → `@all` → roles (allow wins deny) → account. Owner/Administrator rise
   above, and whoever created the room keeps access to their own room. `server.js`
   resolves and hands them to chat and effects through the `portaDasSalas` port
   (`podeAcessar`/`podeConversar`), so no module imports roles.
-- **Group permissions and inheritance** (`server/salas/heranca.js`, pure module):
+- **Group permissions and inheritance** (`server/rooms/heranca.js`, pure module):
   the group stores the same exception map (inside the JSON layout, cleaned by
   `limparLayout`), and each room has the `herda_grupo` option (a column in the
   `salas` table, migration `004_salas_herda_grupo`). `permissoesDaSala(room)` in
@@ -425,7 +425,7 @@ know role rules; chat and effects receive `podeAcessar`/`podeConversar`/
   group goes without them.
 - **Adding effects** is a role permission (`adicionar_efeitos`): without it,
   `POST /efeitos` returns 403 and the panel hides the button.
-- **Rooms** (`server/salas/`): `salas` table, with its own migrations. In server
+- **Rooms** (`server/rooms/`): `salas` table, with its own migrations. In server
   mode `server.js` loads everything at startup **before chat** (orphan cleanup
   uses `salasExistentes()`) and stores name, type (`voz`/`texto`), password
   (scrypt in base64), owner, permissions and `temporaria`. `sala:apagar` removes
@@ -452,7 +452,7 @@ know role rules; chat and effects receive `podeAcessar`/`podeConversar`/
   to see. `anunciarPessoas()` resends the list to whoever has it open after
   joining, leaving, going offline or changing permissions — and does not query
   the database when nobody is looking. The client stores per room in
-  `stores/pessoas.ts`, requests in `lib/salas/pessoas.ts` and draws in
+  `stores/pessoas.ts`, requests in `lib/rooms/pessoas.ts` and draws in
   `ListaDePessoas`, used in the **People** tab of the chat drawer and in
   `GavetaDePessoas`, which the dot opens in a text room — the same `.chat-drawer`
   (width, fit, animation and `body.pessoas-aberto` pushing the room), only with
@@ -476,10 +476,10 @@ know role rules; chat and effects receive `podeAcessar`/`podeConversar`/
   is logged in (it goes with login and resume) and `sala:grupos:salvar` stores
   the entire layout — only for Owner/Administrator (`podeEditarGrupos`; in local
   mode, where there are no roles, the account created in the app counts — a guest
-  never). The layout passes through `server/salas/grupos.js` (valid and unique
+  never). The layout passes through `server/rooms/grupos.js` (valid and unique
   id, name ≤ 30, uppercase code, duplicate room removed) and lives in
   `salas_grupos` (one JSON row; migration `003_grupos`), with broadcast to
-  everyone. On the client, `lib/salas/grupos.ts` speaks the protocol and
+  everyone. On the client, `lib/rooms/grupos.ts` speaks the protocol and
   `stores/grupos.ts` stores it; the local layout (`vertice-grupos-das-salas`) is
   only a cache for the first paint. `features/rooms/BarraLateral.tsx` draws it:
   without `podeEditar` there is no handle or group controls (collapsing remains
@@ -493,16 +493,16 @@ know role rules; chat and effects receive `podeAcessar`/`podeConversar`/
   the keyboard) and sends the layout on `pointerup`, like room dragging. The
   group gear opens the same `PermissoesDaSalaModal`, now with a target:
   `alvo = { tipo: "sala" | "grupo" }` in the `stores/permissoesDeSala` store and
-  `abrirPermissoesDaSala`/`abrirPermissoesDoGrupo` in `lib/salas/cliente.ts`. On
+  `abrirPermissoesDaSala`/`abrirPermissoesDoGrupo` in `lib/rooms/cliente.ts`. On
   the room screen, the inheritance strip (`sala-herdar-grupo`) sends
   `sala:herdar`; rows that come from the group are marked "From the group: …".
 - **Routes**: `/chat/arquivos` and `/efeitos` (POST) validate the JWT and resolve
   the socket by `sid`; unknown `/api` is a JSON 404; chat download uses a signed
   URL and effect audio is public by UUID. The admin panel remains on Basic auth,
   on a separate port.
-- The route/message matrix is in `server/contas/politicas.js`; a new route or
+- The route/message matrix is in `server/accounts/politicas.js`; a new route or
   message without a policy is refused and breaks
-  `server/contas/politicas.test.js`.
+  `server/accounts/politicas.test.js`.
 
 Variables: `VERTICE_JWT_SEGREDO` (required with Postgres), `GOOGLE_CLIENT_ID`,
 `VERTICE_DONO`, `VERTICE_CONVIDADOS`, `VERTICE_SENHA_MINIMA`,
@@ -512,7 +512,7 @@ Variables: `VERTICE_JWT_SEGREDO` (required with Postgres), `GOOGLE_CLIENT_ID`,
 - **Identity**: `perfil.usuario` is the login and `perfil.exibicao` is the nick;
   what becomes `socket.name` (and therefore the chat `autor`, the peers' `name`
   and the name in the who-can-see list) is the **nick**.
-  `server/contas/identidade.js` is pure (`limparExibicao`, `chaveDeExibicao`,
+  `server/accounts/identidade.js` is pure (`limparExibicao`, `chaveDeExibicao`,
   `proximaTrocaDeUsuario`, `diasAte`) and the service only applies it: unique
   nick against nick and against login, unique login with a deadline
   (`VERTICE_TROCAR_USUARIO_DIAS`, default 30, `0` = free), counted from the last
@@ -689,7 +689,7 @@ from its own mentions so it does not call itself in a loop.
 
 **Published contract (OpenAPI + AsyncAPI).** The bots contract exists in two
 forms: `bots/README.md` (human reading) and the machine documents in
-`bots/especificacao/` — OpenAPI 3.1 for HTTP (`openapi.js` + `caminhos.js`) and
+`bots/specification/` — OpenAPI 3.1 for HTTP (`openapi.js` + `caminhos.js`) and
 AsyncAPI 3.0 for the gateway (`asyncapi.js`), with schemas separated. The admin
 panel serves all three at `GET /api/bots/docs`, `/openapi.json` and
 `/asyncapi.json` **on its own port** (Basic auth; it is not a bot API route, so
@@ -727,7 +727,7 @@ now.
 connection and `server.js` replies `sala:comandos` to whoever sees the room,
 listing only bots that **write** on that channel and are connected. On the
 client, `stores/comandos.ts` stores per room (like `pessoas`),
-`lib/salas/comandos.ts` talks to the socket and `features/chat/comandos.ts` has
+`lib/rooms/comandos.ts` talks to the socket and `features/chat/comandos.ts` has
 the pure rule: a command only counts in the **first token** of the message and
 with a channel prefix, hence `filtrarComandos` and `aplicarComando`. The composer
 reuses the mentions menu (one list at a time, `@` has priority) — ↑↓, Enter/Tab

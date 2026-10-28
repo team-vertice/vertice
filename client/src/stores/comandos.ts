@@ -1,6 +1,6 @@
 // Commands that the bots on each channel announce, to autocomplete the
 // composer. Same idea as the people store: a list per room, and who is speaking
-// with the socket it is lib/salas/comandos.
+// with the socket it is lib/rooms/comandos.
 import { create } from "zustand";
 import type { BotComComandos } from "@/types/signaling";
 
