@@ -49,9 +49,9 @@ execFileSync(
   { stdio: "inherit" },
 );
 
-console.log(`\nServidor empacotado em ${arquivo}`);
-console.log("Para publicar:");
-console.log(`  scp ${arquivo} usuario@host:/opt/`);
-console.log("  ssh usuario@host");
+console.log(`\nServer packaged at ${arquivo}`);
+console.log("To publish:");
+console.log(`  scp ${arquivo} user@host:/opt/`);
+console.log("  ssh user@host");
 console.log(`  cd /opt && tar xzf vertice-server-${versao}.tar.gz`);
 console.log("  cd server && npm install --omit=dev && node server.js");
