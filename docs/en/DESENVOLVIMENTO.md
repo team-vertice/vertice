@@ -240,7 +240,7 @@ session (`xvfb-run -a pnpm test` in CI) and PipeWire/PulseAudio with `paplay`.
 | `test:call` | the second participant hears and sees the first |
 | `test:efeitos` | the effects panel: create, play, remove (with audio arriving) |
 | `test:chat` | per-room chat between two clients: send, attach an image and pin |
-| `node scripts/test-grupos.mjs` | four people in two rooms (old SFU-era script — see Open issues) |
+| `node scripts/test-groups.mjs` | four people in two rooms (old SFU-era script — see Open issues) |
 | `test:controls` | volumes, microphone, deafen, quality, modes, preview |
 | `test:varredura` | opens every screen and fails if one throws |
 | `test:mobile` | interface fit on a phone screen |
@@ -808,9 +808,9 @@ Honestly, what is open:
 4. **Mobile layout only verified through the browser.** The Electron window has a
    minimum of 900×620; `pnpm test:mobile` uses the browser path to measure
    390×780 and 780×390.
-5. **Old SFU-era scripts.** Five files in `scripts/` (`test-grupos.mjs`,
+5. **Old SFU-era scripts.** Five files in `scripts/` (`test-groups.mjs`,
    `test-controls.mjs`, `listener/measure.js`, `drive-controls.js`,
-   `drive-observa.js`) still have comments and assertions written when media
+   `drive-observe.js`) still have comments and assertions written when media
    passed through an SFU — not through the current mesh. `test-grupos` is not
    even in `test:e2e`. It is worth rereading those scripts before using their
    numbers as proof of anything.

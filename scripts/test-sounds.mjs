@@ -20,7 +20,7 @@ const app = spawn(
     env: {
       ...env,
       PORT: "0",
-      VERTICE_TEST_SCRIPT: join(projectRoot, "scripts", "drive-sons.js"),
+      VERTICE_TEST_SCRIPT: join(projectRoot, "scripts", "drive-sounds.js"),
     },
     detached: true,
     stdio: ["ignore", "pipe", "pipe"],

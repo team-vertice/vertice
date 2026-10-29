@@ -10,12 +10,12 @@ const cliente = (name, extra, roteiro) =>
   spawn(process.execPath, [join(raiz, "scripts", "launch.mjs"), "--no-dev", `--user-data-dir=/tmp/vq-${name}`], {
     cwd: raiz, env: { ...env, ...extra, VERTICE_TEST_KEEPALIVE: "1", VERTICE_TEST_SCRIPT: join(raiz, "scripts", roteiro) },
     detached: true, stdio: ["ignore", "pipe", "pipe"] });
-const a = cliente("a", { PORT: porta }, "drive-observa.js");
+const a = cliente("a", { PORT: porta }, "drive-observe.js");
 let sa = ""; a.stdout.on("data", (c) => (sa += c)); a.stderr.on("data", (c) => (sa += c));
 const prazo = Date.now() + 90000;
 while (!sa.includes("janela pronta")) { if (Date.now() > prazo) { console.error("A não abriu"); process.exit(1); } await new Promise((r) => setTimeout(r, 300)); }
 await new Promise((r) => setTimeout(r, 5000));
-const b = cliente("b", { VERTICE_SERVER: `http://localhost:${porta}` }, "drive-queda.js");
+const b = cliente("b", { VERTICE_SERVER: `http://localhost:${porta}` }, "drive-disconnect.js");
 let sb = ""; b.stdout.on("data", (c) => (sb += c)); b.stderr.on("data", (c) => (sb += c));
 const esperar = async (f, ms) => { const fim = Date.now() + ms; while (Date.now() < fim) { const v = f(); if (v) return v; await new Promise((r) => setTimeout(r, 300)); } return null; };
 const lb = await esperar(() => sb.split("\n").find((l) => l.includes("RESULTADO ")), 150000);

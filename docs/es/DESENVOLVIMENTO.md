@@ -243,7 +243,7 @@ gráfica (`xvfb-run -a pnpm test` en CI) y PipeWire/PulseAudio con `paplay`.
 | `test:call` | el segundo participante oye y ve al primero |
 | `test:efeitos` | el panel de efectos: crear, reproducir, quitar (con el audio llegando) |
 | `test:chat` | chat por sala entre dos clientes: enviar, adjuntar imagen y fijar |
-| `node scripts/test-grupos.mjs` | cuatro personas en dos salas (guion antiguo, de la era del SFU — ver Pendientes) |
+| `node scripts/test-groups.mjs` | cuatro personas en dos salas (guion antiguo, de la era del SFU — ver Pendientes) |
 | `test:controls` | volúmenes, micrófono, sordera, calidad, modos, vista previa |
 | `test:varredura` | abre pantalla por pantalla y falla si alguna lanza un error |
 | `test:mobile` | encaje de la interfaz en pantalla de teléfono |
@@ -816,8 +816,8 @@ Honestamente, lo que está abierto:
    tiene mínimo de 900×620; `pnpm test:mobile` usa el camino del navegador para
    medir 390×780 y 780×390.
 5. **Guiones antiguos de la era del SFU.** Cinco archivos en `scripts/`
-   (`test-grupos.mjs`, `test-controls.mjs`, `listener/measure.js`,
-   `drive-controls.js`, `drive-observa.js`) todavía tienen comentarios y
+   (`test-groups.mjs`, `test-controls.mjs`, `listener/measure.js`,
+   `drive-controls.js`, `drive-observe.js`) todavía tienen comentarios y
    aserciones escritas cuando los medios pasaban por un SFU — no por la malla
    actual. `test-grupos` ni siquiera está en `test:e2e`. Vale la pena releer esos
    guiones antes de usar sus números como prueba de algo.

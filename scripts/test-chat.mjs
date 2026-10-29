@@ -61,7 +61,7 @@ const ouvinte = spawn(require("electron"), electronArgs([join(projectRoot, "scri
   env: {
     ...env,
     VERTICE_URL: `http://localhost:${porta}`,
-    VERTICE_MEASURE: "medir-chat.js",
+    VERTICE_MEASURE: "measure-chat.js",
     ...(process.env.VERTICE_SHOT ? { VERTICE_SHOT: process.env.VERTICE_SHOT } : {}),
   },
   detached: true,

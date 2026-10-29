@@ -238,7 +238,7 @@ gráfica (`xvfb-run -a pnpm test` em CI) e de PipeWire/PulseAudio com `paplay`.
 | `test:call`                 | o segundo participante ouve e vê o primeiro                             |
 | `test:efeitos`              | o painel de efeitos: criar, tocar, remover (com o áudio chegando)       |
 | `test:chat`                 | chat por sala entre dois clientes: enviar, anexar imagem e fixar        |
-| `node scripts/test-grupos.mjs` | quatro pessoas em duas salas (roteiro antigo, da era do SFU — ver Pendências) |
+| `node scripts/test-groups.mjs` | quatro pessoas em duas salas (roteiro antigo, da era do SFU — ver Pendências) |
 | `test:controls`             | volumes, microfone, surdez, qualidade, modos, prévia                    |
 | `test:varredura`            | abre tela por tela e falha se alguma lançar erro                        |
 | `test:mobile`               | encaixe da interface em tela de telefone                                |
@@ -788,8 +788,8 @@ Honestamente, o que está em aberto:
    mínimo de 900×620; `pnpm test:mobile` usa o caminho do navegador para medir
    390×780 e 780×390.
 5. **Roteiros antigos da era do SFU.** Cinco arquivos em `scripts/`
-   (`test-grupos.mjs`, `test-controls.mjs`, `listener/measure.js`,
-   `drive-controls.js`, `drive-observa.js`) ainda têm comentários e asserções
+   (`test-groups.mjs`, `test-controls.mjs`, `listener/measure.js`,
+   `drive-controls.js`, `drive-observe.js`) ainda têm comentários e asserções
    escritas quando a mídia passava por um SFU — não pela malha atual. O
    `test-grupos` nem está no `test:e2e`. Vale reler esses roteiros antes de usar
    os números deles como prova de alguma coisa.

@@ -71,13 +71,13 @@ const moduloNulo = execFileSync("pactl", [
 ]).toString().trim();
 
 // The click detector is glued to the front of the scripts at both ends.
-const detector = join(projectRoot, "scripts", "detector-de-estalo.js");
+const detector = join(projectRoot, "scripts", "stutter-detector.js");
 const roteiroDoAnfitriao = "/tmp/vertice-roteiro-transmite-surdo.js";
 writeFileSync(
   roteiroDoAnfitriao,
   readFileSync(detector, "utf8") +
     "\n" +
-    readFileSync(join(projectRoot, "scripts", "drive-transmite-surdo.js"), "utf8"),
+    readFileSync(join(projectRoot, "scripts", "drive-deaf-stream.js"), "utf8"),
 );
 
 const tocador = spawn(
@@ -153,7 +153,7 @@ ouvinte = spawn(require("electron"), electronArgs([join(projectRoot, "scripts", 
   env: {
     ...env,
     VERTICE_URL: `http://localhost:${porta}`,
-    VERTICE_MEASURE: "medir-picote.js",
+    VERTICE_MEASURE: "measure-stutter.js",
     VERTICE_PRELUDE: detector,
     PULSE_SINK: saidaNula,
   },

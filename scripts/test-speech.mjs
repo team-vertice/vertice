@@ -36,7 +36,7 @@ const cliente = (name, extra, roteiro) => {
   );
 };
 
-const observador = cliente("obs", { PORT: porta }, "drive-observa-fala.js");
+const observador = cliente("obs", { PORT: porta }, "drive-observe-speech.js");
 let saidaObs = "";
 observador.stdout.on("data", (c) => (saidaObs += c));
 observador.stderr.on("data", (c) => (saidaObs += c));
@@ -45,7 +45,7 @@ await new Promise((r) => setTimeout(r, 9000));
 const falante = cliente(
   "fala",
   { VERTICE_SERVER: `http://localhost:${porta}` },
-  "drive-fala-em-rajadas.js",
+  "drive-speech-bursts.js",
 );
 let saidaFala = "";
 falante.stdout.on("data", (c) => (saidaFala += c));

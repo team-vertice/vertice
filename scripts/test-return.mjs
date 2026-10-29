@@ -69,7 +69,7 @@ const cliente = (name, extra, roteiro) =>
     },
   );
 
-const a = cliente("a", { PORT: porta }, "drive-escuta-retorno.js");
+const a = cliente("a", { PORT: porta }, "drive-listen-return.js");
 let saidaA = "";
 a.stdout.on("data", (c) => (saidaA += c));
 a.stderr.on("data", (c) => (saidaA += c));
@@ -83,7 +83,7 @@ while (!saidaA.includes("captura entregue")) {
   await new Promise((r) => setTimeout(r, 300));
 }
 
-const b = cliente("b", { VERTICE_SERVER: `http://localhost:${porta}` }, "drive-fala.js");
+const b = cliente("b", { VERTICE_SERVER: `http://localhost:${porta}` }, "drive-speech.js");
 
 const esperar = async (f, ms) => {
   const fim = Date.now() + ms;

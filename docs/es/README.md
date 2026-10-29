@@ -137,8 +137,8 @@ ningún dato de producción.
 | `pnpm test:turn` | Demuestra que TURN retransmite (se omite sin `TURN_URL`). |
 
 Hay dos scripts en `scripts/` que **no** forman parte de `test:e2e`:
-`node scripts/test-transmissao-surda.mjs` (audio de la transmisión con quien
-comparte sordo) y `node scripts/test-grupos.mjs` (cuatro personas en dos salas)
+`node scripts/test-deaf-stream.mjs` (audio de la transmisión con quien
+comparte sordo) y `node scripts/test-groups.mjs` (cuatro personas en dos salas)
 — este último se escribió cuando los medios pasaban por una SFU y no se ha
 revisado para la malla actual (ver Pendientes en la guía de desarrollo).
 

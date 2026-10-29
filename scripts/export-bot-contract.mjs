@@ -2,7 +2,7 @@
 // versioned to open in any tool (Swagger Editor, Redoc, AsyncAPI Studio) and for SDK to
 // compare.
 //
-//   node scripts/exportar-contrato-bots.mjs
+//   node scripts/export-bot-contract.mjs
 //
 // A test (`server/bots/contrato-api.test.js`) ensures that files and modules remain the same —
 // if someone edits one without running it, the suite complains.

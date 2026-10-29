@@ -39,7 +39,7 @@ const cliente = (name, extra, roteiro) => {
   );
 };
 
-const ouvinte = cliente("a", { PORT: porta }, "drive-escuta-voz.js");
+const ouvinte = cliente("a", { PORT: porta }, "drive-listen-voice.js");
 let saidaA = "";
 ouvinte.stdout.on("data", (c) => (saidaA += c));
 ouvinte.stderr.on("data", (c) => (saidaA += c));
@@ -48,7 +48,7 @@ await new Promise((r) => setTimeout(r, 9000));
 const falante = cliente(
   "b",
   { VERTICE_SERVER: `http://localhost:${porta}` },
-  "drive-fala.js",
+  "drive-speech.js",
 );
 let saidaB = "";
 falante.stdout.on("data", (c) => (saidaB += c));

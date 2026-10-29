@@ -136,8 +136,8 @@ is touched.
 | `pnpm test:turn` | Proves that TURN relays media (skipped without `TURN_URL`). |
 
 Two scripts exist in `scripts/` and are **not** part of `test:e2e`:
-`node scripts/test-transmissao-surda.mjs` (stream audio with a deafened sharer)
-and `node scripts/test-grupos.mjs` (four people in two rooms) — the latter was
+`node scripts/test-deaf-stream.mjs` (stream audio with a deafened sharer)
+and `node scripts/test-groups.mjs` (four people in two rooms) — the latter was
 written when media passed through an SFU and has not been rechecked for the
 current mesh (see Open issues in the development guide).
 

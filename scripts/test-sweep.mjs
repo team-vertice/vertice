@@ -26,7 +26,7 @@ const app = spawn(
     env: {
       ...env,
       PORT: porta,
-      VERTICE_TEST_SCRIPT: join(projectRoot, "scripts", "drive-varredura.js"),
+      VERTICE_TEST_SCRIPT: join(projectRoot, "scripts", "drive-sweep.js"),
     },
     detached: true,
     stdio: ["ignore", "pipe", "pipe"],

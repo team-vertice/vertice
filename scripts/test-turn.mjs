@@ -38,7 +38,7 @@ const janela = spawn(require("electron"), electronArgs([join(projectRoot, "scrip
   env: {
     ...env,
     VERTICE_URL: `http://localhost:${porta}`,
-    VERTICE_MEASURE: "medir-turn.js",
+    VERTICE_MEASURE: "measure-turn.js",
   },
   stdio: ["ignore", "pipe", "pipe"],
 });

@@ -31,7 +31,7 @@ for (const size of tamanhos) {
       ...env,
       VERTICE_URL: `http://localhost:${porta}`,
       VERTICE_SIZE: size,
-      VERTICE_MEASURE: "medir-mobile.js",
+      VERTICE_MEASURE: "measure-mobile.js",
     },
     stdio: ["ignore", "pipe", "pipe"],
   });

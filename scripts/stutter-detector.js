@@ -53,7 +53,7 @@ class DetectorDeEstalo extends AudioWorkletProcessor {
     return true;
   }
 }
-registerProcessor("detector-de-estalo", DetectorDeEstalo);
+registerProcessor("stutter-detector", DetectorDeEstalo);
 `;
 
 async function instalarDetector(contexto, no, hz = 440) {
@@ -64,7 +64,7 @@ async function instalarDetector(contexto, no, hz = 440) {
     await contexto.audioWorklet.addModule(url);
     contexto.__detectorCarregado = true;
   }
-  const detector = new AudioWorkletNode(contexto, "detector-de-estalo", {
+  const detector = new AudioWorkletNode(contexto, "stutter-detector", {
     numberOfOutputs: 0,
     processorOptions: { hz },
   });

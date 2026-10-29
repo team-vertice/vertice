@@ -136,8 +136,8 @@ bucket é o `vertice-test`; nenhum dado de produção é tocado.
 | `pnpm test:turn` | Prova que o TURN retransmite (pulado sem `TURN_URL`). |
 
 Dois roteiros existem em `scripts/` e **não** estão no `test:e2e`:
-`node scripts/test-transmissao-surda.mjs` (som da transmissão com quem
-compartilha surdo) e `node scripts/test-grupos.mjs` (quatro pessoas em duas
+`node scripts/test-deaf-stream.mjs` (som da transmissão com quem
+compartilha surdo) e `node scripts/test-groups.mjs` (quatro pessoas em duas
 salas) — este último foi escrito quando a mídia passava por um SFU e não foi
 reverificado para a malha atual (ver Pendências no guia de desenvolvimento).
 
