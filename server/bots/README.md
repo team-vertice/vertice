@@ -1,111 +1,117 @@
-# Bots do Vértice — contrato
+# Vértice bots — contract
 
-Este documento é a fronteira entre o servidor e o SDK (`@vertice/bot-sdk`, projeto
-à parte, em `bot-service-sdk/`). Nada aqui depende de código do SDK: um bot escrito
-à mão, com `curl` e um WebSocket, precisa conseguir seguir só o que está escrito.
+This document is the boundary between the server and the SDK (`@vertice/bot-sdk`, a
+separate project in `bot-service-sdk/`). Nothing here depends on SDK code: a bot
+written by hand, with `curl` and a WebSocket, must be able to follow only what is
+written here.
 
-**Versão do contrato:** `2026-10` · **versão do gateway:** `1`
+**Contract version:** `2026-10` · **gateway version:** `1`
 
-**No ar:** token, sessão, descoberta, gateway de texto (`ready`,
-`message.created`, `message.deleted`, ação `mensagem`), rotas de mensagens
-(inclusive **áudio como mensagem de voz**), a **voz** (o bot entra na sala como
-mais um par da malha), **menção com `@`** (que atravessa o prefixo do canal), **webhook de entrada**, o
-painel administrativo, o selo **BOT** no cliente e o **autocompletar de comandos**
-no compositor (o bot anuncia os comandos no `identify`).
+**Available:** token, session, discovery, text gateway (`ready`,
+`message.created`, `message.deleted`, `mensagem` action), message routes
+(including **audio as a voice message**), **voice** (the bot joins the room as one
+more mesh peer), **`@` mentions** (which cross the channel prefix), **incoming
+webhook**, the admin panel, the **BOT** badge in the client, and **command
+autocomplete** in the composer (the bot announces commands in `identify`).
 
-## Sala fechada, senha e grupo: o bot entra
+## Closed room, password and group: the bot joins
 
-O bot **não é limitado pelas regras das salas**. Ele tem o mesmo passe do Dono:
-`@all: negar`, exceção `conta:<idDoBot>` negando, sala que herda as permissões do
-grupo, sala com senha — tudo isso vale para as pessoas, e não para ele.
+The bot **is not limited by room rules**. It has the same pass as the Owner:
+`@all: deny`, a `conta:<botId>` exception denying access, a room inheriting group
+permissions, a password-protected room — all of that applies to people, not to it.
 
-A regra é uma só: **quem limita o bot é o token**, isto é, a lista de canais que
-o painel deu a ele. O servidor filtra por ela a cada evento (só canal com
-`escutar` vira `message.created`; ação só em canal com `falar`; `voz.entrar` só
-em sala da lista), e a lista vale **na hora**, inclusive para quem já está
-conectado: tirar a sala de `canaisVoz` tira o bot da voz no mesmo instante
-(`voice.left { code, motivo: "acesso" }`, com o `peer.left` correspondente para
-quem ficou), tirar o canal de texto para de entregar mensagem, e tirar uma
-intent derruba a conexão com `4003`.
+The rule is simple: **the token is what limits the bot**, that is, the channel
+list the panel gave it. The server filters by that list on every event (only a
+channel with `escutar` produces `message.created`; actions only in a channel with
+`falar`; `voz.entrar` only in a room on the list), and the list applies
+**immediately**, including to bots already connected: removing the room from
+`canaisVoz` removes the bot from voice at once (`voice.left { code, motivo:
+"acesso" }`, with the corresponding `peer.left` for those who stayed), removing
+the text channel stops delivering messages, and removing an intent drops the
+connection with `4003`.
 
-Por que assim: sem isso, toda sala com `@all: negar` precisaria de uma linha
-`conta:<idDoBot>` — e esquecê-la fazia o bot “sumir” só naquela sala, sem nada
-no painel explicando o motivo. O preço é que **exceção de sala não serve para
-podar bot**: para isso, edite a lista no painel.
+Why: without this, every room with `@all: deny` would need a `conta:<botId>`
+line — and forgetting it made the bot "disappear" only in that room, with nothing
+in the panel explaining why. The price is that **room exceptions are not a way to
+prune bots**: to do that, edit the list in the panel.
 
-A implementação é `perfil.bot` em `podeNaSala` (o mesmo atalho de `dono` e
-`administrador`), e a senha é ignorada para socket de bot — ele não tem como
-digitar uma. O perfil sintético (`{ id, usuario, exibicao, bot: true, … }`)
-continua aparecendo normalmente em `sala:pessoas`, menções e `autorVoz`.
+The implementation is `perfil.bot` in `podeNaSala` (the same shortcut used by
+`dono` and `administrador`), and the password is ignored for a bot socket — it
+has no way to type one. The synthetic profile (`{ id, usuario, exibicao, bot:
+true, … }`) still appears normally in `sala:pessoas`, mentions and `autorVoz`.
 
-## O contrato publicado (para o SDK não sair de sincronia)
+## The published contract (so the SDK does not drift)
 
-Este README é a leitura humana. A versão de máquina é publicada em **dois lugares**,
-com o mesmo conteúdo:
+This README is the human-readable version. The machine version is published in
+**two places**, with the same content:
 
-1. **na porta do painel administrativo** (a mesma do `VERTICE_ADMIN_PORT`, com a
-   senha do painel — é documentação de operação, não da API do bot);
-2. **versionada neste repositório**, em `openapi.json` e `asyncapi.json` — é o que
-   o SDK consome no CI, sem depender de servidor no ar.
+1. **on the admin panel port** (the same as `VERTICE_ADMIN_PORT`, with the panel
+   password — it is operations documentation, not bot API documentation);
+2. **versioned in this repository**, in `openapi.json` and `asyncapi.json` — that
+   is what the SDK consumes in CI, without depending on a running server.
 
-| Endereço (porta do painel) | O quê |
+| Address (panel port) | What |
 | --- | --- |
-| `GET /api/bots/docs` | referência legível das duas (HTML, sem CDN) |
-| `GET /api/bots/openapi.json` | **OpenAPI 3.1** do HTTP (descoberta, sessão, mensagens, webhook) |
-| `GET /api/bots/asyncapi.json` | **AsyncAPI 3.1** do gateway (`{op,t,d,s}`, eventos, ações, fechamentos) |
+| `GET /api/bots/docs` | readable reference for both (HTML, no CDN) |
+| `GET /api/bots/openapi.json` | **OpenAPI 3.1** for HTTP (discovery, session, messages, webhook) |
+| `GET /api/bots/asyncapi.json` | **AsyncAPI 3.1** for the gateway (`{op,t,d,s}`, events, actions, closes) |
 
-A aba **Bots** do painel tem os três links prontos. No servidor principal essas
-rotas **não existem**: `/api/bots/*` ali é só a API do bot (404 para o resto).
+The **Bots** tab in the panel has all three links ready. On the main server these
+routes **do not exist**: `/api/bots/*` there is only the bot API (404 for
+everything else).
 
-Os arquivos desta pasta são gerados de `specification/`:
+The files in this folder are generated from `specification/`:
 
 ```bash
-npm run spec:bots     # regrava os dois .json a partir de server/bots/specification/
+npm run spec:bots     # rewrites both .json files from server/bots/specification/
 ```
 
-Validar as duas com as ferramentas oficiais (é o que o CI do SDK deve rodar):
+Validate both with the official tools (this is what the SDK CI should run):
 
 ```bash
 npx --yes @redocly/cli lint --config server/bots/redocly.yaml server/bots/openapi.json
 npx --yes @asyncapi/cli validate server/bots/asyncapi.json
 ```
 
-**Como a sincronia é garantida.** `contract-api.test.js` compara o código com os
-documentos e falha quando algo diverge: rota em `policies.js` sem caminho no
-OpenAPI, evento despachado pelo gateway sem mensagem no AsyncAPI (e o contrário),
-ação do op 4 sem `x-tipo`, código de fechamento diferente de `FECHAMENTOS`, `$ref`
-quebrado, ou `.json` versionado fora de sincronia com o módulo. Ou seja: mudar o
-gateway sem atualizar a especificação **quebra a suíte**.
+**How synchronization is guaranteed.** `contract-api.test.js` compares the code
+with the documents and fails when something diverges: a route in `policies.js`
+without a path in OpenAPI, an event dispatched by the gateway without a message
+in AsyncAPI (and the reverse), an op 4 action without `x-tipo`, a close code
+different from `FECHAMENTOS`, a broken `$ref`, or a versioned `.json` out of sync
+with the module. In other words: changing the gateway without updating the
+specification **breaks the suite**.
 
-**Versionamento.** `info.version` do OpenAPI é a versão do contrato (`2026-10`);
-a do AsyncAPI é a do gateway (`1`). Só sobe quando a mudança **quebra** quem já
-está integrado — acrescentar campo é compatível e não muda número.
+**Versioning.** OpenAPI `info.version` is the contract version (`2026-10`);
+AsyncAPI's is the gateway version (`1`). It only goes up when the change
+**breaks** existing integrations — adding a field is compatible and does not
+change the number.
 
-## O modelo
+## The model
 
-Um bot **não é uma conta**: tem tabela própria, token próprio e um perfil
-sintético (`{ id, usuario, exibicao, bot: true, cargos: [], permissoes: [] }`).
-Com isso ele entra nas mesmas regras de sala das pessoas — inclusive
-`conta:<idDoBot>` nas exceções de acesso — sem aparecer na gestão de membros.
+A bot **is not an account**: it has its own table, its own token and a synthetic
+profile (`{ id, usuario, exibicao, bot: true, cargos: [], permissoes: [] }`).
+With that, it enters the same room rules as people — including `conta:<botId>` in
+access exceptions — without appearing in member management.
 
-- **Token** (`vtb_…`): gerado no painel, mostrado **uma vez**, guardado como
-  SHA-256. Um por bot, rotativo; girar ou revogar derruba as sessões abertas.
-- **Sessão** (JWT HS256, audiência `vertice:bot`, 15 min): o que o SDK usa para
-  abrir o gateway e chamar a API. O SDK renova trocando o token de novo.
-- **Canais**: lista de canais de texto (com `escutar`, `falar`, `prefixo`) e
-  lista de canais de voz permitidos. Em cada lista, `"*"` significa **todos** os
-  canais daquele tipo — inclusive os criados depois (ver “Curinga” abaixo). O
-  servidor **filtra**: eventos só de canal com `escutar`; ações só em canal com
-  `falar`; entrar na voz só em canal da lista.
-- **Intents**: `MESSAGES`, `MEMBERS`, `ROOMS`, `PRESENCE`. Pedir um intent que o
-  bot não tem fecha a conexão com `4003`.
+- **Token** (`vtb_…`): generated in the panel, shown **once**, stored as SHA-256.
+  One per bot, rotatable; rotating or revoking it drops open sessions.
+- **Session** (HS256 JWT, audience `vertice:bot`, 15 min): what the SDK uses to
+  open the gateway and call the API. The SDK renews it by exchanging the token
+  again.
+- **Channels**: a list of text channels (with `escutar`, `falar`, `prefixo`) and
+  a list of allowed voice channels. In each list, `"*"` means **all** channels of
+  that type — including those created later (see "Wildcard" below). The server
+  **filters**: events only from channels with `escutar`; actions only in channels
+  with `falar`; joining voice only in a channel on the list.
+- **Intents**: `MESSAGES`, `MEMBERS`, `ROOMS`, `PRESENCE`. Requesting an intent
+  the bot does not have closes the connection with `4003`.
 
 ## HTTP
 
-Todas as rotas aceitam `Authorization: Bot <token>`; as de sessão aberta também
-aceitam `Authorization: Bearer <sessão>`.
+All routes accept `Authorization: Bot <token>`; session routes also accept
+`Authorization: Bearer <session>`.
 
-### `GET /api/bots/gateway` — descoberta
+### `GET /api/bots/gateway` — discovery
 
 ```json
 {
@@ -131,148 +137,154 @@ aceitam `Authorization: Bearer <sessão>`.
 ```json
 { "sessao": "eyJ…", "expiraEm": 1730000000000, "gateway": { "url": "wss://…", "heartbeatMs": 30000, "versao": 1 } }
 ```
-Erros: `401` token inválido/revogado, `403` bot desativado, `429` muitas partidas.
+Errors: `401` invalid/revoked token, `403` bot disabled, `429` too many starts.
 
 ### `GET /api/bots/me`
-Identidade, canais e intents resolvidos (para diagnóstico).
+Resolved identity, channels and intents (for diagnostics).
 
-### Curinga: todos os canais de um tipo
+### Wildcard: all channels of a type
 
 `canaisTexto: [{ "code": "*", "falar": true, "escutar": true, "prefixo": "!" }]`
-e `canaisVoz: ["*"]` liberam **todos** os canais daquele tipo. Regras:
+and `canaisVoz: ["*"]` allow **all** channels of that type. Rules:
 
-- o canal **explícito vence** o curinga: dá para liberar tudo e tirar um canal
-  (`{ "code": "MURAL", "falar": false }` junto do `*`);
-- vale para salas criadas **depois**: o servidor reinscreve o bot quando uma sala
-  de texto nasce, então ele recebe `message.created` dela sem reconectar;
-- o prefixo continua valendo: com `prefixo: "`, mensagem sem `!` não vira
-  evento — só `@bot` (menção) atravessa;
-- `escutar`/`falar` do curinga são os do próprio item (dá para “ouvir tudo e não
-  falar em nada”);
-- na descoberta, `canais.texto` lista os canais que existem **agora** e mantém o
-  `*` no fim — é ele que cobre o que ainda não existe;
-- para a **voz**, a regra do outro lado é a mesma: `*` quer dizer “qualquer
-  sala”, então um código fora da lista continua valendo e quem confere é o
-  servidor, na hora de entrar. Vale a pena implementar assim no seu bot: a
-  descoberta é a foto da conexão, e uma sala criada depois **não está nela**.
+- the **explicit channel wins** over the wildcard: you can allow everything and
+  remove one channel (`{ "code": "MURAL", "falar": false }` next to `*`);
+- it applies to rooms created **later**: the server resubscribes the bot when a
+  text room is created, so it receives `message.created` from it without
+  reconnecting;
+- the prefix still applies: with `prefixo: "!"`, a message without `!` does not
+  become an event — only `@bot` (mention) crosses it;
+- the wildcard's `escutar`/`falar` are those of the item itself (you can "listen
+  to everything and speak in nothing");
+- in discovery, `canais.texto` lists the channels that exist **now** and keeps
+  `*` at the end — it is what covers what does not exist yet;
+- for **voice**, the rule on the other side is the same: `*` means "any room", so
+  a code outside the list still works and the server checks it when joining. It
+  is worth implementing it that way in your bot: discovery is a snapshot of the
+  connection, and a room created later **is not in it**.
 
-### Ações (fase 4)
+### Actions (phase 4)
 
-Todas com `Authorization: Bot …` ou `Bearer <sessão>`.
+All with `Authorization: Bot …` or `Bearer <session>`.
 
-| Rota | O quê |
+| Route | What |
 | --- | --- |
 | `POST /api/bots/channels/:code/messages` | `{ "content": "…" }` → `201 { mensagem }` |
-| `POST /api/bots/channels/:code/messages` (áudio) | corpo **cru**, `Content-Type: audio/wav` (ou outro), `X-Vertice-Nome`, `X-Vertice-Tipo: voz` → `201 { mensagem }` com `tipo: "voz"` e `arquivo.url` assinada |
+| `POST /api/bots/channels/:code/messages` (audio) | **raw** body, `Content-Type: audio/wav` (or another), `X-Vertice-Nome`, `X-Vertice-Tipo: voz` → `201 { mensagem }` with `tipo: "voz"` and a signed `arquivo.url` |
 | `GET /api/bots/channels/:code/messages?antesDe=` | `{ sala, mensagens, temMais }` |
-| `DELETE /api/bots/messages/:id?canal=CODE` | só o que o **próprio** bot mandou → `204` |
+| `DELETE /api/bots/messages/:id?canal=CODE` | only what the **bot itself** sent → `204` |
 
-### Comandos no autocompletar
+### Commands in autocomplete
 
-O `identify` (e o `resume`) aceitam `comandos: [{ nome, descricao? }]` — até 25,
-nome `[a-z0-9_-]{1,24}` (o `!` do prefixo não vai no nome) e descrição de até 80
-caracteres. Registrar comando depois de conectar não exige reconectar: manda
-`{ "op": 4, "d": { "tipo": "comandos", "comandos": [...] } }` e a lista troca.
+`identify` (and `resume`) accept `comandos: [{ nome, descricao? }]` — up to 25,
+name `[a-z0-9_-]{1,24}` (the prefix `!` does not go in the name) and description
+up to 80 characters. Registering a command after connecting does not require
+reconnecting: send `{ "op": 4, "d": { "tipo": "comandos", "comandos": [...] } }`
+and the list is replaced.
 
-O que o servidor faz com isso é só publicidade: ele guarda os nomes enquanto a
-conexão está de pé e responde `sala:comandos` a quem está na sala, para o
-compositor do cliente completar `!to` → `!tocar`. **Quem executa é o bot** — o
-servidor não interpreta comando.
+What the server does with this is only advertising: it keeps the names while the
+connection is up and answers `sala:comandos` to those in the room, so the client
+composer can complete `!to` → `!tocar`. **The bot executes** — the server does
+not interpret commands.
 
-### Áudio como mensagem de voz
+### Audio as a voice message
 
-O corpo vai **cru** (nada de multipart), com o tipo no `Content-Type` e dois
-cabeçalhos — o mesmo desenho do upload do chat:
+The body goes **raw** (no multipart), with the type in `Content-Type` and two
+headers — the same design as chat uploads:
 
 ```bash
 curl -X POST https://host/api/bots/channels/MURAL/messages   -H "Authorization: Bot vtb_…"   -H "Content-Type: audio/wav"   -H "X-Vertice-Nome: recado.wav"   -H "X-Vertice-Tipo: voz"   --data-binary @recado.wav
 ```
 
-Resposta: `201 { mensagem }` com `tipo: "voz"` e `arquivo: { nome, mime,
- tamanho, url }` (URL assinada, que o `<audio>` do cliente usa direto).
-`X-Vertice-Tipo: voz` é o que faz o item aparecer como mensagem de voz; sem ele
-vira anexo comum. O limite de tamanho é o do chat (`VERTICE_CHAT_MAX_MB`, 100 MB
-por padrão) e o teto de mensagens por minuto vale igual.
+Response: `201 { mensagem }` with `tipo: "voz"` and `arquivo: { nome, mime,
+ tamanho, url }` (signed URL, which the client's `<audio>` uses directly).
+`X-Vertice-Tipo: voz` is what makes the item appear as a voice message; without
+it, it becomes a regular attachment. The size limit is the chat's
+(`VERTICE_CHAT_MAX_MB`, 100 MB by default) and the per-minute message cap applies
+equally.
 
-### `sala:comandos` (protocolo do cliente, não do bot)
+### `sala:comandos` (client protocol, not bot)
 
 ```json
 { "type": "sala:comandos", "code": "MURAL" }
 → { "type": "sala:comandos", "code": "MURAL", "bots": [{ "id", "usuario", "exibicao", "prefixo": "!", "comandos": [{ "nome", "descricao" }] }] }
 ```
 
-Só entra bot que **escreve** no canal (`falar`), com gateway conectado e que
-tenha anunciado ao menos um comando. Bot que só ouve a sala não aparece.
+Only a bot that **writes** to the channel (`falar`), with a connected gateway and
+at least one announced command, is included. A bot that only listens to the room
+does not appear.
 
-### Webhook de entrada (sem processo rodando)
+### Incoming webhook (without a running process)
 
-`POST /api/bots/webhook/<segredo>?canal=CODE` — o segredo vai na URL, como no
-Slack e no Discord: é a credencial, então não há header de bot. Corpo: texto
-puro (`curl --data "oi"`) ou `{ "content": "…" }`; resposta `201 { mensagem }`,
-idêntica à da rota autenticada.
+`POST /api/bots/webhook/<secret>?canal=CODE` — the secret goes in the URL, as in
+Slack and Discord: it is the credential, so there is no bot header. Body: plain
+text (`curl --data "hi"`) or `{ "content": "…" }`; response `201 { mensagem }`,
+identical to the authenticated route.
 
-- O segredo (`vtw_…`) é gerado no painel (aba Bots → **Criar webhook**) e
-  mostrado **uma vez**; o banco guarda só o SHA-256. Gerar outro invalida o
-  anterior.
-- As regras do canal valem igual: precisa existir e estar com `falar`;
-  `escutar` não importa aqui.
-- Bot desativado derruba o webhook. **Girar o token do gateway não mexe nele** —
-  são credenciais separadas (uma para o bot se conectar, outra para alguém
-  publicar em nome dele).
-- Mesma rajada de 30 mensagens por minuto.
+- The secret (`vtw_…`) is generated in the panel (Bots tab → **Create webhook**)
+  and shown **once**; the database stores only the SHA-256. Generating another
+  invalidates the previous one.
+- Channel rules apply equally: it must exist and have `falar`; `escutar` does not
+  matter here.
+- A disabled bot disables the webhook. **Rotating the gateway token does not
+  affect it** — they are separate credentials (one for the bot to connect,
+  another for someone to publish on its behalf).
+- Same burst of 30 messages per minute.
 
 ```bash
-curl -X POST "https://host/api/bots/webhook/vtw_…?canal=MURAL" --data "deploy verde"
+curl -X POST "https://host/api/bots/webhook/vtw_…?canal=MURAL" --data "deploy green"
 ```
 
 ## Gateway — `wss://host/bots/gateway`
 
-Uma conexão por bot, identificada pela sessão. É o **único** caminho de tempo
-real: o HTTP serve para descobrir, abrir sessão e publicar sob demanda; eventos
-(mensagens, menções, voz) só chegam aqui.
+One connection per bot, identified by the session. It is the **only** real-time
+path: HTTP is for discovery, opening a session and publishing on demand; events
+(messages, mentions, voice) only arrive here.
 
 ```
-servidor                                     bot
-   │  hello   {op:10, d:{heartbeatMs, versao}}  │   (na abertura, sempre)
+server                                     bot
+   │  hello   {op:10, d:{heartbeatMs, versao}}  │   (on open, always)
    │ ◄───────────────────────────────────────── │
    │  identify {op:2, d:{sessao, intents, comandos}}   │
    │ ─────────────────────────────────────────► │
    │  ready    {op:0, t:"ready", s:1, d:{canais, ouvindo, comandos, iceServers}} │
    │ ◄───────────────────────────────────────── │
    │                                            │
-   │  ◄─ heartbeat {op:1, d:<último s>}          │  a cada heartbeatMs
+   │  ◄─ heartbeat {op:1, d:<last s>}            │  every heartbeatMs
    │  ─ heartbeat_ack {op:11} ─────────────────► │
    │                                            │
    │  ─ dispatch {op:0, t, s} ─────────────────► │  message.created, mention, voice.*, error
-   │  ◄─ ação {op:4, d:{tipo, …}} ─────────────── │  mensagem, comandos, voz.entrar/sair, voice.signal
+   │  ◄─ action {op:4, d:{tipo, …}} ───────────── │  mensagem, comandos, voz.entrar/sair, voice.signal
 ```
 
-Envelope: `{ op, t, d, s }` — `t` e `s` só existem em `dispatch` (op 0).
+Envelope: `{ op, t, d, s }` — `t` and `s` only exist in `dispatch` (op 0).
 
-| op | Nome | Direção | Conteúdo |
+| op | Name | Direction | Content |
 | --- | --- | --- | --- |
-| 10 | `hello` | servidor → bot | `{ heartbeatMs, versao }` |
-| 2 | `identify` | bot → servidor | `{ sessao, intents: ["MESSAGES"], comandos: [{ nome, descricao }] }` |
-| 0 | `dispatch` | servidor → bot | `t` = nome do evento, `s` = sequência |
-| 1 | `heartbeat` | bot → servidor | `s` da última sequência recebida |
-| 11 | `heartbeat_ack` | servidor → bot | `null` |
-| 6 | `resume` | bot → servidor | `{ sessao, seq, comandos? }` |
-| 4 | `ação` | bot → servidor | `{ tipo, … }` (ver “Ações”) |
+| 10 | `hello` | server → bot | `{ heartbeatMs, versao }` |
+| 2 | `identify` | bot → server | `{ sessao, intents: ["MESSAGES"], comandos: [{ nome, descricao }] }` |
+| 0 | `dispatch` | server → bot | `t` = event name, `s` = sequence |
+| 1 | `heartbeat` | bot → server | `s` of the last received sequence |
+| 11 | `heartbeat_ack` | server → bot | `null` |
+| 6 | `resume` | bot → server | `{ sessao, seq, comandos? }` |
+| 4 | `action` | bot → server | `{ tipo, … }` (see "Actions") |
 
-**Estados e regras.**
+**States and rules.**
 
-- Antes do `identify` só `hello` acontece. Qualquer outro op fecha com `4001`.
-- `identify` com sessão vencida fecha com `4002`; com token recusado/bot
-  desativado, `4001`; pedindo intent que o painel não deu, `4003`; repetindo o
-  `identify` na mesma conexão, `4005`.
-- **Uma conexão por bot**: identificar de novo derruba a anterior com `4000`. O
-  SDK trata isso como definitivo (não reconecta) — dois processos com o mesmo
-  token brigariam para sempre.
-- Sem nada do bot por **90 s** (três batimentos), o servidor fecha com `4009`.
-- Girar/revogar o token ou desativar o bot fecha com `4009` **na hora**.
-- A sequência (`s`) é por bot, não por conexão: é o que o `resume` usa.
+- Before `identify`, only `hello` happens. Any other op closes with `4001`.
+- `identify` with an expired session closes with `4002`; with a rejected
+  token/disabled bot, `4001`; requesting an intent the panel did not grant,
+  `4003`; repeating `identify` on the same connection, `4005`.
+- **One connection per bot**: identifying again drops the previous one with
+  `4000`. The SDK treats this as final (does not reconnect) — two processes with
+  the same token would fight forever.
+- With nothing from the bot for **90 s** (three heartbeats), the server closes
+  with `4009`.
+- Rotating/revoking the token or disabling the bot closes with `4009`
+  **immediately**.
+- The sequence (`s`) is per bot, not per connection: that is what `resume` uses.
 
-Eventos (`op 0`):
+Events (`op 0`):
 
 ```json
 { "op": 0, "s": 7, "t": "ready",            "d": { "bot": {…}, "canais": {…}, "intents": […], "ouvindo": ["MURAL"], "iceServers": […], "sessao": "…" } }
@@ -287,28 +299,29 @@ Eventos (`op 0`):
 { "op": 0, "s": 16, "t": "error",           "d": { "codigo": "canal|intent|limite|chat|acao|voz", "mensagem": "…" } }
 ```
 
-`error` não fecha a conexão: é uma ação recusada (canal fora do escopo, sem
-intent, rajada estourada, chat recusando). Fechar é só para o que impede
-continuar (ver os códigos no fim).
+`error` does not close the connection: it is a refused action (channel out of
+scope, missing intent, burst exceeded, chat refusing). Closing is only for what
+prevents continuing (see the codes at the end).
 
-O `message.created` do próprio bot também chega: filtrar por `autorBot` (e por
-`autorId`) é o que evita laço de resposta.
+The bot's own `message.created` also arrives: filtering by `autorBot` (and by
+`autorId`) is what prevents a response loop.
 
-**`mention`** é o canal de "me chamaram". Ele vem quando alguém escreve
-`@login` ou `@nome de exibição` (sem diferenciar caixa nem acento) e o bot tem
-o canal com `escutar`. Duas regras que valem a pena saber:
+**`mention`** is the "someone called me" channel. It arrives when someone writes
+`@login` or `@display name` (case- and accent-insensitive) and the bot has the
+channel with `escutar`. Two rules worth knowing:
 
-- **atravessa o prefixo**: num canal com `prefixo: "!"`, `message.created` só
-  chega para o que começa com `!`; o `@bot` chega de qualquer jeito;
-- **é aditivo**: se a mensagem tem prefixo *e* menção, vêm os dois eventos com o
-  mesmo `id` — trate `mention` como aviso, não como uma segunda mensagem.
+- **it crosses the prefix**: in a channel with `prefixo: "!"`, `message.created`
+  only arrives for what starts with `!`; `@bot` arrives anyway;
+- **it is additive**: if the message has a prefix *and* a mention, both events
+  arrive with the same `id` — treat `mention` as a notice, not as a second
+  message.
 
-O bot não recebe `mention` das próprias mensagens.
+The bot does not receive `mention` from its own messages.
 
-**`autorVoz`** vem no `message.created` e no `mention`: é a sala de **voz** em que
-quem escreveu está **naquele momento** (`null` = fora da voz). Serve para o caso
-clássico de `!tocar` escrito de dentro de uma chamada — o bot já sabe para onde
-entrar, sem perguntar nada:
+**`autorVoz`** comes in `message.created` and `mention`: it is the **voice** room
+the author is in **at that moment** (`null` = not in voice). It serves the
+classic case of `!play` written from inside a call — the bot already knows where
+to join, without asking:
 
 ```ts
 bot.command("tocar", async ({ mensagem, responder }) => {
@@ -318,13 +331,13 @@ bot.command("tocar", async ({ mensagem, responder }) => {
 });
 ```
 
-É um retrato do instante da mensagem, não do histórico: a rota de histórico não
-traz esse campo (ele não é gravado). Visitante também é resolvido — pelo nome.
+It is a snapshot of the message instant, not history: the history route does not
+include this field (it is not stored). Guests are also resolved — by name.
 
 
-### Ações (op 4)
+### Actions (op 4)
 
-Mesmo canal, sem HTTP — é por aqui que o bot responde e entra na voz:
+Same channel, no HTTP — this is how the bot responds and joins voice:
 
 ```json
 { "op": 4, "d": { "tipo": "mensagem", "code": "MUSICA", "texto": "oi" } }
@@ -336,32 +349,34 @@ Mesmo canal, sem HTTP — é por aqui que o bot responde e entra na voz:
 { "op": 4, "d": { "tipo": "voice.signal", "para": "idDoPeer", "signal": { "type": "offer", "sdp": "…" } } }
 ```
 
-| `tipo` | Campos | Quando |
+| `tipo` | Fields | When |
 | --- | --- | --- |
-| `mensagem` | `code`, `texto` | publica no canal (mesmas regras do HTTP, inclusive a rajada) |
-| `comandos` | `comandos: [{ nome, descricao }]` | troca a lista anunciada, sem reconectar |
-| `botoes` | `botoes: [{ action, Icone?, texto?, actionText?, styles? }]` | troca os botões do card (ver “Botões no card do bot”) |
-| `voz.entrar` | `code` | entra na sala de voz (o bot vira mais um par da malha) |
-| `voz.sair` | — | sai da sala de voz |
-| `voz.presenca` | `transmitindo: boolean` | anuncia a transmissão de vídeo (ver “Vídeo”) |
-| `voice.signal` | `para`, `signal` | repassa oferta/resposta/candidato a um par da mesma sala |
+| `mensagem` | `code`, `texto` | publishes to the channel (same rules as HTTP, including the burst limit) |
+| `comandos` | `comandos: [{ nome, descricao }]` | replaces the announced list without reconnecting |
+| `botoes` | `botoes: [{ action, Icone?, texto?, actionText?, styles? }]` | replaces the card buttons (see "Buttons on the bot card") |
+| `voz.entrar` | `code` | joins the voice room (the bot becomes one more mesh peer) |
+| `voz.sair` | — | leaves the voice room |
+| `voz.presenca` | `transmitindo: boolean` | announces video streaming (see "Video") |
+| `voice.signal` | `para`, `signal` | relays an offer/answer/candidate to a peer in the same room |
 
-Ação recusada responde `error` (op 0) e **não** fecha a conexão — fechar é só para
-os códigos abaixo. A exceção é mandar ação sem ter identificado: `4001`.
+A refused action responds with `error` (op 0) and does **not** close the
+connection — closing is only for the codes below. The exception is sending an
+action without identifying: `4001`.
 
-Fecha a conexão com: `4000` outra conexão do mesmo bot assumiu · `4001` token
-recusado (ou bot desativado) · `4002` sessão expirada (troque o token) · `4003`
-intent não permitida · `4005` identify repetido · `4009` sessão encerrada (token
-girado/revogado, bot desativado) ou batimento perdido.
+Closes the connection with: `4000` another connection from the same bot took over
+· `4001` rejected token (or disabled bot) · `4002` expired session (exchange the
+token) · `4003` intent not allowed · `4005` repeated identify · `4009` session
+ended (token rotated/revoked, bot disabled) or missed heartbeat.
 
-Ao reconectar, `resume` com `{ sessao, seq }` reenvia o que passou daquela
-sequência (as últimas 200); sem `seq`, o servidor manda `ready` de novo.
+On reconnect, `resume` with `{ sessao, seq }` resends what came after that
+sequence (the last 200); without `seq`, the server sends `ready` again.
 
-## Botões no card do bot
+## Buttons on the bot card
 
-O bot pode pôr botões embaixo do próprio nome, no palco de voz. Ele anuncia a
-lista no `identify` (`botoes`) e troca quando quiser com a ação `botoes` — a
-troca vale na hora: quem está na sala recebe `peer-updated` com a lista nova.
+The bot can put buttons under its own name on the voice stage. It announces the
+list in `identify` (`botoes`) and replaces it whenever it wants with the `botoes`
+action — the change applies immediately: everyone in the room receives
+`peer-updated` with the new list.
 
 ```json
 [
@@ -380,42 +395,43 @@ troca vale na hora: quem está na sala recebe `peer-updated` com a lista nova.
 ]
 ```
 
-Dois formatos no mesmo array:
+Two formats in the same array:
 
-- **ícone**: `{ action, Icone, actionText?, styles? }` — botão redondo na linha da
-  base do card, e o clique dispara a `action` direto;
-- **texto**: `{ texto, actions }` — o card mostra o `texto` (cada `[chave]`
-  aparece pelo rótulo da ação, como pista) e o **popup** repete o mesmo texto
-  trocando cada `[chave]` pelo **botão** daquela chave. É no popup que a ação é
-  disparada, cada chave com a sua.
+- **icon**: `{ action, Icone, actionText?, styles? }` — a round button on the
+  card's bottom row, and clicking it triggers the `action` directly;
+- **text**: `{ texto, actions }` — the card shows the `texto` (each `[key]`
+  appears as the action label, as a hint) and the **popup** repeats the same
+  text, replacing each `[key]` with the **button** for that key. The action is
+  triggered in the popup, each key with its own.
 
-`Icone` e `label` no item de texto trocam **o que aparece no card**: só ícone
-(botão redondo), só rótulo (pílula), os dois juntos, ou nenhum dos dois — aí o
-card mostra o `texto` com as chaves como pista. Em todos os casos o clique abre
-o popup, que é sempre o `texto` completo com os botões no lugar das chaves.
+`Icone` and `label` on the text item change **what appears on the card**: icon
+only (round button), label only (pill), both together, or neither — then the card
+shows the `texto` with the keys as hints. In all cases, clicking opens the popup,
+which is always the full `texto` with buttons in place of the keys.
 
-A chave da marca é comparada **sem caixa, sem acento e sem espaço sobrando**:
-`[Abrir Música]`, `[abrir musica]` e `[ ABRIR MÚSICA ]` casam com a mesma chave
-de `actions`. Ação repetida **dentro do texto** vale (duas chaves podem disparar a
-mesma `action`); o que não se repete é o item de ícone, que é um por ação.
+The key is compared **case-insensitively, without accents and without extra
+spaces**: `[Abrir Música]`, `[abrir musica]` and `[ ABRIR MÚSICA ]` match the
+same key in `actions`. A repeated action **within the text** is allowed (two keys
+can trigger the same `action`); what cannot repeat is the icon item, which is one
+per action.
 
-Limites e defesa (`limparBotoes`, em `contract.js`): até 6 botões, `action`
-única no bot inteiro (`[a-z0-9_.-]{1,32}`) — inclusive entre as chaves de
-`actions`, porque é a `action` que identifica o botão no clique — `texto` até
-**5000** caracteres (quebras de linha preservadas, o popup rola por dentro) com
-no máximo 3 chaves válidas, `actions` até 6 entradas, `actionText` até 24, e
-cada ação precisa mostrar algo (**ícone ou rótulo**): sem isso o item (ou a
-chave) é descartado. Chave marcada no texto sem entrada em `actions` continua
-texto, com os colchetes.
+Limits and defense (`limparBotoes` in `contract.js`): up to 6 buttons, `action`
+unique across the whole bot (`[a-z0-9_.-]{1,32}`) — including among `actions`
+keys, because `action` identifies the button on click — `texto` up to **5000**
+characters (line breaks preserved, the popup scrolls internally) with at most 3
+valid keys, `actions` up to 6 entries, `actionText` up to 24, and each action must
+show something (**icon or label**): without that the item (or the key) is
+discarded. A key marked in the text without an entry in `actions` remains text,
+with the brackets.
 
-No `styles` (objeto **ou** string, `"background:#111;color:#fff"`), `url()`,
-`expression` e `javascript:` não entram. O `Icone` só passa se for
-`<svg …>`, curto e sem `<script`, `on*=`, `<foreignObject` ou `href` externo — e
-o cliente ainda sanitiza antes de virar DOM.
+In `styles` (object **or** string, `"background:#111;color:#fff"`), `url()`,
+`expression` and `javascript:` are not allowed. `Icone` only passes if it is
+`<svg …>`, short and without `<script`, `on*=`, `<foreignObject` or an external
+`href` — and the client still sanitizes it before it becomes DOM.
 
-**O clique.** O cliente manda `{ "type":"bot:acao", "bot", "sala", "action" }`.
-O servidor exige que quem clicou esteja **na sala** do bot (e com `acessar`) e
-que a ação esteja na lista atual; então entrega ao bot:
+**The click.** The client sends `{ "type":"bot:acao", "bot", "sala", "action" }`.
+The server requires the clicker to be **in the bot's room** (and with `acessar`)
+and the action to be in the current list; then it delivers to the bot:
 
 ```json
 { "op": 0, "t": "interaction.created", "s": 12, "d": {
@@ -424,84 +440,90 @@ que a ação esteja na lista atual; então entrega ao bot:
   "autorVoz": { "code": "PATIO", "nome": "Pátio" } } }
 ```
 
-Quem clicou recebe `bot:acao:resultado` com `ok` e, quando falha, o motivo (bot
-fora do ar, ação que ele não tem mais, sala errada). O bot não precisa responder
-nada: se quiser falar, é `mensagem` como sempre.
+The clicker receives `bot:acao:resultado` with `ok` and, on failure, the reason
+(bot offline, action it no longer has, wrong room). The bot does not need to
+respond: if it wants to speak, it is `mensagem` as usual.
 
-## Voz: o bot é mais um par da malha
+## Voice: the bot is one more mesh peer
 
-O servidor **não** mistura áudio: ele repassa `signal` (oferta, resposta,
-candidato) entre os sockets da mesma sala. O bot cumpre o mesmo contrato dos
-clientes (`client/src/lib/webrtc/peers.ts`):
+The server does **not** mix audio: it relays `signal` (offer, answer, candidate)
+between sockets in the same room. The bot follows the same contract as clients
+(`client/src/lib/webrtc/peers.ts`):
 
-1. **Entrar é um pedido explícito** (`voz.entrar`, só em canal liberado no
-   painel); sair é `voz.sair` — e cair o gateway também libera a vaga. O
-   `voice.joined` traz `eu` (o id do bot na sala) e quem já estava lá;
-   `voice.peer.joined/left` avisam das chegadas e saídas depois disso.
-2. **Layout fixo:** `audio[0]` = microfone (é onde o bot fala), `audio[1]` = som
-   da transmissão, `video[0]` = tela. O bot usa `audio[0]` e, quando transmite,
-   também a `video[0]` (ver “Vídeo” abaixo).
-3. **Quem oferta cria os transceivers** — os três, `sendrecv`. **Quem responde**
-   usa os do SDP recebido e força `sendrecv` antes de anexar a track.
-4. **Quem entra oferta para todos**; em oferta cruzada, o id lexicograficamente
-   menor faz rollback e o maior ignora.
+1. **Joining is an explicit request** (`voz.entrar`, only in a channel allowed in
+   the panel); leaving is `voz.sair` — and the gateway dropping also frees the
+   slot. `voice.joined` brings `eu` (the bot id in the room) and who was already
+   there; `voice.peer.joined/left` report arrivals and departures after that.
+2. **Fixed layout:** `audio[0]` = microphone (where the bot speaks), `audio[1]` =
+   stream audio, `video[0]` = screen. The bot uses `audio[0]` and, when
+   streaming, also `video[0]` (see "Video" below).
+3. **The offerer creates the transceivers** — all three, `sendrecv`. **The
+   answerer** uses those in the received SDP and forces `sendrecv` before
+   attaching the track.
+4. **The joiner offers to everyone**; on a crossed offer, the lexicographically
+   smaller id rolls back and the larger one ignores it.
 
-**A sequência, do ponto de vista do bot:**
+**The sequence, from the bot's point of view:**
 
-1. `{ op:4, d:{ tipo:"voz.entrar", code } }` → `voice.joined` com `eu` e `peers`.
-2. Para **cada** par de `peers`, cria a conexão e manda `voice.signal` com
-   `{ type:"offer", sdp }`.
-3. Recebe `voice.signal` de cada par: `offer` → responde com `answer`;
-   `answer` → fecha a negociação; `candidate` → `addIceCandidate`.
-4. `voice.peer.joined` quando alguém entra depois — ofereça para ele também
-   (em oferta cruzada, o maior id ignora).
-5. `voice.sair` (ou cair o gateway) → `voice.left` para quem pediu e `peer-left`
-   para o resto da sala.
+1. `{ op:4, d:{ tipo:"voz.entrar", code } }` → `voice.joined` with `eu` and
+   `peers`.
+2. For **each** peer in `peers`, create the connection and send `voice.signal`
+   with `{ type:"offer", sdp }`.
+3. Receive `voice.signal` from each peer: `offer` → respond with `answer`;
+   `answer` → finish negotiation; `candidate` → `addIceCandidate`.
+4. `voice.peer.joined` when someone joins later — offer to them too (on a
+   crossed offer, the larger id ignores it).
+5. `voice.sair` (or the gateway dropping) → `voice.left` for the requester and
+   `peer-left` for the rest of the room.
 
-O ICE vem do `ready` (`iceServers`): sem TURN, duas redes restritas não se
-alcançam. O bot envia uma cópia por participante — é a malha, não um SFU.
+ICE comes from `ready` (`iceServers`): without TURN, two restricted networks
+cannot reach each other. The bot sends one copy per participant — it is a mesh,
+not an SFU.
 
-## Vídeo: a m-line já existe, o anúncio é obrigatório
+## Video: the m-line already exists, announcing is mandatory
 
-O vídeo do bot é o mesmo caminho da voz — mídia de par a par, o servidor só
-repassa `voice.signal`. A `video[0]` já é negociada desde a primeira oferta (sem
-track, ela não manda nada), então publicar **não** precisa de m-line nova:
+The bot's video follows the same path as voice — peer-to-peer media, the server
+only relays `voice.signal`. `video[0]` is already negotiated from the first offer
+(without a track, it sends nothing), so publishing does **not** need a new
+m-line:
 
-1. o bot põe a track na `video[0]` e manda `{ op:4, d:{ tipo:"voz.presenca",
-   transmitindo:true } }`;
-2. o servidor guarda em `socket.presence` e avisa a sala (`peer-updated`) e a
-   barra lateral (`rooms`) — é o mesmo caminho da mensagem `presence` das
-   pessoas;
-3. o cliente monta o painel de vídeo **só com a presença**
-   (`client/src/lib/webrtc/stage.ts`): track sem anúncio chega e não aparece;
-4. para parar: `transmitindo:false` (e a track sai da m-line).
+1. the bot puts the track in `video[0]` and sends `{ op:4, d:{
+   tipo:"voz.presenca", transmitindo:true } }`;
+2. the server stores it in `socket.presence` and notifies the room
+   (`peer-updated`) and the sidebar (`rooms`) — it is the same path as people's
+   `presence` message;
+3. the client builds the video panel **only from presence**
+   (`client/src/lib/webrtc/stage.ts`): a track without an announcement arrives
+   and does not appear;
+4. to stop: `transmitindo:false` (and the track leaves the m-line).
 
-`voz.presenca` fora de uma sala de voz responde `error` (não fecha a conexão).
-Entrar de novo na sala zera a presença: se o bot já estava transmitindo, anuncie
-outra vez depois do `voice.joined` — o SDK faz isso sozinho em
+`voz.presenca` outside a voice room responds with `error` (does not close the
+connection). Joining the room again resets presence: if the bot was already
+streaming, announce again after `voice.joined` — the SDK does this on its own in
 `voz.transmitir(...)`.
 
-O que o servidor **não** faz: contar quadro, medir banda, gravar, transcodificar.
-Uma cópia do vídeo por participante é a malha — sala cheia pede resolução baixa.
+What the server **does not** do: count frames, measure bandwidth, record,
+transcode. One video copy per participant is the mesh — a full room calls for low
+resolution.
 
-**Política de mídia: o bot publica, não consome.** Ele é surdo e cego em relação
-às pessoas — nunca recebe microfone, som de tela nem tela de ninguém:
+**Media policy: the bot publishes, it does not consume.** It is deaf and blind to
+people — it never receives a microphone, screen audio or anyone's screen:
 
-| m-line | bot envia | bot recebe |
+| m-line | bot sends | bot receives |
 | --- | --- | --- |
-| `audio[0]` microfone | ✅ (`sendonly`) | ❌ |
-| `audio[1]` som da tela | ❌ (`inactive`) | ❌ |
-| `video[0]` tela | ✅ quando transmite | ❌ |
+| `audio[0]` microphone | ✅ (`sendonly`) | ❌ |
+| `audio[1]` screen audio | ❌ (`inactive`) | ❌ |
+| `video[0]` screen | ✅ when streaming | ❌ |
 
-O bot escreve isso na **oferta e na resposta**, e é o SDP que manda: quem
-compartilha ajusta o outro lado e não envia nada para ele. Na outra ponta, o
-cliente faz o mesmo por conta própria (`direcaoDoPar` em
-`client/src/lib/webrtc/peers.ts`): com par **bot**, as três m-lines ficam
-`recvonly` e nenhuma track local é anexada — então nem um bot que peça
-`sendrecv` recebe áudio ou tela. `aoReceberTrack` do SDK continua existindo por
-compatibilidade, mas não é chamado.
+The bot writes this in the **offer and the answer**, and the SDP is authoritative:
+the sharer adjusts the other side and sends nothing to it. On the other end, the
+client does the same on its own (`direcaoDoPar` in
+`client/src/lib/webrtc/peers.ts`): with a **bot** peer, all three m-lines become
+`recvonly` and no local track is attached — so even a bot that asks for
+`sendrecv` receives no audio or screen. The SDK's `aoReceberTrack` still exists
+for compatibility, but is not called.
 
-## O que o bot nunca pode
+## What the bot can never do
 
-Entrar fora dos canais permitidos, falar em canal sem `falar`, apagar mensagem
-de outra pessoa, gerenciar sala, receber cargo ou aparecer na gestão de membros.
+Join outside allowed channels, speak in a channel without `falar`, delete someone
+else's message, manage a room, receive a role or appear in member management.

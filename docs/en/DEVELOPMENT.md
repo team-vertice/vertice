@@ -1,6 +1,6 @@
 # Vértice development guide
 
-**Português:** [DESENVOLVIMENTO.md](../pt/DESENVOLVIMENTO.md) · **English:** this file · **Español:** [DESENVOLVIMENTO.md](../es/DESENVOLVIMENTO.md)
+**Português:** [DEVELOPMENT.md](../pt/DEVELOPMENT.md) · **English:** this file · **Español:** [DEVELOPMENT.md](../es/DEVELOPMENT.md)
 
 For anyone who is going to change the code: what exists, why it is the way it
 is, and where the traps are. The [README](README.md) covers usage and hosting;
@@ -399,7 +399,7 @@ know role rules; chat and effects receive `podeAcessar`/`podeConversar`/
   disables it).
 - **Roles**: positions + permissions; you only manage below your own role and
   nobody grants what they do not have. The Owner is implicit and immutable.
-- **Creating an account in local mode**: the Account tab form (`EntradaModal`)
+- **Creating an account in local mode**: the Account tab form (`LoginModal`)
   compares both passwords before sending, and the confirmation field appears in
   both modes — before, it only existed in server mode and, without it, "Create
   account" in local mode was always refused with "Passwords do not match".
@@ -438,7 +438,7 @@ know role rules; chat and effects receive `podeAcessar`/`podeConversar`/
 - **Text room**: it is a channel, not a call. `sala:abrir { code, password }`
   checks `acessar` and the password and calls `chat.abrirLeitura` (the same
   mechanism as `chat:espiar`, with the password already validated); the
-  `sala-aberta` response opens `SalaDeTexto` in the center. Nobody becomes a
+  `sala-aberta` response opens `TextRoom` in the center. Nobody becomes a
   member, `room-joined` does not happen, and `join-room` on a text room is
   refused — whoever is already in a voice room stays there (the call continues,
   with controls in the footer). History uses the chat store, and permissions
@@ -453,17 +453,17 @@ know role rules; chat and effects receive `podeAcessar`/`podeConversar`/
   joining, leaving, going offline or changing permissions — and does not query
   the database when nobody is looking. The client stores per room in
   `stores/people.ts`, requests in `lib/rooms/people.ts` and draws in
-  `ListaDePessoas`, used in the **People** tab of the chat drawer and in
-  `GavetaDePessoas`, which the dot opens in a text room — the same `.chat-drawer`
+  `PeopleList`, used in the **People** tab of the chat drawer and in
+  `PeopleDrawer`, which the dot opens in a text room — the same `.chat-drawer`
   (width, fit, animation and `body.pessoas-aberto` pushing the room), only with
   the title in place of the tabs.
 - **Reading chat without joining**: `chat:espiar` does not just open the drawer.
   The client closes the text room, if there was one (the center panel and the
-  drawer would show different chats), marks `deFora` and `PreviaDaSala` draws the
+  drawer would show different chats), marks `deFora` and `RoomPreview` draws the
   room in the center — participants from the public list, without volume, "call
   attention" or video — even when empty. The drawer pushes the room
   (`body.chat-aberto`, which no longer depends on being in a call), the sidebar
-  highlights the room being read (with the chat icon lit) and `Topo` shows "in
+  highlights the room being read (with the chat icon lit) and `Top` shows "in
   voice in X" when the call is another one. Closing the drawer ends reading and
   returns the call stage; automatic chat cleanup only happens without a call,
   without a channel and without outside reading. **Whoever reads from outside
@@ -491,8 +491,8 @@ know role rules; chat and effects receive `podeAcessar`/`podeConversar`/
   (`mover-grupo-<id>`): it drags the whole category (`moverGrupo` compares the
   pointer with the middle of each group; `moverGrupoNaLista` does the same with
   the keyboard) and sends the layout on `pointerup`, like room dragging. The
-  group gear opens the same `PermissoesDaSalaModal`, now with a target:
-  `alvo = { tipo: "sala" | "grupo" }` in the `stores/permissoesDeSala` store and
+  group gear opens the same `RoomPermissionsModal`, now with a target:
+  `alvo = { tipo: "sala" | "grupo" }` in the `stores/roomPermissions` store and
   `abrirPermissoesDaSala`/`abrirPermissoesDoGrupo` in `lib/rooms/client.ts`. On
   the room screen, the inheritance strip (`sala-herdar-grupo`) sends
   `sala:herdar`; rows that come from the group are marked "From the group: …".
@@ -544,7 +544,7 @@ Variables: `VERTICE_JWT_SEGREDO` (required with Postgres), `GOOGLE_CLIENT_ID`,
   history comes from: only someone who can see the channel counts as a mention,
   same as the notification rule. The message that mentions you gets `is-mencao`
   (green border) and the notice accepts both names (`mencionaAlgum`, used by
-  `ItemDoChat` and by `notificacoes/avisar`).
+  `ChatItem` and by `notifications/notify`).
 - **Mention notice crosses the room**: `chat:mensagem` only goes to whoever is in
   the room (or reading from outside), so a mention cannot depend on it. In
   `publicar`, chat hands `{ id, sala, texto, autor, autorConta }` to the
@@ -585,9 +585,9 @@ case.
 **Token and session.** The panel generates `vtb_…` and shows it **once**; the
 database stores only the SHA-256. The bot program exchanges that token for a
 15-minute JWT session (audience `vertice:bot`, key derived with HKDF in
-`contas/jwt.js`) and opens the gateway with it. Rotating or revoking the token
+`accounts/jwt.js`) and opens the gateway with it. Rotating or revoking the token
 raises `tv` and drops sessions and the open connection (`4009`) immediately —
-`servico.aoEncerrarSessao` notifies the gateway.
+`service.aoEncerrarSessao` notifies the gateway.
 
 **The upgrade is routed by path.** In `createVerticeServer`, `ws` stopped being
 `{ server }` and became `noServer`: the `upgrade` listener asks the bots module
@@ -662,7 +662,7 @@ The `testes/video.mjs` test (SDK) proved the whole path and revealed a mesh bug:
 an ICE candidate that arrived before the remote description was discarded
 ("Failed to set ICE candidate"), so two bots never closed any connection. Now
 `Voz` queues per peer and flushes after applying offer/answer —
-`testes/voz-cliente.mjs` (browser ↔ bot) keeps passing.
+`server/bots-voice.integration.test.js` (browser ↔ bot) keeps passing.
 
 **The bot is not locked by room.** `podeNaSala` has the `perfil.bot` shortcut
 along with `dono`/`administrador`: `@all` exception, `conta:<id>`, inherited
@@ -671,7 +671,7 @@ panel channel list, checked on every event (`podeAcessar`) and in
 `podeEntrarNaVoz` — and the room password is ignored for a bot socket (`joinRoom`
 and `portaDaVoz.entrar`), because it has no way to type it.
 
-Editing the bot in the panel applies to open connections: `servico.atualizar`
+Editing the bot in the panel applies to open connections: `service.atualizar`
 notifies (`aoMudarConfiguracao`) and the gateway applies it
 (`gateway.aoMudarConfiguracao`) — resubscribes text channels, removes from voice
 the room that left `canaisVoz` (`voice.left { motivo: "acesso" }`) and drops the
@@ -750,8 +750,8 @@ via `armazenamento.salvar`, publishes with `publicarArquivoEm` and deletes the
 file if permission drops midway). The item comes out with `tipo: "voz"` and a
 signed `arquivo.url`, which is what the client's `<audio>` uses.
 
-**On the client** the only addition is the badge: `chat-bot-tag` in `ItemDoChat`
-and `people-bot` in `ListaDePessoas` (when the server sends `bot: true` in
+**On the client** the only addition is the badge: `chat-bot-tag` in `ChatItem`
+and `people-bot` in `PeopleList` (when the server sends `bot: true` in
 presence). Types: `autorBot` in `types/chat.ts`, `bot` in `PeerDoCanal`.
 
 **Tests.** `server/bots/*.test.js` cover rule and service (in-memory SQLite);
@@ -811,7 +811,7 @@ Honestly, what is open:
 5. **Old SFU-era scripts.** Five files in `scripts/` (`test-groups.mjs`,
    `test-controls.mjs`, `listener/measure.js`, `drive-controls.js`,
    `drive-observe.js`) still have comments and assertions written when media
-   passed through an SFU — not through the current mesh. `test-grupos` is not
+   passed through an SFU — not through the current mesh. `test-groups` is not
    even in `test:e2e`. It is worth rereading those scripts before using their
    numbers as proof of anything.
 

@@ -21,7 +21,7 @@ scripts/    pruebas automatizadas y utilidades de desarrollo
 ```
 
 Para tocar el código, empieza por la
-[guía de desarrollo](DESENVOLVIMENTO.md): arquitectura, protocolo, mapa del
+[guía de desarrollo](DEVELOPMENT.md): arquitectura, protocolo, mapa del
 audio, estrategia de pruebas, las trampas que ya han causado errores y los
 pendientes conocidos.
 
@@ -29,11 +29,11 @@ Dentro de `client/src`, la organización sigue el patrón Bulletproof React:
 
 ```
 app/         composición de la pantalla y las clases del <body>
-features/    auth, rooms, call, chat, audio, roles, efectos, screenshare,
-             notificaciones, atajos, downloads, ventana — cada una con sus componentes
+features/    auth, rooms, call, chat, audio, roles, effects, screenshare,
+             notifications, shortcuts, downloads, window — cada una con sus componentes
 components/  piezas base reutilizables (modal, aviso, slider, botón, icono)
-stores/      estado de la interfaz (Zustand): llamada, audio, transmisión, chat,
-             personas, grupos, roles, permisosDeSala, atajos, identidad
+stores/      estado de la interfaz (Zustand): call, audio, streaming, chat,
+             people, groups, roles, roomPermissions, shortcuts, identity
 lib/         lo que no es interfaz: señalización, WebRTC, grafo de audio, chat, puente
 config/      números y claves de almacenamiento
 hooks/       comportamientos reutilizables (atajos, panel flotante, quién habla)

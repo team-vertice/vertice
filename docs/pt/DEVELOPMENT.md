@@ -1,6 +1,6 @@
 # Guia de desenvolvimento do Vértice
 
-**Português:** este arquivo · **English:** [DESENVOLVIMENTO.md](../en/DESENVOLVIMENTO.md) · **Español:** [DESENVOLVIMENTO.md](../es/DESENVOLVIMENTO.md)
+**Português:** este arquivo · **English:** [DEVELOPMENT.md](../en/DEVELOPMENT.md) · **Español:** [DEVELOPMENT.md](../es/DEVELOPMENT.md)
 
 Para quem vai mexer no código: o que existe, por que está do jeito que está, e
 onde ficam as armadilhas. O [README](README.md) cobre uso e hospedagem; aqui
@@ -32,11 +32,11 @@ Organização no padrão Bulletproof React:
 
 ```
 app/         composição da tela e classes do <body>
-features/    auth, rooms, call, chat, audio, cargos, efeitos, screenshare,
-             notificacoes, atalhos, downloads, janela
+features/    auth, rooms, call, chat, audio, roles, effects, screenshare,
+             notifications, shortcuts, downloads, window
 components/  peças de base (modal, aviso, slider, botão, ícone)
-stores/      estado da interface (Zustand): chamada, audio, transmissao, chat,
-             pessoas, grupos, cargos, permissoesDeSala, atalhos, identidade
+stores/      estado da interface (Zustand): call, audio, streaming, chat,
+             people, groups, roles, roomPermissions, shortcuts, identity
 lib/         o que não é interface — e é a maior parte
 config/      números e chaves de armazenamento, num lugar só
 hooks/       pedaços de comportamento reaproveitáveis (atalhos, painel
@@ -393,7 +393,7 @@ cargo; o chat e os efeitos recebem `podeAcessar`/`podeConversar`/`podeModerar`/
 - **Convidado**: JWT sem conta e sem cargos (`VERTICE_CONVIDADOS=0` desliga).
 - **Cargos**: posições + permissões; só se gerencia abaixo do próprio cargo e
   ninguém concede o que não tem. O Dono é implícito e imutável.
-- **Criar conta no modo local**: o formulário da aba Conta (`EntradaModal`)
+- **Criar conta no modo local**: o formulário da aba Conta (`LoginModal`)
   compara as duas senhas antes de mandar, e o campo de confirmação aparece nos
   dois modos — antes ele só existia no modo servidor e, sem ele, "Criar conta"
   no modo local era sempre recusado com "As senhas não conferem".
@@ -431,7 +431,7 @@ cargo; o chat e os efeitos recebem `podeAcessar`/`podeConversar`/`podeModerar`/
 - **Sala de texto**: é canal, não chamada. `sala:abrir { code, password }`
   confere `acessar` e a senha e chama `chat.abrirLeitura` (o mesmo mecanismo de
   `chat:espiar`, com a senha já validada); a resposta `sala-aberta` abre o
-  `SalaDeTexto` no centro. Ninguém vira membro, `room-joined` não acontece e
+  `TextRoom` no centro. Ninguém vira membro, `room-joined` não acontece e
   `join-room` numa sala de texto é recusado — quem já está numa sala de voz
   continua nela (a chamada segue, com os controles no rodapé). O histórico usa
   o store do chat, e as permissões continuam valendo: `conversar` negado esconde
@@ -444,17 +444,17 @@ cargo; o chat e os efeitos recebem `podeAcessar`/`podeConversar`/`podeModerar`/
   `anunciarPessoas()` reenvia a lista a quem está com ela aberta depois de
   entrar, sair, ficar offline ou mudar permissões — e não consulta o banco
   quando ninguém está olhando. O cliente guarda por sala em `stores/people.ts`,
-  pede em `lib/rooms/people.ts` e desenha em `ListaDePessoas`, usado na aba
-  **Pessoas** da gaveta do chat e na `GavetaDePessoas` que a bolinha abre na
+  pede em `lib/rooms/people.ts` e desenha em `PeopleList`, usado na aba
+  **Pessoas** da gaveta do chat e na `PeopleDrawer` que a bolinha abre na
   sala de texto — a mesma `.chat-drawer` (largura, encaixe, animação e
   `body.pessoas-aberto` empurrando a sala), só com o título no lugar das abas.
 - **Ler o chat sem entrar**: `chat:espiar` não abre só a gaveta. O cliente
   fecha a sala de texto, se havia uma (o painel central e a gaveta mostrariam
-  chats diferentes), marca `deFora` e a `PreviaDaSala` desenha a sala no centro
+  chats diferentes), marca `deFora` e a `RoomPreview` desenha a sala no centro
   — participantes da lista pública, sem volume, "chamar atenção" nem vídeo —,
   mesmo vazia. A gaveta empurra a sala (`body.chat-aberto`, que não depende
   mais de estar numa chamada), a barra lateral destaca a sala lida (com o ícone
-  do chat aceso) e o `Topo` mostra "na voz em X" quando a chamada é outra.
+  do chat aceso) e o `Top` mostra "na voz em X" quando a chamada é outra.
   Fechar a gaveta encerra a leitura e devolve o palco da chamada; a limpeza
   automática do chat só acontece sem chamada, sem canal e sem leitura de fora.
   **Quem lê de fora escreve ali**: `salaDoChat` é a sala que a pessoa abriu
@@ -481,8 +481,8 @@ cargo; o chat e os efeitos recebem `podeAcessar`/`podeConversar`/`podeModerar`/
   categoria inteira (`moverGrupo` compara o ponteiro com o meio de cada grupo;
   `moverGrupoNaLista` faz o mesmo pelo teclado) e manda o layout no `pointerup`,
   como o arraste de sala. A engrenagem do grupo abre o mesmo
-  `PermissoesDaSalaModal`, agora com alvo: `alvo = { tipo: "sala" | "grupo" }`
-  na store `stores/permissoesDeSala` e `abrirPermissoesDaSala`/
+  `RoomPermissionsModal`, agora com alvo: `alvo = { tipo: "sala" | "grupo" }`
+  na store `stores/roomPermissions` e `abrirPermissoesDaSala`/
   `abrirPermissoesDoGrupo` em `lib/rooms/client.ts`. Na tela da sala, a faixa
   de herança (`sala-herdar-grupo`) manda `sala:herdar`; as linhas que vêm do
   grupo aparecem marcadas com “Do grupo: …”.
@@ -531,7 +531,7 @@ Variáveis: `VERTICE_JWT_SEGREDO` (obrigatória com Postgres), `GOOGLE_CLIENT_ID
   (`useDiretorioDoChat`), porque é dela que sai o verde do histórico: só é
   menção quem vê o canal, igual à regra do aviso. A mensagem que menciona você
   ganha `is-mencao` (borda verde) e o aviso aceita os dois nomes
-  (`mencionaAlgum`, usado por `ItemDoChat` e por `notificacoes/avisar`).
+  (`mencionaAlgum`, usado por `ChatItem` e por `notifications/notify`).
 - **Aviso de menção atravessa a sala**: `chat:mensagem` só vai para quem está
   na sala (ou lendo de fora), então menção não pode depender dela. Em
   `publicar`, o chat entrega `{ id, sala, texto, autor, autorConta }` ao gancho
@@ -569,9 +569,9 @@ no servidor como se fosse o de uma pessoa — por isso `podeVerSala`, as exceç�
 
 **Token e sessão.** O painel gera `vtb_…` e mostra **uma vez**; o banco guarda
 só o SHA-256. O programa do bot troca esse token por uma sessão JWT de 15 min
-(audiência `vertice:bot`, chave derivada por HKDF em `contas/jwt.js`) e abre o
+(audiência `vertice:bot`, chave derivada por HKDF em `accounts/jwt.js`) e abre o
 gateway com ela. Girar ou revogar o token sobe `tv` e derruba as sessões e a
-conexão aberta (`4009`) na hora — o `servico.aoEncerrarSessao` avisa o gateway.
+conexão aberta (`4009`) na hora — o `service.aoEncerrarSessao` avisa o gateway.
 
 **O upgrade é roteado por caminho.** Em `createVerticeServer`, o `ws` deixou de
 ser `{ server }` e passou a `noServer`: o listener de `upgrade` pergunta ao
@@ -645,7 +645,7 @@ O teste `testes/video.mjs` (SDK) provou o caminho inteiro e revelou um bug de
 malha: candidato ICE que chegava antes da descrição remota era descartado
 (“Failed to set ICE candidate”), então dois bots não fechavam conexão nenhuma.
 Agora `Voz` enfileira por par e despeja depois de aplicar oferta/resposta — o
-`testes/voz-cliente.mjs` (navegador ↔ bot) continua passando.
+`server/bots-voice.integration.test.js` (navegador ↔ bot) continua passando.
 
 **O bot não é trancado por sala.** `podeNaSala` tem o atalho `perfil.bot` junto
 com `dono`/`administrador`: exceção de `@all`, de `conta:<id>`, grupo herdado e
@@ -654,7 +654,7 @@ painel, checada a cada evento (`podeAcessar`) e em `podeEntrarNaVoz` — e a sen
 da sala é ignorada para socket de bot (`joinRoom` e `portaDaVoz.entrar`), porque
 ele não tem como digitá-la.
 
-Editar o bot no painel vale para as conexões abertas: `servico.atualizar` avisa
+Editar o bot no painel vale para as conexões abertas: `service.atualizar` avisa
 (`aoMudarConfiguracao`) e o gateway aplica (`gateway.aoMudarConfiguracao`) —
 reinscreve os canais de texto, tira da voz a sala que saiu de `canaisVoz`
 (`voice.left { motivo: "acesso" }`) e derruba a conexão se uma intent pedida no
@@ -729,8 +729,8 @@ segurar o arquivo na memória (`chat.enviarArquivoEm` grava em streaming via
 permissão cair no meio). O item sai com `tipo: "voz"` e `arquivo.url` assinada,
 que é o que o `<audio>` do cliente usa.
 
-**No cliente** o único acréscimo é o selo: `chat-bot-tag` em `ItemDoChat` e
-`people-bot` em `ListaDePessoas` (quando o servidor mandar `bot: true` na
+**No cliente** o único acréscimo é o selo: `chat-bot-tag` em `ChatItem` e
+`people-bot` em `PeopleList` (quando o servidor mandar `bot: true` na
 presença). Tipos: `autorBot` em `types/chat.ts`, `bot` em `PeerDoCanal`.
 
 **Testes.** `server/bots/*.test.js` cobrem regra e serviço (SQLite em memória);
@@ -791,7 +791,7 @@ Honestamente, o que está em aberto:
    (`test-groups.mjs`, `test-controls.mjs`, `listener/measure.js`,
    `drive-controls.js`, `drive-observe.js`) ainda têm comentários e asserções
    escritas quando a mídia passava por um SFU — não pela malha atual. O
-   `test-grupos` nem está no `test:e2e`. Vale reler esses roteiros antes de usar
+   `test-groups` nem está no `test:e2e`. Vale reler esses roteiros antes de usar
    os números deles como prova de alguma coisa.
 
 ---

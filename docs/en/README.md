@@ -21,7 +21,7 @@ scripts/    automated tests and development utilities
 ```
 
 To work on the code, start with the
-[development guide](DESENVOLVIMENTO.md): architecture, protocol, audio map,
+[development guide](DEVELOPMENT.md): architecture, protocol, audio map,
 testing strategy, the pitfalls that have already caused bugs and the known
 open issues.
 
