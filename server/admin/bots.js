@@ -141,7 +141,7 @@ export function criarRotasDeBots({ bots, salas = () => [] }) {
         }
       }
 
-      json(resposta, 404, { erro: "Não encontrado." });
+      json(resposta, 404, { erro: "Não encontrado.", codigo: "nao-encontrado" });
       return true;
     } catch (erro) {
       const conhecido = erro instanceof ErroDeBot;

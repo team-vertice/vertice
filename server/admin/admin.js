@@ -98,14 +98,14 @@ export function criarAdmin({
       registro.aviso("admin", `envio de instalador recusado: ${erro.message}`, { nome: data.nome, sistema: data.sistema });
       if (!large && erro.codigo !== "invalido") throw erro;
       resposta.setHeader("Connection", "close");
-      json(resposta, large ? 413 : 400, { erro: erro.message });
+      json(resposta, large ? 413 : 400, { erro: erro.message, codigo: erro.codigo });
     }
   }
 
   async function atender(pedido, resposta) {
     if (!hosts.has("*") && !hosts.has(nomeDoHost(pedido.headers.host))) {
       registro.aviso("admin", "pedido recusado: Host não permitido", { host: pedido.headers.host, ip: ipDe(pedido) });
-      return json(resposta, 403, { erro: "Host não permitido." });
+      return json(resposta, 403, { erro: "Host não permitido.", codigo: "host-nao-permitido" });
     }
     if (!autenticado(pedido)) {
       registro.aviso("admin", "falha de login no painel", { ip: ipDe(pedido) });
@@ -115,7 +115,7 @@ export function criarAdmin({
     const url = new URL(pedido.url, "http://painel");
     const { pathname } = url;
     const muda = pedido.method !== "GET" && pedido.method !== "HEAD";
-    if (muda && pedido.headers["x-vertice-admin"] !== "1") return json(resposta, 403, { erro: "Pedido não autorizado." });
+    if (muda && pedido.headers["x-vertice-admin"] !== "1") return json(resposta, 403, { erro: "Pedido não autorizado.", codigo: "nao-autorizado" });
 
     if (pedido.method === "GET" && pathname === "/") {
       resposta.writeHead(200, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" });
@@ -145,12 +145,12 @@ export function criarAdmin({
     if (deleteMessage) {
       const id = deleteMessage[1];
       const input = (await instaladores.listar()).find((i) => i.id === id);
-      if (!(await instaladores.apagar(id))) return json(resposta, 404, { erro: "Instalador não encontrado." });
+      if (!(await instaladores.apagar(id))) return json(resposta, 404, { erro: "Instalador não encontrado.", codigo: "nao-encontrado" });
       registro.info("admin", `instalador apagado: ${input?.rotulo} ${input?.versao} (${input?.nome})`, { id });
       resposta.writeHead(204);
       return resposta.end();
     }
-    return json(resposta, 404, { erro: "Não encontrado." });
+    return json(resposta, 404, { erro: "Não encontrado.", codigo: "nao-encontrado" });
   }
 
   return {
@@ -161,7 +161,7 @@ export function criarAdmin({
       server = http.createServer((pedido, resposta) => {
         atender(pedido, resposta).catch((error) => {
           registro.erro("admin", `erro no painel: ${error.message}`);
-          if (!resposta.headersSent) json(resposta, 500, { erro: "Erro interno." });
+          if (!resposta.headersSent) json(resposta, 500, { erro: "Erro interno.", codigo: "interno" });
           else resposta.end();
         });
       });

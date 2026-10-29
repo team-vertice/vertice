@@ -231,6 +231,29 @@ export const PAGINA = `<!doctype html>
       "bots.createFailed": "Não consegui criar.",
       "bots.failed": "Falhou.",
       "bots.noChannels": "nenhum canal criado ainda.",
+      "server.hostNotAllowed": "Host não permitido.",
+      "server.unauthorizedRequest": "Pedido não autorizado.",
+      "server.installerNotFound": "Instalador não encontrado.",
+      "server.notFound": "Não encontrado.",
+      "server.internalError": "Erro interno.",
+      "server.botsOffline": "Bots desligados: o banco do módulo não abriu.",
+      "server.tryAgain": "Não consegui concluir; tente de novo.",
+      "server.invalidFileName": "Nome de arquivo inválido: use .exe, .msi, .deb, .rpm, .AppImage, .dmg, .pkg, .zip ou .tar.gz.",
+      "server.invalidSystem": "Sistema inválido (use {{systems}}).",
+      "server.invalidLabel": "Informe o rótulo (ex.: Linux (.deb)).",
+      "server.invalidVersion": "Versão inválida (ex.: 1.4.3).",
+      "server.fileTooLarge": "Arquivo maior que o limite.",
+      "server.botLoginInvalid": "O login do bot precisa ter de 3 a 20 letras, números, ponto, hífen ou sublinhado.",
+      "server.botLoginTaken": "Já existe um bot com esse login.",
+      "server.botNameTaken": "Esse nome já é usado por uma pessoa (login ou exibição).",
+      "server.botNameRequired": "Dê um nome ao bot.",
+      "server.botNotFound": "Bot não encontrado.",
+      "server.botTokenInvalid": "Token de bot inválido ou revogado.",
+      "server.botDisabled": "Este bot está desativado.",
+      "server.botRateLimit": "Muitas partidas seguidas; espere um minuto.",
+      "server.botSessionExpired": "Sessão expirada. Troque o token de novo.",
+      "server.botSessionEnded": "Sessão encerrada (o token foi girado). Troque o token de novo.",
+      "server.botWebhookInvalid": "Webhook inválido ou revogado.",
     },
     en: {
       "title": "Vértice — admin",
@@ -322,6 +345,29 @@ export const PAGINA = `<!doctype html>
       "bots.createFailed": "Couldn't create it.",
       "bots.failed": "Failed.",
       "bots.noChannels": "no channel created yet.",
+      "server.hostNotAllowed": "Host not allowed.",
+      "server.unauthorizedRequest": "Request not authorized.",
+      "server.installerNotFound": "Installer not found.",
+      "server.notFound": "Not found.",
+      "server.internalError": "Internal error.",
+      "server.botsOffline": "Bots are off: the module database did not open.",
+      "server.tryAgain": "Could not complete it; try again.",
+      "server.invalidFileName": "Invalid file name: use .exe, .msi, .deb, .rpm, .AppImage, .dmg, .pkg, .zip or .tar.gz.",
+      "server.invalidSystem": "Invalid system (use {{systems}}).",
+      "server.invalidLabel": "Enter the label (e.g. Linux (.deb)).",
+      "server.invalidVersion": "Invalid version (e.g. 1.4.3).",
+      "server.fileTooLarge": "File exceeds the limit.",
+      "server.botLoginInvalid": "The bot login must have 3 to 20 letters, digits, dots, hyphens or underscores.",
+      "server.botLoginTaken": "A bot with that login already exists.",
+      "server.botNameTaken": "That name is already used by a person (login or display name).",
+      "server.botNameRequired": "Give the bot a name.",
+      "server.botNotFound": "Bot not found.",
+      "server.botTokenInvalid": "Invalid or revoked bot token.",
+      "server.botDisabled": "This bot is disabled.",
+      "server.botRateLimit": "Too many starts in a row; wait a minute.",
+      "server.botSessionExpired": "Session expired. Rotate the token again.",
+      "server.botSessionEnded": "Session ended (the token was rotated). Rotate the token again.",
+      "server.botWebhookInvalid": "Invalid or revoked webhook.",
     },
     es: {
       "title": "Vértice — panel",
@@ -413,6 +459,29 @@ export const PAGINA = `<!doctype html>
       "bots.createFailed": "No pude crearlo.",
       "bots.failed": "Falló.",
       "bots.noChannels": "aún no hay canales creados.",
+      "server.hostNotAllowed": "Host no permitido.",
+      "server.unauthorizedRequest": "Petición no autorizada.",
+      "server.installerNotFound": "Instalador no encontrado.",
+      "server.notFound": "No encontrado.",
+      "server.internalError": "Error interno.",
+      "server.botsOffline": "Bots apagados: la base del módulo no se abrió.",
+      "server.tryAgain": "No pude completarlo; inténtalo de nuevo.",
+      "server.invalidFileName": "Nombre de archivo inválido: usa .exe, .msi, .deb, .rpm, .AppImage, .dmg, .pkg, .zip o .tar.gz.",
+      "server.invalidSystem": "Sistema inválido (usa {{systems}}).",
+      "server.invalidLabel": "Indica la etiqueta (ej.: Linux (.deb)).",
+      "server.invalidVersion": "Versión inválida (ej.: 1.4.3).",
+      "server.fileTooLarge": "El archivo supera el límite.",
+      "server.botLoginInvalid": "El login del bot debe tener de 3 a 20 letras, números, punto, guion o guion bajo.",
+      "server.botLoginTaken": "Ya existe un bot con ese login.",
+      "server.botNameTaken": "Ese nombre ya lo usa una persona (login o nombre visible).",
+      "server.botNameRequired": "Dale un nombre al bot.",
+      "server.botNotFound": "Bot no encontrado.",
+      "server.botTokenInvalid": "Token de bot inválido o revocado.",
+      "server.botDisabled": "Este bot está desactivado.",
+      "server.botRateLimit": "Demasiados inicios seguidos; espera un minuto.",
+      "server.botSessionExpired": "Sesión expirada. Gira el token de nuevo.",
+      "server.botSessionEnded": "Sesión cerrada (el token se giró). Gira el token de nuevo.",
+      "server.botWebhookInvalid": "Webhook inválido o revocado.",
     },
   };
 
@@ -433,6 +502,42 @@ export const PAGINA = `<!doctype html>
     return modelo.replace(/\{\{(\w+)\}\}/g, (_, nome) =>
       String(valores[nome] ?? ""),
     );
+  };
+
+  const ERROS_DO_SERVIDOR = {
+    "Host não permitido.": "server.hostNotAllowed",
+    "Pedido não autorizado.": "server.unauthorizedRequest",
+    "Instalador não encontrado.": "server.installerNotFound",
+    "Não encontrado.": "server.notFound",
+    "Erro interno.": "server.internalError",
+    "Bots desligados: o banco do módulo não abriu.": "server.botsOffline",
+    "Não consegui concluir; tente de novo.": "server.tryAgain",
+    "Nome de arquivo inválido: use .exe, .msi, .deb, .rpm, .AppImage, .dmg, .pkg, .zip ou .tar.gz.": "server.invalidFileName",
+    "Informe o rótulo (ex.: Linux (.deb)).": "server.invalidLabel",
+    "Versão inválida (ex.: 1.4.3).": "server.invalidVersion",
+    "Arquivo maior que o limite.": "server.fileTooLarge",
+    "O login do bot precisa ter de 3 a 20 letras, números, ponto, hífen ou sublinhado.": "server.botLoginInvalid",
+    "Já existe um bot com esse login.": "server.botLoginTaken",
+    "Esse nome já é usado por uma pessoa (login ou exibição).": "server.botNameTaken",
+    "Dê um nome ao bot.": "server.botNameRequired",
+    "Bot não encontrado.": "server.botNotFound",
+    "Token de bot inválido ou revogado.": "server.botTokenInvalid",
+    "Este bot está desativado.": "server.botDisabled",
+    "Muitas partidas seguidas; espere um minuto.": "server.botRateLimit",
+    "Sessão expirada. Troque o token de novo.": "server.botSessionExpired",
+    "Sessão encerrada (o token foi girado). Troque o token de novo.": "server.botSessionEnded",
+    "Webhook inválido ou revogado.": "server.botWebhookInvalid",
+  };
+  const traduzirErroDoServidor = (texto, codigo) => {
+    if (!texto) return "";
+    if (texto.startsWith("Sistema inválido (use ")) {
+      const sistemas = texto.slice("Sistema inválido (use ".length, -2);
+      return T("server.invalidSystem", { systems: sistemas });
+    }
+    const chave = ERROS_DO_SERVIDOR[texto];
+    if (chave) return T(chave);
+    if (codigo === "nao-encontrado") return T("server.notFound");
+    return texto;
   };
   const locale = () => LOCALES[idioma];
   const aplicarIdioma = () => {
@@ -534,7 +639,7 @@ export const PAGINA = `<!doctype html>
       $("progresso").hidden = true; $("enviar").disabled = false;
       const corpo = (() => { try { return JSON.parse(x.responseText); } catch { return {}; } })();
       if (x.status === 201) { mensagem(T("installers.sent", { nome: corpo.instalador.nome }), "ok"); $("f-arquivo").value = ""; listarInstaladores(); }
-      else mensagem(corpo.erro || T("installers.failed", { status: x.status }), "erro");
+      else mensagem(traduzirErroDoServidor(corpo.erro, corpo.codigo) || T("installers.failed", { status: x.status }), "erro");
     };
     x.onerror = () => { $("progresso").hidden = true; $("enviar").disabled = false; mensagem(T("installers.connectionLost"), "erro"); };
     x.send(arquivo);
@@ -582,7 +687,7 @@ export const PAGINA = `<!doctype html>
     const r = await fetch("/api/bots");
     const corpo = await r.json();
     const aviso = $("bots-aviso");
-    if (!r.ok) { aviso.textContent = corpo.erro || T("bots.listFailed"); aviso.className = "erro"; return; }
+    if (!r.ok) { aviso.textContent = traduzirErroDoServidor(corpo.erro, corpo.codigo) || T("bots.listFailed"); aviso.className = "erro"; return; }
     aviso.textContent = ""; aviso.className = "";
     botsDoPainel = corpo.bots; salasDoPainel = corpo.salas;
     marcar($("b-texto"), salasDoPainel.filter((s) => s.tipo === "texto"));
@@ -612,7 +717,7 @@ export const PAGINA = `<!doctype html>
         if (!confirm(T("bots.rotateConfirm", { usuario: bot.usuario }))) return;
         const resposta = await fetch("/api/bots/" + bot.id + "/token", { method: "POST", headers: CABECALHO });
         const dados = await resposta.json();
-        if (!resposta.ok) return mostrarToken(dados.erro || T("bots.failed"), null);
+        if (!resposta.ok) return mostrarToken(traduzirErroDoServidor(dados.erro, dados.codigo) || T("bots.failed"), null);
         mostrarToken(T("bots.tokenNew", { usuario: bot.usuario }), dados.token);
         listarBots();
       });
@@ -620,7 +725,7 @@ export const PAGINA = `<!doctype html>
         if (bot.webhook && !confirm(T("bots.webhookConfirm", { usuario: bot.usuario }))) return;
         const resposta = await fetch("/api/bots/" + bot.id + "/webhook", { method: "POST", headers: CABECALHO });
         const dados = await resposta.json();
-        if (!resposta.ok) return mostrarToken(dados.erro || T("bots.failed"), null);
+        if (!resposta.ok) return mostrarToken(traduzirErroDoServidor(dados.erro, dados.codigo) || T("bots.failed"), null);
         mostrarWebhook(dados);
         listarBots();
       });
@@ -661,7 +766,7 @@ export const PAGINA = `<!doctype html>
     caixa.append(codigo, copiar);
   }
 
-  /** O webhook é uma URL com segredo: mostre uma vez e diga como usar. */
+  /** The webhook is a URL with a secret: show it once and explain how to use it. */
   function mostrarWebhook({ caminho }) {
     const caixa = $("b-saida");
     mostrarToken(
@@ -683,7 +788,7 @@ export const PAGINA = `<!doctype html>
     };
     const resposta = await fetch("/api/bots", { method: "POST", headers: { "Content-Type": "application/json", ...CABECALHO }, body: JSON.stringify(corpo) });
     const dados = await resposta.json();
-    if (!resposta.ok) return mostrarToken(dados.erro || T("bots.createFailed"), null);
+    if (!resposta.ok) return mostrarToken(traduzirErroDoServidor(dados.erro, dados.codigo) || T("bots.createFailed"), null);
     mostrarToken(T("bots.created"), dados.token);
     $("b-nome").value = ""; $("b-exibicao").value = ""; $("b-usuario").value = "";
     listarBots();
