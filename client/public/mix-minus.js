@@ -1,22 +1,22 @@
-// Mix-minus: fallback para capturas que ainda incluem o áudio do app (Windows
-// anterior ao WASAPI process-loopback e Linux sem tee seletivo). Do áudio
-// capturado, subtrai o que o próprio app está tocando; o restante continua.
+// Mix-minus: fallback for captures that still include the app's audio (Windows
+// before WASAPI process-loopback and Linux without selective tee). From the
+// captured audio, subtract what the app itself is playing; the rest continues.
 //
-// O eco é digital, não acústico: o que volta no loopback é cópia do que
-// tocamos, atrasada e com outro volume. Estimar atraso e ganho e subtrair
-// resolve — não é preciso um filtro adaptativo completo.
+// The echo is digital, not acoustic: what comes back through the loopback is a copy
+// of what we play, delayed and at another volume. Estimating delay and gain and
+// subtracting solves it — no full adaptive filter is needed.
 //
-// A busca do atraso (GCC-PHAT, FFTs grandes) roda no thread principal: o
-// worklet manda uma amostra quando há som nosso tocando e recebe de volta o
-// caminho do eco. Aqui fica só o que é barato e precisa ser contínuo.
+// The delay search (GCC-PHAT, large FFTs) runs on the main thread: the
+// worklet sends a sample when our sound is playing and gets back the
+// echo path. Only the cheap part that must be continuous stays here.
 //
-// O caminho do eco é uma propriedade do sistema, não da fala: ele NÃO é
-// esquecido nas pausas. Zerar o ganho a cada silêncio fazia o cancelador
-// reaprender a cada frase, e enquanto isso o portão fechava a transmissão.
+// The echo path is a property of the system, not of speech: it is NOT
+// forgotten during pauses. Zeroing the gain on every silence made the canceller
+// relearn every sentence, and meanwhile the gate closed the transmission.
 
-// Abaixo disto a referência é silêncio: nada a estimar nem a medir.
+// Below this, the reference is silence: nothing to estimate or measure.
 const POTENCIA_MINIMA = 1e-6;
-// Pico do GCC-PHAT sobre o resto da correlação para valer como eco.
+// GCC-PHAT peak over the rest of the correlation to count as echo.
 const CONFIANCA_MINIMA = 6;
 
 class MixMinus extends AudioWorkletProcessor {
@@ -24,7 +24,7 @@ class MixMinus extends AudioWorkletProcessor {
     super();
     this.taxa = sampleRate;
 
-    // Anéis alinhados no tempo: mesma posição = mesmo instante.
+    // Rings aligned in time: same position = same instant.
     this.tamanho = 2 ** Math.ceil(Math.log2(this.taxa * 1.5));
     this.mascara = this.tamanho - 1;
     this.capturado = new Float32Array(this.tamanho);
@@ -35,7 +35,7 @@ class MixMinus extends AudioWorkletProcessor {
     this.referenciaDir = new Float32Array(this.tamanho);
     this.escrita = 0;
     this.amostrasVistas = 0;
-    // O pedaço que vai para o estimador: pouco mais de um segundo.
+    // The chunk that goes to the estimator: a little over one second.
     this.tamanhoDaAmostra = this.tamanho / 2;
 
     this.atraso = 0;
@@ -58,8 +58,8 @@ class MixMinus extends AudioWorkletProcessor {
   }
 
   zerarMedida() {
-    // Projeções na referência alinhada, no atraso em uso: dizem quanto do eco
-    // entrou e quanto sobrou, sem a música entrar na conta.
+    // Projections onto the aligned reference, at the delay in use: they say how much of the echo
+    // came in and how much remains, without the music entering the count.
     this.somaCR = 0;
     this.somaER = 0;
     this.somaRR = 0;
@@ -82,11 +82,11 @@ class MixMinus extends AudioWorkletProcessor {
     const bom =
       confianca >= CONFIANCA_MINIMA && ganho > 0.02 && ganho < 4 && atraso >= 0;
     if (bom) {
-      // Trocar de atraso com o ganho alto estala: o processo baixa o ganho,
-      // troca, e sobe de novo (ver `process`).
-      // Mesmo atraso de antes é confirmação: o ganho entra na média, porque
-      // uma amostra só traz o erro da música misturada; sobrescrever fazia o
-      // ganho pular e o eco vazar.
+      // Changing delay with high gain clicks: the process lowers the gain,
+      // switches, and raises it again (see `process`).
+      // Same delay as before is confirmation: the gain enters the average, because
+      // a single sample carries the error of the mixed music; overwriting made the
+      // gain jump and the echo leak.
       const confirmacao = this.travado && Math.abs(atraso - this.atrasoAlvo) < 1;
       this.ganhoAlvo = confirmacao ? 0.8 * this.ganhoAlvo + 0.2 * ganho : ganho;
       this.atrasoAlvo = confirmacao
@@ -119,8 +119,8 @@ class MixMinus extends AudioWorkletProcessor {
   }
 
   process(entradas, saidas) {
-    // Uma entrada só, com quatro canais: capturado L/R e referência L/R.
-    // Duas entradas separadas não chegavam a entregar a referência.
+    // One input, with four channels: captured L/R and reference L/R.
+    // Two separate inputs did not manage to deliver the reference.
     const canais = entradas[0] || [];
     const capturadoE = canais[0];
     const capturadoD = canais[1] || canais[0];
@@ -133,7 +133,7 @@ class MixMinus extends AudioWorkletProcessor {
 
     let potenciaDoBloco = 0;
     for (let i = 0; i < quadros; i += 1) {
-      // A estimativa trabalha com a soma dos canais; a subtração é por canal.
+      // The estimate works with the sum of the channels; subtraction is per channel.
       const cE = capturadoE ? capturadoE[i] : 0;
       const cD = capturadoD ? capturadoD[i] : 0;
       const rE = referenciaE ? referenciaE[i] : 0;
@@ -152,9 +152,9 @@ class MixMinus extends AudioWorkletProcessor {
     this.potenciaRefRecente += potenciaDoBloco / quadros;
     this.blocosDaPotencia += 1;
 
-    // Pede o caminho só quando há som nosso tocando: no silêncio não há eco
-    // para achar, e o caminho atual fica valendo. Travado, basta conferir de
-    // vez em quando.
+    // Ask for the path only when our sound is playing: in silence there is no echo
+    // to find, and the current path stays valid. Once locked, checking every
+    // now and then is enough.
     this.blocosAtePedir -= 1;
     if (this.blocosAtePedir <= 0) {
       const potencia = this.potenciaRefRecente / Math.max(1, this.blocosDaPotencia);
@@ -170,7 +170,7 @@ class MixMinus extends AudioWorkletProcessor {
       this.blocosDaPotencia = 0;
     }
 
-    // Só troca de atraso com o ganho baixo, senão o salto estala.
+    // Only change delay with low gain, otherwise the jump clicks.
     if (Math.abs(this.atraso - this.atrasoAlvo) < 0.5)
       this.atraso = this.atrasoAlvo;
     if (this.atraso !== this.atrasoAlvo) {
@@ -182,7 +182,7 @@ class MixMinus extends AudioWorkletProcessor {
     }
 
     for (let i = 0; i < quadros; i += 1) {
-      // O quadro i está "quadros - i" amostras atrás da escrita.
+      // Frame i is "frames - i" samples behind the write position.
       const atras = quadros - i;
       const cE = this.emAnel(this.capturadoEsq, atras);
       const cD = this.emAnel(this.capturadoDir, atras);
@@ -210,16 +210,16 @@ class MixMinus extends AudioWorkletProcessor {
     if (this.blocosDeMedida >= Math.round(this.taxa / quadros)) {
       const comReferencia = this.somaRR / this.taxa > POTENCIA_MINIMA;
       if (comReferencia) {
-        // Quanto do eco foi embora: projeção da captura na referência contra a
-        // projeção do que saiu. Sem referência no segundo, vale a última.
+        // How much of the echo went away: projection of the capture onto the reference versus the
+        // projection of what came out. Without a reference in the second, the last one holds.
         const entrou = this.somaCR * this.somaCR;
         const sobrou = this.somaER * this.somaER;
         this.reducao =
           entrou > 1e-18
             ? Math.min(60, 10 * Math.log10(entrou / Math.max(sobrou, 1e-30)))
             : 0;
-        // Refina o ganho com o segundo inteiro, no atraso já travado: a
-        // estimativa do thread principal vem de uma amostra só.
+        // Refine the gain with the whole second, at the already locked delay: the
+        // main-thread estimate comes from a single sample.
         if (this.travado && this.atraso === this.atrasoAlvo) {
           const ganhoMedido = this.somaCR / this.somaRR;
           if (ganhoMedido > 0.02 && ganhoMedido < 4)
@@ -228,8 +228,8 @@ class MixMinus extends AudioWorkletProcessor {
       }
       this.port.postMessage({
         tipo: "relatorio",
-        // "Confiável" = o caminho do eco foi confirmado várias vezes. É o
-        // sinal de que o portão pode ficar aberto e a música continuar.
+        // "Reliable" = the echo path has been confirmed several times. It is the
+        // signal that the gate can stay open and the music continue.
         confiavel: this.travado && this.estimativasBoas >= 2 && this.ganho > 0.02,
         reducao_dB: Number(this.reducao.toFixed(1)),
         ganho: Number(this.ganho.toFixed(3)),

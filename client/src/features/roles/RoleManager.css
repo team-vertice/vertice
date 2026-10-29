@@ -1,5 +1,5 @@
-/* Gerenciador de cargos e membros.
-   Dono: features/roles/RoleManager.tsx. O CSS global fica em styles/base.css. */
+/* Role and member manager.
+   Owner: features/roles/RoleManager.tsx. Global CSS lives in styles/base.css. */
 
 /*
  * Specificity above `.modal` (of shell sheet), for width not depend on the order in which

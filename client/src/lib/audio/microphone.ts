@@ -166,7 +166,7 @@ export async function aplicarPreferencias(
 
   atual?.getTracks().forEach((item) => item.stop());
   encerrar();
-  // Recapture of the MESMO device: without the id, the processing change led to
+  // Recapture of the SAME device: without the id, changing processing sent the
   // person back to the default microphone without warning.
   return (await capturarDispositivo(capturaDoNavegador, preferencias, dispositivo))
     .fluxo;

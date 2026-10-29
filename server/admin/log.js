@@ -1,7 +1,7 @@
 // Record of everything that happens on the server: a ring in memory (the dashboard
-// reads from him, live) with a copy in the database, to survive the restart. The events
-// from the server enter as `info/aviso/erro`; what comes out through the console.* comes in through
-// `capturarConsole`. The database enters for `usarPersistencia`, when it is already
+// reads from it, live) with a copy in the database, to survive the restart. Server
+// events enter as `info/aviso/erro`; what comes out through console.* comes in through
+// `capturarConsole`. The database enters through `usarPersistencia`, when it is already
 // open — until then the record lives only in memory.
 import { format } from "node:util";
 

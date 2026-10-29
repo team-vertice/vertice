@@ -29,8 +29,8 @@ export const normalizarChave = (bruto: unknown): string =>
 /**
  * Breaks the text into pieces, in the order they appear.
  *
- * Key without corresponding action continues **text** (including brackets): o
- * bot sees what it sent and nothing disappears from the screen without explanation.
+ * A key without a corresponding action continues as **text** (including brackets):
+ * the bot sees what it sent and nothing disappears from the screen without explanation.
  *
  * @param text Text announced by the bot.
  * @param actions Key → action, of the item.

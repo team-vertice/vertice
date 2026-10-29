@@ -1,5 +1,5 @@
-/* Etiqueta de cargo.
-   Dono: features/roles/RoleBadge.tsx. O CSS global fica em styles/base.css. */
+/* Role badge.
+   Owner: features/roles/RoleBadge.tsx. Global CSS lives in styles/base.css. */
 
 .etiqueta-cargo {
   display: inline-flex;

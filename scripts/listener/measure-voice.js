@@ -1,4 +1,4 @@
-// O ouvinte "fala": injeta um tom de 660 Hz como se fosse o microfone dele.
+// The listener "speaks": injects a 660 Hz tone as if it were their microphone.
 (async () => {
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const esperar = async (c, n = 80) => { for (let i = 0; i < n; i++) { if (c()) return true; await wait(250); } return false; };

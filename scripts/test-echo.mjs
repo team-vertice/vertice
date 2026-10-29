@@ -38,7 +38,7 @@ if (!existsSync(tone)) {
   writeFileSync(tone, Buffer.concat([header, data]));
 }
 
-// "Outro aplicativo" tocando no PC: precisa aparecer na captura.
+// "Another application" playing on the PC: it must appear in the capture.
 const player =
   process.platform === "win32"
     ? spawn("powershell.exe", [

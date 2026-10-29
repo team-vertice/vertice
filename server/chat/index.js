@@ -86,7 +86,7 @@ export async function criarChat({
   faxina?.unref();
 
   return {
-    /** Trata uma mensagem `chat:*` do WebSocket. */
+    /** Handles a `chat:*` message from the WebSocket. */
     async aoMensagem(socket, message) {
       try {
         if (message.type === "chat:historico")

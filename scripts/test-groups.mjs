@@ -15,7 +15,7 @@ const porta = process.env.PORT || "8620";
 const env = { ...process.env };
 delete env.ELECTRON_RUN_AS_NODE;
 
-/** Gera o roteiro de cada participante: compartilhar ou conversar. */
+/** Builds each participant's script: share or chat. */
 function roteiro({ nome, sala, papel }) {
   const caminho = `/tmp/vertice-grupo-${nome}.js`;
   writeFileSync(

@@ -1,4 +1,4 @@
-// O que o segundo participante recebe, medido no cliente dele.
+// What the second participant receives, measured in their client.
 //
 // With SFU there is no connection per person: what arrives are trails labeled by the media
 // server. So here we measure what the app actually has in its hands — the tracks, the audio
@@ -160,7 +160,7 @@
       ? ui.existe(`volume-${transmitindo}`)
       : false;
 
-    // Deixa em destaque para a captura de tela.
+    // Leave it highlighted for the screenshot.
     ui.clicar("modo-destaque");
     await wait(400);
 

@@ -312,7 +312,7 @@ export async function criarContas({
       tipo.startsWith("conta:")
     ) {
       // `origem` lets each screen know which error is theirs: roles and identity share the
-      // same `conta:erro`.
+      // same `conta:erro` event.
       conexoes.enviar(socket, {
         type: "conta:erro",
         message: message,

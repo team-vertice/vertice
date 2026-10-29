@@ -22,7 +22,7 @@ export const LOCALES: Record<Idioma, string> = {
   es: "es-ES",
 };
 
-/** Aceita `pt`, `pt-BR`, `en_US`, `es-419`; qualquer outra coisa vira `null`. */
+/** Accepts `pt`, `pt-BR`, `en_US`, `es-419`; anything else becomes `null`. */
 export function normalizarIdioma(value: unknown): Idioma | null {
   const bruto = String(value ?? "")
     .trim()

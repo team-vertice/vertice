@@ -1,3 +1,3 @@
-// Valor de desenvolvimento. Em produção o servidor responde /config.js com
-// VERTICE_IDIOMA, sem precisar rebuildar o cliente.
+// Development value. In production the server responds to /config.js with
+// VERTICE_IDIOMA, without rebuilding the client.
 window.__VERTICE_IDIOMA__ = "pt";

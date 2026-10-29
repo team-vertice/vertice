@@ -246,7 +246,7 @@ export function Compositor() {
                 className={`chat-mencao${posicaoAtual === posicao ? " is-ativa" : ""}`}
                 data-testid={`mencao-${sugestao.handle}`}
                 // Without this, the click takes focus away from the field before the click
-                // acontecer, e o cursor se perde.
+                // happens, and the cursor is lost.
                 onMouseDown={(event) => event.preventDefault()}
                 onClick={() => escolherMencao(sugestao)}
               >

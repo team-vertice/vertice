@@ -1,8 +1,8 @@
 // Where is the echo: how long does the sound the app plays take to return to the
 // system capture, and with what gain.
 //
-// Roda no thread principal, a pedido do worklet do mix-minus: a busca precisa
-// of FFTs of tens of thousands of points, and the audio thread cannot stop
+// Runs on the main thread, at the request of the mix-minus worklet: the search needs
+// FFTs of tens of thousands of points, and the audio thread cannot stop
 // for that.
 //
 // GCC-PHAT, not simple correlation: capture is dominated by the sound of others

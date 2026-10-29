@@ -148,7 +148,7 @@ export function sairDoChat(): void {
 }
 
 /**
- * Open a text room in the center: read and write without joining the call. O
+ * Open a text room in the center: read and write without joining the call. The
  * server checks access/password and responds `sala-aberta`.
  */
 export function abrirSalaDeTexto(codigo: string, password?: string): void {

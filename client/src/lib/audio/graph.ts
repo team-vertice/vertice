@@ -14,7 +14,7 @@ interface SaidaDeParticipante {
   fonte: MediaStreamAudioSourceNode | null;
   tipo: TipoDeCanal;
   /**
- * Voice only, and volume ANTES on: whoever you muted continues
+ * Voice only, and volume BEFORE it is on: whoever you muted continues
  *  appearing as speaking — you are the one who chose not to listen.
  */
   medidor: AnalyserNode | null;

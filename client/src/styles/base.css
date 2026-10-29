@@ -1974,7 +1974,7 @@ body.tem-transmissao.view-transmissao .remote-media-card {
   color: var(--coral);
 }
 
-/* ---- efeitos sonoros (painel global) ---- */
+/* ---- sound effects (global panel) ---- */
 .efeitos-panel {
   width: min(340px, calc(100vw - 24px));
 }

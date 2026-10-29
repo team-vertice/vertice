@@ -1,9 +1,9 @@
 // The Opus is configured for voice: mono and around 32 kbps. For music and
 // video this sounds stuffy. We announce stereo and a higher rate — each side
-// announces what it wants RECEBER, and as they both run this app, the improvement is worth
-// dois sentidos.
+// announces what it wants to RECEIVE, and as both sides run this app, the improvement is
+// worth it in both directions.
 //
-// The parameters go to TODAS on the audio m-lines, and not just on the transmission one.
+// The parameters go to ALL audio m-lines, and not just the transmission one.
 // Voice and broadcast share payload 111 within the same group BUNDLE, and
 // there the browser requires that the same payload has exactly the same
 // parameters on all m-lines. Diverging brings down trading with

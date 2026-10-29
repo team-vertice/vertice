@@ -2,7 +2,7 @@
   "name": "vertice-voice",
   "version": "2.2.1",
   "private": true,
-  "description": "Salas de voz P2P para Linux e Windows",
+  "description": "P2P voice rooms for Linux and Windows",
   "author": {
     "name": "Vértice",
     "email": "dev@vertice.local"

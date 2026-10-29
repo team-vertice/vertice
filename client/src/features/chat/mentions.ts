@@ -37,7 +37,7 @@ export function mencaoEmCurso(text: string, caret: number): MencaoEmCurso | null
 }
 
 /**
- * Compare without accent and without box: "joao" thinks "João".
+ * Compare without accents or case: "joao" matches "João".
  */
 const semAcento = (text: string) =>
   text

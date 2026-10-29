@@ -71,7 +71,7 @@ export function criarArmazenamentoS3({ endpoint, bucket, usuario, senha, prefixo
           estourou,
         ]);
       } catch (erro) {
-        // Nada de meio arquivo no bucket: nem o objeto, nem partes soltas.
+        // No half-written file in the bucket: neither the object nor loose parts.
         await Promise.allSettled([
           s3.removeObject(bucket, name(id)),
           s3.removeIncompleteUpload(bucket, name(id)),

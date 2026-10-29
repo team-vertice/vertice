@@ -78,7 +78,7 @@ interface EstadoDoAudio {
   sensibilidade: number;
   preferenciasDoMicrofone: PreferenciasDoMicrofone;
   /**
- * Volumes saved by NOME: the id changes with each connection.
+ * Volumes saved by NAME: the id changes with each connection.
  */
   volumes: Record<string, VolumesDoParticipante>;
   avisosSonoros: boolean;

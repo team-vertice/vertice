@@ -201,7 +201,7 @@ ouvinte.on("exit", () => {
     ["a medição passou dos 30 s em que o Chromium troca a saída", tarde.length >= 4],
     ["o anfitrião relatou o que enviou", envioTarde.length >= 4],
     ["o som da transmissão continua chegando", tarde.every((j) => j.amplitude > 0.05)],
-    // Rede local, sem perda: buraco aqui veio de quem envia.
+    // Local network, no loss: a gap here came from the sender.
     ["nenhum pacote faltou", tarde.every((j) => j.inventado_pct < 1)],
     ["o anfitrião envia o som sem estalos",
       envioTarde.every((e) => e.enviado.estalos === 0)],

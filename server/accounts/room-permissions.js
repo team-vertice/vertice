@@ -1,19 +1,19 @@
 // Permissions per room, Discord style: the room starts open, and roles and accounts may gain
-// exceptions. Pure module — does not know database, socket or HTTP, so that's what the rule
+// exceptions. Pure module — it does not know database, socket or HTTP, which is what the rule
 // tests exercise.
 //
 // Precedence, from weakest to strongest:
 //
 // 1. room standard (open: can)
 // 2. exception of @all
-//   3. cargos da pessoa — o "permitir" de um cargo vence o "negar" de outro
-// 4. exception of the account itself, which is due for the rest
+//   3. the person's roles — "allow" from one role beats "deny" from another
+// 4. exception of the account itself, which comes last
 //
-// Owner and Administrator ignore everything: exception of room not locking who manages it
-// outside the server itself.
+// Owner and Administrator ignore everything: a room exception does not lock out whoever
+// manages it outside the server itself.
 //
-// Guest has no account or roles, so only the @all line reaches him — that's exactly the rule
-// "guests only enter where @all leaves".
+// A guest has no account or roles, so only the @all line reaches them — exactly the rule
+// "guests only enter where @all allows".
 export const ALVO_TODOS = "@all";
 
 export const PERMISSOES_DE_SALA = [

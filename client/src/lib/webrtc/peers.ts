@@ -344,7 +344,7 @@ export class GerenciadorDePares {
     const direcao = direcaoDoPar(receberSomente);
     if (transceiver.direction !== direcao) transceiver.direction = direcao;
     // With a bot there is nothing to send: not even the track is attached (the browser
-    // recusaria mandar de qualquer forma, mas assim nem existe candidato).
+    // would refuse to send it anyway, but this way there is not even a candidate).
     await transceiver.sender.replaceTrack(receberSomente ? null : (track ?? null));
   }
 

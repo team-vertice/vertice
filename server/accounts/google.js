@@ -22,7 +22,7 @@ export function criarVerificadorGoogle({
   const keys = jwks ?? createRemoteJWKSet(JWKS_DO_GOOGLE);
 
   /**
-   * @param {string} credencial ID token devolvido pelo GIS
+   * @param {string} credencial ID token returned by GIS
    * @param {object} [opcoes]
    * @param {string} [opcoes.nonceEsperado]
    */

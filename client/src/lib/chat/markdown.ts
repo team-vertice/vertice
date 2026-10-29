@@ -1,8 +1,8 @@
 // Chat Markdown: a subset, interpreted as a tree — never HTML. Who
 // draw is the component, with React elements; none of the text becomes marking.
 //
-// Supported: ```bloco de código``` (com linguagem), `code`, **bold**,
-// *italics* / _italics_, ~~crossed out~~, > citation, and links.
+// Supported: ```code block``` (with language), `code`, **bold**,
+// *italics* / _italics_, ~~crossed out~~, > quote, and links.
 import { partesDoTexto } from "./links";
 
 export type Trecho =
@@ -45,7 +45,7 @@ function enfases(text: string): Trecho[] {
 }
 
 /**
- * One-line excerpts: `código` first (nothing inside is interpreted).
+ * One-line excerpts: `code` first (nothing inside is interpreted).
  */
 function trechos(text: string): Trecho[] {
   const output: Trecho[] = [];

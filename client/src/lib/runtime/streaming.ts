@@ -107,7 +107,7 @@ export function criarAcoesDeTransmissao(dependencias: {
     }
   }
 
-  /** Aguarda a source virtual aparecer na lista de dispositivos do Chromium. */
+  /** Waits for the virtual source to appear in Chromium's device list. */
   async function capturarSomDoSistema(
     label: string,
   ): Promise<MediaStream | null> {

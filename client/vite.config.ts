@@ -3,23 +3,23 @@ import react from "@vitejs/plugin-react";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
-// O cliente é servido pelo próprio servidor do Vértice, então a build sai em
-// client/dist com caminhos relativos.
+// The client is served by the Vértice server itself, so the build goes to
+// client/dist with relative paths.
 const { version } = JSON.parse(
   readFileSync(resolve(__dirname, "..", "package.json"), "utf8"),
 );
 
 export default defineConfig({
-  // A versão vem do package.json: o handshake precisa dizer quem é este cliente.
+  // The version comes from package.json: the handshake must say which client this is.
   define: { __VERSAO__: JSON.stringify(version) },
   root: __dirname,
   base: "./",
   plugins: [react()],
-  // Fontes, sons e o worklet do mix-minus ficam em public/: são carregados em
-  // tempo de execução, e o worklet roda em outro contexto de áudio — nada disso
-  // pode passar pelo bundler.
+  // Fonts, sounds and the mix-minus worklet live in public/: they are loaded at
+  // runtime, and the worklet runs in another audio context — none of that
+  // can go through the bundler.
   publicDir: resolve(__dirname, "public"),
-  // O .env fica na raiz do repositório; só as variáveis VITE_* chegam ao cliente.
+  // The .env lives at the repository root; only VITE_* variables reach the client.
   envDir: resolve(__dirname, ".."),
   resolve: {
     alias: {
@@ -29,14 +29,14 @@ export default defineConfig({
   },
   build: {
     outDir: resolve(__dirname, "dist"),
-    // Separa o bundle de assets/ (sons), que vem de public/ e é servido cru.
+    // Separates the assets/ bundle (sounds), which comes from public/ and is served raw.
     assetsDir: "bundle",
     emptyOutDir: true,
     sourcemap: true,
   },
   server: {
     port: 5173,
-    // Os locales moram em shared/, fora do root do cliente.
+    // The locales live in shared/, outside the client root.
     fs: { allow: [resolve(__dirname, "..")] },
   },
   test: {

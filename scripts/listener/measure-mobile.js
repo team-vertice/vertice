@@ -1,5 +1,5 @@
-// Mede o encaixe da interface numa tela de telefone: o que some, o que
-// transborda e o que fica fora do alcance do polegar.
+// Measures how the interface fits on a phone screen: what disappears, what
+// overflows and what ends up out of thumb reach.
 (async () => {
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const esperar = async (c, n = 80) => { for (let i = 0; i < n; i++) { if (c()) return true; await wait(250); } return false; };

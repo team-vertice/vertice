@@ -1,5 +1,5 @@
-/* Player e capa do embed do YouTube.
-   Dono: features/chat/YouTubeEmbed.tsx. O CSS global fica em styles/base.css. */
+/* YouTube embed player and cover.
+   Owner: features/chat/YouTubeEmbed.tsx. Global CSS lives in styles/base.css. */
 
 .chat-embed {
   position: relative;

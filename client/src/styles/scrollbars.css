@@ -1,5 +1,5 @@
-/* Barras de rolagem globais.
-   Dono: main.tsx (global). O CSS global fica em styles/base.css. */
+/* Global scrollbars.
+   Owner: main.tsx (global). Global CSS lives in styles/base.css. */
 
 /*
  * ---- scrollbars ---- The system default comes in bright and wide in the middle of a dark

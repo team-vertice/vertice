@@ -326,7 +326,7 @@ const portaDasSalas = {
 // any participant: the mesh remains peer-to-peer, and the server
 // only relays signaling — it never touches the audio.
 const portaDaVoz = {
-  /** Devolve `{ nome, peers }` ou `{ erro }`. */
+  /** Returns `{ nome, peers }` or `{ erro }`. */
   async entrar(socket, codigo) {
     const room = rooms.get(String(codigo ?? "").toUpperCase());
     if (!room) return { erro: "Sala não encontrada." };

@@ -4,10 +4,10 @@
 // there. That's why:
 //
 // - only http and https;
-// - the address is checked ON CONEXÃO (by `lookup`), not before: check the
-//   nome e depois conectar deixaria o DNS trocar a resposta no meio;
+// - the address is checked ON CONNECTION (by `lookup`), not before: checking the
+//   name and then connecting would let DNS swap the answer in between;
 // - internal addresses are refused — localnet, localhost, link-local
-//   (inclusive 169.254.169.254, metadados de nuvem), CGNAT, IPv6 local;
+//   (including 169.254.169.254, cloud metadata), CGNAT, local IPv6;
 // - a maximum of 3 redirects, each one checked again;
 // - short term and limited reading.
 import { lookup as resolverNome } from "node:dns";
@@ -52,7 +52,7 @@ const decodificar = (text) =>
 
 function meta(html, ...nomes) {
   for (const name of nomes) {
-    // property="og:x" content="…" ou content="…" property="og:x", com aspas simples ou duplas.
+    // property="og:x" content="…" or content="…" property="og:x", with single or double quotes.
     const before = new RegExp(`<meta[^>]+(?:property|name)=["']${name}["'][^>]*content=["']([^"']*)["']`, "i");
     const after = new RegExp(`<meta[^>]+content=["']([^"']*)["'][^>]*(?:property|name)=["']${name}["']`, "i");
     const achado = before.exec(html)?.[1] ?? after.exec(html)?.[1];
