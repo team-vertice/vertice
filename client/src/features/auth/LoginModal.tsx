@@ -3,6 +3,7 @@ import "@/components/Modal.css";
 import "@/styles/actions.css";
 import { useEffect, useState, type FormEvent } from "react";
 import { Trans, useTranslation } from "react-i18next";
+import { roleDisplayName } from "@/lib/roles/displayName";
 import { ARMAZENAMENTO } from "@/config";
 import { ConfiguracaoDeAtalhos } from "@/features/shortcuts/ShortcutSettings";
 import { ConfiguracaoDeNotificacoes } from "@/features/notifications/NotificationSettings";
@@ -303,7 +304,7 @@ export function EntradaModal({
                   {perfil.dono
                     ? t("auth.account.owner")
                     : perfil.cargos.length
-                      ? perfil.cargos.map((role) => role.nome).join(" · ")
+                      ? perfil.cargos.map((role) => roleDisplayName(role, t)).join(" · ")
                       : t("auth.account.noRole")}
                   {/*
  * The login remains visible when the nickname is different: that's why

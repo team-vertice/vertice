@@ -179,7 +179,8 @@ export function criarServicoDeContas({
   function cargoPrincipalDe(contaId) {
     const perfil = perfis.get(contaId);
     if (!perfil) return null;
-    if (perfil.dono) return { nome: "Dono", cor: "#f0c674" };
+    if (perfil.dono)
+      return { nome: "Dono", cor: "#f0c674", dono: true };
     return perfil.cargos[0]
       ? { nome: perfil.cargos[0].nome, cor: perfil.cargos[0].cor }
       : null;
@@ -604,10 +605,10 @@ export function criarServicoDeContas({
   // ---- identidade: nick e troca de login ---------------------------------
 
   /**
- * Sets the display name. There is no deadline — the deadline is upon login. What does he
- * You cannot repeat another name (or another login): `@nome` in the chat you need
- * point to just one person, and no one pretends to have a role.
- */
+   * Sets the display name. There is no deadline — the deadline is on login. It cannot
+   * repeat another name (or another login): `@nome` in the chat must point to just one
+   * person, and no one can impersonate a role.
+   */
   async function definirExibicao(contaId, bruta) {
     const account = await repositorio.porId(String(contaId ?? ""));
     if (!account) throw new ErroDeConta("Conta não encontrada.", "credencial");

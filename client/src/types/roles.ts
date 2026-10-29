@@ -24,6 +24,11 @@ export interface Cargo {
 export interface CargoResumido {
   nome: string;
   cor: string;
+  /** System role identifier, used to localize the default name. */
+  id?: string;
+  sistema?: boolean;
+  /** True for the Owner pseudo-role. */
+  dono?: boolean;
 }
 
 export interface Perfil {
@@ -88,50 +93,50 @@ export const PERMISSOES: {
 }[] = [
   {
     chave: "administrador",
-    rotulo: "Administrador",
-    descricao: "Acesso total, exceto mexer no Dono.",
+    rotulo: "Administrator",
+    descricao: "Full access, except changing the Owner.",
     rotuloKey: "roles.permissionsCatalog.administrador.label",
     descricaoKey: "roles.permissionsCatalog.administrador.description",
   },
   {
     chave: "gerenciar_cargos",
-    rotulo: "Gerenciar cargos",
-    descricao: "Criar, editar, apagar e reordenar cargos abaixo do seu.",
+    rotulo: "Manage roles",
+    descricao: "Create, edit, delete and reorder roles below your own.",
     rotuloKey: "roles.permissionsCatalog.gerenciar_cargos.label",
     descricaoKey: "roles.permissionsCatalog.gerenciar_cargos.description",
   },
   {
     chave: "gerenciar_membros",
-    rotulo: "Gerenciar membros",
-    descricao: "Dar e tirar cargos abaixo do seu.",
+    rotulo: "Manage members",
+    descricao: "Assign and remove roles below your own.",
     rotuloKey: "roles.permissionsCatalog.gerenciar_membros.label",
     descricaoKey: "roles.permissionsCatalog.gerenciar_membros.description",
   },
   {
     chave: "moderar_chat",
-    rotulo: "Moderar chat",
-    descricao: "Fixar e apagar mensagens de qualquer pessoa.",
+    rotulo: "Moderate chat",
+    descricao: "Pin and delete anyone's messages.",
     rotuloKey: "roles.permissionsCatalog.moderar_chat.label",
     descricaoKey: "roles.permissionsCatalog.moderar_chat.description",
   },
   {
     chave: "gerenciar_efeitos",
-    rotulo: "Gerenciar efeitos",
-    descricao: "Apagar efeitos sonoros criados por outras pessoas.",
+    rotulo: "Manage effects",
+    descricao: "Delete sound effects created by other people.",
     rotuloKey: "roles.permissionsCatalog.gerenciar_efeitos.label",
     descricaoKey: "roles.permissionsCatalog.gerenciar_efeitos.description",
   },
   {
     chave: "adicionar_efeitos",
-    rotulo: "Adicionar efeitos",
-    descricao: "Criar novos efeitos sonoros no painel.",
+    rotulo: "Add effects",
+    descricao: "Create new sound effects in the panel.",
     rotuloKey: "roles.permissionsCatalog.adicionar_efeitos.label",
     descricaoKey: "roles.permissionsCatalog.adicionar_efeitos.description",
   },
   {
     chave: "gerenciar_salas",
-    rotulo: "Gerenciar salas",
-    descricao: "Mudar as permissões de acesso e de conversa de qualquer sala.",
+    rotulo: "Manage rooms",
+    descricao: "Change access and chat permissions for any room.",
     rotuloKey: "roles.permissionsCatalog.gerenciar_salas.label",
     descricaoKey: "roles.permissionsCatalog.gerenciar_salas.description",
   },
@@ -168,15 +173,15 @@ export const PERMISSOES_DE_SALA: {
 }[] = [
   {
     chave: "acessar",
-    rotulo: "Acessar a sala",
-    descricao: "Ver a sala na lista, entrar na chamada e ler o chat.",
+    rotulo: "Access the room",
+    descricao: "See the room in the list, join the call and read the chat.",
     rotuloKey: "rooms.permissions.catalog.acessar.label",
     descricaoKey: "rooms.permissions.catalog.acessar.description",
   },
   {
     chave: "conversar",
-    rotulo: "Enviar mensagens",
-    descricao: "Escrever e mandar arquivos no chat desta sala.",
+    rotulo: "Send messages",
+    descricao: "Write and send files in this room's chat.",
     rotuloKey: "rooms.permissions.catalog.conversar.label",
     descricaoKey: "rooms.permissions.catalog.conversar.description",
   },

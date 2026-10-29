@@ -56,7 +56,7 @@ export function lerPermissoes(bruto) {
   }
 }
 
-/** `administrador` implica todas as outras, sem precisar gravar todas. */
+/** `administrador` implies all the others, without storing them all. */
 export function expandirPermissoes(permissions) {
   const list = lerPermissoes(permissions);
   return list.includes("administrador")
@@ -93,15 +93,22 @@ export function cargoPublico(linha) {
   };
 }
 
-/** O cargo mais alto do perfil, para a etiqueta na barra lateral. */
+/** The profile's highest role, for the sidebar badge. */
 export function cargoPrincipal(perfil) {
   if (!perfil) return null;
-  if (perfil.dono) return { nome: "Dono", cor: "#f0c674" };
+  if (perfil.dono) return { nome: "Dono", cor: "#f0c674", dono: true };
   const ordenados = [...(perfil.cargos ?? [])].sort(
     (a, b) => Number(b.posicao) - Number(a.posicao),
   );
   const first = ordenados[0];
-  return first ? { nome: first.nome, cor: first.cor } : null;
+  return first
+    ? {
+        id: first.id,
+        nome: first.nome,
+        cor: first.cor,
+        sistema: Boolean(first.sistema),
+      }
+    : null;
 }
 
 /**

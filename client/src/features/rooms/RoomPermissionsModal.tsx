@@ -11,6 +11,7 @@ import {
   type ValorDePermissao,
 } from "@/types/roles";
 import { usePermissoesDeSala, valorDaExcecao } from "@/stores/roomPermissions";
+import { roleDisplayName } from "@/lib/roles/displayName";
 import {
   abrirPermissoesDaSala,
   abrirPermissoesDoGrupo,
@@ -152,8 +153,13 @@ export function PermissoesDaSalaModal({ code, grupo = null, aoFechar }: Props) {
 
   const termo = busca.trim().toLowerCase();
   const cargosVisiveis = useMemo(
-    () => roles.filter((role) => !termo || role.nome.toLowerCase().includes(termo)),
-    [roles, termo],
+    () =>
+      roles.filter(
+        (role) =>
+          !termo ||
+          roleDisplayName(role, t).toLowerCase().includes(termo),
+      ),
+    [roles, termo, t],
   );
   const membrosVisiveis = useMemo(
     () => members.filter((member) => !termo || member.usuario.toLowerCase().includes(termo)),
@@ -165,7 +171,7 @@ export function PermissoesDaSalaModal({ code, grupo = null, aoFechar }: Props) {
       TODOS,
       ...roles.map((role) => ({
         id: alvoDeCargo(role.id),
-        nome: role.nome,
+        nome: roleDisplayName(role, t),
         detalhe: t("rooms.permissions.targetRole"),
         cor: role.cor,
         tipo: "cargo" as const,
@@ -390,7 +396,7 @@ export function PermissoesDaSalaModal({ code, grupo = null, aoFechar }: Props) {
                         key={id}
                         alvo={{
                           id,
-                          nome: role.nome,
+                          nome: roleDisplayName(role, t),
                           detalhe: t("rooms.permissions.targetRole"),
                           cor: role.cor,
                           tipo: "cargo",

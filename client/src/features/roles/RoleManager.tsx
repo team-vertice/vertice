@@ -3,6 +3,7 @@ import "@/components/Switch.css";
 import "@/styles/actions.css";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { roleDisplayName } from "@/lib/roles/displayName";
 import { Modal } from "@/components/Modal";
 import {
   CORES_DE_CARGO,
@@ -283,7 +284,7 @@ function ListaDeCargos({
                   aria-hidden="true"
                 />
                 <span className="cargo__nome">
-                  <b>{role.nome}</b>
+                  <b>{roleDisplayName(role, t)}</b>
                   <small>
                     {t("roles.member", { count: contagem(role.id) })}
                   </small>
@@ -293,7 +294,7 @@ function ListaDeCargos({
                 <button
                   type="button"
                   className="cargo__mover"
-                  aria-label={t("roles.moveUp", { nome: role.nome })}
+                  aria-label={t("roles.moveUp", { nome: roleDisplayName(role, t) })}
                   disabled={!podeCriar || !podeSubir}
                   data-testid={`cargo-subir-${role.id}`}
                   onClick={() => aoMover(role.id, -1)}
@@ -303,7 +304,7 @@ function ListaDeCargos({
                 <button
                   type="button"
                   className="cargo__mover"
-                  aria-label={t("roles.moveDown", { nome: role.nome })}
+                  aria-label={t("roles.moveDown", { nome: roleDisplayName(role, t) })}
                   disabled={!podeCriar || !podeDescer}
                   data-testid={`cargo-descer-${role.id}`}
                   onClick={() => aoMover(role.id, 1)}
@@ -440,7 +441,7 @@ function MembrosDoServidor({
                               style={{ backgroundColor: role.cor }}
                               aria-hidden="true"
                             />
-                            <span>{role.nome}</span>
+                            <span>{roleDisplayName(role, t)}</span>
                             {!gerivelCargo && (
                               <small className="membro__acima">
                                 {t("roles.aboveYou")}

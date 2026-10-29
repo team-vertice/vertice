@@ -596,6 +596,11 @@
     "owner": "Owner",
     "aboveAll": "above everyone",
     "ownerTitle": "Server creator",
+    "system": {
+      "administrador": "Administrator",
+      "moderador": "Moderator",
+      "membro": "Member"
+    },
     "member_one": "{{count}} member",
     "member_other": "{{count}} members",
     "moveUp": "Move {{nome}} up",
