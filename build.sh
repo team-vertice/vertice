@@ -1,5 +1,5 @@
-# Exporta diretamente no formato Docker; "docker save" pode gerar um tar OCI
-# híbrido que o importador do Portainer interpreta como contendo várias imagens.
+# Exports directly in Docker format; "docker save" can produce a hybrid OCI
+# tar that the Portainer importer reads as containing several images.
 set -e
 sudo docker buildx build \
   --provenance=false \

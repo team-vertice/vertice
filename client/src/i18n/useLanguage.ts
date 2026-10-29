@@ -6,8 +6,8 @@ import { useChamada } from "@/stores/call";
 import { IDIOMA_PADRAO, normalizarIdioma, type Idioma } from "./languages";
 
 /**
- * Effective language + exchange. Today the choice remains with the device; when there is
- * account, the runtime also writes to the profile and reapplies it at login.
+ * Effective language and switching. The choice is saved on the device and, when there is
+ * an account, also written to the profile; the runtime reapplies it at login.
  */
 export function useIdioma() {
   const { i18n } = useTranslation();
