@@ -4,17 +4,17 @@
 // and read the stores; none of them talk to lib/ directly.
 import { ARMAZENAMENTO, PADROES } from "@/config";
 import { i18n } from "@/i18n";
-import { normalizarIdioma } from "@/i18n/idiomas";
-import { traduzirMensagemDoServidor } from "@/lib/mensagensDoServidor";
+import { normalizarIdioma } from "@/i18n/languages";
+import { traduzirMensagemDoServidor } from "@/lib/serverMessages";
 import { useAudio } from "@/stores/audio";
-import { useChamada } from "@/stores/chamada";
-import { useComandos } from "@/stores/comandos";
-import { useGrupos } from "@/stores/grupos";
-import { usePessoas } from "@/stores/pessoas";
-import { useTransmissao } from "@/stores/transmissao";
+import { useChamada } from "@/stores/call";
+import { useComandos } from "@/stores/commands";
+import { useGrupos } from "@/stores/groups";
+import { usePessoas } from "@/stores/people";
+import { useTransmissao } from "@/stores/streaming";
 import type { AvisoSonoro, Participante, TipoDeCanal } from "@/types/domain";
 import type { MensagemDoServidor, PeerRemoto } from "@/types/signaling";
-import { criarAcoesDeAtencao } from "./atencao";
+import { criarAcoesDeAtencao } from "./attention";
 import {
   criarAcoesDeAudio,
   estadoDoMicrofone,
@@ -22,8 +22,8 @@ import {
 import {
   criarAcoesDeTransmissao,
   estadoDaTransmissao,
-} from "./transmissao";
-import { tocarAviso } from "../audio/avisos";
+} from "./streaming";
+import { tocarAviso } from "../audio/notices";
 import {
   aplicarVolume,
   conectarAudioRemoto,
@@ -32,23 +32,23 @@ import {
   definirVolumeGeral,
   liberarReproducao,
   removerParticipante as removerAudioDoParticipante,
-} from "../audio/grafo";
+} from "../audio/graph";
 import {
   esquecerNome,
   lembrarNome,
   nomeLembrado,
-} from "../identity/nomeLembrado";
+} from "../identity/rememberedName";
 import {
   agendarRenovacao,
   esquecerRefresh,
   guardarRefresh,
   lerRefresh,
-} from "../accounts/sessao";
-import { ClienteDeSinalizacao } from "../signaling/cliente";
-import { GerenciadorDePares } from "../webrtc/pares";
-import { quemMostrarNoPalco } from "../webrtc/palco";
+} from "../accounts/session";
+import { ClienteDeSinalizacao } from "../signaling/client";
+import { GerenciadorDePares } from "../webrtc/peers";
+import { quemMostrarNoPalco } from "../webrtc/stage";
 
-export { deveIgnorarSomProprio } from "./transmissao";
+export { deveIgnorarSomProprio } from "./streaming";
 
 type Aviso = (mensagem: string) => void;
 
@@ -218,7 +218,7 @@ function aplicarVolumesDe(peerId: string): void {
 
 /**
  * The video board is governed by presence; the track only says if there is an image.
- *  The rule is in webrtc/palco.ts, with the why and the tests.
+ *  The rule is in webrtc/stage.ts, with the why and the tests.
  */
 function atualizarTransmissoes(): void {
   const { participantes } = useChamada.getState();
@@ -832,7 +832,7 @@ export { PADROES };
 
 /**
  * Inspection surface for end-to-end routes. Stay out of
- *  normal path: the caller is just src/testing/exposicao.ts.
+ *  normal path: the caller is just src/testing/exposure.ts.
  */
 /**
  * The channel with the server, for modules that talk to it alone (the chat).

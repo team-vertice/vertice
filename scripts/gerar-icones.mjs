@@ -1,4 +1,4 @@
-// Generates app icons from the drawing on desktop/icone.js:
+// Generates app icons from the drawing on desktop/icon.js:
 // - build/icons/NxN.png, one per size, for the.deb and the AppImage — each
 // drawn to its own size, clear in the taskbar (16, 24, 32 px);
 // - build/icon.png (512×512), for the Windows installer.
@@ -7,7 +7,7 @@ import { app, nativeImage } from "electron";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { desenharIcone } from "../desktop/icone.js";
+import { desenharIcone } from "../desktop/icon.js";
 
 const raiz = dirname(dirname(fileURLToPath(import.meta.url)));
 const TAMANHOS = [16, 24, 32, 48, 64, 128, 256, 512];

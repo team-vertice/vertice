@@ -6,8 +6,8 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 import http from "node:http";
 import { criarRotasDeBots } from "./bots.js";
-import { PAGINA } from "./pagina.js";
-import { idiomaDaInstancia } from "../config/idioma.js";
+import { PAGINA } from "./page.js";
+import { idiomaDaInstancia } from "../config/language.js";
 
 const HOSTS_LOCAIS = new Set(["localhost", "127.0.0.1", "::1"]);
 const resumo = (text) => createHash("sha256").update(String(text)).digest();
@@ -26,8 +26,8 @@ const json = (resposta, status, body) => {
 
 /**
  * @param {object} deps
- * @param {ReturnType<import("./registro.js").criarRegistro>} deps.registro
- * @param {ReturnType<import("./instaladores.js").criarInstaladores>} deps.instaladores
+ * @param {ReturnType<import("./log.js").criarRegistro>} deps.registro
+ * @param {ReturnType<import("./installers.js").criarInstaladores>} deps.instaladores
  * @param {object|null} [deps.bots] bots module (without it, the tab warns that it is turned off)
  * @param {() => object[]} [deps.salas] server rooms, to choose bot channels
  * @param {string} deps.senha mandatory: without it the panel will not open

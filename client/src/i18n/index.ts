@@ -11,7 +11,7 @@ import {
   LOCALES,
   normalizarIdioma,
   type Idioma,
-} from "./idiomas";
+} from "./languages";
 
 /**
  * Order of precedence:

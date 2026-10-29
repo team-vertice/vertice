@@ -22,7 +22,7 @@ import {
   podeEntrarNaVoz,
   temCuringaDeTexto,
   perfilDoBot,
-} from "./contrato.js";
+} from "./contract.js";
 
 export const CAMINHO_DO_GATEWAY = "/bots/gateway";
 

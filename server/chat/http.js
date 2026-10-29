@@ -1,7 +1,7 @@
 // Uploading and downloading chat files. Files do not pass through WebSocket: 100 MB there
 // would block the signaling of everyone behind them and force the server holding everything in
 // memory.
-import { ArquivoGrandeDemais } from "./armazenamento.js";
+import { ArquivoGrandeDemais } from "./storage.js";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const MIME = /^[a-z0-9][a-z0-9!#$&^_.+-]*\/[a-z0-9][a-z0-9!#$&^_.+-]*$/;

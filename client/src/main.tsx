@@ -6,7 +6,7 @@ import "@/styles/base.css";
 import "@/styles/scrollbars.css";
 import "@/i18n";
 import { App } from "@/app/App";
-import { expor } from "@/testing/exposicao";
+import { expor } from "@/testing/exposure";
 
 // End-to-end harness opens the page with ?test=1 and observes the state
 // internal there; in normal use none of this is published in the window. The assembly is

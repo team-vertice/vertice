@@ -1,0 +1,39 @@
+/*
+ * Base button and variants. Owner: components/Button.tsx. The global CSS is styles/base.css.
+ */
+
+.botao {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 8px 14px;
+  background: var(--panel-soft);
+  color: var(--ink);
+  transition:
+    border-color 0.16s ease,
+    background 0.16s ease;
+}
+.botao:hover:not(:disabled) {
+  border-color: rgba(199, 242, 119, 0.4);
+}
+.botao:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.botao--primario {
+  background: var(--lime);
+  border-color: transparent;
+  color: #10130f;
+  font-weight: 600;
+}
+.botao--perigo {
+  color: var(--coral);
+  border-color: rgba(239, 128, 107, 0.4);
+}
+.botao--icone {
+  padding: 8px;
+  border-radius: 50%;
+}
+.botao.is-ativo {
+  border-color: var(--lime);
+  color: var(--lime);
+}

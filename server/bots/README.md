@@ -71,7 +71,7 @@ npx --yes @asyncapi/cli validate server/bots/asyncapi.json
 ```
 
 **Como a sincronia é garantida.** `contrato-api.test.js` compara o código com os
-documentos e falha quando algo diverge: rota em `politicas.js` sem caminho no
+documentos e falha quando algo diverge: rota em `policies.js` sem caminho no
 OpenAPI, evento despachado pelo gateway sem mensagem no AsyncAPI (e o contrário),
 ação do op 4 sem `x-tipo`, código de fechamento diferente de `FECHAMENTOS`, `$ref`
 quebrado, ou `.json` versionado fora de sincronia com o módulo. Ou seja: mudar o
@@ -399,7 +399,7 @@ A chave da marca é comparada **sem caixa, sem acento e sem espaço sobrando**:
 de `actions`. Ação repetida **dentro do texto** vale (duas chaves podem disparar a
 mesma `action`); o que não se repete é o item de ícone, que é um por ação.
 
-Limites e defesa (`limparBotoes`, em `contrato.js`): até 6 botões, `action`
+Limites e defesa (`limparBotoes`, em `contract.js`): até 6 botões, `action`
 única no bot inteiro (`[a-z0-9_.-]{1,32}`) — inclusive entre as chaves de
 `actions`, porque é a `action` que identifica o botão no clique — `texto` até
 **5000** caracteres (quebras de linha preservadas, o popup rola por dentro) com
@@ -432,7 +432,7 @@ nada: se quiser falar, é `mensagem` como sempre.
 
 O servidor **não** mistura áudio: ele repassa `signal` (oferta, resposta,
 candidato) entre os sockets da mesma sala. O bot cumpre o mesmo contrato dos
-clientes (`client/src/lib/webrtc/pares.ts`):
+clientes (`client/src/lib/webrtc/peers.ts`):
 
 1. **Entrar é um pedido explícito** (`voz.entrar`, só em canal liberado no
    painel); sair é `voz.sair` — e cair o gateway também libera a vaga. O
@@ -473,7 +473,7 @@ track, ela não manda nada), então publicar **não** precisa de m-line nova:
    barra lateral (`rooms`) — é o mesmo caminho da mensagem `presence` das
    pessoas;
 3. o cliente monta o painel de vídeo **só com a presença**
-   (`client/src/lib/webrtc/palco.ts`): track sem anúncio chega e não aparece;
+   (`client/src/lib/webrtc/stage.ts`): track sem anúncio chega e não aparece;
 4. para parar: `transmitindo:false` (e a track sai da m-line).
 
 `voz.presenca` fora de uma sala de voz responde `error` (não fecha a conexão).
@@ -496,7 +496,7 @@ Uma cópia do vídeo por participante é a malha — sala cheia pede resolução
 O bot escreve isso na **oferta e na resposta**, e é o SDP que manda: quem
 compartilha ajusta o outro lado e não envia nada para ele. Na outra ponta, o
 cliente faz o mesmo por conta própria (`direcaoDoPar` em
-`client/src/lib/webrtc/pares.ts`): com par **bot**, as três m-lines ficam
+`client/src/lib/webrtc/peers.ts`): com par **bot**, as três m-lines ficam
 `recvonly` e nenhuma track local é anexada — então nem um bot que peça
 `sendrecv` recebe áudio ou tela. `aoReceberTrack` do SDK continua existindo por
 compatibilidade, mas não é chamado.

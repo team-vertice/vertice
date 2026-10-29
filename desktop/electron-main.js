@@ -20,11 +20,11 @@ import { readFile, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import { startVerticeServer } from "../server/server.js";
-import { atalhoGlobalValido, criarEscutaPassiva } from "./atalhos.js";
-import { criarBandeja } from "./bandeja.js";
+import { atalhoGlobalValido, criarEscutaPassiva } from "./shortcuts.js";
+import { criarBandeja } from "./tray.js";
 import { idiomaDoDesktop, normalizarIdioma, traduzir } from "./i18n.js";
-import { desenharIcone } from "./icone.js";
-import { MAXIMO_NA_PILHA, posicaoDaPilha } from "./notificacoes.js";
+import { desenharIcone } from "./icon.js";
+import { MAXIMO_NA_PILHA, posicaoDaPilha } from "./notifications.js";
 import { createSystemAudioCapture } from "./audio-capture.js";
 
 const currentDir = dirname(fileURLToPath(import.meta.url));
@@ -531,7 +531,7 @@ function fromAppWindow(event) {
 
 // Global shortcuts requested by the page. The format is Electron's
 // "accelerator"; validation repeats the page's, because nothing coming from
-// there is trusted (rules and tests in desktop/atalhos.js).
+// there is trusted (rules and tests in desktop/shortcuts.js).
 //
 // The preferred path only LISTENS to the keyboard (libuiohook): the key goes to
 // the focused program — with M bound to mute, M keeps typing M — and the
@@ -993,7 +993,7 @@ function mostrarNotificacao(notice) {
     focusable: false,
     show: false,
     webPreferences: {
-      preload: join(currentDir, "notificacao-preload.cjs"),
+      preload: join(currentDir, "notification-preload.cjs"),
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
@@ -1012,7 +1012,7 @@ function mostrarNotificacao(notice) {
     if (indice >= 0) notificacoesAbertas.splice(indice, 1);
     reposicionarNotificacoes();
   });
-  appWindow.loadFile(join(currentDir, "notificacao.html"), {
+  appWindow.loadFile(join(currentDir, "notification.html"), {
     query: { lang: idiomaDesktop },
   });
   // Disappears on its own: whoever does not click is not left with a screen full of notices.

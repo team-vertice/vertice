@@ -14,7 +14,7 @@ import { WebSocketServer } from "ws";
 import { criarChat } from "./chat/index.js";
 import { criarEfeitos } from "./effects/index.js";
 import { criarContas } from "./accounts/index.js";
-import { autorizarMensagem, politicaHttp } from "./accounts/politicas.js";
+import { autorizarMensagem, politicaHttp } from "./accounts/policies.js";
 import {
   CHAVES_DE_SALA,
   PERMISSOES_DE_SALA,
@@ -22,27 +22,27 @@ import {
   lerValor,
   limparPermissoesDeSala,
   podeNaSala,
-} from "./accounts/permissoes-de-sala.js";
-import { configuracaoDeContas } from "./config/contas.js";
-import { idiomaDaInstancia } from "./config/idioma.js";
+} from "./accounts/room-permissions.js";
+import { configuracaoDeContas } from "./config/accounts.js";
+import { idiomaDaInstancia } from "./config/language.js";
 import {
   diasAte,
   limparExibicao,
   proximaTrocaDeUsuario,
-} from "./accounts/identidade.js";
+} from "./accounts/identity.js";
 import { criarAdmin } from "./admin/admin.js";
-import { criarInstaladores } from "./admin/instaladores.js";
-import { abrirPersistencia } from "./admin/persistencia.js";
-import { criarRegistro } from "./admin/registro.js";
-import { criarArmazenamentoEmDisco } from "./chat/armazenamento.js";
-import { criarArmazenamentoS3 } from "./chat/armazenamento-s3.js";
-import { criarBuscadorDePrevia } from "./chat/previa.js";
-import { canalDoBot, podeEntrarNaVoz } from "./bots/contrato.js";
+import { criarInstaladores } from "./admin/installers.js";
+import { abrirPersistencia } from "./admin/persistence.js";
+import { criarRegistro } from "./admin/log.js";
+import { criarArmazenamentoEmDisco } from "./chat/storage.js";
+import { criarArmazenamentoS3 } from "./chat/storage-s3.js";
+import { criarBuscadorDePrevia } from "./chat/preview.js";
+import { canalDoBot, podeEntrarNaVoz } from "./bots/contract.js";
 import { criarBots } from "./bots/index.js";
 import { resolverSegredo } from "./accounts/index.js";
-import { criarPersistenciaDeSalas } from "./rooms/persistencia.js";
-import { lerLayoutSalvo, limparLayout } from "./rooms/grupos.js";
-import { grupoDaSala, permissoesEfetivas } from "./rooms/heranca.js";
+import { criarPersistenciaDeSalas } from "./rooms/persistence.js";
+import { lerLayoutSalvo, limparLayout } from "./rooms/groups.js";
+import { grupoDaSala, permissoesEfetivas } from "./rooms/inheritance.js";
 
 const fallbackIceServers = [
   {
@@ -359,7 +359,7 @@ const portaDaVoz = {
    * people's `presence` message: stores it on the socket, notifies the room
    * (`peer-updated`) and the sidebar (`rooms`). Without this announcement the client
    * receives the track and does **not** mount the panel — the rule is in
-   * `client/src/lib/webrtc/palco.ts` (presence decides, the track only says whether
+   * `client/src/lib/webrtc/stage.ts` (presence decides, the track only says whether
    * there is an image).
    */
   /**

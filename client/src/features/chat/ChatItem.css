@@ -1,0 +1,170 @@
+/*
+ * Message item: attachments, image, audio, video and actions. Owner:
+ * features/chat/ChatItem.tsx. The global CSS is styles/base.css.
+ */
+
+.chat-item {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel-soft);
+}
+.chat-item.is-pinned {
+  border-color: rgba(240, 198, 116, 0.4);
+}
+/* Message that mentions you: highlighted in green, like on Discord. */
+.chat-item.is-mencao {
+  border-color: rgba(199, 242, 119, 0.45);
+  background:
+    linear-gradient(90deg, rgba(199, 242, 119, 0.1), transparent 65%),
+    var(--panel-soft);
+  box-shadow: inset 2px 0 0 var(--lime);
+}
+.chat-item header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+}
+.chat-item header b {
+  overflow: hidden;
+  color: var(--ink);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.chat-item time {
+  color: var(--faint);
+  font-size: 11px;
+}
+.chat-pin {
+  display: grid;
+  place-items: center;
+  margin-left: auto;
+  width: 26px;
+  height: 26px;
+  border: 0;
+  border-radius: 6px;
+  color: var(--faint);
+  background: transparent;
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+.chat-item:hover .chat-pin,
+.chat-pin:focus-visible,
+.chat-pin[aria-pressed="true"] {
+  opacity: 1;
+}
+.chat-pin[aria-pressed="true"] {
+  color: var(--yellow);
+}
+
+.chat-tag,
+.chat-pinned-by {
+  color: var(--faint);
+  font-size: 11px;
+}
+/* Bot badge: small and legible, next to the name (like Discord's "APP"). */
+.chat-bot-tag {
+  flex: none;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: rgba(120, 170, 255, 0.16);
+  color: #9dc0ff;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  line-height: 1.5;
+}
+.chat-image img {
+  display: block;
+  max-width: 100%;
+  max-height: 260px;
+  border-radius: 8px;
+  object-fit: contain;
+}
+/*
+ * base.css hides <audio> because remote WebRTC voices are invisible elements. Audio sent
+ * via chat is a real player: it must override that.
+ */
+audio.chat-audio,
+.chat-video {
+  display: block;
+  width: 100%;
+  max-height: 260px;
+  border-radius: 8px;
+}
+.chat-file,
+.chat-pending {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: var(--ink);
+  background: var(--canvas);
+  font-size: 12px;
+  text-decoration: none;
+}
+.chat-file small,
+.chat-pending small {
+  margin-left: auto;
+  color: var(--faint);
+  white-space: nowrap;
+}
+.chat-file-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.chat-pending progress {
+  flex: 1 1 auto;
+  min-width: 60px;
+  accent-color: var(--lime);
+}
+.chat-pending .chat-pending-error {
+  color: var(--coral);
+  white-space: normal;
+}
+
+button.chat-image {
+  display: block;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: zoom-in;
+}
+
+.chat-delete {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 0;
+  border-radius: 6px;
+  color: var(--faint);
+  background: transparent;
+  opacity: 0;
+}
+.chat-item:hover .chat-delete,
+.chat-delete:focus-visible {
+  opacity: 1;
+}
+.chat-delete:hover {
+  color: var(--coral);
+  background: rgba(239, 128, 107, 0.1);
+}
+.chat-deleted {
+  margin: 0;
+  color: var(--faint);
+  font-size: 12px;
+  font-style: italic;
+}
+.chat-item.is-deleted {
+  border-style: dashed;
+  background: transparent;
+}

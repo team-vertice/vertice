@@ -7,14 +7,14 @@
 // `iceServers` (the same ICE as customers, for the bot's voice).
 import { join } from "node:path";
 
-import { abrirBanco } from "../chat/banco.js";
+import { abrirBanco } from "../chat/database.js";
 import { criarJwt } from "../accounts/jwt.js";
 import { criarRotas } from "./api.js";
-import { canalParaFalar, perfilDoBot } from "./contrato.js";
+import { canalParaFalar, perfilDoBot } from "./contract.js";
 import { criarGateway } from "./gateway.js";
-import { migracoes } from "./migracoes.js";
-import { criarRepositorio } from "./repositorio.js";
-import { criarServicoDeBots } from "./servico.js";
+import { migracoes } from "./migrations.js";
+import { criarRepositorio } from "./repository.js";
+import { criarServicoDeBots } from "./service.js";
 
 /**
  * @param {object} options

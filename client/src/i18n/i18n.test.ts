@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { i18n } from "./index";
-import { normalizarIdioma } from "./idiomas";
+import { normalizarIdioma } from "./languages";
 
 describe("normalizarIdioma", () => {
   it("aceita o idioma e as variantes regionais", () => {

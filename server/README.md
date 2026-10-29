@@ -14,7 +14,7 @@ server/
 ├── efeitos/         efeitos sonoros do painel
 ├── contas/          contas, JWT, Google, convidados, cargos, identidade, políticas
 ├── salas/           persistência das salas, grupos e herança de permissões
-├── config/          resolução do modo local/servidor (contas.js)
+├── config/          resolução do modo local/servidor (accounts.js)
 ├── admin/           painel administrativo (Basic auth, porta separada)
 └── *.test.js        testes de unidade e de integração (node --test)
 ```
@@ -35,7 +35,7 @@ devolvem ganchos. É o que permite testar cada um sem subir o servidor.
   `membrosPublicos`. Só existe no modo publicado.
 - `salas/` guarda o que precisa sobreviver a um reinício: as salas, o layout de
   grupos e a coluna `herda_grupo`. A resolução de permissões em si
-  (`heranca.js`, `grupos.js`) é pura.
+  (`inheritance.js`, `groups.js`) é pura.
 - `bots/` (`server/bots/`) é o único módulo que fala WebSocket por conta
   própria: o upgrade de `/bots/gateway` é roteado para ele antes da sinalização.
   Recebe `contas` (para o login do bot não colidir com gente), `chat` (o bot lê e

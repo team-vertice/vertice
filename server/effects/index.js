@@ -14,7 +14,7 @@ import { join } from "node:path";
 import { Readable } from "node:stream";
 import { buffer } from "node:stream/consumers";
 import { pipeline } from "node:stream/promises";
-import { abrirBanco } from "../chat/banco.js";
+import { abrirBanco } from "../chat/database.js";
 import { migracaoEnglishSchema } from "./migration-english.js";
 
 const MAX_BYTES = 1024 * 1024;

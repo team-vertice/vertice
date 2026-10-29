@@ -1,38 +1,38 @@
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Aviso } from "@/components/Aviso";
-import { AvisoDeIncompatibilidade } from "@/features/auth/AvisoDeIncompatibilidade";
-import { EntradaModal } from "@/features/auth/EntradaModal";
-import { PainelDeEfeitos } from "@/features/effects/PainelDeEfeitos";
-import { PainelDeAudio } from "@/features/audio/PainelDeAudio";
-import { PainelDeVolume, type AlvoDoVolume } from "@/features/audio/PainelDeVolume";
-import { ControlesDaChamada } from "@/features/call/ControlesDaChamada";
-import { PalcoDeVoz } from "@/features/call/PalcoDeVoz";
-import { PreviaDaSala } from "@/features/call/PreviaDaSala";
-import { BotaoDoChat } from "@/features/chat/BotaoDoChat";
-import { GavetaDoChat } from "@/features/chat/GavetaDoChat";
-import { SalaDeTexto } from "@/features/chat/SalaDeTexto";
-import { JanelaDoChat } from "@/features/chat/JanelaDoChat";
-import { Topo } from "@/features/call/Topo";
-import { BarraLateral } from "@/features/rooms/BarraLateral";
-import { CriarSalaModal } from "@/features/rooms/CriarSalaModal";
-import { PermissoesDaSalaModal } from "@/features/rooms/PermissoesDaSalaModal";
-import { SenhaDaSalaModal } from "@/features/rooms/SenhaDaSalaModal";
-import { GerenciadorDeCargos } from "@/features/roles/GerenciadorDeCargos";
-import { AvisoDoApp } from "@/features/downloads/AvisoDoApp";
-import { BarraDeTitulo } from "@/features/window/BarraDeTitulo";
-import { SeletorDeTela } from "@/features/screenshare/SeletorDeTela";
-import { abrirSalaDeTexto, espiarChat, ligarChat, sairDoChat } from "@/lib/chat/cliente";
-import { ligarCargos } from "@/lib/roles/cliente";
-import { obterPonte } from "@/lib/desktop/ponte";
-import { ligarEfeitos } from "@/lib/effects/cliente";
-import { ligarIdentidade } from "@/lib/identity/cliente";
-import { ligarPermissoesDeSala } from "@/lib/rooms/cliente";
-import { ligarGrupos, pedirGrupos } from "@/lib/rooms/grupos";
-import { ligarComandos } from "@/lib/rooms/comandos";
-import { ligarPessoas } from "@/lib/rooms/pessoas";
-import { useAtalhosDeTeclado } from "@/hooks/useAtalhosDeTeclado";
-import type { AcaoDeAtalho } from "@/lib/shortcuts/atalhos";
+import { Aviso } from "@/components/Notice";
+import { AvisoDeIncompatibilidade } from "@/features/auth/IncompatibilityNotice";
+import { EntradaModal } from "@/features/auth/LoginModal";
+import { PainelDeEfeitos } from "@/features/effects/EffectsPanel";
+import { PainelDeAudio } from "@/features/audio/AudioPanel";
+import { PainelDeVolume, type AlvoDoVolume } from "@/features/audio/VolumePanel";
+import { ControlesDaChamada } from "@/features/call/CallControls";
+import { PalcoDeVoz } from "@/features/call/VoiceStage";
+import { PreviaDaSala } from "@/features/call/RoomPreview";
+import { BotaoDoChat } from "@/features/chat/ChatButton";
+import { GavetaDoChat } from "@/features/chat/ChatDrawer";
+import { SalaDeTexto } from "@/features/chat/TextRoom";
+import { JanelaDoChat } from "@/features/chat/ChatWindow";
+import { Topo } from "@/features/call/Top";
+import { BarraLateral } from "@/features/rooms/Sidebar";
+import { CriarSalaModal } from "@/features/rooms/CreateRoomModal";
+import { PermissoesDaSalaModal } from "@/features/rooms/RoomPermissionsModal";
+import { SenhaDaSalaModal } from "@/features/rooms/RoomPasswordModal";
+import { GerenciadorDeCargos } from "@/features/roles/RoleManager";
+import { AvisoDoApp } from "@/features/downloads/AppNotice";
+import { BarraDeTitulo } from "@/features/window/TitleBar";
+import { SeletorDeTela } from "@/features/screenshare/ScreenSelector";
+import { abrirSalaDeTexto, espiarChat, ligarChat, sairDoChat } from "@/lib/chat/client";
+import { ligarCargos } from "@/lib/roles/client";
+import { obterPonte } from "@/lib/desktop/bridge";
+import { ligarEfeitos } from "@/lib/effects/client";
+import { ligarIdentidade } from "@/lib/identity/client";
+import { ligarPermissoesDeSala } from "@/lib/rooms/client";
+import { ligarGrupos, pedirGrupos } from "@/lib/rooms/groups";
+import { ligarComandos } from "@/lib/rooms/commands";
+import { ligarPessoas } from "@/lib/rooms/people";
+import { useAtalhosDeTeclado } from "@/hooks/useKeyboardShortcuts";
+import type { AcaoDeAtalho } from "@/lib/shortcuts/shortcuts";
 import {
   alternarMicrofone,
   alternarSoSom,
@@ -41,10 +41,10 @@ import {
   entrarNaSala,
   iniciar,
 } from "@/lib/runtime";
-import { enderecoHttpDoServidor } from "@/lib/signaling/cliente";
-import { useChamada } from "@/stores/chamada";
+import { enderecoHttpDoServidor } from "@/lib/signaling/client";
+import { useChamada } from "@/stores/call";
 import { useChat } from "@/stores/chat";
-import { useClassesDoCorpo } from "./useClassesDoCorpo";
+import { useClassesDoCorpo } from "./useBodyClasses";
 
 export function App() {
   const { t } = useTranslation();

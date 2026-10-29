@@ -1101,7 +1101,7 @@ audio {
 
 /* ---- seletor de compartilhamento ---- */
 /*
- * The width and scrolling are set to features/screenshare/SeletorDeTela.css, to beat shell
+ * The width and scrolling are set to features/screenshare/ScreenSelector.css, to beat shell
  * `.modal`; here is the internal content.
  */
 .share-modal {

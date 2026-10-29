@@ -1,7 +1,7 @@
 // Bots' HTTP routes. They only talk to the service (which talks to the repository) and
 // return JSON; nothing here knows WebSocket.
-import { LIMITES, botPublico, canalParaFalar, canalParaOuvir, limparCodigo, perfilDoBot } from "./contrato.js";
-import { ErroDeBot } from "./servico.js";
+import { LIMITES, botPublico, canalParaFalar, canalParaOuvir, limparCodigo, perfilDoBot } from "./contract.js";
+import { ErroDeBot } from "./service.js";
 
 const STATUS = {
   validacao: 400,

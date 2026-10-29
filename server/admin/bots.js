@@ -1,7 +1,7 @@
 // Routes from the admin panel to the bots. They stay here (and not in admin.js)
 // because they mess with bot rules: the panel only authenticates and the service decides.
 // The clear token appears **once**: at creation and at spin.
-import { ErroDeBot } from "../bots/servico.js";
+import { ErroDeBot } from "../bots/service.js";
 import { PAGINA_DE_DOCS, asyncapi, openapi } from "../bots/specification/index.js";
 
 const STATUS = {

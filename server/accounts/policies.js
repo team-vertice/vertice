@@ -1,0 +1,192 @@
+// Coverage matrix: every route HTTP and every WebSocket message has a policy stated here.
+// Whatever is not in the matrix is denied — and the suite of tests run through these same
+// lists, so a new route without policy fails.
+//
+// `permissao` is only valid in server mode; in local mode the behavior is that of always
+// (authenticated by socket.name, no titles).
+import { pode } from "./roles.js";
+
+export const ROTAS_HTTP = [
+  { metodo: "GET", padrao: /^\/api\/downloads$/, acesso: "publico" },
+  // Bots: the bot token (`Authorization: Bot vtb_…`) is valid as a credential. A short session
+  // is what the SDK uses after the first pair.
+  { metodo: "GET", padrao: /^\/api\/bots\/gateway$/, acesso: "bot" },
+  { metodo: "POST", padrao: /^\/api\/bots\/session$/, acesso: "bot" },
+  { metodo: "GET", padrao: /^\/api\/bots\/me$/, acesso: "bot" },
+  {
+    metodo: "GET",
+    padrao: /^\/api\/bots\/channels\/[A-Za-z0-9_-]{1,8}\/messages$/,
+    acesso: "bot",
+  },
+  {
+    metodo: "POST",
+    padrao: /^\/api\/bots\/channels\/[A-Za-z0-9_-]{1,8}\/messages$/,
+    acesso: "bot",
+  },
+  { metodo: "DELETE", padrao: /^\/api\/bots\/messages\/[\w-]+$/, acesso: "bot" },
+  // Webhook: the secret in URL is the credential (there is no bot header here).
+  {
+    metodo: "POST",
+    padrao: /^\/api\/bots\/webhook\/[A-Za-z0-9_-]{20,}$/,
+    acesso: "publico",
+  },
+  { metodo: "POST", padrao: /^\/chat\/arquivos$/, acesso: "jwt" },
+  { metodo: "GET", padrao: /^\/chat\/arquivos\/[^/]+$/, acesso: "assinatura" },
+  { metodo: "POST", padrao: /^\/efeitos$/, acesso: "jwt" },
+  { metodo: "GET", padrao: /^\/efeitos\/[^/]+$/, acesso: "publico" },
+  { metodo: "GET", padrao: /^\/baixar\/[^/]+\/[^/]+$/, acesso: "publico" },
+];
+
+/**
+ * Decides what to do with a HTTP order before any module.
+ * - `inexistente`: 404 JSON (never return the index of SPA in /api).
+ * - `modulo`: the module of that prefix responds (and returns 404 if it is not its own).
+ * - `publico`/`jwt`/`assinatura`: documented in the matrix.
+ */
+export function politicaHttp(metodo, pathname) {
+  if (
+    pathname === "/api" ||
+    (pathname.startsWith("/api/") &&
+      pathname !== "/api/downloads" &&
+      !pathname.startsWith("/api/bots/"))
+  )
+    return { acesso: "inexistente" };
+  for (const rota of ROTAS_HTTP)
+    if (rota.metodo === metodo && rota.padrao.test(pathname)) return rota;
+  // Our prefix, unknown path: the module responds 404 (it knows the routes for real).
+  if (pathname.startsWith("/api/bots/")) return { acesso: "modulo" };
+  if (pathname.startsWith("/chat/") || pathname.startsWith("/efeitos"))
+    return { acesso: "modulo" };
+  return { acesso: "publico" };
+}
+
+export const MENSAGENS = {
+  // Handshake and measurement: public on purpose.
+  cliente: { acesso: "publico" },
+  eco: { acesso: "publico" },
+  pong: { acesso: "publico" },
+
+  // Prohibited. Rate limit is on the service, not here.
+  register: { acesso: "publico" },
+  login: { acesso: "publico" },
+  guest: { acesso: "publico" },
+  autenticar: { acesso: "publico" },
+  renovar: { acesso: "publico" },
+  "google:desafio": { acesso: "publico" },
+  "login:google": { acesso: "publico" },
+  retomar: { acesso: "publico" },
+  logout: { acesso: "autenticado" },
+
+  // Identity of the account itself: nickname and login. Only the person himself moves — there
+  // is no target in the message, the server uses the socket account.
+  "conta:exibicao": { acesso: "autenticado" },
+  "conta:usuario": { acesso: "autenticado" },
+  "conta:idioma": { acesso: "autenticado" },
+
+  // Rooms and media.
+  "create-room": { acesso: "autenticado" },
+  "join-room": { acesso: "autenticado" },
+  "leave-room": { acesso: "autenticado" },
+  presence: { acesso: "autenticado" },
+  // Click on a button on a bot's card: the room and button are checked in the server, which is
+  // the one who knows the room and the status of the bot.
+  "bot:acao": { acesso: "autenticado" },
+  // Channel bot commands: only those who see the room ask (checked on the server).
+  "sala:comandos": { acesso: "autenticado" },
+  signal: { acesso: "autenticado" },
+  shake: { acesso: "autenticado" },
+
+  // Permissions per room. The matrix only requires identity: who can change a room depends on
+  // the room (Owner, Administrator, `gerenciar_salas` or creator), and this check is on the
+  // server, which knows the room map.
+  "sala:permissoes": { acesso: "autenticado" },
+  "sala:permissao": { acesso: "autenticado" },
+  "sala:herdar": { acesso: "autenticado" },
+  // Group permissions: Owner/Administrator only, checked on the server.
+  "sala:grupo:permissoes": { acesso: "autenticado" },
+  "sala:grupo:permissao": { acesso: "autenticado" },
+  "sala:apagar": { acesso: "autenticado" },
+  "sala:abrir": { acesso: "autenticado" },
+  // Sidebar groups: reading for those who are logged in; writing depends profile
+  // (Owner/Administrator), checked on the server.
+  "sala:grupos": { acesso: "autenticado" },
+  "sala:grupos:salvar": { acesso: "autenticado" },
+  // Who sees the channel: the access check is on the server, which knows the room exceptions.
+  "sala:pessoas": { acesso: "autenticado" },
+
+  // Chat.
+  "chat:historico": { acesso: "autenticado" },
+  "chat:espiar": { acesso: "autenticado" },
+  "chat:parar-de-espiar": { acesso: "autenticado" },
+  "chat:enviar": { acesso: "autenticado" },
+  "chat:fixar": { acesso: "autenticado", permissoes: ["moderar_chat"] },
+  "chat:apagar": { acesso: "autenticado" },
+
+  // Efeitos.
+  "efeito:listar": { acesso: "autenticado" },
+  "efeito:tocar": { acesso: "autenticado" },
+  "efeito:remover": {
+    acesso: "autenticado",
+    permissoes: ["gerenciar_efeitos"],
+  },
+
+  // Cargos e membros.
+  "cargo:listar": { acesso: "autenticado" },
+  "cargo:criar": { acesso: "autenticado", permissoes: ["gerenciar_cargos"] },
+  "cargo:editar": { acesso: "autenticado", permissoes: ["gerenciar_cargos"] },
+  "cargo:remover": { acesso: "autenticado", permissoes: ["gerenciar_cargos"] },
+  "cargo:reordenar": {
+    acesso: "autenticado",
+    permissoes: ["gerenciar_cargos"],
+  },
+  "membro:listar": {
+    acesso: "autenticado",
+    permissoes: ["gerenciar_cargos", "gerenciar_membros"],
+  },
+  "membro:cargos": {
+    acesso: "autenticado",
+    permissoes: ["gerenciar_cargos", "gerenciar_membros"],
+  },
+  "membro:atribuir": {
+    acesso: "autenticado",
+    permissoes: ["gerenciar_membros"],
+  },
+  "membro:retirar": {
+    acesso: "autenticado",
+    permissoes: ["gerenciar_membros"],
+  },
+};
+
+export const ROTAS_CONHECIDAS = ROTAS_HTTP;
+export const MENSAGENS_CONHECIDAS = Object.keys(MENSAGENS);
+
+/**
+ * WebSocket central guard. Returns `{ negado, mensagem }`; who calls only
+ * sends the error. Authentication is by socket identity, already established in the
+ * login — JWT is not renewed for each message.
+ */
+export function autorizarMensagem(socket, message, { contas = null } = {}) {
+  const regra = MENSAGENS[String(message?.type ?? "")];
+  if (!regra)
+    return { negado: true, mensagem: "Não entendi essa mensagem." };
+  if (regra.acesso === "publico") return { negado: false };
+  if (!socket?.name)
+    return {
+      negado: true,
+      mensagem: "Entre com um nome antes de usar as salas.",
+    };
+  if (contas && regra.permissoes?.length) {
+    const perfil = socket.conta;
+    const permitido =
+      perfil &&
+      (perfil.dono ||
+        perfil.permissoes?.includes("administrador") ||
+        regra.permissoes.some((key) => pode(perfil.permissoes, key)));
+    if (!permitido)
+      return {
+        negado: true,
+        mensagem: "Você não tem permissão para isso.",
+      };
+  }
+  return { negado: false };
+}

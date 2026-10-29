@@ -1,11 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useAudio } from "@/stores/audio";
-import { useChamada } from "@/stores/chamada";
+import { useChamada } from "@/stores/call";
 import type { Sala } from "@/types/signaling";
 
 const capturarDispositivo = vi.hoisted(() => vi.fn());
 
-vi.mock("@/lib/audio/microfone", () => ({
+vi.mock("@/lib/audio/microphone", () => ({
   capturarDispositivo,
   processar: vi.fn(() => ({ getTracks: () => [], getAudioTracks: () => [] })),
   encerrar: vi.fn(),
@@ -14,7 +14,7 @@ vi.mock("@/lib/audio/microfone", () => ({
   definirGanho: vi.fn(),
   definirSensibilidade: vi.fn(),
 }));
-vi.mock("@/lib/audio/grafo", () => ({
+vi.mock("@/lib/audio/graph", () => ({
   definirSaida: vi.fn(async () => true),
   definirVolumeGeral: vi.fn(),
 }));

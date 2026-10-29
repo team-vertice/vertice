@@ -1,0 +1,79 @@
+import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { useTranslation } from "react-i18next";
+import { useChat } from "@/stores/chat";
+import { GavetaDoChat } from "./ChatDrawer";
+
+const NOME_DA_JANELA = "vertice-chat";
+
+/**
+ * Where the window appears: close to where the button was released, if known.
+ */
+let ondeAbrir: { x: number; y: number } | null = null;
+export const abrirJanelaEm = (ponto: { x: number; y: number } | null) => {
+  ondeAbrir = ponto;
+};
+
+/**
+ * Chat in your own window. The window is a blank page opened by this
+ * same, and the chat is designed in it by portal: same React, same state,
+ * same connection — no second session on the server. Closing the window returns
+ * chat within the app.
+ */
+export function JanelaDoChat() {
+  const { t } = useTranslation();
+  const [alvo, setAlvo] = useState<HTMLElement | null>(null);
+  const appWindow = useRef<Window | null>(null);
+  const destacado = useChat((state) => state.destacado);
+
+  // Collapse (via the "back" button or by leaving the room) closes the window here
+  // even, without depending on who assembled this component.
+  useEffect(() => {
+    if (!destacado && appWindow.current && !appWindow.current.closed) appWindow.current.close();
+  }, [destacado]);
+
+  useEffect(() => {
+    const { recolher, definirAviso } = useChat.getState();
+    const largura = 420;
+    const altura = 640;
+    const posicao = ondeAbrir
+      ? `,left=${Math.round(ondeAbrir.x - largura / 2)},top=${Math.round(ondeAbrir.y - 40)}`
+      : "";
+    const filha = window.open("", NOME_DA_JANELA, `popup,width=${largura},height=${altura}${posicao}`);
+    if (!filha) {
+      recolher();
+      definirAviso(t("chat.drawer.blocked"));
+      return;
+    }
+
+    appWindow.current = filha;
+    const doc = filha.document;
+    doc.title = t("chat.drawer.windowTitle");
+    // The app's styles go with it. `href` is already absolute, so the page in
+    // white finds the same files.
+    doc.head.replaceChildren(
+      ...[...document.querySelectorAll('link[rel="stylesheet"], style')].map((original) => {
+        const copia = original.cloneNode(true) as HTMLElement;
+        if (original instanceof HTMLLinkElement) (copia as HTMLLinkElement).href = original.href;
+        return copia;
+      }),
+    );
+    doc.body.className = "chat-janela";
+    const raiz = doc.createElement("div");
+    doc.body.replaceChildren(raiz);
+    setAlvo(raiz);
+    filha.focus();
+
+    // Closing the window (using the system's X) is the way to bring the chat back.
+    const aoFechar = () => useChat.getState().recolher();
+    filha.addEventListener("pagehide", aoFechar);
+    return () => {
+      filha.removeEventListener("pagehide", aoFechar);
+      setAlvo(null);
+      appWindow.current = null;
+      if (!filha.closed) filha.close();
+    };
+  }, []);
+
+  return alvo ? createPortal(<GavetaDoChat destacada />, alvo) : null;
+}

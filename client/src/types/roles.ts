@@ -1,0 +1,200 @@
+// Account contracts and roles. Mirror server/accounts/: the server is
+// JavaScript does not share types, so the two sides go hand in hand.
+
+import type { Idioma } from "@/i18n/languages";
+
+export type Permissao =
+  | "administrador"
+  | "gerenciar_cargos"
+  | "gerenciar_membros"
+  | "moderar_chat"
+  | "gerenciar_efeitos"
+  | "adicionar_efeitos"
+  | "gerenciar_salas";
+
+export interface Cargo {
+  id: string;
+  nome: string;
+  cor: string;
+  posicao: number;
+  permissoes: Permissao[];
+  sistema: boolean;
+}
+
+export interface CargoResumido {
+  nome: string;
+  cor: string;
+}
+
+export interface Perfil {
+  /**
+ * Null on guest, who has no account.
+ */
+  id: string | null;
+  /**
+ * Login: this is what you type to enter.
+ */
+  usuario: string;
+  /**
+ * Name that others see (chat, list of those who can see, `@`).
+ */
+  exibicao?: string;
+  email?: string | null;
+  /**
+ * Language chosen in the account; null = inherits the default from the instance.
+ */
+  idioma?: Idioma | null;
+  dono: boolean;
+  convidado: boolean;
+  /**
+ * The account has its own password (a Google-only account does not).
+ */
+  comSenha?: boolean;
+  /**
+ * Deadline for changing login; comes calculated from the server.
+ */
+  troca?: TrocaDeUsuario;
+  cargos: Cargo[];
+  permissoes: Permissao[];
+}
+
+/**
+ * When the login may change again. `proximaEm: null` = can now.
+ */
+export interface TrocaDeUsuario {
+  dias: number;
+  proximaEm: number | null;
+  faltamDias?: number;
+}
+
+export interface MembroDoServidor {
+  contaId: string;
+  usuario: string;
+  exibicao?: string;
+  email: string | null;
+  dono: boolean;
+  cargos: Cargo[];
+}
+
+/**
+ * Catalog shown in the job editor; the order is that of the screen.
+ */
+export const PERMISSOES: {
+  chave: Permissao;
+  rotulo: string;
+  descricao: string;
+  rotuloKey?: `roles.permissionsCatalog.${Permissao}.label`;
+  descricaoKey?: `roles.permissionsCatalog.${Permissao}.description`;
+}[] = [
+  {
+    chave: "administrador",
+    rotulo: "Administrador",
+    descricao: "Acesso total, exceto mexer no Dono.",
+    rotuloKey: "roles.permissionsCatalog.administrador.label",
+    descricaoKey: "roles.permissionsCatalog.administrador.description",
+  },
+  {
+    chave: "gerenciar_cargos",
+    rotulo: "Gerenciar cargos",
+    descricao: "Criar, editar, apagar e reordenar cargos abaixo do seu.",
+    rotuloKey: "roles.permissionsCatalog.gerenciar_cargos.label",
+    descricaoKey: "roles.permissionsCatalog.gerenciar_cargos.description",
+  },
+  {
+    chave: "gerenciar_membros",
+    rotulo: "Gerenciar membros",
+    descricao: "Dar e tirar cargos abaixo do seu.",
+    rotuloKey: "roles.permissionsCatalog.gerenciar_membros.label",
+    descricaoKey: "roles.permissionsCatalog.gerenciar_membros.description",
+  },
+  {
+    chave: "moderar_chat",
+    rotulo: "Moderar chat",
+    descricao: "Fixar e apagar mensagens de qualquer pessoa.",
+    rotuloKey: "roles.permissionsCatalog.moderar_chat.label",
+    descricaoKey: "roles.permissionsCatalog.moderar_chat.description",
+  },
+  {
+    chave: "gerenciar_efeitos",
+    rotulo: "Gerenciar efeitos",
+    descricao: "Apagar efeitos sonoros criados por outras pessoas.",
+    rotuloKey: "roles.permissionsCatalog.gerenciar_efeitos.label",
+    descricaoKey: "roles.permissionsCatalog.gerenciar_efeitos.description",
+  },
+  {
+    chave: "adicionar_efeitos",
+    rotulo: "Adicionar efeitos",
+    descricao: "Criar novos efeitos sonoros no painel.",
+    rotuloKey: "roles.permissionsCatalog.adicionar_efeitos.label",
+    descricaoKey: "roles.permissionsCatalog.adicionar_efeitos.description",
+  },
+  {
+    chave: "gerenciar_salas",
+    rotulo: "Gerenciar salas",
+    descricao: "Mudar as permissões de acesso e de conversa de qualquer sala.",
+    rotuloKey: "roles.permissionsCatalog.gerenciar_salas.label",
+    descricaoKey: "roles.permissionsCatalog.gerenciar_salas.description",
+  },
+];
+
+/**
+ * Permissions that only exist within a room (Discord style).
+ */
+export type PermissaoDeSala = "acessar" | "conversar";
+
+/**
+ * Absent = inherits. There is no third value: it avoids an impossible state.
+ */
+export type ValorDePermissao = "permitir" | "negar";
+
+export type ExcecoesDeSala = Partial<Record<PermissaoDeSala, ValorDePermissao>>;
+
+/**
+ * target → key → value. Targets: `@all`, `cargo:<id>`, `conta:<id>`.
+ */
+export type PermissoesDaSala = Record<string, ExcecoesDeSala>;
+
+export const ALVO_TODOS = "@all";
+
+export const alvoDeCargo = (id: string) => `cargo:${id}`;
+export const alvoDeConta = (id: string) => `conta:${id}`;
+
+export const PERMISSOES_DE_SALA: {
+  chave: PermissaoDeSala;
+  rotulo: string;
+  descricao: string;
+  rotuloKey?: `rooms.permissions.catalog.${PermissaoDeSala}.label`;
+  descricaoKey?: `rooms.permissions.catalog.${PermissaoDeSala}.description`;
+}[] = [
+  {
+    chave: "acessar",
+    rotulo: "Acessar a sala",
+    descricao: "Ver a sala na lista, entrar na chamada e ler o chat.",
+    rotuloKey: "rooms.permissions.catalog.acessar.label",
+    descricaoKey: "rooms.permissions.catalog.acessar.description",
+  },
+  {
+    chave: "conversar",
+    rotulo: "Enviar mensagens",
+    descricao: "Escrever e mandar arquivos no chat desta sala.",
+    rotuloKey: "rooms.permissions.catalog.conversar.label",
+    descricaoKey: "rooms.permissions.catalog.conversar.description",
+  },
+];
+
+export const CORES_DE_CARGO = [
+  "#c7f277",
+  "#f0c674",
+  "#ef806b",
+  "#8ab4f8",
+  "#c58af9",
+  "#8e938e",
+] as const;
+
+export function podeNoPerfil(
+  perfil: Perfil | null,
+  key: Permissao,
+): boolean {
+  if (!perfil) return false;
+  return perfil.dono || perfil.permissoes.includes(key);
+}

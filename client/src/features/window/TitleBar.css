@@ -1,0 +1,83 @@
+/*
+ * Desktop title bar and top offset. Owner: features/window/TitleBar.tsx. The global CSS
+ * is styles/base.css.
+ */
+
+/* What remains fixed at the top: the title bar (desktop) and the app notice. */
+body {
+  --topo-da-janela: calc(var(--barra-de-titulo) + var(--aviso-do-app));
+}
+body.com-barra-de-titulo {
+  --barra-de-titulo: 34px;
+}
+
+.titlebar {
+  position: fixed;
+  z-index: 100;
+  top: 0;
+  right: 0;
+  left: 0;
+  display: flex;
+  align-items: stretch;
+  height: var(--barra-de-titulo);
+  border-bottom: 1px solid var(--line);
+  background: var(--canvas);
+  color: var(--muted);
+  font-size: 12px;
+  user-select: none;
+}
+.titlebar-drag {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding-left: 12px;
+  /* Dragging here moves the window; the buttons are outside this area. */
+  -webkit-app-region: drag;
+}
+.titlebar-mark {
+  flex: 0 0 auto;
+  zoom: 0.6;
+}
+.titlebar-app {
+  color: var(--ink);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+.titlebar-sep {
+  color: var(--faint);
+}
+.titlebar-room {
+  overflow: hidden;
+  color: var(--lime);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.titlebar-controls {
+  display: flex;
+  flex: 0 0 auto;
+  -webkit-app-region: no-drag;
+}
+.titlebar-button {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  border: 0;
+  border-radius: 0;
+  color: var(--muted);
+  background: transparent;
+}
+.titlebar-button:hover {
+  color: var(--ink);
+  background: rgba(255, 255, 255, 0.06);
+}
+.titlebar-button.is-close:hover {
+  color: #fff;
+  background: #c4413a;
+}
+.titlebar-button:focus-visible {
+  outline: 2px solid var(--lime);
+  outline-offset: -2px;
+}

@@ -4,7 +4,7 @@
 //   node --env-file=.env scripts/migrar-efeitos-para-minio.mjs             # migra
 // Safe to repeat: only change lines that don't yet have `arquivo_id`.
 import { tmpdir } from "node:os";
-import { criarArmazenamentoS3 } from "../server/chat/armazenamento-s3.js";
+import { criarArmazenamentoS3 } from "../server/chat/storage-s3.js";
 import { criarEfeitos } from "../server/effects/index.js";
 
 const simular = process.argv.includes("--simular");

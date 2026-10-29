@@ -44,7 +44,7 @@ const matar = (processo) => {
   }
 };
 
-const dono = cliente("dono", { PORT: porta }, "drive-sala-com-senha.js");
+const dono = cliente("dono", { PORT: porta }, "drive-sala-com-password.js");
 let visita = null;
 const matarTudo = () => {
   matar(dono);
@@ -76,7 +76,7 @@ const prazoDaSala = Date.now() + 60000;
 while (Date.now() < prazoDaSala && !saidaDono.includes("DONO "))
   await new Promise((r) => setTimeout(r, 300));
 
-visita = cliente("visita", { VERTICE_SERVER: endereco }, "drive-entra-com-senha.js");
+visita = cliente("visita", { VERTICE_SERVER: endereco }, "drive-entra-com-password.js");
 let saidaVisita = "";
 visita.stdout.on("data", (c) => (saidaVisita += c));
 visita.stderr.on("data", (c) => (saidaVisita += c));

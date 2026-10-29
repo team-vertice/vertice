@@ -16,14 +16,14 @@ import { mkdir, readFile, writeFile, chmod } from "node:fs/promises";
 import { join } from "node:path";
 import { randomBytes } from "node:crypto";
 
-import { abrirBanco } from "../chat/banco.js";
-import { pode as podePermissao, posicaoDoPerfil } from "./cargos.js";
+import { abrirBanco } from "../chat/database.js";
+import { pode as podePermissao, posicaoDoPerfil } from "./roles.js";
 import { criarVerificadorGoogle } from "./google.js";
 import { criarJwt } from "./jwt.js";
-import { migracoes } from "./migracoes.js";
-import { criarRepositorio } from "./repositorio.js";
-import * as senhaDeConta from "./senha.js";
-import { ErroDeConta, criarServicoDeContas } from "./servico.js";
+import { migracoes } from "./migrations.js";
+import { criarRepositorio } from "./repository.js";
+import * as senhaDeConta from "./password.js";
+import { ErroDeConta, criarServicoDeContas } from "./service.js";
 
 const INTERVALO_DA_FAXINA = 60 * 60 * 1000;
 

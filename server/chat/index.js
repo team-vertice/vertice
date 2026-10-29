@@ -11,14 +11,14 @@
 // on)
 import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
-import { ArquivoGrandeDemais, criarArmazenamentoEmDisco } from "./armazenamento.js";
-import { criarArmazenamentoS3 } from "./armazenamento-s3.js";
+import { ArquivoGrandeDemais, criarArmazenamentoEmDisco } from "./storage.js";
+import { criarArmazenamentoS3 } from "./storage-s3.js";
 import { nomeSeguro, tipoDoArquivo } from "./http.js";
-import { criarAssinador } from "./assinatura.js";
-import { abrirBanco } from "./banco.js";
+import { criarAssinador } from "./signature.js";
+import { abrirBanco } from "./database.js";
 import { criarRotasDeArquivo } from "./http.js";
-import { criarRepositorio } from "./repositorio.js";
-import { criarServicoDeChat } from "./servico.js";
+import { criarRepositorio } from "./repository.js";
+import { criarServicoDeChat } from "./service.js";
 
 const UMA_HORA = 60 * 60 * 1000;
 
@@ -32,7 +32,7 @@ const UMA_HORA = 60 * 60 * 1000;
  * @param {number} [opcoes.maxMb]       limit per file
  * @param {object} [opcoes.s3]          { endpoint, bucket, usuario, senha }: files
  *                                      on a MinIO/S3 instead of the `dados` folder
- * @param {Function|null} [opcoes.buscarPrevia] link preview (previa.js); null disables
+ * @param {Function|null} [opcoes.buscarPrevia] link preview (preview.js); null disables
  */
 export async function criarChat({
   salas,

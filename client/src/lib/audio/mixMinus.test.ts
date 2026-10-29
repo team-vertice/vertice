@@ -3,7 +3,7 @@
 // digital copy, delayed and with another volume, added to the sound of others
 // programas.
 import { beforeAll, describe, expect, it, vi } from "vitest";
-import { estimarCaminhoDoEco } from "./estimadorDoEco";
+import { estimarCaminhoDoEco } from "./echoEstimator";
 
 interface Relatorio {
   confiavel: boolean;
@@ -69,7 +69,7 @@ function simular(
 ) {
   const mix = new MixMinus();
   const relatorios: Relatorio[] = [];
-  // The same back and forth that protecao.ts does in the app: sample for the estimator, and the
+  // The same back and forth that protection.ts does in the app: sample for the estimator, and the
   // echo path back to the worklet.
   mix.port.postMessage = (dado) => {
     if (dado.tipo === "relatorio") relatorios.push(dado);

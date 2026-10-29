@@ -6,7 +6,7 @@
 // t → event name (only in `dispatch`)
 //   d   → body
 // s → sequence (only in `dispatch`), used in `resume`
-import { CONTRATO, GATEWAY_VERSAO, LIMITES } from "../contrato.js";
+import { CONTRATO, GATEWAY_VERSAO, LIMITES } from "../contract.js";
 import { FECHAMENTOS } from "../gateway.js";
 import {
   acaoDeBotao,

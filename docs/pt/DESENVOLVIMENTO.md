@@ -23,7 +23,7 @@ scripts/    testes de ponta a ponta e utilitários.
 O cliente é **o mesmo** no navegador e no app desktop. A diferença é uma ponte
 (`desktop/preload.cjs`) que, quando existe, habilita o seletor de tela próprio e
 a captura de áudio do sistema. Sem ela, o cliente cai no seletor nativo do
-navegador. Essa é a razão de `lib/desktop/ponte.ts` existir: toda decisão de
+navegador. Essa é a razão de `lib/desktop/bridge.ts` existir: toda decisão de
 "estou no desktop ou no navegador?" passa por `obterPonte()`.
 
 ### Por dentro do cliente
@@ -51,8 +51,8 @@ atravessa camadas, ela nasce ali. (`lib/runtime.ts` é só um reexport de uma
 linha para esse diretório.)
 
 As stores guardam **só o que provoca render**. Nível de microfone, ganho de nós
-de áudio e afins são lidos por amostragem (`features/audio/useNivelDoMicrofone.ts`,
-`hooks/useQuemFala.ts`), nunca guardados em store — senão a sala inteira
+de áudio e afins são lidos por amostragem (`features/audio/useMicrophoneLevel.ts`,
+`hooks/useSpeaking.ts`), nunca guardados em store — senão a sala inteira
 renderizaria dez vezes por segundo.
 
 ---
@@ -70,7 +70,7 @@ WebSocket, JSON, uma mensagem por quadro. Os tipos estão em
 `client/src/types/signaling.ts` e são a documentação viva — o servidor é
 JavaScript e não os compartilha, então **os dois lados precisam andar juntos à
 mão**. A matriz que garante cobertura (toda mensagem e toda rota têm política)
-está em `server/accounts/politicas.js`.
+está em `server/accounts/policies.js`.
 
 ### Aperto de mão
 
@@ -96,8 +96,8 @@ uma requisição não prova nada (qualquer site responde), falar o protocolo pro
 ### Mensagens
 
 A lista completa e com política de acesso é `MENSAGENS`, em
-`server/accounts/politicas.js` — mensagem nova fora dali é recusada e quebra
-`politicas.test.js`. Por família:
+`server/accounts/policies.js` — mensagem nova fora dali é recusada e quebra
+`policies.test.js`. Por família:
 
 | Família | Cliente → servidor | Servidor → cliente |
 | --- | --- | --- |
@@ -114,7 +114,7 @@ A lista completa e com política de acesso é `MENSAGENS`, em
 ### Queda de conexão
 
 A sinalização cair **não** derruba a chamada: as conexões de mídia são entre os
-navegadores (`RTCPeerConnection` por par, em `lib/webrtc/pares.ts`) e continuam
+navegadores (`RTCPeerConnection` por par, em `lib/webrtc/peers.ts`) e continuam
 de pé sem o WebSocket. O servidor guarda a vaga por `VERTICE_RETOMADA_MS`
 (padrão 20 s) e o cliente tenta `retomar` com o token. Ninguém na sala vê saída
 nem entrada. Se a retomada falhar, o cliente entra de novo pelo caminho normal —
@@ -135,7 +135,7 @@ fim, `pt`.
 A preferência da conta viaja em `conta:idioma` e volta em `perfil.idioma`; a
 coluna `accounts.language` guarda. Visitantes têm só o armazenamento local. O
 servidor continua emitindo as mensagens de protocolo em português — clientes
-antigos e bots dependem delas — e `client/src/lib/mensagensDoServidor.ts` mapeia
+antigos e bots dependem delas — e `client/src/lib/serverMessages.ts` mapeia
 as mensagens conhecidas para chaves do catálogo. O painel administrativo tem
 catálogo próprio e guarda a escolha em `vertice-admin-idioma`; o processo
 principal do desktop usa `desktop/i18n.js` e segue `VERTICE_IDIOMA`, depois o
@@ -145,13 +145,13 @@ locale do SO e, por fim, `pt`.
 
 A parte mais difícil do projeto. Os principais módulos de `lib/audio/`:
 
-**`grafo.ts`** — um único `AudioContext` para tudo que o app toca. Único de
+**`graph.ts`** — um único `AudioContext` para tudo que o app toca. Único de
 propósito: o medidor da proteção precisa escutar a MESMA saída que vai para os
 alto-falantes, e nós de contextos diferentes nem se conectam. Cada participante
 tem dois canais (`voz` e `transmissao`), cada um com seu nó de ganho — é assim
 que o volume por pessoa funciona.
 
-**`microfone.ts`** — captura → ganho → portão de sensibilidade → destino. O
+**`microphone.ts`** — captura → ganho → portão de sensibilidade → destino. O
 ganho vem antes do portão, e o medidor lê depois do ganho: o nível que você vê
 é o mesmo que decide abrir ou fechar.
 
@@ -164,11 +164,11 @@ com o ícone aberto e sem track nenhum. Fora de uma sala, `alternarMicrofone` s�
 troca a preferência: nada de segurar o microfone (nem pedir permissão) sem
 estar falando com alguém.
 
-**`protecao.ts`** — o mix-minus: subtrai do áudio capturado o que o próprio app
-está tocando (com `estimadorDoEco.ts` medindo a latência). É o que evita o eco
+**`protection.ts`** — o mix-minus: subtrai do áudio capturado o que o próprio app
+está tocando (com `echoEstimator.ts` medindo a latência). É o que evita o eco
 no Windows sem o helper nativo e no Linux sem `pw-link`.
 
-**`fala.ts`** — decide quando a borda de "falando" acende, a partir do áudio que
+**`speech.ts`** — decide quando a borda de "falando" acende, a partir do áudio que
 já chega (ninguém anuncia "estou falando" pela rede).
 
 ### Áudio do sistema: dois mundos
@@ -190,9 +190,9 @@ compilado por `pnpm build:process-loopback` e empacotado fora do `asar`.
 
 Se a captura nativa não estiver disponível (build antigo ou helper ausente), o
 caminho é `loopback-cancel`: o Electron entrega `audio: "loopback"` e o
-**mix-minus** (`client/public/mix-minus.js`, via `lib/audio/protecao.ts`)
+**mix-minus** (`client/public/mix-minus.js`, via `lib/audio/protection.ts`)
 subtrai o som do próprio app — sem abaixar os outros sons. Quem decide é
-`lib/runtime/transmissao.ts`, e o aviso na tela diz qual modo entrou.
+`lib/runtime/streaming.ts`, e o aviso na tela diz qual modo entrou.
 
 O **portão** (fechar o áudio compartilhado enquanto o app emite som) fica
 restrito ao **Linux sem `pw-link`**, que é o único caso de captura que não
@@ -247,7 +247,7 @@ gráfica (`xvfb-run -a pnpm test` em CI) e de PipeWire/PulseAudio com `paplay`.
 ### Como os testes dirigem o app
 
 O cliente publica uma superfície de inspeção **apenas** quando a página é aberta
-com `?teste=1` (`client/src/testing/exposicao.ts`). Quem liga a flag é o harness
+com `?teste=1` (`client/src/testing/exposure.ts`). Quem liga a flag é o harness
 — `desktop/electron-main.js` quando há `VERTICE_TEST_SCRIPT`, e
 `scripts/listener/main.cjs`. Em uso normal nada disso existe no `window`.
 
@@ -287,14 +287,14 @@ Cada uma destas custou um bug em produção. Estão aqui para não voltarem.
 O fluxo remoto traz as trilhas de áudio junto com a imagem. Um `<video>` sem
 `muted` toca esse áudio **em paralelo** com o grafo — som duplicado, e a cópia
 escapa do volume por pessoa, do volume geral e da surdez, que só agem no grafo.
-Guardado por teste em `features/call/VideoRemoto.test.tsx`.
+Guardado por teste em `features/call/RemoteVideo.test.tsx`.
 
 ### Track muda não derruba o painel
 
 Uma track de vídeo remota fica muda quando o codificador pausa, e ele pausa
 sempre que a tela compartilhada está **parada**. Remover o painel aí faz a
 transmissão sumir e voltar sozinha. A regra está isolada em
-`lib/webrtc/palco.ts`: muda só impede o painel de nascer, nunca o derruba.
+`lib/webrtc/stage.ts`: muda só impede o painel de nascer, nunca o derruba.
 
 ### `confiavel` não é `reducao_dB`
 
@@ -309,7 +309,7 @@ Voz e transmissão vão no mesmo grupo BUNDLE e o navegador exige parâmetros
 **idênticos** para um payload ali; divergir derruba a negociação com
 `codec collision for payload_type` e degrada os dois canais ao mesmo tempo.
 É por isso que `lib/webrtc/sdp.ts` (`ajustarSdpDoAudio`, chamado de
-`pares.ts` na oferta e na resposta) escreve estéreo e taxa em **todas** as
+`peers.ts` na oferta e na resposta) escreve estéreo e taxa em **todas** as
 m-lines de áudio, e não só na da transmissão. O limite fino de banda por trilha
 continua sendo `setParameters`. Quem mexer nesse arquivo precisa lembrar disso:
 o teste (`sdp.test.ts`) cobre justamente o caso de as duas m-lines ficarem
@@ -331,14 +331,14 @@ antigos gravados errado.
 
 O visual veio do app pré-React e **depende dos nomes de classe antigos** e de
 classes no `<body>` (`in-room`, `tem-transmissao`, `view-*`, `em-tela-cheia`),
-que `app/useClassesDoCorpo.ts` mantém. Trocar um nome de classe por outro "mais
+que `app/useBodyClasses.ts` mantém. Trocar um nome de classe por outro "mais
 bonito" apaga o estilo em silêncio — foi assim que o aviso flutuante virou texto
 solto no rodapé por semanas.
 
 ### Painéis flutuantes são posicionados em JS
 
 `.floating-panel` é `position: fixed` sem coordenadas na folha: quem posiciona é
-`hooks/usePainelFlutuante.ts`. Renderizar um sem ele o deixa fora da tela.
+`hooks/useFloatingPanel.ts`. Renderizar um sem ele o deixa fora da tela.
 
 ### A árvore modular em `server/` é parcialmente código morto
 
@@ -352,7 +352,7 @@ ali que nunca executou.
 
 O que **está vivo** fora do `server.js` segue o padrão de módulo com porta:
 `server/chat/`, `server/effects/`, `server/admin/`, `server/accounts/` e
-`server/rooms/`, mais `server/config/contas.js` (resolução do modo
+`server/rooms/`, mais `server/config/accounts.js` (resolução do modo
 local/servidor). Ao mexer em autenticação, cargos ou JWT, o caminho é
 `server/accounts/` — não `features/`.
 
@@ -370,7 +370,7 @@ recuperação veio do `pnpm-lock.yaml`); hoje ele está no git, e vale conferir 
 
 ## Contas, JWT e cargos (modo publicado)
 
-O modo é resolvido uma vez em `server/config/contas.js`:
+O modo é resolvido uma vez em `server/config/accounts.js`:
 
 - `DATABASE_URL` presente → **servidor**: contas no Postgres, JWT, Google,
   convidado e cargos. `VERTICE_AUTH=local` desliga; `VERTICE_AUTH=servidor`
@@ -397,13 +397,13 @@ cargo; o chat e os efeitos recebem `podeAcessar`/`podeConversar`/`podeModerar`/
   compara as duas senhas antes de mandar, e o campo de confirmação aparece nos
   dois modos — antes ele só existia no modo servidor e, sem ele, "Criar conta"
   no modo local era sempre recusado com "As senhas não conferem".
-- **Permissões por sala** (`server/accounts/permissoes-de-sala.js`, módulo puro):
+- **Permissões por sala** (`server/accounts/room-permissions.js`, módulo puro):
   `acessar` e `conversar`, com exceções por `@all`, cargo ou conta. Ordem:
   padrão → `@all` → cargos (permitir vence negar) → conta. Dono/Administrador
   passam por cima, e quem criou a sala mantém o acesso à própria sala. O
   `server.js` resolve e entrega ao chat e aos efeitos pela porta `portaDasSalas`
   (`podeAcessar`/`podeConversar`), então nenhum módulo importa cargos.
-- **Permissões de grupo e herança** (`server/rooms/heranca.js`, módulo puro): o
+- **Permissões de grupo e herança** (`server/rooms/inheritance.js`, módulo puro): o
   grupo guarda o mesmo mapa de exceções (dentro do layout JSON, limpo por
   `limparLayout`), e cada sala tem a opção `herda_grupo` (coluna da tabela
   `salas`, migração `004_salas_herda_grupo`). `permissoesDaSala(room)` no
@@ -443,8 +443,8 @@ cargo; o chat e os efeitos recebem `podeAcessar`/`podeConversar`/`podeModerar`/
   principal e `online`, mais os visitantes conectados que @all deixa ver.
   `anunciarPessoas()` reenvia a lista a quem está com ela aberta depois de
   entrar, sair, ficar offline ou mudar permissões — e não consulta o banco
-  quando ninguém está olhando. O cliente guarda por sala em `stores/pessoas.ts`,
-  pede em `lib/rooms/pessoas.ts` e desenha em `ListaDePessoas`, usado na aba
+  quando ninguém está olhando. O cliente guarda por sala em `stores/people.ts`,
+  pede em `lib/rooms/people.ts` e desenha em `ListaDePessoas`, usado na aba
   **Pessoas** da gaveta do chat e na `GavetaDePessoas` que a bolinha abre na
   sala de texto — a mesma `.chat-drawer` (largura, encaixe, animação e
   `body.pessoas-aberto` empurrando a sala), só com o título no lugar das abas.
@@ -466,12 +466,12 @@ cargo; o chat e os efeitos recebem `podeAcessar`/`podeConversar`/`podeModerar`/
   quem está logado (vai junto do login e da retomada) e `sala:grupos:salvar`
   grava o layout inteiro — só para Dono/Administrador (`podeEditarGrupos`; no
   modo local, onde não há cargos, vale a conta criada no app — visitante
-  nunca). O layout passa por `server/rooms/grupos.js` (id válido e único, nome
+  nunca). O layout passa por `server/rooms/groups.js` (id válido e único, nome
   ≤ 30, código em maiúsculas, sala repetida fora) e fica em `salas_grupos`
   (uma linha JSON; migração `003_grupos`), com broadcast para todos. No
-  cliente, `lib/rooms/grupos.ts` fala o protocolo e `stores/grupos.ts` guarda; o
+  cliente, `lib/rooms/groups.ts` fala o protocolo e `stores/groups.ts` guarda; o
   layout local (`vertice-grupos-das-salas`) é só cache para a primeira pintura.
-  Quem desenha é `features/rooms/BarraLateral.tsx`: sem `podeEditar` não há alça
+  Quem desenha é `features/rooms/Sidebar.tsx`: sem `podeEditar` não há alça
   nem controles de grupo (recolher continua sendo de quem olha, guardado em
   `vertice-grupos-recolhidos`). O arraste acompanha o ponteiro na **janela**
   (ao trocar de grupo a linha é remontada e a alça antiga sai do documento) e o
@@ -483,15 +483,15 @@ cargo; o chat e os efeitos recebem `podeAcessar`/`podeConversar`/`podeModerar`/
   como o arraste de sala. A engrenagem do grupo abre o mesmo
   `PermissoesDaSalaModal`, agora com alvo: `alvo = { tipo: "sala" | "grupo" }`
   na store `stores/permissoesDeSala` e `abrirPermissoesDaSala`/
-  `abrirPermissoesDoGrupo` em `lib/rooms/cliente.ts`. Na tela da sala, a faixa
+  `abrirPermissoesDoGrupo` em `lib/rooms/client.ts`. Na tela da sala, a faixa
   de herança (`sala-herdar-grupo`) manda `sala:herdar`; as linhas que vêm do
   grupo aparecem marcadas com “Do grupo: …”.
 - **Rotas**: `/chat/arquivos` e `/efeitos` (POST) validam o JWT e resolvem o
   socket pelo `sid`; `/api` desconhecida é 404 JSON; download do chat usa URL
   assinada e áudio dos efeitos é público por UUID. O painel administrativo
   continua em Basic auth, na porta separada.
-- A matriz de rotas/mensagens está em `server/accounts/politicas.js`; uma rota ou
-  mensagem nova sem política é recusada e quebra `server/accounts/politicas.test.js`.
+- A matriz de rotas/mensagens está em `server/accounts/policies.js`; uma rota ou
+  mensagem nova sem política é recusada e quebra `server/accounts/policies.test.js`.
 
 Variáveis: `VERTICE_JWT_SEGREDO` (obrigatória com Postgres), `GOOGLE_CLIENT_ID`,
 `VERTICE_DONO`, `VERTICE_CONVIDADOS`, `VERTICE_SENHA_MINIMA`,
@@ -500,7 +500,7 @@ Variáveis: `VERTICE_JWT_SEGREDO` (obrigatória com Postgres), `GOOGLE_CLIENT_ID
 
 - **Identidade**: `perfil.usuario` é o login e `perfil.exibicao` é o nick; quem
   vira `socket.name` (e portanto o `autor` do chat, o `name` dos pares e o nome
-  na lista de quem enxerga) é o **nick**. `server/accounts/identidade.js` é puro
+  na lista de quem enxerga) é o **nick**. `server/accounts/identity.js` é puro
   (`limparExibicao`, `chaveDeExibicao`, `proximaTrocaDeUsuario`, `diasAte`) e o
   serviço só aplica: nick único contra nick e contra login, login único e com
   prazo (`VERTICE_TROCAR_USUARIO_DIAS`, padrão 30, `0` = livre), contado da
@@ -520,7 +520,7 @@ Variáveis: `VERTICE_JWT_SEGREDO` (obrigatória com Postgres), `GOOGLE_CLIENT_ID
   completo em `authenticated` (a aba Conta é uma só) e `aplicarNomeLocal` faz o
   trabalho do `aoTrocarNome`. `logout` também é tratado aqui; antes o socket
   continuava com o nome antigo depois de sair.
-- **Menções**: `features/chat/mencoes.ts` acha o trecho em torno do cursor
+- **Menções**: `features/chat/mentions.ts` acha o trecho em torno do cursor
   (`mencaoEmCurso`), filtra quem vê o canal (`filtrarMencoes`, nick e login, sem
   acento), troca o texto (`aplicarMencao`) e separa o que pintar
   (`realcarMencoes`); o compositor só desenha e cuida do teclado (↑↓, Enter,
@@ -539,7 +539,7 @@ Variáveis: `VERTICE_JWT_SEGREDO` (obrigatória com Postgres), `GOOGLE_CLIENT_ID
   sockets conectados, casa `usuario` **e** `exibicao` (mesma regra de borda do
   cliente, `mencionaNoTexto`) e entrega `chat:mencao` a cada conta que enxerga a
   sala — esteja onde estiver. O autor não é avisado de si mesmo, e o visitante
-  não tem `@`, então fica no caminho antigo. No cliente, `lib/chat/cliente.ts`
+  não tem `@`, então fica no caminho antigo. No cliente, `lib/chat/client.ts`
   manda `chat:mencao` para `avisarMencao` (som + cartão do app ou notificação do
   sistema, respeitando a preferência); `avisarSeNecessario` sai de cena quando a
   conta foi marcada, para não avisar duas vezes a mesma mensagem.
@@ -558,10 +558,10 @@ no servidor como se fosse o de uma pessoa — por isso `podeVerSala`, as exceç�
 
 | Arquivo | O quê |
 | --- | --- |
-| `contrato.js` | regras puras: código de canal, login, canais com `escutar`/`falar`/`prefixo`, intents, perfil, token |
-| `migracoes.js` | tabelas `bots` e `bots_tokens` (prefixo `bots_`, migrações separadas) |
-| `repositorio.js` | queries (Kysely, SQLite ou Postgres) |
-| `servico.js` | criar/configurar, girar e revogar token, trocar token por sessão, descoberta |
+| `contract.js` | regras puras: código de canal, login, canais com `escutar`/`falar`/`prefixo`, intents, perfil, token |
+| `migrations.js` | tabelas `bots` e `bots_tokens` (prefixo `bots_`, migrações separadas) |
+| `repository.js` | queries (Kysely, SQLite ou Postgres) |
+| `service.js` | criar/configurar, girar e revogar token, trocar token por sessão, descoberta |
 | `api.js` | `/api/bots/*`: descoberta, sessão, `me` e mensagens (texto e áudio) |
 | `gateway.js` | `wss://host/bots/gateway`: hello/identify/ready/dispatch/batimento/resume, mensagens e voz |
 | `index.js` | monta tudo e devolve os ganchos (`aoHttp`, `aoUpgrade`, `servico`, `perfilDe`) |
@@ -623,7 +623,7 @@ por `estilosSeguros` — string ou objeto, sempre filtrado.
 `inactive`. Nenhuma m-line recebe: **bot não ouve nem assiste ninguém**. Quem
 manda é o SDP — o bot escreve a direção na oferta *e* na resposta, e o navegador
 ajusta o outro lado. Em paralelo o cliente faz o mesmo por conta própria
-(`direcaoDoPar(ehBot)` em `webrtc/pares.ts`: as três m-lines viram `recvonly` e
+(`direcaoDoPar(ehBot)` em `webrtc/peers.ts`: as três m-lines viram `recvonly` e
 nenhuma track local é anexada), então nem um bot que peça `sendrecv` recebe
 algo. Efeito colateral que os testes cobrem: **bot ↔ bot não troca mídia** (o
 `testes/voz.mjs` provou isso), e a prova de vídeo (`testes/video.mjs`) usa um
@@ -638,7 +638,7 @@ m-line e renegociar com cada par — o SDK faz isso em `Voz.transmitir(track)`
 O anúncio é separado e obrigatório: `{op:4, tipo:"voz.presenca", transmitindo}`
 cai em `portaDaVoz.presenca`, que repete o caminho da mensagem `presence`
 (`socket.presence` → `updateMember` → `peer-updated`, mais `announceRooms`). Sem
-ela o cliente recebe a track e **não** monta o painel (`palco.ts`: a presença
+ela o cliente recebe a track e **não** monta o painel (`stage.ts`: a presença
 manda). Ao entrar na sala a presença zera — o SDK reanuncia se já havia vídeo.
 
 O teste `testes/video.mjs` (SDK) provou o caminho inteiro e revelou um bug de
@@ -661,7 +661,7 @@ reinscreve os canais de texto, tira da voz a sala que saiu de `canaisVoz`
 `identify` deixou de existir (4003). Sem isso, “restrito pelo token” só valeria
 depois de reiniciar o bot.
 
-**Menção atravessa o prefixo.** `contrato.js` ganhou `mencionaNome`/`mencionaOBot`
+**Menção atravessa o prefixo.** `contract.js` ganhou `mencionaNome`/`mencionaOBot`
 (mesma regra do cliente e do aviso de pessoas, sem caixa e **sem acento**), e o
 gateway usa isso em `aoChat`: canal com `escutar` entrega `message.created` só
 para o que começa com o prefixo, mas um `@bot` entrega o evento `mention` de
@@ -671,7 +671,7 @@ filtrado das próprias menções para não se chamar em laço.
 
 **Contrato publicado (OpenAPI + AsyncAPI).** O contrato dos bots existe em duas
 formas: `bots/README.md` (leitura humana) e os documentos de máquina em
-`bots/specification/` — OpenAPI 3.1 para o HTTP (`openapi.js` + `caminhos.js`) e
+`bots/specification/` — OpenAPI 3.1 para o HTTP (`openapi.js` + `paths.js`) e
 AsyncAPI 3.0 para o gateway (`asyncapi.js`), com os schemas separados. O
 painel administrativo serve os três em `GET /api/bots/docs`, `/openapi.json` e
 `/asyncapi.json` **na porta dele** (Basic auth; não é rota da API do bot, então
@@ -705,9 +705,9 @@ que existem agora.
 **Autocompletar de comandos.** O bot anuncia os comandos no `identify` (e no
 `resume`, para não perdê-los numa reconexão); o gateway guarda por conexão e o
 `server.js` responde `sala:comandos` a quem vê a sala, listando só bots que
-**escrevem** naquele canal e estão conectados. No cliente, `stores/comandos.ts`
-guarda por sala (como `pessoas`), `lib/rooms/comandos.ts` fala com o socket e
-`features/chat/comandos.ts` tem a regra pura: comando só vale no **primeiro
+**escrevem** naquele canal e estão conectados. No cliente, `stores/commands.ts`
+guarda por sala (como `pessoas`), `lib/rooms/commands.ts` fala com o socket e
+`features/chat/commands.ts` tem a regra pura: comando só vale no **primeiro
 token** da mensagem e com um prefixo do canal, daí `filtrarComandos` e
 `aplicarComando`. O compositor reaproveita o menu das menções (uma lista por vez,
 `@` tem prioridade) — ↑↓, Enter/Tab e Esc são os mesmos. Registrar comando depois
@@ -716,7 +716,7 @@ de conectar manda a ação `comandos` e a lista troca sem reconectar.
 **Webhook de entrada.** Além do gateway, um bot pode publicar sem processo
 nenhum: `POST /api/bots/webhook/<segredo>?canal=CODE`. O segredo (`vtw_…`) é
 outra credencial, guardada como hash em `bots.webhook_segredo_hash`, gerada no
-painel e mostrada uma vez; por isso está fora do header (`politicas.js` marca a
+painel e mostrada uma vez; por isso está fora do header (`policies.js` marca a
 rota como `publico` — a URL é a credencial). Corpo texto puro ou `{content}`, e
 as regras de canal (`falar`) e a rajada são as mesmas da rota autenticada. Girar
 o token do gateway não gira o webhook.
@@ -815,12 +815,12 @@ Honestamente, o que está em aberto:
 ### CSS
 
 Não existe folha de componentes central. Cada componente dono importa o próprio
-arquivo ao lado (ex.: `features/chat/GavetaDoChat.css` é importado por
-`GavetaDoChat.tsx`), e o topo de cada arquivo diz quem é o dono. Só é global:
+arquivo ao lado (ex.: `features/chat/ChatDrawer.css` é importado por
+`ChatDrawer.tsx`), e o topo de cada arquivo diz quem é o dono. Só é global:
 
 - `client/src/styles/base.css` — cores, tipografia e o layout da casca;
 - `client/src/styles/scrollbars.css` — barras de rolagem;
-- `client/src/styles/acoes.css` — `.link-button`, usado por três features.
+- `client/src/styles/actions.css` — `.link-button`, usado por três features.
 
 O CSS global entra antes do App em `main.tsx`; o dos componentes vem depois.
 Quando uma regra precisa vencer outra sem depender dessa ordem (por exemplo a

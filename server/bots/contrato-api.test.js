@@ -7,8 +7,8 @@ import { dirname, join } from "node:path";
 import { describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { ROTAS_HTTP, politicaHttp } from "../accounts/politicas.js";
-import { CONTRATO, GATEWAY_VERSAO } from "./contrato.js";
+import { ROTAS_HTTP, politicaHttp } from "../accounts/policies.js";
+import { CONTRATO, GATEWAY_VERSAO } from "./contract.js";
 import { asyncapi, openapi } from "./specification/index.js";
 import { FECHAMENTOS } from "./gateway.js";
 
@@ -73,7 +73,7 @@ describe("OpenAPI dos bots", () => {
       assert.notEqual(
         politica.acesso,
         "inexistente",
-        `${metodo} ${caminho} não está em politicas.js`
+        `${metodo} ${caminho} não está em policies.js`
       );
     }
   });

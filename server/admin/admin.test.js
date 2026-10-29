@@ -5,8 +5,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, describe, it } from "node:test";
 import { criarAdmin } from "./admin.js";
-import { criarInstaladores } from "./instaladores.js";
-import { criarRegistro } from "./registro.js";
+import { criarInstaladores } from "./installers.js";
+import { criarRegistro } from "./log.js";
 
 const pastas = [];
 const abertos = [];

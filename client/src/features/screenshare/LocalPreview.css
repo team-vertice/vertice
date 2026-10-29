@@ -1,0 +1,31 @@
+/*
+ * Local preview of the share. Owner: features/screenshare/LocalPreview.tsx. The global CSS is
+ * styles/base.css.
+ */
+
+/*
+ * Preview of the sharing itself: same box as the videos received, with a discreet mark so as
+ * not to be confused with someone else's transmission.
+ */
+.remote-media-card.is-previa .media-name {
+  color: var(--lime);
+}
+/*
+ * In the grid, the preview is only a check: at full size it would push participants off
+ * the screen. In video modes it follows the others.
+ */
+body.view-grade .remote-media-card.is-previa {
+  max-width: 420px;
+}
+.previa-pausada {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  display: grid;
+  place-content: center;
+  padding: 12px;
+  text-align: center;
+  font-size: 12px;
+  color: var(--faint);
+  background: var(--panel);
+}

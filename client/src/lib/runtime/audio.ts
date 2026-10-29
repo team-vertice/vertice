@@ -1,9 +1,9 @@
 import { i18n } from "@/i18n";
 import { useAudio } from "@/stores/audio";
-import { useChamada } from "@/stores/chamada";
+import { useChamada } from "@/stores/call";
 import type { AvisoSonoro } from "@/types/domain";
-import { definirSaida, definirVolumeGeral } from "../audio/grafo";
-import * as microfone from "../audio/microfone";
+import { definirSaida, definirVolumeGeral } from "../audio/graph";
+import * as microfone from "../audio/microphone";
 
 export const estadoDoMicrofone: {
   bruto: MediaStream | null;

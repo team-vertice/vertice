@@ -1,0 +1,30 @@
+/*
+ * Switch (box + label). Owner: components/Switch.tsx and
+ * features/roles/RoleManager.tsx. The global CSS is styles/base.css.
+ */
+
+.interruptor {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  margin-bottom: 10px;
+  font-size: 0.88rem;
+}
+.interruptor__texto small {
+  display: block;
+  color: var(--faint);
+  font-size: 0.76rem;
+}
+
+/*
+ * Within the modal, the label is a row, not a block of text: `.modal label` of base sheet is
+ * `display: block`.
+ */
+.modal .interruptor {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  margin-bottom: 0;
+  color: var(--ink);
+  cursor: pointer;
+}
