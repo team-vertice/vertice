@@ -18,7 +18,7 @@ export function handleConnection(socket) {
   sockets.set(socket.id, socket);
 
   socket.on("error", (error) => {
-    console.error("Socket com erro:", error.message);
+    console.error("Socket error:", error.message);
   });
 
   // The client needs to know its own id to avoid treating itself as a remote peer.
@@ -54,7 +54,7 @@ export function handleConnection(socket) {
     try {
       handleClientMessage(socket, message, { sockets });
     } catch (error) {
-      console.error("Mensagem rejeitada:", error);
+      console.error("Message rejected:", error);
       send(socket, {
         type: "error",
         message: "Não entendi essa mensagem.",

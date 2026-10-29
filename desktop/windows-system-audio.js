@@ -94,7 +94,7 @@ export function createWindowsSystemAudio({ onFrame }) {
         try {
           if (relay(chunk)) finish(true);
         } catch (error) {
-          console.error("[vertice] não repassei o PCM do WASAPI:", error);
+          console.error("[vertice] did not forward the WASAPI PCM:", error);
           finish(false, traduzir("audio.pcm"));
         }
       });
@@ -102,7 +102,7 @@ export function createWindowsSystemAudio({ onFrame }) {
         console.error(`[vertice] WASAPI: ${chunk.toString().trim()}`);
       });
       childProcess.once("error", (error) => {
-        console.error("[vertice] não iniciei a captura WASAPI:", error.message);
+        console.error("[vertice] did not start WASAPI capture:", error.message);
         finish(false, error.message);
       });
       childProcess.once("exit", (code) => {

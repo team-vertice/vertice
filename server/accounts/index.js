@@ -80,7 +80,7 @@ export async function resolverSegredo({ segredo, dados, databaseUrl }) {
   await writeFile(file, newItem, { mode: 0o600 });
   await chmod(file, 0o600).catch(() => {});
   console.warn(
-    "[contas] segredo JWT gerado em dados/jwt.segredo; defina VERTICE_JWT_SEGREDO em produção",
+    "[accounts] JWT secret generated at dados/jwt.segredo; set VERTICE_JWT_SEGREDO in production",
   );
   return newItem;
 }
@@ -152,7 +152,7 @@ export async function criarContas({
   const socketsPorConta = new Map();
   const faxina = setInterval(() => {
     servico.limparSessoesVencidas().catch((error) =>
-      registro.erro("contas", `faxina de sessões: ${error.message}`),
+      registro.erro("contas", `session cleanup: ${error.message}`),
     );
   }, INTERVALO_DA_FAXINA);
   faxina.unref();

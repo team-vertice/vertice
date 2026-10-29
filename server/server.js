@@ -134,7 +134,7 @@ export async function getIceServers() {
     if (cloudflare) return cloudflare;
   } catch (erro) {
     // Failing here must not break the call: we move on to the other options.
-    console.warn(`TURN da Cloudflare indisponível: ${erro.message}`);
+    console.warn(`Cloudflare TURN unavailable: ${erro.message}`);
   }
 
   if (process.env.ICE_SERVERS_JSON) {
@@ -142,11 +142,11 @@ export async function getIceServers() {
       const parsed = JSON.parse(process.env.ICE_SERVERS_JSON);
       if (Array.isArray(parsed) && parsed.length) return parsed;
       console.warn(
-        "ICE_SERVERS_JSON deve ser uma lista não vazia; usando STUN padrão.",
+        "ICE_SERVERS_JSON must be a non-empty list; using default STUN.",
       );
     } catch {
       console.warn(
-        "ICE_SERVERS_JSON inválido; usando configuração automática de ICE.",
+        "Invalid ICE_SERVERS_JSON; using automatic ICE configuration.",
       );
     }
   }
@@ -166,7 +166,7 @@ export async function getIceServers() {
 
   if (turnUrls.length || turnUser || turnPassword)
     console.warn(
-      "TURN incompleto; defina TURN_URL, TURN_USER e TURN_PASSWORD juntos.",
+      "Incomplete TURN; set TURN_URL, TURN_USER and TURN_PASSWORD together.",
     );
 
   return fallbackIceServers;
@@ -443,7 +443,7 @@ async function iniciarEfeitos({ dados } = {}) {
         contas ? contas.pode(socket, "adicionar_efeitos") : true,
     });
   } catch (erro) {
-    console.error("Efeitos indisponíveis; a voz segue sem eles:", erro.message);
+    console.error("Effects unavailable; voice continues without them:", erro.message);
   }
 }
 
@@ -499,7 +499,7 @@ async function iniciarRegistro(data) {
   } catch (erro) {
     // Without a database, the panel still works: history in memory, installers
     // on disk. They just do not survive recreating the container.
-    registro.erro("admin", `banco do painel indisponível; usando disco e memória: ${erro.message}`);
+    registro.erro("admin", `admin database unavailable; using disk and memory: ${erro.message}`);
     persistenciaDoPainel = null;
     instaladores = criarInstaladores({ pasta: join(pasta, "instaladores"), maxBytes });
   }
@@ -563,7 +563,7 @@ async function iniciarContas({ dados, config } = {}) {
   });
   registro.info(
     "contas",
-    `modo servidor${process.env.DATABASE_URL ? " (DATABASE_URL)" : ""}: contas persistentes e cargos ativos`,
+    `server mode${process.env.DATABASE_URL ? " (DATABASE_URL)" : ""}: persistent accounts and active roles`,
   );
 }
 
@@ -606,7 +606,7 @@ async function iniciarChat({ dados } = {}) {
       mencionar: (data) => avisarMencoes(data),
     });
   } catch (erro) {
-    console.error("Chat indisponível; a voz segue sem ele:", erro.message);
+    console.error("Chat unavailable; voice continues without it:", erro.message);
   }
 }
 
@@ -655,9 +655,9 @@ async function iniciarBots({ dados } = {}) {
       iceServers: () => getIceServers(),
       registro,
     });
-    registro.info("bot", "módulo de bots pronto");
+    registro.info("bot", "bots module ready");
   } catch (erro) {
-    console.error("Bots indisponíveis; o resto segue sem eles:", erro.message);
+    console.error("Bots unavailable; the rest continues without them:", erro.message);
   }
 }
 
@@ -677,7 +677,7 @@ function removerSala(room) {
   if (salasDb)
     void salasDb
       .apagar(room.code)
-      .catch((error) => console.error(`[salas] não consegui apagar ${room.code}:`, error.message));
+      .catch((error) => console.error(`[rooms] could not delete ${room.code}:`, error.message));
   chat?.aoSalaRemovida(room.code);
   return true;
 }
@@ -746,7 +746,7 @@ function semearSalasPadrao({ persistir = true } = {}) {
     rooms.set(room.code, { ...room, members: new Map() });
     if (persistir)
       void salasDb?.salvar(room).catch((error) =>
-        console.error(`[salas] não consegui guardar ${room.code}:`, error.message),
+        console.error(`[rooms] could not save ${room.code}:`, error.message),
       );
   }
 }
@@ -777,7 +777,7 @@ async function iniciarSalas({ dados } = {}) {
         void salasDb
           .apagar(room.code)
           .catch((error) =>
-            console.error(`[salas] não consegui descartar a temporária ${room.code}:`, error.message),
+            console.error(`[rooms] could not discard temporary room ${room.code}:`, error.message),
           );
         continue;
       }
@@ -789,14 +789,14 @@ async function iniciarSalas({ dados } = {}) {
       });
     }
     semearSalasPadrao();
-    registro.info("salas", `${rooms.size} sala(s) carregada(s) do banco`);
+    registro.info("salas", `${rooms.size} room(s) loaded from the database`);
     try {
       gruposDasSalas = lerLayoutSalvo(await salasDb.lerGrupos());
     } catch (erro) {
-      console.error("[salas] não consegui ler os grupos:", erro.message);
+      console.error("[rooms] could not read the groups:", erro.message);
     }
   } catch (erro) {
-    console.error("Salas sem banco; seguindo só em memória:", erro.message);
+    console.error("Rooms without a database; continuing in memory only:", erro.message);
     salasDb = null;
     semearSalasPadrao({ persistir: false });
   }
@@ -818,7 +818,7 @@ function send(socket, message) {
     // The socket may close between the check and the send. Without this try, the error
     // bubbles up through the heartbeat timer and takes down the whole server — then
     // everyone really does drop at once.
-    console.error("Envio falhou:", error.message);
+    console.error("Send failed:", error.message);
   }
 }
 
@@ -901,7 +901,7 @@ function leaveRoom(socket, { announce = true } = {}) {
   socket.roomCode = null;
   if (!room) return;
   room.members.delete(socket.id);
-  registro.info("sala", `${socket.name} saiu de ${room.code}`, { sala: room.code, id: socket.id });
+  registro.info("sala", `${socket.name} left ${room.code}`, { sala: room.code, id: socket.id });
   broadcast(room, { type: "peer-left", id: socket.id });
   // A user-created room that is now empty: it disappears from the list instead of accumulating.
   removerSeVazia(room);
@@ -1000,7 +1000,7 @@ function createRoom(socket, mensagem = {}) {
 
   registro.info(
     "sala",
-    `${socket.name} criou ${code} (“${name}”)${limpa ? " com senha" : ""}${temporaria ? ", temporária" : ""}`,
+    `${socket.name} created ${code} (“${name}”)${limpa ? " with a password" : ""}${temporaria ? ", temporary" : ""}`,
     { sala: code },
   );
   send(socket, {
@@ -1044,7 +1044,7 @@ function joinRoom(socket, code, password) {
     // A dedicated type, not a generic error: this is how the client knows
     // to ask for the password instead of just showing a warning.
     const errada = password !== undefined && password !== null && password !== "";
-    if (errada) registro.aviso("sala", `senha errada na sala ${room.code}: ${socket.name}`, { sala: room.code, ip: socket.ip });
+    if (errada) registro.aviso("sala", `wrong password in room ${room.code}: ${socket.name}`, { sala: room.code, ip: socket.ip });
     return send(socket, {
       type: "senha-necessaria",
       code: room.code,
@@ -1054,7 +1054,7 @@ function joinRoom(socket, code, password) {
   // An @all/role/account exception can close the room — including for a guest,
   // who is only reached by the @all line.
   if (!podeNaSalaDe(socket, "acessar", room.code)) {
-    registro.aviso("sala", `acesso negado à sala ${room.code}: ${socket.name}`, {
+    registro.aviso("sala", `access denied to room ${room.code}: ${socket.name}`, {
       sala: room.code,
       ip: socket.ip,
     });
@@ -1069,7 +1069,7 @@ function joinRoom(socket, code, password) {
   // Joined a room: the chat they were reading from outside is no longer the writing
   // target. The new room's chat is requested by the client right after.
   chat?.aoEntrar(socket);
-  registro.info("sala", `${socket.name} entrou em ${normalizedCode}`, {
+  registro.info("sala", `${socket.name} joined ${normalizedCode}`, {
     sala: normalizedCode,
     id: socket.id,
     pessoas: room.members.size + 1,
@@ -1250,7 +1250,7 @@ async function enviarPessoas(socket, message) {
       pessoas: await pessoasDaSala(room),
     });
   } catch (erro) {
-    console.error("[sala] pessoas:", erro);
+    console.error("[room] people:", erro);
     send(socket, {
       type: "sala:pessoas",
       code: room.code,
@@ -1281,7 +1281,7 @@ async function anunciarPessoas(codigo = null) {
       try {
         people = await pessoasDaSala(room);
       } catch (erro) {
-        console.error("[sala] pessoas:", erro);
+        console.error("[room] people:", erro);
       }
     }
     for (const cliente of clientes) send(cliente, { type: "sala:pessoas", code, pessoas: people });
@@ -1394,7 +1394,7 @@ async function avisarMencoes({ id, sala: codigo, texto, autor, autorConta }) {
       sala: { code: room.code, name: room.name },
       texto,
     });
-    registro.info("chat", `menção avisada: ${cliente.name}`, {
+    registro.info("chat", `mention notified: ${cliente.name}`, {
       sala: room.code,
       para: cliente.name,
     });
@@ -1450,7 +1450,7 @@ function definirGrupos(socket, message) {
   // the ones already stored remain valid.
   gruposDasSalas = limparLayout(message.layout, gruposDasSalas?.grupos);
   salvarLayoutNoBanco();
-  registro.info("sala", `${socket.name} organizou os grupos de salas`);
+  registro.info("sala", `${socket.name} organized the room groups`);
   anunciarGrupos();
 }
 
@@ -1459,7 +1459,7 @@ function salvarLayoutNoBanco() {
   void salasDb
     .salvarGrupos(JSON.stringify(gruposDasSalas))
     .catch((error) =>
-      console.error("[salas] não consegui guardar os grupos:", error.message),
+      console.error("[rooms] could not save the groups:", error.message),
     );
 }
 
@@ -1505,7 +1505,7 @@ async function enviarPermissoesDoGrupo(socket, message) {
       membros,
     });
   } catch (erro) {
-    console.error("[sala] permissões do grupo:", erro);
+    console.error("[room] group permissions:", erro);
     send(socket, {
       type: "sala:erro",
       message: "Não consegui ler as permissões deste grupo.",
@@ -1553,7 +1553,7 @@ function definirPermissaoDoGrupo(socket, message) {
   salvarLayoutNoBanco();
   registro.info(
     "sala",
-    `${socket.name} mudou "${key}" de ${alvo} no grupo ${group.nome} para ${value ?? "herdar"}`,
+    `${socket.name} changed "${key}" from ${alvo} in group ${group.nome} to ${value ?? "inherit"}`,
   );
 
   expulsarQuemPerdeuAcesso();
@@ -1591,14 +1591,14 @@ function definirHerancaDaSala(socket, message) {
       .atualizar(room.code, { herdaGrupo: herdar })
       .catch((error) =>
         console.error(
-          `[salas] não consegui guardar a herança de ${room.code}:`,
+          `[rooms] could not save inheritance for ${room.code}:`,
           error.message,
         ),
       );
 
   registro.info(
     "sala",
-    `${socket.name} ${herdar ? "ligou" : "desligou"} a herança do grupo em ${room.code}`,
+    `${socket.name} ${herdar ? "enabled" : "disabled"} group inheritance in ${room.code}`,
     { sala: room.code },
   );
 
@@ -1661,7 +1661,7 @@ async function enviarPermissoesDaSala(socket, code) {
       membros,
     });
   } catch (erro) {
-    console.error("[sala] permissões:", erro);
+    console.error("[room] permissions:", erro);
     send(socket, {
       type: "sala:erro",
       code: room.code,
@@ -1712,12 +1712,12 @@ function definirPermissaoDaSala(socket, message) {
     void salasDb
       .atualizar(room.code, { permissoes: room.permissoes })
       .catch((error) =>
-        console.error(`[salas] não consegui guardar as permissões de ${room.code}:`, error.message),
+        console.error(`[rooms] could not save permissions for ${room.code}:`, error.message),
       );
 
   registro.info(
     "sala",
-    `${socket.name} mudou "${key}" de ${alvo} em ${room.code} para ${value ?? "herdar"}`,
+    `${socket.name} changed "${key}" from ${alvo} in ${room.code} to ${value ?? "inherit"}`,
     { sala: room.code },
   );
 
@@ -1755,7 +1755,7 @@ async function abrirSalaDeTexto(socket, message, { senhaConferida = false } = {}
     const errada =
       message.password !== undefined && message.password !== null && message.password !== "";
     if (errada)
-      registro.aviso("sala", `senha errada na sala de texto ${room.code}: ${socket.name}`, {
+      registro.aviso("sala", `wrong password in text room ${room.code}: ${socket.name}`, {
         sala: room.code,
         ip: socket.ip,
       });
@@ -1776,7 +1776,7 @@ async function abrirSalaDeTexto(socket, message, { senhaConferida = false } = {}
   try {
     await chat.abrirLeitura(socket, room.code);
   } catch (erro) {
-    console.error("[sala] abrir sala de texto:", erro);
+    console.error("[room] open text room:", erro);
     return send(socket, {
       type: "sala:erro",
       texto: true,
@@ -1784,7 +1784,7 @@ async function abrirSalaDeTexto(socket, message, { senhaConferida = false } = {}
       message: "Não consegui abrir o chat desta sala.",
     });
   }
-  registro.info("sala", `${socket.name} abriu a sala de texto ${room.code}`, {
+  registro.info("sala", `${socket.name} opened text room ${room.code}`, {
     sala: room.code,
     id: socket.id,
   });
@@ -2000,7 +2000,7 @@ function recusar(socket, motivo) {
 function handleConnection(socket, pedido) {
   socket.id = randomUUID();
   socket.ip = pedido ? ipDoPedido(pedido) : "?";
-  registro.info("conexao", "conexão aberta", { id: socket.id, ip: socket.ip });
+  registro.info("conexao", "connection opened", { id: socket.id, ip: socket.ip });
   socket.ultimoSinal = Date.now();
   // The protocol pong is automatic in any browser, including
   // clients from older versions. Requiring an application-level response
@@ -2011,7 +2011,7 @@ function handleConnection(socket, pedido) {
   socket.presence = { muted: true, screenSharing: false };
   sockets.set(socket.id, socket);
   socket.on("error", (error) =>
-    console.error("Socket com erro:", error.message),
+    console.error("Socket error:", error.message),
   );
   // First message, always: it proves that the other side is a
   // Vértice server, and not some random site that answered the connection.
@@ -2044,7 +2044,7 @@ function handleConnection(socket, pedido) {
               `e servidor na ${VERSAO} (protocolo ${PROTOCOLO}). Atualize o aplicativo.`,
           );
         socket.apresentado = true;
-        registro.info("conexao", "cliente apresentado", {
+        registro.info("conexao", "client introduced", {
           id: socket.id,
           versao: message.versao,
           protocolo: message.protocolo,
@@ -2092,12 +2092,12 @@ function handleConnection(socket, pedido) {
       if (contas && (await contas.aoMensagem(socket, message))) return;
       await handleClientMessage(socket, message);
     } catch (error) {
-      console.error("Mensagem rejeitada:", error);
+      console.error("Message rejected:", error);
       send(socket, { type: "error", message: "Não entendi essa mensagem." });
     }
   });
   socket.on("close", () => {
-    registro.info("conexao", `conexão fechada${socket.name ? `: ${socket.name}` : ""}`, {
+    registro.info("conexao", `connection closed${socket.name ? `: ${socket.name}` : ""}`, {
       id: socket.id,
       ip: socket.ip,
     });
@@ -2231,7 +2231,7 @@ async function handleClientMessage(socket, message) {
       users.set(username, user);
       socket.user = user;
       socket.name = nomeVisivelDaContaLocal(user);
-      registro.info("conta", `${message.type === "register" ? "conta criada" : "login"}: ${username}`, {
+      registro.info("conta", `${message.type === "register" ? "account created" : "login"}: ${username}`, {
         ip: socket.ip,
       });
       send(socket, {
@@ -2311,7 +2311,7 @@ async function handleClientMessage(socket, message) {
             "conflito",
           );
         user.exibicao = exibicao;
-        registro.info("conta", `exibição: ${user.username} → ${exibicao}`);
+        registro.info("conta", `display name: ${user.username} → ${exibicao}`);
         aplicarNomeLocal(user);
         return;
       }
@@ -2371,7 +2371,7 @@ async function handleClientMessage(socket, message) {
       user.username = usuario;
       users.set(usuario, user);
       user.usuarioTrocadoEm = Date.now();
-      registro.info("conta", `login trocado para ${usuario}`, { ip: socket.ip });
+      registro.info("conta", `login changed to ${usuario}`, { ip: socket.ip });
       aplicarNomeLocal(user);
       return;
     }
@@ -2581,7 +2581,7 @@ async function abrirAdmin() {
   const port = process.env.VERTICE_ADMIN_PORT;
   if (!port) return null;
   if (!process.env.VERTICE_ADMIN_SENHA) {
-    registro.erro("admin", "VERTICE_ADMIN_PORT definida sem VERTICE_ADMIN_SENHA: painel desligado");
+    registro.erro("admin", "VERTICE_ADMIN_PORT set without VERTICE_ADMIN_SENHA: panel disabled");
     return null;
   }
   const admin = criarAdmin({
@@ -2606,7 +2606,7 @@ async function abrirAdmin() {
     admin.porta = portaAberta;
     return admin;
   } catch (erro) {
-    registro.erro("admin", `painel não abriu: ${erro.message}`);
+    registro.erro("admin", `panel did not start: ${erro.message}`);
     return null;
   }
 }
@@ -2622,7 +2622,7 @@ export async function startVerticeServer({
   await iniciarRegistro(opcoesDoChat?.dados);
   await iniciarContas({ dados: opcoesDoChat?.dados, config: configDeContas });
   if (configDeContas.modo === "local")
-    registro.info("contas", "modo local: contas em memória; cargos desligados");
+    registro.info("contas", "local mode: in-memory accounts; roles disabled");
   // Before chat: chat orphan cleanup uses the room list.
   await iniciarSalas(opcoesDoChat);
   await iniciarChat(opcoesDoChat);
@@ -2635,7 +2635,7 @@ export async function startVerticeServer({
     server.on("error", (error) => {
       if (error.code === "EADDRINUSE" && fallbackToFreePort && !retried) {
         retried = true;
-        console.warn(`Porta ${port} ocupada; escolhendo uma porta livre.`);
+        console.warn(`Port ${port} is busy; choosing a free port.`);
         server.listen(0, host);
         return;
       }
@@ -2691,10 +2691,10 @@ const executedDirectly =
 // An unexpected error cannot bring down the entire room: log it and continue.
 function protegerProcesso() {
   process.on("uncaughtException", (error) =>
-    console.error("Erro não tratado:", error),
+    console.error("Unhandled error:", error),
   );
   process.on("unhandledRejection", (error) =>
-    console.error("Promessa rejeitada:", error),
+    console.error("Unhandled rejection:", error),
   );
   // `docker stop` sends SIGTERM: flush whatever is still in the log queue.
   for (const sinal of ["SIGTERM", "SIGINT"])
@@ -2706,9 +2706,9 @@ function protegerProcesso() {
 if (executedDirectly) {
   protegerProcesso();
   startVerticeServer({ fallbackToFreePort: false })
-    .then(({ url }) => console.log(`Vértice em ${url}`))
+    .then(({ url }) => console.log(`Vértice at ${url}`))
     .catch((error) => {
-      console.error(`Não foi possível iniciar o servidor: ${error.message}`);
+      console.error(`Could not start the server: ${error.message}`);
       process.exitCode = 1;
     });
 }

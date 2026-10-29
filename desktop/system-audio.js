@@ -235,7 +235,7 @@ export async function listOutputs() {
         }))
     );
   } catch (error) {
-    console.error("[vertice] não listei as saídas de áudio:", error.message);
+    console.error("[vertice] did not list audio outputs:", error.message);
     return [];
   }
 }
@@ -281,7 +281,7 @@ export async function start(sinkId) {
     // Without waiting: sharing starts immediately and the links come right
     // after, with the periodic scan handling whatever appears later.
     teeOtherApps(sinkIndex).catch((error) =>
-      console.error("[vertice] não consegui espelhar os apps:", error.message),
+      console.error("[vertice] could not mirror the apps:", error.message),
     );
     teeTimer = setInterval(
       () => teeOtherApps(sinkIndex).catch(() => undefined),
@@ -299,7 +299,7 @@ export async function start(sinkId) {
   }
 
   console.log(
-    "[vertice] áudio do sistema: modo portão (a captura inclui o som do app)",
+    "[vertice] system audio: gate mode (capture includes the app's own sound)",
   );
   // Pure PulseAudio: with no graph to choose streams, the whole monitor remains.
   sourceModuleId = await pactl([
@@ -328,7 +328,7 @@ export async function stop() {
     if (!id) continue;
     await pactl(["unload-module", id]).catch((error) =>
       console.error(
-        "[vertice] falha ao remover módulo de áudio:",
+        "[vertice] failed to remove audio module:",
         error.message,
       ),
     );

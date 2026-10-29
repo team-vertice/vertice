@@ -127,8 +127,8 @@ describe("painel administrativo", () => {
     const apagado = await pedir(`/api/instaladores/${instalador.id}`, { method: "DELETE", headers: marca });
     assert.equal(apagado.status, 204);
     assert.deepEqual((await (await pedir("/api/instaladores")).json()).instaladores, []);
-    const messages = registro.recentes({ busca: "instalador" }).map((e) => e.mensagem);
-    assert.ok(messages.some((m) => /enviado/.test(m)) && messages.some((m) => /apagado/.test(m)));
+    const messages = registro.recentes({ busca: "installer" }).map((e) => e.mensagem);
+    assert.ok(messages.some((m) => /uploaded/.test(m)) && messages.some((m) => /deleted/.test(m)));
   });
 
   it("ações que mudam algo exigem o cabeçalho próprio (barra pedido de outra página)", async () => {

@@ -46,11 +46,11 @@ export async function getIceServers() {
         if (Array.isArray(parsed) && parsed.length) return parsed;
 
         console.warn(
-          "ICE_SERVERS_JSON deve ser uma lista não vazia; usando STUN padrão.",
+          "ICE_SERVERS_JSON must be a non-empty list; using default STUN.",
         );
       } catch {
         console.warn(
-          "ICE_SERVERS_JSON inválido; usando configuração automática de ICE.",
+          "Invalid ICE_SERVERS_JSON; using automatic ICE configuration.",
         );
       }
     }

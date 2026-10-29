@@ -87,7 +87,7 @@ export function criarAdmin({
     };
     try {
       const input = await instaladores.salvar(pedido, data);
-      registro.info("admin", `instalador enviado: ${input.rotulo} ${input.versao} (${input.nome})`, {
+      registro.info("admin", `installer uploaded: ${input.rotulo} ${input.versao} (${input.nome})`, {
         id: input.id,
         tamanho: input.tamanho,
         sha256: input.sha256,
@@ -95,7 +95,7 @@ export function criarAdmin({
       json(resposta, 201, { instalador: input });
     } catch (erro) {
       const large = erro.codigo === "grande-demais";
-      registro.aviso("admin", `envio de instalador recusado: ${erro.message}`, { nome: data.nome, sistema: data.sistema });
+      registro.aviso("admin", `installer upload refused: ${erro.message}`, { nome: data.nome, sistema: data.sistema });
       if (!large && erro.codigo !== "invalido") throw erro;
       resposta.setHeader("Connection", "close");
       json(resposta, large ? 413 : 400, { erro: erro.message, codigo: erro.codigo });
@@ -104,11 +104,11 @@ export function criarAdmin({
 
   async function atender(pedido, resposta) {
     if (!hosts.has("*") && !hosts.has(nomeDoHost(pedido.headers.host))) {
-      registro.aviso("admin", "pedido recusado: Host não permitido", { host: pedido.headers.host, ip: ipDe(pedido) });
+      registro.aviso("admin", "request refused: Host not allowed", { host: pedido.headers.host, ip: ipDe(pedido) });
       return json(resposta, 403, { erro: "Host não permitido.", codigo: "host-nao-permitido" });
     }
     if (!autenticado(pedido)) {
-      registro.aviso("admin", "falha de login no painel", { ip: ipDe(pedido) });
+      registro.aviso("admin", "admin login failure", { ip: ipDe(pedido) });
       resposta.writeHead(401, { "WWW-Authenticate": 'Basic realm="Vertice painel", charset="UTF-8"' });
       return resposta.end("Login necessário.");
     }
@@ -146,7 +146,7 @@ export function criarAdmin({
       const id = deleteMessage[1];
       const input = (await instaladores.listar()).find((i) => i.id === id);
       if (!(await instaladores.apagar(id))) return json(resposta, 404, { erro: "Instalador não encontrado.", codigo: "nao-encontrado" });
-      registro.info("admin", `instalador apagado: ${input?.rotulo} ${input?.versao} (${input?.nome})`, { id });
+      registro.info("admin", `installer deleted: ${input?.rotulo} ${input?.versao} (${input?.nome})`, { id });
       resposta.writeHead(204);
       return resposta.end();
     }
@@ -160,7 +160,7 @@ export function criarAdmin({
     abrir({ porta, host = "127.0.0.1" }) {
       server = http.createServer((pedido, resposta) => {
         atender(pedido, resposta).catch((error) => {
-          registro.erro("admin", `erro no painel: ${error.message}`);
+          registro.erro("admin", `panel error: ${error.message}`);
           if (!resposta.headersSent) json(resposta, 500, { erro: "Erro interno.", codigo: "interno" });
           else resposta.end();
         });
@@ -173,7 +173,7 @@ export function criarAdmin({
         server.once("error", rejeitar);
         server.listen(porta, host, () => {
           const address = server.address();
-          registro.info("admin", `painel administrativo em http://${host}:${address.port}`);
+          registro.info("admin", `admin panel at http://${host}:${address.port}`);
           resolver({ porta: address.port });
         });
       });

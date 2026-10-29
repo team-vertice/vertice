@@ -169,7 +169,7 @@ function abrirConfiguracaoInicial(motivo = null) {
         )
         .then(() => appWindow.webContents.executeJavaScript(roteiro, true))
         .then((resultado) => console.log(`SETUP ${JSON.stringify(resultado)}`))
-        .catch((error) => console.error("[vertice] roteiro da tela:", error));
+        .catch((error) => console.error("[vertice] screen script:", error));
     });
     appWindow.on("closed", () => {
       // Closing without choosing means giving up on opening the app.
@@ -479,7 +479,7 @@ function configureSession() {
         callback(resposta);
       };
       const desistir = setTimeout(() => {
-        console.error("[vertice] não consegui listar as telas a tempo.");
+        console.error("[vertice] could not list screens in time.");
         respond({});
       }, 8000);
       try {
@@ -511,7 +511,7 @@ function configureSession() {
         log(`captura entregue: ${source.name}${temAudio ? " com áudio" : ""}`);
         respond(audio ? { video: source, audio } : { video: source });
       } catch (error) {
-        console.error("[vertice] captura de tela falhou:", error);
+        console.error("[vertice] screen capture failed:", error);
         respond({});
       } finally {
         clearTimeout(desistir);
@@ -624,7 +624,7 @@ function registerBridge() {
     try {
       return await handler(payload);
     } catch (error) {
-      console.error("[vertice] ponte falhou:", error);
+      console.error("[vertice] bridge failed:", error);
       return { error: error.message };
     }
   };

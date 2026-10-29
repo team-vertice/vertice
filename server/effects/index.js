@@ -172,12 +172,12 @@ export async function criarEfeitos({
         .execute();
       migrados += 1;
     }
-    if (migrados) console.log(`[efeitos] ${migrados} áudio(s) migrado(s) para o armazenamento`);
+    if (migrados) console.log(`[effects] ${migrados} audio file(s) migrated to storage`);
     return migrados;
   }
   // In the background: the panel already works (each row switches location at once).
   const migracaoDosAudios = migrarAudios().catch((error) => {
-    console.error("[efeitos] migração dos áudios falhou; segue lendo do banco:", error.message);
+    console.error("[effects] audio migration failed; continuing to read from the database:", error.message);
     return 0;
   });
 
@@ -233,7 +233,7 @@ export async function criarEfeitos({
       try {
         ({ id: arquivoId } = await armazenamento.salvar(Readable.from([audio]), MAX_BYTES, audio.length));
       } catch (erro) {
-        console.error("[efeitos] não consegui guardar o áudio:", erro.message);
+        console.error("[effects] could not save the audio:", erro.message);
         return responder(resposta, 503, { erro: "Não consegui guardar o áudio; tente de novo." });
       }
     }
@@ -318,7 +318,7 @@ export async function criarEfeitos({
         if (Number(numDeletedRows) > 0) {
           if (linha?.file_id && armazenamento)
             await armazenamento.apagar(linha.file_id).catch((error) =>
-              console.warn("[efeitos] objeto não apagado:", error.message),
+              console.warn("[effects] object not deleted:", error.message),
             );
           anunciar({ type: "efeito:removido", id });
         }

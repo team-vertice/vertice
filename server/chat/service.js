@@ -202,7 +202,7 @@ export function criarServicoDeChat({
         autor: linha.autor,
         autorConta: linha.autor_conta ?? null,
       }).catch((error) =>
-        console.warn("[chat] aviso de menção falhou:", error.message),
+        console.warn("[chat] mention notice failed:", error.message),
       );
     return message;
   }
@@ -232,7 +232,7 @@ export function criarServicoDeChat({
       await repositorio.definirPrevia(id, previa);
       paraSala(room, { type: "chat:previa", id, previa });
     } catch (erro) {
-      console.warn("[chat] prévia de link falhou:", erro.message);
+      console.warn("[chat] link preview failed:", erro.message);
     }
   }
 
