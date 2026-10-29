@@ -1,14 +1,14 @@
 {
   "openapi": "3.1.0",
   "info": {
-    "title": "Vértice — API dos bots",
+    "title": "Vértice — bots API",
     "version": "2026-10",
     "license": {
-      "name": "Uso interno",
+      "name": "Internal use",
       "identifier": "LicenseRef-Proprietario"
     },
-    "summary": "HTTP dos bots: descoberta, sessão, mensagens (texto e voz) e webhook.",
-    "description": "Contrato entre o servidor do Vértice e o programa do bot (o SDK `@vertice/bot-sdk` é um cliente deste contrato).\n\n**Credenciais.** `Authorization: Bot vtb_…` (o token do painel) ou `Authorization: Bearer <sessão>`, obtida em `POST /api/bots/session` e válida por 15 minutos. O webhook é a exceção: o segredo vai na URL.\n\n**Gateway.** O tempo real não é HTTP: é o WebSocket em `/bots/gateway`, descrito no AsyncAPI (`GET /api/bots/asyncapi.json`). O `gateway.url` da descoberta é calculado a partir do host do pedido.\n\n**Curinga.** Em `canaisTexto`/`canaisVoz`, `\"*\"` libera todos os canais do tipo, inclusive os criados depois. Canal explícito vence o curinga.",
+    "summary": "HTTP for bots: discovery, session, messages (text and voice) and webhook.",
+    "description": "Contract between the Vértice server and the bot program (the `@vertice/bot-sdk` SDK is a client of this contract).\n\n**Credentials.** `Authorization: Bot vtb_…` (the panel token) or `Authorization: Bearer <session>`, obtained from `POST /api/bots/session` and valid for 15 minutes. The webhook is the exception: the secret goes in the URL.\n\n**Gateway.** Real time is not HTTP: it is the WebSocket at `/bots/gateway`, described in AsyncAPI (`GET /api/bots/asyncapi.json`). Discovery's `gateway.url` is computed from the request host.\n\n**Wildcard.** In `canaisTexto`/`canaisVoz`, `\"*\"` allows every channel of that type, including ones created later. An explicit channel wins over the wildcard.",
     "x-contrato": "2026-10",
     "x-limites": {
       "mensagensPorMinuto": 30,
@@ -19,11 +19,11 @@
   "servers": [
     {
       "url": "{baseUrl}",
-      "description": "Servidor do Vértice (HTTP e WebSocket no mesmo host).",
+      "description": "Vértice server (HTTP and WebSocket on the same host).",
       "variables": {
         "baseUrl": {
           "default": "http://localhost:8080",
-          "description": "Raiz sem barra no fim."
+          "description": "Root without a trailing slash."
         }
       }
     }
@@ -35,35 +35,35 @@
   ],
   "tags": [
     {
-      "name": "Descoberta",
-      "description": "O que este bot pode fazer."
+      "name": "Discovery",
+      "description": "What this bot can do."
     },
     {
-      "name": "Sessão",
-      "description": "Token → sessão curta."
+      "name": "Session",
+      "description": "Token → short session."
     },
     {
-      "name": "Mensagens",
-      "description": "Texto, áudio e histórico."
+      "name": "Messages",
+      "description": "Text, audio and history."
     },
     {
       "name": "Webhook",
       "description": "Publicar sem processo rodando."
     },
     {
-      "name": "Documentação",
-      "description": "Os próprios contratos."
+      "name": "Documentation",
+      "description": "The contracts themselves."
     }
   ],
   "paths": {
     "/api/bots/gateway": {
       "get": {
         "tags": [
-          "Descoberta"
+          "Discovery"
         ],
         "operationId": "descobrir",
         "summary": "Descobre o contrato, os canais e os limites",
-        "description": "Tudo o que o programa precisa para operar: identidade, URL do gateway, canais liberados (já com o curinga resolvido), intents, ICE para a voz e limites. Não abre sessão: é o primeiro pedido de um bot.",
+        "description": "Everything the program needs to operate: identity, gateway URL, allowed channels (with the wildcard already resolved), intents, ICE for voice and limits. It does not open a session: it is the first request from a bot.",
         "security": [
           {
             "tokenDoBot": []
@@ -81,7 +81,7 @@
             }
           },
           "401": {
-            "description": "Token/sessão recusado (ou bot desativado).",
+            "description": "Token/session refused (or bot disabled).",
             "content": {
               "application/json": {
                 "schema": {
@@ -91,7 +91,7 @@
             }
           },
           "403": {
-            "description": "O bot não pode fazer isso neste canal.",
+            "description": "The bot cannot do this in this channel.",
             "content": {
               "application/json": {
                 "schema": {
@@ -101,7 +101,7 @@
             }
           },
           "429": {
-            "description": "Passou do limite de requisições.",
+            "description": "Rate limit exceeded.",
             "content": {
               "application/json": {
                 "schema": {
@@ -116,11 +116,11 @@
     "/api/bots/session": {
       "post": {
         "tags": [
-          "Sessão"
+          "Session"
         ],
         "operationId": "abrirSessao",
-        "summary": "Troca o token por uma sessão de 15 minutos",
-        "description": "Só aceita `Authorization: Bot vtb_…` (uma sessão não abre outra sessão). Limite de 1 partida por minuto por bot; use `resume` no gateway em vez de pedir sessão a cada reconexão.",
+        "summary": "Exchange token for a 15-minute session",
+        "description": "Only accepts `Authorization: Bot vtb_…` (a session cannot open another session). Limit of 1 start per minute per bot; use `resume` on the gateway instead of requesting a session on every reconnect.",
         "security": [
           {
             "tokenDoBot": []
@@ -128,7 +128,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Sessão curta.",
+            "description": "Short session.",
             "content": {
               "application/json": {
                 "schema": {
@@ -138,7 +138,7 @@
             }
           },
           "401": {
-            "description": "Token/sessão recusado (ou bot desativado).",
+            "description": "Token/session refused (or bot disabled).",
             "content": {
               "application/json": {
                 "schema": {
@@ -148,7 +148,7 @@
             }
           },
           "403": {
-            "description": "O bot não pode fazer isso neste canal.",
+            "description": "The bot cannot do this in this channel.",
             "content": {
               "application/json": {
                 "schema": {
@@ -158,7 +158,7 @@
             }
           },
           "429": {
-            "description": "Passou do limite de requisições.",
+            "description": "Rate limit exceeded.",
             "content": {
               "application/json": {
                 "schema": {
@@ -173,14 +173,14 @@
     "/api/bots/me": {
       "get": {
         "tags": [
-          "Descoberta"
+          "Discovery"
         ],
         "operationId": "eu",
-        "summary": "Identidade e configuração resolvidas (diagnóstico)",
-        "description": "Aceita token ou sessão; devolve a descoberta mais `configuracao`.",
+        "summary": "Identity and configuration resolved (diagnostics)",
+        "description": "Accepts token or session; returns the discovery plus `configuracao`.",
         "responses": {
           "200": {
-            "description": "Descoberta + configuração.",
+            "description": "Discovery + configuration.",
             "content": {
               "application/json": {
                 "schema": {
@@ -202,7 +202,7 @@
             }
           },
           "401": {
-            "description": "Token/sessão recusado (ou bot desativado).",
+            "description": "Token/session refused (or bot disabled).",
             "content": {
               "application/json": {
                 "schema": {
@@ -212,7 +212,7 @@
             }
           },
           "403": {
-            "description": "O bot não pode fazer isso neste canal.",
+            "description": "The bot cannot do this in this channel.",
             "content": {
               "application/json": {
                 "schema": {
@@ -222,7 +222,7 @@
             }
           },
           "429": {
-            "description": "Passou do limite de requisições.",
+            "description": "Rate limit exceeded.",
             "content": {
               "application/json": {
                 "schema": {
@@ -240,7 +240,7 @@
           "name": "code",
           "in": "path",
           "required": true,
-          "description": "Código do canal.",
+          "description": "Channel code.",
           "schema": {
             "$ref": "#/components/schemas/CodigoDeSala"
           }
@@ -248,17 +248,17 @@
       ],
       "get": {
         "tags": [
-          "Mensagens"
+          "Messages"
         ],
         "operationId": "historico",
-        "summary": "Histórico do canal (100 por página)",
-        "description": "Exige o canal com `escutar`; o curinga vale aqui.",
+        "summary": "Channel history (100 per page)",
+        "description": "Requires the channel with `escutar`; the wildcard counts here.",
         "parameters": [
           {
             "name": "antesDe",
             "in": "query",
             "required": false,
-            "description": "Epoch em ms: traz o que é anterior a este item.",
+            "description": "Epoch in ms: returns items before this one.",
             "schema": {
               "type": "integer"
             }
@@ -266,7 +266,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Página do histórico.",
+            "description": "History page.",
             "content": {
               "application/json": {
                 "schema": {
@@ -276,7 +276,7 @@
             }
           },
           "401": {
-            "description": "Token/sessão recusado (ou bot desativado).",
+            "description": "Token/session refused (or bot disabled).",
             "content": {
               "application/json": {
                 "schema": {
@@ -286,7 +286,7 @@
             }
           },
           "403": {
-            "description": "O bot não pode fazer isso neste canal.",
+            "description": "The bot cannot do this in this channel.",
             "content": {
               "application/json": {
                 "schema": {
@@ -296,7 +296,7 @@
             }
           },
           "429": {
-            "description": "Passou do limite de requisições.",
+            "description": "Rate limit exceeded.",
             "content": {
               "application/json": {
                 "schema": {
@@ -309,17 +309,17 @@
       },
       "post": {
         "tags": [
-          "Mensagens"
+          "Messages"
         ],
         "operationId": "publicar",
-        "summary": "Publica texto ou arquivo/áudio no canal",
-        "description": "Dois corpos na mesma rota, escolhidos pelo `Content-Type`:\n\n- `application/json` com `{ \"content\": \"…\" }` → mensagem de texto;\n- qualquer outro tipo → o corpo **cru** é gravado como arquivo. Para\n  mensagem de voz, mande `X-Vertice-Nome` e `X-Vertice-Tipo: voz`.\n\nExige o canal com `falar`. A rajada é de 30 mensagens por minuto.",
+        "summary": "Publish text or file/audio on the channel",
+        "description": "Two bodies on the same route, chosen by `Content-Type`:\n\n- `application/json` with `{ \"content\": \"…\" }` → text message;\n- any other type → the **raw** body is stored as a file. For\n  a voice message, send `X-Vertice-Nome` and `X-Vertice-Tipo: voz`.\n\nRequires the channel with `falar`. The burst is 30 messages per minute.",
         "parameters": [
           {
             "name": "X-Vertice-Nome",
             "in": "header",
             "required": false,
-            "description": "Nome do arquivo (só para corpo cru).",
+            "description": "File name (raw body only).",
             "schema": {
               "type": "string",
               "example": "recado.wav"
@@ -329,7 +329,7 @@
             "name": "X-Vertice-Tipo",
             "in": "header",
             "required": false,
-            "description": "`voz` marca o item como mensagem de voz.",
+            "description": "`voz` marks the item as a voice message.",
             "schema": {
               "type": "string",
               "enum": [
@@ -363,14 +363,14 @@
               "schema": {
                 "type": "string",
                 "format": "binary",
-                "description": "Corpo **cru** com o áudio (ou qualquer arquivo). O tipo real vem no `Content-Type`; `X-Vertice-Nome` dá o nome e `X-Vertice-Tipo: voz` faz o item aparecer como mensagem de voz."
+                "description": "**Raw** body with the audio (or any file). The real type comes in the `Content-Type`; `X-Vertice-Nome` sets the name and `X-Vertice-Tipo: voz` makes the item appear as a voice message."
               }
             },
             "application/octet-stream": {
               "schema": {
                 "type": "string",
                 "format": "binary",
-                "description": "Arquivo sem tipo conhecido — vira anexo comum."
+                "description": "File with no known type — becomes a regular attachment."
               }
             }
           }
@@ -395,7 +395,7 @@
             }
           },
           "401": {
-            "description": "Token/sessão recusado (ou bot desativado).",
+            "description": "Token/session refused (or bot disabled).",
             "content": {
               "application/json": {
                 "schema": {
@@ -405,7 +405,7 @@
             }
           },
           "403": {
-            "description": "O bot não pode fazer isso neste canal.",
+            "description": "The bot cannot do this in this channel.",
             "content": {
               "application/json": {
                 "schema": {
@@ -415,7 +415,7 @@
             }
           },
           "413": {
-            "description": "Arquivo maior que o limite do chat (`VERTICE_CHAT_MAX_MB`).",
+            "description": "File larger than the chat limit (`VERTICE_CHAT_MAX_MB`).",
             "content": {
               "application/json": {
                 "schema": {
@@ -425,7 +425,7 @@
             }
           },
           "429": {
-            "description": "Passou do limite de requisições.",
+            "description": "Rate limit exceeded.",
             "content": {
               "application/json": {
                 "schema": {
@@ -440,10 +440,10 @@
     "/api/bots/messages/{id}": {
       "delete": {
         "tags": [
-          "Mensagens"
+          "Messages"
         ],
         "operationId": "apagar",
-        "summary": "Apaga uma mensagem do próprio bot",
+        "summary": "Delete a message from the bot itself",
         "parameters": [
           {
             "name": "id",
@@ -458,7 +458,7 @@
             "name": "canal",
             "in": "query",
             "required": true,
-            "description": "Canal onde a mensagem está.",
+            "description": "Channel where the message is.",
             "schema": {
               "$ref": "#/components/schemas/CodigoDeSala"
             }
@@ -469,7 +469,7 @@
             "description": "Apagada."
           },
           "401": {
-            "description": "Token/sessão recusado (ou bot desativado).",
+            "description": "Token/session refused (or bot disabled).",
             "content": {
               "application/json": {
                 "schema": {
@@ -479,7 +479,7 @@
             }
           },
           "403": {
-            "description": "O bot não pode fazer isso neste canal.",
+            "description": "The bot cannot do this in this channel.",
             "content": {
               "application/json": {
                 "schema": {
@@ -489,7 +489,7 @@
             }
           },
           "429": {
-            "description": "Passou do limite de requisições.",
+            "description": "Rate limit exceeded.",
             "content": {
               "application/json": {
                 "schema": {
@@ -508,14 +508,14 @@
         ],
         "operationId": "publicarPeloWebhook",
         "summary": "Publica em nome do bot sem processo rodando",
-        "description": "O segredo (`vtw_…`, gerado no painel) vai na URL: é a credencial, então\nnão há header de bot. Corpo texto puro (`curl --data \"oi\"`) ou JSON\n`{ \"content\": \"…\" }`. As regras do canal (`falar`) e a rajada continuam\nvalendo. Bot desativado derruba o webhook; girar o token do gateway não.",
+        "description": "The secret (`vtw_…`, generated in the panel) goes in the URL: it is the credential, so\nthere is no bot header. Body: plain text (`curl --data \"hi\"`) or JSON\n`{ \"content\": \"…\" }`. Channel rules (`falar`) and the burst still\napply. A disabled bot disables the webhook; rotating the gateway token does not.",
         "security": [],
         "parameters": [
           {
             "name": "segredo",
             "in": "path",
             "required": true,
-            "description": "Segredo do webhook — só aparece uma vez, no painel.",
+            "description": "Webhook secret — shown only once, in the admin panel.",
             "schema": {
               "type": "string",
               "pattern": "^vtw_[A-Za-z0-9_-]{20,}$"
@@ -576,7 +576,7 @@
             }
           },
           "400": {
-            "description": "Sem `canal` ou corpo inválido.",
+            "description": "Missing `canal` or invalid body.",
             "content": {
               "application/json": {
                 "schema": {
@@ -586,7 +586,7 @@
             }
           },
           "401": {
-            "description": "Segredo errado, revogado ou bot desativado.",
+            "description": "Wrong or revoked secret, or disabled bot.",
             "content": {
               "application/json": {
                 "schema": {
@@ -596,7 +596,7 @@
             }
           },
           "403": {
-            "description": "O canal não está liberado para `falar`.",
+            "description": "The channel is not allowed for `falar`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -606,7 +606,7 @@
             }
           },
           "429": {
-            "description": "Passou do limite de requisições.",
+            "description": "Rate limit exceeded.",
             "content": {
               "application/json": {
                 "schema": {
@@ -625,13 +625,13 @@
         "type": "apiKey",
         "in": "header",
         "name": "Authorization",
-        "description": "Token do painel, no formato `Bot vtb_…` (o prefixo `Bot ` faz parte do valor)."
+        "description": "Panel token, in the format `Bot vtb_…` (the prefix `Bot ` is part of the value)."
       },
       "sessaoDoBot": {
         "type": "http",
         "scheme": "bearer",
         "bearerFormat": "JWT",
-        "description": "Sessão de `POST /api/bots/session`."
+        "description": "Session from `POST /api/bots/session`."
       }
     },
     "schemas": {
@@ -643,12 +643,12 @@
         "properties": {
           "erro": {
             "type": "string",
-            "description": "Mensagem pronta para mostrar.",
-            "example": "O bot não pode escrever em MURAL."
+            "description": "Message ready to display.",
+            "example": "The bot cannot write to MURAL."
           },
           "codigo": {
             "type": "string",
-            "description": "Código estável para o programa decidir o que fazer.",
+            "description": "Stable code for the program to decide what to do.",
             "enum": [
               "validacao",
               "credencial",
@@ -667,7 +667,7 @@
       "CodigoDeSala": {
         "type": "string",
         "pattern": "^[A-Z0-9_-]{3,8}$",
-        "description": "Código da sala/canal, como o `code` do Vértice.",
+        "description": "Room/channel code, like Vértice's `code`.",
         "example": "MURAL"
       },
       "CanalDeTexto": {
@@ -682,28 +682,28 @@
         "properties": {
           "code": {
             "type": "string",
-            "description": "Código do canal; `*` é o curinga de todos os canais de texto.",
+            "description": "Channel code; `*` is the wildcard for all text channels.",
             "example": "MURAL"
           },
           "nome": {
             "type": "string",
-            "description": "Nome que as pessoas veem; cai no código se a sala sumiu.",
+            "description": "Name people see; falls back to the code if the room is gone.",
             "example": "Mural"
           },
           "escutar": {
             "type": "boolean",
-            "description": "O bot recebe eventos deste canal."
+            "description": "The bot receives events from this channel."
           },
           "falar": {
             "type": "boolean",
-            "description": "O bot pode escrever neste canal."
+            "description": "The bot can write to this channel."
           },
           "prefixo": {
             "type": [
               "string",
               "null"
             ],
-            "description": "Prefixo de comando do canal; `null` = recebe tudo o que escuta.",
+            "description": "Channel command prefix; `null` = receives everything it listens to.",
             "example": "!"
           }
         }
@@ -717,12 +717,12 @@
         "properties": {
           "code": {
             "type": "string",
-            "description": "Código do canal de voz; `*` é o curinga.",
+            "description": "Voice channel code; `*` is the wildcard.",
             "example": "PATIO"
           },
           "nome": {
             "type": "string",
-            "description": "Nome que as pessoas veem.",
+            "description": "Name people see.",
             "example": "Pátio"
           }
         }
@@ -751,11 +751,11 @@
           },
           "username": {
             "type": "string",
-            "description": "Usuário do TURN, quando houver."
+            "description": "TURN username, when present."
           },
           "credential": {
             "type": "string",
-            "description": "Credencial do TURN, quando houver."
+            "description": "TURN credential, when present."
           }
         }
       },
@@ -792,11 +792,11 @@
           "versao": {
             "type": "integer",
             "example": 1,
-            "description": "Versão do protocolo do gateway."
+            "description": "Gateway protocol version."
           },
           "url": {
             "type": "string",
-            "description": "Endereço WebSocket (wss:// ou ws://).",
+            "description": "WebSocket address (wss:// or ws://).",
             "example": "wss://vertice.exemplo/bots/gateway"
           },
           "heartbeatMs": {
@@ -815,16 +815,16 @@
         "properties": {
           "id": {
             "type": "string",
-            "description": "Id do bot (o mesmo em mensagens, no gateway e no painel)."
+            "description": "Bot ID (the same in messages, the gateway and the panel)."
           },
           "usuario": {
             "type": "string",
-            "description": "Login do bot, o que entra no `@`.",
+            "description": "Bot login, what goes after `@`.",
             "example": "musica"
           },
           "exibicao": {
             "type": "string",
-            "description": "Nome que aparece no chat.",
+            "description": "Name shown in chat.",
             "example": "Música"
           }
         }
@@ -843,7 +843,7 @@
         "properties": {
           "contrato": {
             "type": "string",
-            "description": "Versão do contrato (muda só quando quebra).",
+            "description": "Contract version (changes only on a breaking change).",
             "example": "2026-10"
           },
           "bot": {
@@ -864,7 +864,7 @@
                 "items": {
                   "$ref": "#/components/schemas/CanalDeTexto"
                 },
-                "description": "Canais que existem agora; com curinga, o `*` vem no fim e cobre os criados depois."
+                "description": "Channels that exist now; with a wildcard, `*` comes last and covers channels created later."
               },
               "voz": {
                 "type": "array",
@@ -908,11 +908,11 @@
         "properties": {
           "sessao": {
             "type": "string",
-            "description": "JWT de 15 min para o `identify` e para o header Bearer."
+            "description": "15-minute JWT for `identify` and the Bearer header."
           },
           "expiraEm": {
             "type": "integer",
-            "description": "Epoch em ms.",
+            "description": "Epoch in ms.",
             "example": 1792880000000
           },
           "bot": {
@@ -937,16 +937,16 @@
         "properties": {
           "id": {
             "type": "string",
-            "description": "Id do bot."
+            "description": "Bot ID."
           },
           "nome": {
             "type": "string",
-            "description": "Nome de cadastro.",
+            "description": "Registration name.",
             "example": "Música"
           },
           "exibicao": {
             "type": "string",
-            "description": "Nome que aparece.",
+            "description": "Display name.",
             "example": "Música"
           },
           "usuario": {
@@ -970,7 +970,7 @@
             "items": {
               "type": "string"
             },
-            "description": "Códigos liberados; `*` = todos.",
+            "description": "Allowed codes; `*` = all.",
             "example": [
               "PATIO"
             ]
@@ -989,7 +989,7 @@
           },
           "webhook": {
             "type": "boolean",
-            "description": "Existe segredo de webhook? (nunca o segredo)."
+            "description": "Whether a webhook secret exists (never the secret itself)."
           },
           "criadoEm": {
             "type": [
@@ -1028,12 +1028,12 @@
         "properties": {
           "nome": {
             "type": "string",
-            "description": "Nome do arquivo.",
+            "description": "File name.",
             "example": "recado.wav"
           },
           "mime": {
             "type": "string",
-            "description": "Tipo do arquivo.",
+            "description": "File type.",
             "example": "audio/wav"
           },
           "tamanho": {
@@ -1042,7 +1042,7 @@
           },
           "url": {
             "type": "string",
-            "description": "URL assinada (relativa ao servidor) — vale direto em `<audio>`/`<img>`.",
+            "description": "Signed URL (relative to the server) — usable directly in `<audio>`/`<img>`.",
             "example": "/chat/arquivos/8c2f?exp=1793&sig=…"
           }
         }
@@ -1090,15 +1090,15 @@
         "properties": {
           "id": {
             "type": "string",
-            "description": "Id da mensagem."
+            "description": "Message ID."
           },
           "sala": {
             "type": "string",
-            "description": "Canal onde foi publicada (preenchido nas respostas)."
+            "description": "Channel where it was published (filled in responses)."
           },
           "autor": {
             "type": "string",
-            "description": "Nome de exibição de quem escreveu.",
+            "description": "Display name of the author.",
             "example": "Música"
           },
           "autorId": {
@@ -1106,11 +1106,11 @@
               "string",
               "null"
             ],
-            "description": "Id do bot/conta; `null` em visitante e em mensagem antiga."
+            "description": "Bot/account ID; `null` for guests and old messages."
           },
           "autorBot": {
             "type": "boolean",
-            "description": "Quem escreveu é um bot (inclusive este)."
+            "description": "The author is a bot (including this one)."
           },
           "tipo": {
             "type": "string",
@@ -1172,11 +1172,11 @@
             "items": {
               "$ref": "#/components/schemas/Mensagem"
             },
-            "description": "Da mais antiga para a mais nova (até 100)."
+            "description": "From oldest to newest (up to 100)."
           },
           "temMais": {
             "type": "boolean",
-            "description": "Passe `antesDe` para trazer a página anterior."
+            "description": "Swipe `antesDe` to bring up the previous page."
           }
         }
       }

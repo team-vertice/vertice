@@ -5,7 +5,7 @@ export const mensagem = {
   required: ["id", "sala", "autor", "autorBot", "criadaEm"],
   properties: {
     id: { type: "string" },
-    sala: { type: "string", description: "Canal onde foi publicada.", example: "MURAL" },
+    sala: { type: "string", description: "Channel where it was published.", example: "MURAL" },
     autor: { type: "string", example: "Música" },
     autorId: { type: ["string", "null"] },
     autorBot: { type: "boolean" },
@@ -22,8 +22,8 @@ export const mensagem = {
         { type: "null" },
       ],
       description:
-        "Sala de voz em que quem escreveu está agora (`null` = fora da voz). " +
-        "Vem no evento, não no histórico: é o retrato do momento da mensagem.",
+        "Voice room the author is in right now (`null` = not in voice). " +
+        "Comes in the event, not in history: it is a snapshot of the message moment.",
     },
     tipo: { type: "string", enum: ["texto", "arquivo", "voz"] },
     texto: { type: ["string", "null"] },
@@ -64,10 +64,10 @@ export const acaoDeBotao = {
   required: ["action"],
   properties: {
     action: { type: "string", example: "tocar", pattern: "^[a-z0-9_.-]{1,32}$" },
-    actionText: { type: "string", example: "Tocar", description: "Rótulo (title/aria-label)." },
-    Icone: { type: "string", description: "SVG inline (`<svg …>`); o cliente sanitiza." },
+    actionText: { type: "string", example: "Tocar", description: "Label (title/aria-label)." },
+    Icone: { type: "string", description: "Inline SVG (`<svg …>`); the client sanitizes it." },
     styles: {
-      description: "CSS do botão: objeto ou string (`background:#111;color:#fff`).",
+      description: "Button CSS: object or string (`background:#111;color:#fff`).",
       oneOf: [{ type: "object" }, { type: "string" }],
     },
   },
@@ -87,7 +87,7 @@ export const botaoDeBot = {
       required: ["action", "Icone"],
       properties: {
         action: { type: "string", example: "tocar" },
-        Icone: { type: "string", description: "SVG inline do botão." },
+        Icone: { type: "string", description: "Button inline SVG." },
         actionText: { type: "string", example: "Tocar" },
         styles: { oneOf: [{ type: "object" }, { type: "string" }] },
       },
@@ -101,25 +101,25 @@ export const botaoDeBot = {
           maxLength: 5000,
           example: "exemplo de texto interativo [abrir] e mais [fechar]",
           description:
-            "Texto do popup (até 5000 caracteres, quebras de linha preservadas); " +
-            "cada `[chave]` casa com uma entrada de `actions`.",
+            "Popup text (up to 5000 characters, line breaks preserved); " +
+            "each `[key]` matches an entry in `actions`.",
         },
         actions: {
           type: "object",
           maxProperties: 6,
           additionalProperties: { $ref: "#/components/schemas/AcaoDeBotao" },
-          description: "Chave usada no texto → ação que o botão dela dispara.",
+          description: "Key used in the text → action that its button triggers.",
         },
         Icone: {
           type: "string",
           description:
-            "Ícone que substitui o texto no card (o texto continua sendo o do popup).",
+            "Icon that replaces the text on the card (the popup still shows the text).",
         },
         label: {
           type: "string",
           example: "Pedir música",
           description:
-            "Rótulo mostrado no card no lugar do texto; com `Icone`, os dois aparecem juntos.",
+            "Label shown on the card instead of the text; with `Icone`, both appear together.",
         },
       },
     },
@@ -138,7 +138,7 @@ export const servidorIce = {
 
 export const sinalDeVoz = {
   type: "object",
-  description: "O `signal` do WebRTC, sem tradução (offer/answer/candidate).",
+  description: "The WebRTC `signal`, unchanged (offer/answer/candidate).",
   properties: {
     type: { type: "string", enum: ["offer", "answer", "candidate"] },
     sdp: { type: "string" },

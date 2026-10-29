@@ -21,10 +21,10 @@ const envelope = (body, extra = {}) => ({
   type: "object",
   required: ["op"],
   properties: {
-    op: { type: "integer", description: "Operação do protocolo." },
-    t: { type: "string", description: "Nome do evento (só dispatch)." },
+    op: { type: "integer", description: "Protocol operation." },
+    t: { type: "string", description: "Event name (dispatch only)." },
     d: body,
-    s: { type: "integer", description: "Sequência (só dispatch)." },
+    s: { type: "integer", description: "Sequence (dispatch only)." },
   },
   ...extra,
 });
@@ -36,7 +36,7 @@ const dispatch = (name, body, resumo) => ({
   contentType: "application/json",
   "x-op": 0,
   "x-evento": name,
-  payload: envelope(body, { description: `Evento \`${name}\` (op 0).` }),
+  payload: envelope(body, { description: `Event \`${name}\` (op 0).` }),
 });
 
 const acao = (tipo, body, resumo) => ({
@@ -66,18 +66,18 @@ const peer = {
 export const asyncapi = {
   asyncapi: "3.1.0",
   info: {
-    title: "Vértice — gateway dos bots",
+    title: "Vértice — bot gateway",
     version: String(GATEWAY_VERSAO),
     description: [
-      "WebSocket em `/bots/gateway`, uma conexão por bot.",
+      "WebSocket at `/bots/gateway`, one connection per bot.",
       "",
-      "**Fluxo.** O servidor manda `hello` (op 10) na abertura; o bot responde com `identify` (op 2) levando a sessão e as intents; o servidor manda `ready` (dispatch) com canais, comandos e ICE. Daí em diante: `heartbeat` (op 1) a cada `heartbeatMs`, com o servidor respondendo `heartbeat_ack` (op 11); eventos chegam como `dispatch` (op 0) numerados; ações saem como op 4.",
+      "**Flow.** The server sends `hello` (op 10) on open; the bot replies with `identify` (op 2) carrying the session and intents; the server sends `ready` (dispatch) with channels, commands and ICE. From then on: `heartbeat` (op 1) every `heartbeatMs`, with the server replying `heartbeat_ack` (op 11); events arrive as numbered `dispatch` (op 0); actions go out as op 4.",
       "",
-      "**Retomada.** Ao reconectar, `resume` (op 6) com `{ sessao, seq }` reenvia o que passou daquela sequência (as últimas 200). Sem `seq`, o servidor manda `ready` de novo.",
+      "**Resume.** On reconnect, `resume` (op 6) with `{ sessao, seq }` resends what came after that sequence (the last 200). Without `seq`, the server sends `ready` again.",
       "",
-      "**Uma conexão por bot.** Identificar de novo derruba a anterior com 4000.",
+      "**One connection per bot.** Identifying again drops the previous one with 4000.",
       "",
-      "**Voz.** O áudio não passa por aqui: o bot entra na sala como mais um par da malha (WebRTC) e o gateway só repassa oferta/resposta/candidato.",
+      "**Voice.** Audio does not pass through here: the bot joins the room as one more mesh peer (WebRTC), and the gateway only relays offer/answer/candidate.",
     ].join("\n"),
     "x-contrato": CONTRATO,
     "x-gateway": GATEWAY_VERSAO,
@@ -85,7 +85,7 @@ export const asyncapi = {
     "x-heartbeat": {
       intervaloMs: 30_000,
       semSinalFechaMs: 90_000,
-      descricao: "Sem nada do bot por 90 s, o servidor fecha com 4009.",
+      descricao: "With nothing from the bot for 90 s, the server closes with 4009.",
     },
     "x-fechamentos": { ...FECHAMENTOS },
   },
@@ -95,14 +95,14 @@ export const asyncapi = {
       host: "localhost:8080",
       protocol: "wss",
       pathname: "/bots/gateway",
-      description: "O mesmo host do HTTP; `gateway.url` na descoberta já vem pronto.",
+      description: "The same host as HTTP; `gateway.url` in discovery is ready.",
     },
   },
   channels: {
     gateway: {
       address: "/bots/gateway",
       title: "Gateway",
-      description: "O canal único; o roteamento é pelo `op`/`t` do envelope.",
+      description: "The single channel; routing is via the `op`/`t` of the envelope.",
       messages: {},
     },
   },
@@ -110,13 +110,13 @@ export const asyncapi = {
     enviar: {
       action: "send",
       channel: { $ref: "#/channels/gateway" },
-      summary: "O que o bot manda",
+      summary: "What the bot sends",
       messages: [],
     },
     receber: {
       action: "receive",
       channel: { $ref: "#/channels/gateway" },
-      summary: "O que o servidor manda",
+      summary: "What the server sends",
       messages: [],
     },
   },
@@ -138,13 +138,13 @@ export const asyncapi = {
 asyncapi.components.messages = {
   hello: {
     name: "hello",
-    summary: "Primeira mensagem do servidor; diz o ritmo do batimento.",
+    summary: "First message from the server; sets the heartbeat interval.",
     "x-op": 10,
     payload: envelope({ type: "object", properties: { heartbeatMs: { type: "integer" }, versao: { type: "integer" } } }),
   },
   identify: {
     name: "identify",
-    summary: "Apresenta a sessão, as intents e os comandos.",
+    summary: "Presents the session, intents and commands.",
     "x-op": 2,
     payload: envelope({
       type: "object",
@@ -159,20 +159,20 @@ asyncapi.components.messages = {
   },
   heartbeat: {
     name: "heartbeat",
-    summary: "Manda a última sequência recebida; o servidor responde `heartbeat_ack`.",
+    summary: "Sends the last sequence received; the server responds `heartbeat_ack`.",
     "x-op": 1,
-    payload: envelope({ type: ["integer", "null"], description: "Último `s` recebido." }),
+    payload: envelope({ type: ["integer", "null"], description: "Last `s` received." }),
   },
   resume: {
     name: "resume",
-    summary: "Retoma uma conexão: reenvia o que passou de `seq`.",
+    summary: "Resumes a connection: resends what went past `seq`.",
     "x-op": 6,
     payload: envelope({
       type: "object",
       required: ["sessao"],
       properties: {
         sessao: { type: "string" },
-        seq: { type: "integer", description: "Última sequência recebida; 0 = manda `ready` de novo." },
+        seq: { type: "integer", description: "Last sequence received; 0 = sends `ready` again." },
         comandos: { type: "array", items: { $ref: "#/components/schemas/ComandoAnunciado" } },
       },
     }),
@@ -185,41 +185,41 @@ asyncapi.components.messages = {
   },
   acaoMensagem: acao("mensagem", {
     properties: {
-      code: { type: "string", description: "Canal com `falar`." },
+      code: { type: "string", description: "Channel with `falar`." },
       texto: { type: "string", maxLength: 4000 },
     },
-  }, "Publica texto no canal (mesmas regras do HTTP)."),
+  }, "Publishes text to the channel (same rules as HTTP)."),
   acaoComandos: acao("comandos", {
     properties: { comandos: { type: "array", items: { $ref: "#/components/schemas/ComandoAnunciado" } } },
-  }, "Troca a lista anunciada, sem reconectar."),
+  }, "Replaces the announced list without reconnecting."),
   acaoBotoes: acao("botoes", {
     properties: {
       botoes: {
         type: "array",
         maxItems: 6,
         items: { $ref: "#/components/schemas/BotaoDeBot" },
-        description: "Botões do card, anunciados de novo sem reconectar.",
+        description: "Card buttons, announced again without reconnecting.",
       },
     },
-  }, "Troca os botões do card do bot (vale na hora, para quem está na sala)."),
+  }, "Replaces the bot card buttons (effective immediately for everyone in the room)."),
   acaoEntrarNaVoz: acao("voz.entrar", {
     properties: { code: { type: "string", description: "Canal de voz liberado." } },
-  }, "Entra na sala de voz (o bot vira mais um par da malha)."),
-  acaoSairDaVoz: acao("voz.sair", { properties: {} }, "Sai da sala de voz."),
+  }, "Joins the voice room (the bot becomes one more mesh peer)."),
+  acaoSairDaVoz: acao("voz.sair", { properties: {} }, "Leaves the voice room."),
   acaoPresenca: acao("voz.presenca", {
     properties: {
       transmitindo: {
         type: "boolean",
-        description: "`true` = o bot está publicando vídeo; `false` = parou.",
+        description: "`true` = the bot is publishing video; `false` = stopped.",
       },
     },
-  }, "Anuncia a transmissão de vídeo (a presença que faz o painel nascer no cliente)."),
+  }, "Announces video streaming (the presence that makes the panel appear in the client)."),
   acaoSinal: acao("voice.signal", {
     properties: {
       para: { type: "string", description: "Id do par (o `id` de `voice.joined`/`voice.peer.joined`)." },
       signal: { $ref: "#/components/schemas/SinalDeVoz" },
     },
-  }, "Repassa oferta/resposta/candidato a um par da mesma sala."),
+  }, "Relays an offer/answer/candidate to a peer in the same room."),
 };
 
 // ---- server messages (receive) --------------------------------------
@@ -236,38 +236,38 @@ asyncapi.components.messages.ready = dispatch("ready", {
       },
     },
     intents: { type: "array", items: { type: "string" } },
-    ouvindo: { type: "array", items: { type: "string" }, description: "Canais em que a inscrição valeu." },
+    ouvindo: { type: "array", items: { type: "string" }, description: "Channels the subscription applied to." },
     comandos: { type: "array", items: { $ref: "#/components/schemas/ComandoAnunciado" } },
     botoes: { type: "array", items: { $ref: "#/components/schemas/BotaoDeBot" } },
     iceServers: { type: "array", items: { $ref: "#/components/schemas/ServidorIce" } },
     sessao: { type: "string" },
   },
-}, "Identificado: canais, comandos, ICE e a sessão em uso.");
+}, "Identified: channels, commands, ICE and the session in use.");
 
 asyncapi.components.messages.messageCreated = dispatch(
   "message.created",
   { $ref: "#/components/schemas/Mensagem" },
-  "Mensagem nova num canal que o bot escuta (respeita o prefixo). Traz `autorVoz`: onde quem escreveu está na voz agora.",
+  "New message in a channel the bot listens to (respects the prefix). Includes `autorVoz`: the voice room the author is in right now.",
 );
 asyncapi.components.messages.messageDeleted = dispatch(
   "message.deleted",
   { type: "object", properties: { id: { type: "string" }, sala: { type: "string" } } },
-  "Mensagem apagada (ou expirada) num canal que o bot escuta.",
+  "Message deleted (or expired) in a channel the bot listens to.",
 );
 asyncapi.components.messages.mention = dispatch(
   "mention",
   { $ref: "#/components/schemas/Mensagem" },
-  "Chamaram o bot com `@`: chega mesmo em canal com prefixo (e junto de `message.created` quando ele também passa no prefixo). Também traz `autorVoz`.",
+  "Someone mentioned the bot with `@`: it arrives even in a prefixed channel (and alongside `message.created` when the message also passes the prefix). It also includes `autorVoz`.",
 );
 asyncapi.components.messages.erro = dispatch(
   "error",
   { type: "object", properties: { codigo: { type: "string", enum: ["canal", "intent", "limite", "chat", "acao", "voz"] }, mensagem: { type: "string" } } },
-  "Ação recusada. Não fecha a conexão: fechar é para o que impede continuar.",
+  "Action refused. Does not close the connection: closing is only for what prevents continuing.",
 );
 asyncapi.components.messages.voiceJoined = dispatch(
   "voice.joined",
-  { type: "object", properties: { code: { type: "string" }, nome: { type: "string" }, eu: { type: "string", description: "Id do bot na sala (resolve a oferta cruzada)." }, peers: { type: "array", items: peer } } },
-  "Entrou na sala de voz; `peers` são os que já estavam lá.",
+  { type: "object", properties: { code: { type: "string" }, nome: { type: "string" }, eu: { type: "string", description: "Bot ID in the room (resolves a crossed offer)." }, peers: { type: "array", items: peer } } },
+  "Joined the voice room; `peers` are those already there.",
 );
 asyncapi.components.messages.voiceLeft = dispatch(
   "voice.left",
@@ -279,26 +279,26 @@ asyncapi.components.messages.voiceLeft = dispatch(
         type: "string",
         enum: ["pedido", "acesso"],
         description:
-          "`pedido`: o bot chamou `voz.sair`. `acesso`: o servidor tirou o bot da sala porque ela saiu da lista de canais de voz do token (editada no painel).",
+          "`pedido`: the bot called `voz.sair`. `acesso`: the server removed the bot from the room because it left the token's voice channel list (edited in the panel).",
       },
     },
   },
-  "Saiu da sala de voz.",
+  "Left the voice room.",
 );
 asyncapi.components.messages.voiceSignal = dispatch(
   "voice.signal",
   { type: "object", properties: { de: { type: "string" }, signal: { $ref: "#/components/schemas/SinalDeVoz" } } },
-  "Sinalização de um par (oferta/resposta/candidato).",
+  "Signaling from a peer (offer/answer/candidate).",
 );
 asyncapi.components.messages.voicePeerJoined = dispatch(
   "voice.peer.joined",
   peer,
-  "Alguém entrou na sala de voz depois do bot.",
+  "Someone joined the voice room after the bot.",
 );
 asyncapi.components.messages.voicePeerLeft = dispatch(
   "voice.peer.left",
   { type: "object", properties: { id: { type: "string" } } },
-  "Alguém saiu da sala de voz.",
+  "Someone left the voice room.",
 );
 
 asyncapi.components.messages.interactionCreated = dispatch(
@@ -325,7 +325,7 @@ asyncapi.components.messages.interactionCreated = dispatch(
       },
     },
   },
-  "Alguém clicou num botão do card do bot (traz quem clicou e a voz dele).",
+  "Someone clicked a button on the bot card (includes who clicked and their voice room).",
 );
 
 asyncapi.channels.gateway.messages = {

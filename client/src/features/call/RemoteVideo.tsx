@@ -38,7 +38,7 @@ export function VideoRemoto({ peerId, nome, aoAbrirVolume }: Props) {
       if (document.fullscreenElement) await document.exitFullscreen();
       else await cartao.current?.requestFullscreen();
     } catch (erro) {
-      console.warn("Tela cheia recusada:", erro);
+      console.warn("Fullscreen refused:", erro);
     }
   };
 

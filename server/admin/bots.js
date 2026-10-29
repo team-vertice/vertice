@@ -2,7 +2,7 @@
 // because they mess with bot rules: the panel only authenticates and the service decides.
 // The clear token appears **once**: at creation and at spin.
 import { ErroDeBot } from "../bots/service.js";
-import { PAGINA_DE_DOCS, asyncapi, openapi } from "../bots/specification/index.js";
+import { DOCS_PAGE, asyncapi, openapi } from "../bots/specification/index.js";
 
 const STATUS = {
   validacao: 400,
@@ -52,7 +52,7 @@ export function criarRotasDeBots({ bots, salas = () => [] }) {
         "Content-Type": "text/html; charset=utf-8",
         "Cache-Control": "no-store",
       });
-      resposta.end(PAGINA_DE_DOCS);
+      resposta.end(DOCS_PAGE);
       return true;
     }
     if (pedido.method === "GET" && pathname === "/api/bots/openapi.json") {

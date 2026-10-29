@@ -4,4 +4,4 @@
 // them. So there is no copy to get out of sync.
 export { openapi } from "./openapi.js";
 export { asyncapi } from "./asyncapi.js";
-export { PAGINA_DE_DOCS } from "./page.js";
+export { DOCS_PAGE } from "./page.js";

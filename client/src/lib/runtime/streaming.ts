@@ -226,7 +226,7 @@ export function criarAcoesDeTransmissao(dependencias: {
       estadoDaTransmissao.pararCapturaProcessLoopback = null;
       if (ponte) await ponte.releaseCapture();
       const failure = erro as Error & { name?: string };
-      console.error("Falha ao iniciar o compartilhamento:", failure);
+      console.error("Failed to start sharing:", failure);
       dependencias.avisar(
         failure.name === "NotAllowedError"
           ? i18n.t("runtime.shareCancelled")

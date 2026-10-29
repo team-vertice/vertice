@@ -44,7 +44,7 @@ export const PAGINA = `<!doctype html>
     <button id="aba-instaladores" data-i18n="tabs.installers">Instaladores</button>
     <button id="aba-bots" data-i18n="tabs.bots">Bots</button>
   </nav>
-  <select id="idioma" aria-label="Idioma">
+  <select id="idioma" aria-label="Idioma" data-i18n-aria-label="language">
     <option value="pt">Português</option>
     <option value="en">English</option>
     <option value="es">Español</option>
@@ -144,6 +144,7 @@ export const PAGINA = `<!doctype html>
     pt: {
       "title": "Vértice — painel",
       "brand": "painel",
+      "language": "Idioma",
       "tabs.logs": "Logs",
       "tabs.installers": "Instaladores",
       "tabs.bots": "Bots",
@@ -258,6 +259,7 @@ export const PAGINA = `<!doctype html>
     en: {
       "title": "Vértice — admin",
       "brand": "admin",
+      "language": "Language",
       "tabs.logs": "Logs",
       "tabs.installers": "Installers",
       "tabs.bots": "Bots",
@@ -372,6 +374,7 @@ export const PAGINA = `<!doctype html>
     es: {
       "title": "Vértice — panel",
       "brand": "panel",
+      "language": "Idioma",
       "tabs.logs": "Logs",
       "tabs.installers": "Instaladores",
       "tabs.bots": "Bots",
@@ -546,6 +549,8 @@ export const PAGINA = `<!doctype html>
       elemento.textContent = T(elemento.dataset.i18n);
     for (const elemento of document.querySelectorAll("[data-i18n-placeholder]"))
       elemento.placeholder = T(elemento.dataset.i18nPlaceholder);
+    for (const elemento of document.querySelectorAll("[data-i18n-aria-label]"))
+      elemento.setAttribute("aria-label", T(elemento.dataset.i18nAriaLabel));
     $("idioma").value = idioma;
   };
   $("idioma").value = idioma;

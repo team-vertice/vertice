@@ -14,7 +14,7 @@ const texto = (description, exemplo) => ({
 export const codigoDeSala = {
   type: "string",
   pattern: "^[A-Z0-9_-]{3,8}$",
-  description: "Código da sala/canal, como o `code` do Vértice.",
+  description: "Room/channel code, like Vértice's `code`.",
   example: "MURAL",
 };
 
@@ -22,10 +22,10 @@ export const erro = {
   type: "object",
   required: ["erro"],
   properties: {
-    erro: texto("Mensagem pronta para mostrar.", "O bot não pode escrever em MURAL."),
+    erro: texto("Message ready to display.", "The bot cannot write to MURAL."),
     codigo: {
       type: "string",
-      description: "Código estável para o programa decidir o que fazer.",
+      description: "Stable code for the program to decide what to do.",
       enum: [
         "validacao",
         "credencial",
@@ -46,13 +46,13 @@ export const canalDeTexto = {
   type: "object",
   required: ["code", "nome", "escutar", "falar", "prefixo"],
   properties: {
-    code: texto("Código do canal; `*` é o curinga de todos os canais de texto.", "MURAL"),
-    nome: texto("Nome que as pessoas veem; cai no código se a sala sumiu.", "Mural"),
-    escutar: { type: "boolean", description: "O bot recebe eventos deste canal." },
-    falar: { type: "boolean", description: "O bot pode escrever neste canal." },
+    code: texto("Channel code; `*` is the wildcard for all text channels.", "MURAL"),
+    nome: texto("Name people see; falls back to the code if the room is gone.", "Mural"),
+    escutar: { type: "boolean", description: "The bot receives events from this channel." },
+    falar: { type: "boolean", description: "The bot can write to this channel." },
     prefixo: {
       type: ["string", "null"],
-      description: "Prefixo de comando do canal; `null` = recebe tudo o que escuta.",
+      description: "Channel command prefix; `null` = receives everything it listens to.",
       example: "!",
     },
   },
@@ -62,8 +62,8 @@ export const canalDeVoz = {
   type: "object",
   required: ["code", "nome"],
   properties: {
-    code: texto("Código do canal de voz; `*` é o curinga.", "PATIO"),
-    nome: texto("Nome que as pessoas veem.", "Pátio"),
+    code: texto("Voice channel code; `*` is the wildcard.", "PATIO"),
+    nome: texto("Name people see.", "Pátio"),
   },
 };
 
@@ -75,8 +75,8 @@ export const servidorIce = {
       oneOf: [{ type: "string" }, { type: "array", items: { type: "string" } }],
       example: ["stun:stun.l.google.com:19302"],
     },
-    username: texto("Usuário do TURN, quando houver."),
-    credential: texto("Credencial do TURN, quando houver."),
+    username: texto("TURN username, when present."),
+    credential: texto("TURN credential, when present."),
   },
 };
 
@@ -94,8 +94,8 @@ export const gateway = {
   type: "object",
   required: ["versao", "url", "heartbeatMs"],
   properties: {
-    versao: { type: "integer", example: 1, description: "Versão do protocolo do gateway." },
-    url: texto("Endereço WebSocket (wss:// ou ws://).", "wss://vertice.exemplo/bots/gateway"),
+    versao: { type: "integer", example: 1, description: "Gateway protocol version." },
+    url: texto("WebSocket address (wss:// or ws://).", "wss://vertice.exemplo/bots/gateway"),
     heartbeatMs: { type: "integer", example: 30000 },
   },
 };
@@ -104,7 +104,7 @@ export const descoberta = {
   type: "object",
   required: ["contrato", "bot", "gateway", "canais", "intents", "iceServers", "limites"],
   properties: {
-    contrato: texto("Versão do contrato (muda só quando quebra).", "2026-10"),
+    contrato: texto("Contract version (changes only on a breaking change).", "2026-10"),
     bot: { $ref: "#/components/schemas/IdentidadeDoBot" },
     gateway: { $ref: "#/components/schemas/Gateway" },
     canais: {
@@ -115,7 +115,7 @@ export const descoberta = {
           type: "array",
           items: { $ref: "#/components/schemas/CanalDeTexto" },
           description:
-            "Canais que existem agora; com curinga, o `*` vem no fim e cobre os criados depois.",
+            "Channels that exist now; with a wildcard, `*` comes last and covers channels created later.",
         },
         voz: { type: "array", items: { $ref: "#/components/schemas/CanalDeVoz" } },
       },
@@ -133,9 +133,9 @@ export const identidadeDoBot = {
   type: "object",
   required: ["id", "usuario", "exibicao"],
   properties: {
-    id: texto("Id do bot (o mesmo em mensagens, no gateway e no painel)."),
-    usuario: texto("Login do bot, o que entra no `@`.", "musica"),
-    exibicao: texto("Nome que aparece no chat.", "Música"),
+    id: texto("Bot ID (the same in messages, the gateway and the panel)."),
+    usuario: texto("Bot login, what goes after `@`.", "musica"),
+    exibicao: texto("Name shown in chat.", "Música"),
   },
 };
 
@@ -143,8 +143,8 @@ export const sessaoAberta = {
   type: "object",
   required: ["sessao", "expiraEm", "bot", "gateway"],
   properties: {
-    sessao: texto("JWT de 15 min para o `identify` e para o header Bearer."),
-    expiraEm: { type: "integer", description: "Epoch em ms.", example: 1792880000000 },
+    sessao: texto("15-minute JWT for `identify` and the Bearer header."),
+    expiraEm: { type: "integer", description: "Epoch in ms.", example: 1792880000000 },
     bot: { $ref: "#/components/schemas/BotPublico" },
     gateway: { $ref: "#/components/schemas/Gateway" },
   },
@@ -154,21 +154,21 @@ export const botPublico = {
   type: "object",
   required: ["id", "nome", "exibicao", "usuario", "intents", "canaisTexto", "canaisVoz"],
   properties: {
-    id: texto("Id do bot."),
-    nome: texto("Nome de cadastro.", "Música"),
-    exibicao: texto("Nome que aparece.", "Música"),
+    id: texto("Bot ID."),
+    nome: texto("Registration name.", "Música"),
+    exibicao: texto("Display name.", "Música"),
     usuario: texto("Login (`@musica`)."),
     intents: { type: "array", items: { type: "string" } },
     canaisTexto: { type: "array", items: { $ref: "#/components/schemas/CanalDeTexto" } },
     canaisVoz: {
       type: "array",
       items: { type: "string" },
-      description: "Códigos liberados; `*` = todos.",
+      description: "Allowed codes; `*` = all.",
       example: ["PATIO"],
     },
     prefixo: { type: ["string", "null"] },
     webhookUrl: { type: ["string", "null"] },
-    webhook: { type: "boolean", description: "Existe segredo de webhook? (nunca o segredo)." },
+    webhook: { type: "boolean", description: "Whether a webhook secret exists (never the secret itself)." },
     criadoEm: { type: ["integer", "null"] },
     atualizadoEm: { type: ["integer", "null"] },
     ultimoUsoEm: { type: ["integer", "null"] },
@@ -180,11 +180,11 @@ export const anexo = {
   type: "object",
   required: ["nome", "mime", "tamanho", "url"],
   properties: {
-    nome: texto("Nome do arquivo.", "recado.wav"),
-    mime: texto("Tipo do arquivo.", "audio/wav"),
+    nome: texto("File name.", "recado.wav"),
+    mime: texto("File type.", "audio/wav"),
     tamanho: { type: "integer", example: 9644 },
     url: texto(
-      "URL assinada (relativa ao servidor) — vale direto em `<audio>`/`<img>`.",
+      "Signed URL (relative to the server) — usable directly in `<audio>`/`<img>`.",
       "/chat/arquivos/8c2f?exp=1793&sig=…",
     ),
   },
@@ -205,14 +205,14 @@ export const mensagem = {
   type: "object",
   required: ["id", "autor", "autorBot", "criadaEm"],
   properties: {
-    id: texto("Id da mensagem."),
-    sala: texto("Canal onde foi publicada (preenchido nas respostas)."),
-    autor: texto("Nome de exibição de quem escreveu.", "Música"),
+    id: texto("Message ID."),
+    sala: texto("Channel where it was published (filled in responses)."),
+    autor: texto("Display name of the author.", "Música"),
     autorId: {
       type: ["string", "null"],
-      description: "Id do bot/conta; `null` em visitante e em mensagem antiga.",
+      description: "Bot/account ID; `null` for guests and old messages.",
     },
-    autorBot: { type: "boolean", description: "Quem escreveu é um bot (inclusive este)." },
+    autorBot: { type: "boolean", description: "The author is a bot (including this one)." },
     tipo: { type: "string", enum: ["texto", "arquivo", "voz"] },
     texto: { type: ["string", "null"] },
     criadaEm: { type: "integer" },
@@ -228,7 +228,7 @@ export const comandoAnunciado = {
   required: ["nome"],
   properties: {
     nome: texto("Sem o prefixo; `[a-z0-9_-]{1,24}`.", "tocar"),
-    descricao: texto("Até 80 caracteres; aparece no autocompletar.", "toca uma faixa"),
+    descricao: texto("Up to 80 characters; appears in autocomplete.", "toca uma faixa"),
   },
 };
 
@@ -240,9 +240,9 @@ export const historico = {
     mensagens: {
       type: "array",
       items: { $ref: "#/components/schemas/Mensagem" },
-      description: "Da mais antiga para a mais nova (até 100).",
+      description: "From oldest to newest (up to 100).",
     },
-    temMais: { type: "boolean", description: "Passe `antesDe` para trazer a página anterior." },
+    temMais: { type: "boolean", description: "Swipe `antesDe` to bring up the previous page." },
   },
 };
 

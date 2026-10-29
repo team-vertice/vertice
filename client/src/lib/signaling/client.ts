@@ -176,7 +176,7 @@ export class ClienteDeSinalizacao {
     this.vigia ??= window.setInterval(() => {
       if (this.socket?.readyState !== WebSocket.OPEN) return;
       if (Date.now() - this.ultimaMensagem < CONEXAO.silencioAceitavel) return;
-      console.warn("Sem sinal do servidor; reconectando.");
+      console.warn("No signal from the server; reconnecting.");
       this.socket.close();
     }, CONEXAO.intervaloDoVigia);
   }
@@ -185,7 +185,7 @@ export class ClienteDeSinalizacao {
  * Closes for good, saving the reason for the interface to explain.
  */
   private recusar(motivo: string): void {
-    console.error("Servidor recusado:", motivo);
+    console.error("Server refused:", motivo);
     this.atualizar({
       conectado: false,
       reconectando: false,

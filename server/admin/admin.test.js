@@ -151,7 +151,7 @@ describe("painel administrativo", () => {
   });
 });
 
-describe("contrato dos bots na porta do painel", () => {
+describe("bots contract on the admin port", () => {
   it("serve a referência e os dois contratos, com a senha do painel", async () => {
     const { pedir } = await subir();
 
@@ -159,7 +159,7 @@ describe("contrato dos bots na porta do painel", () => {
     assert.equal(docs.status, 200);
     assert.match(docs.headers.get("content-type"), /text\/html/);
     const html = await docs.text();
-    assert.match(html, /contrato dos bots/);
+    assert.match(html, /bots contract/);
     // Self-sufficient: no scripting or outside styling (neither does the panel).
     assert.equal(/https?:\/\/[^"']+\.(js|css)/.test(html), false);
 

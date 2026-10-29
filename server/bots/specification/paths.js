@@ -13,16 +13,16 @@ const erro = (description) => ({
 });
 
 const respostasComuns = {
-  401: erro("Token/sessão recusado (ou bot desativado)."),
-  403: erro("O bot não pode fazer isso neste canal."),
-  429: erro("Passou do limite de requisições."),
+  401: erro("Token/session refused (or bot disabled)."),
+  403: erro("The bot cannot do this in this channel."),
+  429: erro("Rate limit exceeded."),
 };
 
 const parametroDoCanal = {
   name: "code",
   in: "path",
   required: true,
-  description: "Código do canal.",
+  description: "Channel code.",
   schema: { $ref: "#/components/schemas/CodigoDeSala" },
 };
 
@@ -42,16 +42,16 @@ const corpoDeMensagem = {
         type: "string",
         format: "binary",
         description:
-          "Corpo **cru** com o áudio (ou qualquer arquivo). O tipo real vem no " +
-          "`Content-Type`; `X-Vertice-Nome` dá o nome e `X-Vertice-Tipo: voz` faz " +
-          "o item aparecer como mensagem de voz.",
+          "**Raw** body with the audio (or any file). The real type comes in the " +
+          "`Content-Type`; `X-Vertice-Nome` sets the name and `X-Vertice-Tipo: voz` makes " +
+          "the item appear as a voice message.",
       },
     },
     "application/octet-stream": {
       schema: {
         type: "string",
         format: "binary",
-        description: "Arquivo sem tipo conhecido — vira anexo comum.",
+        description: "File with no known type — becomes a regular attachment.",
       },
     },
   },
@@ -66,13 +66,13 @@ const corpoPublicado = json({
 export const caminhos = {
   "/api/bots/gateway": {
     get: {
-      tags: ["Descoberta"],
+      tags: ["Discovery"],
       operationId: "descobrir",
       summary: "Descobre o contrato, os canais e os limites",
       description:
-        "Tudo o que o programa precisa para operar: identidade, URL do gateway, " +
-        "canais liberados (já com o curinga resolvido), intents, ICE para a voz e " +
-        "limites. Não abre sessão: é o primeiro pedido de um bot.",
+        "Everything the program needs to operate: identity, gateway URL, " +
+        "allowed channels (with the wildcard already resolved), intents, ICE for voice and " +
+        "limits. It does not open a session: it is the first request from a bot.",
       security: [{ tokenDoBot: [] }],
       responses: {
         200: {
@@ -85,17 +85,17 @@ export const caminhos = {
   },
   "/api/bots/session": {
     post: {
-      tags: ["Sessão"],
+      tags: ["Session"],
       operationId: "abrirSessao",
-      summary: "Troca o token por uma sessão de 15 minutos",
+      summary: "Exchange token for a 15-minute session",
       description:
-        "Só aceita `Authorization: Bot vtb_…` (uma sessão não abre outra sessão). " +
-        "Limite de 1 partida por minuto por bot; use `resume` no gateway em vez de " +
-        "pedir sessão a cada reconexão.",
+        "Only accepts `Authorization: Bot vtb_…` (a session cannot open another session). " +
+        "Limit of 1 start per minute per bot; use `resume` on the gateway instead of " +
+        "requesting a session on every reconnect.",
       security: [{ tokenDoBot: [] }],
       responses: {
         200: {
-          description: "Sessão curta.",
+          description: "Short session.",
           content: json({ $ref: "#/components/schemas/SessaoAberta" }),
         },
         ...respostasComuns,
@@ -104,13 +104,13 @@ export const caminhos = {
   },
   "/api/bots/me": {
     get: {
-      tags: ["Descoberta"],
+      tags: ["Discovery"],
       operationId: "eu",
-      summary: "Identidade e configuração resolvidas (diagnóstico)",
-      description: "Aceita token ou sessão; devolve a descoberta mais `configuracao`.",
+      summary: "Identity and configuration resolved (diagnostics)",
+      description: "Accepts token or session; returns the discovery plus `configuracao`.",
       responses: {
         200: {
-          description: "Descoberta + configuração.",
+          description: "Discovery + configuration.",
           content: json({
             allOf: [
               { $ref: "#/components/schemas/Descoberta" },
@@ -130,76 +130,76 @@ export const caminhos = {
   "/api/bots/channels/{code}/messages": {
     parameters: [parametroDoCanal],
     get: {
-      tags: ["Mensagens"],
+      tags: ["Messages"],
       operationId: "historico",
-      summary: "Histórico do canal (100 por página)",
-      description: "Exige o canal com `escutar`; o curinga vale aqui.",
+      summary: "Channel history (100 per page)",
+      description: "Requires the channel with `escutar`; the wildcard counts here.",
       parameters: [
         {
           name: "antesDe",
           in: "query",
           required: false,
-          description: "Epoch em ms: traz o que é anterior a este item.",
+          description: "Epoch in ms: returns items before this one.",
           schema: { type: "integer" },
         },
       ],
       responses: {
         200: {
-          description: "Página do histórico.",
+          description: "History page.",
           content: json({ $ref: "#/components/schemas/Historico" }),
         },
         ...respostasComuns,
       },
     },
     post: {
-      tags: ["Mensagens"],
+      tags: ["Messages"],
       operationId: "publicar",
-      summary: "Publica texto ou arquivo/áudio no canal",
+      summary: "Publish text or file/audio on the channel",
       description: [
-        "Dois corpos na mesma rota, escolhidos pelo `Content-Type`:",
+        "Two bodies on the same route, chosen by `Content-Type`:",
         "",
-        "- `application/json` com `{ \"content\": \"…\" }` → mensagem de texto;",
-        "- qualquer outro tipo → o corpo **cru** é gravado como arquivo. Para",
-        "  mensagem de voz, mande `X-Vertice-Nome` e `X-Vertice-Tipo: voz`.",
+        "- `application/json` with `{ \"content\": \"…\" }` → text message;",
+        "- any other type → the **raw** body is stored as a file. For",
+        "  a voice message, send `X-Vertice-Nome` and `X-Vertice-Tipo: voz`.",
         "",
-        "Exige o canal com `falar`. A rajada é de 30 mensagens por minuto.",
+        "Requires the channel with `falar`. The burst is 30 messages per minute.",
       ].join("\n"),
       parameters: [
         {
           name: "X-Vertice-Nome",
           in: "header",
           required: false,
-          description: "Nome do arquivo (só para corpo cru).",
+          description: "File name (raw body only).",
           schema: { type: "string", example: "recado.wav" },
         },
         {
           name: "X-Vertice-Tipo",
           in: "header",
           required: false,
-          description: "`voz` marca o item como mensagem de voz.",
+          description: "`voz` marks the item as a voice message.",
           schema: { type: "string", enum: ["voz", "arquivo"] },
         },
       ],
       requestBody: corpoDeMensagem,
       responses: {
         201: { description: "Item publicado.", content: corpoPublicado },
-        413: erro("Arquivo maior que o limite do chat (`VERTICE_CHAT_MAX_MB`)."),
+        413: erro("File larger than the chat limit (`VERTICE_CHAT_MAX_MB`)."),
         ...respostasComuns,
       },
     },
   },
   "/api/bots/messages/{id}": {
     delete: {
-      tags: ["Mensagens"],
+      tags: ["Messages"],
       operationId: "apagar",
-      summary: "Apaga uma mensagem do próprio bot",
+      summary: "Delete a message from the bot itself",
       parameters: [
         { name: "id", in: "path", required: true, schema: { type: "string", format: "uuid" } },
         {
           name: "canal",
           in: "query",
           required: true,
-          description: "Canal onde a mensagem está.",
+          description: "Channel where the message is.",
           schema: { $ref: "#/components/schemas/CodigoDeSala" },
         },
       ],
@@ -212,10 +212,10 @@ export const caminhos = {
       operationId: "publicarPeloWebhook",
       summary: "Publica em nome do bot sem processo rodando",
       description: [
-        "O segredo (`vtw_…`, gerado no painel) vai na URL: é a credencial, então",
-        "não há header de bot. Corpo texto puro (`curl --data \"oi\"`) ou JSON",
-        "`{ \"content\": \"…\" }`. As regras do canal (`falar`) e a rajada continuam",
-        "valendo. Bot desativado derruba o webhook; girar o token do gateway não.",
+        "The secret (`vtw_…`, generated in the panel) goes in the URL: it is the credential, so",
+        "there is no bot header. Body: plain text (`curl --data \"hi\"`) or JSON",
+        "`{ \"content\": \"…\" }`. Channel rules (`falar`) and the burst still",
+        "apply. A disabled bot disables the webhook; rotating the gateway token does not.",
       ].join("\n"),
       security: [],
       parameters: [
@@ -223,7 +223,7 @@ export const caminhos = {
           name: "segredo",
           in: "path",
           required: true,
-          description: "Segredo do webhook — só aparece uma vez, no painel.",
+          description: "Webhook secret — shown only once, in the admin panel.",
           schema: { type: "string", pattern: "^vtw_[A-Za-z0-9_-]{20,}$" },
         },
         {
@@ -251,10 +251,10 @@ export const caminhos = {
       },
       responses: {
         201: { description: "Item publicado.", content: corpoPublicado },
-        400: erro("Sem `canal` ou corpo inválido."),
-        401: erro("Segredo errado, revogado ou bot desativado."),
-        403: erro("O canal não está liberado para `falar`."),
-        429: erro("Passou do limite de requisições."),
+        400: erro("Missing `canal` or invalid body."),
+        401: erro("Wrong or revoked secret, or disabled bot."),
+        403: erro("The channel is not allowed for `falar`."),
+        429: erro("Rate limit exceeded."),
       },
     },
   },

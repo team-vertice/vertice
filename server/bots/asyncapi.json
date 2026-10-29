@@ -1,9 +1,9 @@
 {
   "asyncapi": "3.1.0",
   "info": {
-    "title": "Vértice — gateway dos bots",
+    "title": "Vértice — bot gateway",
     "version": "1",
-    "description": "WebSocket em `/bots/gateway`, uma conexão por bot.\n\n**Fluxo.** O servidor manda `hello` (op 10) na abertura; o bot responde com `identify` (op 2) levando a sessão e as intents; o servidor manda `ready` (dispatch) com canais, comandos e ICE. Daí em diante: `heartbeat` (op 1) a cada `heartbeatMs`, com o servidor respondendo `heartbeat_ack` (op 11); eventos chegam como `dispatch` (op 0) numerados; ações saem como op 4.\n\n**Retomada.** Ao reconectar, `resume` (op 6) com `{ sessao, seq }` reenvia o que passou daquela sequência (as últimas 200). Sem `seq`, o servidor manda `ready` de novo.\n\n**Uma conexão por bot.** Identificar de novo derruba a anterior com 4000.\n\n**Voz.** O áudio não passa por aqui: o bot entra na sala como mais um par da malha (WebRTC) e o gateway só repassa oferta/resposta/candidato.",
+    "description": "WebSocket at `/bots/gateway`, one connection per bot.\n\n**Flow.** The server sends `hello` (op 10) on open; the bot replies with `identify` (op 2) carrying the session and intents; the server sends `ready` (dispatch) with channels, commands and ICE. From then on: `heartbeat` (op 1) every `heartbeatMs`, with the server replying `heartbeat_ack` (op 11); events arrive as numbered `dispatch` (op 0); actions go out as op 4.\n\n**Resume.** On reconnect, `resume` (op 6) with `{ sessao, seq }` resends what came after that sequence (the last 200). Without `seq`, the server sends `ready` again.\n\n**One connection per bot.** Identifying again drops the previous one with 4000.\n\n**Voice.** Audio does not pass through here: the bot joins the room as one more mesh peer (WebRTC), and the gateway only relays offer/answer/candidate.",
     "x-contrato": "2026-10",
     "x-gateway": 1,
     "x-limites": {
@@ -14,7 +14,7 @@
     "x-heartbeat": {
       "intervaloMs": 30000,
       "semSinalFechaMs": 90000,
-      "descricao": "Sem nada do bot por 90 s, o servidor fecha com 4009."
+      "descricao": "With nothing from the bot for 90 s, the server closes with 4009."
     },
     "x-fechamentos": {
       "novaConexao": 4000,
@@ -31,14 +31,14 @@
       "host": "localhost:8080",
       "protocol": "wss",
       "pathname": "/bots/gateway",
-      "description": "O mesmo host do HTTP; `gateway.url` na descoberta já vem pronto."
+      "description": "The same host as HTTP; `gateway.url` in discovery is ready."
     }
   },
   "channels": {
     "gateway": {
       "address": "/bots/gateway",
       "title": "Gateway",
-      "description": "O canal único; o roteamento é pelo `op`/`t` do envelope.",
+      "description": "The single channel; routing is via the `op`/`t` of the envelope.",
       "messages": {
         "hello": {
           "$ref": "#/components/messages/hello"
@@ -118,7 +118,7 @@
       "channel": {
         "$ref": "#/channels/gateway"
       },
-      "summary": "O que o bot manda",
+      "summary": "What the bot sends",
       "messages": [
         {
           "$ref": "#/channels/gateway/messages/identify"
@@ -157,7 +157,7 @@
       "channel": {
         "$ref": "#/channels/gateway"
       },
-      "summary": "O que o servidor manda",
+      "summary": "What the server sends",
       "messages": [
         {
           "$ref": "#/channels/gateway/messages/hello"
@@ -205,7 +205,7 @@
     "messages": {
       "hello": {
         "name": "hello",
-        "summary": "Primeira mensagem do servidor; diz o ritmo do batimento.",
+        "summary": "First message from the server; sets the heartbeat interval.",
         "x-op": 10,
         "payload": {
           "type": "object",
@@ -215,11 +215,11 @@
           "properties": {
             "op": {
               "type": "integer",
-              "description": "Operação do protocolo."
+              "description": "Protocol operation."
             },
             "t": {
               "type": "string",
-              "description": "Nome do evento (só dispatch)."
+              "description": "Event name (dispatch only)."
             },
             "d": {
               "type": "object",
@@ -234,14 +234,14 @@
             },
             "s": {
               "type": "integer",
-              "description": "Sequência (só dispatch)."
+              "description": "Sequence (dispatch only)."
             }
           }
         }
       },
       "identify": {
         "name": "identify",
-        "summary": "Apresenta a sessão, as intents e os comandos.",
+        "summary": "Presents the session, intents and commands.",
         "x-op": 2,
         "payload": {
           "type": "object",
@@ -251,11 +251,11 @@
           "properties": {
             "op": {
               "type": "integer",
-              "description": "Operação do protocolo."
+              "description": "Protocol operation."
             },
             "t": {
               "type": "string",
-              "description": "Nome do evento (só dispatch)."
+              "description": "Event name (dispatch only)."
             },
             "d": {
               "type": "object",
@@ -297,14 +297,14 @@
             },
             "s": {
               "type": "integer",
-              "description": "Sequência (só dispatch)."
+              "description": "Sequence (dispatch only)."
             }
           }
         }
       },
       "heartbeat": {
         "name": "heartbeat",
-        "summary": "Manda a última sequência recebida; o servidor responde `heartbeat_ack`.",
+        "summary": "Sends the last sequence received; the server responds `heartbeat_ack`.",
         "x-op": 1,
         "payload": {
           "type": "object",
@@ -314,29 +314,29 @@
           "properties": {
             "op": {
               "type": "integer",
-              "description": "Operação do protocolo."
+              "description": "Protocol operation."
             },
             "t": {
               "type": "string",
-              "description": "Nome do evento (só dispatch)."
+              "description": "Event name (dispatch only)."
             },
             "d": {
               "type": [
                 "integer",
                 "null"
               ],
-              "description": "Último `s` recebido."
+              "description": "Last `s` received."
             },
             "s": {
               "type": "integer",
-              "description": "Sequência (só dispatch)."
+              "description": "Sequence (dispatch only)."
             }
           }
         }
       },
       "resume": {
         "name": "resume",
-        "summary": "Retoma uma conexão: reenvia o que passou de `seq`.",
+        "summary": "Resumes a connection: resends what went past `seq`.",
         "x-op": 6,
         "payload": {
           "type": "object",
@@ -346,11 +346,11 @@
           "properties": {
             "op": {
               "type": "integer",
-              "description": "Operação do protocolo."
+              "description": "Protocol operation."
             },
             "t": {
               "type": "string",
-              "description": "Nome do evento (só dispatch)."
+              "description": "Event name (dispatch only)."
             },
             "d": {
               "type": "object",
@@ -363,7 +363,7 @@
                 },
                 "seq": {
                   "type": "integer",
-                  "description": "Última sequência recebida; 0 = manda `ready` de novo."
+                  "description": "Last sequence received; 0 = sends `ready` again."
                 },
                 "comandos": {
                   "type": "array",
@@ -375,7 +375,7 @@
             },
             "s": {
               "type": "integer",
-              "description": "Sequência (só dispatch)."
+              "description": "Sequence (dispatch only)."
             }
           }
         }
@@ -392,18 +392,18 @@
           "properties": {
             "op": {
               "type": "integer",
-              "description": "Operação do protocolo."
+              "description": "Protocol operation."
             },
             "t": {
               "type": "string",
-              "description": "Nome do evento (só dispatch)."
+              "description": "Event name (dispatch only)."
             },
             "d": {
               "type": "null"
             },
             "s": {
               "type": "integer",
-              "description": "Sequência (só dispatch)."
+              "description": "Sequence (dispatch only)."
             }
           }
         }
@@ -411,7 +411,7 @@
       "acaoMensagem": {
         "name": "mensagem",
         "title": "mensagem",
-        "summary": "Publica texto no canal (mesmas regras do HTTP).",
+        "summary": "Publishes text to the channel (same rules as HTTP).",
         "contentType": "application/json",
         "x-op": 4,
         "x-tipo": "mensagem",
@@ -423,11 +423,11 @@
           "properties": {
             "op": {
               "type": "integer",
-              "description": "Operação do protocolo."
+              "description": "Protocol operation."
             },
             "t": {
               "type": "string",
-              "description": "Nome do evento (só dispatch)."
+              "description": "Event name (dispatch only)."
             },
             "d": {
               "type": "object",
@@ -440,7 +440,7 @@
                 },
                 "code": {
                   "type": "string",
-                  "description": "Canal com `falar`."
+                  "description": "Channel with `falar`."
                 },
                 "texto": {
                   "type": "string",
@@ -450,7 +450,7 @@
             },
             "s": {
               "type": "integer",
-              "description": "Sequência (só dispatch)."
+              "description": "Sequence (dispatch only)."
             }
           }
         }
@@ -458,7 +458,7 @@
       "acaoComandos": {
         "name": "comandos",
         "title": "comandos",
-        "summary": "Troca a lista anunciada, sem reconectar.",
+        "summary": "Replaces the announced list without reconnecting.",
         "contentType": "application/json",
         "x-op": 4,
         "x-tipo": "comandos",
@@ -470,11 +470,11 @@
           "properties": {
             "op": {
               "type": "integer",
-              "description": "Operação do protocolo."
+              "description": "Protocol operation."
             },
             "t": {
               "type": "string",
-              "description": "Nome do evento (só dispatch)."
+              "description": "Event name (dispatch only)."
             },
             "d": {
               "type": "object",
@@ -495,7 +495,7 @@
             },
             "s": {
               "type": "integer",
-              "description": "Sequência (só dispatch)."
+              "description": "Sequence (dispatch only)."
             }
           }
         }
@@ -503,7 +503,7 @@
       "acaoBotoes": {
         "name": "botoes",
         "title": "botoes",
-        "summary": "Troca os botões do card do bot (vale na hora, para quem está na sala).",
+        "summary": "Replaces the bot card buttons (effective immediately for everyone in the room).",
         "contentType": "application/json",
         "x-op": 4,
         "x-tipo": "botoes",
@@ -515,11 +515,11 @@
           "properties": {
             "op": {
               "type": "integer",
-              "description": "Operação do protocolo."
+              "description": "Protocol operation."
             },
             "t": {
               "type": "string",
-              "description": "Nome do evento (só dispatch)."
+              "description": "Event name (dispatch only)."
             },
             "d": {
               "type": "object",
@@ -536,13 +536,13 @@
                   "items": {
                     "$ref": "#/components/schemas/BotaoDeBot"
                   },
-                  "description": "Botões do card, anunciados de novo sem reconectar."
+                  "description": "Card buttons, announced again without reconnecting."
                 }
               }
             },
             "s": {
               "type": "integer",
-              "description": "Sequência (só dispatch)."
+              "description": "Sequence (dispatch only)."
             }
           }
         }
@@ -550,7 +550,7 @@
       "acaoEntrarNaVoz": {
         "name": "voz.entrar",
         "title": "voz.entrar",
-        "summary": "Entra na sala de voz (o bot vira mais um par da malha).",
+        "summary": "Joins the voice room (the bot becomes one more mesh peer).",
         "contentType": "application/json",
         "x-op": 4,
         "x-tipo": "voz.entrar",
@@ -562,11 +562,11 @@
           "properties": {
             "op": {
               "type": "integer",
-              "description": "Operação do protocolo."
+              "description": "Protocol operation."
             },
             "t": {
               "type": "string",
-              "description": "Nome do evento (só dispatch)."
+              "description": "Event name (dispatch only)."
             },
             "d": {
               "type": "object",
@@ -585,7 +585,7 @@
             },
             "s": {
               "type": "integer",
-              "description": "Sequência (só dispatch)."
+              "description": "Sequence (dispatch only)."
             }
           }
         }
@@ -593,7 +593,7 @@
       "acaoSairDaVoz": {
         "name": "voz.sair",
         "title": "voz.sair",
-        "summary": "Sai da sala de voz.",
+        "summary": "Leaves the voice room.",
         "contentType": "application/json",
         "x-op": 4,
         "x-tipo": "voz.sair",
@@ -605,11 +605,11 @@
           "properties": {
             "op": {
               "type": "integer",
-              "description": "Operação do protocolo."
+              "description": "Protocol operation."
             },
             "t": {
               "type": "string",
-              "description": "Nome do evento (só dispatch)."
+              "description": "Event name (dispatch only)."
             },
             "d": {
               "type": "object",
@@ -624,7 +624,7 @@
             },
             "s": {
               "type": "integer",
-              "description": "Sequência (só dispatch)."
+              "description": "Sequence (dispatch only)."
             }
           }
         }
@@ -632,7 +632,7 @@
       "acaoPresenca": {
         "name": "voz.presenca",
         "title": "voz.presenca",
-        "summary": "Anuncia a transmissão de vídeo (a presença que faz o painel nascer no cliente).",
+        "summary": "Announces video streaming (the presence that makes the panel appear in the client).",
         "contentType": "application/json",
         "x-op": 4,
         "x-tipo": "voz.presenca",
@@ -644,11 +644,11 @@
           "properties": {
             "op": {
               "type": "integer",
-              "description": "Operação do protocolo."
+              "description": "Protocol operation."
             },
             "t": {
               "type": "string",
-              "description": "Nome do evento (só dispatch)."
+              "description": "Event name (dispatch only)."
             },
             "d": {
               "type": "object",
@@ -661,13 +661,13 @@
                 },
                 "transmitindo": {
                   "type": "boolean",
-                  "description": "`true` = o bot está publicando vídeo; `false` = parou."
+                  "description": "`true` = the bot is publishing video; `false` = stopped."
                 }
               }
             },
             "s": {
               "type": "integer",
-              "description": "Sequência (só dispatch)."
+              "description": "Sequence (dispatch only)."
             }
           }
         }
@@ -675,7 +675,7 @@
       "acaoSinal": {
         "name": "voice.signal",
         "title": "voice.signal",
-        "summary": "Repassa oferta/resposta/candidato a um par da mesma sala.",
+        "summary": "Relays an offer/answer/candidate to a peer in the same room.",
         "contentType": "application/json",
         "x-op": 4,
         "x-tipo": "voice.signal",
@@ -687,11 +687,11 @@
           "properties": {
             "op": {
               "type": "integer",
-              "description": "Operação do protocolo."
+              "description": "Protocol operation."
             },
             "t": {
               "type": "string",
-              "description": "Nome do evento (só dispatch)."
+              "description": "Event name (dispatch only)."
             },
             "d": {
               "type": "object",
@@ -713,7 +713,7 @@
             },
             "s": {
               "type": "integer",
-              "description": "Sequência (só dispatch)."
+              "description": "Sequence (dispatch only)."
             }
           }
         }
@@ -721,7 +721,7 @@
       "ready": {
         "name": "ready",
         "title": "ready",
-        "summary": "Identificado: canais, comandos, ICE e a sessão em uso.",
+        "summary": "Identified: channels, commands, ICE and the session in use.",
         "contentType": "application/json",
         "x-op": 0,
         "x-evento": "ready",
@@ -733,11 +733,11 @@
           "properties": {
             "op": {
               "type": "integer",
-              "description": "Operação do protocolo."
+              "description": "Protocol operation."
             },
             "t": {
               "type": "string",
-              "description": "Nome do evento (só dispatch)."
+              "description": "Event name (dispatch only)."
             },
             "d": {
               "type": "object",
@@ -784,7 +784,7 @@
                   "items": {
                     "type": "string"
                   },
-                  "description": "Canais em que a inscrição valeu."
+                  "description": "Channels the subscription applied to."
                 },
                 "comandos": {
                   "type": "array",
@@ -811,16 +811,16 @@
             },
             "s": {
               "type": "integer",
-              "description": "Sequência (só dispatch)."
+              "description": "Sequence (dispatch only)."
             }
           },
-          "description": "Evento `ready` (op 0)."
+          "description": "Event `ready` (op 0)."
         }
       },
       "messageCreated": {
         "name": "message.created",
         "title": "message.created",
-        "summary": "Mensagem nova num canal que o bot escuta (respeita o prefixo). Traz `autorVoz`: onde quem escreveu está na voz agora.",
+        "summary": "New message in a channel the bot listens to (respects the prefix). Includes `autorVoz`: the voice room the author is in right now.",
         "contentType": "application/json",
         "x-op": 0,
         "x-evento": "message.created",
@@ -832,27 +832,27 @@
           "properties": {
             "op": {
               "type": "integer",
-              "description": "Operação do protocolo."
+              "description": "Protocol operation."
             },
             "t": {
               "type": "string",
-              "description": "Nome do evento (só dispatch)."
+              "description": "Event name (dispatch only)."
             },
             "d": {
               "$ref": "#/components/schemas/Mensagem"
             },
             "s": {
               "type": "integer",
-              "description": "Sequência (só dispatch)."
+              "description": "Sequence (dispatch only)."
             }
           },
-          "description": "Evento `message.created` (op 0)."
+          "description": "Event `message.created` (op 0)."
         }
       },
       "messageDeleted": {
         "name": "message.deleted",
         "title": "message.deleted",
-        "summary": "Mensagem apagada (ou expirada) num canal que o bot escuta.",
+        "summary": "Message deleted (or expired) in a channel the bot listens to.",
         "contentType": "application/json",
         "x-op": 0,
         "x-evento": "message.deleted",
@@ -864,11 +864,11 @@
           "properties": {
             "op": {
               "type": "integer",
-              "description": "Operação do protocolo."
+              "description": "Protocol operation."
             },
             "t": {
               "type": "string",
-              "description": "Nome do evento (só dispatch)."
+              "description": "Event name (dispatch only)."
             },
             "d": {
               "type": "object",
@@ -883,16 +883,16 @@
             },
             "s": {
               "type": "integer",
-              "description": "Sequência (só dispatch)."
+              "description": "Sequence (dispatch only)."
             }
           },
-          "description": "Evento `message.deleted` (op 0)."
+          "description": "Event `message.deleted` (op 0)."
         }
       },
       "mention": {
         "name": "mention",
         "title": "mention",
-        "summary": "Chamaram o bot com `@`: chega mesmo em canal com prefixo (e junto de `message.created` quando ele também passa no prefixo). Também traz `autorVoz`.",
+        "summary": "Someone mentioned the bot with `@`: it arrives even in a prefixed channel (and alongside `message.created` when the message also passes the prefix). It also includes `autorVoz`.",
         "contentType": "application/json",
         "x-op": 0,
         "x-evento": "mention",
@@ -904,27 +904,27 @@
           "properties": {
             "op": {
               "type": "integer",
-              "description": "Operação do protocolo."
+              "description": "Protocol operation."
             },
             "t": {
               "type": "string",
-              "description": "Nome do evento (só dispatch)."
+              "description": "Event name (dispatch only)."
             },
             "d": {
               "$ref": "#/components/schemas/Mensagem"
             },
             "s": {
               "type": "integer",
-              "description": "Sequência (só dispatch)."
+              "description": "Sequence (dispatch only)."
             }
           },
-          "description": "Evento `mention` (op 0)."
+          "description": "Event `mention` (op 0)."
         }
       },
       "erro": {
         "name": "error",
         "title": "error",
-        "summary": "Ação recusada. Não fecha a conexão: fechar é para o que impede continuar.",
+        "summary": "Action refused. Does not close the connection: closing is only for what prevents continuing.",
         "contentType": "application/json",
         "x-op": 0,
         "x-evento": "error",
@@ -936,11 +936,11 @@
           "properties": {
             "op": {
               "type": "integer",
-              "description": "Operação do protocolo."
+              "description": "Protocol operation."
             },
             "t": {
               "type": "string",
-              "description": "Nome do evento (só dispatch)."
+              "description": "Event name (dispatch only)."
             },
             "d": {
               "type": "object",
@@ -963,16 +963,16 @@
             },
             "s": {
               "type": "integer",
-              "description": "Sequência (só dispatch)."
+              "description": "Sequence (dispatch only)."
             }
           },
-          "description": "Evento `error` (op 0)."
+          "description": "Event `error` (op 0)."
         }
       },
       "voiceJoined": {
         "name": "voice.joined",
         "title": "voice.joined",
-        "summary": "Entrou na sala de voz; `peers` são os que já estavam lá.",
+        "summary": "Joined the voice room; `peers` are those already there.",
         "contentType": "application/json",
         "x-op": 0,
         "x-evento": "voice.joined",
@@ -984,11 +984,11 @@
           "properties": {
             "op": {
               "type": "integer",
-              "description": "Operação do protocolo."
+              "description": "Protocol operation."
             },
             "t": {
               "type": "string",
-              "description": "Nome do evento (só dispatch)."
+              "description": "Event name (dispatch only)."
             },
             "d": {
               "type": "object",
@@ -1001,7 +1001,7 @@
                 },
                 "eu": {
                   "type": "string",
-                  "description": "Id do bot na sala (resolve a oferta cruzada)."
+                  "description": "Bot ID in the room (resolves a crossed offer)."
                 },
                 "peers": {
                   "type": "array",
@@ -1031,16 +1031,16 @@
             },
             "s": {
               "type": "integer",
-              "description": "Sequência (só dispatch)."
+              "description": "Sequence (dispatch only)."
             }
           },
-          "description": "Evento `voice.joined` (op 0)."
+          "description": "Event `voice.joined` (op 0)."
         }
       },
       "voiceLeft": {
         "name": "voice.left",
         "title": "voice.left",
-        "summary": "Saiu da sala de voz.",
+        "summary": "Left the voice room.",
         "contentType": "application/json",
         "x-op": 0,
         "x-evento": "voice.left",
@@ -1052,11 +1052,11 @@
           "properties": {
             "op": {
               "type": "integer",
-              "description": "Operação do protocolo."
+              "description": "Protocol operation."
             },
             "t": {
               "type": "string",
-              "description": "Nome do evento (só dispatch)."
+              "description": "Event name (dispatch only)."
             },
             "d": {
               "type": "object",
@@ -1070,22 +1070,22 @@
                     "pedido",
                     "acesso"
                   ],
-                  "description": "`pedido`: o bot chamou `voz.sair`. `acesso`: o servidor tirou o bot da sala porque ela saiu da lista de canais de voz do token (editada no painel)."
+                  "description": "`pedido`: the bot called `voz.sair`. `acesso`: the server removed the bot from the room because it left the token's voice channel list (edited in the panel)."
                 }
               }
             },
             "s": {
               "type": "integer",
-              "description": "Sequência (só dispatch)."
+              "description": "Sequence (dispatch only)."
             }
           },
-          "description": "Evento `voice.left` (op 0)."
+          "description": "Event `voice.left` (op 0)."
         }
       },
       "voiceSignal": {
         "name": "voice.signal",
         "title": "voice.signal",
-        "summary": "Sinalização de um par (oferta/resposta/candidato).",
+        "summary": "Signaling from a peer (offer/answer/candidate).",
         "contentType": "application/json",
         "x-op": 0,
         "x-evento": "voice.signal",
@@ -1097,11 +1097,11 @@
           "properties": {
             "op": {
               "type": "integer",
-              "description": "Operação do protocolo."
+              "description": "Protocol operation."
             },
             "t": {
               "type": "string",
-              "description": "Nome do evento (só dispatch)."
+              "description": "Event name (dispatch only)."
             },
             "d": {
               "type": "object",
@@ -1116,16 +1116,16 @@
             },
             "s": {
               "type": "integer",
-              "description": "Sequência (só dispatch)."
+              "description": "Sequence (dispatch only)."
             }
           },
-          "description": "Evento `voice.signal` (op 0)."
+          "description": "Event `voice.signal` (op 0)."
         }
       },
       "voicePeerJoined": {
         "name": "voice.peer.joined",
         "title": "voice.peer.joined",
-        "summary": "Alguém entrou na sala de voz depois do bot.",
+        "summary": "Someone joined the voice room after the bot.",
         "contentType": "application/json",
         "x-op": 0,
         "x-evento": "voice.peer.joined",
@@ -1137,11 +1137,11 @@
           "properties": {
             "op": {
               "type": "integer",
-              "description": "Operação do protocolo."
+              "description": "Protocol operation."
             },
             "t": {
               "type": "string",
-              "description": "Nome do evento (só dispatch)."
+              "description": "Event name (dispatch only)."
             },
             "d": {
               "type": "object",
@@ -1166,16 +1166,16 @@
             },
             "s": {
               "type": "integer",
-              "description": "Sequência (só dispatch)."
+              "description": "Sequence (dispatch only)."
             }
           },
-          "description": "Evento `voice.peer.joined` (op 0)."
+          "description": "Event `voice.peer.joined` (op 0)."
         }
       },
       "voicePeerLeft": {
         "name": "voice.peer.left",
         "title": "voice.peer.left",
-        "summary": "Alguém saiu da sala de voz.",
+        "summary": "Someone left the voice room.",
         "contentType": "application/json",
         "x-op": 0,
         "x-evento": "voice.peer.left",
@@ -1187,11 +1187,11 @@
           "properties": {
             "op": {
               "type": "integer",
-              "description": "Operação do protocolo."
+              "description": "Protocol operation."
             },
             "t": {
               "type": "string",
-              "description": "Nome do evento (só dispatch)."
+              "description": "Event name (dispatch only)."
             },
             "d": {
               "type": "object",
@@ -1203,16 +1203,16 @@
             },
             "s": {
               "type": "integer",
-              "description": "Sequência (só dispatch)."
+              "description": "Sequence (dispatch only)."
             }
           },
-          "description": "Evento `voice.peer.left` (op 0)."
+          "description": "Event `voice.peer.left` (op 0)."
         }
       },
       "interactionCreated": {
         "name": "interaction.created",
         "title": "interaction.created",
-        "summary": "Alguém clicou num botão do card do bot (traz quem clicou e a voz dele).",
+        "summary": "Someone clicked a button on the bot card (includes who clicked and their voice room).",
         "contentType": "application/json",
         "x-op": 0,
         "x-evento": "interaction.created",
@@ -1224,11 +1224,11 @@
           "properties": {
             "op": {
               "type": "integer",
-              "description": "Operação do protocolo."
+              "description": "Protocol operation."
             },
             "t": {
               "type": "string",
-              "description": "Nome do evento (só dispatch)."
+              "description": "Event name (dispatch only)."
             },
             "d": {
               "type": "object",
@@ -1297,10 +1297,10 @@
             },
             "s": {
               "type": "integer",
-              "description": "Sequência (só dispatch)."
+              "description": "Sequence (dispatch only)."
             }
           },
-          "description": "Evento `interaction.created` (op 0)."
+          "description": "Event `interaction.created` (op 0)."
         }
       }
     },
@@ -1320,7 +1320,7 @@
           },
           "sala": {
             "type": "string",
-            "description": "Canal onde foi publicada.",
+            "description": "Channel where it was published.",
             "example": "MURAL"
           },
           "autor": {
@@ -1359,7 +1359,7 @@
                 "type": "null"
               }
             ],
-            "description": "Sala de voz em que quem escreveu está agora (`null` = fora da voz). Vem no evento, não no histórico: é o retrato do momento da mensagem."
+            "description": "Voice room the author is in right now (`null` = not in voice). Comes in the event, not in history: it is a snapshot of the message moment."
           },
           "tipo": {
             "type": "string",
@@ -1447,7 +1447,7 @@
               },
               "Icone": {
                 "type": "string",
-                "description": "SVG inline do botão."
+                "description": "Button inline SVG."
               },
               "actionText": {
                 "type": "string",
@@ -1476,7 +1476,7 @@
                 "type": "string",
                 "maxLength": 5000,
                 "example": "exemplo de texto interativo [abrir] e mais [fechar]",
-                "description": "Texto do popup (até 5000 caracteres, quebras de linha preservadas); cada `[chave]` casa com uma entrada de `actions`."
+                "description": "Popup text (up to 5000 characters, line breaks preserved); each `[key]` matches an entry in `actions`."
               },
               "actions": {
                 "type": "object",
@@ -1484,16 +1484,16 @@
                 "additionalProperties": {
                   "$ref": "#/components/schemas/AcaoDeBotao"
                 },
-                "description": "Chave usada no texto → ação que o botão dela dispara."
+                "description": "Key used in the text → action that its button triggers."
               },
               "Icone": {
                 "type": "string",
-                "description": "Ícone que substitui o texto no card (o texto continua sendo o do popup)."
+                "description": "Icon that replaces the text on the card (the popup still shows the text)."
               },
               "label": {
                 "type": "string",
                 "example": "Pedir música",
-                "description": "Rótulo mostrado no card no lugar do texto; com `Icone`, os dois aparecem juntos."
+                "description": "Label shown on the card instead of the text; with `Icone`, both appear together."
               }
             }
           }
@@ -1513,14 +1513,14 @@
           "actionText": {
             "type": "string",
             "example": "Tocar",
-            "description": "Rótulo (title/aria-label)."
+            "description": "Label (title/aria-label)."
           },
           "Icone": {
             "type": "string",
-            "description": "SVG inline (`<svg …>`); o cliente sanitiza."
+            "description": "Inline SVG (`<svg …>`); the client sanitizes it."
           },
           "styles": {
-            "description": "CSS do botão: objeto ou string (`background:#111;color:#fff`).",
+            "description": "Button CSS: object or string (`background:#111;color:#fff`).",
             "oneOf": [
               {
                 "type": "object"
@@ -1561,7 +1561,7 @@
       },
       "SinalDeVoz": {
         "type": "object",
-        "description": "O `signal` do WebRTC, sem tradução (offer/answer/candidate).",
+        "description": "The WebRTC `signal`, unchanged (offer/answer/candidate).",
         "properties": {
           "type": {
             "type": "string",

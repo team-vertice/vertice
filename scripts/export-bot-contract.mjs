@@ -12,14 +12,14 @@ import { fileURLToPath } from "node:url";
 
 import { asyncapi, openapi } from "../server/bots/specification/index.js";
 
-const raiz = join(dirname(fileURLToPath(import.meta.url)), "..");
-const destino = join(raiz, "server/bots");
+const root = join(dirname(fileURLToPath(import.meta.url)), "..");
+const destination = join(root, "server/bots");
 
-for (const [arquivo, documento] of [
+for (const [file, document] of [
   ["openapi.json", openapi],
   ["asyncapi.json", asyncapi],
 ]) {
-  const caminho = join(destino, arquivo);
-  writeFileSync(caminho, `${JSON.stringify(documento, null, 2)}\n`);
-  console.log(`${arquivo}: ${Object.keys(documento).length} chaves na raiz`);
+  const path = join(destination, file);
+  writeFileSync(path, `${JSON.stringify(document, null, 2)}\n`);
+  console.log(`${file}: ${Object.keys(document).length} root keys`);
 }
