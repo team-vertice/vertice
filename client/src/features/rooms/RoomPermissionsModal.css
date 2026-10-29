@@ -430,7 +430,7 @@
     order: 3;
     margin-left: 0;
   }
-  /* Duas colunas de alvos: cabe mais gente sem uma tira estreita de rolagem. */
+  /* Two columns of targets: more people fit without a narrow scroll strip. */
   .sala-permissoes__rolagem {
     display: grid;
     grid-template-columns: 1fr 1fr;

@@ -1,5 +1,5 @@
-/* Bloco do login com Google.
-   Dono: features/auth/GoogleButton.tsx. O CSS global fica em styles/base.css. */
+/* Google login block.
+   Owner: features/auth/GoogleButton.tsx. Global CSS is in styles/base.css. */
 
 .google-login {
   margin-top: 14px;

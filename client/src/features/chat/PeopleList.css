@@ -125,7 +125,7 @@
   font-weight: 600;
   white-space: nowrap;
 }
-/* Como a gaveta do chat, ela empurra a sala em vez de cobri-la. */
+/* Like the chat drawer, it pushes the room instead of covering it. */
 @media (min-width: 760px) {
   body.pessoas-aberto .app-shell {
     padding-right: var(--chat-largura);

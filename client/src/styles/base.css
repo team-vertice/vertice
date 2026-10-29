@@ -248,7 +248,7 @@ button {
   font-variant-numeric: tabular-nums;
   text-align: center;
 }
-/* Sala com gente: a contagem acende. */
+/* Room with people: the count lights up. */
 .room-count.is-cheia {
   color: var(--lime);
   background: rgba(199, 242, 119, 0.12);

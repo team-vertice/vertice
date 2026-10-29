@@ -7,7 +7,7 @@ body.com-aviso-do-app {
   --aviso-do-app: 44px;
 }
 
-/* ---- aviso para baixar o app ---- */
+/* ---- notice to download the app ---- */
 .app-notice {
   position: fixed;
   z-index: 90;
