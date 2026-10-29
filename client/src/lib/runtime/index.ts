@@ -3,7 +3,7 @@
 // It's the only place that knows all the pieces. Features call actions from here
 // and read the stores; none of them talk to lib/ directly.
 import { ARMAZENAMENTO, PADROES } from "@/config";
-import { i18n } from "@/i18n";
+import { i18n, idiomaForcadoPelaUrl } from "@/i18n";
 import { normalizarIdioma } from "@/i18n/languages";
 import { traduzirMensagemDoServidor } from "@/lib/serverMessages";
 import { useAudio } from "@/stores/audio";
@@ -90,6 +90,8 @@ function renovarAgora(): void {
 function aplicarIdiomaDoPerfil(
   perfil: { idioma?: string | null } | null | undefined,
 ): void {
+  // `?lang=` is a debugging/testing override and wins over the account choice.
+  if (idiomaForcadoPelaUrl()) return;
   const language = normalizarIdioma(perfil?.idioma);
   if (!language) return;
   localStorage.setItem(ARMAZENAMENTO.idioma, language);
