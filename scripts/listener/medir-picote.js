@@ -1,7 +1,7 @@
-// Mede se o som da transmissão chega inteiro, janela a janela, ao longo de mais
-// de um minuto. Duas réguas: `concealedSamples` conta os buracos que o WebRTC
-// tapou (pacote que não chegou), e o detector de estalos (colado na frente
-// deste roteiro) pega o picote que já veio dentro do som de quem envia.
+// Measures whether the transmission sound arrives in one piece, window to window, over a
+// longer period of time. of one minute. Two rulers: `concealedSamples` counts the holes that
+// WebRTC covered (package that did not arrive), and the crack detector (glued to the front of
+// this script) takes the punch that already came within the sound of whoever sends it.
 (async () => {
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const esperar = async (c, n = 120) => { for (let i = 0; i < n; i++) { if (c()) return true; await wait(250); } return false; };
@@ -22,7 +22,7 @@
     const trilha = output.elemento.srcObject.getAudioTracks()[0];
     // Estalos no que a pessoa ouviria, medidos no grafo depois do volume.
     const detector = await instalarDetector(playback.context, output.ganho);
-    await detector.colher(); // descarta o que veio antes da medição
+    await detector.colher(); // discards what came before the measurement
 
     const ler = async () => {
       const relatorio = await peer.connection.getStats();

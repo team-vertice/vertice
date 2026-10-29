@@ -1,6 +1,6 @@
-// O bot tem o acesso do Dono nas salas — exceção de sala não o tranca. Quem
-// limita o que ele alcança é o **token**: a lista de canais do painel, que vale
-// na hora, inclusive para quem já está conectado (sai da voz, para de ouvir).
+// The bot has the Owner's access to the rooms — room exception does not lock it. Who limits
+// what it achieves is the **token**: the list of channels on the panel, which is worth
+// instantly, including for those who are already connected (quit the voice, stop listening).
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -94,7 +94,7 @@ before(async () => {
 
   await criarSala("RADIO", "Radio", "texto");
   await criarSala("EQUIPE", "Equipe", "voz");
-  // Sala com senha: o bot não digita senha, então entra direto.
+  // Room with password: the bot does not enter a password, so it enters directly.
   await criarSala("COFRE", "Cofre", "voz", { password: "segredo" });
 
   const criado = await criarBot("Radio Livre", {
@@ -103,14 +103,14 @@ before(async () => {
   });
   idDoBot = criado.bot.id;
 
-  // Tudo fechado para @all e **nenhuma** exceção para o bot.
+  // All closed to @all and **no** exceptions for the bot.
   for (const code of ["RADIO", "EQUIPE", "COFRE"]) {
     permissao(code, "@all", "acessar", "negar");
     permissao(code, "@all", "conversar", "negar");
   }
   await new Promise((r) => setTimeout(r, 400));
 
-  // Criar sala muda a sala do socket humano: volta para o canal de texto.
+  // Create room changes the human socket room: back to the text channel.
   enviar({ type: "sala:abrir", code: "RADIO" });
   await esperar(doHumano, (m) => m.type === "sala-aberta" && m.code === "RADIO");
 
@@ -193,7 +193,7 @@ describe("quem limita é o token (a lista do painel)", () => {
     });
     const outro = await conectarBot(criado);
 
-    // Não ouve RADIO (não está na lista dele).
+    // It doesn't hear RADIO (it's not on its list).
     enviar({ type: "chat:enviar", texto: "!ping", idLocal: "p3" });
     await new Promise((r) => setTimeout(r, 500));
     assert.equal(
@@ -202,7 +202,7 @@ describe("quem limita é o token (a lista do painel)", () => {
       "o canal fora da lista do bot não chega nele",
     );
 
-    // E o servidor recusa a entrada na voz fora da lista.
+    // And the server refuses entry to the voice outside the list.
     outro.socket.send(JSON.stringify({ op: 4, d: { tipo: "voz.entrar", code: "EQUIPE" } }));
     const error = await esperar(
       outro.caixa,

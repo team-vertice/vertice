@@ -1,7 +1,7 @@
-// Encaixe da interface no telefone, em pé e deitado.
+// Interface fit on the phone, standing and lying down.
 //
-// O app desktop tem janela mínima de 900x620, então estas medidas só existem
-// pelo caminho do navegador — que é o mesmo cliente, sem a ponte de captura.
+// The desktop app has a minimum window of 900x620, so these measurements only exist via the
+// browser path — which is the same client, without the capture bridge.
 import { spawn } from "node:child_process";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
@@ -22,7 +22,7 @@ const servidor = spawn(process.execPath, [join(projectRoot, "server", "server.js
 });
 await new Promise((r) => setTimeout(r, 1500));
 
-// Em pé e deitado: os dois têm regras próprias e quebram de formas diferentes.
+// Standing and lying down: both have their own rules and break them in different ways.
 const tamanhos = ["390x780", "780x390"];
 const medidas = {};
 for (const size of tamanhos) {
@@ -51,8 +51,8 @@ try {
 
 console.log("\n" + JSON.stringify(medidas, null, 2));
 
-// Estes são os controles que precisam estar ao alcance em qualquer tamanho:
-// sem eles a pessoa não fala, não se cala e não sai da sala.
+// These are the controls that need to be within reach at any size: Without them, the person
+// doesn't speak, doesn't shut up and doesn't leave the room.
 const essenciais = [
   "microfone",
   "surdez",

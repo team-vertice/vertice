@@ -1,19 +1,19 @@
-// Permissões por sala, no estilo do Discord: a sala nasce aberta, e cargos e
-// contas podem ganhar exceções. Módulo puro — não conhece banco, socket nem
-// HTTP, então é o que os testes de regra exercitam.
+// Permissions per room, Discord style: the room starts open, and roles and accounts may gain
+// exceptions. Pure module — does not know database, socket or HTTP, so that's what the rule
+// tests exercise.
 //
-// Precedência, da mais fraca para a mais forte:
+// Precedence, from weakest to strongest:
 //
-//   1. padrão da sala (aberta: pode)
-//   2. exceção de @all
+// 1. room standard (open: can)
+// 2. exception of @all
 //   3. cargos da pessoa — o "permitir" de um cargo vence o "negar" de outro
-//   4. exceção da própria conta, que vence o resto
+// 4. exception of the account itself, which is due for the rest
 //
-// Dono e Administrador passam por cima de tudo: exceção de sala não tranca
-// quem administra fora do próprio servidor.
+// Owner and Administrator ignore everything: exception of room not locking who manages it
+// outside the server itself.
 //
-// Convidado não tem conta nem cargos, então só a linha de @all o alcança — é
-// exatamente a regra "convidado entra só onde @all deixa".
+// Guest has no account or roles, so only the @all line reaches him — that's exactly the rule
+// "guests only enter where @all leaves".
 export const ALVO_TODOS = "@all";
 
 export const PERMISSOES_DE_SALA = [
@@ -31,18 +31,24 @@ export const PERMISSOES_DE_SALA = [
 
 export const CHAVES_DE_SALA = PERMISSOES_DE_SALA.map((item) => item.chave);
 
-/** Ausente = herda. Não existe terceiro valor: evita estado impossível. */
+/**
+ * Absent = inherits. There is no third value: it avoids an impossible state.
+ */
 export const VALORES_DE_PERMISSAO = ["permitir", "negar"];
 
 export const alvoDeCargo = (id) => `cargo:${id}`;
 export const alvoDeConta = (id) => `conta:${id}`;
 
-/** "permitir" | "negar" | null (herda); qualquer outra coisa é "herda". */
+/**
+ * "allow" | "deny" | null (inherit); anything else is "inherited".
+ */
 export function lerValor(bruto) {
   return VALORES_DE_PERMISSAO.includes(bruto) ? bruto : null;
 }
 
-/** Alvo aceitável: @all, cargo:<id> ou conta:<id>. */
+/**
+ * Acceptable target: @all, role:<id> or account:<id>.
+ */
 export function alvoValido(bruto) {
   const alvo = String(bruto ?? "");
   if (alvo === ALVO_TODOS) return true;
@@ -50,9 +56,9 @@ export function alvoValido(bruto) {
 }
 
 /**
- * Deixa só o que faz sentido: alvos conhecidos, chaves do catálogo e valores
- * permitir/negar. Exceção sem nenhuma chave some em vez de virar `{}` no banco
- * de memória da sala.
+ * Leave only what makes sense: known targets, catalog keys and values
+ * allow/deny. Exception without any key disappears instead of turning `{}` in the database
+ * room memory.
  */
 export function limparPermissoesDeSala(bruto) {
   if (!bruto || typeof bruto !== "object" || Array.isArray(bruto)) return {};
@@ -75,29 +81,29 @@ export function valorDoAlvo(permissions, alvo, key) {
 }
 
 /**
- * Resolve uma permissão de sala para um perfil. `perfil` é o mesmo objeto que
- * o servidor guarda em `socket.conta`; sem perfil, ninguém entra.
+ * Resolves a room permission for a profile. `perfil` is the same object as
+ * the server stores it at `socket.conta`; without a profile, no one enters.
  */
 export function podeNaSala(perfil, permissions, key) {
   if (!perfil || !CHAVES_DE_SALA.includes(key)) return false;
-  // Bot também não: quem decide o que ele alcança é o token dele (a lista de
-  // canais do painel), e não a exceção da sala. É a mesma liberdade do Dono —
-  // sem isso, toda sala com `@all: negar` precisaria de uma linha
-  // `conta:<idDoBot>` só para o bot funcionar.
+  // Neither does the bot: whoever decides what it achieves is its token (the list of panel
+  // channels), not the room exception. It’s the same freedom as the Owner — without this,
+  // every room with `@all: negar` would need a line `conta:<idDoBot>` just for the bot to
+  // work.
   if (perfil.bot) return true;
-  // Dono e Administrador não são trancados por exceção de sala.
+  // Owner and Administrator are not locked due to room exception.
   if (perfil.dono) return true;
   if ((perfil.permissoes ?? []).includes("administrador")) return true;
 
-  // Sala aberta por padrão: só uma exceção explícita fecha.
+  // Room open by default: only an explicit exception closes it.
   let permitido = true;
 
   const deTodos = valorDoAlvo(permissions, ALVO_TODOS, key);
   if (deTodos) permitido = deTodos === "permitir";
 
-  // Entre cargos, "permitir" vence "negar": dois cargos, um libera e outro
-  // fecha, e a pessoa continua podendo — é o que deixa a sala liberada para
-  // um cargo mesmo com @all fechado.
+  // Among roles, "allow" beats "deny": two roles, one releases and the other closes, and the
+  // person continues to be able to — this is what leaves the room free for a role even with
+  // @all closed.
   let algumPermitiu = false;
   let algumNegou = false;
   for (const role of perfil.cargos ?? []) {
@@ -108,7 +114,7 @@ export function podeNaSala(perfil, permissions, key) {
   if (algumPermitiu) permitido = true;
   else if (algumNegou) permitido = false;
 
-  // A exceção da própria conta é a última palavra.
+  // The exception of the account itself is the last word.
   if (perfil.id) {
     const daConta = valorDoAlvo(permissions, alvoDeConta(perfil.id), key);
     if (daConta) permitido = daConta === "permitir";
@@ -117,7 +123,9 @@ export function podeNaSala(perfil, permissions, key) {
   return permitido;
 }
 
-/** O que a interface precisa para desenhar a sala: cada chave já resolvida. */
+/**
+ * What the interface needs to design the room: each key already resolved.
+ */
 export function permissoesResolvidas(perfil, permissions) {
   return Object.fromEntries(
     CHAVES_DE_SALA.map((key) => [key, podeNaSala(perfil, permissions, key)]),

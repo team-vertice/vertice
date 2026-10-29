@@ -1,13 +1,14 @@
-// Chat por sala. Ponto único de entrada: o servidor monta com `criarChat` e
-// fala com ele só por estes ganchos — mensagens `chat:*`, rotas `/chat/` e o
-// aviso de sala removida. Do servidor, o chat conhece só a porta `salas`:
+// Chat by room. Single point of entry: the server mounts it with `criarChat` and talks to it only
+// through these hooks — messages `chat:*`, routes `/chat/` and the room removed notice. From
+// the server, chat only knows port `salas`:
 //
-//   salaDe(socket)          → código da sala em que o socket está, ou null
-//   membros(codigo)         → sockets dessa sala
-//   enviar(socket, msg)     → manda uma mensagem a um socket
-//   socketPorToken(token)   → o socket dono do token de sessão, ou null
-//   salasExistentes()       → códigos das salas que existem agora
-//   salaProtegida(codigo)   → a sala tem senha? (salas com senha não se espia)
+// salaDe(socket) → code of the room the socket is in, or null
+//   membros(codigo)         → sockets in that room
+//   enviar(socket, msg)     → sends a message to a socket
+// socketPorToken(token) → the socket that owns the session token, or null
+// salasExistentes() → codes of rooms that exist now
+// salaProtegida(code) → does the room have a password? (rooms with a password cannot be spied
+// on)
 import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
 import { ArquivoGrandeDemais, criarArmazenamentoEmDisco } from "./armazenamento.js";
@@ -23,15 +24,15 @@ const UMA_HORA = 60 * 60 * 1000;
 
 /**
  * @param {object} opcoes
- * @param {object} opcoes.salas         a porta descrita acima
- * @param {string} opcoes.dados         pasta do SQLite e dos arquivos
- * @param {string} [opcoes.databaseUrl] Postgres; sem ela, SQLite
- * @param {string} [opcoes.arquivoDoBanco] caminho do SQLite (":memory:" nos testes)
- * @param {number|null} [opcoes.dias]   validade dos itens não fixados; null = permanente
- * @param {number} [opcoes.maxMb]       limite por arquivo
- * @param {object} [opcoes.s3]          { endpoint, bucket, usuario, senha }: arquivos
- *                                      num MinIO/S3 em vez da pasta `dados`
- * @param {Function|null} [opcoes.buscarPrevia] prévia de links (previa.js); null desliga
+ * @param {object} opcoes.salas         the port described above
+ * @param {string} opcoes.dados         SQLite and files folder
+ * @param {string} [opcoes.databaseUrl] Postgres; without it, SQLite
+ * @param {string} [opcoes.arquivoDoBanco] SQLite path (":memory:" in tests)
+ * @param {number|null} [opcoes.dias]   validity of unpinned items; null = permanent
+ * @param {number} [opcoes.maxMb]       limit per file
+ * @param {object} [opcoes.s3]          { endpoint, bucket, usuario, senha }: files
+ *                                      on a MinIO/S3 instead of the `dados` folder
+ * @param {Function|null} [opcoes.buscarPrevia] link preview (previa.js); null disables
  */
 export async function criarChat({
   salas,
@@ -107,7 +108,9 @@ export async function criarChat({
       }
     },
 
-    /** Trata um pedido HTTP; devolve false se ele não é do chat. */
+    /**
+     * Handles a request HTTP; returns false if he is not from the chat.
+     */
     async aoHttp(pedido, resposta) {
       try {
         return await rotas(pedido, resposta);
@@ -119,13 +122,15 @@ export async function criarChat({
       }
     },
 
-    /** Abre a leitura de uma sala de texto (a senha já foi conferida). */
+    /**
+     * Opens the reading of a text room (the password has already been checked).
+     */
     abrirLeitura: (socket, codigo) =>
       servico.espiar(socket, codigo, { senhaConferida: true }),
 
-    // ---- ganchos dos bots (server/bots/): ler vários canais, escrever num
-    // canal escolhido e receber o histórico sem entrar na sala. O bot passa um
-    // socket virtual com `name` e `conta` sintética; nada aqui sabe disso.
+    // ---- bots hooks (server/bots/): read multiple channels, write to one
+    // chosen channel and receive the history without entering the room. The bot passes a
+    // virtual socket with synthetic `name` and `conta`; Nothing here knows that.
     observar: (socket, codigos) => servico.observar(socket, codigos),
     pararDeObservar: (socket) => servico.pararDeObservar(socket),
     enviarTextoEm: (socket, codigo, text) =>
@@ -135,10 +140,10 @@ export async function criarChat({
     apagarEm: (socket, codigo, id) => servico.apagarEm(socket, codigo, id),
 
     /**
-     * Áudio (ou qualquer arquivo) publicado num canal por código — é assim que
-     * o bot manda uma mensagem de voz. O corpo chega cru (`fluxo`), como no
-     * upload do chat: nada de multipart e nada de segurar o arquivo na memória.
-     * Devolve `{ mensagem }` ou `{ erro, status }`.
+     * Audio (or any file) published to a channel by code — this is how
+     * the bot sends a voice message. The body arrives raw (`fluxo`), as in
+     * chat upload: no multipart and no holding the file in memory.
+     * Returns `{ mensagem }` or `{ erro, status }`.
      */
     async enviarArquivoEm(socket, codigo, { fluxo, nome, mime, tipo = "arquivo" }) {
       const room = String(codigo ?? "").toUpperCase().slice(0, 8);
@@ -162,7 +167,7 @@ export async function criarChat({
         tamanho: gravado.tamanho,
         tipo: tipo === "voz" ? "voz" : "arquivo",
       });
-      // Permissão tirada no meio do envio: o arquivo não fica órfão nem vaza.
+      // Permission taken mid-upload: the file is not orphaned or leaked.
       if (!message) {
         await armazenamento.apagar(gravado.id);
         return { erro: "O bot não pode enviar arquivos nesta sala.", status: 403 };
@@ -171,12 +176,14 @@ export async function criarChat({
     },
 
     /**
-     * O socket entrou numa sala: a leitura de fora termina. Sem isso, a sala
-     * aberta antes continuaria sendo o alvo de escrita depois da troca.
+     * The socket has entered a room: reading from outside ends. Without this, the room
+     * opened before would continue to be the write target after the switch.
      */
     aoEntrar: (socket) => servico.pararDeEspiar(socket),
 
-    /** O socket fechou: some da lista de quem lê de fora. */
+    /**
+     * The socket closed: it disappears from the list of those who read it from outside.
+     */
     aoDesconectar: (socket) => servico.aoDesconectar(socket),
 
     aoSalaRemovida: (codigo) => servico.aoSalaRemovida(codigo).catch(failed),

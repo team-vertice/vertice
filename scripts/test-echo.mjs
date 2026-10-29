@@ -1,4 +1,4 @@
-// Prova que o áudio compartilhado não devolve o som da própria chamada.
+// It proves that shared audio does not return the sound of the call itself.
 import { spawn } from "node:child_process";
 import { existsSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -57,7 +57,7 @@ const app = spawn(
   [
     join(projectRoot, "scripts", "launch.mjs"),
     "--no-dev",
-    // userData próprio: sem isto o teste herdaria o servidor configurado na máquina.
+    // Own userData: without this, the test would inherit the server configured on the machine.
     `--user-data-dir=${join(tmpdir(), "vertice-teste-echo")}`,
   ],
   {
@@ -95,13 +95,13 @@ app.on("exit", () => {
   const result = line ? JSON.parse(line.split("RESULTADO ")[1]) : null;
   console.log("\n" + JSON.stringify(result, null, 2));
   const modoExclusivo = result?.modoExclusivo;
-  // Silêncio absoluto vira null no JSON (-Infinity): trate como -Infinity.
+  // Absolute silence becomes null at JSON (-Infinity): treat it as -Infinity.
   const dB = (value) => (value === null || value === undefined ? -Infinity : value);
   const tocando = result?.comOAppTocando || {};
   const silencio = result?.comOAppEmSilencio || {};
-  // Quem assiste não pode sentir a conversa mexendo no volume do que está
-  // sendo transmitido: a proteção existe para tirar o eco, não para abaixar a
-  // música toda vez que alguém abre a boca.
+  // Viewers cannot feel the conversation changing the volume of what they hear.
+  // being transmitted: the protection exists to remove the echo, not to lower the music every
+  // time someone opens their mouth.
   const oscilacao = [
     "o som compartilhado não abaixa quando alguém fala",
     dB(silencio.outro) - dB(tocando.outro) < 3,
@@ -109,7 +109,7 @@ app.on("exit", () => {
 
   const checagens = modoExclusivo
     ? [
-        // Linux com pw-link: a captura nem enxerga o áudio do próprio app.
+        // Linux with pw-link: the capture does not even see the audio from the app itself.
         ["o som do outro app é compartilhado", dB(tocando.outro) > -70],
         ["o som do próprio app fica de fora",
           dB(tocando.outro) - dB(tocando.proprio) > 20],

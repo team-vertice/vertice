@@ -1,6 +1,6 @@
-// Senhas de conta. scrypt assíncrono de propósito: o custo de propósito é alto,
-// e a versão síncrona (usada nas senhas de sala) seguraria o event loop inteiro
-// no login. O sal é novo a cada senha; o hash nunca sai do banco.
+// Account passwords. asynchronous scrypt on purpose: purpose cost is high, and the synchronous
+// version (used in room passwords) would hold the entire event loop at login. The salt is new
+// for each password; the hash never leaves the database.
 import {
   randomBytes,
   scrypt as scryptCallback,
@@ -33,8 +33,8 @@ export async function conferirHash(password, salHex, hashHex) {
 }
 
 /**
- * Gasta o mesmo tempo de uma verificação quando a conta não existe, para o
- * tempo de resposta não denunciar quais nomes estão cadastrados.
+ * It takes the same time as a verification when the account does not exist, for the
+ * response time does not report which names are subscribed.
  */
 export async function gastarTempoDeVerificacao() {
   await scrypt("vertice", Buffer.alloc(TAMANHO_DO_SAL), TAMANHO_DA_CHAVE);

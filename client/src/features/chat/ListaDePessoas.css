@@ -1,5 +1,7 @@
-/* Quem enxerga um canal: a mesma lista na aba do chat e no painel da sala de
-   texto. Dono: features/chat/ListaDePessoas.tsx. */
+/*
+ * Who can see a channel: the same list in the chat tab and in the text room panel. Owner:
+ * features/chat/ListaDePessoas.tsx.
+ */
 
 .people {
   display: flex;
@@ -46,7 +48,7 @@
 .people-row:hover {
   background: rgba(199, 242, 119, 0.05);
 }
-/* Offline fica apagado, mas continua legível: a lista é também um diretório. */
+/* Offline is dimmed but still readable: the list is also a directory. */
 .people-row[data-online="false"] .people-avatar,
 .people-row[data-online="false"] .people-name {
   opacity: 0.55;
@@ -107,8 +109,10 @@
 }
 
 /* ---- gaveta de quem enxerga --------------------------------------------- */
-/* É a mesma `.chat-drawer` do balão de chat: largura, borda, sombra, encaixe e
-   animação vêm de GavetaDoChat.css. Aqui só entra o título no lugar das abas. */
+/*
+ * It is the same `.chat-drawer` as the chat bubble: width, border, shadow, fit and animation
+ * come from GavetaDoChat.css. Here, only the title replaces the tabs.
+ */
 .people-drawer .chat-tabs {
   padding: 3px;
 }
@@ -129,7 +133,7 @@
 }
 
 
-/* Selo de bot na lista: é a mesma ideia do selo do chat, em escala menor. */
+/* Bot badge in the list: it's the same idea as the chat badge, on a smaller scale. */
 .people-bot {
   flex: none;
   padding: 1px 5px;

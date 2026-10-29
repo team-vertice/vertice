@@ -1,15 +1,15 @@
-// JWT do Vértice. HS256 com o segredo do servidor; chaves separadas por HKDF
-// para acesso e para o desafio do Google, de modo que um token de um contexto
-// nunca sirva no outro. O `sid` liga o token à sessão no banco; `tv` (token
-// version) invalida tudo de uma vez quando a senha muda.
+// Vértice JWT. HS256 with the server secret; keys separated by HKDF for access and
+// for the Google challenge, so a token from one context never works in the other.
+// The `sid` links the token to the database session; `tv` (token version)
+// invalidates everything at once when the password changes.
 import { hkdfSync, randomUUID } from "node:crypto";
 import { SignJWT, jwtVerify } from "jose";
 
 const EMISSOR = "vertice";
 const AUD_ACESSO = "vertice:acesso";
 const AUD_DESAFIO = "vertice:desafio";
-// Sessão de bot: audiência própria, para um token de bot nunca servir como
-// token de pessoa (e vice-versa).
+// Bot session: its own audience, so a bot token never works as a person token (and
+// vice versa).
 const AUD_BOT = "vertice:bot";
 const TAMANHO_MINIMO_DO_SEGREDO = 32;
 
@@ -112,7 +112,10 @@ export function criarJwt({ segredo, agora = Date.now, emissor = EMISSOR }) {
       return payload;
     },
 
-    /** Sessão de bot: `sub` é o id do bot e `tv` invalida tudo ao girar o token. */
+    /**
+     * Bot session: `sub` is the bot id and `tv` invalidates everything when rotating the
+     * token.
+     */
     assinarBot({ botId, tv = 0, ttlMs }) {
       return assinar({
         audiencia: AUD_BOT,

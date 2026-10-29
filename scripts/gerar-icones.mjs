@@ -1,8 +1,8 @@
-// Gera os ícones do app a partir do desenho em desktop/icone.js:
-// - build/icons/NxN.png, um por tamanho, para o .deb e o AppImage — cada um
-//   desenhado no próprio tamanho, nítido na barra de tarefas (16, 24, 32 px);
-// - build/icon.png (512×512), para o instalador do Windows.
-// Rodar de novo só se o símbolo mudar: `pnpm icones`.
+// Generates app icons from the drawing on desktop/icone.js:
+// - build/icons/NxN.png, one per size, for the.deb and the AppImage — each
+// drawn to its own size, clear in the taskbar (16, 24, 32 px);
+// - build/icon.png (512×512), for the Windows installer.
+// Run again only if the symbol changes: `pnpm icones`.
 import { app, nativeImage } from "electron";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";

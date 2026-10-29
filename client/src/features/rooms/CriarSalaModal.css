@@ -1,5 +1,7 @@
-/* Modal de criação de sala.
-   Dono: features/rooms/CriarSalaModal.tsx. O CSS global fica em styles/base.css. */
+/*
+ * Room creation mode. Owner: features/rooms/CriarSalaModal.tsx. The global CSS is
+ * styles/base.css.
+ */
 
 .criar-sala__rotulo {
   display: block;

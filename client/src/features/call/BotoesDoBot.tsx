@@ -122,7 +122,7 @@ export function BotoesDoBot({ botId, nome, botoes }: Props) {
                 parte.tipo === "texto" ? (
                   <span key={posicao}>{parte.valor}</span>
                 ) : (
-                  // On the card, the brand is just a clue as to what the popup has.
+                  // On the card, the badge is just a clue as to what the popup contains.
                   <span key={posicao} className="participant-botao-chave">
                     {parte.acao.actionText ?? parte.chave}
                   </span>

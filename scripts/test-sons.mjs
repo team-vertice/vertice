@@ -1,5 +1,5 @@
-// Avisos sonoros: cada evento precisa decodificar, sair pela mesma saída da
-// conversa e calar quando o usuário pede silêncio.
+// Audible warnings: each event needs to be decoded, output through the same output
+// conversation and silence when the user asks for silence.
 import { spawn } from "node:child_process";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -49,8 +49,8 @@ app.on("exit", () => {
   const avisos = r?.avisos || {};
   const events = ["entrou", "saiu", "microfone", "surdez", "tela"];
   const checagens = [
-    // Nomes alternativos são tentados de propósito; o que importa é que os
-    // arquivos existentes decodifiquem — um por evento.
+    // Alternative names are tried on purpose; what matters is that the existing files decode —
+    // one per event.
     ["os arquivos presentes decodificam",
       (r?.decodificados || []).filter((d) => !d.includes("falhou")).length >= 5],
     ...events.map((e) => [`aviso de "${e}" sai pela saída do app`, avisos[e] > 0.05]),

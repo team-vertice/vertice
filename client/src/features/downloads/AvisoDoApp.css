@@ -1,5 +1,7 @@
-/* Faixa de aviso para baixar o app.
-   Dono: features/downloads/AvisoDoApp.tsx. O CSS global fica em styles/base.css. */
+/*
+ * Warning banner to download the app. Owner: features/downloads/AvisoDoApp.tsx. The global
+ * CSS is styles/base.css.
+ */
 
 body.com-aviso-do-app {
   --aviso-do-app: 44px;

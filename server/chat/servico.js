@@ -1,17 +1,17 @@
-// Regras do chat: quem pode ler e escrever, o que fica, o que vence, quem fica
-// sabendo. Não conhece WebSocket, HTTP nem qual banco está por baixo — só as
-// interfaces que recebe.
+// Chat rules: who can read and write, what stays, what expires, and who is
+// notified. It knows nothing about WebSocket, HTTP, or the database underneath —
+// only the interfaces it receives.
 import { randomUUID } from "node:crypto";
 
 const TAMANHO_DA_PAGINA = 100;
 const MAXIMO_DE_CARACTERES = 4000;
-// Validade das URLs de download. O histórico é reenviado a cada entrada na
-// sala, com assinaturas novas; isto só precisa cobrir uma sessão longa.
+// Download URL lifetime. History is resent with fresh signatures every time
+// someone joins the room, so this only needs to cover a long session.
 const VALIDADE_DA_URL = 7 * 24 * 60 * 60 * 1000;
-// Rajada aceitável por pessoa: 10 mensagens a cada 10 s.
+// Acceptable burst per person: 10 messages every 10 s.
 const RAJADA = { capacidade: 10, recargaMs: 1000 };
 
-// Links fora de ```código```; YouTube tem player próprio no cliente.
+// Links outside ```code```; YouTube has its own player on the client.
 const LINK = /\bhttps?:\/\/[^\s<>"']+/i;
 const DO_YOUTUBE = /^https?:\/\/(?:[\w-]+\.)?(?:youtube\.com|youtu\.be)\//i;
 function linkParaPrevia(text) {
@@ -31,7 +31,7 @@ function lerPrevia(bruta) {
 /**
  * @param {object} deps
  * @param {((url: string) => Promise<object|null>) | null} [deps.buscarPrevia]
- *   quem busca a prévia de um link (previa.js); null desliga as prévias
+ *   who fetches a link preview (previa.js); null disables previews
  */
 export function criarServicoDeChat({
   repositorio,
@@ -42,15 +42,15 @@ export function criarServicoDeChat({
   buscarPrevia = null,
   podeModerar = () => false,
   podeFixar = () => true,
-  // Permissões por sala: quem pode ler/entrar e quem pode escrever. No modo
-  // local as duas são sempre verdadeiras; no publicado quem responde é o
-  // servidor, que conhece as exceções de @all, cargos e contas.
+  // Per-room permissions: who can read/enter and who can write. In local mode
+  // both are always true; in published mode the server answers, since it knows
+  // the @all exceptions, roles, and accounts.
   podeAcessar = () => true,
   podeConversar = () => true,
   /*
-   * Quem foi mencionado numa mensagem de texto. O chat não conhece contas nem
-   * presença: ele só entrega `{ id, sala, texto, autor, autorConta }` para quem
-   * sabe resolver isso (o servidor). `null` desliga os avisos de menção.
+   * Who was mentioned in a text message. Chat knows neither accounts nor
+   * presence: it only hands `{ id, sala, texto, autor, autorConta }` to whoever
+   * can resolve that (the server). `null` disables mention notices.
    */
   mencionar = null,
   agora = Date.now,
@@ -58,7 +58,8 @@ export function criarServicoDeChat({
   const baldes = new WeakMap();
 
   const paraCliente = (linha) => {
-    // Bot não é conta: a marca vai no item, e o cliente usa isso para o selo.
+    // A bot is not an account: the flag is stored on the item, and the client
+    // uses it for the badge.
     const autorBot = Boolean(linha.autor_bot);
     if (linha.excluida_em)
       return {
@@ -96,16 +97,19 @@ export function criarServicoDeChat({
     return `/chat/arquivos/${arquivoId}?exp=${exp}&sig=${sig}`;
   }
 
-  // Quem lê o chat de uma sala sem estar nela (só leitura, salas sem senha).
+  // Who can read a room's chat without being in it (read-only, passwordless rooms).
   const espectadores = new Map();
   const espiando = new WeakMap();
-  // Quem recebe o chat de canais por inscrição — é assim que o bot ouve as
-  // salas que o painel liberou. Diferente de `espiando`, são várias salas por
-  // socket e nenhuma delas vira alvo de escrita.
+  // Who receives channel chat by subscription — this is how a bot hears rooms
+  // the panel has allowed. Unlike `espiando`, several rooms per socket are
+  // involved, and none of them becomes a write target.
   const observadores = new Map();
   const observando = new WeakMap();
 
-  /** Quem recebe o que acontece numa sala: os de dentro, os que só leem e os inscritos. */
+  /**
+   * Who receives what happens in a room: members, read-only spectators, and
+   * subscribers.
+   */
   const destinatarios = (codigo) =>
     new Set([
       ...salas.membros(codigo),
@@ -118,11 +122,11 @@ export function criarServicoDeChat({
   };
 
   /**
-   * A sala em que a pessoa está escrevendo: **a que ela abriu** (a sala de
-   * texto no centro ou o chat de outra sala na gaveta), porque é o que está na
-   * tela, e sem isso a sala em que ela está. Antes era o contrário — quem estava
-   * numa chamada e abria o chat de outra sala escrevia na própria, e a mensagem
-   * aparecia no lugar errado.
+   * The room the person is writing in: **the one they opened** (the text room in
+   * the center, or another room's chat in the drawer), because that is what is on
+   * screen; without that, the room they are in. It used to be the opposite —
+   * someone in a call who opened another room's chat wrote in their own, and the
+   * message appeared in the wrong place.
    */
   const salaDoChat = (socket) =>
     espiando.get(socket) ?? salas.salaDe(socket) ?? null;
@@ -162,9 +166,9 @@ export function criarServicoDeChat({
       id: randomUUID(),
       sala: salaDoEnvio,
       autor: socket.name,
-      // A conta dona da mensagem não muda quando o nick muda.
+      // The account that owns the message does not change when the nickname changes.
       autor_conta: socket.conta?.id ?? socket.user?.id ?? null,
-      // Bot não tem conta: a marca fica gravada para o selo no cliente.
+      // Bot has no account: the flag is recorded for the badge on the client.
       autor_bot: socket.conta?.bot ? 1 : 0,
       criada_em: agora(),
       fixada_em: null,
@@ -181,15 +185,15 @@ export function criarServicoDeChat({
     for (const quem of destinatarios(linha.sala))
       salas.enviar(quem, {
         type: "chat:mensagem",
-        // A sala vai no envelope: quem ouve por inscrição (o bot) recebe de
-        // vários canais e precisa saber de qual é cada mensagem.
+        // The room goes in the envelope: a subscriber (the bot) receives several
+        // channels and needs to know which room each message belongs to.
         sala: linha.sala,
         mensagem: message,
-        // Só quem mandou reconhece o id local, para trocar o "enviando".
+        // Only the sender recognizes the local ID, to replace the "sending" state.
         ...(quem === socket && idLocal ? { idLocal } : {}),
       });
-    // Menção avisa fora da sala também (outra chamada, ou nenhuma), então não
-    // passa pela lista de destinatários: quem resolve isso é o servidor.
+    // Mentions also notify outside the room (another call, or none), so they do
+    // not go through the recipient list: the server resolves them.
     if (mencionar && linha.tipo === "texto" && linha.texto)
       void mencionar({
         id: linha.id,
@@ -203,7 +207,7 @@ export function criarServicoDeChat({
     return message;
   }
 
-  /** Regras de um texto publicado numa sala — as mesmas para a tela e para o bot. */
+  /** Rules for a text posted in a room — the same for the screen and the bot. */
   async function enviarTextoNaSala(socket, room, text, idLocal) {
     if (!room) return recusar(socket, "Entre numa sala para escrever.");
     if (!podeConversar(socket, room))
@@ -214,8 +218,8 @@ export function criarServicoDeChat({
     if (!dentroDaRajada(socket))
       return recusar(socket, "Calma: muitas mensagens seguidas.");
     const message = await publicar(socket, { tipo: "texto", texto: clean }, idLocal, room);
-    // A prévia vem depois, sem segurar a mensagem: buscar uma página leva
-    // tempo, e a conversa não espera.
+    // The preview comes later, without holding back the message: searching for a page takes
+    // time, and the conversation doesn't wait.
     const link = buscarPrevia && linkParaPrevia(clean);
     if (link) void anexarPrevia(room, message.id, link);
     return message;
@@ -240,9 +244,9 @@ export function criarServicoDeChat({
 
   return {
     /**
-     * `salaPedida` só vale para quem está espiando essa sala; sem ela, é o
-     * chat da sala em que a pessoa está — e quem acabou de entrar deixa de
-     * ser espectador.
+     * `salaPedida` only applies to someone spying on that room; without it, this
+     * is the chat of the room the person is in — and someone who just joined is
+     * no longer a spectator.
      */
     async historico(socket, antesDe, salaPedida) {
       let room = salas.salaDe(socket);
@@ -256,7 +260,7 @@ export function criarServicoDeChat({
         antesDe: Number(antesDe) || null,
         limite: TAMANHO_DA_PAGINA,
       });
-      // Só a primeira página leva os fixados; as seguintes são só rolagem.
+      // Only the first page includes pinned items; later pages are just scrolling.
       const fixados = antesDe ? [] : await repositorio.fixados(room);
       salas.enviar(socket, {
         type: "chat:historico",
@@ -269,9 +273,9 @@ export function criarServicoDeChat({
     },
 
     /**
-     * Começa a ler o chat de uma sala sem entrar. Só salas sem senha; só leitura.
-     * `senhaConferida` é usado pela sala de texto, cuja senha já foi validada pelo
-     * servidor antes de abrir o canal.
+     * Starts reading a room's chat without joining. Passwordless rooms only;
+     * read-only. `senhaConferida` is used by the text room, whose password the
+     * server has already validated before opening the channel.
      */
     async espiar(socket, codigo, { senhaConferida = false } = {}) {
       const room = String(codigo ?? "").toUpperCase().slice(0, 8);
@@ -290,7 +294,9 @@ export function criarServicoDeChat({
     pararDeEspiar,
     salaDoChat,
 
-    /** Socket fechado: sai da lista de quem recebe (leitura e inscrição). */
+    /**
+     * Socket closed: removes it from the recipient list (reading and subscription).
+     */
     aoDesconectar(socket) {
       pararDeEspiar(socket);
       pararDeObservar(socket);
@@ -306,9 +312,9 @@ export function criarServicoDeChat({
     },
 
     /**
-     * Escreve num canal escolhido, sem passar por "sala aberta na tela". É o
-     * caminho do bot (`POST /api/bots/channels/:code/messages` e a ação
-     * `mensagem` do gateway): o escopo de canal é conferido por quem chama.
+     * Writes to a chosen channel without going through the "room open on screen"
+     * path. This is the bot path (`POST /api/bots/channels/:code/messages` and
+     * the gateway's `mensagem` action): the caller checks the channel scope.
      */
     async enviarTextoEm(socket, codigo, text) {
       const room = String(codigo ?? "").toUpperCase().slice(0, 8);
@@ -318,8 +324,9 @@ export function criarServicoDeChat({
     },
 
     /**
-     * Inscrição de leitura em vários canais — o bot ouve os canais que o painel
-     * liberou sem entrar em nenhum. Devolve os que existem e são acessíveis.
+     * Read subscription across several channels — the bot listens to channels the
+     * panel has allowed without joining any. Returns those that exist and are
+     * accessible.
      */
     observar(socket, codigos) {
       pararDeObservar(socket);
@@ -338,7 +345,9 @@ export function criarServicoDeChat({
 
     pararDeObservar,
 
-    /** Histórico de um canal por código (o bot pede sem entrar na sala). */
+    /**
+     * History of a channel by code (the bot requests it without entering the room).
+     */
     async historicoDe(socket, codigo, { antesDe = null } = {}) {
       const room = String(codigo ?? "").toUpperCase().slice(0, 8);
       if (!room || !salas.salasExistentes().includes(room))
@@ -356,17 +365,17 @@ export function criarServicoDeChat({
     },
 
     /**
-     * Um arquivo já gravado vira item da sala de quem enviou. Devolve null
-     * quando a sala não aceita mais mensagens dessa pessoa (permissão mudou
-     * no meio do upload): quem chama responde 403 e apaga o arquivo.
+     * An already stored file becomes an item in the sender's room. Returns null
+     * when the room no longer accepts messages from that person (permission
+     * changed during the upload): the caller responds 403 and deletes the file.
      */
     publicarArquivo(socket, campos) {
       return this.publicarArquivoEm(socket, salaDoChat(socket), campos);
     },
 
     /**
-     * Arquivo (ou áudio de voz) num canal por código — o caminho do bot, que não
-     * tem "sala aberta na tela". A permissão é a mesma da tela.
+     * File (or voice audio) in a channel by code — the bot path, which has no
+     * "room open on screen". The permission is the same as on screen.
      */
     publicarArquivoEm(socket, room, { arquivoId, nome, mime, tamanho, tipo, idLocal = null }) {
       if (!room || !podeConversar(socket, room)) return null;
@@ -384,10 +393,15 @@ export function criarServicoDeChat({
       );
     },
 
-    /** A mesma pergunta de `podeConversar`, por código (usada antes do upload). */
+    /**
+     * The same question as `podeConversar`, by code (used before upload).
+     */
     podeConversarEm: (socket, room) => Boolean(room) && podeConversar(socket, room),
 
-    /** O HTTP usa isto antes de aceitar o corpo: não vale subir o que será recusado. */
+    /**
+     * HTTP calls this before accepting the body: there is no point uploading
+     * something that will be refused.
+     */
     podeConversar: (socket) => {
       const room = salaDoChat(socket);
       return Boolean(room) && podeConversar(socket, room);
@@ -398,14 +412,15 @@ export function criarServicoDeChat({
     },
 
     /**
-     * Apaga um item de um canal por código — o caminho do bot, que não tem
-     * "sala aberta na tela". A regra de dono é a mesma: conta manda, nome é o
-     * desempate de quem não tem conta (visitante) e das mensagens antigas.
+     * Deletes an item from a channel by code — the bot path, which has no
+     * "room open on screen". The owner rule is the same: the account decides,
+     * and the name breaks ties for accounts that do not exist (guests) and old
+     * messages.
      */
     async apagarEm(socket, codigo, id) {
       const room = String(codigo ?? "").toUpperCase().slice(0, 8) || null;
       const linha = room && (await repositorio.obter(String(id ?? "")));
-      // Item de outra sala ou já apagado: não confirma que existe.
+      // Item from another room or already deleted: does not confirm that it exists.
       if (!linha || linha.sala !== room || linha.excluida_em)
         return recusar(socket, "Mensagem não encontrada.");
       const minhaConta = socket.conta?.id ?? socket.user?.id ?? null;
@@ -415,8 +430,8 @@ export function criarServicoDeChat({
       if (!minha && !podeModerar(socket))
         return recusar(socket, "Só quem enviou pode excluir esta mensagem.");
       const excluidaEm = agora();
-      // Primeiro tira a referência do banco: se o armazenamento falhar, a
-      // faxina de órfãos apaga o arquivo depois; nunca fica arquivo acessível.
+      // First remove the database reference: if storage fails, orphan cleanup
+      // deletes the file later; the file is never left accessible.
       await repositorio.excluir(linha.id, excluidaEm);
       if (linha.arquivo_id) await armazenamento.apagar(linha.arquivo_id);
       paraSala(room, {
@@ -430,7 +445,8 @@ export function criarServicoDeChat({
     async fixar(socket, id, pin) {
       const room = salaDoChat(socket);
       const linha = room && (await repositorio.obter(String(id ?? "")));
-      // Item de outra sala é como item inexistente: nem confirma que existe.
+      // An item from another room is treated as nonexistent: it does not even
+      // confirm that it exists.
       if (!linha || linha.sala !== room) return recusar(socket, "Mensagem não encontrada.");
       if (!podeFixar(socket))
         return recusar(socket, "Só quem modera pode fixar mensagens.");
@@ -444,7 +460,9 @@ export function criarServicoDeChat({
       });
     },
 
-    /** Quem pode baixar um arquivo: só quem tem a URL assinada. */
+    /**
+     * Who can download a file: only whoever has the signed URL.
+     */
     async arquivoParaBaixar(arquivoId) {
       return repositorio.obterPorArquivo(arquivoId);
     },
@@ -458,7 +476,9 @@ export function criarServicoDeChat({
       await apagarArquivosDe(await repositorio.apagarDaSala(codigo));
     },
 
-    /** Itens vencidos e não fixados somem, com seus arquivos. */
+    /**
+     * Expired, unpinned items disappear along with their files.
+     */
     async limpar() {
       if (!dias) return;
       const vencidas = await repositorio.apagarVencidas(agora() - dias * 86_400_000);
@@ -473,17 +493,17 @@ export function criarServicoDeChat({
     },
 
     /**
-     * Na partida: salas criadas não sobrevivem a um reinício, e o chat delas
-     * também não. Depois, o caminho inverso — arquivo guardado que nenhum item
-     * referencia (banco trocado, queda entre gravar o arquivo e o item). A
-     * limpeza normal parte do banco e nunca veria esses.
+     * On startup: created rooms do not survive a restart, and neither does their
+     * chat. Then the reverse path — a stored file that no item references
+     * (database swapped, crash between writing the file and the item). Normal
+     * cleanup starts from the database and would never see those.
      */
     async limparOrfas() {
       await apagarArquivosDe(await repositorio.apagarForaDe(salas.salasExistentes()));
       const guardados = [];
       for await (const id of armazenamento.listar()) guardados.push(id);
-      // Em lotes: uma lista de milhares de ids numa consulta só estoura limites
-      // de parâmetros do SQLite.
+      // In batches: a list of thousands of ids in a single query exceeds SQLite's
+      // parameter limits.
       for (let start = 0; start < guardados.length; start += 500) {
         const lote = guardados.slice(start, start + 500);
         const usados = await repositorio.arquivosReferenciados(lote);

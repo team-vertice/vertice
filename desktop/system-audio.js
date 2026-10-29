@@ -1,20 +1,20 @@
 // System audio for screen sharing.
 //
-// Windows: WASAPI process-loopback capture is started by electron-main.js,
-// excluding the Vértice tree. If Windows does not offer that API, the renderer
-// uses regular loopback with mix-minus; this module only reports the fallback.
+// Windows: WASAPI process-loopback capture is started by electron-main.js, excluding
+// Vértice's process tree. If Windows does not offer that API, the renderer uses regular
+// loopback with mix-minus; this module only reports the fallback.
 //
 // Linux: Chromium does NOT expose PulseAudio/PipeWire *monitor sources* in
 // `enumerateDevices()`, and on X11 there is no capture portal with audio. So the
 // app builds its own capture path on demand, following the same principle
 // Discord and OBS use, and tears it down on stop.
 //
-// Mirroring the monitor of the entire output would also capture the voices of
-// the call itself, which would return to the speaker as echo. That is why the
-// preferred path is a virtual sink that receives a copy (`pw-link`) only from
-// OTHER applications' streams: Vértice's own audio never enters the capture.
-// Without `pw-link` (pure PulseAudio), the monitor mirror remains, and then the
-// automatic attenuation in the renderer prevents the echo.
+// Mirroring the monitor of the entire output would also capture the voices of the
+// call itself, which would return to the speaker as echo. That is why the preferred
+// path is a virtual sink that receives a copy (`pw-link`) only from OTHER
+// applications' streams: Vértice's own audio never enters the capture. Without
+// `pw-link` (pure PulseAudio), the monitor mirror remains, and then the automatic
+// attenuation in the renderer prevents the echo.
 import { execFile } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { basename } from "node:path";

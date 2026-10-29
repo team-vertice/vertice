@@ -1,6 +1,6 @@
-// Nome de exibição e troca de nome de usuário pela interface pública do módulo
-// de contas. Banco SQLite em memória, relógio controlado e conexões falsas:
-// nada aqui depende do servidor HTTP/WebSocket.
+// Display name and username switching via the module's public interface of accounts. SQLite
+// database in memory, controlled clock and fake connections: nothing here depends on the
+// server HTTP/WebSocket.
 import assert from "node:assert/strict";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -20,8 +20,8 @@ const DIA = 86_400_000;
 
 let pasta;
 let modulo;
-// Relógio do teste: o prazo da troca de login é contado em dias, e esperar de
-// verdade não é opção.
+// Test clock: the deadline for changing the login is counted in days, and wait truth is not an
+// option.
 let relogio = Date.UTC(2026, 0, 10, 12);
 const sockets = [];
 
@@ -58,7 +58,7 @@ before(async () => {
       enviar: (s, message) => s.caixa.push(message),
       todos: () => sockets.filter((s) => s.name),
       aoDeslogar: () => {},
-      // Aviso de que o nome mudou: o servidor corrige sala e listas.
+      // Notice that the name has changed: the server corrects room and lists.
       aoTrocarNome: (s) => {
         s.trocado = (s.trocado ?? 0) + 1;
       },
@@ -92,7 +92,7 @@ describe("regras do nome de exibição", () => {
 
   it("o prazo da troca de login vem da última troca", () => {
     const now = Date.UTC(2026, 0, 10);
-    // Quem nunca trocou pode escolher de novo na primeira vez.
+    // Those who have never switched can choose again the first time.
     assert.equal(
       proximaTrocaDeUsuario(
         { criada_em: now - 10 * DIA, usuario_trocado_em: null },
@@ -151,7 +151,7 @@ describe("nome de exibição", () => {
 
   it("não repete o nick nem o login de outra conta", async () => {
     const caio = await registrar("caio", "10.0.0.3");
-    // "Marina Costa" já é o nick de marina; "bia" é o login de bia.
+    // "Marina Costa" is already Marina's nickname; "bia" is bia's login.
     await enviar(caio, { type: "conta:exibicao", exibicao: "marina costa" });
     assert.match(erros(caio).at(-1).message, /alguém com esse nome/i);
 
@@ -194,7 +194,7 @@ describe("troca de nome de usuário", () => {
     assert.equal(perfil.exibicao, "ana-nova", "sem nick, o nome segue o login");
     assert.equal(ana.name, "ana-nova");
 
-    // Renomear não derruba a sessão: o dono da sessão continua o mesmo.
+    // Renaming does not drop the session: the session owner remains the same.
     assert.equal(await modulo.socketPorAcesso(acesso), ana);
   });
 
@@ -216,7 +216,7 @@ describe("troca de nome de usuário", () => {
     assert.equal(error.codigo, "espera");
     assert.match(error.message, /30 dias/);
 
-    // O prazo aparece no perfil: a tela mostra quando a troca volta.
+    // The deadline appears in the profile: the screen shows when the exchange returns.
     const perfil = ultima(dora, "conta:perfil").perfil;
     assert.equal(perfil.troca.dias, 30);
     assert.ok(perfil.troca.proximaEm > relogio);
@@ -232,8 +232,7 @@ describe("troca de nome de usuário", () => {
   });
 
   it("recusa login repetido e nome de exibição de outra conta", async () => {
-    // Um nick sem espaço cabe num login: é justamente aí que a ambiguidade
-    // apareceria.
+    // A nick without space fits in a login: that's exactly where the ambiguity would appear.
     const caio = sockets.find((s) => s.id === "caio");
     await enviar(caio, { type: "conta:exibicao", exibicao: "CaioSilva" });
 

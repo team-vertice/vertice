@@ -1,6 +1,6 @@
-// Traduz o schema do chat para inglês sem perder dados. Os valores de sistema
-// (`tipo`) também passam para inglês; a borda do repositório converte de volta
-// para o vocabulário do protocolo, que continua em português.
+// Translates the chat schema into English without losing data. System values
+// (`tipo`) also move to English; the repository boundary converts back to the
+// protocol vocabulary, which remains in Portuguese.
 export const migracaoEnglishSchema = {
   async up(db) {
     await db.schema.dropIndex("mensagens_por_sala").ifExists().execute();

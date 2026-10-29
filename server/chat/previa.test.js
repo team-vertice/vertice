@@ -1,6 +1,6 @@
-// Prévia de links: o que se lê de uma página e, sobretudo, o que o servidor
-// se recusa a buscar. Um servidor que busca qualquer URL do chat vira ponte
-// para a rede interna (SSRF) — os testes de recusa valem mais que os outros.
+// Link preview: what is read from a page and, above all, what the server refuses to search. A
+// server that searches for any URL in the chat becomes a bridge for the internal network
+// (SSRF) — refusal tests are worth more than the others.
 import { strict as assert } from "node:assert";
 import http from "node:http";
 import { after, describe, it } from "node:test";
@@ -27,8 +27,8 @@ const html = (body) => (resposta) => {
   resposta.end(body);
 };
 
-// Os testes servem em 127.0.0.1, que a proteção recusa de propósito: aqui ela
-// é trocada por uma que libera só o servidor do teste.
+// The tests serve in 127.0.0.1, which the protection refuses on purpose: here it is exchanged
+// for one that releases only the test server.
 const soOTeste = (address) => address === "127.0.0.1";
 
 describe("o que o servidor se recusa a buscar", () => {
@@ -48,7 +48,7 @@ describe("o que o servidor se recusa a buscar", () => {
   });
 
   it("redirecionamento para endereço interno é recusado", async () => {
-    // O primeiro salto é "público" para o teste; o destino não.
+    // The first hop is "public" for the test; destiny does not.
     const interno = await servir({ "/": html("<title>painel interno</title>") });
     const base = await servir({
       "/vai": (r) => r.writeHead(302, { Location: interno.replace("127.0.0.1", "localhost") + "/" }).end(),
@@ -117,7 +117,7 @@ describe("o que se lê da página", () => {
 
   it("para de ler depois do limite e desiste de quem demora", async () => {
     const base = await servir({
-      // O título só viria depois de 1 MB: além do que se lê.
+      // The title would only appear after 1 MB: beyond what is read.
       "/grande": html("x".repeat(1024 * 1024) + "<title>tarde demais</title>"),
       "/lento": () => {},
     });

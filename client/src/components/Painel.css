@@ -1,5 +1,7 @@
-/* Painéis flutuantes, títulos e seletores de formulário.
-   Dono: components/Painel.tsx, painéis de áudio/efeitos e seletor de tela. O CSS global fica em styles/base.css. */
+/*
+ * Floating panels, titles and form selectors. Owner: components/Painel.tsx, audio/effects
+ * panels and screen selector. The global CSS is styles/base.css.
+ */
 
 .painel__titulo {
   margin: 0 0 4px;
@@ -14,17 +16,20 @@
   color: var(--faint);
 }
 
-/* Painel flutuante mais alto que a tela: no telefone deitado ele passava do
-   rodapé e a parte de baixo ficava inalcançável. Agora ele para na borda e
-   rola por dentro. */
+/*
+ * Floating panel taller than the screen: on a phone in landscape it went past the edge
+ * and the bottom was unreachable. Now it stops at the edge and scrolls internally.
+ */
 .floating-panel {
   max-height: calc(100dvh - 24px - var(--topo-da-janela));
   overflow-y: auto;
   overscroll-behavior: contain;
 }
 
-/* Escolha de microfone e saída no painel de áudio: mesma cara do seletor de
-   saída do compartilhamento. */
+/*
+ * Choosing microphone and output in the audio panel: same as the sound selector exit the
+ * share.
+ */
 .panel-select {
   display: flex;
   flex-direction: column;

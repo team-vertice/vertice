@@ -1,8 +1,8 @@
-// Varredura tela a tela: abre tudo o que o aplicativo tem e falha se qualquer
-// tela não abrir ou se aparecer um erro de JavaScript no caminho.
+// Screen-to-screen scanning: Opens everything the app has and crashes if any screen does not
+// open or a JavaScript error appears along the way.
 //
-// Os outros testes conferem comportamento; este confere que nada quebra ao
-// abrir, fechar e reabrir cada parte da interface.
+// The other tests check behavior; This ensures that nothing breaks open, close and reopen each
+// part of the interface.
 import { spawn } from "node:child_process";
 import { rmSync } from "node:fs";
 import { dirname, join } from "node:path";

@@ -1,8 +1,8 @@
-// Prova que o TURN serve para o que o app precisa: pede ao WebRTC que use
-// SOMENTE retransmissão e confere se candidatos "relay" aparecem.
+// Proves that TURN serves what the app needs: asks WebRTC to use it SOMENTE relay and check if
+// “relay” candidates appear.
 //
-// Um coturn que sobe sem erro ainda pode não relayar nada — credencial errada,
-// porta fechada, endereço externo errado. Só o candidato relay prova.
+// A boots that goes up without error may still not report anything — wrong credential, door
+// closed, wrong external address. Only the relay candidate proves it.
 (async () => {
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const esperar = async (c, n = 80) => { for (let i = 0; i < n; i++) { if (c()) return true; await wait(250); } return false; };

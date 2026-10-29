@@ -1,5 +1,5 @@
-// Captura a interface nos dois tamanhos de janela do app, para conferir
-// layout sem precisar abrir tudo à mão.
+// Captures the interface in both app window sizes, to check layout without having to open
+// everything by hand.
 import { spawn } from "node:child_process";
 import { mkdirSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -17,7 +17,7 @@ const child = spawn(
   [
     join(projectRoot, "scripts", "launch.mjs"),
     "--no-dev",
-    // userData próprio: sem isto o teste herdaria o servidor configurado na máquina.
+    // Own userData: without this, the test would inherit the server configured on the machine.
     "--user-data-dir=/tmp/vertice-teste-shot",
   ],
   {

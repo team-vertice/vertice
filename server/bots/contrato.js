@@ -392,12 +392,12 @@ function chavesDoTexto(text, tabela) {
  * Buttons the bot puts on its own card. Two types, in the same array:
  *
  * - **icon**: `{ action, Icone, actionText?, styles? }` — the click triggers the
- *   `action` directly;
+ * `action` directly;
  * - **text**: `{ texto: "texto [chave] mais texto", actions: { chave: { action,
  *   Icone?, actionText?, styles? } } }` — the card shows the text and the popup
- *   repeats it with each `[chave]` **replaced by the button** for that key.
+ *   repeats it, replacing each `[chave]` **with the button** for that key.
  *
- * `action` is unique across the whole bot (the click identifies the button by it),
+ * `action` is unique across the entire bot (the click identifies the button by it),
  * so a repeated action — at the top level or inside `actions` — is discarded. An item
  * with nothing left to draw also goes; and text with more valid markers than
  * the cap is rejected entirely (better for the bot to know than to lose half).

@@ -31,7 +31,7 @@ const json = (resposta, status, body) => {
  * @param {object|null} [deps.bots] bots module (without it, the tab warns that it is turned off)
  * @param {() => object[]} [deps.salas] server rooms, to choose bot channels
  * @param {string} deps.senha mandatory: without it the panel will not open
- * @param {string[]} [deps.hostsPermitidos] plus localhost; "*" accepts any Host
+ * @param {string[]} [deps.hostsPermitidos] plus localhost; "*" accepts any host
  *   (open panel to the network: the password is the only barrier)
  */
 export function criarAdmin({

@@ -44,7 +44,7 @@
     const medidas = {};
     for (const [nome, elemento] of Object.entries(alvos)) medidas[nome] = cabe(elemento);
 
-    // Painéis flutuantes precisam caber na tela do telefone.
+    // Floating panels need to fit the phone screen.
     ui.clicar("botao-ajustes-de-audio");
     await wait(600);
     medidas.painelDeAudio = cabe(ui.elemento("painel-de-audio"));

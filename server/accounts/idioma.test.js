@@ -1,5 +1,5 @@
-// Idioma preferido da conta pela interface pública do módulo de contas:
-// nasce nulo (herda o padrão da instância), grava a escolha e volta no perfil.
+// Preferred account language via the accounts module public interface: is born null (inherits
+// the instance's default), saves the choice and returns to the profile.
 import assert from "node:assert/strict";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -78,7 +78,7 @@ describe("idioma da conta", () => {
     const perfil = ultima(s, "conta:perfil");
     assert.equal(perfil.perfil.idioma, "en");
 
-    // Outro socket da mesma conta (outro aparelho) vê a escolha ao entrar.
+    // Another socket from the same account (another device) sees the choice when entering.
     const outro = socket("bruno-outro");
     await enviar(outro, { type: "autenticar", token: auth.acesso });
     assert.equal(ultima(outro, "authenticated").perfil.idioma, "en");

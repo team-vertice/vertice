@@ -1,4 +1,4 @@
-// Ouvinte: tenta tocar cada áudio que chegou no chat e conta o que aconteceu.
+// Listener: tries to play each audio that arrived in the chat and tells what happened.
 (async () => {
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const esperar = async (c, n = 160) => { for (let i = 0; i < n; i++) { if (c()) return true; await wait(250); } return false; };

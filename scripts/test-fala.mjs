@@ -1,8 +1,8 @@
-// Marca de "quem está falando", com dois clientes de verdade: um emite o tom em
-// rajadas e o outro confere se a borda acende e apaga junto.
+// "Who's talking" flag, with two real clients: one emits the tone in bursts and the other
+// checks if the edge lights up and goes out together.
 //
-// A detecção é local, feita do áudio recebido — por isso ela precisa ser medida
-// do lado de quem assiste, e não de quem fala.
+// Detection is local, made from received audio — so it needs to be measured on the side of
+// those who watch, and not those who speak.
 import { spawn } from "node:child_process";
 import { rmSync } from "node:fs";
 import { dirname, join } from "node:path";

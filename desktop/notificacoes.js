@@ -1,5 +1,5 @@
-// Vértice's own notification (Steam style): small windows stacked in the
-// bottom-right corner of the screen. Pure math, no Electron, for testing.
+// Vértice's own notification (Steam style): small windows stacked in the bottom-right corner
+// of the screen. Pure math, no Electron, for testing.
 
 export const MAXIMO_NA_PILHA = 4;
 const MARGEM = 16;

@@ -1,5 +1,7 @@
-/* Markdown, código e cores do conteúdo da mensagem.
-   Dono: features/chat/TextoDaMensagem.tsx. O CSS global fica em styles/base.css. */
+/*
+ * Markdown, code and colors of message content. Owner: features/chat/TextoDaMensagem.tsx.
+ * The global CSS is styles/base.css.
+ */
 
 .chat-text {
   display: flex;
@@ -13,7 +15,7 @@
   overflow-wrap: anywhere;
 }
 
-/* ---- conteúdo das mensagens: markdown, código, embeds ---- */
+/* ---- message content: markdown, code, embeds ---- */
 .chat-text p,
 .chat-text blockquote {
   margin: 0;
@@ -27,8 +29,10 @@
   color: var(--lime);
   overflow-wrap: anywhere;
 }
-/* Menção a alguém do canal: verde no texto, como no autocompletar. A menção a
-   mim é a única que troca o fundo — é a que precisa pular aos olhos. */
+/*
+ * Mention of someone in the channel: green in the text, as in autocomplete. A mention of
+ * you also changes the background — it is the one that needs to stand out.
+ */
 .chat-mencao-realce {
   padding: 0 3px;
   border-radius: 5px;

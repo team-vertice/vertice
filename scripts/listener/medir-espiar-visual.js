@@ -1,4 +1,4 @@
-// Ouvinte: não entra em sala nenhuma; lê o chat do Pátio pelo ícone da lista.
+// Listener: does not enter any room; reads the Patio chat via the list icon.
 (async () => {
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const esperar = async (c, n = 160) => { for (let i = 0; i < n; i++) { if (c()) return true; await wait(250); } return false; };

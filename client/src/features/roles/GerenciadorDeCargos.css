@@ -1,8 +1,10 @@
 /* Gerenciador de cargos e membros.
    Dono: features/roles/GerenciadorDeCargos.tsx. O CSS global fica em styles/base.css. */
 
-/* Especificidade acima de `.modal` (da folha do shell), para a largura não
-   depender da ordem em que os arquivos entram no bundle. */
+/*
+ * Specificity above `.modal` (of shell sheet), for width not depend on the order in which
+ * the files enter the bundle.
+ */
 .modal.modal--cargos {
   width: min(100%, 960px);
   max-height: min(88dvh, 820px);
@@ -211,8 +213,10 @@
   border-radius: 5px;
   background: var(--canvas);
 }
-/* `.modal` na frente para vencer o tamanho padrão da caixa de marcar do modal,
-   independentemente da ordem dos arquivos. */
+/*
+ * `.modal` in front to overcome the default size of the modal checkbox, regardless of the
+ * order of the files.
+ */
 .modal .permissoes .interruptor input {
   flex: none;
   width: 16px;
@@ -405,7 +409,7 @@
   background: rgba(224, 231, 218, 0.05);
 }
 
-/* `.modal label` é block; a fileira do cargo dentro do modal precisa ser flex. */
+/* `.modal label` is block; the position row within the modal must be flex. */
 .modal .membro__cargo {
   display: flex;
   align-items: center;

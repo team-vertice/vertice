@@ -29,8 +29,8 @@ console.log("\n" + JSON.stringify({ queda, observador }, null, 2));
 const checagens = [
   ["quem caiu mantém o participante", queda?.duranteQueda?.peers === 1],
   ["a chamada continua durante a queda", queda?.depois?.conexao === "connected"],
-  // O que importa é a mídia continuar a mesma, não um número fixo: quantas
-  // trilhas existem depende do que a outra ponta publicou.
+  // What matters is that the media remains the same, not a fixed number: how many trails exist
+  // depends on what the other end published.
   ["as trilhas sobrevivem à queda",
     (queda?.antes?.tracks ?? 0) > 0 && queda?.depois?.tracks === queda?.antes?.tracks],
   ["volta para a mesma sala", queda?.depois?.sala === "PATIO"],

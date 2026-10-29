@@ -1,5 +1,7 @@
-/* Item de mensagem: anexos, imagem, áudio, vídeo e ações.
-   Dono: features/chat/ItemDoChat.tsx. O CSS global fica em styles/base.css. */
+/*
+ * Message item: attachments, image, audio, video and actions. Owner:
+ * features/chat/ItemDoChat.tsx. The global CSS is styles/base.css.
+ */
 
 .chat-item {
   display: flex;
@@ -13,7 +15,7 @@
 .chat-item.is-pinned {
   border-color: rgba(240, 198, 116, 0.4);
 }
-/* Mensagem que menciona você: fica em evidência verde, como no Discord. */
+/* Message that mentions you: highlighted in green, like on Discord. */
 .chat-item.is-mencao {
   border-color: rgba(199, 242, 119, 0.45);
   background:
@@ -64,7 +66,7 @@
   color: var(--faint);
   font-size: 11px;
 }
-/* Selo de bot: pequeno e legível, ao lado do nome (como o "APP" do Discord). */
+/* Bot badge: small and legible, next to the name (like Discord's "APP"). */
 .chat-bot-tag {
   flex: none;
   padding: 1px 5px;
@@ -83,8 +85,10 @@
   border-radius: 8px;
   object-fit: contain;
 }
-/* base.css esconde <audio> porque as vozes WebRTC remotas são elementos
-   invisíveis. O áudio enviado pelo chat é um player real: tem de sobrescrever. */
+/*
+ * base.css hides <audio> because remote WebRTC voices are invisible elements. Audio sent
+ * via chat is a real player: it must override that.
+ */
 audio.chat-audio,
 .chat-video {
   display: block;

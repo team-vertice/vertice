@@ -1,5 +1,5 @@
-// Cliente e servidor separados: o servidor roda sozinho (como numa hospedagem)
-// e o app desktop apenas se conecta a ele, sem subir servidor nenhum.
+// Separate client and server: the server runs alone (like hosting) and the desktop app just
+// connects to it, without uploading any server.
 import { spawn } from "node:child_process";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -36,14 +36,14 @@ while (!(await portaAberta(porta))) {
   await new Promise((resolve) => setTimeout(resolve, 200));
 }
 
-// A porta padrão do app fica ocupada de propósito: se ele ignorasse a
-// configuração e subisse servidor próprio, o conflito apareceria aqui.
+// The app's default port is purposely occupied: if it ignored the configuration and upload
+// your own server, the conflict would appear here.
 const app = spawn(
   process.execPath,
   [
     join(projectRoot, "scripts", "launch.mjs"),
     "--no-dev",
-    // userData próprio: sem isto o teste herdaria o servidor configurado na máquina.
+    // Own userData: without this, the test would inherit the server configured on the machine.
     "--user-data-dir=/tmp/vertice-teste-hosted",
   ],
   {

@@ -1,6 +1,6 @@
-// Herança de grupo: a sala não tem permissão própria e herda as do grupo. Para o
-// bot isso é indiferente — ele tem o acesso do Dono, e quem limita é o token.
-// Depois de fechar o grupo, ele continua ouvindo e tocando.
+// Group inheritance: the room does not have its own permissions and inherits those of the
+// group. For the bot this is irrelevant — it has the Owner's access, and the token is what
+// limits it. After closing the group, he continues listening and playing.
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -15,7 +15,7 @@ process.env.VERTICE_AUTH = "servidor";
 process.env.VERTICE_JWT_SEGREDO = "segredo-de-teste-com-mais-de-32-caracteres";
 process.env.VERTICE_ADMIN_PORT = "0";
 process.env.VERTICE_ADMIN_SENHA = "senha-do-painel-123";
-// Dono é quem pode mexer nas permissões do grupo.
+// The owner is the one who can change the group's permissions.
 process.env.VERTICE_DONO = "maicon";
 const { startVerticeServer } = await import("./server.js");
 
@@ -62,7 +62,7 @@ before(async () => {
   await esperar(doHumano, (m) => m.type === "authenticated");
   assert.equal(auth.perfil.dono, true, "o dono é quem mexe no grupo");
 
-  // Salas customizadas, sem permissão própria: quem manda é o grupo.
+  // Customized rooms, without your own permission: the group is in charge.
   enviar({ type: "create-room", code: "RADIO", name: "Radio", kind: "texto" });
   await esperar(doHumano, (m) => m.type === "room-created" && m.code === "RADIO");
   enviar({ type: "create-room", code: "EQUIPE", name: "Equipe", kind: "voz" });
@@ -98,8 +98,8 @@ before(async () => {
   grupoPerm("@all", "conversar", "negar");
   grupoPerm(`conta:${auth.perfil.id}`, "acessar", "permitir");
   grupoPerm(`conta:${auth.perfil.id}`, "conversar", "permitir");
-  // Sem exceção para o bot de propósito: ele não precisa de nenhuma.
-  // A sala herda (sem isso, as permissões do grupo não valem para ela).
+  // No exception for the bot on purpose: it doesn't need any. The room inherits (without this,
+  // the group's permissions do not apply to it).
   for (const code of ["RADIO", "EQUIPE"])
     enviar({ type: "sala:herdar", code, herdar: true });
   await new Promise((r) => setTimeout(r, 500));
@@ -117,7 +117,7 @@ before(async () => {
   await new Promise((r) => gateway.once("open", r));
   gateway.send(JSON.stringify({ op: 2, d: { sessao: session, intents: ["MESSAGES"] } }));
 
-  // O dono entra na voz da sala que herda e passa a ler o texto dela.
+  // The owner enters the voice of the room he inherits and begins to read the text.
   enviar({ type: "join-room", code: "EQUIPE" });
   await esperar(doHumano, (m) => m.type === "room-joined" && m.room?.code === "EQUIPE");
   enviar({ type: "chat:espiar", sala: "RADIO" });
@@ -156,7 +156,7 @@ describe("sala que herda permissões do grupo", () => {
   });
 
   it("fechado o grupo (@all negar), o bot continua tocando", async () => {
-    // A sala herda: fechar @all no grupo fecha o texto e a voz para as pessoas.
+    // The room inherits: closing @all in the group closes the text and voice for people.
     enviar({ type: "sala:grupo:permissao", grupoId: "privadas", alvo: "@all", chave: "acessar", valor: "negar" });
     enviar({ type: "sala:grupo:permissao", grupoId: "privadas", alvo: "@all", chave: "conversar", valor: "negar" });
     await new Promise((r) => setTimeout(r, 500));
@@ -167,7 +167,8 @@ describe("sala que herda permissões do grupo", () => {
       "grupo fechado não tira o bot da voz",
     );
 
-    // E o texto continua chegando (o dono segue podendo falar pela exceção).
+    // And the text continues to arrive (the owner continues to be able to speak for the
+    // exception).
     enviar({ type: "chat:enviar", texto: "!ping2", idLocal: "g2" });
     const event = await esperar(
       doBot,

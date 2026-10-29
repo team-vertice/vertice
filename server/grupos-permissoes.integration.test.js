@@ -1,6 +1,6 @@
-// Permissões de grupo e a herança opcional por sala, com o servidor de verdade
-// (SQLite, VERTICE_AUTH=servidor): o grupo guarda exceções, a sala escolhe
-// herdar (e pode voltar atrás), e a exceção da sala sempre vence a do grupo.
+// Group permissions and optional inheritance per room, with the real server (SQLite,
+// VERTICE_AUTH=server): group keeps exceptions, room chooses inherit (and can go back), and
+// the room exception always beats the group exception.
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -82,7 +82,7 @@ describe("permissões de grupo e herança por sala", () => {
     await owner.esperar((m) => m.type === "room-created" && m.code === SALA);
     await owner.esperar((m) => m.type === "room-joined" && m.room.code === SALA);
 
-    // A sala mora no grupo: é o layout que o Dono salva.
+    // The room lives in the group: it is the layout that the Owner saves.
     owner.falar({
       type: "sala:grupos:salvar",
       layout: { grupos: [{ id: GRUPO, nome: "Salas de voz", salas: [SALA] }], soltas: [] },
@@ -140,14 +140,14 @@ describe("permissões de grupo e herança por sala", () => {
   });
 
   it("enquanto a sala não herda, o grupo não muda nada nela", async () => {
-    // A sala continua aberta: a herança é uma opção à parte, desligada.
+    // The room remains open: inheritance is a separate, disconnected option.
     const list = await marina.esperar((m) => naLista(m, SALA));
     assert.ok(list);
     marina.falar({ type: "join-room", code: SALA });
     await marina.esperar((m) => m.type === "room-joined" && m.room.code === SALA);
     marina.falar({ type: "leave-room" });
-    // Sair não manda recibo; a folga deixa o servidor fechar a vaga antes do
-    // próximo passo (o Dono continua na sala, então ela não fica vazia).
+    // Leaving does not send a receipt; the slack allows the server to close the slot before
+    // the next step (the Owner is still in the room, so it is not empty).
     await new Promise((r) => setTimeout(r, 60));
   });
 
@@ -158,7 +158,7 @@ describe("permissões de grupo e herança por sala", () => {
     );
     assert.equal(resposta.grupo?.id, GRUPO);
     assert.deepEqual(resposta.grupo?.permissoes, { "@all": { acessar: "negar" } });
-    // A sala guarda só as próprias exceções: a herança é uma camada.
+    // The room only holds its own exceptions: inheritance is a layer.
     assert.deepEqual(resposta.permissoes, {});
 
     const fora = await marina.esperar((m) => foraDaLista(m, SALA));
@@ -188,7 +188,8 @@ describe("permissões de grupo e herança por sala", () => {
   });
 
   it("quem perde o acesso com a mudança é retirado na hora", async () => {
-    // Marina está dentro pelo cargo; tirar o cargo a deixa só com o grupo (@all nega).
+    // Marina is in for the role; taking the role leaves her alone with the group (@all
+    // denies).
     owner.falar({
       type: "sala:permissao",
       code: SALA,

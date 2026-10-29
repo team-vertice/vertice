@@ -1,6 +1,5 @@
-// Walks through the first-run screen: rejects a meaningless address, an empty
-// field, a site that is not Vértice and an address where nobody is — and only
-// then accepts the real one.
+// Walks through the first-run screen: rejects a meaningless address, an empty field, a site
+// that is not Vértice and an address where nobody is — and only then accept the real one.
 (async () => {
   const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
   const campo = document.querySelector("#endereco");

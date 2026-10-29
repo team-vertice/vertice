@@ -1,5 +1,5 @@
-// JWT do Vértice e verificação do ID token do Google (com JWKS local, sem
-// rede). O que se prova aqui é o que protege as rotas HTTP e o login social.
+// Vértice JWT and Google token ID verification (with local JWKS, without network). What is
+// proven here is what protects HTTP routes and social login.
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {

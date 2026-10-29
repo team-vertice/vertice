@@ -1,5 +1,5 @@
-// Batimento da conexão: sem ele, uma sala parada perde o WebSocket para o
-// timeout do proxy e o participante parece "sair e voltar sozinho".
+// Connection beat: without it, a stopped room loses the WebSocket to the proxy timeout and the
+// participant appears to "leave and return alone".
 import { spawn } from "node:child_process";
 import { createConnection } from "node:net";
 import { dirname, join } from "node:path";
@@ -8,7 +8,7 @@ import { WebSocket } from "ws";
 
 const projectRoot = dirname(dirname(fileURLToPath(import.meta.url)));
 const porta = process.env.PORT || "8260";
-const intervalo = 800; // batidas rápidas para o teste não demorar
+const intervalo = 800; // quick beats so the test doesn't take long
 
 const servidor = spawn(
   process.execPath,
@@ -43,7 +43,7 @@ function cliente(responde) {
   const state = { pings: 0, fechado: false, aberto: false };
   socket.on("open", () => {
     state.aberto = true;
-    // Aperto de mão: sem ele o servidor recusa a conexão.
+    // Handshake: without it, the server refuses the connection.
     socket.send(JSON.stringify({ type: "cliente", protocolo: 1, versao: "teste" }));
   });
   socket.on("close", () => (state.fechado = true));
@@ -57,13 +57,13 @@ function cliente(responde) {
 }
 
 const vivo = cliente(true);
-// Cliente "antigo": ignora o ping do aplicativo, como as versões anteriores.
-// Ele responde só o pong do protocolo, que o navegador faz sozinho — e por
-// isso precisa continuar conectado.
+// "Old" client: ignores application ping, like previous versions. It only responds to the
+// protocol pong, which the browser does on its own — and therefore this needs to stay
+// connected.
 const antigo = cliente(false);
 await espera(300);
 
-// Tempo equivalente a ~6 batidas: o mudo deve ser derrubado, o vivo não.
+// Time equivalent to ~6 beats: the mute must be overturned, the live must not.
 await espera(intervalo * 6);
 
 const checagens = [

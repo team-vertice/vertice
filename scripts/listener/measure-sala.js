@@ -1,5 +1,5 @@
-// Quem assiste: registra o painel de vídeo aparecendo, quantas vezes ele
-// pisca, e se some quando o anfitrião troca de sala.
+// Who watches: records the video panel appearing, how many times it blinks, and disappears
+// when the host changes rooms.
 (async () => {
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const out = { transicoes: [] };
@@ -13,7 +13,7 @@
     let visivelAntes = false;
     let apareceu = false;
     const start = Date.now();
-    // Acompanha 32s: tempo de o anfitrião compartilhar, ficar, e trocar de sala.
+    // Follows 32s: time for the host to share, stay, and change rooms.
     while (Date.now() - start < 32000) {
       const visivel = Boolean(document.querySelector(".remote-media-card"));
       if (visivel !== visivelAntes) {

@@ -1,4 +1,4 @@
-// Todo campo que vem do cliente passa por aqui.
+// Every field that comes from the client goes through here.
 export function text(value, max = 64) {
   return String(value ?? "")
     .trim()

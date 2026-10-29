@@ -1,5 +1,5 @@
-// Arquivos do chat em disco. A interface (salvar, tamanho, abrir, apagar, listar) é tudo
-// o que o resto do chat conhece: guardar em outro lugar é trocar este arquivo.
+// Chat files on disk. The interface (save, size, open, delete, list) is everything
+// the rest of the chat knows: storing them elsewhere means swapping this file.
 import { randomUUID } from "node:crypto";
 import { createReadStream, createWriteStream, mkdirSync } from "node:fs";
 import { readdir, rename, rm, stat } from "node:fs/promises";
@@ -12,15 +12,15 @@ export class ArquivoGrandeDemais extends Error {}
 export function criarArmazenamentoEmDisco(pasta) {
   const raiz = join(pasta, "arquivos");
   mkdirSync(raiz, { recursive: true });
-  // O id é sempre um UUID gerado aqui: nada vindo de fora vira caminho.
+  // The id is always a UUID generated here: nothing coming from outside becomes a path.
   const caminho = (id) => join(raiz, id);
 
   return {
     /**
-     * Grava o fluxo em streaming, sem segurar o arquivo na memória. Passou do
-     * limite, para no meio e não deixa sobra. Só depois de completo o arquivo
-     * ganha o nome definitivo. O tamanho declarado (terceiro argumento da
-     * interface) não serve aqui: o disco grava em streaming de qualquer jeito.
+     * Writes the stream without holding the file in memory. If it exceeds the
+     * limit, it stops midway and leaves no leftovers. Only when complete does the
+     * file get its final name. The declared size (third argument of the interface)
+     * is not used here: disk writes in streaming anyway.
      */
     async salvar(fluxo, limiteDeBytes) {
       const id = randomUUID();
@@ -45,7 +45,10 @@ export function criarArmazenamentoEmDisco(pasta) {
 
     tamanho: async (id) => (await stat(caminho(id))).size,
 
-    /** `faixa` (bytes, fim incluído) entrega só um trecho — é o que deixa pular no player. */
+    /**
+     * `faixa` (bytes, inclusive end) delivers only a slice — that is what lets the
+     * player seek.
+     */
     async abrir(id, { inicio, fim } = {}) {
       const { size } = await stat(caminho(id));
       return { fluxo: createReadStream(caminho(id), { start: inicio, end: fim }), tamanho: size };
@@ -54,8 +57,8 @@ export function criarArmazenamentoEmDisco(pasta) {
     apagar: (id) => rm(caminho(id), { force: true }),
 
     /**
-     * Tudo o que ocupa espaço aqui — inclusive `.parcial` de um envio que caiu
-     * no meio, que só existe como sobra. Serve para a faxina de órfãos.
+     * Everything that takes up space here — including a `.parcial` file from an
+     * interrupted upload, which only exists as a leftover. Used by orphan cleanup.
      */
     async *listar() {
       yield* await readdir(raiz);

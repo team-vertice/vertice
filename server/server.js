@@ -449,7 +449,7 @@ async function iniciarEfeitos({ dados } = {}) {
 
 function lerDias(bruto) {
   const dias = Number(bruto);
-  // Vazio, zero ou inválido: permanente.
+  // Empty, zero or invalid: permanent.
   return Number.isFinite(dias) && dias > 0 ? dias : null;
 }
 
@@ -2340,7 +2340,7 @@ async function handleClientMessage(socket, message) {
           message.type,
           "Esse já é o seu nome de usuário.",
         );
-      // A senha atual, como no modo servidor: um socket aberto não basta.
+      // The current password, as in server mode: an open socket is not enough.
       if (String(message.senha ?? "") !== user.password)
         return erroDeIdentidade(
           socket,
@@ -2381,7 +2381,7 @@ async function handleClientMessage(socket, message) {
           type: "chat:erro",
           message: "O chat não está disponível neste servidor.",
         });
-      // Só o tipo e a sala: o conteúdo das mensagens não vai para o registro.
+      // Only the type and room: the content of the messages does not go into the log.
       registro.info("chat", message.type, { sala: socket.roomCode, autor: socket.name });
       return void chat.aoMensagem(socket, message);
     }
@@ -2413,8 +2413,8 @@ async function handleClientMessage(socket, message) {
     if (message.type === "sala:grupos") return enviarGrupos(socket);
     if (message.type === "sala:grupos:salvar") return definirGrupos(socket, message);
     if (message.type === "sala:pessoas") return enviarPessoas(socket, message);
-    // Comandos dos bots que escrevem no canal — o autocompletar do compositor.
-    // Não é permissão: quem vê a sala pode ver os comandos dela.
+    // Commands from bots that write to the channel — composer autocomplete. This is not
+    // a permission check: anyone who can see the room can see its commands.
     if (message.type === "sala:comandos") {
       const code = text(message.code, 8).toUpperCase();
       const room = rooms.get(code);
@@ -2423,8 +2423,8 @@ async function handleClientMessage(socket, message) {
       const list = (await bots?.comandosDaSala?.(code)) ?? [];
       return send(socket, { type: "sala:comandos", code, bots: list });
     }
-    // Clique num botão do card de um bot: vira o evento `interaction.created`
-    // no programa dele. Só quem está na sala clica, e só botão que ele anunciou.
+    // Clicking a button on a bot card becomes the `interaction.created` event in its
+    // program. Only room members can click, and only a button the bot announced.
     if (message.type === "bot:acao") {
       const code = text(message.sala, 8).toUpperCase();
       const alvo = String(message.bot ?? "").replace(/^bot:/, "");
@@ -2473,17 +2473,17 @@ async function handleClientMessage(socket, message) {
         ...socket.presence,
         name: socket.name,
       });
-      // A barra lateral mostra o estado de cada participante de todas as salas.
+      // The sidebar shows the status of each participant in all rooms.
       announceRooms();
       return;
     }
     if (message.type === "signal") {
-      // Fora de uma sala `roomCode` é null nos dois lados, e `null === null`
-      // deixava qualquer socket injetar sinalização em qualquer outro.
+      // Outside a room `roomCode` is null on both sides, and `null === null` allowed any
+      // socket to inject signaling into any other.
       if (!socket.roomCode) return;
       const destination = text(message.to, 64);
-      // O bot não está no mapa de sockets reais: o módulo de bots responde pelo
-      // socket virtual dele, que é membro da sala como qualquer um.
+      // The bot is not in the real socket map: the bot module responds through its virtual
+      // socket, which is a room member like anyone else.
       const target = sockets.get(destination) ?? bots?.socketDe(destination);
       if (target && target.roomCode === socket.roomCode)
         send(target, {
@@ -2498,8 +2498,8 @@ async function handleClientMessage(socket, message) {
   }
 }
 
-// Intervalo mínimo entre dois "chamar atenção" do mesmo participante: sem isso
-// um cliente poderia fazer a tela dos outros tremer sem parar.
+// Minimum interval between two "calls for attention" from the same participant: without this
+// one client could make others' screens shake nonstop.
 const ESPERA_DO_SHAKE_MS = 3000;
 
 function chamarAtencao(socket, message) {
@@ -2514,7 +2514,7 @@ function chamarAtencao(socket, message) {
     if (alvo && alvo.roomCode === socket.roomCode) send(alvo, notice);
     return;
   }
-  // Sem destinatário: todos da sala, menos quem chamou.
+  // No recipient: everyone in the room, except the caller.
   for (const outro of sockets.values())
     if (outro !== socket && outro.roomCode === socket.roomCode)
       send(outro, notice);
@@ -2531,29 +2531,29 @@ export function createVerticeServer() {
         requestHandler,
       )
     : http.createServer(requestHandler);
-  // Arquivos do chat vão por HTTP; aqui só passam mensagens pequenas. O padrão
-  // do ws (100 MiB) deixava qualquer um encher a memória do servidor.
+  // Chat files go over HTTP; only small messages pass here. The ws default (100 MiB)
+  // let anyone fill the server's memory.
   const websocket = new WebSocketServer({ noServer: true, maxPayload: 1024 * 1024 });
   websocket.on("connection", (socket, pedido) => handleConnection(socket, pedido));
-  // O `upgrade` é roteado por caminho: `/bots/gateway` é do módulo de bots, o
-  // resto é a sinalização de sempre. Com `{ server }`, o ws trataria de todos e
-  // o gateway nunca veria o seu.
+  // The `upgrade` is routed by path: `/bots/gateway` belongs to the bots module, the
+  // rest is the usual signaling. With `{ server }`, ws would handle everything and the
+  // gateway would never see its own.
   server.on("upgrade", (pedido, socket, head) => {
     if (bots && bots.aoUpgrade(pedido, socket, head)) return;
     websocket.handleUpgrade(pedido, socket, head, (ws) =>
       websocket.emit("connection", ws, pedido),
     );
   });
-  // O ws reemite aqui os erros do servidor HTTP. Sem ouvinte, um EADDRINUSE
-  // virava exceção antes de `startVerticeServer` escolher outra porta — o
-  // fallback nunca funcionava. Quem trata é o ouvinte do próprio servidor.
+  // ws re-emits the HTTP server errors here. Without a listener, an EADDRINUSE became an
+  // exception before `startVerticeServer` chose another port — the fallback never worked.
+  // The server's own listener handles it.
   websocket.on("error", () => {});
 
   const batimento = setInterval(() => {
     const now = Date.now();
     for (const cliente of websocket.clients) {
       if (cliente.readyState !== 1) continue;
-      // Três batidas sem resposta: a conexão está morta, não só quieta.
+      // Three unanswered pings: the connection is dead, not just quiet.
       if (now - (cliente.ultimoSinal || now) > intervaloDePing * 3) {
         cliente.terminate();
         continue;
@@ -2563,8 +2563,8 @@ export function createVerticeServer() {
       } catch {
         /* socket fechando */
       }
-      // Além do ping do protocolo, uma mensagem de verdade: há proxies que só
-      // contam quadros de dados para o tempo de inatividade.
+      // In addition to the protocol ping, a real message: there are proxies that only count
+      // data frames for idle time.
       send(cliente, { type: "ping" });
     }
   }, intervaloDePing);
@@ -2573,7 +2573,10 @@ export function createVerticeServer() {
   return { server, websocket, protocol: secure ? "https" : "http", batimento };
 }
 
-/** O painel só sobe com porta E senha; sem senha, avisa e segue sem ele. */
+/**
+ * The panel only starts with a port AND password; without a password, it warns and
+ * continues without it.
+ */
 async function abrirAdmin() {
   const port = process.env.VERTICE_ADMIN_PORT;
   if (!port) return null;
@@ -2584,7 +2587,7 @@ async function abrirAdmin() {
   const admin = criarAdmin({
     registro,
     instaladores,
-    // A aba Bots só aparece com o módulo aberto; as salas alimentam o formulário.
+    // The Bots tab only appears when the module is open; rooms feed the form.
     bots,
     salas: () =>
       [...rooms.values()].map((room) => ({
@@ -2620,7 +2623,7 @@ export async function startVerticeServer({
   await iniciarContas({ dados: opcoesDoChat?.dados, config: configDeContas });
   if (configDeContas.modo === "local")
     registro.info("contas", "modo local: contas em memória; cargos desligados");
-  // Antes do chat: a faxina de órfãos do chat usa a lista de salas.
+  // Before chat: chat orphan cleanup uses the room list.
   await iniciarSalas(opcoesDoChat);
   await iniciarChat(opcoesDoChat);
   await iniciarBots(opcoesDoChat);
@@ -2645,8 +2648,8 @@ export async function startVerticeServer({
         server,
         websocket,
         protocol,
-        // O painel, quando aberto: `painel.porta` diz onde (útil em teste e no
-        // app empacotado).
+        // The panel, when open: `painel.porta` says where (useful in tests and in the
+        // packaged app).
         painel: admin,
         port: activePort,
         url: `${protocol}://localhost:${activePort}`,
@@ -2685,7 +2688,7 @@ const executedDirectly =
   process.argv[1] &&
   resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 
-// Um erro inesperado não pode derrubar a sala inteira: registra e segue.
+// An unexpected error cannot bring down the entire room: log it and continue.
 function protegerProcesso() {
   process.on("uncaughtException", (error) =>
     console.error("Erro não tratado:", error),
@@ -2693,7 +2696,7 @@ function protegerProcesso() {
   process.on("unhandledRejection", (error) =>
     console.error("Promessa rejeitada:", error),
   );
-  // `docker stop` manda SIGTERM: grava o que ainda está na fila do registro.
+  // `docker stop` sends SIGTERM: flush whatever is still in the log queue.
   for (const sinal of ["SIGTERM", "SIGINT"])
     process.on(sinal, () => {
       registro.esvaziar().finally(() => process.exit(0));

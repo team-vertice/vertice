@@ -1,5 +1,5 @@
-// Chat da sala, ponta a ponta: o anfitrião (app desktop) escreve, anexa uma
-// imagem e fixa; o ouvinte (caminho do navegador) recebe tudo pela sala.
+// Room chat, end-to-end: the host (desktop app) writes, attaches a image and fixed; the
+// listener (browser path) receives everything across the room.
 import { spawn } from "node:child_process";
 import { mkdtempSync, rmSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -13,7 +13,7 @@ const projectRoot = dirname(dirname(fileURLToPath(import.meta.url)));
 const porta = process.env.PORT || "8650";
 const env = { ...process.env };
 delete env.ELECTRON_RUN_AS_NODE;
-// Chat do teste numa pasta descartável: não mistura com o da máquina.
+// Test chat in a disposable folder: do not mix with the machine.
 const dadosDoTeste = mkdtempSync(join(tmpdir(), "vertice-chat-e2e-"));
 
 const matar = (p) => {
@@ -33,8 +33,8 @@ const anfitriao = spawn(
       ...env,
       PORT: porta,
       VERTICE_CHAT_DADOS: dadosDoTeste,
-      // Com MinIO, um prefixo só do teste: o banco do teste é descartável, e a
-      // faxina de órfãos apagaria os arquivos de verdade do prefixo padrão.
+      // With MinIO, a test-only prefix: the test bench is disposable, and the orphan cleanup
+      // would delete the real files from the default prefix.
       VERTICE_CHAT_S3_PREFIXO: `teste-e2e-${Date.now()}/`,
       VERTICE_TEST_KEEPALIVE: "1",
       VERTICE_TEST_SCRIPT: join(projectRoot, "scripts", "drive-chat.js"),

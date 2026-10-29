@@ -1,4 +1,4 @@
-// O autocompletar de `@` no compositor: a lista vem de quem enxerga o canal,
+// The autocomplete of `@` in the composer: the list comes from whoever sees the channel,
 // arrows choose, Enter completes (instead of send) and Esc closes.
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";

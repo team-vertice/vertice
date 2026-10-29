@@ -306,7 +306,7 @@ export type MensagemDoServidor =
   | {
       type: "sala:grupos";
       /**
- * `null` = the server has no groups yet; the customer assembles the pattern.
+ * `null` = the server has no groups yet; the client assembles the layout.
  */
       layout: LayoutDasSalas | null;
       /**

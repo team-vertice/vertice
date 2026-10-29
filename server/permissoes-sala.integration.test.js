@@ -1,6 +1,6 @@
-// Permissões por sala no modo publicado, com o servidor de verdade: entrada,
-// chat, efeitos e o convidado que só entra onde @all deixa. Roda em SQLite
-// (VERTICE_AUTH=servidor), sem precisar de Postgres.
+// Permissions per room in published mode, with the real server: entry, chat, effects and the
+// guest who only enters where @all leaves. Runs on SQLite (VERTICE_AUTH=server), without
+// needing Postgres.
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -66,7 +66,9 @@ async function registrar(name) {
   return { ...c, auth };
 }
 
-/** Entra numa conta que já existe (o Dono nasce no primeiro describe). */
+/**
+ * Log in to an account that already exists (the Owner is born in the first describe).
+ */
 async function entrar(name) {
   const c = await cliente();
   c.falar({ type: "login", username: name, password: SENHA });
@@ -146,7 +148,7 @@ describe("permissões por sala", () => {
     assert.ok(await marina.esperar((m) => foraDaLista(m, SALA)));
     assert.ok(await visita.esperar((m) => foraDaLista(m, SALA)));
 
-    // Convidado novo já entra com a lista filtrada, sem esperar um anúncio.
+    // New guests enter with the filtered list, without waiting for an announcement.
     const other = await visitante("outra");
     const ultimaLista = await other.esperar((m) => m.type === "rooms");
     assert.ok(!ultimaLista.rooms.some((s) => s.code === SALA));
@@ -165,7 +167,7 @@ describe("permissões por sala", () => {
         m.type === "sala:permissoes" &&
         m.permissoes?.["cargo:membro"]?.acessar === "permitir",
     );
-    // A lista de quem tem o cargo volta a mostrar a sala.
+    // The list of those who hold the role returns to the room.
     assert.ok(await marina.esperar((m) => naLista(m, SALA)));
 
     marina.falar({ type: "join-room", code: SALA });
@@ -195,7 +197,7 @@ describe("permissões por sala", () => {
       (m) => m.type === "chat:erro" && /não pode enviar mensagens/i.test(m.message),
     );
 
-    // O Dono administra: a exceção não fecha a sala para ele.
+    // The Owner manages: the exception does not close the room for him.
     owner.falar({ type: "chat:enviar", texto: "eu posso", idLocal: "2" });
     const message = await owner.esperar(
       (m) => m.type === "chat:mensagem" && m.mensagem?.texto === "eu posso",
@@ -316,11 +318,11 @@ describe("permissões por sala", () => {
     await marina.esperar(
       (m) => m.type === "sala:permissoes" && m.code === room && m.permissoes?.["@all"]?.acessar === "negar",
     );
-    // A criadora continua vendo a própria sala...
+    // The creator continues to see the room itself...
     assert.ok(
       await marina.esperar((m) => m.type === "rooms" && m.rooms.some((s) => s.code === room)),
     );
-    // ...e o convidado não entra.
+    // ...and the guest doesn't enter.
     visita.falar({ type: "join-room", code: room });
     await visita.esperar((m) => m.type === "acesso-negado" && m.code === room);
   });
@@ -346,7 +348,9 @@ describe("salas no banco", () => {
     };
   };
 
-  /** A gravação é assíncrona; espera o banco refletir antes de cobrar. */
+  /**
+   * Recording is asynchronous; wait for the database to reflect before charging.
+   */
   const esperarNoBanco = async (teste, ms = 2500) => {
     const fim = Date.now() + ms;
     while (Date.now() < fim) {
@@ -390,7 +394,7 @@ describe("salas no banco", () => {
     assert.equal(criada.tipo, "texto");
     assert.equal(criada.name, "Mural");
     assert.equal(criada.temporaria, false);
-    // Quem cria já fica com o canal aberto; não "entra" nele como numa chamada.
+    // Whoever creates already has the channel open; it doesn't "enter" it like a call.
     await owner.esperar((m) => m.type === "sala-aberta" && m.code === "MURAL");
     assert.equal(
       owner.recebidas.some((m) => m.type === "room-joined" && m.room.code === "MURAL"),
@@ -410,7 +414,7 @@ describe("salas no banco", () => {
   });
 
   it("sala de texto: abre para ler e escrever sem ser membro, e join-room é recusado", async () => {
-    // Uma convidada nova, que não está em nenhuma chamada.
+    // A new guest, who is not on any call.
     const leitora = await visitante("leitora");
     leitora.falar({ type: "sala:abrir", code: "MURAL" });
     await leitora.esperar((m) => m.type === "sala-aberta" && m.code === "MURAL");
@@ -421,12 +425,12 @@ describe("salas no banco", () => {
       (m) => m.type === "chat:mensagem" && m.mensagem?.texto === "oi do convidado",
     );
     assert.equal(minha.mensagem.autor, "leitora");
-    // Quem está lendo o canal também recebe (a sala é a mesma).
+    // Whoever is reading the channel also receives it (the room is the same).
     await owner.esperar(
       (m) => m.type === "chat:mensagem" && m.mensagem?.texto === "oi do convidado",
     );
 
-    // A sala de texto não é uma chamada: quem já está numa sala de voz continua nela.
+    // The text room is not a call: anyone who is already in a voice room remains in it.
     owner.falar({ type: "join-room", code: "MURAL" });
     assert.ok(
       await owner.esperar((m) => m.type === "error" && /só de texto/i.test(m.message)),

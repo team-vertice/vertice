@@ -1,6 +1,6 @@
-// Retorno de áudio, com dois clientes de verdade: um compartilha tela + som do
-// PC e o outro fala. A voz de quem assiste não pode voltar dentro da
-// transmissão — foi esse o defeito relatado ("quem assiste se ouve falando").
+// Audio feedback, with two real clients: one shares screen + sound PC and the other speaks.
+// Viewers' voices cannot return in the stream — this was the reported defect
+// ("viewers hear themselves speaking").
 import { spawn } from "node:child_process";
 import { existsSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -122,20 +122,20 @@ if (r.error || r.erro) {
 console.log("\n" + JSON.stringify(r, null, 2));
 const dB = (v) => v;
 
-// Quem decide o critério é o modo que o APP usou, não a variável de ambiente:
-// num CI sem pw-link a captura cai no portão mesmo sem VERTICE_SEM_PWLINK.
+// What decides the criteria is the mode that APP used, not the environment variable: on an IC
+// without pw-link the capture falls on the gate even without VERTICE_SEM_PWLINK.
 const modoExclusivo = r.modoExclusivo === true;
 const relatorio = r.relatorio;
-// O portão só fica aberto quando o cancelador prova a redução; `protegido` é a
-// mesma ideia que o teste de eco usa para o caminho sem exclusão na origem.
+// The gate is only open when the canceller proves the reduction; `protegido` is the same idea
+// that the echo test uses for the undeleted path at the source.
 const cancelouOBastante =
   Boolean(relatorio?.confiavel) && (relatorio?.reducao_dB ?? 0) >= 10;
 const portaoFechou =
   typeof r.ganhoDoPortao === "number" && r.ganhoDoPortao < 0.05;
 
-// Só os números que o critério do modo realmente usa precisam existir: sem
-// exclusão na origem a voz pode nem chegar a tocar no dispositivo (é o caso do
-// runner com sink virtual), e aí não há referência para medir.
+// Only the numbers that the mode criterion actually uses need exist: no exclusion at source,
+// the voice may not even touch the device (this is the case with runner with virtual sink),
+// and then there is no reference to measure.
 const medidas = modoExclusivo
   ? [r.vozDoOutro_dB, r.vozNaSaida_dB, r.outroApp_dB]
   : [r.vozDoOutro_dB, r.outroApp_dB];
@@ -145,22 +145,22 @@ if (!medidas.every(Number.isFinite)) {
   process.exit(1);
 }
 
-// Mede o retorno contra a própria voz reproduzida: o nível de outro app varia
-// conforme o dispositivo de áudio e não é uma referência estável.
+// Measures feedback against the reproduced voice itself: the level of another app varies
+// depending on the audio device and is not a stable reference.
 const checagens = modoExclusivo
   ? [
-      // Linux com pw-link: a captura nem enxerga o som do app, então o retorno
-      // tem de ser inaudível de verdade.
+      // Linux with pw-link: the capture doesn't even see the app's sound, so the return it has
+      // to be truly inaudible.
       ["a voz de quem assiste fica inaudível", dB(r.vozDoOutro_dB) < -40],
       ["a voz retornada fica bem abaixo da voz reproduzida",
         dB(r.vozNaSaida_dB) - dB(r.vozDoOutro_dB) > 15],
       ["o som compartilhado continua passando", dB(r.outroApp_dB) > -70],
     ]
   : [
-      // Sem exclusão na origem (PulseAudio puro, Windows, navegador) o que se
-      // pode afirmar é que a proteção agiu e que o som dos outros apps
-      // continuou passando. O nível absoluto do retorno depende do
-      // dispositivo — num sink virtual não existe caminho acústico para medir.
+      // Without exclusion at source (pure PulseAudio, Windows, browser) what if can say is
+      // that the protection has acted and that the sound of other apps continued passing. The
+      // absolute level of return depends on the device — in a virtual sink there is no
+      // acoustic path to measure.
       ["o cancelador reduziu o retorno", cancelouOBastante || portaoFechou],
       ["o som compartilhado continua passando", dB(r.outroApp_dB) > -70],
     ];

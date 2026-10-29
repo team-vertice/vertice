@@ -1,13 +1,15 @@
-/* Tela de entrada: cabeçalho sem shell, abas e resumo da conta.
-   Dono: features/auth/EntradaModal.tsx. O CSS global fica em styles/base.css. */
+/*
+ * Login screen: header without shell, tabs and account summary. Owner:
+ * features/auth/EntradaModal.tsx. The global CSS is styles/base.css.
+ */
 
-/* Tela de entrada: mesma linguagem do shell, sem o cabeçalho fixo. */
+/* Login screen: same shell language, without the fixed header. */
 .modal:not(.modal--shell) h2 {
   margin: 6px 0 20px;
   font-size: 24px;
   line-height: 1.18;
 }
-/* `.modal` na frente para vencer o `.modal-close` da folha base. */
+/* `.modal` in front to beat the `.modal-close` on the base sheet. */
 .modal .modal-close {
   width: 32px;
   height: 32px;
@@ -81,7 +83,7 @@
   font-size: 11px;
 }
 
-/* Nick e login: dois campos curtos, cada um com o seu botão ao lado. */
+/* Nickname and login: two short fields, each with its own button next to it. */
 .conta-identidade {
   display: flex;
   flex-direction: column;

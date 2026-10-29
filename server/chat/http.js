@@ -1,17 +1,17 @@
-// Upload e download dos arquivos do chat. Arquivos não passam pelo WebSocket:
-// 100 MB ali travariam a sinalização de todo mundo atrás deles e obrigariam o
-// servidor a segurar tudo na memória.
+// Uploading and downloading chat files. Files do not pass through WebSocket: 100 MB there
+// would block the signaling of everyone behind them and force the server holding everything in
+// memory.
 import { ArquivoGrandeDemais } from "./armazenamento.js";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const MIME = /^[a-z0-9][a-z0-9!#$&^_.+-]*\/[a-z0-9][a-z0-9!#$&^_.+-]*$/;
 
-// Só o que o navegador mostra sem executar nada vai "inline". SVG fica de fora
-// de propósito: é XML com script, e servido daqui rodaria na origem do app.
+// Only what the browser shows without executing anything goes "inline". SVG is left out on
+// purpose: it is XML scripted, and served from here would run in the app's origin.
 const MOSTRAVEL = /^(image\/(png|jpeg|gif|webp|avif|bmp)|audio\/[a-z0-9.+-]+|video\/(mp4|webm|ogg))$/;
 
-// Bearer token, não cookie: liberar qualquer origem não abre CSRF. É o que
-// deixa o front-end do `pnpm dev:client` (outra porta) enviar arquivos.
+// Bearer token, not cookie: releasing any origin does not open CSRF. That's what let the
+// front-end of `pnpm dev:client` (another port) send files.
 const CORS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
@@ -24,8 +24,8 @@ function responder(resposta, status, body) {
   resposta.end(JSON.stringify(body));
 }
 
-// Quando o sistema não diz o tipo (acontece com .mp3, .m4a, .ogg…), a extensão
-// diz. Sem isso o arquivo virava download em vez de tocar no chat.
+// When the system does not say the type (happens with.mp3,.m4a,.ogg…), the extension says.
+// Without this, the file would become a download instead of playing in the chat.
 const TIPO_PELA_EXTENSAO = {
   mp3: "audio/mpeg", m4a: "audio/mp4", aac: "audio/aac", ogg: "audio/ogg", oga: "audio/ogg",
   opus: "audio/ogg", wav: "audio/wav", flac: "audio/flac", weba: "audio/webm",
@@ -42,8 +42,8 @@ export function tipoDoArquivo(declarado, name) {
 }
 
 /**
- * `Range: bytes=…` → trecho com fim incluído. Só um intervalo (é o que players
- * pedem). null = sem pedido de trecho; "fora" = pedido além do arquivo.
+ * `Range: bytes=…` → section with end included. Just a break (that's what players
+ * ask). null = no section request; "outside" = request beyond the file.
  */
 function faixaPedida(cabecalho, total) {
   const partes = /^bytes=(\d*)-(\d*)$/.exec(String(cabecalho ?? "").trim());
@@ -51,7 +51,7 @@ function faixaPedida(cabecalho, total) {
   let start;
   let fim;
   if (!partes[1]) {
-    // "-N": os últimos N bytes.
+    // "-N": the last N bytes.
     start = Math.max(0, total - Number(partes[2]));
     fim = total - 1;
   } else {
@@ -66,10 +66,12 @@ export function nomeSeguro(bruto) {
   try {
     name = decodeURIComponent(String(bruto ?? ""));
   } catch {
-    /* mal codificado: fica o genérico */
+    /*
+     * poorly coded: it becomes generic
+     */
   }
-  // Nome é só rótulo — nunca vira caminho —, mas barra e controle não têm
-  // por que aparecer nele.
+  // Name is just a label — it never becomes a path — but bar and control have no why appear in
+  // it.
   name = name.replace(/[\u0000-\u001f\u007f/\\]/g, "_").trim().slice(0, 200);
   return name || "arquivo";
 }
@@ -80,7 +82,7 @@ export function criarRotasDeArquivo({ servico, armazenamento, assinador, salas, 
     const socket = token ? await salas.socketPorToken(token) : null;
     if (!socket || !servico.salaDoChat(socket))
       return responder(resposta, 401, { erro: "Entre numa sala para enviar arquivos." });
-    // Sala que restringe mensagens recusa o corpo antes de gastar banda.
+    // Room that restricts messages refuses the body before wasting bandwidth.
     if (!servico.podeConversar(socket)) {
       pedido.resume();
       return responder(resposta, 403, { erro: "Você não pode enviar mensagens nesta sala." });
@@ -88,7 +90,7 @@ export function criarRotasDeArquivo({ servico, armazenamento, assinador, salas, 
 
     const declarado = Number(pedido.headers["content-length"]);
     if (declarado > maxBytes) {
-      // Responde já, sem gravar nada, e descarta o que ainda estiver chegando.
+      // Respond now, without recording anything, and discard what is still coming.
       responder(resposta, 413, { erro: "Arquivo grande demais." });
       pedido.resume();
       return;
@@ -106,7 +108,7 @@ export function criarRotasDeArquivo({ servico, armazenamento, assinador, salas, 
         return responder(resposta, 413, { erro: "Arquivo grande demais." });
       throw erro;
     }
-    // A pessoa pode ter saído da sala enquanto o arquivo subia.
+    // The person may have left the room while the file was being uploaded.
     if (!servico.salaDoChat(socket)) {
       await armazenamento.apagar(gravado.id);
       return responder(resposta, 409, { erro: "Você saiu da sala." });
@@ -121,7 +123,7 @@ export function criarRotasDeArquivo({ servico, armazenamento, assinador, salas, 
       tipo: pedido.headers["x-vertice-tipo"],
       idLocal: String(pedido.headers["x-vertice-id-local"] ?? "").slice(0, 64) || null,
     });
-    // Permissão tirada no meio do upload: o arquivo não fica órfão nem vaza.
+    // Permission taken mid-upload: the file is not orphaned or leaked.
     if (!message) {
       await armazenamento.apagar(gravado.id);
       return responder(resposta, 403, { erro: "Você não pode enviar mensagens nesta sala." });
@@ -140,8 +142,8 @@ export function criarRotasDeArquivo({ servico, armazenamento, assinador, salas, 
     } catch {
       return responder(resposta, 404, { erro: "Arquivo não existe mais." });
     }
-    // Players de áudio e vídeo pedem trechos para pular; sem isto, nada de
-    // avançar nem voltar.
+    // Audio and video players ask for sections to be skipped; without this, nothing forward or
+    // backward.
     const faixa = faixaPedida(pedido.headers.range, total);
     if (faixa === "fora") {
       resposta.writeHead(416, { ...CORS, "Content-Range": `bytes */${total}` });
@@ -158,14 +160,16 @@ export function criarRotasDeArquivo({ servico, armazenamento, assinador, salas, 
       "Content-Length": faixa ? faixa.fim - faixa.inicio + 1 : total,
       "Content-Disposition": `${mostravel ? "inline" : "attachment"}; filename*=UTF-8''${encodeURIComponent(linha.arquivo_nome)}`,
       "X-Content-Type-Options": "nosniff",
-      // Mesmo aberto direto numa aba, o arquivo não roda nada.
+      // Even when opened directly in a tab, the file does not run at all.
       "Content-Security-Policy": "sandbox",
       "Cache-Control": "private, max-age=86400",
     });
     aberto.fluxo.pipe(resposta);
   }
 
-  /** Devolve false se o pedido não é do chat. */
+  /**
+   * Returns false if the request is not from chat.
+   */
   return async function rotas(pedido, resposta) {
     const url = new URL(pedido.url, "http://local");
     if (url.pathname === "/chat/arquivos") {

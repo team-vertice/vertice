@@ -1,5 +1,7 @@
-/* Sala de voz espiada: o palco em leitura, sem interação.
-   Dono: features/call/PreviaDaSala.tsx. O CSS do palco fica em styles/base.css. */
+/*
+ * Peeked voice room: the stage in read-only mode, without interaction. Owner:
+ * features/call/PreviaDaSala.tsx. The stage CSS is styles/base.css.
+ */
 
 .previa .section-heading {
   align-items: end;
@@ -24,7 +26,7 @@
   font-size: 13px;
   text-align: center;
 }
-/* Nada aqui se clica: o card não responde ao mouse como o do palco. */
+/* Nothing is clicked here: the card does not respond to the mouse like the one on the stage. */
 .previa .participant {
   cursor: default;
 }

@@ -1,7 +1,9 @@
-/* Lista de atalhos e fileiras de opção da configuração.
-   Dono: features/shortcuts/ConfiguracaoDeAtalhos.tsx. O CSS global fica em styles/base.css. */
+/*
+ * Shortcut list and configuration option rows. Owner:
+ * features/shortcuts/ConfiguracaoDeAtalhos.tsx. The global CSS is styles/base.css.
+ */
 
-/* ---- atalhos (aba Configuração do modal de entrada) ---- */
+/* ---- shortcuts (login modal settings tab) ---- */
 .hotkeys {
   display: flex;
   flex-direction: column;
@@ -9,7 +11,7 @@
 }
 .hotkey-row {
   display: grid;
-  /* A coluna do atalho encolhe; os botões não saem da caixa. */
+  /* The shortcut column shrinks; the buttons don't come out of the box. */
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: 6px 10px;
@@ -67,7 +69,7 @@
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
-/* Uma opção por cartão, com o interruptor à direita. */
+/* One option per card, with the switch on the right. */
 .hotkeys + .hotkeys {
   margin-top: 22px;
 }

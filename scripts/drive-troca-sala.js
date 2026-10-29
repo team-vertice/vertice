@@ -1,4 +1,4 @@
-// Host: shares in the Pátio, waits for the other to connect, changes rooms.
+// Host: shares in the Patio, waits for the other to connect, changes rooms.
 (async () => {
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const esperar = async (cond, n = 80) => {

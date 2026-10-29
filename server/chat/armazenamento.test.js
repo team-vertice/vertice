@@ -1,6 +1,6 @@
-// Contrato do armazenamento de arquivos: o mesmo conjunto de testes vale para
-// o disco e para o MinIO. O resto do chat só conhece estas três funções, então
-// passar aqui é o que garante que trocar de um para o outro não quebra nada.
+// File storage contract: the same set of tests applies to the disk and to the MinIO. The rest
+// of the chat only knows these three functions, so passing here is what guarantees that
+// switching from one to the other doesn't break anything.
 import { strict as assert } from "node:assert";
 import { mkdtemp, readdir, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -72,8 +72,7 @@ contrato("armazenamento em disco", async () => {
 });
 after(() => Promise.all(pastas.map((p) => rm(p, { recursive: true, force: true }))));
 
-// Com estas variáveis, o mesmo contrato roda contra um MinIO de verdade, num
-// prefixo próprio do teste.
+// With these variables, the same contract runs against a real MinIO, in a test's own prefix.
 const S3 = process.env.VERTICE_TESTE_S3_ENDPOINT;
 if (S3) {
   const prefixo = `teste-${Date.now()}/`;

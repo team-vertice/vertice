@@ -1,6 +1,6 @@
-// O módulo de contas pela sua interface pública: registrar, entrar, JWT,
-// convidado, cargos e hierarquia. Banco SQLite em memória, conexões falsas —
-// nada aqui depende do servidor HTTP/WebSocket.
+// The accounts module through its public interface: register, sign in, JWT, guest, roles and
+// hierarchy. SQLite database in memory, fake connections — nothing here depends on the server
+// HTTP/WebSocket.
 import assert from "node:assert/strict";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -139,7 +139,7 @@ describe("renovação e cargos", () => {
     const second = ultima(s, "auth");
     assert.notEqual(second.refresh, primeira.refresh);
 
-    // Voltar com o refresh antigo é sinal de cópia: a sessão inteira cai.
+    // Returning with the old refresh is a sign of copying: the entire session crashes.
     await enviar(s, { type: "renovar", refresh: primeira.refresh });
     assert.equal(
       ultima(s, "auth-error")?.message,

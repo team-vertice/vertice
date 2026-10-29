@@ -1,10 +1,10 @@
-// Tudo o que as contas leem e gravam no banco. Só queries: as regras (quem
-// pode, hierarquia, prazos) moram no serviço. Recebe um Kysely e não sabe se
-// por baixo está SQLite ou Postgres.
+// Everything accounts read and write to the database. All you want: the rules (who can,
+// hierarchy, deadlines) live in the service. Receives a Kysely and doesn't know if underneath
+// is SQLite or Postgres.
 //
-// O schema é em inglês; as funções e os objetos que o serviço consome continuam
-// com os nomes do protocolo (português) para não quebrar clientes antigos. A
-// tradução acontece só na borda do banco.
+// The schema is in English; the functions and objects that the service consumes continue with
+// the protocol names (Portuguese) to not break old clients. A Translation only happens at the
+// edge of the database.
 const semUndefined = (objeto) =>
   Object.fromEntries(
     Object.entries(objeto).filter(([, valor]) => valor !== undefined),
@@ -166,7 +166,9 @@ export function criarRepositorio(db) {
         .where("id", "=", id)
         .execute(),
 
-    /** Idioma escolhido pela pessoa; nulo volta a herdar o padrão da instância. */
+    /**
+     * Language chosen by the person; null returns to inherit the instance default.
+     */
     definirIdioma: (id, language) =>
       db
         .updateTable("accounts")
@@ -174,7 +176,9 @@ export function criarRepositorio(db) {
         .where("id", "=", id)
         .execute(),
 
-    /** Troca o login e carimba quando: é daqui que o prazo é contado. */
+    /**
+     * Change your login and stamp when: this is where the deadline is counted.
+     */
     definirUsuario: (id, user, em) =>
       db
         .updateTable("accounts")
@@ -234,7 +238,7 @@ export function criarRepositorio(db) {
         )
         .execute(),
 
-    // ---- sessões
+    // ---- sessions
     inserirSessao: (session) =>
       db
         .insertInto("account_sessions")
@@ -312,7 +316,9 @@ export function criarRepositorio(db) {
     removerCargo: (id) =>
       db.deleteFrom("account_roles").where("id", "=", id).execute(),
 
-    /** Reordena em transação: uma falha no meio não deixa posições trocadas. */
+    /**
+     * Reorder in transaction: a failure in the middle leaves no swapped roles.
+     */
     reordenarCargos: (list) =>
       db.transaction().execute(async (trx) => {
         for (const { id, posicao } of list)
@@ -323,7 +329,7 @@ export function criarRepositorio(db) {
             .execute();
       }),
 
-    // ---- vínculos
+    // ---- links
     vincular: (contaId, cargoId, em) =>
       db
         .insertInto("account_role_assignments")

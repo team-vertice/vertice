@@ -1,6 +1,6 @@
-// Voz do bot contra o servidor de verdade: o bot entra na sala como mais um par
-// da malha, e o servidor só repassa a sinalização. Um "participante" cru faz o
-// papel do cliente humano — o áudio em si nunca passa por aqui.
+// Bot voice against the real server: the bot enters the room as another pair of the mesh, and
+// the server only passes on the signaling. A raw "participant" does the role of the human
+// client — the audio itself never passes through here.
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -70,13 +70,13 @@ before(async () => {
     })
   ).json();
 
-  // O participante entra primeiro: assim o bot recebe a sala com alguém dentro.
+  // The participant enters first: this way the bot receives the room with someone inside.
   humano = new WebSocket(`ws://127.0.0.1:${servidor.port}`);
   await ligar(humano, doHumano);
-  // Aperto de mão antes de tudo: sem ele o servidor nem manda `session`.
+  // Handshake first and foremost: without it, the server won't even send `session`.
   humano.send(JSON.stringify({ type: "cliente", protocolo: 1, versao: "teste" }));
   const session = await esperar(doHumano, (m) => m.type === "session");
-  // Sem nome o servidor recusa entrar em sala: aqui é um visitante.
+  // Without a name, the server refuses to enter the room: here he is a visitor.
   humano.send(JSON.stringify({ type: "guest", name: "Convidado" }));
   await esperar(doHumano, (m) => m.type === "authenticated");
   humano.send(JSON.stringify({ type: "join-room", code: "PATIO" }));
@@ -102,7 +102,7 @@ describe("voz do bot", () => {
     const entrou = await esperar(doBot, (m) => m.t === "voice.joined");
     assert.equal(entrou.d.code, "PATIO");
     assert.equal(entrou.d.nome, "Pátio");
-    // O id do bot na sala é o que resolve a disputa de oferta dos dois lados.
+    // The id of the bot in the room is what resolves the bid dispute on both sides.
     assert.equal(entrou.d.eu, `bot:${bot.id}`);
     assert.deepEqual(entrou.d.peers, [
       { id: humano.id, nome: "Convidado", bot: false },

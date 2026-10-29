@@ -1,15 +1,15 @@
-// Prévia de links (título, descrição, imagem), como no Discord. Quem busca é o
-// servidor — o navegador não pode, por CORS —, e um servidor que busca
-// qualquer URL do chat é uma ponte para a rede interna (SSRF): alguém manda
-// http://192.168.31.2:9021 e o servidor vai lá. Por isso:
+// Preview of links (title, description, image), like on Discord. Whoever seeks is the server —
+// the browser cannot, for CORS —, and a server that searches any URL in the chat is a bridge
+// to the internal network (SSRF): someone sends http://192.168.31.2:9021 and the server goes
+// there. That's why:
 //
-// - só http e https;
-// - o endereço é conferido NA CONEXÃO (pelo `lookup`), não antes: conferir o
+// - only http and https;
+// - the address is checked ON CONEXÃO (by `lookup`), not before: check the
 //   nome e depois conectar deixaria o DNS trocar a resposta no meio;
-// - endereços internos são recusados — rede local, localhost, link-local
+// - internal addresses are refused — localnet, localhost, link-local
 //   (inclusive 169.254.169.254, metadados de nuvem), CGNAT, IPv6 local;
-// - no máximo 3 redirecionamentos, cada um conferido de novo;
-// - prazo curto e leitura limitada.
+// - a maximum of 3 redirects, each one checked again;
+// - short term and limited reading.
 import { lookup as resolverNome } from "node:dns";
 import http from "node:http";
 import https from "node:https";
@@ -25,9 +25,11 @@ for (const [rede, bits] of [
 for (const [rede, bits] of [["::", 128], ["::1", 128], ["fc00::", 7], ["fe80::", 10], ["ff00::", 8]])
   INTERNOS.addSubnet(rede, bits, "ipv6");
 
-/** O endereço (já resolvido) é da internet, e não da rede interna? */
+/**
+ * Is the address (already resolved) from the internet, and not from the internal network?
+ */
 export function enderecoPublico(address) {
-  // IPv4 escrito como IPv6 (::ffff:192.168.0.1) conta como o IPv4 que é.
+  // IPv4 written as IPv6 (::ffff:192.168.0.1) counts as the IPv4 that it is.
   const mapeado = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/i.exec(address)?.[1];
   const ip = mapeado ?? address;
   const familia = isIP(ip);
@@ -72,14 +74,14 @@ function urlSegura(bruta, base) {
 
 /**
  * @param {object} [opcoes]
- * @param {(endereco: string) => boolean} [opcoes.permitir] quais endereços
- *   resolvidos podem ser buscados; padrão: só os públicos. Os testes trocam.
- * @param {number} [opcoes.prazoMs]  tempo máximo de cada busca
- * @param {number} [opcoes.maxBytes] quanto se lê da página, no máximo
+ * @param {(endereco: string) => boolean} [opcoes.permitir] which addresses
+ *   solved can be searched; Default: only public ones. Tests change.
+ * @param {number} [opcoes.prazoMs]  maximum time for each search
+ * @param {number} [opcoes.maxBytes] maximum bytes read from the page
  */
 export function criarBuscadorDePrevia({ permitir = enderecoPublico, prazoMs = 5000, maxBytes = 512 * 1024 } = {}) {
-  // Resolve o nome e só conecta se TODOS os endereços forem permitidos: assim
-  // o endereço conferido é exatamente o usado na conexão.
+  // Resolves the name and only connects if ALL addresses are allowed: this way the address
+  // given is exactly the one used in the connection.
   const lookup = (name, opcoes, pronto) =>
     resolverNome(name, { ...opcoes, all: true }, (error, enderecos) => {
       if (error) return pronto(error);
@@ -92,7 +94,7 @@ export function criarBuscadorDePrevia({ permitir = enderecoPublico, prazoMs = 50
   function pedir(url, saltos, prazo) {
     return new Promise((resolve) => {
       const destination = new URL(url);
-      // IP literal também passa pela conferência (lookup não roda para IPs).
+      // Literal IP also passes through the conference (lookup does not run for IPs).
       if (isIP(destination.hostname.replace(/^\[|\]$/g, "")) && !permitir(destination.hostname.replace(/^\[|\]$/g, "")))
         return resolve(null);
       const cliente = destination.protocol === "https:" ? https : http;
@@ -126,7 +128,7 @@ export function criarBuscadorDePrevia({ permitir = enderecoPublico, prazoMs = 50
           resposta.on("data", (pedaco) => {
             bytes += Buffer.byteLength(pedaco);
             lido += pedaco;
-            // O que interessa está no <head>; passou do limite, para de ler.
+            // What matters is in the <head>; you've crossed the line, stop reading.
             if (bytes > maxBytes || /<\/head>/i.test(lido)) resposta.destroy();
           });
           const terminar = () => resolve({ url: destination.href, html: lido.slice(0, maxBytes), tipo: "pagina" });
@@ -138,7 +140,9 @@ export function criarBuscadorDePrevia({ permitir = enderecoPublico, prazoMs = 50
     });
   }
 
-  /** A prévia do link, ou null (link interno, fora do ar, sem nada útil…). */
+  /**
+   * The preview of the link, or null (internal link, down, with nothing useful…).
+   */
   return async function buscar(address) {
     const url = urlSegura(address);
     if (!url) return null;

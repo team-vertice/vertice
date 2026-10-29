@@ -1,26 +1,27 @@
-// Arquivos do chat num MinIO (ou qualquer S3). Mesma interface do disco —
-// salvar, abrir, apagar —, então o resto do chat não sabe qual dos dois está
-// em uso. Escolhido por ambiente, como o banco.
+// Chat files on MinIO (or any S3). Same disk interface — save, open, delete — so
+// the rest of the chat does not know which one is in use. Chosen by environment,
+// like the database.
 import { randomUUID } from "node:crypto";
 import { Transform } from "node:stream";
 import { ArquivoGrandeDemais } from "./armazenamento.js";
 
 /**
  * @param {object} opcoes
- * @param {string} opcoes.endpoint  URL da API S3, ex.: http://192.168.31.2:9020
+ * @param {string} opcoes.endpoint  S3 API URL, e.g.: http://192.168.31.2:9020
  * @param {string} opcoes.bucket
  * @param {string} opcoes.usuario   access key
  * @param {string} opcoes.senha     secret key
- * @param {string} [opcoes.prefixo] pasta dentro do bucket. Um por banco: a faxina
- *                                  de órfãos apaga do prefixo o que o banco não conhece,
- *                                  então dois servidores no mesmo prefixo se apagariam.
+ * @param {string} [opcoes.prefixo] folder inside the bucket. One per database:
+ *                                  orphan cleanup deletes anything the database does not
+ *                                  know, so two servers sharing a prefix would delete
+ *                                  each other's files.
  */
 export function criarArmazenamentoS3({ endpoint, bucket, usuario, senha, prefixo = "chat/" }) {
   const name = (id) => `${prefixo}${id}`;
   let pronto = null;
 
-  // O cliente só carrega quando usado: o app desktop guarda em disco e nunca
-  // precisa desta biblioteca.
+  // The client only loads it when used: the desktop app stores files on disk and
+  // never needs this library.
   function cliente() {
     pronto ??= (async () => {
       const Minio = await import("minio");
@@ -31,21 +32,23 @@ export function criarArmazenamentoS3({ endpoint, bucket, usuario, senha, prefixo
         useSSL: url.protocol === "https:",
         accessKey: usuario,
         secretKey: senha,
-        // O menor pedaço que o S3 aceita: cada envio segura só isto na
-        // memória. O padrão (64 MB, e muito mais sem tamanho conhecido) fazia
-        // um arquivo de 100 MB passar de 200 MB de pico no servidor.
+        // The smallest chunk S3 accepts: each upload holds only this much in memory.
+        // The default (64 MB, and much more when the size is unknown) made a 100 MB
+        // file peak above 200 MB on the server.
         partSize: 5 * 1024 * 1024,
       });
       if (!(await connection.bucketExists(bucket))) await connection.makeBucket(bucket);
       return connection;
     })();
-    // Uma falha (rede, senha) não pode ficar presa: a próxima tentativa recomeça.
+    // A failure (network, password) must not get stuck: the next attempt starts over.
     pronto.catch(() => (pronto = null));
     return pronto;
   }
 
   return {
-    /** `tamanhoDeclarado` (o Content-Length) deixa o envio ir em pedaços pequenos. */
+    /**
+     * `tamanhoDeclarado` (the Content-Length) lets the upload go in small chunks.
+     */
     async salvar(fluxo, limiteDeBytes, tamanhoDeclarado) {
       const s3 = await cliente();
       const id = randomUUID();
@@ -57,8 +60,8 @@ export function criarArmazenamentoS3({ endpoint, bucket, usuario, senha, prefixo
           else seguir(null, pedaco);
         },
       });
-      // O erro do limite nasce no meio do fluxo; a corrida garante que ele
-      // chega a quem chamou mesmo que o cliente S3 não o repasse.
+      // The limit error occurs mid-stream; the race ensures it reaches the caller
+      // even if the S3 client does not forward it.
       const estourou = new Promise((_, recusar) => counter.once("error", recusar));
       fluxo.once("error", (error) => counter.destroy(error));
       try {
@@ -83,7 +86,10 @@ export function criarArmazenamentoS3({ endpoint, bucket, usuario, senha, prefixo
       return (await s3.statObject(bucket, name(id))).size;
     },
 
-    /** `faixa` (bytes, fim incluído) entrega só um trecho — é o que deixa pular no player. */
+    /**
+     * `faixa` (bytes, inclusive end) delivers only a slice — that is what lets the
+     * player seek.
+     */
     async abrir(id, { inicio, fim } = {}) {
       const s3 = await cliente();
       const { size } = await s3.statObject(bucket, name(id));
@@ -100,7 +106,9 @@ export function criarArmazenamentoS3({ endpoint, bucket, usuario, senha, prefixo
       await s3.removeObject(bucket, name(id));
     },
 
-    /** Os ids guardados no prefixo, para a faxina de órfãos. */
+    /**
+     * The ids stored in the prefix, for cleaning orphans.
+     */
     async *listar() {
       const s3 = await cliente();
       for await (const objeto of s3.listObjectsV2(bucket, prefixo, true))

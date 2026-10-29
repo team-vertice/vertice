@@ -1,6 +1,6 @@
-// Transmissão de vídeo pelo bot: a mídia é WebRTC e não passa pelo servidor,
-// mas o anúncio passa. Sem `voz.presenca` o cliente recebe a track e não monta
-// o painel (a presença manda, em `client/src/lib/webrtc/palco.ts`).
+// Video transmission by bot: the media is WebRTC and does not pass through the server, but the
+// ad passes. Without `voz.presenca` the client receives the track and does not mount it the
+// panel (presence rules, in `client/src/lib/webrtc/palco.ts`).
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -87,7 +87,7 @@ before(async () => {
   gateway.send(JSON.stringify({ op: 2, d: { sessao: session, intents: ["MESSAGES"] } }));
   await esperar(doBot, (m) => m.t === "ready");
 
-  // O dono entra na sala para receber o anúncio de dentro dela.
+  // The owner enters the room to receive the announcement from inside.
   enviar({ type: "join-room", code: "CINEMA" });
   await esperar(doHumano, (m) => m.type === "room-joined" && m.room?.code === "CINEMA");
 });
@@ -128,7 +128,7 @@ describe("voz.presenca (transmissão de vídeo)", () => {
   });
 
   it("a barra lateral (rooms) mostra a transmissão", async () => {
-    // O anúncio é o que dispara `announceRooms`; repetir `true` é idempotente.
+    // The ad is what triggers `announceRooms`; repeating `true` is idempotent.
     const antes = doHumano.length;
     gateway.send(JSON.stringify({ op: 4, d: { tipo: "voz.presenca", transmitindo: true } }));
     const list = await esperar(

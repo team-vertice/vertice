@@ -1,17 +1,17 @@
-// Módulo de contas, cargos e sessões. Ponto único de entrada: o servidor monta
-// com `criarContas` e conversa só por estes ganchos:
+// Accounts, roles and sessions module. Single entry point: the server assembles it
+// with `criarContas` and talks only through these hooks:
 //
-//   aoMensagem(socket, mensagem)  trata login, renovação, identidade, cargos e membros
-//   aoDesconectar(socket)         esquece o socket das sessões ativas
-//   aoRetomar(socket)             devolve o socket à sessão depois de uma queda
-//   socketPorAcesso(token)        valida o JWT das rotas HTTP e acha o socket
-//   pode(socket, permissao)       consulta usada pelo chat e pelos efeitos
-//   cargoPrincipalDe(contaId)     etiqueta exibida na barra lateral
-//   capacidades                   o que o cliente precisa saber para desenhar a tela
+//   aoMensagem(socket, message)   handles login, refresh, identity, roles and members
+//   aoDesconectar(socket)         forgets the socket from active sessions
+//   aoRetomar(socket)             returns the socket to the session after a disconnect
+//   socketPorAcesso(token)        validates the JWT on HTTP routes and finds the socket
+//   pode(socket, permissao)       query used by chat and effects
+//   cargoPrincipalDe(contaId)     label shown in the sidebar
+//   capacidades                   what the client needs to know to draw the screen
 //
-// Do servidor este módulo conhece só a porta `conexoes` (enviar, todos,
-// aoDeslogar, aoTrocarNome, anunciarSalas, anunciarSalasPara). Não importa
-// salas, chat, efeitos nem WebSocket.
+// From the server, this module only knows the `conexoes` port (send, all,
+// aoDeslogar, aoTrocarNome, anunciarSalas, anunciarSalasPara). It does not import
+// rooms, chat, effects or WebSocket.
 import { mkdir, readFile, writeFile, chmod } from "node:fs/promises";
 import { join } from "node:path";
 import { randomBytes } from "node:crypto";
@@ -51,12 +51,12 @@ const TIPOS_DE_CONTA = new Set([
 ]);
 
 /**
- * Segredo do JWT. Com Postgres, exigir a variável é o comportamento seguro:
- * gerar um segredo por instância quebraria um deploy com mais de um processo.
- * Em SQLite (desenvolvimento), gera e guarda em dados/jwt.segredo (0600).
+ * JWT secret. With Postgres, requiring the variable is the safe behavior:
+ * generating a secret per instance would break a deployment with more than one process.
+ * In SQLite (development), generates and stores in data/jwt.segredo (0600).
  *
- * Exportado porque os bots assinam sessões com o mesmo segredo — e com Postgres
- * a mesma exigência vale para eles.
+ * Exported because bots sign sessions with the same secret — and with Postgres
+ * the same requirement applies to them.
  */
 export async function resolverSegredo({ segredo, dados, databaseUrl }) {
   if (segredo) {
@@ -88,11 +88,11 @@ export async function resolverSegredo({ segredo, dados, databaseUrl }) {
 /**
  * @param {object} opcoes
  * @param {object} opcoes.conexoes     { enviar, todos, aoDeslogar }
- * @param {string} opcoes.dados        pasta do SQLite e do segredo
+ * @param {string} opcoes.dados        SQLite and secret folder
  * @param {string} [opcoes.databaseUrl]
  * @param {string} [opcoes.segredo]
  * @param {string} [opcoes.googleClientId]
- * @param {Function|null} [opcoes.googleVerificador] verificador alternativo (testes)
+ * @param {Function|null} [opcoes.googleVerificador] alternative verifier (tests)
  */
 export async function criarContas({
   conexoes,
@@ -171,7 +171,7 @@ export async function criarContas({
     trocaDeUsuarioDias,
   };
 
-  // ---- estado dos sockets -------------------------------------------------
+  // ---- socket state --------------------------------------------------
   function esquecerSocket(socket) {
     if (!socket) return;
     if (socket.sid) sessoesAtivas.delete(socket.sid);
@@ -187,8 +187,8 @@ export async function criarContas({
     esquecerSocket(socket);
     socket.sid = sid;
     socket.conta = perfil;
-    // O socket carrega o nome que aparece para os outros: chat, chamada, lista
-    // de quem enxerga o canal e menções usam `socket.name`.
+    // The socket carries the name that appears to others: chat, call, list of those who view
+    // the channel and mentions use `socket.name`.
     socket.name = perfil.exibicao ?? perfil.usuario;
     socket.user = perfil.id
       ? { id: perfil.id, username: perfil.usuario }
@@ -202,9 +202,9 @@ export async function criarContas({
   }
 
   /**
-   * Nome mudou: todo socket desta conta passa a assinar com o nome novo e o
-   * servidor é avisado para corrigir a sala, a lista de pessoas e a vaga de
-   * retomada — nada disso pertence a este módulo.
+   * Name changed: every socket in this account starts to sign with the new name and the
+   * server is warned to correct the room, the list of people and the resume
+   * seat — none of that belongs in this module.
    */
   function renomearSockets(perfil) {
     const conjunto = socketsPorConta.get(perfil?.id);
@@ -217,8 +217,8 @@ export async function criarContas({
   }
 
   function enviarAutenticado(socket, perfil) {
-    // A lista de salas foi enviada antes do login, quando ninguém sabia quem
-    // era: agora vai de novo, já filtrada pelo perfil (convidado só vê @all).
+    // The room list was sent before login when no one knew who was: now it goes again, already
+    // filtered by profile (guest only sees @all).
     conexoes.anunciarSalasPara?.(socket);
     conexoes.enviar(socket, {
       type: "authenticated",
@@ -260,8 +260,8 @@ export async function criarContas({
         conexoes.enviar(socket, { type: "conta:perfil", perfil });
       }
     }
-    // A etiqueta de cargo na lista de salas é derivada do perfil: sem um novo
-    // `rooms`, quem já está conectado continuaria vendo a etiqueta antiga.
+    // The job tag in the room list is derived from the profile: without a new `rooms`, anyone
+    // who is already connected would continue to see the old label.
     conexoes.anunciarSalas?.();
   }
 
@@ -293,7 +293,9 @@ export async function criarContas({
         const members = await servico.listarMembros(socket.conta);
         conexoes.enviar(socket, { type: "membro:lista", membros: members });
       } catch {
-        /* cargo/permissão mudou no meio: a próxima escrita corrige */
+        /*
+         * role/permission changed midway: the next write corrects
+         */
       }
     }
   }
@@ -309,8 +311,8 @@ export async function criarContas({
       tipo.startsWith("membro:") ||
       tipo.startsWith("conta:")
     ) {
-      // `origem` deixa cada tela saber qual erro é dela: cargos e identidade
-      // dividem o mesmo `conta:erro`.
+      // `origem` lets each screen know which error is theirs: roles and identity share the
+      // same `conta:erro`.
       conexoes.enviar(socket, {
         type: "conta:erro",
         message: message,
@@ -321,8 +323,8 @@ export async function criarContas({
     }
     conexoes.enviar(socket, { type: "auth-error", message: message });
     if (tipo === "renovar" || tipo === "autenticar") {
-      // Um refresh/access recusado encerra a sessão do socket também: quem
-      // ignora o aviso não continua conversando com a identidade antiga.
+      // A refused refresh/access terminates the socket session as well: whoever ignores
+      // the warning does not keep chatting with the old identity.
       conexoes.aoDeslogar?.(socket);
       esquecerSocket(socket);
       socket.name = null;
@@ -432,8 +434,8 @@ export async function criarContas({
             message.exibicao,
           );
           renomearSockets(newItem);
-          // O perfil novo (com o nick) vai para todos os sockets da conta — e
-          // a lista de quem enxerga já sai com o nome certo.
+          // The new profile (with the nickname) goes to all sockets in the account — and
+          // the list of viewers already comes out with the right name.
           await resincronizarPerfis();
           return true;
         }
@@ -456,7 +458,7 @@ export async function criarContas({
             perfil.id,
             message.idioma,
           );
-          // O perfil novo (com o idioma) vai para todos os sockets da conta.
+          // The new profile (with the language) goes to all sockets in the account.
           renomearSockets(newItem);
           await resincronizarPerfis();
           return true;
@@ -579,7 +581,9 @@ export async function criarContas({
     capacidades,
     aoMensagem,
     aoDesconectar: (socket) => esquecerSocket(socket),
-    /** Depois de `retomar`: a sessão da conta continua a mesma. */
+    /**
+     * After `retomar` (resume): the account session remains the same.
+     */
     aoRetomar: async (socket) => {
       if (!socket?.sid || !socket?.conta) return;
       let perfil = socket.conta;
@@ -589,13 +593,17 @@ export async function criarContas({
     },
     perfilDe: (socket) => socket?.conta ?? null,
     pode,
-    // Listas para a tela de permissões de sala: nomes de cargo são públicos
-    // (cargo:listar é de qualquer autenticado) e a de membros é enxuta.
+    // Lists for the room permissions screen: role names are public (role:list is
+    // available to any authenticated user) and the member list is lean.
     cargosPublicos: () => servico.listarCargos(),
     membrosPublicos: () => servico.membrosPublicos(),
-    /** Perfil de todas as contas: é a lista de quem enxerga um canal. */
+    /**
+     * Profile of all accounts: this is the list of who can see a channel.
+     */
     perfisDasContas: () => servico.perfisDasContas(),
-    /** Alguém está conectado com esta conta agora? */
+    /**
+     * Is anyone connected with this account now?
+     */
     estaOnline: (contaId) => Boolean(contaId && socketsPorConta.has(contaId)),
     cargoPrincipalDe: (contaId) => servico.cargoPrincipalDe(contaId),
     socketPorAcesso,
@@ -603,7 +611,7 @@ export async function criarContas({
       clearInterval(faxina);
       await db.destroy();
     },
-    // Superfície extra para testes e diagnóstico; o servidor não usa.
+    // Extra surface for testing and diagnosis; the server does not use it.
     servico,
     db,
   };

@@ -1,5 +1,5 @@
-// Teste ponta a ponta do áudio do sistema no Linux: toca um tom no sink
-// padrão, roda o app de verdade e confere que o nível capturado não é silêncio.
+// End-to-end system audio test on Linux: Play a tone on the sink default, runs the app for
+// real and checks that the level captured is not silence.
 import { execFile, spawn } from "node:child_process";
 import { existsSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -49,7 +49,7 @@ const app = spawn(
   [
     join(projectRoot, "scripts", "launch.mjs"),
     "--no-dev",
-    // userData próprio: sem isto o teste herdaria o servidor configurado na máquina.
+    // Own userData: without this, the test would inherit the server configured on the machine.
     "--user-data-dir=/tmp/vertice-teste-audio",
   ],
   {

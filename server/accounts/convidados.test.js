@@ -1,5 +1,5 @@
-// Convidados desligados: o servidor pede conta e a capacidade avisa o cliente
-// para esconder a aba de nome temporário.
+// Guests disconnected: server asks for account and capacity notifies client to hide the
+// temporary name tab.
 import assert from "node:assert/strict";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";

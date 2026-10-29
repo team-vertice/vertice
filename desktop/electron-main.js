@@ -184,8 +184,8 @@ function abrirConfiguracaoInicial(motivo = null) {
  * Checks that the address really is a Vértice server.
  *
  * Responding to a request proves nothing: any site in the world returns
- * a page. What distinguishes it is speaking the protocol — opening the WebSocket and sending
- * the opening messages. Without this check, any address was saved
+ * a page. What distinguishes it is speaking the protocol — opening the WebSocket and
+ * sending the opening messages. Without this check, any address was saved
  * and the app restarted pointing at nothing, with no way back.
  */
 /**

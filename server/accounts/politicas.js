@@ -1,15 +1,15 @@
-// Matriz de cobertura: toda rota HTTP e toda mensagem WebSocket tem uma
-// política declarada aqui. O que não estiver na matriz é negado — e a suíte de
-// testes percorre estas mesmas listas, então uma rota nova sem política falha.
+// Coverage matrix: every route HTTP and every WebSocket message has a policy stated here.
+// Whatever is not in the matrix is denied — and the suite of tests run through these same
+// lists, so a new route without policy fails.
 //
-// `permissao` só vale no modo servidor; no modo local o comportamento é o de
-// sempre (autenticado por socket.name, sem cargos).
+// `permissao` is only valid in server mode; in local mode the behavior is that of always
+// (authenticated by socket.name, no titles).
 import { pode } from "./cargos.js";
 
 export const ROTAS_HTTP = [
   { metodo: "GET", padrao: /^\/api\/downloads$/, acesso: "publico" },
-  // Bots: o token do bot (`Authorization: Bot vtb_…`) vale como credencial. A
-  // sessão curta é o que o SDK usa depois do primeiro par.
+  // Bots: the bot token (`Authorization: Bot vtb_…`) is valid as a credential. A short session
+  // is what the SDK uses after the first pair.
   { metodo: "GET", padrao: /^\/api\/bots\/gateway$/, acesso: "bot" },
   { metodo: "POST", padrao: /^\/api\/bots\/session$/, acesso: "bot" },
   { metodo: "GET", padrao: /^\/api\/bots\/me$/, acesso: "bot" },
@@ -24,7 +24,7 @@ export const ROTAS_HTTP = [
     acesso: "bot",
   },
   { metodo: "DELETE", padrao: /^\/api\/bots\/messages\/[\w-]+$/, acesso: "bot" },
-  // Webhook: o segredo na URL é a credencial (não há header de bot aqui).
+  // Webhook: the secret in URL is the credential (there is no bot header here).
   {
     metodo: "POST",
     padrao: /^\/api\/bots\/webhook\/[A-Za-z0-9_-]{20,}$/,
@@ -38,10 +38,10 @@ export const ROTAS_HTTP = [
 ];
 
 /**
- * Decide o que fazer com um pedido HTTP antes de qualquer módulo.
- * - `inexistente`: 404 JSON (nunca devolver o index do SPA em /api).
- * - `modulo`: o módulo daquele prefixo responde (e devolve 404 se não for dele).
- * - `publico`/`jwt`/`assinatura`: documentado na matriz.
+ * Decides what to do with a HTTP order before any module.
+ * - `inexistente`: 404 JSON (never return the index of SPA in /api).
+ * - `modulo`: the module of that prefix responds (and returns 404 if it is not its own).
+ * - `publico`/`jwt`/`assinatura`: documented in the matrix.
  */
 export function politicaHttp(metodo, pathname) {
   if (
@@ -53,8 +53,7 @@ export function politicaHttp(metodo, pathname) {
     return { acesso: "inexistente" };
   for (const rota of ROTAS_HTTP)
     if (rota.metodo === metodo && rota.padrao.test(pathname)) return rota;
-  // Prefixo nosso, caminho desconhecido: quem responde 404 é o módulo (ele
-  // conhece as rotas de verdade).
+  // Our prefix, unknown path: the module responds 404 (it knows the routes for real).
   if (pathname.startsWith("/api/bots/")) return { acesso: "modulo" };
   if (pathname.startsWith("/chat/") || pathname.startsWith("/efeitos"))
     return { acesso: "modulo" };
@@ -62,12 +61,12 @@ export function politicaHttp(metodo, pathname) {
 }
 
 export const MENSAGENS = {
-  // Handshake e medição: públicas de propósito.
+  // Handshake and measurement: public on purpose.
   cliente: { acesso: "publico" },
   eco: { acesso: "publico" },
   pong: { acesso: "publico" },
 
-  // Entrada. Rate limit fica no serviço, não aqui.
+  // Prohibited. Rate limit is on the service, not here.
   register: { acesso: "publico" },
   login: { acesso: "publico" },
   guest: { acesso: "publico" },
@@ -78,42 +77,41 @@ export const MENSAGENS = {
   retomar: { acesso: "publico" },
   logout: { acesso: "autenticado" },
 
-  // Identidade da própria conta: o nick e o login. Só a própria pessoa mexe —
-  // não há alvo na mensagem, o servidor usa a conta do socket.
+  // Identity of the account itself: nickname and login. Only the person himself moves — there
+  // is no target in the message, the server uses the socket account.
   "conta:exibicao": { acesso: "autenticado" },
   "conta:usuario": { acesso: "autenticado" },
   "conta:idioma": { acesso: "autenticado" },
 
-  // Salas e mídia.
+  // Rooms and media.
   "create-room": { acesso: "autenticado" },
   "join-room": { acesso: "autenticado" },
   "leave-room": { acesso: "autenticado" },
   presence: { acesso: "autenticado" },
-  // Clique num botão do card de um bot: a sala e o botão são checados no
-  // servidor, que é quem conhece a sala e o estado do bot.
+  // Click on a button on a bot's card: the room and button are checked in the server, which is
+  // the one who knows the room and the status of the bot.
   "bot:acao": { acesso: "autenticado" },
-  // Comandos dos bots do canal: só quem vê a sala pergunta (checado no server).
+  // Channel bot commands: only those who see the room ask (checked on the server).
   "sala:comandos": { acesso: "autenticado" },
   signal: { acesso: "autenticado" },
   shake: { acesso: "autenticado" },
 
-  // Permissões por sala. A matriz só exige identidade: quem pode mudar uma
-  // sala depende da sala (Dono, Administrador, `gerenciar_salas` ou criador),
-  // e essa checagem fica no servidor, que conhece o mapa de salas.
+  // Permissions per room. The matrix only requires identity: who can change a room depends on
+  // the room (Owner, Administrator, `gerenciar_salas` or creator), and this check is on the
+  // server, which knows the room map.
   "sala:permissoes": { acesso: "autenticado" },
   "sala:permissao": { acesso: "autenticado" },
   "sala:herdar": { acesso: "autenticado" },
-  // Permissões de grupo: só Dono/Administrador, checado no servidor.
+  // Group permissions: Owner/Administrator only, checked on the server.
   "sala:grupo:permissoes": { acesso: "autenticado" },
   "sala:grupo:permissao": { acesso: "autenticado" },
   "sala:apagar": { acesso: "autenticado" },
   "sala:abrir": { acesso: "autenticado" },
-  // Grupos da barra lateral: leitura para quem está logado; a escrita depende
-  // do perfil (Dono/Administrador), checada no servidor.
+  // Sidebar groups: reading for those who are logged in; writing depends profile
+  // (Owner/Administrator), checked on the server.
   "sala:grupos": { acesso: "autenticado" },
   "sala:grupos:salvar": { acesso: "autenticado" },
-  // Quem enxerga o canal: a checagem de acesso fica no servidor, que conhece as
-  // exceções da sala.
+  // Who sees the channel: the access check is on the server, which knows the room exceptions.
   "sala:pessoas": { acesso: "autenticado" },
 
   // Chat.
@@ -163,9 +161,9 @@ export const ROTAS_CONHECIDAS = ROTAS_HTTP;
 export const MENSAGENS_CONHECIDAS = Object.keys(MENSAGENS);
 
 /**
- * Guarda central do WebSocket. Devolve `{ negado, mensagem }`; quem chama só
- * envia o erro. Autenticação é por identidade do socket, já estabelecida no
- * login — não se revalida JWT a cada mensagem.
+ * WebSocket central guard. Returns `{ negado, mensagem }`; who calls only
+ * sends the error. Authentication is by socket identity, already established in the
+ * login — JWT is not renewed for each message.
  */
 export function autorizarMensagem(socket, message, { contas = null } = {}) {
   const regra = MENSAGENS[String(message?.type ?? "")];

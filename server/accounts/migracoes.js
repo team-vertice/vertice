@@ -1,6 +1,5 @@
-// Migrações das contas, dos cargos e das sessões. Mesmo construtor de schema do
-// chat, então valem igual em SQLite e Postgres. Uma migração nova vai no fim;
-// as publicadas não mudam mais.
+// Migrations of accounts, roles and sessions. Same schema builder as chat, so they are valid
+// in SQLite and Postgres. A new migration ends; published mode ones no longer change.
 import { CARGO_ADMINISTRADOR, CARGO_MEMBRO, CARGO_MODERADOR } from "./cargos.js";
 import { migracaoEnglishSchema } from "./migration-english.js";
 
@@ -11,14 +10,14 @@ export const migracoes = {
         .createTable("contas")
         .addColumn("id", "text", (c) => c.primaryKey())
         .addColumn("usuario", "text", (c) => c.notNull().unique())
-        // Conta só-Google não tem senha: as duas colunas ficam nulas.
+        // Google-only account does not have a password: both columns are null.
         .addColumn("sal", "text")
         .addColumn("hash", "text")
         .addColumn("email", "text")
         .addColumn("criada_em", "bigint", (c) => c.notNull())
         .addColumn("dono_em", "bigint")
         .addColumn("desativada_em", "bigint")
-        // Token version: sobe quando a senha muda ou todas as sessões caem.
+        // Token version: goes up when the password changes or all sessions go down.
         .addColumn("tv", "integer", (c) => c.notNull().defaultTo(0))
         .execute();
       await db.schema
@@ -33,8 +32,8 @@ export const migracoes = {
   },
 
   "002_identidades": {
-    // Uma conta pode ter várias identidades (hoje só Google). O par
-    // provedor+sujeito é o que impede duas contas para o mesmo login social.
+    // An account can have several identities (currently only Google). The pair
+    // provider+subject is what prevents two accounts from having the same social login.
     async up(db) {
       await db.schema
         .createTable("contas_identidades")
@@ -65,13 +64,13 @@ export const migracoes = {
       await db.schema
         .createTable("contas_sessoes")
         .addColumn("sid", "text", (c) => c.primaryKey())
-        // Nulo em convidado, que não é conta.
+        // Null in guest, which is not an account.
         .addColumn("conta_id", "text")
-        // "conta" | "convidado"
+        // "account" | "guest"
         .addColumn("papel", "text", (c) => c.notNull())
-        // Refresh opaco: no banco só o SHA-256. Nulo em convidado.
+        // Opaque refresh: only SHA-256 in the database. Null in guest.
         .addColumn("refresh_hash", "text")
-        // Hash anterior, para detectar reuso de refresh já rotacionado.
+        // Previous hash, to detect reuse of already rotated refresh.
         .addColumn("anterior_hash", "text")
         .addColumn("geracao", "integer", (c) => c.notNull().defaultTo(0))
         .addColumn("criada_em", "bigint", (c) => c.notNull())
@@ -109,10 +108,10 @@ export const migracoes = {
         .addColumn("id", "text", (c) => c.primaryKey())
         .addColumn("nome", "text", (c) => c.notNull())
         .addColumn("cor", "text", (c) => c.notNull())
-        // Maior posição = mais alto. Dono fica fora da tabela (infinito).
+        // Higher role = higher. Owner is off the table (infinity).
         .addColumn("posicao", "integer", (c) => c.notNull())
         .addColumn("permissoes", "text", (c) => c.notNull().defaultTo("[]"))
-        // Cargos semente não podem ser apagados.
+        // Seed roles cannot be deleted.
         .addColumn("sistema", "integer", (c) => c.notNull().defaultTo(0))
         .addColumn("criada_em", "bigint", (c) => c.notNull())
         .execute();
@@ -142,8 +141,8 @@ export const migracoes = {
   },
 
   "005_semente": {
-    // Cargos iniciais, como no Discord: Administrador, Moderador e Membro.
-    // Só nascem na primeira migração; depois o Dono edita o que quiser.
+    // Initial roles, like on Discord: Administrator, Moderator and Member. They are only born
+    // during the first migration; then the Owner edits whatever he wants.
     async up(db) {
       await db
         .insertInto("contas_cargos")
@@ -186,10 +185,10 @@ export const migracoes = {
     },
   },
   "006_nome_de_exibicao": {
-    // `exibicao` é o nick (como a pessoa quer ser chamada); `exibicao_chave` é a
-    // mesma coisa em minúsculas, só para a unicidade não depender do caixa — o
-    // `@nome` do chat precisa apontar para uma pessoa só. `usuario_trocado_em`
-    // guarda a última troca de login, de onde o prazo é contado.
+    // `exibicao` is the nickname (how the person wants to be called); `exibicao_chave` is the
+    // same thing in lower case, just so that the uniqueness does not depend on cash — the
+    // `@nome` of the chat needs to point to just one person. `usuario_trocado_em` stores the
+    // last login change, from which the period is counted.
     async up(db) {
       await db.schema
         .alterTable("contas")
@@ -223,8 +222,8 @@ export const migracoes = {
     },
   },
   "007_idioma": {
-    // Preferência de idioma da conta. Nulo = herda o padrão da instância
-    // (VERTICE_IDIOMA); quem escolheu no app tem o valor gravado aqui.
+    // Account language preference. Null = inherits the instance default (VERTICE_IDIOMA);
+    // Whoever chose it in the app has the value recorded here.
     async up(db) {
       await db.schema
         .alterTable("contas")

@@ -1,5 +1,7 @@
-/* Compositor do chat e gravação de voz.
-   Dono: features/chat/Compositor.tsx. O CSS global fica em styles/base.css. */
+/*
+ * Chat composer and voice recording. Owner: features/chat/Compositor.tsx. The global CSS is
+ * styles/base.css.
+ */
 
 .chat-composer {
   display: flex;
@@ -23,7 +25,7 @@
   resize: none;
   field-sizing: content;
 }
-/* O campo ganha um invólucro só para a lista de menções ficar acima dele. */
+/* The field gets a wrapper only so the mention list can sit above it. */
 .chat-composer__campo {
   position: relative;
   flex: 1 1 0;
@@ -152,7 +154,7 @@
   font-size: 12px;
 }
 
-/* Comandos de bot: mesmo menu das menções, com o nome do comando à esquerda. */
+/* Bot commands: same menu as mentions, with the command name on the left. */
 .chat-mencoes--comandos .chat-mencao {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
 }

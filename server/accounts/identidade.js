@@ -1,25 +1,25 @@
-// Nome de exibição (o "nick") e o prazo para trocar o nome de usuário. Módulo
-// puro: não conhece banco, WebSocket nem HTTP — é o que os testes de regra
-// exercitam sem subir nada.
+// Display name (the "nick") and the deadline for changing the username. Module pure: doesn't
+// know database, WebSocket or HTTP — that's what rule tests exercise without climbing
+// anything.
 //
-// A regra de fundo: `usuario` é o login (minúsculo, sem espaço, usado para
-// entrar) e `exibicao` é o nome que os outros veem — no chat, na lista de quem
-// enxerga o canal e nas menções `@`. Os dois são únicos, cada um no seu espaço,
-// para que um `@nome` nunca aponte para duas pessoas.
+// The background rule: `usuario` is the login (lowercase, no space, used for sign in) and
+// `exibicao` is the name that others see — in chat, in the list of who see the channel and
+// mentions `@`. Both are unique, each in their own space, so that a `@nome` never points to
+// two people.
 
 export const EXIBICAO_MINIMA = 2;
 export const EXIBICAO_MAXIMA = 20;
 export const DIAS_PADRAO_PARA_TROCAR_USUARIO = 30;
 
 const UM_DIA = 86_400_000;
-// Letras (com acento), números, espaço, ponto, hífen e sublinhado. Sem emoji:
-// ele quebra o autocompletar de `@` e o recorte de nome no chat.
+// Letters (with accent), numbers, space, period, hyphen and underscore. No emoji: it breaks
+// `@` autocomplete and name clipping in chat.
 const PERMITIDO = /^[\p{L}\p{N}][\p{L}\p{N} ._-]*[\p{L}\p{N}]$/u;
 
 /**
- * Deixa o nome pronto para guardar — sem controles, sem espaço duplicado — ou
- * devolve `null` se ele não serve. `null` em vez de exceção para este módulo
- * não depender de `ErroDeConta` (que mora no serviço).
+ * Leaves the name ready to save — no controls, no duplicate space — or
+ * returns `null` if it doesn't fit. `null` instead of exception for this module
+ * not depend on `ErroDeConta` (who lives in the service).
  */
 export function limparExibicao(bruto) {
   const text = String(bruto ?? "")
@@ -32,18 +32,24 @@ export function limparExibicao(bruto) {
   return text;
 }
 
-/** Chave de comparação: `Marina` e `marina` são o mesmo nome. */
+/**
+ * Comparison key: `Marina` and `marina` are the same name.
+ */
 export const chaveDeExibicao = (text) => String(text ?? "").toLowerCase();
 
-/** O que o cliente mostra: o nick quando existe, senão o login. */
+/**
+ * What the client shows: the nickname when it exists, otherwise the login.
+ */
 export const exibicaoDe = (account) =>
   String(account?.exibicao ?? "").trim() || String(account?.usuario ?? "");
 
 /**
- * Quando o nome de usuário poderá ser trocado de novo. `null` = pode agora.
- * A contagem começa na última troca: quem nunca trocou pode escolher o nome
- * uma vez, sem esperar — errar o próprio login no cadastro não vira uma
- * sentença de 30 dias.
+ * When the username can be changed again. `null` = can now.
+ * The countdown starts with the last exchange: those who have never exchanged can choose
+ * the
+ * name
+ * once, without waiting — making mistakes when registering does not become a
+ * 30-day sentence.
  */
 export function proximaTrocaDeUsuario(
   account,
@@ -56,7 +62,9 @@ export function proximaTrocaDeUsuario(
   return proxima > agora ? proxima : null;
 }
 
-/** Dias (arredondados para cima) até a próxima troca; 0 quando já pode. */
+/**
+ * Days (rounded up) until the next exchange; 0 when you can.
+ */
 export function diasAte(proximaEm, agora = Date.now()) {
   if (!proximaEm) return 0;
   return Math.max(0, Math.ceil((proximaEm - agora) / UM_DIA));

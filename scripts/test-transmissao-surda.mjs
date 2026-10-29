@@ -1,13 +1,14 @@
-// Som da transmissão com quem compartilha surdo e com a janela fora de vista.
+// Sound of the transmission with those who share it deaf and with the window out of sight.
 //
-// Defeito relatado: "fico surdo compartilhando a tela e, depois de um tempo, o
-// áudio da transmissão fica crackelado". Surdo, o grafo de reprodução manda
-// zeros exatos para a saída; depois de 30 s assim o Chromium troca a saída
-// real por uma movida a timer, que perde ciclos com a janela escondida, e o
-// som da tela — processado nesse mesmo grafo — sai com buracos.
+// Reported defect: "I go deaf when sharing the screen and, after a while, the audio of the
+// transmission is cracked". Deaf, the reproduction graph rules exact zeros for output; after
+// 30 s, Chromium changes the output real by a timer-driven one, which loses cycles with the
+// window hidden, and the sound from the screen — processed in this same graph — comes out with
+// holes.
 //
-// Roda no modo portão (sem pw-link), que é o caminho do Windows: é nele que o
-// som da tela passa pelo grafo. Com exclusão na origem o defeito não existe.
+// It runs in gate mode (without pw-link), which is the Windows way: this is where the sound
+// from the screen passes through the graph. With exclusion at origin, the defect does not
+// exist.
 import { spawn } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -18,11 +19,11 @@ import { electronArgs } from "./electron-args.mjs";
 const require = createRequire(import.meta.url);
 const projectRoot = dirname(dirname(fileURLToPath(import.meta.url)));
 const porta = process.env.PORT || "8640";
-// Um tom só, longo: repetir um arquivo curto reinicia o tocador e cada
-// reinício é um estalo de verdade, que a medição confundiria com o defeito.
+// A single, long tone: repeating a short file restarts the player and each restart is a real
+// click, which the measurement would confuse with the defect.
 const tom = "/tmp/vertice-tone440-longo.wav";
-// A troca de saída acontece 30 s depois do último som não nulo: medir bem
-// além disso, com folga para o grafo nascer antes de o ouvinte entrar.
+// The output switch takes place 30 s after the last non-zero sound: measure correctly in
+// addition, there is room for the graph to be born before the listener enters.
 const duracaoMs = 75000;
 const aPartirDe_s = 40;
 
@@ -58,9 +59,9 @@ if (!existsSync(tom)) {
 const env = { ...process.env };
 delete env.ELECTRON_RUN_AS_NODE;
 
-// O ouvinte roda nesta mesma máquina: se ele tocasse o que recebe na saída
-// padrão, a captura do anfitrião pegaria de volta e o laço pela rede
-// distorceria o tom por conta própria. Ele toca numa saída nula.
+// The listener runs on this same machine: if he played what he receives at the output default,
+// the host catch would catch back and the loop through the network it would distort the tone
+// on its own. It touches a null output.
 const saidaNula = "vertice_teste_ouvinte";
 const { execFileSync } = await import("node:child_process");
 const moduloNulo = execFileSync("pactl", [
@@ -69,7 +70,7 @@ const moduloNulo = execFileSync("pactl", [
   `sink_name=${saidaNula}`,
 ]).toString().trim();
 
-// O detector de estalos vai colado na frente dos roteiros das duas pontas.
+// The click detector is glued to the front of the scripts at both ends.
 const detector = join(projectRoot, "scripts", "detector-de-estalo.js");
 const roteiroDoAnfitriao = "/tmp/vertice-roteiro-transmite-surdo.js";
 writeFileSync(
@@ -176,7 +177,7 @@ ouvinte.on("exit", () => {
     encerrar(1);
     return;
   }
-  // O anfitrião relata pelo console da página, que o app repassa no stderr.
+  // The host reports via the page's console, which the app passes on stderr.
   const doEnvio = saidaDoAnfitriao
     .split("\n")
     .filter((l) => l.includes("ESTALOS "))

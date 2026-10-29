@@ -1,5 +1,7 @@
-/* Botão flutuante do chat.
-   Dono: features/chat/BotaoDoChat.tsx. O CSS global fica em styles/base.css. */
+/*
+ * Floating chat button. Owner: features/chat/BotaoDoChat.tsx. The global CSS is
+ * styles/base.css.
+ */
 
 .chat-fab {
   position: fixed;
@@ -35,7 +37,7 @@
 .chat-fab:hover {
   transform: translateY(-2px);
 }
-/* Durante o arrasto quem manda é o ponteiro (left/top no estilo). */
+/* While dragging, the pointer drives it (left/top in the style). */
 .chat-fab.is-dragging {
   right: auto;
   bottom: auto;
@@ -43,8 +45,10 @@
   transform: scale(1.08);
   transition: none;
 }
-/* Aberta, a gaveta tem o próprio fechar e nada fica não lido: o botão sairia
-   só para cobrir os controles da chamada. */
+/*
+ * When open, the drawer has its own close button and nothing stays unread: the button
+ * would only cover the call controls.
+ */
 .chat-fab.is-open {
   display: none;
 }

@@ -1,5 +1,6 @@
-/* Botão base e variantes.
-   Dono: components/Botao.tsx. O CSS global fica em styles/base.css. */
+/*
+ * Base button and variants. Owner: components/Botao.tsx. The global CSS is styles/base.css.
+ */
 
 .botao {
   border: 1px solid var(--line);

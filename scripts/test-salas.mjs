@@ -1,5 +1,5 @@
-// Salas com senha, pela interface de verdade: um cliente cria a sala protegida
-// e outro tenta entrar. O código sozinho não pode abrir a porta.
+// Rooms with password, through the real interface: a client creates the protected room and
+// another tries to enter. Code alone cannot open the door.
 import { spawn } from "node:child_process";
 import { rmSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -11,8 +11,8 @@ const env = { ...process.env };
 delete env.ELECTRON_RUN_AS_NODE;
 
 const cliente = (name, extra, roteiro) => {
-  // Estado limpo: o dono guarda a senha da sessão, e sobra dela mascararia o
-  // pedido de senha do visitante.
+  // Clean state: the owner keeps the session password, and the remainder would mask the
+  // Visitor password request.
   rmSync(`/tmp/vertice-salas-${name}`, { recursive: true, force: true });
   return spawn(
     process.execPath,
@@ -57,8 +57,8 @@ dono.stderr.on("data", (c) => (saidaDono += c));
 const achar = (text) =>
   text.split("\n").find((linha) => linha.includes("RESULTADO "));
 
-// A porta pedida pode estar ocupada — o app então escolhe outra e anuncia qual.
-// Apontar o visitante para a porta suposta dava conexão recusada.
+// The requested port may be busy — the app then chooses another one and announces which one.
+// Pointing the visitor to the supposed port resulted in a connection being refused.
 const prazoDoDono = Date.now() + 90000;
 let endereco = null;
 while (Date.now() < prazoDoDono && !endereco) {
@@ -71,7 +71,7 @@ if (!endereco) {
   matarTudo();
   process.exit(1);
 }
-// Espera ele criar a sala e entrar nela antes de soltar o visitante.
+// Wait for him to create the room and enter it before releasing the visitor.
 const prazoDaSala = Date.now() + 60000;
 while (Date.now() < prazoDaSala && !saidaDono.includes("DONO "))
   await new Promise((r) => setTimeout(r, 300));

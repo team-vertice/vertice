@@ -1,5 +1,5 @@
-// Painel de efeitos: criar (HTTP), listar, tocar na sala, remover e sobreviver
-// a reiniciar o servidor. Cliente real contra o servidor real.
+// Effects panel: create (HTTP), list, touch room, remove and survive restarting the server.
+// Real client versus real server.
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -112,7 +112,7 @@ try {
   await wait(300);
   check("tocar em sequência rápida é ignorado", !beto.inbox.some((m) => m.type === "efeito:tocou"));
 
-  // Quem está surdo não toca efeitos.
+  // Those who are deaf don't play effects.
   await wait(1100);
   beto.send({ type: "presence", muted: true, screenSharing: false, deafened: true });
   await wait(150);
@@ -125,7 +125,7 @@ try {
   beto.send({ type: "efeito:tocar", id: efeito.id });
   check("e volta a conseguir depois de ouvir de novo", Boolean(await ana.expect("efeito:tocou")));
 
-  // Persistência: reinicia o servidor e o efeito continua lá.
+  // Persistence: restarts the server and the effect remains there.
   [ana, beto, fora].forEach((u) => u.close());
   await server.close();
   server = await startVerticeServer({ port: 0, chat: { dados } });

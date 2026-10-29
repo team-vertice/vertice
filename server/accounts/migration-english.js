@@ -1,10 +1,10 @@
-// Traduz o schema de contas para inglês sem perder dados. As migrações
-// publicadas acima continuam intactas; esta é a camada que renomeia tabelas,
-// colunas, índices e os valores de sistema gravados (`papel`).
+// Translates the account schema into English without losing data. The migrations published
+// above remain intact; this is the layer that renames tables, columns, indexes and the saved
+// system values (`papel`).
 export const migracaoEnglishSchema = {
     async up(db) {
-      // Índices antigos saem antes das colunas para não ficarem apontando para
-      // nomes que não existem mais.
+      // Old indexes come out before the columns so they don't point to names that no longer
+      // exist.
       for (const indice of [
         "contas_por_usuario",
         "contas_identidades_por_conta",

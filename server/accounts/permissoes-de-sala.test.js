@@ -1,5 +1,5 @@
-// Regras de permissão por sala: o que @all, cargo e conta fazem, e quem passa
-// por cima. Módulo puro — nenhum banco, socket ou HTTP aqui.
+// Room Permission Rules: What @all, Role, and Account Do, and Who Passes over the top. Pure
+// module — no banks, sockets or HTTP here.
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
@@ -44,7 +44,7 @@ describe("permissões por sala", () => {
     const permissions = { [ALVO_TODOS]: { acessar: "negar" } };
     assert.equal(podeNaSala(convidado(), permissions, "acessar"), false);
     assert.equal(podeNaSala(conta(), permissions, "acessar"), false);
-    // Só a chave fechada fecha: conversar continua como estava.
+    // Only the closed key closes: conversation continues as it was.
     assert.equal(podeNaSala(conta(), permissions, "conversar"), true);
   });
 
@@ -57,7 +57,7 @@ describe("permissões por sala", () => {
       podeNaSala(conta({ cargos: [{ id: "membro", posicao: 10 }] }), permissions, "acessar"),
       true,
     );
-    // Convidado não tem cargo: continua fora.
+    // Guest has no role: remains outside.
     assert.equal(podeNaSala(convidado(), permissions, "acessar"), false);
   });
 
@@ -122,7 +122,7 @@ describe("permissões por sala", () => {
       acessar: true,
       conversar: true,
     });
-    // Sem `bot`, a mesma conta é trancada.
+    // Without `bot`, the same account is locked.
     assert.equal(podeNaSala(conta({ id: "bot-1" }), permissions, "acessar"), false);
   });
 

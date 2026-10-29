@@ -1,6 +1,6 @@
-// O chat inteiro pela sua interface pública: só o que o server.js usa. A porta
-// das salas é falsa, o banco é SQLite em memória e os arquivos vão para uma
-// pasta temporária — nada aqui depende do resto do servidor.
+// The entire chat through its public interface: just what server.js uses. The door of the
+// rooms is false, the database is SQLite in memory and the files go to a temporary folder —
+// nothing here depends on the rest of the server.
 import { strict as assert } from "node:assert";
 import { mkdtemp, readdir, rm, writeFile } from "node:fs/promises";
 import http from "node:http";
@@ -11,7 +11,9 @@ import { criarChat } from "./index.js";
 
 const DIA = 24 * 60 * 60 * 1000;
 
-/** Salas em memória: sockets são objetos que guardam o que receberam. */
+/**
+ * Memory rooms: sockets are objects that store what they received.
+ */
 function salasFalsas() {
   const rooms = new Map();
   const protegidas = new Set();
@@ -31,7 +33,7 @@ function salasFalsas() {
     rooms.get(room).add(socket);
     return socket;
   };
-  // Quem não entrou em sala nenhuma, mas está conectado e com nome.
+  // Who hasn't entered any room, but is logged in and has a name.
   const guest = (name) => {
     const socket = { name: name, sala: null, token: `token-${name}`, caixa: [] };
     visitantes.add(socket);
@@ -47,11 +49,11 @@ let pasta;
 let relogio;
 const abertos = [];
 
-// Com esta variável, a mesma suíte roda contra Postgres — é o que prova que as
-// queries valem igual nos dois bancos. Sem ela, SQLite em memória.
+// With this variable, the same suite runs against Postgres — this is what proves that the
+// queries are worth the same in both banks. Without it, SQLite in memory.
 const POSTGRES = process.env.VERTICE_TESTE_DATABASE_URL;
-// Os testes APAGAM a tabela a cada caso. Num banco de verdade isso destruiria
-// a conversa de produção — já aconteceu. Só roda num banco "…_teste".
+// The DELETE tests drop the table in each case. In a real database this would destroy the
+// production conversation — has already happened. It only runs on a "…_test" bench.
 if (POSTGRES && !/_teste$/.test(new URL(POSTGRES).pathname.slice(1)))
   throw new Error(
     `VERTICE_TESTE_DATABASE_URL precisa apontar para um banco terminado em "_teste" (recebido: ${new URL(POSTGRES).pathname.slice(1)}). Os testes apagam a tabela.`,
@@ -61,7 +63,7 @@ async function esvaziarPostgres() {
   const { default: pg } = await import("pg");
   const cliente = new pg.Client({ connectionString: POSTGRES });
   await cliente.connect();
-  await cliente.query("delete from mensagens").catch(() => {}); // 1ª vez: tabela ainda não existe
+  await cliente.query("delete from mensagens").catch(() => {}); // 1st time: table does not exist yet
   await cliente.end();
 }
 
@@ -246,8 +248,8 @@ describe("conversar pelo chat sem entrar na chamada", () => {
     assert.ok(ultima(fora, "chat:erro"));
   });
 
-  // O caso que dava errado: numa chamada, abrir o chat de outra sala e
-  // escrever. Vale o chat que está na tela, não a sala em que a pessoa está.
+  // The case that went wrong: on a call, opening the chat from another room and write. The
+  // chat that is on the screen counts, not the room the person is in.
   it("quem está numa sala e abre o chat de outra escreve na sala aberta", async () => {
     const { chat, entrar, salas } = await montar();
     const ana = entrar("ana", "PATIO");
@@ -259,7 +261,7 @@ describe("conversar pelo chat sem entrar na chamada", () => {
 
     assert.equal(ultima(bia, "chat:mensagem").mensagem.texto, "oi do estúdio");
     assert.equal(ultima(ana, "chat:mensagem").idLocal, "l7");
-    // Nada foi para o Pátio, onde ela está de fato.
+    // Nothing went to the Courtyard, where she actually is.
     assert.equal(ultima(caio, "chat:mensagem"), undefined);
     await chat.aoMensagem(ana, { type: "chat:historico", sala: "ESTUDIO" });
     assert.deepEqual(
@@ -276,8 +278,7 @@ describe("conversar pelo chat sem entrar na chamada", () => {
     const bia = entrar("bia", "ESTUDIO");
     await chat.aoMensagem(ana, { type: "chat:espiar", sala: "ESTUDIO" });
 
-    // Trocar de sala encerra a leitura de fora: a partir daqui, escrever é na
-    // sala em que ela entrou.
+    // Changing rooms ends outside reading: from here on, writing is in the room she entered.
     ana.sala = "ESTUDIO";
     chat.aoEntrar(ana);
     await chat.aoMensagem(ana, { type: "chat:enviar", texto: "agora aqui" });
@@ -360,7 +361,7 @@ describe("conversar pelo chat sem entrar na chamada", () => {
 
     await chat.aoMensagem(a, { type: "chat:parar-de-espiar" });
     chat.aoDesconectar(b);
-    c.sala = "PATIO"; // entrou na sala: o pedido de histórico dela, sem `sala`, encerra o espiar
+    c.sala = "PATIO"; // entered the room: her history request, without `sala`, ends the peek
     await chat.aoMensagem(c, { type: "chat:historico" });
     for (const f of [a, b, c]) f.caixa.length = 0;
     await chat.aoMensagem(ana, { type: "chat:enviar", texto: "depois" });
@@ -400,9 +401,9 @@ describe("exclusão", () => {
     assert.deepEqual(excluida, {
       id: message.id,
       autor: "ana",
-      // Sem conta (socket de teste), o autor é só o nome.
+      // No account (test socket), the author is just the name.
       autorId: null,
-      // Ninguém aqui é bot: o selo vem desligado.
+      // Nobody here is a bot: the badge is off.
       autorBot: false,
       criadaEm: message.criadaEm,
       excluidaEm: relogio.agora,
@@ -440,9 +441,9 @@ describe("exclusão", () => {
     assert.ok(ultima(caio, "chat:erro"));
   });
 
-  // O nick muda; a mensagem é da conta. Sem isto, quem trocasse de nome
-  // perdia o direito de apagar o que escreveu — e quem pegasse o nome antigo
-  // ganhava esse direito.
+  // The nickname changes; the message belongs to the account. Without this, anyone who changed
+  // their name lost the right to delete what he wrote — and whoever took the old name gained
+  // this right.
   it("quem trocou o nome de exibição continua dono do que escreveu", async () => {
     const { chat, entrar } = await montar();
     const ana = entrar("ana", "PATIO");
@@ -457,7 +458,7 @@ describe("exclusão", () => {
     await chat.aoMensagem(ana, { type: "chat:apagar", id });
     assert.equal(ultima(bia, "chat:excluida").mensagem.id, id);
 
-    // Quem tem outra conta não ganha a mensagem por usar o mesmo nome.
+    // Anyone who has another account does not receive the message for using the same name.
     const other = entrar("ana", "PATIO");
     other.conta = { id: "conta-outra" };
     await chat.aoMensagem(other, { type: "chat:enviar", texto: "não é dela" });
@@ -574,7 +575,7 @@ describe("arquivos sem dono", () => {
     await enviarArquivo(server, ana, "fica.txt", "text/plain", Buffer.from("x"));
     fechar(server);
     const [referenciado] = await arquivosEmDisco();
-    // Sobra de um banco trocado, e meio upload de uma queda.
+    // Leftovers from a changed database, and half an upload from a drop.
     await writeFile(join(pasta, "arquivos", "11111111-1111-4111-8111-111111111111"), "órfão");
     await writeFile(join(pasta, "arquivos", "22222222-2222-4222-8222-222222222222.parcial"), "meio");
 
@@ -636,7 +637,7 @@ describe("arquivos", () => {
     assert.equal(await meio.text(), "2345");
     assert.equal(await (await trecho("bytes=7-")).text(), "789");
     assert.equal(await (await trecho("bytes=-3")).text(), "789");
-    // Fim além do arquivo é cortado no fim, como o navegador espera.
+    // End beyond the file is cut off at the end, as the browser expects.
     assert.equal(await (await trecho("bytes=8-99")).text(), "89");
     const fora = await trecho("bytes=50-");
     assert.equal(fora.status, 416);
@@ -690,7 +691,9 @@ describe("arquivos", () => {
 
 // ---------------------------------------------------------------------------
 
-/** close() sozinho espera as conexões keep-alive do fetch, que não terminam. */
+/**
+ * close() alone waits for keep-alive fetch connections, which do not terminate.
+ */
 function fechar(server) {
   server?.closeAllConnections();
   server?.close();

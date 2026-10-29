@@ -1,6 +1,6 @@
-// Login com Google por ID Token (Google Identity Services). O servidor não
-// guarda client_secret: só confere o JWT assinado pelo Google contra o JWKS
-// público, o público (client_id) e o nonce que ele mesmo emitiu.
+// Login with Google via ID Token (Google Identity Services). The server does not guard
+// client_secret: only checks the JWT signed by Google against the JWKS public, the public
+// (client_id) and the nonce that he himself emitted.
 import { createRemoteJWKSet, jwtVerify } from "jose";
 
 const JWKS_DO_GOOGLE = new URL(
@@ -9,9 +9,9 @@ const JWKS_DO_GOOGLE = new URL(
 
 /**
  * @param {object} opcoes
- * @param {string} opcoes.clientId   GOOGLE_CLIENT_ID (público)
- * @param {object} [opcoes.jwks]     JWKS alternativo (testes)
- * @param {Function} [opcoes.agora]  relógio injetável
+ * @param {string} opcoes.clientId   GOOGLE_CLIENT_ID (public)
+ * @param {object} [opcoes.jwks]     JWKS alternative (tests)
+ * @param {Function} [opcoes.agora]  injectable clock
  */
 export function criarVerificadorGoogle({
   clientId,

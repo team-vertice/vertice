@@ -6,7 +6,7 @@ import type { LayoutDasSalas } from "@/lib/rooms/layout";
 
 interface EstadoDosGrupos {
   /**
- * Server layout; `null` = it has no groups (the client assembles the pattern).
+ * Server layout; `null` = it has no groups (the client assembles the layout).
  */
   layout: LayoutDasSalas | null;
   podeEditar: boolean;

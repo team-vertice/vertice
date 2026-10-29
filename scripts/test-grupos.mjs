@@ -1,10 +1,10 @@
-// Quatro pessoas em duas salas: em cada uma, alguém compartilha a tela com som
-// e alguém conversa.
+// Four people in two rooms: in each one, someone shares the screen with sound and someone
+// talks.
 //
-// Prova duas coisas que a malha não precisava provar: que o SFU entrega a quem
-// deve (cada um recebe só do colega de sala) e que NÃO vaza entre salas — todas
-// passam pelo mesmo servidor de mídia, e um erro de roteamento mandaria a tela
-// de um grupo para o outro.
+// It proves two things that the mesh didn't need to prove: that the SFU delivers to whoever
+// must (each person only receives it from their classmate) and that it DOES NOT leak between
+// rooms — all pass through the same media server, and a routing error would send the screen
+// from one group to the other.
 import { spawn } from "node:child_process";
 import { rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -107,7 +107,7 @@ function subir(person) {
   processos.push(filho);
 }
 
-// O anfitrião sobe primeiro: é ele que serve o servidor para os outros três.
+// The host goes up first: he is the one who serves the server for the other three.
 subir(pessoas[0]);
 await new Promise((r) => setTimeout(r, 10000));
 for (const person of pessoas.slice(1)) {
@@ -166,7 +166,7 @@ const checagens = [
   ["quem compartilha ouve quem conversa",
     (ana?.recebendo ?? []).includes("bia:voz") &&
     (caio?.recebendo ?? []).includes("dani:voz")],
-  // O ponto do teste: todas as salas passam pelo mesmo servidor de mídia.
+  // The point of the test: all rooms go through the same media server.
   ["nada vaza de uma sala para a outra",
     soDoColega(ana, "bia") && soDoColega(bia, "ana") &&
     soDoColega(caio, "dani") && soDoColega(dani, "caio")],

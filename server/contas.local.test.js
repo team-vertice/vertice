@@ -1,5 +1,5 @@
-// O desktop força o modo local mesmo que o ambiente tenha VERTICE_AUTH=servidor
-// e DATABASE_URL: contas em memória, sem tabelas de cargo, sem JWT.
+// Desktop forces local mode even if the environment has VERTICE_AUTH=server and DATABASE_URL:
+// accounts in memory, without role tables, without JWT.
 import assert from "node:assert/strict";
 import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";

@@ -1,5 +1,5 @@
-// Controles locais de áudio e modos de visualização, com um participante real
-// na sala: volumes por pessoa, ganho do microfone, surdez e palco de vídeo.
+// Local audio controls and viewing modes, with a real participant in the room: volumes per
+// person, microphone gain, deafness and video stage.
 import { spawn } from "node:child_process";
 import { createRequire } from "node:module";
 import { mkdirSync } from "node:fs";
@@ -21,7 +21,7 @@ const host = spawn(
   [
     join(projectRoot, "scripts", "launch.mjs"),
     "--no-dev",
-    // userData próprio: sem isto o teste herdaria o servidor configurado na máquina.
+    // Own userData: without this, the test would inherit the server configured on the machine.
     "--user-data-dir=/tmp/vertice-teste-controls",
   ],
   {
@@ -32,7 +32,7 @@ const host = spawn(
       VERTICE_TEST_SCRIPT: join(projectRoot, "scripts", "drive-controls.js"),
       VERTICE_SHOT: shotDir,
       VERTICE_SHOT_SIZES: process.env.SHOT_SIZES || "1280x820",
-      // O anfitrião fica de pé até o ouvinte terminar a medição dele.
+      // The host stays up until the listener finishes its measurement.
       VERTICE_TEST_KEEPALIVE: "1",
     },
     detached: true,
@@ -47,8 +47,8 @@ host.stdout.on("data", (chunk) => {
 });
 host.stderr.on("data", (chunk) => (saida += chunk.toString()));
 
-// O segundo cliente só entra quando o anfitrião já está transmitindo: entrar
-// antes faria a medição pegar a track ainda muda.
+// The second client only enters when the host is already transmitting: enter Before, I would
+// make the measurement take the track that still changes.
 const pronto = Date.now() + 120000;
 while (!saida.includes("captura entregue")) {
   if (Date.now() > pronto) {
@@ -122,7 +122,7 @@ matar(listener);
 const r = linhaDoAnfitriao
   ? JSON.parse(linhaDoAnfitriao.split("RESULTADO ")[1])
   : null;
-// Quem assiste é que tem vídeo na tela: os modos são verificados lá.
+// Viewers are the ones with video on screen: the modes are checked there.
 const ouvinte = linhaDoOuvinte
   ? JSON.parse(linhaDoOuvinte.split("LISTENER ")[1])
   : null;
@@ -130,9 +130,9 @@ console.log("\n" + JSON.stringify({ anfitriao: r, ouvinte }, null, 2));
 
 const checagens = [
     ["participante conectado", r?.peerConectado],
-    // Com SFU só existe canal para o que a pessoa realmente produz. O ouvinte
-    // fala e não compartilha, então dele vem voz e só — na malha antiga chegava
-    // um canal de transmissão vazio, criado pelos transceivers.
+    // With SFU there is only a channel for what the person actually produces. The listener
+    // speaks and doesn't share, then from him comes voice and that's it — in the old network
+    // it arrived an empty transmission channel, created by transceivers.
     ["o canal de voz de quem fala chega separado",
       JSON.stringify(r?.canaisDeAudio) === JSON.stringify(["transmissao", "voz"])],
     ["painel de áudio abre", r?.painelDeAudioAbriu],
@@ -158,7 +158,7 @@ const checagens = [
     ["quem assiste vê o palco de transmissão", ouvinte?.temTransmissao],
     ["som da transmissão negociado em estéreo",
       ouvinte?.audioDaTransmissao?.estereo === true],
-    // A taxa é aplicada no envio ao SFU; o consumidor não a reporta de volta.
+    // The fee is applied when sending to SFU; the consumer does not report it back.
     ["taxa do som da transmissão aplicada no envio",
       r?.taxaEnviadaDoSom === 128000],
     ["o vídeo recebido não toca o áudio por fora do grafo",

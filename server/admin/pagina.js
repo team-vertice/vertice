@@ -448,7 +448,7 @@ export const PAGINA = `<!doctype html>
     idioma = normalizarIdioma($("idioma").value) ?? "pt";
     localStorage.setItem("vertice-admin-idioma", idioma);
     aplicarIdioma();
-    // Datas e níveis já desenhados acompanham o novo idioma.
+    // Dates and levels already rendered follow the new language.
     if (typeof recarregarTudo === "function") recarregarTudo();
   };
   aplicarIdioma();
@@ -558,7 +558,7 @@ export const PAGINA = `<!doctype html>
     }
   };
   const escolhidos = (caixa) => [...caixa.querySelectorAll("input:checked")].map((i) => i.value);
-  /** "Todos": desliga os individuais (o asterisco já cobre) e desabilita a lista. */
+  /** "All": clears individual selections (the asterisk already covers them) and disables the list. */
   const ligarTodos = (idCaixa, idTodos) => {
     $(idTodos).onchange = () => {
       const todos = $(idTodos).checked;
@@ -572,7 +572,7 @@ export const PAGINA = `<!doctype html>
   };
   ligarTodos("b-texto", "b-texto-todos");
   ligarTodos("b-voz", "b-voz-todos");
-  /** Canais para enviar: o asterisco quando "todos" está marcado. */
+  /** Channels to send to: the asterisk when "all" is checked. */
   const canaisEscolhidos = (idCaixa, idTodos) =>
     $(idTodos).checked ? ["*"] : escolhidos($(idCaixa));
   let salasDoPainel = [];

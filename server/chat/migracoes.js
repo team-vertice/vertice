@@ -1,6 +1,6 @@
-// Migrações do chat, escritas com o construtor de schema do Kysely para valer
-// igual em SQLite e Postgres. Uma nova vai no fim, com nome que ordene depois
-// das anteriores; as já publicadas não mudam mais.
+// Chat migrations, written with the Kysely schema builder for real same in SQLite and
+// Postgres. A new one goes at the end, with a name that orders later of the previous ones;
+// those already published no longer change.
 import { migracaoEnglishSchema } from "./migration-english.js";
 
 export const migracoes = {
@@ -11,14 +11,14 @@ export const migracoes = {
         .addColumn("id", "text", (coluna) => coluna.primaryKey())
         .addColumn("sala", "text", (coluna) => coluna.notNull())
         .addColumn("autor", "text", (coluna) => coluna.notNull())
-        // texto | arquivo | voz
+        // text | file | voice
         .addColumn("tipo", "text", (coluna) => coluna.notNull())
         .addColumn("texto", "text")
-        // Carimbos em milissegundos desde a época, como Date.now().
+        // Stamps in milliseconds since epoch, such as Date.now().
         .addColumn("criada_em", "bigint", (coluna) => coluna.notNull())
         .addColumn("fixada_em", "bigint")
         .addColumn("fixada_por", "text")
-        // Um item tem no máximo um anexo, então ele mora na própria linha.
+        // An item has at most one attachment, so it lives on its own line.
         .addColumn("arquivo_id", "text", (coluna) => coluna.unique())
         .addColumn("arquivo_nome", "text")
         .addColumn("arquivo_mime", "text")
@@ -35,8 +35,8 @@ export const migracoes = {
     },
   },
   "002_previa_de_link": {
-    // Prévia do primeiro link (título, descrição, imagem), como JSON. Buscada
-    // uma vez, depois de a mensagem sair; vazia até lá ou se não houver.
+    // Preview of the first link (title, description, image), such as JSON. Searched once,
+    // after the message goes out; empty until then or if there is none.
     async up(db) {
       await db.schema.alterTable("mensagens").addColumn("previa", "text").execute();
     },
@@ -45,8 +45,8 @@ export const migracoes = {
     },
   },
   "003_lapide_de_exclusao": {
-    // Exclusão é lógica: autor, horário e a lápide continuam no histórico,
-    // mas texto, prévia, anexo e fixação somem. A lápide não expira.
+    // Exclusion is logical: author, time and tombstone remain in the history, but text,
+    // preview, attachment and fixation disappear. The tombstone does not expire.
     async up(db) {
       await db.schema.alterTable("mensagens").addColumn("excluida_em", "bigint").execute();
     },
@@ -55,8 +55,8 @@ export const migracoes = {
     },
   },
   "004_autor_conta": {
-    // O nome de exibição muda, o autor não: guardar a conta ao lado do nome é o
-    // que mantém "só quem enviou apaga" valendo depois de um nick novo.
+    // The display name changes, the author does not: saving the account next to the name is
+    // the which keeps "only those who sent it deletes" in effect after a new nickname.
     async up(db) {
       await db.schema.alterTable("mensagens").addColumn("autor_conta", "text").execute();
       await db.schema
@@ -71,9 +71,9 @@ export const migracoes = {
     },
   },
   "005_autor_bot": {
-    // Mensagem de bot: o cliente mostra a marca ao lado do nome, e o histórico
-    // também precisa dela. Fica gravado (e não deduzido na hora) porque o bot
-    // pode ser apagado depois e a mensagem continua sendo de um bot.
+    // Bot message: the client shows the flag next to the name, and the history you need it
+    // too. It is recorded (and not deducted on the spot) because the bot it can be deleted
+    // later and the message remains from a bot.
     async up(db) {
       await db.schema
         .alterTable("mensagens")

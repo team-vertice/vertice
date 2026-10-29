@@ -1,10 +1,10 @@
-// Lançador do app desktop em desenvolvimento.
+// Desktop app launcher under development.
 //
 // Existe por dois motivos:
 // 1. terminais embutidos (VS Code, Cursor) exportam ELECTRON_RUN_AS_NODE=1 e
-//    isso faz `electron .` rodar como Node puro, quebrando com
+// this makes `electron.` run as pure Node, breaking with
 //    "does not provide an export named 'BrowserWindow'";
-// 2. quando o binário do Electron não baixou, o erro cru não diz o que fazer.
+// 2. when the Electron binary didn't download, the raw error doesn't tell you what to do.
 import { execFileSync, spawn } from "node:child_process";
 import { createRequire } from "node:module";
 import { existsSync } from "node:fs";
@@ -48,7 +48,7 @@ if (process.platform === "win32" && !existsSync(join(projectRoot, "desktop", "pr
     console.warn(`[vertice] captura WASAPI por processo indisponível: ${error.message}`);
   }
 }
-// Sem isso o Electron inicia como Node e nenhuma janela abre.
+// Without this, Electron starts as Node and no windows open.
 delete env.ELECTRON_RUN_AS_NODE;
 
 const forwarded = process.argv.slice(2);

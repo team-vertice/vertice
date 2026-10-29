@@ -1,5 +1,5 @@
-// Primeira execução no Linux: o app pergunta o servidor antes de conectar,
-// guarda a escolha e passa a usá-la.
+// First run on Linux: the app asks the server before connecting, save the choice and start
+// using it.
 import { spawn } from "node:child_process";
 import { createServer } from "node:http";
 import { createConnection } from "node:net";
@@ -9,8 +9,8 @@ import { fileURLToPath } from "node:url";
 
 const projectRoot = dirname(dirname(fileURLToPath(import.meta.url)));
 
-// Um site qualquer, que responde 200 e não fala o protocolo do Vértice: foi
-// assim que alguém colou o endereço de um streaming e ficou sem saída.
+// Any site that responds 200 and doesn't speak the Vértice protocol: it was as soon as someone
+// pasted a streaming address and was left with no way out.
 const portaDoImpostor = Number(process.env.VERTICE_PORTA_IMPOSTOR || 8412);
 const impostor = createServer((_requisicao, resposta) => {
   resposta.writeHead(200, { "Content-Type": "text/html" });
@@ -19,7 +19,7 @@ const impostor = createServer((_requisicao, resposta) => {
 await new Promise((resolve) => impostor.listen(portaDoImpostor, resolve));
 const porta = process.env.PORT || "8195";
 const url = `http://localhost:${porta}`;
-// userData próprio: assim o teste vê uma instalação realmente nova.
+// Own userData: so the test sees a genuinely fresh installation.
 const dadosDoUsuario = "/tmp/vertice-setup-teste";
 rmSync(dadosDoUsuario, { recursive: true, force: true });
 
@@ -93,9 +93,9 @@ const limite = setTimeout(() => {
   matar(servidor);
   impostor.close();
   process.exit(1);
-  // A tela faz quatro verificações de rede antes de aceitar o endereço, e cada
-  // uma pode esperar até o limite do aperto de mão; o prazo cobre isso com
-  // folga, senão o teste falha por impaciência e não por defeito.
+  // The screen does four network checks before accepting the address, and each one can wait
+  // until the handshake is over; the deadline covers this with slack, otherwise the test fails
+  // due to impatience and not due to a defect.
 }, 240000);
 
 app.on("exit", () => {

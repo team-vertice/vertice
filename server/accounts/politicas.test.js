@@ -1,5 +1,5 @@
-// Cobertura de rotas: toda rota e toda mensagem conhecida tem política, e o
-// guard central nega o que não está na matriz.
+// Route coverage: every route and every known message has policy, and the central guard denies
+// what is not in the matrix.
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 

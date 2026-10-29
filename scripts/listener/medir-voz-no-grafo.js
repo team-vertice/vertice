@@ -1,5 +1,5 @@
-// Ouvinte: toca a voz gravada e mede o sinal no master do app. Diferente de
-// currentTime, isto prova que o player alimentou a saída audível.
+// Listener: plays the recorded voice and measures the signal on the app's master. Different
+// from currentTime, this proves that the player fed the audible output.
 (async () => {
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const esperar = async (c, n = 160) => { for (let i = 0; i < n; i++) { if (c()) return true; await wait(250); } return false; };

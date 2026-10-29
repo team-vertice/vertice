@@ -1,6 +1,6 @@
-// Prova de que o áudio do sistema chega ao outro participante: sobe o app
-// (anfitrião compartilhando tela + som do PC), conecta um segundo cliente ao
-// mesmo servidor e mede o nível do áudio recebido por WebRTC.
+// Proof that the system's audio reaches the other participant: upload the app (host sharing
+// screen + PC sound), connects a second client to the same server and measures the audio level
+// received by WebRTC.
 import { execFileSync, spawn } from "node:child_process";
 import { createRequire } from "node:module";
 import { existsSync, writeFileSync } from "node:fs";
@@ -39,8 +39,8 @@ if (!existsSync(tone)) {
   writeFileSync(tone, Buffer.concat([header, data]));
 }
 
-// O segundo cliente vive em scripts/listener (arquivos de verdade: montar o
-// script dentro de um template aninhado corrompia as sequências de escape).
+// The second client lives in scripts/listener (real files: mount the script inside a nested
+// template corrupted escape sequences).
 const listenerDir = join(projectRoot, "scripts", "listener");
 
 const electronBinary = require("electron");
@@ -87,8 +87,8 @@ const host = spawn(
       VERTICE_TEST_KEEPALIVE: "1",
       VERTICE_TEST_SCRIPT: join(projectRoot, "scripts", "drive-share-audio.js"),
     },
-    // Grupo próprio: matar só o lançador deixaria o Electron filho vivo
-    // segurando a porta e a source virtual de áudio.
+    // Own group: killing only the launcher would leave the Electron son alive holding the port
+    // and the virtual audio source.
     detached: true,
     stdio: ["ignore", "pipe", "pipe"],
   },
@@ -127,16 +127,16 @@ function finish(code) {
   if (process.platform === "win32") {
     process.exit(code);
   }
-  // Morto à força, o app não roda o before-quit e deixa os módulos de áudio
-  // carregados. Espera o processo sumir antes de limpar, senão a limpeza
-  // corre enquanto ele ainda está vivo.
+  // Forcibly killed, the app does not run before-quit and leaves the audio modules loaded.
+  // Wait for the process to disappear before cleaning, otherwise cleaning run while he's still
+  // alive.
   spawn("bash", [
     "-c",
     "sleep 2; pactl list short modules | grep -E 'vertice_system|vertice_mix' | cut -f1 | xargs -r -n1 pactl unload-module",
   ]).on("exit", () => process.exit(code));
 }
 
-// Espera o anfitrião anunciar que já está compartilhando.
+// Wait for the host to announce that he is already sharing.
 const deadline = Date.now() + 60000;
 while (!hostOutput.includes("RESULTADO ")) {
   if (Date.now() > deadline) {

@@ -1,7 +1,9 @@
-/* Permissões por sala (@todos, cargo, conta).
-   Dono: features/rooms/PermissoesDaSalaModal.tsx. O CSS global fica em styles/base.css. */
+/*
+ * Permissions per room (@todos, role, account). Owner:
+ * features/rooms/PermissoesDaSalaModal.tsx. The global CSS is styles/base.css.
+ */
 
-/* ---- permissões por sala ------------------------------------------------ */
+/* ---- permissions per room ------------------------------------------------ */
 /* Especificidade acima de `.modal` (largura do shell), sem depender da ordem. */
 .modal.permissoes-sala {
   width: min(100%, 900px);
@@ -321,8 +323,8 @@
   font-size: 11px;
 }
 
-/* ---- herança do grupo --------------------------------------------------- */
-/* Faixa no topo da tela: ligar/desligar é uma escolha da sala, reversível. */
+/* ---- group inheritance --------------------------------------------------- */
+/* Banner at the top of the screen: turning it on/off is a reversible room choice. */
 .sala-permissoes__heranca {
   display: flex;
   align-items: center;
@@ -408,7 +410,7 @@
   font-size: 11.5px;
   line-height: 1.5;
 }
-/* Valor que vem do grupo: aparece só quando a sala não fala nada do alvo. */
+/* Value that comes from the group: appears only when the room says nothing about the target. */
 .sala-permissoes__cartao-texto small.sala-permissoes__herdado {
   color: var(--lime);
   font-size: 10px;
@@ -420,7 +422,7 @@
     grid-template-columns: 1fr;
     min-height: 0;
   }
-  /* A faixa de herança vira coluna: o selo desce junto com o texto. */
+  /* The inheritance strip becomes a column: the badge moves down with the text. */
   .sala-permissoes__heranca {
     flex-wrap: wrap;
   }
@@ -442,7 +444,7 @@
   .sala-permissoes__vazio {
     grid-column: 1 / -1;
   }
-  /* O grupo ("Cargos"/"Pessoas") já diz o tipo do alvo. */
+  /* The group ("Roles"/"People") already says the target type. */
   .sala-permissoes__alvo {
     grid-template-columns: 24px minmax(0, 1fr) auto;
   }

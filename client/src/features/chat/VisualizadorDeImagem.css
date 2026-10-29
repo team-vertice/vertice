@@ -1,5 +1,7 @@
-/* Visualizador de imagem em tela cheia.
-   Dono: features/chat/VisualizadorDeImagem.tsx. O CSS global fica em styles/base.css. */
+/*
+ * Full screen image viewer. Owner: features/chat/VisualizadorDeImagem.tsx. The global CSS is
+ * styles/base.css.
+ */
 
 /* ---- visualizador de imagem ---- */
 .image-viewer {

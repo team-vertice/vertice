@@ -1,5 +1,5 @@
 :root {
-  /* Altura da barra de título própria do desktop; 0 no navegador. */
+  /* Height of the desktop's own title bar; 0 in the browser. */
   --barra-de-titulo: 0px;
   --aviso-do-app: 0px;
   --ink: #e9e9e2;
@@ -209,7 +209,7 @@ button {
   font-size: 15px;
   line-height: 1;
 }
-/* A cor alterna pela posição na lista: o componente manda o índice. */
+/* The color alternates by position in the list: the component supplies the index. */
 .room-glyph[data-cor="1"] {
   color: var(--coral);
   background: rgba(239, 128, 107, 0.1);
@@ -218,7 +218,7 @@ button {
   color: var(--yellow);
   background: rgba(240, 198, 116, 0.1);
 }
-/* Canal de texto: o "#" e a borda tracejada dizem "aqui não há chamada". */
+/* Text channel: the "#" and dashed border say "no call here". */
 .room-glyph.is-texto {
   border: 1px dashed rgba(199, 242, 119, 0.38);
   color: var(--lime);
@@ -499,7 +499,7 @@ h1 {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-/* Botões que o bot põe no card: linha absoluta na base, sem empurrar o nome. */
+/* Buttons the bot places on the card: an absolute row at the bottom, without pushing the name. */
 .participant.tem-botoes {
   padding-bottom: 44px;
 }
@@ -547,8 +547,10 @@ h1 {
   height: 14px;
   fill: currentColor;
 }
-/* Item de texto: o card mostra o texto (com as chaves como pistas) e o popup
-   é onde cada chave vira botão de verdade. */
+/*
+ * Text item: the card shows the text (with the keys as clues), and the popup is where
+ * each key becomes a real button.
+ */
 .participant-botao-texto {
   display: block;
   flex: 1 1 auto;
@@ -567,7 +569,7 @@ h1 {
 .participant-botao-texto:focus-visible {
   color: var(--ink);
 }
-/* Item de texto que mostra ícone e/ou rótulo no lugar do texto. */
+/* Text item that shows an icon and/or label in place of the text. */
 .participant-botao-rotulo {
   display: inline-flex;
   flex: 0 0 auto;
@@ -600,15 +602,17 @@ h1 {
   background: rgba(255, 255, 255, 0.04);
   font-size: 11px;
 }
-/* O popup: o texto inteiro, com os botões no lugar das chaves. */
+/* The popup: the entire text, with buttons instead of keys. */
 .participant-botoes-texto {
   margin: 0;
   max-width: 340px;
   color: var(--ink);
   font-size: 13px;
   line-height: 1.7;
-  /* Texto de até 5000 caracteres: as quebras de linha do bot valem, e a caixa
-     rola por dentro (o `.floating-panel` limita a altura). */
+  /*
+   * Text of up to 5000 characters: the bot's line breaks apply, and the box scrolls
+   * internally (`.floating-panel` limits the height).
+   */
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
@@ -637,7 +641,7 @@ h1 {
   cursor: progress;
   opacity: 0.55;
 }
-/* O popup do item de texto: painel flutuante ancorado no `[...]`. */
+/* The text item popup: floating panel anchored to `[...]`. */
 .participant-botoes-popover {
   position: fixed;
   z-index: 60;
@@ -650,8 +654,10 @@ h1 {
   background: var(--panel);
   box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
 }
-/* No card compacto (destaque com transmissão) sobra a linha dos botões: o
-   texto vira só os `[...]`, que é o que abre o popup. */
+/*
+ * On the compact card (highlight with transmission) the row of buttons remains: the text
+ * only becomes `[...]`, which is what opens the popup.
+ */
 body.tem-transmissao.view-destaque .participant.tem-botoes {
   padding-bottom: 30px;
 }
@@ -665,7 +671,7 @@ body.tem-transmissao.view-destaque .participant-botao-texto {
   font-size: 10px;
 }
 
-/* Selo de bot no palco e na prévia: mesma ideia do chat, em escala menor. */
+/* Bot badge on stage and in the preview: same idea as the chat, on a smaller scale. */
 .bot-tag {
   display: inline-block;
   margin-left: 6px;
@@ -1033,8 +1039,10 @@ audio {
   }
 }
 @media (max-width: 720px) {
-  /* O shell continua em coluna com altura da tela: virar `block` com o
-     `overflow: hidden` do desktop cortava justamente a área do vídeo. */
+  /*
+   * The shell remains in a column the height of the screen: turn `block` with the `overflow:
+   * hidden` on the desktop cut exactly the video area.
+   */
   .app-shell {
     flex-direction: column;
     height: calc(100dvh - var(--topo-da-janela));
@@ -1092,8 +1100,10 @@ audio {
 }
 
 /* ---- seletor de compartilhamento ---- */
-/* A largura e a rolagem ficam em features/screenshare/SeletorDeTela.css, para
-   vencer o shell `.modal`; aqui é o conteúdo interno. */
+/*
+ * The width and scrolling are set to features/screenshare/SeletorDeTela.css, to beat shell
+ * `.modal`; here is the internal content.
+ */
 .share-modal {
   display: flex;
   flex-direction: column;
@@ -1137,7 +1147,7 @@ audio {
 .share-sources {
   display: grid;
   flex: 1 1 auto;
-  /* auto-fit: com poucas fontes, os cartões se espaçam pela largura toda. */
+  /* auto-fit: with few fonts, cards are spaced across the entire width. */
   grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
   gap: 14px;
   overflow-y: auto;
@@ -1341,8 +1351,10 @@ button:disabled {
   cursor: not-allowed;
 }
 
-/* A janela do app tem largura mínima 900px: o único breakpoint antigo (720px)
-   nunca era alcançado e os controles transbordavam entre 720 e 900. */
+/*
+ * The app window has a minimum width of 900px: the only old breakpoint (720px) was never
+ * achieved and controls overflowed between 720 and 900.
+ */
 @media (max-width: 1000px) {
   .content-scroll {
     padding-left: 24px;
@@ -1360,8 +1372,10 @@ button:disabled {
   }
 }
 
-/* Dentro de uma sala o espaço é dos participantes: a chamada de boas-vindas e
-   a dica de uso pertencem ao estado vazio, como no Discord. */
+/*
+ * Inside a room, the space belongs to the participants: the welcome call and the usage tip
+ * belongs to the empty state, like in Discord.
+ */
 body.in-room .welcome-block,
 body.in-room .room-notes {
   display: none;
@@ -1391,7 +1405,7 @@ body.in-room .voice-stage {
 .control-icon svg .slash {
   opacity: 0;
 }
-/* Desligado fica evidente: cor de alerta e o traço cruzando o ícone. */
+/* When turned off, it becomes evident: alert color and the line crossing the icon. */
 .control-button.is-off {
   color: var(--coral);
   border-color: rgba(239, 128, 107, 0.45);
@@ -1404,7 +1418,7 @@ body.in-room .voice-stage {
   background: rgba(239, 128, 107, 0.22);
 }
 
-/* ---- painéis flutuantes ---- */
+/* ---- floating panels ---- */
 .floating-panel {
   position: fixed;
   z-index: 80;
@@ -1508,7 +1522,7 @@ body.in-room .voice-stage {
 .participant-shake {
   position: absolute;
   top: 10px;
-  right: 42px; /* ao lado do botão de volume, tudo à direita */
+  right: 42px; /* next to the volume button, all on the right */
   display: grid;
   place-items: center;
   width: 26px;
@@ -1556,7 +1570,7 @@ body.in-room .voice-stage {
   color: var(--coral);
 }
 
-/* ---- palco de vídeo ---- */
+/* ---- video stage ---- */
 .stage-tools {
   display: flex;
   align-items: center;
@@ -1586,7 +1600,7 @@ body.in-room .voice-stage {
 .view-button:hover:not(.active) {
   color: var(--ink);
 }
-/* Sem ninguém transmitindo, os modos de vídeo não fazem sentido. */
+/* Without anyone transmitting, video modes are meaningless. */
 body:not(.tem-transmissao) .view-switch {
   display: none;
 }
@@ -1627,8 +1641,10 @@ body:not(.tem-transmissao) .view-switch {
   color: var(--lime);
 }
 
-/* Modo destaque: a transmissão sobe para o topo e os participantes viram
-   uma faixa compacta. Modo transmissão: só o vídeo. */
+/*
+ * Highlight mode: the broadcast rises to the top and participants view a compact track.
+ * Transmission mode: video only.
+ */
 body.tem-transmissao.view-destaque .voice-stage,
 body.tem-transmissao.view-transmissao .voice-stage {
   display: flex;
@@ -1646,8 +1662,10 @@ body.tem-transmissao.view-transmissao .remote-media-grid {
   flex: 1 1 auto;
   min-height: 0;
   padding-top: 14px;
-  /* Sem isto a linha da grade se ajusta ao conteúdo e o vídeo encolhe em vez
-     de ocupar a altura livre do palco. */
+  /*
+   * Without this the gridline fits the content and the video shrinks instead to occupy the
+   * free height of the stage.
+   */
   grid-auto-rows: minmax(0, 1fr);
 }
 body.tem-transmissao.view-destaque .remote-media-card,
@@ -1683,8 +1701,10 @@ body.tem-transmissao.view-transmissao .participant-grid {
   display: none;
 }
 
-/* Tela cheia: o cartão vira a tela toda e a barra só aparece ao aproximar o
-   ponteiro, para não atrapalhar quem está assistindo. */
+/*
+ * Full screen: the card turns full screen and the bar only appears when you approach the
+ * pointer, so as not to disturb those watching.
+ */
 .remote-media-card:fullscreen {
   width: 100vw;
   height: 100vh;
@@ -1704,8 +1724,10 @@ body.tem-transmissao.view-transmissao .participant-grid {
   opacity: 1;
 }
 
-/* Microfone, fone e ajustes formam um grupo: a engrenagem configura esses
-   dois, e a borda torna isso visível. */
+/*
+ * Microphone, headphone and settings form a group: the gear configures these two, and the
+ * border makes this visible.
+ */
 .control-group {
   position: relative;
   display: flex;
@@ -1732,8 +1754,10 @@ body.tem-transmissao.view-transmissao .participant-grid {
   background: var(--lime);
 }
 
-/* Nos modos de vídeo o palco usa toda a largura e o enquadramento aperta:
-   o que importa ali é a transmissão, não a margem. */
+/*
+ * In video modes the stage uses the entire width and the framing is tight: what matters
+ * there is the transmission, not the margin.
+ */
 body.tem-transmissao.view-destaque .content-scroll,
 body.tem-transmissao.view-transmissao .content-scroll {
   width: 100%;
@@ -1747,8 +1771,10 @@ body.tem-transmissao.view-transmissao .remote-media-grid {
   padding-top: 10px;
 }
 
-/* Dentro do grupo, ligado é o estado normal (neutro) e desligado é que chama
-   atenção — o verde fica reservado para o que está no ar. */
+/*
+ * Within the group, on is the normal (neutral) state and off is the call Pay attention —
+ * green is reserved for what’s in the air.
+ */
 .control-group .control-button {
   color: var(--ink);
   border-color: transparent;
@@ -1763,8 +1789,10 @@ body.tem-transmissao.view-transmissao .remote-media-grid {
   background: rgba(239, 128, 107, 0.16);
 }
 
-/* O cartão se encaixa na área livre mantendo a proporção: sem tarjas pretas
-   sobrando em volta do vídeo. */
+/*
+ * The card fits into the free area maintaining the proportion: no black stripes left around
+ * the video.
+ */
 body.tem-transmissao.view-destaque .remote-media-grid,
 body.tem-transmissao.view-transmissao .remote-media-grid {
   justify-items: center;
@@ -1779,7 +1807,7 @@ body.tem-transmissao.view-transmissao .remote-media-card {
   max-height: 100%;
 }
 
-/* ---- troca de servidor (só no app desktop) ---- */
+/* ---- server change (desktop app only) ---- */
 .server-settings {
   margin-top: 16px;
   padding-top: 14px;
@@ -1795,7 +1823,7 @@ body.tem-transmissao.view-transmissao .remote-media-card {
     sans-serif;
 }
 
-/* Medidor do microfone: mostra onde o som está em relação ao limiar. */
+/* Microphone meter: Shows where the sound is in relation to the threshold. */
 .mic-meter {
   display: block;
   height: 4px;
@@ -1823,8 +1851,9 @@ body.tem-transmissao.view-transmissao .remote-media-card {
     min-height: 0;
   }
   .sidebar-footer {
-    /* A engrenagem de perfil volta: no celular ela é o único acesso às
-       configurações de conta. */
+    /*
+     * The profile gear returns: on cell phones it is the only access to account settings.
+     */
     display: block;
     margin-top: 10px;
   }
@@ -1852,8 +1881,10 @@ body.tem-transmissao.view-transmissao .remote-media-card {
   }
 }
 
-/* Deitado no celular sobra pouca altura: tudo que não é a transmissão sai da
-   frente, senão o vídeo fica com alguns pixels ou some. */
+/*
+ * When lying on the cell phone, there is little height: everything that is not the
+ * transmission leaves the front, otherwise the video will have a few pixels or disappear.
+ */
 @media (max-height: 560px) {
   .topbar {
     height: 52px;
@@ -1888,14 +1919,18 @@ body.tem-transmissao.view-transmissao .remote-media-card {
   }
 }
 
-/* Botão redondo não estica: a regra genérica de telas estreitas deformava o
-   microfone, o fone e o compartilhar em cápsulas. */
+/*
+ * Round button does not stretch: the generic rule of narrow screens deformed the microphone,
+ * headset and sharing in capsules.
+ */
 .control-button.round {
   flex: 0 0 auto;
 }
 
-/* Celular deitado: a barra lateral vira um trilho de ícones, senão ela come
-   um terço da largura justamente onde a tela é mais estreita. */
+/*
+ * Cell phone lying down: the sidebar becomes a trail of icons, otherwise it will eat a third
+ * of the width precisely where the screen is narrowest.
+ */
 @media (max-height: 560px) and (max-width: 1000px) {
   .sidebar {
     width: 72px;
@@ -1928,8 +1963,10 @@ body.tem-transmissao.view-transmissao .remote-media-card {
   }
 }
 
-/* Participante sem conexão: o cartão precisa contar isso, senão a pessoa só
-   percebe que "não ouve fulano" e não sabe por quê. */
+/*
+ * Participant without connection: the card needs to tell this, otherwise the person will
+ * just realizes that "he doesn't listen to so-and-so" and doesn't know why.
+ */
 .participant.com-problema {
   border-color: rgba(239, 128, 107, 0.45);
 }
@@ -2147,7 +2184,7 @@ body.tem-transmissao.view-transmissao .remote-media-card {
   margin: 0 auto;
 }
 
-/* formulário de novo efeito: compacto, para caber ao lado do botão no rodapé */
+/* new effect form: compact, to fit next to the button in the footer */
 .efeitos-campo {
   display: flex;
   flex-direction: column;
@@ -2194,7 +2231,7 @@ body.tem-transmissao.view-transmissao .remote-media-card {
   flex: 1;
 }
 
-/* editor de trecho: forma de onda com janela arrastável */
+/* snippet editor: waveform with draggable window */
 .trecho {
   position: relative;
   height: 64px;

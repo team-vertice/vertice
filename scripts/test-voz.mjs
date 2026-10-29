@@ -1,8 +1,8 @@
-// Qualidade da voz de ponta a ponta, com dois clientes de verdade: um fala um
-// tom puro pelo caminho real do microfone e o outro mede o que recebeu.
+// End-to-end voice quality, with two real clients: one speaks one pure tone through the actual
+// path of the microphone and the other measures what it received.
 //
-// "Robótico" não é opinião: distorção espalha energia pelos harmônicos e pelo
-// resto do espectro, e picote deixa janelas sem som. É isso que se mede aqui.
+// "Robotic" is not an opinion: distortion spreads energy across harmonics and rest of the
+// spectrum, and peaking leaves windows muted. This is what is measured here.
 import { spawn } from "node:child_process";
 import { rmSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -14,9 +14,9 @@ const env = { ...process.env };
 delete env.ELECTRON_RUN_AS_NODE;
 
 const cliente = (name, extra, roteiro) => {
-  // Estado limpo: preferências deixadas por uma execução anterior fariam o
-  // controle já estar no valor que o teste vai pedir, e aí o React ignoraria a
-  // mudança — o teste passaria sem ter exercitado nada.
+  // Clean state: preferences left over from a previous run would do the control is already at
+  // the value that the test will request, and then React would ignore the change — the test
+  // would pass without having exercised anything.
   rmSync(`/tmp/vertice-voz-${name}`, { recursive: true, force: true });
   return spawn(
     process.execPath,
@@ -54,9 +54,9 @@ let saidaB = "";
 falante.stdout.on("data", (c) => (saidaB += c));
 falante.stderr.on("data", (c) => (saidaB += c));
 
-// Espera as duas pontas: a medição de quem ouve e o relato de quem fala. Sem
-// esperar as duas, o relato do falante chegaria tarde e as verificações que
-// dependem dele falhariam sem defeito nenhum.
+// Expect both ends: the measurement of those who listen and the report of those who speak.
+// Without wait until two, the speaker's report would arrive late and the checks that depend on
+// it would fail without any defect.
 const prazo = Date.now() + 200000;
 let linha = null;
 let linhaDoFalante = null;
@@ -86,7 +86,8 @@ const g = linhaDoGanho ? JSON.parse(linhaDoGanho.split("GANHO ")[1]) : null;
 console.log("\n" + JSON.stringify({ ouvinte: r, falante: f, ganho: g }, null, 2));
 
 if (!r || r.erro || !f) {
-  // Sem o relato de uma das pontas não dá para julgar nada: mostra o que saiu.
+  // Without a report from one of the ends, it is not possible to judge anything: it shows what
+  // came out.
   console.error(`\nFalhou: ${r?.erro ?? "faltou o relato de uma das pontas"}`);
   console.error("\n--- saída de quem fala ---\n" + saidaB.slice(-3000));
   process.exit(1);
@@ -99,9 +100,8 @@ const checagens = [
   ["não pica: toda janela medida tem som", r.janelasComSom === r.janelasTotais],
   ["o volume não oscila", r.picoMinimo > r.picoMedio * 0.5],
   ["o controle de sensibilidade responde", f?.mudou === true],
-  // O limiar é amplitude: o controle mostra 10%, por baixo tem que virar 0,1.
-  // Com a unidade errada ele viraria 10, que nenhuma voz alcança, e o portão
-  // fecharia para sempre.
+  // The threshold is amplitude: the control shows 10%, below it has to be 0.1. With the wrong
+  // unit it would become 10, which no voice reaches, and the gate would close forever.
   ["a sensibilidade vira amplitude, não a posição do controle",
     f?.limiar > 0 && f?.limiar <= 1],
   ["com sensibilidade ligada o portão continua aberto para a fala",

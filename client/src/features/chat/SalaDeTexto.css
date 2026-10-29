@@ -1,5 +1,7 @@
-/* Sala só de texto: o chat ocupa o centro no lugar da chamada.
-   Dono: features/chat/SalaDeTexto.tsx. O CSS global fica em styles/base.css. */
+/*
+ * Text-only room: the chat takes center stage instead of the call. Owner:
+ * features/chat/SalaDeTexto.tsx. The global CSS is styles/base.css.
+ */
 
 .sala-texto-area {
   flex: 1 1 auto;
@@ -86,15 +88,17 @@
 .sala-texto .chat-composer {
   padding: 10px 14px 14px;
 }
-/* O compositor bloqueado (sem `conversar`) também fica dentro do painel. */
+/* The locked composer (without `conversar`) is also inside the panel. */
 .sala-texto .chat-composer-bloqueado {
   padding: 12px 18px 16px;
 }
 .sala-texto .chat-drop {
   position: absolute;
 }
-/* Bolinha de quem enxerga o canal: o mesmo balão do chat, dentro do painel.
-   Fica acima do compositor para não cobrir o campo de escrita. */
+/*
+ * Little bubble for those who can see the channel: the same chat bubble, inside the panel.
+ * It is above the composer so as not to cover the writing field.
+ */
 .people-fab {
   position: absolute;
   z-index: 3;
@@ -120,7 +124,7 @@
   color: var(--ink);
   background: var(--panel-soft);
 }
-/* Com a gaveta aberta ele sai da frente: ela tem o próprio fechar. */
+/* With the drawer open, it comes out of the way: it has its own lock. */
 .people-fab.is-open {
   display: none;
 }

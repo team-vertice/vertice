@@ -1,4 +1,4 @@
-// Ouvinte do teste do chat: recebe pela sala o que o anfitrião mandou.
+// Chat test listener: receives through the room what the host has sent.
 (async () => {
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const esperar = async (c, n = 160) => { for (let i = 0; i < n; i++) { if (c()) return true; await wait(250); } return false; };
@@ -10,7 +10,7 @@
     ui.clicar("sala-PATIO");
     if (!(await esperar(() => state.room))) return { erro: "não entrou" };
 
-    // Com a gaveta fechada, o que chega vira contador no botão.
+    // With the drawer closed, what arrives becomes a counter on the button.
     await esperar(() => Number(ui.texto("nao-lidas")) >= 2);
     const naoLidas = Number(ui.texto("nao-lidas") ?? 0);
     ui.clicar("botao-chat");

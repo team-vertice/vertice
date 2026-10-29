@@ -1,7 +1,9 @@
-/* Barra lateral: salas, participantes e ajustes de telefone.
-   Dono: features/rooms/BarraLateral.tsx. O CSS global fica em styles/base.css. */
+/*
+ * Sidebar: Rooms, Participants, and Phone Settings. Owner: features/rooms/BarraLateral.tsx.
+ * The global CSS is styles/base.css.
+ */
 
-/* Cadeado das salas com senha: acompanha o nome sem empurrar a contagem. */
+/* Lock icon for password rooms: follows the name without pushing the count. */
 .room-lock {
   margin-left: 6px;
   font-style: normal;
@@ -10,8 +12,10 @@
 }
 
 @media (max-height: 560px) and (max-width: 1000px) {
-  /* A barra lateral vira uma faixa de ícones, mas criar sala é ação principal:
-     some o rótulo, não o botão. */
+  /*
+   * The sidebar becomes a strip of icons, but creating a room is the main action: keep
+   * the label, not the button.
+   */
   .sidebar-section-heading {
     display: flex;
     justify-content: center;
@@ -22,8 +26,10 @@
     display: none;
   }
 
-  /* Do medidor sobra o ponto colorido, que é o que se lê de relance; o número
-     não caberia na faixa. */
+  /*
+   * All that remains of the meter is the colored dot, which is what you read at a glance;
+   * the number would not fit in the strip.
+   */
   .profile-row .ping {
     display: inline-flex;
     margin: 0;
@@ -40,7 +46,7 @@
   }
 }
 
-/* A faixa de salas no telefone rola com o dedo: a barra ali é só ruído. */
+/* The strip of rooms on the phone scrolls with your finger: the bar there is just noise. */
 @media (max-width: 720px) {
   .room-list {
     scrollbar-width: none;
@@ -50,14 +56,16 @@
   }
 }
 
-/* ---- lista de salas: a linha inteira responde ao mouse ---- */
+/* ---- room list: the entire row responds to the mouse ---- */
 .room-item {
   display: flex;
   flex-direction: column;
   position: relative;
 }
-/* O realce é da linha toda — alça, nome, contagem e ações —, e não só do
-   botão do nome: era isso que deixava uma faixa preta do lado dos ícones. */
+/*
+ * The highlight covers the entire row — handle, name, count and actions — not just the
+ * name button: that was what left a black stripe next to the icons.
+ */
 .room-row {
   position: relative;
   display: flex;
@@ -85,8 +93,10 @@
   flex: 0 0 auto;
   margin-right: 0;
 }
-/* Ações por cima do canto direito, só na linha sob o mouse (ou na que está
-   sendo lida): assim todas as linhas têm a mesma largura. */
+/*
+ * Actions over the right corner, only on the row under the mouse (or the one being read):
+ * this way all rows have the same width.
+ */
 .room-actions {
   position: absolute;
   top: 50%;
@@ -121,15 +131,19 @@
   color: var(--lime);
   background: rgba(199, 242, 119, 0.1);
 }
-/* Sala cujo chat está aberto na lateral: o ícone fica aceso, sem depender do
-   mouse — é ele que diz qual sala está em evidência. */
+/*
+ * Room whose chat is open on the side: the icon stays lit, regardless of the mouse — this is
+ * what tells you which room is in focus.
+ */
 .room-chat.is-lendo {
   color: var(--lime);
   background: rgba(199, 242, 119, 0.12);
 }
-/* ---- grupos personalizados, contagem e alça de ordenação ---- */
-/* Cada grupo é uma lista de salas (voz e texto misturados, como no Discord),
-   com rótulo recolhível, renomeável e removível. */
+/* ---- custom groups, count and sort handle ---- */
+/*
+ * Each group is a list of rooms (voice and text mixed, like Discord), with a collapsible,
+ * renameable and removable label.
+ */
 .room-list {
   gap: 10px;
   padding: 0 0 4px;
@@ -238,7 +252,7 @@
   color: var(--lime);
   background: rgba(199, 242, 119, 0.08);
 }
-/* Grupo vazio: alvo visível do arraste (e um aviso para quem só olha). */
+/* Empty group: visible drop target (and a hint for onlookers). */
 .room-group-vazio {
   margin: 0 8px 2px 24px;
   padding: 9px 10px;
@@ -282,7 +296,7 @@
 .room-grip:active {
   cursor: grabbing;
 }
-/* Alça do grupo: menor que a da sala, alinhada ao rótulo de categoria. */
+/* Group handle: smaller than the room handle, aligned with the category label. */
 .room-group-title .room-grip--grupo {
   width: 12px;
   height: 16px;
@@ -293,7 +307,7 @@
 .room-group.is-movendo .room-grip--grupo {
   opacity: 0.85;
 }
-/* Grupo levantado: o rótulo acende e o bloco fica acima dos vizinhos. */
+/* Raised group: the label lights up and the block moves above its neighbors. */
 .room-group.is-movendo {
   position: relative;
   z-index: 1;
@@ -306,7 +320,7 @@
     opacity: 0.5;
   }
 }
-/* Enquanto arrasta: a sala levantada e o resto sem seleção de texto. */
+/* While dragging: the room is lifted and text selection is disabled elsewhere. */
 .room-list.arrastando {
   user-select: none;
 }
@@ -364,13 +378,15 @@
   color: var(--lime);
 }
 
-/* A faixa de salas do telefone e a barra só de ícones não têm espaço para a
-   lista de participantes nem para o ícone do chat: ficam como eram. */
+/*
+ * The phone room strip and icon-only bar have no space for the participant list or the
+ * chat icon: they remain as they were.
+ */
 @media (max-width: 720px) {
   .room-item {
     flex: 0 0 auto;
   }
-  /* A faixa rola na horizontal: os grupos viram só a sequência de salas. */
+  /* The strip scrolls horizontally: groups become just the room sequence. */
   .room-group {
     display: contents;
   }
@@ -392,7 +408,7 @@
   }
 }
 @media (max-height: 560px) and (max-width: 1000px) {
-  /* Faixa só de ícones: sem rótulo, sem alça e sem grupos. */
+  /* Icon-only strip: no label, no handle and no groups. */
   .room-group {
     display: contents;
   }
@@ -409,7 +425,7 @@
   }
 }
 
-/* Botão que recolhe a lista de participantes: fica na linha da sala. */
+/* Button that collapses the participant list: it sits on the room row. */
 .room-members-toggle {
   display: grid;
   place-items: center;

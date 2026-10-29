@@ -24,8 +24,8 @@ export interface EstadoDaSinalizacao {
 
 /**
  * In production, the client is served by the server itself, so just talk to
- * the origin of the page. At `pnpm dev:client` Vite serves the front-end of another
- * door, and then VITE_SERVIDOR points to where the signage actually is.
+ * the page origin. With `pnpm dev:client`, Vite serves the front end from another
+ * port, and VITE_SERVIDOR points to where signaling actually is.
  */
 function enderecoDoServidor(): string {
   const configurado = import.meta.env.VITE_SERVIDOR;

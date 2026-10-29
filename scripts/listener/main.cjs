@@ -1,5 +1,5 @@
-// Segundo participante da chamada de teste: abre a mesma página servida pelo
-// app, sem a ponte do desktop (é o caminho "navegador"), e mede o que recebe.
+// Second test call participant: Opens the same page served by the app, without the desktop
+// bridge (it's the "browser" way), and measures what it receives.
 const { app, BrowserWindow, session } = require("electron");
 const { readFileSync } = require("node:fs");
 const { join } = require("node:path");
@@ -17,8 +17,7 @@ app.whenReady().then(async () => {
     height: altura,
     webPreferences: { backgroundThrottling: false },
   });
-  // ?teste=1 publica a superfície de inspeção do cliente, que é o que os
-  // roteiros de medição leem.
+  // ?test=1 publishes the client inspection surface, which is what measurement scripts read.
   const query = new URLSearchParams({ teste: "1" });
   if (process.env.VERTICE_AUDIO_ONLY === "1") query.set("audio-only", "1");
   await win.loadURL(new URL(`?${query}`, process.env.VERTICE_URL).href);
@@ -26,8 +25,8 @@ app.whenReady().then(async () => {
     await win.webContents.executeJavaScript(
       `window.VERTICE_HOLD_MS = ${Number(process.env.VERTICE_HOLD_MS)};`,
     );
-  // Um prelúdio opcional (código compartilhado entre roteiros) vai colado na
-  // frente da medição.
+  // An optional prelude (code shared between scripts) is pasted into the front of the
+  // measurement.
   const measure =
     (process.env.VERTICE_PRELUDE
       ? readFileSync(process.env.VERTICE_PRELUDE, "utf8") + "\n"
@@ -38,8 +37,8 @@ app.whenReady().then(async () => {
     );
   try {
     const result = await win.webContents.executeJavaScript(measure, true);
-    // A captura vem antes de anunciar o resultado: quem orquestra encerra a
-    // chamada assim que lê esta linha, e a tela ficaria sem a transmissão.
+    // The capture comes before announcing the result: whoever orchestrates ends the called as
+    // soon as it reads this line, and the screen would be left without the transmission.
     if (process.env.VERTICE_SHOT) {
       const { writeFileSync } = require("node:fs");
       const image = await win.webContents.capturePage();
@@ -49,8 +48,8 @@ app.whenReady().then(async () => {
       );
     }
     console.log("LISTENER " + JSON.stringify(result));
-    // O resultado sai primeiro; só depois seguramos a chamada, para o outro
-    // lado ser inspecionado com este cliente ainda na sala.
+    // The result comes out first; only then do we hold the call, for each other side be
+    // inspected with this client still in the room.
     const segurar = Number(process.env.VERTICE_HOLD_MS || 0);
     if (segurar) await new Promise((resolve) => setTimeout(resolve, segurar));
     app.exit(0);

@@ -1,9 +1,11 @@
-/* Gaveta/janela do chat e o espaço que ela ocupa.
-   Dono: features/chat/GavetaDoChat.tsx. O CSS global fica em styles/base.css. */
+/*
+ * Chat drawer/window and the space it occupies. Owner: features/chat/GavetaDoChat.tsx. The
+ * global CSS is styles/base.css.
+ */
 
 :root {
   --chat-largura: min(380px, 100vw);
-  /* No topo ou embaixo a gaveta vira faixa: sobra espaço para a sala. */
+  /* At the top or bottom, the drawer becomes a strip: there is more room for the room. */
   --chat-altura: min(380px, 55vh);
 }
 
@@ -115,7 +117,7 @@
   font-size: 12px;
 }
 @media (min-width: 760px) {
-  /* Com espaço, a gaveta empurra a sala: microfone e sair seguem à mão. */
+  /* When there is room, the drawer pushes the room: microphone and leave stay at hand. */
   body.chat-aberto .app-shell {
     padding-right: var(--chat-largura);
   }
@@ -127,8 +129,10 @@
     transition: padding 0.25s ease;
   }
 }
-/* No topo ou embaixo a faixa empurra a sala em qualquer largura: embaixo, sem
-   isso, ela cobriria os controles da chamada. */
+/*
+ * At the top or bottom, the strip pushes the room at any width: at the bottom, otherwise
+ * it would cover the call controls.
+ */
 body.chat-aberto.chat-lado-topo .app-shell,
 body.chat-aberto.chat-lado-baixo .app-shell {
   padding-right: 0;
@@ -147,7 +151,7 @@ body.chat-aberto.chat-lado-baixo .app-shell {
     left: 16px;
   }
 }
-/* Chat destacado numa janela própria: a gaveta ocupa a janela inteira. */
+/* Chat highlighted in its own window: the drawer occupies the entire window. */
 body.chat-janela {
   margin: 0;
   overflow: hidden;
@@ -177,7 +181,7 @@ body.chat-janela {
   }
 }
 
-/* ---- gaveta do chat de quem está fora da chamada ---- */
+/* ---- chat drawer for those outside the call ---- */
 .chat-outside {
   display: flex;
   align-items: center;

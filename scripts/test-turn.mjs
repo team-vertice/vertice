@@ -1,11 +1,10 @@
 // Prova que o TURN configurado realmente retransmite.
 //
-// Subir o coturn sem erro não basta: credencial errada, porta fechada ou
-// endereço externo errado deixam o servidor de pé e inútil. Aqui o próprio
-// WebRTC é obrigado a usar só retransmissão — se aparecer candidato "relay",
-// o caminho funciona de verdade.
+// Climbing your combat boots without error is not enough: wrong credential, closed door or
+// Wrong external address leaves the server standing and useless. Here the very WebRTC is
+// required to use only relay — if candidate "relay" appears, the path really works.
 //
-// Requer um TURN acessível. Sem TURN_URL o teste não roda e explica por quê.
+// Requires a handy TURN. Without TURN_URL the test does not run and explains why.
 import { spawn } from "node:child_process";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";

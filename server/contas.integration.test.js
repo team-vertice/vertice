@@ -1,6 +1,6 @@
-// Modo publicado pela interface real: sobe o servidor de verdade, com WebSocket
-// e HTTP, e prova que o JWT protege as rotas, que cargos valem na hora e que o
-// modo local continua sem cargos.
+// Mode published by the real interface: uploads the real server, with WebSocket and HTTP, and
+// proves that JWT protects the routes, which roles are worth at the time and that the local
+// mode remains without charge.
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -124,8 +124,8 @@ describe("servidor publicado", () => {
     );
     assert.equal(perfil.perfil.cargos[0].nome, "DJ");
 
-    // O JWT do Dono continua válido e o da Marina também (permissões são
-    // resolvidas no servidor, não no token).
+    // The Owner's JWT remains valid and so does Marina's (permissions are resolved on the
+    // server, not in the token).
     assert.ok(authDono.acesso);
     assert.ok(authMarina.acesso);
   });

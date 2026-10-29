@@ -78,7 +78,7 @@ export const acaoDeBotao = {
  *
  * - icon: `{ action, Icone, … }` — click triggers the action directly;
  * - text: `{ texto: "… [chave] …", actions: { chave: <AcaoDeBotao> } }` — the card
- *   shows the text and the popup repeats it with each `[chave]` replaced by the button.
+ * shows the text and the popup repeats it with each `[chave]` replaced by the button.
  */
 export const botaoDeBot = {
   oneOf: [

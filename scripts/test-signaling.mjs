@@ -1,5 +1,5 @@
-// Testes de sinalização com clientes reais contra o servidor real.
-// Cada caso reproduz um defeito encontrado na auditoria.
+// Signaling tests with real clients against the real server. Each case reproduces a defect
+// found in the audit.
 import { WebSocket } from "ws";
 import { startVerticeServer } from "../server/server.js";
 
@@ -19,8 +19,8 @@ function client(url) {
     socket,
     inbox,
     send: (message) => socket.send(JSON.stringify(message)),
-    // O servidor só conversa depois do aperto de mão; quem não se apresenta é
-    // recusado, então todo cliente de teste se apresenta ao abrir.
+    // The server only talks after the handshake; whoever does not present themselves is
+    // declined, so every test client introduces itself when opening.
     ready: () =>
       new Promise((resolve, reject) => {
         socket.once("open", () => {
@@ -31,7 +31,7 @@ function client(url) {
         });
         socket.once("error", reject);
       }),
-    // Espera uma mensagem do tipo pedido, olhando também o que já chegou.
+    // Wait for a request type message, also looking at what has already arrived.
     expect: async (type, timeout = 1500) => {
       const deadline = Date.now() + timeout;
       while (Date.now() < deadline) {
@@ -47,7 +47,7 @@ function client(url) {
   return api;
 }
 
-// O id da sessão chega logo na conexão, mas o login esvazia a caixa de entrada.
+// The session id arrives right when connecting, but logging in empties the inbox.
 const ids = new WeakMap();
 const socketId = (user) => ids.get(user);
 
@@ -66,7 +66,7 @@ const url = server.url.replace("http", "ws");
 console.log(`servidor de teste em ${server.url}\n`);
 
 try {
-  // 1. Payload inválido não derruba o processo.
+  // 1. Invalid payload does not kill the process.
   const alice = await login(url, "alice");
   alice.send({ type: "create-room", code: 12345 });
   await wait(300);
@@ -78,7 +78,7 @@ try {
   check("create-room com código numérico não derruba o servidor", stillUp);
   alive.close();
 
-  // 2. presence não volta como peer para quem enviou.
+  // 2. presence does not return as a peer to the sender.
   const bob = await login(url, "bob");
   alice.send({ type: "join-room", code: "PATIO" });
   await alice.expect("room-joined");
@@ -87,7 +87,7 @@ try {
   const echo = await alice.expect("peer-updated", 500);
   check("presence não é ecoado de volta ao autor", echo === null);
 
-  // 3. Lista de salas é reenviada a quem já está dentro quando alguém entra.
+  // 3. Room list is resent to those already inside when someone enters.
   alice.drain();
   bob.send({ type: "join-room", code: "PATIO" });
   await bob.expect("room-joined");
@@ -99,7 +99,7 @@ try {
     `count=${patio?.count}`,
   );
 
-  // 4. Presença é preservada ao trocar de sala.
+  // 4. Presence is preserved when changing rooms.
   bob.drain();
   alice.send({ type: "join-room", code: "ESTUDIO" });
   await alice.expect("room-joined");
@@ -118,7 +118,7 @@ try {
     `name=${aliceAsPeer?.name}`,
   );
 
-  // 5. Sem autenticação não se entra em sala.
+  // 5. Without authentication, you cannot enter the room.
   const anon = client(url);
   await anon.ready();
   anon.drain();
@@ -144,7 +144,7 @@ try {
   const leaked = await target.expect("signal", 400);
   check("signal não passa entre sockets fora de sala", leaked === null);
 
-  // 7. Sala criada e esvaziada desaparece da lista.
+  // 7. Room created and emptied disappears from the list.
   alice.drain();
   alice.send({ type: "create-room", code: "TEMPORARIA" });
   const created = await alice.expect("room-created");
@@ -163,7 +163,7 @@ try {
   );
   fresh.close();
 
-  // 8. Sala com senha: o código sozinho não abre a porta.
+  // 8. Room with password: the code alone does not open the door.
   alice.drain();
   alice.send({ type: "create-room", code: "COFRE", password: "segredo" });
   const comSenha = await alice.expect("room-created");
@@ -206,9 +206,9 @@ try {
   await wait(200);
   intruso.close();
 
-  // 8b. O medidor de latência começa no aperto de mão, antes de a pessoa
-  // escolher um nome: o eco tem que voltar, e sem erro — o erro virava o aviso
-  // "Entre com um nome antes de usar as salas." em toda abertura do app.
+  // 8b. The latency meter starts with the handshake, before the person choose a name: the echo
+  // has to come back, and without error — the error becomes the warning "Enter a name before
+  // using the rooms." every time you open the app.
   const recemChegado = client(url);
   await recemChegado.ready();
   recemChegado.send({ type: "eco", t: 1234 });
@@ -220,7 +220,7 @@ try {
   );
   recemChegado.close();
 
-  // 8c. Chat integrado: o módulo recebe as mensagens da sala certa, e só dela.
+  // 8c. Integrated chat: the module receives messages from the right room, and only from it.
   const escritor = await login(url, "escritor");
   const leitor = await login(url, "leitor");
   const vizinho = await login(url, "vizinho");
@@ -239,14 +239,14 @@ try {
     "chat não vaza para outra sala",
     !vizinho.inbox.some((message) => message.type === "chat:mensagem"),
   );
-  // O WebSocket agora só aceita mensagens pequenas; arquivo vai por HTTP.
+  // WebSocket now only accepts small messages; file goes by HTTP.
   const fechou = new Promise((resolve) => vizinho.socket.once("close", (codigo) => resolve(codigo)));
   vizinho.socket.send("x".repeat(2 * 1024 * 1024));
   check("mensagem gigante no WebSocket é recusada", (await fechou) === 1009);
   escritor.close();
   leitor.close();
 
-  // 9. Aperto de mão: o servidor se identifica e confere quem chegou.
+  // 9. Handshake: the server identifies themselves and checks who has arrived.
   const cru = client(url);
   await new Promise((resolve, reject) => {
     cru.socket.once("open", resolve);
@@ -255,7 +255,7 @@ try {
   const apresentacao = await cru.expect("vertice");
   check("o servidor se identifica na primeira mensagem", apresentacao?.protocolo === 1);
   check("e diz em que versão está", typeof apresentacao?.versao === "string");
-  // Sem se apresentar, nada é liberado.
+  // Without presenting yourself, nothing is released.
   cru.send({ type: "join-room", code: "PATIO" });
   const semApresentar = await cru.expect("incompativel");
   check("quem não se apresenta é recusado", Boolean(semApresentar?.message));
@@ -282,14 +282,14 @@ try {
   const left = await bob.expect("peer-left");
   check("quem fica recebe peer-left", Boolean(left));
 
-  // 11. "Chamar atenção": vai ao alvo, ou à sala toda menos quem chamou, e
-  // nunca atravessa salas; há um intervalo mínimo entre chamadas.
+  // 11. "Get attention": goes to the target, or to the entire room except the person who called it, and
+  // never crosses rooms; there is a minimum interval between calls.
   const ana = await login(url, "ana");
   const beto = await login(url, "beto");
   const caio = await login(url, "caio");
   const fora = await login(url, "fora");
   ana.send({ type: "create-room", code: "SHAKE" });
-  await ana.expect("room-joined"); // criar a sala já entra nela
+  await ana.expect("room-joined"); // creating the room is already in it
   for (const u of [beto, caio]) {
     u.send({ type: "join-room", code: "SHAKE" });
     await u.expect("room-joined");

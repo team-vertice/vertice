@@ -1,6 +1,6 @@
-// Botões no card do bot: ele anuncia o array no `identify`, o servidor entrega
-// em `peer.botoes`, e o clique de quem está na sala vira `interaction.created`
-// no programa do bot.
+// Buttons on the bot card: it announces the array at `identify`, the server delivers on
+// `peer.botoes`, and the click of whoever is in the room becomes `interaction.created` in the
+// bot program.
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -181,7 +181,7 @@ describe("botões no card do bot", () => {
       "o bot recebe o texto do card, para saber de onde veio o clique",
     );
 
-    // A outra chave do mesmo texto também funciona (cada uma tem a sua ação).
+    // The other key in the same text also works (each has its own action).
     clicar("encerrar");
     const outro = await esperar(
       doBot,
@@ -214,7 +214,7 @@ describe("botões no card do bot", () => {
     assert.equal(resultado.ok, false);
     assert.match(resultado.erro, /não está nesta sala/);
 
-    // E clicar "na sala do bot" estando em outra também não vale.
+    // And clicking "in the bot room" while in another is also not valid.
     const antesDoClique = doHumano.length;
     clicar("tocar", "VOZ1");
     const outro = await esperar(
@@ -230,7 +230,7 @@ describe("botões no card do bot", () => {
   });
 
   it("trocar os botões pelo op 4 avisa a sala na hora", async () => {
-    // O `peer-updated` é da sala do bot: quem está fora não recebe.
+    // The `peer-updated` is from the bot room: anyone who is outside does not receive it.
     enviar({ type: "join-room", code: "VOZ1" });
     await esperar(doHumano, (m) => m.type === "room-joined" && m.room?.code === "VOZ1");
     const antes = doHumano.length;
@@ -269,7 +269,7 @@ describe("botões no card do bot", () => {
   });
 
   it("cliques em sequência acima do teto são recusados", async () => {
-    // 30 por minuto: os das outras verificações já gastaram alguns.
+    // 30 per minute: those in the other checks have already spent some.
     for (let i = 0; i < 40; i += 1) clicar("pular");
     const resultado = await esperar(
       doHumano,

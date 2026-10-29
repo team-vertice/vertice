@@ -1,5 +1,5 @@
-// Catálogo de permissões e regras de hierarquia dos cargos. Módulo puro: não
-// conhece banco, WebSocket nem HTTP — é o que os testes de regra exercitam.
+// Catalog of permissions and job hierarchy rules. Pure module: no you know database, WebSocket
+// or HTTP — that's what the rule tests exercise.
 export const CARGO_ADMINISTRADOR = "administrador";
 export const CARGO_MODERADOR = "moderador";
 export const CARGO_MEMBRO = "membro";
@@ -69,7 +69,9 @@ export function pode(permissions, key) {
   return list.includes(key);
 }
 
-/** Posição efetiva de um perfil; o Dono fica acima de qualquer cargo. */
+/**
+ * Effective role of a profile; the Owner is above any role.
+ */
 export function posicaoDoPerfil(perfil) {
   if (!perfil) return 0;
   if (perfil.dono) return POSICAO_DO_DONO;
@@ -102,7 +104,9 @@ export function cargoPrincipal(perfil) {
   return first ? { nome: first.nome, cor: first.cor } : null;
 }
 
-/** Nome de cargo aceitável: sem controles, 1–32 caracteres. */
+/**
+ * Acceptable job title: no controls, 1–32 characters.
+ */
 export function limparNomeDeCargo(bruto) {
   return String(bruto ?? "")
     .replace(/[\u0000-\u001f\u007f]/g, "")

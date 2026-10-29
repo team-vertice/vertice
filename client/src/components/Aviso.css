@@ -1,8 +1,12 @@
-/* Aviso temporário (toast) no telefone.
-   Dono: components/Aviso.tsx. O CSS global fica em styles/base.css. */
+/*
+ * Temporary warning (toast) on the phone. Owner: components/Aviso.tsx. The global CSS is
+ * styles/base.css.
+ */
 
-/* No telefone o aviso desce para perto dos controles: no topo ele cobria a
-   faixa de salas, que é justamente onde o dedo está. */
+/*
+ * On the phone, the warning goes down close to the controls: at the top it covered the range
+ * of rooms, which is exactly where the finger is.
+ */
 @media (max-width: 720px) {
   .toast {
     top: auto;

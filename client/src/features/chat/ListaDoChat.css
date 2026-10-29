@@ -1,5 +1,7 @@
-/* Lista de mensagens (gaveta do chat e sala de texto).
-   Dono: features/chat/ListaDoChat.tsx. O CSS global fica em styles/base.css. */
+/*
+ * Message list (chat drawer and text room). Owner: features/chat/ListaDoChat.tsx. The global
+ * CSS is styles/base.css.
+ */
 
 .chat-list {
   display: flex;

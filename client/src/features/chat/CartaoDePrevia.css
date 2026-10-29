@@ -1,7 +1,9 @@
-/* Cartão de prévia de link.
-   Dono: features/chat/CartaoDePrevia.tsx. O CSS global fica em styles/base.css. */
+/*
+ * Link preview card. Owner: features/chat/CartaoDePrevia.tsx. The global CSS is
+ * styles/base.css.
+ */
 
-/* ---- prévia de link ---- */
+/* ---- link preview ---- */
 .chat-preview {
   display: flex;
   gap: 10px;

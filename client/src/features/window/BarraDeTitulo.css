@@ -1,7 +1,9 @@
-/* Barra de título do desktop e deslocamento do topo.
-   Dono: features/window/BarraDeTitulo.tsx. O CSS global fica em styles/base.css. */
+/*
+ * Desktop title bar and top offset. Owner: features/window/BarraDeTitulo.tsx. The global CSS
+ * is styles/base.css.
+ */
 
-/* O que fica fixo no topo: a barra de título (desktop) e o aviso do app. */
+/* What remains fixed at the top: the title bar (desktop) and the app notice. */
 body {
   --topo-da-janela: calc(var(--barra-de-titulo) + var(--aviso-do-app));
 }
@@ -31,7 +33,7 @@ body.com-barra-de-titulo {
   gap: 8px;
   min-width: 0;
   padding-left: 12px;
-  /* Arrastar aqui move a janela; os botões ficam fora desta área. */
+  /* Dragging here moves the window; the buttons are outside this area. */
   -webkit-app-region: drag;
 }
 .titlebar-mark {

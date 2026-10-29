@@ -22,8 +22,10 @@
   font-size: 9px;
   vertical-align: middle;
 }
-/* `.profile-details span` (base.css) vale para todo span; a etiqueta é uma
-   pílula, não uma linha de texto. */
+/*
+ * `.profile-details span` (base.css) applies to the entire span; the label is a pill, not a
+ * line of text.
+ */
 .profile-details .etiqueta-cargo {
   display: inline-flex;
   width: fit-content;

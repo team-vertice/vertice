@@ -1,8 +1,8 @@
-// Leva o áudio dos efeitos que ainda estão no banco (base64) para o MinIO.
-// Usa as mesmas variáveis do servidor (DATABASE_URL e VERTICE_CHAT_S3_*).
-//   node --env-file=.env scripts/migrar-efeitos-para-minio.mjs --simular   # só conta
+// Takes the audio of the effects that are still in the database (base64) to MinIO. Uses the
+// same server variables (DATABASE_URL and VERTICE_CHAT_S3_*).
+// node --env-file=.env scripts/migrar-efeitos-para-minio.mjs --simulate # only counts
 //   node --env-file=.env scripts/migrar-efeitos-para-minio.mjs             # migra
-// Seguro repetir: só mexe em linha que ainda não tem `arquivo_id`.
+// Safe to repeat: only change lines that don't yet have `arquivo_id`.
 import { tmpdir } from "node:os";
 import { criarArmazenamentoS3 } from "../server/chat/armazenamento-s3.js";
 import { criarEfeitos } from "../server/effects/index.js";

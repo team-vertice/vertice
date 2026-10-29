@@ -1,5 +1,5 @@
-// Login Google de ponta a ponta dentro do módulo, com verificador injetado:
-// nonce de uso único, criação de conta na primeira vez e reuso na segunda.
+// End-to-end Google login inside the module, with injected verifier: Single-use nonce, account
+// creation the first time and reuse the second time.
 import assert from "node:assert/strict";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";

@@ -46,7 +46,7 @@ describe("BotoesDoBot", () => {
     montar([comTexto()]);
     const linha = screen.getByTestId("botao-texto-0");
     expect(linha.textContent).toContain("texto exemplo que vai dentro");
-    // On the card, the brand appears through the action label (it is the popup clue).
+    // On the card, the badge appears through the action label (it is the popup clue).
     expect(linha.textContent).toContain("Pedir");
 
     fireEvent.click(linha);

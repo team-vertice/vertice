@@ -1,6 +1,6 @@
-// Quem enxerga um canal, com o servidor de verdade (SQLite, VERTICE_AUTH=
-// servidor): a lista das contas com `acessar`, o visitante conectado e o ponto
-// verde de quem está online — inclusive quando a presença muda sozinha.
+// Who sees a channel, with the real server (SQLite, VERTICE_AUTH= server): the list of
+// accounts with `acessar`, the connected visitor and the point green of those who are online —
+// even when their presence changes on its own.
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -100,7 +100,7 @@ describe("quem enxerga o canal", () => {
 
   it("quem cai aparece offline sem precisar perguntar de novo", async () => {
     marina.ws.close();
-    // O servidor avisa quem está com a lista aberta; nada de novo pedido.
+    // The server notifies who has the list open; nothing new order.
     const atualizada = await owner.esperar(
       (m) =>
         m.type === "sala:pessoas" &&
@@ -128,7 +128,7 @@ describe("quem enxerga o canal", () => {
     );
     assert.equal(list.pessoas[0].usuario, "dono");
 
-    // O visitante perdeu o acesso: nem a lista ele pode pedir.
+    // The visitor has lost access: he cannot even request the list.
     visita.falar({ type: "sala:pessoas", code: SALA });
     const recusa = await visita.esperar(
       (m) => m.type === "sala:pessoas" && m.code === SALA && m.erro,

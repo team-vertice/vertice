@@ -1,9 +1,9 @@
 // O que o segundo participante recebe, medido no cliente dele.
 //
-// Com SFU não existe conexão por pessoa: o que chega são trilhas rotuladas pelo
-// servidor de mídia. Por isso aqui se mede o que o app realmente tem em mãos —
-// as trilhas, o grafo de áudio e o que está na tela — e não o interior de uma
-// RTCPeerConnection, que não existe mais.
+// With SFU there is no connection per person: what arrives are trails labeled by the media
+// server. So here we measure what the app actually has in its hands — the tracks, the audio
+// graph and what's on the screen — not the inside of a RTCPeerConnection, which no longer
+// exists.
 (async () => {
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const esperar = async (condicao, tentativas = 80) => {
@@ -28,24 +28,23 @@
 
     if (!(await esperar(() => state.peers.size > 0, 120)))
       return { passos, erro: "ninguém mais na sala" };
-    // O ouvinte abre o microfone: com SFU, microfone fechado não produz trilha
-    // nenhuma, e sem ela o outro lado não teria canal de voz para controlar.
-    // (Na malha antiga sobrava uma trilha silenciosa, e os testes contavam com
-    // esse artefato.)
+    // The listener opens the microphone: with SFU, a closed microphone does not produce a
+    // track none, and without it the other side would have no voice channel to control. (In
+    // the old mesh there was a silent trail left, and the tests relied on this artifact.)
     const audioOnly = new URLSearchParams(location.search).has("audio-only");
     if (!audioOnly) await acoes.falarTom(660, 0.2);
-    // E publica um tom como som do sistema: dá ao outro lado um canal de
-    // transmissão de verdade para os controles agirem sobre. No navegador não
-    // há captura de sistema, então o tom faz esse papel.
+    // And publishes a tone as system sound: gives the other side a channel of actual
+    // transmission for the controls to act upon. Not in the browser there is system capture,
+    // so the tone plays this role.
     if (!audioOnly) await acoes.transmitirTomComoSistema(520, 0.25);
 
     const peer = [...state.peers.values()][0];
 
-    // `peer.trilhas` só diz quais canais foram negociados: ele aparece já com a
-    // oferta local, antes de qualquer mídia chegar. Esperar por ele fazia a
-    // medição sair antes da conexão subir, e o relatório dizia "nada recebido"
-    // com o som já tocando. Quem prova que o outro lado está mandando algo é o
-    // fluxo remoto do app.
+    // `peer.trilhas` only says which channels were negotiated: it appears with the local
+    // offer, before any media arrives. Waiting for him made the measurement came out before
+    // the connection went up, and the report said "nothing received" with the sound already
+    // playing. The person who proves that the other side is sending something is the remote
+    // stream from the app.
     const trilhasDoFluxo = () => peer?.remoteStream?.getTracks() ?? [];
     await esperar(
       () =>
@@ -53,7 +52,7 @@
         trilhasDoFluxo().some((track) => track.kind === "audio"),
       120,
     );
-    // A tela chega um instante depois do áudio.
+    // The screen arrives a moment after the audio.
     await esperar(
       () => trilhasDoFluxo().some((track) => track.kind === "video"),
       40,
@@ -81,8 +80,8 @@
       painelDeVideo: Boolean(document.querySelector(".remote-media-card")),
     };
 
-    // A medição do som é feita no próprio grafo do app, depois dos ganhos: é o
-    // que a pessoa de fato ouviria.
+    // The sound measurement is done in the app's own graph, after the gains: it is the that
+    // the person would actually hear.
     const ctx = playback.context;
     await ctx.resume();
     const medidor = ctx.createAnalyser();
@@ -107,7 +106,7 @@
     out.somDoSistema_dB = Number(somDoSistema.toFixed(1));
     out.ouviuOAnfitriao = audioOnly ? somDoSistema > -55 : pico > 0.01;
 
-    // A transmissão pode demorar a renderizar: espera o cartão antes de medir.
+    // Transmission may take time to render: it waits for the card before measuring.
     await esperar(() => document.querySelector(".remote-media-card"), 40);
     const videoRecebido = remoto?.getVideoTracks()[0];
     out.diagnosticoDoVideo = {
@@ -117,7 +116,7 @@
       peerCompartilhando: peer?.screenSharing,
     };
 
-    // Estéreo e taxa são parâmetros do codec negociado, não mais remendo de SDP.
+    // Stereo and rate are parameters of the negotiated codec, no longer patch of SDP.
     const configuracaoSomDaTela = somDaTela?.getSettings();
     out.audioDaTransmissao = {
       chegou: Boolean(somDaTela && somDaTela.readyState === "live"),
@@ -127,13 +126,13 @@
         : null,
     };
 
-    // O áudio remoto tem que sair SÓ pelo grafo: um <video> com som tocaria a
-    // mesma coisa de novo, por fora dos controles de volume.
+    // The remote audio has to come out ONLY through the graph: a <video> with sound would play
+    // the Same thing again, outside the volume controls.
     out.videoSemSomProprio = [
       ...document.querySelectorAll(".remote-media-card video"),
     ].every((video) => video.muted === true);
 
-    // Modos de visualização, medidos pelo espaço que cada um dá ao vídeo.
+    // Viewing modes, measured by the space each one gives to the video.
     out.modos = {};
     for (const modo of ["grade", "destaque", "transmissao"]) {
       ui.clicar(`modo-${modo}`);
@@ -146,8 +145,8 @@
         alturaDosParticipantes: grade
           ? Math.round(grade.getBoundingClientRect().height)
           : 0,
-        // A grade existe sempre; quem a esconde é o CSS, então o que vale é a
-        // altura ocupada.
+        // The grid always exists; the one who hides it is the CSS, so what counts is the
+        // occupied height.
         participantesVisiveis: Boolean(
           grade && grade.getBoundingClientRect().height > 0,
         ),

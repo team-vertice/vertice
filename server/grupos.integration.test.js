@@ -1,6 +1,6 @@
-// Grupos da barra lateral, com o servidor de verdade (SQLite, VERTICE_AUTH=
-// servidor): o layout é do servidor, vai para todo mundo e só Dono/Administrador
-// pode mudar — o resto só olha.
+// Sidebar groups, with the real server (SQLite, VERTICE_AUTH= server): the layout is for the
+// server, it goes to everyone and only the Owner/Administrator It can change — the rest just
+// looks.
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";

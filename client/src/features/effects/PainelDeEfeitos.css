@@ -1,5 +1,7 @@
-/* Painel de efeitos sonoros.
-   Dono: features/effects/PainelDeEfeitos.tsx. O CSS global fica em styles/base.css. */
+/*
+ * Sound effects panel. Owner: features/effects/PainelDeEfeitos.tsx. The global CSS is
+ * styles/base.css.
+ */
 
 .efeitos-sem-permissao {
   color: var(--muted);

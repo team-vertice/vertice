@@ -1,7 +1,7 @@
-// URLs de download assinadas. `<img>` e `<audio>` não mandam cabeçalho de
-// autenticação, e pôr o token da sessão na URL o espalharia por logs e o
-// amarraria a uma conexão que muda a cada queda. A assinatura vale só para um
-// arquivo, até um prazo, e quem a recebe é quem estava na sala.
+// Signed download URLs. `<img>` and `<audio>` do not send a header authentication, and putting
+// the session token on URL would spread it across logs and would tie to a connection that
+// changes with each fall. The subscription is only valid for one file, until a deadline, and
+// whoever receives it is whoever was in the room.
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 
 export function criarAssinador({ segredo = randomBytes(32), agora = Date.now } = {}) {

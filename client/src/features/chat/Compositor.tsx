@@ -94,7 +94,7 @@ export function Compositor() {
   const podeConversar = useChamada((state) => {
     if (state.modo === "local") return true;
     // The list is resent with each permission change; the object in the room comes from
-    // `room-joined` e pode estar velho. A lista manda.
+    // `room-joined` and may be old. The list rules.
     const resumo = state.salas.find((item) => item.code === salaDoChat);
     if (resumo) return resumo.podeConversar !== false;
     if (state.sala && state.sala.code === salaDoChat)
