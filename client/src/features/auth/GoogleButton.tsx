@@ -41,7 +41,7 @@ function carregarGis(): Promise<void> {
     script.onerror = () => {
       // A network failure cannot poison the next attempt.
       carregamento = null;
-      failure(new Error("Google Identity Services indisponível"));
+      failure(new Error("Google Identity Services unavailable"));
     };
     document.head.appendChild(script);
   });
@@ -68,7 +68,7 @@ export function BotaoDoGoogle({ clientId, lembrar }: Props) {
       .then(() => {
         if (cancelado || !alvo.current) return;
         const id = window.google?.accounts?.id;
-        if (!id) throw new Error("Google Identity Services indisponível");
+        if (!id) throw new Error("Google Identity Services unavailable");
 
         // The nonce is generated here and registered on the server before the click; the
         // Google token comes back with it and the server checks the pair.

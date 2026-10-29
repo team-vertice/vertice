@@ -91,7 +91,7 @@ export function criarAcoesDeTransmissao(dependencias: {
       };
       return destination.stream;
     } catch (erro) {
-      console.warn("Captura WASAPI por processo indisponível:", erro);
+      console.warn("WASAPI process capture unavailable:", erro);
       return null;
     }
   }
@@ -127,7 +127,7 @@ export function criarAcoesDeTransmissao(dependencias: {
             },
           })
           .catch((error) => {
-            console.warn("Falha ao capturar o áudio do sistema:", error);
+            console.warn("Failed to capture system audio:", error);
             return null;
           });
       if (entradas.some((d) => !d.label)) await desbloquearRotulos();
@@ -202,7 +202,7 @@ export function criarAcoesDeTransmissao(dependencias: {
     try {
       const limite = new Promise<never>((_, rejeitar) =>
         setTimeout(
-          () => rejeitar(new Error("a captura de tela não respondeu")),
+          () => rejeitar(new Error("screen capture did not respond")),
           20_000,
         ),
       );

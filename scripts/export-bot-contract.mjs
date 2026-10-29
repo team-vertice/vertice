@@ -4,7 +4,7 @@
 //
 //   node scripts/export-bot-contract.mjs
 //
-// A test (`server/bots/contrato-api.test.js`) ensures that files and modules remain the same —
+// A test (`server/bots/contract-api.test.js`) ensures that files and modules remain the same —
 // if someone edits one without running it, the suite complains.
 import { writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";

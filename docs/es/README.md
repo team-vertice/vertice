@@ -479,7 +479,7 @@ no basta cuando los dos lados están detrás de un NAT restrictivo.
 
 ### Variables del servidor
 
-La lista completa y comentada está en [`.env.example`](.env.example). Las
+La lista completa y comentada está en [`.env.example`](../../.env.example). Las
 principales:
 
 | Variable | Para qué |
@@ -698,7 +698,7 @@ distintas, configura TURN.
   audio de verdad) cuando el programa lo pide — el servidor sigue solo
   retransmitiendo señalización — y manda **audio como mensaje de voz** en el
   chat. Los mensajes y la presencia de un bot llevan la insignia **BOT** en
-  pantalla. El contrato está en [`server/bots/README.md`](server/bots/README.md).
+  pantalla. El contrato está en [`server/bots/README.md`](../../server/bots/README.md).
 
 ## Producción y redes restringidas
 

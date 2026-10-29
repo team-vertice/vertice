@@ -147,7 +147,7 @@ export function conectarAudioRemoto(
       }
       output.elemento.muted = true;
     } catch (erro) {
-      console.warn("Reprodução pelo elemento de áudio:", erro);
+      console.warn("Playback through the audio element:", erro);
       output.ganho = null;
       output.elemento.muted = false;
       if (saidaDesejada)
@@ -195,7 +195,7 @@ async function aplicarSaida(id: string): Promise<boolean> {
   } catch (erro) {
     // The device disappeared (phone unplugged, ID from another machine): the sound is not
     // it can simply stop, then it goes back to the system default.
-    console.warn("Saída de som indisponível; usando a padrão:", erro);
+    console.warn("Audio output unavailable; using the default:", erro);
     saidaDesejada = "";
     if (id) await aplicarSaida("");
     return false;
@@ -245,7 +245,7 @@ export function conectarMidiaDoChat(element: HTMLMediaElement): () => void {
   } catch (erro) {
     // If the browser rejects the source (element coming from another tree, for
     // example), lets it play straight away instead of remaining silent.
-    console.warn("Mídia do chat fora do grafo:", erro);
+    console.warn("Chat media outside the graph:", erro);
     element.muted = false;
     return () => {};
   }

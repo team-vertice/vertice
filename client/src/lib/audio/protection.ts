@@ -136,7 +136,7 @@ export async function iniciarCancelamento(
     estado.ativo = true;
     return destination.stream;
   } catch (erro) {
-    console.warn("Mix-minus indisponível:", erro);
+    console.warn("Mix-minus unavailable:", erro);
     return null;
   }
 }
@@ -165,7 +165,7 @@ export function iniciarPortao(fluxo: MediaStream): MediaStream {
     estado.relogio = window.setInterval(atualizarPortao, 90);
     return destination.stream;
   } catch (erro) {
-    console.warn("Sem proteção contra eco:", erro);
+    console.warn("No echo protection:", erro);
     encerrarProtecao();
     return fluxo;
   }

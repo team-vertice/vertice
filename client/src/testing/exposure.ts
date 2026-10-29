@@ -180,7 +180,7 @@ export function expor(): void {
     },
     async falarTom(hz = 660, volume = 0.35) {
       const contexto = obterContexto();
-      if (!contexto) throw new Error("sem contexto de áudio");
+      if (!contexto) throw new Error("no audio context");
       await contexto.resume();
       const oscilador = contexto.createOscillator();
       const ganho = contexto.createGain();
@@ -202,7 +202,7 @@ export function expor(): void {
  */
     async transmitirTomComoSistema(hz = 520, volume = 0.25) {
       const contexto = obterContexto();
-      if (!contexto) throw new Error("sem contexto de áudio");
+      if (!contexto) throw new Error("no audio context");
       await contexto.resume();
       const oscilador = contexto.createOscillator();
       const ganho = contexto.createGain();

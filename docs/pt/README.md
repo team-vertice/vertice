@@ -471,7 +471,7 @@ quando os dois lados estão atrás de NAT restrito.
 
 ### Variáveis do servidor
 
-A lista completa e comentada está em [`.env.example`](.env.example). As
+A lista completa e comentada está em [`.env.example`](../../.env.example). As
 principais:
 
 | Variável | Para quê |
@@ -682,7 +682,7 @@ Mensagens como `Binding request timed out` do STUN não são um crash do Electro
   quando o programa pede — o servidor continua só repassando sinalização — e
   manda **áudio como mensagem de voz** no chat.
   Mensagens e presença de bot levam o selo **BOT** na tela. O contrato está em
-  [`server/bots/README.md`](server/bots/README.md).
+  [`server/bots/README.md`](../../server/bots/README.md).
 
 ## Produção e redes restritas
 

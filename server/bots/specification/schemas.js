@@ -2,7 +2,7 @@
 //
 // They are the description of what `server/bots/` already does — the source of truth continues
 // being the code; these objects are what SDK reads to not get out of sync.
-// A test (`contrato-api.test.js`) compares the two things and breaks when
+// A test (`contract-api.test.js`) compares the two things and breaks when
 // someone moves one without moving the other.
 
 const texto = (description, exemplo) => ({

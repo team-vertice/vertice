@@ -70,7 +70,7 @@ npx --yes @redocly/cli lint --config server/bots/redocly.yaml server/bots/openap
 npx --yes @asyncapi/cli validate server/bots/asyncapi.json
 ```
 
-**Como a sincronia é garantida.** `contrato-api.test.js` compara o código com os
+**Como a sincronia é garantida.** `contract-api.test.js` compara o código com os
 documentos e falha quando algo diverge: rota em `policies.js` sem caminho no
 OpenAPI, evento despachado pelo gateway sem mensagem no AsyncAPI (e o contrário),
 ação do op 4 sem `x-tipo`, código de fechamento diferente de `FECHAMENTOS`, `$ref`

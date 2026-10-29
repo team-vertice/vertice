@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { AcaoDeBotao } from "@/types/domain";
-import { contarBotoesDoTexto, partesDoTexto } from "./texto-com-botoes";
+import { contarBotoesDoTexto, partesDoTexto } from "./text-with-buttons";
 
 const actions: Record<string, AcaoDeBotao> = {
   a1: { action: "pedir", actionText: "Pedir" },

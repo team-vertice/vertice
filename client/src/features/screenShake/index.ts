@@ -97,7 +97,7 @@ export function createScreenShake(options: ScreenShakeOptions = {}): ScreenShake
 
   function shake(target: HTMLElement, overrides: Partial<ScreenShakeOptions> = {}): void {
     if (!(target instanceof HTMLElement)) {
-      throw new TypeError("screen-shake: target precisa ser um HTMLElement.");
+      throw new TypeError("screen-shake: target must be an HTMLElement.");
     }
     stop(target);
     const opts = { ...config, ...overrides };

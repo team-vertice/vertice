@@ -33,7 +33,7 @@ function carregar(id: string): Promise<AudioBuffer | null> {
         if (!resposta.ok) throw new Error(`HTTP ${resposta.status}`);
         return await contexto.decodeAudioData(await resposta.arrayBuffer());
       } catch (erro) {
-        console.warn(`Efeito ${id} indisponível:`, (erro as Error).message);
+        console.warn(`Effect ${id} unavailable:`, (erro as Error).message);
         buffers.delete(id); // try again on the next touch
         return null;
       }

@@ -58,7 +58,7 @@ export async function capturarDispositivo(
     } catch (erro) {
       const name = (erro as { name?: string })?.name;
       if (name !== "OverconstrainedError" && name !== "NotFoundError") throw erro;
-      console.warn("Microfone escolhido indisponível; usando o padrão:", erro);
+      console.warn("Chosen microphone unavailable; using the default:", erro);
     }
   }
   return { fluxo: await capturar(base), idUsado: "" };
@@ -159,9 +159,9 @@ export async function aplicarPreferencias(
         aplicado[campo] === undefined || aplicado[campo] === valor,
     );
     if (valeu) return atual;
-    console.warn("Ajuste não aceito na track; recapturando o microfone.");
+    console.warn("Adjustment not accepted on the track; recapturing the microphone.");
   } catch (erro) {
-    console.warn("Recapturando o microfone para trocar o processamento:", erro);
+    console.warn("Recapturing the microphone to change processing:", erro);
   }
 
   atual?.getTracks().forEach((item) => item.stop());

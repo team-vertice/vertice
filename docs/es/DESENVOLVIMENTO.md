@@ -702,7 +702,7 @@ de administración sirve los tres en `GET /api/bots/docs`, `/openapi.json` y
 `/asyncapi.json` **en su puerto** (Basic auth; no es ruta de la API del bot, así
 que no aparece en OpenAPI ni en el servidor principal), y la pestaña **Bots**
 tiene los enlaces. Los `.json` versionados se generan con `npm run spec:bots`. Lo
-que mantiene honesto al SDK es `contrato-api.test.js`: lee el fuente del gateway y
+que mantiene honesto al SDK es `contract-api.test.js`: lee el fuente del gateway y
 lo compara con el documento (eventos vía `enviar(estado, 0, "…")`, acciones vía
 `tipo === "…"`, códigos de cierre vía `FECHAMENTOS`), comprueba que toda ruta de
 la matriz de políticas está publicada y que ningún `$ref` apunta al vacío. Cambiar

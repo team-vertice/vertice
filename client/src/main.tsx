@@ -14,7 +14,7 @@ import { expor } from "@/testing/exposure";
 if (new URLSearchParams(location.search).has("teste")) expor();
 
 const raiz = document.getElementById("raiz");
-if (!raiz) throw new Error("elemento #raiz não encontrado");
+if (!raiz) throw new Error("element #raiz not found");
 
 createRoot(raiz).render(
   <StrictMode>

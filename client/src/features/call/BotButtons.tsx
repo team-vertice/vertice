@@ -5,7 +5,7 @@ import { usePainelFlutuante } from "@/hooks/useFloatingPanel";
 import { estilosSeguros } from "@/lib/button-styles";
 import { acionarBotao } from "@/lib/runtime";
 import { svgSeguro } from "@/lib/svg";
-import { partesDoTexto } from "@/lib/texto-com-botoes";
+import { partesDoTexto } from "@/lib/text-with-buttons";
 import {
   ehBotaoDeTexto,
   type AcaoDeBotao,

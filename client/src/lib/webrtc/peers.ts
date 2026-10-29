@@ -358,7 +358,7 @@ export class GerenciadorDePares {
   }
 
   private reatar(par: Par): void {
-    console.warn(`Conexão com ${par.id} caiu; tentando de novo.`);
+    console.warn(`Connection to ${par.id} dropped; retrying.`);
     try {
       par.conexao.restartIce();
     } catch {

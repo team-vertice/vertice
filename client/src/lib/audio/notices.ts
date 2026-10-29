@@ -48,7 +48,7 @@ async function carregar(name: string): Promise<AudioBuffer | null> {
     cache.set(name, buffer);
     return buffer;
   } catch (erro) {
-    console.warn(`Aviso sonoro ${name} indisponível:`, (erro as Error).message);
+    console.warn(`Sound notice ${name} unavailable:`, (erro as Error).message);
     cache.set(name, null);
     return null;
   }
@@ -79,7 +79,7 @@ export async function tocarAviso(
     fonte.connect(ganho);
     fonte.start();
   } catch (erro) {
-    console.warn("Não toquei o aviso sonoro:", erro);
+    console.warn("Could not play the sound notice:", erro);
   }
 }
 

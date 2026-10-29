@@ -124,7 +124,7 @@ export class ClienteDeSinalizacao {
       try {
         message = JSON.parse(String(data)) as MensagemDoServidor;
       } catch (erro) {
-        console.error("Mensagem do servidor ignorada:", erro);
+        console.error("Ignored server message:", erro);
         return;
       }
       if (message.type === "vertice") {

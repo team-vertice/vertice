@@ -480,7 +480,7 @@ alone is not enough when both sides are behind a restrictive NAT.
 
 ### Server variables
 
-The complete commented list is in [`.env.example`](.env.example). The main ones:
+The complete commented list is in [`.env.example`](../../.env.example). The main ones:
 
 | Variable | What it is for |
 | --- | --- |
@@ -698,7 +698,7 @@ TURN.
   audio) when the program asks — the server still only relays signaling — and
   sends **audio as a voice message** in chat. Bot messages and presence carry the
   **BOT** badge on screen. The contract is in
-  [`server/bots/README.md`](server/bots/README.md).
+  [`server/bots/README.md`](../../server/bots/README.md).
 
 ## Production and restricted networks
 

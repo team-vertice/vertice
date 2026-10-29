@@ -677,7 +677,7 @@ painel administrativo serve os três em `GET /api/bots/docs`, `/openapi.json` e
 `/asyncapi.json` **na porta dele** (Basic auth; não é rota da API do bot, então
 não aparece no OpenAPI nem no servidor principal), e a aba **Bots** tem os links.
 Os `.json` versionados são gerados por `npm run spec:bots`. O que mantém o SDK honesto é
-`contrato-api.test.js`: ele lê o fonte do gateway e compara com o documento
+`contract-api.test.js`: ele lê o fonte do gateway e compara com o documento
 (eventos via `enviar(estado, 0, "…")`, ações via `tipo === "…"`, códigos de
 fechamento via `FECHAMENTOS`), confere que toda rota da matriz de políticas está
 publicada e que nenhum `$ref` aponta para o vazio. Mudar o gateway sem atualizar

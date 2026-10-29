@@ -1,5 +1,5 @@
 // OpenAPI 3.1 for the bots API (HTTP). Source: `server/bots/api.js` and
-// `server/bots/README.md`; the `contrato-api.test.js` test confirms that there is no
+// `server/bots/README.md`; the `contract-api.test.js` test confirms that there is no
 // divergence. The JSON served at `GET /api/bots/openapi.json` comes from here.
 import { CONTRATO, LIMITES } from "../contract.js";
 import { caminhos } from "./paths.js";
