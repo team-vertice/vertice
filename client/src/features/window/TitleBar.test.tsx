@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useCall } from "@/stores/call";
 import { BarraDeTitulo } from "./TitleBar";
 
-const sala = { code: "PATIO", name: "Pátio", description: "", icon: "⌁" };
+const room = { code: "PATIO", name: "Pátio", description: "", icon: "⌁" };
 
 function ponteFalsa() {
   let avisarMaximizada: (maximizada: boolean) => void = () => {};
@@ -37,22 +37,22 @@ describe("desktop title bar", () => {
     const barra = screen.getByTestId("barra-de-titulo");
     expect(barra).toHaveTextContent("Vértice");
     expect(screen.queryByTestId("titulo-da-janela-sala")).toBeNull();
-    act(() => useCall.setState({ sala }));
+    act(() => useCall.setState({ sala: room }));
     expect(screen.getByTestId("titulo-da-janela-sala")).toHaveTextContent("Pátio");
     // Reserve space: the rest of the app drops down to avoid being under the bar.
     expect(document.body.classList.contains("com-barra-de-titulo")).toBe(true);
   });
 
   it("buttons minimize, maximize and close; double click maximize", () => {
-    const { janela } = ponteFalsa();
+    const { janela: window } = ponteFalsa();
     render(<BarraDeTitulo />);
     fireEvent.click(screen.getByRole("button", { name: "Minimizar" }));
     fireEvent.click(screen.getByRole("button", { name: "Maximizar" }));
     fireEvent.click(screen.getByRole("button", { name: "Fechar" }));
     fireEvent.doubleClick(screen.getByTestId("barra-de-titulo-arraste"));
-    expect(janela.minimizar).toHaveBeenCalledTimes(1);
-    expect(janela.alternarMaximizar).toHaveBeenCalledTimes(2);
-    expect(janela.fechar).toHaveBeenCalledTimes(1);
+    expect(window.minimizar).toHaveBeenCalledTimes(1);
+    expect(window.alternarMaximizar).toHaveBeenCalledTimes(2);
+    expect(window.fechar).toHaveBeenCalledTimes(1);
   });
 
   it("maximized, the button becomes restore", async () => {

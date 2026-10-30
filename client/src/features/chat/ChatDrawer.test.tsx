@@ -7,7 +7,7 @@ import type { ChatMessage } from "@/types/chat";
 import { BotaoDoChat } from "./ChatButton";
 import { GavetaDoChat } from "./ChatDrawer";
 
-const cliente = vi.hoisted(() => ({
+const client = vi.hoisted(() => ({
   pin: vi.fn(),
   deleteMessage: vi.fn(),
   sendText: vi.fn(),
@@ -16,7 +16,7 @@ const cliente = vi.hoisted(() => ({
   closeChat: vi.fn(),
   fileUrl: (url: string) => `http://srv${url}`,
 }));
-vi.mock("@/lib/chat/client", () => cliente);
+vi.mock("@/lib/chat/client", () => client);
 
 vi.mock("@/lib/runtime", () => ({ entrarNaSala: vi.fn() }));
 const runtime = await import("@/lib/runtime");
@@ -39,10 +39,10 @@ const item = (id: string, extra: Partial<ChatMessage> = {}): ChatMessage => ({
   arquivo: null,
   ...extra,
 });
-const anexo = (name: string, mime: string, tamanho = 2048) => ({
+const anexo = (name: string, mime: string, size = 2048) => ({
   nome: name,
   mime,
-  tamanho,
+  tamanho: size,
   url: `/chat/arquivos/${name}`,
 });
 
@@ -141,10 +141,10 @@ describe("gaveta do chat", () => {
     const campo = screen.getByTestId("campo-do-chat");
     fireEvent.change(campo, { target: { value: "```js\nfunction a() {" } });
     fireEvent.keyDown(campo, { key: "Enter" });
-    expect(cliente.sendText).not.toHaveBeenCalled();
+    expect(client.sendText).not.toHaveBeenCalled();
     fireEvent.change(campo, { target: { value: "```js\nfunction a() {}\n```" } });
     fireEvent.keyDown(campo, { key: "Enter" });
-    expect(cliente.sendText).toHaveBeenCalledTimes(1);
+    expect(client.sendText).toHaveBeenCalledTimes(1);
   });
 
   it("link preview appears as a card when it arrives", () => {
@@ -171,9 +171,9 @@ describe("gaveta do chat", () => {
     const campo = screen.getByTestId("campo-do-chat");
     fireEvent.change(campo, { target: { value: "linha 1" } });
     fireEvent.keyDown(campo, { key: "Enter", shiftKey: true });
-    expect(cliente.sendText).not.toHaveBeenCalled();
+    expect(client.sendText).not.toHaveBeenCalled();
     fireEvent.keyDown(campo, { key: "Enter" });
-    expect(cliente.sendText).toHaveBeenCalledWith("linha 1");
+    expect(client.sendText).toHaveBeenCalledWith("linha 1");
     expect(campo).toHaveValue("");
   });
 
@@ -184,14 +184,14 @@ describe("gaveta do chat", () => {
     expect(screen.queryByTestId("deleteMessage-outra")).toBeNull();
     fireEvent.click(screen.getByTestId("deleteMessage-minha"));
     expect(window.confirm).toHaveBeenCalled();
-    expect(cliente.deleteMessage).toHaveBeenCalledWith("minha");
+    expect(client.deleteMessage).toHaveBeenCalledWith("minha");
   });
 
   it("if you cancel confirmation, it does not delete", () => {
     vi.spyOn(window, "confirm").mockReturnValue(false);
     abrirCom([item("minha", { autor: "ana", texto: "minha" })]);
     fireEvent.click(screen.getByTestId("deleteMessage-minha"));
-    expect(cliente.deleteMessage).not.toHaveBeenCalled();
+    expect(client.deleteMessage).not.toHaveBeenCalled();
   });
 
   it("deletion leaves the track without content or attachments", () => {
@@ -233,7 +233,7 @@ describe("gaveta do chat", () => {
       espiar([]);
       fireEvent.change(screen.getByTestId("campo-do-chat"), { target: { value: "oi de fora" } });
       fireEvent.keyDown(screen.getByTestId("campo-do-chat"), { key: "Enter" });
-      expect(cliente.sendText).toHaveBeenCalledWith("oi de fora");
+      expect(client.sendText).toHaveBeenCalledWith("oi de fora");
     });
 
     it("'Enter the room' enters the call", () => {
@@ -250,13 +250,13 @@ describe("gaveta do chat", () => {
       const file = new File(["x"], "x.png", { type: "image/png" });
       const gaveta = screen.getByTestId("item-a").closest("aside")!;
       fireEvent.paste(gaveta, { clipboardData: { files: [file] } });
-      expect(cliente.uploadFile).toHaveBeenCalledTimes(1);
+      expect(client.uploadFile).toHaveBeenCalledTimes(1);
     });
 
     it("closing the drawer stops reading the room (and returns to your own chat, if you are in one)", () => {
       espiar([]);
       fireEvent.click(screen.getByRole("button", { name: "Fechar chat" }));
-      expect(cliente.closeChat).toHaveBeenCalled();
+      expect(client.closeChat).toHaveBeenCalled();
     });
   });
 
@@ -264,8 +264,8 @@ describe("gaveta do chat", () => {
     abrirCom([item("m1", { texto: "a" }), item("m2", { texto: "b", fixadaEm: 1, fixadaPor: "ana" })]);
     fireEvent.click(screen.getByTestId("pin-m1"));
     fireEvent.click(screen.getByTestId("pin-m2"));
-    expect(cliente.pin).toHaveBeenCalledWith("m1", true);
-    expect(cliente.pin).toHaveBeenCalledWith("m2", false);
+    expect(client.pin).toHaveBeenCalledWith("m1", true);
+    expect(client.pin).toHaveBeenCalledWith("m2", false);
     expect(screen.getByText("fixado por ana")).toBeInTheDocument();
   });
 
@@ -306,8 +306,8 @@ describe("gaveta do chat", () => {
     fireEvent.paste(screen.getByTestId("campo-do-chat"), {
       clipboardData: { files: [print], types: ["Files"], getData: () => "" },
     });
-    expect(cliente.uploadFile).toHaveBeenCalledTimes(1);
-    expect(cliente.uploadFile).toHaveBeenCalledWith(
+    expect(client.uploadFile).toHaveBeenCalledTimes(1);
+    expect(client.uploadFile).toHaveBeenCalledWith(
       print,
       expect.stringMatching(/^print-\d{4}-\d{2}-\d{2}-\d{2}-\d{2}-\d{2}\.png$/),
     );
@@ -319,7 +319,7 @@ describe("gaveta do chat", () => {
     fireEvent.paste(screen.getByTestId("lista-do-chat"), {
       clipboardData: { files: [foto], types: ["Files"], getData: () => "" },
     });
-    expect(cliente.uploadFile).toHaveBeenCalledWith(foto, "ferias.jpg");
+    expect(client.uploadFile).toHaveBeenCalledWith(foto, "ferias.jpg");
   });
 
   it("pasted text keeps going to the message box", () => {
@@ -327,7 +327,7 @@ describe("gaveta do chat", () => {
     fireEvent.paste(screen.getByTestId("campo-do-chat"), {
       clipboardData: { files: [], types: ["text/plain"], getData: () => "oi" },
     });
-    expect(cliente.uploadFile).not.toHaveBeenCalled();
+    expect(client.uploadFile).not.toHaveBeenCalled();
   });
 
   it("record and send the actual voice", async () => {
@@ -335,7 +335,7 @@ describe("gaveta do chat", () => {
     await act(async () => fireEvent.click(screen.getByTestId("gravar-voz")));
     await act(async () => fireEvent.click(screen.getByTestId("enviar-gravacao")));
     expect(gravacao.cancelar).not.toHaveBeenCalled();
-    expect(cliente.uploadFile).toHaveBeenCalledWith(
+    expect(client.uploadFile).toHaveBeenCalledWith(
       expect.any(Blob),
       expect.stringMatching(/^voz-.*\.webm$/),
       "voz",

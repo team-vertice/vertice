@@ -17,15 +17,15 @@ vi.mock("@/lib/rooms/people", () => ({ requestPeople: vi.fn() }));
 vi.mock("@/lib/rooms/commands", () => ({ pedirComandos: vi.fn() }));
 
 const chat = await import("@/lib/chat/client");
-const pessoas = await import("@/lib/rooms/people");
+const people = await import("@/lib/rooms/people");
 const comandos = await import("@/lib/rooms/commands");
 
-const PESSOAS = [
+const PEOPLE = [
   { usuario: "marina", exibicao: "Marina Costa", online: true },
   { usuario: "zeca", online: true },
 ];
 
-function abrir(lista = PESSOAS) {
+function open(list = PEOPLE) {
   useCall.setState({
     modo: "servidor",
     autenticado: true,
@@ -47,14 +47,14 @@ function abrir(lista = PESSOAS) {
     ],
   });
   useChat.setState({ aberto: true, sala: "MURAL", deFora: false });
-  usePeople.setState({ listas: { MURAL: lista }, carregando: {}, erro: {} });
+  usePeople.setState({ listas: { MURAL: list }, carregando: {}, erro: {} });
 }
 
 describe("mentions in the composer", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     usePeople.setState({ listas: {}, carregando: {}, erro: {} });
-    abrir();
+    open();
   });
 
   it("opens the list by typing @ and completes with Enter without sending", async () => {
@@ -66,7 +66,7 @@ describe("mentions in the composer", () => {
     expect(screen.getByTestId("mencoes")).toBeInTheDocument();
     expect(screen.getByTestId("mencao-marina")).toHaveTextContent("Marina Costa");
     // The list is requested from the server the first time (the channel may not be in the store).
-    expect(pessoas.requestPeople).toHaveBeenCalledWith("MURAL");
+    expect(people.requestPeople).toHaveBeenCalledWith("MURAL");
 
     await userEvent.keyboard("{Enter}");
 
@@ -76,7 +76,7 @@ describe("mentions in the composer", () => {
   });
 
   it("the arrows choose and the click also completes", async () => {
-    abrir([...PESSOAS, { usuario: "caio", exibicao: "Caio", online: false }]);
+    open([...PEOPLE, { usuario: "caio", exibicao: "Caio", online: false }]);
     render(<Compositor />);
     const campo = screen.getByTestId("campo-do-chat");
 
@@ -102,7 +102,7 @@ describe("mentions in the composer", () => {
   });
 
   it("with no one on the list, typing @ doesn't open anything", async () => {
-    abrir([]);
+    open([]);
     render(<Compositor />);
     await userEvent.type(screen.getByTestId("campo-do-chat"), "oi @ma");
     expect(screen.queryByTestId("mencoes")).toBeNull();
@@ -130,7 +130,7 @@ describe("comandos de bot no compositor", () => {
       },
       carregando: {},
     });
-    abrir();
+    open();
   });
 
   it("opens the list at `!` and completes with Enter without sending", async () => {

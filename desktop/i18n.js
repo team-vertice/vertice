@@ -5,7 +5,7 @@ const IDIOMAS = ["pt", "en", "es"];
 const CONJUNTO = new Set(IDIOMAS);
 
 /** Accepts `pt`, `pt-BR`, `en_US`, `es-419`; anything else becomes `null`. */
-export function normalizarIdioma(value) {
+export function normalizeLanguage(value) {
   const bruto = String(value ?? "")
     .trim()
     .toLowerCase()
@@ -16,8 +16,8 @@ export function normalizarIdioma(value) {
 /** Process language: env, system locale and, finally, Portuguese. */
 export function idiomaDoDesktop(locale = process.env.LC_ALL || process.env.LANG) {
   return (
-    normalizarIdioma(process.env.VERTICE_IDIOMA) ??
-    normalizarIdioma(locale) ??
+    normalizeLanguage(process.env.VERTICE_IDIOMA) ??
+    normalizeLanguage(locale) ??
     "pt"
   );
 }
@@ -157,8 +157,8 @@ const TEXTOS = {
 };
 
 /** Translated text; an unknown key returns the key itself. */
-export function traduzir(key, valores = {}, idioma = idiomaDoDesktop()) {
-  const textos = TEXTOS[normalizarIdioma(idioma) ?? "pt"];
+export function traduzir(key, valores = {}, language = idiomaDoDesktop()) {
+  const textos = TEXTOS[normalizeLanguage(language) ?? "pt"];
   const modelo = textos[key] ?? TEXTOS.pt[key] ?? key;
   return modelo.replace(/\{\{(\w+)\}\}/g, (_, name) =>
     String(valores[name] ?? ""),

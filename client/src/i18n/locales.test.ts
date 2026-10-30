@@ -11,7 +11,7 @@ function chaves(value: unknown, prefixo = ""): string[] {
     return [prefixo];
   }
   return Object.entries(value as Record<string, unknown>).flatMap(
-    ([chave, filho]) => chaves(filho, prefixo ? `${prefixo}.${chave}` : chave),
+    ([key, filho]) => chaves(filho, prefixo ? `${prefixo}.${key}` : key),
   );
 }
 
@@ -23,16 +23,16 @@ describe("locales", () => {
   });
 
   it("no translation is empty", () => {
-    for (const [idioma, locale] of Object.entries({ pt, en, es })) {
-      for (const caminho of chaves(locale)) {
-        const value = caminho
+    for (const [language, locale] of Object.entries({ pt, en, es })) {
+      for (const path of chaves(locale)) {
+        const value = path
           .split(".")
           .reduce<unknown>(
             (atual, parte) =>
               (atual as Record<string, unknown> | undefined)?.[parte],
             locale,
           );
-        expect(String(value ?? "").trim(), `${idioma}:${caminho}`).not.toBe(
+        expect(String(value ?? "").trim(), `${language}:${path}`).not.toBe(
           "",
         );
       }

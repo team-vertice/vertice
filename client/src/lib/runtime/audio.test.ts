@@ -21,7 +21,7 @@ vi.mock("@/lib/audio/graph", () => ({
 
 const { createAudioActions, estadoDoMicrofone } = await import("./audio");
 
-const SALA: Room = {
+const ROOM: Room = {
   code: "PATIO",
   name: "Pátio",
   description: "",
@@ -31,7 +31,7 @@ const SALA: Room = {
 
 const FLUXO = { getTracks: () => [], getAudioTracks: () => [] };
 
-function criar() {
+function create() {
   const events = { avisos: [] as string[], presenca: 0, sons: [] as string[], tracks: 0 };
   const acoes = createAudioActions({
     avisar: (message) => events.avisos.push(message),
@@ -62,8 +62,8 @@ describe("microfone nas chamadas", () => {
   });
 
   it("entering unmuted opens the capture: no 'unmuted' and no audio", async () => {
-    useCall.setState({ sala: SALA });
-    const { acoes, eventos } = criar();
+    useCall.setState({ sala: ROOM });
+    const { acoes, eventos } = create();
     await acoes.aplicarMicrofoneNaSala();
 
     expect(capturarDispositivo).toHaveBeenCalledTimes(1);
@@ -73,9 +73,9 @@ describe("microfone nas chamadas", () => {
   });
 
   it("entering muted does not open the microphone", async () => {
-    useCall.setState({ sala: SALA });
+    useCall.setState({ sala: ROOM });
     useAudio.setState({ mudo: true });
-    const { acoes, eventos } = criar();
+    const { acoes, eventos } = create();
     await acoes.aplicarMicrofoneNaSala();
 
     expect(capturarDispositivo).not.toHaveBeenCalled();
@@ -83,9 +83,9 @@ describe("microfone nas chamadas", () => {
   });
 
   it("without permission, the room warns and is muted (without promising audio that doesn't exist)", async () => {
-    useCall.setState({ sala: SALA });
+    useCall.setState({ sala: ROOM });
     capturarDispositivo.mockRejectedValue(new Error("negado"));
-    const { acoes, eventos } = criar();
+    const { acoes, eventos } = create();
     await acoes.aplicarMicrofoneNaSala();
 
     expect(useAudio.getState().mudo).toBe(true);
@@ -95,7 +95,7 @@ describe("microfone nas chamadas", () => {
 
   it("outside of the call, the button is just the preference: don't hold the microphone", async () => {
     useAudio.setState({ mudo: true });
-    const { acoes, eventos } = criar();
+    const { acoes, eventos } = create();
     await acoes.alternarMicrofone();
 
     expect(useAudio.getState().mudo).toBe(false);
@@ -104,9 +104,9 @@ describe("microfone nas chamadas", () => {
   });
 
   it("dentro da chamada, desmutar abre o microfone de verdade", async () => {
-    useCall.setState({ sala: SALA });
+    useCall.setState({ sala: ROOM });
     useAudio.setState({ mudo: true });
-    const { acoes, eventos } = criar();
+    const { acoes, eventos } = create();
     await acoes.alternarMicrofone();
 
     expect(capturarDispositivo).toHaveBeenCalledTimes(1);
@@ -116,8 +116,8 @@ describe("microfone nas chamadas", () => {
   });
 
   it("muting closes the capture and maintains the preference for the next call", async () => {
-    useCall.setState({ sala: SALA });
-    const { acoes } = criar();
+    useCall.setState({ sala: ROOM });
+    const { acoes } = create();
     await acoes.aplicarMicrofoneNaSala();
     await acoes.alternarMicrofone();
 

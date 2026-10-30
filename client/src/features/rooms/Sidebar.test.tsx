@@ -12,9 +12,9 @@ vi.mock("@/lib/runtime", () => ({ entrarNaSala: vi.fn() }));
 vi.mock("@/lib/chat/client", () => ({ openTextRoom: vi.fn(), peekChat: vi.fn() }));
 vi.mock("@/features/call/PingMeter", () => ({ MedidorDePing: () => null }));
 const runtime = await import("@/lib/runtime");
-const cliente = await import("@/lib/chat/client");
+const client = await import("@/lib/chat/client");
 
-const pessoa = (id: string, name: string, extra = {}) => ({
+const person = (id: string, name: string, extra = {}) => ({
   id,
   name,
   account: false,
@@ -32,9 +32,9 @@ const salas: RoomSummary[] = [
     count: 3,
     gerenciar: true,
     participantes: [
-      pessoa("1", "ana"),
-      pessoa("2", "bia", { muted: true }),
-      pessoa("3", "caio", { deafened: true, muted: true, screenSharing: true }),
+      person("1", "ana"),
+      person("2", "bia", { muted: true }),
+      person("3", "caio", { deafened: true, muted: true, screenSharing: true }),
     ],
   },
   { code: "ESTUDIO", name: "Estúdio", description: "", icon: "◐", count: 0, participantes: [] },
@@ -222,7 +222,7 @@ describe("list of rooms with participants", () => {
     ).toEqual(["ESTUDIO", "PATIO"]);
     // Dragging does not enter the room or open the chat.
     expect(runtime.entrarNaSala).not.toHaveBeenCalled();
-    expect(cliente.peekChat).not.toHaveBeenCalled();
+    expect(client.peekChat).not.toHaveBeenCalled();
   });
 
   it("dragging to another group mixes voice and text", () => {
@@ -421,7 +421,7 @@ describe("list of rooms with participants", () => {
   it("clicking on the text room opens the channel, without entering the call", () => {
     montar();
     fireEvent.click(screen.getByTestId("sala-MURAL"));
-    expect(cliente.openTextRoom).toHaveBeenCalledWith("MURAL");
+    expect(client.openTextRoom).toHaveBeenCalledWith("MURAL");
     expect(runtime.entrarNaSala).not.toHaveBeenCalled();
   });
 
@@ -435,7 +435,7 @@ describe("list of rooms with participants", () => {
   it("the icon opens the room chat without entering it", () => {
     montar();
     fireEvent.click(screen.getByTestId("chat-da-sala-ESTUDIO"));
-    expect(cliente.peekChat).toHaveBeenCalledWith("ESTUDIO");
+    expect(client.peekChat).toHaveBeenCalledWith("ESTUDIO");
     expect(runtime.entrarNaSala).not.toHaveBeenCalled();
   });
 
@@ -452,7 +452,7 @@ describe("list of rooms with participants", () => {
     montar();
     fireEvent.click(screen.getByTestId("sala-PATIO"));
     expect(runtime.entrarNaSala).toHaveBeenCalledWith("PATIO");
-    expect(cliente.peekChat).not.toHaveBeenCalled();
+    expect(client.peekChat).not.toHaveBeenCalled();
   });
 
   it("the collapse button is on the room row, not inside the list", () => {

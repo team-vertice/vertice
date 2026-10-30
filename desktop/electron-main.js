@@ -235,8 +235,8 @@ function verificarServidor(origem, tempoLimite = 8000) {
 
     try {
       socket = new WebSocket(origem.replace(/^http/, "ws"));
-    } catch (erro) {
-      return terminar({ error: explicarFalha(origem, erro) });
+    } catch (failure) {
+      return terminar({ error: explicarFalha(origem, failure) });
     }
 
     socket.on("open", () =>
@@ -558,9 +558,9 @@ function obterEscutaPassiva() {
     uIOhook.start();
     app.on("will-quit", () => uIOhook.stop());
     log("shortcuts: passive keyboard listening active");
-  } catch (erro) {
+  } catch (failure) {
     escutaPassiva = null;
-    log(`shortcuts: passive listening unavailable (${erro.message}); using exclusive shortcuts`);
+    log(`shortcuts: passive listening unavailable (${failure.message}); using exclusive shortcuts`);
   }
   return escutaPassiva;
 }
@@ -575,17 +575,17 @@ function registrarAtalhos(mapa) {
   for (const shortcut of atalhosRegistrados) globalShortcut.unregister(shortcut);
   atalhosRegistrados.clear();
   const recusados = {};
-  for (const [acao, atalho] of Object.entries(pedidos)) {
-    if (atalho === null) continue;
-    if (!atalhoGlobalValido(atalho)) {
+  for (const [acao, shortcut] of Object.entries(pedidos)) {
+    if (shortcut === null) continue;
+    if (!atalhoGlobalValido(shortcut)) {
       recusados[acao] = traduzir("shortcuts.invalid", {}, idiomaDesktop);
       continue;
     }
     // False when another program (or the system) already uses the combination.
-    const aceito = globalShortcut.register(atalho, () =>
+    const aceito = globalShortcut.register(shortcut, () =>
       mainWindow?.webContents.send("vertice:atalho", acao),
     );
-    if (aceito) atalhosRegistrados.add(atalho);
+    if (aceito) atalhosRegistrados.add(shortcut);
     else recusados[acao] = traduzir("shortcuts.inUse", {}, idiomaDesktop);
   }
   return { recusados };
@@ -606,9 +606,9 @@ function registerBridge() {
 
     if (escolhaDeServidor) {
       // First run: continues the normal flow with the choice made.
-      const { resolve, janela } = escolhaDeServidor;
+      const { resolve, janela: window } = escolhaDeServidor;
       escolhaDeServidor = null;
-      janela.destroy();
+      window.destroy();
       resolve(true);
       return resultado;
     }
@@ -804,8 +804,8 @@ async function createWindow() {
     mainWindow = null;
   });
   // The title bar toggles the button between maximize and restore.
-  for (const [evento, maximizada] of [["maximize", true], ["unmaximize", false]])
-    mainWindow.on(evento, () => mainWindow?.webContents.send("vertice:janela-maximizada", maximizada));
+  for (const [event, maximizada] of [["maximize", true], ["unmaximize", false]])
+    mainWindow.on(event, () => mainWindow?.webContents.send("vertice:janela-maximizada", maximizada));
   // External links (invites, docs) open in the browser, not in orphan windows.
   // The only window the page can open is the detached chat: blank,
   // with a fixed name, and drawn by the page itself (same connection, same
@@ -1047,9 +1047,9 @@ function montarBandeja() {
         app.quit();
       },
     });
-  } catch (erro) {
+  } catch (failure) {
     bandeja = null;
-    log(`tray unavailable (${erro.message}); closing the window quits the app`);
+    log(`tray unavailable (${failure.message}); closing the window quits the app`);
   }
 }
 

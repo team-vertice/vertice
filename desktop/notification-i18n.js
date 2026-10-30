@@ -14,10 +14,10 @@ const normalizar = (value) => {
   return base === "pt" || base === "en" || base === "es" ? base : null;
 };
 
-const idioma =
+const language =
   normalizar(new URLSearchParams(location.search).get("lang")) ??
   normalizar(navigator.language) ??
   "pt";
 
-document.documentElement.lang = idioma === "pt" ? "pt-BR" : idioma;
-document.querySelector("#fechar").setAttribute("aria-label", TEXTOS[idioma]);
+document.documentElement.lang = language === "pt" ? "pt-BR" : language;
+document.querySelector("#fechar").setAttribute("aria-label", TEXTOS[language]);

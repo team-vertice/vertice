@@ -11,7 +11,7 @@ import { SalaDeTexto } from "./TextRoom";
 vi.mock("@/lib/chat/client", () => ({ closeTextRoom: vi.fn() }));
 const chat = await import("@/lib/chat/client");
 
-const SALA: Room = {
+const ROOM: Room = {
   code: "MURAL",
   name: "Mural",
   description: "sala de texto",
@@ -20,7 +20,7 @@ const SALA: Room = {
   podeConversar: true,
 };
 
-const mensagem = (extra: Partial<ChatMessage> = {}): ChatMessage => ({
+const message = (extra: Partial<ChatMessage> = {}): ChatMessage => ({
   id: "m1",
   autor: "marina",
   tipo: "texto",
@@ -32,7 +32,7 @@ const mensagem = (extra: Partial<ChatMessage> = {}): ChatMessage => ({
   ...extra,
 });
 
-function abrir({ sala = {}, chat = {} }: { sala?: Partial<Room>; chat?: object } = {}) {
+function open({ sala = {}, chat = {} }: { sala?: Partial<Room>; chat?: object } = {}) {
   useCall.setState({
     modo: "servidor",
     autenticado: true,
@@ -40,7 +40,7 @@ function abrir({ sala = {}, chat = {} }: { sala?: Partial<Room>; chat?: object }
     nome: "marina",
     meuId: "eu",
     sala: null,
-    salaDeTexto: { ...SALA, ...sala },
+    salaDeTexto: { ...ROOM, ...sala },
     salas: [
       {
         code: "MURAL",
@@ -58,7 +58,7 @@ function abrir({ sala = {}, chat = {} }: { sala?: Partial<Room>; chat?: object }
     deFora: false,
     sala: "MURAL",
     aba: "mensagens",
-    mensagens: [mensagem()],
+    mensagens: [message()],
     fixados: [],
     temMais: false,
     carregando: false,
@@ -75,7 +75,7 @@ describe("text room", () => {
   });
 
   it("shows the chat in the center, with the name of the room and the composer", () => {
-    abrir();
+    open();
     render(<SalaDeTexto />);
     expect(screen.getByTestId("sala-de-texto")).toBeInTheDocument();
     expect(screen.getByText("Mural")).toBeInTheDocument();
@@ -84,22 +84,22 @@ describe("text room", () => {
   });
 
   it("respects permission to chat", () => {
-    abrir({ sala: { podeConversar: false } });
+    open({ sala: { podeConversar: false } });
     render(<SalaDeTexto />);
     expect(screen.getByTestId("chat-bloqueado")).toBeInTheDocument();
     expect(screen.queryByTestId("campo-do-chat")).toBeNull();
   });
 
   it("close the text room using the top button, without leaving the call", async () => {
-    abrir();
+    open();
     render(<SalaDeTexto />);
     await userEvent.click(screen.getByTestId("fechar-sala-de-texto"));
     expect(chat.closeTextRoom).toHaveBeenCalled();
   });
 
   it("a aba Fixados mostra as mensagens fixadas", async () => {
-    abrir({
-      chat: { fixados: [mensagem({ id: "f1", texto: "fixada", fixadaEm: 2, fixadaPor: "marina" })] },
+    open({
+      chat: { fixados: [message({ id: "f1", texto: "fixada", fixadaEm: 2, fixadaPor: "marina" })] },
     });
     render(<SalaDeTexto />);
     await userEvent.click(screen.getByTestId("aba-fixados"));
@@ -107,7 +107,7 @@ describe("text room", () => {
   });
 
   it("the little ball accounts who is online and opens the drawer of those who can see", async () => {
-    abrir();
+    open();
     usePeople.setState({
       listas: {
         MURAL: [
@@ -140,7 +140,7 @@ describe("text room", () => {
   });
 
   it("Esc fecha a gaveta de quem enxerga", async () => {
-    abrir();
+    open();
     render(<SalaDeTexto />);
     await userEvent.click(screen.getByTestId("botao-pessoas-do-canal"));
     await userEvent.keyboard("{Escape}");

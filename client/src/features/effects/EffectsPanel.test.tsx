@@ -5,12 +5,12 @@ import { useCall } from "@/stores/call";
 import { useEffects } from "@/stores/effects";
 import { PainelDeEfeitos } from "./EffectsPanel";
 
-const cliente = vi.hoisted(() => ({
+const client = vi.hoisted(() => ({
   playEffect: vi.fn(),
   removeEffect: vi.fn(),
   criarEfeito: vi.fn(),
 }));
-vi.mock("@/lib/effects/client", () => cliente);
+vi.mock("@/lib/effects/client", () => client);
 
 const ancora = new DOMRect(10, 10, 40, 40);
 const efeito = (id: string, text: string) => ({
@@ -39,7 +39,7 @@ describe("effects panel", () => {
     render(<PainelDeEfeitos ancora={ancora} aoFechar={() => {}} />);
     expect(screen.getByText("Aplausos")).toBeTruthy();
     fireEvent.click(screen.getByTestId("efeito-b"));
-    expect(cliente.playEffect).toHaveBeenCalledWith("b");
+    expect(client.playEffect).toHaveBeenCalledWith("b");
   });
 
   it("grid has maximum height with scrolling", () => {
@@ -54,10 +54,10 @@ describe("effects panel", () => {
     render(<PainelDeEfeitos ancora={ancora} aoFechar={() => {}} />);
     confirm.mockReturnValueOnce(false);
     fireEvent.click(screen.getByTestId("remover-efeito-a"));
-    expect(cliente.removeEffect).not.toHaveBeenCalled();
+    expect(client.removeEffect).not.toHaveBeenCalled();
     confirm.mockReturnValueOnce(true);
     fireEvent.click(screen.getByTestId("remover-efeito-a"));
-    expect(cliente.removeEffect).toHaveBeenCalledWith("a");
+    expect(client.removeEffect).toHaveBeenCalledWith("a");
   });
 
   it("without room, effects are disabled", () => {

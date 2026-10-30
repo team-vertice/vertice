@@ -9,7 +9,7 @@ import {
   realcarMencoes,
 } from "./mentions";
 
-const PESSOAS: ChannelPerson[] = [
+const PEOPLE: ChannelPerson[] = [
   { usuario: "marina", exibicao: "Marina Costa", online: true },
   { usuario: "joao", exibicao: "João", online: false },
   { usuario: "zeca", online: true },
@@ -34,7 +34,7 @@ describe("ongoing mention", () => {
 
 describe("who can be mentioned", () => {
   it("whoever is online comes first", () => {
-    expect(filtrarMencoes(PESSOAS, "").map((item) => item.nome)).toEqual([
+    expect(filtrarMencoes(PEOPLE, "").map((item) => item.nome)).toEqual([
       "Marina Costa",
       "zeca",
       "João",
@@ -42,19 +42,19 @@ describe("who can be mentioned", () => {
   });
 
   it("search for nickname and login, without accent and without box", () => {
-    expect(filtrarMencoes(PESSOAS, "joao").map((item) => item.handle)).toEqual([
+    expect(filtrarMencoes(PEOPLE, "joao").map((item) => item.handle)).toEqual([
       "joao",
     ]);
-    expect(filtrarMencoes(PESSOAS, "zec").map((item) => item.handle)).toEqual([
+    expect(filtrarMencoes(PEOPLE, "zec").map((item) => item.handle)).toEqual([
       "zeca",
     ]);
-    expect(filtrarMencoes(PESSOAS, "marina").map((item) => item.nome)).toEqual([
+    expect(filtrarMencoes(PEOPLE, "marina").map((item) => item.nome)).toEqual([
       "Marina Costa",
     ]);
   });
 
   it("nothing matches, nothing appears", () => {
-    expect(filtrarMencoes(PESSOAS, "xyz")).toEqual([]);
+    expect(filtrarMencoes(PEOPLE, "xyz")).toEqual([]);
   });
 });
 

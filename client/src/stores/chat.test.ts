@@ -25,108 +25,108 @@ const historico = (messages: ChatMessage[], extra = {}) => ({
   ...extra,
 });
 
-const estado = () => useChat.getState();
+const state = () => useChat.getState();
 
 describe("store do chat", () => {
-  beforeEach(() => estado().entrarNaSala("PATIO"));
+  beforeEach(() => state().entrarNaSala("PATIO"));
 
   it("entering a room starts from scratch", () => {
-    estado().aplicarHistorico(historico([item("m1")]));
-    estado().entrarNaSala("ESTUDIO");
-    expect(estado().mensagens).toEqual([]);
-    expect(estado().sala).toBe("ESTUDIO");
+    state().aplicarHistorico(historico([item("m1")]));
+    state().entrarNaSala("ESTUDIO");
+    expect(state().mensagens).toEqual([]);
+    expect(state().sala).toBe("ESTUDIO");
   });
 
   it("history from another room is ignored (delayed response)", () => {
-    estado().aplicarHistorico({ ...historico([item("m1")]), sala: "ESTUDIO" });
-    expect(estado().mensagens).toEqual([]);
+    state().aplicarHistorico({ ...historico([item("m1")]), sala: "ESTUDIO" });
+    expect(state().mensagens).toEqual([]);
   });
 
   it("old pages come in first, without duplication", () => {
-    estado().aplicarHistorico(historico([item("m3"), item("m4")], { temMais: true }));
-    estado().aplicarHistorico(historico([item("m1"), item("m2"), item("m3")], { antesDe: 3 }));
-    expect(estado().mensagens.map((m) => m.id)).toEqual(["m1", "m2", "m3", "m4"]);
-    expect(estado().temMais).toBe(false);
+    state().aplicarHistorico(historico([item("m3"), item("m4")], { temMais: true }));
+    state().aplicarHistorico(historico([item("m1"), item("m2"), item("m3")], { antesDe: 3 }));
+    expect(state().mensagens.map((m) => m.id)).toEqual(["m1", "m2", "m3", "m4"]);
+    expect(state().temMais).toBe(false);
   });
 
   it("new message appears at the end and changes the 'sending' of the sender", () => {
-    estado().adicionarPendente("l1", "foto.png");
-    estado().receber(item("m9"), { idLocal: "l1", deOutraPessoa: false });
-    expect(estado().mensagens.at(-1)?.id).toBe("m9");
-    expect(estado().pendentes).toEqual([]);
+    state().adicionarPendente("l1", "foto.png");
+    state().receber(item("m9"), { idLocal: "l1", deOutraPessoa: false });
+    expect(state().mensagens.at(-1)?.id).toBe("m9");
+    expect(state().pendentes).toEqual([]);
   });
 
   it("account can't be read only when someone else's drawer is closed", () => {
-    estado().fechar();
-    estado().receber(item("m1"), { deOutraPessoa: true });
-    estado().receber(item("m2"), { deOutraPessoa: false });
-    expect(estado().naoLidas).toBe(1);
-    estado().abrir();
-    expect(estado().naoLidas).toBe(0);
-    estado().receber(item("m3"), { deOutraPessoa: true });
-    expect(estado().naoLidas).toBe(0);
+    state().fechar();
+    state().receber(item("m1"), { deOutraPessoa: true });
+    state().receber(item("m2"), { deOutraPessoa: false });
+    expect(state().naoLidas).toBe(1);
+    state().abrir();
+    expect(state().naoLidas).toBe(0);
+    state().receber(item("m3"), { deOutraPessoa: true });
+    expect(state().naoLidas).toBe(0);
   });
 
   it("pinning puts it in the pinned tab, most recent first; unpinning removes it", () => {
-    estado().aplicarHistorico(historico([item("m1"), item("m2")]));
-    estado().aplicarFixacao(item("m1", { fixadaEm: 10, fixadaPor: "bia" }));
-    estado().aplicarFixacao(item("m2", { fixadaEm: 20, fixadaPor: "bia" }));
-    expect(estado().fixados.map((m) => m.id)).toEqual(["m2", "m1"]);
-    expect((estado().mensagens[0] as ChatMessage | undefined)?.fixadaPor).toBe("bia");
+    state().aplicarHistorico(historico([item("m1"), item("m2")]));
+    state().aplicarFixacao(item("m1", { fixadaEm: 10, fixadaPor: "bia" }));
+    state().aplicarFixacao(item("m2", { fixadaEm: 20, fixadaPor: "bia" }));
+    expect(state().fixados.map((m) => m.id)).toEqual(["m2", "m1"]);
+    expect((state().mensagens[0] as ChatMessage | undefined)?.fixadaPor).toBe("bia");
 
-    estado().aplicarFixacao(item("m2"));
-    expect(estado().fixados.map((m) => m.id)).toEqual(["m1"]);
+    state().aplicarFixacao(item("m2"));
+    expect(state().fixados.map((m) => m.id)).toEqual(["m1"]);
   });
 
   it("fixed old, off page loaded, still appears in tab", () => {
-    estado().aplicarHistorico({
+    state().aplicarHistorico({
       ...historico([item("m50")]),
       fixados: [item("m1", { fixadaEm: 5, fixadaPor: "ana" })],
     });
-    expect(estado().fixados.map((m) => m.id)).toEqual(["m1"]);
+    expect(state().fixados.map((m) => m.id)).toEqual(["m1"]);
   });
 
   it("spy on a room: its chat appears in reading mode, without entering", () => {
-    estado().entrarNaSala("PATIO");
-    estado().aplicarHistorico(historico([item("m1")]));
-    estado().espiarSala("ESTUDIO");
-    expect(estado()).toMatchObject({ sala: "ESTUDIO", deFora: true, aberto: true, mensagens: [], carregando: true });
+    state().entrarNaSala("PATIO");
+    state().aplicarHistorico(historico([item("m1")]));
+    state().espiarSala("ESTUDIO");
+    expect(state()).toMatchObject({ sala: "ESTUDIO", deFora: true, aberto: true, mensagens: [], carregando: true });
     // The history of the peeked room is accepted; the one in another room was left behind.
-    estado().aplicarHistorico(historico([item("m2")], { sala: "ESTUDIO" }));
-    expect(estado().mensagens.map((m) => m.id)).toEqual(["m2"]);
-    estado().aplicarHistorico(historico([item("m3")], { sala: "PATIO" }));
-    expect(estado().mensagens.map((m) => m.id)).toEqual(["m2"]);
+    state().aplicarHistorico(historico([item("m2")], { sala: "ESTUDIO" }));
+    expect(state().mensagens.map((m) => m.id)).toEqual(["m2"]);
+    state().aplicarHistorico(historico([item("m3")], { sala: "PATIO" }));
+    expect(state().mensagens.map((m) => m.id)).toEqual(["m2"]);
   });
 
   it("entering a room (or leaving them all) ends reading mode", () => {
-    estado().espiarSala("ESTUDIO");
-    estado().entrarNaSala("ESTUDIO");
-    expect(estado().deFora).toBe(false);
-    estado().espiarSala("PATIO");
-    estado().entrarNaSala(null);
-    expect(estado().deFora).toBe(false);
+    state().espiarSala("ESTUDIO");
+    state().entrarNaSala("ESTUDIO");
+    expect(state().deFora).toBe(false);
+    state().espiarSala("PATIO");
+    state().entrarNaSala(null);
+    expect(state().deFora).toBe(false);
   });
 
   it("deletion leaves a trace, but removes the file and pinned files", () => {
-    estado().aplicarHistorico(historico([item("m1", { texto: "deleteMessage", fixadaEm: 1, arquivo: { nome: "x.png", mime: "image/png", tamanho: 1, url: "/x" } })]));
-    estado().aplicarExclusao({ id: "m1", autor: "ana", criadaEm: 1, excluidaEm: 9 });
-    expect(estado().mensagens).toEqual([{ id: "m1", autor: "ana", criadaEm: 1, excluidaEm: 9 }]);
-    expect(estado().fixados).toEqual([]);
+    state().aplicarHistorico(historico([item("m1", { texto: "deleteMessage", fixadaEm: 1, arquivo: { nome: "x.png", mime: "image/png", tamanho: 1, url: "/x" } })]));
+    state().aplicarExclusao({ id: "m1", autor: "ana", criadaEm: 1, excluidaEm: 9 });
+    expect(state().mensagens).toEqual([{ id: "m1", autor: "ana", criadaEm: 1, excluidaEm: 9 }]);
+    expect(state().fixados).toEqual([]);
   });
 
   it("expired items disappear from both lists", () => {
-    estado().aplicarHistorico(historico([item("m1"), item("m2", { fixadaEm: 1 })]));
-    estado().remover(["m1", "m2"]);
-    expect(estado().mensagens).toEqual([]);
-    expect(estado().fixados).toEqual([]);
+    state().aplicarHistorico(historico([item("m1"), item("m2", { fixadaEm: 1 })]));
+    state().remover(["m1", "m2"]);
+    expect(state().mensagens).toEqual([]);
+    expect(state().fixados).toEqual([]);
   });
 
   it("acompanha o progresso e a falha de um envio", () => {
-    estado().adicionarPendente("l1", "video.mp4");
-    estado().progredir("l1", 0.5);
-    expect(estado().pendentes[0]?.progresso).toBe(0.5);
-    estado().falhar("l1", "Arquivo grande demais.");
-    expect(estado().pendentes[0]?.erro).toBe("Arquivo grande demais.");
+    state().adicionarPendente("l1", "video.mp4");
+    state().progredir("l1", 0.5);
+    expect(state().pendentes[0]?.progresso).toBe(0.5);
+    state().falhar("l1", "Arquivo grande demais.");
+    expect(state().pendentes[0]?.erro).toBe("Arquivo grande demais.");
   });
 });
 

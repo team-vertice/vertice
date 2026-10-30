@@ -18,7 +18,7 @@ import {
   type RoomLayout,
 } from "./layout";
 
-const salas = [
+const rooms = [
   { code: "PATIO", tipo: "voz" as const },
   { code: "ESTUDIO", tipo: "voz" as const },
   { code: "MURAL", tipo: "texto" as const },
@@ -80,7 +80,7 @@ describe("room layout", () => {
       STORAGE.ordemDasSalas,
       JSON.stringify({ voz: ["ESTUDIO"], texto: ["MURAL"] }),
     );
-    const padrao = defaultLayout(salas);
+    const padrao = defaultLayout(rooms);
     expect(padrao.grupos.map((group) => group.nome)).toEqual([
       "Salas de voz",
       "Canais de texto",
@@ -91,15 +91,15 @@ describe("room layout", () => {
   });
 
   it("new room joins No group; nothing new, the layout is the same object", () => {
-    const comNova = fitNewRooms(LAYOUT, [...salas, { code: "NOVA" }]);
+    const comNova = fitNewRooms(LAYOUT, [...rooms, { code: "NOVA" }]);
     expect(comNova.soltas).toEqual(["NOVA"]);
-    expect(fitNewRooms(comNova, [...salas, { code: "NOVA" }])).toBe(comNova);
+    expect(fitNewRooms(comNova, [...rooms, { code: "NOVA" }])).toBe(comNova);
   });
 
   it("groups in saved order and ignores code that no longer exists", () => {
     const { grupos, soltas } = groupRooms(
       { ...LAYOUT, soltas: ["MURAL", "SUMIU"] },
-      salas,
+      rooms,
     );
     expect(grupos[0]?.itens.map((item) => item.code)).toEqual(["PATIO", "ESTUDIO"]);
     // MURAL is already in a group: it does not appear twice.

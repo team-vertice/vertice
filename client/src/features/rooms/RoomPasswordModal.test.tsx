@@ -9,7 +9,7 @@ vi.mock("@/lib/chat/client", () => ({ openTextRoom: vi.fn() }));
 const runtime = await import("@/lib/runtime");
 const chat = await import("@/lib/chat/client");
 
-const sala = {
+const room = {
   code: "ENSAIO",
   name: "Ensaio",
   description: "",
@@ -21,7 +21,7 @@ const sala = {
 describe("room password request", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    useCall.setState({ salaPedindoSenha: null, salas: [sala] });
+    useCall.setState({ salaPedindoSenha: null, salas: [room] });
   });
 
   it("stays out of the way while no room asks for a password", () => {

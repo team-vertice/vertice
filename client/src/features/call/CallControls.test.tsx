@@ -17,13 +17,13 @@ vi.mock("@/lib/runtime", () => ({
 
 const runtime = await import("@/lib/runtime");
 
-const sala = { code: "PATIO", name: "Pátio", description: "", icon: "⌁" };
+const room = { code: "PATIO", name: "Pátio", description: "", icon: "⌁" };
 
 describe("ControlesDaChamada", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     useAudio.setState({ mudo: true, surdo: false });
-    useCall.setState({ situacao: "conectado", sala });
+    useCall.setState({ situacao: "conectado", sala: room });
     useStreaming.setState({ compartilhando: false });
   });
 

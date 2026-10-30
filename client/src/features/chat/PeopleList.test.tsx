@@ -4,7 +4,7 @@ import { usePeople } from "@/stores/people";
 import type { ChannelPerson } from "@/types/signaling";
 import { ListaDePessoas } from "./PeopleList";
 
-const PESSOAS: ChannelPerson[] = [
+const PEOPLE: ChannelPerson[] = [
   { usuario: "ana", online: true, cargo: { nome: "DJ", cor: "#c7f277" } },
   { contaId: "c1", usuario: "dono", online: true, dono: true, cargo: { nome: "Dono", cor: "#f0c674" } },
   { usuario: "visita", online: true, visitante: true },
@@ -23,7 +23,7 @@ describe("quem enxerga o canal", () => {
   beforeEach(() => usePeople.setState({ listas: {}, carregando: {}, erro: {} }));
 
   it("separates online from offline, with role and guest", () => {
-    montar(PESSOAS);
+    montar(PEOPLE);
     render(<ListaDePessoas code="MURAL" />);
 
     expect(screen.getByRole("region", { name: "Online" })).toHaveTextContent("Online · 3");
@@ -67,8 +67,8 @@ describe("quem enxerga o canal", () => {
   it("shows the server error instead of the list", () => {
     montar(undefined, { erro: "Não consegui listar quem vê esta sala." });
     render(<ListaDePessoas code="MURAL" />);
-    const painel = screen.getByTestId("pessoas-MURAL");
-    expect(painel).toHaveTextContent(/não consegui listar/i);
-    expect(painel).not.toHaveTextContent(/online ·/i);
+    const panel = screen.getByTestId("pessoas-MURAL");
+    expect(panel).toHaveTextContent(/não consegui listar/i);
+    expect(panel).not.toHaveTextContent(/online ·/i);
   });
 });

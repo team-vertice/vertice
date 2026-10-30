@@ -49,7 +49,7 @@ function canalFalso() {
   };
 }
 
-const sala = { code: "PATIO", name: "Pátio", description: "", icon: "", tipo: "voz" as const };
+const room = { code: "PATIO", name: "Pátio", description: "", icon: "", tipo: "voz" as const };
 const canalDeTexto = {
   code: "MURAL",
   name: "Mural",
@@ -73,7 +73,7 @@ describe("chat client", () => {
   afterEach(() => desligar());
 
   it("entering a room asks for its history", () => {
-    canal.chegar({ type: "room-joined", room: sala, peers: [] });
+    canal.chegar({ type: "room-joined", room: room, peers: [] });
     expect(useChat.getState().sala).toBe("PATIO");
     expect(canal.enviadas).toContainEqual({ type: "chat:historico" });
   });
@@ -84,7 +84,7 @@ describe("chat client", () => {
   });
 
   it("own message does not account as unread", () => {
-    canal.chegar({ type: "room-joined", room: sala, peers: [] });
+    canal.chegar({ type: "room-joined", room: room, peers: [] });
     canal.chegar({ type: "chat:mensagem", mensagem: item("m1", "ana") });
     canal.chegar({ type: "chat:mensagem", mensagem: item("m2", "bia") });
     expect(useChat.getState().naoLidas).toBe(1);
@@ -137,7 +137,7 @@ describe("chat client", () => {
   });
 
   it("closing text room with call returns the chat to the voice room", () => {
-    useCall.setState({ sala, salaDeTexto: canalDeTexto });
+    useCall.setState({ sala: room, salaDeTexto: canalDeTexto });
     useChat.getState().espiarSala("MURAL");
     closeTextRoom();
     expect(useChat.getState().sala).toBe("PATIO");
@@ -179,7 +179,7 @@ describe("chat client", () => {
       icon: "✎",
       tipo: "texto" as const,
     };
-    useCall.setState({ sala, salaDeTexto: MURAL });
+    useCall.setState({ sala: room, salaDeTexto: MURAL });
     useChat.getState().espiarSala("MURAL");
 
     peekChat("PATIO");

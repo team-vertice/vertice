@@ -75,9 +75,9 @@ describe("suggestions", () => {
 describe("choose the command", () => {
   it("changes the typed part and leaves the cursor for the arguments", () => {
     const emCurso = comandoEmCurso("!to", 3, ["!"])!;
-    const [tocar] = filtrarComandos(BOTS, emCurso);
-    expect(tocar).toBeDefined();
-    expect(aplicarComando("!to", emCurso, tocar!)).toEqual({
+    const [play] = filtrarComandos(BOTS, emCurso);
+    expect(play).toBeDefined();
+    expect(aplicarComando("!to", emCurso, play!)).toEqual({
       texto: "!tocar ",
       caret: 7,
     });
@@ -85,8 +85,8 @@ describe("choose the command", () => {
 
   it("don't lose what was already there after the command", () => {
     const emCurso = comandoEmCurso("!to", 3, ["!"])!;
-    const [tocar] = filtrarComandos(BOTS, emCurso);
-    expect(aplicarComando("!to agora mesmo", emCurso, tocar!).texto).toBe(
+    const [play] = filtrarComandos(BOTS, emCurso);
+    expect(aplicarComando("!to agora mesmo", emCurso, play!).texto).toBe(
       "!tocar agora mesmo",
     );
   });

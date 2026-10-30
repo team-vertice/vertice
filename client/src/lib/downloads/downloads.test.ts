@@ -7,7 +7,7 @@ const link = (id: string, sistema: LinkDeDownload["sistema"]): LinkDeDownload =>
   rotulo: id,
   url: `https://exemplo.com/${id}`,
 });
-const todos = [link("windows", "windows"), link("linux-deb", "linux"), link("linux-appimage", "linux"), link("macos", "macos")];
+const all = [link("windows", "windows"), link("linux-deb", "linux"), link("linux-appimage", "linux"), link("macos", "macos")];
 
 describe("sistema do navegador", () => {
   it("recognizes desktop; cell phone and tablet do not have an app to download", () => {
@@ -23,9 +23,9 @@ describe("sistema do navegador", () => {
 
 describe("option already chosen when opening", () => {
   it("is that of the person's system; on Linux, the first (.deb)", () => {
-    expect(escolhaInicial(todos, "windows")?.id).toBe("windows");
-    expect(escolhaInicial(todos, "macos")?.id).toBe("macos");
-    expect(escolhaInicial(todos, "linux")?.id).toBe("linux-deb");
+    expect(escolhaInicial(all, "windows")?.id).toBe("windows");
+    expect(escolhaInicial(all, "macos")?.id).toBe("macos");
+    expect(escolhaInicial(all, "linux")?.id).toBe("linux-deb");
   });
 
   it("no link to her system, falls to the first available; without any, nothing", () => {

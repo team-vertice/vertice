@@ -8,7 +8,7 @@ vi.mock("@/lib/runtime", () => ({ acionarBotao: (...args: unknown[]) => acionarB
 
 const SVG = '<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>';
 
-const icone = (extra: Record<string, unknown> = {}): BotButton => ({
+const icon = (extra: Record<string, unknown> = {}): BotButton => ({
   action: "tocar",
   Icone: SVG,
   actionText: "Tocar",
@@ -24,13 +24,13 @@ const comTexto = (): TextButton => ({
   },
 });
 
-const montar = (botoes: BotButton[]) =>
+const setup = (botoes: BotButton[]) =>
   render(<BotoesDoBot botId="abc" nome="Radio" botoes={botoes} />);
 
 describe("BotoesDoBot", () => {
   it("draws the icon button and triggers the action on click", () => {
     acionarBotao.mockClear();
-    const { container } = montar([icone()]);
+    const { container } = setup([icon()]);
     const botao = screen.getByTestId("botao-tocar");
     expect(botao.querySelector("svg")).not.toBeNull();
     expect(botao.textContent).toBe(""); // just icon, no text
@@ -43,7 +43,7 @@ describe("BotoesDoBot", () => {
 
   it("text item shows the text on the card, without triggering anything", () => {
     acionarBotao.mockClear();
-    montar([comTexto()]);
+    setup([comTexto()]);
     const linha = screen.getByTestId("botao-texto-0");
     expect(linha.textContent).toContain("texto exemplo que vai dentro");
     // On the card, the badge appears through the action label (it is the popup clue).
@@ -55,7 +55,7 @@ describe("BotoesDoBot", () => {
   });
 
   it("the popup repeats the text with the marks exchanged by the buttons", () => {
-    montar([comTexto()]);
+    setup([comTexto()]);
     fireEvent.click(screen.getByTestId("botao-texto-0"));
 
     const popup = screen.getByTestId("botoes-do-bot");
@@ -69,7 +69,7 @@ describe("BotoesDoBot", () => {
 
   it("each popup button triggers its key action and closes", () => {
     acionarBotao.mockClear();
-    montar([comTexto()]);
+    setup([comTexto()]);
     fireEvent.click(screen.getByTestId("botao-texto-0"));
 
     fireEvent.click(screen.getByTestId("botao-fechar"));
@@ -78,7 +78,7 @@ describe("BotoesDoBot", () => {
   });
 
   it("Esc fecha o popup", () => {
-    montar([comTexto()]);
+    setup([comTexto()]);
     fireEvent.click(screen.getByTestId("botao-texto-0"));
     expect(screen.getByTestId("botoes-do-bot")).toBeTruthy();
     fireEvent.keyDown(document, { key: "Escape" });
@@ -87,7 +87,7 @@ describe("BotoesDoBot", () => {
 
   it("icon and/or label change the display of the text on the card", () => {
     const acoes = { a1: { action: "pedir", actionText: "Pedir" } };
-    const { rerender } = montar([{ texto: "[a1] oi", actions: acoes, Icone: SVG }]);
+    const { rerender } = setup([{ texto: "[a1] oi", actions: acoes, Icone: SVG }]);
     // Icon only: round button, no visible text.
     let botao = screen.getByTestId("botao-texto-0");
     expect(botao.className).toContain("participant-botao");
@@ -126,7 +126,7 @@ describe("BotoesDoBot", () => {
   });
 
   it("the icon/label button also opens the popup", () => {
-    montar([
+    setup([
       {
         texto: "[a1] oi",
         actions: { a1: { action: "pedir", actionText: "Pedir" } },
@@ -141,7 +141,7 @@ describe("BotoesDoBot", () => {
 
   it("long text is not cut off in the popup", () => {
     const body = "linha de texto ".repeat(300); // ~4500 caracteres
-    montar([
+    setup([
       {
         texto: `[a1] ${body} fim`,
         actions: { a1: { action: "pedir", actionText: "Pedir" } },
@@ -154,7 +154,7 @@ describe("BotoesDoBot", () => {
   });
 
   it("key without action on map continues text", () => {
-    montar([
+    setup([
       {
         texto: "[a1] é botão, [sumiu] não",
         actions: { a1: { action: "um", actionText: "Um" } },
@@ -167,8 +167,8 @@ describe("BotoesDoBot", () => {
   });
 
   it("the bot's SVG is sanitized before drawing", () => {
-    const { container } = montar([
-      icone({ Icone: '<svg onload="alert(1)"><script>alert(2)</script><path d="M0 0h1"/></svg>' }),
+    const { container } = setup([
+      icon({ Icone: '<svg onload="alert(1)"><script>alert(2)</script><path d="M0 0h1"/></svg>' }),
     ]);
     expect(container.querySelector("script")).toBeNull();
     expect(screen.getByTestId("botao-tocar").innerHTML).not.toContain("onload");
@@ -176,14 +176,14 @@ describe("BotoesDoBot", () => {
   });
 
   it("aplica os styles permitidos e ignora o resto", () => {
-    montar([icone({ styles: "background:#1f2937;position:fixed" })]);
+    setup([icon({ styles: "background:#1f2937;position:fixed" })]);
     const botao = screen.getByTestId("botao-tocar") as HTMLElement;
     expect(botao.style.background).toContain("31, 41, 55");
     expect(botao.style.position).toBe("");
   });
 
   it("no buttons, no drawing", () => {
-    const { container } = montar([]);
+    const { container } = setup([]);
     expect(container.querySelector(".participant-botoes")).toBeNull();
   });
 });

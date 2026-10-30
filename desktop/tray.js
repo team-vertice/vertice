@@ -15,9 +15,9 @@ export function criarBandeja({
   Tray,
   Menu,
   nativeImage,
-  mostrar,
+  mostrar: show,
   sair,
-  idioma,
+  idioma: language,
 }) {
   const imagem = nativeImage.createFromBitmap(desenharIcone(TAMANHO_DO_ICONE), {
     width: TAMANHO_DO_ICONE,
@@ -27,10 +27,10 @@ export function criarBandeja({
   bandeja.setToolTip("Vértice");
   bandeja.setContextMenu(
     Menu.buildFromTemplate([
-      { label: traduzir("tray.open", {}, idioma), click: () => mostrar() },
-      { label: traduzir("tray.quit", {}, idioma), click: () => sair() },
+      { label: traduzir("tray.open", {}, language), click: () => show() },
+      { label: traduzir("tray.quit", {}, language), click: () => sair() },
     ]),
   );
-  bandeja.on("click", () => mostrar());
+  bandeja.on("click", () => show());
   return bandeja;
 }

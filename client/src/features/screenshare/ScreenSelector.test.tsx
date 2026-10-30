@@ -7,7 +7,7 @@ import { SeletorDeTela } from "./ScreenSelector";
 vi.mock("@/lib/runtime", () => ({ startStreaming: vi.fn() }));
 const runtime = await import("@/lib/runtime");
 
-const abrir = () =>
+const open = () =>
   useStreaming.getState().abrirSeletor({
     fontes: [
       { id: "tela:0", name: "Tela 1", kind: "screen", thumbnail: null, icon: null },
@@ -23,7 +23,7 @@ describe("SeletorDeTela", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     localStorage.clear();
-    abrir();
+    open();
   });
 
   it("only share after choosing a source", async () => {

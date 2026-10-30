@@ -39,12 +39,12 @@ describe("fft", () => {
 describe("estimateEchoPath", () => {
   it("finds delay and gain with music dominating capture", () => {
     const { capturado, referencia } = cena(65536, 2818, 0.343);
-    const caminho = estimateEchoPath(capturado, referencia, 48000);
-    expect(caminho?.atraso).toBe(2818);
+    const path = estimateEchoPath(capturado, referencia, 48000);
+    expect(path?.atraso).toBe(2818);
     // The music correlates somewhat with the voice in a finite window: few per
     // error rate, which still removes ~30 dB from the echo and the worklet refines it later.
-    expect(Math.abs((caminho?.ganho ?? 0) / 0.343 - 1)).toBeLessThan(0.05);
-    expect(caminho?.confianca).toBeGreaterThan(6);
+    expect(Math.abs((path?.ganho ?? 0) / 0.343 - 1)).toBeLessThan(0.05);
+    expect(path?.confianca).toBeGreaterThan(6);
   });
 
   it("acha atrasos longos, perto de meio segundo", () => {
@@ -54,8 +54,8 @@ describe("estimateEchoPath", () => {
 
   it("does not create an echo when the capture does not have our sound", () => {
     const { capturado, referencia } = cena(65536, 2818, 0);
-    const caminho = estimateEchoPath(capturado, referencia, 48000);
-    expect(caminho?.confianca ?? 0).toBeLessThan(6);
+    const path = estimateEchoPath(capturado, referencia, 48000);
+    expect(path?.confianca ?? 0).toBeLessThan(6);
   });
 
   it("with the reference silent there is nothing to estimate", () => {

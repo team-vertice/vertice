@@ -19,7 +19,7 @@ const QUEM_VE = [
   { usuario: "zeca", exibicao: "zeca", online: true },
 ];
 
-const mensagem = (text: string): ChatMessage => ({
+const message = (text: string): ChatMessage => ({
   id: "m1",
   autor: "marina",
   tipo: "texto",
@@ -30,7 +30,7 @@ const mensagem = (text: string): ChatMessage => ({
   arquivo: null,
 });
 
-function abrir(text: string, { sou = "zeca" } = {}) {
+function open(text: string, { sou = "zeca" } = {}) {
   useCall.setState({
     nome: sou === "zeca" ? "zeca" : "Marina Costa",
     perfil: {
@@ -49,7 +49,7 @@ function abrir(text: string, { sou = "zeca" } = {}) {
     carregando: {},
     erro: {},
   });
-  render(<ItemDoChat mensagem={mensagem(text)} />);
+  render(<ItemDoChat mensagem={message(text)} />);
 }
 
 describe("mention in chat", () => {
@@ -58,38 +58,38 @@ describe("mention in chat", () => {
   });
 
   it("colors the mention of another person green, without highlighting the message", () => {
-    abrir("oi @marina, tudo bem?");
+    open("oi @marina, tudo bem?");
     const realce = screen.getByTestId("mencao-no-texto-outro");
     expect(realce).toHaveTextContent("@marina");
     expect(screen.getByTestId("item-m1")).not.toHaveAttribute("data-mencao");
   });
 
   it("the mention of me is highlighted, and the whole message too", () => {
-    abrir("@zeca olha isso");
+    open("@zeca olha isso");
     expect(screen.getByTestId("mencao-no-texto-minha")).toHaveTextContent("@zeca");
     expect(screen.getByTestId("item-m1")).toHaveAttribute("data-mencao", "sim");
   });
 
   it("handwritten display name also sticks with me", () => {
-    abrir("@marina costa oi", { sou: "marina" });
+    open("@marina costa oi", { sou: "marina" });
     expect(screen.getByTestId("item-m1")).toHaveAttribute("data-mencao", "sim");
   });
 
   it("whoever is not in the channel (or a loose @) remains as regular text", () => {
-    abrir("oi @ninguem e @");
+    open("oi @ninguem e @");
     expect(screen.queryByTestId("mencao-no-texto-outro")).toBeNull();
     expect(screen.getByTestId("item-m1")).not.toHaveAttribute("data-mencao");
   });
 
   it("nothing is mentioned inside the code", () => {
-    abrir("veja `@marina`");
+    open("veja `@marina`");
     expect(screen.queryByTestId("mencao-no-texto-outro")).toBeNull();
   });
 });
 
 describe("bot badge", () => {
   const doBot = (): ChatMessage => ({
-    ...mensagem("tocando agora"),
+    ...message("tocando agora"),
     autor: "Rádio",
     autorId: "bot-1",
     autorBot: true,
@@ -101,7 +101,7 @@ describe("bot badge", () => {
   });
 
   it("message from person does not show badge", () => {
-    render(<ItemDoChat mensagem={mensagem("oi")} />);
+    render(<ItemDoChat mensagem={message("oi")} />);
     expect(screen.queryByTestId("bot-m1")).toBeNull();
   });
 });

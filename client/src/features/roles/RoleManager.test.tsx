@@ -47,7 +47,7 @@ const admin = {
   permissoes: ["administrador" as const],
   sistema: true,
 };
-const membro = {
+const member = {
   id: "membro",
   nome: "Membro",
   cor: "#c7f277",
@@ -66,7 +66,7 @@ describe("GerenciadorDeCargos", () => {
       perfil: perfilDono,
     });
     useRoles.setState({
-      cargos: [admin, membro],
+      cargos: [admin, member],
       membros: [],
       meuCargoMaximo: 1000,
       selecionadoId: admin.id,

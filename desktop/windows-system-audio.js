@@ -107,7 +107,7 @@ export function createWindowsSystemAudio({ onFrame }) {
       });
       childProcess.once("exit", (code) => {
         if (code && !settled)
-          console.error(`[vertice] captura WASAPI terminou com código ${code}.`);
+          console.error(`[vertice] WASAPI capture ended with code ${code}.`);
         finish(false, traduzir("audio.stopped"));
       });
     });
