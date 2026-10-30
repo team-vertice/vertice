@@ -358,7 +358,7 @@ Observações:
 - [x] `server/features/rooms/room.service.js`
 - [x] `server/features/rooms/room.store.js`
 - [x] `server/features/signaling/signaling.service.js`
-- [ ] `server/group-permissions.integration.test.js`
+- [x] `server/group-permissions.integration.test.js`
 - [x] `server/groups.integration.test.js`
 - [x] `server/index.js`
 - [x] `server/infrastructure/http/http-handler.js`

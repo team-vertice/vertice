@@ -72,7 +72,7 @@ const naLista = (m, codigo) =>
 const foraDaLista = (m, codigo) =>
   m.type === "rooms" && !m.rooms.some((room) => room.code === codigo);
 
-describe("permissões de grupo e herança por sala", () => {
+describe("group permissions and per-room inheritance", () => {
   let owner;
   let marina;
 
@@ -94,7 +94,7 @@ describe("permissões de grupo e herança por sala", () => {
     marina = await registrar("marina");
   });
 
-  it("quem não é Dono nem Administrador não mexe nas permissões do grupo", async () => {
+  it("whoever is not Owner or Administrator cannot change group permissions", async () => {
     marina.falar({
       type: "sala:grupo:permissao",
       grupoId: GRUPO,
@@ -114,7 +114,7 @@ describe("permissões de grupo e herança por sala", () => {
     assert.ok(erroLeitura);
   });
 
-  it("o Dono lê e define exceções do grupo", async () => {
+  it("the Owner reads and sets group exceptions", async () => {
     owner.falar({ type: "sala:grupo:permissoes", grupoId: GRUPO });
     const resposta = await owner.esperar(
       (m) => m.type === "sala:grupo:permissoes" && m.grupoId === GRUPO,
@@ -139,7 +139,7 @@ describe("permissões de grupo e herança por sala", () => {
     assert.ok(updated);
   });
 
-  it("enquanto a sala não herda, o grupo não muda nada nela", async () => {
+  it("while the room does not inherit, the group changes nothing in it", async () => {
     // The room remains open: inheritance is a separate, disconnected option.
     const list = await marina.esperar((m) => naLista(m, SALA));
     assert.ok(list);
@@ -151,7 +151,7 @@ describe("permissões de grupo e herança por sala", () => {
     await new Promise((r) => setTimeout(r, 60));
   });
 
-  it("ligar a herança aplica o grupo: quem não pode entra fica de fora", async () => {
+  it("enabling inheritance applies the group: those who cannot join stay out", async () => {
     owner.falar({ type: "sala:herdar", code: SALA, herdar: true });
     const resposta = await owner.esperar(
       (m) => m.type === "sala:permissoes" && m.code === SALA && m.herdaGrupo === true,
@@ -167,7 +167,7 @@ describe("permissões de grupo e herança por sala", () => {
     await marina.esperar((m) => m.type === "acesso-negado" && m.code === SALA);
   });
 
-  it("a exceção da sala vence a do grupo (cargo liberado continua entrando)", async () => {
+  it("the room exception beats the group's (an allowed role still joins)", async () => {
     owner.falar({
       type: "sala:permissao",
       code: SALA,
@@ -187,7 +187,7 @@ describe("permissões de grupo e herança por sala", () => {
     await marina.esperar((m) => m.type === "room-joined" && m.room.code === SALA);
   });
 
-  it("quem perde o acesso com a mudança é retirado na hora", async () => {
+  it("whoever loses access with the change is removed immediately", async () => {
     // Marina is in for the role; taking the role leaves her alone with the group (@all
     // denies).
     owner.falar({
@@ -203,7 +203,7 @@ describe("permissões de grupo e herança por sala", () => {
     assert.match(removida.message, /acesso/i);
   });
 
-  it("desligar a herança devolve o que a sala era antes (reversível)", async () => {
+  it("disabling inheritance restores what the room was before (reversible)", async () => {
     owner.falar({ type: "sala:herdar", code: SALA, herdar: false });
     const resposta = await owner.esperar(
       (m) => m.type === "sala:permissoes" && m.code === SALA && m.herdaGrupo === false,
@@ -213,7 +213,7 @@ describe("permissões de grupo e herança por sala", () => {
     assert.ok(deVolta, "sem herança, vale só o que está na sala (aberta)");
   });
 
-  it("só quem organiza os grupos vê as exceções deles no layout", async () => {
+  it("only those who organize the groups see their exceptions in the layout", async () => {
     owner.falar({ type: "sala:grupos" });
     const doDono = await owner.esperar(
       (m) => m.type === "sala:grupos" && m.layout?.grupos?.[0]?.permissoes,
@@ -227,7 +227,7 @@ describe("permissões de grupo e herança por sala", () => {
     assert.equal(daMarina.layout.grupos[0].permissoes, undefined);
   });
 
-  it("sala fora de grupo não pode herdar", async () => {
+  it("a room outside a group cannot inherit", async () => {
     owner.falar({ type: "create-room", code: "SOLTA1" });
     await owner.esperar((m) => m.type === "room-created" && m.code === "SOLTA1");
     owner.falar({ type: "sala:herdar", code: "SOLTA1", herdar: true });
