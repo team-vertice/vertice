@@ -7,13 +7,13 @@
 // `iceServers` (the same ICE as customers, for the bot's voice).
 import { join } from "node:path";
 
-import { abrirBanco } from "../chat/database.js";
-import { criarJwt } from "../accounts/jwt.js";
+import { openDatabase } from "../chat/database.js";
+import { createJwt } from "../accounts/jwt.js";
 import { criarRotas } from "./api.js";
 import { canalParaFalar, perfilDoBot } from "./contract.js";
 import { criarGateway } from "./gateway.js";
 import { migracoes } from "./migrations.js";
-import { criarRepositorio } from "./repository.js";
+import { createRepository } from "./repository.js";
 import { criarServicoDeBots } from "./service.js";
 
 /**
@@ -47,14 +47,14 @@ export async function criarBots({
   registro = { info() {}, aviso() {}, erro() {} },
   agora = Date.now,
 } = {}) {
-  const db = await abrirBanco({
+  const db = await openDatabase({
     url: databaseUrl,
-    arquivo: arquivoDoBanco,
-    migracoes,
-    prefixo: "bots",
+    file: arquivoDoBanco,
+    migrations,
+    prefix: "bots",
   });
-  const repositorio = criarRepositorio(db);
-  const jwt = criarJwt({ segredo, agora });
+  const repositorio = createRepository(db);
+  const jwt = createJwt({ secret: segredo, now: agora });
 
   // The bot's login cannot repeat a person's login (nor their display name):
   // `@nome` in chat must point to just one.
@@ -138,7 +138,7 @@ export async function criarBots({
           usuario: bot.usuario,
           exibicao: bot.exibicao,
           // The prefix belongs to the channel: it is what the composer inserts before the name.
-          prefixo: canal.prefixo ?? null,
+          prefix: canal.prefixo ?? null,
           comandos,
         });
       }

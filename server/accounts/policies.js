@@ -4,7 +4,7 @@
 //
 // `permissao` is only valid in server mode; in local mode the behavior is that of always
 // (authenticated by socket.name, no titles).
-import { pode } from "./roles.js";
+import { can } from "./roles.js";
 
 export const ROTAS_HTTP = [
   { metodo: "GET", padrao: /^\/api\/downloads$/, acesso: "publico" },
@@ -181,7 +181,7 @@ export function autorizarMensagem(socket, message, { contas = null } = {}) {
       perfil &&
       (perfil.dono ||
         perfil.permissoes?.includes("administrador") ||
-        regra.permissoes.some((key) => pode(perfil.permissoes, key)));
+        regra.permissoes.some((key) => can(perfil.permissoes, key)));
     if (!permitido)
       return {
         negado: true,

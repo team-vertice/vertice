@@ -13,10 +13,10 @@ const JWKS_DO_GOOGLE = new URL(
  * @param {object} [opcoes.jwks]     JWKS alternative (tests)
  * @param {Function} [opcoes.agora]  injectable clock
  */
-export function criarVerificadorGoogle({
+export function createGoogleVerifier({
   clientId,
   jwks,
-  agora = Date.now,
+  now = Date.now,
 } = {}) {
   if (!clientId) return null;
   const keys = jwks ?? createRemoteJWKSet(JWKS_DO_GOOGLE);
@@ -32,7 +32,7 @@ export function criarVerificadorGoogle({
       audience: clientId,
       algorithms: ["RS256"],
       clockTolerance: 30,
-      currentDate: new Date(agora()),
+      currentDate: new Date(now()),
     });
 
     if (!payload.sub) throw new Error("token sem identificador");

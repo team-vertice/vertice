@@ -46,7 +46,7 @@ const paraLinha = (bot) => ({
   disabled_at: bot.desativadoEm ?? null,
 });
 
-export function criarRepositorio(db) {
+export function createRepository(db) {
   const bots = () => db.selectFrom("bots").selectAll();
   const tokens = () => db.selectFrom("bot_tokens").selectAll();
 

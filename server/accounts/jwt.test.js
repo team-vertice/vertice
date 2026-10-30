@@ -9,25 +9,25 @@ import {
   generateKeyPair,
 } from "jose";
 
-import { criarVerificadorGoogle } from "./google.js";
-import { criarJwt } from "./jwt.js";
+import { createGoogleVerifier } from "./google.js";
+import { createJwt } from "./jwt.js";
 
 const SEGREDO = "um-segredo-de-teste-com-mais-de-32-caracteres";
 
 describe("JWT de acesso", () => {
-  it("assina e verifica com os claims esperados", async () => {
+  it("signs and verifies with the expected claims", async () => {
     let now = 1_700_000_000_000;
-    const jwt = criarJwt({ segredo: SEGREDO, agora: () => now });
-    const token = await jwt.assinarAcesso({
-      contaId: "conta-1",
+    const jwt = createJwt({ secret: SEGREDO, now: () => now });
+    const token = await jwt.signAccess({
+      accountId: "conta-1",
       sid: "sessao-1",
-      papel: "conta",
-      usuario: "marina",
-      dono: false,
+      role: "conta",
+      username: "marina",
+      owner: false,
       tv: 3,
       ttlMs: 60_000,
     });
-    const payload = await jwt.verificarAcesso(token);
+    const payload = await jwt.verifyAccess(token);
     assert.equal(payload.sub, "conta-1");
     assert.equal(payload.sid, "sessao-1");
     assert.equal(payload.papel, "conta");
@@ -35,44 +35,44 @@ describe("JWT de acesso", () => {
     assert.equal(payload.tv, 3);
   });
 
-  it("expira de verdade", async () => {
+  it("actually expires", async () => {
     let now = 1_700_000_000_000;
-    const jwt = criarJwt({ segredo: SEGREDO, agora: () => now });
-    const token = await jwt.assinarAcesso({
-      contaId: "conta-1",
+    const jwt = createJwt({ secret: SEGREDO, now: () => now });
+    const token = await jwt.signAccess({
+      accountId: "conta-1",
       sid: "sessao-1",
-      papel: "conta",
-      usuario: "marina",
+      role: "conta",
+      username: "marina",
       ttlMs: 1_000,
     });
     now += 60_000;
-    await assert.rejects(() => jwt.verificarAcesso(token));
+    await assert.rejects(() => jwt.verifyAccess(token));
   });
 
-  it("não aceita um desafio como token de acesso (audiências diferentes)", async () => {
-    const jwt = criarJwt({ segredo: SEGREDO });
-    const desafio = await jwt.assinarDesafio({
+  it("does not accept a challenge as an access token (different audiences)", async () => {
+    const jwt = createJwt({ secret: SEGREDO });
+    const desafio = await jwt.signChallenge({
       nonce: "n".repeat(20),
       ttlMs: 60_000,
     });
-    await assert.rejects(() => jwt.verificarAcesso(desafio));
+    await assert.rejects(() => jwt.verifyAccess(desafio));
   });
 
-  it("recusa segredo curto", () => {
-    assert.throws(() => criarJwt({ segredo: "curto" }), /32 caracteres/);
+  it("rejects a short secret", () => {
+    assert.throws(() => createJwt({ secret: "short" }), /32 characters/);
   });
 });
 
 describe("Google ID token", () => {
   const clientId = "cliente-de-teste.apps.googleusercontent.com";
 
-  async function montar() {
+  async function setup() {
     const { publicKey, privateKey } = await generateKeyPair("RS256");
     const jwk = await exportJWK(publicKey);
     const jwks = createLocalJWKSet({
       keys: [{ ...jwk, alg: "RS256", use: "sig", kid: "teste" }],
     });
-    const verify = criarVerificadorGoogle({ clientId, jwks });
+    const verify = createGoogleVerifier({ clientId, jwks });
     const assinar = (valores = {}) =>
       new SignJWT({
         email: "marina@exemplo.com",
@@ -92,7 +92,7 @@ describe("Google ID token", () => {
   }
 
   it("aceita um token válido e devolve a identidade", async () => {
-    const { verificar, assinar } = await montar();
+    const { verificar, assinar } = await setup();
     const data = await verificar(await assinar(), {
       nonceEsperado: "n".repeat(20),
     });
@@ -102,14 +102,14 @@ describe("Google ID token", () => {
   });
 
   it("recusa nonce diferente", async () => {
-    const { verificar, assinar } = await montar();
+    const { verificar, assinar } = await setup();
     await assert.rejects(async () =>
       verificar(await assinar(), { nonceEsperado: "outro-nonce" }),
     );
   });
 
   it("recusa e-mail não verificado", async () => {
-    const { verificar, assinar } = await montar();
+    const { verificar, assinar } = await setup();
     await assert.rejects(async () =>
       verificar(await assinar({ email_verified: false }), {
         nonceEsperado: "n".repeat(20),
@@ -118,6 +118,6 @@ describe("Google ID token", () => {
   });
 
   it("sem client id não há verificador", () => {
-    assert.equal(criarVerificadorGoogle({ clientId: "" }), null);
+    assert.equal(createGoogleVerifier({ clientId: "" }), null);
   });
 });

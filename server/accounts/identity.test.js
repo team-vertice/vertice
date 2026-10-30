@@ -9,10 +9,10 @@ import { after, before, describe, it } from "node:test";
 
 import { criarContas } from "./index.js";
 import {
-  chaveDeExibicao,
-  diasAte,
-  limparExibicao,
-  proximaTrocaDeUsuario,
+  displayNameKey,
+  daysUntil,
+  cleanDisplayName,
+  nextUsernameChange,
 } from "./identity.js";
 
 const SEGREDO = "teste-de-segredo-com-mais-de-32-caracteres";
@@ -67,7 +67,7 @@ before(async () => {
     arquivoDoBanco: ":memory:",
     segredo: SEGREDO,
     senhaMinima: 8,
-    agora: () => relogio,
+    now: () => relogio,
   });
 });
 
@@ -78,49 +78,49 @@ after(async () => {
 
 describe("display name rules", () => {
   it("cleans spaces and control characters, and rejects what is not a name", () => {
-    assert.equal(limparExibicao("  Marina    Costa "), "Marina Costa");
-    assert.equal(limparExibicao("João_Dev.2"), "João_Dev.2");
-    assert.equal(limparExibicao("m"), null, "curto demais");
-    assert.equal(limparExibicao("Ana 🎧"), null, "emoji não combina com @");
-    assert.equal(limparExibicao("<script>"), null);
-    assert.equal(limparExibicao(null), null);
+    assert.equal(cleanDisplayName("  Marina    Costa "), "Marina Costa");
+    assert.equal(cleanDisplayName("João_Dev.2"), "João_Dev.2");
+    assert.equal(cleanDisplayName("m"), null, "curto demais");
+    assert.equal(cleanDisplayName("Ana 🎧"), null, "emoji não combina com @");
+    assert.equal(cleanDisplayName("<script>"), null);
+    assert.equal(cleanDisplayName(null), null);
   });
 
   it("compares without distinguishing uppercase from lowercase", () => {
-    assert.equal(chaveDeExibicao("Marina Costa"), "marina costa");
+    assert.equal(displayNameKey("Marina Costa"), "marina costa");
   });
 
   it("the login change deadline comes from the last change", () => {
     const now = Date.UTC(2026, 0, 10);
     // Those who have never switched can choose again the first time.
     assert.equal(
-      proximaTrocaDeUsuario(
+      nextUsernameChange(
         { criada_em: now - 10 * DIA, usuario_trocado_em: null },
-        { dias: 30, agora: now },
+        { days: 30, now },
       ),
       null,
     );
     assert.equal(
-      proximaTrocaDeUsuario(
+      nextUsernameChange(
         { usuario_trocado_em: now - 10 * DIA },
-        { dias: 30, agora: now },
+        { days: 30, now },
       ),
       now + 20 * DIA,
     );
     assert.equal(
-      proximaTrocaDeUsuario({ usuario_trocado_em: now }, { dias: 0, agora: now }),
+      nextUsernameChange({ usuario_trocado_em: now }, { days: 0, now }),
       null,
     );
     assert.equal(
-      proximaTrocaDeUsuario(
+      nextUsernameChange(
         { usuario_trocado_em: now - 31 * DIA },
-        { dias: 30, agora: now },
+        { days: 30, now },
       ),
       null,
       "já passou do prazo",
     );
-    assert.equal(diasAte(now + 20 * DIA, now), 20);
-    assert.equal(diasAte(null, now), 0);
+    assert.equal(daysUntil(now + 20 * DIA, now), 20);
+    assert.equal(daysUntil(null, now), 0);
   });
 });
 
@@ -265,7 +265,7 @@ describe("username change", () => {
       segredo: SEGREDO,
       senhaMinima: 8,
       trocaDeUsuarioDias: 0,
-      agora: () => relogio,
+      now: () => relogio,
     });
     try {
       const fio = socket("fio", "10.0.1.9");

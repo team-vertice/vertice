@@ -9,7 +9,7 @@ import {
   canaisDeTexto,
   canaisDeVoz,
   hashDeToken,
-  limparExibicao,
+  cleanDisplayName,
   limparIntents,
   limparNome,
   CURINGA,
@@ -55,8 +55,8 @@ function criarBalde({ capacidade = 1, recargaMs = 60_000, agora = Date.now }) {
 
 /**
  * @param {object} deps
- * @param {ReturnType<import("./repository.js").criarRepositorio>} deps.repositorio
- * @param {ReturnType<import("../accounts/jwt.js").criarJwt>} deps.jwt
+ * @param {ReturnType<import("./repository.js").createRepository>} deps.repositorio
+ * @param {ReturnType<import("../accounts/jwt.js").createJwt>} deps.jwt
  * @param {(user: string) => Promise<boolean>} [deps.usuarioDeConta]
  *   who already uses this name as a login or display name (accounts)
  * @param {(code: string) => ({ code: string, name: string, type?: string } | null)} [deps.resolverSala]
@@ -133,7 +133,7 @@ export function criarServicoDeBots({
   function configuracao(bruto, atual = null) {
     const name = limparNome(bruto?.nome ?? atual?.nome);
     if (!name) throw new ErroDeBot("Dê um nome ao bot.");
-    const exibicao = limparExibicao(bruto?.exibicao ?? atual?.exibicao) || name;
+    const exibicao = cleanDisplayName(bruto?.exibicao ?? atual?.exibicao) || name;
     return {
       nome: name,
       exibicao,
@@ -306,7 +306,7 @@ export function criarServicoDeBots({
     await repositorio.tocarUsoDoToken(registro.id, instante);
     await repositorio.tocarUso(bot.id, instante);
     const ttlMs = sessaoSegundos * 1000;
-    const session = await jwt.assinarBot({ botId: bot.id, tv: bot.tv, ttlMs });
+    const session = await jwt.signBot({ botId: bot.id, tv: bot.tv, ttlMs });
     eventos.info("bot", `sessão aberta: ${bot.usuario}`, { bot: bot.id, ip });
     return { sessao: session, expiraEm: instante + ttlMs, bot: botPublico(bot) };
   }
@@ -354,7 +354,7 @@ export function criarServicoDeBots({
   async function autenticar(session) {
     let payload;
     try {
-      payload = await jwt.verificarBot(session);
+      payload = await jwt.verifyBot(session);
     } catch {
       // The caller distinguishes "rotate the token" (4002 on the gateway) from "token
       // refused" (4001). Hence the dedicated code.

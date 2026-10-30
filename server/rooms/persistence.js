@@ -71,9 +71,9 @@ export async function criarPersistenciaDeSalas({
 }) {
   const db = await openDatabase({
     url: databaseUrl,
-    arquivo: arquivoDoBanco,
-    migracoes,
-    prefixo: "salas",
+    file: arquivoDoBanco,
+    migrations,
+    prefix: "salas",
   });
 
   return {

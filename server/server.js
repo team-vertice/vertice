@@ -24,11 +24,11 @@ import {
   podeNaSala,
 } from "./accounts/room-permissions.js";
 import { configuracaoDeContas } from "./config/accounts.js";
-import { idiomaDaInstancia } from "./config/language.js";
+import { instanceLanguage } from "./config/language.js";
 import {
-  diasAte,
-  limparExibicao,
-  proximaTrocaDeUsuario,
+  daysUntil,
+  cleanDisplayName,
+  nextUsernameChange,
 } from "./accounts/identity.js";
 import { criarAdmin } from "./admin/admin.js";
 import { criarInstaladores } from "./admin/installers.js";
@@ -1298,14 +1298,14 @@ async function anunciarPessoas(codigo = null) {
 const nomeVisivelDaContaLocal = (user) => user?.exibicao || user?.username || "";
 
 function trocaDaContaLocal(user) {
-  const proximaEm = proximaTrocaDeUsuario(
+  const proximaEm = nextUsernameChange(
     { usuario_trocado_em: user?.usuarioTrocadoEm, criada_em: user?.criadaEm },
     { dias: trocaDeUsuarioDias, agora: Date.now() },
   );
   return {
     dias: trocaDeUsuarioDias,
     proximaEm,
-    faltamDias: diasAte(proximaEm, Date.now()),
+    faltamDias: daysUntil(proximaEm, Date.now()),
   };
 }
 
@@ -1928,7 +1928,7 @@ const requestHandler = async (request, response) => {
       "Cache-Control": "no-store",
     });
     return response.end(
-      `window.__VERTICE_IDIOMA__ = ${JSON.stringify(idiomaDaInstancia())};`,
+      `window.__VERTICE_IDIOMA__ = ${JSON.stringify(instanceLanguage())};`,
     );
   }
   if (requestPath === "/api/downloads") {
@@ -2289,7 +2289,7 @@ async function handleClientMessage(socket, message) {
           "credencial",
         );
       if (message.type === "conta:exibicao") {
-        const exibicao = limparExibicao(message.exibicao);
+        const exibicao = cleanDisplayName(message.exibicao);
         if (!exibicao)
           return erroDeIdentidade(
             socket,
@@ -2315,7 +2315,7 @@ async function handleClientMessage(socket, message) {
         aplicarNomeLocal(user);
         return;
       }
-      const proximaEm = proximaTrocaDeUsuario(
+      const proximaEm = nextUsernameChange(
         { usuario_trocado_em: user.usuarioTrocadoEm, criada_em: user.criadaEm },
         { dias: trocaDeUsuarioDias, agora: Date.now() },
       );
@@ -2324,7 +2324,7 @@ async function handleClientMessage(socket, message) {
           socket,
           message.type,
           `O nome de usuário muda a cada ${trocaDeUsuarioDias} dias. ` +
-            `Faltam ${diasAte(proximaEm)} dia(s).`,
+            `Faltam ${daysUntil(proximaEm)} dia(s).`,
           "espera",
         );
       const usuario = text(message.usuario, 20).toLowerCase();

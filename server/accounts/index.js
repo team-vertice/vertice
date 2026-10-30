@@ -17,17 +17,17 @@ import { join } from "node:path";
 import { randomBytes } from "node:crypto";
 
 import { openDatabase } from "../chat/database.js";
-import { pode as podePermissao, posicaoDoPerfil } from "./roles.js";
-import { criarVerificadorGoogle } from "./google.js";
-import { criarJwt } from "./jwt.js";
-import { migracoes } from "./migrations.js";
+import { can as canPermission, profilePosition } from "./roles.js";
+import { createGoogleVerifier } from "./google.js";
+import { createJwt } from "./jwt.js";
+import { migrations } from "./migrations.js";
 import { createRepository } from "./repository.js";
-import * as senhaDeConta from "./password.js";
-import { ErroDeConta, criarServicoDeContas } from "./service.js";
+import * as accountPassword from "./password.js";
+import { AccountError, createAccountService } from "./service.js";
 
-const INTERVALO_DA_FAXINA = 60 * 60 * 1000;
+const CLEANUP_INTERVAL = 60 * 60 * 1000;
 
-const TIPOS_DE_CONTA = new Set([
+const ACCOUNT_TYPES = new Set([
   "register",
   "login",
   "guest",
@@ -109,7 +109,7 @@ export async function criarContas({
   horasDeConvidado = 12,
   trocaDeUsuarioDias = 30,
   donoInicial = null,
-  agora = Date.now,
+  now = Date.now,
   registro = { info() {}, aviso() {}, erro() {} },
 } = {}) {
   const segredoResolvido = await resolverSegredo({
@@ -120,15 +120,15 @@ export async function criarContas({
   await mkdir(dados, { recursive: true });
   const db = await openDatabase({
     url: databaseUrl,
-    arquivo: arquivoDoBanco ?? join(dados, "contas.sqlite"),
-    migracoes,
-    prefixo: "contas",
+    file: arquivoDoBanco ?? join(dados, "contas.sqlite"),
+    migrations,
+    prefix: "contas",
   });
 
-  const jwt = criarJwt({ segredo: segredoResolvido, agora });
+  const jwt = createJwt({ secret: segredoResolvido, now });
   const google =
     googleVerificador ??
-    criarVerificadorGoogle({ clientId: googleClientId, agora });
+    createGoogleVerifier({ clientId: googleClientId, now });
   const config = {
     convidados,
     senhaMinima,
@@ -138,23 +138,27 @@ export async function criarContas({
     trocaDeUsuarioDias,
     donoInicial,
   };
-  const servico = criarServicoDeContas({
-    repositorio: createRepository(db),
+  const service = createAccountService({
+    repository: createRepository(db),
     jwt,
-    senha: senhaDeConta,
+    password: accountPassword,
     google,
     config,
-    agora,
-    eventos: registro,
+    now,
+    events: {
+      info: (...args) => registro.info(...args),
+      warning: (...args) => registro.aviso(...args),
+      error: (...args) => registro.erro(...args),
+    },
   });
 
   const sessoesAtivas = new Map();
   const socketsPorConta = new Map();
   const faxina = setInterval(() => {
-    servico.limparSessoesVencidas().catch((error) =>
+    service.limparSessoesVencidas().catch((error) =>
       registro.erro("contas", `session cleanup: ${error.message}`),
     );
-  }, INTERVALO_DA_FAXINA);
+  }, CLEANUP_INTERVAL);
   faxina.unref();
 
   const capacidades = {
@@ -247,13 +251,13 @@ export async function criarContas({
 
   async function perfilDoSocket(socket, motivo = "gerenciar cargos") {
     if (!socket.conta?.id)
-      throw new ErroDeConta(`Entre com uma conta para ${motivo}.`, "permissao");
-    return servico.perfilAtual(socket.conta.id);
+      throw new AccountError(`Entre com uma conta para ${motivo}.`, "permissao");
+    return service.perfilAtual(socket.conta.id);
   }
 
   async function resincronizarPerfis() {
     for (const [contaId, conjunto] of socketsPorConta) {
-      const perfil = await servico.perfilDeContaId(contaId);
+      const perfil = await service.perfilDeContaId(contaId);
       if (!perfil) continue;
       for (const socket of conjunto) {
         socket.conta = perfil;
@@ -266,13 +270,13 @@ export async function criarContas({
   }
 
   async function anunciarCargos() {
-    const roles = await servico.listarCargos();
+    const roles = await service.listarCargos();
     for (const socket of conexoes.todos()) {
       if (!socket.conta) continue;
       conexoes.enviar(socket, {
         type: "cargo:lista",
         cargos: roles,
-        meuCargoMaximo: posicaoDoPerfil(socket.conta),
+        meuCargoMaximo: profilePosition(socket.conta),
       });
     }
   }
@@ -281,8 +285,8 @@ export async function criarContas({
     return Boolean(
       perfil &&
         (perfil.dono ||
-          podePermissao(perfil.permissoes, "gerenciar_cargos") ||
-          podePermissao(perfil.permissoes, "gerenciar_membros")),
+          canPermission(perfil.permissoes, "gerenciar_cargos") ||
+          canPermission(perfil.permissoes, "gerenciar_membros")),
     );
   }
 
@@ -290,7 +294,7 @@ export async function criarContas({
     for (const socket of conexoes.todos()) {
       if (!gerenciaMembros(socket.conta)) continue;
       try {
-        const members = await servico.listarMembros(socket.conta);
+        const members = await service.listarMembros(socket.conta);
         conexoes.enviar(socket, { type: "membro:lista", membros: members });
       } catch {
         /*
@@ -301,7 +305,7 @@ export async function criarContas({
   }
 
   function responderErro(socket, tipo, error) {
-    const conhecido = error instanceof ErroDeConta;
+    const conhecido = error instanceof AccountError;
     if (!conhecido) registro.erro("contas", `${tipo}: ${error.message}`);
     const message = conhecido
       ? error.message
@@ -343,13 +347,13 @@ export async function criarContas({
   // ---- mensagens ----------------------------------------------------------
   async function aoMensagem(socket, message) {
     const tipo = String(message?.type ?? "");
-    if (!TIPOS_DE_CONTA.has(tipo)) return false;
+    if (!ACCOUNT_TYPES.has(tipo)) return false;
     try {
       switch (tipo) {
         case "register":
           aplicarSessao(
             socket,
-            await servico.registrar({
+            await service.registrar({
               usuario: message.username,
               senha: message.password,
               ip: socket.ip,
@@ -359,7 +363,7 @@ export async function criarContas({
         case "login":
           aplicarSessao(
             socket,
-            await servico.entrar({
+            await service.entrar({
               usuario: message.username,
               senha: message.password,
               ip: socket.ip,
@@ -369,7 +373,7 @@ export async function criarContas({
         case "guest":
           aplicarSessao(
             socket,
-            await servico.entrarComoConvidado({
+            await service.entrarComoConvidado({
               nome: message.name,
               ip: socket.ip,
             }),
@@ -378,7 +382,7 @@ export async function criarContas({
         case "google:desafio":
           conexoes.enviar(socket, {
             type: "google:desafio",
-            desafio: servico.criarDesafio(
+            desafio: service.criarDesafio(
               socket.ip,
               message.nonce,
               socket.id,
@@ -388,7 +392,7 @@ export async function criarContas({
         case "login:google":
           aplicarSessao(
             socket,
-            await servico.entrarComGoogle({
+            await service.entrarComGoogle({
               credencial: message.credencial,
               desafio: message.desafio,
               ip: socket.ip,
@@ -397,7 +401,7 @@ export async function criarContas({
           );
           return true;
         case "autenticar": {
-          const resultado = await servico.autenticar({
+          const resultado = await service.autenticar({
             token: message.token,
           });
           registrarSocket(socket, resultado.perfil, resultado.sid);
@@ -407,7 +411,7 @@ export async function criarContas({
         case "renovar":
           aplicarSessao(
             socket,
-            await servico.renovar({
+            await service.renovar({
               refresh: message.refresh,
               ip: socket.ip,
             }),
@@ -415,7 +419,7 @@ export async function criarContas({
           return true;
         case "logout": {
           const sid = socket.sid;
-          await servico.sair(sid);
+          await service.sair(sid);
           if (sid) sessoesAtivas.delete(sid);
           conexoes.aoDeslogar?.(socket);
           esquecerSocket(socket);
@@ -429,7 +433,7 @@ export async function criarContas({
         }
         case "conta:exibicao": {
           const perfil = await perfilDoSocket(socket, "mudar seus dados");
-          const newItem = await servico.definirExibicao(
+          const newItem = await service.definirExibicao(
             perfil.id,
             message.exibicao,
           );
@@ -441,7 +445,7 @@ export async function criarContas({
         }
         case "conta:usuario": {
           const perfil = await perfilDoSocket(socket, "mudar seus dados");
-          const { perfil: novo } = await servico.trocarUsuario(perfil.id, {
+          const { perfil: novo } = await service.trocarUsuario(perfil.id, {
             usuario: message.usuario,
             senha: message.senha,
             ip: socket.ip,
@@ -454,7 +458,7 @@ export async function criarContas({
         }
         case "conta:idioma": {
           const perfil = await perfilDoSocket(socket, "mudar seus dados");
-          const newItem = await servico.definirIdioma(
+          const newItem = await service.definirIdioma(
             perfil.id,
             message.idioma,
           );
@@ -464,17 +468,17 @@ export async function criarContas({
           return true;
         }
         case "cargo:listar": {
-          const roles = await servico.listarCargos();
+          const roles = await service.listarCargos();
           conexoes.enviar(socket, {
             type: "cargo:lista",
             cargos: roles,
-            meuCargoMaximo: posicaoDoPerfil(socket.conta),
+            meuCargoMaximo: profilePosition(socket.conta),
           });
           return true;
         }
         case "cargo:criar": {
           const perfil = await perfilDoSocket(socket);
-          const role = await servico.criarCargo(perfil, {
+          const role = await service.criarCargo(perfil, {
             nome: message.nome,
             cor: message.cor,
             permissoes: message.permissoes,
@@ -486,7 +490,7 @@ export async function criarContas({
         }
         case "cargo:editar": {
           const perfil = await perfilDoSocket(socket);
-          const role = await servico.editarCargo(perfil, {
+          const role = await service.editarCargo(perfil, {
             id: message.id,
             nome: message.nome,
             cor: message.cor,
@@ -500,7 +504,7 @@ export async function criarContas({
         }
         case "cargo:remover": {
           const perfil = await perfilDoSocket(socket);
-          const resultado = await servico.removerCargo(perfil, message.id);
+          const resultado = await service.removerCargo(perfil, message.id);
           conexoes.enviar(socket, {
             type: "cargo:removido",
             id: resultado.id,
@@ -512,7 +516,7 @@ export async function criarContas({
         }
         case "cargo:reordenar": {
           const perfil = await perfilDoSocket(socket);
-          await servico.reordenarCargos(perfil, message.ids);
+          await service.reordenarCargos(perfil, message.ids);
           await resincronizarPerfis();
           await anunciarCargos();
           await anunciarMembros();
@@ -522,14 +526,14 @@ export async function criarContas({
 
         case "membro:listar": {
           const perfil = await perfilDoSocket(socket);
-          const members = await servico.listarMembros(perfil);
+          const members = await service.listarMembros(perfil);
           conexoes.enviar(socket, { type: "membro:lista", membros: members });
           return true;
         }
         case "membro:cargos": {
           await perfilDoSocket(socket);
-          const member = await servico.membroDe(message.contaId);
-          if (!member) throw new ErroDeConta("Membro não encontrado.");
+          const member = await service.membroDe(message.contaId);
+          if (!member) throw new AccountError("Membro não encontrado.");
           conexoes.enviar(socket, { type: "membro:atualizado", membro: member });
           return true;
         }
@@ -538,12 +542,12 @@ export async function criarContas({
           const perfil = await perfilDoSocket(socket);
           const member =
             tipo === "membro:atribuir"
-              ? await servico.atribuirCargo(
+              ? await service.atribuirCargo(
                   perfil,
                   message.contaId,
                   message.cargoId,
                 )
-              : await servico.retirarCargo(
+              : await service.retirarCargo(
                   perfil,
                   message.contaId,
                   message.cargoId,
@@ -564,7 +568,7 @@ export async function criarContas({
 
   async function socketPorAcesso(token) {
     try {
-      const resultado = await servico.autenticar({ token });
+      const resultado = await service.autenticar({ token });
       return sessoesAtivas.get(resultado.sid) ?? null;
     } catch {
       return null;
@@ -574,7 +578,7 @@ export async function criarContas({
   function pode(socket, key) {
     const perfil = socket?.conta;
     if (!perfil) return false;
-    return Boolean(perfil.dono || podePermissao(perfil.permissoes, key));
+    return Boolean(perfil.dono || canPermission(perfil.permissoes, key));
   }
 
   return {
@@ -588,31 +592,31 @@ export async function criarContas({
       if (!socket?.sid || !socket?.conta) return;
       let perfil = socket.conta;
       if (perfil.id)
-        perfil = (await servico.perfilDeContaId(perfil.id)) ?? perfil;
+        perfil = (await service.perfilDeContaId(perfil.id)) ?? perfil;
       registrarSocket(socket, perfil, socket.sid);
     },
     perfilDe: (socket) => socket?.conta ?? null,
     pode,
     // Lists for the room permissions screen: role names are public (role:list is
     // available to any authenticated user) and the member list is lean.
-    cargosPublicos: () => servico.listarCargos(),
-    membrosPublicos: () => servico.membrosPublicos(),
+    cargosPublicos: () => service.listarCargos(),
+    membrosPublicos: () => service.membrosPublicos(),
     /**
      * Profile of all accounts: this is the list of who can see a channel.
      */
-    perfisDasContas: () => servico.perfisDasContas(),
+    perfisDasContas: () => service.perfisDasContas(),
     /**
      * Is anyone connected with this account now?
      */
     estaOnline: (contaId) => Boolean(contaId && socketsPorConta.has(contaId)),
-    cargoPrincipalDe: (contaId) => servico.cargoPrincipalDe(contaId),
+    cargoPrincipalDe: (contaId) => service.cargoPrincipalDe(contaId),
     socketPorAcesso,
     encerrar: async () => {
       clearInterval(faxina);
       await db.destroy();
     },
     // Extra surface for testing and diagnosis; the server does not use it.
-    servico,
+    service,
     db,
   };
 }

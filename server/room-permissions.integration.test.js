@@ -332,7 +332,7 @@ describe("rooms in the database", () => {
   let owner;
   let visita;
 
-  const abrirBancoDeSalas = async () => {
+  const openDatabaseDeSalas = async () => {
     const { DatabaseSync } = await import("node:sqlite");
     const connection = new DatabaseSync(join(pasta, "salas.sqlite"));
     return {
@@ -354,7 +354,7 @@ describe("rooms in the database", () => {
   const esperarNoBanco = async (teste, ms = 2500) => {
     const fim = Date.now() + ms;
     while (Date.now() < fim) {
-      const bd = await abrirBancoDeSalas();
+      const bd = await openDatabaseDeSalas();
       const achado = teste(bd);
       bd.fechar();
       if (achado) return achado;

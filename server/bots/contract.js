@@ -31,7 +31,7 @@ export const ESTILOS_MAXIMOS = 240;
  */
 export const CURINGA = "*";
 export const NOME_MAXIMO = 40;
-export const EXIBICAO_MAXIMA = 20;
+export const MAX_DISPLAY_NAME = 20;
 export const USUARIO_MAXIMO = 20;
 
 /**
@@ -89,7 +89,7 @@ const textoLongoLimpo = (bruto, max) =>
     .slice(0, max);
 
 export const limparNome = (bruto) => textoLimpo(bruto, NOME_MAXIMO);
-export const limparExibicao = (bruto) => textoLimpo(bruto, EXIBICAO_MAXIMA);
+export const cleanDisplayName = (bruto) => textoLimpo(bruto, MAX_DISPLAY_NAME);
 
 /**
  * Command prefix. `""`/`null` turns off the filter (the bot receives everything that

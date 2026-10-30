@@ -1,12 +1,12 @@
-// Catalog of permissions and job hierarchy rules. Pure module: no you know database, WebSocket
-// or HTTP — that's what the rule tests exercise.
-export const CARGO_ADMINISTRADOR = "administrador";
-export const CARGO_MODERADOR = "moderador";
-export const CARGO_MEMBRO = "membro";
+// Catalog of permissions and role hierarchy rules. Pure module: it does not know database,
+// WebSocket or HTTP — that is what the rule tests exercise.
+export const ADMIN_ROLE = "administrador";
+export const MODERATOR_ROLE = "moderador";
+export const MEMBER_ROLE = "membro";
 
-export const POSICAO_DO_DONO = 1000;
+export const OWNER_POSITION = 1000;
 
-export const PERMISSOES = [
+export const PERMISSIONS = [
   {
     chave: "administrador",
     rotulo: "Administrador",
@@ -44,63 +44,63 @@ export const PERMISSOES = [
   },
 ];
 
-export const CHAVES_DE_PERMISSAO = PERMISSOES.map((item) => item.chave);
+export const PERMISSION_KEYS = PERMISSIONS.map((item) => item.chave);
 
-export function lerPermissoes(bruto) {
+export function readPermissions(raw) {
   try {
-    const list = Array.isArray(bruto) ? bruto : JSON.parse(bruto ?? "[]");
+    const list = Array.isArray(raw) ? raw : JSON.parse(raw ?? "[]");
     if (!Array.isArray(list)) return [];
-    return [...new Set(list.filter((key) => CHAVES_DE_PERMISSAO.includes(key)))];
+    return [...new Set(list.filter((key) => PERMISSION_KEYS.includes(key)))];
   } catch {
     return [];
   }
 }
 
 /** `administrador` implies all the others, without storing them all. */
-export function expandirPermissoes(permissions) {
-  const list = lerPermissoes(permissions);
+export function expandPermissions(permissions) {
+  const list = readPermissions(permissions);
   return list.includes("administrador")
-    ? [...CHAVES_DE_PERMISSAO]
+    ? [...PERMISSION_KEYS]
     : list;
 }
 
-export function pode(permissions, key) {
-  const list = expandirPermissoes(permissions);
+export function can(permissions, key) {
+  const list = expandPermissions(permissions);
   return list.includes(key);
 }
 
 /**
  * Effective role of a profile; the Owner is above any role.
  */
-export function posicaoDoPerfil(perfil) {
-  if (!perfil) return 0;
-  if (perfil.dono) return POSICAO_DO_DONO;
+export function profilePosition(profile) {
+  if (!profile) return 0;
+  if (profile.dono) return OWNER_POSITION;
   return Math.max(
     0,
-    ...(perfil.cargos ?? []).map((role) => Number(role.posicao) || 0),
+    ...(profile.cargos ?? []).map((role) => Number(role.posicao) || 0),
   );
 }
 
-export function cargoPublico(linha) {
-  if (!linha) return null;
+export function publicRole(row) {
+  if (!row) return null;
   return {
-    id: linha.id,
-    nome: linha.nome,
-    cor: linha.cor,
-    posicao: Number(linha.posicao) || 0,
-    permissoes: lerPermissoes(linha.permissoes),
-    sistema: Boolean(linha.sistema),
+    id: row.id,
+    nome: row.nome,
+    cor: row.cor,
+    posicao: Number(row.posicao) || 0,
+    permissoes: readPermissions(row.permissoes),
+    sistema: Boolean(row.sistema),
   };
 }
 
 /** The profile's highest role, for the sidebar badge. */
-export function cargoPrincipal(perfil) {
-  if (!perfil) return null;
-  if (perfil.dono) return { nome: "Dono", cor: "#f0c674", dono: true };
-  const ordenados = [...(perfil.cargos ?? [])].sort(
+export function mainRole(profile) {
+  if (!profile) return null;
+  if (profile.dono) return { nome: "Dono", cor: "#f0c674", dono: true };
+  const sorted = [...(profile.cargos ?? [])].sort(
     (a, b) => Number(b.posicao) - Number(a.posicao),
   );
-  const first = ordenados[0];
+  const first = sorted[0];
   return first
     ? {
         id: first.id,
@@ -112,15 +112,15 @@ export function cargoPrincipal(perfil) {
 }
 
 /**
- * Acceptable job title: no controls, 1–32 characters.
+ * Acceptable role name: no controls, 1–32 characters.
  */
-export function limparNomeDeCargo(bruto) {
-  return String(bruto ?? "")
+export function cleanRoleName(raw) {
+  return String(raw ?? "")
     .replace(/[\u0000-\u001f\u007f]/g, "")
     .trim()
     .slice(0, 32);
 }
 
-export function corValida(bruto) {
-  return /^#[0-9a-fA-F]{6}$/.test(String(bruto ?? ""));
+export function validColor(raw) {
+  return /^#[0-9a-fA-F]{6}$/.test(String(raw ?? ""));
 }

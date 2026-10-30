@@ -52,7 +52,7 @@ export async function createChat({
 }) {
   // SQLite does not create the file folder itself.
   await mkdir(dataDir, { recursive: true });
-  const db = await openDatabase({ url: databaseUrl, arquivo: databaseFile });
+  const db = await openDatabase({ url: databaseUrl, file: databaseFile });
   const storage = s3?.endpoint
     ? createS3Storage(s3)
     : createDiskStorage(dataDir);

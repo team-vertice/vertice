@@ -488,15 +488,15 @@ export const PAGINA = `<!doctype html>
     },
   };
 
-  const normalizarIdioma = (valor) => {
+  const normalizeLanguage = (valor) => {
     const base = String(valor ?? "").trim().toLowerCase().split(/[-_]/)[0];
     return base === "pt" || base === "en" || base === "es" ? base : null;
   };
   const idiomaInicial =
-    normalizarIdioma(new URLSearchParams(location.search).get("lang")) ??
-    normalizarIdioma(localStorage.getItem("vertice-admin-idioma")) ??
-    normalizarIdioma("__VERTICE_IDIOMA__") ??
-    normalizarIdioma(navigator.language) ??
+    normalizeLanguage(new URLSearchParams(location.search).get("lang")) ??
+    normalizeLanguage(localStorage.getItem("vertice-admin-idioma")) ??
+    normalizeLanguage("__VERTICE_IDIOMA__") ??
+    normalizeLanguage(navigator.language) ??
     "pt";
   let idioma = idiomaInicial;
 
@@ -555,7 +555,7 @@ export const PAGINA = `<!doctype html>
   };
   $("idioma").value = idioma;
   $("idioma").onchange = () => {
-    idioma = normalizarIdioma($("idioma").value) ?? "pt";
+    idioma = normalizeLanguage($("idioma").value) ?? "pt";
     localStorage.setItem("vertice-admin-idioma", idioma);
     aplicarIdioma();
     // Dates and levels already rendered follow the new language.

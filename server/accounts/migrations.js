@@ -1,9 +1,9 @@
 // Migrations of accounts, roles and sessions. Same schema builder as chat, so they are valid
 // in SQLite and Postgres. A new migration ends; published mode ones no longer change.
-import { CARGO_ADMINISTRADOR, CARGO_MEMBRO, CARGO_MODERADOR } from "./roles.js";
+import { ADMIN_ROLE, MEMBER_ROLE, MODERATOR_ROLE } from "./roles.js";
 import { migracaoEnglishSchema } from "./migration-english.js";
 
-export const migracoes = {
+export const migrations = {
   "001_contas": {
     async up(db) {
       await db.schema
@@ -148,7 +148,7 @@ export const migracoes = {
         .insertInto("contas_cargos")
         .values([
           {
-            id: CARGO_ADMINISTRADOR,
+            id: ADMIN_ROLE,
             nome: "Administrador",
             cor: "#ef806b",
             posicao: 80,
@@ -157,7 +157,7 @@ export const migracoes = {
             criada_em: Date.now(),
           },
           {
-            id: CARGO_MODERADOR,
+            id: MODERATOR_ROLE,
             nome: "Moderador",
             cor: "#f0c674",
             posicao: 50,
@@ -169,7 +169,7 @@ export const migracoes = {
             criada_em: Date.now(),
           },
           {
-            id: CARGO_MEMBRO,
+            id: MEMBER_ROLE,
             nome: "Membro",
             cor: "#c7f277",
             posicao: 10,
@@ -237,4 +237,4 @@ export const migracoes = {
 };
 
 
-migracoes["008_english_schema"] = migracaoEnglishSchema;
+migrations["008_english_schema"] = migracaoEnglishSchema;

@@ -1,6 +1,6 @@
-// Account passwords. asynchronous scrypt on purpose: purpose cost is high, and the synchronous
-// version (used in room passwords) would hold the entire event loop at login. The salt is new
-// for each password; the hash never leaves the database.
+// Account passwords. Asynchronous scrypt on purpose: the purpose cost is high, and the
+// synchronous version (used in room passwords) would hold the entire event loop at login. The
+// salt is new for each password; the hash never leaves the database.
 import {
   randomBytes,
   scrypt as scryptCallback,
@@ -9,33 +9,33 @@ import {
 import { promisify } from "node:util";
 
 const scrypt = promisify(scryptCallback);
-const TAMANHO_DA_CHAVE = 64;
-const TAMANHO_DO_SAL = 16;
+const KEY_LENGTH = 64;
+const SALT_LENGTH = 16;
 
-export async function criarHash(password) {
-  const sal = randomBytes(TAMANHO_DO_SAL);
-  const key = await scrypt(String(password), sal, TAMANHO_DA_CHAVE);
-  return { sal: sal.toString("hex"), hash: key.toString("hex") };
+export async function createHash(password) {
+  const salt = randomBytes(SALT_LENGTH);
+  const key = await scrypt(String(password), salt, KEY_LENGTH);
+  return { sal: salt.toString("hex"), hash: key.toString("hex") };
 }
 
-export async function conferirHash(password, salHex, hashHex) {
-  if (!salHex || !hashHex) return false;
-  let esperado;
+export async function verifyHash(password, saltHex, hashHex) {
+  if (!saltHex || !hashHex) return false;
+  let expected;
   try {
-    esperado = Buffer.from(String(hashHex), "hex");
+    expected = Buffer.from(String(hashHex), "hex");
   } catch {
     return false;
   }
-  if (esperado.length !== TAMANHO_DA_CHAVE) return false;
-  const sal = Buffer.from(String(salHex), "hex");
-  const key = await scrypt(String(password ?? ""), sal, TAMANHO_DA_CHAVE);
-  return timingSafeEqual(key, esperado);
+  if (expected.length !== KEY_LENGTH) return false;
+  const salt = Buffer.from(String(saltHex), "hex");
+  const key = await scrypt(String(password ?? ""), salt, KEY_LENGTH);
+  return timingSafeEqual(key, expected);
 }
 
 /**
- * It takes the same time as a verification when the account does not exist, for the
- * response time does not report which names are subscribed.
+ * Takes the same time as a verification when the account does not exist, so the
+ * response time does not reveal which names are taken.
  */
-export async function gastarTempoDeVerificacao() {
-  await scrypt("vertice", Buffer.alloc(TAMANHO_DO_SAL), TAMANHO_DA_CHAVE);
+export async function spendVerificationTime() {
+  await scrypt("vertice", Buffer.alloc(SALT_LENGTH), KEY_LENGTH);
 }

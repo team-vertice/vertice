@@ -137,9 +137,9 @@ export async function criarEfeitos({
   await mkdir(dados, { recursive: true });
   const db = await openDatabase({
     url: databaseUrl,
-    arquivo: arquivoDoBanco,
-    migracoes,
-    prefixo: "efeitos",
+    file: arquivoDoBanco,
+    migrations,
+    prefix: "efeitos",
   });
 
   const colunas = ["id", "text", "icon", "author", "mime", "created_at"];

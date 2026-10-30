@@ -19,7 +19,7 @@ import {
   limparBotoes,
   limparCodigo,
   limparEstilosDeBotao,
-  limparExibicao,
+  cleanDisplayName,
   limparIntents,
   limparPrefixo,
   passaPeloPrefixo,
@@ -54,7 +54,7 @@ describe("room code and login", () => {
   });
 
   it("display name loses control characters and extra spaces", () => {
-    assert.equal(limparExibicao("  Música\u0000  "), "Música");
+    assert.equal(cleanDisplayName("  Música\u0000  "), "Música");
   });
 });
 

@@ -55,7 +55,7 @@ async function postgresDialect(url) {
  * own (`migracoes`) and the control-table prefix: the admin panel has its own,
  * without mixing them with the chat ones.
  */
-export async function openDatabase({ url, arquivo: file, migracoes: migrationTable = migrations, prefixo: prefix = "chat" }) {
+export async function openDatabase({ url, file, migrations: migrationTable = migrations, prefix = "chat" }) {
   const db = new Kysely({
     dialect: url ? await postgresDialect(url) : await sqliteDialect(file),
   });

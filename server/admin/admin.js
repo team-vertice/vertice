@@ -7,7 +7,7 @@ import { createHash, timingSafeEqual } from "node:crypto";
 import http from "node:http";
 import { criarRotasDeBots } from "./bots.js";
 import { PAGINA } from "./page.js";
-import { idiomaDaInstancia } from "../config/language.js";
+import { instanceLanguage } from "../config/language.js";
 
 const HOSTS_LOCAIS = new Set(["localhost", "127.0.0.1", "::1"]);
 const resumo = (text) => createHash("sha256").update(String(text)).digest();
@@ -122,7 +122,7 @@ export function criarAdmin({
       // The instance's default language appears on the page without build; the selector
       // stores the choice of the panel user in this browser.
       return resposta.end(
-        PAGINA.replace('"__VERTICE_IDIOMA__"', JSON.stringify(idiomaDaInstancia())),
+        PAGINA.replace('"__VERTICE_IDIOMA__"', JSON.stringify(instanceLanguage())),
       );
     }
     if (pedido.method === "GET" && pathname === "/api/logs") {
