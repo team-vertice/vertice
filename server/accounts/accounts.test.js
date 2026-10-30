@@ -55,8 +55,8 @@ after(async () => {
   await rm(pasta, { recursive: true, force: true });
 });
 
-describe("contas e sessões", () => {
-  it("a primeira conta registrada vira Dono e recebe JWT", async () => {
+describe("accounts and sessions", () => {
+  it("the first registered account becomes Owner and receives a JWT", async () => {
     const owner = socket("dono");
     await enviar(owner, {
       type: "register",
@@ -74,7 +74,7 @@ describe("contas e sessões", () => {
     assert.equal(owner.name, "dono");
   });
 
-  it("a segunda conta nasce como Membro", async () => {
+  it("the second account starts as Member", async () => {
     const member = socket("membro");
     await enviar(member, {
       type: "register",
@@ -90,7 +90,7 @@ describe("contas e sessões", () => {
     assert.deepEqual(auth.perfil.permissoes, []);
   });
 
-  it("convidado recebe JWT sem cargos e sem refresh", async () => {
+  it("a guest receives a JWT without roles and without refresh", async () => {
     const s = socket("convidado");
     await enviar(s, { type: "guest", name: "visita" });
     const auth = ultima(s, "auth");
@@ -99,7 +99,7 @@ describe("contas e sessões", () => {
     assert.deepEqual(auth.perfil.permissoes, []);
   });
 
-  it("recusa senha curta e nome repetido sem vazar detalhes", async () => {
+  it("rejects a short password and a repeated name without leaking details", async () => {
     const s = socket("curta");
     await enviar(s, { type: "register", username: "ana", password: "123" });
     assert.match(ultima(s, "auth-error").message, /8 caracteres/);
@@ -126,7 +126,7 @@ describe("contas e sessões", () => {
 });
 
 
-describe("renovação e cargos", () => {
+describe("renewal and roles", () => {
   it("renova o access token e detecta refresh reutilizado", async () => {
     const s = socket("renova");
     await enviar(s, {
@@ -148,7 +148,7 @@ describe("renovação e cargos", () => {
     assert.equal(ultima(s, "sessao-expirada")?.motivo, "reuso");
   });
 
-  it("o Dono cria um cargo e o vê na lista", async () => {
+  it("the Owner creates a role and sees it in the list", async () => {
     const owner = sockets.find((s) => s.name === "dono");
     await enviar(owner, {
       type: "cargo:criar",
@@ -162,7 +162,7 @@ describe("renovação e cargos", () => {
     assert.deepEqual(dj.permissoes, ["moderar_chat"]);
   });
 
-  it("o Dono atribui o cargo e o membro recebe o perfil novo na hora", async () => {
+  it("the Owner assigns the role and the member receives the new profile immediately", async () => {
     const owner = sockets.find((s) => s.name === "dono");
     const marina = sockets.find((s) => s.name === "marina");
     const list = ultima(owner, "cargo:lista");
@@ -178,7 +178,7 @@ describe("renovação e cargos", () => {
     assert.equal(modulo.pode(marina, "moderar_chat"), true);
   });
 
-  it("quem não tem permissão recebe conta:erro, não silêncio", async () => {
+  it("those without permission receive conta:erro, not silence", async () => {
     const marina = sockets.find((s) => s.name === "marina");
     await enviar(marina, {
       type: "cargo:criar",
@@ -194,7 +194,7 @@ describe("renovação e cargos", () => {
     );
   });
 
-  it("a hierarquia impede editar cargo no próprio nível", async () => {
+  it("hierarchy prevents editing a role at your own level", async () => {
     const owner = sockets.find((s) => s.name === "dono");
     const marina = sockets.find((s) => s.name === "marina");
     const list = ultima(owner, "cargo:lista");
@@ -212,7 +212,7 @@ describe("renovação e cargos", () => {
     assert.equal(ultima(marina, "conta:erro").codigo, "hierarquia");
   });
 
-  it("logout derruba a sessão e o JWT deixa de servir", async () => {
+  it("logout drops the session and the JWT stops working", async () => {
     const s = socket("sai");
     await enviar(s, {
       type: "login",
@@ -225,7 +225,7 @@ describe("renovação e cargos", () => {
     assert.equal(await modulo.socketPorAcesso(auth.acesso), null);
   });
 
-  it("o Dono edita, reordena e apaga um cargo", async () => {
+  it("the Owner edits, reorders and deletes a role", async () => {
     const owner = sockets.find((s) => s.name === "dono");
     let list = ultima(owner, "cargo:lista");
     const dj = list.cargos.find((role) => role.nome === "DJ");

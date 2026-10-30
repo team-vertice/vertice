@@ -271,7 +271,7 @@ Observações:
 
 - [ ] `server/accounts.integration.test.js`
 - [x] `server/accounts.local.test.js`
-- [ ] `server/accounts/accounts.test.js`
+- [x] `server/accounts/accounts.test.js`
 - [ ] `server/accounts/google-login.test.js`
 - [x] `server/accounts/google.js`
 - [ ] `server/accounts/guests.test.js`
