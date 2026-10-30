@@ -7,6 +7,34 @@ written here.
 
 **Contract version:** `2026-10` · **gateway version:** `1`
 
+## English names (2026-10)
+
+The canonical names are English. The old Portuguese names are still accepted on
+input and are still sent next to the English ones on output, so bots built
+against the previous contract keep working.
+
+| English | Old name |
+|---|---|
+| `message` action | `mensagem` |
+| `buttons` action | `botoes` |
+| `commands` action | `comandos` |
+| `voice.join` / `voice.leave` / `voice.presence` | `voz.entrar` / `voz.sair` / `voz.presenca` |
+| `room` | `sala` |
+| `text` | `texto` |
+| `name` | `nome` |
+| `username` | `usuario` |
+| `displayName` | `exibicao` |
+| `author` / `authorId` / `authorIsBot` / `authorVoice` | `autor` / `autorId` / `autorBot` / `autorVoz` |
+| `kind` | `tipo` |
+| `createdAt` / `pinnedAt` / `pinnedBy` | `criadaEm` / `fixadaEm` / `fixadaPor` |
+| `attachment` / `preview` | `arquivo` / `previa` |
+| `channels` / `textChannels` / `voiceChannels` | `canais` / `canaisTexto` / `canaisVoz` |
+| `listen` / `speak` / `prefix` | `escutar` / `falar` / `prefixo` |
+| `contract` / `version` / `limits` | `contrato` / `versao` / `limites` |
+| `messagesPerMinute` / `identifyPerMinute` / `sessionSeconds` | `mensagensPorMinuto` / `identifyPorMinuto` / `sessaoSegundos` |
+| `session` / `expiresAt` | `sessao` / `expiraEm` |
+| `error` / `code` / `message` | `erro` / `codigo` / `mensagem` |
+
 **Available:** token, session, discovery, text gateway (`ready`,
 `message.created`, `message.deleted`, `mensagem` action), message routes
 (including **audio as a voice message**), **voice** (the bot joins the room as one

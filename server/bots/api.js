@@ -2,6 +2,7 @@
 // return JSON; nothing here knows WebSocket.
 import { LIMITS, publicBot, channelToSpeak, channelToListen, cleanCode, botProfile } from "./contract.js";
 import { BotError } from "./service.js";
+import { withEnglishAliases } from "./contract-english.js";
 
 const STATUS = {
   validacao: 400,
@@ -18,7 +19,7 @@ const json = (response, status, body) => {
     "Content-Type": "application/json; charset=utf-8",
     "Cache-Control": "no-store",
   });
-  response.end(JSON.stringify(body));
+  response.end(JSON.stringify(withEnglishAliases(body)));
   // The caller returns true: this is how the server knows that the route responded
   // (and does not try to serve the index of SPA above).
   return true;
