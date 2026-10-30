@@ -276,7 +276,7 @@ Observações:
 - [x] `server/accounts/google.js`
 - [ ] `server/accounts/guests.test.js`
 - [x] `server/accounts/identity.js`
-- [ ] `server/accounts/identity.test.js`
+- [x] `server/accounts/identity.test.js`
 - [x] `server/accounts/index.js`
 - [x] `server/accounts/jwt.js`
 - [ ] `server/accounts/jwt.test.js`

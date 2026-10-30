@@ -76,8 +76,8 @@ after(async () => {
   await rm(pasta, { recursive: true, force: true });
 });
 
-describe("regras do nome de exibição", () => {
-  it("limpa espaços e controles, e recusa o que não é nome", () => {
+describe("display name rules", () => {
+  it("cleans spaces and control characters, and rejects what is not a name", () => {
     assert.equal(limparExibicao("  Marina    Costa "), "Marina Costa");
     assert.equal(limparExibicao("João_Dev.2"), "João_Dev.2");
     assert.equal(limparExibicao("m"), null, "curto demais");
@@ -86,11 +86,11 @@ describe("regras do nome de exibição", () => {
     assert.equal(limparExibicao(null), null);
   });
 
-  it("compara sem diferenciar maiúscula de minúscula", () => {
+  it("compares without distinguishing uppercase from lowercase", () => {
     assert.equal(chaveDeExibicao("Marina Costa"), "marina costa");
   });
 
-  it("o prazo da troca de login vem da última troca", () => {
+  it("the login change deadline comes from the last change", () => {
     const now = Date.UTC(2026, 0, 10);
     // Those who have never switched can choose again the first time.
     assert.equal(
@@ -125,8 +125,8 @@ describe("regras do nome de exibição", () => {
 });
 
 
-describe("nome de exibição", () => {
-  it("vira o nome que os outros veem, sem mexer no login", async () => {
+describe("display name", () => {
+  it("becomes the name others see, without touching the login", async () => {
     const marina = await registrar("marina", "10.0.0.1");
     const perfilInicial = ultima(marina, "auth").perfil;
     assert.equal(perfilInicial.exibicao, "marina", "sem nick, vale o login");
@@ -140,7 +140,7 @@ describe("nome de exibição", () => {
     assert.equal(marina.trocado, 1, "o servidor foi avisado para corrigir as listas");
   });
 
-  it("nome inválido é recusado com o motivo", async () => {
+  it("an invalid name is rejected with the reason", async () => {
     const bia = await registrar("bia", "10.0.0.2");
     await enviar(bia, { type: "conta:exibicao", exibicao: "b" });
     const error = erros(bia).at(-1);
@@ -149,7 +149,7 @@ describe("nome de exibição", () => {
     assert.equal(bia.name, "bia", "nada mudou");
   });
 
-  it("não repete o nick nem o login de outra conta", async () => {
+  it("does not repeat another account's nick or login", async () => {
     const caio = await registrar("caio", "10.0.0.3");
     // "Marina Costa" is already Marina's nickname; "bia" is bia's login.
     await enviar(caio, { type: "conta:exibicao", exibicao: "marina costa" });
@@ -159,7 +159,7 @@ describe("nome de exibição", () => {
     assert.match(erros(caio).at(-1).message, /login de outra conta/i);
   });
 
-  it("o nick de uma conta reserva o nome para convidado", async () => {
+  it("an account's nick reserves the name for a guest", async () => {
     const visita = socket("visita", "10.0.0.4");
     await enviar(visita, { type: "guest", name: "marina costa" });
     const error = ultima(visita, "auth-error");
@@ -169,8 +169,8 @@ describe("nome de exibição", () => {
 });
 
 
-describe("troca de nome de usuário", () => {
-  it("pede a senha atual e troca o login dentro do prazo", async () => {
+describe("username change", () => {
+  it("asks for the current password and changes the login within the deadline", async () => {
     const ana = await registrar("ana", "10.0.1.1");
     const acesso = ultima(ana, "auth").acesso;
 
@@ -231,7 +231,7 @@ describe("troca de nome de usuário", () => {
     assert.equal(ultima(dora, "conta:perfil").perfil.usuario, "dora-3");
   });
 
-  it("recusa login repetido e nome de exibição de outra conta", async () => {
+  it("rejects a repeated login and another account's display name", async () => {
     // A nick without space fits in a login: that's exactly where the ambiguity would appear.
     const caio = sockets.find((s) => s.id === "caio");
     await enviar(caio, { type: "conta:exibicao", exibicao: "CaioSilva" });
@@ -252,7 +252,7 @@ describe("troca de nome de usuário", () => {
     assert.match(erros(edu).at(-1).message, /como exibição/i);
   });
 
-  it("sem intervalo configurado (0 dias), troca quando quiser", async () => {
+  it("with no interval configured (0 days), changes whenever desired", async () => {
     const outraPasta = await mkdtemp(join(tmpdir(), "vertice-identidade-livre-"));
     const livre = await criarContas({
       conexoes: {
