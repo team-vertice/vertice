@@ -367,7 +367,7 @@ Observações:
 - [x] `server/infrastructure/websocket/message-handler.js`
 - [ ] `server/mentions.integration.test.js`
 - [ ] `server/people.integration.test.js`
-- [ ] `server/room-permissions.integration.test.js`
+- [x] `server/room-permissions.integration.test.js`
 - [ ] `server/rooms.test.js`
 - [x] `server/rooms/groups.js`
 - [x] `server/rooms/inheritance.js`
