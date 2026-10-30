@@ -48,9 +48,9 @@ anfitriao.stdout.on("data", (c) => (saidaA += c));
 anfitriao.stderr.on("data", (c) => (saidaA += c));
 
 const prazo = Date.now() + 60000;
-while (!saidaA.includes("janela pronta")) {
+while (!saidaA.includes("window ready")) {
   if (Date.now() > prazo) {
-    console.error("Falhou: o anfitrião não abriu.\n" + saidaA);
+    console.error("Failed: the host did not open.\n" + saidaA);
     matar(anfitriao);
     process.exit(1);
   }
@@ -80,21 +80,21 @@ ouvinte.on("exit", () => {
   const b = linhaB ? JSON.parse(linhaB.split("LISTENER ")[1]) : null;
   matar(anfitriao);
   rmSync(dadosDoTeste, { recursive: true, force: true });
-  console.log("anfitrião:", JSON.stringify(a));
+  console.log("host:", JSON.stringify(a));
   console.log("ouvinte:", JSON.stringify(b));
   const checagens = [
-    ["o anfitrião mandou texto e imagem", a?.itens >= 2],
-    ["o ouvinte viu as não lidas com a gaveta fechada", b?.naoLidas >= 2],
-    ["o texto chegou", b?.texto === "olá do anfitrião"],
-    ["a imagem carregou pela URL assinada", b?.imagemCarregou === true],
-    ["o fixado aparece para quem está na sala", b?.fixadoVisto === true],
-    ["e está na aba de fixados", b?.abaDeFixados?.includes("olá do anfitrião")],
+    ["the host sent text and an image", a?.itens >= 2],
+    ["the listener saw unread messages with the drawer closed", b?.naoLidas >= 2],
+    ["the text arrived", b?.texto === "olá do anfitrião"],
+    ["the image loaded through the signed URL", b?.imagemCarregou === true],
+    ["the pinned message appears to those in the room", b?.fixadoVisto === true],
+    ["and is in the pinned tab", b?.abaDeFixados?.includes("olá do anfitrião")],
   ];
   let failures = 0;
-  for (const [nome, ok] of checagens) {
-    console.log(`${ok ? "  ok  " : " FALHA"} ${nome}`);
+  for (const [name, ok] of checagens) {
+    console.log(`${ok ? "  ok  " : " FAIL"} ${name}`);
     if (!ok) failures += 1;
   }
-  console.log(`${checagens.length - failures}/${checagens.length} verificações passaram.`);
+  console.log(`${checagens.length - failures}/${checagens.length} checks passed.`);
   process.exit(failures ? 1 : 0);
 });

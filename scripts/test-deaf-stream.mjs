@@ -28,7 +28,7 @@ const duracaoMs = 75000;
 const aPartirDe_s = 40;
 
 if (process.platform !== "linux") {
-  console.log("Teste específico de Linux.");
+  console.log("Linux-specific test.");
   process.exit(0);
 }
 if (!existsSync(tom)) {
@@ -118,34 +118,34 @@ const matar = (p) => {
     p.kill("SIGKILL");
   }
 };
-function encerrar(codigo) {
+function encerrar(code) {
   matar(tocador);
   matar(anfitriao);
   if (ouvinte) matar(ouvinte);
   spawn("bash", [
     "-c",
     `sleep 2; pkill -9 paplay; pactl unload-module ${moduloNulo}; pactl list short modules | grep -E 'vertice_system|vertice_mix' | cut -f1 | xargs -r -n1 pactl unload-module`,
-  ]).on("exit", () => process.exit(codigo));
+  ]).on("exit", () => process.exit(code));
 }
 
 let ouvinte = null;
 const prazo = Date.now() + 90000;
 while (!saidaDoAnfitriao.includes("RESULTADO ")) {
   if (Date.now() > prazo) {
-    console.error("Falhou: o anfitrião não começou a transmitir.\n" + saidaDoAnfitriao);
+    console.error("Failed: the host did not start streaming.\n" + saidaDoAnfitriao);
     encerrar(1);
   }
   await new Promise((r) => setTimeout(r, 300));
 }
 const doAnfitriao = JSON.parse(saidaDoAnfitriao.split("RESULTADO ")[1].split("\n")[0]);
-console.log("anfitrião:", JSON.stringify(doAnfitriao));
+console.log("host:", JSON.stringify(doAnfitriao));
 if (
   !doAnfitriao.surdo ||
   !doAnfitriao.temAudioDoSistema ||
   doAnfitriao.modoExclusivo ||
   !(doAnfitriao.picoSurdo > 0.01)
 ) {
-  console.error("Falhou: o anfitrião não ficou surdo transmitindo som pelo grafo.");
+  console.error("Failed: the host did not become deaf while streaming sound through the graph.");
   encerrar(1);
 }
 
@@ -164,7 +164,7 @@ let saidaDoOuvinte = "";
 ouvinte.stdout.on("data", (c) => (saidaDoOuvinte += c));
 ouvinte.stderr.on("data", (c) => (saidaDoOuvinte += c));
 const prazoDoOuvinte = setTimeout(() => {
-  console.error("Falhou: o ouvinte não terminou a medição.");
+  console.error("Failed: the listener did not finish measuring.");
   encerrar(1);
 }, duracaoMs + 90000);
 
@@ -173,7 +173,7 @@ ouvinte.on("exit", () => {
   const linha = saidaDoOuvinte.split("\n").find((l) => l.includes("LISTENER "));
   const r = linha ? JSON.parse(linha.split("LISTENER ")[1]) : null;
   if (!r?.janelas) {
-    console.error("Falhou: sem medição do ouvinte.", JSON.stringify(r));
+    console.error("Failed: no measurement from the listener.", JSON.stringify(r));
     encerrar(1);
     return;
   }
@@ -182,14 +182,14 @@ ouvinte.on("exit", () => {
     .split("\n")
     .filter((l) => l.includes("ESTALOS "))
     .map((l) => JSON.parse(l.split("ESTALOS ")[1]));
-  console.log("\nanfitrião (desde que ficou surdo)");
+  console.log("\nhost (since it became deaf)");
   console.log("aos_s  ritmo do grafo  estalos na captura  estalos no envio");
   for (const e of doEnvio)
     console.log(
       `${String(e.aos_s).padStart(5)}  ${String(e.ritmoDoGrafo).padStart(14)}  ${String(e.bruto.estalos).padStart(18)}  ${String(e.enviado.estalos).padStart(16)}`,
     );
   console.log("\nouvinte");
-  console.log("aos_s  inventado%  estalos  pior erro  amplitude");
+  console.log("secs  invented%  clicks  worst error  amplitude");
   for (const j of r.janelas)
     console.log(
       `${String(j.aos_s).padStart(5)}  ${String(j.inventado_pct).padStart(10)}  ${String(j.estalos).padStart(7)}  ${String(j.piorErro).padStart(9)}  ${j.amplitude}`,
@@ -198,20 +198,20 @@ ouvinte.on("exit", () => {
   const tarde = r.janelas.filter((j) => j.aos_s >= aPartirDe_s);
   const envioTarde = doEnvio.filter((e) => e.aos_s >= aPartirDe_s);
   const checagens = [
-    ["a medição passou dos 30 s em que o Chromium troca a saída", tarde.length >= 4],
-    ["o anfitrião relatou o que enviou", envioTarde.length >= 4],
-    ["o som da transmissão continua chegando", tarde.every((j) => j.amplitude > 0.05)],
+    ["the measurement passed the 30 s when Chromium switches output", tarde.length >= 4],
+    ["the host reported what it sent", envioTarde.length >= 4],
+    ["the stream sound keeps arriving", tarde.every((j) => j.amplitude > 0.05)],
     // Local network, no loss: a gap here came from the sender.
-    ["nenhum pacote faltou", tarde.every((j) => j.inventado_pct < 1)],
-    ["o anfitrião envia o som sem estalos",
+    ["no packet was missing", tarde.every((j) => j.inventado_pct < 1)],
+    ["the host sends sound without clicks",
       envioTarde.every((e) => e.enviado.estalos === 0)],
-    ["o ouvinte recebe o som sem estalos", tarde.every((j) => j.estalos === 0)],
+    ["the listener receives sound without clicks", tarde.every((j) => j.estalos === 0)],
   ];
   let failures = 0;
-  for (const [nome, ok] of checagens) {
-    console.log(`${ok ? "  ok  " : " FALHA"} ${nome}`);
+  for (const [name, ok] of checagens) {
+    console.log(`${ok ? "  ok  " : " FAIL"} ${name}`);
     if (!ok) failures += 1;
   }
-  console.log(`${checagens.length - failures}/${checagens.length} verificações passaram.`);
+  console.log(`${checagens.length - failures}/${checagens.length} checks passed.`);
   encerrar(failures ? 1 : 0);
 });

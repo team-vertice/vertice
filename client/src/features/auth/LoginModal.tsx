@@ -61,11 +61,11 @@ export function EntradaModal({
   const contaPropria = autenticado && Boolean(perfil?.id);
   const [aba, setAba] = useState<Aba>(server ? "account" : "guest");
   const [lembrado, setLembrado] = useState(() => nomeLembrado());
-  const [nome, setNome] = useState(
+  const [name, setNome] = useState(
     () => localStorage.getItem(STORAGE.nome) ?? "",
   );
   const [usuario, setUsuario] = useState("");
-  const [senha, setSenha] = useState("");
+  const [password, setSenha] = useState("");
   const [confirmacao, setConfirmacao] = useState("");
   const [lembrar, setLembrar] = useState(true);
   const [erroLocal, setErroLocal] = useState<string | null>(null);
@@ -133,7 +133,7 @@ export function EntradaModal({
 
   const entrarVisitante = (event: FormEvent) => {
     event.preventDefault();
-    const clean = nome.trim();
+    const clean = name.trim();
     if (!clean) return;
     localStorage.setItem(STORAGE.nome, clean);
     if (clean !== nomeAtual) entrarComoVisitante(clean);
@@ -158,18 +158,18 @@ export function EntradaModal({
       setErroLocal(t("auth.errors.usernameRequired"));
       return;
     }
-    if (senha.length < senhaMinima) {
+    if (password.length < senhaMinima) {
       setErroLocal(t("auth.errors.passwordMin", { min: senhaMinima }));
       return;
     }
-    if (tipo === "register" && senha !== confirmacao) {
+    if (tipo === "register" && password !== confirmacao) {
       setErroLocal(t("auth.errors.passwordMismatch"));
       return;
     }
     setErroLocal(null);
     // Always calls: even if the name matches a guest, it is now a
     // account attempt (and the server decides).
-    entrarComConta(tipo, clean, senha, lembrar);
+    entrarComConta(tipo, clean, password, lembrar);
     aoFechar?.();
   };
 
@@ -275,7 +275,7 @@ export function EntradaModal({
               maxLength={20}
               autoComplete="off"
               placeholder={t("auth.guest.namePlaceholder")}
-              value={nome}
+              value={name}
               data-testid="entrada-nome"
               onChange={(event) => setNome(event.target.value)}
             />
@@ -464,7 +464,7 @@ export function EntradaModal({
               placeholder={t("auth.login.passwordPlaceholder", {
                 min: senhaMinima,
               })}
-              value={senha}
+              value={password}
               data-testid="entrada-senha"
               onChange={(event) => setSenha(event.target.value)}
             />

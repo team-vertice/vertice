@@ -32,8 +32,8 @@ function carregar(id: string): Promise<AudioBuffer | null> {
         const resposta = await fetch(`${ligacao.servidor()}/efeitos/${id}`);
         if (!resposta.ok) throw new Error(`HTTP ${resposta.status}`);
         return await contexto.decodeAudioData(await resposta.arrayBuffer());
-      } catch (erro) {
-        console.warn(`Effect ${id} unavailable:`, (erro as Error).message);
+      } catch (failure) {
+        console.warn(`Effect ${id} unavailable:`, (failure as Error).message);
         buffers.delete(id); // try again on the next touch
         return null;
       }
@@ -82,11 +82,11 @@ export function ligarEfeitos(newItem: Ligacao): () => void {
         buffers.delete(message.id);
         return;
       case "efeito:tocou": {
-        const { mostrar, esconder } = useEffects.getState();
-        mostrar(message.from, { icone: message.icone, texto: message.texto });
+        const { mostrar: show, esconder: hide } = useEffects.getState();
+        show(message.from, { icone: message.icone, texto: message.texto });
         const toque = useEffects.getState().tocando[message.from]?.toque;
         if (toque !== undefined)
-          window.setTimeout(() => esconder(message.from, toque), TEMPO_DO_ICONE_MS);
+          window.setTimeout(() => hide(message.from, toque), TEMPO_DO_ICONE_MS);
         void tocarSom(message.id);
         return;
       }

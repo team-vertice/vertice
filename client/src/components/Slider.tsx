@@ -13,7 +13,7 @@ interface Props {
 
 export function Slider({
   rotulo,
-  valor,
+  valor: value,
   minimo,
   maximo,
   passo,
@@ -26,14 +26,14 @@ export function Slider({
     <label className="slider">
       <span className="slider__rotulo">
         {rotulo}
-        <output className="slider__valor">{formatar(valor)}</output>
+        <output className="slider__valor">{formatar(value)}</output>
       </span>
       <input
         type="range"
         min={minimo}
         max={maximo}
         step={passo}
-        value={valor}
+        value={value}
         disabled={desabilitado}
         data-testid={testId}
         onChange={(event) => aoMudar(Number(event.target.value))}

@@ -219,9 +219,9 @@ export function closeChat(): void {
 }
 
 export function requestHistory(antesDe?: number): void {
-  const { deFora, sala } = useChat.getState();
+  const { deFora, sala: room } = useChat.getState();
   if (antesDe) useChat.getState().definirCarregando(true);
-  const lendo = deFora && sala ? { sala } : {};
+  const lendo = deFora && room ? { sala: room } : {};
   link?.canal.enviar(antesDe ? { type: "chat:historico", antesDe, ...lendo } : { type: "chat:historico", ...lendo });
 }
 

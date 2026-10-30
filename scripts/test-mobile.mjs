@@ -14,7 +14,7 @@ const porta = process.env.PORT || "8480";
 const env = { ...process.env };
 delete env.ELECTRON_RUN_AS_NODE;
 
-const servidor = spawn(process.execPath, [join(projectRoot, "server", "server.js")], {
+const server = spawn(process.execPath, [join(projectRoot, "server", "server.js")], {
   cwd: projectRoot,
   env: { ...env, PORT: porta },
   detached: true,
@@ -44,9 +44,9 @@ for (const size of tamanhos) {
 }
 
 try {
-  process.kill(-servidor.pid, "SIGKILL");
+  process.kill(-server.pid, "SIGKILL");
 } catch {
-  servidor.kill("SIGKILL");
+  server.kill("SIGKILL");
 }
 
 console.log("\n" + JSON.stringify(medidas, null, 2));
@@ -89,9 +89,9 @@ for (const size of tamanhos) {
 }
 
 let falhas = 0;
-for (const [nome, ok] of checagens) {
-  console.log(`${ok ? "  ok  " : " FALHA"} ${nome}`);
+for (const [name, ok] of checagens) {
+  console.log(`${ok ? "  ok  " : " FAIL"} ${name}`);
   if (!ok) falhas += 1;
 }
-console.log(`\n${checagens.length - falhas}/${checagens.length} verificações passaram.`);
+console.log(`\n${checagens.length - falhas}/${checagens.length} checks passed.`);
 process.exit(falhas ? 1 : 0);

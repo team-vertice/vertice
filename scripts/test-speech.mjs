@@ -13,7 +13,7 @@ const porta = process.env.PORT || "8300";
 const env = { ...process.env };
 delete env.ELECTRON_RUN_AS_NODE;
 
-const cliente = (name, extra, roteiro) => {
+const client = (name, extra, roteiro) => {
   rmSync(`/tmp/vertice-fala-${name}`, { recursive: true, force: true });
   return spawn(
     process.execPath,
@@ -36,13 +36,13 @@ const cliente = (name, extra, roteiro) => {
   );
 };
 
-const observador = cliente("obs", { PORT: porta }, "drive-observe-speech.js");
+const observador = client("obs", { PORT: porta }, "drive-observe-speech.js");
 let saidaObs = "";
 observador.stdout.on("data", (c) => (saidaObs += c));
 observador.stderr.on("data", (c) => (saidaObs += c));
 
 await new Promise((r) => setTimeout(r, 9000));
-const falante = cliente(
+const falante = client(
   "fala",
   { VERTICE_SERVER: `http://localhost:${porta}` },
   "drive-speech-bursts.js",
@@ -73,24 +73,24 @@ const r = achar(saidaObs)
 console.log("\n" + JSON.stringify(r, null, 2));
 
 if (!r || r.erro) {
-  console.error(`\nFalhou: ${r?.erro ?? "o observador não relatou nada"}`);
-  console.error("\n--- saída de quem fala ---\n" + saidaFala.slice(-2000));
+  console.error(`\nFailed: ${r?.erro ?? "the observer did not report anything"}`);
+  console.error("\n--- speaker output ---\n" + saidaFala.slice(-2000));
   process.exit(1);
 }
 
 const checagens = [
-  ["em silêncio ninguém aparece falando", r.emSilencioNinguemMarcado === true],
-  ["a borda acende quando o outro fala", r.acendeuQuandoFalou === true],
-  ["e não pisca entre as sílabas", r.ficouEstavelDuranteAFala === true],
-  ["apaga quando ele para", r.apagouNoSilencio === true],
-  ["e acende de novo na fala seguinte", r.acendeuDeNovo === true],
-  ["quem está mudo nunca aparece falando", r.euNuncaMarquei === true],
+  ["in silence nobody appears speaking", r.emSilencioNinguemMarcado === true],
+  ["the border lights up when the other speaks", r.acendeuQuandoFalou === true],
+  ["and does not flicker between syllables", r.ficouEstavelDuranteAFala === true],
+  ["turns off when they stop", r.apagouNoSilencio === true],
+  ["and lights up again on the next speech", r.acendeuDeNovo === true],
+  ["a muted person never appears speaking", r.euNuncaMarquei === true],
 ];
 
 let falhas = 0;
-for (const [nome, ok] of checagens) {
-  console.log(`${ok ? "  ok  " : " FALHA"} ${nome}`);
+for (const [name, ok] of checagens) {
+  console.log(`${ok ? "  ok  " : " FAIL"} ${name}`);
   if (!ok) falhas += 1;
 }
-console.log(`\n${checagens.length - falhas}/${checagens.length} verificações passaram.`);
+console.log(`\n${checagens.length - falhas}/${checagens.length} checks passed.`);
 process.exit(falhas ? 1 : 0);

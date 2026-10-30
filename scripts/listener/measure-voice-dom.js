@@ -1,15 +1,15 @@
 (async () => {
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-  const esperar = async (c, n = 160) => { for (let i = 0; i < n; i++) { if (c()) return true; await wait(250); } return false; };
+  const waitFor = async (c, n = 160) => { for (let i = 0; i < n; i++) { if (c()) return true; await wait(250); } return false; };
   ui.definir("entrada-nome", "ouvinte");
   ui.clicar("botao-visitante");
-  await esperar(() => state.authenticated);
-  await esperar(() => ui.elemento("sala-PATIO"));
+  await waitFor(() => state.authenticated);
+  await waitFor(() => ui.elemento("sala-PATIO"));
   ui.clicar("sala-PATIO");
-  await esperar(() => state.room);
-  await esperar(() => Number(ui.texto("nao-lidas")) >= 1);
+  await waitFor(() => state.room);
+  await waitFor(() => Number(ui.texto("nao-lidas")) >= 1);
   ui.clicar("botao-chat");
-  if (!(await esperar(() => document.querySelector(".chat-audio")))) return { erro: "não apareceu player" };
+  if (!(await waitFor(() => document.querySelector(".chat-audio")))) return { erro: "no player appeared" };
   const audio = document.querySelector(".chat-audio");
   let error = null;
   audio.onerror = () => (error = `${audio.error?.code} ${audio.error?.message}`);

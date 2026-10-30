@@ -36,7 +36,7 @@
     out.peerCompartilhando = peer?.screenSharing ?? null;
     out.canaisDeAudio = [...playback.saidas.keys()].length;
     return out;
-  } catch (erro) {
-    return { ...out, erro: String(erro?.message || erro) };
+  } catch (failure) {
+    return { ...out, erro: String(failure?.message || failure) };
   }
 })();

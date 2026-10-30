@@ -52,10 +52,10 @@ export interface MencaoRecebida {
 
 export function notifyIfNeeded(message: ChatMessage): void {
   if (!useAudio.getState().notificacoes) return;
-  const { nome, sala, participantes, perfil } = useCall.getState();
+  const { nome: name, sala: room, participantes, perfil } = useCall.getState();
   const chat = useChat.getState();
   // Only what comes from the room I'm in, or what arrived in the chat I'm reading.
-  if (!sala || chat.sala !== sala.code) return;
+  if (!room || chat.sala !== room.code) return;
   // Mention of me, in an account, is notified by the server (`chat:mencao`), who knows
   // where I am and deliver the notice even outside this room. It wouldn't duplicate here.
   // The guest does not have his own `@`: for him the usual path is valid.
@@ -63,12 +63,12 @@ export function notifyIfNeeded(message: ChatMessage): void {
   if (
     perfil?.id &&
     message.texto &&
-    mencionaAlgum(message.texto, [nome, meuHandle])
+    mencionaAlgum(message.texto, [name, meuHandle])
   )
     return;
   const names = participantes.map((p) => p.nome);
   const ok = deveNotificar({
-    meuNome: nome,
+    meuNome: name,
     meusNomes: [meuHandle],
     autor: message.autor,
     texto: message.texto,
@@ -77,12 +77,12 @@ export function notifyIfNeeded(message: ChatMessage): void {
   });
   if (!ok) return;
   const menciona = Boolean(
-    message.texto && mencionaAlgum(message.texto, [nome, meuHandle]),
+    message.texto && mencionaAlgum(message.texto, [name, meuHandle]),
   );
   const title = menciona
     ? i18n.t("notifications.mentioned", { autor: message.autor })
     : message.autor;
-  entregar(title, message.texto ?? i18n.t("notifications.sentFile"), sala);
+  entregar(title, message.texto ?? i18n.t("notifications.sentFile"), room);
 }
 
 /**
@@ -90,9 +90,9 @@ export function notifyIfNeeded(message: ChatMessage): void {
  * wherever you are — another call, no room, just the app open. Here
  * all that’s left is the delivery (sound + app card or system notification).
  */
-export function notifyMention({ de, sala, texto }: MencaoRecebida): void {
+export function notifyMention({ de, sala: room, texto: text }: MencaoRecebida): void {
   if (!useAudio.getState().notificacoes) return;
-  entregar(i18n.t("notifications.mentioned", { autor: de }), texto, sala);
+  entregar(i18n.t("notifications.mentioned", { autor: de }), text, room);
 }
 
 /**

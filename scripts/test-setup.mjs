@@ -12,9 +12,9 @@ const projectRoot = dirname(dirname(fileURLToPath(import.meta.url)));
 // Any site that responds 200 and doesn't speak the Vértice protocol: it was as soon as someone
 // pasted a streaming address and was left with no way out.
 const portaDoImpostor = Number(process.env.VERTICE_PORTA_IMPOSTOR || 8412);
-const impostor = createServer((_requisicao, resposta) => {
-  resposta.writeHead(200, { "Content-Type": "text/html" });
-  resposta.end("<html><body>não sou o Vértice</body></html>");
+const impostor = createServer((_requisicao, response) => {
+  response.writeHead(200, { "Content-Type": "text/html" });
+  response.end("<html><body>I am not Vértice</body></html>");
 });
 await new Promise((resolve) => impostor.listen(portaDoImpostor, resolve));
 const porta = process.env.PORT || "8195";
@@ -27,7 +27,7 @@ const env = { ...process.env };
 delete env.ELECTRON_RUN_AS_NODE;
 delete env.VERTICE_SERVER;
 
-const servidor = spawn(process.execPath, [join(projectRoot, "server", "server.js")], {
+const server = spawn(process.execPath, [join(projectRoot, "server", "server.js")], {
   cwd: projectRoot,
   env: { ...env, PORT: porta },
   detached: true,
@@ -44,7 +44,7 @@ const portaAberta = () =>
 const prazo = Date.now() + 15000;
 while (!(await portaAberta())) {
   if (Date.now() > prazo) {
-    console.error("Falhou: o servidor não subiu.");
+    console.error("Failed: the server did not start.");
     impostor.close();
   process.exit(1);
   }
@@ -88,9 +88,9 @@ function matar(processo) {
 }
 
 const limite = setTimeout(() => {
-  console.error("Falhou: o app não respondeu a tempo.");
+  console.error("Failed: the app did not respond in time.");
   matar(app);
-  matar(servidor);
+  matar(server);
   impostor.close();
   process.exit(1);
   // The screen does four network checks before accepting the address, and each one can wait
@@ -100,39 +100,39 @@ const limite = setTimeout(() => {
 
 app.on("exit", () => {
   clearTimeout(limite);
-  matar(servidor);
+  matar(server);
 
   const linhaSetup = saida.split("\n").find((l) => l.includes("SETUP "));
   const setup = linhaSetup ? JSON.parse(linhaSetup.split("SETUP ")[1]) : null;
   const linhaApp = saida.split("\n").find((l) => l.includes("RESULTADO "));
-  const resultado = linhaApp ? JSON.parse(linhaApp.split("RESULTADO ")[1]) : null;
+  const result = linhaApp ? JSON.parse(linhaApp.split("RESULTADO ")[1]) : null;
   const file = join(dadosDoUsuario, "config.json");
   const gravado = existsSync(file)
     ? JSON.parse(readFileSync(file, "utf8"))
     : null;
 
-  console.log("\n" + JSON.stringify({ setup, resultado, gravado }, null, 2));
+  console.log("\n" + JSON.stringify({ setup, resultado: result, gravado }, null, 2));
 
   const checagens = [
-    ["a tela de primeira execução apareceu", Boolean(setup)],
-    ["endereço inválido é recusado", setup?.recusouInvalido === true],
-    ["campo vazio é recusado", setup?.recusouVazio === true],
-    ["site que não é Vértice é recusado, dizendo o motivo",
+    ["the first-run screen appeared", Boolean(setup)],
+    ["invalid address is rejected", setup?.recusouInvalido === true],
+    ["empty field is rejected", setup?.recusouVazio === true],
+    ["a site that is not Vértice is rejected, stating the reason",
       /não é um servidor Vértice/.test(setup?.recusouImpostor ?? "")],
-    ["endereço sem ninguém atendendo é recusado",
+    ["an address with nobody listening is rejected",
       /Nada está atendendo/.test(setup?.recusouEnderecoMorto ?? "")],
-    ["e a tela continua aberta para corrigir", setup?.telaContinuaAberta === true],
-    ["a escolha foi gravada na configuração", gravado?.server === url],
-    ["o app conectou no servidor escolhido", resultado?.origem === url],
-    ["entrou na sala pelo servidor escolhido", resultado?.sala === "PATIO"],
-    ["a ponte de captura seguiu funcionando", resultado?.ponteFunciona === true],
+    ["and the screen stays open to fix it", setup?.telaContinuaAberta === true],
+    ["the choice was saved to the configuration", gravado?.server === url],
+    ["the app connected to the chosen server", result?.origem === url],
+    ["joined the room through the chosen server", result?.sala === "PATIO"],
+    ["a ponte de captura seguiu funcionando", result?.ponteFunciona === true],
   ];
   let failures = 0;
-  for (const [nome, ok] of checagens) {
-    console.log(`${ok ? "  ok  " : " FALHA"} ${nome}`);
+  for (const [name, ok] of checagens) {
+    console.log(`${ok ? "  ok  " : " FAIL"} ${name}`);
     if (!ok) failures += 1;
   }
-  console.log(`\n${checagens.length - failures}/${checagens.length} verificações passaram.`);
+  console.log(`\n${checagens.length - failures}/${checagens.length} checks passed.`);
   impostor.close();
   process.exit(failures ? 1 : 0);
 });

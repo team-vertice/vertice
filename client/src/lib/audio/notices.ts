@@ -47,8 +47,8 @@ async function carregar(name: string): Promise<AudioBuffer | null> {
     const buffer = await contexto.decodeAudioData(await resposta.arrayBuffer());
     cache.set(name, buffer);
     return buffer;
-  } catch (erro) {
-    console.warn(`Sound notice ${name} unavailable:`, (erro as Error).message);
+  } catch (failure) {
+    console.warn(`Sound notice ${name} unavailable:`, (failure as Error).message);
     cache.set(name, null);
     return null;
   }
@@ -78,8 +78,8 @@ export async function tocarAviso(
     fonte.buffer = buffer;
     fonte.connect(ganho);
     fonte.start();
-  } catch (erro) {
-    console.warn("Could not play the sound notice:", erro);
+  } catch (failure) {
+    console.warn("Could not play the sound notice:", failure);
   }
 }
 

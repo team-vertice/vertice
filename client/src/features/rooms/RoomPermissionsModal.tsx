@@ -52,7 +52,7 @@ const APARENCIA = {
   negar: { rotuloKey: "rooms.permissions.valueDeny", icone: "✕" },
 } as const;
 
-const TODOS: Alvo = {
+const ALL: Alvo = {
   id: TARGET_ALL,
   nome: "@todos",
   detalhe: "",
@@ -168,7 +168,7 @@ export function PermissoesDaSalaModal({ code, grupo = null, aoFechar }: Props) {
 
   const todosOsAlvos = useMemo<Alvo[]>(
     () => [
-      TODOS,
+      ALL,
       ...roles.map((role) => ({
         id: roleTarget(role.id),
         nome: roleDisplayName(role, t),
@@ -188,7 +188,7 @@ export function PermissoesDaSalaModal({ code, grupo = null, aoFechar }: Props) {
     [roles, members, t],
   );
 
-  const selecionado = todosOsAlvos.find((item) => item.id === alvo) ?? TODOS;
+  const selecionado = todosOsAlvos.find((item) => item.id === alvo) ?? ALL;
   // The server sends the catalog with texts in Portuguese (old contract).
   // When the key is known, the text leaves the client's locale.
   const keys = useMemo(() => {
@@ -197,12 +197,12 @@ export function PermissoesDaSalaModal({ code, grupo = null, aoFechar }: Props) {
     );
     return (catalogo.length > 0 ? catalogo : ROOM_PERMISSIONS).map(
       (item) => {
-        const cliente = porChave.get(item.chave);
+        const client = porChave.get(item.chave);
         return {
           chave: item.chave,
-          rotulo: cliente?.rotuloKey ? t(cliente.rotuloKey) : item.rotulo,
-          descricao: cliente?.descricaoKey
-            ? t(cliente.descricaoKey)
+          rotulo: client?.rotuloKey ? t(client.rotuloKey) : item.rotulo,
+          descricao: client?.descricaoKey
+            ? t(client.descricaoKey)
             : item.descricao,
         };
       },
@@ -377,10 +377,10 @@ export function PermissoesDaSalaModal({ code, grupo = null, aoFechar }: Props) {
                 {t("rooms.permissions.general")}
               </p>
               <BotaoDeAlvo
-                alvo={TODOS}
-                ativo={alvo === TODOS.id}
-                temExcecao={Boolean(permissions?.[TODOS.id])}
-                aoSelecionar={() => setAlvo(TODOS.id)}
+                alvo={ALL}
+                ativo={alvo === ALL.id}
+                temExcecao={Boolean(permissions?.[ALL.id])}
+                aoSelecionar={() => setAlvo(ALL.id)}
               />
 
               {cargosVisiveis.length > 0 && (

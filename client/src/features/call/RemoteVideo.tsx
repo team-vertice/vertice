@@ -13,7 +13,7 @@ interface Props {
  * The <video> is mounted once per participant and only changes stream when it
  *  changes — recreating the element with each render was what made the image flicker.
  */
-export function VideoRemoto({ peerId, nome, aoAbrirVolume }: Props) {
+export function VideoRemoto({ peerId, nome: name, aoAbrirVolume }: Props) {
   const { t } = useTranslation();
   const cartao = useRef<HTMLElement>(null);
   const video = useRef<HTMLVideoElement>(null);
@@ -37,8 +37,8 @@ export function VideoRemoto({ peerId, nome, aoAbrirVolume }: Props) {
     try {
       if (document.fullscreenElement) await document.exitFullscreen();
       else await cartao.current?.requestFullscreen();
-    } catch (erro) {
-      console.warn("Fullscreen refused:", erro);
+    } catch (failure) {
+      console.warn("Fullscreen refused:", failure);
     }
   };
 
@@ -64,7 +64,7 @@ export function VideoRemoto({ peerId, nome, aoAbrirVolume }: Props) {
       />
       <div className="media-bar">
         <span className="media-name">
-          {t("call.video.sharing", { nome })}
+          {t("call.video.sharing", { nome: name })}
         </span>
         <span className="media-actions">
           <button
@@ -75,7 +75,7 @@ export function VideoRemoto({ peerId, nome, aoAbrirVolume }: Props) {
             data-testid={`volume-${peerId}`}
             onClick={(event) => {
               event.stopPropagation();
-              aoAbrirVolume(peerId, nome, event.currentTarget.getBoundingClientRect());
+              aoAbrirVolume(peerId, name, event.currentTarget.getBoundingClientRect());
             }}
           >
             ◍

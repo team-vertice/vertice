@@ -148,8 +148,8 @@ const pares = new PeerManager({
       estadoDaTransmissao.som?.getAudioTracks()[0] ?? null,
     tela: estadoDaTransmissao.telaStream?.getVideoTracks()[0] ?? null,
   }),
-  enviarSinal: (para, sinal) =>
-    sinalizacao.enviar({ type: "signal", to: para, signal: sinal }),
+  enviarSinal: (to, sinal) =>
+    sinalizacao.enviar({ type: "signal", to: to, signal: sinal }),
   aoReceberAudio: (peerId, track, tipo) => {
     connectRemoteAudio(peerId, track, tipo, () =>
       avisar(i18n.t("runtime.clickToUnlockAudio")),
@@ -712,19 +712,19 @@ export interface OpcoesDeCriacaoDeSala {
 
 export function createRoom({
   codigo,
-  nome,
+  nome: name,
   tipo = "voz",
-  senha,
+  senha: password,
   temporaria = false,
 }: OpcoesDeCriacaoDeSala = {}): void {
   const codigoLimpo = codigo?.trim();
-  if (senha && codigoLimpo) senhasDasSalas.set(codigoLimpo.toUpperCase(), senha);
+  if (password && codigoLimpo) senhasDasSalas.set(codigoLimpo.toUpperCase(), password);
   sinalizacao.enviar({
     type: "create-room",
     code: codigoLimpo || undefined,
-    name: nome?.trim() || undefined,
+    name: name?.trim() || undefined,
     kind: tipo === "texto" ? "texto" : "voz",
-    password: senha,
+    password: password,
     temporary: Boolean(temporaria),
   });
 }

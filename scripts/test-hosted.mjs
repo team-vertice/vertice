@@ -11,14 +11,14 @@ const porta = process.env.PORT || "8130";
 const env = { ...process.env };
 delete env.ELECTRON_RUN_AS_NODE;
 
-const servidor = spawn(process.execPath, [join(projectRoot, "server", "server.js")], {
+const server = spawn(process.execPath, [join(projectRoot, "server", "server.js")], {
   cwd: projectRoot,
   env: { ...env, PORT: porta },
   detached: true,
   stdio: ["ignore", "pipe", "pipe"],
 });
 let logDoServidor = "";
-servidor.stdout.on("data", (chunk) => (logDoServidor += chunk.toString()));
+server.stdout.on("data", (chunk) => (logDoServidor += chunk.toString()));
 
 const portaAberta = (port) =>
   new Promise((resolve) => {
@@ -30,7 +30,7 @@ const portaAberta = (port) =>
 const prazo = Date.now() + 15000;
 while (!(await portaAberta(porta))) {
   if (Date.now() > prazo) {
-    console.error("Falhou: o servidor não subiu.");
+    console.error("Failed: the server did not start.");
     process.exit(1);
   }
   await new Promise((resolve) => setTimeout(resolve, 200));
@@ -74,9 +74,9 @@ function matar(processo) {
 }
 
 const limite = setTimeout(() => {
-  console.error("Falhou: o app não respondeu a tempo.");
+  console.error("Failed: the app did not respond in time.");
   matar(app);
-  matar(servidor);
+  matar(server);
   process.exit(1);
 }, 120000);
 
@@ -85,26 +85,26 @@ app.on("exit", async () => {
   const linha = saida.split("\n").find((item) => item.includes("RESULTADO "));
   const r = linha ? JSON.parse(linha.split("RESULTADO ")[1]) : null;
   const aindaNoAr = await portaAberta(porta);
-  matar(servidor);
+  matar(server);
   console.log("\n" + JSON.stringify(r, null, 2));
 
   const checagens = [
-    ["o app usa o servidor configurado", saida.includes("usando o servidor")],
-    ["nenhum servidor local foi iniciado", !saida.includes("[vertice] servidor em")],
-    ["a página veio do servidor externo", r?.origem === `http://localhost:${porta}`],
-    ["autenticou pelo servidor externo", r?.autenticado === true],
-    ["entrou na sala", r?.sala === "PATIO"],
-    ["sinalização conectada", r?.socketAberto === true],
-    ["ponte de captura liberada para essa origem", r?.ponteFunciona === true],
-    ["o servidor externo seguiu no ar", aindaNoAr],
+    ["the app uses the configured server", saida.includes("using the server")],
+    ["no local server was started", !saida.includes("[vertice] server at")],
+    ["the page came from the external server", r?.origem === `http://localhost:${porta}`],
+    ["authenticated through the external server", r?.autenticado === true],
+    ["joined the room", r?.sala === "PATIO"],
+    ["signaling connected", r?.socketAberto === true],
+    ["capture bridge allowed for this origin", r?.ponteFunciona === true],
+    ["the external server stayed up", aindaNoAr],
   ];
   let failures = 0;
-  for (const [nome, ok] of checagens) {
-    console.log(`${ok ? "  ok  " : " FALHA"} ${nome}`);
+  for (const [name, ok] of checagens) {
+    console.log(`${ok ? "  ok  " : " FAIL"} ${name}`);
     if (!ok) failures += 1;
   }
   console.log(
-    `\n${checagens.length - failures}/${checagens.length} verificações passaram.`,
+    `\n${checagens.length - failures}/${checagens.length} checks passed.`,
   );
   process.exit(failures ? 1 : 0);
 });

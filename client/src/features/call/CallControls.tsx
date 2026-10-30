@@ -37,7 +37,7 @@ export function ControlesDaChamada({
 }: Props) {
   const { t } = useTranslation();
   const { mudo, surdo } = useAudio();
-  const { situacao, sala } = useCall();
+  const { situacao, sala: room } = useCall();
   const sharing = useStreaming((state) => state.compartilhando);
 
   const alternarTela = async () => {
@@ -148,7 +148,7 @@ export function ControlesDaChamada({
               : t("call.controls.shareScreen")
           }
           aria-pressed={sharing}
-          disabled={!sala}
+          disabled={!room}
           data-testid="botao-tela"
           onClick={() => void alternarTela()}
         >
@@ -176,7 +176,7 @@ export function ControlesDaChamada({
           className="control-button round danger"
           title={t("call.controls.leave")}
           aria-label={t("call.controls.leave")}
-          disabled={!sala}
+          disabled={!room}
           data-testid="botao-sair"
           onClick={sairDaSala}
           style={{ width: "100px", borderRadius: "30px", gap: "8px" }}

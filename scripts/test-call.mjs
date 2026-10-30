@@ -140,7 +140,7 @@ function finish(code) {
 const deadline = Date.now() + 60000;
 while (!hostOutput.includes("RESULTADO ")) {
   if (Date.now() > deadline) {
-    console.error("Falhou: o anfitrião não começou a compartilhar.");
+    console.error("Failed: the host did not start sharing.");
     finish(1);
   }
   await new Promise((resolve) => setTimeout(resolve, 300));
@@ -148,7 +148,7 @@ while (!hostOutput.includes("RESULTADO ")) {
 const hostResult = JSON.parse(
   hostOutput.split("RESULTADO ")[1].split("\n")[0],
 );
-console.log("anfitrião:", JSON.stringify(hostResult));
+console.log("host:", JSON.stringify(hostResult));
 
 const listener = spawn(electronBinary, electronArgs([listenerDir]), {
   env: { ...env, VERTICE_URL: url, VERTICE_AUDIO_ONLY: "1" },
@@ -172,8 +172,8 @@ listener.on("exit", () => {
     result?.tracksRecebidas?.includes("video");
   console.log(
     ok
-      ? "\nOK: o segundo participante recebeu o áudio do sistema e a tela."
-      : "\nFalhou: o áudio do sistema não chegou ao outro participante.",
+      ? "\nOK: the second participant received system audio and the screen."
+      : "\nFailed: system audio did not reach the other participant.",
   );
   finish(ok ? 0 : 1);
 });

@@ -75,9 +75,9 @@ export function filtrarMencoes(
       handle: person.usuario,
     }))
     .filter(
-      ({ nome, handle }) =>
+      ({ nome: name, handle }) =>
         !busca ||
-        semAcento(nome).startsWith(busca) ||
+        semAcento(name).startsWith(busca) ||
         semAcento(handle).startsWith(busca),
     )
     .sort(

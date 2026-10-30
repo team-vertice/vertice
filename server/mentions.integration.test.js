@@ -15,32 +15,32 @@ delete process.env.VERTICE_ADMIN_PORT;
 delete process.env.GOOGLE_CLIENT_ID;
 delete process.env.VERTICE_CONVIDADOS;
 delete process.env.VERTICE_DONO;
-const pasta = mkdtempSync(join(tmpdir(), "vertice-mencoes-"));
-process.env.VERTICE_CHAT_DADOS = pasta;
+const folder = mkdtempSync(join(tmpdir(), "vertice-mencoes-"));
+process.env.VERTICE_CHAT_DADOS = folder;
 process.env.VERTICE_AUTH = "servidor";
 process.env.VERTICE_JWT_SEGREDO = "segredo-de-teste-com-mais-de-32-caracteres";
 const { startVerticeServer } = await import("./server.js");
 
-const SENHA = "senha-boa-123";
+const PASSWORD = "senha-boa-123";
 const MURAL = "MURAL";
-const OUTRA = "ESTUDIO";
-let servidor;
+const OTHER = "ESTUDIO";
+let server;
 const abertos = [];
 
 before(async () => {
-  servidor = await startVerticeServer({ port: 0, chat: { dataDir: pasta } });
+  server = await startVerticeServer({ port: 0, chat: { dataDir: folder } });
 });
 
 after(async () => {
   for (const ws of abertos) ws.terminate();
-  await servidor.close();
+  await server.close();
   delete process.env.VERTICE_AUTH;
   delete process.env.VERTICE_JWT_SEGREDO;
-  rmSync(pasta, { recursive: true, force: true });
+  rmSync(folder, { recursive: true, force: true });
 });
 
-async function cliente() {
-  const ws = new WebSocket(`ws://localhost:${servidor.port}`);
+async function client() {
+  const ws = new WebSocket(`ws://localhost:${server.port}`);
   const received = [];
   ws.on("message", (bruto) => received.push(JSON.parse(String(bruto))));
   abertos.push(ws);
@@ -94,8 +94,8 @@ async function cliente() {
 }
 
 async function registrar(name) {
-  const c = await cliente();
-  c.falar({ type: "register", username: name, password: SENHA });
+  const c = await client();
+  c.falar({ type: "register", username: name, password: PASSWORD });
   const auth = await c.esperar((m) => m.type === "auth");
   await c.esperar((m) => m.type === "authenticated");
   return { ...c, perfil: auth.perfil };
@@ -114,8 +114,8 @@ describe("menção avisa onde a pessoa estiver", () => {
     // Ana enters another room (voice ESTUDIO), to prove that there is no need
     // being in the same room — not even the same type of room.
     ana = await registrar("ana");
-    ana.falar({ type: "join-room", code: OUTRA });
-    await ana.esperar((m) => m.type === "room-joined" && m.room.code === OUTRA);
+    ana.falar({ type: "join-room", code: OTHER });
+    await ana.esperar((m) => m.type === "room-joined" && m.room.code === OTHER);
   });
 
   it("quem foi marcado recebe o aviso, mesmo em outra sala", async () => {

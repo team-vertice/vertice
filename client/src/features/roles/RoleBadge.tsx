@@ -14,13 +14,13 @@ interface Props {
  * Highest role etiquette. The color is just an accent: the name always remains
  * visible, so those who do not distinguish color continue to understand the hierarchy.
  */
-export function EtiquetaDeCargo({ cargo, pequena = false }: Props) {
+export function EtiquetaDeCargo({ cargo, pequena: small = false }: Props) {
   const { t } = useTranslation();
   if (!cargo?.nome) return null;
   const name = roleDisplayName(cargo, t);
   return (
     <span
-      className={`etiqueta-cargo${pequena ? " etiqueta-cargo--pequena" : ""}`}
+      className={`etiqueta-cargo${small ? " etiqueta-cargo--pequena" : ""}`}
       style={{ "--cor-do-cargo": cargo.cor } as CSSProperties}
       title={name}
       data-testid="etiqueta-cargo"

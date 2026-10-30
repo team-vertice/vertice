@@ -14,18 +14,18 @@ delete process.env.VERTICE_CHAT_S3_ENDPOINT;
 delete process.env.GOOGLE_CLIENT_ID;
 delete process.env.VERTICE_CONVIDADOS;
 delete process.env.VERTICE_DONO;
-const pasta = mkdtempSync(join(tmpdir(), "vertice-bots-"));
-process.env.VERTICE_CHAT_DADOS = pasta;
+const folder = mkdtempSync(join(tmpdir(), "vertice-bots-"));
+process.env.VERTICE_CHAT_DADOS = folder;
 process.env.VERTICE_AUTH = "servidor";
 process.env.VERTICE_JWT_SEGREDO = "segredo-de-teste-com-mais-de-32-caracteres";
 process.env.VERTICE_ADMIN_PORT = "0";
 process.env.VERTICE_ADMIN_SENHA = "senha-do-painel-123";
 const { startVerticeServer } = await import("./server.js");
 
-let servidor;
-let painel;
-const doPainel = (caminho, opcoes = {}) =>
-  fetch(`http://127.0.0.1:${painel.porta}${caminho}`, {
+let server;
+let panel;
+const doPainel = (path, opcoes = {}) =>
+  fetch(`http://127.0.0.1:${panel.port}${path}`, {
     ...opcoes,
     headers: {
       // Basic from the panel (user `admin`).
@@ -45,17 +45,17 @@ const criarNoPainel = (body, cabecalhos = {}) =>
   });
 
 before(async () => {
-  servidor = await startVerticeServer({ port: 0, chat: { dataDir: pasta } });
-  painel = servidor.painel;
+  server = await startVerticeServer({ port: 0, chat: { dataDir: folder } });
+  panel = server.painel;
 });
 
 after(async () => {
-  await servidor.close();
+  await server.close();
   delete process.env.VERTICE_AUTH;
   delete process.env.VERTICE_JWT_SEGREDO;
   delete process.env.VERTICE_ADMIN_PORT;
   delete process.env.VERTICE_ADMIN_SENHA;
-  rmSync(pasta, { recursive: true, force: true });
+  rmSync(folder, { recursive: true, force: true });
 });
 
 describe("panel: bot registration", () => {
@@ -116,7 +116,7 @@ describe("bots api", () => {
 
   it("without token it is 401, with JSON error", async () => {
     const resposta = await fetch(
-      `http://127.0.0.1:${servidor.port}/api/bots/gateway`,
+      `http://127.0.0.1:${server.port}/api/bots/gateway`,
     );
     assert.equal(resposta.status, 401);
     assert.match((await resposta.json()).erro, /Authorization/);
@@ -124,7 +124,7 @@ describe("bots api", () => {
 
   it("descoberta entrega contrato, gateway, canais e limites", async () => {
     const resposta = await fetch(
-      `http://127.0.0.1:${servidor.port}/api/bots/gateway`,
+      `http://127.0.0.1:${server.port}/api/bots/gateway`,
       { headers: { Authorization: `Bot ${token}` } },
     );
     assert.equal(resposta.status, 200);
@@ -133,7 +133,7 @@ describe("bots api", () => {
     assert.equal(body.bot.usuario, "musica");
     assert.equal(
       body.gateway.url,
-      `ws://127.0.0.1:${servidor.port}/bots/gateway`,
+      `ws://127.0.0.1:${server.port}/bots/gateway`,
     );
     assert.equal(body.gateway.heartbeatMs, 30_000);
     // The room actually exists: the name comes from the server, not the code.
@@ -154,14 +154,14 @@ describe("bots api", () => {
 
   it("the token becomes a session, and the session opens at API", async () => {
     const resposta = await fetch(
-      `http://127.0.0.1:${servidor.port}/api/bots/session`,
+      `http://127.0.0.1:${server.port}/api/bots/session`,
       { method: "POST", headers: { Authorization: `Bot ${token}` } },
     );
     assert.equal(resposta.status, 200);
     const { sessao, expiraEm, gateway } = await resposta.json();
     assert.ok(expiraEm > Date.now());
     assert.equal(gateway.versao, 1);
-    const eu = await fetch(`http://127.0.0.1:${servidor.port}/api/bots/me`, {
+    const eu = await fetch(`http://127.0.0.1:${server.port}/api/bots/me`, {
       headers: { Authorization: `Bearer ${sessao}` },
     });
     assert.equal(eu.status, 200);
@@ -176,7 +176,7 @@ describe("bots api", () => {
 
   it("session is not used to open another session", async () => {
     const resposta = await fetch(
-      `http://127.0.0.1:${servidor.port}/api/bots/session`,
+      `http://127.0.0.1:${server.port}/api/bots/session`,
       { method: "POST", headers: { Authorization: "Bearer nao-e-sessao" } },
     );
     assert.equal(resposta.status, 401);
@@ -184,18 +184,18 @@ describe("bots api", () => {
 
   it("documentation is not served on the main server", async () => {
     // She lives in the panel door; here the prefix is ​​the API of the bot.
-    for (const caminho of ["/api/bots/docs", "/api/bots/openapi.json", "/api/bots/asyncapi.json"]) {
-      const resposta = await fetch(`http://127.0.0.1:${servidor.port}${caminho}`, {
+    for (const path of ["/api/bots/docs", "/api/bots/openapi.json", "/api/bots/asyncapi.json"]) {
+      const resposta = await fetch(`http://127.0.0.1:${server.port}${path}`, {
         headers: { Authorization: `Bot ${token}` },
       });
-      assert.equal(resposta.status, 404, caminho);
+      assert.equal(resposta.status, 404, path);
       assert.match(resposta.headers.get("content-type"), /application\/json/);
     }
   });
 
   it("unknown path in /api/bots is 404 JSON, never the index", async () => {
     const resposta = await fetch(
-      `http://127.0.0.1:${servidor.port}/api/bots/nao-existe`,
+      `http://127.0.0.1:${server.port}/api/bots/nao-existe`,
       { headers: { Authorization: `Bot ${token}` } },
     );
     assert.equal(resposta.status, 404);
@@ -214,7 +214,7 @@ describe("gateway", () => {
 
   const open = () =>
     new Promise((resolver, rejeitar) => {
-      const connection = new WebSocket(`ws://127.0.0.1:${servidor.port}/bots/gateway`);
+      const connection = new WebSocket(`ws://127.0.0.1:${server.port}/bots/gateway`);
       connection.on("message", (bruto) => received.push(JSON.parse(String(bruto))));
       connection.once("open", () => resolver(connection));
       connection.once("error", rejeitar);
@@ -240,7 +240,7 @@ describe("gateway", () => {
     ).json();
     bot = criado.bot;
     session = await (
-      await fetch(`http://127.0.0.1:${servidor.port}/api/bots/session`, {
+      await fetch(`http://127.0.0.1:${server.port}/api/bots/session`, {
         method: "POST",
         headers: { Authorization: `Bot ${criado.token}` },
       })
@@ -284,7 +284,7 @@ describe("gateway", () => {
 
   it("the channel history shows the bot message with the badge", async () => {
     const resposta = await fetch(
-      `http://127.0.0.1:${servidor.port}/api/bots/channels/PATIO/messages`,
+      `http://127.0.0.1:${server.port}/api/bots/channels/PATIO/messages`,
       { headers: { Authorization: `Bearer ${session.sessao}` } },
     );
     assert.equal(resposta.status, 200);
@@ -367,7 +367,7 @@ describe("voice message", () => {
     token = criado.token;
     session = (
       await (
-        await fetch(`http://127.0.0.1:${servidor.port}/api/bots/session`, {
+        await fetch(`http://127.0.0.1:${server.port}/api/bots/session`, {
           method: "POST",
           headers: { Authorization: `Bot ${token}` },
         })
@@ -376,7 +376,7 @@ describe("voice message", () => {
   });
 
   const send = (canal, body, cabecalhos = {}) =>
-    fetch(`http://127.0.0.1:${servidor.port}/api/bots/channels/${canal}/messages`, {
+    fetch(`http://127.0.0.1:${server.port}/api/bots/channels/${canal}/messages`, {
       method: "POST",
       headers: {
         Authorization: `Bearer ${session}`,
@@ -391,19 +391,19 @@ describe("voice message", () => {
   it("send audio as a voice message, with the right file and type", async () => {
     const resposta = await send("PATIO", wav);
     assert.equal(resposta.status, 201, await resposta.clone().text());
-    const { mensagem } = await resposta.json();
-    assert.equal(mensagem.tipo, "voz");
-    assert.equal(mensagem.sala, "PATIO");
-    assert.equal(mensagem.autorBot, true);
-    assert.equal(mensagem.arquivo.nome, "recado.wav");
-    assert.equal(mensagem.arquivo.mime, "audio/wav");
-    assert.equal(mensagem.arquivo.tamanho, wav.length);
-    assert.match(mensagem.arquivo.url, /^\/chat\/arquivos\//);
+    const { mensagem: message } = await resposta.json();
+    assert.equal(message.tipo, "voz");
+    assert.equal(message.sala, "PATIO");
+    assert.equal(message.autorBot, true);
+    assert.equal(message.arquivo.nome, "recado.wav");
+    assert.equal(message.arquivo.mime, "audio/wav");
+    assert.equal(message.arquivo.tamanho, wav.length);
+    assert.match(message.arquivo.url, /^\/chat\/arquivos\//);
   });
 
   it("history delivers a playable voice message", async () => {
     const resposta = await fetch(
-      `http://127.0.0.1:${servidor.port}/api/bots/channels/PATIO/messages`,
+      `http://127.0.0.1:${server.port}/api/bots/channels/PATIO/messages`,
       { headers: { Authorization: `Bearer ${session}` } },
     );
     assert.equal(resposta.status, 200);
@@ -413,7 +413,7 @@ describe("voice message", () => {
 
     // The signed URL is what the client uses in <audio>: it downloads the same bytes.
     const baixado = await fetch(
-      `http://127.0.0.1:${servidor.port}${recado.arquivo.url}`,
+      `http://127.0.0.1:${server.port}${recado.arquivo.url}`,
     );
     assert.equal(baixado.status, 200);
     assert.equal(baixado.headers.get("content-type"), "audio/wav");
@@ -435,14 +435,14 @@ describe("voice message", () => {
       "X-Vertice-Nome": "tom.wav",
     });
     assert.equal(resposta.status, 201);
-    const { mensagem } = await resposta.json();
-    assert.equal(mensagem.tipo, "arquivo");
-    assert.equal(mensagem.arquivo.nome, "tom.wav");
+    const { mensagem: message } = await resposta.json();
+    assert.equal(message.tipo, "arquivo");
+    assert.equal(message.arquivo.nome, "tom.wav");
   });
 
   it("without token it doesn't record anything", async () => {
     const resposta = await fetch(
-      `http://127.0.0.1:${servidor.port}/api/bots/channels/PATIO/messages`,
+      `http://127.0.0.1:${server.port}/api/bots/channels/PATIO/messages`,
       { method: "POST", headers: { "Content-Type": "audio/wav" }, body: wav },
     );
     assert.equal(resposta.status, 401);
@@ -466,7 +466,7 @@ describe("mention of the bot", () => {
   };
 
   const publicar = (token, text) =>
-    fetch(`http://127.0.0.1:${servidor.port}/api/bots/channels/PATIO/messages`, {
+    fetch(`http://127.0.0.1:${server.port}/api/bots/channels/PATIO/messages`, {
       method: "POST",
       headers: {
         Authorization: `Bot ${token}`,
@@ -494,14 +494,14 @@ describe("mention of the bot", () => {
 
     const session = (
       await (
-        await fetch(`http://127.0.0.1:${servidor.port}/api/bots/session`, {
+        await fetch(`http://127.0.0.1:${server.port}/api/bots/session`, {
           method: "POST",
           headers: { Authorization: `Bot ${sino.token}` },
         })
       ).json()
     ).sessao;
 
-    ws = new WebSocket(`ws://127.0.0.1:${servidor.port}/bots/gateway`);
+    ws = new WebSocket(`ws://127.0.0.1:${server.port}/bots/gateway`);
     ws.on("message", (bruto) => received.push(JSON.parse(String(bruto))));
     await new Promise((r) => ws.once("open", r));
     ws.send(JSON.stringify({ op: 2, d: { sessao: session, intents: ["MESSAGES"] } }));
@@ -546,12 +546,12 @@ describe("mention of the bot", () => {
   });
 
   it("the bot does not badge itself", async () => {
-    const antes = received.filter((m) => m.t === "mention").length;
+    const before = received.filter((m) => m.t === "mention").length;
     assert.equal((await publicar(sino.token, "aqui é o @sino")).status, 201);
     // A subsequent event ensures that the queue has moved to the end of what was sent.
     assert.equal((await publicar(sino.token, "!depois")).status, 201);
     await esperar((m) => m.t === "message.created" && m.d.texto === "!depois");
-    assert.equal(received.filter((m) => m.t === "mention").length, antes);
+    assert.equal(received.filter((m) => m.t === "mention").length, before);
   });
 });
 
@@ -559,10 +559,10 @@ describe("webhook", () => {
   let bot;
   let token;
   let secret;
-  let caminho;
+  let path;
 
-  const postar = (body, { url = caminho, cabecalhos = {} } = {}) =>
-    fetch(`http://127.0.0.1:${servidor.port}${url}?canal=PATIO`, {
+  const postar = (body, { url = path, cabecalhos = {} } = {}) =>
+    fetch(`http://127.0.0.1:${server.port}${url}?canal=PATIO`, {
       method: "POST",
       headers: { "Content-Type": "text/plain", ...cabecalhos },
       body: body,
@@ -594,17 +594,17 @@ describe("webhook", () => {
     const list = await (await doPainel("/api/bots")).json();
     assert.equal(JSON.stringify(list).includes(body.segredo), false);
     secret = body.segredo;
-    caminho = body.caminho;
+    path = body.caminho;
   });
 
   it("a POST with the secret publishes like the bot", async () => {
     const resposta = await postar("vindo de fora");
     assert.equal(resposta.status, 201, await resposta.clone().text());
-    const { mensagem } = await resposta.json();
-    assert.equal(mensagem.texto, "vindo de fora");
-    assert.equal(mensagem.autorBot, true);
-    assert.equal(mensagem.autorId, bot.id);
-    assert.equal(mensagem.sala, "PATIO");
+    const { mensagem: message } = await resposta.json();
+    assert.equal(message.texto, "vindo de fora");
+    assert.equal(message.autorBot, true);
+    assert.equal(message.autorId, bot.id);
+    assert.equal(message.sala, "PATIO");
   });
 
   it("JSON also works, for those who prefer", async () => {
@@ -625,7 +625,7 @@ describe("webhook", () => {
 
   it("channel without `falar` is refused", async () => {
     const resposta = await fetch(
-      `http://127.0.0.1:${servidor.port}${caminho}?canal=ESTUDIO`,
+      `http://127.0.0.1:${server.port}${path}?canal=ESTUDIO`,
       { method: "POST", body: "oi" },
     );
     assert.equal(resposta.status, 403);
@@ -633,7 +633,7 @@ describe("webhook", () => {
   });
 
   it("no channel means validation error", async () => {
-    const resposta = await fetch(`http://127.0.0.1:${servidor.port}${caminho}`, {
+    const resposta = await fetch(`http://127.0.0.1:${server.port}${path}`, {
       method: "POST",
       body: "oi",
     });
@@ -693,9 +693,9 @@ describe("comandos no autocompletar", () => {
   };
 
   const pedir = async (canal) => {
-    const antes = doHumano.length;
+    const before = doHumano.length;
     humano.send(JSON.stringify({ type: "sala:comandos", code: canal }));
-    return esperar((m, indice) => doHumano.indexOf(m) >= antes && m.type === "sala:comandos");
+    return esperar((m, indice) => doHumano.indexOf(m) >= before && m.type === "sala:comandos");
   };
 
   before(async () => {
@@ -712,14 +712,14 @@ describe("comandos no autocompletar", () => {
     bot = criado.bot;
     const session = (
       await (
-        await fetch(`http://127.0.0.1:${servidor.port}/api/bots/session`, {
+        await fetch(`http://127.0.0.1:${server.port}/api/bots/session`, {
           method: "POST",
           headers: { Authorization: `Bot ${criado.token}` },
         })
       ).json()
     ).sessao;
 
-    ws = new WebSocket(`ws://127.0.0.1:${servidor.port}/bots/gateway`);
+    ws = new WebSocket(`ws://127.0.0.1:${server.port}/bots/gateway`);
     ws.on("message", () => {});
     await new Promise((r) => ws.once("open", r));
     ws.send(
@@ -739,7 +739,7 @@ describe("comandos no autocompletar", () => {
     await new Promise((r) => setTimeout(r, 150));
 
     // A guest in the room is the one asking, as a client would.
-    humano = new WebSocket(`ws://127.0.0.1:${servidor.port}`);
+    humano = new WebSocket(`ws://127.0.0.1:${server.port}`);
     humano.on("message", (bruto) => doHumano.push(JSON.parse(String(bruto))));
     await new Promise((r) => humano.once("open", r));
     humano.send(JSON.stringify({ type: "cliente", protocolo: 1, versao: "teste" }));
@@ -759,11 +759,11 @@ describe("comandos no autocompletar", () => {
     const resposta = await pedir("PATIO");
     assert.equal(resposta.code, "PATIO");
     assert.equal(resposta.bots.length, 1, "só o bot que escreve no canal");
-    const [entrada] = resposta.bots;
-    assert.equal(entrada.usuario, "painel");
-    assert.equal(entrada.prefixo, "!");
+    const [entry] = resposta.bots;
+    assert.equal(entry.usuario, "painel");
+    assert.equal(entry.prefixo, "!");
     // Standardized name; the invalid leaves; guess from the name.
-    assert.deepEqual(entrada.comandos, [
+    assert.deepEqual(entry.comandos, [
       { nome: "ping", descricao: "responde pong" },
       { nome: "eco" },
     ]);
@@ -836,7 +836,7 @@ describe("all channels (wildcard)", () => {
     ).json();
     bot = criado.bot;
 
-    humano = new WebSocket(`ws://127.0.0.1:${servidor.port}`);
+    humano = new WebSocket(`ws://127.0.0.1:${server.port}`);
     humano.on("message", (bruto) => doHumano.push(JSON.parse(String(bruto))));
     await new Promise((r) => humano.once("open", r));
     humano.send(JSON.stringify({ type: "cliente", protocolo: 1, versao: "teste" }));
@@ -850,13 +850,13 @@ describe("all channels (wildcard)", () => {
 
     const session = (
       await (
-        await fetch(`http://127.0.0.1:${servidor.port}/api/bots/session`, {
+        await fetch(`http://127.0.0.1:${server.port}/api/bots/session`, {
           method: "POST",
           headers: { Authorization: `Bot ${criado.token}` },
         })
       ).json()
     ).sessao;
-    ws = new WebSocket(`ws://127.0.0.1:${servidor.port}/bots/gateway`);
+    ws = new WebSocket(`ws://127.0.0.1:${server.port}/bots/gateway`);
     ws.on("message", (bruto) => doBot.push(JSON.parse(String(bruto))));
     await new Promise((r) => ws.once("open", r));
     ws.send(
@@ -905,14 +905,14 @@ describe("all channels (wildcard)", () => {
   });
 
   it("without the prefix, a common message does not become an event", async () => {
-    const antes = doBot.filter((m) => m.t === "message.created").length;
+    const before = doBot.filter((m) => m.t === "message.created").length;
     humano.send(JSON.stringify({ type: "chat:enviar", texto: "conversa solta", idLocal: "c9" }));
     // A message with a prefix after ensures that the queue has moved to the end.
     humano.send(JSON.stringify({ type: "chat:enviar", texto: "!fim", idLocal: "c10" }));
     await esperar(doBot, (m) => m.t === "message.created" && m.d.texto === "!fim");
     assert.equal(
       doBot.filter((m) => m.t === "message.created").length,
-      antes + 1,
+      before + 1,
       "só o que tem o prefixo chega",
     );
   });
@@ -937,12 +937,12 @@ describe("all channels (wildcard)", () => {
   });
 
   it("commands appear in the autocomplete of any text channel", async () => {
-    const antes = doHumano.length;
+    const before = doHumano.length;
     humano.send(JSON.stringify({ type: "sala:comandos", code: "OFICINA" }));
     const resposta = await esperar(
       doHumano,
       (m, _i) =>
-        doHumano.indexOf(m) >= antes &&
+        doHumano.indexOf(m) >= before &&
         m.type === "sala:comandos" &&
         m.code === "OFICINA",
     );
@@ -972,12 +972,12 @@ describe("where the author is in the voice", () => {
  * Send a message and return the `message.created` that the bot received.
  */
   const speak = async (text) => {
-    const antes = doBot.length;
+    const before = doBot.length;
     humano.send(JSON.stringify({ type: "chat:enviar", texto: text, idLocal: text }));
     return esperar(
       doBot,
       (m) =>
-        doBot.indexOf(m) >= antes &&
+        doBot.indexOf(m) >= before &&
         m.t === "message.created" &&
         m.d.texto === text,
     );
@@ -994,21 +994,21 @@ describe("where the author is in the voice", () => {
     ).json();
     const session = (
       await (
-        await fetch(`http://127.0.0.1:${servidor.port}/api/bots/session`, {
+        await fetch(`http://127.0.0.1:${server.port}/api/bots/session`, {
           method: "POST",
           headers: { Authorization: `Bot ${criado.token}` },
         })
       ).json()
     ).sessao;
 
-    ws = new WebSocket(`ws://127.0.0.1:${servidor.port}/bots/gateway`);
+    ws = new WebSocket(`ws://127.0.0.1:${server.port}/bots/gateway`);
     ws.on("message", (bruto) => doBot.push(JSON.parse(String(bruto))));
     await new Promise((r) => ws.once("open", r));
     ws.send(JSON.stringify({ op: 2, d: { sessao: session, intents: ["MESSAGES"] } }));
     await esperar(doBot, (m) => m.t === "ready");
 
     // A person with an account: they are the ones who speak in the chat and enter the voice.
-    humano = new WebSocket(`ws://127.0.0.1:${servidor.port}`);
+    humano = new WebSocket(`ws://127.0.0.1:${server.port}`);
     humano.on("message", (bruto) => doHumano.push(JSON.parse(String(bruto))));
     await new Promise((r) => humano.once("open", r));
     humano.send(JSON.stringify({ type: "cliente", protocolo: 1, versao: "teste" }));
@@ -1079,7 +1079,7 @@ describe("panel: revoke and delete", () => {
       headers: { "X-Vertice-Admin": "1" },
     });
     const resposta = await fetch(
-      `http://127.0.0.1:${servidor.port}/api/bots/gateway`,
+      `http://127.0.0.1:${server.port}/api/bots/gateway`,
       { headers: { Authorization: `Bot ${girado.token}` } },
     );
     assert.equal(resposta.status, 401);

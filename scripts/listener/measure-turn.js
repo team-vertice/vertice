@@ -5,11 +5,11 @@
 // closed, wrong external address. Only the relay candidate proves it.
 (async () => {
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-  const esperar = async (c, n = 80) => { for (let i = 0; i < n; i++) { if (c()) return true; await wait(250); } return false; };
+  const waitFor = async (c, n = 80) => { for (let i = 0; i < n; i++) { if (c()) return true; await wait(250); } return false; };
   try {
     ui.definir("entrada-nome", "prova-turn");
     ui.clicar("botao-visitante");
-    await esperar(() => state.authenticated);
+    await waitFor(() => state.authenticated);
 
     const servidores = await new Promise((resolve) => {
       const tentar = () => {
@@ -33,7 +33,7 @@
       erros.push(`${e.errorCode} ${e.errorText} (${e.url})`);
     connection.addTransceiver("audio", { direction: "recvonly" });
     await connection.setLocalDescription(await connection.createOffer());
-    await esperar(() => connection.iceGatheringState === "complete", 40);
+    await waitFor(() => connection.iceGatheringState === "complete", 40);
     connection.close();
 
     const relays = candidatos.filter((c) => c.includes(" typ relay"));
@@ -47,7 +47,7 @@
       exemploDeRelay: relays[0] ? relays[0].slice(0, 90) : null,
       erros: erros.slice(0, 3),
     };
-  } catch (erro) {
-    return { erro: String(erro?.message || erro) };
+  } catch (failure) {
+    return { erro: String(failure?.message || failure) };
   }
 })();

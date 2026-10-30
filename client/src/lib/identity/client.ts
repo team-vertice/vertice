@@ -6,7 +6,7 @@
 // change of role) and the call store is the one who stores it. Here are just the
 // "recording" and the Account tab error: `conta:erro` is divided with the roles, and
 // `origem` says who the message is from.
-import type { Idioma } from "@/i18n/languages";
+import type { Language } from "@/i18n/languages";
 import { translateServerMessage } from "@/lib/serverMessages";
 import { useIdentity } from "@/stores/identity";
 import type { ClientMessage, ServerMessage } from "@/types/signaling";
@@ -70,6 +70,6 @@ export function trocarUsuario(user: string, password: string): void {
 /**
  * Save the preference in the account; the new profile returns to `conta:perfil`.
  */
-export function setLanguage(language: Idioma): void {
+export function setLanguage(language: Language): void {
   ligacao?.enviar({ type: "conta:idioma", idioma: language });
 }

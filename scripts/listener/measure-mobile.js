@@ -2,14 +2,14 @@
 // overflows and what ends up out of thumb reach.
 (async () => {
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-  const esperar = async (c, n = 80) => { for (let i = 0; i < n; i++) { if (c()) return true; await wait(250); } return false; };
+  const waitFor = async (c, n = 80) => { for (let i = 0; i < n; i++) { if (c()) return true; await wait(250); } return false; };
   try {
     ui.definir("entrada-nome", "celular");
     ui.clicar("botao-visitante");
-    await esperar(() => state.authenticated);
-    await esperar(() => ui.elemento("sala-PATIO"));
+    await waitFor(() => state.authenticated);
+    await waitFor(() => ui.elemento("sala-PATIO"));
     ui.clicar("sala-PATIO");
-    await esperar(() => state.room);
+    await waitFor(() => state.room);
     await wait(800);
 
     const cabe = (element) => {
@@ -42,7 +42,7 @@
       barraLateral: document.querySelector(".sidebar"),
     };
     const medidas = {};
-    for (const [nome, elemento] of Object.entries(alvos)) medidas[nome] = cabe(elemento);
+    for (const [name, elemento] of Object.entries(alvos)) medidas[name] = cabe(elemento);
 
     // Floating panels need to fit the phone screen.
     ui.clicar("botao-ajustes-de-audio");
@@ -63,7 +63,7 @@
       })(),
       medidas,
     };
-  } catch (erro) {
-    return { erro: String(erro?.message || erro) };
+  } catch (failure) {
+    return { erro: String(failure?.message || failure) };
   }
 })();

@@ -58,8 +58,8 @@ function lerGruposRecolhidos(): Record<string, boolean> {
     ) as Record<string, unknown> | null;
     if (!lidos || typeof lidos !== "object" || Array.isArray(lidos)) return {};
     const recolhidos: Record<string, boolean> = {};
-    for (const [chave, valor] of Object.entries(lidos))
-      if (valor === true) recolhidos[chave] = true;
+    for (const [key, value] of Object.entries(lidos))
+      if (value === true) recolhidos[key] = true;
     return recolhidos;
   } catch {
     return {};
@@ -89,7 +89,7 @@ export function BarraLateral({
   aoGerenciarGrupo,
 }: Props) {
   const { t } = useTranslation();
-  const { salas, sala, salaDeTexto, nome, meuId, perfil, modo, conta } = useCall();
+  const { salas: rooms, sala: room, salaDeTexto, nome: name, meuId, perfil, modo, conta: account } = useCall();
   const lendoDeFora = useChat((state) => state.deFora);
   const codigoLido = useChat((state) => state.sala);
   const { layout: layoutDoServidor, podeEditar: podeEditarNoServidor, recebido } = useGroups();
@@ -116,7 +116,7 @@ export function BarraLateral({
   const podeEditar = recebido
     ? podeEditarNoServidor
     : modo === "local"
-      ? conta
+      ? account
       : Boolean(perfil?.dono || perfil?.permissoes?.includes("administrador"));
 
   // New server layout (login, someone else editing) replaces location.
@@ -126,9 +126,9 @@ export function BarraLateral({
 
   // First opening with rooms: two groups (voice and text) as a starting point.
   useEffect(() => {
-    if (layout || !salas.length) return;
-    setLayout(defaultLayout(salas));
-  }, [layout, salas]);
+    if (layout || !rooms.length) return;
+    setLayout(defaultLayout(rooms));
+  }, [layout, rooms]);
 
   // The server without groups (first time, or the guest who became an account now
   // can organize): whoever organizes sends what is already on the screen. Without this the
@@ -147,13 +147,13 @@ export function BarraLateral({
   // Only those who edit record this: for others, the screen already shows "No group".
   useEffect(() => {
     if (!layout || !podeEditar) return;
-    const encaixado = fitNewRooms(layout, salas);
+    const encaixado = fitNewRooms(layout, rooms);
     if (encaixado === layout) return;
     setLayout(encaixado);
     saveGroups(encaixado);
-  }, [layout, salas, podeEditar]);
+  }, [layout, rooms, podeEditar]);
 
-  const montado = groupRooms(layout ?? { grupos: [], soltas: [] }, salas);
+  const montado = groupRooms(layout ?? { grupos: [], soltas: [] }, rooms);
 
   /**
  * Change made by the editor: it is valid on the screen and goes to the server.
@@ -366,7 +366,7 @@ export function BarraLateral({
     // Highlight: the call room, the open channel in the center or the one that is
     // being read on the side — even empty.
     const ativa =
-      sala?.code === item.code || salaDeTexto?.code === item.code || lendo;
+      room?.code === item.code || salaDeTexto?.code === item.code || lendo;
     return (
       <LinhaDaSala
         key={item.code}
@@ -547,7 +547,7 @@ export function BarraLateral({
         aria-label={t("rooms.sidebar.available")}
         data-testid="lista-de-salas"
       >
-        {salas.length === 0 && (
+        {rooms.length === 0 && (
           <p className="room-empty">{t("rooms.sidebar.empty")}</p>
         )}
 
@@ -578,7 +578,7 @@ export function BarraLateral({
           </div>
         )}
 
-        {podeEditar && !!salas.length && (
+        {podeEditar && !!rooms.length && (
           <button
             type="button"
             className="room-group-nova"
@@ -594,11 +594,11 @@ export function BarraLateral({
       <div className="sidebar-footer">
         <div className="profile-row">
           <div className="avatar avatar-coral">
-            {iniciais(nome || t("rooms.sidebar.guest"))}
+            {iniciais(name || t("rooms.sidebar.guest"))}
           </div>
           <div className="profile-details">
             <strong data-testid="meu-nome">
-              {nome || t("rooms.sidebar.guest")}
+              {name || t("rooms.sidebar.guest")}
             </strong>
             <EtiquetaDeCargo
               cargo={

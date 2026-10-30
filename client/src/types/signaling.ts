@@ -1,7 +1,7 @@
 // Signage contracts. Union discriminated against on purpose: failing to treat
 // a message becomes a compilation error, and it was exactly there (message
 // unexpected, divergent state) that several bugs were born from the previous client.
-import type { Idioma } from "@/i18n/languages";
+import type { Language } from "@/i18n/languages";
 import type { BotButton, Effect } from "./domain";
 import type {
   Cargo,
@@ -359,7 +359,7 @@ export type ClientMessage =
   | { type: "logout" }
   | { type: "conta:exibicao"; exibicao: string }
   | { type: "conta:usuario"; usuario: string; senha: string }
-  | { type: "conta:idioma"; idioma: Idioma }
+  | { type: "conta:idioma"; idioma: Language }
   | { type: "cargo:listar" }
   | { type: "cargo:criar"; nome: string; cor: string; permissoes: string[] }
   | {

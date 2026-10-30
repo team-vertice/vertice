@@ -18,10 +18,10 @@ const png = (size) =>
     .toPNG();
 
 app.whenReady().then(() => {
-  const pasta = join(raiz, "build", "icons");
-  mkdirSync(pasta, { recursive: true });
-  for (const size of TAMANHOS) writeFileSync(join(pasta, `${size}x${size}.png`), png(size));
+  const folder = join(raiz, "build", "icons");
+  mkdirSync(folder, { recursive: true });
+  for (const size of TAMANHOS) writeFileSync(join(folder, `${size}x${size}.png`), png(size));
   writeFileSync(join(raiz, "build", "icon.png"), png(512));
-  console.log(`ícones salvos em ${pasta} e build/icon.png`);
+  console.log(`icons saved to ${folder} e build/icon.png`);
   app.exit(0);
 });

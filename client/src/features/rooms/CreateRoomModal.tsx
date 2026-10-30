@@ -15,11 +15,11 @@ const MAXIMO_DO_NOME = 40;
 
 export function CriarSalaModal({ aberto, aoFechar }: Props) {
   const { t } = useTranslation();
-  const [nome, setNome] = useState("");
+  const [name, setNome] = useState("");
   const [tipo, setTipo] = useState<"voz" | "texto">("voz");
   const [codigo, setCodigo] = useState("");
   const [comSenha, setComSenha] = useState(false);
-  const [senha, setSenha] = useState("");
+  const [password, setSenha] = useState("");
   const [temporaria, setTemporaria] = useState(false);
   // Guest and local mode do not have an account to manage the room later: the
   // server creates it temporarily anyway, so the box is already locked.
@@ -33,16 +33,16 @@ export function CriarSalaModal({ aberto, aoFechar }: Props) {
   const efetivaTemporaria =
     tipo === "texto" ? false : temporaria || sempreTemporaria;
 
-  const curta = comSenha && senha.length > 0 && senha.length < MINIMO_DA_SENHA;
+  const curta = comSenha && password.length > 0 && password.length < MINIMO_DA_SENHA;
 
   const create = (event: FormEvent) => {
     event.preventDefault();
-    if (comSenha && senha.length < MINIMO_DA_SENHA) return;
+    if (comSenha && password.length < MINIMO_DA_SENHA) return;
     createRoom({
-      nome: nome.trim() || undefined,
+      nome: name.trim() || undefined,
       tipo,
       codigo: codigo.trim() || undefined,
-      senha: comSenha ? senha : undefined,
+      senha: comSenha ? password : undefined,
       temporaria: efetivaTemporaria,
     });
     setNome("");
@@ -71,7 +71,7 @@ export function CriarSalaModal({ aberto, aoFechar }: Props) {
           autoFocus
           autoComplete="off"
           placeholder={t("rooms.create.namePlaceholder")}
-          value={nome}
+          value={name}
           data-testid="nome-da-nova-sala"
           onChange={(event) => setNome(event.target.value)}
         />
@@ -178,7 +178,7 @@ export function CriarSalaModal({ aberto, aoFechar }: Props) {
               placeholder={t("rooms.create.passwordPlaceholder", {
                 min: MINIMO_DA_SENHA,
               })}
-              value={senha}
+              value={password}
               data-testid="senha-da-nova-sala"
               onChange={(event) => setSenha(event.target.value)}
             />
@@ -192,7 +192,7 @@ export function CriarSalaModal({ aberto, aoFechar }: Props) {
           <button
             type="submit"
             className="primary-button"
-            disabled={comSenha && senha.length < MINIMO_DA_SENHA}
+            disabled={comSenha && password.length < MINIMO_DA_SENHA}
             data-testid="confirmar-nova-sala"
           >
             {t("rooms.create.create")}

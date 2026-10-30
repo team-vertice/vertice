@@ -1,7 +1,7 @@
 // Account contracts and roles. Mirror server/accounts/: the server is
 // JavaScript does not share types, so the two sides go hand in hand.
 
-import type { Idioma } from "@/i18n/languages";
+import type { Language } from "@/i18n/languages";
 
 export type Permissao =
   | "administrador"
@@ -48,7 +48,7 @@ export interface Perfil {
   /**
  * Language chosen in the account; null = inherits the default from the instance.
  */
-  idioma?: Idioma | null;
+  idioma?: Language | null;
   dono: boolean;
   convidado: boolean;
   /**

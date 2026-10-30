@@ -2,25 +2,25 @@
 // is coming back inside what it transmits.
 (async () => {
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-  const esperar = async (c, n = 80) => { for (let i = 0; i < n; i++) { if (c()) return true; await wait(250); } return false; };
+  const waitFor = async (c, n = 80) => { for (let i = 0; i < n; i++) { if (c()) return true; await wait(250); } return false; };
   const r = {};
   ui.definir("entrada-nome", "anfitriao");
   ui.clicar("botao-visitante");
-  await esperar(() => state.authenticated);
-  await esperar(() => ui.elemento("sala-PATIO"));
+  await waitFor(() => state.authenticated);
+  await waitFor(() => ui.elemento("sala-PATIO"));
   ui.clicar("sala-PATIO");
-  await esperar(() => state.room);
+  await waitFor(() => state.room);
 
   ui.clicar("botao-tela");
-  await esperar(() => document.querySelector(".share-source"), 120);
+  await waitFor(() => document.querySelector(".share-source"), 120);
   document.querySelector(".share-source")?.click();
   await wait(300);
   ui.marcar("com-audio", true);
   ui.clicar("confirmar-compartilhamento");
-  if (!(await esperar(() => state.screenSharing, 140))) return { erro: "não compartilhou" };
+  if (!(await waitFor(() => state.screenSharing, 140))) return { erro: "did not share" };
   r.modoExclusivo = share.audioExcludesSelf;
 
-  if (!(await esperar(() => state.peers.size > 0, 160))) return { ...r, erro: "ninguém conectou" };
+  if (!(await waitFor(() => state.peers.size > 0, 160))) return { ...r, erro: "nobody connected" };
   // waits for the synthetic voice on the other side to start
   await wait(12000);
 
@@ -36,7 +36,7 @@
 
   const analise = playback.context;
   if (!analise || !playback.master)
-    return { ...r, erro: "sem contexto de reprodução para medir a voz" };
+    return { ...r, erro: "no playback context to measure voice" };
   const an = analise.createAnalyser();
   an.fftSize = 8192;
   const fonteCapturada = analise.createMediaStreamSource(

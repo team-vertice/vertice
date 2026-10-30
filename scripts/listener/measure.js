@@ -6,7 +6,7 @@
 // exists.
 (async () => {
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-  const esperar = async (condicao, tentativas = 80) => {
+  const waitFor = async (condicao, tentativas = 80) => {
     for (let i = 0; i < tentativas; i += 1) {
       if (condicao()) return true;
       await wait(250);
@@ -18,16 +18,16 @@
   try {
     ui.definir("entrada-nome", "ouvinte");
     ui.clicar("botao-visitante");
-    if (!(await esperar(() => state.authenticated))) return { passos, erro: "não autenticou" };
+    if (!(await waitFor(() => state.authenticated))) return { passos, erro: "did not authenticate" };
     passos.push("autenticou");
 
-    await esperar(() => ui.elemento("sala-PATIO"));
+    await waitFor(() => ui.elemento("sala-PATIO"));
     ui.clicar("sala-PATIO");
-    if (!(await esperar(() => state.room))) return { passos, erro: "não entrou na sala" };
-    passos.push("entrou na sala");
+    if (!(await waitFor(() => state.room))) return { passos, erro: "did not join the room" };
+    passos.push("joined the room");
 
-    if (!(await esperar(() => state.peers.size > 0, 120)))
-      return { passos, erro: "ninguém mais na sala" };
+    if (!(await waitFor(() => state.peers.size > 0, 120)))
+      return { passos, erro: "nobody else in the room" };
     // The listener opens the microphone: with SFU, a closed microphone does not produce a
     // track none, and without it the other side would have no voice channel to control. (In
     // the old mesh there was a silent trail left, and the tests relied on this artifact.)
@@ -46,14 +46,14 @@
     // playing. The person who proves that the other side is sending something is the remote
     // stream from the app.
     const trilhasDoFluxo = () => peer?.remoteStream?.getTracks() ?? [];
-    await esperar(
+    await waitFor(
       () =>
         peer?.connection?.connectionState === "connected" &&
         trilhasDoFluxo().some((track) => track.kind === "audio"),
       120,
     );
     // The screen arrives a moment after the audio.
-    await esperar(
+    await waitFor(
       () => trilhasDoFluxo().some((track) => track.kind === "video"),
       40,
     );
@@ -107,7 +107,7 @@
     out.ouviuOAnfitriao = audioOnly ? somDoSistema > -55 : pico > 0.01;
 
     // Transmission may take time to render: it waits for the card before measuring.
-    await esperar(() => document.querySelector(".remote-media-card"), 40);
+    await waitFor(() => document.querySelector(".remote-media-card"), 40);
     const videoRecebido = remoto?.getVideoTracks()[0];
     out.diagnosticoDoVideo = {
       cartao: Boolean(document.querySelector(".remote-media-card")),
@@ -166,7 +166,7 @@
 
     if (window.VERTICE_HOLD_MS) await wait(Number(window.VERTICE_HOLD_MS));
     return out;
-  } catch (erro) {
-    return { passos, erro: String(erro?.message || erro) };
+  } catch (failure) {
+    return { passos, erro: String(failure?.message || failure) };
   }
 })();

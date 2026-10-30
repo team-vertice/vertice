@@ -62,7 +62,7 @@ function EfeitoNoCard({ efeito }: { efeito?: EfeitoNoCardTipo }) {
 
 export function PalcoDeVoz({ aoAbrirVolume }: Props) {
   const { t } = useTranslation();
-  const { participantes, nome, sala, meuId } = useCall();
+  const { participantes, nome: name, sala: room, meuId } = useCall();
   const tocando = useEffects((state) => state.tocando);
   const { transmissoes, modo, definirModo } = useStreaming();
   const sharing = useStreaming((state) => state.compartilhando);
@@ -72,10 +72,10 @@ export function PalcoDeVoz({ aoAbrirVolume }: Props) {
   const volumesDe = useAudio((state) => state.volumesDe);
   useAudio((state) => state.volumes); // monitors local adjustments
 
-  if (!sala) return null;
+  if (!room) return null;
 
   const total = participantes.length + 1;
-  const meuNome = nome || t("call.stage.guest");
+  const meuNome = name || t("call.stage.guest");
 
   return (
     <section className="voice-stage" aria-labelledby="voiceStageTitle">

@@ -1,16 +1,16 @@
 // Listener: tries to play each audio that arrived in the chat and tells what happened.
 (async () => {
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-  const esperar = async (c, n = 160) => { for (let i = 0; i < n; i++) { if (c()) return true; await wait(250); } return false; };
+  const waitFor = async (c, n = 160) => { for (let i = 0; i < n; i++) { if (c()) return true; await wait(250); } return false; };
   ui.definir("entrada-nome", "ouvinte");
   ui.clicar("botao-visitante");
-  await esperar(() => state.authenticated);
-  await esperar(() => ui.elemento("sala-PATIO"));
+  await waitFor(() => state.authenticated);
+  await waitFor(() => ui.elemento("sala-PATIO"));
   ui.clicar("sala-PATIO");
-  await esperar(() => state.room);
-  await esperar(() => Number(ui.texto("nao-lidas")) >= 2);
+  await waitFor(() => state.room);
+  await waitFor(() => Number(ui.texto("nao-lidas")) >= 2);
   ui.clicar("botao-chat");
-  await esperar(() => document.querySelectorAll(".chat-item").length >= 2);
+  await waitFor(() => document.querySelectorAll(".chat-item").length >= 2);
   await wait(500);
   const itens = [...document.querySelectorAll(".chat-item")];
   const r = [];

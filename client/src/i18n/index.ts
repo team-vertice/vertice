@@ -10,7 +10,7 @@ import {
   IDIOMAS,
   LOCALES,
   normalizeLanguage,
-  type Idioma,
+  type Language,
 } from "./languages";
 
 /**
@@ -73,10 +73,10 @@ aplicarIdioma(i18n.resolvedLanguage ?? IDIOMA_PADRAO);
 i18n.on("languageChanged", aplicarIdioma);
 
 /** Valid `?lang=` from the URL, which overrides the account preference. */
-export function idiomaForcadoPelaUrl(): Idioma | null {
+export function idiomaForcadoPelaUrl(): Language | null {
   if (typeof window === "undefined") return null;
   return normalizeLanguage(new URLSearchParams(window.location.search).get("lang"));
 }
 
 export { i18n };
-export type { Idioma };
+export type { Language };

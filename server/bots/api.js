@@ -268,7 +268,7 @@ export function createRoutes({ service, chat = null, rooms = () => [], iceServer
       if (oneMessage && request.method === "DELETE") {
         const bot = await botFromRequest(request);
         if (!chat) throw new BotError("O chat está desligado.", "estado");
-        const code = cleanCode(url.searchParams.get("channel"));
+        const code = cleanCode(url.searchParams.get("canal"));
         if (!code) throw new BotError("Diga o channel (?channel=MURAL).", "validacao");
         const refusals = [];
         const deleted = await chat.deleteIn(
@@ -290,7 +290,7 @@ export function createRoutes({ service, chat = null, rooms = () => [], iceServer
       if (webhook && request.method === "POST") {
         const bot = await service.botByWebhook(webhook[1]);
         if (!chat) throw new BotError("O chat está desligado.", "estado");
-        const code = cleanCode(url.searchParams.get("channel"));
+        const code = cleanCode(url.searchParams.get("canal"));
         if (!code)
           throw new BotError("Diga o channel (?channel=MURAL).", "validacao");
         if (!channelToSpeak(bot, code))

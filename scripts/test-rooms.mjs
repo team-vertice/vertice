@@ -10,7 +10,7 @@ const porta = process.env.PORT || "8290";
 const env = { ...process.env };
 delete env.ELECTRON_RUN_AS_NODE;
 
-const cliente = (name, extra, roteiro) => {
+const client = (name, extra, roteiro) => {
   // Clean state: the owner keeps the session password, and the remainder would mask the
   // Visitor password request.
   rmSync(`/tmp/vertice-salas-${name}`, { recursive: true, force: true });
@@ -44,15 +44,15 @@ const matar = (processo) => {
   }
 };
 
-const dono = cliente("dono", { PORT: porta }, "drive-sala-com-password.js");
+const owner = client("dono", { PORT: porta }, "drive-room-with-password.js");
 let visita = null;
 const matarTudo = () => {
-  matar(dono);
+  matar(owner);
   matar(visita);
 };
 let saidaDono = "";
-dono.stdout.on("data", (c) => (saidaDono += c));
-dono.stderr.on("data", (c) => (saidaDono += c));
+owner.stdout.on("data", (c) => (saidaDono += c));
+owner.stderr.on("data", (c) => (saidaDono += c));
 
 const achar = (text) =>
   text.split("\n").find((linha) => linha.includes("RESULTADO "));
@@ -62,21 +62,21 @@ const achar = (text) =>
 const prazoDoDono = Date.now() + 90000;
 let endereco = null;
 while (Date.now() < prazoDoDono && !endereco) {
-  endereco = saidaDono.match(/servidor em (http:\/\/\S+)/)?.[1] ?? null;
+  endereco = saidaDono.match(/server at (http:\/\/\S+)/)?.[1] ?? null;
   await new Promise((r) => setTimeout(r, 300));
 }
 if (!endereco) {
-  console.error("Falhou: o dono não anunciou o endereço do servidor.");
+  console.error("Failed: the owner did not announce the server address.");
   console.error(saidaDono.slice(-1500));
   matarTudo();
   process.exit(1);
 }
 // Wait for him to create the room and enter it before releasing the visitor.
 const prazoDaSala = Date.now() + 60000;
-while (Date.now() < prazoDaSala && !saidaDono.includes("DONO "))
+while (Date.now() < prazoDaSala && !saidaDono.includes("OWNER "))
   await new Promise((r) => setTimeout(r, 300));
 
-visita = cliente("visita", { VERTICE_SERVER: endereco }, "drive-entra-com-password.js");
+visita = client("visita", { VERTICE_SERVER: endereco }, "drive-join-with-password.js");
 let saidaVisita = "";
 visita.stdout.on("data", (c) => (saidaVisita += c));
 visita.stderr.on("data", (c) => (saidaVisita += c));
@@ -87,36 +87,36 @@ while (Date.now() < prazo && !achar(saidaVisita))
 
 matarTudo();
 
-const linhaDoDono = saidaDono.split("\n").find((l) => l.includes("DONO "));
-const d = linhaDoDono ? JSON.parse(linhaDoDono.split("DONO ")[1]) : null;
+const linhaDoDono = saidaDono.split("\n").find((l) => l.includes("OWNER "));
+const d = linhaDoDono ? JSON.parse(linhaDoDono.split("OWNER ")[1]) : null;
 const v = achar(saidaVisita)
   ? JSON.parse(achar(saidaVisita).split("RESULTADO ")[1])
   : null;
 console.log("\n" + JSON.stringify({ dono: d, visita: v }, null, 2));
 
 if (!v) {
-  console.error("\nFalhou: o visitante não chegou a relatar nada.");
-  console.error("\n--- saída do visitante ---\n" + saidaVisita.slice(-2000));
+  console.error("\nFailed: the guest did not report anything.");
+  console.error("\n--- guest output ---\n" + saidaVisita.slice(-2000));
   process.exit(1);
 }
 
 const checagens = [
-  ["a criação de sala abre um formulário", d?.modalDeCriacao === true],
-  ["quem cria a sala com senha entra nela", d?.entrouNaSalaCriada === true],
-  ["a sala aparece com cadeado para quem a criou", d?.cadeadoNaLista === true],
-  ["e com cadeado para os outros também", v?.viuCadeado === true],
-  ["clicar numa sala com senha pede a senha", v?.pediuSenha === true],
-  ["o código sozinho não entra", v?.entrouSemSenha === false],
-  ["senha errada é recusada com aviso", v?.avisouSenhaErrada === true],
-  ["e quem errou continua fora da sala", v?.continuaDeFora === true],
-  ["a senha certa entra", v?.entrouComSenhaCerta === true],
-  ["e o pedido de senha sai da frente", v?.modalFechou === true],
+  ["room creation opens a form", d?.modalDeCriacao === true],
+  ["whoever creates the password-protected room joins it", d?.entrouNaSalaCriada === true],
+  ["the room appears with a lock for its creator", d?.cadeadoNaLista === true],
+  ["and with a lock for others too", v?.viuCadeado === true],
+  ["clicking a password-protected room asks for the password", v?.pediuSenha === true],
+  ["the code alone does not join", v?.entrouSemSenha === false],
+  ["a wrong password is rejected with a warning", v?.avisouSenhaErrada === true],
+  ["and whoever got it wrong stays out of the room", v?.continuaDeFora === true],
+  ["the right password joins", v?.entrouComSenhaCerta === true],
+  ["and the password prompt goes away", v?.modalFechou === true],
 ];
 
 let falhas = 0;
-for (const [nome, ok] of checagens) {
-  console.log(`${ok ? "  ok  " : " FALHA"} ${nome}`);
+for (const [name, ok] of checagens) {
+  console.log(`${ok ? "  ok  " : " FAIL"} ${name}`);
   if (!ok) falhas += 1;
 }
-console.log(`\n${checagens.length - falhas}/${checagens.length} verificações passaram.`);
+console.log(`\n${checagens.length - falhas}/${checagens.length} checks passed.`);
 process.exit(falhas ? 1 : 0);

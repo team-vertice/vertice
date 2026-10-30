@@ -16,32 +16,32 @@ const env = { ...process.env };
 delete env.ELECTRON_RUN_AS_NODE;
 
 /** Builds each participant's script: share or chat. */
-function roteiro({ nome, sala, papel }) {
-  const caminho = `/tmp/vertice-grupo-${nome}.js`;
+function roteiro({ nome: name, sala: room, papel }) {
+  const path = `/tmp/vertice-grupo-${name}.js`;
   writeFileSync(
-    caminho,
+    path,
     `(async () => {
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const esperar = async (c, n = 120) => { for (let i = 0; i < n; i++) { if (c()) return true; await wait(250); } return false; };
   try {
-    ui.definir("entrada-nome", ${JSON.stringify(nome)});
+    ui.definir("entrada-nome", ${JSON.stringify(name)});
     ui.clicar("botao-visitante");
-    if (!(await esperar(() => state.authenticated))) return { nome: ${JSON.stringify(nome)}, erro: "não autenticou" };
-    await esperar(() => ui.elemento("sala-${sala}"));
-    ui.clicar("sala-${sala}");
-    if (!(await esperar(() => state.room?.code === "${sala}"))) return { nome: ${JSON.stringify(nome)}, erro: "não entrou na sala" };
+    if (!(await esperar(() => state.authenticated))) return { nome: ${JSON.stringify(name)}, erro: "did not authenticate" };
+    await esperar(() => ui.elemento("sala-${room}"));
+    ui.clicar("sala-${room}");
+    if (!(await esperar(() => state.room?.code === "${room}"))) return { nome: ${JSON.stringify(name)}, erro: "did not join the room" };
 
     ${
       papel === "compartilha"
         ? `ui.clicar("botao-tela");
     if (!(await esperar(() => document.querySelector(".share-source"), 120)))
-      return { nome: ${JSON.stringify(nome)}, erro: "seletor não listou fontes" };
+      return { nome: ${JSON.stringify(name)}, erro: "picker did not list sources" };
     document.querySelector(".share-source").click();
     await wait(300);
     ui.marcar("com-audio", true);
     ui.clicar("confirmar-compartilhamento");
     if (!(await esperar(() => state.screenSharing, 120)))
-      return { nome: ${JSON.stringify(nome)}, erro: "não começou a compartilhar" };`
+      return { nome: ${JSON.stringify(name)}, erro: "did not start sharing" };`
         : `await acoes.falarTom(660, 0.3);`
     }
 
@@ -50,7 +50,7 @@ function roteiro({ nome, sala, papel }) {
 
     const colegas = [...state.peers.values()];
     return {
-      nome: ${JSON.stringify(nome)},
+      nome: ${JSON.stringify(name)},
       sala: state.room?.code ?? null,
       papel: ${JSON.stringify(papel)},
       compartilhando: state.screenSharing,
@@ -61,14 +61,14 @@ function roteiro({ nome, sala, papel }) {
       painelDeVideo: document.querySelectorAll(".remote-media-card").length,
     };
   } catch (erro) {
-    return { nome: ${JSON.stringify(nome)}, erro: String(erro?.message || erro) };
+    return { nome: ${JSON.stringify(name)}, erro: String(erro?.message || erro) };
   }
 })();`,
   );
-  return caminho;
+  return path;
 }
 
-const pessoas = [
+const people = [
   { nome: "ana", sala: "PATIO", papel: "compartilha", anfitriao: true },
   { nome: "bia", sala: "PATIO", papel: "conversa" },
   { nome: "caio", sala: "ESTUDIO", papel: "compartilha" },
@@ -108,9 +108,9 @@ function subir(person) {
 }
 
 // The host goes up first: he is the one who serves the server for the other three.
-subir(pessoas[0]);
+subir(people[0]);
 await new Promise((r) => setTimeout(r, 10000));
-for (const person of pessoas.slice(1)) {
+for (const person of people.slice(1)) {
   subir(person);
   await new Promise((r) => setTimeout(r, 3000));
 }
@@ -119,7 +119,7 @@ const achar = (text) => text.split("\n").find((l) => l.includes("RESULTADO "));
 const prazo = Date.now() + 240000;
 while (
   Date.now() < prazo &&
-  [...saidas.values()].filter((s) => achar(s)).length < pessoas.length
+  [...saidas.values()].filter((s) => achar(s)).length < people.length
 )
   await new Promise((r) => setTimeout(r, 500));
 
@@ -132,11 +132,11 @@ for (const filho of processos) {
 }
 
 const resultados = {};
-for (const person of pessoas) {
+for (const person of people) {
   const linha = achar(saidas.get(person.nome) ?? "");
   resultados[person.nome] = linha
     ? JSON.parse(linha.split("RESULTADO ")[1])
-    : { nome: person.nome, erro: "não relatou" };
+    : { nome: person.nome, erro: "did not report" };
 }
 console.log("\n" + JSON.stringify(resultados, null, 2));
 
@@ -146,19 +146,19 @@ const soDoColega = (person, colega) =>
   (person?.recebendo ?? []).every((t) => t.startsWith(colega + ":"));
 
 const checagens = [
-  ["os quatro entraram na sala certa",
+  ["all four joined the right room",
     ana?.sala === "PATIO" && bia?.sala === "PATIO" &&
     caio?.sala === "ESTUDIO" && dani?.sala === "ESTUDIO"],
-  ["cada um enxerga só o colega de sala",
+  ["each one sees only their roommate",
     JSON.stringify(ana?.colegas) === JSON.stringify(["bia"]) &&
     JSON.stringify(bia?.colegas) === JSON.stringify(["ana"]) &&
     JSON.stringify(caio?.colegas) === JSON.stringify(["dani"]) &&
     JSON.stringify(dani?.colegas) === JSON.stringify(["caio"])],
-  ["quem compartilha envia tela e som do sistema",
+  ["the sharer sends screen and system audio",
     JSON.stringify(ana?.enviando) === JSON.stringify(["somDaTela", "tela"]) &&
     JSON.stringify(caio?.enviando) === JSON.stringify(["somDaTela", "tela"])],
   ["quem conversa envia voz", bia?.enviando?.includes("voz") && dani?.enviando?.includes("voz")],
-  ["quem conversa recebe a tela e o som do colega",
+  ["the talker receives the roommate's screen and sound",
     (bia?.recebendo ?? []).includes("ana:tela") &&
     (bia?.recebendo ?? []).includes("ana:somDaTela") &&
     (dani?.recebendo ?? []).includes("caio:tela") &&
@@ -167,17 +167,17 @@ const checagens = [
     (ana?.recebendo ?? []).includes("bia:voz") &&
     (caio?.recebendo ?? []).includes("dani:voz")],
   // The point of the test: all rooms go through the same media server.
-  ["nada vaza de uma sala para a outra",
+  ["nothing leaks from one room to the other",
     soDoColega(ana, "bia") && soDoColega(bia, "ana") &&
     soDoColega(caio, "dani") && soDoColega(dani, "caio")],
-  ["o vídeo aparece na tela de quem assiste",
+  ["the video appears on the viewer's screen",
     bia?.painelDeVideo === 1 && dani?.painelDeVideo === 1],
 ];
 
 let falhas = 0;
-for (const [nome, ok] of checagens) {
-  console.log(`${ok ? "  ok  " : " FALHA"} ${nome}`);
+for (const [name, ok] of checagens) {
+  console.log(`${ok ? "  ok  " : " FAIL"} ${name}`);
   if (!ok) falhas += 1;
 }
-console.log(`\n${checagens.length - falhas}/${checagens.length} verificações passaram.`);
+console.log(`\n${checagens.length - falhas}/${checagens.length} checks passed.`);
 process.exit(falhas ? 1 : 0);

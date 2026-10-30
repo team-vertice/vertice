@@ -57,7 +57,7 @@ function Anexo({ anexo, idDaMensagem }: { anexo: ChatAttachment; idDaMensagem: s
 // More than this, a message just becomes a video wall.
 const MAXIMO_DE_EMBEDS = 3;
 
-export function ItemDoChat({ mensagem }: { mensagem: ChatMessage | DeletedChatMessage }) {
+export function ItemDoChat({ mensagem: message }: { mensagem: ChatMessage | DeletedChatMessage }) {
   const { t } = useTranslation();
   // The server is the authority; This just avoids showing the delete button in
   // messages from someone else. The account says: the nickname may have changed since
@@ -65,15 +65,15 @@ export function ItemDoChat({ mensagem }: { mensagem: ChatMessage | DeletedChatMe
   const autorAtual = useCall((state) => state.nome);
   const meuHandle = useCall((state) => state.perfil?.usuario ?? null);
   const minhaConta = useCall((state) => state.perfil?.id ?? null);
-  const minhaMensagem = mensagem.autorId
-    ? mensagem.autorId === minhaConta
-    : mensagem.autor === autorAtual;
+  const minhaMensagem = message.autorId
+    ? message.autorId === minhaConta
+    : message.autor === autorAtual;
   // Whoever views the channel is who can be mentioned — the same list as in autocomplete.
   const room = useChat((state) => state.sala);
   const people = usePeople((state) => (room ? state.listas[room] : undefined));
   // Hooks are before the tombstone: an active message can become deleted
   // keeping the same React key, and conditional hooks would break this exchange.
-  const text = "texto" in mensagem ? mensagem.texto : null;
+  const text = "texto" in message ? message.texto : null;
   const blocos = useMemo(() => (text ? parse(text) : []), [text]);
   const destaques = useMemo<DestaquesDeMencao>(() => {
     const handles = (people ?? []).map((person) => person.usuario);
@@ -93,33 +93,33 @@ export function ItemDoChat({ mensagem }: { mensagem: ChatMessage | DeletedChatMe
       ),
     [blocos],
   );
-  if ("excluidaEm" in mensagem) {
+  if ("excluidaEm" in message) {
     return (
-      <article className="chat-item is-deleted" data-testid={`item-${mensagem.id}`}>
+      <article className="chat-item is-deleted" data-testid={`item-${message.id}`}>
         <p className="chat-deleted">{t("chat.item.deleted")}</p>
       </article>
     );
   }
-  const pinned = Boolean(mensagem.fixadaEm);
+  const pinned = Boolean(message.fixadaEm);
   return (
     <article
       className={`chat-item${pinned ? " is-pinned" : ""}${menciona ? " is-mencao" : ""}`}
-      data-testid={`item-${mensagem.id}`}
+      data-testid={`item-${message.id}`}
       data-mencao={menciona ? "sim" : undefined}
     >
       <header>
-        <b>{mensagem.autor}</b>
-        {mensagem.autorBot && (
+        <b>{message.autor}</b>
+        {message.autorBot && (
           <span
             className="chat-bot-tag"
             title={t("chat.item.bot")}
-            data-testid={`bot-${mensagem.id}`}
+            data-testid={`bot-${message.id}`}
           >
             BOT
           </span>
         )}
-        <time dateTime={new Date(mensagem.criadaEm).toISOString()}>
-          {formatarHorario(mensagem.criadaEm)}
+        <time dateTime={new Date(message.criadaEm).toISOString()}>
+          {formatarHorario(message.criadaEm)}
         </time>
         {minhaMensagem && (
           <button
@@ -127,9 +127,9 @@ export function ItemDoChat({ mensagem }: { mensagem: ChatMessage | DeletedChatMe
             className="chat-delete"
             aria-label={t("chat.item.delete")}
             title={t("chat.item.delete")}
-            data-testid={`deleteMessage-${mensagem.id}`}
+            data-testid={`deleteMessage-${message.id}`}
             onClick={() => {
-              if (window.confirm(t("chat.item.deleteConfirm"))) deleteMessage(mensagem.id);
+              if (window.confirm(t("chat.item.deleteConfirm"))) deleteMessage(message.id);
             }}
           >
             <Icone nome="fechar" tamanho={14} />
@@ -141,13 +141,13 @@ export function ItemDoChat({ mensagem }: { mensagem: ChatMessage | DeletedChatMe
           aria-pressed={pinned}
           title={pinned ? t("chat.item.unpin") : t("chat.item.pin")}
           aria-label={pinned ? t("chat.item.unpin") : t("chat.item.pin")}
-          data-testid={`pin-${mensagem.id}`}
-          onClick={() => pin(mensagem.id, !pinned)}
+          data-testid={`pin-${message.id}`}
+          onClick={() => pin(message.id, !pinned)}
         >
           <Icone nome="alfinete" tamanho={14} />
         </button>
       </header>
-      {mensagem.tipo === "voz" && (
+      {message.tipo === "voz" && (
         <span className="chat-tag">{t("chat.item.voice")}</span>
       )}
       {blocos.length > 0 && (
@@ -156,11 +156,11 @@ export function ItemDoChat({ mensagem }: { mensagem: ChatMessage | DeletedChatMe
       {youtube.map((id) => (
         <EmbedDoYoutube key={id} id={id} />
       ))}
-      {mensagem.previa && <CartaoDePrevia previa={mensagem.previa} />}
-      {mensagem.arquivo && <Anexo anexo={mensagem.arquivo} idDaMensagem={mensagem.id} />}
-      {pinned && mensagem.fixadaPor && (
+      {message.previa && <CartaoDePrevia previa={message.previa} />}
+      {message.arquivo && <Anexo anexo={message.arquivo} idDaMensagem={message.id} />}
+      {pinned && message.fixadaPor && (
         <small className="chat-pinned-by">
-          {t("chat.item.pinnedBy", { nome: mensagem.fixadaPor })}
+          {t("chat.item.pinnedBy", { nome: message.fixadaPor })}
         </small>
       )}
     </article>

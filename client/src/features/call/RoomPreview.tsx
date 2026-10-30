@@ -11,9 +11,9 @@ const cores = ["avatar-lime", "avatar-coral", "avatar-yellow"];
 /**
  * Microphone, Headset, or Stream: Same state as the sidebar shows.
  */
-function Estado({ pessoa }: { pessoa: ListParticipant }) {
-  if (pessoa.deafened) return <Icone nome="fone" tamanho={16} />;
-  if (pessoa.screenSharing) return <Icone nome="tela" tamanho={16} />;
+function State({ pessoa: person }: { pessoa: ListParticipant }) {
+  if (person.deafened) return <Icone nome="fone" tamanho={16} />;
+  if (person.screenSharing) return <Icone nome="tela" tamanho={16} />;
   return <Icone nome="microfone" tamanho={16} />;
 }
 
@@ -25,10 +25,10 @@ function Estado({ pessoa }: { pessoa: ListParticipant }) {
  * volume, "drawing attention" or any other gesture that only makes sense for
  * who is inside. Enter is the button on the drawer itself.
  */
-export function PreviaDaSala({ sala }: { sala: RoomSummary }) {
+export function PreviaDaSala({ sala: room }: { sala: RoomSummary }) {
   const { t } = useTranslation();
   const minha = useCall((state) => state.sala);
-  const people = sala.participantes ?? [];
+  const people = room.participantes ?? [];
 
   return (
     <section
@@ -42,8 +42,8 @@ export function PreviaDaSala({ sala }: { sala: RoomSummary }) {
             {t("call.preview.readingWithoutJoining")}
           </span>
           <h3 id="previaTitulo">
-            <span data-testid="previa-contagem">{sala.count}</span>{" "}
-            {sala.count === 1
+            <span data-testid="previa-contagem">{room.count}</span>{" "}
+            {room.count === 1
               ? t("call.preview.onePerson")
               : t("call.preview.manyPeople")}
           </h3>
@@ -57,9 +57,9 @@ export function PreviaDaSala({ sala }: { sala: RoomSummary }) {
         {minha
           ? t("call.preview.continuesInVoice", {
               sala: minha.name,
-              salaLida: sala.name,
+              salaLida: room.name,
             })
-          : t("call.preview.reading", { sala: sala.name })}
+          : t("call.preview.reading", { sala: room.name })}
       </p>
 
       {people.length > 0 ? (
@@ -94,7 +94,7 @@ export function PreviaDaSala({ sala }: { sala: RoomSummary }) {
                           : t("call.preview.sharing")
                     }
                   >
-                    <Estado pessoa={person} />
+                    <State pessoa={person} />
                   </span>
                 )}
               </span>

@@ -123,8 +123,8 @@ export class ClienteDeSinalizacao {
       let message: ServerMessage;
       try {
         message = JSON.parse(String(data)) as ServerMessage;
-      } catch (erro) {
-        console.error("Ignored server message:", erro);
+      } catch (failure) {
+        console.error("Ignored server message:", failure);
         return;
       }
       if (message.type === "vertice") {

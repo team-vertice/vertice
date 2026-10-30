@@ -3,17 +3,17 @@
 // rest of the spectrum; dropouts show up as windows with no sound.
 (async () => {
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-  const esperar = async (c, n = 160) => { for (let i = 0; i < n; i++) { if (c()) return true; await wait(250); } return false; };
+  const waitFor = async (c, n = 160) => { for (let i = 0; i < n; i++) { if (c()) return true; await wait(250); } return false; };
   ui.definir("entrada-nome", "anfitriao");
   ui.clicar("botao-visitante");
-  await esperar(() => state.authenticated);
-  await esperar(() => ui.elemento("sala-PATIO"));
+  await waitFor(() => state.authenticated);
+  await waitFor(() => ui.elemento("sala-PATIO"));
   ui.clicar("sala-PATIO");
-  await esperar(() => state.room);
-  if (!(await esperar(() => state.peers.size > 0))) return { erro: "ninguém conectou" };
+  await waitFor(() => state.room);
+  if (!(await waitFor(() => state.peers.size > 0))) return { erro: "nobody connected" };
   const peer = [...state.peers.values()][0];
-  if (!(await esperar(() => playback.saidas.get(`${peer.id}:voz`)?.ganho, 160)))
-    return { erro: "canal de voz não apareceu" };
+  if (!(await waitFor(() => playback.saidas.get(`${peer.id}:voz`)?.ganho, 160)))
+    return { erro: "voice channel did not appear" };
 
   const ctx = playback.context;
   const ganho = playback.saidas.get(`${peer.id}:voz`).ganho;
@@ -64,8 +64,8 @@
 
   const picoEm = async (segundos) => {
     let maior = 0;
-    const fim = Date.now() + segundos * 1000;
-    while (Date.now() < fim) {
+    const endTime = Date.now() + segundos * 1000;
+    while (Date.now() < endTime) {
       await wait(60);
       an.getFloatTimeDomainData(onda);
       for (const v of onda) maior = Math.max(maior, Math.abs(v));

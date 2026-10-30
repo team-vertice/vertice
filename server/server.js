@@ -327,7 +327,7 @@ const roomsPort = {
 // only relays signaling — it never touches the audio.
 const voicePort = {
   /** Returns `{ nome, peers }` or `{ erro }`. */
-  async entrar(socket, code) {
+  async join(socket, code) {
     const room = rooms.get(String(code ?? "").toUpperCase());
     if (!room) return { erro: "Sala não encontrada." };
     if (room.tipo === "texto") return { erro: "Esta sala é só de texto." };
@@ -350,7 +350,7 @@ const voicePort = {
     };
   },
 
-  sair(socket) {
+  leave(socket) {
     if (socket.roomCode) leaveRoom(socket);
   },
 
@@ -366,13 +366,13 @@ const voicePort = {
    * Re-announces the room with the current values (the bot changed the card buttons).
    * `updateMember` is the same path as `presence`: sends `peer-updated`.
    */
-  reanunciar(socket) {
+  reannounce(socket) {
     if (!socket) return;
     updateMember(socket, { ...(socket.presence ?? {}), name: socket.name });
     announceRooms();
   },
 
-  presenca(socket, { screenSharing } = {}) {
+  presence(socket, { screenSharing } = {}) {
     socket.presence = {
       ...(socket.presence ?? {}),
       screenSharing: Boolean(screenSharing),
@@ -403,7 +403,7 @@ const voicePort = {
   },
 
   /** Offer/answer/candidate straight to the peer, if they are in the same room. */
-  enviarPara(socket, to, signal) {
+  sendTo(socket, to, signal) {
     const room = rooms.get(socket.roomCode ?? "");
     const target = room?.members.get(String(to));
     if (!target) return false;
@@ -1360,7 +1360,7 @@ function applyLocalName(user) {
 
 /** Account tab error in local mode, in the same format as server mode. */
 const identityError = (socket, origin, message, code = "validacao") =>
-  send(socket, { type: "conta:erro", message, code, origem: origin });
+  send(socket, { type: "conta:erro", message, codigo: code, origem: origin });
 
 // ---- mentions ---------------------------------------------------------------
 
@@ -2093,7 +2093,7 @@ function handleConnection(socket, request) {
           return send(socket, {
             type: "conta:erro",
             message: decision.mensagem,
-            code: "permissao",
+            codigo: "permissao",
           });
         return send(socket, { type: "error", message: decision.mensagem });
       }
@@ -2433,13 +2433,13 @@ async function handleClientMessage(socket, message) {
     }
     // Clicking a button on a bot card becomes the `interaction.created` event in its
     // program. Only room members can click, and only a button the bot announced.
-    if (message.type === "bot:action") {
+    if (message.type === "bot:acao") {
       const code = text(message.sala, 8).toUpperCase();
       const target = String(message.bot ?? "").replace(/^bot:/, "");
       const action = String(message.action ?? "");
       const respond = (ok, error) =>
         send(socket, {
-          type: "bot:action:resultado",
+          type: "bot:acao:resultado",
           bot: target,
           sala: code,
           action: action,
@@ -2656,7 +2656,7 @@ export async function startVerticeServer({
         server,
         websocket,
         protocol,
-        // The panel, when open: `painel.porta` says where (useful in tests and in the
+        // The panel, when open: `painel.port` says where (useful in tests and in the
         // packaged app).
         painel: admin,
         port: activePort,
@@ -2664,7 +2664,7 @@ export async function startVerticeServer({
         close: () =>
           new Promise((done) => {
             clearInterval(heartbeat);
-            admin?.fechar();
+            admin?.close();
             for (const client of websocket.clients) client.terminate();
             websocket.close(() =>
               server.close(async () => {

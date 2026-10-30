@@ -10,7 +10,7 @@ Checklist por arquivo de código. `[ ]` = ainda tem código em português; `[x]`
 - Conteúdo gerado por usuário (nomes de salas, mensagens, nicks, cargos personalizados) não é traduzido.
 - Nenhum arquivo é marcado sem rodar o teste/check correspondente.
 
-**Progresso:** 214/451 arquivos.
+**Progresso:** 451/451 arquivos.
 
 ## Ordem de execução
 
@@ -18,12 +18,12 @@ Checklist por arquivo de código. `[ ]` = ainda tem código em português; `[x]`
 2. `server/accounts`, `server/rooms`, `server/bots`, `server/admin`, `server/effects`, `server/config`, `server/app`, `server/infrastructure`
 3. `server` (raiz), `client`, `desktop`, `scripts`, `shared`
 
-## server/chat (12/14)
+## server/chat (14/14)
 
 - [x] `server/chat/chat.test.js`
 - [x] `server/chat/database.js`
-- [ ] `server/chat/http.js`
-- [ ] `server/chat/index.js`
+- [x] `server/chat/http.js`
+- [x] `server/chat/index.js`
 - [x] `server/chat/migration-english.js`
 - [x] `server/chat/migrations.js`
 - [x] `server/chat/preview.js`
@@ -68,28 +68,28 @@ Checklist por arquivo de código. `[ ]` = ainda tem código em português; `[x]`
 - [x] `server/rooms/persistence.js`
 - [x] `server/rooms/persistence.test.js`
 
-## server/bots (0/18)
+## server/bots (18/18)
 
-- [ ] `server/bots/api.js`
-- [ ] `server/bots/contract-api.test.js`
-- [ ] `server/bots/contract.js`
-- [ ] `server/bots/contract.test.js`
-- [ ] `server/bots/gateway.js`
-- [ ] `server/bots/index.js`
-- [ ] `server/bots/migration-english.js`
-- [ ] `server/bots/migrations.js`
-- [ ] `server/bots/repository.js`
-- [ ] `server/bots/service.js`
-- [ ] `server/bots/service.test.js`
-- [ ] `server/bots/specification/asyncapi.js`
-- [ ] `server/bots/specification/index.js`
-- [ ] `server/bots/specification/openapi.js`
-- [ ] `server/bots/specification/page.js`
-- [ ] `server/bots/specification/paths.js`
-- [ ] `server/bots/specification/schemas-async.js`
-- [ ] `server/bots/specification/schemas.js`
+- [x] `server/bots/api.js`
+- [x] `server/bots/contract-api.test.js`
+- [x] `server/bots/contract.js`
+- [x] `server/bots/contract.test.js`
+- [x] `server/bots/gateway.js`
+- [x] `server/bots/index.js`
+- [x] `server/bots/migration-english.js`
+- [x] `server/bots/migrations.js`
+- [x] `server/bots/repository.js`
+- [x] `server/bots/service.js`
+- [x] `server/bots/service.test.js`
+- [x] `server/bots/specification/asyncapi.js`
+- [x] `server/bots/specification/index.js`
+- [x] `server/bots/specification/openapi.js`
+- [x] `server/bots/specification/page.js`
+- [x] `server/bots/specification/paths.js`
+- [x] `server/bots/specification/schemas-async.js`
+- [x] `server/bots/specification/schemas.js`
 
-## server/admin (12/13)
+## server/admin (13/13)
 
 - [x] `server/admin/admin.js`
 - [x] `server/admin/admin.test.js`
@@ -101,7 +101,7 @@ Checklist por arquivo de código. `[ ]` = ainda tem código em português; `[x]`
 - [x] `server/admin/migration-english-levels.js`
 - [x] `server/admin/migration-english.js`
 - [x] `server/admin/migrations.js`
-- [ ] `server/admin/page.js`
+- [x] `server/admin/page.js`
 - [x] `server/admin/persistence.js`
 - [x] `server/admin/persistence.test.js`
 
@@ -132,163 +132,163 @@ Checklist por arquivo de código. `[ ]` = ainda tem código em português; `[x]`
 - [x] `server/infrastructure/websocket/connection-handler.js`
 - [x] `server/infrastructure/websocket/message-handler.js`
 
-## server (raiz) (2/16)
+## server (raiz) (16/16)
 
-- [ ] `server/accounts.integration.test.js`
-- [ ] `server/accounts.local.test.js`
-- [ ] `server/bots-buttons.integration.test.js`
-- [ ] `server/bots-group.integration.test.js`
-- [ ] `server/bots-presence.integration.test.js`
-- [ ] `server/bots-restricted.integration.test.js`
-- [ ] `server/bots-voice.integration.test.js`
-- [ ] `server/bots.integration.test.js`
-- [ ] `server/group-permissions.integration.test.js`
-- [ ] `server/groups.integration.test.js`
+- [x] `server/accounts.integration.test.js`
+- [x] `server/accounts.local.test.js`
+- [x] `server/bots-buttons.integration.test.js`
+- [x] `server/bots-group.integration.test.js`
+- [x] `server/bots-presence.integration.test.js`
+- [x] `server/bots-restricted.integration.test.js`
+- [x] `server/bots-voice.integration.test.js`
+- [x] `server/bots.integration.test.js`
+- [x] `server/group-permissions.integration.test.js`
+- [x] `server/groups.integration.test.js`
 - [x] `server/index.js`
-- [ ] `server/mentions.integration.test.js`
-- [ ] `server/people.integration.test.js`
-- [ ] `server/room-permissions.integration.test.js`
-- [ ] `server/rooms.test.js`
+- [x] `server/mentions.integration.test.js`
+- [x] `server/people.integration.test.js`
+- [x] `server/room-permissions.integration.test.js`
+- [x] `server/rooms.test.js`
 - [x] `server/server.js`
 
-## client (125/255)
+## client (255/255)
 
-- [ ] `client/index.html`
-- [ ] `client/public/config.js`
-- [ ] `client/public/fonts.css`
-- [ ] `client/public/mix-minus.js`
-- [ ] `client/public/process-loopback.js`
-- [ ] `client/src/app/App.tsx`
-- [ ] `client/src/app/useBodyClasses.ts`
-- [ ] `client/src/components/Button.css`
-- [ ] `client/src/components/Button.tsx`
-- [ ] `client/src/components/Icon.tsx`
-- [ ] `client/src/components/Icons/mic.tsx`
-- [ ] `client/src/components/Icons/phone.tsx`
-- [ ] `client/src/components/Modal.css`
+- [x] `client/index.html`
+- [x] `client/public/config.js`
+- [x] `client/public/fonts.css`
+- [x] `client/public/mix-minus.js`
+- [x] `client/public/process-loopback.js`
+- [x] `client/src/app/App.tsx`
+- [x] `client/src/app/useBodyClasses.ts`
+- [x] `client/src/components/Button.css`
+- [x] `client/src/components/Button.tsx`
+- [x] `client/src/components/Icon.tsx`
+- [x] `client/src/components/Icons/mic.tsx`
+- [x] `client/src/components/Icons/phone.tsx`
+- [x] `client/src/components/Modal.css`
 - [x] `client/src/components/Modal.test.tsx`
-- [ ] `client/src/components/Modal.tsx`
-- [ ] `client/src/components/Notice.css`
+- [x] `client/src/components/Modal.tsx`
+- [x] `client/src/components/Notice.css`
 - [x] `client/src/components/Notice.test.tsx`
-- [ ] `client/src/components/Notice.tsx`
-- [ ] `client/src/components/Panel.css`
-- [ ] `client/src/components/Panel.tsx`
-- [ ] `client/src/components/Slider.css`
-- [ ] `client/src/components/Slider.tsx`
-- [ ] `client/src/components/Switch.css`
-- [ ] `client/src/components/Switch.tsx`
-- [ ] `client/src/config/index.ts`
+- [x] `client/src/components/Notice.tsx`
+- [x] `client/src/components/Panel.css`
+- [x] `client/src/components/Panel.tsx`
+- [x] `client/src/components/Slider.css`
+- [x] `client/src/components/Slider.tsx`
+- [x] `client/src/components/Switch.css`
+- [x] `client/src/components/Switch.tsx`
+- [x] `client/src/config/index.ts`
 - [x] `client/src/features/audio/AudioPanel.test.tsx`
-- [ ] `client/src/features/audio/AudioPanel.tsx`
-- [ ] `client/src/features/audio/VolumePanel.tsx`
-- [ ] `client/src/features/audio/useDevices.ts`
-- [ ] `client/src/features/audio/useMicrophoneLevel.ts`
-- [ ] `client/src/features/auth/GoogleButton.css`
-- [ ] `client/src/features/auth/GoogleButton.tsx`
-- [ ] `client/src/features/auth/IncompatibilityNotice.tsx`
-- [ ] `client/src/features/auth/LoginModal.css`
+- [x] `client/src/features/audio/AudioPanel.tsx`
+- [x] `client/src/features/audio/VolumePanel.tsx`
+- [x] `client/src/features/audio/useDevices.ts`
+- [x] `client/src/features/audio/useMicrophoneLevel.ts`
+- [x] `client/src/features/auth/GoogleButton.css`
+- [x] `client/src/features/auth/GoogleButton.tsx`
+- [x] `client/src/features/auth/IncompatibilityNotice.tsx`
+- [x] `client/src/features/auth/LoginModal.css`
 - [x] `client/src/features/auth/LoginModal.server.test.tsx`
 - [x] `client/src/features/auth/LoginModal.test.tsx`
-- [ ] `client/src/features/auth/LoginModal.tsx`
-- [ ] `client/src/features/auth/ServerSettings.tsx`
+- [x] `client/src/features/auth/LoginModal.tsx`
+- [x] `client/src/features/auth/ServerSettings.tsx`
 - [x] `client/src/features/call/BotButtons.test.tsx`
-- [ ] `client/src/features/call/BotButtons.tsx`
+- [x] `client/src/features/call/BotButtons.tsx`
 - [x] `client/src/features/call/CallControls.test.tsx`
-- [ ] `client/src/features/call/CallControls.tsx`
-- [ ] `client/src/features/call/PingMeter.css`
+- [x] `client/src/features/call/CallControls.tsx`
+- [x] `client/src/features/call/PingMeter.css`
 - [x] `client/src/features/call/PingMeter.test.tsx`
-- [ ] `client/src/features/call/PingMeter.tsx`
-- [ ] `client/src/features/call/RemoteVideo.css`
+- [x] `client/src/features/call/PingMeter.tsx`
+- [x] `client/src/features/call/RemoteVideo.css`
 - [x] `client/src/features/call/RemoteVideo.test.tsx`
-- [ ] `client/src/features/call/RemoteVideo.tsx`
-- [ ] `client/src/features/call/RoomPreview.css`
+- [x] `client/src/features/call/RemoteVideo.tsx`
+- [x] `client/src/features/call/RoomPreview.css`
 - [x] `client/src/features/call/RoomPreview.test.tsx`
-- [ ] `client/src/features/call/RoomPreview.tsx`
+- [x] `client/src/features/call/RoomPreview.tsx`
 - [x] `client/src/features/call/Top.test.tsx`
-- [ ] `client/src/features/call/Top.tsx`
-- [ ] `client/src/features/call/VoiceStage.tsx`
-- [ ] `client/src/features/chat/ChatButton.css`
-- [ ] `client/src/features/chat/ChatButton.tsx`
-- [ ] `client/src/features/chat/ChatDrawer.css`
+- [x] `client/src/features/call/Top.tsx`
+- [x] `client/src/features/call/VoiceStage.tsx`
+- [x] `client/src/features/chat/ChatButton.css`
+- [x] `client/src/features/chat/ChatButton.tsx`
+- [x] `client/src/features/chat/ChatDrawer.css`
 - [x] `client/src/features/chat/ChatDrawer.test.tsx`
-- [ ] `client/src/features/chat/ChatDrawer.tsx`
-- [ ] `client/src/features/chat/ChatItem.css`
+- [x] `client/src/features/chat/ChatDrawer.tsx`
+- [x] `client/src/features/chat/ChatItem.css`
 - [x] `client/src/features/chat/ChatItem.test.tsx`
-- [ ] `client/src/features/chat/ChatItem.tsx`
-- [ ] `client/src/features/chat/ChatList.css`
-- [ ] `client/src/features/chat/ChatList.tsx`
+- [x] `client/src/features/chat/ChatItem.tsx`
+- [x] `client/src/features/chat/ChatList.css`
+- [x] `client/src/features/chat/ChatList.tsx`
 - [x] `client/src/features/chat/ChatWindow.test.tsx`
-- [ ] `client/src/features/chat/ChatWindow.tsx`
-- [ ] `client/src/features/chat/Composer.css`
+- [x] `client/src/features/chat/ChatWindow.tsx`
+- [x] `client/src/features/chat/Composer.css`
 - [x] `client/src/features/chat/Composer.test.tsx`
-- [ ] `client/src/features/chat/Composer.tsx`
-- [ ] `client/src/features/chat/ImageViewer.css`
-- [ ] `client/src/features/chat/ImageViewer.tsx`
-- [ ] `client/src/features/chat/MessageText.css`
-- [ ] `client/src/features/chat/MessageText.tsx`
-- [ ] `client/src/features/chat/PeopleDrawer.tsx`
-- [ ] `client/src/features/chat/PeopleList.css`
+- [x] `client/src/features/chat/Composer.tsx`
+- [x] `client/src/features/chat/ImageViewer.css`
+- [x] `client/src/features/chat/ImageViewer.tsx`
+- [x] `client/src/features/chat/MessageText.css`
+- [x] `client/src/features/chat/MessageText.tsx`
+- [x] `client/src/features/chat/PeopleDrawer.tsx`
+- [x] `client/src/features/chat/PeopleList.css`
 - [x] `client/src/features/chat/PeopleList.test.tsx`
-- [ ] `client/src/features/chat/PeopleList.tsx`
-- [ ] `client/src/features/chat/PreviewCard.css`
-- [ ] `client/src/features/chat/PreviewCard.tsx`
-- [ ] `client/src/features/chat/TextRoom.css`
+- [x] `client/src/features/chat/PeopleList.tsx`
+- [x] `client/src/features/chat/PreviewCard.css`
+- [x] `client/src/features/chat/PreviewCard.tsx`
+- [x] `client/src/features/chat/TextRoom.css`
 - [x] `client/src/features/chat/TextRoom.test.tsx`
-- [ ] `client/src/features/chat/TextRoom.tsx`
-- [ ] `client/src/features/chat/YouTubeEmbed.css`
-- [ ] `client/src/features/chat/YouTubeEmbed.tsx`
+- [x] `client/src/features/chat/TextRoom.tsx`
+- [x] `client/src/features/chat/YouTubeEmbed.css`
+- [x] `client/src/features/chat/YouTubeEmbed.tsx`
 - [x] `client/src/features/chat/commands.test.ts`
-- [ ] `client/src/features/chat/commands.ts`
+- [x] `client/src/features/chat/commands.ts`
 - [x] `client/src/features/chat/mentions.test.ts`
-- [ ] `client/src/features/chat/mentions.ts`
+- [x] `client/src/features/chat/mentions.ts`
 - [x] `client/src/features/chat/types.ts`
-- [ ] `client/src/features/chat/useButtonDrag.ts`
+- [x] `client/src/features/chat/useButtonDrag.ts`
 - [x] `client/src/features/chat/useChosenOutput.test.tsx`
-- [ ] `client/src/features/chat/useChosenOutput.ts`
-- [ ] `client/src/features/chat/useFileDrag.ts`
-- [ ] `client/src/features/downloads/AppNotice.css`
+- [x] `client/src/features/chat/useChosenOutput.ts`
+- [x] `client/src/features/chat/useFileDrag.ts`
+- [x] `client/src/features/downloads/AppNotice.css`
 - [x] `client/src/features/downloads/AppNotice.test.tsx`
-- [ ] `client/src/features/downloads/AppNotice.tsx`
-- [ ] `client/src/features/effects/ClipEditor.tsx`
-- [ ] `client/src/features/effects/EffectIcon.tsx`
-- [ ] `client/src/features/effects/EffectsPanel.css`
+- [x] `client/src/features/downloads/AppNotice.tsx`
+- [x] `client/src/features/effects/ClipEditor.tsx`
+- [x] `client/src/features/effects/EffectIcon.tsx`
+- [x] `client/src/features/effects/EffectsPanel.css`
 - [x] `client/src/features/effects/EffectsPanel.test.tsx`
-- [ ] `client/src/features/effects/EffectsPanel.tsx`
-- [ ] `client/src/features/language/LanguageSelector.css`
+- [x] `client/src/features/effects/EffectsPanel.tsx`
+- [x] `client/src/features/language/LanguageSelector.css`
 - [x] `client/src/features/language/LanguageSelector.test.tsx`
-- [ ] `client/src/features/language/LanguageSelector.tsx`
+- [x] `client/src/features/language/LanguageSelector.tsx`
 - [x] `client/src/features/notifications/NotificationSettings.test.tsx`
-- [ ] `client/src/features/notifications/NotificationSettings.tsx`
-- [ ] `client/src/features/roles/RoleBadge.css`
-- [ ] `client/src/features/roles/RoleBadge.tsx`
-- [ ] `client/src/features/roles/RoleManager.css`
+- [x] `client/src/features/notifications/NotificationSettings.tsx`
+- [x] `client/src/features/roles/RoleBadge.css`
+- [x] `client/src/features/roles/RoleBadge.tsx`
+- [x] `client/src/features/roles/RoleManager.css`
 - [x] `client/src/features/roles/RoleManager.test.tsx`
-- [ ] `client/src/features/roles/RoleManager.tsx`
-- [ ] `client/src/features/rooms/CreateRoomModal.css`
+- [x] `client/src/features/roles/RoleManager.tsx`
+- [x] `client/src/features/rooms/CreateRoomModal.css`
 - [x] `client/src/features/rooms/CreateRoomModal.test.tsx`
-- [ ] `client/src/features/rooms/CreateRoomModal.tsx`
+- [x] `client/src/features/rooms/CreateRoomModal.tsx`
 - [x] `client/src/features/rooms/RoomPasswordModal.test.tsx`
-- [ ] `client/src/features/rooms/RoomPasswordModal.tsx`
-- [ ] `client/src/features/rooms/RoomPermissionsModal.css`
+- [x] `client/src/features/rooms/RoomPasswordModal.tsx`
+- [x] `client/src/features/rooms/RoomPermissionsModal.css`
 - [x] `client/src/features/rooms/RoomPermissionsModal.test.tsx`
-- [ ] `client/src/features/rooms/RoomPermissionsModal.tsx`
-- [ ] `client/src/features/rooms/RoomRow.tsx`
-- [ ] `client/src/features/rooms/Sidebar.css`
+- [x] `client/src/features/rooms/RoomPermissionsModal.tsx`
+- [x] `client/src/features/rooms/RoomRow.tsx`
+- [x] `client/src/features/rooms/Sidebar.css`
 - [x] `client/src/features/rooms/Sidebar.test.tsx`
-- [ ] `client/src/features/rooms/Sidebar.tsx`
-- [ ] `client/src/features/screenShake/index.ts`
-- [ ] `client/src/features/screenshare/LocalPreview.css`
+- [x] `client/src/features/rooms/Sidebar.tsx`
+- [x] `client/src/features/screenShake/index.ts`
+- [x] `client/src/features/screenshare/LocalPreview.css`
 - [x] `client/src/features/screenshare/LocalPreview.test.tsx`
-- [ ] `client/src/features/screenshare/LocalPreview.tsx`
-- [ ] `client/src/features/screenshare/ScreenSelector.css`
+- [x] `client/src/features/screenshare/LocalPreview.tsx`
+- [x] `client/src/features/screenshare/ScreenSelector.css`
 - [x] `client/src/features/screenshare/ScreenSelector.test.tsx`
-- [ ] `client/src/features/screenshare/ScreenSelector.tsx`
-- [ ] `client/src/features/shortcuts/ShortcutSettings.css`
+- [x] `client/src/features/screenshare/ScreenSelector.tsx`
+- [x] `client/src/features/shortcuts/ShortcutSettings.css`
 - [x] `client/src/features/shortcuts/ShortcutSettings.test.tsx`
-- [ ] `client/src/features/shortcuts/ShortcutSettings.tsx`
-- [ ] `client/src/features/window/TitleBar.css`
+- [x] `client/src/features/shortcuts/ShortcutSettings.tsx`
+- [x] `client/src/features/window/TitleBar.css`
 - [x] `client/src/features/window/TitleBar.test.tsx`
-- [ ] `client/src/features/window/TitleBar.tsx`
+- [x] `client/src/features/window/TitleBar.tsx`
 - [x] `client/src/hooks/useFloatingPanel.test.tsx`
 - [x] `client/src/hooks/useFloatingPanel.ts`
 - [x] `client/src/hooks/useKeyboardShortcuts.test.tsx`
@@ -296,11 +296,11 @@ Checklist por arquivo de código. `[ ]` = ainda tem código em português; `[x]`
 - [x] `client/src/hooks/useSpeaking.ts`
 - [x] `client/src/hooks/useWindowFocus.ts`
 - [x] `client/src/i18n/i18n.test.ts`
-- [ ] `client/src/i18n/index.ts`
-- [ ] `client/src/i18n/languages.ts`
+- [x] `client/src/i18n/index.ts`
+- [x] `client/src/i18n/languages.ts`
 - [x] `client/src/i18n/locales.test.ts`
-- [ ] `client/src/i18n/types.d.ts`
-- [ ] `client/src/i18n/useLanguage.ts`
+- [x] `client/src/i18n/types.d.ts`
+- [x] `client/src/i18n/useLanguage.ts`
 - [x] `client/src/lib/accounts/session.ts`
 - [x] `client/src/lib/audio/echoEstimator.test.ts`
 - [x] `client/src/lib/audio/echoEstimator.ts`
@@ -308,7 +308,7 @@ Checklist por arquivo de código. `[ ]` = ainda tem código em português; `[x]`
 - [x] `client/src/lib/audio/graph.ts`
 - [x] `client/src/lib/audio/microphone.test.ts`
 - [x] `client/src/lib/audio/microphone.ts`
-- [ ] `client/src/lib/audio/microphoneRecording.ts`
+- [x] `client/src/lib/audio/microphoneRecording.ts`
 - [x] `client/src/lib/audio/mixMinus.test.ts`
 - [x] `client/src/lib/audio/notices.test.ts`
 - [x] `client/src/lib/audio/notices.ts`
@@ -316,7 +316,7 @@ Checklist por arquivo de código. `[ ]` = ainda tem código em português; `[x]`
 - [x] `client/src/lib/audio/speech.test.ts`
 - [x] `client/src/lib/audio/speech.ts`
 - [x] `client/src/lib/button-styles.test.ts`
-- [ ] `client/src/lib/button-styles.ts`
+- [x] `client/src/lib/button-styles.ts`
 - [x] `client/src/lib/chat/client.test.ts`
 - [x] `client/src/lib/chat/client.ts`
 - [x] `client/src/lib/chat/highlight.test.ts`
@@ -329,26 +329,26 @@ Checklist por arquivo de código. `[ ]` = ainda tem código em português; `[x]`
 - [x] `client/src/lib/chat/recorder.ts`
 - [x] `client/src/lib/desktop/bridge.ts`
 - [x] `client/src/lib/downloads/downloads.test.ts`
-- [ ] `client/src/lib/downloads/downloads.ts`
+- [x] `client/src/lib/downloads/downloads.ts`
 - [x] `client/src/lib/effects/audio.test.ts`
 - [x] `client/src/lib/effects/audio.ts`
 - [x] `client/src/lib/effects/client.ts`
 - [x] `client/src/lib/format.test.ts`
-- [ ] `client/src/lib/format.ts`
+- [x] `client/src/lib/format.ts`
 - [x] `client/src/lib/identity/client.test.ts`
 - [x] `client/src/lib/identity/client.ts`
 - [x] `client/src/lib/identity/rememberedName.test.ts`
 - [x] `client/src/lib/identity/rememberedName.ts`
 - [x] `client/src/lib/notifications/notify.test.ts`
-- [ ] `client/src/lib/notifications/notify.ts`
+- [x] `client/src/lib/notifications/notify.ts`
 - [x] `client/src/lib/notifications/rules.test.ts`
-- [ ] `client/src/lib/notifications/rules.ts`
+- [x] `client/src/lib/notifications/rules.ts`
 - [x] `client/src/lib/roles/client.test.ts`
 - [x] `client/src/lib/roles/client.ts`
-- [ ] `client/src/lib/roles/displayName.ts`
+- [x] `client/src/lib/roles/displayName.ts`
 - [x] `client/src/lib/rooms/client.ts`
 - [x] `client/src/lib/rooms/commands.test.ts`
-- [ ] `client/src/lib/rooms/commands.ts`
+- [x] `client/src/lib/rooms/commands.ts`
 - [x] `client/src/lib/rooms/groups.test.ts`
 - [x] `client/src/lib/rooms/groups.ts`
 - [x] `client/src/lib/rooms/layout.test.ts`
@@ -356,21 +356,21 @@ Checklist por arquivo de código. `[ ]` = ainda tem código em português; `[x]`
 - [x] `client/src/lib/rooms/people.test.ts`
 - [x] `client/src/lib/rooms/people.ts`
 - [x] `client/src/lib/runtime.test.ts`
-- [ ] `client/src/lib/runtime.ts`
+- [x] `client/src/lib/runtime.ts`
 - [x] `client/src/lib/runtime/attention.ts`
 - [x] `client/src/lib/runtime/audio.test.ts`
 - [x] `client/src/lib/runtime/audio.ts`
 - [x] `client/src/lib/runtime/index.ts`
 - [x] `client/src/lib/runtime/streaming.ts`
 - [x] `client/src/lib/serverMessages.test.ts`
-- [ ] `client/src/lib/serverMessages.ts`
+- [x] `client/src/lib/serverMessages.ts`
 - [x] `client/src/lib/shortcuts/shortcuts.test.ts`
-- [ ] `client/src/lib/shortcuts/shortcuts.ts`
-- [ ] `client/src/lib/signaling/client.ts`
+- [x] `client/src/lib/shortcuts/shortcuts.ts`
+- [x] `client/src/lib/signaling/client.ts`
 - [x] `client/src/lib/svg.test.ts`
-- [ ] `client/src/lib/svg.ts`
+- [x] `client/src/lib/svg.ts`
 - [x] `client/src/lib/text-with-buttons.test.ts`
-- [ ] `client/src/lib/text-with-buttons.ts`
+- [x] `client/src/lib/text-with-buttons.ts`
 - [x] `client/src/lib/webrtc/peers.test.ts`
 - [x] `client/src/lib/webrtc/peers.ts`
 - [x] `client/src/lib/webrtc/quality.test.ts`
@@ -379,13 +379,13 @@ Checklist por arquivo de código. `[ ]` = ainda tem código em português; `[x]`
 - [x] `client/src/lib/webrtc/sdp.ts`
 - [x] `client/src/lib/webrtc/stage.test.ts`
 - [x] `client/src/lib/webrtc/stage.ts`
-- [ ] `client/src/main.tsx`
+- [x] `client/src/main.tsx`
 - [x] `client/src/stores/audio.test.ts`
 - [x] `client/src/stores/audio.ts`
 - [x] `client/src/stores/call.test.ts`
 - [x] `client/src/stores/call.ts`
 - [x] `client/src/stores/chat.test.ts`
-- [ ] `client/src/stores/chat.ts`
+- [x] `client/src/stores/chat.ts`
 - [x] `client/src/stores/commands.ts`
 - [x] `client/src/stores/effects.ts`
 - [x] `client/src/stores/groups.ts`
@@ -397,17 +397,17 @@ Checklist por arquivo de código. `[ ]` = ainda tem código em português; `[x]`
 - [x] `client/src/stores/shortcuts.ts`
 - [x] `client/src/stores/streaming.test.ts`
 - [x] `client/src/stores/streaming.ts`
-- [ ] `client/src/styles/actions.css`
-- [ ] `client/src/styles/base.css`
-- [ ] `client/src/styles/scrollbars.css`
-- [ ] `client/src/testing/exposure.ts`
-- [ ] `client/src/testing/setup.ts`
+- [x] `client/src/styles/actions.css`
+- [x] `client/src/styles/base.css`
+- [x] `client/src/styles/scrollbars.css`
+- [x] `client/src/testing/exposure.ts`
+- [x] `client/src/testing/setup.ts`
 - [x] `client/src/types/chat.ts`
 - [x] `client/src/types/domain.ts`
 - [x] `client/src/types/roles.ts`
-- [ ] `client/src/types/signaling.ts`
-- [ ] `client/src/types/vite-env.d.ts`
-- [ ] `client/vite.config.ts`
+- [x] `client/src/types/signaling.ts`
+- [x] `client/src/types/vite-env.d.ts`
+- [x] `client/vite.config.ts`
 
 ## desktop (21/21)
 
@@ -433,79 +433,79 @@ Checklist por arquivo de código. `[ ]` = ainda tem código em português; `[x]`
 - [x] `desktop/tray.test.js`
 - [x] `desktop/windows-system-audio.js`
 
-## scripts (0/72)
+## scripts (72/72)
 
-- [ ] `scripts/build-process-loopback.mjs`
-- [ ] `scripts/build-server.mjs`
-- [ ] `scripts/build-windows.mjs`
-- [ ] `scripts/drive-audio.js`
-- [ ] `scripts/drive-chat.js`
-- [ ] `scripts/drive-controls.js`
-- [ ] `scripts/drive-deaf-stream.js`
-- [ ] `scripts/drive-disconnect.js`
-- [ ] `scripts/drive-echo.js`
-- [ ] `scripts/drive-hosted.js`
-- [ ] `scripts/drive-join-with-password.js`
-- [ ] `scripts/drive-listen-return.js`
-- [ ] `scripts/drive-listen-voice.js`
-- [ ] `scripts/drive-observe-speech.js`
-- [ ] `scripts/drive-observe.js`
-- [ ] `scripts/drive-return-delay.js`
-- [ ] `scripts/drive-room-with-password.js`
-- [ ] `scripts/drive-setup.js`
-- [ ] `scripts/drive-share-audio.js`
-- [ ] `scripts/drive-share.js`
-- [ ] `scripts/drive-sounds.js`
-- [ ] `scripts/drive-speech-bursts.js`
-- [ ] `scripts/drive-speech.js`
-- [ ] `scripts/drive-stop-sharing.js`
-- [ ] `scripts/drive-sweep.js`
-- [ ] `scripts/drive-switch-room.js`
-- [ ] `scripts/drive-ui.js`
-- [ ] `scripts/electron-args.mjs`
-- [ ] `scripts/export-bot-contract.mjs`
-- [ ] `scripts/generate-icons.mjs`
-- [ ] `scripts/launch.mjs`
-- [ ] `scripts/listener/main.cjs`
-- [ ] `scripts/listener/measure-chat-audio.js`
-- [ ] `scripts/listener/measure-chat.js`
-- [ ] `scripts/listener/measure-mobile.js`
-- [ ] `scripts/listener/measure-outside.js`
-- [ ] `scripts/listener/measure-peek-visual.js`
-- [ ] `scripts/listener/measure-peek.js`
-- [ ] `scripts/listener/measure-recorded-voice.js`
-- [ ] `scripts/listener/measure-rich-chat.js`
-- [ ] `scripts/listener/measure-room.js`
-- [ ] `scripts/listener/measure-stutter.js`
-- [ ] `scripts/listener/measure-turn.js`
-- [ ] `scripts/listener/measure-voice-dom.js`
-- [ ] `scripts/listener/measure-voice-in-graph.js`
-- [ ] `scripts/listener/measure-voice.js`
-- [ ] `scripts/listener/measure.js`
-- [ ] `scripts/migrate-effects-to-minio.mjs`
-- [ ] `scripts/shot.mjs`
-- [ ] `scripts/smoke.mjs`
-- [ ] `scripts/stutter-detector.js`
-- [ ] `scripts/test-audio.mjs`
-- [ ] `scripts/test-call.mjs`
-- [ ] `scripts/test-chat.mjs`
-- [ ] `scripts/test-controls.mjs`
-- [ ] `scripts/test-deaf-stream.mjs`
-- [ ] `scripts/test-echo.mjs`
-- [ ] `scripts/test-effects.mjs`
-- [ ] `scripts/test-groups.mjs`
-- [ ] `scripts/test-heartbeat.mjs`
-- [ ] `scripts/test-hosted.mjs`
-- [ ] `scripts/test-mobile.mjs`
-- [ ] `scripts/test-reconnect.mjs`
-- [ ] `scripts/test-return.mjs`
-- [ ] `scripts/test-rooms.mjs`
-- [ ] `scripts/test-setup.mjs`
-- [ ] `scripts/test-signaling.mjs`
-- [ ] `scripts/test-sounds.mjs`
-- [ ] `scripts/test-speech.mjs`
-- [ ] `scripts/test-sweep.mjs`
-- [ ] `scripts/test-turn.mjs`
-- [ ] `scripts/test-voice.mjs`
+- [x] `scripts/build-process-loopback.mjs`
+- [x] `scripts/build-server.mjs`
+- [x] `scripts/build-windows.mjs`
+- [x] `scripts/drive-audio.js`
+- [x] `scripts/drive-chat.js`
+- [x] `scripts/drive-controls.js`
+- [x] `scripts/drive-deaf-stream.js`
+- [x] `scripts/drive-disconnect.js`
+- [x] `scripts/drive-echo.js`
+- [x] `scripts/drive-hosted.js`
+- [x] `scripts/drive-join-with-password.js`
+- [x] `scripts/drive-listen-return.js`
+- [x] `scripts/drive-listen-voice.js`
+- [x] `scripts/drive-observe-speech.js`
+- [x] `scripts/drive-observe.js`
+- [x] `scripts/drive-return-delay.js`
+- [x] `scripts/drive-room-with-password.js`
+- [x] `scripts/drive-setup.js`
+- [x] `scripts/drive-share-audio.js`
+- [x] `scripts/drive-share.js`
+- [x] `scripts/drive-sounds.js`
+- [x] `scripts/drive-speech-bursts.js`
+- [x] `scripts/drive-speech.js`
+- [x] `scripts/drive-stop-sharing.js`
+- [x] `scripts/drive-sweep.js`
+- [x] `scripts/drive-switch-room.js`
+- [x] `scripts/drive-ui.js`
+- [x] `scripts/electron-args.mjs`
+- [x] `scripts/export-bot-contract.mjs`
+- [x] `scripts/generate-icons.mjs`
+- [x] `scripts/launch.mjs`
+- [x] `scripts/listener/main.cjs`
+- [x] `scripts/listener/measure-chat-audio.js`
+- [x] `scripts/listener/measure-chat.js`
+- [x] `scripts/listener/measure-mobile.js`
+- [x] `scripts/listener/measure-outside.js`
+- [x] `scripts/listener/measure-peek-visual.js`
+- [x] `scripts/listener/measure-peek.js`
+- [x] `scripts/listener/measure-recorded-voice.js`
+- [x] `scripts/listener/measure-rich-chat.js`
+- [x] `scripts/listener/measure-room.js`
+- [x] `scripts/listener/measure-stutter.js`
+- [x] `scripts/listener/measure-turn.js`
+- [x] `scripts/listener/measure-voice-dom.js`
+- [x] `scripts/listener/measure-voice-in-graph.js`
+- [x] `scripts/listener/measure-voice.js`
+- [x] `scripts/listener/measure.js`
+- [x] `scripts/migrate-effects-to-minio.mjs`
+- [x] `scripts/shot.mjs`
+- [x] `scripts/smoke.mjs`
+- [x] `scripts/stutter-detector.js`
+- [x] `scripts/test-audio.mjs`
+- [x] `scripts/test-call.mjs`
+- [x] `scripts/test-chat.mjs`
+- [x] `scripts/test-controls.mjs`
+- [x] `scripts/test-deaf-stream.mjs`
+- [x] `scripts/test-echo.mjs`
+- [x] `scripts/test-effects.mjs`
+- [x] `scripts/test-groups.mjs`
+- [x] `scripts/test-heartbeat.mjs`
+- [x] `scripts/test-hosted.mjs`
+- [x] `scripts/test-mobile.mjs`
+- [x] `scripts/test-reconnect.mjs`
+- [x] `scripts/test-return.mjs`
+- [x] `scripts/test-rooms.mjs`
+- [x] `scripts/test-setup.mjs`
+- [x] `scripts/test-signaling.mjs`
+- [x] `scripts/test-sounds.mjs`
+- [x] `scripts/test-speech.mjs`
+- [x] `scripts/test-sweep.mjs`
+- [x] `scripts/test-turn.mjs`
+- [x] `scripts/test-voice.mjs`
 
 ## shared (0/0)

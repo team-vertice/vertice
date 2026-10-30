@@ -31,6 +31,7 @@ export class AccountError extends Error {
   constructor(message, code = "validacao") {
     super(message);
     this.name = "AccountError";
+    this.code = code;
     this.codigo = code;
   }
 }

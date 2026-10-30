@@ -8,14 +8,14 @@ import { WebSocket } from "ws";
 
 const projectRoot = dirname(dirname(fileURLToPath(import.meta.url)));
 const porta = process.env.PORT || "8260";
-const intervalo = 800; // quick beats so the test doesn't take long
+const interval = 800; // quick beats so the test doesn't take long
 
-const servidor = spawn(
+const server = spawn(
   process.execPath,
   [join(projectRoot, "server", "server.js")],
   {
     cwd: projectRoot,
-    env: { ...process.env, PORT: porta, VERTICE_PING_MS: String(intervalo) },
+    env: { ...process.env, PORT: porta, VERTICE_PING_MS: String(interval) },
     detached: true,
     stdio: "ignore",
   },
@@ -30,15 +30,15 @@ const portaAberta = () =>
 const prazo = Date.now() + 15000;
 while (!(await portaAberta())) {
   if (Date.now() > prazo) {
-    console.error("Falhou: servidor não subiu.");
+    console.error("Failed: the server did not start.");
     process.exit(1);
   }
   await new Promise((r) => setTimeout(r, 200));
 }
 
-const espera = (ms) => new Promise((r) => setTimeout(r, ms));
+const waitTime = (ms) => new Promise((r) => setTimeout(r, ms));
 
-function cliente(responde) {
+function client(responde) {
   const socket = new WebSocket(`ws://localhost:${porta}`);
   const state = { pings: 0, fechado: false, aberto: false };
   socket.on("open", () => {
@@ -56,36 +56,36 @@ function cliente(responde) {
   return { socket, estado: state };
 }
 
-const vivo = cliente(true);
+const vivo = client(true);
 // "Old" client: ignores application ping, like previous versions. It only responds to the
 // protocol pong, which the browser does on its own — and therefore this needs to stay
 // connected.
-const antigo = cliente(false);
-await espera(300);
+const antigo = client(false);
+await waitTime(300);
 
 // Time equivalent to ~6 beats: the mute must be overturned, the live must not.
-await espera(intervalo * 6);
+await waitTime(interval * 6);
 
 const checagens = [
-  ["o servidor manda batimento", vivo.estado.pings >= 3],
+  ["the server sends a heartbeat", vivo.estado.pings >= 3],
   ["quem responde continua conectado", vivo.estado.fechado === false],
-  ["cliente antigo não é derrubado pelo batimento", antigo.estado.fechado === false],
-  ["o cliente antigo também recebe as batidas", antigo.estado.pings >= 3],
+  ["the old client is not dropped by the heartbeat", antigo.estado.fechado === false],
+  ["the old client also receives heartbeats", antigo.estado.pings >= 3],
 ];
 let falhas = 0;
-for (const [nome, ok] of checagens) {
-  console.log(`${ok ? "  ok  " : " FALHA"} ${nome}`);
+for (const [name, ok] of checagens) {
+  console.log(`${ok ? "  ok  " : " FAIL"} ${name}`);
   if (!ok) falhas += 1;
 }
 console.log(
-  `\nbatidas recebidas: ${vivo.estado.pings} | cliente antigo caiu: ${antigo.estado.fechado}`,
+  `\nheartbeats received: ${vivo.estado.pings} | old client dropped: ${antigo.estado.fechado}`,
 );
-console.log(`${checagens.length - falhas}/${checagens.length} verificações passaram.`);
+console.log(`${checagens.length - falhas}/${checagens.length} checks passed.`);
 vivo.socket.close();
 antigo.socket.close();
 try {
-  process.kill(-servidor.pid, "SIGKILL");
+  process.kill(-server.pid, "SIGKILL");
 } catch {
-  servidor.kill("SIGKILL");
+  server.kill("SIGKILL");
 }
 process.exit(falhas ? 1 : 0);

@@ -156,8 +156,8 @@ export const useCall = create<CallState>((set) => ({
     })),
   definirErroDeAutenticacao: (erroDeAutenticacao) =>
     set({ erroDeAutenticacao, entrandoSozinho: false }),
-  pedirSenhaDaSala: (codigo, tentativaErrada, texto = false) =>
-    set({ salaPedindoSenha: { codigo, tentativaErrada, texto } }),
+  pedirSenhaDaSala: (codigo, tentativaErrada, text = false) =>
+    set({ salaPedindoSenha: { codigo, tentativaErrada, texto: text } }),
   fecharPedidoDeSenha: () => set({ salaPedindoSenha: null }),
   definirIncompatibilidade: (incompatibilidade) => set({ incompatibilidade }),
   definirLatencia: (latencia) => set({ latencia }),

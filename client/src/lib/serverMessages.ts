@@ -10,9 +10,9 @@ const t = i18n.t as unknown as (
 ) => string;
 
 const EXATAS: Record<string, string> = {};
-for (const [chave, valor] of Object.entries(pt.server)) {
-  if (typeof valor === "string" && !valor.includes("{{"))
-    EXATAS[valor] = `server.${chave}`;
+for (const [key, value] of Object.entries(pt.server)) {
+  if (typeof value === "string" && !value.includes("{{"))
+    EXATAS[value] = `server.${key}`;
 }
 
 const MODELOS: {

@@ -40,7 +40,7 @@ export function ConfiguracaoDeAtalhos() {
   const { t } = useTranslation();
   const atalhos = useShortcuts((state) => state.atalhos);
   const recusados = useShortcuts((state) => state.recusados);
-  const { definir, definirCapturando } = useShortcuts.getState();
+  const { definir: set, definirCapturando } = useShortcuts.getState();
   const [gravando, setGravando] = useState<AcaoDeAtalho | null>(null);
   const [problema, setProblema] = useState<string | null>(null);
   const global = Boolean(getDesktopBridge()?.definirAtalhos);
@@ -72,7 +72,7 @@ export function ConfiguracaoDeAtalhos() {
       if (!shortcut) return; // only modifiers so far
       const motivo = problemaDoAtalho(shortcut);
       if (motivo) return setProblema(motivo);
-      definir(gravando, shortcut);
+      set(gravando, shortcut);
       setProblema(null);
       setGravando(null);
     };
@@ -82,7 +82,7 @@ export function ConfiguracaoDeAtalhos() {
       document.removeEventListener("keydown", aoTeclar, true);
       definirCapturando(false);
     };
-  }, [gravando, definir, definirCapturando]);
+  }, [gravando, set, definirCapturando]);
 
   return (
     <div className="hotkeys" data-testid="configuracao-de-atalhos">
@@ -119,7 +119,7 @@ export function ConfiguracaoDeAtalhos() {
               className="secondary-button"
               disabled={!atalhos[acao]}
               data-testid={`remover-atalho-${acao}`}
-              onClick={() => definir(acao, null)}
+              onClick={() => set(acao, null)}
             >
               {t("shortcuts.remove")}
             </button>
@@ -142,7 +142,7 @@ export function ConfiguracaoDeAtalhos() {
         type="button"
         className="link-button"
         onClick={() => {
-          for (const { acao } of ACOES) definir(acao, ATALHOS_PADRAO[acao]);
+          for (const { acao } of ACOES) set(acao, ATALHOS_PADRAO[acao]);
         }}
       >
         {t("shortcuts.restoreDefaults")}

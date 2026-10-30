@@ -31,7 +31,7 @@ app.stdout.on("data", (c) => (saida += c));
 app.stderr.on("data", (c) => (saida += c));
 
 const limite = setTimeout(() => {
-  console.error("Falhou: o app não respondeu.");
+  console.error("Failed: the app did not respond.");
   try {
     process.kill(-app.pid, "SIGKILL");
   } catch {
@@ -54,15 +54,15 @@ app.on("exit", () => {
     ["os arquivos presentes decodificam",
       (r?.decodificados || []).filter((d) => !d.includes("falhou")).length >= 5],
     ...events.map((e) => [`aviso de "${e}" sai pela saída do app`, avisos[e] > 0.05]),
-    ["ficar surdo toca a confirmação", (r?.confirmacaoDaSurdez ?? 0) > 0.01],
-    ["surdo, as vozes calam e o app não", r?.vozesComSurdez === 0 && (r?.masterComSurdez ?? 0) > 0],
-    ["nada toca com o aviso desligado", (r?.desligado ?? 1) < 0.01],
+    ["becoming deaf plays the confirmation", (r?.confirmacaoDaSurdez ?? 0) > 0.01],
+    ["when deaf, voices go silent but the app does not", r?.vozesComSurdez === 0 && (r?.masterComSurdez ?? 0) > 0],
+    ["nothing plays with alerts off", (r?.desligado ?? 1) < 0.01],
   ];
   let failures = 0;
-  for (const [nome, ok] of checagens) {
-    console.log(`${ok ? "  ok  " : " FALHA"} ${nome}`);
+  for (const [name, ok] of checagens) {
+    console.log(`${ok ? "  ok  " : " FAIL"} ${name}`);
     if (!ok) failures += 1;
   }
-  console.log(`\n${checagens.length - failures}/${checagens.length} verificações passaram.`);
+  console.log(`\n${checagens.length - failures}/${checagens.length} checks passed.`);
   process.exit(failures ? 1 : 0);
 });

@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { STORAGE } from "@/config";
 import { setLanguage as definirIdiomaDaConta } from "@/lib/identity/client";
 import { useCall } from "@/stores/call";
-import { IDIOMA_PADRAO, normalizeLanguage, type Idioma } from "./languages";
+import { IDIOMA_PADRAO, normalizeLanguage, type Language } from "./languages";
 
 /**
  * Effective language and switching. The choice is saved on the device and, when there is
@@ -14,7 +14,7 @@ export function useLanguage() {
   const language = normalizeLanguage(i18n.resolvedLanguage) ?? IDIOMA_PADRAO;
 
   const mudarIdioma = useCallback(
-    async (newItem: Idioma) => {
+    async (newItem: Language) => {
       await i18n.changeLanguage(newItem);
       localStorage.setItem(STORAGE.idioma, newItem);
       // Guest does not have an account: the choice remains only on this device.

@@ -20,7 +20,7 @@ export interface CancellerReport {
   reducao_dB: number;
 }
 
-interface Estado {
+interface State {
   no: AudioWorkletNode | null;
   /**
  * Where the master comes into protection: it is from it that it needs to be turned off,
@@ -37,7 +37,7 @@ interface Estado {
   ativo: boolean;
 }
 
-const estado: Estado = {
+const estado: State = {
   no: null,
   entradaDaReferencia: null,
   juntador: null,
@@ -135,8 +135,8 @@ export async function iniciarCancelamento(
     estado.juntador = juntador;
     estado.ativo = true;
     return destination.stream;
-  } catch (erro) {
-    console.warn("Mix-minus unavailable:", erro);
+  } catch (failure) {
+    console.warn("Mix-minus unavailable:", failure);
     return null;
   }
 }
@@ -164,8 +164,8 @@ export function startGate(fluxo: MediaStream): MediaStream {
     if (estado.relogio) clearInterval(estado.relogio);
     estado.relogio = window.setInterval(atualizarPortao, 90);
     return destination.stream;
-  } catch (erro) {
-    console.warn("No echo protection:", erro);
+  } catch (failure) {
+    console.warn("No echo protection:", failure);
     closeProtection();
     return fluxo;
   }

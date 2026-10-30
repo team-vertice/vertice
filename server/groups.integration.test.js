@@ -14,14 +14,14 @@ delete process.env.VERTICE_ADMIN_PORT;
 delete process.env.GOOGLE_CLIENT_ID;
 delete process.env.VERTICE_CONVIDADOS;
 delete process.env.VERTICE_DONO;
-const pasta = mkdtempSync(join(tmpdir(), "vertice-grupos-"));
-process.env.VERTICE_CHAT_DADOS = pasta;
+const folder = mkdtempSync(join(tmpdir(), "vertice-grupos-"));
+process.env.VERTICE_CHAT_DADOS = folder;
 process.env.VERTICE_AUTH = "servidor";
 process.env.VERTICE_JWT_SEGREDO = "segredo-de-teste-com-mais-de-32-caracteres";
 const { startVerticeServer } = await import("./server.js");
 
-const SENHA = "senha-boa-123";
-let servidor;
+const PASSWORD = "senha-boa-123";
+let server;
 const abertos = [];
 
 const LAYOUT = {
@@ -33,19 +33,19 @@ const LAYOUT = {
 };
 
 before(async () => {
-  servidor = await startVerticeServer({ port: 0, chat: { dataDir: pasta } });
+  server = await startVerticeServer({ port: 0, chat: { dataDir: folder } });
 });
 
 after(async () => {
   for (const ws of abertos) ws.terminate();
-  await servidor.close();
+  await server.close();
   delete process.env.VERTICE_AUTH;
   delete process.env.VERTICE_JWT_SEGREDO;
-  rmSync(pasta, { recursive: true, force: true });
+  rmSync(folder, { recursive: true, force: true });
 });
 
-async function cliente() {
-  const ws = new WebSocket(`ws://localhost:${servidor.port}`);
+async function client() {
+  const ws = new WebSocket(`ws://localhost:${server.port}`);
   const received = [];
   ws.on("message", (bruto) => received.push(JSON.parse(String(bruto))));
   abertos.push(ws);
@@ -66,14 +66,14 @@ async function cliente() {
 }
 
 async function registrar(name) {
-  const c = await cliente();
-  c.falar({ type: "register", username: name, password: SENHA });
+  const c = await client();
+  c.falar({ type: "register", username: name, password: PASSWORD });
   await c.esperar((m) => m.type === "authenticated");
   return c;
 }
 
-async function visitante(name) {
-  const c = await cliente();
+async function guest(name) {
+  const c = await client();
   c.falar({ type: "guest", name: name });
   await c.esperar((m) => m.type === "authenticated");
   return c;
@@ -120,7 +120,7 @@ describe("grupos da barra lateral", () => {
   });
 
   it("guest sees groups, but does not edit", async () => {
-    const visita = await visitante("visita-grupos");
+    const visita = await guest("visita-grupos");
     const aoEntrar = await visita.esperar((m) => m.type === "sala:grupos");
     assert.equal(aoEntrar.podeEditar, false);
     assert.deepEqual(aoEntrar.layout, LAYOUT);
@@ -138,7 +138,7 @@ describe("grupos da barra lateral", () => {
     let linha = null;
     while (Date.now() < fim && !linha) {
       const { DatabaseSync } = await import("node:sqlite");
-      const connection = new DatabaseSync(join(pasta, "salas.sqlite"));
+      const connection = new DatabaseSync(join(folder, "salas.sqlite"));
       linha = connection.prepare("select value from room_groups where key = 'layout'").get() ?? null;
       connection.close();
       if (!linha) await new Promise((r) => setTimeout(r, 50));

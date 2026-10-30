@@ -79,9 +79,9 @@ class MixMinus extends AudioWorkletProcessor {
 
   receberCaminho({ atraso, ganho, confianca }) {
     this.aguardando = false;
-    const bom =
+    const good =
       confianca >= CONFIANCA_MINIMA && ganho > 0.02 && ganho < 4 && atraso >= 0;
-    if (bom) {
+    if (good) {
       // Changing delay with high gain clicks: the process lowers the gain,
       // switches, and raises it again (see `process`).
       // Same delay as before is confirmation: the gain enters the average, because
@@ -212,11 +212,11 @@ class MixMinus extends AudioWorkletProcessor {
       if (comReferencia) {
         // How much of the echo went away: projection of the capture onto the reference versus the
         // projection of what came out. Without a reference in the second, the last one holds.
-        const entrou = this.somaCR * this.somaCR;
+        const joined = this.somaCR * this.somaCR;
         const sobrou = this.somaER * this.somaER;
         this.reducao =
-          entrou > 1e-18
-            ? Math.min(60, 10 * Math.log10(entrou / Math.max(sobrou, 1e-30)))
+          joined > 1e-18
+            ? Math.min(60, 10 * Math.log10(joined / Math.max(sobrou, 1e-30)))
             : 0;
         // Refine the gain with the whole second, at the already locked delay: the
         // main-thread estimate comes from a single sample.

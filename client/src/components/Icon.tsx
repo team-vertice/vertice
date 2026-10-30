@@ -54,17 +54,17 @@ interface Props {
   tamanho?: number;
 }
 
-export function Icone({ nome, tamanho = 20 }: Props) {
+export function Icone({ nome: name, tamanho: size = 20 }: Props) {
   return (
     <svg
-      width={tamanho}
-      height={tamanho}
+      width={size}
+      height={size}
       viewBox="0 0 24 24"
       fill="currentColor"
       aria-hidden="true"
       focusable="false"
     >
-      <path d={caminhos[nome]} />
+      <path d={caminhos[name]} />
     </svg>
   );
 }

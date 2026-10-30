@@ -33,22 +33,22 @@ child.stdout.on("data", collect);
 child.stderr.on("data", collect);
 
 const timer = setTimeout(() => {
-  console.error(`\nFalhou: o app não ficou pronto em ${timeoutMs}ms.`);
+  console.error(`\nFailed: the app was not ready in ${timeoutMs}ms.`);
   child.kill("SIGKILL");
   process.exitCode = 1;
 }, timeoutMs);
 
 child.on("exit", (code) => {
   clearTimeout(timer);
-  const started = /\[vertice\] servidor em /.test(output);
-  const loaded = output.includes("[vertice] janela pronta");
+  const started = /\[vertice\] server at /.test(output);
+  const loaded = output.includes("[vertice] window ready");
   if (code === 0 && started && loaded) {
-    console.log("\nOK: servidor interno subiu e a janela carregou.");
+    console.log("\nOK: internal server started and the window loaded.");
     process.exitCode = 0;
     return;
   }
   console.error(
-    `\nFalhou: saída ${code}, servidor ${started ? "ok" : "não subiu"}, janela ${loaded ? "ok" : "não carregou"}.`,
+    `\nFailed: exit ${code}, server ${started ? "ok" : "did not start"}, window ${loaded ? "ok" : "did not load"}.`,
   );
   process.exitCode = 1;
 });

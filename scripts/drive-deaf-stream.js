@@ -2,25 +2,25 @@
 // the stream sound started to stutter after about 30 s.
 (async () => {
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-  const esperar = async (c, n = 80) => { for (let i = 0; i < n; i++) { if (c()) return true; await wait(250); } return false; };
+  const waitFor = async (c, n = 80) => { for (let i = 0; i < n; i++) { if (c()) return true; await wait(250); } return false; };
   ui.definir("entrada-nome", "anfitriao");
   ui.clicar("botao-visitante");
-  await esperar(() => state.authenticated);
-  await esperar(() => ui.elemento("sala-PATIO"));
+  await waitFor(() => state.authenticated);
+  await waitFor(() => ui.elemento("sala-PATIO"));
   ui.clicar("sala-PATIO");
-  await esperar(() => state.room);
+  await waitFor(() => state.room);
 
   ui.clicar("botao-tela");
-  await esperar(() => document.querySelector(".share-source"), 120);
+  await waitFor(() => document.querySelector(".share-source"), 120);
   document.querySelector(".share-source")?.click();
   await wait(300);
   ui.marcar("com-audio", true);
   ui.clicar("confirmar-compartilhamento");
-  if (!(await esperar(() => state.screenSharing, 140))) return { erro: "não compartilhou" };
+  if (!(await waitFor(() => state.screenSharing, 140))) return { erro: "did not share" };
 
   // Peak of what goes out to others: separates "the tone was not captured" from
   // "deafness cut the stream".
-  const medir = async () => {
+  const measure = async () => {
     const analise = new AudioContext();
     const an = analise.createAnalyser();
     analise.createMediaStreamSource(state.systemAudioStream).connect(an);
@@ -35,9 +35,9 @@
     return Number(pico.toFixed(3));
   };
   await wait(1500);
-  const picoAntes = await medir();
+  const picoAntes = await measure();
   ui.clicar("botao-surdez");
-  await esperar(() => state.deafened);
+  await waitFor(() => state.deafened);
   await wait(1500);
 
   // Continuous measurement after going deaf, reported through the console (the page
@@ -80,7 +80,7 @@
 
   return {
     picoAntes,
-    picoSurdo: await medir(),
+    picoSurdo: await measure(),
     ganhoDoPortao: duck.gain?.gain.value ?? null,
     compartilhando: state.screenSharing,
     surdo: state.deafened,

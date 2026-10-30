@@ -21,14 +21,14 @@ const SEM_DESTAQUES: DestaquesDeMencao = { handles: [] };
  * Common text, with the mentions that exist painted in green.
  */
 function TextoComMencoes({
-  valor,
+  valor: value,
   destaques,
 }: {
   valor: string;
   destaques: DestaquesDeMencao;
 }): ReactNode {
-  const pedacos = realcarMencoes(valor, destaques.handles, destaques.meuHandle);
-  if (pedacos.length === 1 && !pedacos[0]!.mencao) return valor;
+  const pedacos = realcarMencoes(value, destaques.handles, destaques.meuHandle);
+  if (pedacos.length === 1 && !pedacos[0]!.mencao) return value;
   return pedacos.map((pedaco, i) =>
     pedaco.mencao ? (
       <span

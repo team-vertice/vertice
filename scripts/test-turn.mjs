@@ -17,8 +17,8 @@ const porta = process.env.PORT || "8511";
 
 if (!process.env.TURN_URL && !process.env.ICE_SERVERS_JSON) {
   console.log(
-    "Pulado: defina TURN_URL/TURN_USER/TURN_PASSWORD (ou ICE_SERVERS_JSON)\n" +
-      "para provar o TURN. Ex.: VERTICE_HOST=... TURN_PASSWORD=... docker compose up -d",
+    "Skipped: set TURN_URL/TURN_USER/TURN_PASSWORD (or ICE_SERVERS_JSON)\n" +
+      "to prove TURN. E.g.: VERTICE_HOST=... TURN_PASSWORD=... docker compose up -d",
   );
   process.exit(0);
 }
@@ -26,7 +26,7 @@ if (!process.env.TURN_URL && !process.env.ICE_SERVERS_JSON) {
 const env = { ...process.env };
 delete env.ELECTRON_RUN_AS_NODE;
 
-const servidor = spawn(process.execPath, [join(projectRoot, "server", "server.js")], {
+const server = spawn(process.execPath, [join(projectRoot, "server", "server.js")], {
   cwd: projectRoot,
   env: { ...env, PORT: porta },
   detached: true,
@@ -34,7 +34,7 @@ const servidor = spawn(process.execPath, [join(projectRoot, "server", "server.js
 });
 await new Promise((r) => setTimeout(r, 1500));
 
-const janela = spawn(require("electron"), electronArgs([join(projectRoot, "scripts", "listener")]), {
+const window = spawn(require("electron"), electronArgs([join(projectRoot, "scripts", "listener")]), {
   env: {
     ...env,
     VERTICE_URL: `http://localhost:${porta}`,
@@ -43,14 +43,14 @@ const janela = spawn(require("electron"), electronArgs([join(projectRoot, "scrip
   stdio: ["ignore", "pipe", "pipe"],
 });
 let saida = "";
-janela.stdout.on("data", (c) => (saida += c));
-janela.stderr.on("data", (c) => (saida += c));
-await new Promise((r) => janela.on("exit", r));
+window.stdout.on("data", (c) => (saida += c));
+window.stderr.on("data", (c) => (saida += c));
+await new Promise((r) => window.on("exit", r));
 
 try {
-  process.kill(-servidor.pid, "SIGKILL");
+  process.kill(-server.pid, "SIGKILL");
 } catch {
-  servidor.kill("SIGKILL");
+  server.kill("SIGKILL");
 }
 
 const linha = saida.split("\n").find((l) => l.includes("LISTENER "));
@@ -58,21 +58,21 @@ const r = linha ? JSON.parse(linha.split("LISTENER ")[1]) : null;
 console.log("\n" + JSON.stringify(r, null, 2));
 
 if (!r || r.erro) {
-  console.error(`\nFalhou: ${r?.erro ?? "a medição não aconteceu"}`);
+  console.error(`\nFailed: ${r?.erro ?? "the measurement did not happen"}`);
   console.error(saida.slice(-1500));
   process.exit(1);
 }
 
 const checagens = [
-  ["o servidor entrega TURN ao cliente", r.temTurnNaConfiguracao === true],
-  ["o WebRTC consegue alocar retransmissão", r.relays > 0],
-  ["e nenhum erro de ICE ficou pendurado", r.erros.length === 0],
+  ["the server delivers TURN to the client", r.temTurnNaConfiguracao === true],
+  ["WebRTC can allocate a relay", r.relays > 0],
+  ["and no ICE error was left hanging", r.erros.length === 0],
 ];
 
 let falhas = 0;
-for (const [nome, ok] of checagens) {
-  console.log(`${ok ? "  ok  " : " FALHA"} ${nome}`);
+for (const [name, ok] of checagens) {
+  console.log(`${ok ? "  ok  " : " FAIL"} ${name}`);
   if (!ok) falhas += 1;
 }
-console.log(`\n${checagens.length - falhas}/${checagens.length} verificações passaram.`);
+console.log(`\n${checagens.length - falhas}/${checagens.length} checks passed.`);
 process.exit(falhas ? 1 : 0);

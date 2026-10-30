@@ -9,15 +9,15 @@ import { after, before, describe, it } from "node:test";
 import { WebSocket } from "ws";
 
 delete process.env.DATABASE_URL;
-const pasta = mkdtempSync(join(tmpdir(), "vertice-bots-presenca-"));
-process.env.VERTICE_CHAT_DADOS = pasta;
+const folder = mkdtempSync(join(tmpdir(), "vertice-bots-presenca-"));
+process.env.VERTICE_CHAT_DADOS = folder;
 process.env.VERTICE_AUTH = "servidor";
 process.env.VERTICE_JWT_SEGREDO = "segredo-de-teste-com-mais-de-32-caracteres";
 process.env.VERTICE_ADMIN_PORT = "0";
 process.env.VERTICE_ADMIN_SENHA = "senha-do-painel-123";
 const { startVerticeServer } = await import("./server.js");
 
-let servidor;
+let server;
 let humano;
 let gateway;
 let idDoBot;
@@ -34,10 +34,10 @@ const esperar = async (caixa, teste, ms = 5000, oque = "evento") => {
   throw new Error(`não chegou: ${oque}`);
 };
 
-const enviar = (message) => humano.send(JSON.stringify(message));
+const send = (message) => humano.send(JSON.stringify(message));
 
-const doPainel = (caminho, opcoes = {}) =>
-  fetch(`http://127.0.0.1:${servidor.painel.porta}${caminho}`, {
+const doPainel = (path, opcoes = {}) =>
+  fetch(`http://127.0.0.1:${server.painel.port}${path}`, {
     ...opcoes,
     headers: {
       Authorization: `Basic ${Buffer.from("admin:senha-do-painel-123").toString("base64")}`,
@@ -46,17 +46,17 @@ const doPainel = (caminho, opcoes = {}) =>
   });
 
 before(async () => {
-  servidor = await startVerticeServer({ port: 0, chat: { dataDir: pasta } });
+  server = await startVerticeServer({ port: 0, chat: { dataDir: folder } });
 
-  humano = new WebSocket(`ws://127.0.0.1:${servidor.port}`);
+  humano = new WebSocket(`ws://127.0.0.1:${server.port}`);
   humano.on("message", (bruto) => doHumano.push(JSON.parse(String(bruto))));
   await new Promise((r) => humano.once("open", r));
-  enviar({ type: "cliente", protocolo: 1, versao: "teste" });
+  send({ type: "cliente", protocolo: 1, versao: "teste" });
   await esperar(doHumano, (m) => m.type === "session");
-  enviar({ type: "register", username: "maicon", password: "senha-boa-123" });
+  send({ type: "register", username: "maicon", password: "senha-boa-123" });
   await esperar(doHumano, (m) => m.type === "authenticated");
 
-  enviar({ type: "create-room", code: "CINEMA", name: "Cinema", kind: "voz" });
+  send({ type: "create-room", code: "CINEMA", name: "Cinema", kind: "voz" });
   await esperar(doHumano, (m) => m.type === "room-created" && m.code === "CINEMA");
 
   const criado = await (
@@ -75,49 +75,49 @@ before(async () => {
 
   const session = (
     await (
-      await fetch(`http://127.0.0.1:${servidor.port}/api/bots/session`, {
+      await fetch(`http://127.0.0.1:${server.port}/api/bots/session`, {
         method: "POST",
         headers: { Authorization: `Bot ${criado.token}` },
       })
     ).json()
   ).sessao;
-  gateway = new WebSocket(`ws://127.0.0.1:${servidor.port}/bots/gateway`);
+  gateway = new WebSocket(`ws://127.0.0.1:${server.port}/bots/gateway`);
   gateway.on("message", (bruto) => doBot.push(JSON.parse(String(bruto))));
   await new Promise((r) => gateway.once("open", r));
   gateway.send(JSON.stringify({ op: 2, d: { sessao: session, intents: ["MESSAGES"] } }));
   await esperar(doBot, (m) => m.t === "ready");
 
   // The owner enters the room to receive the announcement from inside.
-  enviar({ type: "join-room", code: "CINEMA" });
+  send({ type: "join-room", code: "CINEMA" });
   await esperar(doHumano, (m) => m.type === "room-joined" && m.room?.code === "CINEMA");
 });
 
 after(async () => {
   gateway?.terminate();
   humano?.terminate();
-  await servidor.close();
-  rmSync(pasta, { recursive: true, force: true });
+  await server.close();
+  rmSync(folder, { recursive: true, force: true });
 });
 
 describe("voz.presenca (transmissão de vídeo)", () => {
   it("ao entrar na voz, a presença diz que não está transmitindo", async () => {
     gateway.send(JSON.stringify({ op: 4, d: { tipo: "voz.entrar", code: "CINEMA" } }));
     await esperar(doBot, (m) => m.t === "voice.joined");
-    const entrou = await esperar(
+    const joined = await esperar(
       doHumano,
       (m) => m.type === "peer-joined" && m.peer?.id === `bot:${idDoBot}`,
     );
-    assert.equal(entrou.peer.screenSharing, false);
-    assert.equal(entrou.peer.bot, true);
+    assert.equal(joined.peer.screenSharing, false);
+    assert.equal(joined.peer.bot, true);
   });
 
   it("transmitindo: a sala recebe peer-updated com screenSharing", async () => {
-    const antes = doHumano.length;
+    const before = doHumano.length;
     gateway.send(JSON.stringify({ op: 4, d: { tipo: "voz.presenca", transmitindo: true } }));
     const updated = await esperar(
       doHumano,
       (m) =>
-        doHumano.indexOf(m) >= antes &&
+        doHumano.indexOf(m) >= before &&
         m.type === "peer-updated" &&
         m.peer?.id === `bot:${idDoBot}`,
       5000,
@@ -129,11 +129,11 @@ describe("voz.presenca (transmissão de vídeo)", () => {
 
   it("a barra lateral (rooms) mostra a transmissão", async () => {
     // The ad is what triggers `announceRooms`; repeating `true` is idempotent.
-    const antes = doHumano.length;
+    const before = doHumano.length;
     gateway.send(JSON.stringify({ op: 4, d: { tipo: "voz.presenca", transmitindo: true } }));
     const list = await esperar(
       doHumano,
-      (m) => doHumano.indexOf(m) >= antes && m.type === "rooms",
+      (m) => doHumano.indexOf(m) >= before && m.type === "rooms",
       5000,
       "rooms",
     );
@@ -144,12 +144,12 @@ describe("voz.presenca (transmissão de vídeo)", () => {
   });
 
   it("parou de transmitir: volta a falso", async () => {
-    const antes = doHumano.length;
+    const before = doHumano.length;
     gateway.send(JSON.stringify({ op: 4, d: { tipo: "voz.presenca", transmitindo: false } }));
     const updated = await esperar(
       doHumano,
       (m) =>
-        doHumano.indexOf(m) >= antes &&
+        doHumano.indexOf(m) >= before &&
         m.type === "peer-updated" &&
         m.peer?.id === `bot:${idDoBot}`,
     );
@@ -165,18 +165,18 @@ describe("voz.presenca (transmissão de vídeo)", () => {
   });
 
   it("ao voltar para a voz, a presença recomeça em falso", async () => {
-    const antes = doHumano.length;
+    const before = doHumano.length;
     gateway.send(JSON.stringify({ op: 4, d: { tipo: "voz.entrar", code: "CINEMA" } }));
     await esperar(doBot, (m) => m.t === "voice.joined" && m.d.code === "CINEMA");
-    const entrou = await esperar(
+    const joined = await esperar(
       doHumano,
       (m) =>
-        doHumano.indexOf(m) >= antes &&
+        doHumano.indexOf(m) >= before &&
         m.type === "peer-joined" &&
         m.peer?.id === `bot:${idDoBot}`,
       5000,
       "peer-joined da volta",
     );
-    assert.equal(entrou.peer.screenSharing, false, "entrar na voz reseta a presença");
+    assert.equal(joined.peer.screenSharing, false, "entrar na voz reseta a presença");
   });
 });

@@ -8,7 +8,7 @@ interface Props {
   className?: string;
 }
 
-export function Painel({ titulo, descricao, children, className = "" }: Props) {
+export function Panel({ titulo, descricao, children, className = "" }: Props) {
   return (
     <section className={`painel ${className}`.trim()}>
       {titulo && <h3 className="painel__titulo">{titulo}</h3>}

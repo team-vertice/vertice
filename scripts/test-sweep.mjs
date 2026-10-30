@@ -50,7 +50,7 @@ try {
 }
 
 if (!linha) {
-  console.error("Falhou: a varredura não terminou.");
+  console.error("Failed: the sweep did not finish.");
   console.error(saida.slice(-2000));
   process.exit(1);
 }
@@ -63,11 +63,11 @@ const morreu = r.telas.filter((screen) => !screen.appVivo);
 console.log(`\n${r.telas.length} telas percorridas.`);
 for (const screen of r.telas)
   console.log(
-    `${screen.pulado ? " pulei" : screen.abriu && screen.appVivo ? "  ok  " : " FALHA"} ${screen.tela}`,
+    `${screen.pulado ? " pulei" : screen.abriu && screen.appVivo ? "  ok  " : " FAIL"} ${screen.tela}`,
   );
 if (puladas.length)
   console.log(
-    `\nPulado: ${puladas.map((screen) => screen.tela).join(", ")} — esta máquina não tem microfone.`,
+    `\nSkipped: ${puladas.map((screen) => screen.tela).join(", ")} — this machine has no microphone.`,
   );
 if (r.erros.length) {
   console.log("\nErros registrados:");
@@ -75,15 +75,15 @@ if (r.erros.length) {
 }
 
 const checagens = [
-  ["todas as telas abriram", naoAbriram.length === 0],
-  ["o aplicativo ficou de pé o tempo todo", morreu.length === 0 && r.appVivo],
-  ["nenhum erro de JavaScript apareceu", r.erros.length === 0],
+  ["all screens opened", naoAbriram.length === 0],
+  ["the app stayed up the whole time", morreu.length === 0 && r.appVivo],
+  ["no JavaScript error appeared", r.erros.length === 0],
 ];
 
 let falhas = 0;
-for (const [nome, ok] of checagens) {
-  console.log(`${ok ? "  ok  " : " FALHA"} ${nome}`);
+for (const [name, ok] of checagens) {
+  console.log(`${ok ? "  ok  " : " FAIL"} ${name}`);
   if (!ok) falhas += 1;
 }
-console.log(`\n${checagens.length - falhas}/${checagens.length} verificações passaram.`);
+console.log(`\n${checagens.length - falhas}/${checagens.length} checks passed.`);
 process.exit(falhas ? 1 : 0);

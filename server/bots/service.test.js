@@ -34,7 +34,7 @@ const createMusic = (bots, extras = {}) =>
   bots.service.create({
     nome: "Música",
     exibicao: "Música",
-    canaisTexto: [{ code: "MURAL", prefix: "!" }],
+    canaisTexto: [{ code: "MURAL", prefixo: "!" }],
     canaisVoz: ["MUSICA"],
     intents: ["MESSAGES", "ROOMS"],
     ...extras,
@@ -91,7 +91,7 @@ describe("creation and configuration", () => {
     const { bot } = await createMusic(bots);
     const outro = await bots.service.create({ nome: "Rádio" });
     const updated = await bots.service.update(bot.id, {
-      canaisTexto: [{ code: "MURAL", escutar: false, prefix: null }],
+      canaisTexto: [{ code: "MURAL", escutar: false, prefixo: null }],
       intents: ["MESSAGES"],
       prefix: "#",
     });
@@ -209,10 +209,10 @@ describe("discovery", () => {
     assert.equal(descoberta.contrato, "2026-10");
     assert.equal(descoberta.bot.id, bot.id);
     assert.equal(descoberta.gateway.url, "wss://vertice.exemplo/bots/gateway");
-    assert.deepEqual(descoberta.channels.texto, [
-      { code: "MURAL", nome: "Mural", escutar: true, falar: true, prefix: "!" },
+    assert.deepEqual(descoberta.canais.texto, [
+      { code: "MURAL", nome: "Mural", escutar: true, falar: true, prefixo: "!" },
     ]);
-    assert.deepEqual(descoberta.channels.voz, [{ code: "MUSICA", nome: "Música" }]);
+    assert.deepEqual(descoberta.canais.voz, [{ code: "MUSICA", nome: "Música" }]);
     assert.deepEqual(descoberta.intents, ["MESSAGES", "ROOMS"]);
     assert.equal(descoberta.iceServers[0].urls[0], "stun:x");
     assert.equal(descoberta.limites.sessaoSegundos, 900);
@@ -223,7 +223,7 @@ describe("discovery", () => {
   it("wildcard: discovery lists today's channels and keeps `*`", async () => {
     const bots = await setup();
     const { token } = await createMusic(bots, {
-      canaisTexto: [{ code: "*", prefix: "!" }],
+      canaisTexto: [{ code: "*", prefixo: "!" }],
       canaisVoz: ["*"],
     });
     const descoberta = bots.service.discover(await bots.service.botByToken(token), {
@@ -234,13 +234,13 @@ describe("discovery", () => {
       ],
     });
     assert.deepEqual(
-      descoberta.channels.texto.map((channel) => channel.code),
+      descoberta.canais.texto.map((channel) => channel.code),
       ["MURAL", "*"],
       "as salas de hoje entram na frente e o curinga fica no fim",
     );
-    assert.equal(descoberta.channels.texto[0].prefix, "!");
+    assert.equal(descoberta.canais.texto[0].prefixo, "!");
     assert.deepEqual(
-      descoberta.channels.voz.map((channel) => channel.code),
+      descoberta.canais.voz.map((channel) => channel.code),
       ["MUSICA", "*"],
     );
     await bots.close();
@@ -252,7 +252,7 @@ describe("discovery", () => {
     const descoberta = bots.service.discover(await bots.service.botByToken(token), {
       origem: "ws://localhost:8080",
     });
-    assert.deepEqual(descoberta.channels.voz, [{ code: "NOVA", nome: "NOVA" }]);
+    assert.deepEqual(descoberta.canais.voz, [{ code: "NOVA", nome: "NOVA" }]);
     assert.deepEqual(descoberta.iceServers, []);
     await bots.close();
   });

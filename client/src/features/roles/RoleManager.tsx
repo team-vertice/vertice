@@ -27,7 +27,7 @@ import {
   removeRoleFrom,
 } from "@/lib/roles/client";
 
-const DONO = { cor: "#f0c674" };
+const OWNER = { cor: "#f0c674" };
 
 interface EditorProps {
   cargo: Cargo | null;
@@ -53,7 +53,7 @@ function EditorDeCargo({
   aoApagar,
 }: EditorProps) {
   const { t } = useTranslation();
-  const [nome, setNome] = useState(cargo?.nome ?? "");
+  const [name, setNome] = useState(cargo?.nome ?? "");
   const [cor, setCor] = useState(cargo?.cor ?? CORES_DE_CARGO[0]);
   const [permissoes, setPermissoes] = useState<Permissao[]>(
     cargo?.permissoes ?? [],
@@ -66,7 +66,7 @@ function EditorDeCargo({
     temPermissaoCargos &&
     (perfil.dono || (cargo ? Number(cargo.posicao) < meuCargoMaximo : true));
   const podeApagar = Boolean(cargo && !cargo.sistema && podeGerir);
-  const semNome = nome.trim().length === 0;
+  const semNome = name.trim().length === 0;
 
   const alternarPermissao = (key: Permissao, ativo: boolean) =>
     setPermissoes((atuais) =>
@@ -96,7 +96,7 @@ function EditorDeCargo({
       <input
         id="cargoNome"
         maxLength={32}
-        value={nome}
+        value={name}
         disabled={!podeGerir}
         data-testid="cargo-nome"
         onChange={(event) => setNome(event.target.value)}
@@ -160,7 +160,7 @@ function EditorDeCargo({
           className="primary-button"
           disabled={!podeGerir || semNome || salvando}
           data-testid="cargo-salvar"
-          onClick={() => aoSalvar({ nome: nome.trim(), cor, permissoes })}
+          onClick={() => aoSalvar({ nome: name.trim(), cor, permissoes })}
         >
           {salvando
             ? t("roles.saving")
@@ -222,7 +222,7 @@ function ListaDeCargos({
   membros,
   selecionadoId,
   meuCargoMaximo,
-  dono,
+  dono: owner,
   podeCriar,
   aoSelecionar,
   aoNovo,
@@ -231,7 +231,7 @@ function ListaDeCargos({
   const { t } = useTranslation();
   const contagem = (id: string) =>
     membros.filter((member) => member.cargos.some((c) => c.id === id)).length;
-  const gerivel = (role: Cargo) => dono || Number(role.posicao) < meuCargoMaximo;
+  const gerivel = (role: Cargo) => owner || Number(role.posicao) < meuCargoMaximo;
   const geriveis = cargos.filter(gerivel);
 
   return (
@@ -252,7 +252,7 @@ function ListaDeCargos({
 
       <ul className="cargos__itens" role="list">
         <li className="cargo cargo--dono">
-          <span className="cargo__cor" style={{ backgroundColor: DONO.cor }} />
+          <span className="cargo__cor" style={{ backgroundColor: OWNER.cor }} />
           <span className="cargo__nome">
             <b>{t("roles.owner")}</b>
             <small>{t("roles.aboveAll")}</small>
@@ -420,14 +420,14 @@ function MembrosDoServidor({
                 {expandido && gerivel && (
                   <ul className="membro__cargos" role="list">
                     {cargos.map((role) => {
-                      const tem = member.cargos.some((c) => c.id === role.id);
+                      const has = member.cargos.some((c) => c.id === role.id);
                       const gerivelCargo = podeGerirCargo(role);
                       return (
                         <li key={role.id}>
                           <label className="membro__cargo">
                             <input
                               type="checkbox"
-                              checked={tem}
+                              checked={has}
                               disabled={!podeAtribuir || !gerivelCargo || salvando}
                               data-testid={`membro-${member.contaId}-${role.id}`}
                               onChange={(event) =>
@@ -482,7 +482,7 @@ export function GerenciadorDeCargos({ aberto, aoFechar }: Props) {
     selecionadoId,
     carregando,
     salvando,
-    erro,
+    erro: failure,
   } = useRoles();
   const [aba, setAba] = useState<"cargos" | "membros">("cargos");
   const [criando, setCriando] = useState(false);
@@ -577,9 +577,9 @@ export function GerenciadorDeCargos({ aberto, aoFechar }: Props) {
           </button>
         </div>
 
-        {erro && (
+        {failure && (
           <p className="cargos__erro" role="alert" data-testid="cargos-erro">
-            {erro}
+            {failure}
           </p>
         )}
 

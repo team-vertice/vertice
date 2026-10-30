@@ -117,7 +117,7 @@ export function createGateway({
   }
 
   const error = (state, message, code = "action") =>
-    send(state, 0, "error", { code, mensagem: message });
+    send(state, 0, "error", { codigo: code, mensagem: message });
 
   function close(state, code, reason) {
     try {
@@ -397,12 +397,12 @@ export function createGateway({
   async function joinVoice(state, data) {
     if (!voice) return error(state, "A voz não está ligada neste servidor.", "voz");
     const code = cleanCode(data?.code);
-    if (!code) return error(state, "Diga o channel de voz (`code`).", "channel");
+    if (!code) return error(state, "Diga o canal de voz (`code`).", "canal");
     if (!canJoinVoice(state.bot, code))
-      return error(state, `O bot não pode entrar em ${code}.`, "channel");
-    if (state.voz) await voice.sair(state.socket);
+      return error(state, `O bot não pode entrar em ${code}.`, "canal");
+    if (state.voz) await voice.leave(state.socket);
     state.voz = null;
-    const result = await voice.entrar(state.socket, code);
+    const result = await voice.join(state.socket, code);
     if (result?.erro) return error(state, result.erro, "voz");
     state.voz = code;
     send(state, 0, "voice.joined", {
@@ -423,7 +423,7 @@ export function createGateway({
     if (!state.voz) return;
     const code = state.voz;
     state.voz = null;
-    await voice?.sair(state.socket);
+    await voice?.leave(state.socket);
     send(state, 0, "voice.left", { code, motivo: reason });
   }
 
@@ -435,7 +435,7 @@ export function createGateway({
     if (!voice) return error(state, "A voz não está ligada neste servidor.", "voz");
     if (!state.voz)
       return error(state, "O bot não está numa sala de voz.", "voz");
-    voice.presenca?.(state.socket, { screenSharing: Boolean(data?.transmitindo) });
+    voice.presence?.(state.socket, { screenSharing: Boolean(data?.transmitindo) });
   }
 
   /**
@@ -473,7 +473,7 @@ export function createGateway({
     const to = String(data?.para ?? "");
     if (!to || !data?.signal)
       return error(state, "Sinalização sem destino ou sem sinal.", "voz");
-    const was = voice.enviarPara(state.socket, to, data.signal);
+    const was = voice.sendTo(state.socket, to, data.signal);
     if (!was) return error(state, "Esse par não está na sala.", "voz");
   }
 
@@ -492,8 +492,8 @@ export function createGateway({
       if (!channelToSpeak(state.bot, code))
         return error(
           state,
-          `O bot não pode escrever em ${code ?? "channel nenhum"}.`,
-          "channel",
+          `O bot não pode escrever em ${code ?? "canal nenhum"}.`,
+          "canal",
         );
       if (!chat) return error(state, "O chat está desligado.", "chat");
       if (!state.rajada())
@@ -506,7 +506,7 @@ export function createGateway({
       // Buttons live on the bot's card: changing the list takes effect immediately, and whoever is
       // in the room receives `peer-updated` with the new list.
       state.botoes = cleanButtons(data?.botoes);
-      if (state.voz) voice?.reanunciar?.(state.socket);
+      if (state.voz) voice?.reannounce?.(state.socket);
       return;
     }
 
@@ -521,7 +521,7 @@ export function createGateway({
     if (kind === "voz.presenca") return announcePresence(state, data);
     if (kind === "voice.signal") return signal(state, data);
 
-    error(state, `Ação desconhecida: ${kind || "(vazia)"}.`, "action");
+    error(state, `Ação desconhecida: ${kind || "(vazia)"}.`, "acao");
   }
 
   function onMessage(state, raw) {
@@ -553,7 +553,7 @@ export function createGateway({
       bySocket.delete(state.socket.id);
       chat?.stopWatching(state.socket);
       // Leaving the voice room is what notifies `peer-left` to those who stayed.
-      if (state.voz) voice?.sair(state.socket);
+      if (state.voz) voice?.leave(state.socket);
     }
     const owner = state.botId ? byBot.get(state.botId) : null;
     // The buffer stays: whoever reconnects with `resume` receives what they missed.

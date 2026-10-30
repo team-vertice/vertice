@@ -9,8 +9,8 @@ import { after, before, describe, it } from "node:test";
 import { WebSocket } from "ws";
 
 delete process.env.DATABASE_URL;
-const pasta = mkdtempSync(join(tmpdir(), "vertice-bots-botoes-"));
-process.env.VERTICE_CHAT_DADOS = pasta;
+const folder = mkdtempSync(join(tmpdir(), "vertice-bots-botoes-"));
+process.env.VERTICE_CHAT_DADOS = folder;
 process.env.VERTICE_AUTH = "servidor";
 process.env.VERTICE_JWT_SEGREDO = "segredo-de-teste-com-mais-de-32-caracteres";
 process.env.VERTICE_ADMIN_PORT = "0";
@@ -30,7 +30,7 @@ const BOTOES = [
   { action: "sem-nada" },
 ];
 
-let servidor;
+let server;
 let humano;
 let gateway;
 let criado;
@@ -48,12 +48,12 @@ const esperar = async (caixa, teste, ms = 5000, oque = "evento") => {
   throw new Error(`não chegou: ${oque}`);
 };
 
-const enviar = (message) => humano.send(JSON.stringify(message));
-const clicar = (action, sala = "VOZ1", bot = idDoBot) =>
-  enviar({ type: "bot:acao", bot, sala, action });
+const send = (message) => humano.send(JSON.stringify(message));
+const clicar = (action, room = "VOZ1", bot = idDoBot) =>
+  send({ type: "bot:acao", bot, sala: room, action });
 
-const doPainel = (caminho, opcoes = {}) =>
-  fetch(`http://127.0.0.1:${servidor.painel.porta}${caminho}`, {
+const doPainel = (path, opcoes = {}) =>
+  fetch(`http://127.0.0.1:${server.painel.port}${path}`, {
     ...opcoes,
     headers: {
       Authorization: `Basic ${Buffer.from("admin:senha-do-painel-123").toString("base64")}`,
@@ -62,19 +62,19 @@ const doPainel = (caminho, opcoes = {}) =>
   });
 
 const criarSala = async (code) => {
-  enviar({ type: "create-room", code, name: code, kind: "voz" });
+  send({ type: "create-room", code, name: code, kind: "voz" });
   await esperar(doHumano, (m) => m.type === "room-created" && m.code === code);
 };
 
 before(async () => {
-  servidor = await startVerticeServer({ port: 0, chat: { dataDir: pasta } });
+  server = await startVerticeServer({ port: 0, chat: { dataDir: folder } });
 
-  humano = new WebSocket(`ws://127.0.0.1:${servidor.port}`);
+  humano = new WebSocket(`ws://127.0.0.1:${server.port}`);
   humano.on("message", (bruto) => doHumano.push(JSON.parse(String(bruto))));
   await new Promise((r) => humano.once("open", r));
-  enviar({ type: "cliente", protocolo: 1, versao: "teste" });
+  send({ type: "cliente", protocolo: 1, versao: "teste" });
   await esperar(doHumano, (m) => m.type === "session");
-  enviar({ type: "register", username: "maicon", password: "senha-boa-123" });
+  send({ type: "register", username: "maicon", password: "senha-boa-123" });
   await esperar(doHumano, (m) => m.type === "authenticated");
 
   await criarSala("VOZ1");
@@ -96,13 +96,13 @@ before(async () => {
 
   const session = (
     await (
-      await fetch(`http://127.0.0.1:${servidor.port}/api/bots/session`, {
+      await fetch(`http://127.0.0.1:${server.port}/api/bots/session`, {
         method: "POST",
         headers: { Authorization: `Bot ${criado.token}` },
       })
     ).json()
   ).sessao;
-  gateway = new WebSocket(`ws://127.0.0.1:${servidor.port}/bots/gateway`);
+  gateway = new WebSocket(`ws://127.0.0.1:${server.port}/bots/gateway`);
   gateway.on("message", (bruto) => doBot.push(JSON.parse(String(bruto))));
   await new Promise((r) => gateway.once("open", r));
   gateway.send(
@@ -112,7 +112,7 @@ before(async () => {
   assert.equal(pronto.d.botoes.length, 2, "o item sem ícone e sem texto é descartado");
 
   // O dono entra na VOZ1 para ver o card do bot.
-  enviar({ type: "join-room", code: "VOZ1" });
+  send({ type: "join-room", code: "VOZ1" });
   await esperar(doHumano, (m) => m.type === "room-joined" && m.room?.code === "VOZ1");
   gateway.send(JSON.stringify({ op: 4, d: { tipo: "voz.entrar", code: "VOZ1" } }));
   await esperar(doBot, (m) => m.t === "voice.joined");
@@ -121,24 +121,24 @@ before(async () => {
 after(async () => {
   gateway?.terminate();
   humano?.terminate();
-  await servidor.close();
-  rmSync(pasta, { recursive: true, force: true });
+  await server.close();
+  rmSync(folder, { recursive: true, force: true });
 });
 
 describe("buttons on the bot card", () => {
   it("the bot card arrives with the buttons on the peer", async () => {
-    const entrou = await esperar(
+    const joined = await esperar(
       doHumano,
       (m) => m.type === "peer-joined" && m.peer?.id === `bot:${idDoBot}`,
     );
-    assert.equal(entrou.peer.bot, true);
-    assert.equal(entrou.peer.botoes[0].action, "tocar");
-    assert.ok(entrou.peer.botoes[1].texto, "o segundo item é o de texto");
-    const play = entrou.peer.botoes.find((b) => b.action === "tocar");
+    assert.equal(joined.peer.bot, true);
+    assert.equal(joined.peer.botoes[0].action, "tocar");
+    assert.ok(joined.peer.botoes[1].texto, "o segundo item é o de texto");
+    const play = joined.peer.botoes.find((b) => b.action === "tocar");
     assert.equal(play.actionText, "Tocar");
     assert.match(play.Icone, /^<svg/);
     assert.deepEqual(play.styles, { background: "#1f2937", color: "#c7f277" });
-    const text = entrou.peer.botoes.find((b) => b.texto);
+    const text = joined.peer.botoes.find((b) => b.texto);
     assert.equal(text.texto, "exemplo de texto interativo [abrir] e mais [fechar]");
     assert.deepEqual(Object.keys(text.actions), ["abrir", "fechar"]);
     assert.equal(text.actions.abrir.action, "pedir");
@@ -183,15 +183,15 @@ describe("buttons on the bot card", () => {
 
     // The other key in the same text also works (each has its own action).
     clicar("encerrar");
-    const outro = await esperar(
+    const other = await esperar(
       doBot,
       (m) => m.t === "interaction.created" && m.d.action === "encerrar",
     );
-    assert.equal(outro.d.actionText, "Encerrar");
+    assert.equal(other.d.actionText, "Encerrar");
   });
 
   it("an action the bot did not announce is refused, with no event", async () => {
-    const antes = doBot.filter((m) => m.t === "interaction.created").length;
+    const before = doBot.filter((m) => m.t === "interaction.created").length;
     clicar("nao-existe");
     const resultado = await esperar(
       doHumano,
@@ -200,11 +200,11 @@ describe("buttons on the bot card", () => {
     assert.equal(resultado.ok, false);
     assert.match(resultado.erro, /não tem esse botão/);
     await new Promise((r) => setTimeout(r, 300));
-    assert.equal(doBot.filter((m) => m.t === "interaction.created").length, antes);
+    assert.equal(doBot.filter((m) => m.t === "interaction.created").length, before);
   });
 
   it("someone not in the bot's room cannot click", async () => {
-    enviar({ type: "join-room", code: "VOZ2" });
+    send({ type: "join-room", code: "VOZ2" });
     await esperar(doHumano, (m) => m.type === "room-joined" && m.room?.code === "VOZ2");
     clicar("tocar", "VOZ2");
     const resultado = await esperar(
@@ -217,7 +217,7 @@ describe("buttons on the bot card", () => {
     // And clicking "in the bot room" while in another is also not valid.
     const antesDoClique = doHumano.length;
     clicar("tocar", "VOZ1");
-    const outro = await esperar(
+    const other = await esperar(
       doHumano,
       (m) =>
         doHumano.indexOf(m) >= antesDoClique &&
@@ -225,15 +225,15 @@ describe("buttons on the bot card", () => {
         m.sala === "VOZ1" &&
         m.action === "tocar",
     );
-    assert.equal(outro.ok, false);
-    assert.match(outro.erro, /não está nesta sala/);
+    assert.equal(other.ok, false);
+    assert.match(other.erro, /não está nesta sala/);
   });
 
   it("replacing the buttons through op 4 notifies the room immediately", async () => {
     // The `peer-updated` is from the bot room: anyone who is outside does not receive it.
-    enviar({ type: "join-room", code: "VOZ1" });
+    send({ type: "join-room", code: "VOZ1" });
     await esperar(doHumano, (m) => m.type === "room-joined" && m.room?.code === "VOZ1");
-    const antes = doHumano.length;
+    const before = doHumano.length;
     const body = "texto longo do popup ".repeat(200); // ~4000 caracteres
     gateway.send(
       JSON.stringify({
@@ -253,7 +253,7 @@ describe("buttons on the bot card", () => {
     const updated = await esperar(
       doHumano,
       (m) =>
-        doHumano.indexOf(m) >= antes &&
+        doHumano.indexOf(m) >= before &&
         m.type === "peer-updated" &&
         m.peer?.id === `bot:${idDoBot}`,
       5000,

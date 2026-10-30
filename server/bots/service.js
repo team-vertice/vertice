@@ -141,9 +141,9 @@ export function createBotService({
       canaisTexto: textChannels(raw?.canaisTexto ?? current?.canaisTexto),
       canaisVoz: voiceChannels(raw?.canaisVoz ?? current?.canaisVoz),
       prefix:
-        raw?.prefix === undefined
+        (raw?.prefixo === undefined && raw?.prefix === undefined)
           ? (current?.prefix ?? null)
-          : cleanPrefix(raw.prefix),
+          : cleanPrefix(raw.prefixo ?? raw.prefix),
       webhookUrl:
         raw?.webhookUrl === undefined
           ? (current?.webhookUrl ?? null)
@@ -392,7 +392,7 @@ export function createBotService({
       nome: channelName(channel.code),
       escutar: channel.escutar,
       falar: channel.falar,
-      prefix: channel.prefix ?? null,
+      prefixo: channel.prefix ?? null,
     }));
     if (hasTextWildcard(bot) && wildcardText) {
       const existing = rooms
@@ -403,7 +403,7 @@ export function createBotService({
           nome: room.name,
           escutar: wildcardText.escutar,
           falar: wildcardText.falar,
-          prefix: wildcardText.prefix ?? null,
+          prefixo: wildcardText.prefix ?? null,
         }));
       // Before `*`, so the wildcard stays at the end of the list.
       const position = canaisTexto.findIndex((channel) => channel.code === WILDCARD);
@@ -434,7 +434,7 @@ export function createBotService({
         url: `${origin}/bots/gateway`,
         heartbeatMs: 30_000,
       },
-      channels: { texto: canaisTexto, voz: canaisVoz },
+      canais: { texto: canaisTexto, voz: canaisVoz },
       intents: [...(bot.intents ?? [])],
       iceServers,
       limites: {

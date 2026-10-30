@@ -320,7 +320,7 @@ export async function createAccounts({
       connections.send(socket, {
         type: "conta:erro",
         message: message,
-        codigo: known ? error.codigo : "interno",
+        codigo: known ? error.code : "interno",
         origem: kind,
       });
       return;

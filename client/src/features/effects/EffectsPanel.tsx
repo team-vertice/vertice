@@ -45,10 +45,10 @@ const SUGESTOES = [
   "❤️",
 ];
 
-function Novo({ aoVoltar }: { aoVoltar: () => void }) {
+function New({ aoVoltar }: { aoVoltar: () => void }) {
   const { t } = useTranslation();
   const [icone, setIcone] = useState<string>("🔊");
-  const [texto, setTexto] = useState("");
+  const [text, setTexto] = useState("");
   // The entire chosen audio; what goes to the server is just the excerpt.
   const [original, setOriginal] = useState<Blob | null>(null);
   const [buffer, setBuffer] = useState<AudioBuffer | null>(null);
@@ -58,7 +58,7 @@ function Novo({ aoVoltar }: { aoVoltar: () => void }) {
   const [gravando, setGravando] = useState<Recording | null>(null);
   const [restante, setRestante] = useState(DURACAO_MAXIMA_S);
   const [ocupado, setOcupado] = useState(false);
-  const [erro, setErro] = useState<string | null>(null);
+  const [failure, setErro] = useState<string | null>(null);
   const emCurso = useRef<Recording | null>(null);
 
   // Closing the panel in the middle of a recording cannot leave the microphone on.
@@ -144,7 +144,7 @@ function Novo({ aoVoltar }: { aoVoltar: () => void }) {
   }
 
   async function salvar() {
-    if (!original || !buffer || !trecho || !texto.trim() || !icone.trim())
+    if (!original || !buffer || !trecho || !text.trim() || !icone.trim())
       return;
     setOcupado(true);
     // Entire audio that already fits remains as it is; otherwise, just the section, at WAV.
@@ -155,14 +155,14 @@ function Novo({ aoVoltar }: { aoVoltar: () => void }) {
       original.size <= TAMANHO_MAXIMO
         ? original
         : await recortar(buffer, trecho);
-    const motivo = await criarEfeito(audio, texto.trim(), icone.trim());
+    const motivo = await criarEfeito(audio, text.trim(), icone.trim());
     setOcupado(false);
     if (motivo) setErro(motivo);
     else aoVoltar();
   }
 
   const pronto =
-    Boolean(trecho) && texto.trim() !== "" && icone.trim() !== "" && !ocupado;
+    Boolean(trecho) && text.trim() !== "" && icone.trim() !== "" && !ocupado;
   const comImagem = icone.startsWith("data:image/");
 
   return (
@@ -234,7 +234,7 @@ function Novo({ aoVoltar }: { aoVoltar: () => void }) {
           className="efeitos-texto-campo"
           placeholder={t("effects.newEffect.namePlaceholder")}
           data-testid="efeito-texto"
-          value={texto}
+          value={text}
           maxLength={40}
           onChange={(e) => setTexto(e.target.value)}
         />
@@ -322,9 +322,9 @@ function Novo({ aoVoltar }: { aoVoltar: () => void }) {
         )}
       </div>
 
-      {erro && (
+      {failure && (
         <p className="efeitos-erro" role="alert">
-          {erro}
+          {failure}
         </p>
       )}
 
@@ -360,7 +360,7 @@ export function PainelDeEfeitos({ ancora, aoFechar }: Props) {
   const volume = useAudio((e) => e.volumeDosEfeitos);
   const definirVolume = useAudio((e) => e.definirVolumeDosEfeitos);
   // New screen or more items change height: panel is repositioned.
-  const { painel, estilo } = useFloatingPanel<HTMLElement>(
+  const { painel: panel, estilo } = useFloatingPanel<HTMLElement>(
     ancora,
     aoFechar,
     `${criando}-${list.length}`,
@@ -379,7 +379,7 @@ export function PainelDeEfeitos({ ancora, aoFechar }: Props) {
 
   return (
     <section
-      ref={painel}
+      ref={panel}
       className="floating-panel efeitos-panel"
       role="dialog"
       aria-label={t("effects.panelAria")}
@@ -418,7 +418,7 @@ export function PainelDeEfeitos({ ancora, aoFechar }: Props) {
       </div>
 
       {criando && podeAdicionar ? (
-        <Novo aoVoltar={() => setCriando(false)} />
+        <New aoVoltar={() => setCriando(false)} />
       ) : list.length === 0 ? (
         <p className="panel-note">
           {podeAdicionar

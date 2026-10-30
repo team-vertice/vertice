@@ -13,7 +13,7 @@
   for (let i = 0; i < 60 && !document.querySelector(".share-source"); i += 1)
     await wait(250);
   const fonte = document.querySelector(".share-source");
-  if (!fonte) return { erro: "seletor não listou fontes" };
+  if (!fonte) return { erro: "picker did not list sources" };
   fonte.click();
   await wait(300);
   ui.marcar("com-audio", true);

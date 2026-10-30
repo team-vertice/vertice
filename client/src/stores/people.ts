@@ -45,11 +45,11 @@ export const usePeople = create<PeopleState>((set) => ({
       erro: { ...state.erro, [code]: null },
     })),
 
-  aplicar: (code, people, erro = null) =>
+  aplicar: (code, people, failure = null) =>
     set((state) => ({
       listas: { ...state.listas, [code]: people },
       carregando: { ...state.carregando, [code]: false },
-      erro: { ...state.erro, [code]: erro },
+      erro: { ...state.erro, [code]: failure },
     })),
 
   esquecer: (code) =>

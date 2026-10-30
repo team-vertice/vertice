@@ -55,10 +55,10 @@ export async function capturarDispositivo(
         fluxo: await capturar({ ...base, deviceId: { exact: id } }),
         idUsado: id,
       };
-    } catch (erro) {
-      const name = (erro as { name?: string })?.name;
-      if (name !== "OverconstrainedError" && name !== "NotFoundError") throw erro;
-      console.warn("Chosen microphone unavailable; using the default:", erro);
+    } catch (failure) {
+      const name = (failure as { name?: string })?.name;
+      if (name !== "OverconstrainedError" && name !== "NotFoundError") throw failure;
+      console.warn("Chosen microphone unavailable; using the default:", failure);
     }
   }
   return { fluxo: await capturar(base), idUsado: "" };
@@ -100,8 +100,8 @@ export function processMicrophone(
     if (relogio) clearInterval(relogio);
     relogio = window.setInterval(atualizarPortao, 60);
     return destination.stream;
-  } catch (erro) {
-    console.warn("Microfone sem ajuste de ganho:", erro);
+  } catch (failure) {
+    console.warn("Microfone sem ajuste de ganho:", failure);
     cadeia = null;
     return bruto;
   }
@@ -155,13 +155,13 @@ export async function aplicarPreferencias(
     await track.applyConstraints({ ...preferencias, channelCount: 1 });
     const aplicado = track.getSettings() as Record<string, unknown>;
     const valeu = Object.entries(preferencias).every(
-      ([campo, valor]) =>
-        aplicado[campo] === undefined || aplicado[campo] === valor,
+      ([campo, value]) =>
+        aplicado[campo] === undefined || aplicado[campo] === value,
     );
     if (valeu) return atual;
     console.warn("Adjustment not accepted on the track; recapturing the microphone.");
-  } catch (erro) {
-    console.warn("Recapturing the microphone to change processing:", erro);
+  } catch (failure) {
+    console.warn("Recapturing the microphone to change processing:", failure);
   }
 
   atual?.getTracks().forEach((item) => item.stop());

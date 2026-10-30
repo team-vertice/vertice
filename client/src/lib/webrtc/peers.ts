@@ -277,8 +277,8 @@ export class PeerManager {
       if (connection.remoteDescription)
         await connection.addIceCandidate(sinal.candidate);
       else par.candidatosPendentes.push(sinal.candidate);
-    } catch (erro) {
-      console.error(`Sinal ${sinal.type} de ${de} rejeitado:`, erro);
+    } catch (failure) {
+      console.error(`Sinal ${sinal.type} de ${de} rejeitado:`, failure);
     }
   }
 
@@ -325,13 +325,13 @@ export class PeerManager {
 
   private async anexarTracks(connection: RTCPeerConnection, peerId: string): Promise<void> {
     const receberSomente = this.opcoes.ehBot(peerId);
-    const { microfone, somDaTransmissao, tela } = this.opcoes.tracksLocais();
+    const { microfone, somDaTransmissao, tela: screen } = this.opcoes.tracksLocais();
     const audio = this.canaisDe(connection, "audio");
     const video = this.canaisDe(connection, "video");
     await this.anexar(audio[0], microfone, receberSomente);
     await this.anexar(audio[1], somDaTransmissao, receberSomente);
-    await this.anexar(video[0], tela, receberSomente);
-    if (tela && !receberSomente)
+    await this.anexar(video[0], screen, receberSomente);
+    if (screen && !receberSomente)
       await aplicarQualidadeDeEnvio(connection, this.opcoes.qualidade(), audio);
   }
 

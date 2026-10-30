@@ -14,32 +14,32 @@ delete process.env.VERTICE_ADMIN_PORT;
 delete process.env.GOOGLE_CLIENT_ID;
 delete process.env.VERTICE_CONVIDADOS;
 delete process.env.VERTICE_DONO;
-const pasta = mkdtempSync(join(tmpdir(), "vertice-grupos-permissoes-"));
-process.env.VERTICE_CHAT_DADOS = pasta;
+const folder = mkdtempSync(join(tmpdir(), "vertice-grupos-permissoes-"));
+process.env.VERTICE_CHAT_DADOS = folder;
 process.env.VERTICE_AUTH = "servidor";
 process.env.VERTICE_JWT_SEGREDO = "segredo-de-teste-com-mais-de-32-caracteres";
 const { startVerticeServer } = await import("./server.js");
 
-const SENHA = "senha-boa-123";
-const SALA = "COFRE";
+const PASSWORD = "senha-boa-123";
+const ROOM = "COFRE";
 const GRUPO = "g-voz";
-let servidor;
+let server;
 const abertos = [];
 
 before(async () => {
-  servidor = await startVerticeServer({ port: 0, chat: { dataDir: pasta } });
+  server = await startVerticeServer({ port: 0, chat: { dataDir: folder } });
 });
 
 after(async () => {
   for (const ws of abertos) ws.terminate();
-  await servidor.close();
+  await server.close();
   delete process.env.VERTICE_AUTH;
   delete process.env.VERTICE_JWT_SEGREDO;
-  rmSync(pasta, { recursive: true, force: true });
+  rmSync(folder, { recursive: true, force: true });
 });
 
-async function cliente() {
-  const ws = new WebSocket(`ws://localhost:${servidor.port}`);
+async function client() {
+  const ws = new WebSocket(`ws://localhost:${server.port}`);
   const received = [];
   ws.on("message", (bruto) => received.push(JSON.parse(String(bruto))));
   abertos.push(ws);
@@ -60,8 +60,8 @@ async function cliente() {
 }
 
 async function registrar(name) {
-  const c = await cliente();
-  c.falar({ type: "register", username: name, password: SENHA });
+  const c = await client();
+  c.falar({ type: "register", username: name, password: PASSWORD });
   await c.esperar((m) => m.type === "auth");
   await c.esperar((m) => m.type === "authenticated");
   return c;
@@ -78,17 +78,17 @@ describe("group permissions and per-room inheritance", () => {
 
   before(async () => {
     owner = await registrar("dono");
-    owner.falar({ type: "create-room", code: SALA });
-    await owner.esperar((m) => m.type === "room-created" && m.code === SALA);
-    await owner.esperar((m) => m.type === "room-joined" && m.room.code === SALA);
+    owner.falar({ type: "create-room", code: ROOM });
+    await owner.esperar((m) => m.type === "room-created" && m.code === ROOM);
+    await owner.esperar((m) => m.type === "room-joined" && m.room.code === ROOM);
 
     // The room lives in the group: it is the layout that the Owner saves.
     owner.falar({
       type: "sala:grupos:salvar",
-      layout: { grupos: [{ id: GRUPO, nome: "Salas de voz", salas: [SALA] }], soltas: [] },
+      layout: { grupos: [{ id: GRUPO, nome: "Salas de voz", salas: [ROOM] }], soltas: [] },
     });
     await owner.esperar(
-      (m) => m.type === "sala:grupos" && m.layout?.grupos?.[0]?.salas?.[0] === SALA,
+      (m) => m.type === "sala:grupos" && m.layout?.grupos?.[0]?.salas?.[0] === ROOM,
     );
 
     marina = await registrar("marina");
@@ -141,10 +141,10 @@ describe("group permissions and per-room inheritance", () => {
 
   it("while the room does not inherit, the group changes nothing in it", async () => {
     // The room remains open: inheritance is a separate, disconnected option.
-    const list = await marina.esperar((m) => naLista(m, SALA));
+    const list = await marina.esperar((m) => naLista(m, ROOM));
     assert.ok(list);
-    marina.falar({ type: "join-room", code: SALA });
-    await marina.esperar((m) => m.type === "room-joined" && m.room.code === SALA);
+    marina.falar({ type: "join-room", code: ROOM });
+    await marina.esperar((m) => m.type === "room-joined" && m.room.code === ROOM);
     marina.falar({ type: "leave-room" });
     // Leaving does not send a receipt; the slack allows the server to close the slot before
     // the next step (the Owner is still in the room, so it is not empty).
@@ -152,25 +152,25 @@ describe("group permissions and per-room inheritance", () => {
   });
 
   it("enabling inheritance applies the group: those who cannot join stay out", async () => {
-    owner.falar({ type: "sala:herdar", code: SALA, herdar: true });
+    owner.falar({ type: "sala:herdar", code: ROOM, herdar: true });
     const resposta = await owner.esperar(
-      (m) => m.type === "sala:permissoes" && m.code === SALA && m.herdaGrupo === true,
+      (m) => m.type === "sala:permissoes" && m.code === ROOM && m.herdaGrupo === true,
     );
     assert.equal(resposta.grupo?.id, GRUPO);
     assert.deepEqual(resposta.grupo?.permissoes, { "@all": { acessar: "negar" } });
     // The room only holds its own exceptions: inheritance is a layer.
     assert.deepEqual(resposta.permissoes, {});
 
-    const fora = await marina.esperar((m) => foraDaLista(m, SALA));
+    const fora = await marina.esperar((m) => foraDaLista(m, ROOM));
     assert.ok(fora, "a sala trancada pelo grupo some da lista");
-    marina.falar({ type: "join-room", code: SALA });
-    await marina.esperar((m) => m.type === "acesso-negado" && m.code === SALA);
+    marina.falar({ type: "join-room", code: ROOM });
+    await marina.esperar((m) => m.type === "acesso-negado" && m.code === ROOM);
   });
 
   it("the room exception beats the group's (an allowed role still joins)", async () => {
     owner.falar({
       type: "sala:permissao",
-      code: SALA,
+      code: ROOM,
       alvo: "cargo:membro",
       chave: "acessar",
       valor: "permitir",
@@ -178,13 +178,13 @@ describe("group permissions and per-room inheritance", () => {
     await owner.esperar(
       (m) =>
         m.type === "sala:permissoes" &&
-        m.code === SALA &&
+        m.code === ROOM &&
         m.permissoes?.["cargo:membro"]?.acessar === "permitir",
     );
-    const deVolta = await marina.esperar((m) => naLista(m, SALA));
+    const deVolta = await marina.esperar((m) => naLista(m, ROOM));
     assert.ok(deVolta, "a exceção da sala devolve o acesso");
-    marina.falar({ type: "join-room", code: SALA });
-    await marina.esperar((m) => m.type === "room-joined" && m.room.code === SALA);
+    marina.falar({ type: "join-room", code: ROOM });
+    await marina.esperar((m) => m.type === "room-joined" && m.room.code === ROOM);
   });
 
   it("whoever loses access with the change is removed immediately", async () => {
@@ -192,24 +192,24 @@ describe("group permissions and per-room inheritance", () => {
     // denies).
     owner.falar({
       type: "sala:permissao",
-      code: SALA,
+      code: ROOM,
       alvo: "cargo:membro",
       chave: "acessar",
       valor: null,
     });
     const removida = await marina.esperar(
-      (m) => m.type === "acesso-removido" && m.code === SALA,
+      (m) => m.type === "acesso-removido" && m.code === ROOM,
     );
     assert.match(removida.message, /acesso/i);
   });
 
   it("disabling inheritance restores what the room was before (reversible)", async () => {
-    owner.falar({ type: "sala:herdar", code: SALA, herdar: false });
+    owner.falar({ type: "sala:herdar", code: ROOM, herdar: false });
     const resposta = await owner.esperar(
-      (m) => m.type === "sala:permissoes" && m.code === SALA && m.herdaGrupo === false,
+      (m) => m.type === "sala:permissoes" && m.code === ROOM && m.herdaGrupo === false,
     );
     assert.ok(resposta);
-    const deVolta = await marina.esperar((m) => naLista(m, SALA));
+    const deVolta = await marina.esperar((m) => naLista(m, ROOM));
     assert.ok(deVolta, "sem herança, vale só o que está na sala (aberta)");
   });
 
@@ -222,7 +222,7 @@ describe("group permissions and per-room inheritance", () => {
 
     marina.falar({ type: "sala:grupos" });
     const daMarina = await marina.esperar(
-      (m) => m.type === "sala:grupos" && m.layout?.grupos?.[0]?.salas?.[0] === SALA,
+      (m) => m.type === "sala:grupos" && m.layout?.grupos?.[0]?.salas?.[0] === ROOM,
     );
     assert.equal(daMarina.layout.grupos[0].permissoes, undefined);
   });

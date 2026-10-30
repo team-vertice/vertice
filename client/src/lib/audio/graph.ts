@@ -73,8 +73,8 @@ export function getContext(): AudioContext | null {
       piso.connect(contexto.destination);
       piso.start();
       if (saidaDesejada) void aplicarSaida(saidaDesejada);
-    } catch (erro) {
-      console.warn("Sem Web Audio; volumes ficam limitados:", erro);
+    } catch (failure) {
+      console.warn("Sem Web Audio; volumes ficam limitados:", failure);
       contexto = null;
     }
   }
@@ -96,7 +96,7 @@ export const contextData = () =>
     ? { taxa: contexto.sampleRate, estado: contexto.state }
     : null;
 
-const chave = (peerId: string, tipo: ChannelType): string => `${peerId}:${tipo}`;
+const key = (peerId: string, tipo: ChannelType): string => `${peerId}:${tipo}`;
 
 /**
  * Connects a remote track to the graph. The audio element continues to exist even
@@ -111,7 +111,7 @@ export function connectRemoteAudio(
 ): void {
   const ctx = getContext();
   const stream = new MediaStream([track]);
-  let output = saidas.get(chave(peerId, tipo));
+  let output = saidas.get(key(peerId, tipo));
 
   if (!output) {
     const element = document.createElement("audio");
@@ -127,7 +127,7 @@ export function connectRemoteAudio(
       medidor: null,
       amostras: null,
     };
-    saidas.set(chave(peerId, tipo), output);
+    saidas.set(key(peerId, tipo), output);
   }
 
   output.elemento.srcObject = stream;
@@ -146,8 +146,8 @@ export function connectRemoteAudio(
         output.fonte.connect(output.medidor);
       }
       output.elemento.muted = true;
-    } catch (erro) {
-      console.warn("Playback through the audio element:", erro);
+    } catch (failure) {
+      console.warn("Playback through the audio element:", failure);
       output.ganho = null;
       output.elemento.muted = false;
       if (saidaDesejada)
@@ -162,7 +162,7 @@ export function applyVolume(
   tipo: ChannelType,
   value: number,
 ): void {
-  const output = saidas.get(chave(peerId, tipo));
+  const output = saidas.get(key(peerId, tipo));
   if (!output) return;
   if (output.ganho) output.ganho.gain.value = value;
   // Without Web Audio the element is no more than 100%.
@@ -192,10 +192,10 @@ async function aplicarSaida(id: string): Promise<boolean> {
         .map((output) => (output.elemento as ComSaida).setSinkId?.(id)),
     );
     return true;
-  } catch (erro) {
+  } catch (failure) {
     // The device disappeared (phone unplugged, ID from another machine): the sound is not
     // it can simply stop, then it goes back to the system default.
-    console.warn("Audio output unavailable; using the default:", erro);
+    console.warn("Audio output unavailable; using the default:", failure);
     saidaDesejada = "";
     if (id) await aplicarSaida("");
     return false;
@@ -242,10 +242,10 @@ export function connectChatMedia(element: HTMLMediaElement): () => void {
  */
       }
     };
-  } catch (erro) {
+  } catch (failure) {
     // If the browser rejects the source (element coming from another tree, for
     // example), lets it play straight away instead of remaining silent.
-    console.warn("Chat media outside the graph:", erro);
+    console.warn("Chat media outside the graph:", failure);
     element.muted = false;
     return () => {};
   }
@@ -253,14 +253,14 @@ export function connectChatMedia(element: HTMLMediaElement): () => void {
 
 export function removeParticipant(peerId: string): void {
   for (const tipo of ["voz", "transmissao"] as const) {
-    const output = saidas.get(chave(peerId, tipo));
+    const output = saidas.get(key(peerId, tipo));
     if (!output) continue;
     output.fonte?.disconnect();
     output.ganho?.disconnect();
     output.medidor?.disconnect();
     output.elemento.srcObject = null;
     output.elemento.remove();
-    saidas.delete(chave(peerId, tipo));
+    saidas.delete(key(peerId, tipo));
   }
 }
 
@@ -268,7 +268,7 @@ export function removeParticipant(peerId: string): void {
  * Level of voice coming from someone, from 0 to 1. Zero when there is no channel.
  */
 export function voiceLevelOf(peerId: string): number {
-  const output = saidas.get(chave(peerId, "voz"));
+  const output = saidas.get(key(peerId, "voz"));
   if (!output?.medidor || !output.amostras) return 0;
   output.medidor.getFloatTimeDomainData(output.amostras);
   let pico = 0;
@@ -277,7 +277,7 @@ export function voiceLevelOf(peerId: string): number {
 }
 
 export const hasStreamChannel = (peerId: string): boolean =>
-  saidas.has(chave(peerId, "transmissao"));
+  saidas.has(key(peerId, "transmissao"));
 
 export const activeChannels = (): string[] => [...saidas.keys()];
 

@@ -228,11 +228,11 @@ export function moveInList(
   const group = layout.grupos.find((item) => item.salas.includes(codigo));
   if (group) {
     const de = group.salas.indexOf(codigo);
-    const para = de + passo;
-    if (para < 0 || para >= group.salas.length) return layout;
+    const to = de + passo;
+    if (to < 0 || to >= group.salas.length) return layout;
     const rooms = [...group.salas];
     rooms.splice(de, 1);
-    rooms.splice(para, 0, codigo);
+    rooms.splice(to, 0, codigo);
     return {
       ...layout,
       grupos: layout.grupos.map((item) =>
@@ -241,11 +241,11 @@ export function moveInList(
     };
   }
   const de = layout.soltas.indexOf(codigo);
-  const para = de + passo;
-  if (de < 0 || para < 0 || para >= layout.soltas.length) return layout;
+  const to = de + passo;
+  if (de < 0 || to < 0 || to >= layout.soltas.length) return layout;
   const soltas = [...layout.soltas];
   soltas.splice(de, 1);
-  soltas.splice(para, 0, codigo);
+  soltas.splice(to, 0, codigo);
   return { ...layout, soltas };
 }
 
@@ -296,18 +296,18 @@ export function moveGroupInList(
   passo: -1 | 1,
 ): RoomLayout {
   const de = layout.grupos.findIndex((group) => group.id === id);
-  const para = de + passo;
-  if (de < 0 || para < 0 || para >= layout.grupos.length) return layout;
+  const to = de + passo;
+  if (de < 0 || to < 0 || to >= layout.grupos.length) return layout;
   const groups = [...layout.grupos];
   const [movido] = groups.splice(de, 1);
   if (!movido) return layout;
-  groups.splice(para, 0, movido);
+  groups.splice(to, 0, movido);
   return { ...layout, grupos: groups };
 }
 
 export function createGroup(
   layout: RoomLayout,
-  nome = i18n.t("rooms.group.defaultNewName"),
+  name = i18n.t("rooms.group.defaultNewName"),
 ): RoomLayout {
   return {
     ...layout,
@@ -315,7 +315,7 @@ export function createGroup(
       ...layout.grupos,
       {
         id: groupId(),
-        nome: validName(nome, i18n.t("rooms.group.defaultNewName")),
+        nome: validName(name, i18n.t("rooms.group.defaultNewName")),
         salas: [],
       },
     ],

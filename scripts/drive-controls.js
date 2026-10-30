@@ -2,7 +2,7 @@
 (async () => {
   const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
   const r = {};
-  const esperar = async (condicao, tentativas = 60) => {
+  const waitFor = async (condicao, tentativas = 60) => {
     for (let i = 0; i < tentativas; i += 1) {
       if (condicao()) return true;
       await wait(250);
@@ -11,19 +11,19 @@
   };
   ui.definir("entrada-nome", "anfitriao");
   ui.clicar("botao-visitante");
-  if (!(await esperar(() => state.authenticated)))
-    return { erro: "não autenticou" };
-  if (!(await esperar(() => ui.elemento("sala-PATIO"))))
-    return { erro: "sala não apareceu" };
+  if (!(await waitFor(() => state.authenticated)))
+    return { erro: "did not authenticate" };
+  if (!(await waitFor(() => ui.elemento("sala-PATIO"))))
+    return { erro: "room did not appear" };
   ui.clicar("sala-PATIO");
-  if (!(await esperar(() => state.room))) return { erro: "não entrou na sala" };
+  if (!(await waitFor(() => state.room))) return { erro: "did not join the room" };
 
   // shares screen + PC sound, so the stream track exists
   ui.clicar("botao-tela");
   for (let i = 0; i < 60 && !document.querySelector(".share-source"); i += 1)
     await wait(250);
   if (!document.querySelector(".share-source"))
-    return { ...r, erro: "seletor não listou fontes" };
+    return { ...r, erro: "picker did not list sources" };
   document.querySelector(".share-source").click();
   await wait(300);
   ui.marcar("com-audio", true);
@@ -31,8 +31,8 @@
   ui.definir("resolucao", 720);
   ui.definir("taxa-de-quadros", 15);
   ui.clicar("confirmar-compartilhamento");
-  if (!(await esperar(() => state.screenSharing, 140)))
-    return { ...r, erro: "não começou a compartilhar" };
+  if (!(await waitFor(() => state.screenSharing, 140)))
+    return { ...r, erro: "did not start sharing" };
   // The dimensions only show up once the first frames go out.
   let video = {};
   for (let i = 0; i < 24; i += 1) {
@@ -48,8 +48,8 @@
   };
 
   // waits for the other participant to connect and send the tracks
-  if (!(await esperar(() => playback.saidas.size, 120)))
-    return { ...r, erro: "nenhum participante conectou" };
+  if (!(await waitFor(() => playback.saidas.size, 120)))
+    return { ...r, erro: "no participant connected" };
   await wait(1500);
   const peer = [...state.peers.values()][0];
   r.peerConectado = Boolean(peer);
@@ -90,7 +90,7 @@
   ui.marcar("cancelamento-de-ruido", false);
   // The change may require recapturing the microphone, which takes much longer
   // than a fixed time; waits for the track to reflect the choice.
-  await esperar(
+  await waitFor(
     () =>
       state.micSource?.getAudioTracks()[0]?.getSettings()?.noiseSuppression ===
       false,
@@ -103,18 +103,18 @@
   // Echo and automatic gain follow the same path: what matters is what the
   // browser applied to the capture, not what the interface checked.
   ui.marcar("cancelamento-de-eco", false);
-  await esperar(() => naTrack().echoCancellation === false, 40);
+  await waitFor(() => naTrack().echoCancellation === false, 40);
   r.cancelamentoDeEco = state.micPrefs.echoCancellation;
   r.ecoNaTrack = naTrack().echoCancellation;
 
   ui.marcar("ganho-automatico", false);
-  await esperar(() => naTrack().autoGainControl === false, 40);
+  await waitFor(() => naTrack().autoGainControl === false, 40);
   r.ganhoAutomatico = state.micPrefs.autoGainControl;
   r.automaticoNaTrack = naTrack().autoGainControl;
 
   // And they take effect again when turned back on.
   ui.marcar("cancelamento-de-eco", true);
-  await esperar(() => naTrack().echoCancellation === true, 40);
+  await waitFor(() => naTrack().echoCancellation === true, 40);
   r.ecoReligado = naTrack().echoCancellation;
 
   // ---- volume geral ----
@@ -189,7 +189,7 @@
   // paused; the focus event covers the other side of the behavior.
   r.previa = { existe: ui.existe("previa-local"), pausadaSemFoco: ui.existe("previa-pausada") };
   window.dispatchEvent(new Event("focus"));
-  await esperar(() => !ui.existe("previa-pausada"), 20);
+  await waitFor(() => !ui.existe("previa-pausada"), 20);
   const videoDaPrevia = ui.elemento("previa-local")?.querySelector("video");
   for (let i = 0; i < 20 && !(videoDaPrevia?.videoWidth > 0); i += 1) await wait(250);
   r.previa.comFoco = {

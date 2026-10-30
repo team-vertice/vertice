@@ -11,7 +11,7 @@ const porta = process.env.PORT || "8240";
 const tom = "/tmp/vertice-tone440.wav";
 
 if (process.platform !== "linux") {
-  console.log("Teste específico de Linux.");
+  console.log("Linux-specific test.");
   process.exit(0);
 }
 if (!existsSync(tom)) {
@@ -48,7 +48,7 @@ const tocador = spawn(
   { detached: true, stdio: "ignore" },
 );
 
-const cliente = (name, extra, roteiro) =>
+const client = (name, extra, roteiro) =>
   spawn(
     process.execPath,
     [
@@ -69,7 +69,7 @@ const cliente = (name, extra, roteiro) =>
     },
   );
 
-const a = cliente("a", { PORT: porta }, "drive-listen-return.js");
+const a = client("a", { PORT: porta }, "drive-listen-return.js");
 let saidaA = "";
 a.stdout.on("data", (c) => (saidaA += c));
 a.stderr.on("data", (c) => (saidaA += c));
@@ -77,24 +77,24 @@ a.stderr.on("data", (c) => (saidaA += c));
 const prazo = Date.now() + 150000;
 while (!saidaA.includes("captura entregue")) {
   if (Date.now() > prazo) {
-    console.error("Falhou: o primeiro cliente não começou a transmitir.");
+    console.error("Failed: the first client did not start streaming.");
     process.exit(1);
   }
   await new Promise((r) => setTimeout(r, 300));
 }
 
-const b = cliente("b", { VERTICE_SERVER: `http://localhost:${porta}` }, "drive-speech.js");
+const b = client("b", { VERTICE_SERVER: `http://localhost:${porta}` }, "drive-speech.js");
 
-const esperar = async (f, ms) => {
-  const fim = Date.now() + ms;
-  while (Date.now() < fim) {
+const waitFor = async (f, ms) => {
+  const endTime = Date.now() + ms;
+  while (Date.now() < endTime) {
     const v = f();
     if (v) return v;
     await new Promise((r) => setTimeout(r, 300));
   }
   return null;
 };
-const linha = await esperar(
+const linha = await waitFor(
   () => saidaA.split("\n").find((l) => l.includes("RESULTADO ")),
   200000,
 );
@@ -111,12 +111,12 @@ matar(tocador);
 
 const r = linha ? JSON.parse(linha.split("RESULTADO ")[1]) : null;
 if (!r) {
-  console.error("Falhou: o cliente não devolveu medições.");
+  console.error("Failed: the client did not return measurements.");
   console.error(saidaA.slice(-4000));
   process.exit(1);
 }
 if (r.error || r.erro) {
-  console.error(`Falhou: ${r.error || r.erro}`);
+  console.error(`Failed: ${r.error || r.erro}`);
   process.exit(1);
 }
 console.log("\n" + JSON.stringify(r, null, 2));
@@ -140,7 +140,7 @@ const medidas = modoExclusivo
   ? [r.vozDoOutro_dB, r.vozNaSaida_dB, r.outroApp_dB]
   : [r.vozDoOutro_dB, r.outroApp_dB];
 if (!medidas.every(Number.isFinite)) {
-  console.error("Falhou: o cliente devolveu medições de áudio incompletas.");
+  console.error("Failed: the client returned incomplete audio measurements.");
   console.error(JSON.stringify(r));
   process.exit(1);
 }
@@ -151,7 +151,7 @@ const checagens = modoExclusivo
   ? [
       // Linux with pw-link: the capture doesn't even see the app's sound, so the return it has
       // to be truly inaudible.
-      ["a voz de quem assiste fica inaudível", dB(r.vozDoOutro_dB) < -40],
+      ["the viewer's voice becomes inaudible", dB(r.vozDoOutro_dB) < -40],
       ["a voz retornada fica bem abaixo da voz reproduzida",
         dB(r.vozNaSaida_dB) - dB(r.vozDoOutro_dB) > 15],
       ["o som compartilhado continua passando", dB(r.outroApp_dB) > -70],
@@ -165,14 +165,14 @@ const checagens = modoExclusivo
       ["o som compartilhado continua passando", dB(r.outroApp_dB) > -70],
     ];
 let falhas = 0;
-for (const [nome, ok] of checagens) {
-  console.log(`${ok ? "  ok  " : " FALHA"} ${nome}`);
+for (const [name, ok] of checagens) {
+  console.log(`${ok ? "  ok  " : " FAIL"} ${name}`);
   if (!ok) falhas += 1;
 }
 console.log(
-  `\nmodo: ${modoExclusivo ? "exclusão na origem" : "portão (fallback Linux)"}`,
+  `\nmodo: ${modoExclusivo ? "exclusion at the source" : "gate (Linux fallback)"}`,
 );
-console.log(`${checagens.length - falhas}/${checagens.length} verificações passaram.`);
+console.log(`${checagens.length - falhas}/${checagens.length} checks passed.`);
 spawn("bash", [
   "-c",
   "sleep 2; pkill -9 paplay; pactl list short modules | grep -E 'vertice_system|vertice_mix' | cut -f1 | xargs -r -n1 pactl unload-module",

@@ -9,30 +9,30 @@ import { WebSocket } from "ws";
 
 delete process.env.DATABASE_URL;
 process.env.VERTICE_AUTH = "servidor";
-const pasta = mkdtempSync(join(tmpdir(), "vertice-contas-local-"));
-process.env.VERTICE_CHAT_DADOS = pasta;
+const folder = mkdtempSync(join(tmpdir(), "vertice-contas-local-"));
+process.env.VERTICE_CHAT_DADOS = folder;
 const { startVerticeServer } = await import("./server.js");
 
-let servidor;
+let server;
 const abertos = [];
 
 before(async () => {
-  servidor = await startVerticeServer({
+  server = await startVerticeServer({
     port: 0,
     auth: "local",
-    chat: { dataDir: pasta },
+    chat: { dataDir: folder },
   });
 });
 
 after(async () => {
   for (const ws of abertos) ws.terminate();
-  await servidor.close();
+  await server.close();
   delete process.env.VERTICE_AUTH;
-  rmSync(pasta, { recursive: true, force: true });
+  rmSync(folder, { recursive: true, force: true });
 });
 
-async function cliente() {
-  const ws = new WebSocket(`ws://localhost:${servidor.port}`);
+async function client() {
+  const ws = new WebSocket(`ws://localhost:${server.port}`);
   const received = [];
   ws.on("message", (bruto) => received.push(JSON.parse(String(bruto))));
   abertos.push(ws);
@@ -53,15 +53,15 @@ async function cliente() {
 
 describe("forced local mode", () => {
   it("announces local mode and does not create account tables", async () => {
-    const c = await cliente();
+    const c = await client();
     const config = await c.esperar((m) => m.type === "auth-config");
     assert.equal(config.modo, "local");
     assert.equal(config.cargos, false);
-    assert.equal(existsSync(join(pasta, "contas.sqlite")), false);
+    assert.equal(existsSync(join(folder, "contas.sqlite")), false);
   });
 
   it("guest continues to enter memory, with the usual opaque token", async () => {
-    const c = await cliente();
+    const c = await client();
     const session = await c.esperar((m) => m.type === "session");
     assert.ok(session.token);
     c.falar({ type: "guest", name: "visita" });

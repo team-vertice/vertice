@@ -22,7 +22,7 @@ export function useFloatingPanel<T extends HTMLElement>(
   aoFechar?: () => void,
   conteudo: unknown = null,
 ) {
-  const painel = useRef<T>(null);
+  const panel = useRef<T>(null);
   const [posicao, setPosicao] = useState<{ top: number; left: number; maxHeight?: number }>({
     top: -9999,
     left: -9999,
@@ -35,7 +35,7 @@ export function useFloatingPanel<T extends HTMLElement>(
   useEffect(() => {
     if (!ancora) return;
     const aoTocar = (event: PointerEvent) => {
-      if (painel.current?.contains(event.target as Node)) return;
+      if (panel.current?.contains(event.target as Node)) return;
       const { clientX: x, clientY: y } = event;
       const noBotao =
         x >= ancora.left && x <= ancora.right && y >= ancora.top && y <= ancora.bottom;
@@ -46,7 +46,7 @@ export function useFloatingPanel<T extends HTMLElement>(
   }, [ancora]);
 
   useLayoutEffect(() => {
-    const element = painel.current;
+    const element = panel.current;
     if (!ancora || !element) return;
 
     const posicionar = () => {
@@ -89,5 +89,5 @@ export function useFloatingPanel<T extends HTMLElement>(
     };
   }, [ancora, conteudo]);
 
-  return { painel, estilo: posicao };
+  return { painel: panel, estilo: posicao };
 }

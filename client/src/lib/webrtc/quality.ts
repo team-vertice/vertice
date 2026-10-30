@@ -33,8 +33,8 @@ async function ajustar(
       : [{}];
     Object.assign(parametros.encodings[0]!, values);
     await sender.setParameters(parametros);
-  } catch (erro) {
-    console.warn("Could not apply the quality limit:", erro);
+  } catch (failure) {
+    console.warn("Could not apply the quality limit:", failure);
   }
 }
 

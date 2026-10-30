@@ -48,7 +48,7 @@ function IconeDaAcao({ acao }: { acao: ButtonAction }) {
  * on the card and opens a popup where the same text appears with each `[chave]`
  * replaced by the button on that key — that's where the action is triggered.
  */
-export function BotoesDoBot({ botId, nome, botoes }: Props) {
+export function BotoesDoBot({ botId, nome: name, botoes }: Props) {
   const { t } = useTranslation();
   const [enviando, setEnviando] = useState<string | null>(null);
   const [aberto, setAberto] = useState<{ texto: TextButton; ancora: DOMRect } | null>(
@@ -92,7 +92,7 @@ export function BotoesDoBot({ botId, nome, botoes }: Props) {
                 }
                 title={title}
                 aria-label={
-                  rotuloDoCard ?? t("call.bot.openActions", { nome })
+                  rotuloDoCard ?? t("call.bot.openActions", { nome: name })
                 }
                 aria-haspopup="dialog"
                 data-testid={`botao-texto-${indice}`}
@@ -113,7 +113,7 @@ export function BotoesDoBot({ botId, nome, botoes }: Props) {
               type="button"
               className="participant-botao-texto"
               title={title}
-              aria-label={t("call.bot.openActions", { nome })}
+              aria-label={t("call.bot.openActions", { nome: name })}
               aria-haspopup="dialog"
               data-testid={`botao-texto-${indice}`}
               onClick={open}
@@ -138,8 +138,8 @@ export function BotoesDoBot({ botId, nome, botoes }: Props) {
             key={botao.action}
             type="button"
             className="participant-botao"
-            title={`${label} — ${nome}`}
-            aria-label={`${label} — ${nome}`}
+            title={`${label} — ${name}`}
+            aria-label={`${label} — ${name}`}
             data-testid={`botao-${botao.action}`}
             disabled={enviando === botao.action}
             style={estilosSeguros(botao.styles)}
@@ -154,7 +154,7 @@ export function BotoesDoBot({ botId, nome, botoes }: Props) {
         <PopupDoTexto
           texto={aberto.texto}
           ancora={aberto.ancora}
-          nome={nome}
+          nome={name}
           enviando={enviando}
           aoAcionar={acionar}
           aoFechar={() => setAberto(null)}
@@ -169,9 +169,9 @@ export function BotoesDoBot({ botId, nome, botoes }: Props) {
  * Each button triggers the action of its key and closes the popup.
  */
 function PopupDoTexto({
-  texto,
+  texto: text,
   ancora,
-  nome,
+  nome: name,
   enviando,
   aoAcionar,
   aoFechar,
@@ -185,7 +185,7 @@ function PopupDoTexto({
 }) {
   const { t } = useTranslation();
   const first = useRef<HTMLButtonElement>(null);
-  const { painel, estilo } = useFloatingPanel<HTMLDivElement>(ancora, aoFechar);
+  const { painel: panel, estilo } = useFloatingPanel<HTMLDivElement>(ancora, aoFechar);
 
   useEffect(() => {
     first.current?.focus();
@@ -202,13 +202,13 @@ function PopupDoTexto({
     <div
       className="floating-panel participant-botoes-popover"
       role="dialog"
-      aria-label={t("call.bot.actions", { nome })}
-      ref={painel}
+      aria-label={t("call.bot.actions", { nome: name })}
+      ref={panel}
       style={estilo}
       data-testid="botoes-do-bot"
     >
       <p className="participant-botoes-texto">
-        {textParts(texto.texto, texto.actions).map((parte, posicao) => {
+        {textParts(text.texto, text.actions).map((parte, posicao) => {
           if (parte.tipo === "texto") return <span key={posicao}>{parte.valor}</span>;
           const label = parte.acao.actionText ?? parte.acao.action;
           const ref = primeiroBotao ? first : undefined;

@@ -18,29 +18,29 @@ delete process.env.VERTICE_SENHA_MINIMA;
 delete process.env.VERTICE_ACESSO_MIN;
 delete process.env.VERTICE_REFRESH_DIAS;
 delete process.env.VERTICE_CONVIDADO_HORAS;
-const pasta = mkdtempSync(join(tmpdir(), "vertice-contas-server-"));
-process.env.VERTICE_CHAT_DADOS = pasta;
+const folder = mkdtempSync(join(tmpdir(), "vertice-contas-server-"));
+process.env.VERTICE_CHAT_DADOS = folder;
 process.env.VERTICE_AUTH = "servidor";
 process.env.VERTICE_JWT_SEGREDO = "segredo-de-teste-com-mais-de-32-caracteres";
 const { startVerticeServer } = await import("./server.js");
 
-let servidor;
+let server;
 const abertos = [];
 
 before(async () => {
-  servidor = await startVerticeServer({ port: 0, chat: { dataDir: pasta } });
+  server = await startVerticeServer({ port: 0, chat: { dataDir: folder } });
 });
 
 after(async () => {
   for (const ws of abertos) ws.terminate();
-  await servidor.close();
+  await server.close();
   delete process.env.VERTICE_AUTH;
   delete process.env.VERTICE_JWT_SEGREDO;
-  rmSync(pasta, { recursive: true, force: true });
+  rmSync(folder, { recursive: true, force: true });
 });
 
-async function cliente() {
-  const ws = new WebSocket(`ws://localhost:${servidor.port}`);
+async function client() {
+  const ws = new WebSocket(`ws://localhost:${server.port}`);
   const received = [];
   ws.on("message", (bruto) => received.push(JSON.parse(String(bruto))));
   abertos.push(ws);
@@ -60,9 +60,9 @@ async function cliente() {
   return { ws, falar: speak, esperar, recebidas: received };
 }
 
-async function registrar(name, senha = "senha-boa-123") {
-  const c = await cliente();
-  c.falar({ type: "register", username: name, password: senha });
+async function registrar(name, password = "senha-boa-123") {
+  const c = await client();
+  c.falar({ type: "register", username: name, password: password });
   const auth = await c.esperar((m) => m.type === "auth");
   await c.esperar((m) => m.type === "authenticated");
   return { ...c, auth };
@@ -70,7 +70,7 @@ async function registrar(name, senha = "senha-boa-123") {
 
 describe("published server", () => {
   it("announces server mode with Google off due to missing client id", async () => {
-    const c = await cliente();
+    const c = await client();
     const config = c.recebidas.find((m) => m.type === "auth-config");
     assert.equal(config.modo, "servidor");
     assert.equal(config.cargos, true);
@@ -90,10 +90,10 @@ describe("published server", () => {
   });
 
   it("the Owner creates a role, assigns it, and the member can then moderate", async () => {
-    const owner = await cliente();
+    const owner = await client();
     owner.falar({ type: "login", username: "dono", password: "senha-boa-123" });
     const authDono = await owner.esperar((m) => m.type === "auth");
-    const marina = await cliente();
+    const marina = await client();
     marina.falar({
       type: "login",
       username: "marina",
@@ -131,7 +131,7 @@ describe("published server", () => {
   });
 
   it("those without permission receive conta:erro", async () => {
-    const marina = await cliente();
+    const marina = await client();
     marina.falar({
       type: "login",
       username: "marina",
@@ -147,7 +147,7 @@ describe("published server", () => {
   });
 
   it("HTTP: upload without JWT is 401; unknown /api is 404 JSON", async () => {
-    const base = `http://localhost:${servidor.port}`;
+    const base = `http://localhost:${server.port}`;
     const semToken = await fetch(`${base}/chat/arquivos`, {
       method: "POST",
       headers: { "Content-Type": "text/plain" },
@@ -174,7 +174,7 @@ describe("published server", () => {
     const gabi = await registrar("gabi");
     gabi.falar({ type: "join-room", code: "PATIO" });
     await gabi.esperar((m) => m.type === "room-joined");
-    const resposta = await fetch(`http://localhost:${servidor.port}/chat/arquivos`, {
+    const resposta = await fetch(`http://localhost:${server.port}/chat/arquivos`, {
       method: "POST",
       headers: {
         Authorization: `Bearer ${gabi.auth.acesso}`,

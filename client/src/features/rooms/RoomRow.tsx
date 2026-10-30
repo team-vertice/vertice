@@ -49,7 +49,7 @@ const estadoDe = (person: ListParticipant): string =>
 
 function Participant({
   codigo,
-  pessoa,
+  pessoa: person,
   eu,
 }: {
   codigo: string;
@@ -58,39 +58,39 @@ function Participant({
 }) {
   const { t } = useTranslation();
   // Only voice rooms have participants; text room is a channel and does not go here.
-  const state = estadoDe(pessoa);
+  const state = estadoDe(person);
   // `data-estado` is internal contract (the CSS reads "transmitting"); the title is
   // interface text and follows the language.
   const estadoFalado = [
-    pessoa.deafened
+    person.deafened
       ? t("rooms.room.deafened")
-      : pessoa.muted
+      : person.muted
         ? t("rooms.room.muted")
         : "",
-    pessoa.screenSharing ? t("rooms.room.sharing") : "",
+    person.screenSharing ? t("rooms.room.sharing") : "",
   ]
     .filter(Boolean)
     .join(" ");
   return (
     <li
       className="room-member"
-      data-testid={`participante-${codigo}-${pessoa.id}`}
+      data-testid={`participante-${codigo}-${person.id}`}
       data-estado={state}
     >
       <span className="room-member-name">
-        {pessoa.name}
+        {person.name}
         {eu && <small> {t("rooms.room.you")}</small>}
-        <EtiquetaDeCargo cargo={pessoa.cargo} pequena />
+        <EtiquetaDeCargo cargo={person.cargo} pequena />
       </span>
       <span
         className="room-member-state"
         title={estadoFalado || t("rooms.room.speaking")}
       >
-        {pessoa.screenSharing && <Icone nome="tela" tamanho={12} />}
-        {pessoa.deafened ? (
+        {person.screenSharing && <Icone nome="tela" tamanho={12} />}
+        {person.deafened ? (
           <Icone nome="fone" tamanho={12} />
         ) : (
-          pessoa.muted && <Icone nome="microfone" tamanho={12} />
+          person.muted && <Icone nome="microfone" tamanho={12} />
         )}
       </span>
     </li>

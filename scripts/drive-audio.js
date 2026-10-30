@@ -12,7 +12,7 @@
   ui.clicar("botao-tela");
   await wait(2500);
   const first = document.querySelector(".share-source");
-  if (!first) return { erro: "nenhuma fonte listada" };
+  if (!first) return { erro: "no source listed" };
   first.click();
   await wait(300);
   ui.marcar("com-audio", true);

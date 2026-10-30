@@ -14,7 +14,7 @@ import {
 } from "@/lib/runtime";
 import { useFloatingPanel } from "@/hooks/useFloatingPanel";
 import { useAudio } from "@/stores/audio";
-import { type Dispositivo, useDevices } from "./useDevices";
+import { type Device, useDevices } from "./useDevices";
 import { useMicrophoneLevel } from "./useMicrophoneLevel";
 
 interface Props {
@@ -36,20 +36,20 @@ function descreverSensibilidade(value: number, sempreAberto: string): string {
  * Stored device that is not plugged in now appears as the default — and the
  *  choice remains saved, to be valid again when he returns.
  */
-const escolhaVisivel = (id: string, list: Dispositivo[]): string =>
+const escolhaVisivel = (id: string, list: Device[]): string =>
   list.some((device) => device.id === id) ? id : "";
 
 function SeletorDeDispositivo({
   rotulo,
   testId,
-  valor,
-  lista,
+  valor: value,
+  lista: list,
   aoEscolher,
 }: {
   rotulo: string;
   testId: string;
   valor: string;
-  lista: Dispositivo[];
+  lista: Device[];
   aoEscolher: (id: string) => void;
 }) {
   const { t } = useTranslation();
@@ -57,12 +57,12 @@ function SeletorDeDispositivo({
     <label className="panel-select">
       <span>{rotulo}</span>
       <select
-        value={escolhaVisivel(valor, lista)}
+        value={escolhaVisivel(value, list)}
         data-testid={testId}
         onChange={(event) => aoEscolher(event.target.value)}
       >
         <option value="">{t("audio.panel.systemDefault")}</option>
-        {lista.map((device) => (
+        {list.map((device) => (
           <option key={device.id} value={device.id}>
             {device.nome}
           </option>
@@ -76,7 +76,7 @@ export function PainelDeAudio({ ancora, aoFechar }: Props) {
   const { t } = useTranslation();
   const aberto = Boolean(ancora);
   const audio = useAudio();
-  const { painel, estilo } = useFloatingPanel<HTMLElement>(ancora, aoFechar);
+  const { painel: panel, estilo } = useFloatingPanel<HTMLElement>(ancora, aoFechar);
   const level = useMicrophoneLevel(aberto && !audio.mudo);
   const dispositivos = useDevices(aberto);
   const [diagnostico, setDiagnostico] = useState("");
@@ -119,7 +119,7 @@ export function PainelDeAudio({ ancora, aoFechar }: Props) {
 
   return (
     <section
-      ref={painel}
+      ref={panel}
       className="floating-panel audio-panel"
       role="dialog"
       aria-label={t("audio.panel.title")}

@@ -2,17 +2,17 @@
 // seat without losing the call.
 (async () => {
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-  const esperar = async (c, n = 120) => { for (let i = 0; i < n; i++) { if (c()) return true; await wait(250); } return false; };
+  const waitFor = async (c, n = 120) => { for (let i = 0; i < n; i++) { if (c()) return true; await wait(250); } return false; };
   ui.definir("entrada-nome", "instavel");
   ui.clicar("botao-visitante");
-  await esperar(() => state.authenticated);
-  await esperar(() => ui.elemento("sala-PATIO"));
+  await waitFor(() => state.authenticated);
+  await waitFor(() => ui.elemento("sala-PATIO"));
   ui.clicar("sala-PATIO");
-  await esperar(() => state.room);
-  await esperar(() => state.peers.size > 0);
+  await waitFor(() => state.room);
+  await waitFor(() => state.peers.size > 0);
   // Waits for the colleague's media to arrive: it is ITS survival that is to be proven,
   // and measuring before it exists would give zero on both sides.
-  await esperar(
+  await waitFor(
     () => ([...state.peers.values()][0]?.remoteStream?.getTracks().length ?? 0) > 0,
     80,
   );
@@ -29,7 +29,7 @@
   await wait(1000);
   const duranteQueda = { peers: state.peers.size, reconectando: state.reconectando };
 
-  await esperar(() => state.socket?.readyState === WebSocket.OPEN && !state.reconectando, 60);
+  await waitFor(() => state.socket?.readyState === WebSocket.OPEN && !state.reconectando, 60);
   await wait(3000);
   const peer = [...state.peers.values()][0];
   return {

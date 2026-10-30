@@ -10,7 +10,7 @@ export function SenhaDaSalaModal() {
   const pedido = useCall((state) => state.salaPedindoSenha);
   const close = useCall((state) => state.fecharPedidoDeSenha);
   const rooms = useCall((state) => state.salas);
-  const [senha, setSenha] = useState("");
+  const [password, setSenha] = useState("");
 
   // Each order starts with a clean field, even after making a mistake.
   useEffect(() => setSenha(""), [pedido?.codigo, pedido?.tentativaErrada]);
@@ -22,10 +22,10 @@ export function SenhaDaSalaModal() {
 
   const join = (event: FormEvent) => {
     event.preventDefault();
-    if (!senha) return;
+    if (!password) return;
     // Text room is a channel: open to read and write, without joining the call.
-    if (pedido.texto) openTextRoom(pedido.codigo, senha);
-    else entrarNaSala(pedido.codigo, senha);
+    if (pedido.texto) openTextRoom(pedido.codigo, password);
+    else entrarNaSala(pedido.codigo, password);
   };
 
   return (
@@ -44,7 +44,7 @@ export function SenhaDaSalaModal() {
           type="password"
           autoFocus
           autoComplete="off"
-          value={senha}
+          value={password}
           data-testid="senha-para-entrar"
           onChange={(event) => setSenha(event.target.value)}
         />
@@ -60,7 +60,7 @@ export function SenhaDaSalaModal() {
           <button
             type="submit"
             className="primary-button"
-            disabled={!senha}
+            disabled={!password}
             data-testid="confirmar-senha-da-sala"
           >
             {pedido.texto

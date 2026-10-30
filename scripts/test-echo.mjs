@@ -9,7 +9,7 @@ const projectRoot = dirname(dirname(fileURLToPath(import.meta.url)));
 const tone = join(tmpdir(), "vertice-tone440.wav");
 
 if (process.platform !== "linux" && process.platform !== "win32") {
-  console.log("Teste de retorno de áudio disponível apenas no Linux e Windows.");
+  console.log("Audio return test available only on Linux and Windows.");
   process.exit(0);
 }
 
@@ -103,45 +103,45 @@ app.on("exit", () => {
   // being transmitted: the protection exists to remove the echo, not to lower the music every
   // time someone opens their mouth.
   const oscilacao = [
-    "o som compartilhado não abaixa quando alguém fala",
+    "shared sound does not duck when someone speaks",
     dB(silencio.outro) - dB(tocando.outro) < 3,
   ];
 
   const checagens = modoExclusivo
     ? [
         // Linux with pw-link: the capture does not even see the audio from the app itself.
-        ["o som do outro app é compartilhado", dB(tocando.outro) > -70],
-        ["o som do próprio app fica de fora",
+        ["the other app's sound is shared", dB(tocando.outro) > -70],
+        ["the app's own sound stays out",
           dB(tocando.outro) - dB(tocando.proprio) > 20],
         oscilacao,
       ]
     : [
-        ["o WASAPI captura o áudio de outro aplicativo", dB(silencio.outro) > -70],
-        ["o loopback recebe o áudio local antes da proteção",
+        ["WASAPI captures another application's audio", dB(silencio.outro) > -70],
+        ["the loopback receives local audio before protection",
           dB(result?.brutoComOAppTocando?.proprio) > -70],
-        ["o áudio da chamada não volta para a transmissão", result?.protegido],
+        ["the call audio does not return to the stream", result?.protegido],
         ...(result?.portaoAbertoComOAppTocando
           ? [
-              ["o cancelador mediu redução suficiente",
+              ["the canceller measured enough reduction",
                 Boolean(result?.cancelamentoEficaz)],
               oscilacao,
             ]
-          : [["o portão fechou durante a reprodução local",
+          : [["the gate closed during local playback",
               Number(result?.ganhoComOAppTocando) < 0.05]]),
       ];
   let failures = 0;
-  for (const [nome, passou] of checagens) {
-    console.log(`${passou ? "  ok  " : " FALHA"} ${nome}`);
+  for (const [name, passou] of checagens) {
+    console.log(`${passou ? "  ok  " : " FAIL"} ${name}`);
     if (!passou) failures += 1;
   }
   console.log(
-    `\nmodo: ${modoExclusivo ? "exclusão na origem" : process.platform === "win32" ? "mix-minus (fallback do Windows)" : "portão (fallback Linux)"}`,
+    `\nmodo: ${modoExclusivo ? "exclusion at the source" : process.platform === "win32" ? "mix-minus (fallback do Windows)" : "gate (Linux fallback)"}`,
   );
   const ok = failures === 0;
   console.log(
     ok
-      ? "OK: o áudio da própria chamada não vai junto com a transmissão."
-      : "Falhou: o áudio da própria chamada está indo junto.",
+      ? "OK: the call's own audio does not go along with the stream."
+      : "Failed: the call's own audio is going along with it.",
   );
   if (process.platform === "win32") process.exit(ok ? 0 : 1);
   else

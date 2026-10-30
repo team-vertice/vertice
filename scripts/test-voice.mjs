@@ -13,7 +13,7 @@ const porta = process.env.PORT || "8260";
 const env = { ...process.env };
 delete env.ELECTRON_RUN_AS_NODE;
 
-const cliente = (name, extra, roteiro) => {
+const client = (name, extra, roteiro) => {
   // Clean state: preferences left over from a previous run would do the control is already at
   // the value that the test will request, and then React would ignore the change — the test
   // would pass without having exercised anything.
@@ -39,13 +39,13 @@ const cliente = (name, extra, roteiro) => {
   );
 };
 
-const ouvinte = cliente("a", { PORT: porta }, "drive-listen-voice.js");
+const ouvinte = client("a", { PORT: porta }, "drive-listen-voice.js");
 let saidaA = "";
 ouvinte.stdout.on("data", (c) => (saidaA += c));
 ouvinte.stderr.on("data", (c) => (saidaA += c));
 
 await new Promise((r) => setTimeout(r, 9000));
-const falante = cliente(
+const falante = client(
   "b",
   { VERTICE_SERVER: `http://localhost:${porta}` },
   "drive-speech.js",
@@ -88,36 +88,36 @@ console.log("\n" + JSON.stringify({ ouvinte: r, falante: f, ganho: g }, null, 2)
 if (!r || r.erro || !f) {
   // Without a report from one of the ends, it is not possible to judge anything: it shows what
   // came out.
-  console.error(`\nFalhou: ${r?.erro ?? "faltou o relato de uma das pontas"}`);
-  console.error("\n--- saída de quem fala ---\n" + saidaB.slice(-3000));
+  console.error(`\nFailed: ${r?.erro ?? "one side did not report"}`);
+  console.error("\n--- speaker output ---\n" + saidaB.slice(-3000));
   process.exit(1);
 }
 
 const checagens = [
-  ["a voz chega com sinal", r.fundamental_dB > -50],
-  ["chega limpa, sem distorção audível", r.pureza_dB > 30],
+  ["voice arrives with signal", r.fundamental_dB > -50],
+  ["arrives clean, without audible distortion", r.pureza_dB > 30],
   ["o fundo fica bem abaixo da voz", r.relacaoSinalRuido_dB > 30],
-  ["não pica: toda janela medida tem som", r.janelasComSom === r.janelasTotais],
-  ["o volume não oscila", r.picoMinimo > r.picoMedio * 0.5],
+  ["does not cut out: every measured window has sound", r.janelasComSom === r.janelasTotais],
+  ["the volume does not oscillate", r.picoMinimo > r.picoMedio * 0.5],
   ["o controle de sensibilidade responde", f?.mudou === true],
   // The threshold is amplitude: the control shows 10%, below it has to be 0.1. With the wrong
   // unit it would become 10, which no voice reaches, and the gate would close forever.
-  ["a sensibilidade vira amplitude, não a posição do controle",
+  ["sensitivity becomes amplitude, not the control position",
     f?.limiar > 0 && f?.limiar <= 1],
-  ["com sensibilidade ligada o portão continua aberto para a fala",
+  ["with sensitivity on, the gate stays open for speech",
     (f?.portao ?? 0) > 0.5],
-  ["e a voz segue chegando do outro lado", (r.picoMedio ?? 0) > 0.02],
+  ["and voice keeps arriving on the other side", (r.picoMedio ?? 0) > 0.02],
 
   // Ganho do microfone: muda o que os OUTROS ouvem.
-  ["o ganho do microfone é aplicado no grafo", g?.aplicado === 2],
-  ["dobrar o ganho dobra o que chega do outro lado",
+  ["microphone gain is applied in the graph", g?.aplicado === 2],
+  ["doubling the gain doubles what arrives on the other side",
     (r.razaoDoGanho ?? 0) > 1.6 && (r.razaoDoGanho ?? 0) < 2.6],
 ];
 
 let falhas = 0;
-for (const [nome, ok] of checagens) {
-  console.log(`${ok ? "  ok  " : " FALHA"} ${nome}`);
+for (const [name, ok] of checagens) {
+  console.log(`${ok ? "  ok  " : " FAIL"} ${name}`);
   if (!ok) falhas += 1;
 }
-console.log(`\n${checagens.length - falhas}/${checagens.length} verificações passaram.`);
+console.log(`\n${checagens.length - falhas}/${checagens.length} checks passed.`);
 process.exit(falhas ? 1 : 0);

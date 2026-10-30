@@ -20,7 +20,7 @@ export const ESTILOS_ALLOWEDS = [
   "opacity",
 ] as const;
 
-const VALOR = /^[#a-zA-Z0-9 .,%()\-_/]+$/;
+const VALUE = /^[#a-zA-Z0-9 .,%()\-_/]+$/;
 
 /**
  * `border-radius` (CSS) and `borderRadius` (object) are the same key.
@@ -30,7 +30,7 @@ const camelizar = (key: string): string =>
 
 const valorSeguro = (bruto: unknown): string | null => {
   const value = String(bruto ?? "").trim().slice(0, 60);
-  if (!value || !VALOR.test(value)) return null;
+  if (!value || !VALUE.test(value)) return null;
   if (/url\s*\(|expression|javascript:|@import|[<>]/i.test(value)) return null;
   return value;
 };
@@ -54,10 +54,10 @@ export function estilosSeguros(bruto: unknown): CSSProperties | undefined {
       if (value && ehPermitido(key)) pares.push([key, value]);
     }
   } else if (bruto && typeof bruto === "object" && !Array.isArray(bruto)) {
-    for (const [chave, cru] of Object.entries(bruto as Record<string, unknown>)) {
-      if (!ehPermitido(chave)) continue;
+    for (const [key, cru] of Object.entries(bruto as Record<string, unknown>)) {
+      if (!ehPermitido(key)) continue;
       const value = valorSeguro(cru);
-      if (value) pares.push([chave, value]);
+      if (value) pares.push([key, value]);
     }
   }
   return pares.length ? (Object.fromEntries(pares) as CSSProperties) : undefined;

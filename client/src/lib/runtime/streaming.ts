@@ -90,8 +90,8 @@ export function createStreamingActions(dependencias: {
         no.disconnect();
       };
       return destination.stream;
-    } catch (erro) {
-      console.warn("WASAPI process capture unavailable:", erro);
+    } catch (cause) {
+      console.warn("WASAPI process capture unavailable:", cause);
       return null;
     }
   }
@@ -221,11 +221,11 @@ export function createStreamingActions(dependencias: {
             : ({ systemAudio: "include" } as MediaTrackConstraints),
         } as DisplayMediaStreamOptions),
       ]);
-    } catch (erro) {
+    } catch (cause) {
       estadoDaTransmissao.pararCapturaProcessLoopback?.();
       estadoDaTransmissao.pararCapturaProcessLoopback = null;
       if (ponte) await ponte.releaseCapture();
-      const failure = erro as Error & { name?: string };
+      const failure = cause as Error & { name?: string };
       console.error("Failed to start sharing:", failure);
       dependencias.avisar(
         failure.name === "NotAllowedError"

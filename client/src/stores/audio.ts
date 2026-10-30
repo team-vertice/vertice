@@ -45,7 +45,7 @@ function guardarOuApagar(key: string, value: string): void {
   }
 }
 
-function guardar(key: string, value: unknown): void {
+function save(key: string, value: unknown): void {
   try {
     localStorage.setItem(
       key,
@@ -155,15 +155,15 @@ export const useAudio = create<AudioState>((set, get) => ({
       microfoneAntesDaSurdez: microfoneAntes ?? state.microfoneAntesDaSurdez,
     })),
   setMasterVolume: (volumeGeral) => {
-    guardar(STORAGE.volumeGeral, String(volumeGeral));
+    save(STORAGE.volumeGeral, String(volumeGeral));
     set({ volumeGeral });
   },
   definirGanhoDoMicrofone: (ganhoDoMicrofone) => {
-    guardar(STORAGE.ganhoDoMicrofone, String(ganhoDoMicrofone));
+    save(STORAGE.ganhoDoMicrofone, String(ganhoDoMicrofone));
     set({ ganhoDoMicrofone });
   },
   setSensitivity: (sensibilidade) => {
-    guardar(STORAGE.sensibilidade, String(sensibilidade));
+    save(STORAGE.sensibilidade, String(sensibilidade));
     set({ sensibilidade });
   },
   definirPreferencias: (mudanca) =>
@@ -172,7 +172,7 @@ export const useAudio = create<AudioState>((set, get) => ({
         ...state.preferenciasDoMicrofone,
         ...mudanca,
       };
-      guardar(STORAGE.microfone, preferenciasDoMicrofone);
+      save(STORAGE.microfone, preferenciasDoMicrofone);
       return { preferenciasDoMicrofone };
     }),
   volumesDe: (name) =>
@@ -181,32 +181,32 @@ export const useAudio = create<AudioState>((set, get) => ({
     set((state) => {
       const atual = state.volumes[name] ?? { ...PADROES.volumes };
       const volumes = { ...state.volumes, [name]: { ...atual, ...mudanca } };
-      guardar(STORAGE.volumes, volumes);
+      save(STORAGE.volumes, volumes);
       return { volumes };
     }),
   definirAvisosSonoros: (avisosSonoros) => {
-    guardar(STORAGE.avisosSonoros, avisosSonoros ? "1" : "0");
+    save(STORAGE.avisosSonoros, avisosSonoros ? "1" : "0");
     set({ avisosSonoros });
   },
   definirVolumeDosEfeitos: (value) => {
     const volumeDosEfeitos = Math.min(2, Math.max(0, value));
-    guardar(STORAGE.volumeDosEfeitos, String(volumeDosEfeitos));
+    save(STORAGE.volumeDosEfeitos, String(volumeDosEfeitos));
     set({ volumeDosEfeitos });
   },
   definirReceberShake: (receberShake) => {
-    guardar(STORAGE.receberShake, receberShake ? "1" : "0");
+    save(STORAGE.receberShake, receberShake ? "1" : "0");
     set({ receberShake });
   },
   definirNotificacoes: (notifications) => {
-    guardar(STORAGE.notificacoes, notifications ? "1" : "0");
+    save(STORAGE.notificacoes, notifications ? "1" : "0");
     set({ notificacoes: notifications });
   },
   definirSomDasNotificacoes: (somDasNotificacoes) => {
-    guardar(STORAGE.somDasNotificacoes, somDasNotificacoes ? "1" : "0");
+    save(STORAGE.somDasNotificacoes, somDasNotificacoes ? "1" : "0");
     set({ somDasNotificacoes });
   },
   definirProtecaoExtra: (protecaoExtra) => {
-    guardar(STORAGE.protecaoDeRetorno, protecaoExtra ? "1" : "0");
+    save(STORAGE.protecaoDeRetorno, protecaoExtra ? "1" : "0");
     set({ protecaoExtra });
   },
   definirMicrofoneId: (microfoneId) => {

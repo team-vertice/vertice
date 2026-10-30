@@ -122,7 +122,7 @@ export function textChannel(raw) {
     code,
     escutar: raw?.escutar !== false,
     falar: raw?.falar !== false,
-    prefix: cleanPrefix(raw?.prefix),
+    prefix: cleanPrefix(raw?.prefixo ?? raw?.prefix),
   };
 }
 

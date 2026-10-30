@@ -16,14 +16,14 @@ execFileSync("npm", ["run", "build:client"], { cwd: projectRoot, stdio: "inherit
 const destino = join(projectRoot, "dist");
 mkdirSync(destino, { recursive: true });
 
-const arquivo = join(destino, `vertice-server-${versao}.tar.gz`);
+const file = join(destino, `vertice-server-${versao}.tar.gz`);
 execFileSync(
   "tar",
   [
     "--exclude=node_modules",
     "--exclude=*.test.js",
     "-czf",
-    arquivo,
+    file,
     "-C",
     projectRoot,
     // Only what the running server uses: entrypoint, live modules and the
@@ -49,9 +49,9 @@ execFileSync(
   { stdio: "inherit" },
 );
 
-console.log(`\nServer packaged at ${arquivo}`);
+console.log(`\nServer packaged at ${file}`);
 console.log("To publish:");
-console.log(`  scp ${arquivo} user@host:/opt/`);
+console.log(`  scp ${file} user@host:/opt/`);
 console.log("  ssh user@host");
 console.log(`  cd /opt && tar xzf vertice-server-${versao}.tar.gz`);
 console.log("  cd server && npm install --omit=dev && node server.js");

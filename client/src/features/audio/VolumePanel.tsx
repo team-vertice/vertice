@@ -18,7 +18,7 @@ interface Props {
 export function PainelDeVolume({ alvo, aoFechar }: Props) {
   const { t } = useTranslation();
   const volumesDe = useAudio((state) => state.volumesDe);
-  const { painel, estilo } = useFloatingPanel<HTMLElement>(
+  const { painel: panel, estilo } = useFloatingPanel<HTMLElement>(
     alvo?.ancora ?? null,
     aoFechar,
   );
@@ -35,7 +35,7 @@ export function PainelDeVolume({ alvo, aoFechar }: Props) {
       className="floating-panel volume-panel"
       role="dialog"
       aria-label={t("audio.volume.aria", { nome: alvo.nome })}
-      ref={painel}
+      ref={panel}
       style={estilo}
       data-testid="painel-de-volume"
       onPointerLeave={aoFechar}

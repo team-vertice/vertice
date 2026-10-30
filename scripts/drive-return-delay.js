@@ -7,26 +7,26 @@
 // correlation does not say which delay it is.
 (async () => {
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-  const esperar = async (c, n = 80) => { for (let i = 0; i < n; i++) { if (c()) return true; await wait(250); } return false; };
+  const waitFor = async (c, n = 80) => { for (let i = 0; i < n; i++) { if (c()) return true; await wait(250); } return false; };
   ui.definir("entrada-nome", "anfitriao");
   ui.clicar("botao-visitante");
-  await esperar(() => state.authenticated);
-  await esperar(() => ui.elemento("sala-PATIO"));
+  await waitFor(() => state.authenticated);
+  await waitFor(() => ui.elemento("sala-PATIO"));
   ui.clicar("sala-PATIO");
-  await esperar(() => state.room);
+  await waitFor(() => state.room);
   ui.clicar("botao-tela");
-  await esperar(() => document.querySelector(".share-source"), 120);
+  await waitFor(() => document.querySelector(".share-source"), 120);
   document.querySelector(".share-source")?.click();
   await wait(300);
   ui.marcar("com-audio", true);
   ui.clicar("confirmar-compartilhamento");
-  if (!(await esperar(() => state.screenSharing, 140))) return { erro: "não compartilhou" };
-  if (!state.systemAudioRaw) return { erro: "sem captura bruta (modo exclusivo?)" };
+  if (!(await waitFor(() => state.screenSharing, 140))) return { erro: "did not share" };
+  if (!state.systemAudioRaw) return { erro: "no raw capture (exclusive mode?)" };
 
   const ctx = playback.context;
   const taxa = ctx.sampleRate;
   const segundos = 6;
-  const codigo = `
+  const code = `
     class Gravador extends AudioWorkletProcessor {
       constructor({ processorOptions }) {
         super();
@@ -52,7 +52,7 @@
     }
     registerProcessor("gravador", Gravador);`;
   await ctx.audioWorklet.addModule(
-    URL.createObjectURL(new Blob([codigo], { type: "text/javascript" })),
+    URL.createObjectURL(new Blob([code], { type: "text/javascript" })),
   );
   const gravador = new AudioWorkletNode(ctx, "gravador", {
     numberOfInputs: 2,
@@ -78,10 +78,10 @@
 
   // Normalized cross-correlation for delays from 0 to 1.5 s, decimated by 4
   // in the coarse search and refined sample by sample around the peak.
-  const correlacao = (atraso) => {
+  const correlacao = (delay) => {
     let produto = 0, energiaRef = 0, energiaCap = 0;
-    for (let n = atraso; n < ref.length; n += 1) {
-      const r = ref[n - atraso];
+    for (let n = delay; n < ref.length; n += 1) {
+      const r = ref[n - delay];
       const c = cap[n];
       produto += r * c;
       energiaRef += r * r;
@@ -93,13 +93,13 @@
     };
   };
   let melhor = { atraso: 0, rho: -1, ganho: 0 };
-  for (let atraso = 0; atraso < taxa * 1.5; atraso += 4) {
-    const c = correlacao(atraso);
-    if (c.rho > melhor.rho) melhor = { atraso, ...c };
+  for (let delay = 0; delay < taxa * 1.5; delay += 4) {
+    const c = correlacao(delay);
+    if (c.rho > melhor.rho) melhor = { atraso: delay, ...c };
   }
-  for (let atraso = Math.max(0, melhor.atraso - 4); atraso <= melhor.atraso + 4; atraso += 1) {
-    const c = correlacao(atraso);
-    if (c.rho > melhor.rho) melhor = { atraso, ...c };
+  for (let delay = Math.max(0, melhor.atraso - 4); delay <= melhor.atraso + 4; delay += 1) {
+    const c = correlacao(delay);
+    if (c.rho > melhor.rho) melhor = { atraso: delay, ...c };
   }
   // How much subtracting with this delay and this gain removes from the capture.
   let before = 0, after = 0;

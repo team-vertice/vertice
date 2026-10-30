@@ -7,44 +7,44 @@ import { requestPeople } from "@/lib/rooms/people";
 import { quantasOnline, usePeople } from "@/stores/people";
 import type { ChannelPerson } from "@/types/signaling";
 
-function Pessoa({ code, pessoa }: { code: string; pessoa: ChannelPerson }) {
+function Pessoa({ code, pessoa: person }: { code: string; pessoa: ChannelPerson }) {
   const { t } = useTranslation();
-  const state = pessoa.online
+  const state = person.online
     ? t("chat.people.online")
     : t("chat.people.offline");
   // The nickname is the name that appears in the chat (and what is typed after the `@`). THE
   // login is on the side, small, when it is different.
-  const name = pessoa.exibicao ?? pessoa.usuario;
+  const name = person.exibicao ?? person.usuario;
   return (
     <li
       className="people-row"
-      data-online={pessoa.online}
-      data-testid={`pessoa-${code}-${pessoa.usuario}`}
+      data-online={person.online}
+      data-testid={`pessoa-${code}-${person.usuario}`}
     >
       <span className="people-avatar" aria-hidden="true">
         {iniciais(name)}
       </span>
       <span className="people-name">
         {name}
-        {pessoa.exibicao && pessoa.exibicao !== pessoa.usuario && (
-          <small className="people-login">@{pessoa.usuario}</small>
+        {person.exibicao && person.exibicao !== person.usuario && (
+          <small className="people-login">@{person.usuario}</small>
         )}
-        {pessoa.visitante && <small> {t("chat.people.guest")}</small>}
-        {pessoa.bot && (
+        {person.visitante && <small> {t("chat.people.guest")}</small>}
+        {person.bot && (
           <small className="people-bot" title={t("chat.people.bot")}>
             BOT
           </small>
         )}
         <EtiquetaDeCargo
           cargo={
-            pessoa.dono
+            person.dono
               ? { nome: t("auth.account.owner"), cor: "#f0c674" }
-              : (pessoa.cargo ?? null)
+              : (person.cargo ?? null)
           }
           pequena
         />
       </span>
-      <span className="people-state" data-online={pessoa.online}>
+      <span className="people-state" data-online={person.online}>
         <i className="people-dot" aria-hidden="true" />
         {state}
       </span>
@@ -55,20 +55,20 @@ function Pessoa({ code, pessoa }: { code: string; pessoa: ChannelPerson }) {
 function Grupo({
   code,
   titulo,
-  pessoas,
+  pessoas: people,
 }: {
   code: string;
   titulo: string;
   pessoas: ChannelPerson[];
 }) {
-  if (!pessoas.length) return null;
+  if (!people.length) return null;
   return (
     <section className="people-group" aria-label={titulo}>
       <h4 className="people-title">
-        {titulo} · {pessoas.length}
+        {titulo} · {people.length}
       </h4>
       <ul className="people-list">
-        {pessoas.map((person) => (
+        {people.map((person) => (
           <Pessoa
             key={`${person.visitante ? "v" : "c"}:${person.usuario}`}
             code={code}

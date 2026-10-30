@@ -1,14 +1,14 @@
 // The other side: records whether at any point it saw the colleague leave.
 (async () => {
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-  const esperar = async (c, n = 120) => { for (let i = 0; i < n; i++) { if (c()) return true; await wait(250); } return false; };
+  const waitFor = async (c, n = 120) => { for (let i = 0; i < n; i++) { if (c()) return true; await wait(250); } return false; };
   ui.definir("entrada-nome", "estavel");
   ui.clicar("botao-visitante");
-  await esperar(() => state.authenticated);
-  await esperar(() => ui.elemento("sala-PATIO"));
+  await waitFor(() => state.authenticated);
+  await waitFor(() => ui.elemento("sala-PATIO"));
   ui.clicar("sala-PATIO");
-  await esperar(() => state.room);
-  await esperar(() => state.peers.size > 0, 160);
+  await waitFor(() => state.room);
+  await waitFor(() => state.peers.size > 0, 160);
   // Produces voice: it is the media whose survival through the signaling drop is to be
   // proven. Without an open microphone the SFU creates no track, and there would be
   // nothing to measure.

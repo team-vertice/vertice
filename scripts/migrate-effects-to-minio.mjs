@@ -13,20 +13,20 @@ if (!url) throw new Error("Set DATABASE_URL (the effects database).");
 
 if (simular) {
   const { default: pg } = await import("pg");
-  const cliente = new pg.Client({ connectionString: url });
-  await cliente.connect();
+  const client = new pg.Client({ connectionString: url });
+  await client.connect();
   try {
-    const colunas = await cliente.query(
+    const colunas = await client.query(
       "select column_name from information_schema.columns where table_name = 'efeitos'",
     );
     const temArquivo = colunas.rows.some((c) => c.column_name === "arquivo_id");
     const filtro = temArquivo ? "where arquivo_id is null and audio <> ''" : "where audio <> ''";
-    const { rows } = await cliente.query(
+    const { rows } = await client.query(
       `select count(*)::int as n, coalesce(sum(length(audio)),0)::bigint as base64 from efeitos ${filtro}`,
     );
     console.log(`A migrar: ${rows[0].n} efeito(s), ${Math.round(Number(rows[0].base64) / 1024)} KB em base64.`);
   } finally {
-    await cliente.end();
+    await client.end();
   }
 } else {
   for (const name of ["VERTICE_CHAT_S3_ENDPOINT", "VERTICE_CHAT_S3_USUARIO", "VERTICE_CHAT_S3_SENHA"])

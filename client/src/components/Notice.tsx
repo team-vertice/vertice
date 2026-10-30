@@ -7,14 +7,14 @@ interface Props {
   duracao?: number;
 }
 
-export function Aviso({ mensagem, aoExpirar, duracao = 6000 }: Props) {
+export function Aviso({ mensagem: message, aoExpirar, duracao = 6000 }: Props) {
   useEffect(() => {
-    if (!mensagem) return;
+    if (!message) return;
     const id = setTimeout(aoExpirar, duracao);
     return () => clearTimeout(id);
-  }, [mensagem, duracao, aoExpirar]);
+  }, [message, duracao, aoExpirar]);
 
-  if (!mensagem) return null;
+  if (!message) return null;
   // The class is `toast` because that is where the style of this box on the sheet comes from
   // main: with another name, the warning appeared as loose text at the end of the page.
   return (
@@ -24,7 +24,7 @@ export function Aviso({ mensagem, aoExpirar, duracao = 6000 }: Props) {
       aria-live="polite"
       data-testid="aviso"
     >
-      {mensagem}
+      {message}
     </div>
   );
 }

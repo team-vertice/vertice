@@ -30,7 +30,7 @@ const extensaoDe = (mime: string) => (mime.includes("ogg") ? "ogg" : "webm");
 
 export function Compositor() {
   const { t } = useTranslation();
-  const [texto, setTexto] = useState("");
+  const [text, setTexto] = useState("");
   // Where the cursor is: This is what decides whether `@` is being typed now.
   const [caret, setCaret] = useState(0);
   const [indice, setIndice] = useState(0);
@@ -38,7 +38,7 @@ export function Compositor() {
   const [ignorada, setIgnorada] = useState<string | null>(null);
   const [gravando, setGravando] = useState<Recording | null>(null);
   const [segundos, setSegundos] = useState(0);
-  const [erro, setErro] = useState<string | null>(null);
+  const [failure, setErro] = useState<string | null>(null);
   const seletor = useRef<HTMLInputElement>(null);
   const campo = useRef<HTMLTextAreaElement>(null);
   // Recording in progress also in a ref: cleaning when dismantling needs it,
@@ -54,7 +54,7 @@ export function Compositor() {
   const pessoasDoCanal = usePeople((state) =>
     salaDoChat ? state.listas[salaDoChat] : undefined,
   );
-  const mencao = mencaoEmCurso(texto, caret);
+  const mencao = mencaoEmCurso(text, caret);
   const chaveDaMencao = mencao ? `${mencao.inicio}:${mencao.termo}` : null;
   const sugestoes =
     mencao && chaveDaMencao !== ignorada
@@ -65,7 +65,7 @@ export function Compositor() {
     salaDoChat ? state.listas[salaDoChat] : undefined,
   );
   const prefixos = prefixosDoCanal(botsDoCanal);
-  const comando = comandoEmCurso(texto, caret, prefixos);
+  const comando = comandoEmCurso(text, caret, prefixos);
   const chaveDoComando = comando ? `c:${comando.inicio}:${comando.termo}` : null;
   const sugestoesDeComando =
     comando && chaveDoComando !== ignorada
@@ -112,8 +112,8 @@ export function Compositor() {
   // Closing the drawer in the middle of a recording cannot leave the microphone on.
   useEffect(() => () => emCurso.current?.cancel(), []);
 
-  const mandar = () => {
-    sendText(texto);
+  const send = () => {
+    sendText(text);
     setTexto("");
     setCaret(0);
   };
@@ -124,7 +124,7 @@ export function Compositor() {
   const escolherMencao = (sugestao: MentionSuggestion) => {
     if (!mencao) return;
     const fim = Math.max(caret, mencao.inicio + 1 + mencao.termo.length);
-    const resultado = aplicarMencao(texto, mencao, fim, sugestao.handle);
+    const resultado = aplicarMencao(text, mencao, fim, sugestao.handle);
     setTexto(resultado.texto);
     setCaret(resultado.caret);
     setIndice(0);
@@ -143,7 +143,7 @@ export function Compositor() {
  */
   const escolherComando = (sugestao: CommandSuggestion) => {
     if (!comando) return;
-    const resultado = aplicarComando(texto, comando, sugestao);
+    const resultado = aplicarComando(text, comando, sugestao);
     setTexto(resultado.texto);
     setCaret(resultado.caret);
     setIndice(0);
@@ -208,7 +208,7 @@ export function Compositor() {
 
   return (
     <div className="chat-composer">
-      {erro && <p className="chat-composer-error">{erro}</p>}
+      {failure && <p className="chat-composer-error">{failure}</p>}
       <input
         ref={seletor}
         type="file"
@@ -295,7 +295,7 @@ export function Compositor() {
         )}
         <textarea
           ref={campo}
-        value={texto}
+        value={text}
         rows={1}
         maxLength={4000}
         placeholder={t("chat.composer.placeholder")}
@@ -345,21 +345,21 @@ export function Compositor() {
           }
           // Enter sends; Shift+Enter breaks the line. With an open ```, Enter
           // also breaks: you are writing a block of code.
-          if (event.key === "Enter" && !event.shiftKey && !openCodeBlock(texto)) {
+          if (event.key === "Enter" && !event.shiftKey && !openCodeBlock(text)) {
             event.preventDefault();
-            mandar();
+            send();
           }
         }}
         />
       </div>
-      {texto.trim() ? (
+      {text.trim() ? (
         <button
           type="button"
           className="chat-icon-button is-primary"
           title={t("chat.composer.send")}
           aria-label={t("chat.composer.send")}
           data-testid="enviar-mensagem"
-          onClick={mandar}
+          onClick={send}
         >
           <Icone nome="enviar" tamanho={18} />
         </button>

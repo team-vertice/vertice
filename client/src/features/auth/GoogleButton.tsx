@@ -56,7 +56,7 @@ interface Props {
 export function BotaoDoGoogle({ clientId, lembrar }: Props) {
   const { t } = useTranslation();
   const alvo = useRef<HTMLDivElement>(null);
-  const [erro, setErro] = useState<
+  const [failure, setErro] = useState<
     "noCredential" | "unavailable" | null
   >(null);
   const lembrarRef = useRef(lembrar);
@@ -100,10 +100,10 @@ export function BotaoDoGoogle({ clientId, lembrar }: Props) {
   return (
     <div className="google-login">
       <div ref={alvo} data-testid="google-button" />
-      {erro && (
+      {failure && (
         <p className="modal-hint" role="alert" data-testid="google-erro">
           {t(
-            erro === "noCredential"
+            failure === "noCredential"
               ? "google.noCredential"
               : "google.unavailable",
           )}

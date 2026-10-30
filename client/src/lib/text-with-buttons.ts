@@ -46,16 +46,16 @@ export function textParts(
   // The table comes from the server already normalized; normalizing again is cheap and
   // accepts any origin (a bot that assembles `actions` in the hand, for example).
   const tabela = new Map<string, ButtonAction>();
-  for (const [chave, acao] of Object.entries(actions)) {
-    const normalizada = normalizarChave(chave);
+  for (const [key, acao] of Object.entries(actions)) {
+    const normalizada = normalizarChave(key);
     if (!tabela.has(normalizada)) tabela.set(normalizada, acao);
   }
 
   const partes: TextPart[] = [];
-  const marca = /\[([^\]\n]{1,32})\]/g;
+  const brand = /\[([^\]\n]{1,32})\]/g;
   let last = 0;
   let botoes = 0;
-  for (const achado of bruto.matchAll(marca)) {
+  for (const achado of bruto.matchAll(brand)) {
     const key = normalizarChave(achado[1]);
     const start = achado.index ?? 0;
     const before = bruto.slice(last, start);

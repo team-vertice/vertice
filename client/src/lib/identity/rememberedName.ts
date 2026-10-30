@@ -7,8 +7,8 @@ const UM_ANO = 365 * 24 * 60 * 60;
 
 export function nomeLembrado(): string | null {
   for (const par of document.cookie.split("; ")) {
-    const [chave, ...resto] = par.split("=");
-    if (chave !== COOKIE) continue;
+    const [key, ...resto] = par.split("=");
+    if (key !== COOKIE) continue;
     try {
       return decodeURIComponent(resto.join("=")) || null;
     } catch {

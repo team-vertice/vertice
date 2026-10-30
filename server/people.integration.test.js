@@ -14,31 +14,31 @@ delete process.env.VERTICE_ADMIN_PORT;
 delete process.env.GOOGLE_CLIENT_ID;
 delete process.env.VERTICE_CONVIDADOS;
 delete process.env.VERTICE_DONO;
-const pasta = mkdtempSync(join(tmpdir(), "vertice-pessoas-"));
-process.env.VERTICE_CHAT_DADOS = pasta;
+const folder = mkdtempSync(join(tmpdir(), "vertice-pessoas-"));
+process.env.VERTICE_CHAT_DADOS = folder;
 process.env.VERTICE_AUTH = "servidor";
 process.env.VERTICE_JWT_SEGREDO = "segredo-de-teste-com-mais-de-32-caracteres";
 const { startVerticeServer } = await import("./server.js");
 
-const SENHA = "senha-boa-123";
-const SALA = "MURAL";
-let servidor;
+const PASSWORD = "senha-boa-123";
+const ROOM = "MURAL";
+let server;
 const abertos = [];
 
 before(async () => {
-  servidor = await startVerticeServer({ port: 0, chat: { dataDir: pasta } });
+  server = await startVerticeServer({ port: 0, chat: { dataDir: folder } });
 });
 
 after(async () => {
   for (const ws of abertos) ws.terminate();
-  await servidor.close();
+  await server.close();
   delete process.env.VERTICE_AUTH;
   delete process.env.VERTICE_JWT_SEGREDO;
-  rmSync(pasta, { recursive: true, force: true });
+  rmSync(folder, { recursive: true, force: true });
 });
 
-async function cliente() {
-  const ws = new WebSocket(`ws://localhost:${servidor.port}`);
+async function client() {
+  const ws = new WebSocket(`ws://localhost:${server.port}`);
   const received = [];
   ws.on("message", (bruto) => received.push(JSON.parse(String(bruto))));
   abertos.push(ws);
@@ -59,14 +59,14 @@ async function cliente() {
 }
 
 async function registrar(name) {
-  const c = await cliente();
-  c.falar({ type: "register", username: name, password: SENHA });
+  const c = await client();
+  c.falar({ type: "register", username: name, password: PASSWORD });
   await c.esperar((m) => m.type === "authenticated");
   return c;
 }
 
-async function visitante(name) {
-  const c = await cliente();
+async function guest(name) {
+  const c = await client();
   c.falar({ type: "guest", name: name });
   await c.esperar((m) => m.type === "authenticated");
   return c;
@@ -80,14 +80,14 @@ describe("quem enxerga o canal", () => {
   before(async () => {
     owner = await registrar("dono");
     marina = await registrar("marina");
-    visita = await visitante("visita");
-    owner.falar({ type: "create-room", code: SALA, name: "Mural", kind: "texto" });
-    await owner.esperar((m) => m.type === "sala-aberta" && m.code === SALA);
+    visita = await guest("visita");
+    owner.falar({ type: "create-room", code: ROOM, name: "Mural", kind: "texto" });
+    await owner.esperar((m) => m.type === "sala-aberta" && m.code === ROOM);
   });
 
   it("lista as contas com acesso e o visitante, todos online", async () => {
-    owner.falar({ type: "sala:pessoas", code: SALA });
-    const list = await owner.esperar((m) => m.type === "sala:pessoas" && m.code === SALA);
+    owner.falar({ type: "sala:pessoas", code: ROOM });
+    const list = await owner.esperar((m) => m.type === "sala:pessoas" && m.code === ROOM);
     const porNome = Object.fromEntries(list.pessoas.map((p) => [p.usuario, p]));
 
     assert.deepEqual(Object.keys(porNome).sort(), ["dono", "marina", "visita"]);
@@ -104,7 +104,7 @@ describe("quem enxerga o canal", () => {
     const atualizada = await owner.esperar(
       (m) =>
         m.type === "sala:pessoas" &&
-        m.code === SALA &&
+        m.code === ROOM &&
         m.pessoas.some((p) => p.usuario === "marina" && !p.online),
     );
     assert.equal(atualizada.pessoas.find((p) => p.usuario === "dono").online, true);
@@ -113,25 +113,25 @@ describe("quem enxerga o canal", () => {
   it("@all fechando o acesso tira a sala da lista de quem não gerencia", async () => {
     owner.falar({
       type: "sala:permissao",
-      code: SALA,
+      code: ROOM,
       alvo: "@all",
       chave: "acessar",
       valor: "negar",
     });
     await owner.esperar(
-      (m) => m.type === "sala:permissoes" && m.code === SALA && m.permissoes?.["@all"]?.acessar === "negar",
+      (m) => m.type === "sala:permissoes" && m.code === ROOM && m.permissoes?.["@all"]?.acessar === "negar",
     );
 
-    owner.falar({ type: "sala:pessoas", code: SALA });
+    owner.falar({ type: "sala:pessoas", code: ROOM });
     const list = await owner.esperar(
-      (m) => m.type === "sala:pessoas" && m.code === SALA && m.pessoas.length === 1,
+      (m) => m.type === "sala:pessoas" && m.code === ROOM && m.pessoas.length === 1,
     );
     assert.equal(list.pessoas[0].usuario, "dono");
 
     // The visitor has lost access: he cannot even request the list.
-    visita.falar({ type: "sala:pessoas", code: SALA });
+    visita.falar({ type: "sala:pessoas", code: ROOM });
     const recusa = await visita.esperar(
-      (m) => m.type === "sala:pessoas" && m.code === SALA && m.erro,
+      (m) => m.type === "sala:pessoas" && m.code === ROOM && m.erro,
     );
     assert.match(recusa.erro, /não enxerga/i);
     assert.deepEqual(recusa.pessoas, []);

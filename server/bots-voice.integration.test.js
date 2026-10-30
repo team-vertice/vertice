@@ -9,15 +9,15 @@ import { after, before, describe, it } from "node:test";
 import { WebSocket } from "ws";
 
 delete process.env.DATABASE_URL;
-const pasta = mkdtempSync(join(tmpdir(), "vertice-bots-voz-"));
-process.env.VERTICE_CHAT_DADOS = pasta;
+const folder = mkdtempSync(join(tmpdir(), "vertice-bots-voz-"));
+process.env.VERTICE_CHAT_DADOS = folder;
 process.env.VERTICE_AUTH = "servidor";
 process.env.VERTICE_JWT_SEGREDO = "segredo-de-teste-com-mais-de-32-caracteres";
 process.env.VERTICE_ADMIN_PORT = "0";
 process.env.VERTICE_ADMIN_SENHA = "senha-do-painel-123";
 const { startVerticeServer } = await import("./server.js");
 
-let servidor;
+let server;
 let bot;
 let gw;
 let humano;
@@ -39,8 +39,8 @@ async function esperar(caixa, teste, ms = 4000) {
   throw new Error("não chegou o evento esperado");
 }
 
-const doPainel = (caminho, opcoes = {}) =>
-  fetch(`http://127.0.0.1:${servidor.painel.porta}${caminho}`, {
+const doPainel = (path, opcoes = {}) =>
+  fetch(`http://127.0.0.1:${server.painel.port}${path}`, {
     ...opcoes,
     headers: {
       Authorization: `Basic ${Buffer.from("admin:senha-do-painel-123").toString("base64")}`,
@@ -49,7 +49,7 @@ const doPainel = (caminho, opcoes = {}) =>
   });
 
 before(async () => {
-  servidor = await startVerticeServer({ port: 0, chat: { dataDir: pasta } });
+  server = await startVerticeServer({ port: 0, chat: { dataDir: folder } });
   const criado = await (
     await doPainel("/api/bots", {
       method: "POST",
@@ -64,14 +64,14 @@ before(async () => {
   ).json();
   bot = criado.bot;
   const aberta = await (
-    await fetch(`http://127.0.0.1:${servidor.port}/api/bots/session`, {
+    await fetch(`http://127.0.0.1:${server.port}/api/bots/session`, {
       method: "POST",
       headers: { Authorization: `Bot ${criado.token}` },
     })
   ).json();
 
   // The participant enters first: this way the bot receives the room with someone inside.
-  humano = new WebSocket(`ws://127.0.0.1:${servidor.port}`);
+  humano = new WebSocket(`ws://127.0.0.1:${server.port}`);
   await ligar(humano, doHumano);
   // Handshake first and foremost: without it, the server won't even send `session`.
   humano.send(JSON.stringify({ type: "cliente", protocolo: 1, versao: "teste" }));
@@ -82,7 +82,7 @@ before(async () => {
   humano.send(JSON.stringify({ type: "join-room", code: "PATIO" }));
   await esperar(doHumano, (m) => m.type === "room-joined");
 
-  gw = new WebSocket(`ws://127.0.0.1:${servidor.port}/bots/gateway`);
+  gw = new WebSocket(`ws://127.0.0.1:${server.port}/bots/gateway`);
   await ligar(gw, doBot);
   gw.send(JSON.stringify({ op: 2, d: { sessao: aberta.sessao, intents: ["MESSAGES"] } }));
   await esperar(doBot, (m) => m.t === "ready");
@@ -92,19 +92,19 @@ before(async () => {
 after(async () => {
   gw?.terminate();
   humano?.terminate();
-  await servidor.close();
-  rmSync(pasta, { recursive: true, force: true });
+  await server.close();
+  rmSync(folder, { recursive: true, force: true });
 });
 
 describe("voz do bot", () => {
   it("enter the room and the list shows the participant who was already there", async () => {
     gw.send(JSON.stringify({ op: 4, d: { tipo: "voz.entrar", code: "patio" } }));
-    const entrou = await esperar(doBot, (m) => m.t === "voice.joined");
-    assert.equal(entrou.d.code, "PATIO");
-    assert.equal(entrou.d.nome, "Pátio");
+    const joined = await esperar(doBot, (m) => m.t === "voice.joined");
+    assert.equal(joined.d.code, "PATIO");
+    assert.equal(joined.d.nome, "Pátio");
     // The id of the bot in the room is what resolves the bid dispute on both sides.
-    assert.equal(entrou.d.eu, `bot:${bot.id}`);
-    assert.deepEqual(entrou.d.peers, [
+    assert.equal(joined.d.eu, `bot:${bot.id}`);
+    assert.deepEqual(joined.d.peers, [
       { id: humano.id, nome: "Convidado", bot: false },
     ]);
   });
@@ -179,9 +179,9 @@ describe("voz do bot", () => {
 
   it("sair da voz avisa quem ficou", async () => {
     gw.send(JSON.stringify({ op: 4, d: { tipo: "voz.sair" } }));
-    const saiu = await esperar(doBot, (m) => m.t === "voice.left");
-    assert.equal(saiu.d.code, "PATIO");
-    assert.equal(saiu.d.motivo, "pedido");
+    const left = await esperar(doBot, (m) => m.t === "voice.left");
+    assert.equal(left.d.code, "PATIO");
+    assert.equal(left.d.motivo, "pedido");
     const notice = await esperar(
       doHumano,
       (m) => m.type === "peer-left" && m.id === `bot:${bot.id}`,

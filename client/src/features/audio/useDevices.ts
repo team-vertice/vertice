@@ -1,14 +1,14 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-export interface Dispositivo {
+export interface Device {
   id: string;
   nome: string;
 }
 
-interface Dispositivos {
-  microfones: Dispositivo[];
-  saidas: Dispositivo[];
+interface Devices {
+  microfones: Device[];
+  saidas: Device[];
 }
 
 // Chromium lists "default" and, on Windows, "communications" as if they were
@@ -23,7 +23,7 @@ function separar(
   aparelhos: MediaDeviceInfo[],
   tipo: MediaDeviceKind,
   label: string,
-): Dispositivo[] {
+): Device[] {
   return aparelhos
     .filter(
       (aparelho) =>
@@ -41,9 +41,9 @@ function separar(
 /**
  * Microphones and sound outputs, updated when something is plugged in or taken out.
  */
-export function useDevices(ativo: boolean): Dispositivos {
+export function useDevices(ativo: boolean): Devices {
   const { t } = useTranslation();
-  const [dispositivos, setDispositivos] = useState<Dispositivos>({
+  const [dispositivos, setDevices] = useState<Devices>({
     microfones: [],
     saidas: [],
   });
@@ -56,7 +56,7 @@ export function useDevices(ativo: boolean): Dispositivos {
       try {
         const aparelhos = await midia.enumerateDevices();
         if (!vivo) return;
-        setDispositivos({
+        setDevices({
           microfones: separar(
             aparelhos,
             "audioinput",

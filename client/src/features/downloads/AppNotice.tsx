@@ -58,7 +58,7 @@ interface Props {
  * younger. Independent: searches for what it needs and does not depend on the rest of the screen.
  */
 export function AvisoDoApp({
-  servidor = enderecoHttpDoServidor,
+  servidor: server = enderecoHttpDoServidor,
   versaoInstalada = version,
 }: Props) {
   const { t } = useTranslation();
@@ -76,7 +76,7 @@ export function AvisoDoApp({
     // Cell phones don't have an app to download: they don't even cost the order.
     if (!ponte && !sistema) return;
     const cancel = new AbortController();
-    void buscarDownloads(servidor(), cancel.signal).then((recebido) => {
+    void buscarDownloads(server(), cancel.signal).then((recebido) => {
       if (!recebido || cancel.signal.aborted || recebido.links.length === 0)
         return;
       if (
