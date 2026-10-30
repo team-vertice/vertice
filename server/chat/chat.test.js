@@ -89,8 +89,8 @@ after(async () => {
   for (const chat of abertos) await chat.encerrar();
 });
 
-describe("mensagens", () => {
-  it("quem está na sala escreve e todos da sala recebem", async () => {
+describe("messages", () => {
+  it("whoever is in the room writes and everyone in the room receives it", async () => {
     const { chat, entrar } = await montar();
     const ana = entrar("ana", "PATIO");
     const bia = entrar("bia", "PATIO");
@@ -105,14 +105,14 @@ describe("mensagens", () => {
     assert.equal(ultima(fora, "chat:mensagem"), undefined);
   });
 
-  it("fora de sala não escreve", async () => {
+  it("outside a room, no one writes", async () => {
     const { chat } = await montar();
     const solto = { name: "x", sala: null, caixa: [] };
     await chat.aoMensagem(solto, { type: "chat:enviar", texto: "oi" });
     assert.ok(ultima(solto, "chat:erro"));
   });
 
-  it("texto vazio ou gigante é recusado", async () => {
+  it("empty or oversized text is rejected", async () => {
     const { chat, entrar } = await montar();
     const ana = entrar("ana", "PATIO");
     await chat.aoMensagem(ana, { type: "chat:enviar", texto: "   " });
@@ -120,7 +120,7 @@ describe("mensagens", () => {
     assert.equal(ultima(ana, "chat:mensagem"), undefined);
   });
 
-  it("o histórico é só da própria sala, do mais antigo ao mais novo", async () => {
+  it("history is only from the room itself, from oldest to newest", async () => {
     const { chat, entrar } = await montar();
     const ana = entrar("ana", "PATIO");
     const caio = entrar("caio", "ESTUDIO");
@@ -136,7 +136,7 @@ describe("mensagens", () => {
     assert.equal(historico.temMais, false);
   });
 
-  it("pagina o histórico para trás", async () => {
+  it("paginates history backwards", async () => {
     const { chat, entrar } = await montar();
     const ana = entrar("ana", "PATIO");
     for (let i = 0; i < 120; i += 1) {
@@ -159,7 +159,7 @@ describe("mensagens", () => {
   });
 });
 
-describe("prévias de links", () => {
+describe("link previews", () => {
   const previaFalsa = (pedidos) => async (url) => {
     pedidos.push(url);
     return { url, titulo: "Título da página", descricao: null, imagem: null, site: "exemplo.com" };
@@ -169,7 +169,7 @@ describe("prévias de links", () => {
     return ultima(socket, "chat:previa");
   };
 
-  it("busca a prévia do link, avisa a sala e guarda no histórico", async () => {
+  it("fetches the link preview, notifies the room and saves it in history", async () => {
     const pedidos = [];
     const { chat, entrar } = await montar({ buscarPrevia: previaFalsa(pedidos) });
     const ana = entrar("ana", "PATIO");
@@ -182,7 +182,7 @@ describe("prévias de links", () => {
     assert.equal(ultima(bia, "chat:historico").mensagens[0].previa.site, "exemplo.com");
   });
 
-  it("YouTube (tem player próprio) e links dentro de código não são buscados", async () => {
+  it("YouTube (which has its own player) and links inside code are not fetched", async () => {
     const pedidos = [];
     const { chat, entrar } = await montar({ buscarPrevia: previaFalsa(pedidos) });
     const ana = entrar("ana", "PATIO");
@@ -192,7 +192,7 @@ describe("prévias de links", () => {
     assert.deepEqual(pedidos, []);
   });
 
-  it("sem buscador (prévias desligadas), nada é buscado", async () => {
+  it("without a preview fetcher (previews off), nothing is fetched", async () => {
     const { chat, entrar } = await montar({ buscarPrevia: null });
     const ana = entrar("ana", "PATIO");
     await chat.aoMensagem(ana, { type: "chat:enviar", texto: "https://exemplo.com" });
@@ -201,8 +201,8 @@ describe("prévias de links", () => {
   });
 });
 
-describe("conversar pelo chat sem entrar na chamada", () => {
-  it("quem está de fora lê o histórico de uma sala sem senha", async () => {
+describe("chat without joining the call", () => {
+  it("an outsider reads the history of a room without a password", async () => {
     const { chat, entrar, visitante } = await montar();
     const ana = entrar("ana", "PATIO");
     await chat.aoMensagem(ana, { type: "chat:enviar", texto: "oi para quem chegar" });
@@ -215,7 +215,7 @@ describe("conversar pelo chat sem entrar na chamada", () => {
     assert.deepEqual(historico.mensagens.map((m) => m.texto), ["oi para quem chegar"]);
   });
 
-  it("e recebe, ao vivo, o que for dito depois", async () => {
+  it("and receives, live, whatever is said afterwards", async () => {
     const { chat, entrar, visitante } = await montar();
     const ana = entrar("ana", "PATIO");
     const fora = visitante("caio");
@@ -226,7 +226,7 @@ describe("conversar pelo chat sem entrar na chamada", () => {
     assert.equal(ultima(fora, "chat:mensagem").mensagem.texto, "agora sim");
   });
 
-  it("sala com senha: recusa, como está hoje — nada vaza", async () => {
+  it("password-protected room: refuses, as it does today — nothing leaks", async () => {
     const { chat, entrar, visitante, protegidas } = await montar();
     const ana = entrar("ana", "COFRE");
     protegidas.add("COFRE");
@@ -241,7 +241,7 @@ describe("conversar pelo chat sem entrar na chamada", () => {
     assert.equal(ultima(fora, "chat:mensagem"), undefined);
   });
 
-  it("sala que não existe: recusa", async () => {
+  it("room that does not exist: refuses", async () => {
     const { chat, visitante } = await montar();
     const fora = visitante("caio");
     await chat.aoMensagem(fora, { type: "chat:espiar", sala: "NADA" });
@@ -250,7 +250,7 @@ describe("conversar pelo chat sem entrar na chamada", () => {
 
   // The case that went wrong: on a call, opening the chat from another room and write. The
   // chat that is on the screen counts, not the room the person is in.
-  it("quem está numa sala e abre o chat de outra escreve na sala aberta", async () => {
+  it("someone in one room who opens another room's chat writes in the open room", async () => {
     const { chat, entrar, salas } = await montar();
     const ana = entrar("ana", "PATIO");
     const caio = entrar("caio", "PATIO");
@@ -272,7 +272,7 @@ describe("conversar pelo chat sem entrar na chamada", () => {
     assert.ok(salas.get("PATIO").has(ana), "ela continua no Pátio (a chamada não muda)");
   });
 
-  it("ao entrar numa sala, a leitura de fora termina", async () => {
+  it("joining a room ends outside reading", async () => {
     const { chat, entrar } = await montar();
     const ana = entrar("ana", "PATIO");
     const bia = entrar("bia", "ESTUDIO");
@@ -286,7 +286,7 @@ describe("conversar pelo chat sem entrar na chamada", () => {
     assert.equal(ultima(bia, "chat:mensagem").mensagem.texto, "agora aqui");
   });
 
-  it("de fora também escreve: todos da sala, e quem lê de fora, recebem", async () => {
+  it("outsiders can also write: everyone in the room and outside readers receive it", async () => {
     const { chat, entrar, visitante } = await montar();
     const ana = entrar("ana", "PATIO");
     const fora = visitante("caio");
@@ -304,7 +304,7 @@ describe("conversar pelo chat sem entrar na chamada", () => {
     assert.equal(ultima(outro, "chat:mensagem").idLocal, undefined);
   });
 
-  it("de fora fixa e apaga a própria mensagem — e não a dos outros", async () => {
+  it("an outsider pins and deletes their own message — and not anyone else's", async () => {
     const { chat, entrar, visitante } = await montar();
     const ana = entrar("ana", "PATIO");
     const fora = visitante("caio");
@@ -322,7 +322,7 @@ describe("conversar pelo chat sem entrar na chamada", () => {
     assert.equal(ultima(ana, "chat:excluida").mensagem.id, doCaio);
   });
 
-  it("de fora sobe arquivo e voz pela mesma rota de arquivos", async () => {
+  it("an outsider uploads files and voice through the same file route", async () => {
     const { chat, entrar, visitante } = await montar();
     const ana = entrar("ana", "PATIO");
     const fora = visitante("caio");
@@ -334,7 +334,7 @@ describe("conversar pelo chat sem entrar na chamada", () => {
     fechar(server);
   });
 
-  it("sem espiar nem estar na sala, continua sem escrever", async () => {
+  it("without peeking or being in the room, they still cannot write", async () => {
     const { chat, entrar, visitante } = await montar();
     entrar("ana", "PATIO");
     const solto = visitante("caio");
@@ -342,7 +342,7 @@ describe("conversar pelo chat sem entrar na chamada", () => {
     assert.ok(ultima(solto, "chat:erro"));
   });
 
-  it("pedir o histórico de uma sala que não está espiando é recusado", async () => {
+  it("requesting history for a room they are not peeking at is refused", async () => {
     const { chat, entrar, visitante } = await montar();
     entrar("ana", "PATIO");
     const fora = visitante("caio");
@@ -351,7 +351,7 @@ describe("conversar pelo chat sem entrar na chamada", () => {
     assert.equal(ultima(fora, "chat:historico"), undefined);
   });
 
-  it("parar de espiar, desconectar ou entrar na sala encerra a leitura de fora", async () => {
+  it("stopping the peek, disconnecting or joining the room ends outside reading", async () => {
     const { chat, entrar, visitante } = await montar();
     const ana = entrar("ana", "PATIO");
     const a = visitante("a");
@@ -371,7 +371,7 @@ describe("conversar pelo chat sem entrar na chamada", () => {
     assert.equal(ultima(c, "chat:mensagem"), undefined, "c não está mais na lista de fora (e o fake não o põe nos membros)");
   });
 
-  it("fixar e excluir de quem está dentro também chegam a quem espia", async () => {
+  it("pinning and deleting by someone inside also reach the outside reader", async () => {
     const { chat, entrar, visitante } = await montar();
     const ana = entrar("ana", "PATIO");
     const fora = visitante("caio");
@@ -385,8 +385,8 @@ describe("conversar pelo chat sem entrar na chamada", () => {
   });
 });
 
-describe("exclusão", () => {
-  it("quem enviou apaga para toda a sala, inclusive arquivo e fixado", async () => {
+describe("deletion", () => {
+  it("the sender deletes it for the whole room, including the file and the pin", async () => {
     const { chat, entrar } = await montar();
     const ana = entrar("ana", "PATIO");
     const bia = entrar("bia", "PATIO");
@@ -417,7 +417,7 @@ describe("exclusão", () => {
     fechar(server);
   });
 
-  it("outra pessoa não apaga a mensagem", async () => {
+  it("another person cannot delete the message", async () => {
     const { chat, entrar } = await montar();
     const ana = entrar("ana", "PATIO");
     const bia = entrar("bia", "PATIO");
@@ -431,7 +431,7 @@ describe("exclusão", () => {
     assert.equal(ultima(ana, "chat:historico").mensagens[0].id, id);
   });
 
-  it("não apaga item de outra sala", async () => {
+  it("does not delete an item from another room", async () => {
     const { chat, entrar } = await montar();
     const ana = entrar("ana", "PATIO");
     const caio = entrar("caio", "ESTUDIO");
@@ -444,7 +444,7 @@ describe("exclusão", () => {
   // The nickname changes; the message belongs to the account. Without this, anyone who changed
   // their name lost the right to delete what he wrote — and whoever took the old name gained
   // this right.
-  it("quem trocou o nome de exibição continua dono do que escreveu", async () => {
+  it("whoever changed their display name still owns what they wrote", async () => {
     const { chat, entrar } = await montar();
     const ana = entrar("ana", "PATIO");
     ana.conta = { id: "conta-ana" };
@@ -468,8 +468,8 @@ describe("exclusão", () => {
   });
 });
 
-describe("fixados", () => {
-  it("qualquer um na sala fixa, e a sala inteira fica sabendo", async () => {
+describe("pinned messages", () => {
+  it("anyone in the room can pin, and the whole room is notified", async () => {
     const { chat, entrar } = await montar();
     const ana = entrar("ana", "PATIO");
     const bia = entrar("bia", "PATIO");
@@ -488,7 +488,7 @@ describe("fixados", () => {
     assert.equal(ultima(bia, "chat:fixacao").mensagem.fixadaEm, null);
   });
 
-  it("não fixa item de outra sala", async () => {
+  it("does not pin an item from another room", async () => {
     const { chat, entrar } = await montar();
     const ana = entrar("ana", "PATIO");
     const caio = entrar("caio", "ESTUDIO");
@@ -499,8 +499,8 @@ describe("fixados", () => {
   });
 });
 
-describe("validade", () => {
-  it("apaga o que venceu, menos os fixados, e avisa a sala", async () => {
+describe("expiry", () => {
+  it("deletes what has expired, except pinned items, and notifies the room", async () => {
     const { chat, entrar } = await montar({ dias: 7 });
     const ana = entrar("ana", "PATIO");
     await chat.aoMensagem(ana, { type: "chat:enviar", texto: "velha" });
@@ -521,7 +521,7 @@ describe("validade", () => {
     );
   });
 
-  it("sem validade configurada, nada expira", async () => {
+  it("with no expiry configured, nothing expires", async () => {
     const { chat, entrar } = await montar({ dias: null });
     const ana = entrar("ana", "PATIO");
     await chat.aoMensagem(ana, { type: "chat:enviar", texto: "para sempre" });
@@ -532,7 +532,7 @@ describe("validade", () => {
   });
 });
 
-describe("sala que some", () => {
+describe("room that disappears", () => {
   it("leva o chat inteiro, fixados e arquivos inclusive", async () => {
     const { chat, entrar } = await montar();
     const ana = entrar("ana", "MINHA");
@@ -552,7 +552,7 @@ describe("sala que some", () => {
     fechar(server);
   });
 
-  it("ao iniciar, apaga o chat de salas que não existem mais", async () => {
+  it("on startup, deletes the chat of rooms that no longer exist", async () => {
     const rooms = salasFalsas();
     const ana = rooms.entrar("ana", "EFEMERA");
     const { chat } = await montar({ salas: rooms });
@@ -567,8 +567,8 @@ describe("sala que some", () => {
   });
 });
 
-describe("arquivos sem dono", () => {
-  it("ao iniciar, apaga do armazenamento o que nenhum item referencia", async () => {
+describe("files without an owner", () => {
+  it("on startup, deletes from storage whatever no item references", async () => {
     const { chat, entrar } = await montar();
     const ana = entrar("ana", "PATIO");
     const server = await subir(chat);
@@ -585,12 +585,12 @@ describe("arquivos sem dono", () => {
   });
 });
 
-describe("arquivos", () => {
+describe("files", () => {
   let server;
   beforeEach(() => fechar(server));
   after(() => fechar(server));
 
-  it("envia, anuncia na sala e baixa pela URL assinada", async () => {
+  it("uploads, announces in the room and downloads through the signed URL", async () => {
     const { chat, entrar } = await montar();
     const ana = entrar("ana", "PATIO");
     const bia = entrar("bia", "PATIO");
@@ -610,7 +610,7 @@ describe("arquivos", () => {
     assert.equal(baixado.headers.get("x-content-type-options"), "nosniff");
   });
 
-  it("áudio que chega sem tipo ganha o tipo pela extensão e toca no app", async () => {
+  it("audio that arrives without a type gets it from the extension and plays in the app", async () => {
     const { chat, entrar } = await montar();
     const ana = entrar("ana", "PATIO");
     server = await subir(chat);
@@ -622,7 +622,7 @@ describe("arquivos", () => {
     assert.match(resposta.headers.get("content-disposition"), /^inline/);
   });
 
-  it("entrega trechos (Range): é o que deixa pular dentro do áudio e do vídeo", async () => {
+  it("serves ranges: that is what allows seeking within audio and video", async () => {
     const { chat, entrar } = await montar();
     const ana = entrar("ana", "PATIO");
     server = await subir(chat);
@@ -647,7 +647,7 @@ describe("arquivos", () => {
     assert.equal(inteiro.headers.get("accept-ranges"), "bytes");
   });
 
-  it("sem token de quem está na sala, não envia", async () => {
+  it("without a token from someone in the room, it does not upload", async () => {
     const { chat } = await montar();
     server = await subir(chat);
     const intruso = { token: "inventado" };
@@ -656,7 +656,7 @@ describe("arquivos", () => {
     assert.deepEqual(await arquivosEmDisco(), []);
   });
 
-  it("acima do limite é recusado e nada fica no disco", async () => {
+  it("above the limit it is refused and nothing stays on disk", async () => {
     const { chat, entrar } = await montar({ maxMb: 1 });
     const ana = entrar("ana", "PATIO");
     server = await subir(chat);
@@ -667,7 +667,7 @@ describe("arquivos", () => {
     assert.equal(ultima(ana, "chat:mensagem"), undefined);
   });
 
-  it("URL adulterada não baixa", async () => {
+  it("a tampered URL does not download", async () => {
     const { chat, entrar } = await montar();
     const ana = entrar("ana", "PATIO");
     server = await subir(chat);
@@ -677,7 +677,7 @@ describe("arquivos", () => {
     assert.equal((await fetch(url)).status, 403);
   });
 
-  it("SVG e tipos desconhecidos vão como download, nunca na página", async () => {
+  it("SVG and unknown types are served as downloads, never on the page", async () => {
     const { chat, entrar } = await montar();
     const ana = entrar("ana", "PATIO");
     server = await subir(chat);
