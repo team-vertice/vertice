@@ -1,6 +1,6 @@
 // Translates the levels recorded in the panel history. A API and the panel continues
 // speaking `info`/`aviso`/`erro`; the conversion sits on the edge of persistence.
-export const migracaoEnglishLevels = {
+export const englishLevelsMigration = {
   async up(db) {
     await db
       .updateTable("admin_events")

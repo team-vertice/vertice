@@ -1,9 +1,9 @@
 // Panel migrations, in its own tables and control (admin_*), separate from the
 // chat. Same rule: those published do not change; a new one goes at the end.
-import { migracaoEnglishLevels } from "./migration-english-levels.js";
-import { migracaoEnglishSchema } from "./migration-english.js";
+import { englishLevelsMigration } from "./migration-english-levels.js";
+import { englishSchemaMigration } from "./migration-english.js";
 
-export const migracoes = {
+export const migrations = {
   "001_eventos_e_instaladores": {
     async up(db) {
       await db.schema
@@ -37,6 +37,6 @@ export const migracoes = {
   },
 };
 
-migracoes["002_english_schema"] = migracaoEnglishSchema;
+migrations["002_english_schema"] = englishSchemaMigration;
 
-migracoes["003_english_levels"] = migracaoEnglishLevels;
+migrations["003_english_levels"] = englishLevelsMigration;

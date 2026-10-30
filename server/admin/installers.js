@@ -10,25 +10,25 @@ import { basename, join } from "node:path";
 import { Transform } from "node:stream";
 import { FileTooLarge, createDiskStorage } from "../chat/storage.js";
 
-const SISTEMAS = ["windows", "linux", "macos"];
-const ORDEM = new Map(SISTEMAS.map((s, i) => [s, i]));
-const EXTENSAO = /\.(exe|msi|deb|rpm|appimage|dmg|pkg|zip|tar\.gz)$/i;
-const VERSAO = /^\d+\.\d+\.\d+(?:[-+][\w.]+)?$/;
+const SYSTEMS = ["windows", "linux", "macos"];
+const ORDER = new Map(SYSTEMS.map((s, i) => [s, i]));
+const EXTENSION = /\.(exe|msi|deb|rpm|appimage|dmg|pkg|zip|tar\.gz)$/i;
+const VERSION = /^\d+\.\d+\.\d+(?:[-+][\w.]+)?$/;
 
-export class ErroDeInstalador extends Error {
-  constructor(codigo, message) {
+export class InstallerError extends Error {
+  constructor(code, message) {
     super(message);
-    this.codigo = codigo;
+    this.codigo = code;
   }
 }
-const invalido = (message) => new ErroDeInstalador("invalido", message);
+const invalid = (message) => new InstallerError("invalido", message);
 
-function partes(versao) {
-  return /^(\d+)\.(\d+)\.(\d+)/.exec(versao)?.slice(1).map(Number) ?? [0, 0, 0];
+function parts(version) {
+  return /^(\d+)\.(\d+)\.(\d+)/.exec(version)?.slice(1).map(Number) ?? [0, 0, 0];
 }
-const compararVersoes = (a, b) => {
-  const x = partes(a);
-  const y = partes(b);
+const compareVersions = (a, b) => {
+  const x = parts(a);
+  const y = parts(b);
   for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] - y[i];
   return 0;
 };
@@ -36,32 +36,32 @@ const compararVersoes = (a, b) => {
 /**
  * Just the file name: the browser sends entire paths (C:\folder\x.exe).
  */
-function limparNome(bruto) {
-  const name = basename(String(bruto ?? "").replace(/\\/g, "/")).trim();
-  if (!name || name.startsWith(".") || !/^[\w .()+@-]+$/.test(name) || !EXTENSAO.test(name))
-    throw invalido("Nome de arquivo inválido: use .exe, .msi, .deb, .rpm, .AppImage, .dmg, .pkg, .zip ou .tar.gz.");
+function cleanName(raw) {
+  const name = basename(String(raw ?? "").replace(/\\/g, "/")).trim();
+  if (!name || name.startsWith(".") || !/^[\w .()+@-]+$/.test(name) || !EXTENSION.test(name))
+    throw invalid("Nome de arquivo inválido: use .exe, .msi, .deb, .rpm, .AppImage, .dmg, .pkg, .zip ou .tar.gz.");
   return name;
 }
 
 /**
  * Catalog in a file JSON, written by exchange: it is never half done.
  */
-function catalogoEmArquivo(file) {
-  const ler = () => {
+function catalogInFile(file) {
+  const read = () => {
     try {
       return JSON.parse(readFileSync(file, "utf8"));
     } catch {
       return [];
     }
   };
-  const gravar = (list) => {
+  const write = (list) => {
     writeFileSync(`${file}.tmp`, JSON.stringify(list, null, 2));
     renameSync(`${file}.tmp`, file);
   };
   return {
-    listar: async () => ler(),
-    inserir: async (e) => gravar([...ler(), e]),
-    remover: async (ids) => gravar(ler().filter((e) => !ids.includes(e.id))),
+    list: async () => read(),
+    insert: async (e) => write([...read(), e]),
+    remove: async (ids) => write(read().filter((e) => !ids.includes(e.id))),
   };
 }
 
@@ -72,32 +72,32 @@ function catalogoEmArquivo(file) {
  * @param {object} [opcoes.catalogo] list/insert/remove
  * @param {number} [options.maxBytes] maximum size of an installer
  */
-export function criarInstaladores({ pasta, armazenamento, catalogo, maxBytes = 1024 ** 3, agora = Date.now }) {
-  if (pasta) {
-    mkdirSync(pasta, { recursive: true });
-    armazenamento ??= createDiskStorage(pasta);
-    catalogo ??= catalogoEmArquivo(join(pasta, "catalogo.json"));
+export function createInstallers({ folder, storage, catalog, maxBytes = 1024 ** 3, now = Date.now }) {
+  if (folder) {
+    mkdirSync(folder, { recursive: true });
+    storage ??= createDiskStorage(folder);
+    catalog ??= catalogInFile(join(folder, "catalogo.json"));
   }
-  if (!armazenamento || !catalogo) throw new Error("criarInstaladores precisa de `pasta` ou de armazenamento e catálogo.");
+  if (!storage || !catalog) throw new Error("createInstallers precisa de `pasta` ou de armazenamento e catálogo.");
   // One writing at a time: two submissions together cannot run over each other when changing the same label.
-  let fila = Promise.resolve();
-  const serial = (tarefa) => {
-    const resultado = fila.then(tarefa, tarefa);
-    fila = resultado.catch(() => {});
-    return resultado;
+  let queue = Promise.resolve();
+  const serial = (task) => {
+    const result = queue.then(task, task);
+    queue = result.catch(() => {});
+    return result;
   };
 
   return {
-    listar: () => catalogo.listar(),
+    list: () => catalog.list(),
 
     /**
  * What the app warning shows: links related to the server and the newest version.
  */
-    async publicos() {
-      const list = (await catalogo.listar()).sort((a, b) => ORDEM.get(a.sistema) - ORDEM.get(b.sistema) || a.rotulo.localeCompare(b.rotulo));
-      const versao = list.map((i) => i.versao).sort(compararVersoes).at(-1) ?? null;
+    async publicList() {
+      const list = (await catalog.list()).sort((a, b) => ORDER.get(a.sistema) - ORDER.get(b.sistema) || a.rotulo.localeCompare(b.rotulo));
+      const version = list.map((i) => i.versao).sort(compareVersions).at(-1) ?? null;
       return {
-        versao,
+        versao: version,
         links: list.map((i) => ({ id: i.id, sistema: i.sistema, rotulo: i.rotulo, url: `/baixar/${i.id}/${encodeURIComponent(i.nome)}` })),
       };
     },
@@ -105,46 +105,46 @@ export function criarInstaladores({ pasta, armazenamento, catalogo, maxBytes = 1
     /**
  * `tamanhoDeclarado` (the Content-Length) lets MinIO send in small chunks.
  */
-    async salvar(fluxo, { sistema, rotulo, versao, nome, tamanhoDeclarado }) {
-      if (!SISTEMAS.includes(sistema)) throw invalido(`Sistema inválido (use ${SISTEMAS.join(", ")}).`);
-      const rotuloLimpo = String(rotulo ?? "").trim().slice(0, 40);
-      if (!rotuloLimpo) throw invalido("Informe o rótulo (ex.: Linux (.deb)).");
-      if (!VERSAO.test(String(versao ?? ""))) throw invalido("Versão inválida (ex.: 1.4.3).");
-      const nomeLimpo = limparNome(nome);
+    async save(stream, { sistema: system, rotulo: label, versao: version, nome: name, tamanhoDeclarado: declaredSize }) {
+      if (!SYSTEMS.includes(system)) throw invalid(`Sistema inválido (use ${SYSTEMS.join(", ")}).`);
+      const cleanLabel = String(label ?? "").trim().slice(0, 40);
+      if (!cleanLabel) throw invalid("Informe o rótulo (ex.: Linux (.deb)).");
+      if (!VERSION.test(String(version ?? ""))) throw invalid("Versão inválida (ex.: 1.4.3).");
+      const cleanFilename = cleanName(name);
 
       return serial(async () => {
         // The hash passes through the stream as it heads to storage: the
         // file never stays in memory in its entirety.
         const hash = createHash("sha256");
-        const medir = new Transform({
-          transform(pedaco, _codificacao, seguir) {
-            hash.update(pedaco);
-            seguir(null, pedaco);
+        const measure = new Transform({
+          transform(chunk, _encoding, next) {
+            hash.update(chunk);
+            next(null, chunk);
           },
         });
-        fluxo.once?.("error", (error) => medir.destroy(error));
-        let guardado;
+        stream.once?.("error", (error) => measure.destroy(error));
+        let saved;
         try {
-          guardado = await armazenamento.salvar(fluxo.pipe(medir), maxBytes, tamanhoDeclarado);
-        } catch (erro) {
-          if (erro instanceof FileTooLarge) throw new ErroDeInstalador("grande-demais", "Arquivo maior que o limite.");
-          throw erro;
+          saved = await storage.save(stream.pipe(measure), maxBytes, declaredSize);
+        } catch (cause) {
+          if (cause instanceof FileTooLarge) throw new InstallerError("grande-demais", "Arquivo maior que o limite.");
+          throw cause;
         }
-        const input = { id: guardado.id, sistema, rotulo: rotuloLimpo, versao, nome: nomeLimpo, tamanho: guardado.tamanho, sha256: hash.digest("hex"), enviadoEm: agora() };
+        const input = { id: saved.id, sistema: system, rotulo: cleanLabel, versao: version, nome: cleanFilename, tamanho: saved.tamanho, sha256: hash.digest("hex"), enviadoEm: now() };
         // The same label is the same seat: the new replaces the old.
-        const antigos = (await catalogo.listar()).filter((i) => i.sistema === sistema && i.rotulo === rotuloLimpo);
-        await catalogo.inserir(input);
-        await catalogo.remover(antigos.map((i) => i.id).filter((id) => id !== input.id));
-        for (const antigo of antigos) if (antigo.id !== input.id) await armazenamento.apagar(antigo.id);
+        const oldItems = (await catalog.list()).filter((i) => i.sistema === system && i.rotulo === cleanLabel);
+        await catalog.insert(input);
+        await catalog.remove(oldItems.map((i) => i.id).filter((id) => id !== input.id));
+        for (const oldItem of oldItems) if (oldItem.id !== input.id) await storage.delete(oldItem.id);
         return input;
       });
     },
 
-    apagar(id) {
+    delete(id) {
       return serial(async () => {
-        if (!(await catalogo.listar()).some((i) => i.id === id)) return false;
-        await catalogo.remover([id]);
-        await armazenamento.apagar(id);
+        if (!(await catalog.list()).some((i) => i.id === id)) return false;
+        await catalog.remove([id]);
+        await storage.delete(id);
         return true;
       });
     },
@@ -152,12 +152,12 @@ export function criarInstaladores({ pasta, armazenamento, catalogo, maxBytes = 1
     /**
  * The reading stream, or null if the id does not exist.
  */
-    async abrir(id) {
-      const input = (await catalogo.listar()).find((i) => i.id === id);
+    async open(id) {
+      const input = (await catalog.list()).find((i) => i.id === id);
       if (!input) return null;
       try {
-        const { fluxo } = await armazenamento.abrir(id);
-        return { entrada: input, fluxo };
+        const { fluxo: stream } = await storage.open(id);
+        return { entrada: input, fluxo: stream };
       } catch {
         return null;
       }

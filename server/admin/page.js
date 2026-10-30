@@ -352,7 +352,7 @@ export const PAGINA = `<!doctype html>
       "server.installerNotFound": "Installer not found.",
       "server.notFound": "Not found.",
       "server.internalError": "Internal error.",
-      "server.botsOffline": "Bots are off: the module database did not open.",
+      "server.botsOffline": "Bots are off: the module dattabse did not open.",
       "server.tryAgain": "Could not complete it; try again.",
       "server.invalidFileName": "Invalid file name: use .exe, .msi, .deb, .rpm, .AppImage, .dmg, .pkg, .zip or .tar.gz.",
       "server.invalidSystem": "Invalid system (use {{systems}}).",
@@ -492,13 +492,13 @@ export const PAGINA = `<!doctype html>
     const base = String(valor ?? "").trim().toLowerCase().split(/[-_]/)[0];
     return base === "pt" || base === "en" || base === "es" ? base : null;
   };
-  const idiomaInicial =
+  const initialLanguage =
     normalizeLanguage(new URLSearchParams(location.search).get("lang")) ??
     normalizeLanguage(localStorage.getItem("vertice-admin-idioma")) ??
     normalizeLanguage("__VERTICE_IDIOMA__") ??
     normalizeLanguage(navigator.language) ??
     "pt";
-  let idioma = idiomaInicial;
+  let idioma = initialLanguage;
 
   const T = (chave, valores = {}) => {
     const modelo = TEXTOS[idioma][chave] ?? TEXTOS.pt[chave] ?? chave;
@@ -531,7 +531,7 @@ export const PAGINA = `<!doctype html>
     "Sessão encerrada (o token foi girado). Troque o token de novo.": "server.botSessionEnded",
     "Webhook inválido ou revogado.": "server.botWebhookInvalid",
   };
-  const traduzirErroDoServidor = (texto, codigo) => {
+  const translateServerError = (texto, codigo) => {
     if (!texto) return "";
     if (texto.startsWith("Sistema inválido (use ")) {
       const sistemas = texto.slice("Sistema inválido (use ".length, -2);
@@ -543,7 +543,7 @@ export const PAGINA = `<!doctype html>
     return texto;
   };
   const locale = () => LOCALES[idioma];
-  const aplicarIdioma = () => {
+  const applyLanguage = () => {
     document.documentElement.lang = idioma === "pt" ? "pt-BR" : idioma;
     for (const elemento of document.querySelectorAll("[data-i18n]"))
       elemento.textContent = T(elemento.dataset.i18n);
@@ -557,23 +557,23 @@ export const PAGINA = `<!doctype html>
   $("idioma").onchange = () => {
     idioma = normalizeLanguage($("idioma").value) ?? "pt";
     localStorage.setItem("vertice-admin-idioma", idioma);
-    aplicarIdioma();
+    applyLanguage();
     // Dates and levels already rendered follow the new language.
-    if (typeof recarregarTudo === "function") recarregarTudo();
+    if (typeof reloadAll === "function") reloadAll();
   };
-  aplicarIdioma();
+  applyLanguage();
 
-  // ---- abas
-  const abas = { logs: ["aba-logs", "logs-aba"], instaladores: ["aba-instaladores", "instaladores-aba"], bots: ["aba-bots", "bots-aba"] };
-  for (const [nome, [botao, secao]] of Object.entries(abas))
+  // ---- tabs
+  const tabs = { logs: ["aba-logs", "logs-aba"], instaladores: ["aba-instaladores", "instaladores-aba"], bots: ["aba-bots", "bots-aba"] };
+  for (const [nome, [botao, secao]] of Object.entries(tabs))
     $(botao).onclick = () => {
-      for (const [b, s] of Object.values(abas)) { $(b).classList.toggle("ativa", b === botao); $(s).hidden = s !== secao; }
-      if (nome === "instaladores") listarInstaladores();
-      if (nome === "bots") listarBots();
+      for (const [b, s] of Object.values(tabs)) { $(b).classList.toggle("ativa", b === botao); $(s).hidden = s !== secao; }
+      if (nome === "instaladores") listInstallers();
+      if (nome === "bots") listBots();
     };
 
   // ---- logs
-  const NIVEIS = { info: 0, aviso: 1, erro: 2 };
+  const LEVELS = { info: 0, aviso: 1, erro: 2 };
   const caixa = $("logs");
   let linhas = 0;
   const hora = (t) => new Date(t).toLocaleTimeString(locale());
@@ -589,7 +589,7 @@ export const PAGINA = `<!doctype html>
     }
     return el;
   }
-  const passa = (e) => NIVEIS[e.nivel] >= NIVEIS[$("nivel").value] &&
+  const passa = (e) => LEVELS[e.nivel] >= LEVELS[$("nivel").value] &&
     (!$("busca").value || (e.origem + " " + e.mensagem + " " + JSON.stringify(e.dados)).toLowerCase().includes($("busca").value.toLowerCase()));
   function adicionar(e) {
     const noFim = caixa.scrollTop + caixa.clientHeight >= caixa.scrollHeight - 30;
@@ -598,14 +598,14 @@ export const PAGINA = `<!doctype html>
     $("contagem").textContent = T("logs.events", { count: linhas });
     if (noFim) caixa.scrollTop = caixa.scrollHeight;
   }
-  async function carregar() {
+  async function load() {
     const q = new URLSearchParams({ nivel: $("nivel").value, busca: $("busca").value, limite: "1000" });
     const r = await fetch("/api/logs?" + q);
     caixa.replaceChildren(); linhas = 0;
     (await r.json()).eventos.forEach(adicionar);
     caixa.scrollTop = caixa.scrollHeight;
   }
-  $("nivel").onchange = carregar; $("busca").oninput = carregar; $("limpar").onclick = () => { caixa.replaceChildren(); linhas = 0; $("contagem").textContent = ""; };
+  $("nivel").onchange = load; $("busca").oninput = load; $("limpar").onclick = () => { caixa.replaceChildren(); linhas = 0; $("contagem").textContent = ""; };
   function ligar() {
     const fonte = new EventSource("/api/logs/ao-vivo");
     fonte.onopen = () => { $("estado").className = "ok"; $("estado").textContent = T("status.live"); };
@@ -615,7 +615,7 @@ export const PAGINA = `<!doctype html>
 
   // ---- instaladores
   const tamanho = (b) => b > 1048576 ? (b / 1048576).toFixed(1) + " MB" : Math.ceil(b / 1024) + " KB";
-  async function listarInstaladores() {
+  async function listInstallers() {
     const { instaladores } = await (await fetch("/api/instaladores")).json();
     const corpo = $("lista"); corpo.replaceChildren();
     if (!instaladores.length) { const td = document.createElement("td"); td.colSpan = 8; td.className = "vazio"; td.textContent = T("installers.empty"); corpo.append(document.createElement("tr")); corpo.lastChild.append(td); return; }
@@ -625,7 +625,7 @@ export const PAGINA = `<!doctype html>
       celula(i.sistema); celula(i.rotulo); celula(i.versao); celula(i.nome); celula(tamanho(i.tamanho)); celula(i.sha256.slice(0, 12) + "…", "hash"); celula(new Date(i.enviadoEm).toLocaleString(locale()));
       const td = document.createElement("td"); const b = document.createElement("button");
       b.className = "acao perigo"; b.textContent = T("installers.delete");
-      b.onclick = async () => { if (!confirm(T("installers.confirmDelete", { rotulo: i.rotulo, versao: i.versao }))) return; await fetch("/api/instaladores/" + i.id, { method: "DELETE", headers: CABECALHO }); listarInstaladores(); };
+      b.onclick = async () => { if (!confirm(T("installers.confirmDelete", { rotulo: i.rotulo, versao: i.versao }))) return; await fetch("/api/instaladores/" + i.id, { method: "DELETE", headers: CABECALHO }); listInstallers(); };
       td.append(b); tr.append(td); corpo.append(tr);
     }
   }
@@ -643,14 +643,14 @@ export const PAGINA = `<!doctype html>
     x.onload = () => {
       $("progresso").hidden = true; $("enviar").disabled = false;
       const corpo = (() => { try { return JSON.parse(x.responseText); } catch { return {}; } })();
-      if (x.status === 201) { mensagem(T("installers.sent", { nome: corpo.instalador.nome }), "ok"); $("f-arquivo").value = ""; listarInstaladores(); }
-      else mensagem(traduzirErroDoServidor(corpo.erro, corpo.codigo) || T("installers.failed", { status: x.status }), "erro");
+      if (x.status === 201) { mensagem(T("installers.sent", { nome: corpo.instalador.nome }), "ok"); $("f-arquivo").value = ""; listInstallers(); }
+      else mensagem(translateServerError(corpo.erro, corpo.codigo) || T("installers.failed", { status: x.status }), "erro");
     };
     x.onerror = () => { $("progresso").hidden = true; $("enviar").disabled = false; mensagem(T("installers.connectionLost"), "erro"); };
     x.send(arquivo);
   };
 
-  carregar().then(ligar);
+  load().then(ligar);
 
   // ---- bots
   const marcar = (caixa, valores, aoMudar) => {
@@ -669,7 +669,7 @@ export const PAGINA = `<!doctype html>
   };
   const escolhidos = (caixa) => [...caixa.querySelectorAll("input:checked")].map((i) => i.value);
   /** "All": clears individual selections (the asterisk already covers them) and disables the list. */
-  const ligarTodos = (idCaixa, idTodos) => {
+  const toggleAll = (idCaixa, idTodos) => {
     $(idTodos).onchange = () => {
       const todos = $(idTodos).checked;
       const caixa = $(idCaixa);
@@ -680,31 +680,31 @@ export const PAGINA = `<!doctype html>
       }
     };
   };
-  ligarTodos("b-texto", "b-texto-todos");
-  ligarTodos("b-voz", "b-voz-todos");
+  toggleAll("b-texto", "b-texto-todos");
+  toggleAll("b-voz", "b-voz-todos");
   /** Channels to send to: the asterisk when "all" is checked. */
-  const canaisEscolhidos = (idCaixa, idTodos) =>
+  const selectedChannels = (idCaixa, idTodos) =>
     $(idTodos).checked ? ["*"] : escolhidos($(idCaixa));
-  let salasDoPainel = [];
-  let botsDoPainel = [];
+  let panelRooms = [];
+  let panelBots = [];
 
-  async function listarBots() {
+  async function listBots() {
     const r = await fetch("/api/bots");
     const corpo = await r.json();
     const aviso = $("bots-aviso");
-    if (!r.ok) { aviso.textContent = traduzirErroDoServidor(corpo.erro, corpo.codigo) || T("bots.listFailed"); aviso.className = "erro"; return; }
+    if (!r.ok) { aviso.textContent = translateServerError(corpo.erro, corpo.codigo) || T("bots.listFailed"); aviso.className = "erro"; return; }
     aviso.textContent = ""; aviso.className = "";
-    botsDoPainel = corpo.bots; salasDoPainel = corpo.salas;
-    marcar($("b-texto"), salasDoPainel.filter((s) => s.tipo === "texto"));
-    marcar($("b-voz"), salasDoPainel.filter((s) => s.tipo !== "texto"));
+    panelBots = corpo.bots; panelRooms = corpo.salas;
+    marcar($("b-texto"), panelRooms.filter((s) => s.tipo === "texto"));
+    marcar($("b-voz"), panelRooms.filter((s) => s.tipo !== "texto"));
 
     const corpoTabela = $("bots-lista"); corpoTabela.replaceChildren();
-    if (!botsDoPainel.length) {
+    if (!panelBots.length) {
       const tr = document.createElement("tr"); const td = document.createElement("td");
       td.colSpan = 7; td.className = "vazio"; td.textContent = T("bots.empty");
       tr.append(td); corpoTabela.append(tr); return;
     }
-    for (const bot of botsDoPainel) {
+    for (const bot of panelBots) {
       const tr = document.createElement("tr");
       const celula = (texto, classe) => { const td = document.createElement("td"); td.textContent = texto; if (classe) td.className = classe; tr.append(td); };
       celula(bot.exibicao + (bot.desativadoEm ? T("bots.disabled") : ""));
@@ -722,43 +722,43 @@ export const PAGINA = `<!doctype html>
         if (!confirm(T("bots.rotateConfirm", { usuario: bot.usuario }))) return;
         const resposta = await fetch("/api/bots/" + bot.id + "/token", { method: "POST", headers: CABECALHO });
         const dados = await resposta.json();
-        if (!resposta.ok) return mostrarToken(traduzirErroDoServidor(dados.erro, dados.codigo) || T("bots.failed"), null);
-        mostrarToken(T("bots.tokenNew", { usuario: bot.usuario }), dados.token);
-        listarBots();
+        if (!resposta.ok) return showToken(translateServerError(dados.erro, dados.codigo) || T("bots.failed"), null);
+        showToken(T("bots.tokenNew", { usuario: bot.usuario }), dados.token);
+        listBots();
       });
       botao(bot.webhook ? T("bots.webhook") : T("bots.createWebhook"), "", async () => {
         if (bot.webhook && !confirm(T("bots.webhookConfirm", { usuario: bot.usuario }))) return;
         const resposta = await fetch("/api/bots/" + bot.id + "/webhook", { method: "POST", headers: CABECALHO });
         const dados = await resposta.json();
-        if (!resposta.ok) return mostrarToken(traduzirErroDoServidor(dados.erro, dados.codigo) || T("bots.failed"), null);
-        mostrarWebhook(dados);
-        listarBots();
+        if (!resposta.ok) return showToken(translateServerError(dados.erro, dados.codigo) || T("bots.failed"), null);
+        showWebhook(dados);
+        listBots();
       });
       if (bot.webhook)
         botao(T("bots.removeWebhook"), "perigo", async () => {
           if (!confirm(T("bots.removeWebhookConfirm", { usuario: bot.usuario }))) return;
           await fetch("/api/bots/" + bot.id + "/webhook", { method: "DELETE", headers: CABECALHO });
-          listarBots();
+          listBots();
         });
       botao(T("bots.revoke"), "perigo", async () => {
         if (!confirm(T("bots.revokeConfirm", { usuario: bot.usuario }))) return;
         await fetch("/api/bots/" + bot.id + "/token", { method: "DELETE", headers: CABECALHO });
-        listarBots();
+        listBots();
       });
       botao(bot.desativadoEm ? T("bots.activate") : T("bots.deactivate"), "", async () => {
         await fetch("/api/bots/" + bot.id + "/" + (bot.desativadoEm ? "ativar" : "desativar"), { method: "POST", headers: CABECALHO });
-        listarBots();
+        listBots();
       });
       botao(T("bots.delete"), "perigo", async () => {
         if (!confirm(T("bots.deleteConfirm", { usuario: bot.usuario }))) return;
         await fetch("/api/bots/" + bot.id, { method: "DELETE", headers: CABECALHO });
-        listarBots();
+        listBots();
       });
       tr.append(td); corpoTabela.append(tr);
     }
   }
 
-  function mostrarToken(titulo, token) {
+  function showToken(titulo, token) {
     const caixa = $("b-saida"); caixa.replaceChildren();
     const tituloEl = document.createElement("div"); tituloEl.textContent = titulo; caixa.append(tituloEl);
     if (!token) { caixa.className = "erro"; return; }
@@ -772,9 +772,9 @@ export const PAGINA = `<!doctype html>
   }
 
   /** The webhook is a URL with a secret: show it once and explain how to use it. */
-  function mostrarWebhook({ caminho }) {
+  function showWebhook({ caminho }) {
     const caixa = $("b-saida");
-    mostrarToken(
+    showToken(
       T("bots.webhookCreated"),
       location.origin + caminho + "?canal=PATIO",
     );
@@ -786,23 +786,23 @@ export const PAGINA = `<!doctype html>
 
   $("b-criar").onclick = async () => {
     const intents = [...document.querySelectorAll(".b-intent:checked")].map((i) => i.value);
-    const canaisTexto = canaisEscolhidos("b-texto", "b-texto-todos").map((code) => ({ code, escutar: true, falar: true, prefixo: $("b-prefixo").value.trim() || null }));
+    const canaisTexto = selectedChannels("b-texto", "b-texto-todos").map((code) => ({ code, escutar: true, falar: true, prefixo: $("b-prefixo").value.trim() || null }));
     const corpo = {
       nome: $("b-nome").value, exibicao: $("b-exibicao").value, usuario: $("b-usuario").value,
-      prefixo: $("b-prefixo").value, intents, canaisTexto, canaisVoz: canaisEscolhidos("b-voz", "b-voz-todos"),
+      prefixo: $("b-prefixo").value, intents, canaisTexto, canaisVoz: selectedChannels("b-voz", "b-voz-todos"),
     };
     const resposta = await fetch("/api/bots", { method: "POST", headers: { "Content-Type": "application/json", ...CABECALHO }, body: JSON.stringify(corpo) });
     const dados = await resposta.json();
-    if (!resposta.ok) return mostrarToken(traduzirErroDoServidor(dados.erro, dados.codigo) || T("bots.createFailed"), null);
-    mostrarToken(T("bots.created"), dados.token);
+    if (!resposta.ok) return showToken(translateServerError(dados.erro, dados.codigo) || T("bots.createFailed"), null);
+    showToken(T("bots.created"), dados.token);
     $("b-nome").value = ""; $("b-exibicao").value = ""; $("b-usuario").value = "";
-    listarBots();
+    listBots();
   };
 
-  function recarregarTudo() {
-    carregar();
-    listarInstaladores();
-    listarBots();
+  function reloadAll() {
+    load();
+    listInstallers();
+    listBots();
   }
 
 })();

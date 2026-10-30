@@ -30,10 +30,10 @@ import {
   cleanDisplayName,
   nextUsernameChange,
 } from "./accounts/identity.js";
-import { criarAdmin } from "./admin/admin.js";
-import { criarInstaladores } from "./admin/installers.js";
-import { abrirPersistencia } from "./admin/persistence.js";
-import { criarRegistro } from "./admin/log.js";
+import { createAdmin } from "./admin/admin.js";
+import { createInstallers } from "./admin/installers.js";
+import { openPersistence } from "./admin/persistence.js";
+import { createLog } from "./admin/log.js";
 import { createDiskStorage } from "./chat/storage.js";
 import { createS3Storage } from "./chat/storage-s3.js";
 import { createPreviewFetcher } from "./chat/preview.js";
@@ -456,7 +456,7 @@ function lerDias(raw) {
 // Everything that happens becomes an event here; the admin panel reads from this
 // log. Before `iniciarRegistro` it only stores in memory; afterwards, also
 // in the database (Postgres with DATABASE_URL, otherwise SQLite).
-let registro = criarRegistro();
+let registro = createLog();
 let instaladores = null;
 let persistenciaDoPainel = null;
 let podaDosLogs = null;
@@ -473,7 +473,7 @@ async function iniciarRegistro(data) {
   }
   const maxBytes = (Number(process.env.VERTICE_INSTALADOR_MAX_MB) || 1024) * 1024 * 1024;
   try {
-    persistenciaDoPainel = await abrirPersistencia({
+    persistenciaDoPainel = await openPersistence({
       url: process.env.DATABASE_URL || undefined,
       arquivo: join(pasta, "admin.sqlite"),
     });
@@ -495,13 +495,13 @@ async function iniciarRegistro(data) {
           prefix: process.env.VERTICE_INSTALADOR_S3_PREFIXO || "instaladores/",
         })
       : createDiskStorage(join(pasta, "instaladores"));
-    instaladores = criarInstaladores({ armazenamento, catalogo: persistenciaDoPainel.catalogo, maxBytes });
+    instaladores = createInstallers({ armazenamento, catalogo: persistenciaDoPainel.catalogo, maxBytes });
   } catch (erro) {
     // Without a database, the panel still works: history in memory, installers
     // on disk. They just do not survive recreating the container.
-    registro.erro("admin", `admin database unavailable; using disk and memory: ${erro.message}`);
+    registro.error("admin", `admin database unavailable; using disk and memory: ${erro.message}`);
     persistenciaDoPainel = null;
-    instaladores = criarInstaladores({ pasta: join(pasta, "instaladores"), maxBytes });
+    instaladores = createInstallers({ pasta: join(pasta, "instaladores"), maxBytes });
   }
 }
 
@@ -561,8 +561,8 @@ async function iniciarContas({ dados, config } = {}) {
     initialOwner: resolvida.donoInicial,
     log: {
       info: (...args) => registro.info(...args),
-      warning: (...args) => registro.aviso(...args),
-      error: (...args) => registro.erro(...args),
+      warning: (...args) => registro.warning(...args),
+      error: (...args) => registro.error(...args),
     },
   });
   registro.info(
@@ -659,8 +659,8 @@ async function iniciarBots({ dados } = {}) {
       iceServers: () => getIceServers(),
       log: {
         info: (...args) => registro.info(...args),
-        warning: (...args) => registro.aviso(...args),
-        error: (...args) => registro.erro(...args),
+        warning: (...args) => registro.warning(...args),
+        error: (...args) => registro.error(...args),
       },
     });
     registro.info("bot", "bots module ready");
@@ -1052,7 +1052,7 @@ function joinRoom(socket, code, password) {
     // A dedicated type, not a generic error: this is how the client knows
     // to ask for the password instead of just showing a warning.
     const errada = password !== undefined && password !== null && password !== "";
-    if (errada) registro.aviso("sala", `wrong password in room ${room.code}: ${socket.name}`, { sala: room.code, ip: socket.ip });
+    if (errada) registro.warning("sala", `wrong password in room ${room.code}: ${socket.name}`, { sala: room.code, ip: socket.ip });
     return send(socket, {
       type: "senha-necessaria",
       code: room.code,
@@ -1062,7 +1062,7 @@ function joinRoom(socket, code, password) {
   // An @all/role/account exception can close the room — including for a guest,
   // who is only reached by the @all line.
   if (!canInRoomDe(socket, "acessar", room.code)) {
-    registro.aviso("sala", `access denied to room ${room.code}: ${socket.name}`, {
+    registro.warning("sala", `access denied to room ${room.code}: ${socket.name}`, {
       sala: room.code,
       ip: socket.ip,
     });
@@ -1763,7 +1763,7 @@ async function abrirSalaDeTexto(socket, message, { senhaConferida = false } = {}
     const errada =
       message.password !== undefined && message.password !== null && message.password !== "";
     if (errada)
-      registro.aviso("sala", `wrong password in text room ${room.code}: ${socket.name}`, {
+      registro.warning("sala", `wrong password in text room ${room.code}: ${socket.name}`, {
         sala: room.code,
         ip: socket.ip,
       });
@@ -2219,7 +2219,7 @@ async function handleClientMessage(socket, message) {
         message.type === "login" &&
         (!existing || existing.password !== password)
       ) {
-        registro.aviso("conta", `login recusado: ${username}`, { ip: socket.ip });
+        registro.warning("conta", `login recusado: ${username}`, { ip: socket.ip });
         return send(socket, {
           type: "auth-error",
           message: "Nome ou senha incorretos.",
@@ -2589,32 +2589,32 @@ async function abrirAdmin() {
   const port = process.env.VERTICE_ADMIN_PORT;
   if (!port) return null;
   if (!process.env.VERTICE_ADMIN_SENHA) {
-    registro.erro("admin", "VERTICE_ADMIN_PORT set without VERTICE_ADMIN_SENHA: panel disabled");
+    registro.error("admin", "VERTICE_ADMIN_PORT set without VERTICE_ADMIN_SENHA: panel disabled");
     return null;
   }
-  const admin = criarAdmin({
-    registro,
-    instaladores,
+  const admin = createAdmin({
+    log: registro,
+    installers,
     // The Bots tab only appears when the module is open; rooms feed the form.
     bots,
-    salas: () =>
+    rooms: () =>
       [...rooms.values()].map((room) => ({
         code: room.code,
         name: room.name,
         tipo: room.tipo ?? "voz",
       })),
-    senha: process.env.VERTICE_ADMIN_SENHA,
-    hostsPermitidos: String(process.env.VERTICE_ADMIN_HOSTS ?? "").split(",").map((h) => h.trim()).filter(Boolean),
+    password: process.env.VERTICE_ADMIN_SENHA,
+    allowedHosts: String(process.env.VERTICE_ADMIN_HOSTS ?? "").split(",").map((h) => h.trim()).filter(Boolean),
   });
   try {
-    const { porta: portaAberta } = await admin.abrir({
+    const { porta: portaAberta } = await admin.open({
       porta: Number(port),
       host: process.env.VERTICE_ADMIN_HOST || "127.0.0.1",
     });
-    admin.porta = portaAberta;
+    admin.port = portaAberta;
     return admin;
   } catch (erro) {
-    registro.erro("admin", `panel did not start: ${erro.message}`);
+    registro.error("admin", `panel did not start: ${erro.message}`);
     return null;
   }
 }

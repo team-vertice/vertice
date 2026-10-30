@@ -1,5 +1,5 @@
 // Translates the administrative panel schema into English without losing data.
-export const migracaoEnglishSchema = {
+export const englishSchemaMigration = {
   async up(db) {
     await db.schema
       .dropIndex("admin_eventos_por_quando")

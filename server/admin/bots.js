@@ -12,25 +12,25 @@ const STATUS = {
   limite: 429,
 };
 
-const json = (resposta, status, body) => {
-  resposta.writeHead(status, {
+const json = (response, status, body) => {
+  response.writeHead(status, {
     "Content-Type": "application/json; charset=utf-8",
     "Cache-Control": "no-store",
   });
-  resposta.end(JSON.stringify(body));
+  response.end(JSON.stringify(body));
 };
 
-async function lerJson(pedido, limite = 32 * 1024) {
-  const partes = [];
+async function readJson(request, limit = 32 * 1024) {
+  const parts = [];
   let total = 0;
-  for await (const parte of pedido) {
-    total += parte.length;
-    if (total > limite) throw new BotError("Corpo grande demais.");
-    partes.push(parte);
+  for await (const part of request) {
+    total += part.length;
+    if (total > limit) throw new BotError("Corpo grande demais.");
+    parts.push(part);
   }
-  if (!partes.length) return {};
+  if (!parts.length) return {};
   try {
-    return JSON.parse(Buffer.concat(partes).toString("utf8"));
+    return JSON.parse(Buffer.concat(parts).toString("utf8"));
   } catch {
     throw new BotError("Corpo inválido: mande JSON.");
   }
@@ -41,41 +41,41 @@ async function lerJson(pedido, limite = 32 * 1024) {
  * @param {object|null} deps.bots bots module (`server/bots/index.js`)
  * @param {() => object[]} [deps.salas] server rooms, for form
  */
-export function criarRotasDeBots({ bots, salas = () => [] }) {
-  return async function atenderBots(pedido, resposta, url) {
+export function createBotRoutes({ bots, rooms = () => [] }) {
+  return async function handleBots(request, response, url) {
     const { pathname } = url;
     if (!pathname.startsWith("/api/bots")) return false;
     // ---- bot contract: it is here, on the panel door, and not exposed on the
     // main server. It is GET reading; the panel password is enough.
-    if (pedido.method === "GET" && pathname === "/api/bots/docs") {
-      resposta.writeHead(200, {
+    if (request.method === "GET" && pathname === "/api/bots/docs") {
+      response.writeHead(200, {
         "Content-Type": "text/html; charset=utf-8",
         "Cache-Control": "no-store",
       });
-      resposta.end(DOCS_PAGE);
+      response.end(DOCS_PAGE);
       return true;
     }
-    if (pedido.method === "GET" && pathname === "/api/bots/openapi.json") {
-      json(resposta, 200, openapi);
+    if (request.method === "GET" && pathname === "/api/bots/openapi.json") {
+      json(response, 200, openapi);
       return true;
     }
-    if (pedido.method === "GET" && pathname === "/api/bots/asyncapi.json") {
-      json(resposta, 200, asyncapi);
+    if (request.method === "GET" && pathname === "/api/bots/asyncapi.json") {
+      json(response, 200, asyncapi);
       return true;
     }
 
     if (!bots) {
-      json(resposta, 503, {
+      json(response, 503, {
         erro: "Bots desligados: o banco do módulo não abriu.",
       });
       return true;
     }
     try {
       // List + existing rooms: the form assembles the channels from here.
-      if (pedido.method === "GET" && pathname === "/api/bots") {
-        json(resposta, 200, {
+      if (request.method === "GET" && pathname === "/api/bots") {
+        json(response, 200, {
           bots: await bots.service.list(),
-          salas: salas()
+          salas: rooms()
             .map((room) => ({
               code: room.code,
               name: room.name,
@@ -86,68 +86,68 @@ export function criarRotasDeBots({ bots, salas = () => [] }) {
         return true;
       }
 
-      if (pedido.method === "POST" && pathname === "/api/bots") {
-        const criado = await bots.service.create(await lerJson(pedido));
-        json(resposta, 201, criado);
+      if (request.method === "POST" && pathname === "/api/bots") {
+        const created = await bots.service.create(await readJson(request));
+        json(response, 201, created);
         return true;
       }
 
       const one = /^\/api\/bots\/([\w-]+)$/.exec(pathname);
-      const acao =
+      const action =
         /^\/api\/bots\/([\w-]+)\/(token|desativar|ativar|webhook)$/.exec(pathname);
 
-      if (one && pedido.method === "PATCH") {
-        json(resposta, 200, {
-          bot: await bots.service.update(one[1], await lerJson(pedido)),
+      if (one && request.method === "PATCH") {
+        json(response, 200, {
+          bot: await bots.service.update(one[1], await readJson(request)),
         });
         return true;
       }
 
-      if (one && pedido.method === "DELETE") {
+      if (one && request.method === "DELETE") {
         await bots.service.remove(one[1]);
-        resposta.writeHead(204);
-        resposta.end();
+        response.writeHead(204);
+        response.end();
         return true;
       }
 
-      if (acao) {
-        const [, id, qual] = acao;
-        if (qual === "token" && pedido.method === "POST") {
-          json(resposta, 200, await bots.service.rotateToken(id));
+      if (action) {
+        const [, id, which] = action;
+        if (which === "token" && request.method === "POST") {
+          json(response, 200, await bots.service.rotateToken(id));
           return true;
         }
-        if (qual === "token" && pedido.method === "DELETE") {
-          json(resposta, 200, { bot: await bots.service.revokeTokens(id) });
+        if (which === "token" && request.method === "DELETE") {
+          json(response, 200, { bot: await bots.service.revokeTokens(id) });
           return true;
         }
-        if (qual === "desativar" && pedido.method === "POST") {
-          const body = await lerJson(pedido);
-          json(resposta, 200, {
+        if (which === "desativar" && request.method === "POST") {
+          const body = await readJson(request);
+          json(response, 200, {
             bot: await bots.service.disable(id, body?.desativado !== false),
           });
           return true;
         }
-        if (qual === "ativar" && pedido.method === "POST") {
-          json(resposta, 200, { bot: await bots.service.disable(id, false) });
+        if (which === "ativar" && request.method === "POST") {
+          json(response, 200, { bot: await bots.service.disable(id, false) });
           return true;
         }
-        if (qual === "webhook" && pedido.method === "POST") {
-          json(resposta, 200, await bots.service.createWebhook(id));
+        if (which === "webhook" && request.method === "POST") {
+          json(response, 200, await bots.service.createWebhook(id));
           return true;
         }
-        if (qual === "webhook" && pedido.method === "DELETE") {
-          json(resposta, 200, { bot: await bots.service.removeWebhook(id) });
+        if (which === "webhook" && request.method === "DELETE") {
+          json(response, 200, { bot: await bots.service.removeWebhook(id) });
           return true;
         }
       }
 
-      json(resposta, 404, { erro: "Não encontrado.", codigo: "nao-encontrado" });
+      json(response, 404, { erro: "Não encontrado.", codigo: "nao-encontrado" });
       return true;
-    } catch (erro) {
-      const conhecido = erro instanceof BotError;
-      json(resposta, conhecido ? STATUS[erro.code] ?? 400 : 500, {
-        erro: conhecido ? erro.message : "Não consegui concluir; tente de novo.",
-        ...(conhecido ? { codigo: erro.code } : {}),
+    } catch (cause) {
+      const known = cause instanceof BotError;
+      json(response, known ? STATUS[cause.code] ?? 400 : 500, {
+        erro: known ? cause.message : "Não consegui concluir; tente de novo.",
+        ...(known ? { codigo: cause.code } : {}),
       });
       return true;
     }

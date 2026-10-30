@@ -5,9 +5,9 @@
 import { mkdirSync } from "node:fs";
 import { dirname } from "node:path";
 import { openDatabase } from "../chat/database.js";
-import { migracoes } from "./migrations.js";
+import { migrations } from "./migrations.js";
 
-const paraLinha = (e) => ({
+const toRow = (e) => ({
   id: e.id,
   at: e.quando,
   level:
@@ -17,7 +17,7 @@ const paraLinha = (e) => ({
   data:
     e.dados === null || e.dados === undefined ? null : JSON.stringify(e.dados),
 });
-const doEvento = (l) => ({
+const eventFrom = (l) => ({
   id: Number(l.id),
   quando: Number(l.at),
   nivel:
@@ -26,7 +26,7 @@ const doEvento = (l) => ({
   mensagem: l.message,
   dados: l.data === null ? null : JSON.parse(l.data),
 });
-const doInstalador = (l) => ({
+const installerFrom = (l) => ({
   id: l.id,
   sistema: l.system,
   rotulo: l.label,
@@ -40,45 +40,45 @@ const doInstalador = (l) => ({
 /**
  * @param {{ url?: string, file?: string }} options Postgres (`url`) or SQLite (`arquivo`)
  */
-export async function abrirPersistencia({ url, arquivo }) {
+export async function openPersistence({ url, file }) {
   // SQLite does not create the file folder itself.
-  if (!url && arquivo && arquivo !== ":memory:") mkdirSync(dirname(arquivo), { recursive: true });
-  const db = await openDatabase({ url, arquivo, migracoes, prefixo: "admin" });
+  if (!url && file && file !== ":memory:") mkdirSync(dirname(file), { recursive: true });
+  const db = await openDatabase({ url, file, migrations, prefix: "admin" });
   return {
     db,
 
     logs: {
-      async carregar(quantos) {
-        const linhas = await db
+      async load(count) {
+        const rows = await db
           .selectFrom("admin_events")
           .selectAll()
           .orderBy("id", "desc")
-          .limit(quantos)
+          .limit(count)
           .execute();
-        return linhas.reverse().map(doEvento);
+        return rows.reverse().map(eventFrom);
       },
-      async gravar(lote) {
-        if (lote.length)
+      async write(batch) {
+        if (batch.length)
           await db
             .insertInto("admin_events")
-            .values(lote.map(paraLinha))
+            .values(batch.map(toRow))
             .execute();
       },
       /**
  * Deletes what is before `limite` (ms since epoch).
  */
-      async podar(limite) {
-        await db.deleteFrom("admin_events").where("at", "<", limite).execute();
+      async prune(limit) {
+        await db.deleteFrom("admin_events").where("at", "<", limit).execute();
       },
     },
 
-    catalogo: {
-      async listar() {
+    catalog: {
+      async list() {
         return (
           await db.selectFrom("admin_installers").selectAll().execute()
-        ).map(doInstalador);
+        ).map(installerFrom);
       },
-      async inserir(e) {
+      async insert(e) {
         await db
           .insertInto("admin_installers")
           .values({
@@ -93,7 +93,7 @@ export async function abrirPersistencia({ url, arquivo }) {
           })
           .execute();
       },
-      async remover(ids) {
+      async remove(ids) {
         if (ids.length)
           await db
             .deleteFrom("admin_installers")
@@ -102,6 +102,6 @@ export async function abrirPersistencia({ url, arquivo }) {
       },
     },
 
-    encerrar: () => db.destroy(),
+    close: () => db.destroy(),
   };
 }

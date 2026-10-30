@@ -6,18 +6,18 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, describe, it } from "node:test";
-import { abrirPersistencia } from "./persistence.js";
+import { openPersistence } from "./persistence.js";
 
 const POSTGRES = process.env.VERTICE_TESTE_DATABASE_URL;
 if (POSTGRES && !/_teste$/.test(new URL(POSTGRES).pathname.slice(1)))
   throw new Error('VERTICE_TESTE_DATABASE_URL precisa apontar para um banco terminado em "_teste".');
 
-const abertas = [];
-after(() => Promise.all(abertas.map((p) => p.encerrar())));
+const openConnections = [];
+after(() => Promise.all(openConnections.map((p) => p.close())));
 
-async function montar(url) {
-  const p = await abrirPersistencia(url ? { url } : { arquivo: ":memory:" });
-  abertas.push(p);
+async function setup(url) {
+  const p = await openPersistence(url ? { url } : { file: ":memory:" });
+  openConnections.push(p);
   await p.db.deleteFrom("admin_events").execute();
   await p.db.deleteFrom("admin_installers").execute();
   return p;
@@ -29,43 +29,43 @@ const entrada = (id, extra = {}) => ({ id, sistema: "linux", rotulo: "Linux (.de
 function contrato(name, url) {
   describe(name, () => {
     it("logs: grava em lote e carrega os mais recentes, em ordem, com dados", async () => {
-      const { logs } = await montar(url);
-      await logs.gravar([evento(1), evento(2), evento(3, { dados: null })]);
-      assert.deepEqual((await logs.carregar(2)).map((e) => e.id), [2, 3]);
-      const all = await logs.carregar(10);
+      const { logs } = await setup(url);
+      await logs.write([evento(1), evento(2), evento(3, { dados: null })]);
+      assert.deepEqual((await logs.load(2)).map((e) => e.id), [2, 3]);
+      const all = await logs.load(10);
       assert.deepEqual(all[0], evento(1));
       assert.equal(all[2].dados, null);
     });
 
     it("logs: podar apaga o que é mais velho que o limite", async () => {
-      const { logs } = await montar(url);
-      await logs.gravar([evento(1, { quando: 100 }), evento(2, { quando: 900 })]);
-      await logs.podar(500);
-      assert.deepEqual((await logs.carregar(10)).map((e) => e.id), [2]);
+      const { logs } = await setup(url);
+      await logs.write([evento(1, { quando: 100 }), evento(2, { quando: 900 })]);
+      await logs.prune(500);
+      assert.deepEqual((await logs.load(10)).map((e) => e.id), [2]);
     });
 
     it("catálogo: insere, lista e remove", async () => {
-      const { catalogo } = await montar(url);
-      await catalogo.inserir(entrada("a"));
-      await catalogo.inserir(entrada("b", { rotulo: "Windows", sistema: "windows" }));
-      assert.deepEqual((await catalogo.listar()).map((e) => e.id).sort(), ["a", "b"]);
-      assert.deepEqual((await catalogo.listar()).find((e) => e.id === "a"), entrada("a"));
-      await catalogo.remover(["a"]);
-      assert.deepEqual((await catalogo.listar()).map((e) => e.id), ["b"]);
+      const { catalog } = await setup(url);
+      await catalog.insert(entrada("a"));
+      await catalog.insert(entrada("b", { rotulo: "Windows", sistema: "windows" }));
+      assert.deepEqual((await catalog.list()).map((e) => e.id).sort(), ["a", "b"]);
+      assert.deepEqual((await catalog.list()).find((e) => e.id === "a"), entrada("a"));
+      await catalog.remove(["a"]);
+      assert.deepEqual((await catalog.list()).map((e) => e.id), ["b"]);
     });
   });
 }
 
-describe("SQLite em pasta que ainda não existe", () => {
-  it("cria a pasta do arquivo (o chat só a cria depois)", async () => {
-    const pasta = mkdtempSync(join(tmpdir(), "persistencia-"));
+describe("SQLite em folder que ainda não existe", () => {
+  it("cria a folder do arquivo (o chat só a cria depois)", async () => {
+    const folder = mkdtempSync(join(tmpdir(), "persistencia-"));
     try {
-      const p = await abrirPersistencia({ arquivo: join(pasta, "dados", "novo", "admin.sqlite") });
-      await p.logs.gravar([evento(1)]);
-      assert.equal((await p.logs.carregar(5)).length, 1);
-      await p.encerrar();
+      const p = await openPersistence({ file: join(folder, "dados", "novo", "admin.sqlite") });
+      await p.logs.write([evento(1)]);
+      assert.equal((await p.logs.load(5)).length, 1);
+      await p.close();
     } finally {
-      rmSync(pasta, { recursive: true, force: true });
+      rmSync(folder, { recursive: true, force: true });
     }
   });
 });
