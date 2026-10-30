@@ -10,7 +10,7 @@ Checklist por arquivo de código. `[ ]` = ainda tem código em português; `[x]`
 - Conteúdo gerado por usuário (nomes de salas, mensagens, nicks, cargos personalizados) não é traduzido.
 - Nenhum arquivo é marcado sem rodar o teste/check correspondente.
 
-**Progresso:** 41/451 arquivos.
+**Progresso:** 53/451 arquivos.
 
 ## Ordem de execução
 
@@ -89,21 +89,21 @@ Checklist por arquivo de código. `[ ]` = ainda tem código em português; `[x]`
 - [ ] `server/bots/specification/schemas-async.js`
 - [ ] `server/bots/specification/schemas.js`
 
-## server/admin (0/13)
+## server/admin (12/13)
 
-- [ ] `server/admin/admin.js`
-- [ ] `server/admin/admin.test.js`
-- [ ] `server/admin/bots.js`
-- [ ] `server/admin/installers.js`
-- [ ] `server/admin/installers.test.js`
-- [ ] `server/admin/log.js`
-- [ ] `server/admin/log.test.js`
-- [ ] `server/admin/migration-english-levels.js`
-- [ ] `server/admin/migration-english.js`
-- [ ] `server/admin/migrations.js`
+- [x] `server/admin/admin.js`
+- [x] `server/admin/admin.test.js`
+- [x] `server/admin/bots.js`
+- [x] `server/admin/installers.js`
+- [x] `server/admin/installers.test.js`
+- [x] `server/admin/log.js`
+- [x] `server/admin/log.test.js`
+- [x] `server/admin/migration-english-levels.js`
+- [x] `server/admin/migration-english.js`
+- [x] `server/admin/migrations.js`
 - [ ] `server/admin/page.js`
-- [ ] `server/admin/persistence.js`
-- [ ] `server/admin/persistence.test.js`
+- [x] `server/admin/persistence.js`
+- [x] `server/admin/persistence.test.js`
 
 ## server/effects (0/3)
 
