@@ -259,7 +259,7 @@ export function PermissoesDaSalaModal({ code, grupo = null, aoFechar }: Props) {
               <button
                 type="button"
                 className="secondary-button perigo"
-                data-testid="sala-apagar-confirmar"
+                data-testid="sala-deleteMessage-confirmar"
                 onClick={() => apagarSala(code)}
               >
                 {t("rooms.permissions.deleteForever")}
@@ -276,7 +276,7 @@ export function PermissoesDaSalaModal({ code, grupo = null, aoFechar }: Props) {
             <button
               type="button"
               className="secondary-button perigo"
-              data-testid="sala-apagar"
+              data-testid="sala-deleteMessage"
               onClick={() => setConfirmandoApagar(true)}
             >
               {t("rooms.permissions.delete")}

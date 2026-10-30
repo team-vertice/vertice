@@ -26,7 +26,7 @@ const TAGS_PERMITIDAS = new Set([
   "desc",
 ]);
 
-const ATRIBUTOS_PERMITIDOS = new Set([
+const ATRIBUTOS_ALLOWEDS = new Set([
   "d",
   "fill",
   "stroke",
@@ -120,7 +120,7 @@ function suspeito(atributo: Attr): boolean {
   const name = atributo.name.toLowerCase();
   if (name.startsWith("on")) return true;
   if (name === "href" || name === "xlink:href") return !hrefLocal(atributo.value);
-  return !ATRIBUTOS_PERMITIDOS.has(name);
+  return !ATRIBUTOS_ALLOWEDS.has(name);
 }
 
 /**

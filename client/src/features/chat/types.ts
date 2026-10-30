@@ -1,4 +1,4 @@
-import type { AnexoDoChat } from "@/types/chat";
+import type { ChatAttachment } from "@/types/chat";
 
 // Types that the server releases as media within the app.
 export const IMAGEM = /^image\/(png|jpeg|gif|webp|avif|bmp)$/;
@@ -12,7 +12,7 @@ export const AUDIO = /^audio\//;
 const AUDIO_PELA_EXTENSAO = /\.(mp3|m4a|aac|ogg|oga|opus|wav|flac|weba|webm)$/i;
 const VIDEO_PELA_EXTENSAO = /\.(mp4|m4v|webm|ogv)$/i;
 
-export function tipoDeMidia(anexo: AnexoDoChat): "audio" | "video" | null {
+export function tipoDeMidia(anexo: ChatAttachment): "audio" | "video" | null {
   if (AUDIO.test(anexo.mime) || AUDIO_PELA_EXTENSAO.test(anexo.nome)) return "audio";
   if (VIDEO.test(anexo.mime) || VIDEO_PELA_EXTENSAO.test(anexo.nome)) return "video";
   return null;

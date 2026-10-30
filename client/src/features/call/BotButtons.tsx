@@ -5,12 +5,12 @@ import { usePainelFlutuante } from "@/hooks/useFloatingPanel";
 import { estilosSeguros } from "@/lib/button-styles";
 import { acionarBotao } from "@/lib/runtime";
 import { svgSeguro } from "@/lib/svg";
-import { partesDoTexto } from "@/lib/text-with-buttons";
+import { textParts } from "@/lib/text-with-buttons";
 import {
   ehBotaoDeTexto,
-  type AcaoDeBotao,
-  type BotaoDeBot,
-  type BotaoDeTexto,
+  type ButtonAction,
+  type BotButton,
+  type TextButton,
 } from "@/types/domain";
 
 interface Props {
@@ -19,7 +19,7 @@ interface Props {
  */
   botId: string;
   nome: string;
-  botoes: BotaoDeBot[];
+  botoes: BotButton[];
 }
 
 /**
@@ -30,7 +30,7 @@ const ESPERA_DO_CLIQUE = 1200;
 /**
  * Icon of an action (sanitized), when it has one.
  */
-function IconeDaAcao({ acao }: { acao: AcaoDeBotao }) {
+function IconeDaAcao({ acao }: { acao: ButtonAction }) {
   const svg = svgSeguro(acao.Icone);
   if (!svg) return null;
   return (
@@ -51,7 +51,7 @@ function IconeDaAcao({ acao }: { acao: AcaoDeBotao }) {
 export function BotoesDoBot({ botId, nome, botoes }: Props) {
   const { t } = useTranslation();
   const [enviando, setEnviando] = useState<string | null>(null);
-  const [aberto, setAberto] = useState<{ texto: BotaoDeTexto; ancora: DOMRect } | null>(
+  const [aberto, setAberto] = useState<{ texto: TextButton; ancora: DOMRect } | null>(
     null,
   );
 
@@ -118,7 +118,7 @@ export function BotoesDoBot({ botId, nome, botoes }: Props) {
               data-testid={`botao-texto-${indice}`}
               onClick={open}
             >
-              {partesDoTexto(botao.texto, botao.actions).map((parte, posicao) =>
+              {textParts(botao.texto, botao.actions).map((parte, posicao) =>
                 parte.tipo === "texto" ? (
                   <span key={posicao}>{parte.valor}</span>
                 ) : (
@@ -176,7 +176,7 @@ function PopupDoTexto({
   aoAcionar,
   aoFechar,
 }: {
-  texto: BotaoDeTexto;
+  texto: TextButton;
   ancora: DOMRect;
   nome: string;
   enviando: string | null;
@@ -208,7 +208,7 @@ function PopupDoTexto({
       data-testid="botoes-do-bot"
     >
       <p className="participant-botoes-texto">
-        {partesDoTexto(texto.texto, texto.actions).map((parte, posicao) => {
+        {textParts(texto.texto, texto.actions).map((parte, posicao) => {
           if (parte.tipo === "texto") return <span key={posicao}>{parte.valor}</span>;
           const label = parte.acao.actionText ?? parte.acao.action;
           const ref = primeiroBotao ? first : undefined;

@@ -15,7 +15,7 @@ import {
   removerGrupo,
   renomearGrupo,
   salvarLayout,
-  type LayoutDasSalas,
+  type RoomLayout,
 } from "./layout";
 
 const salas = [
@@ -24,7 +24,7 @@ const salas = [
   { code: "MURAL", tipo: "texto" as const },
 ];
 
-const LAYOUT: LayoutDasSalas = {
+const LAYOUT: RoomLayout = {
   grupos: [
     { id: "g1", nome: "Voz", salas: ["PATIO", "ESTUDIO"] },
     { id: "g2", nome: "Texto", salas: ["MURAL"] },
@@ -32,10 +32,10 @@ const LAYOUT: LayoutDasSalas = {
   soltas: [],
 };
 
-describe("layout das salas", () => {
+describe("room layout", () => {
   beforeEach(() => localStorage.clear());
 
-  it("sem nada salvo, não há layout — quem monta é a primeira lista de salas", () => {
+  it("without anything saved, there is no layout — the first list of rooms is put together", () => {
     expect(lerLayout()).toBeNull();
     localStorage.setItem(ARMAZENAMENTO.gruposDasSalas, "{não é json");
     expect(lerLayout()).toBeNull();
@@ -43,7 +43,7 @@ describe("layout das salas", () => {
     expect(lerLayout()).toBeNull();
   });
 
-  it("grava e relê o cache local, limpando o que não serve", () => {
+  it("writes and rereads the local cache, cleaning what is not useful", () => {
     salvarLayout({ grupos: LAYOUT.grupos, soltas: ["MURAL"] });
     expect(lerLayout()).toEqual({
       grupos: [
@@ -90,13 +90,13 @@ describe("layout das salas", () => {
     expect(padrao.soltas).toEqual([]);
   });
 
-  it("sala nova entra em Sem grupo; sem novidade, o layout é o mesmo objeto", () => {
+  it("new room joins No group; nothing new, the layout is the same object", () => {
     const comNova = encaixarNovas(LAYOUT, [...salas, { code: "NOVA" }]);
     expect(comNova.soltas).toEqual(["NOVA"]);
     expect(encaixarNovas(comNova, [...salas, { code: "NOVA" }])).toBe(comNova);
   });
 
-  it("agrupa na ordem salva e ignora código que não existe mais", () => {
+  it("groups in saved order and ignores code that no longer exists", () => {
     const { grupos, soltas } = agrupar(
       { ...LAYOUT, soltas: ["MURAL", "SUMIU"] },
       salas,
@@ -107,7 +107,7 @@ describe("layout das salas", () => {
     expect(soltas).toEqual([]);
   });
 
-  it("moverSala troca de grupo, entra antes da outra e não repete trabalho", () => {
+  it("moveRoom changes group, enters before the other and does not repeat work", () => {
     const misturado = moverSala(LAYOUT, "MURAL", "g1", "PATIO");
     expect(misturado.grupos[0]?.salas).toEqual(["MURAL", "PATIO", "ESTUDIO"]);
     expect(misturado.grupos[1]?.salas).toEqual([]);
@@ -130,7 +130,7 @@ describe("layout das salas", () => {
     expect(moverNaLista(LAYOUT, "ESTUDIO", 1)).toBe(LAYOUT);
   });
 
-  it("moverDeGrupo leva para o grupo vizinho e para Sem grupo", () => {
+  it("moveDeGrupo takes you to the neighboring group and to No group", () => {
     expect(moverDeGrupo(LAYOUT, "PATIO", 1).grupos[1]?.salas).toEqual(["MURAL", "PATIO"]);
     expect(moverDeGrupo(LAYOUT, "MURAL", -1).grupos[0]?.salas).toEqual([
       "PATIO",
@@ -141,7 +141,7 @@ describe("layout das salas", () => {
     expect(paraSoltas.soltas).toEqual(["MURAL"]);
   });
 
-  it("cria, renomeia e remove grupos sem perder salas", () => {
+  it("create, rename and remove groups without losing rooms", () => {
     const criado = criarGrupo(LAYOUT, "Música");
     const newItem = criado.grupos[2];
     expect(newItem?.nome).toBe("Música");
@@ -157,7 +157,7 @@ describe("layout das salas", () => {
     expect(removerGrupo(LAYOUT, "nao-existe")).toBe(LAYOUT);
   });
 
-  it("moverGrupo muda a ordem das categorias sem mexer nas salas", () => {
+  it("moveGroup changes the order of categories without moving rooms", () => {
     const comTres = criarGrupo(LAYOUT, "Música");
     const [g1, g2, g3] = comTres.grupos;
 
@@ -179,7 +179,7 @@ describe("layout das salas", () => {
     expect(moverGrupo(comTres, "nao-existe", g1!.id)).toBe(comTres);
   });
 
-  it("moverGrupoNaLista sobe e desce uma posição, parando nas pontas", () => {
+  it("moveGrupoNaLista moves up and down one role, stopping at the ends", () => {
     const comTres = criarGrupo(LAYOUT, "Música");
     const [g1, g2, g3] = comTres.grupos;
 

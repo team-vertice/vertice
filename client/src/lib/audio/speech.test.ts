@@ -13,7 +13,7 @@ vi.mock("./microphone", () => ({
 
 const alto = AUDIO.limiarDeFala * 2;
 
-describe("quem está falando", () => {
+describe("who is speaking", () => {
   beforeEach(() => {
     vi.useFakeTimers();
     esquecerQuemFalava();
@@ -23,16 +23,16 @@ describe("quem está falando", () => {
   });
   afterEach(() => vi.useRealTimers());
 
-  it("silêncio não marca ninguém", () => {
+  it("silence doesn’t mark anyone", () => {
     expect(quemEstaFalando(["ana"], true).size).toBe(0);
   });
 
-  it("marca quem passa do limiar", () => {
+  it("marks those who cross the threshold", () => {
     nivelRemoto.valor = alto;
     expect(quemEstaFalando(["ana"], true).has("ana")).toBe(true);
   });
 
-  it("segura a marca entre as sílabas", () => {
+  it("hold the mark between syllables", () => {
     nivelRemoto.valor = alto;
     quemEstaFalando(["ana"], true);
     nivelRemoto.valor = 0;
@@ -40,7 +40,7 @@ describe("quem está falando", () => {
     expect(quemEstaFalando(["ana"], true).has("ana")).toBe(true);
   });
 
-  it("apaga a marca depois do silêncio", () => {
+  it("deletes the mark after silence", () => {
     nivelRemoto.valor = alto;
     quemEstaFalando(["ana"], true);
     nivelRemoto.valor = 0;
@@ -48,29 +48,29 @@ describe("quem está falando", () => {
     expect(quemEstaFalando(["ana"], true).has("ana")).toBe(false);
   });
 
-  it("com o microfone fechado eu nunca apareço falando", () => {
+  it("with the microphone closed I never appear speaking", () => {
     microfone.nivel = alto;
     expect(quemEstaFalando([], false).has(EU)).toBe(false);
   });
 
-  it("com o portão fechado eu também não: ninguém está me ouvindo", () => {
+  it("with the gate closed neither can I: no one is listening to me", () => {
     microfone.nivel = alto;
     microfone.portao = 0;
     expect(quemEstaFalando([], true).has(EU)).toBe(false);
   });
 
-  it("com o microfone aberto e som, eu apareço", () => {
+  it("with the microphone open and sound, I appear", () => {
     microfone.nivel = alto;
     expect(quemEstaFalando([], true).has(EU)).toBe(true);
   });
 
-  it("fechar o microfone apaga a marca na hora, sem esperar", () => {
+  it("closing the microphone deletes the mark instantly, without waiting", () => {
     microfone.nivel = alto;
     quemEstaFalando([], true);
     expect(quemEstaFalando([], false).has(EU)).toBe(false);
   });
 
-  it("esquece quem saiu da sala", () => {
+  it("forget who left the room", () => {
     nivelRemoto.valor = alto;
     quemEstaFalando(["ana"], true);
     nivelRemoto.valor = 0;

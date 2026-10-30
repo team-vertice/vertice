@@ -1,10 +1,10 @@
 import { useTranslation } from "react-i18next";
 import { Icone } from "@/components/Icon";
 import { EtiquetaDeCargo } from "@/features/roles/RoleBadge";
-import { abrirSalaDeTexto, espiarChat } from "@/lib/chat/client";
+import { openTextRoom, peekChat } from "@/lib/chat/client";
 import { pedirPermissaoDeNotificacao } from "@/lib/notifications/notify";
 import { entrarNaSala } from "@/lib/runtime";
-import type { ParticipanteDaLista, SalaResumo } from "@/types/signaling";
+import type { ListParticipant, RoomSummary } from "@/types/signaling";
 import type {
   KeyboardEvent as KeyboardEventDoReact,
   PointerEvent as PointerEventDoReact,
@@ -17,7 +17,7 @@ export interface ArrasteDaSala {
 }
 
 interface Props {
-  item: SalaResumo;
+  item: RoomSummary;
   /**
  * role within the group: defines the color of the glyph.
  */
@@ -39,7 +39,7 @@ interface Props {
 /**
  * The state in words: serves the screen reader and tests.
  */
-const estadoDe = (person: ParticipanteDaLista): string =>
+const estadoDe = (person: ListParticipant): string =>
   [
     person.deafened ? "surdo" : person.muted ? "mudo" : "",
     person.screenSharing ? "transmitindo" : "",
@@ -47,13 +47,13 @@ const estadoDe = (person: ParticipanteDaLista): string =>
     .filter(Boolean)
     .join(" ");
 
-function Participante({
+function Participant({
   codigo,
   pessoa,
   eu,
 }: {
   codigo: string;
-  pessoa: ParticipanteDaLista;
+  pessoa: ListParticipant;
   eu: boolean;
 }) {
   const { t } = useTranslation();
@@ -146,7 +146,7 @@ export function LinhaDaSala({
             // Click is the gesture that the browser accepts to ask for warning permission.
             void pedirPermissaoDeNotificacao();
             // Text room is a channel: opens in the center and maintains the call.
-            if (text) abrirSalaDeTexto(item.code);
+            if (text) openTextRoom(item.code);
             else entrarNaSala(item.code);
           }}
         >
@@ -209,7 +209,7 @@ export function LinhaDaSala({
               }
               aria-label={t("rooms.room.readChatTitle", { nome: item.name })}
               data-testid={`chat-da-sala-${item.code}`}
-              onClick={() => espiarChat(item.code)}
+              onClick={() => peekChat(item.code)}
             >
               <Icone nome="chat" tamanho={15} />
             </button>
@@ -242,7 +242,7 @@ export function LinhaDaSala({
       {!!item.participantes?.length && !recolhida && (
         <ul className="room-members" data-testid={`participantes-${item.code}`}>
           {item.participantes.map((person) => (
-            <Participante
+            <Participant
               key={person.id}
               codigo={item.code}
               pessoa={person}

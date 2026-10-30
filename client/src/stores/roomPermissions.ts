@@ -8,7 +8,7 @@ import {
   type PermissoesDaSala,
   type ValorDePermissao,
 } from "@/types/roles";
-import type { MembroDeSala } from "@/types/signaling";
+import type { RoomMember } from "@/types/signaling";
 
 interface EstadoDasPermissoes {
   /**
@@ -33,7 +33,7 @@ interface EstadoDasPermissoes {
   permissoes: PermissoesDaSala;
   catalogo: { chave: PermissaoDeSala; rotulo: string; descricao: string }[];
   cargos: Cargo[];
-  membros: MembroDeSala[];
+  membros: RoomMember[];
 
   abrir: (alvo: AlvoDePermissoes) => void;
   fechar: () => void;
@@ -45,7 +45,7 @@ interface EstadoDasPermissoes {
     permissoes: PermissoesDaSala;
     catalogo?: { chave: PermissaoDeSala; rotulo: string; descricao: string }[];
     cargos: Cargo[];
-    membros: MembroDeSala[];
+    membros: RoomMember[];
   }) => void;
   definirSalvando: (salvando: boolean) => void;
   definirErro: (erro: string | null) => void;
@@ -78,7 +78,7 @@ const VAZIO = {
   erro: null,
   permissoes: {} as PermissoesDaSala,
   cargos: [] as Cargo[],
-  membros: [] as MembroDeSala[],
+  membros: [] as RoomMember[],
 };
 
 export const usePermissoesDeSala = create<EstadoDasPermissoes>((set) => ({

@@ -6,18 +6,18 @@ describe("Aviso", () => {
   beforeEach(() => vi.useFakeTimers());
   afterEach(() => vi.useRealTimers());
 
-  it("não ocupa espaço quando não há mensagem", () => {
+  it("does not take up space when there is no message", () => {
     render(<Aviso mensagem={null} aoExpirar={() => {}} />);
     expect(screen.queryByTestId("aviso")).not.toBeInTheDocument();
   });
 
-  it("usa a caixa flutuante da folha de estilo, e não texto solto", () => {
+  it("uses the style sheet's floating box, not loose text", () => {
     render(<Aviso mensagem="Tela compartilhada." aoExpirar={() => {}} />);
     expect(screen.getByTestId("aviso").className).toContain("toast");
     expect(screen.getByTestId("aviso").className).toContain("visible");
   });
 
-  it("avisa que expirou depois da duração combinada", () => {
+  it("warns that it has expired after the agreed duration", () => {
     const aoExpirar = vi.fn();
     render(<Aviso mensagem="Tela compartilhada." aoExpirar={aoExpirar} duracao={3000} />);
     expect(screen.getByTestId("aviso")).toHaveTextContent("Tela compartilhada.");

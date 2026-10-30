@@ -1,15 +1,15 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { Modal } from "@/components/Modal";
-import { abrirSalaDeTexto } from "@/lib/chat/client";
+import { openTextRoom } from "@/lib/chat/client";
 import { entrarNaSala } from "@/lib/runtime";
-import { useChamada } from "@/stores/call";
+import { useCall } from "@/stores/call";
 
 export function SenhaDaSalaModal() {
   const { t } = useTranslation();
-  const pedido = useChamada((state) => state.salaPedindoSenha);
-  const close = useChamada((state) => state.fecharPedidoDeSenha);
-  const rooms = useChamada((state) => state.salas);
+  const pedido = useCall((state) => state.salaPedindoSenha);
+  const close = useCall((state) => state.fecharPedidoDeSenha);
+  const rooms = useCall((state) => state.salas);
   const [senha, setSenha] = useState("");
 
   // Each order starts with a clean field, even after making a mistake.
@@ -24,7 +24,7 @@ export function SenhaDaSalaModal() {
     event.preventDefault();
     if (!senha) return;
     // Text room is a channel: open to read and write, without joining the call.
-    if (pedido.texto) abrirSalaDeTexto(pedido.codigo, senha);
+    if (pedido.texto) openTextRoom(pedido.codigo, senha);
     else entrarNaSala(pedido.codigo, senha);
   };
 

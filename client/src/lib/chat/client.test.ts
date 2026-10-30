@@ -1,26 +1,26 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { useChamada } from "@/stores/call";
+import { useCall } from "@/stores/call";
 import { useChat } from "@/stores/chat";
-import type { MensagemDoChat } from "@/types/chat";
-import type { MensagemDoCliente, MensagemDoServidor } from "@/types/signaling";
+import type { ChatMessage } from "@/types/chat";
+import type { ClientMessage, ServerMessage } from "@/types/signaling";
 import {
-  abrirSalaDeTexto,
-  enviarArquivo,
-  enviarTexto,
-  espiarChat,
-  fecharSalaDeTexto,
-  fixar,
-  ligarChat,
-  urlDoArquivo,
+  openTextRoom,
+  uploadFile,
+  sendText,
+  peekChat,
+  closeTextRoom,
+  pin,
+  connectChat,
+  fileUrl,
 } from "./client";
 
 const avisar = vi.hoisted(() => ({
-  avisarMencao: vi.fn(),
-  avisarSeNecessario: vi.fn(),
+  notifyMention: vi.fn(),
+  notifyIfNeeded: vi.fn(),
 }));
 vi.mock("@/lib/notifications/notify", () => avisar);
 
-const item = (id: string, autor = "bia"): MensagemDoChat => ({
+const item = (id: string, autor = "bia"): ChatMessage => ({
   id,
   autor,
   tipo: "texto",
@@ -35,17 +35,17 @@ const item = (id: string, autor = "bia"): MensagemDoChat => ({
  * Fake channel: saves what the chat sent and lets the test "receive".
  */
 function canalFalso() {
-  let listener: ((m: MensagemDoServidor) => void) | null = null;
-  const sent: MensagemDoCliente[] = [];
+  let listener: ((m: ServerMessage) => void) | null = null;
+  const sent: ClientMessage[] = [];
   return {
     enviadas: sent,
     token: "tok" as string | null,
-    aoReceber: (f: (m: MensagemDoServidor) => void) => {
+    aoReceber: (f: (m: ServerMessage) => void) => {
       listener = f;
       return () => (listener = null);
     },
-    enviar: (m: MensagemDoCliente) => sent.push(m),
-    chegar: (m: MensagemDoServidor) => listener?.(m),
+    enviar: (m: ClientMessage) => sent.push(m),
+    chegar: (m: ServerMessage) => listener?.(m),
   };
 }
 
@@ -60,30 +60,30 @@ const canalDeTexto = {
   podeConversar: true,
 };
 
-describe("cliente do chat", () => {
+describe("chat client", () => {
   let canal: ReturnType<typeof canalFalso>;
   let desligar: () => void;
 
   beforeEach(() => {
     canal = canalFalso();
-    desligar = ligarChat({ canal, meuNome: () => "ana", servidor: () => "http://srv:1" });
+    desligar = connectChat({ canal, meuNome: () => "ana", servidor: () => "http://srv:1" });
     useChat.getState().entrarNaSala(null);
-    useChamada.setState({ sala: null, salaDeTexto: null });
+    useCall.setState({ sala: null, salaDeTexto: null });
   });
   afterEach(() => desligar());
 
-  it("entrar numa sala pede o histórico dela", () => {
+  it("entering a room asks for its history", () => {
     canal.chegar({ type: "room-joined", room: sala, peers: [] });
     expect(useChat.getState().sala).toBe("PATIO");
     expect(canal.enviadas).toContainEqual({ type: "chat:historico" });
   });
 
-  it("voltar de uma queda pede o histórico de novo", () => {
-    canal.chegar({ type: "retomado" } as MensagemDoServidor);
+  it("coming back from a fall asks for the history again", () => {
+    canal.chegar({ type: "retomado" } as ServerMessage);
     expect(canal.enviadas).toContainEqual({ type: "chat:historico" });
   });
 
-  it("mensagem própria não conta como não lida", () => {
+  it("own message does not account as unread", () => {
     canal.chegar({ type: "room-joined", room: sala, peers: [] });
     canal.chegar({ type: "chat:mensagem", mensagem: item("m1", "ana") });
     canal.chegar({ type: "chat:mensagem", mensagem: item("m2", "bia") });
@@ -92,7 +92,7 @@ describe("cliente do chat", () => {
 
   // The mention arrives via its own message, coming from the server, precisely to
   // warn anyone who is outside the room: it does not go through the chat list.
-  it("menção vira aviso sem precisar da mensagem na lista", () => {
+  it("mention becomes a notice without needing a message in the list", () => {
     const mencao = {
       type: "chat:mencao" as const,
       id: "m9",
@@ -102,20 +102,20 @@ describe("cliente do chat", () => {
     };
     const before = useChat.getState().mensagens.length;
     canal.chegar(mencao);
-    expect(avisar.avisarMencao).toHaveBeenCalledWith(mencao);
+    expect(avisar.notifyMention).toHaveBeenCalledWith(mencao);
     expect(useChat.getState().mensagens).toHaveLength(before);
   });
 
-  it("envia texto aparado e ignora vazio", () => {
-    enviarTexto("   ");
-    enviarTexto("  oi  ");
+  it("sends trimmed text and ignores empty", () => {
+    sendText("   ");
+    sendText("  oi  ");
     expect(canal.enviadas).toHaveLength(1);
     expect(canal.enviadas[0]).toMatchObject({ type: "chat:enviar", texto: "oi" });
   });
 
-  it("abrir sala de texto escolhe o canal e pede para abrir no servidor", () => {
-    useChamada.setState({ sala: null, salaDeTexto: null, salas: [canalDeTexto] });
-    abrirSalaDeTexto("MURAL", "1234");
+  it("open text room choose the channel and ask to open it on the server", () => {
+    useCall.setState({ sala: null, salaDeTexto: null, salas: [canalDeTexto] });
+    openTextRoom("MURAL", "1234");
     expect(useChat.getState().sala).toBe("MURAL");
     expect(useChat.getState().deFora).toBe(true);
     expect(useChat.getState().aberto).toBe(false);
@@ -126,33 +126,33 @@ describe("cliente do chat", () => {
     });
   });
 
-  it("fechar sala de texto sem chamada limpa a leitura e não deixa a gaveta", () => {
-    useChamada.setState({ sala: null, salaDeTexto: canalDeTexto });
+  it("closing text room without call clears the reading and does not leave the drawer", () => {
+    useCall.setState({ sala: null, salaDeTexto: canalDeTexto });
     useChat.getState().espiarSala("MURAL");
-    fecharSalaDeTexto();
-    expect(useChamada.getState().salaDeTexto).toBeNull();
+    closeTextRoom();
+    expect(useCall.getState().salaDeTexto).toBeNull();
     expect(useChat.getState().sala).toBeNull();
     expect(useChat.getState().deFora).toBe(false);
     expect(canal.enviadas).toContainEqual({ type: "chat:parar-de-espiar" });
   });
 
-  it("fechar sala de texto com chamada devolve o chat para a sala de voz", () => {
-    useChamada.setState({ sala, salaDeTexto: canalDeTexto });
+  it("closing text room with call returns the chat to the voice room", () => {
+    useCall.setState({ sala, salaDeTexto: canalDeTexto });
     useChat.getState().espiarSala("MURAL");
-    fecharSalaDeTexto();
+    closeTextRoom();
     expect(useChat.getState().sala).toBe("PATIO");
     expect(useChat.getState().deFora).toBe(false);
     expect(canal.enviadas).toContainEqual({ type: "chat:historico" });
   });
 
-  it("senha pedida por uma sala de texto desfaz a seleção local", () => {
+  it("password requested by a text room undoes local selection", () => {
     useChat.getState().espiarSala("MURAL");
     canal.chegar({ type: "senha-necessaria", code: "MURAL", tentativaErrada: false, texto: true });
     expect(useChat.getState().sala).toBeNull();
     expect(useChat.getState().deFora).toBe(false);
   });
 
-  it("ler o chat de outra sala fecha o canal de texto que estava aberto", () => {
+  it("reading the chat from another room closes the text channel that was open", () => {
     const MURAL = {
       code: "MURAL",
       name: "Mural",
@@ -160,18 +160,18 @@ describe("cliente do chat", () => {
       icon: "✎",
       tipo: "texto" as const,
     };
-    useChamada.setState({ sala: null, salaDeTexto: MURAL });
+    useCall.setState({ sala: null, salaDeTexto: MURAL });
     useChat.getState().espiarSala("MURAL");
 
-    espiarChat("PATIO");
+    peekChat("PATIO");
 
-    expect(useChamada.getState().salaDeTexto).toBeNull();
+    expect(useCall.getState().salaDeTexto).toBeNull();
     expect(useChat.getState().sala).toBe("PATIO");
     expect(useChat.getState().deFora).toBe(true);
     expect(canal.enviadas).toContainEqual({ type: "chat:espiar", sala: "PATIO" });
   });
 
-  it("ler o chat da própria sala fecha o canal de texto e volta para ela", () => {
+  it("reading the room's own chat closes the text channel and returns to it", () => {
     const MURAL = {
       code: "MURAL",
       name: "Mural",
@@ -179,25 +179,25 @@ describe("cliente do chat", () => {
       icon: "✎",
       tipo: "texto" as const,
     };
-    useChamada.setState({ sala, salaDeTexto: MURAL });
+    useCall.setState({ sala, salaDeTexto: MURAL });
     useChat.getState().espiarSala("MURAL");
 
-    espiarChat("PATIO");
+    peekChat("PATIO");
 
-    expect(useChamada.getState().salaDeTexto).toBeNull();
+    expect(useCall.getState().salaDeTexto).toBeNull();
     expect(useChat.getState().sala).toBe("PATIO");
     expect(useChat.getState().deFora).toBe(false);
     expect(useChat.getState().aberto).toBe(true);
     expect(canal.enviadas).toContainEqual({ type: "chat:parar-de-espiar" });
   });
 
-  it("fixa pelo canal", () => {
-    fixar("m1", true);
-    expect(canal.enviadas).toContainEqual({ type: "chat:fixar", id: "m1", fixar: true });
+  it("fixed by channel", () => {
+    pin("m1", true);
+    expect(canal.enviadas).toContainEqual({ type: "chat:pin", id: "m1", pin: true });
   });
 
-  it("monta a URL do arquivo a partir do servidor", () => {
-    expect(urlDoArquivo("/chat/arquivos/x?sig=1")).toBe("http://srv:1/chat/arquivos/x?sig=1");
+  it("mount the URL of the file from the server", () => {
+    expect(fileUrl("/chat/arquivos/x?sig=1")).toBe("http://srv:1/chat/arquivos/x?sig=1");
   });
 
   describe("upload", () => {
@@ -232,9 +232,9 @@ describe("cliente do chat", () => {
     });
     afterEach(() => vi.unstubAllGlobals());
 
-    it("sobe com o token da sessão e mostra o progresso", () => {
+    it("uploads with session token and shows progress", () => {
       const file = new Blob(["abc"], { type: "image/png" });
-      void enviarArquivo(file, "foto 1.png");
+      void uploadFile(file, "foto 1.png");
       const [pedido] = pedidos;
       expect(pedido?.url).toBe("http://srv:1/chat/arquivos");
       expect(pedido?.cabecalhos).toMatchObject({
@@ -247,8 +247,8 @@ describe("cliente do chat", () => {
       expect(useChat.getState().pendentes[0]).toMatchObject({ rotulo: "foto 1.png", progresso: 0.25 });
     });
 
-    it("recusa do servidor vira erro legível no pendente", async () => {
-      const envio = enviarArquivo(new Blob(["x"]), "grande.bin");
+    it("server refusal becomes a readable error on the pending", async () => {
+      const envio = uploadFile(new Blob(["x"]), "grande.bin");
       const [pedido] = pedidos;
       pedido!.status = 413;
       pedido!.responseText = JSON.stringify({ erro: "Arquivo grande demais." });
@@ -257,9 +257,9 @@ describe("cliente do chat", () => {
       expect(useChat.getState().pendentes[0]?.erro).toBe("Arquivo grande demais.");
     });
 
-    it("sem sessão nem tenta", async () => {
+    it("no session, no trying", async () => {
       canal.token = null;
-      await enviarArquivo(new Blob(["x"]), "a.txt");
+      await uploadFile(new Blob(["x"]), "a.txt");
       expect(pedidos).toHaveLength(0);
       expect(useChat.getState().pendentes[0]?.erro).toBeTruthy();
     });

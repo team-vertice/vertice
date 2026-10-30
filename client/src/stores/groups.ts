@@ -2,24 +2,24 @@
 // Administrator can edit (`podeEditar`). Whoever talks to the socket is
 // lib/rooms/groups; here is just what the screen draws.
 import { create } from "zustand";
-import type { LayoutDasSalas } from "@/lib/rooms/layout";
+import type { RoomLayout } from "@/lib/rooms/layout";
 
 interface EstadoDosGrupos {
   /**
  * Server layout; `null` = it has no groups (the client assembles the layout).
  */
-  layout: LayoutDasSalas | null;
+  layout: RoomLayout | null;
   podeEditar: boolean;
   /**
  * The server has already responded in this session.
  */
   recebido: boolean;
 
-  aplicar: (layout: LayoutDasSalas | null, podeEditar: boolean) => void;
+  aplicar: (layout: RoomLayout | null, podeEditar: boolean) => void;
   /**
  * Optimistic local change (server confirms with a broadcast).
  */
-  definir: (layout: LayoutDasSalas) => void;
+  definir: (layout: RoomLayout) => void;
   esquecer: () => void;
 }
 

@@ -2,8 +2,8 @@
 // Outside of here, in lib/ — store only stores what causes rendering.
 import { create } from "zustand";
 import type { Perfil } from "@/types/roles";
-import type { Participante } from "@/types/domain";
-import type { Sala, SalaResumo } from "@/types/signaling";
+import type { Participant } from "@/types/domain";
+import type { Room, RoomSummary } from "@/types/signaling";
 
 export type SituacaoDaConexao = "conectando" | "conectado" | "reconectando" | "sem-conexao";
 
@@ -23,13 +23,13 @@ interface EstadoDaChamada {
   senhaMinima: number;
   sessaoExpirada: string | null;
   situacao: SituacaoDaConexao;
-  salas: SalaResumo[];
-  sala: Sala | null;
+  salas: RoomSummary[];
+  sala: Room | null;
   /**
  * Open text room: read/write channel, without joining the call.
  */
-  salaDeTexto: Sala | null;
-  participantes: Participante[];
+  salaDeTexto: Room | null;
+  participantes: Participant[];
   erroDeAutenticacao: string | null;
   /**
  * Entering remembered name: input modal waits instead of blinking.
@@ -60,11 +60,11 @@ interface EstadoDaChamada {
   definirSessaoExpirada: (mensagem: string | null) => void;
   limparSessao: () => void;
   definirSituacao: (situacao: SituacaoDaConexao) => void;
-  definirSalas: (salas: SalaResumo[]) => void;
-  definirSala: (sala: Sala | null) => void;
-  definirSalaDeTexto: (sala: Sala | null) => void;
-  sincronizarParticipantes: (participantes: Participante[]) => void;
-  alterarParticipante: (id: string, mudanca: Partial<Participante>) => void;
+  definirSalas: (salas: RoomSummary[]) => void;
+  definirSala: (sala: Room | null) => void;
+  definirSalaDeTexto: (sala: Room | null) => void;
+  sincronizarParticipantes: (participantes: Participant[]) => void;
+  alterarParticipante: (id: string, mudanca: Partial<Participant>) => void;
   removerParticipante: (id: string) => void;
   definirErroDeAutenticacao: (mensagem: string | null) => void;
   pedirSenhaDaSala: (codigo: string, tentativaErrada: boolean, texto?: boolean) => void;
@@ -73,7 +73,7 @@ interface EstadoDaChamada {
   definirLatencia: (ms: number | null) => void;
 }
 
-export const useChamada = create<EstadoDaChamada>((set) => ({
+export const useCall = create<EstadoDaChamada>((set) => ({
   meuId: null,
   nome: "",
   conta: false,

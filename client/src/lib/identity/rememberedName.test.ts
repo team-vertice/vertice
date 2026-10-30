@@ -1,14 +1,14 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { esquecerNome, lembrarNome, nomeLembrado } from "./rememberedName";
 
-describe("nome lembrado no cookie", () => {
+describe("name remembered in cookie", () => {
   beforeEach(() => esquecerNome());
 
-  it("sem cookie, não há nome", () => {
+  it("no cookie, no name", () => {
     expect(nomeLembrado()).toBeNull();
   });
 
-  it("guarda e devolve, com acento e espaço", () => {
+  it("save and return, with accent and space", () => {
     lembrarNome("joão silva");
     expect(nomeLembrado()).toBe("joão silva");
   });

@@ -1,14 +1,14 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { useCargos } from "@/stores/roles";
-import type { MensagemDoServidor } from "@/types/signaling";
+import type { ServerMessage } from "@/types/signaling";
 import { criarCargo, ligarCargos, listarCargos } from "./client";
 
 function canalFalso() {
-  let listener: ((mensagem: MensagemDoServidor) => void) | null = null;
+  let listener: ((mensagem: ServerMessage) => void) | null = null;
   const sent: unknown[] = [];
   return {
     canal: {
-      aoReceber: (newItem: (mensagem: MensagemDoServidor) => void) => {
+      aoReceber: (newItem: (mensagem: ServerMessage) => void) => {
         listener = newItem;
         return () => {
           listener = null;
@@ -16,7 +16,7 @@ function canalFalso() {
       },
       enviar: (message: unknown) => sent.push(message),
     },
-    receber: (message: MensagemDoServidor) => listener?.(message),
+    receber: (message: ServerMessage) => listener?.(message),
     enviadas: sent,
   };
 }
@@ -30,12 +30,12 @@ const cargo = {
   sistema: false,
 };
 
-describe("cliente de cargos", () => {
+describe("role client", () => {
   beforeEach(() => {
     useCargos.getState().limpar();
   });
 
-  it("aplica a lista e seleciona o primeiro cargo", () => {
+  it("apply the list and select the first role", () => {
     const falso = canalFalso();
     ligarCargos({ canal: falso.canal });
     falso.receber({
@@ -76,7 +76,7 @@ describe("cliente de cargos", () => {
     expect(useCargos.getState().membros[0]?.cargos).toEqual([]);
   });
 
-  it("erro do servidor vira mensagem na tela", () => {
+  it("server error becomes message on screen", () => {
     const falso = canalFalso();
     ligarCargos({ canal: falso.canal });
     falso.receber({
@@ -90,7 +90,7 @@ describe("cliente de cargos", () => {
     expect(useCargos.getState().salvando).toBe(false);
   });
 
-  it("criar manda o protocolo e liga o estado de salvando", () => {
+  it("create sends the protocol and turns on the saving state", () => {
     const falso = canalFalso();
     ligarCargos({ canal: falso.canal });
     criarCargo("DJ", "#c7f277", ["moderar_chat"]);
@@ -103,7 +103,7 @@ describe("cliente de cargos", () => {
     });
   });
 
-  it("listar pede a lista e marca carregando", () => {
+  it("list asks for the list and marks by loading", () => {
     const falso = canalFalso();
     ligarCargos({ canal: falso.canal });
     listarCargos();
@@ -111,7 +111,7 @@ describe("cliente de cargos", () => {
     expect(falso.enviadas.at(-1)).toEqual({ type: "cargo:listar" });
   });
 
-  it("deslogar limpa a tela de cargos", () => {
+  it("logging out clears the roles screen", () => {
     const falso = canalFalso();
     ligarCargos({ canal: falso.canal });
     useCargos.setState({ cargos: [{ ...cargo, permissoes: ["moderar_chat"] }] });

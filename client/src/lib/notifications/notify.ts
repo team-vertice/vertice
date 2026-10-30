@@ -4,9 +4,9 @@ import { i18n } from "@/i18n";
 import { tocarAviso } from "@/lib/audio/notices";
 import { obterPonte } from "@/lib/desktop/bridge";
 import { useAudio } from "@/stores/audio";
-import { useChamada } from "@/stores/call";
+import { useCall } from "@/stores/call";
 import { useChat } from "@/stores/chat";
-import type { MensagemDoChat } from "@/types/chat";
+import type { ChatMessage } from "@/types/chat";
 import { deveNotificar, mencionaAlgum } from "./rules";
 
 function tocarSom(): void {
@@ -50,9 +50,9 @@ export interface MencaoRecebida {
   texto: string;
 }
 
-export function avisarSeNecessario(message: MensagemDoChat): void {
+export function notifyIfNeeded(message: ChatMessage): void {
   if (!useAudio.getState().notificacoes) return;
-  const { nome, sala, participantes, perfil } = useChamada.getState();
+  const { nome, sala, participantes, perfil } = useCall.getState();
   const chat = useChat.getState();
   // Only what comes from the room I'm in, or what arrived in the chat I'm reading.
   if (!sala || chat.sala !== sala.code) return;
@@ -90,7 +90,7 @@ export function avisarSeNecessario(message: MensagemDoChat): void {
  * wherever you are — another call, no room, just the app open. Here
  * all that’s left is the delivery (sound + app card or system notification).
  */
-export function avisarMencao({ de, sala, texto }: MencaoRecebida): void {
+export function notifyMention({ de, sala, texto }: MencaoRecebida): void {
   if (!useAudio.getState().notificacoes) return;
   entregar(i18n.t("notifications.mentioned", { autor: de }), texto, sala);
 }

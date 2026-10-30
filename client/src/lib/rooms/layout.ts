@@ -6,9 +6,9 @@
 // dragged anywhere.
 import { ARMAZENAMENTO } from "@/config";
 import { i18n } from "@/i18n";
-import type { GrupoDeSalas, LayoutDasSalas } from "@/types/signaling";
+import type { RoomGroup, RoomLayout } from "@/types/signaling";
 
-export type { GrupoDeSalas, LayoutDasSalas };
+export type { RoomGroup, RoomLayout };
 
 /**
  * Implicit group of rooms that are not in any group.
@@ -36,16 +36,16 @@ const codigosValidos = (bruto: unknown): string[] =>
  * Saved layout; `null` when there is still nothing (first opening), which is
  * when default groups enter. Trash in storage also becomes `null`.
  */
-export function lerLayout(): LayoutDasSalas | null {
+export function lerLayout(): RoomLayout | null {
   try {
     const lido = JSON.parse(
       localStorage.getItem(ARMAZENAMENTO.gruposDasSalas) ?? "null",
-    ) as Partial<LayoutDasSalas> | null;
+    ) as Partial<RoomLayout> | null;
     if (!lido || !Array.isArray(lido.grupos)) return null;
     const vistos = new Set<string>();
-    const groups: GrupoDeSalas[] = [];
+    const groups: RoomGroup[] = [];
     for (const bruto of lido.grupos) {
-      const group = bruto as Partial<GrupoDeSalas>;
+      const group = bruto as Partial<RoomGroup>;
       const id =
         typeof group?.id === "string" && group.id && group.id !== SEM_GRUPO
           ? group.id
@@ -69,7 +69,7 @@ export function lerLayout(): LayoutDasSalas | null {
   }
 }
 
-export function salvarLayout(layout: LayoutDasSalas): void {
+export function salvarLayout(layout: RoomLayout): void {
   try {
     localStorage.setItem(ARMAZENAMENTO.gruposDasSalas, JSON.stringify(layout));
   } catch {
@@ -103,7 +103,7 @@ const porOrdemSalva = <T extends { code: string }>(list: T[], salva?: string[]):
 /**
  * First opening: two categories, voice rooms and text channels.
  */
-export function layoutPadrao(rooms: { code: string; tipo?: "voz" | "texto" }[]): LayoutDasSalas {
+export function layoutPadrao(rooms: { code: string; tipo?: "voz" | "texto" }[]): RoomLayout {
   const antiga = ordemAntiga();
   const voice = porOrdemSalva(
     rooms.filter((item) => item.tipo !== "texto"),
@@ -113,7 +113,7 @@ export function layoutPadrao(rooms: { code: string; tipo?: "voz" | "texto" }[]):
     rooms.filter((item) => item.tipo === "texto"),
     antiga?.texto,
   ).map((item) => item.code);
-  const groups: GrupoDeSalas[] = [];
+  const groups: RoomGroup[] = [];
   if (voice.length)
     groups.push({
       id: idDeGrupo(),
@@ -133,9 +133,9 @@ export function layoutPadrao(rooms: { code: string; tipo?: "voz" | "texto" }[]):
  * Room that appeared later (created or released by permission) is left without a group.
  */
 export function encaixarNovas(
-  layout: LayoutDasSalas,
+  layout: RoomLayout,
   rooms: { code: string }[],
-): LayoutDasSalas {
+): RoomLayout {
   const conhecidas = new Set(layout.soltas);
   for (const group of layout.grupos) for (const codigo of group.salas) conhecidas.add(codigo);
   const novas = rooms.map((item) => item.code).filter((codigo) => !conhecidas.has(codigo));
@@ -144,7 +144,7 @@ export function encaixarNovas(
 }
 
 export interface GrupoMontado<T> {
-  grupo: GrupoDeSalas;
+  grupo: RoomGroup;
   itens: T[];
 }
 
@@ -152,7 +152,7 @@ export interface GrupoMontado<T> {
  * Adds layout and server list: only the rooms that exist, in the saved order.
  */
 export function agrupar<T extends { code: string }>(
-  layout: LayoutDasSalas,
+  layout: RoomLayout,
   rooms: T[],
 ): { grupos: GrupoMontado<T>[]; soltas: T[] } {
   const porCodigo = new Map(rooms.map((item) => [item.code, item]));
@@ -182,11 +182,11 @@ export function agrupar<T extends { code: string }>(
  * group label puts at the end.
  */
 export function moverSala(
-  layout: LayoutDasSalas,
+  layout: RoomLayout,
   codigo: string,
   destination: string,
   antesDe?: string,
-): LayoutDasSalas {
+): RoomLayout {
   const grupoAtual = layout.grupos.find((group) => group.salas.includes(codigo));
   const listaAtual = grupoAtual
     ? grupoAtual.salas
@@ -221,10 +221,10 @@ export function moverSala(
  * ↑/↓: moves up or down one role within the same group.
  */
 export function moverNaLista(
-  layout: LayoutDasSalas,
+  layout: RoomLayout,
   codigo: string,
   passo: -1 | 1,
-): LayoutDasSalas {
+): RoomLayout {
   const group = layout.grupos.find((item) => item.salas.includes(codigo));
   if (group) {
     const de = group.salas.indexOf(codigo);
@@ -253,10 +253,10 @@ export function moverNaLista(
  * Ctrl+↑/↓: change group, entering the end of the neighboring group.
  */
 export function moverDeGrupo(
-  layout: LayoutDasSalas,
+  layout: RoomLayout,
   codigo: string,
   passo: -1 | 1,
-): LayoutDasSalas {
+): RoomLayout {
   const destinos = [...layout.grupos.map((group) => group.id), SEM_GRUPO];
   const atual =
     layout.grupos.find((group) => group.salas.includes(codigo))?.id ??
@@ -272,10 +272,10 @@ export function moverDeGrupo(
  * The rooms do not change groups: only the order in which the groups appear changes.
  */
 export function moverGrupo(
-  layout: LayoutDasSalas,
+  layout: RoomLayout,
   id: string,
   antesDe: string | null = null,
-): LayoutDasSalas {
+): RoomLayout {
   const group = layout.grupos.find((item) => item.id === id);
   if (!group) return layout;
   const restantes = layout.grupos.filter((item) => item.id !== id);
@@ -291,10 +291,10 @@ export function moverGrupo(
  * ↑/↓ in the group header: move up or down one role.
  */
 export function moverGrupoNaLista(
-  layout: LayoutDasSalas,
+  layout: RoomLayout,
   id: string,
   passo: -1 | 1,
-): LayoutDasSalas {
+): RoomLayout {
   const de = layout.grupos.findIndex((group) => group.id === id);
   const para = de + passo;
   if (de < 0 || para < 0 || para >= layout.grupos.length) return layout;
@@ -306,9 +306,9 @@ export function moverGrupoNaLista(
 }
 
 export function criarGrupo(
-  layout: LayoutDasSalas,
+  layout: RoomLayout,
   nome = i18n.t("rooms.group.defaultNewName"),
-): LayoutDasSalas {
+): RoomLayout {
   return {
     ...layout,
     grupos: [
@@ -323,10 +323,10 @@ export function criarGrupo(
 }
 
 export function renomearGrupo(
-  layout: LayoutDasSalas,
+  layout: RoomLayout,
   id: string,
   name: string,
-): LayoutDasSalas {
+): RoomLayout {
   return {
     ...layout,
     grupos: layout.grupos.map((group) =>
@@ -338,7 +338,7 @@ export function renomearGrupo(
 /**
  * Deleting the group does not delete the room: they return to "No group".
  */
-export function removerGrupo(layout: LayoutDasSalas, id: string): LayoutDasSalas {
+export function removerGrupo(layout: RoomLayout, id: string): RoomLayout {
   const group = layout.grupos.find((item) => item.id === id);
   if (!group) return layout;
   return {

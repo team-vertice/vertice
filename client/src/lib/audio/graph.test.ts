@@ -51,8 +51,8 @@ afterEach(() => {
   vi.resetModules();
 });
 
-describe("grafo de reprodução", () => {
-  it("nunca entrega silêncio absoluto ao destino, mesmo surdo", async () => {
+describe("playback graph", () => {
+  it("never delivers absolute silence to the destination, even a deafened user", async () => {
     vi.stubGlobal("AudioContext", ContextoFalso);
     const grafo = await import("./graph");
     grafo.definirVolumeGeral(1, true);
@@ -69,7 +69,7 @@ describe("grafo de reprodução", () => {
     expect(piso?.offset.value).toBeLessThan(1e-6);
   });
 
-  it("toca na saída escolhida, mesmo escolhida antes de o contexto existir", async () => {
+  it("plays the chosen output, even chosen before the context exists", async () => {
     vi.stubGlobal("AudioContext", ContextoFalso);
     const grafo = await import("./graph");
     await grafo.definirSaida("fone");
@@ -78,7 +78,7 @@ describe("grafo de reprodução", () => {
     expect(contexto.sinkId).toBe("fone");
   });
 
-  it("troca de saída com o contexto já tocando", async () => {
+  it("switching output with the context already playing", async () => {
     vi.stubGlobal("AudioContext", ContextoFalso);
     const grafo = await import("./graph");
     const contexto = grafo.obterContexto() as unknown as ContextoFalso;
@@ -86,7 +86,7 @@ describe("grafo de reprodução", () => {
     expect(contexto.sinkId).toBe("fone");
   });
 
-  it("volta ao padrão quando a saída escolhida não existe mais", async () => {
+  it("returns to default when the chosen output no longer exists", async () => {
     vi.stubGlobal("AudioContext", ContextoFalso);
     const grafo = await import("./graph");
     const contexto = grafo.obterContexto() as unknown as ContextoFalso;
@@ -107,7 +107,7 @@ describe("grafo de reprodução", () => {
     expect(grafo.obterVozes()?.gain.value).toBe(1);
   });
 
-  it("surdo antes de existir o contexto já nasce com as vozes caladas", async () => {
+  it("a deafened user starts with voices muted before the context exists", async () => {
     vi.stubGlobal("AudioContext", ContextoFalso);
     const grafo = await import("./graph");
     grafo.definirVolumeGeral(1.2, true);

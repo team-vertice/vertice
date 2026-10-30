@@ -2,7 +2,7 @@
 // a message becomes a compilation error, and it was exactly there (message
 // unexpected, divergent state) that several bugs were born from the previous client.
 import type { Idioma } from "@/i18n/languages";
-import type { BotaoDeBot, Efeito } from "./domain";
+import type { BotButton, Effect } from "./domain";
 import type {
   Cargo,
   CargoResumido,
@@ -13,14 +13,14 @@ import type {
   ValorDePermissao,
 } from "./roles";
 import type {
-  MensagemDoChatParaOServidor,
-  MensagemDoChatVindaDoServidor,
+  ChatMessageToServer,
+  ChatMessageFromServer,
 } from "./chat";
 
 /**
  * Who is in a room, as the sidebar shows.
  */
-export interface ParticipanteDaLista {
+export interface ListParticipant {
   id: string;
   name: string;
   account: boolean;
@@ -37,7 +37,7 @@ export interface ParticipanteDaLista {
   bot?: boolean;
 }
 
-export interface SalaResumo {
+export interface RoomSummary {
   code: string;
   name: string;
   description: string;
@@ -54,7 +54,7 @@ export interface SalaResumo {
   /**
  * Empty in rooms with password: only the quantity there is public.
  */
-  participantes?: ParticipanteDaLista[];
+  participantes?: ListParticipant[];
   /**
  * Server-resolved for this socket: composer depends on this.
  */
@@ -65,7 +65,7 @@ export interface SalaResumo {
   gerenciar?: boolean;
 }
 
-export interface Sala {
+export interface Room {
   code: string;
   name: string;
   description: string;
@@ -79,7 +79,7 @@ export interface Sala {
 /**
  * Target of the permissions screen: an already registered account.
  */
-export interface MembroDeSala {
+export interface RoomMember {
   contaId: string;
   usuario: string;
   dono: boolean;
@@ -88,7 +88,7 @@ export interface MembroDeSala {
 /**
  * A group of rooms in the sidebar, as you go back and forth across the server.
  */
-export interface GrupoDeSalas {
+export interface RoomGroup {
   id: string;
   nome: string;
   /**
@@ -102,8 +102,8 @@ export interface GrupoDeSalas {
   permissoes?: PermissoesDaSala;
 }
 
-export interface LayoutDasSalas {
-  grupos: GrupoDeSalas[];
+export interface RoomLayout {
+  grupos: RoomGroup[];
   /**
  * Rooms outside any group ("No Group").
  */
@@ -114,7 +114,7 @@ export interface LayoutDasSalas {
  * Who sees a channel. It comes ready from the server: `online` is to have a socket
  * open now; `visitante` is the one who entered without an account; `cargo` is just the label.
  */
-export interface PessoaDoCanal {
+export interface ChannelPerson {
   /**
  * Absent in the guest, who does not have an account.
  */
@@ -140,7 +140,7 @@ export interface PessoaDoCanal {
 /**
  * Command that a bot announced — composer autocomplete uses this.
  */
-export interface ComandoDeBot {
+export interface BotCommand {
   nome: string;
   descricao?: string;
 }
@@ -148,7 +148,7 @@ export interface ComandoDeBot {
 /**
  * A bot that writes to the channel, with the prefix and what it announces.
  */
-export interface BotComComandos {
+export interface BotWithCommands {
   id: string;
   usuario: string;
   exibicao?: string;
@@ -156,10 +156,10 @@ export interface BotComComandos {
  * Channel prefix (`!`); `null` = channel without prefix, without autocomplete.
  */
   prefixo: string | null;
-  comandos: ComandoDeBot[];
+  comandos: BotCommand[];
 }
 
-export interface PeerRemoto {
+export interface RemotePeer {
   id: string;
   name: string;
   account: boolean;
@@ -174,21 +174,21 @@ export interface PeerRemoto {
   /**
  * Card buttons, announced by the bot at the gateway.
  */
-  botoes?: BotaoDeBot[];
+  botoes?: BotButton[];
 }
 
-export type SinalWebRTC =
+export type WebRTCSignal =
   | { type: "offer"; description: RTCSessionDescriptionInit }
   | { type: "answer"; description: RTCSessionDescriptionInit }
   | { type: "candidate"; candidate: RTCIceCandidateInit };
 
-export type MensagemDoServidor =
+export type ServerMessage =
   | { type: "session"; id: string; token?: string }
   | { type: "ice-config"; servers: RTCIceServer[] }
   | { type: "vertice"; protocolo: number; versao: string }
   | { type: "eco"; t: number }
   | { type: "incompativel"; message: string; protocolo: number; versao: string }
-  | { type: "rooms"; rooms: SalaResumo[] }
+  | { type: "rooms"; rooms: RoomSummary[] }
   | {
       type: "auth-config";
       modo: "local" | "servidor";
@@ -257,7 +257,7 @@ export type MensagemDoServidor =
       grupo?: { id: string; nome: string; permissoes: PermissoesDaSala } | null;
       catalogo: { chave: PermissaoDeSala; rotulo: string; descricao: string }[];
       cargos: Cargo[];
-      membros: MembroDeSala[];
+      membros: RoomMember[];
     }
   | {
       type: "sala:grupo:permissoes";
@@ -266,7 +266,7 @@ export type MensagemDoServidor =
       permissoes: PermissoesDaSala;
       catalogo: { chave: PermissaoDeSala; rotulo: string; descricao: string }[];
       cargos: Cargo[];
-      membros: MembroDeSala[];
+      membros: RoomMember[];
     }
   | { type: "sala:erro"; code?: string; message: string; texto?: boolean }
   | {
@@ -275,7 +275,7 @@ export type MensagemDoServidor =
       /**
  * Who can view the channel, online first.
  */
-      pessoas: PessoaDoCanal[];
+      pessoas: ChannelPerson[];
       /**
  * Only when the server was unable to assemble the list.
  */
@@ -287,7 +287,7 @@ export type MensagemDoServidor =
       /**
  * Bots that write to the channel and are connected now.
  */
-      bots: BotComComandos[];
+      bots: BotWithCommands[];
     }
   | {
       /**
@@ -308,13 +308,13 @@ export type MensagemDoServidor =
       /**
  * `null` = the server has no groups yet; the client assembles the layout.
  */
-      layout: LayoutDasSalas | null;
+      layout: RoomLayout | null;
       /**
  * Only the Owner/Administrator organizes the groups.
  */
       podeEditar: boolean;
     }
-  | { type: "room-joined"; room: Sala; peers: PeerRemoto[] }
+  | { type: "room-joined"; room: Room; peers: RemotePeer[] }
   | {
       type: "sala-aberta";
       code: string;
@@ -331,25 +331,25 @@ export type MensagemDoServidor =
       token?: string;
       name: string;
       account: boolean;
-      room: Sala;
-      peers: PeerRemoto[];
+      room: Room;
+      peers: RemotePeer[];
       perfil?: Perfil;
     }
   | { type: "retomada-falhou" }
-  | { type: "peer-joined"; peer: PeerRemoto }
-  | { type: "peer-updated"; peer: PeerRemoto }
+  | { type: "peer-joined"; peer: RemotePeer }
+  | { type: "peer-updated"; peer: RemotePeer }
   | { type: "peer-left"; id: string }
   | { type: "shake"; from: string }
-  | { type: "efeito:lista"; efeitos: Efeito[] }
-  | { type: "efeito:novo"; efeito: Efeito }
+  | { type: "efeito:lista"; efeitos: Effect[] }
+  | { type: "efeito:novo"; efeito: Effect }
   | { type: "efeito:removido"; id: string }
   | { type: "efeito:tocou"; from: string; id: string; icone: string; texto: string }
-  | { type: "signal"; from: string; signal: SinalWebRTC }
+  | { type: "signal"; from: string; signal: WebRTCSignal }
   | { type: "ping" }
   | { type: "error"; message: string }
-  | MensagemDoChatVindaDoServidor;
+  | ChatMessageFromServer;
 
-export type MensagemDoCliente =
+export type ClientMessage =
   | { type: "guest"; name: string }
   | { type: "register" | "login"; username: string; password: string }
   | { type: "autenticar"; token: string }
@@ -381,13 +381,13 @@ export type MensagemDoCliente =
   | { type: "create-room"; code?: string; name?: string; kind?: "voz" | "texto"; password?: string; temporary?: boolean }
   | { type: "join-room"; code: string; password?: string }
   | { type: "sala:permissoes"; code: string }
-  | { type: "sala:apagar"; code: string }
+  | { type: "sala:deleteMessage"; code: string }
   | { type: "sala:abrir"; code: string; password?: string }
   | { type: "sala:pessoas"; code: string }
   | { type: "sala:comandos"; code: string }
   | { type: "bot:acao"; bot: string; sala: string; action: string }
   | { type: "sala:grupos" }
-  | { type: "sala:grupos:salvar"; layout: LayoutDasSalas }
+  | { type: "sala:grupos:salvar"; layout: RoomLayout }
   | {
       type: "sala:permissao";
       code: string;
@@ -427,10 +427,10 @@ export type MensagemDoCliente =
       screenSharing: boolean;
       deafened: boolean;
     }
-  | { type: "signal"; to: string; signal: SinalWebRTC }
+  | { type: "signal"; to: string; signal: WebRTCSignal }
   | { type: "shake"; to?: string }
   | { type: "efeito:listar" }
   | { type: "efeito:tocar"; id: string }
   | { type: "efeito:remover"; id: string }
   | { type: "pong" }
-  | MensagemDoChatParaOServidor;
+  | ChatMessageToServer;

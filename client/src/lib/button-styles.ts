@@ -5,7 +5,7 @@ import type { CSSProperties } from "react";
  * it's button style, not page style — no `role`, `z-index` or whatever
  * could cover the interface.
  */
-export const ESTILOS_PERMITIDOS = [
+export const ESTILOS_ALLOWEDS = [
   "background",
   "backgroundColor",
   "color",
@@ -64,4 +64,4 @@ export function estilosSeguros(bruto: unknown): CSSProperties | undefined {
 }
 
 const ehPermitido = (key: string): boolean =>
-  (ESTILOS_PERMITIDOS as readonly string[]).includes(key);
+  (ESTILOS_ALLOWEDS as readonly string[]).includes(key);

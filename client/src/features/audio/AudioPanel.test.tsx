@@ -21,11 +21,11 @@ vi.mock("@/lib/runtime", () => ({
 
 const ancora = () => new DOMRect(10, 10, 40, 40);
 
-describe("painel de áudio: situação da conexão", () => {
+describe("audio panel: connection status", () => {
   beforeEach(() => vi.useFakeTimers());
   afterEach(() => vi.useRealTimers());
 
-  it("e confirma quando há TURN configurado", () => {
+  it("and confirms when TURN is configured", () => {
     turn.tem = true;
     render(<PainelDeAudio ancora={ancora()} aoFechar={() => {}} />);
     expect(screen.getByTestId("situacao-do-turn")).toHaveTextContent(
@@ -34,7 +34,7 @@ describe("painel de áudio: situação da conexão", () => {
   });
 });
 
-describe("painel de áudio: dispositivos", () => {
+describe("audio panel: devices", () => {
   const aparelhos = [
     // Chromium also lists pseudo-devices: the panel already has "Default".
     { kind: "audioinput", deviceId: "default", label: "Padrão - Microfone" },
@@ -72,7 +72,7 @@ describe("painel de áudio: dispositivos", () => {
   const opcoes = (testId: string) =>
     [...screen.getByTestId<HTMLSelectElement>(testId).options].map((o) => o.textContent);
 
-  it("lista microfones e saídas, com o padrão do sistema primeiro", async () => {
+  it("list microphones and outputs, with system default first", async () => {
     await open();
     expect(opcoes("dispositivo-microfone")).toEqual([
       "Padrão do sistema",
@@ -82,7 +82,7 @@ describe("painel de áudio: dispositivos", () => {
     expect(opcoes("dispositivo-saida")).toEqual(["Padrão do sistema", "Fone"]);
   });
 
-  it("escolher um aparelho troca de verdade", async () => {
+  it("choosing a device really changes", async () => {
     await open();
     fireEvent.change(screen.getByTestId("dispositivo-microfone"), {
       target: { value: "mic-usb" },
@@ -94,13 +94,13 @@ describe("painel de áudio: dispositivos", () => {
     expect(trocas.saida).toHaveBeenCalledWith("fone");
   });
 
-  it("aparelho guardado que sumiu aparece como o padrão", async () => {
+  it("saved device that disappeared appears as the default", async () => {
     useAudio.setState({ microfoneId: "mic-desplugado" });
     await open();
     expect(screen.getByTestId<HTMLSelectElement>("dispositivo-microfone").value).toBe("");
   });
 
-  it("acompanha aparelhos plugados com o painel aberto", async () => {
+  it("comes with devices plugged in with the panel open", async () => {
     await open();
     aparelhos.push({ kind: "audiooutput", deviceId: "hdmi", label: "HDMI" });
     await act(async () => aoMudar?.());

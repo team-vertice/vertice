@@ -1,16 +1,16 @@
 // Interface domain types: what the screen shows and what the user adjusts.
 
-export type TipoDeCanal = "voz" | "transmissao";
+export type ChannelType = "voz" | "transmissao";
 
 /**
  * CSS of a button: object or the string that the bot sends.
  */
-export type EstilosDeBotao = Record<string, string> | string;
+export type ButtonStyles = Record<string, string> | string;
 
 /**
  * What a click triggers and how the button is designed.
  */
-export interface AcaoDeBotao {
+export interface ButtonAction {
   /**
  * Goes to `interaction.created` when the button is used.
  */
@@ -23,13 +23,13 @@ export interface AcaoDeBotao {
  * SVG inline; sanitized before drawing.
  */
   Icone?: string;
-  styles?: EstilosDeBotao;
+  styles?: ButtonStyles;
 }
 
 /**
  * Icon button: appears on the bottom line of the card and triggers the action on click.
  */
-export interface BotaoDeIcone extends AcaoDeBotao {
+export interface IconButton extends ButtonAction {
   Icone: string;
 }
 
@@ -37,9 +37,9 @@ export interface BotaoDeIcone extends AcaoDeBotao {
  * Text item: the card shows `texto` and the popup repeats it, changing each
  * `[chave]` by the button of that key (`actions[chave]`).
  */
-export interface BotaoDeTexto {
+export interface TextButton {
   texto: string;
-  actions: Record<string, AcaoDeBotao>;
+  actions: Record<string, ButtonAction>;
   /**
  * Icon that **replaces** the text on the card (the text continues to be that of the
  * popup). It can come alone, with `label`, or both independently.
@@ -54,15 +54,15 @@ export interface BotaoDeTexto {
 /**
  * Button that a bot places on the card itself (below the name).
  */
-export type BotaoDeBot = BotaoDeIcone | BotaoDeTexto;
+export type BotButton = IconButton | TextButton;
 
 /**
  * Discriminant of the text item (the icon has `action` at the top).
  */
-export const ehBotaoDeTexto = (botao: BotaoDeBot): botao is BotaoDeTexto =>
+export const ehBotaoDeTexto = (botao: BotButton): botao is TextButton =>
   "actions" in botao && Boolean(botao.texto);
 
-export interface Participante {
+export interface Participant {
   id: string;
   nome: string;
   conta: boolean;
@@ -80,22 +80,22 @@ export interface Participante {
   /**
  * Buttons that the bot placed on the card (only exists in bots).
  */
-  botoes?: BotaoDeBot[];
+  botoes?: BotButton[];
 }
 
-export interface VolumesDoParticipante {
+export interface ParticipantVolumes {
   voz: number;
   transmissao: number;
   silenciado: boolean;
 }
 
-export interface PreferenciasDoMicrofone {
+export interface MicrophonePreferences {
   noiseSuppression: boolean;
   echoCancellation: boolean;
   autoGainControl: boolean;
 }
 
-export interface Qualidade {
+export interface Quality {
   /**
  * 0 = native screen resolution.
  */
@@ -107,9 +107,9 @@ export interface Qualidade {
   audio: number;
 }
 
-export type ModoDeVisualizacao = "grade" | "destaque" | "transmissao";
+export type ViewMode = "grade" | "destaque" | "transmissao";
 
-export interface FonteDeCaptura {
+export interface CaptureSource {
   id: string;
   name: string;
   kind: "screen" | "window";
@@ -117,18 +117,18 @@ export interface FonteDeCaptura {
   icon: string | null;
 }
 
-export interface SaidaDeAudio {
+export interface AudioOutput {
   id: string;
   name: string;
   isDefault: boolean;
 }
 
-export type AvisoSonoro = "entrou" | "saiu" | "microfone" | "surdez" | "tela" | "shake" | "notificacao";
+export type SoundNotice = "entrou" | "saiu" | "microfone" | "surdez" | "tela" | "shake" | "notificacao";
 
 /**
  * A global panel effect: icon, text and a short audio saved on the server.
  */
-export interface Efeito {
+export interface Effect {
   id: string;
   texto: string;
   icone: string;

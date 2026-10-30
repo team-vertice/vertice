@@ -6,7 +6,7 @@ import { i18n } from "@/i18n";
 import { SeletorDeIdioma } from "./LanguageSelector";
 
 describe("SeletorDeIdioma", () => {
-  it("troca o idioma, salva no dispositivo e atualiza o documento", async () => {
+  it("change the language, save it on the device and update the document", async () => {
     const user = userEvent.setup();
     render(<SeletorDeIdioma />);
 

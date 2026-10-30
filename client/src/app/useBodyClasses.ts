@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { useChamada } from "@/stores/call";
+import { useCall } from "@/stores/call";
 import { useChat } from "@/stores/chat";
 import { useTransmissao } from "@/stores/streaming";
 
@@ -10,7 +10,7 @@ import { useTransmissao } from "@/stores/streaming";
  * it just translates.
  */
 export function useClassesDoCorpo(): void {
-  const naSala = useChamada((state) => Boolean(state.sala));
+  const naSala = useCall((state) => Boolean(state.sala));
   const modo = useTransmissao((state) => state.modo);
   // The local preview counts as on-stage video: it is what appears when you
   // shares and no one else is transmitting.

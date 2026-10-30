@@ -1,7 +1,7 @@
 import { i18n } from "@/i18n";
 import { useAudio } from "@/stores/audio";
-import { useChamada } from "@/stores/call";
-import type { AvisoSonoro } from "@/types/domain";
+import { useCall } from "@/stores/call";
+import type { SoundNotice } from "@/types/domain";
 import { definirSaida, definirVolumeGeral } from "../audio/graph";
 import * as microfone from "../audio/microphone";
 
@@ -20,7 +20,7 @@ type CapturarMicrofone = (
 export function criarAcoesDeAudio(dependencias: {
   avisar: (mensagem: string) => void;
   anunciarPresenca: () => void;
-  som: (evento: AvisoSonoro) => void;
+  som: (evento: SoundNotice) => void;
   aplicarVolumesDe: (peerId: string) => void;
   atualizarTracks: () => Promise<void>;
 }): {
@@ -101,7 +101,7 @@ export function criarAcoesDeAudio(dependencias: {
  * no audio, because the capture had been closed at the output.
  */
   async function aplicarMicrofoneNaSala(): Promise<void> {
-    if (useAudio.getState().mudo || !useChamada.getState().sala) return;
+    if (useAudio.getState().mudo || !useCall.getState().sala) return;
     if (!(await ligarCaptura())) {
       useAudio.getState().definirMudo(true);
       dependencias.avisar(i18n.t("runtime.micPermission"));
@@ -117,7 +117,7 @@ export function criarAcoesDeAudio(dependencias: {
     if (!audio.mudo) {
       pararMicrofone();
       audio.definirMudo(true);
-    } else if (!useChamada.getState().sala) {
+    } else if (!useCall.getState().sala) {
       // Outside of a call, the button is preferred: no holding down the
       // microphone (and no asking permission) without talking to someone.
       audio.definirMudo(false);

@@ -3,9 +3,9 @@ import { useEffect, useMemo } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { Icone } from "@/components/Icon";
-import { urlDoArquivo } from "@/lib/chat/client";
+import { fileUrl } from "@/lib/chat/client";
 import { useChat } from "@/stores/chat";
-import type { MensagemDoChat } from "@/types/chat";
+import type { ChatMessage } from "@/types/chat";
 import { IMAGEM } from "./types";
 
 /**
@@ -21,7 +21,7 @@ export function VisualizadorDeImagem({ documento }: { documento: Document }) {
   const imagens = useMemo(
     () =>
       messages.filter(
-        (m): m is MensagemDoChat => "arquivo" in m && Boolean(m.arquivo && IMAGEM.test(m.arquivo.mime)),
+        (m): m is ChatMessage => "arquivo" in m && Boolean(m.arquivo && IMAGEM.test(m.arquivo.mime)),
       ),
     [messages],
   );
@@ -43,7 +43,7 @@ export function VisualizadorDeImagem({ documento }: { documento: Document }) {
   }, [atual, indice, imagens, abrirImagem, documento]);
 
   if (!atual?.arquivo) return null;
-  const url = urlDoArquivo(atual.arquivo.url);
+  const url = fileUrl(atual.arquivo.url);
   return createPortal(
     <div
       className="image-viewer"

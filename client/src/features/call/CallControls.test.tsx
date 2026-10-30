@@ -2,7 +2,7 @@ import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useAudio } from "@/stores/audio";
-import { useChamada } from "@/stores/call";
+import { useCall } from "@/stores/call";
 import { useTransmissao } from "@/stores/streaming";
 import { ControlesDaChamada } from "./CallControls";
 
@@ -23,11 +23,11 @@ describe("ControlesDaChamada", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     useAudio.setState({ mudo: true, surdo: false });
-    useChamada.setState({ situacao: "conectado", sala });
+    useCall.setState({ situacao: "conectado", sala });
     useTransmissao.setState({ compartilhando: false });
   });
 
-  it("o botão do microfone diz o que vai acontecer ao ser clicado", async () => {
+  it("the microphone button tells what will happen when clicked", async () => {
     render(<ControlesDaChamada ajustesAbertos={false} aoAlternarAjustes={() => {}} />);
     const botao = screen.getByTestId("botao-microfone");
     expect(botao).toHaveAccessibleName("Ligar microfone");
@@ -38,21 +38,21 @@ describe("ControlesDaChamada", () => {
     expect(screen.getByTestId("botao-microfone")).toHaveAccessibleName("Desligar microfone");
   });
 
-  it("mostra a situação da conexão em palavras", () => {
-    useChamada.setState({ situacao: "reconectando" });
+  it("shows the connection status in words", () => {
+    useCall.setState({ situacao: "reconectando" });
     render(<ControlesDaChamada ajustesAbertos={false} aoAlternarAjustes={() => {}} />);
     expect(screen.getByTestId("situacao")).toHaveTextContent("Reconectando...");
     expect(screen.getByTestId("detalhe-da-situacao")).toHaveTextContent("microfone desligado");
   });
 
-  it("sem sala não há o que compartilhar nem de onde sair", () => {
-    useChamada.setState({ sala: null });
+  it("without a room there is nothing to share and nowhere to leave", () => {
+    useCall.setState({ sala: null });
     render(<ControlesDaChamada ajustesAbertos={false} aoAlternarAjustes={() => {}} />);
     expect(screen.getByTestId("botao-tela")).toBeDisabled();
     expect(screen.getByTestId("botao-sair")).toBeDisabled();
   });
 
-  it("compartilhando, o mesmo botão encerra a transmissão", async () => {
+  it("sharing, the same button ends the stream", async () => {
     useTransmissao.setState({ compartilhando: true });
     render(<ControlesDaChamada ajustesAbertos={false} aoAlternarAjustes={() => {}} />);
     await userEvent.click(screen.getByTestId("botao-tela"));
@@ -60,7 +60,7 @@ describe("ControlesDaChamada", () => {
     expect(runtime.abrirSeletorDeTela).not.toHaveBeenCalled();
   });
 
-  it("no navegador o seletor é o nativo, e a transmissão começa direto", async () => {
+  it("in the browser the selector is the native one, and the stream starts directly", async () => {
     render(<ControlesDaChamada ajustesAbertos={false} aoAlternarAjustes={() => {}} />);
     await userEvent.click(screen.getByTestId("botao-tela"));
     expect(runtime.abrirSeletorDeTela).toHaveBeenCalledOnce();

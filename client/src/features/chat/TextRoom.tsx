@@ -2,8 +2,8 @@ import "./TextRoom.css";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Icone } from "@/components/Icon";
-import { fecharSalaDeTexto } from "@/lib/chat/client";
-import { useChamada } from "@/stores/call";
+import { closeTextRoom } from "@/lib/chat/client";
+import { useCall } from "@/stores/call";
 import { useChat } from "@/stores/chat";
 import { Compositor } from "./Composer";
 import { GavetaDePessoas } from "./PeopleDrawer";
@@ -21,7 +21,7 @@ import { useArrasteDeArquivos } from "./useFileDrag";
  */
 export function SalaDeTexto() {
   const { t } = useTranslation();
-  const room = useChamada((state) => state.salaDeTexto);
+  const room = useCall((state) => state.salaDeTexto);
   const aba = useChat((state) => state.aba);
   const quantosFixados = useChat((state) => state.fixados.length);
   const notice = useChat((state) => state.aviso);
@@ -72,7 +72,7 @@ export function SalaDeTexto() {
             title={t("chat.textRoom.close")}
             aria-label={t("chat.textRoom.close")}
             data-testid="fechar-sala-de-texto"
-            onClick={() => fecharSalaDeTexto()}
+            onClick={() => closeTextRoom()}
           >
             <Icone nome="fechar" tamanho={18} />
           </button>

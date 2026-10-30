@@ -10,7 +10,7 @@ Checklist por arquivo de código. `[ ]` = ainda tem código em português; `[x]`
 - Conteúdo gerado por usuário (nomes de salas, mensagens, nicks, cargos personalizados) não é traduzido.
 - Nenhum arquivo é marcado sem rodar o teste/check correspondente.
 
-**Progresso:** 66/451 arquivos.
+**Progresso:** 76/451 arquivos.
 
 ## Ordem de execução
 
@@ -132,7 +132,7 @@ Checklist por arquivo de código. `[ ]` = ainda tem código em português; `[x]`
 - [x] `server/infrastructure/websocket/connection-handler.js`
 - [x] `server/infrastructure/websocket/message-handler.js`
 
-## server (raiz) (0/16)
+## server (raiz) (2/16)
 
 - [ ] `server/accounts.integration.test.js`
 - [ ] `server/accounts.local.test.js`
@@ -149,7 +149,7 @@ Checklist por arquivo de código. `[ ]` = ainda tem código em português; `[x]`
 - [ ] `server/people.integration.test.js`
 - [ ] `server/room-permissions.integration.test.js`
 - [ ] `server/rooms.test.js`
-- [ ] `server/server.js`
+- [x] `server/server.js`
 
 ## client (0/255)
 
@@ -241,7 +241,7 @@ Checklist por arquivo de código. `[ ]` = ainda tem código em português; `[x]`
 - [ ] `client/src/features/chat/commands.ts`
 - [ ] `client/src/features/chat/mentions.test.ts`
 - [ ] `client/src/features/chat/mentions.ts`
-- [ ] `client/src/features/chat/types.ts`
+- [x] `client/src/features/chat/types.ts`
 - [ ] `client/src/features/chat/useButtonDrag.ts`
 - [ ] `client/src/features/chat/useChosenOutput.test.tsx`
 - [ ] `client/src/features/chat/useChosenOutput.ts`
@@ -318,15 +318,15 @@ Checklist por arquivo de código. `[ ]` = ainda tem código em português; `[x]`
 - [ ] `client/src/lib/button-styles.test.ts`
 - [ ] `client/src/lib/button-styles.ts`
 - [ ] `client/src/lib/chat/client.test.ts`
-- [ ] `client/src/lib/chat/client.ts`
+- [x] `client/src/lib/chat/client.ts`
 - [ ] `client/src/lib/chat/highlight.test.ts`
-- [ ] `client/src/lib/chat/highlight.ts`
+- [x] `client/src/lib/chat/highlight.ts`
 - [ ] `client/src/lib/chat/links.test.ts`
-- [ ] `client/src/lib/chat/links.ts`
+- [x] `client/src/lib/chat/links.ts`
 - [ ] `client/src/lib/chat/markdown.test.ts`
-- [ ] `client/src/lib/chat/markdown.ts`
+- [x] `client/src/lib/chat/markdown.ts`
 - [ ] `client/src/lib/chat/recorder.test.ts`
-- [ ] `client/src/lib/chat/recorder.ts`
+- [x] `client/src/lib/chat/recorder.ts`
 - [ ] `client/src/lib/desktop/bridge.ts`
 - [ ] `client/src/lib/downloads/downloads.test.ts`
 - [ ] `client/src/lib/downloads/downloads.ts`
@@ -402,8 +402,8 @@ Checklist por arquivo de código. `[ ]` = ainda tem código em português; `[x]`
 - [ ] `client/src/styles/scrollbars.css`
 - [ ] `client/src/testing/exposure.ts`
 - [ ] `client/src/testing/setup.ts`
-- [ ] `client/src/types/chat.ts`
-- [ ] `client/src/types/domain.ts`
+- [x] `client/src/types/chat.ts`
+- [x] `client/src/types/domain.ts`
 - [ ] `client/src/types/roles.ts`
 - [ ] `client/src/types/signaling.ts`
 - [ ] `client/src/types/vite-env.d.ts`

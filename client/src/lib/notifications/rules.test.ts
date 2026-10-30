@@ -9,8 +9,8 @@ const base = {
   lendoEsteChat: false,
 };
 
-describe("menção", () => {
-  it("acha @nome, sem diferenciar maiúsculas, e não acha nome parecido", () => {
+describe("mention", () => {
+  it("finds @nome, without capitalization, and does not find a similar name", () => {
     expect(mencionaVoce("oi @Ana tudo bem?", "ana")).toBe(true);
     expect(mencionaVoce("@ana", "ana")).toBe(true);
     expect(mencionaVoce("oi @anabela", "ana")).toBe(false);
@@ -19,31 +19,31 @@ describe("menção", () => {
   });
 });
 
-describe("quando notificar", () => {
-  it("mensagem de participante, com o chat fechado: notifica", () => {
+describe("when to notify", () => {
+  it("message from participant, with the chat closed: notifies", () => {
     expect(deveNotificar(base)).toBe(true);
   });
 
-  it("minha própria mensagem nunca notifica", () => {
+  it("my own message never notifies", () => {
     expect(deveNotificar({ ...base, autor: "ana" })).toBe(false);
   });
 
-  it("quem não está na sala (só lê ou escreve de fora) não notifica, nem com menção", () => {
+  it("anyone who is not in the room (only reads or writes from outside) does not notify, not even with a mention", () => {
     expect(deveNotificar({ ...base, autor: "caio", participantes: ["ana", "bia"] })).toBe(false);
     expect(deveNotificar({ ...base, autor: "caio", texto: "@ana oi" })).toBe(false);
   });
 
-  it("com o chat aberto e lendo, mensagem comum não notifica", () => {
+  it("with the chat open and reading, a common message does not notify", () => {
     expect(deveNotificar({ ...base, lendoEsteChat: true })).toBe(false);
   });
 
-  it("menção de participante notifica mesmo com o chat aberto", () => {
+  it("participant mention notifies even with the chat open", () => {
     expect(deveNotificar({ ...base, lendoEsteChat: true, texto: "@ana olha isso" })).toBe(true);
   });
 
   // Autocomplete inserts `@login`; whoever types the nickname by hand also calls the
   // same person. Both ways warn.
-  it("vale o @login e o nome de exibição", () => {
+  it("worth the @login and the display name", () => {
     expect(mencionaAlgum("@ana-clara olha", ["Ana Clara", "ana-clara"])).toBe(true);
     expect(mencionaAlgum("@ana clara olha", ["Ana Clara", "ana-clara"])).toBe(true);
     expect(mencionaAlgum("@anabela olha", ["Ana Clara", "ana-clara"])).toBe(false);

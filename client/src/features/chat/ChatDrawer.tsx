@@ -2,9 +2,9 @@ import "./ChatDrawer.css";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { Icone } from "@/components/Icon";
-import { fecharChat } from "@/lib/chat/client";
+import { closeChat } from "@/lib/chat/client";
 import { entrarNaSala } from "@/lib/runtime";
-import { useChamada } from "@/stores/call";
+import { useCall } from "@/stores/call";
 import { useChat } from "@/stores/chat";
 import { Compositor } from "./Composer";
 import { ListaDePessoas } from "./PeopleList";
@@ -25,13 +25,13 @@ export function GavetaDoChat({ destacada = false }: { destacada?: boolean }) {
   const lado = useChat((state) => state.lado);
   const deFora = useChat((state) => state.deFora);
   const codigoLido = useChat((state) => state.sala);
-  const nomeDaSalaLida = useChamada(
+  const nomeDaSalaLida = useCall(
     (state) =>
       state.salas.find((s) => s.code === codigoLido)?.name ?? codigoLido,
   );
   const { escolherAba, definirAviso, destacar, recolher } = useChat.getState();
   // Those who only read from the outside also stop reading when closing.
-  const close = fecharChat;
+  const close = closeChat;
   const { arrastando, props: gestos } = useArrasteDeArquivos();
   const gaveta = useRef<HTMLElement>(null);
   // The viewer opens in the drawer document: in the highlighted window, it is hers.
@@ -46,7 +46,7 @@ export function GavetaDoChat({ destacada = false }: { destacada?: boolean }) {
   useEffect(() => {
     if (!aberto || destacada) return;
     const aoTeclar = (event: KeyboardEvent) => {
-      if (event.key === "Escape") fecharChat();
+      if (event.key === "Escape") closeChat();
     };
     const doc = gaveta.current?.ownerDocument ?? document;
     doc.addEventListener("keydown", aoTeclar);

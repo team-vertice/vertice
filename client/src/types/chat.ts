@@ -1,9 +1,9 @@
 // Chat contracts per room. Mirror server/chat/: the server is JavaScript and
 // does not share types, so the two sides go together by hand.
 
-export type TipoDoItem = "texto" | "arquivo" | "voz";
+export type ChatItemType = "texto" | "arquivo" | "voz";
 
-export interface AnexoDoChat {
+export interface ChatAttachment {
   nome: string;
   mime: string;
   tamanho: number;
@@ -16,7 +16,7 @@ export interface AnexoDoChat {
 /**
  * Preview of the first link of the message, fetched by the server.
  */
-export interface PreviaDeLink {
+export interface LinkPreview {
   url: string;
   titulo: string | null;
   descricao: string | null;
@@ -27,7 +27,7 @@ export interface PreviaDeLink {
 /**
  * Deletion tombstone: the trace remains, the content does not.
  */
-export interface MensagemExcluidaDoChat {
+export interface DeletedChatMessage {
   id: string;
   autor: string;
   /**
@@ -42,7 +42,7 @@ export interface MensagemExcluidaDoChat {
   excluidaEm: number;
 }
 
-export interface MensagemDoChat {
+export interface ChatMessage {
   id: string;
   autor: string;
   /**
@@ -53,29 +53,29 @@ export interface MensagemDoChat {
  * The writer is a bot (server/bots/): the item shows the badge.
  */
   autorBot?: boolean;
-  tipo: TipoDoItem;
+  tipo: ChatItemType;
   texto: string | null;
   criadaEm: number;
   fixadaEm: number | null;
   fixadaPor: string | null;
-  arquivo: AnexoDoChat | null;
+  arquivo: ChatAttachment | null;
   /**
  * Arrives after the message (chat:previa); missing in old messages.
  */
-  previa?: PreviaDeLink | null;
+  previa?: LinkPreview | null;
   excluidaEm?: never;
 }
 
-export type MensagemDoChatVindaDoServidor =
+export type ChatMessageFromServer =
   | {
       type: "chat:historico";
       sala: string;
       antesDe: number | null;
-      mensagens: MensagemDoChat[];
-      fixados: MensagemDoChat[];
+      mensagens: ChatMessage[];
+      fixados: ChatMessage[];
       temMais: boolean;
     }
-  | { type: "chat:mensagem"; sala?: string; mensagem: MensagemDoChat; idLocal?: string }
+  | { type: "chat:mensagem"; sala?: string; mensagem: ChatMessage; idLocal?: string }
   | {
       /**
  * It only arrives for those who have been marked, wherever they are (another room, no
@@ -88,16 +88,16 @@ export type MensagemDoChatVindaDoServidor =
       sala: { code: string; name: string };
       texto: string;
     }
-  | { type: "chat:fixacao"; mensagem: MensagemDoChat }
-  | { type: "chat:excluida"; mensagem: MensagemExcluidaDoChat }
-  | { type: "chat:previa"; id: string; previa: PreviaDeLink }
+  | { type: "chat:fixacao"; mensagem: ChatMessage }
+  | { type: "chat:excluida"; mensagem: DeletedChatMessage }
+  | { type: "chat:previa"; id: string; previa: LinkPreview }
   | { type: "chat:removidas"; ids: string[] }
   | { type: "chat:erro"; message: string };
 
-export type MensagemDoChatParaOServidor =
+export type ChatMessageToServer =
   | { type: "chat:historico"; antesDe?: number; sala?: string }
   | { type: "chat:espiar"; sala: string }
   | { type: "chat:parar-de-espiar" }
   | { type: "chat:enviar"; texto: string; idLocal: string }
-  | { type: "chat:fixar"; id: string; fixar: boolean }
-  | { type: "chat:apagar"; id: string };
+  | { type: "chat:pin"; id: string; pin: boolean }
+  | { type: "chat:deleteMessage"; id: string };

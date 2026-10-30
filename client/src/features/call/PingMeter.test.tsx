@@ -1,27 +1,27 @@
 import { render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
-import { useChamada } from "@/stores/call";
+import { useCall } from "@/stores/call";
 import { MedidorDePing } from "./PingMeter";
 
 describe("medidor de ping", () => {
   beforeEach(() =>
-    useChamada.setState({ latencia: null, situacao: "conectado" }),
+    useCall.setState({ latencia: null, situacao: "conectado" }),
   );
 
-  it("diz que ainda não mediu, em vez de mostrar zero", () => {
+  it("says it hasn't measured yet, instead of showing zero", () => {
     render(<MedidorDePing />);
     expect(screen.getByTestId("ping")).toHaveTextContent("--");
   });
 
   it("mostra o tempo medido", () => {
-    useChamada.setState({ latencia: 42 });
+    useCall.setState({ latencia: 42 });
     render(<MedidorDePing />);
     expect(screen.getByTestId("ping")).toHaveTextContent("42 ms");
   });
 
-  it("classifica a qualidade pela faixa", () => {
+  it("classifies quality by range", () => {
     const qualidadeDe = (ms: number) => {
-      useChamada.setState({ latencia: ms });
+      useCall.setState({ latencia: ms });
       const { unmount } = render(<MedidorDePing />);
       const value = screen.getByTestId("ping").dataset.qualidade;
       unmount();
@@ -32,14 +32,14 @@ describe("medidor de ping", () => {
     expect(qualidadeDe(900)).toBe("ruim");
   });
 
-  it("não finge precisão abaixo do milissegundo", () => {
-    useChamada.setState({ latencia: 0 });
+  it("does not pretend to be sub-millisecond accurate", () => {
+    useCall.setState({ latencia: 0 });
     render(<MedidorDePing />);
     expect(screen.getByTestId("ping")).toHaveTextContent("<1 ms");
   });
 
-  it("explica o número para quem passar o ponteiro", () => {
-    useChamada.setState({ latencia: 42 });
+  it("explains the number to anyone who passes the pointer", () => {
+    useCall.setState({ latencia: 42 });
     render(<MedidorDePing />);
     expect(screen.getByTestId("ping")).toHaveAttribute(
       "title",
@@ -47,8 +47,8 @@ describe("medidor de ping", () => {
     );
   });
 
-  it("apaga a medida quando a conexão cai, para não mentir", () => {
-    useChamada.setState({ latencia: 42, situacao: "reconectando" });
+  it("deletes the measurement when the connection drops, so as not to lie", () => {
+    useCall.setState({ latencia: 42, situacao: "reconectando" });
     render(<MedidorDePing />);
     expect(screen.getByTestId("ping").className).toContain("is-parada");
   });

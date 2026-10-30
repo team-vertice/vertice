@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { useChamada } from "@/stores/call";
+import { useCall } from "@/stores/call";
 import { BarraDeTitulo } from "./TitleBar";
 
 const sala = { code: "PATIO", name: "Pátio", description: "", icon: "⌁" };
@@ -18,32 +18,32 @@ function ponteFalsa() {
   return { janela: appWindow, maximizar: (m: boolean) => avisarMaximizada(m) };
 }
 
-describe("barra de título do desktop", () => {
-  beforeEach(() => useChamada.setState({ sala: null }));
+describe("desktop title bar", () => {
+  beforeEach(() => useCall.setState({ sala: null }));
   afterEach(() => {
     delete (window as { vertice?: unknown }).vertice;
     document.body.classList.remove("com-barra-de-titulo");
   });
 
-  it("no navegador não aparece", () => {
+  it("does not appear in the browser", () => {
     render(<BarraDeTitulo />);
     expect(screen.queryByTestId("barra-de-titulo")).toBeNull();
     expect(document.body.classList.contains("com-barra-de-titulo")).toBe(false);
   });
 
-  it("mostra o app e, dentro de uma sala, o nome dela", () => {
+  it("shows the app and, within a room, its name", () => {
     ponteFalsa();
     render(<BarraDeTitulo />);
     const barra = screen.getByTestId("barra-de-titulo");
     expect(barra).toHaveTextContent("Vértice");
     expect(screen.queryByTestId("titulo-da-janela-sala")).toBeNull();
-    act(() => useChamada.setState({ sala }));
+    act(() => useCall.setState({ sala }));
     expect(screen.getByTestId("titulo-da-janela-sala")).toHaveTextContent("Pátio");
     // Reserve space: the rest of the app drops down to avoid being under the bar.
     expect(document.body.classList.contains("com-barra-de-titulo")).toBe(true);
   });
 
-  it("os botões minimizam, maximizam e fecham; clique duplo maximiza", () => {
+  it("buttons minimize, maximize and close; double click maximize", () => {
     const { janela } = ponteFalsa();
     render(<BarraDeTitulo />);
     fireEvent.click(screen.getByRole("button", { name: "Minimizar" }));
@@ -55,7 +55,7 @@ describe("barra de título do desktop", () => {
     expect(janela.fechar).toHaveBeenCalledTimes(1);
   });
 
-  it("maximizada, o botão vira restaurar", async () => {
+  it("maximized, the button becomes restore", async () => {
     const { maximizar } = ponteFalsa();
     render(<BarraDeTitulo />);
     await act(async () => {});

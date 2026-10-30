@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { deveIgnorarSomProprio } from "./runtime";
 
 describe("deveIgnorarSomProprio", () => {
-  it("não aplica mix-minus quando o WASAPI já excluiu a árvore do app", () => {
+  it("does not apply mix-minus when WASAPI has already deleted the app tree", () => {
     expect(
       deveIgnorarSomProprio({
         capturaExcluiProprio: true,
@@ -10,7 +10,7 @@ describe("deveIgnorarSomProprio", () => {
     ).toBe(false);
   });
 
-  it("usa mix-minus apenas quando a captura ainda inclui o próprio app", () => {
+  it("uses mix-minus only when the capture still includes the app itself", () => {
     expect(
       deveIgnorarSomProprio({
         capturaExcluiProprio: false,

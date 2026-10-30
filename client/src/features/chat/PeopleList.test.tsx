@@ -1,17 +1,17 @@
 import { render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
 import { usePessoas } from "@/stores/people";
-import type { PessoaDoCanal } from "@/types/signaling";
+import type { ChannelPerson } from "@/types/signaling";
 import { ListaDePessoas } from "./PeopleList";
 
-const PESSOAS: PessoaDoCanal[] = [
+const PESSOAS: ChannelPerson[] = [
   { usuario: "ana", online: true, cargo: { nome: "DJ", cor: "#c7f277" } },
   { contaId: "c1", usuario: "dono", online: true, dono: true, cargo: { nome: "Dono", cor: "#f0c674" } },
   { usuario: "visita", online: true, visitante: true },
   { contaId: "c2", usuario: "zeca", online: false },
 ];
 
-function montar(people: PessoaDoCanal[] | undefined, extra: { carregando?: boolean; erro?: string } = {}) {
+function montar(people: ChannelPerson[] | undefined, extra: { carregando?: boolean; erro?: string } = {}) {
   usePessoas.setState({
     listas: people ? { MURAL: people } : {},
     carregando: extra.carregando ? { MURAL: true } : {},
@@ -22,7 +22,7 @@ function montar(people: PessoaDoCanal[] | undefined, extra: { carregando?: boole
 describe("quem enxerga o canal", () => {
   beforeEach(() => usePessoas.setState({ listas: {}, carregando: {}, erro: {} }));
 
-  it("separa online de offline, com o cargo e o visitante", () => {
+  it("separates online from offline, with role and guest", () => {
     montar(PESSOAS);
     render(<ListaDePessoas code="MURAL" />);
 
@@ -36,7 +36,7 @@ describe("quem enxerga o canal", () => {
     expect(screen.getByTestId("pessoa-MURAL-zeca")).toHaveTextContent("offline");
   });
 
-  it("mostra o nome de exibição, com o login ao lado quando é outro", () => {
+  it("shows the display name, with the login next to it when different", () => {
     montar([
       { contaId: "c1", usuario: "marina", exibicao: "Marina Costa", online: true },
       { contaId: "c2", usuario: "zeca", exibicao: "zeca", online: true },
@@ -51,20 +51,20 @@ describe("quem enxerga o canal", () => {
     expect(screen.getByTestId("pessoa-MURAL-zeca")).not.toHaveTextContent("@zeca");
   });
 
-  it("só a seção que tem gente aparece", () => {
+  it("only the section with people appears", () => {
     montar([{ usuario: "ana", online: true }]);
     render(<ListaDePessoas code="MURAL" />);
     expect(screen.getByRole("region", { name: "Online" })).toBeInTheDocument();
     expect(screen.queryByRole("region", { name: "Offline" })).toBeNull();
   });
 
-  it("diz que está procurando enquanto o servidor não responde", () => {
+  it("says it is searching while the server does not respond", () => {
     montar(undefined, { carregando: true });
     render(<ListaDePessoas code="MURAL" />);
     expect(screen.getByText(/procurando quem enxerga/i)).toBeInTheDocument();
   });
 
-  it("mostra o erro do servidor no lugar da lista", () => {
+  it("shows the server error instead of the list", () => {
     montar(undefined, { erro: "Não consegui listar quem vê esta sala." });
     render(<ListaDePessoas code="MURAL" />);
     const painel = screen.getByTestId("pessoas-MURAL");

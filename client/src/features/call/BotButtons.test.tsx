@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import type { BotaoDeBot, BotaoDeTexto } from "@/types/domain";
+import type { BotButton, TextButton } from "@/types/domain";
 import { BotoesDoBot } from "./BotButtons";
 
 const acionarBotao = vi.fn();
@@ -8,14 +8,14 @@ vi.mock("@/lib/runtime", () => ({ acionarBotao: (...args: unknown[]) => acionarB
 
 const SVG = '<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>';
 
-const icone = (extra: Record<string, unknown> = {}): BotaoDeBot => ({
+const icone = (extra: Record<string, unknown> = {}): BotButton => ({
   action: "tocar",
   Icone: SVG,
   actionText: "Tocar",
   ...extra,
 });
 
-const comTexto = (): BotaoDeTexto => ({
+const comTexto = (): TextButton => ({
   texto: "[a1] texto exemplo que vai dentro [a2] de um pop [a3]",
   actions: {
     a1: { action: "pedir", Icone: SVG, actionText: "Pedir" },
@@ -24,11 +24,11 @@ const comTexto = (): BotaoDeTexto => ({
   },
 });
 
-const montar = (botoes: BotaoDeBot[]) =>
+const montar = (botoes: BotButton[]) =>
   render(<BotoesDoBot botId="abc" nome="Radio" botoes={botoes} />);
 
 describe("BotoesDoBot", () => {
-  it("desenha o botão de ícone e dispara a ação no clique", () => {
+  it("draws the icon button and triggers the action on click", () => {
     acionarBotao.mockClear();
     const { container } = montar([icone()]);
     const botao = screen.getByTestId("botao-tocar");
@@ -41,7 +41,7 @@ describe("BotoesDoBot", () => {
     expect(container.querySelector(".participant-botoes")).not.toBeNull();
   });
 
-  it("o item de texto mostra o texto no card, sem disparar nada", () => {
+  it("text item shows the text on the card, without triggering anything", () => {
     acionarBotao.mockClear();
     montar([comTexto()]);
     const linha = screen.getByTestId("botao-texto-0");
@@ -54,7 +54,7 @@ describe("BotoesDoBot", () => {
     expect(screen.getByTestId("botoes-do-bot")).toBeTruthy();
   });
 
-  it("o popup repete o texto com as marcas trocadas pelos botões", () => {
+  it("the popup repeats the text with the marks exchanged by the buttons", () => {
     montar([comTexto()]);
     fireEvent.click(screen.getByTestId("botao-texto-0"));
 
@@ -67,7 +67,7 @@ describe("BotoesDoBot", () => {
     expect(screen.getByTestId("botao-abrir")).toBeTruthy();
   });
 
-  it("cada botão do popup dispara a ação da sua chave e fecha", () => {
+  it("each popup button triggers its key action and closes", () => {
     acionarBotao.mockClear();
     montar([comTexto()]);
     fireEvent.click(screen.getByTestId("botao-texto-0"));
@@ -85,7 +85,7 @@ describe("BotoesDoBot", () => {
     expect(screen.queryByTestId("botoes-do-bot")).toBeNull();
   });
 
-  it("ícone e/ou label trocam a exibição do texto no card", () => {
+  it("icon and/or label change the display of the text on the card", () => {
     const acoes = { a1: { action: "pedir", actionText: "Pedir" } };
     const { rerender } = montar([{ texto: "[a1] oi", actions: acoes, Icone: SVG }]);
     // Icon only: round button, no visible text.
@@ -125,7 +125,7 @@ describe("BotoesDoBot", () => {
     expect(screen.getByTestId("botao-texto-0").className).toContain("participant-botao-texto");
   });
 
-  it("o botão de ícone/label também abre o popup", () => {
+  it("the icon/label button also opens the popup", () => {
     montar([
       {
         texto: "[a1] oi",
@@ -139,7 +139,7 @@ describe("BotoesDoBot", () => {
     expect(screen.getByTestId("botao-pedir")).toBeTruthy();
   });
 
-  it("texto longo não é cortado no popup", () => {
+  it("long text is not cut off in the popup", () => {
     const body = "linha de texto ".repeat(300); // ~4500 caracteres
     montar([
       {
@@ -153,7 +153,7 @@ describe("BotoesDoBot", () => {
     expect(popup.textContent?.length).toBeGreaterThan(4000);
   });
 
-  it("chave sem ação no mapa continua texto", () => {
+  it("key without action on map continues text", () => {
     montar([
       {
         texto: "[a1] é botão, [sumiu] não",
@@ -166,7 +166,7 @@ describe("BotoesDoBot", () => {
     expect(screen.getByTestId("botao-um")).toBeTruthy();
   });
 
-  it("o SVG do bot é sanitizado antes de desenhar", () => {
+  it("the bot's SVG is sanitized before drawing", () => {
     const { container } = montar([
       icone({ Icone: '<svg onload="alert(1)"><script>alert(2)</script><path d="M0 0h1"/></svg>' }),
     ]);
@@ -182,7 +182,7 @@ describe("BotoesDoBot", () => {
     expect(botao.style.position).toBe("");
   });
 
-  it("sem botões, não desenha nada", () => {
+  it("no buttons, no drawing", () => {
     const { container } = montar([]);
     expect(container.querySelector(".participant-botoes")).toBeNull();
   });

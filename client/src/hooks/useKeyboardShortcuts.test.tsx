@@ -14,7 +14,7 @@ describe("atalhos no navegador", () => {
     });
   });
 
-  it("a combinação certa executa a ação", () => {
+  it("the right key combination performs the action", () => {
     const executar = vi.fn();
     renderHook(() => useAtalhosDeTeclado(executar, true));
     apertar("KeyM", { ctrlKey: true, shiftKey: true });
@@ -23,7 +23,7 @@ describe("atalhos no navegador", () => {
     expect(executar.mock.calls).toEqual([["microfone"], ["som"], ["audio"]]);
   });
 
-  it("a tecla do atalho continua com a função dela: não é bloqueada", () => {
+  it("the shortcut key continues with its function: it is not blocked", () => {
     const executar = vi.fn();
     renderHook(() => useAtalhosDeTeclado(executar, true));
     const event = new KeyboardEvent("keydown", { code: "F9", bubbles: true, cancelable: true });
@@ -32,14 +32,14 @@ describe("atalhos no navegador", () => {
     expect(event.defaultPrevented).toBe(false);
   });
 
-  it("outra combinação não faz nada", () => {
+  it("another key combination does nothing", () => {
     const executar = vi.fn();
     renderHook(() => useAtalhosDeTeclado(executar, true));
     apertar("KeyM", { ctrlKey: true });
     expect(executar).not.toHaveBeenCalled();
   });
 
-  it("suspenso enquanto se grava uma combinação nova, e sem sessão", () => {
+  it("suspended while recording a new key combination, and without session", () => {
     const executar = vi.fn();
     const { rerender } = renderHook(({ ativo }) => useAtalhosDeTeclado(executar, ativo), {
       initialProps: { ativo: false },
@@ -57,7 +57,7 @@ describe("atalhos no desktop", () => {
     delete (window as { vertice?: unknown }).vertice;
   });
 
-  it("registra no processo principal e executa o que ele avisar", async () => {
+  it("registers in the main process and executes what it prompts", async () => {
     let notify: (acao: string) => void = () => {};
     const definirAtalhos = vi.fn(async () => ({ recusados: { audio: "em uso por outro programa" } }));
     (window as { vertice?: unknown }).vertice = {

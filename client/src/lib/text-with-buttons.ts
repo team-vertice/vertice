@@ -3,11 +3,11 @@
  * `actions` becomes a button, and the rest is text. Pure (and tested) parser because the
  * component only draws what comes out of here — no HTML coming from the bot.
  */
-import type { AcaoDeBotao } from "@/types/domain";
+import type { ButtonAction } from "@/types/domain";
 
-export type ParteDoTexto =
+export type TextPart =
   | { tipo: "texto"; valor: string }
-  | { tipo: "botao"; chave: string; acao: AcaoDeBotao; indice: number };
+  | { tipo: "botao"; chave: string; acao: ButtonAction; indice: number };
 
 /**
  * Ceiling of buttons by text (the server refuses above this).
@@ -36,22 +36,22 @@ export const normalizarChave = (bruto: unknown): string =>
  * @param actions Key → action, of the item.
  * @param maximum How many `[chave]` become buttons.
  */
-export function partesDoTexto(
+export function textParts(
   text: unknown,
-  actions: Record<string, AcaoDeBotao> = {},
+  actions: Record<string, ButtonAction> = {},
   maximo = MARCAS_MAXIMAS,
-): ParteDoTexto[] {
+): TextPart[] {
   const bruto = String(text ?? "");
   if (!bruto) return [];
   // The table comes from the server already normalized; normalizing again is cheap and
   // accepts any origin (a bot that assembles `actions` in the hand, for example).
-  const tabela = new Map<string, AcaoDeBotao>();
+  const tabela = new Map<string, ButtonAction>();
   for (const [chave, acao] of Object.entries(actions)) {
     const normalizada = normalizarChave(chave);
     if (!tabela.has(normalizada)) tabela.set(normalizada, acao);
   }
 
-  const partes: ParteDoTexto[] = [];
+  const partes: TextPart[] = [];
   const marca = /\[([^\]\n]{1,32})\]/g;
   let last = 0;
   let botoes = 0;
@@ -79,5 +79,5 @@ export function partesDoTexto(
  */
 export const contarBotoesDoTexto = (
   text: unknown,
-  actions: Record<string, AcaoDeBotao> = {},
-): number => partesDoTexto(text, actions).filter((parte) => parte.tipo === "botao").length;
+  actions: Record<string, ButtonAction> = {},
+): number => textParts(text, actions).filter((parte) => parte.tipo === "botao").length;

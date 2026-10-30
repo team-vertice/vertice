@@ -13,10 +13,10 @@ function Player() {
   return <audio ref={(element) => { ref.current = element; }} />;
 }
 
-describe("saída da mídia do chat", () => {
+describe("chat media output", () => {
   afterEach(() => vi.clearAllMocks());
 
-  it("entra no grafo principal, a mesma saída das vozes da chamada", () => {
+  it("enters the main graph, the same output as the call voices", () => {
     render(<Player />);
     expect(grafo.conectarMidiaDoChat).toHaveBeenCalledTimes(1);
     const element = grafo.conectarMidiaDoChat.mock.calls[0]![0];

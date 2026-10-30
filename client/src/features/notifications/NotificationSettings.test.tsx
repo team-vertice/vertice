@@ -3,13 +3,13 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { useAudio } from "@/stores/audio";
 import { ConfiguracaoDeNotificacoes } from "./NotificationSettings";
 
-describe("configuração de notificações", () => {
+describe("notification configuration", () => {
   beforeEach(() => {
     localStorage.clear();
     useAudio.setState({ notificacoes: true, somDasNotificacoes: true } as never);
   });
 
-  it("liga e desliga as notificações", () => {
+  it("turn notifications on and off", () => {
     render(<ConfiguracaoDeNotificacoes />);
     const caixa = screen.getByTestId("notificacoes");
     expect(caixa).toBeChecked();
@@ -19,20 +19,20 @@ describe("configuração de notificações", () => {
     expect(useAudio.getState().notificacoes).toBe(true);
   });
 
-  it("desliga só o som das notificações", () => {
+  it("only turn off the sound of notifications", () => {
     render(<ConfiguracaoDeNotificacoes />);
     fireEvent.click(screen.getByTestId("som-das-notificacoes"));
     expect(useAudio.getState().somDasNotificacoes).toBe(false);
     expect(useAudio.getState().notificacoes).toBe(true);
   });
 
-  it("sem notificações, a opção do som fica desabilitada", () => {
+  it("without notifications, the sound option is disabled", () => {
     useAudio.setState({ notificacoes: false } as never);
     render(<ConfiguracaoDeNotificacoes />);
     expect(screen.getByTestId("som-das-notificacoes")).toBeDisabled();
   });
 
-  it("a escolha fica guardada para a próxima vez", () => {
+  it("the choice is saved for next time", () => {
     render(<ConfiguracaoDeNotificacoes />);
     fireEvent.click(screen.getByTestId("notificacoes"));
     fireEvent.click(screen.getByTestId("som-das-notificacoes"));

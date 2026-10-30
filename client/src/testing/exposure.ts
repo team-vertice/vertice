@@ -15,9 +15,9 @@ import {
   publicarSomDaTransmissaoParaTeste,
 } from "@/lib/runtime";
 import { useAudio } from "@/stores/audio";
-import { useChamada } from "@/stores/call";
+import { useCall } from "@/stores/call";
 import { useTransmissao } from "@/stores/streaming";
-import type { AvisoSonoro } from "@/types/domain";
+import type { SoundNotice } from "@/types/domain";
 
 /**
  * Test tone gain, to turn it on and off during measurement.
@@ -37,10 +37,10 @@ export function expor(): void {
 
   alvo.state = {
     get authenticated() {
-      return useChamada.getState().autenticado;
+      return useCall.getState().autenticado;
     },
     get room() {
-      return useChamada.getState().sala;
+      return useCall.getState().sala;
     },
     get muted() {
       return useAudio.getState().mudo;
@@ -70,7 +70,7 @@ export function expor(): void {
       return cadeiaAplicada();
     },
     get reconectando() {
-      return useChamada.getState().situacao === "reconectando";
+      return useCall.getState().situacao === "reconectando";
     },
     get socket() {
       return internos().sinalizacao.socket;
@@ -97,7 +97,7 @@ export function expor(): void {
  * Map with the old names (connection/remoteStream) that the routes read.
  */
     get peers() {
-      const names = useChamada.getState().participantes;
+      const names = useCall.getState().participantes;
       return new Map(
         internos()
           .pares.listar()
@@ -151,7 +151,7 @@ export function expor(): void {
   // Actions that the script needs to trigger without going through a click — touching a
   // isolated warning, for example, that in real life comes from a room event.
   alvo.avisos = {
-    tocar: (event: AvisoSonoro) =>
+    tocar: (event: SoundNotice) =>
       tocarAviso(event, useAudio.getState().avisosSonoros),
     decodificados: () => cacheDeSons(),
     definirAtivos: (ativo: boolean) =>

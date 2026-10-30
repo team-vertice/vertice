@@ -1,18 +1,18 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useAudio } from "@/stores/audio";
-import { useChamada } from "@/stores/call";
+import { useCall } from "@/stores/call";
 import { useChat } from "@/stores/chat";
-import type { MensagemDoChat } from "@/types/chat";
+import type { ChatMessage } from "@/types/chat";
 import {
-  avisarMencao,
-  avisarSeNecessario,
+  notifyMention,
+  notifyIfNeeded,
   pedirPermissaoDeNotificacao,
 } from "./notify";
 
 const tocarAviso = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/audio/notices", () => ({ tocarAviso }));
 
-const msg = (autor: string, text: string): MensagemDoChat => ({
+const msg = (autor: string, text: string): ChatMessage => ({
   id: "m1", autor, tipo: "texto", texto: text, criadaEm: 1, fixadaEm: null, fixadaPor: null, arquivo: null,
 });
 
@@ -30,10 +30,10 @@ describe("avisar", () => {
     tocarAviso.mockClear();
     useAudio.setState({ notificacoes: true, somDasNotificacoes: true, avisosSonoros: true, surdo: false } as never);
     (window as { vertice?: unknown }).vertice = { desktop: true, platform: "linux", notificar: notify };
-    useChamada.setState({ nome: "ana", sala: { code: "PATIO", name: "Pátio", description: "", icon: "x" } } as never);
-    useChamada.setState({ participantes: [{ id: "2", nome: "bia" }] } as never);
+    useCall.setState({ nome: "ana", sala: { code: "PATIO", name: "Pátio", description: "", icon: "x" } } as never);
+    useCall.setState({ participantes: [{ id: "2", nome: "bia" }] } as never);
     // Real account: it is the one that receives mention by the server.
-    useChamada.setState({
+    useCall.setState({
       perfil: {
         id: "conta-ana",
         usuario: "ana",
@@ -51,36 +51,36 @@ describe("avisar", () => {
     vi.unstubAllGlobals();
   });
 
-  it("no app instalado, manda para a notificação própria, com sala e autor", () => {
-    avisarSeNecessario(msg("bia", "oi"));
+  it("in the installed app, send it to its own notification, with room and author", () => {
+    notifyIfNeeded(msg("bia", "oi"));
     expect(notify).toHaveBeenCalledWith({ titulo: "bia", corpo: "oi", sala: "Pátio", codigoDaSala: "PATIO" });
   });
 
-  it("quem não está na chamada não dispara aviso", () => {
-    avisarSeNecessario(msg("caio", "@ana oi"));
+  it("anyone who is not on the call does not trigger a notice", () => {
+    notifyIfNeeded(msg("caio", "@ana oi"));
     expect(notify).not.toHaveBeenCalled();
   });
 
   // In an account, the mention is notified by the server (`chat:mencao`), which delivers
   // in any room; the message path does not repeat the warning.
-  it("na conta, a menção não é avisada por este caminho", () => {
+  it("in the account, the mention is not notified this way", () => {
     useChat.setState({ aberto: false } as never);
-    avisarSeNecessario(msg("bia", "@ana olha isso"));
+    notifyIfNeeded(msg("bia", "@ana olha isso"));
     expect(notify).not.toHaveBeenCalled();
   });
 
-  it("no visitante (sem conta, sem @), a menção segue o caminho de sempre", () => {
-    useChamada.setState({ perfil: null } as never);
+  it("no guest (no account, no @), the mention follows the usual path", () => {
+    useCall.setState({ perfil: null } as never);
     useChat.setState({ aberto: true } as never);
-    avisarSeNecessario(msg("bia", "@ana olha isso"));
+    notifyIfNeeded(msg("bia", "@ana olha isso"));
     expect(notify).toHaveBeenCalledWith(
       expect.objectContaining({ titulo: "bia mencionou você" }),
     );
   });
 
-  describe("menção avisada pelo servidor", () => {
-    it("mostra o cartão do app com quem marcou e a sala da mensagem", () => {
-      avisarMencao(MENCAO);
+  describe("mention notified by the server", () => {
+    it("shows the app card with whom you dialed and the message room", () => {
+      notifyMention(MENCAO);
       expect(notify).toHaveBeenCalledWith({
         titulo: "bia mencionou você",
         corpo: "oi @ana, olha isso",
@@ -89,20 +89,20 @@ describe("avisar", () => {
       });
     });
 
-    it("toca o som das notificações", () => {
-      avisarMencao(MENCAO);
+    it("plays the sound of notifications", () => {
+      notifyMention(MENCAO);
       expect(tocarAviso).toHaveBeenCalledWith("notificacao", true);
     });
 
     // It's valid even without being in the message room: it's the point of the server's announcement.
-    it("não depende de estar na sala nem na chamada", () => {
-      useChamada.setState({ sala: null, participantes: [] } as never);
+    it("does not depend on being in the room or on the call", () => {
+      useCall.setState({ sala: null, participantes: [] } as never);
       useChat.setState({ aberto: false, sala: null } as never);
-      avisarMencao(MENCAO);
+      notifyMention(MENCAO);
       expect(notify).toHaveBeenCalledTimes(1);
     });
 
-    it("no navegador, usa a notificação do sistema", () => {
+    it("in the browser, use system notification", () => {
       delete (window as { vertice?: unknown }).vertice;
       const criadas: { titulo: string }[] = [];
       class Notificacao {
@@ -110,19 +110,19 @@ describe("avisar", () => {
         constructor(public titulo: string) { criadas.push(this); }
       }
       vi.stubGlobal("Notification", Notificacao);
-      avisarMencao(MENCAO);
+      notifyMention(MENCAO);
       expect(criadas[0]?.titulo).toBe("bia mencionou você");
     });
 
-    it("com as notificações desligadas, nem cartão nem som", () => {
+    it("with notifications turned off, neither card nor sound", () => {
       useAudio.setState({ notificacoes: false } as never);
-      avisarMencao(MENCAO);
+      notifyMention(MENCAO);
       expect(notify).not.toHaveBeenCalled();
       expect(tocarAviso).not.toHaveBeenCalled();
     });
   });
 
-  it("no navegador, usa a notificação do sistema quando a permissão foi dada", () => {
+  it("in the browser, uses system notification when permission has been given", () => {
     delete (window as { vertice?: unknown }).vertice;
     const criadas: unknown[] = [];
     class Notificacao {
@@ -130,22 +130,22 @@ describe("avisar", () => {
       constructor(public titulo: string, public opcoes: unknown) { criadas.push(this); }
     }
     vi.stubGlobal("Notification", Notificacao);
-    avisarSeNecessario(msg("bia", "oi"));
+    notifyIfNeeded(msg("bia", "oi"));
     expect(criadas).toHaveLength(1);
     expect((criadas[0] as Notificacao).titulo).toBe("bia");
   });
 
-  it("no navegador sem permissão, não faz nada", () => {
+  it("in the browser without permission, it does nothing", () => {
     delete (window as { vertice?: unknown }).vertice;
     class Notificacao {
       static permission = "denied";
       constructor() { throw new Error("não devia criar"); }
     }
     vi.stubGlobal("Notification", Notificacao);
-    expect(() => avisarSeNecessario(msg("bia", "oi"))).not.toThrow();
+    expect(() => notifyIfNeeded(msg("bia", "oi"))).not.toThrow();
   });
 
-  it("pedir permissão só quando ainda não foi decidida", async () => {
+  it("ask for permission only when it has not yet been decided", async () => {
     delete (window as { vertice?: unknown }).vertice;
     const pedir = vi.fn(async () => "granted");
     class Notificacao {
@@ -158,37 +158,37 @@ describe("avisar", () => {
   });
 
   describe("som", () => {
-    it("toca o aviso quando a notificação é mostrada", () => {
-      avisarSeNecessario(msg("bia", "oi"));
+    it("plays the notice when the notification is shown", () => {
+      notifyIfNeeded(msg("bia", "oi"));
       expect(tocarAviso).toHaveBeenCalledWith("notificacao", true);
     });
 
-    it("não toca quando a regra barra o aviso", () => {
-      avisarSeNecessario(msg("caio", "@ana oi"));
+    it("does not play when the rule bars the notice", () => {
+      notifyIfNeeded(msg("caio", "@ana oi"));
       expect(tocarAviso).not.toHaveBeenCalled();
     });
 
-    it("surdo, o som cala junto com as vozes, mas o cartão continua", () => {
+    it("deafened user, the sound stops along with the voices, but the card continues", () => {
       useAudio.setState({ surdo: true } as never);
-      avisarSeNecessario(msg("bia", "oi"));
+      notifyIfNeeded(msg("bia", "oi"));
       expect(tocarAviso).not.toHaveBeenCalled();
       expect(notify).toHaveBeenCalledTimes(1);
     });
 
-    it("com o som das notificações desligado, o cartão aparece e não toca", () => {
+    it("with the notification sound turned off, the card appears and does not ring", () => {
       useAudio.setState({ somDasNotificacoes: false } as never);
-      avisarSeNecessario(msg("bia", "oi"));
+      notifyIfNeeded(msg("bia", "oi"));
       expect(notify).toHaveBeenCalledTimes(1);
       expect(tocarAviso).toHaveBeenCalledWith("notificacao", false);
     });
 
-    it("os avisos sonoros de sala não controlam o som das notificações", () => {
+    it("room sound notices do not control the sound of notifications", () => {
       useAudio.setState({ avisosSonoros: false } as never);
-      avisarSeNecessario(msg("bia", "oi"));
+      notifyIfNeeded(msg("bia", "oi"));
       expect(tocarAviso).toHaveBeenCalledWith("notificacao", true);
     });
 
-    it("no navegador, a notificação do sistema vai muda: o som é o do app", () => {
+    it("in the browser, the system notification will change: the sound is that of the app", () => {
       delete (window as { vertice?: unknown }).vertice;
       const criadas: { opcoes: { silent?: boolean } }[] = [];
       class Notificacao {
@@ -196,29 +196,29 @@ describe("avisar", () => {
         constructor(public titulo: string, public opcoes: { silent?: boolean }) { criadas.push(this); }
       }
       vi.stubGlobal("Notification", Notificacao);
-      avisarSeNecessario(msg("bia", "oi"));
+      notifyIfNeeded(msg("bia", "oi"));
       expect(criadas[0]?.opcoes.silent).toBe(true);
       expect(tocarAviso).toHaveBeenCalledWith("notificacao", true);
     });
   });
 
-  describe("notificações desligadas", () => {
+  describe("notifications turned off", () => {
     beforeEach(() => useAudio.setState({ notificacoes: false } as never));
 
-    it("no app instalado, nem cartão nem som", () => {
-      avisarSeNecessario(msg("bia", "@ana oi"));
+    it("in the installed app, neither card nor sound", () => {
+      notifyIfNeeded(msg("bia", "@ana oi"));
       expect(notify).not.toHaveBeenCalled();
       expect(tocarAviso).not.toHaveBeenCalled();
     });
 
-    it("no navegador, nem notificação do sistema nem som", () => {
+    it("in the browser, neither system notification nor sound", () => {
       delete (window as { vertice?: unknown }).vertice;
       class Notificacao {
         static permission = "granted";
         constructor() { throw new Error("não devia criar"); }
       }
       vi.stubGlobal("Notification", Notificacao);
-      expect(() => avisarSeNecessario(msg("bia", "oi"))).not.toThrow();
+      expect(() => notifyIfNeeded(msg("bia", "oi"))).not.toThrow();
       expect(tocarAviso).not.toHaveBeenCalled();
     });
   });

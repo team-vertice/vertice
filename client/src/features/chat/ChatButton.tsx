@@ -1,7 +1,7 @@
 import "./ChatButton.css";
 import { useTranslation } from "react-i18next";
 import { Icone } from "@/components/Icon";
-import { fecharChat } from "@/lib/chat/client";
+import { closeChat } from "@/lib/chat/client";
 import { useChat } from "@/stores/chat";
 import { abrirJanelaEm } from "./ChatWindow";
 import { useArrasteDoBotao } from "./useButtonDrag";
@@ -47,7 +47,7 @@ export function BotaoDoChat() {
       onClick={() => {
         if (arraste.foiArrasto()) return;
         // Closing a reading drawer from outside returns the chat to the room itself.
-        if (aberto) fecharChat();
+        if (aberto) closeChat();
         else alternar();
       }}
     >

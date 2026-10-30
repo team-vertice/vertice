@@ -1,13 +1,13 @@
 // Permissions per room on the client side: protocol `sala:*` speaks over the channel
 // that already exists and combines what arrives at the store. It just depends on the channel interface.
-import { traduzirMensagemDoServidor } from "@/lib/serverMessages";
+import { translateServerMessage } from "@/lib/serverMessages";
 import { usePermissoesDeSala } from "@/stores/roomPermissions";
 import type { PermissaoDeSala, ValorDePermissao } from "@/types/roles";
-import type { MensagemDoCliente, MensagemDoServidor } from "@/types/signaling";
+import type { ClientMessage, ServerMessage } from "@/types/signaling";
 
 export interface CanalDasSalas {
-  aoReceber: (ouvinte: (mensagem: MensagemDoServidor) => void) => () => void;
-  enviar: (mensagem: MensagemDoCliente) => void;
+  aoReceber: (ouvinte: (mensagem: ServerMessage) => void) => () => void;
+  enviar: (mensagem: ClientMessage) => void;
 }
 
 let ligacao: CanalDasSalas | null = null;
@@ -40,7 +40,7 @@ export function ligarPermissoesDeSala({ canal }: { canal: CanalDasSalas }): () =
         return;
       case "sala:erro":
         permissions().definirErro(
-          traduzirMensagemDoServidor(message.message),
+          translateServerMessage(message.message),
         );
         return;
       case "sala-apagada": {
@@ -124,5 +124,5 @@ export function definirHerancaDaSala(code: string, herdar: boolean): void {
  * Erase the room once and for all. Whoever is inside receives `sala-apagada` from the server.
  */
 export function apagarSala(code: string): void {
-  ligacao?.enviar({ type: "sala:apagar", code });
+  ligacao?.enviar({ type: "sala:deleteMessage", code });
 }

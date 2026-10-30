@@ -1,8 +1,8 @@
 import "./MessageText.css";
 import { useMemo, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { colorir } from "@/lib/chat/highlight";
-import type { Bloco, Trecho } from "@/lib/chat/markdown";
+import { highlight } from "@/lib/chat/highlight";
+import type { MarkdownBlock, Snippet } from "@/lib/chat/markdown";
 import { realcarMencoes } from "./mentions";
 
 /**
@@ -48,7 +48,7 @@ function TrechoDoTexto({
   trecho,
   destaques,
 }: {
-  trecho: Trecho;
+  trecho: Snippet;
   destaques: DestaquesDeMencao;
 }): ReactNode {
   switch (trecho.tipo) {
@@ -72,7 +72,7 @@ function TrechoDoTexto({
   }
 }
 
-const trechosDe = (trechos: Trecho[], destaques: DestaquesDeMencao) =>
+const trechosDe = (trechos: Snippet[], destaques: DestaquesDeMencao) =>
   trechos.map((trecho, i) => (
     <TrechoDoTexto key={i} trecho={trecho} destaques={destaques} />
   ));
@@ -80,7 +80,7 @@ const trechosDe = (trechos: Trecho[], destaques: DestaquesDeMencao) =>
 function BlocoDeCodigo({ linguagem, codigo }: { linguagem: string | null; codigo: string }) {
   const { t } = useTranslation();
   const [copiado, setCopiado] = useState(false);
-  const colors = useMemo(() => colorir(codigo, linguagem), [codigo, linguagem]);
+  const colors = useMemo(() => highlight(codigo, linguagem), [codigo, linguagem]);
   return (
     <div className="chat-code-block">
       <div className="chat-code-bar">
@@ -117,7 +117,7 @@ export function TextoDaMensagem({
   blocos,
   destaques = SEM_DESTAQUES,
 }: {
-  blocos: Bloco[];
+  blocos: MarkdownBlock[];
   destaques?: DestaquesDeMencao;
 }) {
   return (

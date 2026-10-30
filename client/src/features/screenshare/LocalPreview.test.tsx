@@ -34,33 +34,33 @@ const focar = () => {
   });
 };
 
-describe("prévia do próprio compartilhamento", () => {
-  it("não aparece quando você não está compartilhando", () => {
+describe("preview of the share itself", () => {
+  it("does not appear when you are not sharing", () => {
     useTransmissao.setState({ compartilhando: false });
     render(<PreviaLocal />);
     expect(screen.queryByTestId("previa-local")).not.toBeInTheDocument();
   });
 
-  it("mostra a imagem do que está sendo compartilhado", () => {
+  it("shows an image of what is being shared", () => {
     render(<PreviaLocal />);
     const video = screen.getByTestId("previa-local").querySelector("video");
     expect(video?.srcObject).toBe(fluxo);
     expect(play).toHaveBeenCalled();
   });
 
-  it("nunca reproduz o próprio som, que já está sendo enviado", () => {
+  it("never reproduces the sound itself, which is already being sent", () => {
     render(<PreviaLocal />);
     expect(screen.getByTestId("previa-local").querySelector("video")?.muted).toBe(true);
   });
 
-  it("pausa a imagem quando a janela perde o foco", () => {
+  it("pauses the image when the window loses focus", () => {
     render(<PreviaLocal />);
     desfocar();
     expect(pause).toHaveBeenCalled();
     expect(screen.getByTestId("previa-pausada")).toBeInTheDocument();
   });
 
-  it("perder o foco não interrompe o compartilhamento", () => {
+  it("losing focus doesn't stop sharing", () => {
     render(<PreviaLocal />);
     desfocar();
     expect(useTransmissao.getState().compartilhando).toBe(true);
@@ -69,7 +69,7 @@ describe("prévia do próprio compartilhamento", () => {
     );
   });
 
-  it("volta a exibir quando o foco retorna", () => {
+  it("redisplays when focus returns", () => {
     render(<PreviaLocal />);
     desfocar();
     play.mockClear();
@@ -78,7 +78,7 @@ describe("prévia do próprio compartilhamento", () => {
     expect(screen.queryByTestId("previa-pausada")).not.toBeInTheDocument();
   });
 
-  it("nasce pausada se o app abrir em segundo plano", () => {
+  it("starts paused if the app opens in the background", () => {
     temFoco = false;
     render(<PreviaLocal />);
     expect(screen.getByTestId("previa-pausada")).toBeInTheDocument();

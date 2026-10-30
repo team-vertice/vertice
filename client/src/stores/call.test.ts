@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { useChamada } from "./call";
+import { useCall } from "./call";
 
 const pessoa = (id: string) => ({
   id,
@@ -11,17 +11,17 @@ const pessoa = (id: string) => ({
 });
 
 describe("store da chamada", () => {
-  beforeEach(() => useChamada.setState({ participantes: [], sala: null }));
+  beforeEach(() => useCall.setState({ participantes: [], sala: null }));
 
-  it("altera só o participante indicado", () => {
-    useChamada.getState().sincronizarParticipantes([pessoa("a"), pessoa("b")]);
-    useChamada.getState().alterarParticipante("b", { mudo: false });
-    expect(useChamada.getState().participantes.map((p) => p.mudo)).toEqual([true, false]);
+  it("only changes the indicated participant", () => {
+    useCall.getState().sincronizarParticipantes([pessoa("a"), pessoa("b")]);
+    useCall.getState().alterarParticipante("b", { mudo: false });
+    expect(useCall.getState().participantes.map((p) => p.mudo)).toEqual([true, false]);
   });
 
-  it("remove quem saiu sem mexer no resto", () => {
-    useChamada.getState().sincronizarParticipantes([pessoa("a"), pessoa("b")]);
-    useChamada.getState().removerParticipante("a");
-    expect(useChamada.getState().participantes.map((p) => p.id)).toEqual(["b"]);
+  it("remove who left without changing the rest", () => {
+    useCall.getState().sincronizarParticipantes([pessoa("a"), pessoa("b")]);
+    useCall.getState().removerParticipante("a");
+    expect(useCall.getState().participantes.map((p) => p.id)).toEqual(["b"]);
   });
 });

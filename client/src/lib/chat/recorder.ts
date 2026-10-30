@@ -2,54 +2,54 @@
 // microphone is the caller — so the recording respects the chosen device without
 // that the chat depends on the audio of the call.
 
-export interface Gravacao {
+export interface Recording {
   /**
  * Ends and returns the recorded audio.
  */
-  parar: () => Promise<Blob>;
+  stop: () => Promise<Blob>;
   /**
  * Discard everything.
  */
-  cancelar: () => void;
+  cancel: () => void;
   readonly mime: string;
 }
 
 // In order of preference; Chromium (Electron) is first.
-const FORMATOS = ["audio/webm;codecs=opus", "audio/ogg;codecs=opus", "audio/webm"];
+const FORMATS = ["audio/webm;codecs=opus", "audio/ogg;codecs=opus", "audio/webm"];
 
-export function formatoDeGravacao(): string {
-  return FORMATOS.find((formato) => MediaRecorder.isTypeSupported(formato)) ?? "";
+export function recordingFormat(): string {
+  return FORMATS.find((format) => MediaRecorder.isTypeSupported(format)) ?? "";
 }
 
-export async function comecarGravacao(
-  abrirMicrofone: () => Promise<MediaStream>,
-): Promise<Gravacao> {
-  const fluxo = await abrirMicrofone();
-  const mime = formatoDeGravacao();
-  const gravador = new MediaRecorder(fluxo, mime ? { mimeType: mime } : undefined);
-  const pedacos: Blob[] = [];
-  gravador.ondataavailable = (event) => {
-    if (event.data.size) pedacos.push(event.data);
+export async function startRecording(
+  openMicrophone: () => Promise<MediaStream>,
+): Promise<Recording> {
+  const stream = await openMicrophone();
+  const mime = recordingFormat();
+  const recorder = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined);
+  const chunks: Blob[] = [];
+  recorder.ondataavailable = (event) => {
+    if (event.data.size) chunks.push(event.data);
   };
   // The recording microphone is hers alone: ​​close it together, otherwise the LED will stay lit.
-  const drop = () => fluxo.getTracks().forEach((trilha) => trilha.stop());
-  gravador.start();
+  const drop = () => stream.getTracks().forEach((track: MediaStreamTrack) => track.stop());
+  recorder.start();
 
   return {
-    mime: gravador.mimeType || mime || "audio/webm",
-    parar: () =>
+    mime: recorder.mimeType || mime || "audio/webm",
+    stop: () =>
       new Promise((resolve) => {
-        gravador.onstop = () => {
+        recorder.onstop = () => {
           drop();
-          resolve(new Blob(pedacos, { type: gravador.mimeType || mime || "audio/webm" }));
+          resolve(new Blob(chunks, { type: recorder.mimeType || mime || "audio/webm" }));
         };
-        gravador.stop();
+        recorder.stop();
       }),
-    cancelar() {
-      gravador.onstop = drop;
-      if (gravador.state !== "inactive") gravador.stop();
+    cancel() {
+      recorder.onstop = drop;
+      if (recorder.state !== "inactive") recorder.stop();
       else drop();
-      pedacos.length = 0;
+      chunks.length = 0;
     },
   };
 }

@@ -2,20 +2,20 @@
 // when the room disappears. The dummy channel imitates the signaling socket.
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { useComandos } from "@/stores/commands";
-import type { MensagemDoCliente, MensagemDoServidor } from "@/types/signaling";
+import type { ClientMessage, ServerMessage } from "@/types/signaling";
 import { ligarComandos, pedirComandos } from "./commands";
 
 function canalFalso() {
-  let listener: ((m: MensagemDoServidor) => void) | null = null;
-  const sent: MensagemDoCliente[] = [];
+  let listener: ((m: ServerMessage) => void) | null = null;
+  const sent: ClientMessage[] = [];
   return {
     enviadas: sent,
-    aoReceber: (f: (m: MensagemDoServidor) => void) => {
+    aoReceber: (f: (m: ServerMessage) => void) => {
       listener = f;
       return () => (listener = null);
     },
-    enviar: (m: MensagemDoCliente) => sent.push(m),
-    chegar: (m: MensagemDoServidor) => listener?.(m),
+    enviar: (m: ClientMessage) => sent.push(m),
+    chegar: (m: ServerMessage) => listener?.(m),
   };
 }
 
@@ -29,7 +29,7 @@ const BOTS = [
   },
 ];
 
-describe("comandos dos bots do canal", () => {
+describe("channel bot commands", () => {
   let canal: ReturnType<typeof canalFalso>;
   let desligar: () => void;
 
@@ -52,14 +52,14 @@ describe("comandos dos bots do canal", () => {
     expect(useComandos.getState().carregando.MURAL).toBe(false);
   });
 
-  it("pede de novo a cada abertura (a lista muda quando um bot conecta)", () => {
+  it("asks again each time it is opened (the list changes when a bot connects)", () => {
     pedirComandos("MURAL");
     canal.chegar({ type: "sala:comandos", code: "MURAL", bots: BOTS });
     pedirComandos("MURAL");
     expect(canal.enviadas).toHaveLength(2);
   });
 
-  it("sem sala ou sem ligação, não manda nada", () => {
+  it("no room or no connection, sends nothing", () => {
     pedirComandos("");
     expect(canal.enviadas).toHaveLength(0);
     desligar();
@@ -68,13 +68,13 @@ describe("comandos dos bots do canal", () => {
     desligar = ligarComandos({ canal });
   });
 
-  it("a sala apagada leva os comandos junto", () => {
+  it("a deleted room takes the commands with it", () => {
     canal.chegar({ type: "sala:comandos", code: "MURAL", bots: BOTS });
     canal.chegar({ type: "sala-apagada", code: "MURAL", message: "" });
     expect(useComandos.getState().listas.MURAL).toBeUndefined();
   });
 
-  it("sair da conta esquece tudo", () => {
+  it("logging out of your account forgets everything", () => {
     canal.chegar({ type: "sala:comandos", code: "MURAL", bots: BOTS });
     useComandos.getState().limpar();
     expect(useComandos.getState().listas).toEqual({});

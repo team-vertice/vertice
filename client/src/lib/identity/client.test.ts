@@ -1,14 +1,14 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { useIdentidade } from "@/stores/identity";
-import type { MensagemDoServidor } from "@/types/signaling";
+import type { ServerMessage } from "@/types/signaling";
 import { definirExibicao, ligarIdentidade, trocarUsuario } from "./client";
 
 function canalFalso() {
-  let listener: ((mensagem: MensagemDoServidor) => void) | null = null;
+  let listener: ((mensagem: ServerMessage) => void) | null = null;
   const sent: unknown[] = [];
   return {
     canal: {
-      aoReceber: (newItem: (mensagem: MensagemDoServidor) => void) => {
+      aoReceber: (newItem: (mensagem: ServerMessage) => void) => {
         listener = newItem;
         return () => {
           listener = null;
@@ -16,17 +16,17 @@ function canalFalso() {
       },
       enviar: (message: unknown) => sent.push(message),
     },
-    receber: (message: MensagemDoServidor) => listener?.(message),
+    receber: (message: ServerMessage) => listener?.(message),
     enviadas: sent,
   };
 }
 
-describe("cliente da identidade", () => {
+describe("identity client", () => {
   beforeEach(() => {
     useIdentidade.setState({ salvando: false, erro: null });
   });
 
-  it("pede o nome de exibição e marca que está gravando", () => {
+  it("asks for the display name and badge you are recording", () => {
     const falso = canalFalso();
     ligarIdentidade({ canal: falso.canal });
 
@@ -38,7 +38,7 @@ describe("cliente da identidade", () => {
     expect(useIdentidade.getState().salvando).toBe(true);
   });
 
-  it("troca o login junto com a senha", () => {
+  it("change login along with password", () => {
     const falso = canalFalso();
     ligarIdentidade({ canal: falso.canal });
 
@@ -49,7 +49,7 @@ describe("cliente da identidade", () => {
     ]);
   });
 
-  it("o perfil novo encerra a gravação", () => {
+  it("the new profile ends the recording", () => {
     const falso = canalFalso();
     ligarIdentidade({ canal: falso.canal });
     definirExibicao("Marina");
@@ -71,7 +71,7 @@ describe("cliente da identidade", () => {
     expect(useIdentidade.getState().erro).toBeNull();
   });
 
-  it("só mostra o erro que é da aba Conta", () => {
+  it("only shows the error that is from the tab account", () => {
     const falso = canalFalso();
     ligarIdentidade({ canal: falso.canal });
     definirExibicao("Marina");
@@ -95,7 +95,7 @@ describe("cliente da identidade", () => {
     expect(useIdentidade.getState().salvando).toBe(false);
   });
 
-  it("sair limpa o erro da próxima pessoa", () => {
+  it("leaving clears the next person's error", () => {
     const falso = canalFalso();
     ligarIdentidade({ canal: falso.canal });
     useIdentidade.setState({ erro: "antigo", salvando: true });

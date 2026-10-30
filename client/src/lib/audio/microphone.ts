@@ -4,7 +4,7 @@
 // without renegotiating anything. The gate is after the gain: the level that the meter
 // shows is the same as deciding whether to open or close.
 import { AUDIO } from "@/config";
-import type { PreferenciasDoMicrofone } from "@/types/domain";
+import type { MicrophonePreferences } from "@/types/domain";
 import { obterContexto } from "./graph";
 
 interface Cadeia {
@@ -45,7 +45,7 @@ const capturaDoNavegador: Captura = (restricoes) =>
  */
 export async function capturarDispositivo(
   capturar: Captura,
-  preferencias: PreferenciasDoMicrofone,
+  preferencias: MicrophonePreferences,
   id: string,
 ): Promise<{ fluxo: MediaStream; idUsado: string }> {
   const base = { ...preferencias, channelCount: 1 };
@@ -145,7 +145,7 @@ export function encerrar(): void {
  */
 export async function aplicarPreferencias(
   atual: MediaStream | null,
-  preferencias: PreferenciasDoMicrofone,
+  preferencias: MicrophonePreferences,
   dispositivo = "",
 ): Promise<MediaStream | null> {
   const track = atual?.getAudioTracks()[0];

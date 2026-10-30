@@ -2,7 +2,7 @@
 import "./ChatList.css";
 import { useEffect, useLayoutEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { carregarMaisAntigas } from "@/lib/chat/client";
+import { loadOlder } from "@/lib/chat/client";
 import { pedirPessoas } from "@/lib/rooms/people";
 import { useChat } from "@/stores/chat";
 import { ItemDoChat } from "./ChatItem";
@@ -71,7 +71,7 @@ export function Mensagens() {
       }}
     >
       {temMais && (
-        <button type="button" className="chat-more" disabled={carregando} onClick={carregarMaisAntigas}>
+        <button type="button" className="chat-more" disabled={carregando} onClick={loadOlder}>
           {carregando ? t("chat.list.loading") : t("chat.list.older")}
         </button>
       )}

@@ -1,9 +1,9 @@
 // Bot commands in composer: discover the `!cmd` part in typing,
 // filter what the channel bots announce and exchange it for the chosen command.
 // Pure functions — the component only draws, and the test does not need DOM.
-import type { BotComComandos } from "@/types/signaling";
+import type { BotWithCommands } from "@/types/signaling";
 
-export interface ComandoEmCurso {
+export interface CommandInProgress {
   /**
  * Where the prefix begins, in the text.
  */
@@ -30,7 +30,7 @@ export function comandoEmCurso(
   text: string,
   caret: number,
   prefixos: readonly string[],
-): ComandoEmCurso | null {
+): CommandInProgress | null {
   const until = Math.max(0, Math.min(caret, text.length));
   const before = text.slice(0, until);
   const first = before.search(/\s/);
@@ -52,7 +52,7 @@ const semAcento = (value: string) =>
     .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase();
 
-export interface ComandoSugerido {
+export interface CommandSuggestion {
   /**
  * Unique key in the list (`bot:comando`).
  */
@@ -74,12 +74,12 @@ export interface ComandoSugerido {
  * everything: it's `!` alone, when you still don't know what to ask for.
  */
 export function filtrarComandos(
-  bots: BotComComandos[],
-  emCurso: ComandoEmCurso,
+  bots: BotWithCommands[],
+  emCurso: CommandInProgress,
   limite = 8,
-): ComandoSugerido[] {
+): CommandSuggestion[] {
   const busca = semAcento(emCurso.termo.trim());
-  const sugestoes: ComandoSugerido[] = [];
+  const sugestoes: CommandSuggestion[] = [];
   for (const bot of bots) {
     const prefixo = bot.prefixo;
     if (!prefixo) continue;
@@ -105,8 +105,8 @@ export function filtrarComandos(
  */
 export function aplicarComando(
   text: string,
-  emCurso: ComandoEmCurso,
-  sugestao: ComandoSugerido,
+  emCurso: CommandInProgress,
+  sugestao: CommandSuggestion,
 ): { texto: string; caret: number } {
   const after = text.slice(emCurso.prefixo.length + emCurso.termo.length);
   const espaco = after.startsWith(" ") ? "" : " ";

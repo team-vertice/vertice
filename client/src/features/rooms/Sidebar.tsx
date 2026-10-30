@@ -13,8 +13,8 @@ import { MedidorDePing } from "@/features/call/PingMeter";
 import { EtiquetaDeCargo } from "@/features/roles/RoleBadge";
 import { iniciais } from "@/lib/format";
 import { entrarNaSala } from "@/lib/runtime";
-import type { SalaResumo } from "@/types/signaling";
-import { useChamada } from "@/stores/call";
+import type { RoomSummary } from "@/types/signaling";
+import { useCall } from "@/stores/call";
 import { useChat } from "@/stores/chat";
 import {
   SEM_GRUPO,
@@ -30,7 +30,7 @@ import {
   moverSala,
   removerGrupo,
   renomearGrupo,
-  type LayoutDasSalas,
+  type RoomLayout,
 } from "@/lib/rooms/layout";
 import { salvarGrupos } from "@/lib/rooms/groups";
 import { useGrupos } from "@/stores/groups";
@@ -89,7 +89,7 @@ export function BarraLateral({
   aoGerenciarGrupo,
 }: Props) {
   const { t } = useTranslation();
-  const { salas, sala, salaDeTexto, nome, meuId, perfil, modo, conta } = useChamada();
+  const { salas, sala, salaDeTexto, nome, meuId, perfil, modo, conta } = useCall();
   const lendoDeFora = useChat((state) => state.deFora);
   const codigoLido = useChat((state) => state.sala);
   const { layout: layoutDoServidor, podeEditar: podeEditarNoServidor, recebido } = useGrupos();
@@ -98,7 +98,7 @@ export function BarraLateral({
   const [recolhidos, setRecolhidos] = useState<Record<string, boolean>>(lerGruposRecolhidos);
   // While the server did not respond, the local cache (and the right that the
   // profile already counts); Afterwards, the server is in charge.
-  const [layout, setLayout] = useState<LayoutDasSalas | null>(() =>
+  const [layout, setLayout] = useState<RoomLayout | null>(() =>
     layoutDoServidor ?? lerLayout(),
   );
   const [arrastando, setArrastando] = useState<string | null>(null);
@@ -109,7 +109,7 @@ export function BarraLateral({
   const [nomeEmEdicao, setNomeEmEdicao] = useState("");
   const arraste = useRef<{ codigo: string; inicio: number; moveu: boolean } | null>(null);
   // Dragging changes the layout several times; the server only receives it at the end.
-  const layoutEmUso = useRef<LayoutDasSalas | null>(null);
+  const layoutEmUso = useRef<RoomLayout | null>(null);
 
   // Before the server's response: in local mode, the account created in the app applies
   // (guest does not organize); in server mode, Owner/Administrator.
@@ -158,7 +158,7 @@ export function BarraLateral({
   /**
  * Change made by the editor: it is valid on the screen and goes to the server.
  */
-  const change = (mudanca: (atual: LayoutDasSalas) => LayoutDasSalas) => {
+  const change = (mudanca: (atual: RoomLayout) => RoomLayout) => {
     if (!podeEditar) return;
     const next = layout ? mudanca(layout) : layout;
     if (!next || next === layout) return;
@@ -361,7 +361,7 @@ export function BarraLateral({
     setEditando(null);
   };
 
-  const montarLinha = (item: SalaResumo, indice: number) => {
+  const montarLinha = (item: RoomSummary, indice: number) => {
     const lendo = lendoDeFora && codigoLido === item.code;
     // Highlight: the call room, the open channel in the center or the one that is
     // being read on the side — even empty.

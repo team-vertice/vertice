@@ -5,13 +5,13 @@ import {
   moverInicio,
   moverTrecho,
   picos,
-  type Trecho,
+  type Snippet,
 } from "@/lib/effects/audio";
 
 interface Props {
   buffer: AudioBuffer;
-  trecho: Trecho;
-  aoMudar: (trecho: Trecho) => void;
+  trecho: Snippet;
+  aoMudar: (trecho: Snippet) => void;
 }
 
 const BARRAS = 160;

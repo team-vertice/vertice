@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { useChamada } from "@/stores/call";
+import { useCall } from "@/stores/call";
 import { useChat } from "@/stores/chat";
 
 interface Props {
@@ -8,9 +8,9 @@ interface Props {
 
 export function Topo({ aoAvisar }: Props) {
   const { t } = useTranslation();
-  const room = useChamada((state) => state.sala);
-  const salaDeTexto = useChamada((state) => state.salaDeTexto);
-  const rooms = useChamada((state) => state.salas);
+  const room = useCall((state) => state.sala);
+  const salaDeTexto = useCall((state) => state.salaDeTexto);
+  const rooms = useCall((state) => state.salas);
   const lendoDeFora = useChat((state) => state.deFora);
   const codigoLido = useChat((state) => state.sala);
   // Voice room whose chat is open in the drawer, without entering it.

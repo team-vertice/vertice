@@ -1,17 +1,17 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { useChamada } from "@/stores/call";
+import { useCall } from "@/stores/call";
 import { useChat } from "@/stores/chat";
 import { usePessoas } from "@/stores/people";
-import type { MensagemDoChat } from "@/types/chat";
-import type { Sala } from "@/types/signaling";
+import type { ChatMessage } from "@/types/chat";
+import type { Room } from "@/types/signaling";
 import { SalaDeTexto } from "./TextRoom";
 
-vi.mock("@/lib/chat/client", () => ({ fecharSalaDeTexto: vi.fn() }));
+vi.mock("@/lib/chat/client", () => ({ closeTextRoom: vi.fn() }));
 const chat = await import("@/lib/chat/client");
 
-const SALA: Sala = {
+const SALA: Room = {
   code: "MURAL",
   name: "Mural",
   description: "sala de texto",
@@ -20,7 +20,7 @@ const SALA: Sala = {
   podeConversar: true,
 };
 
-const mensagem = (extra: Partial<MensagemDoChat> = {}): MensagemDoChat => ({
+const mensagem = (extra: Partial<ChatMessage> = {}): ChatMessage => ({
   id: "m1",
   autor: "marina",
   tipo: "texto",
@@ -32,8 +32,8 @@ const mensagem = (extra: Partial<MensagemDoChat> = {}): MensagemDoChat => ({
   ...extra,
 });
 
-function abrir({ sala = {}, chat = {} }: { sala?: Partial<Sala>; chat?: object } = {}) {
-  useChamada.setState({
+function abrir({ sala = {}, chat = {} }: { sala?: Partial<Room>; chat?: object } = {}) {
+  useCall.setState({
     modo: "servidor",
     autenticado: true,
     conta: true,
@@ -68,13 +68,13 @@ function abrir({ sala = {}, chat = {} }: { sala?: Partial<Sala>; chat?: object }
   });
 }
 
-describe("sala de texto", () => {
+describe("text room", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     usePessoas.setState({ listas: {}, carregando: {}, erro: {} });
   });
 
-  it("mostra o chat no centro, com o nome da sala e o compositor", () => {
+  it("shows the chat in the center, with the name of the room and the composer", () => {
     abrir();
     render(<SalaDeTexto />);
     expect(screen.getByTestId("sala-de-texto")).toBeInTheDocument();
@@ -83,18 +83,18 @@ describe("sala de texto", () => {
     expect(screen.getByTestId("campo-do-chat")).toBeInTheDocument();
   });
 
-  it("respeita a permissão de conversar", () => {
+  it("respects permission to chat", () => {
     abrir({ sala: { podeConversar: false } });
     render(<SalaDeTexto />);
     expect(screen.getByTestId("chat-bloqueado")).toBeInTheDocument();
     expect(screen.queryByTestId("campo-do-chat")).toBeNull();
   });
 
-  it("fecha a sala de texto pelo botão do topo, sem sair da chamada", async () => {
+  it("close the text room using the top button, without leaving the call", async () => {
     abrir();
     render(<SalaDeTexto />);
     await userEvent.click(screen.getByTestId("fechar-sala-de-texto"));
-    expect(chat.fecharSalaDeTexto).toHaveBeenCalled();
+    expect(chat.closeTextRoom).toHaveBeenCalled();
   });
 
   it("a aba Fixados mostra as mensagens fixadas", async () => {
@@ -106,7 +106,7 @@ describe("sala de texto", () => {
     expect(screen.getByText("fixada")).toBeInTheDocument();
   });
 
-  it("a bolinha conta quem está online e abre a gaveta de quem enxerga", async () => {
+  it("the little ball accounts who is online and opens the drawer of those who can see", async () => {
     abrir();
     usePessoas.setState({
       listas: {

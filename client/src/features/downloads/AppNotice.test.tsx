@@ -23,7 +23,7 @@ const montar = async (props: Parameters<typeof AvisoDoApp>[0] = {}) => {
   return resultado;
 };
 
-describe("aviso para baixar o app", () => {
+describe("notice to download the app", () => {
   beforeEach(() => sessionStorage.clear());
   afterEach(() => {
     delete (window as { vertice?: unknown }).vertice;
@@ -31,7 +31,7 @@ describe("aviso para baixar o app", () => {
     document.body.classList.remove("com-aviso-do-app");
   });
 
-  it("no navegador, já vem com o download do sistema da pessoa", async () => {
+  it("in the browser, it comes with the download of the person's system", async () => {
     comNavegador(WINDOWS);
     servidorCom({ versao: null, links });
     await montar();
@@ -41,7 +41,7 @@ describe("aviso para baixar o app", () => {
     expect(document.body.classList.contains("com-aviso-do-app")).toBe(true);
   });
 
-  it("trocar o sistema troca o link; no Linux o .deb vem primeiro", async () => {
+  it("changing the system changes the link; in Linux the.deb comes first", async () => {
     comNavegador(LINUX);
     servidorCom({ versao: null, links });
     await montar();
@@ -50,7 +50,7 @@ describe("aviso para baixar o app", () => {
     expect(screen.getByTestId("aviso-baixar")).toHaveAttribute("href", "https://baixar.exemplo/vertice.dmg");
   });
 
-  it("pode ser fechado, e então o espaço que reservava volta", async () => {
+  it("it can be closed, and then the space you reserved comes back", async () => {
     comNavegador(WINDOWS);
     servidorCom({ versao: null, links });
     await montar();
@@ -59,7 +59,7 @@ describe("aviso para baixar o app", () => {
     expect(document.body.classList.contains("com-aviso-do-app")).toBe(false);
   });
 
-  it("aparece uma vez por sessão: depois de visto, não volta nem se a página recarregar", async () => {
+  it("appears once per session: once viewed, it does not return even if the page is reloaded", async () => {
     comNavegador(WINDOWS);
     servidorCom({ versao: null, links });
     const primeira = await montar();
@@ -69,7 +69,7 @@ describe("aviso para baixar o app", () => {
     expect(screen.queryByTestId("aviso-do-app")).toBeNull();
   });
 
-  it("celular, servidor sem links ou servidor fora do ar: nada aparece, e nada é gasto", async () => {
+  it("cell phone, server without links or server down: nothing appears, and nothing is spent", async () => {
     comNavegador(CELULAR);
     servidorCom({ versao: null, links });
     await montar();
@@ -92,7 +92,7 @@ describe("aviso para baixar o app", () => {
       (window as { vertice?: unknown }).vertice = { desktop: true, platform };
     };
 
-    it("não faz o convite para baixar; só avisa de versão mais nova, com o link do sistema", async () => {
+    it("does not invite you to download; only notifies you of the newer version, with the system link", async () => {
       noDesktop("linux");
       servidorCom({ versao: "9.0.0", links });
       await montar({ versaoInstalada: "1.4.3" });
@@ -102,7 +102,7 @@ describe("aviso para baixar o app", () => {
       expect(screen.getByTestId("aviso-baixar")).toHaveAttribute("href", "https://baixar.exemplo/vertice.deb");
     });
 
-    it("na versão mais recente, não aparece nada", async () => {
+    it("in the latest version, nothing appears", async () => {
       noDesktop("win32");
       servidorCom({ versao: "1.4.3", links });
       await montar({ versaoInstalada: "1.4.3" });

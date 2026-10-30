@@ -9,8 +9,8 @@
 // 3. Crossed offers: whoever has the smallest ID gives in and rolls back; the other ignores it.
 // 4. "disconnected" usually resolves itself; just "failed" (or insistence)
 // triggers reset from ICE.
-import type { SinalWebRTC } from "@/types/signaling";
-import type { Qualidade, TipoDeCanal } from "@/types/domain";
+import type { WebRTCSignal } from "@/types/signaling";
+import type { Quality, ChannelType } from "@/types/domain";
 import { ajustarSdpDoAudio } from "./sdp";
 import { aplicarQualidadeDeEnvio } from "./quality";
 
@@ -45,10 +45,10 @@ export interface TrilhaEnviada {
 export interface OpcoesDosPares {
   iceServers: () => RTCIceServer[];
   tracksLocais: () => TracksLocais;
-  qualidade: () => Qualidade;
-  enviarSinal: (para: string, sinal: SinalWebRTC) => void;
+  qualidade: () => Quality;
+  enviarSinal: (para: string, sinal: WebRTCSignal) => void;
   meuId: () => string | null;
-  aoReceberAudio: (peerId: string, track: MediaStreamTrack, tipo: TipoDeCanal) => void;
+  aoReceberAudio: (peerId: string, track: MediaStreamTrack, tipo: ChannelType) => void;
   aoMudarVideo: (peerId: string) => void;
   aoMudarEstado: (peerId: string, estado: RTCPeerConnectionState) => void;
   /**
@@ -208,7 +208,7 @@ export class GerenciadorDePares {
       if (track.kind === "audio") {
         // The order of the m-lines is fixed: voice, then broadcast sound.
         const canais = this.canaisDe(connection, "audio");
-        const tipo: TipoDeCanal =
+        const tipo: ChannelType =
           canais.indexOf(transceiver) === 1 ? "transmissao" : "voz";
         this.opcoes.aoReceberAudio(id, track, tipo);
         return;
@@ -244,7 +244,7 @@ export class GerenciadorDePares {
     for (const par of this.pares.values()) await this.anexarTracks(par.conexao, par.id);
   }
 
-  async tratarSinal(de: string, sinal: SinalWebRTC): Promise<void> {
+  async tratarSinal(de: string, sinal: WebRTCSignal): Promise<void> {
     const par = this.garantir(de, false);
     const connection = par.conexao;
     try {

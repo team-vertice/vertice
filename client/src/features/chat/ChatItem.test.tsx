@@ -2,16 +2,16 @@
 // you. The list of who can be mentioned comes from those who view the channel.
 import { render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { useChamada } from "@/stores/call";
+import { useCall } from "@/stores/call";
 import { useChat } from "@/stores/chat";
 import { usePessoas } from "@/stores/people";
-import type { MensagemDoChat } from "@/types/chat";
+import type { ChatMessage } from "@/types/chat";
 import { ItemDoChat } from "./ChatItem";
 
 vi.mock("@/lib/chat/client", () => ({
-  apagar: vi.fn(),
-  fixar: vi.fn(),
-  urlDoArquivo: (url: string) => `http://srv${url}`,
+  deleteMessage: vi.fn(),
+  pin: vi.fn(),
+  fileUrl: (url: string) => `http://srv${url}`,
 }));
 
 const QUEM_VE = [
@@ -19,7 +19,7 @@ const QUEM_VE = [
   { usuario: "zeca", exibicao: "zeca", online: true },
 ];
 
-const mensagem = (text: string): MensagemDoChat => ({
+const mensagem = (text: string): ChatMessage => ({
   id: "m1",
   autor: "marina",
   tipo: "texto",
@@ -31,7 +31,7 @@ const mensagem = (text: string): MensagemDoChat => ({
 });
 
 function abrir(text: string, { sou = "zeca" } = {}) {
-  useChamada.setState({
+  useCall.setState({
     nome: sou === "zeca" ? "zeca" : "Marina Costa",
     perfil: {
       id: `conta-${sou}`,
@@ -52,55 +52,55 @@ function abrir(text: string, { sou = "zeca" } = {}) {
   render(<ItemDoChat mensagem={mensagem(text)} />);
 }
 
-describe("menção no chat", () => {
+describe("mention in chat", () => {
   beforeEach(() => {
     usePessoas.setState({ listas: {}, carregando: {}, erro: {} });
   });
 
-  it("pinta de verde a menção a outra pessoa, sem destacar a mensagem", () => {
+  it("colors the mention of another person green, without highlighting the message", () => {
     abrir("oi @marina, tudo bem?");
     const realce = screen.getByTestId("mencao-no-texto-outro");
     expect(realce).toHaveTextContent("@marina");
     expect(screen.getByTestId("item-m1")).not.toHaveAttribute("data-mencao");
   });
 
-  it("a menção a mim fica em evidência, e a mensagem inteira também", () => {
+  it("the mention of me is highlighted, and the whole message too", () => {
     abrir("@zeca olha isso");
     expect(screen.getByTestId("mencao-no-texto-minha")).toHaveTextContent("@zeca");
     expect(screen.getByTestId("item-m1")).toHaveAttribute("data-mencao", "sim");
   });
 
-  it("nome de exibição escrito à mão também me marca", () => {
+  it("handwritten display name also sticks with me", () => {
     abrir("@marina costa oi", { sou: "marina" });
     expect(screen.getByTestId("item-m1")).toHaveAttribute("data-mencao", "sim");
   });
 
-  it("quem não está no canal (ou um @ solto) fica como texto comum", () => {
+  it("whoever is not in the channel (or a loose @) remains as regular text", () => {
     abrir("oi @ninguem e @");
     expect(screen.queryByTestId("mencao-no-texto-outro")).toBeNull();
     expect(screen.getByTestId("item-m1")).not.toHaveAttribute("data-mencao");
   });
 
-  it("dentro de código nada é menção", () => {
+  it("nothing is mentioned inside the code", () => {
     abrir("veja `@marina`");
     expect(screen.queryByTestId("mencao-no-texto-outro")).toBeNull();
   });
 });
 
-describe("selo de bot", () => {
-  const doBot = (): MensagemDoChat => ({
+describe("bot badge", () => {
+  const doBot = (): ChatMessage => ({
     ...mensagem("tocando agora"),
     autor: "Rádio",
     autorId: "bot-1",
     autorBot: true,
   });
 
-  it("mensagem de bot mostra BOT ao lado do nome", () => {
+  it("bot message shows BOT next to name", () => {
     render(<ItemDoChat mensagem={doBot()} />);
     expect(screen.getByTestId("bot-m1")).toHaveTextContent("BOT");
   });
 
-  it("mensagem de pessoa não mostra selo", () => {
+  it("message from person does not show badge", () => {
     render(<ItemDoChat mensagem={mensagem("oi")} />);
     expect(screen.queryByTestId("bot-m1")).toBeNull();
   });

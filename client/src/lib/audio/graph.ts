@@ -6,13 +6,13 @@
 // consumed returns silence in Chromium — so each track has exactly one
 // way here.
 import { AUDIO } from "@/config";
-import type { TipoDeCanal } from "@/types/domain";
+import type { ChannelType } from "@/types/domain";
 
 interface SaidaDeParticipante {
   elemento: HTMLAudioElement;
   ganho: GainNode | null;
   fonte: MediaStreamAudioSourceNode | null;
-  tipo: TipoDeCanal;
+  tipo: ChannelType;
   /**
  * Voice only, and volume BEFORE it is on: whoever you muted continues
  *  appearing as speaking — you are the one who chose not to listen.
@@ -96,7 +96,7 @@ export const dadosDoContexto = () =>
     ? { taxa: contexto.sampleRate, estado: contexto.state }
     : null;
 
-const chave = (peerId: string, tipo: TipoDeCanal): string => `${peerId}:${tipo}`;
+const chave = (peerId: string, tipo: ChannelType): string => `${peerId}:${tipo}`;
 
 /**
  * Connects a remote track to the graph. The audio element continues to exist even
@@ -106,7 +106,7 @@ const chave = (peerId: string, tipo: TipoDeCanal): string => `${peerId}:${tipo}`
 export function conectarAudioRemoto(
   peerId: string,
   track: MediaStreamTrack,
-  tipo: TipoDeCanal,
+  tipo: ChannelType,
   aoFalharReproducao: () => void,
 ): void {
   const ctx = obterContexto();
@@ -159,7 +159,7 @@ export function conectarAudioRemoto(
 
 export function aplicarVolume(
   peerId: string,
-  tipo: TipoDeCanal,
+  tipo: ChannelType,
   value: number,
 ): void {
   const output = saidas.get(chave(peerId, tipo));

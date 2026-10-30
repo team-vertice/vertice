@@ -22,7 +22,7 @@ import { GerenciadorDeCargos } from "@/features/roles/RoleManager";
 import { AvisoDoApp } from "@/features/downloads/AppNotice";
 import { BarraDeTitulo } from "@/features/window/TitleBar";
 import { SeletorDeTela } from "@/features/screenshare/ScreenSelector";
-import { abrirSalaDeTexto, espiarChat, ligarChat, sairDoChat } from "@/lib/chat/client";
+import { openTextRoom, peekChat, connectChat, leaveChat } from "@/lib/chat/client";
 import { ligarCargos } from "@/lib/roles/client";
 import { obterPonte } from "@/lib/desktop/bridge";
 import { ligarEfeitos } from "@/lib/effects/client";
@@ -42,7 +42,7 @@ import {
   iniciar,
 } from "@/lib/runtime";
 import { enderecoHttpDoServidor } from "@/lib/signaling/client";
-import { useChamada } from "@/stores/call";
+import { useCall } from "@/stores/call";
 import { useChat } from "@/stores/chat";
 import { useClassesDoCorpo } from "./useBodyClasses";
 
@@ -60,11 +60,11 @@ export function App() {
   } | null>(null);
   const [criandoSala, setCriandoSala] = useState(false);
   const [alvoDoVolume, setAlvoDoVolume] = useState<AlvoDoVolume | null>(null);
-  const room = useChamada((state) => state.sala);
-  const salaDeTexto = useChamada((state) => state.salaDeTexto);
-  const rooms = useChamada((state) => state.salas);
-  const autenticado = useChamada((state) => state.autenticado);
-  const perfil = useChamada((state) => state.perfil);
+  const room = useCall((state) => state.sala);
+  const salaDeTexto = useCall((state) => state.salaDeTexto);
+  const rooms = useCall((state) => state.salas);
+  const autenticado = useCall((state) => state.autenticado);
+  const perfil = useCall((state) => state.perfil);
   const chatDestacado = useChat((state) => state.destacado);
   const lendoDeFora = useChat((state) => state.deFora);
   const codigoLido = useChat((state) => state.sala);
@@ -94,9 +94,9 @@ export function App() {
   // The chat chats via the same channel, but alone: ​​the runtime doesn't know about it.
   useEffect(
     () =>
-      ligarChat({
+      connectChat({
         canal: canalDeSinalizacao(),
-        meuNome: () => useChamada.getState().nome,
+        meuNome: () => useCall.getState().nome,
         servidor: enderecoHttpDoServidor,
       }),
     [],
@@ -134,7 +134,7 @@ export function App() {
 
   useEffect(() => {
     // It only clears the chat when there is no call, text room or outside reading.
-    if (!room && !salaDeTexto && !lendoDeFora) sairDoChat();
+    if (!room && !salaDeTexto && !lendoDeFora) leaveChat();
   }, [room, salaDeTexto, lendoDeFora]);
 
   const executarAtalho = useCallback((acao: AcaoDeAtalho) => {
@@ -147,7 +147,7 @@ export function App() {
   // Click on a notification: open the chat for that room (peep if you're not in it).
   useEffect(() => {
     const ponte = obterPonte();
-    return ponte?.aoClicarNaNotificacao?.((codigo) => espiarChat(codigo));
+    return ponte?.aoClicarNaNotificacao?.((codigo) => peekChat(codigo));
   }, []);
 
   // An invitation link goes directly into the room once the session is accepted.
@@ -155,10 +155,10 @@ export function App() {
     if (!autenticado) return;
     const codigo = new URLSearchParams(location.search).get("sala");
     if (!codigo) return;
-    const alvo = useChamada
+    const alvo = useCall
       .getState()
       .salas.find((item) => item.code === codigo.toUpperCase());
-    if (alvo?.tipo === "texto") abrirSalaDeTexto(alvo.code);
+    if (alvo?.tipo === "texto") openTextRoom(alvo.code);
     else entrarNaSala(codigo.toUpperCase());
   }, [autenticado]);
 

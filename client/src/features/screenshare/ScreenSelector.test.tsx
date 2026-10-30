@@ -26,7 +26,7 @@ describe("SeletorDeTela", () => {
     abrir();
   });
 
-  it("só compartilha depois de escolher uma fonte", async () => {
+  it("only share after choosing a source", async () => {
     render(<SeletorDeTela />);
     expect(screen.getByTestId("confirmar-compartilhamento")).toBeDisabled();
     await userEvent.click(screen.getByTestId("fonte-tela:0"));
@@ -52,21 +52,21 @@ describe("SeletorDeTela", () => {
     expect(screen.queryByTestId("fonte-tela:0")).not.toBeInTheDocument();
   });
 
-  it("trocar de aba descarta a fonte que não está mais visível", async () => {
+  it("changing tabs discards the source that is no longer visible", async () => {
     render(<SeletorDeTela />);
     await userEvent.click(screen.getByTestId("fonte-tela:0"));
     await userEvent.click(screen.getByTestId("aba-window"));
     expect(screen.getByTestId("confirmar-compartilhamento")).toBeDisabled();
   });
 
-  it("a qualidade escolhida fica guardada para a próxima transmissão", async () => {
+  it("the chosen quality is saved for the next stream", async () => {
     render(<SeletorDeTela />);
     await userEvent.selectOptions(screen.getByTestId("resolucao"), "720");
     expect(useTransmissao.getState().qualidade.altura).toBe(720);
     expect(JSON.parse(localStorage.getItem("vertice-qualidade") ?? "{}").altura).toBe(720);
   });
 
-  it("sem áudio do sistema não há saída para escolher", () => {
+  it("without system audio there is no output to choose from", () => {
     useTransmissao.setState({ comAudio: false });
     render(<SeletorDeTela />);
     expect(screen.queryByTestId("saida-de-audio")).not.toBeInTheDocument();

@@ -2,13 +2,13 @@
 import { create } from "zustand";
 import { ARMAZENAMENTO, PADROES } from "@/config";
 import type {
-  FonteDeCaptura,
-  ModoDeVisualizacao,
-  Qualidade,
-  SaidaDeAudio,
+  CaptureSource,
+  ViewMode,
+  Quality,
+  AudioOutput,
 } from "@/types/domain";
 
-function lerQualidade(): Qualidade {
+function lerQualidade(): Quality {
   try {
     const bruto = localStorage.getItem(ARMAZENAMENTO.qualidade);
     return bruto
@@ -19,7 +19,7 @@ function lerQualidade(): Qualidade {
   }
 }
 
-function lerModo(): ModoDeVisualizacao {
+function lerModo(): ViewMode {
   const bruto = localStorage.getItem(ARMAZENAMENTO.visualizacao);
   return bruto === "destaque" || bruto === "transmissao" ? bruto : "grade";
 }
@@ -30,15 +30,15 @@ interface EstadoDaTransmissao {
  * Ids of whoever is currently streaming video.
  */
   transmissoes: string[];
-  qualidade: Qualidade;
-  modo: ModoDeVisualizacao;
+  qualidade: Quality;
+  modo: ViewMode;
   modoEscolhidoPeloUsuario: boolean;
 
   seletorAberto: boolean;
-  fontes: FonteDeCaptura[];
+  fontes: CaptureSource[];
   tipoDeFonte: "screen" | "window";
   fonteEscolhida: string | null;
-  saidas: SaidaDeAudio[];
+  saidas: AudioOutput[];
   audioDisponivel: boolean;
   audioExcluiProprio: boolean;
   modoDeAudio: string;
@@ -47,11 +47,11 @@ interface EstadoDaTransmissao {
 
   definirCompartilhando: (ativo: boolean) => void;
   definirTransmissoes: (ids: string[]) => void;
-  definirQualidade: (qualidade: Qualidade) => void;
-  definirModo: (modo: ModoDeVisualizacao, doUsuario?: boolean) => void;
+  definirQualidade: (qualidade: Quality) => void;
+  definirModo: (modo: ViewMode, doUsuario?: boolean) => void;
   abrirSeletor: (dados: {
-    fontes: FonteDeCaptura[];
-    saidas: SaidaDeAudio[];
+    fontes: CaptureSource[];
+    saidas: AudioOutput[];
     audioDisponivel: boolean;
     audioExcluiProprio: boolean;
     modoDeAudio: string;

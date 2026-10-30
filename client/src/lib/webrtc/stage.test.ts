@@ -9,36 +9,36 @@ const candidato = (extra: Partial<CandidatoAoPalco> = {}): CandidatoAoPalco => (
 });
 
 describe("quem aparece no palco", () => {
-  it("mostra quem está compartilhando com imagem", () => {
+  it("shows who is sharing with image", () => {
     expect(quemMostrarNoPalco([candidato()], [])).toEqual(["ana"]);
   });
 
-  it("não mostra quem não anunciou compartilhamento", () => {
+  it("does not show who did not announce sharing", () => {
     expect(quemMostrarNoPalco([candidato({ compartilhando: false })], [])).toEqual([]);
   });
 
-  it("não mostra quem ainda não tem track", () => {
+  it("does not show those who do not yet have a track", () => {
     expect(quemMostrarNoPalco([candidato({ track: null })], [])).toEqual([]);
   });
 
-  it("tira do palco quando a track termina", () => {
+  it("takes it off stage when the track ends", () => {
     const encerrada = candidato({ track: { readyState: "ended", muted: false } });
     expect(quemMostrarNoPalco([encerrada], ["ana"])).toEqual([]);
   });
 
-  it("espera a primeira imagem antes de abrir o painel", () => {
+  it("wait for the first image before opening the panel", () => {
     const muda = candidato({ track: { readyState: "live", muted: true } });
     expect(quemMostrarNoPalco([muda], [])).toEqual([]);
   });
 
-  it("mantém o painel quando a tela para e a track fica muda", () => {
+  it("keeps the panel when the screen stops and the track is muted", () => {
     // This is the case of "blinking": a stopped screen pauses the encoder, the track remains
     // changes and the panel disappears. The last frame must remain on the screen.
     const muda = candidato({ track: { readyState: "live", muted: true } });
     expect(quemMostrarNoPalco([muda], ["ana"])).toEqual(["ana"]);
   });
 
-  it("uma tela parada não derruba o painel de outra pessoa", () => {
+  it("a stopped screen doesn't take down someone else's panel", () => {
     const list = [
       candidato({ id: "ana", track: { readyState: "live", muted: true } }),
       candidato({ id: "bia" }),

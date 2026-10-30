@@ -7,13 +7,13 @@
 // "recording" and the Account tab error: `conta:erro` is divided with the roles, and
 // `origem` says who the message is from.
 import type { Idioma } from "@/i18n/languages";
-import { traduzirMensagemDoServidor } from "@/lib/serverMessages";
+import { translateServerMessage } from "@/lib/serverMessages";
 import { useIdentidade } from "@/stores/identity";
-import type { MensagemDoCliente, MensagemDoServidor } from "@/types/signaling";
+import type { ClientMessage, ServerMessage } from "@/types/signaling";
 
 export interface CanalDeIdentidade {
-  aoReceber: (ouvinte: (mensagem: MensagemDoServidor) => void) => () => void;
-  enviar: (mensagem: MensagemDoCliente) => void;
+  aoReceber: (ouvinte: (mensagem: ServerMessage) => void) => () => void;
+  enviar: (mensagem: ClientMessage) => void;
 }
 
 let ligacao: CanalDeIdentidade | null = null;
@@ -32,7 +32,7 @@ export function ligarIdentidade({ canal }: { canal: CanalDeIdentidade }): () => 
         if (!message.origem?.startsWith("conta:")) return;
         identidade().definirSalvando(false);
         identidade().definirErro(
-          traduzirMensagemDoServidor(message.message),
+          translateServerMessage(message.message),
         );
         return;
       case "sessao-expirada":

@@ -1,10 +1,10 @@
 // Bridge with the main Electron process (desktop/preload.cjs). Node
 // browser it does not exist, and it is this absence that decides between the selector
 // screen and native Chrome.
-import type { FonteDeCaptura, SaidaDeAudio } from "@/types/domain";
+import type { CaptureSource, AudioOutput } from "@/types/domain";
 
 interface RespostaDeFontes {
-  sources?: FonteDeCaptura[];
+  sources?: CaptureSource[];
   error?: string;
 }
 
@@ -12,7 +12,7 @@ interface RespostaDeSaidas {
   mode?: "loopback" | "loopback-cancel" | "process-loopback" | "virtual-source" | "unsupported";
   available?: boolean;
   excludesSelf?: boolean;
-  outputs?: SaidaDeAudio[];
+  outputs?: AudioOutput[];
   diagnostico?: DiagnosticoDeAudio;
   error?: string;
 }

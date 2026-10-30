@@ -1,13 +1,13 @@
 // The role client: speaks protocol `cargo:*` through the channel that already exists and
 // gather what arrives at the store. It depends only on the channel interface — not the runtime,
 // neither WebRTC nor audio.
-import { traduzirMensagemDoServidor } from "@/lib/serverMessages";
+import { translateServerMessage } from "@/lib/serverMessages";
 import { useCargos } from "@/stores/roles";
-import type { MensagemDoCliente, MensagemDoServidor } from "@/types/signaling";
+import type { ClientMessage, ServerMessage } from "@/types/signaling";
 
 export interface CanalDeCargos {
-  aoReceber: (ouvinte: (mensagem: MensagemDoServidor) => void) => () => void;
-  enviar: (mensagem: MensagemDoCliente) => void;
+  aoReceber: (ouvinte: (mensagem: ServerMessage) => void) => () => void;
+  enviar: (mensagem: ClientMessage) => void;
 }
 
 let ligacao: CanalDeCargos | null = null;
@@ -37,7 +37,7 @@ export function ligarCargos({ canal }: { canal: CanalDeCargos }): () => void {
         roles().definirSalvando(false);
         return;
       case "conta:erro":
-        roles().definirErro(traduzirMensagemDoServidor(message.message));
+        roles().definirErro(translateServerMessage(message.message));
         roles().definirSalvando(false);
         return;
       case "sessao-expirada":

@@ -2,20 +2,20 @@
 // composer. Same idea as the people store: a list per room, and who is speaking
 // with the socket it is lib/rooms/comandos.
 import { create } from "zustand";
-import type { BotComComandos } from "@/types/signaling";
+import type { BotWithCommands } from "@/types/signaling";
 
 interface EstadoDosComandos {
   /**
  * By room code: the bots that write in it and what they announce.
  */
-  listas: Record<string, BotComComandos[]>;
+  listas: Record<string, BotWithCommands[]>;
   /**
  * Rooms whose response has not yet arrived.
  */
   carregando: Record<string, boolean>;
 
   carregar: (code: string) => void;
-  aplicar: (code: string, bots: BotComComandos[]) => void;
+  aplicar: (code: string, bots: BotWithCommands[]) => void;
   esquecer: (code: string) => void;
   limpar: () => void;
 }
@@ -48,6 +48,6 @@ export const useComandos = create<EstadoDosComandos>((set) => ({
 /**
  * The command prefixes that are valid on this channel (`!`, `?`…), without repeating.
  */
-export const prefixosDoCanal = (bots: BotComComandos[] | undefined): string[] => [
+export const prefixosDoCanal = (bots: BotWithCommands[] | undefined): string[] => [
   ...new Set((bots ?? []).map((bot) => bot.prefixo).filter((p): p is string => Boolean(p))),
 ];

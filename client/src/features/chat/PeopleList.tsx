@@ -5,9 +5,9 @@ import { EtiquetaDeCargo } from "@/features/roles/RoleBadge";
 import { iniciais } from "@/lib/format";
 import { pedirPessoas } from "@/lib/rooms/people";
 import { quantasOnline, usePessoas } from "@/stores/people";
-import type { PessoaDoCanal } from "@/types/signaling";
+import type { ChannelPerson } from "@/types/signaling";
 
-function Pessoa({ code, pessoa }: { code: string; pessoa: PessoaDoCanal }) {
+function Pessoa({ code, pessoa }: { code: string; pessoa: ChannelPerson }) {
   const { t } = useTranslation();
   const state = pessoa.online
     ? t("chat.people.online")
@@ -59,7 +59,7 @@ function Grupo({
 }: {
   code: string;
   titulo: string;
-  pessoas: PessoaDoCanal[];
+  pessoas: ChannelPerson[];
 }) {
   if (!pessoas.length) return null;
   return (

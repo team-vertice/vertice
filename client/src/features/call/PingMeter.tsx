@@ -1,6 +1,6 @@
 import "./PingMeter.css";
 import { useTranslation } from "react-i18next";
-import { useChamada } from "@/stores/call";
+import { useCall } from "@/stores/call";
 
 /**
  * Quality ranges in milliseconds, from best to worst.
@@ -13,8 +13,8 @@ const FAIXAS = [
 
 export function MedidorDePing() {
   const { t } = useTranslation();
-  const latencia = useChamada((state) => state.latencia);
-  const situacao = useChamada((state) => state.situacao);
+  const latencia = useCall((state) => state.latencia);
+  const situacao = useCall((state) => state.situacao);
 
   if (latencia === null)
     return (

@@ -57,7 +57,7 @@ const MODELOS: {
 /**
  * Translates a protocol message; unknown returns intact.
  */
-export function traduzirMensagemDoServidor(
+export function translateServerMessage(
   text: string | null | undefined,
 ): string {
   const original = String(text ?? "");

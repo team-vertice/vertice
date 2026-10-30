@@ -1,9 +1,9 @@
 // Mentions `@` in composer: discover the passage being typed and
 // filter who can be called. Pure functions — the component only draws, and the
 // test does not need DOM.
-import type { PessoaDoCanal } from "@/types/signaling";
+import type { ChannelPerson } from "@/types/signaling";
 
-export interface MencaoEmCurso {
+export interface MentionInProgress {
   /**
  * Where the `@` begins, in the text.
  */
@@ -23,7 +23,7 @@ const TERMO_MAXIMO = 20;
  * of `@` ends the mention (the name may have space, but then it was already chosen in the
  * list, which inserts the entire name at once).
  */
-export function mencaoEmCurso(text: string, caret: number): MencaoEmCurso | null {
+export function mencaoEmCurso(text: string, caret: number): MentionInProgress | null {
   const until = Math.max(0, Math.min(caret, text.length));
   const before = text.slice(0, until);
   const arroba = before.lastIndexOf("@");
@@ -45,7 +45,7 @@ const semAcento = (text: string) =>
     .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase();
 
-export interface MencaoSugerida {
+export interface MentionSuggestion {
   /**
  * Display name: This is what the list shows.
  */
@@ -55,7 +55,7 @@ export interface MencaoSugerida {
  * changes when the person changes their display name, so the mention doesn't break.
  */
   handle: string;
-  pessoa: PessoaDoCanal;
+  pessoa: ChannelPerson;
 }
 
 /**
@@ -63,10 +63,10 @@ export interface MencaoSugerida {
  * because the list is used to call someone who is there now.
  */
 export function filtrarMencoes(
-  people: PessoaDoCanal[],
+  people: ChannelPerson[],
   termo: string,
   limite = 6,
-): MencaoSugerida[] {
+): MentionSuggestion[] {
   const busca = semAcento(termo.trim());
   return people
     .map((person) => ({
@@ -95,7 +95,7 @@ export function filtrarMencoes(
  */
 export function aplicarMencao(
   text: string,
-  mencao: MencaoEmCurso,
+  mencao: MentionInProgress,
   caret: number,
   handle: string,
 ): { texto: string; caret: number } {
@@ -110,7 +110,7 @@ export function aplicarMencao(
   return { texto: `${before}${inserido}${after}`, caret: before.length + inserido.length };
 }
 
-export interface PedacoRealcado {
+export interface HighlightedPart {
   texto: string;
   /**
  * `null` = common text; `outro`/`minha` = mention of someone/me.
@@ -130,7 +130,7 @@ export function realcarMencoes(
   text: string,
   handles: readonly string[],
   meuHandle?: string | null,
-): PedacoRealcado[] {
+): HighlightedPart[] {
   const validos = [...new Set(handles.filter(Boolean))].sort(
     (a, b) => b.length - a.length,
   );
@@ -142,7 +142,7 @@ export function realcarMencoes(
     "gi",
   );
   const eu = String(meuHandle ?? "").toLowerCase();
-  const pedacos: PedacoRealcado[] = [];
+  const pedacos: HighlightedPart[] = [];
   let last = 0;
   for (const achado of text.matchAll(padrao)) {
     const start = (achado.index ?? 0) + (achado[1]?.length ?? 0);

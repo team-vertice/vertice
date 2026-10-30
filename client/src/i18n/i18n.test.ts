@@ -1,23 +1,23 @@
 import { describe, expect, it } from "vitest";
 import { i18n, idiomaForcadoPelaUrl } from "./index";
-import { normalizarIdioma } from "./languages";
+import { normalizeLanguage } from "./languages";
 
-describe("normalizarIdioma", () => {
-  it("aceita o idioma e as variantes regionais", () => {
-    expect(normalizarIdioma("pt-BR")).toBe("pt");
-    expect(normalizarIdioma("en_US")).toBe("en");
-    expect(normalizarIdioma("es-419")).toBe("es");
+describe("normalizeLanguage", () => {
+  it("supports language and regional variants", () => {
+    expect(normalizeLanguage("pt-BR")).toBe("pt");
+    expect(normalizeLanguage("en_US")).toBe("en");
+    expect(normalizeLanguage("es-419")).toBe("es");
   });
 
-  it("recusa idiomas que não têm locale", () => {
-    expect(normalizarIdioma("fr")).toBeNull();
-    expect(normalizarIdioma("")).toBeNull();
-    expect(normalizarIdioma(null)).toBeNull();
+  it("refuses languages ​​that do not have locale", () => {
+    expect(normalizeLanguage("fr")).toBeNull();
+    expect(normalizeLanguage("")).toBeNull();
+    expect(normalizeLanguage(null)).toBeNull();
   });
 });
 
 describe("i18n", () => {
-  it("traduz o rótulo de idioma nos três locales", async () => {
+  it("translates the language label in the three locales", async () => {
     expect(i18n.t("language.label")).toBe("Idioma");
     await i18n.changeLanguage("en");
     expect(i18n.t("language.label")).toBe("Language");
@@ -25,7 +25,7 @@ describe("i18n", () => {
     expect(i18n.t("language.label")).toBe("Idioma");
   });
 
-  it("lê o idioma forçado pela URL e ignora um valor inválido", () => {
+  it("reads the language forced by URL and ignores an invalid value", () => {
     window.history.replaceState({}, "", "/?lang=en");
     expect(idiomaForcadoPelaUrl()).toBe("en");
     window.history.replaceState({}, "", "/?lang=fr");
@@ -33,12 +33,15 @@ describe("i18n", () => {
     window.history.replaceState({}, "", "/");
   });
 
-  it("mantém o atributo lang do documento em sincronia", async () => {
+  it("keeps document lang attribute in sync", async () => {
     await i18n.changeLanguage("en");
     expect(document.documentElement.lang).toBe("en-US");
+    expect(document.title).toBe("Vértice | Voice rooms");
     await i18n.changeLanguage("es");
     expect(document.documentElement.lang).toBe("es-ES");
+    expect(document.title).toBe("Vértice | Salas de voz");
     await i18n.changeLanguage("pt");
     expect(document.documentElement.lang).toBe("pt-BR");
+    expect(document.title).toBe("Vértice | Salas de voz");
   });
 });

@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import "./CreateRoomModal.css";
 import { Modal } from "@/components/Modal";
 import { criarSala } from "@/lib/runtime";
-import { useChamada } from "@/stores/call";
+import { useCall } from "@/stores/call";
 
 interface Props {
   aberto: boolean;
@@ -23,8 +23,8 @@ export function CriarSalaModal({ aberto, aoFechar }: Props) {
   const [temporaria, setTemporaria] = useState(false);
   // Guest and local mode do not have an account to manage the room later: the
   // server creates it temporarily anyway, so the box is already locked.
-  const modo = useChamada((state) => state.modo);
-  const account = useChamada((state) => state.conta);
+  const modo = useCall((state) => state.modo);
+  const account = useCall((state) => state.conta);
   const sempreTemporaria = modo === "local" || !account;
   // Text room is a channel and does not disappear when emptied: it stays until it is deleted. As
   // guest cannot delete, creating text room requires account (in local mode

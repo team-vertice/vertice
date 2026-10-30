@@ -9,7 +9,7 @@ import {
   IDIOMA_PADRAO,
   IDIOMAS,
   LOCALES,
-  normalizarIdioma,
+  normalizeLanguage,
   type Idioma,
 } from "./languages";
 
@@ -24,18 +24,18 @@ import {
  * The account preference goes over this when there is a session: the
  * runtime calls `i18n.changeLanguage` as soon as the profile arrives.
  */
-const idiomaDaInstancia =
-  normalizarIdioma(
+const instanceLanguage =
+  normalizeLanguage(
     typeof window !== "undefined" ? window.__VERTICE_IDIOMA__ : null,
   ) ??
-  normalizarIdioma(import.meta.env.VITE_IDIOMA) ??
+  normalizeLanguage(import.meta.env.VITE_IDIOMA) ??
   IDIOMA_PADRAO;
 
 const detector = new LanguageDetector();
 detector.addDetector({
   name: "instancia",
   lookup() {
-    return idiomaDaInstancia;
+    return instanceLanguage;
   },
 });
 
@@ -64,8 +64,9 @@ void i18n
 
 function aplicarIdioma(value: string): void {
   if (typeof document === "undefined") return;
-  const language = normalizarIdioma(value) ?? IDIOMA_PADRAO;
+  const language = normalizeLanguage(value) ?? IDIOMA_PADRAO;
   document.documentElement.lang = LOCALES[language];
+  document.title = i18n.t("app.title");
 }
 
 aplicarIdioma(i18n.resolvedLanguage ?? IDIOMA_PADRAO);
@@ -74,7 +75,7 @@ i18n.on("languageChanged", aplicarIdioma);
 /** Valid `?lang=` from the URL, which overrides the account preference. */
 export function idiomaForcadoPelaUrl(): Idioma | null {
   if (typeof window === "undefined") return null;
-  return normalizarIdioma(new URLSearchParams(window.location.search).get("lang"));
+  return normalizeLanguage(new URLSearchParams(window.location.search).get("lang"));
 }
 
 export { i18n };

@@ -23,7 +23,7 @@ export const LOCALES: Record<Idioma, string> = {
 };
 
 /** Accepts `pt`, `pt-BR`, `en_US`, `es-419`; anything else becomes `null`. */
-export function normalizarIdioma(value: unknown): Idioma | null {
+export function normalizeLanguage(value: unknown): Idioma | null {
   const bruto = String(value ?? "")
     .trim()
     .toLowerCase();

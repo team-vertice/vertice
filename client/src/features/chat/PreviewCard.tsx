@@ -1,11 +1,11 @@
 import "./PreviewCard.css";
-import type { PreviaDeLink } from "@/types/chat";
+import type { LinkPreview } from "@/types/chat";
 
 /**
  * Link card: website, title, description and image, as the server found it in
  * page. The image comes from the website itself (it does not go through the Vértice server).
  */
-export function CartaoDePrevia({ previa }: { previa: PreviaDeLink }) {
+export function CartaoDePrevia({ previa }: { previa: LinkPreview }) {
   const soImagem = !previa.titulo && !previa.descricao;
   return (
     <a

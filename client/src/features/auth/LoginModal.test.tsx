@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ARMAZENAMENTO } from "@/config";
 import { esquecerNome, lembrarNome, nomeLembrado } from "@/lib/identity/rememberedName";
-import { useChamada } from "@/stores/call";
+import { useCall } from "@/stores/call";
 import { EntradaModal } from "./LoginModal";
 
 vi.mock("@/lib/runtime", () => ({
@@ -18,17 +18,17 @@ describe("EntradaModal", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     localStorage.clear();
-    useChamada.setState({ autenticado: false, erroDeAutenticacao: null, entrandoSozinho: false });
+    useCall.setState({ autenticado: false, erroDeAutenticacao: null, entrandoSozinho: false });
     esquecerNome();
   });
 
-  it("não aparece enquanto entra sozinho com o nome lembrado", () => {
-    useChamada.setState({ entrandoSozinho: true });
+  it("does not appear while logging in alone with name remembered", () => {
+    useCall.setState({ entrandoSozinho: true });
     render(<EntradaModal />);
     expect(screen.queryByTestId("modal-entrada")).not.toBeInTheDocument();
   });
 
-  it("a aba Configuração mostra os atalhos e deixa esquecer o nome", async () => {
+  it("the Configuration tab shows the shortcuts and lets you forget the name", async () => {
     lembrarNome("marina");
     render(<EntradaModal />);
     await userEvent.click(screen.getByTestId("aba-configuracao"));
@@ -39,20 +39,20 @@ describe("EntradaModal", () => {
     expect(screen.queryByTestId("esquecer-nome")).not.toBeInTheDocument();
   });
 
-  it("a aba Configuração traz as opções de notificação", async () => {
+  it("the Configuration tab brings notification options", async () => {
     render(<EntradaModal />);
     await userEvent.click(screen.getByTestId("aba-configuracao"));
     expect(screen.getByTestId("notificacoes")).toBeInTheDocument();
     expect(screen.getByTestId("som-das-notificacoes")).toBeInTheDocument();
   });
 
-  it("some assim que a sessão é aceita", () => {
-    useChamada.setState({ autenticado: true });
+  it("disappears as soon as the session is accepted", () => {
+    useCall.setState({ autenticado: true });
     render(<EntradaModal />);
     expect(screen.queryByTestId("modal-entrada")).not.toBeInTheDocument();
   });
 
-  it("entra como visitante e lembra o nome para a próxima vez", async () => {
+  it("enter as a guest and remember the name for next time", async () => {
     render(<EntradaModal />);
     await userEvent.type(screen.getByTestId("entrada-nome"), "marina");
     await userEvent.click(screen.getByTestId("botao-visitante"));
@@ -60,14 +60,14 @@ describe("EntradaModal", () => {
     expect(localStorage.getItem(ARMAZENAMENTO.nome)).toBe("marina");
   });
 
-  it("não entra com nome em branco", async () => {
+  it("do not enter a blank name", async () => {
     render(<EntradaModal />);
     await userEvent.type(screen.getByTestId("entrada-nome"), "   ");
     await userEvent.click(screen.getByTestId("botao-visitante"));
     expect(runtime.entrarComoVisitante).not.toHaveBeenCalled();
   });
 
-  it("recusa senha curta antes de incomodar o servidor", async () => {
+  it("refuse short password before disturbing the server", async () => {
     render(<EntradaModal />);
     await userEvent.click(screen.getByText("Conta"));
     await userEvent.type(screen.getByTestId("entrada-usuario"), "marina");
@@ -76,7 +76,7 @@ describe("EntradaModal", () => {
     expect(runtime.entrarComConta).not.toHaveBeenCalled();
   });
 
-  it("no modo local também pede a confirmação e cria a conta", async () => {
+  it("in local mode it also asks for confirmation and creates the account", async () => {
     render(<EntradaModal />);
     await userEvent.click(screen.getByText("Conta"));
     await userEvent.type(screen.getByTestId("entrada-usuario"), "ana");
@@ -91,7 +91,7 @@ describe("EntradaModal", () => {
     );
   });
 
-  it("senhas diferentes não viram conta", async () => {
+  it("different passwords do not become an account", async () => {
     render(<EntradaModal />);
     await userEvent.click(screen.getByText("Conta"));
     await userEvent.type(screen.getByTestId("entrada-usuario"), "ana");
@@ -102,8 +102,8 @@ describe("EntradaModal", () => {
     expect(runtime.entrarComConta).not.toHaveBeenCalled();
   });
 
-  it("mostra o motivo quando o servidor recusa", async () => {
-    useChamada.setState({ erroDeAutenticacao: "Senha incorreta." });
+  it("shows the reason when the server refuses", async () => {
+    useCall.setState({ erroDeAutenticacao: "Senha incorreta." });
     render(<EntradaModal />);
     // The server warning appears in the Account tab; in local mode the home tab is
     // that of a guest.
@@ -112,25 +112,25 @@ describe("EntradaModal", () => {
   });
 });
 
-describe("modal reaberto pela engrenagem", () => {
+describe("modal reopened by gear", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     localStorage.clear();
-    useChamada.setState({ autenticado: true, nome: "marina", erroDeAutenticacao: null });
+    useCall.setState({ autenticado: true, nome: "marina", erroDeAutenticacao: null });
   });
 
-  it("fica fora do caminho enquanto ninguém pede", () => {
+  it("stays out of the way while nobody asks", () => {
     render(<EntradaModal />);
     expect(screen.queryByTestId("modal-entrada")).not.toBeInTheDocument();
   });
 
-  it("abre quando pedido, mesmo com sessão ativa", () => {
+  it("opens when requested, even with an active session", () => {
     render(<EntradaModal aberto aoFechar={() => {}} />);
     expect(screen.getByTestId("modal-entrada")).toBeInTheDocument();
     expect(screen.getByTestId("fechar-entrada")).toBeInTheDocument();
   });
 
-  it("fecha sem reentrar quando o nome não mudou", async () => {
+  it("closes without re-entering when name has not changed", async () => {
     const aoFechar = vi.fn();
     render(<EntradaModal aberto aoFechar={aoFechar} />);
     await userEvent.clear(screen.getByTestId("entrada-nome"));
@@ -140,7 +140,7 @@ describe("modal reaberto pela engrenagem", () => {
     expect(aoFechar).toHaveBeenCalled();
   });
 
-  it("troca o nome entrando de novo com ele", async () => {
+  it("change the name by entering it again", async () => {
     render(<EntradaModal aberto aoFechar={() => {}} />);
     await userEvent.clear(screen.getByTestId("entrada-nome"));
     await userEvent.type(screen.getByTestId("entrada-nome"), "ana");

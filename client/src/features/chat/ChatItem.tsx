@@ -2,15 +2,15 @@ import "./ChatItem.css";
 import { useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { Icone } from "@/components/Icon";
-import { apagar, fixar, urlDoArquivo } from "@/lib/chat/client";
-import { idDoYoutube } from "@/lib/chat/links";
-import { interpretar, linksForaDoCodigo } from "@/lib/chat/markdown";
+import { deleteMessage, pin, fileUrl } from "@/lib/chat/client";
+import { youtubeId } from "@/lib/chat/links";
+import { parse, linksOutsideCode } from "@/lib/chat/markdown";
 import { formatarHorario, formatarTamanho } from "@/lib/format";
 import { mencionaAlgum } from "@/lib/notifications/rules";
 import { useChat } from "@/stores/chat";
-import { useChamada } from "@/stores/call";
+import { useCall } from "@/stores/call";
 import { usePessoas } from "@/stores/people";
-import type { AnexoDoChat, MensagemDoChat, MensagemExcluidaDoChat } from "@/types/chat";
+import type { ChatAttachment, ChatMessage, DeletedChatMessage } from "@/types/chat";
 import { CartaoDePrevia } from "./PreviewCard";
 import { EmbedDoYoutube } from "./YouTubeEmbed";
 import { TextoDaMensagem, type DestaquesDeMencao } from "./MessageText";
@@ -27,10 +27,10 @@ function Midia({ tipo, url }: { tipo: "audio" | "video"; url: string }) {
   );
 }
 
-function Anexo({ anexo, idDaMensagem }: { anexo: AnexoDoChat; idDaMensagem: string }) {
+function Anexo({ anexo, idDaMensagem }: { anexo: ChatAttachment; idDaMensagem: string }) {
   const { t } = useTranslation();
   const abrirImagem = useChat((state) => state.abrirImagem);
-  const url = urlDoArquivo(anexo.url);
+  const url = fileUrl(anexo.url);
   if (IMAGEM.test(anexo.mime))
     return (
       <button
@@ -57,14 +57,14 @@ function Anexo({ anexo, idDaMensagem }: { anexo: AnexoDoChat; idDaMensagem: stri
 // More than this, a message just becomes a video wall.
 const MAXIMO_DE_EMBEDS = 3;
 
-export function ItemDoChat({ mensagem }: { mensagem: MensagemDoChat | MensagemExcluidaDoChat }) {
+export function ItemDoChat({ mensagem }: { mensagem: ChatMessage | DeletedChatMessage }) {
   const { t } = useTranslation();
   // The server is the authority; This just avoids showing the delete button in
   // messages from someone else. The account says: the nickname may have changed since
   // the message went out.
-  const autorAtual = useChamada((state) => state.nome);
-  const meuHandle = useChamada((state) => state.perfil?.usuario ?? null);
-  const minhaConta = useChamada((state) => state.perfil?.id ?? null);
+  const autorAtual = useCall((state) => state.nome);
+  const meuHandle = useCall((state) => state.perfil?.usuario ?? null);
+  const minhaConta = useCall((state) => state.perfil?.id ?? null);
   const minhaMensagem = mensagem.autorId
     ? mensagem.autorId === minhaConta
     : mensagem.autor === autorAtual;
@@ -74,7 +74,7 @@ export function ItemDoChat({ mensagem }: { mensagem: MensagemDoChat | MensagemEx
   // Hooks are before the tombstone: an active message can become deleted
   // keeping the same React key, and conditional hooks would break this exchange.
   const text = "texto" in mensagem ? mensagem.texto : null;
-  const blocos = useMemo(() => (text ? interpretar(text) : []), [text]);
+  const blocos = useMemo(() => (text ? parse(text) : []), [text]);
   const destaques = useMemo<DestaquesDeMencao>(() => {
     const handles = (people ?? []).map((person) => person.usuario);
     if (meuHandle && !handles.includes(meuHandle)) handles.push(meuHandle);
@@ -87,7 +87,7 @@ export function ItemDoChat({ mensagem }: { mensagem: MensagemDoChat | MensagemEx
     mencionaAlgum(text, [meuHandle, autorAtual]);
   const youtube = useMemo(
     () =>
-      [...new Set(linksForaDoCodigo(blocos).map(idDoYoutube).filter((id): id is string => Boolean(id)))].slice(
+      [...new Set(linksOutsideCode(blocos).map(youtubeId).filter((id): id is string => Boolean(id)))].slice(
         0,
         MAXIMO_DE_EMBEDS,
       ),
@@ -127,9 +127,9 @@ export function ItemDoChat({ mensagem }: { mensagem: MensagemDoChat | MensagemEx
             className="chat-delete"
             aria-label={t("chat.item.delete")}
             title={t("chat.item.delete")}
-            data-testid={`apagar-${mensagem.id}`}
+            data-testid={`deleteMessage-${mensagem.id}`}
             onClick={() => {
-              if (window.confirm(t("chat.item.deleteConfirm"))) apagar(mensagem.id);
+              if (window.confirm(t("chat.item.deleteConfirm"))) deleteMessage(mensagem.id);
             }}
           >
             <Icone nome="fechar" tamanho={14} />
@@ -141,8 +141,8 @@ export function ItemDoChat({ mensagem }: { mensagem: MensagemDoChat | MensagemEx
           aria-pressed={pinned}
           title={pinned ? t("chat.item.unpin") : t("chat.item.pin")}
           aria-label={pinned ? t("chat.item.unpin") : t("chat.item.pin")}
-          data-testid={`fixar-${mensagem.id}`}
-          onClick={() => fixar(mensagem.id, !pinned)}
+          data-testid={`pin-${mensagem.id}`}
+          onClick={() => pin(mensagem.id, !pinned)}
         >
           <Icone nome="alfinete" tamanho={14} />
         </button>

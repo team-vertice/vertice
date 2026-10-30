@@ -37,7 +37,7 @@ describe("fft", () => {
 });
 
 describe("estimarCaminhoDoEco", () => {
-  it("acha atraso e ganho com a música dominando a captura", () => {
+  it("finds delay and gain with music dominating capture", () => {
     const { capturado, referencia } = cena(65536, 2818, 0.343);
     const caminho = estimarCaminhoDoEco(capturado, referencia, 48000);
     expect(caminho?.atraso).toBe(2818);
@@ -52,13 +52,13 @@ describe("estimarCaminhoDoEco", () => {
     expect(estimarCaminhoDoEco(capturado, referencia, 48000)?.atraso).toBe(22000);
   });
 
-  it("não inventa eco quando a captura não tem o nosso som", () => {
+  it("does not create an echo when the capture does not have our sound", () => {
     const { capturado, referencia } = cena(65536, 2818, 0);
     const caminho = estimarCaminhoDoEco(capturado, referencia, 48000);
     expect(caminho?.confianca ?? 0).toBeLessThan(6);
   });
 
-  it("com a referência em silêncio não há o que estimar", () => {
+  it("with the reference silent there is nothing to estimate", () => {
     const capturado = cena(65536, 0, 0).capturado;
     expect(estimarCaminhoDoEco(capturado, new Float32Array(65536), 48000)).toBeNull();
   });

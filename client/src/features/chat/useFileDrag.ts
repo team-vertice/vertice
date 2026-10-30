@@ -1,7 +1,7 @@
 // Drag-and-drop and paste files into chat. Used by drawer and room
 // text, so that they both accept the same gesture.
 import { useState, type ClipboardEvent, type DragEvent } from "react";
-import { enviarArquivo } from "@/lib/chat/client";
+import { uploadFile } from "@/lib/chat/client";
 
 const doisDigitos = (n: number) => String(n).padStart(2, "0");
 
@@ -46,7 +46,7 @@ export function useArrasteDeArquivos() {
         event.preventDefault();
         setArrastando(false);
         for (const file of event.dataTransfer.files)
-          void enviarArquivo(file, file.name);
+          void uploadFile(file, file.name);
       },
       // Ctrl+V with image (or print) copied: goes as an attachment. Just text on
       // clipboard follows the normal path, to the message box.
@@ -55,7 +55,7 @@ export function useArrasteDeArquivos() {
         if (!files.length) return;
         event.preventDefault();
         for (const file of files)
-          void enviarArquivo(file, nomeDoColado(file));
+          void uploadFile(file, nomeDoColado(file));
       },
     },
   };

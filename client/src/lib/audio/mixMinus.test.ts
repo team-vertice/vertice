@@ -151,12 +151,12 @@ function simular(
 }
 
 describe("mix-minus", () => {
-  it("tira a voz da chamada da captura, mesmo com pausas na fala", () => {
+  it("removes the call's voice from capture, even with pauses in speech", () => {
     const { supressao_dB } = simular(16);
     expect(supressao_dB).toBeGreaterThan(30);
   });
 
-  it("continua confiável nas pausas, e reporta a redução do eco", () => {
+  it("remains reliable during pauses, and reports echo reduction", () => {
     const { relatorios } = simular(16);
     const finais = relatorios.slice(-6);
     expect(finais.every((r) => r.confiavel)).toBe(true);
@@ -166,7 +166,7 @@ describe("mix-minus", () => {
     for (const r of finais) expect(r.atraso_ms).toBeCloseTo(58.7, 0);
   });
 
-  it("cancela loopback com o atraso observado no Windows", () => {
+  it("cancels loopback with the delay observed on Windows", () => {
     const { relatorios, supressao_dB } = simular(16, { atraso_ms: 147 });
     const finais = relatorios.slice(-6);
     expect(supressao_dB).toBeGreaterThan(30);
@@ -175,7 +175,7 @@ describe("mix-minus", () => {
     for (const r of finais) expect(r.atraso_ms).toBeCloseTo(147, 0);
   });
 
-  it("cancela um tom contínuo da chamada sem amplificá-lo", () => {
+  it("cancels a continuous call tone without amplifying it", () => {
     const resultado = simular(8, {
       atraso_ms: 0.7,
       ganho: 0.08,
@@ -184,7 +184,7 @@ describe("mix-minus", () => {
     expect(resultado.supressao_dB).toBeGreaterThan(30);
   });
 
-  it("não mexe no som dos outros programas", () => {
+  it("does not affect the sound of other programs", () => {
     const { musica } = simular(16);
     expect(musica).toBeCloseTo(1, 2);
   });

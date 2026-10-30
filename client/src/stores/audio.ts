@@ -3,8 +3,8 @@
 import { create } from "zustand";
 import { ARMAZENAMENTO, PADROES } from "@/config";
 import type {
-  PreferenciasDoMicrofone,
-  VolumesDoParticipante,
+  MicrophonePreferences,
+  ParticipantVolumes,
 } from "@/types/domain";
 
 function lerJson<T>(key: string, padrao: T): T {
@@ -76,11 +76,11 @@ interface EstadoDoAudio {
   volumeGeral: number;
   ganhoDoMicrofone: number;
   sensibilidade: number;
-  preferenciasDoMicrofone: PreferenciasDoMicrofone;
+  preferenciasDoMicrofone: MicrophonePreferences;
   /**
  * Volumes saved by NAME: the id changes with each connection.
  */
-  volumes: Record<string, VolumesDoParticipante>;
+  volumes: Record<string, ParticipantVolumes>;
   avisosSonoros: boolean;
   /**
  * Accept the "attention-seeking" (screen shakes and sound plays) coming from others.
@@ -110,9 +110,9 @@ interface EstadoDoAudio {
   definirVolumeGeral: (valor: number) => void;
   definirGanhoDoMicrofone: (valor: number) => void;
   definirSensibilidade: (valor: number) => void;
-  definirPreferencias: (mudanca: Partial<PreferenciasDoMicrofone>) => void;
-  volumesDe: (nome: string) => VolumesDoParticipante;
-  ajustarVolume: (nome: string, mudanca: Partial<VolumesDoParticipante>) => void;
+  definirPreferencias: (mudanca: Partial<MicrophonePreferences>) => void;
+  volumesDe: (nome: string) => ParticipantVolumes;
+  ajustarVolume: (nome: string, mudanca: Partial<ParticipantVolumes>) => void;
   definirAvisosSonoros: (ativo: boolean) => void;
   definirReceberShake: (ativo: boolean) => void;
   definirNotificacoes: (ativo: boolean) => void;
@@ -135,7 +135,7 @@ export const useAudio = create<EstadoDoAudio>((set, get) => ({
   preferenciasDoMicrofone: lerJson(ARMAZENAMENTO.microfone, {
     ...PADROES.microfone,
   }),
-  volumes: lerJson<Record<string, VolumesDoParticipante>>(
+  volumes: lerJson<Record<string, ParticipantVolumes>>(
     ARMAZENAMENTO.volumes,
     {},
   ),

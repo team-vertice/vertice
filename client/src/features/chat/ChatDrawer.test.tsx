@@ -1,20 +1,20 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useChat } from "@/stores/chat";
-import { useChamada } from "@/stores/call";
+import { useCall } from "@/stores/call";
 import { usePessoas } from "@/stores/people";
-import type { MensagemDoChat } from "@/types/chat";
+import type { ChatMessage } from "@/types/chat";
 import { BotaoDoChat } from "./ChatButton";
 import { GavetaDoChat } from "./ChatDrawer";
 
 const cliente = vi.hoisted(() => ({
-  fixar: vi.fn(),
-  apagar: vi.fn(),
-  enviarTexto: vi.fn(),
-  enviarArquivo: vi.fn(),
-  carregarMaisAntigas: vi.fn(),
-  fecharChat: vi.fn(),
-  urlDoArquivo: (url: string) => `http://srv${url}`,
+  pin: vi.fn(),
+  deleteMessage: vi.fn(),
+  sendText: vi.fn(),
+  uploadFile: vi.fn(),
+  loadOlder: vi.fn(),
+  closeChat: vi.fn(),
+  fileUrl: (url: string) => `http://srv${url}`,
 }));
 vi.mock("@/lib/chat/client", () => cliente);
 
@@ -22,13 +22,13 @@ vi.mock("@/lib/runtime", () => ({ entrarNaSala: vi.fn() }));
 const runtime = await import("@/lib/runtime");
 
 const gravacao = vi.hoisted(() => ({
-  parar: vi.fn(async () => new Blob(["voz"], { type: "audio/webm;codecs=opus" })),
+  stop: vi.fn(async () => new Blob(["voz"], { type: "audio/webm;codecs=opus" })),
   cancelar: vi.fn(),
   mime: "audio/webm",
 }));
-vi.mock("@/lib/chat/recorder", () => ({ comecarGravacao: vi.fn(async () => gravacao) }));
+vi.mock("@/lib/chat/recorder", () => ({ startRecording: vi.fn(async () => gravacao) }));
 
-const item = (id: string, extra: Partial<MensagemDoChat> = {}): MensagemDoChat => ({
+const item = (id: string, extra: Partial<ChatMessage> = {}): ChatMessage => ({
   id,
   autor: "bia",
   tipo: "texto",
@@ -46,7 +46,7 @@ const anexo = (name: string, mime: string, tamanho = 2048) => ({
   url: `/chat/arquivos/${name}`,
 });
 
-function abrirCom(messages: MensagemDoChat[]) {
+function abrirCom(messages: ChatMessage[]) {
   const chat = useChat.getState();
   chat.entrarNaSala("PATIO");
   chat.aplicarHistorico({
@@ -66,13 +66,13 @@ describe("gaveta do chat", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     usePessoas.setState({ listas: {}, carregando: {}, erro: {} });
-    useChamada.setState({
+    useCall.setState({
       nome: "ana",
       salas: [{ code: "ESTUDIO", name: "Estúdio", description: "", icon: "x", count: 0, participantes: [] }],
     });
   });
 
-  it("mostra cada tipo de item do jeito certo", () => {
+  it("shows each type of item in the right way", () => {
     abrirCom([
       item("t", { texto: "olá" }),
       item("i", { tipo: "arquivo", arquivo: anexo("foto.png", "image/png") }),
@@ -117,7 +117,7 @@ describe("gaveta do chat", () => {
     expect(useChat.getState().aberto).toBe(true);
   });
 
-  it("link do YouTube vira capa; o player só carrega no clique, sem microfone nem câmera", () => {
+  it("YouTube link becomes cover; the player only loads on click, without microphone or camera", () => {
     abrirCom([item("y", { texto: "olha https://youtu.be/dQw4w9WgXcQ" })]);
     expect(screen.queryByTestId("youtube-dQw4w9WgXcQ")).toBeNull();
     fireEvent.click(screen.getByTestId("capa-youtube-dQw4w9WgXcQ"));
@@ -126,7 +126,7 @@ describe("gaveta do chat", () => {
     expect(player.getAttribute("allow")).not.toMatch(/microphone|camera|display-capture/);
   });
 
-  it("markdown: bloco de código colorido com copiar, e links clicáveis", () => {
+  it("markdown: colored code block with copy, and clickable links", () => {
     abrirCom([item("c", { texto: "veja https://x.org\n```js\nconst a = 1;\n```" })]);
     const link = screen.getByRole("link", { name: "https://x.org" });
     expect(link).toHaveAttribute("target", "_blank");
@@ -136,18 +136,18 @@ describe("gaveta do chat", () => {
     expect(screen.getByRole("button", { name: "copiar" })).toBeInTheDocument();
   });
 
-  it("com ``` aberto, Enter quebra a linha em vez de enviar", () => {
+  it("with ``` open, Enter breaks the line instead of sending", () => {
     abrirCom([]);
     const campo = screen.getByTestId("campo-do-chat");
     fireEvent.change(campo, { target: { value: "```js\nfunction a() {" } });
     fireEvent.keyDown(campo, { key: "Enter" });
-    expect(cliente.enviarTexto).not.toHaveBeenCalled();
+    expect(cliente.sendText).not.toHaveBeenCalled();
     fireEvent.change(campo, { target: { value: "```js\nfunction a() {}\n```" } });
     fireEvent.keyDown(campo, { key: "Enter" });
-    expect(cliente.enviarTexto).toHaveBeenCalledTimes(1);
+    expect(cliente.sendText).toHaveBeenCalledTimes(1);
   });
 
-  it("prévia de link aparece como cartão quando chega", () => {
+  it("link preview appears as a card when it arrives", () => {
     abrirCom([item("p", { texto: "https://exemplo.com/a" })]);
     expect(screen.queryByTestId("previa-de-link")).toBeNull();
     act(() =>
@@ -171,30 +171,30 @@ describe("gaveta do chat", () => {
     const campo = screen.getByTestId("campo-do-chat");
     fireEvent.change(campo, { target: { value: "linha 1" } });
     fireEvent.keyDown(campo, { key: "Enter", shiftKey: true });
-    expect(cliente.enviarTexto).not.toHaveBeenCalled();
+    expect(cliente.sendText).not.toHaveBeenCalled();
     fireEvent.keyDown(campo, { key: "Enter" });
-    expect(cliente.enviarTexto).toHaveBeenCalledWith("linha 1");
+    expect(cliente.sendText).toHaveBeenCalledWith("linha 1");
     expect(campo).toHaveValue("");
   });
 
-  it("só a própria mensagem mostra excluir, e confirma antes de pedir", () => {
+  it("only the message itself shows delete, and confirms before asking", () => {
     vi.spyOn(window, "confirm").mockReturnValue(true);
     abrirCom([item("minha", { autor: "ana", texto: "minha" }), item("outra", { autor: "bia", texto: "outra" })]);
-    expect(screen.getByTestId("apagar-minha")).toBeInTheDocument();
-    expect(screen.queryByTestId("apagar-outra")).toBeNull();
-    fireEvent.click(screen.getByTestId("apagar-minha"));
+    expect(screen.getByTestId("deleteMessage-minha")).toBeInTheDocument();
+    expect(screen.queryByTestId("deleteMessage-outra")).toBeNull();
+    fireEvent.click(screen.getByTestId("deleteMessage-minha"));
     expect(window.confirm).toHaveBeenCalled();
-    expect(cliente.apagar).toHaveBeenCalledWith("minha");
+    expect(cliente.deleteMessage).toHaveBeenCalledWith("minha");
   });
 
-  it("se cancelar a confirmação, não exclui", () => {
+  it("if you cancel confirmation, it does not delete", () => {
     vi.spyOn(window, "confirm").mockReturnValue(false);
     abrirCom([item("minha", { autor: "ana", texto: "minha" })]);
-    fireEvent.click(screen.getByTestId("apagar-minha"));
-    expect(cliente.apagar).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByTestId("deleteMessage-minha"));
+    expect(cliente.deleteMessage).not.toHaveBeenCalled();
   });
 
-  it("a exclusão mantém o rastro sem conteúdo nem anexos", () => {
+  it("deletion leaves the track without content or attachments", () => {
     abrirCom([item("m1", { autor: "ana", texto: "segredo", arquivo: anexo("x.png", "image/png") })]);
     act(() => useChat.getState().aplicarExclusao({ id: "m1", autor: "ana", criadaEm: 1, excluidaEm: 2 }));
     const apagada = screen.getByTestId("item-m1");
@@ -203,11 +203,11 @@ describe("gaveta do chat", () => {
     expect(apagada.querySelector("time, header")).toBeNull();
     expect(apagada.querySelector("img")).toBeNull();
     expect(apagada.querySelector(".chat-text")).toBeNull();
-    expect(screen.queryByTestId("apagar-m1")).toBeNull();
+    expect(screen.queryByTestId("deleteMessage-m1")).toBeNull();
   });
 
   describe("conversando de fora, sem entrar na chamada", () => {
-    function espiar(messages: MensagemDoChat[]) {
+    function espiar(messages: ChatMessage[]) {
       const chat = useChat.getState();
       chat.espiarSala("ESTUDIO");
       chat.aplicarHistorico({
@@ -221,7 +221,7 @@ describe("gaveta do chat", () => {
       render(<GavetaDoChat />);
     }
 
-    it("mostra as mensagens e o campo de escrever, com um aviso de que está fora da chamada", () => {
+    it("shows messages and the writing field, with a notice that you are outside the call", () => {
       espiar([item("a", { texto: "oi da sala" })]);
       expect(screen.getByText("oi da sala")).toBeInTheDocument();
       expect(screen.getByTestId("chat-fora-da-chamada")).toHaveTextContent("Estúdio");
@@ -229,47 +229,47 @@ describe("gaveta do chat", () => {
       expect(screen.getByLabelText("Anexar arquivo")).toBeInTheDocument();
     });
 
-    it("escreve de fora: a mensagem vai para o chat da sala", () => {
+    it("write from outside: the message goes to the room chat", () => {
       espiar([]);
       fireEvent.change(screen.getByTestId("campo-do-chat"), { target: { value: "oi de fora" } });
       fireEvent.keyDown(screen.getByTestId("campo-do-chat"), { key: "Enter" });
-      expect(cliente.enviarTexto).toHaveBeenCalledWith("oi de fora");
+      expect(cliente.sendText).toHaveBeenCalledWith("oi de fora");
     });
 
-    it("'Entrar na sala' entra na chamada", () => {
+    it("'Enter the room' enters the call", () => {
       espiar([]);
       fireEvent.click(screen.getByRole("button", { name: "Entrar na sala" }));
       expect(runtime.entrarNaSala).toHaveBeenCalledWith("ESTUDIO");
     });
 
-    it("fixa, exclui a própria mensagem e sobe arquivos, como lá dentro", () => {
-      useChamada.setState({ nome: "bia" });
+    it("fix, delete the message itself and upload files, like inside", () => {
+      useCall.setState({ nome: "bia" });
       espiar([item("a", { texto: "da bia", autor: "bia" })]);
-      expect(screen.getByTestId("fixar-a")).toBeInTheDocument();
-      expect(screen.getByTestId("apagar-a")).toBeInTheDocument();
+      expect(screen.getByTestId("pin-a")).toBeInTheDocument();
+      expect(screen.getByTestId("deleteMessage-a")).toBeInTheDocument();
       const file = new File(["x"], "x.png", { type: "image/png" });
       const gaveta = screen.getByTestId("item-a").closest("aside")!;
       fireEvent.paste(gaveta, { clipboardData: { files: [file] } });
-      expect(cliente.enviarArquivo).toHaveBeenCalledTimes(1);
+      expect(cliente.uploadFile).toHaveBeenCalledTimes(1);
     });
 
-    it("fechar a gaveta deixa de ler a sala (e volta ao chat da própria, se estiver em uma)", () => {
+    it("closing the drawer stops reading the room (and returns to your own chat, if you are in one)", () => {
       espiar([]);
       fireEvent.click(screen.getByRole("button", { name: "Fechar chat" }));
-      expect(cliente.fecharChat).toHaveBeenCalled();
+      expect(cliente.closeChat).toHaveBeenCalled();
     });
   });
 
   it("o alfinete fixa e desafixa", () => {
     abrirCom([item("m1", { texto: "a" }), item("m2", { texto: "b", fixadaEm: 1, fixadaPor: "ana" })]);
-    fireEvent.click(screen.getByTestId("fixar-m1"));
-    fireEvent.click(screen.getByTestId("fixar-m2"));
-    expect(cliente.fixar).toHaveBeenCalledWith("m1", true);
-    expect(cliente.fixar).toHaveBeenCalledWith("m2", false);
+    fireEvent.click(screen.getByTestId("pin-m1"));
+    fireEvent.click(screen.getByTestId("pin-m2"));
+    expect(cliente.pin).toHaveBeenCalledWith("m1", true);
+    expect(cliente.pin).toHaveBeenCalledWith("m2", false);
     expect(screen.getByText("fixado por ana")).toBeInTheDocument();
   });
 
-  it("a aba de fixados mostra só os fixados", () => {
+  it("the pinned tab only shows pinned ones", () => {
     abrirCom([item("m1", { texto: "comum" }), item("m2", { texto: "importante", fixadaEm: 1 })]);
     fireEvent.click(screen.getByTestId("aba-fixados"));
     expect(screen.getByTestId("aba-fixados")).toHaveTextContent("Fixados · 1");
@@ -277,7 +277,7 @@ describe("gaveta do chat", () => {
     expect(screen.queryByText("comum")).toBeNull();
   });
 
-  it("a aba Pessoas lista quem enxerga a sala, online primeiro", () => {
+  it("the People tab lists who sees the room, online first", () => {
     // Before drawing: the message item and the composer also sign the
     // list (this is where the mentions come from), and change the store after rendering
     // it would be an update outside the act.
@@ -300,42 +300,42 @@ describe("gaveta do chat", () => {
     expect(screen.queryByTestId("campo-do-chat")).toBeNull();
   });
 
-  it("colar uma imagem (ou um print) envia como anexo, com nome pelo horário", () => {
+  it("pasting an image (or a print) sends it as an attachment, with a name and time", () => {
     abrirCom([]);
     const print = new File(["png"], "image.png", { type: "image/png" });
     fireEvent.paste(screen.getByTestId("campo-do-chat"), {
       clipboardData: { files: [print], types: ["Files"], getData: () => "" },
     });
-    expect(cliente.enviarArquivo).toHaveBeenCalledTimes(1);
-    expect(cliente.enviarArquivo).toHaveBeenCalledWith(
+    expect(cliente.uploadFile).toHaveBeenCalledTimes(1);
+    expect(cliente.uploadFile).toHaveBeenCalledWith(
       print,
       expect.stringMatching(/^print-\d{4}-\d{2}-\d{2}-\d{2}-\d{2}-\d{2}\.png$/),
     );
   });
 
-  it("arquivo colado com nome próprio mantém o nome", () => {
+  it("file pasted with proper name keeps the name", () => {
     abrirCom([]);
     const foto = new File(["jpg"], "ferias.jpg", { type: "image/jpeg" });
     fireEvent.paste(screen.getByTestId("lista-do-chat"), {
       clipboardData: { files: [foto], types: ["Files"], getData: () => "" },
     });
-    expect(cliente.enviarArquivo).toHaveBeenCalledWith(foto, "ferias.jpg");
+    expect(cliente.uploadFile).toHaveBeenCalledWith(foto, "ferias.jpg");
   });
 
-  it("texto colado continua indo para a caixa de mensagem", () => {
+  it("pasted text keeps going to the message box", () => {
     abrirCom([]);
     fireEvent.paste(screen.getByTestId("campo-do-chat"), {
       clipboardData: { files: [], types: ["text/plain"], getData: () => "oi" },
     });
-    expect(cliente.enviarArquivo).not.toHaveBeenCalled();
+    expect(cliente.uploadFile).not.toHaveBeenCalled();
   });
 
-  it("gravar e enviar manda a voz de fato", async () => {
+  it("record and send the actual voice", async () => {
     abrirCom([]);
     await act(async () => fireEvent.click(screen.getByTestId("gravar-voz")));
     await act(async () => fireEvent.click(screen.getByTestId("enviar-gravacao")));
     expect(gravacao.cancelar).not.toHaveBeenCalled();
-    expect(cliente.enviarArquivo).toHaveBeenCalledWith(
+    expect(cliente.uploadFile).toHaveBeenCalledWith(
       expect.any(Blob),
       expect.stringMatching(/^voz-.*\.webm$/),
       "voz",
@@ -343,8 +343,8 @@ describe("gaveta do chat", () => {
   });
 });
 
-describe("botão do chat", () => {
-  it("mostra as não lidas e abre a gaveta", () => {
+describe("chat button", () => {
+  it("shows unread items and opens the drawer", () => {
     const chat = useChat.getState();
     chat.entrarNaSala("PATIO");
     chat.fechar();
@@ -357,7 +357,7 @@ describe("botão do chat", () => {
   });
 });
 
-describe("arrastar o botão do chat", () => {
+describe("drag the chat button", () => {
   beforeEach(() => {
     useChat.getState().entrarNaSala("PATIO");
     useChat.getState().recolher();
@@ -381,7 +381,7 @@ describe("arrastar o botão do chat", () => {
     { ate: { x: 900, y: 200 }, lado: "direita", posicao: 0.25 },
     { ate: { x: 250, y: 40 }, lado: "topo", posicao: 0.25 },
     { ate: { x: 750, y: 770 }, lado: "baixo", posicao: 0.75 },
-  ])("gruda na borda mais próxima ($lado) e não abre a gaveta", ({ ate, lado, posicao }) => {
+  ])("sticks to the closest edge ($side) and does not open the drawer", ({ ate, lado, posicao }) => {
     render(<BotaoDoChat />);
     const botao = screen.getByTestId("botao-chat");
     drag(botao, ate);
@@ -389,7 +389,7 @@ describe("arrastar o botão do chat", () => {
     expect(botao).toHaveClass(`lado-${lado}`);
   });
 
-  it("solto fora da janela, destaca o chat em vez de mudar de lado", () => {
+  it("dropped outside the window, highlights the chat instead of switching sides", () => {
     render(<BotaoDoChat />);
     drag(screen.getByTestId("botao-chat"), { x: 1100, y: 300 });
     expect(useChat.getState()).toMatchObject({ destacado: true, lado: "direita" });
@@ -406,7 +406,7 @@ describe("arrastar o botão do chat", () => {
     expect(useChat.getState().lado).toBe("direita");
   });
 
-  it.each(["esquerda", "topo", "baixo"] as const)("a gaveta abre do lado do botão (%s)", (lado) => {
+  it.each(["esquerda", "topo", "baixo"] as const)("the drawer opens next to the button (%s)", (lado) => {
     useChat.getState().posicionar(lado, 0.5);
     useChat.getState().abrir();
     render(<GavetaDoChat />);

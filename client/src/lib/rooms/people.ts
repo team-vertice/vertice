@@ -2,11 +2,11 @@
 // in the store. Stays out of lib/rooms/client.ts (permissions) on purpose — a
 // The list is public to anyone who sees the room and is not managed.
 import { usePessoas } from "@/stores/people";
-import type { MensagemDoCliente, MensagemDoServidor } from "@/types/signaling";
+import type { ClientMessage, ServerMessage } from "@/types/signaling";
 
 export interface CanalDasPessoas {
-  aoReceber: (ouvinte: (mensagem: MensagemDoServidor) => void) => () => void;
-  enviar: (mensagem: MensagemDoCliente) => void;
+  aoReceber: (ouvinte: (mensagem: ServerMessage) => void) => () => void;
+  enviar: (mensagem: ClientMessage) => void;
 }
 
 let ligacao: CanalDasPessoas | null = null;

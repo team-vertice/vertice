@@ -1,13 +1,13 @@
 // Sidebar groups for the channel that already exists: requests the layout from the server,
 // saves what arrives and sends back what the Owner/Administrator changed. The cache
 // location is updated together, for the next opening already design the groups.
-import { salvarLayout, type LayoutDasSalas } from "@/lib/rooms/layout";
+import { salvarLayout, type RoomLayout } from "@/lib/rooms/layout";
 import { useGrupos } from "@/stores/groups";
-import type { MensagemDoCliente, MensagemDoServidor } from "@/types/signaling";
+import type { ClientMessage, ServerMessage } from "@/types/signaling";
 
 export interface CanalDosGrupos {
-  aoReceber: (ouvinte: (mensagem: MensagemDoServidor) => void) => () => void;
-  enviar: (mensagem: MensagemDoCliente) => void;
+  aoReceber: (ouvinte: (mensagem: ServerMessage) => void) => () => void;
+  enviar: (mensagem: ClientMessage) => void;
 }
 
 let ligacao: CanalDosGrupos | null = null;
@@ -38,7 +38,7 @@ export function pedirGrupos(): void {
  * Only Owner/Administrator calls this. The screen changes on the fly (optimistic) and the
  * server confirms by distributing the clean layout to everyone.
  */
-export function salvarGrupos(layout: LayoutDasSalas): void {
+export function salvarGrupos(layout: RoomLayout): void {
   if (!useGrupos.getState().podeEditar) return;
   useGrupos.getState().definir(layout);
   salvarLayout(layout);

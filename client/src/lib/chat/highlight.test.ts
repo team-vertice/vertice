@@ -1,19 +1,19 @@
 import { describe, expect, it } from "vitest";
-import { colorir, linguagemConhecida } from "./highlight";
+import { highlight, knownLanguage } from "./highlight";
 
-describe("cores dos blocos de código", () => {
-  it("colore js pelo apelido", () => {
-    expect(colorir("function a() { return 1; }", "js")).toContain('class="hljs-keyword"');
+describe("code block colors", () => {
+  it("color js by nickname", () => {
+    expect(highlight("function a() { return 1; }", "js")).toContain('class="hljs-keyword"');
   });
 
-  it("escapa o código: HTML dentro do bloco não vira HTML", () => {
-    const html = colorir('const x = "<img src=x onerror=alert(1)>";', "js");
+  it("code escapes: HTML inside the block does not become HTML", () => {
+    const html = highlight('const x = "<img src=x onerror=alert(1)>";', "js");
     expect(html).not.toContain("<img");
     expect(html).toContain("&lt;img");
   });
 
-  it("linguagem desconhecida não colore", () => {
-    expect(colorir("x", "brainfuck")).toBeNull();
-    expect(linguagemConhecida(null)).toBe(false);
+  it("unknown language does not color", () => {
+    expect(highlight("x", "brainfuck")).toBeNull();
+    expect(knownLanguage(null)).toBe(false);
   });
 });

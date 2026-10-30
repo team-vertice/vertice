@@ -1,7 +1,7 @@
 // Global panel effects and who is "playing" one now (the icon appears in the
 // card from that person for a few seconds).
 import { create } from "zustand";
-import type { Efeito } from "@/types/domain";
+import type { Effect } from "@/types/domain";
 
 export interface EfeitoNoCard {
   icone: string;
@@ -13,15 +13,15 @@ export interface EfeitoNoCard {
 }
 
 interface EstadoDosEfeitos {
-  lista: Efeito[];
+  lista: Effect[];
   carregada: boolean;
   /**
  * By participant id.
  */
   tocando: Record<string, EfeitoNoCard>;
 
-  definirLista: (lista: Efeito[]) => void;
-  adicionar: (efeito: Efeito) => void;
+  definirLista: (lista: Effect[]) => void;
+  adicionar: (efeito: Effect) => void;
   remover: (id: string) => void;
   mostrar: (peerId: string, efeito: Omit<EfeitoNoCard, "toque">) => void;
   esconder: (peerId: string, toque: number) => void;

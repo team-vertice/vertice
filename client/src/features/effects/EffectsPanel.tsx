@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { usePainelFlutuante } from "@/hooks/useFloatingPanel";
 import { abrirMicrofone } from "@/lib/audio/microphoneRecording";
-import { comecarGravacao, type Gravacao } from "@/lib/chat/recorder";
+import { startRecording, type Recording } from "@/lib/chat/recorder";
 import {
   ajustarImagem,
   decodificar,
@@ -13,10 +13,10 @@ import {
   TAMANHO_MAXIMO,
   tocarTrecho,
   trechoInicial,
-  type Trecho,
+  type Snippet,
 } from "@/lib/effects/audio";
 import { criarEfeito, removerEfeito, tocarEfeito } from "@/lib/effects/client";
-import { useChamada } from "@/stores/call";
+import { useCall } from "@/stores/call";
 import { useAudio } from "@/stores/audio";
 import { useEfeitos } from "@/stores/effects";
 import { EditorDeTrecho } from "./ClipEditor";
@@ -52,19 +52,19 @@ function Novo({ aoVoltar }: { aoVoltar: () => void }) {
   // The entire chosen audio; what goes to the server is just the excerpt.
   const [original, setOriginal] = useState<Blob | null>(null);
   const [buffer, setBuffer] = useState<AudioBuffer | null>(null);
-  const [trecho, setTrecho] = useState<Trecho | null>(null);
+  const [trecho, setTrecho] = useState<Snippet | null>(null);
   const [ouvindo, setOuvindo] = useState(false);
   const stop = useRef<(() => void) | null>(null);
-  const [gravando, setGravando] = useState<Gravacao | null>(null);
+  const [gravando, setGravando] = useState<Recording | null>(null);
   const [restante, setRestante] = useState(DURACAO_MAXIMA_S);
   const [ocupado, setOcupado] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
-  const emCurso = useRef<Gravacao | null>(null);
+  const emCurso = useRef<Recording | null>(null);
 
   // Closing the panel in the middle of a recording cannot leave the microphone on.
   useEffect(
     () => () => {
-      emCurso.current?.cancelar();
+      emCurso.current?.cancel();
       stop.current?.();
     },
     [],
@@ -96,17 +96,17 @@ function Novo({ aoVoltar }: { aoVoltar: () => void }) {
     stop.current = tocarTrecho(buffer, trecho, () => setOuvindo(false));
   }
 
-  async function terminar(gravacao: Gravacao) {
+  async function terminar(gravacao: Recording) {
     if (emCurso.current !== gravacao) return;
     emCurso.current = null;
     setGravando(null);
-    await usarAudio(await gravacao.parar());
+    await usarAudio(await gravacao.stop());
   }
 
   async function gravar() {
     setErro(null);
     try {
-      const gravacao = await comecarGravacao(abrirMicrofone);
+      const gravacao = await startRecording(abrirMicrofone);
       emCurso.current = gravacao;
       setGravando(gravacao);
       esquecerAudio();
@@ -348,10 +348,10 @@ export function PainelDeEfeitos({ ancora, aoFechar }: Props) {
   const aberto = Boolean(ancora);
   const [criando, setCriando] = useState(false);
   const list = useEfeitos((e) => e.lista);
-  const room = useChamada((e) => e.sala);
+  const room = useCall((e) => e.sala);
   // Creating effect requires role permission in server mode; on site, everyone creates.
-  const modo = useChamada((e) => e.modo);
-  const perfil = useChamada((e) => e.perfil);
+  const modo = useCall((e) => e.modo);
+  const perfil = useCall((e) => e.perfil);
   const podeAdicionar =
     modo === "local" ||
     Boolean(perfil?.dono) ||

@@ -3,15 +3,15 @@ import { useTranslation } from "react-i18next";
 import { Icone } from "@/components/Icon";
 import { EtiquetaDeCargo } from "@/features/roles/RoleBadge";
 import { iniciais } from "@/lib/format";
-import { useChamada } from "@/stores/call";
-import type { ParticipanteDaLista, SalaResumo } from "@/types/signaling";
+import { useCall } from "@/stores/call";
+import type { ListParticipant, RoomSummary } from "@/types/signaling";
 
 const cores = ["avatar-lime", "avatar-coral", "avatar-yellow"];
 
 /**
  * Microphone, Headset, or Stream: Same state as the sidebar shows.
  */
-function Estado({ pessoa }: { pessoa: ParticipanteDaLista }) {
+function Estado({ pessoa }: { pessoa: ListParticipant }) {
   if (pessoa.deafened) return <Icone nome="fone" tamanho={16} />;
   if (pessoa.screenSharing) return <Icone nome="tela" tamanho={16} />;
   return <Icone nome="microfone" tamanho={16} />;
@@ -25,9 +25,9 @@ function Estado({ pessoa }: { pessoa: ParticipanteDaLista }) {
  * volume, "drawing attention" or any other gesture that only makes sense for
  * who is inside. Enter is the button on the drawer itself.
  */
-export function PreviaDaSala({ sala }: { sala: SalaResumo }) {
+export function PreviaDaSala({ sala }: { sala: RoomSummary }) {
   const { t } = useTranslation();
-  const minha = useChamada((state) => state.sala);
+  const minha = useCall((state) => state.sala);
   const people = sala.participantes ?? [];
 
   return (

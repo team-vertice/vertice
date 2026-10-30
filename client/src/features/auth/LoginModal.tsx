@@ -17,7 +17,7 @@ import {
   entrarComoVisitante,
   sairDaConta,
 } from "@/lib/runtime";
-import { useChamada } from "@/stores/call";
+import { useCall } from "@/stores/call";
 import { useIdentidade } from "@/stores/identity";
 import { podeNoPerfil } from "@/types/roles";
 import { BotaoDoGoogle } from "./GoogleButton";
@@ -43,17 +43,17 @@ export function EntradaModal({
   aoAbrirCargos,
 }: Props) {
   const { t, i18n } = useTranslation();
-  const autenticado = useChamada((state) => state.autenticado);
-  const nomeAtual = useChamada((state) => state.nome);
-  const error = useChamada((state) => state.erroDeAutenticacao);
-  const entrandoSozinho = useChamada((state) => state.entrandoSozinho);
-  const modo = useChamada((state) => state.modo);
-  const perfil = useChamada((state) => state.perfil);
-  const google = useChamada((state) => state.google);
-  const googleClientId = useChamada((state) => state.googleClientId);
-  const convidados = useChamada((state) => state.convidados);
-  const senhaMinima = useChamada((state) => state.senhaMinima);
-  const sessaoExpirada = useChamada((state) => state.sessaoExpirada);
+  const autenticado = useCall((state) => state.autenticado);
+  const nomeAtual = useCall((state) => state.nome);
+  const error = useCall((state) => state.erroDeAutenticacao);
+  const entrandoSozinho = useCall((state) => state.entrandoSozinho);
+  const modo = useCall((state) => state.modo);
+  const perfil = useCall((state) => state.perfil);
+  const google = useCall((state) => state.google);
+  const googleClientId = useCall((state) => state.googleClientId);
+  const convidados = useCall((state) => state.convidados);
+  const senhaMinima = useCall((state) => state.senhaMinima);
+  const sessaoExpirada = useCall((state) => state.sessaoExpirada);
 
   const server = modo === "servidor";
   // Real account (guest also has a profile, but without `id`): this is the one

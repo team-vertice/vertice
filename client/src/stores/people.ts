@@ -3,13 +3,13 @@
 // lib/rooms/people. One list per room: the panel and drawer can be
 // open in different rooms at the same time.
 import { create } from "zustand";
-import type { PessoaDoCanal } from "@/types/signaling";
+import type { ChannelPerson } from "@/types/signaling";
 
 interface EstadoDasPessoas {
   /**
  * By room code: the last list received.
  */
-  listas: Record<string, PessoaDoCanal[]>;
+  listas: Record<string, ChannelPerson[]>;
   /**
  * Rooms whose response has not yet arrived.
  */
@@ -23,7 +23,7 @@ interface EstadoDasPessoas {
   /**
  * Server response, including presence updates.
  */
-  aplicar: (code: string, pessoas: PessoaDoCanal[], erro?: string | null) => void;
+  aplicar: (code: string, pessoas: ChannelPerson[], erro?: string | null) => void;
   /**
  * The room is gone: nothing to show.
  */
@@ -69,5 +69,5 @@ export const usePessoas = create<EstadoDasPessoas>((set) => ({
 /**
  * How many people on the list are online now.
  */
-export const quantasOnline = (people: PessoaDoCanal[] | undefined): number =>
+export const quantasOnline = (people: ChannelPerson[] | undefined): number =>
   (people ?? []).filter((person) => person.online).length;

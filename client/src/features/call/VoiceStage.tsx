@@ -2,14 +2,14 @@ import { useTranslation } from "react-i18next";
 import { iniciais } from "@/lib/format";
 import { EU, useQuemFala } from "@/hooks/useSpeaking";
 import { useAudio } from "@/stores/audio";
-import { useChamada } from "@/stores/call";
+import { useCall } from "@/stores/call";
 import { IconeDoEfeito } from "@/features/effects/EffectIcon";
 import {
   useEfeitos,
   type EfeitoNoCard as EfeitoNoCardTipo,
 } from "@/stores/effects";
 import { useTransmissao } from "@/stores/streaming";
-import type { ModoDeVisualizacao, Participante } from "@/types/domain";
+import type { ViewMode, Participant } from "@/types/domain";
 import { PreviaLocal } from "@/features/screenshare/LocalPreview";
 import { VideoRemoto } from "./RemoteVideo";
 import { BotoesDoBot } from "./BotButtons";
@@ -25,7 +25,7 @@ interface Props {
 }
 
 const modos: {
-  valor: ModoDeVisualizacao;
+  valor: ViewMode;
   icone: string;
   rotuloKey: "call.stage.grid" | "call.stage.highlight" | "call.stage.broadcastOnly";
 }[] = [
@@ -36,7 +36,7 @@ const modos: {
 
 const cores = ["avatar-lime", "avatar-coral", "avatar-yellow"];
 
-function descrever(person: Partial<Participante>): any {
+function descrever(person: Partial<Participant>): any {
   if (person.conexao === "failed") return <AiOutlineDisconnect size="10px" />;
   if (person.surdo) return <PhoneIcon isMuted={person.surdo} />;
   if (person.compartilhando) return <PiScreencastBold size="10px" />;
@@ -62,7 +62,7 @@ function EfeitoNoCard({ efeito }: { efeito?: EfeitoNoCardTipo }) {
 
 export function PalcoDeVoz({ aoAbrirVolume }: Props) {
   const { t } = useTranslation();
-  const { participantes, nome, sala, meuId } = useChamada();
+  const { participantes, nome, sala, meuId } = useCall();
   const tocando = useEfeitos((state) => state.tocando);
   const { transmissoes, modo, definirModo } = useTransmissao();
   const sharing = useTransmissao((state) => state.compartilhando);

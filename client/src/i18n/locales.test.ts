@@ -16,13 +16,13 @@ function chaves(value: unknown, prefixo = ""): string[] {
 }
 
 describe("locales", () => {
-  it("pt, en e es têm exatamente as mesmas chaves", () => {
+  it("pt, en and es have exactly the same keys", () => {
     const referencia = chaves(pt).sort();
     expect(chaves(en).sort()).toEqual(referencia);
     expect(chaves(es).sort()).toEqual(referencia);
   });
 
-  it("nenhuma tradução está vazia", () => {
+  it("no translation is empty", () => {
     for (const [idioma, locale] of Object.entries({ pt, en, es })) {
       for (const caminho of chaves(locale)) {
         const value = caminho

@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useAudio } from "@/stores/audio";
-import { useChamada } from "@/stores/call";
+import { useCall } from "@/stores/call";
 import { useEfeitos } from "@/stores/effects";
 import { PainelDeEfeitos } from "./EffectsPanel";
 
@@ -22,19 +22,19 @@ const efeito = (id: string, text: string) => ({
   criadoEm: 1,
 });
 
-describe("painel de efeitos", () => {
+describe("effects panel", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     useEfeitos.setState({ lista: [], carregada: true, tocando: {} });
-    useChamada.setState({ sala: { code: "X", name: "x", description: "", icon: "" } });
+    useCall.setState({ sala: { code: "X", name: "x", description: "", icon: "" } });
   });
 
-  it("fechado, não renderiza nada", () => {
+  it("closed, does not render anything", () => {
     render(<PainelDeEfeitos ancora={null} aoFechar={() => {}} />);
     expect(screen.queryByTestId("painel-de-efeitos")).toBeNull();
   });
 
-  it("mostra a lista e toca o efeito clicado", () => {
+  it("shows the list and plays the clicked effect", () => {
     useEfeitos.setState({ lista: [efeito("a", "Aplausos"), efeito("b", "Buzina")] });
     render(<PainelDeEfeitos ancora={ancora} aoFechar={() => {}} />);
     expect(screen.getByText("Aplausos")).toBeTruthy();
@@ -42,13 +42,13 @@ describe("painel de efeitos", () => {
     expect(cliente.tocarEfeito).toHaveBeenCalledWith("b");
   });
 
-  it("a grade tem altura máxima com rolagem", () => {
+  it("grid has maximum height with scrolling", () => {
     useEfeitos.setState({ lista: [efeito("a", "Aplausos")] });
     render(<PainelDeEfeitos ancora={ancora} aoFechar={() => {}} />);
     expect(screen.getByTestId("efeitos-grade").className).toContain("efeitos-grade");
   });
 
-  it("remove só depois de confirmar", () => {
+  it("remove only after confirming", () => {
     useEfeitos.setState({ lista: [efeito("a", "Aplausos")] });
     const confirm = vi.spyOn(window, "confirm");
     render(<PainelDeEfeitos ancora={ancora} aoFechar={() => {}} />);
@@ -60,28 +60,28 @@ describe("painel de efeitos", () => {
     expect(cliente.removerEfeito).toHaveBeenCalledWith("a");
   });
 
-  it("sem sala, os efeitos ficam desabilitados", () => {
-    useChamada.setState({ sala: null });
+  it("without room, effects are disabled", () => {
+    useCall.setState({ sala: null });
     useEfeitos.setState({ lista: [efeito("a", "Aplausos")] });
     render(<PainelDeEfeitos ancora={ancora} aoFechar={() => {}} />);
     expect((screen.getByTestId("efeito-a") as HTMLButtonElement).disabled).toBe(true);
   });
 
-  it("'+ Novo' abre o formulário e salvar exige texto e áudio", () => {
+  it("'+ New' opens form and save requires text and audio", () => {
     render(<PainelDeEfeitos ancora={ancora} aoFechar={() => {}} />);
     fireEvent.click(screen.getByTestId("efeito-novo"));
     expect(screen.getByTestId("efeitos-novo")).toBeTruthy();
     expect((screen.getByTestId("efeito-salvar") as HTMLButtonElement).disabled).toBe(true);
   });
 
-  it("o controle de volume ajusta e guarda o volume local dos efeitos", () => {
+  it("volume control adjusts and stores the local volume of effects", () => {
     render(<PainelDeEfeitos ancora={ancora} aoFechar={() => {}} />);
     fireEvent.change(screen.getByTestId("volume-efeitos"), { target: { value: "40" } });
     expect(useAudio.getState().volumeDosEfeitos).toBeCloseTo(0.4);
     expect(screen.getByTestId("valor-volume-efeitos").textContent).toBe("40%");
   });
 
-  it("surdo não usa os efeitos", () => {
+  it("deafened user does not use the effects", () => {
     useAudio.setState({ surdo: true });
     useEfeitos.setState({ lista: [efeito("a", "Aplausos")] });
     render(<PainelDeEfeitos ancora={ancora} aoFechar={() => {}} />);

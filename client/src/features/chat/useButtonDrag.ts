@@ -1,5 +1,5 @@
 import { useRef, useState, type PointerEvent as EventoDePonteiro } from "react";
-import type { LadoDoChat } from "@/stores/chat";
+import type { ChatSide } from "@/stores/chat";
 
 // Anything less is a touch with a shaking hand, not a drag.
 const LIMIAR_DE_ARRASTO = 5;
@@ -7,7 +7,7 @@ const LIMIAR_DE_ARRASTO = 5;
 type Soltura =
   | {
       fora: false;
-      lado: LadoDoChat;
+      lado: ChatSide;
       /**
  * Where, along that edge, in proportion to the window.
  */
@@ -24,7 +24,7 @@ type Soltura =
 function bordaMaisProxima(x: number, y: number): Extract<Soltura, { fora: false }> {
   const largura = window.innerWidth;
   const altura = window.innerHeight;
-  const distancias: [LadoDoChat, number][] = [
+  const distancias: [ChatSide, number][] = [
     ["esquerda", x],
     ["direita", largura - x],
     ["topo", y],

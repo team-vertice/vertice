@@ -1,20 +1,20 @@
 import { describe, expect, it } from "vitest";
 import { bandaMaxima, restricoesDeVideo } from "./quality";
 
-describe("qualidade da transmissão", () => {
-  it("dá mais banda para quem pede mais resolução", () => {
+describe("stream quality", () => {
+  it("gives more bandwidth to those who ask for more resolution", () => {
     const menor = bandaMaxima({ altura: 720, fps: 30, audio: 128_000 });
     const maior = bandaMaxima({ altura: 1440, fps: 30, audio: 128_000 });
     expect(maior).toBeGreaterThan(menor);
   });
 
-  it("reserva banda extra para 60 fps", () => {
+  it("reserves extra bandwidth for 60 fps", () => {
     const trinta = bandaMaxima({ altura: 1080, fps: 30, audio: 128_000 });
     const sessenta = bandaMaxima({ altura: 1080, fps: 60, audio: 128_000 });
     expect(sessenta).toBeGreaterThan(trinta);
   });
 
-  it("resolução nativa não impõe limite de tamanho", () => {
+  it("native resolution does not impose size limit", () => {
     const restricoes = restricoesDeVideo({ altura: 0, fps: 30, audio: 128_000 });
     expect(restricoes.height).toBeUndefined();
     expect(restricoes.frameRate).toEqual({ max: 30 });

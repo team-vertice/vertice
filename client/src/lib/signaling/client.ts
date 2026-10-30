@@ -6,10 +6,10 @@
 // When that fails, you start again from scratch.
 import { CONEXAO, PROTOCOLO, VERSAO } from "@/config";
 import { i18n } from "@/i18n";
-import { traduzirMensagemDoServidor } from "@/lib/serverMessages";
-import type { MensagemDoCliente, MensagemDoServidor } from "@/types/signaling";
+import { translateServerMessage } from "@/lib/serverMessages";
+import type { ClientMessage, ServerMessage } from "@/types/signaling";
 
-type Ouvinte = (mensagem: MensagemDoServidor) => void;
+type Ouvinte = (mensagem: ServerMessage) => void;
 
 export interface EstadoDaSinalizacao {
   conectado: boolean;
@@ -55,7 +55,7 @@ export class ClienteDeSinalizacao {
   /**
  * Credentials and seat are only saved in memory, for reconnection.
  */
-  credenciais: MensagemDoCliente | null = null;
+  credenciais: ClientMessage | null = null;
   token: string | null = null;
   /**
  * Opaque token of the seat (room resumption); separate from the access JWT.
@@ -120,9 +120,9 @@ export class ClienteDeSinalizacao {
 
     socket.addEventListener("message", ({ data }) => {
       this.ultimaMensagem = Date.now();
-      let message: MensagemDoServidor;
+      let message: ServerMessage;
       try {
-        message = JSON.parse(String(data)) as MensagemDoServidor;
+        message = JSON.parse(String(data)) as ServerMessage;
       } catch (erro) {
         console.error("Ignored server message:", erro);
         return;
@@ -143,7 +143,7 @@ export class ClienteDeSinalizacao {
         }
       }
       if (message.type === "incompativel") {
-        this.recusar(traduzirMensagemDoServidor(message.message));
+        this.recusar(translateServerMessage(message.message));
         return;
       }
       if (message.type === "eco") {
@@ -241,7 +241,7 @@ export class ClienteDeSinalizacao {
     this.aoMedir = listener;
   }
 
-  enviar(message: MensagemDoCliente): boolean {
+  enviar(message: ClientMessage): boolean {
     if (this.socket?.readyState !== WebSocket.OPEN) return false;
     this.socket.send(JSON.stringify(message));
     return true;

@@ -47,13 +47,13 @@ const abrirStore = (extra = {}) =>
     ...extra,
   });
 
-describe("permissões da sala", () => {
+describe("room permissions", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     usePermissoesDeSala.setState({ ...VAZIO });
   });
 
-  it("pede as permissões ao abrir e lista @todos, cargos e contas", () => {
+  it("asks for permissions when opening and lists @todos, roles and accounts", () => {
     abrirStore();
     render(<PermissoesDaSalaModal code="PATIO" aoFechar={() => {}} />);
     expect(salas.abrirPermissoesDaSala).toHaveBeenCalledWith("PATIO");
@@ -62,7 +62,7 @@ describe("permissões da sala", () => {
     expect(screen.getByTestId("alvo-conta:c1")).toBeInTheDocument();
   });
 
-  it("negar acesso em @todos vai para o servidor com o alvo e a chave", async () => {
+  it("deny access in @todos goes to the server with the target and key", async () => {
     abrirStore();
     render(<PermissoesDaSalaModal code="PATIO" aoFechar={() => {}} />);
     await userEvent.click(screen.getByTestId("sala-permissao-@all-acessar-negar"));
@@ -74,7 +74,7 @@ describe("permissões da sala", () => {
     );
   });
 
-  it("trocar de alvo muda os controles para aquele cargo", async () => {
+  it("changing targets changes the controls for that role", async () => {
     abrirStore({ permissoes: { "@all": { acessar: "negar" } } });
     render(<PermissoesDaSalaModal code="PATIO" aoFechar={() => {}} />);
     // The excepted target is marked.
@@ -89,7 +89,7 @@ describe("permissões da sala", () => {
     );
   });
 
-  it("«herdar» manda null, que apaga a exceção", async () => {
+  it("«inherit» sends null, which deletes the exception", async () => {
     abrirStore({ permissoes: { "@all": { acessar: "negar" } } });
     render(<PermissoesDaSalaModal code="PATIO" aoFechar={() => {}} />);
     await userEvent.click(screen.getByTestId("sala-permissao-@all-acessar-herdar"));
@@ -101,23 +101,23 @@ describe("permissões da sala", () => {
     );
   });
 
-  it("apaga a sala só depois de confirmar", async () => {
+  it("delete the room only after confirming", async () => {
     abrirStore();
     render(<PermissoesDaSalaModal code="PATIO" aoFechar={() => {}} />);
-    await userEvent.click(screen.getByTestId("sala-apagar"));
+    await userEvent.click(screen.getByTestId("sala-deleteMessage"));
     expect(salas.apagarSala).not.toHaveBeenCalled();
-    await userEvent.click(screen.getByTestId("sala-apagar-confirmar"));
+    await userEvent.click(screen.getByTestId("sala-deleteMessage-confirmar"));
     expect(salas.apagarSala).toHaveBeenCalledWith("PATIO");
   });
 
-  it("sala padrão avisa que não pode ser apagada", () => {
+  it("room default warns that it cannot be deleted", () => {
     abrirStore({ permanente: true });
     render(<PermissoesDaSalaModal code="PATIO" aoFechar={() => {}} />);
-    expect(screen.queryByTestId("sala-apagar")).toBeNull();
+    expect(screen.queryByTestId("sala-deleteMessage")).toBeNull();
     expect(screen.getByTestId("sala-permanente")).toBeInTheDocument();
   });
 
-  it("mostra o erro que o servidor devolveu", () => {
+  it("shows the error that the server returned", () => {
     abrirStore({ erro: "Você não pode gerenciar as permissões desta sala." });
     render(<PermissoesDaSalaModal code="PATIO" aoFechar={() => {}} />);
     expect(screen.getByTestId("erro-permissoes-sala")).toHaveTextContent(
@@ -125,7 +125,7 @@ describe("permissões da sala", () => {
     );
   });
 
-  it("liga e desliga a herança do grupo (opção à parte, reversível)", async () => {
+  it("turns group inheritance on and off (separate option, reversible)", async () => {
     abrirStore({ grupo: { id: "g-voz", nome: "Salas de voz", permissoes: {} } });
     render(<PermissoesDaSalaModal code="PATIO" aoFechar={() => {}} />);
     const interruptor = screen.getByTestId("sala-herdar-grupo");
@@ -134,7 +134,7 @@ describe("permissões da sala", () => {
     expect(salas.definirHerancaDaSala).toHaveBeenCalledWith("PATIO", true);
   });
 
-  it("desligar a herança manda herdar: false", async () => {
+  it("turning off inheritance sends inherit: false", async () => {
     abrirStore({
       herdaGrupo: true,
       grupo: { id: "g-voz", nome: "Salas de voz", permissoes: {} },
@@ -145,14 +145,14 @@ describe("permissões da sala", () => {
     expect(salas.definirHerancaDaSala).toHaveBeenCalledWith("PATIO", false);
   });
 
-  it("sala fora de grupo avisa que não há de onde herdar", () => {
+  it("room outside group warns that there is nowhere to inherit from", () => {
     abrirStore({ grupo: null });
     render(<PermissoesDaSalaModal code="PATIO" aoFechar={() => {}} />);
     expect(screen.getByTestId("sem-grupo-para-herdar")).toBeInTheDocument();
     expect(screen.queryByTestId("sala-herdar-grupo")).toBeNull();
   });
 
-  it("quando a sala herda, o valor que vem do grupo aparece", () => {
+  it("when the room inherits, the value that comes from the group appears", () => {
     abrirStore({
       herdaGrupo: true,
       grupo: { id: "g-voz", nome: "Salas de voz", permissoes: { "@all": { conversar: "negar" } } },
@@ -163,7 +163,7 @@ describe("permissões da sala", () => {
     );
   });
 
-  it("no grupo, as mudanças vão para o grupo e não para a sala", async () => {
+  it("in the group, changes go to the group and not to the room", async () => {
     usePermissoesDeSala.setState({
       ...VAZIO,
       alvo: { tipo: "grupo", id: "g-voz", nome: "Salas de voz" },
@@ -179,7 +179,7 @@ describe("permissões da sala", () => {
     );
     expect(salas.abrirPermissoesDoGrupo).toHaveBeenCalledWith("g-voz", "Salas de voz");
     // The group screen does not delete the room or offer inheritance.
-    expect(screen.queryByTestId("sala-apagar")).toBeNull();
+    expect(screen.queryByTestId("sala-deleteMessage")).toBeNull();
     expect(screen.queryByTestId("sala-herdar-grupo")).toBeNull();
     await userEvent.click(screen.getByTestId("sala-permissao-@all-acessar-negar"));
     expect(salas.definirPermissaoDoGrupo).toHaveBeenCalledWith(

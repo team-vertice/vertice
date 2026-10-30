@@ -4,8 +4,8 @@ import { atalhoDoEvento, formatarAtalho, problemaDoAtalho } from "./shortcuts";
 const tecla = (code: string, mods: Partial<KeyboardEvent> = {}) =>
   ({ code, ctrlKey: false, altKey: false, shiftKey: false, metaKey: false, ...mods }) as KeyboardEvent;
 
-describe("atalho a partir do teclado", () => {
-  it("monta a combinação no formato do Electron, pela tecla física", () => {
+describe("shortcut from the keyboard", () => {
+  it("assembles the key combination in Electron format, using the physical key", () => {
     expect(atalhoDoEvento(tecla("KeyM", { ctrlKey: true, shiftKey: true }))).toBe("Ctrl+Shift+M");
     expect(atalhoDoEvento(tecla("Digit3", { altKey: true }))).toBe("Alt+3");
     expect(atalhoDoEvento(tecla("F8"))).toBe("F8");
@@ -13,12 +13,12 @@ describe("atalho a partir do teclado", () => {
     expect(atalhoDoEvento(tecla("Numpad5", { ctrlKey: true }))).toBe("Ctrl+num5");
   });
 
-  it("só um modificador ainda não é atalho: a pessoa está montando", () => {
+  it("just a modifier is still not a shortcut: the person is editing", () => {
     expect(atalhoDoEvento(tecla("ShiftLeft", { shiftKey: true }))).toBeNull();
     expect(atalhoDoEvento(tecla("ControlRight", { ctrlKey: true }))).toBeNull();
   });
 
-  it("aceita teclas sozinhas, símbolos, navegação e teclado numérico", () => {
+  it("supports single keys, symbols, navigation and numeric keypad", () => {
     expect(atalhoDoEvento(tecla("KeyM"))).toBe("M");
     expect(atalhoDoEvento(tecla("Escape"))).toBe("Esc");
     expect(atalhoDoEvento(tecla("Tab"))).toBe("Tab");
@@ -29,8 +29,8 @@ describe("atalho a partir do teclado", () => {
   });
 });
 
-describe("validação", () => {
-  it("qualquer tecla completa é permitida; o sistema decide se pode registrar", () => {
+describe("validation", () => {
+  it("any full key is allowed; the system decides whether it can register", () => {
     expect(problemaDoAtalho("M")).toBeNull();
     expect(problemaDoAtalho("Shift+M")).toBeNull();
     expect(problemaDoAtalho("F9")).toBeNull();
@@ -38,8 +38,8 @@ describe("validação", () => {
   });
 });
 
-describe("exibição", () => {
-  it("separa as teclas para leitura", () => {
+describe("display", () => {
+  it("separates the keys for reading", () => {
     expect(formatarAtalho("Ctrl+Shift+M")).toBe("Ctrl + Shift + M");
     expect(formatarAtalho(null)).toBe("sem atalho");
   });

@@ -15,7 +15,7 @@ function Painel({ ancora, aoFechar }: { ancora: DOMRect | null; aoFechar: () => 
 // The button that opened the panel occupies this rectangle on the screen.
 const ancora = new DOMRect(100, 100, 40, 40);
 
-describe("painel flutuante", () => {
+describe("floating panel", () => {
   it("fecha ao clicar fora", () => {
     const aoFechar = vi.fn();
     render(<Painel ancora={ancora} aoFechar={aoFechar} />);
@@ -23,14 +23,14 @@ describe("painel flutuante", () => {
     expect(aoFechar).toHaveBeenCalledTimes(1);
   });
 
-  it("não fecha ao clicar dentro", () => {
+  it("does not close when clicking inside", () => {
     const aoFechar = vi.fn();
     render(<Painel ancora={ancora} aoFechar={aoFechar} />);
     fireEvent.pointerDown(screen.getByText("dentro"), { clientX: 500, clientY: 500 });
     expect(aoFechar).not.toHaveBeenCalled();
   });
 
-  it("deixa o botão de origem alternar sozinho", () => {
+  it("let the source button toggle alone", () => {
     // Closing here and clicking the reopen button would make the panel never close for it.
     const aoFechar = vi.fn();
     render(<Painel ancora={ancora} aoFechar={aoFechar} />);
@@ -38,7 +38,7 @@ describe("painel flutuante", () => {
     expect(aoFechar).not.toHaveBeenCalled();
   });
 
-  it("fechado, não escuta nada", () => {
+  it("closed, doesn't hear anything", () => {
     const aoFechar = vi.fn();
     render(<Painel ancora={null} aoFechar={aoFechar} />);
     fireEvent.pointerDown(document.body, { clientX: 500, clientY: 500 });

@@ -4,12 +4,12 @@ import { useChat } from "@/stores/chat";
 import { JanelaDoChat } from "./ChatWindow";
 
 vi.mock("@/lib/chat/client", () => ({
-  fixar: vi.fn(),
-  enviarTexto: vi.fn(),
-  enviarArquivo: vi.fn(),
-  carregarMaisAntigas: vi.fn(),
-  fecharChat: vi.fn(),
-  urlDoArquivo: (url: string) => url,
+  pin: vi.fn(),
+  sendText: vi.fn(),
+  uploadFile: vi.fn(),
+  loadOlder: vi.fn(),
+  closeChat: vi.fn(),
+  fileUrl: (url: string) => url,
 }));
 
 /**
@@ -31,7 +31,7 @@ function janelaFalsa() {
   };
 }
 
-describe("janela do chat destacado", () => {
+describe("chat window highlighted", () => {
   let filha: ReturnType<typeof janelaFalsa>;
   beforeEach(() => {
     filha = janelaFalsa();
@@ -41,7 +41,7 @@ describe("janela do chat destacado", () => {
   });
   afterEach(() => vi.restoreAllMocks());
 
-  it("abre uma janela própria e desenha o chat nela, com os estilos do app", () => {
+  it("opens its own window and draws the chat in it, using the app's styles", () => {
     const style = document.head.appendChild(document.createElement("style"));
     style.textContent = ".x{}";
     render(<JanelaDoChat />);
@@ -51,19 +51,19 @@ describe("janela do chat destacado", () => {
     style.remove();
   });
 
-  it("fechar a janela devolve o chat para dentro do app", () => {
+  it("closing the window returns the chat to the app", () => {
     render(<JanelaDoChat />);
     act(() => filha.disparar("pagehide"));
     expect(useChat.getState().destacado).toBe(false);
   });
 
-  it("recolher pelo app fecha a janela", () => {
+  it("collect via the app closes the window", () => {
     render(<JanelaDoChat />);
     act(() => useChat.getState().recolher());
     expect(filha.close).toHaveBeenCalled();
   });
 
-  it("janela bloqueada: o chat fica no app e um aviso explica", () => {
+  it("window blocked: the chat remains in the app and a notice explains", () => {
     vi.spyOn(window, "open").mockReturnValue(null);
     render(<JanelaDoChat />);
     expect(useChat.getState().destacado).toBe(false);

@@ -3,15 +3,15 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { useChamada } from "@/stores/call";
+import { useCall } from "@/stores/call";
 import { useComandos } from "@/stores/commands";
 import { useChat } from "@/stores/chat";
 import { usePessoas } from "@/stores/people";
 import { Compositor } from "./Composer";
 
 vi.mock("@/lib/chat/client", () => ({
-  enviarTexto: vi.fn(),
-  enviarArquivo: vi.fn(),
+  sendText: vi.fn(),
+  uploadFile: vi.fn(),
 }));
 vi.mock("@/lib/rooms/people", () => ({ pedirPessoas: vi.fn() }));
 vi.mock("@/lib/rooms/commands", () => ({ pedirComandos: vi.fn() }));
@@ -26,7 +26,7 @@ const PESSOAS = [
 ];
 
 function abrir(lista = PESSOAS) {
-  useChamada.setState({
+  useCall.setState({
     modo: "servidor",
     autenticado: true,
     conta: true,
@@ -50,14 +50,14 @@ function abrir(lista = PESSOAS) {
   usePessoas.setState({ listas: { MURAL: lista }, carregando: {}, erro: {} });
 }
 
-describe("menções no compositor", () => {
+describe("mentions in the composer", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     usePessoas.setState({ listas: {}, carregando: {}, erro: {} });
     abrir();
   });
 
-  it("abre a lista ao digitar @ e completa com Enter sem enviar", async () => {
+  it("opens the list by typing @ and completes with Enter without sending", async () => {
     render(<Compositor />);
     const campo = screen.getByTestId("campo-do-chat");
 
@@ -71,11 +71,11 @@ describe("menções no compositor", () => {
     await userEvent.keyboard("{Enter}");
 
     expect(campo).toHaveValue("oi @marina ");
-    expect(chat.enviarTexto).not.toHaveBeenCalled();
+    expect(chat.sendText).not.toHaveBeenCalled();
     expect(screen.queryByTestId("mencoes")).toBeNull();
   });
 
-  it("as setas escolhem e o clique também completa", async () => {
+  it("the arrows choose and the click also completes", async () => {
     abrir([...PESSOAS, { usuario: "caio", exibicao: "Caio", online: false }]);
     render(<Compositor />);
     const campo = screen.getByTestId("campo-do-chat");
@@ -89,7 +89,7 @@ describe("menções no compositor", () => {
     expect(campo).toHaveValue("@caio ");
   });
 
-  it("Esc fecha a lista e o Enter volta a enviar", async () => {
+  it("Esc closes the list and Enter sends again", async () => {
     render(<Compositor />);
     const campo = screen.getByTestId("campo-do-chat");
 
@@ -98,10 +98,10 @@ describe("menções no compositor", () => {
     expect(screen.queryByTestId("mencoes")).toBeNull();
 
     await userEvent.keyboard("{Enter}");
-    expect(chat.enviarTexto).toHaveBeenCalledWith("oi @ma");
+    expect(chat.sendText).toHaveBeenCalledWith("oi @ma");
   });
 
-  it("sem ninguém na lista, digitar @ não abre nada", async () => {
+  it("with no one on the list, typing @ doesn't open anything", async () => {
     abrir([]);
     render(<Compositor />);
     await userEvent.type(screen.getByTestId("campo-do-chat"), "oi @ma");
@@ -133,7 +133,7 @@ describe("comandos de bot no compositor", () => {
     abrir();
   });
 
-  it("abre a lista no `!` e completa com Enter sem enviar", async () => {
+  it("opens the list at `!` and completes with Enter without sending", async () => {
     render(<Compositor />);
     const campo = screen.getByTestId("campo-do-chat");
 
@@ -148,11 +148,11 @@ describe("comandos de bot no compositor", () => {
     await userEvent.keyboard("{Enter}");
 
     expect(campo).toHaveValue("!tocar ");
-    expect(chat.enviarTexto).not.toHaveBeenCalled();
+    expect(chat.sendText).not.toHaveBeenCalled();
     expect(screen.queryByTestId("comandos")).toBeNull();
   });
 
-  it("o clique também completa e mantém o que vinha depois", async () => {
+  it("the click also completes and maintains what came after", async () => {
     render(<Compositor />);
     const campo = screen.getByTestId("campo-do-chat");
 
@@ -166,7 +166,7 @@ describe("comandos de bot no compositor", () => {
     expect(campo).toHaveValue("!parar ");
   });
 
-  it("sem bot no canal, `!` não abre nada", async () => {
+  it("without bot in the channel, `!` doesn’t open anything", async () => {
     useComandos.setState({ listas: {}, carregando: {} });
     render(<Compositor />);
     await userEvent.type(screen.getByTestId("campo-do-chat"), "!to");

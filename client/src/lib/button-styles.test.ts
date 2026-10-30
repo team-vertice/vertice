@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { estilosSeguros } from "./button-styles";
 
 describe("estilosSeguros", () => {
-  it("lê a string de CSS que o bot manda", () => {
+  it("reads the CSS string that the bot sends", () => {
     expect(estilosSeguros("background:#1f2937;color:#c7f277;border-radius:999px")).toEqual({
       background: "#1f2937",
       color: "#c7f277",
@@ -10,7 +10,7 @@ describe("estilosSeguros", () => {
     });
   });
 
-  it("aceita objeto e descarta o que não faz sentido num botão", () => {
+  it("accepts objects and discards what doesn't make sense in a button", () => {
     expect(estilosSeguros({ color: "#fff", position: "fixed", zIndex: "9" })).toEqual({
       color: "#fff",
     });

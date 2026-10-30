@@ -63,7 +63,7 @@ export async function ajustarImagem(file: Blob): Promise<string> {
  */
 export const TRECHO_MINIMO_S = 0.2;
 
-export interface Trecho {
+export interface Snippet {
   inicio: number;
   fim: number;
 }
@@ -71,7 +71,7 @@ export interface Trecho {
 /**
  * Output, the first 10 s (or the entire audio, if shorter).
  */
-export const trechoInicial = (duracao: number): Trecho => ({
+export const trechoInicial = (duracao: number): Snippet => ({
   inicio: 0,
   fim: Math.min(duracao, DURACAO_MAXIMA_S),
 });
@@ -82,7 +82,7 @@ const entre = (value: number, minimo: number, maximo: number) =>
 /**
  * Drag the left handle: it never goes beyond 10 seconds of window or crosses to the right.
  */
-export const moverInicio = (value: number, fim: number): Trecho => ({
+export const moverInicio = (value: number, fim: number): Snippet => ({
   inicio: entre(value, Math.max(0, fim - DURACAO_MAXIMA_S), fim - TRECHO_MINIMO_S),
   fim,
 });
@@ -90,7 +90,7 @@ export const moverInicio = (value: number, fim: number): Trecho => ({
 /**
  * Drag the right handle.
  */
-export const moverFim = (value: number, start: number, duracao: number): Trecho => ({
+export const moverFim = (value: number, start: number, duracao: number): Snippet => ({
   inicio: start,
   fim: entre(value, start + TRECHO_MINIMO_S, Math.min(duracao, start + DURACAO_MAXIMA_S)),
 });
@@ -98,7 +98,7 @@ export const moverFim = (value: number, start: number, duracao: number): Trecho 
 /**
  * Slides the entire window, maintaining its size.
  */
-export function moverTrecho(trecho: Trecho, delta: number, duracao: number): Trecho {
+export function moverTrecho(trecho: Snippet, delta: number, duracao: number): Snippet {
   const size = trecho.fim - trecho.inicio;
   const start = entre(trecho.inicio + delta, 0, duracao - size);
   return { inicio: start, fim: start + size };
@@ -136,7 +136,7 @@ export function picos(buffer: AudioBuffer, quantos: number): Float32Array {
 /**
  * The chosen section, such as WAV mono (the rendering already resamples and mixes channels).
  */
-export async function recortar(buffer: AudioBuffer, { inicio, fim }: Trecho): Promise<Blob> {
+export async function recortar(buffer: AudioBuffer, { inicio, fim }: Snippet): Promise<Blob> {
   const duracao = fim - inicio;
   const fora = new OfflineAudioContext(1, Math.ceil(duracao * TAXA), TAXA);
   const fonte = fora.createBufferSource();
@@ -150,7 +150,7 @@ export async function recortar(buffer: AudioBuffer, { inicio, fim }: Trecho): Pr
 /**
  * Only play the part (outside the call graph: it is a preview). Returns "stop".
  */
-export function tocarTrecho(buffer: AudioBuffer, { inicio, fim }: Trecho, aoTerminar: () => void) {
+export function tocarTrecho(buffer: AudioBuffer, { inicio, fim }: Snippet, aoTerminar: () => void) {
   const contexto = new AudioContext();
   const fonte = contexto.createBufferSource();
   fonte.buffer = buffer;

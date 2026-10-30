@@ -8,13 +8,13 @@ const apertar = (code: string, mods: KeyboardEventInit = {}) =>
     document.dispatchEvent(new KeyboardEvent("keydown", { code, ...mods, bubbles: true, cancelable: true }));
   });
 
-describe("configuração de atalhos", () => {
+describe("shortcuts configuration", () => {
   beforeEach(() => {
     localStorage.clear();
     useAtalhos.setState({ atalhos: { microfone: "Ctrl+Shift+M", som: null, audio: "Ctrl+Shift+D" }, recusados: {}, capturando: false });
   });
 
-  it("grava a próxima combinação apertada", () => {
+  it("records the next key combination pressed", () => {
     render(<ConfiguracaoDeAtalhos />);
     fireEvent.click(screen.getByTestId("alterar-atalho-microfone"));
     expect(useAtalhos.getState().capturando).toBe(true);
@@ -25,7 +25,7 @@ describe("configuração de atalhos", () => {
     expect(useAtalhos.getState().capturando).toBe(false);
   });
 
-  it("aceita uma tecla sozinha", () => {
+  it("accepts a key alone", () => {
     render(<ConfiguracaoDeAtalhos />);
     fireEvent.click(screen.getByTestId("alterar-atalho-audio"));
     apertar("KeyM");
@@ -33,7 +33,7 @@ describe("configuração de atalhos", () => {
     expect(useAtalhos.getState().capturando).toBe(false);
   });
 
-  it("Esc desiste sem mudar nada", () => {
+  it("Esc gives up without changing anything", () => {
     render(<ConfiguracaoDeAtalhos />);
     fireEvent.click(screen.getByTestId("alterar-atalho-microfone"));
     apertar("Escape");
@@ -41,20 +41,20 @@ describe("configuração de atalhos", () => {
     expect(useAtalhos.getState().capturando).toBe(false);
   });
 
-  it("mostra as três ações, e o só-som começa sem tecla", () => {
+  it("shows the three actions, and the sound starts without a key", () => {
     render(<ConfiguracaoDeAtalhos />);
     const rotulos = [...document.querySelectorAll(".hotkey-label")].map((r) => r.firstChild?.textContent?.trim());
     expect(rotulos).toEqual(["Mudo", "Surdo", "Ambos"]);
     expect(screen.getByTestId("atalho-som")).toHaveTextContent("sem atalho");
   });
 
-  it("remover deixa a ação sem atalho", () => {
+  it("removing leaves the action without shortcut", () => {
     render(<ConfiguracaoDeAtalhos />);
     fireEvent.click(screen.getByTestId("remover-atalho-audio"));
     expect(screen.getByTestId("atalho-audio")).toHaveTextContent("sem atalho");
   });
 
-  it("mostra quando o sistema recusou um atalho", () => {
+  it("shows when the system refused a shortcut", () => {
     useAtalhos.setState({ recusados: { microfone: "em uso por outro programa" } });
     render(<ConfiguracaoDeAtalhos />);
     expect(screen.getByRole("alert")).toHaveTextContent("em uso por outro programa");

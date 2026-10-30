@@ -3,26 +3,26 @@
 import { create } from "zustand";
 import { ARMAZENAMENTO } from "@/config";
 import type {
-  MensagemDoChat,
-  MensagemDoChatVindaDoServidor,
-  MensagemExcluidaDoChat,
-  PreviaDeLink,
+  ChatMessage,
+  ChatMessageFromServer,
+  DeletedChatMessage,
+  LinkPreview,
 } from "@/types/chat";
 
 /**
  * "people" lists who sees the room; Only the drawer has this flap.
  */
-export type AbaDoChat = "mensagens" | "fixados" | "pessoas";
+export type ChatTab = "mensagens" | "fixados" | "pessoas";
 /**
  * Edge of the screen where the button sticks — and where the drawer opens.
  */
-export type LadoDoChat = "esquerda" | "direita" | "topo" | "baixo";
-const LADOS: readonly LadoDoChat[] = ["esquerda", "direita", "topo", "baixo"];
+export type ChatSide = "esquerda" | "direita" | "topo" | "baixo";
+const LADOS: readonly ChatSide[] = ["esquerda", "direita", "topo", "baixo"];
 
-const POSICAO_PADRAO = { lado: "direita" as LadoDoChat, posicao: 0.82 };
+const POSICAO_PADRAO = { lado: "direita" as ChatSide, posicao: 0.82 };
 const prender = (value: number) => Math.min(1, Math.max(0, value));
 
-function lerPosicao(): { lado: LadoDoChat; posicao: number } {
+function lerPosicao(): { lado: ChatSide; posicao: number } {
   try {
     const guardada = JSON.parse(localStorage.getItem(ARMAZENAMENTO.chatPosicao) ?? "null");
     if (guardada && LADOS.includes(guardada.lado))
@@ -42,33 +42,33 @@ function lerPosicao(): { lado: LadoDoChat; posicao: number } {
 /**
  * A sending in progress — disappears when the actual message arrives.
  */
-export interface Pendente {
+export interface PendingMessage {
   idLocal: string;
   rotulo: string;
   progresso: number | null;
   erro: string | null;
 }
 
-type Historico = Extract<MensagemDoChatVindaDoServidor, { type: "chat:historico" }>;
+type ChatHistory = Extract<ChatMessageFromServer, { type: "chat:historico" }>;
 
-interface EstadoDoChat {
+interface ChatState {
   aberto: boolean;
-  aba: AbaDoChat;
+  aba: ChatTab;
   sala: string | null;
   /**
  * From oldest to newest.
  */
-  mensagens: (MensagemDoChat | MensagemExcluidaDoChat)[];
+  mensagens: (ChatMessage | DeletedChatMessage)[];
   /**
  * Most recently pinned first. It may have items outside the loaded page.
  */
-  fixados: MensagemDoChat[];
+  fixados: ChatMessage[];
   temMais: boolean;
   carregando: boolean;
-  pendentes: Pendente[];
+  pendentes: PendingMessage[];
   naoLidas: number;
   aviso: string | null;
-  lado: LadoDoChat;
+  lado: ChatSide;
   /**
  * Where the button is along the edge, from 0 to 1 (top to bottom
  *  sides, from left to right at the top and bottom).
@@ -89,23 +89,23 @@ interface EstadoDoChat {
   imagemAberta: string | null;
   abrirImagem: (id: string | null) => void;
 
-  posicionar: (lado: LadoDoChat, posicao: number) => void;
+  posicionar: (lado: ChatSide, posicao: number) => void;
   destacar: () => void;
   recolher: () => void;
   abrir: () => void;
   fechar: () => void;
   alternar: () => void;
-  escolherAba: (aba: AbaDoChat) => void;
+  escolherAba: (aba: ChatTab) => void;
   entrarNaSala: (sala: string | null) => void;
   definirCarregando: (carregando: boolean) => void;
-  aplicarHistorico: (historico: Historico) => void;
+  aplicarHistorico: (historico: ChatHistory) => void;
   receber: (
-    mensagem: MensagemDoChat,
+    mensagem: ChatMessage,
     origem: { idLocal?: string; deOutraPessoa: boolean },
   ) => void;
-  aplicarFixacao: (mensagem: MensagemDoChat) => void;
-  aplicarExclusao: (mensagem: MensagemExcluidaDoChat) => void;
-  aplicarPrevia: (id: string, previa: PreviaDeLink) => void;
+  aplicarFixacao: (mensagem: ChatMessage) => void;
+  aplicarExclusao: (mensagem: DeletedChatMessage) => void;
+  aplicarPrevia: (id: string, previa: LinkPreview) => void;
   remover: (ids: string[]) => void;
   adicionarPendente: (idLocal: string, rotulo: string) => void;
   progredir: (idLocal: string, progresso: number) => void;
@@ -115,22 +115,22 @@ interface EstadoDoChat {
 }
 
 const porCriacao = (
-  a: MensagemDoChat | MensagemExcluidaDoChat,
-  b: MensagemDoChat | MensagemExcluidaDoChat,
+  a: ChatMessage | DeletedChatMessage,
+  b: ChatMessage | DeletedChatMessage,
 ) => a.criadaEm - b.criadaEm || a.id.localeCompare(b.id);
-const porFixacao = (a: MensagemDoChat, b: MensagemDoChat) =>
+const porFixacao = (a: ChatMessage, b: ChatMessage) =>
   (b.fixadaEm ?? 0) - (a.fixadaEm ?? 0);
 
 function juntar(
-  atuais: (MensagemDoChat | MensagemExcluidaDoChat)[],
-  novas: (MensagemDoChat | MensagemExcluidaDoChat)[],
-): (MensagemDoChat | MensagemExcluidaDoChat)[] {
+  atuais: (ChatMessage | DeletedChatMessage)[],
+  novas: (ChatMessage | DeletedChatMessage)[],
+): (ChatMessage | DeletedChatMessage)[] {
   const porId = new Map(atuais.map((m) => [m.id, m]));
   for (const newItem of novas) porId.set(newItem.id, newItem);
   return [...porId.values()].sort(porCriacao);
 }
 
-export const useChat = create<EstadoDoChat>((set) => ({
+export const useChat = create<ChatState>((set) => ({
   aberto: false,
   aba: "mensagens",
   sala: null,

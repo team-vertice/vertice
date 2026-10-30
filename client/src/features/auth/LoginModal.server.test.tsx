@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { useChamada } from "@/stores/call";
+import { useCall } from "@/stores/call";
 import { useIdentidade } from "@/stores/identity";
 import type { Perfil } from "@/types/roles";
 import { EntradaModal } from "./LoginModal";
@@ -38,12 +38,12 @@ const perfil: Perfil = {
   permissoes: ["gerenciar_cargos"],
 };
 
-describe("EntradaModal no servidor publicado", () => {
+describe("DentroModal on the published server", () => {
   beforeEach(() => {
     localStorage.clear();
     vi.clearAllMocks();
     useIdentidade.setState({ salvando: false, erro: null });
-    useChamada.setState({
+    useCall.setState({
       modo: "servidor",
       autenticado: true,
       conta: true,
@@ -59,7 +59,7 @@ describe("EntradaModal no servidor publicado", () => {
     });
   });
 
-  it("mostra o perfil e abre os cargos com permissão", async () => {
+  it("shows the profile and opens roles with permission", async () => {
     const aoAbrirCargos = vi.fn();
     render(
       <EntradaModal aberto aoFechar={() => {}} aoAbrirCargos={aoAbrirCargos} />,
@@ -71,13 +71,13 @@ describe("EntradaModal no servidor publicado", () => {
     expect(aoAbrirCargos).toHaveBeenCalled();
   });
 
-  it("sem convidados, a aba Convidado não existe", () => {
+  it("without guests, the guest tab does not exist", () => {
     render(<EntradaModal aberto aoFechar={() => {}} />);
     expect(screen.queryByText("Convidado")).not.toBeInTheDocument();
   });
 
-  it("convidado não ganha o editor de identidade", () => {
-    useChamada.setState({
+  it("guest does not get the identity editor", () => {
+    useCall.setState({
       perfil: {
         id: null,
         usuario: "visita",
@@ -94,8 +94,8 @@ describe("EntradaModal no servidor publicado", () => {
     expect(screen.getByText("Você é convidado.")).toBeInTheDocument();
   });
 
-  it("sessão expirada aparece como aviso na entrada", () => {
-    useChamada.setState({
+  it("expired session appears as a notice in the entry", () => {
+    useCall.setState({
       autenticado: false,
       perfil: null,
       sessaoExpirada: "Sua sessão expirou. Entre de novo.",
@@ -106,8 +106,8 @@ describe("EntradaModal no servidor publicado", () => {
     );
   });
 
-  it("a aba Conta exige o mínimo de senha do servidor", async () => {
-    useChamada.setState({ autenticado: false, perfil: null });
+  it("the tab account requires the minimum server password", async () => {
+    useCall.setState({ autenticado: false, perfil: null });
     render(<EntradaModal aberto aoFechar={() => {}} />);
     await userEvent.type(screen.getByTestId("entrada-usuario"), "marina");
     await userEvent.type(screen.getByTestId("entrada-senha"), "123");
@@ -115,8 +115,8 @@ describe("EntradaModal no servidor publicado", () => {
     expect(screen.getByTestId("erro-local")).toHaveTextContent("8 caracteres");
   });
 
-  it("mostra o nick e salva o nome de exibição", async () => {
-    useChamada.setState({ perfil: { ...perfil, exibicao: "Marina Costa" } });
+  it("shows nickname and saves display name", async () => {
+    useCall.setState({ perfil: { ...perfil, exibicao: "Marina Costa" } });
     render(<EntradaModal aberto aoFechar={() => {}} />);
 
     expect(screen.getByTestId("conta-resumo")).toHaveTextContent("Marina Costa");
@@ -134,8 +134,8 @@ describe("EntradaModal no servidor publicado", () => {
     expect(identidade.definirExibicao).toHaveBeenCalledWith("Marina do Pátio");
   });
 
-  it("troca o login com a senha, dentro do prazo", async () => {
-    useChamada.setState({
+  it("change login with password, within the deadline", async () => {
+    useCall.setState({
       perfil: {
         ...perfil,
         comSenha: true,
@@ -161,9 +161,9 @@ describe("EntradaModal no servidor publicado", () => {
     );
   });
 
-  it("com prazo em andamento, o login fica travado e a data aparece", () => {
+  it("with a deadline in progress, login is stuck and the date appears", () => {
     const proximaEm = new Date("2026-03-10T12:00:00Z").getTime();
-    useChamada.setState({
+    useCall.setState({
       perfil: { ...perfil, troca: { dias: 30, proximaEm, faltamDias: 12 } },
     });
     render(<EntradaModal aberto aoFechar={() => {}} />);
@@ -177,8 +177,8 @@ describe("EntradaModal no servidor publicado", () => {
     expect(screen.queryByTestId("entrada-senha-troca")).toBeNull();
   });
 
-  it("conta sem senha (só Google) troca o login sem pedir senha", () => {
-    useChamada.setState({
+  it("account without password (Google only) changes login without asking for password", () => {
+    useCall.setState({
       perfil: {
         ...perfil,
         comSenha: false,
@@ -190,7 +190,7 @@ describe("EntradaModal no servidor publicado", () => {
     expect(screen.getByTestId("entrada-novo-usuario")).not.toBeDisabled();
   });
 
-  it("o erro da identidade aparece na aba Conta", () => {
+  it("the identity error appears in the account tab", () => {
     useIdentidade.setState({ erro: "Já existe alguém com esse nome de exibição." });
     render(<EntradaModal aberto aoFechar={() => {}} />);
     expect(screen.getByTestId("erro-identidade")).toHaveTextContent(

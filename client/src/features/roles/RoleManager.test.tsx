@@ -2,7 +2,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useCargos } from "@/stores/roles";
-import { useChamada } from "@/stores/call";
+import { useCall } from "@/stores/call";
 import type { Perfil } from "@/types/roles";
 import { GerenciadorDeCargos } from "./RoleManager";
 
@@ -60,7 +60,7 @@ describe("GerenciadorDeCargos", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     useCargos.getState().limpar();
-    useChamada.setState({
+    useCall.setState({
       modo: "servidor",
       autenticado: true,
       perfil: perfilDono,
@@ -73,7 +73,7 @@ describe("GerenciadorDeCargos", () => {
     });
   });
 
-  it("mostra o Dono e cria um cargo novo", async () => {
+  it("shows the Owner and creates a new role", async () => {
     render(<GerenciadorDeCargos aberto aoFechar={() => {}} />);
     expect(screen.getByTestId("modal-cargos")).toBeInTheDocument();
     expect(screen.getByText("Dono")).toBeInTheDocument();
@@ -88,14 +88,14 @@ describe("GerenciadorDeCargos", () => {
     );
   });
 
-  it("quem não gerencia cargos não abre a tela", () => {
-    useChamada.setState({ perfil: perfilMembro });
+  it("those who don't manage roles don't open the screen", () => {
+    useCall.setState({ perfil: perfilMembro });
     render(<GerenciadorDeCargos aberto aoFechar={() => {}} />);
     expect(screen.queryByTestId("modal-cargos")).not.toBeInTheDocument();
   });
 
-  it("cargo no próprio nível aparece travado para edição", async () => {
-    useChamada.setState({
+  it("scrolling on the level appears locked for editing", async () => {
+    useCall.setState({
       perfil: { ...perfilDono, dono: false, permissoes: ["gerenciar_cargos"] },
     });
     useCargos.setState({ meuCargoMaximo: 80 });
@@ -104,7 +104,7 @@ describe("GerenciadorDeCargos", () => {
     expect(screen.getByTestId("cargo-nome")).toBeDisabled();
   });
 
-  it("a aba Membros pede a lista ao abrir", async () => {
+  it("the Members tab asks for the list when opening", async () => {
     render(<GerenciadorDeCargos aberto aoFechar={() => {}} />);
     await userEvent.click(screen.getByTestId("aba-membros"));
     expect(runtime.listarMembros).toHaveBeenCalled();

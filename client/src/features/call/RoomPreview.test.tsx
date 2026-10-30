@@ -1,10 +1,10 @@
 import { render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
-import { useChamada } from "@/stores/call";
-import type { SalaResumo } from "@/types/signaling";
+import { useCall } from "@/stores/call";
+import type { RoomSummary } from "@/types/signaling";
 import { PreviaDaSala } from "./RoomPreview";
 
-const SALA: SalaResumo = {
+const SALA: RoomSummary = {
   code: "PATIO",
   name: "Pátio",
   description: "conversa leve",
@@ -33,10 +33,10 @@ const SALA: SalaResumo = {
   ],
 };
 
-describe("sala de voz espiada", () => {
-  beforeEach(() => useChamada.setState({ sala: null }));
+describe("spy voice room", () => {
+  beforeEach(() => useCall.setState({ sala: null }));
 
-  it("mostra quem está na sala, sem os controles do palco", () => {
+  it("shows who is in the room, without stage controls", () => {
     render(<PreviaDaSala sala={SALA} />);
     expect(screen.getByTestId("previa-contagem")).toHaveTextContent("2");
     expect(screen.getByTestId("previa-p1")).toHaveTextContent("ana");
@@ -48,14 +48,14 @@ describe("sala de voz espiada", () => {
     expect(screen.getByTestId("previa-aviso")).toHaveTextContent(/lendo Pátio sem entrar/i);
   });
 
-  it("sala vazia continua em evidência", () => {
+  it("an empty room stays highlighted", () => {
     render(<PreviaDaSala sala={{ ...SALA, count: 0, participantes: [] }} />);
     expect(screen.getByTestId("previa-contagem")).toHaveTextContent("0");
     expect(screen.getByTestId("previa-vazia")).toHaveTextContent(/sala vazia/i);
   });
 
-  it("lembra em qual chamada a pessoa continua", () => {
-    useChamada.setState({
+  it("remembers which call the person continues on", () => {
+    useCall.setState({
       sala: { code: "ESTUDIO", name: "Estúdio", description: "", icon: "◒", tipo: "voz" },
     });
     render(<PreviaDaSala sala={SALA} />);
@@ -63,8 +63,8 @@ describe("sala de voz espiada", () => {
   });
 });
 
-describe("bot na sala", () => {
-  it("quem é bot leva o selo, e quem é gente não", () => {
+describe("bot in the room", () => {
+  it("those who are bots get the badge, and those who are people don't", () => {
     render(
       <PreviaDaSala
         sala={{

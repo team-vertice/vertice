@@ -1,20 +1,20 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { useChamada } from "@/stores/call";
+import { useCall } from "@/stores/call";
 import { CriarSalaModal } from "./CreateRoomModal";
 
 vi.mock("@/lib/runtime", () => ({ criarSala: vi.fn() }));
 const runtime = await import("@/lib/runtime");
 
-describe("criação de sala", () => {
+describe("room creation", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     // Server account: local and guest mode create always temporary room.
-    useChamada.setState({ modo: "servidor", conta: true });
+    useCall.setState({ modo: "servidor", conta: true });
   });
 
-  it("cria sem senha quando não se pede senha", async () => {
+  it("creates without password when no password is requested", async () => {
     render(<CriarSalaModal aberto aoFechar={() => {}} />);
     await userEvent.click(screen.getByTestId("confirmar-nova-sala"));
     expect(runtime.criarSala).toHaveBeenCalledWith({
@@ -26,14 +26,14 @@ describe("criação de sala", () => {
     });
   });
 
-  it("o campo de senha só aparece quando pedido", async () => {
+  it("the password field only appears when requested", async () => {
     render(<CriarSalaModal aberto aoFechar={() => {}} />);
     expect(screen.queryByTestId("senha-da-nova-sala")).not.toBeInTheDocument();
     await userEvent.click(screen.getByTestId("sala-com-senha"));
     expect(screen.getByTestId("senha-da-nova-sala")).toBeInTheDocument();
   });
 
-  it("não cria sala com senha curta demais", async () => {
+  it("does not create a room with a password that is too short", async () => {
     render(<CriarSalaModal aberto aoFechar={() => {}} />);
     await userEvent.click(screen.getByTestId("sala-com-senha"));
     await userEvent.type(screen.getByTestId("senha-da-nova-sala"), "abc");
@@ -42,13 +42,13 @@ describe("criação de sala", () => {
     expect(runtime.criarSala).not.toHaveBeenCalled();
   });
 
-  it("leva nome e marca temporária", async () => {
+  it("takes name and temporary flag", async () => {
     render(<CriarSalaModal aberto aoFechar={() => {}} />);
-    await userEvent.type(screen.getByTestId("nome-da-nova-sala"), "Sala do Cesar");
+    await userEvent.type(screen.getByTestId("nome-da-nova-sala"), "Room do Cesar");
     await userEvent.click(screen.getByTestId("sala-temporaria"));
     await userEvent.click(screen.getByTestId("confirmar-nova-sala"));
     expect(runtime.criarSala).toHaveBeenCalledWith({
-      nome: "Sala do Cesar",
+      nome: "Room do Cesar",
       tipo: "voz",
       codigo: undefined,
       senha: undefined,
@@ -56,8 +56,8 @@ describe("criação de sala", () => {
     });
   });
 
-  it("convidado não escolhe: a sala já nasce temporária", async () => {
-    useChamada.setState({ modo: "servidor", conta: false });
+  it("guest does not choose: the room is already temporary", async () => {
+    useCall.setState({ modo: "servidor", conta: false });
     render(<CriarSalaModal aberto aoFechar={() => {}} />);
     const caixa = screen.getByTestId("sala-temporaria");
     expect(caixa).toBeChecked();
@@ -72,7 +72,7 @@ describe("criação de sala", () => {
     });
   });
 
-  it("sala de texto avisa o tipo ao servidor", async () => {
+  it("text room notifies the guy to the server", async () => {
     render(<CriarSalaModal aberto aoFechar={() => {}} />);
     await userEvent.click(screen.getByTestId("sala-tipo-texto"));
     await userEvent.type(screen.getByTestId("nome-da-nova-sala"), "Mural");
@@ -86,7 +86,7 @@ describe("criação de sala", () => {
     });
   });
 
-  it("sala de texto não é temporária: a caixa fica travada e desmarcada", async () => {
+  it("text room is not temporary: the box is locked and unchecked", async () => {
     render(<CriarSalaModal aberto aoFechar={() => {}} />);
     await userEvent.click(screen.getByTestId("sala-tipo-texto"));
     const caixa = screen.getByTestId("sala-temporaria");
@@ -94,13 +94,13 @@ describe("criação de sala", () => {
     expect(caixa).toBeDisabled();
   });
 
-  it("convidado não cria sala de texto (não teria como apagar)", () => {
-    useChamada.setState({ modo: "servidor", conta: false });
+  it("guest does not create text room (no way to delete it)", () => {
+    useCall.setState({ modo: "servidor", conta: false });
     render(<CriarSalaModal aberto aoFechar={() => {}} />);
     expect(screen.getByTestId("sala-tipo-texto")).toBeDisabled();
   });
 
-  it("leva código e senha para o servidor", async () => {
+  it("takes code and password to the server", async () => {
     const aoFechar = vi.fn();
     render(<CriarSalaModal aberto aoFechar={aoFechar} />);
     await userEvent.type(screen.getByTestId("codigo-da-nova-sala"), "ensaio");

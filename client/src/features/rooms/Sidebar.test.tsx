@@ -2,14 +2,14 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ARMAZENAMENTO } from "@/config";
 import { i18n } from "@/i18n";
-import { useChamada } from "@/stores/call";
+import { useCall } from "@/stores/call";
 import { useChat } from "@/stores/chat";
 import { useGrupos } from "@/stores/groups";
-import type { SalaResumo } from "@/types/signaling";
+import type { RoomSummary } from "@/types/signaling";
 import { BarraLateral } from "./Sidebar";
 
 vi.mock("@/lib/runtime", () => ({ entrarNaSala: vi.fn() }));
-vi.mock("@/lib/chat/client", () => ({ abrirSalaDeTexto: vi.fn(), espiarChat: vi.fn() }));
+vi.mock("@/lib/chat/client", () => ({ openTextRoom: vi.fn(), peekChat: vi.fn() }));
 vi.mock("@/features/call/PingMeter", () => ({ MedidorDePing: () => null }));
 const runtime = await import("@/lib/runtime");
 const cliente = await import("@/lib/chat/client");
@@ -23,7 +23,7 @@ const pessoa = (id: string, name: string, extra = {}) => ({
   deafened: false,
   ...extra,
 });
-const salas: SalaResumo[] = [
+const salas: RoomSummary[] = [
   {
     code: "PATIO",
     name: "Pátio",
@@ -139,16 +139,16 @@ const simularGrupos = () => {
   });
 };
 
-describe("lista de salas com participantes", () => {
+describe("list of rooms with participants", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     localStorage.clear();
     useGrupos.setState({ layout: LAYOUT, podeEditar: true, recebido: true });
-    useChamada.setState({ modo: "servidor", salas, sala: null, nome: "ana", meuId: "1" });
+    useCall.setState({ modo: "servidor", salas, sala: null, nome: "ana", meuId: "1" });
     useChat.setState({ deFora: false, sala: null });
   });
 
-  it("cada sala lista quem está nela, com o estado de cada um", () => {
+  it("each room lists who is in it, with the status of each one", () => {
     montar();
     const list = screen.getByTestId("participantes-PATIO");
     expect(within(list).getAllByRole("listitem").map((li) => li.textContent)).toEqual([
@@ -163,13 +163,13 @@ describe("lista de salas com participantes", () => {
     expect(screen.queryByTestId("participantes-ESTUDIO")).toBeNull();
   });
 
-  it("sala de texto é canal: sem participantes e sem ícone de ler de fora", () => {
+  it("text room is channel: no participants and no icon to read from outside", () => {
     montar();
     expect(screen.queryByTestId("participantes-MURAL")).toBeNull();
     expect(screen.queryByTestId("chat-da-sala-MURAL")).toBeNull();
   });
 
-  it("desenha os grupos com o mesmo tipo de linha, misturando voz e texto", () => {
+  it("draws groups with the same kind of row, mixing voice and text", () => {
     montar();
     expect(screen.getByText("Salas de voz")).toBeInTheDocument();
     expect(screen.getByText("Canais de texto")).toBeInTheDocument();
@@ -193,8 +193,8 @@ describe("lista de salas com participantes", () => {
     );
   });
 
-  it("sala que não está no layout aparece em Sem grupo", () => {
-    useChamada.setState({
+  it("room that is not in the layout appears in No group", () => {
+    useCall.setState({
       salas: [
         ...salas,
         { code: "NOVA", name: "Nova", description: "", icon: "✦", count: 0 },
@@ -207,7 +207,7 @@ describe("lista de salas com participantes", () => {
     expect(screen.getByText("Sem grupo")).toBeInTheDocument();
   });
 
-  it("arrastar a alça põe a sala no lugar da outra, dentro do grupo", () => {
+  it("dragging the handle puts the room in the other's place, within the group", () => {
     montar();
     simularAlturas();
     const alca = screen.getByTestId("alca-ESTUDIO");
@@ -222,10 +222,10 @@ describe("lista de salas com participantes", () => {
     ).toEqual(["ESTUDIO", "PATIO"]);
     // Dragging does not enter the room or open the chat.
     expect(runtime.entrarNaSala).not.toHaveBeenCalled();
-    expect(cliente.espiarChat).not.toHaveBeenCalled();
+    expect(cliente.peekChat).not.toHaveBeenCalled();
   });
 
-  it("arrastar para outro grupo mistura voz e texto", () => {
+  it("dragging to another group mixes voice and text", () => {
     montar();
     simularAlturas();
     const alca = screen.getByTestId("alca-MURAL");
@@ -241,7 +241,7 @@ describe("lista de salas com participantes", () => {
     expect(within(voice).getByTestId("sala-MURAL")).toBeInTheDocument();
   });
 
-  it("as setas na alça sobem e descem a sala; Ctrl muda de grupo", () => {
+  it("the arrows on the handle move up and down the room; Ctrl changes group", () => {
     montar();
     const alca = screen.getByTestId("alca-ESTUDIO");
     fireEvent.keyDown(alca, { key: "ArrowUp" });
@@ -255,7 +255,7 @@ describe("lista de salas com participantes", () => {
     expect(salasDoGrupo(1)).toEqual(["MURAL", "ESTUDIO"]);
   });
 
-  it("servidor sem grupos: quem organiza manda o layout que está na tela", () => {
+  it("server without groups: whoever organizes sends the layout that is on the screen", () => {
     useGrupos.setState({ layout: null, podeEditar: true, recebido: true });
     montar();
     // Default groups exist on the screen and go to the server — they are where the
@@ -264,20 +264,20 @@ describe("lista de salas com participantes", () => {
     expect(leituraDeLayout().grupos[0]?.salas.length).toBeGreaterThan(0);
   });
 
-  it("visitante não manda layout nenhum ao servidor", () => {
+  it("guest does not send any layout to the server", () => {
     useGrupos.setState({ layout: null, podeEditar: false, recebido: true });
     montar();
     expect(localStorage.getItem(ARMAZENAMENTO.gruposDasSalas)).toBeNull();
   });
 
-  it("a engrenagem do grupo abre as permissões do grupo", () => {
+  it("group gear opens group permissions", () => {
     const aoGerenciarGrupo = vi.fn();
     montar(() => {}, aoGerenciarGrupo);
     fireEvent.click(screen.getByTestId("permissoes-do-grupo-g-voz"));
     expect(aoGerenciarGrupo).toHaveBeenCalledWith({ id: "g-voz", nome: "Salas de voz" });
   });
 
-  it("as setas na alça do grupo sobem e descem a categoria inteira", () => {
+  it("the arrows in the group handle move up and down the entire category", () => {
     montar();
     const alca = screen.getByTestId("mover-grupo-g-texto");
     fireEvent.keyDown(alca, { key: "ArrowUp" });
@@ -296,7 +296,7 @@ describe("lista de salas com participantes", () => {
     ]);
   });
 
-  it("arrastar a alça do grupo troca a ordem dos grupos, sem mexer nas salas", () => {
+  it("dragging the group handle changes the order of the groups, without touching the rooms", () => {
     montar();
     simularGrupos();
     const alca = screen.getByTestId("mover-grupo-g-texto");
@@ -312,7 +312,7 @@ describe("lista de salas com participantes", () => {
     expect(salasDoGrupo(1)).toEqual(["PATIO", "ESTUDIO", "COFRE"]);
   });
 
-  it("a sala cujo chat está aberto fica em evidência, mesmo vazia", () => {
+  it("the room whose chat is open stays highlighted, even when empty", () => {
     useChat.setState({ deFora: true, sala: "ESTUDIO" });
     montar();
     expect(screen.getByTestId("sala-ESTUDIO").closest(".room-row")).toHaveClass("active");
@@ -324,8 +324,8 @@ describe("lista de salas com participantes", () => {
     expect(screen.getByTestId("sala-PATIO").closest(".room-row")).not.toHaveClass("active");
   });
 
-  it("sala da chamada e sala lida ficam as duas em evidência", () => {
-    useChamada.setState({
+  it("the call room and the room being read are both highlighted", () => {
+    useCall.setState({
       sala: { code: "PATIO", name: "Pátio", description: "", icon: "⌁", tipo: "voz" },
     });
     useChat.setState({ deFora: true, sala: "ESTUDIO" });
@@ -364,7 +364,7 @@ describe("lista de salas com participantes", () => {
     expect(within(semGrupo).getByTestId("sala-MURAL")).toBeInTheDocument();
   });
 
-  it("recolher o grupo esconde as salas sem apagar nada", () => {
+  it("collapsing the group hides the rooms without deleting anything", () => {
     montar();
     const voice = document.querySelector('[data-grupo="g-voz"]') as HTMLElement;
     fireEvent.click(within(voice).getByRole("button", { name: "Recolher Salas de voz" }));
@@ -373,7 +373,7 @@ describe("lista de salas com participantes", () => {
     expect(screen.getByTestId("sala-PATIO")).toBeInTheDocument();
   });
 
-  it("quem não é Dono nem Administrador só olha: sem alça e sem os controles do grupo", () => {
+  it("whoever is not an Owner or Administrator only watches: without handle and without group controls", () => {
     useGrupos.setState({ layout: LAYOUT, podeEditar: false, recebido: true });
     montar();
     expect(screen.queryByTestId("alca-PATIO")).toBeNull();
@@ -389,7 +389,7 @@ describe("lista de salas com participantes", () => {
     expect(screen.queryByTestId("sala-PATIO")).toBeNull();
   });
 
-  it("grupo vazio mostra um alvo para o arraste", () => {
+  it("empty group shows a target for dragging", () => {
     useGrupos.setState({
       layout: { grupos: [...LAYOUT.grupos, { id: "g-vazio", nome: "Vazio", salas: [] }], soltas: [] },
       podeEditar: true,
@@ -401,45 +401,45 @@ describe("lista de salas com participantes", () => {
     );
   });
 
-  it("no modo local, visitante não organiza e conta criada no app organiza", () => {
+  it("in local mode, guest does not organize and account created in the app does", () => {
     // Before the server response, the right comes from the profile.
     useGrupos.setState({ layout: LAYOUT, podeEditar: false, recebido: false });
-    useChamada.setState({ modo: "local", conta: false });
+    useCall.setState({ modo: "local", conta: false });
     montar();
     expect(screen.queryByTestId("alca-PATIO")).toBeNull();
     expect(screen.queryByTestId("novo-grupo")).toBeNull();
   });
 
-  it("no modo local, a conta criada no app pode organizar", () => {
+  it("in local mode, the account created in the app can organize", () => {
     useGrupos.setState({ layout: LAYOUT, podeEditar: false, recebido: false });
-    useChamada.setState({ modo: "local", conta: true });
+    useCall.setState({ modo: "local", conta: true });
     montar();
     expect(screen.getByTestId("alca-PATIO")).toBeInTheDocument();
     expect(screen.getByTestId("novo-grupo")).toBeInTheDocument();
   });
 
-  it("clicar na sala de texto abre o canal, sem entrar na chamada", () => {
+  it("clicking on the text room opens the channel, without entering the call", () => {
     montar();
     fireEvent.click(screen.getByTestId("sala-MURAL"));
-    expect(cliente.abrirSalaDeTexto).toHaveBeenCalledWith("MURAL");
+    expect(cliente.openTextRoom).toHaveBeenCalledWith("MURAL");
     expect(runtime.entrarNaSala).not.toHaveBeenCalled();
   });
 
-  it("sala com senha: só a quantidade, sem lista e sem ícone do chat", () => {
+  it("room with password: just the count, without list and without chat icon", () => {
     montar();
     expect(screen.getByTestId("sala-COFRE")).toHaveTextContent("2");
     expect(screen.queryByTestId("participantes-COFRE")).toBeNull();
     expect(screen.queryByTestId("chat-da-sala-COFRE")).toBeNull();
   });
 
-  it("o ícone abre o chat da sala sem entrar nela", () => {
+  it("the icon opens the room chat without entering it", () => {
     montar();
     fireEvent.click(screen.getByTestId("chat-da-sala-ESTUDIO"));
-    expect(cliente.espiarChat).toHaveBeenCalledWith("ESTUDIO");
+    expect(cliente.peekChat).toHaveBeenCalledWith("ESTUDIO");
     expect(runtime.entrarNaSala).not.toHaveBeenCalled();
   });
 
-  it("a engrenagem de permissões só aparece em sala gerenciável", () => {
+  it("permissions gear only appears in manageable room", () => {
     const aoGerenciarSala = vi.fn();
     montar(aoGerenciarSala);
     expect(screen.queryByTestId("permissoes-da-sala-ESTUDIO")).toBeNull();
@@ -448,14 +448,14 @@ describe("lista de salas com participantes", () => {
     expect(runtime.entrarNaSala).not.toHaveBeenCalled();
   });
 
-  it("clicar na sala continua entrando", () => {
+  it("clicking on the room keeps entering", () => {
     montar();
     fireEvent.click(screen.getByTestId("sala-PATIO"));
     expect(runtime.entrarNaSala).toHaveBeenCalledWith("PATIO");
-    expect(cliente.espiarChat).not.toHaveBeenCalled();
+    expect(cliente.peekChat).not.toHaveBeenCalled();
   });
 
-  it("o botão de recolher fica na linha da sala, não dentro da lista", () => {
+  it("the collapse button is on the room row, not inside the list", () => {
     montar();
     const linha = screen.getByTestId("recolher-participantes-PATIO").closest(".room-row");
     expect(linha).not.toBeNull();
@@ -463,7 +463,7 @@ describe("lista de salas com participantes", () => {
     expect(screen.getByTestId("participantes-PATIO").closest(".room-row")).toBeNull();
   });
 
-  it("recolher a lista de participantes esconde só ela, e a sala segue clicável", () => {
+  it("collapsing the list of participants only hides it, and the room remains clickable", () => {
     montar();
     fireEvent.click(screen.getByTestId("recolher-participantes-PATIO"));
     expect(screen.queryByTestId("participantes-PATIO")).toBeNull();
@@ -472,7 +472,7 @@ describe("lista de salas com participantes", () => {
     expect(runtime.entrarNaSala).toHaveBeenCalledWith("PATIO");
   });
 
-  it("expandir de novo mostra a lista, e o estado fica guardado no navegador", () => {
+  it("expanding again shows the list, and the status is saved in the browser", () => {
     montar();
     fireEvent.click(screen.getByTestId("recolher-participantes-PATIO"));
     fireEvent.click(screen.getByTestId("recolher-participantes-PATIO"));
@@ -481,13 +481,13 @@ describe("lista de salas com participantes", () => {
     expect(JSON.parse(localStorage.getItem("vertice-participantes-recolhidos") ?? "[]")).toEqual(["PATIO"]);
   });
 
-  it("a escolha sobrevive a remontar a barra (recarregar a página)", () => {
+  it("the choice survives remounting the bar (reload the page)", () => {
     localStorage.setItem("vertice-participantes-recolhidos", JSON.stringify(["PATIO"]));
     montar();
     expect(screen.queryByTestId("participantes-PATIO")).toBeNull();
   });
 
-  it("troca os textos de interface sem mexer no contrato de data-estado", async () => {
+  it("change interface texts without changing the data-estado contract", async () => {
     await i18n.changeLanguage("en");
     montar();
 

@@ -1,10 +1,10 @@
 // Bot commands in the composer: when `!` is valid, what matches the term and
 // how the text looks after choosing. Without DOM — the component only draws.
 import { describe, expect, it } from "vitest";
-import type { BotComComandos } from "@/types/signaling";
+import type { BotWithCommands } from "@/types/signaling";
 import { aplicarComando, comandoEmCurso, filtrarComandos } from "./commands";
 
-const BOTS: BotComComandos[] = [
+const BOTS: BotWithCommands[] = [
   {
     id: "b1",
     usuario: "musica",
@@ -25,8 +25,8 @@ const BOTS: BotComComandos[] = [
   { id: "b3", usuario: "mudo", prefixo: null, comandos: [{ nome: "nada" }] },
 ];
 
-describe("comando em digitação", () => {
-  it("só vale no começo da mensagem e com prefixo do canal", () => {
+describe("typing command", () => {
+  it("only valid at the beginning of the message and with the channel prefix", () => {
     expect(comandoEmCurso("!to", 3, ["!"])).toEqual({ inicio: 0, termo: "to", prefixo: "!" });
     expect(comandoEmCurso("!", 1, ["!"])).toEqual({ inicio: 0, termo: "", prefixo: "!" });
     // After the first space there is no more command.
@@ -37,7 +37,7 @@ describe("comando em digitação", () => {
     expect(comandoEmCurso("!to", 3, [])).toBeNull();
   });
 
-  it("sem prefixo no canal, nada aparece", () => {
+  it("without channel prefix, nothing appears", () => {
     expect(comandoEmCurso("!to", 3, [])).toBeNull();
   });
 
@@ -50,13 +50,13 @@ describe("comando em digitação", () => {
   });
 });
 
-describe("sugestões", () => {
-  it("casa pelo começo do nome, sem acento e sem caixa", () => {
+describe("suggestions", () => {
+  it("matches the beginning of the name, without accent and without box", () => {
     const emCurso = comandoEmCurso("!to", 3, ["!"])!;
     expect(filtrarComandos(BOTS, emCurso).map((s) => s.nome)).toEqual(["tocar"]);
   });
 
-  it("o `!` sozinho mostra tudo, na ordem dos bots", () => {
+  it("`!` alone shows everything, in the order of the bots", () => {
     const emCurso = comandoEmCurso("!", 1, ["!"])!;
     expect(filtrarComandos(BOTS, emCurso).map((s) => `${s.bot}:${s.nome}`)).toEqual([
       "Música:tocar",
@@ -65,15 +65,15 @@ describe("sugestões", () => {
     ]);
   });
 
-  it("descrição e bot acompanham a sugestão", () => {
+  it("description and bot accompany the suggestion", () => {
     const emCurso = comandoEmCurso("!pi", 3, ["!"])!;
     const [ping] = filtrarComandos(BOTS, emCurso);
     expect(ping!).toMatchObject({ nome: "ping", descricao: "responde pong", bot: "sino" });
   });
 });
 
-describe("escolher o comando", () => {
-  it("troca o trecho digitado e deixa o cursor para os argumentos", () => {
+describe("choose the command", () => {
+  it("changes the typed part and leaves the cursor for the arguments", () => {
     const emCurso = comandoEmCurso("!to", 3, ["!"])!;
     const [tocar] = filtrarComandos(BOTS, emCurso);
     expect(tocar).toBeDefined();
@@ -83,7 +83,7 @@ describe("escolher o comando", () => {
     });
   });
 
-  it("não perde o que já estava depois do comando", () => {
+  it("don't lose what was already there after the command", () => {
     const emCurso = comandoEmCurso("!to", 3, ["!"])!;
     const [tocar] = filtrarComandos(BOTS, emCurso);
     expect(aplicarComando("!to agora mesmo", emCurso, tocar!).texto).toBe(

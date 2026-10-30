@@ -2,11 +2,11 @@
 // store. It is next to `people.ts` because the path is the same — whoever sees
 // the room asks, and the server responds via the same signaling channel.
 import { useComandos } from "@/stores/commands";
-import type { MensagemDoCliente, MensagemDoServidor } from "@/types/signaling";
+import type { ClientMessage, ServerMessage } from "@/types/signaling";
 
 export interface CanalDosComandos {
-  aoReceber: (ouvinte: (mensagem: MensagemDoServidor) => void) => () => void;
-  enviar: (mensagem: MensagemDoCliente) => void;
+  aoReceber: (ouvinte: (mensagem: ServerMessage) => void) => () => void;
+  enviar: (mensagem: ClientMessage) => void;
 }
 
 let ligacao: CanalDosComandos | null = null;

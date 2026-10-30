@@ -3,40 +3,40 @@ import { i18n } from "@/i18n";
 import { formatarHorario, formatarTamanho, iniciais } from "./format";
 
 describe("iniciais do avatar", () => {
-  it("usa a primeira letra de cada palavra", () => {
+  it("uses the first letter of each word", () => {
     expect(iniciais("maria clara")).toBe("MC");
   });
 
-  it("para no máximo em duas letras", () => {
+  it("for a maximum of two letters", () => {
     expect(iniciais("ana beatriz costa")).toBe("AB");
   });
 
-  it("um nome sem espaços rende uma letra só", () => {
+  it("a name without spaces yields just one letter", () => {
     expect(iniciais("marianadossantosxy")).toBe("M");
   });
 
-  it("não quebra com nome vazio", () => {
+  it("does not break with empty name", () => {
     expect(iniciais("")).toBe("");
   });
 });
 
-describe("tamanho de arquivo", () => {
-  it("escolhe a unidade que cabe", () => {
+describe("file size", () => {
+  it("choose the unit that fits", () => {
     expect(formatarTamanho(512)).toBe("512 B");
     expect(formatarTamanho(1536)).toBe("1,5 KB");
     expect(formatarTamanho(25 * 1024 * 1024)).toBe("25 MB");
   });
 });
 
-describe("horário da mensagem", () => {
+describe("message time", () => {
   const now = new Date(2026, 9, 14, 15, 30).getTime();
-  it("hoje mostra só a hora", () => {
+  it("today only shows the time", () => {
     expect(formatarHorario(new Date(2026, 9, 14, 9, 5).getTime(), now)).toBe("09:05");
   });
-  it("outro dia mostra a data junto", () => {
+  it("another day shows the date together", () => {
     expect(formatarHorario(new Date(2026, 9, 2, 21, 0).getTime(), now)).toBe("02/10 21:00");
   });
-  it("segue o idioma da interface", async () => {
+  it("follows the interface language", async () => {
     await i18n.changeLanguage("en");
     expect(formatarTamanho(1536)).toBe("1.5 KB");
     expect(formatarHorario(new Date(2026, 9, 2, 21, 0).getTime(), now)).toBe(

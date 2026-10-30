@@ -3,13 +3,13 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Icone } from "@/components/Icon";
 import { abrirMicrofone } from "@/lib/audio/microphoneRecording";
-import { enviarArquivo, enviarTexto } from "@/lib/chat/client";
-import { comecarGravacao, type Gravacao } from "@/lib/chat/recorder";
-import { blocoDeCodigoAberto } from "@/lib/chat/markdown";
+import { uploadFile, sendText } from "@/lib/chat/client";
+import { startRecording, type Recording } from "@/lib/chat/recorder";
+import { openCodeBlock } from "@/lib/chat/markdown";
 import { iniciais } from "@/lib/format";
 import { pedirComandos } from "@/lib/rooms/commands";
 import { pedirPessoas } from "@/lib/rooms/people";
-import { useChamada } from "@/stores/call";
+import { useCall } from "@/stores/call";
 import { useChat } from "@/stores/chat";
 import { prefixosDoCanal, useComandos } from "@/stores/commands";
 import { usePessoas } from "@/stores/people";
@@ -17,13 +17,13 @@ import {
   aplicarComando,
   comandoEmCurso,
   filtrarComandos,
-  type ComandoSugerido,
+  type CommandSuggestion,
 } from "./commands";
 import {
   aplicarMencao,
   filtrarMencoes,
   mencaoEmCurso,
-  type MencaoSugerida,
+  type MentionSuggestion,
 } from "./mentions";
 
 const extensaoDe = (mime: string) => (mime.includes("ogg") ? "ogg" : "webm");
@@ -36,7 +36,7 @@ export function Compositor() {
   const [indice, setIndice] = useState(0);
   // Mention discarded with Esc: the list does not return as long as the term is this.
   const [ignorada, setIgnorada] = useState<string | null>(null);
-  const [gravando, setGravando] = useState<Gravacao | null>(null);
+  const [gravando, setGravando] = useState<Recording | null>(null);
   const [segundos, setSegundos] = useState(0);
   const [erro, setErro] = useState<string | null>(null);
   const seletor = useRef<HTMLInputElement>(null);
@@ -44,7 +44,7 @@ export function Compositor() {
   // Recording in progress also in a ref: cleaning when dismantling needs it,
   // and a state-dependent effect would rotate with each exchange — canceling the
   // recording just when the person clicks send.
-  const emCurso = useRef<Gravacao | null>(null);
+  const emCurso = useRef<Recording | null>(null);
   // The server has already decided to "talk" to this socket; Here you just draw.
   // In local mode there are no exceptions and the composer remains as usual.
   const salaDoChat = useChat((state) => state.sala);
@@ -91,7 +91,7 @@ export function Compositor() {
     if (comando && salaDoChat) pedirComandos(salaDoChat);
   }, [comando?.inicio, comando?.prefixo, salaDoChat]);
 
-  const podeConversar = useChamada((state) => {
+  const podeConversar = useCall((state) => {
     if (state.modo === "local") return true;
     // The list is resent with each permission change; the object in the room comes from
     // `room-joined` and may be old. The list rules.
@@ -110,10 +110,10 @@ export function Compositor() {
   }, [gravando]);
 
   // Closing the drawer in the middle of a recording cannot leave the microphone on.
-  useEffect(() => () => emCurso.current?.cancelar(), []);
+  useEffect(() => () => emCurso.current?.cancel(), []);
 
   const mandar = () => {
-    enviarTexto(texto);
+    sendText(texto);
     setTexto("");
     setCaret(0);
   };
@@ -121,7 +121,7 @@ export function Compositor() {
   /**
  * Puts the chosen handle in the place of the typed part and returns the cursor.
  */
-  const escolherMencao = (sugestao: MencaoSugerida) => {
+  const escolherMencao = (sugestao: MentionSuggestion) => {
     if (!mencao) return;
     const fim = Math.max(caret, mencao.inicio + 1 + mencao.termo.length);
     const resultado = aplicarMencao(texto, mencao, fim, sugestao.handle);
@@ -141,7 +141,7 @@ export function Compositor() {
   /**
  * Puts the chosen command in place of the typed `!`, ready for arguments.
  */
-  const escolherComando = (sugestao: ComandoSugerido) => {
+  const escolherComando = (sugestao: CommandSuggestion) => {
     if (!comando) return;
     const resultado = aplicarComando(texto, comando, sugestao);
     setTexto(resultado.texto);
@@ -158,7 +158,7 @@ export function Compositor() {
   async function gravar() {
     setErro(null);
     try {
-      const gravacao = await comecarGravacao(abrirMicrofone);
+      const gravacao = await startRecording(abrirMicrofone);
       emCurso.current = gravacao;
       setGravando(gravacao);
     } catch {
@@ -171,11 +171,11 @@ export function Compositor() {
     if (!atual) return;
     emCurso.current = null;
     setGravando(null);
-    if (!send) return atual.cancelar();
-    const audio = await atual.parar();
+    if (!send) return atual.cancel();
+    const audio = await atual.stop();
     const now = new Date();
     const name = `voz-${now.toISOString().slice(0, 19).replace(/[:T]/g, "-")}.${extensaoDe(audio.type)}`;
-    void enviarArquivo(audio, name, "voz");
+    void uploadFile(audio, name, "voz");
   }
 
   if (!podeConversar)
@@ -216,7 +216,7 @@ export function Compositor() {
         hidden
         data-testid="anexar-arquivo"
         onChange={(event) => {
-          for (const file of event.target.files ?? []) void enviarArquivo(file, file.name);
+          for (const file of event.target.files ?? []) void uploadFile(file, file.name);
           event.target.value = "";
         }}
       />
@@ -345,7 +345,7 @@ export function Compositor() {
           }
           // Enter sends; Shift+Enter breaks the line. With an open ```, Enter
           // also breaks: you are writing a block of code.
-          if (event.key === "Enter" && !event.shiftKey && !blocoDeCodigoAberto(texto)) {
+          if (event.key === "Enter" && !event.shiftKey && !openCodeBlock(texto)) {
             event.preventDefault();
             mandar();
           }

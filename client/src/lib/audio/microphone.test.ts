@@ -20,13 +20,13 @@ describe("capturarDispositivo", () => {
     expect(resultado).toEqual({ fluxo, idUsado: "mic-usb" });
   });
 
-  it("sem escolha, usa o padrão do sistema", async () => {
+  it("no choice, use the system default", async () => {
     const capturar = vi.fn().mockResolvedValue(fluxo);
     await capturarDispositivo(capturar, preferencias, "");
     expect(capturar).toHaveBeenCalledWith({ ...preferencias, channelCount: 1 });
   });
 
-  it("cai para o padrão quando o escolhido não existe mais", async () => {
+  it("drops to default when the chosen one no longer exists", async () => {
     const capturar = vi
       .fn()
       .mockRejectedValueOnce(new DOMException("sumiu", "OverconstrainedError"))
@@ -36,7 +36,7 @@ describe("capturarDispositivo", () => {
     expect(resultado).toEqual({ fluxo, idUsado: "" });
   });
 
-  it("permissão negada não vira captura de outro microfone", async () => {
+  it("permission denied does not turn into capture from another microphone", async () => {
     const negado = new DOMException("não", "NotAllowedError");
     const capturar = vi.fn().mockRejectedValue(negado);
     await expect(capturarDispositivo(capturar, preferencias, "mic-usb")).rejects.toBe(negado);

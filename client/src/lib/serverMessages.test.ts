@@ -1,28 +1,28 @@
 import { describe, expect, it } from "vitest";
 import { i18n } from "@/i18n";
-import { traduzirMensagemDoServidor } from "./serverMessages";
+import { translateServerMessage } from "./serverMessages";
 
-describe("mensagens do servidor", () => {
-  it("traduz uma mensagem exata para o idioma da interface", async () => {
+describe("server messages", () => {
+  it("translates an exact message into the interface language", async () => {
     await i18n.changeLanguage("en");
-    expect(traduzirMensagemDoServidor("Sala não encontrada.")).toBe(
+    expect(translateServerMessage("Room não encontrada.")).toBe(
       "Room not found.",
     );
   });
 
-  it("traduz modelos com parâmetros", async () => {
+  it("translates models with parameters", async () => {
     await i18n.changeLanguage("en");
     expect(
-      traduzirMensagemDoServidor("A senha precisa de 5 caracteres ou mais."),
+      translateServerMessage("A senha precisa de 5 caracteres ou mais."),
     ).toBe("The password needs 5 characters or more.");
-    expect(traduzirMensagemDoServidor("Permissão desconhecida: foo.")).toBe(
+    expect(translateServerMessage("Permissão desconhecida: foo.")).toBe(
       "Unknown permission: foo.",
     );
   });
 
-  it("mantém o texto original quando não conhece a mensagem", async () => {
+  it("keeps the original text when you don't know the message", async () => {
     await i18n.changeLanguage("es");
-    expect(traduzirMensagemDoServidor("Algo que o servidor inventou.")).toBe(
+    expect(translateServerMessage("Algo que o servidor inventou.")).toBe(
       "Algo que o servidor inventou.",
     );
   });

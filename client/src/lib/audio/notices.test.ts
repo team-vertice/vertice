@@ -11,7 +11,7 @@ vi.mock("./graph", () => ({ obterContexto: () => contexto, obterMaster: () => ({
 describe("avisos sonoros", () => {
   afterEach(() => vi.unstubAllGlobals());
 
-  it("só busca arquivos que existem: nada de assets/sounds/undefined", async () => {
+  it("only searches for files that exist: no assets/sounds/undefined", async () => {
     const search = vi.fn(async (_url: string) => new Response(new ArrayBuffer(8)));
     vi.stubGlobal("fetch", search);
     const { tocarAviso } = await import("./notices");

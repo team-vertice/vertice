@@ -15,7 +15,7 @@ import {
   type Permissao,
 } from "@/types/roles";
 import { useCargos } from "@/stores/roles";
-import { useChamada } from "@/stores/call";
+import { useCall } from "@/stores/call";
 import {
   atribuirCargo,
   criarCargo,
@@ -174,7 +174,7 @@ function EditorDeCargo({
               <button
                 type="button"
                 className="secondary-button perigo"
-                data-testid="cargo-apagar-confirmar"
+                data-testid="cargo-deleteMessage-confirmar"
                 onClick={aoApagar}
               >
                 {t("roles.deleteForever")}
@@ -191,7 +191,7 @@ function EditorDeCargo({
             <button
               type="button"
               className="secondary-button perigo"
-              data-testid="cargo-apagar"
+              data-testid="cargo-deleteMessage"
               onClick={() => setConfirmando(true)}
             >
               {t("roles.delete")}
@@ -473,8 +473,8 @@ interface Props {
 
 export function GerenciadorDeCargos({ aberto, aoFechar }: Props) {
   const { t } = useTranslation();
-  const perfil = useChamada((state) => state.perfil);
-  const modo = useChamada((state) => state.modo);
+  const perfil = useCall((state) => state.perfil);
+  const modo = useCall((state) => state.modo);
   const {
     cargos,
     membros,

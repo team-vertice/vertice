@@ -1,16 +1,16 @@
 // Broadcast sending limits. Without them, the browser insists on sending more
 // than the network can handle and the image freezes.
 import { VIDEO } from "@/config";
-import type { Qualidade } from "@/types/domain";
+import type { Quality } from "@/types/domain";
 
-export function bandaMaxima(qualidade: Qualidade): number {
+export function bandaMaxima(qualidade: Quality): number {
   const base = VIDEO.bandaPorAltura[qualidade.altura] ?? 4.5e6;
   return Math.round(
     base * (qualidade.fps >= 60 ? VIDEO.fatorDeQuadrosAltos : 1),
   );
 }
 
-export function restricoesDeVideo(qualidade: Qualidade): MediaTrackConstraints {
+export function restricoesDeVideo(qualidade: Quality): MediaTrackConstraints {
   const restricoes: MediaTrackConstraints = {
     frameRate: { max: qualidade.fps },
   };
@@ -45,7 +45,7 @@ async function ajustar(
  */
 export async function aplicarQualidadeDeEnvio(
   connection: RTCPeerConnection,
-  qualidade: Qualidade,
+  qualidade: Quality,
   canaisDeAudio: RTCRtpTransceiver[],
 ): Promise<void> {
   const video = connection

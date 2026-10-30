@@ -3,12 +3,12 @@
 // stay out of capture; on Windows the canceller removes them). Go deafened shut up
 // the voices, not the master — the runtime decides which warning sounds deafened.
 import { AUDIO } from "@/config";
-import type { AvisoSonoro } from "@/types/domain";
+import type { SoundNotice } from "@/types/domain";
 import { obterContexto, obterMaster } from "./graph";
 
 // Each event accepts more than one file name: the first one that exists wins.
 // This way you can rename "daefen.mp3" to "deafen.mp3" without changing the code.
-const ARQUIVOS: Record<AvisoSonoro, string[]> = {
+const ARQUIVOS: Record<SoundNotice, string[]> = {
   entrou: ["connect", "join"],
   saiu: ["disconnect", "leave"],
   microfone: ["mute", "unmute"],
@@ -55,7 +55,7 @@ async function carregar(name: string): Promise<AudioBuffer | null> {
 }
 
 export async function tocarAviso(
-  event: AvisoSonoro,
+  event: SoundNotice,
   ativo: boolean,
 ): Promise<void> {
   if (!ativo) return;

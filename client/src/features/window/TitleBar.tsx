@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Icone } from "@/components/Icon";
 import { obterPonte } from "@/lib/desktop/bridge";
-import { useChamada } from "@/stores/call";
+import { useCall } from "@/stores/call";
 
 /**
  * The window glyphs, drawn in line with the other app icons.
@@ -34,7 +34,7 @@ function GlifoDeJanela({ tipo }: { tipo: "minimizar" | "maximizar" | "restaurar"
 export function BarraDeTitulo() {
   const { t } = useTranslation();
   const appWindow = obterPonte()?.janela ?? null;
-  const room = useChamada((state) => state.sala);
+  const room = useCall((state) => state.sala);
   const [maximizada, setMaximizada] = useState(false);
 
   useEffect(() => {

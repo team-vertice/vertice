@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { Modal } from "./Modal";
 
 describe("Modal", () => {
-  it("fecha com Esc", () => {
+  it("close with Esc", () => {
     const aoFechar = vi.fn();
     render(
       <Modal titulo="Ajustes" aberto aoFechar={aoFechar}>
@@ -14,7 +14,7 @@ describe("Modal", () => {
     expect(aoFechar).toHaveBeenCalledOnce();
   });
 
-  it("fecha ao clicar fora, mas não ao clicar dentro", () => {
+  it("closes when clicking outside, but not when clicking inside", () => {
     const aoFechar = vi.fn();
     render(
       <Modal titulo="Ajustes" aberto aoFechar={aoFechar} testId="caixa">
@@ -27,7 +27,7 @@ describe("Modal", () => {
     expect(aoFechar).toHaveBeenCalledOnce();
   });
 
-  it("é anunciado como diálogo para leitores de tela", () => {
+  it("advertised as dialogue for screen readers", () => {
     render(
       <Modal titulo="Ajustes" aberto aoFechar={() => {}}>
         conteúdo

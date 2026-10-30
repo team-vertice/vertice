@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { useTransmissao } from "./streaming";
 
-describe("store da transmissão", () => {
+describe("stream store", () => {
   beforeEach(() => {
     localStorage.clear();
     useTransmissao.setState({
@@ -11,24 +11,24 @@ describe("store da transmissão", () => {
     });
   });
 
-  it("destaca sozinha a primeira transmissão que aparece", () => {
+  it("highlights the first stream that appears on its own", () => {
     useTransmissao.getState().definirTransmissoes(["par-1"]);
     expect(useTransmissao.getState().modo).toBe("destaque");
   });
 
-  it("não sobrepõe o modo que o usuário escolheu", () => {
+  it("does not override the mode the user chose", () => {
     useTransmissao.getState().definirModo("grade");
     useTransmissao.getState().definirTransmissoes(["par-1"]);
     expect(useTransmissao.getState().modo).toBe("grade");
   });
 
-  it("volta para a grade quando ninguém mais compartilha", () => {
+  it("back to the grid when no one else shares", () => {
     useTransmissao.getState().definirTransmissoes(["par-1"]);
     useTransmissao.getState().definirTransmissoes([]);
     expect(useTransmissao.getState().modo).toBe("grade");
   });
 
-  it("abre o seletor já com a saída padrão marcada", () => {
+  it("opens the selector with the default output selected", () => {
     useTransmissao.getState().abrirSeletor({
       fontes: [{ id: "tela:0", name: "Tela 1", kind: "screen", thumbnail: null, icon: null }],
       saidas: [

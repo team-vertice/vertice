@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { obterPonte } from "@/lib/desktop/bridge";
-import { useChamada } from "@/stores/call";
+import { useCall } from "@/stores/call";
 
 /**
  * End of line: the configured address is not a compatible Vertex server.
@@ -9,7 +9,7 @@ import { useChamada } from "@/stores/call";
  */
 export function AvisoDeIncompatibilidade() {
   const { t } = useTranslation();
-  const motivo = useChamada((state) => state.incompatibilidade);
+  const motivo = useCall((state) => state.incompatibilidade);
   const ponte = obterPonte();
   if (!motivo) return null;
 

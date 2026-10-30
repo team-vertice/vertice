@@ -3,14 +3,14 @@
 // signaling — not from the runtime.
 import { i18n } from "@/i18n";
 import { obterContexto, obterMaster } from "@/lib/audio/graph";
-import { traduzirMensagemDoServidor } from "@/lib/serverMessages";
+import { translateServerMessage } from "@/lib/serverMessages";
 import { useAudio } from "@/stores/audio";
-import { useChamada } from "@/stores/call";
+import { useCall } from "@/stores/call";
 import { useEfeitos } from "@/stores/effects";
-import type { CanalDoChat } from "@/lib/chat/client";
+import type { ChatChannel } from "@/lib/chat/client";
 
 interface Ligacao {
-  canal: CanalDoChat;
+  canal: ChatChannel;
   servidor: () => string;
 }
 
@@ -93,7 +93,7 @@ export function ligarEfeitos(newItem: Ligacao): () => void {
     }
   });
   // Already authenticated when the connection is created (e.g. recharging the module): order now.
-  if (useChamada.getState().autenticado) pedirLista();
+  if (useCall.getState().autenticado) pedirLista();
   return () => {
     desligar();
     if (ligacao === newItem) ligacao = null;
@@ -147,7 +147,7 @@ export async function criarEfeito(
     const error = (await resposta.json().catch(() => ({}))).erro as
       | string
       | undefined;
-    if (error) return traduzirMensagemDoServidor(error);
+    if (error) return translateServerMessage(error);
     // No body: The responder is not a server with the effects panel.
     if (resposta.status === 404 || resposta.status === 503)
       return i18n.t("effects.errors.unsupported");
