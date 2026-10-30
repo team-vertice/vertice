@@ -75,10 +75,10 @@ export const englishSchemaMigration = {
       .renameTo("admin_instaladores")
       .execute();
     const voltarInstalador = async (pares) => {
-      for (const [de, para] of pares)
+      for (const [de, to] of pares)
         await db.schema
           .alterTable("admin_instaladores")
-          .renameColumn(de, para)
+          .renameColumn(de, to)
           .execute();
     };
     await voltarInstalador([
@@ -92,10 +92,10 @@ export const englishSchemaMigration = {
 
     await db.schema.alterTable("admin_events").renameTo("admin_eventos").execute();
     const voltarEvento = async (pares) => {
-      for (const [de, para] of pares)
+      for (const [de, to] of pares)
         await db.schema
           .alterTable("admin_eventos")
-          .renameColumn(de, para)
+          .renameColumn(de, to)
           .execute();
     };
     await voltarEvento([

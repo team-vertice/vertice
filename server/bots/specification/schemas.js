@@ -5,7 +5,7 @@
 // A test (`contract-api.test.js`) compares the two things and breaks when
 // someone moves one without moving the other.
 
-const texto = (description, exemplo) => ({
+const text = (description, exemplo) => ({
   type: "string",
   ...(description ? { description: description } : {}),
   ...(exemplo !== undefined ? { example: exemplo } : {}),
@@ -22,7 +22,7 @@ export const erro = {
   type: "object",
   required: ["erro"],
   properties: {
-    erro: texto("Message ready to display.", "The bot cannot write to MURAL."),
+    erro: text("Message ready to display.", "The bot cannot write to MURAL."),
     codigo: {
       type: "string",
       description: "Stable code for the program to decide what to do.",
@@ -46,8 +46,8 @@ export const canalDeTexto = {
   type: "object",
   required: ["code", "nome", "escutar", "falar", "prefixo"],
   properties: {
-    code: texto("Channel code; `*` is the wildcard for all text channels.", "MURAL"),
-    nome: texto("Name people see; falls back to the code if the room is gone.", "Mural"),
+    code: text("Channel code; `*` is the wildcard for all text channels.", "MURAL"),
+    nome: text("Name people see; falls back to the code if the room is gone.", "Mural"),
     escutar: { type: "boolean", description: "The bot receives events from this channel." },
     falar: { type: "boolean", description: "The bot can write to this channel." },
     prefixo: {
@@ -62,8 +62,8 @@ export const canalDeVoz = {
   type: "object",
   required: ["code", "nome"],
   properties: {
-    code: texto("Voice channel code; `*` is the wildcard.", "PATIO"),
-    nome: texto("Name people see.", "Pátio"),
+    code: text("Voice channel code; `*` is the wildcard.", "PATIO"),
+    nome: text("Name people see.", "Pátio"),
   },
 };
 
@@ -75,8 +75,8 @@ export const servidorIce = {
       oneOf: [{ type: "string" }, { type: "array", items: { type: "string" } }],
       example: ["stun:stun.l.google.com:19302"],
     },
-    username: texto("TURN username, when present."),
-    credential: texto("TURN credential, when present."),
+    username: text("TURN username, when present."),
+    credential: text("TURN credential, when present."),
   },
 };
 
@@ -95,7 +95,7 @@ export const gateway = {
   required: ["versao", "url", "heartbeatMs"],
   properties: {
     versao: { type: "integer", example: 1, description: "Gateway protocol version." },
-    url: texto("WebSocket address (wss:// or ws://).", "wss://vertice.exemplo/bots/gateway"),
+    url: text("WebSocket address (wss:// or ws://).", "wss://vertice.exemplo/bots/gateway"),
     heartbeatMs: { type: "integer", example: 30000 },
   },
 };
@@ -104,7 +104,7 @@ export const descoberta = {
   type: "object",
   required: ["contrato", "bot", "gateway", "canais", "intents", "iceServers", "limites"],
   properties: {
-    contrato: texto("Contract version (changes only on a breaking change).", "2026-10"),
+    contrato: text("Contract version (changes only on a breaking change).", "2026-10"),
     bot: { $ref: "#/components/schemas/IdentidadeDoBot" },
     gateway: { $ref: "#/components/schemas/Gateway" },
     canais: {
@@ -133,9 +133,9 @@ export const identidadeDoBot = {
   type: "object",
   required: ["id", "usuario", "exibicao"],
   properties: {
-    id: texto("Bot ID (the same in messages, the gateway and the panel)."),
-    usuario: texto("Bot login, what goes after `@`.", "musica"),
-    exibicao: texto("Name shown in chat.", "Música"),
+    id: text("Bot ID (the same in messages, the gateway and the panel)."),
+    usuario: text("Bot login, what goes after `@`.", "musica"),
+    exibicao: text("Name shown in chat.", "Música"),
   },
 };
 
@@ -143,7 +143,7 @@ export const sessaoAberta = {
   type: "object",
   required: ["sessao", "expiraEm", "bot", "gateway"],
   properties: {
-    sessao: texto("15-minute JWT for `identify` and the Bearer header."),
+    sessao: text("15-minute JWT for `identify` and the Bearer header."),
     expiraEm: { type: "integer", description: "Epoch in ms.", example: 1792880000000 },
     bot: { $ref: "#/components/schemas/BotPublico" },
     gateway: { $ref: "#/components/schemas/Gateway" },
@@ -154,10 +154,10 @@ export const botPublico = {
   type: "object",
   required: ["id", "nome", "exibicao", "usuario", "intents", "canaisTexto", "canaisVoz"],
   properties: {
-    id: texto("Bot ID."),
-    nome: texto("Registration name.", "Música"),
-    exibicao: texto("Display name.", "Música"),
-    usuario: texto("Login (`@musica`)."),
+    id: text("Bot ID."),
+    nome: text("Registration name.", "Música"),
+    exibicao: text("Display name.", "Música"),
+    usuario: text("Login (`@musica`)."),
     intents: { type: "array", items: { type: "string" } },
     canaisTexto: { type: "array", items: { $ref: "#/components/schemas/CanalDeTexto" } },
     canaisVoz: {
@@ -180,10 +180,10 @@ export const anexo = {
   type: "object",
   required: ["nome", "mime", "tamanho", "url"],
   properties: {
-    nome: texto("File name.", "recado.wav"),
-    mime: texto("File type.", "audio/wav"),
+    nome: text("File name.", "recado.wav"),
+    mime: text("File type.", "audio/wav"),
     tamanho: { type: "integer", example: 9644 },
-    url: texto(
+    url: text(
       "Signed URL (relative to the server) — usable directly in `<audio>`/`<img>`.",
       "/chat/arquivos/8c2f?exp=1793&sig=…",
     ),
@@ -193,11 +193,11 @@ export const anexo = {
 export const previa = {
   type: ["object", "null"],
   properties: {
-    url: texto(),
+    url: text(),
     titulo: { type: ["string", "null"] },
     descricao: { type: ["string", "null"] },
     imagem: { type: ["string", "null"] },
-    site: texto(),
+    site: text(),
   },
 };
 
@@ -205,9 +205,9 @@ export const mensagem = {
   type: "object",
   required: ["id", "autor", "autorBot", "criadaEm"],
   properties: {
-    id: texto("Message ID."),
-    sala: texto("Channel where it was published (filled in responses)."),
-    autor: texto("Display name of the author.", "Música"),
+    id: text("Message ID."),
+    sala: text("Channel where it was published (filled in responses)."),
+    autor: text("Display name of the author.", "Música"),
     autorId: {
       type: ["string", "null"],
       description: "Bot/account ID; `null` for guests and old messages.",
@@ -227,8 +227,8 @@ export const comandoAnunciado = {
   type: "object",
   required: ["nome"],
   properties: {
-    nome: texto("Sem o prefixo; `[a-z0-9_-]{1,24}`.", "tocar"),
-    descricao: texto("Up to 80 characters; appears in autocomplete.", "toca uma faixa"),
+    nome: text("Sem o prefixo; `[a-z0-9_-]{1,24}`.", "tocar"),
+    descricao: text("Up to 80 characters; appears in autocomplete.", "toca uma faixa"),
   },
 };
 

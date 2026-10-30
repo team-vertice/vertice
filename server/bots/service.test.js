@@ -7,7 +7,7 @@ import { describe, it } from "node:test";
 import { createBots } from "./index.js";
 
 const SECRET = "segredo-de-teste-com-mais-de-32-caracteres";
-const SALAS = {
+const ROOMS = {
   MURAL: { code: "MURAL", name: "Mural", tipo: "texto" },
   MUSICA: { code: "MUSICA", name: "Música", tipo: "voz" },
 };
@@ -24,7 +24,7 @@ async function setup({ accounts = [], now = () => Date.now() } = {}) {
       profilesByAccount: async () =>
         accounts.map((user) => ({ usuario: user, exibicao: user })),
     },
-    resolveRoom: (code) => SALAS[code] ?? null,
+    resolveRoom: (code) => ROOMS[code] ?? null,
     iceServers: async () => [{ urls: ["stun:stun.l.google.com:19302"] }],
     now,
   });
@@ -89,7 +89,7 @@ describe("creation and configuration", () => {
   it("updates channels, intents and prefix — and the new login cannot collide", async () => {
     const bots = await setup();
     const { bot } = await createMusic(bots);
-    const outro = await bots.service.create({ nome: "Rádio" });
+    const other = await bots.service.create({ nome: "Rádio" });
     const updated = await bots.service.update(bot.id, {
       canaisTexto: [{ code: "MURAL", escutar: false, prefixo: null }],
       intents: ["MESSAGES"],
@@ -101,7 +101,7 @@ describe("creation and configuration", () => {
     assert.deepEqual(updated.intents, ["MESSAGES"]);
     assert.equal(updated.prefix, "#");
     await assert.rejects(
-      bots.service.update(bot.id, { usuario: outro.bot.usuario }),
+      bots.service.update(bot.id, { usuario: other.bot.usuario }),
       { code: "conflito" },
     );
     // The login itself is still valid.

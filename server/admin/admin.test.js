@@ -29,7 +29,7 @@ async function start(options = {}) {
     fetch(base + path, { ...init, headers: { authorization: basic, ...init.headers } });
   return { admin, log, installers, base, request, basic };
 }
-const marca = { "x-vertice-admin": "1" };
+const brand = { "x-vertice-admin": "1" };
 
 describe("admin panel", () => {
   it("without a configured password, it does not even open", () => {
@@ -117,14 +117,14 @@ describe("admin panel", () => {
     const { request, log } = await start();
     const enviado = await request(
       `/api/instaladores?sistema=linux&rotulo=${encodeURIComponent("Linux (.deb)")}&versao=1.4.3&nome=vertice.deb`,
-      { method: "POST", headers: marca, body: "conteudo do deb" },
+      { method: "POST", headers: brand, body: "conteudo do deb" },
     );
     assert.equal(enviado.status, 201);
     const { instalador } = await enviado.json();
     assert.equal(instalador.tamanho, 15);
     const list = await (await request("/api/instaladores")).json();
     assert.deepEqual(list.instaladores.map((i) => i.id), [instalador.id]);
-    const apagado = await request(`/api/instaladores/${instalador.id}`, { method: "DELETE", headers: marca });
+    const apagado = await request(`/api/instaladores/${instalador.id}`, { method: "DELETE", headers: brand });
     assert.equal(apagado.status, 204);
     assert.deepEqual((await (await request("/api/instaladores")).json()).instaladores, []);
     const messages = log.recent({ busca: "installer" }).map((e) => e.mensagem);
@@ -140,7 +140,7 @@ describe("admin panel", () => {
 
   it("invalid data returns 400 with the reason", async () => {
     const { request } = await start();
-    const r = await request("/api/instaladores?sistema=amiga&rotulo=x&versao=1.0.0&nome=a.deb", { method: "POST", headers: marca, body: "x" });
+    const r = await request("/api/instaladores?sistema=amiga&rotulo=x&versao=1.0.0&nome=a.deb", { method: "POST", headers: brand, body: "x" });
     assert.equal(r.status, 400);
     assert.match((await r.json()).erro, /sistema/i);
   });

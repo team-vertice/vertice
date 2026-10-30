@@ -23,7 +23,7 @@ const person = (id: string, name: string, extra = {}) => ({
   deafened: false,
   ...extra,
 });
-const salas: RoomSummary[] = [
+const rooms: RoomSummary[] = [
   {
     code: "PATIO",
     name: "Pátio",
@@ -144,7 +144,7 @@ describe("list of rooms with participants", () => {
     vi.clearAllMocks();
     localStorage.clear();
     useGroups.setState({ layout: LAYOUT, podeEditar: true, recebido: true });
-    useCall.setState({ modo: "servidor", salas, sala: null, nome: "ana", meuId: "1" });
+    useCall.setState({ modo: "servidor", salas: rooms, sala: null, nome: "ana", meuId: "1" });
     useChat.setState({ deFora: false, sala: null });
   });
 
@@ -196,7 +196,7 @@ describe("list of rooms with participants", () => {
   it("room that is not in the layout appears in No group", () => {
     useCall.setState({
       salas: [
-        ...salas,
+        ...rooms,
         { code: "NOVA", name: "Nova", description: "", icon: "✦", count: 0 },
       ],
     });

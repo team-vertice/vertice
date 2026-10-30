@@ -45,7 +45,7 @@ interface EditorProps {
 
 function EditorDeCargo({
   cargo,
-  novo,
+  novo: newValue,
   perfil,
   meuCargoMaximo,
   salvando,
@@ -81,10 +81,10 @@ function EditorDeCargo({
   return (
     <section className="cargos__editor" aria-label={t("roles.editorAria")}>
       <span className="eyebrow">
-        {novo ? t("roles.newEyebrow") : t("roles.editingEyebrow")}
+        {newValue ? t("roles.newEyebrow") : t("roles.editingEyebrow")}
       </span>
       <h3>
-        {novo ? t("roles.newTitle") : (cargo?.nome ?? t("roles.defaultTitle"))}
+        {newValue ? t("roles.newTitle") : (cargo?.nome ?? t("roles.defaultTitle"))}
       </h3>
       {!podeGerir && (
         <p className="panel-note" data-testid="cargo-sem-permissao">
@@ -164,7 +164,7 @@ function EditorDeCargo({
         >
           {salvando
             ? t("roles.saving")
-            : novo
+            : newValue
               ? t("roles.create")
               : t("roles.saveChanges")}
         </button>

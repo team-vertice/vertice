@@ -264,10 +264,10 @@ export const migracaoEnglishSchema = {
         .execute();
 
       const revert = async (tabela, pares) => {
-        for (const [de, para] of pares)
+        for (const [de, to] of pares)
           await db.schema
             .alterTable(tabela)
-            .renameColumn(de, para)
+            .renameColumn(de, to)
             .execute();
       };
 

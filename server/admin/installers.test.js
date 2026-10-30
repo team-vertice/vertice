@@ -19,13 +19,13 @@ const read = async (reading) => {
   for await (const p of reading) parts.push(p);
   return Buffer.concat(parts).toString();
 };
-const enviar = (i, text, extra = {}) =>
+const send = (i, text, extra = {}) =>
   i.save(stream(text), { sistema: "linux", rotulo: "Linux (.deb)", versao: "1.4.3", nome: "vertice.deb", ...extra });
 
 describe("hosted installers", () => {
   it("saves the file and stores what can be checked: size and sha256", async () => {
     const { installers } = setup();
-    const e = await enviar(installers, "conteudo");
+    const e = await send(installers, "conteudo");
     assert.equal(e.tamanho, 8);
     assert.match(e.sha256, /^[a-f0-9]{64}$/);
     assert.equal(e.enviadoEm, 5000);
@@ -36,16 +36,16 @@ describe("hosted installers", () => {
 
   it("the same label replaces the previous one, and the old file disappears from disk", async () => {
     const { folder, installers } = setup();
-    const velho = await enviar(installers, "velho", { versao: "1.0.0" });
-    const newItem = await enviar(installers, "novo", { versao: "1.1.0" });
+    const oldItem = await send(installers, "velho", { versao: "1.0.0" });
+    const newItem = await send(installers, "novo", { versao: "1.1.0" });
     assert.deepEqual((await installers.list()).map((e) => e.id), [newItem.id]);
-    assert.equal(await installers.open(velho.id), null);
+    assert.equal(await installers.open(oldItem.id), null);
     assert.equal(readdirSync(join(folder, "arquivos")).length, 1);
   });
 
   it("deleting removes the entry and the file; deleting what does not exist returns false", async () => {
     const { folder, installers } = setup();
-    const e = await enviar(installers, "x");
+    const e = await send(installers, "x");
     assert.equal(await installers.delete(e.id), true);
     assert.equal(await installers.delete(e.id), false);
     assert.deepEqual(await installers.list(), []);
@@ -54,15 +54,15 @@ describe("hosted installers", () => {
 
   it("the catalog survives reopening", async () => {
     const { folder, installers } = setup();
-    const e = await enviar(installers, "x");
+    const e = await send(installers, "x");
     const other = createInstallers({ folder });
     assert.deepEqual((await other.list()).map((i) => i.id), [e.id]);
   });
 
   it("public: links through the server's own download address and the highest version", async () => {
     const { installers } = setup();
-    const deb = await enviar(installers, "a", { versao: "1.4.3" });
-    await enviar(installers, "b", { sistema: "windows", rotulo: "Windows", nome: "Vertice Setup.exe", versao: "1.10.0" });
+    const deb = await send(installers, "a", { versao: "1.4.3" });
+    await send(installers, "b", { sistema: "windows", rotulo: "Windows", nome: "Vertice Setup.exe", versao: "1.10.0" });
     const publico = await installers.publicList();
     assert.equal(publico.versao, "1.10.0", "compara número a número");
     assert.deepEqual(
@@ -75,25 +75,25 @@ describe("hosted installers", () => {
 
   it("rejects invalid system, extension and version; nothing stays on disk", async () => {
     const { folder, installers } = setup();
-    for (const ruim of [{ sistema: "amiga" }, { nome: "vertice.sh" }, { versao: "um" }, { rotulo: "" }]) {
-      await assert.rejects(() => enviar(installers, "x", ruim), (error) => error.codigo === "invalido", JSON.stringify(ruim));
+    for (const bad of [{ sistema: "amiga" }, { nome: "vertice.sh" }, { versao: "um" }, { rotulo: "" }]) {
+      await assert.rejects(() => send(installers, "x", bad), (error) => error.codigo === "invalido", JSON.stringify(bad));
     }
     assert.equal(readdirSync(join(folder, "arquivos")).length, 0);
   });
 
   it("over the limit: refuses and leaves no half-written file", async () => {
     const { folder, installers } = setup({ maxBytes: 10 });
-    await assert.rejects(() => enviar(installers, "x".repeat(50)), (error) => error.codigo === "grande-demais");
+    await assert.rejects(() => send(installers, "x".repeat(50)), (error) => error.codigo === "grande-demais");
     assert.equal(readdirSync(join(folder, "arquivos")).length, 0);
     assert.equal(existsSync(join(folder, "catalogo.json")), false);
   });
 
   it("the name the browser receives is just the name, without a path", async () => {
     const { installers } = setup();
-    const e = await enviar(installers, "x", { nome: "C:\\pasta\\Vertice.exe", sistema: "windows", rotulo: "Windows" });
+    const e = await send(installers, "x", { nome: "C:\\pasta\\Vertice.exe", sistema: "windows", rotulo: "Windows" });
     assert.equal(e.nome, "Vertice.exe");
     // Going up a folder doesn't take you anywhere: the path is discarded.
-    const travessia = await enviar(installers, "x", { nome: "../../etc/passwd.deb" });
+    const travessia = await send(installers, "x", { nome: "../../etc/passwd.deb" });
     assert.equal(travessia.nome, "passwd.deb");
     assert.equal(existsSync(join(folders.at(-1), "arquivos", travessia.id)), true, "gravado dentro da pasta de arquivos");
   });

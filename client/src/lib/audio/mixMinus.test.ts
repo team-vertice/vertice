@@ -39,7 +39,7 @@ beforeAll(async () => {
   vi.stubGlobal("registerProcessor", (_: string, classe: typeof MixMinus) => {
     MixMinus = classe;
   });
-  // @ts-expect-error -- módulo de worklet em JS puro, sem tipos
+  // @ts-expect-error -- plain JS worklet module, without types
   await import("../../../public/mix-minus.js");
 });
 

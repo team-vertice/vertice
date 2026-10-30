@@ -37,7 +37,7 @@ interface State {
   ativo: boolean;
 }
 
-const estado: State = {
+const state: State = {
   no: null,
   entradaDaReferencia: null,
   juntador: null,
@@ -53,10 +53,10 @@ const estado: State = {
 let workletCarregado = false;
 
 export const cancellerReport = (): CancellerReport | null =>
-  estado.relatorio;
-export const cancellationActive = (): boolean => estado.ativo;
+  state.relatorio;
+export const cancellationActive = (): boolean => state.ativo;
 export const gateGain = (): number | null =>
-  estado.ganho?.gain.value ?? null;
+  state.ganho?.gain.value ?? null;
 
 /**
  * Try the mix-minus; returns null if it doesn't, so the gate can take over on its own.
@@ -117,23 +117,23 @@ export async function iniciarCancelamento(
       // The worklet asks to search for the echo path (FFTs too large for the
       // audio thread) and receives the response through the same port.
       if (data?.tipo === "amostras") {
-        const caminho = estimateEchoPath(
+        const path = estimateEchoPath(
           data.capturado,
           data.referencia,
           contexto.sampleRate,
         );
         no.port.postMessage({
           tipo: "caminho",
-          ...(caminho ?? { atraso: 0, ganho: 0, confianca: 0 }),
+          ...(path ?? { atraso: 0, ganho: 0, confianca: 0 }),
         });
         return;
       }
-      estado.relatorio = data as CancellerReport;
+      state.relatorio = data as CancellerReport;
     };
-    estado.no = no;
-    estado.entradaDaReferencia = referenciaEstereo;
-    estado.juntador = juntador;
-    estado.ativo = true;
+    state.no = no;
+    state.entradaDaReferencia = referenciaEstereo;
+    state.juntador = juntador;
+    state.ativo = true;
     return destination.stream;
   } catch (failure) {
     console.warn("Mix-minus unavailable:", failure);
@@ -150,19 +150,19 @@ export function startGate(fluxo: MediaStream): MediaStream {
   if (!contexto || !master) return fluxo;
 
   try {
-    estado.ganho = contexto.createGain();
+    state.ganho = contexto.createGain();
     const destination = contexto.createMediaStreamDestination();
-    contexto.createMediaStreamSource(fluxo).connect(estado.ganho).connect(destination);
+    contexto.createMediaStreamSource(fluxo).connect(state.ganho).connect(destination);
 
-    estado.analisador = contexto.createAnalyser();
-    estado.analisador.fftSize = 512;
-    estado.buffer = new Float32Array(
-      new ArrayBuffer(estado.analisador.fftSize * 4),
+    state.analisador = contexto.createAnalyser();
+    state.analisador.fftSize = 512;
+    state.buffer = new Float32Array(
+      new ArrayBuffer(state.analisador.fftSize * 4),
     );
-    master.connect(estado.analisador);
+    master.connect(state.analisador);
 
-    if (estado.relogio) clearInterval(estado.relogio);
-    estado.relogio = window.setInterval(atualizarPortao, 90);
+    if (state.relogio) clearInterval(state.relogio);
+    state.relogio = window.setInterval(atualizarPortao, 90);
     return destination.stream;
   } catch (failure) {
     console.warn("No echo protection:", failure);
@@ -173,15 +173,15 @@ export function startGate(fluxo: MediaStream): MediaStream {
 
 function atualizarPortao(): void {
   const contexto = getContext();
-  if (!estado.ganho || !estado.analisador || !estado.buffer || !contexto) return;
+  if (!state.ganho || !state.analisador || !state.buffer || !contexto) return;
 
-  estado.analisador.getFloatTimeDomainData(estado.buffer);
+  state.analisador.getFloatTimeDomainData(state.buffer);
   let pico = 0;
-  for (const value of estado.buffer) pico = Math.max(pico, Math.abs(value));
+  for (const value of state.buffer) pico = Math.max(pico, Math.abs(value));
 
   const emitindo = pico > AUDIO.limiarDeEmissao;
-  if (emitindo) estado.ultimoSom = performance.now();
-  const segurando = performance.now() - estado.ultimoSom < AUDIO.esperaDoPortao;
+  if (emitindo) state.ultimoSom = performance.now();
+  const segurando = performance.now() - state.ultimoSom < AUDIO.esperaDoPortao;
   const agindo = emitindo || segurando;
 
   // Only reduction MEDIDA eliminates the gate.
@@ -192,11 +192,11 @@ function atualizarPortao(): void {
   // return came back. What proves that the sound itself came out of the signal is the energy that
   // entered against the one that left.
   const cancelandoBem =
-    estado.ativo &&
-    Boolean(estado.relatorio?.confiavel) &&
-    (estado.relatorio?.reducao_dB ?? 0) >= AUDIO.reducaoQueDispensaOPortao;
+    state.ativo &&
+    Boolean(state.relatorio?.confiavel) &&
+    (state.relatorio?.reducao_dB ?? 0) >= AUDIO.reducaoQueDispensaOPortao;
   const alvo = agindo && !cancelandoBem ? 0 : 1;
-  estado.ganho.gain.setTargetAtTime(
+  state.ganho.gain.setTargetAtTime(
     alvo,
     contexto.currentTime,
     // It closes quickly (the echo doesn't wait) and reopens slowly, for the sound to return
@@ -207,35 +207,35 @@ function atualizarPortao(): void {
 
 export function closeProtection(): void {
   const master = getMaster();
-  if (estado.relogio) clearInterval(estado.relogio);
-  estado.relogio = null;
-  if (estado.analisador && master) {
+  if (state.relogio) clearInterval(state.relogio);
+  state.relogio = null;
+  if (state.analisador && master) {
     try {
-      master.disconnect(estado.analisador);
+      master.disconnect(state.analisador);
     } catch {
       /*
  * already disconnected
  */
     }
   }
-  if (estado.entradaDaReferencia && master) {
+  if (state.entradaDaReferencia && master) {
     try {
-      master.disconnect(estado.entradaDaReferencia);
+      master.disconnect(state.entradaDaReferencia);
     } catch {
       /*
  * already disconnected
  */
     }
   }
-  estado.juntador?.disconnect();
-  if (estado.no) estado.no.port.onmessage = null;
-  estado.no?.disconnect();
-  estado.no = null;
-  estado.entradaDaReferencia = null;
-  estado.juntador = null;
-  estado.analisador = null;
-  estado.buffer = null;
-  estado.ganho = null;
-  estado.relatorio = null;
-  estado.ativo = false;
+  state.juntador?.disconnect();
+  if (state.no) state.no.port.onmessage = null;
+  state.no?.disconnect();
+  state.no = null;
+  state.entradaDaReferencia = null;
+  state.juntador = null;
+  state.analisador = null;
+  state.buffer = null;
+  state.ganho = null;
+  state.relatorio = null;
+  state.ativo = false;
 }

@@ -8,7 +8,7 @@ import { traduzir } from "./i18n.js";
 const TAMANHO_DO_ICONE = 64;
 
 /**
- * Creates the icon with the "Open Vértice" / "Quit" menu. `mostrar` brings the
+ * Creates the icon with the "Open Vértice" / "Quit" menu. `show` brings the
  * window back; `sair` actually quits the app.
  */
 export function criarBandeja({

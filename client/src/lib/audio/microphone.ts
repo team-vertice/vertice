@@ -146,7 +146,7 @@ export function closeMicrophone(): void {
 export async function aplicarPreferencias(
   atual: MediaStream | null,
   preferencias: MicrophonePreferences,
-  dispositivo = "",
+  device = "",
 ): Promise<MediaStream | null> {
   const track = atual?.getAudioTracks()[0];
   if (!track) return null;
@@ -168,7 +168,7 @@ export async function aplicarPreferencias(
   closeMicrophone();
   // Recapture of the SAME device: without the id, changing processing sent the
   // person back to the default microphone without warning.
-  return (await capturarDispositivo(capturaDoNavegador, preferencias, dispositivo))
+  return (await capturarDispositivo(capturaDoNavegador, preferencias, device))
     .fluxo;
 }
 

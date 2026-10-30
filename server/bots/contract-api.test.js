@@ -19,17 +19,17 @@ const readJson = (file) => JSON.parse(readFileSync(join(folder, file), "utf8"));
 /**
  * Concrete way to hit the route matrix without inventing anything.
  */
-const concretizar = (caminho) =>
-caminho.
+const concretizar = (path) =>
+path.
 replace("{code}", "MURAL").
 replace("{id}", "00000000-0000-4000-8000-000000000000").
 replace("{segredo}", `vtw_${"a".repeat(43)}`);
 
 const metodosDe = (doc) =>
-Object.entries(doc.paths).flatMap(([caminho, metodos]) =>
+Object.entries(doc.paths).flatMap(([path, metodos]) =>
 Object.keys(metodos).
 filter((metodo) => metodo !== "parameters").
-map((metodo) => ({ caminho, metodo: metodo.toUpperCase() }))
+map((metodo) => ({ caminho: path, metodo: metodo.toUpperCase() }))
 );
 
 /** Every internal `$ref` must exist — a broken pointer fools the SDK. */
@@ -68,26 +68,26 @@ describe("bots OpenAPI", () => {
   });
 
   it("the published routes are known to the policy matrix", () => {
-    for (const { caminho, metodo } of metodosDe(openapi)) {
-      const politica = httpPolicy(metodo, concretizar(caminho));
+    for (const { caminho: path, metodo } of metodosDe(openapi)) {
+      const politica = httpPolicy(metodo, concretizar(path));
       assert.notEqual(
         politica.acesso,
         "inexistente",
-        `${metodo} ${caminho} não está em policies.js`
+        `${metodo} ${path} não está em policies.js`
       );
     }
   });
 
   it("every bot route in the matrix is published", () => {
     const documented = metodosDe(openapi).map(
-      ({ caminho, metodo }) => `${metodo} ${concretizar(caminho)}`
+      ({ caminho: path, metodo }) => `${metodo} ${concretizar(path)}`
     );
     const daMatriz = HTTP_ROUTES.filter((rota) => rota.padrao.source.includes("bots"));
     assert.ok(daMatriz.length > 0, "a matriz precisa listar as rotas dos bots");
     for (const rota of daMatriz) {
       const bate = documented.some((linha) => {
-        const [metodo, caminho] = linha.split(" ");
-        return metodo === rota.metodo && rota.padrao.test(caminho);
+        const [metodo, path] = linha.split(" ");
+        return metodo === rota.metodo && rota.padrao.test(path);
       });
       assert.ok(bate, `rota da matriz sem documento: ${rota.metodo} ${rota.padrao}`);
     }

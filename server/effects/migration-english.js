@@ -27,10 +27,10 @@ export const englishSchemaMigration = {
   async down(db) {
     await db.schema.alterTable("effects").renameTo("efeitos").execute();
     const revert = async (pares) => {
-      for (const [de, para] of pares)
+      for (const [de, to] of pares)
         await db.schema
           .alterTable("efeitos")
-          .renameColumn(de, para)
+          .renameColumn(de, to)
           .execute();
     };
     await revert([

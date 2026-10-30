@@ -7,7 +7,7 @@ import { requestPeople } from "@/lib/rooms/people";
 import { quantasOnline, usePeople } from "@/stores/people";
 import type { ChannelPerson } from "@/types/signaling";
 
-function Pessoa({ code, pessoa: person }: { code: string; pessoa: ChannelPerson }) {
+function Person({ code, pessoa: person }: { code: string; pessoa: ChannelPerson }) {
   const { t } = useTranslation();
   const state = person.online
     ? t("chat.people.online")
@@ -69,7 +69,7 @@ function Grupo({
       </h4>
       <ul className="people-list">
         {people.map((person) => (
-          <Pessoa
+          <Person
             key={`${person.visitante ? "v" : "c"}:${person.usuario}`}
             code={code}
             pessoa={person}

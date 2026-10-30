@@ -83,10 +83,10 @@ export const englishSchemaMigration = {
 
     await db.schema.alterTable("bot_tokens").renameTo("bots_tokens").execute();
     const voltarToken = async (pairs) => {
-      for (const [de, para] of pairs)
+      for (const [de, to] of pairs)
         await db.schema
           .alterTable("bots_tokens")
-          .renameColumn(de, para)
+          .renameColumn(de, to)
           .execute();
     };
     await voltarToken([
@@ -97,8 +97,8 @@ export const englishSchemaMigration = {
     ]);
 
     const voltarBot = async (pairs) => {
-      for (const [de, para] of pairs)
-        await db.schema.alterTable("bots").renameColumn(de, para).execute();
+      for (const [de, to] of pairs)
+        await db.schema.alterTable("bots").renameColumn(de, to).execute();
     };
     await voltarBot([
       ["name", "nome"],

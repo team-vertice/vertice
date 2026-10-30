@@ -120,10 +120,10 @@ export const migracaoEnglishSchema = {
     await db.schema.alterTable("messages").renameTo("mensagens").execute();
 
     const revert = async (pares) => {
-      for (const [de, para] of pares)
+      for (const [de, to] of pares)
         await db.schema
           .alterTable("mensagens")
-          .renameColumn(de, para)
+          .renameColumn(de, to)
           .execute();
     };
     await revert([
