@@ -47,7 +47,7 @@ async function setup({ storage, folder } = {}) {
     members: () => [socket],
   };
   const effects = await createEffects({ rooms, all: () => [socket], dataDir: data, storage });
-  const http = createServer((p, r) => effects.aoHttp(p, r).then((tratou) => tratou || r.writeHead(404).end()));
+  const http = createServer((p, r) => effects.onHttp(p, r).then((tratou) => tratou || r.writeHead(404).end()));
   await new Promise((ok) => http.listen(0, ok));
   const base = `http://127.0.0.1:${http.address().port}`;
   const create = (audio = Buffer.from("audio-falso")) =>

@@ -67,9 +67,9 @@ export function cleanLayout(raw, previousList = []) {
   }
 
   const ungrouped = [];
-  for (const code of Array.isArray(raw?.soltas) ? raw.soltas : []) {
+  for (const roomCode of Array.isArray(raw?.soltas) ? raw.soltas : []) {
     if (ungrouped.length >= MAX_ROOMS) break;
-    const code = recordRoom(code);
+    const code = recordRoom(roomCode);
     if (code) ungrouped.push(code);
   }
 

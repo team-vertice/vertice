@@ -350,7 +350,7 @@ export async function createEffects({
     },
 
     /** HTTP request; false if it is not for effects. */
-    async aoHttp(request, response) {
+    async onHttp(request, response) {
       const url = new URL(request.url, "http://local");
       if (url.pathname === "/efeitos") {
         if (request.method === "OPTIONS") {

@@ -23,7 +23,7 @@ import {
   cleanRoomPermissions,
   canInRoom,
 } from "./accounts/room-permissions.js";
-import { configuracaoDeContas } from "./config/accounts.js";
+import { accountsConfig } from "./config/accounts.js";
 import { instanceLanguage } from "./config/language.js";
 import {
   daysUntil,
@@ -55,18 +55,18 @@ const fallbackIceServers = [
 // its API, and a fixed URL is not enough. We cache the result until close to
 // expiry — requesting on every connection would cost one call per person who
 // joins, and the credential works for everyone.
-const TTL_DA_CLOUDFLARE = Number(process.env.CLOUDFLARE_TURN_TTL || 86400);
-const BASE_DA_CLOUDFLARE =
+const CLOUDFLARE_TTL = Number(process.env.CLOUDFLARE_TURN_TTL || 86400);
+const CLOUDFLARE_BASE_URL =
   process.env.CLOUDFLARE_TURN_BASE || "https://rtc.live.cloudflare.com/v1";
-let credencialDaCloudflare = null;
+let cloudflareCredential = null;
 
 /**
  * Port 53 comes back in Cloudflare's response, but browsers block it: the
  * URL waits until it times out. Removing it avoids candidates that only
  * delay the connection.
  */
-function semPortasBloqueadas(servidores) {
-  return servidores.map((server) => {
+function noBlockedPorts(servers) {
+  return servers.map((server) => {
     const urls = []
       .concat(server.urls ?? [])
       .filter((url) => !/:53(\?|$)/.test(String(url)));
@@ -74,49 +74,49 @@ function semPortasBloqueadas(servidores) {
   });
 }
 
-async function turnDaCloudflare() {
+async function cloudflareTurn() {
   const key = process.env.CLOUDFLARE_TURN_KEY_ID;
   const token = process.env.CLOUDFLARE_TURN_API_TOKEN;
   // Either one alone is not enough; requiring both avoids a call that is
   // rejected before it starts.
   if (!key || !token) return null;
 
-  if (credencialDaCloudflare && Date.now() < credencialDaCloudflare.vence)
-    return credencialDaCloudflare.servidores;
+  if (cloudflareCredential && Date.now() < cloudflareCredential.vence)
+    return cloudflareCredential.servidores;
 
-  const resposta = await fetch(
-    `${BASE_DA_CLOUDFLARE}/turn/keys/${key}/credentials/generate-ice-servers`,
+  const response = await fetch(
+    `${CLOUDFLARE_BASE_URL}/turn/keys/${key}/credentials/generate-ice-servers`,
     {
       method: "POST",
       headers: {
         Authorization: `Bearer ${token}`,
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({ ttl: TTL_DA_CLOUDFLARE }),
+      body: JSON.stringify({ ttl: CLOUDFLARE_TTL }),
     },
   );
-  if (!resposta.ok)
+  if (!response.ok)
     throw new Error(
-      `a Cloudflare recusou o pedido de credenciais (HTTP ${resposta.status})`,
+      `a Cloudflare recusou o pedido de credenciais (HTTP ${response.status})`,
     );
 
   // The response comes wrapped: { iceServers: [...] }. Returning the whole
   // wrapper would hand the browser an object where it expects a list.
-  const body = await resposta.json();
-  const servidores = Array.isArray(body?.iceServers)
+  const body = await response.json();
+  const servers = Array.isArray(body?.iceServers)
     ? body.iceServers
     : body?.iceServers
       ? [body.iceServers]
       : null;
-  if (!servidores?.length)
+  if (!servers?.length)
     throw new Error("a Cloudflare respondeu sem servidores de ICE");
 
-  const cleanValues = semPortasBloqueadas(servidores);
+  const cleanValues = noBlockedPorts(servers);
   // Renew before expiry: a credential that expires mid-call drops the
   // stream.
-  credencialDaCloudflare = {
+  cloudflareCredential = {
     servidores: cleanValues,
-    vence: Date.now() + Math.max(TTL_DA_CLOUDFLARE - 300, 60) * 1000,
+    vence: Date.now() + Math.max(CLOUDFLARE_TTL - 300, 60) * 1000,
   };
   return cleanValues;
 }
@@ -130,11 +130,11 @@ async function turnDaCloudflare() {
  */
 export async function getIceServers() {
   try {
-    const cloudflare = await turnDaCloudflare();
+    const cloudflare = await cloudflareTurn();
     if (cloudflare) return cloudflare;
-  } catch (erro) {
+  } catch (cause) {
     // Failing here must not break the call: we move on to the other options.
-    console.warn(`Cloudflare TURN unavailable: ${erro.message}`);
+    console.warn(`Cloudflare TURN unavailable: ${cause.message}`);
   }
 
   if (process.env.ICE_SERVERS_JSON) {
@@ -202,14 +202,14 @@ const defaultRooms = [
 // nginx default is 60 s). In a quiet conversation this made the participant
 // "leave and come back" on their own. The heartbeat keeps the channel alive
 // and detects who actually died.
-const intervaloDePing = Number(process.env.VERTICE_PING_MS || 25000);
+const pingInterval = Number(process.env.VERTICE_PING_MS || 25000);
 
 // When signaling drops, the media connection between browsers stays
 // alive. That is why the seat in the room is held for a while: if the person
 // comes back within that time, nobody is notified of a departure and the call
 // continues without flickering.
-const tempoDeRetomada = Number(process.env.VERTICE_RETOMADA_MS || 20000);
-const sessoes = new Map();
+const resumeTime = Number(process.env.VERTICE_RETOMADA_MS || 20000);
+const sessionList = new Map();
 
 // Chat is a separate module (server/chat/). From here it sees only this port — not
 // the room map — and the server calls it through three hooks: `chat:*` messages,
@@ -217,45 +217,45 @@ const sessoes = new Map();
 let chat = null;
 // Persistent accounts and roles: they only exist in server mode (DATABASE_URL or
 // VERTICE_AUTH=servidor). In local mode the module is not even instantiated.
-let contas = null;
+let accounts = null;
 // Rooms in the database (SQLite or Postgres). Without a database, they stay in memory only.
-let salasDb = null;
+let roomsDb = null;
 // Sidebar groups: server-wide, the same for everyone. `null` = the
 // client builds the default (voice/text) from the rooms it can see.
-let gruposDasSalas = null;
+let roomGroups = null;
 // Interval between username changes. In server mode the accounts module
 // enforces it; in local mode the same rule applies to in-memory accounts,
 // so the number lives here too (`VERTICE_TROCAR_USUARIO_DIAS`).
-let trocaDeUsuarioDias = 30;
+let usernameChangeDays = 30;
 /**
  * Exceptions that apply to the room: the group's, when it inherits, with the
  * room's own on top (the room always wins). Everything that decides access — list,
  * entry, chat, who sees the room — goes through here.
  */
-function permissoesDaSala(room) {
+function roomPermissions(room) {
   if (!room) return {};
   if (!room.herdaGrupo) return room.permissoes ?? {};
-  return effectivePermissions(room, gruposDasSalas);
+  return effectivePermissions(room, roomGroups);
 }
 
 /** Bot socket: what it can reach comes from the token, not from room exceptions. */
-const ehBot = (socket) => Boolean(socket?.conta?.bot);
+const isBot = (socket) => Boolean(socket?.conta?.bot);
 
 /**
  * Clicking a bot button is capped per socket: the click becomes an event in the
  * bot program, and without this a client becomes a flood. The bucket lives on the socket itself —
  * it disappears with it, with no map to clean up.
  */
-const CLIQUES_POR_MINUTO = 30;
-function podeClicarNoBot(socket) {
-  const agoraMs = Date.now();
-  const balde = socket.cliquesDeBotao;
-  if (!balde || agoraMs - balde.desde > 60_000) {
-    socket.cliquesDeBotao = { desde: agoraMs, usados: 1 };
+const CLICKS_PER_MINUTE = 30;
+function canClickBot(socket) {
+  const nowMs = Date.now();
+  const bucket = socket.cliquesDeBotao;
+  if (!bucket || nowMs - bucket.desde > 60_000) {
+    socket.cliquesDeBotao = { desde: nowMs, usados: 1 };
     return true;
   }
-  if (balde.usados >= CLIQUES_POR_MINUTO) return false;
-  balde.usados += 1;
+  if (bucket.usados >= CLICKS_PER_MINUTE) return false;
+  bucket.usados += 1;
   return true;
 }
 
@@ -264,7 +264,7 @@ function podeClicarNoBot(socket) {
  * `undefined` when there are no buttons, so the payload of non-bots does not grow.
  */
 function botoesDe(socket) {
-  if (!ehBot(socket)) return undefined;
+  if (!isBot(socket)) return undefined;
   const list = bots?.buttonsOf?.(socket.conta?.id) ?? [];
   return list.length ? list : undefined;
 }
@@ -275,23 +275,23 @@ function botoesDe(socket) {
  * happened yet — the list goes out complete and is filtered again after login.
  */
 function canInRoomDe(socket, key, code = socket?.roomCode) {
-  if (!contas || !socket?.name || !socket.conta) return true;
+  if (!accounts || !socket?.name || !socket.conta) return true;
   if (!code) return false;
   const room = rooms.get(code);
   // The room creator is not locked out of their own room by mistake when closing @all.
   if (key === "acessar" && room?.owner && socket.conta.id === room.owner)
     return true;
-  return canInRoom(socket.conta, permissoesDaSala(room), key);
+  return canInRoom(socket.conta, roomPermissions(room), key);
 }
 
 /** Owner, Administrator, `gerenciar_salas`, or whoever created the room. */
-function podeGerenciarSala(socket, room) {
-  if (!contas || !room || !socket?.name) return false;
-  const perfil = socket.conta;
-  if (!perfil) return false;
-  if (perfil.dono) return true;
-  if ((perfil.permissoes ?? []).includes("gerenciar_salas")) return true;
-  return Boolean(room.owner && room.owner === perfil.id);
+function canManageRoom(socket, room) {
+  if (!accounts || !room || !socket?.name) return false;
+  const profile = socket.conta;
+  if (!profile) return false;
+  if (profile.dono) return true;
+  if ((profile.permissoes ?? []).includes("gerenciar_salas")) return true;
+  return Boolean(room.owner && room.owner === profile.id);
 }
 
 /**
@@ -299,20 +299,20 @@ function podeGerenciarSala(socket, room) {
  * the list of who can see the channel asks about every account, not just the
  * current socket.
  */
-function podeVerSala(perfil, room) {
-  if (!contas || !room || !perfil) return true;
-  if (room.owner && perfil.id === room.owner) return true;
-  return canInRoom(perfil, permissoesDaSala(room), "acessar");
+function canSeeRoom(profile, room) {
+  if (!accounts || !room || !profile) return true;
+  if (room.owner && profile.id === room.owner) return true;
+  return canInRoom(profile, roomPermissions(room), "acessar");
 }
 
-const portaDasSalas = {
+const roomsPort = {
   roomOf: (socket) => socket.roomCode ?? null,
   members: (code) =>
     [...(rooms.get(code)?.members.values() ?? [])].map((member) => member.socket),
   send: (socket, message) => send(socket, message),
   socketByToken: (token) =>
-    contas
-      ? contas.socketByAccess(token)
+    accounts
+      ? accounts.socketByAccess(token)
       : [...sockets.values()].find((socket) => socket.token === token) ?? null,
   existingRooms: () => [...rooms.keys()],
   isRoomProtected: (code) => Boolean(rooms.get(code)?.senha),
@@ -325,7 +325,7 @@ const portaDasSalas = {
 // Voice as seen by bots (server/bots/gateway.js). The bot joins the room like
 // any participant: the mesh remains peer-to-peer, and the server
 // only relays signaling — it never touches the audio.
-const portaDaVoz = {
+const voicePort = {
   /** Returns `{ nome, peers }` or `{ erro }`. */
   async entrar(socket, code) {
     const room = rooms.get(String(code ?? "").toUpperCase());
@@ -389,23 +389,23 @@ const portaDaVoz = {
    * name. An account in two rooms at once (two tabs) returns the first —
    * the caller has no way to choose for them.
    */
-  whereIs({ contaId = null, nome = null } = {}) {
-    if (!contaId && !nome) return null;
+  whereIs({ contaId: accountId = null, nome: name = null } = {}) {
+    if (!accountId && !name) return null;
     for (const room of rooms.values()) {
       if (room.tipo === "texto") continue;
       for (const member of room.members.values()) {
-        const mesmaConta = contaId && member.contaId === contaId;
-        const mesmoNome = !contaId && !member.contaId && member.name === nome;
-        if (mesmaConta || mesmoNome) return { code: room.code, nome: room.name };
+        const sameAccount = accountId && member.contaId === accountId;
+        const sameName = !accountId && !member.contaId && member.name === name;
+        if (sameAccount || sameName) return { code: room.code, nome: room.name };
       }
     }
     return null;
   },
 
   /** Offer/answer/candidate straight to the peer, if they are in the same room. */
-  enviarPara(socket, para, signal) {
+  enviarPara(socket, to, signal) {
     const room = rooms.get(socket.roomCode ?? "");
-    const target = room?.members.get(String(para));
+    const target = room?.members.get(String(to));
     if (!target) return false;
     send(target.socket, { type: "signal", from: socket.id, signal });
     return true;
@@ -413,10 +413,10 @@ const portaDaVoz = {
 };
 
 // Global sound effects panel (server/effects/). Without it, the rest continues.
-let efeitos = null;
+let effects = null;
 
-async function iniciarEfeitos({ dados } = {}) {
-  if (efeitos) return;
+async function startEffects({ dados } = {}) {
+  if (effects) return;
   try {
     // With MinIO configured, the audio goes to the `efeitos/` section of the bucket
     // (chat uses `chat/`, installers use `instaladores/`).
@@ -429,61 +429,61 @@ async function iniciarEfeitos({ dados } = {}) {
           prefix: process.env.VERTICE_EFEITOS_S3_PREFIXO || "efeitos/",
         })
       : null;
-    efeitos = await createEffects({
+    effects = await createEffects({
       storage,
-      rooms: portaDasSalas,
+      rooms: roomsPort,
       all: () => [...sockets.values()].filter((socket) => socket.name),
-      dataDir: pastaDeDados(dados),
+      dataDir: dataFolder(dados),
       databaseUrl: process.env.DATABASE_URL || undefined,
       // In local mode the old behavior (anyone can delete) continues.
       canRemove: (socket) =>
-        contas ? contas.can(socket, "gerenciar_efeitos") : true,
+        accounts ? accounts.can(socket, "gerenciar_efeitos") : true,
       // Adding an effect is a role permission: in local mode, everyone can.
       canAdd: (socket) =>
-        contas ? contas.can(socket, "adicionar_efeitos") : true,
+        accounts ? accounts.can(socket, "adicionar_efeitos") : true,
     });
-  } catch (erro) {
-    console.error("Effects unavailable; voice continues without them:", erro.message);
+  } catch (cause) {
+    console.error("Effects unavailable; voice continues without them:", cause.message);
   }
 }
 
-function lerDias(raw) {
-  const dias = Number(raw);
+function readDays(raw) {
+  const days = Number(raw);
   // Empty, zero or invalid: permanent.
-  return Number.isFinite(dias) && dias > 0 ? dias : null;
+  return Number.isFinite(days) && days > 0 ? days : null;
 }
 
 // Everything that happens becomes an event here; the admin panel reads from this
 // log. Before `iniciarRegistro` it only stores in memory; afterwards, also
 // in the database (Postgres with DATABASE_URL, otherwise SQLite).
-let registro = createLog();
-let instaladores = null;
-let persistenciaDoPainel = null;
-let podaDosLogs = null;
+let log = createLog();
+let installers = null;
+let panelPersistence = null;
+let logPruning = null;
 let consoleCapturado = false;
 
-const pastaDeDados = (data) => process.env.VERTICE_CHAT_DADOS || data || join(process.cwd(), "dados");
+const dataFolder = (data) => process.env.VERTICE_CHAT_DADOS || data || join(process.cwd(), "dados");
 
-async function iniciarRegistro(data) {
-  const pasta = pastaDeDados(data);
+async function startLog(data) {
+  const folder = dataFolder(data);
   // Whatever the server already writes to console.* (warnings, errors) is captured too.
   if (!consoleCapturado) {
     consoleCapturado = true;
-    registro.capturarConsole(console);
+    log.captureConsole(console);
   }
   const maxBytes = (Number(process.env.VERTICE_INSTALADOR_MAX_MB) || 1024) * 1024 * 1024;
   try {
-    persistenciaDoPainel = await openPersistence({
+    panelPersistence = await openPersistence({
       url: process.env.DATABASE_URL || undefined,
-      arquivo: join(pasta, "admin.sqlite"),
+      arquivo: join(folder, "admin.sqlite"),
     });
-    await registro.usarPersistencia(persistenciaDoPainel.logs);
+    await log.usePersistence(panelPersistence.logs);
     // History that grows without end becomes a problem: keep the last N days.
-    const dias = Number(process.env.VERTICE_LOG_DIAS) || 30;
-    const podar = () => persistenciaDoPainel?.logs.podar(Date.now() - dias * 86_400_000).catch(() => {});
-    await podar();
-    podaDosLogs = setInterval(podar, 60 * 60 * 1000);
-    podaDosLogs.unref();
+    const days = Number(process.env.VERTICE_LOG_DIAS) || 30;
+    const prune = () => panelPersistence?.logs.podar(Date.now() - days * 86_400_000).catch(() => {});
+    await prune();
+    logPruning = setInterval(prune, 60 * 60 * 1000);
+    logPruning.unref();
     // Files go to the same bucket as chat, under another prefix (the chat's orphan
     // cleanup only looks at its own).
     const storage = process.env.VERTICE_CHAT_S3_ENDPOINT
@@ -494,26 +494,26 @@ async function iniciarRegistro(data) {
           password: process.env.VERTICE_CHAT_S3_SENHA,
           prefix: process.env.VERTICE_INSTALADOR_S3_PREFIXO || "instaladores/",
         })
-      : createDiskStorage(join(pasta, "instaladores"));
-    instaladores = createInstallers({ armazenamento, catalogo: persistenciaDoPainel.catalogo, maxBytes });
-  } catch (erro) {
+      : createDiskStorage(join(folder, "instaladores"));
+    installers = createInstallers({ storage, catalog: panelPersistence.catalog, maxBytes });
+  } catch (cause) {
     // Without a database, the panel still works: history in memory, installers
     // on disk. They just do not survive recreating the container.
-    registro.error("admin", `admin database unavailable; using disk and memory: ${erro.message}`);
-    persistenciaDoPainel = null;
-    instaladores = createInstallers({ pasta: join(pasta, "instaladores"), maxBytes });
+    log.error("admin", `admin database unavailable; using disk and memory: ${cause.message}`);
+    panelPersistence = null;
+    installers = createInstallers({ folder: join(folder, "instaladores"), maxBytes });
   }
 }
 
-async function iniciarContas({ dados, config } = {}) {
-  const resolvida = config ?? configuracaoDeContas(process.env);
+async function startAccounts({ dados, config } = {}) {
+  const resolved = config ?? accountsConfig(process.env);
   // Applies in both modes: in local mode the rule is enforced right here.
-  trocaDeUsuarioDias = resolvida.trocaDeUsuarioDias;
-  if (contas) return;
-  if (resolvida.modo !== "servidor") return;
+  usernameChangeDays = resolved.usernameChangeDays;
+  if (accounts) return;
+  if (resolved.mode !== "servidor") return;
   // Failure here aborts startup: running without authentication in published mode
   // would be worse than not starting.
-  contas = await createAccounts({
+  accounts = await createAccounts({
     connections: {
       send: (socket, message) => send(socket, message),
       all: () => [...sockets.values()].filter((socket) => socket.name),
@@ -522,7 +522,7 @@ async function iniciarContas({ dados, config } = {}) {
       // can see the channel hold the old name. This file is what knows how to fix all of
       // that, not the accounts module.
       onNameChange: (socket) => {
-        for (const session of sessoes.values())
+        for (const session of sessionList.values())
           if (session.id === socket.id) session.name = socket.name;
         const room = rooms.get(socket.roomCode);
         const member = room?.members.get(socket.id);
@@ -531,7 +531,7 @@ async function iniciarContas({ dados, config } = {}) {
           // `peer-updated` with the current values notifies the whole call.
           updateMember(socket, {});
         }
-        void anunciarPessoas();
+        void announcePeople();
       },
       // After a role change, the room list is sent again so the tags
       // reflect the new hierarchy without waiting for the next presence update.
@@ -542,45 +542,45 @@ async function iniciarContas({ dados, config } = {}) {
         send(socket, { type: "rooms", rooms: roomList(socket) });
         // The sidebar groups go along: each one receives the server's
         // layout and whether they have the right to edit it.
-        enviarGrupos(socket);
+        sendGroups(socket);
         // The account just came online: whoever has the people list
         // open needs to see the green dot without waiting for the next join.
-        void anunciarPessoas();
+        void announcePeople();
       },
     },
-    dataDir: pastaDeDados(dados),
+    dataDir: dataFolder(dados),
     databaseUrl: process.env.DATABASE_URL || undefined,
-    secret: resolvida.segredo,
-    googleClientId: resolvida.googleClientId,
-    guests: resolvida.convidados,
-    minPassword: resolvida.senhaMinima,
-    accessMinutes: resolvida.minutosDeAcesso,
-    refreshDays: resolvida.diasDeRefresh,
-    guestHours: resolvida.horasDeConvidado,
-    usernameChangeDays: resolvida.trocaDeUsuarioDias,
-    initialOwner: resolvida.donoInicial,
+    secret: resolved.secret,
+    googleClientId: resolved.googleClientId,
+    guests: resolved.guests,
+    minPassword: resolved.minPassword,
+    accessMinutes: resolved.accessMinutes,
+    refreshDays: resolved.refreshDays,
+    guestHours: resolved.guestHours,
+    usernameChangeDays: resolved.usernameChangeDays,
+    initialOwner: resolved.initialOwner,
     log: {
-      info: (...args) => registro.info(...args),
-      warning: (...args) => registro.warning(...args),
-      error: (...args) => registro.error(...args),
+      info: (...args) => log.info(...args),
+      warning: (...args) => log.warning(...args),
+      error: (...args) => log.error(...args),
     },
   });
-  registro.info(
+  log.info(
     "contas",
     `server mode${process.env.DATABASE_URL ? " (DATABASE_URL)" : ""}: persistent accounts and active roles`,
   );
 }
 
-async function iniciarChat({ dados } = {}) {
+async function startChat({ dados } = {}) {
   if (chat) return;
   try {
     chat = await createChat({
-      rooms: portaDasSalas,
+      rooms: roomsPort,
       // The environment variable, when present, overrides the caller's default
       // (the desktop app passes its own data folder).
-      dataDir: pastaDeDados(dados),
+      dataDir: dataFolder(dados),
       databaseUrl: process.env.DATABASE_URL || undefined,
-      days: lerDias(process.env.VERTICE_CHAT_DIAS),
+      days: readDays(process.env.VERTICE_CHAT_DIAS),
       maxMb: Number(process.env.VERTICE_CHAT_MAX_MB) || 100,
       // With an endpoint, files go to MinIO; without one, to the `dados` folder.
       s3: {
@@ -599,18 +599,18 @@ async function iniciarChat({ dados } = {}) {
       // pin, only the author deletes) continues. In server mode, only those with
       // permission.
       canModerate: (socket) =>
-        contas ? contas.can(socket, "moderar_chat") : false,
+        accounts ? accounts.can(socket, "moderar_chat") : false,
       canPin: (socket) =>
-        contas ? contas.can(socket, "moderar_chat") : true,
+        accounts ? accounts.can(socket, "moderar_chat") : true,
       // Room exceptions: the same answer entry uses, so chat and
       // call never disagree about who can do what.
-      canAccess: (socket, code) => portaDasSalas.canAccess(socket, code),
-      canChat: (socket, code) => portaDasSalas.canChat(socket, code),
+      canAccess: (socket, code) => roomsPort.canAccess(socket, code),
+      canChat: (socket, code) => roomsPort.canChat(socket, code),
       // Mention: chat delivers the text, and resolving account/presence happens here.
-      mention: (data) => avisarMencoes(data),
+      mention: (data) => notifyMentions(data),
     });
-  } catch (erro) {
-    console.error("Chat unavailable; voice continues without it:", erro.message);
+  } catch (cause) {
+    console.error("Chat unavailable; voice continues without it:", cause.message);
   }
 }
 
@@ -619,22 +619,22 @@ async function iniciarChat({ dados } = {}) {
 // `/api/bots` routes respond 503.
 let bots = null;
 
-async function iniciarBots({ dados } = {}) {
+async function startBots({ dados } = {}) {
   if (bots) return;
-  const pasta = pastaDeDados(dados);
+  const folder = dataFolder(dados);
   try {
     // Same secret as people's sessions: in SQLite it is generated under dados/, with
     // Postgres it is the required VERTICE_JWT_SEGREDO.
     const secret = await resolveSecret({
       secret: process.env.VERTICE_JWT_SEGREDO || null,
-      dataDir: pasta,
+      dataDir: folder,
       databaseUrl: process.env.DATABASE_URL || undefined,
     });
     bots = await createBots({
-      dataDir: pasta,
+      dataDir: folder,
       databaseUrl: process.env.DATABASE_URL || undefined,
       secret,
-      accounts: contas,
+      accounts: accounts,
       chat,
       resolveRoom: (code) => {
         const room = rooms.get(code);
@@ -644,10 +644,10 @@ async function iniciarBots({ dados } = {}) {
       },
       // The bot's voice is one more peer in the mesh: it joins the room like any
       // participant and signaling goes through the server.
-      voice: portaDaVoz,
+      voice: voicePort,
       // Room access is checked on every event, not only on subscription: closing
       // the room (or removing the exception) takes effect immediately.
-      canAccess: (socket, code) => portaDasSalas.canAccess(socket, code),
+      canAccess: (socket, code) => roomsPort.canAccess(socket, code),
       // For the `*` wildcard: the module needs to know which channels exist (and be
       // notified when a new one is born).
       rooms: () =>
@@ -658,14 +658,14 @@ async function iniciarBots({ dados } = {}) {
         })),
       iceServers: () => getIceServers(),
       log: {
-        info: (...args) => registro.info(...args),
-        warning: (...args) => registro.warning(...args),
-        error: (...args) => registro.error(...args),
+        info: (...args) => log.info(...args),
+        warning: (...args) => log.warning(...args),
+        error: (...args) => log.error(...args),
       },
     });
-    registro.info("bot", "bots module ready");
-  } catch (erro) {
-    console.error("Bots unavailable; the rest continues without them:", erro.message);
+    log.info("bot", "bots module ready");
+  } catch (cause) {
+    console.error("Bots unavailable; the rest continues without them:", cause.message);
   }
 }
 
@@ -673,18 +673,18 @@ async function iniciarBots({ dados } = {}) {
  * An empty temporary room disappears — and its chat along with it. The others stay in the list
  * even when empty, because they are now persistent.
  */
-function removerSeVazia(room) {
+function removeIfEmpty(room) {
   if (!room || room.members.size > 0) return false;
   if (room.permanente || !room.temporaria) return false;
-  return removerSala(room);
+  return removeRoom(room);
 }
 
 /** Removes the room from memory, the database and its chat. */
-function removerSala(room) {
+function removeRoom(room) {
   if (!rooms.delete(room.code)) return false;
-  if (salasDb)
-    void salasDb
-      .apagar(room.code)
+  if (roomsDb)
+    void roomsDb
+      .delete(room.code)
       .catch((error) => console.error(`[rooms] could not delete ${room.code}:`, error.message));
   chat?.onRoomRemoved(room.code);
   return true;
@@ -694,15 +694,15 @@ function removerSala(room) {
 // between the two ends; the version is only for human reading. Client and server
 // carry the same number, each in its own package — that is exactly why
 // it must be checked instead of assumed.
-const PROTOCOLO = 1;
+const PROTOCOL = 1;
 // In the repository the version is in the root package.json; in the hosting
 // package only the server's own exists, next to this file. Reading only one
 // of the two made the server crash at startup in production.
-const VERSAO = (() => {
-  for (const caminho of ["../package.json", "./package.json"]) {
+const VERSION = (() => {
+  for (const path of ["../package.json", "./package.json"]) {
     try {
       const { version } = JSON.parse(
-        readFileSync(new URL(caminho, import.meta.url), "utf8"),
+        readFileSync(new URL(path, import.meta.url), "utf8"),
       );
       // A package.json without a version (the minimum the Docker image writes) does not
       // work: move on to the next one instead of announcing "undefined".
@@ -714,18 +714,18 @@ const VERSAO = (() => {
   return "desconhecida";
 })();
 
-const MAX_NOME_DE_SALA = 40;
+const MAX_ROOM_NAME = 40;
 
 /** Name with accents and spaces, without control characters: it is what the person reads. */
-function limparNomeDeSala(raw) {
+function cleanRoomName(raw) {
   return String(raw ?? "")
     .replace(/[\u0000-\u001f\u007f]/g, "")
     .trim()
-    .slice(0, MAX_NOME_DE_SALA);
+    .slice(0, MAX_ROOM_NAME);
 }
 
 /** Code from a text: no accents, letters/numbers only, up to 8. */
-function codigoDeSala(raw) {
+function roomCode(raw) {
   return String(raw ?? "")
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
@@ -738,11 +738,11 @@ function codigoDeSala(raw) {
  * The three usual rooms exist in every startup. With a database, they enter it on the
  * first time; without a database, they stay in memory only.
  */
-function semearSalasPadrao({ persistir = true } = {}) {
-  for (const padrao of defaultRooms) {
-    if (rooms.has(padrao.code)) continue;
+function seedDefaultRooms({ persistir: persist = true } = {}) {
+  for (const defaultValue of defaultRooms) {
+    if (rooms.has(defaultValue.code)) continue;
     const room = {
-      ...padrao,
+      ...defaultValue,
       owner: null,
       senha: null,
       permissoes: {},
@@ -752,8 +752,8 @@ function semearSalasPadrao({ persistir = true } = {}) {
       criadaEm: Date.now(),
     };
     rooms.set(room.code, { ...room, members: new Map() });
-    if (persistir)
-      void salasDb?.save(room).catch((error) =>
+    if (persist)
+      void roomsDb?.save(room).catch((error) =>
         console.error(`[rooms] could not save ${room.code}:`, error.message),
       );
   }
@@ -764,26 +764,26 @@ function semearSalasPadrao({ persistir = true } = {}) {
  * compares messages with `existingRooms()` and would delete the history of
  * a room that has not yet returned to memory.
  */
-async function iniciarSalas({ dados } = {}) {
-  if (salasDb) return;
+async function startRooms({ dados } = {}) {
+  if (roomsDb) return;
   // Local mode (desktop) stays in memory, as always: there are no accounts to
   // manage rooms afterwards, and persisting would only create a room impossible to delete.
-  if (!contas) {
-    semearSalasPadrao({ persistir: false });
+  if (!accounts) {
+    seedDefaultRooms({ persistir: false });
     return;
   }
   try {
-    salasDb = await createRoomPersistence({
+    roomsDb = await createRoomPersistence({
       databaseUrl: process.env.DATABASE_URL || undefined,
-      dataDir: pastaDeDados(dados),
+      dataDir: dataFolder(dados),
     });
-    for (const room of await salasDb.list()) {
+    for (const room of await roomsDb.list()) {
       // A temporary room exists only while people are in it. If one was left in the database (server
       // crash with someone inside), at startup it is already empty: discard it — its
       // chat is cleaned by the chat's `limparOrfas`, which runs next.
       if (room.temporaria) {
-        void salasDb
-          .apagar(room.code)
+        void roomsDb
+          .delete(room.code)
           .catch((error) =>
             console.error(`[rooms] could not discard temporary room ${room.code}:`, error.message),
           );
@@ -796,17 +796,17 @@ async function iniciarSalas({ dados } = {}) {
         members: new Map(),
       });
     }
-    semearSalasPadrao();
-    registro.info("salas", `${rooms.size} room(s) loaded from the database`);
+    seedDefaultRooms();
+    log.info("salas", `${rooms.size} room(s) loaded from the database`);
     try {
-      gruposDasSalas = readSavedLayout(await salasDb.readGroups());
-    } catch (erro) {
-      console.error("[rooms] could not read the groups:", erro.message);
+      roomGroups = readSavedLayout(await roomsDb.readGroups());
+    } catch (cause) {
+      console.error("[rooms] could not read the groups:", cause.message);
     }
-  } catch (erro) {
-    console.error("Rooms without a database; continuing in memory only:", erro.message);
-    salasDb = null;
-    semearSalasPadrao({ persistir: false });
+  } catch (cause) {
+    console.error("Rooms without a database; continuing in memory only:", cause.message);
+    roomsDb = null;
+    seedDefaultRooms({ persistir: false });
   }
 }
 
@@ -832,15 +832,15 @@ function send(socket, message) {
 
 // The room password is never stored as plain text: if someone reads memory or a
 // process dump, a usable password still does not come out of here.
-function protegerSenha(password) {
-  const sal = randomBytes(16);
-  return { sal, key: scryptSync(password, sal, 32) };
+function protectPassword(password) {
+  const salt = randomBytes(16);
+  return { sal: salt, key: scryptSync(password, salt, 32) };
 }
 
-function senhaConfere(protecao, tentativa) {
-  if (!protecao) return true;
-  const key = scryptSync(String(tentativa ?? ""), protecao.sal, 32);
-  return timingSafeEqual(key, protecao.key);
+function passwordMatches(protection, attempt) {
+  if (!protection) return true;
+  const key = scryptSync(String(attempt ?? ""), protection.sal, 32);
+  return timingSafeEqual(key, protection.key);
 }
 
 function roomList(socket = null) {
@@ -849,47 +849,47 @@ function roomList(socket = null) {
   return [...rooms.values()]
     .filter((room) => canInRoomDe(socket, "acessar", room.code))
     .map((room) => {
-      const { code, name, description, icon, members, senha, tipo } = room;
+      const { code, name, description, icon, members, senha: password, tipo: kind } = room;
       return {
         code,
         name,
         description,
         icon,
-        tipo: tipo === "texto" ? "texto" : "voz",
+        tipo: kind === "texto" ? "texto" : "voz",
         count: members.size,
         // Only the fact that there is a password is public; the password itself never leaves the server.
-        protegida: Boolean(senha),
+        protegida: Boolean(password),
         // The chat composer and the permissions button are drawn with this.
         podeConversar: canInRoomDe(socket, "conversar", code),
-        gerenciar: podeGerenciarSala(socket, room),
+        gerenciar: canManageRoom(socket, room),
         // Who is in the room, for the sidebar — except in password-protected rooms:
         // there only the count is public, as it always was.
-        participantes: senha
+        participantes: password
           ? []
-          : [...members.values()].map(({ id, name, account, muted, screenSharing, deafened, contaId }) => ({
+          : [...members.values()].map(({ id, name, account, muted, screenSharing, deafened, contaId: accountId }) => ({
               id,
               name,
               account: Boolean(account),
               muted: Boolean(muted),
               screenSharing: Boolean(screenSharing),
               deafened: Boolean(deafened),
-              cargo: contas?.mainRoleOf(contaId) ?? null,
+              cargo: accounts?.mainRoleOf(accountId) ?? null,
             })),
       };
     });
 }
 
 // Permanently removes whoever did not come back in time.
-function encerrarSessao(token) {
-  const session = sessoes.get(token);
+function closeSession(token) {
+  const session = sessionList.get(token);
   if (!session) return;
-  sessoes.delete(token);
+  sessionList.delete(token);
   clearTimeout(session.relogio);
   const room = rooms.get(session.roomCode);
   if (!room || !room.members.has(session.id)) return;
   room.members.delete(session.id);
   broadcast(room, { type: "peer-left", id: session.id });
-  removerSeVazia(room);
+  removeIfEmpty(room);
   announceRooms();
 }
 
@@ -900,7 +900,7 @@ function announceRooms() {
     send(client, { type: "rooms", rooms: roomList(client) });
   // Who joined, left or had a permission change also changes the list of who can see
   // the channel. With no panel open, this queries nothing.
-  void anunciarPessoas();
+  void announcePeople();
 }
 
 function leaveRoom(socket, { announce = true } = {}) {
@@ -909,10 +909,10 @@ function leaveRoom(socket, { announce = true } = {}) {
   socket.roomCode = null;
   if (!room) return;
   room.members.delete(socket.id);
-  registro.info("sala", `${socket.name} left ${room.code}`, { sala: room.code, id: socket.id });
+  log.info("sala", `${socket.name} left ${room.code}`, { sala: room.code, id: socket.id });
   broadcast(room, { type: "peer-left", id: socket.id });
   // A user-created room that is now empty: it disappears from the list instead of accumulating.
-  removerSeVazia(room);
+  removeIfEmpty(room);
   if (announce) announceRooms();
 }
 
@@ -924,29 +924,29 @@ function broadcast(room, message, exceptId = null) {
 function roomSnapshot(room, socket) {
   return [...room.members.values()]
     .filter((member) => member.id !== socket.id)
-    .map(({ id, name, account, muted, screenSharing, deafened, contaId, socket }) => ({
+    .map(({ id, name, account, muted, screenSharing, deafened, contaId: accountId, socket }) => ({
       id,
       name,
       account,
       muted,
       screenSharing,
       deafened,
-      cargo: contas?.mainRoleOf(contaId) ?? null,
+      cargo: accounts?.mainRoleOf(accountId) ?? null,
       bot: Boolean(socket?.bot),
       botoes: botoesDe(socket),
     }));
 }
 
-function createRoom(socket, mensagem = {}) {
-  const name = limparNomeDeSala(mensagem.name) || "Nova sala";
-  const codigoDigitado = codigoDeSala(mensagem.code);
-  const informouCodigo = Boolean(codigoDigitado);
+function createRoom(socket, chatMessage = {}) {
+  const name = cleanRoomName(chatMessage.name) || "Nova sala";
+  const typedCode = roomCode(chatMessage.code);
+  const providedCode = Boolean(typedCode);
 
-  let code = codigoDigitado || codigoDeSala(name);
+  let code = typedCode || roomCode(name);
   if (!code) code = randomBytes(3).toString("hex").toUpperCase();
 
   if (rooms.has(code)) {
-    if (informouCodigo)
+    if (providedCode)
       return send(socket, {
         type: "error",
         message: "Esse código de sala já está em uso.",
@@ -960,17 +960,17 @@ function createRoom(socket, mensagem = {}) {
       });
   }
 
-  const limpa = String(mensagem.password ?? "");
-  if (limpa && limpa.length < 4)
+  const cleanValue = String(chatMessage.password ?? "");
+  if (cleanValue && cleanValue.length < 4)
     return send(socket, {
       type: "error",
       message: "A senha da sala precisa de 4 caracteres ou mais.",
     });
 
-  const tipo = mensagem.kind === "texto" ? "texto" : "voz";
+  const kind = chatMessage.kind === "texto" ? "texto" : "voz";
   // A text room is a channel: nobody "joins" it, so there is no temporary room.
   // It stays until deleted — which is why a guest (who cannot delete) cannot create one.
-  if (tipo === "texto" && contas && !socket.conta?.id)
+  if (kind === "texto" && accounts && !socket.conta?.id)
     return send(socket, {
       type: "error",
       message: "Entre com uma conta para criar uma sala de texto.",
@@ -978,21 +978,21 @@ function createRoom(socket, mensagem = {}) {
   // A guest (no account) and local mode have no way to manage the voice room
   // afterwards: it starts temporary so it does not become a room nobody can delete.
   const temporaria =
-    tipo === "texto" ? false : Boolean(mensagem.temporary) || !contas || !socket.conta?.id;
+    kind === "texto" ? false : Boolean(chatMessage.temporary) || !accounts || !socket.conta?.id;
   const room = {
     code,
     name: name,
     description:
-      (tipo === "texto"
+      (kind === "texto"
         ? "sala de texto"
-        : limpa
+        : cleanValue
           ? "sala com senha"
           : "sala privada por convite") + (temporaria ? " · temporária" : ""),
-    icon: tipo === "texto" ? "✎" : limpa ? "🔒" : "✦",
-    tipo,
+    icon: kind === "texto" ? "✎" : cleanValue ? "🔒" : "✦",
+    tipo: kind,
     // In server mode the room owner is the account; in local mode, the in-memory user.
     owner: socket.conta?.id ?? socket.user?.id ?? null,
-    senha: limpa ? protegerSenha(limpa) : null,
+    senha: cleanValue ? protectPassword(cleanValue) : null,
     // A room starts open: @all exceptions, roles and accounts come later.
     permissoes: {},
     permanente: false,
@@ -1001,34 +1001,34 @@ function createRoom(socket, mensagem = {}) {
   };
 
   rooms.set(code, { ...room, members: new Map() });
-  if (salasDb)
-    void salasDb
-      .salvar(room)
+  if (roomsDb)
+    void roomsDb
+      .save(room)
       .catch((error) => console.error(`[salas] não consegui guardar ${code}:`, error.message));
 
-  registro.info(
+  log.info(
     "sala",
-    `${socket.name} created ${code} (“${name}”)${limpa ? " with a password" : ""}${temporaria ? ", temporary" : ""}`,
+    `${socket.name} created ${code} (“${name}”)${cleanValue ? " with a password" : ""}${temporaria ? ", temporary" : ""}`,
     { sala: code },
   );
   send(socket, {
     type: "room-created",
     code,
     name: name,
-    tipo,
-    protegida: Boolean(limpa),
+    tipo: kind,
+    protegida: Boolean(cleanValue),
     temporaria,
   });
   // The creator already has the room at hand: for voice, they join it; for text,
   // they open the channel (without a password: the creator already proved they know it).
-  if (tipo === "texto") {
+  if (kind === "texto") {
     // A bot with "all text channels" starts listening to the new room.
     bots?.onRoomCreated?.(code, "texto");
     // There is no `joinRoom` to notify everyone: the list goes out from here.
     announceRooms();
-    return abrirSalaDeTexto(socket, { code }, { senhaConferida: true });
+    return openTextRoom(socket, { code }, { senhaConferida: true });
   }
-  joinRoom(socket, code, limpa);
+  joinRoom(socket, code, cleanValue);
 }
 
 function joinRoom(socket, code, password) {
@@ -1048,21 +1048,21 @@ function joinRoom(socket, code, password) {
     });
   // A bot does not type a password: the token is the authorization, so it enters directly (the
   // Owner still has to type it; the bot cannot).
-  if (room.senha && !ehBot(socket) && !senhaConfere(room.senha, password)) {
+  if (room.senha && !isBot(socket) && !passwordMatches(room.senha, password)) {
     // A dedicated type, not a generic error: this is how the client knows
     // to ask for the password instead of just showing a warning.
-    const errada = password !== undefined && password !== null && password !== "";
-    if (errada) registro.warning("sala", `wrong password in room ${room.code}: ${socket.name}`, { sala: room.code, ip: socket.ip });
+    const wrong = password !== undefined && password !== null && password !== "";
+    if (wrong) log.warning("sala", `wrong password in room ${room.code}: ${socket.name}`, { sala: room.code, ip: socket.ip });
     return send(socket, {
       type: "senha-necessaria",
       code: room.code,
-      tentativaErrada: errada,
+      tentativaErrada: wrong,
     });
   }
   // An @all/role/account exception can close the room — including for a guest,
   // who is only reached by the @all line.
   if (!canInRoomDe(socket, "acessar", room.code)) {
-    registro.warning("sala", `access denied to room ${room.code}: ${socket.name}`, {
+    log.warning("sala", `access denied to room ${room.code}: ${socket.name}`, {
       sala: room.code,
       ip: socket.ip,
     });
@@ -1077,7 +1077,7 @@ function joinRoom(socket, code, password) {
   // Joined a room: the chat they were reading from outside is no longer the writing
   // target. The new room's chat is requested by the client right after.
   chat?.onJoin(socket);
-  registro.info("sala", `${socket.name} joined ${normalizedCode}`, {
+  log.info("sala", `${socket.name} joined ${normalizedCode}`, {
     sala: normalizedCode,
     id: socket.id,
     pessoas: room.members.size + 1,
@@ -1109,7 +1109,7 @@ function joinRoom(socket, code, password) {
       tipo: room.tipo === "texto" ? "texto" : "voz",
       protegida: Boolean(room.senha),
       podeConversar: canInRoomDe(socket, "conversar", room.code),
-      gerenciar: podeGerenciarSala(socket, room),
+      gerenciar: canManageRoom(socket, room),
     },
     peers: roomSnapshot(room, socket),
   });
@@ -1124,7 +1124,7 @@ function joinRoom(socket, code, password) {
         muted: presence.muted,
         screenSharing: presence.screenSharing,
         deafened: presence.deafened,
-        cargo: contas?.mainRoleOf(socket.conta?.id) ?? null,
+        cargo: accounts?.mainRoleOf(socket.conta?.id) ?? null,
         bot: Boolean(socket.bot),
         botoes: botoesDe(socket),
       },
@@ -1150,7 +1150,7 @@ function updateMember(socket, values) {
         muted: member.muted,
         screenSharing: member.screenSharing,
         deafened: member.deafened,
-        cargo: contas?.mainRoleOf(member.socket?.conta?.id) ?? null,
+        cargo: accounts?.mainRoleOf(member.socket?.conta?.id) ?? null,
         bot: Boolean(member.socket?.bot),
         botoes: botoesDe(member.socket),
       },
@@ -1169,27 +1169,27 @@ function updateMember(socket, values) {
  * only appear where @all allows. In local mode there are no roles: in-memory accounts
  * and guests count. `online` means having a socket open right now.
  */
-async function pessoasDaSala(room) {
+async function roomPeople(room) {
   const people = [];
   const online = new Set();
-  for (const cliente of sockets.values()) {
-    if (cliente.conta?.id) online.add(cliente.conta.id);
-    if (cliente.user?.id) online.add(cliente.user.id);
+  for (const client of sockets.values()) {
+    if (client.conta?.id) online.add(client.conta.id);
+    if (client.user?.id) online.add(client.user.id);
   }
-  const anotar = (person) => {
-    const repetida = people.some(
+  const note = (person) => {
+    const repeated = people.some(
       (p) => p.usuario === person.usuario && Boolean(p.visitante) === Boolean(person.visitante),
     );
-    if (!repetida) people.push(person);
+    if (!repeated) people.push(person);
   };
 
   // Bots that can see this channel (panel: `canaisTexto`/`canaisVoz`), online
   // when their gateway is connected. They do not go through role or account checks.
   for (const bot of (await bots?.activeBots()) ?? []) {
-    const enxerga =
+    const canSee =
       Boolean(botChannel(bot, room.code)) || canJoinVoice(bot, room.code);
-    if (!enxerga) continue;
-    anotar({
+    if (!canSee) continue;
+    note({
       contaId: bot.id,
       usuario: bot.usuario,
       exibicao: bot.exibicao,
@@ -1198,19 +1198,19 @@ async function pessoasDaSala(room) {
     });
   }
 
-  if (contas) {
-    for (const { contaId, usuario, exibicao, dono, cargo, perfil } of await contas.profilesByAccount()) {
-      if (!podeVerSala(perfil, room)) continue;
-      anotar({ contaId, usuario, exibicao, dono, cargo, online: online.has(contaId) });
+  if (accounts) {
+    for (const { contaId: accountId, usuario: username, exibicao: displayName, dono: owner, cargo: role, perfil: profile } of await accounts.profilesByAccount()) {
+      if (!canSeeRoom(profile, room)) continue;
+      note({ contaId: accountId, usuario: username, exibicao: displayName, dono: owner, cargo: role, online: online.has(accountId) });
     }
-    for (const cliente of sockets.values()) {
-      if (!cliente.name || cliente.conta?.id || cliente.user?.id) continue;
-      if (!canInRoomDe(cliente, "acessar", room.code)) continue;
-      anotar({ usuario: cliente.name, visitante: true, online: true });
+    for (const client of sockets.values()) {
+      if (!client.name || client.conta?.id || client.user?.id) continue;
+      if (!canInRoomDe(client, "acessar", room.code)) continue;
+      note({ usuario: client.name, visitante: true, online: true });
     }
   } else {
     for (const user of users.values())
-      anotar({
+      note({
         contaId: user.id,
         usuario: user.username,
         // In local mode the nick lives in the in-memory registration; the login remains
@@ -1218,9 +1218,9 @@ async function pessoasDaSala(room) {
         exibicao: user.exibicao ?? user.username,
         online: online.has(user.id),
       });
-    for (const cliente of sockets.values()) {
-      if (!cliente.name || cliente.user?.id) continue;
-      anotar({ usuario: cliente.name, visitante: true, online: true });
+    for (const client of sockets.values()) {
+      if (!client.name || client.user?.id) continue;
+      note({ usuario: client.name, visitante: true, online: true });
     }
   }
 
@@ -1239,7 +1239,7 @@ async function pessoasDaSala(room) {
  * also subscribes to the next changes (joined, left, went offline), which arrive
  * through the same `sala:pessoas` without the client needing to ask again.
  */
-async function enviarPessoas(socket, message) {
+async function sendPeople(socket, message) {
   const code = text(message.code, 8).toUpperCase();
   const room = rooms.get(code);
   if (!room || !canInRoomDe(socket, "acessar", room.code))
@@ -1255,10 +1255,10 @@ async function enviarPessoas(socket, message) {
     send(socket, {
       type: "sala:pessoas",
       code: room.code,
-      pessoas: await pessoasDaSala(room),
+      pessoas: await roomPeople(room),
     });
-  } catch (erro) {
-    console.error("[room] people:", erro);
+  } catch (cause) {
+    console.error("[room] people:", cause);
     send(socket, {
       type: "sala:pessoas",
       code: room.code,
@@ -1272,27 +1272,27 @@ async function enviarPessoas(socket, message) {
  * Resends the list to whoever has it open. With nobody watching, it queries
  * nothing: presence and room joins do not cost database calls for nothing.
  */
-async function anunciarPessoas(code = null) {
-  const porSala = new Map();
-  for (const cliente of sockets.values()) {
-    for (const code of cliente.pessoasDe ?? []) {
+async function announcePeople(code = null) {
+  const byRoom = new Map();
+  for (const client of sockets.values()) {
+    for (const code of client.pessoasDe ?? []) {
       if (code && code !== code) continue;
-      const list = porSala.get(code) ?? [];
-      list.push(cliente);
-      porSala.set(code, list);
+      const list = byRoom.get(code) ?? [];
+      list.push(client);
+      byRoom.set(code, list);
     }
   }
-  for (const [code, clientes] of porSala) {
+  for (const [code, clientList] of byRoom) {
     const room = rooms.get(code);
     let people = [];
     if (room) {
       try {
-        people = await pessoasDaSala(room);
-      } catch (erro) {
-        console.error("[room] people:", erro);
+        people = await roomPeople(room);
+      } catch (cause) {
+        console.error("[room] people:", cause);
       }
     }
-    for (const cliente of clientes) send(cliente, { type: "sala:pessoas", code, pessoas: people });
+    for (const client of clientList) send(client, { type: "sala:pessoas", code, pessoas: people });
   }
 }
 
@@ -1303,31 +1303,31 @@ async function anunciarPessoas(code = null) {
  * it responds in the same profile format as server mode — the Account tab
  * is a single one, and the nick must mean the same thing in both modes.
  */
-const nomeVisivelDaContaLocal = (user) => user?.exibicao || user?.username || "";
+const localAccountVisibleName = (user) => user?.exibicao || user?.username || "";
 
-function trocaDaContaLocal(user) {
-  const proximaEm = nextUsernameChange(
+function localAccountChange(user) {
+  const nextAt = nextUsernameChange(
     { usuario_trocado_em: user?.usuarioTrocadoEm, criada_em: user?.criadaEm },
-    { dias: trocaDeUsuarioDias, agora: Date.now() },
+    { dias: usernameChangeDays, agora: Date.now() },
   );
   return {
-    dias: trocaDeUsuarioDias,
-    proximaEm,
-    faltamDias: daysUntil(proximaEm, Date.now()),
+    dias: usernameChangeDays,
+    proximaEm: nextAt,
+    faltamDias: daysUntil(nextAt, Date.now()),
   };
 }
 
-function perfilLocal(user) {
+function localProfile(user) {
   return {
     id: user.id,
     usuario: user.username,
-    exibicao: nomeVisivelDaContaLocal(user),
+    exibicao: localAccountVisibleName(user),
     dono: false,
     convidado: false,
     comSenha: true,
     cargos: [],
     permissoes: [],
-    troca: trocaDaContaLocal(user),
+    troca: localAccountChange(user),
   };
 }
 
@@ -1336,39 +1336,39 @@ function perfilLocal(user) {
  * resume seat and list of who can see store names, so they are fixed
  * here — the same work `aoTrocarNome` does in server mode.
  */
-function aplicarNomeLocal(user) {
-  const name = nomeVisivelDaContaLocal(user);
-  for (const cliente of sockets.values()) {
-    if (cliente.user !== user) continue;
-    const anterior = cliente.name;
-    cliente.name = name;
-    for (const session of sessoes.values())
-      if (session.id === cliente.id) session.name = name;
-    if (anterior !== name) {
-      const room = rooms.get(cliente.roomCode);
-      const member = room?.members.get(cliente.id);
+function applyLocalName(user) {
+  const name = localAccountVisibleName(user);
+  for (const client of sockets.values()) {
+    if (client.user !== user) continue;
+    const previous = client.name;
+    client.name = name;
+    for (const session of sessionList.values())
+      if (session.id === client.id) session.name = name;
+    if (previous !== name) {
+      const room = rooms.get(client.roomCode);
+      const member = room?.members.get(client.id);
       if (member) {
         member.name = name;
-        updateMember(cliente, {});
+        updateMember(client, {});
       }
     }
-    send(cliente, { type: "conta:perfil", perfil: perfilLocal(user) });
+    send(client, { type: "conta:perfil", perfil: localProfile(user) });
   }
   announceRooms();
-  void anunciarPessoas();
+  void announcePeople();
 }
 
 /** Account tab error in local mode, in the same format as server mode. */
-const erroDeIdentidade = (socket, origem, message, code = "validacao") =>
-  send(socket, { type: "conta:erro", message, code, origem });
+const identityError = (socket, origin, message, code = "validacao") =>
+  send(socket, { type: "conta:erro", message, code, origem: origin });
 
 // ---- mentions ---------------------------------------------------------------
 
 /** Same rule as the client: `@nome` as a whole word, case-insensitive. */
-function mencionaNoTexto(texto, name) {
-  if (!texto || !name) return false;
+function mentionsInText(text, name) {
+  if (!text || !name) return false;
   const target = String(name).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  return new RegExp(`(^|[^\\w@])@${target}(?![\\w.-])`, "i").test(texto);
+  return new RegExp(`(^|[^\\w@])@${target}(?![\\w.-])`, "i").test(text);
 }
 
 /**
@@ -1381,30 +1381,30 @@ function mencionaNoTexto(texto, name) {
  * Matching is by `@login` (what autocomplete inserts) and also by the display
  * name, for those who type the name by hand.
  */
-async function avisarMencoes({ id, sala: code, texto, autor, autorConta }) {
+async function notifyMentions({ id, sala: code, texto: text, autor, autorConta: authorAccount }) {
   const room = rooms.get(code);
   if (!room) return;
-  for (const cliente of sockets.values()) {
+  for (const client of sockets.values()) {
     // Server mode has a profile; in local mode the account is the in-memory record.
-    const account = cliente.conta ?? null;
-    const local = contas ? null : cliente.user ?? null;
-    const contaId = account?.id ?? local?.id ?? null;
-    if (!contaId || contaId === autorConta) continue;
+    const account = client.conta ?? null;
+    const local = accounts ? null : client.user ?? null;
+    const accountId = account?.id ?? local?.id ?? null;
+    if (!accountId || accountId === authorAccount) continue;
     const user = account?.usuario ?? local?.username ?? null;
-    const exibicao = account?.exibicao ?? local?.exibicao ?? user;
-    if (!mencionaNoTexto(texto, user) && !mencionaNoTexto(texto, exibicao))
+    const displayName = account?.exibicao ?? local?.exibicao ?? user;
+    if (!mentionsInText(text, user) && !mentionsInText(text, displayName))
       continue;
-    if (contas && !podeVerSala(account, room)) continue;
-    send(cliente, {
+    if (accounts && !canSeeRoom(account, room)) continue;
+    send(client, {
       type: "chat:mencao",
       id,
       de: autor,
       sala: { code: room.code, name: room.name },
-      texto,
+      texto: text,
     });
-    registro.info("chat", `mention notified: ${cliente.name}`, {
+    log.info("chat", `mention notified: ${client.name}`, {
       sala: room.code,
-      para: cliente.name,
+      para: client.name,
     });
   }
 }
@@ -1416,56 +1416,56 @@ async function avisarMencoes({ id, sala: code, texto, autor, autorConta }) {
  * the account created in the app (register/login) counts, not the guest. A guest
  * never edits the server layout.
  */
-function podeEditarGrupos(socket) {
+function canEditGroups(socket) {
   if (!socket?.name) return false;
-  if (!contas) return Boolean(socket.user);
-  const perfil = socket.conta;
-  if (!perfil?.id) return false;
-  return Boolean(perfil.dono || (perfil.permissoes ?? []).includes("administrador"));
+  if (!accounts) return Boolean(socket.user);
+  const profile = socket.conta;
+  if (!profile?.id) return false;
+  return Boolean(profile.dono || (profile.permissoes ?? []).includes("administrador"));
 }
 
-function enviarGrupos(socket) {
+function sendGroups(socket) {
   if (!socket?.name) return;
-  const podeEditar = podeEditarGrupos(socket);
+  const canEdit = canEditGroups(socket);
   // Each group's exceptions only matter to whoever organizes them — the rest of the
   // server does not need to know who was blocked from where.
   const layout =
-    gruposDasSalas && !podeEditar
+    roomGroups && !canEdit
       ? {
-          grupos: gruposDasSalas.grupos.map(({ permissoes, ...resto }) => resto),
-          soltas: gruposDasSalas.soltas,
+          grupos: roomGroups.grupos.map(({ permissoes: permissions, ...rest }) => rest),
+          soltas: roomGroups.soltas,
         }
-      : gruposDasSalas;
-  send(socket, { type: "sala:grupos", layout, podeEditar });
+      : roomGroups;
+  send(socket, { type: "sala:grupos", layout, podeEditar: canEdit });
 }
 
 /** New layout for everyone — each with their own `podeEditar`. */
-function anunciarGrupos() {
-  for (const cliente of sockets.values()) enviarGrupos(cliente);
+function announceGroups() {
+  for (const client of sockets.values()) sendGroups(client);
 }
 
 /**
  * Saves the layout (Owner/Administrator only). The client sends the whole layout,
  * because it is the one holding the list; the server cleans, stores and distributes it.
  */
-function definirGrupos(socket, message) {
-  if (!podeEditarGrupos(socket))
+function setGroups(socket, message) {
+  if (!canEditGroups(socket))
     return send(socket, {
       type: "sala:erro",
       message: "Só o Dono ou um Administrador organiza os grupos de salas.",
     });
   // Each group's permissions come along; if an older client does not send them,
   // the ones already stored remain valid.
-  gruposDasSalas = cleanLayout(message.layout, gruposDasSalas?.grupos);
-  salvarLayoutNoBanco();
-  registro.info("sala", `${socket.name} organized the room groups`);
-  anunciarGrupos();
+  roomGroups = cleanLayout(message.layout, roomGroups?.grupos);
+  saveLayoutToDatabase();
+  log.info("sala", `${socket.name} organized the room groups`);
+  announceGroups();
 }
 
-function salvarLayoutNoBanco() {
-  if (!salasDb) return;
-  void salasDb
-    .salvarGrupos(JSON.stringify(gruposDasSalas))
+function saveLayoutToDatabase() {
+  if (!roomsDb) return;
+  void roomsDb
+    .saveGroups(JSON.stringify(roomGroups))
     .catch((error) =>
       console.error("[rooms] could not save the groups:", error.message),
     );
@@ -1473,35 +1473,35 @@ function salvarLayoutNoBanco() {
 
 // ---- group permissions ---------------------------------------------------
 
-function acharGrupo(grupoId) {
-  const id = text(grupoId, 32);
+function findGroup(groupId) {
+  const id = text(groupId, 32);
   if (!id) return null;
-  return gruposDasSalas?.grupos.find((group) => group.id === id) ?? null;
+  return roomGroups?.grupos.find((group) => group.id === id) ?? null;
 }
 
 /** Group with (or without) exceptions — with none, the key does not even appear. */
-function comPermissoes(group, permissions) {
-  const { permissoes: anteriores, ...resto } = group;
-  return Object.keys(permissions).length > 0 ? { ...resto, permissoes: permissions } : resto;
+function withPermissions(group, permissions) {
+  const { permissoes: previousList, ...rest } = group;
+  return Object.keys(permissions).length > 0 ? { ...rest, permissoes: permissions } : rest;
 }
 
 /**
  * The group's exceptions and who can be a target (roles and accounts). Groups are an
  * Owner/Administrator matter: reading uses the same check as writing.
  */
-async function enviarPermissoesDoGrupo(socket, message) {
-  if (!podeEditarGrupos(socket))
+async function sendGroupPermissions(socket, message) {
+  if (!canEditGroups(socket))
     return send(socket, {
       type: "sala:erro",
       message: "Só o Dono ou um Administrador mexe nas permissões dos grupos.",
     });
-  const group = acharGrupo(message?.grupoId);
+  const group = findGroup(message?.grupoId);
   if (!group)
     return send(socket, { type: "sala:erro", message: "Grupo não encontrado." });
   try {
-    const [cargos, membros] = await Promise.all([
-      contas?.publicRoles?.() ?? [],
-      contas?.publicMembers?.() ?? [],
+    const [roleList, memberList] = await Promise.all([
+      accounts?.publicRoles?.() ?? [],
+      accounts?.publicMembers?.() ?? [],
     ]);
     send(socket, {
       type: "sala:grupo:permissoes",
@@ -1509,11 +1509,11 @@ async function enviarPermissoesDoGrupo(socket, message) {
       nome: group.nome,
       permissoes: group.permissoes ?? {},
       catalogo: ROOM_PERMISSIONS,
-      cargos,
-      membros,
+      cargos: roleList,
+      membros: memberList,
     });
-  } catch (erro) {
-    console.error("[room] group permissions:", erro);
+  } catch (cause) {
+    console.error("[room] group permissions:", cause);
     send(socket, {
       type: "sala:erro",
       message: "Não consegui ler as permissões deste grupo.",
@@ -1526,59 +1526,59 @@ async function enviarPermissoesDoGrupo(socket, message) {
  * inherit change access immediately: the list is recalculated and whoever
  * lost access leaves.
  */
-function definirPermissaoDoGrupo(socket, message) {
-  if (!podeEditarGrupos(socket))
+function setGroupPermission(socket, message) {
+  if (!canEditGroups(socket))
     return send(socket, {
       type: "sala:erro",
       message: "Só o Dono ou um Administrador mexe nas permissões dos grupos.",
     });
-  const group = acharGrupo(message?.grupoId);
+  const group = findGroup(message?.grupoId);
   if (!group)
     return send(socket, { type: "sala:erro", message: "Grupo não encontrado." });
 
-  const key = String(message.key ?? "");
+  const key = String(message.chave ?? "");
   if (!ROOM_KEYS.includes(key))
     return send(socket, { type: "sala:erro", message: "Permissão desconhecida." });
-  const target = String(message.target ?? "");
+  const target = String(message.alvo ?? "");
   if (!validTarget(target))
     return send(socket, { type: "sala:erro", message: "Alvo desconhecido." });
 
   const value = readValue(message.valor);
-  const proximas = { ...(group.permissoes ?? {}) };
-  const doAlvo = { ...(proximas[target] ?? {}) };
-  if (value) doAlvo[key] = value;
-  else delete doAlvo[key];
-  if (Object.keys(doAlvo).length > 0) proximas[target] = doAlvo;
-  else delete proximas[target];
-  const permissions = cleanRoomPermissions(proximas);
+  const nextList = { ...(group.permissoes ?? {}) };
+  const ofTarget = { ...(nextList[target] ?? {}) };
+  if (value) ofTarget[key] = value;
+  else delete ofTarget[key];
+  if (Object.keys(ofTarget).length > 0) nextList[target] = ofTarget;
+  else delete nextList[target];
+  const permissions = cleanRoomPermissions(nextList);
 
-  gruposDasSalas = {
-    grupos: (gruposDasSalas?.grupos ?? []).map((item) =>
-      item.id === group.id ? comPermissoes(item, permissions) : item,
+  roomGroups = {
+    grupos: (roomGroups?.grupos ?? []).map((item) =>
+      item.id === group.id ? withPermissions(item, permissions) : item,
     ),
-    soltas: gruposDasSalas?.soltas ?? [],
+    soltas: roomGroups?.soltas ?? [],
   };
-  salvarLayoutNoBanco();
-  registro.info(
+  saveLayoutToDatabase();
+  log.info(
     "sala",
     `${socket.name} changed "${key}" from ${target} in group ${group.nome} to ${value ?? "inherit"}`,
   );
 
-  expulsarQuemPerdeuAcesso();
-  anunciarGrupos();
+  removeLostAccess();
+  announceGroups();
   announceRooms();
-  void enviarPermissoesDoGrupo(socket, { grupoId: group.id });
+  void sendGroupPermissions(socket, { grupoId: group.id });
 }
 
 /**
  * A separate option, per room: inherit (or not) the exceptions of the group it
  * is in. Reversible — turning it off means only what is in the room itself applies.
  */
-function definirHerancaDaSala(socket, message) {
+function setRoomInheritance(socket, message) {
   const room = rooms.get(text(message.code, 8).toUpperCase());
   if (!room)
     return send(socket, { type: "sala:erro", message: "Sala não encontrada." });
-  if (!podeGerenciarSala(socket, room))
+  if (!canManageRoom(socket, room))
     return send(socket, {
       type: "sala:erro",
       code: room.code,
@@ -1586,7 +1586,7 @@ function definirHerancaDaSala(socket, message) {
     });
 
   const herdar = Boolean(message.herdar);
-  if (herdar && !groupOfRoom(gruposDasSalas, room.code))
+  if (herdar && !groupOfRoom(roomGroups, room.code))
     return send(socket, {
       type: "sala:erro",
       code: room.code,
@@ -1594,8 +1594,8 @@ function definirHerancaDaSala(socket, message) {
     });
 
   room.herdaGrupo = herdar;
-  if (salasDb)
-    void salasDb
+  if (roomsDb)
+    void roomsDb
       .update(room.code, { herdaGrupo: herdar })
       .catch((error) =>
         console.error(
@@ -1604,15 +1604,15 @@ function definirHerancaDaSala(socket, message) {
         ),
       );
 
-  registro.info(
+  log.info(
     "sala",
     `${socket.name} ${herdar ? "enabled" : "disabled"} group inheritance in ${room.code}`,
     { sala: room.code },
   );
 
-  expulsarQuemPerdeuAcesso(room.code);
+  removeLostAccess(room.code);
   announceRooms();
-  void enviarPermissoesDaSala(socket, room.code);
+  void sendRoomPermissions(socket, room.code);
 }
 
 /**
@@ -1620,17 +1620,17 @@ function definirHerancaDaSala(socket, message) {
  * being able to see it anymore leaves: continuing to hear the room would mean the rule only applies
  * on paper.
  */
-function expulsarQuemPerdeuAcesso(code = null) {
-  for (const cliente of sockets.values()) {
-    if (!cliente.roomCode) continue;
-    if (code && cliente.roomCode !== code) continue;
-    if (canInRoomDe(cliente, "acessar", cliente.roomCode)) continue;
-    send(cliente, {
+function removeLostAccess(code = null) {
+  for (const client of sockets.values()) {
+    if (!client.roomCode) continue;
+    if (code && client.roomCode !== code) continue;
+    if (canInRoomDe(client, "acessar", client.roomCode)) continue;
+    send(client, {
       type: "acesso-removido",
-      code: cliente.roomCode,
+      code: client.roomCode,
       message: "Seu acesso a esta sala foi removido.",
     });
-    leaveRoom(cliente, { announce: false });
+    leaveRoom(client, { announce: false });
   }
 }
 
@@ -1640,22 +1640,22 @@ function expulsarQuemPerdeuAcesso(code = null) {
  * Returns the room's exception map plus who can be a target (roles and accounts).
  * Only answers those who manage the room: it is the same check as writing.
  */
-async function enviarPermissoesDaSala(socket, code) {
+async function sendRoomPermissions(socket, code) {
   const room = rooms.get(text(code, 8).toUpperCase());
   if (!room)
     return send(socket, { type: "sala:erro", message: "Sala não encontrada." });
-  if (!podeGerenciarSala(socket, room))
+  if (!canManageRoom(socket, room))
     return send(socket, {
       type: "sala:erro",
       code: room.code,
       message: "Você não pode gerenciar as permissões desta sala.",
     });
   try {
-    const [cargos, membros] = await Promise.all([
-      contas?.publicRoles?.() ?? [],
-      contas?.publicMembers?.() ?? [],
+    const [roleList, memberList] = await Promise.all([
+      accounts?.publicRoles?.() ?? [],
+      accounts?.publicMembers?.() ?? [],
     ]);
-    const group = groupOfRoom(gruposDasSalas, room.code);
+    const group = groupOfRoom(roomGroups, room.code);
     send(socket, {
       type: "sala:permissoes",
       code: room.code,
@@ -1665,11 +1665,11 @@ async function enviarPermissoesDaSala(socket, code) {
       herdaGrupo: Boolean(room.herdaGrupo),
       grupo: group ? { id: group.id, nome: group.nome, permissoes: group.permissoes ?? {} } : null,
       catalogo: ROOM_PERMISSIONS,
-      cargos,
-      membros,
+      cargos: roleList,
+      membros: memberList,
     });
-  } catch (erro) {
-    console.error("[room] permissions:", erro);
+  } catch (cause) {
+    console.error("[room] permissions:", cause);
     send(socket, {
       type: "sala:erro",
       code: room.code,
@@ -1683,24 +1683,24 @@ async function enviarPermissoesDaSala(socket, code) {
  * changing it, whoever lost access leaves the room: continuing to hear a room they can no
  * longer see would mean the permission only applies on paper.
  */
-function definirPermissaoDaSala(socket, message) {
+function setRoomPermission(socket, message) {
   const room = rooms.get(text(message.code, 8).toUpperCase());
   if (!room)
     return send(socket, { type: "sala:erro", message: "Sala não encontrada." });
-  if (!podeGerenciarSala(socket, room))
+  if (!canManageRoom(socket, room))
     return send(socket, {
       type: "sala:erro",
       code: room.code,
       message: "Você não pode gerenciar as permissões desta sala.",
     });
-  const key = String(message.key ?? "");
+  const key = String(message.chave ?? "");
   if (!ROOM_KEYS.includes(key))
     return send(socket, {
       type: "sala:erro",
       code: room.code,
       message: "Permissão desconhecida.",
     });
-  const target = String(message.target ?? "");
+  const target = String(message.alvo ?? "");
   if (!validTarget(target))
     return send(socket, {
       type: "sala:erro",
@@ -1709,21 +1709,21 @@ function definirPermissaoDaSala(socket, message) {
     });
 
   const value = readValue(message.valor);
-  const proximas = { ...(room.permissoes ?? {}) };
-  const doAlvo = { ...(proximas[target] ?? {}) };
-  if (value) doAlvo[key] = value;
-  else delete doAlvo[key];
-  if (Object.keys(doAlvo).length > 0) proximas[target] = doAlvo;
-  else delete proximas[target];
-  room.permissoes = cleanRoomPermissions(proximas);
-  if (salasDb)
-    void salasDb
+  const nextList = { ...(room.permissoes ?? {}) };
+  const ofTarget = { ...(nextList[target] ?? {}) };
+  if (value) ofTarget[key] = value;
+  else delete ofTarget[key];
+  if (Object.keys(ofTarget).length > 0) nextList[target] = ofTarget;
+  else delete nextList[target];
+  room.permissoes = cleanRoomPermissions(nextList);
+  if (roomsDb)
+    void roomsDb
       .update(room.code, { permissoes: room.permissoes })
       .catch((error) =>
         console.error(`[rooms] could not save permissions for ${room.code}:`, error.message),
       );
 
-  registro.info(
+  log.info(
     "sala",
     `${socket.name} changed "${key}" from ${target} in ${room.code} to ${value ?? "inherit"}`,
     { sala: room.code },
@@ -1731,18 +1731,18 @@ function definirPermissaoDaSala(socket, message) {
 
   // A single exit for the case: people and bots. There used to be a copy of this loop
   // here, and it did not know about the bot's virtual socket.
-  expulsarQuemPerdeuAcesso(room.code);
+  removeLostAccess(room.code);
 
   // The list carries `podeConversar` and the recalculated room for everyone.
   announceRooms();
-  void enviarPermissoesDaSala(socket, room.code);
+  void sendRoomPermissions(socket, room.code);
 }
 
 /**
  * Opens a text room for reading and writing, without joining the call. Does not
  * become a member: whoever is already in a voice room stays in it.
  */
-async function abrirSalaDeTexto(socket, message, { senhaConferida = false } = {}) {
+async function openTextRoom(socket, message, { senhaConferida: passwordChecked = false } = {}) {
   const room = rooms.get(text(message.code, 8).toUpperCase());
   if (!room)
     return send(socket, { type: "sala:erro", texto: true, message: "Sala não encontrada." });
@@ -1759,18 +1759,18 @@ async function abrirSalaDeTexto(socket, message, { senhaConferida = false } = {}
       code: room.code,
       message: "Você não tem acesso a esta sala.",
     });
-  if (!senhaConferida && !ehBot(socket) && room.senha && !senhaConfere(room.senha, message.password)) {
-    const errada =
+  if (!passwordChecked && !isBot(socket) && room.senha && !passwordMatches(room.senha, message.password)) {
+    const wrong =
       message.password !== undefined && message.password !== null && message.password !== "";
-    if (errada)
-      registro.warning("sala", `wrong password in text room ${room.code}: ${socket.name}`, {
+    if (wrong)
+      log.warning("sala", `wrong password in text room ${room.code}: ${socket.name}`, {
         sala: room.code,
         ip: socket.ip,
       });
     return send(socket, {
       type: "senha-necessaria",
       code: room.code,
-      tentativaErrada: errada,
+      tentativaErrada: wrong,
       texto: true,
     });
   }
@@ -1783,8 +1783,8 @@ async function abrirSalaDeTexto(socket, message, { senhaConferida = false } = {}
     });
   try {
     await chat.openReading(socket, room.code);
-  } catch (erro) {
-    console.error("[room] open text room:", erro);
+  } catch (cause) {
+    console.error("[room] open text room:", cause);
     return send(socket, {
       type: "sala:erro",
       texto: true,
@@ -1792,7 +1792,7 @@ async function abrirSalaDeTexto(socket, message, { senhaConferida = false } = {}
       message: "Não consegui abrir o chat desta sala.",
     });
   }
-  registro.info("sala", `${socket.name} opened text room ${room.code}`, {
+  log.info("sala", `${socket.name} opened text room ${room.code}`, {
     sala: room.code,
     id: socket.id,
   });
@@ -1804,7 +1804,7 @@ async function abrirSalaDeTexto(socket, message, { senhaConferida = false } = {}
     icon: room.icon,
     tipo: "texto",
     podeConversar: canInRoomDe(socket, "conversar", room.code),
-    gerenciar: podeGerenciarSala(socket, room),
+    gerenciar: canManageRoom(socket, room),
   });
 }
 
@@ -1812,11 +1812,11 @@ async function abrirSalaDeTexto(socket, message, { senhaConferida = false } = {}
  * Deletes the room for good (memory, database and chat). Only those who manage it, and never the
  * three default ones. Whoever was inside receives `sala-apagada` and leaves.
  */
-function apagarSala(socket, message) {
+function deleteRoom(socket, message) {
   const room = rooms.get(text(message.code, 8).toUpperCase());
   if (!room)
     return send(socket, { type: "sala:erro", message: "Sala não encontrada." });
-  if (!podeGerenciarSala(socket, room))
+  if (!canManageRoom(socket, room))
     return send(socket, {
       type: "sala:erro",
       code: room.code,
@@ -1829,14 +1829,14 @@ function apagarSala(socket, message) {
       message: "As salas padrão não podem ser apagadas.",
     });
 
-  for (const cliente of [...sockets.values()]) {
-    if (cliente.roomCode !== room.code) continue;
-    send(cliente, {
+  for (const client of [...sockets.values()]) {
+    if (client.roomCode !== room.code) continue;
+    send(client, {
       type: "sala-apagada",
       code: room.code,
       message: "Esta sala foi apagada.",
     });
-    leaveRoom(cliente, { announce: false });
+    leaveRoom(client, { announce: false });
   }
 
   // Whoever deletes a text room is not inside it (it is a channel): the confirmation
@@ -1844,8 +1844,8 @@ function apagarSala(socket, message) {
   if (socket.roomCode !== room.code)
     send(socket, { type: "sala-apagada", code: room.code, message: "Esta sala foi apagada." });
 
-  removerSala(room);
-  registro.info("sala", `${socket.name} apagou ${room.code}`, { sala: room.code });
+  removeRoom(room);
+  log.info("sala", `${socket.name} apagou ${room.code}`, { sala: room.code });
   announceRooms();
 }
 
@@ -1869,7 +1869,7 @@ const mimeTypes = {
 
 // The client is a single page: any route without an extension returns index so
 // the app can handle navigation (an invite link, for example).
-function caminhoDoArquivo(requestPath) {
+function filePath(requestPath) {
   if (requestPath === "/" || !extname(requestPath)) return "index.html";
   try {
     return decodeURIComponent(requestPath).slice(1);
@@ -1879,22 +1879,22 @@ function caminhoDoArquivo(requestPath) {
 }
 
 /** Who is on the other side: behind Cloudflare/proxy its header wins. */
-function ipDoPedido(pedido) {
+function requestIp(request) {
   return (
-    pedido.headers["cf-connecting-ip"] ||
-    String(pedido.headers["x-forwarded-for"] ?? "").split(",")[0].trim() ||
-    pedido.socket?.remoteAddress ||
+    request.headers["cf-connecting-ip"] ||
+    String(request.headers["x-forwarded-for"] ?? "").split(",")[0].trim() ||
+    request.socket?.remoteAddress ||
     "?"
   );
 }
 
 const requestHandler = async (request, response) => {
   // Route matrix: unknown /api is a JSON 404, never the SPA index.
-  const urlDoPedido = new URL(
+  const requestUrl = new URL(
     request.url,
     `http://${request.headers.host || "localhost"}`,
   );
-  if (httpPolicy(request.method, urlDoPedido.pathname).acesso === "inexistente")
+  if (httpPolicy(request.method, requestUrl.pathname).acesso === "inexistente")
     return response
       .writeHead(404, { "Content-Type": "application/json; charset=utf-8" })
       .end(JSON.stringify({ erro: "Não encontrado." }));
@@ -1915,17 +1915,17 @@ const requestHandler = async (request, response) => {
     return response.writeHead(chat ? 404 : 503).end();
   }
   if (request.url?.startsWith("/efeitos")) {
-    if (efeitos) {
+    if (effects) {
       try {
-        if (await efeitos.onHttp(request, response)) return;
-      } catch (erro) {
-        console.error("[efeitos]", erro);
+        if (await effects.onHttp(request, response)) return;
+      } catch (cause) {
+        console.error("[efeitos]", cause);
         if (!response.headersSent) response.writeHead(500).end();
         else response.destroy();
         return;
       }
     }
-    return response.writeHead(efeitos ? 404 : 503).end();
+    return response.writeHead(effects ? 404 : 503).end();
   }
   const requestPath = new URL(request.url, `http://${request.headers.host}`)
     .pathname;
@@ -1945,42 +1945,42 @@ const requestHandler = async (request, response) => {
       "Cache-Control": "no-store",
     });
     return response.end(
-      JSON.stringify(instaladores ? await instaladores.publicos() : { versao: null, links: [] }),
+      JSON.stringify(installers ? await installers.publicos() : { versao: null, links: [] }),
     );
   }
   const download = /^\/baixar\/([\w-]+)\/[^/]+$/.exec(requestPath);
   if (download) {
-    const file = await instaladores?.abrir(download[1]);
+    const file = await installers?.abrir(download[1]);
     if (!file) return response.writeHead(404).end("Not found");
-    const { entrada, fluxo } = file;
-    registro.info("download", `${entrada.rotulo} ${entrada.versao} baixado`, {
-      id: entrada.id,
-      ip: ipDoPedido(request),
+    const { entrada: entry, fluxo: stream } = file;
+    log.info("download", `${entry.rotulo} ${entry.versao} baixado`, {
+      id: entry.id,
+      ip: requestIp(request),
     });
     response.writeHead(200, {
       "Content-Type": "application/octet-stream",
-      "Content-Length": entrada.tamanho,
-      "Content-Disposition": `attachment; filename*=UTF-8''${encodeURIComponent(entrada.nome)}`,
+      "Content-Length": entry.tamanho,
+      "Content-Disposition": `attachment; filename*=UTF-8''${encodeURIComponent(entry.nome)}`,
       "X-Content-Type-Options": "nosniff",
     });
-    fluxo.on("error", () => response.destroy());
-    return fluxo.pipe(response);
+    stream.on("error", () => response.destroy());
+    return stream.pipe(response);
   }
-  const relativePath = caminhoDoArquivo(requestPath);
+  const relativePath = filePath(requestPath);
   if (!relativePath) return response.writeHead(404).end("Not found");
   const filePath = normalize(join(root, relativePath));
   if (!filePath.startsWith(root))
     return response.writeHead(403).end("Forbidden");
-  const tipo = mimeTypes[extname(filePath)];
-  if (!tipo) return response.writeHead(404).end("Not found");
+  const kind = mimeTypes[extname(filePath)];
+  if (!kind) return response.writeHead(404).end("Not found");
   try {
     const data = await readFile(filePath);
     // charset only makes sense in text; in a binary font it is noise.
     response.writeHead(200, {
       "Content-Type":
-        tipo.startsWith("text/") || tipo.endsWith("javascript")
-          ? `${tipo}; charset=utf-8`
-          : tipo,
+        kind.startsWith("text/") || kind.endsWith("javascript")
+          ? `${kind}; charset=utf-8`
+          : kind,
     });
     response.end(data);
   } catch {
@@ -1989,12 +1989,12 @@ const requestHandler = async (request, response) => {
 };
 
 /** Closes the connection saying why, so the client can show the reason. */
-function recusar(socket, motivo) {
+function reject(socket, reason) {
   send(socket, {
     type: "incompativel",
-    message: motivo,
-    protocolo: PROTOCOLO,
-    versao: VERSAO,
+    message: reason,
+    protocolo: PROTOCOL,
+    versao: VERSION,
   });
   setTimeout(() => {
     try {
@@ -2005,10 +2005,10 @@ function recusar(socket, motivo) {
   }, 50);
 }
 
-function handleConnection(socket, pedido) {
+function handleConnection(socket, request) {
   socket.id = randomUUID();
-  socket.ip = pedido ? ipDoPedido(pedido) : "?";
-  registro.info("conexao", "connection opened", { id: socket.id, ip: socket.ip });
+  socket.ip = request ? requestIp(request) : "?";
+  log.info("conexao", "connection opened", { id: socket.id, ip: socket.ip });
   socket.ultimoSinal = Date.now();
   // The protocol pong is automatic in any browser, including
   // clients from older versions. Requiring an application-level response
@@ -2025,8 +2025,8 @@ function handleConnection(socket, pedido) {
   // Vértice server, and not some random site that answered the connection.
   send(socket, {
     type: "vertice",
-    protocolo: PROTOCOLO,
-    versao: VERSAO,
+    protocolo: PROTOCOL,
+    versao: VERSION,
   });
 
   socket.on("message", async (raw) => {
@@ -2041,18 +2041,18 @@ function handleConnection(socket, pedido) {
     try {
       if (!socket.apresentado) {
         if (message.type !== "cliente")
-          return recusar(
+          return reject(
             socket,
             "Este servidor precisa de um cliente Vértice atualizado.",
           );
-        if (message.protocolo !== PROTOCOLO)
-          return recusar(
+        if (message.protocolo !== PROTOCOL)
+          return reject(
             socket,
             `Cliente na versão ${message.versao ?? "desconhecida"} (protocolo ${message.protocolo}) ` +
-              `e servidor na ${VERSAO} (protocolo ${PROTOCOLO}). Atualize o aplicativo.`,
+              `e servidor na ${VERSION} (protocolo ${PROTOCOL}). Atualize o aplicativo.`,
           );
         socket.apresentado = true;
-        registro.info("conexao", "client introduced", {
+        log.info("conexao", "client introduced", {
           id: socket.id,
           versao: message.versao,
           protocolo: message.protocolo,
@@ -2067,7 +2067,7 @@ function handleConnection(socket, pedido) {
         // no roles), server mode (JWT, Google, guest) and the limits.
         send(socket, {
           type: "auth-config",
-          ...(contas?.capabilities ?? {
+          ...(accounts?.capabilities ?? {
             modo: "local",
             registro: "aberto",
             senhaMinima: 4,
@@ -2082,8 +2082,8 @@ function handleConnection(socket, pedido) {
       }
       // Route coverage: every known message has a policy; anything not
       // in the matrix is refused before reaching any module.
-      const decisao = authorizeMessage(socket, message, { contas });
-      if (decisao.negado) {
+      const decision = authorizeMessage(socket, message, { contas: accounts });
+      if (decision.negado) {
         // Roles and members have their own error: the management screen shows
         // the reason in the panel, not as a loose warning.
         if (
@@ -2092,12 +2092,12 @@ function handleConnection(socket, pedido) {
         )
           return send(socket, {
             type: "conta:erro",
-            message: decisao.mensagem,
+            message: decision.mensagem,
             code: "permissao",
           });
-        return send(socket, { type: "error", message: decisao.mensagem });
+        return send(socket, { type: "error", message: decision.mensagem });
       }
-      if (contas && (await contas.onMessage(socket, message))) return;
+      if (accounts && (await accounts.onMessage(socket, message))) return;
       await handleClientMessage(socket, message);
     } catch (error) {
       console.error("Message rejected:", error);
@@ -2105,16 +2105,16 @@ function handleConnection(socket, pedido) {
     }
   });
   socket.on("close", () => {
-    registro.info("conexao", `connection closed${socket.name ? `: ${socket.name}` : ""}`, {
+    log.info("conexao", `connection closed${socket.name ? `: ${socket.name}` : ""}`, {
       id: socket.id,
       ip: socket.ip,
     });
     sockets.delete(socket.id);
     chat?.onDisconnect(socket);
-    contas?.onDisconnect(socket);
+    accounts?.onDisconnect(socket);
     // Offline is also a list change — including for someone who was only
     // reading a channel and has no voice room.
-    void anunciarPessoas();
+    void announcePeople();
     // Holds the seat: whoever drops and comes back right away resumes the same identity.
     if (socket.name && socket.roomCode) {
       const token = socket.token;
@@ -2129,10 +2129,10 @@ function handleConnection(socket, pedido) {
         conta: socket.conta ?? null,
         // The list of who can see the channel stays open after the drop.
         pessoasDe: socket.pessoasDe ?? null,
-        expira: Date.now() + tempoDeRetomada,
+        expira: Date.now() + resumeTime,
       };
-      session.relogio = setTimeout(() => encerrarSessao(token), tempoDeRetomada);
-      sessoes.set(token, session);
+      session.relogio = setTimeout(() => closeSession(token), resumeTime);
+      sessionList.set(token, session);
       return;
     }
     leaveRoom(socket);
@@ -2152,13 +2152,13 @@ async function handleClientMessage(socket, message) {
       return send(socket, { type: "eco", t: message.t });
 
     if (message.type === "retomar") {
-      const session = sessoes.get(text(message.token, 64));
+      const session = sessionList.get(text(message.token, 64));
       const room = session && rooms.get(session.roomCode);
       const member = room?.members.get(session.id);
       if (!session || !member) return send(socket, { type: "retomada-falhou" });
 
       clearTimeout(session.relogio);
-      sessoes.delete(session.token);
+      sessionList.delete(session.token);
       // Resumes the old identity: for others, nothing happened.
       sockets.delete(socket.id);
       socket.id = session.id;
@@ -2174,7 +2174,7 @@ async function handleClientMessage(socket, message) {
       socket.token = randomUUID();
       sockets.set(socket.id, socket);
       member.socket = socket;
-      await contas?.onResume(socket);
+      await accounts?.onResume(socket);
       send(socket, {
         type: "retomado",
         id: socket.id,
@@ -2190,14 +2190,14 @@ async function handleClientMessage(socket, message) {
           tipo: room.tipo === "texto" ? "texto" : "voz",
           protegida: Boolean(room.senha),
           podeConversar: canInRoomDe(socket, "conversar", room.code),
-          gerenciar: podeGerenciarSala(socket, room),
+          gerenciar: canManageRoom(socket, room),
         },
         peers: roomSnapshot(room, socket),
       });
       send(socket, { type: "rooms", rooms: roomList(socket) });
       // Back: the account is online again for those viewing the list.
-      void anunciarPessoas();
-      enviarGrupos(socket);
+      void announcePeople();
+      sendGroups(socket);
       return;
     }
     if (message.type === "register" || message.type === "login") {
@@ -2219,7 +2219,7 @@ async function handleClientMessage(socket, message) {
         message.type === "login" &&
         (!existing || existing.password !== password)
       ) {
-        registro.warning("conta", `login recusado: ${username}`, { ip: socket.ip });
+        log.warning("conta", `login recusado: ${username}`, { ip: socket.ip });
         return send(socket, {
           type: "auth-error",
           message: "Nome ou senha incorretos.",
@@ -2238,17 +2238,17 @@ async function handleClientMessage(socket, message) {
         };
       users.set(username, user);
       socket.user = user;
-      socket.name = nomeVisivelDaContaLocal(user);
-      registro.info("conta", `${message.type === "register" ? "account created" : "login"}: ${username}`, {
+      socket.name = localAccountVisibleName(user);
+      log.info("conta", `${message.type === "register" ? "account created" : "login"}: ${username}`, {
         ip: socket.ip,
       });
       send(socket, {
         type: "authenticated",
         name: socket.name,
         account: true,
-        perfil: perfilLocal(user),
+        perfil: localProfile(user),
       });
-      enviarGrupos(socket);
+      sendGroups(socket);
       return;
     }
     if (message.type === "guest") {
@@ -2259,9 +2259,9 @@ async function handleClientMessage(socket, message) {
           message: "Informe um nome temporário com pelo menos 2 caracteres.",
         });
       socket.name = name;
-      registro.info("conta", `visitante entrou: ${name}`, { ip: socket.ip });
+      log.info("conta", `visitante entrou: ${name}`, { ip: socket.ip });
       send(socket, { type: "authenticated", name, account: false });
-      enviarGrupos(socket);
+      sendGroups(socket);
       return;
     }
     // From here down everything requires identity: without it, anonymous members
@@ -2279,7 +2279,7 @@ async function handleClientMessage(socket, message) {
       socket.user = null;
       send(socket, { type: "deslogado" });
       announceRooms();
-      void anunciarPessoas();
+      void announcePeople();
       return;
     }
     // In-memory account identity. In server mode the accounts module answers these
@@ -2290,97 +2290,97 @@ async function handleClientMessage(socket, message) {
     ) {
       const user = socket.user;
       if (!user)
-        return erroDeIdentidade(
+        return identityError(
           socket,
           message.type,
           "Entre com uma conta para mudar seus dados.",
           "credencial",
         );
       if (message.type === "conta:exibicao") {
-        const exibicao = cleanDisplayName(message.exibicao);
-        if (!exibicao)
-          return erroDeIdentidade(
+        const displayName = cleanDisplayName(message.exibicao);
+        if (!displayName)
+          return identityError(
             socket,
             message.type,
             "O nome de exibição vai de 2 a 20 caracteres: letras, números, espaço, ponto, hífen ou sublinhado.",
           );
-        const key = exibicao.toLowerCase();
-        const ocupado = [...users.values()].some(
-          (outro) =>
-            outro !== user &&
-            (outro.username === key ||
-              (outro.exibicao ?? "").toLowerCase() === key),
+        const key = displayName.toLowerCase();
+        const busy = [...users.values()].some(
+          (other) =>
+            other !== user &&
+            (other.username === key ||
+              (other.exibicao ?? "").toLowerCase() === key),
         );
-        if (ocupado)
-          return erroDeIdentidade(
+        if (busy)
+          return identityError(
             socket,
             message.type,
             "Já existe alguém com esse nome.",
             "conflito",
           );
-        user.exibicao = exibicao;
-        registro.info("conta", `display name: ${user.username} → ${exibicao}`);
-        aplicarNomeLocal(user);
+        user.exibicao = displayName;
+        log.info("conta", `display name: ${user.username} → ${displayName}`);
+        applyLocalName(user);
         return;
       }
-      const proximaEm = nextUsernameChange(
+      const nextAt = nextUsernameChange(
         { usuario_trocado_em: user.usuarioTrocadoEm, criada_em: user.criadaEm },
-        { dias: trocaDeUsuarioDias, agora: Date.now() },
+        { dias: usernameChangeDays, agora: Date.now() },
       );
-      if (proximaEm)
-        return erroDeIdentidade(
+      if (nextAt)
+        return identityError(
           socket,
           message.type,
-          `O nome de usuário muda a cada ${trocaDeUsuarioDias} dias. ` +
-            `Faltam ${daysUntil(proximaEm)} dia(s).`,
+          `O nome de usuário muda a cada ${usernameChangeDays} dias. ` +
+            `Faltam ${daysUntil(nextAt)} dia(s).`,
           "espera",
         );
-      const usuario = text(message.usuario, 20).toLowerCase();
-      if (!/^[a-z0-9_.-]{3,20}$/.test(usuario))
-        return erroDeIdentidade(
+      const username = text(message.usuario, 20).toLowerCase();
+      if (!/^[a-z0-9_.-]{3,20}$/.test(username))
+        return identityError(
           socket,
           message.type,
           "Use um nome de 3 a 20 caracteres, com letras, números, ponto, hífen ou sublinhado.",
         );
-      if (usuario === user.username)
-        return erroDeIdentidade(
+      if (username === user.username)
+        return identityError(
           socket,
           message.type,
           "Esse já é o seu nome de usuário.",
         );
       // The current password, as in server mode: an open socket is not enough.
       if (String(message.senha ?? "") !== user.password)
-        return erroDeIdentidade(
+        return identityError(
           socket,
           message.type,
           "Senha incorreta.",
           "credencial",
         );
-      if (users.has(usuario))
-        return erroDeIdentidade(
+      if (users.has(username))
+        return identityError(
           socket,
           message.type,
           "Essa conta já existe nesta instância.",
           "conflito",
         );
-      const mesmoNick = [...users.values()].some(
-        (outro) =>
-          outro !== user &&
-          (outro.exibicao ?? "").toLowerCase() === usuario,
+      const sameNick = [...users.values()].some(
+        (other) =>
+          other !== user &&
+          (other.exibicao ?? "").toLowerCase() === username,
       );
-      if (mesmoNick)
-        return erroDeIdentidade(
+      if (sameNick)
+        return identityError(
           socket,
           message.type,
           "Alguém usa esse nome como exibição. Escolha outro.",
           "conflito",
         );
       users.delete(user.username);
-      user.username = usuario;
-      users.set(usuario, user);
+      user.username = username;
+      users.set(username, user);
       user.usuarioTrocadoEm = Date.now();
-      registro.info("conta", `login changed to ${usuario}`, { ip: socket.ip });
-      aplicarNomeLocal(user);
+      log.info("conta", `login changed to ${username}`, { ip: socket.ip });
+      applyLocalName(user);
       return;
     }
     if (typeof message.type === "string" && message.type.startsWith("chat:")) {
@@ -2390,16 +2390,16 @@ async function handleClientMessage(socket, message) {
           message: "O chat não está disponível neste servidor.",
         });
       // Only the type and room: the content of the messages does not go into the log.
-      registro.info("chat", message.type, { sala: socket.roomCode, autor: socket.name });
+      log.info("chat", message.type, { sala: socket.roomCode, autor: socket.name });
       return void chat.onMessage(socket, message);
     }
     if (typeof message.type === "string" && message.type.startsWith("efeito:")) {
-      if (!efeitos)
+      if (!effects)
         return send(socket, {
           type: "error",
           message: "Os efeitos não estão disponíveis neste servidor.",
         });
-      return void efeitos.aoMensagem(socket, message).catch((error) => {
+      return void effects.aoMensagem(socket, message).catch((error) => {
         console.error("[efeitos]", error);
         send(socket, { type: "error", message: "Os efeitos falharam; tente de novo." });
       });
@@ -2408,19 +2408,19 @@ async function handleClientMessage(socket, message) {
     if (message.type === "join-room")
       return joinRoom(socket, message.code, message.password);
     if (message.type === "sala:permissoes")
-      return enviarPermissoesDaSala(socket, message.code);
+      return sendRoomPermissions(socket, message.code);
     if (message.type === "sala:permissao")
-      return definirPermissaoDaSala(socket, message);
-    if (message.type === "sala:herdar") return definirHerancaDaSala(socket, message);
+      return setRoomPermission(socket, message);
+    if (message.type === "sala:herdar") return setRoomInheritance(socket, message);
     if (message.type === "sala:grupo:permissoes")
-      return enviarPermissoesDoGrupo(socket, message);
+      return sendGroupPermissions(socket, message);
     if (message.type === "sala:grupo:permissao")
-      return definirPermissaoDoGrupo(socket, message);
-    if (message.type === "sala:apagar") return apagarSala(socket, message);
-    if (message.type === "sala:abrir") return abrirSalaDeTexto(socket, message);
-    if (message.type === "sala:grupos") return enviarGrupos(socket);
-    if (message.type === "sala:grupos:salvar") return definirGrupos(socket, message);
-    if (message.type === "sala:pessoas") return enviarPessoas(socket, message);
+      return setGroupPermission(socket, message);
+    if (message.type === "sala:apagar") return deleteRoom(socket, message);
+    if (message.type === "sala:abrir") return openTextRoom(socket, message);
+    if (message.type === "sala:grupos") return sendGroups(socket);
+    if (message.type === "sala:grupos:salvar") return setGroups(socket, message);
+    if (message.type === "sala:pessoas") return sendPeople(socket, message);
     // Commands from bots that write to the channel — composer autocomplete. This is not
     // a permission check: anyone who can see the room can see its commands.
     if (message.type === "sala:comandos") {
@@ -2455,17 +2455,17 @@ async function handleClientMessage(socket, message) {
         return respond(false, "Você não tem acesso a esta sala.");
       if (!room.members.has(`bot:${target}`))
         return respond(false, "O bot não está nesta sala.");
-      if (!podeClicarNoBot(socket))
+      if (!canClickBot(socket))
         return respond(false, "Calma: muitos cliques seguidos.");
       if (!bots?.trigger) return respond(false, "Os bots estão desligados.");
-      const resultado = bots.trigger(target, {
+      const result = bots.trigger(target, {
         action: action,
         sala: room.code,
         autor: { id: socket.conta?.id ?? null, nome: socket.name },
       });
-      if (!resultado?.ok)
-        return respond(false, resultado?.erro ?? "O bot não respondeu.");
-      registro.info("bot", `${socket.name} usou "${action}" do bot ${target} em ${code}`, {
+      if (!result?.ok)
+        return respond(false, result?.erro ?? "O bot não respondeu.");
+      log.info("bot", `${socket.name} usou "${action}" do bot ${target} em ${code}`, {
         sala: code,
         bot: target,
       });
@@ -2501,19 +2501,19 @@ async function handleClientMessage(socket, message) {
         });
       return;
     }
-    if (message.type === "shake") return chamarAtencao(socket, message);
+    if (message.type === "shake") return getAttention(socket, message);
     if (message.type === "leave-room") return leaveRoom(socket);
   }
 }
 
 // Minimum interval between two "calls for attention" from the same participant: without this
 // one client could make others' screens shake nonstop.
-const ESPERA_DO_SHAKE_MS = 3000;
+const SHAKE_WAIT_MS = 3000;
 
-function chamarAtencao(socket, message) {
+function getAttention(socket, message) {
   if (!socket.roomCode) return;
   const now = Date.now();
-  if (now - (socket.ultimoShake ?? 0) < ESPERA_DO_SHAKE_MS) return;
+  if (now - (socket.ultimoShake ?? 0) < SHAKE_WAIT_MS) return;
   socket.ultimoShake = now;
 
   const notice = { type: "shake", from: socket.id };
@@ -2523,9 +2523,9 @@ function chamarAtencao(socket, message) {
     return;
   }
   // No recipient: everyone in the room, except the caller.
-  for (const outro of sockets.values())
-    if (outro !== socket && outro.roomCode === socket.roomCode)
-      send(outro, notice);
+  for (const other of sockets.values())
+    if (other !== socket && other.roomCode === socket.roomCode)
+      send(other, notice);
 }
 
 export function createVerticeServer() {
@@ -2542,14 +2542,14 @@ export function createVerticeServer() {
   // Chat files go over HTTP; only small messages pass here. The ws default (100 MiB)
   // let anyone fill the server's memory.
   const websocket = new WebSocketServer({ noServer: true, maxPayload: 1024 * 1024 });
-  websocket.on("connection", (socket, pedido) => handleConnection(socket, pedido));
+  websocket.on("connection", (socket, request) => handleConnection(socket, request));
   // The `upgrade` is routed by path: `/bots/gateway` belongs to the bots module, the
   // rest is the usual signaling. With `{ server }`, ws would handle everything and the
   // gateway would never see its own.
-  server.on("upgrade", (pedido, socket, head) => {
-    if (bots && bots.onUpgrade(pedido, socket, head)) return;
-    websocket.handleUpgrade(pedido, socket, head, (ws) =>
-      websocket.emit("connection", ws, pedido),
+  server.on("upgrade", (request, socket, head) => {
+    if (bots && bots.onUpgrade(request, socket, head)) return;
+    websocket.handleUpgrade(request, socket, head, (ws) =>
+      websocket.emit("connection", ws, request),
     );
   });
   // ws re-emits the HTTP server errors here. Without a listener, an EADDRINUSE became an
@@ -2557,43 +2557,43 @@ export function createVerticeServer() {
   // The server's own listener handles it.
   websocket.on("error", () => {});
 
-  const batimento = setInterval(() => {
+  const heartbeat = setInterval(() => {
     const now = Date.now();
-    for (const cliente of websocket.clients) {
-      if (cliente.readyState !== 1) continue;
+    for (const client of websocket.clients) {
+      if (client.readyState !== 1) continue;
       // Three unanswered pings: the connection is dead, not just quiet.
-      if (now - (cliente.ultimoSinal || now) > intervaloDePing * 3) {
-        cliente.terminate();
+      if (now - (client.ultimoSinal || now) > pingInterval * 3) {
+        client.terminate();
         continue;
       }
       try {
-        cliente.ping();
+        client.ping();
       } catch {
         /* socket fechando */
       }
       // In addition to the protocol ping, a real message: there are proxies that only count
       // data frames for idle time.
-      send(cliente, { type: "ping" });
+      send(client, { type: "ping" });
     }
-  }, intervaloDePing);
-  websocket.on("close", () => clearInterval(batimento));
+  }, pingInterval);
+  websocket.on("close", () => clearInterval(heartbeat));
 
-  return { server, websocket, protocol: secure ? "https" : "http", batimento };
+  return { server, websocket, protocol: secure ? "https" : "http", batimento: heartbeat };
 }
 
 /**
  * The panel only starts with a port AND password; without a password, it warns and
  * continues without it.
  */
-async function abrirAdmin() {
+async function startAdmin() {
   const port = process.env.VERTICE_ADMIN_PORT;
   if (!port) return null;
   if (!process.env.VERTICE_ADMIN_SENHA) {
-    registro.error("admin", "VERTICE_ADMIN_PORT set without VERTICE_ADMIN_SENHA: panel disabled");
+    log.error("admin", "VERTICE_ADMIN_PORT set without VERTICE_ADMIN_SENHA: panel disabled");
     return null;
   }
   const admin = createAdmin({
-    log: registro,
+    log: log,
     installers,
     // The Bots tab only appears when the module is open; rooms feed the form.
     bots,
@@ -2607,14 +2607,14 @@ async function abrirAdmin() {
     allowedHosts: String(process.env.VERTICE_ADMIN_HOSTS ?? "").split(",").map((h) => h.trim()).filter(Boolean),
   });
   try {
-    const { porta: portaAberta } = await admin.open({
+    const { porta: openPort } = await admin.open({
       porta: Number(port),
       host: process.env.VERTICE_ADMIN_HOST || "127.0.0.1",
     });
-    admin.port = portaAberta;
+    admin.port = openPort;
     return admin;
-  } catch (erro) {
-    registro.error("admin", `panel did not start: ${erro.message}`);
+  } catch (cause) {
+    log.error("admin", `panel did not start: ${cause.message}`);
     return null;
   }
 }
@@ -2623,21 +2623,21 @@ export async function startVerticeServer({
   port = defaultPort,
   host,
   fallbackToFreePort = false,
-  chat: opcoesDoChat,
+  chat: chatOptions,
   auth,
 } = {}) {
-  const configDeContas = configuracaoDeContas(process.env, auth);
-  await iniciarRegistro(opcoesDoChat?.dados);
-  await iniciarContas({ dados: opcoesDoChat?.dados, config: configDeContas });
-  if (configDeContas.modo === "local")
-    registro.info("contas", "local mode: in-memory accounts; roles disabled");
+  const resolvedConfig = accountsConfig(process.env, auth);
+  await startLog(chatOptions?.dados);
+  await startAccounts({ dados: chatOptions?.dados, config: resolvedConfig });
+  if (resolvedConfig.mode === "local")
+    log.info("contas", "local mode: in-memory accounts; roles disabled");
   // Before chat: chat orphan cleanup uses the room list.
-  await iniciarSalas(opcoesDoChat);
-  await iniciarChat(opcoesDoChat);
-  await iniciarBots(opcoesDoChat);
-  await iniciarEfeitos(opcoesDoChat);
-  const { server, websocket, protocol, batimento } = createVerticeServer();
-  const admin = await abrirAdmin();
+  await startRooms(chatOptions);
+  await startChat(chatOptions);
+  await startBots(chatOptions);
+  await startEffects(chatOptions);
+  const { server, websocket, protocol, batimento: heartbeat } = createVerticeServer();
+  const admin = await startAdmin();
   return new Promise((resolve, reject) => {
     let retried = false;
     server.on("error", (error) => {
@@ -2663,25 +2663,25 @@ export async function startVerticeServer({
         url: `${protocol}://localhost:${activePort}`,
         close: () =>
           new Promise((done) => {
-            clearInterval(batimento);
+            clearInterval(heartbeat);
             admin?.fechar();
             for (const client of websocket.clients) client.terminate();
             websocket.close(() =>
               server.close(async () => {
-                await contas?.close();
-                contas = null;
-                await salasDb?.close();
-                salasDb = null;
+                await accounts?.close();
+                accounts = null;
+                await roomsDb?.close();
+                roomsDb = null;
                 await chat?.close();
                 chat = null;
-                await efeitos?.close();
-                efeitos = null;
+                await effects?.close();
+                effects = null;
                 await bots?.close();
                 bots = null;
-                clearInterval(podaDosLogs);
-                await registro.esvaziar();
-                await persistenciaDoPainel?.close();
-                persistenciaDoPainel = null;
+                clearInterval(logPruning);
+                await log.flush();
+                await panelPersistence?.close();
+                panelPersistence = null;
                 done();
               }),
             );
@@ -2697,7 +2697,7 @@ const executedDirectly =
   resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 
 // An unexpected error cannot bring down the entire room: log it and continue.
-function protegerProcesso() {
+function protectProcess() {
   process.on("uncaughtException", (error) =>
     console.error("Unhandled error:", error),
   );
@@ -2705,14 +2705,14 @@ function protegerProcesso() {
     console.error("Unhandled rejection:", error),
   );
   // `docker stop` sends SIGTERM: flush whatever is still in the log queue.
-  for (const sinal of ["SIGTERM", "SIGINT"])
-    process.on(sinal, () => {
-      registro.esvaziar().finally(() => process.exit(0));
+  for (const signal of ["SIGTERM", "SIGINT"])
+    process.on(signal, () => {
+      log.flush().finally(() => process.exit(0));
     });
 }
 
 if (executedDirectly) {
-  protegerProcesso();
+  protectProcess();
   startVerticeServer({ fallbackToFreePort: false })
     .then(({ url }) => console.log(`Vértice at ${url}`))
     .catch((error) => {

@@ -284,7 +284,7 @@ export async function createAccounts({
   function managesMembers(profile) {
     return Boolean(
       profile &&
-        (profile.owner ||
+        (profile.dono ||
           canPermission(profile.permissoes, "gerenciar_cargos") ||
           canPermission(profile.permissoes, "gerenciar_membros")),
     );
@@ -578,7 +578,7 @@ export async function createAccounts({
   function can(socket, key) {
     const profile = socket?.conta;
     if (!profile) return false;
-    return Boolean(profile.owner || canPermission(profile.permissoes, key));
+    return Boolean(profile.dono || canPermission(profile.permissoes, key));
   }
 
   return {
