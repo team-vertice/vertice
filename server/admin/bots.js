@@ -1,7 +1,7 @@
 // Routes from the admin panel to the bots. They stay here (and not in admin.js)
 // because they mess with bot rules: the panel only authenticates and the service decides.
 // The clear token appears **once**: at creation and at spin.
-import { ErroDeBot } from "../bots/service.js";
+import { BotError } from "../bots/service.js";
 import { DOCS_PAGE, asyncapi, openapi } from "../bots/specification/index.js";
 
 const STATUS = {
@@ -25,14 +25,14 @@ async function lerJson(pedido, limite = 32 * 1024) {
   let total = 0;
   for await (const parte of pedido) {
     total += parte.length;
-    if (total > limite) throw new ErroDeBot("Corpo grande demais.");
+    if (total > limite) throw new BotError("Corpo grande demais.");
     partes.push(parte);
   }
   if (!partes.length) return {};
   try {
     return JSON.parse(Buffer.concat(partes).toString("utf8"));
   } catch {
-    throw new ErroDeBot("Corpo inválido: mande JSON.");
+    throw new BotError("Corpo inválido: mande JSON.");
   }
 }
 
@@ -74,7 +74,7 @@ export function criarRotasDeBots({ bots, salas = () => [] }) {
       // List + existing rooms: the form assembles the channels from here.
       if (pedido.method === "GET" && pathname === "/api/bots") {
         json(resposta, 200, {
-          bots: await bots.servico.listar(),
+          bots: await bots.service.list(),
           salas: salas()
             .map((room) => ({
               code: room.code,
@@ -87,7 +87,7 @@ export function criarRotasDeBots({ bots, salas = () => [] }) {
       }
 
       if (pedido.method === "POST" && pathname === "/api/bots") {
-        const criado = await bots.servico.criar(await lerJson(pedido));
+        const criado = await bots.service.create(await lerJson(pedido));
         json(resposta, 201, criado);
         return true;
       }
@@ -98,13 +98,13 @@ export function criarRotasDeBots({ bots, salas = () => [] }) {
 
       if (one && pedido.method === "PATCH") {
         json(resposta, 200, {
-          bot: await bots.servico.atualizar(one[1], await lerJson(pedido)),
+          bot: await bots.service.update(one[1], await lerJson(pedido)),
         });
         return true;
       }
 
       if (one && pedido.method === "DELETE") {
-        await bots.servico.remover(one[1]);
+        await bots.service.remove(one[1]);
         resposta.writeHead(204);
         resposta.end();
         return true;
@@ -113,30 +113,30 @@ export function criarRotasDeBots({ bots, salas = () => [] }) {
       if (acao) {
         const [, id, qual] = acao;
         if (qual === "token" && pedido.method === "POST") {
-          json(resposta, 200, await bots.servico.girarToken(id));
+          json(resposta, 200, await bots.service.rotateToken(id));
           return true;
         }
         if (qual === "token" && pedido.method === "DELETE") {
-          json(resposta, 200, { bot: await bots.servico.revogarTokens(id) });
+          json(resposta, 200, { bot: await bots.service.revokeTokens(id) });
           return true;
         }
         if (qual === "desativar" && pedido.method === "POST") {
           const body = await lerJson(pedido);
           json(resposta, 200, {
-            bot: await bots.servico.desativar(id, body?.desativado !== false),
+            bot: await bots.service.disable(id, body?.desativado !== false),
           });
           return true;
         }
         if (qual === "ativar" && pedido.method === "POST") {
-          json(resposta, 200, { bot: await bots.servico.desativar(id, false) });
+          json(resposta, 200, { bot: await bots.service.disable(id, false) });
           return true;
         }
         if (qual === "webhook" && pedido.method === "POST") {
-          json(resposta, 200, await bots.servico.criarWebhook(id));
+          json(resposta, 200, await bots.service.createWebhook(id));
           return true;
         }
         if (qual === "webhook" && pedido.method === "DELETE") {
-          json(resposta, 200, { bot: await bots.servico.removerWebhook(id) });
+          json(resposta, 200, { bot: await bots.service.removeWebhook(id) });
           return true;
         }
       }
@@ -144,10 +144,10 @@ export function criarRotasDeBots({ bots, salas = () => [] }) {
       json(resposta, 404, { erro: "Não encontrado.", codigo: "nao-encontrado" });
       return true;
     } catch (erro) {
-      const conhecido = erro instanceof ErroDeBot;
-      json(resposta, conhecido ? STATUS[erro.codigo] ?? 400 : 500, {
+      const conhecido = erro instanceof BotError;
+      json(resposta, conhecido ? STATUS[erro.code] ?? 400 : 500, {
         erro: conhecido ? erro.message : "Não consegui concluir; tente de novo.",
-        ...(conhecido ? { codigo: erro.codigo } : {}),
+        ...(conhecido ? { codigo: erro.code } : {}),
       });
       return true;
     }

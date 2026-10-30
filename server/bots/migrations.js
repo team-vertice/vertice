@@ -1,8 +1,8 @@
 // Bot migrations, in their own tables (prefix `bots_`), separate from the chat and
 // of the panel. Same rule as the rest: those published do not change; a new one goes at the end.
-import { migracaoEnglishSchema } from "./migration-english.js";
+import { englishSchemaMigration } from "./migration-english.js";
 
-export const migracoes = {
+export const migrations = {
   "001_bots": {
     async up(db) {
       await db.schema
@@ -16,7 +16,7 @@ export const migracoes = {
         .addColumn("intents", "text", (c) => c.notNull().defaultTo("[]"))
         .addColumn("canais_texto", "text", (c) => c.notNull().defaultTo("[]"))
         .addColumn("canais_voz", "text", (c) => c.notNull().defaultTo("[]"))
-        .addColumn("prefixo", "text")
+        .addColumn("prefix", "text")
         .addColumn("webhook_url", "text")
         .addColumn("webhook_segredo_hash", "text")
         // Goes up when rotating/revoking the token: invalidates open sessions.
@@ -62,4 +62,4 @@ export const migracoes = {
   },
 };
 
-migracoes["003_english_schema"] = migracaoEnglishSchema;
+migrations["003_english_schema"] = englishSchemaMigration;

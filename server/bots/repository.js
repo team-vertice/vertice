@@ -1,34 +1,34 @@
 // What bots read and write. Just queries: the rules (token, scope, deadline)
 // live in the service. Postgres when there is URL, SQLite otherwise — same as the rest.
-const json = (bruto, padrao) => {
+const json = (raw, defaultValue) => {
   try {
-    const value = JSON.parse(bruto ?? "null");
-    return value ?? padrao;
+    const value = JSON.parse(raw ?? "null");
+    return value ?? defaultValue;
   } catch {
-    return padrao;
+    return defaultValue;
   }
 };
 
-const paraBot = (linha) => ({
-  id: linha.id,
-  nome: linha.name,
-  exibicao: linha.display_name ?? null,
-  usuario: linha.username,
-  intents: json(linha.intents, []),
-  canaisTexto: json(linha.text_channels, []),
-  canaisVoz: json(linha.voice_channels, []),
-  prefixo: linha.prefix ?? null,
-  webhookUrl: linha.webhook_url ?? null,
-  webhookSegredoHash: linha.webhook_secret_hash ?? null,
-  tv: Number(linha.token_version) || 0,
-  criadoEm: Number(linha.created_at) || 0,
-  atualizadoEm: linha.updated_at === null ? null : Number(linha.updated_at),
-  ultimoUsoEm: linha.last_used_at === null ? null : Number(linha.last_used_at),
+const toBot = (row) => ({
+  id: row.id,
+  nome: row.name,
+  exibicao: row.display_name ?? null,
+  usuario: row.username,
+  intents: json(row.intents, []),
+  canaisTexto: json(row.text_channels, []),
+  canaisVoz: json(row.voice_channels, []),
+  prefix: row.prefix ?? null,
+  webhookUrl: row.webhook_url ?? null,
+  webhookSegredoHash: row.webhook_secret_hash ?? null,
+  tv: Number(row.token_version) || 0,
+  criadoEm: Number(row.created_at) || 0,
+  atualizadoEm: row.updated_at === null ? null : Number(row.updated_at),
+  ultimoUsoEm: row.last_used_at === null ? null : Number(row.last_used_at),
   desativadoEm:
-    linha.disabled_at === null ? null : Number(linha.disabled_at),
+    row.disabled_at === null ? null : Number(row.disabled_at),
 });
 
-const paraLinha = (bot) => ({
+const toRow = (bot) => ({
   id: bot.id,
   name: bot.nome,
   display_name: bot.exibicao,
@@ -36,7 +36,7 @@ const paraLinha = (bot) => ({
   intents: JSON.stringify(bot.intents ?? []),
   text_channels: JSON.stringify(bot.canaisTexto ?? []),
   voice_channels: JSON.stringify(bot.canaisVoz ?? []),
-  prefix: bot.prefixo ?? null,
+  prefix: bot.prefix ?? null,
   webhook_url: bot.webhookUrl ?? null,
   webhook_secret_hash: bot.webhookSegredoHash ?? null,
   token_version: Number(bot.tv) || 0,
@@ -52,72 +52,72 @@ export function createRepository(db) {
 
   return {
     // ---- bots
-    inserirBot: (bot) => db.insertInto("bots").values(paraLinha(bot)).execute(),
+    insertBot: (bot) => db.insertInto("bots").values(toRow(bot)).execute(),
 
-    async porId(id) {
-      const linha = await bots().where("id", "=", String(id ?? "")).executeTakeFirst();
-      return linha ? paraBot(linha) : null;
+    async byId(id) {
+      const row = await bots().where("id", "=", String(id ?? "")).executeTakeFirst();
+      return row ? toBot(row) : null;
     },
 
-    async porUsuario(user) {
-      const linha = await bots()
+    async byUsername(user) {
+      const row = await bots()
         .where("username", "=", String(user ?? ""))
         .executeTakeFirst();
-      return linha ? paraBot(linha) : null;
+      return row ? toBot(row) : null;
     },
 
     /**
  * All, including disabled: the dashboard needs to show them.
  */
-    async listar() {
-      const linhas = await bots().orderBy("created_at", "asc").execute();
-      return linhas.map(paraBot);
+    async list() {
+      const rows = await bots().orderBy("created_at", "asc").execute();
+      return rows.map(toBot);
     },
 
     /**
  * Bot that owns this webhook secret (only the hash remains in the database).
  */
-    async porWebhook(hash) {
-      const linha = await bots()
+    async byWebhook(hash) {
+      const row = await bots()
         .where("webhook_secret_hash", "=", String(hash ?? ""))
         .executeTakeFirst();
-      return linha ? paraBot(linha) : null;
+      return row ? toBot(row) : null;
     },
 
     /**
  * Only those who can act: the gateway and mentions use this one.
  */
-    async ativos() {
-      const linhas = await bots()
+    async active() {
+      const rows = await bots()
         .where("disabled_at", "is", null)
         .orderBy("created_at", "asc")
         .execute();
-      return linhas.map(paraBot);
+      return rows.map(toBot);
     },
 
-    atualizarBot(id, campos) {
+    updateBot(id, fields) {
       const values = {};
-      if (campos.nome !== undefined) values.name = campos.nome;
-      if (campos.exibicao !== undefined)
-        values.display_name = campos.exibicao;
-      if (campos.usuario !== undefined) values.username = campos.usuario;
-      if (campos.intents !== undefined)
-        values.intents = JSON.stringify(campos.intents ?? []);
-      if (campos.canaisTexto !== undefined)
-        values.text_channels = JSON.stringify(campos.canaisTexto ?? []);
-      if (campos.canaisVoz !== undefined)
-        values.voice_channels = JSON.stringify(campos.canaisVoz ?? []);
-      if (campos.prefixo !== undefined) values.prefix = campos.prefixo;
-      if (campos.webhookUrl !== undefined)
-        values.webhook_url = campos.webhookUrl;
-      if (campos.webhookSegredoHash !== undefined)
-        values.webhook_secret_hash = campos.webhookSegredoHash;
-      if (campos.tv !== undefined)
-        values.token_version = Number(campos.tv) || 0;
-      if (campos.atualizadoEm !== undefined)
-        values.updated_at = campos.atualizadoEm;
-      if (campos.desativadoEm !== undefined)
-        values.disabled_at = campos.desativadoEm;
+      if (fields.nome !== undefined) values.name = fields.nome;
+      if (fields.exibicao !== undefined)
+        values.display_name = fields.exibicao;
+      if (fields.usuario !== undefined) values.username = fields.usuario;
+      if (fields.intents !== undefined)
+        values.intents = JSON.stringify(fields.intents ?? []);
+      if (fields.canaisTexto !== undefined)
+        values.text_channels = JSON.stringify(fields.canaisTexto ?? []);
+      if (fields.canaisVoz !== undefined)
+        values.voice_channels = JSON.stringify(fields.canaisVoz ?? []);
+      if (fields.prefix !== undefined) values.prefix = fields.prefix;
+      if (fields.webhookUrl !== undefined)
+        values.webhook_url = fields.webhookUrl;
+      if (fields.webhookSegredoHash !== undefined)
+        values.webhook_secret_hash = fields.webhookSegredoHash;
+      if (fields.tv !== undefined)
+        values.token_version = Number(fields.tv) || 0;
+      if (fields.atualizadoEm !== undefined)
+        values.updated_at = fields.atualizadoEm;
+      if (fields.desativadoEm !== undefined)
+        values.disabled_at = fields.desativadoEm;
       return db
         .updateTable("bots")
         .set(values)
@@ -125,20 +125,20 @@ export function createRepository(db) {
         .execute();
     },
 
-    tocarUso(id, em) {
+    touchUsage(id, at) {
       return db
         .updateTable("bots")
-        .set({ last_used_at: em })
+        .set({ last_used_at: at })
         .where("id", "=", String(id))
         .execute();
     },
 
-    removerBot(id) {
+    removeBot(id) {
       return db.deleteFrom("bots").where("id", "=", String(id)).execute();
     },
 
     // ---- tokens
-    inserirToken: (token) =>
+    insertToken: (token) =>
       db
         .insertInto("bot_tokens")
         .values({
@@ -152,42 +152,42 @@ export function createRepository(db) {
         })
         .execute(),
 
-    async tokenPorHash(hash) {
-      const linha = await tokens()
+    async tokenByHash(hash) {
+      const row = await tokens()
         .where("hash", "=", String(hash ?? ""))
         .executeTakeFirst();
-      if (!linha) return null;
+      if (!row) return null;
       return {
-        id: linha.id,
-        botId: linha.bot_id,
-        hash: linha.hash,
-        rotulo: linha.label ?? null,
-        criadoEm: Number(linha.created_at) || 0,
+        id: row.id,
+        botId: row.bot_id,
+        hash: row.hash,
+        rotulo: row.label ?? null,
+        criadoEm: Number(row.created_at) || 0,
         ultimoUsoEm:
-          linha.last_used_at === null ? null : Number(linha.last_used_at),
+          row.last_used_at === null ? null : Number(row.last_used_at),
         revogadoEm:
-          linha.revoked_at === null ? null : Number(linha.revoked_at),
+          row.revoked_at === null ? null : Number(row.revoked_at),
       };
     },
 
-    tocarUsoDoToken(id, em) {
+    touchTokenUsage(id, at) {
       return db
         .updateTable("bot_tokens")
-        .set({ last_used_at: em })
+        .set({ last_used_at: at })
         .where("id", "=", String(id))
         .execute();
     },
 
-    revogarTokensDoBot(botId, em) {
+    revokeBotTokens(botId, at) {
       return db
         .updateTable("bot_tokens")
-        .set({ revoked_at: em })
+        .set({ revoked_at: at })
         .where("bot_id", "=", String(botId))
         .where("revoked_at", "is", null)
         .execute();
     },
 
-    removerTokensDoBot(botId) {
+    removeBotTokens(botId) {
       return db
         .deleteFrom("bot_tokens")
         .where("bot_id", "=", String(botId))

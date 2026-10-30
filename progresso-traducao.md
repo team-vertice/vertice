@@ -22,7 +22,7 @@ Checklist por arquivo de código. `[ ]` = ainda tem código em português; `[x]`
 
 - [x] `server/chat/chat.test.js`
 - [x] `server/chat/database.js`
-- [x] `server/chat/http.js`
+- [ ] `server/chat/http.js`
 - [ ] `server/chat/index.js`
 - [x] `server/chat/migration-english.js`
 - [x] `server/chat/migrations.js`

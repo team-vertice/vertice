@@ -4,53 +4,53 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import {
-  CURINGA,
-  botPublico,
-  canalDoBot,
-  temCuringaDeTexto,
-  temCuringaDeVoz,
-  mencionaNome,
-  mencionaOBot,
-  canalParaFalar,
-  canalParaOuvir,
-  canaisDeTexto,
-  canaisDeVoz,
-  hashDeToken,
-  limparBotoes,
-  limparCodigo,
-  limparEstilosDeBotao,
+  WILDCARD,
+  publicBot,
+  botChannel,
+  hasTextWildcard,
+  hasVoiceWildcard,
+  mentionsName,
+  mentionsBot,
+  channelToSpeak,
+  channelToListen,
+  textChannels,
+  voiceChannels,
+  tokenHash,
+  cleanButtons,
+  cleanCode,
+  cleanButtonStyles,
   cleanDisplayName,
-  limparIntents,
-  limparPrefixo,
-  passaPeloPrefixo,
-  perfilDoBot,
-  podeEntrarNaVoz,
-  tokenNovo,
-  usuarioDe,
+  cleanIntents,
+  cleanPrefix,
+  passesPrefix,
+  botProfile,
+  canJoinVoice,
+  newToken,
+  usernameOf,
 } from "./contract.js";
 
 describe("room code and login", () => {
   it("normalizes to uppercase, without spaces", () => {
-    assert.equal(limparCodigo(" mural "), "MURAL");
-    assert.equal(limparCodigo("sala-1"), "SALA-1");
+    assert.equal(cleanCode(" mural "), "MURAL");
+    assert.equal(cleanCode("sala-1"), "SALA-1");
   });
 
   it("rejects what is not a code", () => {
-    assert.equal(limparCodigo(""), null);
-    assert.equal(limparCodigo("MU"), null);
-    assert.equal(limparCodigo("MURAL DE VOZ"), null);
-    assert.equal(limparCodigo(null), null);
+    assert.equal(cleanCode(""), null);
+    assert.equal(cleanCode("MU"), null);
+    assert.equal(cleanCode("MURAL DE VOZ"), null);
+    assert.equal(cleanCode(null), null);
   });
 
   it("strips accents and spaces from the login", () => {
-    assert.equal(usuarioDe("Música"), "musica");
-    assert.equal(usuarioDe("Rádio Cidade"), "radiocidade");
-    assert.equal(usuarioDe("Dj.2"), "dj.2");
+    assert.equal(usernameOf("Música"), "musica");
+    assert.equal(usernameOf("Rádio Cidade"), "radiocidade");
+    assert.equal(usernameOf("Dj.2"), "dj.2");
   });
 
   it("rejects a login that is too short or has no letter/number", () => {
-    assert.equal(usuarioDe("ab"), null);
-    assert.equal(usuarioDe("!!!"), null);
+    assert.equal(usernameOf("ab"), null);
+    assert.equal(usernameOf("!!!"), null);
   });
 
   it("display name loses control characters and extra spaces", () => {
@@ -60,124 +60,124 @@ describe("room code and login", () => {
 
 describe("bot channels", () => {
   it("applies the defaults and merges duplicates", () => {
-    const canais = canaisDeTexto([{ code: "mural" }, { code: "MURAL" }]);
-    assert.deepEqual(canais, [
-      { code: "MURAL", escutar: true, falar: true, prefixo: null },
+    const channels = textChannels([{ code: "mural" }, { code: "MURAL" }]);
+    assert.deepEqual(channels, [
+      { code: "MURAL", escutar: true, falar: true, prefix: null },
     ]);
   });
 
   it("accepts only strings and respects listen/speak", () => {
-    const canais = canaisDeTexto([
+    const channels = textChannels([
       { code: "mural", escutar: false },
-      { code: "estudio", falar: false, prefixo: "! " },
+      { code: "estudio", falar: false, prefix: "! " },
     ]);
-    assert.deepEqual(canais[0], {
+    assert.deepEqual(channels[0], {
       code: "MURAL",
       escutar: false,
       falar: true,
-      prefixo: null,
+      prefix: null,
     });
-    assert.deepEqual(canais[1], {
+    assert.deepEqual(channels[1], {
       code: "ESTUDIO",
       escutar: true,
       falar: false,
-      prefixo: "!",
+      prefix: "!",
     });
   });
 
   it("discards invalid codes", () => {
-    assert.deepEqual(canaisDeTexto([{ code: "x" }, "MURAL"]), [
-      { code: "MURAL", escutar: true, falar: true, prefixo: null },
+    assert.deepEqual(textChannels([{ code: "x" }, "MURAL"]), [
+      { code: "MURAL", escutar: true, falar: true, prefix: null },
     ]);
-    assert.deepEqual(canaisDeVoz(["musica", "MÚSICA", "MU"]), ["MUSICA"]);
+    assert.deepEqual(voiceChannels(["musica", "MÚSICA", "MU"]), ["MUSICA"]);
   });
 
   it("unknown intents are dropped; an empty list becomes the default", () => {
-    assert.deepEqual(limparIntents(["MESSAGES"]), ["MESSAGES"]);
-    assert.deepEqual(limparIntents(["MESSAGES", "TUDO"]), ["MESSAGES"]);
-    assert.deepEqual(limparIntents([]), ["MESSAGES", "ROOMS"]);
+    assert.deepEqual(cleanIntents(["MESSAGES"]), ["MESSAGES"]);
+    assert.deepEqual(cleanIntents(["MESSAGES", "TUDO"]), ["MESSAGES"]);
+    assert.deepEqual(cleanIntents([]), ["MESSAGES", "ROOMS"]);
   });
 
   it("prefix loses spaces and is cut to the length limit", () => {
-    assert.equal(limparPrefixo(" ! "), "!");
-    assert.equal(limparPrefixo(""), null);
-    assert.equal(limparPrefixo("123456"), "1234");
+    assert.equal(cleanPrefix(" ! "), "!");
+    assert.equal(cleanPrefix(""), null);
+    assert.equal(cleanPrefix("123456"), "1234");
   });
 
   it("listen and speak are checked separately", () => {
     const bot = {
       canaisTexto: [
-        { code: "MURAL", escutar: true, falar: false, prefixo: null },
-        { code: "ESTUDIO", escutar: false, falar: true, prefixo: null },
+        { code: "MURAL", escutar: true, falar: false, prefix: null },
+        { code: "ESTUDIO", escutar: false, falar: true, prefix: null },
       ],
       canaisVoz: ["MUSICA"],
     };
-    assert.ok(canalParaOuvir(bot, "mural"));
-    assert.equal(canalParaOuvir(bot, "ESTUDIO"), null);
-    assert.ok(canalParaFalar(bot, "ESTUDIO"));
-    assert.equal(canalParaFalar(bot, "MURAL"), null);
-    assert.equal(canalParaOuvir(bot, "OUTRA"), null);
-    assert.ok(podeEntrarNaVoz(bot, "musica"));
-    assert.equal(podeEntrarNaVoz(bot, "ESTUDIO"), false);
+    assert.ok(channelToListen(bot, "mural"));
+    assert.equal(channelToListen(bot, "ESTUDIO"), null);
+    assert.ok(channelToSpeak(bot, "ESTUDIO"));
+    assert.equal(channelToSpeak(bot, "MURAL"), null);
+    assert.equal(channelToListen(bot, "OUTRA"), null);
+    assert.ok(canJoinVoice(bot, "musica"));
+    assert.equal(canJoinVoice(bot, "ESTUDIO"), false);
   });
 
   it("the channel prefix filters what the bot receives", () => {
-    assert.equal(passaPeloPrefixo({ prefixo: null }, "oi"), true);
-    assert.equal(passaPeloPrefixo({ prefixo: "!" }, "!toca x"), true);
-    assert.equal(passaPeloPrefixo({ prefixo: "!" }, "  !toca x"), true);
-    assert.equal(passaPeloPrefixo({ prefixo: "!" }, "toca x"), false);
+    assert.equal(passesPrefix({ prefix: null }, "oi"), true);
+    assert.equal(passesPrefix({ prefix: "!" }, "!toca x"), true);
+    assert.equal(passesPrefix({ prefix: "!" }, "  !toca x"), true);
+    assert.equal(passesPrefix({ prefix: "!" }, "toca x"), false);
   });
 });
 
 describe("all channels (wildcard)", () => {
   it("accepts `*` in text and voice channels", () => {
-    assert.deepEqual(canaisDeTexto([{ code: "*", prefixo: "!" }]), [
-      { code: CURINGA, escutar: true, falar: true, prefixo: "!" },
+    assert.deepEqual(textChannels([{ code: "*", prefix: "!" }]), [
+      { code: WILDCARD, escutar: true, falar: true, prefix: "!" },
     ]);
-    assert.deepEqual(canaisDeVoz(["*"]), [CURINGA]);
-    assert.equal(temCuringaDeTexto({ canaisTexto: canaisDeTexto(["*"]) }), true);
-    assert.equal(temCuringaDeVoz({ canaisVoz: canaisDeVoz(["*"]) }), true);
-    assert.equal(temCuringaDeTexto({ canaisTexto: canaisDeTexto(["MURAL"]) }), false);
+    assert.deepEqual(voiceChannels(["*"]), [WILDCARD]);
+    assert.equal(hasTextWildcard({ canaisTexto: textChannels(["*"]) }), true);
+    assert.equal(hasVoiceWildcard({ canaisVoz: voiceChannels(["*"]) }), true);
+    assert.equal(hasTextWildcard({ canaisTexto: textChannels(["MURAL"]) }), false);
   });
 
   it("applies to any room, including ones that do not exist yet", () => {
     const bot = {
-      canaisTexto: canaisDeTexto([{ code: "*" }]),
-      canaisVoz: canaisDeVoz(["*"]),
+      canaisTexto: textChannels([{ code: "*" }]),
+      canaisVoz: voiceChannels(["*"]),
     };
-    assert.ok(canalDoBot(bot, "MURAL"));
-    assert.ok(canalDoBot(bot, "SALANOVA"));
-    assert.ok(canalParaOuvir(bot, "SALANOVA"));
-    assert.ok(canalParaFalar(bot, "SALANOVA"));
-    assert.equal(podeEntrarNaVoz(bot, "QUALQUER"), true);
+    assert.ok(botChannel(bot, "MURAL"));
+    assert.ok(botChannel(bot, "SALANOVA"));
+    assert.ok(channelToListen(bot, "SALANOVA"));
+    assert.ok(channelToSpeak(bot, "SALANOVA"));
+    assert.equal(canJoinVoice(bot, "QUALQUER"), true);
   });
 
   it("the explicit channel beats the wildcard", () => {
     const bot = {
-      canaisTexto: canaisDeTexto([
-        { code: "MURAL", falar: false, prefixo: "?" },
-        { code: "*", prefixo: "!" },
+      canaisTexto: textChannels([
+        { code: "MURAL", falar: false, prefix: "?" },
+        { code: "*", prefix: "!" },
       ]),
     };
-    assert.equal(canalParaFalar(bot, "MURAL"), null, "MURAL é só de leitura");
-    assert.equal(canalParaOuvir(bot, "MURAL").prefixo, "?");
+    assert.equal(channelToSpeak(bot, "MURAL"), null, "MURAL é só de leitura");
+    assert.equal(channelToListen(bot, "MURAL").prefix, "?");
     // Outside of MURAL, the wildcard is valid with its prefix.
-    assert.equal(canalParaFalar(bot, "OUTRA").prefixo, "!");
+    assert.equal(channelToSpeak(bot, "OUTRA").prefix, "!");
   });
 
   it("a wildcard with `falar: false` does not speak in any channel", () => {
-    const bot = { canaisTexto: canaisDeTexto([{ code: "*", falar: false }]) };
-    assert.ok(canalParaOuvir(bot, "MURAL"));
-    assert.equal(canalParaFalar(bot, "MURAL"), null);
+    const bot = { canaisTexto: textChannels([{ code: "*", falar: false }]) };
+    assert.ok(channelToListen(bot, "MURAL"));
+    assert.equal(channelToSpeak(bot, "MURAL"), null);
   });
 
   it("without a wildcard, a room outside the list stays out", () => {
     const bot = {
-      canaisTexto: canaisDeTexto(["MURAL"]),
-      canaisVoz: canaisDeVoz(["PATIO"]),
+      canaisTexto: textChannels(["MURAL"]),
+      canaisVoz: voiceChannels(["PATIO"]),
     };
-    assert.equal(canalDoBot(bot, "OUTRA"), null);
-    assert.equal(podeEntrarNaVoz(bot, "VARANDA"), false);
+    assert.equal(botChannel(bot, "OUTRA"), null);
+    assert.equal(canJoinVoice(bot, "VARANDA"), false);
   });
 });
 
@@ -185,33 +185,33 @@ describe("bot mention", () => {
   const musica = { usuario: "musica", exibicao: "Música" };
 
   it("finds by login and display name, without case or accents", () => {
-    assert.equal(mencionaOBot(musica, "oi @musica"), true);
-    assert.equal(mencionaOBot(musica, "oi @Música!"), true);
-    assert.equal(mencionaOBot(musica, "@MUSICA toca isso"), true);
-    assert.equal(mencionaOBot(musica, "e aí, @musica, tudo bem?"), true);
+    assert.equal(mentionsBot(musica, "oi @musica"), true);
+    assert.equal(mentionsBot(musica, "oi @Música!"), true);
+    assert.equal(mentionsBot(musica, "@MUSICA toca isso"), true);
+    assert.equal(mentionsBot(musica, "e aí, @musica, tudo bem?"), true);
   });
 
   it("does not confuse a word fragment or an email", () => {
-    assert.equal(mencionaOBot(musica, "@musicando"), false);
-    assert.equal(mencionaOBot(musica, "email@musica.com"), false);
-    assert.equal(mencionaOBot(musica, "@musica.segredo"), false);
-    assert.equal(mencionaOBot(musica, "nada a ver"), false);
+    assert.equal(mentionsBot(musica, "@musicando"), false);
+    assert.equal(mentionsBot(musica, "email@musica.com"), false);
+    assert.equal(mentionsBot(musica, "@musica.segredo"), false);
+    assert.equal(mentionsBot(musica, "nada a ver"), false);
   });
 
   it("handles a name with a regex character", () => {
-    assert.equal(mencionaNome("oi @a.b", "a.b"), true);
-    assert.equal(mencionaNome("oi @axb", "a.b"), false);
+    assert.equal(mentionsName("oi @a.b", "a.b"), true);
+    assert.equal(mentionsName("oi @axb", "a.b"), false);
   });
 
   it("without text or without a bot it is not a mention", () => {
-    assert.equal(mencionaOBot(musica, ""), false);
-    assert.equal(mencionaOBot(null, "@musica"), false);
+    assert.equal(mentionsBot(musica, ""), false);
+    assert.equal(mentionsBot(null, "@musica"), false);
   });
 });
 
 describe("profile and token", () => {
   it("the profile has the same shape as an account, with bot: true", () => {
-    const perfil = perfilDoBot({
+    const perfil = botProfile({
       id: "b1",
       usuario: "musica",
       exibicao: "Música",
@@ -229,29 +229,29 @@ describe("profile and token", () => {
       permissoes: [],
       tv: 3,
     });
-    assert.equal(perfilDoBot(null), null);
+    assert.equal(botProfile(null), null);
   });
 
   it("the token is opaque, unique, and only its hash comes out", () => {
-    const a = tokenNovo();
-    const b = tokenNovo();
+    const a = newToken();
+    const b = newToken();
     assert.match(a, /^vtb_[A-Za-z0-9_-]{40,}$/);
     assert.notEqual(a, b);
-    assert.equal(hashDeToken(a), hashDeToken(a));
-    assert.notEqual(hashDeToken(a), a);
-    assert.match(hashDeToken(a), /^[0-9a-f]{64}$/);
+    assert.equal(tokenHash(a), tokenHash(a));
+    assert.notEqual(tokenHash(a), a);
+    assert.match(tokenHash(a), /^[0-9a-f]{64}$/);
   });
 
   it("the public version hides the token hash and webhook secret", () => {
-    const publico = botPublico({
+    const publico = publicBot({
       id: "b1",
       nome: "Música",
       exibicao: "Música",
       usuario: "musica",
       intents: ["MESSAGES"],
-      canaisTexto: [{ code: "MURAL", escutar: true, falar: true, prefixo: null }],
+      canaisTexto: [{ code: "MURAL", escutar: true, falar: true, prefix: null }],
       canaisVoz: ["MUSICA"],
-      prefixo: null,
+      prefix: null,
       webhookUrl: null,
       webhookSegredoHash: "segredo",
       tv: 2,
@@ -270,7 +270,7 @@ const arredondado = "background:#111;border-radius:999px";
 
 describe("card buttons", () => {
   it("accepts the icon button and normalizes the action", () => {
-    const botoes = limparBotoes([
+    const botoes = cleanButtons([
       { action: " Tocar ", Icone: SVG, actionText: "Tocar", styles: arredondado },
     ]);
     assert.equal(botoes.length, 1);
@@ -284,7 +284,7 @@ describe("card buttons", () => {
   });
 
   it("the text item keeps only the keys that have a valid action", () => {
-    const botoes = limparBotoes([
+    const botoes = cleanButtons([
       {
         texto: "[a1] texto exemplo que vai dentro [a2] de um pop [sumiu]",
         actions: {
@@ -302,7 +302,7 @@ describe("card buttons", () => {
 
   it("the text item accepts an icon and/or label for the card", () => {
     const acoes = { a1: { action: "pedir", actionText: "Pedir" } };
-    const [comOsDois, soIcone, soRotulo, semNada] = limparBotoes([
+    const [comOsDois, soIcone, soRotulo, semNada] = cleanButtons([
       { texto: "[a1] oi", actions: acoes, Icone: SVG, label: "Pedir música" },
       { texto: "[a1] oi", actions: { a1: { action: "b1", actionText: "B" } }, icon: SVG },
       { texto: "[a1] oi", actions: { a1: { action: "c1", actionText: "C" } }, label: "Só rótulo" },
@@ -319,7 +319,7 @@ describe("card buttons", () => {
   });
 
   it("an invalid card icon is dropped, but the item remains (the text is the popup)", () => {
-    const [botao] = limparBotoes([
+    const [botao] = cleanButtons([
       {
         texto: "[a1] oi",
         actions: { a1: { action: "pedir", actionText: "Pedir" } },
@@ -333,32 +333,32 @@ describe("card buttons", () => {
   it("the popup text goes up to 5000 characters, with line breaks", () => {
     const acoes = { a1: { action: "pedir", actionText: "Pedir" } };
     const longo = `[a1] ${"x".repeat(6000)}`;
-    const [cortado] = limparBotoes([{ texto: longo, actions: acoes }]);
+    const [cortado] = cleanButtons([{ texto: longo, actions: acoes }]);
     assert.equal(cortado.texto.length, 5000);
 
-    const [inteiro] = limparBotoes([{ texto: "[a1] curto", actions: acoes }]);
+    const [inteiro] = cleanButtons([{ texto: "[a1] curto", actions: acoes }]);
     assert.equal(inteiro.texto, "[a1] curto");
 
     // Line breaks: CRLF becomes LF, excess blank lines shrink, and
     // control characters that are not tab/break are removed.
-    const [quebras] = limparBotoes([
+    const [quebras] = cleanButtons([
       { texto: "[a1] linha 1\r\nlinha 2\n\n\n\nlinha 5\u0000", actions: acoes },
     ]);
     assert.equal(quebras.texto, "[a1] linha 1\nlinha 2\n\nlinha 5");
   });
 
   it("a text item without any valid key is discarded", () => {
-    assert.deepEqual(limparBotoes([{ texto: "texto [nada]", actions: {} }]), []);
-    assert.deepEqual(limparBotoes([{ texto: "texto sem marca" }]), []);
+    assert.deepEqual(cleanButtons([{ texto: "texto [nada]", actions: {} }]), []);
+    assert.deepEqual(cleanButtons([{ texto: "texto sem marca" }]), []);
     assert.deepEqual(
-      limparBotoes([{ texto: "texto [a]", actions: { a: { action: "x" } } }]),
+      cleanButtons([{ texto: "texto [a]", actions: { a: { action: "x" } } }]),
       [],
       "ação sem ícone e sem rótulo não desenha nada",
     );
   });
 
   it("a repeated action is valid within the text; a repeated icon item is not", () => {
-    const botoes = limparBotoes([
+    const botoes = cleanButtons([
       { action: "tocar", Icone: SVG },
       { action: "tocar", Icone: SVG },
       {
@@ -378,7 +378,7 @@ describe("card buttons", () => {
   });
 
   it("matches the text key without case, accents or extra spaces", () => {
-    const [botao] = limparBotoes([
+    const [botao] = cleanButtons([
       {
         texto: "[Abrir  Música] e [FECHAR]",
         actions: {
@@ -392,9 +392,9 @@ describe("card buttons", () => {
 
   it("more than 3 valid keys in the text rejects the whole item", () => {
     const actions = { a: { action: "a1", actionText: "A" }, b: { action: "b1", actionText: "B" }, c: { action: "c1", actionText: "C" } };
-    assert.equal(limparBotoes([{ texto: "[a] [b] [c]", actions }]).length, 1);
+    assert.equal(cleanButtons([{ texto: "[a] [b] [c]", actions }]).length, 1);
     assert.deepEqual(
-      limparBotoes([
+      cleanButtons([
         { texto: "[a] [b] [c] [d]", actions: { ...actions, d: { action: "d1", actionText: "D" } } },
       ]),
       [],
@@ -410,30 +410,30 @@ describe("card buttons", () => {
       "<div>não é svg</div>",
     ];
     for (const Icone of maus)
-      assert.deepEqual(limparBotoes([{ action: "x", Icone }]), []);
+      assert.deepEqual(cleanButtons([{ action: "x", Icone }]), []);
     assert.deepEqual(
-      limparBotoes([{ texto: "[a]", actions: { a: { action: "x", Icone: maus[1] } } }]),
+      cleanButtons([{ texto: "[a]", actions: { a: { action: "x", Icone: maus[1] } } }]),
       [],
     );
   });
 
   it("styles: a string becomes an object through the allowlist, the rest is discarded", () => {
-    assert.deepEqual(limparEstilosDeBotao("background:#111;color:#fff"), {
+    assert.deepEqual(cleanButtonStyles("background:#111;color:#fff"), {
       background: "#111",
       color: "#fff",
     });
-    assert.deepEqual(limparEstilosDeBotao("border-radius:999px;font-size:11px"), {
+    assert.deepEqual(cleanButtonStyles("border-radius:999px;font-size:11px"), {
       borderRadius: "999px",
       fontSize: "11px",
     });
-    assert.deepEqual(limparEstilosDeBotao("background-image:url(x);color:#fff"), {
+    assert.deepEqual(cleanButtonStyles("background-image:url(x);color:#fff"), {
       color: "#fff",
     });
-    assert.equal(limparEstilosDeBotao("z-index:9"), null);
-    assert.deepEqual(limparEstilosDeBotao({ color: "#fff", position: "fixed" }), {
+    assert.equal(cleanButtonStyles("z-index:9"), null);
+    assert.deepEqual(cleanButtonStyles({ color: "#fff", position: "fixed" }), {
       color: "#fff",
     });
-    assert.equal(limparEstilosDeBotao({ color: "expression(alert(1))" }), null);
+    assert.equal(cleanButtonStyles({ color: "expression(alert(1))" }), null);
   });
 
   it("at most 6 buttons", () => {
@@ -441,12 +441,12 @@ describe("card buttons", () => {
       action: `a${indice}`,
       Icone: SVG,
     }));
-    assert.equal(limparBotoes(muitos).length, 6);
+    assert.equal(cleanButtons(muitos).length, 6);
   });
 
   it("garbage input becomes an empty list", () => {
-    assert.deepEqual(limparBotoes(null), []);
-    assert.deepEqual(limparBotoes("oi"), []);
-    assert.deepEqual(limparBotoes([null, 3, []]), []);
+    assert.deepEqual(cleanButtons(null), []);
+    assert.deepEqual(cleanButtons("oi"), []);
+    assert.deepEqual(cleanButtons([null, 3, []]), []);
   });
 });

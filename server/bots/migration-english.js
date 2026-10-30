@@ -1,5 +1,5 @@
 // Translates bot schema into English without losing data.
-export const migracaoEnglishSchema = {
+export const englishSchemaMigration = {
   async up(db) {
     await db.schema.dropIndex("bots_por_usuario").ifExists().execute();
     await db.schema.dropIndex("bots_tokens_por_bot").ifExists().execute();
@@ -21,7 +21,7 @@ export const migracaoEnglishSchema = {
       .alterTable("bots")
       .renameColumn("canais_voz", "voice_channels")
       .execute();
-    await db.schema.alterTable("bots").renameColumn("prefixo", "prefix").execute();
+    await db.schema.alterTable("bots").renameColumn("prefix", "prefix").execute();
     await db.schema
       .alterTable("bots")
       .renameColumn("webhook_segredo_hash", "webhook_secret_hash")
@@ -82,8 +82,8 @@ export const migracaoEnglishSchema = {
     await db.schema.dropIndex("bot_tokens_by_bot").ifExists().execute();
 
     await db.schema.alterTable("bot_tokens").renameTo("bots_tokens").execute();
-    const voltarToken = async (pares) => {
-      for (const [de, para] of pares)
+    const voltarToken = async (pairs) => {
+      for (const [de, para] of pairs)
         await db.schema
           .alterTable("bots_tokens")
           .renameColumn(de, para)
@@ -96,8 +96,8 @@ export const migracaoEnglishSchema = {
       ["revoked_at", "revogado_em"],
     ]);
 
-    const voltarBot = async (pares) => {
-      for (const [de, para] of pares)
+    const voltarBot = async (pairs) => {
+      for (const [de, para] of pairs)
         await db.schema.alterTable("bots").renameColumn(de, para).execute();
     };
     await voltarBot([
@@ -106,7 +106,7 @@ export const migracaoEnglishSchema = {
       ["username", "usuario"],
       ["text_channels", "canais_texto"],
       ["voice_channels", "canais_voz"],
-      ["prefix", "prefixo"],
+      ["prefix", "prefix"],
       ["webhook_secret_hash", "webhook_segredo_hash"],
       ["token_version", "tv"],
       ["created_at", "criado_em"],

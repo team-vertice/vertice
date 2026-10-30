@@ -1,5 +1,5 @@
 // Translates the effects schema to English without losing data.
-export const migracaoEnglishSchema = {
+export const englishSchemaMigration = {
   async up(db) {
     await db.schema
       .alterTable("efeitos")

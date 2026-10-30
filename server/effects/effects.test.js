@@ -9,35 +9,35 @@ import { join } from "node:path";
 import { Readable } from "node:stream";
 import { buffer } from "node:stream/consumers";
 import { after, describe, it } from "node:test";
-import { criarEfeitos } from "./index.js";
+import { createEffects } from "./index.js";
 
-function armazenamentoDeMemoria() {
-  const objetos = new Map();
+function memoryStorage() {
+  const objects = new Map();
   return {
-    objetos,
-    async salvar(fluxo) {
+    objects,
+    async save(stream) {
       const id = randomUUID();
-      const bytes = await buffer(fluxo);
-      objetos.set(id, bytes);
+      const bytes = await buffer(stream);
+      objects.set(id, bytes);
       return { id, tamanho: bytes.length };
     },
-    async abrir(id) {
-      const bytes = objetos.get(id);
-      if (!bytes) throw new Error("não existe");
+    async open(id) {
+      const bytes = objects.get(id);
+      if (!bytes) throw new Error("does not exist");
       return { fluxo: Readable.from([bytes]), tamanho: bytes.length };
     },
-    async apagar(id) {
-      objetos.delete(id);
+    async delete(id) {
+      objects.delete(id);
     },
   };
 }
 
-const pastas = [];
-after(() => Promise.all(pastas.map((p) => rm(p, { recursive: true, force: true }))));
+const folders = [];
+after(() => Promise.all(folders.map((p) => rm(p, { recursive: true, force: true }))));
 
-async function montar({ armazenamento, pasta } = {}) {
-  const data = pasta ?? (await mkdtemp(join(tmpdir(), "vertice-efeitos-teste-")));
-  if (!pasta) pastas.push(data);
+async function setup({ storage, folder } = {}) {
+  const data = folder ?? (await mkdtemp(join(tmpdir(), "vertice-efeitos-teste-")));
+  if (!folder) folders.push(data);
   const sent = [];
   const socket = { id: "s1", name: "ana" };
   const rooms = {
@@ -46,7 +46,7 @@ async function montar({ armazenamento, pasta } = {}) {
     roomOf: () => "SALA",
     members: () => [socket],
   };
-  const effects = await criarEfeitos({ salas: rooms, todos: () => [socket], dados: data, armazenamento });
+  const effects = await createEffects({ rooms, all: () => [socket], dataDir: data, storage });
   const http = createServer((p, r) => effects.aoHttp(p, r).then((tratou) => tratou || r.writeHead(404).end()));
   await new Promise((ok) => http.listen(0, ok));
   const base = `http://127.0.0.1:${http.address().port}`;
@@ -59,79 +59,79 @@ async function montar({ armazenamento, pasta } = {}) {
   const close = async () => {
     http.closeAllConnections();
     http.close();
-    await effects.encerrar();
+    await effects.close();
   };
-  return { efeitos: effects, base, criar: create, enviadas: sent, fechar: close, dados: data };
+  return { effects, base, create, sentMessages: sent, close, dataDir: data };
 }
 
 describe("efeitos com MinIO", () => {
   it("o áudio vai para o armazenamento, não para o banco", async () => {
-    const armazenamento = armazenamentoDeMemoria();
-    const { criar, base, fechar, efeitos } = await montar({ armazenamento });
-    const resposta = await criar(Buffer.from("conteudo-do-efeito"));
-    assert.equal(resposta.status, 201);
-    const { efeito } = await resposta.json();
-    assert.equal(armazenamento.objetos.size, 1);
-    assert.equal([...armazenamento.objetos.values()][0].toString(), "conteudo-do-efeito");
+    const storage = memoryStorage();
+    const { create, base, close, effects } = await setup({ storage });
+    const response = await create(Buffer.from("conteudo-do-efeito"));
+    assert.equal(response.status, 201);
+    const { efeito: effect } = await response.json();
+    assert.equal(storage.objects.size, 1);
+    assert.equal([...storage.objects.values()][0].toString(), "conteudo-do-efeito");
 
-    const audio = await fetch(`${base}/efeitos/${efeito.id}`);
+    const audio = await fetch(`${base}/efeitos/${effect.id}`);
     assert.equal(audio.status, 200);
     assert.equal(audio.headers.get("content-type"), "audio/webm");
     assert.equal(Buffer.from(await audio.arrayBuffer()).toString(), "conteudo-do-efeito");
-    assert.equal((await efeitos.listar()).length, 1);
-    await fechar();
+    assert.equal((await effects.list()).length, 1);
+    await close();
   });
 
   it("remover apaga o objeto também", async () => {
-    const armazenamento = armazenamentoDeMemoria();
-    const { criar, efeitos, fechar } = await montar({ armazenamento });
-    const { efeito } = await (await criar()).json();
+    const storage = memoryStorage();
+    const { create, effects, close } = await setup({ storage });
+    const { efeito: effect } = await (await create()).json();
     const socket = { id: "s1", name: "ana" };
-    await efeitos.aoMensagem(socket, { type: "efeito:remover", id: efeito.id });
-    assert.equal(armazenamento.objetos.size, 0);
-    assert.equal((await efeitos.listar()).length, 0);
-    await fechar();
+    await effects.aoMensagem(socket, { type: "efeito:remover", id: effect.id });
+    assert.equal(storage.objects.size, 0);
+    assert.equal((await effects.list()).length, 0);
+    await close();
   });
 
   it("objeto sumido do armazenamento responde 404, sem derrubar o servidor", async () => {
-    const armazenamento = armazenamentoDeMemoria();
-    const { criar, base, fechar } = await montar({ armazenamento });
-    const { efeito } = await (await criar()).json();
-    armazenamento.objetos.clear();
-    const audio = await fetch(`${base}/efeitos/${efeito.id}`);
+    const storage = memoryStorage();
+    const { create, base, close } = await setup({ storage });
+    const { efeito: effect } = await (await create()).json();
+    storage.objects.clear();
+    const audio = await fetch(`${base}/efeitos/${effect.id}`);
     assert.equal(audio.status, 404);
-    await fechar();
+    await close();
   });
 
   it("efeitos antigos (áudio no banco) migram para o armazenamento ao subir", async () => {
-    const pasta = await mkdtemp(join(tmpdir(), "vertice-efeitos-migra-"));
-    pastas.push(pasta);
+    const folder = await mkdtemp(join(tmpdir(), "vertice-efeitos-migra-"));
+    folders.push(folder);
     // Before: without storage, audio lives in the database.
-    const before = await montar({ pasta });
-    const { efeito } = await (await before.criar(Buffer.from("antigo"))).json();
-    await before.fechar();
+    const before = await setup({ folder });
+    const { efeito: effect } = await (await before.create(Buffer.from("antigo"))).json();
+    await before.close();
 
     // After: the same database, now with storage.
-    const armazenamento = armazenamentoDeMemoria();
-    const depois = await montar({ pasta, armazenamento });
-    await depois.efeitos.migracaoDosAudios;
-    assert.equal(armazenamento.objetos.size, 1);
-    assert.equal([...armazenamento.objetos.values()][0].toString(), "antigo");
-    const audio = await fetch(`${depois.base}/efeitos/${efeito.id}`);
+    const storage = memoryStorage();
+    const afterStartup = await setup({ folder, storage });
+    await afterStartup.effects.audioMigration;
+    assert.equal(storage.objects.size, 1);
+    assert.equal([...storage.objects.values()][0].toString(), "antigo");
+    const audio = await fetch(`${afterStartup.base}/efeitos/${effect.id}`);
     assert.equal(Buffer.from(await audio.arrayBuffer()).toString(), "antigo");
     // A second startup does not duplicate.
-    await depois.efeitos.migracaoDosAudios;
-    assert.equal(armazenamento.objetos.size, 1);
-    await depois.fechar();
+    await afterStartup.effects.audioMigration;
+    assert.equal(storage.objects.size, 1);
+    await afterStartup.close();
   });
 });
 
 describe("efeitos sem MinIO", () => {
   it("segue guardando o áudio no banco", async () => {
-    const { criar, base, fechar } = await montar();
-    const { efeito } = await (await criar(Buffer.from("no-banco"))).json();
-    const audio = await fetch(`${base}/efeitos/${efeito.id}`);
+    const { create, base, close } = await setup();
+    const { efeito: effect } = await (await create(Buffer.from("no-banco"))).json();
+    const audio = await fetch(`${base}/efeitos/${effect.id}`);
     assert.equal(Buffer.from(await audio.arrayBuffer()).toString(), "no-banco");
-    await fechar();
+    await close();
   });
 });

@@ -1,20 +1,20 @@
-// Bots module. Single point of entry: the server mounts with `criarBots` and
+// Bots module. Single point of entry: the server mounts with `createBots` and
 // conversation only through these hooks — routes `/api/bots/`, the gateway (phase 3), the
 // list of bots for "sighted" and the administrative panel.
 //
 // From the server this module only knows ports: `resolverSala` (name of the room for the
-// discovery), `usuarioDeConta` (so the bot login doesn't collide with people) and
+// discovery), `accountUsername` (so the bot login doesn't collide with people) and
 // `iceServers` (the same ICE as customers, for the bot's voice).
 import { join } from "node:path";
 
 import { openDatabase } from "../chat/database.js";
 import { createJwt } from "../accounts/jwt.js";
-import { criarRotas } from "./api.js";
-import { canalParaFalar, perfilDoBot } from "./contract.js";
-import { criarGateway } from "./gateway.js";
-import { migracoes } from "./migrations.js";
+import { createRoutes } from "./api.js";
+import { channelToSpeak, botProfile } from "./contract.js";
+import { createGateway } from "./gateway.js";
+import { migrations } from "./migrations.js";
 import { createRepository } from "./repository.js";
-import { criarServicoDeBots } from "./service.js";
+import { createBotService } from "./service.js";
 
 /**
  * @param {object} options
@@ -32,35 +32,35 @@ import { criarServicoDeBots } from "./service.js";
  * @param {Function} [opcoes.registro]
  * @param {() => number} [opcoes.agora]
  */
-export async function criarBots({
-  dados,
+export async function createBots({
+  dataDir,
   databaseUrl,
-  arquivoDoBanco = join(dados, "bots.sqlite"),
-  segredo,
-  contas = null,
+  databaseFile = join(dataDir, "bots.sqlite"),
+  secret,
+  accounts = null,
   chat = null,
-  voz = null,
-  podeAcessar = () => true,
-  resolverSala = () => null,
-  salas = () => [],
+  voice = null,
+  canAccess = () => true,
+  resolveRoom = () => null,
+  rooms = () => [],
   iceServers = async () => [],
-  registro = { info() {}, aviso() {}, erro() {} },
-  agora = Date.now,
+  log = { info() {}, warning() {}, error() {} },
+  now = Date.now,
 } = {}) {
   const db = await openDatabase({
     url: databaseUrl,
-    file: arquivoDoBanco,
+    file: databaseFile,
     migrations,
     prefix: "bots",
   });
-  const repositorio = createRepository(db);
-  const jwt = createJwt({ secret: segredo, now: agora });
+  const repository = createRepository(db);
+  const jwt = createJwt({ secret, now });
 
   // The bot's login cannot repeat a person's login (nor their display name):
   // `@nome` in chat must point to just one.
-  const usuarioDeConta = async (user) => {
-    if (!contas) return false;
-    const perfis = await contas.perfisDasContas();
+  const accountUsername = async (user) => {
+    if (!accounts) return false;
+    const perfis = await accounts.profilesByAccount();
     return perfis.some(
       (perfil) =>
         String(perfil.usuario).toLowerCase() === user ||
@@ -68,78 +68,78 @@ export async function criarBots({
     );
   };
 
-  const servico = criarServicoDeBots({
-    repositorio,
+  const service = createBotService({
+    repository,
     jwt,
-    usuarioDeConta,
-    resolverSala,
-    agora,
-    eventos: {
-      info: (origem, message, data) => registro.info?.(origem, message, data),
-      aviso: (origem, message, data) => registro.aviso?.(origem, message, data),
+    accountUsername,
+    resolveRoom,
+    now,
+    events: {
+      info: (origin, message, data) => log.info?.(origin, message, data),
+      warning: (origin, message, data) => log.warning?.(origin, message, data),
     },
   });
 
-  const rotas = criarRotas({ servico, chat, salas, iceServers, registro });
-  const gateway = criarGateway({
-    servico,
+  const routes = createRoutes({ service, chat, rooms, iceServers, log });
+  const gateway = createGateway({
+    service,
     chat,
-    voz,
-    podeAcessar,
-    salas,
+    voice,
+    canAccess,
+    rooms,
     iceServers,
-    registro,
-    agora,
+    log,
+    now,
   });
   // Rotating token, revoking or deactivating drops the bot's open connection.
-  servico.aoEncerrarSessao((botId) => gateway.derrubar(botId));
+  service.onSessionClose((botId) => gateway.disconnect(botId));
   // Editing channels/intents on the panel applies to those who are already connected.
-  servico.aoMudarConfiguracao((bot) => gateway.aoMudarConfiguracao(bot));
+  service.onConfigChange((bot) => gateway.onConfigChange(bot));
 
   return {
     /**
  * Treats `/api/bots/*`; returns false if the request is not from here.
  */
-    aoHttp: (pedido, resposta) => rotas(pedido, resposta),
+    onHttp: (request, response) => routes(request, response),
 
     /**
  * Handles the upgrade from `/bots/gateway`; returns false if it is not his.
  */
-    aoUpgrade: (pedido, socket, head) => gateway.aoUpgrade(pedido, socket, head),
+    onUpgrade: (request, socket, head) => gateway.onUpgrade(request, socket, head),
     gateway,
 
     /**
  * Bot configuration (administration functions are at `servico`).
  */
-    servico,
-    repositorio,
+    service,
+    repository,
 
     /**
  * Synthetic profile for the rest of the server (room, people, mentions).
  */
-    perfilDe: async (botId) => perfilDoBot(await repositorio.porId(botId)),
-    botsAtivos: () => repositorio.ativos(),
+    profileOf: async (botId) => botProfile(await repository.byId(botId)),
+    activeBots: () => repository.active(),
     /**
  * Commands from bots that write to this channel, to autocomplete the
  * customer. Just what the program announced in identify: the server does not invent
  * command doesn't even execute anything.
  */
-    async comandosDaSala(codigo) {
-      const code = String(codigo ?? "").toUpperCase().slice(0, 8);
+    async roomCommands(roomCode) {
+      const code = String(roomCode ?? "").toUpperCase().slice(0, 8);
       if (!code) return [];
       const output = [];
-      for (const bot of await repositorio.ativos()) {
-        const canal = canalParaFalar(bot, code);
-        if (!canal) continue;
-        const comandos = gateway.comandosDe(bot.id);
-        if (!comandos.length) continue;
+      for (const bot of await repository.active()) {
+        const channel = channelToSpeak(bot, code);
+        if (!channel) continue;
+        const commands = gateway.commandsOf(bot.id);
+        if (!commands.length) continue;
         output.push({
           id: bot.id,
           usuario: bot.usuario,
           exibicao: bot.exibicao,
           // The prefix belongs to the channel: it is what the composer inserts before the name.
-          prefix: canal.prefixo ?? null,
-          comandos,
+          prefix: channel.prefix ?? null,
+          commands,
         });
       }
       return output;
@@ -148,22 +148,22 @@ export async function criarBots({
     /**
  * Buttons that the bot places on his card (empty if he is not connected).
  */
-    botoesDe: (botId) => gateway.botoesDe(botId),
+    buttonsOf: (botId) => gateway.buttonsOf(botId),
 
     /**
  * Click on a bot button: deliver `interaction.created` to it.
  */
-    acionar: (botId, data) => gateway.acionar(botId, data),
+    trigger: (botId, data) => gateway.trigger(botId, data),
 
     /** A new text room: whoever has the wildcard starts listening to it. */
-    aoSalaCriada: (codigo, tipo) => gateway.aoSalaCriada(codigo, tipo),
+    onRoomCreated: (code, tipo) => gateway.onRoomCreated(code, tipo),
 
     /** The bot's virtual socket inside the room (for the signaling relay). */
-    socketDe: (memberId) => gateway.socketDe(memberId),
-    porUsuario: (user) => repositorio.porUsuario(user),
+    socketOf: (memberId) => gateway.socketOf(memberId),
+    byUsername: (user) => repository.byUsername(user),
 
-    async encerrar() {
-      gateway.encerrar();
+    async close() {
+      gateway.close();
       await db.destroy();
     },
   };

@@ -1,7 +1,7 @@
 // OpenAPI 3.1 for the bots API (HTTP). Source: `server/bots/api.js` and
 // `server/bots/README.md`; the `contract-api.test.js` test confirms that there is no
 // divergence. The JSON served at `GET /api/bots/openapi.json` comes from here.
-import { CONTRATO, LIMITES } from "../contract.js";
+import { CONTRACT, LIMITS } from "../contract.js";
 import { caminhos } from "./paths.js";
 import { schemas } from "./schemas.js";
 
@@ -9,7 +9,7 @@ export const openapi = {
   openapi: "3.1.0",
   info: {
     title: "Vértice — bots API",
-    version: CONTRATO,
+    version: CONTRACT,
     license: { name: "Internal use", identifier: "LicenseRef-Proprietario" },
     summary: "HTTP for bots: discovery, session, messages (text and voice) and webhook.",
     description: [
@@ -21,8 +21,8 @@ export const openapi = {
       "",
       "**Wildcard.** In `canaisTexto`/`canaisVoz`, `\"*\"` allows every channel of that type, including ones created later. An explicit channel wins over the wildcard.",
     ].join("\n"),
-    "x-contrato": CONTRATO,
-    "x-limites": LIMITES,
+    "x-contrato": CONTRACT,
+    "x-limites": LIMITS,
   },
   servers: [
     {

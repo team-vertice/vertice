@@ -6,8 +6,8 @@
 // t → event name (only in `dispatch`)
 //   d   → body
 // s → sequence (only in `dispatch`), used in `resume`
-import { CONTRATO, GATEWAY_VERSAO, LIMITES } from "../contract.js";
-import { FECHAMENTOS } from "../gateway.js";
+import { CONTRACT, GATEWAY_VERSION, LIMITS } from "../contract.js";
+import { CLOSE_CODES } from "../gateway.js";
 import {
   acaoDeBotao,
   botaoDeBot,
@@ -67,7 +67,7 @@ export const asyncapi = {
   asyncapi: "3.1.0",
   info: {
     title: "Vértice — bot gateway",
-    version: String(GATEWAY_VERSAO),
+    version: String(GATEWAY_VERSION),
     description: [
       "WebSocket at `/bots/gateway`, one connection per bot.",
       "",
@@ -79,15 +79,15 @@ export const asyncapi = {
       "",
       "**Voice.** Audio does not pass through here: the bot joins the room as one more mesh peer (WebRTC), and the gateway only relays offer/answer/candidate.",
     ].join("\n"),
-    "x-contrato": CONTRATO,
-    "x-gateway": GATEWAY_VERSAO,
-    "x-limites": LIMITES,
+    "x-contrato": CONTRACT,
+    "x-gateway": GATEWAY_VERSION,
+    "x-limites": LIMITS,
     "x-heartbeat": {
       intervaloMs: 30_000,
       semSinalFechaMs: 90_000,
       descricao: "With nothing from the bot for 90 s, the server closes with 4009.",
     },
-    "x-fechamentos": { ...FECHAMENTOS },
+    "x-fechamentos": { ...CLOSE_CODES },
   },
   defaultContentType: "application/json",
   servers: {

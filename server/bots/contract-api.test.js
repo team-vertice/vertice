@@ -8,13 +8,13 @@ import { describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
 
 import { HTTP_ROUTES, httpPolicy } from "../accounts/policies.js";
-import { CONTRATO, GATEWAY_VERSAO } from "./contract.js";
+import { CONTRACT, GATEWAY_VERSION } from "./contract.js";
 import { asyncapi, openapi } from "./specification/index.js";
-import { FECHAMENTOS } from "./gateway.js";
+import { CLOSE_CODES } from "./gateway.js";
 
-const pasta = dirname(fileURLToPath(import.meta.url));
-const fonte = readFileSync(join(pasta, "gateway.js"), "utf8");
-const lerJson = (file) => JSON.parse(readFileSync(join(pasta, file), "utf8"));
+const folder = dirname(fileURLToPath(import.meta.url));
+const source = readFileSync(join(folder, "gateway.js"), "utf8");
+const readJson = (file) => JSON.parse(readFileSync(join(folder, file), "utf8"));
 
 /**
  * Concrete way to hit the route matrix without inventing anything.
@@ -45,15 +45,15 @@ const resolver = (doc, referencia) =>
 referencia.
 slice(2).
 split("/").
-reduce((alvo, key) => alvo?.[key], doc);
+reduce((target, key) => target?.[key], doc);
 
 describe("bots OpenAPI", () => {
   it("declares the same contract version as the code", () => {
     assert.equal(openapi.openapi, "3.1.0");
-    assert.equal(openapi.info.version, CONTRATO);
-    assert.equal(openapi.info["x-contrato"], CONTRATO);
-    assert.equal(asyncapi.info["x-contrato"], CONTRATO);
-    assert.equal(asyncapi.info.version, String(GATEWAY_VERSAO));
+    assert.equal(openapi.info.version, CONTRACT);
+    assert.equal(openapi.info["x-contrato"], CONTRACT);
+    assert.equal(asyncapi.info["x-contrato"], CONTRACT);
+    assert.equal(asyncapi.info.version, String(GATEWAY_VERSION));
   });
 
   it("every internal `$ref` resolves in both documents", () => {
@@ -79,13 +79,13 @@ describe("bots OpenAPI", () => {
   });
 
   it("every bot route in the matrix is published", () => {
-    const documentadas = metodosDe(openapi).map(
+    const documented = metodosDe(openapi).map(
       ({ caminho, metodo }) => `${metodo} ${concretizar(caminho)}`
     );
     const daMatriz = HTTP_ROUTES.filter((rota) => rota.padrao.source.includes("bots"));
     assert.ok(daMatriz.length > 0, "a matriz precisa listar as rotas dos bots");
     for (const rota of daMatriz) {
-      const bate = documentadas.some((linha) => {
+      const bate = documented.some((linha) => {
         const [metodo, caminho] = linha.split(" ");
         return metodo === rota.metodo && rota.padrao.test(caminho);
       });
@@ -94,41 +94,41 @@ describe("bots OpenAPI", () => {
   });
 
   it("the versioned JSON is the same as the module (run `npm run spec:bots`)", () => {
-    assert.deepEqual(lerJson("openapi.json"), JSON.parse(JSON.stringify(openapi)));
-    assert.deepEqual(lerJson("asyncapi.json"), JSON.parse(JSON.stringify(asyncapi)));
+    assert.deepEqual(readJson("openapi.json"), JSON.parse(JSON.stringify(openapi)));
+    assert.deepEqual(readJson("asyncapi.json"), JSON.parse(JSON.stringify(asyncapi)));
   });
 });
 
 describe("gateway AsyncAPI", () => {
-  const eventosDoCodigo = new Set(
-    [...fonte.matchAll(/(?:enviar|send)\((?:estado|state), 0, "([\w.]+)"/g)].map(
-      (achado) => achado[1]
+  const codeEvents = new Set(
+    [...source.matchAll(/(?:enviar|send)\((?:estado|state), 0, "([\w.]+)"/g)].map(
+      (found) => found[1]
     )
   );
-  const acoesDoCodigo = new Set(
-    [...fonte.matchAll(/tipo === "([\w.]+)"/g)].map((achado) => achado[1])
+  const codeActions = new Set(
+    [...source.matchAll(/kind === "([\w.]+)"/g)].map((found) => found[1])
   );
 
   it("every event dispatched by the gateway is documented", () => {
-    assert.ok(eventosDoCodigo.size >= 5, "o regex precisa achar os eventos");
-    const documentados = new Set(
+    assert.ok(codeEvents.size >= 5, "o regex precisa achar os eventos");
+    const documentedEvents = new Set(
       Object.values(asyncapi.components.messages).
       filter((message) => message["x-evento"]).
       map((message) => message["x-evento"])
     );
-    for (const event of eventosDoCodigo)
-    assert.ok(documentados.has(event), `evento sem documento: ${event}`);
-    for (const event of documentados)
-    assert.ok(eventosDoCodigo.has(event), `documento sem evento no código: ${event}`);
+    for (const event of codeEvents)
+    assert.ok(documentedEvents.has(event), `evento sem documento: ${event}`);
+    for (const event of documentedEvents)
+    assert.ok(codeEvents.has(event), `documento sem evento no código: ${event}`);
   });
 
   it("every action from op 4 is documented (and vice versa)", () => {
-    const documentadas = new Set(
+    const documented = new Set(
       Object.values(asyncapi.components.messages).
       filter((message) => message["x-tipo"]).
       map((message) => message["x-tipo"])
     );
-    for (const tipo of [
+    for (const kind of [
     "mensagem",
     "comandos",
     "botoes",
@@ -137,15 +137,15 @@ describe("gateway AsyncAPI", () => {
     "voz.presenca",
     "voice.signal"])
     {
-      assert.ok(acoesDoCodigo.has(tipo), `o código precisa tratar a ação ${tipo}`);
-      assert.ok(documentadas.has(tipo), `ação sem documento: ${tipo}`);
+      assert.ok(codeActions.has(kind), `o código precisa tratar a ação ${kind}`);
+      assert.ok(documented.has(kind), `ação sem documento: ${kind}`);
     }
-    for (const tipo of documentadas)
-    assert.ok(acoesDoCodigo.has(tipo), `ação documentada que o código não tem: ${tipo}`);
+    for (const kind of documented)
+    assert.ok(codeActions.has(kind), `ação documentada que o código não tem: ${kind}`);
   });
 
   it("the closing codes are the same as in the code", () => {
-    assert.deepEqual(asyncapi.info["x-fechamentos"], FECHAMENTOS);
+    assert.deepEqual(asyncapi.info["x-fechamentos"], CLOSE_CODES);
     assert.equal(asyncapi.info["x-heartbeat"].intervaloMs, 30_000);
     assert.equal(asyncapi.info["x-heartbeat"].semSinalFechaMs, 90_000);
   });
