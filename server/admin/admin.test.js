@@ -31,12 +31,12 @@ async function subir(opcoes = {}) {
 }
 const marca = { "x-vertice-admin": "1" };
 
-describe("painel administrativo", () => {
-  it("sem senha configurada, nem abre", () => {
+describe("admin panel", () => {
+  it("without a configured password, it does not even open", () => {
     assert.throws(() => criarAdmin({ registro: criarRegistro(), instaladores: {}, senha: "" }), /senha/i);
   });
 
-  it("exige a senha: sem ela 401 pedindo login; errada também; certa entra", async () => {
+  it("requires the password: without it, 401 asking for login; wrong too; the right one enters", async () => {
     const { base, pedir } = await subir();
     const without = await fetch(base + "/");
     assert.equal(without.status, 401);
@@ -48,7 +48,7 @@ describe("painel administrativo", () => {
     assert.match(await certa.text(), /<title[^>]*>.*Vértice/);
   });
 
-  it("recusa Host de fora (DNS rebinding) mesmo com a senha certa", async () => {
+  it("rejects an outside Host (DNS rebinding) even with the right password", async () => {
     const { base, basic } = await subir();
     const { porta } = { porta: new URL(base).port };
     const status = await new Promise((resolver, rejeitar) => {
@@ -62,7 +62,7 @@ describe("painel administrativo", () => {
     assert.equal(status, 403);
   });
 
-  it("com hostsPermitidos '*', atende qualquer Host — a senha continua valendo", async () => {
+  it("with hostsPermitidos '*', serves any Host — the password still applies", async () => {
     const { base, basic } = await subir({ hostsPermitidos: ["*"] });
     const port = new URL(base).port;
     const pedir = (headers) =>
@@ -78,7 +78,7 @@ describe("painel administrativo", () => {
     assert.equal(await pedir({ host: "192.168.31.2:8081" }), 401);
   });
 
-  it("falha de login vira evento no registro — e a senha nunca", async () => {
+  it("a login failure becomes an event in the log — and the password never", async () => {
     const { base, registro } = await subir();
     await fetch(base + "/", { headers: { authorization: "Basic " + Buffer.from("admin:tentativa-errada").toString("base64") } });
     const events = registro.recentes({ busca: "admin" });
@@ -86,7 +86,7 @@ describe("painel administrativo", () => {
     assert.equal(JSON.stringify(registro.recentes()).includes("tentativa-errada"), false);
   });
 
-  it("logs: lista com filtros", async () => {
+  it("logs: list with filters", async () => {
     const { pedir, registro } = await subir();
     registro.info("sala", "ana entrou");
     registro.erro("sala", "bia caiu");
@@ -96,7 +96,7 @@ describe("painel administrativo", () => {
     assert.deepEqual(so.eventos.map((e) => e.mensagem), ["bia caiu"]);
   });
 
-  it("logs ao vivo (SSE): o evento novo chega", async () => {
+  it("live logs (SSE): the new event arrives", async () => {
     const { pedir, registro } = await subir();
     const resposta = await pedir("/api/logs/ao-vivo");
     assert.match(resposta.headers.get("content-type"), /text\/event-stream/);
@@ -113,7 +113,7 @@ describe("painel administrativo", () => {
     assert.match(text, /evento ao vivo/);
   });
 
-  it("instaladores: enviar, listar e apagar — e cada ação vira evento", async () => {
+  it("installers: upload, list and delete — and each action becomes an event", async () => {
     const { pedir, registro } = await subir();
     const enviado = await pedir(
       `/api/instaladores?sistema=linux&rotulo=${encodeURIComponent("Linux (.deb)")}&versao=1.4.3&nome=vertice.deb`,
@@ -131,28 +131,28 @@ describe("painel administrativo", () => {
     assert.ok(messages.some((m) => /uploaded/.test(m)) && messages.some((m) => /deleted/.test(m)));
   });
 
-  it("ações que mudam algo exigem o cabeçalho próprio (barra pedido de outra página)", async () => {
+  it("actions that change something require their own header (blocks requests from another page)", async () => {
     const { pedir, instaladores } = await subir();
     const without = await pedir("/api/instaladores?sistema=linux&rotulo=x&versao=1.0.0&nome=a.deb", { method: "POST", body: "x" });
     assert.equal(without.status, 403);
     assert.deepEqual(await instaladores.listar(), []);
   });
 
-  it("dados inválidos dão 400 com o motivo", async () => {
+  it("invalid data returns 400 with the reason", async () => {
     const { pedir } = await subir();
     const r = await pedir("/api/instaladores?sistema=amiga&rotulo=x&versao=1.0.0&nome=a.deb", { method: "POST", headers: marca, body: "x" });
     assert.equal(r.status, 400);
     assert.match((await r.json()).erro, /sistema/i);
   });
 
-  it("rota que não existe: 404", async () => {
+  it("route that does not exist: 404", async () => {
     const { pedir } = await subir();
     assert.equal((await pedir("/nao-existe")).status, 404);
   });
 });
 
 describe("bots contract on the admin port", () => {
-  it("serve a referência e os dois contratos, com a senha do painel", async () => {
+  it("serves the reference and both contracts, with the panel password", async () => {
     const { pedir } = await subir();
 
     const docs = await pedir("/api/bots/docs");
@@ -177,7 +177,7 @@ describe("bots contract on the admin port", () => {
     assert.ok((await asyncapi.json()).components.messages.messageCreated);
   });
 
-  it("sem a senha do painel, nada de contrato", async () => {
+  it("without the panel password, no contract", async () => {
     const { base } = await subir();
     for (const caminho of ["/api/bots/docs", "/api/bots/openapi.json", "/api/bots/asyncapi.json"]) {
       const resposta = await fetch(base + caminho);

@@ -292,7 +292,7 @@ Observações:
 - [ ] `server/accounts/room-permissions.test.js`
 - [x] `server/accounts/service.js`
 - [x] `server/admin/admin.js`
-- [ ] `server/admin/admin.test.js`
+- [x] `server/admin/admin.test.js`
 - [x] `server/admin/bots.js`
 - [x] `server/admin/installers.js`
 - [ ] `server/admin/installers.test.js`
