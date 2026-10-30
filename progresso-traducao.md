@@ -371,7 +371,7 @@ Observações:
 - [ ] `server/rooms.test.js`
 - [x] `server/rooms/groups.js`
 - [x] `server/rooms/inheritance.js`
-- [ ] `server/rooms/inheritance.test.js`
+- [x] `server/rooms/inheritance.test.js`
 - [x] `server/rooms/migration-english.js`
 - [x] `server/rooms/migrations.js`
 - [x] `server/rooms/persistence.js`

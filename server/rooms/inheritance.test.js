@@ -17,8 +17,8 @@ const LAYOUT = {
   soltas: ["VARANDA"],
 };
 
-describe("herança das permissões do grupo", () => {
-  it("acha o grupo da sala; sem grupo, null", () => {
+describe("group permission inheritance", () => {
+  it("finds the room's group; without a group, null", () => {
     assert.equal(grupoDaSala(LAYOUT, "patio")?.id, "g-voz");
     assert.equal(grupoDaSala(LAYOUT, "ESTUDIO")?.id, "g-texto");
     assert.equal(grupoDaSala(LAYOUT, "VARANDA"), null);
@@ -26,21 +26,21 @@ describe("herança das permissões do grupo", () => {
     assert.equal(grupoDaSala(null, "PATIO"), null);
   });
 
-  it("sem herança, valem só as exceções da sala", () => {
+  it("without inheritance, only the room's exceptions apply", () => {
     const room = { code: "PATIO", permissoes: { "conta:c1": { conversar: "permitir" } } };
     assert.deepEqual(permissoesEfetivas(room, LAYOUT), {
       "conta:c1": { conversar: "permitir" },
     });
   });
 
-  it("com herança, o grupo entra por baixo", () => {
+  it("with inheritance, the group comes in underneath", () => {
     const room = { code: "PATIO", herdaGrupo: true, permissoes: {} };
     assert.deepEqual(permissoesEfetivas(room, LAYOUT), {
       "@all": { acessar: "negar", conversar: "negar" },
     });
   });
 
-  it("a exceção da sala vence a do grupo, chave por chave", () => {
+  it("the room exception beats the group's, key by key", () => {
     const room = {
       code: "PATIO",
       herdaGrupo: true,
@@ -52,7 +52,7 @@ describe("herança das permissões do grupo", () => {
     });
   });
 
-  it("alvo que só a sala tem continua valendo, e vice-versa", () => {
+  it("a target only the room has still applies, and vice versa", () => {
     const room = {
       code: "PATIO",
       herdaGrupo: true,
@@ -63,7 +63,7 @@ describe("herança das permissões do grupo", () => {
     assert.deepEqual(efetivas["@all"], { acessar: "negar", conversar: "negar" });
   });
 
-  it("grupo sem exceções não muda nada; sala fora de grupo também não", () => {
+  it("a group without exceptions changes nothing; a room outside a group neither", () => {
     assert.deepEqual(
       permissoesEfetivas(
         { code: "ESTUDIO", herdaGrupo: true, permissoes: { "@all": { acessar: "negar" } } },
@@ -80,7 +80,7 @@ describe("herança das permissões do grupo", () => {
     );
   });
 
-  it("lixo no grupo e na sala não vira exceção", () => {
+  it("garbage in the group and the room does not become an exception", () => {
     const room = {
       code: "PATIO",
       herdaGrupo: true,
