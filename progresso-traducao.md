@@ -337,7 +337,7 @@ Observações:
 - [x] `server/chat/migration-english.js`
 - [x] `server/chat/migrations.js`
 - [x] `server/chat/preview.js`
-- [ ] `server/chat/preview.test.js`
+- [x] `server/chat/preview.test.js`
 - [x] `server/chat/repository.js`
 - [x] `server/chat/service.js`
 - [x] `server/chat/signature.js`

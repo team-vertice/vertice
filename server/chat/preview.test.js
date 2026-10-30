@@ -31,7 +31,7 @@ const html = (body) => (resposta) => {
 // for one that releases only the test server.
 const soOTeste = (address) => address === "127.0.0.1";
 
-describe("o que o servidor se recusa a buscar", () => {
+describe("what the server refuses to fetch", () => {
   for (const address of [
     "127.0.0.1", "10.0.0.5", "172.16.3.4", "192.168.31.2", "169.254.169.254",
     "100.64.0.1", "0.0.0.0", "::1", "fe80::1", "fd00::1", "::ffff:192.168.0.1",
@@ -41,13 +41,13 @@ describe("o que o servidor se recusa a buscar", () => {
   for (const address of ["8.8.8.8", "104.16.0.1", "2606:4700::1111"])
     it(`${address} é público`, () => assert.equal(enderecoPublico(address), true));
 
-  it("com a proteção padrão, endereço interno nem é buscado", async () => {
+  it("with the default protection, an internal address is not even fetched", async () => {
     const base = await servir({ "/": html("<title>segredo</title>") });
     const search = criarBuscadorDePrevia();
     assert.equal(await search(`${base}/`), null);
   });
 
-  it("redirecionamento para endereço interno é recusado", async () => {
+  it("a redirect to an internal address is refused", async () => {
     // The first hop is "public" for the test; destiny does not.
     const interno = await servir({ "/": html("<title>painel interno</title>") });
     const base = await servir({
@@ -57,15 +57,15 @@ describe("o que o servidor se recusa a buscar", () => {
     assert.equal(await search(`${base}/vai`), null);
   });
 
-  it("só http e https", async () => {
+  it("only http and https", async () => {
     const search = criarBuscadorDePrevia({ permitir: () => true });
     assert.equal(await search("file:///etc/passwd"), null);
     assert.equal(await search("ftp://exemplo.com/"), null);
   });
 });
 
-describe("o que se lê da página", () => {
-  it("título, descrição, imagem e site pelo Open Graph", async () => {
+describe("what is read from the page", () => {
+  it("title, description, image and site through Open Graph", async () => {
     const base = await servir({
       "/artigo": html(`<html><head>
         <meta property="og:title" content="Título &amp; mais">
@@ -102,7 +102,7 @@ describe("o que se lê da página", () => {
     assert.equal((await criarBuscadorDePrevia({ permitir: soOTeste })(`${base}/curto`)).titulo, "destino");
   });
 
-  it("link direto para imagem vira prévia de imagem", async () => {
+  it("a direct image link becomes an image preview", async () => {
     const base = await servir({
       "/foto.png": (r) => (r.writeHead(200, { "Content-Type": "image/png" }), r.end("png")),
     });
@@ -110,12 +110,12 @@ describe("o que se lê da página", () => {
     assert.equal(previa.imagem, `${base}/foto.png`);
   });
 
-  it("página sem nada aproveitável não dá prévia", async () => {
+  it("a page with nothing useful gives no preview", async () => {
     const base = await servir({ "/": html("<p>só texto</p>") });
     assert.equal(await criarBuscadorDePrevia({ permitir: soOTeste })(`${base}/`), null);
   });
 
-  it("para de ler depois do limite e desiste de quem demora", async () => {
+  it("stops reading after the limit and gives up on slow responses", async () => {
     const base = await servir({
       // The title would only appear after 1 MB: beyond what is read.
       "/grande": html("x".repeat(1024 * 1024) + "<title>tarde demais</title>"),
