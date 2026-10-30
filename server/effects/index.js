@@ -14,7 +14,7 @@ import { join } from "node:path";
 import { Readable } from "node:stream";
 import { buffer } from "node:stream/consumers";
 import { pipeline } from "node:stream/promises";
-import { abrirBanco } from "../chat/database.js";
+import { openDatabase } from "../chat/database.js";
 import { migracaoEnglishSchema } from "./migration-english.js";
 
 const MAX_BYTES = 1024 * 1024;
@@ -116,7 +116,7 @@ function lerCorpo(pedido, limite) {
 
 /**
  * @param {object} opcoes
- * @param {object} opcoes.salas  the chat port (`salaDe`, `membros`, `enviar`, `socketPorToken`)
+ * @param {object} opcoes.salas  the chat port (`roomOf`, `members`, `send`, `socketByToken`)
  * @param {Function} opcoes.todos returns the identified sockets
  * @param {string} opcoes.dados  SQLite folder
  * @param {object} [opcoes.armazenamento] save/open/delete (MinIO); without it the audio stays in the database
@@ -135,7 +135,7 @@ export async function criarEfeitos({
   agora = Date.now,
 }) {
   await mkdir(dados, { recursive: true });
-  const db = await abrirBanco({
+  const db = await openDatabase({
     url: databaseUrl,
     arquivo: arquivoDoBanco,
     migracoes,
@@ -182,12 +182,12 @@ export async function criarEfeitos({
   });
 
   const anunciar = (message) => {
-    for (const socket of todos()) salas.enviar(socket, message);
+    for (const socket of todos()) salas.send(socket, message);
   };
 
   async function receber(pedido, resposta) {
     const token = /^Bearer (.+)$/.exec(pedido.headers.authorization ?? "")?.[1];
-    const socket = token ? await salas.socketPorToken(token) : null;
+    const socket = token ? await salas.socketByToken(token) : null;
     if (!socket?.name) return responder(resposta, 401, { erro: "Entre para criar efeitos." });
     if (!podeAdicionar(socket)) {
       pedido.resume();
@@ -295,10 +295,10 @@ export async function criarEfeitos({
     /** `efeito:*` WebSocket message. */
     async aoMensagem(socket, message) {
       if (message.type === "efeito:listar") {
-        salas.enviar(socket, { type: "efeito:lista", efeitos: await list() });
+        salas.send(socket, { type: "efeito:lista", efeitos: await list() });
       } else if (message.type === "efeito:remover") {
         if (!podeRemover(socket)) {
-          salas.enviar(socket, {
+          salas.send(socket, {
             type: "error",
             message: "Você não tem permissão para isso.",
           });
@@ -324,7 +324,7 @@ export async function criarEfeitos({
         }
       } else if (message.type === "efeito:tocar") {
         const id = String(message.id ?? "");
-        const room = salas.salaDe(socket);
+        const room = salas.roomOf(socket);
         if (!room || !UUID.test(id)) return;
         // Deafened users do not use effects.
         if (socket.presence?.deafened) return;
@@ -338,8 +338,8 @@ export async function criarEfeitos({
           .executeTakeFirst();
         if (!linha) return;
         // The whole room, including the person who triggered it.
-        for (const member of salas.membros(room))
-          salas.enviar(member, {
+        for (const member of salas.members(room))
+          salas.send(member, {
             type: "efeito:tocou",
             from: socket.id,
             id: linha.id,

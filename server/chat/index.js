@@ -1,123 +1,123 @@
-// Chat by room. Single point of entry: the server mounts it with `criarChat` and talks to it only
+// Chat by room. Single point of entry: the server mounts it with `createChat` and talks to it only
 // through these hooks — messages `chat:*`, routes `/chat/` and the room removed notice. From
-// the server, chat only knows port `salas`:
+// the server, chat only knows the `rooms` port:
 //
-// salaDe(socket) → code of the room the socket is in, or null
-//   membros(codigo)         → sockets in that room
-//   enviar(socket, msg)     → sends a message to a socket
-// socketPorToken(token) → the socket that owns the session token, or null
-// salasExistentes() → codes of rooms that exist now
-// salaProtegida(code) → does the room have a password? (rooms with a password cannot be spied
+// roomOf(socket) → code of the room the socket is in, or null
+//   members(code)         → sockets in that room
+//   send(socket, msg)     → sends a message to a socket
+// socketByToken(token) → the socket that owns the session token, or null
+// existingRooms() → codes of rooms that exist now
+// isRoomProtected(code) → does the room have a password? (rooms with a password cannot be spied
 // on)
 import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
-import { ArquivoGrandeDemais, criarArmazenamentoEmDisco } from "./storage.js";
-import { criarArmazenamentoS3 } from "./storage-s3.js";
-import { nomeSeguro, tipoDoArquivo } from "./http.js";
-import { criarAssinador } from "./signature.js";
-import { abrirBanco } from "./database.js";
-import { criarRotasDeArquivo } from "./http.js";
-import { criarRepositorio } from "./repository.js";
-import { criarServicoDeChat } from "./service.js";
+import { FileTooLarge, createDiskStorage } from "./storage.js";
+import { createS3Storage } from "./storage-s3.js";
+import { safeName, fileType } from "./http.js";
+import { createSigner } from "./signature.js";
+import { openDatabase } from "./database.js";
+import { createFileRoutes } from "./http.js";
+import { createRepository } from "./repository.js";
+import { createChatService } from "./service.js";
 
-const UMA_HORA = 60 * 60 * 1000;
+const ONE_HOUR = 60 * 60 * 1000;
 
 /**
- * @param {object} opcoes
- * @param {object} opcoes.salas         the port described above
- * @param {string} opcoes.dados         SQLite and files folder
- * @param {string} [opcoes.databaseUrl] Postgres; without it, SQLite
- * @param {string} [opcoes.arquivoDoBanco] SQLite path (":memory:" in tests)
- * @param {number|null} [opcoes.dias]   validity of unpinned items; null = permanent
- * @param {number} [opcoes.maxMb]       limit per file
- * @param {object} [opcoes.s3]          { endpoint, bucket, usuario, senha }: files
- *                                      on a MinIO/S3 instead of the `dados` folder
- * @param {Function|null} [opcoes.buscarPrevia] link preview (preview.js); null disables
+ * @param {object} options
+ * @param {object} options.rooms         the port described above
+ * @param {string} options.dataDir       SQLite and files folder
+ * @param {string} [options.databaseUrl] Postgres; without it, SQLite
+ * @param {string} [options.databaseFile] SQLite path (":memory:" in tests)
+ * @param {number|null} [options.days]   validity of unpinned items; null = permanent
+ * @param {number} [options.maxMb]       limit per file
+ * @param {object} [options.s3]          { endpoint, bucket, user, password }: files
+ *                                      on a MinIO/S3 instead of the `dataDir` folder
+ * @param {Function|null} [options.fetchPreview] link preview (preview.js); null disables
  */
-export async function criarChat({
-  salas,
-  dados,
+export async function createChat({
+  rooms,
+  dataDir,
   databaseUrl,
-  arquivoDoBanco = join(dados, "chat.sqlite"),
-  dias = null,
+  databaseFile = join(dataDir, "chat.sqlite"),
+  days = null,
   maxMb = 100,
   s3,
-  buscarPrevia = null,
-  podeModerar = () => false,
-  podeFixar = () => true,
-  podeAcessar = () => true,
-  podeConversar = () => true,
-  mencionar = null,
-  agora = Date.now,
+  fetchPreview = null,
+  canModerate = () => false,
+  canPin = () => true,
+  canAccess = () => true,
+  canChat = () => true,
+  mention = null,
+  now = Date.now,
 }) {
   // SQLite does not create the file folder itself.
-  await mkdir(dados, { recursive: true });
-  const db = await abrirBanco({ url: databaseUrl, arquivo: arquivoDoBanco });
-  const armazenamento = s3?.endpoint
-    ? criarArmazenamentoS3(s3)
-    : criarArmazenamentoEmDisco(dados);
-  const assinador = criarAssinador({ agora });
-  const servico = criarServicoDeChat({
-    repositorio: criarRepositorio(db),
-    armazenamento,
-    assinador,
-    salas,
-    dias,
-    buscarPrevia,
-    podeModerar,
-    podeFixar,
-    podeAcessar,
-    podeConversar,
-    mencionar,
-    agora,
+  await mkdir(dataDir, { recursive: true });
+  const db = await openDatabase({ url: databaseUrl, arquivo: databaseFile });
+  const storage = s3?.endpoint
+    ? createS3Storage(s3)
+    : createDiskStorage(dataDir);
+  const signer = createSigner({ now });
+  const service = createChatService({
+    repository: createRepository(db),
+    storage,
+    signer,
+    rooms,
+    days,
+    fetchPreview,
+    canModerate,
+    canPin,
+    canAccess,
+    canChat,
+    mention,
+    now,
   });
-  const rotas = criarRotasDeArquivo({
-    servico,
-    armazenamento,
-    assinador,
-    salas,
+  const routes = createFileRoutes({
+    service,
+    storage,
+    signer,
+    rooms,
     maxBytes: maxMb * 1024 * 1024,
   });
 
   const failed = (error) => console.error("[chat]", error);
-  await servico.limparOrfas();
-  await servico.limpar();
-  const faxina = dias ? setInterval(() => servico.limpar().catch(failed), UMA_HORA) : null;
-  faxina?.unref();
+  await service.cleanOrphans();
+  await service.clean();
+  const cleanupTimer = days ? setInterval(() => service.clean().catch(failed), ONE_HOUR) : null;
+  cleanupTimer?.unref();
 
   return {
     /** Handles a `chat:*` message from the WebSocket. */
-    async aoMensagem(socket, message) {
+    async onMessage(socket, message) {
       try {
         if (message.type === "chat:historico")
-          await servico.historico(
+          await service.history(
             socket,
             message.antesDe,
             typeof message.sala === "string" ? message.sala.toUpperCase().slice(0, 8) : undefined,
           );
-        else if (message.type === "chat:espiar") await servico.espiar(socket, message.sala);
-        else if (message.type === "chat:parar-de-espiar") servico.pararDeEspiar(socket);
+        else if (message.type === "chat:espiar") await service.peek(socket, message.sala);
+        else if (message.type === "chat:parar-de-espiar") service.stopPeeking(socket);
         else if (message.type === "chat:enviar")
-          await servico.enviarTexto(socket, message.texto, message.idLocal);
+          await service.sendText(socket, message.texto, message.idLocal);
         else if (message.type === "chat:fixar")
-          await servico.fixar(socket, message.id, Boolean(message.fixar));
-        else if (message.type === "chat:apagar") await servico.excluir(socket, message.id);
-      } catch (erro) {
-        failed(erro);
-        salas.enviar(socket, { type: "chat:erro", message: "O chat falhou; tente de novo." });
+          await service.pin(socket, message.id, Boolean(message.fixar));
+        else if (message.type === "chat:apagar") await service.deleteMessage(socket, message.id);
+      } catch (cause) {
+        failed(cause);
+        rooms.send(socket, { type: "chat:erro", message: "O chat falhou; tente de novo." });
       }
     },
 
     /**
      * Handles a request HTTP; returns false if he is not from the chat.
      */
-    async aoHttp(pedido, resposta) {
+    async onHttp(request, response) {
       try {
-        return await rotas(pedido, resposta);
-      } catch (erro) {
-        failed(erro);
-        if (!resposta.headersSent) resposta.writeHead(500).end();
-        else resposta.destroy();
+        return await routes(request, response);
+      } catch (cause) {
+        failed(cause);
+        if (!response.headersSent) response.writeHead(500).end();
+        else response.destroy();
         return true;
       }
     },
@@ -125,19 +125,19 @@ export async function criarChat({
     /**
      * Opens the reading of a text room (the password has already been checked).
      */
-    abrirLeitura: (socket, codigo) =>
-      servico.espiar(socket, codigo, { senhaConferida: true }),
+    openReading: (socket, code) =>
+      service.peek(socket, code, { senhaConferida: true }),
 
     // ---- bots hooks (server/bots/): read multiple channels, write to one
     // chosen channel and receive the history without entering the room. The bot passes a
     // virtual socket with synthetic `name` and `conta`; Nothing here knows that.
-    observar: (socket, codigos) => servico.observar(socket, codigos),
-    pararDeObservar: (socket) => servico.pararDeObservar(socket),
-    enviarTextoEm: (socket, codigo, text) =>
-      servico.enviarTextoEm(socket, codigo, text),
-    historicoDe: (socket, codigo, opcoes) =>
-      servico.historicoDe(socket, codigo, opcoes),
-    apagarEm: (socket, codigo, id) => servico.apagarEm(socket, codigo, id),
+    watch: (socket, codes) => service.watch(socket, codes),
+    stopWatching: (socket) => service.stopWatching(socket),
+    sendTextTo: (socket, code, text) =>
+      service.sendTextTo(socket, code, text),
+    historyOf: (socket, code, options) =>
+      service.historyOf(socket, code, options),
+    deleteIn: (socket, code, id) => service.deleteIn(socket, code, id),
 
     /**
      * Audio (or any file) published to a channel by code — this is how
@@ -145,31 +145,31 @@ export async function criarChat({
      * chat upload: no multipart and no holding the file in memory.
      * Returns `{ mensagem }` or `{ erro, status }`.
      */
-    async enviarArquivoEm(socket, codigo, { fluxo, nome, mime, tipo = "arquivo" }) {
-      const room = String(codigo ?? "").toUpperCase().slice(0, 8);
-      if (!room || !salas.salasExistentes().includes(room))
+    async uploadFileTo(socket, code, { fluxo: stream, nome: name, mime, tipo: kind = "arquivo" }) {
+      const room = String(code ?? "").toUpperCase().slice(0, 8);
+      if (!room || !rooms.existingRooms().includes(room))
         return { erro: "Sala não encontrada.", status: 404 };
-      if (!servico.podeConversarEm(socket, room))
+      if (!service.canChatIn(socket, room))
         return { erro: "O bot não pode enviar arquivos nesta sala.", status: 403 };
-      let gravado;
+      let saved;
       try {
-        gravado = await armazenamento.salvar(fluxo, maxMb * 1024 * 1024);
-      } catch (erro) {
-        if (erro instanceof ArquivoGrandeDemais)
+        saved = await storage.save(stream, maxMb * 1024 * 1024);
+      } catch (cause) {
+        if (cause instanceof FileTooLarge)
           return { erro: `Arquivo maior que ${maxMb} MB.`, status: 413 };
-        throw erro;
+        throw cause;
       }
-      const nomeLimpo = nomeSeguro(nome || "arquivo");
-      const message = await servico.publicarArquivoEm(socket, room, {
-        arquivoId: gravado.id,
-        nome: nomeLimpo,
-        mime: tipoDoArquivo(mime, nomeLimpo),
-        tamanho: gravado.tamanho,
-        tipo: tipo === "voz" ? "voz" : "arquivo",
+      const cleanName = safeName(name || "arquivo");
+      const message = await service.publishFileTo(socket, room, {
+        arquivoId: saved.id,
+        nome: cleanName,
+        mime: fileType(mime, cleanName),
+        tamanho: saved.tamanho,
+        tipo: kind === "voz" ? "voz" : "arquivo",
       });
       // Permission taken mid-upload: the file is not orphaned or leaked.
       if (!message) {
-        await armazenamento.apagar(gravado.id);
+        await storage.delete(saved.id);
         return { erro: "O bot não pode enviar arquivos nesta sala.", status: 403 };
       }
       return { mensagem: message };
@@ -179,20 +179,20 @@ export async function criarChat({
      * The socket has entered a room: reading from outside ends. Without this, the room
      * opened before would continue to be the write target after the switch.
      */
-    aoEntrar: (socket) => servico.pararDeEspiar(socket),
+    onJoin: (socket) => service.stopPeeking(socket),
 
     /**
      * The socket closed: it disappears from the list of those who read it from outside.
      */
-    aoDesconectar: (socket) => servico.aoDesconectar(socket),
+    onDisconnect: (socket) => service.onDisconnect(socket),
 
-    aoSalaRemovida: (codigo) => servico.aoSalaRemovida(codigo).catch(failed),
+    onRoomRemoved: (code) => service.onRoomRemoved(code).catch(failed),
 
-    limpar: () => servico.limpar(),
-    limparOrfas: () => servico.limparOrfas(),
+    clean: () => service.clean(),
+    cleanOrphans: () => service.cleanOrphans(),
 
-    async encerrar() {
-      if (faxina) clearInterval(faxina);
+    async close() {
+      if (cleanupTimer) clearInterval(cleanupTimer);
       await db.destroy();
     },
   };

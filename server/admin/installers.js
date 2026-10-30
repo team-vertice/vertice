@@ -8,7 +8,7 @@ import { createHash } from "node:crypto";
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { Transform } from "node:stream";
-import { ArquivoGrandeDemais, criarArmazenamentoEmDisco } from "../chat/storage.js";
+import { FileTooLarge, createDiskStorage } from "../chat/storage.js";
 
 const SISTEMAS = ["windows", "linux", "macos"];
 const ORDEM = new Map(SISTEMAS.map((s, i) => [s, i]));
@@ -75,7 +75,7 @@ function catalogoEmArquivo(file) {
 export function criarInstaladores({ pasta, armazenamento, catalogo, maxBytes = 1024 ** 3, agora = Date.now }) {
   if (pasta) {
     mkdirSync(pasta, { recursive: true });
-    armazenamento ??= criarArmazenamentoEmDisco(pasta);
+    armazenamento ??= createDiskStorage(pasta);
     catalogo ??= catalogoEmArquivo(join(pasta, "catalogo.json"));
   }
   if (!armazenamento || !catalogo) throw new Error("criarInstaladores precisa de `pasta` ou de armazenamento e catálogo.");
@@ -127,7 +127,7 @@ export function criarInstaladores({ pasta, armazenamento, catalogo, maxBytes = 1
         try {
           guardado = await armazenamento.salvar(fluxo.pipe(medir), maxBytes, tamanhoDeclarado);
         } catch (erro) {
-          if (erro instanceof ArquivoGrandeDemais) throw new ErroDeInstalador("grande-demais", "Arquivo maior que o limite.");
+          if (erro instanceof FileTooLarge) throw new ErroDeInstalador("grande-demais", "Arquivo maior que o limite.");
           throw erro;
         }
         const input = { id: guardado.id, sistema, rotulo: rotuloLimpo, versao, nome: nomeLimpo, tamanho: guardado.tamanho, sha256: hash.digest("hex"), enviadoEm: agora() };

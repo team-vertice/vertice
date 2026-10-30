@@ -6,7 +6,7 @@
 // to compile anything.
 import { Kysely, PostgresDialect, SqliteDialect } from "kysely";
 import { Migrator } from "kysely/migration";
-import { migracoes } from "./migrations.js";
+import { migrations } from "./migrations.js";
 
 /**
  * Kysely's SQLite driver expects the better-sqlite3 interface. The
@@ -14,34 +14,34 @@ import { migracoes } from "./migrations.js";
  * and there is no `reader` — the columns determine whether the statement returns
  * rows.
  */
-function adaptarNodeSqlite(banco) {
+function adaptNodeSqlite(database) {
   return {
-    close: () => banco.close(),
+    close: () => database.close(),
     prepare(sql) {
-      const instrucao = banco.prepare(sql);
-      const devolveLinhas =
-        typeof instrucao.columns === "function"
-          ? instrucao.columns().length > 0
+      const statement = database.prepare(sql);
+      const returnsRows =
+        typeof statement.columns === "function"
+          ? statement.columns().length > 0
           : /^\s*(select|with|pragma|values)\b|\breturning\b/i.test(sql);
       return {
-        reader: devolveLinhas,
-        all: (parametros) => instrucao.all(...parametros),
-        run: (parametros) => instrucao.run(...parametros),
-        iterate: (parametros) => instrucao.iterate(...parametros),
+        reader: returnsRows,
+        all: (parameters) => statement.all(...parameters),
+        run: (parameters) => statement.run(...parameters),
+        iterate: (parameters) => statement.iterate(...parameters),
       };
     },
   };
 }
 
-async function dialetoSqlite(file) {
+async function sqliteDialect(file) {
   const { DatabaseSync } = await import("node:sqlite");
-  const banco = new DatabaseSync(file);
+  const database = new DatabaseSync(file);
   // WAL lets reading and writing go together; no effect on memory.
-  if (file !== ":memory:") banco.exec("PRAGMA journal_mode = WAL");
-  return new SqliteDialect({ database: adaptarNodeSqlite(banco) });
+  if (file !== ":memory:") database.exec("PRAGMA journal_mode = WAL");
+  return new SqliteDialect({ database: adaptNodeSqlite(database) });
 }
 
-async function dialetoPostgres(url) {
+async function postgresDialect(url) {
   // Loaded only when used: the desktop app never talks to Postgres.
   const { default: pg } = await import("pg");
   // bigint (int8) arrives as text by default; timestamps fit comfortably in a
@@ -55,17 +55,17 @@ async function dialetoPostgres(url) {
  * own (`migracoes`) and the control-table prefix: the admin panel has its own,
  * without mixing them with the chat ones.
  */
-export async function abrirBanco({ url, arquivo, migracoes: dele = migracoes, prefixo = "chat" }) {
+export async function openDatabase({ url, arquivo: file, migracoes: migrationTable = migrations, prefixo: prefix = "chat" }) {
   const db = new Kysely({
-    dialect: url ? await dialetoPostgres(url) : await dialetoSqlite(arquivo),
+    dialect: url ? await postgresDialect(url) : await sqliteDialect(file),
   });
-  const migrador = new Migrator({
+  const migrator = new Migrator({
     db,
-    provider: { getMigrations: async () => dele },
-    migrationTableName: `${prefixo}_migracoes`,
-    migrationLockTableName: `${prefixo}_migracoes_trava`,
+    provider: { getMigrations: async () => migrationTable },
+    migrationTableName: `${prefix}_migracoes`,
+    migrationLockTableName: `${prefix}_migracoes_trava`,
   });
-  const { error } = await migrador.migrateToLatest();
+  const { error } = await migrator.migrateToLatest();
   if (error) {
     await db.destroy();
     throw error;

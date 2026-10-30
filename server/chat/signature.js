@@ -4,21 +4,21 @@
 // whoever receives it is whoever was in the room.
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 
-export function criarAssinador({ segredo = randomBytes(32), agora = Date.now } = {}) {
-  const calculate = (id, expira) =>
-    createHmac("sha256", segredo).update(`${id}.${expira}`).digest("hex");
+export function createSigner({ secret = randomBytes(32), now = Date.now } = {}) {
+  const calculate = (id, expiresAt) =>
+    createHmac("sha256", secret).update(`${id}.${expiresAt}`).digest("hex");
 
   return {
-    assinar(id, validadeMs) {
-      const expira = agora() + validadeMs;
-      return { exp: String(expira), sig: calculate(id, expira) };
+    sign(id, validityMs) {
+      const expiresAt = now() + validityMs;
+      return { exp: String(expiresAt), sig: calculate(id, expiresAt) };
     },
-    conferir(id, exp, sig) {
-      const expira = Number(exp);
-      if (!Number.isFinite(expira) || expira < agora()) return false;
-      const esperada = Buffer.from(calculate(id, expira));
-      const recebida = Buffer.from(String(sig ?? ""));
-      return esperada.length === recebida.length && timingSafeEqual(esperada, recebida);
+    verify(id, exp, sig) {
+      const expiresAt = Number(exp);
+      if (!Number.isFinite(expiresAt) || expiresAt < now()) return false;
+      const expected = Buffer.from(calculate(id, expiresAt));
+      const received = Buffer.from(String(sig ?? ""));
+      return expected.length === received.length && timingSafeEqual(expected, received);
     },
   };
 }

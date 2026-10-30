@@ -8,88 +8,88 @@ import { join } from "node:path";
 import { Readable } from "node:stream";
 import { text } from "node:stream/consumers";
 import { after, describe, it } from "node:test";
-import { ArquivoGrandeDemais, criarArmazenamentoEmDisco } from "./storage.js";
-import { criarArmazenamentoS3 } from "./storage-s3.js";
+import { FileTooLarge, createDiskStorage } from "./storage.js";
+import { createS3Storage } from "./storage-s3.js";
 
-const fluxo = (conteudo) => Readable.from([Buffer.from(conteudo)]);
+const stream = (content) => Readable.from([Buffer.from(content)]);
 
-function contrato(name, montar) {
+function contract(name, setup) {
   describe(name, () => {
-    it("guarda, devolve e apaga", async () => {
-      const { armazenamento } = await montar();
-      const { id, tamanho } = await armazenamento.salvar(fluxo("conteúdo"), 1024);
-      assert.equal(tamanho, Buffer.byteLength("conteúdo"));
-      const aberto = await armazenamento.abrir(id);
-      assert.equal(aberto.tamanho, tamanho);
-      assert.equal(await text(aberto.fluxo), "conteúdo");
-      await armazenamento.apagar(id);
-      await assert.rejects(() => armazenamento.abrir(id));
+    it("stores, returns and deletes", async () => {
+      const { armazenamento: storage } = await setup();
+      const { id, tamanho: size } = await storage.save(stream("conteúdo"), 1024);
+      assert.equal(size, Buffer.byteLength("conteúdo"));
+      const open = await storage.open(id);
+      assert.equal(open.tamanho, size);
+      assert.equal(await text(open.fluxo), "conteúdo");
+      await storage.delete(id);
+      await assert.rejects(() => storage.open(id));
     });
 
-    it("acima do limite recusa e não deixa sobra", async () => {
-      const { armazenamento, restantes } = await montar();
-      const before = await restantes();
+    it("above the limit it refuses and leaves no leftovers", async () => {
+      const { armazenamento: storage, restantes: remaining } = await setup();
+      const before = await remaining();
       await assert.rejects(
-        () => armazenamento.salvar(fluxo("x".repeat(2000)), 1000),
-        ArquivoGrandeDemais,
+        () => storage.save(stream("x".repeat(2000)), 1000),
+        FileTooLarge,
       );
-      assert.deepEqual(await restantes(), before);
+      assert.deepEqual(await remaining(), before);
     });
 
-    it("devolve só um trecho, e diz o tamanho inteiro", async () => {
-      const { armazenamento } = await montar();
-      const { id } = await armazenamento.salvar(fluxo("0123456789"), 100);
-      assert.equal(await armazenamento.tamanho(id), 10);
-      assert.equal(await text((await armazenamento.abrir(id, { inicio: 2, fim: 5 })).fluxo), "2345");
-      assert.equal(await text((await armazenamento.abrir(id, { inicio: 7 })).fluxo), "789");
-      await armazenamento.apagar(id);
+    it("returns only a slice, and reports the full size", async () => {
+      const { armazenamento: storage } = await setup();
+      const { id } = await storage.save(stream("0123456789"), 100);
+      assert.equal(await storage.size(id), 10);
+      assert.equal(await text((await storage.open(id, { start: 2, end: 5 })).fluxo), "2345");
+      assert.equal(await text((await storage.open(id, { start: 7 })).fluxo), "789");
+      await storage.delete(id);
     });
 
-    it("lista o que guarda", async () => {
-      const { armazenamento } = await montar();
-      const { id } = await armazenamento.salvar(fluxo("a"), 10);
+    it("lists what it stores", async () => {
+      const { armazenamento: storage } = await setup();
+      const { id } = await storage.save(stream("a"), 10);
       const ids = [];
-      for await (const guardado of armazenamento.listar()) ids.push(guardado);
+      for await (const storedItem of storage.list()) ids.push(storedItem);
       assert.ok(ids.includes(id));
-      await armazenamento.apagar(id);
+      await storage.delete(id);
     });
 
-    it("apagar o que não existe não é erro", async () => {
-      const { armazenamento } = await montar();
-      await armazenamento.apagar("00000000-0000-4000-8000-000000000000");
+    it("deleting what does not exist is not an error", async () => {
+      const { armazenamento: storage } = await setup();
+      await storage.delete("00000000-0000-4000-8000-000000000000");
     });
   });
 }
 
-const pastas = [];
-contrato("armazenamento em disco", async () => {
-  const pasta = await mkdtemp(join(tmpdir(), "vertice-arq-"));
-  pastas.push(pasta);
+const folders = [];
+contract("armazenamento em disco", async () => {
+  const folder = await mkdtemp(join(tmpdir(), "vertice-arq-"));
+  folders.push(folder);
   return {
-    armazenamento: criarArmazenamentoEmDisco(pasta),
-    restantes: async () => (await readdir(join(pasta, "arquivos")).catch(() => [])).sort(),
+    armazenamento: createDiskStorage(folder),
+    restantes: async () => (await readdir(join(folder, "arquivos")).catch(() => [])).sort(),
   };
 });
-after(() => Promise.all(pastas.map((p) => rm(p, { recursive: true, force: true }))));
+after(() => Promise.all(folders.map((p) => rm(p, { recursive: true, force: true }))));
 
 // With these variables, the same contract runs against a real MinIO, in a test's own prefix.
 const S3 = process.env.VERTICE_TESTE_S3_ENDPOINT;
 if (S3) {
-  const prefixo = `teste-${Date.now()}/`;
-  const opcoes = {
+  const prefix = `teste-${Date.now()}/`;
+  const options = {
     endpoint: S3,
     bucket: process.env.VERTICE_TESTE_S3_BUCKET || "vertice",
     usuario: process.env.VERTICE_TESTE_S3_USUARIO,
     senha: process.env.VERTICE_TESTE_S3_SENHA,
-    prefixo,
+    prefixo: prefix,
   };
-  contrato("armazenamento no MinIO", async () => {
-    const armazenamento = criarArmazenamentoS3(opcoes);
-    const restantes = async () => {
+  contract("armazenamento no MinIO", async () => {
+    const storage = createS3Storage(options);
+    const remaining = async () => {
       const ids = [];
-      for await (const id of armazenamento.listar()) ids.push(id);
+      for await (const id of storage.list()) ids.push(id);
       return ids.sort();
     };
-    return { armazenamento, restantes };
+    return { armazenamento: storage, restantes: remaining };
   });
 }

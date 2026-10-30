@@ -212,7 +212,7 @@ export function criarRotas({ servico, chat = null, salas = () => [], iceServers 
             );
           const antesDe =
             Number(url.searchParams.get("antesDe")) || null;
-          const historico = await chat.historicoDe(socket, code, { antesDe });
+          const historico = await chat.historyOf(socket, code, { antesDe });
           if (historico.erro)
             throw new ErroDeBot(historico.erro, "permissao");
           return json(resposta, 200, historico);
@@ -230,7 +230,7 @@ export function criarRotas({ servico, chat = null, salas = () => [], iceServers 
           .trim()
           .toLowerCase();
         if (tipoDeConteudo && tipoDeConteudo !== "application/json") {
-          const resultado = await chat.enviarArquivoEm(socket, code, {
+          const resultado = await chat.uploadFileTo(socket, code, {
             fluxo: pedido,
             nome: String(pedido.headers["x-vertice-nome"] ?? "arquivo"),
             mime: tipoDeConteudo,
@@ -255,7 +255,7 @@ export function criarRotas({ servico, chat = null, salas = () => [], iceServers 
 
         const body = await lerJson(pedido);
         const text = body?.content ?? body?.texto ?? "";
-        const message = await chat.enviarTextoEm(socket, code, text);
+        const message = await chat.sendTextTo(socket, code, text);
         if (!message)
           throw new ErroDeBot(
             recusas[0] ?? "O chat recusou a mensagem.",
@@ -271,7 +271,7 @@ export function criarRotas({ servico, chat = null, salas = () => [], iceServers 
         const code = limparCodigo(url.searchParams.get("canal"));
         if (!code) throw new ErroDeBot("Diga o canal (?canal=MURAL).", "validacao");
         const recusas = [];
-        const apagada = await chat.apagarEm(
+        const apagada = await chat.deleteIn(
           socketDoBot(bot, recusas),
           code,
           umaMensagem[1],
@@ -309,7 +309,7 @@ export function criarRotas({ servico, chat = null, salas = () => [], iceServers 
             : await lerTexto(pedido);
 
         const recusas = [];
-        const message = await chat.enviarTextoEm(
+        const message = await chat.sendTextTo(
           socketDoBot(bot, recusas),
           code,
           text,

@@ -3,26 +3,26 @@
 // only the interfaces it receives.
 import { randomUUID } from "node:crypto";
 
-const TAMANHO_DA_PAGINA = 100;
-const MAXIMO_DE_CARACTERES = 4000;
+const PAGE_SIZE = 100;
+const MAX_CHARACTERS = 4000;
 // Download URL lifetime. History is resent with fresh signatures every time
 // someone joins the room, so this only needs to cover a long session.
-const VALIDADE_DA_URL = 7 * 24 * 60 * 60 * 1000;
+const URL_VALIDITY = 7 * 24 * 60 * 60 * 1000;
 // Acceptable burst per person: 10 messages every 10 s.
-const RAJADA = { capacidade: 10, recargaMs: 1000 };
+const BURST = { capacidade: 10, recargaMs: 1000 };
 
 // Links outside ```code```; YouTube has its own player on the client.
 const LINK = /\bhttps?:\/\/[^\s<>"']+/i;
-const DO_YOUTUBE = /^https?:\/\/(?:[\w-]+\.)?(?:youtube\.com|youtu\.be)\//i;
-function linkParaPrevia(text) {
-  const semCodigo = text.replace(/```[\s\S]*?```/g, " ").replace(/`[^`\n]*`/g, " ");
-  const url = LINK.exec(semCodigo)?.[0]?.replace(/[.,;:!?)\]}'"]+$/, "");
-  return url && !DO_YOUTUBE.test(url) ? url : null;
+const FROM_YOUTUBE = /^https?:\/\/(?:[\w-]+\.)?(?:youtube\.com|youtu\.be)\//i;
+function linkToPreview(text) {
+  const withoutCode = text.replace(/```[\s\S]*?```/g, " ").replace(/`[^`\n]*`/g, " ");
+  const url = LINK.exec(withoutCode)?.[0]?.replace(/[.,;:!?)\]}'"]+$/, "");
+  return url && !FROM_YOUTUBE.test(url) ? url : null;
 }
 
-function lerPrevia(bruta) {
+function readPreview(raw) {
   try {
-    return bruta ? JSON.parse(bruta) : null;
+    return raw ? JSON.parse(raw) : null;
   } catch {
     return null;
   }
@@ -30,95 +30,95 @@ function lerPrevia(bruta) {
 
 /**
  * @param {object} deps
- * @param {((url: string) => Promise<object|null>) | null} [deps.buscarPrevia]
+ * @param {((url: string) => Promise<object|null>) | null} [deps.fetchPreview]
  *   who fetches a link preview (preview.js); null disables previews
  */
-export function criarServicoDeChat({
-  repositorio,
-  armazenamento,
-  assinador,
-  salas,
-  dias,
-  buscarPrevia = null,
-  podeModerar = () => false,
-  podeFixar = () => true,
+export function createChatService({
+  repository,
+  storage,
+  signer,
+  rooms,
+  days,
+  fetchPreview = null,
+  canModerate = () => false,
+  canPin = () => true,
   // Per-room permissions: who can read/enter and who can write. In local mode
   // both are always true; in published mode the server answers, since it knows
   // the @all exceptions, roles, and accounts.
-  podeAcessar = () => true,
-  podeConversar = () => true,
+  canAccess = () => true,
+  canChat = () => true,
   /*
    * Who was mentioned in a text message. Chat knows neither accounts nor
    * presence: it only hands `{ id, sala, texto, autor, autorConta }` to whoever
    * can resolve that (the server). `null` disables mention notices.
    */
-  mencionar = null,
-  agora = Date.now,
+  mention = null,
+  now = Date.now,
 }) {
-  const baldes = new WeakMap();
+  const buckets = new WeakMap();
 
-  const paraCliente = (linha) => {
+  const toClient = (row) => {
     // A bot is not an account: the flag is stored on the item, and the client
     // uses it for the badge.
-    const autorBot = Boolean(linha.autor_bot);
-    if (linha.excluida_em)
+    const authorIsBot = Boolean(row.autor_bot);
+    if (row.excluida_em)
       return {
-        id: linha.id,
-        autor: linha.autor,
-        autorId: linha.autor_conta ?? null,
-        autorBot,
-        criadaEm: linha.criada_em,
-        excluidaEm: linha.excluida_em,
+        id: row.id,
+        autor: row.autor,
+        autorId: row.autor_conta ?? null,
+        autorBot: authorIsBot,
+        criadaEm: row.criada_em,
+        excluidaEm: row.excluida_em,
       };
     return {
-      id: linha.id,
-      autor: linha.autor,
-      autorId: linha.autor_conta ?? null,
-      autorBot,
-      tipo: linha.tipo,
-      texto: linha.texto ?? null,
-      criadaEm: linha.criada_em,
-      fixadaEm: linha.fixada_em ?? null,
-      fixadaPor: linha.fixada_por ?? null,
-      previa: lerPrevia(linha.previa),
-      arquivo: linha.arquivo_id
+      id: row.id,
+      autor: row.autor,
+      autorId: row.autor_conta ?? null,
+      autorBot: authorIsBot,
+      tipo: row.tipo,
+      texto: row.texto ?? null,
+      criadaEm: row.criada_em,
+      fixadaEm: row.fixada_em ?? null,
+      fixadaPor: row.fixada_por ?? null,
+      previa: readPreview(row.previa),
+      arquivo: row.arquivo_id
         ? {
-            nome: linha.arquivo_nome,
-            mime: linha.arquivo_mime,
-            tamanho: linha.arquivo_tamanho,
-            url: urlDoArquivo(linha.arquivo_id),
+            nome: row.arquivo_nome,
+            mime: row.arquivo_mime,
+            tamanho: row.arquivo_tamanho,
+            url: fileUrl(row.arquivo_id),
           }
         : null,
     };
   };
 
-  function urlDoArquivo(arquivoId) {
-    const { exp, sig } = assinador.assinar(arquivoId, VALIDADE_DA_URL);
-    return `/chat/arquivos/${arquivoId}?exp=${exp}&sig=${sig}`;
+  function fileUrl(fileId) {
+    const { exp, sig } = signer.sign(fileId, URL_VALIDITY);
+    return `/chat/arquivos/${fileId}?exp=${exp}&sig=${sig}`;
   }
 
   // Who can read a room's chat without being in it (read-only, passwordless rooms).
-  const espectadores = new Map();
-  const espiando = new WeakMap();
+  const viewers = new Map();
+  const peeking = new WeakMap();
   // Who receives channel chat by subscription — this is how a bot hears rooms
   // the panel has allowed. Unlike `espiando`, several rooms per socket are
   // involved, and none of them becomes a write target.
-  const observadores = new Map();
-  const observando = new WeakMap();
+  const watchers = new Map();
+  const watching = new WeakMap();
 
   /**
    * Who receives what happens in a room: members, read-only spectators, and
    * subscribers.
    */
-  const destinatarios = (codigo) =>
+  const recipients = (code) =>
     new Set([
-      ...salas.membros(codigo),
-      ...(espectadores.get(codigo) ?? []),
-      ...(observadores.get(codigo) ?? []),
+      ...rooms.members(code),
+      ...(viewers.get(code) ?? []),
+      ...(watchers.get(code) ?? []),
     ]);
 
-  const paraSala = (codigo, message) => {
-    for (const quem of destinatarios(codigo)) salas.enviar(quem, message);
+  const toRoom = (code, message) => {
+    for (const who of recipients(code)) rooms.send(who, message);
   };
 
   /**
@@ -128,49 +128,49 @@ export function criarServicoDeChat({
    * someone in a call who opened another room's chat wrote in their own, and the
    * message appeared in the wrong place.
    */
-  const salaDoChat = (socket) =>
-    espiando.get(socket) ?? salas.salaDe(socket) ?? null;
+  const chatRoom = (socket) =>
+    peeking.get(socket) ?? rooms.roomOf(socket) ?? null;
 
-  function pararDeEspiar(socket) {
-    const room = espiando.get(socket);
+  function stopPeeking(socket) {
+    const room = peeking.get(socket);
     if (!room) return;
-    espiando.delete(socket);
-    espectadores.get(room)?.delete(socket);
+    peeking.delete(socket);
+    viewers.get(room)?.delete(socket);
   }
 
-  function pararDeObservar(socket) {
-    for (const room of observando.get(socket) ?? [])
-      observadores.get(room)?.delete(socket);
-    observando.delete(socket);
+  function stopWatching(socket) {
+    for (const room of watching.get(socket) ?? [])
+      watchers.get(room)?.delete(socket);
+    watching.delete(socket);
   }
 
-  const recusar = (socket, motivo) =>
-    salas.enviar(socket, { type: "chat:erro", message: motivo });
+  const reject = (socket, reason) =>
+    rooms.send(socket, { type: "chat:erro", message: reason });
 
-  function dentroDaRajada(socket) {
-    const momento = agora();
-    const balde = baldes.get(socket) ?? { fichas: RAJADA.capacidade, em: momento };
-    balde.fichas = Math.min(
-      RAJADA.capacidade,
-      balde.fichas + (momento - balde.em) / RAJADA.recargaMs,
+  function withinBurst(socket) {
+    const moment = now();
+    const bucket = buckets.get(socket) ?? { fichas: BURST.capacidade, em: moment };
+    bucket.fichas = Math.min(
+      BURST.capacidade,
+      bucket.fichas + (moment - bucket.em) / BURST.recargaMs,
     );
-    balde.em = momento;
-    baldes.set(socket, balde);
-    if (balde.fichas < 1) return false;
-    balde.fichas -= 1;
+    bucket.em = moment;
+    buckets.set(socket, bucket);
+    if (bucket.fichas < 1) return false;
+    bucket.fichas -= 1;
     return true;
   }
 
-  async function publicar(socket, campos, idLocal, salaDoEnvio = salaDoChat(socket)) {
-    const linha = {
+  async function publish(socket, fields, localId, sendRoom = chatRoom(socket)) {
+    const row = {
       id: randomUUID(),
-      sala: salaDoEnvio,
+      sala: sendRoom,
       autor: socket.name,
       // The account that owns the message does not change when the nickname changes.
       autor_conta: socket.conta?.id ?? socket.user?.id ?? null,
       // Bot has no account: the flag is recorded for the badge on the client.
       autor_bot: socket.conta?.bot ? 1 : 0,
-      criada_em: agora(),
+      criada_em: now(),
       fixada_em: null,
       fixada_por: null,
       texto: null,
@@ -178,29 +178,29 @@ export function criarServicoDeChat({
       arquivo_nome: null,
       arquivo_mime: null,
       arquivo_tamanho: null,
-      ...campos,
+      ...fields,
     };
-    await repositorio.inserir(linha);
-    const message = paraCliente(linha);
-    for (const quem of destinatarios(linha.sala))
-      salas.enviar(quem, {
+    await repository.insert(row);
+    const message = toClient(row);
+    for (const who of recipients(row.sala))
+      rooms.send(who, {
         type: "chat:mensagem",
         // The room goes in the envelope: a subscriber (the bot) receives several
         // channels and needs to know which room each message belongs to.
-        sala: linha.sala,
+        sala: row.sala,
         mensagem: message,
         // Only the sender recognizes the local ID, to replace the "sending" state.
-        ...(quem === socket && idLocal ? { idLocal } : {}),
+        ...(who === socket && localId ? { idLocal: localId } : {}),
       });
     // Mentions also notify outside the room (another call, or none), so they do
     // not go through the recipient list: the server resolves them.
-    if (mencionar && linha.tipo === "texto" && linha.texto)
-      void mencionar({
-        id: linha.id,
-        sala: linha.sala,
-        texto: linha.texto,
-        autor: linha.autor,
-        autorConta: linha.autor_conta ?? null,
+    if (mention && row.tipo === "texto" && row.texto)
+      void mention({
+        id: row.id,
+        sala: row.sala,
+        texto: row.texto,
+        autor: row.autor,
+        autorConta: row.autor_conta ?? null,
       }).catch((error) =>
         console.warn("[chat] mention notice failed:", error.message),
       );
@@ -208,37 +208,37 @@ export function criarServicoDeChat({
   }
 
   /** Rules for a text posted in a room — the same for the screen and the bot. */
-  async function enviarTextoNaSala(socket, room, text, idLocal) {
-    if (!room) return recusar(socket, "Entre numa sala para escrever.");
-    if (!podeConversar(socket, room))
-      return recusar(socket, "Você não pode enviar mensagens nesta sala.");
+  async function sendTextToRoom(socket, room, text, localId) {
+    if (!room) return reject(socket, "Entre numa sala para escrever.");
+    if (!canChat(socket, room))
+      return reject(socket, "Você não pode enviar mensagens nesta sala.");
     const clean = typeof text === "string" ? text.trim() : "";
-    if (!clean || clean.length > MAXIMO_DE_CARACTERES)
-      return recusar(socket, `Mensagens vão de 1 a ${MAXIMO_DE_CARACTERES} caracteres.`);
-    if (!dentroDaRajada(socket))
-      return recusar(socket, "Calma: muitas mensagens seguidas.");
-    const message = await publicar(socket, { tipo: "texto", texto: clean }, idLocal, room);
+    if (!clean || clean.length > MAX_CHARACTERS)
+      return reject(socket, `Mensagens vão de 1 a ${MAX_CHARACTERS} caracteres.`);
+    if (!withinBurst(socket))
+      return reject(socket, "Calma: muitas mensagens seguidas.");
+    const message = await publish(socket, { tipo: "texto", texto: clean }, localId, room);
     // The preview comes later, without holding back the message: searching for a page takes
     // time, and the conversation doesn't wait.
-    const link = buscarPrevia && linkParaPrevia(clean);
-    if (link) void anexarPrevia(room, message.id, link);
+    const link = fetchPreview && linkToPreview(clean);
+    if (link) void attachPreview(room, message.id, link);
     return message;
   }
 
-  async function anexarPrevia(room, id, link) {
+  async function attachPreview(room, id, link) {
     try {
-      const previa = await buscarPrevia(link);
-      if (!previa) return;
-      await repositorio.definirPrevia(id, previa);
-      paraSala(room, { type: "chat:previa", id, previa });
-    } catch (erro) {
-      console.warn("[chat] link preview failed:", erro.message);
+      const preview = await fetchPreview(link);
+      if (!preview) return;
+      await repository.setPreview(id, preview);
+      toRoom(room, { type: "chat:previa", id, previa: preview });
+    } catch (cause) {
+      console.warn("[chat] link preview failed:", cause.message);
     }
   }
 
-  async function apagarArquivosDe(linhas) {
+  async function deleteFilesOf(rows) {
     await Promise.all(
-      linhas.filter((l) => l.arquivo_id).map((l) => armazenamento.apagar(l.arquivo_id)),
+      rows.filter((l) => l.arquivo_id).map((l) => storage.delete(l.arquivo_id)),
     );
   }
 
@@ -248,27 +248,27 @@ export function criarServicoDeChat({
      * is the chat of the room the person is in — and someone who just joined is
      * no longer a spectator.
      */
-    async historico(socket, antesDe, salaPedida) {
-      let room = salas.salaDe(socket);
-      if (salaPedida && salaPedida !== room) {
-        if (espiando.get(socket) !== salaPedida)
-          return recusar(socket, "Abra o chat da sala antes de pedir as mensagens.");
-        room = salaPedida;
-      } else if (room) pararDeEspiar(socket);
-      if (!room) return recusar(socket, "Entre numa sala para ver o chat.");
-      const { linhas, temMais } = await repositorio.listar(room, {
-        antesDe: Number(antesDe) || null,
-        limite: TAMANHO_DA_PAGINA,
+    async history(socket, before, requestedRoom) {
+      let room = rooms.roomOf(socket);
+      if (requestedRoom && requestedRoom !== room) {
+        if (peeking.get(socket) !== requestedRoom)
+          return reject(socket, "Abra o chat da sala antes de pedir as mensagens.");
+        room = requestedRoom;
+      } else if (room) stopPeeking(socket);
+      if (!room) return reject(socket, "Entre numa sala para ver o chat.");
+      const { linhas: rows, temMais: hasMore } = await repository.list(room, {
+        antesDe: Number(before) || null,
+        limite: PAGE_SIZE,
       });
       // Only the first page includes pinned items; later pages are just scrolling.
-      const fixados = antesDe ? [] : await repositorio.fixados(room);
-      salas.enviar(socket, {
+      const pinned = before ? [] : await repository.pinned(room);
+      rooms.send(socket, {
         type: "chat:historico",
         sala: room,
-        antesDe: antesDe ?? null,
-        mensagens: linhas.reverse().map(paraCliente),
-        fixados: fixados.map(paraCliente),
-        temMais,
+        antesDe: before ?? null,
+        mensagens: rows.reverse().map(toClient),
+        fixados: pinned.map(toClient),
+        temMais: hasMore,
       });
     },
 
@@ -277,37 +277,37 @@ export function criarServicoDeChat({
      * read-only. `senhaConferida` is used by the text room, whose password the
      * server has already validated before opening the channel.
      */
-    async espiar(socket, codigo, { senhaConferida = false } = {}) {
-      const room = String(codigo ?? "").toUpperCase().slice(0, 8);
-      if (!room || !salas.salasExistentes().includes(room)) return recusar(socket, "Sala não encontrada.");
-      if (!podeAcessar(socket, room))
-        return recusar(socket, "Você não tem acesso a esta sala.");
-      if (!senhaConferida && salas.salaProtegida?.(room))
-        return recusar(socket, "Esta sala tem senha: entre para ver o chat.");
-      pararDeEspiar(socket);
-      espiando.set(socket, room);
-      if (!espectadores.has(room)) espectadores.set(room, new Set());
-      espectadores.get(room).add(socket);
-      await this.historico(socket, null, room);
+    async peek(socket, code, { senhaConferida: passwordChecked = false } = {}) {
+      const room = String(code ?? "").toUpperCase().slice(0, 8);
+      if (!room || !rooms.existingRooms().includes(room)) return reject(socket, "Sala não encontrada.");
+      if (!canAccess(socket, room))
+        return reject(socket, "Você não tem acesso a esta sala.");
+      if (!passwordChecked && rooms.isRoomProtected?.(room))
+        return reject(socket, "Esta sala tem senha: entre para ver o chat.");
+      stopPeeking(socket);
+      peeking.set(socket, room);
+      if (!viewers.has(room)) viewers.set(room, new Set());
+      viewers.get(room).add(socket);
+      await this.history(socket, null, room);
     },
 
-    pararDeEspiar,
-    salaDoChat,
+    stopPeeking,
+    chatRoomOf: chatRoom,
 
     /**
      * Socket closed: removes it from the recipient list (reading and subscription).
      */
-    aoDesconectar(socket) {
-      pararDeEspiar(socket);
-      pararDeObservar(socket);
+    onDisconnect(socket) {
+      stopPeeking(socket);
+      stopWatching(socket);
     },
 
-    async enviarTexto(socket, text, idLocal) {
-      return enviarTextoNaSala(
+    async sendText(socket, text, localId) {
+      return sendTextToRoom(
         socket,
-        salaDoChat(socket),
+        chatRoom(socket),
         text,
-        typeof idLocal === "string" ? idLocal.slice(0, 64) : null,
+        typeof localId === "string" ? localId.slice(0, 64) : null,
       );
     },
 
@@ -316,11 +316,11 @@ export function criarServicoDeChat({
      * path. This is the bot path (`POST /api/bots/channels/:code/messages` and
      * the gateway's `mensagem` action): the caller checks the channel scope.
      */
-    async enviarTextoEm(socket, codigo, text) {
-      const room = String(codigo ?? "").toUpperCase().slice(0, 8);
-      if (!room || !salas.salasExistentes().includes(room))
-        return recusar(socket, "Sala não encontrada.");
-      return enviarTextoNaSala(socket, room, text, null);
+    async sendTextTo(socket, code, text) {
+      const room = String(code ?? "").toUpperCase().slice(0, 8);
+      if (!room || !rooms.existingRooms().includes(room))
+        return reject(socket, "Sala não encontrada.");
+      return sendTextToRoom(socket, room, text, null);
     },
 
     /**
@@ -328,39 +328,39 @@ export function criarServicoDeChat({
      * panel has allowed without joining any. Returns those that exist and are
      * accessible.
      */
-    observar(socket, codigos) {
-      pararDeObservar(socket);
-      const inscritos = new Set();
-      for (const bruto of codigos ?? []) {
-        const room = String(bruto ?? "").toUpperCase().slice(0, 8);
-        if (!room || !salas.salasExistentes().includes(room)) continue;
-        if (!podeAcessar(socket, room)) continue;
-        inscritos.add(room);
-        if (!observadores.has(room)) observadores.set(room, new Set());
-        observadores.get(room).add(socket);
+    watch(socket, codes) {
+      stopWatching(socket);
+      const subscribers = new Set();
+      for (const rawValue of codes ?? []) {
+        const room = String(rawValue ?? "").toUpperCase().slice(0, 8);
+        if (!room || !rooms.existingRooms().includes(room)) continue;
+        if (!canAccess(socket, room)) continue;
+        subscribers.add(room);
+        if (!watchers.has(room)) watchers.set(room, new Set());
+        watchers.get(room).add(socket);
       }
-      observando.set(socket, inscritos);
-      return [...inscritos];
+      watching.set(socket, subscribers);
+      return [...subscribers];
     },
 
-    pararDeObservar,
+    stopWatching,
 
     /**
      * History of a channel by code (the bot requests it without entering the room).
      */
-    async historicoDe(socket, codigo, { antesDe = null } = {}) {
-      const room = String(codigo ?? "").toUpperCase().slice(0, 8);
-      if (!room || !salas.salasExistentes().includes(room))
+    async historyOf(socket, code, { antesDe: before = null } = {}) {
+      const room = String(code ?? "").toUpperCase().slice(0, 8);
+      if (!room || !rooms.existingRooms().includes(room))
         return { erro: "Sala não encontrada." };
-      if (!podeAcessar(socket, room)) return { erro: "Sem acesso a esta sala." };
-      const { linhas, temMais } = await repositorio.listar(room, {
-        antesDe: Number(antesDe) || null,
-        limite: TAMANHO_DA_PAGINA,
+      if (!canAccess(socket, room)) return { erro: "Sem acesso a esta sala." };
+      const { linhas: rows, temMais: hasMore } = await repository.list(room, {
+        antesDe: Number(before) || null,
+        limite: PAGE_SIZE,
       });
       return {
         sala: room,
-        mensagens: linhas.reverse().map(paraCliente),
-        temMais,
+        mensagens: rows.reverse().map(toClient),
+        temMais: hasMore,
       };
     },
 
@@ -369,46 +369,46 @@ export function criarServicoDeChat({
      * when the room no longer accepts messages from that person (permission
      * changed during the upload): the caller responds 403 and deletes the file.
      */
-    publicarArquivo(socket, campos) {
-      return this.publicarArquivoEm(socket, salaDoChat(socket), campos);
+    publishFile(socket, fields) {
+      return this.publishFileTo(socket, chatRoom(socket), fields);
     },
 
     /**
      * File (or voice audio) in a channel by code — the bot path, which has no
      * "room open on screen". The permission is the same as on screen.
      */
-    publicarArquivoEm(socket, room, { arquivoId, nome, mime, tamanho, tipo, idLocal = null }) {
-      if (!room || !podeConversar(socket, room)) return null;
-      return publicar(
+    publishFileTo(socket, room, { arquivoId: fileId, nome: name, mime, tamanho: size, tipo: kind, idLocal: localId = null }) {
+      if (!room || !canChat(socket, room)) return null;
+      return publish(
         socket,
         {
-          tipo: tipo === "voz" ? "voz" : "arquivo",
-          arquivo_id: arquivoId,
-          arquivo_nome: nome,
+          tipo: kind === "voz" ? "voz" : "arquivo",
+          arquivo_id: fileId,
+          arquivo_nome: name,
           arquivo_mime: mime,
-          arquivo_tamanho: tamanho,
+          arquivo_tamanho: size,
         },
-        idLocal,
+        localId,
         room,
       );
     },
 
     /**
-     * The same question as `podeConversar`, by code (used before upload).
+     * The same question as `canChat`, by code (used before upload).
      */
-    podeConversarEm: (socket, room) => Boolean(room) && podeConversar(socket, room),
+    canChatIn: (socket, room) => Boolean(room) && canChat(socket, room),
 
     /**
      * HTTP calls this before accepting the body: there is no point uploading
      * something that will be refused.
      */
-    podeConversar: (socket) => {
-      const room = salaDoChat(socket);
-      return Boolean(room) && podeConversar(socket, room);
+    canChatHere: (socket) => {
+      const room = chatRoom(socket);
+      return Boolean(room) && canChat(socket, room);
     },
 
-    async excluir(socket, id) {
-      return this.apagarEm(socket, salaDoChat(socket), id);
+    async deleteMessage(socket, id) {
+      return this.deleteIn(socket, chatRoom(socket), id);
     },
 
     /**
@@ -417,78 +417,78 @@ export function criarServicoDeChat({
      * and the name breaks ties for accounts that do not exist (guests) and old
      * messages.
      */
-    async apagarEm(socket, codigo, id) {
-      const room = String(codigo ?? "").toUpperCase().slice(0, 8) || null;
-      const linha = room && (await repositorio.obter(String(id ?? "")));
+    async deleteIn(socket, code, id) {
+      const room = String(code ?? "").toUpperCase().slice(0, 8) || null;
+      const row = room && (await repository.get(String(id ?? "")));
       // Item from another room or already deleted: does not confirm that it exists.
-      if (!linha || linha.sala !== room || linha.excluida_em)
-        return recusar(socket, "Mensagem não encontrada.");
-      const minhaConta = socket.conta?.id ?? socket.user?.id ?? null;
-      const minha = linha.autor_conta
-        ? linha.autor_conta === minhaConta
-        : linha.autor === socket.name;
-      if (!minha && !podeModerar(socket))
-        return recusar(socket, "Só quem enviou pode excluir esta mensagem.");
-      const excluidaEm = agora();
+      if (!row || row.sala !== room || row.excluida_em)
+        return reject(socket, "Mensagem não encontrada.");
+      const myAccount = socket.conta?.id ?? socket.user?.id ?? null;
+      const mine = row.autor_conta
+        ? row.autor_conta === myAccount
+        : row.autor === socket.name;
+      if (!mine && !canModerate(socket))
+        return reject(socket, "Só quem enviou pode excluir esta mensagem.");
+      const deletedAt = now();
       // First remove the database reference: if storage fails, orphan cleanup
       // deletes the file later; the file is never left accessible.
-      await repositorio.excluir(linha.id, excluidaEm);
-      if (linha.arquivo_id) await armazenamento.apagar(linha.arquivo_id);
-      paraSala(room, {
+      await repository.deleteMessage(row.id, deletedAt);
+      if (row.arquivo_id) await storage.delete(row.arquivo_id);
+      toRoom(room, {
         type: "chat:excluida",
         sala: room,
-        mensagem: paraCliente({ ...linha, excluida_em: excluidaEm }),
+        mensagem: toClient({ ...row, excluida_em: deletedAt }),
       });
-      return { id: linha.id };
+      return { id: row.id };
     },
 
-    async fixar(socket, id, pin) {
-      const room = salaDoChat(socket);
-      const linha = room && (await repositorio.obter(String(id ?? "")));
+    async pin(socket, id, pin) {
+      const room = chatRoom(socket);
+      const row = room && (await repository.get(String(id ?? "")));
       // An item from another room is treated as nonexistent: it does not even
       // confirm that it exists.
-      if (!linha || linha.sala !== room) return recusar(socket, "Mensagem não encontrada.");
-      if (!podeFixar(socket))
-        return recusar(socket, "Só quem modera pode fixar mensagens.");
-      const fixadaEm = pin ? agora() : null;
-      const fixadaPor = pin ? socket.name : null;
-      await repositorio.definirFixacao(linha.id, fixadaEm, fixadaPor);
-      paraSala(room, {
+      if (!row || row.sala !== room) return reject(socket, "Mensagem não encontrada.");
+      if (!canPin(socket))
+        return reject(socket, "Só quem modera pode fixar mensagens.");
+      const pinnedAt = pin ? now() : null;
+      const pinnedBy = pin ? socket.name : null;
+      await repository.setPinned(row.id, pinnedAt, pinnedBy);
+      toRoom(room, {
         type: "chat:fixacao",
         sala: room,
-        mensagem: paraCliente({ ...linha, fixada_em: fixadaEm, fixada_por: fixadaPor }),
+        mensagem: toClient({ ...row, fixada_em: pinnedAt, fixada_por: pinnedBy }),
       });
     },
 
     /**
      * Who can download a file: only whoever has the signed URL.
      */
-    async arquivoParaBaixar(arquivoId) {
-      return repositorio.obterPorArquivo(arquivoId);
+    async fileToDownload(fileId) {
+      return repository.getByFile(fileId);
     },
 
-    async aoSalaRemovida(codigo) {
-      for (const quem of espectadores.get(codigo) ?? []) espiando.delete(quem);
-      espectadores.delete(codigo);
-      for (const quem of observadores.get(codigo) ?? [])
-        observando.get(quem)?.delete(codigo);
-      observadores.delete(codigo);
-      await apagarArquivosDe(await repositorio.apagarDaSala(codigo));
+    async onRoomRemoved(code) {
+      for (const who of viewers.get(code) ?? []) peeking.delete(who);
+      viewers.delete(code);
+      for (const who of watchers.get(code) ?? [])
+        watching.get(who)?.delete(code);
+      watchers.delete(code);
+      await deleteFilesOf(await repository.deleteFromRoom(code));
     },
 
     /**
      * Expired, unpinned items disappear along with their files.
      */
-    async limpar() {
-      if (!dias) return;
-      const vencidas = await repositorio.apagarVencidas(agora() - dias * 86_400_000);
-      await apagarArquivosDe(vencidas);
-      const porSala = Map.groupBy(vencidas, (linha) => linha.sala);
-      for (const [sala, linhas] of porSala)
-        paraSala(sala, {
+    async clean() {
+      if (!days) return;
+      const expired = await repository.deleteExpired(now() - days * 86_400_000);
+      await deleteFilesOf(expired);
+      const byRoom = Map.groupBy(expired, (row) => row.sala);
+      for (const [roomCode, rows] of byRoom)
+        toRoom(roomCode, {
           type: "chat:removidas",
-          sala,
-          ids: linhas.map((l) => l.id),
+          sala: roomCode,
+          ids: rows.map((l) => l.id),
         });
     },
 
@@ -498,16 +498,16 @@ export function criarServicoDeChat({
      * (database swapped, crash between writing the file and the item). Normal
      * cleanup starts from the database and would never see those.
      */
-    async limparOrfas() {
-      await apagarArquivosDe(await repositorio.apagarForaDe(salas.salasExistentes()));
-      const guardados = [];
-      for await (const id of armazenamento.listar()) guardados.push(id);
+    async cleanOrphans() {
+      await deleteFilesOf(await repository.deleteOutside(rooms.existingRooms()));
+      const stored = [];
+      for await (const id of storage.list()) stored.push(id);
       // In batches: a list of thousands of ids in a single query exceeds SQLite's
       // parameter limits.
-      for (let start = 0; start < guardados.length; start += 500) {
-        const lote = guardados.slice(start, start + 500);
-        const usados = await repositorio.arquivosReferenciados(lote);
-        await Promise.all(lote.filter((id) => !usados.has(id)).map((id) => armazenamento.apagar(id)));
+      for (let start = 0; start < stored.length; start += 500) {
+        const batch = stored.slice(start, start + 500);
+        const used = await repository.referencedFiles(batch);
+        await Promise.all(batch.filter((id) => !used.has(id)).map((id) => storage.delete(id)));
       }
     },
   };

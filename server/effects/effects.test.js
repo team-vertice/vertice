@@ -41,10 +41,10 @@ async function montar({ armazenamento, pasta } = {}) {
   const sent = [];
   const socket = { id: "s1", name: "ana" };
   const rooms = {
-    socketPorToken: (t) => (t === "tok" ? socket : null),
-    enviar: (_s, m) => sent.push(m),
-    salaDe: () => "SALA",
-    membros: () => [socket],
+    socketByToken: (t) => (t === "tok" ? socket : null),
+    send: (_s, m) => sent.push(m),
+    roomOf: () => "SALA",
+    members: () => [socket],
   };
   const effects = await criarEfeitos({ salas: rooms, todos: () => [socket], dados: data, armazenamento });
   const http = createServer((p, r) => effects.aoHttp(p, r).then((tratou) => tratou || r.writeHead(404).end()));

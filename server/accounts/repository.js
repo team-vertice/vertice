@@ -123,7 +123,7 @@ const valoresDaIdentidade = (identidade) =>
     created_at: identidade.criada_em,
   });
 
-export function criarRepositorio(db) {
+export function createRepository(db) {
   const accounts = () => db.selectFrom("accounts").selectAll();
   const roles = () => db.selectFrom("account_roles").selectAll();
   const sessoes = () => db.selectFrom("account_sessions").selectAll();

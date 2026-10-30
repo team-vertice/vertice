@@ -7,13 +7,13 @@ import { join } from "node:path";
 import { Transform } from "node:stream";
 import { pipeline } from "node:stream/promises";
 
-export class ArquivoGrandeDemais extends Error {}
+export class FileTooLarge extends Error {}
 
-export function criarArmazenamentoEmDisco(pasta) {
-  const raiz = join(pasta, "arquivos");
-  mkdirSync(raiz, { recursive: true });
+export function createDiskStorage(folder) {
+  const root = join(folder, "arquivos");
+  mkdirSync(root, { recursive: true });
   // The id is always a UUID generated here: nothing coming from outside becomes a path.
-  const caminho = (id) => join(raiz, id);
+  const path = (id) => join(root, id);
 
   return {
     /**
@@ -22,46 +22,46 @@ export function criarArmazenamentoEmDisco(pasta) {
      * file get its final name. The declared size (third argument of the interface)
      * is not used here: disk writes in streaming anyway.
      */
-    async salvar(fluxo, limiteDeBytes) {
+    async save(stream, byteLimit) {
       const id = randomUUID();
-      const parcial = `${caminho(id)}.parcial`;
+      const partial = `${path(id)}.parcial`;
       let size = 0;
       const counter = new Transform({
-        transform(pedaco, _codificacao, seguir) {
-          size += pedaco.length;
-          if (size > limiteDeBytes) seguir(new ArquivoGrandeDemais());
-          else seguir(null, pedaco);
+        transform(chunk, _encoding, next) {
+          size += chunk.length;
+          if (size > byteLimit) next(new FileTooLarge());
+          else next(null, chunk);
         },
       });
       try {
-        await pipeline(fluxo, counter, createWriteStream(parcial));
-        await rename(parcial, caminho(id));
-      } catch (erro) {
-        await rm(parcial, { force: true });
-        throw erro;
+        await pipeline(stream, counter, createWriteStream(partial));
+        await rename(partial, path(id));
+      } catch (cause) {
+        await rm(partial, { force: true });
+        throw cause;
       }
       return { id, tamanho: size };
     },
 
-    tamanho: async (id) => (await stat(caminho(id))).size,
+    size: async (id) => (await stat(path(id))).size,
 
     /**
-     * `faixa` (bytes, inclusive end) delivers only a slice — that is what lets the
+     * `range` (bytes, inclusive end) delivers only a slice — that is what lets the
      * player seek.
      */
-    async abrir(id, { inicio, fim } = {}) {
-      const { size } = await stat(caminho(id));
-      return { fluxo: createReadStream(caminho(id), { start: inicio, end: fim }), tamanho: size };
+    async open(id, { start, end } = {}) {
+      const { size } = await stat(path(id));
+      return { fluxo: createReadStream(path(id), { start: start, end: end }), tamanho: size };
     },
 
-    apagar: (id) => rm(caminho(id), { force: true }),
+    delete: (id) => rm(path(id), { force: true }),
 
     /**
      * Everything that takes up space here — including a `.parcial` file from an
      * interrupted upload, which only exists as a leftover. Used by orphan cleanup.
      */
-    async *listar() {
-      yield* await readdir(raiz);
+    async *list() {
+      yield* await readdir(root);
     },
   };
 }

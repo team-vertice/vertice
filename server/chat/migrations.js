@@ -3,7 +3,7 @@
 // those already published no longer change.
 import { migracaoEnglishSchema } from "./migration-english.js";
 
-export const migracoes = {
+export const migrations = {
   "001_mensagens": {
     async up(db) {
       await db.schema
@@ -86,4 +86,4 @@ export const migracoes = {
   },
 };
 
-migracoes["006_english_schema"] = migracaoEnglishSchema;
+migrations["006_english_schema"] = migracaoEnglishSchema;

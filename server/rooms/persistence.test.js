@@ -20,8 +20,8 @@ after(async () => {
   rmSync(pasta, { recursive: true, force: true });
 });
 
-describe("persistência das salas", () => {
-  it("guarda e devolve nome, senha, dono, permissões e o modo temporário", async () => {
+describe("persistence of rooms", () => {
+  it("saves and returns name, password, Owner, permissions and temporary mode", async () => {
     await banco.salvar({
       code: "TESTE",
       name: "Sala de Teste",
@@ -49,7 +49,7 @@ describe("persistência das salas", () => {
     assert.deepEqual(sala.permissoes, { "@all": { conversar: "negar" } });
   });
 
-  it("atualiza só o que foi informado", async () => {
+  it("only updates what was entered", async () => {
     await banco.atualizar("TESTE", { permissoes: { "@all": { acessar: "negar" } } });
     const [sala] = await banco.listar();
     assert.deepEqual(sala.permissoes, { "@all": { acessar: "negar" } });
@@ -57,7 +57,7 @@ describe("persistência das salas", () => {
     assert.equal(sala.senha.sal.toString(), "sal-de-teste");
   });
 
-  it("apaga a sala", async () => {
+  it("delete a room", async () => {
     await banco.apagar("TESTE");
     assert.deepEqual(await banco.listar(), []);
   });

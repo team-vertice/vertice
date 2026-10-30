@@ -11,7 +11,7 @@ import {
   timingSafeEqual,
 } from "node:crypto";
 import { WebSocketServer } from "ws";
-import { criarChat } from "./chat/index.js";
+import { createChat } from "./chat/index.js";
 import { criarEfeitos } from "./effects/index.js";
 import { criarContas } from "./accounts/index.js";
 import { autorizarMensagem, politicaHttp } from "./accounts/policies.js";
@@ -34,9 +34,9 @@ import { criarAdmin } from "./admin/admin.js";
 import { criarInstaladores } from "./admin/installers.js";
 import { abrirPersistencia } from "./admin/persistence.js";
 import { criarRegistro } from "./admin/log.js";
-import { criarArmazenamentoEmDisco } from "./chat/storage.js";
-import { criarArmazenamentoS3 } from "./chat/storage-s3.js";
-import { criarBuscadorDePrevia } from "./chat/preview.js";
+import { createDiskStorage } from "./chat/storage.js";
+import { createS3Storage } from "./chat/storage-s3.js";
+import { createPreviewFetcher } from "./chat/preview.js";
 import { canalDoBot, podeEntrarNaVoz } from "./bots/contract.js";
 import { criarBots } from "./bots/index.js";
 import { resolverSegredo } from "./accounts/index.js";
@@ -306,20 +306,20 @@ function podeVerSala(perfil, room) {
 }
 
 const portaDasSalas = {
-  salaDe: (socket) => socket.roomCode ?? null,
-  membros: (codigo) =>
+  roomOf: (socket) => socket.roomCode ?? null,
+  members: (codigo) =>
     [...(rooms.get(codigo)?.members.values() ?? [])].map((member) => member.socket),
-  enviar: (socket, message) => send(socket, message),
-  socketPorToken: (token) =>
+  send: (socket, message) => send(socket, message),
+  socketByToken: (token) =>
     contas
       ? contas.socketPorAcesso(token)
       : [...sockets.values()].find((socket) => socket.token === token) ?? null,
-  salasExistentes: () => [...rooms.keys()],
-  salaProtegida: (codigo) => Boolean(rooms.get(codigo)?.senha),
+  existingRooms: () => [...rooms.keys()],
+  isRoomProtected: (codigo) => Boolean(rooms.get(codigo)?.senha),
   // Chat and effects ask here: room exceptions stay on the
   // server, and no module needs to know about roles.
-  podeAcessar: (socket, codigo) => podeNaSalaDe(socket, "acessar", codigo),
-  podeConversar: (socket, codigo) => podeNaSalaDe(socket, "conversar", codigo),
+  canAccess: (socket, codigo) => podeNaSalaDe(socket, "acessar", codigo),
+  canChat: (socket, codigo) => podeNaSalaDe(socket, "conversar", codigo),
 };
 
 // Voice as seen by bots (server/bots/gateway.js). The bot joins the room like
@@ -421,19 +421,19 @@ async function iniciarEfeitos({ dados } = {}) {
     // With MinIO configured, the audio goes to the `efeitos/` section of the bucket
     // (chat uses `chat/`, installers use `instaladores/`).
     const armazenamento = process.env.VERTICE_CHAT_S3_ENDPOINT
-      ? criarArmazenamentoS3({
+      ? createS3Storage({
           endpoint: process.env.VERTICE_CHAT_S3_ENDPOINT,
           bucket: process.env.VERTICE_CHAT_S3_BUCKET || "vertice",
-          usuario: process.env.VERTICE_CHAT_S3_USUARIO,
-          senha: process.env.VERTICE_CHAT_S3_SENHA,
-          prefixo: process.env.VERTICE_EFEITOS_S3_PREFIXO || "efeitos/",
+          user: process.env.VERTICE_CHAT_S3_USUARIO,
+          password: process.env.VERTICE_CHAT_S3_SENHA,
+          prefix: process.env.VERTICE_EFEITOS_S3_PREFIXO || "efeitos/",
         })
       : null;
     efeitos = await criarEfeitos({
       armazenamento,
       salas: portaDasSalas,
       todos: () => [...sockets.values()].filter((socket) => socket.name),
-      dados: pastaDeDados(dados),
+      dataDir: pastaDeDados(dados),
       databaseUrl: process.env.DATABASE_URL || undefined,
       // In local mode the old behavior (anyone can delete) continues.
       podeRemover: (socket) =>
@@ -487,14 +487,14 @@ async function iniciarRegistro(data) {
     // Files go to the same bucket as chat, under another prefix (the chat's orphan
     // cleanup only looks at its own).
     const armazenamento = process.env.VERTICE_CHAT_S3_ENDPOINT
-      ? criarArmazenamentoS3({
+      ? createS3Storage({
           endpoint: process.env.VERTICE_CHAT_S3_ENDPOINT,
           bucket: process.env.VERTICE_CHAT_S3_BUCKET || "vertice",
-          usuario: process.env.VERTICE_CHAT_S3_USUARIO,
-          senha: process.env.VERTICE_CHAT_S3_SENHA,
-          prefixo: process.env.VERTICE_INSTALADOR_S3_PREFIXO || "instaladores/",
+          user: process.env.VERTICE_CHAT_S3_USUARIO,
+          password: process.env.VERTICE_CHAT_S3_SENHA,
+          prefix: process.env.VERTICE_INSTALADOR_S3_PREFIXO || "instaladores/",
         })
-      : criarArmazenamentoEmDisco(join(pasta, "instaladores"));
+      : createDiskStorage(join(pasta, "instaladores"));
     instaladores = criarInstaladores({ armazenamento, catalogo: persistenciaDoPainel.catalogo, maxBytes });
   } catch (erro) {
     // Without a database, the panel still works: history in memory, installers
@@ -515,7 +515,7 @@ async function iniciarContas({ dados, config } = {}) {
   // would be worse than not starting.
   contas = await criarContas({
     conexoes: {
-      enviar: (socket, message) => send(socket, message),
+      send: (socket, message) => send(socket, message),
       todos: () => [...sockets.values()].filter((socket) => socket.name),
       aoDeslogar: (socket) => leaveRoom(socket),
       // The display name changed: the room, the resume seat and the list of who
@@ -570,40 +570,40 @@ async function iniciarContas({ dados, config } = {}) {
 async function iniciarChat({ dados } = {}) {
   if (chat) return;
   try {
-    chat = await criarChat({
-      salas: portaDasSalas,
+    chat = await createChat({
+      rooms: portaDasSalas,
       // The environment variable, when present, overrides the caller's default
       // (the desktop app passes its own data folder).
-      dados: pastaDeDados(dados),
+      dataDir: pastaDeDados(dados),
       databaseUrl: process.env.DATABASE_URL || undefined,
-      dias: lerDias(process.env.VERTICE_CHAT_DIAS),
+      days: lerDias(process.env.VERTICE_CHAT_DIAS),
       maxMb: Number(process.env.VERTICE_CHAT_MAX_MB) || 100,
       // With an endpoint, files go to MinIO; without one, to the `dados` folder.
       s3: {
         endpoint: process.env.VERTICE_CHAT_S3_ENDPOINT,
         bucket: process.env.VERTICE_CHAT_S3_BUCKET || "vertice",
-        usuario: process.env.VERTICE_CHAT_S3_USUARIO,
-        senha: process.env.VERTICE_CHAT_S3_SENHA,
+        user: process.env.VERTICE_CHAT_S3_USUARIO,
+        password: process.env.VERTICE_CHAT_S3_SENHA,
         // One prefix per database: at startup, anything in the prefix that the database
         // does not know about is deleted as an orphan.
-        prefixo: process.env.VERTICE_CHAT_S3_PREFIXO || "chat/",
+        prefix: process.env.VERTICE_CHAT_S3_PREFIXO || "chat/",
       },
       // Link previews (the server fetches the page, with protection against the internal
       // network). VERTICE_CHAT_PREVIAS=0 disables it.
-      buscarPrevia: process.env.VERTICE_CHAT_PREVIAS === "0" ? null : criarBuscadorDePrevia(),
+      fetchPreview: process.env.VERTICE_CHAT_PREVIAS === "0" ? null : createPreviewFetcher(),
       // In local mode nobody has a role, and the old behavior (anyone can
       // pin, only the author deletes) continues. In server mode, only those with
       // permission.
-      podeModerar: (socket) =>
+      canModerate: (socket) =>
         contas ? contas.pode(socket, "moderar_chat") : false,
-      podeFixar: (socket) =>
+      canPin: (socket) =>
         contas ? contas.pode(socket, "moderar_chat") : true,
       // Room exceptions: the same answer entry uses, so chat and
       // call never disagree about who can do what.
-      podeAcessar: (socket, codigo) => portaDasSalas.podeAcessar(socket, codigo),
-      podeConversar: (socket, codigo) => portaDasSalas.podeConversar(socket, codigo),
+      canAccess: (socket, codigo) => portaDasSalas.canAccess(socket, codigo),
+      canChat: (socket, codigo) => portaDasSalas.canChat(socket, codigo),
       // Mention: chat delivers the text, and resolving account/presence happens here.
-      mencionar: (data) => avisarMencoes(data),
+      mention: (data) => avisarMencoes(data),
     });
   } catch (erro) {
     console.error("Chat unavailable; voice continues without it:", erro.message);
@@ -643,7 +643,7 @@ async function iniciarBots({ dados } = {}) {
       voz: portaDaVoz,
       // Room access is checked on every event, not only on subscription: closing
       // the room (or removing the exception) takes effect immediately.
-      podeAcessar: (socket, codigo) => portaDasSalas.podeAcessar(socket, codigo),
+      canAccess: (socket, codigo) => portaDasSalas.canAccess(socket, codigo),
       // For the `*` wildcard: the module needs to know which channels exist (and be
       // notified when a new one is born).
       salas: () =>
@@ -753,7 +753,7 @@ function semearSalasPadrao({ persistir = true } = {}) {
 
 /**
  * Loads the rooms from the database. Must run before chat: the chat's orphan cleanup
- * compares messages with `salasExistentes()` and would delete the history of
+ * compares messages with `existingRooms()` and would delete the history of
  * a room that has not yet returned to memory.
  */
 async function iniciarSalas({ dados } = {}) {
@@ -767,7 +767,7 @@ async function iniciarSalas({ dados } = {}) {
   try {
     salasDb = await criarPersistenciaDeSalas({
       databaseUrl: process.env.DATABASE_URL || undefined,
-      dados: pastaDeDados(dados),
+      dataDir: pastaDeDados(dados),
     });
     for (const room of await salasDb.listar()) {
       // A temporary room exists only while people are in it. If one was left in the database (server
@@ -1774,7 +1774,7 @@ async function abrirSalaDeTexto(socket, message, { senhaConferida = false } = {}
       message: "O chat não está disponível neste servidor.",
     });
   try {
-    await chat.abrirLeitura(socket, room.code);
+    await chat.openReading(socket, room.code);
   } catch (erro) {
     console.error("[room] open text room:", erro);
     return send(socket, {
@@ -1903,7 +1903,7 @@ const requestHandler = async (request, response) => {
       );
   }
   if (request.url?.startsWith("/chat/")) {
-    if (chat && (await chat.aoHttp(request, response))) return;
+    if (chat && (await chat.onHttp(request, response))) return;
     return response.writeHead(chat ? 404 : 503).end();
   }
   if (request.url?.startsWith("/efeitos")) {
@@ -2383,7 +2383,7 @@ async function handleClientMessage(socket, message) {
         });
       // Only the type and room: the content of the messages does not go into the log.
       registro.info("chat", message.type, { sala: socket.roomCode, autor: socket.name });
-      return void chat.aoMensagem(socket, message);
+      return void chat.onMessage(socket, message);
     }
     if (typeof message.type === "string" && message.type.startsWith("efeito:")) {
       if (!efeitos)

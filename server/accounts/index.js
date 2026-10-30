@@ -16,12 +16,12 @@ import { mkdir, readFile, writeFile, chmod } from "node:fs/promises";
 import { join } from "node:path";
 import { randomBytes } from "node:crypto";
 
-import { abrirBanco } from "../chat/database.js";
+import { openDatabase } from "../chat/database.js";
 import { pode as podePermissao, posicaoDoPerfil } from "./roles.js";
 import { criarVerificadorGoogle } from "./google.js";
 import { criarJwt } from "./jwt.js";
 import { migracoes } from "./migrations.js";
-import { criarRepositorio } from "./repository.js";
+import { createRepository } from "./repository.js";
 import * as senhaDeConta from "./password.js";
 import { ErroDeConta, criarServicoDeContas } from "./service.js";
 
@@ -118,7 +118,7 @@ export async function criarContas({
     databaseUrl,
   });
   await mkdir(dados, { recursive: true });
-  const db = await abrirBanco({
+  const db = await openDatabase({
     url: databaseUrl,
     arquivo: arquivoDoBanco ?? join(dados, "contas.sqlite"),
     migracoes,
@@ -139,7 +139,7 @@ export async function criarContas({
     donoInicial,
   };
   const servico = criarServicoDeContas({
-    repositorio: criarRepositorio(db),
+    repositorio: createRepository(db),
     jwt,
     senha: senhaDeConta,
     google,

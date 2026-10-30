@@ -2,7 +2,7 @@
 // used to exist only in memory: name, password (hash), owner, permissions, and whether the
 // room is permanent or temporary.
 import { join } from "node:path";
-import { abrirBanco } from "../chat/database.js";
+import { openDatabase } from "../chat/database.js";
 import { migracoes } from "./migrations.js";
 
 /** Database row → object the server uses in memory. */
@@ -69,7 +69,7 @@ export async function criarPersistenciaDeSalas({
   dados,
   arquivoDoBanco = join(dados, "salas.sqlite"),
 }) {
-  const db = await abrirBanco({
+  const db = await openDatabase({
     url: databaseUrl,
     arquivo: arquivoDoBanco,
     migracoes,

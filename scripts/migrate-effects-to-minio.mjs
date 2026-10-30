@@ -4,12 +4,12 @@
 //   node --env-file=.env scripts/migrate-effects-to-minio.mjs             # migra
 // Safe to repeat: only change lines that don't yet have `arquivo_id`.
 import { tmpdir } from "node:os";
-import { criarArmazenamentoS3 } from "../server/chat/storage-s3.js";
+import { createS3Storage } from "../server/chat/storage-s3.js";
 import { criarEfeitos } from "../server/effects/index.js";
 
 const simular = process.argv.includes("--simular");
 const url = process.env.DATABASE_URL;
-if (!url) throw new Error("Defina DATABASE_URL (o banco dos efeitos).");
+if (!url) throw new Error("Set DATABASE_URL (the effects database).");
 
 if (simular) {
   const { default: pg } = await import("pg");
@@ -31,7 +31,7 @@ if (simular) {
 } else {
   for (const name of ["VERTICE_CHAT_S3_ENDPOINT", "VERTICE_CHAT_S3_USUARIO", "VERTICE_CHAT_S3_SENHA"])
     if (!process.env[name]) throw new Error(`Defina ${name}.`);
-  const armazenamento = criarArmazenamentoS3({
+  const armazenamento = createS3Storage({
     endpoint: process.env.VERTICE_CHAT_S3_ENDPOINT,
     bucket: process.env.VERTICE_CHAT_S3_BUCKET || "vertice",
     usuario: process.env.VERTICE_CHAT_S3_USUARIO,
@@ -46,6 +46,6 @@ if (simular) {
     armazenamento,
   });
   const migrados = await effects.migracaoDosAudios;
-  console.log(`Migrados: ${migrados}. Efeitos no banco: ${(await effects.listar()).length}.`);
+  console.log(`Migrated: ${migrados}. Effects in the database: ${(await effects.listar()).length}.`);
   await effects.encerrar();
 }

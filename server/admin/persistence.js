@@ -4,7 +4,7 @@
 // they don't come here: they stay in storage (disk or MinIO).
 import { mkdirSync } from "node:fs";
 import { dirname } from "node:path";
-import { abrirBanco } from "../chat/database.js";
+import { openDatabase } from "../chat/database.js";
 import { migracoes } from "./migrations.js";
 
 const paraLinha = (e) => ({
@@ -43,7 +43,7 @@ const doInstalador = (l) => ({
 export async function abrirPersistencia({ url, arquivo }) {
   // SQLite does not create the file folder itself.
   if (!url && arquivo && arquivo !== ":memory:") mkdirSync(dirname(arquivo), { recursive: true });
-  const db = await abrirBanco({ url, arquivo, migracoes, prefixo: "admin" });
+  const db = await openDatabase({ url, arquivo, migracoes, prefixo: "admin" });
   return {
     db,
 

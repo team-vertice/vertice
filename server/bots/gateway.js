@@ -148,7 +148,7 @@ export function criarGateway({
  */
   function inscreverNosCanais(state) {
     if (!chat) return [];
-    return chat.observar(state.socket, canaisParaOuvir(state));
+    return chat.watch(state.socket, canaisParaOuvir(state));
   }
 
   /**
@@ -498,7 +498,7 @@ export function criarGateway({
       if (!chat) return error(state, "O chat está desligado.", "chat");
       if (!state.rajada())
         return error(state, "Calma: muitas mensagens seguidas.", "limite");
-      await chat.enviarTextoEm(state.socket, code, data.texto);
+      await chat.sendTextTo(state.socket, code, data.texto);
       return;
     }
 
