@@ -315,7 +315,7 @@ Observações:
 - [x] `server/bots/api.js`
 - [ ] `server/bots/contract-api.test.js`
 - [x] `server/bots/contract.js`
-- [ ] `server/bots/contract.test.js`
+- [x] `server/bots/contract.test.js`
 - [x] `server/bots/gateway.js`
 - [x] `server/bots/index.js`
 - [x] `server/bots/migration-english.js`
