@@ -280,6 +280,7 @@
     "detail": "{{quality}} — {{ms}} ms to the server"
   },
   "app": {
+    "title": "Vértice | Voice rooms",
     "welcomeEyebrow": "voice room",
     "welcomeTitle": "Find your rhythm.",
     "welcomeDescription": "Join by code. Audio and screen stay under your control.",

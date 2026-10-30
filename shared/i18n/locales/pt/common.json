@@ -280,6 +280,7 @@
     "detail": "{{quality}} — {{ms}} ms até o servidor"
   },
   "app": {
+    "title": "Vértice | Salas de voz",
     "welcomeEyebrow": "sala de voz",
     "welcomeTitle": "Encontre seu ritmo.",
     "welcomeDescription": "Entre por código. Áudio e tela ficam sob seu controle.",
