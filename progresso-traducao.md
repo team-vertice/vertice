@@ -10,7 +10,7 @@ Checklist por arquivo de código. `[ ]` = ainda tem código em português; `[x]`
 - Conteúdo gerado por usuário (nomes de salas, mensagens, nicks, cargos personalizados) não é traduzido.
 - Nenhum arquivo é marcado sem rodar o teste/check correspondente.
 
-**Progresso:** 53/451 arquivos.
+**Progresso:** 66/451 arquivos.
 
 ## Ordem de execução
 
@@ -111,26 +111,26 @@ Checklist por arquivo de código. `[ ]` = ainda tem código em português; `[x]`
 - [ ] `server/effects/index.js`
 - [ ] `server/effects/migration-english.js`
 
-## server/config (0/6)
+## server/config (6/6)
 
-- [ ] `server/config/accounts.js`
-- [ ] `server/config/accounts.test.js`
-- [ ] `server/config/ice.js`
-- [ ] `server/config/language.js`
-- [ ] `server/config/language.test.js`
-- [ ] `server/config/server.js`
+- [x] `server/config/accounts.js`
+- [x] `server/config/accounts.test.js`
+- [x] `server/config/ice.js`
+- [x] `server/config/language.js`
+- [x] `server/config/language.test.js`
+- [x] `server/config/server.js`
 
-## server/app (0/2)
+## server/app (2/2)
 
-- [ ] `server/app/create-server.js`
-- [ ] `server/app/start-server.js`
+- [x] `server/app/create-server.js`
+- [x] `server/app/start-server.js`
 
-## server/infrastructure (0/4)
+## server/infrastructure (4/4)
 
-- [ ] `server/infrastructure/http/http-handler.js`
-- [ ] `server/infrastructure/http/static-files.js`
-- [ ] `server/infrastructure/websocket/connection-handler.js`
-- [ ] `server/infrastructure/websocket/message-handler.js`
+- [x] `server/infrastructure/http/http-handler.js`
+- [x] `server/infrastructure/http/static-files.js`
+- [x] `server/infrastructure/websocket/connection-handler.js`
+- [x] `server/infrastructure/websocket/message-handler.js`
 
 ## server (raiz) (0/16)
 
@@ -144,7 +144,7 @@ Checklist por arquivo de código. `[ ]` = ainda tem código em português; `[x]`
 - [ ] `server/bots.integration.test.js`
 - [ ] `server/group-permissions.integration.test.js`
 - [ ] `server/groups.integration.test.js`
-- [ ] `server/index.js`
+- [x] `server/index.js`
 - [ ] `server/mentions.integration.test.js`
 - [ ] `server/people.integration.test.js`
 - [ ] `server/room-permissions.integration.test.js`

@@ -3,31 +3,31 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { configuracaoDeContas, modoDeContas } from "./accounts.js";
+import { accountsConfig, accountMode } from "./accounts.js";
 
 describe("modo de contas", () => {
   it("sem DATABASE_URL é local", () => {
-    assert.equal(modoDeContas({}), "local");
+    assert.equal(accountMode({}), "local");
   });
 
   it("com DATABASE_URL é servidor", () => {
-    assert.equal(modoDeContas({ DATABASE_URL: "postgres://x/y" }), "servidor");
+    assert.equal(accountMode({ DATABASE_URL: "postgres://x/y" }), "servidor");
   });
 
   it("VERTICE_AUTH=local desliga mesmo com Postgres", () => {
     assert.equal(
-      modoDeContas({ DATABASE_URL: "postgres://x/y", VERTICE_AUTH: "local" }),
+      accountMode({ DATABASE_URL: "postgres://x/y", VERTICE_AUTH: "local" }),
       "local",
     );
   });
 
   it("VERTICE_AUTH=servidor liga mesmo em SQLite", () => {
-    assert.equal(modoDeContas({ VERTICE_AUTH: "servidor" }), "servidor");
+    assert.equal(accountMode({ VERTICE_AUTH: "servidor" }), "servidor");
   });
 
   it("a opção explícita vence o ambiente (desktop)", () => {
     assert.equal(
-      modoDeContas(
+      accountMode(
         { DATABASE_URL: "postgres://x/y", VERTICE_AUTH: "servidor" },
         "local",
       ),
@@ -36,15 +36,15 @@ describe("modo de contas", () => {
   });
 
   it("resolve os limites com padrões seguros", () => {
-    const config = configuracaoDeContas({});
-    assert.equal(config.modo, "local");
-    assert.equal(config.senhaMinima, 8);
-    assert.equal(config.minutosDeAcesso, 15);
-    assert.equal(config.diasDeRefresh, 30);
-    assert.equal(config.convidados, true);
-    assert.equal(config.donoInicial, null);
+    const config = accountsConfig({});
+    assert.equal(config.mode, "local");
+    assert.equal(config.minPassword, 8);
+    assert.equal(config.accessMinutes, 15);
+    assert.equal(config.refreshDays, 30);
+    assert.equal(config.guests, true);
+    assert.equal(config.initialOwner, null);
 
-    const desligado = configuracaoDeContas({ VERTICE_CONVIDADOS: "0" });
-    assert.equal(desligado.convidados, false);
+    const desligado = accountsConfig({ VERTICE_CONVIDADOS: "0" });
+    assert.equal(desligado.guests, false);
   });
 });

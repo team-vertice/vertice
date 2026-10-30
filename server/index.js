@@ -7,9 +7,9 @@ const executedDirectly =
 
 if (executedDirectly) {
   startVerticeServer({ fallbackToFreePort: false })
-    .then(({ url }) => console.log(`Vértice em ${url}`))
+    .then(({ url }) => console.log(`Vértice at ${url}`))
     .catch((error) => {
-      console.error(`Não foi possível iniciar o servidor: ${error.message}`);
+      console.error(`Could not start the server: ${error.message}`);
       process.exitCode = 1;
     });
 }
