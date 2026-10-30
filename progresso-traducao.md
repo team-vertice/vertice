@@ -322,7 +322,7 @@ Observações:
 - [x] `server/bots/migrations.js`
 - [x] `server/bots/repository.js`
 - [x] `server/bots/service.js`
-- [ ] `server/bots/service.test.js`
+- [x] `server/bots/service.test.js`
 - [x] `server/bots/specification/asyncapi.js`
 - [x] `server/bots/specification/index.js`
 - [x] `server/bots/specification/openapi.js`

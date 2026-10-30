@@ -40,8 +40,8 @@ const criarMusica = (bots, extras = {}) =>
     ...extras,
   });
 
-describe("criação e configuração", () => {
-  it("cria com token, login derivado do nome e canais normalizados", async () => {
+describe("creation and configuration", () => {
+  it("creates with a token, a login derived from the name and normalized channels", async () => {
     const bots = await montar();
     const { bot, token } = await criarMusica(bots);
     assert.match(token, /^vtb_/);
@@ -54,7 +54,7 @@ describe("criação e configuração", () => {
     await bots.encerrar();
   });
 
-  it("a lista não devolve hash de token nem segredo", async () => {
+  it("the list returns neither the token hash nor the secret", async () => {
     const bots = await montar();
     const { token } = await criarMusica(bots);
     const [publico] = await bots.servico.listar();
@@ -63,7 +63,7 @@ describe("criação e configuração", () => {
     await bots.encerrar();
   });
 
-  it("recusa login repetido de outro bot", async () => {
+  it("rejects a login already used by another bot", async () => {
     const bots = await montar();
     await criarMusica(bots);
     await assert.rejects(criarMusica(bots, { nome: "Outra" }), {
@@ -72,13 +72,13 @@ describe("criação e configuração", () => {
     await bots.encerrar();
   });
 
-  it("recusa login que já é de uma pessoa", async () => {
+  it("rejects a login that already belongs to a person", async () => {
     const bots = await montar({ contas: ["musica"] });
     await assert.rejects(criarMusica(bots), { codigo: "conflito" });
     await bots.encerrar();
   });
 
-  it("exige nome", async () => {
+  it("requires a name", async () => {
     const bots = await montar();
     await assert.rejects(bots.servico.criar({ nome: "  " }), {
       codigo: "validacao",
@@ -86,7 +86,7 @@ describe("criação e configuração", () => {
     await bots.encerrar();
   });
 
-  it("atualiza canais, intents e prefixo — e o login novo não pode colidir", async () => {
+  it("updates channels, intents and prefix — and the new login cannot collide", async () => {
     const bots = await montar();
     const { bot } = await criarMusica(bots);
     const outro = await bots.servico.criar({ nome: "Rádio" });
@@ -110,8 +110,8 @@ describe("criação e configuração", () => {
   });
 });
 
-describe("sessão, giro e revogação", () => {
-  it("troca o token por uma sessão curta e a sessão identifica o bot", async () => {
+describe("session, rotation and revocation", () => {
+  it("exchanges the token for a short session and the session identifies the bot", async () => {
     const bots = await montar();
     const { bot, token } = await criarMusica(bots);
     const { sessao, expiraEm, bot: devolvido } = await bots.servico.trocarToken(token);
@@ -123,7 +123,7 @@ describe("sessão, giro e revogação", () => {
     await bots.encerrar();
   });
 
-  it("token inválido não abre sessão", async () => {
+  it("an invalid token does not open a session", async () => {
     const bots = await montar();
     await criarMusica(bots);
     await assert.rejects(bots.servico.trocarToken("vtb_nao-existe"), {
@@ -135,7 +135,7 @@ describe("sessão, giro e revogação", () => {
     await bots.encerrar();
   });
 
-  it("limita partidas por minuto e libera depois", async () => {
+  it("limits matches per minute and releases afterwards", async () => {
     let relogio = 1_700_000_000_000;
     const bots = await montar({ agora: () => relogio });
     const { token } = await criarMusica(bots);
@@ -147,7 +147,7 @@ describe("sessão, giro e revogação", () => {
     await bots.encerrar();
   });
 
-  it("girar o token derruba token e sessão antigos", async () => {
+  it("rotating the token drops the old token and session", async () => {
     const bots = await montar();
     const { bot, token } = await criarMusica(bots);
     const { sessao } = await bots.servico.trocarToken(token);
@@ -171,7 +171,7 @@ describe("sessão, giro e revogação", () => {
     await bots.encerrar();
   });
 
-  it("desativar recusa o token; ativar exige token novo", async () => {
+  it("disabling refuses the token; enabling requires a new token", async () => {
     const bots = await montar();
     const { bot, token } = await criarMusica(bots);
     const desativado = await bots.servico.desativar(bot.id, true);
@@ -185,7 +185,7 @@ describe("sessão, giro e revogação", () => {
     await bots.encerrar();
   });
 
-  it("apagar some com o bot e com o token", async () => {
+  it("deleting removes the bot and the token", async () => {
     const bots = await montar();
     const { bot, token } = await criarMusica(bots);
     await bots.servico.remover(bot.id);
@@ -198,8 +198,8 @@ describe("sessão, giro e revogação", () => {
   });
 });
 
-describe("descoberta", () => {
-  it("resolve nome das salas e entrega gateway, intents e limites", async () => {
+describe("discovery", () => {
+  it("resolves room names and delivers gateway, intents and limits", async () => {
     const bots = await montar();
     const { bot, token } = await criarMusica(bots);
     const descoberta = bots.servico.descobrir(await bots.servico.botDoToken(token), {
@@ -220,7 +220,7 @@ describe("descoberta", () => {
     await bots.encerrar();
   });
 
-  it("curinga: a descoberta lista os canais de hoje e mantém o `*`", async () => {
+  it("wildcard: discovery lists today's channels and keeps `*`", async () => {
     const bots = await montar();
     const { token } = await criarMusica(bots, {
       canaisTexto: [{ code: "*", prefixo: "!" }],
@@ -246,7 +246,7 @@ describe("descoberta", () => {
     await bots.encerrar();
   });
 
-  it("canal que ainda não existe aparece com o código no lugar do nome", async () => {
+  it("a channel that does not exist yet appears with the code instead of the name", async () => {
     const bots = await montar();
     const { token } = await criarMusica(bots, { canaisVoz: ["NOVA"] });
     const descoberta = bots.servico.descobrir(await bots.servico.botDoToken(token), {
