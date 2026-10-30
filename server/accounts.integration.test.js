@@ -68,8 +68,8 @@ async function registrar(name, senha = "senha-boa-123") {
   return { ...c, auth };
 }
 
-describe("servidor publicado", () => {
-  it("anuncia o modo servidor com Google desligado por falta de client id", async () => {
+describe("published server", () => {
+  it("announces server mode with Google off due to missing client id", async () => {
     const c = await cliente();
     const config = c.recebidas.find((m) => m.type === "auth-config");
     assert.equal(config.modo, "servidor");
@@ -78,7 +78,7 @@ describe("servidor publicado", () => {
     assert.equal(config.convidados, true);
   });
 
-  it("primeira conta é Dono; a segunda nasce Membro", async () => {
+  it("first account is Owner; the second starts as Member", async () => {
     const owner = await registrar("dono");
     assert.equal(owner.auth.perfil.dono, true);
     const marina = await registrar("marina");
@@ -89,7 +89,7 @@ describe("servidor publicado", () => {
     );
   });
 
-  it("o Dono cria um cargo, atribui, e o membro passa a poder moderar", async () => {
+  it("the Owner creates a role, assigns it, and the member can then moderate", async () => {
     const owner = await cliente();
     owner.falar({ type: "login", username: "dono", password: "senha-boa-123" });
     const authDono = await owner.esperar((m) => m.type === "auth");
@@ -130,7 +130,7 @@ describe("servidor publicado", () => {
     assert.ok(authMarina.acesso);
   });
 
-  it("quem não tem permissão recebe conta:erro", async () => {
+  it("those without permission receive conta:erro", async () => {
     const marina = await cliente();
     marina.falar({
       type: "login",
@@ -146,7 +146,7 @@ describe("servidor publicado", () => {
     assert.equal(error.codigo, "permissao");
   });
 
-  it("HTTP: upload sem JWT é 401; /api desconhecida é 404 JSON", async () => {
+  it("HTTP: upload without JWT is 401; unknown /api is 404 JSON", async () => {
     const base = `http://localhost:${servidor.port}`;
     const semToken = await fetch(`${base}/chat/arquivos`, {
       method: "POST",
@@ -170,7 +170,7 @@ describe("servidor publicado", () => {
     assert.equal(downloads.status, 200);
   });
 
-  it("HTTP: JWT válido passa pela autenticação do upload", async () => {
+  it("HTTP: a valid JWT passes upload authentication", async () => {
     const gabi = await registrar("gabi");
     gabi.falar({ type: "join-room", code: "PATIO" });
     await gabi.esperar((m) => m.type === "room-joined");

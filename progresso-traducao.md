@@ -269,7 +269,7 @@ Observações:
 
 ## server (78/110)
 
-- [ ] `server/accounts.integration.test.js`
+- [x] `server/accounts.integration.test.js`
 - [x] `server/accounts.local.test.js`
 - [x] `server/accounts/accounts.test.js`
 - [ ] `server/accounts/google-login.test.js`
