@@ -127,8 +127,8 @@ after(async () => {
   rmSync(pasta, { recursive: true, force: true });
 });
 
-describe("bot com o acesso do Dono", () => {
-  it("ouve o texto de uma sala fechada para @all, sem exceção para ele", async () => {
+describe("bot with Owner access", () => {
+  it("hears the text of a room closed to @all, with no exception for it", async () => {
     enviar({ type: "chat:enviar", texto: "!ping", idLocal: "p1" });
     const event = await esperar(
       doBot,
@@ -138,13 +138,13 @@ describe("bot com o acesso do Dono", () => {
     assert.equal(event.d.autor, "maicon");
   });
 
-  it("entra na voz da sala fechada", async () => {
+  it("joins the voice of the closed room", async () => {
     gateway.send(JSON.stringify({ op: 4, d: { tipo: "voz.entrar", code: "EQUIPE" } }));
     const entrou = await esperar(doBot, (m) => m.t === "voice.joined");
     assert.equal(entrou.d.code, "EQUIPE");
   });
 
-  it("entra na sala com senha sem digitar nada", async () => {
+  it("joins the password-protected room without typing anything", async () => {
     gateway.send(JSON.stringify({ op: 4, d: { tipo: "voz.entrar", code: "COFRE" } }));
     const entrou = await esperar(
       doBot,
@@ -155,7 +155,7 @@ describe("bot com o acesso do Dono", () => {
     assert.equal(entrou.d.code, "COFRE");
   });
 
-  it("segue ouvindo e na voz quando a conta do bot é negada na sala", async () => {
+  it("keeps hearing and stays in voice when the bot account is denied in the room", async () => {
     permissao("RADIO", `conta:${idDoBot}`, "acessar", "negar");
     permissao("RADIO", `conta:${idDoBot}`, "conversar", "negar");
     await new Promise((r) => setTimeout(r, 300));
@@ -174,7 +174,7 @@ describe("bot com o acesso do Dono", () => {
   });
 });
 
-describe("quem limita é o token (a lista do painel)", () => {
+describe("the token is what limits it (the panel list)", () => {
   const editar = (id, body) =>
     doPainel(`/api/bots/${id}`, {
       method: "PATCH",
@@ -182,7 +182,7 @@ describe("quem limita é o token (a lista do painel)", () => {
       body: JSON.stringify(body),
     });
 
-  it("outro bot, sem a sala na lista, não ouve nem entra", async () => {
+  it("another bot, without the room in its list, neither hears nor joins", async () => {
     await criarSala("PAPO", "Papo", "texto");
     enviar({ type: "sala:abrir", code: "RADIO" });
     await esperar(doHumano, (m) => m.type === "sala-aberta" && m.code === "RADIO");
@@ -214,7 +214,7 @@ describe("quem limita é o token (a lista do painel)", () => {
     outro.socket.terminate();
   });
 
-  it("tirar a sala de voz do painel tira o bot da voz na hora", async () => {
+  it("removing the voice room from the panel removes the bot from voice immediately", async () => {
     const antes = doBot.length;
     await editar(idDoBot, { canaisVoz: [] });
     const saiu = await esperar(
@@ -226,7 +226,7 @@ describe("quem limita é o token (a lista do painel)", () => {
     assert.equal(saiu.d.motivo, "acesso");
   });
 
-  it("tirar o canal de texto do painel para o bot de ouvir na hora", async () => {
+  it("removing the text channel from the panel stops the bot from hearing immediately", async () => {
     const antes = doBot.filter((m) => m.t === "message.created").length;
     await editar(idDoBot, { canaisTexto: [{ code: "OUTRO", prefixo: "!" }] });
     await new Promise((r) => setTimeout(r, 300));
@@ -236,7 +236,7 @@ describe("quem limita é o token (a lista do painel)", () => {
     assert.equal(doBot.filter((m) => m.t === "message.created").length, antes);
   });
 
-  it("tirar uma intent do painel derruba a conexão", async () => {
+  it("removing an intent from the panel drops the connection", async () => {
     const fechou = new Promise((r) => gateway.once("close", (codigo) => r(codigo)));
     const resposta = await editar(idDoBot, { intents: ["ROOMS"] });
     assert.equal(resposta.status, 200, "o painel aceitou a troca de intents");

@@ -309,7 +309,7 @@ Observações:
 - [ ] `server/bots-buttons.integration.test.js`
 - [ ] `server/bots-group.integration.test.js`
 - [ ] `server/bots-presence.integration.test.js`
-- [ ] `server/bots-restricted.integration.test.js`
+- [x] `server/bots-restricted.integration.test.js`
 - [x] `server/bots-voice.integration.test.js`
 - [x] `server/bots.integration.test.js`
 - [x] `server/bots/api.js`
