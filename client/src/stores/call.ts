@@ -5,9 +5,9 @@ import type { Perfil } from "@/types/roles";
 import type { Participant } from "@/types/domain";
 import type { Room, RoomSummary } from "@/types/signaling";
 
-export type SituacaoDaConexao = "conectando" | "conectado" | "reconectando" | "sem-conexao";
+export type ConnectionStatus = "conectando" | "conectado" | "reconectando" | "sem-conexao";
 
-interface EstadoDaChamada {
+interface CallState {
   meuId: string | null;
   nome: string;
   conta: boolean;
@@ -22,7 +22,7 @@ interface EstadoDaChamada {
   convidados: boolean;
   senhaMinima: number;
   sessaoExpirada: string | null;
-  situacao: SituacaoDaConexao;
+  situacao: ConnectionStatus;
   salas: RoomSummary[];
   sala: Room | null;
   /**
@@ -59,13 +59,13 @@ interface EstadoDaChamada {
   definirPerfil: (perfil: Perfil) => void;
   definirSessaoExpirada: (mensagem: string | null) => void;
   limparSessao: () => void;
-  definirSituacao: (situacao: SituacaoDaConexao) => void;
+  definirSituacao: (situacao: ConnectionStatus) => void;
   definirSalas: (salas: RoomSummary[]) => void;
   definirSala: (sala: Room | null) => void;
   definirSalaDeTexto: (sala: Room | null) => void;
   sincronizarParticipantes: (participantes: Participant[]) => void;
   alterarParticipante: (id: string, mudanca: Partial<Participant>) => void;
-  removerParticipante: (id: string) => void;
+  removeParticipant: (id: string) => void;
   definirErroDeAutenticacao: (mensagem: string | null) => void;
   pedirSenhaDaSala: (codigo: string, tentativaErrada: boolean, texto?: boolean) => void;
   fecharPedidoDeSenha: () => void;
@@ -73,7 +73,7 @@ interface EstadoDaChamada {
   definirLatencia: (ms: number | null) => void;
 }
 
-export const useCall = create<EstadoDaChamada>((set) => ({
+export const useCall = create<CallState>((set) => ({
   meuId: null,
   nome: "",
   conta: false,
@@ -150,7 +150,7 @@ export const useCall = create<EstadoDaChamada>((set) => ({
         item.id === id ? { ...item, ...mudanca } : item,
       ),
     })),
-  removerParticipante: (id) =>
+  removeParticipant: (id) =>
     set((state) => ({
       participantes: state.participantes.filter((item) => item.id !== id),
     })),

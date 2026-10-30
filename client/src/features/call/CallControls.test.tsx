@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useAudio } from "@/stores/audio";
 import { useCall } from "@/stores/call";
-import { useTransmissao } from "@/stores/streaming";
+import { useStreaming } from "@/stores/streaming";
 import { ControlesDaChamada } from "./CallControls";
 
 vi.mock("@/lib/runtime", () => ({
@@ -24,7 +24,7 @@ describe("ControlesDaChamada", () => {
     vi.clearAllMocks();
     useAudio.setState({ mudo: true, surdo: false });
     useCall.setState({ situacao: "conectado", sala });
-    useTransmissao.setState({ compartilhando: false });
+    useStreaming.setState({ compartilhando: false });
   });
 
   it("the microphone button tells what will happen when clicked", async () => {
@@ -53,7 +53,7 @@ describe("ControlesDaChamada", () => {
   });
 
   it("sharing, the same button ends the stream", async () => {
-    useTransmissao.setState({ compartilhando: true });
+    useStreaming.setState({ compartilhando: true });
     render(<ControlesDaChamada ajustesAbertos={false} aoAlternarAjustes={() => {}} />);
     await userEvent.click(screen.getByTestId("botao-tela"));
     expect(runtime.pararTransmissao).toHaveBeenCalledOnce();

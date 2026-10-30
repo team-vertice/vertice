@@ -5,7 +5,7 @@
 // shows is the same as deciding whether to open or close.
 import { AUDIO } from "@/config";
 import type { MicrophonePreferences } from "@/types/domain";
-import { obterContexto } from "./graph";
+import { getContext } from "./graph";
 
 interface Cadeia {
   ganho: GainNode;
@@ -21,14 +21,14 @@ let ultimoSom = 0;
 let nivelAtual = 0;
 let limiar = 0;
 
-export const nivelDoMicrofone = (): number => nivelAtual;
+export const microphoneLevel = (): number => nivelAtual;
 
-export function definirSensibilidade(value: number): void {
+export function setSensitivity(value: number): void {
   limiar = value;
   if (cadeia && value <= 0) cadeia.portao.gain.value = 1;
 }
 
-export function definirGanho(value: number): void {
+export function setGain(value: number): void {
   if (cadeia) cadeia.ganho.gain.value = value;
 }
 
@@ -67,12 +67,12 @@ export async function capturarDispositivo(
 /**
  * Assembles the chain and returns the stream that must be sent to the participants.
  */
-export function processar(
+export function processMicrophone(
   bruto: MediaStream,
   ganhoInicial: number,
   sensibilidade: number,
 ): MediaStream {
-  const contexto = obterContexto();
+  const contexto = getContext();
   limiar = sensibilidade;
   if (!contexto) return bruto;
 
@@ -108,7 +108,7 @@ export function processar(
 }
 
 function atualizarPortao(): void {
-  const contexto = obterContexto();
+  const contexto = getContext();
   if (!cadeia || !contexto) return;
   cadeia.analisador.getFloatTimeDomainData(cadeia.buffer);
   let pico = 0;
@@ -131,7 +131,7 @@ function atualizarPortao(): void {
   );
 }
 
-export function encerrar(): void {
+export function closeMicrophone(): void {
   if (relogio) clearInterval(relogio);
   relogio = null;
   cadeia = null;
@@ -165,7 +165,7 @@ export async function aplicarPreferencias(
   }
 
   atual?.getTracks().forEach((item) => item.stop());
-  encerrar();
+  closeMicrophone();
   // Recapture of the SAME device: without the id, changing processing sent the
   // person back to the default microphone without warning.
   return (await capturarDispositivo(capturaDoNavegador, preferencias, dispositivo))
@@ -176,7 +176,7 @@ export async function aplicarPreferencias(
  * Values applied in the chain, for test scripts to check the effect
  *  of the controls — and not just what the store saved.
  */
-export const cadeiaAplicada = () => ({
+export const appliedChain = () => ({
   ganho: cadeia?.ganho.gain.value ?? null,
   portao: cadeia?.portao.gain.value ?? null,
   limiar,

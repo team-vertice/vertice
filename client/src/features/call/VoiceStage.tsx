@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { iniciais } from "@/lib/format";
-import { EU, useQuemFala } from "@/hooks/useSpeaking";
+import { SELF, useQuemFala } from "@/hooks/useSpeaking";
 import { useAudio } from "@/stores/audio";
 import { useCall } from "@/stores/call";
 import { IconeDoEfeito } from "@/features/effects/EffectIcon";
@@ -8,7 +8,7 @@ import {
   useEfeitos,
   type EfeitoNoCard as EfeitoNoCardTipo,
 } from "@/stores/effects";
-import { useTransmissao } from "@/stores/streaming";
+import { useStreaming } from "@/stores/streaming";
 import type { ViewMode, Participant } from "@/types/domain";
 import { PreviaLocal } from "@/features/screenshare/LocalPreview";
 import { VideoRemoto } from "./RemoteVideo";
@@ -64,8 +64,8 @@ export function PalcoDeVoz({ aoAbrirVolume }: Props) {
   const { t } = useTranslation();
   const { participantes, nome, sala, meuId } = useCall();
   const tocando = useEfeitos((state) => state.tocando);
-  const { transmissoes, modo, definirModo } = useTransmissao();
-  const sharing = useTransmissao((state) => state.compartilhando);
+  const { transmissoes, modo, definirModo } = useStreaming();
+  const sharing = useStreaming((state) => state.compartilhando);
   const muted = useAudio((state) => state.mudo);
   const deafened = useAudio((state) => state.surdo);
   const speaking = useQuemFala();
@@ -130,14 +130,14 @@ export function PalcoDeVoz({ aoAbrirVolume }: Props) {
 
       <div className="participant-grid" data-testid="grade-de-participantes">
         <article
-          className={`participant ${speaking.has(EU) ? "is-speaking" : ""}`}
+          className={`participant ${speaking.has(SELF) ? "is-speaking" : ""}`}
           data-testid="participante-local"
           data-local=""
-          data-falando={speaking.has(EU) || undefined}
+          data-falando={speaking.has(SELF) || undefined}
         >
           <EfeitoNoCard efeito={meuId ? tocando[meuId] : undefined} />
           <div className="avatar avatar-coral">{iniciais(meuNome)}</div>
-          {speaking.has(EU) && (
+          {speaking.has(SELF) && (
             <div className="speaking-wave">
               <i />
               <i />

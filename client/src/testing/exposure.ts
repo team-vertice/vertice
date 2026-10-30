@@ -3,10 +3,10 @@
 //
 // The names are those that the scripts already used before the migration: what changed was
 // the engine underneath, not what needs to be looked at.
-import { cacheDeSons, tocarAviso } from "@/lib/audio/notices";
-import { saidasDeReproducao, obterContexto, obterMaster, obterVozes } from "@/lib/audio/graph";
-import { cadeiaAplicada } from "@/lib/audio/microphone";
-import { ganhoDoPortao, relatorioDoCancelador } from "@/lib/audio/protection";
+import { soundCache, tocarAviso } from "@/lib/audio/notices";
+import { playbackOutputs, getContext, getMaster, getVoices } from "@/lib/audio/graph";
+import { appliedChain } from "@/lib/audio/microphone";
+import { gateGain, cancellerReport } from "@/lib/audio/protection";
 import {
   alternarMicrofone,
   alternarSurdez,
@@ -16,7 +16,7 @@ import {
 } from "@/lib/runtime";
 import { useAudio } from "@/stores/audio";
 import { useCall } from "@/stores/call";
-import { useTransmissao } from "@/stores/streaming";
+import { useStreaming } from "@/stores/streaming";
 import type { SoundNotice } from "@/types/domain";
 
 /**
@@ -55,19 +55,19 @@ export function expor(): void {
       return useAudio.getState().preferenciasDoMicrofone;
     },
     get qualidade() {
-      return useTransmissao.getState().qualidade;
+      return useStreaming.getState().qualidade;
     },
     get screenSharing() {
-      return useTransmissao.getState().compartilhando;
+      return useStreaming.getState().compartilhando;
     },
     get modo() {
-      return useTransmissao.getState().modo;
+      return useStreaming.getState().modo;
     },
     get transmissoes() {
-      return useTransmissao.getState().transmissoes;
+      return useStreaming.getState().transmissoes;
     },
     get microfone() {
-      return cadeiaAplicada();
+      return appliedChain();
     },
     get reconectando() {
       return useCall.getState().situacao === "reconectando";
@@ -119,32 +119,32 @@ export function expor(): void {
 
   alvo.playback = {
     get context() {
-      return obterContexto();
+      return getContext();
     },
     get master() {
-      return obterMaster();
+      return getMaster();
     },
     /**
  * Barring the voices of others: this is what deafness silences.
  */
     get vozes() {
-      return obterVozes();
+      return getVoices();
     },
     get saidas() {
-      return saidasDeReproducao();
+      return playbackOutputs();
     },
   };
 
   alvo.duck = {
     get gain() {
-      const value = ganhoDoPortao();
+      const value = gateGain();
       return value === null ? null : { gain: { value: value } };
     },
   };
 
   alvo.mixMinus = {
     get relatorio() {
-      return relatorioDoCancelador();
+      return cancellerReport();
     },
   };
 
@@ -153,7 +153,7 @@ export function expor(): void {
   alvo.avisos = {
     tocar: (event: SoundNotice) =>
       tocarAviso(event, useAudio.getState().avisosSonoros),
-    decodificados: () => cacheDeSons(),
+    decodificados: () => soundCache(),
     definirAtivos: (ativo: boolean) =>
       useAudio.getState().definirAvisosSonoros(ativo),
   };
@@ -179,7 +179,7 @@ export function expor(): void {
       if (ganhoDoTom) ganhoDoTom.gain.value = volume;
     },
     async falarTom(hz = 660, volume = 0.35) {
-      const contexto = obterContexto();
+      const contexto = getContext();
       if (!contexto) throw new Error("no audio context");
       await contexto.resume();
       const oscilador = contexto.createOscillator();
@@ -201,7 +201,7 @@ export function expor(): void {
  * actual transmission for the controls to act upon.
  */
     async transmitirTomComoSistema(hz = 520, volume = 0.25) {
-      const contexto = obterContexto();
+      const contexto = getContext();
       if (!contexto) throw new Error("no audio context");
       await contexto.resume();
       const oscilador = contexto.createOscillator();

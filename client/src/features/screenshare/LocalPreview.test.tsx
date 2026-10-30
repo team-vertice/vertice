@@ -1,6 +1,6 @@
 import { act, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { useTransmissao } from "@/stores/streaming";
+import { useStreaming } from "@/stores/streaming";
 import { PreviaLocal } from "./LocalPreview";
 
 const fluxo = { id: "tela-local" } as unknown as MediaStream;
@@ -17,7 +17,7 @@ beforeEach(() => {
   vi.spyOn(document, "hasFocus").mockImplementation(() => temFoco);
   vi.spyOn(HTMLMediaElement.prototype, "play").mockImplementation(play);
   vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(pause);
-  useTransmissao.setState({ compartilhando: true });
+  useStreaming.setState({ compartilhando: true });
 });
 
 const desfocar = () => {
@@ -36,7 +36,7 @@ const focar = () => {
 
 describe("preview of the share itself", () => {
   it("does not appear when you are not sharing", () => {
-    useTransmissao.setState({ compartilhando: false });
+    useStreaming.setState({ compartilhando: false });
     render(<PreviaLocal />);
     expect(screen.queryByTestId("previa-local")).not.toBeInTheDocument();
   });
@@ -63,7 +63,7 @@ describe("preview of the share itself", () => {
   it("losing focus doesn't stop sharing", () => {
     render(<PreviaLocal />);
     desfocar();
-    expect(useTransmissao.getState().compartilhando).toBe(true);
+    expect(useStreaming.getState().compartilhando).toBe(true);
     expect(screen.getByTestId("previa-pausada")).toHaveTextContent(
       "você continua compartilhando",
     );

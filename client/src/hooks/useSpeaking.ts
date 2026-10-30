@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { AUDIO } from "@/config";
-import { EU, esquecerQuemFalava, quemEstaFalando } from "@/lib/audio/speech";
+import { SELF, forgetSpeaker, whoIsSpeaking } from "@/lib/audio/speech";
 import { useAudio } from "@/stores/audio";
 import { useCall } from "@/stores/call";
 
@@ -21,16 +21,16 @@ export function useQuemFala(): ReadonlySet<string> {
   useEffect(() => {
     const ids = participantes.map((person) => person.id);
     const ler = () => {
-      const now = quemEstaFalando(ids, !muted);
+      const now = whoIsSpeaking(ids, !muted);
       setFalando((anterior) => (iguais(anterior, now) ? anterior : now));
     };
     const relogio = window.setInterval(ler, AUDIO.intervaloDaFala);
     return () => clearInterval(relogio);
   }, [participantes, muted]);
 
-  useEffect(() => esquecerQuemFalava, []);
+  useEffect(() => forgetSpeaker, []);
 
   return falando;
 }
 
-export { EU };
+export { SELF };

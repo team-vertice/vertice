@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { useCall } from "@/stores/call";
 import { useChat } from "@/stores/chat";
-import { useTransmissao } from "@/stores/streaming";
+import { useStreaming } from "@/stores/streaming";
 
 /**
  * The stage layout is governed by classes in the <body>: this is how the sheet
@@ -11,11 +11,11 @@ import { useTransmissao } from "@/stores/streaming";
  */
 export function useClassesDoCorpo(): void {
   const naSala = useCall((state) => Boolean(state.sala));
-  const modo = useTransmissao((state) => state.modo);
+  const modo = useStreaming((state) => state.modo);
   // The local preview counts as on-stage video: it is what appears when you
   // shares and no one else is transmitting.
-  const transmissoes = useTransmissao((state) => state.transmissoes.length);
-  const sharing = useTransmissao((state) => state.compartilhando);
+  const transmissoes = useStreaming((state) => state.transmissoes.length);
+  const sharing = useStreaming((state) => state.compartilhando);
   const temTransmissao = transmissoes > 0 || sharing;
   // Highlighted, the chat is in another window: here there is no drawer to push the
   // room. Outside of a call it also pushes — reading a room's chat shows the

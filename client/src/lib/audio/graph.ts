@@ -53,7 +53,7 @@ type ComSaida = { setSinkId?: (id: string) => Promise<void> };
  * choose the phone — locks the app to the wrong device's rate, and everything that
  * passes through here and comes out resampled.
  */
-export function obterContexto(): AudioContext | null {
+export function getContext(): AudioContext | null {
   if (!contexto) {
     try {
       contexto = new AudioContext();
@@ -82,16 +82,16 @@ export function obterContexto(): AudioContext | null {
   return contexto;
 }
 
-export const obterMaster = (): GainNode | null => (obterContexto(), master);
+export const getMaster = (): GainNode | null => (getContext(), master);
 /**
  * Where the voices and transmissions of others come in — what deafness silences.
  */
-export const obterVozes = (): GainNode | null => (obterContexto(), vozes);
+export const getVoices = (): GainNode | null => (getContext(), vozes);
 
 /**
  * What the context is actually using, for diagnosing the interface.
  */
-export const dadosDoContexto = () =>
+export const contextData = () =>
   contexto
     ? { taxa: contexto.sampleRate, estado: contexto.state }
     : null;
@@ -103,13 +103,13 @@ const chave = (peerId: string, tipo: ChannelType): string => `${peerId}:${tipo}`
  * when the sound comes out through Web Audio: Chromium only keeps the remote track flowing
  * if it is attached to one.
  */
-export function conectarAudioRemoto(
+export function connectRemoteAudio(
   peerId: string,
   track: MediaStreamTrack,
   tipo: ChannelType,
   aoFalharReproducao: () => void,
 ): void {
-  const ctx = obterContexto();
+  const ctx = getContext();
   const stream = new MediaStream([track]);
   let output = saidas.get(chave(peerId, tipo));
 
@@ -157,7 +157,7 @@ export function conectarAudioRemoto(
   void output.elemento.play().catch(aoFalharReproducao);
 }
 
-export function aplicarVolume(
+export function applyVolume(
   peerId: string,
   tipo: ChannelType,
   value: number,
@@ -169,7 +169,7 @@ export function aplicarVolume(
   else output.elemento.volume = Math.min(1, value);
 }
 
-export function definirVolumeGeral(value: number, deafened: boolean): void {
+export function setMasterVolume(value: number, deafened: boolean): void {
   volumeDesejado = value;
   surdoDesejado = deafened;
   // Without context there is still nothing to adjust; the value is saved for when
@@ -219,9 +219,9 @@ export async function definirSaida(id: string): Promise<boolean> {
  * played directly on the default device and could advance without producing sound on the
  * phone that the person had chosen for the Vértice.
  */
-export function conectarMidiaDoChat(element: HTMLMediaElement): () => void {
-  const ctx = obterContexto();
-  const destination = obterVozes();
+export function connectChatMedia(element: HTMLMediaElement): () => void {
+  const ctx = getContext();
+  const destination = getVoices();
   if (!ctx || !destination) return () => {};
   try {
     let fonte = midiasDoChat.get(element);
@@ -251,7 +251,7 @@ export function conectarMidiaDoChat(element: HTMLMediaElement): () => void {
   }
 }
 
-export function removerParticipante(peerId: string): void {
+export function removeParticipant(peerId: string): void {
   for (const tipo of ["voz", "transmissao"] as const) {
     const output = saidas.get(chave(peerId, tipo));
     if (!output) continue;
@@ -267,7 +267,7 @@ export function removerParticipante(peerId: string): void {
 /**
  * Level of voice coming from someone, from 0 to 1. Zero when there is no channel.
  */
-export function nivelDaVozDe(peerId: string): number {
+export function voiceLevelOf(peerId: string): number {
   const output = saidas.get(chave(peerId, "voz"));
   if (!output?.medidor || !output.amostras) return 0;
   output.medidor.getFloatTimeDomainData(output.amostras);
@@ -276,12 +276,12 @@ export function nivelDaVozDe(peerId: string): number {
   return pico;
 }
 
-export const temCanalDeTransmissao = (peerId: string): boolean =>
+export const hasStreamChannel = (peerId: string): boolean =>
   saidas.has(chave(peerId, "transmissao"));
 
-export const canaisAtivos = (): string[] => [...saidas.keys()];
+export const activeChannels = (): string[] => [...saidas.keys()];
 
-export function liberarReproducao(): void {
+export function releasePlayback(): void {
   if (contexto?.state === "suspended") void contexto.resume().catch(() => {});
   for (const output of saidas.values())
     void output.elemento.play().catch(() => {});
@@ -291,5 +291,5 @@ export function liberarReproducao(): void {
  * Only for test routes: the live exit map, keyed
  *  `peerId:tipo`. Nothing in the app reads from here.
  */
-export const saidasDeReproducao = (): ReadonlyMap<string, SaidaDeParticipante> =>
+export const playbackOutputs = (): ReadonlyMap<string, SaidaDeParticipante> =>
   saidas;

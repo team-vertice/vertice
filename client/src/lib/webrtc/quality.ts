@@ -3,14 +3,14 @@
 import { VIDEO } from "@/config";
 import type { Quality } from "@/types/domain";
 
-export function bandaMaxima(qualidade: Quality): number {
+export function maxBandwidth(qualidade: Quality): number {
   const base = VIDEO.bandaPorAltura[qualidade.altura] ?? 4.5e6;
   return Math.round(
     base * (qualidade.fps >= 60 ? VIDEO.fatorDeQuadrosAltos : 1),
   );
 }
 
-export function restricoesDeVideo(qualidade: Quality): MediaTrackConstraints {
+export function videoConstraints(qualidade: Quality): MediaTrackConstraints {
   const restricoes: MediaTrackConstraints = {
     frameRate: { max: qualidade.fps },
   };
@@ -52,7 +52,7 @@ export async function aplicarQualidadeDeEnvio(
     .getSenders()
     .find((item) => item.track?.kind === "video");
   await ajustar(video, {
-    maxBitrate: bandaMaxima(qualidade),
+    maxBitrate: maxBandwidth(qualidade),
     maxFramerate: qualidade.fps,
   });
   await ajustar(canaisDeAudio[1]?.sender, { maxBitrate: qualidade.audio });

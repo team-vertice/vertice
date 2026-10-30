@@ -3,7 +3,7 @@
 // digital copy, delayed and with another volume, added to the sound of others
 // programas.
 import { beforeAll, describe, expect, it, vi } from "vitest";
-import { estimarCaminhoDoEco } from "./echoEstimator";
+import { estimateEchoPath } from "./echoEstimator";
 
 interface Relatorio {
   confiavel: boolean;
@@ -77,7 +77,7 @@ function simular(
       mix.port.onmessage?.({
         data: {
           tipo: "caminho",
-          ...(estimarCaminhoDoEco(dado.capturado, dado.referencia, TAXA) ?? {
+          ...(estimateEchoPath(dado.capturado, dado.referencia, TAXA) ?? {
             atraso: 0,
             ganho: 0,
             confianca: 0,

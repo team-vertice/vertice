@@ -88,9 +88,9 @@ export function PainelDeAudio({ ancora, aoFechar }: Props) {
   useEffect(() => {
     if (!aberto) return;
     const update = () => {
-      const { cancelador, cancelamentoAtivo } = estadoDaProtecao();
+      const { cancelador, cancellationActive } = estadoDaProtecao();
       setDiagnostico(
-        cancelamentoAtivo
+        cancellationActive
           ? t("audio.panel.mixMinusActive", {
               estado: cancelador?.confiavel
                 ? t("audio.panel.cancelling")

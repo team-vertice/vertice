@@ -4,7 +4,7 @@
 // the voices, not the master — the runtime decides which warning sounds deafened.
 import { AUDIO } from "@/config";
 import type { SoundNotice } from "@/types/domain";
-import { obterContexto, obterMaster } from "./graph";
+import { getContext, getMaster } from "./graph";
 
 // Each event accepts more than one file name: the first one that exists wins.
 // This way you can rename "daefen.mp3" to "deafen.mp3" without changing the code.
@@ -39,7 +39,7 @@ async function carregar(name: string): Promise<AudioBuffer | null> {
   // (the server returns the page, and the decoder complains to the console).
   const file = soundsName[name];
   if (!file) return null;
-  const contexto = obterContexto();
+  const contexto = getContext();
   if (!contexto) return null;
   try {
     const resposta = await fetch(`assets/sounds/${file}`);
@@ -59,8 +59,8 @@ export async function tocarAviso(
   ativo: boolean,
 ): Promise<void> {
   if (!ativo) return;
-  const contexto = obterContexto();
-  const master = obterMaster();
+  const contexto = getContext();
+  const master = getMaster();
   if (!contexto || !master) return;
 
   let buffer: AudioBuffer | null = null;
@@ -86,4 +86,4 @@ export async function tocarAviso(
 /**
  * Only for scripts: what has already been decoded, by file name.
  */
-export const cacheDeSons = (): ReadonlyMap<string, AudioBuffer | null> => cache;
+export const soundCache = (): ReadonlyMap<string, AudioBuffer | null> => cache;

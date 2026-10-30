@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { estimarCaminhoDoEco, fft } from "./echoEstimator";
+import { estimateEchoPath, fft } from "./echoEstimator";
 
 function ruido(semente: number) {
   let state = semente;
@@ -36,10 +36,10 @@ describe("fft", () => {
   });
 });
 
-describe("estimarCaminhoDoEco", () => {
+describe("estimateEchoPath", () => {
   it("finds delay and gain with music dominating capture", () => {
     const { capturado, referencia } = cena(65536, 2818, 0.343);
-    const caminho = estimarCaminhoDoEco(capturado, referencia, 48000);
+    const caminho = estimateEchoPath(capturado, referencia, 48000);
     expect(caminho?.atraso).toBe(2818);
     // The music correlates somewhat with the voice in a finite window: few per
     // error rate, which still removes ~30 dB from the echo and the worklet refines it later.
@@ -49,17 +49,17 @@ describe("estimarCaminhoDoEco", () => {
 
   it("acha atrasos longos, perto de meio segundo", () => {
     const { capturado, referencia } = cena(65536, 22000, 0.5);
-    expect(estimarCaminhoDoEco(capturado, referencia, 48000)?.atraso).toBe(22000);
+    expect(estimateEchoPath(capturado, referencia, 48000)?.atraso).toBe(22000);
   });
 
   it("does not create an echo when the capture does not have our sound", () => {
     const { capturado, referencia } = cena(65536, 2818, 0);
-    const caminho = estimarCaminhoDoEco(capturado, referencia, 48000);
+    const caminho = estimateEchoPath(capturado, referencia, 48000);
     expect(caminho?.confianca ?? 0).toBeLessThan(6);
   });
 
   it("with the reference silent there is nothing to estimate", () => {
     const capturado = cena(65536, 0, 0).capturado;
-    expect(estimarCaminhoDoEco(capturado, new Float32Array(65536), 48000)).toBeNull();
+    expect(estimateEchoPath(capturado, new Float32Array(65536), 48000)).toBeNull();
   });
 });

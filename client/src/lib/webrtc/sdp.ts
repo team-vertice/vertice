@@ -12,7 +12,7 @@
 
 const SEPARADOR = "\r\nm=";
 
-export function ajustarSdpDoAudio(sdp: string, taxaEmBits: number): string {
+export function adjustAudioSdp(sdp: string, taxaEmBits: number): string {
   const partes = sdp.split(SEPARADOR);
 
   for (let i = 1; i < partes.length; i += 1) {

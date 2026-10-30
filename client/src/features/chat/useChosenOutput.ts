@@ -1,5 +1,5 @@
 import { useEffect, type RefObject } from "react";
-import { conectarMidiaDoChat } from "@/lib/audio/graph";
+import { connectChatMedia } from "@/lib/audio/graph";
 
 /**
  * Chat media (audio and video) plays in the same graph as the call voices.
@@ -9,6 +9,6 @@ import { conectarMidiaDoChat } from "@/lib/audio/graph";
 export function useSaidaEscolhida(element: RefObject<HTMLMediaElement | null>): void {
   useEffect(() => {
     const midia = element.current;
-    return midia ? conectarMidiaDoChat(midia) : undefined;
+    return midia ? connectChatMedia(midia) : undefined;
   }, [element]);
 }

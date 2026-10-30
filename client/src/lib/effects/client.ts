@@ -2,7 +2,7 @@
 // press and increase the new ones by HTTP. Like chat, it just depends on the channel
 // signaling — not from the runtime.
 import { i18n } from "@/i18n";
-import { obterContexto, obterMaster } from "@/lib/audio/graph";
+import { getContext, getMaster } from "@/lib/audio/graph";
 import { translateServerMessage } from "@/lib/serverMessages";
 import { useAudio } from "@/stores/audio";
 import { useCall } from "@/stores/call";
@@ -26,7 +26,7 @@ function carregar(id: string): Promise<AudioBuffer | null> {
   let pronto = buffers.get(id);
   if (!pronto) {
     pronto = (async () => {
-      const contexto = obterContexto();
+      const contexto = getContext();
       if (!contexto || !ligacao) return null;
       try {
         const resposta = await fetch(`${ligacao.servidor()}/efeitos/${id}`);
@@ -47,8 +47,8 @@ async function tocarSom(id: string): Promise<void> {
   // The deafened person does not hear anything about the call, nor does the panel; the icon appears the same way.
   if (useAudio.getState().surdo) return;
   const buffer = await carregar(id);
-  const contexto = obterContexto();
-  const master = obterMaster();
+  const contexto = getContext();
+  const master = getMaster();
   if (!buffer || !contexto || !master) return;
   const fonte = contexto.createBufferSource();
   fonte.buffer = buffer;

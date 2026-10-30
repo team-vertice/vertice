@@ -2,7 +2,7 @@ import "./ScreenSelector.css";
 import "@/components/Panel.css";
 import { useTranslation } from "react-i18next";
 import { iniciarTransmissao } from "@/lib/runtime";
-import { useTransmissao } from "@/stores/streaming";
+import { useStreaming } from "@/stores/streaming";
 
 const resolucoes = [
   { valor: 720, rotuloKey: "share.resolutions.720" },
@@ -25,7 +25,7 @@ const quadros = [
 
 export function SeletorDeTela() {
   const { t } = useTranslation();
-  const state = useTransmissao();
+  const state = useStreaming();
   if (!state.seletorAberto) return null;
 
   const fontes = state.fontes.filter(

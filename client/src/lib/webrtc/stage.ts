@@ -8,7 +8,7 @@
  *
  * So "change" only prevents the panel from NASCER; never knocks him down.
  */
-export interface CandidatoAoPalco {
+export interface StageCandidate {
   id: string;
   /**
  * What the person announced: it is the presence that commands, not the track.
@@ -17,8 +17,8 @@ export interface CandidatoAoPalco {
   track: { readyState: string; muted: boolean } | null | undefined;
 }
 
-export function quemMostrarNoPalco(
-  candidatos: readonly CandidatoAoPalco[],
+export function whoToShowOnStage(
+  candidatos: readonly StageCandidate[],
   jaNoPalco: readonly string[],
 ): string[] {
   const presentes = new Set(jaNoPalco);

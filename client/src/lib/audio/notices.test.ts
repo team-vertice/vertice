@@ -6,7 +6,7 @@ const contexto = vi.hoisted(() => ({
   createGain: () => ({ gain: { value: 1 }, connect: () => {} }),
   createBufferSource: () => ({ connect: () => {}, start: () => {}, buffer: null }),
 }));
-vi.mock("./graph", () => ({ obterContexto: () => contexto, obterMaster: () => ({}) }));
+vi.mock("./graph", () => ({ getContext: () => contexto, getMaster: () => ({}) }));
 
 describe("avisos sonoros", () => {
   afterEach(() => vi.unstubAllGlobals());

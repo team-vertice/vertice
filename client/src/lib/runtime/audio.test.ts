@@ -7,16 +7,16 @@ const capturarDispositivo = vi.hoisted(() => vi.fn());
 
 vi.mock("@/lib/audio/microphone", () => ({
   capturarDispositivo,
-  processar: vi.fn(() => ({ getTracks: () => [], getAudioTracks: () => [] })),
-  encerrar: vi.fn(),
-  nivelDoMicrofone: () => 0,
+  processMicrophone: vi.fn(() => ({ getTracks: () => [], getAudioTracks: () => [] })),
+  closeMicrophone: vi.fn(),
+  microphoneLevel: () => 0,
   aplicarPreferencias: vi.fn(),
-  definirGanho: vi.fn(),
-  definirSensibilidade: vi.fn(),
+  setGain: vi.fn(),
+  setSensitivity: vi.fn(),
 }));
 vi.mock("@/lib/audio/graph", () => ({
   definirSaida: vi.fn(async () => true),
-  definirVolumeGeral: vi.fn(),
+  setMasterVolume: vi.fn(),
 }));
 
 const { criarAcoesDeAudio, estadoDoMicrofone } = await import("./audio");

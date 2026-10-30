@@ -21,7 +21,7 @@ describe("store da chamada", () => {
 
   it("remove who left without changing the rest", () => {
     useCall.getState().sincronizarParticipantes([pessoa("a"), pessoa("b")]);
-    useCall.getState().removerParticipante("a");
+    useCall.getState().removeParticipant("a");
     expect(useCall.getState().participantes.map((p) => p.id)).toEqual(["b"]);
   });
 });

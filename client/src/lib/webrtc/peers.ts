@@ -11,10 +11,10 @@
 // triggers reset from ICE.
 import type { WebRTCSignal } from "@/types/signaling";
 import type { Quality, ChannelType } from "@/types/domain";
-import { ajustarSdpDoAudio } from "./sdp";
+import { adjustAudioSdp } from "./sdp";
 import { aplicarQualidadeDeEnvio } from "./quality";
 
-export interface Par {
+export interface Peer {
   id: string;
   conexao: RTCPeerConnection;
   fluxoRemoto: MediaStream;
@@ -24,7 +24,7 @@ export interface Par {
   avisouFalha: boolean;
 }
 
-export interface TracksLocais {
+export interface LocalTracks {
   microfone: MediaStreamTrack | null;
   somDaTransmissao: MediaStreamTrack | null;
   tela: MediaStreamTrack | null;
@@ -33,7 +33,7 @@ export interface TracksLocais {
 /**
  * A track that is actually coming out, as the test scripts read it.
  */
-export interface TrilhaEnviada {
+export interface SentTrack {
   tipo: "microfone" | "somDaTela" | "tela";
   track: MediaStreamTrack | null;
   /**
@@ -42,9 +42,9 @@ export interface TrilhaEnviada {
   maxBitrate: number | null;
 }
 
-export interface OpcoesDosPares {
+export interface PeerOptions {
   iceServers: () => RTCIceServer[];
-  tracksLocais: () => TracksLocais;
+  tracksLocais: () => LocalTracks;
   qualidade: () => Quality;
   enviarSinal: (para: string, sinal: WebRTCSignal) => void;
   meuId: () => string | null;
@@ -66,19 +66,19 @@ export interface OpcoesDosPares {
  * receives a microphone, sound from the screen or anyone else’s screen — not even if they ask
  * `sendrecv` on the offer, because whoever decides what comes out is our side.
  */
-export const direcaoDoPar = (ehBot: boolean): RTCRtpTransceiverDirection =>
+export const peerDirection = (ehBot: boolean): RTCRtpTransceiverDirection =>
   ehBot ? "recvonly" : "sendrecv";
 
-export class GerenciadorDePares {
-  private pares = new Map<string, Par>();
+export class PeerManager {
+  private pares = new Map<string, Peer>();
 
-  constructor(private opcoes: OpcoesDosPares) {}
+  constructor(private opcoes: PeerOptions) {}
 
-  obter(id: string): Par | undefined {
+  obter(id: string): Peer | undefined {
     return this.pares.get(id);
   }
 
-  listar(): Par[] {
+  listar(): Peer[] {
     return [...this.pares.values()];
   }
 
@@ -91,13 +91,13 @@ export class GerenciadorDePares {
  * without guessing from the track label. If there is more than one participant, the
  * first defines the set — local tracks are the same for everyone.
  */
-  trilhasEnviadas(): TrilhaEnviada[] {
-    const porTipo = new Map<TrilhaEnviada["tipo"], TrilhaEnviada>();
+  trilhasEnviadas(): SentTrack[] {
+    const porTipo = new Map<SentTrack["tipo"], SentTrack>();
     for (const par of this.pares.values()) {
       if (par.conexao.connectionState === "closed") continue;
       const audio = this.canaisDe(par.conexao, "audio");
       const video = this.canaisDe(par.conexao, "video");
-      const canais: [TrilhaEnviada["tipo"], RTCRtpTransceiver | undefined][] = [
+      const canais: [SentTrack["tipo"], RTCRtpTransceiver | undefined][] = [
         ["microfone", audio[0]],
         ["somDaTela", audio[1]],
         ["tela", video[0]],
@@ -150,14 +150,14 @@ export class GerenciadorDePares {
     }
   }
 
-  garantir(id: string, ofertante: boolean): Par {
+  garantir(id: string, ofertante: boolean): Peer {
     const existente = this.pares.get(id);
     if (existente) return existente;
 
     const connection = new RTCPeerConnection({
       iceServers: this.opcoes.iceServers(),
     });
-    const par: Par = {
+    const par: Peer = {
       id,
       conexao: connection,
       fluxoRemoto: new MediaStream(),
@@ -259,7 +259,7 @@ export class GerenciadorDePares {
         await this.anexarTracks(connection, par.id);
         const resposta = await connection.createAnswer();
         resposta.sdp = resposta.sdp
-          ? ajustarSdpDoAudio(resposta.sdp, this.opcoes.qualidade().audio)
+          ? adjustAudioSdp(resposta.sdp, this.opcoes.qualidade().audio)
           : resposta.sdp;
         await connection.setLocalDescription(resposta);
         this.opcoes.enviarSinal(de, {
@@ -282,13 +282,13 @@ export class GerenciadorDePares {
     }
   }
 
-  private async ofertar(par: Par): Promise<void> {
+  private async ofertar(par: Peer): Promise<void> {
     const connection = par.conexao;
     this.garantirTransceivers(connection, par.id);
     await this.anexarTracks(connection, par.id);
     const oferta = await connection.createOffer();
     oferta.sdp = oferta.sdp
-      ? ajustarSdpDoAudio(oferta.sdp, this.opcoes.qualidade().audio)
+      ? adjustAudioSdp(oferta.sdp, this.opcoes.qualidade().audio)
       : oferta.sdp;
     await connection.setLocalDescription(oferta);
     this.opcoes.enviarSinal(par.id, {
@@ -302,7 +302,7 @@ export class GerenciadorDePares {
  */
   private garantirTransceivers(connection: RTCPeerConnection, peerId: string): void {
     if (connection.getTransceivers().length) return;
-    const direcao = direcaoDoPar(this.opcoes.ehBot(peerId));
+    const direcao = peerDirection(this.opcoes.ehBot(peerId));
     connection.addTransceiver("audio", { direction: direcao });
     connection.addTransceiver("audio", { direction: direcao });
     connection.addTransceiver("video", { direction: direcao });
@@ -341,14 +341,14 @@ export class GerenciadorDePares {
     receberSomente = false,
   ): Promise<void> {
     if (!transceiver) return;
-    const direcao = direcaoDoPar(receberSomente);
+    const direcao = peerDirection(receberSomente);
     if (transceiver.direction !== direcao) transceiver.direction = direcao;
     // With a bot there is nothing to send: not even the track is attached (the browser
     // would refuse to send it anyway, but this way there is not even a candidate).
     await transceiver.sender.replaceTrack(receberSomente ? null : (track ?? null));
   }
 
-  private async despejarCandidatos(par: Par): Promise<void> {
+  private async despejarCandidatos(par: Peer): Promise<void> {
     const pendentes = par.candidatosPendentes;
     par.candidatosPendentes = [];
     for (const candidato of pendentes)
@@ -357,7 +357,7 @@ export class GerenciadorDePares {
         .catch((error) => console.warn("Candidato ICE descartado:", error));
   }
 
-  private reatar(par: Par): void {
+  private reatar(par: Peer): void {
     console.warn(`Connection to ${par.id} dropped; retrying.`);
     try {
       par.conexao.restartIce();

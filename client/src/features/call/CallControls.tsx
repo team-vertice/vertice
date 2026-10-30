@@ -11,7 +11,7 @@ import {
 } from "@/lib/runtime";
 import { useAudio } from "@/stores/audio";
 import { useCall } from "@/stores/call";
-import { useTransmissao } from "@/stores/streaming";
+import { useStreaming } from "@/stores/streaming";
 import { GiMusicalNotes } from "react-icons/gi";
 import { IoSettingsOutline } from "react-icons/io5";
 
@@ -38,7 +38,7 @@ export function ControlesDaChamada({
   const { t } = useTranslation();
   const { mudo, surdo } = useAudio();
   const { situacao, sala } = useCall();
-  const sharing = useTransmissao((state) => state.compartilhando);
+  const sharing = useStreaming((state) => state.compartilhando);
 
   const alternarTela = async () => {
     if (sharing) return pararTransmissao();

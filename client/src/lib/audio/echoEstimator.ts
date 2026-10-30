@@ -53,7 +53,7 @@ export function fft(re: Float64Array, im: Float64Array, inversa = false): void {
     }
 }
 
-export interface CaminhoDoEco {
+export interface EchoPath {
   /**
  * In samples: capture repeats the reference this much later.
  */
@@ -70,12 +70,12 @@ export interface CaminhoDoEco {
  * length power of 2. Returns null if the reference is silent
  * — without our sound there is no echo to find.
  */
-export function estimarCaminhoDoEco(
+export function estimateEchoPath(
   capturado: Float32Array,
   referencia: Float32Array,
   taxa: number,
   atrasoMaximo_s = 0.5,
-): CaminhoDoEco | null {
+): EchoPath | null {
   const n = capturado.length;
   let energiaRef = 0;
   for (const v of referencia) energiaRef += v * v;

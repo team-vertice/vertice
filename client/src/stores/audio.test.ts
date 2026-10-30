@@ -30,7 +30,7 @@ describe("audio store", () => {
   });
 
   it("persists overall volume as readable number", () => {
-    useAudio.getState().definirVolumeGeral(1.5);
+    useAudio.getState().setMasterVolume(1.5);
     expect(localStorage.getItem(STORAGE.volumeGeral)).toBe("1.5");
   });
 });
@@ -39,7 +39,7 @@ describe("sensibilidade do microfone", () => {
   beforeEach(() => localStorage.clear());
 
   it("is saved as amplitude, not as control role", () => {
-    useAudio.getState().definirSensibilidade(0.12);
+    useAudio.getState().setSensitivity(0.12);
     expect(localStorage.getItem(STORAGE.sensibilidade)).toBe("0.12");
   });
 

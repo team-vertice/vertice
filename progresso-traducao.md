@@ -10,7 +10,7 @@ Checklist por arquivo de código. `[ ]` = ainda tem código em português; `[x]`
 - Conteúdo gerado por usuário (nomes de salas, mensagens, nicks, cargos personalizados) não é traduzido.
 - Nenhum arquivo é marcado sem rodar o teste/check correspondente.
 
-**Progresso:** 86/451 arquivos.
+**Progresso:** 99/451 arquivos.
 
 ## Ordem de execução
 
@@ -303,18 +303,18 @@ Checklist por arquivo de código. `[ ]` = ainda tem código em português; `[x]`
 - [ ] `client/src/i18n/useLanguage.ts`
 - [x] `client/src/lib/accounts/session.ts`
 - [ ] `client/src/lib/audio/echoEstimator.test.ts`
-- [ ] `client/src/lib/audio/echoEstimator.ts`
+- [x] `client/src/lib/audio/echoEstimator.ts`
 - [ ] `client/src/lib/audio/graph.test.ts`
-- [ ] `client/src/lib/audio/graph.ts`
+- [x] `client/src/lib/audio/graph.ts`
 - [ ] `client/src/lib/audio/microphone.test.ts`
-- [ ] `client/src/lib/audio/microphone.ts`
+- [x] `client/src/lib/audio/microphone.ts`
 - [ ] `client/src/lib/audio/microphoneRecording.ts`
 - [ ] `client/src/lib/audio/mixMinus.test.ts`
 - [ ] `client/src/lib/audio/notices.test.ts`
-- [ ] `client/src/lib/audio/notices.ts`
-- [ ] `client/src/lib/audio/protection.ts`
+- [x] `client/src/lib/audio/notices.ts`
+- [x] `client/src/lib/audio/protection.ts`
 - [ ] `client/src/lib/audio/speech.test.ts`
-- [ ] `client/src/lib/audio/speech.ts`
+- [x] `client/src/lib/audio/speech.ts`
 - [ ] `client/src/lib/button-styles.test.ts`
 - [ ] `client/src/lib/button-styles.ts`
 - [ ] `client/src/lib/chat/client.test.ts`
@@ -372,18 +372,18 @@ Checklist por arquivo de código. `[ ]` = ainda tem código em português; `[x]`
 - [ ] `client/src/lib/text-with-buttons.test.ts`
 - [ ] `client/src/lib/text-with-buttons.ts`
 - [ ] `client/src/lib/webrtc/peers.test.ts`
-- [ ] `client/src/lib/webrtc/peers.ts`
+- [x] `client/src/lib/webrtc/peers.ts`
 - [ ] `client/src/lib/webrtc/quality.test.ts`
-- [ ] `client/src/lib/webrtc/quality.ts`
+- [x] `client/src/lib/webrtc/quality.ts`
 - [ ] `client/src/lib/webrtc/sdp.test.ts`
-- [ ] `client/src/lib/webrtc/sdp.ts`
+- [x] `client/src/lib/webrtc/sdp.ts`
 - [ ] `client/src/lib/webrtc/stage.test.ts`
-- [ ] `client/src/lib/webrtc/stage.ts`
+- [x] `client/src/lib/webrtc/stage.ts`
 - [ ] `client/src/main.tsx`
 - [ ] `client/src/stores/audio.test.ts`
-- [ ] `client/src/stores/audio.ts`
+- [x] `client/src/stores/audio.ts`
 - [ ] `client/src/stores/call.test.ts`
-- [ ] `client/src/stores/call.ts`
+- [x] `client/src/stores/call.ts`
 - [ ] `client/src/stores/chat.test.ts`
 - [ ] `client/src/stores/chat.ts`
 - [ ] `client/src/stores/commands.ts`
@@ -396,7 +396,7 @@ Checklist por arquivo de código. `[ ]` = ainda tem código em português; `[x]`
 - [ ] `client/src/stores/shortcuts.test.ts`
 - [ ] `client/src/stores/shortcuts.ts`
 - [ ] `client/src/stores/streaming.test.ts`
-- [ ] `client/src/stores/streaming.ts`
+- [x] `client/src/stores/streaming.ts`
 - [ ] `client/src/styles/actions.css`
 - [ ] `client/src/styles/base.css`
 - [ ] `client/src/styles/scrollbars.css`

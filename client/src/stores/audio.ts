@@ -69,7 +69,7 @@ function lerSensibilidade(): number {
   return Math.min(1, Math.max(0, guardado > 1 ? guardado / 100 : guardado));
 }
 
-interface EstadoDoAudio {
+interface AudioState {
   mudo: boolean;
   surdo: boolean;
   microfoneAntesDaSurdez: boolean;
@@ -107,9 +107,9 @@ interface EstadoDoAudio {
 
   definirMudo: (mudo: boolean) => void;
   definirSurdo: (surdo: boolean, microfoneAntes?: boolean) => void;
-  definirVolumeGeral: (valor: number) => void;
+  setMasterVolume: (valor: number) => void;
   definirGanhoDoMicrofone: (valor: number) => void;
-  definirSensibilidade: (valor: number) => void;
+  setSensitivity: (valor: number) => void;
   definirPreferencias: (mudanca: Partial<MicrophonePreferences>) => void;
   volumesDe: (nome: string) => ParticipantVolumes;
   ajustarVolume: (nome: string, mudanca: Partial<ParticipantVolumes>) => void;
@@ -123,7 +123,7 @@ interface EstadoDoAudio {
   definirSaidaId: (id: string) => void;
 }
 
-export const useAudio = create<EstadoDoAudio>((set, get) => ({
+export const useAudio = create<AudioState>((set, get) => ({
   // The microphone is turned on: joining a call does not change what the person
   // he chose. If you want silence, turn it off — and the choice is valid until the app closes.
   mudo: false,
@@ -154,7 +154,7 @@ export const useAudio = create<EstadoDoAudio>((set, get) => ({
       surdo: deafened,
       microfoneAntesDaSurdez: microfoneAntes ?? state.microfoneAntesDaSurdez,
     })),
-  definirVolumeGeral: (volumeGeral) => {
+  setMasterVolume: (volumeGeral) => {
     guardar(STORAGE.volumeGeral, String(volumeGeral));
     set({ volumeGeral });
   },
@@ -162,7 +162,7 @@ export const useAudio = create<EstadoDoAudio>((set, get) => ({
     guardar(STORAGE.ganhoDoMicrofone, String(ganhoDoMicrofone));
     set({ ganhoDoMicrofone });
   },
-  definirSensibilidade: (sensibilidade) => {
+  setSensitivity: (sensibilidade) => {
     guardar(STORAGE.sensibilidade, String(sensibilidade));
     set({ sensibilidade });
   },

@@ -1,19 +1,19 @@
 import { i18n } from "@/i18n";
-import { useTransmissao } from "@/stores/streaming";
+import { useStreaming } from "@/stores/streaming";
 import {
-  temCanalDeTransmissao,
-  obterContexto,
+  hasStreamChannel,
+  getContext,
 } from "../audio/graph";
 import {
-  cancelamentoAtivo,
-  encerrarProtecao,
+  cancellationActive,
+  closeProtection,
   iniciarCancelamento,
-  iniciarPortao,
-  relatorioDoCancelador,
+  startGate,
+  cancellerReport,
 } from "../audio/protection";
 import { obterPonte, noWindows } from "../desktop/bridge";
-import { GerenciadorDePares } from "../webrtc/peers";
-import { restricoesDeVideo } from "../webrtc/quality";
+import { PeerManager } from "../webrtc/peers";
+import { videoConstraints } from "../webrtc/quality";
 
 type Ponte = NonNullable<ReturnType<typeof obterPonte>>;
 
@@ -47,17 +47,17 @@ export function criarAcoesDeTransmissao(dependencias: {
   anunciarPresenca: () => void;
   som: (evento: "tela") => void;
   atualizarTracks: () => Promise<void>;
-  obterPares: () => GerenciadorDePares;
+  obterPares: () => PeerManager;
 }): {
   abrirSeletorDeTela: () => Promise<boolean>;
   iniciarTransmissao: () => Promise<void>;
   pararTransmissao: () => Promise<void>;
   fluxoDaTransmissaoDe: (peerId: string) => MediaStream | undefined;
   estadoDaProtecao: () => {
-    cancelador: ReturnType<typeof relatorioDoCancelador>;
-    cancelamentoAtivo: boolean;
+    cancelador: ReturnType<typeof cancellerReport>;
+    cancellationActive: boolean;
   };
-  temSomDaTransmissao: typeof temCanalDeTransmissao;
+  temSomDaTransmissao: typeof hasStreamChannel;
   fluxoDaMinhaTela: () => MediaStream | null;
 } {
   let rotulosLiberados = false;
@@ -65,7 +65,7 @@ export function criarAcoesDeTransmissao(dependencias: {
   async function criarFluxoProcessLoopback(
     ponte: Ponte,
   ): Promise<MediaStream | null> {
-    const contexto = obterContexto();
+    const contexto = getContext();
     if (!contexto?.audioWorklet || !ponte.onProcessLoopbackFrame) return null;
 
     try {
@@ -147,7 +147,7 @@ export function criarAcoesDeTransmissao(dependencias: {
       dependencias.avisar(i18n.t("runtime.listScreensFailed"));
       return false;
     }
-    useTransmissao.getState().abrirSeletor({
+    useStreaming.getState().abrirSeletor({
       fontes: fontes.sources,
       saidas: saidas.outputs ?? [],
       audioDisponivel: Boolean(saidas.available),
@@ -158,7 +158,7 @@ export function criarAcoesDeTransmissao(dependencias: {
   }
 
   async function iniciarTransmissao(): Promise<void> {
-    const transmission = useTransmissao.getState();
+    const transmission = useStreaming.getState();
     const ponte = obterPonte();
     let rotuloDoAudio: string | null = null;
     let fluxoProcessLoopback: MediaStream | null = null;
@@ -210,9 +210,9 @@ export function criarAcoesDeTransmissao(dependencias: {
         limite,
         navigator.mediaDevices.getDisplayMedia({
           video: ponte
-            ? restricoesDeVideo(transmission.qualidade)
+            ? videoConstraints(transmission.qualidade)
             : {
-                ...restricoesDeVideo(transmission.qualidade),
+                ...videoConstraints(transmission.qualidade),
                 displaySurface: "monitor",
               },
           // Windows captures the loopback along with the video; on Linux, the source is separate.
@@ -275,10 +275,10 @@ export function criarAcoesDeTransmissao(dependencias: {
       estadoDaTransmissao.som =
         noWindows() || estadoDaTransmissao.capturaExcluiProprio
           ? (cancelado ?? estadoDaTransmissao.som)
-          : iniciarPortao(cancelado ?? estadoDaTransmissao.som);
+          : startGate(cancelado ?? estadoDaTransmissao.som);
     }
 
-    useTransmissao.getState().definirCompartilhando(true);
+    useStreaming.getState().definirCompartilhando(true);
     dependencias.som("tela");
     await dependencias.atualizarTracks();
     dependencias.anunciarPresenca();
@@ -311,13 +311,13 @@ export function criarAcoesDeTransmissao(dependencias: {
     estadoDaTransmissao.somBruto
       ?.getTracks()
       .forEach((track) => track.stop());
-    encerrarProtecao();
+    closeProtection();
     estadoDaTransmissao.telaStream = null;
     estadoDaTransmissao.som = null;
     estadoDaTransmissao.somBruto = null;
     estadoDaTransmissao.capturaExcluiProprio = false;
     await obterPonte()?.releaseCapture();
-    useTransmissao.getState().definirCompartilhando(false);
+    useStreaming.getState().definirCompartilhando(false);
     await dependencias.atualizarTracks();
     dependencias.anunciarPresenca();
   }
@@ -329,10 +329,10 @@ export function criarAcoesDeTransmissao(dependencias: {
     fluxoDaTransmissaoDe: (peerId) =>
       dependencias.obterPares().obter(peerId)?.fluxoRemoto,
     estadoDaProtecao: () => ({
-      cancelador: relatorioDoCancelador(),
-      cancelamentoAtivo: cancelamentoAtivo(),
+      cancelador: cancellerReport(),
+      cancellationActive: cancellationActive(),
     }),
-    temSomDaTransmissao: temCanalDeTransmissao,
+    temSomDaTransmissao: hasStreamChannel,
     fluxoDaMinhaTela: () => estadoDaTransmissao.telaStream,
   };
 }

@@ -9,12 +9,12 @@ const trocas = vi.hoisted(() => ({ microfone: vi.fn(), saida: vi.fn() }));
 vi.mock("@/lib/runtime", () => ({
   temTurn: () => turn.tem,
   diagnosticoDeAudio: () => ({ contexto: null, microfone: null, transmissao: null }),
-  estadoDaProtecao: () => ({ cancelador: null, cancelamentoAtivo: false }),
+  estadoDaProtecao: () => ({ cancelador: null, cancellationActive: false }),
   ajustarGanhoDoMicrofone: vi.fn(),
   ajustarSensibilidade: vi.fn(),
   ajustarVolumeGeral: vi.fn(),
   trocarPreferenciasDoMicrofone: vi.fn(),
-  nivelDoMicrofone: () => 0,
+  microphoneLevel: () => 0,
   trocarMicrofone: trocas.microfone,
   trocarSaida: trocas.saida,
 }));

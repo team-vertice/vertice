@@ -10,10 +10,10 @@
 // Web Audio for the same remote track returns silence in Chromium, and the gate
 // it stayed open forever.
 import { AUDIO } from "@/config";
-import { estimarCaminhoDoEco } from "./echoEstimator";
-import { obterContexto, obterMaster } from "./graph";
+import { estimateEchoPath } from "./echoEstimator";
+import { getContext, getMaster } from "./graph";
 
-export interface RelatorioDoCancelador {
+export interface CancellerReport {
   confiavel: boolean;
   ganho: number;
   atraso_ms: number;
@@ -33,7 +33,7 @@ interface Estado {
   buffer: Float32Array<ArrayBuffer> | null;
   relogio: number | null;
   ultimoSom: number;
-  relatorio: RelatorioDoCancelador | null;
+  relatorio: CancellerReport | null;
   ativo: boolean;
 }
 
@@ -52,10 +52,10 @@ const estado: Estado = {
 
 let workletCarregado = false;
 
-export const relatorioDoCancelador = (): RelatorioDoCancelador | null =>
+export const cancellerReport = (): CancellerReport | null =>
   estado.relatorio;
-export const cancelamentoAtivo = (): boolean => estado.ativo;
-export const ganhoDoPortao = (): number | null =>
+export const cancellationActive = (): boolean => estado.ativo;
+export const gateGain = (): number | null =>
   estado.ganho?.gain.value ?? null;
 
 /**
@@ -64,8 +64,8 @@ export const ganhoDoPortao = (): number | null =>
 export async function iniciarCancelamento(
   capturado: MediaStream,
 ): Promise<MediaStream | null> {
-  const contexto = obterContexto();
-  const master = obterMaster();
+  const contexto = getContext();
+  const master = getMaster();
   if (!contexto?.audioWorklet || !master) return null;
 
   try {
@@ -117,7 +117,7 @@ export async function iniciarCancelamento(
       // The worklet asks to search for the echo path (FFTs too large for the
       // audio thread) and receives the response through the same port.
       if (data?.tipo === "amostras") {
-        const caminho = estimarCaminhoDoEco(
+        const caminho = estimateEchoPath(
           data.capturado,
           data.referencia,
           contexto.sampleRate,
@@ -128,7 +128,7 @@ export async function iniciarCancelamento(
         });
         return;
       }
-      estado.relatorio = data as RelatorioDoCancelador;
+      estado.relatorio = data as CancellerReport;
     };
     estado.no = no;
     estado.entradaDaReferencia = referenciaEstereo;
@@ -144,9 +144,9 @@ export async function iniciarCancelamento(
 /**
  * Gate: last line of defense, over the signal that goes out to others.
  */
-export function iniciarPortao(fluxo: MediaStream): MediaStream {
-  const contexto = obterContexto();
-  const master = obterMaster();
+export function startGate(fluxo: MediaStream): MediaStream {
+  const contexto = getContext();
+  const master = getMaster();
   if (!contexto || !master) return fluxo;
 
   try {
@@ -166,13 +166,13 @@ export function iniciarPortao(fluxo: MediaStream): MediaStream {
     return destination.stream;
   } catch (erro) {
     console.warn("No echo protection:", erro);
-    encerrarProtecao();
+    closeProtection();
     return fluxo;
   }
 }
 
 function atualizarPortao(): void {
-  const contexto = obterContexto();
+  const contexto = getContext();
   if (!estado.ganho || !estado.analisador || !estado.buffer || !contexto) return;
 
   estado.analisador.getFloatTimeDomainData(estado.buffer);
@@ -205,8 +205,8 @@ function atualizarPortao(): void {
   );
 }
 
-export function encerrarProtecao(): void {
-  const master = obterMaster();
+export function closeProtection(): void {
+  const master = getMaster();
   if (estado.relogio) clearInterval(estado.relogio);
   estado.relogio = null;
   if (estado.analisador && master) {

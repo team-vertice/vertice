@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { useSaidaEscolhida } from "./useChosenOutput";
 
 const grafo = vi.hoisted(() => ({
-  conectarMidiaDoChat: vi.fn<(elemento: HTMLMediaElement) => () => void>(() => () => {}),
+  connectChatMedia: vi.fn<(elemento: HTMLMediaElement) => () => void>(() => () => {}),
 }));
 vi.mock("@/lib/audio/graph", () => grafo);
 
@@ -18,8 +18,8 @@ describe("chat media output", () => {
 
   it("enters the main graph, the same output as the call voices", () => {
     render(<Player />);
-    expect(grafo.conectarMidiaDoChat).toHaveBeenCalledTimes(1);
-    const element = grafo.conectarMidiaDoChat.mock.calls[0]![0];
+    expect(grafo.connectChatMedia).toHaveBeenCalledTimes(1);
+    const element = grafo.connectChatMedia.mock.calls[0]![0];
     expect(element).toBeInstanceOf(HTMLAudioElement);
     // The MediaElementAudioSourceNode already redirects the sound to the graph: mute
     // the element here would also mute the font and make the player silent.

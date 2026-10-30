@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { nivelDoMicrofone } from "@/lib/runtime";
+import { microphoneLevel } from "@/lib/runtime";
 
 /**
  * Reads the level per frame of animation: it is continuous measurement, not store status.
@@ -11,7 +11,7 @@ export function useNivelDoMicrofone(ativo: boolean): number {
     if (!ativo) return;
     let pedido = 0;
     const medir = () => {
-      setNivel(nivelDoMicrofone());
+      setNivel(microphoneLevel());
       pedido = requestAnimationFrame(medir);
     };
     pedido = requestAnimationFrame(medir);

@@ -24,7 +24,7 @@ function lerModo(): ViewMode {
   return bruto === "destaque" || bruto === "transmissao" ? bruto : "grade";
 }
 
-interface EstadoDaTransmissao {
+interface StreamingState {
   compartilhando: boolean;
   /**
  * Ids of whoever is currently streaming video.
@@ -63,7 +63,7 @@ interface EstadoDaTransmissao {
   definirSaida: (id: string) => void;
 }
 
-export const useTransmissao = create<EstadoDaTransmissao>((set) => ({
+export const useStreaming = create<StreamingState>((set) => ({
   compartilhando: false,
   transmissoes: [],
   qualidade: lerQualidade(),

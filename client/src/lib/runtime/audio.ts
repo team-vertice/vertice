@@ -2,7 +2,7 @@ import { i18n } from "@/i18n";
 import { useAudio } from "@/stores/audio";
 import { useCall } from "@/stores/call";
 import type { SoundNotice } from "@/types/domain";
-import { definirSaida, definirVolumeGeral } from "../audio/graph";
+import { definirSaida, setMasterVolume } from "../audio/graph";
 import * as microfone from "../audio/microphone";
 
 export const estadoDoMicrofone: {
@@ -54,7 +54,7 @@ export function criarAcoesDeAudio(dependencias: {
   ) => Promise<void>;
   trocarMicrofone: (id: string) => Promise<void>;
   trocarSaida: (id: string) => Promise<void>;
-  nivelDoMicrofone: typeof microfone.nivelDoMicrofone;
+  microphoneLevel: typeof microfone.microphoneLevel;
 } {
   // End-to-end tests can replace the capture with a known tone.
   let capturarMicrofone: CapturarMicrofone = (restricoes) =>
@@ -84,7 +84,7 @@ export function criarAcoesDeAudio(dependencias: {
         )
       ).fluxo;
       estadoDoMicrofone.bruto = bruto;
-      estadoDoMicrofone.processado = microfone.processar(
+      estadoDoMicrofone.processado = microfone.processMicrophone(
         bruto,
         audio.ganhoDoMicrofone,
         audio.sensibilidade,
@@ -142,7 +142,7 @@ export function criarAcoesDeAudio(dependencias: {
       ?.getTracks()
       .forEach((track) => track.stop());
     estadoDoMicrofone.bruto?.getTracks().forEach((track) => track.stop());
-    microfone.encerrar();
+    microfone.closeMicrophone();
     estadoDoMicrofone.processado = null;
     estadoDoMicrofone.bruto = null;
   }
@@ -165,7 +165,7 @@ export function criarAcoesDeAudio(dependencias: {
       )
         await alternarMicrofone();
     }
-    definirVolumeGeral(
+    setMasterVolume(
       useAudio.getState().volumeGeral,
       useAudio.getState().surdo,
     );
@@ -178,13 +178,13 @@ export function criarAcoesDeAudio(dependencias: {
     // This mode does not affect the microphone; there is nothing to reopen later.
     audio.definirSurdo(deafened, true);
     dependencias.som("surdez");
-    definirVolumeGeral(audio.volumeGeral, deafened);
+    setMasterVolume(audio.volumeGeral, deafened);
     dependencias.anunciarPresenca();
   }
 
   function ajustarVolumeGeral(value: number): void {
-    useAudio.getState().definirVolumeGeral(value);
-    definirVolumeGeral(value, useAudio.getState().surdo);
+    useAudio.getState().setMasterVolume(value);
+    setMasterVolume(value, useAudio.getState().surdo);
   }
 
   function ajustarVolumeDoParticipante(
@@ -198,12 +198,12 @@ export function criarAcoesDeAudio(dependencias: {
 
   function ajustarGanhoDoMicrofone(value: number): void {
     useAudio.getState().definirGanhoDoMicrofone(value);
-    microfone.definirGanho(value);
+    microfone.setGain(value);
   }
 
   function ajustarSensibilidade(value: number): void {
-    useAudio.getState().definirSensibilidade(value);
-    microfone.definirSensibilidade(value);
+    useAudio.getState().setSensitivity(value);
+    microfone.setSensitivity(value);
   }
 
   async function trocarPreferenciasDoMicrofone(
@@ -223,7 +223,7 @@ export function criarAcoesDeAudio(dependencias: {
     );
     if (!newItem || newItem === estadoDoMicrofone.bruto) return;
     estadoDoMicrofone.bruto = newItem;
-    estadoDoMicrofone.processado = microfone.processar(
+    estadoDoMicrofone.processado = microfone.processMicrophone(
       newItem,
       useAudio.getState().ganhoDoMicrofone,
       useAudio.getState().sensibilidade,
@@ -246,7 +246,7 @@ export function criarAcoesDeAudio(dependencias: {
         )
       ).fluxo;
       estadoDoMicrofone.bruto = bruto;
-      estadoDoMicrofone.processado = microfone.processar(
+      estadoDoMicrofone.processado = microfone.processMicrophone(
         bruto,
         audio.ganhoDoMicrofone,
         audio.sensibilidade,
@@ -279,6 +279,6 @@ export function criarAcoesDeAudio(dependencias: {
     trocarPreferenciasDoMicrofone,
     trocarMicrofone,
     trocarSaida,
-    nivelDoMicrofone: microfone.nivelDoMicrofone,
+    microphoneLevel: microfone.microphoneLevel,
   };
 }

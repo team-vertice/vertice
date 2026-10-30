@@ -11,7 +11,7 @@ import { useCall } from "@/stores/call";
 import { useComandos } from "@/stores/commands";
 import { useGroups } from "@/stores/groups";
 import { usePeople } from "@/stores/people";
-import { useTransmissao } from "@/stores/streaming";
+import { useStreaming } from "@/stores/streaming";
 import type { SoundNotice, Participant, ChannelType } from "@/types/domain";
 import type { ServerMessage, RemotePeer } from "@/types/signaling";
 import { criarAcoesDeAtencao } from "./attention";
@@ -25,13 +25,13 @@ import {
 } from "./streaming";
 import { tocarAviso } from "../audio/notices";
 import {
-  aplicarVolume,
-  conectarAudioRemoto,
-  dadosDoContexto,
+  applyVolume,
+  connectRemoteAudio,
+  contextData,
   definirSaida,
-  definirVolumeGeral,
-  liberarReproducao,
-  removerParticipante as removerAudioDoParticipante,
+  setMasterVolume,
+  releasePlayback,
+  removeParticipant as removerAudioDoParticipante,
 } from "../audio/graph";
 import {
   esquecerNome,
@@ -45,8 +45,8 @@ import {
   readRefresh,
 } from "../accounts/session";
 import { ClienteDeSinalizacao } from "../signaling/client";
-import { GerenciadorDePares } from "../webrtc/peers";
-import { quemMostrarNoPalco } from "../webrtc/stage";
+import { PeerManager } from "../webrtc/peers";
+import { whoToShowOnStage } from "../webrtc/stage";
 
 export { deveIgnorarSomProprio } from "./streaming";
 
@@ -112,7 +112,7 @@ function terminarSessao(motivo: string | null): void {
   // Without a session there is no room: loosen the media connections and the microphone.
   desmontarPares();
   pararMicrofone();
-  if (useTransmissao.getState().compartilhando) void pararTransmissao();
+  if (useStreaming.getState().compartilhando) void pararTransmissao();
   const call = useCall.getState();
   call.limparSessao();
   // Who sees a channel (and its bot commands) and who organizes the
@@ -134,13 +134,13 @@ function reentrarNaSalaSePreciso(): void {
   });
 }
 
-const pares = new GerenciadorDePares({
+const pares = new PeerManager({
   // Bot does not receive media: the list of participants (the `bot`
   // chega junto do par em `room-joined`/`peer-joined`).
   ehBot: (peerId) =>
     Boolean(useCall.getState().participantes.find((p) => p.id === peerId)?.bot),
   iceServers: () => iceServers,
-  qualidade: () => useTransmissao.getState().qualidade,
+  qualidade: () => useStreaming.getState().qualidade,
   meuId: () => useCall.getState().meuId,
   tracksLocais: () => ({
     microfone: estadoDoMicrofone.processado?.getAudioTracks()[0] ?? null,
@@ -151,7 +151,7 @@ const pares = new GerenciadorDePares({
   enviarSinal: (para, sinal) =>
     sinalizacao.enviar({ type: "signal", to: para, signal: sinal }),
   aoReceberAudio: (peerId, track, tipo) => {
-    conectarAudioRemoto(peerId, track, tipo, () =>
+    connectRemoteAudio(peerId, track, tipo, () =>
       avisar(i18n.t("runtime.clickToUnlockAudio")),
     );
     aplicarVolumesDe(peerId);
@@ -215,7 +215,7 @@ function aplicarVolumesDe(peerId: string): void {
   const name = call.participantes.find((p) => p.id === peerId)?.nome ?? "";
   const settings = audio.volumesDe(name);
   for (const tipo of ["voz", "transmissao"] as ChannelType[])
-    aplicarVolume(peerId, tipo, settings.silenciado ? 0 : settings[tipo]);
+    applyVolume(peerId, tipo, settings.silenciado ? 0 : settings[tipo]);
 }
 
 /**
@@ -224,7 +224,7 @@ function aplicarVolumesDe(peerId: string): void {
  */
 function atualizarTransmissoes(): void {
   const { participantes } = useCall.getState();
-  const noPalco = useTransmissao.getState().transmissoes;
+  const noPalco = useStreaming.getState().transmissoes;
   const candidatos = participantes.map((participante) => ({
     id: participante.id,
     compartilhando: participante.compartilhando,
@@ -233,9 +233,9 @@ function atualizarTransmissoes(): void {
       ?.conexao.getReceivers()
       .find((item) => item.track?.kind === "video")?.track,
   }));
-  useTransmissao
+  useStreaming
     .getState()
-    .definirTransmissoes(quemMostrarNoPalco(candidatos, noPalco));
+    .definirTransmissoes(whoToShowOnStage(candidatos, noPalco));
 }
 
 function anunciarPresenca(): void {
@@ -243,7 +243,7 @@ function anunciarPresenca(): void {
   sinalizacao.enviar({
     type: "presence",
     muted: mudo,
-    screenSharing: useTransmissao.getState().compartilhando,
+    screenSharing: useStreaming.getState().compartilhando,
     deafened: surdo,
   });
 }
@@ -495,7 +495,7 @@ function tratar(message: ServerMessage): void {
     case "peer-left":
       pares.remover(message.id);
       removerAudioDoParticipante(message.id);
-      call.removerParticipante(message.id);
+      call.removeParticipant(message.id);
       atualizarTransmissoes();
       som("saiu");
       return;
@@ -612,10 +612,10 @@ export function iniciar(mostrarAviso: Aviso): void {
     useCall.setState({ entrandoSozinho: true });
   }
   sinalizacao.conectar();
-  document.addEventListener("pointerdown", liberarReproducao, {
+  document.addEventListener("pointerdown", releasePlayback, {
     passive: true,
   });
-  document.addEventListener("keydown", liberarReproducao, { passive: true });
+  document.addEventListener("keydown", releasePlayback, { passive: true });
 }
 
 export function entrarComoVisitante(name: string): void {
@@ -742,7 +742,7 @@ export function sairDaSala(): void {
   desmontarPares();
   useCall.getState().definirSala(null);
   sinalizacao.salaParaRetomar = null;
-  if (useTransmissao.getState().compartilhando) void pararTransmissao();
+  if (useStreaming.getState().compartilhando) void pararTransmissao();
   pararMicrofone();
   anunciarPresenca();
 }
@@ -764,7 +764,7 @@ export const trocarPreferenciasDoMicrofone =
   acoesDeAudio.trocarPreferenciasDoMicrofone;
 export const trocarMicrofone = acoesDeAudio.trocarMicrofone;
 export const trocarSaida = acoesDeAudio.trocarSaida;
-export const nivelDoMicrofone = acoesDeAudio.nivelDoMicrofone;
+export const microphoneLevel = acoesDeAudio.microphoneLevel;
 
 // Screen sharing and system audio.
 export const abrirSeletorDeTela = acoesDeTransmissao.abrirSeletorDeTela;
@@ -783,7 +783,7 @@ export const temSomDaTransmissao =
  * resampling; one channel only in shared sound means mono.
  */
 export function diagnosticoDeAudio() {
-  const doContexto = dadosDoContexto();
+  const doContexto = contextData();
   const mic = estadoDoMicrofone.bruto?.getAudioTracks()[0]?.getSettings();
   const sistema =
     estadoDaTransmissao.somBruto ?? estadoDaTransmissao.som;
@@ -803,7 +803,7 @@ export function diagnosticoDeAudio() {
  * Sets the volume saved before creating the audio context.
  */
 export function prepararAudio(): void {
-  definirVolumeGeral(
+  setMasterVolume(
     useAudio.getState().volumeGeral,
     useAudio.getState().surdo,
   );
@@ -824,7 +824,7 @@ export async function publicarSomDaTransmissaoParaTeste(
   // The sound is generated inside: nothing from the app enters it, so there is no feedback
   // to remove and the capture can be treated as "deletion at source".
   estadoDaTransmissao.capturaExcluiProprio = true;
-  useTransmissao.getState().definirCompartilhando(Boolean(stream));
+  useStreaming.getState().definirCompartilhando(Boolean(stream));
   await pares.atualizarTracks();
   anunciarPresenca();
   atualizarTransmissoes();
