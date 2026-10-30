@@ -12,7 +12,7 @@ export interface EfeitoNoCard {
   toque: number;
 }
 
-interface EstadoDosEfeitos {
+interface EffectsState {
   lista: Effect[];
   carregada: boolean;
   /**
@@ -29,7 +29,7 @@ interface EstadoDosEfeitos {
 
 let contador = 0;
 
-export const useEfeitos = create<EstadoDosEfeitos>((set) => ({
+export const useEffects = create<EffectsState>((set) => ({
   lista: [],
   carregada: false,
   tocando: {},

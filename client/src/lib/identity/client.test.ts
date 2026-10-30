@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { useIdentity } from "@/stores/identity";
 import type { ServerMessage } from "@/types/signaling";
-import { definirExibicao, ligarIdentidade, trocarUsuario } from "./client";
+import { setDisplayName, ligarIdentidade, trocarUsuario } from "./client";
 
 function canalFalso() {
   let listener: ((mensagem: ServerMessage) => void) | null = null;
@@ -30,7 +30,7 @@ describe("identity client", () => {
     const falso = canalFalso();
     ligarIdentidade({ canal: falso.canal });
 
-    definirExibicao("Marina Costa");
+    setDisplayName("Marina Costa");
 
     expect(falso.enviadas).toEqual([
       { type: "conta:exibicao", exibicao: "Marina Costa" },
@@ -52,7 +52,7 @@ describe("identity client", () => {
   it("the new profile ends the recording", () => {
     const falso = canalFalso();
     ligarIdentidade({ canal: falso.canal });
-    definirExibicao("Marina");
+    setDisplayName("Marina");
 
     falso.receber({
       type: "conta:perfil",
@@ -74,7 +74,7 @@ describe("identity client", () => {
   it("only shows the error that is from the tab account", () => {
     const falso = canalFalso();
     ligarIdentidade({ canal: falso.canal });
-    definirExibicao("Marina");
+    setDisplayName("Marina");
 
     // role error: the roles screen shows it.
     falso.receber({

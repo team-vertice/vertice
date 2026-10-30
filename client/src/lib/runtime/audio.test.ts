@@ -19,7 +19,7 @@ vi.mock("@/lib/audio/graph", () => ({
   setMasterVolume: vi.fn(),
 }));
 
-const { criarAcoesDeAudio, estadoDoMicrofone } = await import("./audio");
+const { createAudioActions, estadoDoMicrofone } = await import("./audio");
 
 const SALA: Room = {
   code: "PATIO",
@@ -33,7 +33,7 @@ const FLUXO = { getTracks: () => [], getAudioTracks: () => [] };
 
 function criar() {
   const events = { avisos: [] as string[], presenca: 0, sons: [] as string[], tracks: 0 };
-  const acoes = criarAcoesDeAudio({
+  const acoes = createAudioActions({
     avisar: (message) => events.avisos.push(message),
     anunciarPresenca: () => {
       events.presenca += 1;

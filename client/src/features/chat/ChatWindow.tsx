@@ -10,7 +10,7 @@ const NOME_DA_JANELA = "vertice-chat";
  * Where the window appears: close to where the button was released, if known.
  */
 let ondeAbrir: { x: number; y: number } | null = null;
-export const abrirJanelaEm = (ponto: { x: number; y: number } | null) => {
+export const openWindowAt = (ponto: { x: number; y: number } | null) => {
   ondeAbrir = ponto;
 };
 

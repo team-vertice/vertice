@@ -17,7 +17,7 @@ const MARGEM = 12;
  * the opened is left to the button itself: close here and its click reopen
  * would make the panel never close for him.
  */
-export function usePainelFlutuante<T extends HTMLElement>(
+export function useFloatingPanel<T extends HTMLElement>(
   ancora: DOMRect | null,
   aoFechar?: () => void,
   conteudo: unknown = null,

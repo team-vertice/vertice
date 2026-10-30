@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { esquecerNome, lembrarNome, nomeLembrado } from "./rememberedName";
+import { forgetName, lembrarNome, nomeLembrado } from "./rememberedName";
 
 describe("name remembered in cookie", () => {
-  beforeEach(() => esquecerNome());
+  beforeEach(() => forgetName());
 
   it("no cookie, no name", () => {
     expect(nomeLembrado()).toBeNull();
@@ -15,7 +15,7 @@ describe("name remembered in cookie", () => {
 
   it("esquecer apaga", () => {
     lembrarNome("ana");
-    esquecerNome();
+    forgetName();
     expect(nomeLembrado()).toBeNull();
   });
 

@@ -7,10 +7,10 @@ import { useCall } from "@/stores/call";
 import { useChat } from "@/stores/chat";
 import { Compositor } from "./Composer";
 import { GavetaDePessoas } from "./PeopleDrawer";
-import { useOnlineNoCanal } from "./PeopleList";
+import { useOnlineInChannel } from "./PeopleList";
 import { Fixados, Mensagens } from "./ChatList";
 import { VisualizadorDeImagem } from "./ImageViewer";
-import { useArrasteDeArquivos } from "./useFileDrag";
+import { useFileDrag } from "./useFileDrag";
 
 /**
  * Text-only room: the chat takes center stage instead of the voice stage. The conversation
@@ -26,12 +26,12 @@ export function SalaDeTexto() {
   const quantosFixados = useChat((state) => state.fixados.length);
   const notice = useChat((state) => state.aviso);
   const { escolherAba, definirAviso } = useChat.getState();
-  const { arrastando, props } = useArrasteDeArquivos();
+  const { arrastando, props } = useFileDrag();
   const area = useRef<HTMLElement>(null);
   const [pessoasAberto, setPessoasAberto] = useState(false);
   const fecharPessoas = useCallback(() => setPessoasAberto(false), []);
   const code = room?.code ?? "";
-  const online = useOnlineNoCanal(code || null);
+  const online = useOnlineInChannel(code || null);
   // The chat is shared with the drawer: "people" only exists there, so here the
   // conversation remains the default tab.
   const abaDaSala = aba === "fixados" ? "fixados" : "mensagens";

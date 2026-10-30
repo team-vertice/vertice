@@ -1,7 +1,7 @@
 import "./LocalPreview.css";
 import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { useJanelaEmFoco } from "@/hooks/useWindowFocus";
+import { useWindowFocus } from "@/hooks/useWindowFocus";
 import { fluxoDaMinhaTela } from "@/lib/runtime";
 import { useStreaming } from "@/stores/streaming";
 
@@ -18,7 +18,7 @@ import { useStreaming } from "@/stores/streaming";
 export function PreviaLocal() {
   const { t } = useTranslation();
   const sharing = useStreaming((state) => state.compartilhando);
-  const emFoco = useJanelaEmFoco();
+  const emFoco = useWindowFocus();
   const video = useRef<HTMLVideoElement>(null);
 
   useEffect(() => {

@@ -13,7 +13,7 @@ const iguais = (a: ReadonlySet<string>, b: ReadonlySet<string>) =>
  * Reading is continuous, but the state only changes when someone starts or stops reading.
  * talk: without this the entire room would render ten times per second for nothing.
  */
-export function useQuemFala(): ReadonlySet<string> {
+export function useSpeaking(): ReadonlySet<string> {
   const participantes = useCall((state) => state.participantes);
   const muted = useAudio((state) => state.mudo);
   const [falando, setFalando] = useState<ReadonlySet<string>>(new Set());

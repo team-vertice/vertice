@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { obterPonte } from "@/lib/desktop/bridge";
+import { getDesktopBridge } from "@/lib/desktop/bridge";
 
 type Dica =
   | { tipo: "embutido" | "conectado"; endereco: string }
@@ -18,7 +18,7 @@ const CHAVES = {
  */
 export function ConfiguracaoDoServidor() {
   const { t } = useTranslation();
-  const ponte = obterPonte();
+  const ponte = getDesktopBridge();
   const [endereco, setEndereco] = useState("");
   const [dica, setDica] = useState<Dica | null>(null);
 

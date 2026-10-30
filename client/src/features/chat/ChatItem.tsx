@@ -15,11 +15,11 @@ import { CartaoDePrevia } from "./PreviewCard";
 import { EmbedDoYoutube } from "./YouTubeEmbed";
 import { TextoDaMensagem, type DestaquesDeMencao } from "./MessageText";
 import { IMAGEM, tipoDeMidia } from "./types";
-import { useSaidaEscolhida } from "./useChosenOutput";
+import { useChosenOutput } from "./useChosenOutput";
 
 function Midia({ tipo, url }: { tipo: "audio" | "video"; url: string }) {
   const element = useRef<HTMLMediaElement>(null);
-  useSaidaEscolhida(element);
+  useChosenOutput(element);
   return tipo === "audio" ? (
     <audio ref={element} className="chat-audio" src={url} controls preload="metadata" />
   ) : (

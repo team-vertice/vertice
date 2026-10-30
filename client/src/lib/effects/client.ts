@@ -6,7 +6,7 @@ import { getContext, getMaster } from "@/lib/audio/graph";
 import { translateServerMessage } from "@/lib/serverMessages";
 import { useAudio } from "@/stores/audio";
 import { useCall } from "@/stores/call";
-import { useEfeitos } from "@/stores/effects";
+import { useEffects } from "@/stores/effects";
 import type { ChatChannel } from "@/lib/chat/client";
 
 interface Ligacao {
@@ -71,20 +71,20 @@ export function ligarEfeitos(newItem: Ligacao): () => void {
         pedirLista();
         return;
       case "efeito:lista":
-        useEfeitos.getState().definirLista(message.efeitos);
+        useEffects.getState().definirLista(message.efeitos);
         return;
       case "efeito:novo":
-        useEfeitos.getState().adicionar(message.efeito);
+        useEffects.getState().adicionar(message.efeito);
         void carregar(message.efeito.id); // already leaves it decoded for the first ring
         return;
       case "efeito:removido":
-        useEfeitos.getState().remover(message.id);
+        useEffects.getState().remover(message.id);
         buffers.delete(message.id);
         return;
       case "efeito:tocou": {
-        const { mostrar, esconder } = useEfeitos.getState();
+        const { mostrar, esconder } = useEffects.getState();
         mostrar(message.from, { icone: message.icone, texto: message.texto });
-        const toque = useEfeitos.getState().tocando[message.from]?.toque;
+        const toque = useEffects.getState().tocando[message.from]?.toque;
         if (toque !== undefined)
           window.setTimeout(() => esconder(message.from, toque), TEMPO_DO_ICONE_MS);
         void tocarSom(message.id);
@@ -100,13 +100,13 @@ export function ligarEfeitos(newItem: Ligacao): () => void {
   };
 }
 
-export const tocarEfeito = (id: string): void => {
+export const playEffect = (id: string): void => {
   // Surdo does not use the effects (the server also refuses).
   if (useAudio.getState().surdo) return;
   ligacao?.canal.enviar({ type: "efeito:tocar", id });
 };
 
-export const removerEfeito = (id: string): void =>
+export const removeEffect = (id: string): void =>
   ligacao?.canal.enviar({ type: "efeito:remover", id });
 
 function paraBase64(blob: Blob): Promise<string> {

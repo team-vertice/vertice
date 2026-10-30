@@ -1,9 +1,9 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { usePainelFlutuante } from "./useFloatingPanel";
+import { useFloatingPanel } from "./useFloatingPanel";
 
 function Painel({ ancora, aoFechar }: { ancora: DOMRect | null; aoFechar: () => void }) {
-  const { painel, estilo } = usePainelFlutuante<HTMLDivElement>(ancora, aoFechar);
+  const { painel, estilo } = useFloatingPanel<HTMLDivElement>(ancora, aoFechar);
   if (!ancora) return null;
   return (
     <div ref={painel} style={estilo} data-testid="painel">

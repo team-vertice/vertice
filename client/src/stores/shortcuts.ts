@@ -1,5 +1,5 @@
 // Chosen shortcut keys. Stored in this machine; who executes them is the
-// hook useAtalhos (global on desktop, on page in browser).
+// hook useShortcuts (global on desktop, on page in browser).
 import { create } from "zustand";
 import { STORAGE } from "@/config";
 import type { AcaoDeAtalho } from "@/lib/shortcuts/shortcuts";
@@ -33,7 +33,7 @@ function lerAtalhos(): MapaDeAtalhos {
   return { ...ATALHOS_PADRAO };
 }
 
-interface EstadoDosAtalhos {
+interface ShortcutsState {
   atalhos: MapaDeAtalhos;
   /**
  * Shortcut that the system refused (in use by another program), by action.
@@ -48,7 +48,7 @@ interface EstadoDosAtalhos {
   definirRecusados: (recusados: Partial<Record<AcaoDeAtalho, string>>) => void;
 }
 
-export const useAtalhos = create<EstadoDosAtalhos>((set) => ({
+export const useShortcuts = create<ShortcutsState>((set) => ({
   atalhos: lerAtalhos(),
   recusados: {},
   capturando: false,

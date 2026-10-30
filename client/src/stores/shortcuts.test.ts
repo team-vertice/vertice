@@ -6,7 +6,7 @@ describe("store de atalhos", () => {
     localStorage.clear();
     vi.resetModules();
   });
-  const open = async () => (await import("./shortcuts")).useAtalhos.getState();
+  const open = async () => (await import("./shortcuts")).useShortcuts.getState();
 
   it("starts with Discord shortcuts, and keyless sound", async () => {
     expect((await open()).atalhos).toEqual({ microfone: "Ctrl+Shift+M", som: null, audio: "Ctrl+Shift+D" });
@@ -25,8 +25,8 @@ describe("store de atalhos", () => {
   it("giving one action the key combination of another takes away from the other", async () => {
     const atalhos = await open();
     atalhos.definir("audio", "Ctrl+Shift+M");
-    const { useAtalhos } = await import("./shortcuts");
-    expect(useAtalhos.getState().atalhos).toEqual({ microfone: null, som: null, audio: "Ctrl+Shift+M" });
+    const { useShortcuts } = await import("./shortcuts");
+    expect(useShortcuts.getState().atalhos).toEqual({ microfone: null, som: null, audio: "Ctrl+Shift+M" });
   });
 
   it("a corrupted stored value returns to the defaults", async () => {

@@ -22,6 +22,6 @@ export function lembrarNome(name: string): void {
   document.cookie = `${COOKIE}=${encodeURIComponent(name)}; max-age=${UM_ANO}; path=/; samesite=lax`;
 }
 
-export function esquecerNome(): void {
+export function forgetName(): void {
   document.cookie = `${COOKIE}=; max-age=0; path=/; samesite=lax`;
 }

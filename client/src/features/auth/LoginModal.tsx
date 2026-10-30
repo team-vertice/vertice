@@ -10,8 +10,8 @@ import { ConfiguracaoDeNotificacoes } from "@/features/notifications/Notificatio
 import { SeletorDeIdioma } from "@/features/language/LanguageSelector";
 import { EtiquetaDeCargo } from "@/features/roles/RoleBadge";
 import { iniciais } from "@/lib/format";
-import { definirExibicao, trocarUsuario } from "@/lib/identity/client";
-import { esquecerNome, nomeLembrado } from "@/lib/identity/rememberedName";
+import { setDisplayName, trocarUsuario } from "@/lib/identity/client";
+import { forgetName, nomeLembrado } from "@/lib/identity/rememberedName";
 import {
   entrarComConta,
   entrarComoVisitante,
@@ -99,7 +99,7 @@ export function EntradaModal({
   const salvarExibicao = () => {
     const clean = exibicao.trim();
     if (!clean || clean === exibicaoAtual) return;
-    definirExibicao(clean);
+    setDisplayName(clean);
   };
 
   const trocarLogin = () => {
@@ -257,7 +257,7 @@ export function EntradaModal({
                   className="link-button"
                   data-testid="esquecer-nome"
                   onClick={() => {
-                    esquecerNome();
+                    forgetName();
                     setLembrado(null);
                   }}
                 >

@@ -17,14 +17,14 @@ type CapturarMicrofone = (
   restricoes: MediaTrackConstraints,
 ) => Promise<MediaStream>;
 
-export function criarAcoesDeAudio(dependencias: {
+export function createAudioActions(dependencias: {
   avisar: (mensagem: string) => void;
   anunciarPresenca: () => void;
   som: (evento: SoundNotice) => void;
   aplicarVolumesDe: (peerId: string) => void;
   atualizarTracks: () => Promise<void>;
 }): {
-  definirCapturaDeMicrofone: (captura: CapturarMicrofone | null) => void;
+  setMicrophoneCapture: (captura: CapturarMicrofone | null) => void;
   alternarMicrofone: () => Promise<void>;
   /**
  * When joining a call: monitors the microphone status (on by default).
@@ -60,7 +60,7 @@ export function criarAcoesDeAudio(dependencias: {
   let capturarMicrofone: CapturarMicrofone = (restricoes) =>
     navigator.mediaDevices.getUserMedia({ audio: restricoes });
 
-  function definirCapturaDeMicrofone(
+  function setMicrophoneCapture(
     captura: CapturarMicrofone | null,
   ): void {
     capturarMicrofone =
@@ -266,7 +266,7 @@ export function criarAcoesDeAudio(dependencias: {
   }
 
   return {
-    definirCapturaDeMicrofone,
+    setMicrophoneCapture,
     alternarMicrofone,
     aplicarMicrofoneNaSala,
     pararMicrofone,

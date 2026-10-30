@@ -2,7 +2,7 @@
 // notification is that of the Vertex; in the browser, the system one, if allowed.
 import { i18n } from "@/i18n";
 import { tocarAviso } from "@/lib/audio/notices";
-import { obterPonte } from "@/lib/desktop/bridge";
+import { getDesktopBridge } from "@/lib/desktop/bridge";
 import { useAudio } from "@/stores/audio";
 import { useCall } from "@/stores/call";
 import { useChat } from "@/stores/chat";
@@ -25,7 +25,7 @@ function entregar(
   room: { code: string; name: string },
 ): void {
   tocarSom();
-  const ponte = obterPonte();
+  const ponte = getDesktopBridge();
   if (ponte?.notificar) {
     ponte.notificar({ titulo: title, corpo: body, sala: room.name, codigoDaSala: room.code });
     return;
@@ -99,7 +99,7 @@ export function notifyMention({ de, sala, texto }: MencaoRecebida): void {
  * Asks browser for permission once (only works within one click).
  */
 export async function pedirPermissaoDeNotificacao(): Promise<void> {
-  if (obterPonte()?.notificar) return;
+  if (getDesktopBridge()?.notificar) return;
   if (typeof Notification === "undefined" || Notification.permission !== "default") return;
   await Notification.requestPermission();
 }

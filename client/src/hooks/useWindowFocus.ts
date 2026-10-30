@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
  * Tells whether the app window has focus. It serves to hold work that only
  * interests whoever is looking — decoding video, for example.
  */
-export function useJanelaEmFoco(): boolean {
+export function useWindowFocus(): boolean {
   const [emFoco, setEmFoco] = useState(() =>
     typeof document === "undefined" ? true : document.hasFocus(),
   );

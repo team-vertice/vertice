@@ -2,7 +2,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { STORAGE } from "@/config";
-import { esquecerNome, lembrarNome, nomeLembrado } from "@/lib/identity/rememberedName";
+import { forgetName, lembrarNome, nomeLembrado } from "@/lib/identity/rememberedName";
 import { useCall } from "@/stores/call";
 import { EntradaModal } from "./LoginModal";
 
@@ -10,7 +10,7 @@ vi.mock("@/lib/runtime", () => ({
   entrarComoVisitante: vi.fn(),
   entrarComConta: vi.fn(),
 }));
-vi.mock("@/lib/desktop/bridge", () => ({ obterPonte: () => null }));
+vi.mock("@/lib/desktop/bridge", () => ({ getDesktopBridge: () => null }));
 
 const runtime = await import("@/lib/runtime");
 
@@ -19,7 +19,7 @@ describe("EntradaModal", () => {
     vi.clearAllMocks();
     localStorage.clear();
     useCall.setState({ autenticado: false, erroDeAutenticacao: null, entrandoSozinho: false });
-    esquecerNome();
+    forgetName();
   });
 
   it("does not appear while logging in alone with name remembered", () => {

@@ -150,7 +150,7 @@ export async function recortar(buffer: AudioBuffer, { inicio, fim }: Snippet): P
 /**
  * Only play the part (outside the call graph: it is a preview). Returns "stop".
  */
-export function tocarTrecho(buffer: AudioBuffer, { inicio, fim }: Snippet, aoTerminar: () => void) {
+export function playSnippet(buffer: AudioBuffer, { inicio, fim }: Snippet, aoTerminar: () => void) {
   const contexto = new AudioContext();
   const fonte = contexto.createBufferSource();
   fonte.buffer = buffer;

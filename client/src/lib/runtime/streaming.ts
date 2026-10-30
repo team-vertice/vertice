@@ -11,11 +11,11 @@ import {
   startGate,
   cancellerReport,
 } from "../audio/protection";
-import { obterPonte, noWindows } from "../desktop/bridge";
+import { getDesktopBridge, noWindows } from "../desktop/bridge";
 import { PeerManager } from "../webrtc/peers";
 import { videoConstraints } from "../webrtc/quality";
 
-type Ponte = NonNullable<ReturnType<typeof obterPonte>>;
+type Ponte = NonNullable<ReturnType<typeof getDesktopBridge>>;
 
 export const estadoDaTransmissao: {
   telaStream: MediaStream | null;
@@ -42,16 +42,16 @@ export function deveIgnorarSomProprio({
   return !capturaExcluiProprio;
 }
 
-export function criarAcoesDeTransmissao(dependencias: {
+export function createStreamingActions(dependencias: {
   avisar: (mensagem: string) => void;
   anunciarPresenca: () => void;
   som: (evento: "tela") => void;
   atualizarTracks: () => Promise<void>;
   obterPares: () => PeerManager;
 }): {
-  abrirSeletorDeTela: () => Promise<boolean>;
-  iniciarTransmissao: () => Promise<void>;
-  pararTransmissao: () => Promise<void>;
+  openScreenSelector: () => Promise<boolean>;
+  startStreaming: () => Promise<void>;
+  stopStreaming: () => Promise<void>;
   fluxoDaTransmissaoDe: (peerId: string) => MediaStream | undefined;
   estadoDaProtecao: () => {
     cancelador: ReturnType<typeof cancellerReport>;
@@ -136,8 +136,8 @@ export function criarAcoesDeTransmissao(dependencias: {
     return null;
   }
 
-  async function abrirSeletorDeTela(): Promise<boolean> {
-    const ponte = obterPonte();
+  async function openScreenSelector(): Promise<boolean> {
+    const ponte = getDesktopBridge();
     if (!ponte) return true; // O navegador abre o seletor nativo.
     const [fontes, saidas] = await Promise.all([
       ponte.listSources(),
@@ -157,9 +157,9 @@ export function criarAcoesDeTransmissao(dependencias: {
     return false;
   }
 
-  async function iniciarTransmissao(): Promise<void> {
+  async function startStreaming(): Promise<void> {
     const transmission = useStreaming.getState();
-    const ponte = obterPonte();
+    const ponte = getDesktopBridge();
     let rotuloDoAudio: string | null = null;
     let fluxoProcessLoopback: MediaStream | null = null;
     let modoProcessLoopback = false;
@@ -240,7 +240,7 @@ export function criarAcoesDeTransmissao(dependencias: {
     estadoDaTransmissao.telaStream
       .getVideoTracks()[0]
       ?.addEventListener("ended", () => {
-        void pararTransmissao();
+        void stopStreaming();
       });
 
     const embutido = estadoDaTransmissao.telaStream.getAudioTracks();
@@ -301,7 +301,7 @@ export function criarAcoesDeTransmissao(dependencias: {
       );
   }
 
-  async function pararTransmissao(): Promise<void> {
+  async function stopStreaming(): Promise<void> {
     estadoDaTransmissao.pararCapturaProcessLoopback?.();
     estadoDaTransmissao.pararCapturaProcessLoopback = null;
     estadoDaTransmissao.telaStream
@@ -316,16 +316,16 @@ export function criarAcoesDeTransmissao(dependencias: {
     estadoDaTransmissao.som = null;
     estadoDaTransmissao.somBruto = null;
     estadoDaTransmissao.capturaExcluiProprio = false;
-    await obterPonte()?.releaseCapture();
+    await getDesktopBridge()?.releaseCapture();
     useStreaming.getState().definirCompartilhando(false);
     await dependencias.atualizarTracks();
     dependencias.anunciarPresenca();
   }
 
   return {
-    abrirSeletorDeTela,
-    iniciarTransmissao,
-    pararTransmissao,
+    openScreenSelector,
+    startStreaming,
+    stopStreaming,
     fluxoDaTransmissaoDe: (peerId) =>
       dependencias.obterPares().obter(peerId)?.fluxoRemoto,
     estadoDaProtecao: () => ({

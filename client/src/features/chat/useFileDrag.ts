@@ -27,7 +27,7 @@ export function nomeDoColado(file: File): string {
   return `print-${when}.${extensao}`;
 }
 
-export function useArrasteDeArquivos() {
+export function useFileDrag() {
   const [arrastando, setArrastando] = useState(false);
 
   return {

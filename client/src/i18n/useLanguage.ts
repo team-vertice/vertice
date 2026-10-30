@@ -1,7 +1,7 @@
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { STORAGE } from "@/config";
-import { definirIdioma as definirIdiomaDaConta } from "@/lib/identity/client";
+import { setLanguage as definirIdiomaDaConta } from "@/lib/identity/client";
 import { useCall } from "@/stores/call";
 import { IDIOMA_PADRAO, normalizeLanguage, type Idioma } from "./languages";
 
@@ -9,7 +9,7 @@ import { IDIOMA_PADRAO, normalizeLanguage, type Idioma } from "./languages";
  * Effective language and switching. The choice is saved on the device and, when there is
  * an account, also written to the profile; the runtime reapplies it at login.
  */
-export function useIdioma() {
+export function useLanguage() {
   const { i18n } = useTranslation();
   const language = normalizeLanguage(i18n.resolvedLanguage) ?? IDIOMA_PADRAO;
 

@@ -1,7 +1,7 @@
 // Commands that the bots on each channel announce: ask the server and save in the
 // store. It is next to `people.ts` because the path is the same — whoever sees
 // the room asks, and the server responds via the same signaling channel.
-import { useComandos } from "@/stores/commands";
+import { useCommands } from "@/stores/commands";
 import type { ClientMessage, ServerMessage } from "@/types/signaling";
 
 export interface CanalDosComandos {
@@ -13,7 +13,7 @@ let ligacao: CanalDosComandos | null = null;
 
 export function ligarComandos({ canal }: { canal: CanalDosComandos }): () => void {
   ligacao = canal;
-  const comandos = () => useComandos.getState();
+  const comandos = () => useCommands.getState();
   const desligar = canal.aoReceber((message) => {
     switch (message.type) {
       case "sala:comandos":
@@ -37,6 +37,6 @@ export function ligarComandos({ canal }: { canal: CanalDosComandos }): () => voi
  */
 export function pedirComandos(code: string): void {
   if (!code || !ligacao) return;
-  useComandos.getState().carregar(code);
+  useCommands.getState().carregar(code);
   ligacao.enviar({ type: "sala:comandos", code });
 }

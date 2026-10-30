@@ -11,7 +11,7 @@ import { pedirComandos } from "@/lib/rooms/commands";
 import { requestPeople } from "@/lib/rooms/people";
 import { useCall } from "@/stores/call";
 import { useChat } from "@/stores/chat";
-import { prefixosDoCanal, useComandos } from "@/stores/commands";
+import { prefixosDoCanal, useCommands } from "@/stores/commands";
 import { usePeople } from "@/stores/people";
 import {
   aplicarComando,
@@ -61,7 +61,7 @@ export function Compositor() {
       ? filtrarMencoes(pessoasDoCanal ?? [], mencao.termo)
       : [];
   // Commands: channel bots say what they know how to do; the prefix is ​​of the channel.
-  const botsDoCanal = useComandos((state) =>
+  const botsDoCanal = useCommands((state) =>
     salaDoChat ? state.listas[salaDoChat] : undefined,
   );
   const prefixos = prefixosDoCanal(botsDoCanal);

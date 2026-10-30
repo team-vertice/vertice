@@ -10,7 +10,7 @@ import {
   type DownloadsDoServidor,
   type SistemaDeDownload,
 } from "@/lib/downloads/downloads";
-import { obterPonte } from "@/lib/desktop/bridge";
+import { getDesktopBridge } from "@/lib/desktop/bridge";
 import { enderecoHttpDoServidor } from "@/lib/signaling/client";
 import { version } from "../../../../package.json";
 
@@ -65,7 +65,7 @@ export function AvisoDoApp({
   const [dados, setDados] = useState<DownloadsDoServidor | null>(null);
   const [aberto, setAberto] = useState(false);
   const [escolhido, setEscolhido] = useState<string | null>(null);
-  const ponte = obterPonte();
+  const ponte = getDesktopBridge();
   const sistema = ponte
     ? (SISTEMA_DO_DESKTOP[ponte.platform] ?? null)
     : sistemaDoNavegador(navigator.userAgent);

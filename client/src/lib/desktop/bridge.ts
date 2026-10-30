@@ -88,8 +88,8 @@ declare global {
   }
 }
 
-export function obterPonte(): PonteDoDesktop | null {
+export function getDesktopBridge(): PonteDoDesktop | null {
   return window.vertice?.desktop ? window.vertice : null;
 }
 
-export const noWindows = (): boolean => obterPonte()?.platform === "win32";
+export const noWindows = (): boolean => getDesktopBridge()?.platform === "win32";

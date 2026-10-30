@@ -1,7 +1,7 @@
 import "./ScreenSelector.css";
 import "@/components/Panel.css";
 import { useTranslation } from "react-i18next";
-import { iniciarTransmissao } from "@/lib/runtime";
+import { startStreaming } from "@/lib/runtime";
 import { useStreaming } from "@/stores/streaming";
 
 const resolucoes = [
@@ -35,7 +35,7 @@ export function SeletorDeTela() {
   const confirm = () => {
     if (!state.fonteEscolhida) return;
     state.fecharSeletor();
-    void iniciarTransmissao();
+    void startStreaming();
   };
 
   return (

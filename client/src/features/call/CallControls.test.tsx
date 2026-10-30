@@ -10,9 +10,9 @@ vi.mock("@/lib/runtime", () => ({
   alternarMicrofone: vi.fn(),
   alternarSurdez: vi.fn(),
   sairDaSala: vi.fn(),
-  pararTransmissao: vi.fn(),
-  iniciarTransmissao: vi.fn(),
-  abrirSeletorDeTela: vi.fn(async () => true),
+  stopStreaming: vi.fn(),
+  startStreaming: vi.fn(),
+  openScreenSelector: vi.fn(async () => true),
 }));
 
 const runtime = await import("@/lib/runtime");
@@ -56,14 +56,14 @@ describe("ControlesDaChamada", () => {
     useStreaming.setState({ compartilhando: true });
     render(<ControlesDaChamada ajustesAbertos={false} aoAlternarAjustes={() => {}} />);
     await userEvent.click(screen.getByTestId("botao-tela"));
-    expect(runtime.pararTransmissao).toHaveBeenCalledOnce();
-    expect(runtime.abrirSeletorDeTela).not.toHaveBeenCalled();
+    expect(runtime.stopStreaming).toHaveBeenCalledOnce();
+    expect(runtime.openScreenSelector).not.toHaveBeenCalled();
   });
 
   it("in the browser the selector is the native one, and the stream starts directly", async () => {
     render(<ControlesDaChamada ajustesAbertos={false} aoAlternarAjustes={() => {}} />);
     await userEvent.click(screen.getByTestId("botao-tela"));
-    expect(runtime.abrirSeletorDeTela).toHaveBeenCalledOnce();
-    expect(runtime.iniciarTransmissao).toHaveBeenCalledOnce();
+    expect(runtime.openScreenSelector).toHaveBeenCalledOnce();
+    expect(runtime.startStreaming).toHaveBeenCalledOnce();
   });
 });

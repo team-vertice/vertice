@@ -1,6 +1,6 @@
 import "@/components/Panel.css";
 import { useTranslation } from "react-i18next";
-import { usePainelFlutuante } from "@/hooks/useFloatingPanel";
+import { useFloatingPanel } from "@/hooks/useFloatingPanel";
 import { ajustarVolumeDoParticipante, temSomDaTransmissao } from "@/lib/runtime";
 import { useAudio } from "@/stores/audio";
 
@@ -18,7 +18,7 @@ interface Props {
 export function PainelDeVolume({ alvo, aoFechar }: Props) {
   const { t } = useTranslation();
   const volumesDe = useAudio((state) => state.volumesDe);
-  const { painel, estilo } = usePainelFlutuante<HTMLElement>(
+  const { painel, estilo } = useFloatingPanel<HTMLElement>(
     alvo?.ancora ?? null,
     aoFechar,
   );

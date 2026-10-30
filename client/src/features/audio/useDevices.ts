@@ -41,7 +41,7 @@ function separar(
 /**
  * Microphones and sound outputs, updated when something is plugged in or taken out.
  */
-export function useDispositivos(ativo: boolean): Dispositivos {
+export function useDevices(ativo: boolean): Dispositivos {
   const { t } = useTranslation();
   const [dispositivos, setDispositivos] = useState<Dispositivos>({
     microfones: [],

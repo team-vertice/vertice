@@ -120,7 +120,7 @@ export function ListaDePessoas({ code }: { code: string }) {
 /**
  * Counting to the balloon: who is online now.
  */
-export function useOnlineNoCanal(code: string | null): number {
+export function useOnlineInChannel(code: string | null): number {
   const people = usePeople((state) => (code ? state.listas[code] : undefined));
   return quantasOnline(people);
 }

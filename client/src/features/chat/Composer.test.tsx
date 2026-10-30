@@ -4,7 +4,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useCall } from "@/stores/call";
-import { useComandos } from "@/stores/commands";
+import { useCommands } from "@/stores/commands";
 import { useChat } from "@/stores/chat";
 import { usePeople } from "@/stores/people";
 import { Compositor } from "./Composer";
@@ -113,7 +113,7 @@ describe("comandos de bot no compositor", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     usePeople.setState({ listas: {}, carregando: {}, erro: {} });
-    useComandos.setState({
+    useCommands.setState({
       listas: {
         MURAL: [
           {
@@ -167,7 +167,7 @@ describe("comandos de bot no compositor", () => {
   });
 
   it("without bot in the channel, `!` doesn’t open anything", async () => {
-    useComandos.setState({ listas: {}, carregando: {} });
+    useCommands.setState({ listas: {}, carregando: {} });
     render(<Compositor />);
     await userEvent.type(screen.getByTestId("campo-do-chat"), "!to");
     expect(screen.queryByTestId("comandos")).toBeNull();

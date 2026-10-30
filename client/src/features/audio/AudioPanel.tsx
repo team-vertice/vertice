@@ -12,10 +12,10 @@ import {
   trocarPreferenciasDoMicrofone,
   trocarSaida,
 } from "@/lib/runtime";
-import { usePainelFlutuante } from "@/hooks/useFloatingPanel";
+import { useFloatingPanel } from "@/hooks/useFloatingPanel";
 import { useAudio } from "@/stores/audio";
-import { type Dispositivo, useDispositivos } from "./useDevices";
-import { useNivelDoMicrofone } from "./useMicrophoneLevel";
+import { type Dispositivo, useDevices } from "./useDevices";
+import { useMicrophoneLevel } from "./useMicrophoneLevel";
 
 interface Props {
   /**
@@ -76,9 +76,9 @@ export function PainelDeAudio({ ancora, aoFechar }: Props) {
   const { t } = useTranslation();
   const aberto = Boolean(ancora);
   const audio = useAudio();
-  const { painel, estilo } = usePainelFlutuante<HTMLElement>(ancora, aoFechar);
-  const level = useNivelDoMicrofone(aberto && !audio.mudo);
-  const dispositivos = useDispositivos(aberto);
+  const { painel, estilo } = useFloatingPanel<HTMLElement>(ancora, aoFechar);
+  const level = useMicrophoneLevel(aberto && !audio.mudo);
+  const dispositivos = useDevices(aberto);
   const [diagnostico, setDiagnostico] = useState("");
   const [numeros, setNumeros] = useState<ReturnType<
     typeof diagnosticoDeAudio

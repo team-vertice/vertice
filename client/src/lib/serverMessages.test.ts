@@ -5,7 +5,7 @@ import { translateServerMessage } from "./serverMessages";
 describe("server messages", () => {
   it("translates an exact message into the interface language", async () => {
     await i18n.changeLanguage("en");
-    expect(translateServerMessage("Room não encontrada.")).toBe(
+    expect(translateServerMessage("Sala não encontrada.")).toBe(
       "Room not found.",
     );
   });

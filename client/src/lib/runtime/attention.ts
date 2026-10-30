@@ -4,7 +4,7 @@ import { tocarAviso } from "../audio/notices";
 
 const ESPERA_DO_SHAKE_MS = 3000;
 
-export function criarAcoesDeAtencao(dependencias: {
+export function createAttentionActions(dependencias: {
   temSala: () => boolean;
   enviarShake: (peerId?: string) => boolean;
 }): {

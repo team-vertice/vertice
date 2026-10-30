@@ -2,11 +2,11 @@ import { useTranslation } from "react-i18next";
 import { MicIcon } from "@/components/Icons/mic";
 import { PhoneIcon } from "@/components/Icons/phone";
 import {
-  abrirSeletorDeTela,
+  openScreenSelector,
   alternarMicrofone,
   alternarSurdez,
-  iniciarTransmissao,
-  pararTransmissao,
+  startStreaming,
+  stopStreaming,
   sairDaSala,
 } from "@/lib/runtime";
 import { useAudio } from "@/stores/audio";
@@ -41,9 +41,9 @@ export function ControlesDaChamada({
   const sharing = useStreaming((state) => state.compartilhando);
 
   const alternarTela = async () => {
-    if (sharing) return pararTransmissao();
+    if (sharing) return stopStreaming();
     // In the browser, the selector is that of Chrome itself; on the desktop we open ours.
-    if (await abrirSeletorDeTela()) await iniciarTransmissao();
+    if (await openScreenSelector()) await startStreaming();
   };
 
   return (

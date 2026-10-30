@@ -1,6 +1,6 @@
 import { render } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { useSaidaEscolhida } from "./useChosenOutput";
+import { useChosenOutput } from "./useChosenOutput";
 
 const grafo = vi.hoisted(() => ({
   connectChatMedia: vi.fn<(elemento: HTMLMediaElement) => () => void>(() => () => {}),
@@ -9,7 +9,7 @@ vi.mock("@/lib/audio/graph", () => grafo);
 
 function Player() {
   const ref = { current: null as HTMLMediaElement | null };
-  useSaidaEscolhida(ref);
+  useChosenOutput(ref);
   return <audio ref={(element) => { ref.current = element; }} />;
 }
 

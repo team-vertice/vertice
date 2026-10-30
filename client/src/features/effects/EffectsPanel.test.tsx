@@ -2,12 +2,12 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useAudio } from "@/stores/audio";
 import { useCall } from "@/stores/call";
-import { useEfeitos } from "@/stores/effects";
+import { useEffects } from "@/stores/effects";
 import { PainelDeEfeitos } from "./EffectsPanel";
 
 const cliente = vi.hoisted(() => ({
-  tocarEfeito: vi.fn(),
-  removerEfeito: vi.fn(),
+  playEffect: vi.fn(),
+  removeEffect: vi.fn(),
   criarEfeito: vi.fn(),
 }));
 vi.mock("@/lib/effects/client", () => cliente);
@@ -25,7 +25,7 @@ const efeito = (id: string, text: string) => ({
 describe("effects panel", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    useEfeitos.setState({ lista: [], carregada: true, tocando: {} });
+    useEffects.setState({ lista: [], carregada: true, tocando: {} });
     useCall.setState({ sala: { code: "X", name: "x", description: "", icon: "" } });
   });
 
@@ -35,34 +35,34 @@ describe("effects panel", () => {
   });
 
   it("shows the list and plays the clicked effect", () => {
-    useEfeitos.setState({ lista: [efeito("a", "Aplausos"), efeito("b", "Buzina")] });
+    useEffects.setState({ lista: [efeito("a", "Aplausos"), efeito("b", "Buzina")] });
     render(<PainelDeEfeitos ancora={ancora} aoFechar={() => {}} />);
     expect(screen.getByText("Aplausos")).toBeTruthy();
     fireEvent.click(screen.getByTestId("efeito-b"));
-    expect(cliente.tocarEfeito).toHaveBeenCalledWith("b");
+    expect(cliente.playEffect).toHaveBeenCalledWith("b");
   });
 
   it("grid has maximum height with scrolling", () => {
-    useEfeitos.setState({ lista: [efeito("a", "Aplausos")] });
+    useEffects.setState({ lista: [efeito("a", "Aplausos")] });
     render(<PainelDeEfeitos ancora={ancora} aoFechar={() => {}} />);
     expect(screen.getByTestId("efeitos-grade").className).toContain("efeitos-grade");
   });
 
   it("remove only after confirming", () => {
-    useEfeitos.setState({ lista: [efeito("a", "Aplausos")] });
+    useEffects.setState({ lista: [efeito("a", "Aplausos")] });
     const confirm = vi.spyOn(window, "confirm");
     render(<PainelDeEfeitos ancora={ancora} aoFechar={() => {}} />);
     confirm.mockReturnValueOnce(false);
     fireEvent.click(screen.getByTestId("remover-efeito-a"));
-    expect(cliente.removerEfeito).not.toHaveBeenCalled();
+    expect(cliente.removeEffect).not.toHaveBeenCalled();
     confirm.mockReturnValueOnce(true);
     fireEvent.click(screen.getByTestId("remover-efeito-a"));
-    expect(cliente.removerEfeito).toHaveBeenCalledWith("a");
+    expect(cliente.removeEffect).toHaveBeenCalledWith("a");
   });
 
   it("without room, effects are disabled", () => {
     useCall.setState({ sala: null });
-    useEfeitos.setState({ lista: [efeito("a", "Aplausos")] });
+    useEffects.setState({ lista: [efeito("a", "Aplausos")] });
     render(<PainelDeEfeitos ancora={ancora} aoFechar={() => {}} />);
     expect((screen.getByTestId("efeito-a") as HTMLButtonElement).disabled).toBe(true);
   });
@@ -83,7 +83,7 @@ describe("effects panel", () => {
 
   it("deafened user does not use the effects", () => {
     useAudio.setState({ surdo: true });
-    useEfeitos.setState({ lista: [efeito("a", "Aplausos")] });
+    useEffects.setState({ lista: [efeito("a", "Aplausos")] });
     render(<PainelDeEfeitos ancora={ancora} aoFechar={() => {}} />);
     expect((screen.getByTestId("efeito-a") as HTMLButtonElement).disabled).toBe(true);
     expect(screen.getByTestId("efeitos-surdo")).toBeTruthy();

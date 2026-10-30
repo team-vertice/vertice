@@ -43,7 +43,7 @@ function bordaMaisProxima(x: number, y: number): Extract<Soltura, { fora: false 
  * The click that the browser triggers after a drag is swallowed — releasing the
  * button cannot open the drawer.
  */
-export function useArrasteDoBotao(aoSoltar: (soltura: Soltura) => void) {
+export function useButtonDrag(aoSoltar: (soltura: Soltura) => void) {
   const start = useRef<{ x: number; y: number; dx: number; dy: number } | null>(null);
   const engolirClique = useRef(false);
   const [posicao, setPosicao] = useState<{ left: number; top: number } | null>(null);

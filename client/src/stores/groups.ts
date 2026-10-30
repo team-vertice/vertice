@@ -4,7 +4,7 @@
 import { create } from "zustand";
 import type { RoomLayout } from "@/lib/rooms/layout";
 
-interface EstadoDosGrupos {
+interface GroupsState {
   /**
  * Server layout; `null` = it has no groups (the client assembles the layout).
  */
@@ -23,7 +23,7 @@ interface EstadoDosGrupos {
   esquecer: () => void;
 }
 
-export const useGroups = create<EstadoDosGrupos>((set) => ({
+export const useGroups = create<GroupsState>((set) => ({
   layout: null,
   podeEditar: false,
   recebido: false,

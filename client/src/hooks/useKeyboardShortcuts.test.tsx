@@ -1,14 +1,14 @@
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { useAtalhos } from "@/stores/shortcuts";
-import { useAtalhosDeTeclado } from "./useKeyboardShortcuts";
+import { useShortcuts } from "@/stores/shortcuts";
+import { useKeyboardShortcuts } from "./useKeyboardShortcuts";
 
 const apertar = (code: string, mods: KeyboardEventInit = {}) =>
   document.dispatchEvent(new KeyboardEvent("keydown", { code, ...mods, bubbles: true, cancelable: true }));
 
 describe("atalhos no navegador", () => {
   beforeEach(() => {
-    useAtalhos.setState({
+    useShortcuts.setState({
       atalhos: { microfone: "Ctrl+Shift+M", som: "Alt+S", audio: "F9" },
       capturando: false,
     });
@@ -16,7 +16,7 @@ describe("atalhos no navegador", () => {
 
   it("the right key combination performs the action", () => {
     const executar = vi.fn();
-    renderHook(() => useAtalhosDeTeclado(executar, true));
+    renderHook(() => useKeyboardShortcuts(executar, true));
     apertar("KeyM", { ctrlKey: true, shiftKey: true });
     apertar("KeyS", { altKey: true });
     apertar("F9");
@@ -25,7 +25,7 @@ describe("atalhos no navegador", () => {
 
   it("the shortcut key continues with its function: it is not blocked", () => {
     const executar = vi.fn();
-    renderHook(() => useAtalhosDeTeclado(executar, true));
+    renderHook(() => useKeyboardShortcuts(executar, true));
     const event = new KeyboardEvent("keydown", { code: "F9", bubbles: true, cancelable: true });
     document.dispatchEvent(event);
     expect(executar).toHaveBeenCalledWith("audio");
@@ -34,19 +34,19 @@ describe("atalhos no navegador", () => {
 
   it("another key combination does nothing", () => {
     const executar = vi.fn();
-    renderHook(() => useAtalhosDeTeclado(executar, true));
+    renderHook(() => useKeyboardShortcuts(executar, true));
     apertar("KeyM", { ctrlKey: true });
     expect(executar).not.toHaveBeenCalled();
   });
 
   it("suspended while recording a new key combination, and without session", () => {
     const executar = vi.fn();
-    const { rerender } = renderHook(({ ativo }) => useAtalhosDeTeclado(executar, ativo), {
+    const { rerender } = renderHook(({ ativo }) => useKeyboardShortcuts(executar, ativo), {
       initialProps: { ativo: false },
     });
     apertar("F9");
     rerender({ ativo: true });
-    act(() => useAtalhos.getState().definirCapturando(true));
+    act(() => useShortcuts.getState().definirCapturando(true));
     apertar("F9");
     expect(executar).not.toHaveBeenCalled();
   });
@@ -65,13 +65,13 @@ describe("atalhos no desktop", () => {
       definirAtalhos,
       aoAtalho: (f: (acao: string) => void) => ((notify = f), () => {}),
     };
-    useAtalhos.setState({ atalhos: { microfone: "Ctrl+Shift+M", som: null, audio: "F9" }, capturando: false });
+    useShortcuts.setState({ atalhos: { microfone: "Ctrl+Shift+M", som: null, audio: "F9" }, capturando: false });
     const executar = vi.fn();
-    renderHook(() => useAtalhosDeTeclado(executar, true));
+    renderHook(() => useKeyboardShortcuts(executar, true));
     await act(async () => {});
 
     expect(definirAtalhos).toHaveBeenCalledWith({ microfone: "Ctrl+Shift+M", som: null, audio: "F9" });
-    expect(useAtalhos.getState().recusados).toEqual({ audio: "em uso por outro programa" });
+    expect(useShortcuts.getState().recusados).toEqual({ audio: "em uso por outro programa" });
     notify("microfone");
     notify("som");
     notify("inventada");

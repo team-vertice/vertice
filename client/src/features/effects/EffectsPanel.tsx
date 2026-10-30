@@ -2,7 +2,7 @@ import "./EffectsPanel.css";
 import "@/components/Panel.css";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { usePainelFlutuante } from "@/hooks/useFloatingPanel";
+import { useFloatingPanel } from "@/hooks/useFloatingPanel";
 import { abrirMicrofone } from "@/lib/audio/microphoneRecording";
 import { startRecording, type Recording } from "@/lib/chat/recorder";
 import {
@@ -11,14 +11,14 @@ import {
   DURACAO_MAXIMA_S,
   recortar,
   TAMANHO_MAXIMO,
-  tocarTrecho,
+  playSnippet,
   trechoInicial,
   type Snippet,
 } from "@/lib/effects/audio";
-import { criarEfeito, removerEfeito, tocarEfeito } from "@/lib/effects/client";
+import { criarEfeito, removeEffect, playEffect } from "@/lib/effects/client";
 import { useCall } from "@/stores/call";
 import { useAudio } from "@/stores/audio";
-import { useEfeitos } from "@/stores/effects";
+import { useEffects } from "@/stores/effects";
 import { EditorDeTrecho } from "./ClipEditor";
 import { IconeDoEfeito } from "./EffectIcon";
 
@@ -93,7 +93,7 @@ function Novo({ aoVoltar }: { aoVoltar: () => void }) {
     if (ouvindo) return stop.current?.();
     if (!buffer || !trecho) return;
     setOuvindo(true);
-    stop.current = tocarTrecho(buffer, trecho, () => setOuvindo(false));
+    stop.current = playSnippet(buffer, trecho, () => setOuvindo(false));
   }
 
   async function terminar(gravacao: Recording) {
@@ -347,7 +347,7 @@ export function PainelDeEfeitos({ ancora, aoFechar }: Props) {
   const { t } = useTranslation();
   const aberto = Boolean(ancora);
   const [criando, setCriando] = useState(false);
-  const list = useEfeitos((e) => e.lista);
+  const list = useEffects((e) => e.lista);
   const room = useCall((e) => e.sala);
   // Creating effect requires role permission in server mode; on site, everyone creates.
   const modo = useCall((e) => e.modo);
@@ -360,7 +360,7 @@ export function PainelDeEfeitos({ ancora, aoFechar }: Props) {
   const volume = useAudio((e) => e.volumeDosEfeitos);
   const definirVolume = useAudio((e) => e.definirVolumeDosEfeitos);
   // New screen or more items change height: panel is repositioned.
-  const { painel, estilo } = usePainelFlutuante<HTMLElement>(
+  const { painel, estilo } = useFloatingPanel<HTMLElement>(
     ancora,
     aoFechar,
     `${criando}-${list.length}`,
@@ -439,7 +439,7 @@ export function PainelDeEfeitos({ ancora, aoFechar }: Props) {
                   })}
                   disabled={!room || deafened}
                   data-testid={`efeito-${effect.id}`}
-                  onClick={() => tocarEfeito(effect.id)}
+                  onClick={() => playEffect(effect.id)}
                 >
                   <IconeDoEfeito
                     icone={effect.icone}
@@ -461,7 +461,7 @@ export function PainelDeEfeitos({ ancora, aoFechar }: Props) {
                         t("effects.removeConfirm", { nome: effect.texto }),
                       )
                     )
-                      removerEfeito(effect.id);
+                      removeEffect(effect.id);
                   }}
                 >
                   ×

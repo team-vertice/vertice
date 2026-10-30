@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useStreaming } from "@/stores/streaming";
 import { SeletorDeTela } from "./ScreenSelector";
 
-vi.mock("@/lib/runtime", () => ({ iniciarTransmissao: vi.fn() }));
+vi.mock("@/lib/runtime", () => ({ startStreaming: vi.fn() }));
 const runtime = await import("@/lib/runtime");
 
 const abrir = () =>
@@ -31,7 +31,7 @@ describe("SeletorDeTela", () => {
     expect(screen.getByTestId("confirmar-compartilhamento")).toBeDisabled();
     await userEvent.click(screen.getByTestId("fonte-tela:0"));
     await userEvent.click(screen.getByTestId("confirmar-compartilhamento"));
-    expect(runtime.iniciarTransmissao).toHaveBeenCalledOnce();
+    expect(runtime.startStreaming).toHaveBeenCalledOnce();
   });
 
   it("a fonte escolhida sobrevive ao fechamento do seletor", async () => {

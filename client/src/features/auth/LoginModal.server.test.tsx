@@ -12,10 +12,10 @@ vi.mock("@/lib/runtime", () => ({
   sairDaConta: vi.fn(),
 }));
 vi.mock("@/lib/identity/client", () => ({
-  definirExibicao: vi.fn(),
+  setDisplayName: vi.fn(),
   trocarUsuario: vi.fn(),
 }));
-vi.mock("@/lib/desktop/bridge", () => ({ obterPonte: () => null }));
+vi.mock("@/lib/desktop/bridge", () => ({ getDesktopBridge: () => null }));
 
 const identidade = await import("@/lib/identity/client");
 
@@ -131,7 +131,7 @@ describe("DentroModal on the published server", () => {
     await userEvent.type(campo, "Marina do Pátio");
     await userEvent.click(screen.getByTestId("salvar-exibicao"));
 
-    expect(identidade.definirExibicao).toHaveBeenCalledWith("Marina do Pátio");
+    expect(identidade.setDisplayName).toHaveBeenCalledWith("Marina do Pátio");
   });
 
   it("change login with password, within the deadline", async () => {

@@ -8,19 +8,19 @@ import { normalizeLanguage } from "@/i18n/languages";
 import { translateServerMessage } from "@/lib/serverMessages";
 import { useAudio } from "@/stores/audio";
 import { useCall } from "@/stores/call";
-import { useComandos } from "@/stores/commands";
+import { useCommands } from "@/stores/commands";
 import { useGroups } from "@/stores/groups";
 import { usePeople } from "@/stores/people";
 import { useStreaming } from "@/stores/streaming";
 import type { SoundNotice, Participant, ChannelType } from "@/types/domain";
 import type { ServerMessage, RemotePeer } from "@/types/signaling";
-import { criarAcoesDeAtencao } from "./attention";
+import { createAttentionActions } from "./attention";
 import {
-  criarAcoesDeAudio,
+  createAudioActions,
   estadoDoMicrofone,
 } from "./audio";
 import {
-  criarAcoesDeTransmissao,
+  createStreamingActions,
   estadoDaTransmissao,
 } from "./streaming";
 import { tocarAviso } from "../audio/notices";
@@ -34,7 +34,7 @@ import {
   removeParticipant as removerAudioDoParticipante,
 } from "../audio/graph";
 import {
-  esquecerNome,
+  forgetName,
   lembrarNome,
   nomeLembrado,
 } from "../identity/rememberedName";
@@ -112,13 +112,13 @@ function terminarSessao(motivo: string | null): void {
   // Without a session there is no room: loosen the media connections and the microphone.
   desmontarPares();
   pararMicrofone();
-  if (useStreaming.getState().compartilhando) void pararTransmissao();
+  if (useStreaming.getState().compartilhando) void stopStreaming();
   const call = useCall.getState();
   call.limparSessao();
   // Who sees a channel (and its bot commands) and who organizes the
   // groups change with the account.
   usePeople.getState().limpar();
-  useComandos.getState().limpar();
+  useCommands.getState().limpar();
   useGroups.getState().esquecer();
   if (motivo) call.definirSessaoExpirada(motivo);
 }
@@ -172,7 +172,7 @@ const pares = new PeerManager({
   },
 });
 
-const acoesDeTransmissao = criarAcoesDeTransmissao({
+const acoesDeTransmissao = createStreamingActions({
   avisar: (message) => avisar(message),
   anunciarPresenca,
   som,
@@ -180,7 +180,7 @@ const acoesDeTransmissao = criarAcoesDeTransmissao({
   obterPares: () => pares,
 });
 
-const acoesDeAudio = criarAcoesDeAudio({
+const acoesDeAudio = createAudioActions({
   avisar: (message) => avisar(message),
   anunciarPresenca,
   som,
@@ -256,7 +256,7 @@ function som(event: SoundNotice): void {
   void tocarAviso(event, avisosSonoros);
 }
 
-const acoesDeAtencao = criarAcoesDeAtencao({
+const acoesDeAtencao = createAttentionActions({
   temSala: () => Boolean(useCall.getState().sala),
   enviarShake: (peerId) => sinalizacao.enviar({ type: "shake", to: peerId }),
 });
@@ -567,7 +567,7 @@ function desmontarPares(): void {
 }
 
 // Connection and identity actions.
-export function iniciar(mostrarAviso: Aviso): void {
+export function start(mostrarAviso: Aviso): void {
   avisar = mostrarAviso;
   // The saved output is valid from the first sound; the context doesn't even exist yet.
   void definirSaida(useAudio.getState().saidaId);
@@ -635,7 +635,7 @@ export function entrarComConta(
 ): void {
   // With account, the temporary name is no longer valid: otherwise the next opening
   // I would enter alone as a guest.
-  esquecerNome();
+  forgetName();
   lembrarSessao = lembrar;
   if (!lembrar) {
     forgetRefresh();
@@ -654,7 +654,7 @@ export function entrarComGoogle(
   desafio: string,
   lembrar = true,
 ): void {
-  esquecerNome();
+  forgetName();
   lembrarSessao = lembrar;
   if (!lembrar) {
     forgetRefresh();
@@ -673,7 +673,7 @@ export function pedirDesafioGoogle(nonce: string): void {
 
 export function sairDaConta(): void {
   sinalizacao.enviar({ type: "logout" });
-  esquecerNome();
+  forgetName();
   terminarSessao(null);
 }
 
@@ -710,7 +710,7 @@ export interface OpcoesDeCriacaoDeSala {
   temporaria?: boolean;
 }
 
-export function criarSala({
+export function createRoom({
   codigo,
   nome,
   tipo = "voz",
@@ -732,7 +732,7 @@ export function criarSala({
 /**
  * Forget the saved password when it turns out to be wrong.
  */
-export function esquecerSenhaDaSala(codigo: string): void {
+export function forgetRoomPassword(codigo: string): void {
   senhasDasSalas.delete(codigo);
 }
 
@@ -742,14 +742,14 @@ export function sairDaSala(): void {
   desmontarPares();
   useCall.getState().definirSala(null);
   sinalizacao.salaParaRetomar = null;
-  if (useStreaming.getState().compartilhando) void pararTransmissao();
+  if (useStreaming.getState().compartilhando) void stopStreaming();
   pararMicrofone();
   anunciarPresenca();
 }
 
 // Audio and microphone actions.
-export const definirCapturaDeMicrofone =
-  acoesDeAudio.definirCapturaDeMicrofone;
+export const setMicrophoneCapture =
+  acoesDeAudio.setMicrophoneCapture;
 export const alternarMicrofone = acoesDeAudio.alternarMicrofone;
 const pararMicrofone = acoesDeAudio.pararMicrofone;
 export const alternarSurdez = acoesDeAudio.alternarSurdez;
@@ -767,9 +767,9 @@ export const trocarSaida = acoesDeAudio.trocarSaida;
 export const microphoneLevel = acoesDeAudio.microphoneLevel;
 
 // Screen sharing and system audio.
-export const abrirSeletorDeTela = acoesDeTransmissao.abrirSeletorDeTela;
-export const iniciarTransmissao = acoesDeTransmissao.iniciarTransmissao;
-export const pararTransmissao = acoesDeTransmissao.pararTransmissao;
+export const openScreenSelector = acoesDeTransmissao.openScreenSelector;
+export const startStreaming = acoesDeTransmissao.startStreaming;
+export const stopStreaming = acoesDeTransmissao.stopStreaming;
 
 export const estadoDaProtecao = acoesDeTransmissao.estadoDaProtecao;
 export const fluxoDaTransmissaoDe =

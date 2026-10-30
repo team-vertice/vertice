@@ -10,7 +10,7 @@ import { Compositor } from "./Composer";
 import { ListaDePessoas } from "./PeopleList";
 import { Fixados, Mensagens } from "./ChatList";
 import { VisualizadorDeImagem } from "./ImageViewer";
-import { useArrasteDeArquivos } from "./useFileDrag";
+import { useFileDrag } from "./useFileDrag";
 
 /**
  * The chat drawer. `destacada` is the same drawer drawn in its own window
@@ -32,7 +32,7 @@ export function GavetaDoChat({ destacada = false }: { destacada?: boolean }) {
   const { escolherAba, definirAviso, destacar, recolher } = useChat.getState();
   // Those who only read from the outside also stop reading when closing.
   const close = closeChat;
-  const { arrastando, props: gestos } = useArrasteDeArquivos();
+  const { arrastando, props: gestos } = useFileDrag();
   const gaveta = useRef<HTMLElement>(null);
   // The viewer opens in the drawer document: in the highlighted window, it is hers.
   const [documento, setDocumento] = useState<Document | null>(null);

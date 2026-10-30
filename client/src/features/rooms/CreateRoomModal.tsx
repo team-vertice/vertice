@@ -2,7 +2,7 @@ import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import "./CreateRoomModal.css";
 import { Modal } from "@/components/Modal";
-import { criarSala } from "@/lib/runtime";
+import { createRoom } from "@/lib/runtime";
 import { useCall } from "@/stores/call";
 
 interface Props {
@@ -38,7 +38,7 @@ export function CriarSalaModal({ aberto, aoFechar }: Props) {
   const create = (event: FormEvent) => {
     event.preventDefault();
     if (comSenha && senha.length < MINIMO_DA_SENHA) return;
-    criarSala({
+    createRoom({
       nome: nome.trim() || undefined,
       tipo,
       codigo: codigo.trim() || undefined,

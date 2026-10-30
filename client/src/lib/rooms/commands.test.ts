@@ -1,7 +1,7 @@
 // Bot commands on the client: ask the server, save by room and forget
 // when the room disappears. The dummy channel imitates the signaling socket.
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { useComandos } from "@/stores/commands";
+import { useCommands } from "@/stores/commands";
 import type { ClientMessage, ServerMessage } from "@/types/signaling";
 import { ligarComandos, pedirComandos } from "./commands";
 
@@ -39,17 +39,17 @@ describe("channel bot commands", () => {
   });
   beforeEach(() => {
     canal.enviadas.length = 0;
-    useComandos.setState({ listas: {}, carregando: {} });
+    useCommands.setState({ listas: {}, carregando: {} });
   });
 
   it("pede e guarda a resposta", () => {
     pedirComandos("MURAL");
     expect(canal.enviadas).toEqual([{ type: "sala:comandos", code: "MURAL" }]);
-    expect(useComandos.getState().carregando.MURAL).toBe(true);
+    expect(useCommands.getState().carregando.MURAL).toBe(true);
 
     canal.chegar({ type: "sala:comandos", code: "MURAL", bots: BOTS });
-    expect(useComandos.getState().listas.MURAL).toEqual(BOTS);
-    expect(useComandos.getState().carregando.MURAL).toBe(false);
+    expect(useCommands.getState().listas.MURAL).toEqual(BOTS);
+    expect(useCommands.getState().carregando.MURAL).toBe(false);
   });
 
   it("asks again each time it is opened (the list changes when a bot connects)", () => {
@@ -71,12 +71,12 @@ describe("channel bot commands", () => {
   it("a deleted room takes the commands with it", () => {
     canal.chegar({ type: "sala:comandos", code: "MURAL", bots: BOTS });
     canal.chegar({ type: "sala-apagada", code: "MURAL", message: "" });
-    expect(useComandos.getState().listas.MURAL).toBeUndefined();
+    expect(useCommands.getState().listas.MURAL).toBeUndefined();
   });
 
   it("logging out of your account forgets everything", () => {
     canal.chegar({ type: "sala:comandos", code: "MURAL", bots: BOTS });
-    useComandos.getState().limpar();
-    expect(useComandos.getState().listas).toEqual({});
+    useCommands.getState().limpar();
+    expect(useCommands.getState().listas).toEqual({});
   });
 });

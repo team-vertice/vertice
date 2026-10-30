@@ -4,12 +4,12 @@ import {
   NOMES_DOS_IDIOMAS,
   type Idioma,
 } from "@/i18n/languages";
-import { useIdioma } from "@/i18n/useLanguage";
+import { useLanguage } from "@/i18n/useLanguage";
 import "./LanguageSelector.css";
 
 export function SeletorDeIdioma() {
   const { t } = useTranslation();
-  const { idioma, mudarIdioma } = useIdioma();
+  const { idioma, mudarIdioma } = useLanguage();
 
   return (
     <label className="seletor-de-idioma">

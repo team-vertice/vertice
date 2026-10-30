@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { obterPonte } from "@/lib/desktop/bridge";
+import { getDesktopBridge } from "@/lib/desktop/bridge";
 import { useCall } from "@/stores/call";
 
 /**
@@ -10,7 +10,7 @@ import { useCall } from "@/stores/call";
 export function AvisoDeIncompatibilidade() {
   const { t } = useTranslation();
   const motivo = useCall((state) => state.incompatibilidade);
-  const ponte = obterPonte();
+  const ponte = getDesktopBridge();
   if (!motivo) return null;
 
   return (

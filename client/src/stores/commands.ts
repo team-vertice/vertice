@@ -4,7 +4,7 @@
 import { create } from "zustand";
 import type { BotWithCommands } from "@/types/signaling";
 
-interface EstadoDosComandos {
+interface CommandsState {
   /**
  * By room code: the bots that write in it and what they announce.
  */
@@ -20,7 +20,7 @@ interface EstadoDosComandos {
   limpar: () => void;
 }
 
-export const useComandos = create<EstadoDosComandos>((set) => ({
+export const useCommands = create<CommandsState>((set) => ({
   listas: {},
   carregando: {},
 

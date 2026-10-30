@@ -1,11 +1,11 @@
 import { useTranslation } from "react-i18next";
 import { iniciais } from "@/lib/format";
-import { SELF, useQuemFala } from "@/hooks/useSpeaking";
+import { SELF, useSpeaking } from "@/hooks/useSpeaking";
 import { useAudio } from "@/stores/audio";
 import { useCall } from "@/stores/call";
 import { IconeDoEfeito } from "@/features/effects/EffectIcon";
 import {
-  useEfeitos,
+  useEffects,
   type EfeitoNoCard as EfeitoNoCardTipo,
 } from "@/stores/effects";
 import { useStreaming } from "@/stores/streaming";
@@ -63,12 +63,12 @@ function EfeitoNoCard({ efeito }: { efeito?: EfeitoNoCardTipo }) {
 export function PalcoDeVoz({ aoAbrirVolume }: Props) {
   const { t } = useTranslation();
   const { participantes, nome, sala, meuId } = useCall();
-  const tocando = useEfeitos((state) => state.tocando);
+  const tocando = useEffects((state) => state.tocando);
   const { transmissoes, modo, definirModo } = useStreaming();
   const sharing = useStreaming((state) => state.compartilhando);
   const muted = useAudio((state) => state.mudo);
   const deafened = useAudio((state) => state.surdo);
-  const speaking = useQuemFala();
+  const speaking = useSpeaking();
   const volumesDe = useAudio((state) => state.volumesDe);
   useAudio((state) => state.volumes); // monitors local adjustments
 

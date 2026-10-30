@@ -2,7 +2,7 @@ import "./PeopleList.css";
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { Icone } from "@/components/Icon";
-import { ListaDePessoas, useOnlineNoCanal } from "./PeopleList";
+import { ListaDePessoas, useOnlineInChannel } from "./PeopleList";
 
 /**
  * Who sees the channel in a drawer like the chat: same width, same
@@ -20,7 +20,7 @@ export function GavetaDePessoas({
   aoFechar: () => void;
 }) {
   const { t } = useTranslation();
-  const online = useOnlineNoCanal(code);
+  const online = useOnlineInChannel(code);
 
   // Like the chat drawer: pushes the room, rather than covering it, into the conversation
   // and call controls remain at hand.

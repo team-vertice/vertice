@@ -3,8 +3,8 @@ import { useTranslation } from "react-i18next";
 import { Icone } from "@/components/Icon";
 import { closeChat } from "@/lib/chat/client";
 import { useChat } from "@/stores/chat";
-import { abrirJanelaEm } from "./ChatWindow";
-import { useArrasteDoBotao } from "./useButtonDrag";
+import { openWindowAt } from "./ChatWindow";
+import { useButtonDrag } from "./useButtonDrag";
 
 /**
  * Floating button that opens and closes the drawer, with the unread counter. Give
@@ -19,9 +19,9 @@ export function BotaoDoChat() {
   const lado = useChat((state) => state.lado);
   const posicao = useChat((state) => state.posicao);
   const { alternar, posicionar, destacar } = useChat.getState();
-  const arraste = useArrasteDoBotao((soltura) => {
+  const arraste = useButtonDrag((soltura) => {
     if (!soltura.fora) return posicionar(soltura.lado, soltura.posicao);
-    abrirJanelaEm({ x: soltura.telaX, y: soltura.telaY });
+    openWindowAt({ x: soltura.telaX, y: soltura.telaY });
     destacar();
   });
 

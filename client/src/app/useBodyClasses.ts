@@ -9,7 +9,7 @@ import { useStreaming } from "@/stores/streaming";
  * header depending on the mode. The state continues to decide; this effect
  * it just translates.
  */
-export function useClassesDoCorpo(): void {
+export function useBodyClasses(): void {
   const naSala = useCall((state) => Boolean(state.sala));
   const modo = useStreaming((state) => state.modo);
   // The local preview counts as on-stage video: it is what appears when you

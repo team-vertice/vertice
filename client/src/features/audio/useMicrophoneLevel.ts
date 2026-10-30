@@ -4,7 +4,7 @@ import { microphoneLevel } from "@/lib/runtime";
 /**
  * Reads the level per frame of animation: it is continuous measurement, not store status.
  */
-export function useNivelDoMicrofone(ativo: boolean): number {
+export function useMicrophoneLevel(ativo: boolean): number {
   const [nivel, setNivel] = useState(0);
 
   useEffect(() => {

@@ -10,7 +10,7 @@ import { gateGain, cancellerReport } from "@/lib/audio/protection";
 import {
   alternarMicrofone,
   alternarSurdez,
-  definirCapturaDeMicrofone,
+  setMicrophoneCapture,
   internos,
   publicarSomDaTransmissaoParaTeste,
 } from "@/lib/runtime";
@@ -190,7 +190,7 @@ export function expor(): void {
       oscilador.connect(ganho).connect(destination);
       ganhoDoTom = ganho;
       oscilador.start();
-      definirCapturaDeMicrofone(async () => destination.stream);
+      setMicrophoneCapture(async () => destination.stream);
       if (!useAudio.getState().mudo) await alternarMicrofone();
       await alternarMicrofone();
       return { tocando: !useAudio.getState().mudo };

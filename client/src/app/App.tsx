@@ -24,14 +24,14 @@ import { BarraDeTitulo } from "@/features/window/TitleBar";
 import { SeletorDeTela } from "@/features/screenshare/ScreenSelector";
 import { openTextRoom, peekChat, connectChat, leaveChat } from "@/lib/chat/client";
 import { connectRoles } from "@/lib/roles/client";
-import { obterPonte } from "@/lib/desktop/bridge";
+import { getDesktopBridge } from "@/lib/desktop/bridge";
 import { ligarEfeitos } from "@/lib/effects/client";
 import { ligarIdentidade } from "@/lib/identity/client";
 import { connectRoomPermissions } from "@/lib/rooms/client";
 import { connectGroups, requestGroups } from "@/lib/rooms/groups";
 import { ligarComandos } from "@/lib/rooms/commands";
 import { connectPeople } from "@/lib/rooms/people";
-import { useAtalhosDeTeclado } from "@/hooks/useKeyboardShortcuts";
+import { useKeyboardShortcuts } from "@/hooks/useKeyboardShortcuts";
 import type { AcaoDeAtalho } from "@/lib/shortcuts/shortcuts";
 import {
   alternarMicrofone,
@@ -39,12 +39,12 @@ import {
   alternarSurdez,
   canalDeSinalizacao,
   entrarNaSala,
-  iniciar,
+  start,
 } from "@/lib/runtime";
 import { enderecoHttpDoServidor } from "@/lib/signaling/client";
 import { useCall } from "@/stores/call";
 import { useChat } from "@/stores/chat";
-import { useClassesDoCorpo } from "./useBodyClasses";
+import { useBodyClasses } from "./useBodyClasses";
 
 export function App() {
   const { t } = useTranslation();
@@ -75,7 +75,7 @@ export function App() {
       ? (rooms.find((item) => item.code === codigoLido && item.tipo !== "texto") ?? null)
       : null;
 
-  useClassesDoCorpo();
+  useBodyClasses();
 
   // Leaving the account closes the manager: it should not be reopened to someone else.
   useEffect(() => {
@@ -88,7 +88,7 @@ export function App() {
   const notify = useCallback((message: string) => setAviso(message), []);
 
   useEffect(() => {
-    iniciar(notify);
+    start(notify);
   }, [notify]);
 
   // The chat chats via the same channel, but alone: ​​the runtime doesn't know about it.
@@ -142,11 +142,11 @@ export function App() {
     else if (acao === "som") alternarSoSom();
     else void alternarSurdez();
   }, []);
-  useAtalhosDeTeclado(executarAtalho, autenticado);
+  useKeyboardShortcuts(executarAtalho, autenticado);
 
   // Click on a notification: open the chat for that room (peep if you're not in it).
   useEffect(() => {
-    const ponte = obterPonte();
+    const ponte = getDesktopBridge();
     return ponte?.aoClicarNaNotificacao?.((codigo) => peekChat(codigo));
   }, []);
 

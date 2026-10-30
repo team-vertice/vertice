@@ -290,11 +290,11 @@ Checklist por arquivo de código. `[ ]` = ainda tem código em português; `[x]`
 - [ ] `client/src/features/window/TitleBar.test.tsx`
 - [ ] `client/src/features/window/TitleBar.tsx`
 - [ ] `client/src/hooks/useFloatingPanel.test.tsx`
-- [ ] `client/src/hooks/useFloatingPanel.ts`
+- [x] `client/src/hooks/useFloatingPanel.ts`
 - [ ] `client/src/hooks/useKeyboardShortcuts.test.tsx`
-- [ ] `client/src/hooks/useKeyboardShortcuts.ts`
-- [ ] `client/src/hooks/useSpeaking.ts`
-- [ ] `client/src/hooks/useWindowFocus.ts`
+- [x] `client/src/hooks/useKeyboardShortcuts.ts`
+- [x] `client/src/hooks/useSpeaking.ts`
+- [x] `client/src/hooks/useWindowFocus.ts`
 - [ ] `client/src/i18n/i18n.test.ts`
 - [ ] `client/src/i18n/index.ts`
 - [ ] `client/src/i18n/languages.ts`
@@ -327,18 +327,18 @@ Checklist por arquivo de código. `[ ]` = ainda tem código em português; `[x]`
 - [x] `client/src/lib/chat/markdown.ts`
 - [ ] `client/src/lib/chat/recorder.test.ts`
 - [x] `client/src/lib/chat/recorder.ts`
-- [ ] `client/src/lib/desktop/bridge.ts`
+- [x] `client/src/lib/desktop/bridge.ts`
 - [ ] `client/src/lib/downloads/downloads.test.ts`
 - [ ] `client/src/lib/downloads/downloads.ts`
 - [ ] `client/src/lib/effects/audio.test.ts`
-- [ ] `client/src/lib/effects/audio.ts`
-- [ ] `client/src/lib/effects/client.ts`
+- [x] `client/src/lib/effects/audio.ts`
+- [x] `client/src/lib/effects/client.ts`
 - [ ] `client/src/lib/format.test.ts`
 - [ ] `client/src/lib/format.ts`
 - [ ] `client/src/lib/identity/client.test.ts`
-- [ ] `client/src/lib/identity/client.ts`
+- [x] `client/src/lib/identity/client.ts`
 - [ ] `client/src/lib/identity/rememberedName.test.ts`
-- [ ] `client/src/lib/identity/rememberedName.ts`
+- [x] `client/src/lib/identity/rememberedName.ts`
 - [ ] `client/src/lib/notifications/notify.test.ts`
 - [ ] `client/src/lib/notifications/notify.ts`
 - [ ] `client/src/lib/notifications/rules.test.ts`
@@ -357,11 +357,11 @@ Checklist por arquivo de código. `[ ]` = ainda tem código em português; `[x]`
 - [x] `client/src/lib/rooms/people.ts`
 - [ ] `client/src/lib/runtime.test.ts`
 - [ ] `client/src/lib/runtime.ts`
-- [ ] `client/src/lib/runtime/attention.ts`
+- [x] `client/src/lib/runtime/attention.ts`
 - [ ] `client/src/lib/runtime/audio.test.ts`
-- [ ] `client/src/lib/runtime/audio.ts`
-- [ ] `client/src/lib/runtime/index.ts`
-- [ ] `client/src/lib/runtime/streaming.ts`
+- [x] `client/src/lib/runtime/audio.ts`
+- [x] `client/src/lib/runtime/index.ts`
+- [x] `client/src/lib/runtime/streaming.ts`
 - [ ] `client/src/lib/serverMessages.test.ts`
 - [ ] `client/src/lib/serverMessages.ts`
 - [ ] `client/src/lib/shortcuts/shortcuts.test.ts`
@@ -386,15 +386,15 @@ Checklist por arquivo de código. `[ ]` = ainda tem código em português; `[x]`
 - [x] `client/src/stores/call.ts`
 - [ ] `client/src/stores/chat.test.ts`
 - [ ] `client/src/stores/chat.ts`
-- [ ] `client/src/stores/commands.ts`
-- [ ] `client/src/stores/effects.ts`
-- [ ] `client/src/stores/groups.ts`
+- [x] `client/src/stores/commands.ts`
+- [x] `client/src/stores/effects.ts`
+- [x] `client/src/stores/groups.ts`
 - [x] `client/src/stores/identity.ts`
-- [ ] `client/src/stores/people.ts`
+- [x] `client/src/stores/people.ts`
 - [x] `client/src/stores/roles.ts`
 - [x] `client/src/stores/roomPermissions.ts`
 - [ ] `client/src/stores/shortcuts.test.ts`
-- [ ] `client/src/stores/shortcuts.ts`
+- [x] `client/src/stores/shortcuts.ts`
 - [ ] `client/src/stores/streaming.test.ts`
 - [x] `client/src/stores/streaming.ts`
 - [ ] `client/src/styles/actions.css`

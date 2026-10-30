@@ -5,7 +5,7 @@
 import { create } from "zustand";
 import type { ChannelPerson } from "@/types/signaling";
 
-interface EstadoDasPessoas {
+interface PeopleState {
   /**
  * By room code: the last list received.
  */
@@ -34,7 +34,7 @@ interface EstadoDasPessoas {
   limpar: () => void;
 }
 
-export const usePeople = create<EstadoDasPessoas>((set) => ({
+export const usePeople = create<PeopleState>((set) => ({
   listas: {},
   carregando: {},
   erro: {},

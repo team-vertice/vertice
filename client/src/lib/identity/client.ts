@@ -51,7 +51,7 @@ export function ligarIdentidade({ canal }: { canal: CanalDeIdentidade }): () => 
  * Change the name that appears to others. No deadline: the deadline is upon login. O
  * server refuses repeated name (nickname or login) and returns the reason.
  */
-export function definirExibicao(exibicao: string): void {
+export function setDisplayName(exibicao: string): void {
   useIdentity.getState().definirSalvando(true);
   useIdentity.getState().definirErro(null);
   ligacao?.enviar({ type: "conta:exibicao", exibicao });
@@ -70,6 +70,6 @@ export function trocarUsuario(user: string, password: string): void {
 /**
  * Save the preference in the account; the new profile returns to `conta:perfil`.
  */
-export function definirIdioma(language: Idioma): void {
+export function setLanguage(language: Idioma): void {
   ligacao?.enviar({ type: "conta:idioma", idioma: language });
 }

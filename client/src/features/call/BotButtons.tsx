@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
-import { usePainelFlutuante } from "@/hooks/useFloatingPanel";
+import { useFloatingPanel } from "@/hooks/useFloatingPanel";
 import { estilosSeguros } from "@/lib/button-styles";
 import { acionarBotao } from "@/lib/runtime";
 import { svgSeguro } from "@/lib/svg";
@@ -185,7 +185,7 @@ function PopupDoTexto({
 }) {
   const { t } = useTranslation();
   const first = useRef<HTMLButtonElement>(null);
-  const { painel, estilo } = usePainelFlutuante<HTMLDivElement>(ancora, aoFechar);
+  const { painel, estilo } = useFloatingPanel<HTMLDivElement>(ancora, aoFechar);
 
   useEffect(() => {
     first.current?.focus();

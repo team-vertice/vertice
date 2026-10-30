@@ -8,8 +8,8 @@ import {
   problemaDoAtalho,
   type AcaoDeAtalho,
 } from "@/lib/shortcuts/shortcuts";
-import { obterPonte } from "@/lib/desktop/bridge";
-import { ATALHOS_PADRAO, useAtalhos } from "@/stores/shortcuts";
+import { getDesktopBridge } from "@/lib/desktop/bridge";
+import { ATALHOS_PADRAO, useShortcuts } from "@/stores/shortcuts";
 
 const ACOES: {
   acao: AcaoDeAtalho;
@@ -38,12 +38,12 @@ const ACOES: {
 
 export function ConfiguracaoDeAtalhos() {
   const { t } = useTranslation();
-  const atalhos = useAtalhos((state) => state.atalhos);
-  const recusados = useAtalhos((state) => state.recusados);
-  const { definir, definirCapturando } = useAtalhos.getState();
+  const atalhos = useShortcuts((state) => state.atalhos);
+  const recusados = useShortcuts((state) => state.recusados);
+  const { definir, definirCapturando } = useShortcuts.getState();
   const [gravando, setGravando] = useState<AcaoDeAtalho | null>(null);
   const [problema, setProblema] = useState<string | null>(null);
-  const global = Boolean(obterPonte()?.definirAtalhos);
+  const global = Boolean(getDesktopBridge()?.definirAtalhos);
   // The main process returns the reason in text (old contract); you
   // acquaintances gain interface translation.
   const motivoTraduzido = (motivo: string) => {

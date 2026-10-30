@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useCall } from "@/stores/call";
 import { CriarSalaModal } from "./CreateRoomModal";
 
-vi.mock("@/lib/runtime", () => ({ criarSala: vi.fn() }));
+vi.mock("@/lib/runtime", () => ({ createRoom: vi.fn() }));
 const runtime = await import("@/lib/runtime");
 
 describe("room creation", () => {
@@ -17,7 +17,7 @@ describe("room creation", () => {
   it("creates without password when no password is requested", async () => {
     render(<CriarSalaModal aberto aoFechar={() => {}} />);
     await userEvent.click(screen.getByTestId("confirmar-nova-sala"));
-    expect(runtime.criarSala).toHaveBeenCalledWith({
+    expect(runtime.createRoom).toHaveBeenCalledWith({
       nome: undefined,
       tipo: "voz",
       codigo: undefined,
@@ -39,16 +39,16 @@ describe("room creation", () => {
     await userEvent.type(screen.getByTestId("senha-da-nova-sala"), "abc");
     expect(screen.getByTestId("confirmar-nova-sala")).toBeDisabled();
     expect(screen.getByTestId("senha-curta")).toBeInTheDocument();
-    expect(runtime.criarSala).not.toHaveBeenCalled();
+    expect(runtime.createRoom).not.toHaveBeenCalled();
   });
 
   it("takes name and temporary flag", async () => {
     render(<CriarSalaModal aberto aoFechar={() => {}} />);
-    await userEvent.type(screen.getByTestId("nome-da-nova-sala"), "Room do Cesar");
+    await userEvent.type(screen.getByTestId("nome-da-nova-sala"), "Sala do Cesar");
     await userEvent.click(screen.getByTestId("sala-temporaria"));
     await userEvent.click(screen.getByTestId("confirmar-nova-sala"));
-    expect(runtime.criarSala).toHaveBeenCalledWith({
-      nome: "Room do Cesar",
+    expect(runtime.createRoom).toHaveBeenCalledWith({
+      nome: "Sala do Cesar",
       tipo: "voz",
       codigo: undefined,
       senha: undefined,
@@ -63,7 +63,7 @@ describe("room creation", () => {
     expect(caixa).toBeChecked();
     expect(caixa).toBeDisabled();
     await userEvent.click(screen.getByTestId("confirmar-nova-sala"));
-    expect(runtime.criarSala).toHaveBeenCalledWith({
+    expect(runtime.createRoom).toHaveBeenCalledWith({
       nome: undefined,
       tipo: "voz",
       codigo: undefined,
@@ -77,7 +77,7 @@ describe("room creation", () => {
     await userEvent.click(screen.getByTestId("sala-tipo-texto"));
     await userEvent.type(screen.getByTestId("nome-da-nova-sala"), "Mural");
     await userEvent.click(screen.getByTestId("confirmar-nova-sala"));
-    expect(runtime.criarSala).toHaveBeenCalledWith({
+    expect(runtime.createRoom).toHaveBeenCalledWith({
       nome: "Mural",
       tipo: "texto",
       codigo: undefined,
@@ -107,7 +107,7 @@ describe("room creation", () => {
     await userEvent.click(screen.getByTestId("sala-com-senha"));
     await userEvent.type(screen.getByTestId("senha-da-nova-sala"), "segredo");
     await userEvent.click(screen.getByTestId("confirmar-nova-sala"));
-    expect(runtime.criarSala).toHaveBeenCalledWith({
+    expect(runtime.createRoom).toHaveBeenCalledWith({
       nome: undefined,
       tipo: "voz",
       codigo: "ensaio",

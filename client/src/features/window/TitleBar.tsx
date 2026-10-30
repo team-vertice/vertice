@@ -2,7 +2,7 @@ import "./TitleBar.css";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Icone } from "@/components/Icon";
-import { obterPonte } from "@/lib/desktop/bridge";
+import { getDesktopBridge } from "@/lib/desktop/bridge";
 import { useCall } from "@/stores/call";
 
 /**
@@ -33,7 +33,7 @@ function GlifoDeJanela({ tipo }: { tipo: "minimizar" | "maximizar" | "restaurar"
  */
 export function BarraDeTitulo() {
   const { t } = useTranslation();
-  const appWindow = obterPonte()?.janela ?? null;
+  const appWindow = getDesktopBridge()?.janela ?? null;
   const room = useCall((state) => state.sala);
   const [maximizada, setMaximizada] = useState(false);
 
