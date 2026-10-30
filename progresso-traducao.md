@@ -306,7 +306,7 @@ Observações:
 - [ ] `server/admin/persistence.test.js`
 - [x] `server/app/create-server.js`
 - [x] `server/app/start-server.js`
-- [ ] `server/bots-buttons.integration.test.js`
+- [x] `server/bots-buttons.integration.test.js`
 - [ ] `server/bots-group.integration.test.js`
 - [ ] `server/bots-presence.integration.test.js`
 - [x] `server/bots-restricted.integration.test.js`

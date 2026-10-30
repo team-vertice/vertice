@@ -125,8 +125,8 @@ after(async () => {
   rmSync(pasta, { recursive: true, force: true });
 });
 
-describe("botões no card do bot", () => {
-  it("o card do bot chega com os botões no peer", async () => {
+describe("buttons on the bot card", () => {
+  it("the bot card arrives with the buttons on the peer", async () => {
     const entrou = await esperar(
       doHumano,
       (m) => m.type === "peer-joined" && m.peer?.id === `bot:${idDoBot}`,
@@ -168,7 +168,7 @@ describe("botões no card do bot", () => {
     assert.equal(resultado.ok, true);
   });
 
-  it("a ação do item de texto chega com o texto do card", async () => {
+  it("the text item action arrives with the card text", async () => {
     clicar("pedir");
     const event = await esperar(
       doBot,
@@ -190,7 +190,7 @@ describe("botões no card do bot", () => {
     assert.equal(outro.d.actionText, "Encerrar");
   });
 
-  it("ação que o bot não anunciou é recusada, sem evento", async () => {
+  it("an action the bot did not announce is refused, with no event", async () => {
     const antes = doBot.filter((m) => m.t === "interaction.created").length;
     clicar("nao-existe");
     const resultado = await esperar(
@@ -203,7 +203,7 @@ describe("botões no card do bot", () => {
     assert.equal(doBot.filter((m) => m.t === "interaction.created").length, antes);
   });
 
-  it("quem não está na sala do bot não consegue clicar", async () => {
+  it("someone not in the bot's room cannot click", async () => {
     enviar({ type: "join-room", code: "VOZ2" });
     await esperar(doHumano, (m) => m.type === "room-joined" && m.room?.code === "VOZ2");
     clicar("tocar", "VOZ2");
@@ -229,7 +229,7 @@ describe("botões no card do bot", () => {
     assert.match(outro.erro, /não está nesta sala/);
   });
 
-  it("trocar os botões pelo op 4 avisa a sala na hora", async () => {
+  it("replacing the buttons through op 4 notifies the room immediately", async () => {
     // The `peer-updated` is from the bot room: anyone who is outside does not receive it.
     enviar({ type: "join-room", code: "VOZ1" });
     await esperar(doHumano, (m) => m.type === "room-joined" && m.room?.code === "VOZ1");
@@ -268,7 +268,7 @@ describe("botões no card do bot", () => {
     assert.ok(textoLongo.length > 4000, `chegou com ${textoLongo.length} caracteres`);
   });
 
-  it("cliques em sequência acima do teto são recusados", async () => {
+  it("clicks in sequence above the ceiling are refused", async () => {
     // 30 per minute: those in the other checks have already spent some.
     for (let i = 0; i < 40; i += 1) clicar("pular");
     const resultado = await esperar(
