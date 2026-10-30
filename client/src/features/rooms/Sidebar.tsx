@@ -8,7 +8,7 @@ import {
   type PointerEvent as PointerEventDoReact,
 } from "react";
 import { useTranslation } from "react-i18next";
-import { ARMAZENAMENTO } from "@/config";
+import { STORAGE } from "@/config";
 import { MedidorDePing } from "@/features/call/PingMeter";
 import { EtiquetaDeCargo } from "@/features/roles/RoleBadge";
 import { iniciais } from "@/lib/format";
@@ -54,7 +54,7 @@ interface Props {
 function lerGruposRecolhidos(): Record<string, boolean> {
   try {
     const lidos = JSON.parse(
-      localStorage.getItem(ARMAZENAMENTO.gruposRecolhidos) ?? "{}",
+      localStorage.getItem(STORAGE.gruposRecolhidos) ?? "{}",
     ) as Record<string, unknown> | null;
     if (!lidos || typeof lidos !== "object" || Array.isArray(lidos)) return {};
     const recolhidos: Record<string, boolean> = {};
@@ -72,7 +72,7 @@ function lerGruposRecolhidos(): Record<string, boolean> {
 function lerRecolhidas(): string[] {
   try {
     const lidas = JSON.parse(
-      localStorage.getItem(ARMAZENAMENTO.participantesRecolhidos) ?? "[]",
+      localStorage.getItem(STORAGE.participantesRecolhidos) ?? "[]",
     );
     return Array.isArray(lidas)
       ? lidas.filter((c): c is string => typeof c === "string")
@@ -170,7 +170,7 @@ export function BarraLateral({
     setRecolhidos((atual) => {
       const next = { ...atual, [id]: !atual[id] };
       try {
-        localStorage.setItem(ARMAZENAMENTO.gruposRecolhidos, JSON.stringify(next));
+        localStorage.setItem(STORAGE.gruposRecolhidos, JSON.stringify(next));
       } catch {
         /*
  * private mode: valid only in this session
@@ -186,7 +186,7 @@ export function BarraLateral({
     setRecolhidas(proximas);
     try {
       localStorage.setItem(
-        ARMAZENAMENTO.participantesRecolhidos,
+        STORAGE.participantesRecolhidos,
         JSON.stringify(proximas),
       );
     } catch {

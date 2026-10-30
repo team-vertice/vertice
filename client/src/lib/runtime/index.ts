@@ -2,7 +2,7 @@
 //
 // It's the only place that knows all the pieces. Features call actions from here
 // and read the stores; none of them talk to lib/ directly.
-import { ARMAZENAMENTO, PADROES } from "@/config";
+import { STORAGE, PADROES } from "@/config";
 import { i18n, idiomaForcadoPelaUrl } from "@/i18n";
 import { normalizeLanguage } from "@/i18n/languages";
 import { translateServerMessage } from "@/lib/serverMessages";
@@ -94,7 +94,7 @@ function aplicarIdiomaDoPerfil(
   if (idiomaForcadoPelaUrl()) return;
   const language = normalizeLanguage(perfil?.idioma);
   if (!language) return;
-  localStorage.setItem(ARMAZENAMENTO.idioma, language);
+  localStorage.setItem(STORAGE.idioma, language);
   if (normalizeLanguage(i18n.resolvedLanguage) !== language)
     void i18n.changeLanguage(language);
 }

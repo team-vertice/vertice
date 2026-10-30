@@ -1,7 +1,7 @@
 // Chosen shortcut keys. Stored in this machine; who executes them is the
 // hook useAtalhos (global on desktop, on page in browser).
 import { create } from "zustand";
-import { ARMAZENAMENTO } from "@/config";
+import { STORAGE } from "@/config";
 import type { AcaoDeAtalho } from "@/lib/shortcuts/shortcuts";
 
 export type MapaDeAtalhos = Record<AcaoDeAtalho, string | null>;
@@ -17,7 +17,7 @@ export const ATALHOS_PADRAO: MapaDeAtalhos = {
 
 function lerAtalhos(): MapaDeAtalhos {
   try {
-    const guardados = JSON.parse(localStorage.getItem(ARMAZENAMENTO.atalhos) ?? "null");
+    const guardados = JSON.parse(localStorage.getItem(STORAGE.atalhos) ?? "null");
     if (guardados && typeof guardados === "object") {
       const mapa = { ...ATALHOS_PADRAO };
       for (const acao of Object.keys(mapa) as AcaoDeAtalho[])
@@ -61,7 +61,7 @@ export const useAtalhos = create<EstadoDosAtalhos>((set) => ({
         if (other !== acao && shortcut && atalhos[other] === shortcut) atalhos[other] = null;
       atalhos[acao] = shortcut;
       try {
-        localStorage.setItem(ARMAZENAMENTO.atalhos, JSON.stringify(atalhos));
+        localStorage.setItem(STORAGE.atalhos, JSON.stringify(atalhos));
       } catch {
         /*
  * private mode: valid only in this session

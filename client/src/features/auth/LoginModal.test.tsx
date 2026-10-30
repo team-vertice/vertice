@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { ARMAZENAMENTO } from "@/config";
+import { STORAGE } from "@/config";
 import { esquecerNome, lembrarNome, nomeLembrado } from "@/lib/identity/rememberedName";
 import { useCall } from "@/stores/call";
 import { EntradaModal } from "./LoginModal";
@@ -57,7 +57,7 @@ describe("EntradaModal", () => {
     await userEvent.type(screen.getByTestId("entrada-nome"), "marina");
     await userEvent.click(screen.getByTestId("botao-visitante"));
     expect(runtime.entrarComoVisitante).toHaveBeenCalledWith("marina");
-    expect(localStorage.getItem(ARMAZENAMENTO.nome)).toBe("marina");
+    expect(localStorage.getItem(STORAGE.nome)).toBe("marina");
   });
 
   it("do not enter a blank name", async () => {

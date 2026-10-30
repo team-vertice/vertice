@@ -1,7 +1,7 @@
 // Chat status of the current room: what causes the drawer to yield. Who talks to
 // server is lib/chat; here only what arrives gathers.
 import { create } from "zustand";
-import { ARMAZENAMENTO } from "@/config";
+import { STORAGE } from "@/config";
 import type {
   ChatMessage,
   ChatMessageFromServer,
@@ -17,26 +17,26 @@ export type ChatTab = "mensagens" | "fixados" | "pessoas";
  * Edge of the screen where the button sticks — and where the drawer opens.
  */
 export type ChatSide = "esquerda" | "direita" | "topo" | "baixo";
-const LADOS: readonly ChatSide[] = ["esquerda", "direita", "topo", "baixo"];
+const SIDES = ["esquerda", "direita", "topo", "baixo"];
 
-const POSICAO_PADRAO = { lado: "direita" as ChatSide, posicao: 0.82 };
-const prender = (value: number) => Math.min(1, Math.max(0, value));
+const DEFAULT_POSITION = { lado: "direita" as ChatSide, posicao: 0.82 };
+const pin = (value: number) => Math.min(1, Math.max(0, value));
 
-function lerPosicao(): { lado: ChatSide; posicao: number } {
+function readPosition(): { lado: ChatSide; posicao: number } {
   try {
-    const guardada = JSON.parse(localStorage.getItem(ARMAZENAMENTO.chatPosicao) ?? "null");
-    if (guardada && LADOS.includes(guardada.lado))
+    const storedMessage = JSON.parse(localStorage.getItem(STORAGE.chatPosicao) ?? "null");
+    if (storedMessage && SIDES.includes(storedMessage.lado))
       return {
-        lado: guardada.lado,
+        lado: storedMessage.lado,
         // `altura` was the name when there was only left and right.
-        posicao: prender(Number(guardada.posicao ?? guardada.altura) || 0),
+        posicao: pin(Number(storedMessage.posicao ?? storedMessage.altura) || 0),
       };
   } catch {
     /*
  * damaged or without access: the default remains
  */
   }
-  return { ...POSICAO_PADRAO };
+  return { ...DEFAULT_POSITION };
 }
 
 /**
@@ -114,20 +114,20 @@ interface ChatState {
   definirAviso: (aviso: string | null) => void;
 }
 
-const porCriacao = (
+const byCreation = (
   a: ChatMessage | DeletedChatMessage,
   b: ChatMessage | DeletedChatMessage,
 ) => a.criadaEm - b.criadaEm || a.id.localeCompare(b.id);
-const porFixacao = (a: ChatMessage, b: ChatMessage) =>
+const byPin = (a: ChatMessage, b: ChatMessage) =>
   (b.fixadaEm ?? 0) - (a.fixadaEm ?? 0);
 
-function juntar(
-  atuais: (ChatMessage | DeletedChatMessage)[],
-  novas: (ChatMessage | DeletedChatMessage)[],
+function merge(
+  currentMessages: (ChatMessage | DeletedChatMessage)[],
+  incoming: (ChatMessage | DeletedChatMessage)[],
 ): (ChatMessage | DeletedChatMessage)[] {
-  const porId = new Map(atuais.map((m) => [m.id, m]));
-  for (const newItem of novas) porId.set(newItem.id, newItem);
-  return [...porId.values()].sort(porCriacao);
+  const byId = new Map(currentMessages.map((m) => [m.id, m]));
+  for (const newItem of incoming) byId.set(newItem.id, newItem);
+  return [...byId.values()].sort(byCreation);
 }
 
 export const useChat = create<ChatState>((set) => ({
@@ -141,11 +141,11 @@ export const useChat = create<ChatState>((set) => ({
   pendentes: [],
   naoLidas: 0,
   aviso: null,
-  ...lerPosicao(),
+  ...readPosition(),
   destacado: false,
   imagemAberta: null,
   deFora: false,
-  abrirImagem: (imagemAberta) => set({ imagemAberta }),
+  abrirImagem: (openImage) => set({ imagemAberta: openImage }),
 
   // The drawer starts to show the room being spied on; `aberto` because whoever asked for it wants to see it.
   espiarSala: (room) =>
@@ -164,16 +164,16 @@ export const useChat = create<ChatState>((set) => ({
       aviso: null,
     }),
 
-  posicionar: (lado, posicao) => {
-    const escolha = { lado, posicao: prender(posicao) };
+  posicionar: (side, position) => {
+    const choice = { lado: side, posicao: pin(position) };
     try {
-      localStorage.setItem(ARMAZENAMENTO.chatPosicao, JSON.stringify(escolha));
+      localStorage.setItem(STORAGE.chatPosicao, JSON.stringify(choice));
     } catch {
       /*
  * private mode: valid only in this session
  */
     }
-    set(escolha);
+    set(choice);
   },
   // Highlighted counts as open: the window is in view, nothing remains unread.
   destacar: () => set({ destacado: true, aberto: true, naoLidas: 0 }),
@@ -200,36 +200,36 @@ export const useChat = create<ChatState>((set) => ({
       aviso: null,
     })),
 
-  definirCarregando: (carregando) => set({ carregando }),
+  definirCarregando: (loading) => set({ carregando: loading }),
 
-  aplicarHistorico: (historico) =>
+  aplicarHistorico: (history) =>
     set((state) => {
       // Response from a room that has already been left behind.
-      if (historico.sala !== state.sala) return {};
+      if (history.sala !== state.sala) return {};
       return {
-        mensagens: juntar(state.mensagens, historico.mensagens),
+        mensagens: merge(state.mensagens, history.mensagens),
         // The first page has the complete list of pinned items; the following ones, nothing.
-        fixados: historico.antesDe ? state.fixados : [...historico.fixados].sort(porFixacao),
-        temMais: historico.temMais,
+        fixados: history.antesDe ? state.fixados : [...history.fixados].sort(byPin),
+        temMais: history.temMais,
         carregando: false,
       };
     }),
 
-  receber: (message, { idLocal, deOutraPessoa }) =>
+  receber: (message, { idLocal, deOutraPessoa: fromOtherPerson }) =>
     set((state) => ({
-      mensagens: juntar(state.mensagens, [message]),
+      mensagens: merge(state.mensagens, [message]),
       pendentes: idLocal
         ? state.pendentes.filter((p) => p.idLocal !== idLocal)
         : state.pendentes,
-      naoLidas: !state.aberto && deOutraPessoa ? state.naoLidas + 1 : state.naoLidas,
+      naoLidas: !state.aberto && fromOtherPerson ? state.naoLidas + 1 : state.naoLidas,
     })),
 
   aplicarFixacao: (message) =>
     set((state) => {
-      const outros = state.fixados.filter((m) => m.id !== message.id);
+      const others = state.fixados.filter((m) => m.id !== message.id);
       return {
         mensagens: state.mensagens.map((m) => (m.id === message.id ? message : m)),
-        fixados: message.fixadaEm ? [message, ...outros].sort(porFixacao) : outros,
+        fixados: message.fixadaEm ? [message, ...others].sort(byPin) : others,
       };
     }),
 
@@ -240,10 +240,10 @@ export const useChat = create<ChatState>((set) => ({
       imagemAberta: state.imagemAberta === message.id ? null : state.imagemAberta,
     })),
 
-  aplicarPrevia: (id, previa) =>
+  aplicarPrevia: (id, preview) =>
     set((state) => ({
-      mensagens: state.mensagens.map((m) => (m.id === id ? { ...m, previa } : m)),
-      fixados: state.fixados.map((m) => (m.id === id ? { ...m, previa } : m)),
+      mensagens: state.mensagens.map((m) => (m.id === id ? { ...m, previa: preview } : m)),
+      fixados: state.fixados.map((m) => (m.id === id ? { ...m, previa: preview } : m)),
     })),
 
   remover: (ids) =>
@@ -259,9 +259,9 @@ export const useChat = create<ChatState>((set) => ({
     set((state) => ({
       pendentes: [...state.pendentes, { idLocal, rotulo: label, progresso: null, erro: null }],
     })),
-  progredir: (idLocal, progresso) =>
+  progredir: (idLocal, progress) =>
     set((state) => ({
-      pendentes: state.pendentes.map((p) => (p.idLocal === idLocal ? { ...p, progresso } : p)),
+      pendentes: state.pendentes.map((p) => (p.idLocal === idLocal ? { ...p, progresso: progress } : p)),
     })),
   falhar: (idLocal, error) =>
     set((state) => ({

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { ARMAZENAMENTO } from "@/config";
+import { STORAGE } from "@/config";
 import {
   SEM_GRUPO,
   agrupar,
@@ -37,9 +37,9 @@ describe("room layout", () => {
 
   it("without anything saved, there is no layout — the first list of rooms is put together", () => {
     expect(lerLayout()).toBeNull();
-    localStorage.setItem(ARMAZENAMENTO.gruposDasSalas, "{não é json");
+    localStorage.setItem(STORAGE.gruposDasSalas, "{não é json");
     expect(lerLayout()).toBeNull();
-    localStorage.setItem(ARMAZENAMENTO.gruposDasSalas, JSON.stringify({ grupos: "x" }));
+    localStorage.setItem(STORAGE.gruposDasSalas, JSON.stringify({ grupos: "x" }));
     expect(lerLayout()).toBeNull();
   });
 
@@ -54,7 +54,7 @@ describe("room layout", () => {
     });
 
     localStorage.setItem(
-      ARMAZENAMENTO.gruposDasSalas,
+      STORAGE.gruposDasSalas,
       JSON.stringify({
         grupos: [
           { id: "g1", nome: "  Voz  ", salas: ["PATIO", 3, "ESTUDIO"], recolhido: 1 },
@@ -77,7 +77,7 @@ describe("room layout", () => {
 
   it("primeira abertura cria os dois grupos, respeitando a ordem antiga", () => {
     localStorage.setItem(
-      ARMAZENAMENTO.ordemDasSalas,
+      STORAGE.ordemDasSalas,
       JSON.stringify({ voz: ["ESTUDIO"], texto: ["MURAL"] }),
     );
     const padrao = layoutPadrao(salas);

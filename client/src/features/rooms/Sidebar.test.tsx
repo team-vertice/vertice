@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { ARMAZENAMENTO } from "@/config";
+import { STORAGE } from "@/config";
 import { i18n } from "@/i18n";
 import { useCall } from "@/stores/call";
 import { useChat } from "@/stores/chat";
@@ -78,7 +78,7 @@ const LAYOUT = {
  * Layout that went to the server (here, to the local cache).
  */
 const leituraDeLayout = () =>
-  JSON.parse(localStorage.getItem(ARMAZENAMENTO.gruposDasSalas) ?? "{}") as {
+  JSON.parse(localStorage.getItem(STORAGE.gruposDasSalas) ?? "{}") as {
     grupos: { id: string; nome: string; salas: string[] }[];
     soltas: string[];
   };
@@ -267,7 +267,7 @@ describe("list of rooms with participants", () => {
   it("guest does not send any layout to the server", () => {
     useGrupos.setState({ layout: null, podeEditar: false, recebido: true });
     montar();
-    expect(localStorage.getItem(ARMAZENAMENTO.gruposDasSalas)).toBeNull();
+    expect(localStorage.getItem(STORAGE.gruposDasSalas)).toBeNull();
   });
 
   it("group gear opens group permissions", () => {

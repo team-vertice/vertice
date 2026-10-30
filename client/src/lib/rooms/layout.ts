@@ -4,7 +4,7 @@
 // here it's just the local cache, so the list appears correctly on the first painting.
 // Room that has not yet been placed is in "No group", from where it can be
 // dragged anywhere.
-import { ARMAZENAMENTO } from "@/config";
+import { STORAGE } from "@/config";
 import { i18n } from "@/i18n";
 import type { RoomGroup, RoomLayout } from "@/types/signaling";
 
@@ -39,7 +39,7 @@ const codigosValidos = (bruto: unknown): string[] =>
 export function lerLayout(): RoomLayout | null {
   try {
     const lido = JSON.parse(
-      localStorage.getItem(ARMAZENAMENTO.gruposDasSalas) ?? "null",
+      localStorage.getItem(STORAGE.gruposDasSalas) ?? "null",
     ) as Partial<RoomLayout> | null;
     if (!lido || !Array.isArray(lido.grupos)) return null;
     const vistos = new Set<string>();
@@ -71,7 +71,7 @@ export function lerLayout(): RoomLayout | null {
 
 export function salvarLayout(layout: RoomLayout): void {
   try {
-    localStorage.setItem(ARMAZENAMENTO.gruposDasSalas, JSON.stringify(layout));
+    localStorage.setItem(STORAGE.gruposDasSalas, JSON.stringify(layout));
   } catch {
     /*
  * private mode: valid only in this session
@@ -85,7 +85,7 @@ export function salvarLayout(layout: RoomLayout): void {
 function ordemAntiga(): { voz: string[]; texto: string[] } | null {
   try {
     const lido = JSON.parse(
-      localStorage.getItem(ARMAZENAMENTO.ordemDasSalas) ?? "null",
+      localStorage.getItem(STORAGE.ordemDasSalas) ?? "null",
     ) as { voz?: unknown; texto?: unknown } | null;
     if (!lido || typeof lido !== "object") return null;
     return { voz: codigosValidos(lido.voz), texto: codigosValidos(lido.texto) };

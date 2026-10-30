@@ -1,7 +1,7 @@
 // Audio adjustments. All local except microphone gain — which changes what
 // the others hear it and so it is in a separate section of the interface.
 import { create } from "zustand";
-import { ARMAZENAMENTO, PADROES } from "@/config";
+import { STORAGE, PADROES } from "@/config";
 import type {
   MicrophonePreferences,
   ParticipantVolumes,
@@ -65,7 +65,7 @@ function guardar(key: string, value: unknown): void {
  * impossible, so it's an old reading and goes back to the right scale.
  */
 function lerSensibilidade(): number {
-  const guardado = lerNumero(ARMAZENAMENTO.sensibilidade, 0);
+  const guardado = lerNumero(STORAGE.sensibilidade, 0);
   return Math.min(1, Math.max(0, guardado > 1 ? guardado / 100 : guardado));
 }
 
@@ -129,24 +129,24 @@ export const useAudio = create<EstadoDoAudio>((set, get) => ({
   mudo: false,
   surdo: false,
   microfoneAntesDaSurdez: true,
-  volumeGeral: lerNumero(ARMAZENAMENTO.volumeGeral, 1),
-  ganhoDoMicrofone: lerNumero(ARMAZENAMENTO.ganhoDoMicrofone, 1),
+  volumeGeral: lerNumero(STORAGE.volumeGeral, 1),
+  ganhoDoMicrofone: lerNumero(STORAGE.ganhoDoMicrofone, 1),
   sensibilidade: lerSensibilidade(),
-  preferenciasDoMicrofone: lerJson(ARMAZENAMENTO.microfone, {
+  preferenciasDoMicrofone: lerJson(STORAGE.microfone, {
     ...PADROES.microfone,
   }),
   volumes: lerJson<Record<string, ParticipantVolumes>>(
-    ARMAZENAMENTO.volumes,
+    STORAGE.volumes,
     {},
   ),
-  avisosSonoros: localStorage.getItem(ARMAZENAMENTO.avisosSonoros) !== "0",
-  volumeDosEfeitos: lerNumero(ARMAZENAMENTO.volumeDosEfeitos, 1),
-  receberShake: localStorage.getItem(ARMAZENAMENTO.receberShake) !== "0",
-  notificacoes: localStorage.getItem(ARMAZENAMENTO.notificacoes) !== "0",
-  somDasNotificacoes: localStorage.getItem(ARMAZENAMENTO.somDasNotificacoes) !== "0",
-  protecaoExtra: localStorage.getItem(ARMAZENAMENTO.protecaoDeRetorno) === "1",
-  microfoneId: lerTexto(ARMAZENAMENTO.microfoneId),
-  saidaId: lerTexto(ARMAZENAMENTO.saidaId),
+  avisosSonoros: localStorage.getItem(STORAGE.avisosSonoros) !== "0",
+  volumeDosEfeitos: lerNumero(STORAGE.volumeDosEfeitos, 1),
+  receberShake: localStorage.getItem(STORAGE.receberShake) !== "0",
+  notificacoes: localStorage.getItem(STORAGE.notificacoes) !== "0",
+  somDasNotificacoes: localStorage.getItem(STORAGE.somDasNotificacoes) !== "0",
+  protecaoExtra: localStorage.getItem(STORAGE.protecaoDeRetorno) === "1",
+  microfoneId: lerTexto(STORAGE.microfoneId),
+  saidaId: lerTexto(STORAGE.saidaId),
 
   definirMudo: (muted) => set({ mudo: muted }),
   definirSurdo: (deafened, microfoneAntes) =>
@@ -155,15 +155,15 @@ export const useAudio = create<EstadoDoAudio>((set, get) => ({
       microfoneAntesDaSurdez: microfoneAntes ?? state.microfoneAntesDaSurdez,
     })),
   definirVolumeGeral: (volumeGeral) => {
-    guardar(ARMAZENAMENTO.volumeGeral, String(volumeGeral));
+    guardar(STORAGE.volumeGeral, String(volumeGeral));
     set({ volumeGeral });
   },
   definirGanhoDoMicrofone: (ganhoDoMicrofone) => {
-    guardar(ARMAZENAMENTO.ganhoDoMicrofone, String(ganhoDoMicrofone));
+    guardar(STORAGE.ganhoDoMicrofone, String(ganhoDoMicrofone));
     set({ ganhoDoMicrofone });
   },
   definirSensibilidade: (sensibilidade) => {
-    guardar(ARMAZENAMENTO.sensibilidade, String(sensibilidade));
+    guardar(STORAGE.sensibilidade, String(sensibilidade));
     set({ sensibilidade });
   },
   definirPreferencias: (mudanca) =>
@@ -172,7 +172,7 @@ export const useAudio = create<EstadoDoAudio>((set, get) => ({
         ...state.preferenciasDoMicrofone,
         ...mudanca,
       };
-      guardar(ARMAZENAMENTO.microfone, preferenciasDoMicrofone);
+      guardar(STORAGE.microfone, preferenciasDoMicrofone);
       return { preferenciasDoMicrofone };
     }),
   volumesDe: (name) =>
@@ -181,40 +181,40 @@ export const useAudio = create<EstadoDoAudio>((set, get) => ({
     set((state) => {
       const atual = state.volumes[name] ?? { ...PADROES.volumes };
       const volumes = { ...state.volumes, [name]: { ...atual, ...mudanca } };
-      guardar(ARMAZENAMENTO.volumes, volumes);
+      guardar(STORAGE.volumes, volumes);
       return { volumes };
     }),
   definirAvisosSonoros: (avisosSonoros) => {
-    guardar(ARMAZENAMENTO.avisosSonoros, avisosSonoros ? "1" : "0");
+    guardar(STORAGE.avisosSonoros, avisosSonoros ? "1" : "0");
     set({ avisosSonoros });
   },
   definirVolumeDosEfeitos: (value) => {
     const volumeDosEfeitos = Math.min(2, Math.max(0, value));
-    guardar(ARMAZENAMENTO.volumeDosEfeitos, String(volumeDosEfeitos));
+    guardar(STORAGE.volumeDosEfeitos, String(volumeDosEfeitos));
     set({ volumeDosEfeitos });
   },
   definirReceberShake: (receberShake) => {
-    guardar(ARMAZENAMENTO.receberShake, receberShake ? "1" : "0");
+    guardar(STORAGE.receberShake, receberShake ? "1" : "0");
     set({ receberShake });
   },
   definirNotificacoes: (notifications) => {
-    guardar(ARMAZENAMENTO.notificacoes, notifications ? "1" : "0");
+    guardar(STORAGE.notificacoes, notifications ? "1" : "0");
     set({ notificacoes: notifications });
   },
   definirSomDasNotificacoes: (somDasNotificacoes) => {
-    guardar(ARMAZENAMENTO.somDasNotificacoes, somDasNotificacoes ? "1" : "0");
+    guardar(STORAGE.somDasNotificacoes, somDasNotificacoes ? "1" : "0");
     set({ somDasNotificacoes });
   },
   definirProtecaoExtra: (protecaoExtra) => {
-    guardar(ARMAZENAMENTO.protecaoDeRetorno, protecaoExtra ? "1" : "0");
+    guardar(STORAGE.protecaoDeRetorno, protecaoExtra ? "1" : "0");
     set({ protecaoExtra });
   },
   definirMicrofoneId: (microfoneId) => {
-    guardarOuApagar(ARMAZENAMENTO.microfoneId, microfoneId);
+    guardarOuApagar(STORAGE.microfoneId, microfoneId);
     set({ microfoneId });
   },
   definirSaidaId: (saidaId) => {
-    guardarOuApagar(ARMAZENAMENTO.saidaId, saidaId);
+    guardarOuApagar(STORAGE.saidaId, saidaId);
     set({ saidaId });
   },
 }));

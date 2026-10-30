@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
-import { ARMAZENAMENTO } from "@/config";
+import { STORAGE } from "@/config";
 import { i18n } from "@/i18n";
 import { SeletorDeIdioma } from "./LanguageSelector";
 
@@ -19,7 +19,7 @@ describe("SeletorDeIdioma", () => {
     await user.selectOptions(select, "en");
 
     expect(i18n.resolvedLanguage).toBe("en");
-    expect(localStorage.getItem(ARMAZENAMENTO.idioma)).toBe("en");
+    expect(localStorage.getItem(STORAGE.idioma)).toBe("en");
     expect(document.documentElement.lang).toBe("en-US");
     expect(screen.getByLabelText("Language")).toBe(select);
   });

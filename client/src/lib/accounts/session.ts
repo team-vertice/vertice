@@ -1,6 +1,6 @@
 // What survives reloading the page in published mode: just the refresh token.
 // Access JWT remains in memory (15 min) and is renewed with each use.
-import { ARMAZENAMENTO } from "@/config";
+import { STORAGE } from "@/config";
 
 interface SessaoSalva {
   refresh: string;
@@ -11,7 +11,7 @@ export function guardarRefresh(refresh?: string, expiraEm?: number): void {
   if (!refresh || !expiraEm) return;
   try {
     localStorage.setItem(
-      ARMAZENAMENTO.sessao,
+      STORAGE.sessao,
       JSON.stringify({ refresh, expiraEm }),
     );
   } catch {
@@ -24,7 +24,7 @@ export function guardarRefresh(refresh?: string, expiraEm?: number): void {
 export function lerRefresh(): SessaoSalva | null {
   try {
     const bruto = JSON.parse(
-      localStorage.getItem(ARMAZENAMENTO.sessao) ?? "null",
+      localStorage.getItem(STORAGE.sessao) ?? "null",
     ) as Partial<SessaoSalva> | null;
     if (
       bruto &&
@@ -43,7 +43,7 @@ export function lerRefresh(): SessaoSalva | null {
 
 export function esquecerRefresh(): void {
   try {
-    localStorage.removeItem(ARMAZENAMENTO.sessao);
+    localStorage.removeItem(STORAGE.sessao);
   } catch {
     /*
  * no storage

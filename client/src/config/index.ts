@@ -90,7 +90,7 @@ export const PADROES = {
   },
 } as const;
 
-export const ARMAZENAMENTO = {
+export const STORAGE = {
   idioma: "vertice-idioma",
   nome: "vertice-name",
   volumes: "vertice-volumes",

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { ARMAZENAMENTO } from "@/config";
+import { STORAGE } from "@/config";
 
 describe("store de atalhos", () => {
   beforeEach(() => {
@@ -13,7 +13,7 @@ describe("store de atalhos", () => {
   });
 
   it("whoever only saved the two old shortcuts gets the new empty one", async () => {
-    localStorage.setItem(ARMAZENAMENTO.atalhos, JSON.stringify({ microfone: "F9", audio: "F10" }));
+    localStorage.setItem(STORAGE.atalhos, JSON.stringify({ microfone: "F9", audio: "F10" }));
     expect((await open()).atalhos).toEqual({ microfone: "F9", som: null, audio: "F10" });
   });
 
@@ -30,7 +30,7 @@ describe("store de atalhos", () => {
   });
 
   it("a corrupted stored value returns to the defaults", async () => {
-    localStorage.setItem(ARMAZENAMENTO.atalhos, "{x");
+    localStorage.setItem(STORAGE.atalhos, "{x");
     expect((await open()).atalhos.audio).toBe("Ctrl+Shift+D");
   });
 });

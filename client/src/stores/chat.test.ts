@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { ARMAZENAMENTO } from "@/config";
+import { STORAGE } from "@/config";
 import type { ChatMessage } from "@/types/chat";
 import { useChat } from "./chat";
 
@@ -154,12 +154,12 @@ describe("chat button role", () => {
   });
 
   it("reads the role saved in the old format (height)", async () => {
-    localStorage.setItem(ARMAZENAMENTO.chatPosicao, JSON.stringify({ lado: "esquerda", altura: 0.3 }));
+    localStorage.setItem(STORAGE.chatPosicao, JSON.stringify({ lado: "esquerda", altura: 0.3 }));
     expect(await reabrir()).toMatchObject({ lado: "esquerda", posicao: 0.3 });
   });
 
   it("corrupted saved value returns to default", async () => {
-    localStorage.setItem(ARMAZENAMENTO.chatPosicao, "{lixo");
+    localStorage.setItem(STORAGE.chatPosicao, "{lixo");
     expect(await reabrir()).toMatchObject({ lado: "direita", posicao: 0.82 });
   });
 });

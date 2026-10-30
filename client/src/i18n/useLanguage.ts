@@ -1,6 +1,6 @@
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
-import { ARMAZENAMENTO } from "@/config";
+import { STORAGE } from "@/config";
 import { definirIdioma as definirIdiomaDaConta } from "@/lib/identity/client";
 import { useCall } from "@/stores/call";
 import { IDIOMA_PADRAO, normalizeLanguage, type Idioma } from "./languages";
@@ -16,7 +16,7 @@ export function useIdioma() {
   const mudarIdioma = useCallback(
     async (newItem: Idioma) => {
       await i18n.changeLanguage(newItem);
-      localStorage.setItem(ARMAZENAMENTO.idioma, newItem);
+      localStorage.setItem(STORAGE.idioma, newItem);
       // Guest does not have an account: the choice remains only on this device.
       const { modo, perfil } = useCall.getState();
       if (modo === "servidor" && perfil?.id) definirIdiomaDaConta(newItem);

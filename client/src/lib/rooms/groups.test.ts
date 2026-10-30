@@ -1,5 +1,5 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { ARMAZENAMENTO } from "@/config";
+import { STORAGE } from "@/config";
 import type { RoomLayout } from "@/lib/rooms/layout";
 import { useGrupos } from "@/stores/groups";
 import type { ClientMessage, ServerMessage } from "@/types/signaling";
@@ -27,7 +27,7 @@ const LAYOUT: RoomLayout = {
   soltas: ["ESTUDIO"],
 };
 
-const cache = () => JSON.parse(localStorage.getItem(ARMAZENAMENTO.gruposDasSalas) ?? "null");
+const cache = () => JSON.parse(localStorage.getItem(STORAGE.gruposDasSalas) ?? "null");
 
 describe("groups by channel", () => {
   let canal: ReturnType<typeof canalFalso>;
@@ -55,7 +55,7 @@ describe("groups by channel", () => {
   });
 
   it("server without groups does not clear cache", () => {
-    localStorage.setItem(ARMAZENAMENTO.gruposDasSalas, JSON.stringify(LAYOUT));
+    localStorage.setItem(STORAGE.gruposDasSalas, JSON.stringify(LAYOUT));
     canal.chegar({ type: "sala:grupos", layout: null, podeEditar: true });
     expect(useGrupos.getState().layout).toBeNull();
     expect(cache()).toEqual(LAYOUT);

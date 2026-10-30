@@ -4,7 +4,7 @@ import { initReactI18next } from "react-i18next";
 import pt from "@shared/i18n/locales/pt/common.json";
 import en from "@shared/i18n/locales/en/common.json";
 import es from "@shared/i18n/locales/es/common.json";
-import { ARMAZENAMENTO } from "@/config";
+import { STORAGE } from "@/config";
 import {
   IDIOMA_PADRAO,
   IDIOMAS,
@@ -55,7 +55,7 @@ void i18n
     detection: {
       order: ["querystring", "localStorage", "instancia", "navigator"],
       lookupQuerystring: "lang",
-      lookupLocalStorage: ARMAZENAMENTO.idioma,
+      lookupLocalStorage: STORAGE.idioma,
       caches: [],
     },
     interpolation: { escapeValue: false },

@@ -4,7 +4,7 @@ import "@/styles/actions.css";
 import { useEffect, useState, type FormEvent } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { roleDisplayName } from "@/lib/roles/displayName";
-import { ARMAZENAMENTO } from "@/config";
+import { STORAGE } from "@/config";
 import { ConfiguracaoDeAtalhos } from "@/features/shortcuts/ShortcutSettings";
 import { ConfiguracaoDeNotificacoes } from "@/features/notifications/NotificationSettings";
 import { SeletorDeIdioma } from "@/features/language/LanguageSelector";
@@ -62,7 +62,7 @@ export function EntradaModal({
   const [aba, setAba] = useState<Aba>(server ? "account" : "guest");
   const [lembrado, setLembrado] = useState(() => nomeLembrado());
   const [nome, setNome] = useState(
-    () => localStorage.getItem(ARMAZENAMENTO.nome) ?? "",
+    () => localStorage.getItem(STORAGE.nome) ?? "",
   );
   const [usuario, setUsuario] = useState("");
   const [senha, setSenha] = useState("");
@@ -135,7 +135,7 @@ export function EntradaModal({
     event.preventDefault();
     const clean = nome.trim();
     if (!clean) return;
-    localStorage.setItem(ARMAZENAMENTO.nome, clean);
+    localStorage.setItem(STORAGE.nome, clean);
     if (clean !== nomeAtual) entrarComoVisitante(clean);
     setLembrado(clean);
     aoFechar?.();

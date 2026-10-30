@@ -1,6 +1,6 @@
 // Screen sharing: selector state, quality and display mode.
 import { create } from "zustand";
-import { ARMAZENAMENTO, PADROES } from "@/config";
+import { STORAGE, PADROES } from "@/config";
 import type {
   CaptureSource,
   ViewMode,
@@ -10,7 +10,7 @@ import type {
 
 function lerQualidade(): Quality {
   try {
-    const bruto = localStorage.getItem(ARMAZENAMENTO.qualidade);
+    const bruto = localStorage.getItem(STORAGE.qualidade);
     return bruto
       ? { ...PADROES.qualidade, ...JSON.parse(bruto) }
       : { ...PADROES.qualidade };
@@ -20,7 +20,7 @@ function lerQualidade(): Quality {
 }
 
 function lerModo(): ViewMode {
-  const bruto = localStorage.getItem(ARMAZENAMENTO.visualizacao);
+  const bruto = localStorage.getItem(STORAGE.visualizacao);
   return bruto === "destaque" || bruto === "transmissao" ? bruto : "grade";
 }
 
@@ -98,7 +98,7 @@ export const useTransmissao = create<EstadoDaTransmissao>((set) => ({
     }),
   definirQualidade: (qualidade) => {
     try {
-      localStorage.setItem(ARMAZENAMENTO.qualidade, JSON.stringify(qualidade));
+      localStorage.setItem(STORAGE.qualidade, JSON.stringify(qualidade));
     } catch {
       /*
  * no persistence in private mode
@@ -109,7 +109,7 @@ export const useTransmissao = create<EstadoDaTransmissao>((set) => ({
   definirModo: (modo, doUsuario = true) => {
     if (doUsuario) {
       try {
-        localStorage.setItem(ARMAZENAMENTO.visualizacao, modo);
+        localStorage.setItem(STORAGE.visualizacao, modo);
       } catch {
         /*
  * no persistence in private mode
