@@ -8,11 +8,11 @@
 import { cleanRoomPermissions } from "../accounts/room-permissions.js";
 
 /** Group the room is in, if it is in one. */
-export function grupoDaSala(layout, code) {
-  const alvo = String(code ?? "").toUpperCase();
-  if (!alvo) return null;
+export function groupOfRoom(layout, code) {
+  const target = String(code ?? "").toUpperCase();
+  if (!target) return null;
   for (const group of layout?.grupos ?? []) {
-    if ((group.salas ?? []).includes(alvo)) return group;
+    if ((group.salas ?? []).includes(target)) return group;
   }
   return null;
 }
@@ -21,16 +21,16 @@ export function grupoDaSala(layout, code) {
  * Exceptions that apply to the room: the group's (if it inherits) with its own
  * on top. Without inheritance, or without a group, it is only what is on the room.
  */
-export function permissoesEfetivas(room, layout) {
-  const proprias = cleanRoomPermissions(room?.permissoes);
-  if (!room?.herdaGrupo) return proprias;
-  const doGrupo = cleanRoomPermissions(grupoDaSala(layout, room.code)?.permissoes);
-  if (Object.keys(doGrupo).length === 0) return proprias;
+export function effectivePermissions(room, layout) {
+  const own = cleanRoomPermissions(room?.permissoes);
+  if (!room?.herdaGrupo) return own;
+  const fromGroup = cleanRoomPermissions(groupOfRoom(layout, room.code)?.permissoes);
+  if (Object.keys(fromGroup).length === 0) return own;
 
-  const efetivas = {};
-  for (const [alvo, valores] of Object.entries(doGrupo)) efetivas[alvo] = { ...valores };
-  for (const [alvo, valores] of Object.entries(proprias)) {
-    efetivas[alvo] = { ...(efetivas[alvo] ?? {}), ...valores };
+  const effective = {};
+  for (const [target, values] of Object.entries(fromGroup)) effective[target] = { ...values };
+  for (const [target, values] of Object.entries(own)) {
+    effective[target] = { ...(effective[target] ?? {}), ...values };
   }
-  return efetivas;
+  return effective;
 }

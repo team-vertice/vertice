@@ -10,7 +10,7 @@ Checklist por arquivo de código. `[ ]` = ainda tem código em português; `[x]`
 - Conteúdo gerado por usuário (nomes de salas, mensagens, nicks, cargos personalizados) não é traduzido.
 - Nenhum arquivo é marcado sem rodar o teste/check correspondente.
 
-**Progresso:** 34/451 arquivos.
+**Progresso:** 41/451 arquivos.
 
 ## Ordem de execução
 
@@ -58,15 +58,15 @@ Checklist por arquivo de código. `[ ]` = ainda tem código em português; `[x]`
 - [x] `server/accounts/room-permissions.test.js`
 - [x] `server/accounts/service.js`
 
-## server/rooms (0/7)
+## server/rooms (7/7)
 
-- [ ] `server/rooms/groups.js`
-- [ ] `server/rooms/inheritance.js`
-- [ ] `server/rooms/inheritance.test.js`
-- [ ] `server/rooms/migration-english.js`
-- [ ] `server/rooms/migrations.js`
-- [ ] `server/rooms/persistence.js`
-- [ ] `server/rooms/persistence.test.js`
+- [x] `server/rooms/groups.js`
+- [x] `server/rooms/inheritance.js`
+- [x] `server/rooms/inheritance.test.js`
+- [x] `server/rooms/migration-english.js`
+- [x] `server/rooms/migrations.js`
+- [x] `server/rooms/persistence.js`
+- [x] `server/rooms/persistence.test.js`
 
 ## server/bots (0/18)
 

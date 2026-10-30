@@ -40,9 +40,9 @@ import { createPreviewFetcher } from "./chat/preview.js";
 import { canalDoBot, podeEntrarNaVoz } from "./bots/contract.js";
 import { criarBots } from "./bots/index.js";
 import { resolveSecret } from "./accounts/index.js";
-import { criarPersistenciaDeSalas } from "./rooms/persistence.js";
-import { lerLayoutSalvo, limparLayout } from "./rooms/groups.js";
-import { grupoDaSala, permissoesEfetivas } from "./rooms/inheritance.js";
+import { createRoomPersistence } from "./rooms/persistence.js";
+import { readSavedLayout, cleanLayout } from "./rooms/groups.js";
+import { groupOfRoom, effectivePermissions } from "./rooms/inheritance.js";
 
 const fallbackIceServers = [
   {
@@ -235,7 +235,7 @@ let trocaDeUsuarioDias = 30;
 function permissoesDaSala(room) {
   if (!room) return {};
   if (!room.herdaGrupo) return room.permissoes ?? {};
-  return permissoesEfetivas(room, gruposDasSalas);
+  return effectivePermissions(room, gruposDasSalas);
 }
 
 /** Bot socket: what it can reach comes from the token, not from room exceptions. */
@@ -769,11 +769,11 @@ async function iniciarSalas({ dados } = {}) {
     return;
   }
   try {
-    salasDb = await criarPersistenciaDeSalas({
+    salasDb = await createRoomPersistence({
       databaseUrl: process.env.DATABASE_URL || undefined,
       dataDir: pastaDeDados(dados),
     });
-    for (const room of await salasDb.listar()) {
+    for (const room of await salasDb.list()) {
       // A temporary room exists only while people are in it. If one was left in the database (server
       // crash with someone inside), at startup it is already empty: discard it — its
       // chat is cleaned by the chat's `limparOrfas`, which runs next.
@@ -795,7 +795,7 @@ async function iniciarSalas({ dados } = {}) {
     semearSalasPadrao();
     registro.info("salas", `${rooms.size} room(s) loaded from the database`);
     try {
-      gruposDasSalas = lerLayoutSalvo(await salasDb.lerGrupos());
+      gruposDasSalas = readSavedLayout(await salasDb.readGroups());
     } catch (erro) {
       console.error("[rooms] could not read the groups:", erro.message);
     }
@@ -1452,7 +1452,7 @@ function definirGrupos(socket, message) {
     });
   // Each group's permissions come along; if an older client does not send them,
   // the ones already stored remain valid.
-  gruposDasSalas = limparLayout(message.layout, gruposDasSalas?.grupos);
+  gruposDasSalas = cleanLayout(message.layout, gruposDasSalas?.grupos);
   salvarLayoutNoBanco();
   registro.info("sala", `${socket.name} organized the room groups`);
   anunciarGrupos();
@@ -1582,7 +1582,7 @@ function definirHerancaDaSala(socket, message) {
     });
 
   const herdar = Boolean(message.herdar);
-  if (herdar && !grupoDaSala(gruposDasSalas, room.code))
+  if (herdar && !groupOfRoom(gruposDasSalas, room.code))
     return send(socket, {
       type: "sala:erro",
       code: room.code,
@@ -1651,7 +1651,7 @@ async function enviarPermissoesDaSala(socket, code) {
       contas?.publicRoles?.() ?? [],
       contas?.publicMembers?.() ?? [],
     ]);
-    const group = grupoDaSala(gruposDasSalas, room.code);
+    const group = groupOfRoom(gruposDasSalas, room.code);
     send(socket, {
       type: "sala:permissoes",
       code: room.code,

@@ -1,7 +1,7 @@
 // Translates the room schema to English without losing data. The room kind is
 // stored as `voice`/`text`; persistence converts it back to the
 // protocol vocabulary.
-export const migracaoEnglishSchema = {
+export const englishSchemaMigration = {
   async up(db) {
     await db.schema.dropIndex("salas_por_criacao").ifExists().execute();
 
@@ -104,11 +104,11 @@ export const migracaoEnglishSchema = {
 
     await db.schema.alterTable("rooms").renameTo("salas").execute();
 
-    const revert = async (pares) => {
-      for (const [de, para] of pares)
+    const revert = async (pairs) => {
+      for (const [from, to] of pairs)
         await db.schema
           .alterTable("salas")
-          .renameColumn(de, para)
+          .renameColumn(from, to)
           .execute();
     };
     await revert([

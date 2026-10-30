@@ -3,40 +3,40 @@
 // room is permanent or temporary.
 import { join } from "node:path";
 import { openDatabase } from "../chat/database.js";
-import { migracoes } from "./migrations.js";
+import { migrations } from "./migrations.js";
 
 /** Database row → object the server uses in memory. */
-export function paraSala(linha) {
+export function toRoom(row) {
   let permissions = {};
   try {
-    permissions = JSON.parse(linha.permissions ?? "{}");
+    permissions = JSON.parse(row.permissions ?? "{}");
   } catch {
     permissions = {};
   }
   return {
-    code: linha.code,
-    name: linha.name,
-    description: linha.description ?? "",
-    icon: linha.icon ?? "✦",
-    tipo: linha.kind === "text" ? "texto" : "voz",
+    code: row.code,
+    name: row.name,
+    description: row.description ?? "",
+    icon: row.icon ?? "✦",
+    tipo: row.kind === "text" ? "texto" : "voz",
     senha:
-      linha.password_salt && linha.password_hash
+      row.password_salt && row.password_hash
         ? {
-            sal: Buffer.from(linha.password_salt, "base64"),
-            chave: Buffer.from(linha.password_hash, "base64"),
+            sal: Buffer.from(row.password_salt, "base64"),
+            chave: Buffer.from(row.password_hash, "base64"),
           }
         : null,
-    owner: linha.owner_account_id ?? null,
-    permanente: Boolean(linha.permanent),
-    temporaria: Boolean(linha.temporary),
+    owner: row.owner_account_id ?? null,
+    permanente: Boolean(row.permanent),
+    temporaria: Boolean(row.temporary),
     permissoes: permissions,
-    herdaGrupo: Boolean(linha.inherits_group),
-    criadaEm: Number(linha.created_at) || 0,
+    herdaGrupo: Boolean(row.inherits_group),
+    criadaEm: Number(row.created_at) || 0,
   };
 }
 
 /** In-memory object → database row. */
-export function paraLinha(room, agora = Date.now()) {
+export function toRow(room, now = Date.now()) {
   return {
     code: room.code,
     name: room.name,
@@ -54,90 +54,90 @@ export function paraLinha(room, agora = Date.now()) {
     temporary: room.temporaria ? 1 : 0,
     permissions: JSON.stringify(room.permissoes ?? {}),
     inherits_group: room.herdaGrupo ? 1 : 0,
-    created_at: room.criadaEm ?? agora,
+    created_at: room.criadaEm ?? now,
   };
 }
 
 /**
- * @param {object} opcoes
- * @param {string} [opcoes.databaseUrl] Postgres; without it, SQLite
- * @param {string} opcoes.dados         SQLite folder
- * @param {string} [opcoes.arquivoDoBanco]
+ * @param {object} options
+ * @param {string} [options.databaseUrl] Postgres; without it, SQLite
+ * @param {string} options.dataDir       SQLite folder
+ * @param {string} [options.databaseFile]
  */
-export async function criarPersistenciaDeSalas({
+export async function createRoomPersistence({
   databaseUrl,
-  dados,
-  arquivoDoBanco = join(dados, "salas.sqlite"),
+  dataDir,
+  databaseFile = join(dataDir, "salas.sqlite"),
 }) {
   const db = await openDatabase({
     url: databaseUrl,
-    file: arquivoDoBanco,
+    file: databaseFile,
     migrations,
     prefix: "salas",
   });
 
   return {
-    async listar() {
-      const linhas = await db
+    async list() {
+      const rows = await db
         .selectFrom("rooms")
         .selectAll()
         .orderBy("created_at", "asc")
         .execute();
-      return linhas.map(paraSala);
+      return rows.map(toRoom);
     },
 
-    async salvar(room) {
-      await db.insertInto("rooms").values(paraLinha(room)).execute();
+    async save(room) {
+      await db.insertInto("rooms").values(toRow(room)).execute();
     },
 
     /** Only the given fields; the rest of the row stays as it is. */
-    async atualizar(code, campos) {
-      const linha = {};
-      if (campos.name !== undefined) linha.name = campos.name;
-      if (campos.description !== undefined) linha.description = campos.description;
-      if (campos.icon !== undefined) linha.icon = campos.icon;
-      if (campos.tipo !== undefined)
-        linha.kind = campos.tipo === "texto" ? "text" : "voice";
-      if (campos.owner !== undefined) linha.owner_account_id = campos.owner;
-      if (campos.permanente !== undefined)
-        linha.permanent = campos.permanente ? 1 : 0;
-      if (campos.temporaria !== undefined)
-        linha.temporary = campos.temporaria ? 1 : 0;
-      if (campos.permissoes !== undefined)
-        linha.permissions = JSON.stringify(campos.permissoes ?? {});
-      if (campos.herdaGrupo !== undefined)
-        linha.inherits_group = campos.herdaGrupo ? 1 : 0;
-      if (campos.senha !== undefined)
-        linha.password_salt = campos.senha
-          ? Buffer.from(campos.senha.sal).toString("base64")
+    async update(code, fields) {
+      const row = {};
+      if (fields.name !== undefined) row.name = fields.name;
+      if (fields.description !== undefined) row.description = fields.description;
+      if (fields.icon !== undefined) row.icon = fields.icon;
+      if (fields.tipo !== undefined)
+        row.kind = fields.tipo === "texto" ? "text" : "voice";
+      if (fields.owner !== undefined) row.owner_account_id = fields.owner;
+      if (fields.permanente !== undefined)
+        row.permanent = fields.permanente ? 1 : 0;
+      if (fields.temporaria !== undefined)
+        row.temporary = fields.temporaria ? 1 : 0;
+      if (fields.permissoes !== undefined)
+        row.permissions = JSON.stringify(fields.permissoes ?? {});
+      if (fields.herdaGrupo !== undefined)
+        row.inherits_group = fields.herdaGrupo ? 1 : 0;
+      if (fields.senha !== undefined)
+        row.password_salt = fields.senha
+          ? Buffer.from(fields.senha.sal).toString("base64")
           : null;
-      if (campos.senha !== undefined)
-        linha.password_hash = campos.senha
-          ? Buffer.from(campos.senha.chave).toString("base64")
+      if (fields.senha !== undefined)
+        row.password_hash = fields.senha
+          ? Buffer.from(fields.senha.chave).toString("base64")
           : null;
-      if (Object.keys(linha).length > 0)
+      if (Object.keys(row).length > 0)
         await db
           .updateTable("rooms")
-          .set(linha)
+          .set(row)
           .where("code", "=", code)
           .execute();
     },
 
-    async apagar(code) {
+    async delete(code) {
       await db.deleteFrom("rooms").where("code", "=", code).execute();
     },
 
     /** Group layout (JSON) — a single row, key "layout". */
-    async lerGrupos() {
-      const linha = await db
+    async readGroups() {
+      const row = await db
         .selectFrom("room_groups")
         .select("value")
         .where("key", "=", "layout")
         .executeTakeFirst();
-      return linha?.value ?? null;
+      return row?.value ?? null;
     },
 
-    async salvarGrupos(value) {
+    async saveGroups(value) {
       await db
         .insertInto("room_groups")
         .values({ key: "layout", value: value })
@@ -145,6 +145,6 @@ export async function criarPersistenciaDeSalas({
         .execute();
     },
 
-    encerrar: () => db.destroy(),
+    close: () => db.destroy(),
   };
 }

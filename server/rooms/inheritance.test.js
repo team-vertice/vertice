@@ -2,7 +2,7 @@
 // no database — because it is the part that must be right on every path.
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { grupoDaSala, permissoesEfetivas } from "./inheritance.js";
+import { groupOfRoom, effectivePermissions } from "./inheritance.js";
 
 const LAYOUT = {
   grupos: [
@@ -19,23 +19,23 @@ const LAYOUT = {
 
 describe("group permission inheritance", () => {
   it("finds the room's group; without a group, null", () => {
-    assert.equal(grupoDaSala(LAYOUT, "patio")?.id, "g-voz");
-    assert.equal(grupoDaSala(LAYOUT, "ESTUDIO")?.id, "g-texto");
-    assert.equal(grupoDaSala(LAYOUT, "VARANDA"), null);
-    assert.equal(grupoDaSala(LAYOUT, "NAOEXISTE"), null);
-    assert.equal(grupoDaSala(null, "PATIO"), null);
+    assert.equal(groupOfRoom(LAYOUT, "patio")?.id, "g-voz");
+    assert.equal(groupOfRoom(LAYOUT, "ESTUDIO")?.id, "g-texto");
+    assert.equal(groupOfRoom(LAYOUT, "VARANDA"), null);
+    assert.equal(groupOfRoom(LAYOUT, "NAOEXISTE"), null);
+    assert.equal(groupOfRoom(null, "PATIO"), null);
   });
 
   it("without inheritance, only the room's exceptions apply", () => {
     const room = { code: "PATIO", permissoes: { "conta:c1": { conversar: "permitir" } } };
-    assert.deepEqual(permissoesEfetivas(room, LAYOUT), {
+    assert.deepEqual(effectivePermissions(room, LAYOUT), {
       "conta:c1": { conversar: "permitir" },
     });
   });
 
   it("with inheritance, the group comes in underneath", () => {
     const room = { code: "PATIO", herdaGrupo: true, permissoes: {} };
-    assert.deepEqual(permissoesEfetivas(room, LAYOUT), {
+    assert.deepEqual(effectivePermissions(room, LAYOUT), {
       "@all": { acessar: "negar", conversar: "negar" },
     });
   });
@@ -47,7 +47,7 @@ describe("group permission inheritance", () => {
       // The room grants access to @all, but says nothing about talking.
       permissoes: { "@all": { acessar: "permitir" } },
     };
-    assert.deepEqual(permissoesEfetivas(room, LAYOUT), {
+    assert.deepEqual(effectivePermissions(room, LAYOUT), {
       "@all": { acessar: "permitir", conversar: "negar" },
     });
   });
@@ -58,21 +58,21 @@ describe("group permission inheritance", () => {
       herdaGrupo: true,
       permissoes: { "cargo:mod": { acessar: "permitir" } },
     };
-    const efetivas = permissoesEfetivas(room, LAYOUT);
-    assert.deepEqual(efetivas["cargo:mod"], { acessar: "permitir" });
-    assert.deepEqual(efetivas["@all"], { acessar: "negar", conversar: "negar" });
+    const effective = effectivePermissions(room, LAYOUT);
+    assert.deepEqual(effective["cargo:mod"], { acessar: "permitir" });
+    assert.deepEqual(effective["@all"], { acessar: "negar", conversar: "negar" });
   });
 
   it("a group without exceptions changes nothing; a room outside a group neither", () => {
     assert.deepEqual(
-      permissoesEfetivas(
+      effectivePermissions(
         { code: "ESTUDIO", herdaGrupo: true, permissoes: { "@all": { acessar: "negar" } } },
         LAYOUT,
       ),
       { "@all": { acessar: "negar" } },
     );
     assert.deepEqual(
-      permissoesEfetivas(
+      effectivePermissions(
         { code: "VARANDA", herdaGrupo: true, permissoes: { "@all": { acessar: "negar" } } },
         LAYOUT,
       ),
@@ -86,7 +86,7 @@ describe("group permission inheritance", () => {
       herdaGrupo: true,
       permissoes: { "@all": { acessar: "talvez" }, "alvo:torto": { acessar: "negar" } },
     };
-    assert.deepEqual(permissoesEfetivas(room, {
+    assert.deepEqual(effectivePermissions(room, {
       grupos: [{ id: "g", nome: "G", salas: ["PATIO"], permissoes: { "@all": { nope: 1 } } }],
       soltas: [],
     }), {});

@@ -1,8 +1,8 @@
 // Persistent rooms. They live in the same database as chat (SQLite or Postgres), in
-// their own table with separate migration tracking (`salas_migracoes`).
-import { migracaoEnglishSchema } from "./migration-english.js";
+// their own table with separate migration tracking (`salas_migrations`).
+import { englishSchemaMigration } from "./migration-english.js";
 
-export const migracoes = {
+export const migrations = {
   "001_salas": {
     async up(db) {
       await db.schema
@@ -74,4 +74,4 @@ export const migracoes = {
   },
 };
 
-migracoes["005_english_schema"] = migracaoEnglishSchema;
+migrations["005_english_schema"] = englishSchemaMigration;
