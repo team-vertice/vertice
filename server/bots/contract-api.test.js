@@ -7,7 +7,7 @@ import { dirname, join } from "node:path";
 import { describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { ROTAS_HTTP, politicaHttp } from "../accounts/policies.js";
+import { HTTP_ROUTES, httpPolicy } from "../accounts/policies.js";
 import { CONTRATO, GATEWAY_VERSAO } from "./contract.js";
 import { asyncapi, openapi } from "./specification/index.js";
 import { FECHAMENTOS } from "./gateway.js";
@@ -69,7 +69,7 @@ describe("bots OpenAPI", () => {
 
   it("the published routes are known to the policy matrix", () => {
     for (const { caminho, metodo } of metodosDe(openapi)) {
-      const politica = politicaHttp(metodo, concretizar(caminho));
+      const politica = httpPolicy(metodo, concretizar(caminho));
       assert.notEqual(
         politica.acesso,
         "inexistente",
@@ -82,7 +82,7 @@ describe("bots OpenAPI", () => {
     const documentadas = metodosDe(openapi).map(
       ({ caminho, metodo }) => `${metodo} ${concretizar(caminho)}`
     );
-    const daMatriz = ROTAS_HTTP.filter((rota) => rota.padrao.source.includes("bots"));
+    const daMatriz = HTTP_ROUTES.filter((rota) => rota.padrao.source.includes("bots"));
     assert.ok(daMatriz.length > 0, "a matriz precisa listar as rotas dos bots");
     for (const rota of daMatriz) {
       const bate = documentadas.some((linha) => {

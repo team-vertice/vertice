@@ -12,12 +12,12 @@ import {
 import { createGoogleVerifier } from "./google.js";
 import { createJwt } from "./jwt.js";
 
-const SEGREDO = "um-segredo-de-teste-com-mais-de-32-caracteres";
+const SECRET = "um-segredo-de-teste-com-mais-de-32-caracteres";
 
 describe("JWT de acesso", () => {
   it("signs and verifies with the expected claims", async () => {
     let now = 1_700_000_000_000;
-    const jwt = createJwt({ secret: SEGREDO, now: () => now });
+    const jwt = createJwt({ secret: SECRET, now: () => now });
     const token = await jwt.signAccess({
       accountId: "conta-1",
       sid: "sessao-1",
@@ -37,7 +37,7 @@ describe("JWT de acesso", () => {
 
   it("actually expires", async () => {
     let now = 1_700_000_000_000;
-    const jwt = createJwt({ secret: SEGREDO, now: () => now });
+    const jwt = createJwt({ secret: SECRET, now: () => now });
     const token = await jwt.signAccess({
       accountId: "conta-1",
       sid: "sessao-1",
@@ -50,12 +50,12 @@ describe("JWT de acesso", () => {
   });
 
   it("does not accept a challenge as an access token (different audiences)", async () => {
-    const jwt = createJwt({ secret: SEGREDO });
-    const desafio = await jwt.signChallenge({
+    const jwt = createJwt({ secret: SECRET });
+    const challenge = await jwt.signChallenge({
       nonce: "n".repeat(20),
       ttlMs: 60_000,
     });
-    await assert.rejects(() => jwt.verifyAccess(desafio));
+    await assert.rejects(() => jwt.verifyAccess(challenge));
   });
 
   it("rejects a short secret", () => {
@@ -73,13 +73,13 @@ describe("Google ID token", () => {
       keys: [{ ...jwk, alg: "RS256", use: "sig", kid: "teste" }],
     });
     const verify = createGoogleVerifier({ clientId, jwks });
-    const assinar = (valores = {}) =>
+    const sign = (values = {}) =>
       new SignJWT({
         email: "marina@exemplo.com",
         email_verified: true,
         nonce: "n".repeat(20),
         name: "Marina",
-        ...valores,
+        ...values,
       })
         .setProtectedHeader({ alg: "RS256", kid: "teste" })
         .setIssuer("https://accounts.google.com")
@@ -88,12 +88,12 @@ describe("Google ID token", () => {
         .setIssuedAt()
         .setExpirationTime("5m")
         .sign(privateKey);
-    return { verificar: verify, assinar };
+    return { verificar: verify, assinar: sign };
   }
 
-  it("aceita um token válido e devolve a identidade", async () => {
-    const { verificar, assinar } = await setup();
-    const data = await verificar(await assinar(), {
+  it("accepts a valid token and returns the identity", async () => {
+    const { verificar: verify, assinar: sign } = await setup();
+    const data = await verify(await sign(), {
       nonceEsperado: "n".repeat(20),
     });
     assert.equal(data.sujeito, "google-123");
@@ -102,22 +102,22 @@ describe("Google ID token", () => {
   });
 
   it("recusa nonce diferente", async () => {
-    const { verificar, assinar } = await setup();
+    const { verificar: verify, assinar: sign } = await setup();
     await assert.rejects(async () =>
-      verificar(await assinar(), { nonceEsperado: "outro-nonce" }),
+      verify(await sign(), { nonceEsperado: "outro-nonce" }),
     );
   });
 
-  it("recusa e-mail não verificado", async () => {
-    const { verificar, assinar } = await setup();
+  it("rejects an unverified email", async () => {
+    const { verificar: verify, assinar: sign } = await setup();
     await assert.rejects(async () =>
-      verificar(await assinar({ email_verified: false }), {
+      verify(await sign({ email_verified: false }), {
         nonceEsperado: "n".repeat(20),
       }),
     );
   });
 
-  it("sem client id não há verificador", () => {
+  it("without a client id there is no verifier", () => {
     assert.equal(createGoogleVerifier({ clientId: "" }), null);
   });
 });

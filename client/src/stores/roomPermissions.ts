@@ -2,7 +2,7 @@
 // lib/rooms; here only what arrives and the selected target are combined.
 import { create } from "zustand";
 import {
-  PERMISSOES_DE_SALA,
+  ROOM_PERMISSIONS,
   type Cargo,
   type PermissaoDeSala,
   type PermissoesDaSala,
@@ -83,10 +83,10 @@ const VAZIO = {
 
 export const usePermissoesDeSala = create<EstadoDasPermissoes>((set) => ({
   alvo: null,
-  catalogo: PERMISSOES_DE_SALA,
+  catalogo: ROOM_PERMISSIONS,
   ...VAZIO,
 
-  abrir: (alvo) => set({ alvo, catalogo: PERMISSOES_DE_SALA, ...VAZIO, carregando: true }),
+  abrir: (alvo) => set({ alvo, catalogo: ROOM_PERMISSIONS, ...VAZIO, carregando: true }),
   fechar: () => set({ alvo: null, ...VAZIO }),
   aplicar: ({ alvo, permanente, herdaGrupo, grupo, permissoes, catalogo, cargos, membros }) =>
     set((state) => {

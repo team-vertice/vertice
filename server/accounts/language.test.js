@@ -6,16 +6,16 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, before, describe, it } from "node:test";
 
-import { criarContas } from "./index.js";
+import { createAccounts } from "./index.js";
 
-const SEGREDO = "teste-de-segredo-com-mais-de-32-caracteres";
-let pasta;
-let modulo;
+const SECRET = "teste-de-segredo-com-mais-de-32-caracteres";
+let folder;
+let accountsModule;
 const sockets = [];
 
-function socket(nome = "socket") {
+function socket(name = "socket") {
   const s = {
-    id: nome,
+    id: name,
     ip: "127.0.0.1",
     name: null,
     caixa: [],
@@ -25,71 +25,71 @@ function socket(nome = "socket") {
   return s;
 }
 
-const ultima = (s, tipo) =>
-  [...s.caixa].reverse().find((message) => message.type === tipo);
+const last = (s, kind) =>
+  [...s.caixa].reverse().find((message) => message.type === kind);
 
-async function enviar(s, message) {
-  const tratou = await modulo.aoMensagem(s, message);
-  assert.equal(tratou, true, `mensagem não tratada: ${message.type}`);
+async function send(s, message) {
+  const handled = await accountsModule.onMessage(s, message);
+  assert.equal(handled, true, `mensagem não tratada: ${message.type}`);
   return s.caixa.at(-1);
 }
 
-async function registrar(name) {
+async function registerAccount(name) {
   const s = socket(name);
-  await enviar(s, {
+  await send(s, {
     type: "register",
     username: name,
     password: "senha-boa-123",
   });
-  return { s, auth: ultima(s, "auth") };
+  return { s, auth: last(s, "auth") };
 }
 
 before(async () => {
-  pasta = await mkdtemp(join(tmpdir(), "vertice-idioma-"));
-  modulo = await criarContas({
-    conexoes: {
-      enviar: (s, message) => s.caixa.push(message),
-      todos: () => sockets.filter((s) => s.name),
-      aoDeslogar: () => {},
+  folder = await mkdtemp(join(tmpdir(), "vertice-idioma-"));
+  accountsModule = await createAccounts({
+    connections: {
+      send: (s, message) => s.caixa.push(message),
+      all: () => sockets.filter((s) => s.name),
+      onLogout: () => {},
     },
-    dados: pasta,
-    arquivoDoBanco: ":memory:",
-    segredo: SEGREDO,
-    senhaMinima: 8,
+    dataDir: folder,
+    databaseFile: ":memory:",
+    secret: SECRET,
+    minPassword: 8,
   });
 });
 
 after(async () => {
-  await modulo.encerrar();
-  await rm(pasta, { recursive: true, force: true });
+  await accountsModule.close();
+  await rm(folder, { recursive: true, force: true });
 });
 
-describe("idioma da conta", () => {
-  it("nasce nulo: a conta herda o padrão da instância", async () => {
-    const { auth } = await registrar("ana");
+describe("account language", () => {
+  it("starts null: the account inherits the instance default", async () => {
+    const { auth } = await registerAccount("ana");
     assert.equal(auth.perfil.idioma, null);
   });
 
   it("grava a escolha e devolve o perfil atualizado", async () => {
-    const { s, auth } = await registrar("bruno");
+    const { s, auth } = await registerAccount("bruno");
 
-    await enviar(s, { type: "conta:idioma", idioma: "en" });
+    await send(s, { type: "conta:idioma", idioma: "en" });
 
-    const perfil = ultima(s, "conta:perfil");
-    assert.equal(perfil.perfil.idioma, "en");
+    const profile = last(s, "conta:perfil");
+    assert.equal(profile.perfil.idioma, "en");
 
     // Another socket from the same account (another device) sees the choice when entering.
-    const outro = socket("bruno-outro");
-    await enviar(outro, { type: "autenticar", token: auth.acesso });
-    assert.equal(ultima(outro, "authenticated").perfil.idioma, "en");
+    const other = socket("bruno-outro");
+    await send(other, { type: "autenticar", token: auth.acesso });
+    assert.equal(last(other, "authenticated").perfil.idioma, "en");
   });
 
-  it("recusa idioma fora da lista", async () => {
-    const { s } = await registrar("carla");
+  it("rejects a language outside the list", async () => {
+    const { s } = await registerAccount("carla");
 
-    await enviar(s, { type: "conta:idioma", idioma: "fr" });
+    await send(s, { type: "conta:idioma", idioma: "fr" });
 
-    const error = ultima(s, "conta:erro");
+    const error = last(s, "conta:erro");
     assert.match(error.message, /Idioma inválido/);
     assert.equal(error.origem, "conta:idioma");
   });

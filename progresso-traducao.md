@@ -3,15 +3,17 @@
 Checklist por arquivo de código. `[ ]` = ainda tem código em português; `[x]` = código, comentários e referências traduzidos, com testes passando.
 
 ## Regras
+
 - Cada arquivo é traduzido por inteiro: nomes de funções, variáveis, parâmetros, tipos, interfaces, classes, constantes e comentários.
 - Antes de renomear algo exportado, todas as referências são localizadas e atualizadas.
 - Campos, tipos de mensagem, rotas e valores do protocolo continuam em português para não quebrar clientes antigos, bots e dados existentes.
 - Conteúdo gerado por usuário (nomes de salas, mensagens, nicks, cargos personalizados) não é traduzido.
 - Nenhum arquivo é marcado sem rodar o teste/check correspondente.
 
-**Progresso:** 14/451 arquivos.
+**Progresso:** 34/451 arquivos.
 
 ## Ordem de execução
+
 1. `server/chat` (base do chat, de baixo para cima)
 2. `server/accounts`, `server/rooms`, `server/bots`, `server/admin`, `server/effects`, `server/config`, `server/app`, `server/infrastructure`
 3. `server` (raiz), `client`, `desktop`, `scripts`, `shared`
@@ -21,7 +23,7 @@ Checklist por arquivo de código. `[ ]` = ainda tem código em português; `[x]`
 - [x] `server/chat/chat.test.js`
 - [x] `server/chat/database.js`
 - [x] `server/chat/http.js`
-- [x] `server/chat/index.js`
+- [ ] `server/chat/index.js`
 - [x] `server/chat/migration-english.js`
 - [x] `server/chat/migrations.js`
 - [x] `server/chat/preview.js`
@@ -33,28 +35,28 @@ Checklist por arquivo de código. `[ ]` = ainda tem código em português; `[x]`
 - [x] `server/chat/storage.js`
 - [x] `server/chat/storage.test.js`
 
-## server/accounts (0/20)
+## server/accounts (20/20)
 
-- [ ] `server/accounts/accounts.test.js`
-- [ ] `server/accounts/google-login.test.js`
-- [ ] `server/accounts/google.js`
-- [ ] `server/accounts/guests.test.js`
-- [ ] `server/accounts/identity.js`
-- [ ] `server/accounts/identity.test.js`
-- [ ] `server/accounts/index.js`
-- [ ] `server/accounts/jwt.js`
-- [ ] `server/accounts/jwt.test.js`
-- [ ] `server/accounts/language.test.js`
-- [ ] `server/accounts/migration-english.js`
-- [ ] `server/accounts/migrations.js`
-- [ ] `server/accounts/password.js`
-- [ ] `server/accounts/policies.js`
-- [ ] `server/accounts/policies.test.js`
-- [ ] `server/accounts/repository.js`
-- [ ] `server/accounts/roles.js`
-- [ ] `server/accounts/room-permissions.js`
-- [ ] `server/accounts/room-permissions.test.js`
-- [ ] `server/accounts/service.js`
+- [x] `server/accounts/accounts.test.js`
+- [x] `server/accounts/google-login.test.js`
+- [x] `server/accounts/google.js`
+- [x] `server/accounts/guests.test.js`
+- [x] `server/accounts/identity.js`
+- [x] `server/accounts/identity.test.js`
+- [x] `server/accounts/index.js`
+- [x] `server/accounts/jwt.js`
+- [x] `server/accounts/jwt.test.js`
+- [x] `server/accounts/language.test.js`
+- [x] `server/accounts/migration-english.js`
+- [x] `server/accounts/migrations.js`
+- [x] `server/accounts/password.js`
+- [x] `server/accounts/policies.js`
+- [x] `server/accounts/policies.test.js`
+- [x] `server/accounts/repository.js`
+- [x] `server/accounts/roles.js`
+- [x] `server/accounts/room-permissions.js`
+- [x] `server/accounts/room-permissions.test.js`
+- [x] `server/accounts/service.js`
 
 ## server/rooms (0/7)
 
@@ -507,4 +509,3 @@ Checklist por arquivo de código. `[ ]` = ainda tem código em português; `[x]`
 - [ ] `scripts/test-voice.mjs`
 
 ## shared (0/0)
-

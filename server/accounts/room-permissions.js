@@ -14,9 +14,9 @@
 //
 // A guest has no account or roles, so only the @all line reaches them — exactly the rule
 // "guests only enter where @all allows".
-export const ALVO_TODOS = "@all";
+export const TARGET_ALL = "@all";
 
-export const PERMISSOES_DE_SALA = [
+export const ROOM_PERMISSIONS = [
   {
     chave: "acessar",
     rotulo: "Acessar a sala",
@@ -29,30 +29,30 @@ export const PERMISSOES_DE_SALA = [
   },
 ];
 
-export const CHAVES_DE_SALA = PERMISSOES_DE_SALA.map((item) => item.chave);
+export const ROOM_KEYS = ROOM_PERMISSIONS.map((item) => item.chave);
 
 /**
  * Absent = inherits. There is no third value: it avoids an impossible state.
  */
-export const VALORES_DE_PERMISSAO = ["permitir", "negar"];
+export const PERMISSION_VALUES = ["permitir", "negar"];
 
-export const alvoDeCargo = (id) => `cargo:${id}`;
-export const alvoDeConta = (id) => `conta:${id}`;
+export const roleTarget = (id) => `cargo:${id}`;
+export const accountTarget = (id) => `conta:${id}`;
 
 /**
  * "allow" | "deny" | null (inherit); anything else is "inherited".
  */
-export function lerValor(bruto) {
-  return VALORES_DE_PERMISSAO.includes(bruto) ? bruto : null;
+export function readValue(raw) {
+  return PERMISSION_VALUES.includes(raw) ? raw : null;
 }
 
 /**
  * Acceptable target: @all, role:<id> or account:<id>.
  */
-export function alvoValido(bruto) {
-  const alvo = String(bruto ?? "");
-  if (alvo === ALVO_TODOS) return true;
-  return /^cargo:[A-Za-z0-9_-]{1,64}$/.test(alvo) || /^conta:[A-Za-z0-9_-]{1,64}$/.test(alvo);
+export function validTarget(raw) {
+  const target = String(raw ?? "");
+  if (target === TARGET_ALL) return true;
+  return /^cargo:[A-Za-z0-9_-]{1,64}$/.test(target) || /^conta:[A-Za-z0-9_-]{1,64}$/.test(target);
 }
 
 /**
@@ -60,74 +60,74 @@ export function alvoValido(bruto) {
  * allow/deny. Exception without any key disappears instead of turning `{}` in the database
  * room memory.
  */
-export function limparPermissoesDeSala(bruto) {
-  if (!bruto || typeof bruto !== "object" || Array.isArray(bruto)) return {};
+export function cleanRoomPermissions(raw) {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {};
   const clean = {};
-  for (const [alvo, valores] of Object.entries(bruto)) {
-    if (!alvoValido(alvo)) continue;
-    if (!valores || typeof valores !== "object" || Array.isArray(valores)) continue;
-    const excecoes = {};
-    for (const key of CHAVES_DE_SALA) {
-      const value = lerValor(valores[key]);
-      if (value) excecoes[key] = value;
+  for (const [target, valueList] of Object.entries(raw)) {
+    if (!validTarget(target)) continue;
+    if (!valueList || typeof valueList !== "object" || Array.isArray(valueList)) continue;
+    const exceptions = {};
+    for (const key of ROOM_KEYS) {
+      const value = readValue(valueList[key]);
+      if (value) exceptions[key] = value;
     }
-    if (Object.keys(excecoes).length > 0) clean[alvo] = excecoes;
+    if (Object.keys(exceptions).length > 0) clean[target] = exceptions;
   }
   return clean;
 }
 
-export function valorDoAlvo(permissions, alvo, key) {
-  return lerValor(permissions?.[alvo]?.[key]);
+export function targetValue(permissions, target, key) {
+  return readValue(permissions?.[target]?.[key]);
 }
 
 /**
  * Resolves a room permission for a profile. `perfil` is the same object as
  * the server stores it at `socket.conta`; without a profile, no one enters.
  */
-export function podeNaSala(perfil, permissions, key) {
-  if (!perfil || !CHAVES_DE_SALA.includes(key)) return false;
+export function canInRoom(profile, permissions, key) {
+  if (!profile || !ROOM_KEYS.includes(key)) return false;
   // Neither does the bot: whoever decides what it achieves is its token (the list of panel
   // channels), not the room exception. It’s the same freedom as the Owner — without this,
   // every room with `@all: negar` would need a line `conta:<idDoBot>` just for the bot to
   // work.
-  if (perfil.bot) return true;
+  if (profile.bot) return true;
   // Owner and Administrator are not locked due to room exception.
-  if (perfil.dono) return true;
-  if ((perfil.permissoes ?? []).includes("administrador")) return true;
+  if (profile.dono) return true;
+  if ((profile.permissoes ?? []).includes("administrador")) return true;
 
   // Room open by default: only an explicit exception closes it.
-  let permitido = true;
+  let allowed = true;
 
-  const deTodos = valorDoAlvo(permissions, ALVO_TODOS, key);
-  if (deTodos) permitido = deTodos === "permitir";
+  const fromAll = targetValue(permissions, TARGET_ALL, key);
+  if (fromAll) allowed = fromAll === "permitir";
 
   // Among roles, "allow" beats "deny": two roles, one releases and the other closes, and the
   // person continues to be able to — this is what leaves the room free for a role even with
   // @all closed.
-  let algumPermitiu = false;
-  let algumNegou = false;
-  for (const role of perfil.cargos ?? []) {
-    const value = valorDoAlvo(permissions, alvoDeCargo(role.id), key);
-    if (value === "permitir") algumPermitiu = true;
-    else if (value === "negar") algumNegou = true;
+  let anyAllowed = false;
+  let anyDenied = false;
+  for (const role of profile.cargos ?? []) {
+    const value = targetValue(permissions, roleTarget(role.id), key);
+    if (value === "permitir") anyAllowed = true;
+    else if (value === "negar") anyDenied = true;
   }
-  if (algumPermitiu) permitido = true;
-  else if (algumNegou) permitido = false;
+  if (anyAllowed) allowed = true;
+  else if (anyDenied) allowed = false;
 
   // The exception of the account itself is the last word.
-  if (perfil.id) {
-    const daConta = valorDoAlvo(permissions, alvoDeConta(perfil.id), key);
-    if (daConta) permitido = daConta === "permitir";
+  if (profile.id) {
+    const fromAccount = targetValue(permissions, accountTarget(profile.id), key);
+    if (fromAccount) allowed = fromAccount === "permitir";
   }
 
-  return permitido;
+  return allowed;
 }
 
 /**
  * What the interface needs to design the room: each key already resolved.
  */
-export function permissoesResolvidas(perfil, permissions) {
+export function resolvedPermissions(profile, permissions) {
   return Object.fromEntries(
-    CHAVES_DE_SALA.map((key) => [key, podeNaSala(perfil, permissions, key)]),
+    ROOM_KEYS.map((key) => [key, canInRoom(profile, permissions, key)]),
   );
 }

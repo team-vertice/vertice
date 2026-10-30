@@ -3,10 +3,10 @@ import { useEffect, useMemo, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { Modal } from "@/components/Modal";
 import {
-  ALVO_TODOS,
-  alvoDeCargo,
-  alvoDeConta,
-  PERMISSOES_DE_SALA,
+  TARGET_ALL,
+  roleTarget,
+  accountTarget,
+  ROOM_PERMISSIONS,
   type PermissaoDeSala,
   type ValorDePermissao,
 } from "@/types/roles";
@@ -53,7 +53,7 @@ const APARENCIA = {
 } as const;
 
 const TODOS: Alvo = {
-  id: ALVO_TODOS,
+  id: TARGET_ALL,
   nome: "@todos",
   detalhe: "",
   tipo: "todos",
@@ -126,7 +126,7 @@ export function PermissoesDaSalaModal({ code, grupo = null, aoFechar }: Props) {
   const catalogo = usePermissoesDeSala((state) => state.catalogo);
   const roles = usePermissoesDeSala((state) => state.cargos);
   const members = usePermissoesDeSala((state) => state.membros);
-  const [alvo, setAlvo] = useState<string>(ALVO_TODOS);
+  const [alvo, setAlvo] = useState<string>(TARGET_ALL);
   const [busca, setBusca] = useState("");
   const [confirmandoApagar, setConfirmandoApagar] = useState(false);
 
@@ -142,7 +142,7 @@ export function PermissoesDaSalaModal({ code, grupo = null, aoFechar }: Props) {
 
   useEffect(() => {
     if (!identidade) return;
-    setAlvo(ALVO_TODOS);
+    setAlvo(TARGET_ALL);
     setBusca("");
     setConfirmandoApagar(false);
     if (grupo) abrirPermissoesDoGrupo(grupo.id, grupo.nome);
@@ -170,14 +170,14 @@ export function PermissoesDaSalaModal({ code, grupo = null, aoFechar }: Props) {
     () => [
       TODOS,
       ...roles.map((role) => ({
-        id: alvoDeCargo(role.id),
+        id: roleTarget(role.id),
         nome: roleDisplayName(role, t),
         detalhe: t("rooms.permissions.targetRole"),
         cor: role.cor,
         tipo: "cargo" as const,
       })),
       ...members.map((member) => ({
-        id: alvoDeConta(member.contaId),
+        id: accountTarget(member.contaId),
         nome: member.usuario,
         detalhe: member.dono
           ? t("rooms.permissions.targetOwner")
@@ -193,9 +193,9 @@ export function PermissoesDaSalaModal({ code, grupo = null, aoFechar }: Props) {
   // When the key is known, the text leaves the client's locale.
   const keys = useMemo(() => {
     const porChave = new Map(
-      PERMISSOES_DE_SALA.map((item) => [item.chave, item] as const),
+      ROOM_PERMISSIONS.map((item) => [item.chave, item] as const),
     );
-    return (catalogo.length > 0 ? catalogo : PERMISSOES_DE_SALA).map(
+    return (catalogo.length > 0 ? catalogo : ROOM_PERMISSIONS).map(
       (item) => {
         const cliente = porChave.get(item.chave);
         return {
@@ -390,7 +390,7 @@ export function PermissoesDaSalaModal({ code, grupo = null, aoFechar }: Props) {
                     <span>{cargosVisiveis.length}</span>
                   </p>
                   {cargosVisiveis.map((role) => {
-                    const id = alvoDeCargo(role.id);
+                    const id = roleTarget(role.id);
                     return (
                       <BotaoDeAlvo
                         key={id}
@@ -417,7 +417,7 @@ export function PermissoesDaSalaModal({ code, grupo = null, aoFechar }: Props) {
                     <span>{membrosVisiveis.length}</span>
                   </p>
                   {membrosVisiveis.map((member) => {
-                    const id = alvoDeConta(member.contaId);
+                    const id = accountTarget(member.contaId);
                     return (
                       <BotaoDeAlvo
                         key={id}

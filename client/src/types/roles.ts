@@ -159,12 +159,12 @@ export type ExcecoesDeSala = Partial<Record<PermissaoDeSala, ValorDePermissao>>;
  */
 export type PermissoesDaSala = Record<string, ExcecoesDeSala>;
 
-export const ALVO_TODOS = "@all";
+export const TARGET_ALL = "@all";
 
-export const alvoDeCargo = (id: string) => `cargo:${id}`;
-export const alvoDeConta = (id: string) => `conta:${id}`;
+export const roleTarget = (id: string) => `cargo:${id}`;
+export const accountTarget = (id: string) => `conta:${id}`;
 
-export const PERMISSOES_DE_SALA: {
+export const ROOM_PERMISSIONS: {
   chave: PermissaoDeSala;
   rotulo: string;
   descricao: string;

@@ -6,7 +6,7 @@
 // (authenticated by socket.name, no titles).
 import { can } from "./roles.js";
 
-export const ROTAS_HTTP = [
+export const HTTP_ROUTES = [
   { metodo: "GET", padrao: /^\/api\/downloads$/, acesso: "publico" },
   // Bots: the bot token (`Authorization: Bot vtb_…`) is valid as a credential. A short session
   // is what the SDK uses after the first pair.
@@ -43,7 +43,7 @@ export const ROTAS_HTTP = [
  * - `modulo`: the module of that prefix responds (and returns 404 if it is not its own).
  * - `publico`/`jwt`/`assinatura`: documented in the matrix.
  */
-export function politicaHttp(metodo, pathname) {
+export function httpPolicy(method, pathname) {
   if (
     pathname === "/api" ||
     (pathname.startsWith("/api/") &&
@@ -51,8 +51,8 @@ export function politicaHttp(metodo, pathname) {
       !pathname.startsWith("/api/bots/"))
   )
     return { acesso: "inexistente" };
-  for (const rota of ROTAS_HTTP)
-    if (rota.metodo === metodo && rota.padrao.test(pathname)) return rota;
+  for (const route of HTTP_ROUTES)
+    if (route.metodo === method && route.padrao.test(pathname)) return route;
   // Our prefix, unknown path: the module responds 404 (it knows the routes for real).
   if (pathname.startsWith("/api/bots/")) return { acesso: "modulo" };
   if (pathname.startsWith("/chat/") || pathname.startsWith("/efeitos"))
@@ -60,7 +60,7 @@ export function politicaHttp(metodo, pathname) {
   return { acesso: "publico" };
 }
 
-export const MENSAGENS = {
+export const MESSAGES = {
   // Handshake and measurement: public on purpose.
   cliente: { acesso: "publico" },
   eco: { acesso: "publico" },
@@ -157,32 +157,32 @@ export const MENSAGENS = {
   },
 };
 
-export const ROTAS_CONHECIDAS = ROTAS_HTTP;
-export const MENSAGENS_CONHECIDAS = Object.keys(MENSAGENS);
+export const KNOWN_ROUTES = HTTP_ROUTES;
+export const KNOWN_MESSAGES = Object.keys(MESSAGES);
 
 /**
  * WebSocket central guard. Returns `{ negado, mensagem }`; who calls only
  * sends the error. Authentication is by socket identity, already established in the
  * login — JWT is not renewed for each message.
  */
-export function autorizarMensagem(socket, message, { contas = null } = {}) {
-  const regra = MENSAGENS[String(message?.type ?? "")];
-  if (!regra)
+export function authorizeMessage(socket, message, { contas: accounts = null } = {}) {
+  const rule = MESSAGES[String(message?.type ?? "")];
+  if (!rule)
     return { negado: true, mensagem: "Não entendi essa mensagem." };
-  if (regra.acesso === "publico") return { negado: false };
+  if (rule.acesso === "publico") return { negado: false };
   if (!socket?.name)
     return {
       negado: true,
       mensagem: "Entre com um nome antes de usar as salas.",
     };
-  if (contas && regra.permissoes?.length) {
-    const perfil = socket.conta;
-    const permitido =
-      perfil &&
-      (perfil.dono ||
-        perfil.permissoes?.includes("administrador") ||
-        regra.permissoes.some((key) => can(perfil.permissoes, key)));
-    if (!permitido)
+  if (accounts && rule.permissoes?.length) {
+    const profile = socket.conta;
+    const allowed =
+      profile &&
+      (profile.dono ||
+        profile.permissoes?.includes("administrador") ||
+        rule.permissoes.some((key) => can(profile.permissoes, key)));
+    if (!allowed)
       return {
         negado: true,
         mensagem: "Você não tem permissão para isso.",

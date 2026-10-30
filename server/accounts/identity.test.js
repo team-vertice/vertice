@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, before, describe, it } from "node:test";
 
-import { criarContas } from "./index.js";
+import { createAccounts } from "./index.js";
 import {
   displayNameKey,
   daysUntil,
@@ -15,14 +15,14 @@ import {
   nextUsernameChange,
 } from "./identity.js";
 
-const SEGREDO = "teste-de-segredo-com-mais-de-32-caracteres";
-const DIA = 86_400_000;
+const SECRET = "teste-de-segredo-com-mais-de-32-caracteres";
+const DAY = 86_400_000;
 
-let pasta;
-let modulo;
+let folder;
+let accountsModule;
 // Test clock: the deadline for changing the login is counted in days, and wait truth is not an
 // option.
-let relogio = Date.UTC(2026, 0, 10, 12);
+let clock = Date.UTC(2026, 0, 10, 12);
 const sockets = [];
 
 function socket(name, ip = "127.0.0.1") {
@@ -31,19 +31,19 @@ function socket(name, ip = "127.0.0.1") {
   return s;
 }
 
-const ultima = (s, tipo) =>
-  [...s.caixa].reverse().find((message) => message.type === tipo);
-const erros = (s) => s.caixa.filter((message) => message.type === "conta:erro");
+const last = (s, kind) =>
+  [...s.caixa].reverse().find((message) => message.type === kind);
+const errors = (s) => s.caixa.filter((message) => message.type === "conta:erro");
 
-async function enviar(s, message) {
-  const tratou = await modulo.aoMensagem(s, message);
-  assert.equal(tratou, true, `mensagem não tratada: ${message.type}`);
+async function send(s, message) {
+  const handled = await accountsModule.onMessage(s, message);
+  assert.equal(handled, true, `mensagem não tratada: ${message.type}`);
   return s.caixa.at(-1);
 }
 
-async function registrar(name, ip) {
+async function registerAccount(name, ip) {
   const s = socket(name, ip);
-  await enviar(s, {
+  await send(s, {
     type: "register",
     username: name,
     password: "senha-boa-123",
@@ -52,28 +52,28 @@ async function registrar(name, ip) {
 }
 
 before(async () => {
-  pasta = await mkdtemp(join(tmpdir(), "vertice-identidade-"));
-  modulo = await criarContas({
-    conexoes: {
-      enviar: (s, message) => s.caixa.push(message),
-      todos: () => sockets.filter((s) => s.name),
-      aoDeslogar: () => {},
+  folder = await mkdtemp(join(tmpdir(), "vertice-identidade-"));
+  accountsModule = await createAccounts({
+    connections: {
+      send: (s, message) => s.caixa.push(message),
+      all: () => sockets.filter((s) => s.name),
+      onLogout: () => {},
       // Notice that the name has changed: the server corrects room and lists.
-      aoTrocarNome: (s) => {
+      onNameChange: (s) => {
         s.trocado = (s.trocado ?? 0) + 1;
       },
     },
-    dados: pasta,
-    arquivoDoBanco: ":memory:",
-    segredo: SEGREDO,
-    senhaMinima: 8,
-    now: () => relogio,
+    dataDir: folder,
+    databaseFile: ":memory:",
+    secret: SECRET,
+    minPassword: 8,
+    now: () => clock,
   });
 });
 
 after(async () => {
-  await modulo.encerrar();
-  await rm(pasta, { recursive: true, force: true });
+  await accountsModule.close();
+  await rm(folder, { recursive: true, force: true });
 });
 
 describe("display name rules", () => {
@@ -95,17 +95,17 @@ describe("display name rules", () => {
     // Those who have never switched can choose again the first time.
     assert.equal(
       nextUsernameChange(
-        { criada_em: now - 10 * DIA, usuario_trocado_em: null },
+        { criada_em: now - 10 * DAY, usuario_trocado_em: null },
         { days: 30, now },
       ),
       null,
     );
     assert.equal(
       nextUsernameChange(
-        { usuario_trocado_em: now - 10 * DIA },
+        { usuario_trocado_em: now - 10 * DAY },
         { days: 30, now },
       ),
-      now + 20 * DIA,
+      now + 20 * DAY,
     );
     assert.equal(
       nextUsernameChange({ usuario_trocado_em: now }, { days: 0, now }),
@@ -113,13 +113,13 @@ describe("display name rules", () => {
     );
     assert.equal(
       nextUsernameChange(
-        { usuario_trocado_em: now - 31 * DIA },
+        { usuario_trocado_em: now - 31 * DAY },
         { days: 30, now },
       ),
       null,
       "já passou do prazo",
     );
-    assert.equal(daysUntil(now + 20 * DIA, now), 20);
+    assert.equal(daysUntil(now + 20 * DAY, now), 20);
     assert.equal(daysUntil(null, now), 0);
   });
 });
@@ -127,42 +127,42 @@ describe("display name rules", () => {
 
 describe("display name", () => {
   it("becomes the name others see, without touching the login", async () => {
-    const marina = await registrar("marina", "10.0.0.1");
-    const perfilInicial = ultima(marina, "auth").perfil;
-    assert.equal(perfilInicial.exibicao, "marina", "sem nick, vale o login");
+    const marina = await registerAccount("marina", "10.0.0.1");
+    const initialProfile = last(marina, "auth").perfil;
+    assert.equal(initialProfile.exibicao, "marina", "sem nick, vale o login");
 
-    await enviar(marina, { type: "conta:exibicao", exibicao: "Marina Costa" });
+    await send(marina, { type: "conta:exibicao", exibicao: "Marina Costa" });
 
-    const perfil = ultima(marina, "conta:perfil").perfil;
-    assert.equal(perfil.exibicao, "Marina Costa");
-    assert.equal(perfil.usuario, "marina", "o login continua o mesmo");
+    const profile = last(marina, "conta:perfil").perfil;
+    assert.equal(profile.exibicao, "Marina Costa");
+    assert.equal(profile.usuario, "marina", "o login continua o mesmo");
     assert.equal(marina.name, "Marina Costa", "o socket assina com o nick");
     assert.equal(marina.trocado, 1, "o servidor foi avisado para corrigir as listas");
   });
 
   it("an invalid name is rejected with the reason", async () => {
-    const bia = await registrar("bia", "10.0.0.2");
-    await enviar(bia, { type: "conta:exibicao", exibicao: "b" });
-    const error = erros(bia).at(-1);
+    const bia = await registerAccount("bia", "10.0.0.2");
+    await send(bia, { type: "conta:exibicao", exibicao: "b" });
+    const error = errors(bia).at(-1);
     assert.equal(error.origem, "conta:exibicao");
     assert.match(error.message, /2 a 20 caracteres/);
     assert.equal(bia.name, "bia", "nada mudou");
   });
 
   it("does not repeat another account's nick or login", async () => {
-    const caio = await registrar("caio", "10.0.0.3");
+    const caio = await registerAccount("caio", "10.0.0.3");
     // "Marina Costa" is already Marina's nickname; "bia" is bia's login.
-    await enviar(caio, { type: "conta:exibicao", exibicao: "marina costa" });
-    assert.match(erros(caio).at(-1).message, /alguém com esse nome/i);
+    await send(caio, { type: "conta:exibicao", exibicao: "marina costa" });
+    assert.match(errors(caio).at(-1).message, /alguém com esse nome/i);
 
-    await enviar(caio, { type: "conta:exibicao", exibicao: "Bia" });
-    assert.match(erros(caio).at(-1).message, /login de outra conta/i);
+    await send(caio, { type: "conta:exibicao", exibicao: "Bia" });
+    assert.match(errors(caio).at(-1).message, /login de outra conta/i);
   });
 
   it("an account's nick reserves the name for a guest", async () => {
-    const visita = socket("visita", "10.0.0.4");
-    await enviar(visita, { type: "guest", name: "marina costa" });
-    const error = ultima(visita, "auth-error");
+    const visit = socket("visita", "10.0.0.4");
+    await send(visit, { type: "guest", name: "marina costa" });
+    const error = last(visit, "auth-error");
     assert.ok(error, "o convidado foi recusado");
     assert.match(error.message, /exibição de uma conta/i);
   });
@@ -171,124 +171,124 @@ describe("display name", () => {
 
 describe("username change", () => {
   it("asks for the current password and changes the login within the deadline", async () => {
-    const ana = await registrar("ana", "10.0.1.1");
-    const acesso = ultima(ana, "auth").acesso;
+    const ana = await registerAccount("ana", "10.0.1.1");
+    const access = last(ana, "auth").acesso;
 
-    await enviar(ana, { type: "conta:usuario", usuario: "ana-nova" });
-    assert.match(erros(ana).at(-1).message, /informe sua senha/i);
+    await send(ana, { type: "conta:usuario", usuario: "ana-nova" });
+    assert.match(errors(ana).at(-1).message, /informe sua senha/i);
 
-    await enviar(ana, {
+    await send(ana, {
       type: "conta:usuario",
       usuario: "ana-nova",
       senha: "senha-errada",
     });
-    assert.match(erros(ana).at(-1).message, /senha incorreta/i);
+    assert.match(errors(ana).at(-1).message, /senha incorreta/i);
 
-    await enviar(ana, {
+    await send(ana, {
       type: "conta:usuario",
       usuario: "ana-nova",
       senha: "senha-boa-123",
     });
-    const perfil = ultima(ana, "conta:perfil").perfil;
-    assert.equal(perfil.usuario, "ana-nova");
-    assert.equal(perfil.exibicao, "ana-nova", "sem nick, o nome segue o login");
+    const profile = last(ana, "conta:perfil").perfil;
+    assert.equal(profile.usuario, "ana-nova");
+    assert.equal(profile.exibicao, "ana-nova", "sem nick, o nome segue o login");
     assert.equal(ana.name, "ana-nova");
 
     // Renaming does not drop the session: the session owner remains the same.
-    assert.equal(await modulo.socketPorAcesso(acesso), ana);
+    assert.equal(await accountsModule.socketByAccess(access), ana);
   });
 
   it("respeita o intervalo configurado e registra a data da troca", async () => {
-    const dora = await registrar("dora", "10.0.1.2");
-    await enviar(dora, {
+    const dora = await registerAccount("dora", "10.0.1.2");
+    await send(dora, {
       type: "conta:usuario",
       usuario: "dora-2",
       senha: "senha-boa-123",
     });
-    assert.equal(ultima(dora, "conta:perfil").perfil.usuario, "dora-2");
+    assert.equal(last(dora, "conta:perfil").perfil.usuario, "dora-2");
 
-    await enviar(dora, {
+    await send(dora, {
       type: "conta:usuario",
       usuario: "dora-3",
       senha: "senha-boa-123",
     });
-    const error = erros(dora).at(-1);
+    const error = errors(dora).at(-1);
     assert.equal(error.codigo, "espera");
     assert.match(error.message, /30 dias/);
 
     // The deadline appears in the profile: the screen shows when the exchange returns.
-    const perfil = ultima(dora, "conta:perfil").perfil;
-    assert.equal(perfil.troca.dias, 30);
-    assert.ok(perfil.troca.proximaEm > relogio);
-    assert.equal(perfil.troca.faltamDias, 30);
+    const profile = last(dora, "conta:perfil").perfil;
+    assert.equal(profile.troca.dias, 30);
+    assert.ok(profile.troca.proximaEm > clock);
+    assert.equal(profile.troca.faltamDias, 30);
 
-    relogio += 31 * DIA;
-    await enviar(dora, {
+    clock += 31 * DAY;
+    await send(dora, {
       type: "conta:usuario",
       usuario: "dora-3",
       senha: "senha-boa-123",
     });
-    assert.equal(ultima(dora, "conta:perfil").perfil.usuario, "dora-3");
+    assert.equal(last(dora, "conta:perfil").perfil.usuario, "dora-3");
   });
 
   it("rejects a repeated login and another account's display name", async () => {
     // A nick without space fits in a login: that's exactly where the ambiguity would appear.
     const caio = sockets.find((s) => s.id === "caio");
-    await enviar(caio, { type: "conta:exibicao", exibicao: "CaioSilva" });
+    await send(caio, { type: "conta:exibicao", exibicao: "CaioSilva" });
 
-    const edu = await registrar("edu", "10.0.1.3");
-    await enviar(edu, {
+    const edu = await registerAccount("edu", "10.0.1.3");
+    await send(edu, {
       type: "conta:usuario",
       usuario: "marina",
       senha: "senha-boa-123",
     });
-    assert.match(erros(edu).at(-1).message, /já existe nesta instância/i);
+    assert.match(errors(edu).at(-1).message, /já existe nesta instância/i);
 
-    await enviar(edu, {
+    await send(edu, {
       type: "conta:usuario",
       usuario: "caiosilva",
       senha: "senha-boa-123",
     });
-    assert.match(erros(edu).at(-1).message, /como exibição/i);
+    assert.match(errors(edu).at(-1).message, /como exibição/i);
   });
 
   it("with no interval configured (0 days), changes whenever desired", async () => {
-    const outraPasta = await mkdtemp(join(tmpdir(), "vertice-identidade-livre-"));
-    const livre = await criarContas({
-      conexoes: {
-        enviar: (s, message) => s.caixa.push(message),
-        todos: () => [],
-        aoDeslogar: () => {},
+    const otherFolder = await mkdtemp(join(tmpdir(), "vertice-identidade-livre-"));
+    const freeModule = await createAccounts({
+      connections: {
+        send: (s, message) => s.caixa.push(message),
+        all: () => [],
+        onLogout: () => {},
       },
-      dados: outraPasta,
-      arquivoDoBanco: ":memory:",
-      segredo: SEGREDO,
-      senhaMinima: 8,
-      trocaDeUsuarioDias: 0,
-      now: () => relogio,
+      dataDir: otherFolder,
+      databaseFile: ":memory:",
+      secret: SECRET,
+      minPassword: 8,
+      usernameChangeDays: 0,
+      now: () => clock,
     });
     try {
       const fio = socket("fio", "10.0.1.9");
-      await livre.aoMensagem(fio, {
+      await freeModule.onMessage(fio, {
         type: "register",
         username: "fio",
         password: "senha-boa-123",
       });
-      assert.equal(ultima(fio, "auth").perfil.troca.proximaEm, null);
-      await livre.aoMensagem(fio, {
+      assert.equal(last(fio, "auth").perfil.troca.proximaEm, null);
+      await freeModule.onMessage(fio, {
         type: "conta:usuario",
         usuario: "fio-2",
         senha: "senha-boa-123",
       });
-      await livre.aoMensagem(fio, {
+      await freeModule.onMessage(fio, {
         type: "conta:usuario",
         usuario: "fio-3",
         senha: "senha-boa-123",
       });
-      assert.equal(ultima(fio, "conta:perfil").perfil.usuario, "fio-3");
+      assert.equal(last(fio, "conta:perfil").perfil.usuario, "fio-3");
     } finally {
-      await livre.encerrar();
-      await rm(outraPasta, { recursive: true, force: true });
+      await freeModule.close();
+      await rm(otherFolder, { recursive: true, force: true });
     }
   });
 });

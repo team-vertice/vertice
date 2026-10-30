@@ -6,50 +6,50 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, before, describe, it } from "node:test";
 
-import { criarContas } from "./index.js";
+import { createAccounts } from "./index.js";
 
-let pasta;
-let modulo;
+let folder;
+let accountsModule;
 
 before(async () => {
-  pasta = await mkdtemp(join(tmpdir(), "vertice-sem-convidados-"));
-  modulo = await criarContas({
-    conexoes: {
-      enviar: (socket, message) => socket.caixa.push(message),
-      todos: () => [],
+  folder = await mkdtemp(join(tmpdir(), "vertice-sem-convidados-"));
+  accountsModule = await createAccounts({
+    connections: {
+      send: (socket, message) => socket.caixa.push(message),
+      all: () => [],
       aoDeslogar() {},
     },
-    dados: pasta,
-    arquivoDoBanco: ":memory:",
-    segredo: "segredo-de-teste-com-mais-de-32-caracteres",
-    convidados: false,
+    dataDir: folder,
+    databaseFile: ":memory:",
+    secret: "segredo-de-teste-com-mais-de-32-caracteres",
+    guests: false,
   });
 });
 
 after(async () => {
-  await modulo.encerrar();
-  await rm(pasta, { recursive: true, force: true });
+  await accountsModule.close();
+  await rm(folder, { recursive: true, force: true });
 });
 
 describe("convidados desligados", () => {
-  it("a capacidade diz que não há convidados", () => {
-    assert.equal(modulo.capacidades.convidados, false);
+  it("the capability says there are no guests", () => {
+    assert.equal(accountsModule.capabilities.convidados, false);
   });
 
-  it("guest recebe auth-error em vez de sessão", async () => {
-    const caixa = [];
+  it("guest receives auth-error instead of a session", async () => {
+    const outbox = [];
     const socket = {
       id: "s1",
       ip: "127.0.0.1",
       name: null,
-      caixa,
+      caixa: outbox,
       readyState: 1,
     };
     assert.equal(
-      await modulo.aoMensagem(socket, { type: "guest", name: "visita" }),
+      await accountsModule.onMessage(socket, { type: "guest", name: "visita" }),
       true,
     );
-    assert.match(caixa.at(-1).message, /pede uma conta/i);
+    assert.match(outbox.at(-1).message, /pede uma conta/i);
     assert.equal(socket.name, null);
   });
 });

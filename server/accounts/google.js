@@ -3,7 +3,7 @@
 // (client_id) and the nonce that he himself emitted.
 import { createRemoteJWKSet, jwtVerify } from "jose";
 
-const JWKS_DO_GOOGLE = new URL(
+const GOOGLE_JWKS = new URL(
   "https://www.googleapis.com/oauth2/v3/certs",
 );
 
@@ -19,15 +19,15 @@ export function createGoogleVerifier({
   now = Date.now,
 } = {}) {
   if (!clientId) return null;
-  const keys = jwks ?? createRemoteJWKSet(JWKS_DO_GOOGLE);
+  const keys = jwks ?? createRemoteJWKSet(GOOGLE_JWKS);
 
   /**
    * @param {string} credencial ID token returned by GIS
    * @param {object} [opcoes]
    * @param {string} [opcoes.nonceEsperado]
    */
-  return async function verificar(credencial, { nonceEsperado } = {}) {
-    const { payload } = await jwtVerify(String(credencial ?? ""), keys, {
+  return async function verify(credential, { nonceEsperado: expectedNonce } = {}) {
+    const { payload } = await jwtVerify(String(credential ?? ""), keys, {
       issuer: ["https://accounts.google.com", "accounts.google.com"],
       audience: clientId,
       algorithms: ["RS256"],
@@ -38,7 +38,7 @@ export function createGoogleVerifier({
     if (!payload.sub) throw new Error("token sem identificador");
     if (payload.email_verified !== true && payload.email_verified !== "true")
       throw new Error("e-mail não verificado");
-    if (nonceEsperado && payload.nonce !== nonceEsperado)
+    if (expectedNonce && payload.nonce !== expectedNonce)
       throw new Error("desafio não confere");
 
     return {

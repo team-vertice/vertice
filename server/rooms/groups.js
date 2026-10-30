@@ -4,7 +4,7 @@
 // changes it. Only the cleanup rules live here — the server calls `limparLayout`
 // before saving, so a malicious client cannot fill the database or
 // repeat a room in two places.
-import { limparPermissoesDeSala } from "../accounts/room-permissions.js";
+import { cleanRoomPermissions } from "../accounts/room-permissions.js";
 
 export const NOME_MAXIMO = 30;
 export const GRUPOS_MAXIMOS = 30;
@@ -22,7 +22,7 @@ const texto = (bruto, max = NOME_MAXIMO) =>
  */
 function permissoesDoGrupo(item, anterior) {
   const bruto = item?.permissoes === undefined ? anterior?.permissoes : item.permissoes;
-  return limparPermissoesDeSala(bruto);
+  return cleanRoomPermissions(bruto);
 }
 
 /**

@@ -31,7 +31,7 @@ const BUFFER_DE_EVENTOS = 200;
 const INTERVALO_DE_BATIMENTO = 30_000;
 const SEM_SINAL_POR = 90_000;
 // Bot blast: the same ceiling that discovery announces.
-const MENSAGENS = { capacidade: LIMITES.mensagensPorMinuto, recargaMs: 60_000 };
+const MESSAGES = { capacidade: LIMITES.mensagensPorMinuto, recargaMs: 60_000 };
 
 /**
  * All clickable bot actions: icon items and actions within
@@ -318,7 +318,7 @@ export function criarGateway({
     state.comandos = limparComandos(data?.comandos);
     state.botoes = limparBotoes(data?.botoes);
     state.socket = socketVirtual(state);
-    state.rajada = balde(MENSAGENS, agora);
+    state.rajada = balde(MESSAGES, agora);
     porSocket.set(state.socket.id, state);
 
     const owner = porBot.get(bot.id) ?? { seq: 0, eventos: [], estado: null };

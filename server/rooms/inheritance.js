@@ -5,7 +5,7 @@
 // When the room inherits, the calculation is per target and per key: the room's exception wins
 // over the group's, and what the room does not specify falls back to the group's. It is the same idea
 // as Discord with categories, except inheritance is optional and reversible.
-import { limparPermissoesDeSala } from "../accounts/room-permissions.js";
+import { cleanRoomPermissions } from "../accounts/room-permissions.js";
 
 /** Group the room is in, if it is in one. */
 export function grupoDaSala(layout, code) {
@@ -22,9 +22,9 @@ export function grupoDaSala(layout, code) {
  * on top. Without inheritance, or without a group, it is only what is on the room.
  */
 export function permissoesEfetivas(room, layout) {
-  const proprias = limparPermissoesDeSala(room?.permissoes);
+  const proprias = cleanRoomPermissions(room?.permissoes);
   if (!room?.herdaGrupo) return proprias;
-  const doGrupo = limparPermissoesDeSala(grupoDaSala(layout, room.code)?.permissoes);
+  const doGrupo = cleanRoomPermissions(grupoDaSala(layout, room.code)?.permissoes);
   if (Object.keys(doGrupo).length === 0) return proprias;
 
   const efetivas = {};

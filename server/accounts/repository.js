@@ -5,30 +5,30 @@
 // The schema is in English; the functions and objects that the service consumes continue with
 // the protocol names (Portuguese) to not break old clients. A Translation only happens at the
 // edge of the database.
-const semUndefined = (objeto) =>
+const withoutUndefined = (object) =>
   Object.fromEntries(
-    Object.entries(objeto).filter(([, valor]) => valor !== undefined),
+    Object.entries(object).filter(([, value]) => value !== undefined),
   );
 
-const contaDe = (linha) =>
-  linha && {
-    id: linha.id,
-    usuario: linha.username,
-    sal: linha.salt,
-    hash: linha.hash,
-    email: linha.email,
-    criada_em: linha.created_at,
-    dono_em: linha.owner_since,
-    desativada_em: linha.disabled_at,
-    tv: linha.token_version,
-    exibicao: linha.display_name,
-    exibicao_chave: linha.display_name_key,
-    usuario_trocado_em: linha.username_changed_at,
-    idioma: linha.language,
+const accountOf = (row) =>
+  row && {
+    id: row.id,
+    usuario: row.username,
+    sal: row.salt,
+    hash: row.hash,
+    email: row.email,
+    criada_em: row.created_at,
+    dono_em: row.owner_since,
+    desativada_em: row.disabled_at,
+    tv: row.token_version,
+    exibicao: row.display_name,
+    exibicao_chave: row.display_name_key,
+    usuario_trocado_em: row.username_changed_at,
+    idioma: row.language,
   };
 
-const valoresDaConta = (account) =>
-  semUndefined({
+const accountValues = (account) =>
+  withoutUndefined({
     id: account.id,
     username: account.usuario,
     salt: account.sal,
@@ -44,19 +44,19 @@ const valoresDaConta = (account) =>
     language: account.idioma,
   });
 
-const cargoDe = (linha) =>
-  linha && {
-    id: linha.id,
-    nome: linha.name,
-    cor: linha.color,
-    posicao: linha.position,
-    permissoes: linha.permissions,
-    sistema: linha.system,
-    criada_em: linha.created_at,
+const roleOf = (row) =>
+  row && {
+    id: row.id,
+    nome: row.name,
+    cor: row.color,
+    posicao: row.position,
+    permissoes: row.permissions,
+    sistema: row.system,
+    criada_em: row.created_at,
   };
 
-const valoresDoCargo = (role) =>
-  semUndefined({
+const roleValues = (role) =>
+  withoutUndefined({
     id: role.id,
     name: role.nome,
     color: role.cor,
@@ -66,34 +66,34 @@ const valoresDoCargo = (role) =>
     created_at: role.criada_em,
   });
 
-const identidadeDe = (linha) =>
-  linha && {
-    provedor: linha.provider,
-    sujeito: linha.subject,
-    conta_id: linha.account_id,
-    email: linha.email,
-    nome: linha.name,
-    criada_em: linha.created_at,
+const identityOf = (row) =>
+  row && {
+    provedor: row.provider,
+    sujeito: row.subject,
+    conta_id: row.account_id,
+    email: row.email,
+    nome: row.name,
+    criada_em: row.created_at,
   };
 
-const sessaoDe = (linha) =>
-  linha && {
-    sid: linha.sid,
-    conta_id: linha.account_id,
-    papel: linha.kind === "account" ? "conta" : "convidado",
-    refresh_hash: linha.refresh_hash,
-    anterior_hash: linha.previous_hash,
-    geracao: linha.generation,
-    criada_em: linha.created_at,
-    expira_em: linha.expires_at,
-    revogada_em: linha.revoked_at,
-    tv: linha.token_version,
-    ip: linha.ip,
-    agente: linha.user_agent,
+const sessionOf = (row) =>
+  row && {
+    sid: row.sid,
+    conta_id: row.account_id,
+    papel: row.kind === "account" ? "conta" : "convidado",
+    refresh_hash: row.refresh_hash,
+    anterior_hash: row.previous_hash,
+    geracao: row.generation,
+    criada_em: row.created_at,
+    expira_em: row.expires_at,
+    revogada_em: row.revoked_at,
+    tv: row.token_version,
+    ip: row.ip,
+    agente: row.user_agent,
   };
 
-const valoresDaSessao = (session) =>
-  semUndefined({
+const sessionValues = (session) =>
+  withoutUndefined({
     sid: session.sid,
     account_id: session.conta_id,
     kind:
@@ -113,63 +113,63 @@ const valoresDaSessao = (session) =>
     user_agent: session.agente,
   });
 
-const valoresDaIdentidade = (identidade) =>
-  semUndefined({
-    provider: identidade.provedor,
-    subject: identidade.sujeito,
-    account_id: identidade.conta_id,
-    email: identidade.email,
-    name: identidade.nome,
-    created_at: identidade.criada_em,
+const identityValues = (identity) =>
+  withoutUndefined({
+    provider: identity.provedor,
+    subject: identity.sujeito,
+    account_id: identity.conta_id,
+    email: identity.email,
+    name: identity.nome,
+    created_at: identity.criada_em,
   });
 
 export function createRepository(db) {
   const accounts = () => db.selectFrom("accounts").selectAll();
   const roles = () => db.selectFrom("account_roles").selectAll();
-  const sessoes = () => db.selectFrom("account_sessions").selectAll();
+  const sessions = () => db.selectFrom("account_sessions").selectAll();
 
   return {
     // ---- contas
-    inserirConta: (account) =>
-      db.insertInto("accounts").values(valoresDaConta(account)).execute(),
+    insertAccount: (account) =>
+      db.insertInto("accounts").values(accountValues(account)).execute(),
 
-    porId: (id) =>
+    byId: (id) =>
       accounts()
         .where("id", "=", id)
         .executeTakeFirst()
-        .then(contaDe),
+        .then(accountOf),
 
-    porUsuario: (user) =>
+    byUsername: (user) =>
       accounts()
         .where("username", "=", user)
         .executeTakeFirst()
-        .then(contaDe),
+        .then(accountOf),
 
-    porEmail: (email) =>
+    byEmail: (email) =>
       email
         ? accounts()
             .where("email", "=", email)
             .executeTakeFirst()
-            .then(contaDe)
+            .then(accountOf)
         : Promise.resolve(undefined),
 
-    porExibicao: (key) =>
+    byDisplayName: (key) =>
       accounts()
         .where("display_name_key", "=", key)
         .executeTakeFirst()
-        .then(contaDe),
+        .then(accountOf),
 
-    definirExibicao: (id, exibicao, key) =>
+    setDisplayName: (id, displayName, key) =>
       db
         .updateTable("accounts")
-        .set({ display_name: exibicao, display_name_key: key })
+        .set({ display_name: displayName, display_name_key: key })
         .where("id", "=", id)
         .execute(),
 
     /**
      * Language chosen by the person; null returns to inherit the instance default.
      */
-    definirIdioma: (id, language) =>
+    setLanguage: (id, language) =>
       db
         .updateTable("accounts")
         .set({ language: language })
@@ -179,176 +179,176 @@ export function createRepository(db) {
     /**
      * Change your login and stamp when: this is where the deadline is counted.
      */
-    definirUsuario: (id, user, em) =>
+    setUsername: (id, user, at) =>
       db
         .updateTable("accounts")
-        .set({ username: user, username_changed_at: em })
+        .set({ username: user, username_changed_at: at })
         .where("id", "=", id)
         .execute(),
 
-    dono: () =>
+    owner: () =>
       accounts()
         .where("owner_since", "is not", null)
         .orderBy("owner_since", "asc")
         .executeTakeFirst()
-        .then(contaDe),
+        .then(accountOf),
 
-    definirDono: (id, em) =>
+    setOwner: (id, at) =>
       db
         .updateTable("accounts")
-        .set({ owner_since: em })
+        .set({ owner_since: at })
         .where("id", "=", id)
         .execute(),
 
-    listarContas: () =>
-      accounts().orderBy("username", "asc").execute().then((linhas) =>
-        linhas.map(contaDe),
+    listAccounts: () =>
+      accounts().orderBy("username", "asc").execute().then((rows) =>
+        rows.map(accountOf),
       ),
 
-    definirTv: (id, tv) =>
+    setTokenVersion: (id, tv) =>
       db
         .updateTable("accounts")
         .set({ token_version: tv })
         .where("id", "=", id)
         .execute(),
 
-    definirSenha: (id, sal, hash) =>
+    setPassword: (id, salt, hash) =>
       db
         .updateTable("accounts")
-        .set({ salt: sal, hash })
+        .set({ salt: salt, hash })
         .where("id", "=", id)
         .execute(),
 
     // ---- identidades (Google)
-    identidade: (provedor, sujeito) =>
+    identity: (provider, subject) =>
       db
         .selectFrom("account_identities")
         .selectAll()
-        .where("provider", "=", provedor)
-        .where("subject", "=", sujeito)
+        .where("provider", "=", provider)
+        .where("subject", "=", subject)
         .executeTakeFirst()
-        .then(identidadeDe),
+        .then(identityOf),
 
-    inserirIdentidade: (identidade) =>
+    insertIdentity: (identity) =>
       db
         .insertInto("account_identities")
-        .values(valoresDaIdentidade(identidade))
+        .values(identityValues(identity))
         .onConflict((oc) =>
           oc.columns(["provider", "subject"]).doNothing(),
         )
         .execute(),
 
     // ---- sessions
-    inserirSessao: (session) =>
+    insertSession: (session) =>
       db
         .insertInto("account_sessions")
-        .values(valoresDaSessao(session))
+        .values(sessionValues(session))
         .execute(),
 
-    sessao: (sid) =>
-      sessoes()
+    session: (sid) =>
+      sessions()
         .where("sid", "=", sid)
         .executeTakeFirst()
-        .then(sessaoDe),
+        .then(sessionOf),
 
-    sessaoPorRefresh: (hash) =>
-      sessoes()
+    sessionByRefresh: (hash) =>
+      sessions()
         .where("refresh_hash", "=", hash)
         .executeTakeFirst()
-        .then(sessaoDe),
+        .then(sessionOf),
 
-    sessaoPorAnterior: (hash) =>
-      sessoes()
+    sessionByPrevious: (hash) =>
+      sessions()
         .where("previous_hash", "=", hash)
         .executeTakeFirst()
-        .then(sessaoDe),
+        .then(sessionOf),
 
-    rotacionarSessao: (sid, values) =>
+    rotateSession: (sid, values) =>
       db
         .updateTable("account_sessions")
-        .set(valoresDaSessao({ ...values, sid }))
+        .set(sessionValues({ ...values, sid }))
         .where("sid", "=", sid)
         .execute(),
 
-    revogarSessao: (sid, em) =>
+    revokeSession: (sid, at) =>
       db
         .updateTable("account_sessions")
-        .set({ revoked_at: em })
+        .set({ revoked_at: at })
         .where("sid", "=", sid)
         .execute(),
 
-    revogarSessoesDaConta: (contaId, em) =>
+    revokeAccountSessions: (accountId, at) =>
       db
         .updateTable("account_sessions")
-        .set({ revoked_at: em })
-        .where("account_id", "=", contaId)
+        .set({ revoked_at: at })
+        .where("account_id", "=", accountId)
         .where("revoked_at", "is", null)
         .execute(),
 
-    apagarSessoesVencidas: (limite) =>
+    deleteExpiredSessions: (limit) =>
       db
         .deleteFrom("account_sessions")
-        .where("expires_at", "<", limite)
+        .where("expires_at", "<", limit)
         .execute(),
 
     // ---- cargos
-    listarCargos: () =>
-      roles().orderBy("position", "desc").execute().then((linhas) =>
-        linhas.map(cargoDe),
+    listRoles: () =>
+      roles().orderBy("position", "desc").execute().then((rows) =>
+        rows.map(roleOf),
       ),
 
-    cargo: (id) =>
+    role: (id) =>
       roles()
         .where("id", "=", id)
         .executeTakeFirst()
-        .then(cargoDe),
+        .then(roleOf),
 
-    inserirCargo: (role) =>
-      db.insertInto("account_roles").values(valoresDoCargo(role)).execute(),
+    insertRole: (role) =>
+      db.insertInto("account_roles").values(roleValues(role)).execute(),
 
-    atualizarCargo: (id, values) =>
+    updateRole: (id, values) =>
       db
         .updateTable("account_roles")
-        .set(valoresDoCargo(values))
+        .set(roleValues(values))
         .where("id", "=", id)
         .execute(),
 
-    removerCargo: (id) =>
+    deleteRole: (id) =>
       db.deleteFrom("account_roles").where("id", "=", id).execute(),
 
     /**
      * Reorder in transaction: a failure in the middle leaves no swapped roles.
      */
-    reordenarCargos: (list) =>
+    reorderRoles: (list) =>
       db.transaction().execute(async (trx) => {
-        for (const { id, posicao } of list)
+        for (const { id, posicao: position } of list)
           await trx
             .updateTable("account_roles")
-            .set({ position: posicao })
+            .set({ position: position })
             .where("id", "=", id)
             .execute();
       }),
 
     // ---- links
-    vincular: (contaId, cargoId, em) =>
+    vincular: (accountId, roleId, at) =>
       db
         .insertInto("account_role_assignments")
         .values({
-          account_id: contaId,
-          role_id: cargoId,
-          created_at: em,
+          account_id: accountId,
+          role_id: roleId,
+          created_at: at,
         })
         .onConflict((oc) => oc.columns(["account_id", "role_id"]).doNothing())
         .execute(),
 
-    desvincular: (contaId, cargoId) =>
+    unlink: (accountId, roleId) =>
       db
         .deleteFrom("account_role_assignments")
-        .where("account_id", "=", contaId)
-        .where("role_id", "=", cargoId)
+        .where("account_id", "=", accountId)
+        .where("role_id", "=", roleId)
         .execute(),
 
-    cargosDaConta: (contaId) =>
+    rolesOfAccount: (accountId) =>
       db
         .selectFrom("account_role_assignments as m")
         .innerJoin("account_roles as c", "c.id", "m.role_id")
@@ -361,38 +361,38 @@ export function createRepository(db) {
           "c.system",
           "c.created_at",
         ])
-        .where("m.account_id", "=", contaId)
+        .where("m.account_id", "=", accountId)
         .orderBy("c.position", "desc")
         .execute()
-        .then((linhas) => linhas.map(cargoDe)),
+        .then((rows) => rows.map(roleOf)),
 
-    vinculos: () =>
+    links: () =>
       db
         .selectFrom("account_role_assignments")
         .selectAll()
         .execute()
-        .then((linhas) =>
-          linhas.map((linha) => ({
-            conta_id: linha.account_id,
-            cargo_id: linha.role_id,
-            criada_em: linha.created_at,
+        .then((rows) =>
+          rows.map((row) => ({
+            conta_id: row.account_id,
+            cargo_id: row.role_id,
+            criada_em: row.created_at,
           })),
         ),
 
-    contasDoCargo: (cargoId) =>
+    accountsWithRole: (roleId) =>
       db
         .selectFrom("account_role_assignments")
         .select("account_id")
-        .where("role_id", "=", cargoId)
+        .where("role_id", "=", roleId)
         .execute()
-        .then((linhas) =>
-          linhas.map((linha) => ({ conta_id: linha.account_id })),
+        .then((rows) =>
+          rows.map((row) => ({ conta_id: row.account_id })),
         ),
 
-    removerVinculosDoCargo: (cargoId) =>
+    removeLinksForRole: (roleId) =>
       db
         .deleteFrom("account_role_assignments")
-        .where("role_id", "=", cargoId)
+        .where("role_id", "=", roleId)
         .execute(),
   };
 }

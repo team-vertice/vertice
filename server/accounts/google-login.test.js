@@ -6,39 +6,39 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, before, describe, it } from "node:test";
 
-import { criarContas } from "./index.js";
+import { createAccounts } from "./index.js";
 
-const SEGREDO = "teste-de-segredo-com-mais-de-32-caracteres";
-let pasta;
-let modulo;
+const SECRET = "teste-de-segredo-com-mais-de-32-caracteres";
+let folder;
+let accountsModule;
 
 function socket(name) {
   return { id: name, ip: "127.0.0.1", name: null, caixa: [], readyState: 1 };
 }
 
-const ultima = (s, tipo) =>
-  [...s.caixa].reverse().find((message) => message.type === tipo);
+const last = (s, kind) =>
+  [...s.caixa].reverse().find((message) => message.type === kind);
 
-async function enviar(s, message) {
-  assert.equal(await modulo.aoMensagem(s, message), true);
+async function send(s, message) {
+  assert.equal(await accountsModule.onMessage(s, message), true);
   return s.caixa.at(-1);
 }
 
 before(async () => {
-  pasta = await mkdtemp(join(tmpdir(), "vertice-google-"));
-  modulo = await criarContas({
-    conexoes: {
-      enviar: (s, message) => s.caixa.push(message),
-      todos: () => [],
-      aoDeslogar: () => {},
+  folder = await mkdtemp(join(tmpdir(), "vertice-google-"));
+  accountsModule = await createAccounts({
+    connections: {
+      send: (s, message) => s.caixa.push(message),
+      all: () => [],
+      onLogout: () => {},
     },
-    dados: pasta,
-    arquivoDoBanco: ":memory:",
-    segredo: SEGREDO,
+    dataDir: folder,
+    databaseFile: ":memory:",
+    secret: SECRET,
     googleClientId: "cliente-de-teste.apps.googleusercontent.com",
-    googleVerificador: async (credencial, { nonceEsperado }) => {
-      if (credencial !== "credencial-valida") throw new Error("inválida");
-      if (!String(nonceEsperado).startsWith("nonce-de-teste-"))
+    googleVerifier: async (credential, { nonceEsperado: expectedNonce }) => {
+      if (credential !== "credencial-valida") throw new Error("inválida");
+      if (!String(expectedNonce).startsWith("nonce-de-teste-"))
         throw new Error("nonce");
       return {
         sujeito: "google-123",
@@ -50,70 +50,70 @@ before(async () => {
 });
 
 after(async () => {
-  await modulo.encerrar();
-  await rm(pasta, { recursive: true, force: true });
+  await accountsModule.close();
+  await rm(folder, { recursive: true, force: true });
 });
 
 describe("login Google", () => {
-  let contaId;
+  let accountId;
 
-  it("registra o nonce e cria a conta na primeira entrada", async () => {
+  it("records the nonce and creates the account on first entry", async () => {
     const s = socket("google-1");
-    await enviar(s, {
+    await send(s, {
       type: "google:desafio",
       nonce: "nonce-de-teste-123456",
     });
     assert.equal(
-      ultima(s, "google:desafio").desafio,
+      last(s, "google:desafio").desafio,
       "nonce-de-teste-123456",
     );
 
-    await enviar(s, {
+    await send(s, {
       type: "login:google",
       credencial: "credencial-valida",
       desafio: "nonce-de-teste-123456",
     });
-    const auth = ultima(s, "auth");
+    const auth = last(s, "auth");
     assert.equal(auth.perfil.email, "gabi@exemplo.com");
     assert.equal(auth.perfil.usuario, "gabi");
     assert.ok(auth.perfil.id);
     assert.equal(s.name, "gabi");
-    contaId = auth.perfil.id;
+    accountId = auth.perfil.id;
   });
 
-  it("a segunda entrada reusa a mesma conta", async () => {
+  it("the second entry reuses the same account", async () => {
     const s = socket("google-2");
-    await enviar(s, {
+    await send(s, {
       type: "google:desafio",
       nonce: "nonce-de-teste-654321",
     });
-    await enviar(s, {
+    await send(s, {
       type: "login:google",
       credencial: "credencial-valida",
       desafio: "nonce-de-teste-654321",
     });
-    const auth = ultima(s, "auth");
-    assert.equal(auth.perfil.id, contaId);
+    const auth = last(s, "auth");
+    assert.equal(auth.perfil.id, accountId);
   });
 
-  it("não aceita reutilizar o mesmo nonce", async () => {
+  it("does not accept reusing the same nonce", async () => {
     const s = socket("google-3");
-    await enviar(s, {
+    await send(s, {
       type: "google:desafio",
       nonce: "nonce-de-teste-999999",
     });
-    await enviar(s, {
+    await send(s, {
       type: "login:google",
       credencial: "credencial-valida",
       desafio: "nonce-de-teste-999999",
     });
-    await enviar(s, {
+    await send(s, {
       type: "login:google",
       credencial: "credencial-valida",
       desafio: "nonce-de-teste-999999",
     });
     assert.equal(
-      ultima(s, "auth-error").message.includes("Google"),
+      last(s, "auth-error").message.includes("Google"),
       true,
     );
   });

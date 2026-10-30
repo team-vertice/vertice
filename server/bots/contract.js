@@ -452,7 +452,7 @@ export function mencionaOBot(bot, text) {
 
 /**
  * The profile the rest of the server uses: it is the same format as `socket.conta`,
- * so `podeNaSala`, `podeVerSala` and the `conta:<id>` exceptions work without
+ * so `canInRoom`, `podeVerSala` and the `conta:<id>` exceptions work without
  * any special case. A bot is never Owner and has no roles.
  */
 export function perfilDoBot(bot) {
