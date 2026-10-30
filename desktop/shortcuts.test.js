@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { atalhoGlobalValido } from "./shortcuts.js";
 
-describe("atalhos globais do Electron", () => {
-  it("aceita qualquer número de modificadores, inclusive Ctrl+Shift+S", () => {
+describe("Electron global shortcuts", () => {
+  it("accepts any number of modifiers, including Ctrl+Shift+S", () => {
     for (const shortcut of [
       "M",
       "Ctrl+S",
@@ -17,7 +17,7 @@ describe("atalhos globais do Electron", () => {
       assert.equal(atalhoGlobalValido(shortcut), true, shortcut);
   });
 
-  it("recusa só combinação incompleta, duplicada ou tecla desconhecida", () => {
+  it("rejects only incomplete, duplicate or unknown key combinations", () => {
     for (const shortcut of ["", "Ctrl+", "Ctrl+Ctrl+S", "Ctrl+Shift+Desconhecida"])
       assert.equal(atalhoGlobalValido(shortcut), false, shortcut);
   });
@@ -30,8 +30,8 @@ import { atalhoDoTeclado, criarEscutaPassiva } from "./shortcuts.js";
 const COD = { M: 50, S: 31, F8: 66, Space: 57, Ctrl: 29, Shift: 42, Num5: 76, VolumeUp: 0xe030, Backslash: 43 };
 const evento = (keycode, mods = {}) => ({ keycode, ctrlKey: false, altKey: false, shiftKey: false, metaKey: false, ...mods });
 
-describe("tecla da escuta passiva para o texto do atalho", () => {
-  it("monta tecla sozinha e combinações, no formato do renderer", () => {
+describe("passive listening key to the shortcut text", () => {
+  it("builds a lone key and combinations in the renderer format", () => {
     assert.equal(atalhoDoTeclado(evento(COD.M)), "M");
     assert.equal(atalhoDoTeclado(evento(COD.F8)), "F8");
     assert.equal(atalhoDoTeclado(evento(COD.Space)), "Space");
@@ -45,14 +45,14 @@ describe("tecla da escuta passiva para o texto do atalho", () => {
     );
   });
 
-  it("modificador sozinho e tecla desconhecida não são atalho", () => {
+  it("a lone modifier and an unknown key are not a shortcut", () => {
     assert.equal(atalhoDoTeclado(evento(COD.Ctrl, { ctrlKey: true })), null);
     assert.equal(atalhoDoTeclado(evento(COD.Shift, { shiftKey: true })), null);
     assert.equal(atalhoDoTeclado(evento(9999)), null);
   });
 });
 
-describe("escuta passiva", () => {
+describe("passive listening", () => {
   const montar = () => {
     const teclado = new EventEmitter();
     const acionadas = [];
@@ -60,7 +60,7 @@ describe("escuta passiva", () => {
     return { teclado, acionadas, escuta };
   };
 
-  it("aciona só o que está vinculado", () => {
+  it("triggers only what is bound", () => {
     const { teclado, acionadas, escuta } = montar();
     escuta.definir({ microfone: "M", som: "Ctrl+Shift+S", audio: null });
     teclado.emit("keydown", evento(COD.M));
@@ -71,7 +71,7 @@ describe("escuta passiva", () => {
     assert.deepEqual(acionadas, ["microfone", "som"]);
   });
 
-  it("tecla segurada (repetição do sistema) aciona uma vez", () => {
+  it("a held key (system repeat) triggers once", () => {
     const { teclado, acionadas, escuta } = montar();
     escuta.definir({ microfone: "M", som: null, audio: null });
     for (let i = 0; i < 5; i++) teclado.emit("keydown", evento(COD.M));
@@ -80,7 +80,7 @@ describe("escuta passiva", () => {
     assert.deepEqual(acionadas, ["microfone", "microfone"]);
   });
 
-  it("trocar ou remover os vínculos para de acionar o antigo", () => {
+  it("changing or removing bindings stops triggering the old one", () => {
     const { teclado, acionadas, escuta } = montar();
     escuta.definir({ microfone: "M", som: null, audio: null });
     escuta.definir({ microfone: "F8", som: null, audio: null });
@@ -93,7 +93,7 @@ describe("escuta passiva", () => {
     assert.deepEqual(acionadas, ["microfone"]);
   });
 
-  it("vínculo inválido é recusado e os válidos continuam", () => {
+  it("an invalid binding is rejected and valid ones keep working", () => {
     const { escuta } = montar();
     assert.deepEqual(escuta.definir({ microfone: "Ctrl+", som: "M", audio: null }).recusados, {
       microfone: "combinação inválida",

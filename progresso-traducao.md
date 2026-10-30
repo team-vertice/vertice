@@ -398,7 +398,7 @@ Observações:
 - [x] `desktop/setup-preload.cjs`
 - [x] `desktop/setup.html`
 - [x] `desktop/shortcuts.js`
-- [ ] `desktop/shortcuts.test.js`
+- [x] `desktop/shortcuts.test.js`
 - [x] `desktop/system-audio.js`
 - [x] `desktop/tray.js`
 - [ ] `desktop/tray.test.js`
