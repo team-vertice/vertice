@@ -289,7 +289,7 @@ Observações:
 - [x] `server/accounts/repository.js`
 - [x] `server/accounts/roles.js`
 - [x] `server/accounts/room-permissions.js`
-- [ ] `server/accounts/room-permissions.test.js`
+- [x] `server/accounts/room-permissions.test.js`
 - [x] `server/accounts/service.js`
 - [x] `server/admin/admin.js`
 - [x] `server/admin/admin.test.js`

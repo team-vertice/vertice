@@ -32,15 +32,15 @@ const convidado = () => ({
   permissoes: [],
 });
 
-describe("permissões por sala", () => {
-  it("sala sem exceções é aberta para todos, inclusive convidado", () => {
+describe("permissions per room", () => {
+  it("a room without exceptions is open to everyone, including guests", () => {
     assert.equal(podeNaSala(conta(), {}, "acessar"), true);
     assert.equal(podeNaSala(conta(), {}, "conversar"), true);
     assert.equal(podeNaSala(convidado(), {}, "acessar"), true);
     assert.equal(podeNaSala(null, {}, "acessar"), false);
   });
 
-  it("@all negar fecha a sala para convidado e para quem não tem exceção", () => {
+  it("@all deny closes the room for guests and for those without an exception", () => {
     const permissions = { [ALVO_TODOS]: { acessar: "negar" } };
     assert.equal(podeNaSala(convidado(), permissions, "acessar"), false);
     assert.equal(podeNaSala(conta(), permissions, "acessar"), false);
@@ -48,7 +48,7 @@ describe("permissões por sala", () => {
     assert.equal(podeNaSala(conta(), permissions, "conversar"), true);
   });
 
-  it("cargo com permitir vence o @all fechado", () => {
+  it("a role with allow beats the closed @all", () => {
     const permissions = {
       [ALVO_TODOS]: { acessar: "negar" },
       [alvoDeCargo("membro")]: { acessar: "permitir" },
@@ -61,14 +61,14 @@ describe("permissões por sala", () => {
     assert.equal(podeNaSala(convidado(), permissions, "acessar"), false);
   });
 
-  it("cargo com negar fecha para quem tem o cargo", () => {
+  it("a role with deny closes it for those who have the role", () => {
     const permissions = { [alvoDeCargo("membro")]: { conversar: "negar" } };
     const marina = conta({ cargos: [{ id: "membro", posicao: 10 }] });
     assert.equal(podeNaSala(marina, permissions, "conversar"), false);
     assert.equal(podeNaSala(conta(), permissions, "conversar"), true);
   });
 
-  it("entre dois cargos, permitir vence negar", () => {
+  it("between two roles, allow beats deny", () => {
     const permissions = {
       [alvoDeCargo("membro")]: { conversar: "negar" },
       [alvoDeCargo("dj")]: { conversar: "permitir" },
@@ -82,7 +82,7 @@ describe("permissões por sala", () => {
     assert.equal(podeNaSala(marina, permissions, "conversar"), true);
   });
 
-  it("a exceção da conta é a última palavra", () => {
+  it("the account exception has the final say", () => {
     const permissions = {
       [ALVO_TODOS]: { conversar: "negar" },
       [alvoDeCargo("membro")]: { conversar: "permitir" },
@@ -98,7 +98,7 @@ describe("permissões por sala", () => {
     assert.equal(podeNaSala(marina, liberada, "conversar"), true);
   });
 
-  it("Dono e Administrador passam por cima das exceções", () => {
+  it("Owner and Administrator override the exceptions", () => {
     const permissions = { [ALVO_TODOS]: { acessar: "negar", conversar: "negar" } };
     assert.equal(
       podeNaSala(conta({ dono: true }), permissions, "acessar"),
@@ -110,7 +110,7 @@ describe("permissões por sala", () => {
     );
   });
 
-  it("o bot passa por cima como o Dono (quem limita é o token)", () => {
+  it("the bot overrides like the Owner (the token is what limits it)", () => {
     const permissions = {
       [ALVO_TODOS]: { acessar: "negar", conversar: "negar" },
       [alvoDeConta("bot-1")]: { acessar: "negar", conversar: "negar" },
@@ -135,8 +135,8 @@ describe("permissões por sala", () => {
   });
 });
 
-describe("saneamento do mapa de exceções", () => {
-  it("descarta alvo, chave e valor desconhecidos", () => {
+describe("cleanup of the exception map", () => {
+  it("discards unknown target, key and value", () => {
     const clean = limparPermissoesDeSala({
       [ALVO_TODOS]: { acessar: "permitir", conversar: "talvez", outra: "negar" },
       [alvoDeCargo("membro")]: { conversar: "negar" },
@@ -150,7 +150,7 @@ describe("saneamento do mapa de exceções", () => {
     });
   });
 
-  it("exceção que fica só com valores inválidos some", () => {
+  it("an exception left with only invalid values disappears", () => {
     assert.deepEqual(
       limparPermissoesDeSala({ [ALVO_TODOS]: { conversar: "não" } }),
       {},
@@ -159,7 +159,7 @@ describe("saneamento do mapa de exceções", () => {
     assert.deepEqual(limparPermissoesDeSala([]), {});
   });
 
-  it("alvoValido aceita @all, cargo e conta", () => {
+  it("alvoValido accepts @all, role and account", () => {
     assert.equal(alvoValido(ALVO_TODOS), true);
     assert.equal(alvoValido(alvoDeCargo("membro")), true);
     assert.equal(alvoValido(alvoDeConta("1a2b3c")), true);
