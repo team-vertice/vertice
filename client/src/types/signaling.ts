@@ -8,9 +8,9 @@ import type {
   CargoResumido,
   MembroDoServidor,
   Perfil,
-  PermissaoDeSala,
+  RoomPermission,
   PermissoesDaSala,
-  ValorDePermissao,
+  PermissionValue,
 } from "./roles";
 import type {
   ChatMessageToServer,
@@ -255,7 +255,7 @@ export type ServerMessage =
  * Group the room is in, with its exceptions; null = no group.
  */
       grupo?: { id: string; nome: string; permissoes: PermissoesDaSala } | null;
-      catalogo: { chave: PermissaoDeSala; rotulo: string; descricao: string }[];
+      catalogo: { chave: RoomPermission; rotulo: string; descricao: string }[];
       cargos: Cargo[];
       membros: RoomMember[];
     }
@@ -264,7 +264,7 @@ export type ServerMessage =
       grupoId: string;
       nome: string;
       permissoes: PermissoesDaSala;
-      catalogo: { chave: PermissaoDeSala; rotulo: string; descricao: string }[];
+      catalogo: { chave: RoomPermission; rotulo: string; descricao: string }[];
       cargos: Cargo[];
       membros: RoomMember[];
     }
@@ -392,11 +392,11 @@ export type ClientMessage =
       type: "sala:permissao";
       code: string;
       alvo: string;
-      chave: PermissaoDeSala;
+      chave: RoomPermission;
       /**
  * null = return to inherit.
  */
-      valor: ValorDePermissao | null;
+      valor: PermissionValue | null;
     }
   | {
       type: "sala:grupo:permissoes";
@@ -406,11 +406,11 @@ export type ClientMessage =
       type: "sala:grupo:permissao";
       grupoId: string;
       alvo: string;
-      chave: PermissaoDeSala;
+      chave: RoomPermission;
       /**
  * null = return to inherit.
  */
-      valor: ValorDePermissao | null;
+      valor: PermissionValue | null;
     }
   | {
       type: "sala:herdar";

@@ -3,7 +3,7 @@
 import { create } from "zustand";
 import type { Cargo, MembroDoServidor } from "@/types/roles";
 
-interface EstadoDosCargos {
+interface RolesState {
   cargos: Cargo[];
   membros: MembroDoServidor[];
   /**
@@ -25,7 +25,7 @@ interface EstadoDosCargos {
   limpar: () => void;
 }
 
-export const useCargos = create<EstadoDosCargos>((set) => ({
+export const useRoles = create<RolesState>((set) => ({
   cargos: [],
   membros: [],
   meuCargoMaximo: 0,

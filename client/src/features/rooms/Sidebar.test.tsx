@@ -4,7 +4,7 @@ import { STORAGE } from "@/config";
 import { i18n } from "@/i18n";
 import { useCall } from "@/stores/call";
 import { useChat } from "@/stores/chat";
-import { useGrupos } from "@/stores/groups";
+import { useGroups } from "@/stores/groups";
 import type { RoomSummary } from "@/types/signaling";
 import { BarraLateral } from "./Sidebar";
 
@@ -143,7 +143,7 @@ describe("list of rooms with participants", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     localStorage.clear();
-    useGrupos.setState({ layout: LAYOUT, podeEditar: true, recebido: true });
+    useGroups.setState({ layout: LAYOUT, podeEditar: true, recebido: true });
     useCall.setState({ modo: "servidor", salas, sala: null, nome: "ana", meuId: "1" });
     useChat.setState({ deFora: false, sala: null });
   });
@@ -256,7 +256,7 @@ describe("list of rooms with participants", () => {
   });
 
   it("server without groups: whoever organizes sends the layout that is on the screen", () => {
-    useGrupos.setState({ layout: null, podeEditar: true, recebido: true });
+    useGroups.setState({ layout: null, podeEditar: true, recebido: true });
     montar();
     // Default groups exist on the screen and go to the server — they are where the
     // rooms will be able to inherit permissions.
@@ -265,7 +265,7 @@ describe("list of rooms with participants", () => {
   });
 
   it("guest does not send any layout to the server", () => {
-    useGrupos.setState({ layout: null, podeEditar: false, recebido: true });
+    useGroups.setState({ layout: null, podeEditar: false, recebido: true });
     montar();
     expect(localStorage.getItem(STORAGE.gruposDasSalas)).toBeNull();
   });
@@ -374,7 +374,7 @@ describe("list of rooms with participants", () => {
   });
 
   it("whoever is not an Owner or Administrator only watches: without handle and without group controls", () => {
-    useGrupos.setState({ layout: LAYOUT, podeEditar: false, recebido: true });
+    useGroups.setState({ layout: LAYOUT, podeEditar: false, recebido: true });
     montar();
     expect(screen.queryByTestId("alca-PATIO")).toBeNull();
     expect(screen.queryByTestId("novo-grupo")).toBeNull();
@@ -390,7 +390,7 @@ describe("list of rooms with participants", () => {
   });
 
   it("empty group shows a target for dragging", () => {
-    useGrupos.setState({
+    useGroups.setState({
       layout: { grupos: [...LAYOUT.grupos, { id: "g-vazio", nome: "Vazio", salas: [] }], soltas: [] },
       podeEditar: true,
       recebido: true,
@@ -403,7 +403,7 @@ describe("list of rooms with participants", () => {
 
   it("in local mode, guest does not organize and account created in the app does", () => {
     // Before the server response, the right comes from the profile.
-    useGrupos.setState({ layout: LAYOUT, podeEditar: false, recebido: false });
+    useGroups.setState({ layout: LAYOUT, podeEditar: false, recebido: false });
     useCall.setState({ modo: "local", conta: false });
     montar();
     expect(screen.queryByTestId("alca-PATIO")).toBeNull();
@@ -411,7 +411,7 @@ describe("list of rooms with participants", () => {
   });
 
   it("in local mode, the account created in the app can organize", () => {
-    useGrupos.setState({ layout: LAYOUT, podeEditar: false, recebido: false });
+    useGroups.setState({ layout: LAYOUT, podeEditar: false, recebido: false });
     useCall.setState({ modo: "local", conta: true });
     montar();
     expect(screen.getByTestId("alca-PATIO")).toBeInTheDocument();

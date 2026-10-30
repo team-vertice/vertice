@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
-import { usePessoas } from "@/stores/people";
+import { usePeople } from "@/stores/people";
 import type { ChannelPerson } from "@/types/signaling";
 import { ListaDePessoas } from "./PeopleList";
 
@@ -12,7 +12,7 @@ const PESSOAS: ChannelPerson[] = [
 ];
 
 function montar(people: ChannelPerson[] | undefined, extra: { carregando?: boolean; erro?: string } = {}) {
-  usePessoas.setState({
+  usePeople.setState({
     listas: people ? { MURAL: people } : {},
     carregando: extra.carregando ? { MURAL: true } : {},
     erro: extra.erro ? { MURAL: extra.erro } : {},
@@ -20,7 +20,7 @@ function montar(people: ChannelPerson[] | undefined, extra: { carregando?: boole
 }
 
 describe("quem enxerga o canal", () => {
-  beforeEach(() => usePessoas.setState({ listas: {}, carregando: {}, erro: {} }));
+  beforeEach(() => usePeople.setState({ listas: {}, carregando: {}, erro: {} }));
 
   it("separates online from offline, with role and guest", () => {
     montar(PESSOAS);

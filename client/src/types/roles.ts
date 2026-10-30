@@ -145,14 +145,14 @@ export const PERMISSOES: {
 /**
  * Permissions that only exist within a room (Discord style).
  */
-export type PermissaoDeSala = "acessar" | "conversar";
+export type RoomPermission = "acessar" | "conversar";
 
 /**
  * Absent = inherits. There is no third value: it avoids an impossible state.
  */
-export type ValorDePermissao = "permitir" | "negar";
+export type PermissionValue = "permitir" | "negar";
 
-export type ExcecoesDeSala = Partial<Record<PermissaoDeSala, ValorDePermissao>>;
+export type ExcecoesDeSala = Partial<Record<RoomPermission, PermissionValue>>;
 
 /**
  * target → key → value. Targets: `@all`, `cargo:<id>`, `conta:<id>`.
@@ -165,11 +165,11 @@ export const roleTarget = (id: string) => `cargo:${id}`;
 export const accountTarget = (id: string) => `conta:${id}`;
 
 export const ROOM_PERMISSIONS: {
-  chave: PermissaoDeSala;
+  chave: RoomPermission;
   rotulo: string;
   descricao: string;
-  rotuloKey?: `rooms.permissions.catalog.${PermissaoDeSala}.label`;
-  descricaoKey?: `rooms.permissions.catalog.${PermissaoDeSala}.description`;
+  rotuloKey?: `rooms.permissions.catalog.${RoomPermission}.label`;
+  descricaoKey?: `rooms.permissions.catalog.${RoomPermission}.description`;
 }[] = [
   {
     chave: "acessar",

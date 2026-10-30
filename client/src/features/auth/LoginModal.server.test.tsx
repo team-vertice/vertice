@@ -2,7 +2,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useCall } from "@/stores/call";
-import { useIdentidade } from "@/stores/identity";
+import { useIdentity } from "@/stores/identity";
 import type { Perfil } from "@/types/roles";
 import { EntradaModal } from "./LoginModal";
 
@@ -42,7 +42,7 @@ describe("DentroModal on the published server", () => {
   beforeEach(() => {
     localStorage.clear();
     vi.clearAllMocks();
-    useIdentidade.setState({ salvando: false, erro: null });
+    useIdentity.setState({ salvando: false, erro: null });
     useCall.setState({
       modo: "servidor",
       autenticado: true,
@@ -191,7 +191,7 @@ describe("DentroModal on the published server", () => {
   });
 
   it("the identity error appears in the account tab", () => {
-    useIdentidade.setState({ erro: "Já existe alguém com esse nome de exibição." });
+    useIdentity.setState({ erro: "Já existe alguém com esse nome de exibição." });
     render(<EntradaModal aberto aoFechar={() => {}} />);
     expect(screen.getByTestId("erro-identidade")).toHaveTextContent(
       "Já existe alguém",

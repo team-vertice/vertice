@@ -3,7 +3,7 @@ import "./ChatList.css";
 import { useEffect, useLayoutEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { loadOlder } from "@/lib/chat/client";
-import { pedirPessoas } from "@/lib/rooms/people";
+import { requestPeople } from "@/lib/rooms/people";
 import { useChat } from "@/stores/chat";
 import { ItemDoChat } from "./ChatItem";
 
@@ -15,7 +15,7 @@ import { ItemDoChat } from "./ChatItem";
 function useDiretorioDoChat(): void {
   const room = useChat((state) => state.sala);
   useEffect(() => {
-    if (room) pedirPessoas(room);
+    if (room) requestPeople(room);
   }, [room]);
 }
 

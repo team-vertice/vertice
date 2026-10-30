@@ -1,9 +1,9 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { STORAGE } from "@/config";
 import type { RoomLayout } from "@/lib/rooms/layout";
-import { useGrupos } from "@/stores/groups";
+import { useGroups } from "@/stores/groups";
 import type { ClientMessage, ServerMessage } from "@/types/signaling";
-import { ligarGrupos, pedirGrupos, salvarGrupos } from "./groups";
+import { connectGroups, requestGroups, saveGroups } from "./groups";
 
 /**
  * Fake channel: saves what was sent and lets the test "receive".
@@ -35,17 +35,17 @@ describe("groups by channel", () => {
 
   beforeAll(() => {
     canal = canalFalso();
-    desligar = ligarGrupos({ canal });
+    desligar = connectGroups({ canal });
   });
   beforeEach(() => {
     canal.enviadas.length = 0;
     localStorage.clear();
-    useGrupos.setState({ layout: null, podeEditar: true, recebido: false });
+    useGroups.setState({ layout: null, podeEditar: true, recebido: false });
   });
 
   it("saves the layout and the right to edit that the server sent", () => {
     canal.chegar({ type: "sala:grupos", layout: LAYOUT, podeEditar: false });
-    expect(useGrupos.getState()).toMatchObject({
+    expect(useGroups.getState()).toMatchObject({
       layout: LAYOUT,
       podeEditar: false,
       recebido: true,
@@ -57,33 +57,33 @@ describe("groups by channel", () => {
   it("server without groups does not clear cache", () => {
     localStorage.setItem(STORAGE.gruposDasSalas, JSON.stringify(LAYOUT));
     canal.chegar({ type: "sala:grupos", layout: null, podeEditar: true });
-    expect(useGrupos.getState().layout).toBeNull();
+    expect(useGroups.getState().layout).toBeNull();
     expect(cache()).toEqual(LAYOUT);
   });
 
   it("asks the server for the layout", () => {
-    pedirGrupos();
+    requestGroups();
     expect(canal.enviadas).toContainEqual({ type: "sala:grupos" });
   });
 
   it("saving sends the entire layout and is already valid on the screen", () => {
-    salvarGrupos(LAYOUT);
+    saveGroups(LAYOUT);
     expect(canal.enviadas).toContainEqual({ type: "sala:grupos:salvar", layout: LAYOUT });
-    expect(useGrupos.getState().layout).toEqual(LAYOUT);
+    expect(useGroups.getState().layout).toEqual(LAYOUT);
     expect(cache()).toEqual(LAYOUT);
   });
 
   it("without permission, saving does nothing", () => {
-    useGrupos.setState({ podeEditar: false });
-    salvarGrupos(LAYOUT);
+    useGroups.setState({ podeEditar: false });
+    saveGroups(LAYOUT);
     expect(canal.enviadas).toHaveLength(0);
-    expect(useGrupos.getState().layout).toBeNull();
+    expect(useGroups.getState().layout).toBeNull();
     expect(cache()).toBeNull();
   });
 
   it("turning off stops listening", () => {
     desligar();
     canal.chegar({ type: "sala:grupos", layout: LAYOUT, podeEditar: true });
-    expect(useGrupos.getState().layout).toBeNull();
+    expect(useGroups.getState().layout).toBeNull();
   });
 });

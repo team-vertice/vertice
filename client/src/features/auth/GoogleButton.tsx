@@ -3,7 +3,7 @@ import "./GoogleButton.css";
 // person asks; without a network or blocked, the button warns and the password remains valid.
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { novoNonce } from "@/lib/accounts/session";
+import { newNonce } from "@/lib/accounts/session";
 import { entrarComGoogle, pedirDesafioGoogle } from "@/lib/runtime";
 
 interface ContaGoogle {
@@ -72,7 +72,7 @@ export function BotaoDoGoogle({ clientId, lembrar }: Props) {
 
         // The nonce is generated here and registered on the server before the click; the
         // Google token comes back with it and the server checks the pair.
-        const nonce = novoNonce();
+        const nonce = newNonce();
         pedirDesafioGoogle(nonce);
         id.initialize({
           client_id: clientId,

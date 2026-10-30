@@ -14,17 +14,17 @@ import {
   type Perfil,
   type Permissao,
 } from "@/types/roles";
-import { useCargos } from "@/stores/roles";
+import { useRoles } from "@/stores/roles";
 import { useCall } from "@/stores/call";
 import {
-  atribuirCargo,
-  criarCargo,
-  editarCargo,
-  listarCargos,
-  listarMembros,
-  removerCargo,
-  reordenarCargos,
-  retirarCargo,
+  assignRole,
+  createRole,
+  editRole,
+  listRoles,
+  listMembers,
+  removeRole,
+  reorderRoles,
+  removeRoleFrom,
 } from "@/lib/roles/client";
 
 const DONO = { cor: "#f0c674" };
@@ -432,8 +432,8 @@ function MembrosDoServidor({
                               data-testid={`membro-${member.contaId}-${role.id}`}
                               onChange={(event) =>
                                 event.target.checked
-                                  ? atribuirCargo(member.contaId, role.id)
-                                  : retirarCargo(member.contaId, role.id)
+                                  ? assignRole(member.contaId, role.id)
+                                  : removeRoleFrom(member.contaId, role.id)
                               }
                             />
                             <span
@@ -483,7 +483,7 @@ export function GerenciadorDeCargos({ aberto, aoFechar }: Props) {
     carregando,
     salvando,
     erro,
-  } = useCargos();
+  } = useRoles();
   const [aba, setAba] = useState<"cargos" | "membros">("cargos");
   const [criando, setCriando] = useState(false);
 
@@ -495,10 +495,10 @@ export function GerenciadorDeCargos({ aberto, aoFechar }: Props) {
     if (!aberto || modo !== "servidor") return;
     setCriando(false);
     if (!gerenciaCargos && !gerenciaMembros) return;
-    listarCargos();
+    listRoles();
     // The list of members feeds the role count and the Members tab; who
     // You only manage roles and see it in read mode.
-    listarMembros();
+    listMembers();
   }, [aberto, modo, gerenciaCargos, gerenciaMembros]);
 
   if (!aberto || modo !== "servidor" || !perfil) return null;
@@ -510,11 +510,11 @@ export function GerenciadorDeCargos({ aberto, aoFechar }: Props) {
     permissoes: Permissao[];
   }) => {
     if (criando || !selecionado) {
-      criarCargo(data.nome, data.cor, data.permissoes);
+      createRole(data.nome, data.cor, data.permissoes);
       setCriando(false);
       return;
     }
-    editarCargo(selecionado.id, {
+    editRole(selecionado.id, {
       nome: data.nome,
       cor: data.cor,
       permissoes: data.permissoes,
@@ -532,7 +532,7 @@ export function GerenciadorDeCargos({ aberto, aoFechar }: Props) {
     const [movido] = ordenados.splice(indice, 1);
     if (!movido) return;
     ordenados.splice(alvo, 0, movido);
-    reordenarCargos(ordenados.map((role) => role.id));
+    reorderRoles(ordenados.map((role) => role.id));
   };
 
   return (
@@ -570,7 +570,7 @@ export function GerenciadorDeCargos({ aberto, aoFechar }: Props) {
             data-testid="aba-membros"
             onClick={() => {
               setAba("membros");
-              listarMembros();
+              listMembers();
             }}
           >
             {t("roles.tabMembers")}
@@ -598,11 +598,11 @@ export function GerenciadorDeCargos({ aberto, aoFechar }: Props) {
               podeCriar={gerenciaCargos}
               aoSelecionar={(id) => {
                 setCriando(false);
-                useCargos.getState().selecionar(id);
+                useRoles.getState().selecionar(id);
               }}
               aoNovo={() => {
                 setCriando(true);
-                useCargos.getState().selecionar(null);
+                useRoles.getState().selecionar(null);
               }}
               aoMover={move}
             />
@@ -616,7 +616,7 @@ export function GerenciadorDeCargos({ aberto, aoFechar }: Props) {
                 salvando={salvando}
                 aoSalvar={save}
                 aoApagar={() => {
-                  if (selecionado) removerCargo(selecionado.id);
+                  if (selecionado) removeRole(selecionado.id);
                 }}
               />
             ) : (

@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useChat } from "@/stores/chat";
 import { useCall } from "@/stores/call";
-import { usePessoas } from "@/stores/people";
+import { usePeople } from "@/stores/people";
 import type { ChatMessage } from "@/types/chat";
 import { BotaoDoChat } from "./ChatButton";
 import { GavetaDoChat } from "./ChatDrawer";
@@ -65,7 +65,7 @@ function abrirCom(messages: ChatMessage[]) {
 describe("gaveta do chat", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    usePessoas.setState({ listas: {}, carregando: {}, erro: {} });
+    usePeople.setState({ listas: {}, carregando: {}, erro: {} });
     useCall.setState({
       nome: "ana",
       salas: [{ code: "ESTUDIO", name: "Estúdio", description: "", icon: "x", count: 0, participantes: [] }],
@@ -281,7 +281,7 @@ describe("gaveta do chat", () => {
     // Before drawing: the message item and the composer also sign the
     // list (this is where the mentions come from), and change the store after rendering
     // it would be an update outside the act.
-    usePessoas.setState({
+    usePeople.setState({
       listas: {
         PATIO: [
           { usuario: "ana", online: true, cargo: { nome: "DJ", cor: "#c7f277" } },

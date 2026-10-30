@@ -1,20 +1,20 @@
 // Permissions per room on the client side: protocol `sala:*` speaks over the channel
 // that already exists and combines what arrives at the store. It just depends on the channel interface.
 import { translateServerMessage } from "@/lib/serverMessages";
-import { usePermissoesDeSala } from "@/stores/roomPermissions";
-import type { PermissaoDeSala, ValorDePermissao } from "@/types/roles";
+import { useRoomPermissions } from "@/stores/roomPermissions";
+import type { RoomPermission, PermissionValue } from "@/types/roles";
 import type { ClientMessage, ServerMessage } from "@/types/signaling";
 
-export interface CanalDasSalas {
+export interface RoomsChannel {
   aoReceber: (ouvinte: (mensagem: ServerMessage) => void) => () => void;
   enviar: (mensagem: ClientMessage) => void;
 }
 
-let ligacao: CanalDasSalas | null = null;
+let ligacao: RoomsChannel | null = null;
 
-export function ligarPermissoesDeSala({ canal }: { canal: CanalDasSalas }): () => void {
+export function connectRoomPermissions({ canal }: { canal: RoomsChannel }): () => void {
   ligacao = canal;
-  const permissions = () => usePermissoesDeSala.getState();
+  const permissions = () => useRoomPermissions.getState();
   const desligar = canal.aoReceber((message) => {
     switch (message.type) {
       case "sala:permissoes":
@@ -60,8 +60,8 @@ export function ligarPermissoesDeSala({ canal }: { canal: CanalDasSalas }): () =
 /**
  * Open a room screen and ask the server for the exception map.
  */
-export function abrirPermissoesDaSala(code: string): void {
-  usePermissoesDeSala.getState().abrir({ tipo: "sala", id: code });
+export function openRoomPermissions(code: string): void {
+  useRoomPermissions.getState().abrir({ tipo: "sala", id: code });
   ligacao?.enviar({ type: "sala:permissoes", code });
 }
 
@@ -69,25 +69,25 @@ export function abrirPermissoesDaSala(code: string): void {
  * Opens a group's exceptions screen — those that its rooms can inherit.
  * Only Owner/Administrator gets here (the server checks again).
  */
-export function abrirPermissoesDoGrupo(grupoId: string, name: string): void {
-  usePermissoesDeSala.getState().abrir({ tipo: "grupo", id: grupoId, nome: name });
+export function openGroupPermissions(grupoId: string, name: string): void {
+  useRoomPermissions.getState().abrir({ tipo: "grupo", id: grupoId, nome: name });
   ligacao?.enviar({ type: "sala:grupo:permissoes", grupoId });
 }
 
-export function fecharPermissoesDaSala(): void {
-  usePermissoesDeSala.getState().fechar();
+export function closeRoomPermissions(): void {
+  useRoomPermissions.getState().fechar();
 }
 
 /**
  * `valor: null` inherits again. The server responds with the map already updated.
  */
-export function definirPermissaoDaSala(
+export function setRoomPermission(
   code: string,
   alvo: string,
-  key: PermissaoDeSala,
-  value: ValorDePermissao | null,
+  key: RoomPermission,
+  value: PermissionValue | null,
 ): void {
-  const state = usePermissoesDeSala.getState();
+  const state = useRoomPermissions.getState();
   state.definirErro(null);
   state.definirSalvando(true);
   ligacao?.enviar({ type: "sala:permissao", code, alvo, chave: key, valor: value });
@@ -96,13 +96,13 @@ export function definirPermissaoDaSala(
 /**
  * Same thing in the group: it applies to all rooms that inherit from it.
  */
-export function definirPermissaoDoGrupo(
+export function setGroupPermission(
   grupoId: string,
   alvo: string,
-  key: PermissaoDeSala,
-  value: ValorDePermissao | null,
+  key: RoomPermission,
+  value: PermissionValue | null,
 ): void {
-  const state = usePermissoesDeSala.getState();
+  const state = useRoomPermissions.getState();
   state.definirErro(null);
   state.definirSalvando(true);
   ligacao?.enviar({ type: "sala:grupo:permissao", grupoId, alvo, chave: key, valor: value });
@@ -113,8 +113,8 @@ export function definirPermissaoDoGrupo(
  * can be reversed at any time — turning off only the value that is
  * in the room itself.
  */
-export function definirHerancaDaSala(code: string, herdar: boolean): void {
-  const state = usePermissoesDeSala.getState();
+export function setRoomInheritance(code: string, herdar: boolean): void {
+  const state = useRoomPermissions.getState();
   state.definirErro(null);
   state.definirSalvando(true);
   ligacao?.enviar({ type: "sala:herdar", code, herdar });
@@ -123,6 +123,6 @@ export function definirHerancaDaSala(code: string, herdar: boolean): void {
 /**
  * Erase the room once and for all. Whoever is inside receives `sala-apagada` from the server.
  */
-export function apagarSala(code: string): void {
+export function deleteRoom(code: string): void {
   ligacao?.enviar({ type: "sala:deleteMessage", code });
 }

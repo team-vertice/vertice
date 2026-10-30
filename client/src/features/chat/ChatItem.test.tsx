@@ -4,7 +4,7 @@ import { render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useCall } from "@/stores/call";
 import { useChat } from "@/stores/chat";
-import { usePessoas } from "@/stores/people";
+import { usePeople } from "@/stores/people";
 import type { ChatMessage } from "@/types/chat";
 import { ItemDoChat } from "./ChatItem";
 
@@ -44,7 +44,7 @@ function abrir(text: string, { sou = "zeca" } = {}) {
     },
   });
   useChat.setState({ sala: "PATIO" });
-  usePessoas.setState({
+  usePeople.setState({
     listas: { PATIO: QUEM_VE },
     carregando: {},
     erro: {},
@@ -54,7 +54,7 @@ function abrir(text: string, { sou = "zeca" } = {}) {
 
 describe("mention in chat", () => {
   beforeEach(() => {
-    usePessoas.setState({ listas: {}, carregando: {}, erro: {} });
+    usePeople.setState({ listas: {}, carregando: {}, erro: {} });
   });
 
   it("colors the mention of another person green, without highlighting the message", () => {

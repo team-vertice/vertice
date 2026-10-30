@@ -3,7 +3,7 @@
 // stores/call — duplicating here would give two truths.
 import { create } from "zustand";
 
-interface EstadoDaIdentidade {
+interface IdentityState {
   salvando: boolean;
   erro: string | null;
 
@@ -15,7 +15,7 @@ interface EstadoDaIdentidade {
   limpar: () => void;
 }
 
-export const useIdentidade = create<EstadoDaIdentidade>((set) => ({
+export const useIdentity = create<IdentityState>((set) => ({
   salvando: false,
   erro: null,
 

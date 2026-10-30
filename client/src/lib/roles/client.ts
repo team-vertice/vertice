@@ -2,19 +2,19 @@
 // gather what arrives at the store. It depends only on the channel interface — not the runtime,
 // neither WebRTC nor audio.
 import { translateServerMessage } from "@/lib/serverMessages";
-import { useCargos } from "@/stores/roles";
+import { useRoles } from "@/stores/roles";
 import type { ClientMessage, ServerMessage } from "@/types/signaling";
 
-export interface CanalDeCargos {
+export interface RolesChannel {
   aoReceber: (ouvinte: (mensagem: ServerMessage) => void) => () => void;
   enviar: (mensagem: ClientMessage) => void;
 }
 
-let ligacao: CanalDeCargos | null = null;
+let ligacao: RolesChannel | null = null;
 
-export function ligarCargos({ canal }: { canal: CanalDeCargos }): () => void {
+export function connectRoles({ canal }: { canal: RolesChannel }): () => void {
   ligacao = canal;
-  const roles = () => useCargos.getState();
+  const roles = () => useRoles.getState();
   const desligar = canal.aoReceber((message) => {
     switch (message.type) {
       case "cargo:lista":
@@ -52,48 +52,48 @@ export function ligarCargos({ canal }: { canal: CanalDeCargos }): () => void {
   };
 }
 
-export function listarCargos(): void {
-  useCargos.getState().definirCarregando(true);
+export function listRoles(): void {
+  useRoles.getState().definirCarregando(true);
   ligacao?.enviar({ type: "cargo:listar" });
 }
 
-export function listarMembros(): void {
+export function listMembers(): void {
   ligacao?.enviar({ type: "membro:listar" });
 }
 
-export function criarCargo(name: string, color: string, permissions: string[]): void {
-  useCargos.getState().definirSalvando(true);
-  useCargos.getState().definirErro(null);
+export function createRole(name: string, color: string, permissions: string[]): void {
+  useRoles.getState().definirSalvando(true);
+  useRoles.getState().definirErro(null);
   ligacao?.enviar({ type: "cargo:criar", nome: name, cor: color, permissoes: permissions });
 }
 
-export function editarCargo(
+export function editRole(
   id: string,
   values: { nome?: string; cor?: string; permissoes?: string[] },
 ): void {
-  useCargos.getState().definirSalvando(true);
-  useCargos.getState().definirErro(null);
+  useRoles.getState().definirSalvando(true);
+  useRoles.getState().definirErro(null);
   ligacao?.enviar({ type: "cargo:editar", id, ...values });
 }
 
-export function removerCargo(id: string): void {
-  useCargos.getState().definirSalvando(true);
-  useCargos.getState().definirErro(null);
+export function removeRole(id: string): void {
+  useRoles.getState().definirSalvando(true);
+  useRoles.getState().definirErro(null);
   ligacao?.enviar({ type: "cargo:remover", id });
 }
 
-export function reordenarCargos(ids: string[]): void {
+export function reorderRoles(ids: string[]): void {
   ligacao?.enviar({ type: "cargo:reordenar", ids });
 }
 
-export function atribuirCargo(contaId: string, cargoId: string): void {
-  useCargos.getState().definirErro(null);
-  useCargos.getState().definirSalvando(true);
+export function assignRole(contaId: string, cargoId: string): void {
+  useRoles.getState().definirErro(null);
+  useRoles.getState().definirSalvando(true);
   ligacao?.enviar({ type: "membro:atribuir", contaId, cargoId });
 }
 
-export function retirarCargo(contaId: string, cargoId: string): void {
-  useCargos.getState().definirErro(null);
-  useCargos.getState().definirSalvando(true);
+export function removeRoleFrom(contaId: string, cargoId: string): void {
+  useRoles.getState().definirErro(null);
+  useRoles.getState().definirSalvando(true);
   ligacao?.enviar({ type: "membro:retirar", contaId, cargoId });
 }

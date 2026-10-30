@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useCall } from "@/stores/call";
 import { useChat } from "@/stores/chat";
-import { usePessoas } from "@/stores/people";
+import { usePeople } from "@/stores/people";
 import type { ChatMessage } from "@/types/chat";
 import type { Room } from "@/types/signaling";
 import { SalaDeTexto } from "./TextRoom";
@@ -71,7 +71,7 @@ function abrir({ sala = {}, chat = {} }: { sala?: Partial<Room>; chat?: object }
 describe("text room", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    usePessoas.setState({ listas: {}, carregando: {}, erro: {} });
+    usePeople.setState({ listas: {}, carregando: {}, erro: {} });
   });
 
   it("shows the chat in the center, with the name of the room and the composer", () => {
@@ -108,7 +108,7 @@ describe("text room", () => {
 
   it("the little ball accounts who is online and opens the drawer of those who can see", async () => {
     abrir();
-    usePessoas.setState({
+    usePeople.setState({
       listas: {
         MURAL: [
           { usuario: "marina", online: true },

@@ -23,14 +23,14 @@ import { AvisoDoApp } from "@/features/downloads/AppNotice";
 import { BarraDeTitulo } from "@/features/window/TitleBar";
 import { SeletorDeTela } from "@/features/screenshare/ScreenSelector";
 import { openTextRoom, peekChat, connectChat, leaveChat } from "@/lib/chat/client";
-import { ligarCargos } from "@/lib/roles/client";
+import { connectRoles } from "@/lib/roles/client";
 import { obterPonte } from "@/lib/desktop/bridge";
 import { ligarEfeitos } from "@/lib/effects/client";
 import { ligarIdentidade } from "@/lib/identity/client";
-import { ligarPermissoesDeSala } from "@/lib/rooms/client";
-import { ligarGrupos, pedirGrupos } from "@/lib/rooms/groups";
+import { connectRoomPermissions } from "@/lib/rooms/client";
+import { connectGroups, requestGroups } from "@/lib/rooms/groups";
 import { ligarComandos } from "@/lib/rooms/commands";
-import { ligarPessoas } from "@/lib/rooms/people";
+import { connectPeople } from "@/lib/rooms/people";
 import { useAtalhosDeTeclado } from "@/hooks/useKeyboardShortcuts";
 import type { AcaoDeAtalho } from "@/lib/shortcuts/shortcuts";
 import {
@@ -113,13 +113,13 @@ export function App() {
   );
 
   // roles too: the module listens to `cargo:*`/`membro:*` on the same channel.
-  useEffect(() => ligarCargos({ canal: canalDeSinalizacao() }), []);
+  useEffect(() => connectRoles({ canal: canalDeSinalizacao() }), []);
 
   // Permissions per room: same channel, other module.
-  useEffect(() => ligarPermissoesDeSala({ canal: canalDeSinalizacao() }), []);
+  useEffect(() => connectRoomPermissions({ canal: canalDeSinalizacao() }), []);
 
   // Who sees each channel: list and presence notices, on the same channel.
-  useEffect(() => ligarPessoas({ canal: canalDeSinalizacao() }), []);
+  useEffect(() => connectPeople({ canal: canalDeSinalizacao() }), []);
   useEffect(() => ligarComandos({ canal: canalDeSinalizacao() }), []);
 
   // Identity of the account itself: nickname and login change (Account tab).
@@ -127,9 +127,9 @@ export function App() {
 
   // Sidebar groups: arrive from the server (the same for everyone) and only
   // Owner/Administrator may change. It asks again at each login.
-  useEffect(() => ligarGrupos({ canal: canalDeSinalizacao() }), []);
+  useEffect(() => connectGroups({ canal: canalDeSinalizacao() }), []);
   useEffect(() => {
-    if (autenticado) pedirGrupos();
+    if (autenticado) requestGroups();
   }, [autenticado]);
 
   useEffect(() => {

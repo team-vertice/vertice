@@ -9,7 +9,7 @@ import { formatarHorario, formatarTamanho } from "@/lib/format";
 import { mencionaAlgum } from "@/lib/notifications/rules";
 import { useChat } from "@/stores/chat";
 import { useCall } from "@/stores/call";
-import { usePessoas } from "@/stores/people";
+import { usePeople } from "@/stores/people";
 import type { ChatAttachment, ChatMessage, DeletedChatMessage } from "@/types/chat";
 import { CartaoDePrevia } from "./PreviewCard";
 import { EmbedDoYoutube } from "./YouTubeEmbed";
@@ -70,7 +70,7 @@ export function ItemDoChat({ mensagem }: { mensagem: ChatMessage | DeletedChatMe
     : mensagem.autor === autorAtual;
   // Whoever views the channel is who can be mentioned — the same list as in autocomplete.
   const room = useChat((state) => state.sala);
-  const people = usePessoas((state) => (room ? state.listas[room] : undefined));
+  const people = usePeople((state) => (room ? state.listas[room] : undefined));
   // Hooks are before the tombstone: an active message can become deleted
   // keeping the same React key, and conditional hooks would break this exchange.
   const text = "texto" in mensagem ? mensagem.texto : null;

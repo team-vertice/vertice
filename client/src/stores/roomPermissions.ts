@@ -4,17 +4,17 @@ import { create } from "zustand";
 import {
   ROOM_PERMISSIONS,
   type Cargo,
-  type PermissaoDeSala,
+  type RoomPermission,
   type PermissoesDaSala,
-  type ValorDePermissao,
+  type PermissionValue,
 } from "@/types/roles";
 import type { RoomMember } from "@/types/signaling";
 
-interface EstadoDasPermissoes {
+interface PermissionsState {
   /**
  * What is open on the screen: a room or a group; null = closed.
  */
-  alvo: AlvoDePermissoes | null;
+  alvo: PermissionTarget | null;
   /**
  * Standard room (Courtyard, Studio, Balcony): cannot be deleted.
  */
@@ -26,24 +26,24 @@ interface EstadoDasPermissoes {
   /**
  * Open Room Group — that's what the legacy switch offers.
  */
-  grupo: GrupoDaSala | null;
+  grupo: RoomGroupState | null;
   carregando: boolean;
   salvando: boolean;
   erro: string | null;
   permissoes: PermissoesDaSala;
-  catalogo: { chave: PermissaoDeSala; rotulo: string; descricao: string }[];
+  catalogo: { chave: RoomPermission; rotulo: string; descricao: string }[];
   cargos: Cargo[];
   membros: RoomMember[];
 
-  abrir: (alvo: AlvoDePermissoes) => void;
+  abrir: (alvo: PermissionTarget) => void;
   fechar: () => void;
   aplicar: (dados: {
-    alvo: AlvoDePermissoes;
+    alvo: PermissionTarget;
     permanente?: boolean;
     herdaGrupo?: boolean;
-    grupo?: GrupoDaSala | null;
+    grupo?: RoomGroupState | null;
     permissoes: PermissoesDaSala;
-    catalogo?: { chave: PermissaoDeSala; rotulo: string; descricao: string }[];
+    catalogo?: { chave: RoomPermission; rotulo: string; descricao: string }[];
     cargos: Cargo[];
     membros: RoomMember[];
   }) => void;
@@ -54,7 +54,7 @@ interface EstadoDasPermissoes {
 /**
  * Identity of what is open: room (code) or group (id + name).
  */
-export interface AlvoDePermissoes {
+export interface PermissionTarget {
   tipo: "sala" | "grupo";
   id: string;
   /**
@@ -63,7 +63,7 @@ export interface AlvoDePermissoes {
   nome?: string;
 }
 
-export interface GrupoDaSala {
+export interface RoomGroupState {
   id: string;
   nome: string;
   permissoes: PermissoesDaSala;
@@ -81,7 +81,7 @@ const VAZIO = {
   membros: [] as RoomMember[],
 };
 
-export const usePermissoesDeSala = create<EstadoDasPermissoes>((set) => ({
+export const useRoomPermissions = create<PermissionsState>((set) => ({
   alvo: null,
   catalogo: ROOM_PERMISSIONS,
   ...VAZIO,
@@ -113,8 +113,8 @@ export const usePermissoesDeSala = create<EstadoDasPermissoes>((set) => ({
 /**
  * Target raw exception: "allow" | "deny" | undefined (inherits).
  */
-export const valorDaExcecao = (
+export const exceptionValue = (
   permissions: PermissoesDaSala,
   alvo: string,
-  key: PermissaoDeSala,
-): ValorDePermissao | undefined => permissions?.[alvo]?.[key];
+  key: RoomPermission,
+): PermissionValue | undefined => permissions?.[alvo]?.[key];

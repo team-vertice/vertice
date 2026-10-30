@@ -8,11 +8,11 @@ import { startRecording, type Recording } from "@/lib/chat/recorder";
 import { openCodeBlock } from "@/lib/chat/markdown";
 import { iniciais } from "@/lib/format";
 import { pedirComandos } from "@/lib/rooms/commands";
-import { pedirPessoas } from "@/lib/rooms/people";
+import { requestPeople } from "@/lib/rooms/people";
 import { useCall } from "@/stores/call";
 import { useChat } from "@/stores/chat";
 import { prefixosDoCanal, useComandos } from "@/stores/commands";
-import { usePessoas } from "@/stores/people";
+import { usePeople } from "@/stores/people";
 import {
   aplicarComando,
   comandoEmCurso,
@@ -51,7 +51,7 @@ export function Compositor() {
   // Whoever sees this channel: this is where the autocomplete names come from. THE
   // list is only requested when someone types `@`, so as not to sign the presence of
   // every chat open for nothing.
-  const pessoasDoCanal = usePessoas((state) =>
+  const pessoasDoCanal = usePeople((state) =>
     salaDoChat ? state.listas[salaDoChat] : undefined,
   );
   const mencao = mencaoEmCurso(texto, caret);
@@ -82,7 +82,7 @@ export function Compositor() {
   useEffect(() => setIndice(0), [chaveDaMencao, chaveDoComando]);
 
   useEffect(() => {
-    if (mencao && salaDoChat) pedirPessoas(salaDoChat);
+    if (mencao && salaDoChat) requestPeople(salaDoChat);
   }, [mencao?.inicio, salaDoChat]);
 
   // The list of commands is requested when opening `!` — and again with each opening,

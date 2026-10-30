@@ -3,8 +3,8 @@ import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { EtiquetaDeCargo } from "@/features/roles/RoleBadge";
 import { iniciais } from "@/lib/format";
-import { pedirPessoas } from "@/lib/rooms/people";
-import { quantasOnline, usePessoas } from "@/stores/people";
+import { requestPeople } from "@/lib/rooms/people";
+import { quantasOnline, usePeople } from "@/stores/people";
 import type { ChannelPerson } from "@/types/signaling";
 
 function Pessoa({ code, pessoa }: { code: string; pessoa: ChannelPerson }) {
@@ -87,11 +87,11 @@ function Grupo({
  */
 export function ListaDePessoas({ code }: { code: string }) {
   const { t } = useTranslation();
-  const people = usePessoas((state) => state.listas[code]);
-  const carregando = usePessoas((state) => state.carregando[code]);
-  const error = usePessoas((state) => state.erro[code]);
+  const people = usePeople((state) => state.listas[code]);
+  const carregando = usePeople((state) => state.carregando[code]);
+  const error = usePeople((state) => state.erro[code]);
 
-  useEffect(() => pedirPessoas(code), [code]);
+  useEffect(() => requestPeople(code), [code]);
 
   const list = people ?? [];
   const online = list.filter((person) => person.online);
@@ -121,6 +121,6 @@ export function ListaDePessoas({ code }: { code: string }) {
  * Counting to the balloon: who is online now.
  */
 export function useOnlineNoCanal(code: string | null): number {
-  const people = usePessoas((state) => (code ? state.listas[code] : undefined));
+  const people = usePeople((state) => (code ? state.listas[code] : undefined));
   return quantasOnline(people);
 }

@@ -34,7 +34,7 @@ interface EstadoDasPessoas {
   limpar: () => void;
 }
 
-export const usePessoas = create<EstadoDasPessoas>((set) => ({
+export const usePeople = create<EstadoDasPessoas>((set) => ({
   listas: {},
   carregando: {},
   erro: {},

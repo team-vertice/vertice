@@ -1,25 +1,25 @@
 // Sidebar groups for the channel that already exists: requests the layout from the server,
 // saves what arrives and sends back what the Owner/Administrator changed. The cache
 // location is updated together, for the next opening already design the groups.
-import { salvarLayout, type RoomLayout } from "@/lib/rooms/layout";
-import { useGrupos } from "@/stores/groups";
+import { saveLayout, type RoomLayout } from "@/lib/rooms/layout";
+import { useGroups } from "@/stores/groups";
 import type { ClientMessage, ServerMessage } from "@/types/signaling";
 
-export interface CanalDosGrupos {
+export interface GroupsChannel {
   aoReceber: (ouvinte: (mensagem: ServerMessage) => void) => () => void;
   enviar: (mensagem: ClientMessage) => void;
 }
 
-let ligacao: CanalDosGrupos | null = null;
+let ligacao: GroupsChannel | null = null;
 
-export function ligarGrupos({ canal }: { canal: CanalDosGrupos }): () => void {
+export function connectGroups({ canal }: { canal: GroupsChannel }): () => void {
   ligacao = canal;
-  const groups = () => useGrupos.getState();
+  const groups = () => useGroups.getState();
   const desligar = canal.aoReceber((message) => {
     if (message.type !== "sala:grupos") return;
     groups().aplicar(message.layout ?? null, Boolean(message.podeEditar));
     // Cache: the next time you open the list, it already contains the right groups.
-    if (message.layout) salvarLayout(message.layout);
+    if (message.layout) saveLayout(message.layout);
   });
   return () => {
     desligar();
@@ -30,7 +30,7 @@ export function ligarGrupos({ canal }: { canal: CanalDosGrupos }): () => void {
 /**
  * Ask for the layout (the server also sends it itself after login).
  */
-export function pedirGrupos(): void {
+export function requestGroups(): void {
   ligacao?.enviar({ type: "sala:grupos" });
 }
 
@@ -38,9 +38,9 @@ export function pedirGrupos(): void {
  * Only Owner/Administrator calls this. The screen changes on the fly (optimistic) and the
  * server confirms by distributing the clean layout to everyone.
  */
-export function salvarGrupos(layout: RoomLayout): void {
-  if (!useGrupos.getState().podeEditar) return;
-  useGrupos.getState().definir(layout);
-  salvarLayout(layout);
+export function saveGroups(layout: RoomLayout): void {
+  if (!useGroups.getState().podeEditar) return;
+  useGroups.getState().definir(layout);
+  saveLayout(layout);
   ligacao?.enviar({ type: "sala:grupos:salvar", layout });
 }

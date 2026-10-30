@@ -7,7 +7,7 @@ interface SessaoSalva {
   expiraEm: number;
 }
 
-export function guardarRefresh(refresh?: string, expiraEm?: number): void {
+export function saveRefresh(refresh?: string, expiraEm?: number): void {
   if (!refresh || !expiraEm) return;
   try {
     localStorage.setItem(
@@ -21,7 +21,7 @@ export function guardarRefresh(refresh?: string, expiraEm?: number): void {
   }
 }
 
-export function lerRefresh(): SessaoSalva | null {
+export function readRefresh(): SessaoSalva | null {
   try {
     const bruto = JSON.parse(
       localStorage.getItem(STORAGE.sessao) ?? "null",
@@ -41,7 +41,7 @@ export function lerRefresh(): SessaoSalva | null {
   return null;
 }
 
-export function esquecerRefresh(): void {
+export function forgetRefresh(): void {
   try {
     localStorage.removeItem(STORAGE.sessao);
   } catch {
@@ -54,7 +54,7 @@ export function esquecerRefresh(): void {
 /**
  * Schedule renewal at 80% of validity; return how to cancel.
  */
-export function agendarRenovacao(
+export function scheduleRenewal(
   expiraEm: number,
   renovar: () => void,
 ): () => void {
@@ -66,7 +66,7 @@ export function agendarRenovacao(
 /**
  * Google nonce: the server stores exactly this single-use value.
  */
-export function novoNonce(): string {
+export function newNonce(): string {
   const sorte = globalThis.crypto?.randomUUID?.();
   if (sorte) return sorte.replace(/-/g, "");
   return `${Date.now().toString(36)}${Math.random().toString(36).slice(2)}`;

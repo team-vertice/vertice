@@ -9,8 +9,8 @@ import { translateServerMessage } from "@/lib/serverMessages";
 import { useAudio } from "@/stores/audio";
 import { useCall } from "@/stores/call";
 import { useComandos } from "@/stores/commands";
-import { useGrupos } from "@/stores/groups";
-import { usePessoas } from "@/stores/people";
+import { useGroups } from "@/stores/groups";
+import { usePeople } from "@/stores/people";
 import { useTransmissao } from "@/stores/streaming";
 import type { SoundNotice, Participant, ChannelType } from "@/types/domain";
 import type { ServerMessage, RemotePeer } from "@/types/signaling";
@@ -39,10 +39,10 @@ import {
   nomeLembrado,
 } from "../identity/rememberedName";
 import {
-  agendarRenovacao,
-  esquecerRefresh,
-  guardarRefresh,
-  lerRefresh,
+  scheduleRenewal,
+  forgetRefresh,
+  saveRefresh,
+  readRefresh,
 } from "../accounts/session";
 import { ClienteDeSinalizacao } from "../signaling/client";
 import { GerenciadorDePares } from "../webrtc/peers";
@@ -108,7 +108,7 @@ function terminarSessao(motivo: string | null): void {
   sinalizacao.credenciais = null;
   sinalizacao.salaParaRetomar = null;
   salaParaReentrar = null;
-  esquecerRefresh();
+  forgetRefresh();
   // Without a session there is no room: loosen the media connections and the microphone.
   desmontarPares();
   pararMicrofone();
@@ -117,9 +117,9 @@ function terminarSessao(motivo: string | null): void {
   call.limparSessao();
   // Who sees a channel (and its bot commands) and who organizes the
   // groups change with the account.
-  usePessoas.getState().limpar();
+  usePeople.getState().limpar();
   useComandos.getState().limpar();
-  useGrupos.getState().esquecer();
+  useGroups.getState().esquecer();
   if (motivo) call.definirSessaoExpirada(motivo);
 }
 
@@ -302,7 +302,7 @@ function tratar(message: ServerMessage): void {
       // That way, the modal would be hidden waiting for a session that doesn't exist.
       if (message.modo === "local" && sinalizacao.refreshToken) {
         sinalizacao.refreshToken = null;
-        esquecerRefresh();
+        forgetRefresh();
         const lembradoAgora = nomeLembrado();
         if (lembradoAgora) {
           sinalizacao.credenciais = { type: "guest", name: lembradoAgora };
@@ -340,10 +340,10 @@ function tratar(message: ServerMessage): void {
       renovando = false;
       pararRenovacao();
       if (message.refresh && lembrarSessao)
-        guardarRefresh(message.refresh, message.refreshExpiraEm);
-      else esquecerRefresh();
+        saveRefresh(message.refresh, message.refreshExpiraEm);
+      else forgetRefresh();
       if (message.expiraEm)
-        cancelarRenovacao = agendarRenovacao(
+        cancelarRenovacao = scheduleRenewal(
           message.expiraEm,
           renovarAgora,
         );
@@ -602,7 +602,7 @@ export function iniciar(mostrarAviso: Aviso): void {
   // Anyone who has already entered with a temporary name enters alone: ​​the credentials will
   // on first contact, and the input modal waits instead of blinking.
   // In server mode, the remembered session (refresh) has priority.
-  const sessaoSalva = lerRefresh();
+  const sessaoSalva = readRefresh();
   const lembrado = nomeLembrado();
   if (sessaoSalva) {
     sinalizacao.refreshToken = sessaoSalva.refresh;
@@ -622,7 +622,7 @@ export function entrarComoVisitante(name: string): void {
   lembrarNome(name);
   // Entering as a guest means choosing not to use the remembered account.
   sinalizacao.refreshToken = null;
-  esquecerRefresh();
+  forgetRefresh();
   sinalizacao.credenciais = { type: "guest", name: name };
   sinalizacao.enviar(sinalizacao.credenciais);
 }
@@ -638,7 +638,7 @@ export function entrarComConta(
   esquecerNome();
   lembrarSessao = lembrar;
   if (!lembrar) {
-    esquecerRefresh();
+    forgetRefresh();
     sinalizacao.refreshToken = null;
   }
   // The password remains only until the response; then the person who reconnects is the refresher.
@@ -657,7 +657,7 @@ export function entrarComGoogle(
   esquecerNome();
   lembrarSessao = lembrar;
   if (!lembrar) {
-    esquecerRefresh();
+    forgetRefresh();
     sinalizacao.refreshToken = null;
   }
   sinalizacao.credenciais = null;

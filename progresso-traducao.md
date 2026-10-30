@@ -10,7 +10,7 @@ Checklist por arquivo de código. `[ ]` = ainda tem código em português; `[x]`
 - Conteúdo gerado por usuário (nomes de salas, mensagens, nicks, cargos personalizados) não é traduzido.
 - Nenhum arquivo é marcado sem rodar o teste/check correspondente.
 
-**Progresso:** 76/451 arquivos.
+**Progresso:** 86/451 arquivos.
 
 ## Ordem de execução
 
@@ -301,7 +301,7 @@ Checklist por arquivo de código. `[ ]` = ainda tem código em português; `[x]`
 - [ ] `client/src/i18n/locales.test.ts`
 - [ ] `client/src/i18n/types.d.ts`
 - [ ] `client/src/i18n/useLanguage.ts`
-- [ ] `client/src/lib/accounts/session.ts`
+- [x] `client/src/lib/accounts/session.ts`
 - [ ] `client/src/lib/audio/echoEstimator.test.ts`
 - [ ] `client/src/lib/audio/echoEstimator.ts`
 - [ ] `client/src/lib/audio/graph.test.ts`
@@ -344,17 +344,17 @@ Checklist por arquivo de código. `[ ]` = ainda tem código em português; `[x]`
 - [ ] `client/src/lib/notifications/rules.test.ts`
 - [ ] `client/src/lib/notifications/rules.ts`
 - [ ] `client/src/lib/roles/client.test.ts`
-- [ ] `client/src/lib/roles/client.ts`
+- [x] `client/src/lib/roles/client.ts`
 - [ ] `client/src/lib/roles/displayName.ts`
-- [ ] `client/src/lib/rooms/client.ts`
+- [x] `client/src/lib/rooms/client.ts`
 - [ ] `client/src/lib/rooms/commands.test.ts`
 - [ ] `client/src/lib/rooms/commands.ts`
 - [ ] `client/src/lib/rooms/groups.test.ts`
-- [ ] `client/src/lib/rooms/groups.ts`
+- [x] `client/src/lib/rooms/groups.ts`
 - [ ] `client/src/lib/rooms/layout.test.ts`
-- [ ] `client/src/lib/rooms/layout.ts`
+- [x] `client/src/lib/rooms/layout.ts`
 - [ ] `client/src/lib/rooms/people.test.ts`
-- [ ] `client/src/lib/rooms/people.ts`
+- [x] `client/src/lib/rooms/people.ts`
 - [ ] `client/src/lib/runtime.test.ts`
 - [ ] `client/src/lib/runtime.ts`
 - [ ] `client/src/lib/runtime/attention.ts`
@@ -389,10 +389,10 @@ Checklist por arquivo de código. `[ ]` = ainda tem código em português; `[x]`
 - [ ] `client/src/stores/commands.ts`
 - [ ] `client/src/stores/effects.ts`
 - [ ] `client/src/stores/groups.ts`
-- [ ] `client/src/stores/identity.ts`
+- [x] `client/src/stores/identity.ts`
 - [ ] `client/src/stores/people.ts`
-- [ ] `client/src/stores/roles.ts`
-- [ ] `client/src/stores/roomPermissions.ts`
+- [x] `client/src/stores/roles.ts`
+- [x] `client/src/stores/roomPermissions.ts`
 - [ ] `client/src/stores/shortcuts.test.ts`
 - [ ] `client/src/stores/shortcuts.ts`
 - [ ] `client/src/stores/streaming.test.ts`
@@ -404,7 +404,7 @@ Checklist por arquivo de código. `[ ]` = ainda tem código em português; `[x]`
 - [ ] `client/src/testing/setup.ts`
 - [x] `client/src/types/chat.ts`
 - [x] `client/src/types/domain.ts`
-- [ ] `client/src/types/roles.ts`
+- [x] `client/src/types/roles.ts`
 - [ ] `client/src/types/signaling.ts`
 - [ ] `client/src/types/vite-env.d.ts`
 - [ ] `client/vite.config.ts`

@@ -23,7 +23,7 @@ interface EstadoDosGrupos {
   esquecer: () => void;
 }
 
-export const useGrupos = create<EstadoDosGrupos>((set) => ({
+export const useGroups = create<EstadoDosGrupos>((set) => ({
   layout: null,
   podeEditar: false,
   recebido: false,

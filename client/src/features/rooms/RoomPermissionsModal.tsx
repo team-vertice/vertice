@@ -7,19 +7,19 @@ import {
   roleTarget,
   accountTarget,
   ROOM_PERMISSIONS,
-  type PermissaoDeSala,
-  type ValorDePermissao,
+  type RoomPermission,
+  type PermissionValue,
 } from "@/types/roles";
-import { usePermissoesDeSala, valorDaExcecao } from "@/stores/roomPermissions";
+import { useRoomPermissions, exceptionValue } from "@/stores/roomPermissions";
 import { roleDisplayName } from "@/lib/roles/displayName";
 import {
-  abrirPermissoesDaSala,
-  abrirPermissoesDoGrupo,
-  apagarSala,
-  definirHerancaDaSala,
-  definirPermissaoDaSala,
-  definirPermissaoDoGrupo,
-  fecharPermissoesDaSala,
+  openRoomPermissions,
+  openGroupPermissions,
+  deleteRoom,
+  setRoomInheritance,
+  setRoomPermission,
+  setGroupPermission,
+  closeRoomPermissions,
 } from "@/lib/rooms/client";
 
 interface Props {
@@ -45,7 +45,7 @@ interface Alvo {
 /**
  * null = inherit. It is the explicit state of someone who has no exception.
  */
-const VALORES: (ValorDePermissao | null)[] = [null, "permitir", "negar"];
+const VALORES: (PermissionValue | null)[] = [null, "permitir", "negar"];
 const APARENCIA = {
   herdar: { rotuloKey: "rooms.permissions.valueInherit", icone: "↺" },
   permitir: { rotuloKey: "rooms.permissions.valueAllow", icone: "✓" },
@@ -115,17 +115,17 @@ function BotaoDeAlvo({
  */
 export function PermissoesDaSalaModal({ code, grupo = null, aoFechar }: Props) {
   const { t } = useTranslation();
-  const alvoAberto = usePermissoesDeSala((state) => state.alvo);
-  const permanente = usePermissoesDeSala((state) => state.permanente);
-  const herdaGrupo = usePermissoesDeSala((state) => state.herdaGrupo);
-  const grupoDaSala = usePermissoesDeSala((state) => state.grupo);
-  const carregando = usePermissoesDeSala((state) => state.carregando);
-  const salvando = usePermissoesDeSala((state) => state.salvando);
-  const error = usePermissoesDeSala((state) => state.erro);
-  const permissions = usePermissoesDeSala((state) => state.permissoes);
-  const catalogo = usePermissoesDeSala((state) => state.catalogo);
-  const roles = usePermissoesDeSala((state) => state.cargos);
-  const members = usePermissoesDeSala((state) => state.membros);
+  const alvoAberto = useRoomPermissions((state) => state.alvo);
+  const permanente = useRoomPermissions((state) => state.permanente);
+  const herdaGrupo = useRoomPermissions((state) => state.herdaGrupo);
+  const grupoDaSala = useRoomPermissions((state) => state.grupo);
+  const carregando = useRoomPermissions((state) => state.carregando);
+  const salvando = useRoomPermissions((state) => state.salvando);
+  const error = useRoomPermissions((state) => state.erro);
+  const permissions = useRoomPermissions((state) => state.permissoes);
+  const catalogo = useRoomPermissions((state) => state.catalogo);
+  const roles = useRoomPermissions((state) => state.cargos);
+  const members = useRoomPermissions((state) => state.membros);
   const [alvo, setAlvo] = useState<string>(TARGET_ALL);
   const [busca, setBusca] = useState("");
   const [confirmandoApagar, setConfirmandoApagar] = useState(false);
@@ -145,9 +145,9 @@ export function PermissoesDaSalaModal({ code, grupo = null, aoFechar }: Props) {
     setAlvo(TARGET_ALL);
     setBusca("");
     setConfirmandoApagar(false);
-    if (grupo) abrirPermissoesDoGrupo(grupo.id, grupo.nome);
-    else if (code) abrirPermissoesDaSala(code);
-    return () => fecharPermissoesDaSala();
+    if (grupo) openGroupPermissions(grupo.id, grupo.nome);
+    else if (code) openRoomPermissions(code);
+    return () => closeRoomPermissions();
     // The identity summarizes what changes the screen: room/group and the id of the turn.
   }, [identidade]);
 
@@ -217,15 +217,15 @@ export function PermissoesDaSalaModal({ code, grupo = null, aoFechar }: Props) {
   /**
  * Send the change to the room or group, depending on the open screen.
  */
-  const set = (key: PermissaoDeSala, value: ValorDePermissao | null) => {
-    if (grupo) definirPermissaoDoGrupo(grupo.id, alvo, key, value);
-    else if (code) definirPermissaoDaSala(code, alvo, key, value);
+  const set = (key: RoomPermission, value: PermissionValue | null) => {
+    if (grupo) setGroupPermission(grupo.id, alvo, key, value);
+    else if (code) setRoomPermission(code, alvo, key, value);
   };
 
   /**
  * What the group decides for the chosen target — only when the room inherits.
  */
-  const doGrupo = (key: PermissaoDeSala): ValorDePermissao | undefined =>
+  const doGrupo = (key: RoomPermission): PermissionValue | undefined =>
     !editandoGrupo && herdaGrupo ? grupoDaSala?.permissoes?.[alvo]?.[key] : undefined;
 
   return (
@@ -260,7 +260,7 @@ export function PermissoesDaSalaModal({ code, grupo = null, aoFechar }: Props) {
                 type="button"
                 className="secondary-button perigo"
                 data-testid="sala-deleteMessage-confirmar"
-                onClick={() => apagarSala(code)}
+                onClick={() => deleteRoom(code)}
               >
                 {t("rooms.permissions.deleteForever")}
               </button>
@@ -308,7 +308,7 @@ export function PermissoesDaSalaModal({ code, grupo = null, aoFechar }: Props) {
                 className={`sala-permissoes__switch${herdaGrupo ? " is-ligado" : ""}`}
                 data-testid="sala-herdar-grupo"
                 disabled={salvando}
-                onClick={() => code && definirHerancaDaSala(code, !herdaGrupo)}
+                onClick={() => code && setRoomInheritance(code, !herdaGrupo)}
               >
                 <span aria-hidden="true" />
               </button>
@@ -481,7 +481,7 @@ export function PermissoesDaSalaModal({ code, grupo = null, aoFechar }: Props) {
 
             {keys.map((item) => {
               const atual =
-                valorDaExcecao(permissions, alvo, item.chave as PermissaoDeSala) ?? null;
+                exceptionValue(permissions, alvo, item.chave as RoomPermission) ?? null;
               const herdado = doGrupo(item.chave);
               return (
                 <article className="sala-permissoes__cartao" key={item.chave}>
@@ -519,7 +519,7 @@ export function PermissoesDaSalaModal({ code, grupo = null, aoFechar }: Props) {
                           aria-pressed={atual === value}
                           disabled={salvando}
                           data-testid={`sala-permissao-${alvo}-${item.chave}-${chaveDoTeste}`}
-                          onClick={() => set(item.chave as PermissaoDeSala, value)}
+                          onClick={() => set(item.chave as RoomPermission, value)}
                         >
                           <span aria-hidden="true">{aparencia.icone}</span>
                           {t(aparencia.rotuloKey)}

@@ -1,19 +1,19 @@
 // Who sees each channel: asks the server for the channel that already exists and saves it
 // in the store. Stays out of lib/rooms/client.ts (permissions) on purpose — a
 // The list is public to anyone who sees the room and is not managed.
-import { usePessoas } from "@/stores/people";
+import { usePeople } from "@/stores/people";
 import type { ClientMessage, ServerMessage } from "@/types/signaling";
 
-export interface CanalDasPessoas {
+export interface PeopleChannel {
   aoReceber: (ouvinte: (mensagem: ServerMessage) => void) => () => void;
   enviar: (mensagem: ClientMessage) => void;
 }
 
-let ligacao: CanalDasPessoas | null = null;
+let ligacao: PeopleChannel | null = null;
 
-export function ligarPessoas({ canal }: { canal: CanalDasPessoas }): () => void {
+export function connectPeople({ canal }: { canal: PeopleChannel }): () => void {
   ligacao = canal;
-  const people = () => usePessoas.getState();
+  const people = () => usePeople.getState();
   const desligar = canal.aoReceber((message) => {
     switch (message.type) {
       case "sala:pessoas":
@@ -35,9 +35,9 @@ export function ligarPessoas({ canal }: { canal: CanalDasPessoas }): () => void 
  * (entered, left, went offline) for the same `sala:pessoas`, so a list already
  * received does not need to be requested again — only when the previous request failed.
  */
-export function pedirPessoas(code: string): void {
+export function requestPeople(code: string): void {
   if (!code || !ligacao) return;
-  const state = usePessoas.getState();
+  const state = usePeople.getState();
   if (state.listas[code] && !state.erro[code]) return;
   state.carregar(code);
   ligacao.enviar({ type: "sala:pessoas", code });

@@ -8,7 +8,7 @@
 // `origem` says who the message is from.
 import type { Idioma } from "@/i18n/languages";
 import { translateServerMessage } from "@/lib/serverMessages";
-import { useIdentidade } from "@/stores/identity";
+import { useIdentity } from "@/stores/identity";
 import type { ClientMessage, ServerMessage } from "@/types/signaling";
 
 export interface CanalDeIdentidade {
@@ -20,7 +20,7 @@ let ligacao: CanalDeIdentidade | null = null;
 
 export function ligarIdentidade({ canal }: { canal: CanalDeIdentidade }): () => void {
   ligacao = canal;
-  const identidade = () => useIdentidade.getState();
+  const identidade = () => useIdentity.getState();
   const desligar = canal.aoReceber((message) => {
     switch (message.type) {
       // The server resent the profile: it worked, and the form can be returned.
@@ -52,8 +52,8 @@ export function ligarIdentidade({ canal }: { canal: CanalDeIdentidade }): () => 
  * server refuses repeated name (nickname or login) and returns the reason.
  */
 export function definirExibicao(exibicao: string): void {
-  useIdentidade.getState().definirSalvando(true);
-  useIdentidade.getState().definirErro(null);
+  useIdentity.getState().definirSalvando(true);
+  useIdentity.getState().definirErro(null);
   ligacao?.enviar({ type: "conta:exibicao", exibicao });
 }
 
@@ -62,8 +62,8 @@ export function definirExibicao(exibicao: string): void {
  * her, and the server knows this.
  */
 export function trocarUsuario(user: string, password: string): void {
-  useIdentidade.getState().definirSalvando(true);
-  useIdentidade.getState().definirErro(null);
+  useIdentity.getState().definirSalvando(true);
+  useIdentity.getState().definirErro(null);
   ligacao?.enviar({ type: "conta:usuario", usuario: user, senha: password });
 }
 

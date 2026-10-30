@@ -18,7 +18,7 @@ import {
   sairDaConta,
 } from "@/lib/runtime";
 import { useCall } from "@/stores/call";
-import { useIdentidade } from "@/stores/identity";
+import { useIdentity } from "@/stores/identity";
 import { podeNoPerfil } from "@/types/roles";
 import { BotaoDoGoogle } from "./GoogleButton";
 import { ConfiguracaoDoServidor } from "./ServerSettings";
@@ -74,8 +74,8 @@ export function EntradaModal({
   const [exibicao, setExibicao] = useState(perfil?.exibicao ?? "");
   const [novoUsuario, setNovoUsuario] = useState(perfil?.usuario ?? "");
   const [senhaDaTroca, setSenhaDaTroca] = useState("");
-  const salvando = useIdentidade((state) => state.salvando);
-  const erroDeIdentidade = useIdentidade((state) => state.erro);
+  const salvando = useIdentity((state) => state.salvando);
+  const erroDeIdentidade = useIdentity((state) => state.erro);
 
   const exibicaoAtual = perfil?.exibicao ?? perfil?.usuario ?? "";
   const proximaTroca = perfil?.troca?.proximaEm ?? null;

@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { useCargos } from "@/stores/roles";
+import { useRoles } from "@/stores/roles";
 import type { ServerMessage } from "@/types/signaling";
-import { criarCargo, ligarCargos, listarCargos } from "./client";
+import { createRole, connectRoles, listRoles } from "./client";
 
 function canalFalso() {
   let listener: ((mensagem: ServerMessage) => void) | null = null;
@@ -32,25 +32,25 @@ const cargo = {
 
 describe("role client", () => {
   beforeEach(() => {
-    useCargos.getState().limpar();
+    useRoles.getState().limpar();
   });
 
   it("apply the list and select the first role", () => {
     const falso = canalFalso();
-    ligarCargos({ canal: falso.canal });
+    connectRoles({ canal: falso.canal });
     falso.receber({
       type: "cargo:lista",
       cargos: [{ ...cargo, permissoes: ["moderar_chat"] }],
       meuCargoMaximo: 1000,
     });
-    expect(useCargos.getState().cargos).toHaveLength(1);
-    expect(useCargos.getState().selecionadoId).toBe("dj");
-    expect(useCargos.getState().meuCargoMaximo).toBe(1000);
+    expect(useRoles.getState().cargos).toHaveLength(1);
+    expect(useRoles.getState().selecionadoId).toBe("dj");
+    expect(useRoles.getState().meuCargoMaximo).toBe(1000);
   });
 
   it("aplica membros e atualiza um membro isolado", () => {
     const falso = canalFalso();
-    ligarCargos({ canal: falso.canal });
+    connectRoles({ canal: falso.canal });
     falso.receber({
       type: "membro:lista",
       membros: [
@@ -73,28 +73,28 @@ describe("role client", () => {
         cargos: [],
       },
     });
-    expect(useCargos.getState().membros[0]?.cargos).toEqual([]);
+    expect(useRoles.getState().membros[0]?.cargos).toEqual([]);
   });
 
   it("server error becomes message on screen", () => {
     const falso = canalFalso();
-    ligarCargos({ canal: falso.canal });
+    connectRoles({ canal: falso.canal });
     falso.receber({
       type: "conta:erro",
       message: "Você não tem permissão para isso.",
       codigo: "permissao",
     });
-    expect(useCargos.getState().erro).toBe(
+    expect(useRoles.getState().erro).toBe(
       "Você não tem permissão para isso.",
     );
-    expect(useCargos.getState().salvando).toBe(false);
+    expect(useRoles.getState().salvando).toBe(false);
   });
 
   it("create sends the protocol and turns on the saving state", () => {
     const falso = canalFalso();
-    ligarCargos({ canal: falso.canal });
-    criarCargo("DJ", "#c7f277", ["moderar_chat"]);
-    expect(useCargos.getState().salvando).toBe(true);
+    connectRoles({ canal: falso.canal });
+    createRole("DJ", "#c7f277", ["moderar_chat"]);
+    expect(useRoles.getState().salvando).toBe(true);
     expect(falso.enviadas.at(-1)).toEqual({
       type: "cargo:criar",
       nome: "DJ",
@@ -105,17 +105,17 @@ describe("role client", () => {
 
   it("list asks for the list and marks by loading", () => {
     const falso = canalFalso();
-    ligarCargos({ canal: falso.canal });
-    listarCargos();
-    expect(useCargos.getState().carregando).toBe(true);
+    connectRoles({ canal: falso.canal });
+    listRoles();
+    expect(useRoles.getState().carregando).toBe(true);
     expect(falso.enviadas.at(-1)).toEqual({ type: "cargo:listar" });
   });
 
   it("logging out clears the roles screen", () => {
     const falso = canalFalso();
-    ligarCargos({ canal: falso.canal });
-    useCargos.setState({ cargos: [{ ...cargo, permissoes: ["moderar_chat"] }] });
+    connectRoles({ canal: falso.canal });
+    useRoles.setState({ cargos: [{ ...cargo, permissoes: ["moderar_chat"] }] });
     falso.receber({ type: "deslogado" });
-    expect(useCargos.getState().cargos).toEqual([]);
+    expect(useRoles.getState().cargos).toEqual([]);
   });
 });

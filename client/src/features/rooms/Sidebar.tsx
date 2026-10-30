@@ -17,23 +17,23 @@ import type { RoomSummary } from "@/types/signaling";
 import { useCall } from "@/stores/call";
 import { useChat } from "@/stores/chat";
 import {
-  SEM_GRUPO,
-  agrupar,
-  criarGrupo,
-  encaixarNovas,
-  layoutPadrao,
-  lerLayout,
-  moverDeGrupo,
-  moverGrupo,
-  moverGrupoNaLista,
-  moverNaLista,
-  moverSala,
-  removerGrupo,
-  renomearGrupo,
+  NO_GROUP,
+  groupRooms,
+  createGroup,
+  fitNewRooms,
+  defaultLayout,
+  readLayout,
+  moveFromGroup,
+  moveGroup,
+  moveGroupInList,
+  moveInList,
+  moveRoom,
+  removeGroup,
+  renameGroup,
   type RoomLayout,
 } from "@/lib/rooms/layout";
-import { salvarGrupos } from "@/lib/rooms/groups";
-import { useGrupos } from "@/stores/groups";
+import { saveGroups } from "@/lib/rooms/groups";
+import { useGroups } from "@/stores/groups";
 import { LinhaDaSala, type ArrasteDaSala } from "./RoomRow";
 import { version } from "../../../../package.json";
 import { IoSettingsOutline } from "react-icons/io5";
@@ -92,14 +92,14 @@ export function BarraLateral({
   const { salas, sala, salaDeTexto, nome, meuId, perfil, modo, conta } = useCall();
   const lendoDeFora = useChat((state) => state.deFora);
   const codigoLido = useChat((state) => state.sala);
-  const { layout: layoutDoServidor, podeEditar: podeEditarNoServidor, recebido } = useGrupos();
+  const { layout: layoutDoServidor, podeEditar: podeEditarNoServidor, recebido } = useGroups();
   const [codigo, setCodigo] = useState("");
   const [recolhidas, setRecolhidas] = useState<string[]>(lerRecolhidas);
   const [recolhidos, setRecolhidos] = useState<Record<string, boolean>>(lerGruposRecolhidos);
   // While the server did not respond, the local cache (and the right that the
   // profile already counts); Afterwards, the server is in charge.
   const [layout, setLayout] = useState<RoomLayout | null>(() =>
-    layoutDoServidor ?? lerLayout(),
+    layoutDoServidor ?? readLayout(),
   );
   const [arrastando, setArrastando] = useState<string | null>(null);
   // Group being dragged (entire header moves, not rooms).
@@ -127,7 +127,7 @@ export function BarraLateral({
   // First opening with rooms: two groups (voice and text) as a starting point.
   useEffect(() => {
     if (layout || !salas.length) return;
-    setLayout(layoutPadrao(salas));
+    setLayout(defaultLayout(salas));
   }, [layout, salas]);
 
   // The server without groups (first time, or the guest who became an account now
@@ -136,7 +136,7 @@ export function BarraLateral({
   // inheritable, would not exist there.
   useEffect(() => {
     if (!recebido || layoutDoServidor || !layout || !podeEditar) return;
-    salvarGrupos(layout);
+    saveGroups(layout);
   }, [recebido, layoutDoServidor, layout, podeEditar]);
 
   useEffect(() => {
@@ -147,13 +147,13 @@ export function BarraLateral({
   // Only those who edit record this: for others, the screen already shows "No group".
   useEffect(() => {
     if (!layout || !podeEditar) return;
-    const encaixado = encaixarNovas(layout, salas);
+    const encaixado = fitNewRooms(layout, salas);
     if (encaixado === layout) return;
     setLayout(encaixado);
-    salvarGrupos(encaixado);
+    saveGroups(encaixado);
   }, [layout, salas, podeEditar]);
 
-  const montado = agrupar(layout ?? { grupos: [], soltas: [] }, salas);
+  const montado = groupRooms(layout ?? { grupos: [], soltas: [] }, salas);
 
   /**
  * Change made by the editor: it is valid on the screen and goes to the server.
@@ -163,7 +163,7 @@ export function BarraLateral({
     const next = layout ? mudanca(layout) : layout;
     if (!next || next === layout) return;
     setLayout(next);
-    salvarGrupos(next);
+    saveGroups(next);
   };
 
   const alternarGrupo = (id: string) =>
@@ -243,7 +243,7 @@ export function BarraLateral({
       const antesDe = alvo.dataset.codigo;
       if (antesDe === atual.codigo) return;
       setLayout((atualLayout) =>
-        atualLayout ? moverSala(atualLayout, atual.codigo, destination, antesDe) : atualLayout,
+        atualLayout ? moveRoom(atualLayout, atual.codigo, destination, antesDe) : atualLayout,
       );
       return;
     }
@@ -259,7 +259,7 @@ export function BarraLateral({
     const moveu = arraste.current?.moveu;
     arraste.current = null;
     setArrastando(null);
-    if (moveu && layoutEmUso.current) salvarGrupos(layoutEmUso.current);
+    if (moveu && layoutEmUso.current) saveGroups(layoutEmUso.current);
   };
 
   /**
@@ -274,7 +274,7 @@ export function BarraLateral({
     const passo: -1 | 1 = event.key === "ArrowUp" ? -1 : 1;
     const deGrupo = event.ctrlKey || event.metaKey;
     change((atual) =>
-      deGrupo ? moverDeGrupo(atual, codigo, passo) : moverNaLista(atual, codigo, passo),
+      deGrupo ? moveFromGroup(atual, codigo, passo) : moveInList(atual, codigo, passo),
     );
   };
 
@@ -312,7 +312,7 @@ export function BarraLateral({
     for (const alvo of groups) {
       const id = alvo.dataset.grupo;
       // "No group" is the end of the list: it is not a reference.
-      if (!id || id === SEM_GRUPO || id === atual.id) continue;
+      if (!id || id === NO_GROUP || id === atual.id) continue;
       const caixa = alvo.getBoundingClientRect();
       if (event.clientY < caixa.top + caixa.height / 2) {
         antesDe = id;
@@ -320,7 +320,7 @@ export function BarraLateral({
       }
     }
     setLayout((atualLayout) =>
-      atualLayout ? moverGrupo(atualLayout, atual.id, antesDe) : atualLayout,
+      atualLayout ? moveGroup(atualLayout, atual.id, antesDe) : atualLayout,
     );
   };
 
@@ -331,7 +331,7 @@ export function BarraLateral({
     const moveu = arrasteDoGrupo.current?.moveu;
     arrasteDoGrupo.current = null;
     setMovendoGrupo(null);
-    if (moveu && layoutEmUso.current) salvarGrupos(layoutEmUso.current);
+    if (moveu && layoutEmUso.current) saveGroups(layoutEmUso.current);
   };
 
   /**
@@ -341,15 +341,15 @@ export function BarraLateral({
     if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return;
     event.preventDefault();
     const passo: -1 | 1 = event.key === "ArrowUp" ? -1 : 1;
-    change((atual) => moverGrupoNaLista(atual, id, passo));
+    change((atual) => moveGroupInList(atual, id, passo));
   };
 
   const novoGrupo = () => {
     if (!layout || !podeEditar) return;
-    const next = criarGrupo(layout);
+    const next = createGroup(layout);
     const criado = next.grupos[next.grupos.length - 1];
     setLayout(next);
-    salvarGrupos(next);
+    saveGroups(next);
     if (!criado) return;
     setEditando(criado.id);
     setNomeEmEdicao(criado.nome);
@@ -357,7 +357,7 @@ export function BarraLateral({
 
   const salvarNomeDoGrupo = (id: string) => {
     const name = nomeEmEdicao.trim();
-    if (name) change((atual) => renomearGrupo(atual, id, name));
+    if (name) change((atual) => renameGroup(atual, id, name));
     setEditando(null);
   };
 
@@ -399,7 +399,7 @@ export function BarraLateral({
       {/*
  * Group handle: drags the entire category, with the rooms inside.
  */}
-      {podeEditar && grupoId !== SEM_GRUPO && editando !== grupoId && (
+      {podeEditar && grupoId !== NO_GROUP && editando !== grupoId && (
         <button
           type="button"
           className="room-grip room-grip--grupo"
@@ -452,7 +452,7 @@ export function BarraLateral({
         </button>
       )}
       <span className="room-group-linha" aria-hidden="true" />
-      {podeEditar && editando !== grupoId && grupoId !== SEM_GRUPO && (
+      {podeEditar && editando !== grupoId && grupoId !== NO_GROUP && (
         <span className="room-group-acoes">
           <button
             type="button"
@@ -483,7 +483,7 @@ export function BarraLateral({
             title={t("rooms.group.removeTitle", { nome: nomeDoGrupo })}
             aria-label={t("rooms.group.remove", { nome: nomeDoGrupo })}
             data-testid={`remover-${grupoId}`}
-            onClick={() => change((atual) => removerGrupo(atual, grupoId))}
+            onClick={() => change((atual) => removeGroup(atual, grupoId))}
           >
             ✕
           </button>
@@ -567,13 +567,13 @@ export function BarraLateral({
         })}
 
         {montado.soltas.length > 0 && (
-          <div className="room-group" data-grupo={SEM_GRUPO}>
+          <div className="room-group" data-grupo={NO_GROUP}>
             {tituloDoGrupo(
-              SEM_GRUPO,
+              NO_GROUP,
               t("rooms.sidebar.ungrouped"),
-              Boolean(recolhidos[SEM_GRUPO]),
+              Boolean(recolhidos[NO_GROUP]),
             )}
-            {!recolhidos[SEM_GRUPO] &&
+            {!recolhidos[NO_GROUP] &&
               montado.soltas.map((item, indice) => montarLinha(item, indice))}
           </div>
         )}

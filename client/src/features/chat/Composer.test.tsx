@@ -6,14 +6,14 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useCall } from "@/stores/call";
 import { useComandos } from "@/stores/commands";
 import { useChat } from "@/stores/chat";
-import { usePessoas } from "@/stores/people";
+import { usePeople } from "@/stores/people";
 import { Compositor } from "./Composer";
 
 vi.mock("@/lib/chat/client", () => ({
   sendText: vi.fn(),
   uploadFile: vi.fn(),
 }));
-vi.mock("@/lib/rooms/people", () => ({ pedirPessoas: vi.fn() }));
+vi.mock("@/lib/rooms/people", () => ({ requestPeople: vi.fn() }));
 vi.mock("@/lib/rooms/commands", () => ({ pedirComandos: vi.fn() }));
 
 const chat = await import("@/lib/chat/client");
@@ -47,13 +47,13 @@ function abrir(lista = PESSOAS) {
     ],
   });
   useChat.setState({ aberto: true, sala: "MURAL", deFora: false });
-  usePessoas.setState({ listas: { MURAL: lista }, carregando: {}, erro: {} });
+  usePeople.setState({ listas: { MURAL: lista }, carregando: {}, erro: {} });
 }
 
 describe("mentions in the composer", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    usePessoas.setState({ listas: {}, carregando: {}, erro: {} });
+    usePeople.setState({ listas: {}, carregando: {}, erro: {} });
     abrir();
   });
 
@@ -66,7 +66,7 @@ describe("mentions in the composer", () => {
     expect(screen.getByTestId("mencoes")).toBeInTheDocument();
     expect(screen.getByTestId("mencao-marina")).toHaveTextContent("Marina Costa");
     // The list is requested from the server the first time (the channel may not be in the store).
-    expect(pessoas.pedirPessoas).toHaveBeenCalledWith("MURAL");
+    expect(pessoas.requestPeople).toHaveBeenCalledWith("MURAL");
 
     await userEvent.keyboard("{Enter}");
 
@@ -112,7 +112,7 @@ describe("mentions in the composer", () => {
 describe("comandos de bot no compositor", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    usePessoas.setState({ listas: {}, carregando: {}, erro: {} });
+    usePeople.setState({ listas: {}, carregando: {}, erro: {} });
     useComandos.setState({
       listas: {
         MURAL: [

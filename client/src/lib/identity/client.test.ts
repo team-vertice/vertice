@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { useIdentidade } from "@/stores/identity";
+import { useIdentity } from "@/stores/identity";
 import type { ServerMessage } from "@/types/signaling";
 import { definirExibicao, ligarIdentidade, trocarUsuario } from "./client";
 
@@ -23,7 +23,7 @@ function canalFalso() {
 
 describe("identity client", () => {
   beforeEach(() => {
-    useIdentidade.setState({ salvando: false, erro: null });
+    useIdentity.setState({ salvando: false, erro: null });
   });
 
   it("asks for the display name and badge you are recording", () => {
@@ -35,7 +35,7 @@ describe("identity client", () => {
     expect(falso.enviadas).toEqual([
       { type: "conta:exibicao", exibicao: "Marina Costa" },
     ]);
-    expect(useIdentidade.getState().salvando).toBe(true);
+    expect(useIdentity.getState().salvando).toBe(true);
   });
 
   it("change login along with password", () => {
@@ -67,8 +67,8 @@ describe("identity client", () => {
       },
     });
 
-    expect(useIdentidade.getState().salvando).toBe(false);
-    expect(useIdentidade.getState().erro).toBeNull();
+    expect(useIdentity.getState().salvando).toBe(false);
+    expect(useIdentity.getState().erro).toBeNull();
   });
 
   it("only shows the error that is from the tab account", () => {
@@ -82,8 +82,8 @@ describe("identity client", () => {
       message: "Você não tem permissão para isso.",
       origem: "cargo:criar",
     });
-    expect(useIdentidade.getState().erro).toBeNull();
-    expect(useIdentidade.getState().salvando).toBe(true);
+    expect(useIdentity.getState().erro).toBeNull();
+    expect(useIdentity.getState().salvando).toBe(true);
 
     falso.receber({
       type: "conta:erro",
@@ -91,18 +91,18 @@ describe("identity client", () => {
       codigo: "conflito",
       origem: "conta:exibicao",
     });
-    expect(useIdentidade.getState().erro).toMatch(/já existe alguém/i);
-    expect(useIdentidade.getState().salvando).toBe(false);
+    expect(useIdentity.getState().erro).toMatch(/já existe alguém/i);
+    expect(useIdentity.getState().salvando).toBe(false);
   });
 
   it("leaving clears the next person's error", () => {
     const falso = canalFalso();
     ligarIdentidade({ canal: falso.canal });
-    useIdentidade.setState({ erro: "antigo", salvando: true });
+    useIdentity.setState({ erro: "antigo", salvando: true });
 
     falso.receber({ type: "deslogado" });
 
-    expect(useIdentidade.getState().erro).toBeNull();
-    expect(useIdentidade.getState().salvando).toBe(false);
+    expect(useIdentity.getState().erro).toBeNull();
+    expect(useIdentity.getState().salvando).toBe(false);
   });
 });

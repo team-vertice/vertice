@@ -1,20 +1,20 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { useCargos } from "@/stores/roles";
+import { useRoles } from "@/stores/roles";
 import { useCall } from "@/stores/call";
 import type { Perfil } from "@/types/roles";
 import { GerenciadorDeCargos } from "./RoleManager";
 
 vi.mock("@/lib/roles/client", () => ({
-  listarCargos: vi.fn(),
-  listarMembros: vi.fn(),
-  criarCargo: vi.fn(),
-  editarCargo: vi.fn(),
-  removerCargo: vi.fn(),
-  reordenarCargos: vi.fn(),
-  atribuirCargo: vi.fn(),
-  retirarCargo: vi.fn(),
+  listRoles: vi.fn(),
+  listMembers: vi.fn(),
+  createRole: vi.fn(),
+  editRole: vi.fn(),
+  removeRole: vi.fn(),
+  reorderRoles: vi.fn(),
+  assignRole: vi.fn(),
+  removeRoleFrom: vi.fn(),
 }));
 
 const runtime = await import("@/lib/roles/client");
@@ -59,13 +59,13 @@ const membro = {
 describe("GerenciadorDeCargos", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    useCargos.getState().limpar();
+    useRoles.getState().limpar();
     useCall.setState({
       modo: "servidor",
       autenticado: true,
       perfil: perfilDono,
     });
-    useCargos.setState({
+    useRoles.setState({
       cargos: [admin, membro],
       membros: [],
       meuCargoMaximo: 1000,
@@ -81,7 +81,7 @@ describe("GerenciadorDeCargos", () => {
     await userEvent.click(screen.getByTestId("cargo-novo"));
     await userEvent.type(screen.getByTestId("cargo-nome"), "DJ");
     await userEvent.click(screen.getByTestId("cargo-salvar"));
-    expect(runtime.criarCargo).toHaveBeenCalledWith(
+    expect(runtime.createRole).toHaveBeenCalledWith(
       "DJ",
       "#c7f277",
       expect.any(Array),
@@ -98,7 +98,7 @@ describe("GerenciadorDeCargos", () => {
     useCall.setState({
       perfil: { ...perfilDono, dono: false, permissoes: ["gerenciar_cargos"] },
     });
-    useCargos.setState({ meuCargoMaximo: 80 });
+    useRoles.setState({ meuCargoMaximo: 80 });
     render(<GerenciadorDeCargos aberto aoFechar={() => {}} />);
     expect(screen.getByTestId("cargo-sem-permissao")).toBeInTheDocument();
     expect(screen.getByTestId("cargo-nome")).toBeDisabled();
@@ -107,6 +107,6 @@ describe("GerenciadorDeCargos", () => {
   it("the Members tab asks for the list when opening", async () => {
     render(<GerenciadorDeCargos aberto aoFechar={() => {}} />);
     await userEvent.click(screen.getByTestId("aba-membros"));
-    expect(runtime.listarMembros).toHaveBeenCalled();
+    expect(runtime.listMembers).toHaveBeenCalled();
   });
 });
