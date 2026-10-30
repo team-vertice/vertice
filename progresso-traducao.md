@@ -285,7 +285,7 @@ Observações:
 - [x] `server/accounts/migrations.js`
 - [x] `server/accounts/password.js`
 - [x] `server/accounts/policies.js`
-- [ ] `server/accounts/policies.test.js`
+- [x] `server/accounts/policies.test.js`
 - [x] `server/accounts/repository.js`
 - [x] `server/accounts/roles.js`
 - [x] `server/accounts/room-permissions.js`
