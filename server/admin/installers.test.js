@@ -22,8 +22,8 @@ const ler = async (leitura) => {
 const enviar = (i, text, extra = {}) =>
   i.salvar(fluxo(text), { sistema: "linux", rotulo: "Linux (.deb)", versao: "1.4.3", nome: "vertice.deb", ...extra });
 
-describe("instaladores hospedados", () => {
-  it("salva o arquivo e guarda o que dá para conferir: tamanho e sha256", async () => {
+describe("hosted installers", () => {
+  it("saves the file and stores what can be checked: size and sha256", async () => {
     const { instaladores } = montar();
     const e = await enviar(instaladores, "conteudo");
     assert.equal(e.tamanho, 8);
@@ -34,7 +34,7 @@ describe("instaladores hospedados", () => {
     assert.equal(aberto.entrada.nome, "vertice.deb");
   });
 
-  it("o mesmo rótulo substitui o anterior, e o arquivo velho some do disco", async () => {
+  it("the same label replaces the previous one, and the old file disappears from disk", async () => {
     const { pasta, instaladores } = montar();
     const velho = await enviar(instaladores, "velho", { versao: "1.0.0" });
     const newItem = await enviar(instaladores, "novo", { versao: "1.1.0" });
@@ -43,7 +43,7 @@ describe("instaladores hospedados", () => {
     assert.equal(readdirSync(join(pasta, "arquivos")).length, 1);
   });
 
-  it("apagar remove entrada e arquivo; apagar o que não existe devolve false", async () => {
+  it("deleting removes the entry and the file; deleting what does not exist returns false", async () => {
     const { pasta, instaladores } = montar();
     const e = await enviar(instaladores, "x");
     assert.equal(await instaladores.apagar(e.id), true);
@@ -52,14 +52,14 @@ describe("instaladores hospedados", () => {
     assert.equal(readdirSync(join(pasta, "arquivos")).length, 0);
   });
 
-  it("o catálogo sobrevive a reabrir", async () => {
+  it("the catalog survives reopening", async () => {
     const { pasta, instaladores } = montar();
     const e = await enviar(instaladores, "x");
     const other = criarInstaladores({ pasta });
     assert.deepEqual((await other.listar()).map((i) => i.id), [e.id]);
   });
 
-  it("público: links pelo endereço de baixar do próprio servidor e a maior versão", async () => {
+  it("public: links through the server's own download address and the highest version", async () => {
     const { instaladores } = montar();
     const deb = await enviar(instaladores, "a", { versao: "1.4.3" });
     await enviar(instaladores, "b", { sistema: "windows", rotulo: "Windows", nome: "Vertice Setup.exe", versao: "1.10.0" });
@@ -73,7 +73,7 @@ describe("instaladores hospedados", () => {
     assert.equal(publico.links[0].url, `/baixar/${publico.links[0].id}/Vertice%20Setup.exe`);
   });
 
-  it("recusa sistema, extensão e versão inválidos; nada fica no disco", async () => {
+  it("rejects invalid system, extension and version; nothing stays on disk", async () => {
     const { pasta, instaladores } = montar();
     for (const ruim of [{ sistema: "amiga" }, { nome: "vertice.sh" }, { versao: "um" }, { rotulo: "" }]) {
       await assert.rejects(() => enviar(instaladores, "x", ruim), (error) => error.codigo === "invalido", JSON.stringify(ruim));
@@ -81,14 +81,14 @@ describe("instaladores hospedados", () => {
     assert.equal(readdirSync(join(pasta, "arquivos")).length, 0);
   });
 
-  it("passou do limite: recusa e não deixa arquivo pela metade", async () => {
+  it("over the limit: refuses and leaves no half-written file", async () => {
     const { pasta, instaladores } = montar({ maxBytes: 10 });
     await assert.rejects(() => enviar(instaladores, "x".repeat(50)), (error) => error.codigo === "grande-demais");
     assert.equal(readdirSync(join(pasta, "arquivos")).length, 0);
     assert.equal(existsSync(join(pasta, "catalogo.json")), false);
   });
 
-  it("o nome que o navegador recebe é só o nome, sem caminho", async () => {
+  it("the name the browser receives is just the name, without a path", async () => {
     const { instaladores } = montar();
     const e = await enviar(instaladores, "x", { nome: "C:\\pasta\\Vertice.exe", sistema: "windows", rotulo: "Windows" });
     assert.equal(e.nome, "Vertice.exe");
@@ -98,7 +98,7 @@ describe("instaladores hospedados", () => {
     assert.equal(existsSync(join(pastas.at(-1), "arquivos", travessia.id)), true, "gravado dentro da pasta de arquivos");
   });
 
-  it("com armazenamento e catálogo injetados (MinIO + banco), usa os dois — e nenhuma pasta", async () => {
+  it("with storage and catalog injected (MinIO + database), uses both — and no folder", async () => {
     const guardados = new Map();
     let counter = 0;
     const armazenamento = {
