@@ -20,7 +20,7 @@ before(async () => {
   servidor = await startVerticeServer({
     port: 0,
     auth: "local",
-    chat: { dados: pasta },
+    chat: { dataDir: pasta },
   });
 });
 
@@ -51,8 +51,8 @@ async function cliente() {
   return { falar: speak, esperar, recebidas: received };
 }
 
-describe("modo local forçado", () => {
-  it("anuncia modo local e não cria tabelas de contas", async () => {
+describe("forced local mode", () => {
+  it("announces local mode and does not create account tables", async () => {
     const c = await cliente();
     const config = await c.esperar((m) => m.type === "auth-config");
     assert.equal(config.modo, "local");
@@ -60,7 +60,7 @@ describe("modo local forçado", () => {
     assert.equal(existsSync(join(pasta, "contas.sqlite")), false);
   });
 
-  it("convidado continua entrando em memória, com o token opaco de sempre", async () => {
+  it("guest continues to enter memory, with the usual opaque token", async () => {
     const c = await cliente();
     const session = await c.esperar((m) => m.type === "session");
     assert.ok(session.token);

@@ -49,7 +49,7 @@ const doPainel = (caminho, opcoes = {}) =>
   });
 
 before(async () => {
-  servidor = await startVerticeServer({ port: 0, chat: { dados: pasta } });
+  servidor = await startVerticeServer({ port: 0, chat: { dataDir: pasta } });
   const criado = await (
     await doPainel("/api/bots", {
       method: "POST",
@@ -97,7 +97,7 @@ after(async () => {
 });
 
 describe("voz do bot", () => {
-  it("entra na sala e a lista traz o participante que já estava lá", async () => {
+  it("enter the room and the list shows the participant who was already there", async () => {
     gw.send(JSON.stringify({ op: 4, d: { tipo: "voz.entrar", code: "patio" } }));
     const entrou = await esperar(doBot, (m) => m.t === "voice.joined");
     assert.equal(entrou.d.code, "PATIO");
@@ -109,7 +109,7 @@ describe("voz do bot", () => {
     ]);
   });
 
-  it("quem já estava na sala vê o bot entrar marcado como bot", async () => {
+  it("anyone who was already in the room sees the bot enter marked as a bot", async () => {
     const notice = await esperar(
       doHumano,
       (m) => m.type === "peer-joined" && m.peer?.name === "Locutor",
@@ -119,7 +119,7 @@ describe("voz do bot", () => {
     assert.equal(notice.peer.muted, false, "o bot publica áudio: não entra mudo");
   });
 
-  it("a sinalização vai e volta", async () => {
+  it("signaling goes back and forth", async () => {
     gw.send(
       JSON.stringify({
         op: 4,
@@ -146,7 +146,7 @@ describe("voz do bot", () => {
     assert.equal(resposta.d.signal.sdp, "v=0 resposta");
   });
 
-  it("sinalizar para quem não está na sala vira error, sem derrubar nada", async () => {
+  it("signaling to those who are not in the room becomes an error, without dropping anything", async () => {
     gw.send(
       JSON.stringify({
         op: 4,
@@ -159,13 +159,13 @@ describe("voz do bot", () => {
     assert.ok(await esperar(doBot, (m) => m.op === 11));
   });
 
-  it("canal de voz fora do painel é recusado", async () => {
+  it("voice channel outside the panel is refused", async () => {
     gw.send(JSON.stringify({ op: 4, d: { tipo: "voz.entrar", code: "VARANDA" } }));
     const error = await esperar(doBot, (m) => m.t === "error" && m.d.codigo === "canal");
     assert.match(error.d.mensagem, /VARANDA/);
   });
 
-  it("o bot aparece na lista de pessoas da sala, com o selo", async () => {
+  it("the bot appears in the list of people in the room, with the badge", async () => {
     humano.send(JSON.stringify({ type: "sala:pessoas", code: "PATIO" }));
     const list = await esperar(
       doHumano,
@@ -189,7 +189,7 @@ describe("voz do bot", () => {
     assert.equal(notice.id, `bot:${bot.id}`);
   });
 
-  it("cair o gateway também libera a vaga", async () => {
+  it("dropping the gateway also frees up the slot", async () => {
     gw.send(JSON.stringify({ op: 4, d: { tipo: "voz.entrar", code: "PATIO" } }));
     await esperar(
       doBot,

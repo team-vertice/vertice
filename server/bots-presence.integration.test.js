@@ -46,7 +46,7 @@ const doPainel = (caminho, opcoes = {}) =>
   });
 
 before(async () => {
-  servidor = await startVerticeServer({ port: 0, chat: { dados: pasta } });
+  servidor = await startVerticeServer({ port: 0, chat: { dataDir: pasta } });
 
   humano = new WebSocket(`ws://127.0.0.1:${servidor.port}`);
   humano.on("message", (bruto) => doHumano.push(JSON.parse(String(bruto))));

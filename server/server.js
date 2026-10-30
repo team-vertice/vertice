@@ -415,7 +415,7 @@ const voicePort = {
 // Global sound effects panel (server/effects/). Without it, the rest continues.
 let effects = null;
 
-async function startEffects({ dados } = {}) {
+async function startEffects({ dataDir } = {}) {
   if (effects) return;
   try {
     // With MinIO configured, the audio goes to the `efeitos/` section of the bucket
@@ -433,7 +433,7 @@ async function startEffects({ dados } = {}) {
       storage,
       rooms: roomsPort,
       all: () => [...sockets.values()].filter((socket) => socket.name),
-      dataDir: dataFolder(dados),
+      dataDir: dataFolder(dataDir),
       databaseUrl: process.env.DATABASE_URL || undefined,
       // In local mode the old behavior (anyone can delete) continues.
       canRemove: (socket) =>
@@ -505,7 +505,7 @@ async function startLog(data) {
   }
 }
 
-async function startAccounts({ dados, config } = {}) {
+async function startAccounts({ dados: dataDir, config } = {}) {
   const resolved = config ?? accountsConfig(process.env);
   // Applies in both modes: in local mode the rule is enforced right here.
   usernameChangeDays = resolved.usernameChangeDays;
@@ -548,7 +548,7 @@ async function startAccounts({ dados, config } = {}) {
         void announcePeople();
       },
     },
-    dataDir: dataFolder(dados),
+    dataDir: dataFolder(dataDir),
     databaseUrl: process.env.DATABASE_URL || undefined,
     secret: resolved.secret,
     googleClientId: resolved.googleClientId,
@@ -571,14 +571,14 @@ async function startAccounts({ dados, config } = {}) {
   );
 }
 
-async function startChat({ dados } = {}) {
+async function startChat({ dataDir } = {}) {
   if (chat) return;
   try {
     chat = await createChat({
       rooms: roomsPort,
       // The environment variable, when present, overrides the caller's default
       // (the desktop app passes its own data folder).
-      dataDir: dataFolder(dados),
+      dataDir: dataFolder(dataDir),
       databaseUrl: process.env.DATABASE_URL || undefined,
       days: readDays(process.env.VERTICE_CHAT_DIAS),
       maxMb: Number(process.env.VERTICE_CHAT_MAX_MB) || 100,
@@ -619,9 +619,9 @@ async function startChat({ dados } = {}) {
 // `/api/bots` routes respond 503.
 let bots = null;
 
-async function startBots({ dados } = {}) {
+async function startBots({ dataDir } = {}) {
   if (bots) return;
-  const folder = dataFolder(dados);
+  const folder = dataFolder(dataDir);
   try {
     // Same secret as people's sessions: in SQLite it is generated under dados/, with
     // Postgres it is the required VERTICE_JWT_SEGREDO.
@@ -764,7 +764,7 @@ function seedDefaultRooms({ persistir: persist = true } = {}) {
  * compares messages with `existingRooms()` and would delete the history of
  * a room that has not yet returned to memory.
  */
-async function startRooms({ dados } = {}) {
+async function startRooms({ dataDir } = {}) {
   if (roomsDb) return;
   // Local mode (desktop) stays in memory, as always: there are no accounts to
   // manage rooms afterwards, and persisting would only create a room impossible to delete.
@@ -775,7 +775,7 @@ async function startRooms({ dados } = {}) {
   try {
     roomsDb = await createRoomPersistence({
       databaseUrl: process.env.DATABASE_URL || undefined,
-      dataDir: dataFolder(dados),
+      dataDir: dataFolder(dataDir),
     });
     for (const room of await roomsDb.list()) {
       // A temporary room exists only while people are in it. If one was left in the database (server
@@ -977,7 +977,7 @@ function createRoom(socket, chatMessage = {}) {
     });
   // A guest (no account) and local mode have no way to manage the voice room
   // afterwards: it starts temporary so it does not become a room nobody can delete.
-  const temporaria =
+  const temporary =
     kind === "texto" ? false : Boolean(chatMessage.temporary) || !accounts || !socket.conta?.id;
   const room = {
     code,
@@ -987,7 +987,7 @@ function createRoom(socket, chatMessage = {}) {
         ? "sala de texto"
         : cleanValue
           ? "sala com senha"
-          : "sala privada por convite") + (temporaria ? " · temporária" : ""),
+          : "sala privada por convite") + (temporary ? " · temporária" : ""),
     icon: kind === "texto" ? "✎" : cleanValue ? "🔒" : "✦",
     tipo: kind,
     // In server mode the room owner is the account; in local mode, the in-memory user.
@@ -996,7 +996,7 @@ function createRoom(socket, chatMessage = {}) {
     // A room starts open: @all exceptions, roles and accounts come later.
     permissoes: {},
     permanente: false,
-    temporaria,
+    temporaria: temporary,
     criadaEm: Date.now(),
   };
 
@@ -1008,7 +1008,7 @@ function createRoom(socket, chatMessage = {}) {
 
   log.info(
     "sala",
-    `${socket.name} created ${code} (“${name}”)${cleanValue ? " with a password" : ""}${temporaria ? ", temporary" : ""}`,
+    `${socket.name} created ${code} (“${name}”)${cleanValue ? " with a password" : ""}${temporary ? ", temporary" : ""}`,
     { sala: code },
   );
   send(socket, {
@@ -1017,7 +1017,7 @@ function createRoom(socket, chatMessage = {}) {
     name: name,
     tipo: kind,
     protegida: Boolean(cleanValue),
-    temporaria,
+    temporaria: temporary,
   });
   // The creator already has the room at hand: for voice, they join it; for text,
   // they open the channel (without a password: the creator already proved they know it).
@@ -1381,7 +1381,7 @@ function mentionsInText(text, name) {
  * Matching is by `@login` (what autocomplete inserts) and also by the display
  * name, for those who type the name by hand.
  */
-async function notifyMentions({ id, sala: code, texto: text, autor, autorConta: authorAccount }) {
+async function notifyMentions({ id, sala: code, texto: text, autor: author, autorConta: authorAccount }) {
   const room = rooms.get(code);
   if (!room) return;
   for (const client of sockets.values()) {
@@ -1398,7 +1398,7 @@ async function notifyMentions({ id, sala: code, texto: text, autor, autorConta: 
     send(client, {
       type: "chat:mencao",
       id,
-      de: autor,
+      de: author,
       sala: { code: room.code, name: room.name },
       texto: text,
     });
@@ -2627,8 +2627,8 @@ export async function startVerticeServer({
   auth,
 } = {}) {
   const resolvedConfig = accountsConfig(process.env, auth);
-  await startLog(chatOptions?.dados);
-  await startAccounts({ dados: chatOptions?.dados, config: resolvedConfig });
+  await startLog(chatOptions?.dataDir);
+  await startAccounts({ dataDir: chatOptions?.dataDir, config: resolvedConfig });
   if (resolvedConfig.mode === "local")
     log.info("contas", "local mode: in-memory accounts; roles disabled");
   // Before chat: chat orphan cleanup uses the room list.

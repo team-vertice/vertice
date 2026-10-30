@@ -22,7 +22,7 @@ import { dirname, join } from "node:path";
 import { startVerticeServer } from "../server/server.js";
 import { atalhoGlobalValido, criarEscutaPassiva } from "./shortcuts.js";
 import { criarBandeja } from "./tray.js";
-import { idiomaDoDesktop, normalizarIdioma, traduzir } from "./i18n.js";
+import { idiomaDoDesktop, normalizeLanguage, traduzir } from "./i18n.js";
 import { desenharIcone } from "./icon.js";
 import { MAXIMO_NA_PILHA, posicaoDaPilha } from "./notifications.js";
 import { createSystemAudioCapture } from "./audio-capture.js";
@@ -46,7 +46,7 @@ const VERSAO = JSON.parse(
 // Language of the main-process screens. `VERTICE_IDIOMA` wins; without it, the
 // system locale decides (Chromium is already born with it).
 let idiomaDesktop = idiomaDoDesktop();
-const idiomaDoAmbiente = normalizarIdioma(process.env.VERTICE_IDIOMA);
+const idiomaDoAmbiente = normalizeLanguage(process.env.VERTICE_IDIOMA);
 if (idiomaDoAmbiente) app.commandLine.appendSwitch("lang", idiomaDoAmbiente);
 
 // Remote server: the app becomes only the client and starts no server at all.
@@ -296,7 +296,7 @@ async function gravarServidor(bruto) {
     arquivoDeConfigDoUsuario(),
     `${JSON.stringify({ server: origem }, null, 2)}\n`,
   );
-  log(origem ? `servidor salvo: ${origem}` : "servidor salvo: desta máquina");
+  log(origem ? `saved server: ${origem}` : "saved server: this machine");
   return { ok: true, server: origem };
 }
 const secure = Boolean(process.env.HTTPS_KEY && process.env.HTTPS_CERT);
@@ -380,7 +380,7 @@ async function resolveServer() {
   const remoto = servidorConfigurado();
   if (remoto) {
     appUrl = remoto;
-    log(`usando o servidor ${appUrl} (nenhum servidor local será iniciado)`);
+    log(`using the server ${appUrl} (no local server will be started)`);
     if (servidorInseguro)
       console.warn(
         `[vertice] atenção: ${appUrl} não usa HTTPS. O microfone foi liberado` +
@@ -399,10 +399,10 @@ async function resolveServer() {
     const verificacao = await verificarServidor(local, 3000);
     if (verificacao.ok) {
       appUrl = local;
-      log(`reaproveitando servidor já ativo em ${appUrl}`);
+      log(`reusing the server already running at ${appUrl}`);
       return;
     }
-    log(`a porta ${requestedPort} está ocupada por outro programa (${verificacao.error})`);
+    log(`port ${requestedPort} is taken by another program (${verificacao.error})`);
   }
   server = await startVerticeServer({
     port: requestedPort,
@@ -412,10 +412,10 @@ async function resolveServer() {
     auth: "local",
     // Chat (database and files) of the embedded server stays with the app's data,
     // not in the folder where it was opened.
-    chat: { dados: join(app.getPath("userData"), "chat") },
+    chat: { dataDir: join(app.getPath("userData"), "chat") },
   });
   appUrl = server.url;
-  log(`servidor em ${appUrl}`);
+  log(`server at ${appUrl}`);
 }
 
 async function stopServer() {
@@ -471,7 +471,7 @@ function configureSession() {
     async (request, callback) => {
       // If this callback is not called, the renderer's getDisplayMedia hangs
       // forever and sharing gets stuck with no error at all.
-      log(`captura solicitada (fonte ${pendingCapture?.sourceId || "padrão"})`);
+      log(`capture requested (source ${pendingCapture?.sourceId || "default"})`);
       let respondido = false;
       const respond = (resposta) => {
         if (respondido) return;
@@ -508,7 +508,7 @@ function configureSession() {
         const temAudio = Boolean(
           audio || (wantsAudio && pendingCapture?.processLoopback),
         );
-        log(`captura entregue: ${source.name}${temAudio ? " com áudio" : ""}`);
+        log(`capture delivered: ${source.name}${temAudio ? " with audio" : ""}`);
         respond(audio ? { video: source, audio } : { video: source });
       } catch (error) {
         console.error("[vertice] screen capture failed:", error);
@@ -546,7 +546,7 @@ function obterEscutaPassiva() {
   escutaPassiva = null;
   // On Wayland no program sees other programs' keys.
   if (process.env.WAYLAND_DISPLAY || process.env.XDG_SESSION_TYPE === "wayland") {
-    log("atalhos: sessão Wayland, usando atalhos exclusivos do sistema");
+    log("shortcuts: Wayland session, using exclusive system shortcuts");
     return escutaPassiva;
   }
   try {
@@ -557,10 +557,10 @@ function obterEscutaPassiva() {
     });
     uIOhook.start();
     app.on("will-quit", () => uIOhook.stop());
-    log("atalhos: escuta passiva do teclado ativa");
+    log("shortcuts: passive keyboard listening active");
   } catch (erro) {
     escutaPassiva = null;
-    log(`atalhos: escuta passiva indisponível (${erro.message}); usando atalhos exclusivos`);
+    log(`shortcuts: passive listening unavailable (${erro.message}); using exclusive shortcuts`);
   }
   return escutaPassiva;
 }
@@ -742,7 +742,7 @@ function registerBridge() {
       pendingCapture.processLoopback = started.mode === "process-loopback";
       pendingCapture.windowsLoopback = started.mode === "loopback-cancel";
       if (pendingCapture.processLoopback)
-        log("áudio do sistema: exclusão nativa WASAPI ativa");
+        log("system audio: native WASAPI exclusion active");
       if (started.error) console.error(`[vertice] ${started.error}`);
       return {
         mode: started.mode,
@@ -851,7 +851,7 @@ async function createWindow() {
       // setup screen did not come back, and only editing the file by hand could
       // fix it. Now it comes back, with the reason written.
       if (servidorConfigurado()) {
-        log(`servidor configurado não respondeu: ${description} (${code})`);
+        log(`configured server did not respond: ${description} (${code})`);
         mainWindow?.destroy();
         mainWindow = null;
         const escolheu = await abrirConfiguracaoInicial(
@@ -885,7 +885,7 @@ async function createWindow() {
     ? new URL("?teste=1", appUrl).href
     : appUrl;
   await mainWindow.loadURL(urlDaJanela);
-  log("janela pronta");
+  log("window ready");
   await runDevHooks();
   if (isSmokeTest) {
     await Promise.allSettled([stopServer(), systemAudio.stop()]);
@@ -926,7 +926,7 @@ async function runDevHooks() {
       const image = await mainWindow.webContents.capturePage();
       const file = join(shotDir, `vertice-${size[0]}x${size[1]}.png`);
       await writeFile(file, image.toPNG());
-      log(`captura salva em ${file}`);
+      log(`capture saved to ${file}`);
     }
   }
   // The call test needs this app to stay alive while the second
@@ -1049,14 +1049,14 @@ function montarBandeja() {
     });
   } catch (erro) {
     bandeja = null;
-    log(`bandeja indisponível (${erro.message}); fechar a janela encerra o app`);
+    log(`tray unavailable (${erro.message}); closing the window quits the app`);
   }
 }
 
 app.whenReady().then(async () => {
   idiomaDesktop =
-    normalizarIdioma(process.env.VERTICE_IDIOMA) ??
-    normalizarIdioma(app.getLocale()) ??
+    normalizeLanguage(process.env.VERTICE_IDIOMA) ??
+    normalizeLanguage(app.getLocale()) ??
     idiomaDesktop;
   try {
     // Without the menu bar (File, Edit…) on Linux and Windows: the custom

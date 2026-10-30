@@ -33,7 +33,7 @@ const LAYOUT = {
 };
 
 before(async () => {
-  servidor = await startVerticeServer({ port: 0, chat: { dados: pasta } });
+  servidor = await startVerticeServer({ port: 0, chat: { dataDir: pasta } });
 });
 
 after(async () => {
@@ -90,14 +90,14 @@ describe("grupos da barra lateral", () => {
     marina = await registrar("marina");
   });
 
-  it("começa sem grupos, e o Dono recebe o direito de editar", async () => {
+  it("starts without groups, and the Owner receives the right to edit", async () => {
     owner.falar({ type: "sala:grupos" });
     const groups = await owner.esperar((m) => m.type === "sala:grupos");
     assert.equal(groups.layout, null);
     assert.equal(groups.podeEditar, true);
   });
 
-  it("o Dono salva e o layout vai para todo mundo; só ele pode editar", async () => {
+  it("the Owner saves it and the layout goes to everyone; only he can edit", async () => {
     owner.falar({ type: "sala:grupos:salvar", layout: LAYOUT });
 
     const noDono = await owner.esperar(layoutCom(2));
@@ -109,7 +109,7 @@ describe("grupos da barra lateral", () => {
     assert.deepEqual(naMarina.layout, LAYOUT);
   });
 
-  it("quem não é Dono nem Administrador não muda nada", async () => {
+  it("anyone who is not an Owner or Administrator does not change anything", async () => {
     marina.falar({ type: "sala:grupos:salvar", layout: { grupos: [], soltas: [] } });
     const error = await marina.esperar((m) => m.type === "sala:erro");
     assert.match(error.message, /Dono ou um Administrador/i);
@@ -119,7 +119,7 @@ describe("grupos da barra lateral", () => {
     assert.deepEqual(atual.layout, LAYOUT);
   });
 
-  it("convidado vê os grupos, mas não edita", async () => {
+  it("guest sees groups, but does not edit", async () => {
     const visita = await visitante("visita-grupos");
     const aoEntrar = await visita.esperar((m) => m.type === "sala:grupos");
     assert.equal(aoEntrar.podeEditar, false);
@@ -133,7 +133,7 @@ describe("grupos da barra lateral", () => {
     assert.deepEqual(atual.layout, LAYOUT);
   });
 
-  it("o layout fica no banco", async () => {
+  it("the layout is on the bench", async () => {
     const fim = Date.now() + 3000;
     let linha = null;
     while (Date.now() < fim && !linha) {
@@ -147,7 +147,7 @@ describe("grupos da barra lateral", () => {
     assert.deepEqual(JSON.parse(linha.value), LAYOUT);
   });
 
-  it("antes de guardar, o servidor limpa: id repetido, sala em dois lugares e código torto", async () => {
+  it("before saving, the server cleans: repeated id, room in two places and crooked code", async () => {
     owner.falar({
       type: "sala:grupos:salvar",
       layout: {

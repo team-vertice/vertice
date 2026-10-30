@@ -45,7 +45,7 @@ const criarNoPainel = (body, cabecalhos = {}) =>
   });
 
 before(async () => {
-  servidor = await startVerticeServer({ port: 0, chat: { dados: pasta } });
+  servidor = await startVerticeServer({ port: 0, chat: { dataDir: pasta } });
   painel = servidor.painel;
 });
 
@@ -58,8 +58,8 @@ after(async () => {
   rmSync(pasta, { recursive: true, force: true });
 });
 
-describe("painel: cadastro do bot", () => {
-  it("lista bots e salas para o formulário", async () => {
+describe("panel: bot registration", () => {
+  it("list bots and rooms for the form", async () => {
     const resposta = await doPainel("/api/bots");
     assert.equal(resposta.status, 200);
     const body = await resposta.json();
@@ -70,7 +70,7 @@ describe("painel: cadastro do bot", () => {
     assert.ok(vozes.includes("PATIO"));
   });
 
-  it("cria e devolve o token uma vez", async () => {
+  it("creates and returns token once", async () => {
     const resposta = await criarNoPainel({
       nome: "Música",
       exibicao: "Música",
@@ -87,20 +87,22 @@ describe("painel: cadastro do bot", () => {
     assert.equal(JSON.stringify(list).includes(token), false);
   });
 
-  it("recusa criação sem o cabeçalho do painel (CSRF)", async () => {
+  it("refuses creation without panel header (CSRF)", async () => {
     const resposta = await criarNoPainel(
       { nome: "Outro" },
       { "X-Vertice-Admin": "" },
     );
     assert.equal(resposta.status, 403);
+    await resposta.text();
   });
 
-  it("recusa criar bot com login de outro bot", async () => {
+  it("refuses to create bot with another bot's login", async () => {
     const resposta = await criarNoPainel({ nome: "Música" });
     assert.equal(resposta.status, 409);
+    await resposta.text();
   });
 
-describe("api dos bots", () => {
+describe("bots api", () => {
   let token;
 
   before(async () => {
@@ -112,7 +114,7 @@ describe("api dos bots", () => {
     token = (await girado.json()).token;
   });
 
-  it("sem token é 401, com JSON de erro", async () => {
+  it("without token it is 401, with JSON error", async () => {
     const resposta = await fetch(
       `http://127.0.0.1:${servidor.port}/api/bots/gateway`,
     );
@@ -150,7 +152,7 @@ describe("api dos bots", () => {
     assert.equal(body.limites.sessaoSegundos, 900);
   });
 
-  it("o token vira sessão, e a sessão abre a API", async () => {
+  it("the token becomes a session, and the session opens at API", async () => {
     const resposta = await fetch(
       `http://127.0.0.1:${servidor.port}/api/bots/session`,
       { method: "POST", headers: { Authorization: `Bot ${token}` } },
@@ -172,7 +174,7 @@ describe("api dos bots", () => {
     });
   });
 
-  it("sessão não serve para abrir outra sessão", async () => {
+  it("session is not used to open another session", async () => {
     const resposta = await fetch(
       `http://127.0.0.1:${servidor.port}/api/bots/session`,
       { method: "POST", headers: { Authorization: "Bearer nao-e-sessao" } },
@@ -180,7 +182,7 @@ describe("api dos bots", () => {
     assert.equal(resposta.status, 401);
   });
 
-  it("a documentação não é servida no servidor principal", async () => {
+  it("documentation is not served on the main server", async () => {
     // She lives in the panel door; here the prefix is ​​the API of the bot.
     for (const caminho of ["/api/bots/docs", "/api/bots/openapi.json", "/api/bots/asyncapi.json"]) {
       const resposta = await fetch(`http://127.0.0.1:${servidor.port}${caminho}`, {
@@ -191,7 +193,7 @@ describe("api dos bots", () => {
     }
   });
 
-  it("caminho desconhecido em /api/bots é 404 JSON, nunca o index", async () => {
+  it("unknown path in /api/bots is 404 JSON, never the index", async () => {
     const resposta = await fetch(
       `http://127.0.0.1:${servidor.port}/api/bots/nao-existe`,
       { headers: { Authorization: `Bot ${token}` } },
@@ -248,7 +250,7 @@ describe("gateway", () => {
 
   after(() => ws?.terminate());
 
-  it("abre com hello, identifica com a sessão e recebe ready", async () => {
+  it("opens with hello, identifies with the session and receives ready", async () => {
     const hello = await esperar((m) => m.op === 10);
     assert.equal(hello.d.heartbeatMs, 30_000);
     ws.send(
@@ -262,13 +264,13 @@ describe("gateway", () => {
     assert.ok(ready.s >= 1);
   });
 
-  it("o batimento é respondido com 11", async () => {
+  it("the heartbeat is answered with 11", async () => {
     ws.send(JSON.stringify({ op: 1, d: null }));
     const ack = await esperar((m) => m.op === 11);
     assert.equal(ack.d, null);
   });
 
-  it("mensagem em canal liberado chega como message.created, com autorBot", async () => {
+  it("message in a released channel arrives as message.created, with autorBot", async () => {
     ws.send(
       JSON.stringify({ op: 4, d: { tipo: "mensagem", code: "patio", texto: "oi do bot" } }),
     );
@@ -280,7 +282,7 @@ describe("gateway", () => {
     assert.equal(event.d.autorId, bot.id);
   });
 
-  it("o histórico do canal mostra a mensagem do bot com a marca", async () => {
+  it("the channel history shows the bot message with the badge", async () => {
     const resposta = await fetch(
       `http://127.0.0.1:${servidor.port}/api/bots/channels/PATIO/messages`,
       { headers: { Authorization: `Bearer ${session.sessao}` } },
@@ -292,7 +294,7 @@ describe("gateway", () => {
     assert.equal(minha.autorBot, true);
   });
 
-  it("canal fora do escopo é recusado sem derrubar a conexão", async () => {
+  it("channel out of scope is refused without dropping the connection", async () => {
     ws.send(
       JSON.stringify({ op: 4, d: { tipo: "mensagem", code: "VARANDA", texto: "x" } }),
     );
@@ -302,14 +304,14 @@ describe("gateway", () => {
     assert.ok(await esperar((m) => m.op === 11));
   });
 
-  it("sessão inválida fecha com 4002", async () => {
+  it("invalid session closes with 4002", async () => {
     const other = await open();
     const fechada = new Promise((r) => other.once("close", (codigo) => r(codigo)));
     other.send(JSON.stringify({ op: 2, d: { sessao: "nao-e-sessao" } }));
     assert.equal(await fechada, 4002);
   });
 
-  it("intent que o bot não tem fecha com 4003", async () => {
+  it("intent that the bot doesn't have closes with 4003", async () => {
     const other = await open();
     const fechada = new Promise((r) => other.once("close", (codigo) => r(codigo)));
     other.send(
@@ -318,7 +320,7 @@ describe("gateway", () => {
     assert.equal(await fechada, 4003);
   });
 
-  it("girar o token derruba a conexão aberta (4009)", async () => {
+  it("rotating the token drops the open connection (4009)", async () => {
     const fechada = new Promise((r) => ws.once("close", (codigo) => r(codigo)));
     await doPainel(`/api/bots/${bot.id}/token`, {
       method: "POST",
@@ -328,7 +330,7 @@ describe("gateway", () => {
   });
 });
 
-describe("mensagem de voz", () => {
+describe("voice message", () => {
   let bot;
   let token;
   let session;
@@ -386,7 +388,7 @@ describe("mensagem de voz", () => {
       body: body,
     });
 
-  it("manda áudio como mensagem de voz, com arquivo e tipo certos", async () => {
+  it("send audio as a voice message, with the right file and type", async () => {
     const resposta = await send("PATIO", wav);
     assert.equal(resposta.status, 201, await resposta.clone().text());
     const { mensagem } = await resposta.json();
@@ -399,7 +401,7 @@ describe("mensagem de voz", () => {
     assert.match(mensagem.arquivo.url, /^\/chat\/arquivos\//);
   });
 
-  it("o histórico entrega a mensagem de voz já tocável", async () => {
+  it("history delivers a playable voice message", async () => {
     const resposta = await fetch(
       `http://127.0.0.1:${servidor.port}/api/bots/channels/PATIO/messages`,
       { headers: { Authorization: `Bearer ${session}` } },
@@ -420,14 +422,14 @@ describe("mensagem de voz", () => {
     assert.equal(bytes.subarray(0, 4).toString(), "RIFF");
   });
 
-  it("canal sem `falar` recusa o áudio antes de gravar", async () => {
+  it("channel without `falar` refuses audio before recording", async () => {
     const resposta = await send("ESTUDIO", wav);
     assert.equal(resposta.status, 403);
     const body = await resposta.json();
     assert.match(body.erro, /ESTUDIO/);
   });
 
-  it("tipo diferente de voz entra como arquivo comum", async () => {
+  it("different type of voice enters as common file", async () => {
     const resposta = await send("PATIO", wav, {
       "X-Vertice-Tipo": "arquivo",
       "X-Vertice-Nome": "tom.wav",
@@ -438,7 +440,7 @@ describe("mensagem de voz", () => {
     assert.equal(mensagem.arquivo.nome, "tom.wav");
   });
 
-  it("sem token não grava nada", async () => {
+  it("without token it doesn't record anything", async () => {
     const resposta = await fetch(
       `http://127.0.0.1:${servidor.port}/api/bots/channels/PATIO/messages`,
       { method: "POST", headers: { "Content-Type": "audio/wav" }, body: wav },
@@ -447,7 +449,7 @@ describe("mensagem de voz", () => {
   });
 });
 
-describe("menção ao bot", () => {
+describe("mention of the bot", () => {
   const received = [];
   let sino;
   let notice;
@@ -525,13 +527,13 @@ describe("menção ao bot", () => {
     );
   });
 
-  it("mensagem com prefixo continua vindo como message.created", async () => {
+  it("message with prefix keeps coming as message.created", async () => {
     assert.equal((await publicar(notice.token, "!ping")).status, 201);
     const event = await esperar((m) => m.t === "message.created");
     assert.equal(event.d.texto, "!ping");
   });
 
-  it("prefixo com menção entrega os dois eventos", async () => {
+  it("prefix with mention delivers both events", async () => {
     assert.equal((await publicar(notice.token, "!ping @sino")).status, 201);
     const event = await esperar(
       (m) => m.t === "message.created" && m.d.texto === "!ping @sino",
@@ -543,7 +545,7 @@ describe("menção ao bot", () => {
     assert.equal(chamado.d.id, event.d.id, "é a mesma mensagem, dois eventos");
   });
 
-  it("o bot não se marca sozinho", async () => {
+  it("the bot does not badge itself", async () => {
     const antes = received.filter((m) => m.t === "mention").length;
     assert.equal((await publicar(sino.token, "aqui é o @sino")).status, 201);
     // A subsequent event ensures that the queue has moved to the end of what was sent.
@@ -578,7 +580,7 @@ describe("webhook", () => {
     token = criado.token;
   });
 
-  it("o painel cria o segredo e devolve o caminho uma vez", async () => {
+  it("panel creates the secret and returns the path once", async () => {
     const resposta = await doPainel(`/api/bots/${bot.id}/webhook`, {
       method: "POST",
       headers: { "X-Vertice-Admin": "1" },
@@ -595,7 +597,7 @@ describe("webhook", () => {
     caminho = body.caminho;
   });
 
-  it("um POST com o segredo publica como o bot", async () => {
+  it("a POST with the secret publishes like the bot", async () => {
     const resposta = await postar("vindo de fora");
     assert.equal(resposta.status, 201, await resposta.clone().text());
     const { mensagem } = await resposta.json();
@@ -605,7 +607,7 @@ describe("webhook", () => {
     assert.equal(mensagem.sala, "PATIO");
   });
 
-  it("JSON também serve, para quem prefere", async () => {
+  it("JSON also works, for those who prefer", async () => {
     const resposta = await postar(JSON.stringify({ content: "via json" }), {
       cabecalhos: { "Content-Type": "application/json" },
     });
@@ -613,7 +615,7 @@ describe("webhook", () => {
     assert.equal((await resposta.json()).mensagem.texto, "via json");
   });
 
-  it("segredo errado é recusado", async () => {
+  it("wrong secret is refused", async () => {
     const resposta = await postar("oi", {
       url: "/api/bots/webhook/vtw_nao-e-este-segredo-de-ninguem",
     });
@@ -621,7 +623,7 @@ describe("webhook", () => {
     assert.match((await resposta.json()).erro, /Webhook/);
   });
 
-  it("canal sem `falar` é recusado", async () => {
+  it("channel without `falar` is refused", async () => {
     const resposta = await fetch(
       `http://127.0.0.1:${servidor.port}${caminho}?canal=ESTUDIO`,
       { method: "POST", body: "oi" },
@@ -630,7 +632,7 @@ describe("webhook", () => {
     assert.match((await resposta.json()).erro, /ESTUDIO/);
   });
 
-  it("sem canal é erro de validação", async () => {
+  it("no channel means validation error", async () => {
     const resposta = await fetch(`http://127.0.0.1:${servidor.port}${caminho}`, {
       method: "POST",
       body: "oi",
@@ -638,7 +640,7 @@ describe("webhook", () => {
     assert.equal(resposta.status, 400);
   });
 
-  it("desativar o bot derruba o webhook; ativar e girar não o devolve", async () => {
+  it("disabling the bot drops the webhook; activating and rotating does not return it", async () => {
     await doPainel(`/api/bots/${bot.id}/desativar`, {
       method: "POST",
       headers: { "X-Vertice-Admin": "1" },
@@ -658,7 +660,7 @@ describe("webhook", () => {
     assert.equal((await postar("e agora")).status, 201);
   });
 
-  it("remover o webhook invalida o segredo", async () => {
+  it("removing the webhook invalidates the secret", async () => {
     const resposta = await doPainel(`/api/bots/${bot.id}/webhook`, {
       method: "DELETE",
       headers: { "X-Vertice-Admin": "1" },
@@ -668,7 +670,7 @@ describe("webhook", () => {
     assert.equal((await postar("oi")).status, 401);
   });
 
-  it("o token do gateway não serve como webhook", async () => {
+  it("gateway token does not serve as a webhook", async () => {
     const resposta = await postar("oi", { url: `/api/bots/webhook/${token}` });
     assert.equal(resposta.status, 401);
   });
@@ -753,7 +755,7 @@ describe("comandos no autocompletar", () => {
     humano?.terminate();
   });
 
-  it("a sala devolve os comandos do bot, com o prefixo do canal", async () => {
+  it("the room returns the bot commands, with the channel prefix", async () => {
     const resposta = await pedir("PATIO");
     assert.equal(resposta.code, "PATIO");
     assert.equal(resposta.bots.length, 1, "só o bot que escreve no canal");
@@ -767,12 +769,12 @@ describe("comandos no autocompletar", () => {
     ]);
   });
 
-  it("canal onde o bot só ouve não aparece", async () => {
+  it("channel where the bot only listens does not appear", async () => {
     const resposta = await pedir("ESTUDIO");
     assert.deepEqual(resposta.bots, []);
   });
 
-  it("registrar comando depois de conectar atualiza sem reconectar", async () => {
+  it("register command after connecting updates without reconnecting", async () => {
     ws.send(
       JSON.stringify({
         op: 4,
@@ -786,7 +788,7 @@ describe("comandos no autocompletar", () => {
     ]);
   });
 
-  it("bot que não está conectado não anuncia nada", async () => {
+  it("bot that is not connected does not announce anything", async () => {
     ws.close();
     await new Promise((r) => setTimeout(r, 150));
     const resposta = await pedir("PATIO");
@@ -794,7 +796,7 @@ describe("comandos no autocompletar", () => {
   });
 });
 
-describe("todos os canais (curinga)", () => {
+describe("all channels (wildcard)", () => {
   const doHumano = [];
   const doBot = [];
   let humano;
@@ -871,7 +873,7 @@ describe("todos os canais (curinga)", () => {
     humano?.terminate();
   });
 
-  it("o painel guarda o curinga e a descoberta lista os canais de hoje", async () => {
+  it("the panel stores the wildcard and discovery lists today's channels", async () => {
     const list = (await (await doPainel("/api/bots")).json()).bots;
     const all = list.find((item) => item.id === bot.id);
     assert.deepEqual(all.canaisTexto.map((canal) => canal.code), ["*"]);
@@ -879,7 +881,7 @@ describe("todos os canais (curinga)", () => {
 
   });
 
-  it("o bot ouve uma sala de texto criada antes dele", async () => {
+  it("the bot listens to a text room created before it", async () => {
     const mural = await criarSalaDeTexto("Mural");
     // The room was born after identify: the server reinscribes whoever has the wildcard.
     // The channel has a prefix `!`: only what starts with it becomes `message.created`.
@@ -892,7 +894,7 @@ describe("todos os canais (curinga)", () => {
     assert.equal(event.d.autorBot, false);
   });
 
-  it("o bot ouve uma sala de texto criada depois da conexão", async () => {
+  it("the bot listens to a text room created after connection", async () => {
     const other = await criarSalaDeTexto("Oficina");
     humano.send(JSON.stringify({ type: "chat:enviar", texto: "!agora aqui", idLocal: "c2" }));
     const event = await esperar(
@@ -902,7 +904,7 @@ describe("todos os canais (curinga)", () => {
     assert.equal(event.d.sala, other);
   });
 
-  it("sem o prefixo, a mensagem comum não vira evento", async () => {
+  it("without the prefix, a common message does not become an event", async () => {
     const antes = doBot.filter((m) => m.t === "message.created").length;
     humano.send(JSON.stringify({ type: "chat:enviar", texto: "conversa solta", idLocal: "c9" }));
     // A message with a prefix after ensures that the queue has moved to the end.
@@ -915,13 +917,13 @@ describe("todos os canais (curinga)", () => {
     );
   });
 
-  it("a menção atravessa o prefixo do canal mesmo no curinga", async () => {
+  it("the mention goes through the channel prefix even in the wildcard", async () => {
     humano.send(JSON.stringify({ type: "chat:enviar", texto: "@tudo chega aí", idLocal: "c3" }));
     const chamado = await esperar(doBot, (m) => m.t === "mention");
     assert.equal(chamado.d.texto, "@tudo chega aí");
   });
 
-  it("entra na voz de qualquer sala, mesmo fora da lista da descoberta", async () => {
+  it("enter the voice chat from any room, even outside the discovery list", async () => {
     ws.send(JSON.stringify({ op: 4, d: { tipo: "voz.entrar", code: "VARANDA" } }));
     const primeira = await esperar(doBot, (m) => m.t === "voice.joined");
     assert.equal(primeira.d.code, "VARANDA");
@@ -934,7 +936,7 @@ describe("todos os canais (curinga)", () => {
     assert.equal(second.d.code, "ESTUDIO");
   });
 
-  it("os comandos aparecem no autocompletar de qualquer canal de texto", async () => {
+  it("commands appear in the autocomplete of any text channel", async () => {
     const antes = doHumano.length;
     humano.send(JSON.stringify({ type: "sala:comandos", code: "OFICINA" }));
     const resposta = await esperar(
@@ -950,7 +952,7 @@ describe("todos os canais (curinga)", () => {
   });
 });
 
-describe("onde o autor está na voz", () => {
+describe("where the author is in the voice", () => {
   const doBot = [];
   const doHumano = [];
   let humano;
@@ -1025,12 +1027,12 @@ describe("onde o autor está na voz", () => {
     humano?.terminate();
   });
 
-  it("diz em que sala de voz o autor está, no próprio evento", async () => {
+  it("says which voice room the author is in, at the event itself", async () => {
     const event = await speak("oi de dentro da voz");
     assert.deepEqual(event.d.autorVoz, { code: "PATIO", nome: "Pátio" });
   });
 
-  it("acompanha a pessoa quando ela troca de sala de voz", async () => {
+  it("accompanies the person when they change voice rooms", async () => {
     // The person goes to the Studio voice, but continues writing in the Patio (it is
     // where the bot listens). The event needs to say that she is in the Studio.
     humano.send(JSON.stringify({ type: "join-room", code: "ESTUDIO" }));
@@ -1049,7 +1051,7 @@ describe("onde o autor está na voz", () => {
     assert.deepEqual(event.d.autorVoz, { code: "ESTUDIO", nome: "Estúdio" });
   });
 
-  it("`null` quando o autor está fora da voz (lendo a sala de fora)", async () => {
+  it("`null` when the author is out of voice (reading the room from outside)", async () => {
     humano.send(JSON.stringify({ type: "leave-room" }));
     // Outside of the voice, but reading the Pátio: it is written like this by `chat:espiar`.
     humano.send(JSON.stringify({ type: "chat:espiar", sala: "PATIO" }));
@@ -1063,8 +1065,8 @@ describe("onde o autor está na voz", () => {
   });
 });
 
-describe("painel: revogar e apagar", () => {
-  it("revogar derruba o token na hora", async () => {
+describe("panel: revoke and delete", () => {
+  it("revoking drops the token instantly", async () => {
     const [bot] = (await (await doPainel("/api/bots")).json()).bots;
     const girado = await (
       await doPainel(`/api/bots/${bot.id}/token`, {
@@ -1083,7 +1085,7 @@ describe("painel: revogar e apagar", () => {
     assert.equal(resposta.status, 401);
   });
 
-  it("apagar remove o bot da lista", async () => {
+  it("deleting removes the bot from the list", async () => {
     const bots = (await (await doPainel("/api/bots")).json()).bots;
     for (const bot of bots) {
       const resposta = await doPainel(`/api/bots/${bot.id}`, {

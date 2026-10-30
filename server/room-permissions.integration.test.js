@@ -26,7 +26,7 @@ let servidor;
 const abertos = [];
 
 before(async () => {
-  servidor = await startVerticeServer({ port: 0, chat: { dados: pasta } });
+  servidor = await startVerticeServer({ port: 0, chat: { dataDir: pasta } });
 });
 
 after(async () => {
