@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { criarRegistro } from "./log.js";
 
-describe("registro de eventos", () => {
-  it("guarda nível, origem, mensagem e dados, com número crescente", () => {
+describe("event log", () => {
+  it("stores level, source, message and data, with an increasing number", () => {
     const registro = criarRegistro({ agora: () => 1000 });
     const a = registro.info("sala", "entrou", { nome: "ana" });
     const b = registro.erro("servidor", "falhou");
@@ -13,13 +13,13 @@ describe("registro de eventos", () => {
     assert.deepEqual(registro.recentes().map((e) => e.id), [1, 2]);
   });
 
-  it("só guarda a capacidade: o mais antigo sai", () => {
+  it("keeps only the capacity: the oldest leaves", () => {
     const registro = criarRegistro({ capacidade: 3 });
     for (let i = 1; i <= 5; i++) registro.info("x", `m${i}`);
     assert.deepEqual(registro.recentes().map((e) => e.mensagem), ["m3", "m4", "m5"]);
   });
 
-  it("filtra por nível, por texto (em qualquer campo) e por 'depois de'; limite pega os mais novos", () => {
+  it("filters by level, text (in any field) and 'after'; limit takes the newest", () => {
     const registro = criarRegistro();
     registro.info("sala", "ana entrou", { sala: "PATIO" });
     registro.aviso("turn", "lento");
@@ -31,7 +31,7 @@ describe("registro de eventos", () => {
     assert.deepEqual(registro.recentes({ limite: 2 }).map((e) => e.id), [2, 3]);
   });
 
-  it("quem assina recebe cada evento novo até parar", () => {
+  it("subscribers receive each new event until they stop", () => {
     const registro = criarRegistro();
     const vistos = [];
     const stop = registro.assinar((e) => vistos.push(e.mensagem));
@@ -41,7 +41,7 @@ describe("registro de eventos", () => {
     assert.deepEqual(vistos, ["um"]);
   });
 
-  it("dados que não viram JSON não derrubam o registro", () => {
+  it("data that does not become JSON does not bring down the log", () => {
     const registro = criarRegistro();
     const circular = {};
     circular.eu = circular;
@@ -49,7 +49,7 @@ describe("registro de eventos", () => {
     assert.equal(registro.recentes().length, 1);
   });
 
-  it("captura o console (e ainda o escreve) e depois restaura", () => {
+  it("captures the console (and still writes to it) and then restores it", () => {
     const escritos = [];
     const falso = { log: (...a) => escritos.push(["log", ...a]), warn: (...a) => escritos.push(["warn", ...a]), error: (...a) => escritos.push(["error", ...a]) };
     const original = { ...falso };
@@ -66,7 +66,7 @@ describe("registro de eventos", () => {
     assert.equal(falso.log, original.log);
   });
 
-  it("com persistência: carrega o histórico, continua a numeração e grava em lote", async () => {
+  it("with persistence: loads history, continues numbering and writes in batches", async () => {
     const gravados = [];
     const sink = {
       carregar: async () => [{ id: 7, quando: 1, nivel: "info", origem: "x", mensagem: "de antes", dados: null }],
@@ -82,7 +82,7 @@ describe("registro de eventos", () => {
     registro.encerrar();
   });
 
-  it("falha ao gravar não derruba o registro nem perde o anel em memória", async () => {
+  it("a write failure does not bring down the log or lose the in-memory ring", async () => {
     const registro = criarRegistro();
     await registro.usarPersistencia({ carregar: async () => [], gravar: async () => { throw new Error("banco fora"); } });
     registro.info("x", "segue");

@@ -297,7 +297,7 @@ Observações:
 - [x] `server/admin/installers.js`
 - [x] `server/admin/installers.test.js`
 - [x] `server/admin/log.js`
-- [ ] `server/admin/log.test.js`
+- [x] `server/admin/log.test.js`
 - [x] `server/admin/migration-english-levels.js`
 - [x] `server/admin/migration-english.js`
 - [x] `server/admin/migrations.js`
