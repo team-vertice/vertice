@@ -47,8 +47,8 @@ slice(2).
 split("/").
 reduce((alvo, key) => alvo?.[key], doc);
 
-describe("OpenAPI dos bots", () => {
-  it("declara a mesma versão de contrato do código", () => {
+describe("bots OpenAPI", () => {
+  it("declares the same contract version as the code", () => {
     assert.equal(openapi.openapi, "3.1.0");
     assert.equal(openapi.info.version, CONTRATO);
     assert.equal(openapi.info["x-contrato"], CONTRATO);
@@ -56,7 +56,7 @@ describe("OpenAPI dos bots", () => {
     assert.equal(asyncapi.info.version, String(GATEWAY_VERSAO));
   });
 
-  it("todo `$ref` interno resolve nos dois documentos", () => {
+  it("every internal `$ref` resolves in both documents", () => {
     for (const doc of [openapi, asyncapi]) {
       for (const referencia of referencias(doc)) {
         assert.ok(
@@ -67,7 +67,7 @@ describe("OpenAPI dos bots", () => {
     }
   });
 
-  it("as rotas publicadas são conhecidas pela matriz de políticas", () => {
+  it("the published routes are known to the policy matrix", () => {
     for (const { caminho, metodo } of metodosDe(openapi)) {
       const politica = politicaHttp(metodo, concretizar(caminho));
       assert.notEqual(
@@ -78,7 +78,7 @@ describe("OpenAPI dos bots", () => {
     }
   });
 
-  it("toda rota de bot da matriz está publicada", () => {
+  it("every bot route in the matrix is published", () => {
     const documentadas = metodosDe(openapi).map(
       ({ caminho, metodo }) => `${metodo} ${concretizar(caminho)}`
     );
@@ -93,13 +93,13 @@ describe("OpenAPI dos bots", () => {
     }
   });
 
-  it("o JSON versionado é o mesmo que o módulo (rode `npm run spec:bots`)", () => {
+  it("the versioned JSON is the same as the module (run `npm run spec:bots`)", () => {
     assert.deepEqual(lerJson("openapi.json"), JSON.parse(JSON.stringify(openapi)));
     assert.deepEqual(lerJson("asyncapi.json"), JSON.parse(JSON.stringify(asyncapi)));
   });
 });
 
-describe("AsyncAPI do gateway", () => {
+describe("gateway AsyncAPI", () => {
   const eventosDoCodigo = new Set(
     [...fonte.matchAll(/(?:enviar|send)\((?:estado|state), 0, "([\w.]+)"/g)].map(
       (achado) => achado[1]
@@ -109,7 +109,7 @@ describe("AsyncAPI do gateway", () => {
     [...fonte.matchAll(/tipo === "([\w.]+)"/g)].map((achado) => achado[1])
   );
 
-  it("todo evento despachado pelo gateway está documentado", () => {
+  it("every event dispatched by the gateway is documented", () => {
     assert.ok(eventosDoCodigo.size >= 5, "o regex precisa achar os eventos");
     const documentados = new Set(
       Object.values(asyncapi.components.messages).
@@ -122,7 +122,7 @@ describe("AsyncAPI do gateway", () => {
     assert.ok(eventosDoCodigo.has(event), `documento sem evento no código: ${event}`);
   });
 
-  it("toda ação do op 4 está documentada (e vice-versa)", () => {
+  it("every action from op 4 is documented (and vice versa)", () => {
     const documentadas = new Set(
       Object.values(asyncapi.components.messages).
       filter((message) => message["x-tipo"]).
@@ -144,13 +144,13 @@ describe("AsyncAPI do gateway", () => {
     assert.ok(acoesDoCodigo.has(tipo), `ação documentada que o código não tem: ${tipo}`);
   });
 
-  it("os códigos de fechamento são os mesmos do código", () => {
+  it("the closing codes are the same as in the code", () => {
     assert.deepEqual(asyncapi.info["x-fechamentos"], FECHAMENTOS);
     assert.equal(asyncapi.info["x-heartbeat"].intervaloMs, 30_000);
     assert.equal(asyncapi.info["x-heartbeat"].semSinalFechaMs, 90_000);
   });
 
-  it("o envelope é o mesmo em toda mensagem", () => {
+  it("the envelope is the same in every message", () => {
     for (const message of Object.values(asyncapi.components.messages)) {
       assert.ok(message.payload, `${message.name}: sem payload`);
       assert.deepEqual(
@@ -165,7 +165,7 @@ describe("AsyncAPI do gateway", () => {
     }
   });
 
-  it("toda mensagem está numa das duas operações", () => {
+  it("every message is in one of the two operations", () => {
     const nasOperacoes = new Set(
       Object.values(asyncapi.operations).flatMap((operacao) =>
       (operacao.messages ?? []).map((ref) => ref.$ref.split("/").pop())
