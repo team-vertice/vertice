@@ -34,6 +34,7 @@ const TYPE = {
   "room:open": "sala:abrir",
   "room:opened": "sala-aberta",
   "room:people": "sala:pessoas",
+  "server:people": "pessoas:servidor",
   "room:commands": "sala:comandos",
   "room:inherit": "sala:herdar",
   "bot:action": "bot:acao",

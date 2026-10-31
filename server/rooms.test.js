@@ -62,11 +62,32 @@ describe("room list with participants", () => {
     const list = await bia.esperar(aListaCom("PATIO", (s) => s?.participantes?.length === 2));
     assert.deepEqual(room(list, "PATIO").participantes.map((p) => p.name).sort(), ["ana", "bia"]);
     assert.equal(room(list, "PATIO").count, 2);
-    assert.deepEqual(Object.keys(room(list, "PATIO").participantes[0]).sort(), ["account", "avatar", "avatarMime", "cargo", "deafened", "id", "muted", "name", "screenSharing"]);
+    assert.deepEqual(Object.keys(room(list, "PATIO").participantes[0]).sort(), ["account", "avatar", "avatarMime", "cargo", "deafened", "id", "muted", "name", "screenSharing", "status"]);
     // Anyone outside any room also receives it.
     const fora = await client("caio");
     const vista = await fora.esperar(aListaCom("PATIO", (s) => s?.participantes?.length === 2));
     assert.equal(room(vista, "ESTUDIO").participantes.length, 0);
+  });
+
+  it("status chosen by one reaches the room list of the others", async () => {
+    const ana = await client("ana-status");
+    const bia = await client("bia-status");
+    ana.falar({ type: "join-room", code: "PATIO" });
+    bia.falar({ type: "join-room", code: "PATIO" });
+    ana.falar({ type: "status", status: "ocupado" });
+    const list = await bia.esperar(
+      aListaCom(
+        "PATIO",
+        (s) =>
+          s?.participantes?.find((p) => p.name === "ana-status")?.status ===
+          "ocupado",
+      ),
+    );
+    assert.equal(
+      room(list, "PATIO").participantes.find((p) => p.name === "ana-status")
+        .status,
+      "ocupado",
+    );
   });
 
   it("changing state (muted, screen) reaches everyone through the list itself", async () => {

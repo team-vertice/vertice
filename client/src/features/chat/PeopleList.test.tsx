@@ -33,7 +33,51 @@ describe("quem enxerga o canal", () => {
     expect(screen.getByTestId("pessoa-MURAL-dono")).toHaveTextContent("Dono");
     expect(screen.getByTestId("pessoa-MURAL-visita")).toHaveTextContent("visitante");
     expect(screen.getByTestId("pessoa-MURAL-zeca")).toHaveAttribute("data-online", "false");
-    expect(screen.getByTestId("pessoa-MURAL-zeca")).toHaveTextContent("offline");
+    expect(screen.getByTestId("pessoa-MURAL-zeca")).toHaveTextContent("Offline");
+  });
+
+  it("only invisible goes to offline; away and busy stay online", () => {
+    montar([
+      { usuario: "ana", online: true, status: "ausente" },
+      { usuario: "bia", online: true, status: "ocupado" },
+      { usuario: "carla", online: true, status: "invisivel" },
+      { usuario: "zeca", online: false, status: null },
+    ]);
+    render(<ListaDePessoas code="MURAL" />);
+
+    expect(screen.getByRole("region", { name: "Online" })).toHaveTextContent(
+      "Online · 2",
+    );
+    expect(screen.getByRole("region", { name: "Offline" })).toHaveTextContent(
+      "Offline · 2",
+    );
+    expect(screen.getByTestId("pessoa-MURAL-ana")).toHaveAttribute(
+      "data-online",
+      "true",
+    );
+    expect(screen.getByTestId("pessoa-MURAL-bia")).toHaveAttribute(
+      "data-online",
+      "true",
+    );
+    expect(screen.getByTestId("pessoa-MURAL-carla")).toHaveAttribute(
+      "data-online",
+      "false",
+    );
+    expect(screen.getByTestId("pessoa-MURAL-carla")).toHaveAttribute(
+      "data-status",
+      "invisivel",
+    );
+    expect(screen.getByTestId("pessoa-MURAL-carla")).toHaveTextContent(
+      "Offline",
+    );
+    expect(screen.getByTestId("pessoa-MURAL-bia")).toHaveTextContent(
+      "Ocupado",
+    );
+    expect(
+      screen
+        .getByTestId("pessoa-MURAL-ana")
+        .querySelector(".people-state"),
+    ).toHaveAttribute("data-status", "ausente");
   });
 
   it("shows the display name, with the login next to it when different", () => {

@@ -30,6 +30,12 @@ export const PAGINA = `<!doctype html>
   .ev .dados { display:none; color:var(--muted); } .ev.aberto .dados { display:block; }
   table { width:100%; border-collapse:collapse; margin-bottom:20px; } th, td { padding:8px 10px; text-align:left; border-bottom:1px solid var(--line); } th { color:var(--muted); font-weight:500; font-size:12px; }
   td.hash { font:12px ui-monospace, monospace; color:var(--muted); }
+  .bot-cell { display:flex; align-items:center; gap:8px; min-width:0; }
+  .bot-avatar { position:relative; display:grid; flex:none; place-items:center; width:34px; height:34px; margin:0; overflow:hidden; border-radius:50%; color:var(--ink); background:#2a302d; font-size:12px; font-weight:600; cursor:pointer; }
+  .bot-avatar img { width:100%; height:100%; object-fit:cover; }
+  .bot-avatar-edit { position:absolute; inset:0; display:grid; place-items:center; color:#fff; background:rgba(0,0,0,.56); opacity:0; transition:opacity .15s ease; }
+  .bot-avatar:hover .bot-avatar-edit, .bot-avatar:focus-within .bot-avatar-edit { opacity:1; }
+  .bot-name { min-width:0; overflow:hidden; text-overflow:ellipsis; }
   fieldset { border:1px solid var(--line); border-radius:10px; padding:14px; } legend { padding:0 6px; color:var(--lime); }
   fieldset label { display:inline-flex; flex-direction:column; gap:4px; margin:0 12px 10px 0; font-size:12px; color:var(--muted); }
   #progresso { width:200px; vertical-align:middle; } #aviso { min-height:20px; margin-top:8px; } #aviso.erro { color:var(--erro); } #aviso.ok { color:var(--lime); }
@@ -183,6 +189,8 @@ export const PAGINA = `<!doctype html>
       "bots.contract": "Contrato para o SDK:",
       "bots.reference": "referência",
       "bots.bot": "Bot",
+      "bots.changeAvatar": "Alterar imagem",
+      "bots.avatarFailed": "Não consegui enviar a imagem.",
       "bots.login": "Login",
       "bots.text": "Texto",
       "bots.voice": "Voz",
@@ -298,6 +306,8 @@ export const PAGINA = `<!doctype html>
       "bots.contract": "SDK contract:",
       "bots.reference": "reference",
       "bots.bot": "Bot",
+      "bots.changeAvatar": "Change image",
+      "bots.avatarFailed": "I could not upload the image.",
       "bots.login": "Login",
       "bots.text": "Text",
       "bots.voice": "Voice",
@@ -413,6 +423,8 @@ export const PAGINA = `<!doctype html>
       "bots.contract": "Contrato para el SDK:",
       "bots.reference": "referencia",
       "bots.bot": "Bot",
+      "bots.changeAvatar": "Cambiar imagen",
+      "bots.avatarFailed": "No pude enviar la imagen.",
       "bots.login": "Login",
       "bots.text": "Texto",
       "bots.voice": "Voz",
@@ -704,10 +716,43 @@ export const PAGINA = `<!doctype html>
       td.colSpan = 7; td.className = "vazio"; td.textContent = T("bots.empty");
       tr.append(td); corpoTabela.append(tr); return;
     }
+    const botCell = (bot) => {
+      const td = document.createElement("td");
+      const caixa = document.createElement("div"); caixa.className = "bot-cell";
+      const rotulo = document.createElement("label"); rotulo.className = "bot-avatar"; rotulo.title = T("bots.changeAvatar"); rotulo.setAttribute("aria-label", T("bots.changeAvatar")); rotulo.tabIndex = 0;
+      if (bot.avatar) {
+        const imagem = document.createElement("img"); imagem.src = bot.avatar; imagem.alt = ""; rotulo.append(imagem);
+      } else {
+        const inicial = document.createElement("span"); inicial.textContent = (bot.exibicao || bot.usuario || "?").slice(0, 1).toUpperCase(); rotulo.append(inicial);
+      }
+      const lapis = document.createElement("span"); lapis.className = "bot-avatar-edit"; lapis.textContent = "✎"; rotulo.append(lapis);
+      const entrada = document.createElement("input"); entrada.type = "file"; entrada.accept = "image/png,image/jpeg,image/gif,image/webp"; entrada.hidden = true;
+      entrada.onchange = async () => {
+        const arquivo = entrada.files?.[0]; entrada.value = "";
+        if (!arquivo) return;
+        const aviso = $("bots-aviso");
+        const resposta = await fetch("/api/bots/" + bot.id + "/avatar", {
+          method: "POST",
+          headers: { "Content-Type": arquivo.type, ...CABECALHO },
+          body: arquivo,
+        });
+        const dados = await resposta.json().catch(() => ({}));
+        if (!resposta.ok) {
+          aviso.textContent = translateServerError(dados.erro, dados.codigo) || T("bots.avatarFailed"); aviso.className = "erro";
+          return;
+        }
+        listBots();
+      };
+      rotulo.append(entrada);
+      rotulo.onkeydown = (evento) => { if (evento.key === "Enter" || evento.key === " ") { evento.preventDefault(); entrada.click(); } };
+      const nome = document.createElement("span"); nome.className = "bot-name"; nome.textContent = bot.exibicao + (bot.desativadoEm ? T("bots.disabled") : "");
+      caixa.append(rotulo, nome); td.append(caixa);
+      return td;
+    };
     for (const bot of panelBots) {
       const tr = document.createElement("tr");
       const celula = (texto, classe) => { const td = document.createElement("td"); td.textContent = texto; if (classe) td.className = classe; tr.append(td); };
-      celula(bot.exibicao + (bot.desativadoEm ? T("bots.disabled") : ""));
+      tr.append(botCell(bot));
       celula("@" + bot.usuario);
       celula(bot.canaisTexto.map((c) => (c.code === "*" ? T("bots.all") : c.code) + (c.escutar ? "" : T("bots.speakOnly")) + (c.falar ? "" : T("bots.listenOnly")) + (c.prefix ? " " + c.prefix : "")).join(", ") || "—");
       celula(bot.canaisVoz.map((code) => (code === "*" ? T("bots.all") : code)).join(", ") || "—");

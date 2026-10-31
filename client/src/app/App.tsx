@@ -5,12 +5,18 @@ import { AvisoDeIncompatibilidade } from "@/features/auth/IncompatibilityNotice"
 import { EntradaModal } from "@/features/auth/LoginModal";
 import { PainelDeEfeitos } from "@/features/effects/EffectsPanel";
 import { PainelDeAudio } from "@/features/audio/AudioPanel";
-import { PainelDeVolume, type AlvoDoVolume } from "@/features/audio/VolumePanel";
+import {
+  PainelDeVolume,
+  type AlvoDoVolume,
+} from "@/features/audio/VolumePanel";
 import { ControlesDaChamada } from "@/features/call/CallControls";
 import { PalcoDeVoz } from "@/features/call/VoiceStage";
 import { PreviaDaSala } from "@/features/call/RoomPreview";
+import { Icone } from "@/components/Icon";
 import { BotaoDoChat } from "@/features/chat/ChatButton";
 import { GavetaDoChat } from "@/features/chat/ChatDrawer";
+import { GavetaDePessoas } from "@/features/chat/PeopleDrawer";
+import { useOnlineInChannel } from "@/features/chat/PeopleList";
 import { SalaDeTexto } from "@/features/chat/TextRoom";
 import { JanelaDoChat } from "@/features/chat/ChatWindow";
 import { Topo } from "@/features/call/Top";
@@ -22,7 +28,14 @@ import { GerenciadorDeCargos } from "@/features/roles/RoleManager";
 import { AvisoDoApp } from "@/features/downloads/AppNotice";
 import { BarraDeTitulo } from "@/features/window/TitleBar";
 import { SeletorDeTela } from "@/features/screenshare/ScreenSelector";
-import { openTextRoom, peekChat, connectChat, leaveChat } from "@/lib/chat/client";
+import {
+  closeTextRoom,
+  connectChat,
+  leaveChat,
+  openTextRoom,
+  peekChat,
+  stopPeeking,
+} from "@/lib/chat/client";
 import { connectRoles } from "@/lib/roles/client";
 import { getDesktopBridge } from "@/lib/desktop/bridge";
 import { ligarEfeitos } from "@/lib/effects/client";
@@ -30,7 +43,7 @@ import { ligarIdentidade } from "@/lib/identity/client";
 import { connectRoomPermissions } from "@/lib/rooms/client";
 import { connectGroups, requestGroups } from "@/lib/rooms/groups";
 import { ligarComandos } from "@/lib/rooms/commands";
-import { connectPeople } from "@/lib/rooms/people";
+import { connectPeople, requestPeople } from "@/lib/rooms/people";
 import { useKeyboardShortcuts } from "@/hooks/useKeyboardShortcuts";
 import type { AcaoDeAtalho } from "@/lib/shortcuts/shortcuts";
 import {
@@ -49,8 +62,12 @@ import { useBodyClasses } from "./useBodyClasses";
 export function App() {
   const { t } = useTranslation();
   const [aviso, setAviso] = useState<string | null>(null);
-  const [ancoraDosAjustes, setAncoraDosAjustes] = useState<DOMRect | null>(null);
-  const [ancoraDosEfeitos, setAncoraDosEfeitos] = useState<DOMRect | null>(null);
+  const [ancoraDosAjustes, setAncoraDosAjustes] = useState<DOMRect | null>(
+    null,
+  );
+  const [ancoraDosEfeitos, setAncoraDosEfeitos] = useState<DOMRect | null>(
+    null,
+  );
   const [contaAberta, setContaAberta] = useState(false);
   const [cargosAbertos, setCargosAbertos] = useState(false);
   const [salaEmPermissoes, setSalaEmPermissoes] = useState<string | null>(null);
@@ -59,6 +76,9 @@ export function App() {
     nome: string;
   } | null>(null);
   const [criandoSala, setCriandoSala] = useState(false);
+  // The welcome screen is the default start, even when a saved session resumes a voice room.
+  const [inicio, setInicio] = useState(true);
+  const [pessoasNoInicio, setPessoasNoInicio] = useState(false);
   const [alvoDoVolume, setAlvoDoVolume] = useState<AlvoDoVolume | null>(null);
   const room = useCall((state) => state.sala);
   const salaDeTexto = useCall((state) => state.salaDeTexto);
@@ -68,14 +88,21 @@ export function App() {
   const chatDestacado = useChat((state) => state.destacado);
   const lendoDeFora = useChat((state) => state.deFora);
   const codigoLido = useChat((state) => state.sala);
+  const onlineNoInicio = useOnlineInChannel(null);
   // Voice room whose chat is open in the drawer, without entering it. It is she who
   // occupies the center: reading a room's chat is seeing the room.
   const salaEspiada =
     !salaDeTexto && lendoDeFora
-      ? (rooms.find((item) => item.code === codigoLido && item.tipo !== "texto") ?? null)
+      ? (rooms.find(
+          (item) => item.code === codigoLido && item.tipo !== "texto",
+        ) ?? null)
       : null;
 
   useBodyClasses();
+
+  useEffect(() => {
+    if (!inicio) setPessoasNoInicio(false);
+  }, [inicio]);
 
   // Leaving the account closes the manager: it should not be reopened to someone else.
   useEffect(() => {
@@ -120,6 +147,10 @@ export function App() {
 
   // Who sees each channel: list and presence notices, on the same channel.
   useEffect(() => connectPeople({ canal: canalDeSinalizacao() }), []);
+  // Home badge: the server-wide list, requested after the people channel is wired.
+  useEffect(() => {
+    if (autenticado && inicio) requestPeople(null);
+  }, [autenticado, inicio]);
   useEffect(() => ligarComandos({ canal: canalDeSinalizacao() }), []);
 
   // Identity of the account itself: nickname and login change (Account tab).
@@ -147,7 +178,10 @@ export function App() {
   // Click on a notification: open the chat for that room (peep if you're not in it).
   useEffect(() => {
     const ponte = getDesktopBridge();
-    return ponte?.aoClicarNaNotificacao?.((codigo) => peekChat(codigo));
+    return ponte?.aoClicarNaNotificacao?.((codigo) => {
+      setInicio(false);
+      peekChat(codigo);
+    });
   }, []);
 
   // An invitation link goes directly into the room once the session is accepted.
@@ -158,6 +192,7 @@ export function App() {
     const alvo = useCall
       .getState()
       .salas.find((item) => item.code === codigo.toUpperCase());
+    setInicio(false);
     if (alvo?.tipo === "texto") openTextRoom(alvo.code);
     else entrarNaSala(codigo.toUpperCase());
   }, [autenticado]);
@@ -181,6 +216,17 @@ export function App() {
     setAncoraDosEfeitos((atual) => (atual ? null : ancora));
   }, []);
 
+  // Brand click: open the welcome screen without dropping the voice call.
+  const irParaInicio = useCallback(() => {
+    if (useCall.getState().salaDeTexto) closeTextRoom();
+    else if (useChat.getState().deFora) stopPeeking();
+    leaveChat();
+    setInicio(true);
+    document
+      .querySelector(".content-scroll")
+      ?.scrollTo({ top: 0, behavior: "smooth" });
+  }, []);
+
   return (
     <>
       <BarraDeTitulo />
@@ -188,13 +234,44 @@ export function App() {
       <div className="app-shell">
         <BarraLateral
           aoAbrirConta={() => setContaAberta(true)}
-          aoCriarSala={() => setCriandoSala(true)}
+          aoCriarSala={() => {
+            setInicio(false);
+            setCriandoSala(true);
+          }}
           aoGerenciarSala={setSalaEmPermissoes}
           aoGerenciarGrupo={setGrupoEmPermissoes}
+          aoInicio={irParaInicio}
+          aoAbrirSala={() => setInicio(false)}
         />
 
         <main className="main-content">
           <Topo aoAvisar={notify} />
+
+          {(!room || salaDeTexto !== null) && (
+            <>
+              <button
+                type="button"
+                className={`people-fab home-people-fab${pessoasNoInicio ? " is-open" : ""}`}
+                aria-label={t("chat.people.serverTitle")}
+                aria-pressed={pessoasNoInicio}
+                title={t("chat.people.serverTitle")}
+                data-testid="botao-pessoas-inicio"
+                onClick={() => setPessoasNoInicio((aberto) => !aberto)}
+              >
+                <Icone nome="pessoas" tamanho={22} />
+                {onlineNoInicio > 0 && (
+                  <span className="chat-badge">
+                    {onlineNoInicio > 99 ? "99+" : onlineNoInicio}
+                  </span>
+                )}
+              </button>
+              <GavetaDePessoas
+                code={room?.code}
+                aberta={pessoasNoInicio}
+                aoFechar={() => setPessoasNoInicio(false)}
+              />
+            </>
+          )}
 
           {salaDeTexto ? (
             // Text room: channel in the center. If the person is also in a room
@@ -212,7 +289,9 @@ export function App() {
             </>
           ) : (
             <>
-              <section className="content-scroll">
+              <section
+                className={`content-scroll${inicio ? " is-inicio" : ""}`}
+              >
                 {salaEspiada ? (
                   // Reading a room's chat is seeing the room: its stage occupies the
                   // center, even empty, without removing anyone from the call.
@@ -225,7 +304,7 @@ export function App() {
                       <p>{t("app.welcomeDescription")}</p>
                     </div>
 
-                    {room ? (
+                    {!inicio && room ? (
                       <PalcoDeVoz aoAbrirVolume={abrirVolume} />
                     ) : (
                       <section className="room-notes" data-testid="sem-sala">
@@ -274,7 +353,10 @@ export function App() {
         aoFechar={() => setCargosAbertos(false)}
       />
       <SeletorDeTela />
-      <CriarSalaModal aberto={criandoSala} aoFechar={() => setCriandoSala(false)} />
+      <CriarSalaModal
+        aberto={criandoSala}
+        aoFechar={() => setCriandoSala(false)}
+      />
       <PermissoesDaSalaModal
         code={salaEmPermissoes}
         grupo={grupoEmPermissoes}
@@ -284,20 +366,29 @@ export function App() {
         }}
       />
       <SenhaDaSalaModal />
-      <PainelDeAudio ancora={ancoraDosAjustes} aoFechar={() => setAncoraDosAjustes(null)} />
-      <PainelDeEfeitos ancora={ancoraDosEfeitos} aoFechar={() => setAncoraDosEfeitos(null)} />
-      <PainelDeVolume alvo={alvoDoVolume} aoFechar={() => setAlvoDoVolume(null)} />
+      <PainelDeAudio
+        ancora={ancoraDosAjustes}
+        aoFechar={() => setAncoraDosAjustes(null)}
+      />
+      <PainelDeEfeitos
+        ancora={ancoraDosEfeitos}
+        aoFechar={() => setAncoraDosEfeitos(null)}
+      />
+      <PainelDeVolume
+        alvo={alvoDoVolume}
+        aoFechar={() => setAlvoDoVolume(null)}
+      />
       {/*
- * In the text room, the chat is already the center of the screen: no drawer or FAB.
- */}
+       * In the text room, the chat is already the center of the screen: no drawer or FAB.
+       */}
       {!salaDeTexto &&
         (room && chatDestacado ? (
           <JanelaDoChat />
         ) : (
           <>
             {/*
- * Outside a room there is only the reading drawer, opened by the list icon.
- */}
+             * Outside a room there is only the reading drawer, opened by the list icon.
+             */}
             {(room || lendoDeFora) && <GavetaDoChat />}
             {room && <BotaoDoChat />}
           </>

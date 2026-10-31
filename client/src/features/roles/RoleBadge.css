@@ -28,8 +28,9 @@
  */
 .profile-details .etiqueta-cargo {
   display: inline-flex;
+  flex: 0 0 auto;
   width: fit-content;
-  margin-top: 4px;
+  margin-top: 0;
   color: var(--cor-do-cargo);
   font-size: 9px;
 }

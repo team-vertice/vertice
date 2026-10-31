@@ -16,7 +16,7 @@ export const MAX_PREFIX = 4;
 export const MAX_COMMANDS = 25;
 export const MAX_DESCRIPTION = 80;
 export const MAX_CHANNELS = 20;
-export const MAX_BUTTONS = 6;
+export const MAX_BUTTONS = 24;
 export const MAX_TEXT_ACTIONS = 6;
 /**
  * `[abrir]` in button text: each becomes an inline button.
@@ -461,6 +461,8 @@ export function botProfile(bot) {
     id: bot.id,
     usuario: bot.usuario,
     exibicao: bot.exibicao || bot.usuario,
+    avatar: bot.avatar ?? null,
+    avatarMime: bot.avatarMime ?? null,
     email: null,
     dono: false,
     convidado: false,
@@ -495,6 +497,8 @@ export function publicBot(bot) {
     nome: bot.nome,
     exibicao: bot.exibicao,
     usuario: bot.usuario,
+    avatar: bot.avatar ?? null,
+    avatarMime: bot.avatarMime ?? null,
     intents: [...(bot.intents ?? [])],
     canaisTexto: (bot.canaisTexto ?? []).map((channel) => ({ ...channel })),
     canaisVoz: [...(bot.canaisVoz ?? [])],

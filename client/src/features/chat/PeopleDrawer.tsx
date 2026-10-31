@@ -15,12 +15,12 @@ export function GavetaDePessoas({
   aberta,
   aoFechar,
 }: {
-  code: string;
+  code?: string;
   aberta: boolean;
   aoFechar: () => void;
 }) {
   const { t } = useTranslation();
-  const online = useOnlineInChannel(code);
+  const online = useOnlineInChannel(code ?? null);
 
   // Like the chat drawer: pushes the room, rather than covering it, into the conversation
   // and call controls remain at hand.
@@ -49,8 +49,11 @@ export function GavetaDePessoas({
     >
       <header className="chat-header">
         <div className="chat-tabs">
-          <span className="people-drawer__titulo" data-testid="titulo-quem-enxerga">
-            {t("chat.people.drawerTitle")}
+          <span
+            className="people-drawer__titulo"
+            data-testid="titulo-quem-enxerga"
+          >
+            {t(code ? "chat.people.drawerTitle" : "chat.people.serverTitle")}
             {online > 0 ? ` · ${online}` : ""}
           </span>
         </div>
@@ -67,7 +70,7 @@ export function GavetaDePessoas({
           </button>
         </div>
       </header>
-      <ListaDePessoas code={code} />
+      {aberta && <ListaDePessoas code={code} />}
     </aside>
   );
 }

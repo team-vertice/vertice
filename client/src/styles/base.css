@@ -59,10 +59,31 @@ button {
   display: flex;
   align-items: center;
   gap: 11px;
+  width: 100%;
   padding: 0 12px;
   margin-bottom: 56px;
+  border: 0;
+  color: inherit;
+  background: transparent;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.brand-lockup:hover .brand-name,
+.brand-lockup:focus-visible .brand-name {
+  color: var(--lime);
+}
+.brand-lockup:focus-visible {
+  outline: 2px solid rgba(199, 242, 119, 0.55);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+.brand-copy {
+  display: block;
+  min-width: 0;
 }
 .brand-mark {
+  flex: 0 0 auto;
   width: 27px;
   height: 27px;
   border: 2px solid var(--lime);
@@ -316,6 +337,24 @@ button {
   color: var(--faint);
   font-size: 10px;
 }
+/* Name and role badge on the same line; the status stays below it. */
+.profile-name-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.profile-name-row strong {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.profile-name-row .etiqueta-cargo {
+  flex: 0 0 auto;
+  margin-top: 0;
+  margin-left: 0;
+}
 .status-dot {
   display: inline-block;
   width: 6px;
@@ -324,12 +363,28 @@ button {
   border-radius: 50%;
   background: var(--lime);
 }
+.status-dot--ausente {
+  background: var(--yellow);
+}
+.status-dot--ocupado {
+  background: var(--coral);
+}
+.status-dot--invisivel {
+  border: 1px solid var(--faint);
+  background: transparent;
+}
 .main-content {
+  position: relative;
   display: flex;
   min-width: 0;
   min-height: 0;
   flex: 1;
   flex-direction: column;
+}
+/* People button on the welcome screen, above the call controls. */
+.main-content .home-people-fab {
+  right: 16px;
+  bottom: 96px;
 }
 .topbar {
   height: 86px;
@@ -375,6 +430,10 @@ h1 {
   display: flex;
   align-items: center;
   gap: 16px;
+}
+.topbar-actions .ping {
+  margin-left: 0;
+  font-size: 11px;
 }
 .secure-label {
   color: var(--faint);
@@ -472,9 +531,16 @@ h1 {
 }
 .participant-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  /* Fixed card width in the default stage view: the old fluid minimum made
+     the cards narrower than the intended 210 px when the room filled up. */
+  grid-template-columns: repeat(auto-fill, 210px);
   gap: 10px;
   padding-top: 14px;
+}
+@media (max-width: 640px) {
+  .participant-grid {
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  }
 }
 .participant {
   position: relative;
@@ -517,16 +583,84 @@ h1 {
 .participant-botoes {
   position: absolute;
   bottom: 10px;
-  left: 10px;
-  right: 10px;
+  left: 24px;
+  right: 24px;
   display: flex;
   align-items: center;
   gap: 6px;
   overflow-x: auto;
   scrollbar-width: none;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
 }
 .participant-botoes::-webkit-scrollbar {
   display: none;
+}
+.participant-botoes > * {
+  scroll-snap-align: start;
+}
+/* Arrows pull one item at a time. Green when there is something to pull,
+   faint when that side is already at the end. */
+.participant-botoes-seta {
+  position: absolute;
+  bottom: 10px;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  color: var(--faint);
+  background: transparent;
+  font: 700 18px/1 "Space Grotesk", sans-serif;
+  cursor: default;
+  transition:
+    color 0.15s ease,
+    background 0.15s ease;
+}
+.participant-botoes-seta.anterior {
+  left: 3px;
+}
+.participant-botoes-seta.proximo {
+  right: 3px;
+}
+.participant-botoes-seta:not(:disabled) {
+  color: var(--lime);
+  cursor: pointer;
+}
+.participant-botoes-seta:not(:disabled):hover,
+.participant-botoes-seta:not(:disabled):focus-visible {
+  background: rgba(199, 242, 119, 0.12);
+}
+.participant-botoes-seta:disabled {
+  opacity: 0.55;
+}
+/* Carousel edges: the item leaving the card fades instead of being cut. */
+.participant-botoes.tem-anterior {
+  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 22px, #000 100%);
+  mask-image: linear-gradient(to right, transparent 0, #000 22px, #000 100%);
+}
+.participant-botoes.tem-proximo {
+  -webkit-mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 28px), transparent 100%);
+  mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 28px), transparent 100%);
+}
+.participant-botoes.tem-anterior.tem-proximo {
+  -webkit-mask-image: linear-gradient(
+    to right,
+    transparent 0,
+    #000 22px,
+    #000 calc(100% - 28px),
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to right,
+    transparent 0,
+    #000 22px,
+    #000 calc(100% - 28px),
+    transparent 100%
+  );
 }
 .participant-botao {
   display: grid;
@@ -564,8 +698,11 @@ h1 {
  */
 .participant-botao-texto {
   display: block;
-  flex: 1 1 auto;
+  /* A text command keeps its width: shrinking it would hide the command
+     inside the card instead of letting the carousel take over. */
+  flex: 1 0 auto;
   min-width: 0;
+  max-width: 100%;
   padding: 0;
   overflow: hidden;
   border: 0;
@@ -793,6 +930,7 @@ body.tem-transmissao.view-destaque .participant-botao-texto {
   color: var(--faint);
   font-size: 11px;
 }
+
 .call-controls {
   display: flex;
   flex: 0 0 auto;
@@ -1390,6 +1528,14 @@ button:disabled {
 body.in-room .welcome-block,
 body.in-room .room-notes {
   display: none;
+}
+/* On the welcome screen the normal initial notes stay visible even if the
+   voice call is still connected (body.in-room). */
+body.in-room .content-scroll.is-inicio .welcome-block {
+  display: block;
+}
+body.in-room .content-scroll.is-inicio .room-notes {
+  display: flex;
 }
 body.in-room .voice-stage {
   margin-top: 0;

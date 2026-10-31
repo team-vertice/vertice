@@ -308,14 +308,14 @@
                   "items": {
                     "$ref": "#/components/schemas/BotButton"
                   },
-                  "maxItems": 6
+                  "maxItems": 24
                 },
                 "botoes": {
                   "type": "array",
                   "items": {
                     "$ref": "#/components/schemas/BotButton"
                   },
-                  "maxItems": 6,
+                  "maxItems": 24,
                   "deprecated": true
                 }
               }
@@ -594,7 +594,7 @@
                 },
                 "buttons": {
                   "type": "array",
-                  "maxItems": 6,
+                  "maxItems": 24,
                   "items": {
                     "$ref": "#/components/schemas/BotButton"
                   },
@@ -602,7 +602,7 @@
                 },
                 "botoes": {
                   "type": "array",
-                  "maxItems": 6,
+                  "maxItems": 24,
                   "items": {
                     "$ref": "#/components/schemas/BotButton"
                   },

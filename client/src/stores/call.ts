@@ -1,8 +1,10 @@
 // Call status the screen shows. What changes in audio frequency stays
 // Outside of here, in lib/ — store only stores what causes rendering.
 import { create } from "zustand";
+import { STORAGE } from "@/config";
 import type { Perfil } from "@/types/roles";
 import type { Participant } from "@/types/domain";
+import { isPresenceStatus, type PresenceStatus } from "@/types/presence";
 import type { Room, RoomSummary } from "@/types/signaling-internal";
 
 export type ConnectionStatus = "conectando" | "conectado" | "reconectando" | "sem-conexao";
@@ -47,7 +49,10 @@ interface CallState {
  * Round trip time to the server, in milliseconds.
  */
   latencia: number | null;
+  /** Own status shown in the footer and sent to the server. */
+  status: PresenceStatus;
 
+  definirStatus: (status: PresenceStatus) => void;
   definirSessao: (id: string, nome: string, conta: boolean, perfil?: Perfil | null) => void;
   definirConfiguracaoDeAuth: (config: {
     modo: "local" | "servidor";
@@ -95,7 +100,15 @@ export const useCall = create<CallState>((set) => ({
   salaPedindoSenha: null,
   incompatibilidade: null,
   latencia: null,
+  status: (() => {
+    const value = localStorage.getItem(STORAGE.status);
+    return isPresenceStatus(value) ? value : "disponivel";
+  })(),
 
+  definirStatus: (status) => {
+    localStorage.setItem(STORAGE.status, status);
+    set({ status });
+  },
   definirSessao: (meuId, name, account, perfil) =>
     set((state) => ({
       meuId,

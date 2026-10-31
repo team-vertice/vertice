@@ -443,7 +443,7 @@ same key in `actions`. A repeated action **within the text** is allowed (two key
 can trigger the same `action`); what cannot repeat is the icon item, which is one
 per action.
 
-Limits and defense (`limparBotoes` in `contract.js`): up to 6 buttons, `action`
+Limits and defense (`limparBotoes` in `contract.js`): up to 24 buttons, `action`
 unique across the whole bot (`[a-z0-9_.-]{1,32}`) — including among `actions`
 keys, because `action` identifies the button on click — `texto` up to **5000**
 characters (line breaks preserved, the popup scrolls internally) with at most 3

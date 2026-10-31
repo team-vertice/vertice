@@ -3,6 +3,7 @@
 // unexpected, divergent state) that several bugs were born from the previous client.
 import type { Language } from "@/i18n/languages";
 import type { BotButton, Effect } from "./domain";
+import type { PresenceStatus } from "./presence";
 import type {
   Cargo,
   CargoResumido,
@@ -25,6 +26,8 @@ export interface ListParticipant {
   name: string;
   avatar?: string | null;
   avatarMime?: string | null;
+  /** Presence shown next to the name in the room list. */
+  status?: PresenceStatus;
   account: boolean;
   muted: boolean;
   screenSharing: boolean;
@@ -132,6 +135,8 @@ export interface ChannelPerson {
   dono?: boolean;
   cargo?: CargoResumido | null;
   online: boolean;
+  /** Null when offline; "invisivel" appears in the offline group. */
+  status?: PresenceStatus | null;
   visitante?: boolean;
   /**
  * It's a bot (server/bots/), not a person: the list shows the badge BOT.
@@ -169,6 +174,7 @@ export interface RemotePeer {
   name: string;
   avatar?: string | null;
   avatarMime?: string | null;
+  status?: PresenceStatus;
   account: boolean;
   muted: boolean;
   screenSharing: boolean;
@@ -391,6 +397,7 @@ export type ClientMessage =
   | { type: "sala:deleteMessage"; code: string }
   | { type: "sala:abrir"; code: string; password?: string }
   | { type: "sala:pessoas"; code: string }
+  | { type: "pessoas:servidor" }
   | { type: "sala:comandos"; code: string }
   | { type: "bot:acao"; bot: string; sala: string; action: string }
   | { type: "sala:grupos" }
@@ -434,6 +441,7 @@ export type ClientMessage =
       screenSharing: boolean;
       deafened: boolean;
     }
+  | { type: "status"; status: PresenceStatus }
   | { type: "signal"; to: string; signal: WebRTCSignal }
   | { type: "shake"; to?: string }
   | { type: "efeito:listar" }

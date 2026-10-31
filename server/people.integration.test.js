@@ -98,6 +98,21 @@ describe("quem enxerga o canal", () => {
     assert.equal(porNome.visita.visitante, true);
   });
 
+  it("the status chosen by an account arrives in the people list", async () => {
+    marina.falar({ type: "status", status: "invisivel" });
+    const atualizada = await owner.esperar(
+      (m) =>
+        m.type === "sala:pessoas" &&
+        m.code === ROOM &&
+        m.pessoas.some(
+          (p) => p.usuario === "marina" && p.status === "invisivel",
+        ),
+    );
+    const pessoa = atualizada.pessoas.find((p) => p.usuario === "marina");
+    assert.equal(pessoa.online, true);
+    assert.equal(pessoa.status, "invisivel");
+  });
+
   it("whoever drops appears offline without asking again", async () => {
     marina.ws.close();
     // The server notifies who has the list open; nothing new order.

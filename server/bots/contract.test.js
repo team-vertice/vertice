@@ -222,6 +222,8 @@ describe("profile and token", () => {
       id: "b1",
       usuario: "musica",
       exibicao: "Música",
+      avatar: null,
+      avatarMime: null,
       email: null,
       dono: false,
       convidado: false,
@@ -437,12 +439,12 @@ describe("card buttons", () => {
     assert.equal(cleanButtonStyles({ color: "expression(alert(1))" }), null);
   });
 
-  it("at most 6 buttons", () => {
-    const muitos = Array.from({ length: 9 }, (_, indice) => ({
+  it("at most 24 buttons", () => {
+    const muitos = Array.from({ length: 30 }, (_, indice) => ({
       action: `a${indice}`,
       Icone: SVG,
     }));
-    assert.equal(cleanButtons(muitos).length, 6);
+    assert.equal(cleanButtons(muitos).length, 24);
   });
 
   it("garbage input becomes an empty list", () => {

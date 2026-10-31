@@ -695,12 +695,17 @@ export function createGateway({
           continue;
         }
         state.bot = { ...state.bot, ...bot };
+        if (state.socket) {
+          state.socket.name = state.bot.exibicao || state.bot.usuario;
+          state.socket.conta = botProfile(state.bot);
+        }
         state.channels = new Map(
           (bot.canaisTexto ?? []).map((channel) => [channel.code, channel]),
         );
         subscribeToChannels(state);
         if (state.voz && !canJoinVoice(state.bot, state.voz))
           void leaveVoice(state, "acesso");
+        else if (state.voz) voice?.reannounce?.(state.socket);
       }
     },
 

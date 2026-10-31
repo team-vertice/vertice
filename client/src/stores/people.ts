@@ -70,4 +70,6 @@ export const usePeople = create<PeopleState>((set) => ({
  * How many people on the list are online now.
  */
 export const quantasOnline = (people: ChannelPerson[] | undefined): number =>
-  (people ?? []).filter((person) => person.online).length;
+  (people ?? []).filter(
+    (person) => person.online && person.status !== "invisivel",
+  ).length;

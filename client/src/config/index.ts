@@ -115,4 +115,5 @@ export const STORAGE = {
   ordemDasSalas: "vertice-ordem-das-salas",
   gruposDasSalas: "vertice-grupos-das-salas",
   sessao: "vertice-sessao",
+  status: "vertice-status",
 } as const;

@@ -9,9 +9,8 @@ import {
 } from "react";
 import { useTranslation } from "react-i18next";
 import { STORAGE } from "@/config";
-import { MedidorDePing } from "@/features/call/PingMeter";
 import { EtiquetaDeCargo } from "@/features/roles/RoleBadge";
-import { iniciais } from "@/lib/format";
+import { UserAvatar } from "@/components/UserAvatar";
 import { entrarNaSala } from "@/lib/runtime";
 import type { RoomSummary } from "@/types/signaling-internal";
 import { useCall } from "@/stores/call";
@@ -35,6 +34,7 @@ import {
 import { saveGroups } from "@/lib/rooms/groups";
 import { useGroups } from "@/stores/groups";
 import { LinhaDaSala, type ArrasteDaSala } from "./RoomRow";
+import { SeletorDeStatus } from "./StatusPicker";
 import { version } from "../../../../package.json";
 import { IoSettingsOutline } from "react-icons/io5";
 
@@ -46,6 +46,10 @@ interface Props {
    * Group permissions — those that its rooms can inherit.
    */
   aoGerenciarGrupo: (grupo: { id: string; nome: string }) => void;
+  /** Brand click: opens the welcome screen, without leaving the voice call. */
+  aoInicio?: () => void;
+  /** Any room/channel choice leaves the welcome screen. */
+  aoAbrirSala?: () => void;
 }
 
 /**
@@ -87,6 +91,8 @@ export function BarraLateral({
   aoCriarSala,
   aoGerenciarSala,
   aoGerenciarGrupo,
+  aoInicio,
+  aoAbrirSala,
 }: Props) {
   const { t } = useTranslation();
   const {
@@ -222,6 +228,7 @@ export function BarraLateral({
     event.preventDefault();
     const clean = codigo.trim().toUpperCase();
     if (!clean) return;
+    aoAbrirSala?.();
     entrarNaSala(clean);
     setCodigo("");
   };
@@ -413,6 +420,7 @@ export function BarraLateral({
         arraste={arrasteDaSala}
         aoGerenciar={aoGerenciarSala}
         aoRecolherParticipantes={alternarRecolhida}
+        aoAbrirSala={aoAbrirSala}
       />
     );
   };
@@ -530,20 +538,25 @@ export function BarraLateral({
 
   return (
     <aside className="sidebar" aria-label={t("rooms.sidebar.navigation")}>
-      <div className="brand-lockup">
-        <div className="brand-mark" aria-hidden="true">
+      <button
+        type="button"
+        className="brand-lockup"
+        data-testid="ir-para-inicio"
+        onClick={aoInicio}
+      >
+        <span className="brand-mark" aria-hidden="true">
           <span />
           <span />
           <span />
-        </div>
-        <div>
-          <div className="brand-title">
+        </span>
+        <span className="brand-copy">
+          <span className="brand-title">
             <span className="brand-name">Vértice </span>
             <span className="brand-version">v{version}</span>
-          </div>
+          </span>
           <span className="brand-caption">{t("rooms.brand.caption")}</span>
-        </div>
-      </div>
+        </span>
+      </button>
 
       <div className="sidebar-section-heading">
         <span>{t("rooms.sidebar.yourRooms")}</span>
@@ -629,30 +642,28 @@ export function BarraLateral({
 
       <div className="sidebar-footer">
         <div className="profile-row">
-          <div className="avatar avatar-coral">
-            {iniciais(name || t("rooms.sidebar.guest"))}
-          </div>
+          <UserAvatar
+            name={name || t("rooms.sidebar.guest")}
+            avatar={perfil?.avatar}
+            avatarMime={perfil?.avatarMime}
+            colorIndex={1}
+          />
           <div className="profile-details">
-            <strong data-testid="meu-nome">
-              {name || t("rooms.sidebar.guest")}
-            </strong>
-            <EtiquetaDeCargo
-              cargo={
-                perfil?.dono
-                  ? { nome: t("auth.account.owner"), cor: "#f0c674" }
-                  : (perfil?.cargos?.[0] ?? null)
-              }
-              pequena
-            />
-            <span>
-              <i className="status-dot" /> {t("rooms.sidebar.online")}
-            </span>
+            <div className="profile-name-row">
+              <strong data-testid="meu-nome">
+                {name || t("rooms.sidebar.guest")}
+              </strong>
+              <EtiquetaDeCargo
+                cargo={
+                  perfil?.dono
+                    ? { nome: t("auth.account.owner"), cor: "#f0c674" }
+                    : (perfil?.cargos?.[0] ?? null)
+                }
+                pequena
+              />
+            </div>
+            <SeletorDeStatus />
           </div>
-          {/*
-           * Outside the name block on purpose: in the narrow range of the phone
-           *               lying down, that block disappears, and the meter needs to survive.
-           */}
-          <MedidorDePing />
           <button
             className="icon-button"
             title={t("rooms.sidebar.nameAndServer")}

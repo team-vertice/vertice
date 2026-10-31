@@ -63,3 +63,14 @@ export const migrations = {
 };
 
 migrations["003_english_schema"] = englishSchemaMigration;
+
+migrations["004_avatar"] = {
+  async up(db) {
+    await db.schema.alterTable("bots").addColumn("avatar", "text").execute();
+    await db.schema.alterTable("bots").addColumn("avatar_mime", "text").execute();
+  },
+  async down(db) {
+    await db.schema.dropColumn("avatar_mime").execute();
+    await db.schema.dropColumn("avatar").execute();
+  },
+};

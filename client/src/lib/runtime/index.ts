@@ -13,6 +13,7 @@ import { useGroups } from "@/stores/groups";
 import { usePeople } from "@/stores/people";
 import { useStreaming } from "@/stores/streaming";
 import type { SoundNotice, Participant, ChannelType } from "@/types/domain";
+import type { PresenceStatus } from "@/types/presence";
 import type { ServerMessage, RemotePeer } from "@/types/signaling-internal";
 import { createAttentionActions } from "./attention";
 import {
@@ -279,6 +280,17 @@ export function acionarBotao(botId: string, action: string): void {
   sinalizacao.enviar({ type: "bot:acao", bot: botId, sala: room, action });
 }
 
+/** Changes the own status and tells the server (if the socket is open). */
+export function alterarStatus(status: PresenceStatus): void {
+  useCall.getState().definirStatus(status);
+  sinalizacao.enviar({ type: "status", status });
+}
+
+/** Resends the stored status after auth/resume; the server starts everyone as available. */
+function enviarStatus(): void {
+  sinalizacao.enviar({ type: "status", status: useCall.getState().status });
+}
+
 // Messages received from the server.
 function tratar(message: ServerMessage): void {
   const call = useCall.getState();
@@ -333,6 +345,7 @@ function tratar(message: ServerMessage): void {
         message.perfil,
       );
       reentrarNaSalaSePreciso();
+      enviarStatus();
       return;
     case "auth":
       sinalizacao.token = message.acesso;
@@ -357,6 +370,7 @@ function tratar(message: ServerMessage): void {
         message.perfil,
       );
       reentrarNaSalaSePreciso();
+      enviarStatus();
       return;
     case "sessao-expirada":
       terminarSessao(
@@ -438,6 +452,7 @@ function tratar(message: ServerMessage): void {
       // The JWT may have won during the fall; the place is already guaranteed, so
       // renewing now only updates the token for routes HTTP.
       if (call.modo === "servidor") renovarAgora();
+      enviarStatus();
       avisar(i18n.t("runtime.connectionRestored"));
       return;
     }

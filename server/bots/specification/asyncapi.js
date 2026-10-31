@@ -153,7 +153,7 @@ asyncapi.components.messages = {
         sessao: { type: "string", description: "JWT de `POST /api/bots/session`." },
         intents: { type: "array", items: { type: "string", enum: ["MESSAGES", "MEMBERS", "ROOMS", "PRESENCE"] } },
         comandos: { type: "array", items: { $ref: "#/components/schemas/ComandoAnunciado" }, maxItems: 25 },
-        botoes: { type: "array", items: { $ref: "#/components/schemas/BotaoDeBot" }, maxItems: 6 },
+        botoes: { type: "array", items: { $ref: "#/components/schemas/BotaoDeBot" }, maxItems: 24 },
       },
     }),
   },
@@ -196,7 +196,7 @@ asyncapi.components.messages = {
     properties: {
       botoes: {
         type: "array",
-        maxItems: 6,
+        maxItems: 24,
         items: { $ref: "#/components/schemas/BotaoDeBot" },
         description: "Card buttons, announced again without reconnecting.",
       },

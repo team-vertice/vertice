@@ -35,10 +35,12 @@ export function connectPeople({ canal }: { canal: PeopleChannel }): () => void {
  * (entered, left, went offline) for the same `sala:pessoas`, so a list already
  * received does not need to be requested again — only when the previous request failed.
  */
-export function requestPeople(code: string): void {
-  if (!code || !ligacao) return;
+export function requestPeople(code: string | null): void {
+  if (!ligacao) return;
+  const key = code ?? "";
   const state = usePeople.getState();
-  if (state.listas[code] && !state.erro[code]) return;
-  state.carregar(code);
-  ligacao.enviar({ type: "sala:pessoas", code });
+  if (state.listas[key] && !state.erro[key]) return;
+  state.carregar(key);
+  if (key) ligacao.enviar({ type: "sala:pessoas", code: key });
+  else ligacao.enviar({ type: "pessoas:servidor" });
 }

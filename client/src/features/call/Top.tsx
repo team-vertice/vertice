@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import { MedidorDePing } from "@/features/call/PingMeter";
 import { useCall } from "@/stores/call";
 import { useChat } from "@/stores/chat";
 
@@ -94,6 +95,7 @@ export function Topo({ aoAvisar }: Props) {
             </button>
           </>
         )}
+        <MedidorDePing />
       </div>
     </header>
   );

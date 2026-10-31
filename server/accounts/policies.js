@@ -88,6 +88,7 @@ export const MESSAGES = {
   "join-room": { acesso: "autenticado" },
   "leave-room": { acesso: "autenticado" },
   presence: { acesso: "autenticado" },
+  status: { acesso: "autenticado" },
   // Click on a button on a bot's card: the room and button are checked in the server, which is
   // the one who knows the room and the status of the bot.
   "bot:acao": { acesso: "autenticado" },
@@ -113,6 +114,7 @@ export const MESSAGES = {
   "sala:grupos:salvar": { acesso: "autenticado" },
   // Who sees the channel: the access check is on the server, which knows the room exceptions.
   "sala:pessoas": { acesso: "autenticado" },
+  "pessoas:servidor": { acesso: "autenticado" },
 
   // Chat.
   "chat:historico": { acesso: "autenticado" },

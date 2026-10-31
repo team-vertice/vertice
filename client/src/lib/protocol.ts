@@ -46,6 +46,7 @@ const TYPE_TO_WIRE: Record<string, string> = {
   "sala:deleteMessage": "room:delete",
   "sala:abrir": "room:open",
   "sala:pessoas": "room:people",
+  "pessoas:servidor": "server:people",
   "sala:comandos": "room:commands",
   "sala:erro": "room:error",
   "sala:herdar": "room:inherit",

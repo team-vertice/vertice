@@ -52,7 +52,7 @@
       "changeCooldown_other": "The login can be changed every {{count}} days.",
       "changeAvailableOn": "You can change your login on {{data}}.",
       "avatarUpload": "Choose image or GIF",
-      "avatarHint": "PNG, JPG, GIF or WebP. The size limit is set on the server.",
+      "avatarHint": "Click the photo to change it. PNG, JPG, GIF or WebP. The size limit is set on the server.",
       "avatarError": "Could not send the image.",
       "avatarOffline": "Connect to change the image.",
       "manageRoles": "Server roles",
@@ -283,6 +283,14 @@
     "bad": "poor connection",
     "detail": "{{quality}} — {{ms}} ms to the server"
   },
+  "presence": {
+    "label": "Status",
+    "disponivel": "Available",
+    "ausente": "Away",
+    "ocupado": "Busy",
+    "invisivel": "Invisible",
+    "offline": "Offline"
+  },
   "app": {
     "title": "Vértice | Voice rooms",
     "welcomeEyebrow": "voice room",
@@ -370,7 +378,9 @@
     },
     "bot": {
       "openActions": "Open the actions for {{nome}}",
-      "actions": "Actions for {{nome}}"
+      "actions": "Actions for {{nome}}",
+      "previousButtons": "Previous buttons",
+      "nextButtons": "Next buttons"
     },
     "screenshare": {
       "previewAria": "Preview of what you're sharing",
@@ -398,6 +408,9 @@
       "loading": "Looking for who can see this channel…",
       "empty": "Nobody can see this channel.",
       "drawerTitle": "Who can see",
+      "serverTitle": "Server people",
+      "serverLoading": "Loading server people…",
+      "serverEmpty": "Nobody on the server yet.",
       "drawerAria": "Who can see this channel",
       "closeTitle": "Close the list",
       "closeAria": "Close the list of who can see the channel"

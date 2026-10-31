@@ -38,6 +38,8 @@ export function createAdmin({
   log,
   installers,
   bots = null,
+  avatarStorage = null,
+  avatarMaxMb = 0,
   rooms = () => [],
   password,
   user = "admin",
@@ -46,7 +48,12 @@ export function createAdmin({
   if (!password) throw new Error("O painel administrativo precisa de uma senha (VERTICE_ADMIN_SENHA).");
   const hosts = new Set([...LOCAL_HOSTS, ...allowedHosts.map((h) => h.toLowerCase())]);
   const connections = new Set();
-  const handleBots = createBotRoutes({ bots, rooms });
+  const handleBots = createBotRoutes({
+    bots,
+    rooms,
+    avatarStorage,
+    avatarMaxMb,
+  });
   let server = null;
 
   const ipOf = (request) => request.socket.remoteAddress ?? "?";

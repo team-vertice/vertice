@@ -52,7 +52,7 @@
       "changeCooldown_other": "O login pode ser trocado a cada {{count}} dias.",
       "changeAvailableOn": "Você poderá trocar o login em {{data}}.",
       "avatarUpload": "Escolher imagem ou GIF",
-      "avatarHint": "PNG, JPG, GIF ou WebP. O limite de tamanho é definido no servidor.",
+      "avatarHint": "Clique na foto para trocar. PNG, JPG, GIF ou WebP. O limite é definido pelo servidor.",
       "avatarError": "Não consegui enviar a imagem.",
       "avatarOffline": "Conecte-se para trocar a imagem.",
       "manageRoles": "Cargos do servidor",
@@ -283,6 +283,14 @@
     "bad": "conexão ruim",
     "detail": "{{quality}} — {{ms}} ms até o servidor"
   },
+  "presence": {
+    "label": "Status",
+    "disponivel": "Disponível",
+    "ausente": "Ausente",
+    "ocupado": "Ocupado",
+    "invisivel": "Invisível",
+    "offline": "Offline"
+  },
   "app": {
     "title": "Vértice | Salas de voz",
     "welcomeEyebrow": "sala de voz",
@@ -370,7 +378,9 @@
     },
     "bot": {
       "openActions": "Abrir as ações de {{nome}}",
-      "actions": "Ações de {{nome}}"
+      "actions": "Ações de {{nome}}",
+      "previousButtons": "Botões anteriores",
+      "nextButtons": "Próximos botões"
     },
     "screenshare": {
       "previewAria": "Prévia do que você está compartilhando",
@@ -398,6 +408,9 @@
       "loading": "Procurando quem enxerga este canal…",
       "empty": "Ninguém enxerga este canal.",
       "drawerTitle": "Quem enxerga",
+      "serverTitle": "Pessoas do servidor",
+      "serverLoading": "Carregando as pessoas do servidor…",
+      "serverEmpty": "Ninguém no servidor ainda.",
       "drawerAria": "Quem enxerga este canal",
       "closeTitle": "Fechar a lista",
       "closeAria": "Fechar a lista de quem enxerga o canal"

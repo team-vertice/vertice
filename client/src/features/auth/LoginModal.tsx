@@ -1,9 +1,9 @@
 import "./LoginModal.css";
 import "@/components/Modal.css";
 import "@/styles/actions.css";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Trans, useTranslation } from "react-i18next";
-import { roleDisplayName } from "@/lib/roles/displayName";
+import { Icone } from "@/components/Icon";
 import { STORAGE } from "@/config";
 import { ConfiguracaoDeAtalhos } from "@/features/shortcuts/ShortcutSettings";
 import { ConfiguracaoDeNotificacoes } from "@/features/notifications/NotificationSettings";
@@ -69,6 +69,7 @@ export function EntradaModal({
   const [confirmacao, setConfirmacao] = useState("");
   const [lembrar, setLembrar] = useState(true);
   const [erroLocal, setErroLocal] = useState<string | null>(null);
+  const avatarInput = useRef<HTMLInputElement>(null);
 
   // Account identity (Account tab): free nickname, login with a deadline.
   const [exibicao, setExibicao] = useState(perfil?.exibicao ?? "");
@@ -295,55 +296,51 @@ export function EntradaModal({
         ) : contaPropria && perfil ? (
           <div className="conta-resumo" data-testid="conta-resumo">
             <div className="conta-resumo__pessoa">
-              <UserAvatar
-                name={perfil.exibicao ?? perfil.usuario}
-                avatar={perfil.avatar}
-                avatarMime={perfil.avatarMime}
-              />
-              <span>
-                <strong>{perfil.exibicao ?? perfil.usuario}</strong>
-                <small>
-                  {perfil.dono
-                    ? t("auth.account.owner")
-                    : perfil.cargos.length
-                      ? perfil.cargos.map((role) => roleDisplayName(role, t)).join(" · ")
-                      : t("auth.account.noRole")}
-                  {/*
- * The login remains visible when the nickname is different: that's why
- *                       that the person enters.
- */}
-                  {perfil.exibicao && perfil.exibicao !== perfil.usuario && (
-                    <> · @{perfil.usuario}</>
-                  )}
-                </small>
-              </span>
-            </div>
-            <EtiquetaDeCargo cargo={cargoDestaque} />
-            {perfil.email && <p className="modal-hint">{perfil.email}</p>}
-
-            <div className="conta-avatar">
-              <label
-                className="secondary-button"
-                htmlFor="avatarInput"
-                aria-disabled={salvando}
-              >
-                {t("auth.account.avatarUpload")}
-              </label>
-              <input
-                id="avatarInput"
-                type="file"
-                accept="image/png,image/jpeg,image/gif,image/webp"
-                hidden
+              <button
+                type="button"
+                className="conta-resumo__avatar"
+                data-testid="botao-avatar"
+                aria-label={t("auth.account.avatarUpload")}
                 disabled={salvando}
-                data-testid="entrada-avatar"
-                onChange={(event) => {
-                  const file = event.target.files?.[0];
-                  if (file) void uploadAvatar(file).catch(() => undefined);
-                  event.target.value = "";
-                }}
-              />
-              <p className="modal-hint">{t("auth.account.avatarHint")}</p>
+                onClick={() => avatarInput.current?.click()}
+              >
+                <UserAvatar
+                  name={perfil.exibicao ?? perfil.usuario}
+                  avatar={perfil.avatar}
+                  avatarMime={perfil.avatarMime}
+                />
+                <span className="conta-resumo__avatar-overlay" aria-hidden="true">
+                  <Icone nome="lapis" tamanho={20} />
+                </span>
+              </button>
+              <div className="conta-resumo__identidade">
+                <div className="conta-resumo__titulo">
+                  <strong>{perfil.exibicao ?? perfil.usuario}</strong>
+                  <EtiquetaDeCargo cargo={cargoDestaque} />
+                </div>
+                {perfil.exibicao && perfil.exibicao !== perfil.usuario && (
+                  <small>@{perfil.usuario}</small>
+                )}
+                {perfil.email && <small>{perfil.email}</small>}
+              </div>
             </div>
+            <input
+              ref={avatarInput}
+              id="avatarInput"
+              type="file"
+              accept="image/png,image/jpeg,image/gif,image/webp"
+              hidden
+              disabled={salvando}
+              data-testid="entrada-avatar"
+              onChange={(event) => {
+                const file = event.target.files?.[0];
+                if (file) void uploadAvatar(file).catch(() => undefined);
+                event.target.value = "";
+              }}
+            />
+            <p className="modal-hint conta-resumo__avatar-hint">
+              {t("auth.account.avatarHint")}
+            </p>
 
             <div className="conta-identidade" data-testid="conta-identidade">
               <label htmlFor="exibicaoInput">

@@ -36,6 +36,8 @@ interface Props {
   arraste: ArrasteDaSala;
   aoGerenciar: (codigo: string) => void;
   aoRecolherParticipantes: (codigo: string) => void;
+  /** Leaving the welcome screen when a room/channel is chosen. */
+  aoAbrirSala?: () => void;
 }
 
 /**
@@ -128,6 +130,7 @@ export function LinhaDaSala({
   arraste,
   aoGerenciar,
   aoRecolherParticipantes,
+  aoAbrirSala,
 }: Props) {
   const { t } = useTranslation();
   const speaking = useSpeaking();
@@ -160,6 +163,7 @@ export function LinhaDaSala({
           onClick={() => {
             // Click is the gesture that the browser accepts to ask for warning permission.
             void pedirPermissaoDeNotificacao();
+            aoAbrirSala?.();
             // Text room is a channel: opens in the center and maintains the call.
             if (text) openTextRoom(item.code);
             else entrarNaSala(item.code);

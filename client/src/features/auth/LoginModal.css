@@ -71,16 +71,81 @@
 .conta-resumo__pessoa {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 14px;
 }
-.conta-resumo__pessoa span:last-child {
+.conta-resumo__avatar {
+  position: relative;
+  flex: 0 0 auto;
+  display: block;
+  width: 88px;
+  height: 88px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+}
+.conta-resumo__avatar .avatar {
+  width: 88px;
+  height: 88px;
+  font-size: 26px;
+  transition: filter 0.16s ease;
+}
+.conta-resumo__avatar-overlay {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: #fff;
+  background: rgba(10, 12, 11, 0.56);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.16s ease;
+}
+.conta-resumo__avatar:hover .avatar,
+.conta-resumo__avatar:focus-visible .avatar {
+  filter: brightness(0.65);
+}
+.conta-resumo__avatar:hover .conta-resumo__avatar-overlay,
+.conta-resumo__avatar:focus-visible .conta-resumo__avatar-overlay {
+  opacity: 1;
+}
+.conta-resumo__avatar:disabled {
+  cursor: default;
+}
+.conta-resumo__avatar:disabled .conta-resumo__avatar-overlay {
+  opacity: 0;
+}
+.conta-resumo__identidade {
   display: flex;
+  flex: 1;
   flex-direction: column;
   gap: 2px;
+  min-width: 0;
 }
-.conta-resumo__pessoa small {
+.conta-resumo__titulo {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+}
+.conta-resumo__titulo strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 18px;
+  line-height: 1.15;
+}
+.conta-resumo__identidade small {
+  overflow: hidden;
   color: var(--muted);
   font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.conta-resumo__avatar-hint {
+  margin: 0;
 }
 
 /* Nickname and login: two short fields, each with its own button next to it. */
@@ -120,12 +185,16 @@
   font-weight: 600;
 }
 
-.conta-avatar {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 6px;
-}
-.conta-avatar .secondary-button {
-  cursor: pointer;
+@media (max-width: 420px) {
+  .conta-resumo__pessoa {
+    gap: 11px;
+  }
+  .conta-resumo__avatar,
+  .conta-resumo__avatar .avatar {
+    width: 72px;
+    height: 72px;
+  }
+  .conta-resumo__avatar .avatar {
+    font-size: 22px;
+  }
 }

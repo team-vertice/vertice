@@ -891,6 +891,7 @@ function roomList(socket = null) {
               cargo: accounts?.mainRoleOf(accountId) ?? null,
               avatar: socket?.conta?.avatar ?? null,
               avatarMime: socket?.conta?.avatarMime ?? null,
+              status: socket?.status ?? "disponivel",
             })),
       };
     });
@@ -951,6 +952,7 @@ function roomSnapshot(room, socket) {
       cargo: accounts?.mainRoleOf(accountId) ?? null,
       avatar: socket?.conta?.avatar ?? null,
       avatarMime: socket?.conta?.avatarMime ?? null,
+      status: socket?.status ?? "disponivel",
       bot: Boolean(socket?.bot),
       botoes: botoesDe(socket),
     }));
@@ -1117,6 +1119,7 @@ function joinRoom(socket, code, password) {
     muted: presence.muted,
     screenSharing: presence.screenSharing,
     deafened: presence.deafened,
+    status: socket.status ?? "disponivel",
   });
   send(socket, {
     type: "room-joined",
@@ -1144,6 +1147,7 @@ function joinRoom(socket, code, password) {
         screenSharing: presence.screenSharing,
         deafened: presence.deafened,
         cargo: accounts?.mainRoleOf(socket.conta?.id) ?? null,
+        status: socket.status ?? "disponivel",
         bot: Boolean(socket.bot),
         botoes: botoesDe(socket),
       },
@@ -1172,6 +1176,7 @@ function updateMember(socket, values) {
         cargo: accounts?.mainRoleOf(member.socket?.conta?.id) ?? null,
         avatar: member.socket?.conta?.avatar ?? null,
         avatarMime: member.socket?.conta?.avatarMime ?? null,
+        status: member.socket?.status ?? "disponivel",
         bot: Boolean(member.socket?.bot),
         botoes: botoesDe(member.socket),
       },
@@ -1193,9 +1198,16 @@ function updateMember(socket, values) {
 async function roomPeople(room) {
   const people = [];
   const online = new Set();
+  const statusByAccount = new Map();
   for (const client of sockets.values()) {
-    if (client.conta?.id) online.add(client.conta.id);
-    if (client.user?.id) online.add(client.user.id);
+    if (client.conta?.id) {
+      online.add(client.conta.id);
+      statusByAccount.set(client.conta.id, client.status ?? "disponivel");
+    }
+    if (client.user?.id) {
+      online.add(client.user.id);
+      statusByAccount.set(client.user.id, client.status ?? "disponivel");
+    }
   }
   const note = (person) => {
     const repeated = people.some(
@@ -1222,12 +1234,27 @@ async function roomPeople(room) {
   if (accounts) {
     for (const { contaId: accountId, usuario: username, exibicao: displayName, dono: owner, cargo: role, perfil: profile } of await accounts.profilesByAccount()) {
       if (!canSeeRoom(profile, room)) continue;
-      note({ contaId: accountId, usuario: username, exibicao: displayName, dono: owner, cargo: role, online: online.has(accountId) });
+      note({
+        contaId: accountId,
+        usuario: username,
+        exibicao: displayName,
+        dono: owner,
+        cargo: role,
+        online: online.has(accountId),
+        status: online.has(accountId)
+          ? (statusByAccount.get(accountId) ?? "disponivel")
+          : null,
+      });
     }
     for (const client of sockets.values()) {
       if (!client.name || client.conta?.id || client.user?.id) continue;
       if (!canInRoomDe(client, "acessar", room.code)) continue;
-      note({ usuario: client.name, visitante: true, online: true });
+      note({
+        usuario: client.name,
+        visitante: true,
+        online: true,
+        status: client.status ?? "disponivel",
+      });
     }
   } else {
     for (const user of users.values())
@@ -1238,21 +1265,135 @@ async function roomPeople(room) {
         // `username`.
         exibicao: user.exibicao ?? user.username,
         online: online.has(user.id),
+        status: online.has(user.id)
+          ? (statusByAccount.get(user.id) ?? "disponivel")
+          : null,
       });
     for (const client of sockets.values()) {
       if (!client.name || client.user?.id) continue;
-      note({ usuario: client.name, visitante: true, online: true });
+      note({
+        usuario: client.name,
+        visitante: true,
+        online: true,
+        status: client.status ?? "disponivel",
+      });
     }
   }
 
   // Online people first: the list is for seeing who you can talk to.
-  // The order is by the visible name, which is what the screen shows.
+  // Invisible is still connected, but appears in the offline group.
+  const visibleOnline = (person) =>
+    person.online && person.status !== "invisivel";
   const visibleName = (person) => person.exibicao ?? person.usuario;
   return people.sort(
     (a, b) =>
-      Number(b.online) - Number(a.online) ||
+      Number(visibleOnline(b)) - Number(visibleOnline(a)) ||
       visibleName(a).localeCompare(visibleName(b), "pt-BR"),
   );
+}
+
+/**
+ * Everyone in the server (accounts and connected guests), with presence. Used by
+ * the initial screen, where there is no channel to scope the list to.
+ */
+async function serverPeople() {
+  const people = [];
+  const online = new Set();
+  const statusByAccount = new Map();
+  for (const client of sockets.values()) {
+    if (client.conta?.id) {
+      online.add(client.conta.id);
+      statusByAccount.set(client.conta.id, client.status ?? "disponivel");
+    }
+    if (client.user?.id) {
+      online.add(client.user.id);
+      statusByAccount.set(client.user.id, client.status ?? "disponivel");
+    }
+  }
+
+  const push = (person) => {
+    if (
+      people.some(
+        (current) =>
+          current.usuario === person.usuario &&
+          Boolean(current.visitante) === Boolean(person.visitante),
+      )
+    )
+      return;
+    people.push(person);
+  };
+
+  if (accounts) {
+    for (const {
+      contaId,
+      usuario,
+      exibicao,
+      dono,
+      cargo,
+    } of await accounts.profilesByAccount()) {
+      push({
+        contaId,
+        usuario,
+        exibicao,
+        dono,
+        cargo,
+        online: online.has(contaId),
+        status: online.has(contaId)
+          ? (statusByAccount.get(contaId) ?? "disponivel")
+          : null,
+      });
+    }
+  } else {
+    for (const user of users.values()) {
+      push({
+        contaId: user.id,
+        usuario: user.username,
+        exibicao: user.exibicao ?? user.username,
+        online: online.has(user.id),
+        status: online.has(user.id)
+          ? (statusByAccount.get(user.id) ?? "disponivel")
+          : null,
+      });
+    }
+  }
+
+  for (const client of sockets.values()) {
+    if (!client.name || client.conta?.id || client.user?.id) continue;
+    push({
+      usuario: client.name,
+      visitante: true,
+      online: true,
+      status: client.status ?? "disponivel",
+    });
+  }
+
+  const visibleOnline = (person) =>
+    person.online && person.status !== "invisivel";
+  const visibleName = (person) => person.exibicao ?? person.usuario;
+  return people.sort(
+    (a, b) =>
+      Number(visibleOnline(b)) - Number(visibleOnline(a)) ||
+      visibleName(a).localeCompare(visibleName(b), "pt-BR"),
+  );
+}
+
+async function sendServerPeople(socket) {
+  socket.pessoasDoServidor = true;
+  try {
+    send(socket, {
+      type: "sala:pessoas",
+      code: "",
+      pessoas: await serverPeople(),
+    });
+  } catch (cause) {
+    console.error("[room] server people:", cause);
+    send(socket, {
+      type: "sala:pessoas",
+      code: "",
+      pessoas: [],
+      erro: "Não consegui listar as pessoas do servidor.",
+    });
+  }
 }
 
 /**
@@ -1314,6 +1455,20 @@ async function announcePeople(code = null) {
       }
     }
     for (const client of clientList) send(client, { type: "sala:pessoas", code, pessoas: people });
+  }
+
+  const serverClients = [...sockets.values()].filter(
+    (client) => client.pessoasDoServidor,
+  );
+  if (serverClients.length) {
+    let people = [];
+    try {
+      people = await serverPeople();
+    } catch (cause) {
+      console.error("[room] server people:", cause);
+    }
+    for (const client of serverClients)
+      send(client, { type: "sala:pessoas", code: "", pessoas: people });
   }
 }
 
@@ -2147,6 +2302,7 @@ function handleConnection(socket, request) {
     socket.ultimoSinal = Date.now();
   });
   socket.presence = { muted: true, screenSharing: false };
+  socket.status = "disponivel";
   sockets.set(socket.id, socket);
   socket.on("error", (error) =>
     console.error("Socket error:", error.message),
@@ -2257,11 +2413,13 @@ function handleConnection(socket, request) {
         name: socket.name,
         user: socket.user,
         presence: socket.presence,
+        status: socket.status,
         roomCode: socket.roomCode,
         sid: socket.sid ?? null,
         conta: socket.conta ?? null,
         // The list of who can see the channel stays open after the drop.
         pessoasDe: socket.pessoasDe ?? null,
+        pessoasDoServidor: Boolean(socket.pessoasDoServidor),
         expira: Date.now() + resumeTime,
       };
       session.relogio = setTimeout(() => closeSession(token), resumeTime);
@@ -2298,12 +2456,14 @@ async function handleClientMessage(socket, message) {
       socket.name = session.name;
       socket.user = session.user;
       socket.presence = session.presence;
+      socket.status = session.status ?? "disponivel";
       socket.roomCode = session.roomCode;
       // The account session remains the same: the JWT for HTTP routes points
       // to this socket again.
       socket.sid = session.sid ?? null;
       socket.conta = session.conta ?? null;
       socket.pessoasDe = session.pessoasDe ?? null;
+      socket.pessoasDoServidor = Boolean(session.pessoasDoServidor);
       socket.token = randomUUID();
       sockets.set(socket.id, socket);
       member.socket = socket;
@@ -2554,6 +2714,7 @@ async function handleClientMessage(socket, message) {
     if (message.type === "sala:grupos") return sendGroups(socket);
     if (message.type === "sala:grupos:salvar") return setGroups(socket, message);
     if (message.type === "sala:pessoas") return sendPeople(socket, message);
+    if (message.type === "pessoas:servidor") return sendServerPeople(socket);
     // Commands from bots that write to the channel — composer autocomplete. This is not
     // a permission check: anyone who can see the room can see its commands.
     if (message.type === "sala:comandos") {
@@ -2615,6 +2776,15 @@ async function handleClientMessage(socket, message) {
         name: socket.name,
       });
       // The sidebar shows the status of each participant in all rooms.
+      announceRooms();
+      return;
+    }
+    if (message.type === "status") {
+      const list = ["disponivel", "ausente", "ocupado", "invisivel"];
+      socket.status = list.includes(message.status)
+        ? message.status
+        : "disponivel";
+      if (socket.roomCode) updateMember(socket, { status: socket.status });
       announceRooms();
       return;
     }
@@ -2730,6 +2900,10 @@ async function startAdmin() {
     installers,
     // The Bots tab only appears when the module is open; rooms feed the form.
     bots,
+    // Bots reuse the account avatar bucket/disk: the URL is served by the main
+    // server for clients and by the panel itself for the first-column preview.
+    avatarStorage,
+    avatarMaxMb: Number(process.env.VERTICE_AVATAR_MAX_MB ?? 0),
     rooms: () =>
       [...rooms.values()].map((room) => ({
         code: room.code,

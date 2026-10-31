@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import type { BotButton, TextButton } from "@/types/domain";
 import { BotoesDoBot } from "./BotButtons";
@@ -180,6 +180,47 @@ describe("BotoesDoBot", () => {
     const botao = screen.getByTestId("botao-tocar") as HTMLElement;
     expect(botao.style.background).toContain("31, 41, 55");
     expect(botao.style.position).toBe("");
+  });
+
+  it("the carousel fades only the side that is hiding buttons", async () => {
+    const { container } = setup([icon(), icon({ action: "parar" })]);
+    const row = container.querySelector(".participant-botoes") as HTMLElement;
+    Object.defineProperty(row, "scrollWidth", { value: 300, configurable: true });
+    Object.defineProperty(row, "clientWidth", { value: 100, configurable: true });
+    Object.defineProperty(row, "scrollLeft", {
+      value: 0,
+      writable: true,
+      configurable: true,
+    });
+
+    const previous = container.querySelector(
+      ".participant-botoes-seta.anterior",
+    ) as HTMLButtonElement;
+    const next = container.querySelector(
+      ".participant-botoes-seta.proximo",
+    ) as HTMLButtonElement;
+    expect(previous.disabled).toBe(true);
+    expect(next.disabled).toBe(true);
+
+    fireEvent.scroll(row);
+    await waitFor(() => expect(row.className).toContain("tem-proximo"));
+    expect(row.className).not.toContain("tem-anterior");
+    expect(previous.disabled).toBe(true);
+    expect(next.disabled).toBe(false);
+
+    row.scrollLeft = 150;
+    fireEvent.scroll(row);
+    await waitFor(() => expect(row.className).toContain("tem-anterior"));
+    expect(row.className).toContain("tem-proximo");
+    expect(previous.disabled).toBe(false);
+    expect(next.disabled).toBe(false);
+
+    row.scrollLeft = 200;
+    fireEvent.scroll(row);
+    await waitFor(() => expect(row.className).not.toContain("tem-proximo"));
+    expect(row.className).toContain("tem-anterior");
+    expect(previous.disabled).toBe(false);
+    expect(next.disabled).toBe(true);
   });
 
   it("no buttons, no drawing", () => {

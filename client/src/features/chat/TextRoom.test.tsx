@@ -106,44 +106,4 @@ describe("text room", () => {
     expect(screen.getByText("fixada")).toBeInTheDocument();
   });
 
-  it("the little ball accounts who is online and opens the drawer of those who can see", async () => {
-    open();
-    usePeople.setState({
-      listas: {
-        MURAL: [
-          { usuario: "marina", online: true },
-          { usuario: "zeca", online: false },
-        ],
-      },
-      carregando: {},
-      erro: {},
-    });
-    render(<SalaDeTexto />);
-
-    expect(screen.getByTestId("pessoas-online")).toHaveTextContent("1");
-    const gaveta = screen.getByTestId("pessoas-do-canal");
-    // Same drawer as the chat bubble, closed until the bubble is clicked.
-    expect(gaveta).toHaveClass("chat-drawer");
-    expect(gaveta).toHaveAttribute("data-aberta", "false");
-
-    await userEvent.click(screen.getByTestId("botao-pessoas-do-canal"));
-    expect(gaveta).toHaveAttribute("data-aberta", "true");
-    expect(gaveta).toHaveClass("is-open");
-    expect(screen.getByTestId("titulo-quem-enxerga")).toHaveTextContent("Quem enxerga · 1");
-    expect(screen.getByTestId("pessoa-MURAL-marina")).toHaveAttribute("data-online", "true");
-    expect(screen.getByTestId("pessoa-MURAL-zeca")).toHaveAttribute("data-online", "false");
-    // The conversation continues back there: the drawer pushes, it doesn't change the screen.
-    expect(screen.getByText("primeira")).toBeInTheDocument();
-
-    await userEvent.click(screen.getByTestId("fechar-pessoas-do-canal"));
-    expect(gaveta).toHaveAttribute("data-aberta", "false");
-  });
-
-  it("Esc fecha a gaveta de quem enxerga", async () => {
-    open();
-    render(<SalaDeTexto />);
-    await userEvent.click(screen.getByTestId("botao-pessoas-do-canal"));
-    await userEvent.keyboard("{Escape}");
-    expect(screen.getByTestId("pessoas-do-canal")).toHaveAttribute("data-aberta", "false");
-  });
 });

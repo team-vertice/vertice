@@ -208,6 +208,25 @@ export function createBotService({
     return publicValue;
   }
 
+  /**
+   * Image shown on the bot's card. The panel stores the file and hands the URL;
+   * the service only keeps the pointer, like it does for the account avatar.
+   */
+  async function setAvatar(id, { avatar = null, mime = null } = {}) {
+    const bot = await byId(id);
+    await repository.updateBot(bot.id, {
+      avatar: avatar || null,
+      avatarMime: avatar ? (mime ?? null) : null,
+      atualizadoEm: now(),
+    });
+    const publicValue = publicBot(await byId(bot.id));
+    notifyConfig(publicValue);
+    events.info("bot", `imagem do bot atualizada: ${bot.usuario}`, {
+      bot: bot.id,
+    });
+    return publicValue;
+  }
+
   async function disable(id, disabled) {
     const bot = await byId(id);
     await repository.updateBot(bot.id, {
@@ -453,6 +472,7 @@ export function createBotService({
     list: list,
     byId: byId,
     update: update,
+    setAvatar: setAvatar,
     disable: disable,
     rotateToken: rotateToken,
     revokeTokens: revokeTokens,

@@ -18,7 +18,8 @@ type Nome =
   | "clipe"
   | "alfinete"
   | "fechar"
-  | "enviar";
+  | "enviar"
+  | "lapis";
 
 const caminhos: Record<Nome, string> = {
   microfone:
@@ -47,6 +48,8 @@ const caminhos: Record<Nome, string> = {
   alfinete: "M16 3v2h-1v6l3 3v2h-5v6h-2v-6H6v-2l3-3V5H8V3h8Zm-3 2h-2v6.8L9.8 13h4.4L13 11.8V5Z",
   fechar: "M6.4 5 5 6.4 10.6 12 5 17.6 6.4 19l5.6-5.6 5.6 5.6 1.4-1.4-5.6-5.6L19 6.4 17.6 5 12 10.6 6.4 5Z",
   enviar: "M3 20.5V14l9-2-9-2V3.5L22 12 3 20.5Z",
+  lapis:
+    "M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25ZM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83Z",
 };
 
 interface Props {

@@ -8,7 +8,10 @@ import { useGroups } from "@/stores/groups";
 import type { RoomSummary } from "@/types/signaling-internal";
 import { BarraLateral } from "./Sidebar";
 
-vi.mock("@/lib/runtime", () => ({ entrarNaSala: vi.fn() }));
+vi.mock("@/lib/runtime", () => ({
+  entrarNaSala: vi.fn(),
+  alterarStatus: vi.fn(),
+}));
 vi.mock("@/lib/chat/client", () => ({ openTextRoom: vi.fn(), peekChat: vi.fn() }));
 vi.mock("@/features/call/PingMeter", () => ({ MedidorDePing: () => null }));
 const runtime = await import("@/lib/runtime");
@@ -53,6 +56,7 @@ const rooms: RoomSummary[] = [
 const montar = (
   aoGerenciarSala: (codigo: string) => void = () => {},
   aoGerenciarGrupo: (grupo: { id: string; nome: string }) => void = () => {},
+  aoInicio?: () => void,
 ) =>
   render(
     <BarraLateral
@@ -60,6 +64,7 @@ const montar = (
       aoCriarSala={() => {}}
       aoGerenciarSala={aoGerenciarSala}
       aoGerenciarGrupo={aoGerenciarGrupo}
+      aoInicio={aoInicio}
     />,
   );
 
@@ -146,6 +151,55 @@ describe("list of rooms with participants", () => {
     useGroups.setState({ layout: LAYOUT, podeEditar: true, recebido: true });
     useCall.setState({ modo: "servidor", salas: rooms, sala: null, nome: "ana", meuId: "1" });
     useChat.setState({ deFora: false, sala: null });
+  });
+
+  it("clicking the brand returns to the start", () => {
+    const inicio = vi.fn();
+    montar(() => {}, () => {}, inicio);
+    fireEvent.click(screen.getByTestId("ir-para-inicio"));
+    expect(inicio).toHaveBeenCalled();
+  });
+
+  it("changes the status and keeps it in the browser", () => {
+    vi.mocked(runtime.alterarStatus).mockImplementation((status) =>
+      useCall.getState().definirStatus(status),
+    );
+    montar();
+    const picker = screen.getByTestId("status-picker");
+    expect(picker).toHaveAttribute("data-status", "disponivel");
+
+    fireEvent.click(picker);
+    fireEvent.click(screen.getByTestId("status-ocupado"));
+
+    expect(runtime.alterarStatus).toHaveBeenCalledWith("ocupado");
+    expect(screen.getByTestId("status-picker")).toHaveAttribute(
+      "data-status",
+      "ocupado",
+    );
+    expect(localStorage.getItem(STORAGE.status)).toBe("ocupado");
+  });
+
+  it("shows the account image in the footer when there is one", () => {
+    useCall.setState({
+      perfil: {
+        id: "1",
+        usuario: "ana",
+        exibicao: "Ana",
+        email: null,
+        dono: false,
+        convidado: false,
+        cargos: [],
+        permissoes: [],
+        avatar: "/avatar/test.png",
+        avatarMime: "image/png",
+      },
+    });
+    montar();
+    const image = document.querySelector(
+      ".profile-row .avatar img",
+    ) as HTMLImageElement | null;
+    expect(image).not.toBeNull();
+    expect(image?.getAttribute("src")).toContain("/avatar/test.png");
   });
 
   it("each room lists who is in it, with the status of each one", () => {

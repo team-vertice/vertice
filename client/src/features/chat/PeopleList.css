@@ -84,6 +84,7 @@
   color: var(--muted);
   font-size: 10px;
 }
+
 .people-state {
   display: flex;
   flex: none;
@@ -94,18 +95,33 @@
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
-.people-state[data-online="true"] {
+.people-state[data-status="disponivel"] {
   color: var(--lime);
+}
+.people-state[data-status="ausente"] {
+  color: var(--yellow);
+}
+.people-state[data-status="ocupado"] {
+  color: var(--coral);
+}
+.people-state[data-status="invisivel"] {
+  color: var(--faint);
+}
+.people-state[data-status="offline"] {
+  color: var(--muted);
 }
 .people-dot {
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: var(--muted);
+  background: currentColor;
 }
-.people-state[data-online="true"] .people-dot {
-  background: var(--lime);
+.people-state[data-status="disponivel"] .people-dot {
   box-shadow: 0 0 0 3px rgba(199, 242, 119, 0.16);
+}
+.people-state[data-status="invisivel"] .people-dot {
+  border: 1px solid currentColor;
+  background: transparent;
 }
 
 /* ---- gaveta de quem enxerga --------------------------------------------- */

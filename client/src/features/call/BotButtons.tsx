@@ -54,6 +54,49 @@ export function BotoesDoBot({ botId, nome: name, botoes }: Props) {
   const [aberto, setAberto] = useState<{ texto: TextButton; ancora: DOMRect } | null>(
     null,
   );
+  const linha = useRef<HTMLDivElement>(null);
+  const [edges, setEdges] = useState({ start: false, end: false });
+
+  // The row is a carousel: when the card gets narrow, the item at the edge fades
+  // instead of being cut by the card. The classes only appear while there is
+  // something hidden on that side.
+  useEffect(() => {
+    const element = linha.current;
+    if (!element) return;
+    const update = () => {
+      const hidden = element.scrollWidth - element.clientWidth;
+      const start = element.scrollLeft > 2;
+      const end = hidden > 2 && element.scrollLeft < hidden - 2;
+      setEdges((current) =>
+        current.start === start && current.end === end
+          ? current
+          : { start, end },
+      );
+    };
+    update();
+    const onWheel = (event: WheelEvent) => {
+      if (element.scrollWidth <= element.clientWidth) return;
+      const delta =
+        Math.abs(event.deltaY) >= Math.abs(event.deltaX)
+          ? event.deltaY
+          : event.deltaX;
+      if (!delta) return;
+      event.preventDefault();
+      element.scrollLeft += delta;
+    };
+    const observer =
+      typeof ResizeObserver === "undefined" ? null : new ResizeObserver(update);
+    observer?.observe(element);
+    element.addEventListener("scroll", update, { passive: true });
+    element.addEventListener("wheel", onWheel, { passive: false });
+    window.addEventListener("resize", update);
+    return () => {
+      observer?.disconnect();
+      element.removeEventListener("scroll", update);
+      element.removeEventListener("wheel", onWheel);
+      window.removeEventListener("resize", update);
+    };
+  }, [botoes]);
 
   const acionar = (action: string) => {
     setEnviando(action);
@@ -66,8 +109,46 @@ export function BotoesDoBot({ botId, nome: name, botoes }: Props) {
 
   if (!botoes.length) return null;
 
+  /**
+   * Pulls exactly one item, whatever its width. Using the previous item's width
+   * would skip or stop halfway when text and icon buttons are mixed.
+   */
+  const puxar = (direction: -1 | 1) => {
+    const element = linha.current;
+    if (!element) return;
+    const items = [...element.children] as HTMLElement[];
+    const current = element.scrollLeft;
+    const max = element.scrollWidth - element.clientWidth;
+    const target =
+      direction > 0
+        ? (items.find((item) => item.offsetLeft > current + 2)?.offsetLeft ??
+          max)
+        : ([...items]
+            .reverse()
+            .find((item) => item.offsetLeft < current - 2)?.offsetLeft ?? 0);
+    element.scrollTo({
+      left: Math.max(0, Math.min(target, max)),
+      behavior: "smooth",
+    });
+  };
+
   return (
-    <div className="participant-botoes" data-testid={`botoes-${botId}`}>
+    <>
+      <button
+        type="button"
+        className="participant-botoes-seta anterior"
+        aria-label={t("call.bot.previousButtons")}
+        title={t("call.bot.previousButtons")}
+        disabled={!edges.start}
+        onClick={() => puxar(-1)}
+      >
+        ‹
+      </button>
+      <div
+        ref={linha}
+        className={`participant-botoes${edges.start ? " tem-anterior" : ""}${edges.end ? " tem-proximo" : ""}`}
+        data-testid={`botoes-${botId}`}
+      >
       {botoes.map((botao, indice) => {
         if (ehBotaoDeTexto(botao)) {
           const keys = Object.values(botao.actions);
@@ -150,17 +231,28 @@ export function BotoesDoBot({ botId, nome: name, botoes }: Props) {
         );
       })}
 
-      {aberto ? (
-        <PopupDoTexto
-          texto={aberto.texto}
-          ancora={aberto.ancora}
-          nome={name}
-          enviando={enviando}
-          aoAcionar={acionar}
-          aoFechar={() => setAberto(null)}
-        />
-      ) : null}
-    </div>
+        {aberto ? (
+          <PopupDoTexto
+            texto={aberto.texto}
+            ancora={aberto.ancora}
+            nome={name}
+            enviando={enviando}
+            aoAcionar={acionar}
+            aoFechar={() => setAberto(null)}
+          />
+        ) : null}
+      </div>
+      <button
+        type="button"
+        className="participant-botoes-seta proximo"
+        aria-label={t("call.bot.nextButtons")}
+        title={t("call.bot.nextButtons")}
+        disabled={!edges.end}
+        onClick={() => puxar(1)}
+      >
+        ›
+      </button>
+    </>
   );
 }
 

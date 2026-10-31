@@ -16,6 +16,8 @@ const toBot = (row) => ({
   nome: row.name,
   exibicao: row.display_name ?? null,
   usuario: row.username,
+  avatar: row.avatar ?? null,
+  avatarMime: row.avatar_mime ?? null,
   intents: json(row.intents, []),
   // Rows written before the English schema stored `prefixo` inside the JSON:
   // normalize on read so discovery and the gateway always see `prefix`.
@@ -37,6 +39,8 @@ const toRow = (bot) => ({
   name: bot.nome,
   display_name: bot.exibicao,
   username: bot.usuario,
+  avatar: bot.avatar ?? null,
+  avatar_mime: bot.avatarMime ?? null,
   intents: JSON.stringify(bot.intents ?? []),
   text_channels: JSON.stringify(bot.canaisTexto ?? []),
   voice_channels: JSON.stringify(bot.canaisVoz ?? []),
@@ -105,6 +109,9 @@ export function createRepository(db) {
       if (fields.exibicao !== undefined)
         values.display_name = fields.exibicao;
       if (fields.usuario !== undefined) values.username = fields.usuario;
+      if (fields.avatar !== undefined) values.avatar = fields.avatar;
+      if (fields.avatarMime !== undefined)
+        values.avatar_mime = fields.avatarMime;
       if (fields.intents !== undefined)
         values.intents = JSON.stringify(fields.intents ?? []);
       if (fields.canaisTexto !== undefined)

@@ -1,13 +1,11 @@
 import "./TextRoom.css";
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Icone } from "@/components/Icon";
 import { closeTextRoom } from "@/lib/chat/client";
 import { useCall } from "@/stores/call";
 import { useChat } from "@/stores/chat";
 import { Compositor } from "./Composer";
-import { GavetaDePessoas } from "./PeopleDrawer";
-import { useOnlineInChannel } from "./PeopleList";
 import { Fixados, Mensagens } from "./ChatList";
 import { VisualizadorDeImagem } from "./ImageViewer";
 import { useFileDrag } from "./useFileDrag";
@@ -28,10 +26,6 @@ export function SalaDeTexto() {
   const { escolherAba, definirAviso } = useChat.getState();
   const { arrastando, props } = useFileDrag();
   const area = useRef<HTMLElement>(null);
-  const [pessoasAberto, setPessoasAberto] = useState(false);
-  const fecharPessoas = useCallback(() => setPessoasAberto(false), []);
-  const code = room?.code ?? "";
-  const online = useOnlineInChannel(code || null);
   // The chat is shared with the drawer: "people" only exists there, so here the
   // conversation remains the default tab.
   const abaDaSala = aba === "fixados" ? "fixados" : "mensagens";
@@ -111,30 +105,12 @@ export function SalaDeTexto() {
         {abaDaSala === "mensagens" ? <Mensagens /> : <Fixados />}
         {abaDaSala === "mensagens" && <Compositor />}
 
-        <button
-          type="button"
-          className={`people-fab${pessoasAberto ? " is-open" : ""}`}
-          aria-label={t("chat.textRoom.seeChannel")}
-          aria-pressed={pessoasAberto}
-          title={t("chat.textRoom.seeChannel")}
-          data-testid="botao-pessoas-do-canal"
-          onClick={() => setPessoasAberto((aberto) => !aberto)}
-        >
-          <Icone nome="pessoas" tamanho={22} />
-          {online > 0 && (
-            <span className="chat-badge" data-testid="pessoas-online">
-              {online > 99 ? "99+" : online}
-            </span>
-          )}
-        </button>
-
         {arrastando && (
           <div className="chat-drop">{t("chat.textRoom.drop")}</div>
         )}
         {documento && <VisualizadorDeImagem documento={documento} />}
       </div>
 
-      <GavetaDePessoas code={room.code} aberta={pessoasAberto} aoFechar={fecharPessoas} />
     </section>
   );
 }
