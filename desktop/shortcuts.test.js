@@ -96,7 +96,7 @@ describe("passive listening", () => {
   it("an invalid binding is rejected and valid ones keep working", () => {
     const { escuta } = montar();
     assert.deepEqual(escuta.definir({ microfone: "Ctrl+", som: "M", audio: null }).recusados, {
-      microfone: "combinação inválida",
+      microfone: "invalid combination",
     });
   });
 });

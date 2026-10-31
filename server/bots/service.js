@@ -307,7 +307,7 @@ export function createBotService({
     await repository.touchUsage(bot.id, instant);
     const ttlMs = sessionSeconds * 1000;
     const session = await jwt.signBot({ botId: bot.id, tv: bot.tv, ttlMs });
-    events.info("bot", `sessão aberta: ${bot.usuario}`, { bot: bot.id, ip });
+    events.info("bot", `session opened: ${bot.usuario}`, { bot: bot.id, ip });
     return { sessao: session, expiraEm: instant + ttlMs, bot: publicBot(bot) };
   }
 

@@ -53,7 +53,7 @@ app.on("exit", () => {
     // one per event.
     ["os arquivos presentes decodificam",
       (r?.decodificados || []).filter((d) => !d.includes("falhou")).length >= 5],
-    ...events.map((e) => [`aviso de "${e}" sai pela saída do app`, avisos[e] > 0.05]),
+    ...events.map((e) => [`"${e}" notice plays through the app output`, avisos[e] > 0.05]),
     ["becoming deaf plays the confirmation", (r?.confirmacaoDaSurdez ?? 0) > 0.01],
     ["when deaf, voices go silent but the app does not", r?.vozesComSurdez === 0 && (r?.masterComSurdez ?? 0) > 0],
     ["nothing plays with alerts off", (r?.desligado ?? 1) < 0.01],

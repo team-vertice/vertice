@@ -65,7 +65,7 @@ function run(command, args, timeout = 4000) {
       } catch {
         /* already dead */
       }
-      reject(new Error(`${command} ${args[0]} não respondeu em ${timeout}ms`));
+      reject(new Error(`${command} ${args[0]} did not respond within ${timeout}ms`));
     }, timeout + 500);
   });
 }
@@ -142,7 +142,7 @@ async function teeOtherApps(sinkIndex) {
   const inputs = parseJson(await pactl(["-f", "json", "list", "sink-inputs"]));
   const tarefas = [];
   const apps = [];
-  const ignorados = [];
+  const ignoredApps = [];
   for (const input of inputs) {
     const properties = input.properties || {};
     const node = properties["object.id"];
@@ -154,7 +154,7 @@ async function teeOtherApps(sinkIndex) {
     const key = String(properties["object.serial"] ?? `id:${node}`);
     if (!node || linkedNodes.has(key)) continue;
     if (isOwnProcess(properties)) {
-      ignorados.push(properties["application.name"] || node);
+      ignoredApps.push(properties["application.name"] || node);
       continue;
     }
     if (sinkIndex !== null && input.sink !== sinkIndex) continue;
@@ -164,7 +164,7 @@ async function teeOtherApps(sinkIndex) {
       run("pw-link", [String(node), mixSinkName], 1200)
         .then(() =>
           console.log(
-            `[vertice] espelhando o áudio de ${properties["application.name"] || node}`,
+            `[vertice] mirroring audio from ${properties["application.name"] || node}`,
           ),
         )
         .catch((error) => {
@@ -172,23 +172,23 @@ async function teeOtherApps(sinkIndex) {
           // the link was created anyway.
           if (!/File exists|não respondeu/i.test(error.message))
             console.error(
-              `[vertice] não espelhei o nó ${node}: ${error.message}`,
+              `[vertice] did not mirror node ${node}: ${error.message}`,
             );
         }),
     );
   }
   await Promise.allSettled(tarefas);
   apps.forEach((name) => espelhadosNaSessao.add(String(name)));
-  ignorados.forEach((name) => ignoradosNaSessao.add(String(name)));
+  ignoredApps.forEach((name) => ignoradosNaSessao.add(String(name)));
   ultimoDiagnostico = {
     modo: "exclusao",
     espelhados: [...espelhadosNaSessao],
     ignorados: [...ignoradosNaSessao],
     em: new Date().toISOString(),
   };
-  if (apps.length || ignorados.length)
+  if (apps.length || ignoredApps.length)
     console.log(
-      `[vertice] espelhando: ${apps.join(", ") || "nada"} | ignorado (som do próprio app): ${ignorados.join(", ") || "nada"}`,
+      `[vertice] mirroring: ${apps.join(", ") || "none"} | ignored (app's own sound): ${ignoredApps.join(", ") || "none"}`,
     );
   // Long sessions must not accumulate keys indefinitely.
   if (linkedNodes.size > 400) linkedNodes.clear();
@@ -288,7 +288,7 @@ export async function start(sinkId) {
       1200,
     );
     console.log(
-      `[vertice] áudio do sistema: modo exclusão na origem (sink ${sink})`,
+      `[vertice] system audio: exclude-at-source mode (sink ${sink})`,
     );
     return {
       mode: "virtual-source",

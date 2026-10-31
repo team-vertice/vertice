@@ -635,7 +635,7 @@ export function createAccountService({
     }
     await repository.setDisplayName(account.id, displayNameValue, key);
     invalidateProfiles();
-    events.info("conta", `exibição: ${account.usuario} → ${displayNameValue}`, {
+    events.info("conta", `display name: ${account.usuario} → ${displayNameValue}`, {
       conta: account.id,
     });
     return currentProfile(account.id);

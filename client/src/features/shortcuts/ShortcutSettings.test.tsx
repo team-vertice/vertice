@@ -55,8 +55,8 @@ describe("shortcuts configuration", () => {
   });
 
   it("shows when the system refused a shortcut", () => {
-    useShortcuts.setState({ recusados: { microfone: "em uso por outro programa" } });
+    useShortcuts.setState({ recusados: { microfone: "in use by another program" } });
     render(<ConfiguracaoDeAtalhos />);
-    expect(screen.getByRole("alert")).toHaveTextContent("em uso por outro programa");
+    expect(screen.getByRole("alert")).toHaveTextContent(/em uso por outro programa|in use by another program/);
   });
 });

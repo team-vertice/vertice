@@ -59,7 +59,7 @@ describe("atalhos no desktop", () => {
 
   it("registers in the main process and executes what it prompts", async () => {
     let notify: (acao: string) => void = () => {};
-    const definirAtalhos = vi.fn(async () => ({ recusados: { audio: "em uso por outro programa" } }));
+    const definirAtalhos = vi.fn(async () => ({ recusados: { audio: "in use by another program" } }));
     (window as { vertice?: unknown }).vertice = {
       desktop: true,
       definirAtalhos,
@@ -71,7 +71,7 @@ describe("atalhos no desktop", () => {
     await act(async () => {});
 
     expect(definirAtalhos).toHaveBeenCalledWith({ microfone: "Ctrl+Shift+M", som: null, audio: "F9" });
-    expect(useShortcuts.getState().recusados).toEqual({ audio: "em uso por outro programa" });
+    expect(useShortcuts.getState().recusados).toEqual({ audio: "in use by another program" });
     notify("microfone");
     notify("som");
     notify("inventada");

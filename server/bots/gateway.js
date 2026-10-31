@@ -297,7 +297,7 @@ export function createGateway({
       close(
         state,
         CLOSE_CODES.intentNaoPermitida,
-        `intent não permitida: ${forbidden}`,
+        `intent not allowed: ${forbidden}`,
       );
       return;
     }

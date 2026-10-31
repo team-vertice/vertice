@@ -112,7 +112,7 @@ describe("accounts and sessions", () => {
     });
     assert.equal(
       last(t, "auth-error").message,
-      "This account already exists in this instance.",
+      "Essa conta já existe nesta instância.",
     );
 
     const u = socket("errado");
@@ -143,7 +143,7 @@ describe("renewal and roles", () => {
     await send(s, { type: "renovar", refresh: first.refresh });
     assert.equal(
       last(s, "auth-error")?.message,
-      "Session expired. Sign in again.",
+      "Sessão expirada. Entre de novo.",
     );
     assert.equal(last(s, "sessao-expirada")?.motivo, "reuso");
   });

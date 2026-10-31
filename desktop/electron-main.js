@@ -80,7 +80,7 @@ function servidorConfigurado() {
   if (!bruto) return null;
   const origem = normalizarServidor(bruto);
   if (!origem)
-    console.error(`[vertice] endereço de servidor inválido: ${bruto}`);
+    console.error(`[vertice] invalid server address: ${bruto}`);
   return origem;
 }
 
@@ -383,9 +383,9 @@ async function resolveServer() {
     log(`using the server ${appUrl} (no local server will be started)`);
     if (servidorInseguro)
       console.warn(
-        `[vertice] atenção: ${appUrl} não usa HTTPS. O microfone foi liberado` +
-          " para este endereço, mas a sinalização (inclusive senhas de conta)" +
-          " trafega sem criptografia. Use HTTPS fora da sua rede local.",
+        `[vertice] warning: ${appUrl} does not use HTTPS. The microphone was allowed` +
+          " for this address, but signaling (including account passwords)" +
+          " travels unencrypted. Use HTTPS outside your local network.",
       );
     return;
   }
@@ -855,7 +855,7 @@ async function createWindow() {
         mainWindow?.destroy();
         mainWindow = null;
         const escolheu = await abrirConfiguracaoInicial(
-          `Não consegui abrir ${url}: ${description}.`,
+          `Could not open ${url}: ${description}.`,
         );
         if (escolheu) app.relaunch();
         app.exit(0);

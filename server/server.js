@@ -1004,7 +1004,7 @@ function createRoom(socket, chatMessage = {}) {
   if (roomsDb)
     void roomsDb
       .save(room)
-      .catch((error) => console.error(`[salas] não consegui guardar ${code}:`, error.message));
+      .catch((error) => console.error(`[rooms] could not save ${code}:`, error.message));
 
   log.info(
     "sala",

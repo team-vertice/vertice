@@ -48,9 +48,9 @@ export function ConfiguracaoDeAtalhos() {
   // acquaintances gain interface translation.
   const motivoTraduzido = (motivo: string) => {
     const key =
-      motivo === "combinação inválida" || motivo === "invalid"
+      motivo === "invalid combination" || motivo === "invalid"
         ? "shortcuts.invalidCombination"
-        : motivo === "em uso por outro programa" || motivo === "inUse"
+        : motivo === "in use by another program" || motivo === "inUse"
           ? "shortcuts.inUse"
           : null;
     return key ? t(key) : motivo;

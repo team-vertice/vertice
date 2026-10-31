@@ -69,21 +69,21 @@ const checagens = [];
 for (const size of tamanhos) {
   const m = medidas[size];
   if (!m || m.erro) {
-    checagens.push([`${size}: a medição aconteceu`, false]);
+    checagens.push([`${size}: the measurement happened`, false]);
     continue;
   }
   for (const alvo of essenciais)
     checagens.push([
-      `${size}: ${alvo} visível e dentro da tela`,
+      `${size}: ${alvo} visible and inside the screen`,
       Boolean(m.medidas?.[alvo]?.visivel && m.medidas[alvo].dentro),
     ]);
   checagens.push([
-    `${size}: o painel de áudio cabe na tela`,
+    `${size}: the audio panel fits on screen`,
     Boolean(m.medidas?.painelDeAudio?.visivel && m.medidas.painelDeAudio.dentro),
   ]);
   checagens.push([`${size}: nada transborda para o lado`, m.rolagemHorizontal === false]);
   checagens.push([
-    `${size}: a página não fica mais alta que a tela`,
+    `${size}: the page is not taller than the screen`,
     m.alturaDoDocumento <= m.janela[1] + 1,
   ]);
 }

@@ -84,7 +84,7 @@ export function criarEscutaPassiva({ teclado, aoAcionar }) {
       porAtalho = new Map();
       for (const [acao, shortcut] of Object.entries(mapa ?? {})) {
         if (shortcut === null) continue;
-        if (!atalhoGlobalValido(shortcut)) recusados[acao] = "combinação inválida";
+        if (!atalhoGlobalValido(shortcut)) recusados[acao] = "invalid combination";
         else porAtalho.set(shortcut, acao);
       }
       return { recusados };
