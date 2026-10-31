@@ -4,6 +4,7 @@
 // without renegotiating anything. The gate is after the gain: the level that the meter
 // shows is the same as deciding whether to open or close.
 import { AUDIO } from "@/config";
+import type { NoiseInsert } from "@/lib/noise";
 import type { MicrophonePreferences } from "@/types/domain";
 import { getContext } from "./graph";
 
@@ -13,6 +14,7 @@ interface Cadeia {
   analisador: AnalyserNode;
   buffer: Float32Array<ArrayBuffer>;
   destino: MediaStreamAudioDestinationNode;
+  insert: NoiseInsert | null;
 }
 
 let cadeia: Cadeia | null = null;
@@ -71,10 +73,14 @@ export function processMicrophone(
   bruto: MediaStream,
   ganhoInicial: number,
   sensibilidade: number,
+  insert: NoiseInsert | null = null,
 ): MediaStream {
   const contexto = getContext();
   limiar = sensibilidade;
-  if (!contexto) return bruto;
+  if (!contexto) {
+    void insert?.dispose();
+    return bruto;
+  }
 
   try {
     const fonte = contexto.createMediaStreamSource(bruto);
@@ -86,7 +92,12 @@ export function processMicrophone(
     analisador.fftSize = 1024;
     const destination = contexto.createMediaStreamDestination();
 
-    fonte.connect(ganho);
+    if (insert) {
+      fonte.connect(insert.input);
+      insert.output.connect(ganho);
+    } else {
+      fonte.connect(ganho);
+    }
     ganho.connect(analisador);
     ganho.connect(portao).connect(destination);
 
@@ -96,12 +107,14 @@ export function processMicrophone(
       analisador,
       buffer: new Float32Array(new ArrayBuffer(analisador.fftSize * 4)),
       destino: destination,
+      insert,
     };
     if (relogio) clearInterval(relogio);
     relogio = window.setInterval(atualizarPortao, 60);
     return destination.stream;
   } catch (failure) {
     console.warn("Microfone sem ajuste de ganho:", failure);
+    void insert?.dispose();
     cadeia = null;
     return bruto;
   }
@@ -134,8 +147,10 @@ function atualizarPortao(): void {
 export function closeMicrophone(): void {
   if (relogio) clearInterval(relogio);
   relogio = null;
+  const atual = cadeia;
   cadeia = null;
   nivelAtual = 0;
+  if (atual?.insert) void atual.insert.dispose();
 }
 
 /**
