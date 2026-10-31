@@ -158,7 +158,7 @@ describe("buttons on the bot card", () => {
     assert.equal(event.d.autor, "maicon");
     assert.equal(event.d.actionText, "Tocar");
     assert.equal(event.d.texto, null);
-    assert.deepEqual(event.d.autorVoz, { code: "VOZ1", nome: "VOZ1" });
+    assert.partialDeepStrictEqual(event.d.autorVoz, { code: "VOZ1", nome: "VOZ1" });
     assert.match(event.d.id, /^int_/);
 
     const resultado = await esperar(

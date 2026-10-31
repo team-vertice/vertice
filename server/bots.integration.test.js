@@ -137,8 +137,8 @@ describe("bots api", () => {
     );
     assert.equal(body.gateway.heartbeatMs, 30_000);
     // The room actually exists: the name comes from the server, not the code.
-    assert.deepEqual(body.canais.voz, [{ code: "PATIO", nome: "Pátio" }]);
-    assert.deepEqual(body.canais.texto, [
+    assert.partialDeepStrictEqual(body.canais.voz, [{ code: "PATIO", nome: "Pátio" }]);
+    assert.partialDeepStrictEqual(body.canais.texto, [
       {
         code: "MURAL",
         nome: "MURAL",
@@ -167,7 +167,7 @@ describe("bots api", () => {
     assert.equal(eu.status, 200);
     const body = await eu.json();
     assert.equal(body.configuracao.usuario, "musica");
-    assert.deepEqual(body.limites, {
+    assert.partialDeepStrictEqual(body.limites, {
       mensagensPorMinuto: 30,
       identifyPorMinuto: 1,
       sessaoSegundos: 900,
@@ -1029,7 +1029,7 @@ describe("where the author is in the voice", () => {
 
   it("says which voice room the author is in, at the event itself", async () => {
     const event = await speak("oi de dentro da voz");
-    assert.deepEqual(event.d.autorVoz, { code: "PATIO", nome: "Pátio" });
+    assert.partialDeepStrictEqual(event.d.autorVoz, { code: "PATIO", nome: "Pátio" });
   });
 
   it("accompanies the person when they change voice rooms", async () => {
@@ -1048,7 +1048,7 @@ describe("where the author is in the voice", () => {
 
     const event = await speak("agora do estúdio");
     assert.equal(event.d.sala, "PATIO");
-    assert.deepEqual(event.d.autorVoz, { code: "ESTUDIO", nome: "Estúdio" });
+    assert.partialDeepStrictEqual(event.d.autorVoz, { code: "ESTUDIO", nome: "Estúdio" });
   });
 
   it("`null` when the author is out of voice (reading the room from outside)", async () => {

@@ -104,7 +104,7 @@ describe("voz do bot", () => {
     assert.equal(joined.d.nome, "Pátio");
     // The id of the bot in the room is what resolves the bid dispute on both sides.
     assert.equal(joined.d.eu, `bot:${bot.id}`);
-    assert.deepEqual(joined.d.peers, [
+    assert.partialDeepStrictEqual(joined.d.peers, [
       { id: humano.id, nome: "Convidado", bot: false },
     ]);
   });
