@@ -492,4 +492,31 @@ describe("English actions", () => {
     assert.equal(action.tipo, "voz.presenca");
     assert.equal(action.transmitindo, true);
   });
+
+  it("commands reach the gateway as `comandos`", () => {
+    const action = normalizeAction({
+      kind: "commands",
+      commands: [{ nome: "play", descricao: "plays" }],
+    });
+    assert.equal(action.tipo, "comandos");
+    assert.deepEqual(action.comandos, [{ nome: "play", descricao: "plays" }]);
+  });
+
+  it("buttons reach the gateway as `botoes`", () => {
+    const action = normalizeAction({
+      kind: "buttons",
+      buttons: [{ action: "radio.next", Icone: "<svg/>" }],
+    });
+    assert.equal(action.tipo, "botoes");
+    assert.deepEqual(action.botoes, [{ action: "radio.next", Icone: "<svg/>" }]);
+  });
+
+  it("identify with English command fields becomes `nome`/`descricao`", () => {
+    const data = normalizeAction({
+      sessao: "session",
+      comandos: [{ name: "play", description: "plays" }],
+    });
+    assert.deepEqual(data.comandos[0].nome, "play");
+    assert.deepEqual(data.comandos[0].descricao, "plays");
+  });
 });
