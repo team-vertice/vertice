@@ -4,6 +4,7 @@ import { create } from "zustand";
 import { STORAGE, PADROES } from "@/config";
 import type {
   MicrophonePreferences,
+  NoiseSuppressionMode,
   ParticipantVolumes,
 } from "@/types/domain";
 
@@ -30,6 +31,24 @@ function lerTexto(key: string): string {
     return "";
   }
 }
+
+function modoDeSupressao(
+  guardado: string | null,
+  noiseSuppression: boolean,
+): NoiseSuppressionMode {
+  if (guardado === "rnnoise" || guardado === "web" || guardado === "off")
+    return guardado;
+  // Migration: the old checkbox only had on/off, and "on" meant the browser.
+  return noiseSuppression ? "web" : "off";
+}
+
+const preferenciasIniciais = lerJson(STORAGE.microfone, {
+  ...PADROES.microfone,
+});
+const modoDeSupressaoInicial = modoDeSupressao(
+  lerTexto(STORAGE.microfoneModo) || null,
+  preferenciasIniciais.noiseSuppression,
+);
 
 /**
  * Empty text is "system default": nothing to save.
@@ -77,6 +96,8 @@ interface AudioState {
   ganhoDoMicrofone: number;
   sensibilidade: number;
   preferenciasDoMicrofone: MicrophonePreferences;
+  /** RNNoise, the browser suppressor, or nothing. */
+  supressaoDeRuido: NoiseSuppressionMode;
   /**
  * Volumes saved by NAME: the id changes with each connection.
  */
@@ -111,6 +132,7 @@ interface AudioState {
   definirGanhoDoMicrofone: (valor: number) => void;
   setSensitivity: (valor: number) => void;
   definirPreferencias: (mudanca: Partial<MicrophonePreferences>) => void;
+  definirSupressaoDeRuido: (mode: NoiseSuppressionMode) => void;
   volumesDe: (nome: string) => ParticipantVolumes;
   ajustarVolume: (nome: string, mudanca: Partial<ParticipantVolumes>) => void;
   definirAvisosSonoros: (ativo: boolean) => void;
@@ -132,9 +154,8 @@ export const useAudio = create<AudioState>((set, get) => ({
   volumeGeral: lerNumero(STORAGE.volumeGeral, 1),
   ganhoDoMicrofone: lerNumero(STORAGE.ganhoDoMicrofone, 1),
   sensibilidade: lerSensibilidade(),
-  preferenciasDoMicrofone: lerJson(STORAGE.microfone, {
-    ...PADROES.microfone,
-  }),
+  preferenciasDoMicrofone: preferenciasIniciais,
+  supressaoDeRuido: modoDeSupressaoInicial,
   volumes: lerJson<Record<string, ParticipantVolumes>>(
     STORAGE.volumes,
     {},
@@ -173,7 +194,26 @@ export const useAudio = create<AudioState>((set, get) => ({
         ...mudanca,
       };
       save(STORAGE.microfone, preferenciasDoMicrofone);
-      return { preferenciasDoMicrofone };
+      // The checkbox still exists in a few internal calls; keep the public
+      // three-state mode in sync with it.
+      const supressaoDeRuido =
+        typeof mudanca.noiseSuppression === "boolean"
+          ? mudanca.noiseSuppression
+            ? "web"
+            : "off"
+          : state.supressaoDeRuido;
+      save(STORAGE.microfoneModo, supressaoDeRuido);
+      return { preferenciasDoMicrofone, supressaoDeRuido };
+    }),
+  definirSupressaoDeRuido: (mode) =>
+    set((state) => {
+      const preferenciasDoMicrofone = {
+        ...state.preferenciasDoMicrofone,
+        noiseSuppression: mode === "web",
+      };
+      save(STORAGE.microfone, preferenciasDoMicrofone);
+      save(STORAGE.microfoneModo, mode);
+      return { supressaoDeRuido: mode, preferenciasDoMicrofone };
     }),
   volumesDe: (name) =>
     get().volumes[name] ?? { ...PADROES.volumes },

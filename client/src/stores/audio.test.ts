@@ -33,6 +33,20 @@ describe("audio store", () => {
     useAudio.getState().setMasterVolume(1.5);
     expect(localStorage.getItem(STORAGE.volumeGeral)).toBe("1.5");
   });
+
+  it("keeps the three-state noise mode and the browser constraint in sync", () => {
+    useAudio.getState().definirSupressaoDeRuido("rnnoise");
+    expect(useAudio.getState().supressaoDeRuido).toBe("rnnoise");
+    expect(
+      useAudio.getState().preferenciasDoMicrofone.noiseSuppression,
+    ).toBe(false);
+
+    useAudio.getState().definirSupressaoDeRuido("web");
+    expect(
+      useAudio.getState().preferenciasDoMicrofone.noiseSuppression,
+    ).toBe(true);
+    expect(localStorage.getItem(STORAGE.microfoneModo)).toBe("web");
+  });
 });
 
 describe("sensibilidade do microfone", () => {
