@@ -1,6 +1,6 @@
 {
   "name": "vertice-voice",
-  "version": "2.3.0",
+  "version": "2.4.0",
   "private": true,
   "description": "P2P voice rooms for Linux and Windows",
   "author": {
@@ -69,6 +69,7 @@
     "mock:users:clean": "node scripts/mock-users.mjs --clean"
   },
   "dependencies": {
+    "@sapphi-red/web-noise-suppressor": "0.4.1",
     "highlight.js": "^11.12.0",
     "i18next": "^26.5.11",
     "i18next-browser-languagedetector": "^8.2.3",
