@@ -15,7 +15,7 @@ const TYPE_TO_WIRE: Record<string, string> = {
   "conta:exibicao": "account:display",
   "conta:usuario": "account:username",
   "conta:idioma": "account:language",
-  "cargo:lista": "role:list",
+  "cargo:lista": "role:listed",
   "cargo:criado": "role:created",
   "cargo:atualizado": "role:updated",
   "cargo:removido": "role:removed",
@@ -24,13 +24,13 @@ const TYPE_TO_WIRE: Record<string, string> = {
   "cargo:editar": "role:edit",
   "cargo:remover": "role:remove",
   "cargo:reordenar": "role:reorder",
-  "membro:lista": "member:list",
+  "membro:lista": "member:listed",
   "membro:atualizado": "member:updated",
   "membro:listar": "member:list",
   "membro:cargos": "member:roles",
   "membro:atribuir": "member:assign",
   "membro:retirar": "member:remove",
-  "efeito:lista": "effect:list",
+  "efeito:lista": "effect:listed",
   "efeito:novo": "effect:new",
   "efeito:removido": "effect:removed",
   "efeito:tocou": "effect:played",
@@ -49,7 +49,7 @@ const TYPE_TO_WIRE: Record<string, string> = {
   "sala:comandos": "room:commands",
   "sala:erro": "room:error",
   "sala:herdar": "room:inherit",
-  "sala-aberta": "room-open",
+  "sala-aberta": "room:opened",
   "sala-apagada": "room-deleted",
   "senha-necessaria": "password-required",
   "acesso-negado": "access-denied",
@@ -143,6 +143,7 @@ const BASE_TO_WIRE: Record<string, string> = {
   cor: "color",
   icone: "icon",
   cargos: "roles",
+  meuCargoMaximo: "myMaxRole",
   membro: "member",
   membros: "members",
   efeito: "effect",
@@ -354,7 +355,7 @@ function translateMessage(value: Record<string, unknown>, direction: Direction):
   if (type === "rooms" && Array.isArray(value.rooms)) {
     out.rooms = value.rooms.map((item) => room(item as Record<string, unknown>, direction));
   }
-  if (type === "room-created" || type === "sala-aberta" || type === "room-open") {
+  if (type === "room-created" || type === "sala-aberta" || type === "room-open" || type === "room:opened") {
     const name = direction === "wire" ? value.name : value.roomName;
     if (name !== undefined) {
       out[direction === "wire" ? "roomName" : "name"] = name;
@@ -416,15 +417,15 @@ function translateMessage(value: Record<string, unknown>, direction: Direction):
       });
     }
   }
-  if (type === "cargo:lista" || type === "role:list") {
+  if (type === "cargo:lista" || type === "role:listed") {
     if (Array.isArray(value.cargos)) out.roles = value.cargos.map((item) => base(item, direction === "wire" ? BASE_TO_WIRE : BASE_TO_INTERNAL, direction === "wire" ? VALUE_TO_WIRE : VALUE_TO_INTERNAL));
     if (Array.isArray(value.roles)) out[direction === "wire" ? "roles" : "cargos"] = value.roles.map((item) => base(item, direction === "wire" ? BASE_TO_WIRE : BASE_TO_INTERNAL, direction === "wire" ? VALUE_TO_WIRE : VALUE_TO_INTERNAL));
   }
-  if (type === "membro:lista" || type === "member:list") {
+  if (type === "membro:lista" || type === "member:listed") {
     if (Array.isArray(value.membros)) out.members = value.membros.map((item) => person(item as Record<string, unknown>, direction));
     if (Array.isArray(value.members)) out[direction === "wire" ? "members" : "membros"] = value.members.map((item) => person(item as Record<string, unknown>, direction));
   }
-  if (type === "efeito:lista" || type === "effect:list") {
+  if (type === "efeito:lista" || type === "effect:listed") {
     if (Array.isArray(value.efeitos)) out.effects = value.efeitos.map((item) => effect(item as Record<string, unknown>, direction));
     if (Array.isArray(value.effects)) out[direction === "wire" ? "effects" : "efeitos"] = value.effects.map((item) => effect(item as Record<string, unknown>, direction));
   }
@@ -446,15 +447,26 @@ function translateMessage(value: Record<string, unknown>, direction: Direction):
     const err = direction === "wire" ? value.erro : value.error;
     if (err !== undefined) out[direction === "wire" ? "error" : "erro"] = err;
   }
-  if (type === "cargo:lista" || type === "role:list") {
+  if (type === "cargo:lista" || type === "role:listed") {
     const list = direction === "wire" ? value.cargos : value.roles;
     if (Array.isArray(list)) out[direction === "wire" ? "roles" : "cargos"] = list.map((item) => role(item as Record<string, unknown>, direction));
   }
-  if (type === "membro:lista" || type === "member:list") {
+  if (type === "cargo:criado" || type === "cargo:atualizado" || type === "role:created" || type === "role:updated") {
+    const item = direction === "wire" ? value.cargo : value.role;
+    if (item && typeof item === "object")
+      out[direction === "wire" ? "role" : "cargo"] = role(item as Record<string, unknown>, direction);
+  }
+  if (type === "cargo:removido" || type === "role:removed") out.id = value.id;
+  if (type === "membro:atualizado" || type === "member:updated") {
+    const item = direction === "wire" ? value.membro : value.member;
+    if (item && typeof item === "object")
+      out[direction === "wire" ? "member" : "membro"] = person(item as Record<string, unknown>, direction);
+  }
+  if (type === "membro:lista" || type === "member:listed") {
     const list = direction === "wire" ? value.membros : value.members;
     if (Array.isArray(list)) out[direction === "wire" ? "members" : "membros"] = list.map((item) => person(item as Record<string, unknown>, direction));
   }
-  if (type === "efeito:lista" || type === "effect:list") {
+  if (type === "efeito:lista" || type === "effect:listed") {
     const list = direction === "wire" ? value.efeitos : value.effects;
     if (Array.isArray(list)) out[direction === "wire" ? "effects" : "efeitos"] = list.map((item) => effect(item as Record<string, unknown>, direction));
   }

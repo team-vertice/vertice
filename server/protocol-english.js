@@ -9,16 +9,19 @@ const TYPE = {
   "account:display": "conta:exibicao",
   "account:username": "conta:usuario",
   "account:language": "conta:idioma",
-  "role:list": "cargo:lista",
+  "role:list": "cargo:listar",
+  "role:listed": "cargo:lista",
   "role:create": "cargo:criar",
   "role:edit": "cargo:editar",
   "role:remove": "cargo:remover",
   "role:reorder": "cargo:reordenar",
   "member:list": "membro:listar",
+  "member:listed": "membro:lista",
   "member:roles": "membro:cargos",
   "member:assign": "membro:atribuir",
   "member:remove": "membro:retirar",
   "effect:list": "efeito:listar",
+  "effect:listed": "efeito:lista",
   "effect:play": "efeito:tocar",
   "effect:remove": "efeito:remover",
   "room:permissions": "sala:permissoes",
@@ -29,6 +32,7 @@ const TYPE = {
   "room:groups:save": "sala:grupos:salvar",
   "room:delete": "sala:apagar",
   "room:open": "sala:abrir",
+  "room:opened": "sala-aberta",
   "room:people": "sala:pessoas",
   "room:commands": "sala:comandos",
   "room:inherit": "sala:herdar",
@@ -99,6 +103,7 @@ const BASE = {
   color: "cor",
   icon: "icone",
   roles: "cargos",
+  myMaxRole: "meuCargoMaximo",
   role: "cargo",
   roleId: "cargoId",
   member: "membro",
@@ -317,6 +322,8 @@ const ENGLISH_TYPES = new Set([
   "vertice", "rooms", "auth-config", "authenticated", "auth", "room-created",
   "room-joined", "retomado", "chat:mensagem", "chat:historico", "chat:fixacao",
   "chat:excluida", "sala:comandos", "sala:pessoas", "cargo:lista", "membro:lista",
+  "cargo:criado", "cargo:atualizado", "cargo:removido", "membro:atualizado",
+  "efeito:lista", "sala-aberta",
   "efeito:lista", "peer-joined", "peer-updated", "incompativel", "sessao-expirada",
   "senha-necessaria", "acesso-negado", "acesso-removido", "sala-apagada", "error",
   "auth-error", "sala:erro", "bot:acao:resultado", "retomada-falhou", "deslogado",
@@ -348,8 +355,11 @@ export function toEnglish(message) {
   if (type === "auth") {
     return { ...baseEn(message), type, profile: message.perfil ? personEn(message.perfil) : undefined };
   }
-  if (type === "room-created" || type === "sala-aberta") {
-    return { ...baseEn(message), type: type === "sala-aberta" ? "room-open" : type, roomName: message.name };
+  if (type === "room-created") {
+    return { ...baseEn(message), type, roomName: message.name };
+  }
+  if (type === "sala-aberta") {
+    return { ...baseEn(message), type: "room:opened", roomName: message.name };
   }
   if (type === "room-joined") {
     return {
@@ -411,11 +421,21 @@ export function toEnglish(message) {
     };
   }
   if (type === "cargo:lista")
-    return { ...baseEn(message), type: "role:list", roles: (message.cargos ?? []).map(roleEn), myMaxRole: message.meuCargoMaximo };
+    return { ...baseEn(message), type: "role:listed", roles: (message.cargos ?? []).map(roleEn), myMaxRole: message.meuCargoMaximo };
+  if (type === "cargo:criado" || type === "cargo:atualizado")
+    return {
+      ...baseEn(message),
+      type: type === "cargo:criado" ? "role:created" : "role:updated",
+      role: roleEn(message.cargo ?? {}),
+    };
+  if (type === "cargo:removido")
+    return { ...baseEn(message), type: "role:removed", id: message.id };
+  if (type === "membro:atualizado")
+    return { ...baseEn(message), type: "member:updated", member: personEn(message.membro ?? {}) };
   if (type === "membro:lista")
-    return { ...baseEn(message), type: "member:list", members: (message.membros ?? []).map(personEn) };
+    return { ...baseEn(message), type: "member:listed", members: (message.membros ?? []).map(personEn) };
   if (type === "efeito:lista")
-    return { ...baseEn(message), type: "effect:list", effects: (message.efeitos ?? []).map(effectEn) };
+    return { ...baseEn(message), type: "effect:listed", effects: (message.efeitos ?? []).map(effectEn) };
   if (type === "peer-joined" || type === "peer-updated")
     return { ...baseEn(message), type, peer: personEn(message.peer ?? {}) };
   if (type === "incompativel")
