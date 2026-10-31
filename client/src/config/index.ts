@@ -98,6 +98,7 @@ export const STORAGE = {
   ganhoDoMicrofone: "vertice-ganho-microfone",
   sensibilidade: "vertice-sensibilidade",
   microfone: "vertice-microfone",
+  microfoneModo: "vertice-microfone-modo",
   qualidade: "vertice-qualidade",
   visualizacao: "vertice-visualizacao",
   protecaoDeRetorno: "vertice-protecao-retorno",
