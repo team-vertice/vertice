@@ -2,11 +2,9 @@ import "./RoomPreview.css";
 import { useTranslation } from "react-i18next";
 import { Icone } from "@/components/Icon";
 import { EtiquetaDeCargo } from "@/features/roles/RoleBadge";
-import { iniciais } from "@/lib/format";
+import { UserAvatar } from "@/components/UserAvatar";
 import { useCall } from "@/stores/call";
 import type { ListParticipant, RoomSummary } from "@/types/signaling-internal";
-
-const cores = ["avatar-lime", "avatar-coral", "avatar-yellow"];
 
 /**
  * Microphone, Headset, or Stream: Same state as the sidebar shows.
@@ -70,9 +68,13 @@ export function PreviaDaSala({ sala: room }: { sala: RoomSummary }) {
               key={person.id}
               data-testid={`previa-${person.id}`}
             >
-              <div className={`avatar ${cores[indice % cores.length]}`}>
-                {iniciais(person.name)}
-              </div>
+              <UserAvatar
+                name={person.name}
+                avatar={person.avatar}
+                avatarMime={person.avatarMime}
+                speaking={false}
+                colorIndex={indice}
+              />
               <strong className="participant-name">{person.name}</strong>
               {person.bot && (
                 <small className="bot-tag" title={t("call.stage.bot")}>

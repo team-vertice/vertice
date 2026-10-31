@@ -23,6 +23,8 @@ import type {
 export interface ListParticipant {
   id: string;
   userName: string;
+  avatar?: string | null;
+  avatarMime?: string | null;
   account: boolean;
   muted: boolean;
   screenSharing: boolean;
@@ -165,6 +167,8 @@ export interface BotWithCommands {
 export interface RemotePeer {
   id: string;
   userName: string;
+  avatar?: string | null;
+  avatarMime?: string | null;
   account: boolean;
   muted: boolean;
   screenSharing: boolean;

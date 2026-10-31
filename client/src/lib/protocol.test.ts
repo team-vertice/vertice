@@ -56,3 +56,20 @@ describe("English wire protocol", () => {
     });
   });
 });
+
+describe("WebRTC signal", () => {
+  it("keeps `from` and `to` in both directions", () => {
+    const incoming = fromWire<any>({ type: "signal", from: "peer-1", signal: { type: "offer", description: { type: "offer", sdp: "v=0" } } });
+    expect(incoming).toMatchObject({
+      type: "signal",
+      from: "peer-1",
+      signal: { type: "offer", description: { type: "offer", sdp: "v=0" } },
+    });
+    const outgoing = toWire({ type: "signal", to: "peer-1", signal: { type: "answer", description: { type: "answer", sdp: "v=0" } } } as any);
+    expect(outgoing).toMatchObject({
+      type: "signal",
+      to: "peer-1",
+      signal: { type: "answer", description: { type: "answer", sdp: "v=0" } },
+    });
+  });
+});

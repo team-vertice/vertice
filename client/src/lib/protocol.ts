@@ -140,8 +140,6 @@ const BASE_TO_WIRE: Record<string, string> = {
   tamanho: "size",
   titulo: "title",
   imagem: "image",
-  de: "from",
-  para: "to",
   cor: "color",
   icone: "icon",
   cargos: "roles",
@@ -337,7 +335,10 @@ function chatMessage(value: Record<string, unknown>, direction: Direction): Reco
 }
 
 function translateMessage(value: Record<string, unknown>, direction: Direction): Record<string, unknown> {
-  const type = String(direction === "wire" ? value.type : value.type);
+  const type = String(value.type);
+  // WebRTC signaling is opaque: `description`/`candidate` are browser objects and
+  // must cross untouched (`description` would become `descricao` and break audio).
+  if (type === "signal") return { ...value };
   const out = base(value, direction === "wire" ? BASE_TO_WIRE : BASE_TO_INTERNAL, direction === "wire" ? VALUE_TO_WIRE : VALUE_TO_INTERNAL) as Record<string, unknown>;
 
   if (type === "guest") {
@@ -363,6 +364,10 @@ function translateMessage(value: Record<string, unknown>, direction: Direction):
   if (type === "room-joined" && value.room && typeof value.room === "object") {
     out.room = room(value.room as Record<string, unknown>, direction);
     if (Array.isArray(value.peers)) out.peers = value.peers.map((peer) => person(peer as Record<string, unknown>, direction));
+  }
+  if (type === "conta:perfil" || type === "account:profile") {
+    if (value.perfil && typeof value.perfil === "object") out.profile = person(value.perfil as Record<string, unknown>, direction);
+    if (value.profile && typeof value.profile === "object") out[direction === "wire" ? "profile" : "perfil"] = person(value.profile as Record<string, unknown>, direction);
   }
   if (type === "authenticated") {
     out[direction === "wire" ? "userName" : "name"] = direction === "wire" ? value.name : value.userName;

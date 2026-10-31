@@ -44,6 +44,9 @@ export interface Perfil {
  * Name that others see (chat, list of those who can see, `@`).
  */
   exibicao?: string;
+  /** Avatar image or GIF, served from the bucket. */
+  avatar?: string | null;
+  avatarMime?: string | null;
   email?: string | null;
   /**
  * Language chosen in the account; null = inherits the default from the instance.

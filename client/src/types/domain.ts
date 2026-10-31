@@ -69,6 +69,8 @@ export interface Participant {
   mudo: boolean;
   compartilhando: boolean;
   surdo: boolean;
+  avatar?: string | null;
+  avatarMime?: string | null;
   /**
  * Connection status P2P; "failed" is what explains "I don't listen to so-and-so".
  */

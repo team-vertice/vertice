@@ -1,5 +1,4 @@
 import { useTranslation } from "react-i18next";
-import { iniciais } from "@/lib/format";
 import { SELF, useSpeaking } from "@/hooks/useSpeaking";
 import { useAudio } from "@/stores/audio";
 import { useCall } from "@/stores/call";
@@ -14,6 +13,7 @@ import { PreviaLocal } from "@/features/screenshare/LocalPreview";
 import { VideoRemoto } from "./RemoteVideo";
 import { BotoesDoBot } from "./BotButtons";
 import { MicIcon } from "@/components/Icons/mic";
+import { UserAvatar } from "@/components/UserAvatar";
 import { PiScreencastBold } from "react-icons/pi";
 import { PhoneIcon } from "@/components/Icons/phone";
 import { AiOutlineDisconnect } from "react-icons/ai";
@@ -33,8 +33,6 @@ const modos: {
   { valor: "destaque", icone: "▤", rotuloKey: "call.stage.highlight" },
   { valor: "transmissao", icone: "▣", rotuloKey: "call.stage.broadcastOnly" },
 ];
-
-const cores = ["avatar-lime", "avatar-coral", "avatar-yellow"];
 
 function descrever(person: Partial<Participant>): any {
   if (person.conexao === "failed") return <AiOutlineDisconnect size="10px" />;
@@ -62,7 +60,7 @@ function EfeitoNoCard({ efeito }: { efeito?: EfeitoNoCardTipo }) {
 
 export function PalcoDeVoz({ aoAbrirVolume }: Props) {
   const { t } = useTranslation();
-  const { participantes, nome: name, sala: room, meuId } = useCall();
+  const { participantes, nome: name, sala: room, meuId, perfil } = useCall();
   const tocando = useEffects((state) => state.tocando);
   const { transmissoes, modo, definirModo } = useStreaming();
   const sharing = useStreaming((state) => state.compartilhando);
@@ -136,7 +134,13 @@ export function PalcoDeVoz({ aoAbrirVolume }: Props) {
           data-falando={speaking.has(SELF) || undefined}
         >
           <EfeitoNoCard efeito={meuId ? tocando[meuId] : undefined} />
-          <div className="avatar avatar-coral">{iniciais(meuNome)}</div>
+          <UserAvatar
+            name={meuNome}
+            avatar={perfil?.avatar}
+            avatarMime={perfil?.avatarMime}
+            speaking={speaking.has(SELF)}
+            colorIndex={0}
+          />
           {speaking.has(SELF) && (
             <div className="speaking-wave">
               <i />
@@ -175,9 +179,13 @@ export function PalcoDeVoz({ aoAbrirVolume }: Props) {
               data-falando={speaking.has(person.id) || undefined}
             >
               <EfeitoNoCard efeito={tocando[person.id]} />
-              <div className={`avatar ${cores[indice % cores.length]}`}>
-                {iniciais(person.nome)}
-              </div>
+              <UserAvatar
+                name={person.nome}
+                avatar={person.avatar}
+                avatarMime={person.avatarMime}
+                speaking={speaking.has(person.id)}
+                colorIndex={indice}
+              />
               {speaking.has(person.id) && (
                 <div className="speaking-wave">
                   <i />

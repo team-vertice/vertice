@@ -204,6 +204,8 @@ function participanteDe(peer: RemotePeer): Participant {
     mudo: peer.muted,
     compartilhando: peer.screenSharing,
     surdo: Boolean(peer.deafened),
+    ...(peer.avatar ? { avatar: peer.avatar } : {}),
+    ...(peer.avatarMime ? { avatarMime: peer.avatarMime } : {}),
     ...(peer.bot ? { bot: true } : {}),
     ...(peer.botoes?.length ? { botoes: peer.botoes } : {}),
   };

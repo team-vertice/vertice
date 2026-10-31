@@ -15,6 +15,7 @@ function canalFalso() {
         };
       },
       enviar: (message: unknown) => sent.push(message),
+      token: "tok",
     },
     receber: (message: ServerMessage) => listener?.(message),
     enviadas: sent,

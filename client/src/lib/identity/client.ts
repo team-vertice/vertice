@@ -6,14 +6,18 @@
 // change of role) and the call store is the one who stores it. Here are just the
 // "recording" and the Account tab error: `conta:erro` is divided with the roles, and
 // `origem` says who the message is from.
+import { i18n } from "@/i18n";
 import type { Language } from "@/i18n/languages";
 import { translateServerMessage } from "@/lib/serverMessages";
+import { enderecoHttpDoServidor } from "@/lib/signaling/client";
 import { useIdentity } from "@/stores/identity";
 import type { ClientMessage, ServerMessage } from "@/types/signaling-internal";
 
 export interface CanalDeIdentidade {
   aoReceber: (ouvinte: (mensagem: ServerMessage) => void) => () => void;
   enviar: (mensagem: ClientMessage) => void;
+  /** Access JWT; authenticates the avatar upload. */
+  readonly token: string | null;
 }
 
 let ligacao: CanalDeIdentidade | null = null;
@@ -72,4 +76,38 @@ export function trocarUsuario(user: string, password: string): void {
  */
 export function setLanguage(language: Language): void {
   ligacao?.enviar({ type: "conta:idioma", idioma: language });
+}
+
+/**
+ * Uploads an image or GIF. The server stores it in the avatars bucket section,
+ * updates the profile and re-announces it through `conta:perfil`.
+ */
+export async function uploadAvatar(file: File): Promise<void> {
+  const token = ligacao?.token;
+  const identity = useIdentity.getState();
+  if (!token) {
+    identity.definirErro(i18n.t("auth.account.avatarOffline"));
+    throw new Error("offline");
+  }
+  identity.definirSalvando(true);
+  identity.definirErro(null);
+  try {
+    const response = await fetch(`${enderecoHttpDoServidor()}/conta/avatar`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${token}`,
+        "Content-Type": file.type || "application/octet-stream",
+      },
+      body: file,
+    });
+    const body = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(body.erro ?? i18n.t("auth.account.avatarError"));
+    identity.definirSalvando(false);
+  } catch (error) {
+    identity.definirSalvando(false);
+    identity.definirErro(
+      error instanceof Error ? error.message : i18n.t("auth.account.avatarError"),
+    );
+    throw error;
+  }
 }

@@ -9,8 +9,8 @@ import { ConfiguracaoDeAtalhos } from "@/features/shortcuts/ShortcutSettings";
 import { ConfiguracaoDeNotificacoes } from "@/features/notifications/NotificationSettings";
 import { SeletorDeIdioma } from "@/features/language/LanguageSelector";
 import { EtiquetaDeCargo } from "@/features/roles/RoleBadge";
-import { iniciais } from "@/lib/format";
-import { setDisplayName, trocarUsuario } from "@/lib/identity/client";
+import { UserAvatar } from "@/components/UserAvatar";
+import { setDisplayName, trocarUsuario, uploadAvatar } from "@/lib/identity/client";
 import { forgetName, nomeLembrado } from "@/lib/identity/rememberedName";
 import {
   entrarComConta,
@@ -295,9 +295,11 @@ export function EntradaModal({
         ) : contaPropria && perfil ? (
           <div className="conta-resumo" data-testid="conta-resumo">
             <div className="conta-resumo__pessoa">
-              <span className="avatar avatar-coral" aria-hidden="true">
-                {iniciais(perfil.exibicao ?? perfil.usuario)}
-              </span>
+              <UserAvatar
+                name={perfil.exibicao ?? perfil.usuario}
+                avatar={perfil.avatar}
+                avatarMime={perfil.avatarMime}
+              />
               <span>
                 <strong>{perfil.exibicao ?? perfil.usuario}</strong>
                 <small>
@@ -318,6 +320,30 @@ export function EntradaModal({
             </div>
             <EtiquetaDeCargo cargo={cargoDestaque} />
             {perfil.email && <p className="modal-hint">{perfil.email}</p>}
+
+            <div className="conta-avatar">
+              <label
+                className="secondary-button"
+                htmlFor="avatarInput"
+                aria-disabled={salvando}
+              >
+                {t("auth.account.avatarUpload")}
+              </label>
+              <input
+                id="avatarInput"
+                type="file"
+                accept="image/png,image/jpeg,image/gif,image/webp"
+                hidden
+                disabled={salvando}
+                data-testid="entrada-avatar"
+                onChange={(event) => {
+                  const file = event.target.files?.[0];
+                  if (file) void uploadAvatar(file).catch(() => undefined);
+                  event.target.value = "";
+                }}
+              />
+              <p className="modal-hint">{t("auth.account.avatarHint")}</p>
+            </div>
 
             <div className="conta-identidade" data-testid="conta-identidade">
               <label htmlFor="exibicaoInput">

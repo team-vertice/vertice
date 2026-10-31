@@ -119,3 +119,13 @@
   color: var(--coral);
   font-weight: 600;
 }
+
+.conta-avatar {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+.conta-avatar .secondary-button {
+  cursor: pointer;
+}
