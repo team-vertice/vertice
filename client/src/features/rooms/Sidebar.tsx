@@ -43,8 +43,8 @@ interface Props {
   aoCriarSala: () => void;
   aoGerenciarSala: (codigo: string) => void;
   /**
- * Group permissions — those that its rooms can inherit.
- */
+   * Group permissions — those that its rooms can inherit.
+   */
   aoGerenciarGrupo: (grupo: { id: string; nome: string }) => void;
 }
 
@@ -89,25 +89,47 @@ export function BarraLateral({
   aoGerenciarGrupo,
 }: Props) {
   const { t } = useTranslation();
-  const { salas: rooms, sala: room, salaDeTexto, nome: name, meuId, perfil, modo, conta: account } = useCall();
+  const {
+    salas: rooms,
+    sala: room,
+    salaDeTexto,
+    nome: name,
+    meuId,
+    perfil,
+    modo,
+    conta: account,
+  } = useCall();
   const lendoDeFora = useChat((state) => state.deFora);
   const codigoLido = useChat((state) => state.sala);
-  const { layout: layoutDoServidor, podeEditar: podeEditarNoServidor, recebido } = useGroups();
+  const {
+    layout: layoutDoServidor,
+    podeEditar: podeEditarNoServidor,
+    recebido,
+  } = useGroups();
   const [codigo, setCodigo] = useState("");
   const [recolhidas, setRecolhidas] = useState<string[]>(lerRecolhidas);
-  const [recolhidos, setRecolhidos] = useState<Record<string, boolean>>(lerGruposRecolhidos);
+  const [recolhidos, setRecolhidos] =
+    useState<Record<string, boolean>>(lerGruposRecolhidos);
   // While the server did not respond, the local cache (and the right that the
   // profile already counts); Afterwards, the server is in charge.
-  const [layout, setLayout] = useState<RoomLayout | null>(() =>
-    layoutDoServidor ?? readLayout(),
+  const [layout, setLayout] = useState<RoomLayout | null>(
+    () => layoutDoServidor ?? readLayout(),
   );
   const [arrastando, setArrastando] = useState<string | null>(null);
   // Group being dragged (entire header moves, not rooms).
   const [movendoGrupo, setMovendoGrupo] = useState<string | null>(null);
-  const arrasteDoGrupo = useRef<{ id: string; inicio: number; moveu: boolean } | null>(null);
+  const arrasteDoGrupo = useRef<{
+    id: string;
+    inicio: number;
+    moveu: boolean;
+  } | null>(null);
   const [editando, setEditando] = useState<string | null>(null);
   const [nomeEmEdicao, setNomeEmEdicao] = useState("");
-  const arraste = useRef<{ codigo: string; inicio: number; moveu: boolean } | null>(null);
+  const arraste = useRef<{
+    codigo: string;
+    inicio: number;
+    moveu: boolean;
+  } | null>(null);
   // Dragging changes the layout several times; the server only receives it at the end.
   const layoutEmUso = useRef<RoomLayout | null>(null);
 
@@ -156,8 +178,8 @@ export function BarraLateral({
   const montado = groupRooms(layout ?? { grupos: [], soltas: [] }, rooms);
 
   /**
- * Change made by the editor: it is valid on the screen and goes to the server.
- */
+   * Change made by the editor: it is valid on the screen and goes to the server.
+   */
   const change = (mudanca: (atual: RoomLayout) => RoomLayout) => {
     if (!podeEditar) return;
     const next = layout ? mudanca(layout) : layout;
@@ -173,8 +195,8 @@ export function BarraLateral({
         localStorage.setItem(STORAGE.gruposRecolhidos, JSON.stringify(next));
       } catch {
         /*
- * private mode: valid only in this session
- */
+         * private mode: valid only in this session
+         */
       }
       return next;
     });
@@ -191,8 +213,8 @@ export function BarraLateral({
       );
     } catch {
       /*
- * private mode: valid only in this session
- */
+       * private mode: valid only in this session
+       */
     }
   };
 
@@ -223,10 +245,10 @@ export function BarraLateral({
   };
 
   /**
- * The room or group under the pointer gives up its place: on top of another room it enters
- * before her; on the label or empty group notice, enters at the end. So a
- * empty group also accepts the drag (and shows where).
- */
+   * The room or group under the pointer gives up its place: on top of another room it enters
+   * before her; on the label or empty group notice, enters at the end. So a
+   * empty group also accepts the drag (and shows where).
+   */
   const aoMoverArraste = (event: PointerEvent) => {
     const atual = arraste.current;
     if (!atual) return;
@@ -238,20 +260,23 @@ export function BarraLateral({
     for (const alvo of alvos) {
       const caixa = alvo.getBoundingClientRect();
       if (event.clientY < caixa.top || event.clientY > caixa.bottom) continue;
-      const destination = alvo.closest<HTMLElement>(".room-group")?.dataset.grupo;
+      const destination =
+        alvo.closest<HTMLElement>(".room-group")?.dataset.grupo;
       if (!destination) return;
       const antesDe = alvo.dataset.codigo;
       if (antesDe === atual.codigo) return;
       setLayout((atualLayout) =>
-        atualLayout ? moveRoom(atualLayout, atual.codigo, destination, antesDe) : atualLayout,
+        atualLayout
+          ? moveRoom(atualLayout, atual.codigo, destination, antesDe)
+          : atualLayout,
       );
       return;
     }
   };
 
   /**
- * Letting go is the moment to send: during dragging the layout only changes on the screen.
- */
+   * Letting go is the moment to send: during dragging the layout only changes on the screen.
+   */
   const aoSoltarArraste = () => {
     window.removeEventListener("pointermove", aoMoverArraste);
     window.removeEventListener("pointerup", aoSoltarArraste);
@@ -263,8 +288,8 @@ export function BarraLateral({
   };
 
   /**
- * Keyboard: ↑/↓ reorders in group; Ctrl+↑/↓ changes group.
- */
+   * Keyboard: ↑/↓ reorders in group; Ctrl+↑/↓ changes group.
+   */
   const teclarArraste = (
     event: KeyboardEventDoReact<HTMLButtonElement>,
     codigo: string,
@@ -274,7 +299,9 @@ export function BarraLateral({
     const passo: -1 | 1 = event.key === "ArrowUp" ? -1 : 1;
     const deGrupo = event.ctrlKey || event.metaKey;
     change((atual) =>
-      deGrupo ? moveFromGroup(atual, codigo, passo) : moveInList(atual, codigo, passo),
+      deGrupo
+        ? moveFromGroup(atual, codigo, passo)
+        : moveInList(atual, codigo, passo),
     );
   };
 
@@ -284,10 +311,10 @@ export function BarraLateral({
   };
 
   /**
- * Move entire group: The header handle drags the category (rooms
- * go together). Enter before the group with the middle below the pointer;
- * passing them all, it goes to the end.
- */
+   * Move entire group: The header handle drags the category (rooms
+   * go together). Enter before the group with the middle below the pointer;
+   * passing them all, it goes to the end.
+   */
   const comecarArrasteDoGrupo = (
     event: PointerEventDoReact<HTMLButtonElement>,
     id: string,
@@ -308,7 +335,9 @@ export function BarraLateral({
     atual.moveu = true;
 
     let antesDe: string | null = null;
-    const groups = document.querySelectorAll<HTMLElement>(".room-group[data-grupo]");
+    const groups = document.querySelectorAll<HTMLElement>(
+      ".room-group[data-grupo]",
+    );
     for (const alvo of groups) {
       const id = alvo.dataset.grupo;
       // "No group" is the end of the list: it is not a reference.
@@ -335,9 +364,12 @@ export function BarraLateral({
   };
 
   /**
- * ↑/↓ on the group handle: move up or down one role, without dragging.
- */
-  const teclarGrupo = (event: KeyboardEventDoReact<HTMLButtonElement>, id: string) => {
+   * ↑/↓ on the group handle: move up or down one role, without dragging.
+   */
+  const teclarGrupo = (
+    event: KeyboardEventDoReact<HTMLButtonElement>,
+    id: string,
+  ) => {
     if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return;
     event.preventDefault();
     const passo: -1 | 1 = event.key === "ArrowUp" ? -1 : 1;
@@ -386,19 +418,23 @@ export function BarraLateral({
   };
 
   /**
- * Group without rooms: a visible target for anyone who is going to drag one here.
- */
+   * Group without rooms: a visible target for anyone who is going to drag one here.
+   */
   const grupoVazio = (grupoId: string) => (
     <p className="room-group-vazio" data-testid={`grupo-vazio-${grupoId}`}>
       {podeEditar ? t("rooms.group.emptyCanDrag") : t("rooms.group.empty")}
     </p>
   );
 
-  const tituloDoGrupo = (grupoId: string, nomeDoGrupo: string, recolhido: boolean) => (
+  const tituloDoGrupo = (
+    grupoId: string,
+    nomeDoGrupo: string,
+    recolhido: boolean,
+  ) => (
     <h3 className="room-group-title">
       {/*
- * Group handle: drags the entire category, with the rooms inside.
- */}
+       * Group handle: drags the entire category, with the rooms inside.
+       */}
       {podeEditar && grupoId !== NO_GROUP && editando !== grupoId && (
         <button
           type="button"
@@ -499,7 +535,6 @@ export function BarraLateral({
           <span />
           <span />
           <span />
-          <span />
         </div>
         <div>
           <div className="brand-title">
@@ -560,7 +595,8 @@ export function BarraLateral({
               data-grupo={grupo.id}
             >
               {tituloDoGrupo(grupo.id, grupo.nome, fechado)}
-              {!fechado && itens.map((item, indice) => montarLinha(item, indice))}
+              {!fechado &&
+                itens.map((item, indice) => montarLinha(item, indice))}
               {!fechado && itens.length === 0 && grupoVazio(grupo.id)}
             </div>
           );
@@ -613,9 +649,9 @@ export function BarraLateral({
             </span>
           </div>
           {/*
- * Outside the name block on purpose: in the narrow range of the phone
- *               lying down, that block disappears, and the meter needs to survive.
- */}
+           * Outside the name block on purpose: in the narrow range of the phone
+           *               lying down, that block disappears, and the meter needs to survive.
+           */}
           <MedidorDePing />
           <button
             className="icon-button"
@@ -631,4 +667,3 @@ export function BarraLateral({
     </aside>
   );
 }
-
