@@ -21,7 +21,7 @@ export const englishSchemaMigration = {
       .alterTable("bots")
       .renameColumn("canais_voz", "voice_channels")
       .execute();
-    await db.schema.alterTable("bots").renameColumn("prefix", "prefix").execute();
+    await db.schema.alterTable("bots").renameColumn("prefixo", "prefix").execute();
     await db.schema
       .alterTable("bots")
       .renameColumn("webhook_segredo_hash", "webhook_secret_hash")

@@ -776,6 +776,9 @@ The server applies pending migrations on startup, but a database can also be
 migrated explicitly, without starting the server:
 
 ```bash
+# Local logical backup (schema + one JSON file per table)
+DATABASE_URL=postgres://… npm run db:backup
+
 # Lists what would run
 DATABASE_URL=postgres://… npm run db:migrate:dry
 

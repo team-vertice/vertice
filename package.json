@@ -63,7 +63,8 @@
     "spec:bots": "node scripts/export-bot-contract.mjs",
     "build:docker": "docker build -t vertice-server .",
     "db:migrate": "node scripts/migrate-database.mjs",
-    "db:migrate:dry": "node scripts/migrate-database.mjs --dry-run"
+    "db:migrate:dry": "node scripts/migrate-database.mjs --dry-run",
+    "db:backup": "node scripts/backup-database.mjs"
   },
   "dependencies": {
     "highlight.js": "^11.12.0",
