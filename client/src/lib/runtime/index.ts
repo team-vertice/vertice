@@ -13,7 +13,7 @@ import { useGroups } from "@/stores/groups";
 import { usePeople } from "@/stores/people";
 import { useStreaming } from "@/stores/streaming";
 import type { SoundNotice, Participant, ChannelType } from "@/types/domain";
-import type { ServerMessage, RemotePeer } from "@/types/signaling";
+import type { ServerMessage, RemotePeer } from "@/types/signaling-internal";
 import { createAttentionActions } from "./attention";
 import {
   createAudioActions,

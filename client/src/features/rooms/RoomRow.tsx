@@ -4,7 +4,7 @@ import { EtiquetaDeCargo } from "@/features/roles/RoleBadge";
 import { openTextRoom, peekChat } from "@/lib/chat/client";
 import { pedirPermissaoDeNotificacao } from "@/lib/notifications/notify";
 import { entrarNaSala } from "@/lib/runtime";
-import type { ListParticipant, RoomSummary } from "@/types/signaling";
+import type { ListParticipant, RoomSummary } from "@/types/signaling-internal";
 import type {
   KeyboardEvent as KeyboardEventDoReact,
   PointerEvent as PointerEventDoReact,

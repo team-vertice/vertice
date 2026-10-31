@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { useIdentity } from "@/stores/identity";
-import type { ServerMessage } from "@/types/signaling";
+import type { ServerMessage } from "@/types/signaling-internal";
 import { setDisplayName, ligarIdentidade, trocarUsuario } from "./client";
 
 function canalFalso() {

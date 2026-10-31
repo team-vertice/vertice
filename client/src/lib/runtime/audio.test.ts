@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useAudio } from "@/stores/audio";
 import { useCall } from "@/stores/call";
-import type { Room } from "@/types/signaling";
+import type { Room } from "@/types/signaling-internal";
 
 const capturarDispositivo = vi.hoisted(() => vi.fn());
 

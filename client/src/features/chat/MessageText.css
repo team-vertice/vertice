@@ -44,6 +44,15 @@
   color: #10130f;
   background: var(--lime);
 }
+/* Bot command at the start of a message: prefix green, name yellow. */
+.chat-comando-realce__prefix {
+  color: var(--lime);
+  font-weight: 600;
+}
+.chat-comando-realce__name {
+  color: var(--yellow);
+  font-weight: 600;
+}
 .chat-code-inline {
   padding: 1px 5px;
   border-radius: 5px;

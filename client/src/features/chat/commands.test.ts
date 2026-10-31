@@ -1,7 +1,7 @@
 // Bot commands in the composer: when `!` is valid, what matches the term and
 // how the text looks after choosing. Without DOM — the component only draws.
 import { describe, expect, it } from "vitest";
-import type { BotWithCommands } from "@/types/signaling";
+import type { BotWithCommands } from "@/types/signaling-internal";
 import { aplicarComando, comandoEmCurso, filtrarComandos } from "./commands";
 
 const BOTS: BotWithCommands[] = [

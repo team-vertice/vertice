@@ -1,6 +1,6 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { usePeople } from "@/stores/people";
-import type { ClientMessage, ServerMessage } from "@/types/signaling";
+import type { ClientMessage, ServerMessage } from "@/types/signaling-internal";
 import { connectPeople, requestPeople } from "./people";
 
 /**

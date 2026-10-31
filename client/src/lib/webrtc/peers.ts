@@ -9,7 +9,7 @@
 // 3. Crossed offers: whoever has the smallest ID gives in and rolls back; the other ignores it.
 // 4. "disconnected" usually resolves itself; just "failed" (or insistence)
 // triggers reset from ICE.
-import type { WebRTCSignal } from "@/types/signaling";
+import type { WebRTCSignal } from "@/types/signaling-internal";
 import type { Quality, ChannelType } from "@/types/domain";
 import { adjustAudioSdp } from "./sdp";
 import { aplicarQualidadeDeEnvio } from "./quality";

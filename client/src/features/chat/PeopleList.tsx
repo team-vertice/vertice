@@ -5,7 +5,7 @@ import { EtiquetaDeCargo } from "@/features/roles/RoleBadge";
 import { iniciais } from "@/lib/format";
 import { requestPeople } from "@/lib/rooms/people";
 import { quantasOnline, usePeople } from "@/stores/people";
-import type { ChannelPerson } from "@/types/signaling";
+import type { ChannelPerson } from "@/types/signaling-internal";
 
 function Person({ code, pessoa: person }: { code: string; pessoa: ChannelPerson }) {
   const { t } = useTranslation();

@@ -3,7 +3,7 @@
 import { create } from "zustand";
 import type { Perfil } from "@/types/roles";
 import type { Participant } from "@/types/domain";
-import type { Room, RoomSummary } from "@/types/signaling";
+import type { Room, RoomSummary } from "@/types/signaling-internal";
 
 export type ConnectionStatus = "conectando" | "conectado" | "reconectando" | "sem-conexao";
 

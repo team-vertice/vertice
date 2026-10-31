@@ -8,7 +8,7 @@ import {
   type PermissoesDaSala,
   type PermissionValue,
 } from "@/types/roles";
-import type { RoomMember } from "@/types/signaling";
+import type { RoomMember } from "@/types/signaling-internal";
 
 interface PermissionsState {
   /**

@@ -3,7 +3,7 @@
 import { translateServerMessage } from "@/lib/serverMessages";
 import { useRoomPermissions } from "@/stores/roomPermissions";
 import type { RoomPermission, PermissionValue } from "@/types/roles";
-import type { ClientMessage, ServerMessage } from "@/types/signaling";
+import type { ClientMessage, ServerMessage } from "@/types/signaling-internal";
 
 export interface RoomsChannel {
   aoReceber: (ouvinte: (mensagem: ServerMessage) => void) => () => void;
@@ -124,5 +124,5 @@ export function setRoomInheritance(code: string, herdar: boolean): void {
  * Erase the room once and for all. Whoever is inside receives `sala-apagada` from the server.
  */
 export function deleteRoom(code: string): void {
-  ligacao?.enviar({ type: "sala:apagar", code });
+  ligacao?.enviar({ type: "sala:deleteMessage", code });
 }

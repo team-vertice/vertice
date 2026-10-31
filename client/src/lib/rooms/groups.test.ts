@@ -2,7 +2,7 @@ import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { STORAGE } from "@/config";
 import type { RoomLayout } from "@/lib/rooms/layout";
 import { useGroups } from "@/stores/groups";
-import type { ClientMessage, ServerMessage } from "@/types/signaling";
+import type { ClientMessage, ServerMessage } from "@/types/signaling-internal";
 import { connectGroups, requestGroups, saveGroups } from "./groups";
 
 /**

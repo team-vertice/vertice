@@ -5,7 +5,7 @@ import { useCall } from "@/stores/call";
 import { useChat } from "@/stores/chat";
 import { usePeople } from "@/stores/people";
 import type { ChatMessage } from "@/types/chat";
-import type { Room } from "@/types/signaling";
+import type { Room } from "@/types/signaling-internal";
 import { SalaDeTexto } from "./TextRoom";
 
 vi.mock("@/lib/chat/client", () => ({ closeTextRoom: vi.fn() }));

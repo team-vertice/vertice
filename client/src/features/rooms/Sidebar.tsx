@@ -13,7 +13,7 @@ import { MedidorDePing } from "@/features/call/PingMeter";
 import { EtiquetaDeCargo } from "@/features/roles/RoleBadge";
 import { iniciais } from "@/lib/format";
 import { entrarNaSala } from "@/lib/runtime";
-import type { RoomSummary } from "@/types/signaling";
+import type { RoomSummary } from "@/types/signaling-internal";
 import { useCall } from "@/stores/call";
 import { useChat } from "@/stores/chat";
 import {

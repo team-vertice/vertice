@@ -31,9 +31,43 @@
   flex: 1 1 0;
   min-width: 0;
   display: flex;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--canvas);
 }
 .chat-composer__campo textarea {
   width: 100%;
+  border: 0;
+  background: transparent;
+  color: transparent;
+  caret-color: var(--ink);
+  position: relative;
+  z-index: 1;
+}
+.chat-composer__campo textarea::placeholder {
+  color: var(--faint);
+}
+.chat-composer__campo textarea:focus-visible {
+  outline: none;
+}
+.chat-composer__campo:focus-within {
+  outline: 2px solid var(--lime);
+  outline-offset: 1px;
+}
+/* Mirrors the textarea: it is what shows the colored command while typing. */
+.chat-composer__destaque {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  padding: 9px 11px;
+  overflow: hidden;
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+  line-height: normal;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  pointer-events: none;
 }
 .chat-mencoes {
   position: absolute;
@@ -158,8 +192,11 @@
 .chat-mencoes--comandos .chat-mencao {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
 }
+.chat-comando__prefix {
+  color: var(--lime);
+}
 .chat-comando__nome {
-  color: var(--ink);
+  color: var(--yellow);
 }
 .chat-mencoes--comandos .chat-mencao small {
   font-family: system-ui, sans-serif;

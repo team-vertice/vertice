@@ -7,7 +7,8 @@
 import { CONEXAO, PROTOCOLO, VERSAO } from "@/config";
 import { i18n } from "@/i18n";
 import { translateServerMessage } from "@/lib/serverMessages";
-import type { ClientMessage, ServerMessage } from "@/types/signaling";
+import { toWire } from "@/lib/protocol";
+import type { ClientMessage, ServerMessage } from "@/types/signaling-internal";
 
 type Ouvinte = (mensagem: ServerMessage) => void;
 
@@ -243,7 +244,7 @@ export class ClienteDeSinalizacao {
 
   enviar(message: ClientMessage): boolean {
     if (this.socket?.readyState !== WebSocket.OPEN) return false;
-    this.socket.send(JSON.stringify(message));
+    this.socket.send(JSON.stringify(toWire(message)));
     return true;
   }
 

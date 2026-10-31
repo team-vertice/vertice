@@ -1,5 +1,5 @@
 import "./Composer.css";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Icone } from "@/components/Icon";
 import { abrirMicrofone } from "@/lib/audio/microphoneRecording";
@@ -19,6 +19,7 @@ import {
   filtrarComandos,
   type CommandSuggestion,
 } from "./commands";
+import type { ComandoDestacado } from "./MessageText";
 import {
   aplicarMencao,
   filtrarMencoes,
@@ -41,6 +42,7 @@ export function Compositor() {
   const [failure, setErro] = useState<string | null>(null);
   const seletor = useRef<HTMLInputElement>(null);
   const campo = useRef<HTMLTextAreaElement>(null);
+  const eco = useRef<HTMLDivElement>(null);
   // Recording in progress also in a ref: cleaning when dismantling needs it,
   // and a state-dependent effect would rotate with each exchange — canceling the
   // recording just when the person clicks send.
@@ -66,6 +68,22 @@ export function Compositor() {
   );
   const prefixes = channelPrefixes(botsDoCanal);
   const comando = comandoEmCurso(text, caret, prefixes);
+  // Command in the field: the first word already matches a command from the room.
+  const comandoDigitado = useMemo<ComandoDestacado | null>(() => {
+    const trimmed = text.trimStart();
+    if (!trimmed) return null;
+    for (const bot of botsDoCanal ?? []) {
+      const prefix = bot.prefix ?? bot.prefixo;
+      if (!prefix || !trimmed.startsWith(prefix)) continue;
+      const name = trimmed.slice(prefix.length).split(/\s/)[0] ?? "";
+      if (!name) continue;
+      const found = (bot.comandos ?? []).find(
+        (item) => item.nome.toLowerCase() === name.toLowerCase(),
+      );
+      if (found) return { prefix, nome: found.nome };
+    }
+    return null;
+  }, [text, botsDoCanal]);
   const chaveDoComando = comando ? `c:${comando.inicio}:${comando.termo}` : null;
   const sugestoesDeComando =
     comando && chaveDoComando !== ignorada
@@ -291,7 +309,7 @@ export function Compositor() {
                 onClick={() => escolherComando(sugestao)}
               >
                 <span className="chat-comando__nome">
-                  {sugestao.prefix}
+                  <span className="chat-comando__prefix">{sugestao.prefix}</span>
                   {sugestao.nome}
                 </span>
                 <small>
@@ -302,6 +320,31 @@ export function Compositor() {
             ))}
           </ul>
         )}
+        <div className="chat-composer__destaque" ref={eco} aria-hidden="true">
+          {comandoDigitado ? (
+            <>
+              {text.slice(0, text.length - text.trimStart().length)}
+              <span className="chat-comando-realce__prefix">
+                {comandoDigitado.prefix}
+              </span>
+              <span className="chat-comando-realce__name">
+                {text.slice(
+                  text.length - text.trimStart().length + comandoDigitado.prefix.length,
+                  text.length - text.trimStart().length +
+                    comandoDigitado.prefix.length +
+                    comandoDigitado.nome.length,
+                )}
+              </span>
+              {text.slice(
+                text.length - text.trimStart().length +
+                  comandoDigitado.prefix.length +
+                  comandoDigitado.nome.length,
+              )}
+            </>
+          ) : (
+            text || " "
+          )}
+        </div>
         <textarea
           ref={campo}
         value={text}
@@ -318,6 +361,9 @@ export function Compositor() {
           setCaret(event.target.selectionStart ?? event.target.value.length);
         }}
         onSelect={(event) => setCaret(event.currentTarget.selectionStart ?? 0)}
+        onScroll={(event) => {
+          if (eco.current) eco.current.scrollTop = event.currentTarget.scrollTop;
+        }}
         onKeyDown={(event) => {
           // With an open list (mention or command), arrows and Enter are
           // her: without this, Enter would send the message in the middle of a `@`/`!`.

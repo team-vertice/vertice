@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useCall } from "@/stores/call";
 import { useChat } from "@/stores/chat";
 import type { ChatMessage } from "@/types/chat";
-import type { ClientMessage, ServerMessage } from "@/types/signaling";
+import type { ClientMessage, ServerMessage } from "@/types/signaling-internal";
 import {
   openTextRoom,
   uploadFile,
@@ -194,12 +194,12 @@ describe("chat client", () => {
 
   it("fixed by channel", () => {
     pin("m1", true);
-    expect(canal.enviadas).toContainEqual({ type: "chat:fixar", id: "m1", pin: true });
+    expect(canal.enviadas).toContainEqual({ type: "chat:pin", id: "m1", pin: true });
   });
 
   it("delete message uses the protocol name", () => {
     deleteMessage("m1");
-    expect(canal.enviadas).toContainEqual({ type: "chat:apagar", id: "m1" });
+    expect(canal.enviadas).toContainEqual({ type: "chat:deleteMessage", id: "m1" });
   });
 
   it("mount the URL of the file from the server", () => {

@@ -7,7 +7,7 @@ import { notifyMention, notifyIfNeeded } from "@/lib/notifications/notify";
 import { useCall } from "@/stores/call";
 import { useChat } from "@/stores/chat";
 import type { ChatItemType } from "@/types/chat";
-import type { ClientMessage, ServerMessage } from "@/types/signaling";
+import type { ClientMessage, ServerMessage } from "@/types/signaling-internal";
 
 export interface ChatChannel {
   aoReceber: (listener: (message: ServerMessage) => void) => () => void;
@@ -237,14 +237,14 @@ export function sendText(text: string): void {
 }
 
 export function pin(id: string, pin: boolean): void {
-  link?.canal.enviar({ type: "chat:fixar", id, pin: pin });
+  link?.canal.enviar({ type: "chat:pin", id, pin: pin });
 }
 
 /**
  * Only the person who sent it can request deletion; the server confirms the permission.
  */
 export function deleteMessage(id: string): void {
-  link?.canal.enviar({ type: "chat:apagar", id });
+  link?.canal.enviar({ type: "chat:deleteMessage", id });
 }
 
 /**

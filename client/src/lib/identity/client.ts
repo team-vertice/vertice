@@ -9,7 +9,7 @@
 import type { Language } from "@/i18n/languages";
 import { translateServerMessage } from "@/lib/serverMessages";
 import { useIdentity } from "@/stores/identity";
-import type { ClientMessage, ServerMessage } from "@/types/signaling";
+import type { ClientMessage, ServerMessage } from "@/types/signaling-internal";
 
 export interface CanalDeIdentidade {
   aoReceber: (ouvinte: (mensagem: ServerMessage) => void) => () => void;

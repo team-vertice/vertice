@@ -15,6 +15,12 @@ export interface DestaquesDeMencao {
   meuHandle?: string | null;
 }
 
+/** A bot command at the start of a message (`!tocar`, `/play`…). */
+export interface ComandoDestacado {
+  prefix: string;
+  nome: string;
+}
+
 const SEM_DESTAQUES: DestaquesDeMencao = { handles: [] };
 
 /**
@@ -44,16 +50,53 @@ function TextoComMencoes({
   );
 }
 
+/** Plain text that starts with a known command: prefix green, name yellow. */
+function TextoComComando({
+  valor,
+  comando,
+  destaques,
+}: {
+  valor: string;
+  comando: ComandoDestacado;
+  destaques: DestaquesDeMencao;
+}): ReactNode {
+  const completo = `${comando.prefix}${comando.nome}`;
+  if (!valor.toLowerCase().startsWith(completo.toLowerCase())) {
+    return <TextoComMencoes valor={valor} destaques={destaques} />;
+  }
+  const depois = valor.charAt(completo.length);
+  if (depois && !/\s/.test(depois)) {
+    return <TextoComMencoes valor={valor} destaques={destaques} />;
+  }
+  return (
+    <>
+      <span className="chat-comando-realce__prefix">
+        {valor.slice(0, comando.prefix.length)}
+      </span>
+      <span className="chat-comando-realce__name">
+        {valor.slice(comando.prefix.length, completo.length)}
+      </span>
+      <TextoComMencoes valor={valor.slice(completo.length)} destaques={destaques} />
+    </>
+  );
+}
+
 function TrechoDoTexto({
   trecho,
   destaques,
+  comando,
 }: {
   trecho: Snippet;
   destaques: DestaquesDeMencao;
+  comando?: ComandoDestacado;
 }): ReactNode {
   switch (trecho.tipo) {
     case "texto":
-      return <TextoComMencoes valor={trecho.valor} destaques={destaques} />;
+      return comando ? (
+        <TextoComComando valor={trecho.valor} comando={comando} destaques={destaques} />
+      ) : (
+        <TextoComMencoes valor={trecho.valor} destaques={destaques} />
+      );
     case "link":
       // On the desktop, opening in another tab goes to the system browser.
       return (
@@ -72,9 +115,18 @@ function TrechoDoTexto({
   }
 }
 
-const trechosDe = (trechos: Snippet[], destaques: DestaquesDeMencao) =>
+const trechosDe = (
+  trechos: Snippet[],
+  destaques: DestaquesDeMencao,
+  comando?: ComandoDestacado,
+) =>
   trechos.map((trecho, i) => (
-    <TrechoDoTexto key={i} trecho={trecho} destaques={destaques} />
+    <TrechoDoTexto
+      key={i}
+      trecho={trecho}
+      destaques={destaques}
+      comando={i === 0 ? comando : undefined}
+    />
   ));
 
 function BlocoDeCodigo({ linguagem, codigo }: { linguagem: string | null; codigo: string }) {
@@ -116,9 +168,11 @@ function BlocoDeCodigo({ linguagem, codigo }: { linguagem: string | null; codigo
 export function TextoDaMensagem({
   blocos,
   destaques = SEM_DESTAQUES,
+  comando,
 }: {
   blocos: MarkdownBlock[];
   destaques?: DestaquesDeMencao;
+  comando?: ComandoDestacado;
 }) {
   return (
     <div className="chat-text">
@@ -126,9 +180,13 @@ export function TextoDaMensagem({
         bloco.tipo === "codigo" ? (
           <BlocoDeCodigo key={i} linguagem={bloco.linguagem} codigo={bloco.codigo} />
         ) : bloco.tipo === "citacao" ? (
-          <blockquote key={i}>{trechosDe(bloco.conteudo, destaques)}</blockquote>
+          <blockquote key={i}>
+            {trechosDe(bloco.conteudo, destaques, i === 0 ? comando : undefined)}
+          </blockquote>
         ) : (
-          <p key={i}>{trechosDe(bloco.conteudo, destaques)}</p>
+          <p key={i}>
+            {trechosDe(bloco.conteudo, destaques, i === 0 ? comando : undefined)}
+          </p>
         ),
       )}
     </div>

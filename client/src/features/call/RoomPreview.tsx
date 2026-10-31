@@ -4,7 +4,7 @@ import { Icone } from "@/components/Icon";
 import { EtiquetaDeCargo } from "@/features/roles/RoleBadge";
 import { iniciais } from "@/lib/format";
 import { useCall } from "@/stores/call";
-import type { ListParticipant, RoomSummary } from "@/types/signaling";
+import type { ListParticipant, RoomSummary } from "@/types/signaling-internal";
 
 const cores = ["avatar-lime", "avatar-coral", "avatar-yellow"];
 

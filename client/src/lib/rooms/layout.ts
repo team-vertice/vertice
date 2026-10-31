@@ -6,7 +6,7 @@
 // dragged anywhere.
 import { STORAGE } from "@/config";
 import { i18n } from "@/i18n";
-import type { RoomGroup, RoomLayout } from "@/types/signaling";
+import type { RoomGroup, RoomLayout } from "@/types/signaling-internal";
 
 export type { RoomGroup, RoomLayout };
 

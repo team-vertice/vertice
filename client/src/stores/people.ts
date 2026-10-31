@@ -3,7 +3,7 @@
 // lib/rooms/people. One list per room: the panel and drawer can be
 // open in different rooms at the same time.
 import { create } from "zustand";
-import type { ChannelPerson } from "@/types/signaling";
+import type { ChannelPerson } from "@/types/signaling-internal";
 
 interface PeopleState {
   /**

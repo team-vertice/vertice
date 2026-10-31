@@ -10,10 +10,15 @@ import { mencionaAlgum } from "@/lib/notifications/rules";
 import { useChat } from "@/stores/chat";
 import { useCall } from "@/stores/call";
 import { usePeople } from "@/stores/people";
+import { useCommands } from "@/stores/commands";
 import type { ChatAttachment, ChatMessage, DeletedChatMessage } from "@/types/chat";
 import { CartaoDePrevia } from "./PreviewCard";
 import { EmbedDoYoutube } from "./YouTubeEmbed";
-import { TextoDaMensagem, type DestaquesDeMencao } from "./MessageText";
+import {
+  TextoDaMensagem,
+  type ComandoDestacado,
+  type DestaquesDeMencao,
+} from "./MessageText";
 import { IMAGEM, tipoDeMidia } from "./types";
 import { useChosenOutput } from "./useChosenOutput";
 
@@ -75,6 +80,23 @@ export function ItemDoChat({ mensagem: message }: { mensagem: ChatMessage | Dele
   // keeping the same React key, and conditional hooks would break this exchange.
   const text = "texto" in message ? message.texto : null;
   const blocos = useMemo(() => (text ? parse(text) : []), [text]);
+  const bots = useCommands((state) => (room ? state.listas[room] : undefined));
+  // A command at the start of the message: prefix green, name yellow.
+  const comando = useMemo<ComandoDestacado | undefined>(() => {
+    if (!text) return undefined;
+    for (const bot of bots ?? []) {
+      const prefix = bot.prefix ?? bot.prefixo;
+      if (!prefix) continue;
+      for (const item of bot.comandos ?? []) {
+        const completo = `${prefix}${item.nome}`;
+        if (!text.toLowerCase().startsWith(completo.toLowerCase())) continue;
+        const depois = text.charAt(completo.length);
+        if (depois && !/\s/.test(depois)) continue;
+        return { prefix, nome: item.nome };
+      }
+    }
+    return undefined;
+  }, [text, bots]);
   const destaques = useMemo<DestaquesDeMencao>(() => {
     const handles = (people ?? []).map((person) => person.usuario);
     if (meuHandle && !handles.includes(meuHandle)) handles.push(meuHandle);
@@ -151,7 +173,7 @@ export function ItemDoChat({ mensagem: message }: { mensagem: ChatMessage | Dele
         <span className="chat-tag">{t("chat.item.voice")}</span>
       )}
       {blocos.length > 0 && (
-        <TextoDaMensagem blocos={blocos} destaques={destaques} />
+        <TextoDaMensagem blocos={blocos} destaques={destaques} comando={comando} />
       )}
       {youtube.map((id) => (
         <EmbedDoYoutube key={id} id={id} />

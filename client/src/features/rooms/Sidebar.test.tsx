@@ -5,7 +5,7 @@ import { i18n } from "@/i18n";
 import { useCall } from "@/stores/call";
 import { useChat } from "@/stores/chat";
 import { useGroups } from "@/stores/groups";
-import type { RoomSummary } from "@/types/signaling";
+import type { RoomSummary } from "@/types/signaling-internal";
 import { BarraLateral } from "./Sidebar";
 
 vi.mock("@/lib/runtime", () => ({ entrarNaSala: vi.fn() }));

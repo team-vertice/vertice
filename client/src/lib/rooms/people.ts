@@ -2,7 +2,7 @@
 // in the store. Stays out of lib/rooms/client.ts (permissions) on purpose — a
 // The list is public to anyone who sees the room and is not managed.
 import { usePeople } from "@/stores/people";
-import type { ClientMessage, ServerMessage } from "@/types/signaling";
+import type { ClientMessage, ServerMessage } from "@/types/signaling-internal";
 
 export interface PeopleChannel {
   aoReceber: (ouvinte: (mensagem: ServerMessage) => void) => () => void;

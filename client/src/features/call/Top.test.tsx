@@ -2,7 +2,7 @@ import { render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
 import { useCall } from "@/stores/call";
 import { useChat } from "@/stores/chat";
-import type { Room, RoomSummary } from "@/types/signaling";
+import type { Room, RoomSummary } from "@/types/signaling-internal";
 import { Topo } from "./Top";
 
 const PATIO: RoomSummary = {
