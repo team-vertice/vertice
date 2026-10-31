@@ -46,13 +46,9 @@ const TO_ENGLISH = {
   transmitindo: "streaming",
   para: "to",
   numero: "number",
-  channel: "code",
-  text: "texto",
-  icon: "Icone",
-  description: "descricao",
-  commands: "comandos",
-  buttons: "botoes",
-  actions: "actions",
+  Icone: "icon",
+  comandos: "commands",
+  botoes: "buttons",
 };
 
 const TO_INTERNAL = Object.fromEntries(
