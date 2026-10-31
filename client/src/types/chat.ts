@@ -99,5 +99,5 @@ export type ChatMessageToServer =
   | { type: "chat:espiar"; sala: string }
   | { type: "chat:parar-de-espiar" }
   | { type: "chat:enviar"; texto: string; idLocal: string }
-  | { type: "chat:pin"; id: string; pin: boolean }
-  | { type: "chat:deleteMessage"; id: string };
+  | { type: "chat:fixar"; id: string; pin: boolean }
+  | { type: "chat:apagar"; id: string };

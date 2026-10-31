@@ -384,7 +384,7 @@ export type ClientMessage =
   | { type: "create-room"; code?: string; name?: string; kind?: "voz" | "texto"; password?: string; temporary?: boolean }
   | { type: "join-room"; code: string; password?: string }
   | { type: "sala:permissoes"; code: string }
-  | { type: "sala:deleteMessage"; code: string }
+  | { type: "sala:apagar"; code: string }
   | { type: "sala:abrir"; code: string; password?: string }
   | { type: "sala:pessoas"; code: string }
   | { type: "sala:comandos"; code: string }
