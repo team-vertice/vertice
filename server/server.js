@@ -1945,12 +1945,12 @@ const requestHandler = async (request, response) => {
       "Cache-Control": "no-store",
     });
     return response.end(
-      JSON.stringify(installers ? await installers.publicos() : { versao: null, links: [] }),
+      JSON.stringify(installers ? await installers.publicList() : { versao: null, links: [] }),
     );
   }
   const download = /^\/baixar\/([\w-]+)\/[^/]+$/.exec(requestPath);
   if (download) {
-    const file = await installers?.abrir(download[1]);
+    const file = await installers?.open(download[1]);
     if (!file) return response.writeHead(404).end("Not found");
     const { entrada: entry, fluxo: stream } = file;
     log.info("download", `${entry.rotulo} ${entry.versao} baixado`, {
@@ -1968,13 +1968,13 @@ const requestHandler = async (request, response) => {
   }
   const relativePath = filePath(requestPath);
   if (!relativePath) return response.writeHead(404).end("Not found");
-  const filePath = normalize(join(root, relativePath));
-  if (!filePath.startsWith(root))
+  const resolvedPath = normalize(join(root, relativePath));
+  if (!resolvedPath.startsWith(root))
     return response.writeHead(403).end("Forbidden");
-  const kind = mimeTypes[extname(filePath)];
+  const kind = mimeTypes[extname(resolvedPath)];
   if (!kind) return response.writeHead(404).end("Not found");
   try {
-    const data = await readFile(filePath);
+    const data = await readFile(resolvedPath);
     // charset only makes sense in text; in a binary font it is noise.
     response.writeHead(200, {
       "Content-Type":
