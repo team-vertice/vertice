@@ -269,6 +269,7 @@ export function createGateway({
   }
 
   async function identify(state, data) {
+    data = normalizeAction(data);
     if (state.bot) {
       close(state, CLOSE_CODES.jaIdentificado, "identify repetido");
       return;
@@ -350,6 +351,7 @@ export function createGateway({
 
   /** Resume: same session, same connection. Replays what came after `seq`. */
   async function resume(state, data) {
+    data = normalizeAction(data);
     if (!state.bot) return identify(state, data);
     try {
       await service.authenticate(String(data?.sessao ?? state.sessao));
