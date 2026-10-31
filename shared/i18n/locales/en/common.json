@@ -498,6 +498,12 @@
       "sensitivity": "Sensitivity",
       "alwaysOpen": "always open",
       "noiseSuppression": "Noise suppression",
+      "noiseMode": {
+        "rnnoise": "RNNoise",
+        "web": "Browser",
+        "off": "Off"
+      },
+      "rnnoiseUnavailable": "RNNoise is not available in this browser.",
       "echoCancellation": "Echo cancellation",
       "autoGain": "Automatic gain",
       "broadcast": "Streaming",
@@ -742,7 +748,8 @@
     "sharedNoAudioFound": "Screen shared, but I couldn't find the system audio.",
     "micPermission": "Allow microphone access to talk.",
     "micOpenFailed": "Couldn't open that microphone.",
-    "outputUnavailable": "That sound output isn't available; using the system default."
+    "outputUnavailable": "That sound output isn't available; using the system default.",
+    "noiseSuppressionFallback": "RNNoise is not available for this audio; using the browser suppressor."
   },
   "server": {
     "invalidMessage": "Invalid message.",

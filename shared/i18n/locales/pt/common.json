@@ -498,6 +498,12 @@
       "sensitivity": "Sensibilidade",
       "alwaysOpen": "sempre aberto",
       "noiseSuppression": "Cancelamento de ruído",
+      "noiseMode": {
+        "rnnoise": "RNNoise",
+        "web": "Navegador",
+        "off": "Desligado"
+      },
+      "rnnoiseUnavailable": "RNNoise não está disponível neste navegador.",
       "echoCancellation": "Cancelamento de eco",
       "autoGain": "Ganho automático",
       "broadcast": "Transmissão",
@@ -742,7 +748,8 @@
     "sharedNoAudioFound": "Tela compartilhada, mas não achei o áudio do sistema.",
     "micPermission": "Permita o acesso ao microfone para falar.",
     "micOpenFailed": "Não consegui abrir esse microfone.",
-    "outputUnavailable": "Essa saída de som não está disponível; usando a padrão do sistema."
+    "outputUnavailable": "Essa saída de som não está disponível; usando a padrão do sistema.",
+    "noiseSuppressionFallback": "O RNNoise não está disponível para este áudio; usando o cancelamento do navegador."
   },
   "server": {
     "invalidMessage": "Mensagem inválida.",
