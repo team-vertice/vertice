@@ -40,7 +40,7 @@
       "disabled": "This server requires an account; temporary names are not available."
     },
     "account": {
-      "owner": "Server owner",
+      "owner": "Owner",
       "noRole": "no role",
       "displayName": "Display name",
       "displayNamePlaceholder": "e.g. Marina Costa",
