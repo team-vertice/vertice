@@ -203,7 +203,13 @@ asyncapi.components.messages = {
     },
   }, "Replaces the bot card buttons (effective immediately for everyone in the room)."),
   acaoEntrarNaVoz: acao("voz.entrar", {
-    properties: { code: { type: "string", description: "Canal de voz liberado." } },
+    properties: {
+      code: { type: "string", description: "Canal de voz liberado." },
+      channel: {
+        type: "string",
+        description: "Alias de `code` usado pelo SDK (`voice.join`).",
+      },
+    },
   }, "Joins the voice room (the bot becomes one more mesh peer)."),
   acaoSairDaVoz: acao("voz.sair", { properties: {} }, "Leaves the voice room."),
   acaoPresenca: acao("voz.presenca", {

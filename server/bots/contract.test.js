@@ -28,7 +28,7 @@ import {
   newToken,
   usernameOf,
 } from "./contract.js";
-import { withEnglishAliases } from "./contract-english.js";
+import { normalizeAction, withEnglishAliases } from "./contract-english.js";
 
 describe("room code and login", () => {
   it("normalizes to uppercase, without spaces", () => {
@@ -470,5 +470,26 @@ describe("English contract aliases", () => {
     const english = withEnglishAliases({ canais: { texto: [], voz: [{ code: "PATIO" }] } });
     assert.deepEqual(english.channels.voz, [{ code: "PATIO" }]);
     assert.equal(english.canais.voz[0].code, "PATIO");
+  });
+});
+
+describe("English actions", () => {
+  it("voice.join with `channel` reaches the gateway as `code`", () => {
+    const action = normalizeAction({ kind: "voice.join", channel: "patio" });
+    assert.equal(action.tipo, "voz.entrar");
+    assert.equal(action.code, "patio");
+    assert.equal(action.channel, "patio");
+  });
+
+  it("an old bot that sends `code` keeps working", () => {
+    const action = normalizeAction({ tipo: "voz.entrar", code: "PATIO" });
+    assert.equal(action.tipo, "voz.entrar");
+    assert.equal(action.code, "PATIO");
+  });
+
+  it("voice.presence translates `streaming` to `transmitindo`", () => {
+    const action = normalizeAction({ kind: "voice.presence", streaming: true });
+    assert.equal(action.tipo, "voz.presenca");
+    assert.equal(action.transmitindo, true);
   });
 });

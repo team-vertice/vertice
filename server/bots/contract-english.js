@@ -83,6 +83,10 @@ function normalizeValue(value) {
       out[internal] = out[english];
     }
   }
+  // The SDK names the room field `channel` in voice actions, while the
+  // gateway reads `code` everywhere. Accept both, in both directions.
+  if (out.channel !== undefined && out.code === undefined) out.code = out.channel;
+  if (out.code !== undefined && out.channel === undefined) out.channel = out.code;
   return out;
 }
 

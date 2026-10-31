@@ -656,6 +656,10 @@
                 "code": {
                   "type": "string",
                   "description": "Canal de voz liberado."
+                },
+                "channel": {
+                  "type": "string",
+                  "description": "Alias de `code` usado pelo SDK (`voice.join`)."
                 }
               }
             },
