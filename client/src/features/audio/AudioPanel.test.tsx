@@ -4,7 +4,7 @@ import { useAudio } from "@/stores/audio";
 import { PainelDeAudio } from "./AudioPanel";
 
 const turn = vi.hoisted(() => ({ tem: false }));
-const trocas = vi.hoisted(() => ({ microfone: vi.fn(), saida: vi.fn() }));
+const trocas = vi.hoisted(() => ({ microfone: vi.fn(), saida: vi.fn(), modo: vi.fn() }));
 
 vi.mock("@/lib/runtime", () => ({
   temTurn: () => turn.tem,
@@ -17,6 +17,7 @@ vi.mock("@/lib/runtime", () => ({
   microphoneLevel: () => 0,
   trocarMicrofone: trocas.microfone,
   trocarSaida: trocas.saida,
+  trocarModoDeSupressao: trocas.modo,
 }));
 
 const ancora = () => new DOMRect(10, 10, 40, 40);
@@ -80,6 +81,13 @@ describe("audio panel: devices", () => {
       "Microfone 2",
     ]);
     expect(opcoes("dispositivo-saida")).toEqual(["Padrão do sistema", "Fone"]);
+  });
+
+  it("switches noise suppression between browser and off", async () => {
+    useAudio.setState({ supressaoDeRuido: "web" });
+    await open();
+    fireEvent.click(screen.getByTestId("supressao-off"));
+    expect(trocas.modo).toHaveBeenCalledWith("off");
   });
 
   it("choosing a device really changes", async () => {
