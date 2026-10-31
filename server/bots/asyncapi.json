@@ -227,8 +227,12 @@
                 "heartbeatMs": {
                   "type": "integer"
                 },
-                "versao": {
+                "version": {
                   "type": "integer"
+                },
+                "versao": {
+                  "type": "integer",
+                  "deprecated": true
                 }
               }
             },
@@ -260,12 +264,17 @@
             "d": {
               "type": "object",
               "required": [
-                "sessao"
+                "session"
               ],
               "properties": {
-                "sessao": {
+                "session": {
                   "type": "string",
                   "description": "JWT de `POST /api/bots/session`."
+                },
+                "sessao": {
+                  "type": "string",
+                  "description": "JWT de `POST /api/bots/session`.",
+                  "deprecated": true
                 },
                 "intents": {
                   "type": "array",
@@ -279,19 +288,35 @@
                     ]
                   }
                 },
+                "commands": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AnnouncedCommand"
+                  },
+                  "maxItems": 25
+                },
                 "comandos": {
                   "type": "array",
                   "items": {
-                    "$ref": "#/components/schemas/ComandoAnunciado"
+                    "$ref": "#/components/schemas/AnnouncedCommand"
                   },
-                  "maxItems": 25
+                  "maxItems": 25,
+                  "deprecated": true
+                },
+                "buttons": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/BotButton"
+                  },
+                  "maxItems": 6
                 },
                 "botoes": {
                   "type": "array",
                   "items": {
-                    "$ref": "#/components/schemas/BotaoDeBot"
+                    "$ref": "#/components/schemas/BotButton"
                   },
-                  "maxItems": 6
+                  "maxItems": 6,
+                  "deprecated": true
                 }
               }
             },
@@ -355,21 +380,32 @@
             "d": {
               "type": "object",
               "required": [
-                "sessao"
+                "session"
               ],
               "properties": {
-                "sessao": {
+                "session": {
                   "type": "string"
+                },
+                "sessao": {
+                  "type": "string",
+                  "deprecated": true
                 },
                 "seq": {
                   "type": "integer",
                   "description": "Last sequence received; 0 = sends `ready` again."
                 },
+                "commands": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AnnouncedCommand"
+                  }
+                },
                 "comandos": {
                   "type": "array",
                   "items": {
-                    "$ref": "#/components/schemas/ComandoAnunciado"
-                  }
+                    "$ref": "#/components/schemas/AnnouncedCommand"
+                  },
+                  "deprecated": true
                 }
               }
             },
@@ -414,7 +450,7 @@
         "summary": "Publishes text to the channel (same rules as HTTP).",
         "contentType": "application/json",
         "x-op": 4,
-        "x-tipo": "mensagem",
+        "x-tipo": "message",
         "payload": {
           "type": "object",
           "required": [
@@ -432,19 +468,28 @@
             "d": {
               "type": "object",
               "required": [
-                "tipo"
+                "kind"
               ],
               "properties": {
+                "kind": {
+                  "const": "message"
+                },
                 "tipo": {
-                  "const": "mensagem"
+                  "const": "message",
+                  "deprecated": true
                 },
                 "code": {
                   "type": "string",
                   "description": "Channel with `falar`."
                 },
-                "texto": {
+                "text": {
                   "type": "string",
                   "maxLength": 4000
+                },
+                "texto": {
+                  "type": "string",
+                  "maxLength": 4000,
+                  "deprecated": true
                 }
               }
             },
@@ -453,7 +498,8 @@
               "description": "Sequence (dispatch only)."
             }
           }
-        }
+        },
+        "x-alias": "mensagem"
       },
       "acaoComandos": {
         "name": "comandos",
@@ -461,7 +507,7 @@
         "summary": "Replaces the announced list without reconnecting.",
         "contentType": "application/json",
         "x-op": 4,
-        "x-tipo": "comandos",
+        "x-tipo": "commands",
         "payload": {
           "type": "object",
           "required": [
@@ -479,17 +525,28 @@
             "d": {
               "type": "object",
               "required": [
-                "tipo"
+                "kind"
               ],
               "properties": {
+                "kind": {
+                  "const": "commands"
+                },
                 "tipo": {
-                  "const": "comandos"
+                  "const": "commands",
+                  "deprecated": true
+                },
+                "commands": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AnnouncedCommand"
+                  }
                 },
                 "comandos": {
                   "type": "array",
                   "items": {
-                    "$ref": "#/components/schemas/ComandoAnunciado"
-                  }
+                    "$ref": "#/components/schemas/AnnouncedCommand"
+                  },
+                  "deprecated": true
                 }
               }
             },
@@ -498,7 +555,8 @@
               "description": "Sequence (dispatch only)."
             }
           }
-        }
+        },
+        "x-alias": "comandos"
       },
       "acaoBotoes": {
         "name": "botoes",
@@ -506,7 +564,7 @@
         "summary": "Replaces the bot card buttons (effective immediately for everyone in the room).",
         "contentType": "application/json",
         "x-op": 4,
-        "x-tipo": "botoes",
+        "x-tipo": "buttons",
         "payload": {
           "type": "object",
           "required": [
@@ -524,19 +582,32 @@
             "d": {
               "type": "object",
               "required": [
-                "tipo"
+                "kind"
               ],
               "properties": {
+                "kind": {
+                  "const": "buttons"
+                },
                 "tipo": {
-                  "const": "botoes"
+                  "const": "buttons",
+                  "deprecated": true
+                },
+                "buttons": {
+                  "type": "array",
+                  "maxItems": 6,
+                  "items": {
+                    "$ref": "#/components/schemas/BotButton"
+                  },
+                  "description": "Card buttons, announced again without reconnecting."
                 },
                 "botoes": {
                   "type": "array",
                   "maxItems": 6,
                   "items": {
-                    "$ref": "#/components/schemas/BotaoDeBot"
+                    "$ref": "#/components/schemas/BotButton"
                   },
-                  "description": "Card buttons, announced again without reconnecting."
+                  "description": "Card buttons, announced again without reconnecting.",
+                  "deprecated": true
                 }
               }
             },
@@ -545,7 +616,8 @@
               "description": "Sequence (dispatch only)."
             }
           }
-        }
+        },
+        "x-alias": "botoes"
       },
       "acaoEntrarNaVoz": {
         "name": "voz.entrar",
@@ -553,7 +625,7 @@
         "summary": "Joins the voice room (the bot becomes one more mesh peer).",
         "contentType": "application/json",
         "x-op": 4,
-        "x-tipo": "voz.entrar",
+        "x-tipo": "voice.join",
         "payload": {
           "type": "object",
           "required": [
@@ -571,11 +643,15 @@
             "d": {
               "type": "object",
               "required": [
-                "tipo"
+                "kind"
               ],
               "properties": {
+                "kind": {
+                  "const": "voice.join"
+                },
                 "tipo": {
-                  "const": "voz.entrar"
+                  "const": "voice.join",
+                  "deprecated": true
                 },
                 "code": {
                   "type": "string",
@@ -588,7 +664,8 @@
               "description": "Sequence (dispatch only)."
             }
           }
-        }
+        },
+        "x-alias": "voz.entrar"
       },
       "acaoSairDaVoz": {
         "name": "voz.sair",
@@ -596,7 +673,7 @@
         "summary": "Leaves the voice room.",
         "contentType": "application/json",
         "x-op": 4,
-        "x-tipo": "voz.sair",
+        "x-tipo": "voice.leave",
         "payload": {
           "type": "object",
           "required": [
@@ -614,11 +691,15 @@
             "d": {
               "type": "object",
               "required": [
-                "tipo"
+                "kind"
               ],
               "properties": {
+                "kind": {
+                  "const": "voice.leave"
+                },
                 "tipo": {
-                  "const": "voz.sair"
+                  "const": "voice.leave",
+                  "deprecated": true
                 }
               }
             },
@@ -627,7 +708,8 @@
               "description": "Sequence (dispatch only)."
             }
           }
-        }
+        },
+        "x-alias": "voz.sair"
       },
       "acaoPresenca": {
         "name": "voz.presenca",
@@ -635,7 +717,7 @@
         "summary": "Announces video streaming (the presence that makes the panel appear in the client).",
         "contentType": "application/json",
         "x-op": 4,
-        "x-tipo": "voz.presenca",
+        "x-tipo": "voice.presence",
         "payload": {
           "type": "object",
           "required": [
@@ -653,15 +735,24 @@
             "d": {
               "type": "object",
               "required": [
-                "tipo"
+                "kind"
               ],
               "properties": {
+                "kind": {
+                  "const": "voice.presence"
+                },
                 "tipo": {
-                  "const": "voz.presenca"
+                  "const": "voice.presence",
+                  "deprecated": true
+                },
+                "streaming": {
+                  "type": "boolean",
+                  "description": "`true` = the bot is publishing video; `false` = stopped."
                 },
                 "transmitindo": {
                   "type": "boolean",
-                  "description": "`true` = the bot is publishing video; `false` = stopped."
+                  "description": "`true` = the bot is publishing video; `false` = stopped.",
+                  "deprecated": true
                 }
               }
             },
@@ -670,7 +761,8 @@
               "description": "Sequence (dispatch only)."
             }
           }
-        }
+        },
+        "x-alias": "voz.presenca"
       },
       "acaoSinal": {
         "name": "voice.signal",
@@ -696,18 +788,27 @@
             "d": {
               "type": "object",
               "required": [
-                "tipo"
+                "kind"
               ],
               "properties": {
-                "tipo": {
+                "kind": {
                   "const": "voice.signal"
                 },
-                "para": {
+                "tipo": {
+                  "const": "voice.signal",
+                  "deprecated": true
+                },
+                "to": {
                   "type": "string",
                   "description": "Id do par (o `id` de `voice.joined`/`voice.peer.joined`)."
                 },
+                "para": {
+                  "type": "string",
+                  "description": "Id do par (o `id` de `voice.joined`/`voice.peer.joined`).",
+                  "deprecated": true
+                },
                 "signal": {
-                  "$ref": "#/components/schemas/SinalDeVoz"
+                  "$ref": "#/components/schemas/VoiceSignal"
                 }
               }
             },
@@ -748,22 +849,37 @@
                     "id": {
                       "type": "string"
                     },
+                    "username": {
+                      "type": "string"
+                    },
                     "usuario": {
+                      "type": "string",
+                      "deprecated": true
+                    },
+                    "displayName": {
                       "type": "string"
                     },
                     "exibicao": {
-                      "type": "string"
+                      "type": "string",
+                      "deprecated": true
                     }
                   }
                 },
-                "canais": {
+                "channels": {
                   "type": "object",
                   "properties": {
-                    "texto": {
+                    "text": {
                       "type": "array",
                       "items": {
                         "type": "object"
                       }
+                    },
+                    "texto": {
+                      "type": "array",
+                      "items": {
+                        "type": "object"
+                      },
+                      "deprecated": true
                     },
                     "voz": {
                       "type": "array",
@@ -773,39 +889,90 @@
                     }
                   }
                 },
+                "canais": {
+                  "type": "object",
+                  "properties": {
+                    "text": {
+                      "type": "array",
+                      "items": {
+                        "type": "object"
+                      }
+                    },
+                    "texto": {
+                      "type": "array",
+                      "items": {
+                        "type": "object"
+                      },
+                      "deprecated": true
+                    },
+                    "voz": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "deprecated": true
+                },
                 "intents": {
                   "type": "array",
                   "items": {
                     "type": "string"
                   }
                 },
-                "ouvindo": {
+                "listening": {
                   "type": "array",
                   "items": {
                     "type": "string"
                   },
                   "description": "Channels the subscription applied to."
                 },
+                "ouvindo": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "Channels the subscription applied to.",
+                  "deprecated": true
+                },
+                "commands": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AnnouncedCommand"
+                  }
+                },
                 "comandos": {
                   "type": "array",
                   "items": {
-                    "$ref": "#/components/schemas/ComandoAnunciado"
+                    "$ref": "#/components/schemas/AnnouncedCommand"
+                  },
+                  "deprecated": true
+                },
+                "buttons": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/BotButton"
                   }
                 },
                 "botoes": {
                   "type": "array",
                   "items": {
-                    "$ref": "#/components/schemas/BotaoDeBot"
-                  }
+                    "$ref": "#/components/schemas/BotButton"
+                  },
+                  "deprecated": true
                 },
                 "iceServers": {
                   "type": "array",
                   "items": {
-                    "$ref": "#/components/schemas/ServidorIce"
+                    "$ref": "#/components/schemas/IceServer"
                   }
                 },
-                "sessao": {
+                "session": {
                   "type": "string"
+                },
+                "sessao": {
+                  "type": "string",
+                  "deprecated": true
                 }
               }
             },
@@ -839,7 +1006,7 @@
               "description": "Event name (dispatch only)."
             },
             "d": {
-              "$ref": "#/components/schemas/Mensagem"
+              "$ref": "#/components/schemas/Message"
             },
             "s": {
               "type": "integer",
@@ -876,8 +1043,12 @@
                 "id": {
                   "type": "string"
                 },
-                "sala": {
+                "room": {
                   "type": "string"
+                },
+                "sala": {
+                  "type": "string",
+                  "deprecated": true
                 }
               }
             },
@@ -911,7 +1082,7 @@
               "description": "Event name (dispatch only)."
             },
             "d": {
-              "$ref": "#/components/schemas/Mensagem"
+              "$ref": "#/components/schemas/Message"
             },
             "s": {
               "type": "integer",
@@ -945,7 +1116,7 @@
             "d": {
               "type": "object",
               "properties": {
-                "codigo": {
+                "code": {
                   "type": "string",
                   "enum": [
                     "canal",
@@ -956,8 +1127,24 @@
                     "voz"
                   ]
                 },
-                "mensagem": {
+                "codigo": {
+                  "type": "string",
+                  "enum": [
+                    "canal",
+                    "intent",
+                    "limite",
+                    "chat",
+                    "acao",
+                    "voz"
+                  ],
+                  "deprecated": true
+                },
+                "message": {
                   "type": "string"
+                },
+                "mensagem": {
+                  "type": "string",
+                  "deprecated": true
                 }
               }
             },
@@ -996,12 +1183,21 @@
                 "code": {
                   "type": "string"
                 },
-                "nome": {
+                "name": {
                   "type": "string"
+                },
+                "nome": {
+                  "type": "string",
+                  "deprecated": true
+                },
+                "selfId": {
+                  "type": "string",
+                  "description": "Bot ID in the room (resolves a crossed offer)."
                 },
                 "eu": {
                   "type": "string",
-                  "description": "Bot ID in the room (resolves a crossed offer)."
+                  "description": "Bot ID in the room (resolves a crossed offer).",
+                  "deprecated": true
                 },
                 "peers": {
                   "type": "array",
@@ -1009,16 +1205,21 @@
                     "type": "object",
                     "required": [
                       "id",
-                      "nome"
+                      "name"
                     ],
                     "properties": {
                       "id": {
                         "type": "string",
                         "example": "bot:3f2a…"
                       },
-                      "nome": {
+                      "name": {
                         "type": "string",
                         "example": "Música"
+                      },
+                      "nome": {
+                        "type": "string",
+                        "example": "Música",
+                        "deprecated": true
                       },
                       "bot": {
                         "type": "boolean",
@@ -1064,13 +1265,22 @@
                 "code": {
                   "type": "string"
                 },
-                "motivo": {
+                "reason": {
                   "type": "string",
                   "enum": [
                     "pedido",
                     "acesso"
                   ],
                   "description": "`pedido`: the bot called `voz.sair`. `acesso`: the server removed the bot from the room because it left the token's voice channel list (edited in the panel)."
+                },
+                "motivo": {
+                  "type": "string",
+                  "enum": [
+                    "pedido",
+                    "acesso"
+                  ],
+                  "description": "`pedido`: the bot called `voz.sair`. `acesso`: the server removed the bot from the room because it left the token's voice channel list (edited in the panel).",
+                  "deprecated": true
                 }
               }
             },
@@ -1106,11 +1316,15 @@
             "d": {
               "type": "object",
               "properties": {
-                "de": {
+                "from": {
                   "type": "string"
                 },
+                "de": {
+                  "type": "string",
+                  "deprecated": true
+                },
                 "signal": {
-                  "$ref": "#/components/schemas/SinalDeVoz"
+                  "$ref": "#/components/schemas/VoiceSignal"
                 }
               }
             },
@@ -1147,16 +1361,21 @@
               "type": "object",
               "required": [
                 "id",
-                "nome"
+                "name"
               ],
               "properties": {
                 "id": {
                   "type": "string",
                   "example": "bot:3f2a…"
                 },
-                "nome": {
+                "name": {
                   "type": "string",
                   "example": "Música"
+                },
+                "nome": {
+                  "type": "string",
+                  "example": "Música",
+                  "deprecated": true
                 },
                 "bot": {
                   "type": "boolean",
@@ -1237,11 +1456,18 @@
                   "type": "string",
                   "example": "int_…"
                 },
-                "sala": {
+                "room": {
                   "type": [
                     "string",
                     "null"
                   ]
+                },
+                "sala": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "deprecated": true
                 },
                 "action": {
                   "type": "string",
@@ -1253,7 +1479,20 @@
                     "null"
                   ]
                 },
+                "text": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
                 "texto": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "deprecated": true
+                },
+                "author": {
                   "type": [
                     "string",
                     "null"
@@ -1263,12 +1502,46 @@
                   "type": [
                     "string",
                     "null"
+                  ],
+                  "deprecated": true
+                },
+                "authorId": {
+                  "type": [
+                    "string",
+                    "null"
                   ]
                 },
                 "autorId": {
                   "type": [
                     "string",
                     "null"
+                  ],
+                  "deprecated": true
+                },
+                "authorVoice": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "required": [
+                        "code",
+                        "name"
+                      ],
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "nome": {
+                          "type": "string",
+                          "deprecated": true
+                        }
+                      }
+                    },
+                    {
+                      "type": "null"
+                    }
                   ]
                 },
                 "autorVoz": {
@@ -1277,21 +1550,26 @@
                       "type": "object",
                       "required": [
                         "code",
-                        "nome"
+                        "name"
                       ],
                       "properties": {
                         "code": {
                           "type": "string"
                         },
-                        "nome": {
+                        "name": {
                           "type": "string"
+                        },
+                        "nome": {
+                          "type": "string",
+                          "deprecated": true
                         }
                       }
                     },
                     {
                       "type": "null"
                     }
-                  ]
+                  ],
+                  "deprecated": true
                 }
               }
             },
@@ -1305,53 +1583,80 @@
       }
     },
     "schemas": {
-      "Mensagem": {
+      "Message": {
         "type": "object",
         "required": [
           "id",
-          "sala",
-          "autor",
-          "autorBot",
-          "criadaEm"
+          "room",
+          "author",
+          "authorIsBot",
+          "createdAt"
         ],
         "properties": {
           "id": {
             "type": "string"
           },
-          "sala": {
+          "room": {
             "type": "string",
             "description": "Channel where it was published.",
             "example": "MURAL"
           },
-          "autor": {
+          "sala": {
+            "type": "string",
+            "description": "Channel where it was published.",
+            "example": "MURAL",
+            "deprecated": true
+          },
+          "author": {
             "type": "string",
             "example": "Música"
           },
-          "autorId": {
+          "autor": {
+            "type": "string",
+            "example": "Música",
+            "deprecated": true
+          },
+          "authorId": {
             "type": [
               "string",
               "null"
             ]
           },
-          "autorBot": {
+          "autorId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "deprecated": true
+          },
+          "authorIsBot": {
             "type": "boolean"
           },
-          "autorVoz": {
+          "autorBot": {
+            "type": "boolean",
+            "deprecated": true
+          },
+          "authorVoice": {
             "oneOf": [
               {
                 "type": "object",
                 "required": [
                   "code",
-                  "nome"
+                  "name"
                 ],
                 "properties": {
                   "code": {
                     "type": "string",
                     "example": "PATIO"
                   },
-                  "nome": {
+                  "name": {
                     "type": "string",
                     "example": "Pátio"
+                  },
+                  "nome": {
+                    "type": "string",
+                    "example": "Pátio",
+                    "deprecated": true
                   }
                 }
               },
@@ -1361,7 +1666,38 @@
             ],
             "description": "Voice room the author is in right now (`null` = not in voice). Comes in the event, not in history: it is a snapshot of the message moment."
           },
-          "tipo": {
+          "autorVoz": {
+            "oneOf": [
+              {
+                "type": "object",
+                "required": [
+                  "code",
+                  "name"
+                ],
+                "properties": {
+                  "code": {
+                    "type": "string",
+                    "example": "PATIO"
+                  },
+                  "name": {
+                    "type": "string",
+                    "example": "Pátio"
+                  },
+                  "nome": {
+                    "type": "string",
+                    "example": "Pátio",
+                    "deprecated": true
+                  }
+                }
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Voice room the author is in right now (`null` = not in voice). Comes in the event, not in history: it is a snapshot of the message moment.",
+            "deprecated": true
+          },
+          "kind": {
             "type": "string",
             "enum": [
               "texto",
@@ -1369,34 +1705,69 @@
               "voz"
             ]
           },
-          "texto": {
+          "tipo": {
+            "type": "string",
+            "enum": [
+              "texto",
+              "arquivo",
+              "voz"
+            ],
+            "deprecated": true
+          },
+          "text": {
             "type": [
               "string",
               "null"
             ]
           },
-          "criadaEm": {
+          "texto": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "deprecated": true
+          },
+          "createdAt": {
             "type": "integer"
           },
-          "fixadaEm": {
+          "criadaEm": {
+            "type": "integer",
+            "deprecated": true
+          },
+          "pinnedAt": {
             "type": [
               "integer",
               "null"
             ]
           },
-          "arquivo": {
+          "fixadaEm": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "deprecated": true
+          },
+          "attachment": {
             "oneOf": [
               {
                 "type": "object",
                 "properties": {
-                  "nome": {
+                  "name": {
                     "type": "string"
+                  },
+                  "nome": {
+                    "type": "string",
+                    "deprecated": true
                   },
                   "mime": {
                     "type": "string"
                   },
-                  "tamanho": {
+                  "size": {
                     "type": "integer"
+                  },
+                  "tamanho": {
+                    "type": "integer",
+                    "deprecated": true
                   },
                   "url": {
                     "type": "string"
@@ -1408,29 +1779,425 @@
               }
             ]
           },
-          "previa": {
+          "arquivo": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "nome": {
+                    "type": "string",
+                    "deprecated": true
+                  },
+                  "mime": {
+                    "type": "string"
+                  },
+                  "size": {
+                    "type": "integer"
+                  },
+                  "tamanho": {
+                    "type": "integer",
+                    "deprecated": true
+                  },
+                  "url": {
+                    "type": "string"
+                  }
+                }
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "deprecated": true
+          },
+          "preview": {
             "type": [
               "object",
               "null"
             ]
+          },
+          "previa": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "deprecated": true
+          }
+        }
+      },
+      "Mensagem": {
+        "type": "object",
+        "required": [
+          "id",
+          "room",
+          "author",
+          "authorIsBot",
+          "createdAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "room": {
+            "type": "string",
+            "description": "Channel where it was published.",
+            "example": "MURAL"
+          },
+          "sala": {
+            "type": "string",
+            "description": "Channel where it was published.",
+            "example": "MURAL",
+            "deprecated": true
+          },
+          "author": {
+            "type": "string",
+            "example": "Música"
+          },
+          "autor": {
+            "type": "string",
+            "example": "Música",
+            "deprecated": true
+          },
+          "authorId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "autorId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "deprecated": true
+          },
+          "authorIsBot": {
+            "type": "boolean"
+          },
+          "autorBot": {
+            "type": "boolean",
+            "deprecated": true
+          },
+          "authorVoice": {
+            "oneOf": [
+              {
+                "type": "object",
+                "required": [
+                  "code",
+                  "name"
+                ],
+                "properties": {
+                  "code": {
+                    "type": "string",
+                    "example": "PATIO"
+                  },
+                  "name": {
+                    "type": "string",
+                    "example": "Pátio"
+                  },
+                  "nome": {
+                    "type": "string",
+                    "example": "Pátio",
+                    "deprecated": true
+                  }
+                }
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Voice room the author is in right now (`null` = not in voice). Comes in the event, not in history: it is a snapshot of the message moment."
+          },
+          "autorVoz": {
+            "oneOf": [
+              {
+                "type": "object",
+                "required": [
+                  "code",
+                  "name"
+                ],
+                "properties": {
+                  "code": {
+                    "type": "string",
+                    "example": "PATIO"
+                  },
+                  "name": {
+                    "type": "string",
+                    "example": "Pátio"
+                  },
+                  "nome": {
+                    "type": "string",
+                    "example": "Pátio",
+                    "deprecated": true
+                  }
+                }
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Voice room the author is in right now (`null` = not in voice). Comes in the event, not in history: it is a snapshot of the message moment.",
+            "deprecated": true
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "texto",
+              "arquivo",
+              "voz"
+            ]
+          },
+          "tipo": {
+            "type": "string",
+            "enum": [
+              "texto",
+              "arquivo",
+              "voz"
+            ],
+            "deprecated": true
+          },
+          "text": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "texto": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "deprecated": true
+          },
+          "createdAt": {
+            "type": "integer"
+          },
+          "criadaEm": {
+            "type": "integer",
+            "deprecated": true
+          },
+          "pinnedAt": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "fixadaEm": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "deprecated": true
+          },
+          "attachment": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "nome": {
+                    "type": "string",
+                    "deprecated": true
+                  },
+                  "mime": {
+                    "type": "string"
+                  },
+                  "size": {
+                    "type": "integer"
+                  },
+                  "tamanho": {
+                    "type": "integer",
+                    "deprecated": true
+                  },
+                  "url": {
+                    "type": "string"
+                  }
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "arquivo": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "nome": {
+                    "type": "string",
+                    "deprecated": true
+                  },
+                  "mime": {
+                    "type": "string"
+                  },
+                  "size": {
+                    "type": "integer"
+                  },
+                  "tamanho": {
+                    "type": "integer",
+                    "deprecated": true
+                  },
+                  "url": {
+                    "type": "string"
+                  }
+                }
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "deprecated": true
+          },
+          "preview": {
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "previa": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "deprecated": true
+          }
+        },
+        "deprecated": true
+      },
+      "AnnouncedCommand": {
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "tocar"
+          },
+          "nome": {
+            "type": "string",
+            "example": "tocar",
+            "deprecated": true
+          },
+          "description": {
+            "type": "string",
+            "example": "toca uma faixa"
+          },
+          "descricao": {
+            "type": "string",
+            "example": "toca uma faixa",
+            "deprecated": true
           }
         }
       },
       "ComandoAnunciado": {
         "type": "object",
         "required": [
-          "nome"
+          "name"
         ],
         "properties": {
-          "nome": {
+          "name": {
             "type": "string",
             "example": "tocar"
           },
-          "descricao": {
+          "nome": {
+            "type": "string",
+            "example": "tocar",
+            "deprecated": true
+          },
+          "description": {
             "type": "string",
             "example": "toca uma faixa"
+          },
+          "descricao": {
+            "type": "string",
+            "example": "toca uma faixa",
+            "deprecated": true
           }
-        }
+        },
+        "deprecated": true
+      },
+      "BotButton": {
+        "oneOf": [
+          {
+            "type": "object",
+            "required": [
+              "action",
+              "Icone"
+            ],
+            "properties": {
+              "action": {
+                "type": "string",
+                "example": "tocar"
+              },
+              "Icone": {
+                "type": "string",
+                "description": "Button inline SVG."
+              },
+              "actionText": {
+                "type": "string",
+                "example": "Tocar"
+              },
+              "styles": {
+                "oneOf": [
+                  {
+                    "type": "object"
+                  },
+                  {
+                    "type": "string"
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "required": [
+              "text",
+              "actions"
+            ],
+            "properties": {
+              "text": {
+                "type": "string",
+                "maxLength": 5000,
+                "example": "exemplo de texto interativo [abrir] e mais [fechar]",
+                "description": "Popup text (up to 5000 characters, line breaks preserved); each `[key]` matches an entry in `actions`."
+              },
+              "texto": {
+                "type": "string",
+                "maxLength": 5000,
+                "example": "exemplo de texto interativo [abrir] e mais [fechar]",
+                "description": "Popup text (up to 5000 characters, line breaks preserved); each `[key]` matches an entry in `actions`.",
+                "deprecated": true
+              },
+              "actions": {
+                "type": "object",
+                "maxProperties": 6,
+                "additionalProperties": {
+                  "$ref": "#/components/schemas/ButtonAction"
+                },
+                "description": "Key used in the text → action that its button triggers."
+              },
+              "Icone": {
+                "type": "string",
+                "description": "Icon that replaces the text on the card (the popup still shows the text)."
+              },
+              "label": {
+                "type": "string",
+                "example": "Pedir música",
+                "description": "Label shown on the card instead of the text; with `Icone`, both appear together."
+              }
+            }
+          }
+        ]
       },
       "BotaoDeBot": {
         "oneOf": [
@@ -1468,21 +2235,28 @@
           {
             "type": "object",
             "required": [
-              "texto",
+              "text",
               "actions"
             ],
             "properties": {
-              "texto": {
+              "text": {
                 "type": "string",
                 "maxLength": 5000,
                 "example": "exemplo de texto interativo [abrir] e mais [fechar]",
                 "description": "Popup text (up to 5000 characters, line breaks preserved); each `[key]` matches an entry in `actions`."
               },
+              "texto": {
+                "type": "string",
+                "maxLength": 5000,
+                "example": "exemplo de texto interativo [abrir] e mais [fechar]",
+                "description": "Popup text (up to 5000 characters, line breaks preserved); each `[key]` matches an entry in `actions`.",
+                "deprecated": true
+              },
               "actions": {
                 "type": "object",
                 "maxProperties": 6,
                 "additionalProperties": {
-                  "$ref": "#/components/schemas/AcaoDeBotao"
+                  "$ref": "#/components/schemas/ButtonAction"
                 },
                 "description": "Key used in the text → action that its button triggers."
               },
@@ -1497,9 +2271,10 @@
               }
             }
           }
-        ]
+        ],
+        "deprecated": true
       },
-      "AcaoDeBotao": {
+      "ButtonAction": {
         "type": "object",
         "required": [
           "action"
@@ -1532,7 +2307,41 @@
           }
         }
       },
-      "ServidorIce": {
+      "AcaoDeBotao": {
+        "type": "object",
+        "required": [
+          "action"
+        ],
+        "properties": {
+          "action": {
+            "type": "string",
+            "example": "tocar",
+            "pattern": "^[a-z0-9_.-]{1,32}$"
+          },
+          "actionText": {
+            "type": "string",
+            "example": "Tocar",
+            "description": "Label (title/aria-label)."
+          },
+          "Icone": {
+            "type": "string",
+            "description": "Inline SVG (`<svg …>`); the client sanitizes it."
+          },
+          "styles": {
+            "description": "Button CSS: object or string (`background:#111;color:#fff`).",
+            "oneOf": [
+              {
+                "type": "object"
+              },
+              {
+                "type": "string"
+              }
+            ]
+          }
+        },
+        "deprecated": true
+      },
+      "IceServer": {
         "type": "object",
         "required": [
           "urls"
@@ -1559,7 +2368,35 @@
           }
         }
       },
-      "SinalDeVoz": {
+      "ServidorIce": {
+        "type": "object",
+        "required": [
+          "urls"
+        ],
+        "properties": {
+          "urls": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            ]
+          },
+          "username": {
+            "type": "string"
+          },
+          "credential": {
+            "type": "string"
+          }
+        },
+        "deprecated": true
+      },
+      "VoiceSignal": {
         "type": "object",
         "description": "The WebRTC `signal`, unchanged (offer/answer/candidate).",
         "properties": {
@@ -1578,6 +2415,27 @@
             "type": "object"
           }
         }
+      },
+      "SinalDeVoz": {
+        "type": "object",
+        "description": "The WebRTC `signal`, unchanged (offer/answer/candidate).",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "offer",
+              "answer",
+              "candidate"
+            ]
+          },
+          "sdp": {
+            "type": "string"
+          },
+          "candidate": {
+            "type": "object"
+          }
+        },
+        "deprecated": true
       }
     }
   }

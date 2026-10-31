@@ -105,8 +105,18 @@ describe("gateway AsyncAPI", () => {
       (found) => found[1]
     )
   );
+  const actionNames = {
+    mensagem: "message",
+    botoes: "buttons",
+    comandos: "commands",
+    "voz.entrar": "voice.join",
+    "voz.sair": "voice.leave",
+    "voz.presenca": "voice.presence",
+  };
   const codeActions = new Set(
-    [...source.matchAll(/kind === "([\w.]+)"/g)].map((found) => found[1])
+    [...source.matchAll(/kind === "([\w.]+)"/g)].map(
+      (found) => actionNames[found[1]] ?? found[1],
+    ),
   );
 
   it("every event dispatched by the gateway is documented", () => {
@@ -129,12 +139,12 @@ describe("gateway AsyncAPI", () => {
       map((message) => message["x-tipo"])
     );
     for (const kind of [
-    "mensagem",
-    "comandos",
-    "botoes",
-    "voz.entrar",
-    "voz.sair",
-    "voz.presenca",
+    "message",
+    "commands",
+    "buttons",
+    "voice.join",
+    "voice.leave",
+    "voice.presence",
     "voice.signal"])
     {
       assert.ok(codeActions.has(kind), `o código precisa tratar a ação ${kind}`);
