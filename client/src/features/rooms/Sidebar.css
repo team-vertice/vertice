@@ -338,16 +338,23 @@
 
 .room-members {
   margin: 0;
-  padding: 2px 10px 8px 62px;
+  padding: 2px 10px 8px 36px;
   list-style: none;
 }
 .room-member {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 3px 0;
+  gap: 6px;
+  padding: 2px 0;
   color: var(--ink);
   font-size: 14px;
+}
+.room-member .avatar {
+  flex: 0 0 auto;
+  width: 20px;
+  height: 20px;
+  font-size: 8px;
+  line-height: 1;
 }
 .room-member-name {
   min-width: 0;

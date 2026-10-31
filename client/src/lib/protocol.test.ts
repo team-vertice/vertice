@@ -35,7 +35,7 @@ describe("English wire protocol", () => {
       type: "rooms",
       rooms: [{ code: "PATIO", name: "Pátio", description: "conversa leve", icon: "⌁", tipo: "voz", protegida: false, count: 2 }],
     };
-    const wire = toWire(internal as any);
+    const wire = toWire(internal as any) as { rooms: Record<string, unknown>[] };
     expect(wire.rooms[0]).toMatchObject({
       code: "PATIO",
       roomName: "Pátio",

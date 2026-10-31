@@ -2,6 +2,7 @@ import { useTranslation } from "react-i18next";
 import { Icone } from "@/components/Icon";
 import { EtiquetaDeCargo } from "@/features/roles/RoleBadge";
 import { openTextRoom, peekChat } from "@/lib/chat/client";
+import { iniciais } from "@/lib/format";
 import { pedirPermissaoDeNotificacao } from "@/lib/notifications/notify";
 import { entrarNaSala } from "@/lib/runtime";
 import type { ListParticipant, RoomSummary } from "@/types/signaling-internal";
@@ -47,14 +48,18 @@ const estadoDe = (person: ListParticipant): string =>
     .filter(Boolean)
     .join(" ");
 
+const AVATAR_COLORS = ["avatar-lime", "avatar-coral", "avatar-yellow"] as const;
+
 function Participant({
   codigo,
   pessoa: person,
   eu,
+  indice,
 }: {
   codigo: string;
   pessoa: ListParticipant;
   eu: boolean;
+  indice: number;
 }) {
   const { t } = useTranslation();
   // Only voice rooms have participants; text room is a channel and does not go here.
@@ -77,6 +82,12 @@ function Participant({
       data-testid={`participante-${codigo}-${person.id}`}
       data-estado={state}
     >
+      <span
+        className={`avatar ${AVATAR_COLORS[indice % AVATAR_COLORS.length]}`}
+        aria-hidden="true"
+      >
+        {iniciais(person.name)}
+      </span>
       <span className="room-member-name">
         {person.name}
         {eu && <small> {t("rooms.room.you")}</small>}
@@ -241,11 +252,12 @@ export function LinhaDaSala({
 
       {!!item.participantes?.length && !recolhida && (
         <ul className="room-members" data-testid={`participantes-${item.code}`}>
-          {item.participantes.map((person) => (
+          {item.participantes.map((person, indice) => (
             <Participant
               key={person.id}
               codigo={item.code}
               pessoa={person}
+              indice={indice}
               eu={person.id === eu}
             />
           ))}
