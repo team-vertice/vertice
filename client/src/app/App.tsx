@@ -89,6 +89,9 @@ export function App() {
   const lendoDeFora = useChat((state) => state.deFora);
   const codigoLido = useChat((state) => state.sala);
   const onlineNoInicio = useOnlineInChannel(null);
+  // The floating people button is part of the initial screen and the text room,
+  // never over the voice stage.
+  const mostrarPessoas = !room || salaDeTexto !== null;
   // Voice room whose chat is open in the drawer, without entering it. It is she who
   // occupies the center: reading a room's chat is seeing the room.
   const salaEspiada =
@@ -101,8 +104,8 @@ export function App() {
   useBodyClasses();
 
   useEffect(() => {
-    if (!inicio) setPessoasNoInicio(false);
-  }, [inicio]);
+    if (!mostrarPessoas) setPessoasNoInicio(false);
+  }, [mostrarPessoas]);
 
   // Leaving the account closes the manager: it should not be reopened to someone else.
   useEffect(() => {
@@ -247,7 +250,9 @@ export function App() {
         <main className="main-content">
           <Topo aoAvisar={notify} />
 
-          {(!room || salaDeTexto !== null) && (
+          {/* Kept mounted so the main content never remounts when the button
+              appears/disappears (that used to drop audio and screen sharing). */}
+          <div className="people-fab-layer" hidden={!mostrarPessoas}>
             <>
               <button
                 type="button"
@@ -271,7 +276,7 @@ export function App() {
                 aoFechar={() => setPessoasNoInicio(false)}
               />
             </>
-          )}
+          </div>
 
           {salaDeTexto ? (
             // Text room: channel in the center. If the person is also in a room

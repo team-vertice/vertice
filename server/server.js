@@ -66,13 +66,21 @@ let cloudflareCredential = null;
  * URL waits until it times out. Removing it avoids candidates that only
  * delay the connection.
  */
-function noBlockedPorts(servers) {
-  return servers.map((server) => {
+function cleanIceServers(servers) {
+  const valid = [];
+  for (const server of servers ?? []) {
     const urls = []
       .concat(server.urls ?? [])
-      .filter((url) => !/:53(\?|$)/.test(String(url)));
-    return { ...server, urls };
-  });
+      .map((url) => String(url).trim())
+      .filter((url) => url && !/:53(\?|$)/.test(url));
+    if (!urls.length) continue;
+    // A TURN URL without credentials makes the browser throw and lose the whole
+    // peer connection. Drop just that entry and keep the rest.
+    const hasTurn = urls.some((url) => /^turns?:/i.test(url));
+    if (hasTurn && (!server.username || !server.credential)) continue;
+    valid.push({ ...server, urls });
+  }
+  return valid;
 }
 
 async function cloudflareTurn() {
@@ -112,7 +120,9 @@ async function cloudflareTurn() {
   if (!servers?.length)
     throw new Error("a Cloudflare respondeu sem servidores de ICE");
 
-  const cleanValues = noBlockedPorts(servers);
+  const cleanValues = cleanIceServers(servers);
+  if (!cleanValues.length)
+    throw new Error("a Cloudflare respondeu sem servidores ICE utilizáveis");
   // Renew before expiry: a credential that expires mid-call drops the
   // stream.
   cloudflareCredential = {
@@ -141,9 +151,10 @@ export async function getIceServers() {
   if (process.env.ICE_SERVERS_JSON) {
     try {
       const parsed = JSON.parse(process.env.ICE_SERVERS_JSON);
-      if (Array.isArray(parsed) && parsed.length) return parsed;
+      const clean = Array.isArray(parsed) ? cleanIceServers(parsed) : [];
+      if (clean.length) return clean;
       console.warn(
-        "ICE_SERVERS_JSON must be a non-empty list; using default STUN.",
+        "ICE_SERVERS_JSON has no usable ICE server (TURN needs username and credential); using default STUN.",
       );
     } catch {
       console.warn(
@@ -160,10 +171,10 @@ export async function getIceServers() {
   const turnPassword = String(process.env.TURN_PASSWORD || "");
 
   if (turnUrls.length && turnUser && turnPassword)
-    return [
+    return cleanIceServers([
       ...fallbackIceServers,
       { urls: turnUrls, username: turnUser, credential: turnPassword },
-    ];
+    ]);
 
   if (turnUrls.length || turnUser || turnPassword)
     console.warn(

@@ -27,7 +27,10 @@ interface Props {
 const modos: {
   valor: ViewMode;
   icone: string;
-  rotuloKey: "call.stage.grid" | "call.stage.highlight" | "call.stage.broadcastOnly";
+  rotuloKey:
+    | "call.stage.grid"
+    | "call.stage.highlight"
+    | "call.stage.broadcastOnly";
 }[] = [
   { valor: "grade", icone: "▦", rotuloKey: "call.stage.grid" },
   { valor: "destaque", icone: "▤", rotuloKey: "call.stage.highlight" },
@@ -155,7 +158,11 @@ export function PalcoDeVoz({ aoAbrirVolume }: Props) {
             <span
               className={`control-icon ${muted || deafened ? "is-off" : "is-on"}`}
             >
-              {descrever({ mudo: muted, compartilhando: sharing, surdo: deafened })}
+              {descrever({
+                mudo: muted,
+                compartilhando: sharing,
+                surdo: deafened,
+              })}
             </span>
           </span>
         </article>
@@ -242,7 +249,7 @@ export function PalcoDeVoz({ aoAbrirVolume }: Props) {
                 {detalhe && ` · ${detalhe}`}
 
                 <span
-                  className={`control-icon ${person.surdo || person.mudo ? "is-off" : "is-on"}`}
+                  className={`control-icon ${person.surdo || person.mudo ? "is-off" : "is-on"} ${person.bot ? "is-bot" : ""} `}
                 >
                   {descrever(person)}
                 </span>

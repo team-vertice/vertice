@@ -47,6 +47,7 @@ import {
 } from "../accounts/session";
 import { ClienteDeSinalizacao } from "../signaling/client";
 import { PeerManager } from "../webrtc/peers";
+import { usableIceServers } from "../webrtc/ice";
 import { whoToShowOnStage } from "../webrtc/stage";
 
 export { deveIgnorarSomProprio } from "./streaming";
@@ -327,7 +328,7 @@ function tratar(message: ServerMessage): void {
       }
       return;
     case "ice-config":
-      iceServers = message.servers;
+      iceServers = usableIceServers(message.servers);
       // Published for the script that proves the TURN; in normal use no one reads it.
       if ("__iceConfig" in window)
         (window as unknown as Record<string, unknown>).__iceConfig =

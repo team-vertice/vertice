@@ -12,6 +12,7 @@
 import type { WebRTCSignal } from "@/types/signaling-internal";
 import type { Quality, ChannelType } from "@/types/domain";
 import { adjustAudioSdp } from "./sdp";
+import { usableIceServers } from "./ice";
 import { aplicarQualidadeDeEnvio } from "./quality";
 
 export interface Peer {
@@ -155,7 +156,7 @@ export class PeerManager {
     if (existente) return existente;
 
     const connection = new RTCPeerConnection({
-      iceServers: this.opcoes.iceServers(),
+      iceServers: usableIceServers(this.opcoes.iceServers()),
     });
     const par: Peer = {
       id,
