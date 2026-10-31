@@ -216,6 +216,7 @@ const sessionList = new Map();
 // the room map — and the server calls it through three hooks: `chat:*` messages,
 // `/chat/` routes and room removed. Without chat (failed to start), voice continues.
 let chat = null;
+let avatarStorage = null;
 // Persistent accounts and roles: they only exist in server mode (DATABASE_URL or
 // VERTICE_AUTH=servidor). In local mode the module is not even instantiated.
 let accounts = null;
@@ -512,6 +513,18 @@ async function startAccounts({ dados: dataDir, config } = {}) {
   usernameChangeDays = resolved.usernameChangeDays;
   if (accounts) return;
   if (resolved.mode !== "servidor") return;
+  // Avatars live in the same bucket as chat, under their own prefix. Without an S3
+  // endpoint they go to the data folder, like the other local files.
+  const avatarFolder = dataFolder(dataDir);
+  avatarStorage = process.env.VERTICE_CHAT_S3_ENDPOINT
+    ? createS3Storage({
+        endpoint: process.env.VERTICE_CHAT_S3_ENDPOINT,
+        bucket: process.env.VERTICE_CHAT_S3_BUCKET || "vertice",
+        user: process.env.VERTICE_CHAT_S3_USUARIO,
+        password: process.env.VERTICE_CHAT_S3_SENHA,
+        prefix: process.env.VERTICE_AVATARES_S3_PREFIXO || "avatars/",
+      })
+    : createDiskStorage(join(avatarFolder, "avatars"));
   // Failure here aborts startup: running without authentication in published mode
   // would be worse than not starting.
   accounts = await createAccounts({
@@ -537,6 +550,7 @@ async function startAccounts({ dados: dataDir, config } = {}) {
       // After a role change, the room list is sent again so the tags
       // reflect the new hierarchy without waiting for the next presence update.
       announceRooms: () => announceRooms(),
+      peerUpdated: (socket) => updateMember(socket, {}),
       // On login, only this socket needs the list: it is now filtered by the
       // room permissions of the profile that just entered.
       announceRoomsTo: (socket) => {
@@ -867,7 +881,7 @@ function roomList(socket = null) {
         // there only the count is public, as it always was.
         participantes: password
           ? []
-          : [...members.values()].map(({ id, name, account, muted, screenSharing, deafened, contaId: accountId }) => ({
+          : [...members.values()].map(({ id, name, account, muted, screenSharing, deafened, contaId: accountId, socket }) => ({
               id,
               name,
               account: Boolean(account),
@@ -875,6 +889,8 @@ function roomList(socket = null) {
               screenSharing: Boolean(screenSharing),
               deafened: Boolean(deafened),
               cargo: accounts?.mainRoleOf(accountId) ?? null,
+              avatar: socket?.conta?.avatar ?? null,
+              avatarMime: socket?.conta?.avatarMime ?? null,
             })),
       };
     });
@@ -933,6 +949,8 @@ function roomSnapshot(room, socket) {
       screenSharing,
       deafened,
       cargo: accounts?.mainRoleOf(accountId) ?? null,
+      avatar: socket?.conta?.avatar ?? null,
+      avatarMime: socket?.conta?.avatarMime ?? null,
       bot: Boolean(socket?.bot),
       botoes: botoesDe(socket),
     }));
@@ -1152,6 +1170,8 @@ function updateMember(socket, values) {
         screenSharing: member.screenSharing,
         deafened: member.deafened,
         cargo: accounts?.mainRoleOf(member.socket?.conta?.id) ?? null,
+        avatar: member.socket?.conta?.avatar ?? null,
+        avatarMime: member.socket?.conta?.avatarMime ?? null,
         bot: Boolean(member.socket?.bot),
         botoes: botoesDe(member.socket),
       },
@@ -1889,6 +1909,92 @@ function requestIp(request) {
   );
 }
 
+const AVATAR_EXT = {
+  "image/png": "png",
+  "image/jpeg": "jpg",
+  "image/gif": "gif",
+  "image/webp": "webp",
+};
+const AVATAR_MIME = {
+  png: "image/png",
+  jpg: "image/jpeg",
+  jpeg: "image/jpeg",
+  gif: "image/gif",
+  webp: "image/webp",
+};
+const AVATAR_CORS = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+  "Access-Control-Allow-Headers": "Authorization, Content-Type",
+};
+
+async function serveAvatar(url, response) {
+  const match = /^\/avatar\/([0-9a-f-]{36})\.(png|jpg|jpeg|gif|webp)$/i.exec(url.pathname);
+  if (!match || !avatarStorage) return response.writeHead(404).end();
+  try {
+    const file = await avatarStorage.open(match[1]);
+    response.writeHead(200, {
+      ...AVATAR_CORS,
+      "Content-Type": AVATAR_MIME[match[2].toLowerCase()] ?? "application/octet-stream",
+      "Content-Length": file.tamanho,
+      "Cache-Control": "public, max-age=31536000, immutable",
+      "X-Content-Type-Options": "nosniff",
+    });
+    file.fluxo.pipe(response);
+  } catch {
+    response.writeHead(404).end();
+  }
+}
+
+async function uploadAvatar(request, response) {
+  const token = String(request.headers.authorization ?? "").split(" ")[1];
+  const socket = accounts ? await accounts.socketByAccess(token) : null;
+  const accountId = socket?.conta?.id;
+  if (!accountId) {
+    response.writeHead(401, { "Content-Type": "application/json" });
+    return response.end(JSON.stringify({ erro: "Entre com uma conta." }));
+  }
+  if (!avatarStorage) {
+    response.writeHead(503, { "Content-Type": "application/json" });
+    return response.end(JSON.stringify({ erro: "Avatares indisponíveis." }));
+  }
+  const mime = String(request.headers["content-type"] ?? "").split(";")[0].trim().toLowerCase();
+  const ext = AVATAR_EXT[mime];
+  if (!ext) {
+    response.writeHead(415, { "Content-Type": "application/json" });
+    return response.end(JSON.stringify({ erro: "Envie PNG, JPG, GIF ou WebP." }));
+  }
+  const limitMb = Number(process.env.VERTICE_AVATAR_MAX_MB ?? 0);
+  const limit = limitMb > 0 ? limitMb * 1024 * 1024 : Number.POSITIVE_INFINITY;
+  try {
+    const saved = await avatarStorage.save(
+      request,
+      limit,
+      Number(request.headers["content-length"]),
+    );
+    const url = `/avatar/${saved.id}.${ext}`;
+    const previous = socket.conta?.avatar;
+    const profile = await accounts.setAvatar(accountId, { avatar: url, mime });
+    if (previous && previous !== url) {
+      const old = /^\/avatar\/([0-9a-f-]{36})\./.exec(previous);
+      if (old) await avatarStorage.delete(old[1]).catch(() => undefined);
+    }
+    response.writeHead(200, {
+      ...AVATAR_CORS,
+      "Content-Type": "application/json; charset=utf-8",
+    });
+    response.end(JSON.stringify({ perfil: profile }));
+  } catch (cause) {
+    const tooLarge = cause?.constructor?.name === "FileTooLarge";
+    response.writeHead(tooLarge ? 413 : 500, { "Content-Type": "application/json" });
+    const tooLargeMessage =
+      limitMb > 0
+        ? `Imagem muito grande (máx. ${limitMb} MB).`
+        : "Falha ao salvar a imagem.";
+    response.end(JSON.stringify({ erro: tooLarge ? tooLargeMessage : "Falha ao salvar a imagem." }));
+  }
+}
+
 const requestHandler = async (request, response) => {
   // Route matrix: unknown /api is a JSON 404, never the SPA index.
   const requestUrl = new URL(
@@ -1928,6 +2034,14 @@ const requestHandler = async (request, response) => {
     }
     return response.writeHead(effects ? 404 : 503).end();
   }
+  if (requestUrl.pathname === "/conta/avatar" && request.method === "OPTIONS") {
+    response.writeHead(204, AVATAR_CORS).end();
+    return;
+  }
+  if (requestUrl.pathname === "/conta/avatar" && request.method === "POST")
+    return uploadAvatar(request, response);
+  if (requestUrl.pathname.startsWith("/avatar/") && request.method === "GET")
+    return serveAvatar(requestUrl, response);
   const requestPath = new URL(request.url, `http://${request.headers.host}`)
     .pathname;
   // Runtime config: the client reads the instance's default language without a rebuild.

@@ -151,6 +151,8 @@ export function createAccountService({
       permissoes: permissions,
       troca: usernameChange(account),
       tv: Number(account.tv) || 0,
+      avatar: account.avatar ?? null,
+      avatarMime: account.avatar_mime ?? null,
     };
   }
 
@@ -703,6 +705,14 @@ export function createAccountService({
  * Records the language chosen by the person. The interface has already changed locally;
  * This call only ensures that the choice accompanies the account on another device.
  */
+  async function setAvatar(accountId, { avatar, mime }) {
+    const account = await repository.byId(String(accountId ?? ""));
+    if (!account) throw new AccountError("Conta não encontrada.", "credencial");
+    await repository.setAvatar(account.id, avatar, mime);
+    invalidateProfiles();
+    return currentProfile(account.id);
+  }
+
   async function setLanguage(accountId, value) {
     const account = await repository.byId(String(accountId ?? ""));
     if (!account) throw new AccountError("Conta não encontrada.", "credencial");
@@ -1060,6 +1070,7 @@ export function createAccountService({
     setDisplayName: setDisplayName,
     changeUsername: changeUsername,
     setLanguage: setLanguage,
+    setAvatar: setAvatar,
     currentProfile: currentProfile,
     profileByAccountId: profileByAccountId,
     canAccount: canAccount,

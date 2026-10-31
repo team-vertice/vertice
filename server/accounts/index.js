@@ -262,6 +262,7 @@ export async function createAccounts({
       for (const socket of set) {
         socket.conta = profile;
         connections.send(socket, { type: "conta:perfil", perfil: profile });
+        connections.peerUpdated?.(socket);
       }
     }
     // The job tag in the room list is derived from the profile: without a new `rooms`, anyone
@@ -605,6 +606,14 @@ export async function createAccounts({
      * Profile of all accounts: this is the list of who can see a channel.
      */
     profilesByAccount: () => service.profilesByAccount(),
+    /**
+     * Updates the avatar of an account and re-announces the profile and rooms.
+     */
+    async setAvatar(accountId, data) {
+      const profile = await service.setAvatar(accountId, data);
+      await resyncProfiles();
+      return profile;
+    },
     /**
      * Is anyone connected with this account now?
      */

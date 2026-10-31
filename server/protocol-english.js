@@ -145,6 +145,8 @@ function permissions(value) {
 export function fromEnglish(message) {
   if (!message || typeof message !== "object") return message;
   const type = String(message.type ?? "");
+  // WebRTC signaling is opaque; do not translate `description`/`candidate`.
+  if (type === "signal") return { ...message };
   const out = base(message);
   if (TYPE[type]) out.type = TYPE[type];
 
@@ -324,6 +326,7 @@ const ENGLISH_TYPES = new Set([
 export function toEnglish(message) {
   if (!message || typeof message !== "object") return message;
   const type = String(message.type ?? "");
+  if (type === "signal") return { ...message };
   if (!ENGLISH_TYPES.has(type)) return message;
 
   if (type === "vertice")

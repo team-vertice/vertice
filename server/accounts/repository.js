@@ -25,6 +25,8 @@ const accountOf = (row) =>
     exibicao_chave: row.display_name_key,
     usuario_trocado_em: row.username_changed_at,
     idioma: row.language,
+    avatar: row.avatar ?? null,
+    avatar_mime: row.avatar_mime ?? null,
   };
 
 const accountValues = (account) =>
@@ -42,6 +44,8 @@ const accountValues = (account) =>
     display_name_key: account.exibicao_chave,
     username_changed_at: account.usuario_trocado_em,
     language: account.idioma,
+    avatar: account.avatar,
+    avatar_mime: account.avatar_mime,
   });
 
 const roleOf = (row) =>
@@ -132,6 +136,14 @@ export function createRepository(db) {
     // ---- contas
     insertAccount: (account) =>
       db.insertInto("accounts").values(accountValues(account)).execute(),
+
+    setAvatar(id, avatar, mime) {
+      return db
+        .updateTable("accounts")
+        .set({ avatar, avatar_mime: mime })
+        .where("id", "=", String(id ?? ""))
+        .execute();
+    },
 
     byId: (id) =>
       accounts()

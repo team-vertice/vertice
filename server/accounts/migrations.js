@@ -238,3 +238,14 @@ export const migrations = {
 
 
 migrations["008_english_schema"] = migracaoEnglishSchema;
+
+migrations["009_avatar"] = {
+  async up(db) {
+    await db.schema.alterTable("accounts").addColumn("avatar", "text").execute();
+    await db.schema.alterTable("accounts").addColumn("avatar_mime", "text").execute();
+  },
+  async down(db) {
+    await db.schema.alterTable("accounts").dropColumn("avatar_mime").execute();
+    await db.schema.alterTable("accounts").dropColumn("avatar").execute();
+  },
+};
