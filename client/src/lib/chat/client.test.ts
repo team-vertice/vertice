@@ -10,6 +10,7 @@ import {
   peekChat,
   closeTextRoom,
   pin,
+  deleteMessage,
   connectChat,
   fileUrl,
 } from "./client";
@@ -193,7 +194,12 @@ describe("chat client", () => {
 
   it("fixed by channel", () => {
     pin("m1", true);
-    expect(canal.enviadas).toContainEqual({ type: "chat:pin", id: "m1", pin: true });
+    expect(canal.enviadas).toContainEqual({ type: "chat:fixar", id: "m1", pin: true });
+  });
+
+  it("delete message uses the protocol name", () => {
+    deleteMessage("m1");
+    expect(canal.enviadas).toContainEqual({ type: "chat:apagar", id: "m1" });
   });
 
   it("mount the URL of the file from the server", () => {

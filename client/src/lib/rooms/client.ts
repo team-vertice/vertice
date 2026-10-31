@@ -124,5 +124,5 @@ export function setRoomInheritance(code: string, herdar: boolean): void {
  * Erase the room once and for all. Whoever is inside receives `sala-apagada` from the server.
  */
 export function deleteRoom(code: string): void {
-  ligacao?.enviar({ type: "sala:deleteMessage", code });
+  ligacao?.enviar({ type: "sala:apagar", code });
 }
