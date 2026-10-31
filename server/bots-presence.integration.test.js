@@ -31,7 +31,7 @@ const esperar = async (caixa, teste, ms = 5000, oque = "evento") => {
     if (achada) return achada;
     await new Promise((r) => setTimeout(r, 20));
   }
-  throw new Error(`não chegou: ${oque}`);
+  throw new Error(`did not arrive: ${oque}`);
 };
 
 const send = (message) => humano.send(JSON.stringify(message));
@@ -99,8 +99,8 @@ after(async () => {
   rmSync(folder, { recursive: true, force: true });
 });
 
-describe("voz.presenca (transmissão de vídeo)", () => {
-  it("ao entrar na voz, a presença diz que não está transmitindo", async () => {
+describe("voice.presence (video streaming)", () => {
+  it("on joining voice, presence says it is not streaming", async () => {
     gateway.send(JSON.stringify({ op: 4, d: { tipo: "voz.entrar", code: "CINEMA" } }));
     await esperar(doBot, (m) => m.t === "voice.joined");
     const joined = await esperar(
@@ -111,7 +111,7 @@ describe("voz.presenca (transmissão de vídeo)", () => {
     assert.equal(joined.peer.bot, true);
   });
 
-  it("transmitindo: a sala recebe peer-updated com screenSharing", async () => {
+  it("streaming: the room receives peer-updated with screenSharing", async () => {
     const before = doHumano.length;
     gateway.send(JSON.stringify({ op: 4, d: { tipo: "voz.presenca", transmitindo: true } }));
     const updated = await esperar(
@@ -127,7 +127,7 @@ describe("voz.presenca (transmissão de vídeo)", () => {
     assert.equal(updated.peer.bot, true);
   });
 
-  it("a barra lateral (rooms) mostra a transmissão", async () => {
+  it("the sidebar (rooms) shows the stream", async () => {
     // The ad is what triggers `announceRooms`; repeating `true` is idempotent.
     const before = doHumano.length;
     gateway.send(JSON.stringify({ op: 4, d: { tipo: "voz.presenca", transmitindo: true } }));
@@ -156,7 +156,7 @@ describe("voz.presenca (transmissão de vídeo)", () => {
     assert.equal(updated.peer.screenSharing, false);
   });
 
-  it("fora da voz, o anúncio é recusado", async () => {
+  it("outside voice, the announcement is refused", async () => {
     gateway.send(JSON.stringify({ op: 4, d: { tipo: "voz.sair" } }));
     await esperar(doBot, (m) => m.t === "voice.left");
     gateway.send(JSON.stringify({ op: 4, d: { tipo: "voz.presenca", transmitindo: true } }));
@@ -164,7 +164,7 @@ describe("voz.presenca (transmissão de vídeo)", () => {
     assert.match(error.d.mensagem, /não está numa sala de voz/);
   });
 
-  it("ao voltar para a voz, a presença recomeça em falso", async () => {
+  it("on returning to voice, presence starts again as false", async () => {
     const before = doHumano.length;
     gateway.send(JSON.stringify({ op: 4, d: { tipo: "voz.entrar", code: "CINEMA" } }));
     await esperar(doBot, (m) => m.t === "voice.joined" && m.d.code === "CINEMA");
@@ -177,6 +177,6 @@ describe("voz.presenca (transmissão de vídeo)", () => {
       5000,
       "peer-joined da volta",
     );
-    assert.equal(joined.peer.screenSharing, false, "entrar na voz reseta a presença");
+    assert.equal(joined.peer.screenSharing, false, "joining voice resets presence");
   });
 });

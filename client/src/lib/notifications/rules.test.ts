@@ -10,7 +10,7 @@ const base = {
 };
 
 describe("mention", () => {
-  it("finds @nome, without capitalization, and does not find a similar name", () => {
+  it("finds @name, without capitalization, and does not find a similar name", () => {
     expect(mencionaVoce("oi @Ana tudo bem?", "ana")).toBe(true);
     expect(mencionaVoce("@ana", "ana")).toBe(true);
     expect(mencionaVoce("oi @anabela", "ana")).toBe(false);

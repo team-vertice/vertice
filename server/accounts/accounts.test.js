@@ -31,7 +31,7 @@ const last = (s, kind) =>
 
 async function send(s, message) {
   const handled = await accountsModule.onMessage(s, message);
-  assert.equal(handled, true, `mensagem não tratada: ${message.type}`);
+  assert.equal(handled, true, `unhandled message: ${message.type}`);
   return s.caixa.at(-1);
 }
 
@@ -112,7 +112,7 @@ describe("accounts and sessions", () => {
     });
     assert.equal(
       last(t, "auth-error").message,
-      "Essa conta já existe nesta instância.",
+      "This account already exists in this instance.",
     );
 
     const u = socket("errado");
@@ -143,7 +143,7 @@ describe("renewal and roles", () => {
     await send(s, { type: "renovar", refresh: first.refresh });
     assert.equal(
       last(s, "auth-error")?.message,
-      "Sessão expirada. Entre de novo.",
+      "Session expired. Sign in again.",
     );
     assert.equal(last(s, "sessao-expirada")?.motivo, "reuso");
   });

@@ -51,7 +51,7 @@ async function client() {
       if (achada) return achada;
       await new Promise((r) => setTimeout(r, 20));
     }
-    throw new Error("não chegou a mensagem esperada");
+    throw new Error("the expected message did not arrive");
   };
   speak({ type: "cliente", protocolo: 1, versao: "teste" });
   await esperar((m) => m.type === "auth-config");

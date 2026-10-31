@@ -53,7 +53,7 @@ async function client() {
       if (achada) return achada;
       await new Promise((r) => setTimeout(r, 20));
     }
-    throw new Error("não chegou a mensagem esperada");
+    throw new Error("the expected message did not arrive");
   };
   /**
  * It only takes a short time to prove that something is *not* enough.
@@ -73,7 +73,7 @@ async function client() {
       if (achada) return achada;
       await new Promise((r) => setTimeout(r, 20));
     }
-    throw new Error("não chegou a mensagem esperada");
+    throw new Error("the expected message did not arrive");
   };
   const silencioDepois = async (teste, start, ms = 600) => {
     await new Promise((r) => setTimeout(r, ms));
@@ -101,7 +101,7 @@ async function registrar(name) {
   return { ...c, perfil: auth.perfil };
 }
 
-describe("menção avisa onde a pessoa estiver", () => {
+describe("a mention notifies wherever the person is", () => {
   let bia;
   let ana;
 
@@ -118,7 +118,7 @@ describe("menção avisa onde a pessoa estiver", () => {
     await ana.esperar((m) => m.type === "room-joined" && m.room.code === OTHER);
   });
 
-  it("quem foi marcado recebe o aviso, mesmo em outra sala", async () => {
+  it("whoever was mentioned receives the notice, even in another room", async () => {
     bia.falar({ type: "chat:enviar", texto: "oi @ana, dá uma olhada" });
 
     const mencao = await ana.esperar((m) => m.type === "chat:mencao");
@@ -132,7 +132,7 @@ describe("menção avisa onde a pessoa estiver", () => {
     assert.equal(ana.recebidas.some((m) => m.type === "chat:mensagem"), false);
   });
 
-  it("vale o nome de exibição, com espaço, digitado à mão", async () => {
+  it("the display name applies, with a space, typed by hand", async () => {
     ana.falar({ type: "conta:exibicao", exibicao: "Ana Clara" });
     await ana.esperar((m) => m.type === "conta:perfil");
     const start = ana.marco();
@@ -143,7 +143,7 @@ describe("menção avisa onde a pessoa estiver", () => {
     assert.match(mencao.texto, /@Ana Clara/);
   });
 
-  it("quem não enxerga a sala não é avisado", async () => {
+  it("whoever cannot see the room is not notified", async () => {
     // Ana's account is explicitly blocked from this room.
     bia.falar({
       type: "sala:permissao",
@@ -159,11 +159,11 @@ describe("menção avisa onde a pessoa estiver", () => {
     assert.equal(
       await ana.silencioDepois((m) => m.type === "chat:mencao", start),
       true,
-      "menção a quem não pode ler a sala não vira aviso",
+      "a mention of someone who cannot read the room does not become a notice",
     );
   });
 
-  it("quem foi bloqueado volta a ser avisado quando o acesso volta", async () => {
+  it("whoever was blocked is notified again when access returns", async () => {
     const start = ana.marco();
     bia.falar({
       type: "sala:permissao",
@@ -178,7 +178,7 @@ describe("menção avisa onde a pessoa estiver", () => {
     await ana.esperarDepois((m) => m.type === "chat:mencao", start);
   });
 
-  it("marcar a si mesmo não avisa ninguém", async () => {
+  it("mentioning yourself notifies no one", async () => {
     const start = bia.marco();
     bia.falar({ type: "chat:enviar", texto: "@bia e eu com isso" });
     assert.equal(

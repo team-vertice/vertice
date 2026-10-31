@@ -5,8 +5,8 @@ import { MAXIMO_NA_PILHA, posicaoDaPilha } from "./notifications.js";
 const area = { x: 0, y: 0, largura: 1920, altura: 1080 };
 const size = { largura: 340, altura: 84 };
 
-describe("pilha de notificações", () => {
-  it("a primeira fica no canto inferior direito, com margem", () => {
+describe("notification stack", () => {
+  it("the first sits in the bottom-right corner, with a margin", () => {
     assert.deepEqual(posicaoDaPilha({ indice: 0, area, ...size }), { x: 1920 - 340 - 16, y: 1080 - 84 - 16 });
   });
 
@@ -17,12 +17,12 @@ describe("pilha de notificações", () => {
     assert.equal(a.y - b.y, 84 + 10);
   });
 
-  it("respeita a área de trabalho que não começa em zero (segundo monitor)", () => {
+  it("respects a work area that does not start at zero (second monitor)", () => {
     const deslocada = { x: 1920, y: 0, largura: 1920, altura: 1080 };
     assert.equal(posicaoDaPilha({ indice: 0, area: deslocada, ...size }).x, 1920 + 1920 - 340 - 16);
   });
 
-  it("há um limite de quantas aparecem ao mesmo tempo", () => {
+  it("there is a limit on how many appear at once", () => {
     assert.equal(MAXIMO_NA_PILHA, 4);
   });
 });

@@ -45,7 +45,7 @@ const esperar = async (caixa, teste, ms = 5000, oque = "evento") => {
     if (achada) return achada;
     await new Promise((r) => setTimeout(r, 20));
   }
-  throw new Error(`não chegou: ${oque}`);
+  throw new Error(`did not arrive: ${oque}`);
 };
 
 const send = (message) => humano.send(JSON.stringify(message));
@@ -109,7 +109,7 @@ before(async () => {
     JSON.stringify({ op: 2, d: { sessao: session, intents: ["MESSAGES"], botoes: BOTOES } }),
   );
   const pronto = await esperar(doBot, (m) => m.t === "ready");
-  assert.equal(pronto.d.botoes.length, 2, "o item sem ícone e sem texto é descartado");
+  assert.equal(pronto.d.botoes.length, 2, "an item without icon or text is discarded");
 
   // O dono entra na VOZ1 para ver o card do bot.
   send({ type: "join-room", code: "VOZ1" });
@@ -133,7 +133,7 @@ describe("buttons on the bot card", () => {
     );
     assert.equal(joined.peer.bot, true);
     assert.equal(joined.peer.botoes[0].action, "tocar");
-    assert.ok(joined.peer.botoes[1].texto, "o segundo item é o de texto");
+    assert.ok(joined.peer.botoes[1].texto, "the second item is the text one");
     const play = joined.peer.botoes.find((b) => b.action === "tocar");
     assert.equal(play.actionText, "Tocar");
     assert.match(play.Icone, /^<svg/);
@@ -275,7 +275,7 @@ describe("buttons on the bot card", () => {
       doHumano,
       (m) => m.type === "bot:acao:resultado" && /Calma/.test(m.erro ?? ""),
       5000,
-      "o teto de cliques",
+      "the click ceiling",
     );
     assert.equal(resultado.ok, false);
   });

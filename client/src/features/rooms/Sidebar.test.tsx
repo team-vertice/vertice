@@ -487,7 +487,7 @@ describe("list of rooms with participants", () => {
     expect(screen.queryByTestId("participantes-PATIO")).toBeNull();
   });
 
-  it("change interface texts without changing the data-estado contract", async () => {
+  it("change interface texts without changing the data-state contract", async () => {
     await i18n.changeLanguage("en");
     montar();
 

@@ -41,7 +41,7 @@ async function client(name) {
       if (achada) return achada;
       await new Promise((r) => setTimeout(r, 20));
     }
-    throw new Error("não chegou a mensagem esperada");
+    throw new Error("the expected message did not arrive");
   };
   speak({ type: "cliente", protocolo: 1, versao: "teste" });
   await esperar((m) => m.type === "rooms");
@@ -53,8 +53,8 @@ async function client(name) {
 const room = (m, codigo) => m.rooms.find((r) => r.code === codigo);
 const aListaCom = (codigo, teste) => (m) => m.type === "rooms" && teste(room(m, codigo));
 
-describe("lista de salas com participantes", () => {
-  it("cada sala sem senha traz quem está nela, com o estado de cada um", async () => {
+describe("room list with participants", () => {
+  it("each room without a password brings who is in it, with each one's state", async () => {
     const ana = await client("ana");
     const bia = await client("bia");
     ana.falar({ type: "join-room", code: "PATIO" });
@@ -69,7 +69,7 @@ describe("lista de salas com participantes", () => {
     assert.equal(room(vista, "ESTUDIO").participantes.length, 0);
   });
 
-  it("mudar o estado (mudo, tela) chega a todos pela própria lista", async () => {
+  it("changing state (muted, screen) reaches everyone through the list itself", async () => {
     const dani = await client("dani");
     const eva = await client("eva");
     dani.falar({ type: "join-room", code: "VARANDA" });
@@ -79,7 +79,7 @@ describe("lista de salas com participantes", () => {
     assert.equal(room(list, "VARANDA").participantes.find((p) => p.name === "dani").muted, false);
   });
 
-  it("sala com senha: só a quantidade, sem nomes", async () => {
+  it("password-protected room: only the count, without names", async () => {
     const owner = await client("dono");
     owner.falar({ type: "create-room", code: "COFRE", password: "abcd" });
     const list = await owner.esperar(aListaCom("COFRE", (s) => s?.count === 1));
@@ -91,7 +91,7 @@ describe("lista de salas com participantes", () => {
     assert.equal(JSON.stringify(curioso.recebidas).includes("dono\",\"account"), false, "o nome do dono não vaza para quem não entrou");
   });
 
-  it("espiar o chat de uma sala com senha é recusado pelo servidor de verdade", async () => {
+  it("peeking at a password-protected room's chat is refused by the real server", async () => {
     const owner = await client("dono2");
     owner.falar({ type: "create-room", code: "TRANCA", password: "abcd" });
     await owner.esperar((m) => m.type === "room-joined");

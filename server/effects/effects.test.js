@@ -64,8 +64,8 @@ async function setup({ storage, folder } = {}) {
   return { effects, base, create, sentMessages: sent, close, dataDir: data };
 }
 
-describe("efeitos com MinIO", () => {
-  it("o áudio vai para o armazenamento, não para o banco", async () => {
+describe("effects with MinIO", () => {
+  it("the audio goes to storage, not to the database", async () => {
     const storage = memoryStorage();
     const { create, base, close, effects } = await setup({ storage });
     const response = await create(Buffer.from("conteudo-do-efeito"));
@@ -82,7 +82,7 @@ describe("efeitos com MinIO", () => {
     await close();
   });
 
-  it("remover apaga o objeto também", async () => {
+  it("removing also deletes the object", async () => {
     const storage = memoryStorage();
     const { create, effects, close } = await setup({ storage });
     const { efeito: effect } = await (await create()).json();
@@ -93,7 +93,7 @@ describe("efeitos com MinIO", () => {
     await close();
   });
 
-  it("objeto sumido do armazenamento responde 404, sem derrubar o servidor", async () => {
+  it("a missing object in storage responds 404, without bringing down the server", async () => {
     const storage = memoryStorage();
     const { create, base, close } = await setup({ storage });
     const { efeito: effect } = await (await create()).json();
@@ -103,7 +103,7 @@ describe("efeitos com MinIO", () => {
     await close();
   });
 
-  it("efeitos antigos (áudio no banco) migram para o armazenamento ao subir", async () => {
+  it("old effects (audio in the database) migrate to storage on startup", async () => {
     const folder = await mkdtemp(join(tmpdir(), "vertice-efeitos-migra-"));
     folders.push(folder);
     // Before: without storage, audio lives in the database.
@@ -127,7 +127,7 @@ describe("efeitos com MinIO", () => {
 });
 
 describe("efeitos sem MinIO", () => {
-  it("segue guardando o áudio no banco", async () => {
+  it("keeps storing the audio in the database", async () => {
     const { create, base, close } = await setup();
     const { efeito: effect } = await (await create(Buffer.from("no-banco"))).json();
     const audio = await fetch(`${base}/efeitos/${effect.id}`);

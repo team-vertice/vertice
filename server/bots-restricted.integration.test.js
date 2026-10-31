@@ -31,7 +31,7 @@ const esperar = async (caixa, teste, ms = 5000, oque = "evento") => {
     if (achada) return achada;
     await new Promise((r) => setTimeout(r, 20));
   }
-  throw new Error(`não chegou: ${oque}`);
+  throw new Error(`did not arrive: ${oque}`);
 };
 
 const send = (message) => humano.send(JSON.stringify(message));
@@ -244,6 +244,6 @@ describe("the token is what limits it (the panel list)", () => {
       fechou,
       new Promise((r) => setTimeout(() => r("sem fechar"), 5000)),
     ]);
-    assert.equal(codigo, 4003, "fechou com intent não permitida");
+    assert.equal(codigo, 4003, "closed with an intent that is not allowed");
   });
 });

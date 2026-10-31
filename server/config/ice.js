@@ -36,8 +36,8 @@ export async function generateCloudflareTurnCredentials() {
 
 export async function getIceServers() {
   try {
-    const ClauflrareTurnCredentials = await generateCloudflareTurnCredentials();
-    if (ClauflrareTurnCredentials) return ClauflrareTurnCredentials;
+    const cloudflareTurnCredentials = await generateCloudflareTurnCredentials();
+    if (cloudflareTurnCredentials) return cloudflareTurnCredentials;
   } catch (error) {
     if (process.env.ICE_SERVERS_JSON) {
       try {
@@ -76,7 +76,7 @@ export async function getIceServers() {
 
     if (turnUrls.length || turnUser || turnPassword) {
       console.warn(
-        "TURN incompleto; defina TURN_URL, TURN_USER e TURN_PASSWORD juntos.",
+        "Incomplete TURN configuration; set TURN_URL, TURN_USER and TURN_PASSWORD together.",
       );
     }
 

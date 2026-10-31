@@ -6,26 +6,26 @@ import { describe, it } from "node:test";
 import { accountsConfig, accountMode } from "./accounts.js";
 
 describe("modo de contas", () => {
-  it("sem DATABASE_URL é local", () => {
+  it("without DATABASE_URL it is local", () => {
     assert.equal(accountMode({}), "local");
   });
 
-  it("com DATABASE_URL é servidor", () => {
+  it("with DATABASE_URL it is server", () => {
     assert.equal(accountMode({ DATABASE_URL: "postgres://x/y" }), "servidor");
   });
 
-  it("VERTICE_AUTH=local desliga mesmo com Postgres", () => {
+  it("VERTICE_AUTH=local disables it even with Postgres", () => {
     assert.equal(
       accountMode({ DATABASE_URL: "postgres://x/y", VERTICE_AUTH: "local" }),
       "local",
     );
   });
 
-  it("VERTICE_AUTH=servidor liga mesmo em SQLite", () => {
+  it("VERTICE_AUTH=servidor enables it even on SQLite", () => {
     assert.equal(accountMode({ VERTICE_AUTH: "servidor" }), "servidor");
   });
 
-  it("a opção explícita vence o ambiente (desktop)", () => {
+  it("the explicit option beats the environment (desktop)", () => {
     assert.equal(
       accountMode(
         { DATABASE_URL: "postgres://x/y", VERTICE_AUTH: "servidor" },
@@ -35,7 +35,7 @@ describe("modo de contas", () => {
     );
   });
 
-  it("resolve os limites com padrões seguros", () => {
+  it("resolves the limits with safe defaults", () => {
     const config = accountsConfig({});
     assert.equal(config.mode, "local");
     assert.equal(config.minPassword, 8);

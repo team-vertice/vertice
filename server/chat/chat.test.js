@@ -267,7 +267,7 @@ describe("chat without joining the call", () => {
     assert.deepEqual(
       last(ana, "chat:historico").mensagens.map((m) => m.texto),
       ["oi do estúdio"],
-      "o histórico é o da sala aberta",
+      "the history is the open room's",
     );
     assert.ok(rooms.get("PATIO").has(ana), "ela continua no Pátio (a chamada não muda)");
   });

@@ -24,7 +24,7 @@ describe("bandeja", () => {
     return { bandeja, chamadas, menu: () => menu, clicar: () => aoClicar?.() };
   };
 
-  it("menu com Abrir e Sair, cada um fazendo o seu", () => {
+  it("menu with Open and Quit, each doing its part", () => {
     const { chamadas, menu } = montar();
     assert.deepEqual(menu().map((item) => item.label), ["Abrir Vértice", "Sair"]);
     menu()[0].click();
@@ -32,13 +32,13 @@ describe("bandeja", () => {
     assert.deepEqual(chamadas.filter(([c]) => c === "mostrar" || c === "sair"), [["mostrar"], ["sair"]]);
   });
 
-  it("clicar no ícone mostra a janela", () => {
+  it("clicking the icon shows the window", () => {
     const { chamadas, clicar } = montar();
     clicar();
     assert.deepEqual(chamadas.at(-1), ["mostrar"]);
   });
 
-  it("usa o ícone desenhado e a dica com o nome do app", () => {
+  it("uses the drawn icon and the tooltip with the app name", () => {
     const { chamadas } = montar();
     const [, imagem] = chamadas.find(([c]) => c === "tray");
     assert.equal(imagem.opcoes.width, imagem.opcoes.height);

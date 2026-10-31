@@ -53,7 +53,7 @@ describe("room permissions", () => {
     useRoomPermissions.setState({ ...VAZIO });
   });
 
-  it("asks for permissions when opening and lists @todos, roles and accounts", () => {
+  it("asks for permissions when opening and lists @all, roles and accounts", () => {
     abrirStore();
     render(<PermissoesDaSalaModal code="PATIO" aoFechar={() => {}} />);
     expect(rooms.openRoomPermissions).toHaveBeenCalledWith("PATIO");
@@ -62,7 +62,7 @@ describe("room permissions", () => {
     expect(screen.getByTestId("alvo-conta:c1")).toBeInTheDocument();
   });
 
-  it("deny access in @todos goes to the server with the target and key", async () => {
+  it("deny access in @all goes to the server with the target and key", async () => {
     abrirStore();
     render(<PermissoesDaSalaModal code="PATIO" aoFechar={() => {}} />);
     await userEvent.click(screen.getByTestId("sala-permissao-@all-acessar-negar"));

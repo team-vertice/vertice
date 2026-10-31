@@ -7,8 +7,8 @@ const pixel = (bitmap, size, x, y) => {
   return { b: bitmap[i], g: bitmap[i + 1], r: bitmap[i + 2], a: bitmap[i + 3] };
 };
 
-describe("ícone do app", () => {
-  it("sem fundo: o símbolo em verde-limão, o resto transparente (bandeja)", () => {
+describe("app icon", () => {
+  it("without background: the lime-green symbol, the rest transparent (tray)", () => {
     const t = 64;
     const bitmap = desenharIcone(t);
     assert.equal(bitmap.length, t * t * 4);
@@ -19,7 +19,7 @@ describe("ícone do app", () => {
     assert.equal(pixel(bitmap, t, 12, 32).a, 0, "miolo vazio");
   });
 
-  it("com fundo: quadrado escuro de cantos arredondados, símbolo no meio (pacotes e janela)", () => {
+  it("with background: dark rounded square, symbol in the middle (packages and window)", () => {
     const t = 256;
     const bitmap = desenharIcone(t, { fundo: true });
     assert.equal(pixel(bitmap, t, 0, 0).a, 0, "canto arredondado fica transparente");

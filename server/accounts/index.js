@@ -61,12 +61,12 @@ const ACCOUNT_TYPES = new Set([
 export async function resolveSecret({ secret, dataDir, databaseUrl }) {
   if (secret) {
     if (String(secret).length < 32)
-      throw new Error("VERTICE_JWT_SEGREDO precisa ter 32 caracteres ou mais.");
+      throw new Error("VERTICE_JWT_SEGREDO must be at least 32 characters long.");
     return secret;
   }
   if (databaseUrl)
     throw new Error(
-      "Defina VERTICE_JWT_SEGREDO (32 caracteres ou mais) quando há DATABASE_URL.",
+      "Set VERTICE_JWT_SEGREDO (32 characters or more) when DATABASE_URL is set.",
     );
   const file = join(dataDir, "jwt.segredo");
   try {

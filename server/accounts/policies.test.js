@@ -43,7 +43,7 @@ describe("HTTP routes", () => {
 describe("WebSocket messages", () => {
   it("every known message has a policy", () => {
     for (const kind of KNOWN_MESSAGES)
-      assert.ok(MESSAGES[kind], `sem política: ${kind}`);
+      assert.ok(MESSAGES[kind], `no policy: ${kind}`);
   });
 
   it("an unknown message is denied", () => {

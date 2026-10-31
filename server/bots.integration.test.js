@@ -227,7 +227,7 @@ describe("gateway", () => {
       if (achada) return achada;
       await new Promise((r) => setTimeout(r, 20));
     }
-    throw new Error("não chegou o evento esperado");
+    throw new Error("the expected event did not arrive");
   };
 
   before(async () => {
@@ -409,7 +409,7 @@ describe("voice message", () => {
     assert.equal(resposta.status, 200);
     const body = await resposta.json();
     const recado = body.mensagens.find((m) => m.tipo === "voz");
-    assert.ok(recado, "a mensagem de voz precisa estar no histórico");
+    assert.ok(recado, "the voice message must be in the history");
 
     // The signed URL is what the client uses in <audio>: it downloads the same bytes.
     const baixado = await fetch(
@@ -462,7 +462,7 @@ describe("mention of the bot", () => {
       if (achada) return achada;
       await new Promise((r) => setTimeout(r, 20));
     }
-    throw new Error("não chegou o evento esperado");
+    throw new Error("the expected event did not arrive");
   };
 
   const publicar = (token, text) =>
@@ -523,7 +523,7 @@ describe("mention of the bot", () => {
     assert.equal(
       received.filter((m) => m.t === "message.created").length,
       0,
-      "canal com prefixo não entrega mensagem sem prefixo",
+      "a channel with a prefix does not deliver a message without it",
     );
   });
 
@@ -542,7 +542,7 @@ describe("mention of the bot", () => {
     const chamado = await esperar(
       (m) => m.t === "mention" && m.d.texto === "!ping @sino",
     );
-    assert.equal(chamado.d.id, event.d.id, "é a mesma mensagem, dois eventos");
+    assert.equal(chamado.d.id, event.d.id, "it is the same message, two events");
   });
 
   it("the bot does not badge itself", async () => {
@@ -689,7 +689,7 @@ describe("comandos no autocompletar", () => {
       if (achada) return achada;
       await new Promise((r) => setTimeout(r, 20));
     }
-    throw new Error("não chegou a resposta esperada");
+    throw new Error("the expected response did not arrive");
   };
 
   const pedir = async (canal) => {
@@ -758,7 +758,7 @@ describe("comandos no autocompletar", () => {
   it("the room returns the bot commands, with the channel prefix", async () => {
     const resposta = await pedir("PATIO");
     assert.equal(resposta.code, "PATIO");
-    assert.equal(resposta.bots.length, 1, "só o bot que escreve no canal");
+    assert.equal(resposta.bots.length, 1, "only the bot that writes in the channel");
     const [entry] = resposta.bots;
     assert.equal(entry.usuario, "painel");
     assert.equal(entry.prefixo, "!");
@@ -810,7 +810,7 @@ describe("all channels (wildcard)", () => {
       if (achada) return achada;
       await new Promise((r) => setTimeout(r, 20));
     }
-    throw new Error("não chegou o esperado");
+    throw new Error("the expected value did not arrive");
   };
 
   /**
@@ -913,7 +913,7 @@ describe("all channels (wildcard)", () => {
     assert.equal(
       doBot.filter((m) => m.t === "message.created").length,
       before + 1,
-      "só o que tem o prefixo chega",
+      "only what has the prefix arrives",
     );
   });
 
@@ -965,7 +965,7 @@ describe("where the author is in the voice", () => {
       if (achada) return achada;
       await new Promise((r) => setTimeout(r, 20));
     }
-    throw new Error("não chegou o esperado");
+    throw new Error("the expected value did not arrive");
   };
 
   /**

@@ -64,7 +64,7 @@ describe("hosted installers", () => {
     const deb = await send(installers, "a", { versao: "1.4.3" });
     await send(installers, "b", { sistema: "windows", rotulo: "Windows", nome: "Vertice Setup.exe", versao: "1.10.0" });
     const publico = await installers.publicList();
-    assert.equal(publico.versao, "1.10.0", "compara número a número");
+    assert.equal(publico.versao, "1.10.0", "compares number by number");
     assert.deepEqual(
       publico.links.map((l) => [l.sistema, l.rotulo]),
       [["windows", "Windows"], ["linux", "Linux (.deb)"]],

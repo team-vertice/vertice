@@ -139,7 +139,7 @@ describe("avisar", () => {
     delete (window as { vertice?: unknown }).vertice;
     class Notificacao {
       static permission = "denied";
-      constructor() { throw new Error("não devia criar"); }
+      constructor() { throw new Error("should not be created"); }
     }
     vi.stubGlobal("Notification", Notificacao);
     expect(() => notifyIfNeeded(msg("bia", "oi"))).not.toThrow();
@@ -215,7 +215,7 @@ describe("avisar", () => {
       delete (window as { vertice?: unknown }).vertice;
       class Notificacao {
         static permission = "granted";
-        constructor() { throw new Error("não devia criar"); }
+        constructor() { throw new Error("should not be created"); }
       }
       vi.stubGlobal("Notification", Notificacao);
       expect(() => notifyIfNeeded(msg("bia", "oi"))).not.toThrow();

@@ -33,7 +33,7 @@ const esperar = async (caixa, teste, ms = 5000, oque = "evento") => {
     if (achada) return achada;
     await new Promise((r) => setTimeout(r, 20));
   }
-  throw new Error(`não chegou: ${oque}`);
+  throw new Error(`did not arrive: ${oque}`);
 };
 
 const send = (message) => humano.send(JSON.stringify(message));
@@ -60,7 +60,7 @@ before(async () => {
   send({ type: "register", username: "maicon", password: "senha-boa-123" });
   const auth = await esperar(doHumano, (m) => m.type === "auth");
   await esperar(doHumano, (m) => m.type === "authenticated");
-  assert.equal(auth.perfil.dono, true, "o dono é quem mexe no grupo");
+  assert.equal(auth.perfil.dono, true, "the owner is the one who changes the group");
 
   // Customized rooms, without your own permission: the group is in charge.
   send({ type: "create-room", code: "RADIO", name: "Radio", kind: "texto" });
@@ -132,8 +132,8 @@ after(async () => {
   delete process.env.VERTICE_DONO;
 });
 
-describe("sala que herda permissões do grupo", () => {
-  it("o bot entra no texto e na voz sem exceção nenhuma", async () => {
+describe("room that inherits group permissions", () => {
+  it("the bot joins text and voice without any exception", async () => {
     const pronto = await esperar(doBot, (m) => m.t === "ready");
     assert.deepEqual(pronto.d.ouvindo, ["RADIO"]);
 
@@ -155,7 +155,7 @@ describe("sala que herda permissões do grupo", () => {
     );
   });
 
-  it("fechado o grupo (@all negar), o bot continua tocando", async () => {
+  it("with the group closed (@all deny), the bot keeps playing", async () => {
     // The room inherits: closing @all in the group closes the text and voice for people.
     send({ type: "sala:grupo:permissao", grupoId: "privadas", alvo: "@all", chave: "acessar", valor: "negar" });
     send({ type: "sala:grupo:permissao", grupoId: "privadas", alvo: "@all", chave: "conversar", valor: "negar" });
@@ -179,7 +179,7 @@ describe("sala que herda permissões do grupo", () => {
     assert.equal(event.d.sala, "RADIO");
   });
 
-  it("desligar a herança também não muda nada para o bot", async () => {
+  it("disabling inheritance also changes nothing for the bot", async () => {
     for (const code of ["RADIO", "EQUIPE"]) send({ type: "sala:herdar", code, herdar: false });
     await new Promise((r) => setTimeout(r, 400));
 

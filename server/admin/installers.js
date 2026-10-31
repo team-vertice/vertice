@@ -78,7 +78,7 @@ export function createInstallers({ folder, storage, catalog, maxBytes = 1024 ** 
     storage ??= createDiskStorage(folder);
     catalog ??= catalogInFile(join(folder, "catalogo.json"));
   }
-  if (!storage || !catalog) throw new Error("createInstallers precisa de `pasta` ou de armazenamento e catálogo.");
+  if (!storage || !catalog) throw new Error("createInstallers needs `folder`, or storage and catalog.");
   // One writing at a time: two submissions together cannot run over each other when changing the same label.
   let queue = Promise.resolve();
   const serial = (task) => {

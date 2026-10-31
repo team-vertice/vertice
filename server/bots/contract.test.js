@@ -159,7 +159,7 @@ describe("all channels (wildcard)", () => {
         { code: "*", prefix: "!" },
       ]),
     };
-    assert.equal(channelToSpeak(bot, "MURAL"), null, "MURAL é só de leitura");
+    assert.equal(channelToSpeak(bot, "MURAL"), null, "MURAL is read-only");
     assert.equal(channelToListen(bot, "MURAL").prefix, "?");
     // Outside of MURAL, the wildcard is valid with its prefix.
     assert.equal(channelToSpeak(bot, "OUTRA").prefix, "!");
@@ -369,11 +369,11 @@ describe("card buttons", () => {
         },
       },
     ]);
-    assert.equal(botoes.length, 2, "o segundo item de ícone igual sai");
+    assert.equal(botoes.length, 2, "the second identical icon item is dropped");
     assert.deepEqual(
       Object.keys(botoes[1].actions),
       ["a", "b"],
-      "duas chaves com a mesma ação continuam dois botões",
+      "two keys with the same action remain two buttons",
     );
   });
 

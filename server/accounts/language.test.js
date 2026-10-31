@@ -30,7 +30,7 @@ const last = (s, kind) =>
 
 async function send(s, message) {
   const handled = await accountsModule.onMessage(s, message);
-  assert.equal(handled, true, `mensagem não tratada: ${message.type}`);
+  assert.equal(handled, true, `unhandled message: ${message.type}`);
   return s.caixa.at(-1);
 }
 

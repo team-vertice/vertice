@@ -26,9 +26,9 @@ async function setup(url) {
 const event = (id, extra = {}) => ({ id, quando: 1000 + id, nivel: "info", origem: "sala", mensagem: `m${id}`, dados: { n: id }, ...extra });
 const entry = (id, extra = {}) => ({ id, sistema: "linux", rotulo: "Linux (.deb)", versao: "1.4.3", nome: "v.deb", tamanho: 10, sha256: "a".repeat(64), enviadoEm: 5, ...extra });
 
-function contrato(name, url) {
+function contract(name, url) {
   describe(name, () => {
-    it("logs: grava em lote e carrega os mais recentes, em ordem, com dados", async () => {
+    it("logs: writes in batches and loads the newest first, in order, with data", async () => {
       const { logs } = await setup(url);
       await logs.write([event(1), event(2), event(3, { dados: null })]);
       assert.deepEqual((await logs.load(2)).map((e) => e.id), [2, 3]);
@@ -37,14 +37,14 @@ function contrato(name, url) {
       assert.equal(all[2].dados, null);
     });
 
-    it("logs: podar apaga o que é mais velho que o limite", async () => {
+    it("logs: prune deletes what is older than the limit", async () => {
       const { logs } = await setup(url);
       await logs.write([event(1, { quando: 100 }), event(2, { quando: 900 })]);
       await logs.prune(500);
       assert.deepEqual((await logs.load(10)).map((e) => e.id), [2]);
     });
 
-    it("catálogo: insere, lista e remove", async () => {
+    it("catalog: inserts, lists and removes", async () => {
       const { catalog } = await setup(url);
       await catalog.insert(entry("a"));
       await catalog.insert(entry("b", { rotulo: "Windows", sistema: "windows" }));
@@ -56,8 +56,8 @@ function contrato(name, url) {
   });
 }
 
-describe("SQLite em folder que ainda não existe", () => {
-  it("cria a folder do arquivo (o chat só a cria depois)", async () => {
+describe("SQLite in a folder that does not exist yet", () => {
+  it("creates the file's folder (chat only creates it later)", async () => {
     const folder = mkdtempSync(join(tmpdir(), "persistencia-"));
     try {
       const p = await openPersistence({ file: join(folder, "dados", "novo", "admin.sqlite") });
@@ -70,5 +70,5 @@ describe("SQLite em folder que ainda não existe", () => {
   });
 });
 
-contrato("persistência no SQLite", null);
-if (POSTGRES) contrato("persistência no Postgres", POSTGRES);
+contract("SQLite persistence", null);
+if (POSTGRES) contract("Postgres persistence", POSTGRES);

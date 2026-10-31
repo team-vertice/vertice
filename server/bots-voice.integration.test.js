@@ -36,7 +36,7 @@ async function esperar(caixa, teste, ms = 4000) {
     if (achada) return achada;
     await new Promise((r) => setTimeout(r, 20));
   }
-  throw new Error("não chegou o evento esperado");
+  throw new Error("the expected event did not arrive");
 }
 
 const doPainel = (path, opcoes = {}) =>
@@ -116,7 +116,7 @@ describe("voz do bot", () => {
     );
     assert.equal(notice.peer.bot, true);
     assert.equal(notice.peer.id, `bot:${bot.id}`);
-    assert.equal(notice.peer.muted, false, "o bot publica áudio: não entra mudo");
+    assert.equal(notice.peer.muted, false, "the bot publishes audio: it does not join muted");
   });
 
   it("signaling goes back and forth", async () => {

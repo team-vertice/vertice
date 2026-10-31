@@ -37,7 +37,7 @@ const errors = (s) => s.caixa.filter((message) => message.type === "conta:erro")
 
 async function send(s, message) {
   const handled = await accountsModule.onMessage(s, message);
-  assert.equal(handled, true, `mensagem não tratada: ${message.type}`);
+  assert.equal(handled, true, `unhandled message: ${message.type}`);
   return s.caixa.at(-1);
 }
 
@@ -81,7 +81,7 @@ describe("display name rules", () => {
     assert.equal(cleanDisplayName("  Marina    Costa "), "Marina Costa");
     assert.equal(cleanDisplayName("João_Dev.2"), "João_Dev.2");
     assert.equal(cleanDisplayName("m"), null, "curto demais");
-    assert.equal(cleanDisplayName("Ana 🎧"), null, "emoji não combina com @");
+    assert.equal(cleanDisplayName("Ana 🎧"), null, "emoji does not fit @");
     assert.equal(cleanDisplayName("<script>"), null);
     assert.equal(cleanDisplayName(null), null);
   });
@@ -117,7 +117,7 @@ describe("display name rules", () => {
         { days: 30, now },
       ),
       null,
-      "já passou do prazo",
+      "the deadline has passed",
     );
     assert.equal(daysUntil(now + 20 * DAY, now), 20);
     assert.equal(daysUntil(null, now), 0);

@@ -61,7 +61,7 @@ describe("bots OpenAPI", () => {
       for (const referencia of referencias(doc)) {
         assert.ok(
           resolver(doc, referencia) !== undefined,
-          `referência quebrada: ${referencia}`
+          `broken reference: ${referencia}`
         );
       }
     }
@@ -73,7 +73,7 @@ describe("bots OpenAPI", () => {
       assert.notEqual(
         politica.acesso,
         "inexistente",
-        `${metodo} ${path} não está em policies.js`
+        `${metodo} ${path} is not in policies.js`
       );
     }
   });
@@ -120,7 +120,7 @@ describe("gateway AsyncAPI", () => {
   );
 
   it("every event dispatched by the gateway is documented", () => {
-    assert.ok(codeEvents.size >= 5, "o regex precisa achar os eventos");
+    assert.ok(codeEvents.size >= 5, "the regex must find the events");
     const documentedEvents = new Set(
       Object.values(asyncapi.components.messages).
       filter((message) => message["x-evento"]).
@@ -129,7 +129,7 @@ describe("gateway AsyncAPI", () => {
     for (const event of codeEvents)
     assert.ok(documentedEvents.has(event), `evento sem documento: ${event}`);
     for (const event of documentedEvents)
-    assert.ok(codeEvents.has(event), `documento sem evento no código: ${event}`);
+    assert.ok(codeEvents.has(event), `document without an event in the code: ${event}`);
   });
 
   it("every action from op 4 is documented (and vice versa)", () => {
@@ -147,11 +147,11 @@ describe("gateway AsyncAPI", () => {
     "voice.presence",
     "voice.signal"])
     {
-      assert.ok(codeActions.has(kind), `o código precisa tratar a ação ${kind}`);
-      assert.ok(documented.has(kind), `ação sem documento: ${kind}`);
+      assert.ok(codeActions.has(kind), `the code must handle the action ${kind}`);
+      assert.ok(documented.has(kind), `action without documentation: ${kind}`);
     }
     for (const kind of documented)
-    assert.ok(codeActions.has(kind), `ação documentada que o código não tem: ${kind}`);
+    assert.ok(codeActions.has(kind), `documented action that the code does not have: ${kind}`);
   });
 
   it("the closing codes are the same as in the code", () => {
@@ -182,6 +182,6 @@ describe("gateway AsyncAPI", () => {
       )
     );
     for (const key of Object.keys(asyncapi.components.messages))
-    assert.ok(nasOperacoes.has(key), `mensagem fora das operações: ${key}`);
+    assert.ok(nasOperacoes.has(key), `message outside the operations: ${key}`);
   });
 });

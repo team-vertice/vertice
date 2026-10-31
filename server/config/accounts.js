@@ -4,11 +4,12 @@
 //
 // VERTICE_AUTH makes override: "local" turns off persistent accounts even with
 // Postgres; "server" even connects in SQLite (useful for approval).
-const MODES = new Set(["local", "servidor"]);
+const MODES = new Set(["local", "servidor", "server"]);
+const normalizeMode = (mode) => (mode === "server" ? "servidor" : mode);
 
 export function accountMode(env = process.env, option) {
-  if (MODES.has(option)) return option;
-  if (MODES.has(env.VERTICE_AUTH)) return env.VERTICE_AUTH;
+  if (MODES.has(option)) return normalizeMode(option);
+  if (MODES.has(env.VERTICE_AUTH)) return normalizeMode(env.VERTICE_AUTH);
   return env.DATABASE_URL ? "servidor" : "local";
 }
 

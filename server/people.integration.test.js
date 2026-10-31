@@ -51,7 +51,7 @@ async function client() {
       if (achada) return achada;
       await new Promise((r) => setTimeout(r, 20));
     }
-    throw new Error("não chegou a mensagem esperada");
+    throw new Error("the expected message did not arrive");
   };
   speak({ type: "cliente", protocolo: 1, versao: "teste" });
   await esperar((m) => m.type === "auth-config");
@@ -85,7 +85,7 @@ describe("quem enxerga o canal", () => {
     await owner.esperar((m) => m.type === "sala-aberta" && m.code === ROOM);
   });
 
-  it("lista as contas com acesso e o visitante, todos online", async () => {
+  it("lists the accounts with access and the guest, all online", async () => {
     owner.falar({ type: "sala:pessoas", code: ROOM });
     const list = await owner.esperar((m) => m.type === "sala:pessoas" && m.code === ROOM);
     const porNome = Object.fromEntries(list.pessoas.map((p) => [p.usuario, p]));
@@ -98,7 +98,7 @@ describe("quem enxerga o canal", () => {
     assert.equal(porNome.visita.visitante, true);
   });
 
-  it("quem cai aparece offline sem precisar perguntar de novo", async () => {
+  it("whoever drops appears offline without asking again", async () => {
     marina.ws.close();
     // The server notifies who has the list open; nothing new order.
     const atualizada = await owner.esperar(
@@ -110,7 +110,7 @@ describe("quem enxerga o canal", () => {
     assert.equal(atualizada.pessoas.find((p) => p.usuario === "dono").online, true);
   });
 
-  it("@all fechando o acesso tira a sala da lista de quem não gerencia", async () => {
+  it("@all closing access removes the room from the list for non-managers", async () => {
     owner.falar({
       type: "sala:permissao",
       code: ROOM,

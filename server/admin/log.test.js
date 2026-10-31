@@ -78,7 +78,7 @@ describe("event log", () => {
     registro.info("x", "depois");
     await registro.flush();
     assert.deepEqual(registro.recent().map((e) => [e.id, e.mensagem]), [[7, "de antes"], [8, "antes do banco"], [9, "depois"]]);
-    assert.deepEqual(gravados.map((e) => e.id), [8, 9], "o histórico já estava no banco; só o novo é gravado");
+    assert.deepEqual(gravados.map((e) => e.id), [8, 9], "the history was already in the database; only the new one is written");
     registro.close();
   });
 
