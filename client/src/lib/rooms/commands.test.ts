@@ -24,7 +24,7 @@ const BOTS = [
     id: "b1",
     usuario: "musica",
     exibicao: "Música",
-    prefixo: "!",
+    prefix: "!",
     comandos: [{ nome: "tocar", descricao: "toca uma faixa" }],
   },
 ];

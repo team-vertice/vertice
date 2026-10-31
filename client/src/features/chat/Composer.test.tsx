@@ -120,7 +120,7 @@ describe("comandos de bot no compositor", () => {
             id: "b1",
             usuario: "musica",
             exibicao: "Música",
-            prefixo: "!",
+            prefix: "!",
             comandos: [
               { nome: "tocar", descricao: "toca uma faixa" },
               { nome: "parar" },

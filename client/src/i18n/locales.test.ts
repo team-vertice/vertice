@@ -6,12 +6,12 @@ import es from "@shared/i18n/locales/es/common.json";
 /**
  * List of leaf paths, to compare the structure of the three locales.
  */
-function chaves(value: unknown, prefixo = ""): string[] {
+function chaves(value: unknown, prefix = ""): string[] {
   if (!value || typeof value !== "object" || Array.isArray(value)) {
-    return [prefixo];
+    return [prefix];
   }
   return Object.entries(value as Record<string, unknown>).flatMap(
-    ([key, filho]) => chaves(filho, prefixo ? `${prefixo}.${key}` : key),
+    ([key, filho]) => chaves(filho, prefix ? `${prefix}.${key}` : key),
   );
 }
 

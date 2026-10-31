@@ -1,5 +1,7 @@
 // What bots read and write. Just queries: the rules (token, scope, deadline)
 // live in the service. Postgres when there is URL, SQLite otherwise — same as the rest.
+import { textChannels, voiceChannels } from "./contract.js";
+
 const json = (raw, defaultValue) => {
   try {
     const value = JSON.parse(raw ?? "null");
@@ -15,8 +17,10 @@ const toBot = (row) => ({
   exibicao: row.display_name ?? null,
   usuario: row.username,
   intents: json(row.intents, []),
-  canaisTexto: json(row.text_channels, []),
-  canaisVoz: json(row.voice_channels, []),
+  // Rows written before the English schema stored `prefixo` inside the JSON:
+  // normalize on read so discovery and the gateway always see `prefix`.
+  canaisTexto: textChannels(json(row.text_channels, [])),
+  canaisVoz: voiceChannels(json(row.voice_channels, [])),
   prefix: row.prefix ?? null,
   webhookUrl: row.webhook_url ?? null,
   webhookSegredoHash: row.webhook_secret_hash ?? null,

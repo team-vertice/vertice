@@ -11,7 +11,7 @@ import { pedirComandos } from "@/lib/rooms/commands";
 import { requestPeople } from "@/lib/rooms/people";
 import { useCall } from "@/stores/call";
 import { useChat } from "@/stores/chat";
-import { prefixosDoCanal, useCommands } from "@/stores/commands";
+import { channelPrefixes, useCommands } from "@/stores/commands";
 import { usePeople } from "@/stores/people";
 import {
   aplicarComando,
@@ -64,8 +64,8 @@ export function Compositor() {
   const botsDoCanal = useCommands((state) =>
     salaDoChat ? state.listas[salaDoChat] : undefined,
   );
-  const prefixos = prefixosDoCanal(botsDoCanal);
-  const comando = comandoEmCurso(text, caret, prefixos);
+  const prefixes = channelPrefixes(botsDoCanal);
+  const comando = comandoEmCurso(text, caret, prefixes);
   const chaveDoComando = comando ? `c:${comando.inicio}:${comando.termo}` : null;
   const sugestoesDeComando =
     comando && chaveDoComando !== ignorada
@@ -89,7 +89,7 @@ export function Compositor() {
   // because a bot may have connected (or registered command) since the last one.
   useEffect(() => {
     if (comando && salaDoChat) pedirComandos(salaDoChat);
-  }, [comando?.inicio, comando?.prefixo, salaDoChat]);
+  }, [comando?.inicio, comando?.prefix, salaDoChat]);
 
   const podeConversar = useCall((state) => {
     if (state.modo === "local") return true;
@@ -282,7 +282,7 @@ export function Compositor() {
                 onClick={() => escolherComando(sugestao)}
               >
                 <span className="chat-comando__nome">
-                  {sugestao.prefixo}
+                  {sugestao.prefix}
                   {sugestao.nome}
                 </span>
                 <small>

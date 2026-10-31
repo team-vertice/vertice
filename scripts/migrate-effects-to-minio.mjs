@@ -34,9 +34,9 @@ if (simular) {
   const armazenamento = createS3Storage({
     endpoint: process.env.VERTICE_CHAT_S3_ENDPOINT,
     bucket: process.env.VERTICE_CHAT_S3_BUCKET || "vertice",
-    usuario: process.env.VERTICE_CHAT_S3_USUARIO,
-    senha: process.env.VERTICE_CHAT_S3_SENHA,
-    prefixo: process.env.VERTICE_EFEITOS_S3_PREFIXO || "efeitos/",
+    user: process.env.VERTICE_CHAT_S3_USUARIO,
+    password: process.env.VERTICE_CHAT_S3_SENHA,
+    prefix: process.env.VERTICE_EFEITOS_S3_PREFIXO || "efeitos/",
   });
   const effects = await criarEfeitos({
     salas: {},

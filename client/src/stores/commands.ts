@@ -48,6 +48,10 @@ export const useCommands = create<CommandsState>((set) => ({
 /**
  * The command prefixes that are valid on this channel (`!`, `?`…), without repeating.
  */
-export const prefixosDoCanal = (bots: BotWithCommands[] | undefined): string[] => [
-  ...new Set((bots ?? []).map((bot) => bot.prefixo).filter((p): p is string => Boolean(p))),
+export const channelPrefixes = (bots: BotWithCommands[] | undefined): string[] => [
+  ...new Set(
+    (bots ?? [])
+      .map((bot) => bot.prefix ?? bot.prefixo)
+      .filter((prefix): prefix is string => Boolean(prefix)),
+  ),
 ];

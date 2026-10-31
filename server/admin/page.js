@@ -117,7 +117,7 @@ export const PAGINA = `<!doctype html>
       <label><span data-i18n="bots.name">Nome</span> <input id="b-nome" size="18" placeholder="Música" data-i18n-placeholder="bots.namePlaceholder"></label>
       <label><span data-i18n="bots.display">Exibição</span> <input id="b-exibicao" size="14" placeholder="(o nome)" data-i18n-placeholder="bots.displayPlaceholder"></label>
       <label><span data-i18n="bots.login">Login</span> <input id="b-usuario" size="14" placeholder="(do nome)" data-i18n-placeholder="bots.loginPlaceholder"></label>
-      <label><span data-i18n="bots.prefix">Prefixo</span> <input id="b-prefixo" size="4" placeholder="!"></label>
+      <label><span data-i18n="bots.prefix">Prefixo</span> <input id="b-prefix" size="4" placeholder="!"></label>
       <div style="margin-bottom:10px">
         <span style="color:var(--muted);font-size:12px">Intents:</span>
         <label style="flex-direction:row;align-items:center;gap:4px"><input type="checkbox" class="b-intent" value="MESSAGES" checked> <span data-i18n="bots.intentMessages">mensagens</span></label>
@@ -709,7 +709,7 @@ export const PAGINA = `<!doctype html>
       const celula = (texto, classe) => { const td = document.createElement("td"); td.textContent = texto; if (classe) td.className = classe; tr.append(td); };
       celula(bot.exibicao + (bot.desativadoEm ? T("bots.disabled") : ""));
       celula("@" + bot.usuario);
-      celula(bot.canaisTexto.map((c) => (c.code === "*" ? T("bots.all") : c.code) + (c.escutar ? "" : T("bots.speakOnly")) + (c.falar ? "" : T("bots.listenOnly")) + (c.prefixo ? " " + c.prefixo : "")).join(", ") || "—");
+      celula(bot.canaisTexto.map((c) => (c.code === "*" ? T("bots.all") : c.code) + (c.escutar ? "" : T("bots.speakOnly")) + (c.falar ? "" : T("bots.listenOnly")) + (c.prefix ? " " + c.prefix : "")).join(", ") || "—");
       celula(bot.canaisVoz.map((code) => (code === "*" ? T("bots.all") : code)).join(", ") || "—");
       celula(bot.intents.join(", "));
       celula(bot.ultimoUsoEm ? new Date(bot.ultimoUsoEm).toLocaleString(locale()) : T("bots.never"));
@@ -786,10 +786,10 @@ export const PAGINA = `<!doctype html>
 
   $("b-criar").onclick = async () => {
     const intents = [...document.querySelectorAll(".b-intent:checked")].map((i) => i.value);
-    const canaisTexto = selectedChannels("b-texto", "b-texto-todos").map((code) => ({ code, escutar: true, falar: true, prefixo: $("b-prefixo").value.trim() || null }));
+    const canaisTexto = selectedChannels("b-texto", "b-texto-todos").map((code) => ({ code, escutar: true, falar: true, prefix: $("b-prefix").value.trim() || null }));
     const corpo = {
       nome: $("b-nome").value, exibicao: $("b-exibicao").value, usuario: $("b-usuario").value,
-      prefixo: $("b-prefixo").value, intents, canaisTexto, canaisVoz: selectedChannels("b-voz", "b-voz-todos"),
+      prefix: $("b-prefix").value, intents, canaisTexto, canaisVoz: selectedChannels("b-voz", "b-voz-todos"),
     };
     const resposta = await fetch("/api/bots", { method: "POST", headers: { "Content-Type": "application/json", ...CABECALHO }, body: JSON.stringify(corpo) });
     const dados = await resposta.json();

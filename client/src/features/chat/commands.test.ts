@@ -9,7 +9,7 @@ const BOTS: BotWithCommands[] = [
     id: "b1",
     usuario: "musica",
     exibicao: "Música",
-    prefixo: "!",
+    prefix: "!",
     comandos: [
       { nome: "tocar", descricao: "toca uma faixa" },
       { nome: "parar" },
@@ -18,17 +18,17 @@ const BOTS: BotWithCommands[] = [
   {
     id: "b2",
     usuario: "sino",
-    prefixo: "!",
+    prefix: "!",
     comandos: [{ nome: "ping", descricao: "responde pong" }],
   },
   // Channel without prefix: does not enter autocomplete.
-  { id: "b3", usuario: "mudo", prefixo: null, comandos: [{ nome: "nada" }] },
+  { id: "b3", usuario: "mudo", prefix: null, comandos: [{ nome: "nada" }] },
 ];
 
 describe("typing command", () => {
   it("only valid at the beginning of the message and with the channel prefix", () => {
-    expect(comandoEmCurso("!to", 3, ["!"])).toEqual({ inicio: 0, termo: "to", prefixo: "!" });
-    expect(comandoEmCurso("!", 1, ["!"])).toEqual({ inicio: 0, termo: "", prefixo: "!" });
+    expect(comandoEmCurso("!to", 3, ["!"])).toEqual({ inicio: 0, termo: "to", prefix: "!" });
+    expect(comandoEmCurso("!", 1, ["!"])).toEqual({ inicio: 0, termo: "", prefix: "!" });
     // After the first space there is no more command.
     expect(comandoEmCurso("!tocar agora", 12, ["!"])).toBeNull();
     // In the middle of the text, `!` is punctuation.
@@ -41,11 +41,11 @@ describe("typing command", () => {
     expect(comandoEmCurso("!to", 3, [])).toBeNull();
   });
 
-  it("prefixo mais longo ganha", () => {
+  it("longest prefix wins", () => {
     expect(comandoEmCurso("!!to", 4, ["!", "!!"])).toEqual({
       inicio: 0,
       termo: "to",
-      prefixo: "!!",
+      prefix: "!!",
     });
   });
 });

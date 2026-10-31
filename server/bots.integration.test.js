@@ -761,6 +761,7 @@ describe("comandos no autocompletar", () => {
     assert.equal(resposta.bots.length, 1, "only the bot that writes in the channel");
     const [entry] = resposta.bots;
     assert.equal(entry.usuario, "painel");
+    assert.equal(entry.prefix, "!");
     assert.equal(entry.prefixo, "!");
     // Standardized name; the invalid leaves; guess from the name.
     assert.deepEqual(entry.comandos, [
@@ -947,6 +948,7 @@ describe("all channels (wildcard)", () => {
         m.code === "OFICINA",
     );
     assert.equal(resposta.bots.length, 1);
+    assert.equal(resposta.bots[0].prefix, "!");
     assert.equal(resposta.bots[0].prefixo, "!");
     assert.deepEqual(resposta.bots[0].comandos, [{ nome: "ping" }]);
   });

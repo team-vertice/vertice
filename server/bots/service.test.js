@@ -210,7 +210,7 @@ describe("discovery", () => {
     assert.equal(descoberta.bot.id, bot.id);
     assert.equal(descoberta.gateway.url, "wss://vertice.exemplo/bots/gateway");
     assert.deepEqual(descoberta.canais.texto, [
-      { code: "MURAL", nome: "Mural", escutar: true, falar: true, prefixo: "!" },
+      { code: "MURAL", nome: "Mural", escutar: true, falar: true, prefix: "!", prefixo: "!" },
     ]);
     assert.deepEqual(descoberta.canais.voz, [{ code: "MUSICA", nome: "Música" }]);
     assert.deepEqual(descoberta.intents, ["MESSAGES", "ROOMS"]);
@@ -238,6 +238,7 @@ describe("discovery", () => {
       ["MURAL", "*"],
       "as salas de hoje entram na frente e o curinga fica no fim",
     );
+    assert.equal(descoberta.canais.texto[0].prefix, "!");
     assert.equal(descoberta.canais.texto[0].prefixo, "!");
     assert.deepEqual(
       descoberta.canais.voz.map((channel) => channel.code),
@@ -254,6 +255,36 @@ describe("discovery", () => {
     });
     assert.deepEqual(descoberta.canais.voz, [{ code: "NOVA", nome: "NOVA" }]);
     assert.deepEqual(descoberta.iceServers, []);
+    await bots.close();
+  });
+
+  it("legacy `prefixo` inside the channel JSON becomes `prefix` on read", async () => {
+    const bots = await setup();
+    await bots.repository.insertBot({
+      id: "legacy",
+      nome: "Legacy",
+      exibicao: null,
+      usuario: "legacy",
+      intents: ["MESSAGES"],
+      // Shape written before the English schema: the prefix is `prefixo`.
+      canaisTexto: [{ code: "*", escutar: true, falar: true, prefixo: "!" }],
+      canaisVoz: ["MUSICA"],
+      prefix: null,
+      webhookUrl: null,
+      webhookSegredoHash: null,
+      tv: 0,
+      criadoEm: 1,
+      atualizadoEm: null,
+    });
+    const legacy = await bots.repository.byId("legacy");
+    assert.deepEqual(legacy.canaisTexto, [
+      { code: "*", escutar: true, falar: true, prefix: "!" },
+    ]);
+    const descoberta = bots.service.discover(legacy, {
+      origem: "ws://localhost:8080",
+    });
+    assert.equal(descoberta.canais.texto[0].prefix, "!");
+    assert.equal(descoberta.canais.texto[0].prefixo, "!");
     await bots.close();
   });
 });

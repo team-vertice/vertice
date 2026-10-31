@@ -15,7 +15,7 @@ export interface CommandInProgress {
   /**
  * The prefix that opened the command (`!`).
  */
-  prefixo: string;
+  prefix: string;
 }
 
 // Command name is short: besides, it's not a command, it's text.
@@ -29,19 +29,19 @@ const TERMO_MAXIMO = 24;
 export function comandoEmCurso(
   text: string,
   caret: number,
-  prefixos: readonly string[],
+  prefixes: readonly string[],
 ): CommandInProgress | null {
   const until = Math.max(0, Math.min(caret, text.length));
   const before = text.slice(0, until);
   const first = before.search(/\s/);
   if (first >= 0) return null; // already past the first token
   // Longest prefix first: if the channel uses `!!`, it is not `!` + `!cmd`.
-  const ordenados = [...prefixos].filter(Boolean).sort((a, b) => b.length - a.length);
-  for (const prefixo of ordenados) {
-    if (!before.startsWith(prefixo)) continue;
-    const termo = before.slice(prefixo.length);
-    if (/\s/.test(termo) || termo.length > TERMO_MAXIMO) return null;
-    return { inicio: 0, termo, prefixo };
+  const ordered = [...prefixes].filter(Boolean).sort((a, b) => b.length - a.length);
+  for (const prefix of ordered) {
+    if (!before.startsWith(prefix)) continue;
+    const term = before.slice(prefix.length);
+    if (/\s/.test(term) || term.length > TERMO_MAXIMO) return null;
+    return { inicio: 0, termo: term, prefix };
   }
   return null;
 }
@@ -60,7 +60,7 @@ export interface CommandSuggestion {
   /**
  * The bot channel prefix — this is what goes before the name.
  */
-  prefixo: string;
+  prefix: string;
   nome: string;
   descricao?: string;
   /**
@@ -81,14 +81,14 @@ export function filtrarComandos(
   const busca = semAcento(emCurso.termo.trim());
   const sugestoes: CommandSuggestion[] = [];
   for (const bot of bots) {
-    const prefixo = bot.prefixo;
-    if (!prefixo) continue;
+    const prefix = bot.prefix ?? bot.prefixo;
+    if (!prefix) continue;
     const nomeDoBot = bot.exibicao ?? bot.usuario;
     for (const comando of bot.comandos) {
       if (busca && !semAcento(comando.nome).startsWith(busca)) continue;
       sugestoes.push({
         chave: `${bot.id}:${comando.nome}`,
-        prefixo,
+        prefix,
         nome: comando.nome,
         ...(comando.descricao ? { descricao: comando.descricao } : {}),
         bot: nomeDoBot,
@@ -108,8 +108,8 @@ export function aplicarComando(
   emCurso: CommandInProgress,
   sugestao: CommandSuggestion,
 ): { texto: string; caret: number } {
-  const after = text.slice(emCurso.prefixo.length + emCurso.termo.length);
-  const espaco = after.startsWith(" ") ? "" : " ";
-  const inserido = `${sugestao.prefixo}${sugestao.nome}${espaco}`;
-  return { texto: `${inserido}${after}`, caret: inserido.length };
+  const after = text.slice(emCurso.prefix.length + emCurso.termo.length);
+  const space = after.startsWith(" ") ? "" : " ";
+  const inserted = `${sugestao.prefix}${sugestao.nome}${space}`;
+  return { texto: `${inserted}${after}`, caret: inserted.length };
 }

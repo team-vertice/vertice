@@ -138,6 +138,8 @@ export async function createBots({
           usuario: bot.usuario,
           exibicao: bot.exibicao,
           // The prefix belongs to the channel: it is what the composer inserts before the name.
+          // English canonical name; `prefixo` stays for old clients.
+          prefix: channel.prefix ?? null,
           prefixo: channel.prefix ?? null,
           comandos: commands,
         });

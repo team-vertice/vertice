@@ -153,9 +153,12 @@ export interface BotWithCommands {
   usuario: string;
   exibicao?: string;
   /**
- * Channel prefix (`!`); `null` = channel without prefix, without autocomplete.
- */
-  prefixo: string | null;
+   * Channel prefix (`!`); `null` = channel without prefix, without autocomplete.
+   * The English contract calls it `prefix`.
+   */
+  prefix?: string | null;
+  /** @deprecated Old field name; still sent by older servers. */
+  prefixo?: string | null;
   comandos: BotCommand[];
 }
 

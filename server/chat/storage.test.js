@@ -81,7 +81,7 @@ if (S3) {
     bucket: process.env.VERTICE_TESTE_S3_BUCKET || "vertice",
     usuario: process.env.VERTICE_TESTE_S3_USUARIO,
     senha: process.env.VERTICE_TESTE_S3_SENHA,
-    prefixo: prefix,
+    prefix: prefix,
   };
   contract("armazenamento no MinIO", async () => {
     const storage = createS3Storage(options);
