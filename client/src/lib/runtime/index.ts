@@ -782,6 +782,7 @@ export const trocarPreferenciasDoMicrofone =
   acoesDeAudio.trocarPreferenciasDoMicrofone;
 export const trocarMicrofone = acoesDeAudio.trocarMicrofone;
 export const trocarSaida = acoesDeAudio.trocarSaida;
+export const trocarModoDeSupressao = acoesDeAudio.trocarModoDeSupressao;
 export const microphoneLevel = acoesDeAudio.microphoneLevel;
 
 // Screen sharing and system audio.
