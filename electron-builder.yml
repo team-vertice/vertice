@@ -2,28 +2,13 @@ appId: com.vertice.voice
 productName: Vertice
 files:
   - desktop/
-  - server/server.js
-  - server/admin/
-  - "!server/admin/**/*.test.js"
-  - server/chat/
-  - "!server/chat/**/*.test.js"
-  - server/effects/
-  - "!server/effects/**/*.test.js"
-  # Accounts, roles, room permissions and persistent rooms: imported by
-  # server.js. Without them the packaged app dies in the main process with
-  # ERR_MODULE_NOT_FOUND before opening the window.
-  - server/accounts/
-  - "!server/accounts/**/*.test.js"
-  - server/config/
-  - "!server/config/**/*.test.js"
-  - server/rooms/
-  - "!server/rooms/**/*.test.js"
-  # Bots: server.js imports `server/bots/index.js`, and the module brings the
-  # contract, gateway, API, repository, migrations and the published
-  # specification. Without the folder the packaged app dies in the main process
-  # with ERR_MODULE_NOT_FOUND.
-  - server/bots/
-  - "!server/bots/**/*.test.js"
+  # The whole server tree: server.js imports protocol-english.js, config/ice.js,
+  # accounts, chat, effects, rooms, bots and admin. Listing folders one by one
+  # left a new root module out of the package and the desktop app died before
+  # opening the window with ERR_MODULE_NOT_FOUND.
+  - server/
+  - "!server/**/*.test.js"
+  - "!server/**/*.integration.test.js"
   - client/dist/
   - package.json
 asar: true
