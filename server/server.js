@@ -39,6 +39,7 @@ import { createS3Storage } from "./chat/storage-s3.js";
 import { createPreviewFetcher } from "./chat/preview.js";
 import { botChannel, canJoinVoice } from "./bots/contract.js";
 import { createBots } from "./bots/index.js";
+import { fromEnglish, toEnglish } from "./protocol-english.js";
 import { resolveSecret } from "./accounts/index.js";
 import { createRoomPersistence } from "./rooms/persistence.js";
 import { readSavedLayout, cleanLayout } from "./rooms/groups.js";
@@ -2006,6 +2007,21 @@ function reject(socket, reason) {
 }
 
 function handleConnection(socket, request) {
+  // The client may ask for the English wire; the modules keep internal names.
+  const sendOriginal = socket.send.bind(socket);
+  socket.wireEnglish = request
+    ? new URL(request.url, "http://local").searchParams.get("wire") === "en"
+    : false;
+  socket.send = (data) => {
+    if (!socket.wireEnglish || typeof data !== "string") return sendOriginal(data);
+    try {
+      const english = toEnglish(JSON.parse(data));
+      if (english?.type === "vertice") english.wire = "en";
+      return sendOriginal(JSON.stringify(english));
+    } catch {
+      return sendOriginal(data);
+    }
+  };
   socket.id = randomUUID();
   socket.ip = request ? requestIp(request) : "?";
   log.info("conexao", "connection opened", { id: socket.id, ip: socket.ip });
@@ -2037,6 +2053,9 @@ function handleConnection(socket, request) {
     } catch {
       return send(socket, { type: "error", message: "Mensagem inválida." });
     }
+    // English wire → internal names (contextual: guestName, roomName, userName,
+    // messageText). Portuguese messages still pass through.
+    message = fromEnglish(message);
     // A malformed message must not take down the whole server.
     try {
       if (!socket.apresentado) {

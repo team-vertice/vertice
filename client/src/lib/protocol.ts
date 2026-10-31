@@ -129,6 +129,7 @@ const BASE_TO_WIRE: Record<string, string> = {
   autorBot: "authorIsBot",
   autorVoz: "authorVoice",
   mensagem: "message",
+  antesDe: "before",
   criadaEm: "createdAt",
   fixadaEm: "pinnedAt",
   fixadaPor: "pinnedBy",
@@ -149,6 +150,7 @@ const BASE_TO_WIRE: Record<string, string> = {
   efeitos: "effects",
   cargo: "role",
   usuario: "userName",
+  senha: "password",
   exibicao: "displayName",
   comSenha: "hasPassword",
   troca: "usernameChange",
@@ -262,10 +264,18 @@ function room(value: Record<string, unknown>, direction: Direction): Record<stri
 
 function person(value: Record<string, unknown>, direction: Direction): Record<string, unknown> {
   const out = base(value, direction === "wire" ? BASE_TO_WIRE : BASE_TO_INTERNAL, direction === "wire" ? VALUE_TO_WIRE : VALUE_TO_INTERNAL) as Record<string, unknown>;
-  const name = direction === "wire" ? value.name ?? value.nome : value.userName;
+  const name = direction === "wire" ? value.name ?? value.nome ?? value.usuario : value.userName;
   if (name !== undefined) {
     out[direction === "wire" ? "userName" : "name"] = name;
+    if (direction === "internal") out.usuario = name;
     delete out[direction === "wire" ? "name" : "userName"];
+    delete out[direction === "wire" ? "nome" : "userName"];
+    if (direction === "wire") delete out.usuario;
+  }
+  const display = direction === "wire" ? value.exibicao : value.displayName;
+  if (display !== undefined) {
+    out[direction === "wire" ? "displayName" : "exibicao"] = display;
+    delete out[direction === "wire" ? "exibicao" : "displayName"];
   }
   return out;
 }
@@ -275,6 +285,16 @@ function command(value: Record<string, unknown>, direction: Direction): Record<s
   if (value.nome !== undefined || value.commandName !== undefined) {
     out[direction === "wire" ? "commandName" : "nome"] = direction === "wire" ? value.nome : value.commandName;
     delete out[direction === "wire" ? "nome" : "commandName"];
+  }
+  return out;
+}
+
+function role(value: Record<string, unknown>, direction: Direction): Record<string, unknown> {
+  const out = base(value, direction === "wire" ? BASE_TO_WIRE : BASE_TO_INTERNAL, direction === "wire" ? VALUE_TO_WIRE : VALUE_TO_INTERNAL) as Record<string, unknown>;
+  if (direction === "wire") {
+    if (value.nome !== undefined) { out.roleName = value.nome; delete out.nome; }
+  } else if (value.roleName !== undefined) {
+    out.nome = value.roleName; delete out.roleName;
   }
   return out;
 }
@@ -393,6 +413,46 @@ function translateMessage(value: Record<string, unknown>, direction: Direction):
   if (type === "efeito:lista" || type === "effect:list") {
     if (Array.isArray(value.efeitos)) out.effects = value.efeitos.map((item) => effect(item as Record<string, unknown>, direction));
     if (Array.isArray(value.effects)) out[direction === "wire" ? "effects" : "efeitos"] = value.effects.map((item) => effect(item as Record<string, unknown>, direction));
+  }
+  if (type === "vertice") {
+    out[direction === "wire" ? "protocol" : "protocolo"] = direction === "wire" ? value.protocolo : value.protocol;
+    out[direction === "wire" ? "version" : "versao"] = direction === "wire" ? value.versao : value.version;
+  }
+  if (type === "incompatible" || type === "incompativel") {
+    out.message = value.message;
+    out[direction === "wire" ? "protocol" : "protocolo"] = direction === "wire" ? value.protocolo : value.protocol;
+    out[direction === "wire" ? "version" : "versao"] = direction === "wire" ? value.versao : value.version;
+  }
+  if (type === "peer-joined" || type === "peer-updated") {
+    if (value.peer && typeof value.peer === "object") out.peer = person(value.peer as Record<string, unknown>, direction);
+  }
+  if (type === "sala:pessoas" || type === "room:people") {
+    if (Array.isArray(value.pessoas)) out.people = value.pessoas.map((item) => person(item as Record<string, unknown>, direction));
+    if (Array.isArray(value.people)) out[direction === "wire" ? "people" : "pessoas"] = value.people.map((item) => person(item as Record<string, unknown>, direction));
+    const err = direction === "wire" ? value.erro : value.error;
+    if (err !== undefined) out[direction === "wire" ? "error" : "erro"] = err;
+  }
+  if (type === "cargo:lista" || type === "role:list") {
+    const list = direction === "wire" ? value.cargos : value.roles;
+    if (Array.isArray(list)) out[direction === "wire" ? "roles" : "cargos"] = list.map((item) => role(item as Record<string, unknown>, direction));
+  }
+  if (type === "membro:lista" || type === "member:list") {
+    const list = direction === "wire" ? value.membros : value.members;
+    if (Array.isArray(list)) out[direction === "wire" ? "members" : "membros"] = list.map((item) => person(item as Record<string, unknown>, direction));
+  }
+  if (type === "efeito:lista" || type === "effect:list") {
+    const list = direction === "wire" ? value.efeitos : value.effects;
+    if (Array.isArray(list)) out[direction === "wire" ? "effects" : "efeitos"] = list.map((item) => effect(item as Record<string, unknown>, direction));
+  }
+  if (type === "chat:fixacao" || type === "chat:pinned" || type === "chat:excluida" || type === "chat:deleted") {
+    const msg = direction === "wire" ? value.mensagem : value.message;
+    if (msg && typeof msg === "object") out[direction === "wire" ? "message" : "mensagem"] = chatMessage(msg as Record<string, unknown>, direction);
+  }
+  if (type === "error" || type === "auth-error" || type === "sala:erro" || type === "room:error") {
+    out.message = value.message;
+  }
+  if (type === "retomada-falhou" || type === "resume-failed") {
+    // no fields
   }
   return out;
 }

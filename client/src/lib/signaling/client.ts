@@ -7,7 +7,7 @@
 import { CONEXAO, PROTOCOLO, VERSAO } from "@/config";
 import { i18n } from "@/i18n";
 import { translateServerMessage } from "@/lib/serverMessages";
-import { toWire } from "@/lib/protocol";
+import { fromWire, toWire } from "@/lib/protocol";
 import type { ClientMessage, ServerMessage } from "@/types/signaling-internal";
 
 type Ouvinte = (mensagem: ServerMessage) => void;
@@ -79,12 +79,14 @@ export class ClienteDeSinalizacao {
  */
   servidor: { protocolo: number; versao: string } | null = null;
   private apresentado = false;
+  /** The server accepted `?wire=en` and speaks English. */
+  private wireEnglish = false;
   private relogioDaLatencia: number | null = null;
   private latencia: number | null = null;
   private aoMedir: ((ms: number | null) => void) | null = null;
 
   conectar(): void {
-    const socket = new WebSocket(enderecoDoServidor());
+    const socket = new WebSocket(`${enderecoDoServidor()}?wire=en`);
     this.socket = socket;
     this.ultimaMensagem = Date.now();
 
@@ -96,7 +98,7 @@ export class ClienteDeSinalizacao {
       // after knowing who arrived, and we only trust after knowing where
       // chegamos.
       this.apresentado = false;
-      this.enviar({ type: "cliente", protocolo: PROTOCOLO, versao: VERSAO });
+      this.enviar({ type: "cliente", protocolo: PROTOCOLO, versao: VERSAO, wire: "en" });
       this.medirLatencia();
 
       if (this.seatToken && this.salaParaRetomar) {
@@ -123,7 +125,9 @@ export class ClienteDeSinalizacao {
       this.ultimaMensagem = Date.now();
       let message: ServerMessage;
       try {
-        message = JSON.parse(String(data)) as ServerMessage;
+        const raw = JSON.parse(String(data)) as ServerMessage & { wire?: string };
+        if (raw.type === "vertice" && raw.wire === "en") this.wireEnglish = true;
+        message = this.wireEnglish ? fromWire<ServerMessage>(raw) : raw;
       } catch (failure) {
         console.error("Ignored server message:", failure);
         return;
