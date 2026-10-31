@@ -64,7 +64,9 @@
     "build:docker": "docker build -t vertice-server .",
     "db:migrate": "node scripts/migrate-database.mjs",
     "db:migrate:dry": "node scripts/migrate-database.mjs --dry-run",
-    "db:backup": "node scripts/backup-database.mjs"
+    "db:backup": "node scripts/backup-database.mjs",
+    "mock:users": "node scripts/mock-users.mjs",
+    "mock:users:clean": "node scripts/mock-users.mjs --clean"
   },
   "dependencies": {
     "highlight.js": "^11.12.0",

@@ -57,6 +57,45 @@ describe("English wire protocol", () => {
   });
 });
 
+describe("member list", () => {
+  it("translates the roles nested in each member", () => {
+    const internal = fromWire<any>({
+      type: "member:listed",
+      members: [
+        {
+          accountId: "a1",
+          userName: "mock01",
+          displayName: "Alice Bennett",
+          roles: [{ id: "membro", roleName: "Membro", color: "#c7f277" }],
+        },
+      ],
+    });
+    expect(internal.membros[0].cargos[0]).toMatchObject({
+      id: "membro",
+      nome: "Membro",
+      cor: "#c7f277",
+    });
+    expect(internal.membros[0].cargos[0].roleName).toBeUndefined();
+
+    const wire = toWire({
+      type: "membro:lista",
+      membros: [
+        {
+          contaId: "a1",
+          usuario: "mock01",
+          exibicao: "Alice Bennett",
+          cargos: [{ id: "membro", nome: "Membro", cor: "#c7f277" }],
+        },
+      ],
+    } as any) as any;
+    expect(wire.members[0].roles[0]).toMatchObject({
+      id: "membro",
+      roleName: "Membro",
+      color: "#c7f277",
+    });
+  });
+});
+
 describe("WebRTC signal", () => {
   it("keeps `from` and `to` in both directions", () => {
     const incoming = fromWire<any>({ type: "signal", from: "peer-1", signal: { type: "offer", description: { type: "offer", sdp: "v=0" } } });

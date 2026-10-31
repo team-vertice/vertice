@@ -79,6 +79,9 @@ export interface MembroDoServidor {
   contaId: string;
   usuario: string;
   exibicao?: string;
+  /** Avatar image or GIF, served from the bucket. */
+  avatar?: string | null;
+  avatarMime?: string | null;
   email: string | null;
   dono: boolean;
   cargos: Cargo[];

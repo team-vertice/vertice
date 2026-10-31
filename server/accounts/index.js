@@ -442,6 +442,7 @@ export async function createAccounts({
           // The new profile (with the nickname) goes to all sockets in the account — and
           // the list of viewers already comes out with the right name.
           await resyncProfiles();
+          await announceMembers();
           return true;
         }
         case "conta:usuario": {
@@ -612,6 +613,8 @@ export async function createAccounts({
     async setAvatar(accountId, data) {
       const profile = await service.setAvatar(accountId, data);
       await resyncProfiles();
+      // The avatar also appears in the roles member list; refresh it for managers.
+      await announceMembers();
       return profile;
     },
     /**

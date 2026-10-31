@@ -878,6 +878,8 @@ export function createAccountService({
       contaId: account.id,
       usuario: account.usuario,
       exibicao: displayNameOf(account),
+      avatar: account.avatar ?? null,
+      avatarMime: account.avatar_mime ?? null,
       email: account.email ?? null,
       dono: Boolean(account.dono_em),
       cargos: roleList

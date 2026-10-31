@@ -142,6 +142,8 @@ const BASE_TO_WIRE: Record<string, string> = {
   imagem: "image",
   cor: "color",
   icone: "icon",
+  posicao: "position",
+  sistema: "system",
   cargos: "roles",
   meuCargoMaximo: "myMaxRole",
   membro: "member",
@@ -284,6 +286,13 @@ function person(value: Record<string, unknown>, direction: Direction): Record<st
   if (display !== undefined) {
     out[direction === "wire" ? "displayName" : "exibicao"] = display;
     delete out[direction === "wire" ? "exibicao" : "displayName"];
+  }
+  const roles = direction === "wire" ? value.cargos : value.roles;
+  if (Array.isArray(roles)) {
+    out[direction === "wire" ? "roles" : "cargos"] = roles.map((item) =>
+      role(item as Record<string, unknown>, direction),
+    );
+    delete out[direction === "wire" ? "cargos" : "roles"];
   }
   return out;
 }

@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { roleDisplayName } from "@/lib/roles/displayName";
 import { Modal } from "@/components/Modal";
+import { UserAvatar } from "@/components/UserAvatar";
 import {
   CORES_DE_CARGO,
   PERMISSOES,
@@ -345,7 +346,7 @@ function MembrosDoServidor({
   const list = useMemo(
     () =>
       membros.filter((member) =>
-        `${member.usuario} ${member.email ?? ""}`
+        `${member.exibicao ?? ""} ${member.usuario} ${member.email ?? ""}`
           .toLowerCase()
           .includes(termo),
       ),
@@ -366,7 +367,7 @@ function MembrosDoServidor({
     <aside className="cargos__membros" aria-label={t("roles.membersAria")}>
       <div className="cargos__lista-topo">
         <span className="cargos__rotulo">{t("roles.members")}</span>
-        <span className="cargo__contagem">{membros.length}</span>
+        <span className="cargo__contagem">{list.length}</span>
       </div>
       <input
         type="search"
@@ -384,6 +385,11 @@ function MembrosDoServidor({
           {list.map((member) => {
             const gerivel = podeGerirMembro(member);
             const expandido = aberto === member.contaId;
+            const nome = member.exibicao?.trim() || member.usuario;
+            const cor = [...member.contaId].reduce(
+              (total, letra) => total + letra.charCodeAt(0),
+              0,
+            );
             return (
               <li
                 key={member.contaId}
@@ -399,16 +405,27 @@ function MembrosDoServidor({
                     setAberto(expandido ? null : member.contaId)
                   }
                 >
-                  <span className="avatar avatar-coral" aria-hidden="true">
-                    {member.usuario.slice(0, 1).toUpperCase()}
-                  </span>
+                  <UserAvatar
+                    name={nome}
+                    avatar={member.avatar}
+                    avatarMime={member.avatarMime}
+                    colorIndex={cor}
+                  />
                   <span className="membro__nome">
-                    <b>{member.usuario}</b>
+                    <b>{nome}</b>
+                    {member.exibicao?.trim() &&
+                      member.exibicao.trim() !== member.usuario && (
+                        <span className="membro__usuario">
+                          @{member.usuario}
+                        </span>
+                      )}
                     <small>
                       {member.dono
                         ? t("roles.owner")
                         : member.cargos.length
-                          ? member.cargos.map((c) => c.nome).join(" · ")
+                          ? member.cargos
+                              .map((c) => roleDisplayName(c, t))
+                              .join(" · ")
                           : t("roles.noRole")}
                     </small>
                   </span>

@@ -102,6 +102,8 @@ const BASE = {
   image: "imagem",
   color: "cor",
   icon: "icone",
+  position: "posicao",
+  system: "sistema",
   roles: "cargos",
   myMaxRole: "meuCargoMaximo",
   role: "cargo",
@@ -267,6 +269,10 @@ function personEn(value) {
   if (value.exibicao !== undefined) {
     out.displayName = value.exibicao;
     delete out.exibicao;
+  }
+  if (Array.isArray(value.cargos)) {
+    out.roles = value.cargos.map(roleEn);
+    delete out.cargos;
   }
   return out;
 }
