@@ -51,6 +51,10 @@
       "changeCooldown_one": "The login can be changed every {{count}} day.",
       "changeCooldown_other": "The login can be changed every {{count}} days.",
       "changeAvailableOn": "You can change your login on {{data}}.",
+      "avatarUpload": "Choose image or GIF",
+      "avatarHint": "PNG, JPG, GIF or WebP. The size limit is set on the server.",
+      "avatarError": "Could not send the image.",
+      "avatarOffline": "Connect to change the image.",
       "manageRoles": "Server roles",
       "logout": "Log out"
     },

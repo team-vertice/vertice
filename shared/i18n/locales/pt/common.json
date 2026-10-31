@@ -51,6 +51,10 @@
       "changeCooldown_one": "O login pode ser trocado a cada {{count}} dia.",
       "changeCooldown_other": "O login pode ser trocado a cada {{count}} dias.",
       "changeAvailableOn": "Você poderá trocar o login em {{data}}.",
+      "avatarUpload": "Escolher imagem ou GIF",
+      "avatarHint": "PNG, JPG, GIF ou WebP. O limite de tamanho é definido no servidor.",
+      "avatarError": "Não consegui enviar a imagem.",
+      "avatarOffline": "Conecte-se para trocar a imagem.",
       "manageRoles": "Cargos do servidor",
       "logout": "Sair"
     },
