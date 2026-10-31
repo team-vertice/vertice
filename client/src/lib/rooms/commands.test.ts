@@ -59,6 +59,15 @@ describe("channel bot commands", () => {
     expect(canal.enviadas).toHaveLength(2);
   });
 
+  it("sends a request made before the connection when it opens", () => {
+    desligar();
+    canal.enviadas.length = 0;
+    pedirComandos("MURAL");
+    expect(canal.enviadas).toHaveLength(0);
+    desligar = ligarComandos({ canal });
+    expect(canal.enviadas).toEqual([{ type: "sala:comandos", code: "MURAL" }]);
+  });
+
   it("no room or no connection, sends nothing", () => {
     pedirComandos("");
     expect(canal.enviadas).toHaveLength(0);

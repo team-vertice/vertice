@@ -10,6 +10,8 @@ export interface CanalDosComandos {
 }
 
 let ligacao: CanalDosComandos | null = null;
+/** Room asked before the signaling channel existed (the composer can mount first). */
+let pendente: string | null = null;
 
 export function ligarComandos({ canal }: { canal: CanalDosComandos }): () => void {
   ligacao = canal;
@@ -24,6 +26,13 @@ export function ligarComandos({ canal }: { canal: CanalDosComandos }): () => voi
         return;
     }
   });
+  // The composer asks when the room opens; if that happened before the socket
+  // was registered, the request was queued instead of lost.
+  if (pendente) {
+    const code = pendente;
+    pendente = null;
+    pedirComandos(code);
+  }
   return () => {
     desligar();
     if (ligacao === canal) ligacao = null;
@@ -36,7 +45,11 @@ export function ligarComandos({ canal }: { canal: CanalDosComandos }): () => voi
  * repeated each time autocomplete is opened, and not just the first time.
  */
 export function pedirComandos(code: string): void {
-  if (!code || !ligacao) return;
+  if (!code) return;
   useCommands.getState().carregar(code);
+  if (!ligacao) {
+    pendente = code;
+    return;
+  }
   ligacao.enviar({ type: "sala:comandos", code });
 }

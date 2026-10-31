@@ -133,6 +133,19 @@ describe("comandos de bot no compositor", () => {
     open();
   });
 
+  it("asks for the room commands as soon as the chat opens", () => {
+    render(<Compositor />);
+    expect(comandos.pedirComandos).toHaveBeenCalledWith("MURAL");
+  });
+
+  it("asks again when a prefix is typed with an empty store", async () => {
+    vi.clearAllMocks();
+    useCommands.setState({ listas: {}, carregando: {} });
+    render(<Compositor />);
+    await userEvent.type(screen.getByTestId("campo-do-chat"), "!");
+    expect(comandos.pedirComandos).toHaveBeenCalledWith("MURAL");
+  });
+
   it("opens the list at `!` and completes with Enter without sending", async () => {
     render(<Compositor />);
     const campo = screen.getByTestId("campo-do-chat");

@@ -1101,3 +1101,73 @@ describe("panel: revoke and delete", () => {
 });
 
 });
+
+describe("wildcard listens to the chat of voice rooms too", () => {
+  let bot;
+  let humano;
+  let ws;
+  const eventos = [];
+
+  const esperar = async (teste, ms = 4000) => {
+    const fim = Date.now() + ms;
+    while (Date.now() < fim) {
+      const achada = [...eventos].reverse().find(teste);
+      if (achada) return achada;
+      await new Promise((r) => setTimeout(r, 20));
+    }
+    throw new Error("the expected event did not arrive");
+  };
+
+  before(async () => {
+    const criado = await (
+      await criarNoPainel({
+        nome: "Wildcard",
+        // `*` means every room, not only the ones created as text rooms: a
+        // voice room has chat too.
+        canaisTexto: [{ code: "*", prefixo: "!" }],
+        intents: ["MESSAGES"],
+      })
+    ).json();
+    bot = criado.bot;
+    const session = (
+      await (
+        await fetch(`http://127.0.0.1:${server.port}/api/bots/session`, {
+          method: "POST",
+          headers: { Authorization: `Bot ${criado.token}` },
+        })
+      ).json()
+    ).sessao;
+
+    ws = new WebSocket(`ws://127.0.0.1:${server.port}/bots/gateway`);
+    ws.on("message", (bruto) => eventos.push(JSON.parse(String(bruto))));
+    await new Promise((r) => ws.once("open", r));
+    ws.send(JSON.stringify({ op: 2, d: { sessao: session, intents: ["MESSAGES"] } }));
+    await esperar((m) => m.t === "ready");
+
+    humano = new WebSocket(`ws://127.0.0.1:${server.port}`);
+    humano.on("message", () => {});
+    await new Promise((r) => humano.once("open", r));
+    humano.send(JSON.stringify({ type: "cliente", protocolo: 1, versao: "teste" }));
+    humano.send(JSON.stringify({ type: "guest", name: "Convidado" }));
+    await new Promise((r) => setTimeout(r, 100));
+    humano.send(JSON.stringify({ type: "join-room", code: "PATIO" }));
+    await new Promise((r) => setTimeout(r, 150));
+  });
+
+  after(() => {
+    ws?.terminate();
+    humano?.terminate();
+  });
+
+  it("the bot receives `!ping` written in the voice room chat", async () => {
+    humano.send(
+      JSON.stringify({ type: "chat:enviar", texto: "!ping", idLocal: "wild-1" }),
+    );
+    const evento = await esperar(
+      (m) => m.t === "message.created" && m.d.texto === "!ping",
+    );
+    assert.equal(evento.d.sala, "PATIO");
+    assert.equal(evento.d.autor, "Convidado");
+    assert.equal(evento.d.autorBot, false);
+  });
+});

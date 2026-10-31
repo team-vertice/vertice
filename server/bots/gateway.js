@@ -129,8 +129,9 @@ export function createGateway({
   }
 
   /**
- * Channels this bot subscribes to read. No wild card is the list of
- * panel; with `*`, all text channels that currently exist are included.
+ * Channels this bot subscribes to read. Without the wildcard it is the panel
+ * list; with `*`, every room that currently exists — text rooms and the chat
+ * of voice rooms alike.
  */
   function channelsToListen(state) {
     const list = state.bot?.canaisTexto ?? [];
@@ -139,8 +140,7 @@ export function createGateway({
     );
     const wildcard = list.find((channel) => channel.code === WILDCARD);
     if (wildcard?.escutar)
-      for (const room of rooms())
-        if (room.tipo === "texto") codes.add(room.code);
+      for (const room of rooms()) codes.add(room.code);
     return [...codes];
   }
 
@@ -665,8 +665,8 @@ export function createGateway({
      * A text room was created: whoever has the wildcard starts listening to it. Without this,
      * "all channels" would only apply to rooms that existed at connection time.
      */
-    onRoomCreated(_codigo, kind) {
-      if (kind !== "texto") return;
+    onRoomCreated(_codigo, _kind) {
+      // The wildcard covers the chat of text and voice rooms alike.
       for (const state of states) {
         if (!state.bot || !hasTextWildcard(state.bot)) continue;
         subscribeToChannels(state);

@@ -87,9 +87,18 @@ export function Compositor() {
 
   // The list of commands is requested when opening `!` — and again with each opening,
   // because a bot may have connected (or registered command) since the last one.
+  // The first request happens as soon as the room opens: without it the store is
+  // empty, so the composer would not even know that `!` is a prefix.
   useEffect(() => {
-    if (comando && salaDoChat) pedirComandos(salaDoChat);
-  }, [comando?.inicio, comando?.prefix, salaDoChat]);
+    if (salaDoChat) pedirComandos(salaDoChat);
+  }, [salaDoChat]);
+
+  // If the room opened before the bot announced its commands, the store is
+  // still empty. Typing `!`/`/` asks again even without a known prefix.
+  const typedPrefix = /^[!/]/.test(text);
+  useEffect(() => {
+    if (salaDoChat && (comando || typedPrefix)) pedirComandos(salaDoChat);
+  }, [comando?.inicio, comando?.prefix, salaDoChat, typedPrefix]);
 
   const podeConversar = useCall((state) => {
     if (state.modo === "local") return true;
