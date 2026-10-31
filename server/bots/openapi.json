@@ -1215,7 +1215,7 @@
             "type": "object",
             "required": [
               "text",
-              "voz"
+              "voice"
             ],
             "properties": {
               "text": {
@@ -1233,11 +1233,18 @@
                 "description": "Channels that exist now; with a wildcard, `*` comes last and covers channels created later.",
                 "deprecated": true
               },
-              "voz": {
+              "voice": {
                 "type": "array",
                 "items": {
                   "$ref": "#/components/schemas/VoiceChannel"
                 }
+              },
+              "voz": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/VoiceChannel"
+                },
+                "deprecated": true
               }
             }
           },
@@ -1245,7 +1252,7 @@
             "type": "object",
             "required": [
               "text",
-              "voz"
+              "voice"
             ],
             "properties": {
               "text": {
@@ -1263,11 +1270,18 @@
                 "description": "Channels that exist now; with a wildcard, `*` comes last and covers channels created later.",
                 "deprecated": true
               },
-              "voz": {
+              "voice": {
                 "type": "array",
                 "items": {
                   "$ref": "#/components/schemas/VoiceChannel"
                 }
+              },
+              "voz": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/VoiceChannel"
+                },
+                "deprecated": true
               }
             },
             "deprecated": true
@@ -1332,7 +1346,7 @@
             "type": "object",
             "required": [
               "text",
-              "voz"
+              "voice"
             ],
             "properties": {
               "text": {
@@ -1350,11 +1364,18 @@
                 "description": "Channels that exist now; with a wildcard, `*` comes last and covers channels created later.",
                 "deprecated": true
               },
-              "voz": {
+              "voice": {
                 "type": "array",
                 "items": {
                   "$ref": "#/components/schemas/VoiceChannel"
                 }
+              },
+              "voz": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/VoiceChannel"
+                },
+                "deprecated": true
               }
             }
           },
@@ -1362,7 +1383,7 @@
             "type": "object",
             "required": [
               "text",
-              "voz"
+              "voice"
             ],
             "properties": {
               "text": {
@@ -1380,11 +1401,18 @@
                 "description": "Channels that exist now; with a wildcard, `*` comes last and covers channels created later.",
                 "deprecated": true
               },
-              "voz": {
+              "voice": {
                 "type": "array",
                 "items": {
                   "$ref": "#/components/schemas/VoiceChannel"
                 }
+              },
+              "voz": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/VoiceChannel"
+                },
+                "deprecated": true
               }
             },
             "deprecated": true

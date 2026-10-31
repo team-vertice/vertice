@@ -28,6 +28,7 @@ import {
   newToken,
   usernameOf,
 } from "./contract.js";
+import { withEnglishAliases } from "./contract-english.js";
 
 describe("room code and login", () => {
   it("normalizes to uppercase, without spaces", () => {
@@ -448,5 +449,26 @@ describe("card buttons", () => {
     assert.deepEqual(cleanButtons(null), []);
     assert.deepEqual(cleanButtons("oi"), []);
     assert.deepEqual(cleanButtons([null, 3, []]), []);
+  });
+});
+
+describe("English contract aliases", () => {
+  it("discovery exposes voice channels under both `voice` and `voz`", () => {
+    const ready = {
+      channels: {
+        texto: [{ code: "*", nome: "todas", escutar: true, falar: true, prefixo: "!" }],
+        voz: [{ code: "MUSICA", nome: "Música" }],
+      },
+    };
+    const english = withEnglishAliases(ready);
+    assert.deepEqual(english.channels.voice, english.channels.voz);
+    assert.equal(english.channels.voice[0].code, "MUSICA");
+    assert.deepEqual(english.channels.text, english.channels.texto);
+  });
+
+  it("keeps the deprecated `voz` key so old bots still read it", () => {
+    const english = withEnglishAliases({ canais: { texto: [], voz: [{ code: "PATIO" }] } });
+    assert.deepEqual(english.channels.voz, [{ code: "PATIO" }]);
+    assert.equal(english.canais.voz[0].code, "PATIO");
   });
 });

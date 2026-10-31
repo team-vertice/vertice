@@ -1,4 +1,19 @@
 // Translates bot schema into English without losing data.
+
+/**
+ * `true` when the column exists. Fresh databases already create `prefix` (it
+ * was born in English), while databases from before the translation have
+ * `prefixo`; the migration has to work on both.
+ */
+async function hasColumn(db, table, column) {
+  try {
+    await db.selectFrom(table).select(column).limit(0).execute();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export const englishSchemaMigration = {
   async up(db) {
     await db.schema.dropIndex("bots_por_usuario").ifExists().execute();
@@ -21,7 +36,8 @@ export const englishSchemaMigration = {
       .alterTable("bots")
       .renameColumn("canais_voz", "voice_channels")
       .execute();
-    await db.schema.alterTable("bots").renameColumn("prefixo", "prefix").execute();
+    if (await hasColumn(db, "bots", "prefixo"))
+      await db.schema.alterTable("bots").renameColumn("prefixo", "prefix").execute();
     await db.schema
       .alterTable("bots")
       .renameColumn("webhook_segredo_hash", "webhook_secret_hash")
@@ -106,7 +122,7 @@ export const englishSchemaMigration = {
       ["username", "usuario"],
       ["text_channels", "canais_texto"],
       ["voice_channels", "canais_voz"],
-      ["prefix", "prefix"],
+      ["prefix", "prefixo"],
       ["webhook_secret_hash", "webhook_segredo_hash"],
       ["token_version", "tv"],
       ["created_at", "criado_em"],

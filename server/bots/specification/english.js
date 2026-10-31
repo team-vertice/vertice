@@ -51,6 +51,7 @@ const PROPERTY_NAMES = {
   canais: "channels",
   canaisTexto: "textChannels",
   canaisVoz: "voiceChannels",
+  voz: "voice",
   escutar: "listen",
   falar: "speak",
   prefixo: "prefix",

@@ -31,6 +31,7 @@ const TO_ENGLISH = {
   canais: "channels",
   canaisTexto: "textChannels",
   canaisVoz: "voiceChannels",
+  voz: "voice",
   escutar: "listen",
   falar: "speak",
   prefixo: "prefix",

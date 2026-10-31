@@ -881,11 +881,18 @@
                       },
                       "deprecated": true
                     },
-                    "voz": {
+                    "voice": {
                       "type": "array",
                       "items": {
                         "type": "string"
                       }
+                    },
+                    "voz": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "deprecated": true
                     }
                   }
                 },
@@ -905,11 +912,18 @@
                       },
                       "deprecated": true
                     },
-                    "voz": {
+                    "voice": {
                       "type": "array",
                       "items": {
                         "type": "string"
                       }
+                    },
+                    "voz": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "deprecated": true
                     }
                   },
                   "deprecated": true
