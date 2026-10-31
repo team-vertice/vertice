@@ -1,9 +1,15 @@
-# Exports directly in Docker format; "docker save" can produce a hybrid OCI
-# tar that the Portainer importer reads as containing several images.
-set -e
+#!/usr/bin/env bash
+# Exporta diretamente no formato Docker; "docker save" pode gerar um tar OCI
+# híbrido que o importador do Portainer interpreta como contendo várias imagens.
+set -euo pipefail
+
+VERSION="$(node -p "JSON.parse(require('node:fs').readFileSync('package.json', 'utf8')).version")"
+OUT="vertice-server-${VERSION}.tar"
+
 sudo docker buildx build \
   --provenance=false \
-  --output type=docker,dest=vertice-server-2.2.0.tar \
+  --output "type=docker,dest=${OUT}" \
   --tag vertice-server:latest \
   .
-sudo chown cesar:cesar vertice-server-2.2.0.tar
+
+sudo chown "$(id -u):$(id -g)" "${OUT}"
