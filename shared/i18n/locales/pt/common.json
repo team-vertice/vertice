@@ -40,7 +40,7 @@
       "disabled": "Este servidor pede uma conta; o nome temporário não está disponível."
     },
     "account": {
-      "owner": "Dono do servidor",
+      "owner": "Dono",
       "noRole": "sem cargo",
       "displayName": "Nome de exibição",
       "displayNamePlaceholder": "ex.: Marina Costa",
@@ -598,7 +598,7 @@
     "aboveAll": "acima de todos",
     "ownerTitle": "Criador do servidor",
     "system": {
-      "administrador": "Administrador",
+      "administrador": "Admin",
       "moderador": "Moderador",
       "membro": "Membro"
     },
@@ -618,7 +618,7 @@
     "readOnlyHint": "Você pode ver os membros, mas não tem permissão para dar cargos.",
     "permissionsCatalog": {
       "administrador": {
-        "label": "Administrador",
+        "label": "Admin",
         "description": "Acesso total, exceto mexer no Dono."
       },
       "gerenciar_cargos": {
