@@ -1,8 +1,10 @@
 import { i18n } from "@/i18n";
+import { noiseSuppression } from "@/lib/noise";
+import type { NoiseInsert } from "@/lib/noise";
 import { useAudio } from "@/stores/audio";
 import { useCall } from "@/stores/call";
-import type { SoundNotice } from "@/types/domain";
-import { definirSaida, setMasterVolume } from "../audio/graph";
+import type { NoiseSuppressionMode, SoundNotice } from "@/types/domain";
+import { definirSaida, getContext, setMasterVolume } from "../audio/graph";
 import * as microfone from "../audio/microphone";
 
 export const estadoDoMicrofone: {
@@ -54,6 +56,7 @@ export function createAudioActions(dependencias: {
   ) => Promise<void>;
   trocarMicrofone: (id: string) => Promise<void>;
   trocarSaida: (id: string) => Promise<void>;
+  trocarModoDeSupressao: (mode: NoiseSuppressionMode) => Promise<void>;
   microphoneLevel: typeof microfone.microphoneLevel;
 } {
   // End-to-end tests can replace the capture with a known tone.
@@ -69,28 +72,68 @@ export function createAudioActions(dependencias: {
         navigator.mediaDevices.getUserMedia({ audio: restricoes }));
   }
 
+  async function prepararSupressao(): Promise<NoiseInsert | null> {
+    const requested = useAudio.getState().supressaoDeRuido;
+    const preparo = await noiseSuppression.prepare(getContext(), requested);
+    if (preparo.mode !== requested) {
+      // The browser suppressor is the safe fallback; the store keeps the
+      // constraint and the UI shows the effective mode.
+      useAudio.getState().definirSupressaoDeRuido(preparo.mode);
+      dependencias.avisar(i18n.t("runtime.noiseSuppressionFallback"));
+      if (estadoDoMicrofone.bruto) {
+        const recapturado = await microfone.aplicarPreferencias(
+          estadoDoMicrofone.bruto,
+          useAudio.getState().preferenciasDoMicrofone,
+          useAudio.getState().microfoneId,
+        );
+        if (recapturado) estadoDoMicrofone.bruto = recapturado;
+      }
+    }
+    return preparo.insert;
+  }
+
+  async function reprocessarMicrofone(): Promise<void> {
+    if (!estadoDoMicrofone.bruto || useAudio.getState().mudo) return;
+    microfone.closeMicrophone();
+    const insert = await prepararSupressao();
+    if (!estadoDoMicrofone.bruto || useAudio.getState().mudo) {
+      await insert?.dispose();
+      return;
+    }
+    estadoDoMicrofone.processado = microfone.processMicrophone(
+      estadoDoMicrofone.bruto,
+      useAudio.getState().ganhoDoMicrofone,
+      useAudio.getState().sensibilidade,
+      insert,
+    );
+    await dependencias.atualizarTracks();
+  }
+
   /**
  * Open the capture and leave the processed stream ready (does not change the state).
  */
   async function ligarCaptura(): Promise<boolean> {
-    const audio = useAudio.getState();
     if (estadoDoMicrofone.processado) return true;
+    let insert: NoiseInsert | null = null;
     try {
+      insert = await prepararSupressao();
       const bruto = (
         await microfone.capturarDispositivo(
           capturarMicrofone,
-          audio.preferenciasDoMicrofone,
-          audio.microfoneId,
+          useAudio.getState().preferenciasDoMicrofone,
+          useAudio.getState().microfoneId,
         )
       ).fluxo;
       estadoDoMicrofone.bruto = bruto;
       estadoDoMicrofone.processado = microfone.processMicrophone(
         bruto,
-        audio.ganhoDoMicrofone,
-        audio.sensibilidade,
+        useAudio.getState().ganhoDoMicrofone,
+        useAudio.getState().sensibilidade,
+        insert,
       );
       return true;
     } catch {
+      await insert?.dispose();
       return false;
     }
   }
@@ -221,14 +264,9 @@ export function createAudioActions(dependencias: {
       novas,
       useAudio.getState().microfoneId,
     );
-    if (!newItem || newItem === estadoDoMicrofone.bruto) return;
+    if (!newItem) return;
     estadoDoMicrofone.bruto = newItem;
-    estadoDoMicrofone.processado = microfone.processMicrophone(
-      newItem,
-      useAudio.getState().ganhoDoMicrofone,
-      useAudio.getState().sensibilidade,
-    );
-    await dependencias.atualizarTracks();
+    await reprocessarMicrofone();
   }
 
   async function trocarMicrofone(id: string): Promise<void> {
@@ -237,11 +275,13 @@ export function createAudioActions(dependencias: {
     if (audio.mudo) return;
     // Closes the old one before opening the new one: this way the capture does not inherit the previous source.
     pararMicrofone();
+    let insert: NoiseInsert | null = null;
     try {
+      insert = await prepararSupressao();
       const bruto = (
         await microfone.capturarDispositivo(
           capturarMicrofone,
-          audio.preferenciasDoMicrofone,
+          useAudio.getState().preferenciasDoMicrofone,
           id,
         )
       ).fluxo;
@@ -250,12 +290,30 @@ export function createAudioActions(dependencias: {
         bruto,
         audio.ganhoDoMicrofone,
         audio.sensibilidade,
+        insert,
       );
     } catch {
+      await insert?.dispose();
       audio.definirMudo(true);
       dependencias.avisar(i18n.t("runtime.micOpenFailed"));
     }
     await dependencias.atualizarTracks();
+    dependencias.anunciarPresenca();
+  }
+
+  async function trocarModoDeSupressao(
+    mode: NoiseSuppressionMode,
+  ): Promise<void> {
+    const audio = useAudio.getState();
+    audio.definirSupressaoDeRuido(mode);
+    if (!estadoDoMicrofone.bruto || audio.mudo) return;
+    const recapturado = await microfone.aplicarPreferencias(
+      estadoDoMicrofone.bruto,
+      useAudio.getState().preferenciasDoMicrofone,
+      useAudio.getState().microfoneId,
+    );
+    if (recapturado) estadoDoMicrofone.bruto = recapturado;
+    await reprocessarMicrofone();
     dependencias.anunciarPresenca();
   }
 
@@ -279,6 +337,7 @@ export function createAudioActions(dependencias: {
     trocarPreferenciasDoMicrofone,
     trocarMicrofone,
     trocarSaida,
+    trocarModoDeSupressao,
     microphoneLevel: microfone.microphoneLevel,
   };
 }

@@ -17,6 +17,7 @@ vi.mock("@/lib/audio/microphone", () => ({
 vi.mock("@/lib/audio/graph", () => ({
   definirSaida: vi.fn(async () => true),
   setMasterVolume: vi.fn(),
+  getContext: vi.fn(() => null),
 }));
 
 const { createAudioActions, estadoDoMicrofone } = await import("./audio");
