@@ -347,9 +347,11 @@ function chatMessage(value: Record<string, unknown>, direction: Direction): Reco
 
 function translateMessage(value: Record<string, unknown>, direction: Direction): Record<string, unknown> {
   const type = String(value.type);
-  // WebRTC signaling is opaque: `description`/`candidate` are browser objects and
-  // must cross untouched (`description` would become `descricao` and break audio).
-  if (type === "signal") return { ...value };
+  // WebRTC signaling and ICE configuration are opaque: `description`,
+  // `candidate`, `username` and `credential` are browser objects/protocol
+  // fields. Translating `credential` to `credencial` made the client drop every
+  // TURN server and fall back to STUN.
+  if (type === "signal" || type === "ice-config") return { ...value };
   const out = base(value, direction === "wire" ? BASE_TO_WIRE : BASE_TO_INTERNAL, direction === "wire" ? VALUE_TO_WIRE : VALUE_TO_INTERNAL) as Record<string, unknown>;
 
   if (type === "guest") {

@@ -96,6 +96,28 @@ describe("member list", () => {
   });
 });
 
+describe("ICE configuration", () => {
+  it("keeps TURN username and credential untouched", () => {
+    const wire = {
+      type: "ice-config",
+      servers: [
+        {
+          urls: ["turn:turn.example.org:3478"],
+          username: "user",
+          credential: "secret",
+        },
+      ],
+    };
+    const internal = fromWire<any>(wire);
+    expect(internal.servers[0]).toMatchObject({
+      urls: ["turn:turn.example.org:3478"],
+      username: "user",
+      credential: "secret",
+    });
+    expect(internal.servers[0].credencial).toBeUndefined();
+  });
+});
+
 describe("WebRTC signal", () => {
   it("keeps `from` and `to` in both directions", () => {
     const incoming = fromWire<any>({ type: "signal", from: "peer-1", signal: { type: "offer", description: { type: "offer", sdp: "v=0" } } });
