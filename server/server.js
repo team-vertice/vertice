@@ -968,7 +968,7 @@ function createRoom(socket, chatMessage = {}) {
       message: "A senha da sala precisa de 4 caracteres ou mais.",
     });
 
-  const kind = chatMessage.kind === "texto" ? "texto" : "voz";
+  const kind = chatMessage.kind === "texto" || chatMessage.kind === "text" ? "texto" : "voz";
   // A text room is a channel: nobody "joins" it, so there is no temporary room.
   // It stays until deleted — which is why a guest (who cannot delete) cannot create one.
   if (kind === "texto" && accounts && !socket.conta?.id)

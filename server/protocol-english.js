@@ -42,6 +42,7 @@ const TYPE = {
 };
 
 const BASE = {
+  kind: "tipo",
   room: "sala",
   rooms: "salas",
   canChat: "podeConversar",
@@ -204,9 +205,12 @@ export function fromEnglish(message) {
     delete out.effectName;
     delete out.effectText;
   }
-  if (type === "create-room" && message.roomName !== undefined) {
+  if (type === "create-room") {
     if (message.roomName !== undefined) out.name = message.roomName;
     delete out.roomName;
+    // createRoom reads the English `kind` (`voice`/`text`).
+    if (message.kind !== undefined) out.kind = message.kind;
+    delete out.tipo;
   }
   return out;
 }
@@ -238,6 +242,8 @@ function roomEn(value) {
     out.roomName = value.name;
     delete out.name;
   }
+  if (value.icon !== undefined) out.icon = value.icon;
+  if (value.description !== undefined) out.description = value.description;
   if (Array.isArray(value.participantes)) out.participants = value.participantes.map(personEn);
   delete out.participantes;
   return out;

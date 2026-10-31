@@ -81,6 +81,7 @@ const TYPE_TO_INTERNAL = Object.fromEntries(
 );
 
 const BASE_TO_WIRE: Record<string, string> = {
+  tipo: "kind",
   sala: "room",
   salas: "rooms",
   protegida: "protected",
@@ -253,6 +254,14 @@ function room(value: Record<string, unknown>, direction: Direction): Record<stri
       delete out.roomName;
     }
   }
+  // The room object already uses `icon` and `description` in English internally;
+  // the generic map would turn them into `icone`/`descricao`.
+  if (value.icon !== undefined) out.icon = value.icon;
+  if (value.description !== undefined) out.description = value.description;
+  if (direction === "internal" && Array.isArray(value.participants))
+    out.participantes = value.participants.map((item) => person(item as Record<string, unknown>, direction));
+  if (direction === "wire" && Array.isArray(value.participantes))
+    out.participants = value.participantes.map((item) => person(item as Record<string, unknown>, direction));
   if (value.permissions !== undefined || value.permissoes !== undefined) {
     out[direction === "wire" ? "permissions" : "permissoes"] = permissionTable(
       direction === "wire" ? value.permissoes : value.permissions,
