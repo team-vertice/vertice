@@ -61,7 +61,9 @@
     "build:dir": "npm run build:client && npm run build:process-loopback && electron-builder --dir",
     "build:server": "node scripts/build-server.mjs",
     "spec:bots": "node scripts/export-bot-contract.mjs",
-    "build:docker": "docker build -t vertice-server ."
+    "build:docker": "docker build -t vertice-server .",
+    "db:migrate": "node scripts/migrate-database.mjs",
+    "db:migrate:dry": "node scripts/migrate-database.mjs --dry-run"
   },
   "dependencies": {
     "highlight.js": "^11.12.0",

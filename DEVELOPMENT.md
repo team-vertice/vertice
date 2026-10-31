@@ -770,6 +770,29 @@ on an allowed channel and a `bot.ajuda()` that builds the message from
 
 ---
 
+## Database migration script
+
+The server applies pending migrations on startup, but a database can also be
+migrated explicitly, without starting the server:
+
+```bash
+# Lists what would run
+DATABASE_URL=postgres://… npm run db:migrate:dry
+
+# Applies every module (chat, accounts, rooms, bots, admin, effects)
+DATABASE_URL=postgres://… npm run db:migrate -- --yes
+
+# Optional Postgres backup before touching anything
+DATABASE_URL=postgres://… npm run db:migrate -- --yes --backup backup.sql
+
+# Only some modules
+DATABASE_URL=postgres://… npm run db:migrate -- --yes --only chat,accounts
+```
+
+The control tables keep their historical names (`chat_migracoes`,
+`contas_migracoes`, `salas_migracoes`, …), so the script is idempotent and an
+already-migrated database only gets verified. `--dry-run` never writes.
+
 ## Publishing a version
 
 ```bash

@@ -55,7 +55,7 @@ async function postgresDialect(url) {
  * own (`migracoes`) and the control-table prefix: the admin panel has its own,
  * without mixing them with the chat ones.
  */
-export async function openDatabase({ url, file, migrations: migrationTable = migrations, prefix = "chat" }) {
+async function migratorFor({ url, file, migrations: migrationTable, prefix }) {
   const db = new Kysely({
     dialect: url ? await postgresDialect(url) : await sqliteDialect(file),
   });
@@ -65,10 +65,43 @@ export async function openDatabase({ url, file, migrations: migrationTable = mig
     migrationTableName: `${prefix}_migracoes`,
     migrationLockTableName: `${prefix}_migracoes_trava`,
   });
+  return { db, migrator };
+}
+
+export async function openDatabase({ url, file, migrations: migrationTable = migrations, prefix = "chat" }) {
+  const { db, migrator } = await migratorFor({
+    url,
+    file,
+    migrations: migrationTable,
+    prefix,
+  });
   const { error } = await migrator.migrateToLatest();
   if (error) {
     await db.destroy();
     throw error;
   }
   return db;
+}
+
+/**
+ * Lists migrations without applying them. Used by the migration script's
+ * `--dry-run` mode and by diagnostics.
+ */
+export async function listMigrations({
+  url,
+  file,
+  migrations: migrationTable = migrations,
+  prefix = "chat",
+}) {
+  const { db, migrator } = await migratorFor({
+    url,
+    file,
+    migrations: migrationTable,
+    prefix,
+  });
+  try {
+    return await migrator.getMigrations();
+  } finally {
+    await db.destroy();
+  }
 }
