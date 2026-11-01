@@ -73,6 +73,7 @@ function GifCanvas({
 }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [frames, setFrames] = useState<Frame[]>([]);
+  const [decodeFailed, setDecodeFailed] = useState(false);
   const supported = typeof globalThis.ImageDecoder !== "undefined";
 
   useEffect(() => {
@@ -80,6 +81,7 @@ function GifCanvas({
     let cancelled = false;
     let decoder: ImageDecoder | null = null;
     const loaded: Frame[] = [];
+    setDecodeFailed(false);
     void (async () => {
       try {
         const response = await fetch(src);
@@ -88,8 +90,15 @@ function GifCanvas({
         const Decoder = globalThis.ImageDecoder;
         decoder = new Decoder({ data, type: "image/gif" });
         await decoder.completed;
+        // `completed` only means the bytes arrived; the track metadata can
+        // still be pending. Reading `selectedTrack` before this gives null,
+        // count 0, and a permanently transparent canvas.
+        await decoder.tracks.ready;
         const track = decoder.tracks.selectedTrack;
         const count = track?.frameCount ?? 0;
+        // A GIF without a decodable frame is better shown by the browser's
+        // own <img> fallback than by an invisible canvas.
+        if (!track || count < 1) throw new Error("GIF without frames");
         for (let index = 0; index < count; index += 1) {
           const { image } = await decoder.decode({ frameIndex: index });
           const bitmap = await createImageBitmap(image);
@@ -100,7 +109,7 @@ function GifCanvas({
         }
         if (!cancelled) setFrames(loaded);
       } catch {
-        if (!cancelled) onFail();
+        if (!cancelled) setDecodeFailed(true);
       }
     })();
     return () => {
@@ -138,6 +147,14 @@ function GifCanvas({
     };
   }, [frames, speaking]);
 
-  if (!supported) return <img src={src} alt="" loading="lazy" />;
+  if (!supported || decodeFailed)
+    return (
+      <img
+        src={src}
+        alt=""
+        loading="lazy"
+        onError={onFail}
+      />
+    );
   return <canvas ref={canvas} width={96} height={96} />;
 }
