@@ -26,6 +26,11 @@ import { idiomaDoDesktop, normalizeLanguage, traduzir } from "./i18n.js";
 import { desenharIcone } from "./icon.js";
 import { MAXIMO_NA_PILHA, posicaoDaPilha } from "./notifications.js";
 import { createSystemAudioCapture } from "./audio-capture.js";
+import {
+  criarAtualizador,
+  estadoIndisponivel,
+  UPDATE_EVENT,
+} from "./updater.js";
 
 const currentDir = dirname(fileURLToPath(import.meta.url));
 const systemAudio = createSystemAudioCapture({
@@ -150,7 +155,11 @@ function abrirConfiguracaoInicial(motivo = null) {
     escolhaDeServidor = { resolve, janela: appWindow };
     appWindow
       .loadFile(join(currentDir, "setup.html"), {
-        query: { lang: idiomaDesktop },
+        query: {
+          lang: idiomaDesktop,
+          recovery: motivo ? "1" : "0",
+          server: servidorConfigurado() ?? "",
+        },
       })
       .then(async () => {
       // The reason the screen came back must appear on it, otherwise the person
@@ -158,6 +167,7 @@ function abrirConfiguracaoInicial(motivo = null) {
       if (motivo)
         await appWindow.webContents.executeJavaScript(
           `window.verticeMotivo = ${JSON.stringify(motivo)};` +
+            `window.verticeEndereco = ${JSON.stringify(servidorConfigurado())};` +
             `document.dispatchEvent(new Event("vertice:motivo"));`,
         );
       if (app.isPackaged || !process.env.VERTICE_SETUP_SCRIPT) return;
@@ -310,6 +320,13 @@ let server = null;
 let appUrl = "";
 let appOrigin = "";
 let mainWindow = null;
+// The configured server did not answer the startup handshake. Instead of
+// leaving a blank window while Chromium times out, the setup screen opens
+// with the reason and the way out (retry, another address, this machine).
+let falhaDoServidor = null;
+// Starts only in the packaged app; in development the interface explains why.
+let atualizador = null;
+let motivoSemAtualizacao = app.isPackaged ? null : "desenvolvimento";
 // Closing the window only hides it in the tray; `saindo` marks the actual
 // shutdown (Quit from the tray, system logout), when it really closes.
 let bandeja = null;
@@ -376,9 +393,32 @@ function isPortOpen(port) {
   });
 }
 
+async function startEmbeddedServer() {
+  server = await startVerticeServer({
+    port: requestedPort,
+    fallbackToFreePort: true,
+    // The desktop app is always local: even if the environment has DATABASE_URL,
+    // persistent accounts and roles must not turn on by themselves here.
+    auth: "local",
+    // Chat (database and files) of the embedded server stays with the app's data,
+    // not in the folder where it was opened.
+    chat: { dataDir: join(app.getPath("userData"), "chat") },
+  });
+  return server;
+}
+
 async function resolveServer() {
+  falhaDoServidor = null;
   const remoto = servidorConfigurado();
   if (remoto) {
+    // Ask before loading the page. A dead server leaves loadURL pending for a
+    // long time, with no window contents and no way to choose another address.
+    const verificacao = await verificarServidor(remoto, 6000);
+    if (verificacao.error) {
+      falhaDoServidor = verificacao.error;
+      log(`configured server did not answer: ${verificacao.error}`);
+      return;
+    }
     appUrl = remoto;
     log(`using the server ${appUrl} (no local server will be started)`);
     if (servidorInseguro)
@@ -404,17 +444,8 @@ async function resolveServer() {
     }
     log(`port ${requestedPort} is taken by another program (${verificacao.error})`);
   }
-  server = await startVerticeServer({
-    port: requestedPort,
-    fallbackToFreePort: true,
-    // The desktop app is always local: even if the environment has DATABASE_URL,
-    // persistent accounts and roles must not turn on by themselves here.
-    auth: "local",
-    // Chat (database and files) of the embedded server stays with the app's data,
-    // not in the folder where it was opened.
-    chat: { dataDir: join(app.getPath("userData"), "chat") },
-  });
-  appUrl = server.url;
+  const started = await startEmbeddedServer();
+  appUrl = started.url;
   log(`server at ${appUrl}`);
 }
 
@@ -604,7 +635,11 @@ function registerBridge() {
     }));
     if (resultado.error) return resultado;
 
-    if (escolhaDeServidor) {
+    if (daTelaInicial) {
+      // The person closed the setup window while the check was running: there
+      // is nowhere to deliver the result, and this must not be mistaken for a
+      // settings change (which would relaunch the app behind their back).
+      if (!escolhaDeServidor) return resultado;
       // First run: continues the normal flow with the choice made.
       const { resolve, janela: window } = escolhaDeServidor;
       escolhaDeServidor = null;
@@ -618,6 +653,29 @@ function registerBridge() {
     return resultado;
   });
 
+  // The startup recovery screen asks for the local server without giving up
+  // the configured address: this fallback lasts until the app is closed.
+  ipcMain.handle("vertice:setup-local", async (event) => {
+    const escolha = escolhaDeServidor;
+    if (!escolha || escolha.janela?.webContents !== event.sender)
+      return { error: "origem não autorizada" };
+    try {
+      if (!server) await startEmbeddedServer();
+      appUrl = server.url;
+      appOrigin = new URL(appUrl).origin;
+      configureSession();
+      log(`startup recovery: using the local server at ${appUrl}`);
+      if (escolhaDeServidor !== escolha) return { ok: true, url: appUrl };
+      escolhaDeServidor = null;
+      escolha.janela.destroy();
+      escolha.resolve("local");
+      return { ok: true, url: appUrl };
+    } catch (error) {
+      console.error("[vertice] could not start the local server:", error);
+      return { error: error.message };
+    }
+  });
+
   // Only the app's own window talks to these channels.
   const guard = (handler) => async (event, payload) => {
     if (!fromAppWindow(event)) return { error: "origem não autorizada" };
@@ -628,6 +686,30 @@ function registerBridge() {
       return { error: error.message };
     }
   };
+
+  // Recovery screen: the configured server is down, so bring up the embedded
+  // server and load the window from it. The saved address is deliberately not
+  // touched — the next launch tries the remote server again.
+  ipcMain.handle(
+    "vertice:iniciar-servidor-local",
+    guard(async () => {
+      if (!server) await startEmbeddedServer();
+      appUrl = server.url;
+      appOrigin = new URL(appUrl).origin;
+      // The window changes origin, so the microphone/screen permissions must
+      // be granted for the new one as well.
+      configureSession();
+      log(`configured server unavailable; using the local server at ${appUrl}`);
+      if (!mainWindow || mainWindow.isDestroyed()) await createWindow();
+      else {
+        const target = process.env.VERTICE_TEST_SCRIPT
+          ? new URL("?teste=1", appUrl).href
+          : appUrl;
+        await mainWindow.loadURL(target);
+      }
+      return { ok: true, url: appUrl };
+    }),
+  );
 
   ipcMain.handle(
     "vertice:atalhos",
@@ -683,8 +765,38 @@ function registerBridge() {
     guard(async () => ({
       emUso: appUrl,
       configurado: lerConfig()?.server ?? null,
-      embutido: !servidorConfigurado(),
+      // After the temporary fallback the saved address is still remote, but
+      // the window is already being served by the embedded server.
+      embutido:
+        Boolean(server && appUrl === server.url) || !servidorConfigurado(),
     })),
+  );
+
+  ipcMain.handle(
+    "vertice:atualizacao-status",
+    guard(async () =>
+      atualizador?.status() ??
+      (motivoSemAtualizacao
+        ? estadoIndisponivel(motivoSemAtualizacao, app.getVersion())
+        : { estado: "verificando", versaoAtual: app.getVersion() }),
+    ),
+  );
+  ipcMain.handle(
+    "vertice:atualizacao-verificar",
+    guard(async () =>
+      atualizador?.verificar() ??
+      (motivoSemAtualizacao
+        ? estadoIndisponivel(motivoSemAtualizacao, app.getVersion())
+        : { estado: "verificando", versaoAtual: app.getVersion() }),
+    ),
+  );
+  ipcMain.handle(
+    "vertice:atualizacao-instalar",
+    guard(async () =>
+      atualizador?.instalar() ?? {
+        error: "Atualizações disponíveis apenas no aplicativo instalado.",
+      },
+    ),
   );
 
   ipcMain.handle(
@@ -793,6 +905,11 @@ async function createWindow() {
       nodeIntegration: false,
       sandbox: true,
       autoplayPolicy: "no-user-gesture-required",
+      // The watchdog and the reconnect backoff must keep their rhythm when the
+      // window is hidden in the tray. Audio already keeps the renderer awake;
+      // Chromium throttling the timers would only make a dead server look
+      // frozen for longer.
+      backgroundThrottling: false,
     },
   });
 
@@ -1033,6 +1150,38 @@ function mostrarJanela() {
 // (GNOME without a tray extension, for example).
 app.on("second-instance", mostrarJanela);
 
+async function startUpdater() {
+  if (atualizador || !app.isPackaged || isSmokeTest) return;
+  // On Linux only the AppImage can replace itself silently. A .deb needs the
+  // system package manager (root/Polkit), so it is better to say so than to
+  // surprise the person with a password prompt.
+  if (process.platform === "linux" && !process.env.APPIMAGE) {
+    motivoSemAtualizacao = "appimage";
+    log("auto-update: not an AppImage; disabled on this Linux installation");
+    return;
+  }
+  try {
+    // Loaded only in the packaged app: development has no update metadata,
+    // and importing the module earlier would only add noise.
+    const { default: electronUpdater } = await import("electron-updater");
+    atualizador = criarAtualizador({
+      app,
+      autoUpdater: electronUpdater.autoUpdater,
+      estaEmpacotado: app.isPackaged,
+      plataforma: process.platform,
+      ambiente: process.env,
+      aoMudar: (estado) => {
+        if (mainWindow && !mainWindow.isDestroyed())
+          mainWindow.webContents.send(UPDATE_EVENT, estado);
+      },
+    });
+    atualizador.iniciar(appUrl);
+  } catch (error) {
+    motivoSemAtualizacao = "falha";
+    console.error("[vertice] updater unavailable:", error);
+  }
+}
+
 function montarBandeja() {
   if (isSmokeTest) return;
   try {
@@ -1069,6 +1218,34 @@ app.whenReady().then(async () => {
       return;
     }
     await resolveServer();
+    if (falhaDoServidor) {
+      // Same way out as a page that fails to load, but without waiting for the
+      // browser's own timeout: retry, change the address, or use this machine.
+      const escolha = await abrirConfiguracaoInicial(falhaDoServidor);
+      configurando = false;
+      if (!escolha) {
+        app.exit(0);
+        return;
+      }
+      if (escolha === "local") {
+        // The setup bridge already started the embedded server and set appUrl.
+      } else {
+        // The address was verified while saving, so continue without
+        // restarting the process. If "this machine" was chosen persistently
+        // (old preload), resolveServer starts the embedded server.
+        appUrl = servidorConfigurado() ?? "";
+        if (!appUrl) {
+          await resolveServer();
+          if (falhaDoServidor || !appUrl) {
+            app.exit(0);
+            return;
+          }
+        } else {
+          log(`using the server ${appUrl} after the recovery screen`);
+        }
+      }
+      falhaDoServidor = null;
+    }
     appOrigin = new URL(appUrl).origin;
     configureSession();
     // The tray comes before the window: an X right at opening (page still
@@ -1076,6 +1253,9 @@ app.whenReady().then(async () => {
     montarBandeja();
     await createWindow();
     configurando = false;
+    // After the window: the status dialog and the "restart to update" chip
+    // need somewhere to receive events.
+    void startUpdater();
   } catch (error) {
     configurando = false;
     fail(traduzir("app.startFailed", {}, idiomaDesktop), error);
@@ -1092,7 +1272,10 @@ app.on("window-all-closed", () => {
   if (process.platform !== "darwin") app.quit();
 });
 
-app.on("will-quit", () => globalShortcut.unregisterAll());
+app.on("will-quit", () => {
+  globalShortcut.unregisterAll();
+  atualizador?.parar();
+});
 
 app.on("before-quit", (event) => {
   saindo = true;

@@ -51,7 +51,12 @@ export class ClienteDeSinalizacao {
   private mudancas = new Set<(estado: EstadoDaSinalizacao) => void>();
   private ultimaMensagem = Date.now();
   private vigia: number | null = null;
+  /** Deadline that marks the connection as lost for the recovery screen. */
   private desistir: number | null = null;
+  /** Pending automatic reconnect attempt. */
+  private reconexao: number | null = null;
+  /** Failed attempts since the last successful connection; drives the backoff. */
+  private tentativas = 0;
 
   /**
  * Credentials and seat are only saved in memory, for reconnection.
@@ -86,13 +91,24 @@ export class ClienteDeSinalizacao {
   private aoMedir: ((ms: number | null) => void) | null = null;
 
   conectar(): void {
+    // A timer and a manual retry may meet: keep a single socket.
+    if (
+      this.socket?.readyState === WebSocket.CONNECTING ||
+      this.socket?.readyState === WebSocket.OPEN
+    )
+      return;
+    this.cancelarReconexaoPendente();
     const socket = new WebSocket(`${enderecoDoServidor()}?wire=en`);
     this.socket = socket;
     this.ultimaMensagem = Date.now();
 
     socket.addEventListener("open", () => {
+      if (this.socket !== socket) return;
+      this.tentativas = 0;
+      this.cancelarReconexaoPendente();
       this.atualizar({ conectado: true, reconectando: false, desistiu: false });
       if (this.desistir) clearTimeout(this.desistir);
+      this.desistir = null;
 
       // Handshake before anything else: the server just talks
       // after knowing who arrived, and we only trust after knowing where
@@ -122,7 +138,17 @@ export class ClienteDeSinalizacao {
     });
 
     socket.addEventListener("message", ({ data }) => {
+      if (this.socket !== socket) return;
       this.ultimaMensagem = Date.now();
+      // The watchdog had warned about the silence, but the socket never
+      // dropped: the server was only quiet, so take the warning back.
+      if (
+        this.estado.reconectando &&
+        !this.estado.conectado &&
+        !this.estado.desistiu &&
+        !this.estado.incompativel
+      )
+        this.atualizar({ conectado: true, reconectando: false, desistiu: false });
       let message: ServerMessage;
       try {
         const raw = JSON.parse(String(data)) as ServerMessage & { wire?: string };
@@ -164,26 +190,105 @@ export class ClienteDeSinalizacao {
     });
 
     socket.addEventListener("close", () => {
+      // An old socket closing after a manual retry must not start a second one.
+      if (this.socket !== socket) return;
       this.pararDeMedir();
       // Incompatibility cannot be resolved by trying again: just insist
       // would hide the message that explains what to do.
       if (this.estado.incompativel) return;
-      this.atualizar({ conectado: false, reconectando: true, desistiu: false });
-      if (this.desistir) clearTimeout(this.desistir);
-      this.desistir = window.setTimeout(() => {
-        if (!this.estado.reconectando) return;
-        this.token = null;
-        this.atualizar({ conectado: false, reconectando: false, desistiu: true });
-      }, CONEXAO.limiteParaDesistir);
-      window.setTimeout(() => this.conectar(), CONEXAO.esperaParaReconectar);
+      // Once the call was dismantled, keep the recovery screen visible while
+      // the slower attempts continue. It disappears by itself on reconnect.
+      const desistiu = this.estado.desistiu;
+      this.atualizar({
+        conectado: false,
+        reconectando: !desistiu,
+        desistiu,
+        incompativel: undefined,
+      });
+      // Counted from the first failure, not from the last attempt: otherwise
+      // every failed retry would postpone the recovery screen forever.
+      if (!this.desistir)
+        this.desistir = window.setTimeout(() => {
+          this.desistir = null;
+          if (this.estado.conectado) return;
+          this.atualizar({
+            conectado: false,
+            reconectando: false,
+            desistiu: true,
+            incompativel: undefined,
+          });
+        }, CONEXAO.limiteParaDesistir);
+
+      const espera = Math.min(
+        CONEXAO.esperaParaReconectar * 2 ** this.tentativas,
+        CONEXAO.esperaMaximaParaReconectar,
+      );
+      this.tentativas += 1;
+      this.cancelarReconexaoPendente();
+      this.reconexao = window.setTimeout(() => {
+        this.reconexao = null;
+        this.conectar();
+      }, espera);
     });
 
     this.vigia ??= window.setInterval(() => {
       if (this.socket?.readyState !== WebSocket.OPEN) return;
-      if (Date.now() - this.ultimaMensagem < CONEXAO.silencioAceitavel) return;
-      console.warn("No signal from the server; reconnecting.");
-      this.socket.close();
+      const silencio = Date.now() - this.ultimaMensagem;
+      const visivel =
+        typeof document === "undefined" || document.visibilityState === "visible";
+      const limiteDeAviso = visivel
+        ? Math.min(
+            CONEXAO.silencioParaAviso,
+            CONEXAO.silencioVisivelParaAviso,
+          )
+        : CONEXAO.silencioParaAviso;
+      if (silencio < limiteDeAviso) return;
+      if (silencio >= CONEXAO.silencioAceitavel) {
+        console.warn("Server stopped answering; reconnecting.");
+        this.atualizar({
+          conectado: false,
+          reconectando: false,
+          desistiu: true,
+          incompativel: undefined,
+        });
+        this.socket.close();
+        return;
+      }
+      if (this.estado.conectado) {
+        console.warn("Server is quiet; waiting before reconnecting.");
+        this.atualizar({
+          conectado: false,
+          reconectando: true,
+          desistiu: false,
+          incompativel: undefined,
+        });
+      }
     }, CONEXAO.intervaloDoVigia);
+  }
+
+  /**
+ * Immediate retry requested from the recovery screen: forgets the backoff
+ * and does not wait for the pending timer.
+ */
+  reconectarAgora(): void {
+    this.cancelarReconexaoPendente();
+    if (this.desistir) clearTimeout(this.desistir);
+    this.desistir = null;
+    this.tentativas = 0;
+    const anterior = this.socket;
+    this.socket = null;
+    try {
+      anterior?.close();
+    } catch {
+      /* it was already closing */
+    }
+    this.atualizar({
+      conectado: false,
+      reconectando: true,
+      desistiu: false,
+      incompativel: undefined,
+    });
+    this.conectar();
   }
 
   /**
@@ -191,6 +296,9 @@ export class ClienteDeSinalizacao {
  */
   private recusar(motivo: string): void {
     console.error("Server refused:", motivo);
+    this.cancelarReconexaoPendente();
+    if (this.desistir) clearTimeout(this.desistir);
+    this.desistir = null;
     this.atualizar({
       conectado: false,
       reconectando: false,
@@ -263,7 +371,20 @@ export class ClienteDeSinalizacao {
   }
 
   fechar(): void {
-    this.socket?.close();
+    this.cancelarReconexaoPendente();
+    if (this.desistir) clearTimeout(this.desistir);
+    this.desistir = null;
+    this.pararDeMedir();
+    if (this.vigia) clearInterval(this.vigia);
+    this.vigia = null;
+    const socket = this.socket;
+    this.socket = null;
+    socket?.close();
+  }
+
+  private cancelarReconexaoPendente(): void {
+    if (this.reconexao) clearTimeout(this.reconexao);
+    this.reconexao = null;
   }
 
   private atualizar(state: EstadoDaSinalizacao): void {

@@ -860,6 +860,13 @@ export { PADROES };
  */
 export const canalDeSinalizacao = (): ClienteDeSinalizacao => sinalizacao;
 
+/**
+ * Retry now, skipping the reconnect backoff. Used by the server recovery screen.
+ */
+export function reconectarAgora(): void {
+  sinalizacao.reconectarAgora();
+}
+
 export const internos = () => ({
   pares,
   sinalizacao,

@@ -8,6 +8,7 @@ export const PAGINA = `<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title data-i18n="title">Vértice — painel</title>
+<link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+CiAgPHJlY3Qgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByeD0iMTUiIGZpbGw9IiMxMDEzMTIiLz4KICA8Y2lyY2xlIGN4PSIzMiIgY3k9IjMyIiByPSIyMS41IiBmaWxsPSJub25lIiBzdHJva2U9IiNjN2YyNzciIHN0cm9rZS13aWR0aD0iNCIvPgogIDxnIGZpbGw9IiNjN2YyNzciIHRyYW5zZm9ybT0icm90YXRlKC0xMiAzMiAzMikiPgogICAgPHJlY3QgeD0iMjMuNSIgeT0iMjUiIHdpZHRoPSI0IiBoZWlnaHQ9IjEyIiByeD0iMiIvPgogICAgPHJlY3QgeD0iMzAiIHk9IjIwLjUiIHdpZHRoPSI0IiBoZWlnaHQ9IjIxIiByeD0iMiIvPgogICAgPHJlY3QgeD0iMzYuNSIgeT0iMjciIHdpZHRoPSI0IiBoZWlnaHQ9IjEwIiByeD0iMiIvPgogIDwvZz4KPC9zdmc+Cg==">
 <style>
   :root { --canvas:#101312; --panel:#171a19; --line:#2a2f2d; --ink:#e9e9e2; --muted:#9aa09a; --lime:#c7f277; --erro:#ef806b; --aviso:#f0c674; }
   * { box-sizing: border-box; }
@@ -38,7 +39,32 @@ export const PAGINA = `<!doctype html>
   .bot-name { min-width:0; overflow:hidden; text-overflow:ellipsis; }
   fieldset { border:1px solid var(--line); border-radius:10px; padding:14px; } legend { padding:0 6px; color:var(--lime); }
   fieldset label { display:inline-flex; flex-direction:column; gap:4px; margin:0 12px 10px 0; font-size:12px; color:var(--muted); }
-  #progresso { width:200px; vertical-align:middle; } #aviso { min-height:20px; margin-top:8px; } #aviso.erro { color:var(--erro); } #aviso.ok { color:var(--lime); }
+  #aviso { min-height:20px; margin-top:8px; } #aviso.erro { color:var(--erro); } #aviso.ok { color:var(--lime); }
+  #f-versao { width:130px; }
+  .zona-arrastar { margin:8px 0 12px; padding:22px 16px; border:1.5px dashed var(--line); border-radius:12px; background:rgba(255,255,255,.015); color:var(--muted); text-align:center; cursor:pointer; transition:border-color .15s ease, background .15s ease, color .15s ease; }
+  .zona-arrastar strong { display:block; margin-bottom:4px; color:var(--ink); font-size:14px; }
+  .zona-arrastar.arrastando { border-color:var(--lime); background:rgba(199,242,119,.07); color:var(--ink); }
+  .zona-arrastar:focus-visible { outline:2px solid rgba(199,242,119,.55); outline-offset:2px; }
+  .fila { display:flex; flex-direction:column; gap:8px; margin:0 0 12px; }
+  .fila-item { display:grid; grid-template-columns:minmax(0,1.6fr) 120px minmax(110px,1fr) 94px 30px; gap:8px; align-items:center; padding:9px 10px; border:1px solid var(--line); border-radius:9px; background:var(--panel); }
+  .fila-item.ok { border-color:rgba(199,242,119,.34); }
+  .fila-item.erro { border-color:rgba(239,128,107,.42); }
+  .fila-nome { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .fila-nome small { display:block; color:var(--muted); font-size:11px; }
+  .fila-item label { display:flex; flex-direction:column; gap:3px; margin:0; font-size:11px; }
+  .fila-item select, .fila-item input { width:100%; padding:4px 6px; font-size:12px; }
+  .fila-status { font-size:11px; color:var(--muted); }
+  .fila-status.ok { color:var(--lime); } .fila-status.erro { color:var(--erro); }
+  .fila-progresso { grid-column:1 / -1; width:100%; height:5px; margin:0; }
+  .fila-remover { padding:2px 6px; border:1px solid var(--line); border-radius:6px; background:none; color:var(--muted); cursor:pointer; }
+  .fila-remover:hover { border-color:var(--erro); color:var(--erro); }
+  .fila-remover:disabled { opacity:.35; cursor:default; }
+  #fila-contagem { color:var(--muted); font-size:12px; }
+  @media (max-width: 720px) {
+    .fila-item { grid-template-columns:1fr 1fr; }
+    .fila-nome { grid-column:1 / -1; }
+    .fila-status { grid-column:1 / 2; }
+  }
   .vazio { padding:20px; color:var(--muted); }
 </style>
 </head>
@@ -87,14 +113,22 @@ export const PAGINA = `<!doctype html>
       <tbody id="lista"></tbody>
     </table>
     <fieldset>
-      <legend data-i18n="installers.sendTitle">Enviar instalador</legend>
-      <label><span data-i18n="installers.system">Sistema</span> <select id="f-sistema"><option value="windows">Windows</option><option value="linux">Linux</option><option value="macos">macOS</option></select></label>
-      <label><span data-i18n="installers.labelHint">Rótulo (aparece para quem baixa)</span> <input id="f-rotulo" size="22"></label>
-      <label><span data-i18n="installers.version">Versão</span> <input id="f-versao" placeholder="1.4.3" size="10"></label>
-      <label><span data-i18n="installers.file">Arquivo</span> <input id="f-arquivo" type="file"></label>
-      <div><button class="acao" id="enviar" data-i18n="installers.send">Enviar</button> <progress id="progresso" max="1" value="0" hidden></progress></div>
+      <legend data-i18n="installers.sendTitle">Enviar instaladores</legend>
+      <label><span data-i18n="installers.versionForAll">Versão para todos os arquivos</span> <input id="f-versao" placeholder="1.4.3" inputmode="text"></label>
+      <div id="zona-arrastar" class="zona-arrastar" role="button" tabindex="0">
+        <strong data-i18n="installers.dropTitle">Arraste os instaladores aqui</strong>
+        <span data-i18n="installers.dropHint">ou clique para selecionar vários</span>
+        <input id="f-arquivo" type="file" multiple hidden>
+      </div>
+      <div id="fila" class="fila"></div>
+      <div class="barra">
+        <button class="acao" id="enviar" data-i18n="installers.send">Enviar</button>
+        <button class="acao" id="limpar-fila" data-i18n="installers.clearQueue">Limpar fila</button>
+        <span id="fila-contagem"></span>
+      </div>
       <div id="aviso"></div>
       <div style="color:var(--muted);font-size:12px" data-i18n="installers.sendHint">Enviar com o mesmo sistema e rótulo substitui o arquivo anterior. Quem baixa recebe o link por /baixar/… no servidor principal.</div>
+      <div style="color:var(--muted);font-size:12px;margin-top:6px" data-i18n="installers.updateHint">O AppImage/.deb (Linux) e o .exe (Windows) enviados aqui também alimentam a atualização automática. No Linux, envie o AppImage e o .deb com rótulos diferentes. No Windows, envie também o .blockmap para permitir atualizações diferenciais.</div>
     </fieldset>
   </section>
   <section id="bots-aba" hidden>
@@ -144,7 +178,6 @@ export const PAGINA = `<!doctype html>
 (() => {
   const $ = (id) => document.getElementById(id);
   const CABECALHO = { "X-Vertice-Admin": "1" };
-  const SUGESTAO = { windows: "Windows", linux: "Linux (.deb)", macos: "macOS" };
   const LOCALES = { pt: "pt-BR", en: "en-US", es: "es-ES" };
   const TEXTOS = {
     pt: {
@@ -173,10 +206,24 @@ export const PAGINA = `<!doctype html>
       "installers.file": "Arquivo",
       "installers.size": "Tamanho",
       "installers.uploaded": "Enviado",
-      "installers.sendTitle": "Enviar instalador",
+      "installers.sendTitle": "Enviar instaladores",
+      "installers.versionForAll": "Versão para todos os arquivos",
+      "installers.dropTitle": "Arraste os instaladores aqui",
+      "installers.dropHint": "ou clique para selecionar vários",
+      "installers.ready": "Pronto",
+      "installers.uploadedStatus": "Enviado",
+      "installers.failedStatus": "Falhou",
+      "installers.remove": "Remover",
+      "installers.clearQueue": "Limpar fila",
+      "installers.sendCount": "Enviar {{count}}",
+      "installers.needVersion": "Informe a versão.",
+      "installers.noFiles": "Adicione pelo menos um arquivo.",
+      "installers.doneCount": "{{ok}} de {{total}} enviados.",
+      "installers.queueCount": "{{count}} arquivo(s) na fila",
       "installers.labelHint": "Rótulo (aparece para quem baixa)",
       "installers.send": "Enviar",
       "installers.sendHint": "Enviar com o mesmo sistema e rótulo substitui o arquivo anterior. Quem baixa recebe o link por /baixar/… no servidor principal.",
+      "installers.updateHint": "O AppImage/.deb (Linux) e o .exe (Windows) enviados aqui também alimentam a atualização automática. No Linux, envie o AppImage e o .deb com rótulos diferentes. No Windows, envie também o .blockmap para permitir atualizações diferenciais.",
       "installers.empty": "Nenhum instalador enviado ainda.",
       "installers.delete": "Apagar",
       "installers.confirmDelete": "Apagar {{rotulo}} {{versao}}?",
@@ -290,10 +337,24 @@ export const PAGINA = `<!doctype html>
       "installers.file": "File",
       "installers.size": "Size",
       "installers.uploaded": "Uploaded",
-      "installers.sendTitle": "Upload installer",
+      "installers.sendTitle": "Upload installers",
+      "installers.versionForAll": "Version for all files",
+      "installers.dropTitle": "Drop the installers here",
+      "installers.dropHint": "or click to select several",
+      "installers.ready": "Ready",
+      "installers.uploadedStatus": "Uploaded",
+      "installers.failedStatus": "Failed",
+      "installers.remove": "Remove",
+      "installers.clearQueue": "Clear queue",
+      "installers.sendCount": "Upload {{count}}",
+      "installers.needVersion": "Enter the version.",
+      "installers.noFiles": "Add at least one file.",
+      "installers.doneCount": "{{ok}} of {{total}} uploaded.",
+      "installers.queueCount": "{{count}} file(s) in the queue",
       "installers.labelHint": "Label (shown to whoever downloads)",
       "installers.send": "Upload",
       "installers.sendHint": "Uploading with the same system and label replaces the previous file. Whoever downloads gets the link at /baixar/… on the main server.",
+      "installers.updateHint": "The AppImage/.deb (Linux) and .exe (Windows) uploaded here also feed automatic updates. On Linux, upload the AppImage and the .deb with different labels. On Windows, also upload the .blockmap to allow differential updates.",
       "installers.empty": "No installer uploaded yet.",
       "installers.delete": "Delete",
       "installers.confirmDelete": "Delete {{rotulo}} {{versao}}?",
@@ -407,10 +468,24 @@ export const PAGINA = `<!doctype html>
       "installers.file": "Archivo",
       "installers.size": "Tamaño",
       "installers.uploaded": "Enviado",
-      "installers.sendTitle": "Enviar instalador",
+      "installers.sendTitle": "Enviar instaladores",
+      "installers.versionForAll": "Versión para todos los archivos",
+      "installers.dropTitle": "Arrastra los instaladores aquí",
+      "installers.dropHint": "o haz clic para seleccionar varios",
+      "installers.ready": "Listo",
+      "installers.uploadedStatus": "Enviado",
+      "installers.failedStatus": "Falló",
+      "installers.remove": "Quitar",
+      "installers.clearQueue": "Limpiar cola",
+      "installers.sendCount": "Enviar {{count}}",
+      "installers.needVersion": "Indica la versión.",
+      "installers.noFiles": "Añade al menos un archivo.",
+      "installers.doneCount": "{{ok}} de {{total}} enviados.",
+      "installers.queueCount": "{{count}} archivo(s) en la cola",
       "installers.labelHint": "Etiqueta (aparece para quien descarga)",
       "installers.send": "Enviar",
       "installers.sendHint": "Enviar con el mismo sistema y etiqueta sustituye el archivo anterior. Quien descarga recibe el enlace por /baixar/… en el servidor principal.",
+      "installers.updateHint": "El AppImage/.deb (Linux) y el .exe (Windows) enviados aquí también alimentan la actualización automática. En Linux, sube el AppImage y el .deb con etiquetas distintas. En Windows, sube también el .blockmap para permitir actualizaciones diferenciales.",
       "installers.empty": "Aún no se envió ningún instalador.",
       "installers.delete": "Borrar",
       "installers.confirmDelete": "¿Borrar {{rotulo}} {{versao}}?",
@@ -514,7 +589,7 @@ export const PAGINA = `<!doctype html>
 
   const T = (chave, valores = {}) => {
     const modelo = TEXTOS[idioma][chave] ?? TEXTOS.pt[chave] ?? chave;
-    return modelo.replace(/\{\{(\w+)\}\}/g, (_, nome) =>
+    return modelo.replace(/\\{\\{(\\w+)\\}\\}/g, (_, nome) =>
       String(valores[nome] ?? ""),
     );
   };
@@ -642,25 +717,245 @@ export const PAGINA = `<!doctype html>
     }
   }
   const mensagem = (texto, classe) => { $("aviso").textContent = texto; $("aviso").className = classe || ""; };
-  $("f-sistema").onchange = () => { $("f-rotulo").value = SUGESTAO[$("f-sistema").value]; }; $("f-rotulo").value = SUGESTAO.windows;
-  $("enviar").onclick = () => {
-    const arquivo = $("f-arquivo").files[0];
-    if (!arquivo) return mensagem(T("installers.chooseFile"), "erro");
-    const q = new URLSearchParams({ sistema: $("f-sistema").value, rotulo: $("f-rotulo").value, versao: $("f-versao").value, nome: arquivo.name });
-    const x = new XMLHttpRequest();
-    x.open("POST", "/api/instaladores?" + q);
-    x.setRequestHeader("X-Vertice-Admin", "1");
-    $("progresso").hidden = false; $("enviar").disabled = true; mensagem(T("installers.uploading"));
-    x.upload.onprogress = (e) => { if (e.lengthComputable) $("progresso").value = e.loaded / e.total; };
-    x.onload = () => {
-      $("progresso").hidden = true; $("enviar").disabled = false;
-      const corpo = (() => { try { return JSON.parse(x.responseText); } catch { return {}; } })();
-      if (x.status === 201) { mensagem(T("installers.sent", { nome: corpo.instalador.nome }), "ok"); $("f-arquivo").value = ""; listInstallers(); }
-      else mensagem(translateServerError(corpo.erro, corpo.codigo) || T("installers.failed", { status: x.status }), "erro");
-    };
-    x.onerror = () => { $("progresso").hidden = true; $("enviar").disabled = false; mensagem(T("installers.connectionLost"), "erro"); };
-    x.send(arquivo);
+
+  const zona = $("zona-arrastar");
+  const entrada = $("f-arquivo");
+  const filaCaixa = $("fila");
+  const botaoEnviar = $("enviar");
+  const botaoLimpar = $("limpar-fila");
+  const contagem = $("fila-contagem");
+  const campoVersao = $("f-versao");
+  let fila = [];
+  let enviando = false;
+
+  const classificar = (nome) => {
+    if (/\\.blockmap$/i.test(nome)) return { sistema: "windows", rotulo: "Windows (blockmap)" };
+    if (/\\.(exe|msi)$/i.test(nome)) return { sistema: "windows", rotulo: "Windows" };
+    if (/\\.AppImage$/i.test(nome)) return { sistema: "linux", rotulo: "Linux (AppImage)" };
+    if (/\\.deb$/i.test(nome)) return { sistema: "linux", rotulo: "Linux (.deb)" };
+    if (/\\.rpm$/i.test(nome)) return { sistema: "linux", rotulo: "Linux (.rpm)" };
+    if (/\\.dmg$/i.test(nome)) return { sistema: "macos", rotulo: "macOS (DMG)" };
+    if (/\\.(pkg|zip)$/i.test(nome)) return { sistema: "macos", rotulo: "macOS" };
+    return { sistema: "windows", rotulo: "Windows" };
   };
+  const chave = (arquivo) => arquivo.name + ":" + arquivo.size + ":" + arquivo.lastModified;
+  const statusDe = (item) => {
+    if (item.status === "enviando") return T("installers.uploading");
+    if (item.status === "enviado") return T("installers.uploadedStatus");
+    if (item.status === "erro") return T("installers.failedStatus");
+    return T("installers.ready");
+  };
+
+  const atualizarLinha = (item) => {
+    const pecas = item.pecas;
+    if (!pecas) return;
+    pecas.linha.className = "fila-item" + (item.status === "enviado" ? " ok" : item.status === "erro" ? " erro" : "");
+    pecas.status.textContent = statusDe(item);
+    pecas.status.className = "fila-status" + (item.status === "enviado" ? " ok" : item.status === "erro" ? " erro" : "");
+    pecas.status.title = item.status === "erro" ? (item.erro || "") : "";
+    pecas.progresso.hidden = item.status !== "enviando";
+    pecas.progresso.value = item.percentual || 0;
+    const bloqueado = enviando || item.status === "enviado";
+    pecas.sistema.disabled = bloqueado;
+    pecas.rotulo.disabled = bloqueado;
+    pecas.remover.disabled = enviando;
+  };
+
+  const atualizarBotoes = () => {
+    const pendentes = fila.filter((item) => item.status !== "enviado").length;
+    botaoEnviar.disabled = enviando || pendentes === 0;
+    botaoEnviar.textContent = enviando
+      ? T("installers.uploading")
+      : pendentes > 1
+        ? T("installers.sendCount", { count: pendentes })
+        : T("installers.send");
+    botaoLimpar.disabled = enviando || fila.length === 0;
+    campoVersao.disabled = enviando;
+    contagem.textContent = fila.length ? T("installers.queueCount", { count: fila.length }) : "";
+  };
+
+  const renderFila = () => {
+    filaCaixa.replaceChildren();
+    for (const item of fila) {
+      const linha = document.createElement("div");
+      const nome = document.createElement("div");
+      nome.className = "fila-nome";
+      nome.textContent = item.file.name;
+      const medida = document.createElement("small");
+      medida.textContent = tamanho(item.file.size);
+      nome.append(medida);
+
+      const etiquetaSistema = document.createElement("label");
+      etiquetaSistema.textContent = T("installers.system");
+      const sistema = document.createElement("select");
+      for (const valor of ["windows", "linux", "macos"]) {
+        const opcao = document.createElement("option");
+        opcao.value = valor;
+        opcao.textContent = valor === "macos" ? "macOS" : valor[0].toUpperCase() + valor.slice(1);
+        sistema.append(opcao);
+      }
+      sistema.value = item.sistema;
+      sistema.onchange = () => { item.sistema = sistema.value; };
+      etiquetaSistema.append(sistema);
+
+      const etiquetaRotulo = document.createElement("label");
+      etiquetaRotulo.textContent = T("installers.label");
+      const rotulo = document.createElement("input");
+      rotulo.value = item.rotulo;
+      rotulo.size = 16;
+      rotulo.oninput = () => { item.rotulo = rotulo.value; };
+      etiquetaRotulo.append(rotulo);
+
+      const status = document.createElement("span");
+      status.className = "fila-status";
+      const remover = document.createElement("button");
+      remover.type = "button";
+      remover.className = "fila-remover";
+      remover.textContent = "×";
+      remover.title = T("installers.remove");
+      remover.setAttribute("aria-label", T("installers.remove"));
+      remover.onclick = () => {
+        if (enviando) return;
+        fila = fila.filter((outro) => outro !== item);
+        renderFila();
+      };
+      const progresso = document.createElement("progress");
+      progresso.className = "fila-progresso";
+      progresso.max = 100;
+      progresso.value = 0;
+
+      linha.append(nome, etiquetaSistema, etiquetaRotulo, status, remover, progresso);
+      item.pecas = { linha, status, progresso, sistema, rotulo, remover };
+      atualizarLinha(item);
+      filaCaixa.append(linha);
+    }
+    atualizarBotoes();
+  };
+
+  const adicionarArquivos = (arquivos) => {
+    let novos = 0;
+    for (const arquivo of arquivos) {
+      if (fila.some((item) => chave(item.file) === chave(arquivo))) continue;
+      const { sistema, rotulo } = classificar(arquivo.name);
+      fila.push({ file: arquivo, sistema, rotulo, status: "fila", percentual: 0, erro: "" });
+      novos += 1;
+    }
+    if (novos) {
+      mensagem("", "");
+      renderFila();
+    }
+  };
+
+  const enviarArquivo = (item, versao) =>
+    new Promise((resolve) => {
+      // A blockmap belongs to one version; keeping the version in the label
+      // preserves older blockmaps for differential downloads.
+      const rotulo = item.file.name.toLowerCase().endsWith(".blockmap")
+        ? "Windows (blockmap " + versao + ")"
+        : item.rotulo;
+      const q = new URLSearchParams({
+        sistema: item.sistema,
+        rotulo,
+        versao,
+        nome: item.file.name,
+      });
+      const x = new XMLHttpRequest();
+      x.open("POST", "/api/instaladores?" + q);
+      x.setRequestHeader("X-Vertice-Admin", "1");
+      x.upload.onprogress = (evento) => {
+        if (!evento.lengthComputable) return;
+        item.percentual = Math.round((evento.loaded / evento.total) * 100);
+        atualizarLinha(item);
+      };
+      x.onload = () => {
+        let corpo = {};
+        try { corpo = JSON.parse(x.responseText); } catch { /* response was not JSON */ }
+        if (x.status === 201) return resolve({ ok: true, corpo });
+        resolve({
+          ok: false,
+          erro: translateServerError(corpo.erro, corpo.codigo) || T("installers.failed", { status: x.status }),
+        });
+      };
+      x.onerror = () => resolve({ ok: false, erro: T("installers.connectionLost") });
+      x.send(item.file);
+    });
+
+  botaoEnviar.onclick = async () => {
+    const versao = campoVersao.value.trim();
+    if (!versao) return mensagem(T("installers.needVersion"), "erro");
+    const pendentes = fila.filter((item) => item.status !== "enviado");
+    if (!pendentes.length) return mensagem(T("installers.noFiles"), "erro");
+    enviando = true;
+    mensagem(T("installers.uploading"));
+    atualizarBotoes();
+    let enviados = 0;
+    for (const item of pendentes) {
+      item.status = "enviando";
+      item.percentual = 0;
+      item.erro = "";
+      atualizarLinha(item);
+      const resposta = await enviarArquivo(item, versao);
+      if (resposta.ok) {
+        item.status = "enviado";
+        item.percentual = 100;
+        enviados += 1;
+      } else {
+        item.status = "erro";
+        item.erro = resposta.erro;
+      }
+      atualizarLinha(item);
+    }
+    enviando = false;
+    atualizarBotoes();
+    listInstallers();
+    mensagem(
+      T("installers.doneCount", { ok: enviados, total: pendentes.length }),
+      enviados === pendentes.length ? "ok" : "erro",
+    );
+  };
+
+  botaoLimpar.onclick = () => {
+    if (enviando) return;
+    fila = [];
+    mensagem("", "");
+    renderFila();
+  };
+
+  zona.addEventListener("click", (evento) => {
+    if (evento.target !== entrada) entrada.click();
+  });
+  entrada.addEventListener("click", (evento) => evento.stopPropagation());
+  entrada.addEventListener("change", () => {
+    adicionarArquivos(entrada.files);
+    entrada.value = "";
+  });
+  zona.addEventListener("keydown", (evento) => {
+    if (evento.key === "Enter" || evento.key === " ") {
+      evento.preventDefault();
+      entrada.click();
+    }
+  });
+  for (const tipo of ["dragenter", "dragover"])
+    zona.addEventListener(tipo, (evento) => {
+      evento.preventDefault();
+      evento.stopPropagation();
+      zona.classList.add("arrastando");
+    });
+  for (const tipo of ["dragleave", "dragend"])
+    zona.addEventListener(tipo, () => zona.classList.remove("arrastando"));
+  zona.addEventListener("drop", (evento) => {
+    evento.preventDefault();
+    evento.stopPropagation();
+    zona.classList.remove("arrastando");
+    if (evento.dataTransfer?.files) adicionarArquivos(evento.dataTransfer.files);
+  });
+  // A file dropped outside the zone must not navigate away from the panel.
+  document.addEventListener("dragover", (evento) => evento.preventDefault());
+  document.addEventListener("drop", (evento) => {
+    if (!evento.target.closest?.("#zona-arrastar")) evento.preventDefault();
+  });
+
+  renderFila();
 
   load().then(ligar);
 

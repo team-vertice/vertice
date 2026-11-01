@@ -3,6 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <title data-i18n="setup.title">Vértice — servidor</title>
+    <link rel="stylesheet" href="../client/dist/fonts.css" />
     <style>
       :root {
         --ink: #e9e9e2;
@@ -15,34 +16,129 @@
         --coral: #ef806b;
         color-scheme: dark;
       }
-      * { box-sizing: border-box; }
+      * {
+        box-sizing: border-box;
+      }
+      [hidden] {
+        display: none !important;
+      }
       body {
         margin: 0;
         min-height: 100vh;
         display: grid;
         place-items: center;
-        padding: 28px;
-        background: var(--canvas);
+        padding: 26px;
+        background:
+          radial-gradient(
+            circle at 50% -10%,
+            rgba(78, 112, 74, 0.2),
+            transparent 55%
+          ),
+          var(--canvas);
         color: var(--ink);
-        font: 400 14px/1.5 system-ui, sans-serif;
+        font: 400 14px/1.5 "DM Sans", sans-serif;
       }
-      main { width: 100%; max-width: 420px; }
-      .marca {
+      main {
+        width: min(100%, 420px);
+      }
+      .brand {
         display: flex;
         align-items: center;
-        gap: 10px;
-        margin-bottom: 26px;
+        gap: 11px;
+        margin: 0 0 20px;
+        padding-left: 4px;
       }
-      .marca i {
-        width: 30px;
-        height: 30px;
-        border-radius: 50%;
+      .brand-mark {
+        flex: 0 0 auto;
+        width: 27px;
+        height: 27px;
         border: 2px solid var(--lime);
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 2px;
+        transform: rotate(-12deg);
       }
-      .marca b { font-size: 17px; letter-spacing: -0.3px; }
-      h1 { margin: 0 0 8px; font-size: 21px; letter-spacing: -0.4px; }
-      p.ajuda { margin: 0 0 20px; color: var(--muted); font-size: 13px; }
-      label { display: block; margin-bottom: 7px; color: var(--muted); font-size: 12px; }
+      .brand-mark span {
+        display: block;
+        width: 3px;
+        height: 10px;
+        border-radius: 5px;
+        background: var(--lime);
+      }
+      .brand-mark span:nth-child(2) {
+        height: 15px;
+      }
+      .brand-name {
+        display: block;
+        font: 700 18px/1 "Space Grotesk", sans-serif;
+        letter-spacing: -0.5px;
+      }
+      .brand-caption {
+        display: block;
+        margin-top: 4px;
+        color: var(--faint);
+        font-size: 10px;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+      .card {
+        position: relative;
+        padding: 26px;
+        border: 1px solid rgba(224, 231, 218, 0.12);
+        border-radius: 18px;
+        background:
+          radial-gradient(
+            circle at 16% -12%,
+            rgba(199, 242, 119, 0.08),
+            transparent 44%
+          ),
+          linear-gradient(180deg, #232927 0%, #1a1e1c 58%, #171a19 100%);
+        box-shadow:
+          0 40px 120px rgba(0, 0, 0, 0.55),
+          0 1px 0 rgba(255, 255, 255, 0.05) inset,
+          0 0 0 1px rgba(0, 0, 0, 0.35);
+      }
+      .card::before {
+        content: "";
+        position: absolute;
+        inset: 0 12% auto;
+        height: 1px;
+        background: linear-gradient(
+          90deg,
+          transparent,
+          rgba(199, 242, 119, 0.5),
+          transparent
+        );
+        pointer-events: none;
+      }
+      .eyebrow {
+        display: block;
+        margin-bottom: 8px;
+        color: var(--lime);
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+      }
+      h1 {
+        margin: 0 0 8px;
+        font: 600 22px/1.18 "Space Grotesk", sans-serif;
+        letter-spacing: -0.4px;
+      }
+      .help {
+        margin: 0 0 20px;
+        color: var(--muted);
+        font-size: 13px;
+        line-height: 1.55;
+      }
+      label {
+        display: block;
+        margin-bottom: 7px;
+        color: var(--muted);
+        font-size: 12px;
+      }
       input {
         width: 100%;
         padding: 12px;
@@ -53,72 +149,236 @@
         font: inherit;
         outline: 0;
       }
-      input:focus { border-color: var(--lime); }
-      .erro {
+      input:focus {
+        border-color: var(--lime);
+      }
+      .error {
+        min-height: 16px;
         margin: 10px 0 0;
         color: var(--coral);
         font-size: 12px;
-        min-height: 16px;
+        line-height: 1.45;
+      }
+      .actions {
+        display: flex;
+        gap: 8px;
+        margin-top: 16px;
+      }
+      .actions button {
+        flex: 1;
       }
       button {
-        width: 100%;
-        margin-top: 16px;
         padding: 12px;
         border: 0;
         border-radius: 8px;
-        background: var(--lime);
-        color: var(--canvas);
-        font: 700 13px system-ui, sans-serif;
+        font: 700 13px "DM Sans", sans-serif;
         cursor: pointer;
       }
-      button.secundario {
-        margin-top: 10px;
+      button.primary {
+        background: var(--lime);
+        color: #101312;
+      }
+      button.secondary {
         border: 1px solid var(--line);
         background: transparent;
-        color: var(--muted);
-        font-weight: 500;
+        color: var(--ink);
+        font-weight: 600;
       }
-      button:hover { filter: brightness(1.08); }
-      button.secundario:hover { color: var(--ink); filter: none; }
-      .rodape {
-        margin-top: 22px;
-        padding-top: 16px;
+      button.secondary:hover {
+        border-color: rgba(199, 242, 119, 0.36);
+      }
+      button:disabled {
+        opacity: 0.58;
+        cursor: default;
+      }
+      button.link {
+        align-self: flex-start;
+        margin-top: 16px;
+        padding: 0;
+        border: 0;
+        background: none;
+        color: var(--lime);
+        font-size: 12px;
+        font-weight: 600;
+        text-decoration: underline;
+      }
+      .footer {
+        margin: 18px 0 0;
+        padding-top: 14px;
         border-top: 1px solid var(--line);
         color: var(--faint);
         font-size: 11px;
+        line-height: 1.5;
+      }
+      .address {
+        margin: 0 0 10px;
+        color: var(--faint);
+        font-size: 12px;
+      }
+      .address strong {
+        color: var(--ink);
+        font-weight: 600;
+        word-break: break-all;
+      }
+      .status {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin: 0 0 2px;
+        color: var(--lime);
+        font-size: 12px;
+        font-weight: 600;
+      }
+      .dot {
+        flex: 0 0 auto;
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--lime);
+        animation: pulso 1.4s ease-out infinite;
+      }
+      @keyframes pulso {
+        0% {
+          box-shadow: 0 0 0 0 rgba(199, 242, 119, 0.45);
+        }
+        70% {
+          box-shadow: 0 0 0 7px rgba(199, 242, 119, 0);
+        }
+        100% {
+          box-shadow: 0 0 0 0 rgba(199, 242, 119, 0);
+        }
+      }
+      .change {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        margin-top: 16px;
+        padding-top: 16px;
+        border-top: 1px solid var(--line);
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .dot {
+          animation: none;
+        }
       }
     </style>
   </head>
   <body>
     <main>
-      <div class="marca"><i></i><b>vértice</b></div>
-      <h1 data-i18n="setup.heading">Onde fica o seu servidor?</h1>
-      <p class="ajuda" data-i18n="setup.help">
-        É o mesmo endereço que você abriria no navegador. Dá para mudar depois,
-        nas configurações do aplicativo.
-      </p>
-      <label for="endereco" data-i18n="setup.address">Endereço do servidor</label>
-      <input
-        id="endereco"
-        type="url"
-        placeholder="https://vertice.exemplo.com"
-        autofocus
-        spellcheck="false"
-      />
-      <p class="erro" id="erro" role="alert"></p>
-      <button id="conectar" data-i18n="setup.connect">Conectar</button>
-      <button class="secundario" id="embutido" data-i18n="setup.useThisMachine">
-        Usar o servidor desta máquina
-      </button>
-      <p class="rodape" data-i18n="setup.footer">
-        O servidor desta máquina atende só você e quem estiver na mesma rede.
-      </p>
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <span></span><span></span><span></span>
+        </span>
+        <span>
+          <span class="brand-name">Vértice</span>
+          <span class="brand-caption" data-i18n="setup.caption">
+            conversa sem ruído
+          </span>
+        </span>
+      </div>
+
+      <!-- First run and manual change of server. -->
+      <section class="card" id="setup" data-testid="tela-servidor">
+        <span class="eyebrow" data-i18n="setup.eyebrow">servidor</span>
+        <h1 data-i18n="setup.heading">Onde fica o seu servidor?</h1>
+        <p class="help" data-i18n="setup.help">
+          É o mesmo endereço que você abriria no navegador. Dá para mudar depois,
+          nas configurações do aplicativo.
+        </p>
+        <label for="endereco" data-i18n="setup.address">
+          Endereço do servidor
+        </label>
+        <input
+          id="endereco"
+          type="url"
+          placeholder="https://vertice.exemplo.com"
+          autofocus
+          spellcheck="false"
+        />
+        <p class="error" id="erro" role="alert"></p>
+        <div class="actions">
+          <button id="conectar" class="primary" data-i18n="setup.connect">
+            Conectar
+          </button>
+          <button id="embutido" class="secondary" data-i18n="setup.useThisMachine">
+            Usar o servidor desta máquina
+          </button>
+        </div>
+        <p class="footer" data-i18n="setup.footer">
+          O servidor desta máquina atende só você e quem estiver na mesma rede.
+        </p>
+      </section>
+
+      <!-- The configured server did not answer at startup. -->
+      <section class="card" id="recuperacao" hidden>
+        <span class="eyebrow" data-i18n="setup.recoveryEyebrow">
+          conexão
+        </span>
+        <h1 data-i18n="setup.unreachableHeading">
+          Não consegui falar com o servidor.
+        </h1>
+        <p class="help" data-i18n="setup.unreachableHelp">
+          Confira se ele está no ar. Vou tentar de novo automaticamente.
+        </p>
+        <p class="address">
+          <span data-i18n="setup.addressInUse">Endereço</span>
+          <strong id="endereco-em-uso">—</strong>
+        </p>
+        <p class="status">
+          <i class="dot" aria-hidden="true"></i>
+          <span id="status-text" data-i18n="setup.retrying">
+            Tentando reconectar…
+          </span>
+        </p>
+        <p class="error" id="erro-recuperacao" role="alert"></p>
+        <div class="actions">
+          <button id="tentar-agora" class="primary" data-i18n="setup.retryNow">
+            Tentar agora
+          </button>
+          <button
+            id="iniciar-local"
+            class="secondary"
+            data-i18n="setup.startLocal"
+            hidden
+          >
+            Iniciar servidor local
+          </button>
+        </div>
+        <button id="trocar" class="link" data-i18n="setup.changeServer">
+          Trocar servidor
+        </button>
+        <div class="change" id="troca" hidden>
+          <label for="endereco-recuperacao" data-i18n="setup.address">
+            Endereço do servidor
+          </label>
+          <input
+            id="endereco-recuperacao"
+            type="url"
+            placeholder="https://vertice.exemplo.com"
+            spellcheck="false"
+          />
+          <button
+            id="conectar-recuperacao"
+            class="primary"
+            data-i18n="setup.saveAndConnect"
+          >
+            Salvar e conectar
+          </button>
+        </div>
+        <p class="footer" id="dica-local" data-i18n="setup.localHint" hidden>
+          O servidor desta máquina fica ativo até você fechar o Vértice. Seu
+          servidor configurado continua salvo.
+        </p>
+      </section>
     </main>
+
     <script>
       (() => {
         const TEXTOS = {
           pt: {
             "setup.title": "Vértice — servidor",
+            "setup.caption": "conversa sem ruído",
+            "setup.eyebrow": "servidor",
             "setup.heading": "Onde fica o seu servidor?",
             "setup.help":
               "É o mesmo endereço que você abriria no navegador. Dá para mudar depois, nas configurações do aplicativo.",
@@ -130,9 +390,27 @@
             "setup.checking": "Verificando...",
             "setup.emptyAddress":
               "Informe o endereço ou use o servidor desta máquina.",
+            "setup.recoveryEyebrow": "conexão",
+            "setup.unreachableHeading": "Não consegui falar com o servidor.",
+            "setup.unreachableHelp":
+              "Confira se ele está no ar. Vou tentar de novo automaticamente; você também pode trocar o endereço ou iniciar o servidor local.",
+            "setup.addressInUse": "Endereço",
+            "setup.retryNow": "Tentar agora",
+            "setup.startLocal": "Iniciar servidor local",
+            "setup.retrying": "Tentando reconectar…",
+            "setup.retryingSoon": "Sem resposta. Tentando de novo em instantes…",
+            "setup.localStarting": "Iniciando servidor local…",
+            "setup.localHint":
+              "O servidor desta máquina fica ativo até você fechar o Vértice. Seu servidor configurado continua salvo.",
+            "setup.changeServer": "Trocar servidor",
+            "setup.saveAndConnect": "Salvar e conectar",
+            "setup.localError":
+              "Não consegui iniciar o servidor local: {{motivo}}",
           },
           en: {
             "setup.title": "Vértice — server",
+            "setup.caption": "conversation without noise",
+            "setup.eyebrow": "server",
             "setup.heading": "Where is your server?",
             "setup.help":
               "It is the same address you would open in the browser. You can change it later in the app settings.",
@@ -144,9 +422,26 @@
             "setup.checking": "Checking...",
             "setup.emptyAddress":
               "Enter the address or use this machine's server.",
+            "setup.recoveryEyebrow": "connection",
+            "setup.unreachableHeading": "I couldn't reach the server.",
+            "setup.unreachableHelp":
+              "Check that it is running. I will keep trying automatically; you can also change the address or start the local server.",
+            "setup.addressInUse": "Address",
+            "setup.retryNow": "Try now",
+            "setup.startLocal": "Start local server",
+            "setup.retrying": "Trying to reconnect…",
+            "setup.retryingSoon": "No answer. Trying again shortly…",
+            "setup.localStarting": "Starting local server…",
+            "setup.localHint":
+              "This machine's server stays active until you close Vértice. Your configured server remains saved.",
+            "setup.changeServer": "Change server",
+            "setup.saveAndConnect": "Save and connect",
+            "setup.localError": "Could not start the local server: {{motivo}}",
           },
           es: {
             "setup.title": "Vértice — servidor",
+            "setup.caption": "conversación sin ruido",
+            "setup.eyebrow": "servidor",
             "setup.heading": "¿Dónde está tu servidor?",
             "setup.help":
               "Es la misma dirección que abrirías en el navegador. Puedes cambiarla después en los ajustes de la app.",
@@ -158,14 +453,31 @@
             "setup.checking": "Comprobando...",
             "setup.emptyAddress":
               "Indica la dirección o usa el servidor de esta máquina.",
+            "setup.recoveryEyebrow": "conexión",
+            "setup.unreachableHeading": "No pude hablar con el servidor.",
+            "setup.unreachableHelp":
+              "Comprueba que esté en marcha. Seguiré intentándolo automáticamente; también puedes cambiar la dirección o iniciar el servidor local.",
+            "setup.addressInUse": "Dirección",
+            "setup.retryNow": "Intentar ahora",
+            "setup.startLocal": "Iniciar servidor local",
+            "setup.retrying": "Intentando reconectar…",
+            "setup.retryingSoon": "Sin respuesta. Intentando de nuevo en breve…",
+            "setup.localStarting": "Iniciando servidor local…",
+            "setup.localHint":
+              "El servidor de este equipo sigue activo hasta que cierres Vértice. Tu servidor configurado se conserva.",
+            "setup.changeServer": "Cambiar servidor",
+            "setup.saveAndConnect": "Guardar y conectar",
+            "setup.localError":
+              "No pude iniciar el servidor local: {{motivo}}",
           },
         };
         const normalizar = (valor) => {
           const base = String(valor ?? "").trim().toLowerCase().split(/[-_]/)[0];
           return base === "pt" || base === "en" || base === "es" ? base : null;
         };
+        const parametros = new URLSearchParams(location.search);
         const idioma =
-          normalizar(new URLSearchParams(location.search).get("lang")) ??
+          normalizar(parametros.get("lang")) ??
           normalizar(navigator.language) ??
           "pt";
         document.documentElement.lang = idioma === "pt" ? "pt-BR" : idioma;
@@ -180,9 +492,18 @@
       })();
     </script>
     <script>
+      const parametros = new URLSearchParams(location.search);
+      const recuperacao = parametros.get("recovery") === "1";
+      const telaSetup = document.querySelector("#setup");
+      const telaRecuperacao = document.querySelector("#recuperacao");
+
+      if (recuperacao) {
+        telaSetup.hidden = true;
+        telaRecuperacao.hidden = false;
+      }
+
       const campo = document.querySelector("#endereco");
       const erro = document.querySelector("#erro");
-
       const botao = document.querySelector("#conectar");
       const textoDoBotao = botao.textContent;
 
@@ -203,12 +524,6 @@
         }
       }
 
-      // When the screen comes back because a server did not respond, the
-      // reason arrives here.
-      document.addEventListener("vertice:motivo", () => {
-        erro.textContent = window.verticeMotivo || "";
-      });
-
       document.querySelector("#conectar").addEventListener("click", () => {
         const valor = campo.value.trim();
         if (!valor) {
@@ -223,6 +538,145 @@
       document
         .querySelector("#embutido")
         .addEventListener("click", () => salvar(null));
+
+      // ---- recovery mode --------------------------------------------------
+      if (recuperacao) {
+        const enderecoEmUso = document.querySelector("#endereco-em-uso");
+        const textoDoStatus = document.querySelector("#status-text");
+        const erroRecuperacao = document.querySelector("#erro-recuperacao");
+        const botaoTentar = document.querySelector("#tentar-agora");
+        const botaoLocal = document.querySelector("#iniciar-local");
+        const dicaLocal = document.querySelector("#dica-local");
+        const botaoTrocar = document.querySelector("#trocar");
+        const troca = document.querySelector("#troca");
+        const campoRecuperacao = document.querySelector("#endereco-recuperacao");
+        const conectarRecuperacao = document.querySelector("#conectar-recuperacao");
+
+        let enderecoAtual =
+          window.verticeEndereco || parametros.get("server") || "";
+        let tentando = false;
+        let trocando = false;
+        // Stops new attempts while the local fallback starts, so a check that
+        // is already running cannot relaunch the app over it.
+        let encerrando = false;
+
+        const mostrarEndereco = () => {
+          enderecoEmUso.textContent = enderecoAtual || "—";
+          campoRecuperacao.value = enderecoAtual;
+        };
+        mostrarEndereco();
+
+        document.addEventListener("vertice:motivo", () => {
+          if (window.verticeEndereco) {
+            enderecoAtual = window.verticeEndereco;
+            mostrarEndereco();
+          }
+          erroRecuperacao.textContent = window.verticeMotivo || "";
+        });
+
+        async function tentarReconectar(manual) {
+          if (encerrando || tentando || !enderecoAtual) return;
+          tentando = true;
+          if (manual) erroRecuperacao.textContent = "";
+          textoDoStatus.textContent = window.__t("setup.retrying");
+          if (manual) botaoTentar.disabled = true;
+          try {
+            const resposta = await window.verticeSetup.salvar(enderecoAtual);
+            if (resposta?.error) {
+              textoDoStatus.textContent = window.__t("setup.retryingSoon");
+              if (manual) erroRecuperacao.textContent = resposta.error;
+            }
+          } catch (falha) {
+            textoDoStatus.textContent = window.__t("setup.retryingSoon");
+            if (manual)
+              erroRecuperacao.textContent = String(
+                falha?.message || falha || "",
+              );
+          } finally {
+            tentando = false;
+            if (manual) botaoTentar.disabled = false;
+          }
+        }
+
+        // Automatic attempts: the window stays open and reconnects by itself
+        // as soon as the server answers; then the app relaunches with it.
+        setTimeout(() => tentarReconectar(false), 1200);
+        setInterval(() => {
+          if (!trocando) tentarReconectar(false);
+        }, 3500);
+
+        // Local fallback only after the person had time to see the retries:
+        // it is the calm way out, not the first suggestion.
+        setTimeout(() => {
+          botaoLocal.hidden = false;
+          dicaLocal.hidden = false;
+        }, 20000);
+
+        botaoTentar.addEventListener("click", () => {
+          if (trocando) {
+            campoRecuperacao.focus();
+            return;
+          }
+          tentarReconectar(true);
+        });
+
+        botaoLocal.addEventListener("click", async () => {
+          encerrando = true;
+          botaoTentar.disabled = true;
+          botaoLocal.disabled = true;
+          erroRecuperacao.textContent = "";
+          const texto = botaoLocal.textContent;
+          botaoLocal.textContent = window.__t("setup.localStarting");
+          // Let an automatic check finish first: if it succeeds, the app
+          // relaunches with the remote server and there is nothing left to do.
+          while (tentando) await new Promise((resolve) => setTimeout(resolve, 100));
+          try {
+            if (window.verticeSetup.iniciarLocal) {
+              const resposta = await window.verticeSetup.iniciarLocal();
+              if (resposta?.error)
+                erroRecuperacao.textContent = window.__t(
+                  "setup.localError",
+                  { motivo: resposta.error },
+                );
+            } else {
+              // Old preload: falls back to the persistent choice.
+              await salvar(null);
+            }
+          } catch (falha) {
+            erroRecuperacao.textContent = window.__t("setup.localError", {
+              motivo: String(falha?.message || falha || ""),
+            });
+          } finally {
+            encerrando = false;
+            botaoTentar.disabled = false;
+            botaoLocal.disabled = false;
+            botaoLocal.textContent = texto;
+          }
+        });
+
+        botaoTrocar.addEventListener("click", () => {
+          trocando = !trocando;
+          troca.hidden = !trocando;
+          botaoTrocar.setAttribute("aria-expanded", String(trocando));
+          if (trocando) campoRecuperacao.focus();
+        });
+        troca.addEventListener("submit", (evento) => evento.preventDefault());
+        conectarRecuperacao.addEventListener("click", () => {
+          const valor = campoRecuperacao.value.trim();
+          if (!valor) {
+            erroRecuperacao.textContent = window.__t("setup.emptyAddress");
+            return campoRecuperacao.focus();
+          }
+          enderecoAtual = valor;
+          mostrarEndereco();
+          trocando = false;
+          troca.hidden = true;
+          tentarReconectar(true);
+        });
+        campoRecuperacao.addEventListener("keydown", (evento) => {
+          if (evento.key === "Enter") conectarRecuperacao.click();
+        });
+      }
     </script>
   </body>
 </html>

@@ -17,6 +17,31 @@ interface RespostaDeSaidas {
   error?: string;
 }
 
+export type UpdateState =
+  | "indisponivel"
+  | "verificando"
+  | "disponivel"
+  | "baixando"
+  | "pronta"
+  | "atualizada"
+  | "erro";
+
+export interface UpdateStatus {
+  estado: UpdateState;
+  versaoAtual?: string | null;
+  versao?: string | null;
+  percentual?: number;
+  motivo?: string;
+  erro?: string;
+}
+
+export interface UpdateBridge {
+  status(): Promise<UpdateStatus>;
+  verificar(): Promise<UpdateStatus>;
+  instalar(): Promise<{ ok?: boolean; error?: string }>;
+  aoMudar?(ouvinte: (status: UpdateStatus) => void): () => void;
+}
+
 export interface DiagnosticoDeAudio {
   modo: "exclusao" | "cancelamento" | "portao" | "desconhecido";
   espelhados?: string[];
@@ -44,6 +69,16 @@ export interface PonteDoDesktop {
   releaseCapture(): Promise<unknown>;
   servidor(): Promise<{ emUso: string; configurado: string | null; embutido: boolean; error?: string }>;
   definirServidor(endereco: string | null): Promise<{ ok?: boolean; error?: string }>;
+  /**
+ * Fallback when the configured server is down: starts the embedded server in
+ * this process and loads the window from it. The saved address is untouched,
+ * so the next launch tries the configured server again.
+ */
+  iniciarServidorLocal?(): Promise<{ ok?: boolean; url?: string; error?: string }>;
+  /**
+ * Auto-update status and actions; absent in the browser and in older builds.
+ */
+  atualizacao?: UpdateBridge;
   /**
  * Registers global shortcuts; returns those that the system refused.
  */

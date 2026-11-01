@@ -34,6 +34,7 @@ const installerFrom = (l) => ({
   nome: l.name,
   tamanho: Number(l.size),
   sha256: l.sha256,
+  ...(l.sha512 ? { sha512: l.sha512 } : {}),
   enviadoEm: Number(l.uploaded_at),
 });
 
@@ -89,6 +90,7 @@ export async function openPersistence({ url, file }) {
             name: e.nome,
             size: e.tamanho,
             sha256: e.sha256,
+            sha512: e.sha512 ?? null,
             uploaded_at: e.enviadoEm,
           })
           .execute();
@@ -98,6 +100,14 @@ export async function openPersistence({ url, file }) {
           await db
             .deleteFrom("admin_installers")
             .where("id", "in", ids)
+            .execute();
+      },
+      async update(id, fields) {
+        if (fields.sha512 !== undefined)
+          await db
+            .updateTable("admin_installers")
+            .set({ sha512: fields.sha512 })
+            .where("id", "=", id)
             .execute();
       },
     },

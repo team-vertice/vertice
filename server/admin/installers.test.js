@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { existsSync, mkdtempSync, readdirSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Readable } from "node:stream";
@@ -23,9 +23,10 @@ const send = (i, text, extra = {}) =>
   i.save(stream(text), { sistema: "linux", rotulo: "Linux (.deb)", versao: "1.4.3", nome: "vertice.deb", ...extra });
 
 describe("hosted installers", () => {
-  it("saves the file and stores what can be checked: size and sha256", async () => {
+  it("saves the file and stores size, sha256 and sha512", async () => {
     const { installers } = setup();
     const e = await send(installers, "conteudo");
+    assert.ok(e.sha512);
     assert.equal(e.tamanho, 8);
     assert.match(e.sha256, /^[a-f0-9]{64}$/);
     assert.equal(e.enviadoEm, 5000);
@@ -57,6 +58,24 @@ describe("hosted installers", () => {
     const e = await send(installers, "x");
     const other = createInstallers({ folder });
     assert.deepEqual((await other.list()).map((i) => i.id), [e.id]);
+  });
+
+  it("stores sha512 and backfills old catalogue entries when asked", async () => {
+    const { folder, installers } = setup();
+    const saved = await send(installers, "conteudo");
+    assert.ok(saved.sha512);
+
+    const catalogFile = join(folder, "catalogo.json");
+    const rows = JSON.parse(readFileSync(catalogFile, "utf8"));
+    delete rows[0].sha512;
+    writeFileSync(catalogFile, JSON.stringify(rows));
+
+    const reopened = createInstallers({ folder });
+    const [entry] = await reopened.list();
+    assert.equal(entry.sha512, undefined);
+    const filled = await reopened.ensureSha512(entry);
+    assert.equal(filled.sha512, saved.sha512);
+    assert.equal((await reopened.list())[0].sha512, saved.sha512);
   });
 
   it("public: links through the server's own download address and the highest version", async () => {
