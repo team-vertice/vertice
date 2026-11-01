@@ -37,6 +37,7 @@ import { createLog } from "./admin/log.js";
 import { createDiskStorage } from "./chat/storage.js";
 import { createS3Storage } from "./chat/storage-s3.js";
 import { createPreviewFetcher } from "./chat/preview.js";
+import { parseByteRange, serveCatalogUpdate } from "./updates.js";
 import { botChannel, canJoinVoice } from "./bots/contract.js";
 import { createBots } from "./bots/index.js";
 import { fromEnglish, toEnglish } from "./protocol-english.js";
@@ -2208,6 +2209,30 @@ const requestHandler = async (request, response) => {
     return uploadAvatar(request, response);
   if (requestUrl.pathname.startsWith("/avatar/") && request.method === "GET")
     return serveAvatar(requestUrl, response);
+  if (requestUrl.pathname.startsWith("/updates/")) {
+    if (request.method !== "GET" && request.method !== "HEAD")
+      return response.writeHead(405, { Allow: "GET, HEAD" }).end();
+    const channel =
+      requestUrl.pathname === "/updates/latest.yml"
+        ? "windows"
+        : requestUrl.pathname === "/updates/latest-linux.yml"
+          ? "linux"
+          : requestUrl.pathname === "/updates/latest-mac.yml"
+            ? "macos"
+            : null;
+    // The admin catalogue is the single source for the feed.
+    if (
+      channel &&
+      (await serveCatalogUpdate({
+        installers,
+        system: channel,
+        request,
+        response,
+      }))
+    )
+      return;
+    return response.writeHead(404).end("Not found");
+  }
   const requestPath = new URL(request.url, `http://${request.headers.host}`)
     .pathname;
   // Runtime config: the client reads the instance's default language without a rebuild.
@@ -2231,19 +2256,56 @@ const requestHandler = async (request, response) => {
   }
   const download = /^\/baixar\/([\w-]+)\/[^/]+$/.exec(requestPath);
   if (download) {
-    const file = await installers?.open(download[1]);
+    if (request.method !== "GET" && request.method !== "HEAD")
+      return response.writeHead(405, { Allow: "GET, HEAD" }).end();
+    let entry = await installers?.get(download[1]);
+    if (!entry) return response.writeHead(404).end("Not found");
+    let downloadId = entry.id;
+    // electron-updater asks for <installer>.blockmap under the installer URL.
+    // The blockmap is uploaded as its own catalogue entry; find it by name so
+    // the aliased URL serves the right file (including older versions, for
+    // differential downloads).
+    let requestedName = "";
+    try {
+      requestedName = decodeURIComponent(requestPath.split("/").pop() ?? "");
+    } catch {
+      /* malformed name: keep the installer itself */
+    }
+    if (requestedName.endsWith(".blockmap")) {
+      const blockmap = (await installers.list()).find(
+        (item) => item.nome === requestedName,
+      );
+      if (!blockmap) return response.writeHead(404).end("Not found");
+      entry = blockmap;
+      downloadId = blockmap.id;
+    }
+    const total = Number(entry.tamanho);
+    const effectiveRange = parseByteRange(request.headers.range, total);
+    if (request.headers.range && !effectiveRange)
+      return response.writeHead(416, { "Content-Range": `bytes */${total}` }).end();
+    const file = await installers?.open(downloadId, effectiveRange ?? undefined);
     if (!file) return response.writeHead(404).end("Not found");
-    const { entrada: entry, fluxo: stream } = file;
-    log.info("download", `${entry.rotulo} ${entry.versao} baixado`, {
-      id: entry.id,
-      ip: requestIp(request),
-    });
-    response.writeHead(200, {
+    const { fluxo: stream } = file;
+    if (!request.headers.range)
+      log.info("download", `${entry.rotulo} ${entry.versao} baixado`, {
+        id: entry.id,
+        ip: requestIp(request),
+      });
+    const headers = {
       "Content-Type": "application/octet-stream",
-      "Content-Length": entry.tamanho,
       "Content-Disposition": `attachment; filename*=UTF-8''${encodeURIComponent(entry.nome)}`,
+      "Accept-Ranges": "bytes",
+      "Cache-Control": "public, max-age=31536000, immutable",
       "X-Content-Type-Options": "nosniff",
-    });
+    };
+    if (effectiveRange) {
+      headers["Content-Range"] = `bytes ${effectiveRange.start}-${effectiveRange.end}/${total}`;
+      headers["Content-Length"] = effectiveRange.end - effectiveRange.start + 1;
+    } else {
+      headers["Content-Length"] = total;
+    }
+    response.writeHead(effectiveRange ? 206 : 200, headers);
+    if (request.method === "HEAD") return response.end();
     stream.on("error", () => response.destroy());
     return stream.pipe(response);
   }
