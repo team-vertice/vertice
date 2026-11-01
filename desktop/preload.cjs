@@ -18,6 +18,21 @@ contextBridge.exposeInMainWorld("vertice", {
   // Saves the address and restarts the app to take effect immediately.
   definirServidor: (address) =>
     ipcRenderer.invoke("vertice:definir-servidor", address),
+  // Temporary fallback when the configured server is down. The saved address
+  // remains, so the next launch tries it again.
+  iniciarServidorLocal: () => ipcRenderer.invoke("vertice:iniciar-servidor-local"),
+  // Auto-update from <server>/updates. The main process decides whether this
+  // installation supports it (AppImage/NSIS; not development).
+  atualizacao: {
+    status: () => ipcRenderer.invoke("vertice:atualizacao-status"),
+    verificar: () => ipcRenderer.invoke("vertice:atualizacao-verificar"),
+    instalar: () => ipcRenderer.invoke("vertice:atualizacao-instalar"),
+    aoMudar: (listener) => {
+      const repassar = (_evento, estado) => listener(estado);
+      ipcRenderer.on("vertice:atualizacao", repassar);
+      return () => ipcRenderer.removeListener("vertice:atualizacao", repassar);
+    },
+  },
   // Global shortcuts: active while the app is in the background.
   definirAtalhos: (mapa) => ipcRenderer.invoke("vertice:atalhos", mapa),
   aoAtalho: (listener) => {
