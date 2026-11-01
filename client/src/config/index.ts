@@ -13,18 +13,34 @@ export const VERSAO = __VERSAO__;
 
 export const CONEXAO = {
   /**
- * Wait before trying to reconnect the signal.
+ * Wait before trying to reconnect the signal. It doubles on every failed
+ * attempt so an off server is not hammered every second.
  */
   esperaParaReconectar: 1200,
   /**
+ * Ceiling for the reconnect wait.
+ */
+  esperaMaximaParaReconectar: 30_000,
+  /**
  * After that, without resuming the seat, the call is dismantled.
  */
-  limiteParaDesistir: 30_000,
+  limiteParaDesistir: 20_000,
+  /**
+ * Silence longer than this is suspicious: the server pings every 25 s, so
+ * the banner warns before declaring the connection dead.
+ */
+  silencioParaAviso: 30_000,
+  /**
+ * With the window visible the latency echo runs every 4 s; 15 s without any
+ * answer is already unusual and shows the reconnecting pill.
+ */
+  silencioVisivelParaAviso: 15_000,
   /**
  * With no news from the server for this time, the connection is considered dead.
+ * One missed ping plus a generous margin: a quiet call is not a dropped one.
  */
-  silencioAceitavel: 90_000,
-  intervaloDoVigia: 15_000,
+  silencioAceitavel: 40_000,
+  intervaloDoVigia: 5_000,
   /**
  * How often is the response time measured.
  */
