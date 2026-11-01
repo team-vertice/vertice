@@ -92,48 +92,48 @@ is touched.
 
 **Development**
 
-| Script | What it does |
-| --- | --- |
-| `pnpm dev` | Desktop app in development mode (embedded server, DevTools open). |
-| `pnpm dev:server` | Server only, with `node --watch` (restarts on save). |
-| `pnpm dev:client` | Front end only, with instant reload (Vite) at http://localhost:5173. |
-| `pnpm start` | Server only, without watch. |
-| `pnpm desktop` | Desktop app without DevTools, as the end user sees it. |
-| `pnpm start:deploy` / `pnpm dev:deploy` | Server reading `.env` (server mode), with and without watch. |
-| `pnpm deploy:local` | Client build + `start:deploy`, to open at localhost:8080. |
-| `pnpm smoke` | Starts the real app, checks the server and the window, then exits. |
-| `pnpm shot` | Captures the interface at 1280x820 and 900x620 (`--share` opens the picker). |
-| `pnpm check` | Client types and syntax of the JS files. |
+| Script                                  | What it does                                                                 |
+| --------------------------------------- | ---------------------------------------------------------------------------- |
+| `pnpm dev`                              | Desktop app in development mode (embedded server, DevTools open).            |
+| `pnpm dev:server`                       | Server only, with `node --watch` (restarts on save).                         |
+| `pnpm dev:client`                       | Front end only, with instant reload (Vite) at http://localhost:5173.         |
+| `pnpm start`                            | Server only, without watch.                                                  |
+| `pnpm desktop`                          | Desktop app without DevTools, as the end user sees it.                       |
+| `pnpm start:deploy` / `pnpm dev:deploy` | Server reading `.env` (server mode), with and without watch.                 |
+| `pnpm deploy:local`                     | Client build + `start:deploy`, to open at localhost:8080.                    |
+| `pnpm smoke`                            | Starts the real app, checks the server and the window, then exits.           |
+| `pnpm shot`                             | Captures the interface at 1280x820 and 900x620 (`--share` opens the picker). |
+| `pnpm check`                            | Client types and syntax of the JS files.                                     |
 
 **Tests**
 
-| Script | What it does |
-| --- | --- |
-| `pnpm test` | Unit, server, admin and finally the end-to-end scripts. |
-| `pnpm test:unit` | Vitest + Testing Library (stores, components and features). |
-| `pnpm test:watch` | The same, in watch mode. |
-| `pnpm test:server` | `node --test` on the server modules (unit and integration). |
-| `pnpm test:admin` | `node --test` on the admin panel. |
-| `pnpm test:e2e` | The scripts below, with real windows and audio (builds the client first). |
-| `pnpm test:signaling` | Real clients against the server: rooms, presence, handshake. |
-| `pnpm test:salas` | Password-protected rooms: padlock, refusal without a password, entry with it. |
-| `pnpm test:batimento` | The channel survives silent proxies. |
-| `pnpm test:reconexao` | A signaling drop does not end the call. |
-| `pnpm test:sons` | Every notification sound comes out through the app's output. |
-| `pnpm test:setup` | First run: the screen asks for the server and stores the choice. |
-| `pnpm test:hosted` | Server running on its own and the desktop app acting only as a client. |
-| `pnpm test:audio` | Plays a tone on the PC and checks that the app captures system audio. |
-| `pnpm test:echo` / `pnpm test:echo:portao` | Capture includes another app but not the call's own sound (the second forces gate mode). |
-| `pnpm test:retorno` / `pnpm test:retorno:portao` | The listener's voice does not come back in the stream. |
-| `pnpm test:voz` | Voice quality between two clients: clarity, continuity and gain. |
-| `pnpm test:fala` | The "speaking" marker turns on and off with the speaker's voice. |
-| `pnpm test:call` | Two clients in a call: the second must hear and see the first. |
-| `pnpm test:efeitos` | The effects panel: create, play and delete. |
-| `pnpm test:chat` | Per-room chat with two clients: send, attach and pin. |
-| `pnpm test:controls` | Local volumes, microphone, deafen, quality and video modes. |
-| `pnpm test:varredura` | Opens every screen and fails if one breaks or throws. |
-| `pnpm test:mobile` | Interface fit on a phone screen, portrait and landscape. |
-| `pnpm test:turn` | Proves that TURN relays media (skipped without `TURN_URL`). |
+| Script                                           | What it does                                                                             |
+| ------------------------------------------------ | ---------------------------------------------------------------------------------------- |
+| `pnpm test`                                      | Unit, server, admin and finally the end-to-end scripts.                                  |
+| `pnpm test:unit`                                 | Vitest + Testing Library (stores, components and features).                              |
+| `pnpm test:watch`                                | The same, in watch mode.                                                                 |
+| `pnpm test:server`                               | `node --test` on the server modules (unit and integration).                              |
+| `pnpm test:admin`                                | `node --test` on the admin panel.                                                        |
+| `pnpm test:e2e`                                  | The scripts below, with real windows and audio (builds the client first).                |
+| `pnpm test:signaling`                            | Real clients against the server: rooms, presence, handshake.                             |
+| `pnpm test:salas`                                | Password-protected rooms: padlock, refusal without a password, entry with it.            |
+| `pnpm test:batimento`                            | The channel survives silent proxies.                                                     |
+| `pnpm test:reconexao`                            | A signaling drop does not end the call.                                                  |
+| `pnpm test:sons`                                 | Every notification sound comes out through the app's output.                             |
+| `pnpm test:setup`                                | First run: the screen asks for the server and stores the choice.                         |
+| `pnpm test:hosted`                               | Server running on its own and the desktop app acting only as a client.                   |
+| `pnpm test:audio`                                | Plays a tone on the PC and checks that the app captures system audio.                    |
+| `pnpm test:echo` / `pnpm test:echo:portao`       | Capture includes another app but not the call's own sound (the second forces gate mode). |
+| `pnpm test:retorno` / `pnpm test:retorno:portao` | The listener's voice does not come back in the stream.                                   |
+| `pnpm test:voz`                                  | Voice quality between two clients: clarity, continuity and gain.                         |
+| `pnpm test:fala`                                 | The "speaking" marker turns on and off with the speaker's voice.                         |
+| `pnpm test:call`                                 | Two clients in a call: the second must hear and see the first.                           |
+| `pnpm test:efeitos`                              | The effects panel: create, play and delete.                                              |
+| `pnpm test:chat`                                 | Per-room chat with two clients: send, attach and pin.                                    |
+| `pnpm test:controls`                             | Local volumes, microphone, deafen, quality and video modes.                              |
+| `pnpm test:varredura`                            | Opens every screen and fails if one breaks or throws.                                    |
+| `pnpm test:mobile`                               | Interface fit on a phone screen, portrait and landscape.                                 |
+| `pnpm test:turn`                                 | Proves that TURN relays media (skipped without `TURN_URL`).                              |
 
 Two scripts exist in `scripts/` and are **not** part of `test:e2e`:
 `node scripts/test-deaf-stream.mjs` (stream audio with a deafened sharer)
@@ -143,17 +143,17 @@ current mesh (see Open issues in the development guide).
 
 **Packages**
 
-| Script | What it does |
-| --- | --- |
-| `pnpm build:client` | Front-end build into `client/dist` (runs before packaging). |
-| `pnpm build` | `build:client` + `.deb`/AppImage + `.exe` installer. |
-| `pnpm build:linux` | AppImage and `.deb`. |
-| `pnpm build:windows` | `.exe` installer (uses Wine outside Windows). |
-| `pnpm build:dir` | Packages without generating an installer (quick test; compiles the native helper). |
-| `pnpm build:process-loopback` | Compiles the C# system-audio capture helper on Windows. |
-| `pnpm build:server` | `.tar.gz` with `server/` and the client build, for hosting. |
-| `pnpm build:docker` | Docker image of the server. |
-| `pnpm electron:install` / `pnpm icones` | Reinstalls the Electron binary / regenerates the icons. |
+| Script                                  | What it does                                                                       |
+| --------------------------------------- | ---------------------------------------------------------------------------------- |
+| `pnpm build:client`                     | Front-end build into `client/dist` (runs before packaging).                        |
+| `pnpm build`                            | `build:client` + `.deb`/AppImage + `.exe` installer.                               |
+| `pnpm build:linux`                      | AppImage and `.deb`.                                                               |
+| `pnpm build:windows`                    | `.exe` installer (uses Wine outside Windows).                                      |
+| `pnpm build:dir`                        | Packages without generating an installer (quick test; compiles the native helper). |
+| `pnpm build:process-loopback`           | Compiles the C# system-audio capture helper on Windows.                            |
+| `pnpm build:server`                     | `.tar.gz` with `server/` and the client build, for hosting.                        |
+| `pnpm build:docker`                     | Docker image of the server.                                                        |
+| `pnpm electron:install` / `pnpm icones` | Reinstalls the Electron binary / regenerates the icons.                            |
 
 The tests open real windows, so they need a graphical session
 (`xvfb-run -a pnpm test` in CI) and, for audio, PipeWire or PulseAudio with
@@ -385,11 +385,11 @@ When someone shares their screen, the video gets a bar with the sharer's name,
 that stream's volume and a fullscreen button (double-clicking the video does the
 same). Three viewing modes sit next to "live":
 
-| Mode | What it is for |
-| --- | --- |
-| Grid | Everyone the same size, like a regular voice room. |
-| Spotlight | The video takes the stage and participants become a compact strip. |
-| Stream only | Hides the participants and leaves the screen with the video. |
+| Mode        | What it is for                                                     |
+| ----------- | ------------------------------------------------------------------ |
+| Grid        | Everyone the same size, like a regular voice room.                 |
+| Spotlight   | The video takes the stage and participants become a compact strip. |
+| Stream only | Hides the participants and leaves the screen with the video.       |
 
 When the first stream appears, the app switches to Spotlight on its own; if you
 choose a mode manually, the choice is respected and remembered.
@@ -482,25 +482,25 @@ alone is not enough when both sides are behind a restrictive NAT.
 
 The complete commented list is in [`.env.example`](.env.example). The main ones:
 
-| Variable | What it is for |
-| --- | --- |
-| `PORT` | HTTP port (default 8080). |
-| `HTTPS_KEY` / `HTTPS_CERT` | Serve HTTPS directly, without a proxy. |
-| `VERTICE_CLIENT_DIR` | Client folder, if it is not next to the server. |
-| `ICE_SERVERS_JSON` | List of ICE servers delivered to the browser (overrides the three below). |
-| `TURN_URL` / `TURN_USER` / `TURN_PASSWORD` | Simple alternative to the JSON. |
-| `CLOUDFLARE_TURN_KEY_ID` / `CLOUDFLARE_TURN_API_TOKEN` | Temporary Cloudflare TURN credentials. |
-| `DATABASE_URL` | Postgres: enables server mode (accounts, roles, rooms and chat). |
-| `VERTICE_AUTH` | `local`/`servidor`: forces the mode even with Postgres. |
-| `VERTICE_JWT_SEGREDO` | Required with `DATABASE_URL` (32 characters or more). |
-| `GOOGLE_CLIENT_ID` | Enables Google sign-in (ID token, no client secret). |
-| `VERTICE_DONO` / `VERTICE_CONVIDADOS` | Who is the Owner / whether guests may join. |
-| `VERTICE_SENHA_MINIMA`, `VERTICE_ACESSO_MIN`, `VERTICE_REFRESH_DIAS`, `VERTICE_CONVIDADO_HORAS`, `VERTICE_TROCAR_USUARIO_DIAS` | Sign-in and session lifetimes. |
-| `VERTICE_CHAT_DIAS`, `VERTICE_CHAT_MAX_MB`, `VERTICE_CHAT_DADOS`, `VERTICE_CHAT_S3_*` | Retention, limit and where messages and attachments live. |
-| `VERTICE_CHAT_PREVIAS` | `0` disables link previews in chat. |
-| `VERTICE_PING_MS` / `VERTICE_RETOMADA_MS` | Heartbeat and seat-resume timing (defaults: 25 s and 20 s). |
-| `VERTICE_ADMIN_PORT` / `VERTICE_ADMIN_SENHA` | Admin panel (separate port, Basic auth). The **Bots** tab creates bots and shows the token once. |
-| `VERTICE_LOG_DIAS`, `VERTICE_INSTALADOR_MAX_MB` | Log retention and installer upload limit. |
+| Variable                                                                                                                       | What it is for                                                                                   |
+| ------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------ |
+| `PORT`                                                                                                                         | HTTP port (default 8080).                                                                        |
+| `HTTPS_KEY` / `HTTPS_CERT`                                                                                                     | Serve HTTPS directly, without a proxy.                                                           |
+| `VERTICE_CLIENT_DIR`                                                                                                           | Client folder, if it is not next to the server.                                                  |
+| `ICE_SERVERS_JSON`                                                                                                             | List of ICE servers delivered to the browser (overrides the three below).                        |
+| `TURN_URL` / `TURN_USER` / `TURN_PASSWORD`                                                                                     | Simple alternative to the JSON.                                                                  |
+| `CLOUDFLARE_TURN_KEY_ID` / `CLOUDFLARE_TURN_API_TOKEN`                                                                         | Temporary Cloudflare TURN credentials.                                                           |
+| `DATABASE_URL`                                                                                                                 | Postgres: enables server mode (accounts, roles, rooms and chat).                                 |
+| `VERTICE_AUTH`                                                                                                                 | `local`/`servidor`: forces the mode even with Postgres.                                          |
+| `VERTICE_JWT_SEGREDO`                                                                                                          | Required with `DATABASE_URL` (32 characters or more).                                            |
+| `GOOGLE_CLIENT_ID`                                                                                                             | Enables Google sign-in (ID token, no client secret).                                             |
+| `VERTICE_DONO` / `VERTICE_CONVIDADOS`                                                                                          | Who is the Owner / whether guests may join.                                                      |
+| `VERTICE_SENHA_MINIMA`, `VERTICE_ACESSO_MIN`, `VERTICE_REFRESH_DIAS`, `VERTICE_CONVIDADO_HORAS`, `VERTICE_TROCAR_USUARIO_DIAS` | Sign-in and session lifetimes.                                                                   |
+| `VERTICE_CHAT_DIAS`, `VERTICE_CHAT_MAX_MB`, `VERTICE_CHAT_DADOS`, `VERTICE_CHAT_S3_*`                                          | Retention, limit and where messages and attachments live.                                        |
+| `VERTICE_CHAT_PREVIAS`                                                                                                         | `0` disables link previews in chat.                                                              |
+| `VERTICE_PING_MS` / `VERTICE_RETOMADA_MS`                                                                                      | Heartbeat and seat-resume timing (defaults: 25 s and 20 s).                                      |
+| `VERTICE_ADMIN_PORT` / `VERTICE_ADMIN_SENHA`                                                                                   | Admin panel (separate port, Basic auth). The **Bots** tab creates bots and shows the token once. |
+| `VERTICE_LOG_DIAS`, `VERTICE_INSTALADOR_MAX_MB`                                                                                | Log retention and installer upload limit.                                                        |
 
 ### Running with Docker and TURN
 
@@ -533,8 +533,8 @@ as an exit.
 
 In Portainer, use **Stacks → Add stack → Repository**, pointing at this
 repository: the repository method can build the image from the `Dockerfile`. In
-*Environment variables*, provide `VERTICE_HOST` and `TURN_PASSWORD`. Through the
-*Web editor* Portainer does not have the code to build — in that case publish the
+_Environment variables_, provide `VERTICE_HOST` and `TURN_PASSWORD`. Through the
+_Web editor_ Portainer does not have the code to build — in that case publish the
 image to a registry and replace the `build:` block with
 `image: your-registry/vertice-server:1.1.1`.
 
@@ -592,9 +592,9 @@ If you prefer to edit by hand, `config.json` lives in the user data folder. The
 folder name is `vertice-voice` (from the `name` in `package.json`, not from the
 displayed name):
 
-| System | Path |
-| --- | --- |
-| Linux | `~/.config/vertice-voice/config.json` |
+| System  | Path                                  |
+| ------- | ------------------------------------- |
+| Linux   | `~/.config/vertice-voice/config.json` |
 | Windows | `%APPDATA%\vertice-voice\config.json` |
 
 ```json
@@ -752,11 +752,11 @@ In server mode, the **first registered account becomes the Owner** (or the
 account named in `VERTICE_DONO`, when it signs in). The Owner sits above every
 role, cannot be edited, and is the one who creates the initial roles:
 
-| Role | Permissions |
-| --- | --- |
+| Role          | Permissions                                   |
+| ------------- | --------------------------------------------- |
 | Administrator | `administrador` (everything except the Owner) |
-| Moderator | `moderar_chat`, `gerenciar_efeitos` |
-| Member | none (the default for every new account) |
+| Moderator     | `moderar_chat`, `gerenciar_efeitos`           |
+| Member        | none (the default for every new account)      |
 
 Besides role permissions, **each room has its own**, Discord-style: `acessar`
 and `conversar`, with exceptions for `@todos`, a role or an account. A room
@@ -772,7 +772,7 @@ gear in the group header opens the editor (Owner/Administrator only, since they
 organize groups): what is decided there applies to rooms that **choose to
 inherit**. Inheritance is a **separate option on each room**, on the room's
 permissions screen, and it is **reversible**: the "Inherit permissions from
-*group*" switch can be turned on and off at any time. When on, both layers apply
+_group_" switch can be turned on and off at any time. When on, both layers apply
 — the **room exception wins over the group exception**, key by key, and whatever
 the room does not specify comes from the group (the row shows "From the group:
 deny" when that is the case). A room that is not in any group has nothing to
