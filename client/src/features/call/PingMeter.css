@@ -1,0 +1,47 @@
+/*
+ * Sidebar latency meter. Owner: features/call/PingMeter.tsx. The global CSS is
+ * styles/base.css.
+ */
+
+/*
+ * Response time meter, next to the name. The colored dot carries the information from afar;
+ * the number, up close.
+ */
+.ping {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 4px;
+  margin-left: 8px;
+  font-variant-numeric: tabular-nums;
+  /*
+   * The sidebar is narrow: without this the number drops to the next line and looks
+   * detached from the name.
+   */
+  white-space: nowrap;
+}
+.ping i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.ping--boa {
+  color: var(--lime);
+}
+.ping--media {
+  color: var(--yellow);
+}
+.ping--ruim {
+  color: var(--coral);
+}
+.ping--sem-medida {
+  color: var(--faint);
+}
+/*
+ * Without a connection, the last measured number is no longer valid: it is dimmed
+ * instead of pretending everything is fine.
+ */
+.ping.is-parada {
+  opacity: 0.4;
+}

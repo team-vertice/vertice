@@ -1,44 +1,44 @@
-// Áudio do sistema para o compartilhamento de tela.
+// System audio for screen sharing.
 //
-// Windows: a captura process-loopback WASAPI é iniciada por electron-main.js,
-// excluindo a árvore do Vértice. Se o Windows não oferece essa API, o renderer
-// usa loopback normal com mix-minus; este módulo só informa o fallback.
+// Windows: WASAPI process-loopback capture is started by electron-main.js, excluding
+// Vértice's process tree. If Windows does not offer that API, the renderer uses regular
+// loopback with mix-minus; this module only reports the fallback.
 //
-// Linux: o Chromium NÃO expõe as *monitor sources* do PulseAudio/PipeWire em
-// `enumerateDevices()`, e em X11 não há portal de captura com áudio. Então o
-// app monta sob demanda o próprio caminho de captura, no mesmo princípio que
-// Discord e OBS usam, e o desmonta ao parar.
+// Linux: Chromium does NOT expose PulseAudio/PipeWire *monitor sources* in
+// `enumerateDevices()`, and on X11 there is no capture portal with audio. So the
+// app builds its own capture path on demand, following the same principle
+// Discord and OBS use, and tears it down on stop.
 //
-// Espelhar o monitor da saída inteira captaria também as vozes da própria
-// chamada, que voltariam para quem falou como eco. Por isso o caminho preferido
-// é um sink virtual que recebe cópia (`pw-link`) apenas dos fluxos de OUTROS
-// aplicativos: o áudio do próprio Vértice nunca entra na captura. Sem `pw-link`
-// (PulseAudio puro) sobra o espelho do monitor, e aí quem evita o eco é a
-// atenuação automática no renderer.
+// Mirroring the monitor of the entire output would also capture the voices of the
+// call itself, which would return to the speaker as echo. That is why the preferred
+// path is a virtual sink that receives a copy (`pw-link`) only from OTHER
+// applications' streams: Vértice's own audio never enters the capture. Without
+// `pw-link` (pure PulseAudio), the monitor mirror remains, and then the automatic
+// attenuation in the renderer prevents the echo.
 import { execFile } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { basename } from "node:path";
 
 const sourceName = "vertice_system";
 const mixSinkName = "vertice_mix";
-// Sem espaços e sem acentos: este texto é casado literalmente com o
-// `label` do dispositivo no renderer.
+// No spaces and no accents: this text is matched literally against the
+// device `label` in the renderer.
 export const systemAudioLabel = "Vertice-audio-do-sistema";
 
 let sourceModuleId = null;
 let mixModuleId = null;
 let teeTimer = null;
-// Acumulado durante o compartilhamento: uma varredura isolada só mostra o que
-// estava tocando naquele instante e esconde o que já passou.
+// Accumulated during sharing: a single scan only shows what
+// was playing at that moment and hides what has already passed.
 let ultimoDiagnostico = null;
 const espelhadosNaSessao = new Set();
 const ignoradosNaSessao = new Set();
 const linkedNodes = new Set();
 
-// `pactl` e `pw-link` às vezes ficam presos falando com o servidor de áudio e
-// ignoram o SIGTERM do `timeout` do execFile. Sem uma rede de segurança que
-// mate de verdade, uma chamada travada segurava o início do compartilhamento
-// por dezenas de segundos.
+// `pactl` and `pw-link` sometimes get stuck talking to the audio server and
+// ignore the SIGTERM from execFile's `timeout`. Without a safety net that
+// actually kills them, a stuck call held up the start of sharing
+// for dozens of seconds.
 function run(command, args, timeout = 4000) {
   return new Promise((resolve, reject) => {
     let encerrado = false;
@@ -63,16 +63,16 @@ function run(command, args, timeout = 4000) {
       try {
         filho.kill("SIGKILL");
       } catch {
-        /* já morreu */
+        /* already dead */
       }
-      reject(new Error(`${command} ${args[0]} não respondeu em ${timeout}ms`));
+      reject(new Error(`${command} ${args[0]} did not respond within ${timeout}ms`));
     }, timeout + 500);
   });
 }
 
 const pactl = (args, timeout) => run("pactl", args, timeout);
 
-// O pactl às vezes imprime avisos antes do JSON.
+// pactl sometimes prints warnings before the JSON.
 function parseJson(raw) {
   const start = raw.search(/[[{]/);
   return JSON.parse(start > 0 ? raw.slice(start) : raw);
@@ -81,8 +81,8 @@ function parseJson(raw) {
 function parentPid(pid) {
   try {
     const stat = readFileSync(`/proc/${pid}/stat`, "utf8");
-    // O nome do processo pode conter espaços e parênteses; só depois do último
-    // ")" é que os campos são estáveis: estado, depois o pai.
+    // The process name can contain spaces and parentheses; only after the last
+    // ")" are the fields stable: state, then the parent.
     const fields = stat.slice(stat.lastIndexOf(")") + 2).split(" ");
     return Number(fields[1]) || 0;
   } catch {
@@ -90,20 +90,20 @@ function parentPid(pid) {
   }
 }
 
-// O fluxo de áudio do app sai do processo de áudio do Chromium, que é um
-// descendente deste processo — é assim que reconhecemos "o nosso som".
+// The app's audio stream comes from the Chromium audio process, which is a
+// descendant of this process — that is how we recognize "our own sound".
 //
-// Quando o fluxo não informa o PID (acontece com alguns clientes), sobra
-// comparar o executável: melhor recusar um fluxo alheio do que devolver a voz
-// de quem está assistindo.
+// When the stream does not report a PID (happens with some clients), we are left
+// comparing the executable: better to reject someone else's stream than to send
+// the voice of whoever is watching back to them.
 const nossoBinario = basename(process.execPath);
 
 function isOwnProcess(propriedades) {
-  // Mesmo executável = mesmo aplicativo, e o áudio dele é a chamada. Vale
-  // inclusive para outra janela do Vértice na mesma máquina, cujo som é
-  // exatamente o que não pode voltar para quem está assistindo. O PID sozinho
-  // não basta: sob sandbox ele pode vir de outro espaço de nomes e não bater
-  // com nada em /proc.
+  // Same executable = same application, and its audio is the call. This holds
+  // even for another Vértice window on the same machine, whose sound is
+  // exactly what must not go back to whoever is watching. The PID alone
+  // is not enough: under sandbox it may come from another namespace and not match
+  // anything in /proc.
   if (propriedades["application.process.binary"] === nossoBinario) return true;
 
   let atual = Number(propriedades["application.process.id"]) || 0;
@@ -119,8 +119,8 @@ function isOwnProcess(propriedades) {
 }
 
 async function canTeeStreams() {
-  // Saída de emergência (e caminho de teste): força o modo de atenuação, que é
-  // o mesmo usado no Windows.
+  // Escape hatch (and test path): forces attenuation mode, which is
+  // the same one used on Windows.
   if (process.env.VERTICE_SEM_PWLINK === "1") return false;
   try {
     await run("pw-link", ["-o"], 3000);
@@ -135,26 +135,26 @@ async function sinkIndexOf(name) {
   return sinks.find((sink) => sink.name === name)?.index ?? null;
 }
 
-// Copia para o sink virtual o som de todos os outros aplicativos que tocam na
-// saída escolhida. Roda periodicamente porque programas abrem fluxos novos a
-// qualquer momento (um vídeo que começa, um som de notificação).
+// Copies to the virtual sink the sound of every other application playing on
+// the chosen output. Runs periodically because programs open new streams at
+// any moment (a video starting, a notification sound).
 async function teeOtherApps(sinkIndex) {
   const inputs = parseJson(await pactl(["-f", "json", "list", "sink-inputs"]));
   const tarefas = [];
   const apps = [];
-  const ignorados = [];
+  const ignoredApps = [];
   for (const input of inputs) {
     const properties = input.properties || {};
     const node = properties["object.id"];
-    // Fluxo pausado não tem som para copiar e é justamente onde o pw-link trava.
+    // A paused stream has no sound to copy and is exactly where pw-link gets stuck.
     if (input.corked) continue;
-    // O PipeWire reaproveita o id do nó: um programa que reabre o som ganha o
-    // id do anterior. O serial é monotônico, então é ele que identifica o
-    // fluxo — usar o id aqui fazia o áudio sumir quando a faixa trocava.
+    // PipeWire reuses the node id: a program that reopens the sound gets the
+    // previous id. The serial is monotonic, so it is what identifies the
+    // stream — using the id here made the audio disappear when the track changed.
     const key = String(properties["object.serial"] ?? `id:${node}`);
     if (!node || linkedNodes.has(key)) continue;
     if (isOwnProcess(properties)) {
-      ignorados.push(properties["application.name"] || node);
+      ignoredApps.push(properties["application.name"] || node);
       continue;
     }
     if (sinkIndex !== null && input.sink !== sinkIndex) continue;
@@ -164,33 +164,33 @@ async function teeOtherApps(sinkIndex) {
       run("pw-link", [String(node), mixSinkName], 1200)
         .then(() =>
           console.log(
-            `[vertice] espelhando o áudio de ${properties["application.name"] || node}`,
+            `[vertice] mirroring audio from ${properties["application.name"] || node}`,
           ),
         )
         .catch((error) => {
-          // Já ligado é o caso comum; prazo estourado normalmente significa que
-          // o link foi criado assim mesmo.
+          // Already linked is the common case; a timeout usually means that
+          // the link was created anyway.
           if (!/File exists|não respondeu/i.test(error.message))
             console.error(
-              `[vertice] não espelhei o nó ${node}: ${error.message}`,
+              `[vertice] did not mirror node ${node}: ${error.message}`,
             );
         }),
     );
   }
   await Promise.allSettled(tarefas);
-  apps.forEach((nome) => espelhadosNaSessao.add(String(nome)));
-  ignorados.forEach((nome) => ignoradosNaSessao.add(String(nome)));
+  apps.forEach((name) => espelhadosNaSessao.add(String(name)));
+  ignoredApps.forEach((name) => ignoradosNaSessao.add(String(name)));
   ultimoDiagnostico = {
     modo: "exclusao",
     espelhados: [...espelhadosNaSessao],
     ignorados: [...ignoradosNaSessao],
     em: new Date().toISOString(),
   };
-  if (apps.length || ignorados.length)
+  if (apps.length || ignoredApps.length)
     console.log(
-      `[vertice] espelhando: ${apps.join(", ") || "nada"} | ignorado (som do próprio app): ${ignorados.join(", ") || "nada"}`,
+      `[vertice] mirroring: ${apps.join(", ") || "none"} | ignored (app's own sound): ${ignoredApps.join(", ") || "none"}`,
     );
-  // Sessões longas não podem acumular chaves indefinidamente.
+  // Long sessions must not accumulate keys indefinitely.
   if (linkedNodes.size > 400) linkedNodes.clear();
 }
 
@@ -223,7 +223,7 @@ export async function listOutputs() {
     ]);
     return (
       parseJson(raw)
-        // O próprio sink virtual não é uma saída que faça sentido capturar.
+        // The virtual sink itself is not an output that makes sense to capture.
         .filter(
           (sink) =>
             sink.name && sink.name !== sourceName && sink.name !== mixSinkName,
@@ -235,12 +235,12 @@ export async function listOutputs() {
         }))
     );
   } catch (error) {
-    console.error("[vertice] não listei as saídas de áudio:", error.message);
+    console.error("[vertice] did not list audio outputs:", error.message);
     return [];
   }
 }
 
-// Sobras de uma execução anterior que terminou em crash.
+// Leftovers from a previous run that ended in a crash.
 async function unloadLeftovers() {
   const raw = await pactl(["list", "short", "modules"]).catch(() => "");
   for (const line of raw.split("\n")) {
@@ -278,17 +278,17 @@ export async function start(sinkId) {
       `source_properties=device.description=${systemAudioLabel}`,
     ]);
     const sinkIndex = await sinkIndexOf(sink).catch(() => null);
-    // Sem esperar: o compartilhamento começa na hora e os links entram logo
-    // atrás, com a varredura periódica cuidando do que aparecer depois.
+    // Without waiting: sharing starts immediately and the links come right
+    // after, with the periodic scan handling whatever appears later.
     teeOtherApps(sinkIndex).catch((error) =>
-      console.error("[vertice] não consegui espelhar os apps:", error.message),
+      console.error("[vertice] could not mirror the apps:", error.message),
     );
     teeTimer = setInterval(
       () => teeOtherApps(sinkIndex).catch(() => undefined),
       1200,
     );
     console.log(
-      `[vertice] áudio do sistema: modo exclusão na origem (sink ${sink})`,
+      `[vertice] system audio: exclude-at-source mode (sink ${sink})`,
     );
     return {
       mode: "virtual-source",
@@ -299,9 +299,9 @@ export async function start(sinkId) {
   }
 
   console.log(
-    "[vertice] áudio do sistema: modo portão (a captura inclui o som do app)",
+    "[vertice] system audio: gate mode (capture includes the app's own sound)",
   );
-  // PulseAudio puro: sem grafo para escolher fluxos, sobra o monitor inteiro.
+  // Pure PulseAudio: with no graph to choose streams, the whole monitor remains.
   sourceModuleId = await pactl([
     "load-module",
     "module-remap-source",
@@ -323,12 +323,12 @@ export async function stop() {
     teeTimer = null;
   }
   linkedNodes.clear();
-  // A source depende do sink virtual: descarregar na ordem inversa.
+  // The source depends on the virtual sink: unload in reverse order.
   for (const id of [sourceModuleId, mixModuleId]) {
     if (!id) continue;
     await pactl(["unload-module", id]).catch((error) =>
       console.error(
-        "[vertice] falha ao remover módulo de áudio:",
+        "[vertice] failed to remove audio module:",
         error.message,
       ),
     );

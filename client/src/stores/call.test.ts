@@ -1,0 +1,27 @@
+import { beforeEach, describe, expect, it } from "vitest";
+import { useCall } from "./call";
+
+const person = (id: string) => ({
+  id,
+  nome: id,
+  conta: false,
+  mudo: true,
+  compartilhando: false,
+  surdo: false,
+});
+
+describe("store da chamada", () => {
+  beforeEach(() => useCall.setState({ participantes: [], sala: null }));
+
+  it("only changes the indicated participant", () => {
+    useCall.getState().sincronizarParticipantes([person("a"), person("b")]);
+    useCall.getState().alterarParticipante("b", { mudo: false });
+    expect(useCall.getState().participantes.map((p) => p.mudo)).toEqual([true, false]);
+  });
+
+  it("remove who left without changing the rest", () => {
+    useCall.getState().sincronizarParticipantes([person("a"), person("b")]);
+    useCall.getState().removeParticipant("a");
+    expect(useCall.getState().participantes.map((p) => p.id)).toEqual(["b"]);
+  });
+});

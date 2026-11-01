@@ -1,4 +1,4 @@
-// Prova que o áudio compartilhado não devolve o som da própria chamada.
+// It proves that shared audio does not return the sound of the call itself.
 import { spawn } from "node:child_process";
 import { existsSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -9,7 +9,7 @@ const projectRoot = dirname(dirname(fileURLToPath(import.meta.url)));
 const tone = join(tmpdir(), "vertice-tone440.wav");
 
 if (process.platform !== "linux" && process.platform !== "win32") {
-  console.log("Teste de retorno de áudio disponível apenas no Linux e Windows.");
+  console.log("Audio return test available only on Linux and Windows.");
   process.exit(0);
 }
 
@@ -38,7 +38,7 @@ if (!existsSync(tone)) {
   writeFileSync(tone, Buffer.concat([header, data]));
 }
 
-// "Outro aplicativo" tocando no PC: precisa aparecer na captura.
+// "Another application" playing on the PC: it must appear in the capture.
 const player =
   process.platform === "win32"
     ? spawn("powershell.exe", [
@@ -57,7 +57,7 @@ const app = spawn(
   [
     join(projectRoot, "scripts", "launch.mjs"),
     "--no-dev",
-    // userData próprio: sem isto o teste herdaria o servidor configurado na máquina.
+    // Own userData: without this, the test would inherit the server configured on the machine.
     `--user-data-dir=${join(tmpdir(), "vertice-teste-echo")}`,
   ],
   {
@@ -95,53 +95,53 @@ app.on("exit", () => {
   const result = line ? JSON.parse(line.split("RESULTADO ")[1]) : null;
   console.log("\n" + JSON.stringify(result, null, 2));
   const modoExclusivo = result?.modoExclusivo;
-  // Silêncio absoluto vira null no JSON (-Infinity): trate como -Infinity.
-  const dB = (valor) => (valor === null || valor === undefined ? -Infinity : valor);
+  // Absolute silence becomes null at JSON (-Infinity): treat it as -Infinity.
+  const dB = (value) => (value === null || value === undefined ? -Infinity : value);
   const tocando = result?.comOAppTocando || {};
   const silencio = result?.comOAppEmSilencio || {};
-  // Quem assiste não pode sentir a conversa mexendo no volume do que está
-  // sendo transmitido: a proteção existe para tirar o eco, não para abaixar a
-  // música toda vez que alguém abre a boca.
+  // Viewers cannot feel the conversation changing the volume of what they hear.
+  // being transmitted: the protection exists to remove the echo, not to lower the music every
+  // time someone opens their mouth.
   const oscilacao = [
-    "o som compartilhado não abaixa quando alguém fala",
+    "shared sound does not duck when someone speaks",
     dB(silencio.outro) - dB(tocando.outro) < 3,
   ];
 
   const checagens = modoExclusivo
     ? [
-        // Linux com pw-link: a captura nem enxerga o áudio do próprio app.
-        ["o som do outro app é compartilhado", dB(tocando.outro) > -70],
-        ["o som do próprio app fica de fora",
+        // Linux with pw-link: the capture does not even see the audio from the app itself.
+        ["the other app's sound is shared", dB(tocando.outro) > -70],
+        ["the app's own sound stays out",
           dB(tocando.outro) - dB(tocando.proprio) > 20],
         oscilacao,
       ]
     : [
-        ["o WASAPI captura o áudio de outro aplicativo", dB(silencio.outro) > -70],
-        ["o loopback recebe o áudio local antes da proteção",
+        ["WASAPI captures another application's audio", dB(silencio.outro) > -70],
+        ["the loopback receives local audio before protection",
           dB(result?.brutoComOAppTocando?.proprio) > -70],
-        ["o áudio da chamada não volta para a transmissão", result?.protegido],
+        ["the call audio does not return to the stream", result?.protegido],
         ...(result?.portaoAbertoComOAppTocando
           ? [
-              ["o cancelador mediu redução suficiente",
+              ["the canceller measured enough reduction",
                 Boolean(result?.cancelamentoEficaz)],
               oscilacao,
             ]
-          : [["o portão fechou durante a reprodução local",
+          : [["the gate closed during local playback",
               Number(result?.ganhoComOAppTocando) < 0.05]]),
       ];
-  let falhas = 0;
-  for (const [nome, passou] of checagens) {
-    console.log(`${passou ? "  ok  " : " FALHA"} ${nome}`);
-    if (!passou) falhas += 1;
+  let failures = 0;
+  for (const [name, passou] of checagens) {
+    console.log(`${passou ? "  ok  " : " FAIL"} ${name}`);
+    if (!passou) failures += 1;
   }
   console.log(
-    `\nmodo: ${modoExclusivo ? "exclusão na origem" : process.platform === "win32" ? "mix-minus (fallback do Windows)" : "portão (fallback Linux)"}`,
+    `\nmodo: ${modoExclusivo ? "exclusion at the source" : process.platform === "win32" ? "mix-minus (fallback do Windows)" : "gate (Linux fallback)"}`,
   );
-  const ok = falhas === 0;
+  const ok = failures === 0;
   console.log(
     ok
-      ? "OK: o áudio da própria chamada não vai junto com a transmissão."
-      : "Falhou: o áudio da própria chamada está indo junto.",
+      ? "OK: the call's own audio does not go along with the stream."
+      : "Failed: the call's own audio is going along with it.",
   );
   if (process.platform === "win32") process.exit(ok ? 0 : 1);
   else

@@ -1,6 +1,6 @@
-// Instalador do Windows. Em Linux/macOS o electron-builder precisa do Wine
-// para rodar o compilador NSIS; sem ele a build falha no meio e deixa um .exe
-// truncado, que parece pronto mas não instala nada.
+// Windows installer. On Linux/macOS electron-builder needs Wine
+// to run the NSIS compiler; without it the build fails midway and leaves a
+// truncated .exe that looks ready but installs nothing.
 import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, readFileSync, rmSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -13,17 +13,17 @@ if (process.platform !== "win32") {
     const versao = execFileSync("wine", ["--version"], {
       encoding: "utf8",
     }).trim();
-    console.log(`Usando ${versao} para montar o instalador.`);
+    console.log(`Using ${versao} to build the installer.`);
   } catch {
     console.error(
       [
-        "Wine não encontrado — ele é necessário para gerar o .exe fora do Windows.",
+        "Wine not found — it is required to build the .exe outside Windows.",
         "",
         "  Debian/Ubuntu:  sudo apt install wine",
         "  Fedora:         sudo dnf install wine",
         "  Arch:           sudo pacman -S wine",
         "",
-        "Como alternativa, rode `pnpm build:windows` em uma máquina Windows.",
+        "Alternatively, run `pnpm build:windows` on a Windows machine.",
       ].join("\n"),
     );
     process.exit(1);
@@ -39,7 +39,7 @@ execFileSync(
   },
 );
 
-// Um .exe truncado de uma tentativa anterior confunde mais do que ajuda.
+// A truncated .exe from a previous attempt is more confusing than helpful.
 const { version, build } = JSON.parse(
   readFileSync(join(projectRoot, "package.json"), "utf8"),
 );
@@ -62,8 +62,8 @@ const argumentos =
         ...process.argv.slice(2),
       ]
     : ["--win", ...process.argv.slice(2)];
-const resultado = spawnSync(comando, argumentos, {
+const result = spawnSync(comando, argumentos, {
   cwd: projectRoot,
   stdio: "inherit",
 });
-process.exit(resultado.status ?? 1);
+process.exit(result.status ?? 1);

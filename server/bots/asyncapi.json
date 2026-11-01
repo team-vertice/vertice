@@ -1,0 +1,2460 @@
+{
+  "asyncapi": "3.1.0",
+  "info": {
+    "title": "Vértice — bot gateway",
+    "version": "1",
+    "description": "WebSocket at `/bots/gateway`, one connection per bot.\n\n**Flow.** The server sends `hello` (op 10) on open; the bot replies with `identify` (op 2) carrying the session and intents; the server sends `ready` (dispatch) with channels, commands and ICE. From then on: `heartbeat` (op 1) every `heartbeatMs`, with the server replying `heartbeat_ack` (op 11); events arrive as numbered `dispatch` (op 0); actions go out as op 4.\n\n**Resume.** On reconnect, `resume` (op 6) with `{ sessao, seq }` resends what came after that sequence (the last 200). Without `seq`, the server sends `ready` again.\n\n**One connection per bot.** Identifying again drops the previous one with 4000.\n\n**Voice.** Audio does not pass through here: the bot joins the room as one more mesh peer (WebRTC), and the gateway only relays offer/answer/candidate.",
+    "x-contrato": "2026-10",
+    "x-gateway": 1,
+    "x-limites": {
+      "mensagensPorMinuto": 30,
+      "identifyPorMinuto": 1,
+      "sessaoSegundos": 900
+    },
+    "x-heartbeat": {
+      "intervaloMs": 30000,
+      "semSinalFechaMs": 90000,
+      "descricao": "With nothing from the bot for 90 s, the server closes with 4009."
+    },
+    "x-fechamentos": {
+      "novaConexao": 4000,
+      "tokenInvalido": 4001,
+      "sessaoExpirada": 4002,
+      "intentNaoPermitida": 4003,
+      "jaIdentificado": 4005,
+      "sessaoEncerrada": 4009
+    }
+  },
+  "defaultContentType": "application/json",
+  "servers": {
+    "gateway": {
+      "host": "localhost:8080",
+      "protocol": "wss",
+      "pathname": "/bots/gateway",
+      "description": "The same host as HTTP; `gateway.url` in discovery is ready."
+    }
+  },
+  "channels": {
+    "gateway": {
+      "address": "/bots/gateway",
+      "title": "Gateway",
+      "description": "The single channel; routing is via the `op`/`t` of the envelope.",
+      "messages": {
+        "hello": {
+          "$ref": "#/components/messages/hello"
+        },
+        "identify": {
+          "$ref": "#/components/messages/identify"
+        },
+        "heartbeat": {
+          "$ref": "#/components/messages/heartbeat"
+        },
+        "resume": {
+          "$ref": "#/components/messages/resume"
+        },
+        "heartbeatAck": {
+          "$ref": "#/components/messages/heartbeatAck"
+        },
+        "acaoMensagem": {
+          "$ref": "#/components/messages/acaoMensagem"
+        },
+        "acaoComandos": {
+          "$ref": "#/components/messages/acaoComandos"
+        },
+        "acaoBotoes": {
+          "$ref": "#/components/messages/acaoBotoes"
+        },
+        "acaoEntrarNaVoz": {
+          "$ref": "#/components/messages/acaoEntrarNaVoz"
+        },
+        "acaoSairDaVoz": {
+          "$ref": "#/components/messages/acaoSairDaVoz"
+        },
+        "acaoPresenca": {
+          "$ref": "#/components/messages/acaoPresenca"
+        },
+        "acaoSinal": {
+          "$ref": "#/components/messages/acaoSinal"
+        },
+        "ready": {
+          "$ref": "#/components/messages/ready"
+        },
+        "messageCreated": {
+          "$ref": "#/components/messages/messageCreated"
+        },
+        "messageDeleted": {
+          "$ref": "#/components/messages/messageDeleted"
+        },
+        "mention": {
+          "$ref": "#/components/messages/mention"
+        },
+        "erro": {
+          "$ref": "#/components/messages/erro"
+        },
+        "voiceJoined": {
+          "$ref": "#/components/messages/voiceJoined"
+        },
+        "voiceLeft": {
+          "$ref": "#/components/messages/voiceLeft"
+        },
+        "voiceSignal": {
+          "$ref": "#/components/messages/voiceSignal"
+        },
+        "voicePeerJoined": {
+          "$ref": "#/components/messages/voicePeerJoined"
+        },
+        "voicePeerLeft": {
+          "$ref": "#/components/messages/voicePeerLeft"
+        },
+        "interactionCreated": {
+          "$ref": "#/components/messages/interactionCreated"
+        }
+      }
+    }
+  },
+  "operations": {
+    "enviar": {
+      "action": "send",
+      "channel": {
+        "$ref": "#/channels/gateway"
+      },
+      "summary": "What the bot sends",
+      "messages": [
+        {
+          "$ref": "#/channels/gateway/messages/identify"
+        },
+        {
+          "$ref": "#/channels/gateway/messages/heartbeat"
+        },
+        {
+          "$ref": "#/channels/gateway/messages/resume"
+        },
+        {
+          "$ref": "#/channels/gateway/messages/acaoMensagem"
+        },
+        {
+          "$ref": "#/channels/gateway/messages/acaoComandos"
+        },
+        {
+          "$ref": "#/channels/gateway/messages/acaoBotoes"
+        },
+        {
+          "$ref": "#/channels/gateway/messages/acaoEntrarNaVoz"
+        },
+        {
+          "$ref": "#/channels/gateway/messages/acaoSairDaVoz"
+        },
+        {
+          "$ref": "#/channels/gateway/messages/acaoPresenca"
+        },
+        {
+          "$ref": "#/channels/gateway/messages/acaoSinal"
+        }
+      ]
+    },
+    "receber": {
+      "action": "receive",
+      "channel": {
+        "$ref": "#/channels/gateway"
+      },
+      "summary": "What the server sends",
+      "messages": [
+        {
+          "$ref": "#/channels/gateway/messages/hello"
+        },
+        {
+          "$ref": "#/channels/gateway/messages/heartbeatAck"
+        },
+        {
+          "$ref": "#/channels/gateway/messages/ready"
+        },
+        {
+          "$ref": "#/channels/gateway/messages/messageCreated"
+        },
+        {
+          "$ref": "#/channels/gateway/messages/messageDeleted"
+        },
+        {
+          "$ref": "#/channels/gateway/messages/mention"
+        },
+        {
+          "$ref": "#/channels/gateway/messages/erro"
+        },
+        {
+          "$ref": "#/channels/gateway/messages/voiceJoined"
+        },
+        {
+          "$ref": "#/channels/gateway/messages/voiceLeft"
+        },
+        {
+          "$ref": "#/channels/gateway/messages/voiceSignal"
+        },
+        {
+          "$ref": "#/channels/gateway/messages/voicePeerJoined"
+        },
+        {
+          "$ref": "#/channels/gateway/messages/voicePeerLeft"
+        },
+        {
+          "$ref": "#/channels/gateway/messages/interactionCreated"
+        }
+      ]
+    }
+  },
+  "components": {
+    "messages": {
+      "hello": {
+        "name": "hello",
+        "summary": "First message from the server; sets the heartbeat interval.",
+        "x-op": 10,
+        "payload": {
+          "type": "object",
+          "required": [
+            "op"
+          ],
+          "properties": {
+            "op": {
+              "type": "integer",
+              "description": "Protocol operation."
+            },
+            "t": {
+              "type": "string",
+              "description": "Event name (dispatch only)."
+            },
+            "d": {
+              "type": "object",
+              "properties": {
+                "heartbeatMs": {
+                  "type": "integer"
+                },
+                "version": {
+                  "type": "integer"
+                },
+                "versao": {
+                  "type": "integer",
+                  "deprecated": true
+                }
+              }
+            },
+            "s": {
+              "type": "integer",
+              "description": "Sequence (dispatch only)."
+            }
+          }
+        }
+      },
+      "identify": {
+        "name": "identify",
+        "summary": "Presents the session, intents and commands.",
+        "x-op": 2,
+        "payload": {
+          "type": "object",
+          "required": [
+            "op"
+          ],
+          "properties": {
+            "op": {
+              "type": "integer",
+              "description": "Protocol operation."
+            },
+            "t": {
+              "type": "string",
+              "description": "Event name (dispatch only)."
+            },
+            "d": {
+              "type": "object",
+              "required": [
+                "session"
+              ],
+              "properties": {
+                "session": {
+                  "type": "string",
+                  "description": "JWT de `POST /api/bots/session`."
+                },
+                "sessao": {
+                  "type": "string",
+                  "description": "JWT de `POST /api/bots/session`.",
+                  "deprecated": true
+                },
+                "intents": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "enum": [
+                      "MESSAGES",
+                      "MEMBERS",
+                      "ROOMS",
+                      "PRESENCE"
+                    ]
+                  }
+                },
+                "commands": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AnnouncedCommand"
+                  },
+                  "maxItems": 25
+                },
+                "comandos": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AnnouncedCommand"
+                  },
+                  "maxItems": 25,
+                  "deprecated": true
+                },
+                "buttons": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/BotButton"
+                  },
+                  "maxItems": 24
+                },
+                "botoes": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/BotButton"
+                  },
+                  "maxItems": 24,
+                  "deprecated": true
+                }
+              }
+            },
+            "s": {
+              "type": "integer",
+              "description": "Sequence (dispatch only)."
+            }
+          }
+        }
+      },
+      "heartbeat": {
+        "name": "heartbeat",
+        "summary": "Sends the last sequence received; the server responds `heartbeat_ack`.",
+        "x-op": 1,
+        "payload": {
+          "type": "object",
+          "required": [
+            "op"
+          ],
+          "properties": {
+            "op": {
+              "type": "integer",
+              "description": "Protocol operation."
+            },
+            "t": {
+              "type": "string",
+              "description": "Event name (dispatch only)."
+            },
+            "d": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "description": "Last `s` received."
+            },
+            "s": {
+              "type": "integer",
+              "description": "Sequence (dispatch only)."
+            }
+          }
+        }
+      },
+      "resume": {
+        "name": "resume",
+        "summary": "Resumes a connection: resends what went past `seq`.",
+        "x-op": 6,
+        "payload": {
+          "type": "object",
+          "required": [
+            "op"
+          ],
+          "properties": {
+            "op": {
+              "type": "integer",
+              "description": "Protocol operation."
+            },
+            "t": {
+              "type": "string",
+              "description": "Event name (dispatch only)."
+            },
+            "d": {
+              "type": "object",
+              "required": [
+                "session"
+              ],
+              "properties": {
+                "session": {
+                  "type": "string"
+                },
+                "sessao": {
+                  "type": "string",
+                  "deprecated": true
+                },
+                "seq": {
+                  "type": "integer",
+                  "description": "Last sequence received; 0 = sends `ready` again."
+                },
+                "commands": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AnnouncedCommand"
+                  }
+                },
+                "comandos": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AnnouncedCommand"
+                  },
+                  "deprecated": true
+                }
+              }
+            },
+            "s": {
+              "type": "integer",
+              "description": "Sequence (dispatch only)."
+            }
+          }
+        }
+      },
+      "heartbeatAck": {
+        "name": "heartbeat_ack",
+        "summary": "Resposta ao batimento.",
+        "x-op": 11,
+        "payload": {
+          "type": "object",
+          "required": [
+            "op"
+          ],
+          "properties": {
+            "op": {
+              "type": "integer",
+              "description": "Protocol operation."
+            },
+            "t": {
+              "type": "string",
+              "description": "Event name (dispatch only)."
+            },
+            "d": {
+              "type": "null"
+            },
+            "s": {
+              "type": "integer",
+              "description": "Sequence (dispatch only)."
+            }
+          }
+        }
+      },
+      "acaoMensagem": {
+        "name": "mensagem",
+        "title": "mensagem",
+        "summary": "Publishes text to the channel (same rules as HTTP).",
+        "contentType": "application/json",
+        "x-op": 4,
+        "x-tipo": "message",
+        "payload": {
+          "type": "object",
+          "required": [
+            "op"
+          ],
+          "properties": {
+            "op": {
+              "type": "integer",
+              "description": "Protocol operation."
+            },
+            "t": {
+              "type": "string",
+              "description": "Event name (dispatch only)."
+            },
+            "d": {
+              "type": "object",
+              "required": [
+                "kind"
+              ],
+              "properties": {
+                "kind": {
+                  "const": "message"
+                },
+                "tipo": {
+                  "const": "message",
+                  "deprecated": true
+                },
+                "code": {
+                  "type": "string",
+                  "description": "Channel with `falar`."
+                },
+                "text": {
+                  "type": "string",
+                  "maxLength": 4000
+                },
+                "texto": {
+                  "type": "string",
+                  "maxLength": 4000,
+                  "deprecated": true
+                }
+              }
+            },
+            "s": {
+              "type": "integer",
+              "description": "Sequence (dispatch only)."
+            }
+          }
+        },
+        "x-alias": "mensagem"
+      },
+      "acaoComandos": {
+        "name": "comandos",
+        "title": "comandos",
+        "summary": "Replaces the announced list without reconnecting.",
+        "contentType": "application/json",
+        "x-op": 4,
+        "x-tipo": "commands",
+        "payload": {
+          "type": "object",
+          "required": [
+            "op"
+          ],
+          "properties": {
+            "op": {
+              "type": "integer",
+              "description": "Protocol operation."
+            },
+            "t": {
+              "type": "string",
+              "description": "Event name (dispatch only)."
+            },
+            "d": {
+              "type": "object",
+              "required": [
+                "kind"
+              ],
+              "properties": {
+                "kind": {
+                  "const": "commands"
+                },
+                "tipo": {
+                  "const": "commands",
+                  "deprecated": true
+                },
+                "commands": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AnnouncedCommand"
+                  }
+                },
+                "comandos": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AnnouncedCommand"
+                  },
+                  "deprecated": true
+                }
+              }
+            },
+            "s": {
+              "type": "integer",
+              "description": "Sequence (dispatch only)."
+            }
+          }
+        },
+        "x-alias": "comandos"
+      },
+      "acaoBotoes": {
+        "name": "botoes",
+        "title": "botoes",
+        "summary": "Replaces the bot card buttons (effective immediately for everyone in the room).",
+        "contentType": "application/json",
+        "x-op": 4,
+        "x-tipo": "buttons",
+        "payload": {
+          "type": "object",
+          "required": [
+            "op"
+          ],
+          "properties": {
+            "op": {
+              "type": "integer",
+              "description": "Protocol operation."
+            },
+            "t": {
+              "type": "string",
+              "description": "Event name (dispatch only)."
+            },
+            "d": {
+              "type": "object",
+              "required": [
+                "kind"
+              ],
+              "properties": {
+                "kind": {
+                  "const": "buttons"
+                },
+                "tipo": {
+                  "const": "buttons",
+                  "deprecated": true
+                },
+                "buttons": {
+                  "type": "array",
+                  "maxItems": 24,
+                  "items": {
+                    "$ref": "#/components/schemas/BotButton"
+                  },
+                  "description": "Card buttons, announced again without reconnecting."
+                },
+                "botoes": {
+                  "type": "array",
+                  "maxItems": 24,
+                  "items": {
+                    "$ref": "#/components/schemas/BotButton"
+                  },
+                  "description": "Card buttons, announced again without reconnecting.",
+                  "deprecated": true
+                }
+              }
+            },
+            "s": {
+              "type": "integer",
+              "description": "Sequence (dispatch only)."
+            }
+          }
+        },
+        "x-alias": "botoes"
+      },
+      "acaoEntrarNaVoz": {
+        "name": "voz.entrar",
+        "title": "voz.entrar",
+        "summary": "Joins the voice room (the bot becomes one more mesh peer).",
+        "contentType": "application/json",
+        "x-op": 4,
+        "x-tipo": "voice.join",
+        "payload": {
+          "type": "object",
+          "required": [
+            "op"
+          ],
+          "properties": {
+            "op": {
+              "type": "integer",
+              "description": "Protocol operation."
+            },
+            "t": {
+              "type": "string",
+              "description": "Event name (dispatch only)."
+            },
+            "d": {
+              "type": "object",
+              "required": [
+                "kind"
+              ],
+              "properties": {
+                "kind": {
+                  "const": "voice.join"
+                },
+                "tipo": {
+                  "const": "voice.join",
+                  "deprecated": true
+                },
+                "code": {
+                  "type": "string",
+                  "description": "Canal de voz liberado."
+                },
+                "channel": {
+                  "type": "string",
+                  "description": "Alias de `code` usado pelo SDK (`voice.join`)."
+                }
+              }
+            },
+            "s": {
+              "type": "integer",
+              "description": "Sequence (dispatch only)."
+            }
+          }
+        },
+        "x-alias": "voz.entrar"
+      },
+      "acaoSairDaVoz": {
+        "name": "voz.sair",
+        "title": "voz.sair",
+        "summary": "Leaves the voice room.",
+        "contentType": "application/json",
+        "x-op": 4,
+        "x-tipo": "voice.leave",
+        "payload": {
+          "type": "object",
+          "required": [
+            "op"
+          ],
+          "properties": {
+            "op": {
+              "type": "integer",
+              "description": "Protocol operation."
+            },
+            "t": {
+              "type": "string",
+              "description": "Event name (dispatch only)."
+            },
+            "d": {
+              "type": "object",
+              "required": [
+                "kind"
+              ],
+              "properties": {
+                "kind": {
+                  "const": "voice.leave"
+                },
+                "tipo": {
+                  "const": "voice.leave",
+                  "deprecated": true
+                }
+              }
+            },
+            "s": {
+              "type": "integer",
+              "description": "Sequence (dispatch only)."
+            }
+          }
+        },
+        "x-alias": "voz.sair"
+      },
+      "acaoPresenca": {
+        "name": "voz.presenca",
+        "title": "voz.presenca",
+        "summary": "Announces video streaming (the presence that makes the panel appear in the client).",
+        "contentType": "application/json",
+        "x-op": 4,
+        "x-tipo": "voice.presence",
+        "payload": {
+          "type": "object",
+          "required": [
+            "op"
+          ],
+          "properties": {
+            "op": {
+              "type": "integer",
+              "description": "Protocol operation."
+            },
+            "t": {
+              "type": "string",
+              "description": "Event name (dispatch only)."
+            },
+            "d": {
+              "type": "object",
+              "required": [
+                "kind"
+              ],
+              "properties": {
+                "kind": {
+                  "const": "voice.presence"
+                },
+                "tipo": {
+                  "const": "voice.presence",
+                  "deprecated": true
+                },
+                "streaming": {
+                  "type": "boolean",
+                  "description": "`true` = the bot is publishing video; `false` = stopped."
+                },
+                "transmitindo": {
+                  "type": "boolean",
+                  "description": "`true` = the bot is publishing video; `false` = stopped.",
+                  "deprecated": true
+                }
+              }
+            },
+            "s": {
+              "type": "integer",
+              "description": "Sequence (dispatch only)."
+            }
+          }
+        },
+        "x-alias": "voz.presenca"
+      },
+      "acaoSinal": {
+        "name": "voice.signal",
+        "title": "voice.signal",
+        "summary": "Relays an offer/answer/candidate to a peer in the same room.",
+        "contentType": "application/json",
+        "x-op": 4,
+        "x-tipo": "voice.signal",
+        "payload": {
+          "type": "object",
+          "required": [
+            "op"
+          ],
+          "properties": {
+            "op": {
+              "type": "integer",
+              "description": "Protocol operation."
+            },
+            "t": {
+              "type": "string",
+              "description": "Event name (dispatch only)."
+            },
+            "d": {
+              "type": "object",
+              "required": [
+                "kind"
+              ],
+              "properties": {
+                "kind": {
+                  "const": "voice.signal"
+                },
+                "tipo": {
+                  "const": "voice.signal",
+                  "deprecated": true
+                },
+                "to": {
+                  "type": "string",
+                  "description": "Id do par (o `id` de `voice.joined`/`voice.peer.joined`)."
+                },
+                "para": {
+                  "type": "string",
+                  "description": "Id do par (o `id` de `voice.joined`/`voice.peer.joined`).",
+                  "deprecated": true
+                },
+                "signal": {
+                  "$ref": "#/components/schemas/VoiceSignal"
+                }
+              }
+            },
+            "s": {
+              "type": "integer",
+              "description": "Sequence (dispatch only)."
+            }
+          }
+        }
+      },
+      "ready": {
+        "name": "ready",
+        "title": "ready",
+        "summary": "Identified: channels, commands, ICE and the session in use.",
+        "contentType": "application/json",
+        "x-op": 0,
+        "x-evento": "ready",
+        "payload": {
+          "type": "object",
+          "required": [
+            "op"
+          ],
+          "properties": {
+            "op": {
+              "type": "integer",
+              "description": "Protocol operation."
+            },
+            "t": {
+              "type": "string",
+              "description": "Event name (dispatch only)."
+            },
+            "d": {
+              "type": "object",
+              "properties": {
+                "bot": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "username": {
+                      "type": "string"
+                    },
+                    "usuario": {
+                      "type": "string",
+                      "deprecated": true
+                    },
+                    "displayName": {
+                      "type": "string"
+                    },
+                    "exibicao": {
+                      "type": "string",
+                      "deprecated": true
+                    }
+                  }
+                },
+                "channels": {
+                  "type": "object",
+                  "properties": {
+                    "text": {
+                      "type": "array",
+                      "items": {
+                        "type": "object"
+                      }
+                    },
+                    "texto": {
+                      "type": "array",
+                      "items": {
+                        "type": "object"
+                      },
+                      "deprecated": true
+                    },
+                    "voice": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "voz": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "deprecated": true
+                    }
+                  }
+                },
+                "canais": {
+                  "type": "object",
+                  "properties": {
+                    "text": {
+                      "type": "array",
+                      "items": {
+                        "type": "object"
+                      }
+                    },
+                    "texto": {
+                      "type": "array",
+                      "items": {
+                        "type": "object"
+                      },
+                      "deprecated": true
+                    },
+                    "voice": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "voz": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "deprecated": true
+                    }
+                  },
+                  "deprecated": true
+                },
+                "intents": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "listening": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "Channels the subscription applied to."
+                },
+                "ouvindo": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "Channels the subscription applied to.",
+                  "deprecated": true
+                },
+                "commands": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AnnouncedCommand"
+                  }
+                },
+                "comandos": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AnnouncedCommand"
+                  },
+                  "deprecated": true
+                },
+                "buttons": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/BotButton"
+                  }
+                },
+                "botoes": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/BotButton"
+                  },
+                  "deprecated": true
+                },
+                "iceServers": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/IceServer"
+                  }
+                },
+                "session": {
+                  "type": "string"
+                },
+                "sessao": {
+                  "type": "string",
+                  "deprecated": true
+                }
+              }
+            },
+            "s": {
+              "type": "integer",
+              "description": "Sequence (dispatch only)."
+            }
+          },
+          "description": "Event `ready` (op 0)."
+        }
+      },
+      "messageCreated": {
+        "name": "message.created",
+        "title": "message.created",
+        "summary": "New message in a channel the bot listens to (respects the prefix). Includes `autorVoz`: the voice room the author is in right now.",
+        "contentType": "application/json",
+        "x-op": 0,
+        "x-evento": "message.created",
+        "payload": {
+          "type": "object",
+          "required": [
+            "op"
+          ],
+          "properties": {
+            "op": {
+              "type": "integer",
+              "description": "Protocol operation."
+            },
+            "t": {
+              "type": "string",
+              "description": "Event name (dispatch only)."
+            },
+            "d": {
+              "$ref": "#/components/schemas/Message"
+            },
+            "s": {
+              "type": "integer",
+              "description": "Sequence (dispatch only)."
+            }
+          },
+          "description": "Event `message.created` (op 0)."
+        }
+      },
+      "messageDeleted": {
+        "name": "message.deleted",
+        "title": "message.deleted",
+        "summary": "Message deleted (or expired) in a channel the bot listens to.",
+        "contentType": "application/json",
+        "x-op": 0,
+        "x-evento": "message.deleted",
+        "payload": {
+          "type": "object",
+          "required": [
+            "op"
+          ],
+          "properties": {
+            "op": {
+              "type": "integer",
+              "description": "Protocol operation."
+            },
+            "t": {
+              "type": "string",
+              "description": "Event name (dispatch only)."
+            },
+            "d": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "room": {
+                  "type": "string"
+                },
+                "sala": {
+                  "type": "string",
+                  "deprecated": true
+                }
+              }
+            },
+            "s": {
+              "type": "integer",
+              "description": "Sequence (dispatch only)."
+            }
+          },
+          "description": "Event `message.deleted` (op 0)."
+        }
+      },
+      "mention": {
+        "name": "mention",
+        "title": "mention",
+        "summary": "Someone mentioned the bot with `@`: it arrives even in a prefixed channel (and alongside `message.created` when the message also passes the prefix). It also includes `autorVoz`.",
+        "contentType": "application/json",
+        "x-op": 0,
+        "x-evento": "mention",
+        "payload": {
+          "type": "object",
+          "required": [
+            "op"
+          ],
+          "properties": {
+            "op": {
+              "type": "integer",
+              "description": "Protocol operation."
+            },
+            "t": {
+              "type": "string",
+              "description": "Event name (dispatch only)."
+            },
+            "d": {
+              "$ref": "#/components/schemas/Message"
+            },
+            "s": {
+              "type": "integer",
+              "description": "Sequence (dispatch only)."
+            }
+          },
+          "description": "Event `mention` (op 0)."
+        }
+      },
+      "erro": {
+        "name": "error",
+        "title": "error",
+        "summary": "Action refused. Does not close the connection: closing is only for what prevents continuing.",
+        "contentType": "application/json",
+        "x-op": 0,
+        "x-evento": "error",
+        "payload": {
+          "type": "object",
+          "required": [
+            "op"
+          ],
+          "properties": {
+            "op": {
+              "type": "integer",
+              "description": "Protocol operation."
+            },
+            "t": {
+              "type": "string",
+              "description": "Event name (dispatch only)."
+            },
+            "d": {
+              "type": "object",
+              "properties": {
+                "code": {
+                  "type": "string",
+                  "enum": [
+                    "canal",
+                    "intent",
+                    "limite",
+                    "chat",
+                    "acao",
+                    "voz"
+                  ]
+                },
+                "codigo": {
+                  "type": "string",
+                  "enum": [
+                    "canal",
+                    "intent",
+                    "limite",
+                    "chat",
+                    "acao",
+                    "voz"
+                  ],
+                  "deprecated": true
+                },
+                "message": {
+                  "type": "string"
+                },
+                "mensagem": {
+                  "type": "string",
+                  "deprecated": true
+                }
+              }
+            },
+            "s": {
+              "type": "integer",
+              "description": "Sequence (dispatch only)."
+            }
+          },
+          "description": "Event `error` (op 0)."
+        }
+      },
+      "voiceJoined": {
+        "name": "voice.joined",
+        "title": "voice.joined",
+        "summary": "Joined the voice room; `peers` are those already there.",
+        "contentType": "application/json",
+        "x-op": 0,
+        "x-evento": "voice.joined",
+        "payload": {
+          "type": "object",
+          "required": [
+            "op"
+          ],
+          "properties": {
+            "op": {
+              "type": "integer",
+              "description": "Protocol operation."
+            },
+            "t": {
+              "type": "string",
+              "description": "Event name (dispatch only)."
+            },
+            "d": {
+              "type": "object",
+              "properties": {
+                "code": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "nome": {
+                  "type": "string",
+                  "deprecated": true
+                },
+                "selfId": {
+                  "type": "string",
+                  "description": "Bot ID in the room (resolves a crossed offer)."
+                },
+                "eu": {
+                  "type": "string",
+                  "description": "Bot ID in the room (resolves a crossed offer).",
+                  "deprecated": true
+                },
+                "peers": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "id",
+                      "name"
+                    ],
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "example": "bot:3f2a…"
+                      },
+                      "name": {
+                        "type": "string",
+                        "example": "Música"
+                      },
+                      "nome": {
+                        "type": "string",
+                        "example": "Música",
+                        "deprecated": true
+                      },
+                      "bot": {
+                        "type": "boolean",
+                        "example": true
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "s": {
+              "type": "integer",
+              "description": "Sequence (dispatch only)."
+            }
+          },
+          "description": "Event `voice.joined` (op 0)."
+        }
+      },
+      "voiceLeft": {
+        "name": "voice.left",
+        "title": "voice.left",
+        "summary": "Left the voice room.",
+        "contentType": "application/json",
+        "x-op": 0,
+        "x-evento": "voice.left",
+        "payload": {
+          "type": "object",
+          "required": [
+            "op"
+          ],
+          "properties": {
+            "op": {
+              "type": "integer",
+              "description": "Protocol operation."
+            },
+            "t": {
+              "type": "string",
+              "description": "Event name (dispatch only)."
+            },
+            "d": {
+              "type": "object",
+              "properties": {
+                "code": {
+                  "type": "string"
+                },
+                "reason": {
+                  "type": "string",
+                  "enum": [
+                    "pedido",
+                    "acesso"
+                  ],
+                  "description": "`pedido`: the bot called `voz.sair`. `acesso`: the server removed the bot from the room because it left the token's voice channel list (edited in the panel)."
+                },
+                "motivo": {
+                  "type": "string",
+                  "enum": [
+                    "pedido",
+                    "acesso"
+                  ],
+                  "description": "`pedido`: the bot called `voz.sair`. `acesso`: the server removed the bot from the room because it left the token's voice channel list (edited in the panel).",
+                  "deprecated": true
+                }
+              }
+            },
+            "s": {
+              "type": "integer",
+              "description": "Sequence (dispatch only)."
+            }
+          },
+          "description": "Event `voice.left` (op 0)."
+        }
+      },
+      "voiceSignal": {
+        "name": "voice.signal",
+        "title": "voice.signal",
+        "summary": "Signaling from a peer (offer/answer/candidate).",
+        "contentType": "application/json",
+        "x-op": 0,
+        "x-evento": "voice.signal",
+        "payload": {
+          "type": "object",
+          "required": [
+            "op"
+          ],
+          "properties": {
+            "op": {
+              "type": "integer",
+              "description": "Protocol operation."
+            },
+            "t": {
+              "type": "string",
+              "description": "Event name (dispatch only)."
+            },
+            "d": {
+              "type": "object",
+              "properties": {
+                "from": {
+                  "type": "string"
+                },
+                "de": {
+                  "type": "string",
+                  "deprecated": true
+                },
+                "signal": {
+                  "$ref": "#/components/schemas/VoiceSignal"
+                }
+              }
+            },
+            "s": {
+              "type": "integer",
+              "description": "Sequence (dispatch only)."
+            }
+          },
+          "description": "Event `voice.signal` (op 0)."
+        }
+      },
+      "voicePeerJoined": {
+        "name": "voice.peer.joined",
+        "title": "voice.peer.joined",
+        "summary": "Someone joined the voice room after the bot.",
+        "contentType": "application/json",
+        "x-op": 0,
+        "x-evento": "voice.peer.joined",
+        "payload": {
+          "type": "object",
+          "required": [
+            "op"
+          ],
+          "properties": {
+            "op": {
+              "type": "integer",
+              "description": "Protocol operation."
+            },
+            "t": {
+              "type": "string",
+              "description": "Event name (dispatch only)."
+            },
+            "d": {
+              "type": "object",
+              "required": [
+                "id",
+                "name"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "example": "bot:3f2a…"
+                },
+                "name": {
+                  "type": "string",
+                  "example": "Música"
+                },
+                "nome": {
+                  "type": "string",
+                  "example": "Música",
+                  "deprecated": true
+                },
+                "bot": {
+                  "type": "boolean",
+                  "example": true
+                }
+              }
+            },
+            "s": {
+              "type": "integer",
+              "description": "Sequence (dispatch only)."
+            }
+          },
+          "description": "Event `voice.peer.joined` (op 0)."
+        }
+      },
+      "voicePeerLeft": {
+        "name": "voice.peer.left",
+        "title": "voice.peer.left",
+        "summary": "Someone left the voice room.",
+        "contentType": "application/json",
+        "x-op": 0,
+        "x-evento": "voice.peer.left",
+        "payload": {
+          "type": "object",
+          "required": [
+            "op"
+          ],
+          "properties": {
+            "op": {
+              "type": "integer",
+              "description": "Protocol operation."
+            },
+            "t": {
+              "type": "string",
+              "description": "Event name (dispatch only)."
+            },
+            "d": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                }
+              }
+            },
+            "s": {
+              "type": "integer",
+              "description": "Sequence (dispatch only)."
+            }
+          },
+          "description": "Event `voice.peer.left` (op 0)."
+        }
+      },
+      "interactionCreated": {
+        "name": "interaction.created",
+        "title": "interaction.created",
+        "summary": "Someone clicked a button on the bot card (includes who clicked and their voice room).",
+        "contentType": "application/json",
+        "x-op": 0,
+        "x-evento": "interaction.created",
+        "payload": {
+          "type": "object",
+          "required": [
+            "op"
+          ],
+          "properties": {
+            "op": {
+              "type": "integer",
+              "description": "Protocol operation."
+            },
+            "t": {
+              "type": "string",
+              "description": "Event name (dispatch only)."
+            },
+            "d": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "example": "int_…"
+                },
+                "room": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "sala": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "deprecated": true
+                },
+                "action": {
+                  "type": "string",
+                  "example": "tocar"
+                },
+                "actionText": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "text": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "texto": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "deprecated": true
+                },
+                "author": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "autor": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "deprecated": true
+                },
+                "authorId": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "autorId": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "deprecated": true
+                },
+                "authorVoice": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "required": [
+                        "code",
+                        "name"
+                      ],
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "nome": {
+                          "type": "string",
+                          "deprecated": true
+                        }
+                      }
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "autorVoz": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "required": [
+                        "code",
+                        "name"
+                      ],
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "nome": {
+                          "type": "string",
+                          "deprecated": true
+                        }
+                      }
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "deprecated": true
+                }
+              }
+            },
+            "s": {
+              "type": "integer",
+              "description": "Sequence (dispatch only)."
+            }
+          },
+          "description": "Event `interaction.created` (op 0)."
+        }
+      }
+    },
+    "schemas": {
+      "Message": {
+        "type": "object",
+        "required": [
+          "id",
+          "room",
+          "author",
+          "authorIsBot",
+          "createdAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "room": {
+            "type": "string",
+            "description": "Channel where it was published.",
+            "example": "MURAL"
+          },
+          "sala": {
+            "type": "string",
+            "description": "Channel where it was published.",
+            "example": "MURAL",
+            "deprecated": true
+          },
+          "author": {
+            "type": "string",
+            "example": "Música"
+          },
+          "autor": {
+            "type": "string",
+            "example": "Música",
+            "deprecated": true
+          },
+          "authorId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "autorId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "deprecated": true
+          },
+          "authorIsBot": {
+            "type": "boolean"
+          },
+          "autorBot": {
+            "type": "boolean",
+            "deprecated": true
+          },
+          "authorVoice": {
+            "oneOf": [
+              {
+                "type": "object",
+                "required": [
+                  "code",
+                  "name"
+                ],
+                "properties": {
+                  "code": {
+                    "type": "string",
+                    "example": "PATIO"
+                  },
+                  "name": {
+                    "type": "string",
+                    "example": "Pátio"
+                  },
+                  "nome": {
+                    "type": "string",
+                    "example": "Pátio",
+                    "deprecated": true
+                  }
+                }
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Voice room the author is in right now (`null` = not in voice). Comes in the event, not in history: it is a snapshot of the message moment."
+          },
+          "autorVoz": {
+            "oneOf": [
+              {
+                "type": "object",
+                "required": [
+                  "code",
+                  "name"
+                ],
+                "properties": {
+                  "code": {
+                    "type": "string",
+                    "example": "PATIO"
+                  },
+                  "name": {
+                    "type": "string",
+                    "example": "Pátio"
+                  },
+                  "nome": {
+                    "type": "string",
+                    "example": "Pátio",
+                    "deprecated": true
+                  }
+                }
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Voice room the author is in right now (`null` = not in voice). Comes in the event, not in history: it is a snapshot of the message moment.",
+            "deprecated": true
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "texto",
+              "arquivo",
+              "voz"
+            ]
+          },
+          "tipo": {
+            "type": "string",
+            "enum": [
+              "texto",
+              "arquivo",
+              "voz"
+            ],
+            "deprecated": true
+          },
+          "text": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "texto": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "deprecated": true
+          },
+          "createdAt": {
+            "type": "integer"
+          },
+          "criadaEm": {
+            "type": "integer",
+            "deprecated": true
+          },
+          "pinnedAt": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "fixadaEm": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "deprecated": true
+          },
+          "attachment": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "nome": {
+                    "type": "string",
+                    "deprecated": true
+                  },
+                  "mime": {
+                    "type": "string"
+                  },
+                  "size": {
+                    "type": "integer"
+                  },
+                  "tamanho": {
+                    "type": "integer",
+                    "deprecated": true
+                  },
+                  "url": {
+                    "type": "string"
+                  }
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "arquivo": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "nome": {
+                    "type": "string",
+                    "deprecated": true
+                  },
+                  "mime": {
+                    "type": "string"
+                  },
+                  "size": {
+                    "type": "integer"
+                  },
+                  "tamanho": {
+                    "type": "integer",
+                    "deprecated": true
+                  },
+                  "url": {
+                    "type": "string"
+                  }
+                }
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "deprecated": true
+          },
+          "preview": {
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "previa": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "deprecated": true
+          }
+        }
+      },
+      "Mensagem": {
+        "type": "object",
+        "required": [
+          "id",
+          "room",
+          "author",
+          "authorIsBot",
+          "createdAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "room": {
+            "type": "string",
+            "description": "Channel where it was published.",
+            "example": "MURAL"
+          },
+          "sala": {
+            "type": "string",
+            "description": "Channel where it was published.",
+            "example": "MURAL",
+            "deprecated": true
+          },
+          "author": {
+            "type": "string",
+            "example": "Música"
+          },
+          "autor": {
+            "type": "string",
+            "example": "Música",
+            "deprecated": true
+          },
+          "authorId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "autorId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "deprecated": true
+          },
+          "authorIsBot": {
+            "type": "boolean"
+          },
+          "autorBot": {
+            "type": "boolean",
+            "deprecated": true
+          },
+          "authorVoice": {
+            "oneOf": [
+              {
+                "type": "object",
+                "required": [
+                  "code",
+                  "name"
+                ],
+                "properties": {
+                  "code": {
+                    "type": "string",
+                    "example": "PATIO"
+                  },
+                  "name": {
+                    "type": "string",
+                    "example": "Pátio"
+                  },
+                  "nome": {
+                    "type": "string",
+                    "example": "Pátio",
+                    "deprecated": true
+                  }
+                }
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Voice room the author is in right now (`null` = not in voice). Comes in the event, not in history: it is a snapshot of the message moment."
+          },
+          "autorVoz": {
+            "oneOf": [
+              {
+                "type": "object",
+                "required": [
+                  "code",
+                  "name"
+                ],
+                "properties": {
+                  "code": {
+                    "type": "string",
+                    "example": "PATIO"
+                  },
+                  "name": {
+                    "type": "string",
+                    "example": "Pátio"
+                  },
+                  "nome": {
+                    "type": "string",
+                    "example": "Pátio",
+                    "deprecated": true
+                  }
+                }
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Voice room the author is in right now (`null` = not in voice). Comes in the event, not in history: it is a snapshot of the message moment.",
+            "deprecated": true
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "texto",
+              "arquivo",
+              "voz"
+            ]
+          },
+          "tipo": {
+            "type": "string",
+            "enum": [
+              "texto",
+              "arquivo",
+              "voz"
+            ],
+            "deprecated": true
+          },
+          "text": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "texto": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "deprecated": true
+          },
+          "createdAt": {
+            "type": "integer"
+          },
+          "criadaEm": {
+            "type": "integer",
+            "deprecated": true
+          },
+          "pinnedAt": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "fixadaEm": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "deprecated": true
+          },
+          "attachment": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "nome": {
+                    "type": "string",
+                    "deprecated": true
+                  },
+                  "mime": {
+                    "type": "string"
+                  },
+                  "size": {
+                    "type": "integer"
+                  },
+                  "tamanho": {
+                    "type": "integer",
+                    "deprecated": true
+                  },
+                  "url": {
+                    "type": "string"
+                  }
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "arquivo": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "nome": {
+                    "type": "string",
+                    "deprecated": true
+                  },
+                  "mime": {
+                    "type": "string"
+                  },
+                  "size": {
+                    "type": "integer"
+                  },
+                  "tamanho": {
+                    "type": "integer",
+                    "deprecated": true
+                  },
+                  "url": {
+                    "type": "string"
+                  }
+                }
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "deprecated": true
+          },
+          "preview": {
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "previa": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "deprecated": true
+          }
+        },
+        "deprecated": true
+      },
+      "AnnouncedCommand": {
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "tocar"
+          },
+          "nome": {
+            "type": "string",
+            "example": "tocar",
+            "deprecated": true
+          },
+          "description": {
+            "type": "string",
+            "example": "toca uma faixa"
+          },
+          "descricao": {
+            "type": "string",
+            "example": "toca uma faixa",
+            "deprecated": true
+          }
+        }
+      },
+      "ComandoAnunciado": {
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "tocar"
+          },
+          "nome": {
+            "type": "string",
+            "example": "tocar",
+            "deprecated": true
+          },
+          "description": {
+            "type": "string",
+            "example": "toca uma faixa"
+          },
+          "descricao": {
+            "type": "string",
+            "example": "toca uma faixa",
+            "deprecated": true
+          }
+        },
+        "deprecated": true
+      },
+      "BotButton": {
+        "oneOf": [
+          {
+            "type": "object",
+            "required": [
+              "action",
+              "Icone"
+            ],
+            "properties": {
+              "action": {
+                "type": "string",
+                "example": "tocar"
+              },
+              "Icone": {
+                "type": "string",
+                "description": "Button inline SVG."
+              },
+              "actionText": {
+                "type": "string",
+                "example": "Tocar"
+              },
+              "styles": {
+                "oneOf": [
+                  {
+                    "type": "object"
+                  },
+                  {
+                    "type": "string"
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "required": [
+              "text",
+              "actions"
+            ],
+            "properties": {
+              "text": {
+                "type": "string",
+                "maxLength": 5000,
+                "example": "exemplo de texto interativo [abrir] e mais [fechar]",
+                "description": "Popup text (up to 5000 characters, line breaks preserved); each `[key]` matches an entry in `actions`."
+              },
+              "texto": {
+                "type": "string",
+                "maxLength": 5000,
+                "example": "exemplo de texto interativo [abrir] e mais [fechar]",
+                "description": "Popup text (up to 5000 characters, line breaks preserved); each `[key]` matches an entry in `actions`.",
+                "deprecated": true
+              },
+              "actions": {
+                "type": "object",
+                "maxProperties": 6,
+                "additionalProperties": {
+                  "$ref": "#/components/schemas/ButtonAction"
+                },
+                "description": "Key used in the text → action that its button triggers."
+              },
+              "Icone": {
+                "type": "string",
+                "description": "Icon that replaces the text on the card (the popup still shows the text)."
+              },
+              "label": {
+                "type": "string",
+                "example": "Pedir música",
+                "description": "Label shown on the card instead of the text; with `Icone`, both appear together."
+              }
+            }
+          }
+        ]
+      },
+      "BotaoDeBot": {
+        "oneOf": [
+          {
+            "type": "object",
+            "required": [
+              "action",
+              "Icone"
+            ],
+            "properties": {
+              "action": {
+                "type": "string",
+                "example": "tocar"
+              },
+              "Icone": {
+                "type": "string",
+                "description": "Button inline SVG."
+              },
+              "actionText": {
+                "type": "string",
+                "example": "Tocar"
+              },
+              "styles": {
+                "oneOf": [
+                  {
+                    "type": "object"
+                  },
+                  {
+                    "type": "string"
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "required": [
+              "text",
+              "actions"
+            ],
+            "properties": {
+              "text": {
+                "type": "string",
+                "maxLength": 5000,
+                "example": "exemplo de texto interativo [abrir] e mais [fechar]",
+                "description": "Popup text (up to 5000 characters, line breaks preserved); each `[key]` matches an entry in `actions`."
+              },
+              "texto": {
+                "type": "string",
+                "maxLength": 5000,
+                "example": "exemplo de texto interativo [abrir] e mais [fechar]",
+                "description": "Popup text (up to 5000 characters, line breaks preserved); each `[key]` matches an entry in `actions`.",
+                "deprecated": true
+              },
+              "actions": {
+                "type": "object",
+                "maxProperties": 6,
+                "additionalProperties": {
+                  "$ref": "#/components/schemas/ButtonAction"
+                },
+                "description": "Key used in the text → action that its button triggers."
+              },
+              "Icone": {
+                "type": "string",
+                "description": "Icon that replaces the text on the card (the popup still shows the text)."
+              },
+              "label": {
+                "type": "string",
+                "example": "Pedir música",
+                "description": "Label shown on the card instead of the text; with `Icone`, both appear together."
+              }
+            }
+          }
+        ],
+        "deprecated": true
+      },
+      "ButtonAction": {
+        "type": "object",
+        "required": [
+          "action"
+        ],
+        "properties": {
+          "action": {
+            "type": "string",
+            "example": "tocar",
+            "pattern": "^[a-z0-9_.-]{1,32}$"
+          },
+          "actionText": {
+            "type": "string",
+            "example": "Tocar",
+            "description": "Label (title/aria-label)."
+          },
+          "Icone": {
+            "type": "string",
+            "description": "Inline SVG (`<svg …>`); the client sanitizes it."
+          },
+          "styles": {
+            "description": "Button CSS: object or string (`background:#111;color:#fff`).",
+            "oneOf": [
+              {
+                "type": "object"
+              },
+              {
+                "type": "string"
+              }
+            ]
+          }
+        }
+      },
+      "AcaoDeBotao": {
+        "type": "object",
+        "required": [
+          "action"
+        ],
+        "properties": {
+          "action": {
+            "type": "string",
+            "example": "tocar",
+            "pattern": "^[a-z0-9_.-]{1,32}$"
+          },
+          "actionText": {
+            "type": "string",
+            "example": "Tocar",
+            "description": "Label (title/aria-label)."
+          },
+          "Icone": {
+            "type": "string",
+            "description": "Inline SVG (`<svg …>`); the client sanitizes it."
+          },
+          "styles": {
+            "description": "Button CSS: object or string (`background:#111;color:#fff`).",
+            "oneOf": [
+              {
+                "type": "object"
+              },
+              {
+                "type": "string"
+              }
+            ]
+          }
+        },
+        "deprecated": true
+      },
+      "IceServer": {
+        "type": "object",
+        "required": [
+          "urls"
+        ],
+        "properties": {
+          "urls": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            ]
+          },
+          "username": {
+            "type": "string"
+          },
+          "credential": {
+            "type": "string"
+          }
+        }
+      },
+      "ServidorIce": {
+        "type": "object",
+        "required": [
+          "urls"
+        ],
+        "properties": {
+          "urls": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            ]
+          },
+          "username": {
+            "type": "string"
+          },
+          "credential": {
+            "type": "string"
+          }
+        },
+        "deprecated": true
+      },
+      "VoiceSignal": {
+        "type": "object",
+        "description": "The WebRTC `signal`, unchanged (offer/answer/candidate).",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "offer",
+              "answer",
+              "candidate"
+            ]
+          },
+          "sdp": {
+            "type": "string"
+          },
+          "candidate": {
+            "type": "object"
+          }
+        }
+      },
+      "SinalDeVoz": {
+        "type": "object",
+        "description": "The WebRTC `signal`, unchanged (offer/answer/candidate).",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "offer",
+              "answer",
+              "candidate"
+            ]
+          },
+          "sdp": {
+            "type": "string"
+          },
+          "candidate": {
+            "type": "object"
+          }
+        },
+        "deprecated": true
+      }
+    }
+  }
+}

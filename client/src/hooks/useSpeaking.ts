@@ -1,0 +1,36 @@
+import { useEffect, useState } from "react";
+import { AUDIO } from "@/config";
+import { SELF, forgetSpeaker, whoIsSpeaking } from "@/lib/audio/speech";
+import { useAudio } from "@/stores/audio";
+import { useCall } from "@/stores/call";
+
+const iguais = (a: ReadonlySet<string>, b: ReadonlySet<string>) =>
+  a.size === b.size && [...a].every((item) => b.has(item));
+
+/**
+ * Set of who is speaking, with "I" for the person themselves.
+ *
+ * Reading is continuous, but the state only changes when someone starts or stops reading.
+ * talk: without this the entire room would render ten times per second for nothing.
+ */
+export function useSpeaking(): ReadonlySet<string> {
+  const participantes = useCall((state) => state.participantes);
+  const muted = useAudio((state) => state.mudo);
+  const [falando, setFalando] = useState<ReadonlySet<string>>(new Set());
+
+  useEffect(() => {
+    const ids = participantes.map((person) => person.id);
+    const ler = () => {
+      const now = whoIsSpeaking(ids, !muted);
+      setFalando((anterior) => (iguais(anterior, now) ? anterior : now));
+    };
+    const relogio = window.setInterval(ler, AUDIO.intervaloDaFala);
+    return () => clearInterval(relogio);
+  }, [participantes, muted]);
+
+  useEffect(() => forgetSpeaker, []);
+
+  return falando;
+}
+
+export { SELF };

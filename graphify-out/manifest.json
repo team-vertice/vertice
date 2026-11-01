@@ -95,13 +95,13 @@
     "ast_hash": "5f2c89d3ca95567f7a7cf39d622b54ca",
     "semantic_hash": "5f2c89d3ca95567f7a7cf39d622b54ca"
   },
-  "client/src/features/atalhos/ConfiguracaoDeAtalhos.test.tsx": {
+  "client/src/features/shortcuts/ConfiguracaoDeAtalhos.test.tsx": {
     "mtime": 1792160375.8982897,
     "seen": 1792243433.0690446,
     "ast_hash": "fd03a1c6db3a3c927af35c1dd758fe11",
     "semantic_hash": "fd03a1c6db3a3c927af35c1dd758fe11"
   },
-  "client/src/features/atalhos/ConfiguracaoDeAtalhos.tsx": {
+  "client/src/features/shortcuts/ConfiguracaoDeAtalhos.tsx": {
     "mtime": 1792619356.4777203,
     "seen": 1792667628.3232691,
     "ast_hash": "bf5b78412313b3ab7c982d6deacbc17f",
@@ -311,13 +311,13 @@
     "ast_hash": "da5306489bb65a73e945ff1198784bec",
     "semantic_hash": "da5306489bb65a73e945ff1198784bec"
   },
-  "client/src/features/janela/BarraDeTitulo.test.tsx": {
+  "client/src/features/window/BarraDeTitulo.test.tsx": {
     "mtime": 1792176432.7453911,
     "seen": 1792243433.0691037,
     "ast_hash": "0864261038c61e777a8f1ce3a6eb5744",
     "semantic_hash": "0864261038c61e777a8f1ce3a6eb5744"
   },
-  "client/src/features/janela/BarraDeTitulo.tsx": {
+  "client/src/features/window/BarraDeTitulo.tsx": {
     "mtime": 1792176474.7658458,
     "seen": 1792243433.0691047,
     "ast_hash": "aa3c4330106ca69ff57ba7435cb62e73",
@@ -413,13 +413,13 @@
     "ast_hash": "25c121c00865b5c57e22cb814b50468e",
     "semantic_hash": "25c121c00865b5c57e22cb814b50468e"
   },
-  "client/src/lib/atalhos/atalhos.test.ts": {
+  "client/src/lib/shortcuts/atalhos.test.ts": {
     "mtime": 1792160503.323624,
     "seen": 1792243433.0691214,
     "ast_hash": "ba75cd52e62de996b01c6535fa60f94d",
     "semantic_hash": "ba75cd52e62de996b01c6535fa60f94d"
   },
-  "client/src/lib/atalhos/atalhos.ts": {
+  "client/src/lib/shortcuts/atalhos.ts": {
     "mtime": 1792160503.323624,
     "seen": 1792243433.0691223,
     "ast_hash": "a3dcb51bd527da3a6a6c9aa0fe5bdc1e",
@@ -587,13 +587,13 @@
     "ast_hash": "49d0a8e79985df86a1bc4b2ba9c7afbb",
     "semantic_hash": "49d0a8e79985df86a1bc4b2ba9c7afbb"
   },
-  "client/src/lib/identidade/nomeLembrado.test.ts": {
+  "client/src/lib/identity/nomeLembrado.test.ts": {
     "mtime": 1792017130.1093147,
     "seen": 1792243433.0691507,
     "ast_hash": "c5820e85a4897afb721aacbdf14370b5",
     "semantic_hash": "c5820e85a4897afb721aacbdf14370b5"
   },
-  "client/src/lib/identidade/nomeLembrado.ts": {
+  "client/src/lib/identity/nomeLembrado.ts": {
     "mtime": 1792017130.1093147,
     "seen": 1792243433.0691516,
     "ast_hash": "1ae77ba4cd60e86ebe395aee47e5ddd3",
@@ -1541,37 +1541,37 @@
     "ast_hash": "26d06095b28093d01939d0d45d90b63a",
     "semantic_hash": "26d06095b28093d01939d0d45d90b63a"
   },
-  "client/src/features/efeitos/EditorDeTrecho.tsx": {
+  "client/src/features/effects/EditorDeTrecho.tsx": {
     "mtime": 1792524888.3026662,
     "seen": 1792667628.3233027,
     "ast_hash": "884b271de185f77f8b23bcc1679b1b43",
     "semantic_hash": "884b271de185f77f8b23bcc1679b1b43"
   },
-  "client/src/features/efeitos/IconeDoEfeito.tsx": {
+  "client/src/features/effects/IconeDoEfeito.tsx": {
     "mtime": 1792524405.8703518,
     "seen": 1792667628.3233037,
     "ast_hash": "2075d8fdded7244d8bac76acb881aa67",
     "semantic_hash": "2075d8fdded7244d8bac76acb881aa67"
   },
-  "client/src/features/efeitos/PainelDeEfeitos.test.tsx": {
+  "client/src/features/effects/PainelDeEfeitos.test.tsx": {
     "mtime": 1792525301.0103955,
     "seen": 1792667628.3233047,
     "ast_hash": "d02a9df408683c0dc8494e94837bc450",
     "semantic_hash": "d02a9df408683c0dc8494e94837bc450"
   },
-  "client/src/features/efeitos/PainelDeEfeitos.tsx": {
+  "client/src/features/effects/PainelDeEfeitos.tsx": {
     "mtime": 1792525421.095484,
     "seen": 1792667628.3233054,
     "ast_hash": "35d1a9a41511bd38480a71ffd40c7b25",
     "semantic_hash": "35d1a9a41511bd38480a71ffd40c7b25"
   },
-  "client/src/features/notificacoes/ConfiguracaoDeNotificacoes.test.tsx": {
+  "client/src/features/notifications/ConfiguracaoDeNotificacoes.test.tsx": {
     "mtime": 1792619272.9691768,
     "seen": 1792667628.3233087,
     "ast_hash": "aa47be189f75437f63c7e0ae258f0361",
     "semantic_hash": "aa47be189f75437f63c7e0ae258f0361"
   },
-  "client/src/features/notificacoes/ConfiguracaoDeNotificacoes.tsx": {
+  "client/src/features/notifications/ConfiguracaoDeNotificacoes.tsx": {
     "mtime": 1792619407.7180557,
     "seen": 1792667628.3233097,
     "ast_hash": "db5b3f0a0f4163ad2d02b05482eb5e51",
@@ -1595,43 +1595,43 @@
     "ast_hash": "7d888d9ff1b4706c2c91d9b22ea0aef4",
     "semantic_hash": "7d888d9ff1b4706c2c91d9b22ea0aef4"
   },
-  "client/src/lib/efeitos/audio.test.ts": {
+  "client/src/lib/effects/audio.test.ts": {
     "mtime": 1792524910.8788695,
     "seen": 1792667628.323356,
     "ast_hash": "ee9da65b3efe0a9ab19f28b8f6e30b2a",
     "semantic_hash": "ee9da65b3efe0a9ab19f28b8f6e30b2a"
   },
-  "client/src/lib/efeitos/audio.ts": {
+  "client/src/lib/effects/audio.ts": {
     "mtime": 1792524910.8788695,
     "seen": 1792667628.323357,
     "ast_hash": "c839b71591e89bd3169603e0fc19e8d6",
     "semantic_hash": "c839b71591e89bd3169603e0fc19e8d6"
   },
-  "client/src/lib/efeitos/cliente.ts": {
+  "client/src/lib/effects/cliente.ts": {
     "mtime": 1792525301.0103955,
     "seen": 1792667628.323358,
     "ast_hash": "9b0f54c18d1dacf4f297c08f415ea93d",
     "semantic_hash": "9b0f54c18d1dacf4f297c08f415ea93d"
   },
-  "client/src/lib/notificacoes/avisar.test.ts": {
+  "client/src/lib/notifications/avisar.test.ts": {
     "mtime": 1792619010.8675075,
     "seen": 1792667628.3233626,
     "ast_hash": "858dac2eb33c777338a8de8256fa95ef",
     "semantic_hash": "858dac2eb33c777338a8de8256fa95ef"
   },
-  "client/src/lib/notificacoes/avisar.ts": {
+  "client/src/lib/notifications/avisar.ts": {
     "mtime": 1792619018.7275565,
     "seen": 1792667628.3233633,
     "ast_hash": "d63275b2385d5415ebc97b39340d63db",
     "semantic_hash": "d63275b2385d5415ebc97b39340d63db"
   },
-  "client/src/lib/notificacoes/regras.test.ts": {
+  "client/src/lib/notifications/regras.test.ts": {
     "mtime": 1792613117.322807,
     "seen": 1792667628.323364,
     "ast_hash": "207a889fbc42cebdb3bec5e02e687f49",
     "semantic_hash": "207a889fbc42cebdb3bec5e02e687f49"
   },
-  "client/src/lib/notificacoes/regras.ts": {
+  "client/src/lib/notifications/regras.ts": {
     "mtime": 1792613156.2511597,
     "seen": 1792667628.323365,
     "ast_hash": "a8264cf0fa59bbd6c0fe578f76163c35",
@@ -1727,13 +1727,13 @@
     "ast_hash": "1d3ca05ab06f77df4e13d29037c94d74",
     "semantic_hash": "1d3ca05ab06f77df4e13d29037c94d74"
   },
-  "server/efeitos/efeitos.test.js": {
+  "server/effects/efeitos.test.js": {
     "mtime": 1792620367.4667146,
     "seen": 1792667628.32351,
     "ast_hash": "f8999b7a70e91a8b5510713595d8ac65",
     "semantic_hash": "f8999b7a70e91a8b5510713595d8ac65"
   },
-  "server/efeitos/index.js": {
+  "server/effects/index.js": {
     "mtime": 1792620367.4667146,
     "seen": 1792667628.323511,
     "ast_hash": "d24952b4ea517d55f38581e398e301c8",

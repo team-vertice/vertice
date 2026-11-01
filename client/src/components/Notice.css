@@ -1,0 +1,22 @@
+/*
+ * Temporary warning (toast) on the phone. Owner: components/Notice.tsx. The global CSS is
+ * styles/base.css.
+ */
+
+/*
+ * On the phone, the warning goes down close to the controls: at the top it covered the range
+ * of rooms, which is exactly where the finger is.
+ */
+@media (max-width: 720px) {
+  .toast {
+    top: auto;
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 84px);
+    left: 16px;
+    right: 16px;
+    max-width: none;
+    transform: translateY(8px);
+  }
+  .toast.visible {
+    transform: translateY(0);
+  }
+}

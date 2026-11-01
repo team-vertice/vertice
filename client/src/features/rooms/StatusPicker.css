@@ -1,0 +1,96 @@
+/* Own presence status in the sidebar footer.
+   Owner: features/rooms/StatusPicker.tsx. */
+
+.status-picker {
+  position: relative;
+  margin-top: 3px;
+}
+.status-picker__toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0;
+  max-width: 100%;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  color: var(--faint);
+  background: transparent;
+  font: inherit;
+  font-size: 10px;
+  line-height: 1.4;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.status-picker__toggle:hover,
+.status-picker__toggle:focus-visible {
+  color: var(--ink);
+}
+.status-picker__toggle .status-dot {
+  flex: 0 0 auto;
+}
+.status-picker__toggle::after {
+  content: "▾";
+  margin-left: 4px;
+  font-size: 8px;
+  opacity: 0.6;
+}
+.status-picker__menu {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 0;
+  z-index: 30;
+  min-width: 156px;
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: #1b201d;
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.45);
+}
+.status-picker__option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 7px 8px;
+  border: 0;
+  border-radius: 6px;
+  color: var(--ink);
+  background: transparent;
+  font: inherit;
+  font-size: 11px;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.status-picker__option:hover,
+.status-picker__option:focus-visible,
+.status-picker__option.is-active {
+  background: rgba(224, 231, 218, 0.07);
+}
+.status-picker__option .status-dot {
+  flex: 0 0 auto;
+}
+.status-picker__check {
+  margin-left: auto;
+  color: var(--lime);
+}
+/* `.profile-details span` in base.css turns every span into a truncated line;
+   the menu labels are items, not lines. */
+.profile-details .status-picker__option span,
+.profile-details .status-picker__check {
+  display: inline-flex;
+  align-items: center;
+  margin-top: 0;
+  overflow: visible;
+  color: inherit;
+  font-size: 11px;
+  text-overflow: clip;
+}
+.profile-details .status-picker__check {
+  margin-left: auto;
+  color: var(--lime);
+}

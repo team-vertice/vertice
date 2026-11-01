@@ -1,10 +1,10 @@
-// Lançador do app desktop em desenvolvimento.
+// Desktop app launcher under development.
 //
 // Existe por dois motivos:
 // 1. terminais embutidos (VS Code, Cursor) exportam ELECTRON_RUN_AS_NODE=1 e
-//    isso faz `electron .` rodar como Node puro, quebrando com
+// this makes `electron.` run as pure Node, breaking with
 //    "does not provide an export named 'BrowserWindow'";
-// 2. quando o binário do Electron não baixou, o erro cru não diz o que fazer.
+// 2. when the Electron binary didn't download, the raw error doesn't tell you what to do.
 import { execFileSync, spawn } from "node:child_process";
 import { createRequire } from "node:module";
 import { existsSync } from "node:fs";
@@ -24,13 +24,13 @@ function resolveElectron() {
   }
   console.error(
     [
-      "Binário do Electron ausente.",
+      "Electron binary missing.",
       "",
-      "Com pnpm, a instalação do Electron precisa estar aprovada:",
-      "  pnpm approve-builds electron   # ou allowBuilds.electron: true em pnpm-workspace.yaml",
+      "With pnpm, the Electron installation must be approved:",
+      "  pnpm approve-builds electron   # or allowBuilds.electron: true in pnpm-workspace.yaml",
       "  pnpm rebuild electron",
       "",
-      "Com npm ou yarn, basta reinstalar as dependências:",
+      "With npm or yarn, just reinstall the dependencies:",
       `  rm -rf ${join(projectRoot, "node_modules", "electron")} && npm install`,
     ].join("\n"),
   );
@@ -45,10 +45,10 @@ if (process.platform === "win32" && !existsSync(join(projectRoot, "desktop", "pr
       stdio: "inherit",
     });
   } catch (error) {
-    console.warn(`[vertice] captura WASAPI por processo indisponível: ${error.message}`);
+    console.warn(`[vertice] per-process WASAPI capture unavailable: ${error.message}`);
   }
 }
-// Sem isso o Electron inicia como Node e nenhuma janela abre.
+// Without this, Electron starts as Node and no windows open.
 delete env.ELECTRON_RUN_AS_NODE;
 
 const forwarded = process.argv.slice(2);
@@ -65,7 +65,7 @@ const child = spawn(resolveElectron(), args, { stdio: "inherit", env });
 for (const signal of ["SIGINT", "SIGTERM"])
   process.on(signal, () => child.kill(signal));
 child.on("error", (error) => {
-  console.error(`Não foi possível iniciar o Electron: ${error.message}`);
+  console.error(`Could not start Electron: ${error.message}`);
   process.exit(1);
 });
 child.on("exit", (code, signal) => {

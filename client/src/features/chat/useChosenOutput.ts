@@ -1,0 +1,14 @@
+import { useEffect, type RefObject } from "react";
+import { connectChatMedia } from "@/lib/audio/graph";
+
+/**
+ * Chat media (audio and video) plays in the same graph as the call voices.
+ * This way the player uses the output chosen on the panel and is not muted on another
+ * device, even if the element's clock is advancing.
+ */
+export function useChosenOutput(element: RefObject<HTMLMediaElement | null>): void {
+  useEffect(() => {
+    const midia = element.current;
+    return midia ? connectChatMedia(midia) : undefined;
+  }, [element]);
+}

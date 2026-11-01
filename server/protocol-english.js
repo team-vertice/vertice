@@ -1,0 +1,469 @@
+// English wire → internal names. Context-specific English names keep the
+// ambiguous cases apart: guestName, roomName, userName, messageText.
+const TYPE = {
+  resume: "retomar",
+  renew: "renovar",
+  authenticate: "autenticar",
+  "account:profile": "conta:perfil",
+  "account:error": "conta:erro",
+  "account:display": "conta:exibicao",
+  "account:username": "conta:usuario",
+  "account:language": "conta:idioma",
+  "role:list": "cargo:listar",
+  "role:listed": "cargo:lista",
+  "role:create": "cargo:criar",
+  "role:edit": "cargo:editar",
+  "role:remove": "cargo:remover",
+  "role:reorder": "cargo:reordenar",
+  "member:list": "membro:listar",
+  "member:listed": "membro:lista",
+  "member:roles": "membro:cargos",
+  "member:assign": "membro:atribuir",
+  "member:remove": "membro:retirar",
+  "effect:list": "efeito:listar",
+  "effect:listed": "efeito:lista",
+  "effect:play": "efeito:tocar",
+  "effect:remove": "efeito:remover",
+  "room:permissions": "sala:permissoes",
+  "room:permission": "sala:permissao",
+  "room:group:permissions": "sala:grupo:permissoes",
+  "room:group:permission": "sala:grupo:permissao",
+  "room:groups": "sala:grupos",
+  "room:groups:save": "sala:grupos:salvar",
+  "room:delete": "sala:apagar",
+  "room:open": "sala:abrir",
+  "room:opened": "sala-aberta",
+  "room:people": "sala:pessoas",
+  "server:people": "pessoas:servidor",
+  "room:commands": "sala:comandos",
+  "room:inherit": "sala:herdar",
+  "bot:action": "bot:acao",
+  "chat:send": "chat:enviar",
+  "chat:pin": "chat:fixar",
+  "chat:deleteMessage": "chat:apagar",
+  "chat:history": "chat:historico",
+  "chat:peek": "chat:espiar",
+  "chat:stop-peeking": "chat:parar-de-espiar",
+};
+
+const BASE = {
+  kind: "tipo",
+  room: "sala",
+  rooms: "salas",
+  canChat: "podeConversar",
+  manage: "gerenciar",
+  accountId: "contaId",
+  owner: "dono",
+  guest: "visitante",
+  permissions: "permissoes",
+  inheritsGroup: "herdaGrupo",
+  group: "grupo",
+  groups: "grupos",
+  loose: "soltas",
+  catalog: "catalogo",
+  key: "chave",
+  label: "rotulo",
+  description: "descricao",
+  people: "pessoas",
+  error: "erro",
+  errorCode: "codigo",
+  reason: "motivo",
+  wrongAttempt: "tentativaErrada",
+  mode: "modo",
+  registration: "registro",
+  minPassword: "senhaMinima",
+  guests: "convidados",
+  accessExpiryMs: "expiracaoAcessoMs",
+  refreshExpiryMs: "expiracaoRefreshMs",
+  guestExpiryMs: "expiracaoConvidadoMs",
+  usernameChangeDays: "trocaDeUsuarioDias",
+  access: "acesso",
+  expiresAt: "expiraEm",
+  refreshExpiresAt: "refreshExpiraEm",
+  profile: "perfil",
+  challenge: "desafio",
+  credential: "credencial",
+  language: "idioma",
+  target: "alvo",
+  value: "valor",
+  inherit: "herdar",
+  author: "autor",
+  authorId: "autorId",
+  authorIsBot: "autorBot",
+  authorVoice: "autorVoz",
+  message: "mensagem",
+  createdAt: "criadaEm",
+  pinnedAt: "fixadaEm",
+  pinnedBy: "fixadaPor",
+  preview: "previa",
+  hasMore: "temMais",
+  attachment: "arquivo",
+  size: "tamanho",
+  title: "titulo",
+  image: "imagem",
+  color: "cor",
+  icon: "icone",
+  position: "posicao",
+  system: "sistema",
+  roles: "cargos",
+  myMaxRole: "meuCargoMaximo",
+  role: "cargo",
+  roleId: "cargoId",
+  member: "membro",
+  members: "membros",
+  hasPassword: "comSenha",
+  usernameChange: "troca",
+};
+
+const VALUE = { voice: "voz", text: "texto", file: "arquivo", server: "servidor", open: "aberto", closed: "fechado", expired: "expirada", revoked: "revogada", reuse: "reuso", allow: "permitir", deny: "negar" };
+const ENUM = new Set(["tipo", "kind", "modo", "mode", "registro", "registration", "motivo", "reason"]);
+
+function base(value) {
+  if (Array.isArray(value)) return value.map(base);
+  if (!value || typeof value !== "object") return value;
+  const out = {};
+  for (const [key, item] of Object.entries(value)) {
+    const translated = BASE[key] ?? key;
+    const child = base(item);
+    out[translated] =
+      ENUM.has(translated) && typeof child === "string" && Object.prototype.hasOwnProperty.call(VALUE, child)
+        ? VALUE[child]
+        : child;
+  }
+  return out;
+}
+
+function permissions(value) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return value;
+  const out = {};
+  for (const [target, rules] of Object.entries(value)) {
+    const name = target.startsWith("role:") ? `cargo:${target.slice(5)}` : target.startsWith("account:") ? `conta:${target.slice(8)}` : target;
+    if (!rules || typeof rules !== "object" || Array.isArray(rules)) { out[name] = rules; continue; }
+    const table = {};
+    for (const [key, rule] of Object.entries(rules)) {
+      const k = key === "access" ? "acessar" : key === "chat" ? "conversar" : key;
+      table[k] = typeof rule === "string" && VALUE[rule] ? VALUE[rule] : rule;
+    }
+    out[name] = table;
+  }
+  return out;
+}
+
+/** English wire → internal names. A Portuguese message passes through. */
+export function fromEnglish(message) {
+  if (!message || typeof message !== "object") return message;
+  const type = String(message.type ?? "");
+  // WebRTC signaling is opaque; do not translate `description`/`candidate`.
+  if (type === "signal") return { ...message };
+  const out = base(message);
+  if (TYPE[type]) out.type = TYPE[type];
+
+  if (type === "cliente" && message.protocol !== undefined) {
+    out.protocolo = message.protocol;
+    out.versao = message.version;
+    delete out.protocol;
+    delete out.version;
+  }
+  if (type === "guest" && message.guestName !== undefined) {
+    out.name = message.guestName;
+    delete out.guestName;
+  }
+  if (type === "chat:send" && message.messageText !== undefined) {
+    out.texto = message.messageText;
+    delete out.messageText;
+    if (message.room) out.sala = message.room;
+  }
+  if ((type === "room:open" || type === "room:created") && message.roomName !== undefined) {
+    if (message.roomName !== undefined) out.name = message.roomName;
+    delete out.roomName;
+  }
+  if (type === "room:permissions" || type === "room:group:permissions") {
+    if (message.permissions !== undefined) out.permissoes = permissions(message.permissions);
+  }
+  if (type === "room:groups:save" && message.layout && typeof message.layout === "object") {
+    const layout = message.layout;
+    out.layout = base(layout);
+    if (Array.isArray(layout.groups)) {
+      out.layout.grupos = layout.groups.map((group) => ({
+        ...base(group),
+        ...(group.groupName !== undefined ? { nome: group.groupName } : {}),
+        ...(Array.isArray(group.rooms) ? { salas: group.rooms } : {}),
+        ...(group.permissions !== undefined ? { permissoes: permissions(group.permissions) } : {}),
+      }));
+    }
+    if (Array.isArray(layout.loose)) out.layout.soltas = layout.loose;
+    delete out.layout.groups;
+    delete out.layout.loose;
+  }
+  if (type === "account:display" && message.displayName !== undefined) {
+    out.exibicao = message.displayName;
+    delete out.displayName;
+  }
+  if (type === "account:username" && (message.userName !== undefined || message.password !== undefined)) {
+    out.usuario = message.userName;
+    out.senha = message.password;
+    delete out.userName;
+    delete out.password;
+  }
+  if (type.startsWith("role:") && message.roleName !== undefined) {
+    if (message.roleName !== undefined) out.nome = message.roleName;
+    delete out.roleName;
+  }
+  if (type.startsWith("effect:") && (message.effectName !== undefined || message.effectText !== undefined)) {
+    if (message.effectName !== undefined) out.nome = message.effectName;
+    if (message.effectText !== undefined) out.texto = message.effectText;
+    delete out.effectName;
+    delete out.effectText;
+  }
+  if (type === "create-room") {
+    if (message.roomName !== undefined) out.name = message.roomName;
+    delete out.roomName;
+    // createRoom reads the English `kind` (`voice`/`text`).
+    if (message.kind !== undefined) out.kind = message.kind;
+    delete out.tipo;
+  }
+  return out;
+}
+
+// ---- server → client: internal names to the English wire ------------------
+
+const BASE_EN = Object.fromEntries(Object.entries(BASE).map(([english, internal]) => [internal, english]));
+const VALUE_EN = Object.fromEntries(Object.entries(VALUE).map(([english, internal]) => [internal, english]));
+const ENUM_EN = new Set(["kind", "mode", "registration", "reason"]);
+
+function baseEn(value) {
+  if (Array.isArray(value)) return value.map(baseEn);
+  if (!value || typeof value !== "object") return value;
+  const out = {};
+  for (const [key, item] of Object.entries(value)) {
+    const translated = BASE_EN[key] ?? key;
+    const child = baseEn(item);
+    out[translated] =
+      ENUM_EN.has(translated) && typeof child === "string" && Object.prototype.hasOwnProperty.call(VALUE_EN, child)
+        ? VALUE_EN[child]
+        : child;
+  }
+  return out;
+}
+
+function roomEn(value) {
+  const out = baseEn(value);
+  if (value.name !== undefined) {
+    out.roomName = value.name;
+    delete out.name;
+  }
+  if (value.icon !== undefined) out.icon = value.icon;
+  if (value.description !== undefined) out.description = value.description;
+  if (Array.isArray(value.participantes)) out.participants = value.participantes.map(personEn);
+  delete out.participantes;
+  return out;
+}
+
+function personEn(value) {
+  const out = baseEn(value);
+  const name = value.name ?? value.usuario;
+  if (name !== undefined) {
+    out.userName = name;
+    delete out.name;
+    delete out.usuario;
+  }
+  if (value.exibicao !== undefined) {
+    out.displayName = value.exibicao;
+    delete out.exibicao;
+  }
+  if (Array.isArray(value.cargos)) {
+    out.roles = value.cargos.map(roleEn);
+    delete out.cargos;
+  }
+  return out;
+}
+
+function chatEn(value) {
+  const out = baseEn(value);
+  if (value.texto !== undefined) {
+    out.messageText = value.texto;
+    delete out.texto;
+  }
+  if (value.arquivo && typeof value.arquivo === "object") {
+    out.attachment = baseEn(value.arquivo);
+    if (value.arquivo.nome !== undefined) {
+      out.attachment.fileName = value.arquivo.nome;
+      delete out.attachment.nome;
+    }
+  }
+  return out;
+}
+
+function commandEn(value) {
+  const out = baseEn(value);
+  if (value.nome !== undefined) {
+    out.commandName = value.nome;
+    delete out.nome;
+  }
+  return out;
+}
+
+function roleEn(value) {
+  const out = baseEn(value);
+  if (value.nome !== undefined) {
+    out.roleName = value.nome;
+    delete out.nome;
+  }
+  return out;
+}
+
+function effectEn(value) {
+  const out = baseEn(value);
+  if (value.nome !== undefined) {
+    out.effectName = value.nome;
+    delete out.nome;
+  }
+  if (value.texto !== undefined) {
+    out.effectText = value.texto;
+    delete out.texto;
+  }
+  return out;
+}
+
+const ENGLISH_TYPES = new Set([
+  "vertice", "rooms", "auth-config", "authenticated", "auth", "room-created",
+  "room-joined", "retomado", "chat:mensagem", "chat:historico", "chat:fixacao",
+  "chat:excluida", "sala:comandos", "sala:pessoas", "cargo:lista", "membro:lista",
+  "cargo:criado", "cargo:atualizado", "cargo:removido", "membro:atualizado",
+  "efeito:lista", "sala-aberta",
+  "efeito:lista", "peer-joined", "peer-updated", "incompativel", "sessao-expirada",
+  "senha-necessaria", "acesso-negado", "acesso-removido", "sala-apagada", "error",
+  "auth-error", "sala:erro", "bot:acao:resultado", "retomada-falhou", "deslogado",
+  "google:desafio", "conta:perfil", "conta:erro", "signal", "ping", "shake",
+]);
+
+export function toEnglish(message) {
+  if (!message || typeof message !== "object") return message;
+  const type = String(message.type ?? "");
+  if (type === "signal") return { ...message };
+  if (!ENGLISH_TYPES.has(type)) return message;
+
+  if (type === "vertice")
+    return { type, protocol: message.protocolo, version: message.versao };
+  if (type === "rooms")
+    return { ...baseEn(message), rooms: (message.rooms ?? []).map(roomEn) };
+  if (type === "auth-config") {
+    const out = baseEn(message);
+    return out;
+  }
+  if (type === "authenticated") {
+    return {
+      ...baseEn(message),
+      type,
+      userName: message.name,
+      profile: message.perfil ? personEn(message.perfil) : undefined,
+    };
+  }
+  if (type === "auth") {
+    return { ...baseEn(message), type, profile: message.perfil ? personEn(message.perfil) : undefined };
+  }
+  if (type === "room-created") {
+    return { ...baseEn(message), type, roomName: message.name };
+  }
+  if (type === "sala-aberta") {
+    return { ...baseEn(message), type: "room:opened", roomName: message.name };
+  }
+  if (type === "room-joined") {
+    return {
+      ...baseEn(message),
+      type,
+      room: roomEn(message.room ?? {}),
+      peers: (message.peers ?? []).map(personEn),
+    };
+  }
+  if (type === "retomado") {
+    return {
+      ...baseEn(message),
+      type: "resumed",
+      userName: message.name,
+      room: roomEn(message.room ?? {}),
+      peers: (message.peers ?? []).map(personEn),
+      profile: message.perfil ? personEn(message.perfil) : undefined,
+    };
+  }
+  if (type === "chat:mensagem") {
+    return {
+      ...baseEn(message),
+      type: "chat:message",
+      room: message.sala,
+      message: chatEn(message.mensagem ?? {}),
+      idLocal: message.idLocal,
+    };
+  }
+  if (type === "chat:historico") {
+    return {
+      ...baseEn(message),
+      type: "chat:history",
+      room: message.sala,
+      before: message.antesDe,
+      messages: (message.mensagens ?? []).map(chatEn),
+      hasMore: message.temMais,
+    };
+  }
+  if (type === "chat:fixacao")
+    return { ...baseEn(message), type: "chat:pinned", message: chatEn(message.mensagem ?? {}) };
+  if (type === "chat:excluida")
+    return { ...baseEn(message), type: "chat:deleted", message: chatEn(message.mensagem ?? {}) };
+  if (type === "sala:comandos") {
+    return {
+      ...baseEn(message),
+      type: "room:commands",
+      bots: (message.bots ?? []).map((bot) => ({
+        ...personEn(bot),
+        commands: (bot.comandos ?? []).map(commandEn),
+      })),
+    };
+  }
+  if (type === "sala:pessoas") {
+    return {
+      ...baseEn(message),
+      type: "room:people",
+      people: (message.pessoas ?? []).map(personEn),
+      error: message.erro,
+    };
+  }
+  if (type === "cargo:lista")
+    return { ...baseEn(message), type: "role:listed", roles: (message.cargos ?? []).map(roleEn), myMaxRole: message.meuCargoMaximo };
+  if (type === "cargo:criado" || type === "cargo:atualizado")
+    return {
+      ...baseEn(message),
+      type: type === "cargo:criado" ? "role:created" : "role:updated",
+      role: roleEn(message.cargo ?? {}),
+    };
+  if (type === "cargo:removido")
+    return { ...baseEn(message), type: "role:removed", id: message.id };
+  if (type === "membro:atualizado")
+    return { ...baseEn(message), type: "member:updated", member: personEn(message.membro ?? {}) };
+  if (type === "membro:lista")
+    return { ...baseEn(message), type: "member:listed", members: (message.membros ?? []).map(personEn) };
+  if (type === "efeito:lista")
+    return { ...baseEn(message), type: "effect:listed", effects: (message.efeitos ?? []).map(effectEn) };
+  if (type === "peer-joined" || type === "peer-updated")
+    return { ...baseEn(message), type, peer: personEn(message.peer ?? {}) };
+  if (type === "incompativel")
+    return { ...baseEn(message), type: "incompatible", message: message.message, protocol: message.protocolo, version: message.versao };
+  if (type === "sessao-expirada")
+    return { ...baseEn(message), type: "session-expired", reason: message.motivo };
+  if (type === "senha-necessaria")
+    return { ...baseEn(message), type: "password-required", wrongAttempt: message.tentativaErrada, text: message.texto };
+  if (type === "acesso-negado" || type === "acesso-removido")
+    return { ...baseEn(message), type: type === "acesso-negado" ? "access-denied" : "access-removed", message: message.message };
+  if (type === "sala-apagada")
+    return { ...baseEn(message), type: "room-deleted", message: message.message };
+  if (type === "bot:acao:resultado")
+    return { ...baseEn(message), type: "bot:action:result", room: message.sala, error: message.erro };
+  if (type === "retomada-falhou") return { type: "resume-failed" };
+  if (type === "deslogado") return { type: "logged-out" };
+  if (type === "google:desafio") return { type: "google:challenge", challenge: message.desafio };
+  if (type === "conta:perfil") return { type: "account:profile", profile: personEn(message.perfil ?? {}) };
+  if (type === "conta:erro")
+    return { type: "account:error", message: message.message, errorCode: message.codigo, origin: message.origem };
+  if (type === "error" || type === "auth-error" || type === "sala:erro")
+    return { ...baseEn(message), type };
+  return baseEn(message);
+}

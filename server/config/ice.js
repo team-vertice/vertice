@@ -1,3 +1,9 @@
+// ICE configuration used by the modular server.
+//
+// A TURN URL without `username`/`credential` makes the browser reject the whole
+// list (`TURN server requires a credential`) and the peer connection never
+// starts. Cloudflare also wraps the list in `{ iceServers: [...] }`; both are
+// normalized here, before the list reaches the client.
 const fallbackIceServers = [
   {
     urls: ["stun:stun.l.google.com:19302"],
@@ -5,12 +11,53 @@ const fallbackIceServers = [
   { urls: ["stun:stun.cloudflare.com:3478"] },
 ];
 
+const TURN_URL = /^turns?:/i;
+
+export function cleanIceServers(servers) {
+  const valid = [];
+  const seen = new Set();
+
+  for (const server of servers ?? []) {
+    const urls = []
+      .concat(server?.urls ?? [])
+      .map((url) => String(url).trim())
+      .filter((url) => url && !/:53(\?|$)/.test(url));
+    if (!urls.length) continue;
+
+    const hasTurn = urls.some((url) => TURN_URL.test(url));
+    if (hasTurn && (!server.username || !server.credential)) {
+      console.warn(
+        "ICE: dropping TURN without username/credential:",
+        urls.join(", "),
+      );
+      continue;
+    }
+
+    const unique = urls.filter((url) => {
+      if (seen.has(url)) return false;
+      seen.add(url);
+      return true;
+    });
+    if (!unique.length) continue;
+    valid.push({ ...server, urls: unique });
+  }
+
+  return valid.length ? valid : fallbackIceServers;
+}
+
+function listOf(value) {
+  if (Array.isArray(value)) return value;
+  if (Array.isArray(value?.iceServers)) return value.iceServers;
+  if (value?.iceServers) return [value.iceServers];
+  return [];
+}
+
 export async function generateCloudflareTurnCredentials() {
   const CLOUDFLARE_TURN_KEY_ID = process.env.CLOUDFLARE_TURN_KEY_ID;
   const CLOUDFLARE_TURN_API_TOKEN = process.env.CLOUDFLARE_TURN_API_TOKEN;
 
-  if (!CLOUDFLARE_TURN_API_TOKEN && !CLOUDFLARE_TURN_KEY_ID) {
-    return false;
+  if (!CLOUDFLARE_TURN_API_TOKEN || !CLOUDFLARE_TURN_KEY_ID) {
+    return null;
   }
 
   const response = await fetch(
@@ -36,50 +83,48 @@ export async function generateCloudflareTurnCredentials() {
 
 export async function getIceServers() {
   try {
-    const ClauflrareTurnCredentials = await generateCloudflareTurnCredentials();
-    if (ClauflrareTurnCredentials) return ClauflrareTurnCredentials;
+    const cloudflare = await generateCloudflareTurnCredentials();
+    const cloudflareList = cleanIceServers(listOf(cloudflare));
+    // `cleanIceServers` always returns something; only use Cloudflare when it
+    // actually configured TURN.
+    if (cloudflareList.some((server) =>
+      [].concat(server.urls ?? []).some((url) => TURN_URL.test(String(url))),
+    ))
+      return cloudflareList;
   } catch (error) {
-    if (process.env.ICE_SERVERS_JSON) {
-      try {
-        const parsed = JSON.parse(process.env.ICE_SERVERS_JSON);
+    console.warn(`Cloudflare TURN unavailable: ${error.message}`);
+  }
 
-        if (Array.isArray(parsed) && parsed.length) return parsed;
-
-        console.warn(
-          "ICE_SERVERS_JSON deve ser uma lista não vazia; usando STUN padrão.",
-        );
-      } catch {
-        console.warn(
-          "ICE_SERVERS_JSON inválido; usando configuração automática de ICE.",
-        );
-      }
-    }
-
-    const turnUrls = String(process.env.TURN_URL || "")
-      .split(",")
-      .map((url) => url.trim())
-      .filter(Boolean);
-
-    const turnUser = String(process.env.TURN_USER || "").trim();
-    const turnPassword = String(process.env.TURN_PASSWORD || "");
-
-    if (turnUrls.length && turnUser && turnPassword) {
-      return [
-        ...fallbackIceServers,
-        {
-          urls: turnUrls,
-          username: turnUser,
-          credential: turnPassword,
-        },
-      ];
-    }
-
-    if (turnUrls.length || turnUser || turnPassword) {
+  if (process.env.ICE_SERVERS_JSON) {
+    try {
+      const parsed = JSON.parse(process.env.ICE_SERVERS_JSON);
+      const clean = cleanIceServers(listOf(parsed));
+      if (clean.length) return clean;
+    } catch {
       console.warn(
-        "TURN incompleto; defina TURN_URL, TURN_USER e TURN_PASSWORD juntos.",
+        "Invalid ICE_SERVERS_JSON; using automatic ICE configuration.",
       );
     }
-
-    return fallbackIceServers;
   }
+
+  const turnUrls = String(process.env.TURN_URL || "")
+    .split(",")
+    .map((url) => url.trim())
+    .filter(Boolean);
+  const turnUser = String(process.env.TURN_USER || "").trim();
+  const turnPassword = String(process.env.TURN_PASSWORD || "");
+
+  if (turnUrls.length && turnUser && turnPassword)
+    return cleanIceServers([
+      ...fallbackIceServers,
+      { urls: turnUrls, username: turnUser, credential: turnPassword },
+    ]);
+
+  if (turnUrls.length || turnUser || turnPassword) {
+    console.warn(
+      "Incomplete TURN configuration; set TURN_URL, TURN_USER and TURN_PASSWORD together.",
+    );
+  }
+
+  return fallbackIceServers;
 }

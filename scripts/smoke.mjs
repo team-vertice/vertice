@@ -1,6 +1,6 @@
-// Teste de fumaça: sobe o app desktop de verdade, confere se o servidor
-// interno respondeu e se a janela carregou, e encerra sozinho.
-// Precisa de um display (use `xvfb-run -a pnpm smoke` em CI).
+// Smoke test: launch the desktop app for real, check if the server internal responded and if
+// the window loaded, it closes by itself. Needs a display (use `xvfb-run -a pnpm smoke` in
+// CI).
 import { spawn } from "node:child_process";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -13,7 +13,7 @@ const child = spawn(
   [
     join(projectRoot, "scripts", "launch.mjs"),
     "--no-dev",
-    // userData próprio: sem isto o teste herdaria o servidor configurado na máquina.
+    // Own userData: without this, the test would inherit the server configured on the machine.
     "--user-data-dir=/tmp/vertice-teste-smoke",
   ],
   {
@@ -33,22 +33,22 @@ child.stdout.on("data", collect);
 child.stderr.on("data", collect);
 
 const timer = setTimeout(() => {
-  console.error(`\nFalhou: o app não ficou pronto em ${timeoutMs}ms.`);
+  console.error(`\nFailed: the app was not ready in ${timeoutMs}ms.`);
   child.kill("SIGKILL");
   process.exitCode = 1;
 }, timeoutMs);
 
 child.on("exit", (code) => {
   clearTimeout(timer);
-  const started = /\[vertice\] servidor em /.test(output);
-  const loaded = output.includes("[vertice] janela pronta");
+  const started = /\[vertice\] server at /.test(output);
+  const loaded = output.includes("[vertice] window ready");
   if (code === 0 && started && loaded) {
-    console.log("\nOK: servidor interno subiu e a janela carregou.");
+    console.log("\nOK: internal server started and the window loaded.");
     process.exitCode = 0;
     return;
   }
   console.error(
-    `\nFalhou: saída ${code}, servidor ${started ? "ok" : "não subiu"}, janela ${loaded ? "ok" : "não carregou"}.`,
+    `\nFailed: exit ${code}, server ${started ? "ok" : "did not start"}, window ${loaded ? "ok" : "did not load"}.`,
   );
   process.exitCode = 1;
 });

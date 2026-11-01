@@ -1,14 +1,13 @@
-/* Barras de rolagem globais.
-   Dono: main.tsx (global). O CSS global fica em styles/base.css. */
+/* Global scrollbars.
+   Owner: main.tsx (global). Global CSS lives in styles/base.css. */
 
-/* ---- barras de rolagem ----
-   O padrão do sistema entra claro e largo no meio de uma interface escura, e
-   rouba atenção de tudo. Aqui elas ficam finas, translúcidas e só ganham cor
-   quando o ponteiro chega perto.
-
-   As duas formas convivem de propósito: as propriedades padrão valem em
-   navegadores recentes, e o seletor -webkit- cobre as versões que ainda não as
-   entendem. */
+/*
+ * ---- scrollbars ---- The system default comes in bright and wide in the middle of a dark
+ * interface, and steals attention from everything. Here they are thin, translucent and only
+ * gain color when the pointer gets close. The two forms coexist on purpose: the standard
+ * properties are valid in recent browsers, and the -webkit- selector covers versions that
+ * are not yet available. understand.
+ */
 :root {
   scrollbar-width: thin;
   scrollbar-color: rgba(199, 242, 119, 0.24) transparent;
@@ -25,7 +24,7 @@
   background: rgba(199, 242, 119, 0.22);
   border: 3px solid transparent;
   border-radius: 100px;
-  /* O recorte deixa a alça estreita sem encolher a área de agarrar. */
+  /* The cutout makes the handle narrow without shrinking the grip area. */
   background-clip: content-box;
 }
 ::-webkit-scrollbar-thumb:hover {

@@ -1,5 +1,5 @@
-// Ponte entre o renderer e o processo principal. CommonJS de propósito: com
-// `sandbox: true` o preload não pode ser ESM.
+// Bridge between the renderer and the main process. CommonJS on purpose: with
+// `sandbox: true` the preload cannot be ESM.
 const { contextBridge, ipcRenderer } = require("electron");
 
 contextBridge.exposeInMainWorld("vertice", {
@@ -9,30 +9,30 @@ contextBridge.exposeInMainWorld("vertice", {
   listAudioOutputs: () => ipcRenderer.invoke("vertice:audio-outputs"),
   prepareCapture: (options) => ipcRenderer.invoke("vertice:prepare-capture", options),
   releaseCapture: () => ipcRenderer.invoke("vertice:release-capture"),
-  onProcessLoopbackFrame: (ouvinte) => {
-    const repassar = (_evento, pcm) => ouvinte(pcm);
+  onProcessLoopbackFrame: (listener) => {
+    const repassar = (_evento, pcm) => listener(pcm);
     ipcRenderer.on("vertice:process-loopback-frame", repassar);
     return () => ipcRenderer.removeListener("vertice:process-loopback-frame", repassar);
   },
   servidor: () => ipcRenderer.invoke("vertice:servidor"),
-  // Grava o endereço e reinicia o app para valer já.
-  definirServidor: (endereco) =>
-    ipcRenderer.invoke("vertice:definir-servidor", endereco),
-  // Atalhos globais: valem com o app em segundo plano.
+  // Saves the address and restarts the app to take effect immediately.
+  definirServidor: (address) =>
+    ipcRenderer.invoke("vertice:definir-servidor", address),
+  // Global shortcuts: active while the app is in the background.
   definirAtalhos: (mapa) => ipcRenderer.invoke("vertice:atalhos", mapa),
-  aoAtalho: (ouvinte) => {
-    const repassar = (_evento, acao) => ouvinte(acao);
+  aoAtalho: (listener) => {
+    const repassar = (_evento, acao) => listener(acao);
     ipcRenderer.on("vertice:atalho", repassar);
     return () => ipcRenderer.removeListener("vertice:atalho", repassar);
   },
-  // Notificação estilo Steam, e o clique nela (abre a sala).
-  notificar: (aviso) => ipcRenderer.invoke("vertice:notificar", aviso),
-  aoClicarNaNotificacao: (ouvinte) => {
-    const repassar = (_evento, codigo) => ouvinte(codigo);
+  // Steam-style notification, and clicking it (opens the room).
+  notificar: (notice) => ipcRenderer.invoke("vertice:notificar", notice),
+  aoClicarNaNotificacao: (listener) => {
+    const repassar = (_evento, codigo) => listener(codigo);
     ipcRenderer.on("vertice:abrir-sala", repassar);
     return () => ipcRenderer.removeListener("vertice:abrir-sala", repassar);
   },
-  // Barra de título própria: só onde a janela é sem moldura (fora do macOS).
+  // Custom title bar: only where the window is frameless (outside macOS).
   ...(process.platform === "darwin"
     ? {}
     : {
@@ -42,8 +42,8 @@ contextBridge.exposeInMainWorld("vertice", {
           fechar: () => ipcRenderer.invoke("vertice:janela", "fechar"),
           maximizada: () =>
             ipcRenderer.invoke("vertice:janela", "estado").then((r) => Boolean(r?.maximizada)),
-          aoMudarMaximizada: (ouvinte) => {
-            const repassar = (_evento, maximizada) => ouvinte(maximizada);
+          aoMudarMaximizada: (listener) => {
+            const repassar = (_evento, maximizada) => listener(maximizada);
             ipcRenderer.on("vertice:janela-maximizada", repassar);
             return () => ipcRenderer.removeListener("vertice:janela-maximizada", repassar);
           },

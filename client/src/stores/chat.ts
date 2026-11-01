@@ -1,91 +1,111 @@
-// Estado do chat da sala atual: o que provoca render na gaveta. Quem fala com o
-// servidor é lib/chat; aqui só se junta o que chega.
+// Chat status of the current room: what causes the drawer to yield. Who talks to
+// server is lib/chat; here only what arrives gathers.
 import { create } from "zustand";
-import { ARMAZENAMENTO } from "@/config";
+import { STORAGE } from "@/config";
 import type {
-  MensagemDoChat,
-  MensagemDoChatVindaDoServidor,
-  MensagemExcluidaDoChat,
-  PreviaDeLink,
+  ChatMessage,
+  ChatMessageFromServer,
+  DeletedChatMessage,
+  LinkPreview,
 } from "@/types/chat";
 
-/** "pessoas" lista quem enxerga a sala; só a gaveta tem essa aba. */
-export type AbaDoChat = "mensagens" | "fixados" | "pessoas";
-/** Borda da tela em que o botão gruda — e de onde a gaveta abre. */
-export type LadoDoChat = "esquerda" | "direita" | "topo" | "baixo";
-const LADOS: readonly LadoDoChat[] = ["esquerda", "direita", "topo", "baixo"];
+/**
+ * "people" lists who sees the room; Only the drawer has this flap.
+ */
+export type ChatTab = "mensagens" | "fixados" | "pessoas";
+/**
+ * Edge of the screen where the button sticks — and where the drawer opens.
+ */
+export type ChatSide = "esquerda" | "direita" | "topo" | "baixo";
+const SIDES = ["esquerda", "direita", "topo", "baixo"];
 
-const POSICAO_PADRAO = { lado: "direita" as LadoDoChat, posicao: 0.82 };
-const prender = (valor: number) => Math.min(1, Math.max(0, valor));
+const DEFAULT_POSITION = { lado: "direita" as ChatSide, posicao: 0.82 };
+const pin = (value: number) => Math.min(1, Math.max(0, value));
 
-function lerPosicao(): { lado: LadoDoChat; posicao: number } {
+function readPosition(): { lado: ChatSide; posicao: number } {
   try {
-    const guardada = JSON.parse(localStorage.getItem(ARMAZENAMENTO.chatPosicao) ?? "null");
-    if (guardada && LADOS.includes(guardada.lado))
+    const storedMessage = JSON.parse(localStorage.getItem(STORAGE.chatPosicao) ?? "null");
+    if (storedMessage && SIDES.includes(storedMessage.lado))
       return {
-        lado: guardada.lado,
-        // `altura` era o nome quando só havia esquerda e direita.
-        posicao: prender(Number(guardada.posicao ?? guardada.altura) || 0),
+        lado: storedMessage.lado,
+        // `altura` was the name when there was only left and right.
+        posicao: pin(Number(storedMessage.posicao ?? storedMessage.altura) || 0),
       };
   } catch {
-    /* estragado ou sem acesso: fica o padrão */
+    /*
+ * damaged or without access: the default remains
+ */
   }
-  return { ...POSICAO_PADRAO };
+  return { ...DEFAULT_POSITION };
 }
 
-/** Um envio em andamento — some quando a mensagem de verdade chega. */
-export interface Pendente {
+/**
+ * A sending in progress — disappears when the actual message arrives.
+ */
+export interface PendingMessage {
   idLocal: string;
   rotulo: string;
   progresso: number | null;
   erro: string | null;
 }
 
-type Historico = Extract<MensagemDoChatVindaDoServidor, { type: "chat:historico" }>;
+type ChatHistory = Extract<ChatMessageFromServer, { type: "chat:historico" }>;
 
-interface EstadoDoChat {
+interface ChatState {
   aberto: boolean;
-  aba: AbaDoChat;
+  aba: ChatTab;
   sala: string | null;
-  /** Do mais antigo ao mais novo. */
-  mensagens: (MensagemDoChat | MensagemExcluidaDoChat)[];
-  /** Fixado mais recentemente primeiro. Pode ter itens fora da página carregada. */
-  fixados: MensagemDoChat[];
+  /**
+ * From oldest to newest.
+ */
+  mensagens: (ChatMessage | DeletedChatMessage)[];
+  /**
+ * Most recently pinned first. It may have items outside the loaded page.
+ */
+  fixados: ChatMessage[];
   temMais: boolean;
   carregando: boolean;
-  pendentes: Pendente[];
+  pendentes: PendingMessage[];
   naoLidas: number;
   aviso: string | null;
-  lado: LadoDoChat;
-  /** Onde o botão está ao longo da borda, de 0 a 1 (de cima para baixo nas
-   *  laterais, da esquerda para a direita no topo e embaixo). */
+  lado: ChatSide;
+  /**
+ * Where the button is along the edge, from 0 to 1 (top to bottom
+ *  sides, from left to right at the top and bottom).
+ */
   posicao: number;
-  /** Chat numa janela própria, fora do app. */
+  /**
+ * Chat in a separate window, outside the app.
+ */
   destacado: boolean;
-  /** Conversando no chat de uma sala sem estar na chamada dela. */
+  /**
+ * Chatting in a room without being on the call.
+ */
   deFora: boolean;
   espiarSala: (sala: string) => void;
-  /** Mensagem cuja imagem está aberta no visualizador. */
+  /**
+ * Message whose image is open in the viewer.
+ */
   imagemAberta: string | null;
   abrirImagem: (id: string | null) => void;
 
-  posicionar: (lado: LadoDoChat, posicao: number) => void;
+  posicionar: (lado: ChatSide, posicao: number) => void;
   destacar: () => void;
   recolher: () => void;
   abrir: () => void;
   fechar: () => void;
   alternar: () => void;
-  escolherAba: (aba: AbaDoChat) => void;
+  escolherAba: (aba: ChatTab) => void;
   entrarNaSala: (sala: string | null) => void;
   definirCarregando: (carregando: boolean) => void;
-  aplicarHistorico: (historico: Historico) => void;
+  aplicarHistorico: (historico: ChatHistory) => void;
   receber: (
-    mensagem: MensagemDoChat,
+    mensagem: ChatMessage,
     origem: { idLocal?: string; deOutraPessoa: boolean },
   ) => void;
-  aplicarFixacao: (mensagem: MensagemDoChat) => void;
-  aplicarExclusao: (mensagem: MensagemExcluidaDoChat) => void;
-  aplicarPrevia: (id: string, previa: PreviaDeLink) => void;
+  aplicarFixacao: (mensagem: ChatMessage) => void;
+  aplicarExclusao: (mensagem: DeletedChatMessage) => void;
+  aplicarPrevia: (id: string, previa: LinkPreview) => void;
   remover: (ids: string[]) => void;
   adicionarPendente: (idLocal: string, rotulo: string) => void;
   progredir: (idLocal: string, progresso: number) => void;
@@ -94,23 +114,23 @@ interface EstadoDoChat {
   definirAviso: (aviso: string | null) => void;
 }
 
-const porCriacao = (
-  a: MensagemDoChat | MensagemExcluidaDoChat,
-  b: MensagemDoChat | MensagemExcluidaDoChat,
+const byCreation = (
+  a: ChatMessage | DeletedChatMessage,
+  b: ChatMessage | DeletedChatMessage,
 ) => a.criadaEm - b.criadaEm || a.id.localeCompare(b.id);
-const porFixacao = (a: MensagemDoChat, b: MensagemDoChat) =>
+const byPin = (a: ChatMessage, b: ChatMessage) =>
   (b.fixadaEm ?? 0) - (a.fixadaEm ?? 0);
 
-function juntar(
-  atuais: (MensagemDoChat | MensagemExcluidaDoChat)[],
-  novas: (MensagemDoChat | MensagemExcluidaDoChat)[],
-): (MensagemDoChat | MensagemExcluidaDoChat)[] {
-  const porId = new Map(atuais.map((m) => [m.id, m]));
-  for (const nova of novas) porId.set(nova.id, nova);
-  return [...porId.values()].sort(porCriacao);
+function merge(
+  currentMessages: (ChatMessage | DeletedChatMessage)[],
+  incoming: (ChatMessage | DeletedChatMessage)[],
+): (ChatMessage | DeletedChatMessage)[] {
+  const byId = new Map(currentMessages.map((m) => [m.id, m]));
+  for (const newItem of incoming) byId.set(newItem.id, newItem);
+  return [...byId.values()].sort(byCreation);
 }
 
-export const useChat = create<EstadoDoChat>((set) => ({
+export const useChat = create<ChatState>((set) => ({
   aberto: false,
   aba: "mensagens",
   sala: null,
@@ -121,16 +141,16 @@ export const useChat = create<EstadoDoChat>((set) => ({
   pendentes: [],
   naoLidas: 0,
   aviso: null,
-  ...lerPosicao(),
+  ...readPosition(),
   destacado: false,
   imagemAberta: null,
   deFora: false,
-  abrirImagem: (imagemAberta) => set({ imagemAberta }),
+  abrirImagem: (openImage) => set({ imagemAberta: openImage }),
 
-  // A gaveta passa a mostrar a sala espiada; `aberto` porque quem pediu quer ver.
-  espiarSala: (sala) =>
+  // The drawer starts to show the room being spied on; `aberto` because whoever asked for it wants to see it.
+  espiarSala: (room) =>
     set({
-      sala,
+      sala: room,
       deFora: true,
       aberto: true,
       aba: "mensagens",
@@ -144,108 +164,110 @@ export const useChat = create<EstadoDoChat>((set) => ({
       aviso: null,
     }),
 
-  posicionar: (lado, posicao) => {
-    const escolha = { lado, posicao: prender(posicao) };
+  posicionar: (side, position) => {
+    const choice = { lado: side, posicao: pin(position) };
     try {
-      localStorage.setItem(ARMAZENAMENTO.chatPosicao, JSON.stringify(escolha));
+      localStorage.setItem(STORAGE.chatPosicao, JSON.stringify(choice));
     } catch {
-      /* modo privado: vale só nesta sessão */
+      /*
+ * private mode: valid only in this session
+ */
     }
-    set(escolha);
+    set(choice);
   },
-  // Destacado conta como aberto: a janela está à vista, nada fica não lido.
+  // Highlighted counts as open: the window is in view, nothing remains unread.
   destacar: () => set({ destacado: true, aberto: true, naoLidas: 0 }),
-  recolher: () => set((estado) => (estado.destacado ? { destacado: false, aberto: true } : {})),
+  recolher: () => set((state) => (state.destacado ? { destacado: false, aberto: true } : {})),
   abrir: () => set({ aberto: true, naoLidas: 0 }),
   fechar: () => set({ aberto: false }),
   alternar: () =>
-    set((estado) => (estado.aberto ? { aberto: false } : { aberto: true, naoLidas: 0 })),
+    set((state) => (state.aberto ? { aberto: false } : { aberto: true, naoLidas: 0 })),
   escolherAba: (aba) => set({ aba }),
 
-  entrarNaSala: (sala) =>
-    set((estado) => ({
-      sala,
+  entrarNaSala: (room) =>
+    set((state) => ({
+      sala: room,
       deFora: false,
-      // Fora de sala não há chat — nem na janela destacada.
-      destacado: sala ? estado.destacado : false,
+      // There is no chat outside the room — not even in the highlighted window.
+      destacado: room ? state.destacado : false,
       imagemAberta: null,
       mensagens: [],
       fixados: [],
       temMais: false,
-      carregando: Boolean(sala),
+      carregando: Boolean(room),
       pendentes: [],
       naoLidas: 0,
       aviso: null,
     })),
 
-  definirCarregando: (carregando) => set({ carregando }),
+  definirCarregando: (loading) => set({ carregando: loading }),
 
-  aplicarHistorico: (historico) =>
-    set((estado) => {
-      // Resposta de uma sala que já ficou para trás.
-      if (historico.sala !== estado.sala) return {};
+  aplicarHistorico: (history) =>
+    set((state) => {
+      // Response from a room that has already been left behind.
+      if (history.sala !== state.sala) return {};
       return {
-        mensagens: juntar(estado.mensagens, historico.mensagens),
-        // A primeira página traz a lista completa de fixados; as seguintes, nada.
-        fixados: historico.antesDe ? estado.fixados : [...historico.fixados].sort(porFixacao),
-        temMais: historico.temMais,
+        mensagens: merge(state.mensagens, history.mensagens),
+        // The first page has the complete list of pinned items; the following ones, nothing.
+        fixados: history.antesDe ? state.fixados : [...history.fixados].sort(byPin),
+        temMais: history.temMais,
         carregando: false,
       };
     }),
 
-  receber: (mensagem, { idLocal, deOutraPessoa }) =>
-    set((estado) => ({
-      mensagens: juntar(estado.mensagens, [mensagem]),
+  receber: (message, { idLocal, deOutraPessoa: fromOtherPerson }) =>
+    set((state) => ({
+      mensagens: merge(state.mensagens, [message]),
       pendentes: idLocal
-        ? estado.pendentes.filter((p) => p.idLocal !== idLocal)
-        : estado.pendentes,
-      naoLidas: !estado.aberto && deOutraPessoa ? estado.naoLidas + 1 : estado.naoLidas,
+        ? state.pendentes.filter((p) => p.idLocal !== idLocal)
+        : state.pendentes,
+      naoLidas: !state.aberto && fromOtherPerson ? state.naoLidas + 1 : state.naoLidas,
     })),
 
-  aplicarFixacao: (mensagem) =>
-    set((estado) => {
-      const outros = estado.fixados.filter((m) => m.id !== mensagem.id);
+  aplicarFixacao: (message) =>
+    set((state) => {
+      const others = state.fixados.filter((m) => m.id !== message.id);
       return {
-        mensagens: estado.mensagens.map((m) => (m.id === mensagem.id ? mensagem : m)),
-        fixados: mensagem.fixadaEm ? [mensagem, ...outros].sort(porFixacao) : outros,
+        mensagens: state.mensagens.map((m) => (m.id === message.id ? message : m)),
+        fixados: message.fixadaEm ? [message, ...others].sort(byPin) : others,
       };
     }),
 
-  aplicarExclusao: (mensagem) =>
-    set((estado) => ({
-      mensagens: estado.mensagens.map((m) => (m.id === mensagem.id ? mensagem : m)),
-      fixados: estado.fixados.filter((m) => m.id !== mensagem.id),
-      imagemAberta: estado.imagemAberta === mensagem.id ? null : estado.imagemAberta,
+  aplicarExclusao: (message) =>
+    set((state) => ({
+      mensagens: state.mensagens.map((m) => (m.id === message.id ? message : m)),
+      fixados: state.fixados.filter((m) => m.id !== message.id),
+      imagemAberta: state.imagemAberta === message.id ? null : state.imagemAberta,
     })),
 
-  aplicarPrevia: (id, previa) =>
-    set((estado) => ({
-      mensagens: estado.mensagens.map((m) => (m.id === id ? { ...m, previa } : m)),
-      fixados: estado.fixados.map((m) => (m.id === id ? { ...m, previa } : m)),
+  aplicarPrevia: (id, preview) =>
+    set((state) => ({
+      mensagens: state.mensagens.map((m) => (m.id === id ? { ...m, previa: preview } : m)),
+      fixados: state.fixados.map((m) => (m.id === id ? { ...m, previa: preview } : m)),
     })),
 
   remover: (ids) =>
-    set((estado) => {
+    set((state) => {
       const fora = new Set(ids);
       return {
-        mensagens: estado.mensagens.filter((m) => !fora.has(m.id)),
-        fixados: estado.fixados.filter((m) => !fora.has(m.id)),
+        mensagens: state.mensagens.filter((m) => !fora.has(m.id)),
+        fixados: state.fixados.filter((m) => !fora.has(m.id)),
       };
     }),
 
-  adicionarPendente: (idLocal, rotulo) =>
-    set((estado) => ({
-      pendentes: [...estado.pendentes, { idLocal, rotulo, progresso: null, erro: null }],
+  adicionarPendente: (idLocal, label) =>
+    set((state) => ({
+      pendentes: [...state.pendentes, { idLocal, rotulo: label, progresso: null, erro: null }],
     })),
-  progredir: (idLocal, progresso) =>
-    set((estado) => ({
-      pendentes: estado.pendentes.map((p) => (p.idLocal === idLocal ? { ...p, progresso } : p)),
+  progredir: (idLocal, progress) =>
+    set((state) => ({
+      pendentes: state.pendentes.map((p) => (p.idLocal === idLocal ? { ...p, progresso: progress } : p)),
     })),
-  falhar: (idLocal, erro) =>
-    set((estado) => ({
-      pendentes: estado.pendentes.map((p) => (p.idLocal === idLocal ? { ...p, erro } : p)),
+  falhar: (idLocal, error) =>
+    set((state) => ({
+      pendentes: state.pendentes.map((p) => (p.idLocal === idLocal ? { ...p, erro: error } : p)),
     })),
   descartarPendente: (idLocal) =>
-    set((estado) => ({ pendentes: estado.pendentes.filter((p) => p.idLocal !== idLocal) })),
-  definirAviso: (aviso) => set({ aviso }),
+    set((state) => ({ pendentes: state.pendentes.filter((p) => p.idLocal !== idLocal) })),
+  definirAviso: (notice) => set({ aviso: notice }),
 }));

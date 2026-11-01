@@ -1,9 +1,13 @@
-/* Shell dos modais e controles de formulário dentro dele.
-   Dono: components/Modal.tsx e features/auth/EntradaModal.tsx. O CSS global fica em styles/base.css. */
+/*
+ * Shell of the modals and form controls within it. Owner: components/Modal.tsx and
+ * features/auth/LoginModal.tsx. The global CSS is styles/base.css.
+ */
 
 /* ---- sistema de modais -------------------------------------------------- */
-/* Dois invólucros convivem: `.modal-fundo` (componente Modal) e
-   `.modal-backdrop` (tela de entrada). Os dois usam o mesmo vidro. */
+/*
+ * Two wrappers coexist: `.modal-fundo` (Modal component) and `.modal-backdrop` (input
+ * screen). They both use the same glass.
+ */
 .modal-fundo,
 .modal-backdrop {
   position: fixed;
@@ -46,7 +50,7 @@
     0 0 0 1px rgba(0, 0, 0, 0.35);
   animation: modal-entra 0.22s cubic-bezier(0.2, 0.8, 0.25, 1) both;
 }
-/* A linha de luz no topo dá o ar de vidro sem pesar. */
+/* The line of light at the top gives it a glass look without weighing it down. */
 .modal::before {
   content: "";
   position: absolute;
@@ -60,7 +64,7 @@
   );
   pointer-events: none;
 }
-/* A tela de entrada rola inteira; o shell rola só o miolo. */
+/* The login screen scrolls as a whole; the shell scrolls only the inner content. */
 .modal:not(.modal--shell) {
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -167,7 +171,7 @@
 .modal__rodape .secondary-button {
   margin-top: 0;
 }
-/* Formulários: um respiro entre rótulo, campo e ação. */
+/* Forms: a breather between label, field and action. */
 .modal__corpo > form > label {
   margin-top: 4px;
 }
@@ -223,8 +227,8 @@
   }
 }
 
-/* ---- formulários dentro dos modais -------------------------------------- */
-/* A folha base estica todo input; caixa de marcar não é campo de texto. */
+/* ---- forms inside modals -------------------------------------- */
+/* The base sheet stretches every input; a checkbox is not a text field. */
 .modal input[type="checkbox"],
 .modal input[type="radio"] {
   appearance: none;
@@ -327,7 +331,7 @@
   background: rgba(224, 231, 218, 0.04);
 }
 
-/* Caixa de marcar com cartão próprio (ex.: "Pedir senha para entrar"). */
+/* Checkbox with its own card (e.g. "Ask for a password to enter"). */
 .modal .panel-check {
   display: flex;
   align-items: center;
@@ -369,7 +373,7 @@
   cursor: default;
 }
 
-/* `.modal label` põe display:block e margem; aqui o cartão volta a ser grade. */
+/* `.modal label` sets display:block and margin; here the card becomes a grid again. */
 .modal .option-row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
@@ -383,7 +387,7 @@
   opacity: 0.5;
   cursor: default;
 }
-/* O seletor com `.modal` vence o tamanho padrão da caixa de marcar do modal. */
+/* The selector with `.modal` overrides the default size of the modal checkbox. */
 .modal .option-row input[type="checkbox"] {
   justify-self: end;
   align-self: center;

@@ -1,100 +1,118 @@
-// Ajustes de áudio. Todos locais, exceto o ganho do microfone — que muda o que
-// os outros ouvem e por isso fica numa seção separada da interface.
+// Audio adjustments. All local except microphone gain — which changes what
+// the others hear it and so it is in a separate section of the interface.
 import { create } from "zustand";
-import { ARMAZENAMENTO, PADROES } from "@/config";
+import { STORAGE, PADROES } from "@/config";
 import type {
-  PreferenciasDoMicrofone,
-  VolumesDoParticipante,
+  MicrophonePreferences,
+  ParticipantVolumes,
 } from "@/types/domain";
 
-function lerJson<T>(chave: string, padrao: T): T {
+function lerJson<T>(key: string, padrao: T): T {
   try {
-    const bruto = localStorage.getItem(chave);
+    const bruto = localStorage.getItem(key);
     return bruto ? ({ ...padrao, ...JSON.parse(bruto) } as T) : padrao;
   } catch {
     return padrao;
   }
 }
 
-function lerNumero(chave: string, padrao: number): number {
-  const bruto = Number(localStorage.getItem(chave));
-  return Number.isFinite(bruto) && localStorage.getItem(chave) !== null
+function lerNumero(key: string, padrao: number): number {
+  const bruto = Number(localStorage.getItem(key));
+  return Number.isFinite(bruto) && localStorage.getItem(key) !== null
     ? bruto
     : padrao;
 }
 
-function lerTexto(chave: string): string {
+function lerTexto(key: string): string {
   try {
-    return localStorage.getItem(chave) ?? "";
+    return localStorage.getItem(key) ?? "";
   } catch {
     return "";
   }
 }
 
-/** Texto vazio é "padrão do sistema": nada a guardar. */
-function guardarOuApagar(chave: string, valor: string): void {
+/**
+ * Empty text is "system default": nothing to save.
+ */
+function guardarOuApagar(key: string, value: string): void {
   try {
-    if (valor) localStorage.setItem(chave, valor);
-    else localStorage.removeItem(chave);
+    if (value) localStorage.setItem(key, value);
+    else localStorage.removeItem(key);
   } catch {
-    /* modo privado: vale só para esta sessão */
+    /*
+ * private mode: only valid for this session
+ */
   }
 }
 
-function guardar(chave: string, valor: unknown): void {
+function save(key: string, value: unknown): void {
   try {
     localStorage.setItem(
-      chave,
-      typeof valor === "string" ? valor : JSON.stringify(valor),
+      key,
+      typeof value === "string" ? value : JSON.stringify(value),
     );
   } catch {
-    /* modo privado: vale só para esta sessão */
+    /*
+ * private mode: only valid for this session
+ */
   }
 }
 
 /**
- * Limiar do portão do microfone, em amplitude de 0 a 1 — não a posição do
- * controle. Uma versão anterior gravou aqui o valor cru do controle (0 a 30),
- * que como amplitude manteria o microfone sempre fechado; acima de 1 é
- * impossível, então é leitura antiga e volta para a escala certa.
+ * Microphone gate threshold, in range 0 to 1 — not microphone role
+ * control. A previous version recorded the control's raw value (0 to 30) here,
+ * which as amplitude would keep the microphone always closed; above 1 is
+ * impossible, so it's an old reading and goes back to the right scale.
  */
 function lerSensibilidade(): number {
-  const guardado = lerNumero(ARMAZENAMENTO.sensibilidade, 0);
+  const guardado = lerNumero(STORAGE.sensibilidade, 0);
   return Math.min(1, Math.max(0, guardado > 1 ? guardado / 100 : guardado));
 }
 
-interface EstadoDoAudio {
+interface AudioState {
   mudo: boolean;
   surdo: boolean;
   microfoneAntesDaSurdez: boolean;
   volumeGeral: number;
   ganhoDoMicrofone: number;
   sensibilidade: number;
-  preferenciasDoMicrofone: PreferenciasDoMicrofone;
-  /** Volumes guardados por NOME: o id muda a cada conexão. */
-  volumes: Record<string, VolumesDoParticipante>;
+  preferenciasDoMicrofone: MicrophonePreferences;
+  /**
+ * Volumes saved by NAME: the id changes with each connection.
+ */
+  volumes: Record<string, ParticipantVolumes>;
   avisosSonoros: boolean;
-  /** Aceitar o "chamar atenção" (tela treme e toca som) vindo de outros. */
+  /**
+ * Accept the "attention-seeking" (screen shakes and sound plays) coming from others.
+ */
   receberShake: boolean;
-  /** Avisar de mensagens e menções do chat (cartão ou notificação do sistema). */
+  /**
+ * Notify you of chat messages and mentions (card or system notification).
+ */
   notificacoes: boolean;
-  /** Tocar o som quando uma notificação chega. */
+  /**
+ * Play the sound when a notification arrives.
+ */
   somDasNotificacoes: boolean;
-  /** Volume local dos efeitos do painel (o que eu ouço, meu e dos outros). */
+  /**
+ * Local volume of panel effects (what I hear, mine and others).
+ */
   volumeDosEfeitos: number;
   protecaoExtra: boolean;
-  /** deviceId escolhido; vazio é o padrão do sistema. */
+  /**
+ * deviceId chosen; empty is the system default.
+ */
   microfoneId: string;
   saidaId: string;
 
   definirMudo: (mudo: boolean) => void;
   definirSurdo: (surdo: boolean, microfoneAntes?: boolean) => void;
-  definirVolumeGeral: (valor: number) => void;
+  setMasterVolume: (valor: number) => void;
   definirGanhoDoMicrofone: (valor: number) => void;
-  definirSensibilidade: (valor: number) => void;
-  definirPreferencias: (mudanca: Partial<PreferenciasDoMicrofone>) => void;
-  volumesDe: (nome: string) => VolumesDoParticipante;
-  ajustarVolume: (nome: string, mudanca: Partial<VolumesDoParticipante>) => void;
+  setSensitivity: (valor: number) => void;
+  definirPreferencias: (mudanca: Partial<MicrophonePreferences>) => void;
+  volumesDe: (nome: string) => ParticipantVolumes;
+  ajustarVolume: (nome: string, mudanca: Partial<ParticipantVolumes>) => void;
   definirAvisosSonoros: (ativo: boolean) => void;
   definirReceberShake: (ativo: boolean) => void;
   definirNotificacoes: (ativo: boolean) => void;
@@ -105,98 +123,98 @@ interface EstadoDoAudio {
   definirSaidaId: (id: string) => void;
 }
 
-export const useAudio = create<EstadoDoAudio>((set, get) => ({
-  // O microfone nasce ligado: entrar numa chamada não muda o que a pessoa
-  // escolheu. Quem quiser silêncio desliga — e a escolha vale até o app fechar.
+export const useAudio = create<AudioState>((set, get) => ({
+  // The microphone is turned on: joining a call does not change what the person
+  // he chose. If you want silence, turn it off — and the choice is valid until the app closes.
   mudo: false,
   surdo: false,
   microfoneAntesDaSurdez: true,
-  volumeGeral: lerNumero(ARMAZENAMENTO.volumeGeral, 1),
-  ganhoDoMicrofone: lerNumero(ARMAZENAMENTO.ganhoDoMicrofone, 1),
+  volumeGeral: lerNumero(STORAGE.volumeGeral, 1),
+  ganhoDoMicrofone: lerNumero(STORAGE.ganhoDoMicrofone, 1),
   sensibilidade: lerSensibilidade(),
-  preferenciasDoMicrofone: lerJson(ARMAZENAMENTO.microfone, {
+  preferenciasDoMicrofone: lerJson(STORAGE.microfone, {
     ...PADROES.microfone,
   }),
-  volumes: lerJson<Record<string, VolumesDoParticipante>>(
-    ARMAZENAMENTO.volumes,
+  volumes: lerJson<Record<string, ParticipantVolumes>>(
+    STORAGE.volumes,
     {},
   ),
-  avisosSonoros: localStorage.getItem(ARMAZENAMENTO.avisosSonoros) !== "0",
-  volumeDosEfeitos: lerNumero(ARMAZENAMENTO.volumeDosEfeitos, 1),
-  receberShake: localStorage.getItem(ARMAZENAMENTO.receberShake) !== "0",
-  notificacoes: localStorage.getItem(ARMAZENAMENTO.notificacoes) !== "0",
-  somDasNotificacoes: localStorage.getItem(ARMAZENAMENTO.somDasNotificacoes) !== "0",
-  protecaoExtra: localStorage.getItem(ARMAZENAMENTO.protecaoDeRetorno) === "1",
-  microfoneId: lerTexto(ARMAZENAMENTO.microfoneId),
-  saidaId: lerTexto(ARMAZENAMENTO.saidaId),
+  avisosSonoros: localStorage.getItem(STORAGE.avisosSonoros) !== "0",
+  volumeDosEfeitos: lerNumero(STORAGE.volumeDosEfeitos, 1),
+  receberShake: localStorage.getItem(STORAGE.receberShake) !== "0",
+  notificacoes: localStorage.getItem(STORAGE.notificacoes) !== "0",
+  somDasNotificacoes: localStorage.getItem(STORAGE.somDasNotificacoes) !== "0",
+  protecaoExtra: localStorage.getItem(STORAGE.protecaoDeRetorno) === "1",
+  microfoneId: lerTexto(STORAGE.microfoneId),
+  saidaId: lerTexto(STORAGE.saidaId),
 
-  definirMudo: (mudo) => set({ mudo }),
-  definirSurdo: (surdo, microfoneAntes) =>
-    set((estado) => ({
-      surdo,
-      microfoneAntesDaSurdez: microfoneAntes ?? estado.microfoneAntesDaSurdez,
+  definirMudo: (muted) => set({ mudo: muted }),
+  definirSurdo: (deafened, microfoneAntes) =>
+    set((state) => ({
+      surdo: deafened,
+      microfoneAntesDaSurdez: microfoneAntes ?? state.microfoneAntesDaSurdez,
     })),
-  definirVolumeGeral: (volumeGeral) => {
-    guardar(ARMAZENAMENTO.volumeGeral, String(volumeGeral));
+  setMasterVolume: (volumeGeral) => {
+    save(STORAGE.volumeGeral, String(volumeGeral));
     set({ volumeGeral });
   },
   definirGanhoDoMicrofone: (ganhoDoMicrofone) => {
-    guardar(ARMAZENAMENTO.ganhoDoMicrofone, String(ganhoDoMicrofone));
+    save(STORAGE.ganhoDoMicrofone, String(ganhoDoMicrofone));
     set({ ganhoDoMicrofone });
   },
-  definirSensibilidade: (sensibilidade) => {
-    guardar(ARMAZENAMENTO.sensibilidade, String(sensibilidade));
+  setSensitivity: (sensibilidade) => {
+    save(STORAGE.sensibilidade, String(sensibilidade));
     set({ sensibilidade });
   },
   definirPreferencias: (mudanca) =>
-    set((estado) => {
+    set((state) => {
       const preferenciasDoMicrofone = {
-        ...estado.preferenciasDoMicrofone,
+        ...state.preferenciasDoMicrofone,
         ...mudanca,
       };
-      guardar(ARMAZENAMENTO.microfone, preferenciasDoMicrofone);
+      save(STORAGE.microfone, preferenciasDoMicrofone);
       return { preferenciasDoMicrofone };
     }),
-  volumesDe: (nome) =>
-    get().volumes[nome] ?? { ...PADROES.volumes },
-  ajustarVolume: (nome, mudanca) =>
-    set((estado) => {
-      const atual = estado.volumes[nome] ?? { ...PADROES.volumes };
-      const volumes = { ...estado.volumes, [nome]: { ...atual, ...mudanca } };
-      guardar(ARMAZENAMENTO.volumes, volumes);
+  volumesDe: (name) =>
+    get().volumes[name] ?? { ...PADROES.volumes },
+  ajustarVolume: (name, mudanca) =>
+    set((state) => {
+      const atual = state.volumes[name] ?? { ...PADROES.volumes };
+      const volumes = { ...state.volumes, [name]: { ...atual, ...mudanca } };
+      save(STORAGE.volumes, volumes);
       return { volumes };
     }),
   definirAvisosSonoros: (avisosSonoros) => {
-    guardar(ARMAZENAMENTO.avisosSonoros, avisosSonoros ? "1" : "0");
+    save(STORAGE.avisosSonoros, avisosSonoros ? "1" : "0");
     set({ avisosSonoros });
   },
-  definirVolumeDosEfeitos: (valor) => {
-    const volumeDosEfeitos = Math.min(2, Math.max(0, valor));
-    guardar(ARMAZENAMENTO.volumeDosEfeitos, String(volumeDosEfeitos));
+  definirVolumeDosEfeitos: (value) => {
+    const volumeDosEfeitos = Math.min(2, Math.max(0, value));
+    save(STORAGE.volumeDosEfeitos, String(volumeDosEfeitos));
     set({ volumeDosEfeitos });
   },
   definirReceberShake: (receberShake) => {
-    guardar(ARMAZENAMENTO.receberShake, receberShake ? "1" : "0");
+    save(STORAGE.receberShake, receberShake ? "1" : "0");
     set({ receberShake });
   },
-  definirNotificacoes: (notificacoes) => {
-    guardar(ARMAZENAMENTO.notificacoes, notificacoes ? "1" : "0");
-    set({ notificacoes });
+  definirNotificacoes: (notifications) => {
+    save(STORAGE.notificacoes, notifications ? "1" : "0");
+    set({ notificacoes: notifications });
   },
   definirSomDasNotificacoes: (somDasNotificacoes) => {
-    guardar(ARMAZENAMENTO.somDasNotificacoes, somDasNotificacoes ? "1" : "0");
+    save(STORAGE.somDasNotificacoes, somDasNotificacoes ? "1" : "0");
     set({ somDasNotificacoes });
   },
   definirProtecaoExtra: (protecaoExtra) => {
-    guardar(ARMAZENAMENTO.protecaoDeRetorno, protecaoExtra ? "1" : "0");
+    save(STORAGE.protecaoDeRetorno, protecaoExtra ? "1" : "0");
     set({ protecaoExtra });
   },
   definirMicrofoneId: (microfoneId) => {
-    guardarOuApagar(ARMAZENAMENTO.microfoneId, microfoneId);
+    guardarOuApagar(STORAGE.microfoneId, microfoneId);
     set({ microfoneId });
   },
   definirSaidaId: (saidaId) => {
-    guardarOuApagar(ARMAZENAMENTO.saidaId, saidaId);
+    guardarOuApagar(STORAGE.saidaId, saidaId);
     set({ saidaId });
   },
 }));

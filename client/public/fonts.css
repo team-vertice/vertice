@@ -1,6 +1,6 @@
-/* Fontes servidas pelo próprio app: sem esta cópia local o cliente
-   dependeria da internet só para desenhar texto, e um desktop offline
-   (ou uma rede que bloqueia o Google) ficaria com a tipografia quebrada. */
+/* Fonts served by the app itself: without this local copy the client
+   would depend on the internet just to draw text, and an offline desktop
+   (or a network that blocks Google) would end up with broken typography. */
 
 @font-face {
   font-family: 'DM Sans';

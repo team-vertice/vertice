@@ -9,7 +9,7 @@ import { handlePresenceMessage } from "../../features/presence/presence.service.
 import { handleSignalingMessage } from "../../features/signaling/signaling.service.js";
 
 export function handleClientMessage(socket, message, context) {
-  // Auth é a única feature que pode ser usada antes da identidade.
+  // Auth is the only feature that can be used before identity.
   if (handleAuthMessage(socket, message)) return;
 
   // Daqui para baixo tudo exige identidade.

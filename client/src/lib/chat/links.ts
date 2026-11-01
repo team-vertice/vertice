@@ -1,51 +1,53 @@
-// Links dentro das mensagens do chat: quais trechos são link e quais links
-// são do YouTube. Puro: quem desenha é o componente.
+// Links within chat messages: which excerpts are links and which are links
+// are from YouTube. Pure: the component is the one who designs it.
 
-export type ParteDoTexto = { tipo: "texto"; valor: string } | { tipo: "link"; url: string };
+export type TextPart = { tipo: "texto"; valor: string } | { tipo: "link"; url: string };
 
-// Só http e https — `javascript:` e afins nunca viram link.
+// Only http and https — `javascript:` and the like never saw a link.
 const LINK = /\bhttps?:\/\/[^\s<>"']+/gi;
-// Pontuação colada no fim quase sempre é da frase, não do link.
-const PONTUACAO_DO_FIM = /[.,;:!?)\]}'"]+$/;
+// Punctuation pasted at the end is almost always from the sentence, not the link.
+const TRAILING_PUNCTUATION = /[.,;:!?)\]}'"]+$/;
 
-export function partesDoTexto(texto: string): ParteDoTexto[] {
-  const partes: ParteDoTexto[] = [];
-  let ultimo = 0;
-  for (const achado of texto.matchAll(LINK)) {
-    let url = achado[0];
-    const sobra = PONTUACAO_DO_FIM.exec(url)?.[0] ?? "";
-    // Um ")" só sai se não fecha um "(" do próprio link (Wikipédia faz isso).
-    const fechaDentro = sobra.startsWith(")") && url.slice(0, -sobra.length).includes("(");
-    if (sobra && !fechaDentro) url = url.slice(0, -sobra.length);
-    const inicio = achado.index ?? 0;
-    if (inicio > ultimo) partes.push({ tipo: "texto", valor: texto.slice(ultimo, inicio) });
-    partes.push({ tipo: "link", url });
-    ultimo = inicio + url.length;
+export function textParts(text: string): TextPart[] {
+  const parts: TextPart[] = [];
+  let last = 0;
+  for (const found of text.matchAll(LINK)) {
+    let url = found[0];
+    const remainder = TRAILING_PUNCTUATION.exec(url)?.[0] ?? "";
+    // A ")" only comes out if it doesn't close a "(" in the link itself (Wikipedia does this).
+    const closesInside = remainder.startsWith(")") && url.slice(0, -remainder.length).includes("(");
+    if (remainder && !closesInside) url = url.slice(0, -remainder.length);
+    const start = found.index ?? 0;
+    if (start > last) parts.push({ tipo: "texto", valor: text.slice(last, start) });
+    parts.push({ tipo: "link", url });
+    last = start + url.length;
   }
-  if (ultimo < texto.length) partes.push({ tipo: "texto", valor: texto.slice(ultimo) });
-  return partes;
+  if (last < text.length) parts.push({ tipo: "texto", valor: text.slice(last) });
+  return parts;
 }
 
-export const linksDoTexto = (texto: string): string[] =>
-  partesDoTexto(texto).flatMap((parte) => (parte.tipo === "link" ? [parte.url] : []));
+export const textLinks = (text: string): string[] =>
+  textParts(text).flatMap((part) => (part.tipo === "link" ? [part.url] : []));
 
-const ID_DO_YOUTUBE = /^[A-Za-z0-9_-]{11}$/;
-const HOSTS_DO_YOUTUBE = new Set(["youtube.com", "www.youtube.com", "m.youtube.com", "music.youtube.com"]);
+const YOUTUBE_ID = /^[A-Za-z0-9_-]{11}$/;
+const YOUTUBE_HOSTS = new Set(["youtube.com", "www.youtube.com", "m.youtube.com", "music.youtube.com"]);
 
-/** O id do vídeo, se o link é do YouTube; senão null. */
-export function idDoYoutube(endereco: string): string | null {
+/**
+ * The video id, if the link is from YouTube; otherwise null.
+ */
+export function youtubeId(address: string): string | null {
   let url: URL;
   try {
-    url = new URL(endereco);
+    url = new URL(address);
   } catch {
     return null;
   }
   let id: string | null = null;
   if (url.hostname === "youtu.be") id = url.pathname.slice(1).split("/")[0] ?? null;
-  else if (HOSTS_DO_YOUTUBE.has(url.hostname)) {
-    const [, primeira, segunda] = url.pathname.split("/");
-    if (primeira === "watch") id = url.searchParams.get("v");
-    else if (primeira === "shorts" || primeira === "embed" || primeira === "live") id = segunda ?? null;
+  else if (YOUTUBE_HOSTS.has(url.hostname)) {
+    const [, first, second] = url.pathname.split("/");
+    if (first === "watch") id = url.searchParams.get("v");
+    else if (first === "shorts" || first === "embed" || first === "live") id = second ?? null;
   }
-  return id && ID_DO_YOUTUBE.test(id) ? id : null;
+  return id && YOUTUBE_ID.test(id) ? id : null;
 }

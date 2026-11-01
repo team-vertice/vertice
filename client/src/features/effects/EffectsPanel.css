@@ -1,0 +1,11 @@
+/*
+ * Sound effects panel. Owner: features/effects/EffectsPanel.tsx. The global CSS is
+ * styles/base.css.
+ */
+
+.efeitos-sem-permissao {
+  color: var(--muted);
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}

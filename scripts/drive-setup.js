@@ -1,38 +1,37 @@
-// Percorre a tela de primeira execução: recusa endereço sem sentido, campo
-// vazio, um site que não é Vértice e um endereço onde não há ninguém — e só
-// então aceita o de verdade.
+// Walks through the first-run screen: rejects a meaningless address, an empty field, a site
+// that is not Vértice and an address where nobody is — and only then accept the real one.
 (async () => {
   const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
   const campo = document.querySelector("#endereco");
-  const erro = document.querySelector("#erro");
-  const conectar = document.querySelector("#conectar");
+  const error = document.querySelector("#erro");
+  const connect = document.querySelector("#conectar");
 
-  // Cada tentativa conversa com a rede e desabilita o botão enquanto isso;
-  // clicar por cima não faria nada.
-  const tentar = async (valor, tentativas = 100) => {
-    for (let i = 0; i < 40 && conectar.disabled; i += 1) await wait(250);
-    erro.textContent = "";
-    campo.value = valor;
-    conectar.click();
+  // Each attempt talks to the network and disables the button meanwhile;
+  // clicking on top of it would do nothing.
+  const tentar = async (value, tentativas = 100) => {
+    for (let i = 0; i < 40 && connect.disabled; i += 1) await wait(250);
+    error.textContent = "";
+    campo.value = value;
+    connect.click();
     for (let i = 0; i < tentativas; i += 1) {
-      if (erro.textContent) return erro.textContent;
+      if (error.textContent) return error.textContent;
       await wait(250);
     }
     return "";
   };
 
-  const recusouInvalido = await tentar("nem parece endereço", 20);
+  const recusouInvalido = await tentar("does not even look like an address", 20);
   const recusouVazio = await tentar("", 20);
   const recusouImpostor = await tentar(window.VERTICE_IMPOSTOR || "http://localhost:8412");
   const recusouEnderecoMorto = await tentar("http://localhost:9");
   const telaContinuaAberta = Boolean(document.querySelector("#conectar"));
 
-  for (let i = 0; i < 40 && conectar.disabled; i += 1) await wait(250);
+  for (let i = 0; i < 40 && connect.disabled; i += 1) await wait(250);
   const enviado = window.VERTICE_SETUP_URL;
   campo.value = enviado;
-  // O clique destrói esta janela, e com ela a promessa deste roteiro: por isso
-  // o relatório sai antes e o clique fica para o tique seguinte.
-  setTimeout(() => conectar.click(), 300);
+  // The click destroys this window, and with it this script's promise: that is why
+  // the report goes out first and the click is left for the next tick.
+  setTimeout(() => connect.click(), 300);
   return {
     recusouInvalido: Boolean(recusouInvalido),
     recusouVazio: Boolean(recusouVazio),

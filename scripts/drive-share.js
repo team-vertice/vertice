@@ -1,4 +1,4 @@
-// Abre o seletor de compartilhamento para inspeção visual.
+// Opens the share picker for visual inspection.
 (async () => {
   const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
   ui.definir("entrada-nome", "marina");

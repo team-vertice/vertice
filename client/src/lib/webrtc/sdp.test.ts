@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ajustarSdpDoAudio } from "./sdp";
+import { adjustAudioSdp } from "./sdp";
 
 const sdp = (linhas: string[]) => linhas.join("\r\n");
 
@@ -19,36 +19,36 @@ const base = sdp([
 const fmtpDe = (secao: string) =>
   secao.match(/a=fmtp:111 ([^\r\n]*)/)?.[1] ?? null;
 
-describe("ajuste do SDP de áudio", () => {
-  it("pede estéreo e a taxa escolhida", () => {
-    const voz = ajustarSdpDoAudio(base, 256_000).split("\r\nm=")[1] ?? "";
-    expect(voz).toContain("stereo=1");
-    expect(voz).toContain("maxaveragebitrate=256000");
+describe("adjusting the audio SDP", () => {
+  it("asks for stereo and the chosen rate", () => {
+    const voice = adjustAudioSdp(base, 256_000).split("\r\nm=")[1] ?? "";
+    expect(voice).toContain("stereo=1");
+    expect(voice).toContain("maxaveragebitrate=256000");
   });
 
-  it("dá parâmetros idênticos às duas m-lines de áudio", () => {
-    // Elas dividem o payload 111 dentro do mesmo BUNDLE; parâmetros diferentes
-    // são colisão de codec, e o navegador entrega áudio picotado nos dois
-    // canais quando isso acontece.
-    const secoes = ajustarSdpDoAudio(base, 128_000).split("\r\nm=");
+  it("gives identical parameters to both audio m-lines", () => {
+    // They divide the payload 111 within the same BUNDLE; different parameters
+    // are codec collision, and the browser delivers choppy audio in both
+    // channels when this happens.
+    const secoes = adjustAudioSdp(base, 128_000).split("\r\nm=");
     expect(fmtpDe(secoes[1] ?? "")).toBe(fmtpDe(secoes[2] ?? ""));
     expect(fmtpDe(secoes[1] ?? "")).toContain("maxaveragebitrate=128000");
   });
 
-  it("não mexe no vídeo", () => {
-    const video = ajustarSdpDoAudio(base, 128_000).split("\r\nm=")[3] ?? "";
+  it("don't touch the video", () => {
+    const video = adjustAudioSdp(base, 128_000).split("\r\nm=")[3] ?? "";
     expect(video).not.toContain("stereo=1");
   });
 
-  it("cria a linha de fmtp quando ela não existe", () => {
+  it("creates the fmtp line when it does not exist", () => {
     const semFmtp = base.replace(/a=fmtp:111 minptime=10;useinbandfec=1\r\n?/g, "");
-    const secoes = ajustarSdpDoAudio(semFmtp, 128_000).split("\r\nm=");
+    const secoes = adjustAudioSdp(semFmtp, 128_000).split("\r\nm=");
     expect(secoes[1]).toContain("a=fmtp:111 stereo=1");
     expect(fmtpDe(secoes[1] ?? "")).toBe(fmtpDe(secoes[2] ?? ""));
   });
 
-  it("devolve o SDP intacto quando não há áudio com Opus", () => {
+  it("returns SDP intact when there is no audio with Opus", () => {
     const soVideo = sdp(["v=0", "m=video 9 UDP/TLS/RTP/SAVPF 96", "a=rtpmap:96 VP8/90000"]);
-    expect(ajustarSdpDoAudio(soVideo, 128_000)).toBe(soVideo);
+    expect(adjustAudioSdp(soVideo, 128_000)).toBe(soVideo);
   });
 });

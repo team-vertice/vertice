@@ -1,0 +1,13 @@
+/* Google login block.
+   Owner: features/auth/GoogleButton.tsx. Global CSS is in styles/base.css. */
+
+.google-login {
+  margin-top: 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+.google-login > div:first-child {
+  min-height: 40px;
+}

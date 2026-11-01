@@ -1,0 +1,38 @@
+/*
+ * Peeked voice room: the stage in read-only mode, without interaction. Owner:
+ * features/call/RoomPreview.tsx. The stage CSS is styles/base.css.
+ */
+
+.previa .section-heading {
+  align-items: end;
+}
+.previa-aviso {
+  margin: 14px 0 0;
+  padding: 10px 12px;
+  border: 1px dashed var(--line);
+  border-radius: 9px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.previa-aviso b {
+  color: var(--ink);
+}
+.previa-vazia {
+  margin-top: 14px;
+  padding: 26px 16px;
+  border: 1px dashed var(--line);
+  border-radius: 9px;
+  color: var(--muted);
+  font-size: 13px;
+  text-align: center;
+}
+/* Nothing is clicked here: the card does not respond to the mouse like the one on the stage. */
+.previa .participant {
+  cursor: default;
+}
+.previa .participant .avatar {
+  margin-bottom: 18px;
+}
+.previa .etiqueta-cargo {
+  margin-right: 6px;
+}

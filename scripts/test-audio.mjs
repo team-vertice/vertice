@@ -1,5 +1,5 @@
-// Teste ponta a ponta do áudio do sistema no Linux: toca um tom no sink
-// padrão, roda o app de verdade e confere que o nível capturado não é silêncio.
+// End-to-end system audio test on Linux: Play a tone on the sink default, runs the app for
+// real and checks that the level captured is not silence.
 import { execFile, spawn } from "node:child_process";
 import { existsSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -9,7 +9,7 @@ const projectRoot = dirname(dirname(fileURLToPath(import.meta.url)));
 const tone = process.env.SMOKE_TONE || "/tmp/vertice-tone.wav";
 
 if (process.platform !== "linux") {
-  console.log("Teste específico de Linux; no Windows o áudio vem por loopback.");
+  console.log("Linux-specific test; on Windows the audio comes through loopback.");
   process.exit(0);
 }
 
@@ -49,7 +49,7 @@ const app = spawn(
   [
     join(projectRoot, "scripts", "launch.mjs"),
     "--no-dev",
-    // userData próprio: sem isto o teste herdaria o servidor configurado na máquina.
+    // Own userData: without this, the test would inherit the server configured on the machine.
     "--user-data-dir=/tmp/vertice-teste-audio",
   ],
   {
@@ -72,7 +72,7 @@ app.stdout.on("data", collect);
 app.stderr.on("data", collect);
 
 const timer = setTimeout(() => {
-  console.error("\nFalhou: o app não respondeu a tempo.");
+  console.error("\nFailed: the app did not respond in time.");
   app.kill("SIGKILL");
 }, 90000);
 
@@ -83,7 +83,7 @@ app.on("exit", () => {
   const line = output.split("\n").find((item) => item.includes("RESULTADO "));
   const result = line ? JSON.parse(line.split("RESULTADO ")[1]) : null;
   if (!result) {
-    console.error("\nFalhou: nenhum resultado do app.");
+    console.error("\nFailed: no result from the app.");
     process.exit(1);
   }
   console.log("\n" + JSON.stringify(result, null, 2));
@@ -91,8 +91,8 @@ app.on("exit", () => {
     result.compartilhando && result.temAudioDoSistema && result.ouviuOSistema;
   console.log(
     ok
-      ? "\nOK: o áudio do sistema chegou ao app com sinal."
-      : "\nFalhou: o áudio do sistema não chegou com sinal.",
+      ? "\nOK: system audio reached the app with signal."
+      : "\nFailed: system audio did not arrive with signal.",
   );
   process.exit(ok ? 0 : 1);
 });

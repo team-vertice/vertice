@@ -1,0 +1,12 @@
+# Regras da lint do contrato dos bots. Só a exceção necessária:
+#
+#   npx --yes @redocly/cli lint --config server/bots/redocly.yaml server/bots/openapi.json
+#
+# As três rotas de documentação (`/api/bots/docs`, `/openapi.json`,
+# `/asyncapi.json`) são GET de leitura: a única falha possível é 503 (módulo de
+# bots desligado), que já está documentada. Exigir um 4XX ali seria inventar
+# resposta que não existe.
+extends:
+  - recommended
+rules:
+  operation-4xx-response: off

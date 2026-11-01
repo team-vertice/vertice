@@ -1,27 +1,27 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useAudio } from "@/stores/audio";
-import { useChamada } from "@/stores/chamada";
-import type { Sala } from "@/types/signaling";
+import { useCall } from "@/stores/call";
+import type { Room } from "@/types/signaling-internal";
 
 const capturarDispositivo = vi.hoisted(() => vi.fn());
 
-vi.mock("@/lib/audio/microfone", () => ({
+vi.mock("@/lib/audio/microphone", () => ({
   capturarDispositivo,
-  processar: vi.fn(() => ({ getTracks: () => [], getAudioTracks: () => [] })),
-  encerrar: vi.fn(),
-  nivelDoMicrofone: () => 0,
+  processMicrophone: vi.fn(() => ({ getTracks: () => [], getAudioTracks: () => [] })),
+  closeMicrophone: vi.fn(),
+  microphoneLevel: () => 0,
   aplicarPreferencias: vi.fn(),
-  definirGanho: vi.fn(),
-  definirSensibilidade: vi.fn(),
+  setGain: vi.fn(),
+  setSensitivity: vi.fn(),
 }));
-vi.mock("@/lib/audio/grafo", () => ({
+vi.mock("@/lib/audio/graph", () => ({
   definirSaida: vi.fn(async () => true),
-  definirVolumeGeral: vi.fn(),
+  setMasterVolume: vi.fn(),
 }));
 
-const { criarAcoesDeAudio, estadoDoMicrofone } = await import("./audio");
+const { createAudioActions, estadoDoMicrofone } = await import("./audio");
 
-const SALA: Sala = {
+const ROOM: Room = {
   code: "PATIO",
   name: "Pátio",
   description: "",
@@ -31,20 +31,20 @@ const SALA: Sala = {
 
 const FLUXO = { getTracks: () => [], getAudioTracks: () => [] };
 
-function criar() {
-  const eventos = { avisos: [] as string[], presenca: 0, sons: [] as string[], tracks: 0 };
-  const acoes = criarAcoesDeAudio({
-    avisar: (mensagem) => eventos.avisos.push(mensagem),
+function create() {
+  const events = { avisos: [] as string[], presenca: 0, sons: [] as string[], tracks: 0 };
+  const acoes = createAudioActions({
+    avisar: (message) => events.avisos.push(message),
     anunciarPresenca: () => {
-      eventos.presenca += 1;
+      events.presenca += 1;
     },
-    som: (evento) => eventos.sons.push(evento),
+    som: (event) => events.sons.push(event),
     aplicarVolumesDe: () => {},
     atualizarTracks: async () => {
-      eventos.tracks += 1;
+      events.tracks += 1;
     },
   });
-  return { acoes, eventos };
+  return { acoes, eventos: events };
 }
 
 describe("microfone nas chamadas", () => {
@@ -54,16 +54,16 @@ describe("microfone nas chamadas", () => {
     estadoDoMicrofone.processado = null;
     capturarDispositivo.mockResolvedValue({ fluxo: FLUXO });
     useAudio.setState({ mudo: false, surdo: false, microfoneAntesDaSurdez: true });
-    useChamada.setState({ sala: null });
+    useCall.setState({ sala: null });
   });
 
-  it("o padrão é desmutado — a chamada não nasce muda", () => {
+  it("the default is unmuted — the call is not muted", () => {
     expect(useAudio.getInitialState().mudo).toBe(false);
   });
 
-  it("entrar desmutado abre a captura: nada de 'desmutado' e sem áudio", async () => {
-    useChamada.setState({ sala: SALA });
-    const { acoes, eventos } = criar();
+  it("entering unmuted opens the capture: no 'unmuted' and no audio", async () => {
+    useCall.setState({ sala: ROOM });
+    const { acoes, eventos } = create();
     await acoes.aplicarMicrofoneNaSala();
 
     expect(capturarDispositivo).toHaveBeenCalledTimes(1);
@@ -72,20 +72,20 @@ describe("microfone nas chamadas", () => {
     expect(useAudio.getState().mudo).toBe(false);
   });
 
-  it("entrar mutado não abre o microfone", async () => {
-    useChamada.setState({ sala: SALA });
+  it("entering muted does not open the microphone", async () => {
+    useCall.setState({ sala: ROOM });
     useAudio.setState({ mudo: true });
-    const { acoes, eventos } = criar();
+    const { acoes, eventos } = create();
     await acoes.aplicarMicrofoneNaSala();
 
     expect(capturarDispositivo).not.toHaveBeenCalled();
     expect(eventos.presenca).toBe(0);
   });
 
-  it("sem permissão, a sala avisa e fica mutado (sem prometer áudio que não existe)", async () => {
-    useChamada.setState({ sala: SALA });
+  it("without permission, the room warns and is muted (without promising audio that doesn't exist)", async () => {
+    useCall.setState({ sala: ROOM });
     capturarDispositivo.mockRejectedValue(new Error("negado"));
-    const { acoes, eventos } = criar();
+    const { acoes, eventos } = create();
     await acoes.aplicarMicrofoneNaSala();
 
     expect(useAudio.getState().mudo).toBe(true);
@@ -93,9 +93,9 @@ describe("microfone nas chamadas", () => {
     expect(eventos.presenca).toBe(1);
   });
 
-  it("fora da chamada o botão é só a preferência: não segura o microfone", async () => {
+  it("outside of the call, the button is just the preference: don't hold the microphone", async () => {
     useAudio.setState({ mudo: true });
-    const { acoes, eventos } = criar();
+    const { acoes, eventos } = create();
     await acoes.alternarMicrofone();
 
     expect(useAudio.getState().mudo).toBe(false);
@@ -104,9 +104,9 @@ describe("microfone nas chamadas", () => {
   });
 
   it("dentro da chamada, desmutar abre o microfone de verdade", async () => {
-    useChamada.setState({ sala: SALA });
+    useCall.setState({ sala: ROOM });
     useAudio.setState({ mudo: true });
-    const { acoes, eventos } = criar();
+    const { acoes, eventos } = create();
     await acoes.alternarMicrofone();
 
     expect(capturarDispositivo).toHaveBeenCalledTimes(1);
@@ -115,9 +115,9 @@ describe("microfone nas chamadas", () => {
     expect(eventos.sons).toContain("microfone");
   });
 
-  it("mutar fecha a captura e mantém a preferência para a próxima chamada", async () => {
-    useChamada.setState({ sala: SALA });
-    const { acoes } = criar();
+  it("muting closes the capture and maintains the preference for the next call", async () => {
+    useCall.setState({ sala: ROOM });
+    const { acoes } = create();
     await acoes.aplicarMicrofoneNaSala();
     await acoes.alternarMicrofone();
 

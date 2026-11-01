@@ -18,10 +18,10 @@ export function handleConnection(socket) {
   sockets.set(socket.id, socket);
 
   socket.on("error", (error) => {
-    console.error("Socket com erro:", error.message);
+    console.error("Socket error:", error.message);
   });
 
-  // O cliente precisa saber o próprio id para não se tratar como peer remoto.
+  // The client needs to know its own id to avoid treating itself as a remote peer.
   send(socket, {
     type: "session",
     id: socket.id,
@@ -50,11 +50,11 @@ export function handleConnection(socket) {
       return;
     }
 
-    // Uma mensagem malformada não pode derrubar o servidor inteiro.
+    // One malformed message cannot bring down the entire server.
     try {
       handleClientMessage(socket, message, { sockets });
     } catch (error) {
-      console.error("Mensagem rejeitada:", error);
+      console.error("Message rejected:", error);
       send(socket, {
         type: "error",
         message: "Não entendi essa mensagem.",

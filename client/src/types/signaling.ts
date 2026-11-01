@@ -1,308 +1,437 @@
-// Contratos da sinalização. União discriminada de propósito: deixar de tratar
-// uma mensagem passa a ser erro de compilação, e foi exatamente aí (mensagem
-// inesperada, estado divergente) que nasceram vários bugs do cliente anterior.
-import type { Efeito } from "./domain";
+// Signage contracts. Union discriminated against on purpose: failing to treat
+// a message becomes a compilation error, and it was exactly there (message
+// unexpected, divergent state) that several bugs were born from the previous client.
+import type { Language } from "@/i18n/languages";
+import type { BotButton, Effect } from "./domain";
+import type { PresenceStatus } from "./presence";
 import type {
-  Cargo,
-  CargoResumido,
-  MembroDoServidor,
-  Perfil,
-  PermissaoDeSala,
-  PermissoesDaSala,
-  ValorDePermissao,
-} from "./cargos";
+  Cargo as Role,
+  CargoResumido as RoleSummary,
+  MembroDoServidor as ServerMember,
+  Perfil as Profile,
+  RoomPermission,
+  PermissoesDaSala as RoomPermissions,
+  PermissionValue,
+} from "./roles";
 import type {
-  MensagemDoChatParaOServidor,
-  MensagemDoChatVindaDoServidor,
+  ChatMessageToServer,
+  ChatMessageFromServer,
 } from "./chat";
 
-/** Quem está numa sala, como a barra lateral mostra. */
-export interface ParticipanteDaLista {
+/**
+ * Who is in a room, as the sidebar shows.
+ */
+export interface ListParticipant {
   id: string;
-  name: string;
+  userName: string;
+  avatar?: string | null;
+  avatarMime?: string | null;
+  status?: PresenceStatus;
   account: boolean;
   muted: boolean;
   screenSharing: boolean;
   deafened: boolean;
-  /** Cargo mais alto, só para a etiqueta; nulo em servidor local/convidado. */
-  cargo?: CargoResumido | null;
-}
-
-export interface SalaResumo {
-  code: string;
-  name: string;
-  description: string;
-  icon: string;
-  /** "texto": o chat ocupa o centro no lugar da chamada. */
-  tipo?: "voz" | "texto";
-  count: number;
-  /** Só isto é público; a senha nunca sai do servidor. */
-  protegida?: boolean;
-  /** Vazio nas salas com senha: ali só a quantidade é pública. */
-  participantes?: ParticipanteDaLista[];
-  /** Resolvido pelo servidor para este socket: o compositor depende disto. */
-  podeConversar?: boolean;
-  /** Dono da sala, Administrador ou `gerenciar_salas`. */
-  gerenciar?: boolean;
-}
-
-export interface Sala {
-  code: string;
-  name: string;
-  description: string;
-  icon: string;
-  tipo?: "voz" | "texto";
-  protegida?: boolean;
-  podeConversar?: boolean;
-  gerenciar?: boolean;
-}
-
-/** Alvo da tela de permissões: uma conta já cadastrada. */
-export interface MembroDeSala {
-  contaId: string;
-  usuario: string;
-  dono: boolean;
-}
-
-/** Um grupo de salas na barra lateral, como vai e volta pelo servidor. */
-export interface GrupoDeSalas {
-  id: string;
-  nome: string;
-  /** Códigos na ordem em que aparecem; mistura salas de voz e canais. */
-  salas: string[];
   /**
-   * Exceções do grupo (mesmo formato da sala). Só vem para quem pode
-   * organizar, e some quando o grupo não tem nenhuma.
-   */
-  permissoes?: PermissoesDaSala;
+ * Higher role, just for the etiquette; null on local/guest server.
+ */
+  role?: RoleSummary | null;
+  /**
+ * It's a bot (server/bots/): it shows the badge BOT.
+ */
+  bot?: boolean;
 }
 
-export interface LayoutDasSalas {
-  grupos: GrupoDeSalas[];
-  /** Salas fora de qualquer grupo ("Sem grupo"). */
-  soltas: string[];
+export interface RoomSummary {
+  code: string;
+  roomName: string;
+  description: string;
+  icon: string;
+  /**
+ * "text": the chat takes center stage instead of the call.
+ */
+  kind?: "voice" | "text";
+  count: number;
+  /**
+ * Only this is public; the password never leaves the server.
+ */
+  protected?: boolean;
+  /**
+ * Empty in rooms with password: only the quantity there is public.
+ */
+  participants?: ListParticipant[];
+  /**
+ * Server-resolved for this socket: composer depends on this.
+ */
+  canChat?: boolean;
+  /**
+ * Room owner, Administrator or `gerenciar_salas`.
+ */
+  manage?: boolean;
+}
+
+export interface Room {
+  code: string;
+  roomName: string;
+  description: string;
+  icon: string;
+  kind?: "voice" | "text";
+  protected?: boolean;
+  canChat?: boolean;
+  manage?: boolean;
 }
 
 /**
- * Quem enxerga um canal. Vem pronto do servidor: `online` é ter um socket
- * aberto agora; `visitante` é quem entrou sem conta; `cargo` é só a etiqueta.
+ * Target of the permissions screen: an already registered account.
  */
-export interface PessoaDoCanal {
-  /** Ausente no visitante, que não tem conta. */
-  contaId?: string | null;
-  /** Login da conta (ou o nome do visitante). */
-  usuario: string;
-  /** Nome de exibição: é o que a lista mostra e o que se digita depois do `@`. */
-  exibicao?: string;
-  dono?: boolean;
-  cargo?: CargoResumido | null;
-  online: boolean;
-  visitante?: boolean;
+export interface RoomMember {
+  accountId: string;
+  userName: string;
+  owner: boolean;
 }
 
-export interface PeerRemoto {
+/**
+ * A group of rooms in the sidebar, as you go back and forth across the server.
+ */
+export interface RoomGroup {
   id: string;
-  name: string;
+  groupName: string;
+  /**
+ * Codes in the order they appear; mixes voice rooms and channels.
+ */
+  rooms: string[];
+  /**
+ * Group exceptions (same room format). It only comes to those who can
+ * organize, and disappears when the group has none.
+ */
+  permissions?: RoomPermissions;
+}
+
+export interface RoomLayout {
+  groups: RoomGroup[];
+  /**
+ * Rooms outside any group ("No Group").
+ */
+  loose: string[];
+}
+
+/**
+ * Who sees a channel. It comes ready from the server: `online` is to have a socket
+ * open now; `visitante` is the one who entered without an account; `cargo` is just the label.
+ */
+export interface ChannelPerson {
+  /**
+ * Absent in the guest, who does not have an account.
+ */
+  accountId?: string | null;
+  /**
+ * Account login (or guest name).
+ */
+  userName: string;
+  /**
+ * Display name: this is what the list shows and what you type after the `@`.
+ */
+  displayName?: string;
+  owner?: boolean;
+  role?: RoleSummary | null;
+  online: boolean;
+  /** Null when offline; "invisivel" appears in the offline group. */
+  status?: PresenceStatus | null;
+  guest?: boolean;
+  /**
+ * It's a bot (server/bots/), not a person: the list shows the badge BOT.
+ */
+  bot?: boolean;
+}
+
+/**
+ * Command that a bot announced — composer autocomplete uses this.
+ */
+export interface BotCommand {
+  commandName: string;
+  description?: string;
+}
+
+/**
+ * A bot that writes to the channel, with the prefix and what it announces.
+ */
+export interface BotWithCommands {
+  id: string;
+  userName: string;
+  displayName?: string;
+  /**
+   * Channel prefix (`!`); `null` = channel without prefix, without autocomplete.
+   * The English contract calls it `prefix`.
+   */
+  prefix?: string | null;
+  /** @deprecated Old field name; still sent by older servers. */
+  prefixo?: string | null;
+  commands: BotCommand[];
+}
+
+export interface RemotePeer {
+  id: string;
+  userName: string;
+  avatar?: string | null;
+  avatarMime?: string | null;
+  status?: PresenceStatus;
   account: boolean;
   muted: boolean;
   screenSharing: boolean;
   deafened?: boolean;
-  cargo?: CargoResumido | null;
+  role?: RoleSummary | null;
+  /**
+ * It's a bot (server/bots/): it shows the badge BOT.
+ */
+  bot?: boolean;
+  /**
+ * Card buttons, announced by the bot at the gateway.
+ */
+  buttons?: BotButton[];
 }
 
-export type SinalWebRTC =
+export type WebRTCSignal =
   | { type: "offer"; description: RTCSessionDescriptionInit }
   | { type: "answer"; description: RTCSessionDescriptionInit }
   | { type: "candidate"; candidate: RTCIceCandidateInit };
 
-export type MensagemDoServidor =
+export type ServerMessage =
   | { type: "session"; id: string; token?: string }
   | { type: "ice-config"; servers: RTCIceServer[] }
-  | { type: "vertice"; protocolo: number; versao: string }
+  | { type: "vertice"; protocol: number; version: string }
   | { type: "eco"; t: number }
-  | { type: "incompativel"; message: string; protocolo: number; versao: string }
-  | { type: "rooms"; rooms: SalaResumo[] }
+  | { type: "incompatible"; message: string; protocol: number; version: string }
+  | { type: "rooms"; rooms: RoomSummary[] }
   | {
       type: "auth-config";
-      modo: "local" | "servidor";
-      registro: "aberto" | "fechado";
-      senhaMinima: number;
-      cargos: boolean;
-      convidados: boolean;
+      mode: "local" | "server";
+      registration: "open" | "closed";
+      minPassword: number;
+      roles: boolean;
+      guests: boolean;
       google: boolean;
       googleClientId?: string;
-      expiracaoAcessoMs: number;
-      expiracaoRefreshMs: number;
-      expiracaoConvidadoMs?: number;
-      /** Dias entre trocas de nome de usuário; 0 = pode trocar sempre. */
-      trocaDeUsuarioDias?: number;
+      accessExpiryMs: number;
+      refreshExpiryMs: number;
+      guestExpiryMs?: number;
+      /**
+ * Days between username changes; 0 = can always change.
+ */
+      usernameChangeDays?: number;
     }
   | {
       type: "auth";
-      acesso: string;
-      expiraEm: number;
+      access: string;
+      expiresAt: number;
       refresh?: string;
-      refreshExpiraEm?: number;
-      perfil: Perfil;
+      refreshExpiresAt?: number;
+      profile: Profile;
     }
-  | { type: "authenticated"; name: string; account: boolean; perfil?: Perfil }
+  | { type: "authenticated"; userName: string; account: boolean; profile?: Profile }
   | { type: "auth-error"; message: string }
-  | { type: "sessao-expirada"; motivo: "expirada" | "revogada" | "reuso" }
-  | { type: "google:desafio"; desafio: string }
-  | { type: "deslogado" }
-  | { type: "conta:perfil"; perfil: Perfil }
+  | { type: "session-expired"; reason: "expired" | "revoked" | "reuse" }
+  | { type: "google:challenge"; challenge: string }
+  | { type: "logged-out" }
+  | { type: "account:profile"; profile: Profile }
   | {
-      type: "conta:erro";
+      type: "account:error";
       message: string;
-      codigo?: string;
-      /** Qual mensagem falhou (`cargo:*`, `membro:*`, `conta:*`). */
-      origem?: string;
+      errorCode?: string;
+      /**
+ * Which message failed (`role:*`, `member:*`, `conta:*`).
+ */
+      origin?: string;
     }
-  | { type: "cargo:lista"; cargos: Cargo[]; meuCargoMaximo: number }
-  | { type: "cargo:criado" | "cargo:atualizado"; cargo: Cargo }
-  | { type: "cargo:removido"; id: string }
-  | { type: "membro:lista"; membros: MembroDoServidor[] }
-  | { type: "membro:atualizado"; membro: MembroDoServidor }
-  | { type: "room-created"; code: string; name?: string; tipo?: "voz" | "texto"; protegida?: boolean; temporaria?: boolean }
-  | { type: "senha-necessaria"; code: string; tentativaErrada: boolean; texto?: boolean }
-  | { type: "acesso-negado"; code: string; message: string }
-  | { type: "acesso-removido"; code: string; message: string }
-  | { type: "sala-apagada"; code: string; message: string }
+  | { type: "role:list"; roles: Role[]; myMaxRole: number }
+  | { type: "role:created" | "role:updated"; role: Role }
+  | { type: "role:removed"; id: string }
+  | { type: "member:list"; members: ServerMember[] }
+  | { type: "member:updated"; member: ServerMember }
+  | { type: "room-created"; code: string; roomName?: string; kind?: "voice" | "text"; protected?: boolean; temporary?: boolean }
+  | { type: "password-required"; code: string; wrongAttempt: boolean; text?: boolean }
+  | { type: "access-denied"; code: string; message: string }
+  | { type: "access-removed"; code: string; message: string }
+  | { type: "room-deleted"; code: string; message: string }
   | {
-      type: "sala:permissoes";
+      type: "room:permissions";
       code: string;
-      /** Salas padrão (Pátio, Estúdio, Varanda) não podem ser apagadas. */
-      permanente?: boolean;
-      permissoes: PermissoesDaSala;
-      /** A sala está herdando as exceções do grupo? (opção à parte, reversível) */
-      herdaGrupo?: boolean;
-      /** Grupo em que a sala está, com as exceções dele; null = sem grupo. */
-      grupo?: { id: string; nome: string; permissoes: PermissoesDaSala } | null;
-      catalogo: { chave: PermissaoDeSala; rotulo: string; descricao: string }[];
-      cargos: Cargo[];
-      membros: MembroDeSala[];
+      /**
+ * Standard rooms (Courtyard, Studio, Balcony) cannot be deleted.
+ */
+      permanent?: boolean;
+      permissions: RoomPermissions;
+      /**
+ * Is the room inheriting group exceptions? (option separately, reversible)
+ */
+      inheritsGroup?: boolean;
+      /**
+ * Group the room is in, with its exceptions; null = no group.
+ */
+      group?: { id: string; name: string; permissions: RoomPermissions } | null;
+      catalog: { key: RoomPermission; label: string; description: string }[];
+      roles: Role[];
+      members: RoomMember[];
     }
   | {
-      type: "sala:grupo:permissoes";
+      type: "room:group:permissions";
       grupoId: string;
-      nome: string;
-      permissoes: PermissoesDaSala;
-      catalogo: { chave: PermissaoDeSala; rotulo: string; descricao: string }[];
-      cargos: Cargo[];
-      membros: MembroDeSala[];
+      name: string;
+      permissions: RoomPermissions;
+      catalog: { key: RoomPermission; label: string; description: string }[];
+      roles: Role[];
+      members: RoomMember[];
     }
-  | { type: "sala:erro"; code?: string; message: string; texto?: boolean }
+  | { type: "room:error"; code?: string; message: string; text?: boolean }
   | {
-      type: "sala:pessoas";
+      type: "room:people";
       code: string;
-      /** Quem pode ver o canal, online primeiro. */
-      pessoas: PessoaDoCanal[];
-      /** Só quando o servidor não conseguiu montar a lista. */
-      erro?: string;
+      /**
+ * Who can view the channel, online first.
+ */
+      people: ChannelPerson[];
+      /**
+ * Only when the server was unable to assemble the list.
+ */
+      error?: string;
     }
   | {
-      type: "sala:grupos";
-      /** `null` = o servidor ainda não tem grupos; o cliente monta o padrão. */
-      layout: LayoutDasSalas | null;
-      /** Só Dono/Administrador organiza os grupos. */
+      type: "room:commands";
+      code: string;
+      /**
+ * Bots that write to the channel and are connected now.
+ */
+      bots: BotWithCommands[];
+    }
+  | {
+      /**
+ * Response to clicking a button on a bot card.
+ */
+      type: "bot:action:result";
+      bot: string;
+      room: string;
+      action: string;
+      ok: boolean;
+      /**
+ * Why didn't it work (bot down, action he doesn't have...).
+ */
+      error?: string;
+    }
+  | {
+      type: "room:groups";
+      /**
+ * `null` = the server has no groups yet; the client assembles the layout.
+ */
+      layout: RoomLayout | null;
+      /**
+ * Only the Owner/Administrator organizes the groups.
+ */
       podeEditar: boolean;
     }
-  | { type: "room-joined"; room: Sala; peers: PeerRemoto[] }
+  | { type: "room-joined"; room: Room; peers: RemotePeer[] }
   | {
-      type: "sala-aberta";
+      type: "room-open";
       code: string;
-      name: string;
+      roomName: string;
       description?: string;
       icon?: string;
-      tipo: "texto";
-      podeConversar?: boolean;
-      gerenciar?: boolean;
+      kind: "texto";
+      canChat?: boolean;
+      manage?: boolean;
     }
   | {
-      type: "retomado";
+      type: "resumed";
       id: string;
       token?: string;
-      name: string;
+      userName: string;
       account: boolean;
-      room: Sala;
-      peers: PeerRemoto[];
-      perfil?: Perfil;
+      room: Room;
+      peers: RemotePeer[];
+      profile?: Profile;
     }
-  | { type: "retomada-falhou" }
-  | { type: "peer-joined"; peer: PeerRemoto }
-  | { type: "peer-updated"; peer: PeerRemoto }
+  | { type: "resume-failed" }
+  | { type: "peer-joined"; peer: RemotePeer }
+  | { type: "peer-updated"; peer: RemotePeer }
   | { type: "peer-left"; id: string }
   | { type: "shake"; from: string }
-  | { type: "efeito:lista"; efeitos: Efeito[] }
-  | { type: "efeito:novo"; efeito: Efeito }
-  | { type: "efeito:removido"; id: string }
-  | { type: "efeito:tocou"; from: string; id: string; icone: string; texto: string }
-  | { type: "signal"; from: string; signal: SinalWebRTC }
+  | { type: "effect:list"; effects: Effect[] }
+  | { type: "effect:new"; effect: Effect }
+  | { type: "effect:removed"; id: string }
+  | { type: "effect:played"; from: string; id: string; icon: string; text: string }
+  | { type: "signal"; from: string; signal: WebRTCSignal }
   | { type: "ping" }
   | { type: "error"; message: string }
-  | MensagemDoChatVindaDoServidor;
+  | ChatMessageFromServer;
 
-export type MensagemDoCliente =
-  | { type: "guest"; name: string }
+export type ClientMessage =
+  | { type: "guest"; guestName: string }
   | { type: "register" | "login"; username: string; password: string }
-  | { type: "autenticar"; token: string }
-  | { type: "renovar"; refresh: string }
-  | { type: "google:desafio"; nonce?: string }
-  | { type: "login:google"; credencial: string; desafio: string }
+  | { type: "authenticate"; token: string }
+  | { type: "renew"; refresh: string }
+  | { type: "google:challenge"; nonce?: string }
+  | { type: "login:google"; credential: string; challenge: string }
   | { type: "logout" }
-  | { type: "conta:exibicao"; exibicao: string }
-  | { type: "conta:usuario"; usuario: string; senha: string }
-  | { type: "cargo:listar" }
-  | { type: "cargo:criar"; nome: string; cor: string; permissoes: string[] }
+  | { type: "account:display"; displayName: string }
+  | { type: "account:username"; username: string; password: string }
+  | { type: "account:language"; language: Language }
+  | { type: "role:list" }
+  | { type: "role:create"; name: string; color: string; permissions: string[] }
   | {
-      type: "cargo:editar";
+      type: "role:edit";
       id: string;
-      nome?: string;
-      cor?: string;
-      permissoes?: string[];
+      name?: string;
+      color?: string;
+      permissions?: string[];
     }
-  | { type: "cargo:remover"; id: string }
-  | { type: "cargo:reordenar"; ids: string[] }
-  | { type: "membro:listar" }
-  | { type: "membro:cargos"; contaId: string }
-  | { type: "membro:atribuir"; contaId: string; cargoId: string }
-  | { type: "membro:retirar"; contaId: string; cargoId: string }
-  | { type: "retomar"; token: string }
-  | { type: "cliente"; protocolo: number; versao: string }
+  | { type: "role:remove"; id: string }
+  | { type: "role:reorder"; ids: string[] }
+  | { type: "member:list" }
+  | { type: "member:roles"; accountId: string }
+  | { type: "member:assign"; accountId: string; roleId: string }
+  | { type: "member:remove"; accountId: string; roleId: string }
+  | { type: "resume"; token: string }
+  | { type: "cliente"; protocol: number; version: string; wire?: "en" }
   | { type: "eco"; t: number }
-  | { type: "create-room"; code?: string; name?: string; kind?: "voz" | "texto"; password?: string; temporary?: boolean }
+  | { type: "create-room"; code?: string; name?: string; kind?: "voice" | "text"; password?: string; temporary?: boolean }
   | { type: "join-room"; code: string; password?: string }
-  | { type: "sala:permissoes"; code: string }
-  | { type: "sala:apagar"; code: string }
-  | { type: "sala:abrir"; code: string; password?: string }
-  | { type: "sala:pessoas"; code: string }
-  | { type: "sala:grupos" }
-  | { type: "sala:grupos:salvar"; layout: LayoutDasSalas }
+  | { type: "room:permissions"; code: string }
+  | { type: "room:delete"; code: string }
+  | { type: "room:open"; code: string; password?: string }
+  | { type: "room:people"; code: string }
+  | { type: "server:people" }
+  | { type: "room:commands"; code: string }
+  | { type: "bot:action"; bot: string; room: string; action: string }
+  | { type: "room:groups" }
+  | { type: "room:groups:save"; layout: RoomLayout }
   | {
-      type: "sala:permissao";
+      type: "room:permission";
       code: string;
-      alvo: string;
-      chave: PermissaoDeSala;
-      /** null = voltar a herdar. */
-      valor: ValorDePermissao | null;
+      target: string;
+      key: RoomPermission;
+      /**
+ * null = return to inherit.
+ */
+      value: PermissionValue | null;
     }
   | {
-      type: "sala:grupo:permissoes";
+      type: "room:group:permissions";
       grupoId: string;
     }
   | {
-      type: "sala:grupo:permissao";
+      type: "room:group:permission";
       grupoId: string;
-      alvo: string;
-      chave: PermissaoDeSala;
-      /** null = voltar a herdar. */
-      valor: ValorDePermissao | null;
+      target: string;
+      key: RoomPermission;
+      /**
+ * null = return to inherit.
+ */
+      value: PermissionValue | null;
     }
   | {
-      type: "sala:herdar";
+      type: "room:inherit";
       code: string;
-      /** Ligar/desligar a herança do grupo. Reversível a qualquer momento. */
-      herdar: boolean;
+      /**
+ * Turn on/off group inheritance. Reversible at any time.
+ */
+      inherit: boolean;
     }
   | { type: "leave-room" }
   | {
@@ -311,10 +440,11 @@ export type MensagemDoCliente =
       screenSharing: boolean;
       deafened: boolean;
     }
-  | { type: "signal"; to: string; signal: SinalWebRTC }
+  | { type: "status"; status: PresenceStatus }
+  | { type: "signal"; to: string; signal: WebRTCSignal }
   | { type: "shake"; to?: string }
-  | { type: "efeito:listar" }
-  | { type: "efeito:tocar"; id: string }
-  | { type: "efeito:remover"; id: string }
+  | { type: "effect:list" }
+  | { type: "effect:play"; id: string }
+  | { type: "effect:remove"; id: string }
   | { type: "pong" }
-  | MensagemDoChatParaOServidor;
+  | ChatMessageToServer;

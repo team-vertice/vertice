@@ -7,10 +7,10 @@ const link = (id: string, sistema: LinkDeDownload["sistema"]): LinkDeDownload =>
   rotulo: id,
   url: `https://exemplo.com/${id}`,
 });
-const todos = [link("windows", "windows"), link("linux-deb", "linux"), link("linux-appimage", "linux"), link("macos", "macos")];
+const all = [link("windows", "windows"), link("linux-deb", "linux"), link("linux-appimage", "linux"), link("macos", "macos")];
 
 describe("sistema do navegador", () => {
-  it("reconhece desktop; celular e tablet não têm app para baixar", () => {
+  it("recognizes desktop; cell phone and tablet do not have an app to download", () => {
     expect(sistemaDoNavegador("Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/140")).toBe("windows");
     expect(sistemaDoNavegador("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Safari/605")).toBe("macos");
     expect(sistemaDoNavegador("Mozilla/5.0 (X11; Linux x86_64; rv:130.0) Firefox/130")).toBe("linux");
@@ -21,21 +21,21 @@ describe("sistema do navegador", () => {
   });
 });
 
-describe("opção já escolhida ao abrir", () => {
-  it("é a do sistema da pessoa; no Linux, o primeiro (.deb)", () => {
-    expect(escolhaInicial(todos, "windows")?.id).toBe("windows");
-    expect(escolhaInicial(todos, "macos")?.id).toBe("macos");
-    expect(escolhaInicial(todos, "linux")?.id).toBe("linux-deb");
+describe("option already chosen when opening", () => {
+  it("is that of the person's system; on Linux, the first (.deb)", () => {
+    expect(escolhaInicial(all, "windows")?.id).toBe("windows");
+    expect(escolhaInicial(all, "macos")?.id).toBe("macos");
+    expect(escolhaInicial(all, "linux")?.id).toBe("linux-deb");
   });
 
-  it("sem link para o sistema dela, cai no primeiro disponível; sem nenhum, nada", () => {
+  it("no link to her system, falls to the first available; without any, nothing", () => {
     expect(escolhaInicial([link("windows", "windows")], "linux")?.id).toBe("windows");
     expect(escolhaInicial([], "linux")).toBeNull();
   });
 });
 
-describe("versão mais nova", () => {
-  it("compara número a número, não texto", () => {
+describe("newest version", () => {
+  it("compares number to number, not text", () => {
     expect(versaoMaisNova("1.10.0", "1.9.9")).toBe(true);
     expect(versaoMaisNova("1.5.0", "1.4.3")).toBe(true);
     expect(versaoMaisNova("1.4.3", "1.4.3")).toBe(false);

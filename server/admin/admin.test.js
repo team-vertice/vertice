@@ -4,52 +4,52 @@ import http from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, describe, it } from "node:test";
-import { criarAdmin } from "./admin.js";
-import { criarInstaladores } from "./instaladores.js";
-import { criarRegistro } from "./registro.js";
+import { createAdmin } from "./admin.js";
+import { createInstallers } from "./installers.js";
+import { createLog } from "./log.js";
 
-const pastas = [];
-const abertos = [];
+const folders = [];
+const openPanels = [];
 after(async () => {
-  for (const a of abertos) await a.fechar();
-  pastas.forEach((p) => rmSync(p, { recursive: true, force: true }));
+  for (const a of openPanels) await a.close();
+  folders.forEach((p) => rmSync(p, { recursive: true, force: true }));
 });
 
-async function subir(opcoes = {}) {
-  const pasta = mkdtempSync(join(tmpdir(), "admin-"));
-  pastas.push(pasta);
-  const registro = criarRegistro();
-  const instaladores = criarInstaladores({ pasta });
-  const admin = criarAdmin({ registro, instaladores, senha: "segredo", ...opcoes });
-  const { porta } = await admin.abrir({ porta: 0, host: "127.0.0.1" });
-  abertos.push(admin);
+async function start(options = {}) {
+  const folder = mkdtempSync(join(tmpdir(), "admin-"));
+  folders.push(folder);
+  const log = createLog();
+  const installers = createInstallers({ folder });
+  const admin = createAdmin({ log, installers, password: "segredo", ...options });
+  const { porta } = await admin.open({ porta: 0, host: "127.0.0.1" });
+  openPanels.push(admin);
   const base = `http://127.0.0.1:${porta}`;
   const basic = "Basic " + Buffer.from("admin:segredo").toString("base64");
-  const pedir = (caminho, init = {}) =>
-    fetch(base + caminho, { ...init, headers: { authorization: basic, ...init.headers } });
-  return { admin, registro, instaladores, base, pedir, basic };
+  const request = (path, init = {}) =>
+    fetch(base + path, { ...init, headers: { authorization: basic, ...init.headers } });
+  return { admin, log, installers, base, request, basic };
 }
-const marca = { "x-vertice-admin": "1" };
+const brand = { "x-vertice-admin": "1" };
 
-describe("painel administrativo", () => {
-  it("sem senha configurada, nem abre", () => {
-    assert.throws(() => criarAdmin({ registro: criarRegistro(), instaladores: {}, senha: "" }), /senha/i);
+describe("admin panel", () => {
+  it("without a configured password, it does not even open", () => {
+    assert.throws(() => createAdmin({ log: createLog(), installers: {}, password: "" }), /senha/i);
   });
 
-  it("exige a senha: sem ela 401 pedindo login; errada também; certa entra", async () => {
-    const { base, pedir } = await subir();
-    const sem = await fetch(base + "/");
-    assert.equal(sem.status, 401);
-    assert.match(sem.headers.get("www-authenticate"), /Basic/);
+  it("requires the password: without it, 401 asking for login; wrong too; the right one enters", async () => {
+    const { base, request } = await start();
+    const without = await fetch(base + "/");
+    assert.equal(without.status, 401);
+    assert.match(without.headers.get("www-authenticate"), /Basic/);
     const errada = await fetch(base + "/", { headers: { authorization: "Basic " + Buffer.from("admin:outra").toString("base64") } });
     assert.equal(errada.status, 401);
-    const certa = await pedir("/");
+    const certa = await request("/");
     assert.equal(certa.status, 200);
-    assert.match(await certa.text(), /<title>.*Vértice/);
+    assert.match(await certa.text(), /<title[^>]*>.*Vértice/);
   });
 
-  it("recusa Host de fora (DNS rebinding) mesmo com a senha certa", async () => {
-    const { base, basic } = await subir();
+  it("rejects an outside Host (DNS rebinding) even with the right password", async () => {
+    const { base, basic } = await start();
     const { porta } = { porta: new URL(base).port };
     const status = await new Promise((resolver, rejeitar) => {
       const pedido = http.request({ host: "127.0.0.1", port: porta, path: "/", headers: { authorization: basic, host: "atacante.exemplo" } }, (r) => {
@@ -62,91 +62,126 @@ describe("painel administrativo", () => {
     assert.equal(status, 403);
   });
 
-  it("com hostsPermitidos '*', atende qualquer Host — a senha continua valendo", async () => {
-    const { base, basic } = await subir({ hostsPermitidos: ["*"] });
-    const porta = new URL(base).port;
-    const pedir = (headers) =>
+  it("with hostsPermitidos '*', serves any Host — the password still applies", async () => {
+    const { base, basic } = await start({ allowedHosts: ["*"] });
+    const port = new URL(base).port;
+    const request = (headers) =>
       new Promise((resolver, rejeitar) => {
-        const p = http.request({ host: "127.0.0.1", port: porta, path: "/", headers }, (r) => {
+        const p = http.request({ host: "127.0.0.1", port: port, path: "/", headers }, (r) => {
           r.resume();
           resolver(r.statusCode);
         });
         p.on("error", rejeitar);
         p.end();
       });
-    assert.equal(await pedir({ authorization: basic, host: "192.168.31.2:8081" }), 200);
-    assert.equal(await pedir({ host: "192.168.31.2:8081" }), 401);
+    assert.equal(await request({ authorization: basic, host: "192.168.31.2:8081" }), 200);
+    assert.equal(await request({ host: "192.168.31.2:8081" }), 401);
   });
 
-  it("falha de login vira evento no registro — e a senha nunca", async () => {
-    const { base, registro } = await subir();
+  it("a login failure becomes an event in the log — and the password never", async () => {
+    const { base, log } = await start();
     await fetch(base + "/", { headers: { authorization: "Basic " + Buffer.from("admin:tentativa-errada").toString("base64") } });
-    const eventos = registro.recentes({ busca: "admin" });
-    assert.ok(eventos.some((e) => e.nivel === "aviso" && /login/i.test(e.mensagem)));
-    assert.equal(JSON.stringify(registro.recentes()).includes("tentativa-errada"), false);
+    const events = log.recent({ busca: "admin" });
+    assert.ok(events.some((e) => e.nivel === "aviso" && /login/i.test(e.mensagem)));
+    assert.equal(JSON.stringify(log.recent()).includes("tentativa-errada"), false);
   });
 
-  it("logs: lista com filtros", async () => {
-    const { pedir, registro } = await subir();
-    registro.info("sala", "ana entrou");
-    registro.erro("sala", "bia caiu");
-    const todos = await (await pedir("/api/logs")).json();
-    assert.ok(todos.eventos.some((e) => e.mensagem === "bia caiu"));
-    const so = await (await pedir("/api/logs?nivel=erro&busca=bia")).json();
+  it("logs: list with filters", async () => {
+    const { request, log } = await start();
+    log.info("sala", "ana entrou");
+    log.error("sala", "bia caiu");
+    const all = await (await request("/api/logs")).json();
+    assert.ok(all.eventos.some((e) => e.mensagem === "bia caiu"));
+    const so = await (await request("/api/logs?nivel=erro&busca=bia")).json();
     assert.deepEqual(so.eventos.map((e) => e.mensagem), ["bia caiu"]);
   });
 
-  it("logs ao vivo (SSE): o evento novo chega", async () => {
-    const { pedir, registro } = await subir();
-    const resposta = await pedir("/api/logs/ao-vivo");
+  it("live logs (SSE): the new event arrives", async () => {
+    const { request, log } = await start();
+    const resposta = await request("/api/logs/ao-vivo");
     assert.match(resposta.headers.get("content-type"), /text\/event-stream/);
     const leitor = resposta.body.getReader();
-    registro.info("sala", "evento ao vivo");
-    let texto = "";
+    log.info("sala", "evento ao vivo");
+    let text = "";
     const decoder = new TextDecoder();
-    for (let i = 0; i < 20 && !texto.includes("evento ao vivo"); i++) {
+    for (let i = 0; i < 20 && !text.includes("evento ao vivo"); i++) {
       const { value, done } = await leitor.read();
       if (done) break;
-      texto += decoder.decode(value);
+      text += decoder.decode(value);
     }
     await leitor.cancel();
-    assert.match(texto, /evento ao vivo/);
+    assert.match(text, /evento ao vivo/);
   });
 
-  it("instaladores: enviar, listar e apagar — e cada ação vira evento", async () => {
-    const { pedir, registro } = await subir();
-    const enviado = await pedir(
+  it("installers: upload, list and delete — and each action becomes an event", async () => {
+    const { request, log } = await start();
+    const enviado = await request(
       `/api/instaladores?sistema=linux&rotulo=${encodeURIComponent("Linux (.deb)")}&versao=1.4.3&nome=vertice.deb`,
-      { method: "POST", headers: marca, body: "conteudo do deb" },
+      { method: "POST", headers: brand, body: "conteudo do deb" },
     );
     assert.equal(enviado.status, 201);
     const { instalador } = await enviado.json();
     assert.equal(instalador.tamanho, 15);
-    const lista = await (await pedir("/api/instaladores")).json();
-    assert.deepEqual(lista.instaladores.map((i) => i.id), [instalador.id]);
-    const apagado = await pedir(`/api/instaladores/${instalador.id}`, { method: "DELETE", headers: marca });
+    const list = await (await request("/api/instaladores")).json();
+    assert.deepEqual(list.instaladores.map((i) => i.id), [instalador.id]);
+    const apagado = await request(`/api/instaladores/${instalador.id}`, { method: "DELETE", headers: brand });
     assert.equal(apagado.status, 204);
-    assert.deepEqual((await (await pedir("/api/instaladores")).json()).instaladores, []);
-    const mensagens = registro.recentes({ busca: "instalador" }).map((e) => e.mensagem);
-    assert.ok(mensagens.some((m) => /enviado/.test(m)) && mensagens.some((m) => /apagado/.test(m)));
+    assert.deepEqual((await (await request("/api/instaladores")).json()).instaladores, []);
+    const messages = log.recent({ busca: "installer" }).map((e) => e.mensagem);
+    assert.ok(messages.some((m) => /uploaded/.test(m)) && messages.some((m) => /deleted/.test(m)));
   });
 
-  it("ações que mudam algo exigem o cabeçalho próprio (barra pedido de outra página)", async () => {
-    const { pedir, instaladores } = await subir();
-    const sem = await pedir("/api/instaladores?sistema=linux&rotulo=x&versao=1.0.0&nome=a.deb", { method: "POST", body: "x" });
-    assert.equal(sem.status, 403);
-    assert.deepEqual(await instaladores.listar(), []);
+  it("actions that change something require their own header (blocks requests from another page)", async () => {
+    const { request, installers } = await start();
+    const without = await request("/api/instaladores?sistema=linux&rotulo=x&versao=1.0.0&nome=a.deb", { method: "POST", body: "x" });
+    assert.equal(without.status, 403);
+    assert.deepEqual(await installers.list(), []);
   });
 
-  it("dados inválidos dão 400 com o motivo", async () => {
-    const { pedir } = await subir();
-    const r = await pedir("/api/instaladores?sistema=amiga&rotulo=x&versao=1.0.0&nome=a.deb", { method: "POST", headers: marca, body: "x" });
+  it("invalid data returns 400 with the reason", async () => {
+    const { request } = await start();
+    const r = await request("/api/instaladores?sistema=amiga&rotulo=x&versao=1.0.0&nome=a.deb", { method: "POST", headers: brand, body: "x" });
     assert.equal(r.status, 400);
     assert.match((await r.json()).erro, /sistema/i);
   });
 
-  it("rota que não existe: 404", async () => {
-    const { pedir } = await subir();
-    assert.equal((await pedir("/nao-existe")).status, 404);
+  it("route that does not exist: 404", async () => {
+    const { request } = await start();
+    assert.equal((await request("/nao-existe")).status, 404);
+  });
+});
+
+describe("bots contract on the admin port", () => {
+  it("serves the reference and both contracts, with the panel password", async () => {
+    const { request } = await start();
+
+    const docs = await request("/api/bots/docs");
+    assert.equal(docs.status, 200);
+    assert.match(docs.headers.get("content-type"), /text\/html/);
+    const html = await docs.text();
+    assert.match(html, /bots contract/);
+    // Self-sufficient: no scripting or outside styling (neither does the panel).
+    assert.equal(/https?:\/\/[^"']+\.(js|css)/.test(html), false);
+
+    const openapi = await request("/api/bots/openapi.json");
+    assert.equal(openapi.status, 200);
+    const spec = await openapi.json();
+    assert.equal(spec.openapi, "3.1.0");
+    assert.equal(spec.info.version, "2026-10");
+    assert.ok(spec.paths["/api/bots/channels/{code}/messages"]);
+    // The documentation is not the bot's API route: it does not appear in the contract.
+    assert.equal(spec.paths["/api/bots/docs"], undefined);
+
+    const asyncapi = await request("/api/bots/asyncapi.json");
+    assert.equal(asyncapi.status, 200);
+    assert.ok((await asyncapi.json()).components.messages.messageCreated);
+  });
+
+  it("without the panel password, no contract", async () => {
+    const { base } = await start();
+    for (const path of ["/api/bots/docs", "/api/bots/openapi.json", "/api/bots/asyncapi.json"]) {
+      const resposta = await fetch(base + path);
+      assert.equal(resposta.status, 401, path);
+    }
   });
 });

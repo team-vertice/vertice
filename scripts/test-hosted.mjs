@@ -1,5 +1,5 @@
-// Cliente e servidor separados: o servidor roda sozinho (como numa hospedagem)
-// e o app desktop apenas se conecta a ele, sem subir servidor nenhum.
+// Separate client and server: the server runs alone (like hosting) and the desktop app just
+// connects to it, without uploading any server.
 import { spawn } from "node:child_process";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -11,18 +11,18 @@ const porta = process.env.PORT || "8130";
 const env = { ...process.env };
 delete env.ELECTRON_RUN_AS_NODE;
 
-const servidor = spawn(process.execPath, [join(projectRoot, "server", "server.js")], {
+const server = spawn(process.execPath, [join(projectRoot, "server", "server.js")], {
   cwd: projectRoot,
   env: { ...env, PORT: porta },
   detached: true,
   stdio: ["ignore", "pipe", "pipe"],
 });
 let logDoServidor = "";
-servidor.stdout.on("data", (chunk) => (logDoServidor += chunk.toString()));
+server.stdout.on("data", (chunk) => (logDoServidor += chunk.toString()));
 
-const portaAberta = (porta) =>
+const portaAberta = (port) =>
   new Promise((resolve) => {
-    const socket = createConnection({ host: "127.0.0.1", port: Number(porta) });
+    const socket = createConnection({ host: "127.0.0.1", port: Number(port) });
     socket.once("connect", () => (socket.destroy(), resolve(true)));
     socket.once("error", () => (socket.destroy(), resolve(false)));
   });
@@ -30,20 +30,20 @@ const portaAberta = (porta) =>
 const prazo = Date.now() + 15000;
 while (!(await portaAberta(porta))) {
   if (Date.now() > prazo) {
-    console.error("Falhou: o servidor não subiu.");
+    console.error("Failed: the server did not start.");
     process.exit(1);
   }
   await new Promise((resolve) => setTimeout(resolve, 200));
 }
 
-// A porta padrão do app fica ocupada de propósito: se ele ignorasse a
-// configuração e subisse servidor próprio, o conflito apareceria aqui.
+// The app's default port is purposely occupied: if it ignored the configuration and upload
+// your own server, the conflict would appear here.
 const app = spawn(
   process.execPath,
   [
     join(projectRoot, "scripts", "launch.mjs"),
     "--no-dev",
-    // userData próprio: sem isto o teste herdaria o servidor configurado na máquina.
+    // Own userData: without this, the test would inherit the server configured on the machine.
     "--user-data-dir=/tmp/vertice-teste-hosted",
   ],
   {
@@ -74,9 +74,9 @@ function matar(processo) {
 }
 
 const limite = setTimeout(() => {
-  console.error("Falhou: o app não respondeu a tempo.");
+  console.error("Failed: the app did not respond in time.");
   matar(app);
-  matar(servidor);
+  matar(server);
   process.exit(1);
 }, 120000);
 
@@ -85,26 +85,26 @@ app.on("exit", async () => {
   const linha = saida.split("\n").find((item) => item.includes("RESULTADO "));
   const r = linha ? JSON.parse(linha.split("RESULTADO ")[1]) : null;
   const aindaNoAr = await portaAberta(porta);
-  matar(servidor);
+  matar(server);
   console.log("\n" + JSON.stringify(r, null, 2));
 
   const checagens = [
-    ["o app usa o servidor configurado", saida.includes("usando o servidor")],
-    ["nenhum servidor local foi iniciado", !saida.includes("[vertice] servidor em")],
-    ["a página veio do servidor externo", r?.origem === `http://localhost:${porta}`],
-    ["autenticou pelo servidor externo", r?.autenticado === true],
-    ["entrou na sala", r?.sala === "PATIO"],
-    ["sinalização conectada", r?.socketAberto === true],
-    ["ponte de captura liberada para essa origem", r?.ponteFunciona === true],
-    ["o servidor externo seguiu no ar", aindaNoAr],
+    ["the app uses the configured server", saida.includes("using the server")],
+    ["no local server was started", !saida.includes("[vertice] server at")],
+    ["the page came from the external server", r?.origem === `http://localhost:${porta}`],
+    ["authenticated through the external server", r?.autenticado === true],
+    ["joined the room", r?.sala === "PATIO"],
+    ["signaling connected", r?.socketAberto === true],
+    ["capture bridge allowed for this origin", r?.ponteFunciona === true],
+    ["the external server stayed up", aindaNoAr],
   ];
-  let falhas = 0;
-  for (const [nome, ok] of checagens) {
-    console.log(`${ok ? "  ok  " : " FALHA"} ${nome}`);
-    if (!ok) falhas += 1;
+  let failures = 0;
+  for (const [name, ok] of checagens) {
+    console.log(`${ok ? "  ok  " : " FAIL"} ${name}`);
+    if (!ok) failures += 1;
   }
   console.log(
-    `\n${checagens.length - falhas}/${checagens.length} verificações passaram.`,
+    `\n${checagens.length - failures}/${checagens.length} checks passed.`,
   );
-  process.exit(falhas ? 1 : 0);
+  process.exit(failures ? 1 : 0);
 });

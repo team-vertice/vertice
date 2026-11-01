@@ -1,117 +1,141 @@
-// Painel administrativo: uma porta à parte, só para o dono do servidor. Mostra
-// o registro de eventos (ao vivo) e gerencia os instaladores disponíveis.
-// Proteções: exige senha; só atende Host local (contra DNS rebinding); ações
-// que mudam algo exigem um cabeçalho que outra página não consegue mandar sem
-// preflight (contra CSRF com a senha já guardada no navegador).
+// Administrative panel: a separate port, only for the server owner. Show
+// Event registration (live) and manages available installers.
+// Protections: requires password; only serves local host (against DNS rebinding); actions
+// that change something require a header that another page cannot send without
+// preflight (against CSRF with the password already saved in the browser).
 import { createHash, timingSafeEqual } from "node:crypto";
 import http from "node:http";
-import { PAGINA } from "./pagina.js";
+import { createBotRoutes } from "./bots.js";
+import { PAGINA } from "./page.js";
+import { instanceLanguage } from "../config/language.js";
 
-const HOSTS_LOCAIS = new Set(["localhost", "127.0.0.1", "::1"]);
-const resumo = (texto) => createHash("sha256").update(String(texto)).digest();
-const igual = (a, b) => timingSafeEqual(resumo(a), resumo(b));
+const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "::1"]);
+const digest = (text) => createHash("sha256").update(String(text)).digest();
+const equal = (a, b) => timingSafeEqual(digest(a), digest(b));
 
-function nomeDoHost(cabecalho) {
-  const host = String(cabecalho ?? "").toLowerCase();
+function hostName(header) {
+  const host = String(header ?? "").toLowerCase();
   // [::1]:8081 → ::1 ; localhost:8081 → localhost
   return host.startsWith("[") ? host.slice(1, host.indexOf("]")) : host.replace(/:\d+$/, "");
 }
 
-const json = (resposta, status, corpo) => {
-  resposta.writeHead(status, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
-  resposta.end(JSON.stringify(corpo));
+const json = (response, status, body) => {
+  response.writeHead(status, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
+  response.end(JSON.stringify(body));
 };
 
 /**
  * @param {object} deps
- * @param {ReturnType<import("./registro.js").criarRegistro>} deps.registro
- * @param {ReturnType<import("./instaladores.js").criarInstaladores>} deps.instaladores
- * @param {string} deps.senha        obrigatória: sem ela o painel não abre
- * @param {string[]} [deps.hostsPermitidos] além de localhost; "*" aceita qualquer Host
- *   (painel aberto para a rede: a senha é a única barreira)
+ * @param {ReturnType<import("./log.js").createLog>} deps.registro
+ * @param {ReturnType<import("./installers.js").createInstallers>} deps.instaladores
+ * @param {object|null} [deps.bots] bots module (without it, the tab warns that it is turned off)
+ * @param {() => object[]} [deps.salas] server rooms, to choose bot channels
+ * @param {string} deps.senha mandatory: without it the panel will not open
+ * @param {string[]} [deps.hostsPermitidos] plus localhost; "*" accepts any host
+ *   (open panel to the network: the password is the only barrier)
  */
-export function criarAdmin({ registro, instaladores, senha, usuario = "admin", hostsPermitidos = [] }) {
-  if (!senha) throw new Error("O painel administrativo precisa de uma senha (VERTICE_ADMIN_SENHA).");
-  const hosts = new Set([...HOSTS_LOCAIS, ...hostsPermitidos.map((h) => h.toLowerCase())]);
-  const conexoes = new Set();
-  let servidor = null;
+export function createAdmin({
+  log,
+  installers,
+  bots = null,
+  avatarStorage = null,
+  avatarMaxMb = 0,
+  rooms = () => [],
+  password,
+  user = "admin",
+  allowedHosts = [],
+}) {
+  if (!password) throw new Error("O painel administrativo precisa de uma senha (VERTICE_ADMIN_SENHA).");
+  const hosts = new Set([...LOCAL_HOSTS, ...allowedHosts.map((h) => h.toLowerCase())]);
+  const connections = new Set();
+  const handleBots = createBotRoutes({
+    bots,
+    rooms,
+    avatarStorage,
+    avatarMaxMb,
+  });
+  let server = null;
 
-  const ipDe = (pedido) => pedido.socket.remoteAddress ?? "?";
-  const autenticado = (pedido) => {
-    const [tipo, valor] = String(pedido.headers.authorization ?? "").split(" ");
-    if (tipo !== "Basic" || !valor) return false;
-    const credencial = Buffer.from(valor, "base64").toString();
-    const separador = credencial.indexOf(":");
-    if (separador < 0) return false;
-    // As duas comparações sempre rodam: o tempo não diz qual errou.
-    const usuarioCerto = igual(credencial.slice(0, separador), usuario);
-    const senhaCerta = igual(credencial.slice(separador + 1), senha);
-    return usuarioCerto && senhaCerta;
+  const ipOf = (request) => request.socket.remoteAddress ?? "?";
+  const authenticated = (request) => {
+    const [kind, value] = String(request.headers.authorization ?? "").split(" ");
+    if (kind !== "Basic" || !value) return false;
+    const credential = Buffer.from(value, "base64").toString();
+    const separator = credential.indexOf(":");
+    if (separator < 0) return false;
+    // The two comparisons always run: time doesn't tell which one was wrong.
+    const correctUser = equal(credential.slice(0, separator), user);
+    const correctPassword = equal(credential.slice(separator + 1), password);
+    return correctUser && correctPassword;
   };
 
-  function aoVivo(pedido, resposta) {
-    resposta.writeHead(200, { "Content-Type": "text/event-stream", "Cache-Control": "no-store", Connection: "keep-alive" });
-    resposta.write("retry: 2000\n\n");
-    const parar = registro.assinar((evento) => resposta.write(`data: ${JSON.stringify(evento)}\n\n`));
-    // Proxies cortam conexão calada: um comentário a cada 20 s mantém aberta.
-    const batida = setInterval(() => resposta.write(": batida\n\n"), 20_000);
-    const fim = () => {
-      clearInterval(batida);
-      parar();
+  function live(request, response) {
+    response.writeHead(200, { "Content-Type": "text/event-stream", "Cache-Control": "no-store", Connection: "keep-alive" });
+    response.write("retry: 2000\n\n");
+    const stop = log.subscribe((event) => response.write(`data: ${JSON.stringify(event)}\n\n`));
+    // Proxies cut silent connection: a comment every 20 s keeps it open.
+    const heartbeat = setInterval(() => response.write(": batida\n\n"), 20_000);
+    const finish = () => {
+      clearInterval(heartbeat);
+      stop();
     };
-    pedido.on("close", fim);
-    resposta.on("close", fim);
+    request.on("close", finish);
+    response.on("close", finish);
   }
 
-  async function enviar(pedido, resposta, url) {
-    const dados = {
+  async function upload(request, response, url) {
+    const data = {
       sistema: url.searchParams.get("sistema"),
       rotulo: url.searchParams.get("rotulo"),
       versao: url.searchParams.get("versao"),
       nome: url.searchParams.get("nome"),
-      // Com o tamanho, o MinIO recebe o arquivo em pedaços pequenos.
-      tamanhoDeclarado: Number(pedido.headers["content-length"]) || undefined,
+      // With the size, MinIO receives the file in small chunks.
+      tamanhoDeclarado: Number(request.headers["content-length"]) || undefined,
     };
     try {
-      const entrada = await instaladores.salvar(pedido, dados);
-      registro.info("admin", `instalador enviado: ${entrada.rotulo} ${entrada.versao} (${entrada.nome})`, {
-        id: entrada.id,
-        tamanho: entrada.tamanho,
-        sha256: entrada.sha256,
+      const input = await installers.save(request, data);
+      log.info("admin", `installer uploaded: ${input.rotulo} ${input.versao} (${input.nome})`, {
+        id: input.id,
+        tamanho: input.tamanho,
+        sha256: input.sha256,
       });
-      json(resposta, 201, { instalador: entrada });
-    } catch (erro) {
-      const grande = erro.codigo === "grande-demais";
-      registro.aviso("admin", `envio de instalador recusado: ${erro.message}`, { nome: dados.nome, sistema: dados.sistema });
-      if (!grande && erro.codigo !== "invalido") throw erro;
-      resposta.setHeader("Connection", "close");
-      json(resposta, grande ? 413 : 400, { erro: erro.message });
+      json(response, 201, { instalador: input });
+    } catch (cause) {
+      const tooLarge = cause.codigo === "grande-demais";
+      log.warning("admin", `installer upload refused: ${cause.message}`, { nome: data.nome, sistema: data.sistema });
+      if (!tooLarge && cause.codigo !== "invalido") throw cause;
+      response.setHeader("Connection", "close");
+      json(response, tooLarge ? 413 : 400, { erro: cause.message, codigo: cause.codigo });
     }
   }
 
-  async function atender(pedido, resposta) {
-    if (!hosts.has("*") && !hosts.has(nomeDoHost(pedido.headers.host))) {
-      registro.aviso("admin", "pedido recusado: Host não permitido", { host: pedido.headers.host, ip: ipDe(pedido) });
-      return json(resposta, 403, { erro: "Host não permitido." });
+  async function handle(request, response) {
+    if (!hosts.has("*") && !hosts.has(hostName(request.headers.host))) {
+      log.warning("admin", "request refused: Host not allowed", { host: request.headers.host, ip: ipOf(request) });
+      return json(response, 403, { erro: "Host não permitido.", codigo: "host-nao-permitido" });
     }
-    if (!autenticado(pedido)) {
-      registro.aviso("admin", "falha de login no painel", { ip: ipDe(pedido) });
-      resposta.writeHead(401, { "WWW-Authenticate": 'Basic realm="Vertice painel", charset="UTF-8"' });
-      return resposta.end("Login necessário.");
+    if (!authenticated(request)) {
+      log.warning("admin", "admin login failure", { ip: ipOf(request) });
+      response.writeHead(401, { "WWW-Authenticate": 'Basic realm="Vertice painel", charset="UTF-8"' });
+      return response.end("Login necessário.");
     }
-    const url = new URL(pedido.url, "http://painel");
+    const url = new URL(request.url, "http://painel");
     const { pathname } = url;
-    const muda = pedido.method !== "GET" && pedido.method !== "HEAD";
-    if (muda && pedido.headers["x-vertice-admin"] !== "1") return json(resposta, 403, { erro: "Pedido não autorizado." });
+    const mutating = request.method !== "GET" && request.method !== "HEAD";
+    if (mutating && request.headers["x-vertice-admin"] !== "1") return json(response, 403, { erro: "Pedido não autorizado.", codigo: "nao-autorizado" });
 
-    if (pedido.method === "GET" && pathname === "/") {
-      resposta.writeHead(200, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" });
-      return resposta.end(PAGINA);
+    if (request.method === "GET" && pathname === "/") {
+      response.writeHead(200, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" });
+      // The instance's default language appears on the page without build; the selector
+      // stores the choice of the panel user in this browser.
+      return response.end(
+        PAGINA.replace('"__VERTICE_IDIOMA__"', JSON.stringify(instanceLanguage())),
+      );
     }
-    if (pedido.method === "GET" && pathname === "/api/logs") {
+    if (request.method === "GET" && pathname === "/api/logs") {
       const p = url.searchParams;
-      return json(resposta, 200, {
-        eventos: registro.recentes({
+      return json(response, 200, {
+        eventos: log.recent({
           nivel: p.get("nivel") ?? undefined,
           busca: p.get("busca") ?? undefined,
           depoisDe: Number(p.get("depoisDe")) || 0,
@@ -119,50 +143,53 @@ export function criarAdmin({ registro, instaladores, senha, usuario = "admin", h
         }),
       });
     }
-    if (pedido.method === "GET" && pathname === "/api/logs/ao-vivo") return aoVivo(pedido, resposta);
-    if (pedido.method === "GET" && pathname === "/api/instaladores")
-      return json(resposta, 200, { instaladores: await instaladores.listar() });
-    if (pedido.method === "POST" && pathname === "/api/instaladores") return enviar(pedido, resposta, url);
-    const apagar = pedido.method === "DELETE" && /^\/api\/instaladores\/([\w-]+)$/.exec(pathname);
-    if (apagar) {
-      const id = apagar[1];
-      const entrada = (await instaladores.listar()).find((i) => i.id === id);
-      if (!(await instaladores.apagar(id))) return json(resposta, 404, { erro: "Instalador não encontrado." });
-      registro.info("admin", `instalador apagado: ${entrada?.rotulo} ${entrada?.versao} (${entrada?.nome})`, { id });
-      resposta.writeHead(204);
-      return resposta.end();
+    if (request.method === "GET" && pathname === "/api/logs/ao-vivo") return live(request, response);
+    if (await handleBots(request, response, url)) return;
+    if (request.method === "GET" && pathname === "/api/instaladores")
+      return json(response, 200, { instaladores: await installers.list() });
+    if (request.method === "POST" && pathname === "/api/instaladores") return upload(request, response, url);
+    const deleteMatch = request.method === "DELETE" && /^\/api\/instaladores\/([\w-]+)$/.exec(pathname);
+    if (deleteMatch) {
+      const id = deleteMatch[1];
+      const input = (await installers.list()).find((i) => i.id === id);
+      if (!(await installers.delete(id))) return json(response, 404, { erro: "Instalador não encontrado.", codigo: "nao-encontrado" });
+      log.info("admin", `installer deleted: ${input?.rotulo} ${input?.versao} (${input?.nome})`, { id });
+      response.writeHead(204);
+      return response.end();
     }
-    return json(resposta, 404, { erro: "Não encontrado." });
+    return json(response, 404, { erro: "Não encontrado.", codigo: "nao-encontrado" });
   }
 
   return {
-    /** Abre a porta. Padrão: só a própria máquina (host 127.0.0.1). */
-    abrir({ porta, host = "127.0.0.1" }) {
-      servidor = http.createServer((pedido, resposta) => {
-        atender(pedido, resposta).catch((erro) => {
-          registro.erro("admin", `erro no painel: ${erro.message}`);
-          if (!resposta.headersSent) json(resposta, 500, { erro: "Erro interno." });
-          else resposta.end();
+    /**
+ * Open the door. Default: only the machine itself (host 127.0.0.1).
+ */
+    open({ porta: port, host = "127.0.0.1" }) {
+      server = http.createServer((request, response) => {
+        handle(request, response).catch((error) => {
+          log.error("admin", `panel error: ${error.message}`);
+          if (!response.headersSent) json(response, 500, { erro: "Erro interno.", codigo: "interno" });
+          else response.end();
         });
       });
-      servidor.on("connection", (c) => {
-        conexoes.add(c);
-        c.on("close", () => conexoes.delete(c));
+      server.on("connection", (c) => {
+        connections.add(c);
+        c.on("close", () => connections.delete(c));
       });
-      return new Promise((resolver, rejeitar) => {
-        servidor.once("error", rejeitar);
-        servidor.listen(porta, host, () => {
-          const endereco = servidor.address();
-          registro.info("admin", `painel administrativo em http://${host}:${endereco.port}`);
-          resolver({ porta: endereco.port });
+      return new Promise((resolve, reject) => {
+        server.once("error", reject);
+        server.listen(port, host, () => {
+          const address = server.address();
+          log.info("admin", `admin panel at http://${host}:${address.port}`);
+          resolve({ porta: address.port });
         });
       });
     },
-    fechar() {
-      return new Promise((pronto) => {
-        if (!servidor) return pronto();
-        for (const c of conexoes) c.destroy();
-        servidor.close(() => pronto());
+    close() {
+      return new Promise((done) => {
+        if (!server) return done();
+        for (const c of connections) c.destroy();
+        server.close(() => done());
       });
     },
   };

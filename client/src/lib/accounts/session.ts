@@ -1,0 +1,73 @@
+// What survives reloading the page in published mode: just the refresh token.
+// Access JWT remains in memory (15 min) and is renewed with each use.
+import { STORAGE } from "@/config";
+
+interface SessaoSalva {
+  refresh: string;
+  expiraEm: number;
+}
+
+export function saveRefresh(refresh?: string, expiraEm?: number): void {
+  if (!refresh || !expiraEm) return;
+  try {
+    localStorage.setItem(
+      STORAGE.sessao,
+      JSON.stringify({ refresh, expiraEm }),
+    );
+  } catch {
+    /*
+ * private mode: valid only in this session
+ */
+  }
+}
+
+export function readRefresh(): SessaoSalva | null {
+  try {
+    const bruto = JSON.parse(
+      localStorage.getItem(STORAGE.sessao) ?? "null",
+    ) as Partial<SessaoSalva> | null;
+    if (
+      bruto &&
+      typeof bruto.refresh === "string" &&
+      typeof bruto.expiraEm === "number" &&
+      bruto.expiraEm > Date.now()
+    )
+      return { refresh: bruto.refresh, expiraEm: bruto.expiraEm };
+  } catch {
+    /*
+ * spoiled: as if there were none
+ */
+  }
+  return null;
+}
+
+export function forgetRefresh(): void {
+  try {
+    localStorage.removeItem(STORAGE.sessao);
+  } catch {
+    /*
+ * no storage
+ */
+  }
+}
+
+/**
+ * Schedule renewal at 80% of validity; return how to cancel.
+ */
+export function scheduleRenewal(
+  expiraEm: number,
+  renovar: () => void,
+): () => void {
+  const restante = Math.max(0, expiraEm - Date.now());
+  const id = window.setTimeout(renovar, Math.max(1_000, restante * 0.8));
+  return () => window.clearTimeout(id);
+}
+
+/**
+ * Google nonce: the server stores exactly this single-use value.
+ */
+export function newNonce(): string {
+  const sorte = globalThis.crypto?.randomUUID?.();
+  if (sorte) return sorte.replace(/-/g, "");
+  return `${Date.now().toString(36)}${Math.random().toString(36).slice(2)}`;
+}

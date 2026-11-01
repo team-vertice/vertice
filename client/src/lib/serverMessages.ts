@@ -1,0 +1,79 @@
+// The server speaks Portuguese in the protocol for compatibility with clients
+// old ones. Here known texts are translated by the interface; what not
+// is recognized continues to appear as it came (legacy fallback).
+import pt from "@shared/i18n/locales/pt/common.json";
+import { i18n } from "@/i18n";
+
+const t = i18n.t as unknown as (
+  chave: string,
+  valores?: Record<string, string>,
+) => string;
+
+const EXATAS: Record<string, string> = {};
+for (const [key, value] of Object.entries(pt.server)) {
+  if (typeof value === "string" && !value.includes("{{"))
+    EXATAS[value] = `server.${key}`;
+}
+
+const MODELOS: {
+  padrao: RegExp;
+  chave: string;
+  nomes: string[];
+}[] = [
+  {
+    padrao: /^A senha precisa de (\d+) caracteres ou mais\.$/,
+    chave: "server.passwordMin",
+    nomes: ["min"],
+  },
+  {
+    padrao:
+      /^O nome de usuário muda a cada (\d+) dias\. Faltam (\d+) dia\(s\) — a próxima troca é em (.+)\.$/,
+    chave: "server.usernameChangeWait",
+    nomes: ["dias", "restam", "data"],
+  },
+  {
+    padrao: /^Permissão desconhecida: (.+)\.$/,
+    chave: "server.unknownPermission",
+    nomes: ["chave"],
+  },
+  {
+    padrao: /^Entre com uma conta para (.+)\.$/,
+    chave: "server.accountNeeded",
+    nomes: ["motivo"],
+  },
+  {
+    padrao: /^Arquivo maior que (\d+) MB\.$/,
+    chave: "server.fileTooLargeMax",
+    nomes: ["max"],
+  },
+  {
+    padrao:
+      /^Cliente na versão (.+?) \(protocolo (.+?)\) e servidor na (.+?) \(protocolo (.+?)\)\. Atualize o aplicativo\.$/,
+    chave: "server.incompatibleVersion",
+    nomes: ["versao", "protocolo", "versaoServidor", "protocoloServidor"],
+  },
+];
+
+/**
+ * Translates a protocol message; unknown returns intact.
+ */
+export function translateServerMessage(
+  text: string | null | undefined,
+): string {
+  const original = String(text ?? "");
+  if (!original) return original;
+
+  const exata = EXATAS[original];
+  if (exata) return t(exata);
+
+  for (const modelo of MODELOS) {
+    const achado = original.match(modelo.padrao);
+    if (!achado) continue;
+    const values = Object.fromEntries(
+      modelo.nomes.map((name, indice) => [name, achado[indice + 1] ?? ""]),
+    );
+    return t(modelo.chave, values);
+  }
+
+  return original;
+}

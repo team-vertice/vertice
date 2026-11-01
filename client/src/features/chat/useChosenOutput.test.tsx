@@ -1,0 +1,28 @@
+import { render } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { useChosenOutput } from "./useChosenOutput";
+
+const grafo = vi.hoisted(() => ({
+  connectChatMedia: vi.fn<(elemento: HTMLMediaElement) => () => void>(() => () => {}),
+}));
+vi.mock("@/lib/audio/graph", () => grafo);
+
+function Player() {
+  const ref = { current: null as HTMLMediaElement | null };
+  useChosenOutput(ref);
+  return <audio ref={(element) => { ref.current = element; }} />;
+}
+
+describe("chat media output", () => {
+  afterEach(() => vi.clearAllMocks());
+
+  it("enters the main graph, the same output as the call voices", () => {
+    render(<Player />);
+    expect(grafo.connectChatMedia).toHaveBeenCalledTimes(1);
+    const element = grafo.connectChatMedia.mock.calls[0]![0];
+    expect(element).toBeInstanceOf(HTMLAudioElement);
+    // The MediaElementAudioSourceNode already redirects the sound to the graph: mute
+    // the element here would also mute the font and make the player silent.
+    expect(element.muted).toBe(false);
+  });
+});

@@ -1,5 +1,6 @@
 import "./Modal.css";
 import { useEffect, useId, useRef, type ReactNode } from "react";
+import { useTranslation } from "react-i18next";
 
 interface Props {
   titulo: string;
@@ -9,14 +10,20 @@ interface Props {
   rodape?: ReactNode;
   testId?: string;
   className?: string;
-  /** Rótulo curto acima do título (o código da sala, por exemplo). */
+  /**
+ * Short label above the title (the room code, for example).
+ */
   eyebrow?: string;
-  /** Uma linha de contexto logo abaixo do título. */
+  /**
+ * A line of context just below the title.
+ */
   descricao?: string;
 }
 
-/** Diálogo com foco preso e Esc para fechar — o mesmo comportamento das
- *  janelas nativas que o usuário espera. */
+/**
+ * Dialog with focus stuck and Esc to close — the same behavior as
+ *  native windows that the user expects.
+ */
 export function Modal({
   titulo,
   aberto,
@@ -28,6 +35,7 @@ export function Modal({
   eyebrow,
   descricao,
 }: Props) {
+  const { t } = useTranslation();
   const caixa = useRef<HTMLDivElement>(null);
   const idDaDescricao = useId();
 
@@ -35,8 +43,8 @@ export function Modal({
     if (!aberto) return;
     const anterior = document.activeElement as HTMLElement | null;
     caixa.current?.focus();
-    const aoTeclar = (evento: KeyboardEvent) => {
-      if (evento.key === "Escape") aoFechar();
+    const aoTeclar = (event: KeyboardEvent) => {
+      if (event.key === "Escape") aoFechar();
     };
     document.addEventListener("keydown", aoTeclar);
     return () => {
@@ -76,7 +84,7 @@ export function Modal({
             type="button"
             className="modal__fechar"
             onClick={aoFechar}
-            aria-label="Fechar"
+            aria-label={t("common.close")}
           >
             ✕
           </button>

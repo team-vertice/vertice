@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { blocoDeCodigoAberto, interpretar, linksForaDoCodigo } from "./markdown";
+import { openCodeBlock, parse, linksOutsideCode } from "./markdown";
 
-describe("blocos de código", () => {
-  it("```js … ``` vira bloco com a linguagem", () => {
-    expect(interpretar("olha:\n```js\nfunction a() {\n  return 1;\n}\n```\nfim")).toEqual([
+describe("code blocks", () => {
+  it("```js … ``` becomes a block with language", () => {
+    expect(parse("olha:\n```js\nfunction a() {\n  return 1;\n}\n```\nfim")).toEqual([
       { tipo: "paragrafo", conteudo: [{ tipo: "texto", valor: "olha:" }] },
       { tipo: "codigo", linguagem: "js", codigo: "function a() {\n  return 1;\n}" },
       { tipo: "paragrafo", conteudo: [{ tipo: "texto", valor: "fim" }] },
@@ -11,22 +11,22 @@ describe("blocos de código", () => {
   });
 
   it("sem linguagem, e na mesma linha", () => {
-    expect(interpretar("```x = 1```")).toEqual([{ tipo: "codigo", linguagem: null, codigo: "x = 1" }]);
+    expect(parse("```x = 1```")).toEqual([{ tipo: "codigo", linguagem: null, codigo: "x = 1" }]);
   });
 
-  it("dentro do código nada é interpretado — nem link, nem negrito", () => {
-    const [bloco] = interpretar("```\n**não** https://x.org\n```");
+  it("nothing is interpreted within the code — neither link nor bold", () => {
+    const [bloco] = parse("```\n**não** https://x.org\n```");
     expect(bloco).toEqual({ tipo: "codigo", linguagem: null, codigo: "**não** https://x.org" });
   });
 
-  it("bloco não fechado fica como texto", () => {
-    expect(interpretar("```js\nsem fim")[0]?.tipo).toBe("paragrafo");
+  it("unclosed block remains as text", () => {
+    expect(parse("```js\nsem fim")[0]?.tipo).toBe("paragrafo");
   });
 });
 
-describe("no meio do texto", () => {
-  it("código, negrito, itálico e riscado", () => {
-    expect(interpretar("use `npm i` **já** e *agora*, ~~não~~ _depois_")).toEqual([
+describe("in the middle of the text", () => {
+  it("code, bold, italics and strikethrough", () => {
+    expect(parse("use `npm i` **já** e *agora*, ~~não~~ _depois_")).toEqual([
       {
         tipo: "paragrafo",
         conteudo: [
@@ -46,34 +46,34 @@ describe("no meio do texto", () => {
   });
 
   it("aninha e acha links dentro", () => {
-    const [p] = interpretar("**veja https://x.org**");
+    const [p] = parse("**veja https://x.org**");
     expect(p).toEqual({
       tipo: "paragrafo",
       conteudo: [{ tipo: "negrito", filhos: [{ tipo: "texto", valor: "veja " }, { tipo: "link", url: "https://x.org" }] }],
     });
   });
 
-  it("sublinhado no meio da palavra não é itálico (nome_de_variavel)", () => {
-    expect(interpretar("um nome_de_variavel aqui")).toEqual([
+  it("underlining in the middle of the word is not italicized (variable_name)", () => {
+    expect(parse("um nome_de_variavel aqui")).toEqual([
       { tipo: "paragrafo", conteudo: [{ tipo: "texto", valor: "um nome_de_variavel aqui" }] },
     ]);
   });
 
-  it("> vira citação", () => {
-    expect(interpretar("> disse ela\nresposta")).toEqual([
+  it("> becomes a quote", () => {
+    expect(parse("> disse ela\nresposta")).toEqual([
       { tipo: "citacao", conteudo: [{ tipo: "texto", valor: "disse ela" }] },
       { tipo: "paragrafo", conteudo: [{ tipo: "texto", valor: "resposta" }] },
     ]);
   });
 });
 
-describe("apoio ao compositor e às prévias", () => {
-  it("sabe se há um ``` aberto", () => {
-    expect(blocoDeCodigoAberto("```js\nfunction")).toBe(true);
-    expect(blocoDeCodigoAberto("```js\nx\n```")).toBe(false);
+describe("composer and preview support", () => {
+  it("does it know if there is an open ```", () => {
+    expect(openCodeBlock("```js\nfunction")).toBe(true);
+    expect(openCodeBlock("```js\nx\n```")).toBe(false);
   });
 
-  it("links de dentro do código não contam para embed", () => {
-    expect(linksForaDoCodigo(interpretar("https://a.org\n```\nhttps://b.org\n```"))).toEqual(["https://a.org"]);
+  it("links from within the code do not count towards embed", () => {
+    expect(linksOutsideCode(parse("https://a.org\n```\nhttps://b.org\n```"))).toEqual(["https://a.org"]);
   });
 });

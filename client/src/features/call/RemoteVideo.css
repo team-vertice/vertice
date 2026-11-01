@@ -1,0 +1,8 @@
+/*
+ * Remote video card. Owner: features/call/RemoteVideo.tsx. The global CSS is
+ * styles/base.css.
+ */
+
+.participant.is-failed {
+  border-color: rgba(239, 128, 107, 0.45);
+}

@@ -4,8 +4,13 @@ node_modules/
 *.crt
 dist/
 release/
-desktop/process-loopback.exe
 bkp/
 dados/
 node_modules/
+
+# O SDK dos bots é um projeto à parte (pacote @vertice/bot-sdk): mora nesta
+# pasta para facilitar o desenvolvimento, mas é versionado e publicado por ele
+# mesmo. Nada do Vértice importa daqui.
+bot-service-sdk/
+
 *.tar

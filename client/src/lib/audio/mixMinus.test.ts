@@ -1,9 +1,9 @@
-// O worklet do mix-minus rodando de verdade, alimentado com sinais sintéticos
-// que imitam o loopback do Windows: o que o app toca volta na captura como
-// cópia digital, atrasada e com outro volume, somada ao som dos outros
+// The mix-minus worklet running for real, fed with synthetic signals
+// that imitate Windows loopback: what the app plays comes back in the capture as
+// digital copy, delayed and with another volume, added to the sound of others
 // programas.
 import { beforeAll, describe, expect, it, vi } from "vitest";
-import { estimarCaminhoDoEco } from "./estimadorDoEco";
+import { estimateEchoPath } from "./echoEstimator";
 
 interface Relatorio {
   confiavel: boolean;
@@ -39,23 +39,25 @@ beforeAll(async () => {
   vi.stubGlobal("registerProcessor", (_: string, classe: typeof MixMinus) => {
     MixMinus = classe;
   });
-  // @ts-expect-error -- módulo de worklet em JS puro, sem tipos
+  // @ts-expect-error -- plain JS worklet module, without types
   await import("../../../public/mix-minus.js");
 });
 
-/** Gerador determinístico, para o teste não depender da sorte. */
+/**
+ * Deterministic generator, so the test does not depend on luck.
+ */
 function ruido(semente: number) {
-  let estado = semente;
+  let state = semente;
   return () => {
-    estado = (estado * 1664525 + 1013904223) >>> 0;
-    return estado / 2 ** 31 - 1;
+    state = (state * 1664525 + 1013904223) >>> 0;
+    return state / 2 ** 31 - 1;
   };
 }
 
 /**
- * Roda o cancelador por `segundos`. A "voz" (referência) fala em frases de
- * 1,2 s com pausas de 0,8 s — fala de verdade tem pausa, e era nela que o
- * cancelador esquecia o eco. A música de fundo é um tom contínuo.
+ * Rotate the canceller by `segundos`. The "voice" (reference) speaks in phrases of
+ * 1.2 s with pauses of 0.8 s — real speech has a pause, and it was there that the
+ * canceller forgot the echo. The background music is a continuous tone.
  */
 function simular(
   segundos: number,
@@ -67,15 +69,15 @@ function simular(
 ) {
   const mix = new MixMinus();
   const relatorios: Relatorio[] = [];
-  // O mesmo vaivém que protecao.ts faz no app: amostra para o estimador, e o
-  // caminho do eco de volta para o worklet.
+  // The same back and forth that protection.ts does in the app: sample for the estimator, and the
+  // echo path back to the worklet.
   mix.port.postMessage = (dado) => {
     if (dado.tipo === "relatorio") relatorios.push(dado);
     else
       mix.port.onmessage?.({
         data: {
           tipo: "caminho",
-          ...(estimarCaminhoDoEco(dado.capturado, dado.referencia, TAXA) ?? {
+          ...(estimateEchoPath(dado.capturado, dado.referencia, TAXA) ?? {
             atraso: 0,
             ganho: 0,
             confianca: 0,
@@ -87,30 +89,30 @@ function simular(
   const atrasoExato = (atraso_ms / 1000) * TAXA;
   const atraso = tomReferencia ? atrasoExato : Math.round(atrasoExato);
   const total = segundos * TAXA;
-  const voz = new Float32Array(total + Math.ceil(atraso));
+  const voice = new Float32Array(total + Math.ceil(atraso));
   const sorteio = ruido(7);
   for (let n = 0; n < total; n += 1)
-    voz[n] = tomReferencia
+    voice[n] = tomReferencia
       ? 0.2 * Math.sin((2 * Math.PI * 880 * n) / TAXA)
       : n % (2 * TAXA) < 1.2 * TAXA
         ? 0.2 * sorteio()
         : 0;
 
-  // Energia do eco que entrou contra a do que sobrou na saída. A música é
-  // conhecida, então o que sobra é exatamente saída menos música.
+  // Energy of the echo that entered versus that of what was left at the exit. The music is
+  // known, then what is left is exactly less music output.
   let ecoAntes = 0;
   let ecoDepois = 0;
   let musicaAntes = 0;
   let musicaDepois = 0;
 
-  for (let inicio = 0; inicio < total; inicio += QUADRO) {
+  for (let start = 0; start < total; start += QUADRO) {
     const capE = new Float32Array(QUADRO);
     const capD = new Float32Array(QUADRO);
     const refE = new Float32Array(QUADRO);
     const refD = new Float32Array(QUADRO);
     const musica = new Float32Array(QUADRO);
     for (let i = 0; i < QUADRO; i += 1) {
-      const n = inicio + i;
+      const n = start + i;
       const tom = 0.3 * Math.sin((2 * Math.PI * 440 * n) / TAXA);
       musica[i] = tom;
       const indiceEco = n - atraso;
@@ -119,18 +121,18 @@ function simular(
       const eco =
         baseEco >= 0
           ? ganho *
-            (voz[baseEco]! * (1 - fracaoEco) +
-              voz[baseEco + 1]! * fracaoEco)
+            (voice[baseEco]! * (1 - fracaoEco) +
+              voice[baseEco + 1]! * fracaoEco)
           : 0;
       capE[i] = capD[i] = tom + eco;
-      refE[i] = refD[i] = voz[n]!;
+      refE[i] = refD[i] = voice[n]!;
     }
     const saidaE = new Float32Array(QUADRO);
     const saidaD = new Float32Array(QUADRO);
     mix.process([[capE, capD, refE, refD]], [[saidaE, saidaD]]);
 
-    // Mede só a segunda metade: a primeira é o tempo de aprender.
-    if (inicio < total / 2) continue;
+    // It only measures the second half: the first is the time to learn.
+    if (start < total / 2) continue;
     for (let i = 0; i < QUADRO; i += 1) {
       const tom = musica[i]!;
       const eco = capE[i]! - tom;
@@ -143,28 +145,28 @@ function simular(
   return {
     relatorios,
     supressao_dB: 10 * Math.log10(ecoAntes / (ecoDepois || 1e-30)),
-    // Projeção da saída na música: 1 = passou inteira.
+    // Projection of the output onto the music: 1 = passed completely.
     musica: musicaDepois / musicaAntes,
   };
 }
 
 describe("mix-minus", () => {
-  it("tira a voz da chamada da captura, mesmo com pausas na fala", () => {
+  it("removes the call's voice from capture, even with pauses in speech", () => {
     const { supressao_dB } = simular(16);
     expect(supressao_dB).toBeGreaterThan(30);
   });
 
-  it("continua confiável nas pausas, e reporta a redução do eco", () => {
+  it("remains reliable during pauses, and reports echo reduction", () => {
     const { relatorios } = simular(16);
     const finais = relatorios.slice(-6);
     expect(finais.every((r) => r.confiavel)).toBe(true);
-    // A régua que dispensa o portão: com a música alta na mistura, medir a
-    // energia total dava ~0 dB mesmo cancelando.
+    // The ruler that dispenses with the gate: with the music loud in the mix, measure the
+    // total energy gave ~0 dB even canceling.
     expect(Math.min(...finais.map((r) => r.reducao_dB))).toBeGreaterThanOrEqual(10);
     for (const r of finais) expect(r.atraso_ms).toBeCloseTo(58.7, 0);
   });
 
-  it("cancela loopback com o atraso observado no Windows", () => {
+  it("cancels loopback with the delay observed on Windows", () => {
     const { relatorios, supressao_dB } = simular(16, { atraso_ms: 147 });
     const finais = relatorios.slice(-6);
     expect(supressao_dB).toBeGreaterThan(30);
@@ -173,7 +175,7 @@ describe("mix-minus", () => {
     for (const r of finais) expect(r.atraso_ms).toBeCloseTo(147, 0);
   });
 
-  it("cancela um tom contínuo da chamada sem amplificá-lo", () => {
+  it("cancels a continuous call tone without amplifying it", () => {
     const resultado = simular(8, {
       atraso_ms: 0.7,
       ganho: 0.08,
@@ -182,7 +184,7 @@ describe("mix-minus", () => {
     expect(resultado.supressao_dB).toBeGreaterThan(30);
   });
 
-  it("não mexe no som dos outros programas", () => {
+  it("does not affect the sound of other programs", () => {
     const { musica } = simular(16);
     expect(musica).toBeCloseTo(1, 2);
   });

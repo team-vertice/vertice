@@ -1,0 +1,17 @@
+/*
+ * Text actions used by more than one feature (roles, shortcuts, account). Owner: auth,
+ * roles and shortcuts. Global CSS is in styles/base.css.
+ */
+
+.link-button {
+  align-self: flex-start;
+  padding: 0;
+  border: 0;
+  color: var(--lime);
+  background: none;
+  font: inherit;
+  font-size: 12px;
+  text-decoration: underline;
+  cursor: pointer;
+}
+

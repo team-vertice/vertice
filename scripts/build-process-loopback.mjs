@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 
 const projectRoot = dirname(dirname(fileURLToPath(import.meta.url)));
 if (process.platform !== "win32") {
-  console.log("O helper WASAPI só é compilado no Windows.");
+  console.log("The WASAPI helper is only compiled on Windows.");
   process.exit(0);
 }
 
@@ -16,7 +16,7 @@ const compiladores = [
 ];
 const compilador = compiladores.find((candidato) => existsSync(candidato));
 if (!compilador)
-  throw new Error("Não encontrei csc.exe para compilar a captura WASAPI.");
+  throw new Error("Could not find csc.exe to compile the WASAPI capture.");
 
 execFileSync(
   compilador,
@@ -30,4 +30,4 @@ execFileSync(
   ],
   { cwd: projectRoot, stdio: "inherit" },
 );
-console.log("Helper WASAPI compilado com exclusão da árvore do Vértice.");
+console.log("WASAPI helper compiled with exclusion for the Vértice process tree.");

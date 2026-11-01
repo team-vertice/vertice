@@ -1,18 +1,22 @@
-// Contratos do chat por sala. Espelham server/chat/: o servidor é JavaScript e
-// não compartilha os tipos, então os dois lados andam juntos à mão.
+// Chat contracts per room. Mirror server/chat/: the server is JavaScript and
+// does not share types, so the two sides go together by hand.
 
-export type TipoDoItem = "texto" | "arquivo" | "voz";
+export type ChatItemType = "texto" | "arquivo" | "voz";
 
-export interface AnexoDoChat {
+export interface ChatAttachment {
   nome: string;
   mime: string;
   tamanho: number;
-  /** Relativa ao servidor, já assinada: vale direto num <img> ou <audio>. */
+  /**
+ * Relative to the server, already signed: valid directly in an <img> or <audio>.
+ */
   url: string;
 }
 
-/** Prévia do primeiro link da mensagem, buscada pelo servidor. */
-export interface PreviaDeLink {
+/**
+ * Preview of the first link of the message, fetched by the server.
+ */
+export interface LinkPreview {
   url: string;
   titulo: string | null;
   descricao: string | null;
@@ -20,64 +24,80 @@ export interface PreviaDeLink {
   site: string;
 }
 
-/** Lápide de exclusão: o rastro fica, o conteúdo não. */
-export interface MensagemExcluidaDoChat {
+/**
+ * Deletion tombstone: the trace remains, the content does not.
+ */
+export interface DeletedChatMessage {
   id: string;
   autor: string;
-  /** Conta de quem escreveu; null em visitante e em mensagem antiga. */
+  /**
+ * Account of who wrote; null in guest and in old message.
+ */
   autorId?: string | null;
+  /**
+ * The writer is a bot (server/bots/): the item shows the badge.
+ */
+  autorBot?: boolean;
   criadaEm: number;
   excluidaEm: number;
 }
 
-export interface MensagemDoChat {
+export interface ChatMessage {
   id: string;
   autor: string;
-  /** Conta de quem escreveu; null em visitante e em mensagem antiga. */
+  /**
+ * Account of who wrote; null in guest and in old message.
+ */
   autorId?: string | null;
-  tipo: TipoDoItem;
+  /**
+ * The writer is a bot (server/bots/): the item shows the badge.
+ */
+  autorBot?: boolean;
+  tipo: ChatItemType;
   texto: string | null;
   criadaEm: number;
   fixadaEm: number | null;
   fixadaPor: string | null;
-  arquivo: AnexoDoChat | null;
-  /** Chega depois da mensagem (chat:previa); ausente em mensagens antigas. */
-  previa?: PreviaDeLink | null;
+  arquivo: ChatAttachment | null;
+  /**
+ * Arrives after the message (chat:previa); missing in old messages.
+ */
+  previa?: LinkPreview | null;
   excluidaEm?: never;
 }
 
-export type MensagemDoChatVindaDoServidor =
+export type ChatMessageFromServer =
   | {
       type: "chat:historico";
       sala: string;
       antesDe: number | null;
-      mensagens: MensagemDoChat[];
-      fixados: MensagemDoChat[];
+      mensagens: ChatMessage[];
+      fixados: ChatMessage[];
       temMais: boolean;
     }
-  | { type: "chat:mensagem"; mensagem: MensagemDoChat; idLocal?: string }
+  | { type: "chat:mensagem"; sala?: string; mensagem: ChatMessage; idLocal?: string }
   | {
       /**
-       * Chega só para quem foi marcado, esteja onde estiver (outra sala, nenhuma
-       * sala). O servidor resolve quem vê o canal e quem está online; aqui só se
-       * entrega o aviso.
-       */
+ * It only arrives for those who have been marked, wherever they are (another room, no
+ * room). The server resolves who views the channel and who is online; here only if
+ * deliver the notice.
+ */
       type: "chat:mencao";
       id: string;
       de: string;
       sala: { code: string; name: string };
       texto: string;
     }
-  | { type: "chat:fixacao"; mensagem: MensagemDoChat }
-  | { type: "chat:excluida"; mensagem: MensagemExcluidaDoChat }
-  | { type: "chat:previa"; id: string; previa: PreviaDeLink }
+  | { type: "chat:fixacao"; mensagem: ChatMessage }
+  | { type: "chat:excluida"; mensagem: DeletedChatMessage }
+  | { type: "chat:previa"; id: string; previa: LinkPreview }
   | { type: "chat:removidas"; ids: string[] }
   | { type: "chat:erro"; message: string };
 
-export type MensagemDoChatParaOServidor =
+export type ChatMessageToServer =
   | { type: "chat:historico"; antesDe?: number; sala?: string }
   | { type: "chat:espiar"; sala: string }
   | { type: "chat:parar-de-espiar" }
   | { type: "chat:enviar"; texto: string; idLocal: string }
-  | { type: "chat:fixar"; id: string; fixar: boolean }
-  | { type: "chat:apagar"; id: string };
+  | { type: "chat:pin"; id: string; pin: boolean }
+  | { type: "chat:deleteMessage"; id: string };

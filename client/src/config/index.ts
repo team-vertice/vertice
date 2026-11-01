@@ -1,10 +1,10 @@
-// Números que governam o comportamento. Ficam juntos para poder ajustar sem
-// caçar constantes espalhadas pelo código.
+// Numbers that govern behavior. They stay together so you can adjust without
+// hunt for constants scattered throughout the code.
 
 /**
- * Handshake. Este número precisa bater com o do servidor; sobe quando uma
- * mudança quebra a conversa entre as duas pontas. Cliente e servidor carregam
- * cada um a sua cópia — é justamente por isso que se conferem.
+ * Handshaking. This number must match that of the server; rises when a
+ * change breaks the conversation between both ends. Client and server load
+ * each one their own copy — that's precisely why they check each other.
  */
 export const PROTOCOLO = 1;
 
@@ -12,43 +12,69 @@ export const PROTOCOLO = 1;
 export const VERSAO = __VERSAO__;
 
 export const CONEXAO = {
-  /** Espera antes de tentar reconectar a sinalização. */
+  /**
+ * Wait before trying to reconnect the signal.
+ */
   esperaParaReconectar: 1200,
-  /** Depois disso sem retomar a vaga, a chamada é desmontada. */
+  /**
+ * After that, without resuming the seat, the call is dismantled.
+ */
   limiteParaDesistir: 30_000,
-  /** Sem notícia do servidor por este tempo, a conexão é dada como morta. */
+  /**
+ * With no news from the server for this time, the connection is considered dead.
+ */
   silencioAceitavel: 90_000,
   intervaloDoVigia: 15_000,
-  /** De quanto em quanto tempo o tempo de resposta é medido. */
+  /**
+ * How often is the response time measured.
+ */
   intervaloDaLatencia: 4_000,
-  /** Peso da medição nova na média; o resto é histórico, para o número não
-   *  dançar a cada pacote perdido. */
+  /**
+ * New measurement weight on average; the rest is history, for the number no
+ *  dance with every lost package.
+ */
   pesoDaLatencia: 0.3,
 } as const;
 
 export const AUDIO = {
   volumeMaximo: 2,
   ganhoDosAvisos: 0.7,
-  /** Acima disto, considera-se que o app está emitindo som. */
+  /**
+ * Above this, the app is considered to be emitting sound.
+ */
   limiarDeEmissao: 0.01,
-  /** Tempo que o portão segura fechado após o último som. */
+  /**
+ * Time the gate holds closed after the last sound.
+ */
   esperaDoPortao: 400,
-  /** Redução medida, em dB, a partir da qual o cancelador dispensa o portão.
-   *  Abaixo disso ele não está tirando o próprio som e a proteção precisa agir. */
+  /**
+ * Measured reduction, in dB, at which the canceller dismisses the gate.
+ *  Below that it is not removing its own sound and the protection needs to act.
+ */
   reducaoQueDispensaOPortao: 10,
-  /** Sensibilidade do microfone: tempo aberto após o último som acima do limiar. */
+  /**
+ * Microphone sensitivity: open time after the last sound above threshold.
+ */
   esperaDoPortaoDoMicrofone: 450,
-  /** Acima disto, considera-se que a pessoa está falando. */
+  /**
+ * Above this, the person is considered to be speaking.
+ */
   limiarDeFala: 0.02,
-  /** Tempo que a marca de "falando" fica de pé após o último som, para não
-   *  piscar entre sílabas. */
+  /**
+ * Time that the "speaking" mark remains after the last sound, so as not to
+ *  flash between syllables.
+ */
   esperaDaFala: 320,
-  /** De quanto em quanto tempo os níveis são lidos. */
+  /**
+ * How often the levels are read.
+ */
   intervaloDaFala: 90,
 } as const;
 
 export const VIDEO = {
-  /** Banda máxima por altura de imagem. */
+  /**
+ * Maximum bandwidth per image height.
+ */
   bandaPorAltura: { 0: 8e6, 1440: 8e6, 1080: 4.5e6, 720: 2e6 } as Record<number, number>,
   /** 60 fps custa quase o dobro de 30. */
   fatorDeQuadrosAltos: 1.6,
@@ -64,7 +90,8 @@ export const PADROES = {
   },
 } as const;
 
-export const ARMAZENAMENTO = {
+export const STORAGE = {
+  idioma: "vertice-idioma",
   nome: "vertice-name",
   volumes: "vertice-volumes",
   volumeGeral: "vertice-volume-geral",
@@ -88,4 +115,5 @@ export const ARMAZENAMENTO = {
   ordemDasSalas: "vertice-ordem-das-salas",
   gruposDasSalas: "vertice-grupos-das-salas",
   sessao: "vertice-sessao",
+  status: "vertice-status",
 } as const;

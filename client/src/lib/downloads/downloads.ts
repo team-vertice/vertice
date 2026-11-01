@@ -1,5 +1,5 @@
-// Lógica do aviso "baixe o app": sem React, para testar sozinha. Os links
-// vêm do servidor (/api/downloads), configurados no compose.
+// Logic of the "download the app" warning: without React, to test alone. The links
+// come from the server (/api/downloads), configured in compose.
 
 export type SistemaDeDownload = "windows" | "linux" | "macos";
 
@@ -11,14 +11,18 @@ export interface LinkDeDownload {
 }
 
 export interface DownloadsDoServidor {
-  /** A mais recente publicada; null se não foi informada. */
+  /**
+ * The most recent published; null if it was not informed.
+ */
   versao: string | null;
   links: LinkDeDownload[];
 }
 
-/** O sistema de quem navega, ou null onde não há app para baixar (celular, tablet). */
+/**
+ * The system of those who browse, or null where there is no app to download (cell phone, tablet).
+ */
 export function sistemaDoNavegador(userAgent: string): SistemaDeDownload | null {
-  // Android e iOS contêm "Linux" e "Mac OS X": excluir antes.
+  // Android and iOS contain "Linux" and "Mac OS X": delete first.
   if (/android|iphone|ipad|ipod|mobile/i.test(userAgent)) return null;
   if (/windows/i.test(userAgent)) return "windows";
   if (/macintosh|mac os x/i.test(userAgent)) return "macos";
@@ -26,7 +30,9 @@ export function sistemaDoNavegador(userAgent: string): SistemaDeDownload | null 
   return null;
 }
 
-/** A opção que já vem escolhida: a do sistema da pessoa, ou a primeira que existir. */
+/**
+ * The option that has already been chosen: the one from the person's system, or the first one that exists.
+ */
 export function escolhaInicial(links: LinkDeDownload[], sistema: SistemaDeDownload | null): LinkDeDownload | null {
   return links.find((link) => link.sistema === sistema) ?? links[0] ?? null;
 }
@@ -36,7 +42,9 @@ function partes(versao: string): number[] | null {
   return achado ? [Number(achado[1]), Number(achado[2]), Number(achado[3])] : null;
 }
 
-/** `candidata` é mais nova que `atual`? Compara número a número ("1.10.0" > "1.9.9"). */
+/**
+ * Is `candidata` younger than `atual`? Compares number to number ("1.10.0" > "1.9.9").
+ */
 export function versaoMaisNova(candidata: string, atual: string): boolean {
   const a = partes(candidata);
   const b = partes(atual);
@@ -45,12 +53,12 @@ export function versaoMaisNova(candidata: string, atual: string): boolean {
   return false;
 }
 
-export async function buscarDownloads(servidor: string, sinal?: AbortSignal): Promise<DownloadsDoServidor | null> {
+export async function buscarDownloads(server: string, sinal?: AbortSignal): Promise<DownloadsDoServidor | null> {
   try {
-    const resposta = await fetch(new URL("/api/downloads", servidor), { signal: sinal ?? null });
+    const resposta = await fetch(new URL("/api/downloads", server), { signal: sinal ?? null });
     if (!resposta.ok) return null;
-    const dados = (await resposta.json()) as Partial<DownloadsDoServidor>;
-    return { versao: dados.versao ?? null, links: Array.isArray(dados.links) ? dados.links : [] };
+    const data = (await resposta.json()) as Partial<DownloadsDoServidor>;
+    return { versao: data.versao ?? null, links: Array.isArray(data.links) ? data.links : [] };
   } catch {
     return null;
   }

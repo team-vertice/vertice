@@ -1,5 +1,5 @@
-// Controles locais de áudio e modos de visualização, com um participante real
-// na sala: volumes por pessoa, ganho do microfone, surdez e palco de vídeo.
+// Local audio controls and viewing modes, with a real participant in the room: volumes per
+// person, microphone gain, deafness and video stage.
 import { spawn } from "node:child_process";
 import { createRequire } from "node:module";
 import { mkdirSync } from "node:fs";
@@ -21,7 +21,7 @@ const host = spawn(
   [
     join(projectRoot, "scripts", "launch.mjs"),
     "--no-dev",
-    // userData próprio: sem isto o teste herdaria o servidor configurado na máquina.
+    // Own userData: without this, the test would inherit the server configured on the machine.
     "--user-data-dir=/tmp/vertice-teste-controls",
   ],
   {
@@ -32,7 +32,7 @@ const host = spawn(
       VERTICE_TEST_SCRIPT: join(projectRoot, "scripts", "drive-controls.js"),
       VERTICE_SHOT: shotDir,
       VERTICE_SHOT_SIZES: process.env.SHOT_SIZES || "1280x820",
-      // O anfitrião fica de pé até o ouvinte terminar a medição dele.
+      // The host stays up until the listener finishes its measurement.
       VERTICE_TEST_KEEPALIVE: "1",
     },
     detached: true,
@@ -47,12 +47,12 @@ host.stdout.on("data", (chunk) => {
 });
 host.stderr.on("data", (chunk) => (saida += chunk.toString()));
 
-// O segundo cliente só entra quando o anfitrião já está transmitindo: entrar
-// antes faria a medição pegar a track ainda muda.
+// The second client only enters when the host is already transmitting: enter Before, I would
+// make the measurement take the track that still changes.
 const pronto = Date.now() + 120000;
 while (!saida.includes("captura entregue")) {
   if (Date.now() > pronto) {
-    console.error("Falhou: o anfitrião não começou a transmitir.");
+    console.error("Failed: the host did not start streaming.");
     process.exit(1);
   }
   await new Promise((resolve) => setTimeout(resolve, 300));
@@ -74,10 +74,10 @@ listener.stdout.on("data", (chunk) => {
   process.stdout.write(`[ouvinte] ${chunk}`);
 });
 listener.stderr.on("data", (chunk) => {
-  const texto = chunk.toString();
-  if (/error|erro|LISTENER/i.test(texto)) process.stdout.write(`[ouvinte] ${texto}`);
+  const text = chunk.toString();
+  if (/error|erro|LISTENER/i.test(text)) process.stdout.write(`[ouvinte] ${text}`);
 });
-listener.on("exit", (code) => console.log(`[ouvinte] saiu com código ${code}`));
+listener.on("exit", (code) => console.log(`[listener] exited with code ${code}`));
 
 function matar(processo) {
   try {
@@ -88,32 +88,32 @@ function matar(processo) {
 }
 
 const limite = setTimeout(() => {
-  console.error("Falhou: o anfitrião não respondeu a tempo.");
+  console.error("Failed: the host did not respond in time.");
   matar(host);
   matar(listener);
   process.exit(1);
 }, 180000);
 
-async function esperarPor(obter, prazo, oQue) {
+async function esperarPor(get, prazo, oQue) {
   const limite = Date.now() + prazo;
   while (Date.now() < limite) {
-    const valor = obter();
-    if (valor) return valor;
+    const value = get();
+    if (value) return value;
     await new Promise((resolve) => setTimeout(resolve, 300));
   }
-  console.error(`Falhou: ${oQue}`);
+  console.error(`Failed: ${oQue}`);
   return null;
 }
 
 const linhaDoAnfitriao = await esperarPor(
   () => saida.split("\n").find((item) => item.includes("RESULTADO ")),
   150000,
-  "o anfitrião não terminou as verificações.",
+  "the host did not finish the checks.",
 );
 const linhaDoOuvinte = await esperarPor(
   () => saidaDoOuvinte.split("\n").find((item) => item.includes("LISTENER ")),
   120000,
-  "o ouvinte não terminou as verificações.",
+  "the listener did not finish the checks.",
 );
 clearTimeout(limite);
 matar(host);
@@ -122,7 +122,7 @@ matar(listener);
 const r = linhaDoAnfitriao
   ? JSON.parse(linhaDoAnfitriao.split("RESULTADO ")[1])
   : null;
-// Quem assiste é que tem vídeo na tela: os modos são verificados lá.
+// Viewers are the ones with video on screen: the modes are checked there.
 const ouvinte = linhaDoOuvinte
   ? JSON.parse(linhaDoOuvinte.split("LISTENER ")[1])
   : null;
@@ -130,19 +130,19 @@ console.log("\n" + JSON.stringify({ anfitriao: r, ouvinte }, null, 2));
 
 const checagens = [
     ["participante conectado", r?.peerConectado],
-    // Com SFU só existe canal para o que a pessoa realmente produz. O ouvinte
-    // fala e não compartilha, então dele vem voz e só — na malha antiga chegava
-    // um canal de transmissão vazio, criado pelos transceivers.
+    // With SFU there is only a channel for what the person actually produces. The listener
+    // speaks and doesn't share, then from him comes voice and that's it — in the old network
+    // it arrived an empty transmission channel, created by transceivers.
     ["o canal de voz de quem fala chega separado",
       JSON.stringify(r?.canaisDeAudio) === JSON.stringify(["transmissao", "voz"])],
-    ["painel de áudio abre", r?.painelDeAudioAbriu],
+    ["audio panel opens", r?.painelDeAudioAbriu],
     ["ganho do microfone aplicado", r?.ganhoDoMicrofone === 1.5],
-    ["cancelamento de ruído desligável", r?.cancelamentoDeRuido === false && r?.ruidoNaTrack === false],
-    ["cancelamento de eco desligável",
+    ["noise cancellation can be turned off", r?.cancelamentoDeRuido === false && r?.ruidoNaTrack === false],
+    ["echo cancellation can be turned off",
       r?.cancelamentoDeEco === false && r?.ecoNaTrack === false],
-    ["ganho automático desligável",
+    ["automatic gain can be turned off",
       r?.ganhoAutomatico === false && r?.automaticoNaTrack === false],
-    ["cancelamento de eco volta a valer quando religado", r?.ecoReligado === true],
+    ["echo cancellation applies again when re-enabled", r?.ecoReligado === true],
     ["volume geral aplicado", r?.volumeGeral === 0.5],
     ["fone silencia tudo e fecha o mic",
       r?.surdo?.ganhoDasVozes === 0 &&
@@ -150,56 +150,56 @@ const checagens = [
         r?.surdo?.microfoneMudo === true],
     ["sair da surdez restaura",
       r?.voltouDaSurdez?.ganhoDasVozes === 1 && r?.voltouDaSurdez?.microfoneVoltou === true],
-    ["painel de volume do participante abre", r?.painelDeVolumeAbriu],
-    ["slider de transmissão aparece quando há som", r?.sliderDeTransmissaoVisivel],
-    ["volume da voz vai a zero", r?.ganhoDaVoz === 0],
-    ["volume da transmissão vai a 150%", r?.ganhoDaTransmissao === 1.5],
-    ["silenciar pessoa é lembrado", r?.silenciado?.voz === 0 && r?.silenciado?.persistido === true],
-    ["quem assiste vê o palco de transmissão", ouvinte?.temTransmissao],
-    ["som da transmissão negociado em estéreo",
+    ["participant volume panel opens", r?.painelDeVolumeAbriu],
+    ["stream slider appears when there is sound", r?.sliderDeTransmissaoVisivel],
+    ["voice volume goes to zero", r?.ganhoDaVoz === 0],
+    ["stream volume goes to 150%", r?.ganhoDaTransmissao === 1.5],
+    ["muting a person is remembered", r?.silenciado?.voz === 0 && r?.silenciado?.persistido === true],
+    ["viewers see the stream stage", ouvinte?.temTransmissao],
+    ["stream audio negotiated in stereo",
       ouvinte?.audioDaTransmissao?.estereo === true],
-    // A taxa é aplicada no envio ao SFU; o consumidor não a reporta de volta.
-    ["taxa do som da transmissão aplicada no envio",
+    // The fee is applied when sending to SFU; the consumer does not report it back.
+    ["stream audio bitrate applied on send",
       r?.taxaEnviadaDoSom === 128000],
-    ["o vídeo recebido não toca o áudio por fora do grafo",
+    ["received video does not play audio outside the graph",
       ouvinte?.videoSemSomProprio === true],
-    ["botões de tela cheia e volume no vídeo",
+    ["fullscreen and volume buttons on the video",
       ouvinte?.botaoTelaCheia && ouvinte?.botaoVolumeDaTransmissao],
     ["modo grade mostra participantes",
       ouvinte?.modos?.grade?.ativo && ouvinte?.modos?.grade?.participantesVisiveis],
-    ["modo destaque prioriza o vídeo e encolhe os participantes",
+    ["highlight mode prioritizes video and shrinks participants",
       ouvinte?.modos?.destaque?.ativo &&
         ouvinte?.modos?.destaque?.alturaDosParticipantes <
           ouvinte?.modos?.grade?.alturaDosParticipantes &&
         ouvinte?.modos?.destaque?.alturaDoVideo >
           ouvinte?.modos?.destaque?.alturaDosParticipantes],
-    ["modo só transmissão dá mais vídeo que o destaque",
+    ["broadcast-only mode gives more video than highlight",
       ouvinte?.modos?.transmissao?.alturaDoVideo >=
         ouvinte?.modos?.destaque?.alturaDoVideo],
-    ["qualidade escolhida é aplicada à captura",
+    ["chosen quality is applied to the capture",
       r?.qualidade?.alturaDaTrack <= 720 && Math.round(r?.qualidade?.fpsDaTrack) <= 15],
-    ["qualidade fica guardada para a próxima vez",
+    ["quality is saved for next time",
       r?.qualidade?.persistida?.altura === 720 && r?.qualidade?.persistida?.fps === 15],
-    ["limite de banda aplicado ao envio", r?.qualidade?.bandaMaxima === 2000000],
-    ["a prévia do próprio compartilhamento aparece", r?.previa?.existe],
-    ["a prévia nasce pausada sem o app em foco", r?.previa?.pausadaSemFoco],
-    ["com o app em foco a prévia mostra imagem",
+    ["bandwidth limit applied on send", r?.qualidade?.bandaMaxima === 2000000],
+    ["the sharing preview appears", r?.previa?.existe],
+    ["the preview starts paused without the app in focus", r?.previa?.pausadaSemFoco],
+    ["with the app in focus the preview shows image",
       r?.previa?.comFoco?.temImagem],
-    ["a prévia nunca devolve o próprio som", r?.previa?.comFoco?.semSom],
-    ["pausar a prévia não interrompe o compartilhamento",
+    ["the preview never returns its own sound", r?.previa?.comFoco?.semSom],
+    ["pausing the preview does not stop sharing",
       r?.previa?.comFoco?.aindaCompartilhando],
-    ["modo só transmissão esconde participantes",
+    ["broadcast-only mode hides participants",
       ouvinte?.modos?.transmissao?.ativo &&
         !ouvinte?.modos?.transmissao?.participantesVisiveis],
   ];
 
 let falhas = 0;
-for (const [nome, ok] of checagens) {
-  console.log(`${ok ? "  ok  " : " FALHA"} ${nome}`);
+for (const [name, ok] of checagens) {
+  console.log(`${ok ? "  ok  " : " FAIL"} ${name}`);
   if (!ok) falhas += 1;
 }
 console.log(
-  `\n${checagens.length - falhas}/${checagens.length} verificações passaram.`,
+  `\n${checagens.length - falhas}/${checagens.length} checks passed.`,
 );
 spawn("bash", [
   "-c",

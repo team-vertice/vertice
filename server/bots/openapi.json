@@ -1,0 +1,2372 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Vértice — bots API",
+    "version": "2026-10",
+    "license": {
+      "name": "Internal use",
+      "identifier": "LicenseRef-Proprietario"
+    },
+    "summary": "HTTP for bots: discovery, session, messages (text and voice) and webhook.",
+    "description": "Contract between the Vértice server and the bot program (the `@vertice/bot-sdk` SDK is a client of this contract).\n\n**Credentials.** `Authorization: Bot vtb_…` (the panel token) or `Authorization: Bearer <session>`, obtained from `POST /api/bots/session` and valid for 15 minutes. The webhook is the exception: the secret goes in the URL.\n\n**Gateway.** Real time is not HTTP: it is the WebSocket at `/bots/gateway`, described in AsyncAPI (`GET /api/bots/asyncapi.json`). Discovery's `gateway.url` is computed from the request host.\n\n**Wildcard.** In `canaisTexto`/`canaisVoz`, `\"*\"` allows every channel of that type, including ones created later. An explicit channel wins over the wildcard.",
+    "x-contrato": "2026-10",
+    "x-limites": {
+      "mensagensPorMinuto": 30,
+      "identifyPorMinuto": 1,
+      "sessaoSegundos": 900
+    }
+  },
+  "servers": [
+    {
+      "url": "{baseUrl}",
+      "description": "Vértice server (HTTP and WebSocket on the same host).",
+      "variables": {
+        "baseUrl": {
+          "default": "http://localhost:8080",
+          "description": "Root without a trailing slash."
+        }
+      }
+    }
+  ],
+  "security": [
+    {
+      "tokenDoBot": []
+    }
+  ],
+  "tags": [
+    {
+      "name": "Discovery",
+      "description": "What this bot can do."
+    },
+    {
+      "name": "Session",
+      "description": "Token → short session."
+    },
+    {
+      "name": "Messages",
+      "description": "Text, audio and history."
+    },
+    {
+      "name": "Webhook",
+      "description": "Publicar sem processo rodando."
+    },
+    {
+      "name": "Documentation",
+      "description": "The contracts themselves."
+    }
+  ],
+  "paths": {
+    "/api/bots/gateway": {
+      "get": {
+        "tags": [
+          "Discovery"
+        ],
+        "operationId": "descobrir",
+        "summary": "Descobre o contrato, os canais e os limites",
+        "description": "Everything the program needs to operate: identity, gateway URL, allowed channels (with the wildcard already resolved), intents, ICE for voice and limits. It does not open a session: it is the first request from a bot.",
+        "security": [
+          {
+            "tokenDoBot": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Contrato do bot.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Discovery"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token/session refused (or bot disabled).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The bot cannot do this in this channel.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/bots/session": {
+      "post": {
+        "tags": [
+          "Session"
+        ],
+        "operationId": "abrirSessao",
+        "summary": "Exchange token for a 15-minute session",
+        "description": "Only accepts `Authorization: Bot vtb_…` (a session cannot open another session). Limit of 1 start per minute per bot; use `resume` on the gateway instead of requesting a session on every reconnect.",
+        "security": [
+          {
+            "tokenDoBot": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Short session.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpenSession"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token/session refused (or bot disabled).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The bot cannot do this in this channel.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/bots/me": {
+      "get": {
+        "tags": [
+          "Discovery"
+        ],
+        "operationId": "eu",
+        "summary": "Identity and configuration resolved (diagnostics)",
+        "description": "Accepts token or session; returns the discovery plus `configuracao`.",
+        "responses": {
+          "200": {
+            "description": "Discovery + configuration.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Discovery"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "configuracao": {
+                          "$ref": "#/components/schemas/PublicBot"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token/session refused (or bot disabled).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The bot cannot do this in this channel.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/bots/channels/{code}/messages": {
+      "parameters": [
+        {
+          "name": "code",
+          "in": "path",
+          "required": true,
+          "description": "Channel code.",
+          "schema": {
+            "$ref": "#/components/schemas/RoomCode"
+          }
+        }
+      ],
+      "get": {
+        "tags": [
+          "Messages"
+        ],
+        "operationId": "historico",
+        "summary": "Channel history (100 per page)",
+        "description": "Requires the channel with `escutar`; the wildcard counts here.",
+        "parameters": [
+          {
+            "name": "antesDe",
+            "in": "query",
+            "required": false,
+            "description": "Epoch in ms: returns items before this one.",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "History page.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/History"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token/session refused (or bot disabled).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The bot cannot do this in this channel.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Messages"
+        ],
+        "operationId": "publicar",
+        "summary": "Publish text or file/audio on the channel",
+        "description": "Two bodies on the same route, chosen by `Content-Type`:\n\n- `application/json` with `{ \"content\": \"…\" }` → text message;\n- any other type → the **raw** body is stored as a file. For\n  a voice message, send `X-Vertice-Nome` and `X-Vertice-Tipo: voz`.\n\nRequires the channel with `falar`. The burst is 30 messages per minute.",
+        "parameters": [
+          {
+            "name": "X-Vertice-Nome",
+            "in": "header",
+            "required": false,
+            "description": "File name (raw body only).",
+            "schema": {
+              "type": "string",
+              "example": "recado.wav"
+            }
+          },
+          {
+            "name": "X-Vertice-Tipo",
+            "in": "header",
+            "required": false,
+            "description": "`voz` marks the item as a voice message.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "voz",
+                "arquivo"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "content"
+                ],
+                "properties": {
+                  "content": {
+                    "type": "string",
+                    "maxLength": 4000
+                  }
+                }
+              },
+              "example": {
+                "content": "tocando agora: Chico Buarque"
+              }
+            },
+            "audio/*": {
+              "schema": {
+                "type": "string",
+                "format": "binary",
+                "description": "**Raw** body with the audio (or any file). The real type comes in the `Content-Type`; `X-Vertice-Nome` sets the name and `X-Vertice-Tipo: voz` makes the item appear as a voice message."
+              }
+            },
+            "application/octet-stream": {
+              "schema": {
+                "type": "string",
+                "format": "binary",
+                "description": "File with no known type — becomes a regular attachment."
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Item publicado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "message"
+                  ],
+                  "properties": {
+                    "message": {
+                      "$ref": "#/components/schemas/Message"
+                    },
+                    "mensagem": {
+                      "$ref": "#/components/schemas/Message",
+                      "deprecated": true
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token/session refused (or bot disabled).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The bot cannot do this in this channel.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "File larger than the chat limit (`VERTICE_CHAT_MAX_MB`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/bots/messages/{id}": {
+      "delete": {
+        "tags": [
+          "Messages"
+        ],
+        "operationId": "apagar",
+        "summary": "Delete a message from the bot itself",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "canal",
+            "in": "query",
+            "required": true,
+            "description": "Channel where the message is.",
+            "schema": {
+              "$ref": "#/components/schemas/RoomCode"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Apagada."
+          },
+          "401": {
+            "description": "Token/session refused (or bot disabled).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The bot cannot do this in this channel.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/bots/webhook/{segredo}": {
+      "post": {
+        "tags": [
+          "Webhook"
+        ],
+        "operationId": "publicarPeloWebhook",
+        "summary": "Publica em nome do bot sem processo rodando",
+        "description": "The secret (`vtw_…`, generated in the panel) goes in the URL: it is the credential, so\nthere is no bot header. Body: plain text (`curl --data \"hi\"`) or JSON\n`{ \"content\": \"…\" }`. Channel rules (`falar`) and the burst still\napply. A disabled bot disables the webhook; rotating the gateway token does not.",
+        "security": [],
+        "parameters": [
+          {
+            "name": "segredo",
+            "in": "path",
+            "required": true,
+            "description": "Webhook secret — shown only once, in the admin panel.",
+            "schema": {
+              "type": "string",
+              "pattern": "^vtw_[A-Za-z0-9_-]{20,}$"
+            }
+          },
+          {
+            "name": "canal",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/RoomCode"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "text/plain": {
+              "schema": {
+                "type": "string",
+                "maxLength": 4000
+              },
+              "example": "deploy verde"
+            },
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "content"
+                ],
+                "properties": {
+                  "content": {
+                    "type": "string",
+                    "maxLength": 4000
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Item publicado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "message"
+                  ],
+                  "properties": {
+                    "message": {
+                      "$ref": "#/components/schemas/Message"
+                    },
+                    "mensagem": {
+                      "$ref": "#/components/schemas/Message",
+                      "deprecated": true
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Missing `canal` or invalid body.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Wrong or revoked secret, or disabled bot.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The channel is not allowed for `falar`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "tokenDoBot": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "Authorization",
+        "description": "Panel token, in the format `Bot vtb_…` (the prefix `Bot ` is part of the value)."
+      },
+      "sessaoDoBot": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "description": "Session from `POST /api/bots/session`."
+      }
+    },
+    "schemas": {
+      "Error": {
+        "type": "object",
+        "required": [
+          "error"
+        ],
+        "properties": {
+          "error": {
+            "type": "string",
+            "description": "Message ready to display.",
+            "example": "The bot cannot write to MURAL."
+          },
+          "erro": {
+            "type": "string",
+            "description": "Message ready to display.",
+            "example": "The bot cannot write to MURAL.",
+            "deprecated": true
+          },
+          "code": {
+            "type": "string",
+            "description": "Stable code for the program to decide what to do.",
+            "enum": [
+              "validacao",
+              "credencial",
+              "permissao",
+              "nao-encontrado",
+              "conflito",
+              "grande",
+              "limite",
+              "sessao-invalida",
+              "sessao-encerrada",
+              "estado"
+            ]
+          },
+          "codigo": {
+            "type": "string",
+            "description": "Stable code for the program to decide what to do.",
+            "enum": [
+              "validacao",
+              "credencial",
+              "permissao",
+              "nao-encontrado",
+              "conflito",
+              "grande",
+              "limite",
+              "sessao-invalida",
+              "sessao-encerrada",
+              "estado"
+            ],
+            "deprecated": true
+          }
+        }
+      },
+      "Erro": {
+        "type": "object",
+        "required": [
+          "error"
+        ],
+        "properties": {
+          "error": {
+            "type": "string",
+            "description": "Message ready to display.",
+            "example": "The bot cannot write to MURAL."
+          },
+          "erro": {
+            "type": "string",
+            "description": "Message ready to display.",
+            "example": "The bot cannot write to MURAL.",
+            "deprecated": true
+          },
+          "code": {
+            "type": "string",
+            "description": "Stable code for the program to decide what to do.",
+            "enum": [
+              "validacao",
+              "credencial",
+              "permissao",
+              "nao-encontrado",
+              "conflito",
+              "grande",
+              "limite",
+              "sessao-invalida",
+              "sessao-encerrada",
+              "estado"
+            ]
+          },
+          "codigo": {
+            "type": "string",
+            "description": "Stable code for the program to decide what to do.",
+            "enum": [
+              "validacao",
+              "credencial",
+              "permissao",
+              "nao-encontrado",
+              "conflito",
+              "grande",
+              "limite",
+              "sessao-invalida",
+              "sessao-encerrada",
+              "estado"
+            ],
+            "deprecated": true
+          }
+        },
+        "deprecated": true
+      },
+      "RoomCode": {
+        "type": "string",
+        "pattern": "^[A-Z0-9_-]{3,8}$",
+        "description": "Room/channel code, like Vértice's `code`.",
+        "example": "MURAL"
+      },
+      "CodigoDeSala": {
+        "type": "string",
+        "pattern": "^[A-Z0-9_-]{3,8}$",
+        "description": "Room/channel code, like Vértice's `code`.",
+        "example": "MURAL",
+        "deprecated": true
+      },
+      "TextChannel": {
+        "type": "object",
+        "required": [
+          "code",
+          "name",
+          "listen",
+          "speak",
+          "prefix"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "Channel code; `*` is the wildcard for all text channels.",
+            "example": "MURAL"
+          },
+          "name": {
+            "type": "string",
+            "description": "Name people see; falls back to the code if the room is gone.",
+            "example": "Mural"
+          },
+          "nome": {
+            "type": "string",
+            "description": "Name people see; falls back to the code if the room is gone.",
+            "example": "Mural",
+            "deprecated": true
+          },
+          "listen": {
+            "type": "boolean",
+            "description": "The bot receives events from this channel."
+          },
+          "escutar": {
+            "type": "boolean",
+            "description": "The bot receives events from this channel.",
+            "deprecated": true
+          },
+          "speak": {
+            "type": "boolean",
+            "description": "The bot can write to this channel."
+          },
+          "falar": {
+            "type": "boolean",
+            "description": "The bot can write to this channel.",
+            "deprecated": true
+          },
+          "prefix": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Channel command prefix; `null` = receives everything it listens to.",
+            "example": "!"
+          },
+          "prefixo": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Channel command prefix; `null` = receives everything it listens to.",
+            "example": "!",
+            "deprecated": true
+          }
+        }
+      },
+      "CanalDeTexto": {
+        "type": "object",
+        "required": [
+          "code",
+          "name",
+          "listen",
+          "speak",
+          "prefix"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "Channel code; `*` is the wildcard for all text channels.",
+            "example": "MURAL"
+          },
+          "name": {
+            "type": "string",
+            "description": "Name people see; falls back to the code if the room is gone.",
+            "example": "Mural"
+          },
+          "nome": {
+            "type": "string",
+            "description": "Name people see; falls back to the code if the room is gone.",
+            "example": "Mural",
+            "deprecated": true
+          },
+          "listen": {
+            "type": "boolean",
+            "description": "The bot receives events from this channel."
+          },
+          "escutar": {
+            "type": "boolean",
+            "description": "The bot receives events from this channel.",
+            "deprecated": true
+          },
+          "speak": {
+            "type": "boolean",
+            "description": "The bot can write to this channel."
+          },
+          "falar": {
+            "type": "boolean",
+            "description": "The bot can write to this channel.",
+            "deprecated": true
+          },
+          "prefix": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Channel command prefix; `null` = receives everything it listens to.",
+            "example": "!"
+          },
+          "prefixo": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Channel command prefix; `null` = receives everything it listens to.",
+            "example": "!",
+            "deprecated": true
+          }
+        },
+        "deprecated": true
+      },
+      "VoiceChannel": {
+        "type": "object",
+        "required": [
+          "code",
+          "name"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "Voice channel code; `*` is the wildcard.",
+            "example": "PATIO"
+          },
+          "name": {
+            "type": "string",
+            "description": "Name people see.",
+            "example": "Pátio"
+          },
+          "nome": {
+            "type": "string",
+            "description": "Name people see.",
+            "example": "Pátio",
+            "deprecated": true
+          }
+        }
+      },
+      "CanalDeVoz": {
+        "type": "object",
+        "required": [
+          "code",
+          "name"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "Voice channel code; `*` is the wildcard.",
+            "example": "PATIO"
+          },
+          "name": {
+            "type": "string",
+            "description": "Name people see.",
+            "example": "Pátio"
+          },
+          "nome": {
+            "type": "string",
+            "description": "Name people see.",
+            "example": "Pátio",
+            "deprecated": true
+          }
+        },
+        "deprecated": true
+      },
+      "IceServer": {
+        "type": "object",
+        "required": [
+          "urls"
+        ],
+        "properties": {
+          "urls": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            ],
+            "example": [
+              "stun:stun.l.google.com:19302"
+            ]
+          },
+          "username": {
+            "type": "string",
+            "description": "TURN username, when present."
+          },
+          "credential": {
+            "type": "string",
+            "description": "TURN credential, when present."
+          }
+        }
+      },
+      "ServidorIce": {
+        "type": "object",
+        "required": [
+          "urls"
+        ],
+        "properties": {
+          "urls": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            ],
+            "example": [
+              "stun:stun.l.google.com:19302"
+            ]
+          },
+          "username": {
+            "type": "string",
+            "description": "TURN username, when present."
+          },
+          "credential": {
+            "type": "string",
+            "description": "TURN credential, when present."
+          }
+        },
+        "deprecated": true
+      },
+      "Limits": {
+        "type": "object",
+        "required": [
+          "messagesPerMinute",
+          "identifyPerMinute",
+          "sessionSeconds"
+        ],
+        "properties": {
+          "messagesPerMinute": {
+            "type": "integer",
+            "example": 30
+          },
+          "mensagensPorMinuto": {
+            "type": "integer",
+            "example": 30,
+            "deprecated": true
+          },
+          "identifyPerMinute": {
+            "type": "integer",
+            "example": 1
+          },
+          "identifyPorMinuto": {
+            "type": "integer",
+            "example": 1,
+            "deprecated": true
+          },
+          "sessionSeconds": {
+            "type": "integer",
+            "example": 900
+          },
+          "sessaoSegundos": {
+            "type": "integer",
+            "example": 900,
+            "deprecated": true
+          }
+        }
+      },
+      "Limites": {
+        "type": "object",
+        "required": [
+          "messagesPerMinute",
+          "identifyPerMinute",
+          "sessionSeconds"
+        ],
+        "properties": {
+          "messagesPerMinute": {
+            "type": "integer",
+            "example": 30
+          },
+          "mensagensPorMinuto": {
+            "type": "integer",
+            "example": 30,
+            "deprecated": true
+          },
+          "identifyPerMinute": {
+            "type": "integer",
+            "example": 1
+          },
+          "identifyPorMinuto": {
+            "type": "integer",
+            "example": 1,
+            "deprecated": true
+          },
+          "sessionSeconds": {
+            "type": "integer",
+            "example": 900
+          },
+          "sessaoSegundos": {
+            "type": "integer",
+            "example": 900,
+            "deprecated": true
+          }
+        },
+        "deprecated": true
+      },
+      "Gateway": {
+        "type": "object",
+        "required": [
+          "version",
+          "url",
+          "heartbeatMs"
+        ],
+        "properties": {
+          "version": {
+            "type": "integer",
+            "example": 1,
+            "description": "Gateway protocol version."
+          },
+          "versao": {
+            "type": "integer",
+            "example": 1,
+            "description": "Gateway protocol version.",
+            "deprecated": true
+          },
+          "url": {
+            "type": "string",
+            "description": "WebSocket address (wss:// or ws://).",
+            "example": "wss://vertice.exemplo/bots/gateway"
+          },
+          "heartbeatMs": {
+            "type": "integer",
+            "example": 30000
+          }
+        }
+      },
+      "BotIdentity": {
+        "type": "object",
+        "required": [
+          "id",
+          "username",
+          "displayName"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Bot ID (the same in messages, the gateway and the panel)."
+          },
+          "username": {
+            "type": "string",
+            "description": "Bot login, what goes after `@`.",
+            "example": "musica"
+          },
+          "usuario": {
+            "type": "string",
+            "description": "Bot login, what goes after `@`.",
+            "example": "musica",
+            "deprecated": true
+          },
+          "displayName": {
+            "type": "string",
+            "description": "Name shown in chat.",
+            "example": "Música"
+          },
+          "exibicao": {
+            "type": "string",
+            "description": "Name shown in chat.",
+            "example": "Música",
+            "deprecated": true
+          }
+        }
+      },
+      "IdentidadeDoBot": {
+        "type": "object",
+        "required": [
+          "id",
+          "username",
+          "displayName"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Bot ID (the same in messages, the gateway and the panel)."
+          },
+          "username": {
+            "type": "string",
+            "description": "Bot login, what goes after `@`.",
+            "example": "musica"
+          },
+          "usuario": {
+            "type": "string",
+            "description": "Bot login, what goes after `@`.",
+            "example": "musica",
+            "deprecated": true
+          },
+          "displayName": {
+            "type": "string",
+            "description": "Name shown in chat.",
+            "example": "Música"
+          },
+          "exibicao": {
+            "type": "string",
+            "description": "Name shown in chat.",
+            "example": "Música",
+            "deprecated": true
+          }
+        },
+        "deprecated": true
+      },
+      "Discovery": {
+        "type": "object",
+        "required": [
+          "contract",
+          "bot",
+          "gateway",
+          "channels",
+          "intents",
+          "iceServers",
+          "limits"
+        ],
+        "properties": {
+          "contract": {
+            "type": "string",
+            "description": "Contract version (changes only on a breaking change).",
+            "example": "2026-10"
+          },
+          "contrato": {
+            "type": "string",
+            "description": "Contract version (changes only on a breaking change).",
+            "example": "2026-10",
+            "deprecated": true
+          },
+          "bot": {
+            "$ref": "#/components/schemas/BotIdentity"
+          },
+          "gateway": {
+            "$ref": "#/components/schemas/Gateway"
+          },
+          "channels": {
+            "type": "object",
+            "required": [
+              "text",
+              "voice"
+            ],
+            "properties": {
+              "text": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/TextChannel"
+                },
+                "description": "Channels that exist now; with a wildcard, `*` comes last and covers channels created later."
+              },
+              "texto": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/TextChannel"
+                },
+                "description": "Channels that exist now; with a wildcard, `*` comes last and covers channels created later.",
+                "deprecated": true
+              },
+              "voice": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/VoiceChannel"
+                }
+              },
+              "voz": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/VoiceChannel"
+                },
+                "deprecated": true
+              }
+            }
+          },
+          "canais": {
+            "type": "object",
+            "required": [
+              "text",
+              "voice"
+            ],
+            "properties": {
+              "text": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/TextChannel"
+                },
+                "description": "Channels that exist now; with a wildcard, `*` comes last and covers channels created later."
+              },
+              "texto": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/TextChannel"
+                },
+                "description": "Channels that exist now; with a wildcard, `*` comes last and covers channels created later.",
+                "deprecated": true
+              },
+              "voice": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/VoiceChannel"
+                }
+              },
+              "voz": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/VoiceChannel"
+                },
+                "deprecated": true
+              }
+            },
+            "deprecated": true
+          },
+          "intents": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "MESSAGES",
+                "MEMBERS",
+                "ROOMS",
+                "PRESENCE"
+              ]
+            }
+          },
+          "iceServers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/IceServer"
+            }
+          },
+          "limits": {
+            "$ref": "#/components/schemas/Limits"
+          },
+          "limites": {
+            "$ref": "#/components/schemas/Limits",
+            "deprecated": true
+          }
+        }
+      },
+      "Descoberta": {
+        "type": "object",
+        "required": [
+          "contract",
+          "bot",
+          "gateway",
+          "channels",
+          "intents",
+          "iceServers",
+          "limits"
+        ],
+        "properties": {
+          "contract": {
+            "type": "string",
+            "description": "Contract version (changes only on a breaking change).",
+            "example": "2026-10"
+          },
+          "contrato": {
+            "type": "string",
+            "description": "Contract version (changes only on a breaking change).",
+            "example": "2026-10",
+            "deprecated": true
+          },
+          "bot": {
+            "$ref": "#/components/schemas/BotIdentity"
+          },
+          "gateway": {
+            "$ref": "#/components/schemas/Gateway"
+          },
+          "channels": {
+            "type": "object",
+            "required": [
+              "text",
+              "voice"
+            ],
+            "properties": {
+              "text": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/TextChannel"
+                },
+                "description": "Channels that exist now; with a wildcard, `*` comes last and covers channels created later."
+              },
+              "texto": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/TextChannel"
+                },
+                "description": "Channels that exist now; with a wildcard, `*` comes last and covers channels created later.",
+                "deprecated": true
+              },
+              "voice": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/VoiceChannel"
+                }
+              },
+              "voz": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/VoiceChannel"
+                },
+                "deprecated": true
+              }
+            }
+          },
+          "canais": {
+            "type": "object",
+            "required": [
+              "text",
+              "voice"
+            ],
+            "properties": {
+              "text": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/TextChannel"
+                },
+                "description": "Channels that exist now; with a wildcard, `*` comes last and covers channels created later."
+              },
+              "texto": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/TextChannel"
+                },
+                "description": "Channels that exist now; with a wildcard, `*` comes last and covers channels created later.",
+                "deprecated": true
+              },
+              "voice": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/VoiceChannel"
+                }
+              },
+              "voz": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/VoiceChannel"
+                },
+                "deprecated": true
+              }
+            },
+            "deprecated": true
+          },
+          "intents": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "MESSAGES",
+                "MEMBERS",
+                "ROOMS",
+                "PRESENCE"
+              ]
+            }
+          },
+          "iceServers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/IceServer"
+            }
+          },
+          "limits": {
+            "$ref": "#/components/schemas/Limits"
+          },
+          "limites": {
+            "$ref": "#/components/schemas/Limits",
+            "deprecated": true
+          }
+        },
+        "deprecated": true
+      },
+      "OpenSession": {
+        "type": "object",
+        "required": [
+          "session",
+          "expiresAt",
+          "bot",
+          "gateway"
+        ],
+        "properties": {
+          "session": {
+            "type": "string",
+            "description": "15-minute JWT for `identify` and the Bearer header."
+          },
+          "sessao": {
+            "type": "string",
+            "description": "15-minute JWT for `identify` and the Bearer header.",
+            "deprecated": true
+          },
+          "expiresAt": {
+            "type": "integer",
+            "description": "Epoch in ms.",
+            "example": 1792880000000
+          },
+          "expiraEm": {
+            "type": "integer",
+            "description": "Epoch in ms.",
+            "example": 1792880000000,
+            "deprecated": true
+          },
+          "bot": {
+            "$ref": "#/components/schemas/PublicBot"
+          },
+          "gateway": {
+            "$ref": "#/components/schemas/Gateway"
+          }
+        }
+      },
+      "SessaoAberta": {
+        "type": "object",
+        "required": [
+          "session",
+          "expiresAt",
+          "bot",
+          "gateway"
+        ],
+        "properties": {
+          "session": {
+            "type": "string",
+            "description": "15-minute JWT for `identify` and the Bearer header."
+          },
+          "sessao": {
+            "type": "string",
+            "description": "15-minute JWT for `identify` and the Bearer header.",
+            "deprecated": true
+          },
+          "expiresAt": {
+            "type": "integer",
+            "description": "Epoch in ms.",
+            "example": 1792880000000
+          },
+          "expiraEm": {
+            "type": "integer",
+            "description": "Epoch in ms.",
+            "example": 1792880000000,
+            "deprecated": true
+          },
+          "bot": {
+            "$ref": "#/components/schemas/PublicBot"
+          },
+          "gateway": {
+            "$ref": "#/components/schemas/Gateway"
+          }
+        },
+        "deprecated": true
+      },
+      "PublicBot": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "displayName",
+          "username",
+          "intents",
+          "textChannels",
+          "voiceChannels"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Bot ID."
+          },
+          "name": {
+            "type": "string",
+            "description": "Registration name.",
+            "example": "Música"
+          },
+          "nome": {
+            "type": "string",
+            "description": "Registration name.",
+            "example": "Música",
+            "deprecated": true
+          },
+          "displayName": {
+            "type": "string",
+            "description": "Display name.",
+            "example": "Música"
+          },
+          "exibicao": {
+            "type": "string",
+            "description": "Display name.",
+            "example": "Música",
+            "deprecated": true
+          },
+          "username": {
+            "type": "string",
+            "description": "Login (`@musica`)."
+          },
+          "usuario": {
+            "type": "string",
+            "description": "Login (`@musica`).",
+            "deprecated": true
+          },
+          "intents": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "textChannels": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TextChannel"
+            }
+          },
+          "canaisTexto": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TextChannel"
+            },
+            "deprecated": true
+          },
+          "voiceChannels": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Allowed codes; `*` = all.",
+            "example": [
+              "PATIO"
+            ]
+          },
+          "canaisVoz": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Allowed codes; `*` = all.",
+            "example": [
+              "PATIO"
+            ],
+            "deprecated": true
+          },
+          "prefix": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "prefixo": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "deprecated": true
+          },
+          "webhookUrl": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "webhook": {
+            "type": "boolean",
+            "description": "Whether a webhook secret exists (never the secret itself)."
+          },
+          "criadoEm": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "atualizadoEm": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "ultimoUsoEm": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "desativadoEm": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        }
+      },
+      "BotPublico": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "displayName",
+          "username",
+          "intents",
+          "textChannels",
+          "voiceChannels"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Bot ID."
+          },
+          "name": {
+            "type": "string",
+            "description": "Registration name.",
+            "example": "Música"
+          },
+          "nome": {
+            "type": "string",
+            "description": "Registration name.",
+            "example": "Música",
+            "deprecated": true
+          },
+          "displayName": {
+            "type": "string",
+            "description": "Display name.",
+            "example": "Música"
+          },
+          "exibicao": {
+            "type": "string",
+            "description": "Display name.",
+            "example": "Música",
+            "deprecated": true
+          },
+          "username": {
+            "type": "string",
+            "description": "Login (`@musica`)."
+          },
+          "usuario": {
+            "type": "string",
+            "description": "Login (`@musica`).",
+            "deprecated": true
+          },
+          "intents": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "textChannels": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TextChannel"
+            }
+          },
+          "canaisTexto": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TextChannel"
+            },
+            "deprecated": true
+          },
+          "voiceChannels": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Allowed codes; `*` = all.",
+            "example": [
+              "PATIO"
+            ]
+          },
+          "canaisVoz": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Allowed codes; `*` = all.",
+            "example": [
+              "PATIO"
+            ],
+            "deprecated": true
+          },
+          "prefix": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "prefixo": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "deprecated": true
+          },
+          "webhookUrl": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "webhook": {
+            "type": "boolean",
+            "description": "Whether a webhook secret exists (never the secret itself)."
+          },
+          "criadoEm": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "atualizadoEm": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "ultimoUsoEm": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "desativadoEm": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "deprecated": true
+      },
+      "Attachment": {
+        "type": "object",
+        "required": [
+          "name",
+          "mime",
+          "size",
+          "url"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "File name.",
+            "example": "recado.wav"
+          },
+          "nome": {
+            "type": "string",
+            "description": "File name.",
+            "example": "recado.wav",
+            "deprecated": true
+          },
+          "mime": {
+            "type": "string",
+            "description": "File type.",
+            "example": "audio/wav"
+          },
+          "size": {
+            "type": "integer",
+            "example": 9644
+          },
+          "tamanho": {
+            "type": "integer",
+            "example": 9644,
+            "deprecated": true
+          },
+          "url": {
+            "type": "string",
+            "description": "Signed URL (relative to the server) — usable directly in `<audio>`/`<img>`.",
+            "example": "/chat/arquivos/8c2f?exp=1793&sig=…"
+          }
+        }
+      },
+      "Anexo": {
+        "type": "object",
+        "required": [
+          "name",
+          "mime",
+          "size",
+          "url"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "File name.",
+            "example": "recado.wav"
+          },
+          "nome": {
+            "type": "string",
+            "description": "File name.",
+            "example": "recado.wav",
+            "deprecated": true
+          },
+          "mime": {
+            "type": "string",
+            "description": "File type.",
+            "example": "audio/wav"
+          },
+          "size": {
+            "type": "integer",
+            "example": 9644
+          },
+          "tamanho": {
+            "type": "integer",
+            "example": 9644,
+            "deprecated": true
+          },
+          "url": {
+            "type": "string",
+            "description": "Signed URL (relative to the server) — usable directly in `<audio>`/`<img>`.",
+            "example": "/chat/arquivos/8c2f?exp=1793&sig=…"
+          }
+        },
+        "deprecated": true
+      },
+      "Preview": {
+        "type": [
+          "object",
+          "null"
+        ],
+        "properties": {
+          "url": {
+            "type": "string"
+          },
+          "title": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "titulo": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "deprecated": true
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "descricao": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "deprecated": true
+          },
+          "image": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "imagem": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "deprecated": true
+          },
+          "site": {
+            "type": "string"
+          }
+        }
+      },
+      "Previa": {
+        "type": [
+          "object",
+          "null"
+        ],
+        "properties": {
+          "url": {
+            "type": "string"
+          },
+          "title": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "titulo": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "deprecated": true
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "descricao": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "deprecated": true
+          },
+          "image": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "imagem": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "deprecated": true
+          },
+          "site": {
+            "type": "string"
+          }
+        },
+        "deprecated": true
+      },
+      "Message": {
+        "type": "object",
+        "required": [
+          "id",
+          "author",
+          "authorIsBot",
+          "createdAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Message ID."
+          },
+          "room": {
+            "type": "string",
+            "description": "Channel where it was published (filled in responses)."
+          },
+          "sala": {
+            "type": "string",
+            "description": "Channel where it was published (filled in responses).",
+            "deprecated": true
+          },
+          "author": {
+            "type": "string",
+            "description": "Display name of the author.",
+            "example": "Música"
+          },
+          "autor": {
+            "type": "string",
+            "description": "Display name of the author.",
+            "example": "Música",
+            "deprecated": true
+          },
+          "authorId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Bot/account ID; `null` for guests and old messages."
+          },
+          "autorId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Bot/account ID; `null` for guests and old messages.",
+            "deprecated": true
+          },
+          "authorIsBot": {
+            "type": "boolean",
+            "description": "The author is a bot (including this one)."
+          },
+          "autorBot": {
+            "type": "boolean",
+            "description": "The author is a bot (including this one).",
+            "deprecated": true
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "texto",
+              "arquivo",
+              "voz"
+            ]
+          },
+          "tipo": {
+            "type": "string",
+            "enum": [
+              "texto",
+              "arquivo",
+              "voz"
+            ],
+            "deprecated": true
+          },
+          "text": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "texto": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "deprecated": true
+          },
+          "createdAt": {
+            "type": "integer"
+          },
+          "criadaEm": {
+            "type": "integer",
+            "deprecated": true
+          },
+          "pinnedAt": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "fixadaEm": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "deprecated": true
+          },
+          "pinnedBy": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "fixadaPor": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "deprecated": true
+          },
+          "attachment": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Attachment"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "arquivo": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Attachment"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "deprecated": true
+          },
+          "preview": {
+            "$ref": "#/components/schemas/Preview"
+          },
+          "previa": {
+            "$ref": "#/components/schemas/Preview",
+            "deprecated": true
+          }
+        }
+      },
+      "Mensagem": {
+        "type": "object",
+        "required": [
+          "id",
+          "author",
+          "authorIsBot",
+          "createdAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Message ID."
+          },
+          "room": {
+            "type": "string",
+            "description": "Channel where it was published (filled in responses)."
+          },
+          "sala": {
+            "type": "string",
+            "description": "Channel where it was published (filled in responses).",
+            "deprecated": true
+          },
+          "author": {
+            "type": "string",
+            "description": "Display name of the author.",
+            "example": "Música"
+          },
+          "autor": {
+            "type": "string",
+            "description": "Display name of the author.",
+            "example": "Música",
+            "deprecated": true
+          },
+          "authorId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Bot/account ID; `null` for guests and old messages."
+          },
+          "autorId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Bot/account ID; `null` for guests and old messages.",
+            "deprecated": true
+          },
+          "authorIsBot": {
+            "type": "boolean",
+            "description": "The author is a bot (including this one)."
+          },
+          "autorBot": {
+            "type": "boolean",
+            "description": "The author is a bot (including this one).",
+            "deprecated": true
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "texto",
+              "arquivo",
+              "voz"
+            ]
+          },
+          "tipo": {
+            "type": "string",
+            "enum": [
+              "texto",
+              "arquivo",
+              "voz"
+            ],
+            "deprecated": true
+          },
+          "text": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "texto": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "deprecated": true
+          },
+          "createdAt": {
+            "type": "integer"
+          },
+          "criadaEm": {
+            "type": "integer",
+            "deprecated": true
+          },
+          "pinnedAt": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "fixadaEm": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "deprecated": true
+          },
+          "pinnedBy": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "fixadaPor": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "deprecated": true
+          },
+          "attachment": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Attachment"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "arquivo": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Attachment"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "deprecated": true
+          },
+          "preview": {
+            "$ref": "#/components/schemas/Preview"
+          },
+          "previa": {
+            "$ref": "#/components/schemas/Preview",
+            "deprecated": true
+          }
+        },
+        "deprecated": true
+      },
+      "History": {
+        "type": "object",
+        "required": [
+          "room",
+          "messages",
+          "hasMore"
+        ],
+        "properties": {
+          "room": {
+            "$ref": "#/components/schemas/RoomCode"
+          },
+          "sala": {
+            "$ref": "#/components/schemas/RoomCode",
+            "deprecated": true
+          },
+          "messages": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Message"
+            },
+            "description": "From oldest to newest (up to 100)."
+          },
+          "mensagens": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Message"
+            },
+            "description": "From oldest to newest (up to 100).",
+            "deprecated": true
+          },
+          "hasMore": {
+            "type": "boolean",
+            "description": "Swipe `antesDe` to bring up the previous page."
+          },
+          "temMais": {
+            "type": "boolean",
+            "description": "Swipe `antesDe` to bring up the previous page.",
+            "deprecated": true
+          }
+        }
+      },
+      "Historico": {
+        "type": "object",
+        "required": [
+          "room",
+          "messages",
+          "hasMore"
+        ],
+        "properties": {
+          "room": {
+            "$ref": "#/components/schemas/RoomCode"
+          },
+          "sala": {
+            "$ref": "#/components/schemas/RoomCode",
+            "deprecated": true
+          },
+          "messages": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Message"
+            },
+            "description": "From oldest to newest (up to 100)."
+          },
+          "mensagens": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Message"
+            },
+            "description": "From oldest to newest (up to 100).",
+            "deprecated": true
+          },
+          "hasMore": {
+            "type": "boolean",
+            "description": "Swipe `antesDe` to bring up the previous page."
+          },
+          "temMais": {
+            "type": "boolean",
+            "description": "Swipe `antesDe` to bring up the previous page.",
+            "deprecated": true
+          }
+        },
+        "deprecated": true
+      }
+    }
+  }
+}

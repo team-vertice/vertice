@@ -1,5 +1,5 @@
-// Chat da sala, ponta a ponta: o anfitrião (app desktop) escreve, anexa uma
-// imagem e fixa; o ouvinte (caminho do navegador) recebe tudo pela sala.
+// Room chat, end-to-end: the host (desktop app) writes, attaches a image and fixed; the
+// listener (browser path) receives everything across the room.
 import { spawn } from "node:child_process";
 import { mkdtempSync, rmSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -13,7 +13,7 @@ const projectRoot = dirname(dirname(fileURLToPath(import.meta.url)));
 const porta = process.env.PORT || "8650";
 const env = { ...process.env };
 delete env.ELECTRON_RUN_AS_NODE;
-// Chat do teste numa pasta descartável: não mistura com o da máquina.
+// Test chat in a disposable folder: do not mix with the machine.
 const dadosDoTeste = mkdtempSync(join(tmpdir(), "vertice-chat-e2e-"));
 
 const matar = (p) => {
@@ -33,8 +33,8 @@ const anfitriao = spawn(
       ...env,
       PORT: porta,
       VERTICE_CHAT_DADOS: dadosDoTeste,
-      // Com MinIO, um prefixo só do teste: o banco do teste é descartável, e a
-      // faxina de órfãos apagaria os arquivos de verdade do prefixo padrão.
+      // With MinIO, a test-only prefix: the test bench is disposable, and the orphan cleanup
+      // would delete the real files from the default prefix.
       VERTICE_CHAT_S3_PREFIXO: `teste-e2e-${Date.now()}/`,
       VERTICE_TEST_KEEPALIVE: "1",
       VERTICE_TEST_SCRIPT: join(projectRoot, "scripts", "drive-chat.js"),
@@ -48,9 +48,9 @@ anfitriao.stdout.on("data", (c) => (saidaA += c));
 anfitriao.stderr.on("data", (c) => (saidaA += c));
 
 const prazo = Date.now() + 60000;
-while (!saidaA.includes("janela pronta")) {
+while (!saidaA.includes("window ready")) {
   if (Date.now() > prazo) {
-    console.error("Falhou: o anfitrião não abriu.\n" + saidaA);
+    console.error("Failed: the host did not open.\n" + saidaA);
     matar(anfitriao);
     process.exit(1);
   }
@@ -61,7 +61,7 @@ const ouvinte = spawn(require("electron"), electronArgs([join(projectRoot, "scri
   env: {
     ...env,
     VERTICE_URL: `http://localhost:${porta}`,
-    VERTICE_MEASURE: "medir-chat.js",
+    VERTICE_MEASURE: "measure-chat.js",
     ...(process.env.VERTICE_SHOT ? { VERTICE_SHOT: process.env.VERTICE_SHOT } : {}),
   },
   detached: true,
@@ -80,21 +80,21 @@ ouvinte.on("exit", () => {
   const b = linhaB ? JSON.parse(linhaB.split("LISTENER ")[1]) : null;
   matar(anfitriao);
   rmSync(dadosDoTeste, { recursive: true, force: true });
-  console.log("anfitrião:", JSON.stringify(a));
+  console.log("host:", JSON.stringify(a));
   console.log("ouvinte:", JSON.stringify(b));
   const checagens = [
-    ["o anfitrião mandou texto e imagem", a?.itens >= 2],
-    ["o ouvinte viu as não lidas com a gaveta fechada", b?.naoLidas >= 2],
-    ["o texto chegou", b?.texto === "olá do anfitrião"],
-    ["a imagem carregou pela URL assinada", b?.imagemCarregou === true],
-    ["o fixado aparece para quem está na sala", b?.fixadoVisto === true],
-    ["e está na aba de fixados", b?.abaDeFixados?.includes("olá do anfitrião")],
+    ["the host sent text and an image", a?.itens >= 2],
+    ["the listener saw unread messages with the drawer closed", b?.naoLidas >= 2],
+    ["the text arrived", b?.texto === "olá do anfitrião"],
+    ["the image loaded through the signed URL", b?.imagemCarregou === true],
+    ["the pinned message appears to those in the room", b?.fixadoVisto === true],
+    ["and is in the pinned tab", b?.abaDeFixados?.includes("olá do anfitrião")],
   ];
-  let falhas = 0;
-  for (const [nome, ok] of checagens) {
-    console.log(`${ok ? "  ok  " : " FALHA"} ${nome}`);
-    if (!ok) falhas += 1;
+  let failures = 0;
+  for (const [name, ok] of checagens) {
+    console.log(`${ok ? "  ok  " : " FAIL"} ${name}`);
+    if (!ok) failures += 1;
   }
-  console.log(`${checagens.length - falhas}/${checagens.length} verificações passaram.`);
-  process.exit(falhas ? 1 : 0);
+  console.log(`${checagens.length - failures}/${checagens.length} checks passed.`);
+  process.exit(failures ? 1 : 0);
 });

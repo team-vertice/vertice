@@ -1,5 +1,5 @@
-// Pacote do servidor para hospedagem: leva server/ e a build do cliente, que é
-// tudo o que ele precisa. O desktop fica de fora de propósito.
+// Server package for hosting: ships server/ and the client build, which is
+// all it needs. The desktop app is left out on purpose.
 import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -9,48 +9,49 @@ const projectRoot = dirname(dirname(fileURLToPath(import.meta.url)));
 const versao = JSON.parse(
   readFileSync(join(projectRoot, "package.json"), "utf8"),
 ).version;
-// O servidor entrega client/dist; empacotar sem construir deixaria o pacote sem
-// front-end (ou com uma build velha).
+// The server serves client/dist; packaging without building would leave the
+// package without a front-end (or with a stale build).
 execFileSync("npm", ["run", "build:client"], { cwd: projectRoot, stdio: "inherit" });
 
 const destino = join(projectRoot, "dist");
 mkdirSync(destino, { recursive: true });
 
-const arquivo = join(destino, `vertice-server-${versao}.tar.gz`);
+const file = join(destino, `vertice-server-${versao}.tar.gz`);
 execFileSync(
   "tar",
   [
     "--exclude=node_modules",
     "--exclude=*.test.js",
     "-czf",
-    arquivo,
+    file,
     "-C",
     projectRoot,
-    // Só o que o servidor em execução usa: entrypoint, módulos vivos e a build
-    // do cliente. A árvore legada (`server/app`, `server/features`,
-    // `server/infrastructure`, `server/shared`, `server/index.js`) fica de fora:
-    // ela não tem o aperto de mão nem as salas com senha. O Dockerfile também
-    // fica de fora: ele constrói o cliente a partir do código-fonte, que não
-    // existe neste pacote.
+    // Only what the running server uses: entrypoint, live modules and the
+    // client build. The legacy tree (`server/app`, `server/features`,
+    // `server/infrastructure`, `server/shared`, `server/index.js`) is left out:
+    // it has neither the handshake nor rooms with passwords. The Dockerfile is
+    // also left out: it builds the client from source, which does not
+    // exist in this package.
     "server/server.js",
     "server/package.json",
-    // Módulos vivos importados pelo server.js (chat, efeitos, admin, contas,
-    // configuração e salas). Faltar um deles derruba o pacote na partida com
-    // ERR_MODULE_NOT_FOUND.
+    // Live modules imported by server.js (chat, effects, admin, bots,
+    // accounts, config and rooms). Missing one makes the package fail on
+    // startup with ERR_MODULE_NOT_FOUND.
     "server/chat",
-    "server/efeitos",
+    "server/effects",
     "server/admin",
-    "server/contas",
+    "server/bots",
+    "server/accounts",
     "server/config",
-    "server/salas",
+    "server/rooms",
     "client/dist",
   ],
   { stdio: "inherit" },
 );
 
-console.log(`\nServidor empacotado em ${arquivo}`);
-console.log("Para publicar:");
-console.log(`  scp ${arquivo} usuario@host:/opt/`);
-console.log("  ssh usuario@host");
+console.log(`\nServer packaged at ${file}`);
+console.log("To publish:");
+console.log(`  scp ${file} user@host:/opt/`);
+console.log("  ssh user@host");
 console.log(`  cd /opt && tar xzf vertice-server-${versao}.tar.gz`);
 console.log("  cd server && npm install --omit=dev && node server.js");

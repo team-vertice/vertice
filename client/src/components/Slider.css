@@ -1,5 +1,5 @@
-/* Controle deslizante.
-   Dono: components/Slider.tsx. O CSS global fica em styles/base.css. */
+/* Slider control.
+   Owner: components/Slider.tsx. Global CSS lives in styles/base.css. */
 
 .slider {
   display: block;

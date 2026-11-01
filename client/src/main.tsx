@@ -1,19 +1,20 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-// Antes do App: o CSS global precisa entrar no bundle antes do CSS dos
-// componentes, para os ajustes de componente vencerem o que é base.
+// Before the App: the global CSS must enter the bundle before the CSS of the
+// components, for component adjustments to overcome what is base.
 import "@/styles/base.css";
 import "@/styles/scrollbars.css";
+import "@/i18n";
 import { App } from "@/app/App";
-import { expor } from "@/testing/exposicao";
+import { expor } from "@/testing/exposure";
 
-// O harness de ponta a ponta abre a página com ?teste=1 e observa o estado
-// interno por ali; em uso normal nada disso é publicado no window. A montagem é
-// síncrona de propósito: o roteiro roda no evento de carga, logo depois daqui.
+// End-to-end harness opens the page with ?test=1 and observes the state
+// internal there; in normal use none of this is published in the window. The assembly is
+// synchronous on purpose: the script runs in the load event, right after here.
 if (new URLSearchParams(location.search).has("teste")) expor();
 
 const raiz = document.getElementById("raiz");
-if (!raiz) throw new Error("elemento #raiz não encontrado");
+if (!raiz) throw new Error("element #raiz not found");
 
 createRoot(raiz).render(
   <StrictMode>

@@ -1,17 +1,17 @@
-// Upload e download dos arquivos do chat. Arquivos não passam pelo WebSocket:
-// 100 MB ali travariam a sinalização de todo mundo atrás deles e obrigariam o
-// servidor a segurar tudo na memória.
-import { ArquivoGrandeDemais } from "./armazenamento.js";
+// Uploading and downloading chat files. Files do not pass through WebSocket: 100 MB there
+// would block the signaling of everyone behind them and force the server holding everything in
+// memory.
+import { FileTooLarge } from "./storage.js";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const MIME = /^[a-z0-9][a-z0-9!#$&^_.+-]*\/[a-z0-9][a-z0-9!#$&^_.+-]*$/;
 
-// Só o que o navegador mostra sem executar nada vai "inline". SVG fica de fora
-// de propósito: é XML com script, e servido daqui rodaria na origem do app.
-const MOSTRAVEL = /^(image\/(png|jpeg|gif|webp|avif|bmp)|audio\/[a-z0-9.+-]+|video\/(mp4|webm|ogg))$/;
+// Only what the browser shows without executing anything goes "inline". SVG is left out on
+// purpose: it is XML scripted, and served from here would run in the app's origin.
+const DISPLAYABLE = /^(image\/(png|jpeg|gif|webp|avif|bmp)|audio\/[a-z0-9.+-]+|video\/(mp4|webm|ogg))$/;
 
-// Bearer token, não cookie: liberar qualquer origem não abre CSRF. É o que
-// deixa o front-end do `pnpm dev:client` (outra porta) enviar arquivos.
+// Bearer token, not cookie: releasing any origin does not open CSRF. That's what let the
+// front-end of `pnpm dev:client` (another port) send files.
 const CORS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
@@ -19,14 +19,14 @@ const CORS = {
     "Authorization, Content-Type, Range, X-Vertice-Nome, X-Vertice-Tipo, X-Vertice-Id-Local",
 };
 
-function responder(resposta, status, corpo) {
-  resposta.writeHead(status, { ...CORS, "Content-Type": "application/json; charset=utf-8" });
-  resposta.end(JSON.stringify(corpo));
+function respond(response, status, body) {
+  response.writeHead(status, { ...CORS, "Content-Type": "application/json; charset=utf-8" });
+  response.end(JSON.stringify(body));
 }
 
-// Quando o sistema não diz o tipo (acontece com .mp3, .m4a, .ogg…), a extensão
-// diz. Sem isso o arquivo virava download em vez de tocar no chat.
-const TIPO_PELA_EXTENSAO = {
+// When the system does not say the type (happens with.mp3,.m4a,.ogg…), the extension says.
+// Without this, the file would become a download instead of playing in the chat.
+const TYPE_BY_EXTENSION = {
   mp3: "audio/mpeg", m4a: "audio/mp4", aac: "audio/aac", ogg: "audio/ogg", oga: "audio/ogg",
   opus: "audio/ogg", wav: "audio/wav", flac: "audio/flac", weba: "audio/webm",
   mp4: "video/mp4", m4v: "video/mp4", webm: "video/webm", ogv: "video/ogg",
@@ -35,153 +35,157 @@ const TIPO_PELA_EXTENSAO = {
   txt: "text/plain",
 };
 
-function tipoDoArquivo(declarado, nome) {
-  if (MIME.test(declarado) && declarado !== "application/octet-stream") return declarado;
-  const extensao = /\.([a-z0-9]+)$/i.exec(nome)?.[1]?.toLowerCase();
-  return TIPO_PELA_EXTENSAO[extensao] ?? "application/octet-stream";
+export function fileType(declared, name) {
+  if (MIME.test(declared) && declared !== "application/octet-stream") return declared;
+  const extension = /\.([a-z0-9]+)$/i.exec(name)?.[1]?.toLowerCase();
+  return TYPE_BY_EXTENSION[extension] ?? "application/octet-stream";
 }
 
 /**
- * `Range: bytes=…` → trecho com fim incluído. Só um intervalo (é o que players
- * pedem). null = sem pedido de trecho; "fora" = pedido além do arquivo.
+ * `Range: bytes=…` → section with end included. Just a break (that's what players
+ * ask). null = no section request; "outside" = request beyond the file.
  */
-function faixaPedida(cabecalho, total) {
-  const partes = /^bytes=(\d*)-(\d*)$/.exec(String(cabecalho ?? "").trim());
-  if (!partes || (!partes[1] && !partes[2])) return null;
-  let inicio;
-  let fim;
-  if (!partes[1]) {
-    // "-N": os últimos N bytes.
-    inicio = Math.max(0, total - Number(partes[2]));
-    fim = total - 1;
+function requestedRange(header, total) {
+  const parts = /^bytes=(\d*)-(\d*)$/.exec(String(header ?? "").trim());
+  if (!parts || (!parts[1] && !parts[2])) return null;
+  let start;
+  let end;
+  if (!parts[1]) {
+    // "-N": the last N bytes.
+    start = Math.max(0, total - Number(parts[2]));
+    end = total - 1;
   } else {
-    inicio = Number(partes[1]);
-    fim = partes[2] ? Math.min(Number(partes[2]), total - 1) : total - 1;
+    start = Number(parts[1]);
+    end = parts[2] ? Math.min(Number(parts[2]), total - 1) : total - 1;
   }
-  return inicio >= total || inicio > fim ? "fora" : { inicio, fim };
+  return start >= total || start > end ? "outside" : { start, end };
 }
 
-function nomeSeguro(bruto) {
-  let nome = "arquivo";
+export function safeName(rawValue) {
+  let name = "arquivo";
   try {
-    nome = decodeURIComponent(String(bruto ?? ""));
+    name = decodeURIComponent(String(rawValue ?? ""));
   } catch {
-    /* mal codificado: fica o genérico */
+    /*
+     * poorly coded: it becomes generic
+     */
   }
-  // Nome é só rótulo — nunca vira caminho —, mas barra e controle não têm
-  // por que aparecer nele.
-  nome = nome.replace(/[\u0000-\u001f\u007f/\\]/g, "_").trim().slice(0, 200);
-  return nome || "arquivo";
+  // Name is just a label — it never becomes a path — but bar and control have no why appear in
+  // it.
+  name = name.replace(/[\u0000-\u001f\u007f/\\]/g, "_").trim().slice(0, 200);
+  return name || "arquivo";
 }
 
-export function criarRotasDeArquivo({ servico, armazenamento, assinador, salas, maxBytes }) {
-  async function receber(pedido, resposta) {
-    const token = /^Bearer (.+)$/.exec(pedido.headers.authorization ?? "")?.[1];
-    const socket = token ? await salas.socketPorToken(token) : null;
-    if (!socket || !servico.salaDoChat(socket))
-      return responder(resposta, 401, { erro: "Entre numa sala para enviar arquivos." });
-    // Sala que restringe mensagens recusa o corpo antes de gastar banda.
-    if (!servico.podeConversar(socket)) {
-      pedido.resume();
-      return responder(resposta, 403, { erro: "Você não pode enviar mensagens nesta sala." });
+export function createFileRoutes({ service, storage, signer, rooms, maxBytes }) {
+  async function receive(request, response) {
+    const token = /^Bearer (.+)$/.exec(request.headers.authorization ?? "")?.[1];
+    const socket = token ? await rooms.socketByToken(token) : null;
+    if (!socket || !service.chatRoomOf(socket))
+      return respond(response, 401, { erro: "Entre numa sala para enviar arquivos." });
+    // Room that restricts messages refuses the body before wasting bandwidth.
+    if (!service.canChatHere(socket)) {
+      request.resume();
+      return respond(response, 403, { erro: "Você não pode enviar mensagens nesta sala." });
     }
 
-    const declarado = Number(pedido.headers["content-length"]);
-    if (declarado > maxBytes) {
-      // Responde já, sem gravar nada, e descarta o que ainda estiver chegando.
-      responder(resposta, 413, { erro: "Arquivo grande demais." });
-      pedido.resume();
+    const declared = Number(request.headers["content-length"]);
+    if (declared > maxBytes) {
+      // Respond now, without recording anything, and discard what is still coming.
+      respond(response, 413, { erro: "Arquivo grande demais." });
+      request.resume();
       return;
     }
 
-    let gravado;
+    let saved;
     try {
-      gravado = await armazenamento.salvar(
-        pedido,
+      saved = await storage.save(
+        request,
         maxBytes,
-        Number.isFinite(declarado) && declarado > 0 ? declarado : undefined,
+        Number.isFinite(declared) && declared > 0 ? declared : undefined,
       );
-    } catch (erro) {
-      if (erro instanceof ArquivoGrandeDemais)
-        return responder(resposta, 413, { erro: "Arquivo grande demais." });
-      throw erro;
+    } catch (cause) {
+      if (cause instanceof FileTooLarge)
+        return respond(response, 413, { erro: "Arquivo grande demais." });
+      throw cause;
     }
-    // A pessoa pode ter saído da sala enquanto o arquivo subia.
-    if (!servico.salaDoChat(socket)) {
-      await armazenamento.apagar(gravado.id);
-      return responder(resposta, 409, { erro: "Você saiu da sala." });
+    // The person may have left the room while the file was being uploaded.
+    if (!service.chatRoomOf(socket)) {
+      await storage.delete(saved.id);
+      return respond(response, 409, { erro: "Você saiu da sala." });
     }
-    const tipoDeclarado = String(pedido.headers["content-type"] ?? "").split(";")[0].trim().toLowerCase();
-    const nome = nomeSeguro(pedido.headers["x-vertice-nome"]);
-    const mensagem = await servico.publicarArquivo(socket, {
-      arquivoId: gravado.id,
-      nome,
-      mime: tipoDoArquivo(tipoDeclarado, nome),
-      tamanho: gravado.tamanho,
-      tipo: pedido.headers["x-vertice-tipo"],
-      idLocal: String(pedido.headers["x-vertice-id-local"] ?? "").slice(0, 64) || null,
+    const declaredType = String(request.headers["content-type"] ?? "").split(";")[0].trim().toLowerCase();
+    const name = safeName(request.headers["x-vertice-nome"]);
+    const message = await service.publishFile(socket, {
+      arquivoId: saved.id,
+      nome: name,
+      mime: fileType(declaredType, name),
+      tamanho: saved.tamanho,
+      tipo: request.headers["x-vertice-tipo"],
+      idLocal: String(request.headers["x-vertice-id-local"] ?? "").slice(0, 64) || null,
     });
-    // Permissão tirada no meio do upload: o arquivo não fica órfão nem vaza.
-    if (!mensagem) {
-      await armazenamento.apagar(gravado.id);
-      return responder(resposta, 403, { erro: "Você não pode enviar mensagens nesta sala." });
+    // Permission taken mid-upload: the file is not orphaned or leaked.
+    if (!message) {
+      await storage.delete(saved.id);
+      return respond(response, 403, { erro: "Você não pode enviar mensagens nesta sala." });
     }
-    responder(resposta, 201, { mensagem });
+    respond(response, 201, { mensagem: message });
   }
 
-  async function entregar(arquivoId, pedido, busca, resposta) {
-    if (!assinador.conferir(arquivoId, busca.get("exp"), busca.get("sig")))
-      return responder(resposta, 403, { erro: "Link inválido ou vencido." });
-    const linha = await servico.arquivoParaBaixar(arquivoId);
-    if (!linha) return responder(resposta, 404, { erro: "Arquivo não existe mais." });
+  async function deliver(fileId, request, query, response) {
+    if (!signer.verify(fileId, query.get("exp"), query.get("sig")))
+      return respond(response, 403, { erro: "Link inválido ou vencido." });
+    const row = await service.fileToDownload(fileId);
+    if (!row) return respond(response, 404, { erro: "Arquivo não existe mais." });
     let total;
     try {
-      total = await armazenamento.tamanho(arquivoId);
+      total = await storage.size(fileId);
     } catch {
-      return responder(resposta, 404, { erro: "Arquivo não existe mais." });
+      return respond(response, 404, { erro: "Arquivo não existe mais." });
     }
-    // Players de áudio e vídeo pedem trechos para pular; sem isto, nada de
-    // avançar nem voltar.
-    const faixa = faixaPedida(pedido.headers.range, total);
-    if (faixa === "fora") {
-      resposta.writeHead(416, { ...CORS, "Content-Range": `bytes */${total}` });
-      return resposta.end();
+    // Audio and video players ask for sections to be skipped; without this, nothing forward or
+    // backward.
+    const range = requestedRange(request.headers.range, total);
+    if (range === "outside") {
+      response.writeHead(416, { ...CORS, "Content-Range": `bytes */${total}` });
+      return response.end();
     }
-    const aberto = await armazenamento.abrir(arquivoId, faixa ?? {});
-    const mostravel = MOSTRAVEL.test(linha.arquivo_mime);
-    resposta.writeHead(faixa ? 206 : 200, {
+    const open = await storage.open(fileId, range ?? {});
+    const displayable = DISPLAYABLE.test(row.arquivo_mime);
+    response.writeHead(range ? 206 : 200, {
       ...CORS,
       "Access-Control-Expose-Headers": "Content-Range, Accept-Ranges",
       "Accept-Ranges": "bytes",
-      ...(faixa ? { "Content-Range": `bytes ${faixa.inicio}-${faixa.fim}/${total}` } : {}),
-      "Content-Type": mostravel ? linha.arquivo_mime : "application/octet-stream",
-      "Content-Length": faixa ? faixa.fim - faixa.inicio + 1 : total,
-      "Content-Disposition": `${mostravel ? "inline" : "attachment"}; filename*=UTF-8''${encodeURIComponent(linha.arquivo_nome)}`,
+      ...(range ? { "Content-Range": `bytes ${range.start}-${range.end}/${total}` } : {}),
+      "Content-Type": displayable ? row.arquivo_mime : "application/octet-stream",
+      "Content-Length": range ? range.end - range.start + 1 : total,
+      "Content-Disposition": `${displayable ? "inline" : "attachment"}; filename*=UTF-8''${encodeURIComponent(row.arquivo_nome)}`,
       "X-Content-Type-Options": "nosniff",
-      // Mesmo aberto direto numa aba, o arquivo não roda nada.
+      // Even when opened directly in a tab, the file does not run at all.
       "Content-Security-Policy": "sandbox",
       "Cache-Control": "private, max-age=86400",
     });
-    aberto.fluxo.pipe(resposta);
+    open.fluxo.pipe(response);
   }
 
-  /** Devolve false se o pedido não é do chat. */
-  return async function rotas(pedido, resposta) {
-    const url = new URL(pedido.url, "http://local");
+  /**
+   * Returns false if the request is not from chat.
+   */
+  return async function routes(request, response) {
+    const url = new URL(request.url, "http://local");
     if (url.pathname === "/chat/arquivos") {
-      if (pedido.method === "OPTIONS") {
-        resposta.writeHead(204, CORS).end();
+      if (request.method === "OPTIONS") {
+        response.writeHead(204, CORS).end();
         return true;
       }
-      if (pedido.method === "POST") {
-        await receber(pedido, resposta);
+      if (request.method === "POST") {
+        await receive(request, response);
         return true;
       }
     }
-    const baixar = /^\/chat\/arquivos\/([^/]+)$/.exec(url.pathname);
-    if (baixar && pedido.method === "GET") {
-      if (!UUID.test(baixar[1])) responder(resposta, 404, { erro: "Não encontrado." });
-      else await entregar(baixar[1], pedido, url.searchParams, resposta);
+    const download = /^\/chat\/arquivos\/([^/]+)$/.exec(url.pathname);
+    if (download && request.method === "GET") {
+      if (!UUID.test(download[1])) respond(response, 404, { erro: "Não encontrado." });
+      else await deliver(download[1], request, url.searchParams, response);
       return true;
     }
     return false;

@@ -1,0 +1,113 @@
+import "./RoomPreview.css";
+import { useTranslation } from "react-i18next";
+import { Icone } from "@/components/Icon";
+import { EtiquetaDeCargo } from "@/features/roles/RoleBadge";
+import { UserAvatar } from "@/components/UserAvatar";
+import { useCall } from "@/stores/call";
+import type { ListParticipant, RoomSummary } from "@/types/signaling-internal";
+
+/**
+ * Microphone, Headset, or Stream: Same state as the sidebar shows.
+ */
+function State({ pessoa: person }: { pessoa: ListParticipant }) {
+  if (person.deafened) return <Icone nome="fone" tamanho={16} />;
+  if (person.screenSharing) return <Icone nome="tela" tamanho={16} />;
+  return <Icone nome="microfone" tamanho={16} />;
+}
+
+/**
+ * The voice room whose chat is open in the drawer, designed for reading only.
+ *
+ * It's "reading without entering" brought to the screen: it shows who is in the room (even if
+ * no one), the microphone status and which call you continue from — no video,
+ * volume, "drawing attention" or any other gesture that only makes sense for
+ * who is inside. Enter is the button on the drawer itself.
+ */
+export function PreviaDaSala({ sala: room }: { sala: RoomSummary }) {
+  const { t } = useTranslation();
+  const minha = useCall((state) => state.sala);
+  const people = room.participantes ?? [];
+
+  return (
+    <section
+      className="voice-stage previa"
+      aria-labelledby="previaTitulo"
+      data-testid="previa-da-sala"
+    >
+      <div className="section-heading">
+        <div>
+          <span className="eyebrow">
+            {t("call.preview.readingWithoutJoining")}
+          </span>
+          <h3 id="previaTitulo">
+            <span data-testid="previa-contagem">{room.count}</span>{" "}
+            {room.count === 1
+              ? t("call.preview.onePerson")
+              : t("call.preview.manyPeople")}
+          </h3>
+        </div>
+        <span className="live-pill">
+          <i /> {t("call.preview.live")}
+        </span>
+      </div>
+
+      <p className="previa-aviso" data-testid="previa-aviso">
+        {minha
+          ? t("call.preview.continuesInVoice", {
+              sala: minha.name,
+              salaLida: room.name,
+            })
+          : t("call.preview.reading", { sala: room.name })}
+      </p>
+
+      {people.length > 0 ? (
+        <div className="participant-grid">
+          {people.map((person, indice) => (
+            <article
+              className="participant"
+              key={person.id}
+              data-testid={`previa-${person.id}`}
+            >
+              <UserAvatar
+                name={person.name}
+                avatar={person.avatar}
+                avatarMime={person.avatarMime}
+                speaking={false}
+                colorIndex={indice}
+              />
+              <strong className="participant-name">{person.name}</strong>
+              {person.bot && (
+                <small className="bot-tag" title={t("call.stage.bot")}>
+                  BOT
+                </small>
+              )}
+              <span className="participant-state">
+                <EtiquetaDeCargo cargo={person.cargo ?? null} pequena />
+                {(person.deafened || person.muted || person.screenSharing) && (
+                  <span
+                    className={`control-icon ${
+                      person.deafened || person.muted ? "is-off" : "is-on"
+                    }`}
+                    title={
+                      person.deafened
+                        ? t("call.preview.deafened")
+                        : person.muted
+                          ? t("call.preview.muted")
+                          : t("call.preview.sharing")
+                    }
+                  >
+                    <State pessoa={person} />
+                  </span>
+                )}
+              </span>
+            </article>
+          ))}
+        </div>
+      ) : (
+        <p className="previa-vazia" data-testid="previa-vazia">
+          {t("call.preview.empty")}
+        </p>
+      )}
+    </section>
+  );
+}
