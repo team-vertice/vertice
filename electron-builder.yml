@@ -35,7 +35,16 @@ win:
     - nsis
   artifactName: "${productName}-Setup-${version}.${ext}"
 nsis:
+  # The wizard is only for the first installation; updates run silently.
   oneClick: false
   allowToChangeInstallationDirectory: true
+  # Per-user installation under %LOCALAPPDATA%\Programs, like Discord/Steam:
+  # no UAC and no administrator password to update.
+  perMachine: false
+  allowElevation: false
+  deleteAppDataOnUninstall: false
+  # Keep the blockmap in the build so electron-updater can try a differential
+  # download before falling back to the full installer.
+  differentialPackage: true
   # Page that asks for the server address during installation.
   include: build/installer.nsh
