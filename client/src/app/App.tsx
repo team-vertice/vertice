@@ -3,6 +3,9 @@ import { useTranslation } from "react-i18next";
 import { Aviso } from "@/components/Notice";
 import { AvisoDeIncompatibilidade } from "@/features/auth/IncompatibilityNotice";
 import { EntradaModal } from "@/features/auth/LoginModal";
+import { AvisoDeServidorFora } from "@/features/connection/ConnectionLostNotice";
+import { AvisoDeReconexao } from "@/features/connection/ReconnectingBanner";
+import { AtualizacaoPronta } from "@/features/updates/UpdateReadyBanner";
 import { PainelDeEfeitos } from "@/features/effects/EffectsPanel";
 import { PainelDeAudio } from "@/features/audio/AudioPanel";
 import {
@@ -85,6 +88,9 @@ export function App() {
   const rooms = useCall((state) => state.salas);
   const autenticado = useCall((state) => state.autenticado);
   const perfil = useCall((state) => state.perfil);
+  // The recovery screen owns the window while the server is unreachable: the
+  // login modal behind it would only invite an attempt that cannot work.
+  const semConexao = useCall((state) => state.situacao === "sem-conexao");
   const chatDestacado = useChat((state) => state.destacado);
   const lendoDeFora = useChat((state) => state.deFora);
   const codigoLido = useChat((state) => state.sala);
@@ -344,15 +350,20 @@ export function App() {
       </div>
 
       <Aviso mensagem={aviso} aoExpirar={() => setAviso(null)} />
+      <AvisoDeReconexao />
+      <AtualizacaoPronta />
       <AvisoDeIncompatibilidade />
-      <EntradaModal
-        aberto={contaAberta}
-        aoFechar={() => setContaAberta(false)}
-        aoAbrirCargos={() => {
-          setContaAberta(false);
-          setCargosAbertos(true);
-        }}
-      />
+      <AvisoDeServidorFora />
+      {!semConexao && (
+        <EntradaModal
+          aberto={contaAberta}
+          aoFechar={() => setContaAberta(false)}
+          aoAbrirCargos={() => {
+            setContaAberta(false);
+            setCargosAbertos(true);
+          }}
+        />
+      )}
       <GerenciadorDeCargos
         aberto={cargosAbertos}
         aoFechar={() => setCargosAbertos(false)}
