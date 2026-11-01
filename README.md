@@ -155,6 +155,28 @@ current mesh (see Open issues in the development guide).
 | `pnpm build:docker`                     | Docker image of the server.                                                        |
 | `pnpm electron:install` / `pnpm icones` | Reinstalls the Electron binary / regenerates the icons.                            |
 
+**Desktop updates**
+
+The packaged app checks `<servidor>/updates/latest-linux.yml` (AppImage/`.deb`)
+or `<servidor>/updates/latest.yml` (Windows). The download runs in the
+background; the update is installed when the app quits, and the account
+settings show its status.
+
+The **admin panel is the only source**: upload the AppImage, `.deb` and
+`.exe` in the **Instaladores** tab; `latest*.yml` is generated from that
+catalogue and the files are downloaded through `/baixar/…`. Re-uploading with
+the same system and label replaces the previous version. On Linux, upload the
+AppImage and the `.deb` with different labels so both are published.
+
+AppImage updates replace the AppImage itself; on Windows the NSIS installer
+handles it **silently**, per-user (under `%LOCALAPPDATA%\Programs`), so there is
+no UAC or wizard when updating. A `.deb` may ask for the system package manager,
+depending on the Polkit configuration.
+
+On Windows, upload both the `.exe` and its `.exe.blockmap`. The blockmap lets
+electron-updater download only the changed parts when the previous blockmap is
+cached; otherwise it falls back to the full installer.
+
 The tests open real windows, so they need a graphical session
 (`xvfb-run -a pnpm test` in CI) and, for audio, PipeWire or PulseAudio with
 `paplay` available.
@@ -165,7 +187,8 @@ GitHub Actions runs `pnpm check` and the test suite on pull requests and on
 pushes to `main`. On pushes to `main` and on version tags (`v*`), it also builds
 the Linux packages and the Windows installer as workflow artifacts. To publish a
 GitHub Release, create a tag matching the version in `package.json` (for example
-`v1.4.6`); the release includes the Linux packages and the Windows installer.
+`v1.4.6`); the release includes the Linux packages, the Windows installer and
+the `latest*.yml`/blockmap files used by the desktop update feed.
 
 A comfortable front-end workflow: run `pnpm dev:server` in one terminal and
 `pnpm dev:client` in another, then open http://localhost:5173 — Vite applies

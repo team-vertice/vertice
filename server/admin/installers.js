@@ -12,7 +12,7 @@ import { FileTooLarge, createDiskStorage } from "../chat/storage.js";
 
 const SYSTEMS = ["windows", "linux", "macos"];
 const ORDER = new Map(SYSTEMS.map((s, i) => [s, i]));
-const EXTENSION = /\.(exe|msi|deb|rpm|appimage|dmg|pkg|zip|tar\.gz)$/i;
+const EXTENSION = /\.(exe|msi|deb|rpm|appimage|dmg|pkg|zip|tar\.gz|blockmap)$/i;
 const VERSION = /^\d+\.\d+\.\d+(?:[-+][\w.]+)?$/;
 
 export class InstallerError extends Error {
@@ -26,7 +26,7 @@ const invalid = (message) => new InstallerError("invalido", message);
 function parts(version) {
   return /^(\d+)\.(\d+)\.(\d+)/.exec(version)?.slice(1).map(Number) ?? [0, 0, 0];
 }
-const compareVersions = (a, b) => {
+export const compareVersions = (a, b) => {
   const x = parts(a);
   const y = parts(b);
   for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] - y[i];
@@ -39,7 +39,7 @@ const compareVersions = (a, b) => {
 function cleanName(raw) {
   const name = basename(String(raw ?? "").replace(/\\/g, "/")).trim();
   if (!name || name.startsWith(".") || !/^[\w .()+@-]+$/.test(name) || !EXTENSION.test(name))
-    throw invalid("Nome de arquivo inválido: use .exe, .msi, .deb, .rpm, .AppImage, .dmg, .pkg, .zip ou .tar.gz.");
+    throw invalid("Nome de arquivo inválido: use .exe, .msi, .deb, .rpm, .AppImage, .dmg, .pkg, .zip, .tar.gz ou .blockmap.");
   return name;
 }
 
@@ -62,6 +62,8 @@ function catalogInFile(file) {
     list: async () => read(),
     insert: async (e) => write([...read(), e]),
     remove: async (ids) => write(read().filter((e) => !ids.includes(e.id))),
+    update: async (id, fields) =>
+      write(read().map((e) => (e.id === id ? { ...e, ...fields } : e))),
   };
 }
 
@@ -113,12 +115,15 @@ export function createInstallers({ folder, storage, catalog, maxBytes = 1024 ** 
       const cleanFilename = cleanName(name);
 
       return serial(async () => {
-        // The hash passes through the stream as it heads to storage: the
-        // file never stays in memory in its entirety.
-        const hash = createHash("sha256");
+        // The hashes pass through the stream as it heads to storage: the
+        // file never stays in memory in its entirety. sha512 is what
+        // electron-updater expects in latest*.yml.
+        const hash256 = createHash("sha256");
+        const hash512 = createHash("sha512");
         const measure = new Transform({
           transform(chunk, _encoding, next) {
-            hash.update(chunk);
+            hash256.update(chunk);
+            hash512.update(chunk);
             next(null, chunk);
           },
         });
@@ -130,7 +135,17 @@ export function createInstallers({ folder, storage, catalog, maxBytes = 1024 ** 
           if (cause instanceof FileTooLarge) throw new InstallerError("grande-demais", "Arquivo maior que o limite.");
           throw cause;
         }
-        const input = { id: saved.id, sistema: system, rotulo: cleanLabel, versao: version, nome: cleanFilename, tamanho: saved.tamanho, sha256: hash.digest("hex"), enviadoEm: now() };
+        const input = {
+          id: saved.id,
+          sistema: system,
+          rotulo: cleanLabel,
+          versao: version,
+          nome: cleanFilename,
+          tamanho: saved.tamanho,
+          sha256: hash256.digest("hex"),
+          sha512: hash512.digest("base64"),
+          enviadoEm: now(),
+        };
         // The same label is the same seat: the new replaces the old.
         const oldItems = (await catalog.list()).filter((i) => i.sistema === system && i.rotulo === cleanLabel);
         await catalog.insert(input);
@@ -149,18 +164,39 @@ export function createInstallers({ folder, storage, catalog, maxBytes = 1024 ** 
       });
     },
 
+    /** Catalogue entry without opening the file. */
+    async get(id) {
+      return (await catalog.list()).find((i) => i.id === id) ?? null;
+    },
+
     /**
- * The reading stream, or null if the id does not exist.
+ * The reading stream, or null if the id does not exist. `range` is passed to
+ * the storage, which supports byte slices for both disk and MinIO.
  */
-    async open(id) {
+    async open(id, range) {
       const input = (await catalog.list()).find((i) => i.id === id);
       if (!input) return null;
       try {
-        const { fluxo: stream } = await storage.open(id);
-        return { entrada: input, fluxo: stream };
+        const { fluxo: stream, tamanho } = await storage.open(id, range);
+        return { entrada: input, fluxo: stream, tamanho };
       } catch {
         return null;
       }
+    },
+
+    /**
+ * Older catalog entries only have sha256. electron-updater requires sha512
+ * in latest*.yml, so it is computed once from the stored file and remembered.
+ */
+    async ensureSha512(entry) {
+      if (entry.sha512) return entry;
+      const { fluxo } = (await storage.open(entry.id)) ?? {};
+      if (!fluxo) throw new Error(`Instalador ${entry.nome} não encontrado no armazenamento.`);
+      const hash = createHash("sha512");
+      for await (const chunk of fluxo) hash.update(chunk);
+      const sha512 = hash.digest("base64");
+      await catalog.update(entry.id, { sha512 });
+      return { ...entry, sha512 };
     },
   };
 }

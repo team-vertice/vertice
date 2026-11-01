@@ -7,6 +7,7 @@ import { Icone } from "@/components/Icon";
 import { STORAGE } from "@/config";
 import { ConfiguracaoDeAtalhos } from "@/features/shortcuts/ShortcutSettings";
 import { ConfiguracaoDeNotificacoes } from "@/features/notifications/NotificationSettings";
+import { ConfiguracaoDeAtualizacoes } from "@/features/updates/UpdateSettings";
 import { SeletorDeIdioma } from "@/features/language/LanguageSelector";
 import { EtiquetaDeCargo } from "@/features/roles/RoleBadge";
 import { UserAvatar } from "@/components/UserAvatar";
@@ -246,6 +247,7 @@ export function EntradaModal({
             <SeletorDeIdioma />
             <ConfiguracaoDeAtalhos />
             <ConfiguracaoDeNotificacoes />
+            <ConfiguracaoDeAtualizacoes />
             {lembrado && (
               <p className="modal-hint">
                 <Trans

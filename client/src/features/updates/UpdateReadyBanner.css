@@ -1,0 +1,63 @@
+.update-ready-banner {
+  position: fixed;
+  z-index: 44;
+  bottom: 104px;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  max-width: min(92vw, 560px);
+  padding: 9px 10px 9px 15px;
+  border: 1px solid rgba(199, 242, 119, 0.32);
+  border-radius: 999px;
+  background: rgba(20, 24, 22, 0.96);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.42);
+  color: var(--ink);
+  font-size: 12px;
+  line-height: 1.35;
+  transform: translateX(-50%);
+  backdrop-filter: blur(8px);
+  animation: update-ready-in 0.2s ease-out both;
+}
+
+.update-ready-banner strong {
+  color: var(--lime);
+  font-weight: 700;
+}
+
+.update-ready-banner__restart {
+  flex: 0 0 auto;
+  padding: 7px 11px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--lime);
+  color: #101312;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.update-ready-banner__restart:hover {
+  filter: brightness(1.06);
+}
+
+@keyframes update-ready-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 6px);
+  }
+}
+
+@media (max-width: 560px) {
+  .update-ready-banner {
+    bottom: 92px;
+    width: calc(100vw - 24px);
+    padding-left: 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .update-ready-banner {
+    animation: none;
+  }
+}

@@ -40,3 +40,20 @@ export const migrations = {
 migrations["002_english_schema"] = englishSchemaMigration;
 
 migrations["003_english_levels"] = englishLevelsMigration;
+
+migrations["004_installer_sha512"] = {
+  async up(db) {
+    // electron-updater requires SHA-512; existing rows are backfilled lazily
+    // when the update feed first asks for them.
+    await db.schema
+      .alterTable("admin_installers")
+      .addColumn("sha512", "text")
+      .execute();
+  },
+  async down(db) {
+    await db.schema
+      .alterTable("admin_installers")
+      .dropColumn("sha512")
+      .execute();
+  },
+};

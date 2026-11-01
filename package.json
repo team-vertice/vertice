@@ -1,6 +1,6 @@
 {
   "name": "vertice-voice",
-  "version": "2.3.0",
+  "version": "2.4.2",
   "private": true,
   "description": "P2P voice rooms for Linux and Windows",
   "author": {
@@ -20,10 +20,11 @@
     "dev:deploy": "node --env-file=.env --watch server/server.js",
     "deploy:local": "npm run build:client && npm run start:deploy",
     "desktop": "node scripts/launch.mjs --no-dev",
-    "check": "tsc --noEmit -p client/tsconfig.json && node --check server/server.js && node --check desktop/electron-main.js && node --check desktop/system-audio.js && node --check desktop/preload.cjs && node --check scripts/launch.mjs && node --check scripts/smoke.mjs",
+    "check": "tsc --noEmit -p client/tsconfig.json && node --check server/server.js && node --check server/updates.js && node --check server/admin/page.js && node --check desktop/electron-main.js && node --check desktop/updater.js && node --check desktop/system-audio.js && node --check desktop/preload.cjs && node --check scripts/launch.mjs && node --check scripts/smoke.mjs",
     "smoke": "node scripts/smoke.mjs",
-    "test": "npm run test:unit && npm run test:server && npm run test:admin && npm run test:e2e",
+    "test": "npm run test:unit && npm run test:desktop && npm run test:server && npm run test:admin && npm run test:e2e",
     "test:unit": "vitest run --config client/vite.config.ts",
+    "test:desktop": "node --test desktop/*.test.js",
     "test:server": "node --test server/chat/*.test.js server/effects/*.test.js server/bots/*.test.js server/accounts/*.test.js server/config/*.test.js server/rooms/*.test.js server/*.test.js",
     "test:admin": "node --test server/admin/*.test.js",
     "pretest:e2e": "npm run build:client",
@@ -82,7 +83,8 @@
     "react-icons": "^5.7.0",
     "uiohook-napi": "^1.5.5",
     "ws": "^8.18.0",
-    "zustand": "^5.0.15"
+    "zustand": "^5.0.15",
+    "electron-updater": "^6.8.11"
   },
   "devDependencies": {
     "@testing-library/jest-dom": "^7.0.1",
