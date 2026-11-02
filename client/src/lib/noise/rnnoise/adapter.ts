@@ -10,6 +10,20 @@ interface Options {
 }
 
 /**
+ * RNNoise is mono. Duplicate that channel into both sides of a stereo graph;
+ * leaving it to the implicit AudioWorklet up-mix can silence the right side.
+ */
+export function duplicateToStereo(
+  context: BaseAudioContext,
+  node: AudioNode,
+): AudioNode {
+  const output = context.createChannelMerger(2);
+  node.connect(output, 0, 0);
+  node.connect(output, 0, 1);
+  return output;
+}
+
+/**
  * Adapter for the RNNoise Web Audio worklet. This is the only file that knows
  * the library, the WASM URLs or the worklet asset.
  */
@@ -74,10 +88,14 @@ export function createRnnoiseAdapter({
         maxChannels: 1,
         wasmBinary,
       });
+      // RNNoise processes one channel and AudioWorkletNode defaults to one
+      // output channel. Connecting that mono output straight to the stereo
+      // capture chain leaves the right side silent.
+      const output = duplicateToStereo(context, node);
       let disposed = false;
       return {
         input: node,
-        output: node,
+        output,
         async dispose() {
           if (disposed) return;
           disposed = true;
@@ -88,6 +106,11 @@ export function createRnnoiseAdapter({
           }
           try {
             node.disconnect();
+          } catch {
+            /* already disconnected */
+          }
+          try {
+            output.disconnect();
           } catch {
             /* already disconnected */
           }
