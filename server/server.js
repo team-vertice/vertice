@@ -2047,6 +2047,9 @@ const mimeTypes = {
   ".wav": "audio/wav",
   ".html": "text/html",
   ".js": "text/javascript",
+  ".mjs": "text/javascript",
+  // RNNoise: the worklet downloads these binaries from the same server.
+  ".wasm": "application/wasm",
   ".css": "text/css",
   ".json": "application/json",
   ".map": "application/json",
