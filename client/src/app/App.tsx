@@ -158,7 +158,7 @@ export function App() {
   useEffect(() => connectPeople({ canal: canalDeSinalizacao() }), []);
   // Home badge: the server-wide list, requested after the people channel is wired.
   useEffect(() => {
-    if (autenticado && inicio) requestPeople(null);
+    if (autenticado && inicio) requestPeople(null, { force: true });
   }, [autenticado, inicio]);
   useEffect(() => ligarComandos({ canal: canalDeSinalizacao() }), []);
 
