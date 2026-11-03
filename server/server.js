@@ -1446,39 +1446,50 @@ async function sendPeople(socket, message) {
  * Resends the list to whoever has it open. With nobody watching, it queries
  * nothing: presence and room joins do not cost database calls for nothing.
  */
-async function announcePeople(code = null) {
+let peopleAnnouncement = 0;
+async function announcePeople() {
+  // The queries below are asynchronous; two announcements started close to each
+  // other could finish out of order and the older one would overwrite the newer
+  // status on the client. Only the last one sends.
+  const version = ++peopleAnnouncement;
   const byRoom = new Map();
   for (const client of sockets.values()) {
-    for (const code of client.pessoasDe ?? []) {
-      if (code && code !== code) continue;
-      const list = byRoom.get(code) ?? [];
+    for (const watched of client.pessoasDe ?? []) {
+      const list = byRoom.get(watched) ?? [];
       list.push(client);
-      byRoom.set(code, list);
+      byRoom.set(watched, list);
     }
   }
-  for (const [code, clientList] of byRoom) {
-    const room = rooms.get(code);
+  for (const [roomCode, clientList] of byRoom) {
+    const room = rooms.get(roomCode);
     let people = [];
     if (room) {
       try {
         people = await roomPeople(room);
       } catch (cause) {
+        // A transient failure must not blank the names and dots on the client:
+        // keep the last list and wait for the next announcement.
         console.error("[room] people:", cause);
+        continue;
       }
     }
-    for (const client of clientList) send(client, { type: "sala:pessoas", code, pessoas: people });
+    if (version !== peopleAnnouncement) return;
+    for (const client of clientList)
+      send(client, { type: "sala:pessoas", code: roomCode, pessoas: people });
   }
 
   const serverClients = [...sockets.values()].filter(
     (client) => client.pessoasDoServidor,
   );
   if (serverClients.length) {
-    let people = [];
+    let people;
     try {
       people = await serverPeople();
     } catch (cause) {
       console.error("[room] server people:", cause);
+      return;
     }
+    if (version !== peopleAnnouncement) return;
     for (const client of serverClients)
       send(client, { type: "sala:pessoas", code: "", pessoas: people });
   }
