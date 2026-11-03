@@ -104,7 +104,7 @@ export function ListaDePessoas({ code }: { code?: string | null }) {
   const carregando = usePeople((state) => state.carregando[key]);
   const error = usePeople((state) => state.erro[key]);
 
-  useEffect(() => requestPeople(code ?? null), [code]);
+  useEffect(() => requestPeople(code ?? null, { force: true }), [code]);
 
   const list = people ?? [];
   const isOnline = (person: ChannelPerson) =>
