@@ -51,6 +51,19 @@ describe("list of who views the channel", () => {
     expect(canal.enviadas).toHaveLength(1);
   });
 
+  it("force re-asks even when the list already exists", () => {
+    canal.chegar({
+      type: "sala:pessoas",
+      code: "MURAL",
+      pessoas: [{ usuario: "ana", online: true }],
+    });
+    canal.enviadas.length = 0;
+    requestPeople("MURAL", { force: true });
+    expect(canal.enviadas).toEqual([{ type: "sala:pessoas", code: "MURAL" }]);
+    // The list stays on screen while the response is on the way.
+    expect(usePeople.getState().listas.MURAL).toHaveLength(1);
+  });
+
   it("presence notice replaces the old list", () => {
     canal.chegar({
       type: "sala:pessoas",
@@ -70,6 +83,36 @@ describe("list of who views the channel", () => {
     expect(usePeople.getState().erro.MURAL).toBe("falhou");
     requestPeople("MURAL");
     expect(canal.enviadas).toHaveLength(1);
+  });
+
+  it("asks again for the lists already in memory after authentication", () => {
+    usePeople.setState({
+      listas: {
+        "": [{ usuario: "ana", online: true }],
+        MURAL: [{ usuario: "ana", online: true }],
+      },
+      carregando: {},
+      erro: {},
+    });
+    canal.chegar({
+      type: "auth",
+      acesso: "x",
+      expiraEm: 0,
+      perfil: {},
+    } as unknown as ServerMessage);
+    expect(canal.enviadas).toHaveLength(2);
+    expect(canal.enviadas).toEqual(
+      expect.arrayContaining([
+        { type: "pessoas:servidor" },
+        { type: "sala:pessoas", code: "MURAL" },
+      ]),
+    );
+  });
+
+  it("also subscribes again when the seat is resumed", () => {
+    usePeople.setState({ listas: { MURAL: [] }, carregando: {}, erro: {} });
+    canal.chegar({ type: "retomado" } as unknown as ServerMessage);
+    expect(canal.enviadas).toEqual([{ type: "sala:pessoas", code: "MURAL" }]);
   });
 
   it("room deleted disappears from memory", () => {
