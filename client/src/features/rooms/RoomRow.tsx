@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { Icone } from "@/components/Icon";
+import { StatusIcons } from "@/components/Icons/status";
 import { UserAvatar } from "@/components/UserAvatar";
 import { SELF, useSpeaking } from "@/hooks/useSpeaking";
 import { openTextRoom, peekChat } from "@/lib/chat/client";
@@ -46,6 +47,7 @@ const estadoDe = (person: ListParticipant): string =>
   [
     person.deafened ? "surdo" : person.muted ? "mudo" : "",
     person.screenSharing ? "transmitindo" : "",
+    person.camera ? "camera" : "",
   ]
     .filter(Boolean)
     .join(" ");
@@ -76,6 +78,7 @@ function Participant({
         ? t("rooms.room.muted")
         : "",
     person.screenSharing ? t("rooms.room.sharing") : "",
+    person.camera ? t("rooms.room.camera") : "",
   ]
     .filter(Boolean)
     .join(" ");
@@ -100,12 +103,12 @@ function Participant({
         className="room-member-state"
         title={estadoFalado || t("rooms.room.speaking")}
       >
-        {person.screenSharing && <Icone nome="tela" tamanho={12} />}
-        {person.deafened ? (
-          <Icone nome="fone" tamanho={12} />
-        ) : (
-          person.muted && <Icone nome="microfone" tamanho={12} />
-        )}
+        <StatusIcons
+          muted={person.muted}
+          deafened={person.deafened}
+          sharing={person.screenSharing}
+          camera={person.camera}
+        />
       </span>
     </li>
   );
