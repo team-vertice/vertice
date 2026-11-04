@@ -20,7 +20,7 @@
     "dev:deploy": "node --env-file=.env --watch server/server.js",
     "deploy:local": "npm run build:client && npm run start:deploy",
     "desktop": "node scripts/launch.mjs --no-dev",
-    "check": "tsc --noEmit -p client/tsconfig.json && node --check server/server.js && node --check server/updates.js && node --check server/admin/page.js && node --check desktop/electron-main.js && node --check desktop/updater.js && node --check desktop/system-audio.js && node --check desktop/preload.cjs && node --check scripts/launch.mjs && node --check scripts/smoke.mjs",
+    "check": "tsc --noEmit -p client/tsconfig.json && node --check server/server.js && node --check server/updates.js && node --check server/admin/page.js && node --check desktop/electron-main.js && node --check desktop/updater.js && node --check desktop/deb-updater.js && node --check desktop/system-audio.js && node --check desktop/preload.cjs && node --check scripts/launch.mjs && node --check scripts/smoke.mjs",
     "smoke": "node scripts/smoke.mjs",
     "test": "npm run test:unit && npm run test:desktop && npm run test:server && npm run test:admin && npm run test:e2e",
     "test:unit": "vitest run --config client/vite.config.ts",
