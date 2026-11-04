@@ -238,7 +238,8 @@
       "speaking": "speaking",
       "muted": "muted",
       "deafened": "deafened",
-      "sharing": "sharing"
+      "sharing": "sharing",
+      "camera": "camera on"
     },
     "create": {
       "title": "New room",
@@ -390,8 +391,19 @@
       "audioSettings": "Audio settings",
       "stopSharing": "Stop sharing",
       "shareScreen": "Share screen and system audio",
+      "turnCameraOn": "Turn camera on",
+      "turnCameraOff": "Turn camera off",
       "leave": "Leave room",
       "hangUp": "Hang up"
+    },
+    "camera": {
+      "settings": "Camera settings",
+      "title": "Camera",
+      "device": "Device",
+      "systemDefault": "System default",
+      "deviceFallback": "Camera {{numero}}",
+      "quality": "Quality",
+      "qualityNote": "This device goes up to {{largura}}×{{altura}} · {{fps}} fps."
     },
     "stage": {
       "liveNow": "live now",
@@ -428,6 +440,7 @@
       "deafened": "deafened",
       "muted": "muted",
       "sharing": "sharing",
+      "camera": "camera on",
       "empty": "Empty room — nobody here right now. The chat stays open on the side."
     },
     "bot": {
@@ -801,6 +814,8 @@
     "sharedWithAudioCut": "Screen and audio shared; the app sound is cut to avoid echo.",
     "sharedNoAudioFound": "Screen shared, but I couldn't find the system audio.",
     "micPermission": "Allow microphone access to talk.",
+    "cameraDenied": "Allow camera access to turn on video.",
+    "cameraFailed": "Could not open the camera: {{motivo}}",
     "micOpenFailed": "Couldn't open that microphone.",
     "outputUnavailable": "That sound output isn't available; using the system default.",
     "noiseSuppressionFallback": "RNNoise is not available for this audio; using the browser suppressor."

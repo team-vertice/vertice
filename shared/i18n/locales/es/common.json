@@ -238,7 +238,8 @@
       "speaking": "hablando",
       "muted": "silenciado",
       "deafened": "sordo",
-      "sharing": "transmitiendo"
+      "sharing": "transmitiendo",
+      "camera": "cámara activada"
     },
     "create": {
       "title": "Nueva sala",
@@ -390,8 +391,19 @@
       "audioSettings": "Ajustes de audio",
       "stopSharing": "Dejar de compartir",
       "shareScreen": "Compartir pantalla y audio del sistema",
+      "turnCameraOn": "Activar cámara",
+      "turnCameraOff": "Desactivar cámara",
       "leave": "Salir de la sala",
       "hangUp": "Colgar"
+    },
+    "camera": {
+      "settings": "Ajustes de la cámara",
+      "title": "Cámara",
+      "device": "Dispositivo",
+      "systemDefault": "Predeterminada del sistema",
+      "deviceFallback": "Cámara {{numero}}",
+      "quality": "Calidad",
+      "qualityNote": "Este dispositivo llega hasta {{largura}}×{{altura}} · {{fps}} fps."
     },
     "stage": {
       "liveNow": "en vivo ahora",
@@ -428,6 +440,7 @@
       "deafened": "sordo",
       "muted": "silenciado",
       "sharing": "transmitiendo",
+      "camera": "cámara activada",
       "empty": "Sala vacía — no hay nadie aquí ahora. El chat sigue abierto al lado."
     },
     "bot": {
@@ -801,6 +814,8 @@
     "sharedWithAudioCut": "Pantalla y audio compartidos; el sonido de la app se corta para no dar eco.",
     "sharedNoAudioFound": "Pantalla compartida, pero no encontré el audio del sistema.",
     "micPermission": "Permite el acceso al micrófono para hablar.",
+    "cameraDenied": "Permite el acceso a la cámara para activar el video.",
+    "cameraFailed": "No pude abrir la cámara: {{motivo}}",
     "micOpenFailed": "No pude abrir ese micrófono.",
     "outputUnavailable": "Esa salida de sonido no está disponible; usando la predeterminada del sistema.",
     "noiseSuppressionFallback": "RNNoise no está disponible para este audio; usando la cancelación del navegador."
