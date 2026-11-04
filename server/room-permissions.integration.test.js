@@ -89,6 +89,20 @@ const naLista = (m, codigo) =>
 const foraDaLista = (m, codigo) =>
   m.type === "rooms" && !m.rooms.some((room) => room.code === codigo);
 
+it("does not send the room list before the identity is known", async () => {
+  const c = await client();
+  await new Promise((r) => setTimeout(r, 250));
+  assert.equal(
+    c.recebidas.some((m) => m.type === "rooms"),
+    false,
+    "hidden rooms must not leak during the handshake",
+  );
+  c.falar({ type: "guest", name: "curioso" });
+  await c.esperar((m) => m.type === "authenticated");
+  const list = await c.esperar((m) => m.type === "rooms");
+  assert.ok(Array.isArray(list.rooms));
+});
+
 describe("permissions per room", () => {
   let owner;
   let marina;
