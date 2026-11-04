@@ -55,6 +55,19 @@
       "avatarHint": "Clique na foto para trocar. PNG, JPG, GIF ou WebP. O limite é definido pelo servidor.",
       "avatarError": "Não consegui enviar a imagem.",
       "avatarOffline": "Conecte-se para trocar a imagem.",
+      "localAccounts": "Contas locais",
+      "localAccountsHint": "Só quem está na máquina que hospeda o servidor pode excluir contas e redefinir senhas.",
+      "localHost": "Host",
+      "localOnline": "online",
+      "localChangePassword": "Alterar senha",
+      "localNewPassword": "Nova senha",
+      "localDelete": "Excluir",
+      "localDeleteConfirm": "Excluir esta conta? A pessoa será desconectada.",
+      "localPasswordChanged": "Senha alterada.",
+      "localAccountDeleted": "Conta excluída.",
+      "localLoading": "Carregando contas…",
+      "localError": "Não consegui carregar as contas locais.",
+      "localOffline": "Conecte-se para gerenciar as contas locais.",
       "manageRoles": "Cargos do servidor",
       "logout": "Sair"
     },
@@ -67,7 +80,7 @@
       "keepConnected": "Manter conectado neste dispositivo",
       "createAccount": "Criar conta",
       "signIn": "Entrar",
-      "localHint": "Contas ficam armazenadas somente enquanto o servidor estiver rodando.",
+      "localHint": "As contas ficam guardadas neste computador.",
       "serverHint": "Sua conta fica neste servidor. A senha é guardada só como hash."
     },
     "errors": {

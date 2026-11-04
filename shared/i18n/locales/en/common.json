@@ -55,6 +55,19 @@
       "avatarHint": "Click the photo to change it. PNG, JPG, GIF or WebP. The size limit is set on the server.",
       "avatarError": "Could not send the image.",
       "avatarOffline": "Connect to change the image.",
+      "localAccounts": "Local accounts",
+      "localAccountsHint": "Only someone on the machine hosting the server can delete accounts and reset passwords.",
+      "localHost": "Host",
+      "localOnline": "online",
+      "localChangePassword": "Change password",
+      "localNewPassword": "New password",
+      "localDelete": "Delete",
+      "localDeleteConfirm": "Delete this account? The person will be disconnected.",
+      "localPasswordChanged": "Password changed.",
+      "localAccountDeleted": "Account deleted.",
+      "localLoading": "Loading accounts…",
+      "localError": "Could not load local accounts.",
+      "localOffline": "Connect to manage local accounts.",
       "manageRoles": "Server roles",
       "logout": "Log out"
     },
@@ -67,7 +80,7 @@
       "keepConnected": "Stay signed in on this device",
       "createAccount": "Create account",
       "signIn": "Sign in",
-      "localHint": "Accounts are stored only while the server is running.",
+      "localHint": "Accounts are stored on this computer.",
       "serverHint": "Your account lives on this server. The password is stored only as a hash."
     },
     "errors": {
