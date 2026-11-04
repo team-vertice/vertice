@@ -1187,6 +1187,7 @@ body.tem-transmissao.view-destaque .participant-botao-texto {
 .auth-actions {
   display: flex;
   gap: 8px;
+  width: 100%;
 }
 .auth-actions button {
   flex: 1;
