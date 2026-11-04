@@ -23,6 +23,7 @@ export type UpdateState =
   | "disponivel"
   | "baixando"
   | "pronta"
+  | "instalando"
   | "atualizada"
   | "erro";
 

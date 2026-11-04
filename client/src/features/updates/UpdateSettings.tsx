@@ -34,6 +34,9 @@ export function ConfiguracaoDeAtualizacoes() {
     case "pronta":
       texto = t("updates.ready", { versao });
       break;
+    case "instalando":
+      texto = t("updates.installing");
+      break;
     case "atualizada":
       texto = t("updates.upToDate", { versao: status.versaoAtual ?? versao });
       break;
@@ -101,7 +104,8 @@ export function ConfiguracaoDeAtualizacoes() {
             ocupado ||
             semSuporte ||
             status?.estado === "verificando" ||
-            status?.estado === "baixando"
+            status?.estado === "baixando" ||
+            status?.estado === "instalando"
           }
           onClick={() => void verificar()}
         >
@@ -116,7 +120,9 @@ export function ConfiguracaoDeAtualizacoes() {
             data-testid="instalar-atualizacao"
             onClick={() => void instalar()}
           >
-            {t("updates.restart")}
+            {status.motivo === "deb"
+              ? t("updates.install")
+              : t("updates.restart")}
           </button>
         )}
       </div>
