@@ -69,6 +69,8 @@ export interface Participant {
   mudo: boolean;
   compartilhando: boolean;
   surdo: boolean;
+  /** Camera on: the card on the stage shows the video, with only the name over it. */
+  camera?: boolean;
   avatar?: string | null;
   avatarMime?: string | null;
   /**
