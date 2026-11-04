@@ -78,7 +78,7 @@ describe("room list with participants", () => {
     const list = await bia.esperar(aListaCom("PATIO", (s) => s?.participantes?.length === 2));
     assert.deepEqual(room(list, "PATIO").participantes.map((p) => p.name).sort(), ["ana", "bia"]);
     assert.equal(room(list, "PATIO").count, 2);
-    assert.deepEqual(Object.keys(room(list, "PATIO").participantes[0]).sort(), ["account", "avatar", "avatarMime", "cargo", "deafened", "id", "muted", "name", "screenSharing", "status"]);
+    assert.deepEqual(Object.keys(room(list, "PATIO").participantes[0]).sort(), ["account", "avatar", "avatarMime", "camera", "cargo", "deafened", "id", "muted", "name", "screenSharing", "status"]);
     // Anyone outside any room also receives it.
     const fora = await client("caio");
     const vista = await fora.esperar(aListaCom("PATIO", (s) => s?.participantes?.length === 2));
@@ -114,6 +114,41 @@ describe("room list with participants", () => {
     dani.falar({ type: "presence", muted: false, screenSharing: true, deafened: false });
     const list = await eva.esperar(aListaCom("VARANDA", (s) => s?.participantes?.find((p) => p.name === "dani")?.screenSharing === true));
     assert.equal(room(list, "VARANDA").participantes.find((p) => p.name === "dani").muted, false);
+  });
+
+  it("camera presence reaches the room list", async () => {
+    const ana = await client("ana-camera");
+    const bia = await client("bia-camera");
+    ana.falar({ type: "join-room", code: "PATIO" });
+    bia.falar({ type: "join-room", code: "PATIO" });
+    await bia.esperar(
+      (m) => m.type === "rooms" && room(m, "PATIO")?.participantes?.some((p) => p.name === "ana-camera"),
+    );
+    ana.falar({
+      type: "presence",
+      muted: false,
+      screenSharing: false,
+      deafened: false,
+      camera: true,
+    });
+    const comCamera = await bia.esperar(
+      (m) =>
+        m.type === "rooms" &&
+        room(m, "PATIO")?.participantes?.find((p) => p.name === "ana-camera")?.camera === true,
+    );
+    assert.ok(comCamera);
+    ana.falar({
+      type: "presence",
+      muted: false,
+      screenSharing: false,
+      deafened: false,
+      camera: false,
+    });
+    await bia.esperar(
+      (m) =>
+        m.type === "rooms" &&
+        room(m, "PATIO")?.participantes?.find((p) => p.name === "ana-camera")?.camera === false,
+    );
   });
 
   it("password-protected room: only the count, without names", async () => {
