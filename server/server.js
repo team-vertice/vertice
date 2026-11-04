@@ -366,7 +366,7 @@ const voicePort = {
     if (!canInRoomDe(socket, "acessar", room.code))
       return { erro: "O bot não tem acesso a esta sala." };
     // The bot always publishes audio: there is no "muted" on its side.
-    socket.presence = { muted: false, screenSharing: false, deafened: false };
+    socket.presence = { muted: false, screenSharing: false, deafened: false, camera: false };
     joinRoom(socket, room.code);
     return {
       nome: room.name,
@@ -919,13 +919,14 @@ function roomList(socket = null) {
         // there only the count is public, as it always was.
         participantes: password
           ? []
-          : [...members.values()].map(({ id, name, account, muted, screenSharing, deafened, contaId: accountId, socket }) => ({
+          : [...members.values()].map(({ id, name, account, muted, screenSharing, deafened, camera, contaId: accountId, socket }) => ({
               id,
               name,
               account: Boolean(account),
               muted: Boolean(muted),
               screenSharing: Boolean(screenSharing),
               deafened: Boolean(deafened),
+              camera: Boolean(camera),
               cargo: accounts?.mainRoleOf(accountId) ?? null,
               avatar: avatarOf(socket),
               avatarMime: avatarMimeOf(socket),
@@ -983,13 +984,14 @@ function broadcast(room, message, exceptId = null) {
 function roomSnapshot(room, socket) {
   return [...room.members.values()]
     .filter((member) => member.id !== socket.id)
-    .map(({ id, name, account, muted, screenSharing, deafened, contaId: accountId, socket }) => ({
+    .map(({ id, name, account, muted, screenSharing, deafened, camera, contaId: accountId, socket }) => ({
       id,
       name,
       account,
       muted,
       screenSharing,
       deafened,
+      camera: Boolean(camera),
       cargo: accounts?.mainRoleOf(accountId) ?? null,
       avatar: avatarOf(socket),
       avatarMime: avatarMimeOf(socket),
@@ -1152,6 +1154,7 @@ function joinRoom(socket, code, password) {
     muted: true,
     screenSharing: false,
     deafened: false,
+    camera: false,
   };
   room.members.set(socket.id, {
     id: socket.id,
@@ -1162,6 +1165,7 @@ function joinRoom(socket, code, password) {
     muted: presence.muted,
     screenSharing: presence.screenSharing,
     deafened: presence.deafened,
+    camera: Boolean(presence.camera),
     status: socket.status ?? "disponivel",
   });
   send(socket, {
@@ -1189,6 +1193,7 @@ function joinRoom(socket, code, password) {
         muted: presence.muted,
         screenSharing: presence.screenSharing,
         deafened: presence.deafened,
+        camera: Boolean(presence.camera),
         cargo: accounts?.mainRoleOf(socket.conta?.id) ?? null,
         avatar: avatarOf(socket),
         avatarMime: avatarMimeOf(socket),
@@ -1218,6 +1223,7 @@ function updateMember(socket, values) {
         muted: member.muted,
         screenSharing: member.screenSharing,
         deafened: member.deafened,
+        camera: Boolean(member.camera),
         cargo: accounts?.mainRoleOf(member.socket?.conta?.id) ?? null,
         avatar: avatarOf(member.socket),
         avatarMime: avatarMimeOf(member.socket),
@@ -2835,7 +2841,12 @@ function handleConnection(socket, request) {
   socket.on("pong", () => {
     socket.ultimoSinal = Date.now();
   });
-  socket.presence = { muted: true, screenSharing: false };
+  socket.presence = {
+    muted: true,
+    screenSharing: false,
+    deafened: false,
+    camera: false,
+  };
   socket.status = "disponivel";
   sockets.set(socket.id, socket);
   socket.on("error", (error) =>
@@ -3368,6 +3379,7 @@ async function handleClientMessage(socket, message) {
         muted: Boolean(message.muted),
         screenSharing: Boolean(message.screenSharing),
         deafened: Boolean(message.deafened),
+        camera: Boolean(message.camera),
       };
       updateMember(socket, {
         ...socket.presence,
