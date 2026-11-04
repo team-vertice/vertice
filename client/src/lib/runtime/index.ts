@@ -16,14 +16,8 @@ import type { SoundNotice, Participant, ChannelType } from "@/types/domain";
 import type { PresenceStatus } from "@/types/presence";
 import type { ServerMessage, RemotePeer } from "@/types/signaling-internal";
 import { createAttentionActions } from "./attention";
-import {
-  createAudioActions,
-  estadoDoMicrofone,
-} from "./audio";
-import {
-  createStreamingActions,
-  estadoDaTransmissao,
-} from "./streaming";
+import { createAudioActions, estadoDoMicrofone } from "./audio";
+import { createStreamingActions, estadoDaTransmissao } from "./streaming";
 import { tocarAviso } from "../audio/notices";
 import {
   applyVolume,
@@ -146,8 +140,7 @@ const pares = new PeerManager({
   meuId: () => useCall.getState().meuId,
   tracksLocais: () => ({
     microfone: estadoDoMicrofone.processado?.getAudioTracks()[0] ?? null,
-    somDaTransmissao:
-      estadoDaTransmissao.som?.getAudioTracks()[0] ?? null,
+    somDaTransmissao: estadoDaTransmissao.som?.getAudioTracks()[0] ?? null,
     tela: estadoDaTransmissao.telaStream?.getVideoTracks()[0] ?? null,
   }),
   enviarSinal: (to, sinal) =>
@@ -167,9 +160,12 @@ const pares = new PeerManager({
       useCall.getState().participantes.find((p) => p.id === peerId)?.nome ??
       i18n.t("runtime.aParticipant");
     avisar(
-      i18n.t(temTurn() ? "runtime.connectionRetry" : "runtime.connectionNoTurn", {
-        nome: name,
-      }),
+      i18n.t(
+        temTurn() ? "runtime.connectionRetry" : "runtime.connectionNoTurn",
+        {
+          nome: name,
+        },
+      ),
     );
   },
 });
@@ -252,12 +248,9 @@ function anunciarPresenca(): void {
   });
 }
 
-function som(event: SoundNotice): void {
-  const { avisosSonoros, surdo } = useAudio.getState();
-  // deafened, only the warning of your own deafness rings: it is confirmation that you have become
-  // deafened. The others (someone entered, left) fall silent along with the voices.
-  if (surdo && event !== "surdez") return;
-  void tocarAviso(event, avisosSonoros);
+function som(event: SoundNotice, ligado = false): void {
+  const { avisosSonoros } = useAudio.getState();
+  void tocarAviso(event, avisosSonoros, ligado);
 }
 
 const acoesDeAtencao = createAttentionActions({
@@ -341,7 +334,7 @@ function tratar(message: ServerMessage): void {
       aplicarIdiomaDoPerfil(message.perfil);
       call.definirSessao(
         call.meuId ?? "",
-        message.name,
+        message.perfil?.exibicao ?? message.perfil?.usuario ?? message.name,
         message.account,
         message.perfil,
       );
@@ -359,14 +352,11 @@ function tratar(message: ServerMessage): void {
         saveRefresh(message.refresh, message.refreshExpiraEm);
       else forgetRefresh();
       if (message.expiraEm)
-        cancelarRenovacao = scheduleRenewal(
-          message.expiraEm,
-          renovarAgora,
-        );
+        cancelarRenovacao = scheduleRenewal(message.expiraEm, renovarAgora);
       aplicarIdiomaDoPerfil(message.perfil);
       call.definirSessao(
         call.meuId ?? "",
-        message.perfil.usuario,
+        message.perfil.exibicao ?? message.perfil.usuario,
         Boolean(message.perfil.id),
         message.perfil,
       );
@@ -395,9 +385,7 @@ function tratar(message: ServerMessage): void {
       return;
     case "auth-error":
       sinalizacao.credenciais = null;
-      call.definirErroDeAutenticacao(
-        translateServerMessage(message.message),
-      );
+      call.definirErroDeAutenticacao(translateServerMessage(message.message));
       return;
     case "room-created": {
       const name = message.name ?? message.code;
@@ -438,8 +426,7 @@ function tratar(message: ServerMessage): void {
     case "retomado": {
       // We returned to the same wave: the media connections remained standing.
       sinalizacao.seatToken = message.token ?? null;
-      if (call.modo !== "servidor")
-        sinalizacao.token = message.token ?? null;
+      if (call.modo !== "servidor") sinalizacao.token = message.token ?? null;
       useCall.setState({ meuId: message.id });
       call.definirSessao(
         message.id,
@@ -498,13 +485,8 @@ function tratar(message: ServerMessage): void {
         avisar(translateServerMessage(message.erro));
       return;
     case "peer-updated": {
-      const anterior = call.participantes.find(
-        (p) => p.id === message.peer.id,
-      );
-      call.alterarParticipante(
-        message.peer.id,
-        participanteDe(message.peer),
-      );
+      const anterior = call.participantes.find((p) => p.id === message.peer.id);
+      call.alterarParticipante(message.peer.id, participanteDe(message.peer));
       if (message.peer.screenSharing && anterior && !anterior.compartilhando)
         som("tela");
       atualizarTransmissoes();
@@ -540,13 +522,16 @@ function tratar(message: ServerMessage): void {
       // A saved password that is no longer useful cannot interfere with
       // next attempts.
       if (message.tentativaErrada) senhasDasSalas.delete(message.code);
-      call.pedirSenhaDaSala(message.code, message.tentativaErrada, message.texto);
+      call.pedirSenhaDaSala(
+        message.code,
+        message.tentativaErrada,
+        message.texto,
+      );
       return;
     case "sala:erro":
       // Only the error of opening text room is shown here; the screen
       // Permissions are handled by her store.
-      if (message.texto)
-        avisar(translateServerMessage(message.message));
+      if (message.texto) avisar(translateServerMessage(message.message));
       return;
     case "acesso-negado":
       // The room exists, but the exception of @all/role/account does not allow entry.
@@ -613,9 +598,7 @@ export function start(mostrarAviso: Aviso): void {
       );
     },
   );
-  sinalizacao.aoMedirLatencia((ms) =>
-    useCall.getState().definirLatencia(ms),
-  );
+  sinalizacao.aoMedirLatencia((ms) => useCall.getState().definirLatencia(ms));
   prepararAudio();
   // Anyone who has already entered with a temporary name enters alone: ​​the credentials will
   // on first contact, and the input modal waits instead of blinking.
@@ -704,7 +687,8 @@ export function sairDaConta(): void {
 const senhasDasSalas = new Map<string, string>();
 
 export function entrarNaSala(codigo: string, password?: string): void {
-  if (useCall.getState().salaDeTexto) useCall.getState().definirSalaDeTexto(null);
+  if (useCall.getState().salaDeTexto)
+    useCall.getState().definirSalaDeTexto(null);
   if (useCall.getState().sala?.code === codigo) return;
   const guardada = password ?? senhasDasSalas.get(codigo);
   if (password) senhasDasSalas.set(codigo, password);
@@ -713,18 +697,18 @@ export function entrarNaSala(codigo: string, password?: string): void {
 
 export interface OpcoesDeCriacaoDeSala {
   /**
- * Code for invitations; blank, leave the name.
- */
+   * Code for invitations; blank, leave the name.
+   */
   codigo?: string;
   nome?: string;
   /**
- * "text" switches the call to chat in the center of the screen.
- */
+   * "text" switches the call to chat in the center of the screen.
+   */
   tipo?: "voz" | "texto";
   senha?: string;
   /**
- * Disappear when the last person leaves.
- */
+   * Disappear when the last person leaves.
+   */
   temporaria?: boolean;
 }
 
@@ -736,7 +720,8 @@ export function createRoom({
   temporaria = false,
 }: OpcoesDeCriacaoDeSala = {}): void {
   const codigoLimpo = codigo?.trim();
-  if (password && codigoLimpo) senhasDasSalas.set(codigoLimpo.toUpperCase(), password);
+  if (password && codigoLimpo)
+    senhasDasSalas.set(codigoLimpo.toUpperCase(), password);
   sinalizacao.enviar({
     type: "create-room",
     code: codigoLimpo || undefined,
@@ -766,8 +751,7 @@ export function sairDaSala(): void {
 }
 
 // Audio and microphone actions.
-export const setMicrophoneCapture =
-  acoesDeAudio.setMicrophoneCapture;
+export const setMicrophoneCapture = acoesDeAudio.setMicrophoneCapture;
 export const alternarMicrofone = acoesDeAudio.alternarMicrofone;
 const pararMicrofone = acoesDeAudio.pararMicrofone;
 export const alternarSurdez = acoesDeAudio.alternarSurdez;
@@ -775,8 +759,7 @@ export const alternarSoSom = acoesDeAudio.alternarSoSom;
 export const ajustarVolumeGeral = acoesDeAudio.ajustarVolumeGeral;
 export const ajustarVolumeDoParticipante =
   acoesDeAudio.ajustarVolumeDoParticipante;
-export const ajustarGanhoDoMicrofone =
-  acoesDeAudio.ajustarGanhoDoMicrofone;
+export const ajustarGanhoDoMicrofone = acoesDeAudio.ajustarGanhoDoMicrofone;
 export const ajustarSensibilidade = acoesDeAudio.ajustarSensibilidade;
 export const trocarPreferenciasDoMicrofone =
   acoesDeAudio.trocarPreferenciasDoMicrofone;
@@ -791,10 +774,8 @@ export const startStreaming = acoesDeTransmissao.startStreaming;
 export const stopStreaming = acoesDeTransmissao.stopStreaming;
 
 export const estadoDaProtecao = acoesDeTransmissao.estadoDaProtecao;
-export const fluxoDaTransmissaoDe =
-  acoesDeTransmissao.fluxoDaTransmissaoDe;
-export const temSomDaTransmissao =
-  acoesDeTransmissao.temSomDaTransmissao;
+export const fluxoDaTransmissaoDe = acoesDeTransmissao.fluxoDaTransmissaoDe;
+export const temSomDaTransmissao = acoesDeTransmissao.temSomDaTransmissao;
 
 /**
  * Audio numbers as it actually is: this is what answers "why is it
@@ -804,8 +785,7 @@ export const temSomDaTransmissao =
 export function diagnosticoDeAudio() {
   const doContexto = contextData();
   const mic = estadoDoMicrofone.bruto?.getAudioTracks()[0]?.getSettings();
-  const sistema =
-    estadoDaTransmissao.somBruto ?? estadoDaTransmissao.som;
+  const sistema = estadoDaTransmissao.somBruto ?? estadoDaTransmissao.som;
   const sound = sistema?.getAudioTracks()[0]?.getSettings();
   return {
     contexto: doContexto,
@@ -822,10 +802,7 @@ export function diagnosticoDeAudio() {
  * Sets the volume saved before creating the audio context.
  */
 export function prepararAudio(): void {
-  setMasterVolume(
-    useAudio.getState().volumeGeral,
-    useAudio.getState().surdo,
-  );
+  setMasterVolume(useAudio.getState().volumeGeral, useAudio.getState().surdo);
 }
 
 /**
