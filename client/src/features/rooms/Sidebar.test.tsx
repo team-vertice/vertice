@@ -37,7 +37,7 @@ const rooms: RoomSummary[] = [
     participantes: [
       person("1", "ana"),
       person("2", "bia", { muted: true }),
-      person("3", "caio", { deafened: true, muted: true, screenSharing: true }),
+      person("3", "caio", { deafened: true, muted: true, screenSharing: true, camera: true }),
     ],
   },
   { code: "ESTUDIO", name: "Estúdio", description: "", icon: "◐", count: 0, participantes: [] },
@@ -212,7 +212,9 @@ describe("list of rooms with participants", () => {
     ]);
     expect(within(list).getByText("(você)")).toBeInTheDocument();
     expect(screen.getByTestId("participante-PATIO-2")).toHaveAttribute("data-estado", "mudo");
-    expect(screen.getByTestId("participante-PATIO-3")).toHaveAttribute("data-estado", "surdo transmitindo");
+    expect(screen.getByTestId("participante-PATIO-3")).toHaveAttribute("data-estado", "surdo transmitindo camera");
+    const caio = screen.getByTestId("participante-PATIO-3");
+    expect(caio.querySelectorAll(".room-member-state svg")).toHaveLength(3);
     expect(screen.getByTestId("participante-PATIO-1")).toHaveAttribute("data-estado", "");
     expect(screen.queryByTestId("participantes-ESTUDIO")).toBeNull();
   });
@@ -551,7 +553,7 @@ describe("list of rooms with participants", () => {
     // The CSS reads this attribute; it is not interface text and is stable.
     expect(screen.getByTestId("participante-PATIO-3")).toHaveAttribute(
       "data-estado",
-      "surdo transmitindo",
+      "surdo transmitindo camera",
     );
   });
 });
