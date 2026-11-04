@@ -10,7 +10,7 @@ const runtime = await import("@/lib/runtime");
 describe("room creation", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    // Server account: local and guest mode create always temporary room.
+    // Account (server or local): permanent by default. Guest: always temporary.
     useCall.setState({ modo: "servidor", conta: true });
   });
 
@@ -56,8 +56,23 @@ describe("room creation", () => {
     });
   });
 
-  it("guest does not choose: the room is already temporary", async () => {
-    useCall.setState({ modo: "servidor", conta: false });
+  it("local account can choose a permanent voice room", async () => {
+    useCall.setState({ modo: "local", conta: true });
+    render(<CriarSalaModal aberto aoFechar={() => {}} />);
+    const caixa = screen.getByTestId("sala-temporaria");
+    expect(caixa).not.toBeChecked();
+    expect(caixa).not.toBeDisabled();
+    await userEvent.click(screen.getByTestId("confirmar-nova-sala"));
+    expect(runtime.createRoom).toHaveBeenCalledWith({
+      nome: undefined,
+      tipo: "voz",
+      codigo: undefined,
+      senha: undefined,
+      temporaria: false,
+    });
+  });
+
+  it("guest does not choose: the room is already temporary", async () => {    useCall.setState({ modo: "servidor", conta: false });
     render(<CriarSalaModal aberto aoFechar={() => {}} />);
     const caixa = screen.getByTestId("sala-temporaria");
     expect(caixa).toBeChecked();
