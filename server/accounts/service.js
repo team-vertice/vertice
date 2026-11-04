@@ -87,7 +87,9 @@ export function createAccountService({
   }
 
   function validateUsername(raw) {
-    const user = String(raw ?? "").trim().toLowerCase();
+    const user = String(raw ?? "")
+      .trim()
+      .toLowerCase();
     if (!USERNAME_PATTERN.test(user))
       throw new AccountError(
         "Use um nome de 3 a 20 caracteres, com letras, números, ponto, hífen ou sublinhado.",
@@ -107,9 +109,9 @@ export function createAccountService({
   }
 
   /**
- * How long will it take to change your username. Go to the profile to
- * the account screen doesn't need to guess the deadline — the server is the one who knows.
- */
+   * How long will it take to change your username. Go to the profile to
+   * the account screen doesn't need to guess the deadline — the server is the one who knows.
+   */
   function usernameChange(account) {
     const nextAt = nextUsernameChange(account, {
       days: config.usernameChangeDays,
@@ -123,8 +125,8 @@ export function createAccountService({
   }
 
   /**
- * Profile is what the client sees and what the server uses to authorize.
- */
+   * Profile is what the client sees and what the server uses to authorize.
+   */
   async function buildProfile(account) {
     if (!account) return null;
     const roles = (await repository.rolesOfAccount(account.id))
@@ -182,7 +184,7 @@ export function createAccountService({
   function mainRoleOf(accountId) {
     const profile = profiles.get(accountId);
     if (!profile) return null;
-    if (profile.owner)
+    if (profile.dono || profile.owner)
       return { nome: "Dono", cor: "#f0c674", dono: true };
     return profile.cargos[0]
       ? { nome: profile.cargos[0].nome, cor: profile.cargos[0].cor }
@@ -195,7 +197,11 @@ export function createAccountService({
   }
 
   // ---- sessions -----------------------------------------------------------
-  async function openSession(account, profile, { papel: roleName, ip, agente: agent }) {
+  async function openSession(
+    account,
+    profile,
+    { papel: roleName, ip, agente: agent },
+  ) {
     const instant = now();
     const sid = randomUUID();
     const guest = roleName === "convidado";
@@ -247,7 +253,8 @@ export function createAccountService({
     if (!account) return account;
     const owner = await repository.owner();
     if (owner) return account;
-    if (config.initialOwner && config.initialOwner !== account.usuario) return account;
+    if (config.initialOwner && config.initialOwner !== account.usuario)
+      return account;
     const at = now();
     await repository.setOwner(account.id, at);
     // First two accounts registered at the same time: whoever is first on the
@@ -295,7 +302,9 @@ export function createAccountService({
   }
 
   async function login({ usuario: rawUsername, senha: rawPassword, ip }) {
-    const user = String(rawUsername ?? "").trim().toLowerCase();
+    const user = String(rawUsername ?? "")
+      .trim()
+      .toLowerCase();
     limit(ip, user);
     const account = await repository.byUsername(user);
     // Even without an account, the cost of scrypt is paid: time does not betray the name.
@@ -312,7 +321,6 @@ export function createAccountService({
     events.info("conta", `login: ${user}`, { conta: account.id, ip });
     return openSession(account, profile, { papel: "conta", ip });
   }
-
 
   function createChallenge(ip, suggestedNonce, socketId) {
     // The challenge is only limited by IP: asking for a nonce is not a login attempt.
@@ -365,7 +373,12 @@ export function createAccountService({
     return base.length >= 3 ? base : "membro";
   }
 
-  async function loginWithGoogle({ credencial: credential, desafio: challenge, ip, socketId }) {
+  async function loginWithGoogle({
+    credencial: credential,
+    desafio: challenge,
+    ip,
+    socketId,
+  }) {
     if (!google)
       throw new AccountError(
         "O login com Google não está configurado neste servidor.",
@@ -385,9 +398,7 @@ export function createAccountService({
     }
 
     const identity = await repository.identity("google", data.sujeito);
-    let account = identity
-      ? await repository.byId(identity.conta_id)
-      : null;
+    let account = identity ? await repository.byId(identity.conta_id) : null;
 
     if (!account) {
       // No automatic email link: one password account with the same
@@ -453,10 +464,7 @@ export function createAccountService({
           conta: used.conta_id,
           ip,
         });
-        throw new AccountError(
-          "Sessão expirada. Entre de novo.",
-          "reuso",
-        );
+        throw new AccountError("Sessão expirada. Entre de novo.", "reuso");
       }
       throw new AccountError("Sessão expirada. Entre de novo.", "credencial");
     }
@@ -604,7 +612,6 @@ export function createAccountService({
     return openSession(null, profile, { papel: "convidado", ip });
   }
 
-
   // ---- identidade: nick e troca de login ---------------------------------
 
   /**
@@ -637,18 +644,25 @@ export function createAccountService({
     }
     await repository.setDisplayName(account.id, displayNameValue, key);
     invalidateProfiles();
-    events.info("conta", `display name: ${account.usuario} → ${displayNameValue}`, {
-      conta: account.id,
-    });
+    events.info(
+      "conta",
+      `display name: ${account.usuario} → ${displayNameValue}`,
+      {
+        conta: account.id,
+      },
+    );
     return currentProfile(account.id);
   }
 
   /**
- * Change login within the deadline (`VERTICE_TROCAR_USUARIO_DIAS`). Ask for password
- * current: a socket left open is not enough to take over someone's account.
- * Google-only account does not have a password to check.
- */
-  async function changeUsername(accountId, { usuario: rawUsername, senha: rawPassword, ip }) {
+   * Change login within the deadline (`VERTICE_TROCAR_USUARIO_DIAS`). Ask for password
+   * current: a socket left open is not enough to take over someone's account.
+   * Google-only account does not have a password to check.
+   */
+  async function changeUsername(
+    accountId,
+    { usuario: rawUsername, senha: rawPassword, ip },
+  ) {
     const account = await repository.byId(String(accountId ?? ""));
     if (!account) throw new AccountError("Conta não encontrada.", "credencial");
     limit(ip, account.usuario);
@@ -698,13 +712,16 @@ export function createAccountService({
       conta: account.id,
       ip,
     });
-    return { usuarioAnterior: previous, perfil: await currentProfile(account.id) };
+    return {
+      usuarioAnterior: previous,
+      perfil: await currentProfile(account.id),
+    };
   }
 
   /**
- * Records the language chosen by the person. The interface has already changed locally;
- * This call only ensures that the choice accompanies the account on another device.
- */
+   * Records the language chosen by the person. The interface has already changed locally;
+   * This call only ensures that the choice accompanies the account on another device.
+   */
   async function setAvatar(accountId, { avatar, mime }) {
     const account = await repository.byId(String(accountId ?? ""));
     if (!account) throw new AccountError("Conta não encontrada.", "credencial");
@@ -718,10 +735,7 @@ export function createAccountService({
     if (!account) throw new AccountError("Conta não encontrada.", "credencial");
     const language = normalizeLanguage(value);
     if (!language)
-      throw new AccountError(
-        "Idioma inválido. Use pt, en ou es.",
-        "validacao",
-      );
+      throw new AccountError("Idioma inválido. Use pt, en ou es.", "validacao");
     await repository.setLanguage(account.id, language);
     invalidateProfiles();
     return currentProfile(account.id);
@@ -759,7 +773,10 @@ export function createAccountService({
     return (await repository.listRoles()).map(publicRole);
   }
 
-  async function createRole(profile, { nome: displayName, cor: color, permissoes: permissionSet }) {
+  async function createRole(
+    profile,
+    { nome: displayName, cor: color, permissoes: permissionSet },
+  ) {
     require(profile, "gerenciar_cargos");
     const cleanName = cleanRoleName(displayName);
     if (!cleanName) throw new AccountError("Dê um nome ao cargo.");
@@ -789,7 +806,10 @@ export function createAccountService({
     return publicRole(role);
   }
 
-  async function editRole(profile, { id, nome: displayName, cor: color, permissoes: permissionSet }) {
+  async function editRole(
+    profile,
+    { id, nome: displayName, cor: color, permissoes: permissionSet },
+  ) {
     require(profile, "gerenciar_cargos");
     const role = await repository.role(String(id ?? ""));
     if (!role) throw new AccountError("Cargo não encontrado.");
@@ -871,7 +891,6 @@ export function createAccountService({
     return listRoles();
   }
 
-
   // ---- members -----------------------------------------------------------
   function publicMember(account, roleList = []) {
     return {
@@ -934,15 +953,15 @@ export function createAccountService({
   }
 
   /**
- * Lean list for room permissions screen: who's who, no email and
- * no roles. Member name already appears in the room list, so this does not
- * exposes nothing new — and is only delivered to those who manage the room.
- */
+   * Lean list for room permissions screen: who's who, no email and
+   * no roles. Member name already appears in the room list, so this does not
+   * exposes nothing new — and is only delivered to those who manage the room.
+   */
   /**
- * Profile all accounts at once, with the main role already resolved.
- * That's what the list of those who watch a channel needs: the same rule of
- * `montarPerfil`, without email and without a query per account.
- */
+   * Profile all accounts at once, with the main role already resolved.
+   * That's what the list of those who watch a channel needs: the same rule of
+   * `montarPerfil`, without email and without a query per account.
+   */
   async function profilesByAccount() {
     const [accountRecords, roleList, links] = await Promise.all([
       repository.listAccounts(),
@@ -1089,8 +1108,6 @@ export function createAccountService({
     assignRole: assignRole,
     removeRoleFrom: removeRoleFrom,
     memberOf: memberOf,
-    cleanExpiredSessions: () =>
-      repository.deleteExpiredSessions(now()),
+    cleanExpiredSessions: () => repository.deleteExpiredSessions(now()),
   };
 }
-
