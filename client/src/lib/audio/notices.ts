@@ -23,6 +23,8 @@ const soundsName: { [key: string]: string } = {
   daefen: "daefen.mp3",
   disconnect: "disconnect.wav",
   mute: "mute.mp3",
+  unmute: "unmute.mp3",
+  undaefen: "undaefen.mp3",
   notification: "notification.mp3",
   "share-screen": "share-screen.mp3",
   shaking: "shaking.mp3",
@@ -57,14 +59,28 @@ async function carregar(name: string): Promise<AudioBuffer | null> {
 export async function tocarAviso(
   event: SoundNotice,
   ativo: boolean,
+  ligado = false,
 ): Promise<void> {
   if (!ativo) return;
   const contexto = getContext();
   const master = getMaster();
   if (!contexto || !master) return;
 
+  // Toggle events have one file per direction: turning on (unmute/undeafen) is
+  // not the same sound as turning off. Other events keep their single list.
+  const names =
+    event === "microfone"
+      ? ligado
+        ? ["unmute", "mute"]
+        : ["mute", "unmute"]
+      : event === "surdez"
+        ? ligado
+          ? ["undaefen", "undeafen"]
+          : ["daefen", "deafen"]
+        : ARQUIVOS[event];
+
   let buffer: AudioBuffer | null = null;
-  for (const name of ARQUIVOS[event]) {
+  for (const name of names) {
     buffer = await carregar(name);
     if (buffer) break;
   }
