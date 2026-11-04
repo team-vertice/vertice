@@ -586,6 +586,106 @@ body.view-grade .voice-stage .participant-grid {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/*
+ * Camera on: the video fills the card and the name is the only content, in the
+ * lower-left corner. The avatar, state and buttons are not rendered.
+ */
+.participant.is-camera {
+  padding: 0;
+  background: #000;
+}
+.participant-camera {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  background: #000;
+}
+.participant-camera.is-local {
+  transform: scaleX(-1);
+}
+.participant.is-camera::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  z-index: 1;
+  height: 42px;
+  background: linear-gradient(transparent, rgba(0, 0, 0, 0.72));
+  pointer-events: none;
+}
+/* Bottom bar over the video: name on the left, audio state on the right. */
+.participant-camera-footer {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+}
+.participant.is-camera .participant-name {
+  position: static;
+  flex: 1 1 auto;
+  min-width: 0;
+  color: #fff;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8);
+}
+.participant.is-camera .participant-camera-footer .participant-state {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  margin: 0;
+}
+.participant.is-camera .participant-camera-footer .control-icon {
+  position: static;
+}
+.participant.is-camera .participant-camera-footer .control-icon svg {
+  width: 16px;
+  height: 16px;
+  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.8));
+}
+/* Gear on the local camera card: appears on hover, stays while the popover is open. */
+.participant-camera-settings {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  border-radius: 50%;
+  color: #fff;
+  background: rgba(0, 0, 0, 0.48);
+  opacity: 0;
+  transition: 0.15s ease;
+}
+.participant.is-camera:hover .participant-camera-settings,
+.participant-camera-settings:focus-visible,
+.participant-camera-settings[aria-expanded="true"] {
+  opacity: 1;
+}
+.participant-camera-settings:hover {
+  border-color: var(--lime);
+  color: var(--lime);
+}
+/* Touch screens have no hover: the gear is always visible there. */
+@media (hover: none) {
+  .participant-camera-settings {
+    opacity: 1;
+  }
+}
+.camera-settings-popover {
+  width: min(290px, calc(100vw - 24px));
+}
+.camera-settings-popover .panel-note {
+  margin: 0;
+}
 /* Buttons the bot places on the card: an absolute row at the bottom, without pushing the name. */
 .participant.tem-botoes {
   padding-bottom: 44px;
@@ -883,14 +983,22 @@ body.tem-transmissao.view-destaque .participant-botao-texto {
   height: 16px;
 }
 
-.participant-state .is-on svg {
-  fill: var(--faint);
-  stroke-width: 2;
+.participant-state .is-off {
+  color: var(--coral);
 }
 
 .participant-state .is-off svg {
   stroke-width: 2;
-  color: var(--coral);
+}
+
+/* Screen status keeps the active color even when the microphone is off. */
+.status-icon {
+  display: inline-flex;
+  align-items: center;
+}
+.status-icon-screen,
+.status-icon-camera {
+  color: var(--lime);
 }
 
 .participant-state .is-bot {
@@ -1022,6 +1130,8 @@ body.tem-transmissao.view-destaque .participant-botao-texto {
 }
 .control-actions {
   display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   gap: 8px;
 }
 .control-button {
@@ -1601,6 +1711,11 @@ body.in-room .voice-stage {
 .control-icon svg .slash {
   opacity: 0;
 }
+/* Status icons (card, room list) are not inside a `.control-button`: the same
+ * is-off class shows the slash so the deafened headset looks like the button. */
+.control-icon.is-off svg .slash {
+  opacity: 1;
+}
 /* When turned off, it becomes evident: alert color and the line crossing the icon. */
 .control-button.is-off {
   color: var(--coral);
@@ -1882,6 +1997,10 @@ body.tem-transmissao.view-destaque .participant-grid {
 body.tem-transmissao.view-destaque .participant {
   min-height: 0;
   padding: 8px 10px;
+}
+body.tem-transmissao.view-destaque .participant.is-camera {
+  min-height: 120px;
+  padding: 0;
 }
 body.tem-transmissao.view-destaque .participant .avatar {
   width: 24px;
