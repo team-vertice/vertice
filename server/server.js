@@ -1,8 +1,8 @@
 import http from "node:http";
 import https from "node:https";
 import { readFileSync } from "node:fs";
-import { readFile } from "node:fs/promises";
-import { extname, join, normalize, resolve, sep } from "node:path";
+import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
+import { dirname, extname, join, normalize, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
   randomBytes,
@@ -10,6 +10,7 @@ import {
   scryptSync,
   timingSafeEqual,
 } from "node:crypto";
+import { networkInterfaces } from "node:os";
 import { WebSocketServer } from "ws";
 import { createChat } from "./chat/index.js";
 import { createEffects } from "./effects/index.js";
@@ -24,7 +25,7 @@ import {
   canInRoom,
 } from "./accounts/room-permissions.js";
 import { accountsConfig } from "./config/accounts.js";
-import { instanceLanguage } from "./config/language.js";
+import { instanceLanguage, normalizeLanguage } from "./config/language.js";
 import {
   daysUntil,
   cleanDisplayName,
@@ -300,13 +301,28 @@ function canInRoomDe(socket, key, code = socket?.roomCode) {
 
 /** Owner, Administrator, `gerenciar_salas`, or whoever created the room. */
 function canManageRoom(socket, room) {
-  if (!accounts || !room || !socket?.name) return false;
+  if (!room || !socket?.name) return false;
+  if (!accounts) {
+    // Local mode has no roles: the account created in the app is the organizer
+    // and manages the rooms, like it already manages the groups. A guest (no
+    // in-memory account) manages nothing.
+    return Boolean(socket.user?.id);
+  }
   const profile = socket.conta;
   if (!profile) return false;
   if (profile.dono) return true;
   if ((profile.permissoes ?? []).includes("gerenciar_salas")) return true;
   return Boolean(room.owner && room.owner === profile.id);
 }
+
+/**
+ * Avatar of whoever is on the socket. Server accounts keep it in the profile,
+ * the in-memory account in `socket.user`, and guests directly on the socket.
+ */
+const avatarOf = (socket) =>
+  socket?.conta?.avatar ?? socket?.user?.avatar ?? socket?.avatar ?? null;
+const avatarMimeOf = (socket) =>
+  socket?.conta?.avatarMime ?? socket?.user?.avatarMime ?? socket?.avatarMime ?? null;
 
 /**
  * Same rule as `canInRoomDe("acessar")`, but for another person's profile:
@@ -519,24 +535,30 @@ async function startLog(data) {
   }
 }
 
-async function startAccounts({ dados: dataDir, config } = {}) {
+async function startAccounts({ dataDir, config } = {}) {
   const resolved = config ?? accountsConfig(process.env);
   // Applies in both modes: in local mode the rule is enforced right here.
   usernameChangeDays = resolved.usernameChangeDays;
+  // Avatars are available in both modes. Published mode may use the same bucket
+  // as chat; local mode keeps them in the app data folder, next to the rest.
+  if (!avatarStorage) {
+    const avatarFolder = dataFolder(dataDir);
+    avatarStorage =
+      resolved.mode === "servidor" && process.env.VERTICE_CHAT_S3_ENDPOINT
+        ? createS3Storage({
+            endpoint: process.env.VERTICE_CHAT_S3_ENDPOINT,
+            bucket: process.env.VERTICE_CHAT_S3_BUCKET || "vertice",
+            user: process.env.VERTICE_CHAT_S3_USUARIO,
+            password: process.env.VERTICE_CHAT_S3_SENHA,
+            prefix: process.env.VERTICE_AVATARES_S3_PREFIXO || "avatars/",
+          })
+        : createDiskStorage(join(avatarFolder, "avatars"));
+  }
   if (accounts) return;
-  if (resolved.mode !== "servidor") return;
-  // Avatars live in the same bucket as chat, under their own prefix. Without an S3
-  // endpoint they go to the data folder, like the other local files.
-  const avatarFolder = dataFolder(dataDir);
-  avatarStorage = process.env.VERTICE_CHAT_S3_ENDPOINT
-    ? createS3Storage({
-        endpoint: process.env.VERTICE_CHAT_S3_ENDPOINT,
-        bucket: process.env.VERTICE_CHAT_S3_BUCKET || "vertice",
-        user: process.env.VERTICE_CHAT_S3_USUARIO,
-        password: process.env.VERTICE_CHAT_S3_SENHA,
-        prefix: process.env.VERTICE_AVATARES_S3_PREFIXO || "avatars/",
-      })
-    : createDiskStorage(join(avatarFolder, "avatars"));
+  if (resolved.mode !== "servidor") {
+    await loadLocalUsers(dataFolder(dataDir));
+    return;
+  }
   // Failure here aborts startup: running without authentication in published mode
   // would be worse than not starting.
   accounts = await createAccounts({
@@ -871,6 +893,10 @@ function passwordMatches(protection, attempt) {
 }
 
 function roomList(socket = null) {
+  // Without a name there is no identity and no permission can be resolved. An
+  // empty list here is what keeps hidden rooms from leaking during the handshake;
+  // the filtered list goes out again right after login.
+  if (!socket?.name) return [];
   // Only rooms the person can access appear: a guest sees what @all allows,
   // and someone with a role also sees the rooms released to them.
   return [...rooms.values()]
@@ -901,8 +927,8 @@ function roomList(socket = null) {
               screenSharing: Boolean(screenSharing),
               deafened: Boolean(deafened),
               cargo: accounts?.mainRoleOf(accountId) ?? null,
-              avatar: socket?.conta?.avatar ?? null,
-              avatarMime: socket?.conta?.avatarMime ?? null,
+              avatar: avatarOf(socket),
+              avatarMime: avatarMimeOf(socket),
               status: socket?.status ?? "disponivel",
             })),
       };
@@ -924,10 +950,13 @@ function closeSession(token) {
 }
 
 function announceRooms() {
-  // Each socket receives the list it can see — including `podeConversar`,
-  // which changes immediately when someone edits the room permissions.
-  for (const client of sockets.values())
+  // Each identified socket receives the list it can see — including `podeConversar`,
+  // which changes immediately when someone edits the room permissions. Sockets
+  // still at the login screen get nothing: the list is sent right after auth.
+  for (const client of sockets.values()) {
+    if (!client.name) continue;
     send(client, { type: "rooms", rooms: roomList(client) });
+  }
   // Who joined, left or had a permission change also changes the list of who can see
   // the channel. With no panel open, this queries nothing.
   void announcePeople();
@@ -962,8 +991,8 @@ function roomSnapshot(room, socket) {
       screenSharing,
       deafened,
       cargo: accounts?.mainRoleOf(accountId) ?? null,
-      avatar: socket?.conta?.avatar ?? null,
-      avatarMime: socket?.conta?.avatarMime ?? null,
+      avatar: avatarOf(socket),
+      avatarMime: avatarMimeOf(socket),
       status: socket?.status ?? "disponivel",
       bot: Boolean(socket?.bot),
       botoes: botoesDe(socket),
@@ -1008,10 +1037,12 @@ function createRoom(socket, chatMessage = {}) {
       type: "error",
       message: "Entre com uma conta para criar uma sala de texto.",
     });
-  // A guest (no account) and local mode have no way to manage the voice room
-  // afterwards: it starts temporary so it does not become a room nobody can delete.
+  // A guest (no account) has no way to manage the voice room afterwards: it
+  // starts temporary so it does not become a room nobody can delete. An account
+  // — including the in-memory account of local mode — can choose permanent.
+  const hasAccount = Boolean(socket.conta?.id || socket.user?.id);
   const temporary =
-    kind === "texto" ? false : Boolean(chatMessage.temporary) || !accounts || !socket.conta?.id;
+    kind === "texto" ? false : Boolean(chatMessage.temporary) || !hasAccount;
   const room = {
     code,
     name: name,
@@ -1159,6 +1190,8 @@ function joinRoom(socket, code, password) {
         screenSharing: presence.screenSharing,
         deafened: presence.deafened,
         cargo: accounts?.mainRoleOf(socket.conta?.id) ?? null,
+        avatar: avatarOf(socket),
+        avatarMime: avatarMimeOf(socket),
         status: socket.status ?? "disponivel",
         bot: Boolean(socket.bot),
         botoes: botoesDe(socket),
@@ -1186,8 +1219,8 @@ function updateMember(socket, values) {
         screenSharing: member.screenSharing,
         deafened: member.deafened,
         cargo: accounts?.mainRoleOf(member.socket?.conta?.id) ?? null,
-        avatar: member.socket?.conta?.avatar ?? null,
-        avatarMime: member.socket?.conta?.avatarMime ?? null,
+        avatar: avatarOf(member.socket),
+        avatarMime: avatarMimeOf(member.socket),
         status: member.socket?.status ?? "disponivel",
         bot: Boolean(member.socket?.bot),
         botoes: botoesDe(member.socket),
@@ -1497,6 +1530,118 @@ async function announcePeople() {
 
 // ---- in-memory account identity --------------------------------------
 
+const LOCAL_USERS_FILE = "contas-locais.json";
+let localUsersFile = null;
+let localUsersWriting = Promise.resolve();
+
+const localPasswordHash = (password) => {
+  const sal = randomBytes(16);
+  return { senhaSal: sal, senhaChave: scryptSync(String(password), sal, 64) };
+};
+
+function localPasswordMatches(user, attempt) {
+  if (user?.senhaSal && user?.senhaChave) {
+    const key = scryptSync(
+      String(attempt ?? ""),
+      user.senhaSal,
+      user.senhaChave.length,
+    );
+    return (
+      key.length === user.senhaChave.length &&
+      timingSafeEqual(key, user.senhaChave)
+    );
+  }
+  // Accounts created before persistence (or still in memory) kept the password
+  // in the object; they are migrated on the next successful login.
+  return user?.password === attempt;
+}
+
+function localUserToDisk(user) {
+  return {
+    id: user.id,
+    username: user.username,
+    senhaSal: user.senhaSal?.toString("base64") ?? null,
+    senhaChave: user.senhaChave?.toString("base64") ?? null,
+    exibicao: user.exibicao ?? null,
+    avatar: user.avatar ?? null,
+    avatarMime: user.avatarMime ?? null,
+    usuarioTrocadoEm: user.usuarioTrocadoEm ?? null,
+    criadaEm: user.criadaEm ?? Date.now(),
+    idioma: user.idioma ?? null,
+  };
+}
+
+function localUserFromDisk(item) {
+  if (!item || typeof item !== "object") return null;
+  const username = String(item.username ?? "").trim().toLowerCase();
+  const id = String(item.id ?? "");
+  if (!username || !id) return null;
+  return {
+    id,
+    username,
+    senhaSal:
+      typeof item.senhaSal === "string"
+        ? Buffer.from(item.senhaSal, "base64")
+        : null,
+    senhaChave:
+      typeof item.senhaChave === "string"
+        ? Buffer.from(item.senhaChave, "base64")
+        : null,
+    exibicao: typeof item.exibicao === "string" ? item.exibicao : null,
+    avatar: typeof item.avatar === "string" ? item.avatar : null,
+    avatarMime: typeof item.avatarMime === "string" ? item.avatarMime : null,
+    usuarioTrocadoEm: Number(item.usuarioTrocadoEm) || null,
+    criadaEm: Number(item.criadaEm) || Date.now(),
+    idioma: typeof item.idioma === "string" ? item.idioma : null,
+  };
+}
+
+/** Loads the local accounts before the server accepts connections. */
+async function loadLocalUsers(folder) {
+  localUsersFile = join(folder, LOCAL_USERS_FILE);
+  let raw;
+  try {
+    raw = await readFile(localUsersFile, "utf8");
+  } catch (cause) {
+    if (cause?.code !== "ENOENT")
+      console.error("[conta] could not read local users:", cause.message);
+    return;
+  }
+  try {
+    const parsed = JSON.parse(raw);
+    const list = Array.isArray(parsed) ? parsed : parsed?.users;
+    if (!Array.isArray(list)) return;
+    for (const item of list) {
+      const user = localUserFromDisk(item);
+      if (user) users.set(user.username, user);
+    }
+    log.info("conta", `${users.size} local account(s) loaded`);
+  } catch (cause) {
+    console.error("[conta] local users file is invalid:", cause.message);
+  }
+}
+
+/** Writes the whole local account list, atomically and without plain passwords. */
+function saveLocalUsers() {
+  if (!localUsersFile) return Promise.resolve();
+  const body = `${JSON.stringify(
+    { version: 1, users: [...users.values()].map(localUserToDisk) },
+    null,
+    2,
+  )}\n`;
+  localUsersWriting = localUsersWriting
+    .then(async () => {
+      await mkdir(dirname(localUsersFile), { recursive: true });
+      const temporary = `${localUsersFile}.${process.pid}.tmp`;
+      await writeFile(temporary, body, { mode: 0o600 });
+      await rename(temporary, localUsersFile);
+    })
+    .catch((cause) =>
+      console.error("[conta] could not save local users:", cause.message),
+    );
+  return localUsersWriting;
+}
+
 /**
  * In local mode there is no JWT or roles: the account is an object in `users`. Even so,
  * it responds in the same profile format as server mode — the Account tab
@@ -1516,12 +1661,15 @@ function localAccountChange(user) {
   };
 }
 
-function localProfile(user) {
+function localProfile(user, hostMachine = false) {
   return {
     id: user.id,
     usuario: user.username,
     exibicao: localAccountVisibleName(user),
-    dono: false,
+    avatar: user.avatar ?? null,
+    avatarMime: user.avatarMime ?? null,
+    idioma: user.idioma ?? null,
+    dono: Boolean(hostMachine),
     convidado: false,
     comSenha: true,
     cargos: [],
@@ -1530,12 +1678,64 @@ function localProfile(user) {
   };
 }
 
+/** Guest profile: no account, but it can carry the image chosen for the session. */
+function guestProfileOf(socket) {
+  return {
+    id: null,
+    usuario: socket.name ?? "",
+    exibicao: socket.name ?? "",
+    avatar: avatarOf(socket),
+    avatarMime: avatarMimeOf(socket),
+    dono: Boolean(socket.hostMachine),
+    convidado: true,
+    comSenha: false,
+    cargos: [],
+    permissoes: [],
+  };
+}
+
+/**
+ * Profile to send on resume: a server account carries its own; a local account
+ * comes from the in-memory user; a guest comes from the session (with its image).
+ */
+function sessionProfileOf(socket) {
+  if (socket.conta?.id) return socket.conta;
+  if (socket.user) return localProfile(socket.user, socket.hostMachine);
+  if (socket.conta)
+    return {
+      ...socket.conta,
+      avatar: avatarOf(socket),
+      avatarMime: avatarMimeOf(socket),
+    };
+  return socket.name ? guestProfileOf(socket) : null;
+}
+
+/**
+ * The image changed: the profile of every socket of this account is resent, the
+ * room members update and the room list goes out again with the new avatar.
+ */
+async function applyLocalAvatar(user) {
+  // Save first: the client only sees the new profile after it is on disk.
+  await saveLocalUsers();
+  for (const client of sockets.values()) {
+    if (client.user !== user) continue;
+    send(client, {
+      type: "conta:perfil",
+      perfil: localProfile(user, client.hostMachine),
+    });
+    if (client.roomCode) updateMember(client, {});
+  }
+  announceRooms();
+}
+
 /**
  * The nick changed: every socket of this account starts signing with the new name. Room,
  * resume seat and list of who can see store names, so they are fixed
  * here — the same work `aoTrocarNome` does in server mode.
  */
-function applyLocalName(user) {
+async function applyLocalName(user) {
+  // Save first: the client only sees the new name after it is on disk.
+  await saveLocalUsers();
   const name = localAccountVisibleName(user);
   for (const client of sockets.values()) {
     if (client.user !== user) continue;
@@ -1551,10 +1751,25 @@ function applyLocalName(user) {
         updateMember(client, {});
       }
     }
-    send(client, { type: "conta:perfil", perfil: localProfile(user) });
+    send(client, {
+      type: "conta:perfil",
+      perfil: localProfile(user, client.hostMachine),
+    });
   }
   announceRooms();
   void announcePeople();
+}
+
+/** Keeps the room member in sync when a socket switches account/guest. */
+function syncMemberIdentity(socket) {
+  const room = rooms.get(socket.roomCode);
+  const member = room?.members.get(socket.id);
+  if (!member) return;
+  member.name = socket.name ?? "";
+  member.account = Boolean(socket.user);
+  member.contaId = socket.conta?.id ?? socket.user?.id ?? null;
+  updateMember(socket, {});
+  announceRooms();
 }
 
 /** Account tab error in local mode, in the same format as server mode. */
@@ -2090,6 +2305,30 @@ function requestIp(request) {
   );
 }
 
+/** Addresses of the machine running the server; loopback is always included. */
+const hostMachineAddresses = (() => {
+  const addresses = new Set(["127.0.0.1", "::1"]);
+  for (const list of Object.values(networkInterfaces())) {
+    for (const item of list ?? []) {
+      if (!item.internal) addresses.add(item.address);
+    }
+  }
+  return addresses;
+})();
+
+const normalizedAddress = (address) =>
+  String(address ?? "").replace(/^::ffff:/, "");
+
+/**
+ * The host is the machine running the server, not the first account. The source
+ * address of the connection must not come from X-Forwarded-For: a proxy header
+ * would let any client claim to be local.
+ */
+function isHostMachine(request) {
+  const address = normalizedAddress(request?.socket?.remoteAddress);
+  return Boolean(address) && hostMachineAddresses.has(address);
+}
+
 const AVATAR_EXT = {
   "image/png": "png",
   "image/jpeg": "jpg",
@@ -2129,11 +2368,18 @@ async function serveAvatar(url, response) {
 
 async function uploadAvatar(request, response) {
   const token = String(request.headers.authorization ?? "").split(" ")[1];
-  const socket = accounts ? await accounts.socketByAccess(token) : null;
-  const accountId = socket?.conta?.id;
-  if (!accountId) {
+  // Published mode authenticates by access JWT; local mode by the opaque session
+  // token of the socket. Guests use the same token, so they can also choose an image.
+  const socket = accounts
+    ? await accounts.socketByAccess(token)
+    : [...sockets.values()].find(
+        (item) => item.token === token && item.name,
+      );
+  if (!socket?.name) {
     response.writeHead(401, { "Content-Type": "application/json" });
-    return response.end(JSON.stringify({ erro: "Entre com uma conta." }));
+    return response.end(
+      JSON.stringify({ erro: "Entre antes de escolher uma imagem." }),
+    );
   }
   if (!avatarStorage) {
     response.writeHead(503, { "Content-Type": "application/json" });
@@ -2154,8 +2400,27 @@ async function uploadAvatar(request, response) {
       Number(request.headers["content-length"]),
     );
     const url = `/avatar/${saved.id}.${ext}`;
-    const previous = socket.conta?.avatar;
-    const profile = await accounts.setAvatar(accountId, { avatar: url, mime });
+    const previous = avatarOf(socket);
+    let profile;
+    if (accounts && socket.conta?.id) {
+      // Published account: the accounts module updates the profile and resends it
+      // to every socket of the account.
+      profile = await accounts.setAvatar(socket.conta.id, { avatar: url, mime });
+    } else if (socket.user) {
+      // In-memory account in local mode.
+      socket.user.avatar = url;
+      socket.user.avatarMime = mime;
+      await applyLocalAvatar(socket.user);
+      profile = localProfile(socket.user, socket.hostMachine);
+    } else {
+      // Guest, local or published: the image lives with the session.
+      socket.avatar = url;
+      socket.avatarMime = mime;
+      profile = guestProfileOf(socket);
+      send(socket, { type: "conta:perfil", perfil: profile });
+      if (socket.roomCode) updateMember(socket, {});
+      announceRooms();
+    }
     if (previous && previous !== url) {
       const old = /^\/avatar\/([0-9a-f-]{36})\./.exec(previous);
       if (old) await avatarStorage.delete(old[1]).catch(() => undefined);
@@ -2174,6 +2439,171 @@ async function uploadAvatar(request, response) {
         : "Falha ao salvar a imagem.";
     response.end(JSON.stringify({ erro: tooLarge ? tooLargeMessage : "Falha ao salvar a imagem." }));
   }
+}
+
+function readJsonBody(request, limit = 16 * 1024) {
+  return new Promise((resolve, reject) => {
+    const chunks = [];
+    let size = 0;
+    request.on("data", (chunk) => {
+      size += chunk.length;
+      if (size > limit) {
+        reject(new Error("corpo grande demais"));
+        request.destroy();
+        return;
+      }
+      chunks.push(chunk);
+    });
+    request.on("end", () => {
+      try {
+        resolve(
+          chunks.length
+            ? JSON.parse(Buffer.concat(chunks).toString("utf8"))
+            : {},
+        );
+      } catch (cause) {
+        reject(cause);
+      }
+    });
+    request.on("error", reject);
+  });
+}
+
+/** Local host socket from the HTTP session token; null outside local mode. */
+function localSocketFromRequest(request) {
+  if (accounts) return null;
+  const token = String(request.headers.authorization ?? "").split(" ")[1];
+  if (!token) return null;
+  return (
+    [...sockets.values()].find((socket) => socket.token === token) ?? null
+  );
+}
+
+function localAccountSummary(user, currentId) {
+  const online = [...sockets.values()].some(
+    (socket) => socket.user?.id === user.id,
+  );
+  return {
+    id: user.id,
+    username: user.username,
+    exibicao: localAccountVisibleName(user),
+    current: user.id === currentId,
+    online,
+    avatar: user.avatar ?? null,
+    avatarMime: user.avatarMime ?? null,
+  };
+}
+
+async function listLocalAccounts(request, response) {
+  const socket = localSocketFromRequest(request);
+  if (!socket)
+    return response
+      .writeHead(401, { "Content-Type": "application/json" })
+      .end(JSON.stringify({ erro: "Entre com uma conta local." }));
+  if (!isHostMachine(request))
+    return response
+      .writeHead(403, { "Content-Type": "application/json" })
+      .end(
+        JSON.stringify({
+          erro: "Só a máquina que hospeda o servidor gerencia as contas locais.",
+        }),
+      );
+  const contas = [...users.values()]
+    .sort(
+      (a, b) => Number(a.criadaEm ?? 0) - Number(b.criadaEm ?? 0),
+    )
+    .map((user) => localAccountSummary(user, socket.user?.id ?? null));
+  response.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
+  response.end(JSON.stringify({ contas }));
+}
+
+async function setLocalPassword(request, response, accountId) {
+  const socket = localSocketFromRequest(request);
+  if (!socket)
+    return response
+      .writeHead(401, { "Content-Type": "application/json" })
+      .end(JSON.stringify({ erro: "Entre com uma conta local." }));
+  if (!isHostMachine(request))
+    return response
+      .writeHead(403, { "Content-Type": "application/json" })
+      .end(
+        JSON.stringify({
+          erro: "Só a máquina que hospeda o servidor gerencia as contas locais.",
+        }),
+      );
+  const user = [...users.values()].find((item) => item.id === accountId);
+  if (!user)
+    return response
+      .writeHead(404, { "Content-Type": "application/json" })
+      .end(JSON.stringify({ erro: "Conta não encontrada." }));
+  try {
+    const body = await readJsonBody(request);
+    const password = String(body.senha ?? "");
+    if (password.length < 4)
+      return response
+        .writeHead(400, { "Content-Type": "application/json" })
+        .end(JSON.stringify({ erro: "A senha precisa de 4 caracteres ou mais." }));
+    delete user.password;
+    Object.assign(user, localPasswordHash(password));
+    await saveLocalUsers();
+    response.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
+    response.end(JSON.stringify({ ok: true }));
+  } catch {
+    response.writeHead(400, { "Content-Type": "application/json" });
+    response.end(JSON.stringify({ erro: "Pedido inválido." }));
+  }
+}
+
+function disconnectLocalUser(user) {
+  for (const socket of [...sockets.values()]) {
+    if (socket.user !== user) continue;
+    leaveRoom(socket);
+    socket.user = null;
+    socket.name = null;
+    send(socket, { type: "deslogado" });
+    try {
+      socket.close(4003, "conta removida");
+    } catch {
+      /* already closed */
+    }
+  }
+  for (const [token, session] of [...sessionList]) {
+    if (session.user !== user) continue;
+    clearTimeout(session.relogio);
+    sessionList.delete(token);
+  }
+  announceRooms();
+  void announcePeople();
+}
+
+async function removeLocalAccount(request, response, accountId) {
+  const socket = localSocketFromRequest(request);
+  if (!socket)
+    return response
+      .writeHead(401, { "Content-Type": "application/json" })
+      .end(JSON.stringify({ erro: "Entre com uma conta local." }));
+  if (!isHostMachine(request))
+    return response
+      .writeHead(403, { "Content-Type": "application/json" })
+      .end(
+        JSON.stringify({
+          erro: "Só a máquina que hospeda o servidor gerencia as contas locais.",
+        }),
+      );
+  const user = [...users.values()].find((item) => item.id === accountId);
+  if (!user)
+    return response
+      .writeHead(404, { "Content-Type": "application/json" })
+      .end(JSON.stringify({ erro: "Conta não encontrada." }));
+  if (socket.user && user.id === socket.user.id)
+    return response
+      .writeHead(400, { "Content-Type": "application/json" })
+      .end(JSON.stringify({ erro: "Você não pode excluir a própria conta." }));
+  users.delete(user.username);
+  await saveLocalUsers();
+  disconnectLocalUser(user);
+  response.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
+  response.end(JSON.stringify({ ok: true }));
 }
 
 const requestHandler = async (request, response) => {
@@ -2223,6 +2653,22 @@ const requestHandler = async (request, response) => {
     return uploadAvatar(request, response);
   if (requestUrl.pathname.startsWith("/avatar/") && request.method === "GET")
     return serveAvatar(requestUrl, response);
+  if (requestUrl.pathname === "/local/contas" && request.method === "GET")
+    return listLocalAccounts(request, response);
+  {
+    const match = /^\/local\/contas\/([0-9a-f-]{36})\/senha$/.exec(
+      requestUrl.pathname,
+    );
+    if (match && request.method === "POST")
+      return setLocalPassword(request, response, match[1]);
+  }
+  {
+    const match = /^\/local\/contas\/([0-9a-f-]{36})$/.exec(
+      requestUrl.pathname,
+    );
+    if (match && request.method === "DELETE")
+      return removeLocalAccount(request, response, match[1]);
+  }
   if (requestUrl.pathname.startsWith("/updates/")) {
     if (request.method !== "GET" && request.method !== "HEAD")
       return response.writeHead(405, { Allow: "GET, HEAD" }).end();
@@ -2380,6 +2826,7 @@ function handleConnection(socket, request) {
   };
   socket.id = randomUUID();
   socket.ip = request ? requestIp(request) : "?";
+  socket.hostMachine = isHostMachine(request);
   log.info("conexao", "connection opened", { id: socket.id, ip: socket.ip });
   socket.ultimoSinal = Date.now();
   // The protocol pong is automatic in any browser, including
@@ -2433,12 +2880,13 @@ function handleConnection(socket, request) {
           versao: message.versao,
           protocolo: message.protocolo,
         });
-        // Only after the handshake does the client get an identity and the room
-        // list: before that there is no one to talk to.
+        // The client gets its seat token and the login configuration here. The
+        // room list waits for the identity: before that the permissions cannot be
+        // resolved, and sending the complete list would show (and leak) rooms the
+        // person cannot access.
         socket.token = randomUUID();
         send(socket, { type: "session", id: socket.id, token: socket.token });
         send(socket, { type: "ice-config", servers: await getIceServers() });
-        send(socket, { type: "rooms", rooms: roomList(socket) });
         // The client needs to know how to log in: local mode (in-memory accounts,
         // no roles), server mode (JWT, Google, guest) and the limits.
         send(socket, {
@@ -2473,7 +2921,20 @@ function handleConnection(socket, request) {
           });
         return send(socket, { type: "error", message: decision.mensagem });
       }
-      if (accounts && (await accounts.onMessage(socket, message))) return;
+      if (accounts && (await accounts.onMessage(socket, message))) {
+        if (
+          [
+            "register",
+            "login",
+            "guest",
+            "autenticar",
+            "renovar",
+            "login:google",
+          ].includes(message.type)
+        )
+          syncMemberIdentity(socket);
+        return;
+      }
       await handleClientMessage(socket, message);
     } catch (error) {
       console.error("Message rejected:", error);
@@ -2501,6 +2962,8 @@ function handleConnection(socket, request) {
         user: socket.user,
         presence: socket.presence,
         status: socket.status,
+        avatar: socket.avatar ?? null,
+        avatarMime: socket.avatarMime ?? null,
         roomCode: socket.roomCode,
         sid: socket.sid ?? null,
         conta: socket.conta ?? null,
@@ -2544,6 +3007,8 @@ async function handleClientMessage(socket, message) {
       socket.user = session.user;
       socket.presence = session.presence;
       socket.status = session.status ?? "disponivel";
+      socket.avatar = session.avatar ?? null;
+      socket.avatarMime = session.avatarMime ?? null;
       socket.roomCode = session.roomCode;
       // The account session remains the same: the JWT for HTTP routes points
       // to this socket again.
@@ -2555,13 +3020,14 @@ async function handleClientMessage(socket, message) {
       sockets.set(socket.id, socket);
       member.socket = socket;
       await accounts?.onResume(socket);
+      const perfilDaSessao = sessionProfileOf(socket);
       send(socket, {
         type: "retomado",
         id: socket.id,
         token: socket.token,
         name: socket.name,
         account: Boolean(socket.user),
-        ...(socket.conta ? { perfil: socket.conta } : {}),
+        ...(perfilDaSessao ? { perfil: perfilDaSessao } : {}),
         room: {
           code: room.code,
           name: room.name,
@@ -2597,7 +3063,7 @@ async function handleClientMessage(socket, message) {
         });
       if (
         message.type === "login" &&
-        (!existing || existing.password !== password)
+        (!existing || !localPasswordMatches(existing, password))
       ) {
         log.warning("conta", `login recusado: ${username}`, { ip: socket.ip });
         return send(socket, {
@@ -2605,20 +3071,36 @@ async function handleClientMessage(socket, message) {
           message: "Nome ou senha incorretos.",
         });
       }
+      // A successful login of an account created before persistence migrates
+      // the plain password to a salted hash.
+      const migrated = Boolean(
+        existing && !existing.senhaChave && existing.password === password,
+      );
+      if (migrated) {
+        delete existing.password;
+        Object.assign(existing, localPasswordHash(password));
+      }
       const user =
         existing || {
           id: randomUUID(),
           username,
-          password,
+          ...localPasswordHash(password),
           // An in-memory account also has a nick and a deadline: local mode is the desktop
           // app, and the Account tab must behave the same in both modes.
           exibicao: null,
+          avatar: null,
+          avatarMime: null,
+          idioma: null,
           usuarioTrocadoEm: null,
           criadaEm: Date.now(),
         };
-      users.set(username, user);
+      if (!existing) users.set(username, user);
+      // Identity before any await: a message sent next (a room creation, for
+      // example) must already see the name instead of hitting the name gate.
       socket.user = user;
       socket.name = localAccountVisibleName(user);
+      syncMemberIdentity(socket);
+      if (!existing || migrated) await saveLocalUsers();
       log.info("conta", `${message.type === "register" ? "account created" : "login"}: ${username}`, {
         ip: socket.ip,
       });
@@ -2626,8 +3108,9 @@ async function handleClientMessage(socket, message) {
         type: "authenticated",
         name: socket.name,
         account: true,
-        perfil: localProfile(user),
+        perfil: localProfile(user, socket.hostMachine),
       });
+      send(socket, { type: "rooms", rooms: roomList(socket) });
       sendGroups(socket);
       return;
     }
@@ -2638,9 +3121,17 @@ async function handleClientMessage(socket, message) {
           type: "auth-error",
           message: "Informe um nome temporário com pelo menos 2 caracteres.",
         });
+      socket.user = null;
       socket.name = name;
+      syncMemberIdentity(socket);
       log.info("conta", `visitante entrou: ${name}`, { ip: socket.ip });
-      send(socket, { type: "authenticated", name, account: false });
+      send(socket, {
+        type: "authenticated",
+        name,
+        account: false,
+        perfil: guestProfileOf(socket),
+      });
+      send(socket, { type: "rooms", rooms: roomList(socket) });
       sendGroups(socket);
       return;
     }
@@ -2700,7 +3191,7 @@ async function handleClientMessage(socket, message) {
           );
         user.exibicao = displayName;
         log.info("conta", `display name: ${user.username} → ${displayName}`);
-        applyLocalName(user);
+        await applyLocalName(user);
         return;
       }
       const nextAt = nextUsernameChange(
@@ -2729,7 +3220,7 @@ async function handleClientMessage(socket, message) {
           "Esse já é o seu nome de usuário.",
         );
       // The current password, as in server mode: an open socket is not enough.
-      if (String(message.senha ?? "") !== user.password)
+      if (!localPasswordMatches(user, message.senha))
         return identityError(
           socket,
           message.type,
@@ -2760,7 +3251,27 @@ async function handleClientMessage(socket, message) {
       users.set(username, user);
       user.usuarioTrocadoEm = Date.now();
       log.info("conta", `login changed to ${username}`, { ip: socket.ip });
-      applyLocalName(user);
+      await applyLocalName(user);
+      return;
+    }
+    if (message.type === "conta:idioma") {
+      const user = socket.user;
+      if (!user)
+        return identityError(
+          socket,
+          message.type,
+          "Entre com uma conta para mudar seus dados.",
+          "credencial",
+        );
+      const language = normalizeLanguage(message.idioma);
+      if (!language)
+        return identityError(
+          socket,
+          message.type,
+          "Idioma inválido.",
+        );
+      user.idioma = language;
+      await applyLocalName(user);
       return;
     }
     if (typeof message.type === "string" && message.type.startsWith("chat:")) {
