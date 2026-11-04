@@ -140,6 +140,8 @@
     "upToDate": "You are on the latest version ({{versao}}).",
     "error": "Could not check for updates.",
     "restart": "Restart to update",
+    "installing": "Installing update…",
+    "install": "Install update",
     "development": "Automatic updates are only available in the installed app.",
     "noFeed": "This server does not publish updates yet.",
     "unavailable": "Automatic updates are unavailable in this installation.",

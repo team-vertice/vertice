@@ -140,6 +140,8 @@
     "upToDate": "Estás en la versión más reciente ({{versao}}).",
     "error": "No pude buscar actualizaciones.",
     "restart": "Reiniciar para actualizar",
+    "installing": "Instalando actualización…",
+    "install": "Instalar actualización",
     "development": "Las actualizaciones automáticas solo están disponibles en la aplicación instalada.",
     "noFeed": "Este servidor todavía no publica actualizaciones.",
     "unavailable": "Las actualizaciones automáticas no están disponibles en esta instalación.",
