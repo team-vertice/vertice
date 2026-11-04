@@ -76,6 +76,12 @@ describe("DentroModal on the published server", () => {
     expect(screen.queryByText("Convidado")).not.toBeInTheDocument();
   });
 
+  it("with guests, the tab is gone after signing in to an account", () => {
+    useCall.setState({ convidados: true });
+    render(<EntradaModal aberto aoFechar={() => {}} />);
+    expect(screen.queryByTestId("aba-convidado")).not.toBeInTheDocument();
+  });
+
   it("guest does not get the identity editor", () => {
     useCall.setState({
       perfil: {
