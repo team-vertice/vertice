@@ -1152,12 +1152,22 @@ app.on("second-instance", mostrarJanela);
 
 async function startUpdater() {
   if (atualizador || !app.isPackaged || isSmokeTest) return;
-  // On Linux only the AppImage can replace itself silently. A .deb needs the
-  // system package manager (root/Polkit), so it is better to say so than to
-  // surprise the person with a password prompt.
+  const avisarInterface = (estado) => {
+    if (mainWindow && !mainWindow.isDestroyed())
+      mainWindow.webContents.send(UPDATE_EVENT, estado);
+  };
+  // On Linux the AppImage replaces itself silently. The .deb cannot do that
+  // without root, so the simplest safe flow downloads the package and asks the
+  // system (pkexec/polkit) to install it.
   if (process.platform === "linux" && !process.env.APPIMAGE) {
-    motivoSemAtualizacao = "appimage";
-    log("auto-update: not an AppImage; disabled on this Linux installation");
+    try {
+      const { criarAtualizadorDeb } = await import("./deb-updater.js");
+      atualizador = criarAtualizadorDeb({ app, aoMudar: avisarInterface });
+      atualizador.iniciar(appUrl);
+    } catch (error) {
+      motivoSemAtualizacao = "falha";
+      console.error("[vertice] deb updater unavailable:", error);
+    }
     return;
   }
   try {
@@ -1170,10 +1180,7 @@ async function startUpdater() {
       estaEmpacotado: app.isPackaged,
       plataforma: process.platform,
       ambiente: process.env,
-      aoMudar: (estado) => {
-        if (mainWindow && !mainWindow.isDestroyed())
-          mainWindow.webContents.send(UPDATE_EVENT, estado);
-      },
+      aoMudar: avisarInterface,
     });
     atualizador.iniciar(appUrl);
   } catch (error) {
