@@ -32,6 +32,8 @@ export interface ListParticipant {
   muted: boolean;
   screenSharing: boolean;
   deafened: boolean;
+  /** Camera is on; the stage card shows the video and only the name. */
+  camera?: boolean;
   /**
  * Higher role, just for the etiquette; null on local/guest server.
  */
@@ -179,6 +181,8 @@ export interface RemotePeer {
   muted: boolean;
   screenSharing: boolean;
   deafened?: boolean;
+  /** Camera is on; the stage card shows the video and only the name. */
+  camera?: boolean;
   cargo?: CargoResumido | null;
   /**
  * It's a bot (server/bots/): it shows the badge BOT.
@@ -440,6 +444,7 @@ export type ClientMessage =
       muted: boolean;
       screenSharing: boolean;
       deafened: boolean;
+      camera?: boolean;
     }
   | { type: "status"; status: PresenceStatus }
   | { type: "signal"; to: string; signal: WebRTCSignal }
