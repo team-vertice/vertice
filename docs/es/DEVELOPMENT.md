@@ -382,8 +382,9 @@ El modo se resuelve una vez en `server/config/accounts.js`:
   invitado y roles. `VERTICE_AUTH=local` lo apaga; `VERTICE_AUTH=servidor` lo
   enciende incluso en SQLite. El escritorio pasa `auth: "local"` y nunca lo
   enciende solo.
-- sin `DATABASE_URL` → **local**: el `users` en memoria de `server.js`, sin JWT y
-  sin roles. Es el comportamiento histórico y no debe cambiar.
+- sin `DATABASE_URL` → **local**: cuentas en `contas-locais.json` (contraseña
+  con hash), sin JWT y sin roles. La máquina que aloja el servidor (loopback o una IP local)
+  administra las demás. Es el comportamiento histórico y no debe cambiar.
 
 El módulo `server/accounts/` recibe del servidor solo el puerto `conexoes`
 (`enviar`, `todos`, `aoDeslogar`, `aoTrocarNome`, `anunciarSalas`,

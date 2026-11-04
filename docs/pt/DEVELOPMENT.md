@@ -375,8 +375,8 @@ O modo é resolvido uma vez em `server/config/accounts.js`:
 - `DATABASE_URL` presente → **servidor**: contas no Postgres, JWT, Google,
   convidado e cargos. `VERTICE_AUTH=local` desliga; `VERTICE_AUTH=servidor`
   liga mesmo em SQLite. O desktop passa `auth: "local"` e nunca liga sozinho.
-- sem `DATABASE_URL` → **local**: o `users` em memória do `server.js`, sem JWT e
-  sem cargos. É o comportamento histórico e não deve mudar.
+- sem `DATABASE_URL` → **local**: contas em `contas-locais.json` (senha com
+  hash), sem JWT e sem cargos. A máquina que hospeda o servidor (loopback ou um IP local) administra as demais.
 
 O módulo `server/accounts/` recebe do servidor só a porta `conexoes` (`enviar`,
 `todos`, `aoDeslogar`, `aoTrocarNome`, `anunciarSalas`, `anunciarSalasPara`) e

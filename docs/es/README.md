@@ -738,7 +738,7 @@ Los detalles de cómo se captura el audio del sistema en cada plataforma están 
 
 El modo se decide al arrancar:
 
-- **sin `DATABASE_URL`** → modo local: cuentas en memoria, sin JWT y sin roles.
+- **sin `DATABASE_URL`** → modo local: cuentas en `contas-locais.json`, sin JWT y sin roles.
   Es la app de escritorio y el servidor independiente, con el comportamiento de
   siempre. Se puede **crear cuenta** en la pestaña **Cuenta** de la app (nombre,
   contraseña y confirmación); esa cuenta organiza los grupos en modo local — el
