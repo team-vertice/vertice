@@ -67,6 +67,8 @@
   display: flex;
   flex-direction: column;
   gap: 10px;
+  margin-bottom: 20px;
+  align-items: center;
 }
 .conta-resumo__pessoa {
   display: flex;
@@ -162,7 +164,7 @@
 .conta-identidade__linha {
   display: flex;
   gap: 8px;
-  align-items: center;
+  align-items: stretch;
 }
 .conta-identidade__linha input {
   flex: 1 1 auto;
@@ -170,6 +172,7 @@
 }
 .conta-identidade__linha .secondary-button {
   flex: 0 0 auto;
+  margin-top: 0;
   padding: 9px 14px;
 }
 .conta-identidade__linha .secondary-button:disabled,
@@ -197,4 +200,120 @@
   .conta-resumo__avatar .avatar {
     font-size: 22px;
   }
+}
+
+/* Local host: account administration inside the Account tab. */
+.contas-locais {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.contas-locais__topo {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.contas-locais__topo strong {
+  font-size: 13px;
+}
+.contas-locais__topo small {
+  color: var(--muted);
+  font-size: 11px;
+}
+.contas-locais__lista {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.conta-local {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.16);
+}
+.conta-local__pessoa {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+.conta-local__pessoa .avatar {
+  width: 32px;
+  height: 32px;
+  flex: 0 0 auto;
+  font-size: 11px;
+}
+.conta-local__identidade {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.conta-local__identidade strong {
+  overflow: hidden;
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.conta-local__identidade small {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 10px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.conta-local__acoes {
+  display: flex;
+  gap: 8px;
+  flex: 0 0 auto;
+}
+.conta-local__acoes .link-button {
+  font-size: 11px;
+}
+.conta-local__acoes .perigo {
+  color: var(--coral);
+}
+.conta-local__senha,
+.conta-local__confirmar {
+  display: flex;
+  flex: 1 0 100%;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.conta-local__senha input {
+  flex: 1;
+  min-width: 120px;
+}
+.conta-local__senha .secondary-button,
+.conta-local__confirmar .secondary-button {
+  margin-top: 0;
+}
+.conta-local__confirmar span {
+  flex: 1;
+  color: var(--muted);
+  font-size: 11px;
+}
+.conta-identidade__aviso {
+  color: var(--lime);
+}
+
+/* Account administration dialog. */
+.contas-locais-modal.modal {
+  width: min(100%, 560px);
+}
+.contas-locais {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
 }

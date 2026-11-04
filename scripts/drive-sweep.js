@@ -78,7 +78,6 @@
     await wait(200);
   }
   for (const caixa of [
-    "cancelamento-de-ruido",
     "cancelamento-de-eco",
     "ganho-automatico",
     "protecao-de-retorno",
@@ -89,6 +88,12 @@
     ui.clicar(caixa);
     await wait(200);
   }
+  // Three-state noise suppressor: browser and off are always available;
+  // RNNoise is disabled when the environment cannot provide it.
+  ui.clicar("supressao-web");
+  await wait(200);
+  ui.clicar("supressao-off");
+  await wait(200);
   registrar("audio controls changed", ui.existe("painel-de-audio"));
   ui.clicar("botao-ajustes-de-audio");
   await wait(300);

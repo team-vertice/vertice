@@ -72,6 +72,11 @@ describe("accounts and sessions", () => {
     const found = await accountsModule.socketByAccess(auth.acesso);
     assert.equal(found, owner);
     assert.equal(owner.name, "dono");
+    assert.deepEqual(accountsModule.mainRoleOf(auth.perfil.id), {
+      nome: "Dono",
+      cor: "#f0c674",
+      dono: true,
+    });
   });
 
   it("the second account starts as Member", async () => {

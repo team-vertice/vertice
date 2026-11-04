@@ -91,6 +91,8 @@ export interface ParticipantVolumes {
   silenciado: boolean;
 }
 
+export type NoiseSuppressionMode = "rnnoise" | "web" | "off";
+
 export interface MicrophonePreferences {
   noiseSuppression: boolean;
   echoCancellation: boolean;

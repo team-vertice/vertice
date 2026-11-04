@@ -87,7 +87,7 @@
   ui.definir("ganho-do-microfone", 150);
   await wait(200);
   r.ganhoDoMicrofone = state.microfone.ganho;
-  ui.marcar("cancelamento-de-ruido", false);
+  ui.clicar("supressao-off");
   // The change may require recapturing the microphone, which takes much longer
   // than a fixed time; waits for the track to reflect the choice.
   await waitFor(

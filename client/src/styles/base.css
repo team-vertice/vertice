@@ -542,6 +542,16 @@ h1 {
     grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
   }
 }
+/*
+ * Default stage view: every card keeps the same height. The bot card adds a
+ * button row below the name, and without a fixed row height the grid would
+ * stretch the whole row to follow that one card. The height covers the bot
+ * card with the optional volume line (159 px), with a little slack.
+ * Scoped to the stage so the room preview keeps its compact cards.
+ */
+body.view-grade .voice-stage .participant-grid {
+  grid-auto-rows: 160px;
+}
 .participant {
   position: relative;
   min-height: 128px;
@@ -1177,6 +1187,7 @@ body.tem-transmissao.view-destaque .participant-botao-texto {
 .auth-actions {
   display: flex;
   gap: 8px;
+  width: 100%;
 }
 .auth-actions button {
   flex: 1;

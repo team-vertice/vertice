@@ -55,6 +55,19 @@
       "avatarHint": "Clique na foto para trocar. PNG, JPG, GIF ou WebP. O limite é definido pelo servidor.",
       "avatarError": "Não consegui enviar a imagem.",
       "avatarOffline": "Conecte-se para trocar a imagem.",
+      "localAccounts": "Contas locais",
+      "localAccountsHint": "Só quem está na máquina que hospeda o servidor pode excluir contas e redefinir senhas.",
+      "localHost": "Host",
+      "localOnline": "online",
+      "localChangePassword": "Alterar senha",
+      "localNewPassword": "Nova senha",
+      "localDelete": "Excluir",
+      "localDeleteConfirm": "Excluir esta conta? A pessoa será desconectada.",
+      "localPasswordChanged": "Senha alterada.",
+      "localAccountDeleted": "Conta excluída.",
+      "localLoading": "Carregando contas…",
+      "localError": "Não consegui carregar as contas locais.",
+      "localOffline": "Conecte-se para gerenciar as contas locais.",
       "manageRoles": "Cargos do servidor",
       "logout": "Sair"
     },
@@ -67,7 +80,7 @@
       "keepConnected": "Manter conectado neste dispositivo",
       "createAccount": "Criar conta",
       "signIn": "Entrar",
-      "localHint": "Contas ficam armazenadas somente enquanto o servidor estiver rodando.",
+      "localHint": "As contas ficam guardadas neste computador.",
       "serverHint": "Sua conta fica neste servidor. A senha é guardada só como hash."
     },
     "errors": {
@@ -127,6 +140,8 @@
     "upToDate": "Você está na versão mais recente ({{versao}}).",
     "error": "Não consegui verificar atualizações.",
     "restart": "Reiniciar para atualizar",
+    "installing": "Instalando atualização…",
+    "install": "Instalar atualização",
     "development": "Atualizações automáticas estão disponíveis apenas no aplicativo instalado.",
     "noFeed": "Este servidor ainda não publica atualizações.",
     "unavailable": "Atualizações automáticas indisponíveis nesta instalação.",
@@ -537,6 +552,12 @@
       "sensitivity": "Sensibilidade",
       "alwaysOpen": "sempre aberto",
       "noiseSuppression": "Cancelamento de ruído",
+      "noiseMode": {
+        "rnnoise": "RNNoise",
+        "web": "Navegador",
+        "off": "Desligado"
+      },
+      "rnnoiseUnavailable": "RNNoise não está disponível neste navegador.",
       "echoCancellation": "Cancelamento de eco",
       "autoGain": "Ganho automático",
       "broadcast": "Transmissão",
@@ -781,7 +802,8 @@
     "sharedNoAudioFound": "Tela compartilhada, mas não achei o áudio do sistema.",
     "micPermission": "Permita o acesso ao microfone para falar.",
     "micOpenFailed": "Não consegui abrir esse microfone.",
-    "outputUnavailable": "Essa saída de som não está disponível; usando a padrão do sistema."
+    "outputUnavailable": "Essa saída de som não está disponível; usando a padrão do sistema.",
+    "noiseSuppressionFallback": "O RNNoise não está disponível para este áudio; usando o cancelamento do navegador."
   },
   "server": {
     "invalidMessage": "Mensagem inválida.",

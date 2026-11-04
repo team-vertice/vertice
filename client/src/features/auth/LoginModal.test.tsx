@@ -10,9 +10,40 @@ vi.mock("@/lib/runtime", () => ({
   entrarComoVisitante: vi.fn(),
   entrarComConta: vi.fn(),
 }));
+vi.mock("@/lib/identity/client", () => ({
+  uploadAvatar: vi.fn().mockResolvedValue(undefined),
+  setDisplayName: vi.fn(),
+  trocarUsuario: vi.fn(),
+}));
 vi.mock("@/lib/desktop/bridge", () => ({ getDesktopBridge: () => null }));
+vi.mock("@/lib/localAccounts/client", () => ({
+  listLocalAccounts: vi.fn().mockResolvedValue([
+    {
+      id: "host-1",
+      username: "cesar",
+      exibicao: "César",
+      current: true,
+      online: true,
+      avatar: null,
+      avatarMime: null,
+    },
+    {
+      id: "conta-2",
+      username: "marina",
+      exibicao: "Marina",
+      current: false,
+      online: false,
+      avatar: null,
+      avatarMime: null,
+    },
+  ]),
+  changeLocalPassword: vi.fn().mockResolvedValue(undefined),
+  deleteLocalAccount: vi.fn().mockResolvedValue(undefined),
+}));
 
 const runtime = await import("@/lib/runtime");
+const identidade = await import("@/lib/identity/client");
+const contasLocais = await import("@/lib/localAccounts/client");
 
 describe("EntradaModal", () => {
   beforeEach(() => {
@@ -60,11 +91,112 @@ describe("EntradaModal", () => {
     expect(localStorage.getItem(STORAGE.nome)).toBe("marina");
   });
 
+  it("does not close the modal before the server answers", async () => {
+    const aoFechar = vi.fn();
+    render(<EntradaModal aoFechar={aoFechar} />);
+    await userEvent.click(screen.getByTestId("aba-conta"));
+    await userEvent.type(screen.getByTestId("entrada-usuario"), "marina");
+    await userEvent.type(screen.getByTestId("entrada-senha"), "12345678");
+    await userEvent.click(screen.getByTestId("botao-entrar"));
+    expect(runtime.entrarComConta).toHaveBeenCalled();
+    expect(aoFechar).not.toHaveBeenCalled();
+  });
+
   it("do not enter a blank name", async () => {
     render(<EntradaModal />);
     await userEvent.type(screen.getByTestId("entrada-nome"), "   ");
     await userEvent.click(screen.getByTestId("botao-visitante"));
     expect(runtime.entrarComoVisitante).not.toHaveBeenCalled();
+  });
+
+  it("host manages the local accounts from the Account tab", async () => {
+    useCall.setState({
+      modo: "local",
+      autenticado: true,
+      conta: true,
+      nome: "César",
+      perfil: {
+        id: "host-1",
+        usuario: "cesar",
+        exibicao: "César",
+        dono: true,
+        convidado: false,
+        cargos: [],
+        permissoes: [],
+      },
+    });
+    render(<EntradaModal aberto aoAbrirCargos={() => {}} />);
+    await userEvent.click(screen.getByTestId("aba-conta"));
+    expect(screen.queryByTestId("aba-convidado")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("abrir-cargos")).not.toBeInTheDocument();
+    await userEvent.click(screen.getByTestId("abrir-contas-locais"));
+    await screen.findByTestId("modal-contas-locais");
+    await screen.findByTestId("contas-locais");
+    expect(screen.getByTestId("conta-local-host-1")).toBeInTheDocument();
+    expect(screen.getByTestId("conta-local-conta-2")).toBeInTheDocument();
+    expect(
+      screen.queryByTestId("excluir-local-host-1"),
+    ).not.toBeInTheDocument();
+    expect(screen.getByTestId("excluir-local-conta-2")).toBeInTheDocument();
+
+    await userEvent.click(screen.getByTestId("alterar-senha-local-conta-2"));
+    await userEvent.type(
+      screen.getByTestId("senha-local-conta-2"),
+      "senha-nova-123",
+    );
+    await userEvent.click(screen.getByTestId("salvar-senha-local-conta-2"));
+    expect(contasLocais.changeLocalPassword).toHaveBeenCalledWith(
+      "conta-2",
+      "senha-nova-123",
+    );
+  });
+
+  it("guest on the host machine also manages local accounts", async () => {
+    useCall.setState({
+      modo: "local",
+      autenticado: true,
+      conta: false,
+      nome: "visita",
+      perfil: {
+        id: null,
+        usuario: "visita",
+        exibicao: "visita",
+        dono: true,
+        convidado: true,
+        cargos: [],
+        permissoes: [],
+      },
+    });
+    render(<EntradaModal aberto />);
+    await userEvent.click(screen.getByTestId("abrir-contas-locais"));
+    await screen.findByTestId("modal-contas-locais");
+    await screen.findByTestId("contas-locais");
+    expect(screen.getByTestId("conta-local-conta-2")).toBeInTheDocument();
+    expect(screen.getByTestId("excluir-local-conta-2")).toBeInTheDocument();
+  });
+
+  it("local guest can choose an image", async () => {
+    useCall.setState({
+      modo: "local",
+      autenticado: true,
+      conta: false,
+      nome: "marina",
+      perfil: {
+        id: null,
+        usuario: "marina",
+        exibicao: "marina",
+        avatar: null,
+        avatarMime: null,
+        dono: false,
+        convidado: true,
+        cargos: [],
+        permissoes: [],
+      },
+    });
+    render(<EntradaModal aberto />);
+    const file = new File(["imagem"], "avatar.png", { type: "image/png" });
+    await userEvent.upload(screen.getByTestId("entrada-avatar"), file);
+    expect(identidade.uploadAvatar).toHaveBeenCalledWith(file);
   });
 
   it("refuse short password before disturbing the server", async () => {
@@ -130,14 +262,14 @@ describe("modal reopened by gear", () => {
     expect(screen.getByTestId("fechar-entrada")).toBeInTheDocument();
   });
 
-  it("closes without re-entering when name has not changed", async () => {
+  it("does not close when the name has not changed", async () => {
     const aoFechar = vi.fn();
     render(<EntradaModal aberto aoFechar={aoFechar} />);
     await userEvent.clear(screen.getByTestId("entrada-nome"));
     await userEvent.type(screen.getByTestId("entrada-nome"), "marina");
     await userEvent.click(screen.getByTestId("botao-visitante"));
     expect(runtime.entrarComoVisitante).not.toHaveBeenCalled();
-    expect(aoFechar).toHaveBeenCalled();
+    expect(aoFechar).not.toHaveBeenCalled();
   });
 
   it("change the name by entering it again", async () => {

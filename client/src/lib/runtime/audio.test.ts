@@ -17,6 +17,7 @@ vi.mock("@/lib/audio/microphone", () => ({
 vi.mock("@/lib/audio/graph", () => ({
   definirSaida: vi.fn(async () => true),
   setMasterVolume: vi.fn(),
+  getContext: vi.fn(() => null),
 }));
 
 const { createAudioActions, estadoDoMicrofone } = await import("./audio");
@@ -32,13 +33,22 @@ const ROOM: Room = {
 const FLUXO = { getTracks: () => [], getAudioTracks: () => [] };
 
 function create() {
-  const events = { avisos: [] as string[], presenca: 0, sons: [] as string[], tracks: 0 };
+  const events = {
+    avisos: [] as string[],
+    presenca: 0,
+    sons: [] as string[],
+    somLigado: [] as boolean[],
+    tracks: 0,
+  };
   const acoes = createAudioActions({
     avisar: (message) => events.avisos.push(message),
     anunciarPresenca: () => {
       events.presenca += 1;
     },
-    som: (event) => events.sons.push(event),
+    som: (event, ligado = false) => {
+      events.sons.push(event);
+      events.somLigado.push(ligado);
+    },
     aplicarVolumesDe: () => {},
     atualizarTracks: async () => {
       events.tracks += 1;
@@ -101,6 +111,8 @@ describe("microfone nas chamadas", () => {
     expect(useAudio.getState().mudo).toBe(false);
     expect(capturarDispositivo).not.toHaveBeenCalled();
     expect(eventos.presenca).toBe(1);
+    expect(eventos.sons).toContain("microfone");
+    expect(eventos.somLigado.at(-1)).toBe(true);
   });
 
   it("dentro da chamada, desmutar abre o microfone de verdade", async () => {
@@ -113,15 +125,32 @@ describe("microfone nas chamadas", () => {
     expect(useAudio.getState().mudo).toBe(false);
     expect(eventos.tracks).toBe(1);
     expect(eventos.sons).toContain("microfone");
+    expect(eventos.somLigado.at(-1)).toBe(true);
   });
 
   it("muting closes the capture and maintains the preference for the next call", async () => {
     useCall.setState({ sala: ROOM });
-    const { acoes } = create();
+    const { acoes, eventos } = create();
     await acoes.aplicarMicrofoneNaSala();
     await acoes.alternarMicrofone();
 
     expect(useAudio.getState().mudo).toBe(true);
     expect(estadoDoMicrofone.processado).toBeNull();
+    expect(eventos.sons).toContain("microfone");
+    expect(eventos.somLigado.at(-1)).toBe(false);
+  });
+
+  it("deafening and undeafening announce opposite sounds", async () => {
+    useAudio.setState({ mudo: true, surdo: false, microfoneAntesDaSurdez: true });
+    const { acoes, eventos } = create();
+
+    await acoes.alternarSurdez();
+    expect(useAudio.getState().surdo).toBe(true);
+    expect(eventos.sons).toContain("surdez");
+    expect(eventos.somLigado.at(-1)).toBe(false);
+
+    await acoes.alternarSurdez();
+    expect(useAudio.getState().surdo).toBe(false);
+    expect(eventos.somLigado.at(-1)).toBe(true);
   });
 });

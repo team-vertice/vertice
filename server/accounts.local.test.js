@@ -67,6 +67,145 @@ describe("forced local mode", () => {
     c.falar({ type: "guest", name: "visita" });
     const auth = await c.esperar((m) => m.type === "authenticated");
     assert.equal(auth.account, false);
-    assert.equal(auth.perfil, undefined);
+    assert.equal(auth.perfil.id, null);
+    assert.equal(auth.perfil.convidado, true);
+    assert.equal(auth.perfil.avatar, null);
+  });
+
+  it("switching an account to a temporary name clears the account on that socket", async () => {
+    const c = await client();
+    await c.esperar((m) => m.type === "auth-config");
+    c.falar({
+      type: "register",
+      username: "troca",
+      password: "senha-boa-123",
+    });
+    await c.esperar((m) => m.type === "authenticated");
+
+    c.falar({ type: "guest", name: "temporario" });
+    const guest = await c.esperar(
+      (m) => m.type === "authenticated" && m.account === false,
+    );
+    assert.equal(guest.perfil.convidado, true);
+
+    c.falar({ type: "conta:exibicao", exibicao: "Outro nome" });
+    const error = await c.esperar((m) => m.type === "conta:erro");
+    assert.match(error.message, /Entre com uma conta/i);
+
+    c.falar({ type: "create-room", code: "TROCA", name: "Troca" });
+    const created = await c.esperar(
+      (m) => m.type === "room-created" && m.code === "TROCA",
+    );
+    assert.equal(created.temporaria, true);
+  });
+});
+
+const PNG = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=",
+  "base64",
+);
+
+const enviarAvatar = (token, body = PNG, mime = "image/png") =>
+  fetch(`http://localhost:${server.port}/conta/avatar`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${token}`,
+      "Content-Type": mime,
+    },
+    body,
+  });
+
+describe("local avatars", () => {
+  it("guest chooses an image and it reaches the room list", async () => {
+    const visitante = await client();
+    await visitante.esperar((m) => m.type === "auth-config");
+    const session = await visitante.esperar((m) => m.type === "session");
+    visitante.falar({ type: "guest", name: "com-foto" });
+    await visitante.esperar((m) => m.type === "authenticated");
+
+    const resposta = await enviarAvatar(session.token);
+    assert.equal(resposta.status, 200);
+    const { perfil } = await resposta.json();
+    assert.match(perfil.avatar, /^\/avatar\/[0-9a-f-]{36}\.png$/);
+    assert.equal(perfil.avatarMime, "image/png");
+    await visitante.esperar(
+      (m) => m.type === "conta:perfil" && m.perfil.avatar === perfil.avatar,
+    );
+
+    const imagem = await fetch(
+      `http://localhost:${server.port}${perfil.avatar}`,
+    );
+    assert.equal(imagem.status, 200);
+    assert.equal(imagem.headers.get("content-type"), "image/png");
+    assert.deepEqual(Buffer.from(await imagem.arrayBuffer()), PNG);
+
+    visitante.falar({ type: "join-room", code: "PATIO" });
+    await visitante.esperar(
+      (m) => m.type === "room-joined" && m.room.code === "PATIO",
+    );
+
+    const observadora = await client();
+    await observadora.esperar((m) => m.type === "auth-config");
+    observadora.falar({ type: "guest", name: "observadora" });
+    await observadora.esperar((m) => m.type === "authenticated");
+    observadora.falar({ type: "join-room", code: "PATIO" });
+
+    const lista = await observadora.esperar(
+      (m) =>
+        m.type === "rooms" &&
+        m.rooms.some(
+          (room) =>
+            room.code === "PATIO" &&
+            room.participantes?.some(
+              (person) =>
+                person.name === "com-foto" &&
+                person.avatar === perfil.avatar,
+            ),
+        ),
+    );
+    assert.ok(lista);
+  });
+
+  it("local account chooses an image and receives the new profile", async () => {
+    const conta = await client();
+    await conta.esperar((m) => m.type === "auth-config");
+    const session = await conta.esperar((m) => m.type === "session");
+    conta.falar({
+      type: "register",
+      username: "fotografo",
+      password: "senha-boa-123",
+    });
+    const auth = await conta.esperar((m) => m.type === "authenticated");
+    assert.ok(auth.perfil.id);
+
+    const resposta = await enviarAvatar(session.token);
+    assert.equal(resposta.status, 200);
+    const { perfil } = await resposta.json();
+    assert.match(perfil.avatar, /^\/avatar\/[0-9a-f-]{36}\.png$/);
+
+    const atualizado = await conta.esperar(
+      (m) => m.type === "conta:perfil" && m.perfil.avatar === perfil.avatar,
+    );
+    assert.equal(atualizado.perfil.id, auth.perfil.id);
+    assert.equal(atualizado.perfil.avatarMime, "image/png");
+  });
+
+  it("refuses an image without a valid session", async () => {
+    const resposta = await enviarAvatar("nao-existe");
+    assert.equal(resposta.status, 401);
+  });
+
+  it("refuses a file that is not an accepted image", async () => {
+    const visitante = await client();
+    await visitante.esperar((m) => m.type === "auth-config");
+    const session = await visitante.esperar((m) => m.type === "session");
+    visitante.falar({ type: "guest", name: "sem-imagem" });
+    await visitante.esperar((m) => m.type === "authenticated");
+    const resposta = await enviarAvatar(
+      session.token,
+      Buffer.from("nao e imagem"),
+      "text/plain",
+    );
+    assert.equal(resposta.status, 415);
   });
 });

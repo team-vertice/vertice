@@ -63,7 +63,7 @@ Server only, to use from the browser at http://localhost:8080:
 pnpm start
 ```
 
-Without a database, accounts and rooms live in memory while the server is up.
+Without a database, accounts are saved in `contas-locais.json` in the data folder (passwords hashed) and rooms live in memory while the server is up.
 With `DATABASE_URL` (Postgres), the server enters **server mode**: accounts,
 roles, rooms (name, password, permissions and temporary mode) and chat are stored
 in the database — see [Accounts and roles](#accounts-and-roles-server-mode).
@@ -761,7 +761,7 @@ Details on how system audio is captured on each platform are in
 
 The mode is decided at startup:
 
-- **without `DATABASE_URL`** → local mode: accounts in memory, no JWT and no
+- **without `DATABASE_URL`** → local mode: accounts in `contas-locais.json`, no JWT and no
   roles. This is the desktop app and the standalone server, with the usual
   behavior. You can **create an account** in the app's **Account** tab (name,
   password and confirmation); that account organizes groups in local mode —

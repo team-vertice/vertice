@@ -55,6 +55,19 @@
       "avatarHint": "Click the photo to change it. PNG, JPG, GIF or WebP. The size limit is set on the server.",
       "avatarError": "Could not send the image.",
       "avatarOffline": "Connect to change the image.",
+      "localAccounts": "Local accounts",
+      "localAccountsHint": "Only someone on the machine hosting the server can delete accounts and reset passwords.",
+      "localHost": "Host",
+      "localOnline": "online",
+      "localChangePassword": "Change password",
+      "localNewPassword": "New password",
+      "localDelete": "Delete",
+      "localDeleteConfirm": "Delete this account? The person will be disconnected.",
+      "localPasswordChanged": "Password changed.",
+      "localAccountDeleted": "Account deleted.",
+      "localLoading": "Loading accounts…",
+      "localError": "Could not load local accounts.",
+      "localOffline": "Connect to manage local accounts.",
       "manageRoles": "Server roles",
       "logout": "Log out"
     },
@@ -67,7 +80,7 @@
       "keepConnected": "Stay signed in on this device",
       "createAccount": "Create account",
       "signIn": "Sign in",
-      "localHint": "Accounts are stored only while the server is running.",
+      "localHint": "Accounts are stored on this computer.",
       "serverHint": "Your account lives on this server. The password is stored only as a hash."
     },
     "errors": {
@@ -127,6 +140,8 @@
     "upToDate": "You are on the latest version ({{versao}}).",
     "error": "Could not check for updates.",
     "restart": "Restart to update",
+    "installing": "Installing update…",
+    "install": "Install update",
     "development": "Automatic updates are only available in the installed app.",
     "noFeed": "This server does not publish updates yet.",
     "unavailable": "Automatic updates are unavailable in this installation.",
@@ -537,6 +552,12 @@
       "sensitivity": "Sensitivity",
       "alwaysOpen": "always open",
       "noiseSuppression": "Noise suppression",
+      "noiseMode": {
+        "rnnoise": "RNNoise",
+        "web": "Browser",
+        "off": "Off"
+      },
+      "rnnoiseUnavailable": "RNNoise is not available in this browser.",
       "echoCancellation": "Echo cancellation",
       "autoGain": "Automatic gain",
       "broadcast": "Streaming",
@@ -781,7 +802,8 @@
     "sharedNoAudioFound": "Screen shared, but I couldn't find the system audio.",
     "micPermission": "Allow microphone access to talk.",
     "micOpenFailed": "Couldn't open that microphone.",
-    "outputUnavailable": "That sound output isn't available; using the system default."
+    "outputUnavailable": "That sound output isn't available; using the system default.",
+    "noiseSuppressionFallback": "RNNoise is not available for this audio; using the browser suppressor."
   },
   "server": {
     "invalidMessage": "Invalid message.",

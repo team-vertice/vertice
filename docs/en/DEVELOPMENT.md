@@ -379,9 +379,9 @@ The mode is resolved once in `server/config/accounts.js`:
   and roles. `VERTICE_AUTH=local` disables it; `VERTICE_AUTH=servidor` enables it
   even on SQLite. The desktop passes `auth: "local"` and never turns it on by
   itself.
-- without `DATABASE_URL` → **local**: the in-memory `users` from `server.js`,
-  without JWT and without roles. This is the historical behavior and must not
-  change.
+- without `DATABASE_URL` → **local**: accounts in `contas-locais.json` (hashed
+  passwords), without JWT and roles. The machine hosting the server (loopback or a local address)
+  administers the others.
 
 The `server/accounts/` module receives only the `conexoes` port from the server
 (`enviar`, `todos`, `aoDeslogar`, `aoTrocarNome`, `anunciarSalas`,

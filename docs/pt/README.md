@@ -63,7 +63,7 @@ Só o servidor, para usar pelo navegador em http://localhost:8080:
 pnpm start
 ```
 
-Sem banco, contas e salas vivem em memória enquanto o servidor estiver de pé.
+Sem banco, as contas ficam salvas em `contas-locais.json` na pasta de dados (senhas com hash) e as salas vivem em memória enquanto o servidor estiver de pé.
 Com `DATABASE_URL` (Postgres), o servidor entra no **modo publicado**: contas,
 cargos, salas (nome, senha, permissões e o modo temporário) e chat ficam no
 banco — veja [Contas e cargos](#contas-e-cargos-servidor-publicado).
@@ -717,7 +717,7 @@ Detalhes de como o áudio do sistema é capturado em cada plataforma estão na s
 
 O modo é decidido na partida:
 
-- **sem `DATABASE_URL`** → modo local: contas em memória, sem JWT e sem cargos.
+- **sem `DATABASE_URL`** → modo local: contas em `contas-locais.json`, sem JWT e sem cargos.
   É o desktop e o servidor independente, com o comportamento de sempre. Dá para
   **criar conta** na aba **Conta** do app (nome, senha e a confirmação); é essa
   conta que organiza os grupos no modo local — visitante só olha.

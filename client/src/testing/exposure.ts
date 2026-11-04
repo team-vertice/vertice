@@ -151,8 +151,8 @@ export function expor(): void {
   // Actions that the script needs to trigger without going through a click — touching a
   // isolated warning, for example, that in real life comes from a room event.
   alvo.avisos = {
-    tocar: (event: SoundNotice) =>
-      tocarAviso(event, useAudio.getState().avisosSonoros),
+    tocar: (event: SoundNotice, ligado = false) =>
+      tocarAviso(event, useAudio.getState().avisosSonoros, ligado),
     decodificados: () => soundCache(),
     definirAtivos: (ativo: boolean) =>
       useAudio.getState().definirAvisosSonoros(ativo),

@@ -9,9 +9,11 @@ import {
   ajustarVolumeGeral,
   estadoDaProtecao,
   trocarMicrofone,
+  trocarModoDeSupressao,
   trocarPreferenciasDoMicrofone,
   trocarSaida,
 } from "@/lib/runtime";
+import { noiseModeAvailable } from "@/lib/noise";
 import { useFloatingPanel } from "@/hooks/useFloatingPanel";
 import { useAudio } from "@/stores/audio";
 import { type Device, useDevices } from "./useDevices";
@@ -188,19 +190,35 @@ export function PainelDeAudio({ ancora, aoFechar }: Props) {
             />
           </span>
         </label>
-        <label className="panel-check">
-          <input
-            type="checkbox"
-            checked={audio.preferenciasDoMicrofone.noiseSuppression}
-            data-testid="cancelamento-de-ruido"
-            onChange={(event) =>
-              void trocarPreferenciasDoMicrofone({
-                noiseSuppression: event.target.checked,
-              })
-            }
-          />
-          <span>{t("audio.panel.noiseSuppression")}</span>
-        </label>
+        <div
+          className="noise-modes"
+          role="radiogroup"
+          aria-label={t("audio.panel.noiseSuppression")}
+        >
+          {(["rnnoise", "web", "off"] as const).map((mode) => {
+            const disabled =
+              mode === "rnnoise" && !noiseModeAvailable("rnnoise");
+            return (
+              <button
+                key={mode}
+                type="button"
+                role="radio"
+                aria-checked={audio.supressaoDeRuido === mode}
+                className={`noise-mode${audio.supressaoDeRuido === mode ? " is-active" : ""}`}
+                data-testid={`supressao-${mode}`}
+                disabled={disabled}
+                title={
+                  disabled
+                    ? t("audio.panel.rnnoiseUnavailable")
+                    : t(`audio.panel.noiseMode.${mode}`)
+                }
+                onClick={() => void trocarModoDeSupressao(mode)}
+              >
+                {t(`audio.panel.noiseMode.${mode}`)}
+              </button>
+            );
+          })}
+        </div>
         <label className="panel-check">
           <input
             type="checkbox"

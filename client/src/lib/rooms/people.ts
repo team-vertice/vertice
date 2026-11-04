@@ -22,6 +22,15 @@ export function connectPeople({ canal }: { canal: PeopleChannel }): () => void {
       case "sala-apagada":
         people().esquecer(message.code);
         return;
+      // A new socket starts without subscriptions: the server only remembers
+      // which lists this person watches when the seat is resumed. Asking again
+      // when authentication completes keeps presence alive across reconnects
+      // (server restart, expired seat, a connection that stayed on the home).
+      case "auth":
+      case "authenticated":
+      case "retomado":
+        resubscribePeople();
+        return;
     }
   });
   return () => {
@@ -35,12 +44,30 @@ export function connectPeople({ canal }: { canal: PeopleChannel }): () => void {
  * (entered, left, went offline) for the same `sala:pessoas`, so a list already
  * received does not need to be requested again — only when the previous request failed.
  */
-export function requestPeople(code: string | null): void {
+export function requestPeople(
+  code: string | null,
+  { force = false }: { force?: boolean } = {},
+): void {
   if (!ligacao) return;
   const key = code ?? "";
   const state = usePeople.getState();
-  if (state.listas[key] && !state.erro[key]) return;
+  if (!force && state.listas[key] && !state.erro[key]) return;
   state.carregar(key);
+  subscribe(key);
+}
+
+/** Sends the request without touching the store (used by the resubscription). */
+function subscribe(key: string): void {
+  if (!ligacao) return;
   if (key) ligacao.enviar({ type: "sala:pessoas", code: key });
   else ligacao.enviar({ type: "pessoas:servidor" });
+}
+
+/**
+ * Re-sends the subscription for every list already in memory. The server keeps
+ * subscriptions only while the same socket (or the resumed seat) lives; after a
+ * reconnect that could not resume, presence updates would never arrive again.
+ */
+export function resubscribePeople(): void {
+  for (const code of Object.keys(usePeople.getState().listas)) subscribe(code);
 }

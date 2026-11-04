@@ -2,7 +2,6 @@ import { useTranslation } from "react-i18next";
 import { Icone } from "@/components/Icon";
 import { UserAvatar } from "@/components/UserAvatar";
 import { SELF, useSpeaking } from "@/hooks/useSpeaking";
-import { EtiquetaDeCargo } from "@/features/roles/RoleBadge";
 import { openTextRoom, peekChat } from "@/lib/chat/client";
 import { pedirPermissaoDeNotificacao } from "@/lib/notifications/notify";
 import { entrarNaSala } from "@/lib/runtime";
@@ -96,7 +95,6 @@ function Participant({
       <span className="room-member-name">
         {person.name}
         {eu && <small> {t("rooms.room.you")}</small>}
-        <EtiquetaDeCargo cargo={person.cargo} pequena />
       </span>
       <span
         className="room-member-state"
