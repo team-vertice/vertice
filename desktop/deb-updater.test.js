@@ -91,15 +91,35 @@ function spawnFake(codigo = 0, stderr = "") {
   return impl;
 }
 
+function spawnSequencia(resultados) {
+  const chamadas = [];
+  const impl = (comando, argumentos, opcoes) => {
+    chamadas.push({ comando, argumentos, opcoes });
+    const passo = resultados[Math.min(chamadas.length - 1, resultados.length - 1)];
+    const filho = new EventEmitter();
+    filho.stderr = new EventEmitter();
+    queueMicrotask(() => {
+      if (passo.stderr) filho.stderr.emit("data", passo.stderr);
+      filho.emit("exit", passo.codigo ?? 0);
+    });
+    return filho;
+  };
+  impl.chamadas = () => chamadas;
+  return impl;
+}
+
 function montar({
   versaoApp = "2.4.2",
   texto = feed(),
   codigo = 0,
   stderr = "",
+  resultados = null,
 } = {}) {
   const aplicativo = app(versaoApp);
   const buscar = fetchFake(texto);
-  const executar = spawnFake(codigo, stderr);
+  const executar = resultados
+    ? spawnSequencia(resultados)
+    : spawnFake(codigo, stderr);
   const atualizador = criarAtualizadorDeb({
     app: aplicativo,
     fetch: buscar,
@@ -162,6 +182,50 @@ describe("atualizador .deb", () => {
     const { atualizador } = montar({ texto: feed("2.5.2", { deb: false }) });
     const status = await atualizador.verificar();
     assert.equal(status.estado, "indisponivel");
+    atualizador.parar();
+  });
+
+  it("falls back to sudo askpass when pkexec is not setuid root", async () => {
+    const { aplicativo, executar, atualizador } = montar({
+      resultados: [
+        { codigo: 127, stderr: "pkexec must be setuid root" },
+        { codigo: 0 },
+      ],
+    });
+    await atualizador.verificar();
+    const resultado = await atualizador.instalar();
+
+    assert.deepEqual(resultado, { ok: true });
+    const chamadas = executar.chamadas();
+    assert.equal(chamadas.length, 2);
+    assert.equal(chamadas[0].comando, "pkexec");
+    assert.equal(chamadas[1].comando, "sudo");
+    assert.deepEqual(chamadas[1].argumentos.slice(0, 4), [
+      "-A",
+      "apt-get",
+      "install",
+      "-y",
+    ]);
+    assert.ok(chamadas[1].opcoes.env.SUDO_ASKPASS);
+    assert.equal(chamadas[1].opcoes.env.SUDO_ASKPASS_REQUIRE, "force");
+    assert.equal(aplicativo.relancou, 1);
+    assert.equal(aplicativo.saiu, 0);
+    atualizador.parar();
+  });
+
+  it("explains the setuid problem when the sudo fallback also fails", async () => {
+    const { aplicativo, atualizador } = montar({
+      resultados: [
+        { codigo: 127, stderr: "pkexec must be setuid root" },
+        { codigo: 1, stderr: "sudo: a password is required" },
+      ],
+    });
+    await atualizador.verificar();
+    const resultado = await atualizador.instalar();
+
+    assert.match(resultado.error, /setuid root/i);
+    assert.match(resultado.error, /apt-get install/);
+    assert.equal(aplicativo.relancou, 0);
     atualizador.parar();
   });
 
