@@ -1,10 +1,13 @@
 import { useTranslation } from "react-i18next";
 import { MicIcon } from "@/components/Icons/mic";
 import { PhoneIcon } from "@/components/Icons/phone";
+import { ScreenIcon } from "@/components/Icons/screen";
+import { CameraIcon } from "@/components/Icons/camera";
 import {
   openScreenSelector,
   alternarMicrofone,
   alternarSurdez,
+  alternarCamera,
   startStreaming,
   stopStreaming,
   sairDaSala,
@@ -12,6 +15,7 @@ import {
 import { useAudio } from "@/stores/audio";
 import { useCall } from "@/stores/call";
 import { useStreaming } from "@/stores/streaming";
+import { useCamera } from "@/stores/camera";
 import { GiMusicalNotes } from "react-icons/gi";
 import { IoSettingsOutline } from "react-icons/io5";
 
@@ -39,6 +43,7 @@ export function ControlesDaChamada({
   const { mudo, surdo } = useAudio();
   const { situacao, sala: room } = useCall();
   const sharing = useStreaming((state) => state.compartilhando);
+  const camera = useCamera((state) => state.ligada);
 
   const alternarTela = async () => {
     if (sharing) return stopStreaming();
@@ -136,6 +141,24 @@ export function ControlesDaChamada({
         </div>
 
         <button
+          className={`control-button round screen-button ${camera ? "active" : ""}`}
+          title={camera ? t("call.controls.turnCameraOff") : t("call.controls.turnCameraOn")}
+          aria-label={
+            camera
+              ? t("call.controls.turnCameraOff")
+              : t("call.controls.turnCameraOn")
+          }
+          aria-pressed={camera}
+          disabled={!room}
+          data-testid="botao-camera"
+          onClick={() => void alternarCamera()}
+        >
+          <span className="control-icon">
+            <CameraIcon />
+          </span>
+        </button>
+
+        <button
           className={`control-button round screen-button ${sharing ? "active" : ""}`}
           title={
             sharing
@@ -153,22 +176,7 @@ export function ControlesDaChamada({
           onClick={() => void alternarTela()}
         >
           <span className="control-icon">
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <rect
-                className="glyph"
-                x="3"
-                y="4"
-                width="18"
-                height="12.5"
-                rx="2"
-              />
-              <path className="glyph" d="M8.5 20.5h7M12 16.5v4" />
-              {sharing ? (
-                <path className="glyph" d="M9.5 8.5h5v5h-5z" />
-              ) : (
-                <path className="glyph" d="M12 12.5V7.8m0 0-2 2m2-2 2 2" />
-              )}
-            </svg>
+            <ScreenIcon sharing={sharing} />
           </span>
         </button>
 
