@@ -327,7 +327,7 @@ export function createStreamingActions(dependencias: {
     startStreaming,
     stopStreaming,
     fluxoDaTransmissaoDe: (peerId) =>
-      dependencias.obterPares().obter(peerId)?.fluxoRemoto,
+      dependencias.obterPares().obter(peerId)?.fluxoTela,
     estadoDaProtecao: () => ({
       cancelador: cancellerReport(),
       cancellationActive: cancellationActive(),
