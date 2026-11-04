@@ -22,7 +22,7 @@ type CapturarMicrofone = (
 export function createAudioActions(dependencias: {
   avisar: (mensagem: string) => void;
   anunciarPresenca: () => void;
-  som: (evento: SoundNotice) => void;
+  som: (evento: SoundNotice, ligado?: boolean) => void;
   aplicarVolumesDe: (peerId: string) => void;
   atualizarTracks: () => Promise<void>;
 }): {
@@ -165,6 +165,7 @@ export function createAudioActions(dependencias: {
       // microphone (and no asking permission) without talking to someone.
       audio.definirMudo(false);
       dependencias.anunciarPresenca();
+      dependencias.som("microfone", true);
       return;
     } else {
       if (!(await ligarCaptura())) {
@@ -177,7 +178,7 @@ export function createAudioActions(dependencias: {
     }
     await dependencias.atualizarTracks();
     dependencias.anunciarPresenca();
-    dependencias.som("microfone");
+    dependencias.som("microfone", !useAudio.getState().mudo);
   }
 
   function pararMicrofone(): void {
@@ -198,10 +199,10 @@ export function createAudioActions(dependencias: {
       // Like Discord, going deafened also closes the microphone.
       // The microphone warning is muted; it only touches on deafness.
       if (!audio.mudo) await alternarMicrofone();
-      dependencias.som("surdez");
+      dependencias.som("surdez", false);
     } else {
       audio.definirSurdo(false);
-      dependencias.som("surdez");
+      dependencias.som("surdez", true);
       if (
         audio.microfoneAntesDaSurdez === false &&
         useAudio.getState().mudo
@@ -220,7 +221,7 @@ export function createAudioActions(dependencias: {
     const deafened = !audio.surdo;
     // This mode does not affect the microphone; there is nothing to reopen later.
     audio.definirSurdo(deafened, true);
-    dependencias.som("surdez");
+    dependencias.som("surdez", !deafened);
     setMasterVolume(audio.volumeGeral, deafened);
     dependencias.anunciarPresenca();
   }
