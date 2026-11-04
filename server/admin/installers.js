@@ -100,7 +100,15 @@ export function createInstallers({ folder, storage, catalog, maxBytes = 1024 ** 
       const version = list.map((i) => i.versao).sort(compareVersions).at(-1) ?? null;
       return {
         versao: version,
-        links: list.map((i) => ({ id: i.id, sistema: i.sistema, rotulo: i.rotulo, url: `/baixar/${i.id}/${encodeURIComponent(i.nome)}` })),
+        links: list.map((i) => ({
+          id: i.id,
+          sistema: i.sistema,
+          rotulo: i.rotulo,
+          versao: i.versao,
+          tamanho: i.tamanho,
+          sha512: i.sha512,
+          url: `/baixar/${i.id}/${encodeURIComponent(i.nome)}`,
+        })),
       };
     },
 
