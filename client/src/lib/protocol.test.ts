@@ -57,8 +57,35 @@ describe("English wire protocol", () => {
   });
 });
 
-describe("member list", () => {
-  it("translates the roles nested in each member", () => {
+describe("account profile", () => {
+  it("keeps the display name when translating the wire message", () => {
+    const internal = fromWire<any>({
+      type: "account:profile",
+      profile: {
+        id: "a1",
+        userName: "dono",
+        displayName: "César Dono",
+      },
+    });
+    expect(internal).toMatchObject({
+      type: "conta:perfil",
+      perfil: { usuario: "dono", exibicao: "César Dono" },
+    });
+  });
+
+  it("translates the display name on the way out", () => {
+    const wire = toWire({
+      type: "conta:exibicao",
+      exibicao: "César Dono",
+    } as any) as any;
+    expect(wire).toMatchObject({
+      type: "account:display",
+      displayName: "César Dono",
+    });
+  });
+});
+
+describe("member list", () => {  it("translates the roles nested in each member", () => {
     const internal = fromWire<any>({
       type: "member:listed",
       members: [
