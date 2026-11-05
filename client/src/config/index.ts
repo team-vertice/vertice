@@ -133,4 +133,5 @@ export const STORAGE = {
   gruposDasSalas: "vertice-grupos-das-salas",
   sessao: "vertice-sessao",
   status: "vertice-status",
+  servidor: "vertice-servidor",
 } as const;
