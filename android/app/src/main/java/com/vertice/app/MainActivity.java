@@ -15,6 +15,8 @@ public class MainActivity extends BridgeActivity {
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(BackgroundCallPlugin.class);
         registerPlugin(LocalNotifyPlugin.class);
+        registerPlugin(ScreenCapturePlugin.class);
+        registerPlugin(AppUpdatePlugin.class);
         super.onCreate(savedInstanceState);
 
         // The app is dark: black system bars with light icons, including on

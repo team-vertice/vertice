@@ -7,4 +7,7 @@
     <string name="background_call_channel">Chamada em andamento</string>
     <string name="background_call_title">Vértice em chamada</string>
     <string name="background_call_text">Sua chamada continua em segundo plano.</string>
+    <string name="screen_capture_channel">Compartilhamento de tela</string>
+    <string name="screen_capture_title">Vértice</string>
+    <string name="screen_capture_text">Compartilhando a tela.</string>
 </resources>
