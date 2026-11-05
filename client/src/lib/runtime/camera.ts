@@ -67,14 +67,35 @@ export function createCameraActions(dependencias: {
 
   function avisarFalha(cause: unknown): void {
     const failure = cause as Error & { name?: string };
-    dependencias.avisar(
-      i18n.t(
-        failure?.name === "NotAllowedError"
-          ? "runtime.cameraDenied"
-          : "runtime.cameraFailed",
-        { motivo: failure?.message ?? failure?.name ?? "" },
-      ),
-    );
+    console.warn("camera:", cause);
+    if (!navigator.mediaDevices?.getUserMedia) {
+      dependencias.avisar(i18n.t("runtime.cameraUnsupported"));
+      return;
+    }
+    if (
+      (typeof window !== "undefined" && window.isSecureContext === false) ||
+      failure?.name === "SecurityError"
+    ) {
+      dependencias.avisar(i18n.t("runtime.cameraUnsupported"));
+      return;
+    }
+    const motivo = failure?.message ?? failure?.name ?? "";
+    if (failure?.name === "NotAllowedError") {
+      dependencias.avisar(i18n.t("runtime.cameraDenied"));
+      return;
+    }
+    if (
+      failure?.name === "NotFoundError" ||
+      failure?.name === "DevicesNotFoundError"
+    ) {
+      dependencias.avisar(i18n.t("runtime.cameraNotFound"));
+      return;
+    }
+    if (failure?.name === "NotReadableError") {
+      dependencias.avisar(i18n.t("runtime.cameraBusy"));
+      return;
+    }
+    dependencias.avisar(i18n.t("runtime.cameraFailed", { motivo }));
   }
 
   /**
@@ -149,6 +170,10 @@ export function createCameraActions(dependencias: {
       return;
     }
     if (ligando) return;
+    if (!navigator.mediaDevices?.getUserMedia) {
+      dependencias.avisar(i18n.t("runtime.cameraUnsupported"));
+      return;
+    }
     ligando = true;
     try {
       const { dispositivoId, qualidade } = useCamera.getState();

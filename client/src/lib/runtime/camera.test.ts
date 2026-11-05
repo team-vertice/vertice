@@ -185,6 +185,38 @@ describe("local camera", () => {
     expect(useCamera.getState().dispositivoId).toBe("cam-2");
   });
 
+  it("explains that the camera needs HTTPS when the browser has no media devices", async () => {
+    vi.stubGlobal("navigator", {});
+    const avisar = vi.fn();
+    const { alternarCamera } = createCameraActions({
+      avisar,
+      anunciarPresenca: vi.fn(),
+      atualizarTracks: vi.fn(async () => {}),
+    });
+
+    await alternarCamera();
+
+    expect(getUserMedia).not.toHaveBeenCalled();
+    expect(avisar).toHaveBeenCalledWith(expect.stringMatching(/HTTPS/i));
+    expect(useCamera.getState().ligada).toBe(false);
+  });
+
+  it("explains when the device has no camera", async () => {
+    getUserMedia.mockRejectedValue(
+      Object.assign(new Error("sem câmera"), { name: "NotFoundError" }),
+    );
+    const avisar = vi.fn();
+    const { alternarCamera } = createCameraActions({
+      avisar,
+      anunciarPresenca: vi.fn(),
+      atualizarTracks: vi.fn(async () => {}),
+    });
+
+    await alternarCamera();
+
+    expect(avisar).toHaveBeenCalledWith(expect.stringMatching(/Nenhuma câmera/i));
+  });
+
   it("explains when the camera permission is denied", async () => {
     getUserMedia.mockRejectedValue(
       Object.assign(new Error("negado"), { name: "NotAllowedError" }),
