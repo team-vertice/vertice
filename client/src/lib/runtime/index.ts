@@ -13,6 +13,7 @@ import { useGroups } from "@/stores/groups";
 import { usePeople } from "@/stores/people";
 import { useStreaming } from "@/stores/streaming";
 import { useCamera } from "@/stores/camera";
+import { useNotifications } from "@/stores/notifications";
 import type { SoundNotice, Participant, ChannelType } from "@/types/domain";
 import type { PresenceStatus } from "@/types/presence";
 import type { CameraQuality } from "@/lib/webrtc/camera-quality";
@@ -21,6 +22,7 @@ import { createAttentionActions } from "./attention";
 import { createAudioActions, estadoDoMicrofone } from "./audio";
 import { createStreamingActions, estadoDaTransmissao } from "./streaming";
 import { createCameraActions, estadoDaCamera } from "./camera";
+import { manterChamadaNativa } from "@/lib/native/background";
 import { tocarAviso } from "../audio/notices";
 import {
   applyVolume,
@@ -111,6 +113,7 @@ function terminarSessao(motivo: string | null): void {
   // Without a session there is no room: loosen the media connections and the microphone.
   desmontarPares();
   pararMicrofone();
+  void manterChamadaNativa(false);
   void acoesDeCamera.pararCamera();
   if (useStreaming.getState().compartilhando) void stopStreaming();
   const call = useCall.getState();
@@ -446,6 +449,7 @@ function tratar(message: ServerMessage): void {
       // connections leaked.
       desmontarPares();
       call.definirSala(message.room);
+      void manterChamadaNativa(true);
       call.fecharPedidoDeSenha();
       sinalizacao.salaParaRetomar = message.room.code;
       call.sincronizarParticipantes(message.peers.map(participanteDe));
@@ -463,6 +467,7 @@ function tratar(message: ServerMessage): void {
     }
     case "retomado": {
       // We returned to the same wave: the media connections remained standing.
+      void manterChamadaNativa(true);
       sinalizacao.seatToken = message.token ?? null;
       if (call.modo !== "servidor") sinalizacao.token = message.token ?? null;
       useCall.setState({ meuId: message.id });
@@ -541,9 +546,32 @@ function tratar(message: ServerMessage): void {
       atualizarTransmissoes();
       som("saiu");
       return;
-    case "shake":
+    case "shake": {
+      const call = useCall.getState();
+      if (useAudio.getState().receberShake) {
+        const autor = call.participantes.find(
+          (pessoa) => pessoa.id === message.from,
+        );
+        useNotifications.getState().adicionar({
+          tipo: "atencao",
+          titulo:
+            autor?.nome ??
+            i18n.t("notifications.someoneCalledAttention"),
+          texto: call.sala
+            ? i18n.t("notifications.attentionInRoom", {
+                sala: call.sala.name,
+              })
+            : i18n.t("notifications.attentionText"),
+          sala: call.sala
+            ? { code: call.sala.code, name: call.sala.name }
+            : undefined,
+          autorId: message.from,
+          autorNome: autor?.nome,
+        });
+      }
       acoesDeAtencao.tremerATela();
       return;
+    }
     case "signal":
       void pares.tratarSinal(message.from, message.signal);
       return;
@@ -644,6 +672,25 @@ export function start(mostrarAviso: Aviso): void {
     },
   );
   sinalizacao.aoMedirLatencia((ms) => useCall.getState().definirLatencia(ms));
+  // Returning from the background should be silent: reconnect immediately and
+  // go through "connecting" instead of showing the loss screen for a socket
+  // that only slept with the app.
+  let escondidoEm: number | null = null;
+  if (typeof document !== "undefined") {
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "hidden") {
+        escondidoEm = Date.now();
+        return;
+      }
+      const escondeu = escondidoEm === null ? 0 : Date.now() - escondidoEm;
+      escondidoEm = null;
+      if (!useCall.getState().autenticado) return;
+      if (sinalizacao.estado.incompativel) return;
+      // A quick glance at another app should not tear down a healthy socket.
+      if (escondeu < 1500 && sinalizacao.estado.conectado) return;
+      sinalizacao.retomarSilencioso();
+    });
+  }
   prepararAudio();
   // Anyone who has already entered with a temporary name enters alone: ​​the credentials will
   // on first contact, and the input modal waits instead of blinking.
@@ -790,6 +837,7 @@ export function sairDaSala(): void {
   desmontarPares();
   useCall.getState().definirSala(null);
   sinalizacao.salaParaRetomar = null;
+  void manterChamadaNativa(false);
   if (useStreaming.getState().compartilhando) void stopStreaming();
   pararMicrofone();
   void acoesDeCamera.pararCamera();
