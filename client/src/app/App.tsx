@@ -6,6 +6,7 @@ import { EntradaModal } from "@/features/auth/LoginModal";
 import { AvisoDeServidorFora } from "@/features/connection/ConnectionLostNotice";
 import { AvisoDeReconexao } from "@/features/connection/ReconnectingBanner";
 import { AtualizacaoPronta } from "@/features/updates/UpdateReadyBanner";
+import { AtualizacaoAndroid } from "@/features/updates/AndroidUpdate";
 import { PainelDeEfeitos } from "@/features/effects/EffectsPanel";
 import { PainelDeAudio } from "@/features/audio/AudioPanel";
 import {
@@ -458,6 +459,7 @@ export function App() {
       <Aviso mensagem={aviso} aoExpirar={() => setAviso(null)} />
       <AvisoDeReconexao />
       <AtualizacaoPronta />
+      <AtualizacaoAndroid />
       <AvisoDeIncompatibilidade />
       <AvisoDeServidorFora />
       {!semConexao && (
