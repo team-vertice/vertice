@@ -128,7 +128,7 @@ export const PAGINA = `<!doctype html>
       </div>
       <div id="aviso"></div>
       <div style="color:var(--muted);font-size:12px" data-i18n="installers.sendHint">Enviar com o mesmo sistema e rótulo substitui o arquivo anterior. Quem baixa recebe o link por /baixar/… no servidor principal.</div>
-      <div style="color:var(--muted);font-size:12px;margin-top:6px" data-i18n="installers.updateHint">O AppImage/.deb (Linux) e o .exe (Windows) enviados aqui também alimentam a atualização automática. No Linux, envie o AppImage e o .deb com rótulos diferentes. No Windows, envie também o .blockmap para permitir atualizações diferenciais.</div>
+      <div style="color:var(--muted);font-size:12px;margin-top:6px" data-i18n="installers.updateHint">O AppImage/.deb (Linux), o .exe (Windows) e o .apk (Android) enviados aqui também alimentam a atualização automática e o download pelo site. No Linux, envie o AppImage e o .deb com rótulos diferentes. No Windows, envie também o .blockmap. No Android, envie o .apk com a mesma versão do app.</div>
     </fieldset>
   </section>
   <section id="bots-aba" hidden>
@@ -223,7 +223,7 @@ export const PAGINA = `<!doctype html>
       "installers.labelHint": "Rótulo (aparece para quem baixa)",
       "installers.send": "Enviar",
       "installers.sendHint": "Enviar com o mesmo sistema e rótulo substitui o arquivo anterior. Quem baixa recebe o link por /baixar/… no servidor principal.",
-      "installers.updateHint": "O AppImage/.deb (Linux) e o .exe (Windows) enviados aqui também alimentam a atualização automática. No Linux, envie o AppImage e o .deb com rótulos diferentes. No Windows, envie também o .blockmap para permitir atualizações diferenciais.",
+      "installers.updateHint": "O AppImage/.deb (Linux), o .exe (Windows) e o .apk (Android) enviados aqui também alimentam a atualização automática e o download pelo site. No Linux, envie o AppImage e o .deb com rótulos diferentes. No Windows, envie também o .blockmap. No Android, envie o .apk com a mesma versão do app.",
       "installers.empty": "Nenhum instalador enviado ainda.",
       "installers.delete": "Apagar",
       "installers.confirmDelete": "Apagar {{rotulo}} {{versao}}?",
@@ -294,7 +294,7 @@ export const PAGINA = `<!doctype html>
       "server.internalError": "Erro interno.",
       "server.botsOffline": "Bots desligados: o banco do módulo não abriu.",
       "server.tryAgain": "Não consegui concluir; tente de novo.",
-      "server.invalidFileName": "Nome de arquivo inválido: use .exe, .msi, .deb, .rpm, .AppImage, .dmg, .pkg, .zip ou .tar.gz.",
+      "server.invalidFileName": "Nome de arquivo inválido: use .exe, .msi, .deb, .rpm, .AppImage, .dmg, .pkg, .zip, .tar.gz, .blockmap ou .apk.",
       "server.invalidSystem": "Sistema inválido (use {{systems}}).",
       "server.invalidLabel": "Informe o rótulo (ex.: Linux (.deb)).",
       "server.invalidVersion": "Versão inválida (ex.: 1.4.3).",
@@ -354,7 +354,7 @@ export const PAGINA = `<!doctype html>
       "installers.labelHint": "Label (shown to whoever downloads)",
       "installers.send": "Upload",
       "installers.sendHint": "Uploading with the same system and label replaces the previous file. Whoever downloads gets the link at /baixar/… on the main server.",
-      "installers.updateHint": "The AppImage/.deb (Linux) and .exe (Windows) uploaded here also feed automatic updates. On Linux, upload the AppImage and the .deb with different labels. On Windows, also upload the .blockmap to allow differential updates.",
+      "installers.updateHint": "The AppImage/.deb (Linux), .exe (Windows) and .apk (Android) uploaded here also feed automatic updates and the site download. On Linux, upload the AppImage and the .deb with different labels. On Windows, also upload the .blockmap. On Android, upload the .apk with the same version as the app.",
       "installers.empty": "No installer uploaded yet.",
       "installers.delete": "Delete",
       "installers.confirmDelete": "Delete {{rotulo}} {{versao}}?",
@@ -425,7 +425,7 @@ export const PAGINA = `<!doctype html>
       "server.internalError": "Internal error.",
       "server.botsOffline": "Bots are off: the module dattabse did not open.",
       "server.tryAgain": "Could not complete it; try again.",
-      "server.invalidFileName": "Invalid file name: use .exe, .msi, .deb, .rpm, .AppImage, .dmg, .pkg, .zip or .tar.gz.",
+      "server.invalidFileName": "Invalid file name: use .exe, .msi, .deb, .rpm, .AppImage, .dmg, .pkg, .zip, .tar.gz, .blockmap or .apk.",
       "server.invalidSystem": "Invalid system (use {{systems}}).",
       "server.invalidLabel": "Enter the label (e.g. Linux (.deb)).",
       "server.invalidVersion": "Invalid version (e.g. 1.4.3).",
@@ -485,7 +485,7 @@ export const PAGINA = `<!doctype html>
       "installers.labelHint": "Etiqueta (aparece para quien descarga)",
       "installers.send": "Enviar",
       "installers.sendHint": "Enviar con el mismo sistema y etiqueta sustituye el archivo anterior. Quien descarga recibe el enlace por /baixar/… en el servidor principal.",
-      "installers.updateHint": "El AppImage/.deb (Linux) y el .exe (Windows) enviados aquí también alimentan la actualización automática. En Linux, sube el AppImage y el .deb con etiquetas distintas. En Windows, sube también el .blockmap para permitir actualizaciones diferenciales.",
+      "installers.updateHint": "El AppImage/.deb (Linux), el .exe (Windows) y el .apk (Android) enviados aquí también alimentan la actualización automática y la descarga del sitio. En Linux, sube el AppImage y el .deb con etiquetas distintas. En Windows, sube también el .blockmap. En Android, sube el .apk con la misma versión de la app.",
       "installers.empty": "Aún no se envió ningún instalador.",
       "installers.delete": "Borrar",
       "installers.confirmDelete": "¿Borrar {{rotulo}} {{versao}}?",
@@ -556,7 +556,7 @@ export const PAGINA = `<!doctype html>
       "server.internalError": "Error interno.",
       "server.botsOffline": "Bots apagados: la base del módulo no se abrió.",
       "server.tryAgain": "No pude completarlo; inténtalo de nuevo.",
-      "server.invalidFileName": "Nombre de archivo inválido: usa .exe, .msi, .deb, .rpm, .AppImage, .dmg, .pkg, .zip o .tar.gz.",
+      "server.invalidFileName": "Nombre de archivo inválido: usa .exe, .msi, .deb, .rpm, .AppImage, .dmg, .pkg, .zip, .tar.gz, .blockmap o .apk.",
       "server.invalidSystem": "Sistema inválido (usa {{systems}}).",
       "server.invalidLabel": "Indica la etiqueta (ej.: Linux (.deb)).",
       "server.invalidVersion": "Versión inválida (ej.: 1.4.3).",
@@ -602,7 +602,7 @@ export const PAGINA = `<!doctype html>
     "Erro interno.": "server.internalError",
     "Bots desligados: o banco do módulo não abriu.": "server.botsOffline",
     "Não consegui concluir; tente de novo.": "server.tryAgain",
-    "Nome de arquivo inválido: use .exe, .msi, .deb, .rpm, .AppImage, .dmg, .pkg, .zip ou .tar.gz.": "server.invalidFileName",
+    "Nome de arquivo inválido: use .exe, .msi, .deb, .rpm, .AppImage, .dmg, .pkg, .zip, .tar.gz, .blockmap ou .apk.": "server.invalidFileName",
     "Informe o rótulo (ex.: Linux (.deb)).": "server.invalidLabel",
     "Versão inválida (ex.: 1.4.3).": "server.invalidVersion",
     "Arquivo maior que o limite.": "server.fileTooLarge",
@@ -736,6 +736,7 @@ export const PAGINA = `<!doctype html>
     if (/\\.rpm$/i.test(nome)) return { sistema: "linux", rotulo: "Linux (.rpm)" };
     if (/\\.dmg$/i.test(nome)) return { sistema: "macos", rotulo: "macOS (DMG)" };
     if (/\\.(pkg|zip)$/i.test(nome)) return { sistema: "macos", rotulo: "macOS" };
+    if (/\\.apk$/i.test(nome)) return { sistema: "android", rotulo: "Android (APK)" };
     return { sistema: "windows", rotulo: "Windows" };
   };
   const chave = (arquivo) => arquivo.name + ":" + arquivo.size + ":" + arquivo.lastModified;
@@ -788,10 +789,10 @@ export const PAGINA = `<!doctype html>
       const etiquetaSistema = document.createElement("label");
       etiquetaSistema.textContent = T("installers.system");
       const sistema = document.createElement("select");
-      for (const valor of ["windows", "linux", "macos"]) {
+      for (const valor of ["windows", "linux", "macos", "android"]) {
         const opcao = document.createElement("option");
         opcao.value = valor;
-        opcao.textContent = valor === "macos" ? "macOS" : valor[0].toUpperCase() + valor.slice(1);
+        opcao.textContent = valor === "macos" ? "macOS" : valor === "android" ? "Android" : valor[0].toUpperCase() + valor.slice(1);
         sistema.append(opcao);
       }
       sistema.value = item.sistema;
