@@ -1,5 +1,5 @@
-import { render, screen } from "@testing-library/react";
-import { beforeEach, describe, expect, it } from "vitest";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useCall } from "@/stores/call";
 import { useChat } from "@/stores/chat";
 import type { Room, RoomSummary } from "@/types/signaling-internal";
@@ -36,7 +36,13 @@ const montar = () => render(<Topo aoAvisar={() => {}} />);
 describe("room header", () => {
   beforeEach(() => {
     useCall.setState({ sala: null, salaDeTexto: null, salas: [PATIO, ESTUDIO] });
-    useChat.setState({ deFora: false, sala: null });
+    useChat.setState({
+      deFora: false,
+      sala: null,
+      aberto: false,
+      destacado: false,
+      naoLidas: 0,
+    });
   });
 
   it("no room, invites you to choose one", () => {
@@ -67,5 +73,45 @@ describe("room header", () => {
     expect(screen.getByTestId("titulo-da-sala")).toHaveTextContent("Pátio");
     expect(screen.getByText("sala de voz ativa")).toBeInTheDocument();
     expect(screen.getByTestId("codigo-da-sala")).toHaveTextContent("PATIO");
+  });
+
+  it("mobile: the brand opens the rooms drawer and people is the action outside the call", () => {
+    const alternarMenu = vi.fn();
+    const alternarPessoas = vi.fn();
+    render(
+      <Topo
+        aoAvisar={() => {}}
+        menuAberto
+        aoAlternarMenu={alternarMenu}
+        pessoasAbertas
+        aoAlternarPessoas={alternarPessoas}
+        pessoasOnline={7}
+      />,
+    );
+
+    const menu = screen.getByTestId("abrir-menu");
+    expect(menu).toHaveAttribute("aria-expanded", "true");
+    fireEvent.click(menu);
+    expect(alternarMenu).toHaveBeenCalledOnce();
+
+    const pessoas = screen.getByTestId("acao-mobile-pessoas");
+    expect(pessoas).toHaveAttribute("aria-pressed", "true");
+    expect(pessoas).toHaveTextContent("7");
+    fireEvent.click(pessoas);
+    expect(alternarPessoas).toHaveBeenCalledOnce();
+    expect(screen.queryByTestId("acao-mobile-chat")).toBeNull();
+  });
+
+  it("mobile: inside the voice room the action becomes chat", () => {
+    useCall.setState({ sala: NA_CHAMADA });
+    render(<Topo aoAvisar={() => {}} />);
+
+    expect(screen.queryByTestId("acao-mobile-pessoas")).toBeNull();
+    const chat = screen.getByTestId("acao-mobile-chat");
+    fireEvent.click(chat);
+    expect(useChat.getState().aberto).toBe(true);
+
+    fireEvent.click(chat);
+    expect(useChat.getState().aberto).toBe(false);
   });
 });
