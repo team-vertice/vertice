@@ -81,6 +81,11 @@ export interface PonteDoDesktop {
  */
   atualizacao?: UpdateBridge;
   /**
+ * Prevents the system from suspending the app while a call is active.
+ * Desktop only; absent in the browser.
+ */
+  definirSegundoPlano?(ativo: boolean): Promise<{ ativo?: boolean; error?: string }>;
+  /**
  * Registers global shortcuts; returns those that the system refused.
  */
   definirAtalhos?(
