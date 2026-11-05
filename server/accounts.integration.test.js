@@ -168,6 +168,7 @@ describe("published server", () => {
 
     const downloads = await fetch(`${base}/api/downloads`);
     assert.equal(downloads.status, 200);
+    assert.equal(downloads.headers.get("access-control-allow-origin"), "*");
   });
 
   it("HTTP: a valid JWT passes upload authentication", async () => {
