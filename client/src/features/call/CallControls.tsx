@@ -16,8 +16,8 @@ import { useAudio } from "@/stores/audio";
 import { useCall } from "@/stores/call";
 import { useStreaming } from "@/stores/streaming";
 import { useCamera } from "@/stores/camera";
+import { dispositivoMovel } from "@/lib/device";
 import { GiMusicalNotes } from "react-icons/gi";
-import { IoSettingsOutline } from "react-icons/io5";
 
 interface Props {
   ajustesAbertos: boolean;
@@ -44,6 +44,9 @@ export function ControlesDaChamada({
   const { situacao, sala: room } = useCall();
   const sharing = useStreaming((state) => state.compartilhando);
   const camera = useCamera((state) => state.ligada);
+  // Screen capture does not exist in Android browsers; do not offer a button
+  // that can only fail. If a share is already running, keep the stop button.
+  const mostrarTela = !dispositivoMovel() || sharing;
 
   const alternarTela = async () => {
     if (sharing) return stopStreaming();
@@ -72,21 +75,25 @@ export function ControlesDaChamada({
         </div>
       </div>
 
-      <div className="control-actions">
-        {aoAlternarEfeitos && (
-          <button
-            className="control-button round subtle"
-            title={t("call.controls.soundEffects")}
-            aria-label={t("call.controls.soundEffects")}
-            aria-expanded={efeitosAbertos}
-            data-testid="botao-efeitos"
-            onClick={(event) =>
-              aoAlternarEfeitos(event.currentTarget.getBoundingClientRect())
-            }
-          >
-            <GiMusicalNotes size="18px" />
-          </button>
-        )}
+      <div className="control-dock">
+        {/* Slim pull handle above the dock: it opens the audio drawer and
+            replaces the old gear button, which is gone from the row. */}
+        <button
+          type="button"
+          className="audio-drawer-pull"
+          title={t("call.controls.audioSettings")}
+          aria-label={t("call.controls.audioSettings")}
+          aria-expanded={ajustesAbertos}
+          data-testid="abrir-ajustes-de-audio"
+          onClick={(event) =>
+            aoAlternarAjustes(event.currentTarget.getBoundingClientRect())
+          }
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="m6 15 6-6 6 6" />
+          </svg>
+        </button>
+        <div className="control-actions">
         <div className="control-group">
           <button
             className={`control-button round ${mudo ? "is-off" : ""}`}
@@ -125,19 +132,6 @@ export function ControlesDaChamada({
               <PhoneIcon isMuted={surdo} />
             </span>
           </button>
-          <button
-            className="control-button round subtle"
-            title={t("call.controls.audioSettings")}
-            aria-label={t("call.controls.audioSettings")}
-            aria-expanded={ajustesAbertos}
-            data-testid="botao-ajustes-de-audio"
-            onClick={(event) =>
-              aoAlternarAjustes(event.currentTarget.getBoundingClientRect())
-            }
-            style={{ height: "15px", width: "15px" }}
-          >
-            <IoSettingsOutline fontSize="20px" />
-          </button>
         </div>
 
         <button
@@ -158,27 +152,45 @@ export function ControlesDaChamada({
           </span>
         </button>
 
-        <button
-          className={`control-button round screen-button ${sharing ? "active" : ""}`}
-          title={
-            sharing
-              ? t("call.controls.stopSharing")
-              : t("call.controls.shareScreen")
-          }
-          aria-label={
-            sharing
-              ? t("call.controls.stopSharing")
-              : t("call.controls.shareScreen")
-          }
-          aria-pressed={sharing}
-          disabled={!room}
-          data-testid="botao-tela"
-          onClick={() => void alternarTela()}
-        >
-          <span className="control-icon">
-            <ScreenIcon sharing={sharing} />
-          </span>
-        </button>
+        {mostrarTela && (
+          <button
+            className={`control-button round screen-button ${sharing ? "active" : ""}`}
+            title={
+              sharing
+                ? t("call.controls.stopSharing")
+                : t("call.controls.shareScreen")
+            }
+            aria-label={
+              sharing
+                ? t("call.controls.stopSharing")
+                : t("call.controls.shareScreen")
+            }
+            aria-pressed={sharing}
+            disabled={!room || ajustesAbertos}
+            data-testid="botao-tela"
+            onClick={() => void alternarTela()}
+          >
+            <span className="control-icon">
+              <ScreenIcon sharing={sharing} />
+            </span>
+          </button>
+        )}
+
+        {aoAlternarEfeitos && (
+          <button
+            className="control-button round subtle"
+            title={t("call.controls.soundEffects")}
+            aria-label={t("call.controls.soundEffects")}
+            aria-expanded={efeitosAbertos}
+            disabled={ajustesAbertos}
+            data-testid="botao-efeitos"
+            onClick={(event) =>
+              aoAlternarEfeitos(event.currentTarget.getBoundingClientRect())
+            }
+          >
+            <GiMusicalNotes size="18px" />
+          </button>
+        )}
 
         <button
           className="control-button round danger"
@@ -187,9 +199,7 @@ export function ControlesDaChamada({
           disabled={!room}
           data-testid="botao-sair"
           onClick={sairDaSala}
-          style={{ width: "100px", borderRadius: "30px", gap: "8px" }}
         >
-          <text className="glyph">{t("call.controls.hangUp")}</text>
           <span className="control-icon">
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path
@@ -199,6 +209,7 @@ export function ControlesDaChamada({
             </svg>
           </span>
         </button>
+        </div>
       </div>
     </footer>
   );

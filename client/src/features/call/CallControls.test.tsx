@@ -41,6 +41,36 @@ describe("ControlesDaChamada", () => {
     expect(screen.getByTestId("botao-microfone")).toHaveAccessibleName("Desligar microfone");
   });
 
+  it("the gear is gone and a slim pull above the dock opens the drawer", async () => {
+    const alternar = vi.fn();
+    render(
+      <ControlesDaChamada ajustesAbertos={false} aoAlternarAjustes={alternar} />,
+    );
+    expect(screen.queryByTestId("botao-ajustes-de-audio")).toBeNull();
+    const puxador = screen.getByTestId("abrir-ajustes-de-audio");
+    expect(puxador).toHaveAccessibleName("Ajustes de áudio");
+    expect(puxador).toHaveClass("audio-drawer-pull");
+    expect(puxador.querySelector("svg")).not.toBeNull();
+    await userEvent.click(puxador);
+    expect(alternar).toHaveBeenCalledOnce();
+  });
+
+  it("disables screen sharing and sound while the audio drawer is open", () => {
+    const props = {
+      aoAlternarAjustes: () => {},
+      aoAlternarEfeitos: () => {},
+    };
+    const { rerender } = render(
+      <ControlesDaChamada ajustesAbertos={false} {...props} />,
+    );
+    expect(screen.getByTestId("botao-tela")).toBeEnabled();
+    expect(screen.getByTestId("botao-efeitos")).toBeEnabled();
+
+    rerender(<ControlesDaChamada ajustesAbertos {...props} />);
+    expect(screen.getByTestId("botao-tela")).toBeDisabled();
+    expect(screen.getByTestId("botao-efeitos")).toBeDisabled();
+  });
+
   it("shows the connection status in words", () => {
     useCall.setState({ situacao: "reconectando" });
     render(<ControlesDaChamada ajustesAbertos={false} aoAlternarAjustes={() => {}} />);
@@ -64,6 +94,24 @@ describe("ControlesDaChamada", () => {
 
     act(() => useCamera.setState({ ligada: true }));
     expect(screen.getByTestId("botao-camera")).toHaveAccessibleName("Desligar câmera");
+  });
+
+  it("on mobile the screen sharing button is hidden", () => {
+    const original = navigator.userAgent;
+    Object.defineProperty(navigator, "userAgent", {
+      configurable: true,
+      value: "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Mobile",
+    });
+    try {
+      render(<ControlesDaChamada ajustesAbertos={false} aoAlternarAjustes={() => {}} />);
+      expect(screen.queryByTestId("botao-tela")).toBeNull();
+      expect(screen.getByTestId("botao-camera")).toBeInTheDocument();
+    } finally {
+      Object.defineProperty(navigator, "userAgent", {
+        configurable: true,
+        value: original,
+      });
+    }
   });
 
   it("sharing, the same button ends the stream", async () => {
