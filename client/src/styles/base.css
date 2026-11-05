@@ -394,6 +394,21 @@ button {
   padding: 0 clamp(24px, 5vw, 76px);
   border-bottom: 1px solid var(--line);
 }
+/* Mobile-only pieces: hidden on the desktop layout. */
+.mobile-brand,
+.mobile-action,
+.sidebar-close-mobile,
+.mobile-menu-backdrop {
+  display: none;
+}
+.topbar-actions-desktop {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.room-heading-copy {
+  min-width: 0;
+}
 .room-heading {
   display: flex;
   align-items: center;
@@ -1152,7 +1167,11 @@ body.tem-transmissao.view-destaque .participant-botao-texto {
   transform: translateY(-1px);
 }
 .control-button.danger {
+  justify-content: center;
+  width: 44px;
+  padding: 0;
   border-color: rgba(239, 128, 107, 0.35);
+  border-radius: 50%;
   color: var(--coral);
   background: transparent;
 }
@@ -2605,4 +2624,676 @@ body.tem-transmissao.view-transmissao .remote-media-card {
 .efeitos-trecho-info {
   color: var(--muted);
   font-size: 12px;
+}
+
+/* ==========================================================================
+ * Compact layout (portrait phones and short/landscape screens).
+ *
+ * The class comes from useBodyClasses, using the same condition as the old
+ * scattered breakpoints. The sidebar leaves the flow and becomes a drawer
+ * opened by the Vértice icon in the top bar; the room keeps the whole width.
+ * ========================================================================== */
+body.layout-mobile .app-shell {
+  display: flex;
+  flex-direction: column;
+  height: calc(100dvh - var(--topo-da-janela));
+}
+body.layout-mobile .main-content {
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+}
+
+/* ---- top bar ---- */
+body.layout-mobile .topbar {
+  height: 60px;
+  padding: 0 10px;
+  gap: 8px;
+  flex: 0 0 auto;
+  background: rgba(16, 19, 18, 0.92);
+}
+body.layout-mobile .room-heading {
+  flex: 1 1 auto;
+  min-width: 0;
+  gap: 9px;
+}
+body.layout-mobile .room-heading-copy {
+  min-width: 0;
+}
+body.layout-mobile .room-symbol {
+  display: none;
+}
+body.layout-mobile .mobile-brand {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 1px solid rgba(199, 242, 119, 0.34);
+  border-radius: 50%;
+  color: var(--ink);
+  background: rgba(199, 242, 119, 0.07);
+}
+body.layout-mobile .mobile-brand.is-open {
+  color: var(--canvas);
+  border-color: var(--lime);
+  background: var(--lime);
+}
+body.layout-mobile .mobile-brand .brand-mark {
+  width: 23px;
+  height: 23px;
+}
+body.layout-mobile .room-heading h1 {
+  overflow: hidden;
+  font-size: 16px;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+body.layout-mobile .room-heading p {
+  display: block;
+  margin-top: 2px;
+  overflow: hidden;
+  color: var(--faint);
+  font-size: 10px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+body.layout-mobile .topbar-actions {
+  flex: 0 0 auto;
+  gap: 0;
+}
+body.layout-mobile .topbar-actions-desktop {
+  display: none;
+}
+body.layout-mobile .mobile-action {
+  display: grid;
+  position: relative;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border: 1px solid rgba(199, 242, 119, 0.34);
+  border-radius: 50%;
+  color: var(--canvas);
+  background: var(--lime);
+}
+body.layout-mobile .mobile-action[aria-pressed="true"] {
+  color: var(--ink);
+  border-color: var(--line);
+  background: var(--panel-soft);
+}
+body.layout-mobile .mobile-action .chat-badge {
+  top: -3px;
+  right: -3px;
+}
+
+/* ---- sidebar as a drawer ---- */
+body.layout-mobile .sidebar {
+  position: fixed;
+  z-index: 75;
+  top: var(--topo-da-janela);
+  bottom: 0;
+  left: 0;
+  width: min(86vw, 340px);
+  max-width: 340px;
+  height: auto;
+  padding: 18px 14px 14px;
+  border-right: 1px solid var(--line);
+  border-bottom: 0;
+  background: var(--canvas);
+  box-shadow: 18px 0 50px rgba(0, 0, 0, 0.55);
+  overflow-y: auto;
+  transform: translateX(-105%);
+  visibility: hidden;
+  transition:
+    transform 0.22s ease,
+    visibility 0.22s;
+}
+body.layout-mobile .sidebar.is-mobile-open {
+  transform: none;
+  visibility: visible;
+}
+body.layout-mobile .sidebar-close-mobile {
+  display: grid;
+  position: absolute;
+  z-index: 1;
+  top: 10px;
+  right: 10px;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  color: var(--muted);
+  background: var(--panel);
+  font-size: 14px;
+}
+body.layout-mobile .sidebar-close-mobile:hover {
+  color: var(--lime);
+  border-color: rgba(199, 242, 119, 0.4);
+}
+body.layout-mobile .sidebar .brand-lockup {
+  display: flex;
+  margin-bottom: 18px;
+  padding-right: 38px;
+}
+body.layout-mobile .sidebar .sidebar-section-heading {
+  display: flex;
+  margin: 0;
+  padding: 0 10px 8px;
+}
+body.layout-mobile .sidebar .sidebar-section-heading span {
+  display: inline;
+}
+body.layout-mobile .sidebar .join-room-form {
+  display: flex;
+  margin: 0 4px 10px;
+}
+body.layout-mobile .sidebar-footer {
+  display: block;
+  margin-top: auto;
+  padding: 12px 4px 0;
+}
+body.layout-mobile .profile-details {
+  display: block;
+}
+/* The old icon-only strip stacked the profile; inside the drawer it is a row. */
+body.layout-mobile .sidebar .profile-row {
+  flex-direction: row;
+  align-items: center;
+  gap: 9px;
+}
+body.layout-mobile .sidebar .room-list {
+  display: grid;
+  gap: 10px;
+  padding-bottom: 4px;
+  overflow-y: auto;
+}
+body.layout-mobile .sidebar .room-item {
+  display: flex;
+  flex-direction: column;
+}
+body.layout-mobile .sidebar .room-group {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+body.layout-mobile .sidebar .room-group-title {
+  display: flex;
+}
+body.layout-mobile .sidebar .room-group-nova {
+  display: block;
+}
+body.layout-mobile .sidebar .room-grip {
+  display: grid;
+}
+body.layout-mobile .sidebar .room-members {
+  display: block;
+}
+body.layout-mobile .sidebar .room-members-toggle {
+  display: grid;
+}
+body.layout-mobile .sidebar .room-chat {
+  display: grid;
+}
+body.layout-mobile .sidebar .room-button {
+  min-width: 0;
+  padding: 8px 10px;
+}
+body.layout-mobile .sidebar .room-name {
+  display: block;
+}
+body.layout-mobile .sidebar .room-count {
+  display: inline-block;
+}
+body.layout-mobile .mobile-menu-backdrop {
+  display: block;
+  position: fixed;
+  z-index: 70;
+  inset: var(--topo-da-janela) 0 0;
+  width: auto;
+  height: auto;
+  padding: 0;
+  border: 0;
+  background: rgba(4, 6, 5, 0.62);
+}
+
+/* ---- room and its floating bottom controls ---- */
+body.layout-mobile .people-fab,
+body.layout-mobile .chat-fab {
+  display: none;
+}
+body.layout-mobile .content-scroll {
+  padding: 16px 14px 20px;
+}
+body.layout-mobile .welcome-block h2 {
+  font-size: clamp(24px, 8vw, 34px);
+  letter-spacing: -1.2px;
+}
+body.layout-mobile .welcome-block p {
+  font-size: 13px;
+}
+body.layout-mobile .voice-stage {
+  margin-top: 14px;
+}
+body.layout-mobile .participant-grid {
+  gap: 8px;
+}
+body.layout-mobile .section-heading {
+  flex-wrap: wrap;
+  row-gap: 8px;
+  gap: 10px;
+  padding-bottom: 12px;
+}
+body.layout-mobile .section-heading h3 {
+  font-size: 16px;
+}
+body.layout-mobile .stage-tools {
+  margin-left: auto;
+}
+body.layout-mobile .call-controls {
+  padding: 8px 10px calc(8px + env(safe-area-inset-bottom));
+  gap: 0;
+  border-top: 0;
+  background: linear-gradient(180deg, transparent, rgba(16, 19, 18, 0.55));
+}
+body.layout-mobile .voice-status {
+  display: none;
+}
+body.layout-mobile .control-actions {
+  width: auto;
+  max-width: 100%;
+  flex: 0 1 auto;
+  margin: 0 auto;
+  padding: 5px;
+  flex-wrap: nowrap;
+  justify-content: center;
+  justify-content: safe center;
+  gap: 6px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: rgba(23, 26, 25, 0.94);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.38);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+body.layout-mobile .control-actions::-webkit-scrollbar {
+  display: none;
+}
+body.layout-mobile .control-group {
+  top: 0;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+body.layout-mobile .control-button.subtle {
+  color: var(--ink);
+  border-color: var(--line);
+  background: rgba(255, 255, 255, 0.07);
+}
+body.layout-mobile .control-button {
+  flex: 0 0 auto;
+  justify-content: center;
+}
+body.layout-mobile .control-button.round {
+  width: 42px;
+  height: 42px;
+}
+body.layout-mobile .control-button.danger {
+  width: 42px;
+  padding: 0;
+  gap: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body.layout-mobile .sidebar {
+    transition: none;
+  }
+}
+
+/* ---- desktop footer: one coherent dock for the call actions ---- */
+body:not(.layout-mobile) .control-actions {
+  flex-wrap: nowrap;
+  gap: 6px;
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: rgba(23, 26, 25, 0.9);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.3);
+}
+body:not(.layout-mobile) .control-group {
+  top: 0;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+/* ---- sino de notificações ---- */
+.notification-bell {
+  position: relative;
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  color: var(--muted);
+  background: var(--panel-soft);
+  transition:
+    color 0.15s ease,
+    border-color 0.15s ease,
+    background 0.15s ease;
+}
+.notification-bell:hover,
+.notification-bell.is-open {
+  color: var(--lime);
+  border-color: rgba(199, 242, 119, 0.4);
+  background: rgba(199, 242, 119, 0.08);
+}
+.notification-badge {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  min-width: 19px;
+  padding: 2px 5px;
+  border-radius: 999px;
+  color: #1a0d0a;
+  background: var(--coral);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+}
+.notifications-panel {
+  width: min(360px, calc(100vw - 24px));
+  max-height: min(70dvh, 460px);
+  padding: 12px;
+  gap: 10px;
+}
+.notifications-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.notifications-header h3 {
+  font-size: 13px;
+}
+.notifications-clear {
+  padding: 4px 7px;
+  border: 0;
+  border-radius: 6px;
+  color: var(--muted);
+  background: transparent;
+  font-size: 11px;
+}
+.notifications-clear:hover:not(:disabled) {
+  color: var(--coral);
+  background: rgba(239, 128, 107, 0.1);
+}
+.notifications-clear:disabled {
+  opacity: 0.4;
+}
+.notifications-empty {
+  margin: 0;
+  padding: 18px 8px;
+  color: var(--faint);
+  font-size: 12px;
+  text-align: center;
+}
+.notifications-list {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+.notification-item {
+  display: flex;
+  width: 100%;
+  gap: 9px;
+  padding: 8px;
+  border: 0;
+  border-radius: 8px;
+  color: var(--ink);
+  background: transparent;
+  text-align: left;
+}
+.notification-item:hover,
+.notification-item:focus-visible {
+  background: rgba(255, 255, 255, 0.06);
+}
+.notification-icon {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  color: var(--lime);
+  background: rgba(199, 242, 119, 0.1);
+}
+.notification-icon.is-atencao {
+  color: var(--yellow);
+  background: rgba(240, 198, 116, 0.12);
+}
+.notification-copy {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+  gap: 2px;
+}
+.notification-line {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+}
+.notification-line strong {
+  overflow: hidden;
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.notification-line small {
+  flex: 0 0 auto;
+  color: var(--faint);
+  font-size: 9px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.notification-text {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.35;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.notification-meta {
+  color: var(--faint);
+  font-size: 10px;
+}
+
+body.layout-mobile .topbar-actions {
+  width: 25%;
+  min-width: 92px;
+  justify-content: space-between;
+  gap: 4px;
+}
+body.layout-mobile .notification-bell {
+  width: 42px;
+  height: 42px;
+}
+
+/* The dock is the body of the drawer: the slim pull sits just above it and
+   the buttons stay in the same place when the panel opens. */
+.control-dock {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+}
+body.layout-mobile .control-dock {
+  width: 100%;
+}
+body:not(.layout-mobile) .control-dock {
+  width: 360px;
+  max-width: 100%;
+}
+.audio-drawer-pull {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 54px;
+  height: 18px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-bottom: 0;
+  border-radius: 10px 10px 0 0;
+  color: var(--faint);
+  background: rgba(23, 26, 25, 0.94);
+  transition:
+    color 0.15s ease,
+    border-color 0.15s ease,
+    background 0.15s ease;
+}
+.control-dock .audio-drawer-pull {
+  margin-bottom: -1px;
+}
+.audio-drawer-pull:hover,
+.audio-drawer-pull:focus-visible {
+  color: var(--lime);
+  border-color: rgba(199, 242, 119, 0.4);
+  background: rgba(199, 242, 119, 0.08);
+}
+.audio-drawer-pull svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.audio-drawer-pull.is-drawer {
+  position: absolute;
+  top: -18px;
+  left: 50%;
+  z-index: 1;
+  transform: translateX(-50%);
+  background: var(--panel);
+}
+
+/* ---- gaveta de ajustes de áudio ---- */
+/* The footer stays behind the drawer: the same controls move to its top, so
+   the old dock must not receive clicks (or show a second pull) underneath. */
+body.audio-drawer-open .app-shell .call-controls {
+  pointer-events: none;
+}
+body.audio-drawer-open .app-shell .control-dock .audio-drawer-pull {
+  visibility: hidden;
+}
+.audio-drawer {
+  position: fixed;
+  z-index: 80;
+  bottom: 0;
+  left: 50%;
+  display: flex;
+  flex-direction: column;
+  width: min(100%, 560px);
+  max-height: min(86dvh, 760px);
+  transform: translateX(-50%);
+  border: 1px solid var(--line);
+  border-bottom: 0;
+  border-radius: 18px 18px 0 0;
+  background: var(--panel);
+  box-shadow: 0 -24px 70px rgba(0, 0, 0, 0.55);
+  animation: audio-drawer-sobe 0.22s ease-out both;
+}
+@keyframes audio-drawer-sobe {
+  from {
+    transform: translate(-50%, 100%);
+    opacity: 0.6;
+  }
+}
+.audio-drawer.is-closing {
+  animation: audio-drawer-desce 0.2s ease-in both;
+}
+@keyframes audio-drawer-desce {
+  to {
+    transform: translate(-50%, 100%);
+    opacity: 0.6;
+  }
+}
+/* On the desktop the drawer grows from the call buttons, not from the center
+   of the stage: same right edge as the footer controls. */
+body:not(.layout-mobile) .audio-drawer {
+  left: auto;
+  right: clamp(24px, 5vw, 76px);
+  /* Same width as the call dock: the buttons become the top of the drawer. */
+  width: min(360px, calc(100vw - 48px));
+  transform: none;
+  animation-name: audio-drawer-sobe-lado;
+}
+@keyframes audio-drawer-sobe-lado {
+  from {
+    transform: translateY(100%);
+    opacity: 0.6;
+  }
+}
+body:not(.layout-mobile) .audio-drawer.is-closing {
+  animation-name: audio-drawer-desce-lado;
+}
+@keyframes audio-drawer-desce-lado {
+  to {
+    transform: translateY(100%);
+    opacity: 0.6;
+  }
+}
+.audio-drawer-controls {
+  flex: none;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--line);
+}
+.audio-drawer .call-controls {
+  justify-content: center;
+  padding: 2px 0;
+  border-top: 0;
+  background: transparent;
+}
+/* The drawer has its own pull; the footer pull would be a second handle. */
+.audio-drawer .control-dock .audio-drawer-pull {
+  display: none;
+}
+.audio-drawer .voice-status {
+  display: none;
+}
+.audio-drawer-body {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  padding: 12px 16px 16px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+@media (prefers-reduced-motion: reduce) {
+  .audio-drawer,
+  .audio-drawer.is-closing {
+    animation: none;
+  }
 }
