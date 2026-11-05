@@ -7,11 +7,19 @@ const links = [
   { id: "linux-deb", sistema: "linux", rotulo: "Linux (.deb)", url: "https://baixar.exemplo/vertice.deb" },
   { id: "linux-appimage", sistema: "linux", rotulo: "Linux (AppImage)", url: "https://baixar.exemplo/vertice.AppImage" },
   { id: "macos", sistema: "macos", rotulo: "macOS", url: "https://baixar.exemplo/vertice.dmg" },
+  {
+    id: "android",
+    sistema: "android",
+    rotulo: "Android (APK)",
+    versao: "2.7.0",
+    url: "https://baixar.exemplo/vertice.apk",
+  },
 ];
 
 const WINDOWS = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/140";
 const LINUX = "Mozilla/5.0 (X11; Linux x86_64; rv:130.0) Firefox/130";
-const CELULAR = "Mozilla/5.0 (Linux; Android 14; Pixel 8) Chrome/140 Mobile";
+const ANDROID = "Mozilla/5.0 (Linux; Android 14; Pixel 8) Chrome/140 Mobile";
+const IPHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) Safari";
 
 const comNavegador = (userAgent: string) =>
   Object.defineProperty(navigator, "userAgent", { value: userAgent, configurable: true });
@@ -69,8 +77,43 @@ describe("notice to download the app", () => {
     expect(screen.queryByTestId("aviso-do-app")).toBeNull();
   });
 
-  it("cell phone, server without links or server down: nothing appears, and nothing is spent", async () => {
-    comNavegador(CELULAR);
+  it("Android browser gets the APK", async () => {
+    comNavegador(ANDROID);
+    servidorCom({ versao: "2.7.0", links });
+    await montar();
+    expect(screen.getByTestId("aviso-sistema")).toHaveValue("android");
+    expect(screen.getByTestId("aviso-baixar")).toHaveAttribute(
+      "href",
+      "https://baixar.exemplo/vertice.apk",
+    );
+  });
+
+  it("Android without an APK does not offer a desktop installer", async () => {
+    comNavegador(ANDROID);
+    servidorCom({
+      versao: "2.7.0",
+      links: links.filter((item) => item.sistema !== "android"),
+    });
+    await montar();
+    expect(screen.queryByTestId("aviso-do-app")).toBeNull();
+    expect(sessionStorage.length).toBe(0);
+  });
+
+  it("the native Android app does not invite itself to download", async () => {
+    comNavegador(ANDROID);
+    vi.stubGlobal("Capacitor", {
+      isNativePlatform: () => true,
+      getPlatform: () => "android",
+      Plugins: {},
+    });
+    servidorCom({ versao: "2.7.0", links });
+    await montar();
+    expect(screen.queryByTestId("aviso-do-app")).toBeNull();
+    expect(sessionStorage.length).toBe(0);
+  });
+
+  it("iPhone, server without links or server down: nothing appears, and nothing is spent", async () => {
+    comNavegador(IPHONE);
     servidorCom({ versao: null, links });
     await montar();
     expect(screen.queryByTestId("aviso-do-app")).toBeNull();
@@ -100,6 +143,19 @@ describe("notice to download the app", () => {
       expect(notice).toHaveTextContent("9.0.0");
       expect(notice).toHaveTextContent("1.4.3");
       expect(screen.getByTestId("aviso-baixar")).toHaveAttribute("href", "https://baixar.exemplo/vertice.deb");
+    });
+
+    it("compares the desktop link version, even when Android is ahead", async () => {
+      noDesktop("linux");
+      servidorCom({
+        versao: "9.0.0",
+        links: [
+          { ...links[1], versao: "2.7.0" },
+          { ...links[4], versao: "9.0.0" },
+        ],
+      });
+      await montar({ versaoInstalada: "2.7.0" });
+      expect(screen.queryByTestId("aviso-do-app")).toBeNull();
     });
 
     it("in the latest version, nothing appears", async () => {
