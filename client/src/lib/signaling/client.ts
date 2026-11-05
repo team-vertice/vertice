@@ -236,6 +236,10 @@ export class ClienteDeSinalizacao {
       const silencio = Date.now() - this.ultimaMensagem;
       const visivel =
         typeof document === "undefined" || document.visibilityState === "visible";
+      // A hidden tab has its timers frozen; treating that as server silence
+      // would show the loss screen while the app is not even on screen. On
+      // return, the visibility handler reconnects or confirms the socket.
+      if (!visivel) return;
       const limiteDeAviso = visivel
         ? Math.min(
             CONEXAO.silencioParaAviso,
@@ -264,6 +268,32 @@ export class ClienteDeSinalizacao {
         });
       }
     }, CONEXAO.intervaloDoVigia);
+  }
+
+  /**
+ * Retry when the app comes back from the background. Unlike `reconectarAgora`,
+ * it first returns the state to "connecting": the person should not see the
+ * "connection lost" screen for a socket that only slept with the app.
+ */
+  retomarSilencioso(): void {
+    this.cancelarReconexaoPendente();
+    if (this.desistir) clearTimeout(this.desistir);
+    this.desistir = null;
+    this.tentativas = 0;
+    const anterior = this.socket;
+    this.socket = null;
+    try {
+      anterior?.close();
+    } catch {
+      /* it was already closing */
+    }
+    this.atualizar({
+      conectado: false,
+      reconectando: false,
+      desistiu: false,
+      incompativel: undefined,
+    });
+    this.conectar();
   }
 
   /**
