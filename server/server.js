@@ -1805,16 +1805,23 @@ async function notifyMentions({ id, sala: code, texto: text, autor: author, auto
   const room = rooms.get(code);
   if (!room) return;
   for (const client of sockets.values()) {
+    if (client.bot) continue;
     // Server mode has a profile; in local mode the account is the in-memory record.
     const account = client.conta ?? null;
     const local = accounts ? null : client.user ?? null;
     const accountId = account?.id ?? local?.id ?? null;
-    if (!accountId || accountId === authorAccount) continue;
+    // A guest has no @login, but still has a name; otherwise a mention of a
+    // guest in another room would be silently ignored.
     const user = account?.usuario ?? local?.username ?? null;
-    const displayName = account?.exibicao ?? local?.exibicao ?? user;
+    const displayName = account?.exibicao ?? local?.exibicao ?? user ?? client.name;
+    if (accountId ? accountId === authorAccount : displayName === author)
+      continue;
     if (!mentionsInText(text, user) && !mentionsInText(text, displayName))
       continue;
-    if (accounts && !canSeeRoom(account, room)) continue;
+    // Accounts obey the room ACL. Guests only see public rooms; protected rooms
+    // are not in their list, so they cannot be mentioned from one.
+    if (accounts && accountId && !canSeeRoom(account, room)) continue;
+    if (!accountId && room.senha) continue;
     send(client, {
       type: "chat:mencao",
       id,
