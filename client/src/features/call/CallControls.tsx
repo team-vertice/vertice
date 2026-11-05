@@ -17,6 +17,7 @@ import { useCall } from "@/stores/call";
 import { useStreaming } from "@/stores/streaming";
 import { useCamera } from "@/stores/camera";
 import { dispositivoMovel } from "@/lib/device";
+import { appNativoAndroid } from "@/lib/native/background";
 import { GiMusicalNotes } from "react-icons/gi";
 
 interface Props {
@@ -44,9 +45,9 @@ export function ControlesDaChamada({
   const { situacao, sala: room } = useCall();
   const sharing = useStreaming((state) => state.compartilhando);
   const camera = useCamera((state) => state.ligada);
-  // Screen capture does not exist in Android browsers; do not offer a button
-  // that can only fail. If a share is already running, keep the stop button.
-  const mostrarTela = !dispositivoMovel() || sharing;
+  // Android browsers have no getDisplayMedia; the native app uses
+  // MediaProjection. If a share is already running, always keep the stop button.
+  const mostrarTela = !dispositivoMovel() || appNativoAndroid() || sharing;
 
   const alternarTela = async () => {
     if (sharing) return stopStreaming();

@@ -114,6 +114,31 @@ describe("ControlesDaChamada", () => {
     }
   });
 
+  it("shows the screen button in the native Android app", () => {
+    const original = navigator.userAgent;
+    Object.defineProperty(navigator, "userAgent", {
+      configurable: true,
+      value: "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Mobile",
+    });
+    vi.stubGlobal("Capacitor", {
+      isNativePlatform: () => true,
+      getPlatform: () => "android",
+      Plugins: {},
+    });
+    try {
+      render(
+        <ControlesDaChamada ajustesAbertos={false} aoAlternarAjustes={() => {}} />,
+      );
+      expect(screen.getByTestId("botao-tela")).toBeInTheDocument();
+    } finally {
+      vi.unstubAllGlobals();
+      Object.defineProperty(navigator, "userAgent", {
+        configurable: true,
+        value: original,
+      });
+    }
+  });
+
   it("sharing, the same button ends the stream", async () => {
     useStreaming.setState({ compartilhando: true });
     render(<ControlesDaChamada ajustesAbertos={false} aoAlternarAjustes={() => {}} />);
