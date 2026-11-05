@@ -7,6 +7,7 @@ import {
   ipcMain,
   Menu,
   nativeImage,
+  powerSaveBlocker,
   screen,
   session,
   shell,
@@ -331,6 +332,8 @@ let motivoSemAtualizacao = app.isPackaged ? null : "desenvolvimento";
 // shutdown (Quit from the tray, system logout), when it really closes.
 let bandeja = null;
 let saindo = false;
+// Keeps the app running (and WebRTC alive) while the window is hidden in the tray.
+let bloqueioDeSegundoPlano = null;
 const SEM_MOLDURA = process.platform !== "darwin";
 
 // Window icon (taskbar, alt-tab). The packages' one comes from
@@ -749,6 +752,29 @@ function registerBridge() {
   });
 
   ipcMain.handle(
+    "vertice:segundo-plano",
+    guard(async (ativo) => {
+      const ligado = Boolean(ativo);
+      const atual =
+        bloqueioDeSegundoPlano !== null &&
+        powerSaveBlocker.isStarted(bloqueioDeSegundoPlano);
+      if (ligado && !atual) {
+        bloqueioDeSegundoPlano =
+          powerSaveBlocker.start("prevent-app-suspension");
+      } else if (!ligado && bloqueioDeSegundoPlano !== null) {
+        if (powerSaveBlocker.isStarted(bloqueioDeSegundoPlano))
+          powerSaveBlocker.stop(bloqueioDeSegundoPlano);
+        bloqueioDeSegundoPlano = null;
+      }
+      return {
+        ativo:
+          bloqueioDeSegundoPlano !== null &&
+          powerSaveBlocker.isStarted(bloqueioDeSegundoPlano),
+      };
+    }),
+  );
+
+  ipcMain.handle(
     "vertice:janela",
     guard(async (acao) => {
       if (!mainWindow) return { maximizada: false };
@@ -890,8 +916,10 @@ async function createWindow() {
   mainWindow = new BrowserWindow({
     width: 1280,
     height: 820,
-    minWidth: 900,
-    minHeight: 620,
+    // The interface has its own compact layout (drawer + top bar), so the window
+    // can go down to phone widths instead of being clamped to the desktop.
+    minWidth: 320,
+    minHeight: 360,
     show: false,
     backgroundColor: "#101312",
     title: "Vértice",
@@ -951,11 +979,14 @@ async function createWindow() {
     appWindow.on("closed", () => filhas.delete(appWindow));
   });
   mainWindow.on("close", (event) => {
-    // Without a tray (the system has nowhere to show the icon), hiding would leave
-    // the app inaccessible: then closing quits, as before.
-    if (!saindo && bandeja) {
+    // With a tray, closing hides the window and the call keeps running. Without
+    // one (GNOME without an extension, for example), hiding would leave the app
+    // inaccessible — but closing during a call would drop it. In that case the
+    // window minimizes instead, and the taskbar brings it back.
+    if (!saindo && (bandeja || bloqueioDeSegundoPlano !== null)) {
       event.preventDefault();
-      mainWindow.hide();
+      if (bandeja) mainWindow.hide();
+      else mainWindow.minimize();
       return;
     }
     for (const appWindow of filhas) appWindow.close();
@@ -1280,6 +1311,12 @@ app.on("window-all-closed", () => {
 });
 
 app.on("will-quit", () => {
+  if (
+    bloqueioDeSegundoPlano !== null &&
+    powerSaveBlocker.isStarted(bloqueioDeSegundoPlano)
+  )
+    powerSaveBlocker.stop(bloqueioDeSegundoPlano);
+  bloqueioDeSegundoPlano = null;
   globalShortcut.unregisterAll();
   atualizador?.parar();
 });
