@@ -14,6 +14,10 @@ import {
 import { getDesktopBridge, noWindows } from "../desktop/bridge";
 import { PeerManager } from "../webrtc/peers";
 import { videoConstraints } from "../webrtc/quality";
+import {
+  capturaDeTelaNativaDisponivel,
+  iniciarCapturaDeTelaNativa,
+} from "../native/screen-capture";
 
 type Ponte = NonNullable<ReturnType<typeof getDesktopBridge>>;
 
@@ -22,6 +26,7 @@ export const estadoDaTransmissao: {
   som: MediaStream | null;
   somBruto: MediaStream | null;
   pararCapturaProcessLoopback: (() => void) | null;
+  pararCapturaNativa: (() => void) | null;
   /**
  * Indicates whether the loopback already deletes the audio from the application itself.
  */
@@ -31,6 +36,7 @@ export const estadoDaTransmissao: {
   som: null,
   somBruto: null,
   pararCapturaProcessLoopback: null,
+  pararCapturaNativa: null,
   capturaExcluiProprio: false,
 };
 
@@ -166,6 +172,44 @@ export function createStreamingActions(dependencias: {
     let modoLoopbackComCancelamento = false;
     let erroDoAudioSistema: string | null = null;
     estadoDaTransmissao.capturaExcluiProprio = false;
+
+    // Android has no getDisplayMedia in the WebView. The native plugin captures
+    // frames and the canvas stream below feeds the normal WebRTC screen channel.
+    if (capturaDeTelaNativaDisponivel()) {
+      try {
+        const captura = await iniciarCapturaDeTelaNativa(() => {
+          void stopStreaming();
+        });
+        if (!captura) {
+          dependencias.avisar(i18n.t("runtime.shareCancelled"));
+          return;
+        }
+        estadoDaTransmissao.telaStream = captura.stream;
+        estadoDaTransmissao.pararCapturaNativa = () => {
+          void captura.parar();
+        };
+        estadoDaTransmissao.som = null;
+        estadoDaTransmissao.somBruto = null;
+        estadoDaTransmissao.capturaExcluiProprio = false;
+        useStreaming.getState().definirCompartilhando(true);
+        dependencias.som("tela");
+        await dependencias.atualizarTracks();
+        dependencias.anunciarPresenca();
+        dependencias.avisar(i18n.t("runtime.sharedNoSystemAudio"));
+        return;
+      } catch (cause) {
+        const failure = cause as Error & { name?: string };
+        console.error("Failed to start Android screen capture:", failure);
+        dependencias.avisar(
+          failure.name === "NotAllowedError"
+            ? i18n.t("runtime.shareCancelled")
+            : i18n.t("runtime.captureFailed", {
+                motivo: failure.message ?? failure.name,
+              }),
+        );
+        return;
+      }
+    }
 
     if (ponte) {
       if (noWindows() && transmission.comAudio)
@@ -304,6 +348,9 @@ export function createStreamingActions(dependencias: {
   async function stopStreaming(): Promise<void> {
     estadoDaTransmissao.pararCapturaProcessLoopback?.();
     estadoDaTransmissao.pararCapturaProcessLoopback = null;
+    const pararNativa = estadoDaTransmissao.pararCapturaNativa;
+    estadoDaTransmissao.pararCapturaNativa = null;
+    await pararNativa?.();
     estadoDaTransmissao.telaStream
       ?.getTracks()
       .forEach((track) => track.stop());
