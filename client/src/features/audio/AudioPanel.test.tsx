@@ -115,3 +115,40 @@ describe("audio panel: devices", () => {
     expect(opcoes("dispositivo-saida")).toContain("HDMI");
   });
 });
+
+describe("audio drawer", () => {
+  afterEach(() => vi.useRealTimers());
+
+  it("brings the call controls with the drawer and closes by the pull", () => {
+    const fechar = vi.fn();
+    render(
+      <PainelDeAudio
+        ancora={ancora()}
+        aoFechar={fechar}
+        controles={<button data-testid="controles-no-topo">controles</button>}
+      />,
+    );
+    expect(screen.getByTestId("controles-no-topo")).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId("fechar-painel-de-audio"));
+    expect(fechar).toHaveBeenCalledOnce();
+  });
+
+  it("animates out before unmounting", () => {
+    vi.useFakeTimers();
+    const { rerender } = render(
+      <PainelDeAudio ancora={ancora()} aoFechar={() => {}} />,
+    );
+    rerender(<PainelDeAudio ancora={null} aoFechar={() => {}} />);
+    expect(screen.getByTestId("painel-de-audio")).toHaveClass("is-closing");
+
+    act(() => vi.advanceTimersByTime(250));
+    expect(screen.queryByTestId("painel-de-audio")).toBeNull();
+  });
+
+  it("closes with Escape", () => {
+    const fechar = vi.fn();
+    render(<PainelDeAudio ancora={ancora()} aoFechar={fechar} />);
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(fechar).toHaveBeenCalledOnce();
+  });
+});
