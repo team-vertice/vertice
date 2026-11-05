@@ -319,6 +319,11 @@
   .room-grip {
     opacity: 0.5;
   }
+  /* Without hover, the row actions would be unreachable by touch. */
+  .room-actions {
+    opacity: 1;
+    pointer-events: auto;
+  }
 }
 /* While dragging: the room is lifted and text selection is disabled elsewhere. */
 .room-list.arrastando {

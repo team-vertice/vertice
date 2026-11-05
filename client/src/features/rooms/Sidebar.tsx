@@ -50,6 +50,9 @@ interface Props {
   aoInicio?: () => void;
   /** Any room/channel choice leaves the welcome screen. */
   aoAbrirSala?: () => void;
+  /** Mobile drawer: open state and close action. */
+  abertaNoCelular?: boolean;
+  aoFecharMenu?: () => void;
 }
 
 /**
@@ -93,6 +96,8 @@ export function BarraLateral({
   aoGerenciarGrupo,
   aoInicio,
   aoAbrirSala,
+  abertaNoCelular = false,
+  aoFecharMenu,
 }: Props) {
   const { t } = useTranslation();
   const {
@@ -537,7 +542,23 @@ export function BarraLateral({
   );
 
   return (
-    <aside className="sidebar" aria-label={t("rooms.sidebar.navigation")}>
+    <aside
+      id="menu-lateral"
+      className={`sidebar${abertaNoCelular ? " is-mobile-open" : ""}`}
+      aria-label={t("rooms.sidebar.navigation")}
+    >
+      {aoFecharMenu && (
+        <button
+          type="button"
+          className="sidebar-close-mobile"
+          aria-label={t("app.closeMenu")}
+          title={t("app.closeMenu")}
+          data-testid="fechar-menu"
+          onClick={aoFecharMenu}
+        >
+          ✕
+        </button>
+      )}
       <button
         type="button"
         className="brand-lockup"

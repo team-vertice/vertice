@@ -556,4 +556,21 @@ describe("list of rooms with participants", () => {
       "surdo transmitindo camera",
     );
   });
+
+  it("mobile: opens as a drawer and has its own close button", () => {
+    const fechar = vi.fn();
+    render(
+      <BarraLateral
+        aoAbrirConta={() => {}}
+        aoCriarSala={() => {}}
+        aoGerenciarSala={() => {}}
+        aoGerenciarGrupo={() => {}}
+        abertaNoCelular
+        aoFecharMenu={fechar}
+      />,
+    );
+    expect(document.querySelector(".sidebar")).toHaveClass("is-mobile-open");
+    fireEvent.click(screen.getByTestId("fechar-menu"));
+    expect(fechar).toHaveBeenCalledOnce();
+  });
 });
