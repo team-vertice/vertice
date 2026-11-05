@@ -160,3 +160,8 @@
   font-weight: 700;
   letter-spacing: 0.06em;
 }
+
+/* Compact layout: the people drawer floats over the room. */
+body.layout-mobile.pessoas-aberto .app-shell {
+  padding: 0;
+}
