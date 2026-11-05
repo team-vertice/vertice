@@ -45,6 +45,7 @@ import { fromEnglish, toEnglish } from "./protocol-english.js";
 import { resolveSecret } from "./accounts/index.js";
 import { createRoomPersistence } from "./rooms/persistence.js";
 import { readSavedLayout, cleanLayout } from "./rooms/groups.js";
+import { optimizeIceServers } from "./config/ice-selection.js";
 import { groupOfRoom, effectivePermissions } from "./rooms/inheritance.js";
 
 const fallbackIceServers = [
@@ -82,7 +83,7 @@ function cleanIceServers(servers) {
     if (hasTurn && (!server.username || !server.credential)) continue;
     valid.push({ ...server, urls });
   }
-  return valid;
+  return optimizeIceServers(valid);
 }
 
 async function cloudflareTurn() {
@@ -183,7 +184,7 @@ export async function getIceServers() {
       "Incomplete TURN; set TURN_URL, TURN_USER and TURN_PASSWORD together.",
     );
 
-  return fallbackIceServers;
+  return optimizeIceServers(fallbackIceServers);
 }
 
 // The front-end lives in client/, next to this file: the server is the same
@@ -2722,6 +2723,9 @@ const requestHandler = async (request, response) => {
     response.writeHead(200, {
       "Content-Type": "application/json; charset=utf-8",
       "Cache-Control": "no-store",
+      // The native Android client runs from https://localhost, so this public
+      // catalogue is cross-origin.
+      "Access-Control-Allow-Origin": "*",
     });
     return response.end(
       JSON.stringify(installers ? await installers.publicList() : { versao: null, links: [] }),
