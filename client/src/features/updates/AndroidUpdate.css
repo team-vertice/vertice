@@ -1,0 +1,96 @@
+.android-update-banner {
+  position: fixed;
+  z-index: 45;
+  bottom: 104px;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: min(92vw, 620px);
+  padding: 10px 10px 10px 15px;
+  border: 1px solid rgba(199, 242, 119, 0.32);
+  border-radius: 16px;
+  background: rgba(20, 24, 22, 0.97);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.42);
+  color: var(--ink);
+  font-size: 12px;
+  line-height: 1.35;
+  transform: translateX(-50%);
+  backdrop-filter: blur(8px);
+  animation: android-update-in 0.2s ease-out both;
+}
+
+.android-update-banner__copy {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+  gap: 2px;
+}
+
+.android-update-banner strong {
+  color: var(--lime);
+  font-weight: 700;
+}
+
+.android-update-banner small {
+  color: var(--muted);
+}
+
+.android-update-banner small.android-update-banner__error {
+  color: var(--coral);
+}
+
+.android-update-banner__install {
+  flex: 0 0 auto;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--lime);
+  color: #101312;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.android-update-banner__install:disabled {
+  opacity: 0.55;
+}
+
+.android-update-banner__close {
+  flex: 0 0 auto;
+  width: 26px;
+  height: 26px;
+  border: 0;
+  border-radius: 50%;
+  color: var(--muted);
+  background: transparent;
+  font-size: 18px;
+  line-height: 1;
+}
+
+.android-update-banner__close:hover {
+  color: var(--ink);
+  background: rgba(255, 255, 255, 0.06);
+}
+
+@keyframes android-update-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 6px);
+  }
+}
+
+@media (max-width: 560px) {
+  .android-update-banner {
+    bottom: 92px;
+    width: calc(100vw - 24px);
+    padding-left: 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .android-update-banner {
+    animation: none;
+  }
+}
