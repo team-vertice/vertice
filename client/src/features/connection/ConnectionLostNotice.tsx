@@ -4,7 +4,10 @@ import "@/styles/actions.css";
 import { useEffect, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { getDesktopBridge } from "@/lib/desktop/bridge";
+import { appNativoAndroid } from "@/lib/native/background";
 import { reconectarAgora } from "@/lib/runtime";
+import { enderecoHttpDoServidor } from "@/lib/signaling/client";
+import { esquecerServidor } from "@/lib/server-url";
 import { useCall } from "@/stores/call";
 
 /**
@@ -18,6 +21,7 @@ export function AvisoDeServidorFora() {
   const situacao = useCall((state) => state.situacao);
   const incompatibilidade = useCall((state) => state.incompatibilidade);
   const ponte = getDesktopBridge();
+  const nativoAndroid = appNativoAndroid();
 
   const offline = situacao === "sem-conexao" && !incompatibilidade;
   const [endereco, setEndereco] = useState("");
@@ -58,7 +62,12 @@ export function AvisoDeServidorFora() {
   if (!offline) return null;
 
   const exibido =
-    emUso || (typeof window === "undefined" ? "" : window.location.host);
+    emUso ||
+    (nativoAndroid
+      ? enderecoHttpDoServidor()
+      : typeof window === "undefined"
+        ? ""
+        : window.location.host);
   const podeIniciarLocal = Boolean(ponte?.iniciarServidorLocal);
 
   const tentar = () => {
@@ -152,6 +161,22 @@ export function AvisoDeServidorFora() {
           </p>
         )}
 
+        {!ponte && nativoAndroid && (
+          <div className="connection-lost__change">
+            <button
+              type="button"
+              className="link-button"
+              data-testid="trocar-servidor"
+              onClick={() => {
+                esquecerServidor();
+                window.location.reload();
+              }}
+            >
+              {t("connection.changeServer")}
+            </button>
+          </div>
+        )}
+
         {ponte ? (
           <div className="connection-lost__change">
             <button
@@ -188,11 +213,11 @@ export function AvisoDeServidorFora() {
               </form>
             )}
           </div>
-        ) : (
+        ) : !nativoAndroid ? (
           <p className="modal-hint connection-lost__hint">
             {t("connection.browserHint")}
           </p>
-        )}
+        ) : null}
       </section>
     </div>
   );
