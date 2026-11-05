@@ -182,6 +182,18 @@
     "soundDetail": "plays a sound with the notification",
     "localOnly": "Only on this machine; nobody else is affected.",
     "mentioned": "{{autor}} mentioned you",
+    "clear": "Clear",
+    "empty": "No notifications.",
+    "openRoom": "Open room",
+    "someoneCalledAttention": "Someone",
+    "attentionInRoom": "Called your attention in {{sala}}.",
+    "attentionText": "Called your attention.",
+    "unreadAria": "{{count}} unread notifications",
+    "kinds": {
+      "attention": "attention call",
+      "message": "message",
+      "mention": "mention"
+    },
     "sentFile": "sent a file"
   },
   "rooms": {
@@ -354,7 +366,9 @@
     "chooseRoomTitle": "Choose a room to get started.",
     "chooseRoomDescription": "Create a new one or join with a code in the sidebar.",
     "listenTitle": "A place to listen.",
-    "listenDescription": "When you share your screen, you choose the source and whether system audio comes along."
+    "listenDescription": "When you share your screen, you choose the source and whether system audio comes along.",
+    "openMenu": "Open rooms and participants",
+    "closeMenu": "Close rooms and participants"
   },
   "call": {
     "top": {
@@ -557,6 +571,7 @@
   "audio": {
     "panel": {
       "title": "Audio settings",
+      "close": "Close audio settings",
       "myMic": "My microphone",
       "myMicNote": "this changes what others hear from you",
       "microphone": "Microphone",
@@ -814,8 +829,11 @@
     "sharedWithAudioCut": "Screen and audio shared; the app sound is cut to avoid echo.",
     "sharedNoAudioFound": "Screen shared, but I couldn't find the system audio.",
     "micPermission": "Allow microphone access to talk.",
-    "cameraDenied": "Allow camera access to turn on video.",
+    "cameraDenied": "Allow camera access. If the browser does not show the request, allow the camera in the site settings.",
     "cameraFailed": "Could not open the camera: {{motivo}}",
+    "cameraUnsupported": "The camera requires HTTPS (or localhost) and a browser with video support.",
+    "cameraNotFound": "No camera found on this device.",
+    "cameraBusy": "Could not open the camera: it may be in use by another app.",
     "micOpenFailed": "Couldn't open that microphone.",
     "outputUnavailable": "That sound output isn't available; using the system default.",
     "noiseSuppressionFallback": "RNNoise is not available for this audio; using the browser suppressor."

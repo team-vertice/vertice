@@ -182,6 +182,18 @@
     "soundDetail": "toca um som junto com o aviso",
     "localOnly": "Só nesta máquina; ninguém mais é afetado.",
     "mentioned": "{{autor}} mencionou você",
+    "clear": "Limpar",
+    "empty": "Nenhuma notificação.",
+    "openRoom": "Abrir sala",
+    "someoneCalledAttention": "Alguém",
+    "attentionInRoom": "Chamou sua atenção na sala {{sala}}.",
+    "attentionText": "Chamou sua atenção.",
+    "unreadAria": "{{count}} notificações não lidas",
+    "kinds": {
+      "attention": "chamada de atenção",
+      "message": "mensagem",
+      "mention": "menção"
+    },
     "sentFile": "enviou um arquivo"
   },
   "rooms": {
@@ -354,7 +366,9 @@
     "chooseRoomTitle": "Escolha uma sala para começar.",
     "chooseRoomDescription": "Crie uma nova ou entre com um código na barra lateral.",
     "listenTitle": "Um espaço para ouvir.",
-    "listenDescription": "Ao compartilhar a tela você escolhe a fonte e se o áudio do sistema vai junto."
+    "listenDescription": "Ao compartilhar a tela você escolhe a fonte e se o áudio do sistema vai junto.",
+    "openMenu": "Abrir salas e participantes",
+    "closeMenu": "Fechar salas e participantes"
   },
   "call": {
     "top": {
@@ -557,6 +571,7 @@
   "audio": {
     "panel": {
       "title": "Ajustes de áudio",
+      "close": "Fechar ajustes de áudio",
       "myMic": "Meu microfone",
       "myMicNote": "isto muda o que os outros ouvem de você",
       "microphone": "Microfone",
@@ -814,8 +829,11 @@
     "sharedWithAudioCut": "Tela e áudio compartilhados; o som do app é cortado para não dar eco.",
     "sharedNoAudioFound": "Tela compartilhada, mas não achei o áudio do sistema.",
     "micPermission": "Permita o acesso ao microfone para falar.",
-    "cameraDenied": "Permita o acesso à câmera para ligar o vídeo.",
+    "cameraDenied": "Permita o acesso à câmera. Se o navegador não mostrar o pedido, libere a câmera nas configurações do site.",
     "cameraFailed": "Não consegui abrir a câmera: {{motivo}}",
+    "cameraUnsupported": "A câmera exige HTTPS (ou localhost) e um navegador com suporte a vídeo.",
+    "cameraNotFound": "Nenhuma câmera encontrada neste dispositivo.",
+    "cameraBusy": "Não consegui abrir a câmera: ela pode estar em uso por outro aplicativo.",
     "micOpenFailed": "Não consegui abrir esse microfone.",
     "outputUnavailable": "Essa saída de som não está disponível; usando a padrão do sistema.",
     "noiseSuppressionFallback": "O RNNoise não está disponível para este áudio; usando o cancelamento do navegador."

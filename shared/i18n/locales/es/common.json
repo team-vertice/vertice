@@ -182,6 +182,18 @@
     "soundDetail": "reproduce un sonido junto con el aviso",
     "localOnly": "Solo en esta máquina; nadie más se ve afectado.",
     "mentioned": "{{autor}} te mencionó",
+    "clear": "Limpiar",
+    "empty": "No hay notificaciones.",
+    "openRoom": "Abrir sala",
+    "someoneCalledAttention": "Alguien",
+    "attentionInRoom": "Llamó tu atención en {{sala}}.",
+    "attentionText": "Llamó tu atención.",
+    "unreadAria": "{{count}} notificaciones no leídas",
+    "kinds": {
+      "attention": "llamada de atención",
+      "message": "mensaje",
+      "mention": "mención"
+    },
     "sentFile": "envió un archivo"
   },
   "rooms": {
@@ -354,7 +366,9 @@
     "chooseRoomTitle": "Elige una sala para empezar.",
     "chooseRoomDescription": "Crea una nueva o entra con un código en la barra lateral.",
     "listenTitle": "Un espacio para escuchar.",
-    "listenDescription": "Al compartir la pantalla eliges la fuente y si el audio del sistema va contigo."
+    "listenDescription": "Al compartir la pantalla eliges la fuente y si el audio del sistema va contigo.",
+    "openMenu": "Abrir salas y participantes",
+    "closeMenu": "Cerrar salas y participantes"
   },
   "call": {
     "top": {
@@ -557,6 +571,7 @@
   "audio": {
     "panel": {
       "title": "Ajustes de audio",
+      "close": "Cerrar ajustes de audio",
       "myMic": "Mi micrófono",
       "myMicNote": "esto cambia lo que los demás oyen de ti",
       "microphone": "Micrófono",
@@ -814,8 +829,11 @@
     "sharedWithAudioCut": "Pantalla y audio compartidos; el sonido de la app se corta para no dar eco.",
     "sharedNoAudioFound": "Pantalla compartida, pero no encontré el audio del sistema.",
     "micPermission": "Permite el acceso al micrófono para hablar.",
-    "cameraDenied": "Permite el acceso a la cámara para activar el video.",
+    "cameraDenied": "Permite el acceso a la cámara. Si el navegador no muestra la solicitud, habilita la cámara en los ajustes del sitio.",
     "cameraFailed": "No pude abrir la cámara: {{motivo}}",
+    "cameraUnsupported": "La cámara requiere HTTPS (o localhost) y un navegador compatible con video.",
+    "cameraNotFound": "No se encontró ninguna cámara en este dispositivo.",
+    "cameraBusy": "No pude abrir la cámara: puede estar en uso por otra aplicación.",
     "micOpenFailed": "No pude abrir ese micrófono.",
     "outputUnavailable": "Esa salida de sonido no está disponible; usando la predeterminada del sistema.",
     "noiseSuppressionFallback": "RNNoise no está disponible para este audio; usando la cancelación del navegador."
