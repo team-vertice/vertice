@@ -66,7 +66,7 @@
   registrar("room", ui.existe("grade-de-participantes"));
 
   // 6. Audio panel and all its controls
-  ui.clicar("botao-ajustes-de-audio");
+  ui.clicar("abrir-ajustes-de-audio");
   await wait(400);
   registrar("audio panel", ui.existe("painel-de-audio"));
   for (const [controle, value] of [
@@ -95,7 +95,7 @@
   ui.clicar("supressao-off");
   await wait(200);
   registrar("audio controls changed", ui.existe("painel-de-audio"));
-  ui.clicar("botao-ajustes-de-audio");
+  ui.clicar("fechar-painel-de-audio");
   await wait(300);
   registrar("audio panel closed", !ui.existe("painel-de-audio"));
 

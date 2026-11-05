@@ -19,7 +19,7 @@
   const fala = await acoes.falarTom(660);
   if (!fala.tocando) return { erro: "the microphone did not open" };
 
-  const painelAbriu = ui.clicar("botao-ajustes-de-audio");
+  const painelAbriu = ui.clicar("abrir-ajustes-de-audio");
   await wait(500);
 
   // ---- sensibilidade ----
