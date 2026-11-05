@@ -129,6 +129,19 @@
     "reconnectingBanner": "Sem conexão com o servidor. Reconectando…",
     "ariaLabel": "Servidor fora do ar"
   },
+  "serverSetup": {
+    "eyebrow": "servidor",
+    "title": "Onde fica o seu Vértice?",
+    "description": "Informe o endereço do servidor que você usa. O app vai lembrar desse endereço.",
+    "address": "URL do servidor",
+    "placeholder": "https://vertice.exemplo.com",
+    "connect": "Conectar",
+    "checking": "Verificando servidor…",
+    "invalid": "Endereço inválido. Use algo como https://vertice.exemplo.com.",
+    "notVertice": "Esse endereço não respondeu como um servidor Vértice.",
+    "timeout": "O servidor não respondeu a tempo.",
+    "hint": "O endereço fica salvo neste aparelho."
+  },
   "updates": {
     "title": "Atualizações",
     "check": "Verificar agora",
@@ -147,7 +160,13 @@
     "unavailable": "Atualizações automáticas indisponíveis nesta instalação.",
     "onlyAppImage": "No Linux, a atualização automática está disponível no AppImage. Esta instalação .deb precisa ser atualizada pelo gerenciador de pacotes.",
     "readyShort": "Atualização {{versao}} pronta.",
-    "readyHint": "Ela será instalada ao sair do Vértice."
+    "readyHint": "Ela será instalada ao sair do Vértice.",
+    "androidAvailable": "Atualização {{versao}} do Android disponível.",
+    "installNow": "Baixar e instalar",
+    "androidDownloading": "Baixando… {{percentual}}%",
+    "androidDownloadingShort": "Baixando…",
+    "androidPermission": "Permita instalar apps desconhecidos nas configurações e toque em instalar de novo.",
+    "androidError": "Não consegui atualizar: {{motivo}}"
   },
   "google": {
     "noCredential": "O Google não devolveu uma credencial.",

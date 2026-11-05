@@ -129,6 +129,19 @@
     "reconnectingBanner": "Can't reach the server. Reconnecting…",
     "ariaLabel": "Server offline"
   },
+  "serverSetup": {
+    "eyebrow": "server",
+    "title": "Where is your Vértice?",
+    "description": "Enter the address of the server you use. The app will remember it.",
+    "address": "Server URL",
+    "placeholder": "https://vertice.example.com",
+    "connect": "Connect",
+    "checking": "Checking server…",
+    "invalid": "Invalid address. Try something like https://vertice.example.com.",
+    "notVertice": "That address did not answer as a Vértice server.",
+    "timeout": "The server did not answer in time.",
+    "hint": "The address is saved on this device."
+  },
   "updates": {
     "title": "Updates",
     "check": "Check now",
@@ -147,7 +160,13 @@
     "unavailable": "Automatic updates are unavailable in this installation.",
     "onlyAppImage": "On Linux, automatic updates are available in the AppImage. This .deb installation must be updated by the package manager.",
     "readyShort": "Update {{versao}} is ready.",
-    "readyHint": "It will be installed when Vértice quits."
+    "readyHint": "It will be installed when Vértice quits.",
+    "androidAvailable": "Android update {{versao}} available.",
+    "installNow": "Download and install",
+    "androidDownloading": "Downloading… {{percentual}}%",
+    "androidDownloadingShort": "Downloading…",
+    "androidPermission": "Allow installing unknown apps in settings, then tap install again.",
+    "androidError": "Could not update: {{motivo}}"
   },
   "google": {
     "noCredential": "Google did not return a credential.",
