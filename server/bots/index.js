@@ -162,6 +162,9 @@ export async function createBots({
 
     /** The bot's virtual socket inside the room (for the signaling relay). */
     socketOf: (memberId) => gateway.socketOf(memberId),
+
+    /** Moves a connected bot between voice rooms (the same path as `voice.join`). */
+    moveVoice: (memberId, code) => gateway.moveVoice(memberId, code),
     byUsername: (user) => repository.byUsername(user),
 
     async close() {

@@ -582,3 +582,140 @@ describe("rooms in the database", () => {
   });
 });
 
+
+describe("catalog of text and voice permissions", () => {
+  const SALA = "CATALOGO";
+  let owner;
+  let alvo;
+  let visita;
+  let visitaId;
+
+  before(async () => {
+    owner = await entrar("dono");
+    alvo = await registrar("catalogo-alvo");
+    visita = await guest("catalogo-visita");
+    owner.falar({ type: "create-room", code: SALA });
+    await owner.esperar((m) => m.type === "room-created" && m.code === SALA);
+    await owner.esperar((m) => m.type === "room-joined" && m.room.code === SALA);
+    visitaId = visita.recebidas.find((m) => m.type === "session")?.id ?? null;
+  });
+
+  const definir = async (chave, valor, target = "@all") => {
+    owner.falar({ type: "sala:permissao", code: SALA, alvo: target, chave, valor });
+    await owner.esperar(
+      (m) =>
+        m.type === "sala:permissoes" &&
+        m.code === SALA &&
+        (m.permissoes?.[target]?.[chave] ?? null) === valor,
+    );
+  };
+
+  it("connect and speak are separate from seeing the room", async () => {
+    visita.falar({ type: "join-room", code: SALA });
+    await visita.esperar((m) => m.type === "room-joined" && m.room.code === SALA);
+
+    await definir("conectar", "negar");
+    visita.falar({ type: "join-room", code: SALA });
+    const negado = await visita.esperar(
+      (m) => m.type === "acesso-negado" && m.code === SALA,
+    );
+    assert.match(negado.message, /entrar nesta chamada/i);
+    await definir("conectar", "permitir");
+
+    await definir("falar", "negar");
+    visita.falar({ type: "join-room", code: SALA });
+    const entrada = await visita.esperar(
+      (m) =>
+        m.type === "room-joined" &&
+        m.room.code === SALA &&
+        m.room.podeFalar === false,
+    );
+    assert.ok(entrada.room.podeFalar === false);
+    visita.falar({ type: "presence", muted: false, screenSharing: false, deafened: false, camera: false });
+    const aviso = await visita.esperar((m) => m.type === "sala:erro" && m.code === SALA);
+    assert.match(aviso.message, /não pode falar/i);
+    await owner.esperar(
+      (m) =>
+        m.type === "peer-updated" &&
+        m.peer.id === visitaId &&
+        m.peer.muted === true,
+    );
+    await definir("falar", "permitir");
+  });
+
+  it("history, attachments and @todos obey the room", async () => {
+    alvo.falar({ type: "join-room", code: SALA });
+    await alvo.esperar((m) => m.type === "room-joined" && m.room.code === SALA);
+
+    await definir("ler_historico", "negar");
+    alvo.falar({ type: "chat:historico" });
+    const semHistorico = await alvo.esperar((m) => m.type === "chat:erro");
+    assert.match(semHistorico.message, /histórico/i);
+    await definir("ler_historico", "permitir");
+
+    await definir("anexar_arquivos", "negar");
+    const semAnexo = await fetch(`http://localhost:${server.port}/chat/arquivos`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${alvo.auth.acesso}`,
+        "Content-Type": "text/plain",
+        "X-Vertice-Nome": "nota.txt",
+      },
+      body: "x",
+    });
+    assert.equal(semAnexo.status, 403);
+    await definir("anexar_arquivos", "permitir");
+
+    await definir("mencionar_todos", "negar");
+    alvo.falar({ type: "chat:enviar", texto: "oi @todos" });
+    const semTodos = await alvo.esperar(
+      (m) => m.type === "chat:erro" && /@todos/i.test(m.message),
+    );
+    assert.ok(semTodos);
+
+    await definir("mencionar_todos", "permitir");
+    alvo.falar({ type: "chat:enviar", texto: "oi @todos", idLocal: "todos-1" });
+    await alvo.esperar(
+      (m) => m.type === "chat:mensagem" && m.mensagem?.texto === "oi @todos",
+    );
+    await visita.esperar(
+      (m) => m.type === "chat:mencao" && m.texto === "oi @todos",
+    );
+  });
+
+  it("pin and delete start closed and open with an explicit role exception", async () => {
+    alvo.falar({ type: "chat:enviar", texto: "da marina", idLocal: "pin-1" });
+    const daAlvo = await alvo.esperar(
+      (m) => m.type === "chat:mensagem" && m.mensagem?.texto === "da marina",
+    );
+
+    alvo.falar({ type: "chat:fixar", id: daAlvo.mensagem.id, fixar: true });
+    const semFixar = await alvo.esperar(
+      (m) => m.type === "chat:erro" && /fixar/i.test(m.message),
+    );
+    assert.ok(semFixar);
+
+    await definir("fixar_mensagens", "permitir", "cargo:membro");
+    alvo.falar({ type: "chat:fixar", id: daAlvo.mensagem.id, fixar: true });
+    await alvo.esperar(
+      (m) => m.type === "chat:fixacao" && m.mensagem.id === daAlvo.mensagem.id,
+    );
+
+    owner.falar({ type: "chat:enviar", texto: "do dono", idLocal: "del-1" });
+    const doDono = await owner.esperar(
+      (m) => m.type === "chat:mensagem" && m.mensagem?.texto === "do dono",
+    );
+
+    alvo.falar({ type: "chat:apagar", id: doDono.mensagem.id });
+    const semApagar = await alvo.esperar(
+      (m) => m.type === "chat:erro" && /quem enviou/i.test(m.message),
+    );
+    assert.ok(semApagar);
+
+    await definir("apagar_mensagens", "permitir", "cargo:membro");
+    alvo.falar({ type: "chat:apagar", id: doDono.mensagem.id });
+    await alvo.esperar(
+      (m) => m.type === "chat:excluida" && m.mensagem.id === doDono.mensagem.id,
+    );
+  });
+});

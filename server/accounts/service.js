@@ -191,6 +191,12 @@ export function createAccountService({
       : null;
   }
 
+  /** All roles of an account, for the profile card (already public shape). */
+  function rolesOf(accountId) {
+    const profile = profiles.get(String(accountId ?? ""));
+    return profile?.cargos ?? [];
+  }
+
   async function canAccount(accountId, key) {
     const profile = await profileByAccountId(accountId);
     return Boolean(profile && (profile.owner || can(profile.permissoes, key)));
@@ -1096,6 +1102,7 @@ export function createAccountService({
     profileByAccountId: profileByAccountId,
     canAccount: canAccount,
     mainRoleOf: mainRoleOf,
+    rolesOf: rolesOf,
     invalidateProfiles: invalidateProfiles,
     listRoles: listRoles,
     createRole: createRole,

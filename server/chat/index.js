@@ -47,6 +47,10 @@ export async function createChat({
   canPin = () => true,
   canAccess = () => true,
   canChat = () => true,
+  canRead = () => true,
+  canAttach = () => true,
+  canEmbed = () => true,
+  canMentionAll = () => true,
   mention = null,
   now = Date.now,
 }) {
@@ -68,6 +72,10 @@ export async function createChat({
     canPin,
     canAccess,
     canChat,
+    canRead,
+    canAttach,
+    canEmbed,
+    canMentionAll,
     mention,
     now,
   });
@@ -138,6 +146,7 @@ export async function createChat({
     historyOf: (socket, code, options) =>
       service.historyOf(socket, code, options),
     deleteIn: (socket, code, id) => service.deleteIn(socket, code, id),
+    purgeAuthor: (who) => service.purgeAuthor(who),
 
     /**
      * Audio (or any file) published to a channel by code — this is how
@@ -149,7 +158,7 @@ export async function createChat({
       const room = String(code ?? "").toUpperCase().slice(0, 8);
       if (!room || !rooms.existingRooms().includes(room))
         return { erro: "Sala não encontrada.", status: 404 };
-      if (!service.canChatIn(socket, room))
+      if (!service.canAttachIn(socket, room))
         return { erro: "O bot não pode enviar arquivos nesta sala.", status: 403 };
       let saved;
       try {

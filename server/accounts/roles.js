@@ -23,6 +23,26 @@ export const PERMISSIONS = [
     descricao: "Dar e tirar cargos abaixo do seu.",
   },
   {
+    chave: "banir_membros",
+    rotulo: "Banir membros",
+    descricao: "Banir pelo IP e apagar o conteúdo da pessoa no servidor.",
+  },
+  {
+    chave: "silenciar_membros",
+    rotulo: "Silenciar membros",
+    descricao: "Mutar o microfone de outra pessoa no servidor.",
+  },
+  {
+    chave: "ensurdecer_membros",
+    rotulo: "Ensurdecer membros",
+    descricao: "Deixar outra pessoa surda no servidor.",
+  },
+  {
+    chave: "mover_membros",
+    rotulo: "Mover membros",
+    descricao: "Mover pessoas entre salas de voz.",
+  },
+  {
     chave: "moderar_chat",
     rotulo: "Moderar chat",
     descricao: "Fixar e apagar mensagens de qualquer pessoa.",

@@ -16,20 +16,120 @@
 // "guests only enter where @all allows".
 export const TARGET_ALL = "@all";
 
+/**
+ * The catalog is grouped so the same screen can serve text rooms, voice rooms and groups.
+ * `categoria` says where the key makes sense; every key is still valid in any room (a voice
+ * room also has chat), and group exceptions accept the whole list.
+ */
 export const ROOM_PERMISSIONS = [
   {
     chave: "acessar",
-    rotulo: "Acessar a sala",
-    descricao: "Ver a sala na lista, entrar na chamada e ler o chat.",
+    rotulo: "Ver e entrar",
+    descricao: "Ver a sala na lista, entrar nela e abrir o chat.",
+    categoria: "geral",
+  },
+  {
+    chave: "gerenciar_sala",
+    rotulo: "Gerenciar sala",
+    descricao: "Mudar nome, apagar a sala e organizar os grupos da barra lateral.",
+    categoria: "geral",
+    padrao: "negar",
+  },
+  {
+    chave: "gerenciar_permissoes",
+    rotulo: "Gerenciar permissões",
+    descricao: "Abrir esta tela e mudar quem pode o quê nesta sala.",
+    categoria: "geral",
+    padrao: "negar",
+  },
+  {
+    chave: "ler_historico",
+    rotulo: "Ler histórico",
+    descricao: "Ver as mensagens antigas e o chat da sala.",
+    categoria: "texto",
   },
   {
     chave: "conversar",
     rotulo: "Enviar mensagens",
-    descricao: "Escrever e mandar arquivos no chat desta sala.",
+    descricao: "Escrever mensagens de texto no chat.",
+    categoria: "texto",
+  },
+  {
+    chave: "anexar_arquivos",
+    rotulo: "Anexar arquivos",
+    descricao: "Enviar imagens, vídeos, áudios e outros arquivos.",
+    categoria: "texto",
+  },
+  {
+    chave: "incorporar_links",
+    rotulo: "Pré-visualizar links",
+    descricao: "Gerar a prévia dos links colados no chat.",
+    categoria: "texto",
+  },
+  {
+    chave: "mencionar_todos",
+    rotulo: "Mencionar @todos",
+    descricao: "Notificar todo mundo que vê a sala com @todos.",
+    categoria: "texto",
+  },
+  {
+    chave: "usar_bots",
+    rotulo: "Usar bots",
+    descricao: "Apertar os botões e usar os comandos dos bots da sala.",
+    categoria: "texto",
+  },
+  {
+    chave: "fixar_mensagens",
+    rotulo: "Fixar mensagens",
+    descricao: "Fixar e desafixar mensagens de qualquer pessoa.",
+    categoria: "texto",
+    padrao: "negar",
+  },
+  {
+    chave: "apagar_mensagens",
+    rotulo: "Apagar mensagens",
+    descricao: "Apagar mensagens enviadas por outras pessoas.",
+    categoria: "texto",
+    padrao: "negar",
+  },
+  {
+    chave: "conectar",
+    rotulo: "Conectar à chamada",
+    descricao: "Entrar na chamada de voz da sala.",
+    categoria: "voz",
+  },
+  {
+    chave: "falar",
+    rotulo: "Falar",
+    descricao: "Transmitir o microfone para a chamada.",
+    categoria: "voz",
+  },
+  {
+    chave: "ligar_camera",
+    rotulo: "Ligar câmera",
+    descricao: "Transmitir a câmera na chamada.",
+    categoria: "voz",
+  },
+  {
+    chave: "compartilhar_tela",
+    rotulo: "Compartilhar tela",
+    descricao: "Transmitir a tela ou uma janela na chamada.",
+    categoria: "voz",
+  },
+  {
+    chave: "usar_efeitos",
+    rotulo: "Tocar efeitos",
+    descricao: "Tocar os efeitos sonoros na sala.",
+    categoria: "voz",
   },
 ];
 
 export const ROOM_KEYS = ROOM_PERMISSIONS.map((item) => item.chave);
+
+/** Open by default, except the keys that grant management or moderation. */
+const ROOM_DEFAULTS = Object.fromEntries(
+  ROOM_PERMISSIONS.map((item) => [item.chave, item.padrao !== "negar"]),
+);
 
 /**
  * Absent = inherits. There is no third value: it avoids an impossible state.
@@ -95,8 +195,9 @@ export function canInRoom(profile, permissions, key) {
   if (profile.dono) return true;
   if ((profile.permissoes ?? []).includes("administrador")) return true;
 
-  // Room open by default: only an explicit exception closes it.
-  let allowed = true;
+  // Room open by default for normal actions; management/moderation keys start closed and
+  // need an explicit exception (or a global role) to open.
+  let allowed = ROOM_DEFAULTS[key] ?? true;
 
   const fromAll = targetValue(permissions, TARGET_ALL, key);
   if (fromAll) allowed = fromAll === "permitir";

@@ -177,6 +177,64 @@ describe("voz do bot", () => {
     assert.equal(locutor.online, true);
   });
 
+  it("the owner can drag the bot to another voice room", async () => {
+    // The bot token only accepts channels chosen in the panel; add the second one.
+    const updated = await doPainel(`/api/bots/${bot.id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json", "X-Vertice-Admin": "1" },
+      body: JSON.stringify({ canaisVoz: ["PATIO", "SALA2"] }),
+    });
+    assert.equal(updated.status, 200);
+
+    const doDono = [];
+    const dono = new WebSocket(`ws://127.0.0.1:${server.port}`);
+    await ligar(dono, doDono);
+    dono.send(JSON.stringify({ type: "cliente", protocolo: 1, versao: "teste" }));
+    await esperar(doDono, (m) => m.type === "session");
+    dono.send(
+      JSON.stringify({
+        type: "register",
+        username: "dono-bot",
+        password: "senha-boa-123",
+      }),
+    );
+    await esperar(doDono, (m) => m.type === "authenticated");
+    dono.send(JSON.stringify({ type: "create-room", code: "SALA2" }));
+    await esperar(doDono, (m) => m.type === "room-created" && m.code === "SALA2");
+
+    dono.send(
+      JSON.stringify({
+        type: "mover-membro",
+        para: `bot:${bot.id}`,
+        sala: "SALA2",
+      }),
+    );
+    const joined = await esperar(
+      doBot,
+      (m) => m.t === "voice.joined" && m.d.code === "SALA2",
+    );
+    assert.equal(joined.d.eu, `bot:${bot.id}`);
+    const confirmation = await esperar(
+      doDono,
+      (m) => m.type === "membro-movido" && m.id === `bot:${bot.id}`,
+    );
+    assert.equal(confirmation.sala, "SALA2");
+
+    // Put it back so the next test can leave PATIO.
+    dono.send(
+      JSON.stringify({
+        type: "mover-membro",
+        para: `bot:${bot.id}`,
+        sala: "PATIO",
+      }),
+    );
+    await esperar(
+      doBot,
+      (m) => m.t === "voice.joined" && m.d.code === "PATIO",
+    );
+    dono.close();
+  });
+
   it("sair da voz avisa quem ficou", async () => {
     gw.send(JSON.stringify({ op: 4, d: { tipo: "voz.sair" } }));
     const left = await esperar(doBot, (m) => m.t === "voice.left");
@@ -190,10 +248,13 @@ describe("voz do bot", () => {
   });
 
   it("dropping the gateway also frees up the slot", async () => {
+    const entradas = doBot.filter((x) => x.t === "voice.joined").length;
     gw.send(JSON.stringify({ op: 4, d: { tipo: "voz.entrar", code: "PATIO" } }));
     await esperar(
       doBot,
-      (m) => m.t === "voice.joined" && doBot.filter((x) => x.t === "voice.joined").length === 2,
+      (m) =>
+        m.t === "voice.joined" &&
+        doBot.filter((x) => x.t === "voice.joined").length === entradas + 1,
     );
     await esperar(doHumano, (m) => m.type === "peer-joined" && m.peer?.id === `bot:${bot.id}`);
     gw.close();

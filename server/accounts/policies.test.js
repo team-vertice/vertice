@@ -87,6 +87,14 @@ describe("WebSocket messages", () => {
     assert.equal(withProfile.negado, false);
   });
 
+  it("moving is identity-gated; the handler decides self versus others", () => {
+    const message = { type: "mover-membro", para: "alvo", sala: "VOZ" };
+    assert.equal(authorizeMessage({}, message).negado, true);
+    // Even without `mover_membros`, the message reaches the handler: moving yourself
+    // is allowed, moving someone else is refused there.
+    assert.equal(authorizeMessage({ name: "marina" }, message).negado, false);
+  });
+
   it("the Owner passes any permission", () => {
     const decision = authorizeMessage(
       { name: "dono", conta: { permissoes: [], dono: true } },

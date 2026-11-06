@@ -78,7 +78,7 @@ describe("room list with participants", () => {
     const list = await bia.esperar(aListaCom("PATIO", (s) => s?.participantes?.length === 2));
     assert.deepEqual(room(list, "PATIO").participantes.map((p) => p.name).sort(), ["ana", "bia"]);
     assert.equal(room(list, "PATIO").count, 2);
-    assert.deepEqual(Object.keys(room(list, "PATIO").participantes[0]).sort(), ["account", "avatar", "avatarMime", "camera", "cargo", "deafened", "id", "muted", "name", "screenSharing", "status"]);
+    assert.deepEqual(Object.keys(room(list, "PATIO").participantes[0]).sort(), ["account", "avatar", "avatarMime", "camera", "cargo", "cargos", "contaId", "deafened", "id", "muted", "name", "screenSharing", "serverDeafened", "serverMuted", "status", "usuario"]);
     // Anyone outside any room also receives it.
     const fora = await client("caio");
     const vista = await fora.esperar(aListaCom("PATIO", (s) => s?.participantes?.length === 2));
@@ -220,5 +220,38 @@ describe("room management in local mode", () => {
       10000,
     );
     assert.match(error.message, /não pode gerenciar/i);
+  });
+});
+
+describe("call attention", () => {
+  it("with a recipient only that person shakes; without one, the whole room shakes", async () => {
+    const ana = await client("shake-ana");
+    const bia = await client("shake-bia");
+    const caio = await client("shake-caio");
+    const dani = await client("shake-dani");
+    for (const person of [ana, bia, caio, dani]) {
+      person.falar({ type: "join-room", code: "PATIO" });
+      await person.esperar((m) => m.type === "room-joined" && m.room.code === "PATIO");
+    }
+    const anaId = ana.recebidas.find((m) => m.type === "session")?.id;
+    const biaId = bia.recebidas.find((m) => m.type === "session")?.id;
+    const daniId = dani.recebidas.find((m) => m.type === "session")?.id;
+
+    ana.falar({ type: "shake", to: biaId });
+    const soBia = await bia.esperar(
+      (m) => m.type === "shake" && m.from === anaId,
+    );
+    assert.equal(soBia.from, anaId);
+    await new Promise((r) => setTimeout(r, 250));
+    assert.equal(
+      caio.recebidas.some((m) => m.type === "shake" && m.from === anaId),
+      false,
+      "a chamada individual não pode tremer a tela de mais ninguém",
+    );
+
+    // Another sender, because the same socket has a 3 s interval between calls.
+    dani.falar({ type: "shake" });
+    await bia.esperar((m) => m.type === "shake" && m.from === daniId);
+    await caio.esperar((m) => m.type === "shake" && m.from === daniId);
   });
 });

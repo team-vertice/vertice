@@ -11,6 +11,7 @@ import {
   cleanRoomPermissions,
   canInRoom,
   resolvedPermissions,
+  ROOM_PERMISSIONS,
 } from "./room-permissions.js";
 
 const account = (extra = {}) => ({
@@ -118,20 +119,26 @@ describe("permissions per room", () => {
     const profile = account({ id: "bot-1", bot: true });
     assert.equal(canInRoom(profile, permissions, "acessar"), true);
     assert.equal(canInRoom(profile, permissions, "conversar"), true);
-    assert.deepEqual(resolvedPermissions(profile, permissions), {
-      acessar: true,
-      conversar: true,
-    });
+    assert.deepEqual(
+      resolvedPermissions(profile, permissions),
+      Object.fromEntries(ROOM_PERMISSIONS.map((item) => [item.chave, true])),
+    );
     // Without `bot`, the same account is locked.
     assert.equal(canInRoom(account({ id: "bot-1" }), permissions, "acessar"), false);
   });
 
-  it("resolvedPermissions devolve as duas chaves resolvidas", () => {
+  it("resolvedPermissions entrega todas as chaves do catálogo resolvidas", () => {
     const permissions = { [TARGET_ALL]: { conversar: "negar" } };
-    assert.deepEqual(resolvedPermissions(account(), permissions), {
-      acessar: true,
-      conversar: false,
-    });
+    const resolved = resolvedPermissions(account(), permissions);
+    assert.equal(Object.keys(resolved).length, ROOM_PERMISSIONS.length);
+    assert.equal(resolved.acessar, true);
+    assert.equal(resolved.conversar, false);
+    // Management and moderation start closed, so a plain member cannot use them just
+    // because the room has no exception.
+    assert.equal(resolved.gerenciar_sala, false);
+    assert.equal(resolved.gerenciar_permissoes, false);
+    assert.equal(resolved.fixar_mensagens, false);
+    assert.equal(resolved.apagar_mensagens, false);
   });
 });
 

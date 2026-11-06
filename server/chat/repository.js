@@ -180,6 +180,23 @@ export function createRepository(db) {
       return new Set(rows.map((row) => row.attachment_id));
     },
 
+    /**
+     * Everything a person wrote, across all rooms. Account authors are matched by the
+     * immutable account id; guests (and legacy rows without id) by the name.
+     */
+    async deleteByAuthor({ contaId = null, nome = null }) {
+      let query = table();
+      if (contaId) query = query.where("author_account_id", "=", contaId);
+      else query = query.where("author_account_id", "is", null).where("author", "=", nome);
+      const rows = await query.execute();
+      if (!rows.length) return [];
+      await db
+        .deleteFrom("messages")
+        .where("id", "in", rows.map((row) => row.id))
+        .execute();
+      return rows.map(messageFrom);
+    },
+
     async deleteOutside(rooms) {
       const outside = (query) =>
         rooms.length ? query.where("room_code", "not in", rooms) : query;

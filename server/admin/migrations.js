@@ -57,3 +57,47 @@ migrations["004_installer_sha512"] = {
       .execute();
   },
 };
+
+migrations["005_network_bans"] = {
+  async up(db) {
+    await db.schema
+      .createTable("admin_bans")
+      .addColumn("ip", "text", (c) => c.primaryKey())
+      .addColumn("reason", "text", (c) => c.notNull())
+      .addColumn("kind", "text", (c) => c.notNull())
+      .addColumn("created_at", "bigint", (c) => c.notNull())
+      .addColumn("expires_at", "bigint")
+      .addColumn("created_by", "text")
+      .execute();
+    await db.schema
+      .createIndex("admin_bans_por_expira")
+      .on("admin_bans")
+      .column("expires_at")
+      .execute();
+  },
+  async down(db) {
+    await db.schema.dropTable("admin_bans").execute();
+  },
+};
+
+migrations["006_tag_bans"] = {
+  async up(db) {
+    await db.schema
+      .createTable("admin_tag_bans")
+      .addColumn("tag", "text", (c) => c.primaryKey())
+      .addColumn("reason", "text", (c) => c.notNull())
+      .addColumn("kind", "text", (c) => c.notNull())
+      .addColumn("created_at", "bigint", (c) => c.notNull())
+      .addColumn("expires_at", "bigint")
+      .addColumn("created_by", "text")
+      .execute();
+    await db.schema
+      .createIndex("admin_tag_bans_por_expira")
+      .on("admin_tag_bans")
+      .column("expires_at")
+      .execute();
+  },
+  async down(db) {
+    await db.schema.dropTable("admin_tag_bans").execute();
+  },
+};
