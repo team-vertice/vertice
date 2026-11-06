@@ -1,8 +1,8 @@
 import "./PeopleList.css";
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
+import { UserAvatar } from "@/components/UserAvatar";
 import { EtiquetaDeCargo } from "@/features/roles/RoleBadge";
-import { iniciais } from "@/lib/format";
 import { requestPeople } from "@/lib/rooms/people";
 import { quantasOnline, usePeople } from "@/stores/people";
 import type { ChannelPerson } from "@/types/signaling-internal";
@@ -32,10 +32,30 @@ function Person({
       data-online={online}
       data-status={person.status ?? undefined}
       data-testid={`pessoa-${code ?? "servidor"}-${person.usuario}`}
+      data-moderacao=""
+      data-alvo-conta={person.contaId ?? ""}
+      data-alvo-nome={person.exibicao ?? person.usuario}
+      data-alvo-tag={person.usuario}
+      data-alvo-online={online ? "1" : "0"}
+      data-alvo-bot={person.bot ? "1" : undefined}
+      data-alvo-servidor-mudo={person.serverMuted ? "1" : "0"}
+      data-alvo-servidor-surdo={person.serverDeafened ? "1" : "0"}
+      data-perfil-usuario={person.usuario}
+      data-perfil-nome={name}
+      data-perfil-conta={person.contaId ?? ""}
+      data-perfil-avatar={person.avatar ?? ""}
+      data-perfil-avatar-mime={person.avatarMime ?? ""}
+      data-perfil-dono={person.dono ? "1" : "0"}
+      data-perfil-bot={person.bot ? "1" : undefined}
+      data-perfil-cargo={JSON.stringify(person.cargo ?? null)}
+      data-perfil-cargos={JSON.stringify(person.cargos ?? [])}
     >
-      <span className="people-avatar" aria-hidden="true">
-        {iniciais(name)}
-      </span>
+      <UserAvatar
+        name={name}
+        avatar={person.avatar}
+        avatarMime={person.avatarMime}
+        className="people-avatar"
+      />
       <span className="people-name">
         {name}
         {person.exibicao && person.exibicao !== person.usuario && (

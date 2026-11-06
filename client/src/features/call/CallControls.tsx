@@ -43,6 +43,15 @@ export function ControlesDaChamada({
   const { t } = useTranslation();
   const { mudo, surdo } = useAudio();
   const { situacao, sala: room } = useCall();
+  const mudoServidor = useCall((state) => state.mudoServidor);
+  const surdoServidor = useCall((state) => state.surdoServidor);
+  const resumo = useCall((state) =>
+    state.salas.find((item) => item.code === state.sala?.code),
+  );
+  const podeFalar = (resumo ?? room)?.podeFalar !== false;
+  const podeCamera = (resumo ?? room)?.podeCamera !== false;
+  const podeTela = (resumo ?? room)?.podeTela !== false;
+  const podeEfeitos = (resumo ?? room)?.podeEfeitos !== false;
   const sharing = useStreaming((state) => state.compartilhando);
   const camera = useCamera((state) => state.ligada);
   // Android browsers have no getDisplayMedia; the native app uses
@@ -99,12 +108,21 @@ export function ControlesDaChamada({
           <button
             className={`control-button round ${mudo ? "is-off" : ""}`}
             title={
-              mudo ? t("call.controls.unmuteMic") : t("call.controls.muteMic")
+              mudoServidor
+                ? t("call.controls.serverMuted")
+                : mudo
+                  ? t("call.controls.unmuteMic")
+                  : t("call.controls.muteMic")
             }
             aria-label={
-              mudo ? t("call.controls.unmuteMic") : t("call.controls.muteMic")
+              mudoServidor
+                ? t("call.controls.serverMuted")
+                : mudo
+                  ? t("call.controls.unmuteMic")
+                  : t("call.controls.muteMic")
             }
             aria-pressed={mudo}
+            disabled={!podeFalar || mudoServidor}
             data-testid="botao-microfone"
             onClick={() => void alternarMicrofone()}
           >
@@ -116,16 +134,21 @@ export function ControlesDaChamada({
           <button
             className={`control-button round ${surdo ? "is-off" : ""}`}
             title={
-              surdo
-                ? t("call.controls.undeafen")
-                : t("call.controls.deafen")
+              surdoServidor
+                ? t("call.controls.serverDeafened")
+                : surdo
+                  ? t("call.controls.undeafen")
+                  : t("call.controls.deafen")
             }
             aria-label={
-              surdo
-                ? t("call.controls.undeafen")
-                : t("call.controls.deafen")
+              surdoServidor
+                ? t("call.controls.serverDeafened")
+                : surdo
+                  ? t("call.controls.undeafen")
+                  : t("call.controls.deafen")
             }
             aria-pressed={surdo}
+            disabled={surdoServidor}
             data-testid="botao-surdez"
             onClick={() => void alternarSurdez()}
           >
@@ -144,7 +167,7 @@ export function ControlesDaChamada({
               : t("call.controls.turnCameraOn")
           }
           aria-pressed={camera}
-          disabled={!room}
+          disabled={!room || !podeCamera}
           data-testid="botao-camera"
           onClick={() => void alternarCamera()}
         >
@@ -167,7 +190,7 @@ export function ControlesDaChamada({
                 : t("call.controls.shareScreen")
             }
             aria-pressed={sharing}
-            disabled={!room || ajustesAbertos}
+            disabled={!room || ajustesAbertos || !podeTela}
             data-testid="botao-tela"
             onClick={() => void alternarTela()}
           >
@@ -183,7 +206,7 @@ export function ControlesDaChamada({
             title={t("call.controls.soundEffects")}
             aria-label={t("call.controls.soundEffects")}
             aria-expanded={efeitosAbertos}
-            disabled={ajustesAbertos}
+            disabled={ajustesAbertos || !podeEfeitos}
             data-testid="botao-efeitos"
             onClick={(event) =>
               aoAlternarEfeitos(event.currentTarget.getBoundingClientRect())

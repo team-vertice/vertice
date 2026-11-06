@@ -246,16 +246,27 @@ function participanteDe(peer: RemotePeer): Participant {
     ...(peer.avatarMime ? { avatarMime: peer.avatarMime } : {}),
     ...(peer.bot ? { bot: true } : {}),
     ...(peer.botoes?.length ? { botoes: peer.botoes } : {}),
+    ...(peer.contaId ? { contaId: peer.contaId } : {}),
+    ...(peer.usuario ? { usuario: peer.usuario } : {}),
+    ...(peer.cargo ? { cargo: peer.cargo } : {}),
+    ...(peer.cargos?.length ? { cargos: peer.cargos } : {}),
+    mudoServidor: Boolean(peer.serverMuted),
+    surdoServidor: Boolean(peer.serverDeafened),
   };
 }
 
 function aplicarVolumesDe(peerId: string): void {
   const call = useCall.getState();
   const audio = useAudio.getState();
-  const name = call.participantes.find((p) => p.id === peerId)?.nome ?? "";
+  const participante = call.participantes.find((p) => p.id === peerId);
+  const name = participante?.nome ?? "";
   const settings = audio.volumesDe(name);
-  for (const tipo of ["voz", "transmissao"] as ChannelType[])
-    applyVolume(peerId, tipo, settings.silenciado ? 0 : settings[tipo]);
+  for (const tipo of ["voz", "transmissao"] as ChannelType[]) {
+    // The server can force "muted" when the room denies speaking; the presence is enough
+    // for the voice channel to stay silent even if a client keeps sending audio.
+    const semVoz = tipo === "voz" && Boolean(participante?.mudo);
+    applyVolume(peerId, tipo, settings.silenciado || semVoz ? 0 : settings[tipo]);
+  }
 }
 
 /**
@@ -462,7 +473,7 @@ function tratar(message: ServerMessage): void {
       // The capture was closed when leaving the previous call: it reopens if the person
       // is unmuted, instead of leaving it "unmuted" and without audio.
       void acoesDeAudio.aplicarMicrofoneNaSala();
-      som("entrou");
+      som(message.movido ? "moveu" : "entrou");
       return;
     }
     case "retomado": {
@@ -535,9 +546,77 @@ function tratar(message: ServerMessage): void {
       if (message.peer.camera)
         sincronizarCamera(message.peer.id);
       else useCamera.getState().esquecerRemota(message.peer.id);
+      aplicarVolumesDe(message.peer.id);
       atualizarTransmissoes();
       return;
     }
+    case "moderacao:estado": {
+      const eraMudoServidor = call.mudoServidor;
+      const eraSurdoServidor = call.surdoServidor;
+      call.definirModeracaoServidor({
+        mudo: message.mudo,
+        surdo: message.surdo,
+      });
+      const audio = useAudio.getState();
+      // When the moderator removes the punishment, the local state that was forced
+      // comes back too. The user can still mute/deafen by themselves afterwards.
+      if (!message.surdo && eraSurdoServidor && audio.surdo) {
+        void acoesDeAudio.alternarSurdez();
+      } else if (!message.mudo && eraMudoServidor && audio.mudo) {
+        void acoesDeAudio.alternarMicrofone();
+      }
+      if (message.mudo && !audio.mudo) {
+        acoesDeAudio.pararMicrofone();
+        audio.definirMudo(true);
+        void pares.atualizarTracks();
+        anunciarPresenca();
+        avisar(i18n.t("runtime.serverMuted"));
+      }
+      if (message.surdo && !audio.surdo) {
+        audio.definirSurdo(true, audio.mudo);
+        setMasterVolume(audio.volumeGeral, true);
+        anunciarPresenca();
+        avisar(i18n.t("runtime.serverDeafened"));
+      }
+      return;
+    }
+    case "moderacao:resultado": {
+      if (!message.ok) {
+        avisar(translateServerMessage(message.erro ?? ""));
+        return;
+      }
+      const nome = message.alvo ?? "";
+      if (message.acao === "banir")
+        avisar(
+          i18n.t("runtime.userBanned", {
+            nome,
+            count: message.removidas ?? 0,
+          }),
+        );
+      else if (message.acao === "mutar")
+        avisar(
+          i18n.t(
+            message.valor ? "runtime.userMuted" : "runtime.userUnmuted",
+            { nome },
+          ),
+        );
+      else
+        avisar(
+          i18n.t(
+            message.valor ? "runtime.userDeafened" : "runtime.userUndeafened",
+            { nome },
+          ),
+        );
+      return;
+    }
+    case "membro-movido":
+      avisar(
+        i18n.t("runtime.memberMoved", {
+          nome: message.nome,
+          sala: message.sala,
+        }),
+      );
+      return;
     case "peer-left":
       pares.remover(message.id);
       removerAudioDoParticipante(message.id);
@@ -829,6 +908,33 @@ export function createRoom({
  */
 export function forgetRoomPassword(codigo: string): void {
   senhasDasSalas.delete(codigo);
+}
+
+/** Moderation: move a participant to another voice room. */
+export function moverMembro(peerId: string, codigo: string): void {
+  sinalizacao.enviar({
+    type: "mover-membro",
+    para: peerId,
+    sala: codigo.toUpperCase(),
+  });
+}
+
+/** Moderation menu: ban by IP, server mute and server deafen. */
+export function moderarUsuario(
+  acao: "banir" | "mutar" | "ensurdecer",
+  alvo: { id?: string; contaId?: string; nome?: string; tag?: string },
+  valor?: boolean,
+  motivo?: string,
+  alvoTipo?: "ip" | "tag",
+): void {
+  sinalizacao.enviar({
+    type: "moderacao:usuario",
+    acao,
+    alvo,
+    ...(alvoTipo ? { alvoTipo } : {}),
+    ...(valor === undefined ? {} : { valor }),
+    ...(motivo ? { motivo } : {}),
+  });
 }
 
 export function sairDaSala(): void {

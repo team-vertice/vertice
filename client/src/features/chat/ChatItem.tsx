@@ -73,6 +73,18 @@ export function ItemDoChat({ mensagem: message }: { mensagem: ChatMessage | Dele
   const minhaMensagem = message.autorId
     ? message.autorId === minhaConta
     : message.autor === autorAtual;
+  // A room moderator (`apagar_mensagens`) can remove other people's messages too.
+  const codigoDoChat = useChat((state) => state.sala);
+  const resumoDoChat = useCall((state) =>
+    state.salas.find((sala) => sala.code === codigoDoChat),
+  );
+  const salaAberta = useCall((state) => {
+    if (state.sala?.code === codigoDoChat) return state.sala;
+    if (state.salaDeTexto?.code === codigoDoChat) return state.salaDeTexto;
+    return null;
+  });
+  const podeApagar =
+    resumoDoChat?.podeApagar ?? salaAberta?.podeApagar ?? false;
   // Whoever views the channel is who can be mentioned — the same list as in autocomplete.
   const room = useChat((state) => state.sala);
   const people = usePeople((state) => (room ? state.listas[room] : undefined));
@@ -143,7 +155,7 @@ export function ItemDoChat({ mensagem: message }: { mensagem: ChatMessage | Dele
         <time dateTime={new Date(message.criadaEm).toISOString()}>
           {formatarHorario(message.criadaEm)}
         </time>
-        {minhaMensagem && (
+        {(minhaMensagem || podeApagar) && (
           <button
             type="button"
             className="chat-delete"

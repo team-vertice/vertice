@@ -20,6 +20,15 @@ describe("avisos sonoros", () => {
     expect(pedidos).toEqual(["assets/sounds/daefen.mp3"]);
   });
 
+  it("plays the move file when someone is moved between rooms", async () => {
+    const search = vi.fn(async (_url: string) => new Response(new ArrayBuffer(8)));
+    vi.stubGlobal("fetch", search);
+    const { tocarAviso } = await import("./notices");
+    await tocarAviso("moveu", true);
+    const pedidos = search.mock.calls.map(([url]) => String(url));
+    expect(pedidos).toEqual(["assets/sounds/move.mp3"]);
+  });
+
   it("uses the files for turning on when the action is unmute/undeafen", async () => {
     const search = vi.fn(async (_url: string) => new Response(new ArrayBuffer(8)));
     vi.stubGlobal("fetch", search);

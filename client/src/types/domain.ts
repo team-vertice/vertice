@@ -1,3 +1,4 @@
+import type { CargoResumido } from "@/types/roles";
 // Interface domain types: what the screen shows and what the user adjusts.
 
 export type ChannelType = "voz" | "transmissao";
@@ -85,6 +86,13 @@ export interface Participant {
  * Buttons that the bot placed on the card (only exists in bots).
  */
   botoes?: BotButton[];
+  contaId?: string | null;
+  usuario?: string;
+  cargo?: CargoResumido | null;
+  cargos?: CargoResumido[];
+  /** Server mute/deafen, imposed by a moderator. */
+  mudoServidor?: boolean;
+  surdoServidor?: boolean;
 }
 
 export interface ParticipantVolumes {
@@ -129,7 +137,15 @@ export interface AudioOutput {
   isDefault: boolean;
 }
 
-export type SoundNotice = "entrou" | "saiu" | "microfone" | "surdez" | "tela" | "shake" | "notificacao";
+export type SoundNotice =
+  | "entrou"
+  | "moveu"
+  | "saiu"
+  | "microfone"
+  | "surdez"
+  | "tela"
+  | "shake"
+  | "notificacao";
 
 /**
  * A global panel effect: icon, text and a short audio saved on the server.

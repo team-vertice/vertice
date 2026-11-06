@@ -468,3 +468,17 @@
     margin-top: 8px;
   }
 }
+
+/* Catalog grouped by general/text/voice, like Discord's channel permissions. */
+.sala-permissoes__grupo {
+  display: grid;
+  gap: 8px;
+}
+.sala-permissoes__categoria {
+  margin: 14px 0 0;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}

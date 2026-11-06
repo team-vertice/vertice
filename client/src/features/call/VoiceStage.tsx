@@ -255,6 +255,23 @@ export function PalcoDeVoz({ aoAbrirVolume }: Props) {
               }`}
               data-testid={`participante-${person.id}`}
               data-participante={person.id}
+              data-moderacao=""
+              data-alvo-id={person.id}
+              data-alvo-conta={person.contaId ?? ""}
+              data-alvo-nome={person.nome}
+              data-alvo-tag={person.usuario ?? person.nome}
+              data-alvo-online="1"
+              data-alvo-bot={person.bot ? "1" : undefined}
+              data-alvo-servidor-mudo={person.mudoServidor ? "1" : "0"}
+              data-alvo-servidor-surdo={person.surdoServidor ? "1" : "0"}
+              data-perfil-usuario={person.usuario ?? person.nome}
+              data-perfil-nome={person.nome}
+              data-perfil-conta={person.contaId ?? ""}
+              data-perfil-avatar={person.avatar ?? ""}
+              data-perfil-avatar-mime={person.avatarMime ?? ""}
+              data-perfil-bot={person.bot ? "1" : undefined}
+              data-perfil-cargo={JSON.stringify(person.cargo ?? null)}
+              data-perfil-cargos={JSON.stringify(person.cargos ?? [])}
               data-camera={cameraRemota || undefined}
               data-falando={speaking.has(person.id) || undefined}
             >

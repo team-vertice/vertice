@@ -11,6 +11,7 @@ import { BarraLateral } from "./Sidebar";
 vi.mock("@/lib/runtime", () => ({
   entrarNaSala: vi.fn(),
   alterarStatus: vi.fn(),
+  moverMembro: vi.fn(),
 }));
 vi.mock("@/lib/chat/client", () => ({ openTextRoom: vi.fn(), peekChat: vi.fn() }));
 vi.mock("@/features/call/PingMeter", () => ({ MedidorDePing: () => null }));
@@ -149,7 +150,7 @@ describe("list of rooms with participants", () => {
     vi.clearAllMocks();
     localStorage.clear();
     useGroups.setState({ layout: LAYOUT, podeEditar: true, recebido: true });
-    useCall.setState({ modo: "servidor", salas: rooms, sala: null, nome: "ana", meuId: "1" });
+    useCall.setState({ modo: "servidor", salas: rooms, sala: null, nome: "ana", meuId: "1", perfil: null });
     useChat.setState({ deFora: false, sala: null });
   });
 
@@ -261,6 +262,47 @@ describe("list of rooms with participants", () => {
     expect(semGrupo).not.toBeNull();
     expect(within(semGrupo).getByTestId("sala-NOVA")).toBeInTheDocument();
     expect(screen.getByText("Sem grupo")).toBeInTheDocument();
+  });
+
+  it("dragging a participant to another voice room sends the move", () => {
+    useCall.setState({
+      perfil: {
+        id: "1",
+        usuario: "ana",
+        exibicao: "ana",
+        dono: false,
+        convidado: false,
+        cargos: [],
+        permissoes: ["mover_membros"],
+      } as never,
+    });
+    montar();
+    const pessoa = screen.getByTestId("participante-PATIO-2");
+    const destino = document.querySelector('[data-codigo="ESTUDIO"]') as HTMLElement;
+    Object.defineProperty(document, "elementFromPoint", {
+      configurable: true,
+      value: () => destino,
+    });
+
+    fireEvent.pointerDown(pessoa, { button: 0, pointerId: 1, clientX: 0, clientY: 0 });
+    fireEvent.pointerMove(window, { pointerId: 1, clientX: 120, clientY: 120 });
+    fireEvent.pointerUp(window, { pointerId: 1, clientX: 120, clientY: 120 });
+
+    expect(runtime.moverMembro).toHaveBeenCalledWith("2", "ESTUDIO");
+  });
+
+  it("anyone can drag themselves to another voice room", () => {
+    montar();
+    const eu = screen.getByTestId("participante-PATIO-1");
+    const destino = document.querySelector('[data-codigo="ESTUDIO"]') as HTMLElement;
+    Object.defineProperty(document, "elementFromPoint", {
+      configurable: true,
+      value: () => destino,
+    });
+    fireEvent.pointerDown(eu, { button: 0, pointerId: 1, clientX: 0, clientY: 0 });
+    fireEvent.pointerMove(window, { pointerId: 1, clientX: 120, clientY: 120 });
+    fireEvent.pointerUp(window, { pointerId: 1, clientX: 120, clientY: 120 });
+    expect(runtime.moverMembro).toHaveBeenCalledWith("1", "ESTUDIO");
   });
 
   it("dragging the handle puts the room in the other's place, within the group", () => {

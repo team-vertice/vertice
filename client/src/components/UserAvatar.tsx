@@ -14,6 +14,8 @@ interface Props {
   avatar?: string | null;
   avatarMime?: string | null;
   speaking?: boolean;
+  /** Keep a GIF looping even when the person is not speaking (profile card). */
+  loop?: boolean;
   colorIndex?: number;
   className?: string;
 }
@@ -23,6 +25,7 @@ export function UserAvatar({
   avatar,
   avatarMime,
   speaking = false,
+  loop = false,
   colorIndex = 0,
   className = "",
 }: Props) {
@@ -49,7 +52,12 @@ export function UserAvatar({
       aria-hidden="true"
     >
       {gif ? (
-        <GifCanvas src={src} speaking={speaking} onFail={() => setFailed(true)} />
+        <GifCanvas
+          src={src}
+          speaking={speaking}
+          loop={loop}
+          onFail={() => setFailed(true)}
+        />
       ) : (
         <img src={src} alt="" loading="lazy" onError={() => setFailed(true)} />
       )}
@@ -65,10 +73,12 @@ interface Frame {
 function GifCanvas({
   src,
   speaking,
+  loop,
   onFail,
 }: {
   src: string;
   speaking: boolean;
+  loop: boolean;
   onFail: () => void;
 }) {
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -140,12 +150,12 @@ function GifCanvas({
       index = (index + 1) % frames.length;
       timer = setTimeout(tick, Math.max(30, frame.duration / 1000));
     };
-    if (speaking) tick();
+    if (speaking || loop) tick();
     else draw(0);
     return () => {
       if (timer) clearTimeout(timer);
     };
-  }, [frames, speaking]);
+  }, [frames, speaking, loop]);
 
   if (!supported || decodeFailed)
     return (

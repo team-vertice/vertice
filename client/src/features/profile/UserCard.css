@@ -1,0 +1,174 @@
+.user-card {
+  position: fixed;
+  z-index: 65;
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 18px 16px 16px;
+  border: 1px solid var(--line, #2a2d2a);
+  border-radius: 14px;
+  background: var(--panel, #171917);
+  box-shadow: 0 22px 60px rgba(0, 0, 0, 0.5);
+}
+
+.user-card__avatar.avatar {
+  width: 72px;
+  height: 72px;
+  font-size: 24px;
+}
+
+.user-card__name {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 15px;
+  text-align: center;
+}
+
+.user-card__bot {
+  margin-left: 6px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: rgba(199, 242, 119, 0.15);
+  color: var(--lime);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.user-card__roles {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  width: 100%;
+}
+
+.user-card__badge {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+}
+
+/* Stuck to the badge's top-left corner. */
+.user-card__remove {
+  position: absolute;
+  top: -5px;
+  left: -5px;
+  z-index: 1;
+  width: 14px;
+  height: 14px;
+  padding: 0;
+  border: 1px solid var(--line, #2a2d2a);
+  border-radius: 50%;
+  background: var(--panel, #171917);
+  color: var(--muted, #8e938e);
+  font: inherit;
+  font-size: 11px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.user-card__remove:hover {
+  color: #ef806b;
+  background: rgba(239, 128, 107, 0.12);
+}
+
+.user-card__add {
+  position: relative;
+  display: inline-flex;
+}
+
+.user-card__add-button {
+  width: 22px;
+  height: 22px;
+  border: 1px dashed var(--line, #3a3e3a);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text, #e7e9e7);
+  font: inherit;
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.user-card__add-button:hover {
+  border-color: var(--lime);
+  color: var(--lime);
+}
+
+/* Same visual language as the presence status menu. */
+.user-card__role-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 50%;
+  z-index: 5;
+  display: grid;
+  gap: 3px;
+  min-width: 180px;
+  max-width: min(240px, 70vw);
+  max-height: 240px;
+  overflow: auto;
+  padding: 4px;
+  border: 1px solid var(--line, #2a2d2a);
+  border-radius: 9px;
+  background: #1b201d;
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.45);
+  transform: translateX(-50%);
+}
+
+.user-card__role-menu.is-above {
+  top: auto;
+  bottom: calc(100% + 6px);
+}
+
+.user-card__role-menu button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 7px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  font: inherit;
+  font-size: 11px;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.user-card__role-menu button:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.user-card__role-menu button:disabled {
+  opacity: 0.5;
+  cursor: wait;
+}
+
+.user-card__empty {
+  color: var(--muted, #8e938e);
+  font-size: 12px;
+  text-align: center;
+}
+
+.user-card__error {
+  color: #ef806b;
+  font-size: 11px;
+  text-align: center;
+}
+
+@media (max-width: 559px) {
+  .user-card {
+    padding: 16px 12px 14px;
+  }
+}
+
+/* Clickable user rows: the initial cursor announces the profile card. */
+[data-perfil-usuario] {
+  cursor: pointer;
+}

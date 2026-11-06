@@ -30,6 +30,8 @@ import { PermissoesDaSalaModal } from "@/features/rooms/RoomPermissionsModal";
 import { SenhaDaSalaModal } from "@/features/rooms/RoomPasswordModal";
 import { GerenciadorDeCargos } from "@/features/roles/RoleManager";
 import { AvisoDoApp } from "@/features/downloads/AppNotice";
+import { MenuDeModeracao } from "@/features/moderation/ModerationMenu";
+import { CartaoDeUsuario } from "@/features/profile/UserCard";
 import { BarraDeTitulo } from "@/features/window/TitleBar";
 import { SeletorDeTela } from "@/features/screenshare/ScreenSelector";
 import {
@@ -456,6 +458,8 @@ export function App() {
         </main>
       </div>
 
+      <MenuDeModeracao />
+      <CartaoDeUsuario />
       <Aviso mensagem={aviso} aoExpirar={() => setAviso(null)} />
       <AvisoDeReconexao />
       <AtualizacaoPronta />

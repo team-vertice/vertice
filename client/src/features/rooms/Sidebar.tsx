@@ -151,6 +151,11 @@ export function BarraLateral({
     : modo === "local"
       ? account
       : Boolean(perfil?.dono || perfil?.permissoes?.includes("administrador"));
+  const podeMoverMembros = Boolean(
+    perfil?.dono ||
+      perfil?.permissoes?.includes("administrador") ||
+      perfil?.permissoes?.includes("mover_membros"),
+  );
 
   // New server layout (login, someone else editing) replaces location.
   useEffect(() => {
@@ -422,6 +427,7 @@ export function BarraLateral({
         recolhida={recolhidas.includes(item.code)}
         eu={meuId}
         podeArrastar={podeEditar}
+        podeMoverMembros={podeMoverMembros}
         arraste={arrasteDaSala}
         aoGerenciar={aoGerenciarSala}
         aoRecolherParticipantes={alternarRecolhida}

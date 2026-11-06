@@ -463,3 +463,36 @@
   padding: 10px 12px;
   margin: 0;
 }
+
+.room-item.is-drop-member {
+  outline: 2px solid var(--lime);
+  outline-offset: 2px;
+  border-radius: 8px;
+  background: rgba(199, 242, 119, 0.08);
+}
+
+/* Participant opens the profile on click and can be dragged to another voice room. */
+.room-member[data-mover="1"] {
+  touch-action: none;
+  cursor: pointer;
+}
+.room-member[data-mover="1"]:active {
+  cursor: grabbing;
+}
+body.mover-membro-ativo {
+  cursor: grabbing;
+  user-select: none;
+}
+.arraste-fantasma {
+  position: fixed;
+  z-index: 70;
+  pointer-events: none;
+  padding: 5px 9px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--text);
+  font-size: 12px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+  opacity: 0.92;
+}
