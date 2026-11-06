@@ -270,7 +270,8 @@
       "muted": "muted",
       "deafened": "deafened",
       "sharing": "sharing",
-      "camera": "camera on"
+      "camera": "camera on",
+      "dragMember": "Drag to move to another voice room"
     },
     "create": {
       "title": "New room",
@@ -352,13 +353,74 @@
       "deny": "deny",
       "catalog": {
         "acessar": {
-          "label": "Access the room",
-          "description": "See the room in the list, join the call and read the chat."
+          "label": "View and join",
+          "description": "See the room in the list, join it and open the chat."
+        },
+        "gerenciar_sala": {
+          "label": "Manage room",
+          "description": "Rename, delete the room and organize the sidebar groups."
+        },
+        "gerenciar_permissoes": {
+          "label": "Manage permissions",
+          "description": "Open this screen and change who can do what in this room."
+        },
+        "ler_historico": {
+          "label": "Read history",
+          "description": "See old messages and the room chat."
         },
         "conversar": {
           "label": "Send messages",
-          "description": "Write and send files in this room's chat."
+          "description": "Write text messages in the chat."
+        },
+        "anexar_arquivos": {
+          "label": "Attach files",
+          "description": "Send images, videos, audio and other files."
+        },
+        "incorporar_links": {
+          "label": "Preview links",
+          "description": "Generate the preview for links pasted in the chat."
+        },
+        "mencionar_todos": {
+          "label": "Mention @everyone",
+          "description": "Notify everyone who sees the room with @everyone."
+        },
+        "usar_bots": {
+          "label": "Use bots",
+          "description": "Press the buttons and use the commands of the room bots."
+        },
+        "fixar_mensagens": {
+          "label": "Pin messages",
+          "description": "Pin and unpin anyone's messages."
+        },
+        "apagar_mensagens": {
+          "label": "Delete messages",
+          "description": "Delete messages sent by other people."
+        },
+        "conectar": {
+          "label": "Connect to the call",
+          "description": "Join the room's voice call."
+        },
+        "falar": {
+          "label": "Speak",
+          "description": "Transmit the microphone to the call."
+        },
+        "ligar_camera": {
+          "label": "Turn on camera",
+          "description": "Transmit the camera in the call."
+        },
+        "compartilhar_tela": {
+          "label": "Share screen",
+          "description": "Transmit the screen or a window in the call."
+        },
+        "usar_efeitos": {
+          "label": "Play effects",
+          "description": "Play the sound effects in the room."
         }
+      },
+      "categories": {
+        "geral": "General",
+        "texto": "Text",
+        "voz": "Voice"
       }
     }
   },
@@ -427,7 +489,9 @@
       "turnCameraOn": "Turn camera on",
       "turnCameraOff": "Turn camera off",
       "leave": "Leave room",
-      "hangUp": "Hang up"
+      "hangUp": "Hang up",
+      "serverMuted": "Muted by a moderator",
+      "serverDeafened": "Deafened by a moderator"
     },
     "camera": {
       "settings": "Camera settings",
@@ -753,6 +817,22 @@
         "label": "Manage members",
         "description": "Give and remove roles below yours."
       },
+      "banir_membros": {
+        "label": "Ban members",
+        "description": "Ban by IP and delete the person's content on the server."
+      },
+      "silenciar_membros": {
+        "label": "Mute members",
+        "description": "Mute another person's microphone on the server."
+      },
+      "ensurdecer_membros": {
+        "label": "Deafen members",
+        "description": "Deafen another person on the server."
+      },
+      "mover_membros": {
+        "label": "Move members",
+        "description": "Move people between voice rooms."
+      },
       "moderar_chat": {
         "label": "Moderate chat",
         "description": "Pin and delete anyone's messages."
@@ -855,7 +935,15 @@
     "cameraBusy": "Could not open the camera: it may be in use by another app.",
     "micOpenFailed": "Couldn't open that microphone.",
     "outputUnavailable": "That sound output isn't available; using the system default.",
-    "noiseSuppressionFallback": "RNNoise is not available for this audio; using the browser suppressor."
+    "noiseSuppressionFallback": "RNNoise is not available for this audio; using the browser suppressor.",
+    "memberMoved": "{{nome}} was moved to {{sala}}.",
+    "serverMuted": "You were muted by a moderator.",
+    "serverDeafened": "You were deafened by a moderator.",
+    "userBanned": "{{nome}} was banned. {{count}} messages deleted.",
+    "userMuted": "{{nome}} was muted on the server.",
+    "userUnmuted": "{{nome}} can speak again.",
+    "userDeafened": "{{nome}} was deafened on the server.",
+    "userUndeafened": "{{nome}} can hear again."
   },
   "server": {
     "invalidMessage": "Invalid message.",
@@ -972,5 +1060,28 @@
     "incompatibleVersion": "Client on version {{versao}} (protocol {{protocolo}}) and server on {{versaoServidor}} (protocol {{protocoloServidor}}). Update the app.",
     "invalidCredentialsFormat": "Use a name with 3 to 20 characters and a password with 4 or more characters.",
     "badCredentials": "Incorrect name or password."
+  },
+  "moderation": {
+    "menu": "Moderate {{nome}}",
+    "ban": "Ban by IP and delete content",
+    "mute": "Server mute voice",
+    "unmute": "Restore voice",
+    "deafen": "Server deafen",
+    "undeafen": "Remove deafen",
+    "offline": "User offline: they must be online to be moderated.",
+    "confirmBan": "Ban {{nome}}? The IP is added to the ban list and all of the person's content will be deleted.",
+    "banIp": "Ban by IP and delete content",
+    "banTag": "Ban the tag @{{tag}} and delete content",
+    "confirmBanIp": "Ban {{nome}} by IP? The IP is added to the ban list and all of the person's content will be deleted.",
+    "confirmBanTag": "Ban the tag @{{tag}}? The tag is added to the ban list and all of the person's content will be deleted."
+  },
+  "profile": {
+    "cardAria": "Profile of {{nome}}",
+    "noRoles": "No role",
+    "addRole": "Add role",
+    "chooseRole": "Choose role",
+    "noRolesToAdd": "No role available",
+    "loadingRoles": "Loading roles…",
+    "removeRole": "Remove role {{nome}}"
   }
 }

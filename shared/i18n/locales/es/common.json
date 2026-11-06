@@ -270,7 +270,8 @@
       "muted": "silenciado",
       "deafened": "sordo",
       "sharing": "transmitiendo",
-      "camera": "cámara activada"
+      "camera": "cámara activada",
+      "dragMember": "Arrastra para mover a otra sala de voz"
     },
     "create": {
       "title": "Nueva sala",
@@ -352,13 +353,74 @@
       "deny": "negar",
       "catalog": {
         "acessar": {
-          "label": "Acceder a la sala",
-          "description": "Ver la sala en la lista, entrar en la llamada y leer el chat."
+          "label": "Ver y entrar",
+          "description": "Ver la sala en la lista, entrar en ella y abrir el chat."
+        },
+        "gerenciar_sala": {
+          "label": "Gestionar sala",
+          "description": "Cambiar el nombre, borrar la sala y organizar los grupos de la barra lateral."
+        },
+        "gerenciar_permissoes": {
+          "label": "Gestionar permisos",
+          "description": "Abrir esta pantalla y cambiar quién puede qué en esta sala."
+        },
+        "ler_historico": {
+          "label": "Leer historial",
+          "description": "Ver los mensajes antiguos y el chat de la sala."
         },
         "conversar": {
           "label": "Enviar mensajes",
-          "description": "Escribir y enviar archivos en el chat de esta sala."
+          "description": "Escribir mensajes de texto en el chat."
+        },
+        "anexar_arquivos": {
+          "label": "Adjuntar archivos",
+          "description": "Enviar imágenes, vídeos, audios y otros archivos."
+        },
+        "incorporar_links": {
+          "label": "Previsualizar enlaces",
+          "description": "Generar la vista previa de los enlaces pegados en el chat."
+        },
+        "mencionar_todos": {
+          "label": "Mencionar @todos",
+          "description": "Notificar a todos los que ven la sala con @todos."
+        },
+        "usar_bots": {
+          "label": "Usar bots",
+          "description": "Pulsar los botones y usar los comandos de los bots de la sala."
+        },
+        "fixar_mensagens": {
+          "label": "Fijar mensajes",
+          "description": "Fijar y desfijar mensajes de cualquier persona."
+        },
+        "apagar_mensagens": {
+          "label": "Borrar mensajes",
+          "description": "Borrar mensajes enviados por otras personas."
+        },
+        "conectar": {
+          "label": "Conectar a la llamada",
+          "description": "Entrar en la llamada de voz de la sala."
+        },
+        "falar": {
+          "label": "Hablar",
+          "description": "Transmitir el micrófono a la llamada."
+        },
+        "ligar_camera": {
+          "label": "Encender cámara",
+          "description": "Transmitir la cámara en la llamada."
+        },
+        "compartilhar_tela": {
+          "label": "Compartir pantalla",
+          "description": "Transmitir la pantalla o una ventana en la llamada."
+        },
+        "usar_efeitos": {
+          "label": "Reproducir efectos",
+          "description": "Reproducir los efectos de sonido en la sala."
         }
+      },
+      "categories": {
+        "geral": "General",
+        "texto": "Texto",
+        "voz": "Voz"
       }
     }
   },
@@ -427,7 +489,9 @@
       "turnCameraOn": "Activar cámara",
       "turnCameraOff": "Desactivar cámara",
       "leave": "Salir de la sala",
-      "hangUp": "Colgar"
+      "hangUp": "Colgar",
+      "serverMuted": "Silenciado por un moderador",
+      "serverDeafened": "Ensordecido por un moderador"
     },
     "camera": {
       "settings": "Ajustes de la cámara",
@@ -753,6 +817,22 @@
         "label": "Gestionar miembros",
         "description": "Dar y quitar cargos por debajo del tuyo."
       },
+      "banir_membros": {
+        "label": "Banear miembros",
+        "description": "Banear por IP y borrar el contenido de la persona en el servidor."
+      },
+      "silenciar_membros": {
+        "label": "Silenciar miembros",
+        "description": "Silenciar el micrófono de otra persona en el servidor."
+      },
+      "ensurdecer_membros": {
+        "label": "Ensordecer miembros",
+        "description": "Dejar sorda a otra persona en el servidor."
+      },
+      "mover_membros": {
+        "label": "Mover miembros",
+        "description": "Mover personas entre salas de voz."
+      },
       "moderar_chat": {
         "label": "Moderar chat",
         "description": "Fijar y borrar mensajes de cualquier persona."
@@ -855,7 +935,15 @@
     "cameraBusy": "No pude abrir la cámara: puede estar en uso por otra aplicación.",
     "micOpenFailed": "No pude abrir ese micrófono.",
     "outputUnavailable": "Esa salida de sonido no está disponible; usando la predeterminada del sistema.",
-    "noiseSuppressionFallback": "RNNoise no está disponible para este audio; usando la cancelación del navegador."
+    "noiseSuppressionFallback": "RNNoise no está disponible para este audio; usando la cancelación del navegador.",
+    "memberMoved": "{{nome}} fue movido a {{sala}}.",
+    "serverMuted": "Un moderador te silenció.",
+    "serverDeafened": "Un moderador te ensordeció.",
+    "userBanned": "{{nome}} fue baneado. {{count}} mensajes borrados.",
+    "userMuted": "{{nome}} fue silenciado en el servidor.",
+    "userUnmuted": "{{nome}} puede hablar de nuevo.",
+    "userDeafened": "{{nome}} fue ensordecido en el servidor.",
+    "userUndeafened": "{{nome}} puede oír de nuevo."
   },
   "server": {
     "invalidMessage": "Mensaje inválido.",
@@ -972,5 +1060,28 @@
     "incompatibleVersion": "Cliente en la versión {{versao}} (protocolo {{protocolo}}) y servidor en la {{versaoServidor}} (protocolo {{protocoloServidor}}). Actualiza la app.",
     "invalidCredentialsFormat": "Usa un nombre de 3 a 20 caracteres y una contraseña de 4 o más caracteres.",
     "badCredentials": "Nombre o contraseña incorrectos."
+  },
+  "moderation": {
+    "menu": "Moderar a {{nome}}",
+    "ban": "Banear por IP y borrar contenido",
+    "mute": "Silenciar voz en el servidor",
+    "unmute": "Devolver la voz",
+    "deafen": "Ensordecer en el servidor",
+    "undeafen": "Quitar la sordera",
+    "offline": "Usuario offline: debe estar online para moderarlo.",
+    "confirmBan": "¿Banear a {{nome}}? La IP entra en la lista y todo el contenido de la persona será borrado.",
+    "banIp": "Banear por IP y borrar contenido",
+    "banTag": "Banear la tag @{{tag}} y borrar contenido",
+    "confirmBanIp": "¿Banear a {{nome}} por IP? La IP entra en la lista y todo el contenido de la persona será borrado.",
+    "confirmBanTag": "¿Banear la tag @{{tag}}? La tag entra en la lista y todo el contenido de la persona será borrado."
+  },
+  "profile": {
+    "cardAria": "Perfil de {{nome}}",
+    "noRoles": "Sin cargo",
+    "addRole": "Añadir cargo",
+    "chooseRole": "Elegir cargo",
+    "noRolesToAdd": "Ningún cargo disponible",
+    "loadingRoles": "Cargando cargos…",
+    "removeRole": "Quitar cargo {{nome}}"
   }
 }
