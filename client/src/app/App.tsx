@@ -23,6 +23,7 @@ import { GavetaDePessoas } from "@/features/chat/PeopleDrawer";
 import { useOnlineInChannel } from "@/features/chat/PeopleList";
 import { SalaDeTexto } from "@/features/chat/TextRoom";
 import { JanelaDoChat } from "@/features/chat/ChatWindow";
+import { JanelaDoPalco } from "@/features/call/StageWindow";
 import { Topo } from "@/features/call/Top";
 import { BarraLateral } from "@/features/rooms/Sidebar";
 import { CriarSalaModal } from "@/features/rooms/CreateRoomModal";
@@ -63,6 +64,7 @@ import {
 import { enderecoHttpDoServidor } from "@/lib/signaling/client";
 import { useCall } from "@/stores/call";
 import { useChat } from "@/stores/chat";
+import { useStreaming } from "@/stores/streaming";
 import type { AppNotification } from "@/stores/notifications";
 import { useBodyClasses } from "./useBodyClasses";
 
@@ -98,6 +100,7 @@ export function App() {
   // login modal behind it would only invite an attempt that cannot work.
   const semConexao = useCall((state) => state.situacao === "sem-conexao");
   const chatDestacado = useChat((state) => state.destacado);
+  const palcoDestacado = useStreaming((state) => state.palcoDestacado);
   const lendoDeFora = useChat((state) => state.deFora);
   const codigoLido = useChat((state) => state.sala);
   const onlineNoInicio = useOnlineInChannel(null);
@@ -204,6 +207,10 @@ export function App() {
     // It only clears the chat when there is no call, text room or outside reading.
     if (!room && !salaDeTexto && !lendoDeFora) leaveChat();
   }, [room, salaDeTexto, lendoDeFora]);
+
+  useEffect(() => {
+    if (!room) useStreaming.getState().recolherPalco();
+  }, [room]);
 
   const executarAtalho = useCallback((acao: AcaoDeAtalho) => {
     if (acao === "microfone") void alternarMicrofone();
@@ -425,7 +432,29 @@ export function App() {
                     </div>
 
                     {!inicio && room ? (
-                      <PalcoDeVoz aoAbrirVolume={abrirVolume} />
+                      palcoDestacado ? (
+                        <section
+                          className="room-notes palco-destacado"
+                          data-testid="palco-em-janela-separada"
+                        >
+                          <div className="note-icon">◌</div>
+                          <div>
+                            <strong>{t("call.stage.detachedTitle")}</strong>
+                            <p>{t("call.stage.detachedHint")}</p>
+                            <button
+                              type="button"
+                              className="shake-all"
+                              onClick={() =>
+                                useStreaming.getState().recolherPalco()
+                              }
+                            >
+                              {t("call.stage.bringBack")}
+                            </button>
+                          </div>
+                        </section>
+                      ) : (
+                        <PalcoDeVoz aoAbrirVolume={abrirVolume} />
+                      )
                     ) : (
                       <section className="room-notes" data-testid="sem-sala">
                         <div className="note-icon">◌</div>
@@ -514,6 +543,9 @@ export function App() {
         alvo={alvoDoVolume}
         aoFechar={() => setAlvoDoVolume(null)}
       />
+      {room && palcoDestacado && (
+        <JanelaDoPalco aoAbrirVolume={abrirVolume} />
+      )}
       {/*
        * In the text room, the chat is already the center of the screen: no drawer or FAB.
        */}
