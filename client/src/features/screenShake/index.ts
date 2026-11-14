@@ -45,7 +45,8 @@ const defaults: Required<ScreenShakeOptions> = {
 
 type ActiveShake = {
   timeoutIds: number[];
-  originalTransform: string;
+  originalTranslate: string;
+  originalRotate: string;
 };
 
 export function createScreenShake(options: ScreenShakeOptions = {}): ScreenShakeController {
@@ -88,7 +89,8 @@ export function createScreenShake(options: ScreenShakeOptions = {}): ScreenShake
       const state = active.get(element);
       if (!state) continue;
       state.timeoutIds.forEach((id) => window.clearTimeout(id));
-      element.style.transform = state.originalTransform;
+      element.style.translate = state.originalTranslate;
+      element.style.rotate = state.originalRotate;
       element.classList.remove("msn-shaking");
       active.delete(element);
       targets.delete(element);
@@ -96,13 +98,21 @@ export function createScreenShake(options: ScreenShakeOptions = {}): ScreenShake
   }
 
   function shake(target: HTMLElement, overrides: Partial<ScreenShakeOptions> = {}): void {
-    if (!(target instanceof HTMLElement)) {
+    // The detached stage lives in another document, so `instanceof HTMLElement`
+    // (bound to this window) would reject it. nodeType is realm-agnostic.
+    if (!target || target.nodeType !== 1) {
       throw new TypeError("screen-shake: target must be an HTMLElement.");
     }
     stop(target);
     const opts = { ...config, ...overrides };
-    const originalTransform = target.style.transform;
-    const state: ActiveShake = { timeoutIds: [], originalTransform };
+    // Individual properties instead of `transform`: the browser's fullscreen
+    // stylesheet forces `transform: none` on the fullscreen element, but does
+    // not touch `translate`/`rotate` — so the shake remains visible there.
+    const state: ActiveShake = {
+      timeoutIds: [],
+      originalTranslate: target.style.translate,
+      originalRotate: target.style.rotate,
+    };
     active.set(target, state);
     targets.add(target);
     target.classList.add("msn-shaking");
@@ -115,7 +125,8 @@ export function createScreenShake(options: ScreenShakeOptions = {}): ScreenShake
       if (active.get(target) !== state) return;
       const elapsed = performance.now() - startedAt;
       if (elapsed >= opts.duration) {
-        target.style.transform = originalTransform;
+        target.style.translate = state.originalTranslate;
+        target.style.rotate = state.originalRotate;
         target.classList.remove("msn-shaking");
         active.delete(target);
         targets.delete(target);
@@ -129,8 +140,8 @@ export function createScreenShake(options: ScreenShakeOptions = {}): ScreenShake
       const jitterX = (Math.random() * 0.55 + 0.45) * opts.intensity * envelope;
       const jitterY = (Math.random() - 0.5) * opts.intensity * 0.5 * envelope;
       const angle = direction * opts.rotation * envelope;
-      target.style.transform =
-        `${originalTransform ? `${originalTransform} ` : ""}translate(${direction * jitterX}px, ${jitterY}px) rotate(${angle}deg)`;
+      target.style.translate = `${direction * jitterX}px ${jitterY}px`;
+      target.style.rotate = `${angle}deg`;
       step += 1;
       state.timeoutIds.push(window.setTimeout(tick, opts.stepDuration));
     };
