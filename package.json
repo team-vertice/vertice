@@ -56,7 +56,7 @@
     "build:client": "vite build --config client/vite.config.ts",
     "cap:sync": "node scripts/capacitor-build.mjs && cap sync android",
     "open:android": "cap open android",
-    "build:android": "npm run cap:sync && node scripts/gradle-android.mjs",
+    "build:android": "npm run cap:sync && node scripts/gradle-android.mjs && npm run build:client",
     "build:process-loopback": "node scripts/build-process-loopback.mjs",
     "build": "npm run build:client && npm run build:linux && npm run build:windows",
     "icones": "electron scripts/generate-icons.mjs",
