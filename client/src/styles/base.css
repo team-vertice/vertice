@@ -2053,8 +2053,8 @@ body.palco-janela .stage-corner-actions {
   display: none;
 }
 
-/* Phone/compact layout: no pop-out (window.open is not reliable there). */
-body.layout-mobile [data-testid="destacar-palco"] {
+/* Phone/compact layout: no pop-out or fullscreen controls. */
+body.layout-mobile .stage-corner-actions {
   display: none;
 }
 
