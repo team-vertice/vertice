@@ -233,10 +233,19 @@ export const temTurn = (): boolean =>
   );
 
 // Participants and remote audio.
-function participanteDe(peer: RemotePeer): Participant {
+function participanteDe(
+  peer: RemotePeer,
+  anterior?: Participant,
+): Participant {
   return {
     id: peer.id,
-    nome: peer.name || i18n.t("call.stage.participant"),
+    // A partial `peer-updated` (or a logout race) may arrive without the name. Keep the
+    // name we already had instead of renaming the person to "participante".
+    nome:
+      peer.name?.trim() ||
+      anterior?.nome?.trim() ||
+      peer.usuario?.trim() ||
+      i18n.t("call.stage.participant"),
     conta: peer.account,
     mudo: peer.muted,
     compartilhando: peer.screenSharing,
@@ -463,7 +472,10 @@ function tratar(message: ServerMessage): void {
       void manterChamadaNativa(true);
       call.fecharPedidoDeSenha();
       sinalizacao.salaParaRetomar = message.room.code;
-      call.sincronizarParticipantes(message.peers.map(participanteDe));
+      const anteriores = new Map(call.participantes.map((item) => [item.id, item]));
+      call.sincronizarParticipantes(
+        message.peers.map((peer) => participanteDe(peer, anteriores.get(peer.id))),
+      );
       for (const peer of message.peers) {
         pares.garantir(peer.id, true);
         aplicarVolumesDe(peer.id);
@@ -490,7 +502,10 @@ function tratar(message: ServerMessage): void {
       );
       call.definirSala(message.room);
       sinalizacao.salaParaRetomar = message.room.code;
-      call.sincronizarParticipantes(message.peers.map(participanteDe));
+      const anteriores = new Map(call.participantes.map((item) => [item.id, item]));
+      call.sincronizarParticipantes(
+        message.peers.map((peer) => participanteDe(peer, anteriores.get(peer.id))),
+      );
       // The JWT may have won during the fall; the place is already guaranteed, so
       // renewing now only updates the token for routes HTTP.
       if (call.modo === "servidor") renovarAgora();
@@ -524,14 +539,16 @@ function tratar(message: ServerMessage): void {
           password: senhasDasSalas.get(sinalizacao.salaParaRetomar),
         });
       return;
-    case "peer-joined":
+    case "peer-joined": {
+      const anterior = call.participantes.find((p) => p.id === message.peer.id);
       call.sincronizarParticipantes([
         ...call.participantes.filter((p) => p.id !== message.peer.id),
-        participanteDe(message.peer),
+        participanteDe(message.peer, anterior),
       ]);
       aplicarVolumesDe(message.peer.id);
       som("entrou");
       return;
+    }
     case "bot:acao:resultado":
       // The card already disables the button while waiting; here's just what went wrong
       // needs a voice (bot down, action it no longer has…).
@@ -540,7 +557,10 @@ function tratar(message: ServerMessage): void {
       return;
     case "peer-updated": {
       const anterior = call.participantes.find((p) => p.id === message.peer.id);
-      call.alterarParticipante(message.peer.id, participanteDe(message.peer));
+      call.alterarParticipante(
+        message.peer.id,
+        participanteDe(message.peer, anterior),
+      );
       if (message.peer.screenSharing && anterior && !anterior.compartilhando)
         som("tela");
       if (message.peer.camera)
