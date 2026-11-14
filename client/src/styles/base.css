@@ -387,7 +387,7 @@ button {
   bottom: 96px;
 }
 .topbar {
-  height: 86px;
+  height: 60px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -482,7 +482,7 @@ h1 {
 .content-scroll {
   width: min(100%, 1080px);
   margin: 0 auto;
-  padding: clamp(28px, 4vw, 64px) clamp(24px, 6vw, 92px) 28px;
+  padding: clamp(28px, 4vw, 28px) clamp(24px, 6vw, 92px) 28px;
   flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
@@ -550,7 +550,6 @@ h1 {
      the cards narrower than the intended 210 px when the room filled up. */
   grid-template-columns: repeat(auto-fill, 210px);
   gap: 10px;
-  padding-top: 14px;
 }
 @media (max-width: 640px) {
   .participant-grid {
@@ -1025,7 +1024,6 @@ body.tem-transmissao.view-destaque .participant-botao-texto {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
   gap: 12px;
-  padding-top: 14px;
 }
 .remote-media-grid:empty {
   display: none;
@@ -1091,6 +1089,9 @@ body.tem-transmissao.view-destaque .participant-botao-texto {
   color: var(--faint);
   font-size: 11px;
 }
+.palco-destacado .shake-all {
+  margin-top: 10px;
+}
 
 .call-controls {
   display: flex;
@@ -1100,6 +1101,7 @@ body.tem-transmissao.view-destaque .participant-botao-texto {
   flex-wrap: wrap;
   gap: 16px 24px;
   padding: 18px clamp(24px, 5vw, 76px);
+  padding-top: 0px;
   border-top: 1px solid var(--line);
   background: rgba(20, 24, 22, 0.72);
 }
@@ -1697,6 +1699,10 @@ body.in-room .welcome-block,
 body.in-room .room-notes {
   display: none;
 }
+/* The detached-stage notice replaces the stage inside the room. */
+body.in-room .palco-destacado {
+  display: flex;
+}
 /* On the welcome screen the normal initial notes stay visible even if the
    voice call is still connected (body.in-room). */
 body.in-room .content-scroll.is-inicio .welcome-block {
@@ -1706,6 +1712,7 @@ body.in-room .content-scroll.is-inicio .room-notes {
   display: flex;
 }
 body.in-room .voice-stage {
+  position: relative;
   margin-top: 0;
 }
 
@@ -1930,10 +1937,207 @@ body.in-room .voice-stage {
 .view-button:hover:not(.active) {
   color: var(--ink);
 }
-/* Without anyone transmitting, video modes are meaningless. */
-body:not(.tem-transmissao) .view-switch {
+
+/*
+ * In a call, the stage header disappears as soon as other people are in the room:
+ * only the controls remain, floating at the top center of the stage. They fade in
+ * when the pointer enters the stage area (or when navigating by keyboard) and
+ * disappear when the pointer leaves it.
+ */
+body.in-room .voice-stage .stage-tools {
+  position: fixed;
+  top: calc(var(--palco-topo, 0px) - 28px);
+  left: var(--palco-centro, 50%);
+  z-index: 50;
+  padding: 4px 6px;
+  border-radius: 10px;
+  background: rgba(16, 19, 18, 0.66);
+  opacity: 0;
+  pointer-events: none;
+  transform: translateX(-50%);
+  transition: opacity 160ms ease;
+}
+
+body.in-room .voice-stage:hover .stage-tools,
+body.in-room .voice-stage:has(.stage-tools :focus-visible) .stage-tools,
+body.in-room .voice-stage .stage-tools:hover {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/*
+ * After a moment without moving over the stage, the controls step aside.
+ * They stay while the pointer is over them (the class is not applied then) and
+ * whenever keyboard focus is visible.
+ */
+@media (hover: hover) {
+  body.in-room
+    .voice-stage.controles-ociosos:not(:has(.stage-tools :focus-visible))
+    .stage-tools {
+    opacity: 0;
+    pointer-events: none;
+  }
+}
+
+/* Pop-out / fullscreen controls: bottom-right, level with the dock center. */
+.stage-corner-actions {
+  position: absolute;
+  right: 8px;
+  bottom: calc(var(--acoes-bottom, 30px) - 10px);
+  z-index: 3;
+  display: flex;
+  gap: 6px;
+}
+
+.stage-action {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  color: var(--ink);
+  background: var(--panel-soft);
+  transition:
+    color 0.15s ease,
+    border-color 0.15s ease,
+    background 0.15s ease;
+}
+
+.stage-action:hover,
+.stage-action:focus-visible {
+  color: var(--canvas);
+  border-color: var(--lime);
+  background: var(--lime);
+}
+
+@media (hover: hover) {
+  body.in-room .voice-stage .stage-corner-actions {
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 160ms ease;
+  }
+
+  body.in-room .voice-stage:hover .stage-corner-actions,
+  body.in-room
+    .voice-stage:has(.stage-corner-actions :focus-visible)
+    .stage-corner-actions,
+  body.in-room .voice-stage .stage-corner-actions:hover {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  body.in-room
+    .voice-stage.controles-ociosos:not(
+      :has(.stage-corner-actions :focus-visible)
+    )
+    .stage-corner-actions:not(:hover) {
+    opacity: 0;
+    pointer-events: none;
+  }
+}
+
+/* The stage itself in fullscreen (detached window): fills the screen. */
+body.in-room .voice-stage:fullscreen {
+  padding: 0 12px;
+  background: var(--canvas);
+}
+
+body.in-room .voice-stage:fullscreen .stage-tools {
+  top: 8px;
+}
+
+/* Detached window: the stage already has its own window. */
+body.palco-janela .stage-corner-actions {
   display: none;
 }
+
+/* Fullscreen in the app: the whole content column goes with the stage so the
+   call dock and its controls stay available. */
+body:has(.main-content:fullscreen) .main-content {
+  background: var(--canvas);
+}
+
+body:has(.main-content:fullscreen) .topbar {
+  display: none;
+}
+
+body:has(.main-content:fullscreen) .content-scroll {
+  padding-top: 0;
+  padding-bottom: 0;
+}
+
+body:has(.main-content:fullscreen) .voice-stage .stage-tools {
+  top: 8px;
+}
+
+/* Detached stage window: same state, same CSS, no app chrome around it. */
+body.palco-janela {
+  overflow: hidden;
+  background: var(--canvas);
+}
+
+.palco-janela-root {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  min-height: 0;
+  padding: 0 12px 12px;
+  background: var(--canvas);
+}
+
+body.palco-janela .voice-stage {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+body.palco-janela.in-room .voice-stage .stage-tools {
+  top: 8px;
+}
+
+/* The popup is for watching: these popovers would open in the main window. */
+body.palco-janela .participant-volume,
+body.palco-janela .participant-shake,
+body.palco-janela .participant-camera-settings,
+body.palco-janela .participant-botoes,
+body.palco-janela .participant-botoes-seta,
+body.palco-janela .stage-featured-actions {
+  display: none;
+}
+
+body.in-room .voice-stage .stage-heading {
+  min-height: 0;
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+/* Title and count stay available to screen readers but leave the screen. */
+body.in-room .voice-stage .stage-heading > div:first-child {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+body.in-room .voice-stage .stage-heading .live-pill {
+  display: none;
+}
+
+/*
+ * Touch devices have no hover: without this the controls would stay invisible and
+ * unreachable in the app.
+ */
+@media (hover: none) {
+  body.in-room .voice-stage .stage-tools {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+/* The view switch is always available in a room: with camera and avatar focus,
+   Focus/Cinema are useful even without a screen share. */
 .media-bar {
   position: absolute;
   inset: auto 0 0 0;
@@ -1991,7 +2195,7 @@ body.tem-transmissao.view-transmissao .remote-media-grid {
   order: -1;
   flex: 1 1 auto;
   min-height: 0;
-  padding-top: 14px;
+  padding-top: 0;
   /*
    * Without this the gridline fits the content and the video shrinks instead to occupy the
    * free height of the stage.
@@ -2103,7 +2307,7 @@ body.tem-transmissao.view-transmissao .section-heading {
   padding-bottom: 10px;
 }
 body.tem-transmissao.view-transmissao .remote-media-grid {
-  padding-top: 10px;
+  padding-top: 0;
 }
 
 /*
@@ -2231,7 +2435,6 @@ body.tem-transmissao.view-transmissao .remote-media-card {
   .content-scroll {
     padding: 10px clamp(12px, 3vw, 24px) 12px;
   }
-  body.tem-transmissao .section-heading,
   body.tem-transmissao .participant-grid,
   body.tem-transmissao .welcome-block,
   body.tem-transmissao .room-notes {
@@ -3154,6 +3357,81 @@ body:not(.layout-mobile) .control-dock {
   width: 360px;
   max-width: 100%;
 }
+
+/*
+ * When there are people connected and the stage is on screen, the footer stops
+ * occupying layout space: only the dock remains, fixed at the bottom, with the
+ * same behavior as the stage controls (shows when the pointer is over the stage
+ * or over the dock, and steps aside after a moment without movement).
+ */
+body:has(.voice-stage:not(.previa)) .app-shell .main-content > .call-controls {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 45;
+  justify-content: center;
+  padding: 0 0 max(10px, env(safe-area-inset-bottom));
+  border-top: 0;
+  background: transparent;
+  pointer-events: none;
+}
+
+body:has(.voice-stage:not(.previa))
+  .app-shell
+  .main-content
+  > .call-controls
+  .voice-status {
+  display: none;
+}
+
+body:has(.voice-stage:not(.previa))
+  .app-shell
+  .main-content
+  > .call-controls
+  .control-dock {
+  pointer-events: auto;
+}
+
+@media (hover: hover) {
+  body:has(.voice-stage:not(.previa))
+    .app-shell
+    .main-content
+    > .call-controls
+    .control-dock {
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 160ms ease;
+  }
+
+  body:has(.voice-stage:not(.previa))
+    .app-shell
+    .main-content
+    > .call-controls
+    .control-dock:hover,
+  body:has(.voice-stage:not(.previa))
+    .app-shell
+    .main-content
+    > .call-controls:has(.control-dock :focus-visible)
+    .control-dock,
+  body:has(.voice-stage:not(.previa):hover)
+    .app-shell
+    .main-content
+    > .call-controls
+    .control-dock {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  body:has(.voice-stage:not(.previa).controles-ociosos)
+    .app-shell
+    .main-content
+    > .call-controls
+    .control-dock:not(:hover):not(:focus-within) {
+    opacity: 0;
+    pointer-events: none;
+  }
+}
 .audio-drawer-pull {
   display: grid;
   flex: none;
@@ -3201,10 +3479,15 @@ body:not(.layout-mobile) .control-dock {
 /* ---- gaveta de ajustes de áudio ---- */
 /* The footer stays behind the drawer: the same controls move to its top, so
    the old dock must not receive clicks (or show a second pull) underneath. */
-body.audio-drawer-open .app-shell .call-controls {
+body.audio-drawer-open .app-shell .main-content > .call-controls {
   pointer-events: none;
 }
-body.audio-drawer-open .app-shell .control-dock .audio-drawer-pull {
+body.audio-drawer-open
+  .app-shell
+  .main-content
+  > .call-controls
+  .control-dock
+  .audio-drawer-pull {
   visibility: hidden;
 }
 .audio-drawer {
@@ -3239,13 +3522,14 @@ body.audio-drawer-open .app-shell .control-dock .audio-drawer-pull {
     opacity: 0.6;
   }
 }
-/* On the desktop the drawer grows from the call buttons, not from the center
-   of the stage: same right edge as the footer controls. */
+/* On the desktop the drawer follows the call dock: same center and width. The
+   dock floats over the stage, so it is not tied to the right edge anymore. */
 body:not(.layout-mobile) .audio-drawer {
-  left: auto;
-  right: clamp(24px, 5vw, 76px);
+  left: var(--drawer-centro, 50%);
+  right: auto;
   /* Same width as the call dock: the buttons become the top of the drawer. */
   width: min(360px, calc(100vw - 48px));
+  translate: -50% 0;
   transform: none;
   animation-name: audio-drawer-sobe-lado;
 }
@@ -3296,4 +3580,441 @@ body:not(.layout-mobile) .audio-drawer.is-closing {
   .audio-drawer.is-closing {
     animation: none;
   }
+}
+
+/* ---- stage focus / cinema (Discord-like) -------------------------------- */
+/*
+ * Focus: one large tile (screen share when it exists, otherwise the speaking camera
+ * or active speaker) and the participants in a compact horizontal strip.
+ * Cinema: only the large tile.
+ */
+body.view-destaque .content-scroll,
+body.view-transmissao .content-scroll {
+  overflow: hidden;
+}
+
+body.view-destaque .voice-stage.has-featured,
+body.view-transmissao .voice-stage.has-featured {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+.stage-featured-area {
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+}
+
+.stage-featured {
+  position: relative;
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: var(--destaque-largura, 100%);
+  height: var(--destaque-altura, 100%);
+  max-width: 100%;
+  max-height: 100%;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #000;
+}
+
+.stage-featured.is-pessoa {
+  background: linear-gradient(
+    145deg,
+    rgba(35, 40, 37, 0.9),
+    rgba(23, 26, 25, 0.9)
+  );
+}
+
+.stage-featured .participant-camera {
+  object-fit: cover;
+}
+
+.stage-featured.is-pessoa .avatar {
+  width: 96px;
+  height: 96px;
+  font-size: 30px;
+}
+
+.stage-featured .speaking-wave {
+  position: absolute;
+  bottom: 54px;
+}
+
+.stage-featured-footer {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: row;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  background: linear-gradient(transparent, rgba(0, 0, 0, 0.72));
+}
+
+.stage-featured-footer strong {
+  max-width: calc(100% - 40px);
+  min-width: 0;
+  overflow: hidden;
+  color: #fff;
+  font-size: 15px;
+  text-align: left;
+  text-overflow: ellipsis;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8);
+  white-space: nowrap;
+}
+
+.stage-featured-footer .control-icon {
+  position: static;
+  flex: none;
+}
+
+.stage-featured-actions {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 3;
+  display: flex;
+  gap: 6px;
+}
+
+.stage-featured-actions .participant-volume,
+.stage-featured-actions .participant-shake {
+  position: static;
+  opacity: 1;
+}
+
+body.view-destaque .voice-stage.has-featured .participant-grid {
+  flex: 0 0 auto;
+  display: flex;
+  gap: 10px;
+  padding: 10px 0 4px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+body.view-destaque .voice-stage.has-featured .participant {
+  flex: 0 0 160px;
+  height: 100px;
+  min-height: 0;
+  padding: 8px 10px;
+}
+
+body.view-destaque .voice-stage.has-featured .participant:not(.is-camera) {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+body.view-destaque .voice-stage.has-featured .participant .avatar {
+  width: 32px;
+  height: 32px;
+  margin-bottom: 0;
+  font-size: 11px;
+}
+
+body.view-destaque .voice-stage.has-featured .participant .participant-name {
+  position: absolute;
+  right: auto;
+  bottom: 6px;
+  left: 8px;
+  max-width: calc(100% - 16px);
+  text-align: left;
+}
+
+body.view-destaque .voice-stage.has-featured .participant.is-camera {
+  height: 100px;
+  min-height: 0;
+  padding: 0;
+}
+
+body.view-destaque
+  .voice-stage.has-featured
+  .participant.is-camera
+  .participant-camera-footer {
+  align-items: flex-end;
+  justify-content: flex-start;
+}
+
+body.view-destaque
+  .voice-stage.has-featured
+  .participant.is-camera
+  .participant-name {
+  position: static;
+  max-width: 100%;
+  text-align: left;
+}
+
+body.view-destaque .voice-stage.has-featured .participant-state {
+  display: none;
+}
+
+body.view-destaque
+  .voice-stage.has-featured
+  .participant.tem-botoes
+  .participant-botoes {
+  right: 12px;
+  bottom: 22px;
+  left: 12px;
+}
+
+body.view-destaque
+  .voice-stage.has-featured
+  .participant.tem-botoes
+  .participant-botoes-seta {
+  bottom: 22px;
+}
+
+body.view-destaque .voice-stage.has-featured .speaking-wave {
+  display: none;
+}
+
+body.view-transmissao .voice-stage.has-featured .participant-grid {
+  display: none;
+}
+
+@media (max-width: 640px) {
+  .stage-featured.is-pessoa .avatar {
+    width: 72px;
+    height: 72px;
+    font-size: 24px;
+  }
+
+  body.view-grade
+    .voice-stage.has-grid-fill
+    .participant:not(.is-camera)
+    .avatar {
+    width: 64px;
+    height: 64px;
+    font-size: 18px;
+  }
+
+  body.view-destaque .voice-stage.has-featured .participant {
+    flex-basis: 132px;
+    height: 83px;
+    min-height: 0;
+  }
+}
+
+/* ---- responsive participant grid (Discord-like main view) ---------------- */
+/*
+ * The grid fills the available stage area. The column/row count is computed in
+ * VoiceStage to keep tiles close to 16:10, then both dimensions stretch.
+ */
+body.in-room .content-scroll:not(.is-inicio) {
+  width: 100%;
+  max-width: none;
+  padding-right: clamp(12px, 2vw, 24px);
+  padding-left: clamp(12px, 2vw, 24px);
+}
+
+body.view-grade .content-scroll {
+  overflow: hidden;
+}
+
+body.view-grade .voice-stage.has-grid-fill {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+body.view-grade .voice-stage.has-grid-fill .participant-grid {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  align-content: center;
+  justify-content: center;
+  gap: 10px;
+  width: var(--grade-largura);
+  max-width: 100%;
+  min-height: 0;
+  margin-right: auto;
+  margin-left: auto;
+  padding-top: 0;
+}
+
+body.view-grade .voice-stage.has-grid-fill .participant {
+  flex: 0 0 var(--card-largura);
+  width: var(--card-largura);
+  height: var(--card-altura);
+  min-height: 0;
+}
+
+/* Keep the same avatar/name pattern as the other modes, centered in the taller tile. */
+body.view-grade .voice-stage.has-grid-fill .participant:not(.is-camera) {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+body.view-grade
+  .voice-stage.has-grid-fill
+  .participant:not(.is-camera)
+  .avatar {
+  width: 80px;
+  height: 80px;
+  margin-bottom: 20px;
+  font-size: 22px;
+}
+
+body.view-grade .voice-stage.has-grid-fill .participant-name,
+body.view-grade .voice-stage.has-grid-fill .participant-state {
+  max-width: 100%;
+  text-align: center;
+}
+
+/* Grid view: name bottom-left, status icons bottom-right, volume above the name. */
+body.view-grade
+  .voice-stage.has-grid-fill
+  .participant:not(.is-camera)
+  .participant-name {
+  position: absolute;
+  bottom: 10px;
+  left: 12px;
+  z-index: 2;
+  max-width: calc(100% - 24px);
+  text-align: left;
+}
+
+body.view-grade
+  .voice-stage.has-grid-fill
+  .participant:not(.is-camera)
+  .participant-state {
+  position: absolute;
+  right: 12px;
+  bottom: 10px;
+  left: auto;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  max-width: calc(100% - 24px);
+  margin: 0;
+  text-align: right;
+}
+
+body.view-grade
+  .voice-stage.has-grid-fill
+  .participant:not(.is-camera)
+  .participant-state
+  .control-icon {
+  position: static;
+  display: inline-flex;
+}
+
+body.view-grade
+  .voice-stage.has-grid-fill
+  .participant.is-camera
+  .participant-camera-footer {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px;
+}
+
+body.view-grade
+  .voice-stage.has-grid-fill
+  .participant.is-camera
+  .participant-name {
+  flex: 0 0 auto;
+  max-width: 100%;
+  text-align: left;
+}
+
+body.view-grade
+  .voice-stage.has-grid-fill
+  .participant.is-camera
+  .participant-state {
+  margin: 0;
+  text-align: right;
+}
+
+/* The bot card: command row above the name/status stack. */
+body.view-grade
+  .voice-stage.has-grid-fill
+  .participant.tem-botoes
+  .participant-botoes {
+  right: 12px;
+  bottom: 52px;
+  left: 12px;
+}
+
+body.view-grade
+  .voice-stage.has-grid-fill
+  .participant.tem-botoes
+  .participant-botoes-seta {
+  bottom: 52px;
+}
+
+/* Screen share as one more tile in the responsive Grid view. */
+body.view-grade .voice-stage.has-grid-fill .participant.grid-media {
+  display: block;
+  min-height: 0;
+  padding: 0;
+  background: #080a09;
+}
+
+body.view-grade
+  .voice-stage.has-grid-fill
+  .participant.grid-media
+  .remote-media-card,
+body.view-grade
+  .voice-stage.has-grid-fill
+  .participant.grid-media
+  .remote-media-card.is-previa {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  aspect-ratio: auto;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+body.view-grade
+  .voice-stage.has-grid-fill
+  .participant.grid-media
+  .remote-media-card
+  video {
+  object-fit: contain;
+}
+
+/* Grid: the volume detail stays above the name; the status icons go to the right. */
+.participant-volume-info {
+  display: none;
+}
+
+body.view-grade .voice-stage.has-grid-fill .participant-volume-info {
+  position: absolute;
+  right: auto;
+  bottom: 30px;
+  left: 12px;
+  z-index: 2;
+  display: block;
+  max-width: calc(100% - 24px);
+  overflow: hidden;
+  color: var(--faint);
+  font-size: 10px;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
