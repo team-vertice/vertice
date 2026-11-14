@@ -1,7 +1,7 @@
 // Audio adjustments. All local except microphone gain — which changes what
 // the others hear it and so it is in a separate section of the interface.
 import { create } from "zustand";
-import { STORAGE, PADROES } from "@/config";
+import { STORAGE, PADROES, EXPERIMENTO_AUDIO } from "@/config";
 import type {
   MicrophonePreferences,
   NoiseSuppressionMode,
@@ -42,9 +42,12 @@ function modoDeSupressao(
   return noiseSuppression ? "web" : "off";
 }
 
-const preferenciasIniciais = lerJson(STORAGE.microfone, {
-  ...PADROES.microfone,
-});
+const preferenciasIniciais = {
+  ...lerJson(STORAGE.microfone, { ...PADROES.microfone }),
+  ...(EXPERIMENTO_AUDIO.semGanhoAutomatico
+    ? { autoGainControl: false }
+    : {}),
+};
 const modoDeSupressaoInicial = modoDeSupressao(
   lerTexto(STORAGE.microfoneModo) || null,
   preferenciasIniciais.noiseSuppression,
@@ -192,6 +195,9 @@ export const useAudio = create<AudioState>((set, get) => ({
       const preferenciasDoMicrofone = {
         ...state.preferenciasDoMicrofone,
         ...mudanca,
+        ...(EXPERIMENTO_AUDIO.semGanhoAutomatico
+          ? { autoGainControl: false }
+          : {}),
       };
       save(STORAGE.microfone, preferenciasDoMicrofone);
       // The checkbox still exists in a few internal calls; keep the public
