@@ -952,8 +952,8 @@ async function createWindow() {
   for (const [event, maximizada] of [["maximize", true], ["unmaximize", false]])
     mainWindow.on(event, () => mainWindow?.webContents.send("vertice:janela-maximizada", maximizada));
   // External links (invites, docs) open in the browser, not in orphan windows.
-  // The only window the page can open is the detached chat: blank,
-  // with a fixed name, and drawn by the page itself (same connection, same
+  // The only windows the page can open are the detached chat and the detached
+  // stage: blank, fixed names, drawn by the page itself (same connection, same
   // state). Anything else remains denied.
   mainWindow.webContents.setWindowOpenHandler(({ url, frameName }) => {
     if (frameName === "vertice-chat" && (url === "" || url === "about:blank"))
@@ -963,6 +963,18 @@ async function createWindow() {
           title: "Chat — Vértice",
           minWidth: 320,
           minHeight: 360,
+          backgroundColor: "#171a19",
+          autoHideMenuBar: true,
+          webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true },
+        },
+      };
+    if (frameName === "vertice-palco" && (url === "" || url === "about:blank"))
+      return {
+        action: "allow",
+        overrideBrowserWindowOptions: {
+          title: "Palco — Vértice",
+          minWidth: 360,
+          minHeight: 240,
           backgroundColor: "#171a19",
           autoHideMenuBar: true,
           webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true },
