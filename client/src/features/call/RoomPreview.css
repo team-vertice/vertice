@@ -17,6 +17,9 @@
 .previa-aviso b {
   color: var(--ink);
 }
+.previa .participant-grid {
+  padding-top: 14px;
+}
 .previa-vazia {
   margin-top: 14px;
   padding: 26px 16px;
