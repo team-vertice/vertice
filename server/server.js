@@ -973,7 +973,7 @@ function roomList(socket = null) {
           ? []
           : [...members.values()].map(({ id, name, account, muted, screenSharing, deafened, camera, contaId: accountId, socket }) => ({
               id,
-              name,
+              name: name || socket?.conta?.usuario || socket?.name || "",
               account: Boolean(account),
               muted: Boolean(muted),
               screenSharing: Boolean(screenSharing),
@@ -1043,7 +1043,7 @@ function roomSnapshot(room, socket) {
     .filter((member) => member.id !== socket.id)
     .map(({ id, name, account, muted, screenSharing, deafened, camera, contaId: accountId, socket }) => ({
       id,
-      name,
+      name: name || socket?.conta?.usuario || socket?.name || "",
       account,
       muted,
       screenSharing,
@@ -1277,7 +1277,7 @@ function joinRoom(socket, code, password, movido = false) {
       type: "peer-joined",
       peer: {
         id: socket.id,
-        name: socket.name,
+        name: socket.name || socket.conta?.usuario || "",
         account: Boolean(socket.user),
         muted: effectivePresence.muted,
         screenSharing: effectivePresence.screenSharing,
@@ -1312,7 +1312,7 @@ function updateMember(socket, values) {
       type: "peer-updated",
       peer: {
         id: member.id,
-        name: member.name,
+        name: member.name || member.socket?.name || member.contaId || "",
         account: member.account,
         muted: member.muted,
         screenSharing: member.screenSharing,
@@ -1915,7 +1915,10 @@ function syncMemberIdentity(socket) {
   const room = rooms.get(socket.roomCode);
   const member = room?.members.get(socket.id);
   if (!member) return;
-  member.name = socket.name ?? "";
+  // An auth transition may momentarily have no name; clearing the member here caused
+  // every later presence update to announce "participante".
+  if (!socket.name) return;
+  member.name = socket.name;
   member.account = Boolean(socket.user);
   member.contaId = socket.conta?.id ?? socket.user?.id ?? null;
   updateMember(socket, {});
