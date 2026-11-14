@@ -910,49 +910,51 @@ export function PalcoDeVoz({ aoAbrirVolume }: Props) {
         </div>
       )}
 
-      <div
-        className="stage-corner-actions"
-        onPointerEnter={() => {
-          sobreControlesRef.current = true;
-          setControlesOciosos(false);
-          limparOciosidade();
-        }}
-        onPointerLeave={() => {
-          sobreControlesRef.current = false;
-          agendarOcultacao();
-        }}
-      >
-        {!palcoDestacado && !emTelaCheia && !dispositivoMovel() && (
+      {!dispositivoMovel() && !palcoDestacado && (
+        <div
+          className="stage-corner-actions"
+          onPointerEnter={() => {
+            sobreControlesRef.current = true;
+            setControlesOciosos(false);
+            limparOciosidade();
+          }}
+          onPointerLeave={() => {
+            sobreControlesRef.current = false;
+            agendarOcultacao();
+          }}
+        >
+          {!emTelaCheia && (
+            <button
+              type="button"
+              className="stage-action"
+              title={t("call.stage.detach")}
+              aria-label={t("call.stage.detach")}
+              data-testid="destacar-palco"
+              onClick={() => useStreaming.getState().destacarPalco()}
+            >
+              <Icone nome="destacar" tamanho={15} />
+            </button>
+          )}
           <button
             type="button"
             className="stage-action"
-            title={t("call.stage.detach")}
-            aria-label={t("call.stage.detach")}
-            data-testid="destacar-palco"
-            onClick={() => useStreaming.getState().destacarPalco()}
+            title={
+              emTelaCheia
+                ? t("call.stage.exitFullscreen")
+                : t("call.stage.fullscreen")
+            }
+            aria-label={
+              emTelaCheia
+                ? t("call.stage.exitFullscreen")
+                : t("call.stage.fullscreen")
+            }
+            data-testid="tela-cheia-do-palco"
+            onClick={() => void alternarTelaCheia()}
           >
-            <Icone nome="destacar" tamanho={15} />
+            <Icone nome={emTelaCheia ? "reduzir" : "expandir"} tamanho={15} />
           </button>
-        )}
-        <button
-          type="button"
-          className="stage-action"
-          title={
-            emTelaCheia
-              ? t("call.stage.exitFullscreen")
-              : t("call.stage.fullscreen")
-          }
-          aria-label={
-            emTelaCheia
-              ? t("call.stage.exitFullscreen")
-              : t("call.stage.fullscreen")
-          }
-          data-testid="tela-cheia-do-palco"
-          onClick={() => void alternarTelaCheia()}
-        >
-          <Icone nome={emTelaCheia ? "reduzir" : "expandir"} tamanho={15} />
-        </button>
-      </div>
+        </div>
+      )}
     </section>
   );
 }
