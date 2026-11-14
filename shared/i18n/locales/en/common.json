@@ -508,8 +508,8 @@
       "manyPeople": "people in the room",
       "viewMode": "View mode",
       "grid": "Participant grid",
-      "highlight": "Highlight the stream",
-      "broadcastOnly": "Stream only",
+      "highlight": "Focus",
+      "broadcastOnly": "Cinema",
       "callEveryone": "Get everyone's attention",
       "callEveryoneShort": "call everyone",
       "live": "live",
@@ -520,7 +520,13 @@
       "volumeOf": "Volume for {{nome}}",
       "callAttention": "Get {{nome}}'s attention",
       "bot": "Bot",
-      "participant": "participant"
+      "participant": "participant",
+      "detach": "Pop out stage",
+      "fullscreen": "Fullscreen stage",
+      "exitFullscreen": "Exit fullscreen",
+      "detachedTitle": "Stage in a separate window",
+      "detachedHint": "The stage is open in another window. Close it or bring the stage back to continue here.",
+      "bringBack": "Bring the stage back"
     },
     "video": {
       "sharing": "{{nome}} is sharing",

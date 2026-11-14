@@ -508,8 +508,8 @@
       "manyPeople": "personas en la sala",
       "viewMode": "Modo de visualización",
       "grid": "Cuadrícula de participantes",
-      "highlight": "Destacar la transmisión",
-      "broadcastOnly": "Solo la transmisión",
+      "highlight": "Destaque",
+      "broadcastOnly": "Cine",
       "callEveryone": "Llamar la atención de todos",
       "callEveryoneShort": "llamar a todos",
       "live": "en vivo",
@@ -520,7 +520,13 @@
       "volumeOf": "Volumen de {{nome}}",
       "callAttention": "Llamar la atención de {{nome}}",
       "bot": "Bot",
-      "participant": "participante"
+      "participant": "participante",
+      "detach": "Destacar escenario en otra ventana",
+      "fullscreen": "Escenario en pantalla completa",
+      "exitFullscreen": "Salir de pantalla completa",
+      "detachedTitle": "Escenario en una ventana separada",
+      "detachedHint": "El escenario está abierto en otra ventana. Ciérrala o trae el escenario de vuelta para continuar aquí.",
+      "bringBack": "Traer el escenario de vuelta"
     },
     "video": {
       "sharing": "{{nome}} está compartiendo",
