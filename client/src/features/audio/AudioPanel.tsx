@@ -1,5 +1,5 @@
 import "@/components/Panel.css";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import {
@@ -15,6 +15,7 @@ import {
   trocarSaida,
 } from "@/lib/runtime";
 import { noiseModeAvailable } from "@/lib/noise";
+import { EXPERIMENTO_AUDIO } from "@/config";
 import { useAudio } from "@/stores/audio";
 import { type Device, useDevices } from "./useDevices";
 import { useMicrophoneLevel } from "./useMicrophoneLevel";
@@ -89,6 +90,48 @@ export function PainelDeAudio({ ancora, aoFechar, controles }: Props) {
   const [turn, setTurn] = useState(false);
   const [montado, setMontado] = useState(false);
   const [saindo, setSaindo] = useState(false);
+  const [centroDoDock, setCentroDoDock] = useState<number | null>(null);
+
+  // Fullscreen is drawn only inside the fullscreen element. The drawer lives in
+  // a portal, so it has to follow that element to remain visible.
+  const [alvoDoPortal, setAlvoDoPortal] = useState<HTMLElement>(() =>
+    document.fullscreenElement instanceof HTMLElement &&
+    document.fullscreenElement.classList.contains("main-content")
+      ? document.fullscreenElement
+      : document.body,
+  );
+
+  useEffect(() => {
+    const sincronizar = () => {
+      const cheio = document.fullscreenElement;
+      setAlvoDoPortal(
+        cheio instanceof HTMLElement && cheio.classList.contains("main-content")
+          ? cheio
+          : document.body,
+      );
+    };
+    document.addEventListener("fullscreenchange", sincronizar);
+    return () => document.removeEventListener("fullscreenchange", sincronizar);
+  }, []);
+
+  // The drawer opens over the control dock: it follows the dock's center, which
+  // moves with the stage (and with the window) instead of staying at the right
+  // edge of the screen.
+  useEffect(() => {
+    if (!aberto) return;
+    const medir = () => {
+      const puxador = document.querySelector<HTMLElement>(
+        ".app-shell .main-content > .call-controls .control-dock .audio-drawer-pull",
+      );
+      const retangulo = puxador?.getBoundingClientRect();
+      setCentroDoDock(
+        retangulo ? retangulo.left + retangulo.width / 2 : null,
+      );
+    };
+    medir();
+    window.addEventListener("resize", medir);
+    return () => window.removeEventListener("resize", medir);
+  }, [aberto]);
 
   // Close keeps the drawer mounted for the exit animation; opening cancels a
   // pending exit if the person reopens it quickly.
@@ -151,6 +194,11 @@ export function PainelDeAudio({ ancora, aoFechar, controles }: Props) {
       role="dialog"
       aria-label={t("audio.panel.title")}
       data-testid="painel-de-audio"
+      style={
+        centroDoDock === null
+          ? undefined
+          : ({ "--drawer-centro": `${centroDoDock}px` } as CSSProperties)
+      }
     >
       <button
         type="button"
@@ -270,19 +318,21 @@ export function PainelDeAudio({ ancora, aoFechar, controles }: Props) {
             />
             <span>{t("audio.panel.echoCancellation")}</span>
           </label>
-          <label className="panel-check">
-            <input
-              type="checkbox"
-              checked={audio.preferenciasDoMicrofone.autoGainControl}
-              data-testid="ganho-automatico"
-              onChange={(event) =>
-                void trocarPreferenciasDoMicrofone({
-                  autoGainControl: event.target.checked,
-                })
-              }
-            />
-            <span>{t("audio.panel.autoGain")}</span>
-          </label>
+          {!EXPERIMENTO_AUDIO.semGanhoAutomatico && (
+            <label className="panel-check">
+              <input
+                type="checkbox"
+                checked={audio.preferenciasDoMicrofone.autoGainControl}
+                data-testid="ganho-automatico"
+                onChange={(event) =>
+                  void trocarPreferenciasDoMicrofone({
+                    autoGainControl: event.target.checked,
+                  })
+                }
+              />
+              <span>{t("audio.panel.autoGain")}</span>
+            </label>
+          )}
         </div>
 
         <div className="panel-group">
@@ -397,6 +447,6 @@ export function PainelDeAudio({ ancora, aoFechar, controles }: Props) {
         </div>
       </div>
     </section>,
-    document.body,
+    alvoDoPortal,
   );
 }
