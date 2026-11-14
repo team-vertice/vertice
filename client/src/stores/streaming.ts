@@ -33,6 +33,8 @@ interface StreamingState {
   qualidade: Quality;
   modo: ViewMode;
   modoEscolhidoPeloUsuario: boolean;
+  /** Stage moved to its own window (shared state, same connection). */
+  palcoDestacado: boolean;
 
   seletorAberto: boolean;
   fontes: CaptureSource[];
@@ -49,6 +51,8 @@ interface StreamingState {
   definirTransmissoes: (ids: string[]) => void;
   definirQualidade: (qualidade: Quality) => void;
   definirModo: (modo: ViewMode, doUsuario?: boolean) => void;
+  destacarPalco: () => void;
+  recolherPalco: () => void;
   abrirSeletor: (dados: {
     fontes: CaptureSource[];
     saidas: AudioOutput[];
@@ -69,6 +73,7 @@ export const useStreaming = create<StreamingState>((set) => ({
   qualidade: lerQualidade(),
   modo: lerModo(),
   modoEscolhidoPeloUsuario: false,
+  palcoDestacado: false,
 
   seletorAberto: false,
   fontes: [],
@@ -121,6 +126,8 @@ export const useStreaming = create<StreamingState>((set) => ({
       modoEscolhidoPeloUsuario: doUsuario || state.modoEscolhidoPeloUsuario,
     }));
   },
+  destacarPalco: () => set({ palcoDestacado: true }),
+  recolherPalco: () => set({ palcoDestacado: false }),
   abrirSeletor: ({ fontes, saidas, audioDisponivel, audioExcluiProprio, modoDeAudio }) =>
     set({
       seletorAberto: true,
