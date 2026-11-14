@@ -102,7 +102,10 @@ export function createAudioActions(dependencias: {
     }
     estadoDoMicrofone.processado = microfone.processMicrophone(
       estadoDoMicrofone.bruto,
-      useAudio.getState().ganhoDoMicrofone,
+      microfone.compensatedGain(
+        useAudio.getState().ganhoDoMicrofone,
+        useAudio.getState().supressaoDeRuido,
+      ),
       useAudio.getState().sensibilidade,
       insert,
     );
@@ -127,7 +130,10 @@ export function createAudioActions(dependencias: {
       estadoDoMicrofone.bruto = bruto;
       estadoDoMicrofone.processado = microfone.processMicrophone(
         bruto,
-        useAudio.getState().ganhoDoMicrofone,
+        microfone.compensatedGain(
+          useAudio.getState().ganhoDoMicrofone,
+          useAudio.getState().supressaoDeRuido,
+        ),
         useAudio.getState().sensibilidade,
         insert,
       );
@@ -254,8 +260,11 @@ export function createAudioActions(dependencias: {
   }
 
   function ajustarGanhoDoMicrofone(value: number): void {
-    useAudio.getState().definirGanhoDoMicrofone(value);
-    microfone.setGain(value);
+    const audio = useAudio.getState();
+    audio.definirGanhoDoMicrofone(value);
+    microfone.setGain(
+      microfone.compensatedGain(value, audio.supressaoDeRuido),
+    );
   }
 
   function ajustarSensibilidade(value: number): void {
@@ -302,7 +311,10 @@ export function createAudioActions(dependencias: {
       estadoDoMicrofone.bruto = bruto;
       estadoDoMicrofone.processado = microfone.processMicrophone(
         bruto,
-        audio.ganhoDoMicrofone,
+        microfone.compensatedGain(
+          audio.ganhoDoMicrofone,
+          audio.supressaoDeRuido,
+        ),
         audio.sensibilidade,
         insert,
       );

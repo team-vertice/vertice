@@ -12,6 +12,7 @@ vi.mock("@/lib/audio/microphone", () => ({
   microphoneLevel: () => 0,
   aplicarPreferencias: vi.fn(),
   setGain: vi.fn(),
+  compensatedGain: (value: number) => value,
   setSensitivity: vi.fn(),
 }));
 vi.mock("@/lib/audio/graph", () => ({
