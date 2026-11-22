@@ -11,6 +11,7 @@ import {
   timingSafeEqual,
 } from "node:crypto";
 import { networkInterfaces } from "node:os";
+import { setDefaultResultOrder } from "node:dns";
 import { WebSocketServer } from "ws";
 import { createChat } from "./chat/index.js";
 import { createEffects } from "./effects/index.js";
@@ -43,11 +44,29 @@ import { parseByteRange, serveCatalogUpdate } from "./updates.js";
 import { botChannel, canJoinVoice } from "./bots/contract.js";
 import { createBots } from "./bots/index.js";
 import { fromEnglish, toEnglish } from "./protocol-english.js";
+
+// Containers often get IPv6 records from DNS without a working IPv6 route.
+// Node's fetch then fails before trying IPv4; this makes IPv4 come first.
+setDefaultResultOrder("ipv4first");
+
 import { resolveSecret } from "./accounts/index.js";
 import { profilePosition } from "./accounts/roles.js";
 import { createRoomPersistence } from "./rooms/persistence.js";
 import { readSavedLayout, cleanLayout } from "./rooms/groups.js";
 import { optimizeIceServers } from "./config/ice-selection.js";
+import {
+  VPN_DEFAULT_CAPACITY,
+  VPN_MAX_CAPACITY,
+  VPN_MIN_CAPACITY,
+  criarRedeDaSala,
+  contarConectados,
+  credenciaisDeRede,
+  definirSegredoInterno,
+  normalizarCapacidade,
+  redeParaBanco,
+  redePublica,
+  temEspacoNaVpn,
+} from "./vpn/index.js";
 import { groupOfRoom, effectivePermissions } from "./rooms/inheritance.js";
 
 const fallbackIceServers = [
@@ -65,6 +84,20 @@ const CLOUDFLARE_TTL = Number(process.env.CLOUDFLARE_TURN_TTL || 86400);
 const CLOUDFLARE_BASE_URL =
   process.env.CLOUDFLARE_TURN_BASE || "https://rtc.live.cloudflare.com/v1";
 let cloudflareCredential = null;
+const CLOUDFLARE_TIMEOUT_MS = 5_000;
+const CLOUDFLARE_RETRY_MS = 60_000;
+let cloudflareFalhaAte = 0;
+let cloudflareAvisado = false;
+
+/** Turns the generic "fetch failed" into the real network cause. */
+function descreverFalhaDeRede(cause) {
+  const detalhe = cause?.cause;
+  const primeiro = detalhe?.errors?.[0];
+  const codigo =
+    detalhe?.code ?? detalhe?.errno ?? primeiro?.code ?? primeiro?.errno;
+  const mensagem = detalhe?.message ?? primeiro?.message ?? cause?.message;
+  return [codigo, mensagem].filter(Boolean).join(": ") || "erro desconhecido";
+}
 
 /**
  * Port 53 comes back in Cloudflare's response, but browsers block it: the
@@ -98,17 +131,28 @@ async function cloudflareTurn() {
   if (cloudflareCredential && Date.now() < cloudflareCredential.vence)
     return cloudflareCredential.servidores;
 
-  const response = await fetch(
-    `${CLOUDFLARE_BASE_URL}/turn/keys/${key}/credentials/generate-ice-servers`,
-    {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${token}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({ ttl: CLOUDFLARE_TTL }),
-    },
+  const controller = new AbortController();
+  const timeout = setTimeout(
+    () => controller.abort(),
+    CLOUDFLARE_TIMEOUT_MS,
   );
+  let response;
+  try {
+    response = await fetch(
+      `${CLOUDFLARE_BASE_URL}/turn/keys/${key}/credentials/generate-ice-servers`,
+      {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ ttl: CLOUDFLARE_TTL }),
+        signal: controller.signal,
+      },
+    );
+  } finally {
+    clearTimeout(timeout);
+  }
   if (!response.ok)
     throw new Error(
       `a Cloudflare recusou o pedido de credenciais (HTTP ${response.status})`,
@@ -145,12 +189,28 @@ async function cloudflareTurn() {
  * try to connect.
  */
 export async function getIceServers() {
-  try {
-    const cloudflare = await cloudflareTurn();
-    if (cloudflare) return cloudflare;
-  } catch (cause) {
-    // Failing here must not break the call: we move on to the other options.
-    console.warn(`Cloudflare TURN unavailable: ${cause.message}`);
+  if (Date.now() >= cloudflareFalhaAte) {
+    try {
+      const cloudflare = await cloudflareTurn();
+      if (cloudflare) {
+        if (cloudflareAvisado) {
+          cloudflareAvisado = false;
+          console.info("Cloudflare TURN available again.");
+        }
+        return cloudflare;
+      }
+    } catch (cause) {
+      // Failing here must not break the call: we move on to the other options.
+      // A failure is remembered for a minute: retrying on every connection
+      // would flood the log without fixing the network.
+      cloudflareFalhaAte = Date.now() + CLOUDFLARE_RETRY_MS;
+      if (!cloudflareAvisado) {
+        cloudflareAvisado = true;
+        console.warn(
+          `Cloudflare TURN unavailable (${descreverFalhaDeRede(cause)}). Using fallback ICE; retrying in ${CLOUDFLARE_RETRY_MS / 1000}s.`,
+        );
+      }
+    }
   }
 
   if (process.env.ICE_SERVERS_JSON) {
@@ -775,10 +835,16 @@ function removeIfEmpty(room) {
 /** Removes the room from memory, the database and its chat. */
 function removeRoom(room) {
   if (!rooms.delete(room.code)) return false;
-  if (roomsDb)
+  if (roomsDb) {
     void roomsDb
       .delete(room.code)
       .catch((error) => console.error(`[rooms] could not delete ${room.code}:`, error.message));
+    void roomsDb
+      .deleteNetwork(room.code)
+      .catch((error) =>
+        console.error(`[vpn] could not delete network for ${room.code}:`, error.message),
+      );
+  }
   chat?.onRoomRemoved(room.code);
   return true;
 }
@@ -844,6 +910,7 @@ function seedDefaultRooms({ persistir: persist = true } = {}) {
       temporaria: false,
       criadaEm: Date.now(),
     };
+    room.rede = criarRedeDaSala(room);
     rooms.set(room.code, { ...room, members: new Map() });
     if (persist)
       void roomsDb?.save(room).catch((error) =>
@@ -857,8 +924,33 @@ function seedDefaultRooms({ persistir: persist = true } = {}) {
  * compares messages with `existingRooms()` and would delete the history of
  * a room that has not yet returned to memory.
  */
+async function prepararSegredoVpn(dataDir) {
+  const fromEnv = process.env.VERTICE_VPN_SECRET;
+  if (fromEnv) {
+    definirSegredoInterno(fromEnv);
+    return;
+  }
+  const pasta = dataFolder(dataDir);
+  const arquivo = join(pasta, "vpn.key");
+  try {
+    definirSegredoInterno(await readFile(arquivo));
+    return;
+  } catch {
+    /* first run: create it below */
+  }
+  try {
+    await mkdir(pasta, { recursive: true });
+    const chave = randomBytes(32);
+    await writeFile(arquivo, chave, { mode: 0o600 });
+    definirSegredoInterno(chave);
+  } catch (cause) {
+    console.error("[vpn] could not persist the internal key:", cause.message);
+  }
+}
+
 async function startRooms({ dataDir } = {}) {
   if (roomsDb) return;
+  await prepararSegredoVpn(dataDir);
   // Local mode (desktop) stays in memory, as always: there are no accounts to
   // manage rooms afterwards, and persisting would only create a room impossible to delete.
   if (!accounts) {
@@ -890,6 +982,30 @@ async function startRooms({ dataDir } = {}) {
       });
     }
     seedDefaultRooms();
+    try {
+      for (const rede of await roomsDb.listNetworks()) {
+        const room = rooms.get(rede.roomCode);
+        if (!room) {
+          void roomsDb
+            .deleteNetwork(rede.roomCode)
+            .catch((error) =>
+              console.error(`[vpn] could not discard network ${rede.roomCode}:`, error.message),
+            );
+          continue;
+        }
+        room.rede = criarRedeDaSala(room, {
+          ativo: rede.enabled,
+          capacidade: rede.capacity,
+          provider: rede.provider,
+        });
+      }
+    } catch (cause) {
+      console.error("[vpn] could not read room networks:", cause.message);
+    }
+    // Rooms saved before the VPN feature (or without a network row) still need
+    // a state object so enabling it later is a single write.
+    for (const room of rooms.values())
+      if (!room.rede) room.rede = criarRedeDaSala(room);
     log.info("salas", `${rooms.size} room(s) loaded from the database`);
     try {
       roomGroups = readSavedLayout(await roomsDb.readGroups());
@@ -954,6 +1070,7 @@ function roomList(socket = null) {
         icon,
         tipo: kind === "texto" ? "texto" : "voz",
         count: members.size,
+        vpn: redePublica(room),
         // Only the fact that there is a password is public; the password itself never leaves the server.
         protegida: Boolean(password),
         // The chat composer and the permissions button are drawn with this.
@@ -967,28 +1084,36 @@ function roomList(socket = null) {
         podeApagar: canDeleteMessages(socket, code),
         podeFixar: canPinMessages(socket, code),
         gerenciar: canManageRoom(socket, room),
+        podeGerenciarRede:
+          canManageRoom(socket, room) ||
+          canInRoomDe(socket, "gerenciar_rede", room.code),
         // Who is in the room, for the sidebar — except in password-protected rooms:
         // there only the count is public, as it always was.
         participantes: password
           ? []
-          : [...members.values()].map(({ id, name, account, muted, screenSharing, deafened, camera, contaId: accountId, socket }) => ({
-              id,
-              name: name || socket?.conta?.usuario || socket?.name || "",
-              account: Boolean(account),
-              muted: Boolean(muted),
-              screenSharing: Boolean(screenSharing),
-              deafened: Boolean(deafened),
-              camera: Boolean(camera),
-              cargo: accounts?.mainRoleOf(accountId) ?? null,
-              cargos: accounts?.rolesOf?.(accountId) ?? [],
-              avatar: avatarOf(socket),
-              avatarMime: avatarMimeOf(socket),
-              status: socket?.status ?? "disponivel",
-              contaId: accountId,
-              usuario: socket?.conta?.usuario ?? socket?.name ?? "",
-              serverMuted: Boolean(socket?.serverMuted),
-              serverDeafened: Boolean(socket?.serverDeafened),
-            })),
+          : [...members.values()].map((member) => {
+              const { id, name, account, muted, screenSharing, deafened, camera, contaId: accountId, socket } = member;
+              return {
+                id,
+                name: name || socket?.conta?.usuario || socket?.name || "",
+                account: Boolean(account),
+                muted: Boolean(muted),
+                screenSharing: Boolean(screenSharing),
+                deafened: Boolean(deafened),
+                camera: Boolean(camera),
+                cargo: accounts?.mainRoleOf(accountId) ?? null,
+                cargos: accounts?.rolesOf?.(accountId) ?? [],
+                avatar: avatarOf(socket),
+                avatarMime: avatarMimeOf(socket),
+                status: socket?.status ?? "disponivel",
+                contaId: accountId,
+                usuario: socket?.conta?.usuario ?? socket?.name ?? "",
+                serverMuted: Boolean(socket?.serverMuted),
+                serverDeafened: Boolean(socket?.serverDeafened),
+                vpn: Boolean(member.vpnConectado),
+                vpnIp: member.vpnIp ?? null,
+              };
+            }),
       };
     });
 }
@@ -1003,6 +1128,12 @@ function closeSession(token) {
   if (!room || !room.members.has(session.id)) return;
   room.members.delete(session.id);
   broadcast(room, { type: "peer-left", id: session.id });
+  if (room.rede?.ativo)
+    broadcast(room, {
+      type: "sala:rede:estado",
+      code: room.code,
+      ...redePublica(room),
+    });
   removeIfEmpty(room);
   announceRooms();
 }
@@ -1026,8 +1157,15 @@ function leaveRoom(socket, { announce = true } = {}) {
   socket.roomCode = null;
   if (!room) return;
   room.members.delete(socket.id);
+  socket.vpnConectado = false;
   log.info("sala", `${socket.name} left ${room.code}`, { sala: room.code, id: socket.id });
   broadcast(room, { type: "peer-left", id: socket.id });
+  if (room.rede?.ativo)
+    broadcast(room, {
+      type: "sala:rede:estado",
+      code: room.code,
+      ...redePublica(room),
+    });
   // A user-created room that is now empty: it disappears from the list instead of accumulating.
   removeIfEmpty(room);
   if (announce) announceRooms();
@@ -1038,29 +1176,196 @@ function broadcast(room, message, exceptId = null) {
     if (member.id !== exceptId) send(member.socket, message);
 }
 
+/** One member as the stage and the room list see it. */
+function peerPublic(member) {
+  const socket = member?.socket;
+  const contaId = member?.contaId ?? socket?.conta?.id ?? null;
+  return {
+    id: member.id,
+    name: member.name || socket?.conta?.usuario || socket?.name || "",
+    account: Boolean(member.account),
+    muted: Boolean(member.muted),
+    screenSharing: Boolean(member.screenSharing),
+    deafened: Boolean(member.deafened),
+    camera: Boolean(member.camera),
+    cargo: accounts?.mainRoleOf(contaId) ?? null,
+    cargos: accounts?.rolesOf?.(contaId) ?? [],
+    avatar: avatarOf(socket),
+    avatarMime: avatarMimeOf(socket),
+    status: socket?.status ?? "disponivel",
+    bot: Boolean(socket?.bot),
+    botoes: botoesDe(socket),
+    contaId,
+    usuario: socket?.conta?.usuario ?? socket?.name ?? "",
+    serverMuted: Boolean(socket?.serverMuted),
+    serverDeafened: Boolean(socket?.serverDeafened),
+    vpn: Boolean(member?.vpnConectado),
+    vpnIp: member?.vpnIp ?? null,
+  };
+}
+
 function roomSnapshot(room, socket) {
   return [...room.members.values()]
     .filter((member) => member.id !== socket.id)
-    .map(({ id, name, account, muted, screenSharing, deafened, camera, contaId: accountId, socket }) => ({
-      id,
-      name: name || socket?.conta?.usuario || socket?.name || "",
-      account,
-      muted,
-      screenSharing,
-      deafened,
-      camera: Boolean(camera),
-      cargo: accounts?.mainRoleOf(accountId) ?? null,
-      cargos: accounts?.rolesOf?.(accountId) ?? [],
-      avatar: avatarOf(socket),
-      avatarMime: avatarMimeOf(socket),
-      status: socket?.status ?? "disponivel",
-      bot: Boolean(socket?.bot),
-      botoes: botoesDe(socket),
-      contaId: accountId,
-      usuario: socket?.conta?.usuario ?? socket?.name ?? "",
-      serverMuted: Boolean(socket?.serverMuted),
-      serverDeafened: Boolean(socket?.serverDeafened),
-    }));
+    .map(peerPublic);
+}
+
+function enviarCredenciaisDeRede(socket, room) {
+  if (!accounts) return;
+  if (!room?.rede?.ativo || !socket || isBot(socket)) return;
+  if (!room.members.has(socket.id)) return;
+  if (!canInRoomDe(socket, "usar_rede", room.code)) return;
+  const credenciais = credenciaisDeRede(room);
+  if (credenciais)
+    send(socket, { type: "sala:rede:credenciais", ...credenciais });
+}
+
+function broadcastRedeDaSala(room) {
+  if (!room?.rede) return;
+  broadcast(room, {
+    type: "sala:rede:estado",
+    code: room.code,
+    ...redePublica(room),
+  });
+}
+
+function definirRedeDaSala(socket, message) {
+  if (!accounts)
+    return send(socket, {
+      type: "error",
+      message: "A LAN virtual só está disponível em um servidor em modo deploy.",
+    });
+  const room = rooms.get(text(message.code, 8).toUpperCase());
+  if (!room)
+    return send(socket, { type: "sala:erro", message: "Sala não encontrada." });
+  if (
+    !canManageRoom(socket, room) &&
+    !canInRoomDe(socket, "gerenciar_rede", room.code)
+  )
+    return send(socket, {
+      type: "sala:erro",
+      code: room.code,
+      message: "Você não pode gerenciar a LAN virtual desta sala.",
+    });
+  if (room.tipo === "texto")
+    return send(socket, {
+      type: "sala:erro",
+      code: room.code,
+      message: "Só salas de voz podem ter LAN virtual.",
+    });
+
+  const ativo = Boolean(message.ativo);
+  const capacidade = normalizarCapacidade(
+    message.capacidade,
+    room.rede?.capacidade ?? VPN_DEFAULT_CAPACITY,
+  );
+  if (ativo) {
+    const conectados = contarConectados(room);
+    if (capacidade < conectados)
+      return send(socket, {
+        type: "sala:erro",
+        code: room.code,
+        rede: true,
+        message: `O limite não pode ser menor que as ${conectados} pessoas conectadas à VPN.`,
+      });
+  }
+
+  if (!room.rede) room.rede = criarRedeDaSala(room);
+  // Keeping the same internal key across disable/enable avoids an old Nuuvia
+  // relay room still holding the previous token. The network changes when the
+  // room is deleted; a manual rotation can be added later with a new network id.
+  room.rede.ativo = ativo;
+  room.rede.capacidade = capacidade;
+
+  if (roomsDb)
+    void roomsDb
+      .saveNetwork(redeParaBanco(room))
+      .catch((error) =>
+        console.error(`[vpn] could not save network for ${room.code}:`, error.message),
+      );
+
+  log.info(
+    "sala",
+    `${socket.name} ${ativo ? "enabled" : "disabled"} virtual LAN in ${room.code} (limit ${capacidade})`,
+    { sala: room.code },
+  );
+
+  // Turning the network off drops everyone from the tunnel; the renderer
+  // disconnects its agent when it sees the inactive state. The room itself
+  // stays exactly as it was.
+  if (!ativo) {
+    for (const member of room.members.values()) {
+      if (!member.vpnConectado && !member.vpnIp) continue;
+      member.vpnConectado = false;
+      member.vpnIp = null;
+      broadcast(room, { type: "peer-updated", peer: peerPublic(member) });
+    }
+  }
+
+  // Enabling does not connect anyone automatically: each member clicks the
+  // VPN button, and only then receives the credentials.
+  broadcastRedeDaSala(room);
+  announceRooms();
+}
+
+function entrarNaRedeDaSala(socket, message) {
+  const room = rooms.get(socket.roomCode);
+  if (!room) return;
+  if (message.code && text(message.code, 8).toUpperCase() !== room.code) return;
+  if (!room.rede?.ativo) {
+    broadcastRedeDaSala(room);
+    return;
+  }
+  if (!canInRoomDe(socket, "usar_rede", room.code))
+    return send(socket, {
+      type: "sala:erro",
+      code: room.code,
+      rede: true,
+      message: "Você não pode usar a LAN virtual desta sala.",
+    });
+  const member = room.members.get(socket.id);
+  if (!member) return;
+  if (!temEspacoNaVpn(room, member))
+    return send(socket, {
+      type: "sala:erro",
+      code: room.code,
+      rede: true,
+      message: `A VPN desta sala está cheia (${contarConectados(room)}/${room.rede.capacidade}).`,
+    });
+  enviarCredenciaisDeRede(socket, room);
+}
+
+function atualizarConexaoDaRede(socket, message) {
+  if (!accounts) return;
+  const room = rooms.get(socket.roomCode);
+  const member = room?.members.get(socket.id);
+  if (!member) return;
+  const conectado = Boolean(message.conectado);
+
+  // Two people may race for the last slot: the report is the authoritative
+  // point, even though the credentials were handed out after a capacity check.
+  if (conectado && !member.vpnConectado && !temEspacoNaVpn(room, member)) {
+    member.vpnConectado = false;
+    member.vpnIp = null;
+    socket.vpnConectado = false;
+    send(socket, {
+      type: "sala:erro",
+      code: room.code,
+      rede: true,
+      message: `A VPN desta sala está cheia (${contarConectados(room)}/${room.rede.capacidade}).`,
+    });
+    broadcastRedeDaSala(room);
+    announceRooms();
+    return;
+  }
+
+  const ip = String(message.ip ?? "").trim().slice(0, 45);
+  member.vpnConectado = conectado;
+  member.vpnIp = conectado && /^10\.240\.\d{1,3}\.\d{1,3}$/.test(ip) ? ip : null;
+  socket.vpnConectado = conectado;
+  broadcast(room, { type: "peer-updated", peer: peerPublic(member) });
+  broadcastRedeDaSala(room);
+  announceRooms();
 }
 
 function createRoom(socket, chatMessage = {}) {
@@ -1094,6 +1399,14 @@ function createRoom(socket, chatMessage = {}) {
     });
 
   const kind = chatMessage.kind === "texto" || chatMessage.kind === "text" ? "texto" : "voz";
+  // A local (desktop) server has no accounts: there is nobody to enforce the
+  // room limit, so VPN requests are ignored instead of becoming a half-working
+  // tunnel. Deployed servers report `vpn: true` and the client shows the option.
+  const wantsVpn = Boolean(accounts) && kind === "voz" && Boolean(chatMessage.vpn?.ativo);
+  const vpnCapacity = normalizarCapacidade(
+    chatMessage.vpn?.capacidade,
+    VPN_DEFAULT_CAPACITY,
+  );
   // A text room is a channel: nobody "joins" it, so there is no temporary room.
   // It stays until deleted — which is why a guest (who cannot delete) cannot create one.
   if (kind === "texto" && accounts && !socket.conta?.id)
@@ -1127,12 +1440,23 @@ function createRoom(socket, chatMessage = {}) {
     temporaria: temporary,
     criadaEm: Date.now(),
   };
+  room.rede = criarRedeDaSala(room, {
+    ativo: wantsVpn,
+    capacidade: vpnCapacity,
+  });
 
   rooms.set(code, { ...room, members: new Map() });
-  if (roomsDb)
+  if (roomsDb) {
     void roomsDb
       .save(room)
       .catch((error) => console.error(`[rooms] could not save ${code}:`, error.message));
+    if (room.rede.ativo)
+      void roomsDb
+        .saveNetwork(redeParaBanco(room))
+        .catch((error) =>
+          console.error(`[vpn] could not save network for ${code}:`, error.message),
+        );
+  }
 
   log.info(
     "sala",
@@ -1146,6 +1470,7 @@ function createRoom(socket, chatMessage = {}) {
     tipo: kind,
     protegida: Boolean(cleanValue),
     temporaria: temporary,
+    vpn: redePublica(room),
   });
   // The creator already has the room at hand: for voice, they join it; for text,
   // they open the channel (without a password: the creator already proved they know it).
@@ -1258,6 +1583,7 @@ function joinRoom(socket, code, password, movido = false) {
       icon: room.icon,
       tipo: room.tipo === "texto" ? "texto" : "voz",
       protegida: Boolean(room.senha),
+      vpn: redePublica(room),
       podeConversar: canInRoomDe(socket, "conversar", room.code),
       podeAnexar: canInRoomDe(socket, "anexar_arquivos", room.code),
       podeLer: canInRoomDe(socket, "ler_historico", room.code),
@@ -1268,6 +1594,9 @@ function joinRoom(socket, code, password, movido = false) {
       podeApagar: canDeleteMessages(socket, room.code),
       podeFixar: canPinMessages(socket, room.code),
       gerenciar: canManageRoom(socket, room),
+      podeGerenciarRede:
+        canManageRoom(socket, room) ||
+        canInRoomDe(socket, "gerenciar_rede", room.code),
     },
     peers: roomSnapshot(room, socket),
   });
@@ -1275,26 +1604,7 @@ function joinRoom(socket, code, password, movido = false) {
     room,
     {
       type: "peer-joined",
-      peer: {
-        id: socket.id,
-        name: socket.name || socket.conta?.usuario || "",
-        account: Boolean(socket.user),
-        muted: effectivePresence.muted,
-        screenSharing: effectivePresence.screenSharing,
-        deafened: effectivePresence.deafened,
-        camera: effectivePresence.camera,
-        cargo: accounts?.mainRoleOf(socket.conta?.id) ?? null,
-        cargos: accounts?.rolesOf?.(socket.conta?.id) ?? [],
-        avatar: avatarOf(socket),
-        avatarMime: avatarMimeOf(socket),
-        status: socket.status ?? "disponivel",
-        bot: Boolean(socket.bot),
-        botoes: botoesDe(socket),
-        contaId: socket.conta?.id ?? null,
-        usuario: socket.conta?.usuario ?? socket.name ?? "",
-        serverMuted: Boolean(socket.serverMuted),
-        serverDeafened: Boolean(socket.serverDeafened),
-      },
+      peer: peerPublic(room.members.get(socket.id)),
     },
     socket.id,
   );
@@ -3470,6 +3780,7 @@ async function handleConnection(socket, request) {
           type: "auth-config",
           ...(accounts?.capabilities ?? {
             modo: "local",
+            vpn: false,
             registro: "aberto",
             senhaMinima: 4,
             cargos: false,
@@ -3905,6 +4216,12 @@ async function handleClientMessage(socket, message) {
     if (message.type === "sala:grupo:permissao")
       return setGroupPermission(socket, message);
     if (message.type === "sala:apagar") return deleteRoom(socket, message);
+    if (message.type === "sala:rede:definir")
+      return definirRedeDaSala(socket, message);
+    if (message.type === "sala:rede:entrar")
+      return entrarNaRedeDaSala(socket, message);
+    if (message.type === "sala:rede:conexao")
+      return atualizarConexaoDaRede(socket, message);
     if (message.type === "sala:abrir") return openTextRoom(socket, message);
     if (message.type === "sala:grupos") return sendGroups(socket);
     if (message.type === "sala:grupos:salvar") return setGroups(socket, message);
