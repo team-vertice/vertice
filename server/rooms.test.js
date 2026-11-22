@@ -78,7 +78,7 @@ describe("room list with participants", () => {
     const list = await bia.esperar(aListaCom("PATIO", (s) => s?.participantes?.length === 2));
     assert.deepEqual(room(list, "PATIO").participantes.map((p) => p.name).sort(), ["ana", "bia"]);
     assert.equal(room(list, "PATIO").count, 2);
-    assert.deepEqual(Object.keys(room(list, "PATIO").participantes[0]).sort(), ["account", "avatar", "avatarMime", "camera", "cargo", "cargos", "contaId", "deafened", "id", "muted", "name", "screenSharing", "serverDeafened", "serverMuted", "status", "usuario"]);
+    assert.deepEqual(Object.keys(room(list, "PATIO").participantes[0]).sort(), ["account", "avatar", "avatarMime", "camera", "cargo", "cargos", "contaId", "deafened", "id", "muted", "name", "screenSharing", "serverDeafened", "serverMuted", "status", "usuario", "vpn", "vpnIp"]);
     // Anyone outside any room also receives it.
     const fora = await client("caio");
     const vista = await fora.esperar(aListaCom("PATIO", (s) => s?.participantes?.length === 2));
