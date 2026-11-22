@@ -13,6 +13,7 @@ import type {
   PointerEvent as PointerEventDoReact,
 } from "react";
 import { IoSettingsOutline } from "react-icons/io5";
+import { VpnBadge } from "@/features/vpn/VpnBadge";
 
 export interface ArrasteDaSala {
   comecar: (evento: PointerEventDoReact<HTMLButtonElement>, codigo: string) => void;
@@ -186,6 +187,7 @@ function Participant({
         {person.name}
         {eu && <small> {t("rooms.room.you")}</small>}
       </span>
+      {person.vpn && <VpnBadge ip={person.vpnIp} />}
       <span
         className="room-member-state"
         title={estadoFalado || t("rooms.room.speaking")}
@@ -305,6 +307,18 @@ export function LinhaDaSala({
               </i>
             )}
           </span>
+          {!text && item.vpn?.ativo && (
+            <span
+              className="room-vpn"
+              data-testid={`vpn-${item.code}`}
+              title={t("rooms.room.vpnTitle", {
+                conectados: item.vpn.conectados ?? 0,
+                capacidade: item.vpn.capacidade,
+              })}
+            >
+              VPN {item.vpn.conectados ?? 0}/{item.vpn.capacidade}
+            </span>
+          )}
           {!text && (
             <span className={`room-count${item.count > 0 ? " is-cheia" : ""}`}>
               {item.count}
