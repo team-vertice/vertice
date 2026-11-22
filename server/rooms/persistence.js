@@ -127,6 +127,47 @@ export async function createRoomPersistence({
       await db.deleteFrom("rooms").where("code", "=", code).execute();
     },
 
+    /** VPN/LAN state per room. The secret is not persisted. */
+    async listNetworks() {
+      const rows = await db
+        .selectFrom("room_networks")
+        .selectAll()
+        .execute();
+      return rows.map((row) => ({
+        roomCode: row.room_code,
+        provider: row.provider,
+        networkId: row.network_id,
+        capacity: Number(row.capacity) || 0,
+        enabled: Boolean(row.enabled),
+        createdAt: Number(row.created_at) || 0,
+        updatedAt: Number(row.updated_at) || 0,
+      }));
+    },
+
+    async saveNetwork(network) {
+      const row = {
+        room_code: network.roomCode,
+        provider: network.provider,
+        network_id: network.networkId,
+        capacity: network.capacity,
+        enabled: network.enabled ? 1 : 0,
+        created_at: network.createdAt ?? Date.now(),
+        updated_at: network.updatedAt ?? Date.now(),
+      };
+      await db
+        .insertInto("room_networks")
+        .values(row)
+        .onConflict((oc) => oc.column("room_code").doUpdateSet(row))
+        .execute();
+    },
+
+    async deleteNetwork(roomCode) {
+      await db
+        .deleteFrom("room_networks")
+        .where("room_code", "=", roomCode)
+        .execute();
+    },
+
     /** Group layout (JSON) — a single row, key "layout". */
     async readGroups() {
       const row = await db
