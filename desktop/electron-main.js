@@ -16,7 +16,7 @@ import {
 import { createRequire } from "node:module";
 import { createConnection } from "node:net";
 import { WebSocket } from "ws";
-import { readFileSync } from "node:fs";
+import { appendFileSync, mkdirSync, readFileSync, renameSync, statSync } from "node:fs";
 import { readFile, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
@@ -27,6 +27,8 @@ import { idiomaDoDesktop, normalizeLanguage, traduzir } from "./i18n.js";
 import { desenharIcone } from "./icon.js";
 import { MAXIMO_NA_PILHA, posicaoDaPilha } from "./notifications.js";
 import { createSystemAudioCapture } from "./audio-capture.js";
+import { createVpnAgent } from "./vpn/agent.js";
+import { createSessionJob } from "./session-job.js";
 import {
   criarAtualizador,
   estadoIndisponivel,
@@ -34,10 +36,19 @@ import {
 } from "./updater.js";
 
 const currentDir = dirname(fileURLToPath(import.meta.url));
+
+// Windows: one job object owns the VPN agent and the audio helper. It is
+// started before any of them (in `whenReady`) so neither survives the app.
+const sessionJob = createSessionJob({
+  app,
+  log: (linha) => registrarLog("vpn", linha),
+});
+
 const systemAudio = createSystemAudioCapture({
   platform: process.platform,
   onFrame: (pcm) =>
     mainWindow?.webContents.send("vertice:process-loopback-frame", pcm),
+  onSpawn: (pid) => sessionJob.track(pid),
 });
 
 const requestedPort = Number(process.env.PORT || 8080);
@@ -318,6 +329,7 @@ const isDev =
 const isSmokeTest = process.env.VERTICE_SMOKE === "1";
 
 let server = null;
+let vpnAgent = null;
 let appUrl = "";
 let appOrigin = "";
 let mainWindow = null;
@@ -378,9 +390,45 @@ if (process.platform === "linux") {
   }
 }
 
-function log(message) {
-  console.log(`[vertice] ${message}`);
+const LIMITE_DO_LOG = 2 * 1024 * 1024;
+let pastaDeLogs = null;
+
+/** Appends one line to userData/logs/<name>.log, rotating once at 2 MB. */
+function registrarLog(nome, linha) {
+  try {
+    if (!pastaDeLogs) pastaDeLogs = join(app.getPath("userData"), "logs");
+    mkdirSync(pastaDeLogs, { recursive: true });
+    const arquivo = join(pastaDeLogs, `${nome}.log`);
+    try {
+      if (statSync(arquivo).size > LIMITE_DO_LOG)
+        renameSync(arquivo, `${arquivo}.1`);
+    } catch {
+      /* first write */
+    }
+    appendFileSync(arquivo, `${new Date().toISOString()} ${linha}\n`, "utf8");
+  } catch {
+    /* diagnostics must never break the app */
+  }
 }
+
+function log(message) {
+  const linha = `[vertice] ${message}`;
+  console.log(linha);
+  registrarLog("vertice", linha);
+}
+
+process.on("uncaughtException", (error) => {
+  log(`uncaughtException: ${error?.stack || error}`);
+});
+process.on("unhandledRejection", (reason) => {
+  log(`unhandledRejection: ${reason?.stack || String(reason)}`);
+});
+app.on("child-process-gone", (_evento, detalhes) => {
+  log(
+    `processo filho encerrou: ${detalhes?.type} ${detalhes?.reason}` +
+      ` (exit ${detalhes?.exitCode ?? "?"})`,
+  );
+});
 
 function isPortOpen(port) {
   return new Promise((resolve) => {
@@ -623,6 +671,21 @@ function registrarAtalhos(mapa) {
     else recusados[acao] = traduzir("shortcuts.inUse", {}, idiomaDesktop);
   }
   return { recusados };
+}
+
+function garantirAgenteVpn() {
+  if (!vpnAgent) {
+    vpnAgent = createVpnAgent({
+      app,
+      log: (linha) => registrarLog("vpn", linha),
+      onSpawn: (pid) => sessionJob.track(pid),
+    });
+    vpnAgent.onEvent((evento) => {
+      if (mainWindow && !mainWindow.isDestroyed())
+        mainWindow.webContents.send("vertice:vpn-event", evento);
+    });
+  }
+  return vpnAgent;
 }
 
 function registerBridge() {
@@ -899,6 +962,27 @@ function registerBridge() {
       return { ok: true };
     }),
   );
+
+  // Virtual LAN. The agent is started only when the renderer asks for it;
+  // the browser and builds without the component receive a clear error.
+  ipcMain.handle("vertice:vpn-status", guard(async () => garantirAgenteVpn().status()));
+  ipcMain.handle("vertice:vpn-install", guard(async () => garantirAgenteVpn().install()));
+  ipcMain.handle(
+    "vertice:vpn-connect",
+    guard(async (input) => garantirAgenteVpn().connect(input ?? {})),
+  );
+  ipcMain.handle(
+    "vertice:vpn-disconnect",
+    guard(async (room) => garantirAgenteVpn().disconnect(room)),
+  );
+  ipcMain.handle(
+    "vertice:vpn-firewall",
+    guard(async (profile) => garantirAgenteVpn().setFirewall(profile)),
+  );
+  ipcMain.handle(
+    "vertice:vpn-apps",
+    guard(async () => garantirAgenteVpn().listApps()),
+  );
 }
 
 function fail(title, error) {
@@ -1024,20 +1108,45 @@ async function createWindow() {
       fail("Vértice não carregou", `${description} (${code}) ao abrir ${url}`);
     },
   );
-  mainWindow.webContents.on("render-process-gone", (_event, details) =>
-    console.error("[vertice] renderer encerrou:", details.reason),
-  );
-  // In development, an error on the page appears in the terminal: without this a
-  // renderer problem stays invisible to whoever is debugging.
-  if (!app.isPackaged)
-    mainWindow.webContents.on("console-message", (...args) => {
-      // The signature changed between Electron versions: accept both.
-      const event = args[0];
-      const level = typeof event === "object" ? event.level : args[1];
-      const text = typeof event === "object" ? event.message : args[2];
-      if (level === "error" || level === "warning" || level >= 2)
-        console.error(`[página] ${text}`);
-    });
+  mainWindow.webContents.on("preload-error", (_event, caminho, error) => {
+    log(`preload falhou (${caminho}): ${error?.stack || error}`);
+  });
+  mainWindow.on("unresponsive", () => log("a janela parou de responder"));
+  // A renderer crash used to leave a black window with no way back. Log the
+  // reason and reload once or twice, so a GPU/driver hiccup recovers by itself.
+  const recargasRecentes = [];
+  mainWindow.webContents.on("render-process-gone", (_event, details) => {
+    log(
+      `renderer encerrou: ${details?.reason}` +
+        ` (exit ${details?.exitCode ?? "?"})`,
+    );
+    if (saindo || isSmokeTest) return;
+    const agora = Date.now();
+    const recentes = recargasRecentes.filter((t) => agora - t < 120000);
+    recentes.push(agora);
+    recargasRecentes.splice(0, recargasRecentes.length, ...recentes);
+    if (recentes.length > 2) {
+      log("renderer caiu de novo; não vou recarregar outra vez");
+      return;
+    }
+    setTimeout(() => {
+      if (mainWindow && !mainWindow.isDestroyed()) mainWindow.reload();
+    }, 800);
+  });
+  // Renderer errors go to userData/logs/pagina.log in every build: a black
+  // window must leave a trace even when the app was opened from the menu.
+  mainWindow.webContents.on("console-message", (...args) => {
+    // The signature changed between Electron versions: accept both.
+    const event = args[0];
+    const level = typeof event === "object" ? event.level : args[1];
+    const text = typeof event === "object" ? event.message : args[2];
+    const erro = level === "error" || level >= 2;
+    const aviso = level === "warning" || level === 1;
+    if (erro || (isDev && aviso)) {
+      console.error(`[página] ${text}`);
+      registrarLog("pagina", `[${level}] ${text}`);
+    }
+  });
 
   // The end-to-end scripts observe the client's internal state; it is only
   // published when the page is opened this way, never in normal use.
@@ -1253,6 +1362,9 @@ function montarBandeja() {
 }
 
 app.whenReady().then(async () => {
+  // Before the window, the agent or the audio helper: everything they spawn
+  // must be inside the job from the start.
+  sessionJob.start();
   idiomaDesktop =
     normalizeLanguage(process.env.VERTICE_IDIOMA) ??
     normalizeLanguage(app.getLocale()) ??
@@ -1317,6 +1429,11 @@ app.whenReady().then(async () => {
   });
 });
 
+app.on("will-quit", () => {
+  vpnAgent?.stop();
+  vpnAgent = null;
+});
+
 app.on("window-all-closed", () => {
   if (configurando) return;
   if (process.platform !== "darwin") app.quit();
@@ -1331,6 +1448,7 @@ app.on("will-quit", () => {
   bloqueioDeSegundoPlano = null;
   globalShortcut.unregisterAll();
   atualizador?.parar();
+  sessionJob.stop();
 });
 
 app.on("before-quit", (event) => {
