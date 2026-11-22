@@ -43,6 +43,11 @@ export function connectRoomPermissions({ canal }: { canal: RoomsChannel }): () =
           translateServerMessage(message.message),
         );
         return;
+      case "sala:rede:estado":
+        // The network update was accepted; the same message also refreshes
+        // the room badge through the regular room list.
+        permissions().definirSalvando(false);
+        return;
       case "sala-apagada": {
         // The deleted room no longer has permissions to show.
         const aberto = permissions().alvo;
@@ -113,6 +118,21 @@ export function setGroupPermission(
  * can be reversed at any time — turning off only the value that is
  * in the room itself.
  */
+export function setRoomVpn(
+  code: string,
+  vpn: { ativo: boolean; capacidade: number },
+): void {
+  const state = useRoomPermissions.getState();
+  state.definirErro(null);
+  state.definirSalvando(true);
+  ligacao?.enviar({
+    type: "sala:rede:definir",
+    code,
+    ativo: Boolean(vpn.ativo),
+    capacidade: vpn.capacidade,
+  });
+}
+
 export function setRoomInheritance(code: string, herdar: boolean): void {
   const state = useRoomPermissions.getState();
   state.definirErro(null);
