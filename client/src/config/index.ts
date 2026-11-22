@@ -145,4 +145,5 @@ export const STORAGE = {
   sessao: "vertice-sessao",
   status: "vertice-status",
   servidor: "vertice-servidor",
+  vpnFirewall: "vertice-vpn-firewall",
 } as const;
