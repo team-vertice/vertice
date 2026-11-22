@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { Icone } from "@/components/Icon";
 import { MedidorDePing } from "@/features/call/PingMeter";
+import { VpnRoomButton } from "@/features/vpn/VpnRoomButton";
 import { SinoDeNotificacoes } from "@/features/notifications/NotificationBell";
 import { closeChat } from "@/lib/chat/client";
 import { useCall } from "@/stores/call";
@@ -90,9 +91,12 @@ export function Topo({
           {text ? "✎" : (espiada?.icon ?? "⌁")}
         </div>
         <div className="room-heading-copy">
-          <h1 data-testid="titulo-da-sala">
-            {mostrada?.name ?? t("call.top.noRoom")}
-          </h1>
+          <div className="room-heading-top">
+            <h1 data-testid="titulo-da-sala">
+              {mostrada?.name ?? t("call.top.noRoom")}
+            </h1>
+            {!text && !espiada && <VpnRoomButton />}
+          </div>
           <p>
             {text
               ? room
