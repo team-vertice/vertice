@@ -21,6 +21,22 @@ contextBridge.exposeInMainWorld("vertice", {
   // Temporary fallback when the configured server is down. The saved address
   // remains, so the next launch tries it again.
   iniciarServidorLocal: () => ipcRenderer.invoke("vertice:iniciar-servidor-local"),
+  // Virtual LAN agent (Nuuvia). The renderer never talks to the agent
+  // directly: this is a small JSON-over-IPC bridge.
+  vpn: {
+    status: () => ipcRenderer.invoke("vertice:vpn-status"),
+    install: () => ipcRenderer.invoke("vertice:vpn-install"),
+    connect: (input) => ipcRenderer.invoke("vertice:vpn-connect", input),
+    setFirewall: (profile) =>
+      ipcRenderer.invoke("vertice:vpn-firewall", profile),
+    listApps: () => ipcRenderer.invoke("vertice:vpn-apps"),
+    disconnect: (room) => ipcRenderer.invoke("vertice:vpn-disconnect", room),
+    onStatus: (listener) => {
+      const repassar = (_evento, evento) => listener(evento);
+      ipcRenderer.on("vertice:vpn-event", repassar);
+      return () => ipcRenderer.removeListener("vertice:vpn-event", repassar);
+    },
+  },
   // Auto-update from <server>/updates. The main process decides whether this
   // installation supports it (AppImage/NSIS; not development).
   atualizacao: {
