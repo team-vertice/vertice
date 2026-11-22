@@ -10,7 +10,71 @@
   "config": {
     "title": "Configuración",
     "shortcuts": "Atajos",
-    "notifications": "Notificaciones"
+    "notifications": "Notificaciones",
+    "vpn": "VPN"
+  },
+  "vpn": {
+    "settings": {
+      "title": "Firewall de la VPN",
+      "hint": "Se aplica a todas las salas de este equipo. El cambio llega al instante a la VPN conectada.",
+      "mode": {
+        "all": "Todo",
+        "games": "Juegos",
+        "block": "Bloquear",
+        "custom": "Personalizado"
+      },
+      "desc": {
+        "all": "Sin filtro. Se permite todo el tráfico IPv4 entre este equipo y las personas de la sala.",
+        "games": "Solo los puertos habituales de juegos LAN: Minecraft, Bedrock, Steam/Source, Xbox, PSN, mDNS/SSDP y ping.",
+        "block": "Descarta todo el tráfico IPv4 de la VPN. ARP sigue permitido, pero los juegos no funcionan.",
+        "custom": "Eliges los puertos TCP/UDP y el ICMP permitidos."
+      },
+      "ports": "Puertos",
+      "protocol": "Protocolo",
+      "both": "TCP+UDP",
+      "port": "Puerto",
+      "end": "Fin",
+      "add": "Añadir puerto",
+      "remove": "Quitar regla",
+      "noRules": "Todavía no hay ninguna regla de puerto.",
+      "invalid": "Escribe un puerto o rango válido (1-65535).",
+      "icmp": "ICMP (ping)",
+      "apply": "Aplicar",
+      "applied": "Aplicado",
+      "warning": "La llamada de voz de Vértice usa puertos UDP aleatorios. Si pasa por la VPN, usa Todo (o permite esos puertos) para no cortar el audio.",
+      "apps": "APPS",
+      "appsTitle": "Aplicaciones con puertos abiertos",
+      "appsHint": "Puertos en escucha en este equipo. Añade una app para permitir sus puertos TCP/UDP.",
+      "appsEmpty": "No se encontró ninguna aplicación con un puerto abierto.",
+      "appsLoading": "Buscando aplicaciones…",
+      "appsRefresh": "Actualizar",
+      "appsClose": "Cerrar",
+      "appAdd": "Añadir",
+      "appRemove": "Quitar",
+      "appsError": "No pude listar las aplicaciones.",
+      "appsFilter": "Filtrar aplicaciones",
+      "appsPids": "PID"
+    },
+    "unavailable": "VPN no disponible en este dispositivo.",
+    "passwordMissing": "La contraseña de la sala no está disponible para abrir la VPN.",
+    "error": "La VPN encontró un error.",
+    "badge": {
+      "label": "VPN",
+      "title": "Conexión VPN",
+      "ip": "IP",
+      "ping": "ping",
+      "copyIp": "Copiar IP",
+      "copied": "IP copiado",
+      "noPing": "sin medición todavía"
+    },
+    "button": {
+      "label": "VPN",
+      "join": "Entrar en la VPN",
+      "leave": "Salir de la VPN",
+      "cancel": "Cancelar conexión",
+      "retry": "Intentar de nuevo"
+    },
+    "desktopOnly": "Para acceder a esta función, ¡descarga la aplicación de escritorio!"
   },
   "account": {
     "title": "Cuenta",
@@ -258,6 +322,7 @@
       "reorder": "Reordenar {{nome}}",
       "passwordTitle": "Sala con contraseña",
       "passwordAria": "con contraseña",
+      "vpnTitle": "LAN virtual: {{conectados}}/{{capacidade}} conectados",
       "permissions": "Permisos de {{nome}}",
       "chatOpenTitle": "Chat de {{nome}} abierto en la barra lateral",
       "readChatTitle": "Leer el chat de {{nome}} sin entrar",
@@ -290,6 +355,10 @@
       "code": "Código (opcional)",
       "codePlaceholder": "se deriva del nombre si se deja en blanco",
       "codeHint": "El código es lo que se escribe para entrar directamente. Sin él, el servidor lo genera a partir del nombre.",
+      "vpn": "LAN virtual (VPN)",
+      "vpnHint": "Crea una red local entre los participantes. Solo en la app de escritorio.",
+      "vpnCapacity": "Límite de personas con VPN",
+      "vpnLimitHint": "Entre 2 y 8 personas conectadas a la VPN. La sala no tiene límite.",
       "temporary": "Temporal",
       "temporaryTextLocal": "Sin base de datos, la sala de texto dura hasta que se cierre la app.",
       "temporaryText": "La sala de texto dura hasta que se borre.",
@@ -335,6 +404,14 @@
       "inheriting": "heredando",
       "separate": "aparte",
       "noGroup": "Esta sala no está en ningún grupo. Colócala en un grupo para poder heredar sus permisos.",
+      "vpnTitle": "LAN virtual (VPN)",
+      "vpnDescription": "Crea una red local entre las personas de esta sala.",
+      "vpnOff": "Desactivada",
+      "vpnConnected": "{{conectados}}/{{capacidade}} conectados",
+      "vpnEnable": "Activar LAN virtual",
+      "vpnEnableHint": "La VPN acepta entre 2 y 8 personas conectadas. La sala no tiene límite.",
+      "vpnLimit": "Límite de personas",
+      "vpnOnlyDesktop": "Funciona solo en la app de escritorio, tras instalar el componente. No disponible en el navegador ni en el celular.",
       "inheritAria": "Herencia del grupo",
       "inheritTitle": "Heredar los permisos de <b>{{grupo}}</b>",
       "inheritOn": "Lo que decide el grupo vale aquí. Las excepciones de esta sala vencen a las del grupo.",
@@ -415,6 +492,14 @@
         "usar_efeitos": {
           "label": "Reproducir efectos",
           "description": "Reproducir los efectos de sonido en la sala."
+        },
+        "usar_rede": {
+          "label": "Usar LAN virtual",
+          "description": "Entrar en la VPN/LAN virtual de la sala desde la app de escritorio."
+        },
+        "gerenciar_rede": {
+          "label": "Gestionar LAN virtual",
+          "description": "Activar, desactivar y cambiar el límite de la VPN de la sala."
         }
       },
       "categories": {
@@ -449,7 +534,14 @@
     "listenTitle": "Un espacio para escuchar.",
     "listenDescription": "Al compartir la pantalla eliges la fuente y si el audio del sistema va contigo.",
     "openMenu": "Abrir salas y participantes",
-    "closeMenu": "Cerrar salas y participantes"
+    "closeMenu": "Cerrar salas y participantes",
+    "crash": {
+      "title": "La interfaz encontró un error",
+      "description": "Vértice no pudo dibujar esta pantalla. Copia el detalle y recarga; si vuelve a pasar, envía el registro de la aplicación.",
+      "reload": "Recargar",
+      "copy": "Copiar detalle",
+      "copied": "Detalle copiado"
+    }
   },
   "call": {
     "top": {
