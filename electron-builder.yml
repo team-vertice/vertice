@@ -11,6 +11,13 @@ files:
   - "!server/**/*.integration.test.js"
   - client/dist/
   - package.json
+  # Mobile-only packages. The desktop app never loads them, and the Android
+  # template inside @capacitor/android has paths around 250 characters. The
+  # NSIS uninstaller moves every file to %TEMP%\nsXXXX.tmp\old-install, which
+  # pushes those paths past MAX_PATH and aborts updates with
+  # "Failed to uninstall old app files: 2". Excluding them also keeps the
+  # installer smaller. The Android build reads them from node_modules directly.
+  - "!**/node_modules/@capacitor/**/*"
 asar: true
 asarUnpack:
   - desktop/Vertice Audio.exe

@@ -114,13 +114,25 @@ describe("update feed", () => {
     assert.match(await response.text(), /2\.4\.0/);
   });
 
+  it("attaches the uploaded blockmap to the Windows installer", () => {
+    const windows = latestInstallerEntries(entries, "windows");
+    assert.deepEqual(windows.map((entry) => entry.id), ["win"]);
+    assert.equal(windows[0].blockmap?.id, "map");
+    const yaml = updateMetadataYaml(windows, "windows");
+    assert.match(yaml, /blockMapSize: 5/);
+    // The file URL still points at the installer; electron-updater appends
+    // ".blockmap" itself and the download route resolves it by name.
+    assert.match(yaml, /url: "\/baixar\/win\/Vertice-Setup-9\.0\.0\.exe"/);
+    assert.doesNotMatch(yaml, /url: ".*blockmap"/);
+  });
+
   it("uses the Windows catalogue for latest.yml", async () => {
     const response = await fetch(`${base}/updates/latest.yml`);
     assert.equal(response.status, 200);
     const body = await response.text();
     assert.match(body, /version: "9\.0\.0"/);
     assert.match(body, /Vertice-Setup-9\.0\.0\.exe/);
-    assert.doesNotMatch(body, /blockmap/);
+    assert.match(body, /blockMapSize: 5/);
   });
 
   it("returns 404 when the platform has no uploaded release", async () => {

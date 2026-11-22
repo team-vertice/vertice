@@ -8,6 +8,21 @@
 !include "nsDialogs.nsh"
 !include "LogicLib.nsh"
 
+; 2.8.7 and older shipped the whole @capacitor/android package inside
+; app.asar.unpacked. Its Android template reaches ~252 characters; the old
+; uninstaller moves every file to "$PLUGINSDIR\old-install\...", which exceeds
+; MAX_PATH (260) and aborts the update with
+; "Falha ao desinstalar os arquivos do aplicativo antigo ...: 2".
+; The desktop app never reads these files, so remove them after the app and its
+; helpers are closed and before the old uninstaller runs. New packages no
+; longer include @capacitor (electron-builder.yml).
+!macro RemoveLegacyCapacitor
+  ${If} ${FileExists} "$INSTDIR\resources\app.asar.unpacked\node_modules\@capacitor\*.*"
+    DetailPrint "Removendo o pacote Android antigo (caminhos longos)..."
+    RMDir /r "$INSTDIR\resources\app.asar.unpacked\node_modules\@capacitor"
+  ${EndIf}
+!macroend
+
 ; The app and its helpers (VPN agent, system audio, job owner) keep binaries
 ; open under the installation folder. The installer runs per-user, so it cannot
 ; use the uninstaller's default "close the app" flow for them. Close them by
@@ -46,7 +61,10 @@
 
   StrCmp $PLUGINSDIR "" 0 +2
     InitPluginsDir
-  File /oname=$PLUGINSDIR\vertice-cleanup.ps1 "${BUILD_RESOURCES_DIR}/vertice-cleanup.ps1"
+  ; Backslash matters when electron-builder runs on Windows: NSIS does not
+  ; resolve a mixed "C:\...\build/vertice-cleanup.ps1" path, and the build
+  ; aborts with "no files found".
+  File /oname=$PLUGINSDIR\vertice-cleanup.ps1 "${BUILD_RESOURCES_DIR}\vertice-cleanup.ps1"
 
   ; 0 = clean, 1 = something is still running (listed in $1), 3 = UAC refused,
   ; 9009 = PowerShell could not be started.
@@ -154,6 +172,10 @@
   ; every file of the installation.
   Sleep 800
 
+  ; The legacy mobile package has to disappear before the old uninstaller
+  ; moves the installation to %TEMP% (see the macro comment above).
+  !insertmacro RemoveLegacyCapacitor
+
   ${If} $R9 != 0
     ${If} $1 == ""
       StrCpy $1 "(sem lista de processos; veja os detalhes do instalador)"
@@ -175,6 +197,18 @@
 !macroend
 
 !ifndef BUILD_UNINSTALLER
+
+  ; Runs after electron-builder resolves $INSTDIR and before the old
+  ; uninstaller is launched.
+  !macro customInit
+    ; The old uninstaller (2.8.7) deletes resources\app-config.json. Keep a
+    ; copy in this installer's $PLUGINSDIR so customInstall can restore the
+    ; server address after the files are copied.
+    InitPluginsDir
+    ${If} ${FileExists} "$INSTDIR\resources\app-config.json"
+      CopyFiles /SILENT "$INSTDIR\resources\app-config.json" "$PLUGINSDIR\app-config.json"
+    ${EndIf}
+  !macroend
 
   Var DialogoServidor
   Var RotuloServidor
@@ -230,7 +264,18 @@
       FileClose $9
       DetailPrint "Servidor configurado: $UrlServidor"
     ${Else}
-      Delete "$INSTDIR\resources\app-config.json"
+      ; Silent update: the wizard never ran, so $UrlServidor is empty even
+      ; though the person configured a server at install time. Deleting the
+      ; file here used to send the updated app back to the embedded server
+      ; (and to a local /updates with no releases).
+      ${If} ${isUpdated}
+        ${If} ${FileExists} "$PLUGINSDIR\app-config.json"
+          CopyFiles /SILENT "$PLUGINSDIR\app-config.json" "$INSTDIR\resources\app-config.json"
+          DetailPrint "Servidor mantido da instalação anterior."
+        ${EndIf}
+      ${Else}
+        Delete "$INSTDIR\resources\app-config.json"
+      ${EndIf}
     ${EndIf}
   !macroend
 
@@ -239,5 +284,10 @@
 !macro customUnInstall
   ; The uninstaller deletes the same binaries the running app/agent hold.
   !insertmacro VpnStopProcesses
-  Delete "$INSTDIR\resources\app-config.json"
+  ; On update, keep the server address chosen at install time: the new
+  ; version's customInstall restores it (and this uninstaller is always
+  ; spawned with --updated by electron-builder). A real uninstall removes it.
+  ${IfNot} ${isUpdated}
+    Delete "$INSTDIR\resources\app-config.json"
+  ${EndIf}
 !macroend

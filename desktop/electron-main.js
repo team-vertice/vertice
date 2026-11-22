@@ -1308,6 +1308,11 @@ async function startUpdater() {
     if (mainWindow && !mainWindow.isDestroyed())
       mainWindow.webContents.send(UPDATE_EVENT, estado);
   };
+  // The update feed belongs to the server this installation was configured to
+  // use, not to the temporary local fallback. Without this, a configured
+  // server that is momentarily down makes the app check
+  // http://localhost:8080/updates and report "no feed" until the next launch.
+  const feed = servidorConfigurado() ?? appUrl;
   // On Linux the AppImage replaces itself silently. The .deb cannot do that
   // without root, so the simplest safe flow downloads the package and asks the
   // system (pkexec/polkit) to install it.
@@ -1315,7 +1320,7 @@ async function startUpdater() {
     try {
       const { criarAtualizadorDeb } = await import("./deb-updater.js");
       atualizador = criarAtualizadorDeb({ app, aoMudar: avisarInterface });
-      atualizador.iniciar(appUrl);
+      atualizador.iniciar(feed);
     } catch (error) {
       motivoSemAtualizacao = "falha";
       console.error("[vertice] deb updater unavailable:", error);
@@ -1334,7 +1339,7 @@ async function startUpdater() {
       ambiente: process.env,
       aoMudar: avisarInterface,
     });
-    atualizador.iniciar(appUrl);
+    atualizador.iniciar(feed);
   } catch (error) {
     motivoSemAtualizacao = "falha";
     console.error("[vertice] updater unavailable:", error);

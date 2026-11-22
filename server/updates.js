@@ -33,6 +33,19 @@ export function latestInstallerEntries(entries, system) {
       const left = PLATFORM_FILES[system].findIndex((pattern) => pattern.test(a.nome));
       const right = PLATFORM_FILES[system].findIndex((pattern) => pattern.test(b.nome));
       return left - right;
+    })
+    .map((entry) => {
+      // The admin panel stores the .blockmap as its own entry ("Windows
+      // (blockmap)"). Attach it to the installer with the same file name so
+      // electron-updater can try a differential download; the download route
+      // already resolves `<installer>.blockmap` by name. Without this, the
+      // upload is harmless but the updater always downloads the full file.
+      const blockmap = found.find(
+        (candidate) =>
+          candidate.versao === entry.versao &&
+          candidate.nome === `${entry.nome}.blockmap`,
+      );
+      return blockmap ? { ...entry, blockmap } : entry;
     });
 }
 
@@ -51,6 +64,12 @@ export function updateMetadataYaml(entries, system) {
       `  - url: ${quote(url)}`,
       `    sha512: ${quote(entry.sha512)}`,
       `    size: ${Number(entry.tamanho)}`,
+      // electron-updater appends ".blockmap" to the file URL and uses this
+      // size to decide whether a differential download is possible. Without
+      // it, the uploaded blockmap is never requested.
+      ...(entry.blockmap
+        ? [`    blockMapSize: ${Number(entry.blockmap.tamanho)}`]
+        : []),
     ];
   });
   const date = Number.isFinite(Number(main.enviadoEm))
