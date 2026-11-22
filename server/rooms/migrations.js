@@ -71,7 +71,28 @@ export const migrations = {
     async down(db) {
       await db.schema.alterTable("salas").dropColumn("herda_grupo").execute();
     },
-  },
+  }
 };
 
 migrations["005_english_schema"] = englishSchemaMigration;
+
+migrations["006_room_networks"] = {
+    // VPN/LAN state per room. The secret is never stored: it lives only in
+    // memory and is regenerated when the server starts (a restart drops every
+    // call anyway).
+    async up(db) {
+      await db.schema
+        .createTable("room_networks")
+        .addColumn("room_code", "text", (c) => c.primaryKey())
+        .addColumn("provider", "text", (c) => c.notNull().defaultTo("nuvia"))
+        .addColumn("network_id", "text", (c) => c.notNull())
+        .addColumn("capacity", "integer", (c) => c.notNull().defaultTo(8))
+        .addColumn("enabled", "integer", (c) => c.notNull().defaultTo(0))
+        .addColumn("created_at", "bigint", (c) => c.notNull())
+        .addColumn("updated_at", "bigint", (c) => c.notNull())
+        .execute();
+    },
+    async down(db) {
+      await db.schema.dropTable("room_networks").execute();
+    },
+};
