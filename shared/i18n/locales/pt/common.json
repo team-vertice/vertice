@@ -10,7 +10,71 @@
   "config": {
     "title": "Configuração",
     "shortcuts": "Atalhos",
-    "notifications": "Notificações"
+    "notifications": "Notificações",
+    "vpn": "VPN"
+  },
+  "vpn": {
+    "settings": {
+      "title": "Firewall da VPN",
+      "hint": "Vale para todas as salas deste computador. A alteração chega na hora à VPN conectada.",
+      "mode": {
+        "all": "Tudo",
+        "games": "Jogos",
+        "block": "Bloquear",
+        "custom": "Personalizado"
+      },
+      "desc": {
+        "all": "Sem filtro. Todo o tráfego IPv4 entre este computador e as pessoas da sala é permitido.",
+        "games": "Só as portas comuns de jogos LAN: Minecraft, Bedrock, Steam/Source, Xbox, PSN, mDNS/SSDP e ping.",
+        "block": "Descarta todo o tráfego IPv4 da VPN. O ARP continua liberado, mas os jogos não funcionam.",
+        "custom": "Você escolhe as portas TCP/UDP e o ICMP permitidos."
+      },
+      "ports": "Portas",
+      "protocol": "Protocolo",
+      "both": "TCP+UDP",
+      "port": "Porta",
+      "end": "Fim",
+      "add": "Adicionar porta",
+      "remove": "Remover regra",
+      "noRules": "Nenhuma regra de porta ainda.",
+      "invalid": "Digite uma porta ou intervalo válido (1-65535).",
+      "icmp": "ICMP (ping)",
+      "apply": "Aplicar",
+      "applied": "Aplicado",
+      "warning": "A chamada de voz do Vértice usa portas UDP aleatórias. Se ela passar pela VPN, use Tudo (ou libere as portas) para não derrubar o áudio.",
+      "apps": "APPS",
+      "appsTitle": "Aplicativos com portas abertas",
+      "appsHint": "Portas em escuta neste computador. Adicione um app para liberar as portas TCP/UDP dele.",
+      "appsEmpty": "Nenhum aplicativo com porta aberta encontrado.",
+      "appsLoading": "Procurando aplicativos…",
+      "appsRefresh": "Atualizar",
+      "appsClose": "Fechar",
+      "appAdd": "Adicionar",
+      "appRemove": "Remover",
+      "appsError": "Não consegui listar os aplicativos.",
+      "appsFilter": "Filtrar aplicativos",
+      "appsPids": "PID"
+    },
+    "unavailable": "VPN indisponível neste dispositivo.",
+    "passwordMissing": "A senha da sala não está disponível para abrir a VPN.",
+    "error": "A VPN encontrou um erro.",
+    "badge": {
+      "label": "VPN",
+      "title": "Conexão VPN",
+      "ip": "IP",
+      "ping": "ping",
+      "copyIp": "Copiar IP",
+      "copied": "IP copiado",
+      "noPing": "sem medição ainda"
+    },
+    "button": {
+      "label": "VPN",
+      "join": "Entrar na VPN",
+      "leave": "Sair da VPN",
+      "cancel": "Cancelar conexão",
+      "retry": "Tentar de novo"
+    },
+    "desktopOnly": "Para acessar essa funcionalidade, baixe o aplicativo desktop!"
   },
   "account": {
     "title": "Conta",
@@ -258,6 +322,7 @@
       "reorder": "Reordenar {{nome}}",
       "passwordTitle": "Sala com senha",
       "passwordAria": "com senha",
+      "vpnTitle": "LAN virtual: {{conectados}}/{{capacidade}} conectados",
       "permissions": "Permissões de {{nome}}",
       "chatOpenTitle": "Chat de {{nome}} aberto na lateral",
       "readChatTitle": "Ler o chat de {{nome}} sem entrar",
@@ -290,6 +355,10 @@
       "code": "Código (opcional)",
       "codePlaceholder": "sai do nome se ficar em branco",
       "codeHint": "O código é o que se digita para entrar direto. Sem ele, o servidor monta um a partir do nome.",
+      "vpn": "LAN virtual (VPN)",
+      "vpnHint": "Cria uma rede local entre os participantes. Só no app desktop.",
+      "vpnCapacity": "Limite de pessoas com VPN",
+      "vpnLimitHint": "Entre 2 e 8 pessoas conectadas à VPN. A sala em si não tem limite.",
       "temporary": "Temporária",
       "temporaryTextLocal": "Sem banco, a sala de texto fica até o app fechar.",
       "temporaryText": "Sala de texto fica até ser apagada.",
@@ -335,6 +404,14 @@
       "inheriting": "herdando",
       "separate": "à parte",
       "noGroup": "Esta sala não está em nenhum grupo. Coloque-a em um grupo para poder herdar as permissões dele.",
+      "vpnTitle": "LAN virtual (VPN)",
+      "vpnDescription": "Cria uma rede local entre as pessoas desta sala.",
+      "vpnOff": "Desativada",
+      "vpnConnected": "{{conectados}}/{{capacidade}} conectados",
+      "vpnEnable": "Ativar LAN virtual",
+      "vpnEnableHint": "A VPN aceita entre 2 e 8 pessoas conectadas. A sala não tem limite.",
+      "vpnLimit": "Limite de pessoas",
+      "vpnOnlyDesktop": "Funciona só no app desktop, após instalar o componente. No navegador e no celular fica indisponível.",
       "inheritAria": "Herança do grupo",
       "inheritTitle": "Herdar as permissões de <b>{{grupo}}</b>",
       "inheritOn": "O que o grupo decide vale aqui. As exceções desta sala vencem as do grupo.",
@@ -415,6 +492,14 @@
         "usar_efeitos": {
           "label": "Tocar efeitos",
           "description": "Tocar os efeitos sonoros na sala."
+        },
+        "usar_rede": {
+          "label": "Usar LAN virtual",
+          "description": "Entrar na VPN/LAN virtual da sala pelo app desktop."
+        },
+        "gerenciar_rede": {
+          "label": "Gerenciar LAN virtual",
+          "description": "Ativar, desativar e mudar o limite da VPN da sala."
         }
       },
       "categories": {
@@ -449,7 +534,14 @@
     "listenTitle": "Um espaço para ouvir.",
     "listenDescription": "Ao compartilhar a tela você escolhe a fonte e se o áudio do sistema vai junto.",
     "openMenu": "Abrir salas e participantes",
-    "closeMenu": "Fechar salas e participantes"
+    "closeMenu": "Fechar salas e participantes",
+    "crash": {
+      "title": "A interface encontrou um erro",
+      "description": "O Vértice não conseguiu desenhar esta tela. Copie o detalhe abaixo e recarregue; se repetir, envie o log do aplicativo.",
+      "reload": "Recarregar",
+      "copy": "Copiar detalhe",
+      "copied": "Detalhe copiado"
+    }
   },
   "call": {
     "top": {
