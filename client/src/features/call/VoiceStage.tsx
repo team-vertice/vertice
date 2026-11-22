@@ -18,6 +18,8 @@ import { AjustesDaCamera } from "./CameraSettings";
 import { StatusIcons } from "@/components/Icons/status";
 import { UserAvatar } from "@/components/UserAvatar";
 import { Icone } from "@/components/Icon";
+import { VpnBadge } from "@/features/vpn/VpnBadge";
+import { useVpn } from "@/stores/vpn";
 import { dispositivoMovel } from "@/lib/device";
 import { AiOutlineDisconnect } from "react-icons/ai";
 import { PiVibrate } from "react-icons/pi";
@@ -95,6 +97,8 @@ interface DestaqueDoPalcoProps {
   compartilhando: boolean;
   falando: boolean;
   person?: Participant;
+  vpn?: boolean;
+  vpnIp?: string | null;
   aoAbrirVolume: (peerId: string, nome: string, ancora: DOMRect) => void;
 }
 
@@ -112,6 +116,8 @@ function DestaqueDoPalco({
   compartilhando,
   falando,
   person,
+  vpn = false,
+  vpnIp = null,
   aoAbrirVolume,
 }: DestaqueDoPalcoProps) {
   const { t } = useTranslation();
@@ -122,6 +128,11 @@ function DestaqueDoPalco({
       data-testid="destaque-do-palco"
       data-destaque-id={id}
     >
+      {vpn && (
+        <span className="participant-vpn">
+          <VpnBadge ip={vpnIp} />
+        </span>
+      )}
       {camera ? (
         <CameraFeed stream={stream ?? null} espelhado={local} />
       ) : (
@@ -199,6 +210,12 @@ function EfeitoNoCard({ efeito }: { efeito?: EfeitoNoCardTipo }) {
 export function PalcoDeVoz({ aoAbrirVolume }: Props) {
   const { t } = useTranslation();
   const { participantes, nome: name, sala: room, meuId, perfil } = useCall();
+  const vpnCode = useVpn((state) => state.code);
+  const vpnPhase = useVpn((state) => state.phase);
+  const vpnIp = useVpn((state) => state.ownIp);
+  const vpnLocal = Boolean(
+    room && vpnCode === room.code && vpnPhase === "connected",
+  );
   const tocando = useEffects((state) => state.tocando);
   const { transmissoes, modo, definirModo } = useStreaming();
   const sharing = useStreaming((state) => state.compartilhando);
@@ -509,6 +526,8 @@ export function PalcoDeVoz({ aoAbrirVolume }: Props) {
         surdo: deafened,
         compartilhando: sharing,
         falando: speaking.has(SELF),
+        vpn: vpnLocal,
+        vpnIp: vpnLocal ? vpnIp : null,
         aoAbrirVolume,
       };
     } else if (falanteRemoto) {
@@ -528,6 +547,8 @@ export function PalcoDeVoz({ aoAbrirVolume }: Props) {
         compartilhando: falanteRemoto.compartilhando,
         falando: speaking.has(falanteRemoto.id),
         person: falanteRemoto,
+        vpn: Boolean(falanteRemoto.vpn),
+        vpnIp: falanteRemoto.vpnIp ?? null,
         aoAbrirVolume,
       };
     }
@@ -661,6 +682,11 @@ export function PalcoDeVoz({ aoAbrirVolume }: Props) {
           data-camera={cameraPropria || undefined}
           data-falando={speaking.has(SELF) || undefined}
         >
+          {vpnLocal && (
+            <span className="participant-vpn">
+              <VpnBadge ip={vpnIp} />
+            </span>
+          )}
           {cameraPropria ? (
             <>
               <CameraFeed stream={cameraLocal} espelhado />
@@ -753,6 +779,11 @@ export function PalcoDeVoz({ aoAbrirVolume }: Props) {
               data-camera={cameraRemota || undefined}
               data-falando={speaking.has(person.id) || undefined}
             >
+              {person.vpn && (
+                <span className="participant-vpn">
+                  <VpnBadge ip={person.vpnIp} />
+                </span>
+              )}
               {cameraRemota ? (
                 <>
                   <CameraFeed stream={camerasRemotas[person.id] ?? null} />
