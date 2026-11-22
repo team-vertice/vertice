@@ -1,0 +1,61 @@
+.tela-de-erro {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: var(--cor-fundo, #101312);
+  color: var(--cor-texto, #e8ece9);
+  z-index: 9999;
+}
+
+.tela-de-erro__cartao {
+  width: min(640px, 100%);
+  padding: 24px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 14px;
+  background: #171a19;
+}
+
+.tela-de-erro__cartao h1 {
+  margin: 0 0 8px;
+  font-size: 20px;
+}
+
+.tela-de-erro__cartao p {
+  margin: 0 0 16px;
+  line-height: 1.5;
+  opacity: 0.8;
+}
+
+.tela-de-erro__cartao pre {
+  max-height: 220px;
+  overflow: auto;
+  padding: 12px;
+  border-radius: 8px;
+  background: #0d100f;
+  color: #f0b3a4;
+  font-size: 12px;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.tela-de-erro__acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.tela-de-erro__acoes button {
+  padding: 8px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 8px;
+  background: #232826;
+  color: inherit;
+  cursor: pointer;
+}
+
+.tela-de-erro__acoes button:hover {
+  background: #2c332f;
+}
