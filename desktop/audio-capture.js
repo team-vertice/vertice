@@ -18,8 +18,8 @@ const unsupportedAudio = {
   isRunning: () => false,
 };
 
-export function createSystemAudioCapture({ platform, onFrame }) {
-  if (platform === "win32") return createWindowsSystemAudio({ onFrame });
+export function createSystemAudioCapture({ platform, onFrame, onSpawn = () => {} }) {
+  if (platform === "win32") return createWindowsSystemAudio({ onFrame, onSpawn });
   if (platform === "linux") return linuxAudio;
   return unsupportedAudio;
 }
