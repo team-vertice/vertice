@@ -4,6 +4,7 @@ import "./CreateRoomModal.css";
 import { Modal } from "@/components/Modal";
 import { createRoom } from "@/lib/runtime";
 import { useCall } from "@/stores/call";
+import { dispositivoMovel } from "@/lib/device";
 
 interface Props {
   aberto: boolean;
@@ -21,10 +22,13 @@ export function CriarSalaModal({ aberto, aoFechar }: Props) {
   const [comSenha, setComSenha] = useState(false);
   const [password, setSenha] = useState("");
   const [temporaria, setTemporaria] = useState(false);
+  const [vpnAtivo, setVpnAtivo] = useState(false);
+  const [vpnCapacidade, setVpnCapacidade] = useState(8);
   // Guest has no account to manage the room later: the server creates it
   // temporarily anyway, so the box is already locked. A local account can
   // choose, just like an account on the published server.
   const modo = useCall((state) => state.modo);
+  const vpnDisponivel = useCall((state) => state.vpnDisponivel);
   const account = useCall((state) => state.conta);
   const sempreTemporaria = !account;
   // Text room is a channel and does not disappear when emptied: it stays until it is deleted. As
@@ -45,6 +49,10 @@ export function CriarSalaModal({ aberto, aoFechar }: Props) {
       codigo: codigo.trim() || undefined,
       senha: comSenha ? password : undefined,
       temporaria: efetivaTemporaria,
+      vpn:
+        tipo === "voz" && vpnAtivo
+          ? { ativo: true, capacidade: vpnCapacidade }
+          : undefined,
     });
     setNome("");
     setTipo("voz");
@@ -52,6 +60,8 @@ export function CriarSalaModal({ aberto, aoFechar }: Props) {
     setSenha("");
     setComSenha(false);
     setTemporaria(false);
+    setVpnAtivo(false);
+    setVpnCapacidade(8);
     aoFechar();
   };
 
@@ -116,6 +126,50 @@ export function CriarSalaModal({ aberto, aoFechar }: Props) {
             </small>
           </button>
         </div>
+
+        {tipo === "voz" &&
+          vpnDisponivel &&
+          Boolean(window.vertice?.vpn) &&
+          !dispositivoMovel() && (
+          <>
+            <label className="panel-check">
+              <input
+                type="checkbox"
+                checked={vpnAtivo}
+                data-testid="sala-vpn"
+                onChange={(event) => setVpnAtivo(event.target.checked)}
+              />
+              <span>
+                {t("rooms.create.vpn")}
+                <small>{t("rooms.create.vpnHint")}</small>
+              </span>
+            </label>
+
+            {vpnAtivo && (
+              <>
+                <label htmlFor="limiteDaVpn">
+                  {t("rooms.create.vpnCapacity")}
+                </label>
+                <select
+                  id="limiteDaVpn"
+                  className="modal-select"
+                  data-testid="limite-da-vpn"
+                  value={vpnCapacidade}
+                  onChange={(event) =>
+                    setVpnCapacidade(Number(event.target.value))
+                  }
+                >
+                  {[2, 3, 4, 5, 6, 7, 8].map((numero) => (
+                    <option key={numero} value={numero}>
+                      {numero}
+                    </option>
+                  ))}
+                </select>
+                <p className="modal-hint">{t("rooms.create.vpnLimitHint")}</p>
+              </>
+            )}
+          </>
+        )}
 
         <label htmlFor="codigoDaSala">{t("rooms.create.code")}</label>
         <input
