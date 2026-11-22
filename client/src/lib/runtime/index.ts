@@ -12,6 +12,7 @@ import { useCommands } from "@/stores/commands";
 import { useGroups } from "@/stores/groups";
 import { usePeople } from "@/stores/people";
 import { useStreaming } from "@/stores/streaming";
+import { useVpn } from "@/stores/vpn";
 import { useCamera } from "@/stores/camera";
 import { useNotifications } from "@/stores/notifications";
 import type { SoundNotice, Participant, ChannelType } from "@/types/domain";
@@ -261,6 +262,8 @@ function participanteDe(
     ...(peer.cargos?.length ? { cargos: peer.cargos } : {}),
     mudoServidor: Boolean(peer.serverMuted),
     surdoServidor: Boolean(peer.serverDeafened),
+    vpn: Boolean(peer.vpn),
+    vpnIp: peer.vpnIp ?? null,
   };
 }
 
@@ -362,6 +365,7 @@ function tratar(message: ServerMessage): void {
     case "auth-config":
       call.definirConfiguracaoDeAuth({
         modo: message.modo,
+        vpn: message.vpn,
         google: message.google,
         googleClientId: message.googleClientId,
         convidados: message.convidados,
@@ -449,6 +453,10 @@ function tratar(message: ServerMessage): void {
       call.definirErroDeAutenticacao(translateServerMessage(message.message));
       return;
     case "room-created": {
+      if (message.protegida && senhaPendenteDaCriacao) {
+        senhasDasSalas.set(message.code.toUpperCase(), senhaPendenteDaCriacao);
+        senhaPendenteDaCriacao = null;
+      }
       const name = message.name ?? message.code;
       const detalhe = [
         message.protegida ? i18n.t("runtime.roomDetailPassword") : "",
@@ -467,6 +475,10 @@ function tratar(message: ServerMessage): void {
     case "room-joined": {
       // Changing rooms dismantles the previous one: old peers remained on the grid and the
       // connections leaked.
+      // A server-forced move bypasses `entrarNaSala`: drop the old tunnel too.
+      const vpnAoEntrarNaSala = useVpn.getState();
+      if (vpnAoEntrarNaSala.code && vpnAoEntrarNaSala.code !== message.room.code)
+        useVpn.getState().limpar();
       desmontarPares();
       call.definirSala(message.room);
       void manterChamadaNativa(true);
@@ -476,6 +488,19 @@ function tratar(message: ServerMessage): void {
       call.sincronizarParticipantes(
         message.peers.map((peer) => participanteDe(peer, anteriores.get(peer.id))),
       );
+      // The agent may still be connected from before a reload: the server's
+      // fresh member starts disconnected, so report the tunnel again.
+      const vpnAoEntrar = useVpn.getState();
+      if (
+        message.room.vpn?.ativo &&
+        vpnAoEntrar.code === message.room.code &&
+        vpnAoEntrar.phase === "connected"
+      )
+        reportarConexaoDaRede(
+          message.room.code,
+          true,
+          vpnAoEntrar.ownIp ?? undefined,
+        );
       for (const peer of message.peers) {
         pares.garantir(peer.id, true);
         aplicarVolumesDe(peer.id);
@@ -506,6 +531,17 @@ function tratar(message: ServerMessage): void {
       call.sincronizarParticipantes(
         message.peers.map((peer) => participanteDe(peer, anteriores.get(peer.id))),
       );
+      const vpnAoRetomar = useVpn.getState();
+      if (
+        message.room.vpn?.ativo &&
+        vpnAoRetomar.code === message.room.code &&
+        vpnAoRetomar.phase === "connected"
+      )
+        reportarConexaoDaRede(
+          message.room.code,
+          true,
+          vpnAoRetomar.ownIp ?? undefined,
+        );
       // The JWT may have won during the fall; the place is already guaranteed, so
       // renewing now only updates the token for routes HTTP.
       if (call.modo === "servidor") renovarAgora();
@@ -697,10 +733,29 @@ function tratar(message: ServerMessage): void {
         message.texto,
       );
       return;
+    case "sala:rede:credenciais": {
+      const senhaDaSala =
+        message.secretMode === "room-password"
+          ? senhasDasSalas.get(message.code)
+          : undefined;
+      useVpn.getState().receberCredenciais(message, senhaDaSala);
+      return;
+    }
+    case "sala:rede:estado":
+      useVpn.getState().atualizarEstado(message);
+      return;
     case "sala:erro":
-      // Only the error of opening text room is shown here; the screen
-      // Permissions are handled by her store.
+      // Text-room and virtual-LAN errors are shown as a notice; the
+      // permissions screen handles its own errors in its store.
       if (message.texto) avisar(translateServerMessage(message.message));
+      if (message.rede) {
+        const texto = translateServerMessage(message.message);
+        // The server refused (full, no permission): do not keep a tunnel it is
+        // not counting. The button stays in the error state for a retry.
+        useVpn.getState().limpar();
+        useVpn.setState({ phase: "error", error: texto });
+        avisar(texto);
+      }
       return;
     case "acesso-negado":
       // The room exists, but the exception of @all/role/account does not allow entry.
@@ -710,6 +765,7 @@ function tratar(message: ServerMessage): void {
     case "acesso-removido":
       // Permission was taken with the person inside: leave the call. The App
       // closes the chat alone when `sala` becomes null.
+      useVpn.getState().limpar();
       desmontarPares();
       sinalizacao.salaParaRetomar = null;
       useCall.getState().definirSala(null);
@@ -718,6 +774,7 @@ function tratar(message: ServerMessage): void {
       return;
     case "sala-apagada":
       // Same output as "access removed", with its own reason.
+      useVpn.getState().limpar();
       desmontarPares();
       sinalizacao.salaParaRetomar = null;
       useCall.getState().definirSala(null);
@@ -876,8 +933,11 @@ export function sairDaConta(): void {
  * survives when closing the application.
  */
 const senhasDasSalas = new Map<string, string>();
+let senhaPendenteDaCriacao: string | null = null;
 
 export function entrarNaSala(codigo: string, password?: string): void {
+  if (useCall.getState().sala?.code && useCall.getState().sala?.code !== codigo)
+    useVpn.getState().limpar();
   if (useCall.getState().salaDeTexto)
     useCall.getState().definirSalaDeTexto(null);
   if (useCall.getState().sala?.code === codigo) return;
@@ -901,6 +961,11 @@ export interface OpcoesDeCriacaoDeSala {
    * Disappear when the last person leaves.
    */
   temporaria?: boolean;
+  /**
+   * Virtual LAN (Nuuvia). The room becomes limited to `capacidade` people
+   * while it is active.
+   */
+  vpn?: { ativo: boolean; capacidade: number };
 }
 
 export function createRoom({
@@ -909,10 +974,13 @@ export function createRoom({
   tipo = "voz",
   senha: password,
   temporaria = false,
+  vpn,
 }: OpcoesDeCriacaoDeSala = {}): void {
   const codigoLimpo = codigo?.trim();
-  if (password && codigoLimpo)
-    senhasDasSalas.set(codigoLimpo.toUpperCase(), password);
+  if (password) {
+    senhaPendenteDaCriacao = password;
+    if (codigoLimpo) senhasDasSalas.set(codigoLimpo.toUpperCase(), password);
+  }
   sinalizacao.enviar({
     type: "create-room",
     code: codigoLimpo || undefined,
@@ -920,6 +988,41 @@ export function createRoom({
     kind: tipo === "texto" ? "texto" : "voz",
     password: password,
     temporary: Boolean(temporaria),
+    ...(vpn?.ativo
+      ? { vpn: { ativo: true, capacidade: vpn.capacidade } }
+      : {}),
+  });
+}
+
+/** Enable/disable the room's virtual LAN and change its capacity. */
+export function definirRedeDaSala(
+  codigo: string,
+  dados: { ativo: boolean; capacidade: number },
+): void {
+  sinalizacao.enviar({
+    type: "sala:rede:definir",
+    code: codigo.toUpperCase(),
+    ativo: Boolean(dados.ativo),
+    capacidade: dados.capacidade,
+  });
+}
+
+/** Ask for credentials after the consent/install flow is ready. */
+export function entrarNaRedeDaSala(codigo: string): void {
+  sinalizacao.enviar({ type: "sala:rede:entrar", code: codigo.toUpperCase() });
+}
+
+/** Tell the server whether this client actually connected to the tunnel. */
+export function reportarConexaoDaRede(
+  codigo: string,
+  conectado: boolean,
+  ip?: string,
+): void {
+  sinalizacao.enviar({
+    type: "sala:rede:conexao",
+    code: codigo.toUpperCase(),
+    conectado: Boolean(conectado),
+    ...(ip ? { ip } : {}),
   });
 }
 
@@ -958,6 +1061,7 @@ export function moderarUsuario(
 }
 
 export function sairDaSala(): void {
+  useVpn.getState().limpar();
   som("saiu");
   sinalizacao.enviar({ type: "leave-room" });
   desmontarPares();
