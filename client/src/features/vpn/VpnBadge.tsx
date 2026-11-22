@@ -97,10 +97,7 @@ export function VpnBadge({ ip }: Props) {
           else abrir();
         }}
       >
-        <span className="vpn-badge__selo">
-          <i aria-hidden="true" />
-          VPN
-        </span>
+        <span className="vpn-badge__selo">VPN</span>
       </span>
 
       {aberto &&

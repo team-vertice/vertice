@@ -47,7 +47,6 @@ export function VpnRoomButton() {
       aria-pressed={conectado}
       onClick={alternar}
     >
-      <span className="vpn-button__ponto" aria-hidden="true" />
       {t("vpn.button.label")}
       <small>
         {room.vpn.conectados ?? 0}/{room.vpn.capacidade}

@@ -40,13 +40,6 @@
   background: rgba(199, 242, 119, 0.1);
 }
 
-.vpn-button__ponto {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: currentColor;
-}
-
 .vpn-button.is-on {
   background: var(--lime);
   color: #10130f;
@@ -95,14 +88,6 @@
   font-size: 9px;
   font-weight: 800;
   letter-spacing: 0.05em;
-}
-
-.vpn-badge__selo i {
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: var(--lime);
-  box-shadow: 0 0 6px rgba(199, 242, 119, 0.7);
 }
 
 .vpn-badge:focus-visible .vpn-badge__selo {
