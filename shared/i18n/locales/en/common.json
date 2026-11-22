@@ -10,7 +10,71 @@
   "config": {
     "title": "Settings",
     "shortcuts": "Shortcuts",
-    "notifications": "Notifications"
+    "notifications": "Notifications",
+    "vpn": "VPN"
+  },
+  "vpn": {
+    "settings": {
+      "title": "VPN firewall",
+      "hint": "Applies to every room on this computer. Changes reach the connected VPN immediately.",
+      "mode": {
+        "all": "All",
+        "games": "Games",
+        "block": "Block",
+        "custom": "Custom"
+      },
+      "desc": {
+        "all": "No filter. All IPv4 traffic between this computer and the people in the room is allowed.",
+        "games": "Only common LAN game ports: Minecraft, Bedrock, Steam/Source, Xbox, PSN, mDNS/SSDP and ping.",
+        "block": "Drops all IPv4 VPN traffic. ARP stays allowed, but games will not work.",
+        "custom": "Pick the allowed TCP/UDP ports and ICMP."
+      },
+      "ports": "Ports",
+      "protocol": "Protocol",
+      "both": "TCP+UDP",
+      "port": "Port",
+      "end": "End",
+      "add": "Add port",
+      "remove": "Remove rule",
+      "noRules": "No port rule yet.",
+      "invalid": "Enter a valid port or range (1-65535).",
+      "icmp": "ICMP (ping)",
+      "apply": "Apply",
+      "applied": "Applied",
+      "warning": "Vértice's voice call uses random UDP ports. If it goes through the VPN, use All (or allow those ports) so the audio is not dropped.",
+      "apps": "APPS",
+      "appsTitle": "Apps with open ports",
+      "appsHint": "Listening ports on this computer. Add an app to allow its TCP/UDP ports.",
+      "appsEmpty": "No app with an open port found.",
+      "appsLoading": "Looking for apps…",
+      "appsRefresh": "Refresh",
+      "appsClose": "Close",
+      "appAdd": "Add",
+      "appRemove": "Remove",
+      "appsError": "Could not list the apps.",
+      "appsFilter": "Filter apps",
+      "appsPids": "PID"
+    },
+    "unavailable": "VPN unavailable on this device.",
+    "passwordMissing": "The room password is not available to open the VPN.",
+    "error": "The VPN hit an error.",
+    "badge": {
+      "label": "VPN",
+      "title": "VPN connection",
+      "ip": "IP",
+      "ping": "ping",
+      "copyIp": "Copy IP",
+      "copied": "IP copied",
+      "noPing": "no measurement yet"
+    },
+    "button": {
+      "label": "VPN",
+      "join": "Join the VPN",
+      "leave": "Leave the VPN",
+      "cancel": "Cancel connection",
+      "retry": "Try again"
+    },
+    "desktopOnly": "To access this feature, download the desktop app!"
   },
   "account": {
     "title": "Account",
@@ -258,6 +322,7 @@
       "reorder": "Reorder {{nome}}",
       "passwordTitle": "Password-protected room",
       "passwordAria": "password protected",
+      "vpnTitle": "Virtual LAN: {{conectados}}/{{capacidade}} connected",
       "permissions": "Permissions for {{nome}}",
       "chatOpenTitle": "Chat for {{nome}} open in the sidebar",
       "readChatTitle": "Read the chat in {{nome}} without joining",
@@ -290,6 +355,10 @@
       "code": "Code (optional)",
       "codePlaceholder": "derived from the name if left blank",
       "codeHint": "The code is what people type to join directly. Without one, the server builds it from the name.",
+      "vpn": "Virtual LAN (VPN)",
+      "vpnHint": "Creates a local network between participants. Desktop app only.",
+      "vpnCapacity": "VPN people limit",
+      "vpnLimitHint": "Between 2 and 8 people connected to the VPN. The room itself has no limit.",
       "temporary": "Temporary",
       "temporaryTextLocal": "Without a database, the text room stays until the app closes.",
       "temporaryText": "Text room stays until it is deleted.",
@@ -335,6 +404,14 @@
       "inheriting": "inheriting",
       "separate": "separate",
       "noGroup": "This room is not in any group. Put it in a group to inherit that group's permissions.",
+      "vpnTitle": "Virtual LAN (VPN)",
+      "vpnDescription": "Creates a local network between the people in this room.",
+      "vpnOff": "Disabled",
+      "vpnConnected": "{{conectados}}/{{capacidade}} connected",
+      "vpnEnable": "Enable virtual LAN",
+      "vpnEnableHint": "The VPN accepts 2 to 8 connected people. The room has no limit.",
+      "vpnLimit": "People limit",
+      "vpnOnlyDesktop": "Works only in the desktop app, after installing the component. Unavailable in the browser and on phones.",
       "inheritAria": "Group inheritance",
       "inheritTitle": "Inherit permissions from <b>{{grupo}}</b>",
       "inheritOn": "What the group decides applies here. This room's exceptions win over the group's.",
@@ -415,6 +492,14 @@
         "usar_efeitos": {
           "label": "Play effects",
           "description": "Play the sound effects in the room."
+        },
+        "usar_rede": {
+          "label": "Use virtual LAN",
+          "description": "Join the room's VPN/LAN from the desktop app."
+        },
+        "gerenciar_rede": {
+          "label": "Manage virtual LAN",
+          "description": "Enable, disable and change the room's VPN limit."
         }
       },
       "categories": {
@@ -449,7 +534,14 @@
     "listenTitle": "A place to listen.",
     "listenDescription": "When you share your screen, you choose the source and whether system audio comes along.",
     "openMenu": "Open rooms and participants",
-    "closeMenu": "Close rooms and participants"
+    "closeMenu": "Close rooms and participants",
+    "crash": {
+      "title": "The interface hit an error",
+      "description": "Vértice could not draw this screen. Copy the detail below and reload; if it happens again, send the application log.",
+      "reload": "Reload",
+      "copy": "Copy detail",
+      "copied": "Detail copied"
+    }
   },
   "call": {
     "top": {
