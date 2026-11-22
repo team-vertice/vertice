@@ -9,14 +9,14 @@ import { fileURLToPath } from "node:url";
 const currentDir = dirname(fileURLToPath(import.meta.url));
 const requiredBuild = 20348;
 
-export function createWindowsSystemAudio({ onFrame }) {
+export function createWindowsSystemAudio({ onFrame, onSpawn = () => {} }) {
   let child = null;
   let buffer = Buffer.alloc(0);
 
   function executablePath() {
     return app.isPackaged
-      ? join(process.resourcesPath, "app.asar.unpacked", "desktop", "process-loopback.exe")
-      : join(currentDir, "process-loopback.exe");
+      ? join(process.resourcesPath, "app.asar.unpacked", "desktop", "Vertice Audio.exe")
+      : join(currentDir, "Vertice Audio.exe");
   }
 
   function available() {
@@ -69,6 +69,13 @@ export function createWindowsSystemAudio({ onFrame }) {
       stdio: ["ignore", "pipe", "pipe"],
     });
     child = childProcess;
+    // Join the Windows Job Object: the app killing itself (or the installer
+    // closing it) must not leave this capture helper behind.
+    try {
+      onSpawn(childProcess.pid);
+    } catch {
+      /* the job object is best effort */
+    }
     buffer = Buffer.alloc(0);
 
     return new Promise((resolve) => {
