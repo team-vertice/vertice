@@ -8,6 +8,172 @@
 !include "nsDialogs.nsh"
 !include "LogicLib.nsh"
 
+; The app and its helpers (VPN agent, system audio, job owner) keep binaries
+; open under the installation folder. The installer runs per-user, so it cannot
+; use the uninstaller's default "close the app" flow for them. Close them by
+; path and stop our helper service, elevating only when needed. Nuuvia's own
+; helper (nuvia-helper) and its nuvia-agent (outside our folders) are never
+; touched.
+!macro VpnStopProcesses
+  ; The uninstaller of the installed version moves every file of $INSTDIR to
+  ; %TEMP%\old-install before copying the new one. On Windows a running .exe
+  ; cannot be renamed, so a single surviving process makes the update fail with
+  ; "Vertice cannot be closed" after five retries. Close everything first:
+  ; by executable path (current folder + registry InstallLocation, so a legacy
+  ; per-machine folder is covered), then the helper service, then elevate once
+  ; if anything survived. taskkill alone is not enough: it returns 1 (not 5) on
+  ; access denied, and the VPN agent/audio helpers may be elevated.
+  StrCpy $R9 0
+  StrCpy $R6 "nenhuma tentativa"
+
+  ; This process must never be a target (it may live under $INSTDIR).
+  StrCpy $R8 0
+  System::Call 'kernel32::GetCurrentProcessId() i .r0'
+  StrCpy $R8 $0
+
+  StrCpy $7 "$INSTDIR"
+  ReadRegStr $5 HKCU "${INSTALL_REGISTRY_KEY}" InstallLocation
+  ReadRegStr $6 HKLM "${INSTALL_REGISTRY_KEY}" InstallLocation
+  ${If} $5 != ""
+  ${AndIf} $5 != $INSTDIR
+    StrCpy $7 "$7;$5"
+  ${EndIf}
+  ${If} $6 != ""
+  ${AndIf} $6 != $INSTDIR
+  ${AndIf} $6 != $5
+    StrCpy $7 "$7;$6"
+  ${EndIf}
+
+  StrCmp $PLUGINSDIR "" 0 +2
+    InitPluginsDir
+  File /oname=$PLUGINSDIR\vertice-cleanup.ps1 "${BUILD_RESOURCES_DIR}/vertice-cleanup.ps1"
+
+  ; 0 = clean, 1 = something is still running (listed in $1), 3 = UAC refused,
+  ; 9009 = PowerShell could not be started.
+  nsExec::ExecToStack '"$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -ExecutionPolicy Bypass -File "$PLUGINSDIR\vertice-cleanup.ps1" -DirList "$7" -ParentPid $R8'
+  Pop $0
+  Pop $1
+  StrCpy $R7 1
+
+  ; A stub or a policy-blocked wrapper can exit 0 without doing anything: only
+  ; trust a success that printed the marker.
+  ${If} $0 == 0
+  ${AndIf} $1 != ""
+    StrCpy $R7 0
+    DetailPrint "Processos do Vértice já estavam fechados."
+  ${Else}
+    StrCpy $R6 "UAC solicitado"
+    DetailPrint "Fechando processos do Vértice como administrador..."
+    nsExec::ExecToStack '"$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -ExecutionPolicy Bypass -File "$PLUGINSDIR\vertice-cleanup.ps1" -DirList "$7" -ParentPid $R8 -Elevate'
+    Pop $0
+    Pop $1
+    ${If} $0 == 0
+    ${AndIf} $1 != ""
+      StrCpy $R7 0
+      StrCpy $R6 "fechado no modo administrador"
+      DetailPrint "Processos do Vértice encerrados."
+    ${ElseIf} $0 == 3
+      StrCpy $R6 "UAC recusado"
+      DetailPrint "O pedido de administrador foi recusado."
+    ${ElseIf} $0 == 1
+      StrCpy $R6 "processos resistiram ao modo administrador"
+    ${Else}
+      StrCpy $R6 "PowerShell indisponível"
+    ${EndIf}
+  ${EndIf}
+
+  ${If} $R7 == 1
+    ; The script could not finish the job (no PowerShell, UAC refused, or a
+    ; process that refused to die). Last resort: known image names + service,
+    ; then a fresh verification.
+    StrCpy $R6 "tentativa por nome"
+    DetailPrint "Encerrando processos do Vértice pelos nomes conhecidos."
+    nsExec::Exec 'taskkill /F /IM Vertice.exe'
+    Pop $0
+    ${If} $0 != 0
+    ${AndIf} $0 != 128
+      StrCpy $R9 1
+    ${EndIf}
+    nsExec::Exec 'taskkill /F /IM "Vertice Agent.exe"'
+    Pop $0
+    ${If} $0 != 0
+    ${AndIf} $0 != 128
+      StrCpy $R9 1
+    ${EndIf}
+    nsExec::Exec 'taskkill /F /IM "Vertice Audio.exe"'
+    Pop $0
+    ${If} $0 != 0
+    ${AndIf} $0 != 128
+      StrCpy $R9 1
+    ${EndIf}
+    nsExec::Exec 'taskkill /F /IM "Vertice Session.exe"'
+    Pop $0
+    ${If} $0 != 0
+    ${AndIf} $0 != 128
+      StrCpy $R9 1
+    ${EndIf}
+    nsExec::Exec 'taskkill /F /IM nuvia-agent.exe'
+    Pop $0
+    ${If} $0 != 0
+    ${AndIf} $0 != 128
+      StrCpy $R9 1
+    ${EndIf}
+    nsExec::Exec 'taskkill /F /IM process-loopback.exe'
+    Pop $0
+    ${If} $0 != 0
+    ${AndIf} $0 != 128
+      StrCpy $R9 1
+    ${EndIf}
+    nsExec::Exec 'taskkill /F /IM vertice-helper.exe'
+    Pop $0
+    ${If} $0 != 0
+    ${AndIf} $0 != 128
+      StrCpy $R9 1
+    ${EndIf}
+    nsExec::Exec 'sc stop vertice-helper'
+    Pop $0
+    Sleep 1200
+
+    ; Did it work? Only a clean verification clears the failure flag.
+    nsExec::ExecToStack '"$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -ExecutionPolicy Bypass -File "$PLUGINSDIR\vertice-cleanup.ps1" -DirList "$7" -ParentPid $R8'
+    Pop $0
+    Pop $1
+    ${If} $0 == 0
+    ${AndIf} $1 != ""
+      StrCpy $R9 0
+      StrCpy $R6 "fechado na tentativa por nome"
+      DetailPrint "Processos do Vértice encerrados."
+    ${ElseIf} $0 == 1
+      StrCpy $R9 1
+      StrCpy $R6 "processos continuam após todas as tentativas"
+      DetailPrint "Ainda em execução: $1"
+    ${EndIf}
+  ${EndIf}
+
+  ; Let Windows release the file handles before the old uninstaller renames
+  ; every file of the installation.
+  Sleep 800
+
+  ${If} $R9 != 0
+    ${If} $1 == ""
+      StrCpy $1 "(sem lista de processos; veja os detalhes do instalador)"
+    ${EndIf}
+    MessageBox MB_OK|MB_ICONSTOP "O Vértice não pôde ser fechado automaticamente.$\r$\n$\r$\nStatus: $R6$\r$\nInstalação: $INSTDIR$\r$\nPasta do usuário: $PROFILE$\r$\n$\r$\n$1$\r$\n$\r$\nSe o Windows pedir administrador, clique em Sim. Depois execute o instalador de novo.$\r$\nLog: $TEMP\vertice-cleanup.log" /SD IDOK
+    SetErrorLevel 2
+    Quit
+  ${EndIf}
+!macroend
+
+
+
+; electron-builder's default check uses PowerShell (Get-CimInstance) when it is
+; available. On machines where PowerShell is blocked or broken, the installer
+; loops and aborts. We already know which processes to close, so replace that
+; check entirely: no PowerShell dependency, and the headless agent is included.
+!macro customCheckAppRunning
+  !insertmacro VpnStopProcesses
+!macroend
+
 !ifndef BUILD_UNINSTALLER
 
   Var DialogoServidor
@@ -71,5 +237,7 @@
 !endif
 
 !macro customUnInstall
+  ; The uninstaller deletes the same binaries the running app/agent hold.
+  !insertmacro VpnStopProcesses
   Delete "$INSTDIR\resources\app-config.json"
 !macroend
