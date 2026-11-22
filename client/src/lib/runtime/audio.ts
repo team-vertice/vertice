@@ -102,7 +102,10 @@ export function createAudioActions(dependencias: {
     }
     estadoDoMicrofone.processado = microfone.processMicrophone(
       estadoDoMicrofone.bruto,
-      useAudio.getState().ganhoDoMicrofone,
+      microfone.compensatedGain(
+        useAudio.getState().ganhoDoMicrofone,
+        useAudio.getState().supressaoDeRuido,
+      ),
       useAudio.getState().sensibilidade,
       insert,
     );
@@ -127,7 +130,10 @@ export function createAudioActions(dependencias: {
       estadoDoMicrofone.bruto = bruto;
       estadoDoMicrofone.processado = microfone.processMicrophone(
         bruto,
-        useAudio.getState().ganhoDoMicrofone,
+        microfone.compensatedGain(
+          useAudio.getState().ganhoDoMicrofone,
+          useAudio.getState().supressaoDeRuido,
+        ),
         useAudio.getState().sensibilidade,
         insert,
       );
@@ -144,6 +150,7 @@ export function createAudioActions(dependencias: {
  * no audio, because the capture had been closed at the output.
  */
   async function aplicarMicrofoneNaSala(): Promise<void> {
+    if (useCall.getState().mudoServidor) return;
     if (useAudio.getState().mudo || !useCall.getState().sala) return;
     if (!(await ligarCaptura())) {
       useAudio.getState().definirMudo(true);
@@ -156,6 +163,10 @@ export function createAudioActions(dependencias: {
   }
 
   async function alternarMicrofone(): Promise<void> {
+    if (useCall.getState().mudoServidor) {
+      dependencias.avisar(i18n.t("runtime.serverMuted"));
+      return;
+    }
     const audio = useAudio.getState();
     if (!audio.mudo) {
       pararMicrofone();
@@ -192,6 +203,10 @@ export function createAudioActions(dependencias: {
   }
 
   async function alternarSurdez(): Promise<void> {
+    if (useCall.getState().surdoServidor) {
+      dependencias.avisar(i18n.t("runtime.serverDeafened"));
+      return;
+    }
     const audio = useAudio.getState();
     const deafened = !audio.surdo;
     if (deafened) {
@@ -217,6 +232,10 @@ export function createAudioActions(dependencias: {
   }
 
   function alternarSoSom(): void {
+    if (useCall.getState().surdoServidor) {
+      dependencias.avisar(i18n.t("runtime.serverDeafened"));
+      return;
+    }
     const audio = useAudio.getState();
     const deafened = !audio.surdo;
     // This mode does not affect the microphone; there is nothing to reopen later.
@@ -241,8 +260,11 @@ export function createAudioActions(dependencias: {
   }
 
   function ajustarGanhoDoMicrofone(value: number): void {
-    useAudio.getState().definirGanhoDoMicrofone(value);
-    microfone.setGain(value);
+    const audio = useAudio.getState();
+    audio.definirGanhoDoMicrofone(value);
+    microfone.setGain(
+      microfone.compensatedGain(value, audio.supressaoDeRuido),
+    );
   }
 
   function ajustarSensibilidade(value: number): void {
@@ -289,7 +311,10 @@ export function createAudioActions(dependencias: {
       estadoDoMicrofone.bruto = bruto;
       estadoDoMicrofone.processado = microfone.processMicrophone(
         bruto,
-        audio.ganhoDoMicrofone,
+        microfone.compensatedGain(
+          audio.ganhoDoMicrofone,
+          audio.supressaoDeRuido,
+        ),
         audio.sensibilidade,
         insert,
       );

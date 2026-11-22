@@ -17,6 +17,8 @@ app.whenReady().then(async () => {
     height: altura,
     webPreferences: { backgroundThrottling: false },
   });
+  if (process.env.VERTICE_UA)
+    win.webContents.setUserAgent(process.env.VERTICE_UA);
   // ?test=1 publishes the client inspection surface, which is what measurement scripts read.
   const query = new URLSearchParams({ teste: "1" });
   if (process.env.VERTICE_AUDIO_ONLY === "1") query.set("audio-only", "1");

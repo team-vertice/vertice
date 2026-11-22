@@ -1,513 +1,777 @@
-# Graph Report - discord2  (2026-10-22)
+# Graph Report - discord2  (2026-11-07)
 
 ## Corpus Check
-- 309 files · ~123,472 words
+- 541 files · ~389,731 words
 - Verdict: corpus is large enough that graph structure adds value.
+- Unclassified: 75 file(s) not represented in the graph (top: .css 47, .xml 10, (none) 5)
 
 ## Summary
-- 1653 nodes · 3470 edges · 140 communities (86 shown, 54 thin omitted)
-- Extraction: 98% EXTRACTED · 2% INFERRED · 0% AMBIGUOUS · INFERRED: 75 edges (avg confidence: 0.83)
-- Token cost: 32,600 input · 7,900 output
+- 3601 nodes · 8916 edges · 206 communities (137 shown, 69 thin omitted)
+- Extraction: 96% EXTRACTED · 4% INFERRED · 0% AMBIGUOUS · INFERRED: 347 edges (avg confidence: 0.89)
+- Token cost: 0 input · 0 output
+
+## Graph Freshness
+- Built from commit: `5c2001c1`
+- Run `git rev-parse HEAD` and compare to check if the graph is stale.
+- Run `graphify update .` after code changes (no API cost).
 
 ## Community Hubs (Navigation)
-- Configuração de atalhos e ajustes
+- LoginModal.tsx
 - Servidor modular (app e config)
 - Scripts do package.json
-- App e classes do body
-- Mix-minus do áudio
+- getDesktopBridge
+- MixMinus
 - Captura WASAPI no Windows
-- server.js e bootstrap
+- server/server.js
 - Captura de áudio do sistema
-- Config do Vite e áudio do sistema
-- Ícones e cartão de prévia
-- Runtime do cliente
+- ref_node_assert
+- graph.ts
+- runtime/index.ts
 - Processo principal do Electron
-- Argumentos e lançamento do Electron
-- Store e cartões do chat
-- Assinatura de URLs e testes do chat
-- Screen shake e efeitos
-- Documentação de arquitetura
-- Componentes de base (botão, modal)
-- Gaveta e botão do chat
-- Compositor de mensagens
-- Renderização de texto e links
-- Build do process-loopback
-- Ícones e palco de voz
-- Testes de atalhos e ícones
-- Migração de efeitos para MinIO
-- Aviso do app
-- Sons e saídas de áudio
+- test-deaf-stream.mjs
+- signaling-internal.ts
+- chat.test.js
+- notices.ts
+- Vértice
+- App.tsx
+- react
+- protocol.ts
+- ChatItem.tsx
+- ref_node_path
+- VoiceStage.tsx
+- admin.test.js
+- ref_node_fs
+- AppNotice.tsx
+- EffectsPanel.tsx
 - Metadados do package.json
 - Dependências do servidor
-- Catálogo de instaladores
-- Painel de áudio
-- Testes do painel de áudio
-- Grafo de áudio
+- Sidebar.tsx
+- AudioPanel.tsx
+- stores/audio.ts
+- runtime/audio.ts
 - Configuração do TypeScript
-- Teste de batimento
-- Testes dos efeitos
-- Gerenciador de pares WebRTC
-- Controles da chamada e seletor de tela
-- Ponte do desktop
-- Avisos e notificações
-- Bandeja do sistema
-- Handlers de sala e sessão
-- App e controles da chamada
-- Detecção de quem fala
-- Pares de vídeo e qualidade
-- Efeitos e trechos de áudio
-- Microfone e portão de sensibilidade
-- Prévia de links e DNS
-- Editor de trecho
-- Configuração e sinalização
-- Ações de áudio
-- Teste de grupos
-- Teste de transmissão surda
+- Composer.tsx
+- BotButtons.tsx
+- signal
+- createAccountService
+- ScreenCapturePlugin.java
+- createBotService
+- room-permissions.js
+- send
+- CallControls.tsx
+- microphone.ts
+- domain.ts
+- contract.js
+- notify.ts
+- preview.js
+- signaling/client.ts
+- com.getcapacitor.PluginCall
+- UserAvatar
+- Top.tsx
 - DevDependencies do projeto
-- Painel administrativo HTTP
+- admin.js
 - Teste de chamada
-- Persistência administrativa
+- i18n/index.ts
 - CI/CD e empacotamento
-- Painel de volume
-- Painel de efeitos
-- Proteção anti-eco
-- Gravador de áudio
-- Cliente de sinalização
-- Camada SQL (kysely)
-- Prévia local de tela
+- RoleManager.tsx
+- bots/index.js
+- handleClientMessage
+- RoomPermissionsModal.tsx
+- createGateway
+- migrate-database.mjs
+- asyncapi.js
 - Dependências de produção
-- Teste de retorno
-- Ponte IPC do desktop
-- Notificações do desktop
-- Teste de controles
-- Teste de salas com senha
-- Teste da tela de setup
+- requestHandler
+- bots.js
+- notifications.test.js
+- chat/client.ts
+- Vértice development guide
+- test-setup.mjs
 - Teste de sinalização
-- Arraste do botão
-- Teste da marca de fala
-- Teste de layout mobile
-- Teste de reconexão
-- Janela e configuração inicial
-- Teste de varredura
-- Teste de qualidade de voz
-- Efeitos sonoros do cliente
-- Atalhos globais
-- Preloads do Electron
-- Teste de áudio do sistema
-- Dispositivos de mídia
-- Vídeo remoto
-- Saída de áudio escolhida
-- Ajustes de SDP (legado)
-- Smoke test
+- gateway.js
+- accounts/service.js
+- effects/index.js
+- accounts/index.js
+- PeopleList.tsx
+- signaling.ts
+- screen-capture.ts
+- traduzir
+- icon.js
+- Vértice
+- Vértice
+- Vértice
+- Progresso da tradução
+- schemas.js
+- peers.ts
+- camera-quality.ts
 - Process-loopback no Windows
-- Teste do aviso do app
-- XHR falso dos testes
-- Palco de vídeo
-- Bandeja (Tray)
+- PeerManager
+- mock-users.mjs
+- ClienteDeSinalizacao
+- camera.test.ts
 - Listener (package.json)
-- Interruptor
+- types/roles.ts
 - Slider
 - Tipos do Vite
-- Script de build
+- BackgroundCallService.java
+- createAudioActions
+- deb-updater.test.js
+- createAccounts
+- updateMember
+- CameraSettings.tsx
+- identity.test.js
+- BackgroundCallService
+- MainActivity.java
+- signaling/client.test.ts
+- PonteDoDesktop
+- roomPermissions.ts
+- shortcuts.test.js
+- Vértice development guide
+- ExampleInstrumentedTest.java
+- Guía de desarrollo de Vértice
+- Guia de desenvolvimento do Vértice
+- Hosting the server
+- alternarMicrofone
+- Pitfalls learned the hard way
+- Trampas aprendidas a la fuerza
+- Armadilhas aprendidas na marra
+- accounts/repository.js
+- bots-restricted.integration.test.js
+- svgSeguro
+- test-rooms.mjs
+- HTTP
+- ContextoFalso
+- updater.test.js
+- bots-buttons.integration.test.js
+- moderation.integration.test.js
+- room-permissions.integration.test.js
+- quality.ts
+- RoleBadge.tsx
+- alternarSurdez
+- Running
+- Ejecutar
+- Executar
+- policies.js
+- profilePosition
+- textChannels
+- accounts.js
+- groups.integration.test.js
+- setGroupPermission
+- Alojar el servidor
+- Hospedar o servidor
+- test-effects.mjs
+- rooms.test.js
+- highlight.ts
+- accounts/language.test.js
+- XhrFalso
+- stage.test.ts
+- Tray
+- Button.tsx
+- capacitor.config.ts
+- Switch.tsx
+- notification-i18n.js
+- Estrutura do servidor por features
 
 ## God Nodes (most connected - your core abstractions)
-1. `vitest` - 52 edges
-2. `scripts` - 46 edges
-3. `useChamada` - 39 edges
-4. `react` - 36 edges
-5. `useAudio` - 34 edges
-6. `useChat` - 29 edges
-7. `obterPonte()` - 24 edges
-8. `@testing-library/react` - 24 edges
-9. `App()` - 22 edges
-10. `GerenciadorDePares` - 18 edges
+1. `vitest` - 102 edges
+2. `useCall` - 85 edges
+3. `react` - 63 edges
+4. `App()` - 61 edges
+5. `createAccountService()` - 61 edges
+6. `scripts` - 60 edges
+7. `react-i18next` - 59 edges
+8. `handleClientMessage()` - 48 edges
+9. `@testing-library/react` - 46 edges
+10. `useChat` - 45 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `Prompt Caveman` --semantically_similar_to--> `Vértice`  [INFERRED] [semantically similar]
-  .continue/prompts/caveman.md → README.md
-- `Ponto de montagem #raiz do cliente` --semantically_similar_to--> `Cartão de notificação desktop`  [INFERRED] [semantically similar]
-  client/index.html → desktop/notificacao.html
-- `Cartão de notificação desktop` --conceptually_related_to--> `Vértice`  [INFERRED]
-  desktop/notificacao.html → README.md
-- `png()` --calls--> `desenharIcone()`  [EXTRACTED]
-  scripts/gerar-icones.mjs → desktop/icone.js
-- `resolveServer()` --calls--> `startVerticeServer()`  [EXTRACTED]
-  desktop/electron-main.js → server/server.js
+- `Without echo` --references--> `pactl()`  [INFERRED]
+  docs/en/README.md → desktop/system-audio.js
+- `Sin eco` --references--> `pactl()`  [INFERRED]
+  docs/es/README.md → desktop/system-audio.js
+- `Sem eco` --references--> `pactl()`  [INFERRED]
+  docs/pt/README.md → desktop/system-audio.js
+- `Checking that TURN works` --references--> `relay()`  [INFERRED]
+  docs/en/README.md → desktop/windows-system-audio.js
+- `Comprobar que TURN funciona` --references--> `relay()`  [INFERRED]
+  docs/es/README.md → desktop/windows-system-audio.js
 
 ## Import Cycles
 - None detected.
 
 ## Hyperedges (group relationships)
-- **Caminho da mídia no Vértice** — readme_sfu_mediasoup, desenvolvimento_sfu_migracao, desenvolvimento_mapa_audio, desenvolvimento_audio_sistema_linux, desenvolvimento_audio_sistema_windows [INFERRED 0.80]
-- **Ciclo de testes do Vértice** — readme_testes_e2e, desenvolvimento_superficie_teste, readme_ci_releases, desenvolvimento_pendencias [EXTRACTED 0.90]
 - **Pipeline de release do Vértice** — _github_workflows_main_build, _github_workflows_ci_ci, _github_workflows_build_linux_buildlinux, _github_workflows_build_windows_buildwindows, _github_workflows_release_publish [EXTRACTED 0.95]
 - **Entrega do cliente no desktop** — electron_builder_empacotamento_empacotamento, electron_builder_asarunpack_asarexecao, pnpm_workspace_allowbuilds_allowbuilds, desktop_setup_html_configuracao [INFERRED 0.75]
 
-## Communities (140 total, 54 thin omitted)
+## Communities (206 total, 69 thin omitted)
 
-### Community 0 - "Configuração de atalhos e ajustes"
-Cohesion: 0.08
-Nodes (37): ACOES, ConfiguracaoDeAtalhos(), ConfiguracaoDoServidor(), EntradaModal(), Props, useAtalhosDeTeclado(), AcaoDeAtalho, ACOES_DE_ATALHO (+29 more)
+### Community 0 - "LoginModal.tsx"
+Cohesion: 0.12
+Nodes (27): BotaoDoGoogle(), carregarGis(), ContaGoogle, Props, Window, Aba, EntradaModal(), Props (+19 more)
 
 ### Community 1 - "Servidor modular (app e config)"
-Cohesion: 0.11
-Nodes (32): createVerticeServer(), startVerticeServer(), fallbackIceServers, generateCloudflareTurnCredentials(), getIceServers(), clientRoot, defaultPort, handleAuthMessage() (+24 more)
+Cohesion: 0.06
+Nodes (50): createHash(), scrypt, spendVerificationTime(), verifyHash(), createVerticeServer(), startVerticeServer(), BURST, createChatService() (+42 more)
 
 ### Community 2 - "Scripts do package.json"
-Cohesion: 0.04
-Nodes (46): scripts, build, build:client, build:dir, build:docker, build:linux, build:process-loopback, build:server (+38 more)
+Cohesion: 0.03
+Nodes (60): scripts, build, build:android, build:client, build:dir, build:docker, build:linux, build:process-loopback (+52 more)
 
-### Community 3 - "App e classes do body"
-Cohesion: 0.10
-Nodes (28): useClassesDoCorpo(), Aviso(), Props, AvisoDeIncompatibilidade(), FAIXAS, MedidorDePing(), Props, Topo() (+20 more)
-
-### Community 4 - "Mix-minus do áudio"
+### Community 3 - "getDesktopBridge"
 Cohesion: 0.07
-Nodes (18): MixMinus, CaminhoDoEco, estimarCaminhoDoEco(), fft(), cena(), ruido(), ContextoFalso, NoFalso (+10 more)
+Nodes (32): CHAVES, Dica, ACOES, ConfiguracaoDeAtalhos(), AtualizacaoPronta(), ConfiguracaoDeAtualizacoes(), useUpdateStatus(), useKeyboardShortcuts() (+24 more)
+
+### Community 4 - "MixMinus"
+Cohesion: 0.16
+Nodes (11): MixMinus, EchoPath, estimateEchoPath(), fft(), cena(), ruido(), Mensagem, Processador (+3 more)
 
 ### Community 5 - "Captura WASAPI no Windows"
 Cohesion: 0.09
 Nodes (10): ActivationHandler, AudioClientActivationParams, Blob, IActivateAudioInterfaceAsyncOperation, IActivateAudioInterfaceCompletionHandler, IAgileObject, ProcessLoopback, ProcessLoopbackParams (+2 more)
 
-### Community 6 - "server.js e bootstrap"
-Cohesion: 0.09
-Nodes (31): abrirAdmin(), caminhoDoArquivo(), createVerticeServer(), defaultPort, defaultRooms, fallbackIceServers, getIceServers(), iniciarChat() (+23 more)
+### Community 6 - "server/server.js"
+Cohesion: 0.06
+Nodes (40): AVATAR_CORS, AVATAR_EXT, AVATAR_MIME, bans, canModerateMembers(), canModerateTarget(), canSeeRoom(), cleanIceServers() (+32 more)
 
 ### Community 7 - "Captura de áudio do sistema"
-Cohesion: 0.12
-Nodes (28): createSystemAudioCapture(), unsupportedAudio, canExcludeSelf(), canTeeStreams(), espelhadosNaSessao, ignoradosNaSessao, isAvailable(), isOwnProcess() (+20 more)
+Cohesion: 0.19
+Nodes (20): canExcludeSelf(), canTeeStreams(), espelhadosNaSessao, ignoradosNaSessao, isAvailable(), isOwnProcess(), linkedNodes, listOutputs() (+12 more)
 
-### Community 8 - "Config do Vite e áudio do sistema"
-Cohesion: 0.09
-Nodes (19): { version }, currentDir, @vitejs/plugin-react, ws, { app, BrowserWindow, session }, { join }, { readFileSync }, app (+11 more)
+### Community 8 - "ref_node_assert"
+Cohesion: 0.03
+Nodes (50): sockets, abertos, client(), folder, registrar(), abertos, client(), entrarConta() (+42 more)
 
-### Community 9 - "Ícones e cartão de prévia"
-Cohesion: 0.14
-Nodes (22): caminhos, Icone(), Nome, Props, CartaoDePrevia(), EmbedDoYoutube(), Anexo(), ItemDoChat() (+14 more)
+### Community 9 - "graph.ts"
+Cohesion: 0.08
+Nodes (48): aplicarSaida(), applyVolume(), ComSaida, connectChatMedia(), connectRemoteAudio(), definirSaida(), getContext(), getMaster() (+40 more)
 
-### Community 10 - "Runtime do cliente"
-Cohesion: 0.12
-Nodes (25): acoesDeAtencao, acoesDeAudio, acoesDeTransmissao, ajustarVolumeDoParticipante, anunciarPresenca(), aplicarVolumesDe(), atualizarTransmissoes(), avisar() (+17 more)
+### Community 10 - "runtime/index.ts"
+Cohesion: 0.10
+Nodes (39): readRefresh(), saveRefresh(), scheduleRenewal(), SessaoSalva, contextData(), removeParticipant(), BackgroundCallPlugin, manterChamadaNativa() (+31 more)
 
 ### Community 11 - "Processo principal do Electron"
-Cohesion: 0.12
-Nodes (28): ACOES_DE_ATALHO, arquivoDeConfigDoUsuario(), arquivosDeConfig(), atalhosRegistrados, avisoDaNotificacao, cachedSources, currentDir, explicarFalha() (+20 more)
-
-### Community 12 - "Argumentos e lançamento do Electron"
-Cohesion: 0.09
-Nodes (23): electronArgs(), args, child, env, forwarded, projectRoot, require, resolveElectron() (+15 more)
-
-### Community 13 - "Store e cartões do chat"
 Cohesion: 0.11
-Nodes (19): AbaDoChat, EstadoDoChat, Historico, juntar(), LADOS, lerPosicao(), Pendente, porCriacao() (+11 more)
+Nodes (35): abrirConfiguracaoInicial(), ACOES_DE_ATALHO, arquivoDeConfigDoUsuario(), arquivosDeConfig(), atalhosRegistrados, avisoDaNotificacao, cachedSources, configureSession() (+27 more)
 
-### Community 14 - "Assinatura de URLs e testes do chat"
+### Community 12 - "test-deaf-stream.mjs"
+Cohesion: 0.04
+Nodes (50): electronArgs(), args, child, env, forwarded, projectRoot, require, resolveElectron() (+42 more)
+
+### Community 13 - "signaling-internal.ts"
 Cohesion: 0.10
-Nodes (9): criarAssinador(), abertos, esvaziarPostgres(), montar(), criarChat(), criarRepositorio(), criarServicoDeChat(), lerPrevia() (+1 more)
+Nodes (25): message(), open(), QUEM_VE, CartaoDePrevia(), message(), open(), ROOM, byCreation() (+17 more)
 
-### Community 15 - "Screen shake e efeitos"
+### Community 14 - "chat.test.js"
+Cohesion: 0.11
+Nodes (8): jsonSafe(), pool, stamp, simular, close(), emptyPostgres(), openChats, setup()
+
+### Community 15 - "notices.ts"
 Cohesion: 0.12
 Nodes (18): ActiveShake, createScreenShake(), playSound(), shake(), stop(), defaults, ScreenShakeController, ScreenShakeOptions (+10 more)
 
-### Community 16 - "Documentação de arquitetura"
+### Community 16 - "Vértice"
+Cohesion: 0.20
+Nodes (11): Prompt Caveman, Ponto de montagem #raiz do cliente, Tela de configuração do servidor, Serviço coturn (TURN), Serviço Docker vertice-server, Organização Bulletproof React, Hospedagem com TURN (coturn), Ponte desktop (preload.cjs) (+3 more)
+
+### Community 17 - "App.tsx"
+Cohesion: 0.05
+Nodes (59): App(), useBodyClasses(), Modal(), Props, Aviso(), Props, AvisoDeIncompatibilidade(), room (+51 more)
+
+### Community 18 - "react"
 Cohesion: 0.11
-Nodes (21): Prompt Caveman, Ponto de montagem #raiz do cliente, Armadilhas aprendidas na marra, Áudio do sistema por exclusão na origem (pw-link), WASAPI process-loopback (Windows), Mapa do áudio (grafo, microfone, proteção), Pendências conhecidas, Aperto de mão do protocolo (+13 more)
+Nodes (31): caminhos, Icone(), Nome, Props, BotaoDoChat(), GavetaDoChat(), abrirCom(), client (+23 more)
 
-### Community 17 - "Componentes de base (botão, modal)"
-Cohesion: 0.14
-Nodes (10): Aparencia, Props, Modal(), Props, Props, CriarSalaModal(), Props, SenhaDaSalaModal() (+2 more)
+### Community 19 - "protocol.ts"
+Cohesion: 0.06
+Nodes (48): base(), BASE_TO_INTERNAL, BASE_TO_WIRE, chatMessage(), command(), Direction, effect(), ENUM_KEYS (+40 more)
 
-### Community 18 - "Gaveta e botão do chat"
-Cohesion: 0.19
-Nodes (15): BotaoDoChat(), doisDigitos(), Fixados(), GavetaDoChat(), Mensagens(), nomeDoColado(), Pendentes(), abrirCom() (+7 more)
+### Community 20 - "ChatItem.tsx"
+Cohesion: 0.09
+Nodes (32): Midia(), BlocoDeCodigo(), ComandoDestacado, DestaquesDeMencao, SEM_DESTAQUES, TextoComComando(), TextoComMencoes(), TextoDaMensagem() (+24 more)
 
-### Community 19 - "Compositor de mensagens"
-Cohesion: 0.17
-Nodes (18): Compositor(), gravar(), terminar(), extensaoDe(), abrirMicrofone(), CanalDoChat, carregarMaisAntigas(), deixarDeEspiar() (+10 more)
+### Community 21 - "ref_node_path"
+Cohesion: 0.03
+Nodes (63): { version }, currentDir, @vitejs/plugin-react, compilador, compiladores, projectRoot, destino, file (+55 more)
 
-### Community 20 - "Renderização de texto e links"
+### Community 22 - "VoiceStage.tsx"
 Cohesion: 0.15
-Nodes (18): BlocoDeCodigo(), TextoDaMensagem(), TrechoDoTexto(), trechosDe(), colorir(), HOSTS_DO_YOUTUBE, idDoYoutube(), linksDoTexto() (+10 more)
+Nodes (17): Props, fluxo, VideoRemoto(), CameraFeed(), descrever(), EfeitoNoCard(), modos, PalcoDeVoz() (+9 more)
 
-### Community 21 - "Build do process-loopback"
+### Community 23 - "admin.test.js"
+Cohesion: 0.15
+Nodes (15): brand, folders, openPanels, start(), catalogInFile(), createInstallers(), folders, send() (+7 more)
+
+### Community 24 - "ref_node_fs"
 Cohesion: 0.10
-Nodes (16): compilador, compiladores, projectRoot, arquivo, destino, projectRoot, alvo, projectRoot (+8 more)
+Nodes (28): cleanName(), compareVersions(), InstallerError, invalid(), ORDER, parts(), SYSTEMS, CORS (+20 more)
 
-### Community 22 - "Ícones e palco de voz"
-Cohesion: 0.15
-Nodes (16): MicIcon(), MicIconProps, cores, descrever(), EfeitoNoCard(), modos, PalcoDeVoz(), Props (+8 more)
+### Community 25 - "AppNotice.tsx"
+Cohesion: 0.06
+Nodes (46): Boot(), Estado, AvisoDoApp(), jaMostrado(), marcarMostrado(), Props, SISTEMA_DO_DESKTOP, links (+38 more)
 
-### Community 23 - "Testes de atalhos e ícones"
-Cohesion: 0.14
-Nodes (10): COD, abertos, marca, pastas, subir(), criarRegistro(), descarregar(), registrar() (+2 more)
-
-### Community 24 - "Migração de efeitos para MinIO"
-Cohesion: 0.16
-Nodes (15): simular, ArquivoGrandeDemais, criarArmazenamentoS3(), contrato(), fluxo(), pastas, CORS, criarRotasDeArquivo() (+7 more)
-
-### Community 25 - "Aviso do app"
-Cohesion: 0.19
-Nodes (15): AvisoDoApp(), jaMostrado(), marcarMostrado(), Props, SISTEMA_DO_DESKTOP, buscarDownloads(), DownloadsDoServidor, escolhaInicial() (+7 more)
-
-### Community 26 - "Sons e saídas de áudio"
-Cohesion: 0.15
-Nodes (9): cacheDeSons(), obterVozes(), saidasDeReproducao(), ganhoDoPortao(), RelatorioDoCancelador, raiz, expor(), ui (+1 more)
+### Community 26 - "EffectsPanel.tsx"
+Cohesion: 0.09
+Nodes (40): gravar(), EditorDeTrecho(), arrastar(), teclar(), Props, New(), escolherArquivo(), escolherImagem() (+32 more)
 
 ### Community 27 - "Metadados do package.json"
-Cohesion: 0.10
-Nodes (19): author, email, name, description, desktopName, homepage, main, name (+11 more)
+Cohesion: 0.07
+Nodes (26): author, email, name, description, desktopName, homepage, jose, kysely (+18 more)
 
 ### Community 28 - "Dependências do servidor"
+Cohesion: 0.09
+Nodes (21): dependencies, jose, kysely, minio, pg, ws, description, engines (+13 more)
+
+### Community 29 - "Sidebar.tsx"
 Cohesion: 0.10
-Nodes (19): dependencies, kysely, minio, pg, ws, description, engines, node (+11 more)
+Nodes (38): BarraLateral(), lerGruposRecolhidos(), lerRecolhidas(), Props, LAYOUT, leituraDeLayout(), montar(), rooms (+30 more)
 
-### Community 29 - "Catálogo de instaladores"
-Cohesion: 0.16
-Nodes (14): catalogoEmArquivo(), compararVersoes(), criarInstaladores(), ErroDeInstalador, invalido(), limparNome(), ORDEM, partes() (+6 more)
+### Community 30 - "AudioPanel.tsx"
+Cohesion: 0.12
+Nodes (25): descreverSensibilidade(), escolhaVisivel(), PainelDeAudio(), Props, SeletorDeDispositivo(), trocas, turn, APELIDOS (+17 more)
 
-### Community 30 - "Painel de áudio"
-Cohesion: 0.20
-Nodes (15): descreverSensibilidade(), escolhaVisivel(), PainelDeAudio(), Props, SeletorDeDispositivo(), useNivelDoMicrofone(), ajustarGanhoDoMicrofone, ajustarSensibilidade (+7 more)
+### Community 31 - "stores/audio.ts"
+Cohesion: 0.17
+Nodes (16): EXPERIMENTO_AUDIO, PADROES, STORAGE, ConfiguracaoDeNotificacoes(), AudioState, guardarOuApagar(), lerJson(), lerNumero() (+8 more)
 
-### Community 31 - "Testes do painel de áudio"
-Cohesion: 0.21
-Nodes (13): trocas, turn, ConfiguracaoDeNotificacoes(), EstadoDoAudio, guardar(), guardarOuApagar(), lerJson(), lerNumero() (+5 more)
-
-### Community 32 - "Grafo de áudio"
-Cohesion: 0.15
-Nodes (15): aplicarSaida(), aplicarVolume(), chave(), ComSaida, conectarAudioRemoto(), dadosDoContexto(), definirSaida(), definirVolumeGeral() (+7 more)
+### Community 32 - "runtime/audio.ts"
+Cohesion: 0.09
+Nodes (23): NoiseAdapter, NoiseCapabilities, NoiseInsert, NoisePreparation, NoiseSuppression, noiseSuppression, rnnoise, createRnnoiseAdapter() (+15 more)
 
 ### Community 33 - "Configuração do TypeScript"
 Cohesion: 0.11
-Nodes (17): compilerOptions, isolatedModules, jsx, lib, module, moduleResolution, noEmit, noFallthroughCasesInSwitch (+9 more)
+Nodes (18): compilerOptions, isolatedModules, jsx, lib, module, moduleResolution, noEmit, noFallthroughCasesInSwitch (+10 more)
 
-### Community 34 - "Teste de batimento"
-Cohesion: 0.12
-Nodes (11): antigo, checagens, projectRoot, servidor, vivo, app, env, limite (+3 more)
+### Community 34 - "Composer.tsx"
+Cohesion: 0.10
+Nodes (38): useDiretorioDoChat(), comandoEmCurso(), CommandInProgress, CommandSuggestion, BOTS, Compositor(), terminar(), extensaoDe() (+30 more)
 
-### Community 35 - "Testes dos efeitos"
-Cohesion: 0.18
-Nodes (12): montar(), pastas, CORS, criarEfeitos(), entregar(), receber(), iconeValido(), lerCorpo() (+4 more)
+### Community 35 - "BotButtons.tsx"
+Cohesion: 0.08
+Nodes (31): Props, AlvoDoVolume, PainelDeVolume(), Props, BotoesDoBot(), IconeDaAcao(), PopupDoTexto(), Props (+23 more)
 
-### Community 37 - "Controles da chamada e seletor de tela"
-Cohesion: 0.22
-Nodes (9): sala, bitrates, quadros, resolucoes, SeletorDeTela(), lerModo(), lerQualidade(), useTransmissao (+1 more)
+### Community 36 - "signal"
+Cohesion: 0.09
+Nodes (38): espiar(), aplicarComando(), filtrarComandos(), semAcento(), actions(), Bots (`server/bots/`), Connection loss, Handshake (+30 more)
 
-### Community 38 - "Ponte do desktop"
-Cohesion: 0.15
-Nodes (10): ControlesDaJanela, DiagnosticoDeAudio, RespostaDeFontes, RespostaDePreparo, RespostaDeSaidas, Window, EstadoDaTransmissao, FonteDeCaptura (+2 more)
+### Community 37 - "createAccountService"
+Cohesion: 0.16
+Nodes (33): daysUntil(), nextUsernameChange(), AccountError, createAccountService(), authenticate(), buildProfile(), canAccount(), changeUsername() (+25 more)
 
-### Community 39 - "Avisos e notificações"
-Cohesion: 0.21
-Nodes (9): avisarSeNecessario(), Notificacao, tocarAviso, tocarSom(), deveNotificar(), escapar(), mencionaVoce(), MensagemParaAvisar (+1 more)
-
-### Community 40 - "Bandeja do sistema"
-Cohesion: 0.19
-Nodes (12): criarBandeja(), ANEL, BARRAS, dentroDaBarra(), dentroDoQuadrado(), dentroDoSimbolo(), desenharIcone(), FUNDO (+4 more)
-
-### Community 41 - "Handlers de sala e sessão"
-Cohesion: 0.32
-Nodes (16): announceRooms(), broadcast(), chamarAtencao(), createRoom(), encerrarSessao(), handleClientMessage(), handleConnection(), joinRoom() (+8 more)
-
-### Community 42 - "App e controles da chamada"
-Cohesion: 0.22
-Nodes (13): App(), MicIconProps, PhoneIcon(), ControlesDaChamada(), Props, situacoes, abrirSeletorDeTela, alternarMicrofone (+5 more)
-
-### Community 43 - "Detecção de quem fala"
-Cohesion: 0.26
-Nodes (12): AUDIO, iguais(), useQuemFala(), esquecerQuemFalava(), EU, quemEstaFalando(), microfone, nivelRemoto (+4 more)
-
-### Community 44 - "Pares de vídeo e qualidade"
-Cohesion: 0.24
-Nodes (11): VIDEO, SaidaDeParticipante, OpcoesDosPares, Par, TracksLocais, ajustar(), aplicarQualidadeDeEnvio(), bandaMaxima() (+3 more)
-
-### Community 45 - "Efeitos e trechos de áudio"
-Cohesion: 0.23
-Nodes (15): Novo(), escolherArquivo(), escolherImagem(), esquecerAudio(), gravar(), ouvir(), salvar(), terminar() (+7 more)
-
-### Community 46 - "Microfone e portão de sensibilidade"
-Cohesion: 0.19
-Nodes (10): aplicarPreferencias(), atualizarPortao(), Cadeia, Captura, capturaDoNavegador(), capturarDispositivo(), encerrar(), processar() (+2 more)
-
-### Community 47 - "Prévia de links e DNS"
-Cohesion: 0.21
-Nodes (9): corte(), criarBuscadorDePrevia(), pedir(), decodificar(), enderecoPublico(), INTERNOS, meta(), servidores (+1 more)
-
-### Community 48 - "Editor de trecho"
-Cohesion: 0.38
-Nodes (11): EditorDeTrecho(), arrastar(), teclar(), Props, entre(), moverFim(), moverInicio(), moverTrecho() (+3 more)
-
-### Community 49 - "Configuração e sinalização"
-Cohesion: 0.24
-Nodes (9): ARMAZENAMENTO, CONEXAO, PADROES, PROTOCOLO, VERSAO, enderecoDoServidor(), enderecoHttpDoServidor(), EstadoDaSinalizacao (+1 more)
-
-### Community 50 - "Ações de áudio"
-Cohesion: 0.19
-Nodes (5): criarAcoesDeAudio(), alternarMicrofone(), alternarSurdez(), pararMicrofone(), trocarMicrofone()
-
-### Community 51 - "Teste de grupos"
+### Community 39 - "createBotService"
 Cohesion: 0.17
-Nodes (10): pessoa(), checagens, env, pessoas, processos, projectRoot, resultados, roteiro() (+2 more)
+Nodes (32): cleanDisplayName(), cleanIntents(), cleanName(), cleanPrefix(), hasTextWildcard(), hasVoiceWildcard(), newToken(), publicBot() (+24 more)
 
-### Community 52 - "Teste de transmissão surda"
-Cohesion: 0.18
-Nodes (11): anfitriao, detector, doAnfitriao, encerrar(), env, matar(), moduloNulo, prazoDoOuvinte (+3 more)
+### Community 40 - "room-permissions.js"
+Cohesion: 0.11
+Nodes (27): accountTarget(), canInRoom(), cleanRoomPermissions(), PERMISSION_VALUES, readValue(), resolvedPermissions(), roleTarget(), ROOM_DEFAULTS (+19 more)
+
+### Community 41 - "send"
+Cohesion: 0.17
+Nodes (27): resolveSecret(), createDiskStorage(), createS3Storage(), announcePeople(), announceRooms(), applyLocalName(), broadcast(), closeSession() (+19 more)
+
+### Community 42 - "CallControls.tsx"
+Cohesion: 0.15
+Nodes (20): CameraIcon(), MicIcon(), MicIconProps, MicIconProps, PhoneIcon(), ScreenIcon(), ScreenIconProps, Props (+12 more)
+
+### Community 43 - "microphone.ts"
+Cohesion: 0.12
+Nodes (21): AUDIO, aplicarPreferencias(), appliedChain(), atualizarPortao(), Cadeia, Captura, capturaDoNavegador(), capturarDispositivo() (+13 more)
+
+### Community 44 - "domain.ts"
+Cohesion: 0.11
+Nodes (20): PreviaLocal(), fluxo, pause, play, bitrates, quadros, resolucoes, SeletorDeTela() (+12 more)
+
+### Community 45 - "contract.js"
+Cohesion: 0.09
+Nodes (32): BUTTON_STYLES, camelCase(), cleanButtonAction(), cleanButtons(), cleanButtonStyles(), cleanLongText(), cleanText(), cleanTextActions() (+24 more)
+
+### Community 46 - "notify.ts"
+Cohesion: 0.14
+Nodes (20): LocalNotifyPlugin, notificacaoNativaDisponivel(), notificarNativo(), pedirPermissaoNotificacaoNativa(), plugin(), entregar(), MencaoRecebida, notifyIfNeeded() (+12 more)
+
+### Community 47 - "preview.js"
+Cohesion: 0.19
+Nodes (10): lookup(), createPreviewFetcher(), requestUrl(), decode(), INTERNAL, isPublicAddress(), meta(), safeUrl() (+2 more)
+
+### Community 49 - "signaling/client.ts"
+Cohesion: 0.15
+Nodes (17): PROTOCOLO, VERSAO, CanalDeIdentidade, RolesChannel, RoomsChannel, CanalDosComandos, GroupsChannel, PeopleChannel (+9 more)
+
+### Community 50 - "com.getcapacitor.PluginCall"
+Cohesion: 0.16
+Nodes (3): AppUpdatePlugin, BackgroundCallPlugin, LocalNotifyPlugin
+
+### Community 51 - "UserAvatar"
+Cohesion: 0.13
+Nodes (19): COLORS, Frame, GifCanvas(), Props, clearRect, drawImage, FakeImageDecoder, UserAvatar() (+11 more)
+
+### Community 52 - "Top.tsx"
+Cohesion: 0.14
+Nodes (18): FAIXAS, MedidorDePing(), Props, ESTUDIO, montar(), NA_CHAMADA, PATIO, Topo() (+10 more)
 
 ### Community 53 - "DevDependencies do projeto"
-Cohesion: 0.15
-Nodes (13): devDependencies, electron, electron-builder, jsdom, @testing-library/jest-dom, @testing-library/react, @testing-library/user-event, @types/react (+5 more)
+Cohesion: 0.14
+Nodes (14): devDependencies, @capacitor/cli, electron, electron-builder, jsdom, @testing-library/jest-dom, @testing-library/react, @testing-library/user-event (+6 more)
 
-### Community 54 - "Painel administrativo HTTP"
-Cohesion: 0.26
-Nodes (10): criarAdmin(), aoVivo(), atender(), enviar(), HOSTS_LOCAIS, igual(), json(), nomeDoHost() (+2 more)
+### Community 54 - "admin.js"
+Cohesion: 0.11
+Nodes (30): createAdmin(), handle(), live(), upload(), digest(), equal(), hostName(), json() (+22 more)
 
 ### Community 55 - "Teste de chamada"
-Cohesion: 0.17
-Nodes (12): electronBinary, env, finish(), host, hostResult, killGroup(), listener, listenerDir (+4 more)
+Cohesion: 0.09
+Nodes (19): { contextBridge, ipcRenderer }, { contextBridge, ipcRenderer }, { contextBridge, ipcRenderer }, electron, { app, BrowserWindow, session }, { join }, { readFileSync }, electronBinary (+11 more)
 
-### Community 56 - "Persistência administrativa"
-Cohesion: 0.23
-Nodes (7): migracoes, abrirPersistencia(), abertas, contrato(), entrada(), evento(), montar()
+### Community 56 - "i18n/index.ts"
+Cohesion: 0.14
+Nodes (17): aplicarIdioma(), detector, idiomaForcadoPelaUrl(), IDIOMA_PADRAO, IDIOMAS, Language, LOCALES, NOMES_DOS_IDIOMAS (+9 more)
 
 ### Community 57 - "CI/CD e empacotamento"
-Cohesion: 0.24
-Nodes (12): Composite action setup-project, Workflow Build Linux packages, Workflow Build Windows installer, Workflow CI, Workflow Build (orquestrador), Workflow Publish release, Superfície de inspeção ?teste=1, Empacotamento Electron (AppImage, deb, nsis) (+4 more)
-
-### Community 58 - "Painel de volume"
 Cohesion: 0.27
-Nodes (7): AlvoDoVolume, PainelDeVolume(), Props, ancora, Painel(), usePainelFlutuante(), temCanalDeTransmissao()
+Nodes (11): Composite action setup-project, Workflow Build Linux packages, Workflow Build Windows installer, Workflow CI, Workflow Build (orquestrador), Workflow Publish release, Empacotamento Electron (AppImage, deb, nsis), allowBuilds de binários nativos (+3 more)
 
-### Community 59 - "Painel de efeitos"
-Cohesion: 0.21
-Nodes (9): PainelDeEfeitos(), Props, SUGESTOES, ancora, cliente, DURACAO_MAXIMA_S, TAMANHO_MAXIMO, removerEfeito() (+1 more)
+### Community 58 - "RoleManager.tsx"
+Cohesion: 0.19
+Nodes (22): CartaoDeUsuario(), lerCargo(), lerCargos(), valor(), EditorDeCargo(), GerenciadorDeCargos(), ListaDeCargos(), MembrosDoServidor() (+14 more)
 
-### Community 60 - "Proteção anti-eco"
-Cohesion: 0.38
-Nodes (10): obterContexto(), obterMaster(), atualizarPortao(), cancelamentoAtivo(), encerrarProtecao(), Estado, iniciarCancelamento(), iniciarPortao() (+2 more)
+### Community 59 - "bots/index.js"
+Cohesion: 0.13
+Nodes (17): createRoutes(), botFromRequest(), botSocket(), gatewayOrigin(), json(), readJson(), readText(), requestCredential() (+9 more)
 
-### Community 61 - "Gravador de áudio"
-Cohesion: 0.20
-Nodes (5): comecarGravacao(), formatoDeGravacao(), FORMATOS, Gravacao, GravadorFalso
+### Community 60 - "handleClientMessage"
+Cohesion: 0.18
+Nodes (26): canClickBot(), canDeleteMessages(), canInRoomDe(), canManagePermissions(), canManageRoom(), canMoveMembers(), canPinMessages(), cleanRoomName() (+18 more)
 
-### Community 63 - "Camada SQL (kysely)"
-Cohesion: 0.23
-Nodes (7): kysely, pg, abrirBanco(), adaptarNodeSqlite(), dialetoPostgres(), dialetoSqlite(), migracoes
+### Community 61 - "RoomPermissionsModal.tsx"
+Cohesion: 0.16
+Nodes (21): ALL, Alvo, APARENCIA, BotaoDeAlvo(), PermissoesDaSalaModal(), Props, membro, VAZIO (+13 more)
 
-### Community 64 - "Prévia local de tela"
-Cohesion: 0.25
-Nodes (5): PreviaLocal(), fluxo, pause, play, useJanelaEmFoco()
+### Community 62 - "createGateway"
+Cohesion: 0.22
+Nodes (25): botChannel(), canJoinVoice(), cleanCode(), cleanCommands(), normalizeAction(), mentionsBot(), passesPrefix(), createGateway() (+17 more)
+
+### Community 63 - "migrate-database.mjs"
+Cohesion: 0.08
+Nodes (24): backup(), main(), MODULES, parseArgs(), englishSchemaMigration, englishLevelsMigration, migrations, openPersistence() (+16 more)
+
+### Community 64 - "asyncapi.js"
+Cohesion: 0.11
+Nodes (21): CONTRACT, GATEWAY_VERSION, LIMITS, acao(), dispatch(), envelope(), peer, openapi (+13 more)
 
 ### Community 65 - "Dependências de produção"
-Cohesion: 0.18
-Nodes (11): dependencies, highlight.js, kysely, minio, pg, react, react-dom, react-icons (+3 more)
+Cohesion: 0.11
+Nodes (19): dependencies, @capacitor/android, @capacitor/core, electron-updater, highlight.js, i18next, i18next-browser-languagedetector, jose (+11 more)
 
-### Community 66 - "Teste de retorno"
-Cohesion: 0.18
-Nodes (6): a, b, checagens, env, projectRoot, tocador
+### Community 66 - "requestHandler"
+Cohesion: 0.12
+Nodes (23): filePath(), isHostMachine(), listLocalAccounts(), localAccountSummary(), localAccountVisibleName(), localPasswordHash(), localSocketFromRequest(), localUserToDisk() (+15 more)
 
-### Community 68 - "Notificações do desktop"
+### Community 67 - "bots.js"
+Cohesion: 0.13
+Nodes (19): destination, root, AVATAR_EXT, AVATAR_MIME, createBotRoutes(), json(), readJson(), STATUS (+11 more)
+
+### Community 68 - "notifications.test.js"
 Cohesion: 0.31
-Nodes (8): areaDeTrabalho(), fecharNotificacao(), mostrarNotificacao(), reposicionarNotificacoes(), MAXIMO_NA_PILHA, posicaoDaPilha(), area, tamanho
+Nodes (8): areaDeTrabalho(), fecharNotificacao(), mostrarNotificacao(), reposicionarNotificacoes(), MAXIMO_NA_PILHA, posicaoDaPilha(), area, size
 
-### Community 69 - "Teste de controles"
-Cohesion: 0.22
-Nodes (8): checagens, env, host, limite, listener, matar(), projectRoot, require
+### Community 69 - "chat/client.ts"
+Cohesion: 0.15
+Nodes (18): ArrasteDaSala, estadoDe(), LinhaDaSala(), Participant(), ChatLink, closeTextRoom(), connectChat(), deleteMessage() (+10 more)
 
-### Community 70 - "Teste de salas com senha"
-Cohesion: 0.22
-Nodes (7): checagens, dono, env, linhaDoDono, matar(), matarTudo(), projectRoot
+### Community 70 - "Vértice development guide"
+Cohesion: 0.09
+Nodes (23): A muted track does not bring the panel down, `confiavel` is not `reducao_dB`, CSS, End to end — `pnpm test:e2e`, Floating panels are positioned in JS, Inside the client, Known open issues, Language (+15 more)
 
-### Community 71 - "Teste da tela de setup"
-Cohesion: 0.22
-Nodes (8): app, env, impostor, limite, matar(), portaDoImpostor, projectRoot, servidor
+### Community 71 - "test-setup.mjs"
+Cohesion: 0.08
+Nodes (19): antigo, checagens, projectRoot, server, vivo, app, env, limite (+11 more)
 
 ### Community 72 - "Teste de sinalização"
 Cohesion: 0.24
 Nodes (7): client(), failed, ids, login(), results, url, wait()
 
-### Community 73 - "Arraste do botão"
-Cohesion: 0.25
-Nodes (5): bordaMaisProxima(), Soltura, useArrasteDoBotao(), aoLevantar(), LadoDoChat
+### Community 73 - "gateway.js"
+Cohesion: 0.10
+Nodes (14): folder, referencias(), source, ACTION_TO_INTERNAL, cloneWithAliases(), normalizeValue(), TO_ENGLISH, TO_INTERNAL (+6 more)
 
-### Community 74 - "Teste da marca de fala"
+### Community 74 - "accounts/service.js"
+Cohesion: 0.19
+Nodes (21): displayNameOf(), can(), cleanRoleName(), expandPermissions(), mainRole(), MEMBER_ROLE, OWNER_POSITION, PERMISSION_KEYS (+13 more)
+
+### Community 75 - "effects/index.js"
+Cohesion: 0.15
+Nodes (13): folders, setup(), CORS, createEffects(), deliver(), receive(), limpar(), migrations (+5 more)
+
+### Community 76 - "accounts/index.js"
+Cohesion: 0.16
+Nodes (11): createGoogleVerifier(), GOOGLE_JWKS, ACCOUNT_TYPES, createJwt(), sign(), derive(), setup(), migracaoEnglishSchema (+3 more)
+
+### Community 77 - "PeopleList.tsx"
 Cohesion: 0.22
-Nodes (5): checagens, env, falante, observador, projectRoot
+Nodes (12): Grupo(), ListaDePessoas(), Person(), PEOPLE, connectPeople(), requestPeople(), resubscribePeople(), subscribe() (+4 more)
 
-### Community 75 - "Teste de layout mobile"
-Cohesion: 0.22
-Nodes (8): checagens, env, essenciais, medidas, projectRoot, require, servidor, tamanhos
+### Community 78 - "signaling.ts"
+Cohesion: 0.16
+Nodes (18): Aberto, BotButton, PresenceStatus, CargoResumido, BotCommand, BotWithCommands, ChannelPerson, ClientMessage (+10 more)
 
-### Community 76 - "Teste de reconexão"
-Cohesion: 0.22
-Nodes (5): a, b, checagens, env, raiz
+### Community 79 - "screen-capture.ts"
+Cohesion: 0.15
+Nodes (14): capturaDeTelaNativaDisponivel(), CapturaNativaDeTela, iniciarCapturaDeTelaNativa(), plugin(), PluginListenerHandle, ScreenCapturePlugin, ScreenCaptureStart, adicionarOuvinte (+6 more)
 
-### Community 77 - "Janela e configuração inicial"
-Cohesion: 0.39
-Nodes (8): abrirConfiguracaoInicial(), configureSession(), createWindow(), fail(), log(), obterIconeDaJanela(), runDevHooks(), stopServer()
+### Community 80 - "traduzir"
+Cohesion: 0.19
+Nodes (16): createSystemAudioCapture(), unsupportedAudio, explicarFalha(), verificarServidor(), CONJUNTO, idiomaDoDesktop(), IDIOMAS, normalizeLanguage() (+8 more)
 
-### Community 78 - "Teste de varredura"
-Cohesion: 0.25
-Nodes (7): app, checagens, env, morreu, naoAbriram, projectRoot, r
+### Community 81 - "icon.js"
+Cohesion: 0.17
+Nodes (12): ANEL, BARRAS, dentroDaBarra(), dentroDoQuadrado(), dentroDoSimbolo(), desenharIcone(), FUNDO, LIMAO (+4 more)
 
-### Community 79 - "Teste de qualidade de voz"
-Cohesion: 0.25
-Nodes (5): checagens, env, falante, ouvinte, projectRoot
+### Community 82 - "Vértice"
+Cohesion: 0.11
+Nodes (18): Accounts and roles (server mode), Audio controls, Features, Language, On first run (Linux), On mobile, Pointing the desktop app at your server, Production and restricted networks (+10 more)
 
-### Community 80 - "Efeitos sonoros do cliente"
-Cohesion: 0.48
-Nodes (6): buffers, carregar(), criarEfeito(), ligarEfeitos(), paraBase64(), tocarSom()
+### Community 83 - "Vértice"
+Cohesion: 0.11
+Nodes (18): Apuntar la app de escritorio a tu servidor, Audio del sistema, Controles de audio, Cuando alguien no oye a nadie, Cuentas y roles (modo servidor), Desde la configuración de la app, En el móvil, En la primera ejecución (Linux) (+10 more)
 
-### Community 81 - "Atalhos globais"
-Cohesion: 0.33
-Nodes (6): atalhoDoTeclado(), atalhoGlobalValido(), criarEscutaPassiva(), MODIFICADORES, NOME_DO_CODIGO, TECLAS
+### Community 84 - "Vértice"
+Cohesion: 0.11
+Nodes (18): Apontar o app desktop para o seu servidor, Assistir a uma transmissão, Contas e cargos (servidor publicado), Controles de áudio, Idioma, No celular, O que vai na URL, Pela primeira execução (Linux) (+10 more)
 
-### Community 82 - "Preloads do Electron"
-Cohesion: 0.29
-Nodes (4): { contextBridge, ipcRenderer }, { contextBridge, ipcRenderer }, { contextBridge, ipcRenderer }, electron
+### Community 85 - "Progresso da tradução"
+Cohesion: 0.11
+Nodes (17): client (255/255), desktop (21/21), Ordem de execução, Progresso da tradução, Regras, scripts (72/72), server/accounts (20/20), server/admin (13/13) (+9 more)
 
-### Community 83 - "Teste de áudio do sistema"
-Cohesion: 0.29
-Nodes (4): app, player, projectRoot, timer
+### Community 86 - "schemas.js"
+Cohesion: 0.11
+Nodes (16): anexo, botPublico, canalDeTexto, canalDeVoz, codigoDeSala, comandoAnunciado, descoberta, erro (+8 more)
 
-### Community 84 - "Dispositivos de mídia"
-Cohesion: 0.40
-Nodes (5): APELIDOS, Dispositivo, Dispositivos, separar(), useDispositivos()
+### Community 87 - "peers.ts"
+Cohesion: 0.15
+Nodes (12): limitUrls(), preferredTurn(), usableIceServers(), LocalTracks, Peer, peerDirection(), PeerOptions, SentTrack (+4 more)
 
-### Community 85 - "Vídeo remoto"
-Cohesion: 0.47
-Nodes (3): Props, fluxo, VideoRemoto()
+### Community 88 - "camera-quality.ts"
+Cohesion: 0.24
+Nodes (12): restricoesDaCamera(), restricoesDeQualidade(), ajustarQualidadeAoCaps(), ALTURAS, CameraCapabilities, CameraQuality, QUADROS, QUALIDADE_PADRAO (+4 more)
 
-### Community 86 - "Saída de áudio escolhida"
-Cohesion: 0.53
-Nodes (4): grafo, Player(), useSaidaEscolhida(), conectarMidiaDoChat()
+### Community 91 - "mock-users.mjs"
+Cohesion: 0.12
+Nodes (6): args, count, countIndex, memberRole, moderatorRole, NAMES
 
-### Community 88 - "Smoke test"
-Cohesion: 0.33
-Nodes (4): child, projectRoot, timeoutMs, timer
+### Community 92 - "ClienteDeSinalizacao"
+Cohesion: 0.30
+Nodes (3): releasePlayback(), start(), ClienteDeSinalizacao
+
+### Community 93 - "camera.test.ts"
+Cohesion: 0.28
+Nodes (14): capacidadesDaTrack(), createCameraActions(), adotar(), alternarCamera(), aplicarQualidadeNaTrack(), avisarFalha(), capturar(), escolherDispositivo() (+6 more)
 
 ### Community 94 - "Listener (package.json)"
 Cohesion: 0.50
 Nodes (3): main, name, version
 
+### Community 95 - "types/roles.ts"
+Cohesion: 0.22
+Nodes (13): EditorProps, ListaProps, MembrosProps, RolesState, Cargo, CORES_DE_CARGO, ExcecoesDeSala, MembroDoServidor (+5 more)
+
+### Community 97 - "Tipos do Vite"
+Cohesion: 0.50
+Nodes (3): ImportMeta, ImportMetaEnv, Window
+
+### Community 99 - "createAudioActions"
+Cohesion: 0.19
+Nodes (11): setMasterVolume(), createAudioActions(), ajustarVolumeGeral(), alternarSoSom(), prepararSupressao(), reprocessarMicrofone(), trocarMicrofone(), trocarModoDeSupressao() (+3 more)
+
+### Community 100 - "deb-updater.test.js"
+Cohesion: 0.21
+Nodes (11): compararVersoes(), criarAtualizadorDeb(), pacoteDoFeed(), app(), ativos, BYTES, fetchFake(), montar() (+3 more)
+
+### Community 101 - "createAccounts"
+Cohesion: 0.28
+Nodes (13): createAccounts(), announceMembers(), announceRoles(), applySession(), forgetSocket(), managesMembers(), onMessage(), profileOfSocket() (+5 more)
+
+### Community 106 - "updateMember"
+Cohesion: 0.27
+Nodes (15): visibleName(), applyLocalAvatar(), avatarMimeOf(), avatarOf(), botoesDe(), guestProfileOf(), localProfile(), onlineSocketOf() (+7 more)
+
+### Community 107 - "CameraSettings.tsx"
+Cohesion: 0.25
+Nodes (12): AjustesDaCamera(), PopupDaCamera(), qualidadeDoValor(), escolherCamera, escolherQualidadeDaCamera, listarCameras, valorDaQualidade(), escolherCamera() (+4 more)
+
+### Community 108 - "identity.test.js"
+Cohesion: 0.19
+Nodes (10): cleanDisplayName(), DEFAULT_DAYS_TO_CHANGE_USERNAME, displayNameKey(), MAX_DISPLAY_NAME, MIN_DISPLAY_NAME, clock, registerAccount(), send() (+2 more)
+
+### Community 112 - "signaling/client.test.ts"
+Cohesion: 0.23
+Nodes (3): CONEXAO, FakeWebSocket, Ouvinte
+
+### Community 114 - "roomPermissions.ts"
+Cohesion: 0.22
+Nodes (12): MountedGroup, PermissionsState, PermissionTarget, RoomGroupState, VAZIO, PermissoesDaSala, ROOM_PERMISSIONS, RoomPermission (+4 more)
+
+### Community 115 - "shortcuts.test.js"
+Cohesion: 0.22
+Nodes (9): obterEscutaPassiva(), registrarAtalhos(), atalhoDoTeclado(), atalhoGlobalValido(), criarEscutaPassiva(), MODIFICADORES, NOME_DO_CODIGO, TECLAS (+1 more)
+
+### Community 116 - "Vértice development guide"
+Cohesion: 0.15
+Nodes (13): CSS, Database migration script, End to end — `pnpm test:e2e`, Inside the client, Known open issues, Language, Publishing a version, Server — `pnpm test:server` and `pnpm test:admin` (+5 more)
+
+### Community 121 - "Guía de desarrollo de Vértice"
+Cohesion: 0.17
+Nodes (12): CSS, Dentro del cliente, Dónde tocar cada cosa, Extremo a extremo — `pnpm test:e2e`, Guía de desarrollo de Vértice, Idioma, Las cuatro partes, Pendientes conocidos (+4 more)
+
+### Community 122 - "Guia de desenvolvimento do Vértice"
+Cohesion: 0.17
+Nodes (12): As quatro partes, CSS, Guia de desenvolvimento do Vértice, Idioma, Onde mexer para cada coisa, Pendências conhecidas, Ponta a ponta — `pnpm test:e2e`, Por dentro do cliente (+4 more)
+
+### Community 124 - "Hosting the server"
+Cohesion: 0.18
+Nodes (10): Checking that TURN works, Hosting the server, HTTPS is not optional, Portainer, Running with Docker and TURN, Server variables, With Docker, Without Docker (+2 more)
+
+### Community 126 - "alternarMicrofone"
+Cohesion: 0.25
+Nodes (11): alternarMicrofone(), aplicarMicrofoneNaSala(), ligarCaptura(), Audio: the map, System audio: two worlds, Audio: the map, System audio: two worlds, Audio del sistema: dos mundos (+3 more)
+
+### Community 127 - "Pitfalls learned the hard way"
+Cohesion: 0.18
+Nodes (11): A muted track does not bring the panel down, `confiavel` is not `reducao_dB`, Floating panels are positioned in JS, Opus: both m-lines share payload 111, Pitfalls learned the hard way, Sensitivity control units, The `AudioContext` is born on the first sound, The modular tree in `server/` is partially dead code (+3 more)
+
+### Community 128 - "Trampas aprendidas a la fuerza"
+Cohesion: 0.18
+Nodes (11): `confiavel` no es `reducao_dB`, El `AudioContext` nace con el primer sonido, El `<video>` remoto necesita `muted`, El árbol modular de `server/` es en parte código muerto, Hay dos `package.json`, y los dos están versionados, La hoja de estilo es la original, Los paneles flotantes se posicionan en JS, Opus: las dos m-lines comparten el payload 111 (+3 more)
+
+### Community 129 - "Armadilhas aprendidas na marra"
+Cohesion: 0.18
+Nodes (11): A folha de estilo é a original, A árvore modular em `server/` é parcialmente código morto, Armadilhas aprendidas na marra, `confiavel` não é `reducao_dB`, O `AudioContext` nasce no primeiro som, O `<video>` remoto precisa de `muted`, Opus: as duas m-lines compartilham o payload 111, Painéis flutuantes são posicionados em JS (+3 more)
+
+### Community 130 - "accounts/repository.js"
+Cohesion: 0.40
+Nodes (10): accountOf(), accountValues(), createRepository(), identityOf(), identityValues(), roleOf(), roleValues(), sessionOf() (+2 more)
+
+### Community 131 - "bots-restricted.integration.test.js"
+Cohesion: 0.29
+Nodes (10): conectarBot(), criarBot(), criarSala(), doBot, doHumano, doPainel(), esperar(), folder (+2 more)
+
+### Community 132 - "svgSeguro"
+Cohesion: 0.36
+Nodes (8): ATRIBUTOS_ALLOWEDS, escapar(), hrefLocal(), limparArvore(), serializar(), suspeito(), svgSeguro(), TAGS_PERMITIDAS
+
+### Community 133 - "test-rooms.mjs"
+Cohesion: 0.22
+Nodes (7): checagens, env, linhaDoDono, matar(), matarTudo(), owner, projectRoot
+
+### Community 134 - "HTTP"
+Cohesion: 0.20
+Nodes (10): Actions (phase 4), Audio as a voice message, Commands in autocomplete, `GET /api/bots/gateway` — discovery, `GET /api/bots/me`, HTTP, Incoming webhook (without a running process), `POST /api/bots/session` (+2 more)
+
+### Community 136 - "updater.test.js"
+Cohesion: 0.36
+Nodes (7): startUpdater(), criarAtualizador(), estadoIndisponivel(), fakeUpdater(), montar(), UPDATE_EVENT, electron-updater
+
+### Community 137 - "bots-buttons.integration.test.js"
+Cohesion: 0.28
+Nodes (7): BOTOES, criarSala(), doBot, doHumano, esperar(), folder, send()
+
+### Community 138 - "moderation.integration.test.js"
+Cohesion: 0.33
+Nodes (7): client(), folder, guest(), login(), register(), sockets, wait()
+
+### Community 139 - "room-permissions.integration.test.js"
+Cohesion: 0.28
+Nodes (5): abertos, client(), folder, guest(), registrar()
+
+### Community 140 - "quality.ts"
+Cohesion: 0.43
+Nodes (6): VIDEO, maxBandwidthDaCamera(), ajustar(), aplicarQualidadeDaCamera(), aplicarQualidadeDeEnvio(), maxBandwidth()
+
+### Community 141 - "RoleBadge.tsx"
+Cohesion: 0.36
+Nodes (6): EtiquetaDeCargo(), Props, isSystemRoleId(), roleDisplayName(), SYSTEM_ROLE_KEYS, SystemRoleId
+
+### Community 142 - "alternarSurdez"
+Cohesion: 0.57
+Nodes (8): alternarSurdez(), state(), elemento(), How the tests drive the app, How the tests drive the app, Cómo las pruebas dirigen la app, Como os testes dirigem o app, clicar()
+
+### Community 144 - "Running"
+Cohesion: 0.25
+Nodes (8): CI and releases, Desktop application, Handshake and versions, If the app does not open, Password-protected rooms, Running, Scripts, Testing like the deployment
+
+### Community 145 - "Ejecutar"
+Cohesion: 0.25
+Nodes (8): App de escritorio, CI y releases, Ejecutar, Handshake y versiones, Probar como en el despliegue, Salas con contraseña, Scripts, Si la app no abre
+
+### Community 146 - "Executar"
+Cohesion: 0.25
+Nodes (8): Aperto de mão e versões, Aplicativo desktop, CI e releases, Executar, Salas com senha, Scripts, Se o app não abrir, Testar como no deploy
+
+### Community 147 - "policies.js"
+Cohesion: 0.43
+Nodes (6): authorizeMessage(), HTTP_ROUTES, httpPolicy(), KNOWN_MESSAGES, KNOWN_ROUTES, MESSAGES
+
+### Community 148 - "profilePosition"
+Cohesion: 0.50
+Nodes (8): profilePosition(), assignRole(), canManageRole(), memberOf(), removeRole(), removeRoleFrom(), reorderRoles(), require()
+
+### Community 149 - "textChannels"
+Cohesion: 0.43
+Nodes (7): textChannels(), voiceChannels(), English names (2026-10), createRepository(), json(), toBot(), toRow()
+
+### Community 150 - "accounts.js"
+Cohesion: 0.46
+Nodes (6): accountMode(), accountsConfig(), daysValue(), MODES, normalizeMode(), numberValue()
+
+### Community 151 - "groups.integration.test.js"
+Cohesion: 0.32
+Nodes (6): abertos, client(), folder, guest(), LAYOUT, registrar()
+
+### Community 152 - "setGroupPermission"
+Cohesion: 0.39
+Nodes (8): announceGroups(), canEditGroups(), findGroup(), saveLayoutToDatabase(), sendGroupPermissions(), setGroupPermission(), setGroups(), withPermissions()
+
+### Community 153 - "Alojar el servidor"
+Cohesion: 0.29
+Nodes (7): Alojar el servidor, Comprobar que TURN funciona, Con Docker, HTTPS no es opcional, Levantar con Docker, junto con TURN, Portainer, Sin Docker
+
+### Community 154 - "Hospedar o servidor"
+Cohesion: 0.29
+Nodes (7): Com Docker, Conferir que o TURN funciona, Hospedar o servidor, HTTPS não é opcional, Portainer, Sem Docker, Subir com Docker, junto com o TURN
+
+### Community 155 - "test-effects.mjs"
+Cohesion: 0.33
+Nodes (4): dados, login(), results, wait()
+
+### Community 156 - "rooms.test.js"
+Cohesion: 0.38
+Nodes (6): abertos, aListaCom(), client(), contaLocal(), folder, room()
+
+### Community 157 - "highlight.ts"
+Cohesion: 0.47
+Nodes (4): highlight(), knownLanguage(), LANGUAGES, highlight.js
+
+### Community 158 - "accounts/language.test.js"
+Cohesion: 0.53
+Nodes (5): last(), registerAccount(), send(), socket(), sockets
+
 ## Knowledge Gaps
-- **16 isolated node(s):** `kysely`, `minio`, `pg`, `ws`, `uiohook-napi` (+11 more)
-  These have ≤1 connection - possible missing edges. (Counts symbols only; 689 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **54 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **27 isolated node(s):** `@capacitor/android`, `@capacitor/core`, `jose`, `kysely`, `minio` (+22 more)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 1339 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **69 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `vitest` connect `Mix-minus do áudio` to `Configuração de atalhos e ajustes`, `App e classes do body`, `Config do Vite e áudio do sistema`, `Ícones e cartão de prévia`, `Store e cartões do chat`, `Screen shake e efeitos`, `Componentes de base (botão, modal)`, `Gaveta e botão do chat`, `Compositor de mensagens`, `Renderização de texto e links`, `Aviso do app`, `Metadados do package.json`, `Testes do painel de áudio`, `Controles da chamada e seletor de tela`, `Avisos e notificações`, `Detecção de quem fala`, `Pares de vídeo e qualidade`, `Microfone e portão de sensibilidade`, `Editor de trecho`, `Configuração e sinalização`, `Painel de volume`, `Painel de efeitos`, `Gravador de áudio`, `Prévia local de tela`, `Vídeo remoto`, `Saída de áudio escolhida`, `Ajustes de SDP (legado)`, `Teste do aviso do app`, `Palco de vídeo`?**
-  _High betweenness centrality (0.240) - this node is a cross-community bridge._
-- **What connects `kysely`, `minio`, `pg` to the rest of the system?**
-  _16 weakly-connected nodes found - possible documentation gaps or missing edges._
-- **Should `Configuração de atalhos e ajustes` be split into smaller, more focused modules?**
-  _Cohesion score 0.08295625942684766 - nodes in this community are weakly interconnected._
-- **Why does `ws` connect `Config do Vite e áudio do sistema` to `Servidor modular (app e config)`, `Teste de batimento`, `server.js e bootstrap`, `Teste de sinalização`, `Processo principal do Electron`, `Metadados do package.json`?**
-  _High betweenness centrality (0.124) - this node is a cross-community bridge._
+- **Why does `vitest` connect `App.tsx` to `LoginModal.tsx`, `getDesktopBridge`, `MixMinus`, `svgSeguro`, `ContextoFalso`, `quality.ts`, `signaling-internal.ts`, `notices.ts`, `react`, `protocol.ts`, `ChatItem.tsx`, `ref_node_path`, `VoiceStage.tsx`, `AppNotice.tsx`, `EffectsPanel.tsx`, `Metadados do package.json`, `Sidebar.tsx`, `AudioPanel.tsx`, `stores/audio.ts`, `highlight.ts`, `runtime/audio.ts`, `Composer.tsx`, `BotButtons.tsx`, `stage.test.ts`, `CallControls.tsx`, `microphone.ts`, `domain.ts`, `notify.ts`, `signaling/client.ts`, `UserAvatar`, `Top.tsx`, `i18n/index.ts`, `RoleManager.tsx`, `RoomPermissionsModal.tsx`, `chat/client.ts`, `PeopleList.tsx`, `screen-capture.ts`, `peers.ts`, `camera-quality.ts`, `camera.test.ts`, `CameraSettings.tsx`, `signaling/client.test.ts`?**
+  _High betweenness centrality (0.271) - this node is a cross-community bridge._
+- **What connects `@capacitor/android`, `@capacitor/core`, `jose` to the rest of the system?**
+  _27 weakly-connected nodes found - possible documentation gaps or missing edges._
+- **Should `LoginModal.tsx` be split into smaller, more focused modules?**
+  _Cohesion score 0.12380952380952381 - nodes in this community are weakly interconnected._
+- **Why does `electron` connect `Teste de chamada` to `Processo principal do Electron`, `test-deaf-stream.mjs`, `icon.js`, `ref_node_path`, `Metadados do package.json`?**
+  _High betweenness centrality (0.052) - this node is a cross-community bridge._
 - **Should `Servidor modular (app e config)` be split into smaller, more focused modules?**
-  _Cohesion score 0.10693877551020409 - nodes in this community are weakly interconnected._
-- **Why does `react` connect `Componentes de base (botão, modal)` to `Configuração de atalhos e ajustes`, `App e classes do body`, `Ícones e cartão de prévia`, `Gaveta e botão do chat`, `Compositor de mensagens`, `Renderização de texto e links`, `Aviso do app`, `Sons e saídas de áudio`, `Metadados do package.json`, `Painel de áudio`, `Detecção de quem fala`, `Editor de trecho`, `Painel de volume`, `Painel de efeitos`, `Prévia local de tela`, `Arraste do botão`, `Dispositivos de mídia`, `Vídeo remoto`, `Saída de áudio escolhida`?**
-  _High betweenness centrality (0.076) - this node is a cross-community bridge._
+  _Cohesion score 0.057124310288867254 - nodes in this community are weakly interconnected._
+- **Why does `Buttons on the bot card` connect `createGateway` to `react`, `signal`?**
+  _High betweenness centrality (0.032) - this node is a cross-community bridge._
 - **Should `Scripts do package.json` be split into smaller, more focused modules?**
-  _Cohesion score 0.043478260869565216 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.03333333333333333 - nodes in this community are weakly interconnected._

@@ -178,6 +178,21 @@ describe("a mention notifies wherever the person is", () => {
     await ana.esperarDepois((m) => m.type === "chat:mencao", start);
   });
 
+  it("a guest connected in another room also receives the mention", async () => {
+    const visita = await client();
+    visita.falar({ type: "guest", name: "visita" });
+    await visita.esperar((m) => m.type === "auth");
+    await visita.esperar((m) => m.type === "authenticated");
+    visita.falar({ type: "join-room", code: OTHER });
+    await visita.esperar((m) => m.type === "room-joined" && m.room.code === OTHER);
+
+    bia.falar({ type: "chat:enviar", texto: "@visita olha o mural" });
+    const mencao = await visita.esperar((m) => m.type === "chat:mencao");
+    assert.equal(mencao.de, "bia");
+    assert.equal(mencao.sala.code, MURAL);
+    assert.match(mencao.texto, /@visita/);
+  });
+
   it("mentioning yourself notifies no one", async () => {
     const start = bia.marco();
     bia.falar({ type: "chat:enviar", texto: "@bia e eu com isso" });

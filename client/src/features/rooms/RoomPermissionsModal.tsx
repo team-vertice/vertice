@@ -10,6 +10,7 @@ import {
   type RoomPermission,
   type PermissionValue,
 } from "@/types/roles";
+import { useCall } from "@/stores/call";
 import { useRoomPermissions, exceptionValue } from "@/stores/roomPermissions";
 import { roleDisplayName } from "@/lib/roles/displayName";
 import {
@@ -124,6 +125,9 @@ export function PermissoesDaSalaModal({ code, grupo = null, aoFechar }: Props) {
   const error = useRoomPermissions((state) => state.erro);
   const permissions = useRoomPermissions((state) => state.permissoes);
   const catalogo = useRoomPermissions((state) => state.catalogo);
+  const tipoDaSala = useCall(
+    (state) => state.salas.find((item) => item.code === code)?.tipo ?? "voz",
+  );
   const roles = useRoomPermissions((state) => state.cargos);
   const members = useRoomPermissions((state) => state.membros);
   const [alvo, setAlvo] = useState<string>(TARGET_ALL);
@@ -195,8 +199,16 @@ export function PermissoesDaSalaModal({ code, grupo = null, aoFechar }: Props) {
     const porChave = new Map(
       ROOM_PERMISSIONS.map((item) => [item.chave, item] as const),
     );
-    return (catalogo.length > 0 ? catalogo : ROOM_PERMISSIONS).map(
-      (item) => {
+    return (catalogo.length > 0 ? catalogo : ROOM_PERMISSIONS)
+      // A text room has no call: voice keys would be choices without effect. The group
+      // screen keeps the whole catalog because its rooms may be of both kinds.
+      .filter(
+        (item) =>
+          Boolean(grupo) ||
+          tipoDaSala !== "texto" ||
+          (item.categoria ?? porChave.get(item.chave)?.categoria) !== "voz",
+      )
+      .map((item) => {
         const client = porChave.get(item.chave);
         return {
           chave: item.chave,
@@ -204,10 +216,20 @@ export function PermissoesDaSalaModal({ code, grupo = null, aoFechar }: Props) {
           descricao: client?.descricaoKey
             ? t(client.descricaoKey)
             : item.descricao,
+          categoria:
+            item.categoria ?? client?.categoria ?? ("geral" as const),
         };
-      },
-    );
-  }, [catalogo, t]);
+      });
+  }, [catalogo, t, grupo, tipoDaSala]);
+  const grupos = useMemo(() => {
+    const ordem = ["geral", "texto", "voz"] as const;
+    return ordem
+      .map((categoria) => ({
+        categoria,
+        itens: keys.filter((item) => item.categoria === categoria),
+      }))
+      .filter((item) => item.itens.length > 0);
+  }, [keys]);
   const quantasExcecoes = Object.keys(permissions?.[alvo] ?? {}).length;
   // It only makes sense to complain about a search without results: server without roles (mode
   // local) only shows @todos, and that is "nothing found".
@@ -479,7 +501,16 @@ export function PermissoesDaSalaModal({ code, grupo = null, aoFechar }: Props) {
               </span>
             </header>
 
-            {keys.map((item) => {
+            {grupos.map(({ categoria, itens }) => (
+              <section
+                className="sala-permissoes__grupo"
+                key={categoria}
+                aria-label={t(`rooms.permissions.categories.${categoria}`)}
+              >
+                <h4 className="sala-permissoes__categoria">
+                  {t(`rooms.permissions.categories.${categoria}`)}
+                </h4>
+                {itens.map((item) => {
               const atual =
                 exceptionValue(permissions, alvo, item.chave as RoomPermission) ?? null;
               const herdado = doGrupo(item.chave);
@@ -529,7 +560,9 @@ export function PermissoesDaSalaModal({ code, grupo = null, aoFechar }: Props) {
                   </div>
                 </article>
               );
-            })}
+                })}
+              </section>
+            ))}
 
             <p className="sala-permissoes__legenda">
               <strong>{t("rooms.permissions.legendLabel")}</strong>{" "}

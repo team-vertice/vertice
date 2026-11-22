@@ -132,6 +132,7 @@ export async function createEffects({
   // Creating an effect requires permission in server mode; in local mode anyone
   // can create one, as it has always been.
   canAdd = () => true,
+  canPlay = () => true,
   now = Date.now,
 }) {
   await mkdir(dataDir, { recursive: true });
@@ -292,6 +293,27 @@ export async function createEffects({
   }
 
   return {
+    /** Removes every effect a person created (used when an IP ban erases their content). */
+    async removeByAuthor(author) {
+      const rows = await db
+        .selectFrom("effects")
+        .select(["id", "file_id"])
+        .where("author", "=", author)
+        .execute();
+      if (!rows.length) return 0;
+      await db.deleteFrom("effects").where("author", "=", author).execute();
+      for (const row of rows) {
+        if (row.file_id && storage)
+          await storage
+            .delete(row.file_id)
+            .catch((error) =>
+              console.warn("[effects] object not deleted:", error.message),
+            );
+        announce({ type: "efeito:removido", id: row.id });
+      }
+      return rows.length;
+    },
+
     /** `efeito:*` WebSocket message. */
     async aoMensagem(socket, message) {
       if (message.type === "efeito:listar") {
@@ -326,6 +348,13 @@ export async function createEffects({
         const id = String(message.id ?? "");
         const room = rooms.roomOf(socket);
         if (!room || !UUID.test(id)) return;
+        if (!canPlay(socket, room)) {
+          rooms.send(socket, {
+            type: "error",
+            message: "Você não pode tocar efeitos nesta sala.",
+          });
+          return;
+        }
         // Deafened users do not use effects.
         if (socket.presence?.deafened) return;
         const t = now();

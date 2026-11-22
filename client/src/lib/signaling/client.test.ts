@@ -129,6 +129,27 @@ describe("ClienteDeSinalizacao reconnect", () => {
     cliente.fechar();
   });
 
+  it("resumes silently after the app comes back from the background", () => {
+    const cliente = new ClienteDeSinalizacao();
+    cliente.conectar();
+    socket(0).open();
+    socket(0).fail();
+    vi.advanceTimersByTime(CONEXAO.limiteParaDesistir);
+    expect(cliente.estado.desistiu).toBe(true);
+
+    const antes = FakeWebSocket.instances.length;
+    cliente.retomarSilencioso();
+
+    expect(FakeWebSocket.instances).toHaveLength(antes + 1);
+    expect(cliente.estado.desistiu).toBe(false);
+    expect(cliente.estado.reconectando).toBe(false);
+    expect(cliente.estado.conectado).toBe(false);
+
+    socket(antes).open();
+    expect(cliente.estado.conectado).toBe(true);
+    cliente.fechar();
+  });
+
   it("warns about a silent server and takes it back when news arrives", () => {
     const cliente = new ClienteDeSinalizacao();
     cliente.conectar();

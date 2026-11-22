@@ -26,32 +26,46 @@
       };
     };
 
+    const medidas = {};
     const alvos = {
+      menu: ui.elemento("abrir-menu"),
       microfone: ui.elemento("botao-microfone"),
       surdez: ui.elemento("botao-surdez"),
-      ajustesDeAudio: ui.elemento("botao-ajustes-de-audio"),
-      tela: ui.elemento("botao-tela"),
+      ajustesDeAudio: ui.elemento("abrir-ajustes-de-audio"),
+      camera: ui.elemento("botao-camera"),
       sair: ui.elemento("botao-sair"),
-      conta: ui.elemento("abrir-conta"),
-      ping: ui.elemento("ping"),
-      criarSala: ui.elemento("criar-sala"),
       participantes: ui.elemento("grade-de-participantes"),
       tituloDaSala: ui.elemento("titulo-da-sala"),
-      marca: document.querySelector(".brand-lockup"),
-      listaDeSalas: document.querySelector(".room-list"),
-      barraLateral: document.querySelector(".sidebar"),
+      acaoMobile: document.querySelector(".mobile-action"),
     };
-    const medidas = {};
     for (const [name, elemento] of Object.entries(alvos)) medidas[name] = cabe(elemento);
 
     // Floating panels need to fit the phone screen.
-    ui.clicar("botao-ajustes-de-audio");
+    ui.clicar("abrir-ajustes-de-audio");
     await wait(600);
     medidas.painelDeAudio = cabe(ui.elemento("painel-de-audio"));
-    ui.clicar("botao-ajustes-de-audio");
+    ui.clicar("fechar-painel-de-audio");
     await wait(300);
 
+    // Rooms, account and creation live in the drawer now.
+    ui.clicar("abrir-menu");
+    await waitFor(() =>
+      document.querySelector(".sidebar")?.classList.contains("is-mobile-open"),
+    );
+    await wait(300);
+    const naGaveta = {
+      conta: ui.elemento("abrir-conta"),
+      criarSala: ui.elemento("criar-sala"),
+      marca: document.querySelector(".brand-lockup"),
+      listaDeSalas: document.querySelector(".room-list"),
+      barraLateral: document.querySelector(".sidebar"),
+      participantesDaSala: document.querySelector(".sidebar .room-members"),
+    };
+    for (const [name, elemento] of Object.entries(naGaveta))
+      medidas[name] = cabe(elemento);
+
     return {
+      telaEscondida: !ui.elemento("botao-tela"),
       janela: [window.innerWidth, window.innerHeight],
       rolagemHorizontal:
         document.documentElement.scrollWidth > window.innerWidth + 1,

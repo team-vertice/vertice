@@ -11,6 +11,7 @@ import { BarraLateral } from "./Sidebar";
 vi.mock("@/lib/runtime", () => ({
   entrarNaSala: vi.fn(),
   alterarStatus: vi.fn(),
+  moverMembro: vi.fn(),
 }));
 vi.mock("@/lib/chat/client", () => ({ openTextRoom: vi.fn(), peekChat: vi.fn() }));
 vi.mock("@/features/call/PingMeter", () => ({ MedidorDePing: () => null }));
@@ -37,7 +38,7 @@ const rooms: RoomSummary[] = [
     participantes: [
       person("1", "ana"),
       person("2", "bia", { muted: true }),
-      person("3", "caio", { deafened: true, muted: true, screenSharing: true }),
+      person("3", "caio", { deafened: true, muted: true, screenSharing: true, camera: true }),
     ],
   },
   { code: "ESTUDIO", name: "Estúdio", description: "", icon: "◐", count: 0, participantes: [] },
@@ -149,7 +150,7 @@ describe("list of rooms with participants", () => {
     vi.clearAllMocks();
     localStorage.clear();
     useGroups.setState({ layout: LAYOUT, podeEditar: true, recebido: true });
-    useCall.setState({ modo: "servidor", salas: rooms, sala: null, nome: "ana", meuId: "1" });
+    useCall.setState({ modo: "servidor", salas: rooms, sala: null, nome: "ana", meuId: "1", perfil: null });
     useChat.setState({ deFora: false, sala: null });
   });
 
@@ -212,7 +213,9 @@ describe("list of rooms with participants", () => {
     ]);
     expect(within(list).getByText("(você)")).toBeInTheDocument();
     expect(screen.getByTestId("participante-PATIO-2")).toHaveAttribute("data-estado", "mudo");
-    expect(screen.getByTestId("participante-PATIO-3")).toHaveAttribute("data-estado", "surdo transmitindo");
+    expect(screen.getByTestId("participante-PATIO-3")).toHaveAttribute("data-estado", "surdo transmitindo camera");
+    const caio = screen.getByTestId("participante-PATIO-3");
+    expect(caio.querySelectorAll(".room-member-state svg")).toHaveLength(3);
     expect(screen.getByTestId("participante-PATIO-1")).toHaveAttribute("data-estado", "");
     expect(screen.queryByTestId("participantes-ESTUDIO")).toBeNull();
   });
@@ -259,6 +262,47 @@ describe("list of rooms with participants", () => {
     expect(semGrupo).not.toBeNull();
     expect(within(semGrupo).getByTestId("sala-NOVA")).toBeInTheDocument();
     expect(screen.getByText("Sem grupo")).toBeInTheDocument();
+  });
+
+  it("dragging a participant to another voice room sends the move", () => {
+    useCall.setState({
+      perfil: {
+        id: "1",
+        usuario: "ana",
+        exibicao: "ana",
+        dono: false,
+        convidado: false,
+        cargos: [],
+        permissoes: ["mover_membros"],
+      } as never,
+    });
+    montar();
+    const pessoa = screen.getByTestId("participante-PATIO-2");
+    const destino = document.querySelector('[data-codigo="ESTUDIO"]') as HTMLElement;
+    Object.defineProperty(document, "elementFromPoint", {
+      configurable: true,
+      value: () => destino,
+    });
+
+    fireEvent.pointerDown(pessoa, { button: 0, pointerId: 1, clientX: 0, clientY: 0 });
+    fireEvent.pointerMove(window, { pointerId: 1, clientX: 120, clientY: 120 });
+    fireEvent.pointerUp(window, { pointerId: 1, clientX: 120, clientY: 120 });
+
+    expect(runtime.moverMembro).toHaveBeenCalledWith("2", "ESTUDIO");
+  });
+
+  it("anyone can drag themselves to another voice room", () => {
+    montar();
+    const eu = screen.getByTestId("participante-PATIO-1");
+    const destino = document.querySelector('[data-codigo="ESTUDIO"]') as HTMLElement;
+    Object.defineProperty(document, "elementFromPoint", {
+      configurable: true,
+      value: () => destino,
+    });
+    fireEvent.pointerDown(eu, { button: 0, pointerId: 1, clientX: 0, clientY: 0 });
+    fireEvent.pointerMove(window, { pointerId: 1, clientX: 120, clientY: 120 });
+    fireEvent.pointerUp(window, { pointerId: 1, clientX: 120, clientY: 120 });
+    expect(runtime.moverMembro).toHaveBeenCalledWith("1", "ESTUDIO");
   });
 
   it("dragging the handle puts the room in the other's place, within the group", () => {
@@ -551,7 +595,24 @@ describe("list of rooms with participants", () => {
     // The CSS reads this attribute; it is not interface text and is stable.
     expect(screen.getByTestId("participante-PATIO-3")).toHaveAttribute(
       "data-estado",
-      "surdo transmitindo",
+      "surdo transmitindo camera",
     );
+  });
+
+  it("mobile: opens as a drawer and has its own close button", () => {
+    const fechar = vi.fn();
+    render(
+      <BarraLateral
+        aoAbrirConta={() => {}}
+        aoCriarSala={() => {}}
+        aoGerenciarSala={() => {}}
+        aoGerenciarGrupo={() => {}}
+        abertaNoCelular
+        aoFecharMenu={fechar}
+      />,
+    );
+    expect(document.querySelector(".sidebar")).toHaveClass("is-mobile-open");
+    fireEvent.click(screen.getByTestId("fechar-menu"));
+    expect(fechar).toHaveBeenCalledOnce();
   });
 });

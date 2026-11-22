@@ -3,9 +3,15 @@
 import { i18n } from "@/i18n";
 import { tocarAviso } from "@/lib/audio/notices";
 import { getDesktopBridge } from "@/lib/desktop/bridge";
+import {
+  notificacaoNativaDisponivel,
+  notificarNativo,
+  pedirPermissaoNotificacaoNativa,
+} from "@/lib/native/notifications";
 import { useAudio } from "@/stores/audio";
 import { useCall } from "@/stores/call";
 import { useChat } from "@/stores/chat";
+import { useNotifications } from "@/stores/notifications";
 import type { ChatMessage } from "@/types/chat";
 import { deveNotificar, mencionaAlgum } from "./rules";
 
@@ -23,13 +29,36 @@ function entregar(
   title: string,
   body: string,
   room: { code: string; name: string },
+  tipo: "mensagem" | "mencao",
+  autor: string,
 ): void {
-  tocarSom();
+  useNotifications.getState().adicionar({
+    tipo,
+    titulo: autor,
+    texto: body,
+    sala: { code: room.code, name: room.name },
+    autorNome: autor,
+  });
   const ponte = getDesktopBridge();
   if (ponte?.notificar) {
+    tocarSom();
     ponte.notificar({ titulo: title, corpo: body, sala: room.name, codigoDaSala: room.code });
     return;
   }
+  if (notificacaoNativaDisponivel()) {
+    const { somDasNotificacoes, surdo } = useAudio.getState();
+    void notificarNativo(
+      title,
+      body,
+      room.code,
+      somDasNotificacoes && !surdo,
+    ).then((shown) => {
+      // If Android refused the notification, at least the app sound remains.
+      if (!shown) tocarSom();
+    });
+    return;
+  }
+  tocarSom();
   if (typeof Notification === "undefined" || Notification.permission !== "granted")
     return;
   // Change: the sound was already that of the app, and the system notification does not add anything else.
@@ -82,7 +111,13 @@ export function notifyIfNeeded(message: ChatMessage): void {
   const title = menciona
     ? i18n.t("notifications.mentioned", { autor: message.autor })
     : message.autor;
-  entregar(title, message.texto ?? i18n.t("notifications.sentFile"), room);
+  entregar(
+    title,
+    message.texto ?? i18n.t("notifications.sentFile"),
+    room,
+    menciona ? "mencao" : "mensagem",
+    message.autor,
+  );
 }
 
 /**
@@ -92,7 +127,13 @@ export function notifyIfNeeded(message: ChatMessage): void {
  */
 export function notifyMention({ de, sala: room, texto: text }: MencaoRecebida): void {
   if (!useAudio.getState().notificacoes) return;
-  entregar(i18n.t("notifications.mentioned", { autor: de }), text, room);
+  entregar(
+    i18n.t("notifications.mentioned", { autor: de }),
+    text,
+    room,
+    "mencao",
+    de,
+  );
 }
 
 /**
@@ -100,6 +141,10 @@ export function notifyMention({ de, sala: room, texto: text }: MencaoRecebida): 
  */
 export async function pedirPermissaoDeNotificacao(): Promise<void> {
   if (getDesktopBridge()?.notificar) return;
+  if (notificacaoNativaDisponivel()) {
+    await pedirPermissaoNotificacaoNativa();
+    return;
+  }
   if (typeof Notification === "undefined" || Notification.permission !== "default") return;
   await Notification.requestPermission();
 }

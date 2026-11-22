@@ -1,19 +1,10 @@
 import "./RoomPreview.css";
 import { useTranslation } from "react-i18next";
-import { Icone } from "@/components/Icon";
+import { StatusIcons } from "@/components/Icons/status";
 import { EtiquetaDeCargo } from "@/features/roles/RoleBadge";
 import { UserAvatar } from "@/components/UserAvatar";
 import { useCall } from "@/stores/call";
-import type { ListParticipant, RoomSummary } from "@/types/signaling-internal";
-
-/**
- * Microphone, Headset, or Stream: Same state as the sidebar shows.
- */
-function State({ pessoa: person }: { pessoa: ListParticipant }) {
-  if (person.deafened) return <Icone nome="fone" tamanho={16} />;
-  if (person.screenSharing) return <Icone nome="tela" tamanho={16} />;
-  return <Icone nome="microfone" tamanho={16} />;
-}
+import type { RoomSummary } from "@/types/signaling-internal";
 
 /**
  * The voice room whose chat is open in the drawer, designed for reading only.
@@ -83,20 +74,32 @@ export function PreviaDaSala({ sala: room }: { sala: RoomSummary }) {
               )}
               <span className="participant-state">
                 <EtiquetaDeCargo cargo={person.cargo ?? null} pequena />
-                {(person.deafened || person.muted || person.screenSharing) && (
+                {(person.deafened ||
+                  person.muted ||
+                  person.screenSharing ||
+                  person.camera) && (
                   <span
                     className={`control-icon ${
                       person.deafened || person.muted ? "is-off" : "is-on"
                     }`}
-                    title={
+                    title={[
                       person.deafened
                         ? t("call.preview.deafened")
                         : person.muted
                           ? t("call.preview.muted")
-                          : t("call.preview.sharing")
-                    }
+                          : "",
+                      person.screenSharing ? t("call.preview.sharing") : "",
+                      person.camera ? t("call.preview.camera") : "",
+                    ]
+                      .filter(Boolean)
+                      .join(" ")}
                   >
-                    <State pessoa={person} />
+                    <StatusIcons
+                      muted={person.muted}
+                      deafened={person.deafened}
+                      sharing={person.screenSharing}
+                      camera={person.camera}
+                    />
                   </span>
                 )}
               </span>

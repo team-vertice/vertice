@@ -5,6 +5,7 @@ import {
   ROOM_PERMISSIONS,
   type Cargo,
   type RoomPermission,
+  type RoomPermissionCategory,
   type PermissoesDaSala,
   type PermissionValue,
 } from "@/types/roles";
@@ -31,7 +32,12 @@ interface PermissionsState {
   salvando: boolean;
   erro: string | null;
   permissoes: PermissoesDaSala;
-  catalogo: { chave: RoomPermission; rotulo: string; descricao: string }[];
+  catalogo: {
+    chave: RoomPermission;
+    rotulo: string;
+    descricao: string;
+    categoria?: RoomPermissionCategory;
+  }[];
   cargos: Cargo[];
   membros: RoomMember[];
 
@@ -43,7 +49,12 @@ interface PermissionsState {
     herdaGrupo?: boolean;
     grupo?: RoomGroupState | null;
     permissoes: PermissoesDaSala;
-    catalogo?: { chave: RoomPermission; rotulo: string; descricao: string }[];
+    catalogo?: {
+      chave: RoomPermission;
+      rotulo: string;
+      descricao: string;
+      categoria?: RoomPermissionCategory;
+    }[];
     cargos: Cargo[];
     membros: RoomMember[];
   }) => void;

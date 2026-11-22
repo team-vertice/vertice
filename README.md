@@ -199,6 +199,35 @@ the app loads the build from `client/dist`.
 To change the port: `PORT=9000 pnpm dev`. If the port is taken by another
 program, the app picks a free one and prints the URL in the terminal.
 
+### Android application (Capacitor)
+
+The Android shell bundles the same client and adds native permissions and a
+foreground service, so a voice call keeps running when the app is in the
+background.
+
+```bash
+pnpm cap:sync               # builds the client and copies it to android/
+pnpm build:android          # debug APK
+pnpm open:android           # opens Android Studio
+```
+
+The APK is written to `android/app/build/outputs/apk/debug/app-debug.apk`.
+Requires the Android SDK and JDK 21 or newer.
+
+The client is built with `VITE_SERVIDOR`; the default is
+`https://vertice.devcesar.com`. Override it when building:
+
+```bash
+VITE_SERVIDOR=https://your-server.example pnpm cap:sync
+```
+
+`CAPACITOR_SERVER_URL` is a shortcut for testing that loads the deployed web app
+directly instead of the bundled client.
+
+Camera and microphone use the normal WebView permissions. Screen capture is
+still hidden on Android: it needs a native screen-capture/WebRTC module, which is
+not part of this shell yet.
+
 ### Desktop application
 
 The app starts the server inside its own process (or uses yours, see

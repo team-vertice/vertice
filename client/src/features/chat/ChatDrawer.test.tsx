@@ -187,6 +187,28 @@ describe("gaveta do chat", () => {
     expect(client.deleteMessage).toHaveBeenCalledWith("minha");
   });
 
+  it("a room moderator can delete someone else's message", () => {
+    vi.spyOn(window, "confirm").mockReturnValue(true);
+    useCall.setState({
+      salas: [
+        {
+          code: "PATIO",
+          name: "Pátio",
+          description: "",
+          icon: "x",
+          count: 0,
+          participantes: [],
+          podeApagar: true,
+        },
+      ],
+    });
+    abrirCom([item("de-outra", { autor: "bia", texto: "apagável" })]);
+    const botao = screen.getByTestId("deleteMessage-de-outra");
+    expect(botao).toBeInTheDocument();
+    fireEvent.click(botao);
+    expect(client.deleteMessage).toHaveBeenCalledWith("de-outra");
+  });
+
   it("if you cancel confirmation, it does not delete", () => {
     vi.spyOn(window, "confirm").mockReturnValue(false);
     abrirCom([item("minha", { autor: "ana", texto: "minha" })]);

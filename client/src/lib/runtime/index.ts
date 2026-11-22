@@ -12,12 +12,17 @@ import { useCommands } from "@/stores/commands";
 import { useGroups } from "@/stores/groups";
 import { usePeople } from "@/stores/people";
 import { useStreaming } from "@/stores/streaming";
+import { useCamera } from "@/stores/camera";
+import { useNotifications } from "@/stores/notifications";
 import type { SoundNotice, Participant, ChannelType } from "@/types/domain";
 import type { PresenceStatus } from "@/types/presence";
+import type { CameraQuality } from "@/lib/webrtc/camera-quality";
 import type { ServerMessage, RemotePeer } from "@/types/signaling-internal";
 import { createAttentionActions } from "./attention";
 import { createAudioActions, estadoDoMicrofone } from "./audio";
 import { createStreamingActions, estadoDaTransmissao } from "./streaming";
+import { createCameraActions, estadoDaCamera } from "./camera";
+import { manterChamadaNativa } from "@/lib/native/background";
 import { tocarAviso } from "../audio/notices";
 import {
   applyVolume,
@@ -108,6 +113,8 @@ function terminarSessao(motivo: string | null): void {
   // Without a session there is no room: loosen the media connections and the microphone.
   desmontarPares();
   pararMicrofone();
+  void manterChamadaNativa(false);
+  void acoesDeCamera.pararCamera();
   if (useStreaming.getState().compartilhando) void stopStreaming();
   const call = useCall.getState();
   call.limparSessao();
@@ -130,18 +137,32 @@ function reentrarNaSalaSePreciso(): void {
   });
 }
 
+function sincronizarCamera(peerId: string): void {
+  const fluxo = pares.obter(peerId)?.fluxoCamera ?? null;
+  const tem = Boolean(
+    fluxo?.getVideoTracks().some((track) => track.readyState !== "ended"),
+  );
+  useCamera.getState().definirRemota(peerId, tem ? fluxo : null);
+}
+
 const pares = new PeerManager({
   // Bot does not receive media: the list of participants (the `bot`
   // chega junto do par em `room-joined`/`peer-joined`).
   ehBot: (peerId) =>
     Boolean(useCall.getState().participantes.find((p) => p.id === peerId)?.bot),
+  temCameraRemota: (peerId) =>
+    Boolean(
+      useCall.getState().participantes.find((p) => p.id === peerId)?.camera,
+    ),
   iceServers: () => iceServers,
   qualidade: () => useStreaming.getState().qualidade,
+  qualidadeDaCamera: () => useCamera.getState().qualidade,
   meuId: () => useCall.getState().meuId,
   tracksLocais: () => ({
     microfone: estadoDoMicrofone.processado?.getAudioTracks()[0] ?? null,
     somDaTransmissao: estadoDaTransmissao.som?.getAudioTracks()[0] ?? null,
     tela: estadoDaTransmissao.telaStream?.getVideoTracks()[0] ?? null,
+    camera: estadoDaCamera.stream?.getVideoTracks()[0] ?? null,
   }),
   enviarSinal: (to, sinal) =>
     sinalizacao.enviar({ type: "signal", to: to, signal: sinal }),
@@ -153,6 +174,7 @@ const pares = new PeerManager({
     if (tipo === "transmissao") atualizarTransmissoes();
   },
   aoMudarVideo: (peerId) => atualizarTransmissoes(),
+  aoMudarCamera: (peerId) => sincronizarCamera(peerId),
   aoMudarEstado: (peerId, state) =>
     useCall.getState().alterarParticipante(peerId, { conexao: state }),
   aoFalhar: (peerId) => {
@@ -186,6 +208,23 @@ const acoesDeAudio = createAudioActions({
   atualizarTracks: () => pares.atualizarTracks(),
 });
 
+const acoesDeCamera = createCameraActions({
+  avisar: (message) => avisar(message),
+  anunciarPresenca,
+  atualizarTracks: () => pares.atualizarTracks(),
+});
+
+export const alternarCamera = (): Promise<void> =>
+  acoesDeCamera.alternarCamera();
+export const pararCamera = (): Promise<void> => acoesDeCamera.pararCamera();
+export const listarCameras = (): Promise<void> =>
+  acoesDeCamera.listarDispositivos();
+export const escolherCamera = (id: string): Promise<void> =>
+  acoesDeCamera.escolherDispositivo(id);
+export const escolherQualidadeDaCamera = (
+  qualidade: CameraQuality,
+): Promise<void> => acoesDeCamera.escolherQualidade(qualidade);
+
 export const temTurn = (): boolean =>
   iceServers.some((server) =>
     ([] as string[])
@@ -194,28 +233,49 @@ export const temTurn = (): boolean =>
   );
 
 // Participants and remote audio.
-function participanteDe(peer: RemotePeer): Participant {
+function participanteDe(
+  peer: RemotePeer,
+  anterior?: Participant,
+): Participant {
   return {
     id: peer.id,
-    nome: peer.name || i18n.t("call.stage.participant"),
+    // A partial `peer-updated` (or a logout race) may arrive without the name. Keep the
+    // name we already had instead of renaming the person to "participante".
+    nome:
+      peer.name?.trim() ||
+      anterior?.nome?.trim() ||
+      peer.usuario?.trim() ||
+      i18n.t("call.stage.participant"),
     conta: peer.account,
     mudo: peer.muted,
     compartilhando: peer.screenSharing,
     surdo: Boolean(peer.deafened),
+    camera: Boolean(peer.camera),
     ...(peer.avatar ? { avatar: peer.avatar } : {}),
     ...(peer.avatarMime ? { avatarMime: peer.avatarMime } : {}),
     ...(peer.bot ? { bot: true } : {}),
     ...(peer.botoes?.length ? { botoes: peer.botoes } : {}),
+    ...(peer.contaId ? { contaId: peer.contaId } : {}),
+    ...(peer.usuario ? { usuario: peer.usuario } : {}),
+    ...(peer.cargo ? { cargo: peer.cargo } : {}),
+    ...(peer.cargos?.length ? { cargos: peer.cargos } : {}),
+    mudoServidor: Boolean(peer.serverMuted),
+    surdoServidor: Boolean(peer.serverDeafened),
   };
 }
 
 function aplicarVolumesDe(peerId: string): void {
   const call = useCall.getState();
   const audio = useAudio.getState();
-  const name = call.participantes.find((p) => p.id === peerId)?.nome ?? "";
+  const participante = call.participantes.find((p) => p.id === peerId);
+  const name = participante?.nome ?? "";
   const settings = audio.volumesDe(name);
-  for (const tipo of ["voz", "transmissao"] as ChannelType[])
-    applyVolume(peerId, tipo, settings.silenciado ? 0 : settings[tipo]);
+  for (const tipo of ["voz", "transmissao"] as ChannelType[]) {
+    // The server can force "muted" when the room denies speaking; the presence is enough
+    // for the voice channel to stay silent even if a client keeps sending audio.
+    const semVoz = tipo === "voz" && Boolean(participante?.mudo);
+    applyVolume(peerId, tipo, settings.silenciado || semVoz ? 0 : settings[tipo]);
+  }
 }
 
 /**
@@ -245,6 +305,7 @@ function anunciarPresenca(): void {
     muted: mudo,
     screenSharing: useStreaming.getState().compartilhando,
     deafened: surdo,
+    camera: useCamera.getState().ligada,
   });
 }
 
@@ -408,9 +469,13 @@ function tratar(message: ServerMessage): void {
       // connections leaked.
       desmontarPares();
       call.definirSala(message.room);
+      void manterChamadaNativa(true);
       call.fecharPedidoDeSenha();
       sinalizacao.salaParaRetomar = message.room.code;
-      call.sincronizarParticipantes(message.peers.map(participanteDe));
+      const anteriores = new Map(call.participantes.map((item) => [item.id, item]));
+      call.sincronizarParticipantes(
+        message.peers.map((peer) => participanteDe(peer, anteriores.get(peer.id))),
+      );
       for (const peer of message.peers) {
         pares.garantir(peer.id, true);
         aplicarVolumesDe(peer.id);
@@ -420,11 +485,12 @@ function tratar(message: ServerMessage): void {
       // The capture was closed when leaving the previous call: it reopens if the person
       // is unmuted, instead of leaving it "unmuted" and without audio.
       void acoesDeAudio.aplicarMicrofoneNaSala();
-      som("entrou");
+      som(message.movido ? "moveu" : "entrou");
       return;
     }
     case "retomado": {
       // We returned to the same wave: the media connections remained standing.
+      void manterChamadaNativa(true);
       sinalizacao.seatToken = message.token ?? null;
       if (call.modo !== "servidor") sinalizacao.token = message.token ?? null;
       useCall.setState({ meuId: message.id });
@@ -436,7 +502,10 @@ function tratar(message: ServerMessage): void {
       );
       call.definirSala(message.room);
       sinalizacao.salaParaRetomar = message.room.code;
-      call.sincronizarParticipantes(message.peers.map(participanteDe));
+      const anteriores = new Map(call.participantes.map((item) => [item.id, item]));
+      call.sincronizarParticipantes(
+        message.peers.map((peer) => participanteDe(peer, anteriores.get(peer.id))),
+      );
       // The JWT may have won during the fall; the place is already guaranteed, so
       // renewing now only updates the token for routes HTTP.
       if (call.modo === "servidor") renovarAgora();
@@ -470,14 +539,16 @@ function tratar(message: ServerMessage): void {
           password: senhasDasSalas.get(sinalizacao.salaParaRetomar),
         });
       return;
-    case "peer-joined":
+    case "peer-joined": {
+      const anterior = call.participantes.find((p) => p.id === message.peer.id);
       call.sincronizarParticipantes([
         ...call.participantes.filter((p) => p.id !== message.peer.id),
-        participanteDe(message.peer),
+        participanteDe(message.peer, anterior),
       ]);
       aplicarVolumesDe(message.peer.id);
       som("entrou");
       return;
+    }
     case "bot:acao:resultado":
       // The card already disables the button while waiting; here's just what went wrong
       // needs a voice (bot down, action it no longer has…).
@@ -486,22 +557,120 @@ function tratar(message: ServerMessage): void {
       return;
     case "peer-updated": {
       const anterior = call.participantes.find((p) => p.id === message.peer.id);
-      call.alterarParticipante(message.peer.id, participanteDe(message.peer));
+      call.alterarParticipante(
+        message.peer.id,
+        participanteDe(message.peer, anterior),
+      );
       if (message.peer.screenSharing && anterior && !anterior.compartilhando)
         som("tela");
+      if (message.peer.camera)
+        sincronizarCamera(message.peer.id);
+      else useCamera.getState().esquecerRemota(message.peer.id);
+      aplicarVolumesDe(message.peer.id);
       atualizarTransmissoes();
       return;
     }
+    case "moderacao:estado": {
+      const eraMudoServidor = call.mudoServidor;
+      const eraSurdoServidor = call.surdoServidor;
+      call.definirModeracaoServidor({
+        mudo: message.mudo,
+        surdo: message.surdo,
+      });
+      const audio = useAudio.getState();
+      // When the moderator removes the punishment, the local state that was forced
+      // comes back too. The user can still mute/deafen by themselves afterwards.
+      if (!message.surdo && eraSurdoServidor && audio.surdo) {
+        void acoesDeAudio.alternarSurdez();
+      } else if (!message.mudo && eraMudoServidor && audio.mudo) {
+        void acoesDeAudio.alternarMicrofone();
+      }
+      if (message.mudo && !audio.mudo) {
+        acoesDeAudio.pararMicrofone();
+        audio.definirMudo(true);
+        void pares.atualizarTracks();
+        anunciarPresenca();
+        avisar(i18n.t("runtime.serverMuted"));
+      }
+      if (message.surdo && !audio.surdo) {
+        audio.definirSurdo(true, audio.mudo);
+        setMasterVolume(audio.volumeGeral, true);
+        anunciarPresenca();
+        avisar(i18n.t("runtime.serverDeafened"));
+      }
+      return;
+    }
+    case "moderacao:resultado": {
+      if (!message.ok) {
+        avisar(translateServerMessage(message.erro ?? ""));
+        return;
+      }
+      const nome = message.alvo ?? "";
+      if (message.acao === "banir")
+        avisar(
+          i18n.t("runtime.userBanned", {
+            nome,
+            count: message.removidas ?? 0,
+          }),
+        );
+      else if (message.acao === "mutar")
+        avisar(
+          i18n.t(
+            message.valor ? "runtime.userMuted" : "runtime.userUnmuted",
+            { nome },
+          ),
+        );
+      else
+        avisar(
+          i18n.t(
+            message.valor ? "runtime.userDeafened" : "runtime.userUndeafened",
+            { nome },
+          ),
+        );
+      return;
+    }
+    case "membro-movido":
+      avisar(
+        i18n.t("runtime.memberMoved", {
+          nome: message.nome,
+          sala: message.sala,
+        }),
+      );
+      return;
     case "peer-left":
       pares.remover(message.id);
       removerAudioDoParticipante(message.id);
+      useCamera.getState().esquecerRemota(message.id);
       call.removeParticipant(message.id);
       atualizarTransmissoes();
       som("saiu");
       return;
-    case "shake":
+    case "shake": {
+      const call = useCall.getState();
+      if (useAudio.getState().receberShake) {
+        const autor = call.participantes.find(
+          (pessoa) => pessoa.id === message.from,
+        );
+        useNotifications.getState().adicionar({
+          tipo: "atencao",
+          titulo:
+            autor?.nome ??
+            i18n.t("notifications.someoneCalledAttention"),
+          texto: call.sala
+            ? i18n.t("notifications.attentionInRoom", {
+                sala: call.sala.name,
+              })
+            : i18n.t("notifications.attentionText"),
+          sala: call.sala
+            ? { code: call.sala.code, name: call.sala.name }
+            : undefined,
+          autorId: message.from,
+          autorNome: autor?.nome,
+        });
+      }
       acoesDeAtencao.tremerATela();
       return;
+    }
     case "signal":
       void pares.tratarSinal(message.from, message.signal);
       return;
@@ -544,6 +713,7 @@ function tratar(message: ServerMessage): void {
       desmontarPares();
       sinalizacao.salaParaRetomar = null;
       useCall.getState().definirSala(null);
+      void acoesDeCamera.pararCamera();
       avisar(translateServerMessage(message.message));
       return;
     case "sala-apagada":
@@ -551,6 +721,7 @@ function tratar(message: ServerMessage): void {
       desmontarPares();
       sinalizacao.salaParaRetomar = null;
       useCall.getState().definirSala(null);
+      void acoesDeCamera.pararCamera();
       avisar(translateServerMessage(message.message));
       return;
     case "error":
@@ -565,6 +736,7 @@ function tratar(message: ServerMessage): void {
 function desmontarPares(): void {
   for (const par of pares.listar()) removerAudioDoParticipante(par.id);
   pares.removerTodos();
+  useCamera.getState().limparRemotas();
   useCall.getState().sincronizarParticipantes([]);
   atualizarTransmissoes();
 }
@@ -599,6 +771,25 @@ export function start(mostrarAviso: Aviso): void {
     },
   );
   sinalizacao.aoMedirLatencia((ms) => useCall.getState().definirLatencia(ms));
+  // Returning from the background should be silent: reconnect immediately and
+  // go through "connecting" instead of showing the loss screen for a socket
+  // that only slept with the app.
+  let escondidoEm: number | null = null;
+  if (typeof document !== "undefined") {
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "hidden") {
+        escondidoEm = Date.now();
+        return;
+      }
+      const escondeu = escondidoEm === null ? 0 : Date.now() - escondidoEm;
+      escondidoEm = null;
+      if (!useCall.getState().autenticado) return;
+      if (sinalizacao.estado.incompativel) return;
+      // A quick glance at another app should not tear down a healthy socket.
+      if (escondeu < 1500 && sinalizacao.estado.conectado) return;
+      sinalizacao.retomarSilencioso();
+    });
+  }
   prepararAudio();
   // Anyone who has already entered with a temporary name enters alone: ​​the credentials will
   // on first contact, and the input modal waits instead of blinking.
@@ -739,14 +930,43 @@ export function forgetRoomPassword(codigo: string): void {
   senhasDasSalas.delete(codigo);
 }
 
+/** Moderation: move a participant to another voice room. */
+export function moverMembro(peerId: string, codigo: string): void {
+  sinalizacao.enviar({
+    type: "mover-membro",
+    para: peerId,
+    sala: codigo.toUpperCase(),
+  });
+}
+
+/** Moderation menu: ban by IP, server mute and server deafen. */
+export function moderarUsuario(
+  acao: "banir" | "mutar" | "ensurdecer",
+  alvo: { id?: string; contaId?: string; nome?: string; tag?: string },
+  valor?: boolean,
+  motivo?: string,
+  alvoTipo?: "ip" | "tag",
+): void {
+  sinalizacao.enviar({
+    type: "moderacao:usuario",
+    acao,
+    alvo,
+    ...(alvoTipo ? { alvoTipo } : {}),
+    ...(valor === undefined ? {} : { valor }),
+    ...(motivo ? { motivo } : {}),
+  });
+}
+
 export function sairDaSala(): void {
   som("saiu");
   sinalizacao.enviar({ type: "leave-room" });
   desmontarPares();
   useCall.getState().definirSala(null);
   sinalizacao.salaParaRetomar = null;
+  void manterChamadaNativa(false);
   if (useStreaming.getState().compartilhando) void stopStreaming();
   pararMicrofone();
+  void acoesDeCamera.pararCamera();
   anunciarPresenca();
 }
 

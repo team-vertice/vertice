@@ -7,6 +7,10 @@ export type Permissao =
   | "administrador"
   | "gerenciar_cargos"
   | "gerenciar_membros"
+  | "banir_membros"
+  | "silenciar_membros"
+  | "ensurdecer_membros"
+  | "mover_membros"
   | "moderar_chat"
   | "gerenciar_efeitos"
   | "adicionar_efeitos"
@@ -119,6 +123,34 @@ export const PERMISSOES: {
     descricaoKey: "roles.permissionsCatalog.gerenciar_membros.description",
   },
   {
+    chave: "banir_membros",
+    rotulo: "Ban members",
+    descricao: "Ban by IP and delete the person's content on the server.",
+    rotuloKey: "roles.permissionsCatalog.banir_membros.label",
+    descricaoKey: "roles.permissionsCatalog.banir_membros.description",
+  },
+  {
+    chave: "silenciar_membros",
+    rotulo: "Mute members",
+    descricao: "Mute another person's microphone on the server.",
+    rotuloKey: "roles.permissionsCatalog.silenciar_membros.label",
+    descricaoKey: "roles.permissionsCatalog.silenciar_membros.description",
+  },
+  {
+    chave: "ensurdecer_membros",
+    rotulo: "Deafen members",
+    descricao: "Deafen another person on the server.",
+    rotuloKey: "roles.permissionsCatalog.ensurdecer_membros.label",
+    descricaoKey: "roles.permissionsCatalog.ensurdecer_membros.description",
+  },
+  {
+    chave: "mover_membros",
+    rotulo: "Move members",
+    descricao: "Move people between voice rooms.",
+    rotuloKey: "roles.permissionsCatalog.mover_membros.label",
+    descricaoKey: "roles.permissionsCatalog.mover_membros.description",
+  },
+  {
     chave: "moderar_chat",
     rotulo: "Moderate chat",
     descricao: "Pin and delete anyone's messages.",
@@ -151,7 +183,25 @@ export const PERMISSOES: {
 /**
  * Permissions that only exist within a room (Discord style).
  */
-export type RoomPermission = "acessar" | "conversar";
+export type RoomPermission =
+  | "acessar"
+  | "gerenciar_sala"
+  | "gerenciar_permissoes"
+  | "ler_historico"
+  | "conversar"
+  | "anexar_arquivos"
+  | "incorporar_links"
+  | "mencionar_todos"
+  | "usar_bots"
+  | "fixar_mensagens"
+  | "apagar_mensagens"
+  | "conectar"
+  | "falar"
+  | "ligar_camera"
+  | "compartilhar_tela"
+  | "usar_efeitos";
+
+export type RoomPermissionCategory = "geral" | "texto" | "voz";
 
 /**
  * Absent = inherits. There is no third value: it avoids an impossible state.
@@ -174,22 +224,137 @@ export const ROOM_PERMISSIONS: {
   chave: RoomPermission;
   rotulo: string;
   descricao: string;
+  categoria: RoomPermissionCategory;
   rotuloKey?: `rooms.permissions.catalog.${RoomPermission}.label`;
   descricaoKey?: `rooms.permissions.catalog.${RoomPermission}.description`;
 }[] = [
   {
     chave: "acessar",
-    rotulo: "Access the room",
-    descricao: "See the room in the list, join the call and read the chat.",
+    rotulo: "View and join",
+    descricao: "See the room in the list, join it and open the chat.",
+    categoria: "geral",
     rotuloKey: "rooms.permissions.catalog.acessar.label",
     descricaoKey: "rooms.permissions.catalog.acessar.description",
   },
   {
+    chave: "gerenciar_sala",
+    rotulo: "Manage room",
+    descricao: "Rename, delete the room and organize the sidebar groups.",
+    categoria: "geral",
+    rotuloKey: "rooms.permissions.catalog.gerenciar_sala.label",
+    descricaoKey: "rooms.permissions.catalog.gerenciar_sala.description",
+  },
+  {
+    chave: "gerenciar_permissoes",
+    rotulo: "Manage permissions",
+    descricao: "Open this screen and change who can do what in this room.",
+    categoria: "geral",
+    rotuloKey: "rooms.permissions.catalog.gerenciar_permissoes.label",
+    descricaoKey: "rooms.permissions.catalog.gerenciar_permissoes.description",
+  },
+  {
+    chave: "ler_historico",
+    rotulo: "Read history",
+    descricao: "See old messages and the room chat.",
+    categoria: "texto",
+    rotuloKey: "rooms.permissions.catalog.ler_historico.label",
+    descricaoKey: "rooms.permissions.catalog.ler_historico.description",
+  },
+  {
     chave: "conversar",
     rotulo: "Send messages",
-    descricao: "Write and send files in this room's chat.",
+    descricao: "Write text messages in the chat.",
+    categoria: "texto",
     rotuloKey: "rooms.permissions.catalog.conversar.label",
     descricaoKey: "rooms.permissions.catalog.conversar.description",
+  },
+  {
+    chave: "anexar_arquivos",
+    rotulo: "Attach files",
+    descricao: "Send images, videos, audio and other files.",
+    categoria: "texto",
+    rotuloKey: "rooms.permissions.catalog.anexar_arquivos.label",
+    descricaoKey: "rooms.permissions.catalog.anexar_arquivos.description",
+  },
+  {
+    chave: "incorporar_links",
+    rotulo: "Preview links",
+    descricao: "Generate the preview for links pasted in the chat.",
+    categoria: "texto",
+    rotuloKey: "rooms.permissions.catalog.incorporar_links.label",
+    descricaoKey: "rooms.permissions.catalog.incorporar_links.description",
+  },
+  {
+    chave: "mencionar_todos",
+    rotulo: "Mention @everyone",
+    descricao: "Notify everyone who sees the room with @everyone.",
+    categoria: "texto",
+    rotuloKey: "rooms.permissions.catalog.mencionar_todos.label",
+    descricaoKey: "rooms.permissions.catalog.mencionar_todos.description",
+  },
+  {
+    chave: "usar_bots",
+    rotulo: "Use bots",
+    descricao: "Press the buttons and use the commands of the room bots.",
+    categoria: "texto",
+    rotuloKey: "rooms.permissions.catalog.usar_bots.label",
+    descricaoKey: "rooms.permissions.catalog.usar_bots.description",
+  },
+  {
+    chave: "fixar_mensagens",
+    rotulo: "Pin messages",
+    descricao: "Pin and unpin anyone's messages.",
+    categoria: "texto",
+    rotuloKey: "rooms.permissions.catalog.fixar_mensagens.label",
+    descricaoKey: "rooms.permissions.catalog.fixar_mensagens.description",
+  },
+  {
+    chave: "apagar_mensagens",
+    rotulo: "Delete messages",
+    descricao: "Delete messages sent by other people.",
+    categoria: "texto",
+    rotuloKey: "rooms.permissions.catalog.apagar_mensagens.label",
+    descricaoKey: "rooms.permissions.catalog.apagar_mensagens.description",
+  },
+  {
+    chave: "conectar",
+    rotulo: "Connect to the call",
+    descricao: "Join the room's voice call.",
+    categoria: "voz",
+    rotuloKey: "rooms.permissions.catalog.conectar.label",
+    descricaoKey: "rooms.permissions.catalog.conectar.description",
+  },
+  {
+    chave: "falar",
+    rotulo: "Speak",
+    descricao: "Transmit the microphone to the call.",
+    categoria: "voz",
+    rotuloKey: "rooms.permissions.catalog.falar.label",
+    descricaoKey: "rooms.permissions.catalog.falar.description",
+  },
+  {
+    chave: "ligar_camera",
+    rotulo: "Turn on camera",
+    descricao: "Transmit the camera in the call.",
+    categoria: "voz",
+    rotuloKey: "rooms.permissions.catalog.ligar_camera.label",
+    descricaoKey: "rooms.permissions.catalog.ligar_camera.description",
+  },
+  {
+    chave: "compartilhar_tela",
+    rotulo: "Share screen",
+    descricao: "Transmit the screen or a window in the call.",
+    categoria: "voz",
+    rotuloKey: "rooms.permissions.catalog.compartilhar_tela.label",
+    descricaoKey: "rooms.permissions.catalog.compartilhar_tela.description",
+  },
+  {
+    chave: "usar_efeitos",
+    rotulo: "Play effects",
+    descricao: "Play the sound effects in the room.",
+    categoria: "voz",
+    rotuloKey: "rooms.permissions.catalog.usar_efeitos.label",
+    descricaoKey: "rooms.permissions.catalog.usar_efeitos.description",
   },
 ];
 

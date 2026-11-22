@@ -1,0 +1,57 @@
+.moderation-menu {
+  position: fixed;
+  z-index: 60;
+  display: grid;
+  gap: 2px;
+  padding: 6px;
+  border: 1px solid var(--line, #2a2d2a);
+  border-radius: 10px;
+  background: var(--panel, #171917);
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.45);
+}
+
+.moderation-menu header {
+  display: grid;
+  gap: 2px;
+  padding: 6px 8px 8px;
+  border-bottom: 1px solid var(--line, #2a2d2a);
+  margin-bottom: 4px;
+}
+
+.moderation-menu header strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+}
+
+.moderation-menu header small {
+  color: var(--muted, #8e938e);
+  font-size: 11px;
+}
+
+.moderation-menu button {
+  width: 100%;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text, #e7e9e7);
+  text-align: left;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.moderation-menu button:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.moderation-menu button.is-danger {
+  color: #ef806b;
+}
+
+.moderation-menu button:disabled {
+  color: var(--muted, #8e938e);
+  cursor: not-allowed;
+}

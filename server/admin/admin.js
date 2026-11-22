@@ -6,6 +6,7 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 import http from "node:http";
 import { createBotRoutes } from "./bots.js";
+import { BanError, createBans } from "./bans.js";
 import { PAGINA } from "./page.js";
 import { instanceLanguage } from "../config/language.js";
 
@@ -24,6 +25,22 @@ const json = (response, status, body) => {
   response.end(JSON.stringify(body));
 };
 
+async function readJson(request, limit = 32 * 1024) {
+  const parts = [];
+  let total = 0;
+  for await (const part of request) {
+    total += part.length;
+    if (total > limit) throw new BanError("Corpo grande demais.");
+    parts.push(part);
+  }
+  if (!parts.length) return {};
+  try {
+    return JSON.parse(Buffer.concat(parts).toString("utf8"));
+  } catch {
+    throw new BanError("JSON inválido.");
+  }
+}
+
 /**
  * @param {object} deps
  * @param {ReturnType<import("./log.js").createLog>} deps.registro
@@ -37,6 +54,7 @@ const json = (response, status, body) => {
 export function createAdmin({
   log,
   installers,
+  bans = createBans(),
   bots = null,
   avatarStorage = null,
   avatarMaxMb = 0,
@@ -154,6 +172,65 @@ export function createAdmin({
       const input = (await installers.list()).find((i) => i.id === id);
       if (!(await installers.delete(id))) return json(response, 404, { erro: "Instalador não encontrado.", codigo: "nao-encontrado" });
       log.info("admin", `installer deleted: ${input?.rotulo} ${input?.versao} (${input?.nome})`, { id });
+      response.writeHead(204);
+      return response.end();
+    }
+    if (request.method === "GET" && pathname === "/api/banidos") {
+      return json(response, 200, { banidos: await bans.list() });
+    }
+    if (request.method === "POST" && pathname === "/api/banidos") {
+      try {
+        const body = await readJson(request);
+        const tipo = body.tipo === "timeout" ? "timeout" : "ban";
+        const minutos = Number(body.minutos);
+        if (tipo === "timeout" && (!Number.isFinite(minutos) || minutos <= 0))
+          return json(response, 400, { erro: "Informe os minutos do timeout.", codigo: "invalido" });
+        const expiraEm = tipo === "timeout" ? Date.now() + Math.min(minutos, 525_600) * 60_000 : null;
+        const porTag = body.alvoTipo === "tag" || body.tag !== undefined;
+        const banido = await bans.set({
+          ...(porTag ? { tag: body.tag } : { ip: body.ip }),
+          motivo: body.motivo,
+          tipo,
+          expiraEm,
+          criadoPor: user,
+        });
+        const alvo = banido.alvoTipo === "tag" ? banido.tag : banido.ip;
+        log.warning(
+          "admin",
+          `${banido.alvoTipo === "tag" ? "Tag" : "IP"} ${banido.tipo === "timeout" ? "timeout" : "banned"}: ${alvo}`,
+          { motivo: banido.motivo, expiraEm: banido.expiraEm },
+        );
+        return json(response, 201, { banido });
+      } catch (cause) {
+        if (!(cause instanceof BanError)) throw cause;
+        return json(response, 400, { erro: cause.message, codigo: cause.codigo });
+      }
+    }
+    const tagRoute = /^\/api\/banidos\/tag\/([^/]+)$/.exec(pathname);
+    if (tagRoute && request.method === "DELETE") {
+      let tag;
+      try {
+        tag = decodeURIComponent(tagRoute[1]);
+      } catch {
+        return json(response, 400, { erro: "Tag inválida.", codigo: "invalido" });
+      }
+      if (!(await bans.removeTag(tag)))
+        return json(response, 404, { erro: "Tag não encontrada.", codigo: "nao-encontrado" });
+      log.info("admin", `Tag liberada: ${tag}`);
+      response.writeHead(204);
+      return response.end();
+    }
+    const banRoute = /^\/api\/banidos\/([^/]+)$/.exec(pathname);
+    if (banRoute && request.method === "DELETE") {
+      let ip;
+      try {
+        ip = decodeURIComponent(banRoute[1]);
+      } catch {
+        return json(response, 400, { erro: "IP inválido.", codigo: "invalido" });
+      }
+      if (!(await bans.remove(ip)))
+        return json(response, 404, { erro: "IP não encontrado.", codigo: "nao-encontrado" });
+      log.info("admin", `IP liberado: ${ip}`);
       response.writeHead(204);
       return response.end();
     }

@@ -33,6 +33,9 @@ contextBridge.exposeInMainWorld("vertice", {
       return () => ipcRenderer.removeListener("vertice:atualizacao", repassar);
     },
   },
+  // Keeps the call alive when the window goes to the tray.
+  definirSegundoPlano: (ativo) =>
+    ipcRenderer.invoke("vertice:segundo-plano", ativo),
   // Global shortcuts: active while the app is in the background.
   definirAtalhos: (mapa) => ipcRenderer.invoke("vertice:atalhos", mapa),
   aoAtalho: (listener) => {

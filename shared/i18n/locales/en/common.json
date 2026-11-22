@@ -129,6 +129,19 @@
     "reconnectingBanner": "Can't reach the server. Reconnecting…",
     "ariaLabel": "Server offline"
   },
+  "serverSetup": {
+    "eyebrow": "server",
+    "title": "Where is your Vértice?",
+    "description": "Enter the address of the server you use. The app will remember it.",
+    "address": "Server URL",
+    "placeholder": "https://vertice.example.com",
+    "connect": "Connect",
+    "checking": "Checking server…",
+    "invalid": "Invalid address. Try something like https://vertice.example.com.",
+    "notVertice": "That address did not answer as a Vértice server.",
+    "timeout": "The server did not answer in time.",
+    "hint": "The address is saved on this device."
+  },
   "updates": {
     "title": "Updates",
     "check": "Check now",
@@ -147,7 +160,13 @@
     "unavailable": "Automatic updates are unavailable in this installation.",
     "onlyAppImage": "On Linux, automatic updates are available in the AppImage. This .deb installation must be updated by the package manager.",
     "readyShort": "Update {{versao}} is ready.",
-    "readyHint": "It will be installed when Vértice quits."
+    "readyHint": "It will be installed when Vértice quits.",
+    "androidAvailable": "Android update {{versao}} available.",
+    "installNow": "Download and install",
+    "androidDownloading": "Downloading… {{percentual}}%",
+    "androidDownloadingShort": "Downloading…",
+    "androidPermission": "Allow installing unknown apps in settings, then tap install again.",
+    "androidError": "Could not update: {{motivo}}"
   },
   "google": {
     "noCredential": "Google did not return a credential.",
@@ -182,6 +201,18 @@
     "soundDetail": "plays a sound with the notification",
     "localOnly": "Only on this machine; nobody else is affected.",
     "mentioned": "{{autor}} mentioned you",
+    "clear": "Clear",
+    "empty": "No notifications.",
+    "openRoom": "Open room",
+    "someoneCalledAttention": "Someone",
+    "attentionInRoom": "Called your attention in {{sala}}.",
+    "attentionText": "Called your attention.",
+    "unreadAria": "{{count}} unread notifications",
+    "kinds": {
+      "attention": "attention call",
+      "message": "message",
+      "mention": "mention"
+    },
     "sentFile": "sent a file"
   },
   "rooms": {
@@ -238,7 +269,9 @@
       "speaking": "speaking",
       "muted": "muted",
       "deafened": "deafened",
-      "sharing": "sharing"
+      "sharing": "sharing",
+      "camera": "camera on",
+      "dragMember": "Drag to move to another voice room"
     },
     "create": {
       "title": "New room",
@@ -320,13 +353,74 @@
       "deny": "deny",
       "catalog": {
         "acessar": {
-          "label": "Access the room",
-          "description": "See the room in the list, join the call and read the chat."
+          "label": "View and join",
+          "description": "See the room in the list, join it and open the chat."
+        },
+        "gerenciar_sala": {
+          "label": "Manage room",
+          "description": "Rename, delete the room and organize the sidebar groups."
+        },
+        "gerenciar_permissoes": {
+          "label": "Manage permissions",
+          "description": "Open this screen and change who can do what in this room."
+        },
+        "ler_historico": {
+          "label": "Read history",
+          "description": "See old messages and the room chat."
         },
         "conversar": {
           "label": "Send messages",
-          "description": "Write and send files in this room's chat."
+          "description": "Write text messages in the chat."
+        },
+        "anexar_arquivos": {
+          "label": "Attach files",
+          "description": "Send images, videos, audio and other files."
+        },
+        "incorporar_links": {
+          "label": "Preview links",
+          "description": "Generate the preview for links pasted in the chat."
+        },
+        "mencionar_todos": {
+          "label": "Mention @everyone",
+          "description": "Notify everyone who sees the room with @everyone."
+        },
+        "usar_bots": {
+          "label": "Use bots",
+          "description": "Press the buttons and use the commands of the room bots."
+        },
+        "fixar_mensagens": {
+          "label": "Pin messages",
+          "description": "Pin and unpin anyone's messages."
+        },
+        "apagar_mensagens": {
+          "label": "Delete messages",
+          "description": "Delete messages sent by other people."
+        },
+        "conectar": {
+          "label": "Connect to the call",
+          "description": "Join the room's voice call."
+        },
+        "falar": {
+          "label": "Speak",
+          "description": "Transmit the microphone to the call."
+        },
+        "ligar_camera": {
+          "label": "Turn on camera",
+          "description": "Transmit the camera in the call."
+        },
+        "compartilhar_tela": {
+          "label": "Share screen",
+          "description": "Transmit the screen or a window in the call."
+        },
+        "usar_efeitos": {
+          "label": "Play effects",
+          "description": "Play the sound effects in the room."
         }
+      },
+      "categories": {
+        "geral": "General",
+        "texto": "Text",
+        "voz": "Voice"
       }
     }
   },
@@ -353,7 +447,9 @@
     "chooseRoomTitle": "Choose a room to get started.",
     "chooseRoomDescription": "Create a new one or join with a code in the sidebar.",
     "listenTitle": "A place to listen.",
-    "listenDescription": "When you share your screen, you choose the source and whether system audio comes along."
+    "listenDescription": "When you share your screen, you choose the source and whether system audio comes along.",
+    "openMenu": "Open rooms and participants",
+    "closeMenu": "Close rooms and participants"
   },
   "call": {
     "top": {
@@ -390,8 +486,21 @@
       "audioSettings": "Audio settings",
       "stopSharing": "Stop sharing",
       "shareScreen": "Share screen and system audio",
+      "turnCameraOn": "Turn camera on",
+      "turnCameraOff": "Turn camera off",
       "leave": "Leave room",
-      "hangUp": "Hang up"
+      "hangUp": "Hang up",
+      "serverMuted": "Muted by a moderator",
+      "serverDeafened": "Deafened by a moderator"
+    },
+    "camera": {
+      "settings": "Camera settings",
+      "title": "Camera",
+      "device": "Device",
+      "systemDefault": "System default",
+      "deviceFallback": "Camera {{numero}}",
+      "quality": "Quality",
+      "qualityNote": "This device goes up to {{largura}}×{{altura}} · {{fps}} fps."
     },
     "stage": {
       "liveNow": "live now",
@@ -399,8 +508,8 @@
       "manyPeople": "people in the room",
       "viewMode": "View mode",
       "grid": "Participant grid",
-      "highlight": "Highlight the stream",
-      "broadcastOnly": "Stream only",
+      "highlight": "Focus",
+      "broadcastOnly": "Cinema",
       "callEveryone": "Get everyone's attention",
       "callEveryoneShort": "call everyone",
       "live": "live",
@@ -411,7 +520,13 @@
       "volumeOf": "Volume for {{nome}}",
       "callAttention": "Get {{nome}}'s attention",
       "bot": "Bot",
-      "participant": "participant"
+      "participant": "participant",
+      "detach": "Pop out stage",
+      "fullscreen": "Fullscreen stage",
+      "exitFullscreen": "Exit fullscreen",
+      "detachedTitle": "Stage in a separate window",
+      "detachedHint": "The stage is open in another window. Close it or bring the stage back to continue here.",
+      "bringBack": "Bring the stage back"
     },
     "video": {
       "sharing": "{{nome}} is sharing",
@@ -428,6 +543,7 @@
       "deafened": "deafened",
       "muted": "muted",
       "sharing": "sharing",
+      "camera": "camera on",
       "empty": "Empty room — nobody here right now. The chat stays open on the side."
     },
     "bot": {
@@ -544,6 +660,7 @@
   "audio": {
     "panel": {
       "title": "Audio settings",
+      "close": "Close audio settings",
       "myMic": "My microphone",
       "myMicNote": "this changes what others hear from you",
       "microphone": "Microphone",
@@ -706,6 +823,22 @@
         "label": "Manage members",
         "description": "Give and remove roles below yours."
       },
+      "banir_membros": {
+        "label": "Ban members",
+        "description": "Ban by IP and delete the person's content on the server."
+      },
+      "silenciar_membros": {
+        "label": "Mute members",
+        "description": "Mute another person's microphone on the server."
+      },
+      "ensurdecer_membros": {
+        "label": "Deafen members",
+        "description": "Deafen another person on the server."
+      },
+      "mover_membros": {
+        "label": "Move members",
+        "description": "Move people between voice rooms."
+      },
       "moderar_chat": {
         "label": "Moderate chat",
         "description": "Pin and delete anyone's messages."
@@ -801,9 +934,22 @@
     "sharedWithAudioCut": "Screen and audio shared; the app sound is cut to avoid echo.",
     "sharedNoAudioFound": "Screen shared, but I couldn't find the system audio.",
     "micPermission": "Allow microphone access to talk.",
+    "cameraDenied": "Allow camera access. If the browser does not show the request, allow the camera in the site settings.",
+    "cameraFailed": "Could not open the camera: {{motivo}}",
+    "cameraUnsupported": "The camera requires HTTPS (or localhost) and a browser with video support.",
+    "cameraNotFound": "No camera found on this device.",
+    "cameraBusy": "Could not open the camera: it may be in use by another app.",
     "micOpenFailed": "Couldn't open that microphone.",
     "outputUnavailable": "That sound output isn't available; using the system default.",
-    "noiseSuppressionFallback": "RNNoise is not available for this audio; using the browser suppressor."
+    "noiseSuppressionFallback": "RNNoise is not available for this audio; using the browser suppressor.",
+    "memberMoved": "{{nome}} was moved to {{sala}}.",
+    "serverMuted": "You were muted by a moderator.",
+    "serverDeafened": "You were deafened by a moderator.",
+    "userBanned": "{{nome}} was banned. {{count}} messages deleted.",
+    "userMuted": "{{nome}} was muted on the server.",
+    "userUnmuted": "{{nome}} can speak again.",
+    "userDeafened": "{{nome}} was deafened on the server.",
+    "userUndeafened": "{{nome}} can hear again."
   },
   "server": {
     "invalidMessage": "Invalid message.",
@@ -920,5 +1066,28 @@
     "incompatibleVersion": "Client on version {{versao}} (protocol {{protocolo}}) and server on {{versaoServidor}} (protocol {{protocoloServidor}}). Update the app.",
     "invalidCredentialsFormat": "Use a name with 3 to 20 characters and a password with 4 or more characters.",
     "badCredentials": "Incorrect name or password."
+  },
+  "moderation": {
+    "menu": "Moderate {{nome}}",
+    "ban": "Ban by IP and delete content",
+    "mute": "Server mute voice",
+    "unmute": "Restore voice",
+    "deafen": "Server deafen",
+    "undeafen": "Remove deafen",
+    "offline": "User offline: they must be online to be moderated.",
+    "confirmBan": "Ban {{nome}}? The IP is added to the ban list and all of the person's content will be deleted.",
+    "banIp": "Ban by IP and delete content",
+    "banTag": "Ban the tag @{{tag}} and delete content",
+    "confirmBanIp": "Ban {{nome}} by IP? The IP is added to the ban list and all of the person's content will be deleted.",
+    "confirmBanTag": "Ban the tag @{{tag}}? The tag is added to the ban list and all of the person's content will be deleted."
+  },
+  "profile": {
+    "cardAria": "Profile of {{nome}}",
+    "noRoles": "No role",
+    "addRole": "Add role",
+    "chooseRole": "Choose role",
+    "noRolesToAdd": "No role available",
+    "loadingRoles": "Loading roles…",
+    "removeRole": "Remove role {{nome}}"
   }
 }

@@ -53,4 +53,17 @@ export function useBodyClasses(): void {
     document.addEventListener("fullscreenchange", sincronizar);
     return () => document.removeEventListener("fullscreenchange", sincronizar);
   }, []);
+
+  // Compact layout: portrait phones and short/landscape screens. The drawer and
+  // the top bar are driven by this class, not by scattered width breakpoints.
+  useEffect(() => {
+    const media = window.matchMedia(
+      "(max-width: 860px), (max-height: 560px) and (max-width: 1000px)",
+    );
+    const sincronizar = () =>
+      document.body.classList.toggle("layout-mobile", media.matches);
+    sincronizar();
+    media.addEventListener("change", sincronizar);
+    return () => media.removeEventListener("change", sincronizar);
+  }, []);
 }

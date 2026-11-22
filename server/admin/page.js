@@ -75,6 +75,7 @@ export const PAGINA = `<!doctype html>
     <button id="aba-logs" class="ativa" data-i18n="tabs.logs">Logs</button>
     <button id="aba-instaladores" data-i18n="tabs.installers">Instaladores</button>
     <button id="aba-bots" data-i18n="tabs.bots">Bots</button>
+    <button id="aba-rede" data-i18n="tabs.network">Rede</button>
   </nav>
   <select id="idioma" aria-label="Idioma" data-i18n-aria-label="language">
     <option value="pt">Português</option>
@@ -128,7 +129,43 @@ export const PAGINA = `<!doctype html>
       </div>
       <div id="aviso"></div>
       <div style="color:var(--muted);font-size:12px" data-i18n="installers.sendHint">Enviar com o mesmo sistema e rótulo substitui o arquivo anterior. Quem baixa recebe o link por /baixar/… no servidor principal.</div>
-      <div style="color:var(--muted);font-size:12px;margin-top:6px" data-i18n="installers.updateHint">O AppImage/.deb (Linux) e o .exe (Windows) enviados aqui também alimentam a atualização automática. No Linux, envie o AppImage e o .deb com rótulos diferentes. No Windows, envie também o .blockmap para permitir atualizações diferenciais.</div>
+      <div style="color:var(--muted);font-size:12px;margin-top:6px" data-i18n="installers.updateHint">O AppImage/.deb (Linux), o .exe (Windows) e o .apk (Android) enviados aqui também alimentam a atualização automática e o download pelo site. No Linux, envie o AppImage e o .deb com rótulos diferentes. No Windows, envie também o .blockmap. No Android, envie o .apk com a mesma versão do app.</div>
+    </fieldset>
+  </section>
+  <section id="rede-aba" hidden>
+    <p style="color:var(--muted);font-size:12px;margin-top:0" data-i18n="network.intro">Bloqueie um IP ou aplique um timeout temporário. A lista fica no banco e vale para o servidor principal.</p>
+    <table>
+      <thead><tr>
+        <th data-i18n="network.target">Alvo</th>
+        <th data-i18n="network.kind">Tipo</th>
+        <th data-i18n="network.reason">Motivo</th>
+        <th data-i18n="network.expires">Expira</th>
+        <th data-i18n="network.created">Criado</th>
+        <th></th>
+      </tr></thead>
+      <tbody id="banidos-lista"></tbody>
+    </table>
+    <fieldset>
+      <legend data-i18n="network.new">Banir IP ou tag</legend>
+      <label><span data-i18n="network.targetType">Tipo de alvo</span>
+        <select id="ban-alvo-tipo">
+          <option value="ip" data-i18n="network.ip">IP</option>
+          <option value="tag" data-i18n="network.tag">Tag</option>
+        </select>
+      </label>
+      <label><span data-i18n="network.target">Alvo</span> <input id="ban-alvo" size="28" placeholder="203.0.113.7 / @usuario"></label>
+      <label><span data-i18n="network.reason">Motivo</span> <input id="ban-motivo" size="28" data-i18n-placeholder="network.reasonPlaceholder" placeholder="Abuso"></label>
+      <label><span data-i18n="network.kind">Tipo</span>
+        <select id="ban-tipo">
+          <option value="ban" data-i18n="network.ban">Banimento</option>
+          <option value="timeout" data-i18n="network.timeout">Timeout</option>
+        </select>
+      </label>
+      <label><span data-i18n="network.minutes">Minutos (timeout)</span> <input id="ban-minutos" type="number" min="1" value="60"></label>
+      <div class="barra">
+        <button class="acao" id="banir" data-i18n="network.apply">Aplicar</button>
+        <span id="ban-aviso"></span>
+      </div>
     </fieldset>
   </section>
   <section id="bots-aba" hidden>
@@ -187,6 +224,30 @@ export const PAGINA = `<!doctype html>
       "tabs.logs": "Logs",
       "tabs.installers": "Instaladores",
       "tabs.bots": "Bots",
+      "tabs.network": "Rede",
+      "network.intro": "Bloqueie um IP ou uma tag (@login) e aplique um timeout temporário. A lista fica no banco e vale para o servidor principal.",
+      "network.ip": "IP",
+      "network.tag": "Tag",
+      "network.target": "Alvo",
+      "network.targetType": "Tipo de alvo",
+      "network.kind": "Tipo",
+      "network.reason": "Motivo",
+      "network.reasonPlaceholder": "Abuso",
+      "network.ban": "Banimento",
+      "network.timeout": "Timeout",
+      "network.minutes": "Minutos (timeout)",
+      "network.expires": "Expira",
+      "network.created": "Criado",
+      "network.permanent": "Permanente",
+      "network.new": "Banir IP ou tag",
+      "network.apply": "Aplicar",
+      "network.remove": "Liberar",
+      "network.confirmRemove": "Liberar {{alvo}}?",
+      "network.empty": "Nenhum IP ou tag banido.",
+      "network.needTarget": "Informe um IP ou uma tag válida.",
+      "network.saved": "Alvo bloqueado.",
+      "network.error": "Não consegui concluir.",
+      "network.connectionLost": "Conexão interrompida.",
       "status.connecting": "conectando…",
       "status.live": "ao vivo",
       "status.reconnecting": "reconectando…",
@@ -223,7 +284,7 @@ export const PAGINA = `<!doctype html>
       "installers.labelHint": "Rótulo (aparece para quem baixa)",
       "installers.send": "Enviar",
       "installers.sendHint": "Enviar com o mesmo sistema e rótulo substitui o arquivo anterior. Quem baixa recebe o link por /baixar/… no servidor principal.",
-      "installers.updateHint": "O AppImage/.deb (Linux) e o .exe (Windows) enviados aqui também alimentam a atualização automática. No Linux, envie o AppImage e o .deb com rótulos diferentes. No Windows, envie também o .blockmap para permitir atualizações diferenciais.",
+      "installers.updateHint": "O AppImage/.deb (Linux), o .exe (Windows) e o .apk (Android) enviados aqui também alimentam a atualização automática e o download pelo site. No Linux, envie o AppImage e o .deb com rótulos diferentes. No Windows, envie também o .blockmap. No Android, envie o .apk com a mesma versão do app.",
       "installers.empty": "Nenhum instalador enviado ainda.",
       "installers.delete": "Apagar",
       "installers.confirmDelete": "Apagar {{rotulo}} {{versao}}?",
@@ -294,7 +355,7 @@ export const PAGINA = `<!doctype html>
       "server.internalError": "Erro interno.",
       "server.botsOffline": "Bots desligados: o banco do módulo não abriu.",
       "server.tryAgain": "Não consegui concluir; tente de novo.",
-      "server.invalidFileName": "Nome de arquivo inválido: use .exe, .msi, .deb, .rpm, .AppImage, .dmg, .pkg, .zip ou .tar.gz.",
+      "server.invalidFileName": "Nome de arquivo inválido: use .exe, .msi, .deb, .rpm, .AppImage, .dmg, .pkg, .zip, .tar.gz, .blockmap ou .apk.",
       "server.invalidSystem": "Sistema inválido (use {{systems}}).",
       "server.invalidLabel": "Informe o rótulo (ex.: Linux (.deb)).",
       "server.invalidVersion": "Versão inválida (ex.: 1.4.3).",
@@ -318,6 +379,30 @@ export const PAGINA = `<!doctype html>
       "tabs.logs": "Logs",
       "tabs.installers": "Installers",
       "tabs.bots": "Bots",
+      "tabs.network": "Network",
+      "network.intro": "Block an IP or a tag (@login) and apply a temporary timeout. The list is stored in the database and applies to the main server.",
+      "network.ip": "IP",
+      "network.tag": "Tag",
+      "network.target": "Target",
+      "network.targetType": "Target type",
+      "network.kind": "Type",
+      "network.reason": "Reason",
+      "network.reasonPlaceholder": "Abuse",
+      "network.ban": "Ban",
+      "network.timeout": "Timeout",
+      "network.minutes": "Minutes (timeout)",
+      "network.expires": "Expires",
+      "network.created": "Created",
+      "network.permanent": "Permanent",
+      "network.new": "Ban IP or tag",
+      "network.apply": "Apply",
+      "network.remove": "Release",
+      "network.confirmRemove": "Release {{alvo}}?",
+      "network.empty": "No banned IPs or tags.",
+      "network.needTarget": "Enter a valid IP or tag.",
+      "network.saved": "Target blocked.",
+      "network.error": "Could not complete it.",
+      "network.connectionLost": "Connection interrupted.",
       "status.connecting": "connecting…",
       "status.live": "live",
       "status.reconnecting": "reconnecting…",
@@ -354,7 +439,7 @@ export const PAGINA = `<!doctype html>
       "installers.labelHint": "Label (shown to whoever downloads)",
       "installers.send": "Upload",
       "installers.sendHint": "Uploading with the same system and label replaces the previous file. Whoever downloads gets the link at /baixar/… on the main server.",
-      "installers.updateHint": "The AppImage/.deb (Linux) and .exe (Windows) uploaded here also feed automatic updates. On Linux, upload the AppImage and the .deb with different labels. On Windows, also upload the .blockmap to allow differential updates.",
+      "installers.updateHint": "The AppImage/.deb (Linux), .exe (Windows) and .apk (Android) uploaded here also feed automatic updates and the site download. On Linux, upload the AppImage and the .deb with different labels. On Windows, also upload the .blockmap. On Android, upload the .apk with the same version as the app.",
       "installers.empty": "No installer uploaded yet.",
       "installers.delete": "Delete",
       "installers.confirmDelete": "Delete {{rotulo}} {{versao}}?",
@@ -425,7 +510,7 @@ export const PAGINA = `<!doctype html>
       "server.internalError": "Internal error.",
       "server.botsOffline": "Bots are off: the module dattabse did not open.",
       "server.tryAgain": "Could not complete it; try again.",
-      "server.invalidFileName": "Invalid file name: use .exe, .msi, .deb, .rpm, .AppImage, .dmg, .pkg, .zip or .tar.gz.",
+      "server.invalidFileName": "Invalid file name: use .exe, .msi, .deb, .rpm, .AppImage, .dmg, .pkg, .zip, .tar.gz, .blockmap or .apk.",
       "server.invalidSystem": "Invalid system (use {{systems}}).",
       "server.invalidLabel": "Enter the label (e.g. Linux (.deb)).",
       "server.invalidVersion": "Invalid version (e.g. 1.4.3).",
@@ -449,6 +534,30 @@ export const PAGINA = `<!doctype html>
       "tabs.logs": "Logs",
       "tabs.installers": "Instaladores",
       "tabs.bots": "Bots",
+      "tabs.network": "Red",
+      "network.intro": "Bloquea una IP o una tag (@login) y aplica un timeout temporal. La lista se guarda en la base y vale para el servidor principal.",
+      "network.ip": "IP",
+      "network.tag": "Tag",
+      "network.target": "Objetivo",
+      "network.targetType": "Tipo de objetivo",
+      "network.kind": "Tipo",
+      "network.reason": "Motivo",
+      "network.reasonPlaceholder": "Abuso",
+      "network.ban": "Bloqueo",
+      "network.timeout": "Timeout",
+      "network.minutes": "Minutos (timeout)",
+      "network.expires": "Expira",
+      "network.created": "Creado",
+      "network.permanent": "Permanente",
+      "network.new": "Bloquear IP o tag",
+      "network.apply": "Aplicar",
+      "network.remove": "Liberar",
+      "network.confirmRemove": "¿Liberar {{alvo}}?",
+      "network.empty": "No hay IPs ni tags bloqueadas.",
+      "network.needTarget": "Indica una IP o una tag válida.",
+      "network.saved": "Objetivo bloqueado.",
+      "network.error": "No pude completarlo.",
+      "network.connectionLost": "Conexión interrumpida.",
       "status.connecting": "conectando…",
       "status.live": "en vivo",
       "status.reconnecting": "reconectando…",
@@ -485,7 +594,7 @@ export const PAGINA = `<!doctype html>
       "installers.labelHint": "Etiqueta (aparece para quien descarga)",
       "installers.send": "Enviar",
       "installers.sendHint": "Enviar con el mismo sistema y etiqueta sustituye el archivo anterior. Quien descarga recibe el enlace por /baixar/… en el servidor principal.",
-      "installers.updateHint": "El AppImage/.deb (Linux) y el .exe (Windows) enviados aquí también alimentan la actualización automática. En Linux, sube el AppImage y el .deb con etiquetas distintas. En Windows, sube también el .blockmap para permitir actualizaciones diferenciales.",
+      "installers.updateHint": "El AppImage/.deb (Linux), el .exe (Windows) y el .apk (Android) enviados aquí también alimentan la actualización automática y la descarga del sitio. En Linux, sube el AppImage y el .deb con etiquetas distintas. En Windows, sube también el .blockmap. En Android, sube el .apk con la misma versión de la app.",
       "installers.empty": "Aún no se envió ningún instalador.",
       "installers.delete": "Borrar",
       "installers.confirmDelete": "¿Borrar {{rotulo}} {{versao}}?",
@@ -556,7 +665,7 @@ export const PAGINA = `<!doctype html>
       "server.internalError": "Error interno.",
       "server.botsOffline": "Bots apagados: la base del módulo no se abrió.",
       "server.tryAgain": "No pude completarlo; inténtalo de nuevo.",
-      "server.invalidFileName": "Nombre de archivo inválido: usa .exe, .msi, .deb, .rpm, .AppImage, .dmg, .pkg, .zip o .tar.gz.",
+      "server.invalidFileName": "Nombre de archivo inválido: usa .exe, .msi, .deb, .rpm, .AppImage, .dmg, .pkg, .zip, .tar.gz, .blockmap o .apk.",
       "server.invalidSystem": "Sistema inválido (usa {{systems}}).",
       "server.invalidLabel": "Indica la etiqueta (ej.: Linux (.deb)).",
       "server.invalidVersion": "Versión inválida (ej.: 1.4.3).",
@@ -602,7 +711,7 @@ export const PAGINA = `<!doctype html>
     "Erro interno.": "server.internalError",
     "Bots desligados: o banco do módulo não abriu.": "server.botsOffline",
     "Não consegui concluir; tente de novo.": "server.tryAgain",
-    "Nome de arquivo inválido: use .exe, .msi, .deb, .rpm, .AppImage, .dmg, .pkg, .zip ou .tar.gz.": "server.invalidFileName",
+    "Nome de arquivo inválido: use .exe, .msi, .deb, .rpm, .AppImage, .dmg, .pkg, .zip, .tar.gz, .blockmap ou .apk.": "server.invalidFileName",
     "Informe o rótulo (ex.: Linux (.deb)).": "server.invalidLabel",
     "Versão inválida (ex.: 1.4.3).": "server.invalidVersion",
     "Arquivo maior que o limite.": "server.fileTooLarge",
@@ -651,12 +760,13 @@ export const PAGINA = `<!doctype html>
   applyLanguage();
 
   // ---- tabs
-  const tabs = { logs: ["aba-logs", "logs-aba"], instaladores: ["aba-instaladores", "instaladores-aba"], bots: ["aba-bots", "bots-aba"] };
+  const tabs = { logs: ["aba-logs", "logs-aba"], instaladores: ["aba-instaladores", "instaladores-aba"], bots: ["aba-bots", "bots-aba"], rede: ["aba-rede", "rede-aba"] };
   for (const [nome, [botao, secao]] of Object.entries(tabs))
     $(botao).onclick = () => {
       for (const [b, s] of Object.values(tabs)) { $(b).classList.toggle("ativa", b === botao); $(s).hidden = s !== secao; }
       if (nome === "instaladores") listInstallers();
       if (nome === "bots") listBots();
+      if (nome === "rede") listBans();
     };
 
   // ---- logs
@@ -736,6 +846,7 @@ export const PAGINA = `<!doctype html>
     if (/\\.rpm$/i.test(nome)) return { sistema: "linux", rotulo: "Linux (.rpm)" };
     if (/\\.dmg$/i.test(nome)) return { sistema: "macos", rotulo: "macOS (DMG)" };
     if (/\\.(pkg|zip)$/i.test(nome)) return { sistema: "macos", rotulo: "macOS" };
+    if (/\\.apk$/i.test(nome)) return { sistema: "android", rotulo: "Android (APK)" };
     return { sistema: "windows", rotulo: "Windows" };
   };
   const chave = (arquivo) => arquivo.name + ":" + arquivo.size + ":" + arquivo.lastModified;
@@ -788,10 +899,10 @@ export const PAGINA = `<!doctype html>
       const etiquetaSistema = document.createElement("label");
       etiquetaSistema.textContent = T("installers.system");
       const sistema = document.createElement("select");
-      for (const valor of ["windows", "linux", "macos"]) {
+      for (const valor of ["windows", "linux", "macos", "android"]) {
         const opcao = document.createElement("option");
         opcao.value = valor;
-        opcao.textContent = valor === "macos" ? "macOS" : valor[0].toUpperCase() + valor.slice(1);
+        opcao.textContent = valor === "macos" ? "macOS" : valor === "android" ? "Android" : valor[0].toUpperCase() + valor.slice(1);
         sistema.append(opcao);
       }
       sistema.value = item.sistema;
@@ -958,6 +1069,83 @@ export const PAGINA = `<!doctype html>
   renderFila();
 
   load().then(ligar);
+
+  // ---- rede: IP bans and timeouts
+  const banAviso = $("ban-aviso");
+  const banMensagem = (texto, classe = "") => {
+    banAviso.textContent = texto || "";
+    banAviso.className = classe;
+  };
+  async function listBans() {
+    banMensagem("");
+    const resposta = await fetch("/api/banidos");
+    if (!resposta.ok) return banMensagem(T("network.error"), "erro");
+    const { banidos = [] } = await resposta.json();
+    const corpo = $("banidos-lista");
+    corpo.replaceChildren();
+    if (!banidos.length) {
+      const td = document.createElement("td");
+      td.colSpan = 6;
+      td.className = "vazio";
+      td.textContent = T("network.empty");
+      corpo.append(document.createElement("tr"));
+      corpo.lastChild.append(td);
+      return;
+    }
+    for (const banido of banidos) {
+      const tr = document.createElement("tr");
+      const celula = (texto) => { const td = document.createElement("td"); td.textContent = texto; tr.append(td); };
+      celula(banido.alvoTipo === "tag" ? "@" + banido.tag : banido.ip);
+      celula(T(banido.tipo === "timeout" ? "network.timeout" : "network.ban"));
+      celula(banido.motivo || "—");
+      celula(banido.expiraEm ? new Date(banido.expiraEm).toLocaleString(locale()) : T("network.permanent"));
+      celula(new Date(banido.criadoEm).toLocaleString(locale()));
+      const td = document.createElement("td");
+      const botao = document.createElement("button");
+      botao.className = "acao perigo";
+      botao.textContent = T("network.remove");
+      botao.onclick = async () => {
+        const alvo = banido.alvoTipo === "tag" ? "@" + banido.tag : banido.ip;
+        if (!confirm(T("network.confirmRemove", { alvo }))) return;
+        const caminho = banido.alvoTipo === "tag"
+          ? "/api/banidos/tag/" + encodeURIComponent(banido.tag)
+          : "/api/banidos/" + encodeURIComponent(banido.ip);
+        await fetch(caminho, { method: "DELETE", headers: CABECALHO });
+        listBans();
+      };
+      td.append(botao); tr.append(td); corpo.append(tr);
+    }
+  }
+  $("banir").onclick = async () => {
+    banMensagem("");
+    const alvo = $("ban-alvo").value.trim();
+    const alvoTipo = $("ban-alvo-tipo").value;
+    const motivo = $("ban-motivo").value.trim();
+    const tipo = $("ban-tipo").value;
+    const minutos = Number($("ban-minutos").value);
+    if (!alvo) return banMensagem(T("network.needTarget"), "erro");
+    try {
+      const resposta = await fetch("/api/banidos", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...CABECALHO },
+        body: JSON.stringify({
+          ...(alvoTipo === "tag" ? { tag: alvo } : { ip: alvo }),
+          alvoTipo,
+          motivo,
+          tipo,
+          minutos,
+        }),
+      });
+      const dados = await resposta.json().catch(() => ({}));
+      if (!resposta.ok) return banMensagem(dados.erro || T("network.error"), "erro");
+      $("ban-alvo").value = "";
+      $("ban-motivo").value = "";
+      banMensagem(T("network.saved"), "ok");
+      listBans();
+    } catch {
+      banMensagem(T("network.connectionLost"), "erro");
+    }
+  };
 
   // ---- bots
   const marcar = (caixa, valores, aoMudar) => {

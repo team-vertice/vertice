@@ -129,6 +129,19 @@
     "reconnectingBanner": "Sem conexão com o servidor. Reconectando…",
     "ariaLabel": "Servidor fora do ar"
   },
+  "serverSetup": {
+    "eyebrow": "servidor",
+    "title": "Onde fica o seu Vértice?",
+    "description": "Informe o endereço do servidor que você usa. O app vai lembrar desse endereço.",
+    "address": "URL do servidor",
+    "placeholder": "https://vertice.exemplo.com",
+    "connect": "Conectar",
+    "checking": "Verificando servidor…",
+    "invalid": "Endereço inválido. Use algo como https://vertice.exemplo.com.",
+    "notVertice": "Esse endereço não respondeu como um servidor Vértice.",
+    "timeout": "O servidor não respondeu a tempo.",
+    "hint": "O endereço fica salvo neste aparelho."
+  },
   "updates": {
     "title": "Atualizações",
     "check": "Verificar agora",
@@ -147,7 +160,13 @@
     "unavailable": "Atualizações automáticas indisponíveis nesta instalação.",
     "onlyAppImage": "No Linux, a atualização automática está disponível no AppImage. Esta instalação .deb precisa ser atualizada pelo gerenciador de pacotes.",
     "readyShort": "Atualização {{versao}} pronta.",
-    "readyHint": "Ela será instalada ao sair do Vértice."
+    "readyHint": "Ela será instalada ao sair do Vértice.",
+    "androidAvailable": "Atualização {{versao}} do Android disponível.",
+    "installNow": "Baixar e instalar",
+    "androidDownloading": "Baixando… {{percentual}}%",
+    "androidDownloadingShort": "Baixando…",
+    "androidPermission": "Permita instalar apps desconhecidos nas configurações e toque em instalar de novo.",
+    "androidError": "Não consegui atualizar: {{motivo}}"
   },
   "google": {
     "noCredential": "O Google não devolveu uma credencial.",
@@ -182,6 +201,18 @@
     "soundDetail": "toca um som junto com o aviso",
     "localOnly": "Só nesta máquina; ninguém mais é afetado.",
     "mentioned": "{{autor}} mencionou você",
+    "clear": "Limpar",
+    "empty": "Nenhuma notificação.",
+    "openRoom": "Abrir sala",
+    "someoneCalledAttention": "Alguém",
+    "attentionInRoom": "Chamou sua atenção na sala {{sala}}.",
+    "attentionText": "Chamou sua atenção.",
+    "unreadAria": "{{count}} notificações não lidas",
+    "kinds": {
+      "attention": "chamada de atenção",
+      "message": "mensagem",
+      "mention": "menção"
+    },
     "sentFile": "enviou um arquivo"
   },
   "rooms": {
@@ -238,7 +269,9 @@
       "speaking": "falando",
       "muted": "mudo",
       "deafened": "surdo",
-      "sharing": "transmitindo"
+      "sharing": "transmitindo",
+      "camera": "câmera ligada",
+      "dragMember": "Arraste para mover para outra sala de voz"
     },
     "create": {
       "title": "Nova sala",
@@ -320,13 +353,74 @@
       "deny": "negar",
       "catalog": {
         "acessar": {
-          "label": "Acessar a sala",
-          "description": "Ver a sala na lista, entrar na chamada e ler o chat."
+          "label": "Ver e entrar",
+          "description": "Ver a sala na lista, entrar nela e abrir o chat."
+        },
+        "gerenciar_sala": {
+          "label": "Gerenciar sala",
+          "description": "Mudar nome, apagar a sala e organizar os grupos da barra lateral."
+        },
+        "gerenciar_permissoes": {
+          "label": "Gerenciar permissões",
+          "description": "Abrir esta tela e mudar quem pode o quê nesta sala."
+        },
+        "ler_historico": {
+          "label": "Ler histórico",
+          "description": "Ver as mensagens antigas e o chat da sala."
         },
         "conversar": {
           "label": "Enviar mensagens",
-          "description": "Escrever e mandar arquivos no chat desta sala."
+          "description": "Escrever mensagens de texto no chat."
+        },
+        "anexar_arquivos": {
+          "label": "Anexar arquivos",
+          "description": "Enviar imagens, vídeos, áudios e outros arquivos."
+        },
+        "incorporar_links": {
+          "label": "Pré-visualizar links",
+          "description": "Gerar a prévia dos links colados no chat."
+        },
+        "mencionar_todos": {
+          "label": "Mencionar @todos",
+          "description": "Notificar todo mundo que vê a sala com @todos."
+        },
+        "usar_bots": {
+          "label": "Usar bots",
+          "description": "Apertar os botões e usar os comandos dos bots da sala."
+        },
+        "fixar_mensagens": {
+          "label": "Fixar mensagens",
+          "description": "Fixar e desafixar mensagens de qualquer pessoa."
+        },
+        "apagar_mensagens": {
+          "label": "Apagar mensagens",
+          "description": "Apagar mensagens enviadas por outras pessoas."
+        },
+        "conectar": {
+          "label": "Conectar à chamada",
+          "description": "Entrar na chamada de voz da sala."
+        },
+        "falar": {
+          "label": "Falar",
+          "description": "Transmitir o microfone para a chamada."
+        },
+        "ligar_camera": {
+          "label": "Ligar câmera",
+          "description": "Transmitir a câmera na chamada."
+        },
+        "compartilhar_tela": {
+          "label": "Compartilhar tela",
+          "description": "Transmitir a tela ou uma janela na chamada."
+        },
+        "usar_efeitos": {
+          "label": "Tocar efeitos",
+          "description": "Tocar os efeitos sonoros na sala."
         }
+      },
+      "categories": {
+        "geral": "Geral",
+        "texto": "Texto",
+        "voz": "Voz"
       }
     }
   },
@@ -353,7 +447,9 @@
     "chooseRoomTitle": "Escolha uma sala para começar.",
     "chooseRoomDescription": "Crie uma nova ou entre com um código na barra lateral.",
     "listenTitle": "Um espaço para ouvir.",
-    "listenDescription": "Ao compartilhar a tela você escolhe a fonte e se o áudio do sistema vai junto."
+    "listenDescription": "Ao compartilhar a tela você escolhe a fonte e se o áudio do sistema vai junto.",
+    "openMenu": "Abrir salas e participantes",
+    "closeMenu": "Fechar salas e participantes"
   },
   "call": {
     "top": {
@@ -390,8 +486,21 @@
       "audioSettings": "Ajustes de áudio",
       "stopSharing": "Parar de compartilhar",
       "shareScreen": "Compartilhar tela e áudio do sistema",
+      "turnCameraOn": "Ligar câmera",
+      "turnCameraOff": "Desligar câmera",
       "leave": "Sair da sala",
-      "hangUp": "Desligar"
+      "hangUp": "Desligar",
+      "serverMuted": "Silenciado por um moderador",
+      "serverDeafened": "Ensurdecido por um moderador"
+    },
+    "camera": {
+      "settings": "Ajustes da câmera",
+      "title": "Câmera",
+      "device": "Dispositivo",
+      "systemDefault": "Padrão do sistema",
+      "deviceFallback": "Câmera {{numero}}",
+      "quality": "Qualidade",
+      "qualityNote": "Este dispositivo vai até {{largura}}×{{altura}} · {{fps}} fps."
     },
     "stage": {
       "liveNow": "ao vivo agora",
@@ -399,8 +508,8 @@
       "manyPeople": "pessoas na sala",
       "viewMode": "Modo de visualização",
       "grid": "Grade de participantes",
-      "highlight": "Destacar a transmissão",
-      "broadcastOnly": "Só a transmissão",
+      "highlight": "Destaque",
+      "broadcastOnly": "Cinema",
       "callEveryone": "Chamar a atenção de todos",
       "callEveryoneShort": "chamar todos",
       "live": "ao vivo",
@@ -411,7 +520,13 @@
       "volumeOf": "Volume de {{nome}}",
       "callAttention": "Chamar a atenção de {{nome}}",
       "bot": "Bot",
-      "participant": "participante"
+      "participant": "participante",
+      "detach": "Destacar palco em outra janela",
+      "fullscreen": "Palco em tela cheia",
+      "exitFullscreen": "Sair da tela cheia",
+      "detachedTitle": "Palco em uma janela separada",
+      "detachedHint": "O palco está aberto em outra janela. Feche-a ou traga o palco de volta para continuar aqui.",
+      "bringBack": "Trazer o palco de volta"
     },
     "video": {
       "sharing": "{{nome}} está compartilhando",
@@ -428,6 +543,7 @@
       "deafened": "surdo",
       "muted": "mudo",
       "sharing": "transmitindo",
+      "camera": "câmera ligada",
       "empty": "Sala vazia — ninguém por aqui agora. O chat continua aberto ao lado."
     },
     "bot": {
@@ -544,6 +660,7 @@
   "audio": {
     "panel": {
       "title": "Ajustes de áudio",
+      "close": "Fechar ajustes de áudio",
       "myMic": "Meu microfone",
       "myMicNote": "isto muda o que os outros ouvem de você",
       "microphone": "Microfone",
@@ -706,6 +823,22 @@
         "label": "Gerenciar membros",
         "description": "Dar e tirar cargos abaixo do seu."
       },
+      "banir_membros": {
+        "label": "Banir membros",
+        "description": "Banir pelo IP e apagar o conteúdo da pessoa no servidor."
+      },
+      "silenciar_membros": {
+        "label": "Silenciar membros",
+        "description": "Mutar o microfone de outra pessoa no servidor."
+      },
+      "ensurdecer_membros": {
+        "label": "Ensurdecer membros",
+        "description": "Deixar outra pessoa surda no servidor."
+      },
+      "mover_membros": {
+        "label": "Mover membros",
+        "description": "Mover pessoas entre salas de voz."
+      },
       "moderar_chat": {
         "label": "Moderar chat",
         "description": "Fixar e apagar mensagens de qualquer pessoa."
@@ -801,9 +934,22 @@
     "sharedWithAudioCut": "Tela e áudio compartilhados; o som do app é cortado para não dar eco.",
     "sharedNoAudioFound": "Tela compartilhada, mas não achei o áudio do sistema.",
     "micPermission": "Permita o acesso ao microfone para falar.",
+    "cameraDenied": "Permita o acesso à câmera. Se o navegador não mostrar o pedido, libere a câmera nas configurações do site.",
+    "cameraFailed": "Não consegui abrir a câmera: {{motivo}}",
+    "cameraUnsupported": "A câmera exige HTTPS (ou localhost) e um navegador com suporte a vídeo.",
+    "cameraNotFound": "Nenhuma câmera encontrada neste dispositivo.",
+    "cameraBusy": "Não consegui abrir a câmera: ela pode estar em uso por outro aplicativo.",
     "micOpenFailed": "Não consegui abrir esse microfone.",
     "outputUnavailable": "Essa saída de som não está disponível; usando a padrão do sistema.",
-    "noiseSuppressionFallback": "O RNNoise não está disponível para este áudio; usando o cancelamento do navegador."
+    "noiseSuppressionFallback": "O RNNoise não está disponível para este áudio; usando o cancelamento do navegador.",
+    "memberMoved": "{{nome}} foi movido para {{sala}}.",
+    "serverMuted": "Você foi silenciado por um moderador.",
+    "serverDeafened": "Você foi ensurdecido por um moderador.",
+    "userBanned": "{{nome}} foi banido. {{count}} mensagens apagadas.",
+    "userMuted": "{{nome}} foi silenciado no servidor.",
+    "userUnmuted": "{{nome}} pode falar novamente.",
+    "userDeafened": "{{nome}} foi ensurdecido no servidor.",
+    "userUndeafened": "{{nome}} pode ouvir novamente."
   },
   "server": {
     "invalidMessage": "Mensagem inválida.",
@@ -920,5 +1066,28 @@
     "incompatibleVersion": "Cliente na versão {{versao}} (protocolo {{protocolo}}) e servidor na {{versaoServidor}} (protocolo {{protocoloServidor}}). Atualize o aplicativo.",
     "invalidCredentialsFormat": "Use um nome de 3 a 20 caracteres e senha com 4 ou mais caracteres.",
     "badCredentials": "Nome ou senha incorretos."
+  },
+  "moderation": {
+    "menu": "Moderar {{nome}}",
+    "ban": "Banir por IP e apagar conteúdo",
+    "mute": "Mutar voz no servidor",
+    "unmute": "Devolver voz ao usuário",
+    "deafen": "Deixar surdo no servidor",
+    "undeafen": "Retirar surdez do usuário",
+    "offline": "Usuário offline: precisa estar online para moderar.",
+    "confirmBan": "Banir {{nome}}? O IP entra na lista de banidos e todo o conteúdo da pessoa será apagado.",
+    "banIp": "Banir por IP e apagar conteúdo",
+    "banTag": "Banir pela tag @{{tag}} e apagar conteúdo",
+    "confirmBanIp": "Banir {{nome}} pelo IP? O IP entra na lista de banidos e todo o conteúdo da pessoa será apagado.",
+    "confirmBanTag": "Banir a tag @{{tag}}? A tag entra na lista de banidos e todo o conteúdo da pessoa será apagado."
+  },
+  "profile": {
+    "cardAria": "Perfil de {{nome}}",
+    "noRoles": "Sem cargo",
+    "addRole": "Adicionar cargo",
+    "chooseRole": "Escolher cargo",
+    "noRolesToAdd": "Nenhum cargo disponível",
+    "loadingRoles": "Carregando cargos…",
+    "removeRole": "Remover cargo {{nome}}"
   }
 }

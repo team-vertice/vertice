@@ -47,6 +47,10 @@ export function createChatService({
   // the @all exceptions, roles, and accounts.
   canAccess = () => true,
   canChat = () => true,
+  canRead = () => true,
+  canAttach = () => true,
+  canEmbed = () => true,
+  canMentionAll = () => true,
   /*
    * Who was mentioned in a text message. Chat knows neither accounts nor
    * presence: it only hands `{ id, sala, texto, autor, autorConta }` to whoever
@@ -217,10 +221,12 @@ export function createChatService({
       return reject(socket, `Mensagens vão de 1 a ${MAX_CHARACTERS} caracteres.`);
     if (!withinBurst(socket))
       return reject(socket, "Calma: muitas mensagens seguidas.");
+    if (/(^|[^\w@])@todos\b/i.test(clean) && !canMentionAll(socket, room))
+      return reject(socket, "Você não pode mencionar @todos nesta sala.");
     const message = await publish(socket, { tipo: "texto", texto: clean }, localId, room);
     // The preview comes later, without holding back the message: searching for a page takes
     // time, and the conversation doesn't wait.
-    const link = fetchPreview && linkToPreview(clean);
+    const link = fetchPreview && canEmbed(socket, room) && linkToPreview(clean);
     if (link) void attachPreview(room, message.id, link);
     return message;
   }
@@ -256,6 +262,8 @@ export function createChatService({
         room = requestedRoom;
       } else if (room) stopPeeking(socket);
       if (!room) return reject(socket, "Entre numa sala para ver o chat.");
+      if (!canRead(socket, room))
+        return reject(socket, "Você não pode ler o histórico desta sala.");
       const { linhas: rows, temMais: hasMore } = await repository.list(room, {
         antesDe: Number(before) || null,
         limite: PAGE_SIZE,
@@ -334,7 +342,7 @@ export function createChatService({
       for (const rawValue of codes ?? []) {
         const room = String(rawValue ?? "").toUpperCase().slice(0, 8);
         if (!room || !rooms.existingRooms().includes(room)) continue;
-        if (!canAccess(socket, room)) continue;
+        if (!canAccess(socket, room) || !canRead(socket, room)) continue;
         subscribers.add(room);
         if (!watchers.has(room)) watchers.set(room, new Set());
         watchers.get(room).add(socket);
@@ -353,6 +361,7 @@ export function createChatService({
       if (!room || !rooms.existingRooms().includes(room))
         return { erro: "Sala não encontrada." };
       if (!canAccess(socket, room)) return { erro: "Sem acesso a esta sala." };
+      if (!canRead(socket, room)) return { erro: "Sem acesso ao histórico desta sala." };
       const { linhas: rows, temMais: hasMore } = await repository.list(room, {
         antesDe: Number(before) || null,
         limite: PAGE_SIZE,
@@ -378,7 +387,7 @@ export function createChatService({
      * "room open on screen". The permission is the same as on screen.
      */
     publishFileTo(socket, room, { arquivoId: fileId, nome: name, mime, tamanho: size, tipo: kind, idLocal: localId = null }) {
-      if (!room || !canChat(socket, room)) return null;
+      if (!room || !canChat(socket, room) || !canAttach(socket, room)) return null;
       return publish(
         socket,
         {
@@ -398,6 +407,10 @@ export function createChatService({
      */
     canChatIn: (socket, room) => Boolean(room) && canChat(socket, room),
 
+    /** Uploading also requires the room's attachment permission. */
+    canAttachIn: (socket, room) =>
+      Boolean(room) && canChat(socket, room) && canAttach(socket, room),
+
     /**
      * HTTP calls this before accepting the body: there is no point uploading
      * something that will be refused.
@@ -405,6 +418,11 @@ export function createChatService({
     canChatHere: (socket) => {
       const room = chatRoom(socket);
       return Boolean(room) && canChat(socket, room);
+    },
+
+    canAttachHere: (socket) => {
+      const room = chatRoom(socket);
+      return Boolean(room) && canChat(socket, room) && canAttach(socket, room);
     },
 
     async deleteMessage(socket, id) {
@@ -427,7 +445,7 @@ export function createChatService({
       const mine = row.autor_conta
         ? row.autor_conta === myAccount
         : row.autor === socket.name;
-      if (!mine && !canModerate(socket))
+      if (!mine && !canModerate(socket, room))
         return reject(socket, "Só quem enviou pode excluir esta mensagem.");
       const deletedAt = now();
       // First remove the database reference: if storage fails, orphan cleanup
@@ -448,7 +466,7 @@ export function createChatService({
       // An item from another room is treated as nonexistent: it does not even
       // confirm that it exists.
       if (!row || row.sala !== room) return reject(socket, "Mensagem não encontrada.");
-      if (!canPin(socket))
+      if (!canPin(socket, room))
         return reject(socket, "Só quem modera pode fixar mensagens.");
       const pinnedAt = pin ? now() : null;
       const pinnedBy = pin ? socket.name : null;
@@ -474,6 +492,23 @@ export function createChatService({
         watching.get(who)?.delete(code);
       watchers.delete(code);
       await deleteFilesOf(await repository.deleteFromRoom(code));
+    },
+
+    /**
+     * Removes every message (and attachment) a person left, across all rooms. Used when
+     * an IP ban erases what the account did on the server.
+     */
+    async purgeAuthor({ contaId = null, nome = null } = {}) {
+      const rows = await repository.deleteByAuthor({ contaId, nome });
+      if (!rows.length) return 0;
+      await deleteFilesOf(rows);
+      for (const [room, list] of Map.groupBy(rows, (row) => row.sala))
+        toRoom(room, {
+          type: "chat:removidas",
+          sala: room,
+          ids: list.map((row) => row.id),
+        });
+      return rows.length;
     },
 
     /**

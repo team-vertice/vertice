@@ -87,6 +87,12 @@ export const MESSAGES = {
   "create-room": { acesso: "autenticado" },
   "join-room": { acesso: "autenticado" },
   "leave-room": { acesso: "autenticado" },
+  // Moving between voice rooms: moving yourself is always allowed; moving someone else
+  // requires `mover_membros`, checked on the server with the target and destination.
+  "mover-membro": { acesso: "autenticado" },
+  // The concrete action decides which permission (ban/mute/deafen); the server checks it
+  // after resolving the target and the hierarchy.
+  "moderacao:usuario": { acesso: "autenticado" },
   presence: { acesso: "autenticado" },
   status: { acesso: "autenticado" },
   // Click on a button on a bot's card: the room and button are checked in the server, which is
@@ -121,7 +127,10 @@ export const MESSAGES = {
   "chat:espiar": { acesso: "autenticado" },
   "chat:parar-de-espiar": { acesso: "autenticado" },
   "chat:enviar": { acesso: "autenticado" },
-  "chat:fixar": { acesso: "autenticado", permissoes: ["moderar_chat"] },
+  // Pin is a room permission: the chat service resolves the global moderator or the
+  // room's `fixar_mensagens` exception. Requiring `moderar_chat` here would make the
+  // room exception unreachable.
+  "chat:fixar": { acesso: "autenticado" },
   "chat:apagar": { acesso: "autenticado" },
 
   // Efeitos.

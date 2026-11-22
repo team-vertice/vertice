@@ -31,6 +31,8 @@ for (const size of tamanhos) {
       ...env,
       VERTICE_URL: `http://localhost:${porta}`,
       VERTICE_SIZE: size,
+      VERTICE_UA:
+        "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Mobile Safari/537.36",
       VERTICE_MEASURE: "measure-mobile.js",
     },
     stdio: ["ignore", "pipe", "pipe"],
@@ -54,15 +56,18 @@ console.log("\n" + JSON.stringify(medidas, null, 2));
 // These are the controls that need to be within reach at any size: Without them, the person
 // doesn't speak, doesn't shut up and doesn't leave the room.
 const essenciais = [
+  "menu",
   "microfone",
   "surdez",
   "ajustesDeAudio",
-  "tela",
+  "camera",
   "sair",
   "conta",
   "criarSala",
-  "ping",
   "participantes",
+  "tituloDaSala",
+  "acaoMobile",
+  "barraLateral",
 ];
 
 const checagens = [];
@@ -81,6 +86,7 @@ for (const size of tamanhos) {
     `${size}: the audio panel fits on screen`,
     Boolean(m.medidas?.painelDeAudio?.visivel && m.medidas.painelDeAudio.dentro),
   ]);
+  checagens.push([`${size}: o botão de tela fica escondido no celular`, m.telaEscondida === true]);
   checagens.push([`${size}: nada transborda para o lado`, m.rolagemHorizontal === false]);
   checagens.push([
     `${size}: the page is not taller than the screen`,

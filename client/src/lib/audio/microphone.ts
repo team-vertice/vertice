@@ -3,9 +3,12 @@
 // The gain is applied after the capture, so moving the control is worth it right away,
 // without renegotiating anything. The gate is after the gain: the level that the meter
 // shows is the same as deciding whether to open or close.
-import { AUDIO } from "@/config";
+import { AUDIO, EXPERIMENTO_AUDIO } from "@/config";
 import type { NoiseInsert } from "@/lib/noise";
-import type { MicrophonePreferences } from "@/types/domain";
+import type {
+  MicrophonePreferences,
+  NoiseSuppressionMode,
+} from "@/types/domain";
 import { getContext } from "./graph";
 
 interface Cadeia {
@@ -15,6 +18,28 @@ interface Cadeia {
   buffer: Float32Array<ArrayBuffer>;
   destino: MediaStreamAudioDestinationNode;
   insert: NoiseInsert | null;
+}
+
+/**
+ * Measured attenuation of each suppressor on the reference speech sample
+ * (2026-11-06): browser ≈ 0 dB, RNNoise ≈ -5.94 dB. The slider's 100% is the
+ * compensation of the selected mode; 200% is twice that compensation.
+ */
+export const MICROPHONE_COMPENSATION: Record<NoiseSuppressionMode, number> = {
+  off: 1,
+  web: 1,
+  rnnoise: Math.pow(10, 5.94 / 20),
+};
+
+export function compensatedGain(
+  userGain: number,
+  mode: NoiseSuppressionMode,
+): number {
+  return (
+    Math.max(0, Number(userGain) || 0) *
+    (MICROPHONE_COMPENSATION[mode] ?? 1) *
+    EXPERIMENTO_AUDIO.escalaDeGanho
+  );
 }
 
 let cadeia: Cadeia | null = null;
@@ -50,7 +75,13 @@ export async function capturarDispositivo(
   preferencias: MicrophonePreferences,
   id: string,
 ): Promise<{ fluxo: MediaStream; idUsado: string }> {
-  const base = { ...preferencias, channelCount: 1 };
+  const base = {
+    ...preferencias,
+    autoGainControl: EXPERIMENTO_AUDIO.semGanhoAutomatico
+      ? false
+      : preferencias.autoGainControl,
+    channelCount: 1,
+  };
   if (id) {
     try {
       return {
@@ -167,7 +198,13 @@ export async function aplicarPreferencias(
   if (!track) return null;
 
   try {
-    await track.applyConstraints({ ...preferencias, channelCount: 1 });
+    await track.applyConstraints({
+      ...preferencias,
+      autoGainControl: EXPERIMENTO_AUDIO.semGanhoAutomatico
+        ? false
+        : preferencias.autoGainControl,
+      channelCount: 1,
+    });
     const aplicado = track.getSettings() as Record<string, unknown>;
     const valeu = Object.entries(preferencias).every(
       ([campo, value]) =>

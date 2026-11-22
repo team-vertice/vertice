@@ -11,6 +11,7 @@ import {
   type SistemaDeDownload,
 } from "@/lib/downloads/downloads";
 import { getDesktopBridge } from "@/lib/desktop/bridge";
+import { appNativoAndroid } from "@/lib/native/background";
 import { enderecoHttpDoServidor } from "@/lib/signaling/client";
 import { version } from "../../../../package.json";
 
@@ -68,25 +69,35 @@ export function AvisoDoApp({
   const ponte = getDesktopBridge();
   const sistema = ponte
     ? (SISTEMA_DO_DESKTOP[ponte.platform] ?? null)
-    : sistemaDoNavegador(navigator.userAgent);
+    : appNativoAndroid()
+      ? null
+      : sistemaDoNavegador(navigator.userAgent);
   const atualizacao = Boolean(ponte);
 
   useEffect(() => {
     if (jaMostrado()) return;
-    // Cell phones don't have an app to download: they don't even cost the order.
+    // iPhone/iPad have no app; Android does.
     if (!ponte && !sistema) return;
     const cancel = new AbortController();
     void buscarDownloads(server(), cancel.signal).then((recebido) => {
       if (!recebido || cancel.signal.aborted || recebido.links.length === 0)
         return;
+      const escolha = escolhaInicial(recebido.links, sistema);
+      // On Android, never offer a Windows/Linux file just because the APK has
+      // not been uploaded yet.
+      if (!escolha || (sistema === "android" && escolha.sistema !== "android"))
+        return;
+      // Each system may have its own version (Android can move ahead of the
+      // desktop, for example). Compare the version of the chosen link.
+      const versaoDoLink = escolha.versao ?? recebido.versao;
       if (
         atualizacao &&
-        !(recebido.versao && versaoMaisNova(recebido.versao, versaoInstalada))
+        !(versaoDoLink && versaoMaisNova(versaoDoLink, versaoInstalada))
       )
         return;
       marcarMostrado();
       setDados(recebido);
-      setEscolhido(escolhaInicial(recebido.links, sistema)?.id ?? null);
+      setEscolhido(escolha.id);
       setAberto(true);
     });
     return () => cancel.abort();
@@ -111,7 +122,7 @@ export function AvisoDoApp({
       <span className="app-notice-text">
         {atualizacao
           ? t("downloads.update", {
-              versao: dados.versao,
+              versao: link.versao ?? dados.versao,
               atual: versaoInstalada,
             })
           : t("downloads.invite")}

@@ -128,6 +128,14 @@ export function Compositor() {
       return state.sala.podeConversar !== false;
     return true;
   });
+  const podeAnexar = useCall((state) => {
+    if (state.modo === "local") return true;
+    const resumo = state.salas.find((item) => item.code === salaDoChat);
+    if (resumo) return resumo.podeAnexar !== false;
+    if (state.sala && state.sala.code === salaDoChat)
+      return state.sala.podeAnexar !== false;
+    return true;
+  });
 
   useEffect(() => {
     if (!gravando) return;
@@ -247,15 +255,17 @@ export function Compositor() {
           event.target.value = "";
         }}
       />
-      <button
-        type="button"
-        className="chat-icon-button"
-        title={t("chat.composer.attach")}
-        aria-label={t("chat.composer.attach")}
-        onClick={() => seletor.current?.click()}
-      >
-        <Icone nome="clipe" tamanho={18} />
-      </button>
+      {podeAnexar && (
+        <button
+          type="button"
+          className="chat-icon-button"
+          title={t("chat.composer.attach")}
+          aria-label={t("chat.composer.attach")}
+          onClick={() => seletor.current?.click()}
+        >
+          <Icone nome="clipe" tamanho={18} />
+        </button>
+      )}
       <div className="chat-composer__campo">
         {sugestoes.length > 0 && (
           <ul
@@ -418,7 +428,7 @@ export function Compositor() {
         >
           <Icone nome="enviar" tamanho={18} />
         </button>
-      ) : (
+      ) : podeAnexar ? (
         <button
           type="button"
           className="chat-icon-button"
@@ -429,7 +439,7 @@ export function Compositor() {
         >
           <Icone nome="microfone" tamanho={18} />
         </button>
-      )}
+      ) : null}
     </div>
   );
 }

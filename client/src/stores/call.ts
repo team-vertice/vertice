@@ -51,8 +51,15 @@ interface CallState {
   latencia: number | null;
   /** Own status shown in the footer and sent to the server. */
   status: PresenceStatus;
+  /** Server-side mute/deafen imposed on this account by a moderator. */
+  mudoServidor: boolean;
+  surdoServidor: boolean;
 
   definirStatus: (status: PresenceStatus) => void;
+  definirModeracaoServidor: (mudanca: {
+    mudo?: boolean;
+    surdo?: boolean;
+  }) => void;
   definirSessao: (id: string, nome: string, conta: boolean, perfil?: Perfil | null) => void;
   definirConfiguracaoDeAuth: (config: {
     modo: "local" | "servidor";
@@ -104,11 +111,18 @@ export const useCall = create<CallState>((set) => ({
     const value = localStorage.getItem(STORAGE.status);
     return isPresenceStatus(value) ? value : "disponivel";
   })(),
+  mudoServidor: false,
+  surdoServidor: false,
 
   definirStatus: (status) => {
     localStorage.setItem(STORAGE.status, status);
     set({ status });
   },
+  definirModeracaoServidor: (mudanca) =>
+    set((state) => ({
+      mudoServidor: mudanca.mudo ?? state.mudoServidor,
+      surdoServidor: mudanca.surdo ?? state.surdoServidor,
+    })),
   definirSessao: (meuId, name, account, perfil) =>
     set((state) => ({
       meuId,
@@ -151,6 +165,8 @@ export const useCall = create<CallState>((set) => ({
       participantes: [],
       salaPedindoSenha: null,
       entrandoSozinho: false,
+      mudoServidor: false,
+      surdoServidor: false,
     }),
   definirSituacao: (situacao) => set({ situacao }),
   definirSalas: (rooms) => set({ salas: rooms }),

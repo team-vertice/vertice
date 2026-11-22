@@ -20,3 +20,70 @@
   padding: 10px 12px;
   margin: 0;
 }
+
+/*
+ * Compact layout: the gallery was almost a column (30% of the width was lost)
+ * and the inner content was clipped by `overflow: hidden`. Now it uses the whole
+ * width, scrolls as a single sheet and keeps the confirmation buttons at hand.
+ */
+body.layout-mobile .modal-backdrop {
+  align-items: start;
+  padding: 12px;
+}
+body.layout-mobile .modal-backdrop > .modal.share-modal {
+  width: 100%;
+  max-width: 680px;
+  max-height: calc(100dvh - 24px - var(--topo-da-janela));
+  padding: 18px 16px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  gap: 14px;
+}
+body.layout-mobile .share-tabs {
+  min-width: 0;
+}
+body.layout-mobile .share-tab {
+  min-width: 0;
+  padding: 9px 8px;
+  font-size: 13px;
+}
+body.layout-mobile .share-sources {
+  flex: 0 0 auto;
+  min-height: 0;
+  max-height: none;
+  overflow: visible;
+  grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
+  gap: 10px;
+}
+body.layout-mobile .share-source {
+  padding: 8px;
+}
+body.layout-mobile .share-audio,
+body.layout-mobile .share-quality {
+  padding: 10px;
+  gap: 10px;
+}
+body.layout-mobile .share-audio .share-switch {
+  flex: 1 1 100%;
+}
+body.layout-mobile .share-audio .share-output {
+  flex: 1 1 100%;
+  max-width: none;
+}
+body.layout-mobile .share-actions {
+  position: sticky;
+  z-index: 1;
+  bottom: 0;
+  flex-direction: row;
+  gap: 8px;
+  margin: 0 -16px -18px;
+  padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--line);
+  background: var(--panel);
+}
+body.layout-mobile .share-actions button {
+  flex: 1 1 0;
+  width: auto;
+  min-width: 0;
+  padding: 11px 14px;
+}

@@ -96,13 +96,24 @@ export const VIDEO = {
   fatorDeQuadrosAltos: 1.6,
 } as const;
 
+/**
+ * Temporary A/B experiment. Revert by setting `escalaDeGanho: 1` and
+ * `semGanhoAutomatico: false`.
+ */
+export const EXPERIMENTO_AUDIO = {
+  /** 2 = the old 200% becomes the new 100%, and 400% becomes 200%. */
+  escalaDeGanho: 2,
+  /** Force browser AGC off and hide its checkbox while testing. */
+  semGanhoAutomatico: true,
+} as const;
+
 export const PADROES = {
   qualidade: { altura: 1080, fps: 30, audio: 128_000 },
   volumes: { voz: 1, transmissao: 1, silenciado: false },
   microfone: {
     noiseSuppression: true,
     echoCancellation: true,
-    autoGainControl: true,
+    autoGainControl: !EXPERIMENTO_AUDIO.semGanhoAutomatico,
   },
 } as const;
 
@@ -133,4 +144,5 @@ export const STORAGE = {
   gruposDasSalas: "vertice-grupos-das-salas",
   sessao: "vertice-sessao",
   status: "vertice-status",
+  servidor: "vertice-servidor",
 } as const;

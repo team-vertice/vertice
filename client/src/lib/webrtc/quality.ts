@@ -2,6 +2,10 @@
 // than the network can handle and the image freezes.
 import { VIDEO } from "@/config";
 import type { Quality } from "@/types/domain";
+import {
+  maxBandwidthDaCamera,
+  type CameraQuality,
+} from "./camera-quality";
 
 export function maxBandwidth(qualidade: Quality): number {
   const base = VIDEO.bandaPorAltura[qualidade.altura] ?? 4.5e6;
@@ -56,4 +60,19 @@ export async function aplicarQualidadeDeEnvio(
     maxFramerate: qualidade.fps,
   });
   await ajustar(canaisDeAudio[1]?.sender, { maxBitrate: qualidade.audio });
+}
+
+/**
+ * Same ceiling for the camera sender, which is the second video channel. The
+ * screen keeps its own quality on the first one.
+ */
+export async function aplicarQualidadeDaCamera(
+  connection: RTCPeerConnection,
+  canaisDeVideo: RTCRtpTransceiver[],
+  qualidade: CameraQuality,
+): Promise<void> {
+  await ajustar(canaisDeVideo[1]?.sender, {
+    maxBitrate: maxBandwidthDaCamera(qualidade),
+    maxFramerate: qualidade.fps,
+  });
 }

@@ -83,9 +83,9 @@ export function createFileRoutes({ service, storage, signer, rooms, maxBytes }) 
     if (!socket || !service.chatRoomOf(socket))
       return respond(response, 401, { erro: "Entre numa sala para enviar arquivos." });
     // Room that restricts messages refuses the body before wasting bandwidth.
-    if (!service.canChatHere(socket)) {
+    if (!service.canAttachHere(socket)) {
       request.resume();
-      return respond(response, 403, { erro: "Você não pode enviar mensagens nesta sala." });
+      return respond(response, 403, { erro: "Você não pode enviar arquivos nesta sala." });
     }
 
     const declared = Number(request.headers["content-length"]);

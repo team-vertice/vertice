@@ -398,15 +398,26 @@ export function createGateway({
    * returns who is already there. The audio itself never passes through here.
    */
   async function joinVoice(state, data) {
-    if (!voice) return error(state, "A voz não está ligada neste servidor.", "voz");
+    if (!voice) {
+      error(state, "A voz não está ligada neste servidor.", "voz");
+      return { ok: false, erro: "A voz não está ligada neste servidor." };
+    }
     const code = cleanCode(data?.code);
-    if (!code) return error(state, "Diga o canal de voz (`code`).", "canal");
-    if (!canJoinVoice(state.bot, code))
-      return error(state, `O bot não pode entrar em ${code}.`, "canal");
+    if (!code) {
+      error(state, "Diga o canal de voz (`code`).", "canal");
+      return { ok: false, erro: "Diga o canal de voz (`code`)." };
+    }
+    if (!canJoinVoice(state.bot, code)) {
+      error(state, `O bot não pode entrar em ${code}.`, "canal");
+      return { ok: false, erro: `O bot não pode entrar em ${code}.` };
+    }
     if (state.voz) await voice.leave(state.socket);
     state.voz = null;
     const result = await voice.join(state.socket, code);
-    if (result?.erro) return error(state, result.erro, "voz");
+    if (result?.erro) {
+      error(state, result.erro, "voz");
+      return { ok: false, erro: result.erro };
+    }
     state.voz = code;
     send(state, 0, "voice.joined", {
       code,
@@ -420,6 +431,7 @@ export function createGateway({
       bot: state.bot.id,
       sala: code,
     });
+    return { ok: true, code };
   }
 
   async function leaveVoice(state, reason = "pedido") {
@@ -659,6 +671,19 @@ export function createGateway({
     /** The bot's virtual socket (member id), for signaling and the like. */
     socketOf(memberId) {
       return bySocket.get(String(memberId))?.socket ?? null;
+    },
+
+    /** Moves a connected bot to another voice room, as if it had sent `voice.join`. */
+    async moveVoice(memberId, code) {
+      const state = bySocket.get(String(memberId));
+      if (!state?.bot)
+        return { ok: false, erro: "O bot não está conectado." };
+      const destino = cleanCode(code);
+      if (!destino)
+        return { ok: false, erro: "Diga o canal de voz (`code`)." };
+      if (state.voz === destino) return { ok: true, code: destino };
+      const resultado = await joinVoice(state, { code: destino });
+      return resultado?.ok ? resultado : { ok: false, erro: resultado?.erro };
     },
 
     /**

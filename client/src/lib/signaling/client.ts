@@ -5,6 +5,7 @@
 // they remain alive; (2) when reconnecting, an attempt is made to resume the same seat, and only
 // When that fails, you start again from scratch.
 import { CONEXAO, PROTOCOLO, VERSAO } from "@/config";
+import { servidorSalvo } from "@/lib/server-url";
 import { i18n } from "@/i18n";
 import { translateServerMessage } from "@/lib/serverMessages";
 import { fromWire, toWire } from "@/lib/protocol";
@@ -29,7 +30,7 @@ export interface EstadoDaSinalizacao {
  * port, and VITE_SERVIDOR points to where signaling actually is.
  */
 function enderecoDoServidor(): string {
-  const configurado = import.meta.env.VITE_SERVIDOR;
+  const configurado = servidorSalvo() ?? import.meta.env.VITE_SERVIDOR;
   if (configurado) return configurado.replace(/^http/, "ws").replace(/\/$/, "");
   const protocolo = location.protocol === "https:" ? "wss" : "ws";
   return `${protocolo}://${location.host}`;
@@ -236,6 +237,10 @@ export class ClienteDeSinalizacao {
       const silencio = Date.now() - this.ultimaMensagem;
       const visivel =
         typeof document === "undefined" || document.visibilityState === "visible";
+      // A hidden tab has its timers frozen; treating that as server silence
+      // would show the loss screen while the app is not even on screen. On
+      // return, the visibility handler reconnects or confirms the socket.
+      if (!visivel) return;
       const limiteDeAviso = visivel
         ? Math.min(
             CONEXAO.silencioParaAviso,
@@ -264,6 +269,32 @@ export class ClienteDeSinalizacao {
         });
       }
     }, CONEXAO.intervaloDoVigia);
+  }
+
+  /**
+ * Retry when the app comes back from the background. Unlike `reconectarAgora`,
+ * it first returns the state to "connecting": the person should not see the
+ * "connection lost" screen for a socket that only slept with the app.
+ */
+  retomarSilencioso(): void {
+    this.cancelarReconexaoPendente();
+    if (this.desistir) clearTimeout(this.desistir);
+    this.desistir = null;
+    this.tentativas = 0;
+    const anterior = this.socket;
+    this.socket = null;
+    try {
+      anterior?.close();
+    } catch {
+      /* it was already closing */
+    }
+    this.atualizar({
+      conectado: false,
+      reconectando: false,
+      desistiu: false,
+      incompativel: undefined,
+    });
+    this.conectar();
   }
 
   /**

@@ -1,6 +1,6 @@
 {
   "name": "vertice-voice",
-  "version": "2.5.2",
+  "version": "2.7.6",
   "private": true,
   "description": "P2P voice rooms for Linux and Windows",
   "author": {
@@ -54,6 +54,9 @@
     "shot": "node scripts/shot.mjs",
     "electron:install": "pnpm rebuild electron",
     "build:client": "vite build --config client/vite.config.ts",
+    "cap:sync": "node scripts/capacitor-build.mjs && cap sync android",
+    "open:android": "cap open android",
+    "build:android": "npm run cap:sync && node scripts/gradle-android.mjs && npm run build:client",
     "build:process-loopback": "node scripts/build-process-loopback.mjs",
     "build": "npm run build:client && npm run build:linux && npm run build:windows",
     "icones": "electron scripts/generate-icons.mjs",
@@ -70,7 +73,10 @@
     "mock:users:clean": "node scripts/mock-users.mjs --clean"
   },
   "dependencies": {
+    "@capacitor/android": "8.6.0",
+    "@capacitor/core": "8.6.0",
     "@sapphi-red/web-noise-suppressor": "0.4.1",
+    "electron-updater": "^6.8.11",
     "highlight.js": "^11.12.0",
     "i18next": "^26.5.11",
     "i18next-browser-languagedetector": "^8.2.3",
@@ -84,10 +90,10 @@
     "react-icons": "^5.7.0",
     "uiohook-napi": "^1.5.5",
     "ws": "^8.18.0",
-    "zustand": "^5.0.15",
-    "electron-updater": "^6.8.11"
+    "zustand": "^5.0.15"
   },
   "devDependencies": {
+    "@capacitor/cli": "8.6.0",
     "@testing-library/jest-dom": "^7.0.1",
     "@testing-library/react": "^16.3.3",
     "@testing-library/user-event": "^14.6.7",

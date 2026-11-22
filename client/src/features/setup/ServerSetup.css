@@ -1,0 +1,105 @@
+.server-setup {
+  display: grid;
+  min-height: 100dvh;
+  place-items: center;
+  padding: 24px 20px calc(24px + env(safe-area-inset-bottom));
+  background:
+    radial-gradient(
+      circle at 50% 8%,
+      rgba(199, 242, 119, 0.1),
+      transparent 24rem
+    ),
+    var(--canvas);
+}
+
+.server-setup__card {
+  display: flex;
+  width: min(440px, 100%);
+  flex-direction: column;
+  gap: 10px;
+  padding: 24px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--panel);
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.35);
+}
+
+.server-setup__brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 6px;
+}
+
+.server-setup .brand-mark {
+  width: 34px;
+  height: 34px;
+}
+
+.server-setup .brand-mark span {
+  height: 12px;
+}
+
+.server-setup .brand-mark span:nth-child(2) {
+  height: 18px;
+}
+
+.server-setup h1 {
+  margin: 2px 0 0;
+  font:
+    600 28px/1.08 "Space Grotesk",
+    sans-serif;
+  letter-spacing: -1.2px;
+}
+
+.server-setup p {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.server-setup form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.server-setup label {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.server-setup input {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  outline: 0;
+  color: var(--ink);
+  background: var(--canvas);
+}
+
+.server-setup input:focus {
+  border-color: var(--lime);
+}
+
+.server-setup .primary-button {
+  margin-top: 4px;
+}
+
+.server-setup__error {
+  color: var(--coral) !important;
+  font-size: 12px !important;
+}
+
+.server-setup__hint {
+  margin-top: 4px;
+  color: var(--faint) !important;
+  font-size: 11px !important;
+}
+
+.boot-splash {
+  min-height: 100dvh;
+  background: var(--canvas);
+}

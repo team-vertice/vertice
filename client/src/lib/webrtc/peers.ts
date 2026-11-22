@@ -13,12 +13,20 @@ import type { WebRTCSignal } from "@/types/signaling-internal";
 import type { Quality, ChannelType } from "@/types/domain";
 import { adjustAudioSdp } from "./sdp";
 import { usableIceServers } from "./ice";
-import { aplicarQualidadeDeEnvio } from "./quality";
+import {
+  aplicarQualidadeDaCamera,
+  aplicarQualidadeDeEnvio,
+} from "./quality";
+import type { CameraQuality } from "./camera-quality";
 
 export interface Peer {
   id: string;
   conexao: RTCPeerConnection;
   fluxoRemoto: MediaStream;
+  /** Screen video only, so the camera cannot leak into the screen card. */
+  fluxoTela: MediaStream;
+  /** Video received from this person's camera (separate from the screen). */
+  fluxoCamera: MediaStream;
   candidatosPendentes: RTCIceCandidateInit[];
   ofertante: boolean;
   relogioDeQueda: number | null;
@@ -29,13 +37,14 @@ export interface LocalTracks {
   microfone: MediaStreamTrack | null;
   somDaTransmissao: MediaStreamTrack | null;
   tela: MediaStreamTrack | null;
+  camera: MediaStreamTrack | null;
 }
 
 /**
  * A track that is actually coming out, as the test scripts read it.
  */
 export interface SentTrack {
-  tipo: "microfone" | "somDaTela" | "tela";
+  tipo: "microfone" | "somDaTela" | "tela" | "camera";
   track: MediaStreamTrack | null;
   /**
  * Bits per second ceiling applied when sending, if applicable.
@@ -47,15 +56,20 @@ export interface PeerOptions {
   iceServers: () => RTCIceServer[];
   tracksLocais: () => LocalTracks;
   qualidade: () => Quality;
+  /** Camera resolution/fps chosen for the second video channel. */
+  qualidadeDaCamera: () => CameraQuality;
   enviarSinal: (para: string, sinal: WebRTCSignal) => void;
   meuId: () => string | null;
   aoReceberAudio: (peerId: string, track: MediaStreamTrack, tipo: ChannelType) => void;
   aoMudarVideo: (peerId: string) => void;
+  aoMudarCamera: (peerId: string) => void;
   aoMudarEstado: (peerId: string, estado: RTCPeerConnectionState) => void;
   /**
  * Is the peer a bot? Bot doesn't receive media: we don't send anything to it.
  */
   ehBot: (peerId: string) => boolean;
+  /** Presence says whether the peer has a camera on; the channel alone does not. */
+  temCameraRemota?: (peerId: string) => boolean;
   aoFalhar: (peerId: string) => void;
 }
 
@@ -102,9 +116,14 @@ export class PeerManager {
         ["microfone", audio[0]],
         ["somDaTela", audio[1]],
         ["tela", video[0]],
+        ["camera", video[1]],
       ];
       for (const [tipo, canal] of canais) {
         if (!canal || porTipo.has(tipo)) continue;
+        // Camera exists as a negotiated channel from the start; only report it
+        // when the local camera is really on, so the old screen/voice checks
+        // stay stable.
+        if (tipo === "camera" && !this.opcoes.tracksLocais().camera) continue;
         porTipo.set(tipo, {
           tipo,
           track: canal.sender.track,
@@ -131,11 +150,17 @@ export class PeerManager {
       ["voz", audio[0]],
       ["transmissao", audio[1]],
       ["tela", video[0]],
+      ["camera", video[1]],
     ];
     return canais
-      .filter(([, canal]) => {
+      .filter(([rotulo, canal]) => {
         const track = canal?.receiver.track;
-        return Boolean(track) && track!.readyState !== "ended";
+        if (!track || track.readyState === "ended") return false;
+        // The camera transceiver exists from the first negotiation; the
+        // presence is what says whether the other side is publishing a camera.
+        if (rotulo === "camera" && !this.opcoes.temCameraRemota?.(id))
+          return false;
+        return true;
       })
       .map(([rotulo]) => rotulo);
   }
@@ -162,6 +187,8 @@ export class PeerManager {
       id,
       conexao: connection,
       fluxoRemoto: new MediaStream(),
+      fluxoTela: new MediaStream(),
+      fluxoCamera: new MediaStream(),
       candidatosPendentes: [],
       ofertante,
       relogioDeQueda: null,
@@ -215,6 +242,23 @@ export class PeerManager {
         return;
       }
 
+      const cameras = this.canaisDe(connection, "video");
+      const deCamera = cameras.indexOf(transceiver) === 1;
+      if (deCamera) {
+        if (!par.fluxoCamera.getTracks().some((item) => item.id === track.id))
+          par.fluxoCamera.addTrack(track);
+        const sincronizarCamera = () => this.opcoes.aoMudarCamera(id);
+        track.addEventListener("unmute", sincronizarCamera);
+        track.addEventListener("mute", sincronizarCamera);
+        track.addEventListener("ended", () => {
+          par.fluxoCamera.removeTrack(track);
+          sincronizarCamera();
+        });
+        sincronizarCamera();
+        return;
+      }
+      if (!par.fluxoTela.getTracks().some((item) => item.id === track.id))
+        par.fluxoTela.addTrack(track);
       const sincronizar = () => this.opcoes.aoMudarVideo(id);
       track.addEventListener("unmute", sincronizar);
       track.addEventListener("mute", sincronizar);
@@ -299,13 +343,16 @@ export class PeerManager {
   }
 
   /**
- * Fixed layout: audio 0 = microphone, audio 1 = system sound, video 0 = screen.
+ * Fixed layout: audio 0 = microphone, audio 1 = system sound,
+ * video 0 = screen, video 1 = camera.
  */
   private garantirTransceivers(connection: RTCPeerConnection, peerId: string): void {
     if (connection.getTransceivers().length) return;
     const direcao = peerDirection(this.opcoes.ehBot(peerId));
     connection.addTransceiver("audio", { direction: direcao });
     connection.addTransceiver("audio", { direction: direcao });
+    connection.addTransceiver("video", { direction: direcao });
+    // Fixed second video channel: camera. The first remains the screen.
     connection.addTransceiver("video", { direction: direcao });
   }
 
@@ -326,12 +373,19 @@ export class PeerManager {
 
   private async anexarTracks(connection: RTCPeerConnection, peerId: string): Promise<void> {
     const receberSomente = this.opcoes.ehBot(peerId);
-    const { microfone, somDaTransmissao, tela: screen } = this.opcoes.tracksLocais();
+    const { microfone, somDaTransmissao, tela: screen, camera } = this.opcoes.tracksLocais();
     const audio = this.canaisDe(connection, "audio");
     const video = this.canaisDe(connection, "video");
     await this.anexar(audio[0], microfone, receberSomente);
     await this.anexar(audio[1], somDaTransmissao, receberSomente);
     await this.anexar(video[0], screen, receberSomente);
+    await this.anexar(video[1], camera, receberSomente);
+    if (camera && !receberSomente)
+      await aplicarQualidadeDaCamera(
+        connection,
+        video,
+        this.opcoes.qualidadeDaCamera(),
+      );
     if (screen && !receberSomente)
       await aplicarQualidadeDeEnvio(connection, this.opcoes.qualidade(), audio);
   }

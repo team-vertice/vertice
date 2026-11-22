@@ -622,6 +622,7 @@ export async function createAccounts({
      */
     isOnline: (accountId) => Boolean(accountId && socketsByAccount.has(accountId)),
     mainRoleOf: (accountId) => service.mainRoleOf(accountId),
+    rolesOf: (accountId) => service.rolesOf(accountId),
     socketByAccess,
     close: async () => {
       clearInterval(cleanupTimer);

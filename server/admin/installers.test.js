@@ -92,6 +92,22 @@ describe("hosted installers", () => {
     assert.equal(publico.links[0].url, `/baixar/${publico.links[0].id}/Vertice%20Setup.exe`);
   });
 
+  it("accepts an Android APK and publishes it for the site and the updater", async () => {
+    const { installers } = setup();
+    const apk = await send(installers, "conteudo-apk", {
+      sistema: "android",
+      rotulo: "Android (APK)",
+      nome: "vertice.apk",
+      versao: "2.7.0",
+    });
+    assert.equal(apk.sistema, "android");
+    assert.match(apk.sha512, /^[A-Za-z0-9+/]+=*$/);
+    const publico = await installers.publicList();
+    const link = publico.links.find((item) => item.sistema === "android");
+    assert.equal(link.versao, "2.7.0");
+    assert.equal(link.url, `/baixar/${apk.id}/vertice.apk`);
+  });
+
   it("rejects invalid system, extension and version; nothing stays on disk", async () => {
     const { folder, installers } = setup();
     for (const bad of [{ sistema: "amiga" }, { nome: "vertice.sh" }, { versao: "um" }, { rotulo: "" }]) {

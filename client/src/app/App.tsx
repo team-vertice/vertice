@@ -6,6 +6,7 @@ import { EntradaModal } from "@/features/auth/LoginModal";
 import { AvisoDeServidorFora } from "@/features/connection/ConnectionLostNotice";
 import { AvisoDeReconexao } from "@/features/connection/ReconnectingBanner";
 import { AtualizacaoPronta } from "@/features/updates/UpdateReadyBanner";
+import { AtualizacaoAndroid } from "@/features/updates/AndroidUpdate";
 import { PainelDeEfeitos } from "@/features/effects/EffectsPanel";
 import { PainelDeAudio } from "@/features/audio/AudioPanel";
 import {
@@ -22,6 +23,7 @@ import { GavetaDePessoas } from "@/features/chat/PeopleDrawer";
 import { useOnlineInChannel } from "@/features/chat/PeopleList";
 import { SalaDeTexto } from "@/features/chat/TextRoom";
 import { JanelaDoChat } from "@/features/chat/ChatWindow";
+import { JanelaDoPalco } from "@/features/call/StageWindow";
 import { Topo } from "@/features/call/Top";
 import { BarraLateral } from "@/features/rooms/Sidebar";
 import { CriarSalaModal } from "@/features/rooms/CreateRoomModal";
@@ -29,6 +31,8 @@ import { PermissoesDaSalaModal } from "@/features/rooms/RoomPermissionsModal";
 import { SenhaDaSalaModal } from "@/features/rooms/RoomPasswordModal";
 import { GerenciadorDeCargos } from "@/features/roles/RoleManager";
 import { AvisoDoApp } from "@/features/downloads/AppNotice";
+import { MenuDeModeracao } from "@/features/moderation/ModerationMenu";
+import { CartaoDeUsuario } from "@/features/profile/UserCard";
 import { BarraDeTitulo } from "@/features/window/TitleBar";
 import { SeletorDeTela } from "@/features/screenshare/ScreenSelector";
 import {
@@ -60,6 +64,8 @@ import {
 import { enderecoHttpDoServidor } from "@/lib/signaling/client";
 import { useCall } from "@/stores/call";
 import { useChat } from "@/stores/chat";
+import { useStreaming } from "@/stores/streaming";
+import type { AppNotification } from "@/stores/notifications";
 import { useBodyClasses } from "./useBodyClasses";
 
 export function App() {
@@ -79,6 +85,8 @@ export function App() {
     nome: string;
   } | null>(null);
   const [criandoSala, setCriandoSala] = useState(false);
+  // Mobile drawer with rooms and participants: opened by the brand icon.
+  const [menuAberto, setMenuAberto] = useState(false);
   // The welcome screen is the default start, even when a saved session resumes a voice room.
   const [inicio, setInicio] = useState(true);
   const [pessoasNoInicio, setPessoasNoInicio] = useState(false);
@@ -92,6 +100,7 @@ export function App() {
   // login modal behind it would only invite an attempt that cannot work.
   const semConexao = useCall((state) => state.situacao === "sem-conexao");
   const chatDestacado = useChat((state) => state.destacado);
+  const palcoDestacado = useStreaming((state) => state.palcoDestacado);
   const lendoDeFora = useChat((state) => state.deFora);
   const codigoLido = useChat((state) => state.sala);
   const onlineNoInicio = useOnlineInChannel(null);
@@ -108,6 +117,28 @@ export function App() {
       : null;
 
   useBodyClasses();
+
+  // The button bar travels with the drawer: the footer stays behind it, and the
+  // same controls appear at the drawer top.
+  useEffect(() => {
+    document.body.classList.toggle(
+      "audio-drawer-open",
+      Boolean(ancoraDosAjustes),
+    );
+    return () => document.body.classList.remove("audio-drawer-open");
+  }, [ancoraDosAjustes]);
+
+  // Desktop: while a call is active, keep the process out of suspension when the
+  // window goes to the tray. WebRTC keeps the media alive; this prevents the OS
+  // from freezing the app because it has no visible window.
+  const emChamada = Boolean(room);
+  useEffect(() => {
+    const ponte = getDesktopBridge();
+    void ponte?.definirSegundoPlano?.(emChamada);
+    return () => {
+      void ponte?.definirSegundoPlano?.(false);
+    };
+  }, [emChamada]);
 
   useEffect(() => {
     if (!mostrarPessoas) setPessoasNoInicio(false);
@@ -177,6 +208,10 @@ export function App() {
     if (!room && !salaDeTexto && !lendoDeFora) leaveChat();
   }, [room, salaDeTexto, lendoDeFora]);
 
+  useEffect(() => {
+    if (!room) useStreaming.getState().recolherPalco();
+  }, [room]);
+
   const executarAtalho = useCallback((acao: AcaoDeAtalho) => {
     if (acao === "microfone") void alternarMicrofone();
     else if (acao === "som") alternarSoSom();
@@ -191,6 +226,24 @@ export function App() {
       setInicio(false);
       peekChat(codigo);
     });
+  }, []);
+
+  // Android native notification: the activity hands the room code to the web app.
+  useEffect(() => {
+    const aoAbrir = (event: Event) => {
+      const detalhe = (event as CustomEvent).detail;
+      const codigo =
+        typeof detalhe === "string" ? detalhe : detalhe?.codigo;
+      if (!codigo) return;
+      const alvo = useCall
+        .getState()
+        .salas.find((item) => item.code === String(codigo).toUpperCase());
+      setInicio(false);
+      if (alvo?.tipo === "texto") openTextRoom(alvo.code);
+      else entrarNaSala(String(codigo).toUpperCase());
+    };
+    window.addEventListener("vertice:abrir-sala", aoAbrir);
+    return () => window.removeEventListener("vertice:abrir-sala", aoAbrir);
   }, []);
 
   // An invitation link goes directly into the room once the session is accepted.
@@ -211,6 +264,17 @@ export function App() {
       setAlvoDoVolume({ peerId, nome: name, ancora }),
     [],
   );
+
+  const abrirNotificacao = useCallback((item: AppNotification) => {
+    if (!item.sala) return;
+    setInicio(false);
+    if (useCall.getState().sala?.code === item.sala.code) return;
+    const alvo = useCall
+      .getState()
+      .salas.find((sala) => sala.code === item.sala?.code);
+    if (alvo?.tipo === "texto") openTextRoom(alvo.code);
+    else if (alvo) entrarNaSala(alvo.code);
+  }, []);
 
   // Opening one panel closes the other: two floating panels cover each other at the same time.
   const alternarAjustes = useCallback((ancora: DOMRect) => {
@@ -236,25 +300,77 @@ export function App() {
       ?.scrollTo({ top: 0, behavior: "smooth" });
   }, []);
 
+  const fecharMenu = useCallback(() => setMenuAberto(false), []);
+  const alternarMenu = useCallback(() => setMenuAberto((aberto) => !aberto), []);
+
+  // The drawer belongs to the current screen: changing room or channel closes it.
+  useEffect(() => {
+    setMenuAberto(false);
+  }, [room?.code, salaDeTexto?.code, lendoDeFora, codigoLido]);
+
+  useEffect(() => {
+    if (!menuAberto) return;
+    const aoTeclar = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setMenuAberto(false);
+    };
+    document.addEventListener("keydown", aoTeclar);
+    return () => document.removeEventListener("keydown", aoTeclar);
+  }, [menuAberto]);
+
   return (
     <>
       <BarraDeTitulo />
       <AvisoDoApp />
       <div className="app-shell">
         <BarraLateral
-          aoAbrirConta={() => setContaAberta(true)}
+          aoAbrirConta={() => {
+            setMenuAberto(false);
+            setContaAberta(true);
+          }}
           aoCriarSala={() => {
+            setMenuAberto(false);
             setInicio(false);
             setCriandoSala(true);
           }}
-          aoGerenciarSala={setSalaEmPermissoes}
-          aoGerenciarGrupo={setGrupoEmPermissoes}
-          aoInicio={irParaInicio}
-          aoAbrirSala={() => setInicio(false)}
+          aoGerenciarSala={(codigo) => {
+            setMenuAberto(false);
+            setSalaEmPermissoes(codigo);
+          }}
+          aoGerenciarGrupo={(grupo) => {
+            setMenuAberto(false);
+            setGrupoEmPermissoes(grupo);
+          }}
+          aoInicio={() => {
+            irParaInicio();
+            setMenuAberto(false);
+          }}
+          aoAbrirSala={() => {
+            setInicio(false);
+            setMenuAberto(false);
+          }}
+          abertaNoCelular={menuAberto}
+          aoFecharMenu={fecharMenu}
         />
+        {menuAberto && (
+          <button
+            type="button"
+            className="mobile-menu-backdrop"
+            aria-label={t("app.closeMenu")}
+            data-testid="fundo-menu"
+            onClick={fecharMenu}
+          />
+        )}
 
         <main className="main-content">
-          <Topo aoAvisar={notify} />
+          <Topo
+            aoAvisar={notify}
+            menuAberto={menuAberto}
+            aoAlternarMenu={alternarMenu}
+            pessoasAbertas={pessoasNoInicio}
+            aoAlternarPessoas={() => setPessoasNoInicio((aberto) => !aberto)}
+            pessoasOnline={onlineNoInicio}
+            aoAbrirNotificacao={abrirNotificacao}
+          />
 
           {/* Kept mounted so the main content never remounts when the button
               appears/disappears (that used to drop audio and screen sharing). */}
@@ -316,7 +432,29 @@ export function App() {
                     </div>
 
                     {!inicio && room ? (
-                      <PalcoDeVoz aoAbrirVolume={abrirVolume} />
+                      palcoDestacado ? (
+                        <section
+                          className="room-notes palco-destacado"
+                          data-testid="palco-em-janela-separada"
+                        >
+                          <div className="note-icon">◌</div>
+                          <div>
+                            <strong>{t("call.stage.detachedTitle")}</strong>
+                            <p>{t("call.stage.detachedHint")}</p>
+                            <button
+                              type="button"
+                              className="shake-all"
+                              onClick={() =>
+                                useStreaming.getState().recolherPalco()
+                              }
+                            >
+                              {t("call.stage.bringBack")}
+                            </button>
+                          </div>
+                        </section>
+                      ) : (
+                        <PalcoDeVoz aoAbrirVolume={abrirVolume} />
+                      )
                     ) : (
                       <section className="room-notes" data-testid="sem-sala">
                         <div className="note-icon">◌</div>
@@ -349,9 +487,12 @@ export function App() {
         </main>
       </div>
 
+      <MenuDeModeracao />
+      <CartaoDeUsuario />
       <Aviso mensagem={aviso} aoExpirar={() => setAviso(null)} />
       <AvisoDeReconexao />
       <AtualizacaoPronta />
+      <AtualizacaoAndroid />
       <AvisoDeIncompatibilidade />
       <AvisoDeServidorFora />
       {!semConexao && (
@@ -385,6 +526,14 @@ export function App() {
       <PainelDeAudio
         ancora={ancoraDosAjustes}
         aoFechar={() => setAncoraDosAjustes(null)}
+        controles={
+          <ControlesDaChamada
+            ajustesAbertos
+            aoAlternarAjustes={alternarAjustes}
+            efeitosAbertos={Boolean(ancoraDosEfeitos)}
+            aoAlternarEfeitos={alternarEfeitos}
+          />
+        }
       />
       <PainelDeEfeitos
         ancora={ancoraDosEfeitos}
@@ -394,6 +543,9 @@ export function App() {
         alvo={alvoDoVolume}
         aoFechar={() => setAlvoDoVolume(null)}
       />
+      {room && palcoDestacado && (
+        <JanelaDoPalco aoAbrirVolume={abrirVolume} />
+      )}
       {/*
        * In the text room, the chat is already the center of the screen: no drawer or FAB.
        */}

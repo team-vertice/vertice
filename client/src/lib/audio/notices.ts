@@ -10,6 +10,7 @@ import { getContext, getMaster } from "./graph";
 // This way you can rename "daefen.mp3" to "deafen.mp3" without changing the code.
 const ARQUIVOS: Record<SoundNotice, string[]> = {
   entrou: ["connect", "join"],
+  moveu: ["move", "move-wav"],
   saiu: ["disconnect", "leave"],
   microfone: ["mute", "unmute"],
   surdez: ["deafen", "daefen", "undeafen"],
@@ -20,6 +21,8 @@ const ARQUIVOS: Record<SoundNotice, string[]> = {
 
 const soundsName: { [key: string]: string } = {
   connect: "connect.wav",
+  move: "move.mp3",
+  "move-wav": "move.wav",
   daefen: "daefen.mp3",
   disconnect: "disconnect.wav",
   mute: "mute.mp3",

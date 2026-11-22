@@ -5,7 +5,7 @@
 // the system (pkexec/polkit) to install it. The app never sees the password.
 import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
-import { mkdir, writeFile } from "node:fs/promises";
+import { chmod, mkdir, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 
 const INTERVALO_PADRAO = 4 * 60 * 60 * 1000;
@@ -151,11 +151,8 @@ export function criarAtualizadorDeb({
     return estado;
   };
 
-  const instalar = () => {
-    if (estado.estado !== "pronta" || !arquivo)
-      return Promise.resolve({ error: "Nenhuma atualização pronta para instalar." });
-    publicar({ estado: "instalando", erro: undefined });
-    return new Promise((resolve) => {
+  const executarProcesso = (comando, argumentos, opcoes = {}) =>
+    new Promise((resolve) => {
       let detalhe = "";
       let terminou = false;
       const finalizar = (resultado) => {
@@ -165,14 +162,12 @@ export function criarAtualizadorDeb({
       };
       let filho;
       try {
-        filho = executar(
-          "pkexec",
-          ["apt-get", "install", "-y", arquivo],
-          { stdio: ["ignore", "ignore", "pipe"] },
-        );
+        filho = executar(comando, argumentos, {
+          stdio: ["ignore", "ignore", "pipe"],
+          ...opcoes,
+        });
       } catch (error) {
-        publicar({ estado: "erro", erro: String(error.message) });
-        finalizar({ error: String(error.message) });
+        finalizar({ erro: String(error.message) });
         return;
       }
       filho.stderr?.on("data", (chunk) => {
@@ -180,28 +175,116 @@ export function criarAtualizadorDeb({
         if (detalhe.length > 4000) detalhe = detalhe.slice(-4000);
       });
       filho.on("error", (error) => {
-        const mensagem =
-          error?.code === "ENOENT"
-            ? `pkexec não encontrado. Instale manualmente: ${arquivo}`
-            : String(error.message);
-        publicar({ estado: "erro", erro: mensagem });
-        finalizar({ error: mensagem });
+        finalizar({
+          erro:
+            error?.code === "ENOENT"
+              ? `${comando} não encontrado.`
+              : String(error.message),
+        });
       });
       filho.on("exit", (codigo) => {
-        if (codigo === 0) {
-          publicar({ estado: "pronta", percentual: 100 });
-          app.relaunch();
-          app.exit(0);
-          finalizar({ ok: true });
-          return;
-        }
-        const mensagem = /cancel|not authorized|authentication/i.test(detalhe)
-          ? "Autorização cancelada."
-          : detalhe.trim() || `Não consegui instalar (código ${codigo}).`;
-        publicar({ estado: "erro", erro: mensagem });
-        finalizar({ error: mensagem });
+        finalizar({ codigo, detalhe: detalhe.trim() });
       });
     });
+
+  /**
+   * pkexec needs the setuid bit; some installations lose it after an update.
+   * sudo with a graphical askpass is the fallback: the password goes straight
+   * to sudo, never through the app.
+   */
+  const criarPedidoDeSenha = async () => {
+    const script = join(tempDir, `vertice-askpass-${Date.now()}.sh`);
+    await writeFile(
+      script,
+      `#!/bin/sh
+if command -v zenity >/dev/null 2>&1; then
+  exec zenity --password --title="Vértice"
+fi
+if command -v kdialog >/dev/null 2>&1; then
+  exec kdialog --password "Senha do administrador para atualizar o Vértice"
+fi
+exit 1
+`,
+      { mode: 0o700 },
+    );
+    await chmod(script, 0o700);
+    return script;
+  };
+
+  const instalarComSenha = async () => {
+    let script;
+    try {
+      script = await criarPedidoDeSenha();
+    } catch (error) {
+      return { erro: String(error?.message || error) };
+    }
+    try {
+      return await executarProcesso(
+        "sudo",
+        ["-A", "apt-get", "install", "-y", arquivo],
+        {
+          env: {
+            ...process.env,
+            SUDO_ASKPASS: script,
+            SUDO_ASKPASS_REQUIRE: "force",
+          },
+        },
+      );
+    } finally {
+      await rm(script, { force: true }).catch(() => undefined);
+    }
+  };
+
+  const concluir = () => {
+    publicar({ estado: "pronta", percentual: 100 });
+    app.relaunch();
+    app.exit(0);
+    return { ok: true };
+  };
+
+  const instalar = async () => {
+    if (estado.estado !== "pronta" || !arquivo)
+      return { error: "Nenhuma atualização pronta para instalar." };
+    publicar({ estado: "instalando", erro: undefined });
+
+    const resultado = await executarProcesso("pkexec", [
+      "apt-get",
+      "install",
+      "-y",
+      arquivo,
+    ]);
+    if (resultado.codigo === 0) return concluir();
+
+    const detalhe = resultado.detalhe ?? "";
+    const erro = resultado.erro ?? "";
+    const semSetuid = /must be setuid root/i.test(`${detalhe}\n${erro}`);
+    const semPkexec = /pkexec não encontrado/i.test(erro);
+
+    if (semSetuid || semPkexec) {
+      const alternativa = await instalarComSenha();
+      if (alternativa.codigo === 0) return concluir();
+      if (/cancel|not authorized|authentication/i.test(alternativa.detalhe ?? "")) {
+        publicar({ estado: "erro", erro: "Autorização cancelada." });
+        return { error: "Autorização cancelada." };
+      }
+      const motivo = semPkexec
+        ? "pkexec não encontrado"
+        : "pkexec não está configurado como setuid root";
+      const mensagem = `${motivo}. Instale manualmente: sudo apt-get install -y "${arquivo}"`;
+      publicar({ estado: "erro", erro: mensagem });
+      return { error: mensagem };
+    }
+
+    if (erro) {
+      publicar({ estado: "erro", erro });
+      return { error: erro };
+    }
+
+    const mensagem = /cancel|not authorized|authentication/i.test(detalhe)
+      ? "Autorização cancelada."
+      : detalhe || `Não consegui instalar (código ${resultado.codigo}).`;
+    publicar({ estado: "erro", erro: mensagem });
+    return { error: mensagem };
   };
 
   const iniciar = (origem) => {

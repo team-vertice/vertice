@@ -1,5 +1,7 @@
 // ICE configuration used by the modular server.
 //
+import { optimizeIceServers } from "./ice-selection.js";
+
 // A TURN URL without `username`/`credential` makes the browser reject the whole
 // list (`TURN server requires a credential`) and the peer connection never
 // starts. Cloudflare also wraps the list in `{ iceServers: [...] }`; both are
@@ -42,7 +44,9 @@ export function cleanIceServers(servers) {
     valid.push({ ...server, urls: unique });
   }
 
-  return valid.length ? valid : fallbackIceServers;
+  return valid.length
+    ? optimizeIceServers(valid)
+    : optimizeIceServers(fallbackIceServers);
 }
 
 function listOf(value) {

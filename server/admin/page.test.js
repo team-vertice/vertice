@@ -10,6 +10,11 @@ describe("admin page", () => {
     assert.match(PAGINA, /installers\.dropTitle/);
   });
 
+  it("classifies Android APKs and offers Android in the system picker", () => {
+    assert.match(PAGINA, /Android \(APK\)/);
+    assert.match(PAGINA, /"windows", "linux", "macos", "android"/);
+  });
+
   it("keeps the templating regex escaped inside the generated page", () => {
     // The page is one big template literal: single backslashes would be eaten
     // before the browser sees the regular expression.

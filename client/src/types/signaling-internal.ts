@@ -10,6 +10,7 @@ import type {
   MembroDoServidor,
   Perfil,
   RoomPermission,
+  RoomPermissionCategory,
   PermissoesDaSala,
   PermissionValue,
 } from "./roles";
@@ -32,14 +33,24 @@ export interface ListParticipant {
   muted: boolean;
   screenSharing: boolean;
   deafened: boolean;
+  /** Camera is on; the stage card shows the video and only the name. */
+  camera?: boolean;
   /**
  * Higher role, just for the etiquette; null on local/guest server.
  */
   cargo?: CargoResumido | null;
+  cargos?: CargoResumido[];
   /**
  * It's a bot (server/bots/): it shows the badge BOT.
  */
   bot?: boolean;
+  /** Account id, when the participant has an account. */
+  contaId?: string | null;
+  /** Login (or guest name); this is the "tag" used by tag bans. */
+  usuario?: string;
+  /** Muted/deafened by a moderator, not by the person. */
+  serverMuted?: boolean;
+  serverDeafened?: boolean;
 }
 
 export interface RoomSummary {
@@ -64,6 +75,15 @@ export interface RoomSummary {
  * Server-resolved for this socket: composer depends on this.
  */
   podeConversar?: boolean;
+  podeAnexar?: boolean;
+  podeLer?: boolean;
+  podeFalar?: boolean;
+  podeCamera?: boolean;
+  podeTela?: boolean;
+  podeEfeitos?: boolean;
+  /** Can delete other people's messages in this room. */
+  podeApagar?: boolean;
+  podeFixar?: boolean;
   /**
  * Room owner, Administrator or `gerenciar_salas`.
  */
@@ -78,6 +98,14 @@ export interface Room {
   tipo?: "voz" | "texto";
   protegida?: boolean;
   podeConversar?: boolean;
+  podeAnexar?: boolean;
+  podeLer?: boolean;
+  podeFalar?: boolean;
+  podeCamera?: boolean;
+  podeTela?: boolean;
+  podeEfeitos?: boolean;
+  podeApagar?: boolean;
+  podeFixar?: boolean;
   gerenciar?: boolean;
 }
 
@@ -134,6 +162,9 @@ export interface ChannelPerson {
   exibicao?: string;
   dono?: boolean;
   cargo?: CargoResumido | null;
+  cargos?: CargoResumido[];
+  avatar?: string | null;
+  avatarMime?: string | null;
   online: boolean;
   /** Null when offline; "invisivel" appears in the offline group. */
   status?: PresenceStatus | null;
@@ -142,6 +173,8 @@ export interface ChannelPerson {
  * It's a bot (server/bots/), not a person: the list shows the badge BOT.
  */
   bot?: boolean;
+  serverMuted?: boolean;
+  serverDeafened?: boolean;
 }
 
 /**
@@ -179,7 +212,10 @@ export interface RemotePeer {
   muted: boolean;
   screenSharing: boolean;
   deafened?: boolean;
+  /** Camera is on; the stage card shows the video and only the name. */
+  camera?: boolean;
   cargo?: CargoResumido | null;
+  cargos?: CargoResumido[];
   /**
  * It's a bot (server/bots/): it shows the badge BOT.
  */
@@ -188,6 +224,10 @@ export interface RemotePeer {
  * Card buttons, announced by the bot at the gateway.
  */
   botoes?: BotButton[];
+  contaId?: string | null;
+  usuario?: string;
+  serverMuted?: boolean;
+  serverDeafened?: boolean;
 }
 
 export type WebRTCSignal =
@@ -268,7 +308,12 @@ export type ServerMessage =
  * Group the room is in, with its exceptions; null = no group.
  */
       grupo?: { id: string; nome: string; permissoes: PermissoesDaSala } | null;
-      catalogo: { chave: RoomPermission; rotulo: string; descricao: string }[];
+      catalogo: {
+        chave: RoomPermission;
+        rotulo: string;
+        descricao: string;
+        categoria?: RoomPermissionCategory;
+      }[];
       cargos: Cargo[];
       membros: RoomMember[];
     }
@@ -277,7 +322,12 @@ export type ServerMessage =
       grupoId: string;
       nome: string;
       permissoes: PermissoesDaSala;
-      catalogo: { chave: RoomPermission; rotulo: string; descricao: string }[];
+      catalogo: {
+        chave: RoomPermission;
+        rotulo: string;
+        descricao: string;
+        categoria?: RoomPermissionCategory;
+      }[];
       cargos: Cargo[];
       membros: RoomMember[];
     }
@@ -327,7 +377,7 @@ export type ServerMessage =
  */
       podeEditar: boolean;
     }
-  | { type: "room-joined"; room: Room; peers: RemotePeer[] }
+  | { type: "room-joined"; room: Room; peers: RemotePeer[]; movido?: boolean }
   | {
       type: "sala-aberta";
       code: string;
@@ -336,6 +386,14 @@ export type ServerMessage =
       icon?: string;
       tipo: "texto";
       podeConversar?: boolean;
+      podeAnexar?: boolean;
+      podeLer?: boolean;
+      podeFalar?: boolean;
+      podeCamera?: boolean;
+      podeTela?: boolean;
+      podeEfeitos?: boolean;
+      podeApagar?: boolean;
+      podeFixar?: boolean;
       gerenciar?: boolean;
     }
   | {
@@ -358,6 +416,19 @@ export type ServerMessage =
   | { type: "efeito:removido"; id: string }
   | { type: "efeito:tocou"; from: string; id: string; icone: string; texto: string }
   | { type: "signal"; from: string; signal: WebRTCSignal }
+  | { type: "membro-movido"; id: string; sala: string; nome: string }
+  | { type: "moderacao:estado"; mudo: boolean; surdo: boolean }
+  | {
+      type: "moderacao:resultado";
+      acao: "banir" | "mutar" | "ensurdecer";
+      ok: boolean;
+      alvo?: string;
+      alvoTipo?: "ip" | "tag";
+      valor?: boolean;
+      erro?: string;
+      removidas?: number;
+      efeitos?: number;
+    }
   | { type: "ping" }
   | { type: "error"; message: string }
   | ChatMessageFromServer;
@@ -434,12 +505,22 @@ export type ClientMessage =
  */
       herdar: boolean;
     }
+  | { type: "mover-membro"; para: string; sala: string }
+  | {
+      type: "moderacao:usuario";
+      acao: "banir" | "mutar" | "ensurdecer";
+      alvo: { id?: string; contaId?: string; nome?: string; tag?: string };
+      alvoTipo?: "ip" | "tag";
+      valor?: boolean;
+      motivo?: string;
+    }
   | { type: "leave-room" }
   | {
       type: "presence";
       muted: boolean;
       screenSharing: boolean;
       deafened: boolean;
+      camera?: boolean;
     }
   | { type: "status"; status: PresenceStatus }
   | { type: "signal"; to: string; signal: WebRTCSignal }

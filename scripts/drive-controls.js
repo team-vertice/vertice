@@ -78,7 +78,7 @@
   r.canaisDeAudio = [...playback.saidas.keys()].map((k) => k.split(":")[1]).sort();
 
   // ---- my microphone (separate config) ----
-  ui.clicar("botao-ajustes-de-audio");
+  ui.clicar("abrir-ajustes-de-audio");
   await wait(200);
   r.painelDeAudioAbriu = ui.existe("painel-de-audio");
   ui.clicar("botao-microfone");

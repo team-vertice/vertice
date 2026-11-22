@@ -204,3 +204,15 @@ body.chat-janela {
   background: var(--lime);
   font-weight: 700;
 }
+
+/* Compact layout: the drawer (any side) floats over the room instead of
+ * shrinking it — the top bar and the call controls stay on the screen. */
+body.layout-mobile.chat-aberto .app-shell {
+  padding: 0;
+}
+
+/* Keep the mobile top bar (and its action) visible above the side drawer. */
+body.layout-mobile .chat-drawer.lado-esquerda,
+body.layout-mobile .chat-drawer.lado-direita {
+  top: calc(var(--topo-da-janela) + 60px);
+}

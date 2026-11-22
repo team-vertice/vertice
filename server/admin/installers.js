@@ -10,9 +10,9 @@ import { basename, join } from "node:path";
 import { Transform } from "node:stream";
 import { FileTooLarge, createDiskStorage } from "../chat/storage.js";
 
-const SYSTEMS = ["windows", "linux", "macos"];
+const SYSTEMS = ["windows", "linux", "macos", "android"];
 const ORDER = new Map(SYSTEMS.map((s, i) => [s, i]));
-const EXTENSION = /\.(exe|msi|deb|rpm|appimage|dmg|pkg|zip|tar\.gz|blockmap)$/i;
+const EXTENSION = /\.(exe|msi|deb|rpm|appimage|dmg|pkg|zip|tar\.gz|blockmap|apk)$/i;
 const VERSION = /^\d+\.\d+\.\d+(?:[-+][\w.]+)?$/;
 
 export class InstallerError extends Error {
@@ -39,7 +39,7 @@ export const compareVersions = (a, b) => {
 function cleanName(raw) {
   const name = basename(String(raw ?? "").replace(/\\/g, "/")).trim();
   if (!name || name.startsWith(".") || !/^[\w .()+@-]+$/.test(name) || !EXTENSION.test(name))
-    throw invalid("Nome de arquivo inválido: use .exe, .msi, .deb, .rpm, .AppImage, .dmg, .pkg, .zip, .tar.gz ou .blockmap.");
+    throw invalid("Nome de arquivo inválido: use .exe, .msi, .deb, .rpm, .AppImage, .dmg, .pkg, .zip, .tar.gz, .blockmap ou .apk.");
   return name;
 }
 
