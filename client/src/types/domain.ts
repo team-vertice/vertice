@@ -93,6 +93,10 @@ export interface Participant {
   /** Server mute/deafen, imposed by a moderator. */
   mudoServidor?: boolean;
   surdoServidor?: boolean;
+  /** This participant is connected to the room's VPN. */
+  vpn?: boolean;
+  /** VPN address, reported by the desktop agent (10.240.0.0/16). */
+  vpnIp?: string | null;
 }
 
 export interface ParticipantVolumes {
