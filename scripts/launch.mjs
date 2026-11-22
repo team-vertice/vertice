@@ -38,7 +38,7 @@ function resolveElectron() {
 }
 
 const env = { ...process.env };
-if (process.platform === "win32" && !existsSync(join(projectRoot, "desktop", "process-loopback.exe"))) {
+if (process.platform === "win32" && !existsSync(join(projectRoot, "desktop", "Vertice Audio.exe"))) {
   try {
     execFileSync(process.execPath, [join(projectRoot, "scripts", "build-process-loopback.mjs")], {
       cwd: projectRoot,
