@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useCall } from "@/stores/call";
 import { CriarSalaModal } from "./CreateRoomModal";
 
@@ -10,8 +10,16 @@ const runtime = await import("@/lib/runtime");
 describe("room creation", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    (window as unknown as { vertice?: unknown }).vertice = {
+      desktop: true,
+      vpn: {},
+    };
     // Account (server or local): permanent by default. Guest: always temporary.
-    useCall.setState({ modo: "servidor", conta: true });
+    useCall.setState({ modo: "servidor", vpnDisponivel: true, conta: true });
+  });
+
+  afterEach(() => {
+    delete (window as unknown as { vertice?: unknown }).vertice;
   });
 
   it("creates without password when no password is requested", async () => {
@@ -113,6 +121,39 @@ describe("room creation", () => {
     useCall.setState({ modo: "servidor", conta: false });
     render(<CriarSalaModal aberto aoFechar={() => {}} />);
     expect(screen.getByTestId("sala-tipo-texto")).toBeDisabled();
+  });
+
+  it("creates a VPN room with the chosen capacity", async () => {
+    render(<CriarSalaModal aberto aoFechar={() => {}} />);
+    await userEvent.click(screen.getByTestId("sala-vpn"));
+    await userEvent.selectOptions(screen.getByTestId("limite-da-vpn"), "4");
+    await userEvent.click(screen.getByTestId("confirmar-nova-sala"));
+    expect(runtime.createRoom).toHaveBeenCalledWith({
+      nome: undefined,
+      tipo: "voz",
+      codigo: undefined,
+      senha: undefined,
+      temporaria: false,
+      vpn: { ativo: true, capacidade: 4 },
+    });
+  });
+
+  it("does not offer VPN in the browser", () => {
+    delete (window as unknown as { vertice?: unknown }).vertice;
+    render(<CriarSalaModal aberto aoFechar={() => {}} />);
+    expect(screen.queryByTestId("sala-vpn")).not.toBeInTheDocument();
+  });
+
+  it("does not offer VPN on a local server", () => {
+    useCall.setState({ modo: "local", vpnDisponivel: false, conta: true });
+    render(<CriarSalaModal aberto aoFechar={() => {}} />);
+    expect(screen.queryByTestId("sala-vpn")).not.toBeInTheDocument();
+  });
+
+  it("does not offer VPN for text rooms", async () => {
+    render(<CriarSalaModal aberto aoFechar={() => {}} />);
+    await userEvent.click(screen.getByTestId("sala-tipo-texto"));
+    expect(screen.queryByTestId("sala-vpn")).not.toBeInTheDocument();
   });
 
   it("takes code and password to the server", async () => {
