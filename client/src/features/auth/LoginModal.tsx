@@ -28,6 +28,7 @@ import { podeNoPerfil } from "@/types/roles";
 import { BotaoDoGoogle } from "./GoogleButton";
 import { ConfiguracaoDoServidor } from "./ServerSettings";
 import { LocalAccountsModal } from "./LocalAccountsModal";
+import { ConfiguracaoDaVpn } from "@/features/vpn/VpnSettings";
 
 interface Props {
   /**
@@ -41,7 +42,7 @@ interface Props {
   aoAbrirCargos?: () => void;
 }
 
-type Aba = "guest" | "account" | "config";
+type Aba = "guest" | "account" | "config" | "vpn";
 
 export function EntradaModal({
   aberto = false,
@@ -146,6 +147,9 @@ export function EntradaModal({
       : []),
     { id: "account", rotulo: t("account.title") },
     { id: "config", rotulo: t("config.title") },
+    // Always present: the browser/mobile sees the "download the desktop app"
+    // notice instead of controls that cannot work there.
+    { id: "vpn", rotulo: t("config.vpn") },
   ];
   const abaAtual = abas.some((item) => item.id === aba)
     ? aba
@@ -252,11 +256,13 @@ export function EntradaModal({
                 data-testid={
                   item.id === "config"
                     ? "aba-configuracao"
-                    : item.id === "account"
-                      ? "aba-conta"
-                      : item.id === "guest"
-                        ? "aba-convidado"
-                        : undefined
+                    : item.id === "vpn"
+                      ? "aba-vpn"
+                      : item.id === "account"
+                        ? "aba-conta"
+                        : item.id === "guest"
+                          ? "aba-convidado"
+                          : undefined
                 }
                 onClick={() => {
                   setAba(item.id);
@@ -295,6 +301,8 @@ export function EntradaModal({
                 </p>
               )}
             </div>
+          ) : abaAtual === "vpn" ? (
+            <ConfiguracaoDaVpn />
           ) : abaAtual === "guest" ? (
             <div className="auth-guest">
               {!server && autenticado && !contaPropria && (
