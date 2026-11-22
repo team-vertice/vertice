@@ -13,11 +13,13 @@ import {
 import { useCall } from "@/stores/call";
 import { useRoomPermissions, exceptionValue } from "@/stores/roomPermissions";
 import { roleDisplayName } from "@/lib/roles/displayName";
+import { dispositivoMovel } from "@/lib/device";
 import {
   openRoomPermissions,
   openGroupPermissions,
   deleteRoom,
   setRoomInheritance,
+  setRoomVpn,
   setRoomPermission,
   setGroupPermission,
   closeRoomPermissions,
@@ -125,13 +127,18 @@ export function PermissoesDaSalaModal({ code, grupo = null, aoFechar }: Props) {
   const error = useRoomPermissions((state) => state.erro);
   const permissions = useRoomPermissions((state) => state.permissoes);
   const catalogo = useRoomPermissions((state) => state.catalogo);
-  const tipoDaSala = useCall(
-    (state) => state.salas.find((item) => item.code === code)?.tipo ?? "voz",
+  const sala = useCall((state) =>
+    state.salas.find((item) => item.code === code),
   );
+  const vpnDisponivel = useCall((state) => state.vpnDisponivel);
+  const tipoDaSala = sala?.tipo ?? "voz";
+  const [vpnAtivo, setVpnAtivo] = useState(false);
+  const [vpnCapacidade, setVpnCapacidade] = useState(8);
   const roles = useRoomPermissions((state) => state.cargos);
   const members = useRoomPermissions((state) => state.membros);
   const [alvo, setAlvo] = useState<string>(TARGET_ALL);
   const [busca, setBusca] = useState("");
+  const vpn = sala?.vpn;
   const [confirmandoApagar, setConfirmandoApagar] = useState(false);
 
   const editandoGrupo = Boolean(grupo);
@@ -154,6 +161,11 @@ export function PermissoesDaSalaModal({ code, grupo = null, aoFechar }: Props) {
     return () => closeRoomPermissions();
     // The identity summarizes what changes the screen: room/group and the id of the turn.
   }, [identidade]);
+
+  useEffect(() => {
+    setVpnAtivo(Boolean(vpn?.ativo));
+    setVpnCapacidade(vpn?.capacidade || 8);
+  }, [vpn?.ativo, vpn?.capacidade, code]);
 
   const termo = busca.trim().toLowerCase();
   const cargosVisiveis = useMemo(
@@ -367,6 +379,83 @@ export function PermissoesDaSalaModal({ code, grupo = null, aoFechar }: Props) {
           )}
         </section>
       )}
+
+      {!editandoGrupo &&
+        tipoDaSala === "voz" &&
+        vpnDisponivel &&
+        Boolean(window.vertice?.vpn) &&
+        !dispositivoMovel() &&
+        (sala?.podeGerenciarRede || sala?.gerenciar) && (
+          <section className="sala-permissoes__rede" data-testid="sala-rede">
+            <div className="sala-permissoes__rede-cabecalho">
+              <div>
+                <strong>{t("rooms.permissions.vpnTitle")}</strong>
+                <small>{t("rooms.permissions.vpnDescription")}</small>
+              </div>
+              <span className="sala-permissoes__rede-estado">
+                {vpn?.ativo
+                  ? t("rooms.permissions.vpnConnected", {
+                      conectados: vpn.conectados ?? 0,
+                      capacidade: vpn.capacidade,
+                    })
+                  : t("rooms.permissions.vpnOff")}
+              </span>
+            </div>
+
+            <label className="panel-check">
+              <input
+                type="checkbox"
+                checked={vpnAtivo}
+                data-testid="sala-rede-ativa"
+                onChange={(event) => setVpnAtivo(event.target.checked)}
+              />
+              <span>
+                {t("rooms.permissions.vpnEnable")}
+                <small>{t("rooms.permissions.vpnEnableHint")}</small>
+              </span>
+            </label>
+
+            <div className="sala-permissoes__rede-limite">
+              <label htmlFor="limite-rede-sala">
+                {t("rooms.permissions.vpnLimit")}
+              </label>
+              <select
+                id="limite-rede-sala"
+                className="modal-select"
+                data-testid="sala-rede-limite"
+                value={vpnCapacidade}
+                onChange={(event) =>
+                  setVpnCapacidade(Number(event.target.value))
+                }
+              >
+                {[2, 3, 4, 5, 6, 7, 8].map((numero) => (
+                  <option key={numero} value={numero}>
+                    {numero}
+                  </option>
+                ))}
+              </select>
+              <button
+                type="button"
+                className="primary-button"
+                data-testid="salvar-rede-sala"
+                disabled={salvando}
+                onClick={() =>
+                  code &&
+                  setRoomVpn(code, {
+                    ativo: vpnAtivo,
+                    capacidade: vpnCapacidade,
+                  })
+                }
+              >
+                {t("common.save")}
+              </button>
+            </div>
+
+            <p className="modal-hint">
+              {t("rooms.permissions.vpnOnlyDesktop")}
+            </p>
+          </section>
+        )}
 
       {carregando ? (
         <div
