@@ -109,6 +109,11 @@ export const MESSAGES = {
   "sala:permissoes": { acesso: "autenticado" },
   "sala:permissao": { acesso: "autenticado" },
   "sala:herdar": { acesso: "autenticado" },
+  // Virtual LAN: identity is enough here; the server checks room management or
+  // the `gerenciar_rede`/`usar_rede` exceptions.
+  "sala:rede:definir": { acesso: "autenticado" },
+  "sala:rede:entrar": { acesso: "autenticado" },
+  "sala:rede:conexao": { acesso: "autenticado" },
   // Group permissions: Owner/Administrator only, checked on the server.
   "sala:grupo:permissoes": { acesso: "autenticado" },
   "sala:grupo:permissao": { acesso: "autenticado" },
