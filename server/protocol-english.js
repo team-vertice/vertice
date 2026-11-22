@@ -37,6 +37,11 @@ const TYPE = {
   "server:people": "pessoas:servidor",
   "room:commands": "sala:comandos",
   "room:inherit": "sala:herdar",
+  "room:network:set": "sala:rede:definir",
+  "room:network:join": "sala:rede:entrar",
+  "room:network:status": "sala:rede:conexao",
+  "room:network:state": "sala:rede:estado",
+  "room:network:credentials": "sala:rede:credenciais",
   "move:member": "mover-membro",
   "member:moved": "membro-movido",
   "moderation:user": "moderacao:usuario",
@@ -100,6 +105,9 @@ const BASE = {
   target: "alvo",
   value: "valor",
   inherit: "herdar",
+  enabled: "ativo",
+  capacity: "capacidade",
+  connected: "conectados",
   author: "autor",
   authorId: "autorId",
   authorIsBot: "autorBot",
@@ -349,6 +357,7 @@ const ENGLISH_TYPES = new Set([
   "auth-error", "sala:erro", "bot:acao:resultado", "retomada-falhou", "deslogado",
   "membro-movido", "moderacao:estado", "moderacao:resultado",
   "google:desafio", "conta:perfil", "conta:erro", "signal", "ping", "shake",
+  "sala:rede:estado", "sala:rede:credenciais",
 ]);
 
 export function toEnglish(message) {
@@ -477,6 +486,10 @@ export function toEnglish(message) {
   if (type === "conta:perfil") return { type: "account:profile", profile: personEn(message.perfil ?? {}) };
   if (type === "conta:erro")
     return { type: "account:error", message: message.message, errorCode: message.codigo, origin: message.origem };
+  if (type === "sala:rede:estado")
+    return { ...baseEn(message), type: "room:network:state" };
+  if (type === "sala:rede:credenciais")
+    return { ...baseEn(message), type: "room:network:credentials" };
   if (type === "error" || type === "auth-error" || type === "sala:erro")
     return { ...baseEn(message), type };
   return baseEn(message);
