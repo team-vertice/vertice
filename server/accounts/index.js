@@ -163,6 +163,10 @@ export async function createAccounts({
 
   const capabilities = {
     modo: "servidor",
+    // Room VPN tunnels only exist on a deployed server (accounts module). The
+    // desktop's local mode has no persistent identity to enforce the room limit,
+    // so the client hides the feature and the server refuses it.
+    vpn: true,
     registro: "aberto",
     senhaMinima: minPassword,
     cargos: true,
