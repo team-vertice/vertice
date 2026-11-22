@@ -274,6 +274,17 @@ button {
   color: var(--lime);
   background: rgba(199, 242, 119, 0.12);
 }
+.room-vpn {
+  flex: 0 0 auto;
+  padding: 2px 5px;
+  border-radius: 999px;
+  color: var(--lime);
+  background: rgba(199, 242, 119, 0.1);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
 .sidebar-footer {
   margin-top: auto;
   padding: 14px 9px 0;
@@ -1268,8 +1279,18 @@ body.tem-transmissao.view-destaque .participant-botao-texto {
   color: var(--ink);
   background: var(--canvas);
 }
-.modal input:focus {
+.modal input:focus,
+.modal select:focus {
   border-color: var(--lime);
+}
+.modal select {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  outline: 0;
+  color: var(--ink);
+  background: var(--canvas);
 }
 .primary-button {
   width: 100%;
@@ -2485,7 +2506,8 @@ body.tem-transmissao.view-transmissao .remote-media-card {
   .join-room-form,
   .profile-details,
   .room-name,
-  .room-count {
+  .room-count,
+  .room-vpn {
     display: none;
   }
   .room-button {
