@@ -1,3 +1,5 @@
+import type { RoomVpn } from "./vpn";
+
 // Signage contracts. Union discriminated against on purpose: failing to treat
 // a message becomes a compilation error, and it was exactly there (message
 // unexpected, divergent state) that several bugs were born from the previous client.
@@ -40,6 +42,8 @@ export interface ListParticipant {
  * It's a bot (server/bots/): it shows the badge BOT.
  */
   bot?: boolean;
+  vpn?: boolean;
+  vpnIp?: string | null;
 }
 
 export interface RoomSummary {
@@ -52,6 +56,8 @@ export interface RoomSummary {
  */
   kind?: "voice" | "text";
   count: number;
+  vpn?: RoomVpn;
+  podeGerenciarRede?: boolean;
   /**
  * Only this is public; the password never leaves the server.
  */
@@ -77,6 +83,8 @@ export interface Room {
   icon: string;
   kind?: "voice" | "text";
   protected?: boolean;
+  vpn?: RoomVpn;
+  podeGerenciarRede?: boolean;
   canChat?: boolean;
   manage?: boolean;
 }
@@ -189,6 +197,8 @@ export interface RemotePeer {
  * Card buttons, announced by the bot at the gateway.
  */
   buttons?: BotButton[];
+  vpn?: boolean;
+  vpnIp?: string | null;
 }
 
 export type WebRTCSignal =
@@ -206,6 +216,8 @@ export type ServerMessage =
   | {
       type: "auth-config";
       mode: "local" | "server";
+      /** Room LAN is only offered by a deployed server. */
+      vpn: boolean;
       registration: "open" | "closed";
       minPassword: number;
       roles: boolean;
