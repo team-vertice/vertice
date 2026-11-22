@@ -199,7 +199,9 @@ export type RoomPermission =
   | "falar"
   | "ligar_camera"
   | "compartilhar_tela"
-  | "usar_efeitos";
+  | "usar_efeitos"
+  | "usar_rede"
+  | "gerenciar_rede";
 
 export type RoomPermissionCategory = "geral" | "texto" | "voz";
 
@@ -355,6 +357,22 @@ export const ROOM_PERMISSIONS: {
     categoria: "voz",
     rotuloKey: "rooms.permissions.catalog.usar_efeitos.label",
     descricaoKey: "rooms.permissions.catalog.usar_efeitos.description",
+  },
+  {
+    chave: "usar_rede",
+    rotulo: "Use virtual LAN",
+    descricao: "Join the room's VPN/LAN from the desktop app.",
+    categoria: "voz",
+    rotuloKey: "rooms.permissions.catalog.usar_rede.label",
+    descricaoKey: "rooms.permissions.catalog.usar_rede.description",
+  },
+  {
+    chave: "gerenciar_rede",
+    rotulo: "Manage virtual LAN",
+    descricao: "Enable, disable and change the room's VPN limit.",
+    categoria: "voz",
+    rotuloKey: "rooms.permissions.catalog.gerenciar_rede.label",
+    descricaoKey: "rooms.permissions.catalog.gerenciar_rede.description",
   },
 ];
 
