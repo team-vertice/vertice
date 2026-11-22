@@ -18,6 +18,11 @@ interface CallState {
  * "local" = accounts in memory; "server" = JWT, Google and roles.
  */
   modo: "local" | "servidor";
+  /**
+   * Room LAN is only offered by a deployed server (accounts module). The local
+   * desktop mode has no persistent identity, so the feature stays hidden.
+   */
+  vpnDisponivel: boolean;
   perfil: Perfil | null;
   google: boolean;
   googleClientId: string | null;
@@ -63,6 +68,7 @@ interface CallState {
   definirSessao: (id: string, nome: string, conta: boolean, perfil?: Perfil | null) => void;
   definirConfiguracaoDeAuth: (config: {
     modo: "local" | "servidor";
+    vpn?: boolean;
     google: boolean;
     googleClientId?: string;
     convidados: boolean;
@@ -91,6 +97,7 @@ export const useCall = create<CallState>((set) => ({
   conta: false,
   autenticado: false,
   modo: "local",
+  vpnDisponivel: false,
   perfil: null,
   google: false,
   googleClientId: null,
@@ -134,9 +141,17 @@ export const useCall = create<CallState>((set) => ({
       sessaoExpirada: null,
       ...(perfil === undefined ? { perfil: null } : { perfil }),
     })),
-  definirConfiguracaoDeAuth: ({ modo, google, googleClientId, convidados, senhaMinima }) =>
+  definirConfiguracaoDeAuth: ({
+    modo,
+    vpn,
+    google,
+    googleClientId,
+    convidados,
+    senhaMinima,
+  }) =>
     set({
       modo,
+      vpnDisponivel: Boolean(vpn),
       google,
       googleClientId: googleClientId ?? null,
       convidados,
