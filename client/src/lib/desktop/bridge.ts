@@ -56,6 +56,60 @@ interface RespostaDePreparo {
   error?: string;
 }
 
+export interface VpnAgentEvent {
+  /** Agent event kind; status/error change the phase, peer/ping do not. */
+  type?: "status" | "peers" | "peer" | "ping" | "error" | "hello" | "response";
+  roomCode?: string;
+  phase?: "starting" | "searching" | "connecting" | "connected" | "stopped" | "error";
+  connected?: boolean;
+  relay?: boolean;
+  peers?: { name: string; ip?: string; tag?: string; path?: string }[];
+  /** Local mesh address reported by the agent. */
+  ownIp?: string;
+  /** `ping` events: peer tag and round-trip time. */
+  tag?: string;
+  ms?: number;
+  error?: string;
+}
+
+export interface VpnAppPort {
+  port: number;
+  tcp: boolean;
+  udp: boolean;
+}
+
+/** One local process listening on TCP/UDP, for the custom firewall editor. */
+export interface VpnApp {
+  pid: number;
+  process: string;
+  /** Compact label, e.g. "TCP 25565 · UDP 19132-19133". */
+  label: string;
+  ports: VpnAppPort[];
+}
+
+export interface VpnBridge {
+  status(): Promise<{
+    installed: boolean;
+    version?: string;
+    protocol?: number;
+    error?: string;
+  }>;
+  install(): Promise<{ ok?: boolean; error?: string }>;
+  connect(input: {
+    roomCode: string;
+    networkId: string;
+    capacity: number;
+    secret?: string;
+    password?: string;
+    /** Global firewall profile, e.g. "all", "games", "custom:tcp:25565,icmp". */
+    firewall?: string;
+  }): Promise<{ ok?: boolean; error?: string }>;
+  setFirewall?(profile: string): Promise<{ ok?: boolean; error?: string }>;
+  listApps?(): Promise<{ ok?: boolean; apps?: VpnApp[]; error?: string }>;
+  disconnect(roomCode: string): Promise<unknown>;
+  onStatus?(listener: (event: VpnAgentEvent) => void): () => void;
+}
+
 export interface PonteDoDesktop {
   desktop: true;
   platform: NodeJS.Platform;
@@ -107,6 +161,11 @@ export interface PonteDoDesktop {
  * Notifies you when they click on a notification; returns how to stop.
  */
   aoClicarNaNotificacao?(ouvinte: (codigoDaSala: string) => void): () => void;
+  /**
+ * Virtual LAN agent (Nuuvia). Absent in the browser and in builds without the
+ * component installed.
+ */
+  vpn?: VpnBridge;
 }
 
 export interface ControlesDaJanela {
@@ -134,3 +193,6 @@ export function getDesktopBridge(): PonteDoDesktop | null {
 }
 
 export const noWindows = (): boolean => getDesktopBridge()?.platform === "win32";
+
+export const getVpnBridge = (): VpnBridge | null =>
+  getDesktopBridge()?.vpn ?? null;
