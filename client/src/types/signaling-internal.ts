@@ -1,3 +1,5 @@
+import type { RoomVpn, VpnCredentials } from "./vpn";
+
 // Signage contracts. Union discriminated against on purpose: failing to treat
 // a message becomes a compilation error, and it was exactly there (message
 // unexpected, divergent state) that several bugs were born from the previous client.
@@ -51,6 +53,9 @@ export interface ListParticipant {
   /** Muted/deafened by a moderator, not by the person. */
   serverMuted?: boolean;
   serverDeafened?: boolean;
+  /** Connected to the room's virtual LAN. */
+  vpn?: boolean;
+  vpnIp?: string | null;
 }
 
 export interface RoomSummary {
@@ -63,6 +68,8 @@ export interface RoomSummary {
  */
   tipo?: "voz" | "texto";
   count: number;
+  vpn?: RoomVpn;
+  podeGerenciarRede?: boolean;
   /**
  * Only this is public; the password never leaves the server.
  */
@@ -97,6 +104,8 @@ export interface Room {
   icon: string;
   tipo?: "voz" | "texto";
   protegida?: boolean;
+  vpn?: RoomVpn;
+  podeGerenciarRede?: boolean;
   podeConversar?: boolean;
   podeAnexar?: boolean;
   podeLer?: boolean;
@@ -228,6 +237,8 @@ export interface RemotePeer {
   usuario?: string;
   serverMuted?: boolean;
   serverDeafened?: boolean;
+  vpn?: boolean;
+  vpnIp?: string | null;
 }
 
 export type WebRTCSignal =
@@ -245,6 +256,8 @@ export type ServerMessage =
   | {
       type: "auth-config";
       modo: "local" | "servidor";
+      /** Room LAN is only offered by a deployed server. */
+      vpn: boolean;
       registro: "aberto" | "fechado";
       senhaMinima: number;
       cargos: boolean;
@@ -287,7 +300,7 @@ export type ServerMessage =
   | { type: "cargo:removido"; id: string }
   | { type: "membro:lista"; membros: MembroDoServidor[] }
   | { type: "membro:atualizado"; membro: MembroDoServidor }
-  | { type: "room-created"; code: string; name?: string; tipo?: "voz" | "texto"; protegida?: boolean; temporaria?: boolean }
+  | { type: "room-created"; code: string; name?: string; tipo?: "voz" | "texto"; protegida?: boolean; temporaria?: boolean; vpn?: RoomVpn }
   | { type: "senha-necessaria"; code: string; tentativaErrada: boolean; texto?: boolean }
   | { type: "acesso-negado"; code: string; message: string }
   | { type: "acesso-removido"; code: string; message: string }
@@ -331,7 +344,14 @@ export type ServerMessage =
       cargos: Cargo[];
       membros: RoomMember[];
     }
-  | { type: "sala:erro"; code?: string; message: string; texto?: boolean }
+  | {
+      type: "sala:erro";
+      code?: string;
+      message: string;
+      texto?: boolean;
+      /** The error belongs to the room's virtual LAN. */
+      rede?: boolean;
+    }
   | {
       type: "sala:pessoas";
       code: string;
@@ -378,6 +398,15 @@ export type ServerMessage =
       podeEditar: boolean;
     }
   | { type: "room-joined"; room: Room; peers: RemotePeer[]; movido?: boolean }
+  | {
+      type: "sala:rede:estado";
+      code: string;
+      ativo: boolean;
+      capacidade: number;
+      provider?: string;
+      conectados?: number;
+    }
+  | ({ type: "sala:rede:credenciais" } & VpnCredentials)
   | {
       type: "sala-aberta";
       code: string;
@@ -462,7 +491,7 @@ export type ClientMessage =
   | { type: "retomar"; token: string }
   | { type: "cliente"; protocolo: number; versao: string; wire?: "en" }
   | { type: "eco"; t: number }
-  | { type: "create-room"; code?: string; name?: string; kind?: "voz" | "texto"; password?: string; temporary?: boolean }
+  | { type: "create-room"; code?: string; name?: string; kind?: "voz" | "texto"; password?: string; temporary?: boolean; vpn?: { ativo: boolean; capacidade: number } }
   | { type: "join-room"; code: string; password?: string }
   | { type: "sala:permissoes"; code: string }
   | { type: "sala:deleteMessage"; code: string }
@@ -497,6 +526,14 @@ export type ClientMessage =
  */
       valor: PermissionValue | null;
     }
+  | {
+      type: "sala:rede:definir";
+      code: string;
+      ativo: boolean;
+      capacidade: number;
+    }
+  | { type: "sala:rede:entrar"; code: string }
+  | { type: "sala:rede:conexao"; code: string; conectado: boolean }
   | {
       type: "sala:herdar";
       code: string;
