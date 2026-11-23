@@ -1,8 +1,9 @@
 import "./PeopleList.css";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Icone } from "@/components/Icon";
-import { ListaDePessoas, useOnlineInChannel } from "./PeopleList";
+import { usePeople } from "@/stores/people";
+import { ListaDePessoas } from "./PeopleList";
 
 /**
  * Who sees the channel in a drawer like the chat: same width, same
@@ -20,7 +21,10 @@ export function GavetaDePessoas({
   aoFechar: () => void;
 }) {
   const { t } = useTranslation();
-  const online = useOnlineInChannel(code ?? null);
+  const [aba, setAba] = useState<"todos" | "usuarios" | "bots">("todos");
+  const pessoas = usePeople((state) => state.listas[code ?? ""]) ?? [];
+  const usuarios = pessoas.filter((pessoa) => !pessoa.bot).length;
+  const bots = pessoas.filter((pessoa) => pessoa.bot).length;
 
   // Like the chat drawer: pushes the room, rather than covering it, into the conversation
   // and call controls remain at hand.
@@ -48,14 +52,34 @@ export function GavetaDePessoas({
       data-aberta={aberta}
     >
       <header className="chat-header">
-        <div className="chat-tabs">
-          <span
-            className="people-drawer__titulo"
-            data-testid="titulo-quem-enxerga"
+        <div className="chat-tabs" role="tablist">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={aba === "todos"}
+            data-testid="aba-todos"
+            onClick={() => setAba("todos")}
           >
-            {t(code ? "chat.people.drawerTitle" : "chat.people.serverTitle")}
-            {online > 0 ? ` · ${online}` : ""}
-          </span>
+            {t("chat.people.todosTab")} · {pessoas.length}
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={aba === "usuarios"}
+            data-testid="aba-usuarios"
+            onClick={() => setAba("usuarios")}
+          >
+            {t("chat.people.usersTab")} · {usuarios}
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={aba === "bots"}
+            data-testid="aba-bots"
+            onClick={() => setAba("bots")}
+          >
+            {t("chat.people.botsTab")} · {bots}
+          </button>
         </div>
         <div className="chat-header-actions">
           <button
@@ -70,7 +94,7 @@ export function GavetaDePessoas({
           </button>
         </div>
       </header>
-      {aberta && <ListaDePessoas code={code} />}
+      {aberta && <ListaDePessoas code={code} filtro={aba} />}
     </aside>
   );
 }
