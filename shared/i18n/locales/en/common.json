@@ -74,7 +74,8 @@
       "cancel": "Cancel connection",
       "retry": "Try again"
     },
-    "desktopOnly": "To access this feature, download the desktop app!"
+    "desktopOnly": "To access this feature, download the desktop app!",
+    "networkFlapping": "This room's network changed several times in a row. Check that every server instance uses the same VERTICE_VPN_SECRET."
   },
   "account": {
     "title": "Account",
@@ -675,7 +676,11 @@
       "serverEmpty": "Nobody on the server yet.",
       "drawerAria": "Who can see this channel",
       "closeTitle": "Close the list",
-      "closeAria": "Close the list of who can see the channel"
+      "closeAria": "Close the list of who can see the channel",
+      "usersTab": "Users",
+      "botsTab": "Bots",
+      "botsEmpty": "No bots here.",
+      "todosTab": "All"
     },
     "drawer": {
       "aria": "Room chat",
