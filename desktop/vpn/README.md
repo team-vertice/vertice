@@ -182,6 +182,11 @@ e, se o helper/TAP falhar, roda o instalador elevado (Windows) ou via `pkexec`
   “unexpected TAP name”.
 - No Windows o serviço é criado com `start= auto` (2.8.15+); o app também faz
   `sc start` antes de cada conexão.
+- Ao sair da **última** sala, o agente fecha o link com o helper: o adaptador
+  `vertice0` é removido na hora (no Windows o `tap-windows6` apaga a instância;
+  no Linux o kernel remove a interface) e o `RouteGuard` devolve as rotas. O
+  driver e o serviço continuam; a próxima conexão recria o adaptador. Fechar o
+  app não é necessário.
 
 ## Atualizar os binários
 
