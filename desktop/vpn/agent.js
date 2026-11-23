@@ -3,10 +3,17 @@
 // The agent is a separate process (Rust) that owns the Nuuvia mesh and talks
 // JSON lines over stdio. This module only starts it, forwards requests and
 // re-emits its events. No Nuuvia code is imported into Electron.
-import { execFile, spawn } from "node:child_process";
+import { execFile, execFileSync, spawn } from "node:child_process";
 import { connect as conectarTcp } from "node:net";
-import { existsSync, mkdirSync } from "node:fs";
-import { machine } from "node:os";
+import {
+  chmodSync,
+  cpSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  rmSync,
+} from "node:fs";
+import { machine, tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import readline from "node:readline";
@@ -72,6 +79,29 @@ function explicarErro(mensagem) {
   if (/Permission denied|permission denied/i.test(texto))
     return "O helper do Vértice recusou a conexão. Reinstale o componente de rede.";
   return texto;
+}
+
+/**
+ * The AppImage runs from a user-owned FUSE mount. pkexec/sudo becomes root,
+ * which usually cannot read that mount (bash reports "Permissão negada").
+ * Copy the small installer bundle to a world-readable /tmp directory first.
+ * Exported for the regression test.
+ */
+export function copiarInstaladorParaTmp(script) {
+  const staged = mkdtempSync(join(tmpdir(), "vertice-installer-"));
+  try {
+    cpSync(dirname(script), staged, { recursive: true });
+    chmodSync(staged, 0o755);
+    execFileSync("chmod", ["-R", "a+rX", staged]);
+    return { dir: staged, script: join(staged, "install-helper.sh") };
+  } catch (error) {
+    try {
+      rmSync(staged, { recursive: true, force: true });
+    } catch {
+      /* best effort */
+    }
+    throw error;
+  }
 }
 
 // The Windows helper is registered as an auto-start service, but an update
@@ -201,11 +231,37 @@ export function createVpnAgent({
         log("pkexec não encontrado; instale o helper com sudo install-helper.sh");
         return Promise.resolve(false);
       }
-      log(`reparando o helper com ${script} (vai pedir autorização)`);
+      // The AppImage is a FUSE mount visible only to the logged-in user. Root
+      // (pkexec) gets EACCES when bash tries to read the script, which shows up
+      // as "Permissão negada". Copy the tiny installer bundle to a normal
+      // world-readable /tmp directory first.
+      let staged = null;
+      let scriptParaRodar = script;
+      try {
+        const preparado = copiarInstaladorParaTmp(script);
+        staged = preparado.dir;
+        scriptParaRodar = preparado.script;
+        log(`instalador copiado para ${staged} (pkexec não consegue ler o AppImage)`);
+      } catch (error) {
+        log(
+          `não foi possível copiar o instalador para /tmp: ${error.message}; tentando direto`,
+        );
+        scriptParaRodar = script;
+      }
+      log(`reparando o helper com ${scriptParaRodar} (vai pedir autorização)`);
       return new Promise((resolve) => {
-        execFile(pkexec, ["bash", script], { timeout: 120000 }, (error) => {
+        execFile(pkexec, ["bash", scriptParaRodar], { timeout: 120000 }, (error) => {
           if (error) log(`install-helper falhou: ${error.message}`);
-          void esperarPorta(4648, 20000).then(resolve);
+          void esperarPorta(4648, 20000).then((ok) => {
+            if (staged) {
+              try {
+                rmSync(staged, { recursive: true, force: true });
+              } catch {
+                /* /tmp is cleaned by the system anyway */
+              }
+            }
+            resolve(ok);
+          });
         });
       });
     }
