@@ -2,7 +2,7 @@ import "./ChatDrawer.css";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { Icone } from "@/components/Icon";
-import { closeChat } from "@/lib/chat/client";
+import { closeChat, requestHistory } from "@/lib/chat/client";
 import { entrarNaSala } from "@/lib/runtime";
 import { useCall } from "@/stores/call";
 import { useChat } from "@/stores/chat";
@@ -58,6 +58,19 @@ export function GavetaDoChat({ destacada = false }: { destacada?: boolean }) {
     const relogio = window.setTimeout(() => definirAviso(null), 4000);
     return () => clearTimeout(relogio);
   }, [notice, definirAviso]);
+
+  // Safety net: the brand closes the drawer without dropping the call, and a
+  // window/room change may leave the chat unbound. Opening it while a voice
+  // room is active must always show that room's messages, pinned and people.
+  useEffect(() => {
+    if (!aberto) return;
+    const chat = useChat.getState();
+    const voz = useCall.getState().sala?.code ?? null;
+    if (!chat.sala && voz) {
+      chat.entrarNaSala(voz);
+      requestHistory();
+    }
+  }, [aberto]);
 
   return (
     <aside
