@@ -147,6 +147,7 @@ describe("VPN settings tab", () => {
   beforeEach(() => {
     (window as unknown as { vertice?: unknown }).vertice = {
       desktop: true,
+      platform: "linux",
       vpn: { disconnect: vi.fn(), setFirewall: vi.fn(), listApps: vi.fn() },
     };
     localStorage.removeItem(STORAGE.vpnFirewall);
@@ -200,6 +201,7 @@ describe("VPN settings tab", () => {
     const anterior = (window as unknown as { vertice?: unknown }).vertice;
     (window as unknown as { vertice?: unknown }).vertice = {
       desktop: true,
+      platform: "linux",
       vpn: { listApps },
     };
     try {
