@@ -6,6 +6,7 @@ import type { Perfil } from "@/types/roles";
 import type { Participant } from "@/types/domain";
 import { isPresenceStatus, type PresenceStatus } from "@/types/presence";
 import type { Room, RoomSummary } from "@/types/signaling-internal";
+import type { RoomVpn } from "@/types/vpn";
 
 export type ConnectionStatus = "conectando" | "conectado" | "reconectando" | "sem-conexao";
 
@@ -80,6 +81,7 @@ interface CallState {
   definirSituacao: (situacao: ConnectionStatus) => void;
   definirSalas: (salas: RoomSummary[]) => void;
   definirSala: (sala: Room | null) => void;
+  atualizarRedeDaSala: (code: string, vpn: RoomVpn) => void;
   definirSalaDeTexto: (sala: Room | null) => void;
   sincronizarParticipantes: (participantes: Participant[]) => void;
   alterarParticipante: (id: string, mudanca: Partial<Participant>) => void;
@@ -186,6 +188,19 @@ export const useCall = create<CallState>((set) => ({
   definirSituacao: (situacao) => set({ situacao }),
   definirSalas: (rooms) => set({ salas: rooms }),
   definirSala: (room) => set({ sala: room }),
+  // The server broadcasts `sala:rede:estado` on every VPN connect/disconnect;
+  // the open room and the sidebar entry must follow it immediately instead of
+  // waiting for the next room snapshot.
+  atualizarRedeDaSala: (code, vpn) =>
+    set((state) => ({
+      sala:
+        state.sala?.code === code
+          ? { ...state.sala, vpn: { ...state.sala.vpn, ...vpn } }
+          : state.sala,
+      salas: state.salas.map((item) =>
+        item.code === code ? { ...item, vpn: { ...item.vpn, ...vpn } } : item,
+      ),
+    })),
   definirSalaDeTexto: (salaDeTexto) => set({ salaDeTexto }),
   sincronizarParticipantes: (participantes) => set({ participantes }),
   alterarParticipante: (id, mudanca) =>
