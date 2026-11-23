@@ -57,6 +57,8 @@ function explicarErro(mensagem) {
   const texto = String(mensagem ?? "");
   if (/unexpected TAP name/i.test(texto))
     return "O helper do Vértice está desatualizado e não conhece o adaptador vertice0. Rode de novo o install-helper e tente outra vez.";
+  if (/Access is denied|os error 5/i.test(texto))
+    return "O Windows recusou o acesso ao TAP/componente de rede (precisa de administrador). O Vértice vai solicitar autorização para instalar/consertar; aceite o UAC.";
   if (/TAP indisponível|TAP open failed|open TAP|tap-windows|TAP adapter/i.test(texto))
     return "O driver TAP-Windows não está disponível. O pacote do Vértice já traz o driver; rode o install-helper como administrador e tente de novo.";
   if (/\/dev\/net\/tun|no such file or directory.*tun|tun.*no such/i.test(texto))
@@ -64,7 +66,7 @@ function explicarErro(mensagem) {
   if (/operation not permitted|EPERM/i.test(texto) && /tap|tun|adapter|helper/i.test(texto))
     return "O sistema recusou o acesso ao TAP. O helper precisa de root (instale com sudo install-helper.sh) e o container/host precisa expor /dev/net/tun.";
   if (/helper is not installed/i.test(texto))
-    return "O componente de rede do Vértice (vertice-helper) não está instalado. Rode o install-helper e tente outra vez.";
+    return "O componente de rede do Vértice (vertice-helper) não está instalado. O Vértice vai pedir autorização (UAC no Windows, polkit/sudo no Linux) para instalar; aceite para conectar.";
   if (/Connection refused|os error 111|os error 10061/i.test(texto))
     return "O serviço vertice-helper não está em execução. Instale/repare o componente de rede do Vértice.";
   if (/Permission denied|permission denied/i.test(texto))
@@ -92,7 +94,13 @@ function iniciarServicoDoHelper() {
   });
 }
 
-export function createVpnAgent({ app, log = () => {}, onSpawn = () => {} }) {
+export function createVpnAgent({
+  app,
+  log = () => {},
+  onSpawn = () => {},
+  // Test hook: the real repair runs an elevated installer and would prompt.
+  reparar = null,
+}) {
   let child = null;
   let starting = null;
   let nextId = 1;
@@ -110,6 +118,11 @@ export function createVpnAgent({ app, log = () => {}, onSpawn = () => {} }) {
   let configDoAgente = configDoAmbiente();
   const pending = new Map();
   const listeners = new Set();
+  // The agent answers `connect` before opening the TAP; a missing helper/TAP
+  // failure arrives later as an `error` event. Keep the last payload per room
+  // and repair once per manual connect, then retry automatically.
+  const ultimoConnect = new Map();
+  const reparos = new Set();
 
   const emit = (event) => {
     for (const listener of listeners) {
@@ -224,7 +237,7 @@ export function createVpnAgent({ app, log = () => {}, onSpawn = () => {} }) {
   };
 
   const erroDeHelper = (error) =>
-    /helper is not installed|Connection refused|os error 10061|os error 111|unexpected TAP name|Permission denied|nuvia helper failed|TAP indisponível/i.test(
+    /helper is not installed|Connection refused|os error 10061|os error 111|Access is denied|unexpected TAP name|Permission denied|nuvia helper failed|TAP indisponível|TAP open failed|devcon falhou/i.test(
       String(error?.message ?? error),
     );
 
@@ -314,6 +327,16 @@ export function createVpnAgent({ app, log = () => {}, onSpawn = () => {} }) {
               (message.relay === undefined ? "" : ` relay=${message.relay}`) +
               (message.message ? ` erro=${message.message}` : ""),
           );
+          // `request("connect")` already resolved; helper/TAP failures only
+          // appear here. Repair once and retry, so a fresh Windows install
+          // asks for UAC instead of dying with "helper is not installed".
+          if (
+            message.type === "error" &&
+            message.room &&
+            erroDeHelper(message.message)
+          ) {
+            void recuperarHelper(message.room);
+          }
           emit({
             ...message,
             ...(message.type === "error"
@@ -397,6 +420,29 @@ export function createVpnAgent({ app, log = () => {}, onSpawn = () => {} }) {
     });
   };
 
+  // Runs at most once per manual connect. The agent's error event has no
+  // request id, so a successful repair is retried with the same payload; if
+  // the person leaves or reconnects meanwhile, the newer payload wins.
+  async function recuperarHelper(room) {
+    const payload = ultimoConnect.get(room);
+    if (!payload || reparos.has(room)) return;
+    reparos.add(room);
+    log(`erro de TAP/helper na sala ${room}; reparando o componente de rede`);
+    let reparado = false;
+    try {
+      reparado = await (reparar ?? repararHelper)();
+    } catch (error) {
+      log(`reparo do componente de rede falhou: ${error.message}`);
+    }
+    if (!reparado || ultimoConnect.get(room) !== payload) return;
+    log(`componente de rede reparado; reconectando a sala ${room}`);
+    try {
+      await request("connect", payload);
+    } catch (error) {
+      log(`reconexão após o reparo falhou: ${error.message}`);
+    }
+  }
+
   return {
     // Only checks whether the bundle carries the agent; unlike `status()`, it
     // never starts the process (the room button hides itself on platforms
@@ -479,6 +525,10 @@ export function createVpnAgent({ app, log = () => {}, onSpawn = () => {} }) {
         capacity: input.capacity,
         ...(input.firewall ? { firewall: input.firewall } : {}),
       };
+      // A manual connect is a new attempt: allow one repair again. The
+      // automatic retry below calls `request` directly and keeps this set.
+      reparos.delete(input.roomCode);
+      ultimoConnect.set(input.roomCode, payload);
       try {
         await request("connect", payload);
       } catch (error) {
@@ -505,6 +555,8 @@ export function createVpnAgent({ app, log = () => {}, onSpawn = () => {} }) {
     },
 
     async disconnect(roomCode) {
+      reparos.delete(roomCode);
+      ultimoConnect.delete(roomCode);
       await request("disconnect", { room: roomCode });
       return { ok: true };
     },
@@ -538,6 +590,8 @@ export function createVpnAgent({ app, log = () => {}, onSpawn = () => {} }) {
       }
       child = null;
       hello = null;
+      reparos.clear();
+      ultimoConnect.clear();
       emit({ type: "status", phase: "stopped", roomCode: null, code: null });
     },
   };
