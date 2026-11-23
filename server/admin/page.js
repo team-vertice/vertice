@@ -40,6 +40,8 @@ export const PAGINA = `<!doctype html>
   fieldset { border:1px solid var(--line); border-radius:10px; padding:14px; } legend { padding:0 6px; color:var(--lime); }
   fieldset label { display:inline-flex; flex-direction:column; gap:4px; margin:0 12px 10px 0; font-size:12px; color:var(--muted); }
   #aviso { min-height:20px; margin-top:8px; } #aviso.erro { color:var(--erro); } #aviso.ok { color:var(--lime); }
+  .aviso { min-height:20px; margin:8px 0; } .aviso.erro { color:var(--erro); } .aviso.ok { color:var(--lime); }
+  .usuario-online { color:var(--lime); } .usuario-offline { color:var(--muted); }
   #f-versao { width:130px; }
   .zona-arrastar { margin:8px 0 12px; padding:22px 16px; border:1.5px dashed var(--line); border-radius:12px; background:rgba(255,255,255,.015); color:var(--muted); text-align:center; cursor:pointer; transition:border-color .15s ease, background .15s ease, color .15s ease; }
   .zona-arrastar strong { display:block; margin-bottom:4px; color:var(--ink); font-size:14px; }
@@ -74,6 +76,7 @@ export const PAGINA = `<!doctype html>
   <nav>
     <button id="aba-logs" class="ativa" data-i18n="tabs.logs">Logs</button>
     <button id="aba-instaladores" data-i18n="tabs.installers">Instaladores</button>
+    <button id="aba-usuarios" data-i18n="tabs.users">Usuários</button>
     <button id="aba-bots" data-i18n="tabs.bots">Bots</button>
     <button id="aba-rede" data-i18n="tabs.network">Rede</button>
   </nav>
@@ -130,6 +133,35 @@ export const PAGINA = `<!doctype html>
       <div id="aviso"></div>
       <div style="color:var(--muted);font-size:12px" data-i18n="installers.sendHint">Enviar com o mesmo sistema e rótulo substitui o arquivo anterior. Quem baixa recebe o link por /baixar/… no servidor principal.</div>
       <div style="color:var(--muted);font-size:12px;margin-top:6px" data-i18n="installers.updateHint">O AppImage/.deb (Linux), o .exe (Windows) e o .apk (Android) enviados aqui também alimentam a atualização automática e o download pelo site. No Linux, envie o AppImage e o .deb com rótulos diferentes. No Windows, envie também o .blockmap. No Android, envie o .apk com a mesma versão do app.</div>
+    </fieldset>
+  </section>
+  <section id="usuarios-aba" hidden>
+    <p style="color:var(--muted);font-size:12px;margin-top:0" data-i18n="users.intro">Contas desta instância. Edite o nome de exibição, o login ou defina uma nova senha. Redefinir a senha encerra as sessões abertas da conta.</p>
+    <div id="usuarios-aviso" class="aviso"></div>
+    <table>
+      <thead><tr>
+        <th data-i18n="users.login">Login</th>
+        <th data-i18n="users.display">Nome de exibição</th>
+        <th data-i18n="users.email">E-mail</th>
+        <th data-i18n="users.role">Cargo</th>
+        <th data-i18n="users.password">Senha</th>
+        <th data-i18n="users.online">Online</th>
+        <th data-i18n="users.created">Criada</th>
+        <th></th>
+      </tr></thead>
+      <tbody id="usuarios-lista"></tbody>
+    </table>
+    <fieldset id="usuario-editor" hidden>
+      <legend><span data-i18n="users.editTitle">Editar usuário</span> <span id="u-titulo" style="color:var(--lime)"></span></legend>
+      <label><span data-i18n="users.login">Login</span> <input id="u-usuario" size="22" autocomplete="off"></label>
+      <label><span data-i18n="users.display">Nome de exibição</span> <input id="u-exibicao" size="22"></label>
+      <label><span data-i18n="users.newPassword">Nova senha (deixe em branco para manter)</span> <input id="u-senha" type="password" size="22" autocomplete="new-password"></label>
+      <div style="color:var(--muted);font-size:12px;margin:-4px 0 10px" data-i18n="users.passwordHint">Ao definir uma nova senha, as sessões abertas desta conta serão encerradas.</div>
+      <div class="barra">
+        <button class="acao" id="u-salvar" data-i18n="users.save">Salvar</button>
+        <button class="acao" id="u-cancelar" data-i18n="users.cancel">Cancelar</button>
+        <span id="u-aviso" class="aviso"></span>
+      </div>
     </fieldset>
   </section>
   <section id="rede-aba" hidden>
@@ -225,6 +257,30 @@ export const PAGINA = `<!doctype html>
       "tabs.installers": "Instaladores",
       "tabs.bots": "Bots",
       "tabs.network": "Rede",
+      "tabs.users": "Usuários",
+      "users.intro": "Contas desta instância. Edite o nome de exibição, o login ou defina uma nova senha. Redefinir a senha encerra as sessões abertas da conta.",
+      "users.login": "Login",
+      "users.display": "Nome de exibição",
+      "users.email": "E-mail",
+      "users.role": "Cargo",
+      "users.password": "Senha",
+      "users.online": "Online",
+      "users.created": "Criada",
+      "users.edit": "Editar",
+      "users.editTitle": "Editar usuário",
+      "users.newPassword": "Nova senha (deixe em branco para manter)",
+      "users.passwordHint": "Ao definir uma nova senha, as sessões abertas desta conta serão encerradas.",
+      "users.save": "Salvar",
+      "users.cancel": "Cancelar",
+      "users.saved": "Usuário atualizado.",
+      "users.nothing": "Nada para alterar.",
+      "users.failed": "Não foi possível atualizar o usuário.",
+      "users.listFailed": "Não foi possível carregar os usuários.",
+      "users.unavailable": "O painel de usuários só está disponível no modo servidor (com contas).",
+      "users.owner": "Dono",
+      "users.yes": "sim",
+      "users.no": "não",
+      "users.empty": "Nenhuma conta cadastrada.",
       "network.intro": "Bloqueie um IP ou uma tag (@login) e aplique um timeout temporário. A lista fica no banco e vale para o servidor principal.",
       "network.ip": "IP",
       "network.tag": "Tag",
@@ -380,6 +436,30 @@ export const PAGINA = `<!doctype html>
       "tabs.installers": "Installers",
       "tabs.bots": "Bots",
       "tabs.network": "Network",
+      "tabs.users": "Users",
+      "users.intro": "Accounts on this instance. Edit the display name, the login, or set a new password. Resetting the password ends that account's open sessions.",
+      "users.login": "Login",
+      "users.display": "Display name",
+      "users.email": "Email",
+      "users.role": "Role",
+      "users.password": "Password",
+      "users.online": "Online",
+      "users.created": "Created",
+      "users.edit": "Edit",
+      "users.editTitle": "Edit user",
+      "users.newPassword": "New password (leave blank to keep)",
+      "users.passwordHint": "Setting a new password ends this account's open sessions.",
+      "users.save": "Save",
+      "users.cancel": "Cancel",
+      "users.saved": "User updated.",
+      "users.nothing": "Nothing to change.",
+      "users.failed": "Could not update the user.",
+      "users.listFailed": "Could not load users.",
+      "users.unavailable": "The users panel is only available in server mode (with accounts).",
+      "users.owner": "Owner",
+      "users.yes": "yes",
+      "users.no": "no",
+      "users.empty": "No accounts yet.",
       "network.intro": "Block an IP or a tag (@login) and apply a temporary timeout. The list is stored in the database and applies to the main server.",
       "network.ip": "IP",
       "network.tag": "Tag",
@@ -535,6 +615,30 @@ export const PAGINA = `<!doctype html>
       "tabs.installers": "Instaladores",
       "tabs.bots": "Bots",
       "tabs.network": "Red",
+      "tabs.users": "Usuarios",
+      "users.intro": "Cuentas de esta instancia. Edite el nombre de exhibición, el login o defina una nueva contraseña. Restablecer la contraseña cierra las sesiones abiertas de la cuenta.",
+      "users.login": "Login",
+      "users.display": "Nombre de exhibición",
+      "users.email": "Correo",
+      "users.role": "Cargo",
+      "users.password": "Contraseña",
+      "users.online": "En línea",
+      "users.created": "Creada",
+      "users.edit": "Editar",
+      "users.editTitle": "Editar usuario",
+      "users.newPassword": "Nueva contraseña (deje vacío para mantener)",
+      "users.passwordHint": "Al definir una nueva contraseña, se cierran las sesiones abiertas de esta cuenta.",
+      "users.save": "Guardar",
+      "users.cancel": "Cancelar",
+      "users.saved": "Usuario actualizado.",
+      "users.nothing": "Nada que cambiar.",
+      "users.failed": "No se pudo actualizar el usuario.",
+      "users.listFailed": "No se pudieron cargar los usuarios.",
+      "users.unavailable": "El panel de usuarios solo está disponible en modo servidor (con cuentas).",
+      "users.owner": "Dueño",
+      "users.yes": "sí",
+      "users.no": "no",
+      "users.empty": "Ninguna cuenta registrada.",
       "network.intro": "Bloquea una IP o una tag (@login) y aplica un timeout temporal. La lista se guarda en la base y vale para el servidor principal.",
       "network.ip": "IP",
       "network.tag": "Tag",
@@ -760,11 +864,12 @@ export const PAGINA = `<!doctype html>
   applyLanguage();
 
   // ---- tabs
-  const tabs = { logs: ["aba-logs", "logs-aba"], instaladores: ["aba-instaladores", "instaladores-aba"], bots: ["aba-bots", "bots-aba"], rede: ["aba-rede", "rede-aba"] };
+  const tabs = { logs: ["aba-logs", "logs-aba"], instaladores: ["aba-instaladores", "instaladores-aba"], usuarios: ["aba-usuarios", "usuarios-aba"], bots: ["aba-bots", "bots-aba"], rede: ["aba-rede", "rede-aba"] };
   for (const [nome, [botao, secao]] of Object.entries(tabs))
     $(botao).onclick = () => {
       for (const [b, s] of Object.values(tabs)) { $(b).classList.toggle("ativa", b === botao); $(s).hidden = s !== secao; }
       if (nome === "instaladores") listInstallers();
+      if (nome === "usuarios") listUsuarios();
       if (nome === "bots") listBots();
       if (nome === "rede") listBans();
     };
@@ -1147,6 +1252,153 @@ export const PAGINA = `<!doctype html>
     }
   };
 
+  // ---- usuários
+  let usuarios = [];
+  let usuarioEditando = null;
+
+  function avisoDeUsuarios(texto, classe = "") {
+    const aviso = $("usuarios-aviso");
+    aviso.textContent = texto;
+    aviso.className = "aviso" + (classe ? " " + classe : "");
+  }
+
+  async function listUsuarios() {
+    try {
+      const resposta = await fetch("/api/usuarios");
+      const dados = await resposta.json().catch(() => ({}));
+      if (!resposta.ok) {
+        avisoDeUsuarios(
+          resposta.status === 409
+            ? T("users.unavailable")
+            : translateServerError(dados.erro, dados.codigo) || T("users.listFailed"),
+          "erro",
+        );
+        $("usuarios-lista").replaceChildren();
+        return;
+      }
+      avisoDeUsuarios("");
+      usuarios = dados.usuarios ?? [];
+      renderUsuarios();
+    } catch (error) {
+      avisoDeUsuarios(error.message, "erro");
+    }
+  }
+
+  function renderUsuarios() {
+    const corpo = $("usuarios-lista");
+    corpo.replaceChildren();
+    if (!usuarios.length) {
+      const tr = document.createElement("tr");
+      const td = document.createElement("td");
+      td.colSpan = 8;
+      td.className = "vazio";
+      td.textContent = T("users.empty");
+      tr.append(td);
+      corpo.append(tr);
+      return;
+    }
+    for (const usuario of usuarios) {
+      const tr = document.createElement("tr");
+      const celula = (texto, classe) => {
+        const td = document.createElement("td");
+        td.textContent = texto;
+        if (classe) td.className = classe;
+        tr.append(td);
+      };
+      celula("@" + usuario.usuario);
+      celula(usuario.exibicao);
+      celula(usuario.email || "—");
+      celula(usuario.dono ? T("users.owner") : usuario.cargo?.nome || "—");
+      celula(usuario.comSenha ? T("users.yes") : T("users.no"));
+      celula(
+        usuario.online ? "●" : "—",
+        usuario.online ? "usuario-online" : "usuario-offline",
+      );
+      celula(
+        usuario.criadaEm
+          ? new Date(usuario.criadaEm).toLocaleDateString(locale())
+          : "—",
+      );
+      const td = document.createElement("td");
+      const editar = document.createElement("button");
+      editar.className = "acao";
+      editar.textContent = T("users.edit");
+      editar.onclick = () => abrirUsuario(usuario.id);
+      td.append(editar);
+      tr.append(td);
+      corpo.append(tr);
+    }
+  }
+
+  function abrirUsuario(id) {
+    const usuario = usuarios.find((item) => item.id === id);
+    if (!usuario) return;
+    usuarioEditando = usuario;
+    $("u-titulo").textContent = "@" + usuario.usuario;
+    $("u-usuario").value = usuario.usuario;
+    $("u-exibicao").value = usuario.exibicao;
+    $("u-senha").value = "";
+    $("u-aviso").textContent = "";
+    $("u-aviso").className = "aviso";
+    $("usuario-editor").hidden = false;
+    $("usuario-editor").scrollIntoView({ block: "nearest" });
+  }
+
+  function fecharUsuario() {
+    usuarioEditando = null;
+    $("usuario-editor").hidden = true;
+    $("u-senha").value = "";
+    $("u-aviso").textContent = "";
+    $("u-aviso").className = "aviso";
+  }
+
+  async function salvarUsuario() {
+    if (!usuarioEditando) return;
+    const usuario = $("u-usuario").value.trim();
+    const exibicao = $("u-exibicao").value.trim();
+    const senha = $("u-senha").value;
+    const corpo = {};
+    if (usuario !== usuarioEditando.usuario) corpo.usuario = usuario;
+    if (exibicao !== usuarioEditando.exibicao) corpo.exibicao = exibicao;
+    if (senha) corpo.senha = senha;
+    const aviso = $("u-aviso");
+    if (!Object.keys(corpo).length) {
+      aviso.textContent = T("users.nothing");
+      aviso.className = "aviso erro";
+      return;
+    }
+    let resposta;
+    try {
+      resposta = await fetch(
+        "/api/usuarios/" + encodeURIComponent(usuarioEditando.id),
+        {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json", ...CABECALHO },
+          body: JSON.stringify(corpo),
+        },
+      );
+    } catch (error) {
+      aviso.textContent = error.message;
+      aviso.className = "aviso erro";
+      return;
+    }
+    const dados = await resposta.json().catch(() => ({}));
+    if (!resposta.ok) {
+      aviso.textContent =
+        translateServerError(dados.erro, dados.codigo) ||
+        dados.erro ||
+        T("users.failed");
+      aviso.className = "aviso erro";
+      return;
+    }
+    fecharUsuario();
+    await listUsuarios();
+    avisoDeUsuarios(T("users.saved"), "ok");
+  }
+
+  $("u-salvar").onclick = salvarUsuario;
+  $("u-cancelar").onclick = fecharUsuario;
+
   // ---- bots
   const marcar = (caixa, valores, aoMudar) => {
     caixa.replaceChildren();
@@ -1330,6 +1582,7 @@ export const PAGINA = `<!doctype html>
   function reloadAll() {
     load();
     listInstallers();
+    if (!$("usuarios-aba").hidden) listUsuarios();
     listBots();
   }
 
