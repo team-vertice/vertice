@@ -60,20 +60,33 @@ fi
 # Separate service from Nuuvia's helper: own binary, state, port and units.
 HELPER_SRC="/opt/${sanitizedProductName}/resources/vpn"
 HELPER_DST="/usr/bin/vertice-helper"
-if [ -x "$HELPER_SRC/vertice-helper" ]; then
-  install -m 0755 "$HELPER_SRC/vertice-helper" "$HELPER_DST"
+# The package carries a static bundle for both architectures; pick the one this
+# dpkg/rootfs actually runs instead of assuming amd64.
+case "$(dpkg --print-architecture 2>/dev/null || uname -m)" in
+  arm64|aarch64) HELPER_ARCH=arm64 ;;
+  *) HELPER_ARCH=x64 ;;
+esac
+HELPER_BIN="$HELPER_SRC/$HELPER_ARCH/vertice-helper"
+if [ -x "$HELPER_BIN" ]; then
+  install -m 0755 "$HELPER_BIN" "$HELPER_DST"
   install -d -m 0755 /etc/vertice
   # The agent reads this file before it can reach the socket-activated service:
   # without it the helper would never be started (chicken-and-egg). The helper
   # owns the format and the random token, which stays stable across reinstalls.
-  "$HELPER_DST" --init-state >/dev/null
-  install -m 0644 "$HELPER_SRC/vertice-helper.socket" /usr/lib/systemd/system/vertice-helper.socket
-  install -m 0644 "$HELPER_SRC/vertice-helper.service" /usr/lib/systemd/system/vertice-helper.service
-  if command -v systemctl >/dev/null 2>&1; then
-    systemctl daemon-reload >/dev/null 2>&1 || true
-    systemctl enable vertice-helper.socket >/dev/null 2>&1 || true
-    systemctl restart vertice-helper.socket >/dev/null 2>&1 || true
+  "$HELPER_DST" --init-state >/dev/null || true
+  # Registers systemd, OpenRC, runit or sysvinit, depending on the machine.
+  # --package keeps a chroot/image build from failing the install.
+  if [ -f "$HELPER_SRC/setup-service.sh" ]; then
+    bash "$HELPER_SRC/setup-service.sh" --package || true
+  else
+    install -m 0644 "$HELPER_SRC/vertice-helper.socket" /usr/lib/systemd/system/vertice-helper.socket || true
+    install -m 0644 "$HELPER_SRC/vertice-helper.service" /usr/lib/systemd/system/vertice-helper.service || true
+    if command -v systemctl >/dev/null 2>&1; then
+      systemctl daemon-reload >/dev/null 2>&1 || true
+      systemctl enable vertice-helper.socket >/dev/null 2>&1 || true
+      systemctl restart vertice-helper.socket >/dev/null 2>&1 || true
+    fi
   fi
 else
-  echo "vertice: componente de rede ausente em $HELPER_SRC; a LAN virtual fica indisponível até instalar o vertice-helper."
+  echo "vertice: componente de rede ausente em $HELPER_BIN; a LAN virtual fica indisponível até instalar o vertice-helper."
 fi
