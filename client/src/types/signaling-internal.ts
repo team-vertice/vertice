@@ -404,6 +404,7 @@ export type ServerMessage =
       ativo: boolean;
       capacidade: number;
       provider?: string;
+      networkId?: string;
       conectados?: number;
     }
   | ({ type: "sala:rede:credenciais" } & VpnCredentials)
