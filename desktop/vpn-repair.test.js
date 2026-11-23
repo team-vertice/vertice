@@ -2,14 +2,17 @@ import assert from "node:assert/strict";
 import { afterEach, describe, it } from "node:test";
 import {
   chmodSync,
+  existsSync,
+  mkdirSync,
   mkdtempSync,
   readFileSync,
   rmSync,
+  statSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { createVpnAgent } from "./vpn/agent.js";
+import { copiarInstaladorParaTmp, createVpnAgent } from "./vpn/agent.js";
 
 // The real agent answers `connect` before opening the TAP. The fake reproduces
 // that order: it replies ok, then emits a helper/TAP error. With
@@ -116,6 +119,43 @@ function montarAgente({ alwaysError }) {
 
 afterEach(() => {
   while (agents.length > 0) agents.pop().limpar();
+});
+
+describe("installer staging", () => {
+  it("copies the AppImage installer to a root-readable /tmp dir", () => {
+    if (process.platform === "win32") return;
+    const source = mkdtempSync(join(tmpdir(), "vertice-fuse-like-"));
+    const stagedDirs = [];
+    try {
+      writeFileSync(
+        join(source, "install-helper.sh"),
+        "#!/usr/bin/env bash\necho ok\n",
+        { mode: 0o755 },
+      );
+      writeFileSync(join(source, "setup-service.sh"), "#!/usr/bin/env bash\n", {
+        mode: 0o755,
+      });
+      writeFileSync(join(source, "vertice-helper.socket"), "[Socket]\n");
+      mkdirSync(join(source, "x64"));
+      writeFileSync(join(source, "x64", "vertice-helper"), "binario", {
+        mode: 0o755,
+      });
+
+      const preparado = copiarInstaladorParaTmp(join(source, "install-helper.sh"));
+      stagedDirs.push(preparado.dir);
+      assert.ok(existsSync(preparado.script));
+      assert.match(readFileSync(preparado.script, "utf8"), /echo ok/);
+      assert.ok(existsSync(join(preparado.dir, "x64", "vertice-helper")));
+      // Root needs read/execute to run bash on the copied script.
+      const modo = statSync(preparado.script).mode & 0o777;
+      assert.ok(modo & 0o004, "script should be readable by root");
+      assert.ok(modo & 0o001, "script should be executable by root");
+    } finally {
+      for (const dir of stagedDirs)
+        rmSync(dir, { recursive: true, force: true });
+      rmSync(source, { recursive: true, force: true });
+    }
+  });
 });
 
 describe("vpn agent helper repair", () => {
