@@ -24,6 +24,7 @@ contextBridge.exposeInMainWorld("vertice", {
   // Virtual LAN agent (Nuuvia). The renderer never talks to the agent
   // directly: this is a small JSON-over-IPC bridge.
   vpn: {
+    disponivel: () => ipcRenderer.invoke("vertice:vpn-disponivel"),
     status: () => ipcRenderer.invoke("vertice:vpn-status"),
     install: () => ipcRenderer.invoke("vertice:vpn-install"),
     connect: (input) => ipcRenderer.invoke("vertice:vpn-connect", input),
