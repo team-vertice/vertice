@@ -6,24 +6,15 @@ import {
   buscarDownloads,
   escolhaInicial,
   sistemaDoNavegador,
-  versaoMaisNova,
   type DownloadsDoServidor,
-  type SistemaDeDownload,
 } from "@/lib/downloads/downloads";
 import { getDesktopBridge } from "@/lib/desktop/bridge";
 import { appNativoAndroid } from "@/lib/native/background";
 import { enderecoHttpDoServidor } from "@/lib/signaling/client";
-import { version } from "../../../../package.json";
 
 // Only once per session (the tab): marked when the warning appears, not when it is
 // closed — reloading the page does not bring it back.
 const JA_MOSTRADO = "vertice-aviso-do-app";
-
-const SISTEMA_DO_DESKTOP: Record<string, SistemaDeDownload> = {
-  win32: "windows",
-  linux: "linux",
-  darwin: "macos",
-};
 
 const jaMostrado = (): boolean => {
   try {
@@ -47,37 +38,38 @@ interface Props {
  * Server address HTTP, where the links come from.
  */
   servidor?: () => string;
-  /**
- * Version of this app (only counts on desktop, for update notice).
- */
-  versaoInstalada?: string;
 }
 
 /**
- * Banner at the top of the screen. In the browser, it invites you to download the app, with the installer
- * of the person's already chosen system; in the desktop app it only appears when there is a version
- * younger. Independent: searches for what it needs and does not depend on the rest of the screen.
+ * Banner at the top of the screen. Browser-only: it invites you to download the
+ * app with the installer of the person's already chosen system. The Electron app
+ * has its own updater and settings, so it never shows this banner.
  */
 export function AvisoDoApp({
   servidor: server = enderecoHttpDoServidor,
-  versaoInstalada = version,
 }: Props) {
   const { t } = useTranslation();
   const [dados, setDados] = useState<DownloadsDoServidor | null>(null);
   const [aberto, setAberto] = useState(false);
   const [escolhido, setEscolhido] = useState<string | null>(null);
   const ponte = getDesktopBridge();
+  // This banner belongs to the website. The desktop app has its own update
+  // screen and, on Linux, its own deb/AppImage flow: showing "download the
+  // app" (or a web version notice) inside Electron is always wrong. The
+  // user-agent fallback also covers a window opened without the preload.
+  const electron =
+    Boolean(ponte) || /\bElectron\//i.test(navigator.userAgent);
   const sistema = ponte
-    ? (SISTEMA_DO_DESKTOP[ponte.platform] ?? null)
+    ? null
     : appNativoAndroid()
       ? null
       : sistemaDoNavegador(navigator.userAgent);
-  const atualizacao = Boolean(ponte);
 
   useEffect(() => {
+    if (electron) return;
     if (jaMostrado()) return;
     // iPhone/iPad have no app; Android does.
-    if (!ponte && !sistema) return;
+    if (!sistema) return;
     const cancel = new AbortController();
     void buscarDownloads(server(), cancel.signal).then((recebido) => {
       if (!recebido || cancel.signal.aborted || recebido.links.length === 0)
@@ -86,14 +78,6 @@ export function AvisoDoApp({
       // On Android, never offer a Windows/Linux file just because the APK has
       // not been uploaded yet.
       if (!escolha || (sistema === "android" && escolha.sistema !== "android"))
-        return;
-      // Each system may have its own version (Android can move ahead of the
-      // desktop, for example). Compare the version of the chosen link.
-      const versaoDoLink = escolha.versao ?? recebido.versao;
-      if (
-        atualizacao &&
-        !(versaoDoLink && versaoMaisNova(versaoDoLink, versaoInstalada))
-      )
         return;
       marcarMostrado();
       setDados(recebido);
@@ -115,17 +99,12 @@ export function AvisoDoApp({
     () => dados?.links.find((l) => l.id === escolhido) ?? null,
     [dados, escolhido],
   );
-  if (!aberto || !dados || !link) return null;
+  if (electron || !aberto || !dados || !link) return null;
 
   return (
     <aside className="app-notice" role="status" data-testid="aviso-do-app">
       <span className="app-notice-text">
-        {atualizacao
-          ? t("downloads.update", {
-              versao: link.versao ?? dados.versao,
-              atual: versaoInstalada,
-            })
-          : t("downloads.invite")}
+        {t("downloads.invite")}
       </span>
       <select
         className="app-notice-select"
