@@ -1,6 +1,6 @@
 {
   "name": "vertice-voice",
-  "version": "2.8.7",
+  "version": "2.8.16",
   "private": true,
   "description": "P2P voice rooms for Linux and Windows",
   "author": {
@@ -60,7 +60,7 @@
     "build:process-loopback": "node scripts/build-process-loopback.mjs",
     "build": "npm run build:client && npm run build:linux && npm run build:windows",
     "icones": "electron scripts/generate-icons.mjs",
-    "build:linux": "npm run build:client && electron-builder --linux",
+    "build:linux": "npm run build:client && electron-builder --linux --x64 --arm64",
     "build:windows": "node scripts/build-windows.mjs",
     "build:dir": "npm run build:client && npm run build:process-loopback && electron-builder --dir",
     "build:server": "node scripts/build-server.mjs",
