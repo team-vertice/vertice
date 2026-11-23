@@ -24,7 +24,12 @@ describe("room VPN button", () => {
   it("asks the server to join when clicked", async () => {
     (window as unknown as { vertice?: unknown }).vertice = {
       desktop: true,
-      vpn: { disconnect: vi.fn() },
+      platform: "linux",
+      vpn: {
+        disponivel: vi.fn(async () => true),
+        status: vi.fn(async () => ({ installed: true })),
+        disconnect: vi.fn(),
+      },
     };
     useCall.setState({ sala: sala as never });
     render(<VpnRoomButton />);
