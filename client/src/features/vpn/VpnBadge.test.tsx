@@ -7,6 +7,7 @@ describe("VPN badge", () => {
   beforeEach(() => {
     (window as unknown as { vertice?: unknown }).vertice = {
       desktop: true,
+      platform: "linux",
       vpn: {},
     };
   });
