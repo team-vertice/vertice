@@ -62,15 +62,18 @@ sudo dpkg -i Vertice-2.8.16-amd64.deb   # ou ...-arm64.deb
 ### AppImage ou checkout de desenvolvimento
 
 O AppImage é portátil e não instala serviços sozinho. Ao primeiro erro de VPN o
-app chama o instalador empacotado via **polkit** (`pkexec`); se preferir (ou se
+app copia o instalador para `/tmp/vertice-installer-*` e o chama via **polkit**
+(`pkexec`) — o root não consegue ler o mount FUSE do AppImage. Se preferir (ou se
 não houver polkit), rode uma vez:
 
 ```bash
 # no repositório
 sudo scripts/install-vpn-helper.sh
 
-# dentro de um AppImage em execução
-sudo /tmp/.mount_Vertice*/resources/vpn/install-helper.sh
+# AppImage: extraia primeiro (sudo/pkexec não lê o mount FUSE como root)
+cd /tmp
+/path/Vertice-*.AppImage --appimage-extract
+sudo /tmp/squashfs-root/resources/vpn/install-helper.sh
 ```
 
 O instalador escolhe `x64/` ou `arm64/` pelo `uname -m`. Confira:
