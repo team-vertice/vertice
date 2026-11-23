@@ -488,6 +488,14 @@ function tratar(message: ServerMessage): void {
       call.sincronizarParticipantes(
         message.peers.map((peer) => participanteDe(peer, anteriores.get(peer.id))),
       );
+      // The room state carries the relay room name. If the server key changed
+      // while this client was away, the store drops the stale tunnel and asks
+      // for new credentials; otherwise it is only a capacity/count refresh.
+      if (message.room.vpn)
+        useVpn.getState().atualizarEstado({
+          ...message.room.vpn,
+          code: message.room.code,
+        });
       // The agent may still be connected from before a reload: the server's
       // fresh member starts disconnected, so report the tunnel again.
       const vpnAoEntrar = useVpn.getState();
@@ -531,6 +539,11 @@ function tratar(message: ServerMessage): void {
       call.sincronizarParticipantes(
         message.peers.map((peer) => participanteDe(peer, anteriores.get(peer.id))),
       );
+      if (message.room.vpn)
+        useVpn.getState().atualizarEstado({
+          ...message.room.vpn,
+          code: message.room.code,
+        });
       const vpnAoRetomar = useVpn.getState();
       if (
         message.room.vpn?.ativo &&
@@ -743,6 +756,15 @@ function tratar(message: ServerMessage): void {
     }
     case "sala:rede:estado":
       useVpn.getState().atualizarEstado(message);
+      // Keeps the VPN button next to the room name (and the sidebar badge)
+      // counting in real time as people join or leave the tunnel.
+      call.atualizarRedeDaSala(message.code, {
+        ativo: message.ativo,
+        capacidade: message.capacidade,
+        provider: message.provider,
+        networkId: message.networkId,
+        conectados: message.conectados,
+      });
       return;
     case "sala:erro":
       // Text-room and virtual-LAN errors are shown as a notice; the
