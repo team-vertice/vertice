@@ -130,40 +130,24 @@ describe("notice to download the app", () => {
     expect(sessionStorage.length).toBe(0);
   });
 
-  describe("no app desktop", () => {
+  describe("inside Electron", () => {
     const noDesktop = (platform: string) => {
       (window as { vertice?: unknown }).vertice = { desktop: true, platform };
     };
 
-    it("does not invite you to download; only notifies you of the newer version, with the system link", async () => {
-      noDesktop("linux");
-      servidorCom({ versao: "9.0.0", links });
-      await montar({ versaoInstalada: "1.4.3" });
-      const notice = screen.getByTestId("aviso-do-app");
-      expect(notice).toHaveTextContent("9.0.0");
-      expect(notice).toHaveTextContent("1.4.3");
-      expect(screen.getByTestId("aviso-baixar")).toHaveAttribute("href", "https://baixar.exemplo/vertice.deb");
-    });
-
-    it("compares the desktop link version, even when Android is ahead", async () => {
-      noDesktop("linux");
-      servidorCom({
-        versao: "9.0.0",
-        links: [
-          { ...links[1], versao: "2.7.0" },
-          { ...links[4], versao: "9.0.0" },
-        ],
-      });
-      await montar({ versaoInstalada: "2.7.0" });
-      expect(screen.queryByTestId("aviso-do-app")).toBeNull();
-    });
-
-    it("in the latest version, nothing appears", async () => {
+    it("never shows the web download invite", async () => {
       noDesktop("win32");
-      servidorCom({ versao: "1.4.3", links });
-      await montar({ versaoInstalada: "1.4.3" });
+      servidorCom({ versao: "9.0.0", links });
+      await montar();
       expect(screen.queryByTestId("aviso-do-app")).toBeNull();
       expect(sessionStorage.length).toBe(0);
+    });
+
+    it("also hides when the preload did not expose the bridge (Electron UA)", async () => {
+      comNavegador(WINDOWS + " Electron/38.8.6");
+      servidorCom({ versao: null, links });
+      await montar();
+      expect(screen.queryByTestId("aviso-do-app")).toBeNull();
     });
   });
 });
