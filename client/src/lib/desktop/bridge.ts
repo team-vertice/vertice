@@ -88,6 +88,8 @@ export interface VpnApp {
 }
 
 export interface VpnBridge {
+  /** Cheap check: does this build carry the agent binary? */
+  disponivel?(): Promise<boolean>;
   status(): Promise<{
     installed: boolean;
     version?: string;
@@ -101,6 +103,12 @@ export interface VpnBridge {
     capacity: number;
     secret?: string;
     password?: string;
+    /** Relay endpoint sent by the server; starts the agent with --server. */
+    server?: string;
+    /** Relay UDP endpoint (host:port); starts the agent with --server-udp. */
+    serverUdp?: string;
+    /** Mesh /16 base; starts the agent with --subnet. */
+    subnet?: string;
     /** Global firewall profile, e.g. "all", "games", "custom:tcp:25565,icmp". */
     firewall?: string;
   }): Promise<{ ok?: boolean; error?: string }>;
@@ -194,5 +202,11 @@ export function getDesktopBridge(): PonteDoDesktop | null {
 
 export const noWindows = (): boolean => getDesktopBridge()?.platform === "win32";
 
-export const getVpnBridge = (): VpnBridge | null =>
-  getDesktopBridge()?.vpn ?? null;
+// The VPN agent/helper only ship for Windows and Linux; macOS has no
+// binaries, so the UI must not offer a tunnel that can never start.
+export const getVpnBridge = (): VpnBridge | null => {
+  const ponte = getDesktopBridge();
+  if (!ponte) return null;
+  if (ponte.platform !== "win32" && ponte.platform !== "linux") return null;
+  return ponte.vpn ?? null;
+};
