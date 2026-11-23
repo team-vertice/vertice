@@ -7,6 +7,11 @@ export interface RoomVpn {
   ativo: boolean;
   capacidade: number;
   provider?: string;
+  /**
+   * Relay room name (`vertice-<key fingerprint>-<CODE>`). It changes when the
+   * server key changes; a client already connected must leave and join again.
+   */
+  networkId?: string;
   conectados?: number;
 }
 
@@ -23,6 +28,12 @@ export interface VpnCredentials {
   networkId: string;
   capacidade: number;
   secretMode: VpnSecretMode;
+  /** Optional Nuuvia relay URL chosen by the server (VERTICE_VPN_RELAY). */
+  server?: string;
+  /** Optional relay UDP endpoint, e.g. "relay.exemplo:443" (VERTICE_VPN_UDP). */
+  serverUdp?: string;
+  /** Optional mesh base, e.g. "10.99.0.0/16" (VERTICE_VPN_SUBNET). */
+  subnet?: string;
   secret?: string;
 }
 
