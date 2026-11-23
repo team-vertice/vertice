@@ -277,6 +277,16 @@
         Delete "$INSTDIR\resources\app-config.json"
       ${EndIf}
     ${EndIf}
+
+    ; The updater stops the demand-start helper to replace its binary. Bring it
+    ; back so the VPN works without a reboot; the app also starts it on connect.
+    nsExec::Exec 'sc query vertice-helper'
+    Pop $0
+    ${If} $0 == 0
+      nsExec::Exec 'sc start vertice-helper'
+      Pop $0
+      DetailPrint "Serviço vertice-helper iniciado."
+    ${EndIf}
   !macroend
 
 !endif
