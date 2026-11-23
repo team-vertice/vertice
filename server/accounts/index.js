@@ -587,6 +587,39 @@ export async function createAccounts({
     return Boolean(profile.dono || canPermission(profile.permissoes, key));
   }
 
+  // ---- painel administrativo ---------------------------------------------
+
+  async function adminUpdate(accountId, changes = {}) {
+    if (changes.exibicao !== undefined) {
+      const profile = await service.setDisplayName(accountId, changes.exibicao);
+      renameSockets(profile);
+      await resyncProfiles();
+      await announceMembers();
+    }
+    if (changes.usuario !== undefined) {
+      const profile = await service.adminChangeUsername(accountId, changes.usuario);
+      renameSockets(profile);
+      await resyncProfiles();
+      await announceMembers();
+    }
+    if (changes.senha !== undefined) {
+      await service.adminResetPassword(accountId, changes.senha);
+      // The new password must take effect now: close live sockets too, not
+      // only invalidate refresh tokens for the next reconnect.
+      for (const socket of [...(socketsByAccount.get(String(accountId)) ?? [])]) {
+        connections.onLogout?.(socket);
+        connections.send(socket, { type: "sessao-expirada", motivo: "revogada" });
+        forgetSocket(socket);
+        socket.name = null;
+        socket.user = null;
+        socket.conta = null;
+        socket.sid = null;
+        socket.token = null;
+      }
+    }
+    return service.adminAccount(accountId);
+  }
+
   return {
     capabilities,
     onMessage,
@@ -625,6 +658,12 @@ export async function createAccounts({
      * Is anyone connected with this account now?
      */
     isOnline: (accountId) => Boolean(accountId && socketsByAccount.has(accountId)),
+    adminList: async () =>
+      (await service.listAccountsForAdmin()).map((user) => ({
+        ...user,
+        online: Boolean(socketsByAccount.has(user.id)),
+      })),
+    adminUpdate: adminUpdate,
     mainRoleOf: (accountId) => service.mainRoleOf(accountId),
     rolesOf: (accountId) => service.rolesOf(accountId),
     socketByAccess,
