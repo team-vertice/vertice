@@ -15,6 +15,15 @@ describe("admin page", () => {
     assert.match(PAGINA, /"windows", "linux", "macos", "android"/);
   });
 
+  it("has a Users tab to edit names and reset passwords", () => {
+    assert.match(PAGINA, /id="aba-usuarios"/);
+    assert.match(PAGINA, /id="usuarios-lista"/);
+    assert.match(PAGINA, /id="u-usuario"/);
+    assert.match(PAGINA, /id="u-exibicao"/);
+    assert.match(PAGINA, /id="u-senha"/);
+    assert.match(PAGINA, /\/api\/usuarios/);
+  });
+
   it("keeps the templating regex escaped inside the generated page", () => {
     // The page is one big template literal: single backslashes would be eaten
     // before the browser sees the regular expression.
