@@ -44,6 +44,10 @@ interface VpnState {
 
 let cancelarEventos: (() => void) | null = null;
 let ponteAssinada: VpnBridge | null = null;
+// Two network id changes in a row are a configuration error (replicas with
+// different keys), not a rotation: keep reconnecting would only flap.
+let ultimaTrocaDeRede = 0;
+const JANELA_DE_TROCA = 8000;
 
 function faseDoEvento(evento: VpnAgentEvent): VpnPhase {
   if (evento.phase === "connected") return "connected";
@@ -210,6 +214,9 @@ export const useVpn = create<VpnState>((set, get) => ({
         networkId: credentials.networkId,
         capacity: credentials.capacidade,
         firewall: get().firewall,
+        ...(credentials.server ? { server: credentials.server } : {}),
+        ...(credentials.serverUdp ? { serverUdp: credentials.serverUdp } : {}),
+        ...(credentials.subnet ? { subnet: credentials.subnet } : {}),
         ...(credentials.secretMode === "internal"
           ? { secret }
           : { password: secret }),
@@ -234,18 +241,79 @@ export const useVpn = create<VpnState>((set, get) => ({
         ...vazio,
         code: estado.code,
         capacity: estado.capacidade,
+        networkId: estado.networkId ?? null,
       });
       return;
     }
-    set((anterior) => ({
-      ...anterior,
-      code: estado.code,
-      capacity: estado.capacidade,
-      conectados: estado.conectados ?? anterior.conectados,
-    }));
+    const novoNetwork = estado.networkId ?? null;
+    set((anterior) => {
+      // The server key changed: the relay room changed with it. A tunnel still
+      // open belongs to the previous room and will never meet the new peers, so
+      // drop it and ask for fresh credentials instead of pretending to be
+      // connected.
+      const trocou =
+        Boolean(anterior.networkId && novoNetwork) &&
+        anterior.networkId !== novoNetwork;
+      const conectado =
+        anterior.phase === "connected" || anterior.phase === "connecting";
+      if (trocou && conectado) {
+        const agora = Date.now();
+        if (agora - ultimaTrocaDeRede < JANELA_DE_TROCA) {
+          return {
+            ...anterior,
+            code: estado.code,
+            networkId: novoNetwork,
+            capacity: estado.capacidade,
+            conectados: estado.conectados ?? anterior.conectados,
+            credentials: null,
+            phase: "error",
+            error: "vpn.networkFlapping",
+            ownIp: null,
+            peerIps: {},
+            peerPings: {},
+          };
+        }
+        ultimaTrocaDeRede = agora;
+        const sala = anterior.code ?? estado.code;
+        void (async () => {
+          try {
+            await getVpnBridge()?.disconnect(sala);
+          } catch {
+            /* the old tunnel may already be gone */
+          }
+          try {
+            const { entrarNaRedeDaSala } = await import("@/lib/runtime");
+            entrarNaRedeDaSala(estado.code);
+          } catch {
+            /* the next state update/reconnect will try again */
+          }
+        })();
+        return {
+          ...anterior,
+          code: estado.code,
+          networkId: novoNetwork,
+          capacity: estado.capacidade,
+          conectados: estado.conectados ?? anterior.conectados,
+          credentials: null,
+          phase: "connecting",
+          error: null,
+          ownIp: null,
+          peerIps: {},
+          peerPings: {},
+        };
+      }
+      return {
+        ...anterior,
+        code: estado.code,
+        networkId: novoNetwork ?? anterior.networkId,
+        capacity: estado.capacidade,
+        conectados: estado.conectados ?? anterior.conectados,
+      };
+    });
   },
 
   limpar: () => {
+    ultimaTrocaDeRede = 0;
     const anterior = useVpn.getState();
     if (anterior.code) {
       void getVpnBridge()?.disconnect(anterior.code);
