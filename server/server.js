@@ -59,12 +59,14 @@ import {
   VPN_MAX_CAPACITY,
   VPN_MIN_CAPACITY,
   criarRedeDaSala,
+  assinaturaDaRede,
   contarConectados,
   credenciaisDeRede,
   definirSegredoInterno,
   normalizarCapacidade,
   redeParaBanco,
   redePublica,
+  subRedeDaMesh,
   temEspacoNaVpn,
 } from "./vpn/index.js";
 import { groupOfRoom, effectivePermissions } from "./rooms/inheritance.js";
@@ -944,13 +946,23 @@ async function prepararSegredoVpn(dataDir) {
     await writeFile(arquivo, chave, { mode: 0o600 });
     definirSegredoInterno(chave);
   } catch (cause) {
-    console.error("[vpn] could not persist the internal key:", cause.message);
+    console.error(
+      `[vpn] could not persist the internal key at ${arquivo}: ${cause.message}. ` +
+        "The key will be random on every start (check the data volume permissions).",
+    );
   }
 }
 
 async function startRooms({ dataDir } = {}) {
   if (roomsDb) return;
   await prepararSegredoVpn(dataDir);
+  // Operators with more than one replica must see the same fingerprint;
+  // different values mean different keys and disjoint relay rooms.
+  log.info("vpn", `network key fingerprint ${assinaturaDaRede()}`);
+  console.log(`[vpn] network key fingerprint ${assinaturaDaRede()}`);
+  const malha = subRedeDaMesh() ?? "10.240.0.0/16";
+  log.info("vpn", `mesh subnet ${malha}`);
+  console.log(`[vpn] mesh subnet ${malha}`);
   // Local mode (desktop) stays in memory, as always: there are no accounts to
   // manage rooms afterwards, and persisting would only create a room impossible to delete.
   if (!accounts) {
