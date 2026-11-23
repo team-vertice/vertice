@@ -1028,6 +1028,106 @@ export function createAccountService({
       .sort((a, b) => a.usuario.localeCompare(b.usuario, "pt-BR"));
   }
 
+  // ---- painel administrativo ---------------------------------------------
+
+  /** Public shape for the admin panel: never includes salt/hash. */
+  function adminShape(account, roles = []) {
+    const owner = Boolean(account.dono_em);
+    return {
+      id: account.id,
+      usuario: account.usuario,
+      exibicao: displayNameOf(account),
+      email: account.email ?? null,
+      dono: owner,
+      cargo: owner
+        ? { nome: "Dono", cor: "#f0c674", dono: true }
+        : roles[0]
+          ? { nome: roles[0].nome, cor: roles[0].cor }
+          : null,
+      comSenha: Boolean(account.hash),
+      idioma: normalizeLanguage(account.idioma) ?? null,
+      criadaEm: Number(account.criada_em) || null,
+      desativadaEm: Number(account.desativada_em) || null,
+      tv: Number(account.tv) || 0,
+    };
+  }
+
+  async function adminAccount(accountId) {
+    const account = await repository.byId(String(accountId ?? ""));
+    if (!account) throw new AccountError("Conta não encontrada.", "credencial");
+    const roles = await repository.rolesOfAccount(account.id);
+    return adminShape(account, roles);
+  }
+
+  async function listAccountsForAdmin() {
+    const [accountList, roleList, links] = await Promise.all([
+      repository.listAccounts(),
+      repository.listRoles(),
+      repository.links(),
+    ]);
+    const roleById = new Map(roleList.map((role) => [role.id, role]));
+    const byAccount = new Map();
+    for (const link of links) {
+      const role = publicRole(roleById.get(link.cargo_id));
+      if (!role) continue;
+      const mine = byAccount.get(link.conta_id) ?? [];
+      mine.push(role);
+      byAccount.set(link.conta_id, mine);
+    }
+    return accountList
+      .map((account) => {
+        const roles = (byAccount.get(account.id) ?? []).sort(
+          (a, b) => Number(b.posicao) - Number(a.posicao),
+        );
+        return adminShape(account, roles);
+      })
+      .sort((a, b) => a.usuario.localeCompare(b.usuario, "pt-BR"));
+  }
+
+  /**
+   * Admin override for a login. The person's own screen enforces the 30-day
+   * deadline and asks for the current password; the owner's panel deliberately
+   * does not — it is a correction tool.
+   */
+  async function adminChangeUsername(accountId, rawUsername) {
+    const account = await repository.byId(String(accountId ?? ""));
+    if (!account) throw new AccountError("Conta não encontrada.", "credencial");
+    const user = validateUsername(rawUsername);
+    if (user === account.usuario) return currentProfile(account.id);
+    if (await repository.byUsername(user))
+      throw new AccountError("Essa conta já existe nesta instância.", "conflito");
+    const otherDisplayName = await repository.byDisplayName(user);
+    if (otherDisplayName && otherDisplayName.id !== account.id)
+      throw new AccountError(
+        "Alguém usa esse nome como exibição. Escolha outro.",
+        "conflito",
+      );
+    const previous = account.usuario;
+    await repository.setUsername(account.id, user, now());
+    invalidateProfiles();
+    events.info("conta", `admin login: ${previous} → ${user}`, {
+      conta: account.id,
+    });
+    return currentProfile(account.id);
+  }
+
+  /**
+   * Admin password reset. Hashes the new value and invalidates every existing
+   * token/session (the caller also closes live sockets).
+   */
+  async function adminResetPassword(accountId, rawPassword) {
+    const account = await repository.byId(String(accountId ?? ""));
+    if (!account) throw new AccountError("Conta não encontrada.", "credencial");
+    const value = validatePassword(rawPassword);
+    const { sal, hash } = await password.createHash(value);
+    await repository.setPassword(account.id, sal, hash);
+    await logoutEverywhere(account.id);
+    events.info("conta", `admin password reset: ${account.usuario}`, {
+      conta: account.id,
+    });
+    return adminAccount(account.id);
+  }
+
   async function assignRole(profile, accountId, roleId) {
     require(profile, "gerenciar_membros");
     const account = await repository.byId(String(accountId ?? ""));
@@ -1100,6 +1200,10 @@ export function createAccountService({
     setAvatar: setAvatar,
     currentProfile: currentProfile,
     profileByAccountId: profileByAccountId,
+    adminAccount: adminAccount,
+    listAccountsForAdmin: listAccountsForAdmin,
+    adminChangeUsername: adminChangeUsername,
+    adminResetPassword: adminResetPassword,
     canAccount: canAccount,
     mainRoleOf: mainRoleOf,
     rolesOf: rolesOf,
