@@ -4453,6 +4453,7 @@ async function startAdmin() {
     log: log,
     installers,
     bans,
+    accounts,
     // The Bots tab only appears when the module is open; rooms feed the form.
     bots,
     // Bots reuse the account avatar bucket/disk: the URL is served by the main
