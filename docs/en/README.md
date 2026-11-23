@@ -147,7 +147,7 @@ current mesh (see Open issues in the development guide).
 | --- | --- |
 | `pnpm build:client` | Front-end build into `client/dist` (runs before packaging). |
 | `pnpm build` | `build:client` + `.deb`/AppImage + `.exe` installer. |
-| `pnpm build:linux` | AppImage and `.deb`. |
+| `pnpm build:linux` | AppImage and `.deb` (x64 and arm64). |
 | `pnpm build:windows` | `.exe` installer (uses Wine outside Windows). |
 | `pnpm build:dir` | Packages without generating an installer (quick test; compiles the native helper). |
 | `pnpm build:process-loopback` | Compiles the C# system-audio capture helper on Windows. |
