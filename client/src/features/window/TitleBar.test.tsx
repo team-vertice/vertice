@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useCall } from "@/stores/call";
+import { version } from "../../../../package.json";
 import { BarraDeTitulo } from "./TitleBar";
 
 const room = { code: "PATIO", name: "Pátio", description: "", icon: "⌁" };
@@ -36,6 +37,7 @@ describe("desktop title bar", () => {
     render(<BarraDeTitulo />);
     const barra = screen.getByTestId("barra-de-titulo");
     expect(barra).toHaveTextContent("Vértice");
+    expect(screen.getByTestId("titulo-versao")).toHaveTextContent(`v${version}`);
     expect(screen.queryByTestId("titulo-da-janela-sala")).toBeNull();
     act(() => useCall.setState({ sala: room }));
     expect(screen.getByTestId("titulo-da-janela-sala")).toHaveTextContent("Pátio");
