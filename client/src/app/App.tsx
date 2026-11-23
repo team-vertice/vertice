@@ -106,7 +106,9 @@ export function App() {
   const onlineNoInicio = useOnlineInChannel(null);
   // The floating people button is part of the initial screen and the text room,
   // never over the voice stage.
-  const mostrarPessoas = !room || salaDeTexto !== null;
+  // The welcome screen is shown by `inicio` while the call keeps running, so
+  // the people action must win there even though `room` is still set.
+  const mostrarPessoas = inicio || !room || salaDeTexto !== null;
   // Voice room whose chat is open in the drawer, without entering it. It is she who
   // occupies the center: reading a room's chat is seeing the room.
   const salaEspiada =
@@ -232,8 +234,7 @@ export function App() {
   useEffect(() => {
     const aoAbrir = (event: Event) => {
       const detalhe = (event as CustomEvent).detail;
-      const codigo =
-        typeof detalhe === "string" ? detalhe : detalhe?.codigo;
+      const codigo = typeof detalhe === "string" ? detalhe : detalhe?.codigo;
       if (!codigo) return;
       const alvo = useCall
         .getState()
@@ -290,10 +291,15 @@ export function App() {
   }, []);
 
   // Brand click: open the welcome screen without dropping the voice call.
+  // `leaveChat()` would unbind the room from the chat, and reopening the
+  // drawer later would show no messages/pinned/people while the call is still
+  // active — so only close the drawer here.
   const irParaInicio = useCallback(() => {
-    if (useCall.getState().salaDeTexto) closeTextRoom();
+    const chamada = useCall.getState();
+    if (chamada.salaDeTexto) closeTextRoom();
     else if (useChat.getState().deFora) stopPeeking();
-    leaveChat();
+    else if (!chamada.sala) leaveChat();
+    useChat.getState().fechar();
     setInicio(true);
     document
       .querySelector(".content-scroll")
@@ -301,7 +307,10 @@ export function App() {
   }, []);
 
   const fecharMenu = useCallback(() => setMenuAberto(false), []);
-  const alternarMenu = useCallback(() => setMenuAberto((aberto) => !aberto), []);
+  const alternarMenu = useCallback(
+    () => setMenuAberto((aberto) => !aberto),
+    [],
+  );
 
   // The drawer belongs to the current screen: changing room or channel closes it.
   useEffect(() => {
@@ -370,6 +379,7 @@ export function App() {
             aoAlternarPessoas={() => setPessoasNoInicio((aberto) => !aberto)}
             pessoasOnline={onlineNoInicio}
             aoAbrirNotificacao={abrirNotificacao}
+            inicio={inicio}
           />
 
           {/* Kept mounted so the main content never remounts when the button
@@ -543,9 +553,7 @@ export function App() {
         alvo={alvoDoVolume}
         aoFechar={() => setAlvoDoVolume(null)}
       />
-      {room && palcoDestacado && (
-        <JanelaDoPalco aoAbrirVolume={abrirVolume} />
-      )}
+      {room && palcoDestacado && <JanelaDoPalco aoAbrirVolume={abrirVolume} />}
       {/*
        * In the text room, the chat is already the center of the screen: no drawer or FAB.
        */}
@@ -558,7 +566,7 @@ export function App() {
              * Outside a room there is only the reading drawer, opened by the list icon.
              */}
             {(room || lendoDeFora) && <GavetaDoChat />}
-            {room && <BotaoDoChat />}
+            {room && !mostrarPessoas && <BotaoDoChat />}
           </>
         ))}
     </>
