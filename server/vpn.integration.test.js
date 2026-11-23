@@ -104,7 +104,7 @@ describe("room VPN over the wire", () => {
     const ownerCredentials = await owner.expect(
       (message) => message.type === "room:network:credentials",
     );
-    assert.equal(ownerCredentials.networkId, `vertice-${code}`);
+    assert.match(ownerCredentials.networkId, new RegExp(`^vertice-[0-9a-f]{10}-${code}$`));
     assert.equal(ownerCredentials.secretMode, "internal");
     assert.equal(ownerCredentials.capacity, 2);
     assert.ok(ownerCredentials.secret);
