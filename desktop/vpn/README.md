@@ -56,7 +56,7 @@ sysvinit). O `postrm` remove tudo apenas em `remove`/`purge`; atualização
 preserva o serviço e o token.
 
 ```bash
-sudo dpkg -i Vertice-2.8.16-amd64.deb   # ou ...-arm64.deb
+sudo dpkg -i Vertice-2.8.17-amd64.deb   # ou ...-arm64.deb
 ```
 
 ### AppImage ou checkout de desenvolvimento
