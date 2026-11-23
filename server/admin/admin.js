@@ -7,6 +7,7 @@ import { createHash, timingSafeEqual } from "node:crypto";
 import http from "node:http";
 import { createBotRoutes } from "./bots.js";
 import { BanError, createBans } from "./bans.js";
+import { AccountError } from "../accounts/service.js";
 import { PAGINA } from "./page.js";
 import { instanceLanguage } from "../config/language.js";
 
@@ -46,6 +47,7 @@ async function readJson(request, limit = 32 * 1024) {
  * @param {ReturnType<import("./log.js").createLog>} deps.registro
  * @param {ReturnType<import("./installers.js").createInstallers>} deps.instaladores
  * @param {object|null} [deps.bots] bots module (without it, the tab warns that it is turned off)
+ * @param {object|null} [deps.accounts] accounts module (without it, the Users tab is unavailable)
  * @param {() => object[]} [deps.salas] server rooms, to choose bot channels
  * @param {string} deps.senha mandatory: without it the panel will not open
  * @param {string[]} [deps.hostsPermitidos] plus localhost; "*" accepts any host
@@ -56,6 +58,7 @@ export function createAdmin({
   installers,
   bans = createBans(),
   bots = null,
+  accounts = null,
   avatarStorage = null,
   avatarMaxMb = 0,
   rooms = () => [],
@@ -163,6 +166,51 @@ export function createAdmin({
     }
     if (request.method === "GET" && pathname === "/api/logs/ao-vivo") return live(request, response);
     if (await handleBots(request, response, url)) return;
+    if (request.method === "GET" && pathname === "/api/usuarios") {
+      if (!accounts)
+        return json(response, 409, {
+          erro: "O painel de usuários só existe no modo servidor (com contas).",
+          codigo: "sem-contas",
+        });
+      return json(response, 200, { usuarios: await accounts.adminList() });
+    }
+    const usuarioMatch = /^\/api\/usuarios\/([^/]+)$/.exec(pathname);
+    if (request.method === "PATCH" && usuarioMatch) {
+      if (!accounts)
+        return json(response, 409, {
+          erro: "O painel de usuários só existe no modo servidor (com contas).",
+          codigo: "sem-contas",
+        });
+      let id;
+      try {
+        id = decodeURIComponent(usuarioMatch[1]);
+      } catch {
+        return json(response, 400, { erro: "Usuário inválido.", codigo: "invalido" });
+      }
+      let body;
+      try {
+        body = await readJson(request);
+      } catch (cause) {
+        if (!(cause instanceof BanError)) throw cause;
+        return json(response, 400, { erro: cause.message, codigo: cause.codigo });
+      }
+      const changes = {};
+      for (const campo of ["usuario", "exibicao", "senha"])
+        if (body[campo] !== undefined) changes[campo] = body[campo];
+      if (!Object.keys(changes).length)
+        return json(response, 400, { erro: "Nada para alterar.", codigo: "invalido" });
+      try {
+        const usuario = await accounts.adminUpdate(id, changes);
+        log.info("admin", `user updated: ${usuario.usuario}`, {
+          conta: id,
+          campos: Object.keys(changes),
+        });
+        return json(response, 200, { usuario });
+      } catch (cause) {
+        if (!(cause instanceof AccountError)) throw cause;
+        return json(response, 400, { erro: cause.message, codigo: cause.code });
+      }
+    }
     if (request.method === "GET" && pathname === "/api/instaladores")
       return json(response, 200, { instaladores: await installers.list() });
     if (request.method === "POST" && pathname === "/api/instaladores") return upload(request, response, url);
