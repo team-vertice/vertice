@@ -67,6 +67,12 @@ describe("room header", () => {
     expect(screen.getByText("sala de voz · na voz em Pátio")).toBeInTheDocument();
   });
 
+  it("on the welcome screen the people action replaces the chat one, even with an active call", () => {
+    useCall.setState({ sala: NA_CHAMADA });
+    render(<Topo aoAvisar={() => {}} inicio />);
+    expect(screen.getByTestId("acao-mobile-pessoas")).toBeInTheDocument();
+  });
+
   it("in the call itself, it shows the code to invite", () => {
     useCall.setState({ sala: NA_CHAMADA });
     montar();
