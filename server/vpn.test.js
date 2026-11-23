@@ -3,6 +3,7 @@ import { describe, it } from "node:test";
 import {
   credenciaisDeRede,
   criarRedeDaSala,
+  definirSegredoInterno,
   normalizarCapacidade,
   redeParaBanco,
   redePublica,
@@ -22,9 +23,34 @@ function roomWith(members = [], extra = {}) {
 }
 
 describe("room virtual LAN", () => {
-  it("uses the unique room code as the network id", () => {
+  it("scopes the network id to the server key and the room code", () => {
     const room = roomWith();
-    assert.equal(room.rede.networkId, "vertice-PATIO");
+    assert.match(room.rede.networkId, /^vertice-[0-9a-f]{10}-PATIO$/);
+  });
+
+  it("changes the network id when the server key changes", () => {
+    definirSegredoInterno("chave-de-teste-um-0123456789");
+    const um = roomWith();
+    definirSegredoInterno("chave-de-teste-dois-0123456789");
+    const dois = roomWith();
+    assert.notEqual(um.rede.networkId, dois.rede.networkId);
+    assert.match(um.rede.networkId, /-PATIO$/);
+    assert.match(dois.rede.networkId, /-PATIO$/);
+  });
+
+  it("scopes the network id to a custom mesh subnet", () => {
+    const antes = process.env.VERTICE_VPN_SUBNET;
+    definirSegredoInterno("chave-subnet-0123456789");
+    try {
+      delete process.env.VERTICE_VPN_SUBNET;
+      const padrao = roomWith();
+      process.env.VERTICE_VPN_SUBNET = "10.99.0.0/16";
+      const custom = roomWith();
+      assert.notEqual(padrao.rede.networkId, custom.rede.networkId);
+    } finally {
+      if (antes === undefined) delete process.env.VERTICE_VPN_SUBNET;
+      else process.env.VERTICE_VPN_SUBNET = antes;
+    }
   });
 
   it("clamps capacity to 2..8", () => {
@@ -65,6 +91,46 @@ describe("room virtual LAN", () => {
     assert.equal(privateCredentials.secret, undefined);
   });
 
+  it("carries the optional relay, UDP endpoint and mesh subnet", () => {
+    const antes = {
+      relay: process.env.VERTICE_VPN_RELAY,
+      udp: process.env.VERTICE_VPN_UDP,
+      subnet: process.env.VERTICE_VPN_SUBNET,
+    };
+    process.env.VERTICE_VPN_RELAY = "https://relay.exemplo";
+    process.env.VERTICE_VPN_UDP = "relay.exemplo:443";
+    process.env.VERTICE_VPN_SUBNET = "10.99.0.0/16";
+    try {
+      const credentials = credenciaisDeRede(roomWith());
+      assert.equal(credentials.server, "https://relay.exemplo");
+      assert.equal(credentials.serverUdp, "relay.exemplo:443");
+      assert.equal(credentials.subnet, "10.99.0.0/16");
+
+      // A bare UDP port uses the relay host; host bits are normalized away.
+      process.env.VERTICE_VPN_UDP = "443";
+      process.env.VERTICE_VPN_SUBNET = "10.99.5.7/16";
+      const short = credenciaisDeRede(roomWith());
+      assert.equal(short.serverUdp, "relay.exemplo:443");
+      assert.equal(short.subnet, "10.99.0.0/16");
+    } finally {
+      for (const [key, value] of [
+        ["VERTICE_VPN_RELAY", antes.relay],
+        ["VERTICE_VPN_UDP", antes.udp],
+        ["VERTICE_VPN_SUBNET", antes.subnet],
+      ]) {
+        if (value === undefined) delete process.env[key];
+        else process.env[key] = value;
+      }
+    }
+  });
+
+  it("omits the overrides when the server has no custom network", () => {
+    const credentials = credenciaisDeRede(roomWith());
+    assert.equal("server" in credentials, false);
+    assert.equal("serverUdp" in credentials, false);
+    assert.equal("subnet" in credentials, false);
+  });
+
   it("publishes no secret and counts connected peers", () => {
     const room = roomWith([
       { id: "a", socket: { id: "a" }, vpnConectado: true },
@@ -74,6 +140,7 @@ describe("room virtual LAN", () => {
       ativo: true,
       capacidade: 2,
       provider: "nuvia",
+      networkId: room.rede.networkId,
       conectados: 1,
     });
     const row = redeParaBanco(room);
