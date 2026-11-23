@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { Icone } from "@/components/Icon";
 import { getDesktopBridge } from "@/lib/desktop/bridge";
 import { useCall } from "@/stores/call";
+import { version } from "../../../../package.json";
 
 /**
  * The window glyphs, drawn in line with the other app icons.
@@ -63,6 +64,9 @@ export function BarraDeTitulo() {
           <span />
         </span>
         <span className="titlebar-app">Vértice</span>
+        <span className="titlebar-version" data-testid="titulo-versao">
+          v{version}
+        </span>
         {room && (
           <>
             <span className="titlebar-sep" aria-hidden="true">
