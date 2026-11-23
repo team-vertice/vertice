@@ -4,8 +4,8 @@
 #
 #   powershell -ExecutionPolicy Bypass -File install-helper.ps1
 #
-# Optional: -DriverDir <pasta com OemVista.inf e devcon.exe> instala o driver
-# tap-windows6 em máquinas que ainda não têm nenhum adaptador TAP-Windows.
+# The signed tap-windows6 driver travels in resources/vpn/driver and is
+# installed/adapted automatically. -DriverDir overrides that folder.
 #
 # This is a separate service from Nuuvia's helper (service `vertice-helper`,
 # port 4648, adapter vertice0). It never stops, replaces or reconfigures the
@@ -26,6 +26,13 @@ function Test-Admin {
     return $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
 }
 
+# tap-windows6 is a kernel driver and has no ARM64 build. Fail before the UAC
+# prompt: the app hides the VPN on Windows ARM64, but a manual run should say
+# why instead of trying to install an x64 driver.
+if ($env:PROCESSOR_ARCHITECTURE -eq "ARM64" -or $env:PROCESSOR_ARCHITEW6432 -eq "ARM64" -or $env:PROCESSOR_IDENTIFIER -match "ARM") {
+    throw "O driver TAP-Windows não tem versão para Windows ARM64; a VPN fica indisponível neste computador. O restante do Vértice funciona normalmente."
+}
+
 if (-not (Test-Admin)) {
     $arguments = @(
         "-NoProfile",
@@ -43,32 +50,77 @@ if (-not (Test-Path $Helper)) {
     throw "vertice-helper.exe não encontrado em $Helper"
 }
 
-if ($DriverDir) {
+# The desktop package ships the signed tap-windows6 driver next to this
+# script (resources/vpn/driver). Using it by default is what makes a fresh
+# Windows without any TAP adapter work on the first VPN click (the app runs
+# this script elevated when the helper/TAP is missing).
+if (-not $DriverDir) {
+    $bundled = Join-Path $PSScriptRoot "driver"
+    if (Test-Path (Join-Path $bundled "OemVista.inf")) { $DriverDir = $bundled }
+}
+
+# A free adapter means one we may rename to `vertice0`: an existing vertice0
+# or any TAP-Windows adapter that is not the Nuuvia one. Only the driver being
+# registered is not enough: tap-windows6 needs a device instance, and a machine
+# that only has nuvia0 cannot give the Vértice helper a second adapter.
+$adapters = @(
+    Get-NetAdapter -IncludeHidden -ErrorAction SilentlyContinue |
+        Where-Object { $_.InterfaceDescription -like "*TAP-Windows*" }
+)
+$freeAdapter = @(
+    $adapters | Where-Object {
+        $_.Name -eq "vertice0" -or $_.Name -notin @("nuvia0", "vertice0")
+    }
+)
+$registered = Get-ChildItem "$env:WINDIR\INF\oem*.inf" -ErrorAction SilentlyContinue |
+    Select-String -Pattern 'tap0901|TAP-Windows Provider' -Quiet
+
+if ($freeAdapter.Count -eq 0 -or -not $registered) {
+    if (-not $DriverDir) {
+        throw "Driver TAP-Windows (tap-windows6) não encontrado. Reinstale o Vértice (o pacote traz o driver) ou passe -DriverDir com OemVista.inf e devcon.exe."
+    }
     $inf = Join-Path $DriverDir "OemVista.inf"
     $devcon = Join-Path $DriverDir "devcon.exe"
     if (-not (Test-Path $inf) -or -not (Test-Path $devcon)) {
         throw "DriverDir precisa conter OemVista.inf e devcon.exe: $DriverDir"
     }
-
-    $tap = @(
-        Get-PnpDevice -Class Net -ErrorAction SilentlyContinue |
-            Where-Object { $_.FriendlyName -like "*TAP-Windows*" }
-    )
-    $registered = Get-ChildItem "$env:WINDIR\INF\oem*.inf" -ErrorAction SilentlyContinue |
-        Select-String -Pattern 'tap0901|TAP-Windows Provider' -Quiet
-
-    if ($tap.Count -eq 0 -and -not $registered) {
-        Write-Host "==> instalando o driver tap-windows6"
-        & $devcon install $inf TAP0901
-        if ($LASTEXITCODE -ne 0) { throw "devcon falhou com código $LASTEXITCODE" }
-        Start-Sleep -Seconds 1
-    } else {
-        Write-Host "==> driver TAP-Windows já instalado"
+    Write-Host "==> instalando o driver/adaptador tap-windows6"
+    & $devcon install $inf TAP0901
+    if ($LASTEXITCODE -ne 0) { throw "devcon falhou com código $LASTEXITCODE" }
+    Start-Sleep -Seconds 1
+    # devcon creates a generic adapter. Give it the name the agent expects, so
+    # the very first VPN click does not depend on the repair heuristics.
+    if (-not (Get-NetAdapter -IncludeHidden -Name "vertice0" -ErrorAction SilentlyContinue)) {
+        # PnP can take a few seconds to expose the new adapter on slow VMs.
+        $created = $null
+        for ($tentativa = 0; $tentativa -lt 10 -and -not $created; $tentativa++) {
+            $created = Get-NetAdapter -IncludeHidden -ErrorAction SilentlyContinue |
+                Where-Object {
+                    $_.InterfaceDescription -like "*TAP-Windows*" -and
+                    $_.Name -notin @("nuvia0", "vertice0")
+                } |
+                Select-Object -First 1
+            if (-not $created) { Start-Sleep -Milliseconds 500 }
+        }
+        if ($created) {
+            Rename-NetAdapter -Name $created.Name -NewName "vertice0" -ErrorAction SilentlyContinue
+            Enable-NetAdapter -Name "vertice0" -Confirm:$false -ErrorAction SilentlyContinue
+        }
     }
+} else {
+    Write-Host "==> driver TAP-Windows já instalado (adaptador livre disponível)"
 }
 
 Write-Host "==> instalando o helper do Vértice em $InstallDir"
 New-Item -ItemType Directory -Force -Path $InstallDir | Out-Null
+# Keep the signed driver next to the service. The helper runs as LocalSystem
+# and can recreate/rename a TAP adapter on its own; without this copy it would
+# fail after a driver update that removed the device instance.
+if ($DriverDir -and (Test-Path (Join-Path $DriverDir "OemVista.inf"))) {
+    $driverTarget = Join-Path $InstallDir "driver"
+    New-Item -ItemType Directory -Force -Path $driverTarget | Out-Null
+    Copy-Item -Force (Join-Path $DriverDir "*") $driverTarget
+}
 $target = Join-Path $InstallDir "vertice-helper.exe"
 # Our own service may be holding the old binary; Nuuvia's is not touched.
 & sc.exe stop $ServiceName | Out-Null
@@ -78,6 +130,9 @@ Copy-Item -Force $Helper $target
 & $target --install-service
 if ($LASTEXITCODE -ne 0) { throw "falha ao registrar o serviço $ServiceName" }
 
+# The binary creates the service as demand-start; the VPN must survive a
+# reboot without the person starting it by hand.
+& sc.exe config $ServiceName start= auto | Out-Null
 & sc.exe start $ServiceName | Out-Null
 
 $deadline = (Get-Date).AddSeconds(10)
@@ -93,5 +148,5 @@ if (-not (Get-NetTCPConnection -LocalPort $HelperPort -State Listen -ErrorAction
 
 Write-Host ""
 Write-Host "Helper do Vértice instalado (serviço $ServiceName, porta $HelperPort)."
-Write-Host "O agente cria o adaptador vertice0 na primeira conexão."
+Write-Host "O adaptador vertice0 foi criado/renomeado (ou será pelo agente na primeira conexão)."
 Write-Host "O helper e o adaptador nuvia0 do cliente Nuuvia não são tocados."
