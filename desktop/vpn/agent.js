@@ -3,8 +3,10 @@
 // The agent is a separate process (Rust) that owns the Nuuvia mesh and talks
 // JSON lines over stdio. This module only starts it, forwards requests and
 // re-emits its events. No Nuuvia code is imported into Electron.
-import { spawn } from "node:child_process";
+import { execFile, spawn } from "node:child_process";
+import { connect as conectarTcp } from "node:net";
 import { existsSync, mkdirSync } from "node:fs";
+import { machine } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import readline from "node:readline";
@@ -16,9 +18,37 @@ const PLATFORM_DIR =
     : process.platform === "darwin"
       ? "darwin"
       : "linux";
-// Windows binary is named like the app so it is recognisable in the task
-// manager; Linux keeps the upstream name.
+// Linux ships one static bundle per architecture (x64 and arm64). Windows ships
+// x64; the ARM64 system has no TAP kernel driver, so the VPN is hidden there
+// even though the x64 app itself runs under emulation.
+const ARCH = process.arch === "arm64" ? "arm64" : "x64";
 const BINARY = process.platform === "win32" ? "Vertice Agent.exe" : "nuvia-agent";
+
+const identificadorDaCpu = () => {
+  try {
+    return `${process.env.PROCESSOR_IDENTIFIER ?? ""} ${
+      process.env.PROCESSOR_ARCHITECTURE ?? ""
+    } ${process.env.PROCESSOR_ARCHITEW6432 ?? ""} ${machine()}`;
+  } catch {
+    return `${process.env.PROCESSOR_IDENTIFIER ?? ""}`;
+  }
+};
+// Windows on ARM64 runs this x64 build under emulation. tap-windows6 is a
+// kernel driver and has no ARM64 variant, so the tunnel can never start: hide
+// it instead of offering a button that always fails.
+const WINDOWS_ARM = process.platform === "win32" && /arm/i.test(identificadorDaCpu());
+const AVISO_WINDOWS_ARM =
+  "A VPN não está disponível no Windows em ARM64: o driver TAP-Windows não tem versão para ARM64. O restante do Vértice funciona normalmente.";
+// x64 and arm64 are the only bundles we build. The x64 app runs on Windows
+// ARM64 under emulation, but the kernel TAP driver does not, hence the extra
+// check above.
+const PLATAFORMA_SUPORTADA =
+  (process.platform === "linux" &&
+    (process.arch === "x64" || process.arch === "arm64")) ||
+  (process.platform === "win32" && process.arch === "x64" && !WINDOWS_ARM);
+const AVISO_PLATAFORMA = WINDOWS_ARM
+  ? AVISO_WINDOWS_ARM
+  : "A VPN não está disponível nesta arquitetura. Use a versão x64 (Windows) ou x64/arm64 (Linux).";
 
 // The agent reports raw errors from nuvia-core. Translate the ones that need a
 // user action (installing or updating the privileged TAP helper) so the UI does
@@ -27,6 +57,12 @@ function explicarErro(mensagem) {
   const texto = String(mensagem ?? "");
   if (/unexpected TAP name/i.test(texto))
     return "O helper do Vértice está desatualizado e não conhece o adaptador vertice0. Rode de novo o install-helper e tente outra vez.";
+  if (/TAP indisponível|TAP open failed|open TAP|tap-windows|TAP adapter/i.test(texto))
+    return "O driver TAP-Windows não está disponível. O pacote do Vértice já traz o driver; rode o install-helper como administrador e tente de novo.";
+  if (/\/dev\/net\/tun|no such file or directory.*tun|tun.*no such/i.test(texto))
+    return "O dispositivo /dev/net/tun não está disponível. Rode `sudo modprobe tun` (ou habilite o módulo no kernel/host) e tente de novo.";
+  if (/operation not permitted|EPERM/i.test(texto) && /tap|tun|adapter|helper/i.test(texto))
+    return "O sistema recusou o acesso ao TAP. O helper precisa de root (instale com sudo install-helper.sh) e o container/host precisa expor /dev/net/tun.";
   if (/helper is not installed/i.test(texto))
     return "O componente de rede do Vértice (vertice-helper) não está instalado. Rode o install-helper e tente outra vez.";
   if (/Connection refused|os error 111|os error 10061/i.test(texto))
@@ -36,11 +72,42 @@ function explicarErro(mensagem) {
   return texto;
 }
 
+// The Windows helper is registered as an auto-start service, but an update
+// stops it to replace the binary and a failed boot can leave it stopped; the
+// agent would then fail with "Connection refused". The helper SDDL lets this
+// user start it, so try before every connect. Already running (1056) and not
+// installed (1060) are harmless.
+function iniciarServicoDoHelper() {
+  if (process.platform !== "win32") return Promise.resolve();
+  const sc = join(
+    process.env.SystemRoot ?? "C:\\Windows",
+    "System32",
+    "sc.exe",
+  );
+  return new Promise((resolve) => {
+    execFile(sc, ["start", "vertice-helper"], { windowsHide: true }, () => {
+      // SCM returns before the service opens the loopback port.
+      setTimeout(resolve, 1200);
+    });
+  });
+}
+
 export function createVpnAgent({ app, log = () => {}, onSpawn = () => {} }) {
   let child = null;
   let starting = null;
   let nextId = 1;
   let hello = null;
+  // Each spawn gets a generation. Killing the old agent while starting a new
+  // one must not let the old exit handler clear the new child/hello/pending.
+  let geracao = 0;
+  // Relay, UDP endpoint and mesh subnet are startup flags of the agent; keep
+  // what is running so a different server configuration restarts it.
+  const configDoAmbiente = () => ({
+    server: process.env.NUVIA_SERVER_URL || null,
+    serverUdp: process.env.NUVIA_SERVER_UDP || null,
+    subnet: process.env.NUVIA_MESH_BASE || null,
+  });
+  let configDoAgente = configDoAmbiente();
   const pending = new Map();
   const listeners = new Set();
 
@@ -54,14 +121,112 @@ export function createVpnAgent({ app, log = () => {}, onSpawn = () => {} }) {
     }
   };
 
+  const agentDir = () =>
+    process.platform === "linux" ? join(PLATFORM_DIR, ARCH) : PLATFORM_DIR;
+
   const agentPath = () => {
     const candidates = [
       process.env.VERTICE_VPN_AGENT_PATH,
+      app.isPackaged
+        ? join(process.resourcesPath, "vpn", process.platform === "linux" ? ARCH : "", BINARY)
+        : null,
+      join(here, "bin", agentDir(), BINARY),
+      // 2.8.16 and older shipped a flat linux/ directory.
       app.isPackaged ? join(process.resourcesPath, "vpn", BINARY) : null,
       join(here, "bin", PLATFORM_DIR, BINARY),
     ].filter(Boolean);
     return candidates.find((path) => existsSync(path)) ?? null;
   };
+
+  const helperInstallerPath = () => {
+    const nome = process.platform === "win32" ? "install-helper.ps1" : "install-helper.sh";
+    const candidates = [
+      app.isPackaged ? join(process.resourcesPath, "vpn", nome) : null,
+      join(here, "bin", PLATFORM_DIR, nome),
+    ].filter(Boolean);
+    return candidates.find((path) => existsSync(path)) ?? null;
+  };
+
+  // The helper is a demand-start service and the TAP driver/service may be
+  // missing after a Windows reinstall or an update that replaced the binary.
+  // install-helper.ps1 elevates itself (one UAC prompt), installs the service
+  // under C:\ProgramData\Vertice and starts it. Then we wait for its port.
+  const esperarPorta = (porta, prazo) => {
+    const fim = Date.now() + prazo;
+    return new Promise((resolve) => {
+      const tentar = () => {
+        const socket = conectarTcp({ port: porta, host: "127.0.0.1" });
+        socket.setTimeout(700);
+        const falhou = () => {
+          socket.destroy();
+          if (Date.now() > fim) resolve(false);
+          else setTimeout(tentar, 600);
+        };
+        socket.once("connect", () => {
+          socket.destroy();
+          resolve(true);
+        });
+        socket.once("error", falhou);
+        socket.once("timeout", falhou);
+      };
+      tentar();
+    });
+  };
+
+  const repararHelper = () => {
+    if (process.platform === "linux") {
+      // AppImage installs do not run a post-install script: repair with the
+      // bundled installer through polkit. The .deb already did this in
+      // postinst, so this only runs when the helper/service is missing.
+      const script = helperInstallerPath();
+      if (!script) {
+        log("install-helper.sh não encontrado; não dá para reparar o helper");
+        return Promise.resolve(false);
+      }
+      const pkexec = ["/usr/bin/pkexec", "/bin/pkexec"].find((path) => existsSync(path));
+      if (!pkexec) {
+        log("pkexec não encontrado; instale o helper com sudo install-helper.sh");
+        return Promise.resolve(false);
+      }
+      log(`reparando o helper com ${script} (vai pedir autorização)`);
+      return new Promise((resolve) => {
+        execFile(pkexec, ["bash", script], { timeout: 120000 }, (error) => {
+          if (error) log(`install-helper falhou: ${error.message}`);
+          void esperarPorta(4648, 20000).then(resolve);
+        });
+      });
+    }
+    if (process.platform !== "win32") return Promise.resolve(false);
+    const script = helperInstallerPath();
+    if (!script) {
+      log("install-helper.ps1 não encontrado; não dá para reparar o helper");
+      return Promise.resolve(false);
+    }
+    const powershell = join(
+      process.env.SystemRoot ?? "C:\\Windows",
+      "System32",
+      "WindowsPowerShell",
+      "v1.0",
+      "powershell.exe",
+    );
+    log(`reparando o helper com ${script} (vai pedir administrador)`);
+    return new Promise((resolve) => {
+      // The script elevates itself and exits; wait for the loopback port.
+      execFile(
+        powershell,
+        ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", script],
+        { windowsHide: true, timeout: 120000 },
+        () => {
+          void esperarPorta(4648, 90000).then(resolve);
+        },
+      );
+    });
+  };
+
+  const erroDeHelper = (error) =>
+    /helper is not installed|Connection refused|os error 10061|os error 111|unexpected TAP name|Permission denied|nuvia helper failed|TAP indisponível/i.test(
+      String(error?.message ?? error),
+    );
 
   const start = () => {
     if (child && !child.killed && hello) return Promise.resolve(hello);
@@ -83,11 +248,14 @@ export function createVpnAgent({ app, log = () => {}, onSpawn = () => {} }) {
       }
 
       const args = [`--identity=${identityPath}`];
-      if (process.env.NUVIA_SERVER_URL)
-        args.push(`--server=${process.env.NUVIA_SERVER_URL}`);
+      if (configDoAgente.server) args.push(`--server=${configDoAgente.server}`);
+      if (configDoAgente.serverUdp)
+        args.push(`--server-udp=${configDoAgente.serverUdp}`);
+      if (configDoAgente.subnet) args.push(`--subnet=${configDoAgente.subnet}`);
 
       // Never log the room secret: only the executable and identity location.
       log(`iniciando ${path} (identidade ${identityPath})`);
+      const minhaGeracao = ++geracao;
       const proc = spawn(path, args, {
         stdio: ["pipe", "pipe", "pipe"],
         windowsHide: true,
@@ -104,7 +272,7 @@ export function createVpnAgent({ app, log = () => {}, onSpawn = () => {} }) {
       const finish = (error) => {
         if (settled) return;
         settled = true;
-        starting = null;
+        if (minhaGeracao === geracao) starting = null;
         if (error) reject(error);
       };
 
@@ -172,19 +340,27 @@ export function createVpnAgent({ app, log = () => {}, onSpawn = () => {} }) {
 
       proc.on("exit", (code) => {
         log(`encerrou com código ${code ?? "?"}`);
-        child = null;
-        hello = null;
-        for (const waiter of pending.values())
+        const atual = child === proc;
+        if (atual) {
+          child = null;
+          hello = null;
+        }
+        // Only reject requests belonging to this process; a request issued to
+        // the replacement must survive the old process exiting.
+        for (const [id, waiter] of pending) {
+          if (waiter.geracao !== minhaGeracao) continue;
+          pending.delete(id);
           waiter.reject(new Error("o componente VPN encerrou"));
-        pending.clear();
-        starting = null;
+        }
+        if (minhaGeracao === geracao) starting = null;
         if (!settled) finish(new Error("o componente VPN encerrou ao iniciar"));
-        emit({
-          type: "status",
-          phase: "stopped",
-          roomCode: null,
-          code: code ?? null,
-        });
+        if (atual)
+          emit({
+            type: "status",
+            phase: "stopped",
+            roomCode: null,
+            code: code ?? null,
+          });
       });
     });
 
@@ -201,6 +377,7 @@ export function createVpnAgent({ app, log = () => {}, onSpawn = () => {} }) {
         reject(new Error("tempo esgotado no componente VPN"));
       }, timeout);
       pending.set(id, {
+        geracao,
         resolve: (value) => {
           clearTimeout(timer);
           resolve(value);
@@ -221,7 +398,20 @@ export function createVpnAgent({ app, log = () => {}, onSpawn = () => {} }) {
   };
 
   return {
+    // Only checks whether the bundle carries the agent; unlike `status()`, it
+    // never starts the process (the room button hides itself on platforms
+    // without binaries, e.g. Windows ARM64 or a Linux arch without a bundle).
+    disponivel: () => PLATAFORMA_SUPORTADA && Boolean(agentPath()),
+
     async status() {
+      if (!PLATAFORMA_SUPORTADA)
+        return {
+          installed: false,
+          agent: null,
+          protocol: null,
+          rooms: [],
+          error: AVISO_PLATAFORMA,
+        };
       const installed = Boolean(agentPath());
       if (!installed)
         return {
@@ -252,13 +442,51 @@ export function createVpnAgent({ app, log = () => {}, onSpawn = () => {} }) {
     },
 
     async connect(input) {
-      await request("connect", {
+      if (!PLATAFORMA_SUPORTADA) throw new Error(AVISO_PLATAFORMA);
+      const desejado = {
+        server: input.server || process.env.NUVIA_SERVER_URL || null,
+        serverUdp: input.serverUdp || process.env.NUVIA_SERVER_UDP || null,
+        subnet: input.subnet || process.env.NUVIA_MESH_BASE || null,
+      };
+      if (
+        desejado.server !== configDoAgente.server ||
+        desejado.serverUdp !== configDoAgente.serverUdp ||
+        desejado.subnet !== configDoAgente.subnet
+      ) {
+        // Stop the current agent; the relay only changes with a new process.
+        if (child) {
+          try {
+            child.stdin.write('{"cmd":"stop"}\n');
+          } catch {
+            /* already closed */
+          }
+          try {
+            child.kill();
+          } catch {
+            /* already closed */
+          }
+          child = null;
+          hello = null;
+          starting = null;
+        }
+        configDoAgente = desejado;
+      }
+      await iniciarServicoDoHelper();
+      const payload = {
         room: input.roomCode,
         networkId: input.networkId,
         secret: input.secret ?? input.password ?? "",
         capacity: input.capacity,
         ...(input.firewall ? { firewall: input.firewall } : {}),
-      });
+      };
+      try {
+        await request("connect", payload);
+      } catch (error) {
+        if (!erroDeHelper(error)) throw error;
+        // Missing/stopped helper or an old TAP name: repair once and retry.
+        if (!(await repararHelper())) throw error;
+        await request("connect", payload);
+      }
       return { ok: true };
     },
 
@@ -310,6 +538,7 @@ export function createVpnAgent({ app, log = () => {}, onSpawn = () => {} }) {
       }
       child = null;
       hello = null;
+      emit({ type: "status", phase: "stopped", roomCode: null, code: null });
     },
   };
 }
