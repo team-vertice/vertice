@@ -785,7 +785,7 @@ partir de `bot.comandos`.
 # 2. suite completa
 pnpm test
 # 3. paquetes
-pnpm build:linux      # .deb + AppImage
+pnpm build:linux      # .deb + AppImage (x64 y arm64)
 pnpm build:windows    # .exe (usa Wine fuera de Windows)
 pnpm build:server     # tar.gz de alojamiento
 docker build -t vertice-server .
