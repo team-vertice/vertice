@@ -45,6 +45,12 @@ body.com-barra-de-titulo {
   font-weight: 700;
   letter-spacing: 0.02em;
 }
+.titlebar-version {
+  color: var(--faint);
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
 .titlebar-sep {
   color: var(--faint);
 }
