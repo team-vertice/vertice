@@ -60,9 +60,9 @@ if (-not $DriverDir) {
 }
 
 # A free adapter means one we may rename to `vertice0`: an existing vertice0
-# or any TAP-Windows adapter that is not the Nuuvia one. Only the driver being
-# registered is not enough: tap-windows6 needs a device instance, and a machine
-# that only has nuvia0 cannot give the Vértice helper a second adapter.
+# or any TAP-Windows adapter that is not the Nuuvia one. When there is none we
+# try devcon; if the driver is already registered, failure is not fatal: the
+# helper (LocalSystem) can create the device instance on demand.
 $adapters = @(
     Get-NetAdapter -IncludeHidden -ErrorAction SilentlyContinue |
         Where-Object { $_.InterfaceDescription -like "*TAP-Windows*" }
@@ -72,8 +72,19 @@ $freeAdapter = @(
         $_.Name -eq "vertice0" -or $_.Name -notin @("nuvia0", "vertice0")
     }
 )
-$registered = Get-ChildItem "$env:WINDIR\INF\oem*.inf" -ErrorAction SilentlyContinue |
-    Select-String -Pattern 'tap0901|TAP-Windows Provider' -Quiet
+function Test-TapDriver {
+    # Check the installed INF files directly so a localized pnputil output does
+    # not matter. This is the same tolerance Nuuvia's install-tap.ps1 uses:
+    # devcon may return non-zero when the driver is already registered.
+    $inf = Get-ChildItem "$env:WINDIR\INF\oem*.inf" -ErrorAction SilentlyContinue |
+        Select-String -Pattern 'tap0901|TAP-Windows Provider' -Quiet
+    if ($inf) {
+        return $true
+    }
+    $output = & pnputil.exe /enum-drivers 2>$null | Out-String
+    return [bool]($output -match '(?i)(oemvista\.inf|tap-windows|tap0901)')
+}
+$registered = Test-TapDriver
 
 if ($freeAdapter.Count -eq 0 -or -not $registered) {
     if (-not $DriverDir) {
@@ -86,7 +97,14 @@ if ($freeAdapter.Count -eq 0 -or -not $registered) {
     }
     Write-Host "==> instalando o driver/adaptador tap-windows6"
     & $devcon install $inf TAP0901
-    if ($LASTEXITCODE -ne 0) { throw "devcon falhou com código $LASTEXITCODE" }
+    $code = $LASTEXITCODE
+    if ($code -ne 0) {
+        if (Test-TapDriver) {
+            Write-Warning "devcon retornou $code, mas o driver tap0901 está registrado; o helper criará o adaptador"
+        } else {
+            throw "devcon falhou com código $code"
+        }
+    }
     Start-Sleep -Seconds 1
     # devcon creates a generic adapter. Give it the name the agent expects, so
     # the very first VPN click does not depend on the repair heuristics.
