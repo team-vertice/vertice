@@ -385,7 +385,13 @@ if (servidorInseguro) {
 if (process.platform === "linux") {
   // Native screen capture via portal/PipeWire only works under Wayland.
   if (process.env.WAYLAND_DISPLAY || process.env.XDG_SESSION_TYPE === "wayland") {
-    app.commandLine.appendSwitch("enable-features", "WebRTCPipeWireCapturer");
+    // PipeWire for screen capture; GlobalShortcutsPortal lets Electron's
+    // exclusive shortcuts reach GNOME/KDE on Wayland (no program can read
+    // other programs' keys there, so the passive libuiohook path is disabled).
+    app.commandLine.appendSwitch(
+      "enable-features",
+      "WebRTCPipeWireCapturer,GlobalShortcutsPortal",
+    );
     app.commandLine.appendSwitch("ozone-platform-hint", "auto");
   }
 }
@@ -642,7 +648,16 @@ function obterEscutaPassiva() {
     log("shortcuts: passive keyboard listening active");
   } catch (failure) {
     escutaPassiva = null;
-    log(`shortcuts: passive listening unavailable (${failure.message}); using exclusive shortcuts`);
+    // uiohook-napi 1.5.5 ships an x64 binary inside prebuilds/linux-arm64, so
+    // the native addon cannot load on ARM64. Exclusive shortcuts still work on
+    // X11; Wayland already used them. Say why instead of a cryptic ELF error.
+    const detalhe =
+      process.platform === "linux" && process.arch === "arm64"
+        ? " (uiohook-napi não publica binário arm64 correto)"
+        : "";
+    log(
+      `shortcuts: passive listening unavailable${detalhe} (${failure.message}); using exclusive shortcuts`,
+    );
   }
   return escutaPassiva;
 }
@@ -965,6 +980,10 @@ function registerBridge() {
 
   // Virtual LAN. The agent is started only when the renderer asks for it;
   // the browser and builds without the component receive a clear error.
+  ipcMain.handle(
+    "vertice:vpn-disponivel",
+    guard(async () => garantirAgenteVpn().disponivel()),
+  );
   ipcMain.handle("vertice:vpn-status", guard(async () => garantirAgenteVpn().status()));
   ipcMain.handle("vertice:vpn-install", guard(async () => garantirAgenteVpn().install()));
   ipcMain.handle(
