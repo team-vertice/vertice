@@ -7,6 +7,7 @@ import { after, describe, it } from "node:test";
 import { createAdmin } from "./admin.js";
 import { createInstallers } from "./installers.js";
 import { createLog } from "./log.js";
+import { AccountError } from "../accounts/service.js";
 
 const folders = [];
 const openPanels = [];
@@ -148,6 +149,116 @@ describe("admin panel", () => {
   it("route that does not exist: 404", async () => {
     const { request } = await start();
     assert.equal((await request("/nao-existe")).status, 404);
+  });
+});
+
+describe("admin users tab", () => {
+  const usuario = {
+    id: "u1",
+    usuario: "ana",
+    exibicao: "Ana",
+    email: null,
+    dono: false,
+    cargo: null,
+    comSenha: true,
+    online: true,
+    criadaEm: 1_700_000_000_000,
+  };
+
+  function fakeAccounts(overrides = {}) {
+    const calls = [];
+    const accounts = {
+      adminList: async () => [usuario],
+      adminUpdate: async (id, changes) => {
+        calls.push({ id, changes });
+        const { senha: _senha, ...visible } = changes;
+        return { ...usuario, ...visible, id };
+      },
+      ...overrides,
+    };
+    return { accounts, calls };
+  }
+
+  it("lists accounts from the accounts module", async () => {
+    const { accounts } = fakeAccounts();
+    const { request } = await start({ accounts });
+    const resposta = await request("/api/usuarios");
+    assert.equal(resposta.status, 200);
+    const { usuarios } = await resposta.json();
+    assert.equal(usuarios.length, 1);
+    assert.equal(usuarios[0].usuario, "ana");
+    assert.equal(usuarios[0].online, true);
+  });
+
+  it("without accounts (local mode), the tab is unavailable", async () => {
+    const { request } = await start();
+    const resposta = await request("/api/usuarios");
+    assert.equal(resposta.status, 409);
+    assert.equal((await resposta.json()).codigo, "sem-contas");
+  });
+
+  it("updates the name and password with the admin header, never echoing the password", async () => {
+    const { accounts, calls } = fakeAccounts();
+    const { request, log } = await start({ accounts });
+    const resposta = await request("/api/usuarios/u1", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json", ...brand },
+      body: JSON.stringify({
+        exibicao: "Ana Maria",
+        senha: "nova-senha-123",
+      }),
+    });
+    assert.equal(resposta.status, 200);
+    assert.deepEqual(calls[0], {
+      id: "u1",
+      changes: { exibicao: "Ana Maria", senha: "nova-senha-123" },
+    });
+    const { usuario: atualizado } = await resposta.json();
+    assert.equal(atualizado.exibicao, "Ana Maria");
+    assert.equal("senha" in atualizado, false);
+    assert.equal(JSON.stringify(log.recent()).includes("nova-senha-123"), false);
+  });
+
+  it("requires the anti-CSRF header for a password change", async () => {
+    const { accounts, calls } = fakeAccounts();
+    const { request } = await start({ accounts });
+    const resposta = await request("/api/usuarios/u1", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ senha: "nova-senha-123" }),
+    });
+    assert.equal(resposta.status, 403);
+    assert.deepEqual(calls, []);
+  });
+
+  it("returns the account validation error as 400", async () => {
+    const { accounts } = fakeAccounts({
+      adminUpdate: async () => {
+        throw new AccountError("Já existe alguém com esse nome de exibição.", "conflito");
+      },
+    });
+    const { request } = await start({ accounts });
+    const resposta = await request("/api/usuarios/u1", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json", ...brand },
+      body: JSON.stringify({ exibicao: "Ana Maria" }),
+    });
+    assert.equal(resposta.status, 400);
+    const corpo = await resposta.json();
+    assert.equal(corpo.codigo, "conflito");
+    assert.match(corpo.erro, /nome de exibição/);
+  });
+
+  it("rejects an empty change", async () => {
+    const { accounts } = fakeAccounts();
+    const { request } = await start({ accounts });
+    const resposta = await request("/api/usuarios/u1", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json", ...brand },
+      body: "{}",
+    });
+    assert.equal(resposta.status, 400);
+    assert.equal((await resposta.json()).codigo, "invalido");
   });
 });
 
