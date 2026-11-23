@@ -756,7 +756,7 @@ canal liberado e um `bot.ajuda()` que monta a mensagem a partir de
 # 2. suíte completa
 pnpm test
 # 3. pacotes
-pnpm build:linux      # .deb + AppImage
+pnpm build:linux      # .deb + AppImage (x64 e arm64)
 pnpm build:windows    # .exe (usa Wine fora do Windows)
 pnpm build:server     # tar.gz de hospedagem
 docker build -t vertice-server .
