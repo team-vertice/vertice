@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { getVpnBridge } from "@/lib/desktop/bridge";
 import { entrarNaRedeDaSala } from "@/lib/runtime";
@@ -14,9 +15,31 @@ export function VpnRoomButton() {
   const room = useCall((state) => state.sala);
   const code = useVpn((state) => state.code);
   const phase = useVpn((state) => state.phase);
+  const error = useVpn((state) => state.error);
+  // `disponivel()` reports whether the platform bundle actually carries the
+  // agent (macOS, Windows ARM64, Linux 32-bit). Hiding it beats offering a
+  // tunnel that can never start.
+  const [instalado, setInstalado] = useState<boolean | null>(null);
+  const ativo = Boolean(room?.vpn?.ativo);
+
+  useEffect(() => {
+    const api = getVpnBridge();
+    if (!api || !ativo) return;
+    let vivo = true;
+    void (api.disponivel?.() ?? Promise.resolve(true))
+      .then((existe) => {
+        if (vivo) setInstalado(Boolean(existe));
+      })
+      .catch(() => {
+        if (vivo) setInstalado(false);
+      });
+    return () => {
+      vivo = false;
+    };
+  }, [ativo]);
 
   // The browser/mobile has no agent: the button would only fail.
-  if (!room?.vpn?.ativo || !getVpnBridge()) return null;
+  if (!room?.vpn?.ativo || !getVpnBridge() || instalado === false) return null;
 
   const conectado = code === room.code && phase === "connected";
   const conectando = code === room.code && phase === "connecting";
@@ -34,6 +57,10 @@ export function VpnRoomButton() {
       : comErro
         ? t("vpn.button.retry")
         : t("vpn.button.join");
+  // The store can carry a dynamic i18n key from the agent (vpn.networkFlapping,
+  // vpn.windowsArm, ...); the typed `t` only accepts the literal catalog keys.
+  const descricao =
+    comErro && error ? (t as (key: string) => string)(error) : rotulo;
 
   return (
     <button
@@ -42,8 +69,8 @@ export function VpnRoomButton() {
         conectando ? " is-connecting" : ""
       }${comErro ? " is-error" : ""}`}
       data-testid="botao-vpn-sala"
-      title={rotulo}
-      aria-label={rotulo}
+      title={descricao}
+      aria-label={descricao}
       aria-pressed={conectado}
       onClick={alternar}
     >
