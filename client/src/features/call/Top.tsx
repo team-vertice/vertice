@@ -18,6 +18,8 @@ interface Props {
   aoAlternarPessoas?: () => void;
   pessoasOnline?: number;
   aoAbrirNotificacao?: (item: AppNotification) => void;
+  /** Welcome screen: the people action wins even while a call stays active. */
+  inicio?: boolean;
 }
 
 export function Topo({
@@ -28,6 +30,7 @@ export function Topo({
   aoAlternarPessoas,
   pessoasOnline = 0,
   aoAbrirNotificacao,
+  inicio = false,
 }: Props) {
   const { t } = useTranslation();
   const room = useCall((state) => state.sala);
@@ -40,11 +43,13 @@ export function Topo({
   const naoLidas = useChat((state) => state.naoLidas);
   // Same rule as the floating ball: people outside the call (or in the text
   // room), chat while inside a voice room.
-  const mostrarPessoas = !room || salaDeTexto !== null;
+  const mostrarPessoas = inicio || !room || salaDeTexto !== null;
   // Voice room whose chat is open in the drawer, without entering it.
   const espiada =
     !salaDeTexto && lendoDeFora
-      ? (rooms.find((item) => item.code === codigoLido && item.tipo !== "texto") ?? null)
+      ? (rooms.find(
+          (item) => item.code === codigoLido && item.tipo !== "texto",
+        ) ?? null)
       : null;
   const text = Boolean(salaDeTexto);
   // The header talks about the room on the screen — not the call, which can be
@@ -173,9 +178,7 @@ export function Topo({
           <button
             type="button"
             className="mobile-action"
-            aria-label={
-              chatAberto ? t("chat.fab.close") : t("chat.fab.open")
-            }
+            aria-label={chatAberto ? t("chat.fab.close") : t("chat.fab.open")}
             aria-pressed={chatAberto}
             title={t("chat.fab.hint")}
             data-testid="acao-mobile-chat"
