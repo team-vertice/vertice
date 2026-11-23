@@ -117,7 +117,14 @@ function Grupo({
  * list when opening; After that, the server notifies you of the changes (entered, left,
  * went offline), so the list updates itself.
  */
-export function ListaDePessoas({ code }: { code?: string | null }) {
+export function ListaDePessoas({
+  code,
+  filtro,
+}: {
+  code?: string | null;
+  /** "usuarios" hides bots; "bots" shows only them; "todos"/absent shows everyone. */
+  filtro?: "todos" | "usuarios" | "bots";
+}) {
   const { t } = useTranslation();
   const key = code ?? "";
   const people = usePeople((state) => state.listas[key]);
@@ -126,7 +133,13 @@ export function ListaDePessoas({ code }: { code?: string | null }) {
 
   useEffect(() => requestPeople(code ?? null, { force: true }), [code]);
 
-  const list = people ?? [];
+  const list = (people ?? []).filter((person) =>
+    filtro === "bots"
+      ? Boolean(person.bot)
+      : filtro === "usuarios"
+        ? !person.bot
+        : true,
+  );
   const isOnline = (person: ChannelPerson) =>
     person.online && person.status !== "invisivel";
   const online = list.filter(isOnline);
@@ -143,7 +156,9 @@ export function ListaDePessoas({ code }: { code?: string | null }) {
         <p className="people-empty" role="status">
           {carregando
             ? t(code ? "chat.people.loading" : "chat.people.serverLoading")
-            : t(code ? "chat.people.empty" : "chat.people.serverEmpty")}
+            : filtro === "bots"
+              ? t("chat.people.botsEmpty")
+              : t(code ? "chat.people.empty" : "chat.people.serverEmpty")}
         </p>
       )}
       <Grupo
