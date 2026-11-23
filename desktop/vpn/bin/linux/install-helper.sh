@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Installs or updates the privileged TAP helper owned by Vértice.
 #
-# This script travels next to the binary in the packaged app
+# This script travels next to the binaries in the packaged app
 # (resources/vpn/install-helper.sh) and in the repository
 # (desktop/vpn/bin/linux/install-helper.sh).
 #
@@ -13,7 +13,17 @@
 set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-binary="${1:-$here/vertice-helper}"
+
+case "$(uname -m)" in
+  aarch64|arm64) arch=arm64 ;;
+  x86_64|amd64) arch=x64 ;;
+  *)
+    echo "arquitetura não suportada: $(uname -m) (suportadas: x86_64 e aarch64)" >&2
+    exit 1
+    ;;
+esac
+
+binary="${1:-$here/$arch/vertice-helper}"
 target=/usr/bin/vertice-helper
 
 if [ "$(id -u)" -ne 0 ]; then
@@ -21,29 +31,32 @@ if [ "$(id -u)" -ne 0 ]; then
   exit 1
 fi
 
-for file in "$binary" "$here/vertice-helper.socket" "$here/vertice-helper.service"; do
+for file in "$binary" "$here/vertice-helper.socket" "$here/vertice-helper.service" "$here/setup-service.sh"; do
   if [ ! -f "$file" ]; then
     echo "arquivo ausente: $file" >&2
     exit 1
   fi
 done
 
-# Only the Vértice helper is restarted. A Nuuvia tunnel stays untouched.
-systemctl stop vertice-helper.service 2>/dev/null || true
-systemctl stop vertice-helper.socket 2>/dev/null || true
-
 install -m 0755 "$binary" "$target"
-install -d -m 0755 /etc/vertice
-# The agent reads this file before it can reach the socket-activated service:
-# without it the helper would never be started (chicken-and-egg). The helper
-# owns the format and the random token, which stays stable across reinstalls.
-"$target" --init-state >/dev/null
-install -m 0644 "$here/vertice-helper.socket" /usr/lib/systemd/system/vertice-helper.socket
-install -m 0644 "$here/vertice-helper.service" /usr/lib/systemd/system/vertice-helper.service
 
-systemctl daemon-reload
-systemctl enable vertice-helper.socket >/dev/null
-systemctl restart vertice-helper.socket
+# `setup-service.sh` stops nothing, so stop the previous instance first
+# (whichever init system registered it) before replacing the binary.
+if command -v systemctl >/dev/null 2>&1 && [ -d /run/systemd/system ]; then
+  systemctl stop vertice-helper.service 2>/dev/null || true
+  systemctl stop vertice-helper.socket 2>/dev/null || true
+fi
+if command -v rc-service >/dev/null 2>&1; then
+  rc-service vertice-helper stop 2>/dev/null || true
+fi
+if command -v sv >/dev/null 2>&1; then
+  sv stop vertice-helper 2>/dev/null || true
+fi
+if [ -x /etc/init.d/vertice-helper ] && ! command -v rc-service >/dev/null 2>&1; then
+  /etc/init.d/vertice-helper stop 2>/dev/null || true
+fi
+# Also cover the nohup fallback (and a service manager that did not stop in
+# time): the old process would keep port 4648 bound while we replace the file.
+pkill -f '/usr/bin/vertice-helper --foreground' >/dev/null 2>&1 || true
 
-echo "helper do Vértice instalado em $target"
-systemctl --no-pager --lines=0 status vertice-helper.socket | sed -n '1,4p'
+bash "$here/setup-service.sh"
