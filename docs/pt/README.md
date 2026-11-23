@@ -147,7 +147,7 @@ reverificado para a malha atual (ver Pendências no guia de desenvolvimento).
 | --- | --- |
 | `pnpm build:client` | Build do front-end em `client/dist` (roda antes de empacotar). |
 | `pnpm build` | `build:client` + `.deb`/AppImage + instalador `.exe`. |
-| `pnpm build:linux` | AppImage e `.deb`. |
+| `pnpm build:linux` | AppImage e `.deb` (x64 e arm64). |
 | `pnpm build:windows` | Instalador `.exe` (usa Wine fora do Windows). |
 | `pnpm build:dir` | Empacota sem gerar instalador (teste rápido; compila o helper nativo). |
 | `pnpm build:process-loopback` | Compila o helper C# da captura de áudio no Windows. |
