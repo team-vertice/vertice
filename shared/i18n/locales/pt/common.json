@@ -74,7 +74,8 @@
       "cancel": "Cancelar conexão",
       "retry": "Tentar de novo"
     },
-    "desktopOnly": "Para acessar essa funcionalidade, baixe o aplicativo desktop!"
+    "desktopOnly": "Para acessar essa funcionalidade, baixe o aplicativo desktop!",
+    "networkFlapping": "A rede desta sala mudou várias vezes seguidas. Verifique se todas as instâncias do servidor usam o mesmo VERTICE_VPN_SECRET."
   },
   "account": {
     "title": "Conta",
@@ -675,7 +676,11 @@
       "serverEmpty": "Ninguém no servidor ainda.",
       "drawerAria": "Quem enxerga este canal",
       "closeTitle": "Fechar a lista",
-      "closeAria": "Fechar a lista de quem enxerga o canal"
+      "closeAria": "Fechar a lista de quem enxerga o canal",
+      "usersTab": "Usuários",
+      "botsTab": "Bots",
+      "botsEmpty": "Nenhum bot aqui.",
+      "todosTab": "Todos"
     },
     "drawer": {
       "aria": "Chat da sala",
