@@ -64,6 +64,7 @@ import {
 import { enderecoHttpDoServidor } from "@/lib/signaling/client";
 import { useCall } from "@/stores/call";
 import { useChat } from "@/stores/chat";
+import { useLocalVpn } from "@/stores/localVpn";
 import { useStreaming } from "@/stores/streaming";
 import type { AppNotification } from "@/stores/notifications";
 import { useBodyClasses } from "./useBodyClasses";
@@ -78,6 +79,10 @@ export function App() {
     null,
   );
   const [contaAberta, setContaAberta] = useState(false);
+  const [abaDaConta, setAbaDaConta] = useState<"account" | "vpn">("account");
+  // Boot gate: the local VPN must be up before signaling starts, otherwise a
+  // saved join would try to reach the host virtual IP before the TAP exists.
+  const [localVpnPronto, setLocalVpnPronto] = useState(false);
   const [cargosAbertos, setCargosAbertos] = useState(false);
   const [salaEmPermissoes, setSalaEmPermissoes] = useState<string | null>(null);
   const [grupoEmPermissoes, setGrupoEmPermissoes] = useState<{
@@ -157,8 +162,15 @@ export function App() {
   const notify = useCallback((message: string) => setAviso(message), []);
 
   useEffect(() => {
-    start(notify);
-  }, [notify]);
+    void useLocalVpn
+      .getState()
+      .iniciar()
+      .finally(() => setLocalVpnPronto(true));
+  }, []);
+
+  useEffect(() => {
+    if (localVpnPronto) start(notify);
+  }, [localVpnPronto, notify]);
 
   // The chat chats via the same channel, but alone: ​​the runtime doesn't know about it.
   useEffect(
@@ -334,6 +346,12 @@ export function App() {
         <BarraLateral
           aoAbrirConta={() => {
             setMenuAberto(false);
+            setAbaDaConta("account");
+            setContaAberta(true);
+          }}
+          aoAbrirVpn={() => {
+            setMenuAberto(false);
+            setAbaDaConta("vpn");
             setContaAberta(true);
           }}
           aoCriarSala={() => {
@@ -508,6 +526,7 @@ export function App() {
       {!semConexao && (
         <EntradaModal
           aberto={contaAberta}
+          abaInicial={abaDaConta}
           aoFechar={() => setContaAberta(false)}
           aoAbrirCargos={() => {
             setContaAberta(false);

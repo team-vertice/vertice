@@ -1325,7 +1325,7 @@ function entrarNaRedeDaSala(socket, message) {
   if (!room) return;
   if (message.code && text(message.code, 8).toUpperCase() !== room.code) return;
   if (!room.rede?.ativo) {
-    broadcastRedeDaSala(room);
+    send(socket, { type: "sala:rede:estado", code: room.code, ...redePublica(room) });
     return;
   }
   if (!canInRoomDe(socket, "usar_rede", room.code))
@@ -1357,6 +1357,7 @@ function atualizarConexaoDaRede(socket, message) {
   // Two people may race for the last slot: the report is the authoritative
   // point, even though the credentials were handed out after a capacity check.
   if (conectado && !member.vpnConectado && !temEspacoNaVpn(room, member)) {
+    const tinha = member.vpnConectado || Boolean(member.vpnIp);
     member.vpnConectado = false;
     member.vpnIp = null;
     socket.vpnConectado = false;
@@ -1366,15 +1367,26 @@ function atualizarConexaoDaRede(socket, message) {
       rede: true,
       message: `A VPN desta sala está cheia (${contarConectados(room)}/${room.rede.capacidade}).`,
     });
-    broadcastRedeDaSala(room);
-    announceRooms();
+    if (tinha) {
+      broadcastRedeDaSala(room);
+      announceRooms();
+    }
     return;
   }
 
   const ip = String(message.ip ?? "").trim().slice(0, 45);
+  const novoIp = conectado && /^10\.240\.\d{1,3}\.\d{1,3}$/.test(ip) ? ip : null;
+  // A client reports its state on every `sala:rede:estado` it receives, so
+  // rebroadcasting an unchanged state created a feedback loop that flooded
+  // the room (and `announceRooms` sent the whole room list to every socket).
+  // Only broadcast when something actually changed.
+  const mudou =
+    Boolean(member.vpnConectado) !== conectado ||
+    (member.vpnIp ?? null) !== novoIp;
   member.vpnConectado = conectado;
-  member.vpnIp = conectado && /^10\.240\.\d{1,3}\.\d{1,3}$/.test(ip) ? ip : null;
+  member.vpnIp = novoIp;
   socket.vpnConectado = conectado;
+  if (!mudou) return;
   broadcast(room, { type: "peer-updated", peer: peerPublic(member) });
   broadcastRedeDaSala(room);
   announceRooms();

@@ -56,6 +56,14 @@ interface RespostaDePreparo {
   error?: string;
 }
 
+export interface LocalVpnRoomSnapshot {
+  room?: string;
+  phase?: string;
+  ownIp?: string;
+  relay?: boolean;
+  peers?: Array<{ tag?: string; ip?: string; name?: string }>;
+}
+
 export interface VpnAgentEvent {
   /** Agent event kind; status/error change the phase, peer/ping do not. */
   type?: "status" | "peers" | "peer" | "ping" | "error" | "hello" | "response";
@@ -69,6 +77,8 @@ export interface VpnAgentEvent {
   /** `ping` events: peer tag and round-trip time. */
   tag?: string;
   ms?: number;
+  /** Agent error text already translated by the main process. */
+  message?: string;
   error?: string;
 }
 
@@ -94,6 +104,14 @@ export interface VpnBridge {
     installed: boolean;
     version?: string;
     protocol?: number;
+    /** Stable Nuuvia identity tag used to name the local VPN room. */
+    fingerprint?: string | null;
+    /**
+     * Last snapshot per active agent room. A renderer reload keeps the agent
+     * process alive, so this lets the boot reconnect reuse the live tunnel
+     * instead of aborting and rebuilding it.
+     */
+    rooms?: LocalVpnRoomSnapshot[];
     error?: string;
   }>;
   install(): Promise<{ ok?: boolean; error?: string }>;
@@ -105,6 +123,11 @@ export interface VpnBridge {
     password?: string;
     /** Relay endpoint sent by the server; starts the agent with --server. */
     server?: string;
+    /**
+     * Host creates the relay room; a local-VPN joiner sends `false` so a wrong
+     * address/password fails instead of creating a ghost room. Default true.
+     */
+    create?: boolean;
     /** Relay UDP endpoint (host:port); starts the agent with --server-udp. */
     serverUdp?: string;
     /** Mesh /16 base; starts the agent with --subnet. */

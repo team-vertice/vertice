@@ -56,7 +56,7 @@ sysvinit). O `postrm` remove tudo apenas em `remove`/`purge`; atualização
 preserva o serviço e o token.
 
 ```bash
-sudo dpkg -i Vertice-2.8.17-amd64.deb   # ou ...-arm64.deb
+sudo dpkg -i Vertice-2.8.18-amd64.deb   # ou ...-arm64.deb
 ```
 
 ### AppImage ou checkout de desenvolvimento
@@ -177,6 +177,26 @@ e, se o helper/TAP falhar, roda o instalador elevado (Windows) ou via `pkexec`
   da sala precisam receber a mesma credencial (o servidor entrega).
 - O Vértice **não** transporta o tráfego: o servidor só emite credenciais e
   conta os conectados.
+
+## VPN local do desktop
+
+O modo local não usa o servidor publicado: o host abre a aba **VPN** e cria uma
+sala Nuuvia direto no mesh.
+
+- nome: `<tag-da-identidade>[-porta].nuuvia.vpn`. A tag é os 8 primeiros bytes
+  da chave pública do `identity.toml`; a porta é a do servidor embutido (sem
+  sufixo quando 8080, porque Steam e outros programas costumam ocupar 8080).
+- senha: opcional, definida pelo host; o joiner digita a mesma. A senha é o
+  segredo da sala Nuuvia, não a senha de conta do servidor.
+- o joiner entra com `create=false`: nome/senha errados falham em vez de criar
+  uma sala fantasma.
+- o app descobre o IP virtual do host casando a tag com o peer `tag` e aponta o
+  signaling para `http://<ip-do-host>:<porta>`. A página continua sendo servida
+  pelo servidor local; só a sinalização/chat vão pelo TAP.
+- capacidade: 32 peers na sala Nuuvia. O agente envia `max_peers=32`; o relay
+  precisa aceitar esse limite.
+- a sala é persistida no `localStorage` para reconectar no boot; falha de boot
+  cai no servidor local e pode ser tentada de novo pela aba VPN.
 
 ## TAP e porta
 

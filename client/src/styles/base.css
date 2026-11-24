@@ -11,6 +11,9 @@
   --canvas: #101312;
   --lime: #c7f277;
   --lime-dark: #849c48;
+  /* Nuuvia GUI accent (crates/nuvia-gui/src/theme.rs ACCENT). */
+  --nuuvia: #00f5a0;
+  --nuuvia-soft: #00c482;
   --coral: #ef806b;
   --yellow: #f0c674;
   font-family: "DM Sans", sans-serif;

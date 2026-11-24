@@ -1,9 +1,10 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { STORAGE } from "@/config";
 import { forgetName, lembrarNome, nomeLembrado } from "@/lib/identity/rememberedName";
 import { useCall } from "@/stores/call";
+import { useLocalVpn } from "@/stores/localVpn";
 import { EntradaModal } from "./LoginModal";
 
 vi.mock("@/lib/runtime", () => ({
@@ -15,7 +16,13 @@ vi.mock("@/lib/identity/client", () => ({
   setDisplayName: vi.fn(),
   trocarUsuario: vi.fn(),
 }));
-vi.mock("@/lib/desktop/bridge", () => ({ getDesktopBridge: () => null }));
+vi.mock("@/lib/desktop/bridge", () => ({
+  getDesktopBridge: () =>
+    (window as unknown as { vertice?: { desktop?: boolean } }).vertice?.desktop
+      ? (window as unknown as { vertice: unknown }).vertice
+      : null,
+  getVpnBridge: () => null,
+}));
 vi.mock("@/lib/localAccounts/client", () => ({
   listLocalAccounts: vi.fn().mockResolvedValue([
     {
@@ -50,13 +57,48 @@ describe("EntradaModal", () => {
     vi.clearAllMocks();
     localStorage.clear();
     useCall.setState({ autenticado: false, erroDeAutenticacao: null, entrandoSozinho: false });
+    useLocalVpn.setState({ mode: "off", phase: "off" });
     forgetName();
+  });
+
+  afterEach(() => {
+    delete (window as unknown as { vertice?: unknown }).vertice;
   });
 
   it("does not appear while logging in alone with name remembered", () => {
     useCall.setState({ entrandoSozinho: true });
     render(<EntradaModal />);
     expect(screen.queryByTestId("modal-entrada")).not.toBeInTheDocument();
+  });
+
+  it("opens directly on the VPN tab when the sidebar asks for it", () => {
+    render(<EntradaModal aberto abaInicial="vpn" />);
+    expect(screen.getByTestId("vpn-desktop-only")).toBeInTheDocument();
+    expect(screen.getByTestId("aba-vpn")).toHaveClass("active");
+  });
+
+  it("hides the Server section while the local VPN is hosting or joined", async () => {
+    (window as unknown as { vertice?: unknown }).vertice = {
+      desktop: true,
+      platform: "linux",
+      servidor: vi.fn(async () => ({
+        emUso: "http://localhost:8080",
+        configurado: null,
+        embutido: true,
+      })),
+    };
+    useLocalVpn.setState({ mode: "host", phase: "connected" });
+    const { rerender } = render(<EntradaModal aberto abaInicial="account" />);
+    expect(screen.getByTestId("entrada-usuario")).toBeInTheDocument();
+    expect(screen.queryByTestId("config-servidor")).not.toBeInTheDocument();
+
+    useLocalVpn.setState({ mode: "join", phase: "connected" });
+    rerender(<EntradaModal aberto abaInicial="account" />);
+    expect(screen.queryByTestId("config-servidor")).not.toBeInTheDocument();
+
+    useLocalVpn.setState({ mode: "off", phase: "off" });
+    rerender(<EntradaModal aberto abaInicial="account" />);
+    expect(await screen.findByTestId("config-servidor")).toBeInTheDocument();
   });
 
   it("the Configuration tab shows the shortcuts and lets you forget the name", async () => {

@@ -529,6 +529,7 @@ export function createVpnAgent({
           installed: true,
           agent: hello?.agent ?? null,
           protocol: hello?.protocol ?? null,
+          fingerprint: hello?.fingerprint ?? null,
           rooms: value.rooms ?? [],
           error: null,
         };
@@ -537,6 +538,7 @@ export function createVpnAgent({
           installed: true,
           agent: hello?.agent ?? null,
           protocol: hello?.protocol ?? null,
+          fingerprint: hello?.fingerprint ?? null,
           rooms: [],
           error: String(error?.message ?? error),
         };
@@ -579,6 +581,7 @@ export function createVpnAgent({
         networkId: input.networkId,
         secret: input.secret ?? input.password ?? "",
         capacity: input.capacity,
+        ...(input.create !== undefined ? { create: input.create } : {}),
         ...(input.firewall ? { firewall: input.firewall } : {}),
       };
       // A manual connect is a new attempt: allow one repair again. The

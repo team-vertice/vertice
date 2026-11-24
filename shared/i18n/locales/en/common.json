@@ -75,7 +75,48 @@
       "retry": "Try again"
     },
     "desktopOnly": "To access this feature, download the desktop app!",
-    "networkFlapping": "This room's network changed several times in a row. Check that every server instance uses the same VERTICE_VPN_SECRET."
+    "networkFlapping": "This room's network changed several times in a row. Check that every server instance uses the same VERTICE_VPN_SECRET.",
+    "local": {
+      "title": "Local VPN",
+      "hint": "Create a room so someone else can join through this computer's virtual address. Vértice traffic goes over the mesh; anyone with the address and password can join.",
+      "hostTitle": "Create a room",
+      "joinTitle": "Join a room",
+      "address": "Room address",
+      "addressPlaceholder": "xxxx.nuuvia.vpn",
+      "password": "VPN password",
+      "passwordOptional": "optional",
+      "generatePassword": "Generate password",
+      "show": "Show",
+      "hide": "Hide",
+      "generating": "generating…",
+      "passwordSet": "Password set. Share the address and the password.",
+      "noPassword": "no password",
+      "noPasswordHint": "No password: anyone with the address can join.",
+      "ownIp": "This computer's virtual IP",
+      "hostIp": "Host virtual IP",
+      "server": "Server",
+      "peers": "People on the VPN",
+      "copy": "Copy",
+      "copied": "Copied",
+      "host": "Create room",
+      "join": "Join",
+      "starting": "Creating…",
+      "connecting": "Joining…",
+      "stop": "Turn off VPN",
+      "disconnect": "Disconnect",
+      "hostActiveHint": "This room is open. Share the address and password with the other person.",
+      "joinActiveHint": "You are connected to the host VPN. Vértice is using the host's server.",
+      "errors": {
+        "bridge": "The VPN is only available in the desktop app.",
+        "address": "Invalid address. Use the format xxxx.nuuvia.vpn.",
+        "identity": "Could not read the VPN identity.",
+        "localOnly": "The local VPN only works with the app's local server.",
+        "timeout": "The room did not answer. Check the address, the password and whether the host has the VPN on.",
+        "stopped": "The VPN was stopped.",
+        "connect": "Could not join the room."
+      },
+      "brand": "Nuuvia"
+    }
   },
   "account": {
     "title": "Account",
@@ -298,7 +339,8 @@
       "newGroupTitle": "Create a group and drag rooms into it",
       "nameAndServer": "Name and server",
       "guest": "guest",
-      "online": "available"
+      "online": "available",
+      "vpn": "Local VPN"
     },
     "group": {
       "dragTitle": "Drag to move the group (↑↓)",

@@ -75,7 +75,48 @@
       "retry": "Tentar de novo"
     },
     "desktopOnly": "Para acessar essa funcionalidade, baixe o aplicativo desktop!",
-    "networkFlapping": "A rede desta sala mudou várias vezes seguidas. Verifique se todas as instâncias do servidor usam o mesmo VERTICE_VPN_SECRET."
+    "networkFlapping": "A rede desta sala mudou várias vezes seguidas. Verifique se todas as instâncias do servidor usam o mesmo VERTICE_VPN_SECRET.",
+    "local": {
+      "title": "VPN local",
+      "hint": "Crie uma sala para outra pessoa entrar pelo endereço virtual deste computador. O tráfego do Vértice passa pelo mesh; quem souber o endereço e a senha entra.",
+      "hostTitle": "Criar uma sala",
+      "joinTitle": "Entrar em uma sala",
+      "address": "Endereço da sala",
+      "addressPlaceholder": "xxxx.nuuvia.vpn",
+      "password": "Senha da VPN",
+      "passwordOptional": "opcional",
+      "generatePassword": "Gerar senha",
+      "show": "Mostrar",
+      "hide": "Ocultar",
+      "generating": "gerando…",
+      "passwordSet": "Senha definida. Compartilhe o endereço e a senha.",
+      "noPassword": "sem senha",
+      "noPasswordHint": "Sem senha: qualquer pessoa com o endereço entra.",
+      "ownIp": "IP virtual deste computador",
+      "hostIp": "IP virtual do host",
+      "server": "Servidor",
+      "peers": "Pessoas na VPN",
+      "copy": "Copiar",
+      "copied": "Copiado",
+      "host": "Criar sala",
+      "join": "Entrar",
+      "starting": "Criando…",
+      "connecting": "Entrando…",
+      "stop": "Desligar VPN",
+      "disconnect": "Desconectar",
+      "hostActiveHint": "Esta sala está aberta. Compartilhe o endereço e a senha com a outra pessoa.",
+      "joinActiveHint": "Você está conectado à VPN do host. O Vértice está usando o servidor dele.",
+      "errors": {
+        "bridge": "A VPN só está disponível no aplicativo desktop.",
+        "address": "Endereço inválido. Use o formato xxxx.nuuvia.vpn.",
+        "identity": "Não foi possível obter a identidade da VPN.",
+        "localOnly": "A VPN local só funciona com o servidor local do aplicativo.",
+        "timeout": "A sala não respondeu. Verifique o endereço, a senha e se o host está com a VPN ligada.",
+        "stopped": "A VPN foi encerrada.",
+        "connect": "Não foi possível entrar na sala."
+      },
+      "brand": "Nuuvia"
+    }
   },
   "account": {
     "title": "Conta",
@@ -298,7 +339,8 @@
       "newGroupTitle": "Criar um grupo e arrastar salas para ele",
       "nameAndServer": "Nome e servidor",
       "guest": "visitante",
-      "online": "disponível"
+      "online": "disponível",
+      "vpn": "VPN local"
     },
     "group": {
       "dragTitle": "Arraste para mover o grupo (↑↓)",

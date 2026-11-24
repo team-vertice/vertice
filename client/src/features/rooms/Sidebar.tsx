@@ -32,14 +32,17 @@ import {
   type RoomLayout,
 } from "@/lib/rooms/layout";
 import { saveGroups } from "@/lib/rooms/groups";
+import { getDesktopBridge } from "@/lib/desktop/bridge";
 import { useGroups } from "@/stores/groups";
 import { LinhaDaSala, type ArrasteDaSala } from "./RoomRow";
 import { SeletorDeStatus } from "./StatusPicker";
 import { version } from "../../../../package.json";
-import { IoSettingsOutline } from "react-icons/io5";
+import { IoShieldCheckmarkOutline, IoSettingsOutline } from "react-icons/io5";
 
 interface Props {
   aoAbrirConta: () => void;
+  /** Desktop local mode: open the VPN tab (local Nuuvia room). */
+  aoAbrirVpn?: () => void;
   aoCriarSala: () => void;
   aoGerenciarSala: (codigo: string) => void;
   /**
@@ -91,6 +94,7 @@ function lerRecolhidas(): string[] {
 
 export function BarraLateral({
   aoAbrirConta,
+  aoAbrirVpn,
   aoCriarSala,
   aoGerenciarSala,
   aoGerenciarGrupo,
@@ -691,6 +695,17 @@ export function BarraLateral({
             </div>
             <SeletorDeStatus />
           </div>
+          {aoAbrirVpn && modo === "local" && getDesktopBridge() && (
+            <button
+              className="icon-button"
+              title={t("rooms.sidebar.vpn")}
+              aria-label={t("rooms.sidebar.vpn")}
+              data-testid="abrir-vpn"
+              onClick={aoAbrirVpn}
+            >
+              <IoShieldCheckmarkOutline />
+            </button>
+          )}
           <button
             className="icon-button"
             title={t("rooms.sidebar.nameAndServer")}

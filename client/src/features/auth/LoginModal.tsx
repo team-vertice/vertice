@@ -24,6 +24,7 @@ import {
 } from "@/lib/runtime";
 import { useCall } from "@/stores/call";
 import { useIdentity } from "@/stores/identity";
+import { useLocalVpn } from "@/stores/localVpn";
 import { podeNoPerfil } from "@/types/roles";
 import { BotaoDoGoogle } from "./GoogleButton";
 import { ConfiguracaoDoServidor } from "./ServerSettings";
@@ -40,12 +41,15 @@ interface Props {
    * Open the job manager (only appears with permission).
    */
   aoAbrirCargos?: () => void;
+  /** Direct entry: the sidebar VPN button opens the VPN tab. */
+  abaInicial?: "guest" | "account" | "config" | "vpn";
 }
 
 type Aba = "guest" | "account" | "config" | "vpn";
 
 export function EntradaModal({
   aberto = false,
+  abaInicial,
   aoFechar,
   aoAbrirCargos,
 }: Props) {
@@ -61,16 +65,48 @@ export function EntradaModal({
   const convidados = useCall((state) => state.convidados);
   const senhaMinima = useCall((state) => state.senhaMinima);
   const sessaoExpirada = useCall((state) => state.sessaoExpirada);
+  // With the local VPN on (host) or joined, the embedded server is no longer
+  // the address this machine should use: joining points at the host and
+  // hosting must stay put, so the Server section is hidden while it is up.
+  const vpnLocalAtiva = useLocalVpn(
+    (state) =>
+      state.mode !== "off" &&
+      (state.phase === "connecting" || state.phase === "connected"),
+  );
+  // Local VPN join: the page is served by our local server but the data comes
+  // from the host. Its local accounts belong to the host, not to this screen.
+  const servidorRemoto = (() => {
+    try {
+      const salvo = localStorage.getItem(STORAGE.servidor);
+      return Boolean(
+        salvo && salvo.replace(/\/$/, "") !== location.origin.replace(/\/$/, ""),
+      );
+    } catch {
+      return false;
+    }
+  })();
 
   const server = modo === "servidor";
   // Real account (guest also has a profile, but without `id`): this is the one
   // get the summary with nickname and login in the Account tab.
   const contaPropria = autenticado && Boolean(perfil?.id);
   const [aba, setAba] = useState<Aba>(server ? "account" : "guest");
+  // The sidebar opens the VPN tab; an explicit request must win over the
+  // "account" auto-selection below while the modal stays open.
+  const abaPedida = useRef<Aba | null>(null);
+  useEffect(() => {
+    if (!aberto) {
+      abaPedida.current = null;
+      return;
+    }
+    if (!abaInicial) return;
+    abaPedida.current = abaInicial;
+    setAba(abaInicial);
+  }, [aberto, abaInicial]);
   // A local host/account reopens the modal on the Account tab so the local
   // account administration is at hand; a guest stays on the guest tab.
   useEffect(() => {
-    if (contaPropria) setAba("account");
+    if (contaPropria && !abaPedida.current) setAba("account");
   }, [contaPropria]);
   const [lembrado, setLembrado] = useState(() => nomeLembrado());
   const [name, setNome] = useState(
@@ -386,7 +422,7 @@ export function EntradaModal({
               {!convidados && server && (
                 <p className="modal-hint">{t("auth.guest.disabled")}</p>
               )}
-              {modo === "local" && perfil?.dono && (
+              {modo === "local" && !servidorRemoto && perfil?.dono && (
                 <button
                   type="button"
                   className="secondary-button"
@@ -556,7 +592,7 @@ export function EntradaModal({
               </div>
 
               <div className="auth-actions">
-                {modo === "local" && perfil.dono && (
+                {modo === "local" && !servidorRemoto && perfil.dono && (
                   <button
                     type="button"
                     className="secondary-button"
@@ -680,7 +716,7 @@ export function EntradaModal({
                   ? t("auth.login.serverHint")
                   : t("auth.login.localHint")}
               </p>
-              <ConfiguracaoDoServidor />
+              {!vpnLocalAtiva && <ConfiguracaoDoServidor />}
             </div>
           )}
         </form>

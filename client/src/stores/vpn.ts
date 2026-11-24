@@ -181,11 +181,12 @@ export const useVpn = create<VpnState>((set, get) => ({
               : evento.phase
                 ? faseDoEvento(evento)
                 : null;
-          if (fase || evento.error)
+          const mensagem = evento.message ?? evento.error;
+          if (fase || mensagem)
             set((anterior) => ({
               ...anterior,
               ...(fase ? { phase: fase } : {}),
-              ...(evento.error ? { error: evento.error } : {}),
+              ...(mensagem ? { error: mensagem } : {}),
             }));
           if (
             evento.roomCode &&
@@ -233,7 +234,17 @@ export const useVpn = create<VpnState>((set, get) => ({
   atualizarEstado: (estado) => {
     if (!estado.ativo) {
       const atual = get().code;
-      if (atual) {
+      // The server broadcasts the inactive state to the whole room, and each
+      // `sala:rede:conexao` report makes it broadcast again. Reporting `false`
+      // for an already-off tunnel fed an infinite loop (thousands of
+      // disconnects per second). Only close/report a tunnel that was actually
+      // up or starting.
+      const anterior = get().phase;
+      const tinhaTunel =
+        anterior === "connecting" ||
+        anterior === "connected" ||
+        anterior === "error";
+      if (atual && tinhaTunel) {
         void getVpnBridge()?.disconnect(atual);
         relatarEstado(atual, false);
       }

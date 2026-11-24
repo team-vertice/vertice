@@ -2,6 +2,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { STORAGE } from "@/config";
+import { useCall } from "@/stores/call";
 import { useVpn } from "@/stores/vpn";
 import {
   adicionarPortasDoApp,
@@ -156,6 +157,36 @@ describe("VPN settings tab", () => {
 
   afterEach(() => {
     delete (window as unknown as { vertice?: unknown }).vertice;
+  });
+
+  it("generates the local VPN address from the identity and embedded server port", async () => {
+    (window as unknown as { vertice?: unknown }).vertice = {
+      desktop: true,
+      platform: "linux",
+      servidor: vi.fn(async () => ({
+        emUso: "http://localhost:41237",
+        configurado: null,
+        embutido: true,
+      })),
+      vpn: {
+        status: vi.fn(async () => ({
+          installed: true,
+          fingerprint: "a1b2c3d4e5f60708",
+        })),
+        connect: vi.fn(),
+        disconnect: vi.fn(),
+        onStatus: () => () => {},
+        setFirewall: vi.fn(),
+        listApps: vi.fn(),
+      },
+    };
+    useCall.setState({ modo: "local" });
+    render(<ConfiguracaoDaVpn />);
+    await vi.waitFor(() =>
+      expect(screen.getByTestId("vpn-local-endereco")).toHaveValue(
+        "a1b2c3d4e5f60708-41237.nuuvia.vpn",
+      ),
+    );
   });
 
   it("shows the desktop notice in the browser", () => {

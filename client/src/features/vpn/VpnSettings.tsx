@@ -19,6 +19,7 @@ import {
   type FirewallRuleRow,
   type GrupoDeApps,
 } from "./firewall";
+import { LocalVpnSection } from "./LocalVpnSection";
 import "./VpnSettings.css";
 
 const MODOS: FirewallMode[] = ["all", "games", "block", "custom"];
@@ -158,6 +159,7 @@ export function ConfiguracaoDaVpn() {
 
   return (
     <div className="vpn-config" data-testid="configuracao-da-vpn">
+      <LocalVpnSection />
       <h3 className="config-titulo">{t("vpn.settings.title")}</h3>
       <p className="modal-hint">{t("vpn.settings.hint")}</p>
 

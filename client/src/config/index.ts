@@ -146,4 +146,5 @@ export const STORAGE = {
   status: "vertice-status",
   servidor: "vertice-servidor",
   vpnFirewall: "vertice-vpn-firewall",
+  localVpn: "vertice-vpn-local",
 } as const;

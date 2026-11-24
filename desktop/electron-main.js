@@ -453,6 +453,10 @@ function isPortOpen(port) {
 async function startEmbeddedServer() {
   server = await startVerticeServer({
     port: requestedPort,
+    // The local VPN makes the host's embedded server reachable through the
+    // TAP; bind all interfaces explicitly (IPv4) instead of relying on Node's
+    // platform default.
+    host: "0.0.0.0",
     fallbackToFreePort: true,
     // The desktop app is always local: even if the environment has DATABASE_URL,
     // persistent accounts and roles must not turn on by themselves here.

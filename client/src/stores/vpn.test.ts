@@ -1,10 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useVpn } from "./vpn";
 
-vi.mock("@/lib/runtime", () => ({ entrarNaRedeDaSala: vi.fn() }));
+vi.mock("@/lib/runtime", () => ({
+  entrarNaRedeDaSala: vi.fn(),
+  reportarConexaoDaRede: vi.fn(),
+}));
 
 describe("vpn store", () => {
   beforeEach(() => {
+    vi.clearAllMocks();
     useVpn.getState().limpar();
     useVpn.setState({
       code: null,
@@ -139,6 +143,34 @@ describe("vpn store", () => {
     });
     expect(useVpn.getState().phase).toBe("error");
     expect(useVpn.getState().error).toBe("vpn.networkFlapping");
+  });
+
+  it("reports the disconnect only once while the server repeats the inactive state", async () => {
+    const { reportarConexaoDaRede } = await import("@/lib/runtime");
+    // `relatarEstado` resolves the runtime through a dynamic import; let the
+    // previous test's report land before counting this one.
+    await new Promise((resolve) => setTimeout(resolve, 30));
+    vi.clearAllMocks();
+    (window as unknown as { vertice?: unknown }).vertice = {
+      desktop: true,
+      platform: "linux",
+      vpn: { disconnect: vi.fn(async () => ({ ok: true })) },
+    };
+    useVpn.setState({
+      code: "PATIO",
+      networkId: "vertice-x-PATIO",
+      phase: "connected",
+    });
+    const inativo = { code: "PATIO", ativo: false, capacidade: 0 };
+    useVpn.getState().atualizarEstado(inativo);
+    useVpn.getState().atualizarEstado(inativo);
+    useVpn.getState().atualizarEstado(inativo);
+    await vi.waitFor(() =>
+      expect(reportarConexaoDaRede).toHaveBeenCalledTimes(1),
+    );
+    await new Promise((resolve) => setTimeout(resolve, 60));
+    expect(reportarConexaoDaRede).toHaveBeenCalledTimes(1);
+    delete (window as unknown as { vertice?: unknown }).vertice;
   });
 
   it("clears the tunnel when the network is turned off", () => {

@@ -599,6 +599,27 @@ describe("list of rooms with participants", () => {
     );
   });
 
+  it("offers the local VPN next to settings in desktop local mode", () => {
+    (window as unknown as { vertice?: unknown }).vertice = {
+      desktop: true,
+      platform: "linux",
+    };
+    useCall.setState({ modo: "local" });
+    const abrir = vi.fn();
+    render(
+      <BarraLateral
+        aoAbrirConta={() => {}}
+        aoAbrirVpn={abrir}
+        aoCriarSala={() => {}}
+        aoGerenciarSala={() => {}}
+        aoGerenciarGrupo={() => {}}
+      />,
+    );
+    fireEvent.click(screen.getByTestId("abrir-vpn"));
+    expect(abrir).toHaveBeenCalledOnce();
+    delete (window as unknown as { vertice?: unknown }).vertice;
+  });
+
   it("mobile: opens as a drawer and has its own close button", () => {
     const fechar = vi.fn();
     render(
