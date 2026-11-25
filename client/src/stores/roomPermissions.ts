@@ -11,6 +11,20 @@ import {
 } from "@/types/roles";
 import type { RoomMember } from "@/types/signaling-internal";
 
+export interface CatalogItem {
+  key: RoomPermission;
+  label: string;
+  description: string;
+  category: RoomPermissionCategory;
+}
+
+interface WireCatalogItem {
+  chave: RoomPermission;
+  rotulo: string;
+  descricao: string;
+  categoria?: RoomPermissionCategory;
+}
+
 interface PermissionsState {
   /**
  * What is open on the screen: a room or a group; null = closed.
@@ -32,12 +46,7 @@ interface PermissionsState {
   salvando: boolean;
   erro: string | null;
   permissoes: RoomPermissions;
-  catalogo: {
-    chave: RoomPermission;
-    rotulo: string;
-    descricao: string;
-    categoria?: RoomPermissionCategory;
-  }[];
+  catalogo: CatalogItem[];
   cargos: Role[];
   membros: RoomMember[];
 
@@ -49,12 +58,7 @@ interface PermissionsState {
     herdaGrupo?: boolean;
     grupo?: RoomGroupState | null;
     permissoes: RoomPermissions;
-    catalogo?: {
-      chave: RoomPermission;
-      rotulo: string;
-      descricao: string;
-      categoria?: RoomPermissionCategory;
-    }[];
+    catalogo?: WireCatalogItem[];
     cargos: Role[];
     membros: RoomMember[];
   }) => void;
@@ -112,7 +116,14 @@ export const useRoomPermissions = create<PermissionsState>((set) => ({
         salvando: false,
         erro: null,
         permissoes: permissoes ?? {},
-        catalogo: catalogo?.length ? catalogo : state.catalogo,
+        catalogo: catalogo?.length
+          ? catalogo.map((item) => ({
+              key: item.chave,
+              label: item.rotulo,
+              description: item.descricao,
+              category: item.categoria ?? "geral",
+            }))
+          : state.catalogo,
         cargos,
         membros,
       };

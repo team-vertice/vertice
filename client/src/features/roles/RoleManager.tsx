@@ -135,20 +135,20 @@ function EditorDeCargo({
       <fieldset className="permissoes" disabled={!podeGerir}>
         <legend>{t("roles.permissions")}</legend>
         {PERMISSION_CATALOG.map((item) => (
-          <label className="interruptor" key={item.chave}>
+          <label className="interruptor" key={item.key}>
             <input
               type="checkbox"
-              checked={permissoes.includes(item.chave)}
-              disabled={!podeGerir || !permitidaParaMim(item.chave)}
-              data-testid={`permissao-${item.chave}`}
+              checked={permissoes.includes(item.key)}
+              disabled={!podeGerir || !permitidaParaMim(item.key)}
+              data-testid={`permissao-${item.key}`}
               onChange={(event) =>
-                alternarPermissao(item.chave, event.target.checked)
+                alternarPermissao(item.key, event.target.checked)
               }
             />
             <span className="interruptor__texto">
-              {item.rotuloKey ? t(item.rotuloKey) : item.rotulo}
+              {item.labelKey ? t(item.labelKey) : item.label}
               <small>
-                {item.descricaoKey ? t(item.descricaoKey) : item.descricao}
+                {item.descriptionKey ? t(item.descriptionKey) : item.description}
               </small>
             </span>
           </label>

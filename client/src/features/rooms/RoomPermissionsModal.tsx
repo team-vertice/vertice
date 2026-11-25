@@ -50,9 +50,9 @@ interface Alvo {
  */
 const VALORES: (PermissionValue | null)[] = [null, "permitir", "negar"];
 const APARENCIA = {
-  herdar: { rotuloKey: "rooms.permissions.valueInherit", icone: "↺" },
-  permitir: { rotuloKey: "rooms.permissions.valueAllow", icone: "✓" },
-  negar: { rotuloKey: "rooms.permissions.valueDeny", icone: "✕" },
+  herdar: { labelKey: "rooms.permissions.valueInherit", icone: "↺" },
+  permitir: { labelKey: "rooms.permissions.valueAllow", icone: "✓" },
+  negar: { labelKey: "rooms.permissions.valueDeny", icone: "✕" },
 } as const;
 
 const ALL: Alvo = {
@@ -209,7 +209,7 @@ export function PermissoesDaSalaModal({ code, grupo = null, aoFechar }: Props) {
   // When the key is known, the text leaves the client's locale.
   const keys = useMemo(() => {
     const porChave = new Map(
-      ROOM_PERMISSION_CATALOG.map((item) => [item.chave, item] as const),
+      ROOM_PERMISSION_CATALOG.map((item) => [item.key, item] as const),
     );
     return (catalogo.length > 0 ? catalogo : ROOM_PERMISSION_CATALOG)
       // A text room has no call: voice keys would be choices without effect. The group
@@ -218,27 +218,27 @@ export function PermissoesDaSalaModal({ code, grupo = null, aoFechar }: Props) {
         (item) =>
           Boolean(grupo) ||
           tipoDaSala !== "texto" ||
-          (item.categoria ?? porChave.get(item.chave)?.categoria) !== "voz",
+          (item.category ?? porChave.get(item.key)?.category) !== "voz",
       )
       .map((item) => {
-        const client = porChave.get(item.chave);
+        const client = porChave.get(item.key);
         return {
-          chave: item.chave,
-          rotulo: client?.rotuloKey ? t(client.rotuloKey) : item.rotulo,
-          descricao: client?.descricaoKey
-            ? t(client.descricaoKey)
-            : item.descricao,
-          categoria:
-            item.categoria ?? client?.categoria ?? ("geral" as const),
+          key: item.key,
+          label: client?.labelKey ? t(client.labelKey) : item.label,
+          description: client?.descriptionKey
+            ? t(client.descriptionKey)
+            : item.description,
+          category:
+            item.category ?? client?.category ?? ("geral" as const),
         };
       });
   }, [catalogo, t, grupo, tipoDaSala]);
   const grupos = useMemo(() => {
     const ordem = ["geral", "texto", "voz"] as const;
     return ordem
-      .map((categoria) => ({
-        categoria,
-        itens: keys.filter((item) => item.categoria === categoria),
+      .map((category) => ({
+        category,
+        itens: keys.filter((item) => item.category === category),
       }))
       .filter((item) => item.itens.length > 0);
   }, [keys]);
@@ -590,28 +590,28 @@ export function PermissoesDaSalaModal({ code, grupo = null, aoFechar }: Props) {
               </span>
             </header>
 
-            {grupos.map(({ categoria, itens }) => (
+            {grupos.map(({ category, itens }) => (
               <section
                 className="sala-permissoes__grupo"
-                key={categoria}
-                aria-label={t(`rooms.permissions.categories.${categoria}`)}
+                key={category}
+                aria-label={t(`rooms.permissions.categories.${category}`)}
               >
                 <h4 className="sala-permissoes__categoria">
-                  {t(`rooms.permissions.categories.${categoria}`)}
+                  {t(`rooms.permissions.categories.${category}`)}
                 </h4>
                 {itens.map((item) => {
               const atual =
-                exceptionValue(permissions, alvo, item.chave as RoomPermission) ?? null;
-              const herdado = doGrupo(item.chave);
+                exceptionValue(permissions, alvo, item.key as RoomPermission) ?? null;
+              const herdado = doGrupo(item.key);
               return (
-                <article className="sala-permissoes__cartao" key={item.chave}>
+                <article className="sala-permissoes__cartao" key={item.key}>
                   <div className="sala-permissoes__cartao-texto">
-                    <strong>{item.rotulo}</strong>
-                    <small>{item.descricao}</small>
+                    <strong>{item.label}</strong>
+                    <small>{item.description}</small>
                     {!atual && herdado && (
                       <small
                         className="sala-permissoes__herdado"
-                        data-testid={`sala-permissao-${item.chave}-do-grupo`}
+                        data-testid={`sala-permissao-${item.key}-do-grupo`}
                       >
                         {t("rooms.permissions.fromGroup", {
                           valor:
@@ -625,7 +625,7 @@ export function PermissoesDaSalaModal({ code, grupo = null, aoFechar }: Props) {
                   <div
                     className="sala-permissoes__segmento"
                     role="group"
-                    aria-label={item.rotulo}
+                    aria-label={item.label}
                   >
                     {VALORES.map((value) => {
                       const chaveDoTeste = value ?? "herdar";
@@ -638,11 +638,11 @@ export function PermissoesDaSalaModal({ code, grupo = null, aoFechar }: Props) {
                           className={atual === value ? "is-ativo" : ""}
                           aria-pressed={atual === value}
                           disabled={salvando}
-                          data-testid={`sala-permissao-${alvo}-${item.chave}-${chaveDoTeste}`}
-                          onClick={() => set(item.chave as RoomPermission, value)}
+                          data-testid={`sala-permissao-${alvo}-${item.key}-${chaveDoTeste}`}
+                          onClick={() => set(item.key as RoomPermission, value)}
                         >
                           <span aria-hidden="true">{aparencia.icone}</span>
-                          {t(aparencia.rotuloKey)}
+                          {t(aparencia.labelKey)}
                         </button>
                       );
                     })}
