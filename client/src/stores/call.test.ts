@@ -3,20 +3,20 @@ import { useCall } from "./call";
 
 const person = (id: string) => ({
   id,
-  nome: id,
-  conta: false,
-  mudo: true,
-  compartilhando: false,
-  surdo: false,
+  name: id,
+  account: false,
+  muted: true,
+  sharing: false,
+  deafened: false,
 });
 
-describe("store da chamada", () => {
+describe("call store", () => {
   beforeEach(() => useCall.setState({ participantes: [], sala: null }));
 
   it("only changes the indicated participant", () => {
     useCall.getState().sincronizarParticipantes([person("a"), person("b")]);
-    useCall.getState().alterarParticipante("b", { mudo: false });
-    expect(useCall.getState().participantes.map((p) => p.mudo)).toEqual([true, false]);
+    useCall.getState().alterarParticipante("b", { muted: false });
+    expect(useCall.getState().participantes.map((p) => p.muted)).toEqual([true, false]);
   });
 
   it("remove who left without changing the rest", () => {

@@ -31,7 +31,7 @@ describe("avisar", () => {
     useAudio.setState({ notificacoes: true, somDasNotificacoes: true, avisosSonoros: true, surdo: false } as never);
     (window as { vertice?: unknown }).vertice = { desktop: true, platform: "linux", notificar: notify };
     useCall.setState({ nome: "ana", sala: { code: "PATIO", name: "Pátio", description: "", icon: "x" } } as never);
-    useCall.setState({ participantes: [{ id: "2", nome: "bia" }] } as never);
+    useCall.setState({ participantes: [{ id: "2", name: "bia" }] } as never);
     // Real account: it is the one that receives mention by the server.
     useCall.setState({
       perfil: {

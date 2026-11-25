@@ -43,13 +43,13 @@ const modos: {
 ];
 
 function descrever(person: Partial<Participant>) {
-  if (person.conexao === "failed")
+  if (person.connection === "failed")
     return <AiOutlineDisconnect size="12px" />;
   return (
     <StatusIcons
-      muted={person.mudo}
-      deafened={person.surdo}
-      sharing={person.compartilhando}
+      muted={person.muted}
+      deafened={person.deafened}
+      sharing={person.sharing}
     />
   );
 }
@@ -186,7 +186,7 @@ function DestaqueDoPalco({
         <span
           className={`control-icon ${surdo || mudo ? "is-off" : "is-on"}`}
         >
-          {descrever({ mudo, surdo, compartilhando })}
+          {descrever({ muted: mudo, deafened: surdo, sharing: compartilhando })}
         </span>
       </div>
     </article>
@@ -537,14 +537,14 @@ export function PalcoDeVoz({ aoAbrirVolume }: Props) {
       destaque = {
         tipo: cameraRemota ? "camera" : "pessoa",
         id: falanteRemoto.id,
-        nome: falanteRemoto.nome,
+        nome: falanteRemoto.name,
         local: false,
         stream: cameraRemota,
         avatar: falanteRemoto.avatar ?? null,
         avatarMime: falanteRemoto.avatarMime ?? null,
-        mudo: falanteRemoto.mudo,
-        surdo: falanteRemoto.surdo,
-        compartilhando: falanteRemoto.compartilhando,
+        mudo: falanteRemoto.muted,
+        surdo: falanteRemoto.deafened,
+        compartilhando: falanteRemoto.sharing,
         falando: speaking.has(falanteRemoto.id),
         person: falanteRemoto,
         vpn: Boolean(falanteRemoto.vpn),
@@ -701,9 +701,9 @@ export function PalcoDeVoz({ aoAbrirVolume }: Props) {
                     className={`control-icon ${muted || deafened ? "is-off" : "is-on"}`}
                   >
                     {descrever({
-                      mudo: muted,
-                      compartilhando: sharing,
-                      surdo: deafened,
+                      muted,
+                      sharing,
+                      deafened,
                     })}
                   </span>
                 </span>
@@ -734,9 +734,9 @@ export function PalcoDeVoz({ aoAbrirVolume }: Props) {
                   className={`control-icon ${muted || deafened ? "is-off" : "is-on"}`}
                 >
                   {descrever({
-                    mudo: muted,
-                    compartilhando: sharing,
-                    surdo: deafened,
+                    muted,
+                    sharing,
+                    deafened,
                   })}
                 </span>
               </span>
@@ -747,7 +747,7 @@ export function PalcoDeVoz({ aoAbrirVolume }: Props) {
 
         {participantes.map((person, indice) => {
           if (destaque?.id === person.id) return null;
-          const settings = volumesDe(person.nome);
+          const settings = volumesDe(person.name);
           const porcentagem = Math.round(settings.voz * 100);
           const detalhe = settings.silenciado
             ? t("call.stage.mutedByYou")
@@ -763,19 +763,19 @@ export function PalcoDeVoz({ aoAbrirVolume }: Props) {
               className={`participant ${settings.silenciado ? "is-silenced" : ""} ${
                 speaking.has(person.id) ? "is-speaking" : ""
               } ${cameraRemota ? "is-camera" : ""} ${
-                !cameraRemota && person.botoes?.length ? "tem-botoes" : ""
+                !cameraRemota && person.buttons?.length ? "tem-botoes" : ""
               }`}
               data-testid={`participante-${person.id}`}
               data-participante={person.id}
               data-moderacao=""
               data-alvo-id={person.id}
-              data-alvo-conta={person.contaId ?? ""}
-              data-alvo-nome={person.nome}
-              data-alvo-tag={person.usuario ?? person.nome}
+              data-alvo-conta={person.accountId ?? ""}
+              data-alvo-nome={person.name}
+              data-alvo-tag={person.userName ?? person.name}
               data-alvo-online="1"
               data-alvo-bot={person.bot ? "1" : undefined}
-              data-alvo-servidor-mudo={person.mudoServidor ? "1" : "0"}
-              data-alvo-servidor-surdo={person.surdoServidor ? "1" : "0"}
+              data-alvo-servidor-mudo={person.serverMuted ? "1" : "0"}
+              data-alvo-servidor-surdo={person.serverDeafened ? "1" : "0"}
               data-camera={cameraRemota || undefined}
               data-falando={speaking.has(person.id) || undefined}
             >
@@ -789,7 +789,7 @@ export function PalcoDeVoz({ aoAbrirVolume }: Props) {
                   <CameraFeed stream={camerasRemotas[person.id] ?? null} />
                   <div className="participant-camera-footer">
                     <strong className="participant-name">
-                      {person.nome}
+                      {person.name}
                     </strong>
                     <span
                       className="participant-state participant-camera-state"
@@ -797,7 +797,7 @@ export function PalcoDeVoz({ aoAbrirVolume }: Props) {
                     >
                       <span
                         className={`control-icon ${
-                          person.surdo || person.mudo ? "is-off" : "is-on"
+                          person.deafened || person.muted ? "is-off" : "is-on"
                         }`}
                       >
                         {descrever(person)}
@@ -809,7 +809,7 @@ export function PalcoDeVoz({ aoAbrirVolume }: Props) {
                 <>
                   <EfeitoNoCard efeito={tocando[person.id]} />
                   <UserAvatar
-                    name={person.nome}
+                    name={person.name}
                     avatar={person.avatar}
                     avatarMime={person.avatarMime}
                     speaking={speaking.has(person.id)}
@@ -825,15 +825,15 @@ export function PalcoDeVoz({ aoAbrirVolume }: Props) {
                   <button
                     type="button"
                     className="participant-volume"
-                    title={t("call.stage.volumeOf", { nome: person.nome })}
+                    title={t("call.stage.volumeOf", { nome: person.name })}
                     aria-label={t("call.stage.volumeOf", {
-                      nome: person.nome,
+                      nome: person.name,
                     })}
                     data-testid={`abrir-volume-${person.id}`}
                     onClick={(event) =>
                       aoAbrirVolume(
                         person.id,
-                        person.nome,
+                        person.name,
                         event.currentTarget.getBoundingClientRect(),
                       )
                     }
@@ -843,9 +843,9 @@ export function PalcoDeVoz({ aoAbrirVolume }: Props) {
                   <button
                     type="button"
                     className="participant-shake"
-                    title={t("call.stage.callAttention", { nome: person.nome })}
+                    title={t("call.stage.callAttention", { nome: person.name })}
                     aria-label={t("call.stage.callAttention", {
-                      nome: person.nome,
+                      nome: person.name,
                     })}
                     data-testid={`chamar-atencao-${person.id}`}
                     onClick={() => chamarAtencao(person.id)}
@@ -853,7 +853,7 @@ export function PalcoDeVoz({ aoAbrirVolume }: Props) {
                     <PiVibrate size="14px" />
                   </button>
                   <strong className="participant-name">
-                    {person.nome}{" "}
+                    {person.name}{" "}
                     {person.bot && (
                       <small className="bot-tag" title={t("call.stage.bot")}>
                         BOT
@@ -861,11 +861,11 @@ export function PalcoDeVoz({ aoAbrirVolume }: Props) {
                     )}{" "}
                   </strong>
 
-                  {person.bot && person.botoes?.length ? (
+                  {person.bot && person.buttons?.length ? (
                     <BotoesDoBot
                       botId={person.id.replace(/^bot:/, "")}
-                      nome={person.nome}
-                      botoes={person.botoes}
+                      nome={person.name}
+                      botoes={person.buttons}
                     />
                   ) : null}
 
@@ -882,7 +882,7 @@ export function PalcoDeVoz({ aoAbrirVolume }: Props) {
                     {!preencherGrade && detalhe && ` · ${detalhe}`}
 
                     <span
-                      className={`control-icon ${person.surdo || person.mudo ? "is-off" : "is-on"} ${person.bot ? "is-bot" : ""} `}
+                      className={`control-icon ${person.deafened || person.muted ? "is-off" : "is-on"} ${person.bot ? "is-bot" : ""} `}
                     >
                       {descrever(person)}
                     </span>
@@ -911,7 +911,7 @@ export function PalcoDeVoz({ aoAbrirVolume }: Props) {
               <VideoRemoto
                 peerId={peerId}
                 nome={
-                  participantes.find((p) => p.id === peerId)?.nome ??
+                  participantes.find((p) => p.id === peerId)?.name ??
                   t("call.stage.participant")
                 }
                 aoAbrirVolume={aoAbrirVolume}
@@ -932,7 +932,7 @@ export function PalcoDeVoz({ aoAbrirVolume }: Props) {
               key={peerId}
               peerId={peerId}
               nome={
-                participantes.find((p) => p.id === peerId)?.nome ??
+                participantes.find((p) => p.id === peerId)?.name ??
                 t("call.stage.participant")
               }
               aoAbrirVolume={aoAbrirVolume}

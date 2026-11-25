@@ -95,7 +95,7 @@ export function notifyIfNeeded(message: ChatMessage): void {
     mentionsAny(message.texto, [name, meuHandle])
   )
     return;
-  const names = participantes.map((p) => p.nome);
+  const names = participantes.map((p) => p.name);
   const ok = shouldNotify({
     myName: name,
     myNames: [meuHandle],

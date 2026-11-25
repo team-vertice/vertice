@@ -105,7 +105,7 @@ export function expor(): void {
             par.id,
             {
               id: par.id,
-              name: names.find((person) => person.id === par.id)?.nome ?? null,
+              name: names.find((person) => person.id === par.id)?.name ?? null,
               connection: par.conexao,
               remoteStream: par.fluxoRemoto,
               // Channels negotiated with this person: this is what it says if the channel

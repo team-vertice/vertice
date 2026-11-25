@@ -65,19 +65,19 @@ export const isTextButton = (button: BotButton): button is TextButton =>
 
 export interface Participant {
   id: string;
-  nome: string;
-  conta: boolean;
-  mudo: boolean;
-  compartilhando: boolean;
-  surdo: boolean;
+  name: string;
+  account: boolean;
+  muted: boolean;
+  sharing: boolean;
+  deafened: boolean;
   /** Camera on: the card on the stage shows the video, with only the name over it. */
   camera?: boolean;
   avatar?: string | null;
   avatarMime?: string | null;
   /**
- * Connection status P2P; "failed" is what explains "I don't listen to so-and-so".
+ * Connection status P2P; "failed" is what explains "I don't hear so-and-so".
  */
-  conexao?: RTCPeerConnectionState;
+  connection?: RTCPeerConnectionState;
   /**
  * It's a bot (server/bots/): the stage shows the badge BOT.
  */
@@ -85,14 +85,14 @@ export interface Participant {
   /**
  * Buttons that the bot placed on the card (only exists in bots).
  */
-  botoes?: BotButton[];
-  contaId?: string | null;
-  usuario?: string;
-  cargo?: CargoResumido | null;
-  cargos?: CargoResumido[];
+  buttons?: BotButton[];
+  accountId?: string | null;
+  userName?: string;
+  role?: CargoResumido | null;
+  roles?: CargoResumido[];
   /** Server mute/deafen, imposed by a moderator. */
-  mudoServidor?: boolean;
-  surdoServidor?: boolean;
+  serverMuted?: boolean;
+  serverDeafened?: boolean;
   /** This participant is connected to the room's VPN. */
   vpn?: boolean;
   /** VPN address, reported by the desktop agent (10.240.0.0/16). */

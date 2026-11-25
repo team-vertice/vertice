@@ -177,10 +177,10 @@ const pares = new PeerManager({
   aoMudarVideo: (peerId) => atualizarTransmissoes(),
   aoMudarCamera: (peerId) => syncCamera(peerId),
   aoMudarEstado: (peerId, state) =>
-    useCall.getState().alterarParticipante(peerId, { conexao: state }),
+    useCall.getState().alterarParticipante(peerId, { connection: state }),
   aoFalhar: (peerId) => {
     const name =
-      useCall.getState().participantes.find((p) => p.id === peerId)?.nome ??
+      useCall.getState().participantes.find((p) => p.id === peerId)?.name ??
       i18n.t("runtime.aParticipant");
     avisar(
       i18n.t(
@@ -241,27 +241,27 @@ function participanteDe(
   return {
     id: peer.id,
     // A partial `peer-updated` (or a logout race) may arrive without the name. Keep the
-    // name we already had instead of renaming the person to "participante".
-    nome:
+    // name we already had instead of renaming the person to "participant".
+    name:
       peer.name?.trim() ||
-      anterior?.nome?.trim() ||
+      anterior?.name?.trim() ||
       peer.usuario?.trim() ||
       i18n.t("call.stage.participant"),
-    conta: peer.account,
-    mudo: peer.muted,
-    compartilhando: peer.screenSharing,
-    surdo: Boolean(peer.deafened),
+    account: peer.account,
+    muted: peer.muted,
+    sharing: peer.screenSharing,
+    deafened: Boolean(peer.deafened),
     camera: Boolean(peer.camera),
     ...(peer.avatar ? { avatar: peer.avatar } : {}),
     ...(peer.avatarMime ? { avatarMime: peer.avatarMime } : {}),
     ...(peer.bot ? { bot: true } : {}),
-    ...(peer.botoes?.length ? { botoes: peer.botoes } : {}),
-    ...(peer.contaId ? { contaId: peer.contaId } : {}),
-    ...(peer.usuario ? { usuario: peer.usuario } : {}),
-    ...(peer.cargo ? { cargo: peer.cargo } : {}),
-    ...(peer.cargos?.length ? { cargos: peer.cargos } : {}),
-    mudoServidor: Boolean(peer.serverMuted),
-    surdoServidor: Boolean(peer.serverDeafened),
+    ...(peer.botoes?.length ? { buttons: peer.botoes } : {}),
+    ...(peer.contaId ? { accountId: peer.contaId } : {}),
+    ...(peer.usuario ? { userName: peer.usuario } : {}),
+    ...(peer.cargo ? { role: peer.cargo } : {}),
+    ...(peer.cargos?.length ? { roles: peer.cargos } : {}),
+    serverMuted: Boolean(peer.serverMuted),
+    serverDeafened: Boolean(peer.serverDeafened),
     vpn: Boolean(peer.vpn),
     vpnIp: peer.vpnIp ?? null,
   };
@@ -271,12 +271,12 @@ function aplicarVolumesDe(peerId: string): void {
   const call = useCall.getState();
   const audio = useAudio.getState();
   const participante = call.participantes.find((p) => p.id === peerId);
-  const name = participante?.nome ?? "";
+  const name = participante?.name ?? "";
   const settings = audio.volumesDe(name);
   for (const tipo of ["voice", "stream"] as ChannelType[]) {
     // The server can force "muted" when the room denies speaking; the presence is enough
     // for the voice channel to stay silent even if a client keeps sending audio.
-    const semVoz = tipo === "voice" && Boolean(participante?.mudo);
+    const semVoz = tipo === "voice" && Boolean(participante?.muted);
     const volumeKey = tipo === "voice" ? "voz" : "transmissao";
     applyVolume(peerId, tipo, settings.silenciado || semVoz ? 0 : settings[volumeKey]);
   }
@@ -291,7 +291,7 @@ function atualizarTransmissoes(): void {
   const noPalco = useStreaming.getState().transmissoes;
   const candidatos = participantes.map((participante) => ({
     id: participante.id,
-    compartilhando: participante.compartilhando,
+    sharing: participante.sharing,
     track: pares
       .obter(participante.id)
       ?.conexao.getReceivers()
@@ -611,7 +611,7 @@ function tratar(message: ServerMessage): void {
         message.peer.id,
         participanteDe(message.peer, anterior),
       );
-      if (message.peer.screenSharing && anterior && !anterior.compartilhando)
+      if (message.peer.screenSharing && anterior && !anterior.sharing)
         som("screen");
       if (message.peer.camera)
         syncCamera(message.peer.id);
@@ -704,7 +704,7 @@ function tratar(message: ServerMessage): void {
         useNotifications.getState().adicionar({
           tipo: "atencao",
           titulo:
-            autor?.nome ??
+            autor?.name ??
             i18n.t("notifications.someoneCalledAttention"),
           texto: call.sala
             ? i18n.t("notifications.attentionInRoom", {
@@ -715,7 +715,7 @@ function tratar(message: ServerMessage): void {
             ? { code: call.sala.code, name: call.sala.name }
             : undefined,
           autorId: message.from,
-          autorNome: autor?.nome,
+          autorNome: autor?.name,
         });
       }
       acoesDeAtencao.tremerATela();
