@@ -15,8 +15,8 @@ import { getDesktopBridge, noWindows } from "../desktop/bridge";
 import { PeerManager } from "../webrtc/peers";
 import { videoConstraints } from "../webrtc/quality";
 import {
-  capturaDeTelaNativaDisponivel,
-  iniciarCapturaDeTelaNativa,
+  nativeScreenCaptureAvailable,
+  startNativeScreenCapture,
 } from "../native/screen-capture";
 
 type Ponte = NonNullable<ReturnType<typeof getDesktopBridge>>;
@@ -175,9 +175,9 @@ export function createStreamingActions(dependencias: {
 
     // Android has no getDisplayMedia in the WebView. The native plugin captures
     // frames and the canvas stream below feeds the normal WebRTC screen channel.
-    if (capturaDeTelaNativaDisponivel()) {
+    if (nativeScreenCaptureAvailable()) {
       try {
-        const captura = await iniciarCapturaDeTelaNativa(() => {
+        const captura = await startNativeScreenCapture(() => {
           void stopStreaming();
         });
         if (!captura) {
@@ -186,7 +186,7 @@ export function createStreamingActions(dependencias: {
         }
         estadoDaTransmissao.telaStream = captura.stream;
         estadoDaTransmissao.pararCapturaNativa = () => {
-          void captura.parar();
+          void captura.stop();
         };
         estadoDaTransmissao.som = null;
         estadoDaTransmissao.somBruto = null;

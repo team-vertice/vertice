@@ -25,7 +25,7 @@ interface AppUpdatePlugin {
   ): Promise<ListenerHandle>;
 }
 
-export interface InfoDoAppAndroid {
+export interface AndroidAppInfo {
   versionName?: string;
   versionCode?: number;
   canInstall?: boolean;
@@ -38,11 +38,11 @@ const plugin = (): AppUpdatePlugin | undefined =>
     }
   ).Capacitor?.Plugins?.AppUpdate as AppUpdatePlugin | undefined;
 
-export function atualizacaoAndroidDisponivel(): boolean {
+export function androidUpdateAvailable(): boolean {
   return isAndroidNativeApp() && Boolean(plugin());
 }
 
-export async function infoDoAppAndroid(): Promise<InfoDoAppAndroid | null> {
+export async function androidAppInfo(): Promise<AndroidAppInfo | null> {
   const native = plugin();
   if (!isAndroidNativeApp() || !native) return null;
   try {
@@ -53,18 +53,18 @@ export async function infoDoAppAndroid(): Promise<InfoDoAppAndroid | null> {
   }
 }
 
-export async function instalarAtualizacaoAndroid(
+export async function installAndroidUpdate(
   url: string,
   sha512: string | undefined,
-  aoProgredir: (percentual: number) => void,
+  onProgress: (percent: number) => void,
 ): Promise<{ needsPermission?: boolean; ready?: boolean; error?: string }> {
   const native = plugin();
   if (!isAndroidNativeApp() || !native) {
     throw new Error("AppUpdate plugin is not available");
   }
   const listener = await native.addListener("progress", (data) => {
-    const percentual = Number(data.percentual);
-    if (Number.isFinite(percentual)) aoProgredir(percentual);
+    const percent = Number(data.percentual);
+    if (Number.isFinite(percent)) onProgress(percent);
   });
   try {
     return await native.install({ url, sha512 });
@@ -73,7 +73,7 @@ export async function instalarAtualizacaoAndroid(
   }
 }
 
-export async function abrirConfiguracoesDeInstalacao(): Promise<void> {
+export async function openInstallSettings(): Promise<void> {
   const native = plugin();
   if (!isAndroidNativeApp() || !native) return;
   try {

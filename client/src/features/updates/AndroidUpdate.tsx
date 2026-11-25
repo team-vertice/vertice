@@ -6,9 +6,9 @@ import {
   latestAndroidUpdate,
 } from "@/lib/downloads/downloads";
 import {
-  atualizacaoAndroidDisponivel,
-  infoDoAppAndroid,
-  instalarAtualizacaoAndroid,
+  androidUpdateAvailable,
+  androidAppInfo,
+  installAndroidUpdate,
 } from "@/lib/native/updates";
 import { serverHttpAddress } from "@/lib/signaling/client";
 import { version as packageVersion } from "../../../../package.json";
@@ -32,12 +32,12 @@ export function AndroidUpdate() {
   const [dismissed, setDismissed] = useState(false);
 
   useEffect(() => {
-    if (!atualizacaoAndroidDisponivel()) return;
+    if (!androidUpdateAvailable()) return;
     let alive = true;
     const controller = new AbortController();
     const id = window.setTimeout(() => {
       void (async () => {
-        const info = await infoDoAppAndroid();
+        const info = await androidAppInfo();
         const current = info?.versionName ?? packageVersion;
         const downloads = await fetchDownloads(
           serverHttpAddress(),
@@ -67,7 +67,7 @@ export function AndroidUpdate() {
     setError(null);
     setDownloading(0);
     try {
-      const result = await instalarAtualizacaoAndroid(
+      const result = await installAndroidUpdate(
         update.url,
         update.sha512,
         (percent) => setDownloading(Math.max(0, Math.min(100, percent))),

@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
-  capturaDeTelaNativaDisponivel,
-  iniciarCapturaDeTelaNativa,
+  nativeScreenCaptureAvailable,
+  startNativeScreenCapture,
 } from "./screen-capture";
 
 const ouvinte = vi.hoisted(() => ({
@@ -61,23 +61,23 @@ describe("native Android screen capture", () => {
   });
 
   it("is available only with the native Android plugin", () => {
-    expect(capturaDeTelaNativaDisponivel()).toBe(true);
+    expect(nativeScreenCaptureAvailable()).toBe(true);
     vi.stubGlobal("Capacitor", {
       isNativePlatform: () => false,
       getPlatform: () => "web",
       Plugins: {},
     });
-    expect(capturaDeTelaNativaDisponivel()).toBe(false);
+    expect(nativeScreenCaptureAvailable()).toBe(false);
   });
 
   it("turns the native frames into a canvas stream and stops the plugin", async () => {
-    const captura = await iniciarCapturaDeTelaNativa(vi.fn());
+    const captura = await startNativeScreenCapture(vi.fn());
     expect(iniciarNativo).toHaveBeenCalledOnce();
     expect(adicionarOuvinte).toHaveBeenCalledWith("frame", expect.any(Function));
     expect(adicionarOuvinte).toHaveBeenCalledWith("stopped", expect.any(Function));
     expect(captura?.stream).toBe(fluxo);
 
-    await captura?.parar();
+    await captura?.stop();
     expect(remover).toHaveBeenCalled();
     expect(trilha.stop).toHaveBeenCalled();
     expect(pararNativo).toHaveBeenCalledOnce();
@@ -85,7 +85,7 @@ describe("native Android screen capture", () => {
 
   it("notifies the app when the system stops the projection", async () => {
     const aoParar = vi.fn();
-    await iniciarCapturaDeTelaNativa(aoParar);
+    await startNativeScreenCapture(aoParar);
     ouvinte.stopped?.({});
     expect(aoParar).toHaveBeenCalledOnce();
     expect(trilha.stop).toHaveBeenCalled();

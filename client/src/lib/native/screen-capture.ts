@@ -28,9 +28,9 @@ const plugin = (): ScreenCapturePlugin | undefined =>
     }
   ).Capacitor?.Plugins?.ScreenCapture as ScreenCapturePlugin | undefined;
 
-export interface CapturaNativaDeTela {
+export interface NativeScreenCapture {
   stream: MediaStream;
-  parar: () => Promise<void>;
+  stop: () => Promise<void>;
 }
 
 /**
@@ -38,9 +38,9 @@ export interface CapturaNativaDeTela {
  * screen, sends JPEG frames, and this side turns them into a normal
  * canvas-captured MediaStreamTrack for the existing WebRTC path.
  */
-export async function iniciarCapturaDeTelaNativa(
-  aoSerParadaPeloSistema: () => void,
-): Promise<CapturaNativaDeTela | null> {
+export async function startNativeScreenCapture(
+  onStoppedBySystem: () => void,
+): Promise<NativeScreenCapture | null> {
   if (!isAndroidNativeApp()) return null;
   const native = plugin();
   if (!native) throw new Error("ScreenCapture plugin is not available");
@@ -69,11 +69,11 @@ export async function iniciarCapturaDeTelaNativa(
 
   let frameHandle: PluginListenerHandle | null = null;
   let stoppedHandle: PluginListenerHandle | null = null;
-  let encerrando = false;
-  let decodificando = false;
+  let closing = false;
+  let decoding = false;
   const image = new Image();
 
-  const removerOuvintes = async () => {
+  const removeListeners = async () => {
     const handles = [frameHandle, stoppedHandle];
     frameHandle = null;
     stoppedHandle = null;
@@ -82,10 +82,10 @@ export async function iniciarCapturaDeTelaNativa(
     );
   };
 
-  const parar = async (): Promise<void> => {
-    if (encerrando) return;
-    encerrando = true;
-    await removerOuvintes();
+  const stop = async (): Promise<void> => {
+    if (closing) return;
+    closing = true;
+    await removeListeners();
     stream.getTracks().forEach((item) => item.stop());
     try {
       await native.stop();
@@ -95,32 +95,32 @@ export async function iniciarCapturaDeTelaNativa(
   };
 
   image.addEventListener("load", () => {
-    if (!encerrando) {
+    if (!closing) {
       context.drawImage(image, 0, 0, canvas.width, canvas.height);
     }
-    decodificando = false;
+    decoding = false;
   });
   image.addEventListener("error", () => {
-    decodificando = false;
+    decoding = false;
   });
 
   try {
     frameHandle = await native.addListener("frame", (frame) => {
       const base64 = typeof frame.data === "string" ? frame.data : "";
-      if (!base64 || decodificando || encerrando) return;
-      decodificando = true;
+      if (!base64 || decoding || closing) return;
+      decoding = true;
       image.src = `data:image/jpeg;base64,${base64}`;
     });
     stoppedHandle = await native.addListener("stopped", () => {
-      if (encerrando) return;
-      encerrando = true;
-      void removerOuvintes();
+      if (closing) return;
+      closing = true;
+      void removeListeners();
       stream.getTracks().forEach((item) => item.stop());
-      aoSerParadaPeloSistema();
+      onStoppedBySystem();
     });
   } catch (error) {
-    encerrando = true;
-    await removerOuvintes();
+    closing = true;
+    await removeListeners();
     stream.getTracks().forEach((item) => item.stop());
     try {
       await native.stop();
@@ -130,9 +130,9 @@ export async function iniciarCapturaDeTelaNativa(
     throw error;
   }
 
-  return { stream, parar };
+  return { stream, stop };
 }
 
-export function capturaDeTelaNativaDisponivel(): boolean {
+export function nativeScreenCaptureAvailable(): boolean {
   return isAndroidNativeApp() && Boolean(plugin());
 }

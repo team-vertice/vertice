@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
-  atualizacaoAndroidDisponivel,
-  infoDoAppAndroid,
-  instalarAtualizacaoAndroid,
+  androidUpdateAvailable,
+  androidAppInfo,
+  installAndroidUpdate,
 } from "./updates";
 
 const remover = vi.fn(async () => undefined);
@@ -42,8 +42,8 @@ describe("Android app update", () => {
   afterEach(() => vi.unstubAllGlobals());
 
   it("is available only inside the native Android app", async () => {
-    expect(atualizacaoAndroidDisponivel()).toBe(true);
-    expect(await infoDoAppAndroid()).toEqual({
+    expect(androidUpdateAvailable()).toBe(true);
+    expect(await androidAppInfo()).toEqual({
       versionName: "2.7.0",
       versionCode: 20700,
     });
@@ -53,13 +53,13 @@ describe("Android app update", () => {
       getPlatform: () => "web",
       Plugins: {},
     });
-    expect(atualizacaoAndroidDisponivel()).toBe(false);
-    expect(await infoDoAppAndroid()).toBeNull();
+    expect(androidUpdateAvailable()).toBe(false);
+    expect(await androidAppInfo()).toBeNull();
   });
 
   it("listens for progress while installing and removes the listener", async () => {
     const progresso: number[] = [];
-    const resultado = await instalarAtualizacaoAndroid(
+    const resultado = await installAndroidUpdate(
       "https://vertice.exemplo/vertice.apk",
       "hash",
       (valor) => progresso.push(valor),
