@@ -90,12 +90,12 @@ function TrechoDoTexto({
   destaques: DestaquesDeMencao;
   comando?: ComandoDestacado;
 }): ReactNode {
-  switch (trecho.tipo) {
-    case "texto":
+  switch (trecho.type) {
+    case "text":
       return comando ? (
-        <TextoComComando valor={trecho.valor} comando={comando} destaques={destaques} />
+        <TextoComComando valor={trecho.value} comando={comando} destaques={destaques} />
       ) : (
-        <TextoComMencoes valor={trecho.valor} destaques={destaques} />
+        <TextoComMencoes valor={trecho.value} destaques={destaques} />
       );
     case "link":
       // On the desktop, opening in another tab goes to the system browser.
@@ -104,14 +104,14 @@ function TrechoDoTexto({
           {trecho.url}
         </a>
       );
-    case "codigo":
-      return <code className="chat-code-inline">{trecho.valor}</code>;
-    case "negrito":
-      return <strong>{trechosDe(trecho.filhos, destaques)}</strong>;
-    case "italico":
-      return <em>{trechosDe(trecho.filhos, destaques)}</em>;
-    case "riscado":
-      return <s>{trechosDe(trecho.filhos, destaques)}</s>;
+    case "code":
+      return <code className="chat-code-inline">{trecho.value}</code>;
+    case "bold":
+      return <strong>{trechosDe(trecho.children, destaques)}</strong>;
+    case "italic":
+      return <em>{trechosDe(trecho.children, destaques)}</em>;
+    case "strikethrough":
+      return <s>{trechosDe(trecho.children, destaques)}</s>;
   }
 }
 
@@ -177,15 +177,15 @@ export function TextoDaMensagem({
   return (
     <div className="chat-text">
       {blocos.map((bloco, i) =>
-        bloco.tipo === "codigo" ? (
-          <BlocoDeCodigo key={i} linguagem={bloco.linguagem} codigo={bloco.codigo} />
-        ) : bloco.tipo === "citacao" ? (
+        bloco.type === "code" ? (
+          <BlocoDeCodigo key={i} linguagem={bloco.language} codigo={bloco.code} />
+        ) : bloco.type === "quote" ? (
           <blockquote key={i}>
-            {trechosDe(bloco.conteudo, destaques, i === 0 ? comando : undefined)}
+            {trechosDe(bloco.content, destaques, i === 0 ? comando : undefined)}
           </blockquote>
         ) : (
           <p key={i}>
-            {trechosDe(bloco.conteudo, destaques, i === 0 ? comando : undefined)}
+            {trechosDe(bloco.content, destaques, i === 0 ? comando : undefined)}
           </p>
         ),
       )}

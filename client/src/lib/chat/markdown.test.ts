@@ -3,66 +3,66 @@ import { openCodeBlock, parse, linksOutsideCode } from "./markdown";
 
 describe("code blocks", () => {
   it("```js … ``` becomes a block with language", () => {
-    expect(parse("olha:\n```js\nfunction a() {\n  return 1;\n}\n```\nfim")).toEqual([
-      { tipo: "paragrafo", conteudo: [{ tipo: "texto", valor: "olha:" }] },
-      { tipo: "codigo", linguagem: "js", codigo: "function a() {\n  return 1;\n}" },
-      { tipo: "paragrafo", conteudo: [{ tipo: "texto", valor: "fim" }] },
+    expect(parse("look:\n```js\nfunction a() {\n  return 1;\n}\n```\nend")).toEqual([
+      { type: "paragraph", content: [{ type: "text", value: "look:" }] },
+      { type: "code", language: "js", code: "function a() {\n  return 1;\n}" },
+      { type: "paragraph", content: [{ type: "text", value: "end" }] },
     ]);
   });
 
-  it("sem linguagem, e na mesma linha", () => {
-    expect(parse("```x = 1```")).toEqual([{ tipo: "codigo", linguagem: null, codigo: "x = 1" }]);
+  it("without language, and on the same line", () => {
+    expect(parse("```x = 1```")).toEqual([{ type: "code", language: null, code: "x = 1" }]);
   });
 
   it("nothing is interpreted within the code — neither link nor bold", () => {
-    const [bloco] = parse("```\n**não** https://x.org\n```");
-    expect(bloco).toEqual({ tipo: "codigo", linguagem: null, codigo: "**não** https://x.org" });
+    const [block] = parse("```\n**no** https://x.org\n```");
+    expect(block).toEqual({ type: "code", language: null, code: "**no** https://x.org" });
   });
 
   it("unclosed block remains as text", () => {
-    expect(parse("```js\nsem fim")[0]?.tipo).toBe("paragrafo");
+    expect(parse("```js\nno end")[0]?.type).toBe("paragraph");
   });
 });
 
 describe("in the middle of the text", () => {
   it("code, bold, italics and strikethrough", () => {
-    expect(parse("use `npm i` **já** e *agora*, ~~não~~ _depois_")).toEqual([
+    expect(parse("use `npm i` **now** and *now*, ~~no~~ _later_")).toEqual([
       {
-        tipo: "paragrafo",
-        conteudo: [
-          { tipo: "texto", valor: "use " },
-          { tipo: "codigo", valor: "npm i" },
-          { tipo: "texto", valor: " " },
-          { tipo: "negrito", filhos: [{ tipo: "texto", valor: "já" }] },
-          { tipo: "texto", valor: " e " },
-          { tipo: "italico", filhos: [{ tipo: "texto", valor: "agora" }] },
-          { tipo: "texto", valor: ", " },
-          { tipo: "riscado", filhos: [{ tipo: "texto", valor: "não" }] },
-          { tipo: "texto", valor: " " },
-          { tipo: "italico", filhos: [{ tipo: "texto", valor: "depois" }] },
+        type: "paragraph",
+        content: [
+          { type: "text", value: "use " },
+          { type: "code", value: "npm i" },
+          { type: "text", value: " " },
+          { type: "bold", children: [{ type: "text", value: "now" }] },
+          { type: "text", value: " and " },
+          { type: "italic", children: [{ type: "text", value: "now" }] },
+          { type: "text", value: ", " },
+          { type: "strikethrough", children: [{ type: "text", value: "no" }] },
+          { type: "text", value: " " },
+          { type: "italic", children: [{ type: "text", value: "later" }] },
         ],
       },
     ]);
   });
 
-  it("aninha e acha links dentro", () => {
-    const [p] = parse("**veja https://x.org**");
+  it("nests and finds links inside", () => {
+    const [p] = parse("**see https://x.org**");
     expect(p).toEqual({
-      tipo: "paragrafo",
-      conteudo: [{ tipo: "negrito", filhos: [{ tipo: "texto", valor: "veja " }, { tipo: "link", url: "https://x.org" }] }],
+      type: "paragraph",
+      content: [{ type: "bold", children: [{ type: "text", value: "see " }, { type: "link", url: "https://x.org" }] }],
     });
   });
 
   it("underlining in the middle of the word is not italicized (variable_name)", () => {
-    expect(parse("um nome_de_variavel aqui")).toEqual([
-      { tipo: "paragrafo", conteudo: [{ tipo: "texto", valor: "um nome_de_variavel aqui" }] },
+    expect(parse("a variable_name here")).toEqual([
+      { type: "paragraph", content: [{ type: "text", value: "a variable_name here" }] },
     ]);
   });
 
   it("> becomes a quote", () => {
-    expect(parse("> disse ela\nresposta")).toEqual([
-      { tipo: "citacao", conteudo: [{ tipo: "texto", valor: "disse ela" }] },
-      { tipo: "paragrafo", conteudo: [{ tipo: "texto", valor: "resposta" }] },
+    expect(parse("> she said\nanswer")).toEqual([
+      { type: "quote", content: [{ type: "text", value: "she said" }] },
+      { type: "paragraph", content: [{ type: "text", value: "answer" }] },
     ]);
   });
 });

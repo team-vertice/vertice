@@ -3,23 +3,23 @@ import { youtubeId, textLinks, textParts } from "./links";
 
 describe("links in the text", () => {
   it("separates text and links, without swallowing the punctuation at the end", () => {
-    expect(textParts("veja https://exemplo.com/a?b=1, e http://x.org.")).toEqual([
-      { tipo: "texto", valor: "veja " },
-      { tipo: "link", url: "https://exemplo.com/a?b=1" },
-      { tipo: "texto", valor: ", e " },
-      { tipo: "link", url: "http://x.org" },
-      { tipo: "texto", valor: "." },
+    expect(textParts("see https://example.com/a?b=1, and http://x.org.")).toEqual([
+      { type: "text", value: "see " },
+      { type: "link", url: "https://example.com/a?b=1" },
+      { type: "text", value: ", and " },
+      { type: "link", url: "http://x.org" },
+      { type: "text", value: "." },
     ]);
   });
 
   it("only http and https become a link", () => {
     expect(textParts("javascript:alert(1) ftp://x.org")).toEqual([
-      { tipo: "texto", valor: "javascript:alert(1) ftp://x.org" },
+      { type: "text", value: "javascript:alert(1) ftp://x.org" },
     ]);
   });
 
   it("parentheses around the link are left out of it", () => {
-    expect(textLinks("(https://exemplo.com/wiki)")).toEqual(["https://exemplo.com/wiki"]);
+    expect(textLinks("(https://example.com/wiki)")).toEqual(["https://example.com/wiki"]);
   });
 });
 
