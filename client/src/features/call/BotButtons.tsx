@@ -277,7 +277,7 @@ function PopupDoTexto({
 }) {
   const { t } = useTranslation();
   const first = useRef<HTMLButtonElement>(null);
-  const { painel: panel, estilo } = useFloatingPanel<HTMLDivElement>(ancora, aoFechar);
+  const { panel, style } = useFloatingPanel<HTMLDivElement>(ancora, aoFechar);
 
   useEffect(() => {
     first.current?.focus();
@@ -296,7 +296,7 @@ function PopupDoTexto({
       role="dialog"
       aria-label={t("call.bot.actions", { nome: name })}
       ref={panel}
-      style={estilo}
+      style={style}
       data-testid="botoes-do-bot"
     >
       <p className="participant-botoes-texto">

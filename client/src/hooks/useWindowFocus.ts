@@ -5,27 +5,27 @@ import { useEffect, useState } from "react";
  * interests whoever is looking — decoding video, for example.
  */
 export function useWindowFocus(): boolean {
-  const [emFoco, setEmFoco] = useState(() =>
+  const [focused, setFocused] = useState(() =>
     typeof document === "undefined" ? true : document.hasFocus(),
   );
 
   useEffect(() => {
-    const ganhou = () => setEmFoco(true);
-    const perdeu = () => setEmFoco(false);
+    const gained = () => setFocused(true);
+    const lost = () => setFocused(false);
     // visibilitychange covers the minimized window, which doesn't trigger blur at all
-    // os sistemas.
-    const mudouVisibilidade = () =>
-      setEmFoco(!document.hidden && document.hasFocus());
+    // operating systems.
+    const visibilityChanged = () =>
+      setFocused(!document.hidden && document.hasFocus());
 
-    window.addEventListener("focus", ganhou);
-    window.addEventListener("blur", perdeu);
-    document.addEventListener("visibilitychange", mudouVisibilidade);
+    window.addEventListener("focus", gained);
+    window.addEventListener("blur", lost);
+    document.addEventListener("visibilitychange", visibilityChanged);
     return () => {
-      window.removeEventListener("focus", ganhou);
-      window.removeEventListener("blur", perdeu);
-      document.removeEventListener("visibilitychange", mudouVisibilidade);
+      window.removeEventListener("focus", gained);
+      window.removeEventListener("blur", lost);
+      document.removeEventListener("visibilitychange", visibilityChanged);
     };
   }, []);
 
-  return emFoco;
+  return focused;
 }

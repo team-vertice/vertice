@@ -360,7 +360,7 @@ export function PainelDeEfeitos({ ancora, aoFechar }: Props) {
   const volume = useAudio((e) => e.volumeDosEfeitos);
   const definirVolume = useAudio((e) => e.definirVolumeDosEfeitos);
   // New screen or more items change height: panel is repositioned.
-  const { painel: panel, estilo } = useFloatingPanel<HTMLElement>(
+  const { panel, style } = useFloatingPanel<HTMLElement>(
     ancora,
     aoFechar,
     `${criando}-${list.length}`,
@@ -383,7 +383,7 @@ export function PainelDeEfeitos({ ancora, aoFechar }: Props) {
       className="floating-panel efeitos-panel"
       role="dialog"
       aria-label={t("effects.panelAria")}
-      style={estilo}
+      style={style}
       data-testid="painel-de-efeitos"
     >
       <div className="efeitos-topo">

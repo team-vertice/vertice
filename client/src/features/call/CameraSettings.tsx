@@ -107,7 +107,7 @@ function CameraPopover({
 }) {
   const { t } = useTranslation();
   const first = useRef<HTMLSelectElement>(null);
-  const { painel: panel, estilo } = useFloatingPanel<HTMLDivElement>(
+  const { panel, style } = useFloatingPanel<HTMLDivElement>(
     anchor,
     onClose,
     capabilities,
@@ -140,7 +140,7 @@ function CameraPopover({
       className="floating-panel camera-settings-popover"
       role="dialog"
       aria-label={t("call.camera.settings")}
-      style={estilo}
+      style={style}
       data-testid="camera-settings-popover"
     >
       <h3>{t("call.camera.title")}</h3>

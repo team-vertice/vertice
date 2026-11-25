@@ -87,7 +87,7 @@ function NotificationPanel({
   onOpen?: (item: AppNotification) => void;
 }) {
   const { t, i18n } = useTranslation();
-  const { painel: panel, estilo } = useFloatingPanel<HTMLDivElement>(
+  const { panel, style } = useFloatingPanel<HTMLDivElement>(
     anchor,
     onClose,
     items.length,
@@ -113,7 +113,7 @@ function NotificationPanel({
       className="floating-panel notifications-panel"
       role="dialog"
       aria-label={t("notifications.title")}
-      style={estilo}
+      style={style}
       data-testid="notifications-panel"
     >
       <header className="notifications-header">
