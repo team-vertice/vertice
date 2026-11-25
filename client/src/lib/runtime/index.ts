@@ -21,7 +21,7 @@ import type { CameraQuality } from "@/lib/webrtc/camera-quality";
 import type { ServerMessage, RemotePeer } from "@/types/signaling-internal";
 import { createAttentionActions } from "./attention";
 import { createAudioActions, microphoneState } from "./audio";
-import { createStreamingActions, estadoDaTransmissao } from "./streaming";
+import { createStreamingActions, streamingState } from "./streaming";
 import { createCameraActions, cameraState } from "./camera";
 import { keepNativeCall } from "@/lib/native/background";
 import { playNotice } from "../audio/notices";
@@ -50,7 +50,7 @@ import { PeerManager } from "../webrtc/peers";
 import { usableIceServers } from "../webrtc/ice";
 import { whoToShowOnStage } from "../webrtc/stage";
 
-export { deveIgnorarSomProprio } from "./streaming";
+export { shouldIgnoreOwnSound } from "./streaming";
 
 type Aviso = (mensagem: string) => void;
 
@@ -161,8 +161,8 @@ const pares = new PeerManager({
   myId: () => useCall.getState().meuId,
   localTracks: () => ({
     microphone: microphoneState.processed?.getAudioTracks()[0] ?? null,
-    streamSound: estadoDaTransmissao.som?.getAudioTracks()[0] ?? null,
-    screen: estadoDaTransmissao.telaStream?.getVideoTracks()[0] ?? null,
+    streamSound: streamingState.sound?.getAudioTracks()[0] ?? null,
+    screen: streamingState.screenStream?.getVideoTracks()[0] ?? null,
     camera: cameraState.stream?.getVideoTracks()[0] ?? null,
   }),
   sendSignal: (to, signal) =>
@@ -194,11 +194,11 @@ const pares = new PeerManager({
 });
 
 const acoesDeTransmissao = createStreamingActions({
-  avisar: (message) => avisar(message),
-  anunciarPresenca,
-  som,
-  atualizarTracks: () => pares.updateTracks(),
-  obterPares: () => pares,
+  notify: (message) => avisar(message),
+  announcePresence: anunciarPresenca,
+  sound: som,
+  updateTracks: () => pares.updateTracks(),
+  getPeers: () => pares,
 });
 
 const acoesDeAudio = createAudioActions({
@@ -870,7 +870,7 @@ export function start(mostrarAviso: Aviso): void {
       sinalizacao.retomarSilencioso();
     });
   }
-  prepararAudio();
+  prepareAudio();
   // Anyone who has already entered with a temporary name enters alone: ​​the credentials will
   // on first contact, and the input modal waits instead of blinking.
   // In server mode, the remembered session (refresh) has priority.
@@ -1120,27 +1120,27 @@ export const openScreenSelector = acoesDeTransmissao.openScreenSelector;
 export const startStreaming = acoesDeTransmissao.startStreaming;
 export const stopStreaming = acoesDeTransmissao.stopStreaming;
 
-export const estadoDaProtecao = acoesDeTransmissao.estadoDaProtecao;
-export const fluxoDaTransmissaoDe = acoesDeTransmissao.fluxoDaTransmissaoDe;
-export const temSomDaTransmissao = acoesDeTransmissao.temSomDaTransmissao;
+export const protectionState = acoesDeTransmissao.protectionState;
+export const streamOf = acoesDeTransmissao.streamOf;
+export const hasStreamSound = acoesDeTransmissao.hasStreamSound;
 
 /**
  * Audio numbers as it actually is: this is what answers "why is it
  * sounding metallic?" Different rate between context and capture means
  * resampling; one channel only in shared sound means mono.
  */
-export function diagnosticoDeAudio() {
-  const doContexto = contextData();
+export function audioDiagnostics() {
+  const context = contextData();
   const mic = microphoneState.raw?.getAudioTracks()[0]?.getSettings();
-  const sistema = estadoDaTransmissao.somBruto ?? estadoDaTransmissao.som;
-  const sound = sistema?.getAudioTracks()[0]?.getSettings();
+  const system = streamingState.rawSound ?? streamingState.sound;
+  const sound = system?.getAudioTracks()[0]?.getSettings();
   return {
-    contexto: doContexto,
-    microfone: mic
-      ? { taxa: mic.sampleRate ?? null, canais: mic.channelCount ?? null }
+    context,
+    microphone: mic
+      ? { sampleRate: mic.sampleRate ?? null, channels: mic.channelCount ?? null }
       : null,
-    transmissao: sound
-      ? { taxa: sound.sampleRate ?? null, canais: sound.channelCount ?? null }
+    stream: sound
+      ? { sampleRate: sound.sampleRate ?? null, channels: sound.channelCount ?? null }
       : null,
   };
 }
@@ -1148,7 +1148,7 @@ export function diagnosticoDeAudio() {
 /**
  * Sets the volume saved before creating the audio context.
  */
-export function prepararAudio(): void {
+export function prepareAudio(): void {
   setMasterVolume(useAudio.getState().volumeGeral, useAudio.getState().surdo);
 }
 
@@ -1159,14 +1159,14 @@ export function prepararAudio(): void {
  * screenshot, and without sound from the transmission the other side would have no channel
  * for the volume controls and the stage to exercise. It is never called by the app.
  */
-export async function publicarSomDaTransmissaoParaTeste(
+export async function publishStreamSoundForTest(
   stream: MediaStream | null,
 ): Promise<void> {
-  estadoDaTransmissao.som = stream;
-  estadoDaTransmissao.somBruto = stream;
+  streamingState.sound = stream;
+  streamingState.rawSound = stream;
   // The sound is generated inside: nothing from the app enters it, so there is no feedback
   // to remove and the capture can be treated as "deletion at source".
-  estadoDaTransmissao.capturaExcluiProprio = true;
+  streamingState.captureExcludesSelf = true;
   useStreaming.getState().setSharing(Boolean(stream));
   await pares.updateTracks();
   anunciarPresenca();
@@ -1196,13 +1196,13 @@ export const internos = () => ({
   sinalizacao,
   rawMicrophone: microphoneState.raw,
   processedMicrophone: microphoneState.processed,
-  telaStream: estadoDaTransmissao.telaStream,
-  streamSound: estadoDaTransmissao.som,
-  somDaTransmissaoBruto: estadoDaTransmissao.somBruto,
-  capturaExcluiProprio: estadoDaTransmissao.capturaExcluiProprio,
+  screenStream: streamingState.screenStream,
+  streamSound: streamingState.sound,
+  rawStreamSound: streamingState.rawSound,
+  captureExcludesSelf: streamingState.captureExcludesSelf,
 });
 
 /**
  * What I'm broadcasting right now, for the local preview.
  */
-export const fluxoDaMinhaTela = acoesDeTransmissao.fluxoDaMinhaTela;
+export const myScreenStream = acoesDeTransmissao.myScreenStream;

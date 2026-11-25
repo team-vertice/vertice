@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { VideoRemoto } from "./RemoteVideo";
 
 const fluxo = { id: "remoto" } as unknown as MediaStream;
-vi.mock("@/lib/runtime", () => ({ fluxoDaTransmissaoDe: () => fluxo }));
+vi.mock("@/lib/runtime", () => ({ streamOf: () => fluxo }));
 
 describe("video of the transmitter", () => {
   it("audio from remote stream does not play", () => {

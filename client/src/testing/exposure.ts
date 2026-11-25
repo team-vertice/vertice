@@ -12,7 +12,7 @@ import {
   toggleDeafened,
   setMicrophoneCapture,
   internos,
-  publicarSomDaTransmissaoParaTeste,
+  publishStreamSoundForTest,
 } from "@/lib/runtime";
 import { useAudio } from "@/stores/audio";
 import { useCall } from "@/stores/call";
@@ -82,7 +82,7 @@ export function expor(): void {
       return internos().rawMicrophone;
     },
     get screenStream() {
-      return internos().telaStream;
+      return internos().screenStream;
     },
     get systemAudioStream() {
       return internos().streamSound;
@@ -91,7 +91,7 @@ export function expor(): void {
  * The system sound as captured, before mix-minus and gate.
  */
     get systemAudioRaw() {
-      return internos().somDaTransmissaoBruto;
+      return internos().rawStreamSound;
     },
     /**
  * Map with the old names (connection/remoteStream) that the routes read.
@@ -160,7 +160,7 @@ export function expor(): void {
 
   alvo.share = {
     get audioExcludesSelf() {
-      return internos().capturaExcluiProprio;
+      return internos().captureExcludesSelf;
     },
   };
 
@@ -214,7 +214,7 @@ export function expor(): void {
       osciladorDoSistema?.stop();
       oscilador.start();
       osciladorDoSistema = oscilador;
-      await publicarSomDaTransmissaoParaTeste(destination.stream);
+      await publishStreamSoundForTest(destination.stream);
       return { transmitindo: true };
     },
   };

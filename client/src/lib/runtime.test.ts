@@ -1,19 +1,19 @@
 import { describe, expect, it } from "vitest";
-import { deveIgnorarSomProprio } from "./runtime";
+import { shouldIgnoreOwnSound } from "./runtime";
 
-describe("deveIgnorarSomProprio", () => {
+describe("shouldIgnoreOwnSound", () => {
   it("does not apply mix-minus when WASAPI has already deleted the app tree", () => {
     expect(
-      deveIgnorarSomProprio({
-        capturaExcluiProprio: true,
+      shouldIgnoreOwnSound({
+        captureExcludesSelf: true,
       }),
     ).toBe(false);
   });
 
   it("uses mix-minus only when the capture still includes the app itself", () => {
     expect(
-      deveIgnorarSomProprio({
-        capturaExcluiProprio: false,
+      shouldIgnoreOwnSound({
+        captureExcludesSelf: false,
       }),
     ).toBe(true);
   });

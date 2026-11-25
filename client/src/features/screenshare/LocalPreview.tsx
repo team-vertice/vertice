@@ -2,7 +2,7 @@ import "./LocalPreview.css";
 import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { useWindowFocus } from "@/hooks/useWindowFocus";
-import { fluxoDaMinhaTela } from "@/lib/runtime";
+import { myScreenStream } from "@/lib/runtime";
 import { useStreaming } from "@/stores/streaming";
 
 /**
@@ -28,7 +28,7 @@ export function PreviaLocal() {
       element.pause();
       return;
     }
-    const fluxo = fluxoDaMinhaTela();
+    const fluxo = myScreenStream();
     if (element.srcObject !== fluxo) element.srcObject = fluxo;
     // play() does not always return promise; encapsulate prevents it from bursting when it
     // doesn't come.

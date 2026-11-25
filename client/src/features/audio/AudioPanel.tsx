@@ -4,11 +4,11 @@ import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import {
   temTurn,
-  diagnosticoDeAudio,
+  audioDiagnostics,
   adjustMicrophoneGain,
   adjustSensitivity,
   adjustMasterVolume,
-  estadoDaProtecao,
+  protectionState,
   changeMicrophone,
   changeSuppressionMode,
   changeMicrophonePreferences,
@@ -85,7 +85,7 @@ export function PainelDeAudio({ ancora, aoFechar, controles }: Props) {
   const dispositivos = useDevices(aberto);
   const [diagnostico, setDiagnostico] = useState("");
   const [numeros, setNumeros] = useState<ReturnType<
-    typeof diagnosticoDeAudio
+    typeof audioDiagnostics
   > | null>(null);
   const [turn, setTurn] = useState(false);
   const [montado, setMontado] = useState(false);
@@ -159,17 +159,17 @@ export function PainelDeAudio({ ancora, aoFechar, controles }: Props) {
   useEffect(() => {
     if (!aberto) return;
     const update = () => {
-      const { cancelador, cancellationActive } = estadoDaProtecao();
+      const { canceller, cancellationActive } = protectionState();
       setDiagnostico(
         cancellationActive
           ? t("audio.panel.mixMinusActive", {
-              estado: cancelador?.confiavel
+              estado: canceller?.confiavel
                 ? t("audio.panel.cancelling")
                 : t("audio.panel.estimating"),
             })
           : "",
       );
-      setNumeros(diagnosticoDeAudio());
+      setNumeros(audioDiagnostics());
       setTurn(temTurn());
     };
     update();
@@ -366,27 +366,27 @@ export function PainelDeAudio({ ancora, aoFechar, controles }: Props) {
         <div className="panel-group">
           <h3>{t("audio.panel.howAudioRuns")}</h3>
           <p className="panel-note" data-testid="numeros-do-audio">
-            {numeros?.contexto
+            {numeros?.context
               ? t("audio.panel.playbackAt", {
-                  taxa: (numeros.contexto.sampleRate / 1000).toFixed(1),
+                  taxa: (numeros.context.sampleRate / 1000).toFixed(1),
                 })
               : t("audio.panel.playbackNotStarted")}
-            {numeros?.microfone &&
+            {numeros?.microphone &&
               ` · ${t("audio.panel.micAt", {
-                taxa: ((numeros.microfone.taxa ?? 0) / 1000).toFixed(1),
+                taxa: ((numeros.microphone.sampleRate ?? 0) / 1000).toFixed(1),
               })}`}
-            {numeros?.transmissao &&
+            {numeros?.stream &&
               ` · ${t("audio.panel.streamAt", {
-                taxa: ((numeros.transmissao.taxa ?? 0) / 1000).toFixed(1),
+                taxa: ((numeros.stream.sampleRate ?? 0) / 1000).toFixed(1),
                 canais:
-                  numeros.transmissao.canais === 2
+                  numeros.stream.channels === 2
                     ? t("audio.panel.stereo")
                     : t("audio.panel.mono"),
               })}`}
           </p>
-          {numeros?.contexto &&
-            numeros.microfone?.taxa &&
-            numeros.microfone.taxa !== numeros.contexto.sampleRate && (
+          {numeros?.context &&
+            numeros.microphone?.sampleRate &&
+            numeros.microphone.sampleRate !== numeros.context.sampleRate && (
               <p className="panel-note" data-testid="alerta-de-taxa">
                 {t("audio.panel.rateMismatch")}
               </p>

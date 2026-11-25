@@ -8,8 +8,8 @@ const trocas = vi.hoisted(() => ({ microfone: vi.fn(), saida: vi.fn(), modo: vi.
 
 vi.mock("@/lib/runtime", () => ({
   temTurn: () => turn.tem,
-  diagnosticoDeAudio: () => ({ contexto: null, microfone: null, transmissao: null }),
-  estadoDaProtecao: () => ({ cancelador: null, cancellationActive: false }),
+  audioDiagnostics: () => ({ context: null, microphone: null, stream: null }),
+  protectionState: () => ({ canceller: null, cancellationActive: false }),
   adjustMicrophoneGain: vi.fn(),
   adjustSensitivity: vi.fn(),
   adjustMasterVolume: vi.fn(),

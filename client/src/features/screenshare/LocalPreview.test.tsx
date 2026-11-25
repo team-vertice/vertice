@@ -4,7 +4,7 @@ import { useStreaming } from "@/stores/streaming";
 import { PreviaLocal } from "./LocalPreview";
 
 const fluxo = { id: "tela-local" } as unknown as MediaStream;
-vi.mock("@/lib/runtime", () => ({ fluxoDaMinhaTela: () => fluxo }));
+vi.mock("@/lib/runtime", () => ({ myScreenStream: () => fluxo }));
 
 // jsdom does not implement play/pause nor actual window focus.
 const play = vi.fn(() => Promise.resolve());

@@ -1,7 +1,7 @@
 import "./RemoteVideo.css";
 import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { fluxoDaTransmissaoDe } from "@/lib/runtime";
+import { streamOf } from "@/lib/runtime";
 
 interface Props {
   peerId: string;
@@ -20,7 +20,7 @@ export function VideoRemoto({ peerId, nome: name, aoAbrirVolume }: Props) {
 
   useEffect(() => {
     const element = video.current;
-    const fluxo = fluxoDaTransmissaoDe(peerId) ?? null;
+    const fluxo = streamOf(peerId) ?? null;
     if (!element || element.srcObject === fluxo) return;
     element.srcObject = fluxo;
     // play() does not always return promise; encapsulate prevents it from bursting when it

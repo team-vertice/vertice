@@ -1,7 +1,7 @@
 import "@/components/Panel.css";
 import { useTranslation } from "react-i18next";
 import { useFloatingPanel } from "@/hooks/useFloatingPanel";
-import { adjustParticipantVolume, temSomDaTransmissao } from "@/lib/runtime";
+import { adjustParticipantVolume, hasStreamSound } from "@/lib/runtime";
 import { useAudio } from "@/stores/audio";
 
 export interface AlvoDoVolume {
@@ -56,7 +56,7 @@ export function PainelDeVolume({ alvo, aoFechar }: Props) {
           onChange={(event) => mudar({ voz: Number(event.target.value) / 100 })}
         />
       </label>
-      {temSomDaTransmissao(alvo.peerId) && (
+      {hasStreamSound(alvo.peerId) && (
         <label className="panel-slider">
           <span>
             {t("audio.volume.stream")}{" "}
