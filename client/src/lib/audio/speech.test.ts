@@ -11,7 +11,7 @@ vi.mock("./microphone", () => ({
   appliedChain: () => ({ ganho: 1, portao: microfone.portao, limiar: 0 }),
 }));
 
-const alto = AUDIO.limiarDeFala * 2;
+const alto = AUDIO.speechThreshold * 2;
 
 describe("who is speaking", () => {
   beforeEach(() => {
@@ -36,7 +36,7 @@ describe("who is speaking", () => {
     nivelRemoto.valor = alto;
     whoIsSpeaking(["ana"], true);
     nivelRemoto.valor = 0;
-    vi.advanceTimersByTime(AUDIO.esperaDaFala - 50);
+    vi.advanceTimersByTime(AUDIO.speechHold - 50);
     expect(whoIsSpeaking(["ana"], true).has("ana")).toBe(true);
   });
 
@@ -44,7 +44,7 @@ describe("who is speaking", () => {
     nivelRemoto.valor = alto;
     whoIsSpeaking(["ana"], true);
     nivelRemoto.valor = 0;
-    vi.advanceTimersByTime(AUDIO.esperaDaFala + 50);
+    vi.advanceTimersByTime(AUDIO.speechHold + 50);
     expect(whoIsSpeaking(["ana"], true).has("ana")).toBe(false);
   });
 

@@ -8,9 +8,9 @@ import {
 } from "./camera-quality";
 
 export function maxBandwidth(qualidade: Quality): number {
-  const base = VIDEO.bandaPorAltura[qualidade.altura] ?? 4.5e6;
+  const base = VIDEO.bandwidthByHeight[qualidade.altura] ?? 4.5e6;
   return Math.round(
-    base * (qualidade.fps >= 60 ? VIDEO.fatorDeQuadrosAltos : 1),
+    base * (qualidade.fps >= 60 ? VIDEO.highFrameRateFactor : 1),
   );
 }
 

@@ -179,9 +179,9 @@ function atualizarPortao(): void {
   let pico = 0;
   for (const value of state.buffer) pico = Math.max(pico, Math.abs(value));
 
-  const emitindo = pico > AUDIO.limiarDeEmissao;
+  const emitindo = pico > AUDIO.emissionThreshold;
   if (emitindo) state.ultimoSom = performance.now();
-  const segurando = performance.now() - state.ultimoSom < AUDIO.esperaDoPortao;
+  const segurando = performance.now() - state.ultimoSom < AUDIO.gateHold;
   const agindo = emitindo || segurando;
 
   // Only reduction MEDIDA eliminates the gate.
@@ -194,7 +194,7 @@ function atualizarPortao(): void {
   const cancelandoBem =
     state.ativo &&
     Boolean(state.relatorio?.confiavel) &&
-    (state.relatorio?.reducao_dB ?? 0) >= AUDIO.reducaoQueDispensaOPortao;
+    (state.relatorio?.reducao_dB ?? 0) >= AUDIO.reductionThatSkipsGate;
   const alvo = agindo && !cancelandoBem ? 0 : 1;
   state.ganho.gain.setTargetAtTime(
     alvo,

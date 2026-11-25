@@ -24,7 +24,7 @@ export function useSpeaking(): ReadonlySet<string> {
       const now = whoIsSpeaking(ids, !muted);
       setFalando((anterior) => (iguais(anterior, now) ? anterior : now));
     };
-    const relogio = window.setInterval(ler, AUDIO.intervaloDaFala);
+    const relogio = window.setInterval(ler, AUDIO.speechInterval);
     return () => clearInterval(relogio);
   }, [participantes, muted]);
 

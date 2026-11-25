@@ -15,7 +15,7 @@ import {
   trocarSaida,
 } from "@/lib/runtime";
 import { noiseModeAvailable } from "@/lib/noise";
-import { EXPERIMENTO_AUDIO } from "@/config";
+import { AUDIO_EXPERIMENT } from "@/config";
 import { useAudio } from "@/stores/audio";
 import { type Device, useDevices } from "./useDevices";
 import { useMicrophoneLevel } from "./useMicrophoneLevel";
@@ -318,7 +318,7 @@ export function PainelDeAudio({ ancora, aoFechar, controles }: Props) {
             />
             <span>{t("audio.panel.echoCancellation")}</span>
           </label>
-          {!EXPERIMENTO_AUDIO.semGanhoAutomatico && (
+          {!AUDIO_EXPERIMENT.withoutAutoGain && (
             <label className="panel-check">
               <input
                 type="checkbox"

@@ -3,7 +3,7 @@
 // The gain is applied after the capture, so moving the control is worth it right away,
 // without renegotiating anything. The gate is after the gain: the level that the meter
 // shows is the same as deciding whether to open or close.
-import { AUDIO, EXPERIMENTO_AUDIO } from "@/config";
+import { AUDIO, AUDIO_EXPERIMENT } from "@/config";
 import type { NoiseInsert } from "@/lib/noise";
 import type {
   MicrophonePreferences,
@@ -38,7 +38,7 @@ export function compensatedGain(
   return (
     Math.max(0, Number(userGain) || 0) *
     (MICROPHONE_COMPENSATION[mode] ?? 1) *
-    EXPERIMENTO_AUDIO.escalaDeGanho
+    AUDIO_EXPERIMENT.gainScale
   );
 }
 
@@ -77,7 +77,7 @@ export async function capturarDispositivo(
 ): Promise<{ fluxo: MediaStream; idUsado: string }> {
   const base = {
     ...preferencias,
-    autoGainControl: EXPERIMENTO_AUDIO.semGanhoAutomatico
+    autoGainControl: AUDIO_EXPERIMENT.withoutAutoGain
       ? false
       : preferencias.autoGainControl,
     channelCount: 1,
@@ -167,7 +167,7 @@ function atualizarPortao(): void {
   // Open quickly so as not to cut off the beginning of the speech; closes slowly so as not to
   // puncture between syllables.
   const aberto =
-    performance.now() - ultimoSom < AUDIO.esperaDoPortaoDoMicrofone;
+    performance.now() - ultimoSom < AUDIO.microphoneGateHold;
   cadeia.portao.gain.setTargetAtTime(
     aberto ? 1 : 0,
     contexto.currentTime,
@@ -200,7 +200,7 @@ export async function aplicarPreferencias(
   try {
     await track.applyConstraints({
       ...preferencias,
-      autoGainControl: EXPERIMENTO_AUDIO.semGanhoAutomatico
+      autoGainControl: AUDIO_EXPERIMENT.withoutAutoGain
         ? false
         : preferencias.autoGainControl,
       channelCount: 1,

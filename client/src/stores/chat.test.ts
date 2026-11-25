@@ -154,12 +154,12 @@ describe("chat button role", () => {
   });
 
   it("reads the role saved in the old format (height)", async () => {
-    localStorage.setItem(STORAGE.chatPosicao, JSON.stringify({ lado: "esquerda", altura: 0.3 }));
+    localStorage.setItem(STORAGE.chatPosition, JSON.stringify({ lado: "esquerda", altura: 0.3 }));
     expect(await reabrir()).toMatchObject({ lado: "esquerda", posicao: 0.3 });
   });
 
   it("corrupted saved value returns to default", async () => {
-    localStorage.setItem(STORAGE.chatPosicao, "{lixo");
+    localStorage.setItem(STORAGE.chatPosition, "{lixo");
     expect(await reabrir()).toMatchObject({ lado: "direita", posicao: 0.82 });
   });
 });

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { CONEXAO } from "@/config";
+import { CONNECTION } from "@/config";
 import { ClienteDeSinalizacao } from "./client";
 
 type Ouvinte = (evento: unknown) => void;
@@ -79,13 +79,13 @@ describe("ClienteDeSinalizacao reconnect", () => {
     socket(0).open();
 
     socket(0).fail();
-    vi.advanceTimersByTime(CONEXAO.esperaParaReconectar - 1);
+    vi.advanceTimersByTime(CONNECTION.reconnectDelay - 1);
     expect(FakeWebSocket.instances).toHaveLength(1);
     vi.advanceTimersByTime(1);
     expect(FakeWebSocket.instances).toHaveLength(2);
 
     socket(1).fail();
-    vi.advanceTimersByTime(CONEXAO.esperaParaReconectar * 2 - 1);
+    vi.advanceTimersByTime(CONNECTION.reconnectDelay * 2 - 1);
     expect(FakeWebSocket.instances).toHaveLength(2);
     vi.advanceTimersByTime(1);
     expect(FakeWebSocket.instances).toHaveLength(3);
@@ -100,7 +100,7 @@ describe("ClienteDeSinalizacao reconnect", () => {
     socket(0).open();
     socket(0).fail();
 
-    vi.advanceTimersByTime(CONEXAO.limiteParaDesistir);
+    vi.advanceTimersByTime(CONNECTION.giveUpTimeout);
 
     expect(cliente.estado.desistiu).toBe(true);
     expect(cliente.estado.reconectando).toBe(false);
@@ -114,7 +114,7 @@ describe("ClienteDeSinalizacao reconnect", () => {
     socket(0).open();
     socket(0).fail();
 
-    vi.advanceTimersByTime(CONEXAO.esperaParaReconectar / 2);
+    vi.advanceTimersByTime(CONNECTION.reconnectDelay / 2);
     expect(FakeWebSocket.instances).toHaveLength(1);
 
     cliente.reconectarAgora();
@@ -123,7 +123,7 @@ describe("ClienteDeSinalizacao reconnect", () => {
     expect(cliente.estado.desistiu).toBe(false);
 
     // The timer that was pending must not open a third socket.
-    vi.advanceTimersByTime(CONEXAO.esperaMaximaParaReconectar);
+    vi.advanceTimersByTime(CONNECTION.maxReconnectDelay);
     expect(FakeWebSocket.instances).toHaveLength(2);
 
     cliente.fechar();
@@ -134,7 +134,7 @@ describe("ClienteDeSinalizacao reconnect", () => {
     cliente.conectar();
     socket(0).open();
     socket(0).fail();
-    vi.advanceTimersByTime(CONEXAO.limiteParaDesistir);
+    vi.advanceTimersByTime(CONNECTION.giveUpTimeout);
     expect(cliente.estado.desistiu).toBe(true);
 
     const antes = FakeWebSocket.instances.length;
@@ -156,7 +156,7 @@ describe("ClienteDeSinalizacao reconnect", () => {
     socket(0).open();
     expect(cliente.estado.conectado).toBe(true);
 
-    vi.advanceTimersByTime(CONEXAO.silencioParaAviso);
+    vi.advanceTimersByTime(CONNECTION.warningSilence);
     expect(cliente.estado.reconectando).toBe(true);
     expect(cliente.estado.conectado).toBe(false);
     expect(cliente.estado.desistiu).toBe(false);
@@ -173,7 +173,7 @@ describe("ClienteDeSinalizacao reconnect", () => {
     cliente.conectar();
     socket(0).open();
 
-    vi.advanceTimersByTime(CONEXAO.silencioAceitavel);
+    vi.advanceTimersByTime(CONNECTION.acceptableSilence);
     expect(cliente.estado.desistiu).toBe(true);
     expect(cliente.estado.reconectando).toBe(false);
     expect(socket(0).readyState).toBe(FakeWebSocket.CLOSED);

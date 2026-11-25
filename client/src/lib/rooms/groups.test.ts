@@ -27,7 +27,7 @@ const LAYOUT: RoomLayout = {
   soltas: ["ESTUDIO"],
 };
 
-const cache = () => JSON.parse(localStorage.getItem(STORAGE.gruposDasSalas) ?? "null");
+const cache = () => JSON.parse(localStorage.getItem(STORAGE.roomGroups) ?? "null");
 
 describe("groups by channel", () => {
   let canal: ReturnType<typeof canalFalso>;
@@ -55,7 +55,7 @@ describe("groups by channel", () => {
   });
 
   it("server without groups does not clear cache", () => {
-    localStorage.setItem(STORAGE.gruposDasSalas, JSON.stringify(LAYOUT));
+    localStorage.setItem(STORAGE.roomGroups, JSON.stringify(LAYOUT));
     canal.chegar({ type: "sala:grupos", layout: null, podeEditar: true });
     expect(useGroups.getState().layout).toBeNull();
     expect(cache()).toEqual(LAYOUT);

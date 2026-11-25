@@ -23,7 +23,7 @@ export function normalizarUrlDoServidor(bruto: string): string | null {
 
 export function servidorSalvo(): string | null {
   try {
-    return localStorage.getItem(STORAGE.servidor);
+    return localStorage.getItem(STORAGE.server);
   } catch {
     return null;
   }
@@ -35,9 +35,9 @@ export function servidorPadrao(): string {
 
 export function salvarServidor(endereco: string): void {
   try {
-    localStorage.setItem(STORAGE.servidor, endereco);
+    localStorage.setItem(STORAGE.server, endereco);
     // A session belongs to the server that issued it.
-    localStorage.removeItem(STORAGE.sessao);
+    localStorage.removeItem(STORAGE.session);
   } catch {
     // Private mode: the app still works for this launch, it just forgets later.
   }
@@ -45,8 +45,8 @@ export function salvarServidor(endereco: string): void {
 
 export function esquecerServidor(): void {
   try {
-    localStorage.removeItem(STORAGE.servidor);
-    localStorage.removeItem(STORAGE.sessao);
+    localStorage.removeItem(STORAGE.server);
+    localStorage.removeItem(STORAGE.session);
   } catch {
     // Nothing to forget.
   }

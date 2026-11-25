@@ -4,7 +4,7 @@
 // refactoring: (1) WebSocket dropping does NOT drop media connections, which
 // they remain alive; (2) when reconnecting, an attempt is made to resume the same seat, and only
 // When that fails, you start again from scratch.
-import { CONEXAO, PROTOCOLO, VERSAO } from "@/config";
+import { CONNECTION, PROTOCOL, VERSION } from "@/config";
 import { servidorSalvo } from "@/lib/server-url";
 import { i18n } from "@/i18n";
 import { translateServerMessage } from "@/lib/serverMessages";
@@ -115,7 +115,7 @@ export class ClienteDeSinalizacao {
       // after knowing who arrived, and we only trust after knowing where
       // chegamos.
       this.apresentado = false;
-      this.enviar({ type: "cliente", protocolo: PROTOCOLO, versao: VERSAO, wire: "en" });
+      this.enviar({ type: "cliente", protocolo: PROTOCOL, versao: VERSION, wire: "en" });
       this.medirLatencia();
 
       if (this.seatToken && this.salaParaRetomar) {
@@ -161,14 +161,14 @@ export class ClienteDeSinalizacao {
       }
       if (message.type === "vertice") {
         this.servidor = { protocolo: message.protocolo, versao: message.versao };
-        this.apresentado = message.protocolo === PROTOCOLO;
+        this.apresentado = message.protocolo === PROTOCOL;
         if (!this.apresentado) {
           this.recusar(
             i18n.t("incompatibility.versionMismatch", {
               versaoServidor: message.versao,
               protocoloServidor: message.protocolo,
-              versaoApp: VERSAO,
-              protocoloApp: PROTOCOLO,
+              versaoApp: VERSION,
+              protocoloApp: PROTOCOL,
             }),
           );
           return;
@@ -218,11 +218,11 @@ export class ClienteDeSinalizacao {
             desistiu: true,
             incompativel: undefined,
           });
-        }, CONEXAO.limiteParaDesistir);
+        }, CONNECTION.giveUpTimeout);
 
       const espera = Math.min(
-        CONEXAO.esperaParaReconectar * 2 ** this.tentativas,
-        CONEXAO.esperaMaximaParaReconectar,
+        CONNECTION.reconnectDelay * 2 ** this.tentativas,
+        CONNECTION.maxReconnectDelay,
       );
       this.tentativas += 1;
       this.cancelarReconexaoPendente();
@@ -243,12 +243,12 @@ export class ClienteDeSinalizacao {
       if (!visivel) return;
       const limiteDeAviso = visivel
         ? Math.min(
-            CONEXAO.silencioParaAviso,
-            CONEXAO.silencioVisivelParaAviso,
+            CONNECTION.warningSilence,
+            CONNECTION.visibleWarningSilence,
           )
-        : CONEXAO.silencioParaAviso;
+        : CONNECTION.warningSilence;
       if (silencio < limiteDeAviso) return;
-      if (silencio >= CONEXAO.silencioAceitavel) {
+      if (silencio >= CONNECTION.acceptableSilence) {
         console.warn("Server stopped answering; reconnecting.");
         this.atualizar({
           conectado: false,
@@ -268,7 +268,7 @@ export class ClienteDeSinalizacao {
           incompativel: undefined,
         });
       }
-    }, CONEXAO.intervaloDoVigia);
+    }, CONNECTION.watchdogInterval);
   }
 
   /**
@@ -360,7 +360,7 @@ export class ClienteDeSinalizacao {
     medir();
     this.relogioDaLatencia = window.setInterval(
       medir,
-      CONEXAO.intervaloDaLatencia,
+      CONNECTION.latencyInterval,
     );
   }
 
@@ -376,8 +376,8 @@ export class ClienteDeSinalizacao {
     this.latencia =
       this.latencia === null
         ? ida
-        : this.latencia * (1 - CONEXAO.pesoDaLatencia) +
-          ida * CONEXAO.pesoDaLatencia;
+        : this.latencia * (1 - CONNECTION.latencyWeight) +
+          ida * CONNECTION.latencyWeight;
     this.aoMedir?.(Math.round(this.latencia));
   }
 

@@ -11,7 +11,7 @@ export function saveRefresh(refresh?: string, expiraEm?: number): void {
   if (!refresh || !expiraEm) return;
   try {
     localStorage.setItem(
-      STORAGE.sessao,
+      STORAGE.session,
       JSON.stringify({ refresh, expiraEm }),
     );
   } catch {
@@ -24,7 +24,7 @@ export function saveRefresh(refresh?: string, expiraEm?: number): void {
 export function readRefresh(): SessaoSalva | null {
   try {
     const bruto = JSON.parse(
-      localStorage.getItem(STORAGE.sessao) ?? "null",
+      localStorage.getItem(STORAGE.session) ?? "null",
     ) as Partial<SessaoSalva> | null;
     if (
       bruto &&
@@ -43,7 +43,7 @@ export function readRefresh(): SessaoSalva | null {
 
 export function forgetRefresh(): void {
   try {
-    localStorage.removeItem(STORAGE.sessao);
+    localStorage.removeItem(STORAGE.session);
   } catch {
     /*
  * no storage

@@ -58,7 +58,7 @@ export function getContext(): AudioContext | null {
     try {
       contexto = new AudioContext();
       master = contexto.createGain();
-      master.gain.value = Math.min(volumeDesejado, AUDIO.volumeMaximo);
+      master.gain.value = Math.min(volumeDesejado, AUDIO.maxVolume);
       master.connect(contexto.destination);
       vozes = contexto.createGain();
       vozes.gain.value = surdoDesejado ? 0 : 1;
@@ -175,7 +175,7 @@ export function setMasterVolume(value: number, deafened: boolean): void {
   // Without context there is still nothing to adjust; the value is saved for when
   // it is born, and so changing the volume does not force creation too early.
   if (!contexto || !master || !vozes) return;
-  master.gain.value = Math.min(value, AUDIO.volumeMaximo);
+  master.gain.value = Math.min(value, AUDIO.maxVolume);
   vozes.gain.value = deafened ? 0 : 1;
   // Without Web Audio, the silence has to be in the element itself.
   for (const output of saidas.values())

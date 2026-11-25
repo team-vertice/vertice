@@ -17,7 +17,7 @@ export const ATALHOS_PADRAO: MapaDeAtalhos = {
 
 function lerAtalhos(): MapaDeAtalhos {
   try {
-    const guardados = JSON.parse(localStorage.getItem(STORAGE.atalhos) ?? "null");
+    const guardados = JSON.parse(localStorage.getItem(STORAGE.shortcuts) ?? "null");
     if (guardados && typeof guardados === "object") {
       const mapa = { ...ATALHOS_PADRAO };
       for (const acao of Object.keys(mapa) as AcaoDeAtalho[])
@@ -61,7 +61,7 @@ export const useShortcuts = create<ShortcutsState>((set) => ({
         if (other !== acao && shortcut && atalhos[other] === shortcut) atalhos[other] = null;
       atalhos[acao] = shortcut;
       try {
-        localStorage.setItem(STORAGE.atalhos, JSON.stringify(atalhos));
+        localStorage.setItem(STORAGE.shortcuts, JSON.stringify(atalhos));
       } catch {
         /*
  * private mode: valid only in this session

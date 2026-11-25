@@ -39,7 +39,7 @@ const codigosValidos = (bruto: unknown): string[] =>
 export function readLayout(): RoomLayout | null {
   try {
     const lido = JSON.parse(
-      localStorage.getItem(STORAGE.gruposDasSalas) ?? "null",
+      localStorage.getItem(STORAGE.roomGroups) ?? "null",
     ) as Partial<RoomLayout> | null;
     if (!lido || !Array.isArray(lido.grupos)) return null;
     const vistos = new Set<string>();
@@ -71,7 +71,7 @@ export function readLayout(): RoomLayout | null {
 
 export function saveLayout(layout: RoomLayout): void {
   try {
-    localStorage.setItem(STORAGE.gruposDasSalas, JSON.stringify(layout));
+    localStorage.setItem(STORAGE.roomGroups, JSON.stringify(layout));
   } catch {
     /*
  * private mode: valid only in this session
@@ -85,7 +85,7 @@ export function saveLayout(layout: RoomLayout): void {
 function ordemAntiga(): { voz: string[]; texto: string[] } | null {
   try {
     const lido = JSON.parse(
-      localStorage.getItem(STORAGE.ordemDasSalas) ?? "null",
+      localStorage.getItem(STORAGE.roomOrder) ?? "null",
     ) as { voz?: unknown; texto?: unknown } | null;
     if (!lido || typeof lido !== "object") return null;
     return { voz: codigosValidos(lido.voz), texto: codigosValidos(lido.texto) };

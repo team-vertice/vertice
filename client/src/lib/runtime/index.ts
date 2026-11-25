@@ -2,7 +2,7 @@
 //
 // It's the only place that knows all the pieces. Features call actions from here
 // and read the stores; none of them talk to lib/ directly.
-import { STORAGE, PADROES } from "@/config";
+import { STORAGE, DEFAULTS } from "@/config";
 import { i18n, forcedLanguageFromUrl } from "@/i18n";
 import { normalizeLanguage } from "@/i18n/languages";
 import { translateServerMessage } from "@/lib/serverMessages";
@@ -1172,7 +1172,7 @@ export async function publicarSomDaTransmissaoParaTeste(
   atualizarTransmissoes();
 }
 
-export { PADROES };
+export { DEFAULTS };
 
 /**
  * Inspection surface for end-to-end routes. Stay out of

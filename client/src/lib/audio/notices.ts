@@ -98,7 +98,7 @@ function play(buffer: AudioBuffer): void {
   if (!context || !master) return;
   try {
     gain ??= context.createGain();
-    gain.gain.value = AUDIO.ganhoDosAvisos;
+    gain.gain.value = AUDIO.noticeGain;
     gain.connect(master);
     const source = context.createBufferSource();
     source.buffer = buffer;

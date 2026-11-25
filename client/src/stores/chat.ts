@@ -24,7 +24,7 @@ const pin = (value: number) => Math.min(1, Math.max(0, value));
 
 function readPosition(): { lado: ChatSide; posicao: number } {
   try {
-    const storedMessage = JSON.parse(localStorage.getItem(STORAGE.chatPosicao) ?? "null");
+    const storedMessage = JSON.parse(localStorage.getItem(STORAGE.chatPosition) ?? "null");
     if (storedMessage && SIDES.includes(storedMessage.lado))
       return {
         lado: storedMessage.lado,
@@ -167,7 +167,7 @@ export const useChat = create<ChatState>((set) => ({
   posicionar: (side, position) => {
     const choice = { lado: side, posicao: pin(position) };
     try {
-      localStorage.setItem(STORAGE.chatPosicao, JSON.stringify(choice));
+      localStorage.setItem(STORAGE.chatPosition, JSON.stringify(choice));
     } catch {
       /*
  * private mode: valid only in this session

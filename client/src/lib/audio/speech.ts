@@ -30,9 +30,9 @@ export function whoIsSpeaking(
   const speaking = new Set<string>();
 
   const avaliar = (id: string, level: number) => {
-    if (level >= AUDIO.limiarDeFala) ultimoSom.set(id, now);
+    if (level >= AUDIO.speechThreshold) ultimoSom.set(id, now);
     const desde = ultimoSom.get(id);
-    if (desde !== undefined && now - desde < AUDIO.esperaDaFala)
+    if (desde !== undefined && now - desde < AUDIO.speechHold)
       speaking.add(id);
   };
 

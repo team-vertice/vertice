@@ -71,7 +71,7 @@ interface Props {
 function lerGruposRecolhidos(): Record<string, boolean> {
   try {
     const lidos = JSON.parse(
-      localStorage.getItem(STORAGE.gruposRecolhidos) ?? "{}",
+      localStorage.getItem(STORAGE.collapsedGroups) ?? "{}",
     ) as Record<string, unknown> | null;
     if (!lidos || typeof lidos !== "object" || Array.isArray(lidos)) return {};
     const recolhidos: Record<string, boolean> = {};
@@ -89,7 +89,7 @@ function lerGruposRecolhidos(): Record<string, boolean> {
 function lerRecolhidas(): string[] {
   try {
     const lidas = JSON.parse(
-      localStorage.getItem(STORAGE.participantesRecolhidos) ?? "[]",
+      localStorage.getItem(STORAGE.collapsedParticipants) ?? "[]",
     );
     return Array.isArray(lidas)
       ? lidas.filter((c): c is string => typeof c === "string")
@@ -220,7 +220,7 @@ export function BarraLateral({
     setRecolhidos((atual) => {
       const next = { ...atual, [id]: !atual[id] };
       try {
-        localStorage.setItem(STORAGE.gruposRecolhidos, JSON.stringify(next));
+        localStorage.setItem(STORAGE.collapsedGroups, JSON.stringify(next));
       } catch {
         /*
          * private mode: valid only in this session
@@ -236,7 +236,7 @@ export function BarraLateral({
     setRecolhidas(proximas);
     try {
       localStorage.setItem(
-        STORAGE.participantesRecolhidos,
+        STORAGE.collapsedParticipants,
         JSON.stringify(proximas),
       );
     } catch {

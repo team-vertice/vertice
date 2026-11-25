@@ -130,7 +130,7 @@ describe("EntradaModal", () => {
     await userEvent.type(screen.getByTestId("entrada-nome"), "marina");
     await userEvent.click(screen.getByTestId("botao-visitante"));
     expect(runtime.entrarComoVisitante).toHaveBeenCalledWith("marina");
-    expect(localStorage.getItem(STORAGE.nome)).toBe("marina");
+    expect(localStorage.getItem(STORAGE.name)).toBe("marina");
   });
 
   it("does not close the modal before the server answers", async () => {

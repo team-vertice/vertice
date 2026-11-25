@@ -1,7 +1,7 @@
 // Audio adjustments. All local except microphone gain — which changes what
 // the others hear it and so it is in a separate section of the interface.
 import { create } from "zustand";
-import { STORAGE, PADROES, EXPERIMENTO_AUDIO } from "@/config";
+import { STORAGE, DEFAULTS, AUDIO_EXPERIMENT } from "@/config";
 import type {
   MicrophonePreferences,
   NoiseSuppressionMode,
@@ -43,13 +43,13 @@ function modoDeSupressao(
 }
 
 const preferenciasIniciais = {
-  ...lerJson(STORAGE.microfone, { ...PADROES.microfone }),
-  ...(EXPERIMENTO_AUDIO.semGanhoAutomatico
+  ...lerJson(STORAGE.microphone, { ...DEFAULTS.microphone }),
+  ...(AUDIO_EXPERIMENT.withoutAutoGain
     ? { autoGainControl: false }
     : {}),
 };
 const modoDeSupressaoInicial = modoDeSupressao(
-  lerTexto(STORAGE.microfoneModo) || null,
+  lerTexto(STORAGE.microphoneMode) || null,
   preferenciasIniciais.noiseSuppression,
 );
 
@@ -87,7 +87,7 @@ function save(key: string, value: unknown): void {
  * impossible, so it's an old reading and goes back to the right scale.
  */
 function lerSensibilidade(): number {
-  const guardado = lerNumero(STORAGE.sensibilidade, 0);
+  const guardado = lerNumero(STORAGE.sensitivity, 0);
   return Math.min(1, Math.max(0, guardado > 1 ? guardado / 100 : guardado));
 }
 
@@ -154,8 +154,8 @@ export const useAudio = create<AudioState>((set, get) => ({
   mudo: false,
   surdo: false,
   microfoneAntesDaSurdez: true,
-  volumeGeral: lerNumero(STORAGE.volumeGeral, 1),
-  ganhoDoMicrofone: lerNumero(STORAGE.ganhoDoMicrofone, 1),
+  volumeGeral: lerNumero(STORAGE.masterVolume, 1),
+  ganhoDoMicrofone: lerNumero(STORAGE.microphoneGain, 1),
   sensibilidade: lerSensibilidade(),
   preferenciasDoMicrofone: preferenciasIniciais,
   supressaoDeRuido: modoDeSupressaoInicial,
@@ -163,14 +163,14 @@ export const useAudio = create<AudioState>((set, get) => ({
     STORAGE.volumes,
     {},
   ),
-  avisosSonoros: localStorage.getItem(STORAGE.avisosSonoros) !== "0",
-  volumeDosEfeitos: lerNumero(STORAGE.volumeDosEfeitos, 1),
-  receberShake: localStorage.getItem(STORAGE.receberShake) !== "0",
-  notificacoes: localStorage.getItem(STORAGE.notificacoes) !== "0",
-  somDasNotificacoes: localStorage.getItem(STORAGE.somDasNotificacoes) !== "0",
-  protecaoExtra: localStorage.getItem(STORAGE.protecaoDeRetorno) === "1",
-  microfoneId: lerTexto(STORAGE.microfoneId),
-  saidaId: lerTexto(STORAGE.saidaId),
+  avisosSonoros: localStorage.getItem(STORAGE.soundNotices) !== "0",
+  volumeDosEfeitos: lerNumero(STORAGE.effectsVolume, 1),
+  receberShake: localStorage.getItem(STORAGE.receiveShake) !== "0",
+  notificacoes: localStorage.getItem(STORAGE.notifications) !== "0",
+  somDasNotificacoes: localStorage.getItem(STORAGE.notificationSound) !== "0",
+  protecaoExtra: localStorage.getItem(STORAGE.returnProtection) === "1",
+  microfoneId: lerTexto(STORAGE.microphoneId),
+  saidaId: lerTexto(STORAGE.outputId),
 
   definirMudo: (muted) => set({ mudo: muted }),
   definirSurdo: (deafened, microfoneAntes) =>
@@ -179,15 +179,15 @@ export const useAudio = create<AudioState>((set, get) => ({
       microfoneAntesDaSurdez: microfoneAntes ?? state.microfoneAntesDaSurdez,
     })),
   setMasterVolume: (volumeGeral) => {
-    save(STORAGE.volumeGeral, String(volumeGeral));
+    save(STORAGE.masterVolume, String(volumeGeral));
     set({ volumeGeral });
   },
   definirGanhoDoMicrofone: (ganhoDoMicrofone) => {
-    save(STORAGE.ganhoDoMicrofone, String(ganhoDoMicrofone));
+    save(STORAGE.microphoneGain, String(ganhoDoMicrofone));
     set({ ganhoDoMicrofone });
   },
   setSensitivity: (sensibilidade) => {
-    save(STORAGE.sensibilidade, String(sensibilidade));
+    save(STORAGE.sensitivity, String(sensibilidade));
     set({ sensibilidade });
   },
   definirPreferencias: (mudanca) =>
@@ -195,11 +195,11 @@ export const useAudio = create<AudioState>((set, get) => ({
       const preferenciasDoMicrofone = {
         ...state.preferenciasDoMicrofone,
         ...mudanca,
-        ...(EXPERIMENTO_AUDIO.semGanhoAutomatico
+        ...(AUDIO_EXPERIMENT.withoutAutoGain
           ? { autoGainControl: false }
           : {}),
       };
-      save(STORAGE.microfone, preferenciasDoMicrofone);
+      save(STORAGE.microphone, preferenciasDoMicrofone);
       // The checkbox still exists in a few internal calls; keep the public
       // three-state mode in sync with it.
       const supressaoDeRuido =
@@ -208,7 +208,7 @@ export const useAudio = create<AudioState>((set, get) => ({
             ? "web"
             : "off"
           : state.supressaoDeRuido;
-      save(STORAGE.microfoneModo, supressaoDeRuido);
+      save(STORAGE.microphoneMode, supressaoDeRuido);
       return { preferenciasDoMicrofone, supressaoDeRuido };
     }),
   definirSupressaoDeRuido: (mode) =>
@@ -217,50 +217,50 @@ export const useAudio = create<AudioState>((set, get) => ({
         ...state.preferenciasDoMicrofone,
         noiseSuppression: mode === "web",
       };
-      save(STORAGE.microfone, preferenciasDoMicrofone);
-      save(STORAGE.microfoneModo, mode);
+      save(STORAGE.microphone, preferenciasDoMicrofone);
+      save(STORAGE.microphoneMode, mode);
       return { supressaoDeRuido: mode, preferenciasDoMicrofone };
     }),
   volumesDe: (name) =>
-    get().volumes[name] ?? { ...PADROES.volumes },
+    get().volumes[name] ?? { ...DEFAULTS.volumes },
   ajustarVolume: (name, mudanca) =>
     set((state) => {
-      const atual = state.volumes[name] ?? { ...PADROES.volumes };
+      const atual = state.volumes[name] ?? { ...DEFAULTS.volumes };
       const volumes = { ...state.volumes, [name]: { ...atual, ...mudanca } };
       save(STORAGE.volumes, volumes);
       return { volumes };
     }),
   definirAvisosSonoros: (avisosSonoros) => {
-    save(STORAGE.avisosSonoros, avisosSonoros ? "1" : "0");
+    save(STORAGE.soundNotices, avisosSonoros ? "1" : "0");
     set({ avisosSonoros });
   },
   definirVolumeDosEfeitos: (value) => {
     const volumeDosEfeitos = Math.min(2, Math.max(0, value));
-    save(STORAGE.volumeDosEfeitos, String(volumeDosEfeitos));
+    save(STORAGE.effectsVolume, String(volumeDosEfeitos));
     set({ volumeDosEfeitos });
   },
   definirReceberShake: (receberShake) => {
-    save(STORAGE.receberShake, receberShake ? "1" : "0");
+    save(STORAGE.receiveShake, receberShake ? "1" : "0");
     set({ receberShake });
   },
   definirNotificacoes: (notifications) => {
-    save(STORAGE.notificacoes, notifications ? "1" : "0");
+    save(STORAGE.notifications, notifications ? "1" : "0");
     set({ notificacoes: notifications });
   },
   definirSomDasNotificacoes: (somDasNotificacoes) => {
-    save(STORAGE.somDasNotificacoes, somDasNotificacoes ? "1" : "0");
+    save(STORAGE.notificationSound, somDasNotificacoes ? "1" : "0");
     set({ somDasNotificacoes });
   },
   definirProtecaoExtra: (protecaoExtra) => {
-    save(STORAGE.protecaoDeRetorno, protecaoExtra ? "1" : "0");
+    save(STORAGE.returnProtection, protecaoExtra ? "1" : "0");
     set({ protecaoExtra });
   },
   definirMicrofoneId: (microfoneId) => {
-    guardarOuApagar(STORAGE.microfoneId, microfoneId);
+    guardarOuApagar(STORAGE.microphoneId, microfoneId);
     set({ microfoneId });
   },
   definirSaidaId: (saidaId) => {
-    guardarOuApagar(STORAGE.saidaId, saidaId);
+    guardarOuApagar(STORAGE.outputId, saidaId);
     set({ saidaId });
   },
 }));

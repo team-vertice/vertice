@@ -167,7 +167,7 @@ describe("local Nuuvia VPN store", () => {
         password: "",
       }),
     );
-    localStorage.setItem(STORAGE.servidor, "http://10.240.9.9:41237");
+    localStorage.setItem(STORAGE.server, "http://10.240.9.9:41237");
     const promessa = store.useLocalVpn.getState().iniciar();
     await vi.waitFor(() => expect(vpn.connect).toHaveBeenCalled());
     emitir({
@@ -178,7 +178,7 @@ describe("local Nuuvia VPN store", () => {
     await promessa;
     expect(store.useLocalVpn.getState().ready).toBe(true);
     expect(store.useLocalVpn.getState().phase).toBe("error");
-    expect(localStorage.getItem(STORAGE.servidor)).toBeNull();
+    expect(localStorage.getItem(STORAGE.server)).toBeNull();
   });
 
   it("reuses the live agent room after a renderer reload", async () => {
@@ -260,7 +260,7 @@ describe("local Nuuvia VPN store", () => {
       hostIp: "10.240.9.9",
       serverUrl: "http://10.240.9.9:41237",
     });
-    expect(localStorage.getItem(STORAGE.servidor)).toBe(
+    expect(localStorage.getItem(STORAGE.server)).toBe(
       "http://10.240.9.9:41237",
     );
     expect(JSON.parse(localStorage.getItem(STORAGE.localVpn) ?? "{}")).toEqual({

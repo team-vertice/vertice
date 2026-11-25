@@ -84,7 +84,7 @@ const LAYOUT = {
  * Layout that went to the server (here, to the local cache).
  */
 const leituraDeLayout = () =>
-  JSON.parse(localStorage.getItem(STORAGE.gruposDasSalas) ?? "{}") as {
+  JSON.parse(localStorage.getItem(STORAGE.roomGroups) ?? "{}") as {
     grupos: { id: string; nome: string; salas: string[] }[];
     soltas: string[];
   };
@@ -393,7 +393,7 @@ describe("list of rooms with participants", () => {
   it("guest does not send any layout to the server", () => {
     useGroups.setState({ layout: null, podeEditar: false, recebido: true });
     montar();
-    expect(localStorage.getItem(STORAGE.gruposDasSalas)).toBeNull();
+    expect(localStorage.getItem(STORAGE.roomGroups)).toBeNull();
   });
 
   it("group gear opens group permissions", () => {

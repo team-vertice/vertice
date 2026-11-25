@@ -78,7 +78,7 @@ export function EntradaModal({
   // from the host. Its local accounts belong to the host, not to this screen.
   const servidorRemoto = (() => {
     try {
-      const salvo = localStorage.getItem(STORAGE.servidor);
+      const salvo = localStorage.getItem(STORAGE.server);
       return Boolean(
         salvo && salvo.replace(/\/$/, "") !== location.origin.replace(/\/$/, ""),
       );
@@ -111,7 +111,7 @@ export function EntradaModal({
   }, [contaPropria]);
   const [lembrado, setLembrado] = useState(() => nomeLembrado());
   const [name, setNome] = useState(
-    () => localStorage.getItem(STORAGE.nome) ?? "",
+    () => localStorage.getItem(STORAGE.name) ?? "",
   );
   const [usuario, setUsuario] = useState("");
   const [password, setSenha] = useState("");
@@ -196,7 +196,7 @@ export function EntradaModal({
     event.preventDefault();
     const clean = name.trim();
     if (!clean) return;
-    localStorage.setItem(STORAGE.nome, clean);
+    localStorage.setItem(STORAGE.name, clean);
     if (clean !== nomeAtual) entrarComoVisitante(clean);
     setLembrado(clean);
   };
