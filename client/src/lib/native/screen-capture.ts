@@ -1,4 +1,4 @@
-import { appNativoAndroid } from "./background";
+import { isAndroidNativeApp } from "./background";
 
 interface ScreenCaptureStart {
   active?: boolean;
@@ -41,7 +41,7 @@ export interface CapturaNativaDeTela {
 export async function iniciarCapturaDeTelaNativa(
   aoSerParadaPeloSistema: () => void,
 ): Promise<CapturaNativaDeTela | null> {
-  if (!appNativoAndroid()) return null;
+  if (!isAndroidNativeApp()) return null;
   const native = plugin();
   if (!native) throw new Error("ScreenCapture plugin is not available");
 
@@ -134,5 +134,5 @@ export async function iniciarCapturaDeTelaNativa(
 }
 
 export function capturaDeTelaNativaDisponivel(): boolean {
-  return appNativoAndroid() && Boolean(plugin());
+  return isAndroidNativeApp() && Boolean(plugin());
 }

@@ -16,7 +16,7 @@ const plugin = (): BackgroundCallPlugin | undefined =>
   capacitor()?.Plugins?.BackgroundCall as BackgroundCallPlugin | undefined;
 
 /** The Capacitor shell is Android-only for now. */
-export const appNativoAndroid = (): boolean => {
+export const isAndroidNativeApp = (): boolean => {
   const cap = capacitor();
   return Boolean(cap?.isNativePlatform?.() && cap.getPlatform?.() === "android");
 };
@@ -29,12 +29,12 @@ export const appNativoAndroid = (): boolean => {
  * native bridge finishes after the first React effect, and the imported object
  * would still look like a web runtime.
  */
-export async function manterChamadaNativa(ativa: boolean): Promise<void> {
-  if (!appNativoAndroid()) return;
+export async function keepNativeCall(active: boolean): Promise<void> {
+  if (!isAndroidNativeApp()) return;
   const native = plugin();
   if (!native) return;
   try {
-    await (ativa ? native.start() : native.stop());
+    await (active ? native.start() : native.stop());
   } catch (error) {
     console.warn("BackgroundCall:", error);
   }

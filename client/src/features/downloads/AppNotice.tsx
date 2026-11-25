@@ -9,7 +9,7 @@ import {
   type ServerDownloads,
 } from "@/lib/downloads/downloads";
 import { getDesktopBridge } from "@/lib/desktop/bridge";
-import { appNativoAndroid } from "@/lib/native/background";
+import { isAndroidNativeApp } from "@/lib/native/background";
 import { serverHttpAddress } from "@/lib/signaling/client";
 
 // Only once per session (the tab): marked when the warning appears, not when it is
@@ -61,7 +61,7 @@ export function AppNotice({
     Boolean(bridge) || /\bElectron\//i.test(navigator.userAgent);
   const system = bridge
     ? null
-    : appNativoAndroid()
+    : isAndroidNativeApp()
       ? null
       : browserSystem(navigator.userAgent);
 

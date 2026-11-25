@@ -23,7 +23,7 @@ import { createAttentionActions } from "./attention";
 import { createAudioActions, estadoDoMicrofone } from "./audio";
 import { createStreamingActions, estadoDaTransmissao } from "./streaming";
 import { createCameraActions, cameraState } from "./camera";
-import { manterChamadaNativa } from "@/lib/native/background";
+import { keepNativeCall } from "@/lib/native/background";
 import { playNotice } from "../audio/notices";
 import {
   applyVolume,
@@ -114,7 +114,7 @@ function terminarSessao(motivo: string | null): void {
   // Without a session there is no room: loosen the media connections and the microphone.
   desmontarPares();
   pararMicrofone();
-  void manterChamadaNativa(false);
+  void keepNativeCall(false);
   void cameraActions.stopCamera();
   if (useStreaming.getState().sharing) void stopStreaming();
   const call = useCall.getState();
@@ -482,7 +482,7 @@ function tratar(message: ServerMessage): void {
         useVpn.getState().clear();
       desmontarPares();
       call.definirSala(message.room);
-      void manterChamadaNativa(true);
+      void keepNativeCall(true);
       call.fecharPedidoDeSenha();
       sinalizacao.salaParaRetomar = message.room.code;
       const anteriores = new Map(call.participantes.map((item) => [item.id, item]));
@@ -524,7 +524,7 @@ function tratar(message: ServerMessage): void {
     }
     case "retomado": {
       // We returned to the same wave: the media connections remained standing.
-      void manterChamadaNativa(true);
+      void keepNativeCall(true);
       sinalizacao.seatToken = message.token ?? null;
       if (call.modo !== "servidor") sinalizacao.token = message.token ?? null;
       useCall.setState({ meuId: message.id });
@@ -1090,7 +1090,7 @@ export function sairDaSala(): void {
   desmontarPares();
   useCall.getState().definirSala(null);
   sinalizacao.salaParaRetomar = null;
-  void manterChamadaNativa(false);
+  void keepNativeCall(false);
   if (useStreaming.getState().sharing) void stopStreaming();
   pararMicrofone();
   void cameraActions.stopCamera();

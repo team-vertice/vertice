@@ -4,7 +4,7 @@ import "@/styles/actions.css";
 import { useEffect, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { getDesktopBridge } from "@/lib/desktop/bridge";
-import { appNativoAndroid } from "@/lib/native/background";
+import { isAndroidNativeApp } from "@/lib/native/background";
 import { reconectarAgora } from "@/lib/runtime";
 import { serverHttpAddress } from "@/lib/signaling/client";
 import { forgetServer } from "@/lib/server-url";
@@ -21,7 +21,7 @@ export function AvisoDeServidorFora() {
   const situacao = useCall((state) => state.situacao);
   const incompatibilidade = useCall((state) => state.incompatibilidade);
   const ponte = getDesktopBridge();
-  const nativoAndroid = appNativoAndroid();
+  const nativoAndroid = isAndroidNativeApp();
 
   const offline = situacao === "sem-conexao" && !incompatibilidade;
   const [endereco, setEndereco] = useState("");

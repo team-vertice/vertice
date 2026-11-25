@@ -1,4 +1,4 @@
-import { appNativoAndroid } from "./background";
+import { isAndroidNativeApp } from "./background";
 
 interface LocalNotifyPlugin {
   requestPermission(): Promise<{ granted?: boolean }>;
@@ -18,7 +18,7 @@ const plugin = (): LocalNotifyPlugin | undefined =>
   ).Capacitor?.Plugins?.LocalNotify as LocalNotifyPlugin | undefined;
 
 export function notificacaoNativaDisponivel(): boolean {
-  return appNativoAndroid();
+  return isAndroidNativeApp();
 }
 
 export async function pedirPermissaoNotificacaoNativa(): Promise<boolean> {

@@ -1,4 +1,4 @@
-import { appNativoAndroid } from "./background";
+import { isAndroidNativeApp } from "./background";
 
 interface ListenerHandle {
   remove: () => Promise<void>;
@@ -39,12 +39,12 @@ const plugin = (): AppUpdatePlugin | undefined =>
   ).Capacitor?.Plugins?.AppUpdate as AppUpdatePlugin | undefined;
 
 export function atualizacaoAndroidDisponivel(): boolean {
-  return appNativoAndroid() && Boolean(plugin());
+  return isAndroidNativeApp() && Boolean(plugin());
 }
 
 export async function infoDoAppAndroid(): Promise<InfoDoAppAndroid | null> {
   const native = plugin();
-  if (!appNativoAndroid() || !native) return null;
+  if (!isAndroidNativeApp() || !native) return null;
   try {
     return await native.info();
   } catch (error) {
@@ -59,7 +59,7 @@ export async function instalarAtualizacaoAndroid(
   aoProgredir: (percentual: number) => void,
 ): Promise<{ needsPermission?: boolean; ready?: boolean; error?: string }> {
   const native = plugin();
-  if (!appNativoAndroid() || !native) {
+  if (!isAndroidNativeApp() || !native) {
     throw new Error("AppUpdate plugin is not available");
   }
   const listener = await native.addListener("progress", (data) => {
@@ -75,7 +75,7 @@ export async function instalarAtualizacaoAndroid(
 
 export async function abrirConfiguracoesDeInstalacao(): Promise<void> {
   const native = plugin();
-  if (!appNativoAndroid() || !native) return;
+  if (!isAndroidNativeApp() || !native) return;
   try {
     await native.openInstallSettings();
   } catch (error) {

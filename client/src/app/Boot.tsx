@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { App } from "@/app/App";
 import { ServerSetup } from "@/features/setup/ServerSetup";
-import { appNativoAndroid } from "@/lib/native/background";
+import { isAndroidNativeApp } from "@/lib/native/background";
 import { savedServer } from "@/lib/server-url";
 
 type Estado = "checando" | "app" | "servidor";
@@ -21,7 +21,7 @@ export function Boot() {
       if (!ativo) return;
       const local = location.hostname === "localhost";
       setEstado(
-        appNativoAndroid() && local && !savedServer() ? "servidor" : "app",
+        isAndroidNativeApp() && local && !savedServer() ? "servidor" : "app",
       );
     };
     // Capacitor can finish injecting the bridge shortly after the first paint.
