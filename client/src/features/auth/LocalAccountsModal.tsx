@@ -84,10 +84,10 @@ export function LocalAccountsModal({
 
   return (
     <Modal
-      titulo={t("auth.account.localAccounts")}
-      descricao={t("auth.account.localAccountsHint")}
-      aberto={aberto}
-      aoFechar={aoFechar}
+      title={t("auth.account.localAccounts")}
+      description={t("auth.account.localAccountsHint")}
+      open={aberto}
+      onClose={aoFechar}
       testId="modal-contas-locais"
       className="contas-locais-modal"
     >

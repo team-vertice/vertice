@@ -264,22 +264,22 @@ export function PermissoesDaSalaModal({ code, grupo = null, aoFechar }: Props) {
 
   return (
     <Modal
-      titulo={
+      title={
         editandoGrupo
           ? t("rooms.permissions.titleGroup")
           : t("rooms.permissions.titleRoom")
       }
       eyebrow={editandoGrupo ? grupo?.nome : code ?? undefined}
-      descricao={
+      description={
         editandoGrupo
           ? t("rooms.permissions.descriptionGroup")
           : t("rooms.permissions.descriptionRoom")
       }
-      aberto={aberto}
-      aoFechar={aoFechar}
+      open={aberto}
+      onClose={aoFechar}
       testId="modal-permissoes-da-sala"
       className="permissoes-sala"
-      rodape={
+      footer={
         code && !editandoGrupo ? (
           permanente ? (
             <span className="sala-permissoes__rodape-nota" data-testid="sala-permanente">

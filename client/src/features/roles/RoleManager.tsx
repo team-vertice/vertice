@@ -554,11 +554,11 @@ export function GerenciadorDeCargos({ aberto, aoFechar }: Props) {
 
   return (
     <Modal
-      titulo={t("roles.title")}
+      title={t("roles.title")}
       eyebrow={t("roles.eyebrow")}
-      descricao={t("roles.description")}
-      aberto
-      aoFechar={aoFechar}
+      description={t("roles.description")}
+      open
+      onClose={aoFechar}
       testId="modal-cargos"
       className="modal--cargos"
     >

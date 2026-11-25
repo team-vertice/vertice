@@ -30,11 +30,11 @@ export function SenhaDaSalaModal() {
 
   return (
     <Modal
-      titulo={t("rooms.password.title", { nome: name })}
+      title={t("rooms.password.title", { nome: name })}
       eyebrow={t("rooms.password.eyebrow")}
-      descricao={t("rooms.password.description")}
-      aberto
-      aoFechar={close}
+      description={t("rooms.password.description")}
+      open
+      onClose={close}
       testId="modal-senha-da-sala"
     >
       <form onSubmit={join}>

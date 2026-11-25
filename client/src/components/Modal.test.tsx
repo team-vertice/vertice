@@ -4,35 +4,35 @@ import { Modal } from "./Modal";
 
 describe("Modal", () => {
   it("close with Esc", () => {
-    const aoFechar = vi.fn();
+    const onClose = vi.fn();
     render(
-      <Modal titulo="Ajustes" aberto aoFechar={aoFechar}>
-        conteúdo
+      <Modal title="Settings" open onClose={onClose}>
+        content
       </Modal>,
     );
     fireEvent.keyDown(document, { key: "Escape" });
-    expect(aoFechar).toHaveBeenCalledOnce();
+    expect(onClose).toHaveBeenCalledOnce();
   });
 
   it("closes when clicking outside, but not when clicking inside", () => {
-    const aoFechar = vi.fn();
+    const onClose = vi.fn();
     render(
-      <Modal titulo="Ajustes" aberto aoFechar={aoFechar} testId="caixa">
-        conteúdo
+      <Modal title="Settings" open onClose={onClose} testId="box">
+        content
       </Modal>,
     );
-    fireEvent.pointerDown(screen.getByTestId("caixa"));
-    expect(aoFechar).not.toHaveBeenCalled();
-    fireEvent.pointerDown(screen.getByTestId("caixa").parentElement!);
-    expect(aoFechar).toHaveBeenCalledOnce();
+    fireEvent.pointerDown(screen.getByTestId("box"));
+    expect(onClose).not.toHaveBeenCalled();
+    fireEvent.pointerDown(screen.getByTestId("box").parentElement!);
+    expect(onClose).toHaveBeenCalledOnce();
   });
 
   it("advertised as dialogue for screen readers", () => {
     render(
-      <Modal titulo="Ajustes" aberto aoFechar={() => {}}>
-        conteúdo
+      <Modal title="Settings" open onClose={() => {}}>
+        content
       </Modal>,
     );
-    expect(screen.getByRole("dialog", { name: "Ajustes" })).toBeInTheDocument();
+    expect(screen.getByRole("dialog", { name: "Settings" })).toBeInTheDocument();
   });
 });

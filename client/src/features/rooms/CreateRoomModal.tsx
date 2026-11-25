@@ -67,11 +67,11 @@ export function CriarSalaModal({ aberto, aoFechar }: Props) {
 
   return (
     <Modal
-      titulo={t("rooms.create.title")}
+      title={t("rooms.create.title")}
       eyebrow={t("rooms.create.eyebrow")}
-      descricao={t("rooms.create.description")}
-      aberto={aberto}
-      aoFechar={aoFechar}
+      description={t("rooms.create.description")}
+      open={aberto}
+      onClose={aoFechar}
       testId="modal-criar-sala"
     >
       <form onSubmit={create}>
@@ -185,7 +185,7 @@ export function CriarSalaModal({ aberto, aoFechar }: Props) {
 
         <label
           className={`panel-check${
-            tipo === "texto" || sempreTemporaria ? " is-travada" : ""
+            tipo === "texto" || sempreTemporaria ? " is-locked" : ""
           }`}
         >
           <input
