@@ -124,7 +124,13 @@ export async function iniciarCancelamento(
         );
         no.port.postMessage({
           tipo: "caminho",
-          ...(path ?? { atraso: 0, ganho: 0, confianca: 0 }),
+          ...(path
+            ? {
+                atraso: path.delay,
+                ganho: path.gain,
+                confianca: path.confidence,
+              }
+            : { atraso: 0, ganho: 0, confianca: 0 }),
         });
         return;
       }

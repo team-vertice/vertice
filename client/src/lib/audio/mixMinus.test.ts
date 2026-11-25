@@ -73,17 +73,21 @@ function simular(
   // echo path back to the worklet.
   mix.port.postMessage = (dado) => {
     if (dado.tipo === "relatorio") relatorios.push(dado);
-    else
+    else {
+      const path = estimateEchoPath(dado.capturado, dado.referencia, TAXA);
       mix.port.onmessage?.({
         data: {
           tipo: "caminho",
-          ...(estimateEchoPath(dado.capturado, dado.referencia, TAXA) ?? {
-            atraso: 0,
-            ganho: 0,
-            confianca: 0,
-          }),
+          ...(path
+            ? {
+                atraso: path.delay,
+                ganho: path.gain,
+                confianca: path.confidence,
+              }
+            : { atraso: 0, ganho: 0, confianca: 0 }),
         },
       });
+    }
   };
 
   const atrasoExato = (atraso_ms / 1000) * TAXA;
