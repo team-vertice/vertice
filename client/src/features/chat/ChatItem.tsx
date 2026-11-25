@@ -87,7 +87,7 @@ export function ItemDoChat({ mensagem: message }: { mensagem: ChatMessage | Dele
     resumoDoChat?.podeApagar ?? salaAberta?.podeApagar ?? false;
   // Whoever views the channel is who can be mentioned — the same list as in autocomplete.
   const room = useChat((state) => state.sala);
-  const people = usePeople((state) => (room ? state.listas[room] : undefined));
+  const people = usePeople((state) => (room ? state.lists[room] : undefined));
   // Hooks are before the tombstone: an active message can become deleted
   // keeping the same React key, and conditional hooks would break this exchange.
   const text = "texto" in message ? message.texto : null;

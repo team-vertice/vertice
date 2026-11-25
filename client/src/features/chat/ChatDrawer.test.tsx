@@ -65,7 +65,7 @@ function abrirCom(messages: ChatMessage[]) {
 describe("gaveta do chat", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    usePeople.setState({ listas: {}, carregando: {}, erro: {} });
+    usePeople.setState({ lists: {}, loading: {}, error: {} });
     useCall.setState({
       nome: "ana",
       salas: [{ code: "ESTUDIO", name: "Estúdio", description: "", icon: "x", count: 0, participantes: [] }],
@@ -304,14 +304,14 @@ describe("gaveta do chat", () => {
     // list (this is where the mentions come from), and change the store after rendering
     // it would be an update outside the act.
     usePeople.setState({
-      listas: {
+      lists: {
         PATIO: [
           { usuario: "ana", online: true, cargo: { name: "DJ", color: "#c7f277" } },
           { usuario: "zeca", online: false },
         ],
       },
-      carregando: {},
-      erro: {},
+      loading: {},
+      error: {},
     });
     abrirCom([item("m1", { texto: "comum" })]);
     fireEvent.click(screen.getByTestId("aba-pessoas"));

@@ -45,16 +45,16 @@ function open(text: string, { sou = "zeca" } = {}) {
   });
   useChat.setState({ sala: "PATIO" });
   usePeople.setState({
-    listas: { PATIO: QUEM_VE },
-    carregando: {},
-    erro: {},
+    lists: { PATIO: QUEM_VE },
+    loading: {},
+    error: {},
   });
   render(<ItemDoChat mensagem={message(text)} />);
 }
 
 describe("mention in chat", () => {
   beforeEach(() => {
-    usePeople.setState({ listas: {}, carregando: {}, erro: {} });
+    usePeople.setState({ lists: {}, loading: {}, error: {} });
   });
 
   it("colors the mention of another person green, without highlighting the message", () => {

@@ -30,21 +30,21 @@ describe("list of who views the channel", () => {
   });
   beforeEach(() => {
     canal.enviadas.length = 0;
-    usePeople.setState({ listas: {}, carregando: {}, erro: {} });
+    usePeople.setState({ lists: {}, loading: {}, error: {} });
   });
 
   it("asks for the list and saves the answer", () => {
     requestPeople("MURAL");
     expect(canal.enviadas).toEqual([{ type: "sala:pessoas", code: "MURAL" }]);
-    expect(usePeople.getState().carregando.MURAL).toBe(true);
+    expect(usePeople.getState().loading.MURAL).toBe(true);
 
     canal.chegar({
       type: "sala:pessoas",
       code: "MURAL",
       pessoas: [{ usuario: "ana", online: true }],
     });
-    expect(usePeople.getState().listas.MURAL).toEqual([{ usuario: "ana", online: true }]);
-    expect(usePeople.getState().carregando.MURAL).toBe(false);
+    expect(usePeople.getState().lists.MURAL).toEqual([{ usuario: "ana", online: true }]);
+    expect(usePeople.getState().loading.MURAL).toBe(false);
 
     // You already have a list: the server notifies you of changes, you don't need to ask again.
     requestPeople("MURAL");
@@ -61,7 +61,7 @@ describe("list of who views the channel", () => {
     requestPeople("MURAL", { force: true });
     expect(canal.enviadas).toEqual([{ type: "sala:pessoas", code: "MURAL" }]);
     // The list stays on screen while the response is on the way.
-    expect(usePeople.getState().listas.MURAL).toHaveLength(1);
+    expect(usePeople.getState().lists.MURAL).toHaveLength(1);
   });
 
   it("presence notice replaces the old list", () => {
@@ -75,24 +75,24 @@ describe("list of who views the channel", () => {
       code: "MURAL",
       pessoas: [{ usuario: "ana", online: false }],
     });
-    expect(usePeople.getState().listas.MURAL).toEqual([{ usuario: "ana", online: false }]);
+    expect(usePeople.getState().lists.MURAL).toEqual([{ usuario: "ana", online: false }]);
   });
 
   it("error is saved and the next request tries again", () => {
     canal.chegar({ type: "sala:pessoas", code: "MURAL", pessoas: [], erro: "falhou" });
-    expect(usePeople.getState().erro.MURAL).toBe("falhou");
+    expect(usePeople.getState().error.MURAL).toBe("falhou");
     requestPeople("MURAL");
     expect(canal.enviadas).toHaveLength(1);
   });
 
   it("asks again for the lists already in memory after authentication", () => {
     usePeople.setState({
-      listas: {
+      lists: {
         "": [{ usuario: "ana", online: true }],
         MURAL: [{ usuario: "ana", online: true }],
       },
-      carregando: {},
-      erro: {},
+      loading: {},
+      error: {},
     });
     canal.chegar({
       type: "auth",
@@ -110,7 +110,7 @@ describe("list of who views the channel", () => {
   });
 
   it("also subscribes again when the seat is resumed", () => {
-    usePeople.setState({ listas: { MURAL: [] }, carregando: {}, erro: {} });
+    usePeople.setState({ lists: { MURAL: [] }, loading: {}, error: {} });
     canal.chegar({ type: "retomado" } as unknown as ServerMessage);
     expect(canal.enviadas).toEqual([{ type: "sala:pessoas", code: "MURAL" }]);
   });
@@ -122,15 +122,15 @@ describe("list of who views the channel", () => {
       pessoas: [{ usuario: "ana", online: true }],
     });
     canal.chegar({ type: "sala-apagada", code: "MURAL", message: "apagada" });
-    expect(usePeople.getState().listas.MURAL).toBeUndefined();
-    expect(usePeople.getState().erro.MURAL).toBeUndefined();
+    expect(usePeople.getState().lists.MURAL).toBeUndefined();
+    expect(usePeople.getState().error.MURAL).toBeUndefined();
   });
 
   it("without a call, asking does nothing", () => {
     desligar();
     requestPeople("MURAL");
     expect(canal.enviadas).toHaveLength(0);
-    expect(usePeople.getState().carregando.MURAL).toBeUndefined();
+    expect(usePeople.getState().loading.MURAL).toBeUndefined();
   });
 
   it("end session forget all lists", () => {
@@ -139,9 +139,9 @@ describe("list of who views the channel", () => {
       code: "MURAL",
       pessoas: [{ usuario: "ana", online: true }],
     });
-    usePeople.getState().limpar();
-    expect(usePeople.getState().listas).toEqual({});
-    expect(usePeople.getState().carregando).toEqual({});
-    expect(usePeople.getState().erro).toEqual({});
+    usePeople.getState().clear();
+    expect(usePeople.getState().lists).toEqual({});
+    expect(usePeople.getState().loading).toEqual({});
+    expect(usePeople.getState().error).toEqual({});
   });
 });

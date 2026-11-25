@@ -47,13 +47,13 @@ function open(list = PEOPLE) {
     ],
   });
   useChat.setState({ aberto: true, sala: "MURAL", deFora: false });
-  usePeople.setState({ listas: { MURAL: list }, carregando: {}, erro: {} });
+  usePeople.setState({ lists: { MURAL: list }, loading: {}, error: {} });
 }
 
 describe("mentions in the composer", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    usePeople.setState({ listas: {}, carregando: {}, erro: {} });
+    usePeople.setState({ lists: {}, loading: {}, error: {} });
     open();
   });
 
@@ -112,7 +112,7 @@ describe("mentions in the composer", () => {
 describe("comandos de bot no compositor", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    usePeople.setState({ listas: {}, carregando: {}, erro: {} });
+    usePeople.setState({ lists: {}, loading: {}, error: {} });
     useCommands.setState({
       listas: {
         MURAL: [

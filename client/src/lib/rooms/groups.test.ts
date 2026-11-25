@@ -40,15 +40,15 @@ describe("groups by channel", () => {
   beforeEach(() => {
     canal.enviadas.length = 0;
     localStorage.clear();
-    useGroups.setState({ layout: null, podeEditar: true, recebido: false });
+    useGroups.setState({ layout: null, canEdit: true, received: false });
   });
 
   it("saves the layout and the right to edit that the server sent", () => {
     canal.chegar({ type: "sala:grupos", layout: LAYOUT, podeEditar: false });
     expect(useGroups.getState()).toMatchObject({
       layout: LAYOUT,
-      podeEditar: false,
-      recebido: true,
+      canEdit: false,
+      received: true,
     });
     // The cache leaves the next opening with the right groups.
     expect(cache()).toEqual(LAYOUT);
@@ -74,7 +74,7 @@ describe("groups by channel", () => {
   });
 
   it("without permission, saving does nothing", () => {
-    useGroups.setState({ podeEditar: false });
+    useGroups.setState({ canEdit: false });
     saveGroups(LAYOUT);
     expect(canal.enviadas).toHaveLength(0);
     expect(useGroups.getState().layout).toBeNull();

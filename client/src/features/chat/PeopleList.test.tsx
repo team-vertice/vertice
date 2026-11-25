@@ -11,16 +11,16 @@ const PEOPLE: ChannelPerson[] = [
   { contaId: "c2", usuario: "zeca", online: false },
 ];
 
-function montar(people: ChannelPerson[] | undefined, extra: { carregando?: boolean; erro?: string } = {}) {
+function montar(people: ChannelPerson[] | undefined, extra: { loading?: boolean; error?: string } = {}) {
   usePeople.setState({
-    listas: people ? { MURAL: people } : {},
-    carregando: extra.carregando ? { MURAL: true } : {},
-    erro: extra.erro ? { MURAL: extra.erro } : {},
+    lists: people ? { MURAL: people } : {},
+    loading: extra.loading ? { MURAL: true } : {},
+    error: extra.error ? { MURAL: extra.error } : {},
   });
 }
 
 describe("quem enxerga o canal", () => {
-  beforeEach(() => usePeople.setState({ listas: {}, carregando: {}, erro: {} }));
+  beforeEach(() => usePeople.setState({ lists: {}, loading: {}, error: {} }));
 
   it("separates online from offline, with role and guest", () => {
     montar(PEOPLE);
@@ -103,13 +103,13 @@ describe("quem enxerga o canal", () => {
   });
 
   it("says it is searching while the server does not respond", () => {
-    montar(undefined, { carregando: true });
+    montar(undefined, { loading: true });
     render(<ListaDePessoas code="MURAL" />);
     expect(screen.getByText(/procurando quem enxerga/i)).toBeInTheDocument();
   });
 
   it("shows the server error instead of the list", () => {
-    montar(undefined, { erro: "Não consegui listar quem vê esta sala." });
+    montar(undefined, { error: "Não consegui listar quem vê esta sala." });
     render(<ListaDePessoas code="MURAL" />);
     const panel = screen.getByTestId("pessoas-MURAL");
     expect(panel).toHaveTextContent(/não consegui listar/i);

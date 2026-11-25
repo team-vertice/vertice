@@ -126,8 +126,8 @@ export function BarraLateral({
   const codigoLido = useChat((state) => state.sala);
   const {
     layout: layoutDoServidor,
-    podeEditar: podeEditarNoServidor,
-    recebido,
+    canEdit: podeEditarNoServidor,
+    received,
   } = useGroups();
   const [codigo, setCodigo] = useState("");
   const [recolhidas, setRecolhidas] = useState<string[]>(lerRecolhidas);
@@ -158,7 +158,7 @@ export function BarraLateral({
 
   // Before the server's response: in local mode, the account created in the app applies
   // (guest does not organize); in server mode, Owner/Administrator.
-  const podeEditar = recebido
+  const canEdit = received
     ? podeEditarNoServidor
     : modo === "local"
       ? account
@@ -185,9 +185,9 @@ export function BarraLateral({
   // server is left without any layout — and the group, which holds the permissions
   // inheritable, would not exist there.
   useEffect(() => {
-    if (!recebido || layoutDoServidor || !layout || !podeEditar) return;
+    if (!received || layoutDoServidor || !layout || !canEdit) return;
     saveGroups(layout);
-  }, [recebido, layoutDoServidor, layout, podeEditar]);
+  }, [received, layoutDoServidor, layout, canEdit]);
 
   useEffect(() => {
     layoutEmUso.current = layout;
@@ -196,12 +196,12 @@ export function BarraLateral({
   // Room that appeared later — created or released by permission — is left without a group.
   // Only those who edit record this: for others, the screen already shows "No group".
   useEffect(() => {
-    if (!layout || !podeEditar) return;
+    if (!layout || !canEdit) return;
     const encaixado = fitNewRooms(layout, rooms);
     if (encaixado === layout) return;
     setLayout(encaixado);
     saveGroups(encaixado);
-  }, [layout, rooms, podeEditar]);
+  }, [layout, rooms, canEdit]);
 
   const montado = groupRooms(layout ?? { grupos: [], soltas: [] }, rooms);
 
@@ -209,7 +209,7 @@ export function BarraLateral({
    * Change made by the editor: it is valid on the screen and goes to the server.
    */
   const change = (mudanca: (atual: RoomLayout) => RoomLayout) => {
-    if (!podeEditar) return;
+    if (!canEdit) return;
     const next = layout ? mudanca(layout) : layout;
     if (!next || next === layout) return;
     setLayout(next);
@@ -259,7 +259,7 @@ export function BarraLateral({
     event: PointerEventDoReact<HTMLButtonElement>,
     codigo: string,
   ) => {
-    if (event.button !== 0 || !podeEditar) return;
+    if (event.button !== 0 || !canEdit) return;
     // No focus or text selection mid-drag.
     event.preventDefault();
     arraste.current = { codigo, inicio: event.clientY, moveu: false };
@@ -348,7 +348,7 @@ export function BarraLateral({
     event: PointerEventDoReact<HTMLButtonElement>,
     id: string,
   ) => {
-    if (event.button !== 0 || !podeEditar) return;
+    if (event.button !== 0 || !canEdit) return;
     event.preventDefault();
     arrasteDoGrupo.current = { id, inicio: event.clientY, moveu: false };
     setMovendoGrupo(id);
@@ -406,7 +406,7 @@ export function BarraLateral({
   };
 
   const novoGrupo = () => {
-    if (!layout || !podeEditar) return;
+    if (!layout || !canEdit) return;
     const next = createGroup(layout);
     const criado = next.grupos[next.grupos.length - 1];
     setLayout(next);
@@ -438,7 +438,7 @@ export function BarraLateral({
         arrastando={arrastando === item.code}
         recolhida={recolhidas.includes(item.code)}
         eu={meuId}
-        podeArrastar={podeEditar}
+        podeArrastar={canEdit}
         podeMoverMembros={podeMoverMembros}
         arraste={arrasteDaSala}
         aoGerenciar={aoGerenciarSala}
@@ -453,7 +453,7 @@ export function BarraLateral({
    */
   const grupoVazio = (grupoId: string) => (
     <p className="room-group-vazio" data-testid={`grupo-vazio-${grupoId}`}>
-      {podeEditar ? t("rooms.group.emptyCanDrag") : t("rooms.group.empty")}
+      {canEdit ? t("rooms.group.emptyCanDrag") : t("rooms.group.empty")}
     </p>
   );
 
@@ -466,7 +466,7 @@ export function BarraLateral({
       {/*
        * Group handle: drags the entire category, with the rooms inside.
        */}
-      {podeEditar && grupoId !== NO_GROUP && editando !== grupoId && (
+      {canEdit && grupoId !== NO_GROUP && editando !== grupoId && (
         <button
           type="button"
           className="room-grip room-grip--grupo"
@@ -519,7 +519,7 @@ export function BarraLateral({
         </button>
       )}
       <span className="room-group-linha" aria-hidden="true" />
-      {podeEditar && editando !== grupoId && grupoId !== NO_GROUP && (
+      {canEdit && editando !== grupoId && grupoId !== NO_GROUP && (
         <span className="room-group-acoes">
           <button
             type="button"
@@ -686,7 +686,7 @@ export function BarraLateral({
           </div>
         )}
 
-        {podeEditar && !!rooms.length && (
+        {canEdit && !!rooms.length && (
           <button
             type="button"
             className="room-group-nova"

@@ -17,7 +17,7 @@ export function connectGroups({ canal }: { canal: GroupsChannel }): () => void {
   const groups = () => useGroups.getState();
   const desligar = canal.aoReceber((message) => {
     if (message.type !== "sala:grupos") return;
-    groups().aplicar(message.layout ?? null, Boolean(message.podeEditar));
+    groups().apply(message.layout ?? null, Boolean(message.podeEditar));
     // Cache: the next time you open the list, it already contains the right groups.
     if (message.layout) saveLayout(message.layout);
   });
@@ -39,8 +39,8 @@ export function requestGroups(): void {
  * server confirms by distributing the clean layout to everyone.
  */
 export function saveGroups(layout: RoomLayout): void {
-  if (!useGroups.getState().podeEditar) return;
-  useGroups.getState().definir(layout);
+  if (!useGroups.getState().canEdit) return;
+  useGroups.getState().set(layout);
   saveLayout(layout);
   ligacao?.enviar({ type: "sala:grupos:salvar", layout });
 }

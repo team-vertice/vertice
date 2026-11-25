@@ -121,9 +121,9 @@ function terminarSessao(motivo: string | null): void {
   call.limparSessao();
   // Who sees a channel (and its bot commands) and who organizes the
   // groups change with the account.
-  usePeople.getState().limpar();
+  usePeople.getState().clear();
   useCommands.getState().limpar();
-  useGroups.getState().esquecer();
+  useGroups.getState().forget();
   if (motivo) call.definirSessaoExpirada(motivo);
 }
 

@@ -54,7 +54,7 @@ export function Compositor() {
   // list is only requested when someone types `@`, so as not to sign the presence of
   // every chat open for nothing.
   const pessoasDoCanal = usePeople((state) =>
-    salaDoChat ? state.listas[salaDoChat] : undefined,
+    salaDoChat ? state.lists[salaDoChat] : undefined,
   );
   const mencao = mencaoEmCurso(text, caret);
   const chaveDaMencao = mencao ? `${mencao.inicio}:${mencao.termo}` : null;

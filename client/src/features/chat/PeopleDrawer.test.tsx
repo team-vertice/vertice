@@ -14,9 +14,9 @@ const PEOPLE: ChannelPerson[] = [
 describe("people drawer", () => {
   beforeEach(() => {
     usePeople.setState({
-      listas: { MURAL: PEOPLE },
-      carregando: {},
-      erro: {},
+      lists: { MURAL: PEOPLE },
+      loading: {},
+      error: {},
     });
   });
 

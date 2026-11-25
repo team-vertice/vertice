@@ -17,10 +17,10 @@ export function connectPeople({ canal }: { canal: PeopleChannel }): () => void {
   const desligar = canal.aoReceber((message) => {
     switch (message.type) {
       case "sala:pessoas":
-        people().aplicar(message.code, message.pessoas ?? [], message.erro ?? null);
+        people().apply(message.code, message.pessoas ?? [], message.erro ?? null);
         return;
       case "sala-apagada":
-        people().esquecer(message.code);
+        people().forget(message.code);
         return;
       // A new socket starts without subscriptions: the server only remembers
       // which lists this person watches when the seat is resumed. Asking again
@@ -51,8 +51,8 @@ export function requestPeople(
   if (!ligacao) return;
   const key = code ?? "";
   const state = usePeople.getState();
-  if (!force && state.listas[key] && !state.erro[key]) return;
-  state.carregar(key);
+  if (!force && state.lists[key] && !state.error[key]) return;
+  state.load(key);
   subscribe(key);
 }
 
@@ -69,5 +69,5 @@ function subscribe(key: string): void {
  * reconnect that could not resume, presence updates would never arrive again.
  */
 export function resubscribePeople(): void {
-  for (const code of Object.keys(usePeople.getState().listas)) subscribe(code);
+  for (const code of Object.keys(usePeople.getState().lists)) subscribe(code);
 }

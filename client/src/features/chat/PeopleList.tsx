@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { UserAvatar } from "@/components/UserAvatar";
 import { EtiquetaDeCargo } from "@/features/roles/RoleBadge";
 import { requestPeople } from "@/lib/rooms/people";
-import { quantasOnline, usePeople } from "@/stores/people";
+import { countOnline, usePeople } from "@/stores/people";
 import type { ChannelPerson } from "@/types/signaling-internal";
 
 function Person({
@@ -127,9 +127,9 @@ export function ListaDePessoas({
 }) {
   const { t } = useTranslation();
   const key = code ?? "";
-  const people = usePeople((state) => state.listas[key]);
-  const carregando = usePeople((state) => state.carregando[key]);
-  const error = usePeople((state) => state.erro[key]);
+  const people = usePeople((state) => state.lists[key]);
+  const loading = usePeople((state) => state.loading[key]);
+  const error = usePeople((state) => state.error[key]);
 
   useEffect(() => requestPeople(code ?? null, { force: true }), [code]);
 
@@ -154,7 +154,7 @@ export function ListaDePessoas({
       )}
       {!list.length && (
         <p className="people-empty" role="status">
-          {carregando
+          {loading
             ? t(code ? "chat.people.loading" : "chat.people.serverLoading")
             : filtro === "bots"
               ? t("chat.people.botsEmpty")
@@ -179,6 +179,6 @@ export function ListaDePessoas({
  * Counting to the balloon: who is online now.
  */
 export function useOnlineInChannel(code?: string | null): number {
-  const people = usePeople((state) => state.listas[code ?? ""]);
-  return quantasOnline(people);
+  const people = usePeople((state) => state.lists[code ?? ""]);
+  return countOnline(people);
 }

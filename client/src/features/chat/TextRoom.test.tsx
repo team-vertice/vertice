@@ -71,7 +71,7 @@ function open({ sala = {}, chat = {} }: { sala?: Partial<Room>; chat?: object } 
 describe("text room", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    usePeople.setState({ listas: {}, carregando: {}, erro: {} });
+    usePeople.setState({ lists: {}, loading: {}, error: {} });
   });
 
   it("shows the chat in the center, with the name of the room and the composer", () => {

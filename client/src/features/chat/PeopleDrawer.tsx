@@ -23,7 +23,7 @@ export function GavetaDePessoas({
 }) {
   const { t } = useTranslation();
   const [aba, setAba] = useState<"todos" | "usuarios" | "bots">("todos");
-  const pessoas = usePeople((state) => state.listas[code ?? ""]) ?? [];
+  const pessoas = usePeople((state) => state.lists[code ?? ""]) ?? [];
   const usuarios = pessoas.filter((pessoa) => !pessoa.bot).length;
   const bots = pessoas.filter((pessoa) => pessoa.bot).length;
 
