@@ -24,7 +24,7 @@ import { createAudioActions, estadoDoMicrofone } from "./audio";
 import { createStreamingActions, estadoDaTransmissao } from "./streaming";
 import { createCameraActions, cameraState } from "./camera";
 import { manterChamadaNativa } from "@/lib/native/background";
-import { tocarAviso } from "../audio/notices";
+import { playNotice } from "../audio/notices";
 import {
   applyVolume,
   connectRemoteAudio,
@@ -314,7 +314,7 @@ function anunciarPresenca(): void {
 
 function som(event: SoundNotice, ligado = false): void {
   const { avisosSonoros } = useAudio.getState();
-  void tocarAviso(event, avisosSonoros, ligado);
+  void playNotice(event, avisosSonoros, ligado);
 }
 
 const acoesDeAtencao = createAttentionActions({
@@ -518,7 +518,7 @@ function tratar(message: ServerMessage): void {
       // The capture was closed when leaving the previous call: it reopens if the person
       // is unmuted, instead of leaving it "unmuted" and without audio.
       void acoesDeAudio.aplicarMicrofoneNaSala();
-      som(message.movido ? "moveu" : "entrou");
+      som(message.movido ? "moved" : "joined");
       return;
     }
     case "retomado": {
@@ -595,7 +595,7 @@ function tratar(message: ServerMessage): void {
         participanteDe(message.peer, anterior),
       ]);
       aplicarVolumesDe(message.peer.id);
-      som("entrou");
+      som("joined");
       return;
     }
     case "bot:acao:resultado":
@@ -611,7 +611,7 @@ function tratar(message: ServerMessage): void {
         participanteDe(message.peer, anterior),
       );
       if (message.peer.screenSharing && anterior && !anterior.compartilhando)
-        som("tela");
+        som("screen");
       if (message.peer.camera)
         syncCamera(message.peer.id);
       else useCamera.getState().forgetRemote(message.peer.id);
@@ -692,7 +692,7 @@ function tratar(message: ServerMessage): void {
       useCamera.getState().forgetRemote(message.id);
       call.removeParticipant(message.id);
       atualizarTransmissoes();
-      som("saiu");
+      som("left");
       return;
     case "shake": {
       const call = useCall.getState();
@@ -1084,7 +1084,7 @@ export function moderarUsuario(
 
 export function sairDaSala(): void {
   useVpn.getState().limpar();
-  som("saiu");
+  som("left");
   sinalizacao.enviar({ type: "leave-room" });
   desmontarPares();
   useCall.getState().definirSala(null);

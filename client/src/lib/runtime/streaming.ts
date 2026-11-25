@@ -51,7 +51,7 @@ export function deveIgnorarSomProprio({
 export function createStreamingActions(dependencias: {
   avisar: (mensagem: string) => void;
   anunciarPresenca: () => void;
-  som: (evento: "tela") => void;
+  som: (evento: "screen") => void;
   atualizarTracks: () => Promise<void>;
   obterPares: () => PeerManager;
 }): {
@@ -192,7 +192,7 @@ export function createStreamingActions(dependencias: {
         estadoDaTransmissao.somBruto = null;
         estadoDaTransmissao.capturaExcluiProprio = false;
         useStreaming.getState().definirCompartilhando(true);
-        dependencias.som("tela");
+        dependencias.som("screen");
         await dependencias.atualizarTracks();
         dependencias.anunciarPresenca();
         dependencias.avisar(i18n.t("runtime.sharedNoSystemAudio"));
@@ -323,7 +323,7 @@ export function createStreamingActions(dependencias: {
     }
 
     useStreaming.getState().definirCompartilhando(true);
-    dependencias.som("tela");
+    dependencias.som("screen");
     await dependencias.atualizarTracks();
     dependencias.anunciarPresenca();
 

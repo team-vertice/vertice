@@ -1,7 +1,7 @@
 // Combine the rule (when to notify) with the delivery (how to notify). In the installed app
 // notification is that of the Vertex; in the browser, the system one, if allowed.
 import { i18n } from "@/i18n";
-import { tocarAviso } from "@/lib/audio/notices";
+import { playNotice } from "@/lib/audio/notices";
 import { getDesktopBridge } from "@/lib/desktop/bridge";
 import {
   notificacaoNativaDisponivel,
@@ -19,7 +19,7 @@ function tocarSom(): void {
   const { somDasNotificacoes, surdo } = useAudio.getState();
   // deafened, the sound is silent along with the voices; the card keeps appearing.
   if (surdo) return;
-  void tocarAviso("notificacao", somDasNotificacoes);
+  void playNotice("notification", somDasNotificacoes);
 }
 
 /**

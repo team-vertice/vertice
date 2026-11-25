@@ -9,8 +9,8 @@ import {
   pedirPermissaoDeNotificacao,
 } from "./notify";
 
-const tocarAviso = vi.hoisted(() => vi.fn());
-vi.mock("@/lib/audio/notices", () => ({ tocarAviso }));
+const playNotice = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/audio/notices", () => ({ playNotice }));
 
 const msg = (autor: string, text: string): ChatMessage => ({
   id: "m1", autor, tipo: "texto", texto: text, criadaEm: 1, fixadaEm: null, fixadaPor: null, arquivo: null,
@@ -27,7 +27,7 @@ describe("avisar", () => {
   let notify: ReturnType<typeof vi.fn>;
   beforeEach(() => {
     notify = vi.fn();
-    tocarAviso.mockClear();
+    playNotice.mockClear();
     useAudio.setState({ notificacoes: true, somDasNotificacoes: true, avisosSonoros: true, surdo: false } as never);
     (window as { vertice?: unknown }).vertice = { desktop: true, platform: "linux", notificar: notify };
     useCall.setState({ nome: "ana", sala: { code: "PATIO", name: "Pátio", description: "", icon: "x" } } as never);
@@ -91,7 +91,7 @@ describe("avisar", () => {
 
     it("plays the sound of notifications", () => {
       notifyMention(MENCAO);
-      expect(tocarAviso).toHaveBeenCalledWith("notificacao", true);
+      expect(playNotice).toHaveBeenCalledWith("notification", true);
     });
 
     // It's valid even without being in the message room: it's the point of the server's announcement.
@@ -118,7 +118,7 @@ describe("avisar", () => {
       useAudio.setState({ notificacoes: false } as never);
       notifyMention(MENCAO);
       expect(notify).not.toHaveBeenCalled();
-      expect(tocarAviso).not.toHaveBeenCalled();
+      expect(playNotice).not.toHaveBeenCalled();
     });
   });
 
@@ -160,18 +160,18 @@ describe("avisar", () => {
   describe("som", () => {
     it("plays the notice when the notification is shown", () => {
       notifyIfNeeded(msg("bia", "oi"));
-      expect(tocarAviso).toHaveBeenCalledWith("notificacao", true);
+      expect(playNotice).toHaveBeenCalledWith("notification", true);
     });
 
     it("does not play when the rule bars the notice", () => {
       notifyIfNeeded(msg("caio", "@ana oi"));
-      expect(tocarAviso).not.toHaveBeenCalled();
+      expect(playNotice).not.toHaveBeenCalled();
     });
 
     it("deafened user, the sound stops along with the voices, but the card continues", () => {
       useAudio.setState({ surdo: true } as never);
       notifyIfNeeded(msg("bia", "oi"));
-      expect(tocarAviso).not.toHaveBeenCalled();
+      expect(playNotice).not.toHaveBeenCalled();
       expect(notify).toHaveBeenCalledTimes(1);
     });
 
@@ -179,13 +179,13 @@ describe("avisar", () => {
       useAudio.setState({ somDasNotificacoes: false } as never);
       notifyIfNeeded(msg("bia", "oi"));
       expect(notify).toHaveBeenCalledTimes(1);
-      expect(tocarAviso).toHaveBeenCalledWith("notificacao", false);
+      expect(playNotice).toHaveBeenCalledWith("notification", false);
     });
 
     it("room sound notices do not control the sound of notifications", () => {
       useAudio.setState({ avisosSonoros: false } as never);
       notifyIfNeeded(msg("bia", "oi"));
-      expect(tocarAviso).toHaveBeenCalledWith("notificacao", true);
+      expect(playNotice).toHaveBeenCalledWith("notification", true);
     });
 
     it("in the browser, the system notification will change: the sound is that of the app", () => {
@@ -198,7 +198,7 @@ describe("avisar", () => {
       vi.stubGlobal("Notification", Notificacao);
       notifyIfNeeded(msg("bia", "oi"));
       expect(criadas[0]?.opcoes.silent).toBe(true);
-      expect(tocarAviso).toHaveBeenCalledWith("notificacao", true);
+      expect(playNotice).toHaveBeenCalledWith("notification", true);
     });
   });
 
@@ -208,7 +208,7 @@ describe("avisar", () => {
     it("in the installed app, neither card nor sound", () => {
       notifyIfNeeded(msg("bia", "@ana oi"));
       expect(notify).not.toHaveBeenCalled();
-      expect(tocarAviso).not.toHaveBeenCalled();
+      expect(playNotice).not.toHaveBeenCalled();
     });
 
     it("in the browser, neither system notification nor sound", () => {
@@ -219,7 +219,7 @@ describe("avisar", () => {
       }
       vi.stubGlobal("Notification", Notificacao);
       expect(() => notifyIfNeeded(msg("bia", "oi"))).not.toThrow();
-      expect(tocarAviso).not.toHaveBeenCalled();
+      expect(playNotice).not.toHaveBeenCalled();
     });
   });
 });

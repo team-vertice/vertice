@@ -1,6 +1,6 @@
 import { useAudio } from "@/stores/audio";
 import { createScreenShake } from "@/features/screenShake";
-import { tocarAviso } from "../audio/notices";
+import { playNotice } from "../audio/notices";
 import { raizDoPalcoDestacado } from "./stageWindow";
 
 const ESPERA_DO_SHAKE_MS = 3000;
@@ -32,7 +32,7 @@ export function createAttentionActions(dependencias: {
     const alvo = alvoDoTremor();
     if (alvo) tremor.shake(alvo, { duration: 900, intensity: 14 });
     // The warning continues to draw attention even when the person is deafened.
-    void tocarAviso("shake", true);
+    void playNotice("shake", true);
   }
 
   /**

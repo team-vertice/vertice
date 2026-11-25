@@ -112,7 +112,7 @@ describe("microfone nas chamadas", () => {
     expect(useAudio.getState().mudo).toBe(false);
     expect(capturarDispositivo).not.toHaveBeenCalled();
     expect(eventos.presenca).toBe(1);
-    expect(eventos.sons).toContain("microfone");
+    expect(eventos.sons).toContain("microphone");
     expect(eventos.somLigado.at(-1)).toBe(true);
   });
 
@@ -125,7 +125,7 @@ describe("microfone nas chamadas", () => {
     expect(capturarDispositivo).toHaveBeenCalledTimes(1);
     expect(useAudio.getState().mudo).toBe(false);
     expect(eventos.tracks).toBe(1);
-    expect(eventos.sons).toContain("microfone");
+    expect(eventos.sons).toContain("microphone");
     expect(eventos.somLigado.at(-1)).toBe(true);
   });
 
@@ -137,7 +137,7 @@ describe("microfone nas chamadas", () => {
 
     expect(useAudio.getState().mudo).toBe(true);
     expect(estadoDoMicrofone.processado).toBeNull();
-    expect(eventos.sons).toContain("microfone");
+    expect(eventos.sons).toContain("microphone");
     expect(eventos.somLigado.at(-1)).toBe(false);
   });
 
@@ -147,7 +147,7 @@ describe("microfone nas chamadas", () => {
 
     await acoes.alternarSurdez();
     expect(useAudio.getState().surdo).toBe(true);
-    expect(eventos.sons).toContain("surdez");
+    expect(eventos.sons).toContain("deafened");
     expect(eventos.somLigado.at(-1)).toBe(false);
 
     await acoes.alternarSurdez();

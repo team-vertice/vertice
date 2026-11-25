@@ -142,14 +142,14 @@ export interface AudioOutput {
 }
 
 export type SoundNotice =
-  | "entrou"
-  | "moveu"
-  | "saiu"
-  | "microfone"
-  | "surdez"
-  | "tela"
+  | "joined"
+  | "moved"
+  | "left"
+  | "microphone"
+  | "deafened"
+  | "screen"
   | "shake"
-  | "notificacao";
+  | "notification";
 
 /**
  * A global panel effect: icon, text and a short audio saved on the server.

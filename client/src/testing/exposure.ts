@@ -3,7 +3,7 @@
 //
 // The names are those that the scripts already used before the migration: what changed was
 // the engine underneath, not what needs to be looked at.
-import { soundCache, tocarAviso } from "@/lib/audio/notices";
+import { soundCache, playNotice } from "@/lib/audio/notices";
 import { playbackOutputs, getContext, getMaster, getVoices } from "@/lib/audio/graph";
 import { appliedChain } from "@/lib/audio/microphone";
 import { gateGain, cancellerReport } from "@/lib/audio/protection";
@@ -152,7 +152,7 @@ export function expor(): void {
   // isolated warning, for example, that in real life comes from a room event.
   alvo.avisos = {
     tocar: (event: SoundNotice, ligado = false) =>
-      tocarAviso(event, useAudio.getState().avisosSonoros, ligado),
+      playNotice(event, useAudio.getState().avisosSonoros, ligado),
     decodificados: () => soundCache(),
     definirAtivos: (ativo: boolean) =>
       useAudio.getState().definirAvisosSonoros(ativo),

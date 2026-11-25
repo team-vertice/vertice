@@ -30,21 +30,21 @@ export function slotForNotice(
   on = false,
 ): SoundSlot {
   switch (event) {
-    case "entrou":
+    case "joined":
       return "join";
-    case "moveu":
+    case "moved":
       return "move";
-    case "saiu":
+    case "left":
       return "leave";
-    case "microfone":
+    case "microphone":
       return on ? "micOn" : "micOff";
-    case "surdez":
+    case "deafened":
       return on ? "deafenOff" : "deafenOn";
-    case "tela":
+    case "screen":
       return "screen";
     case "shake":
       return "shake";
-    case "notificacao":
+    case "notification":
       return "notification";
   }
 }
@@ -109,7 +109,7 @@ function play(buffer: AudioBuffer): void {
   }
 }
 
-export async function tocarAviso(
+export async function playNotice(
   event: SoundNotice,
   active: boolean,
   on = false,
