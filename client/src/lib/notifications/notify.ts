@@ -4,9 +4,9 @@ import { i18n } from "@/i18n";
 import { playNotice } from "@/lib/audio/notices";
 import { getDesktopBridge } from "@/lib/desktop/bridge";
 import {
-  notificacaoNativaDisponivel,
-  notificarNativo,
-  pedirPermissaoNotificacaoNativa,
+  nativeNotificationsAvailable,
+  notifyNative,
+  requestNativeNotificationPermission,
 } from "@/lib/native/notifications";
 import { useAudio } from "@/stores/audio";
 import { useCall } from "@/stores/call";
@@ -45,9 +45,9 @@ function entregar(
     ponte.notificar({ titulo: title, corpo: body, sala: room.name, codigoDaSala: room.code });
     return;
   }
-  if (notificacaoNativaDisponivel()) {
+  if (nativeNotificationsAvailable()) {
     const { somDasNotificacoes, surdo } = useAudio.getState();
-    void notificarNativo(
+    void notifyNative(
       title,
       body,
       room.code,
@@ -141,8 +141,8 @@ export function notifyMention({ de, sala: room, texto: text }: MencaoRecebida): 
  */
 export async function pedirPermissaoDeNotificacao(): Promise<void> {
   if (getDesktopBridge()?.notificar) return;
-  if (notificacaoNativaDisponivel()) {
-    await pedirPermissaoNotificacaoNativa();
+  if (nativeNotificationsAvailable()) {
+    await requestNativeNotificationPermission();
     return;
   }
   if (typeof Notification === "undefined" || Notification.permission !== "default") return;
