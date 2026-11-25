@@ -1,7 +1,7 @@
 import "./AppNotice.css";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Icone } from "@/components/Icon";
+import { Icon } from "@/components/Icon";
 import {
   buscarDownloads,
   escolhaInicial,
@@ -134,7 +134,7 @@ export function AvisoDoApp({
         aria-label={t("downloads.close")}
         onClick={() => setAberto(false)}
       >
-        <Icone nome="fechar" tamanho={14} />
+        <Icon name="close" size={14} />
       </button>
     </aside>
   );

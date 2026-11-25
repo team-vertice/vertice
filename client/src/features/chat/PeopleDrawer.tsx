@@ -1,7 +1,7 @@
 import "./PeopleList.css";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Icone } from "@/components/Icon";
+import { Icon } from "@/components/Icon";
 import { TabBar } from "@/components/TabBar";
 import { usePeople } from "@/stores/people";
 import { ListaDePessoas } from "./PeopleList";
@@ -83,7 +83,7 @@ export function GavetaDePessoas({
             data-testid="fechar-pessoas-do-canal"
             onClick={aoFechar}
           >
-            <Icone nome="fechar" tamanho={18} />
+            <Icon name="close" size={18} />
           </button>
         </div>
       </header>

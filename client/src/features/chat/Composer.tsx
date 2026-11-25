@@ -1,7 +1,7 @@
 import "./Composer.css";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Icone } from "@/components/Icon";
+import { Icon } from "@/components/Icon";
 import { abrirMicrofone } from "@/lib/audio/microphoneRecording";
 import { uploadFile, sendText } from "@/lib/chat/client";
 import { startRecording, type Recording } from "@/lib/chat/recorder";
@@ -263,7 +263,7 @@ export function Compositor() {
           aria-label={t("chat.composer.attach")}
           onClick={() => seletor.current?.click()}
         >
-          <Icone nome="clipe" tamanho={18} />
+          <Icon name="paperclip" size={18} />
         </button>
       )}
       <div className="chat-composer__campo">
@@ -426,7 +426,7 @@ export function Compositor() {
           data-testid="enviar-mensagem"
           onClick={send}
         >
-          <Icone nome="enviar" tamanho={18} />
+          <Icon name="send" size={18} />
         </button>
       ) : podeAnexar ? (
         <button
@@ -437,7 +437,7 @@ export function Compositor() {
           data-testid="gravar-voz"
           onClick={() => void gravar()}
         >
-          <Icone nome="microfone" tamanho={18} />
+          <Icon name="microphone" size={18} />
         </button>
       ) : null}
     </div>

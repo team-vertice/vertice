@@ -1,6 +1,6 @@
 import "./ChatButton.css";
 import { useTranslation } from "react-i18next";
-import { Icone } from "@/components/Icon";
+import { Icon } from "@/components/Icon";
 import { closeChat } from "@/lib/chat/client";
 import { useChat } from "@/stores/chat";
 import { openWindowAt } from "./ChatWindow";
@@ -51,7 +51,7 @@ export function BotaoDoChat() {
         else alternar();
       }}
     >
-      <Icone nome="chat" tamanho={22} />
+      <Icon name="chat" size={22} />
       {naoLidas > 0 && (
         <span className="chat-badge" data-testid="nao-lidas">
           {naoLidas > 99 ? "99+" : naoLidas}

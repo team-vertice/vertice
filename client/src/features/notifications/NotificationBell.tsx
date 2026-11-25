@@ -1,7 +1,7 @@
 import { useEffect, useState, type MouseEvent } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
-import { Icone } from "@/components/Icon";
+import { Icon } from "@/components/Icon";
 import { useFloatingPanel } from "@/hooks/useFloatingPanel";
 import {
   naoLidas,
@@ -159,7 +159,7 @@ function PainelDeNotificacoes({
                   {item.tipo === "atencao" ? (
                     <PiVibrate size={16} />
                   ) : (
-                    <Icone nome="chat" tamanho={16} />
+                    <Icon name="chat" size={16} />
                   )}
                 </span>
                 <span className="notification-copy">

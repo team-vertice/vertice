@@ -2,7 +2,7 @@ import "./ImageViewer.css";
 import { useEffect, useMemo } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
-import { Icone } from "@/components/Icon";
+import { Icon } from "@/components/Icon";
 import { fileUrl } from "@/lib/chat/client";
 import { useChat } from "@/stores/chat";
 import type { ChatMessage } from "@/types/chat";
@@ -71,7 +71,7 @@ export function VisualizadorDeImagem({ documento }: { documento: Document }) {
           aria-label={t("chat.viewer.download")}
           title={t("chat.viewer.download")}
         >
-          <Icone nome="clipe" tamanho={18} />
+          <Icon name="paperclip" size={18} />
         </a>
         <button
           type="button"
@@ -80,7 +80,7 @@ export function VisualizadorDeImagem({ documento }: { documento: Document }) {
           data-testid="fechar-imagem"
           onClick={() => abrirImagem(null)}
         >
-          <Icone nome="fechar" tamanho={18} />
+          <Icon name="close" size={18} />
         </button>
       </header>
       {indice > 0 && (

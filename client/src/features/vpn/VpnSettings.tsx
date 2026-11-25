@@ -5,7 +5,7 @@ import {
   getVpnBridge,
   type VpnApp,
 } from "@/lib/desktop/bridge";
-import { Icone } from "@/components/Icon";
+import { Icon } from "@/components/Icon";
 import { useVpn } from "@/stores/vpn";
 import {
   adicionarPortasDoApp,
@@ -151,7 +151,7 @@ export function ConfiguracaoDaVpn() {
     return (
       <div className="vpn-desktop-only" data-testid="vpn-desktop-only">
         <span className="vpn-desktop-only__icone" aria-hidden="true">
-          <Icone nome="tela" tamanho={20} />
+          <Icon name="screen" size={20} />
         </span>
         <p>{t("vpn.desktopOnly")}</p>
       </div>

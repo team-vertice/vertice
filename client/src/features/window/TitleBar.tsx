@@ -1,7 +1,7 @@
 import "./TitleBar.css";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Icone } from "@/components/Icon";
+import { Icon } from "@/components/Icon";
 import { getDesktopBridge } from "@/lib/desktop/bridge";
 import { useCall } from "@/stores/call";
 import { version } from "../../../../package.json";
@@ -106,7 +106,7 @@ export function BarraDeTitulo() {
           title={t("window.closeTitle")}
           onClick={() => appWindow.fechar()}
         >
-          <Icone nome="fechar" tamanho={14} />
+          <Icon name="close" size={14} />
         </button>
       </div>
     </header>

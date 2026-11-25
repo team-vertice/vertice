@@ -17,7 +17,7 @@ import { BotoesDoBot } from "./BotButtons";
 import { AjustesDaCamera } from "./CameraSettings";
 import { StatusIcons } from "@/components/Icons/status";
 import { UserAvatar } from "@/components/UserAvatar";
-import { Icone } from "@/components/Icon";
+import { Icon } from "@/components/Icon";
 import { VpnBadge } from "@/features/vpn/VpnBadge";
 import { useVpn } from "@/stores/vpn";
 import { dispositivoMovel } from "@/lib/device";
@@ -963,7 +963,7 @@ export function PalcoDeVoz({ aoAbrirVolume }: Props) {
               data-testid="destacar-palco"
               onClick={() => useStreaming.getState().destacarPalco()}
             >
-              <Icone nome="destacar" tamanho={15} />
+              <Icon name="pop-out" size={15} />
             </button>
           )}
           <button
@@ -982,7 +982,7 @@ export function PalcoDeVoz({ aoAbrirVolume }: Props) {
             data-testid="tela-cheia-do-palco"
             onClick={() => void alternarTelaCheia()}
           >
-            <Icone nome={emTelaCheia ? "reduzir" : "expandir"} tamanho={15} />
+            <Icon name={emTelaCheia ? "collapse" : "expand"} size={15} />
           </button>
         </div>
       )}

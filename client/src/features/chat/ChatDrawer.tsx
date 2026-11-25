@@ -1,7 +1,7 @@
 import "./ChatDrawer.css";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
-import { Icone } from "@/components/Icon";
+import { Icon } from "@/components/Icon";
 import { TabBar } from "@/components/TabBar";
 import { closeChat, requestHistory } from "@/lib/chat/client";
 import { entrarNaSala } from "@/lib/runtime";
@@ -119,7 +119,7 @@ export function GavetaDoChat({ destacada = false }: { destacada?: boolean }) {
               data-testid="recolher-chat"
               onClick={recolher}
             >
-              <Icone nome="reduzir" tamanho={18} />
+              <Icon name="collapse" size={18} />
             </button>
           ) : (
             <>
@@ -131,7 +131,7 @@ export function GavetaDoChat({ destacada = false }: { destacada?: boolean }) {
                 data-testid="destacar-chat"
                 onClick={destacar}
               >
-                <Icone nome="expandir" tamanho={18} />
+                <Icon name="expand" size={18} />
               </button>
               <button
                 type="button"
@@ -139,7 +139,7 @@ export function GavetaDoChat({ destacada = false }: { destacada?: boolean }) {
                 aria-label={t("chat.drawer.close")}
                 onClick={close}
               >
-                <Icone nome="fechar" tamanho={18} />
+                <Icon name="close" size={18} />
               </button>
             </>
           )}

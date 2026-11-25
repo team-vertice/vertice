@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
-import { Icone } from "@/components/Icon";
+import { Icon } from "@/components/Icon";
 import { getVpnBridge } from "@/lib/desktop/bridge";
 import { usePingDoIp } from "@/stores/vpn";
 import "./VpnUi.css";
@@ -129,7 +129,7 @@ export function VpnBadge({ ip }: Props) {
                       data-testid="vpn-badge-copiar"
                       onClick={() => void copiar()}
                     >
-                      {copiado ? "✓" : <Icone nome="copiar" tamanho={12} />}
+                      {copiado ? "✓" : <Icon name="copy" size={12} />}
                     </button>
                   )}
                 </span>

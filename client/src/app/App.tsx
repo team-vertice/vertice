@@ -16,7 +16,7 @@ import {
 import { ControlesDaChamada } from "@/features/call/CallControls";
 import { PalcoDeVoz } from "@/features/call/VoiceStage";
 import { PreviaDaSala } from "@/features/call/RoomPreview";
-import { Icone } from "@/components/Icon";
+import { Icon } from "@/components/Icon";
 import { BotaoDoChat } from "@/features/chat/ChatButton";
 import { GavetaDoChat } from "@/features/chat/ChatDrawer";
 import { GavetaDePessoas } from "@/features/chat/PeopleDrawer";
@@ -460,7 +460,7 @@ export function App() {
                 data-testid="botao-pessoas-inicio"
                 onClick={() => setPessoasNoInicio((aberto) => !aberto)}
               >
-                <Icone nome="pessoas" tamanho={22} />
+                <Icon name="people" size={22} />
                 {onlineNoInicio > 0 && (
                   <span className="chat-badge">
                     {onlineNoInicio > 99 ? "99+" : onlineNoInicio}

@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { Icone } from "@/components/Icon";
+import { Icon } from "@/components/Icon";
 import { MedidorDePing } from "@/features/call/PingMeter";
 import { VpnRoomButton } from "@/features/vpn/VpnRoomButton";
 import { SinoDeNotificacoes } from "@/features/notifications/NotificationBell";
@@ -162,7 +162,7 @@ export function Topo({
             data-testid="acao-mobile-pessoas"
             onClick={aoAlternarPessoas}
           >
-            <Icone nome="pessoas" tamanho={22} />
+            <Icon name="people" size={22} />
             {pessoasOnline > 0 && (
               <span className="chat-badge">
                 {pessoasOnline > 99 ? "99+" : pessoasOnline}
@@ -179,7 +179,7 @@ export function Topo({
             data-testid="acao-mobile-chat"
             onClick={alternarConversa}
           >
-            <Icone nome="chat" tamanho={22} />
+            <Icon name="chat" size={22} />
             {naoLidas > 0 && (
               <span className="chat-badge">
                 {naoLidas > 99 ? "99+" : naoLidas}

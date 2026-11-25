@@ -1,7 +1,7 @@
 import "./TextRoom.css";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Icone } from "@/components/Icon";
+import { Icon } from "@/components/Icon";
 import { TabBar } from "@/components/TabBar";
 import { closeTextRoom } from "@/lib/chat/client";
 import { useCall } from "@/stores/call";
@@ -69,7 +69,7 @@ export function SalaDeTexto() {
             data-testid="fechar-sala-de-texto"
             onClick={() => closeTextRoom()}
           >
-            <Icone nome="fechar" tamanho={18} />
+            <Icon name="close" size={18} />
           </button>
         </header>
 

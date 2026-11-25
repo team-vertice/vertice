@@ -1,6 +1,6 @@
 import { useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { Icone } from "@/components/Icon";
+import { Icon } from "@/components/Icon";
 import { StatusIcons } from "@/components/Icons/status";
 import { UserAvatar } from "@/components/UserAvatar";
 import { SELF, useSpeaking } from "@/hooks/useSpeaking";
@@ -360,7 +360,7 @@ export function LinhaDaSala({
               data-testid={`chat-da-sala-${item.code}`}
               onClick={() => peekChat(item.code)}
             >
-              <Icone nome="chat" tamanho={15} />
+              <Icon name="chat" size={15} />
             </button>
           )}
 

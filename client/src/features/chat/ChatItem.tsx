@@ -1,7 +1,7 @@
 import "./ChatItem.css";
 import { useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { Icone } from "@/components/Icon";
+import { Icon } from "@/components/Icon";
 import { deleteMessage, pin, fileUrl } from "@/lib/chat/client";
 import { youtubeId } from "@/lib/chat/links";
 import { parse, linksOutsideCode } from "@/lib/chat/markdown";
@@ -52,7 +52,7 @@ function Anexo({ anexo, idDaMensagem }: { anexo: ChatAttachment; idDaMensagem: s
   if (tipo) return <Midia tipo={tipo} url={url} />;
   return (
     <a className="chat-file" href={url} download={anexo.nome}>
-      <Icone nome="clipe" tamanho={16} />
+      <Icon name="paperclip" size={16} />
       <span className="chat-file-name">{anexo.nome}</span>
       <small>{formatarTamanho(anexo.tamanho)}</small>
     </a>
@@ -166,7 +166,7 @@ export function ItemDoChat({ mensagem: message }: { mensagem: ChatMessage | Dele
               if (window.confirm(t("chat.item.deleteConfirm"))) deleteMessage(message.id);
             }}
           >
-            <Icone nome="fechar" tamanho={14} />
+            <Icon name="close" size={14} />
           </button>
         )}
         <button
@@ -178,7 +178,7 @@ export function ItemDoChat({ mensagem: message }: { mensagem: ChatMessage | Dele
           data-testid={`pin-${message.id}`}
           onClick={() => pin(message.id, !pinned)}
         >
-          <Icone nome="alfinete" tamanho={14} />
+          <Icon name="pin" size={14} />
         </button>
       </header>
       {message.tipo === "voz" && (

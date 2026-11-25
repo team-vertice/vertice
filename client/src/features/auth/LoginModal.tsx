@@ -3,7 +3,7 @@ import "@/components/Modal.css";
 import "@/styles/actions.css";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Trans, useTranslation } from "react-i18next";
-import { Icone } from "@/components/Icon";
+import { Icon } from "@/components/Icon";
 import { STORAGE } from "@/config";
 import { ConfiguracaoDeAtalhos } from "@/features/shortcuts/ShortcutSettings";
 import { ConfiguracaoDeNotificacoes } from "@/features/notifications/NotificationSettings";
@@ -364,7 +364,7 @@ export function EntradaModal({
                         className="conta-resumo__avatar-overlay"
                         aria-hidden="true"
                       >
-                        <Icone nome="lapis" tamanho={20} />
+                        <Icon name="pencil" size={20} />
                       </span>
                     </button>
                   </div>
@@ -451,7 +451,7 @@ export function EntradaModal({
                     className="conta-resumo__avatar-overlay"
                     aria-hidden="true"
                   >
-                    <Icone nome="lapis" tamanho={20} />
+                    <Icon name="pencil" size={20} />
                   </span>
                 </button>
                 <div className="conta-resumo__identidade">
