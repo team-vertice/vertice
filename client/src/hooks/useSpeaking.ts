@@ -4,7 +4,7 @@ import { SELF, forgetSpeaker, whoIsSpeaking } from "@/lib/audio/speech";
 import { useAudio } from "@/stores/audio";
 import { useCall } from "@/stores/call";
 
-const iguais = (a: ReadonlySet<string>, b: ReadonlySet<string>) =>
+const same = (a: ReadonlySet<string>, b: ReadonlySet<string>) =>
   a.size === b.size && [...a].every((item) => b.has(item));
 
 /**
@@ -16,21 +16,21 @@ const iguais = (a: ReadonlySet<string>, b: ReadonlySet<string>) =>
 export function useSpeaking(): ReadonlySet<string> {
   const participantes = useCall((state) => state.participantes);
   const muted = useAudio((state) => state.mudo);
-  const [falando, setFalando] = useState<ReadonlySet<string>>(new Set());
+  const [speaking, setSpeaking] = useState<ReadonlySet<string>>(new Set());
 
   useEffect(() => {
     const ids = participantes.map((person) => person.id);
-    const ler = () => {
+    const read = () => {
       const now = whoIsSpeaking(ids, !muted);
-      setFalando((anterior) => (iguais(anterior, now) ? anterior : now));
+      setSpeaking((previous) => (same(previous, now) ? previous : now));
     };
-    const relogio = window.setInterval(ler, AUDIO.speechInterval);
-    return () => clearInterval(relogio);
+    const timer = window.setInterval(read, AUDIO.speechInterval);
+    return () => clearInterval(timer);
   }, [participantes, muted]);
 
   useEffect(() => forgetSpeaker, []);
 
-  return falando;
+  return speaking;
 }
 
 export { SELF };
