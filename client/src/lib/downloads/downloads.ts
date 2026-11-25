@@ -1,32 +1,32 @@
 // Logic of the "download the app" warning: without React, to test alone. The links
 // come from the server (/api/downloads), configured in compose.
 
-export type SistemaDeDownload = "windows" | "linux" | "macos" | "android";
+export type DownloadSystem = "windows" | "linux" | "macos" | "android";
 
-export interface LinkDeDownload {
+export interface DownloadLink {
   id: string;
-  sistema: SistemaDeDownload;
-  rotulo: string;
+  system: DownloadSystem;
+  label: string;
   /** Published version (used by the Android updater). */
-  versao?: string;
+  version?: string;
   /** SHA-512 in base64 (used by the Android updater). */
   sha512?: string;
   url: string;
 }
 
-export interface DownloadsDoServidor {
+export interface ServerDownloads {
   /**
- * The most recent published; null if it was not informed.
- */
-  versao: string | null;
-  links: LinkDeDownload[];
+   * The most recent published; null if it was not informed.
+   */
+  version: string | null;
+  links: DownloadLink[];
 }
 
 /**
- * The system of those who browse, or null where there is no app to download (cell phone, tablet).
+ * The system of those who browse, or null where there is no app to download (phone, tablet).
  */
-export function sistemaDoNavegador(userAgent: string): SistemaDeDownload | null {
-  // Android and iOS contain "Linux" and "Mac OS X": delete first.
+export function browserSystem(userAgent: string): DownloadSystem | null {
+  // Android and iOS contain "Linux" and "Mac OS X": check them first.
   if (/iphone|ipad|ipod/i.test(userAgent)) return null;
   if (/android/i.test(userAgent)) return "android";
   if (/mobile/i.test(userAgent)) return null;
@@ -39,53 +39,79 @@ export function sistemaDoNavegador(userAgent: string): SistemaDeDownload | null 
 /**
  * The option that has already been chosen: the one from the person's system, or the first one that exists.
  */
-export function escolhaInicial(links: LinkDeDownload[], sistema: SistemaDeDownload | null): LinkDeDownload | null {
-  return links.find((link) => link.sistema === sistema) ?? links[0] ?? null;
+export function initialChoice(links: DownloadLink[], system: DownloadSystem | null): DownloadLink | null {
+  return links.find((link) => link.system === system) ?? links[0] ?? null;
 }
 
 /** Latest Android APK newer than the installed version, or null. */
-export function atualizacaoAndroidMaisNova(
-  links: LinkDeDownload[],
-  versaoAtual: string,
-): LinkDeDownload | null {
-  const candidatos = links.filter(
-    (link) => link.sistema === "android" && Boolean(link.versao),
+export function latestAndroidUpdate(
+  links: DownloadLink[],
+  currentVersion: string,
+): DownloadLink | null {
+  const candidates = links.filter(
+    (link) => link.system === "android" && Boolean(link.version),
   );
-  const maisNova = candidatos.reduce<LinkDeDownload | null>(
-    (melhor, link) => {
-      if (!link.versao) return melhor;
-      if (!melhor?.versao) return link;
-      return versaoMaisNova(link.versao, melhor.versao) ? link : melhor;
+  const newest = candidates.reduce<DownloadLink | null>(
+    (best, link) => {
+      if (!link.version) return best;
+      if (!best?.version) return link;
+      return isNewerVersion(link.version, best.version) ? link : best;
     },
     null,
   );
-  return maisNova?.versao && versaoMaisNova(maisNova.versao, versaoAtual)
-    ? maisNova
+  return newest?.version && isNewerVersion(newest.version, currentVersion)
+    ? newest
     : null;
 }
 
-function partes(versao: string): number[] | null {
-  const achado = /^(\d+)\.(\d+)\.(\d+)/.exec(versao);
-  return achado ? [Number(achado[1]), Number(achado[2]), Number(achado[3])] : null;
+function versionParts(version: string): number[] | null {
+  const match = /^(\d+)\.(\d+)\.(\d+)/.exec(version);
+  return match ? [Number(match[1]), Number(match[2]), Number(match[3])] : null;
 }
 
 /**
- * Is `candidata` younger than `atual`? Compares number to number ("1.10.0" > "1.9.9").
+ * Is `candidate` newer than `current`? Compares number to number ("1.10.0" > "1.9.9").
  */
-export function versaoMaisNova(candidata: string, atual: string): boolean {
-  const a = partes(candidata);
-  const b = partes(atual);
+export function isNewerVersion(candidate: string, current: string): boolean {
+  const a = versionParts(candidate);
+  const b = versionParts(current);
   if (!a || !b) return false;
   for (let i = 0; i < 3; i++) if (a[i]! !== b[i]!) return a[i]! > b[i]!;
   return false;
 }
 
-export async function buscarDownloads(server: string, sinal?: AbortSignal): Promise<DownloadsDoServidor | null> {
+interface ServerDownloadLink {
+  id?: string;
+  sistema?: DownloadSystem;
+  rotulo?: string;
+  versao?: string;
+  sha512?: string;
+  url?: string;
+}
+
+interface ServerDownloadsPayload {
+  versao?: string | null;
+  links?: ServerDownloadLink[];
+}
+
+export async function fetchDownloads(server: string, signal?: AbortSignal): Promise<ServerDownloads | null> {
   try {
-    const resposta = await fetch(new URL("/api/downloads", server), { signal: sinal ?? null });
-    if (!resposta.ok) return null;
-    const data = (await resposta.json()) as Partial<DownloadsDoServidor>;
-    return { versao: data.versao ?? null, links: Array.isArray(data.links) ? data.links : [] };
+    const response = await fetch(new URL("/api/downloads", server), { signal: signal ?? null });
+    if (!response.ok) return null;
+    const data = (await response.json()) as ServerDownloadsPayload;
+    return {
+      version: data.versao ?? null,
+      links: Array.isArray(data.links)
+        ? data.links.map((link) => ({
+            id: link.id ?? "",
+            system: link.sistema ?? "linux",
+            label: link.rotulo ?? "",
+            version: link.versao,
+            sha512: link.sha512,
+            url: link.url ?? "",
+          }))
+        : [],
+    };
   } catch {
     return null;
   }

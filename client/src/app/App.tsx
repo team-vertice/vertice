@@ -6,7 +6,7 @@ import { EntradaModal } from "@/features/auth/LoginModal";
 import { AvisoDeServidorFora } from "@/features/connection/ConnectionLostNotice";
 import { AvisoDeReconexao } from "@/features/connection/ReconnectingBanner";
 import { AtualizacaoPronta } from "@/features/updates/UpdateReadyBanner";
-import { AtualizacaoAndroid } from "@/features/updates/AndroidUpdate";
+import { AndroidUpdate } from "@/features/updates/AndroidUpdate";
 import { PainelDeEfeitos } from "@/features/effects/EffectsPanel";
 import { PainelDeAudio } from "@/features/audio/AudioPanel";
 import {
@@ -30,7 +30,7 @@ import { CriarSalaModal } from "@/features/rooms/CreateRoomModal";
 import { PermissoesDaSalaModal } from "@/features/rooms/RoomPermissionsModal";
 import { SenhaDaSalaModal } from "@/features/rooms/RoomPasswordModal";
 import { GerenciadorDeCargos } from "@/features/roles/RoleManager";
-import { AvisoDoApp } from "@/features/downloads/AppNotice";
+import { AppNotice } from "@/features/downloads/AppNotice";
 import { MenuDeModeracao } from "@/features/moderation/ModerationMenu";
 import { CartaoDeUsuario } from "@/features/profile/UserCard";
 import { BarraDeTitulo } from "@/features/window/TitleBar";
@@ -380,7 +380,7 @@ export function App() {
     <>
       <AppBackground />
       <BarraDeTitulo />
-      <AvisoDoApp />
+      <AppNotice />
       <ForcedThemeBanner />
       <div className="app-shell">
         <BarraLateral
@@ -567,7 +567,7 @@ export function App() {
       <Notice message={notice} onExpire={() => setNotice(null)} />
       <AvisoDeReconexao />
       <AtualizacaoPronta />
-      <AtualizacaoAndroid />
+      <AndroidUpdate />
       <AvisoDeIncompatibilidade />
       <AvisoDeServidorFora />
       <ThemeStore open={themesOpen} onClose={() => setThemesOpen(false)} />

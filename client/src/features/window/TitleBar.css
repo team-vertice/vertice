@@ -5,7 +5,7 @@
 
 /* What remains fixed at the top: the title bar (desktop) and the app notice. */
 body {
-  --topo-da-janela: calc(var(--barra-de-titulo) + var(--aviso-do-app));
+  --topo-da-janela: calc(var(--barra-de-titulo) + var(--app-notice-height));
 }
 body.com-barra-de-titulo {
   --barra-de-titulo: 34px;

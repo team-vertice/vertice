@@ -1,7 +1,7 @@
 :root {
   /* Height of the desktop's own title bar; 0 in the browser. */
   --barra-de-titulo: 0px;
-  --aviso-do-app: 0px;
+  --app-notice-height: 0px;
   --ink: #e9e9e2;
   --ink-light: #101312;
   --ink-canvas: var(--ink);

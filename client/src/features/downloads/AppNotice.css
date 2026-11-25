@@ -3,8 +3,8 @@
  * CSS is styles/base.css.
  */
 
-body.com-aviso-do-app {
-  --aviso-do-app: 44px;
+body.with-app-notice {
+  --app-notice-height: 44px;
 }
 
 /* ---- notice to download the app ---- */
@@ -18,7 +18,7 @@ body.com-aviso-do-app {
   align-items: center;
   justify-content: center;
   gap: 12px;
-  height: var(--aviso-do-app);
+  height: var(--app-notice-height);
   padding: 0 12px;
   border-bottom: 1px solid color-mix(in srgb, var(--lime) 30%, transparent);
   background: var(--panel);

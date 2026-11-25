@@ -2,8 +2,8 @@ import "./AndroidUpdate.css";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
-  atualizacaoAndroidMaisNova,
-  buscarDownloads,
+  fetchDownloads,
+  latestAndroidUpdate,
 } from "@/lib/downloads/downloads";
 import {
   atualizacaoAndroidDisponivel,
@@ -11,10 +11,10 @@ import {
   instalarAtualizacaoAndroid,
 } from "@/lib/native/updates";
 import { serverHttpAddress } from "@/lib/signaling/client";
-import { version as versaoDoPacote } from "../../../../package.json";
+import { version as packageVersion } from "../../../../package.json";
 
-interface Atualizacao {
-  versao: string;
+interface AvailableUpdate {
+  version: string;
   url: string;
   sha512?: string;
 }
@@ -24,67 +24,67 @@ interface Atualizacao {
  * person to confirm the system installer, so "automatic" means checking and
  * downloading without opening the panel; the final install is one tap.
  */
-export function AtualizacaoAndroid() {
+export function AndroidUpdate() {
   const { t } = useTranslation();
-  const [atualizacao, setAtualizacao] = useState<Atualizacao | null>(null);
-  const [baixando, setBaixando] = useState<number | null>(null);
-  const [erro, setErro] = useState<string | null>(null);
-  const [dispensado, setDispensado] = useState(false);
+  const [update, setUpdate] = useState<AvailableUpdate | null>(null);
+  const [downloading, setDownloading] = useState<number | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [dismissed, setDismissed] = useState(false);
 
   useEffect(() => {
     if (!atualizacaoAndroidDisponivel()) return;
-    let ativo = true;
-    const cancelar = new AbortController();
+    let alive = true;
+    const controller = new AbortController();
     const id = window.setTimeout(() => {
       void (async () => {
         const info = await infoDoAppAndroid();
-        const atual = info?.versionName ?? versaoDoPacote;
-        const dados = await buscarDownloads(
+        const current = info?.versionName ?? packageVersion;
+        const downloads = await fetchDownloads(
           serverHttpAddress(),
-          cancelar.signal,
+          controller.signal,
         );
-        if (!ativo || cancelar.signal.aborted || !dados) return;
-        const maisNova = atualizacaoAndroidMaisNova(dados.links, atual);
-        if (!maisNova?.versao) return;
-        setAtualizacao({
-          versao: maisNova.versao,
-          url: new URL(maisNova.url, serverHttpAddress()).href,
-          sha512: maisNova.sha512,
+        if (!alive || controller.signal.aborted || !downloads) return;
+        const latest = latestAndroidUpdate(downloads.links, current);
+        if (!latest?.version) return;
+        setUpdate({
+          version: latest.version,
+          url: new URL(latest.url, serverHttpAddress()).href,
+          sha512: latest.sha512,
         });
       })();
     }, 4000);
     return () => {
-      ativo = false;
-      cancelar.abort();
+      alive = false;
+      controller.abort();
       window.clearTimeout(id);
     };
   }, []);
 
-  if (!atualizacao || dispensado) return null;
+  if (!update || dismissed) return null;
 
-  const instalar = async () => {
-    if (baixando !== null) return;
-    setErro(null);
-    setBaixando(0);
+  const install = async () => {
+    if (downloading !== null) return;
+    setError(null);
+    setDownloading(0);
     try {
-      const resultado = await instalarAtualizacaoAndroid(
-        atualizacao.url,
-        atualizacao.sha512,
-        (percentual) => setBaixando(Math.max(0, Math.min(100, percentual))),
+      const result = await instalarAtualizacaoAndroid(
+        update.url,
+        update.sha512,
+        (percent) => setDownloading(Math.max(0, Math.min(100, percent))),
       );
-      if (resultado.needsPermission) {
-        setErro(t("updates.androidPermission"));
-      } else if (resultado.error) {
-        setErro(t("updates.androidError", { motivo: resultado.error }));
+      if (result.needsPermission) {
+        setError(t("updates.androidPermission"));
+      } else if (result.error) {
+        setError(t("updates.androidError", { motivo: result.error }));
       }
-    } catch (error) {
-      setErro(
+    } catch (cause) {
+      setError(
         t("updates.androidError", {
-          motivo: error instanceof Error ? error.message : String(error),
+          motivo: cause instanceof Error ? cause.message : String(cause),
         }),
       );
     } finally {
-      setBaixando(null);
+      setDownloading(null);
     }
   };
 
@@ -92,31 +92,31 @@ export function AtualizacaoAndroid() {
     <aside
       className="android-update-banner"
       role="status"
-      data-testid="atualizacao-android"
+      data-testid="android-update"
     >
       <span className="android-update-banner__copy">
         <strong>
-          {t("updates.androidAvailable", { versao: atualizacao.versao })}
+          {t("updates.androidAvailable", { versao: update.version })}
         </strong>
-        {baixando !== null && (
-          <small data-testid="progresso-atualizacao-android">
-            {t("updates.androidDownloading", { percentual: baixando })}
+        {downloading !== null && (
+          <small data-testid="android-update-progress">
+            {t("updates.androidDownloading", { percentual: downloading })}
           </small>
         )}
-        {erro && (
+        {error && (
           <small className="android-update-banner__error" role="alert">
-            {erro}
+            {error}
           </small>
         )}
       </span>
       <button
         type="button"
         className="android-update-banner__install"
-        data-testid="instalar-atualizacao-android"
-        disabled={baixando !== null}
-        onClick={() => void instalar()}
+        data-testid="install-android-update"
+        disabled={downloading !== null}
+        onClick={() => void install()}
       >
-        {baixando !== null
+        {downloading !== null
           ? t("updates.androidDownloadingShort")
           : t("updates.installNow")}
       </button>
@@ -124,7 +124,7 @@ export function AtualizacaoAndroid() {
         type="button"
         className="android-update-banner__close"
         aria-label={t("downloads.close")}
-        onClick={() => setDispensado(true)}
+        onClick={() => setDismissed(true)}
       >
         ×
       </button>
