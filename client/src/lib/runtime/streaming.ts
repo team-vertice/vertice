@@ -7,7 +7,7 @@ import {
 import {
   cancellationActive,
   closeProtection,
-  iniciarCancelamento,
+  startCancellation,
   startGate,
   cancellerReport,
 } from "../audio/protection";
@@ -314,7 +314,7 @@ export function createStreamingActions(dependencias: {
     ) {
       estadoDaTransmissao.somBruto = estadoDaTransmissao.som;
       // mix-minus removes app audio without lowering other system sounds.
-      const cancelado = await iniciarCancelamento(estadoDaTransmissao.som);
+      const cancelado = await startCancellation(estadoDaTransmissao.som);
       // The gate is for captures without native exclusion of the audio itself.
       estadoDaTransmissao.som =
         noWindows() || estadoDaTransmissao.capturaExcluiProprio
