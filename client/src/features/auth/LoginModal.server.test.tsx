@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useCall } from "@/stores/call";
 import { useIdentity } from "@/stores/identity";
-import type { Perfil } from "@/types/roles";
+import type { Profile } from "@/types/roles";
 import { EntradaModal } from "./LoginModal";
 
 vi.mock("@/lib/runtime", () => ({
@@ -19,7 +19,7 @@ vi.mock("@/lib/desktop/bridge", () => ({ getDesktopBridge: () => null }));
 
 const identidade = await import("@/lib/identity/client");
 
-const perfil: Perfil = {
+const perfil: Profile = {
   id: "conta-1",
   usuario: "marina",
   email: "marina@exemplo.com",

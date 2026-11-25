@@ -4,7 +4,7 @@ import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { moderarUsuario } from "@/lib/runtime";
 import { useCall } from "@/stores/call";
-import type { Permissao } from "@/types/roles";
+import type { Permission } from "@/types/roles";
 
 type Acao = "banir" | "mutar" | "ensurdecer";
 
@@ -25,7 +25,7 @@ const atributo = (elemento: Element, nome: string) =>
 
 const permitido = (
   perfil: ReturnType<typeof useCall.getState>["perfil"],
-  key: Permissao,
+  key: Permission,
 ): boolean =>
   Boolean(
     perfil?.dono ||
@@ -106,7 +106,7 @@ export function MenuDeModeracao() {
       valor?: boolean;
       alvoTipo?: "ip" | "tag";
       confirmacao?: string;
-      permissao: Permissao;
+      permissao: Permission;
       perigo?: boolean;
     }[] = [];
     if (permitido(perfil, "banir_membros")) {

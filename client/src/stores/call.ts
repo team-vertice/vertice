@@ -2,7 +2,7 @@
 // Outside of here, in lib/ — store only stores what causes rendering.
 import { create } from "zustand";
 import { STORAGE } from "@/config";
-import type { Perfil } from "@/types/roles";
+import type { Profile } from "@/types/roles";
 import type { Participant } from "@/types/domain";
 import { isPresenceStatus, type PresenceStatus } from "@/types/presence";
 import type { Room, RoomSummary } from "@/types/signaling-internal";
@@ -24,7 +24,7 @@ interface CallState {
    * desktop mode has no persistent identity, so the feature stays hidden.
    */
   vpnDisponivel: boolean;
-  perfil: Perfil | null;
+  perfil: Profile | null;
   google: boolean;
   googleClientId: string | null;
   convidados: boolean;
@@ -66,7 +66,7 @@ interface CallState {
     mudo?: boolean;
     surdo?: boolean;
   }) => void;
-  definirSessao: (id: string, nome: string, conta: boolean, perfil?: Perfil | null) => void;
+  definirSessao: (id: string, nome: string, conta: boolean, perfil?: Profile | null) => void;
   definirConfiguracaoDeAuth: (config: {
     modo: "local" | "servidor";
     vpn?: boolean;
@@ -75,7 +75,7 @@ interface CallState {
     convidados: boolean;
     senhaMinima: number;
   }) => void;
-  definirPerfil: (perfil: Perfil) => void;
+  definirPerfil: (perfil: Profile) => void;
   definirSessaoExpirada: (mensagem: string | null) => void;
   limparSessao: () => void;
   definirSituacao: (situacao: ConnectionStatus) => void;

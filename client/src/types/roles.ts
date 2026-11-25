@@ -3,7 +3,7 @@
 
 import type { Language } from "@/i18n/languages";
 
-export type Permissao =
+export type Permission =
   | "administrador"
   | "gerenciar_cargos"
   | "gerenciar_membros"
@@ -16,16 +16,16 @@ export type Permissao =
   | "adicionar_efeitos"
   | "gerenciar_salas";
 
-export interface Cargo {
+export interface Role {
   id: string;
   nome: string;
   cor: string;
   posicao: number;
-  permissoes: Permissao[];
+  permissoes: Permission[];
   sistema: boolean;
 }
 
-export interface CargoResumido {
+export interface RoleSummary {
   nome: string;
   cor: string;
   /** System role identifier, used to localize the default name. */
@@ -35,7 +35,7 @@ export interface CargoResumido {
   dono?: boolean;
 }
 
-export interface Perfil {
+export interface Profile {
   /**
  * Null on guest, who has no account.
  */
@@ -65,21 +65,21 @@ export interface Perfil {
   /**
  * Deadline for changing login; comes calculated from the server.
  */
-  troca?: TrocaDeUsuario;
-  cargos: Cargo[];
-  permissoes: Permissao[];
+  troca?: UsernameChange;
+  cargos: Role[];
+  permissoes: Permission[];
 }
 
 /**
  * When the login may change again. `proximaEm: null` = can now.
  */
-export interface TrocaDeUsuario {
+export interface UsernameChange {
   dias: number;
   proximaEm: number | null;
   faltamDias?: number;
 }
 
-export interface MembroDoServidor {
+export interface ServerMember {
   contaId: string;
   usuario: string;
   exibicao?: string;
@@ -88,18 +88,18 @@ export interface MembroDoServidor {
   avatarMime?: string | null;
   email: string | null;
   dono: boolean;
-  cargos: Cargo[];
+  cargos: Role[];
 }
 
 /**
  * Catalog shown in the job editor; the order is that of the screen.
  */
-export const PERMISSOES: {
-  chave: Permissao;
+export const PERMISSION_CATALOG: {
+  chave: Permission;
   rotulo: string;
   descricao: string;
-  rotuloKey?: `roles.permissionsCatalog.${Permissao}.label`;
-  descricaoKey?: `roles.permissionsCatalog.${Permissao}.description`;
+  rotuloKey?: `roles.permissionsCatalog.${Permission}.label`;
+  descricaoKey?: `roles.permissionsCatalog.${Permission}.description`;
 }[] = [
   {
     chave: "administrador",
@@ -210,19 +210,19 @@ export type RoomPermissionCategory = "geral" | "texto" | "voz";
  */
 export type PermissionValue = "permitir" | "negar";
 
-export type ExcecoesDeSala = Partial<Record<RoomPermission, PermissionValue>>;
+export type RoomExceptions = Partial<Record<RoomPermission, PermissionValue>>;
 
 /**
  * target → key → value. Targets: `@all`, `cargo:<id>`, `conta:<id>`.
  */
-export type PermissoesDaSala = Record<string, ExcecoesDeSala>;
+export type RoomPermissions = Record<string, RoomExceptions>;
 
 export const TARGET_ALL = "@all";
 
 export const roleTarget = (id: string) => `cargo:${id}`;
 export const accountTarget = (id: string) => `conta:${id}`;
 
-export const ROOM_PERMISSIONS: {
+export const ROOM_PERMISSION_CATALOG: {
   chave: RoomPermission;
   rotulo: string;
   descricao: string;
@@ -376,7 +376,7 @@ export const ROOM_PERMISSIONS: {
   },
 ];
 
-export const CORES_DE_CARGO = [
+export const ROLE_COLORS = [
   "#c7f277",
   "#f0c674",
   "#ef806b",
@@ -385,9 +385,9 @@ export const CORES_DE_CARGO = [
   "#8e938e",
 ] as const;
 
-export function podeNoPerfil(
-  perfil: Perfil | null,
-  key: Permissao,
+export function canInProfile(
+  perfil: Profile | null,
+  key: Permission,
 ): boolean {
   if (!perfil) return false;
   return perfil.dono || perfil.permissoes.includes(key);

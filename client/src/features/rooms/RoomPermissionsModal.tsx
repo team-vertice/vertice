@@ -6,7 +6,7 @@ import {
   TARGET_ALL,
   roleTarget,
   accountTarget,
-  ROOM_PERMISSIONS,
+  ROOM_PERMISSION_CATALOG,
   type RoomPermission,
   type PermissionValue,
 } from "@/types/roles";
@@ -209,9 +209,9 @@ export function PermissoesDaSalaModal({ code, grupo = null, aoFechar }: Props) {
   // When the key is known, the text leaves the client's locale.
   const keys = useMemo(() => {
     const porChave = new Map(
-      ROOM_PERMISSIONS.map((item) => [item.chave, item] as const),
+      ROOM_PERMISSION_CATALOG.map((item) => [item.chave, item] as const),
     );
-    return (catalogo.length > 0 ? catalogo : ROOM_PERMISSIONS)
+    return (catalogo.length > 0 ? catalogo : ROOM_PERMISSION_CATALOG)
       // A text room has no call: voice keys would be choices without effect. The group
       // screen keeps the whole catalog because its rooms may be of both kinds.
       .filter(

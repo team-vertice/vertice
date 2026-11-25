@@ -12,7 +12,7 @@ import {
 } from "@/lib/roles/client";
 import { useCall } from "@/stores/call";
 import { useRoles } from "@/stores/roles";
-import type { CargoResumido } from "@/types/roles";
+import type { RoleSummary } from "@/types/roles";
 
 interface Aberto {
   nome: string;
@@ -20,8 +20,8 @@ interface Aberto {
   contaId: string;
   avatar: string;
   avatarMime: string;
-  cargos: CargoResumido[];
-  cargo: CargoResumido | null;
+  cargos: RoleSummary[];
+  cargo: RoleSummary | null;
   dono: boolean;
   bot: boolean;
   rect: DOMRect;
@@ -30,7 +30,7 @@ interface Aberto {
 const valor = (elemento: Element, nome: string) =>
   elemento.getAttribute(`data-perfil-${nome}`) ?? "";
 
-function lerCargos(raw: string): CargoResumido[] {
+function lerCargos(raw: string): RoleSummary[] {
   try {
     const lido = JSON.parse(raw || "[]");
     return Array.isArray(lido)
@@ -41,7 +41,7 @@ function lerCargos(raw: string): CargoResumido[] {
   }
 }
 
-function lerCargo(raw: string): CargoResumido | null {
+function lerCargo(raw: string): RoleSummary | null {
   try {
     const lido = JSON.parse(raw || "null");
     return lido && typeof lido.nome === "string" ? lido : null;

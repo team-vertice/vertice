@@ -7,13 +7,13 @@ import type { Language } from "@/i18n/languages";
 import type { BotButton, Effect } from "./domain";
 import type { PresenceStatus } from "./presence";
 import type {
-  Cargo,
-  CargoResumido,
-  MembroDoServidor,
-  Perfil,
+  Role,
+  RoleSummary,
+  ServerMember,
+  Profile,
   RoomPermission,
   RoomPermissionCategory,
-  PermissoesDaSala,
+  RoomPermissions,
   PermissionValue,
 } from "./roles";
 import type {
@@ -40,8 +40,8 @@ export interface ListParticipant {
   /**
  * Higher role, just for the etiquette; null on local/guest server.
  */
-  cargo?: CargoResumido | null;
-  cargos?: CargoResumido[];
+  cargo?: RoleSummary | null;
+  cargos?: RoleSummary[];
   /**
  * It's a bot (server/bots/): it shows the badge BOT.
  */
@@ -141,7 +141,7 @@ export interface RoomGroup {
  * Group exceptions (same room format). It only comes to those who can
  * organize, and disappears when the group has none.
  */
-  permissoes?: PermissoesDaSala;
+  permissoes?: RoomPermissions;
 }
 
 export interface RoomLayout {
@@ -170,8 +170,8 @@ export interface ChannelPerson {
  */
   exibicao?: string;
   dono?: boolean;
-  cargo?: CargoResumido | null;
-  cargos?: CargoResumido[];
+  cargo?: RoleSummary | null;
+  cargos?: RoleSummary[];
   avatar?: string | null;
   avatarMime?: string | null;
   online: boolean;
@@ -223,8 +223,8 @@ export interface RemotePeer {
   deafened?: boolean;
   /** Camera is on; the stage card shows the video and only the name. */
   camera?: boolean;
-  cargo?: CargoResumido | null;
-  cargos?: CargoResumido[];
+  cargo?: RoleSummary | null;
+  cargos?: RoleSummary[];
   /**
  * It's a bot (server/bots/): it shows the badge BOT.
  */
@@ -278,14 +278,14 @@ export type ServerMessage =
       expiraEm: number;
       refresh?: string;
       refreshExpiraEm?: number;
-      perfil: Perfil;
+      perfil: Profile;
     }
-  | { type: "authenticated"; name: string; account: boolean; perfil?: Perfil }
+  | { type: "authenticated"; name: string; account: boolean; perfil?: Profile }
   | { type: "auth-error"; message: string }
   | { type: "sessao-expirada"; motivo: "expirada" | "revogada" | "reuso" }
   | { type: "google:desafio"; desafio: string }
   | { type: "deslogado" }
-  | { type: "conta:perfil"; perfil: Perfil }
+  | { type: "conta:perfil"; perfil: Profile }
   | {
       type: "conta:erro";
       message: string;
@@ -295,11 +295,11 @@ export type ServerMessage =
  */
       origem?: string;
     }
-  | { type: "cargo:lista"; cargos: Cargo[]; meuCargoMaximo: number }
-  | { type: "cargo:criado" | "cargo:atualizado"; cargo: Cargo }
+  | { type: "cargo:lista"; cargos: Role[]; meuCargoMaximo: number }
+  | { type: "cargo:criado" | "cargo:atualizado"; cargo: Role }
   | { type: "cargo:removido"; id: string }
-  | { type: "membro:lista"; membros: MembroDoServidor[] }
-  | { type: "membro:atualizado"; membro: MembroDoServidor }
+  | { type: "membro:lista"; membros: ServerMember[] }
+  | { type: "membro:atualizado"; membro: ServerMember }
   | { type: "room-created"; code: string; name?: string; tipo?: "voz" | "texto"; protegida?: boolean; temporaria?: boolean; vpn?: RoomVpn }
   | { type: "senha-necessaria"; code: string; tentativaErrada: boolean; texto?: boolean }
   | { type: "acesso-negado"; code: string; message: string }
@@ -312,7 +312,7 @@ export type ServerMessage =
  * Standard rooms (Courtyard, Studio, Balcony) cannot be deleted.
  */
       permanente?: boolean;
-      permissoes: PermissoesDaSala;
+      permissoes: RoomPermissions;
       /**
  * Is the room inheriting group exceptions? (option separately, reversible)
  */
@@ -320,28 +320,28 @@ export type ServerMessage =
       /**
  * Group the room is in, with its exceptions; null = no group.
  */
-      grupo?: { id: string; nome: string; permissoes: PermissoesDaSala } | null;
+      grupo?: { id: string; nome: string; permissoes: RoomPermissions } | null;
       catalogo: {
         chave: RoomPermission;
         rotulo: string;
         descricao: string;
         categoria?: RoomPermissionCategory;
       }[];
-      cargos: Cargo[];
+      cargos: Role[];
       membros: RoomMember[];
     }
   | {
       type: "sala:grupo:permissoes";
       grupoId: string;
       nome: string;
-      permissoes: PermissoesDaSala;
+      permissoes: RoomPermissions;
       catalogo: {
         chave: RoomPermission;
         rotulo: string;
         descricao: string;
         categoria?: RoomPermissionCategory;
       }[];
-      cargos: Cargo[];
+      cargos: Role[];
       membros: RoomMember[];
     }
   | {
@@ -434,7 +434,7 @@ export type ServerMessage =
       account: boolean;
       room: Room;
       peers: RemotePeer[];
-      perfil?: Perfil;
+      perfil?: Profile;
     }
   | { type: "retomada-falhou" }
   | { type: "peer-joined"; peer: RemotePeer }

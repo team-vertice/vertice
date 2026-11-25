@@ -2,11 +2,11 @@
 // lib/rooms; here only what arrives and the selected target are combined.
 import { create } from "zustand";
 import {
-  ROOM_PERMISSIONS,
-  type Cargo,
+  ROOM_PERMISSION_CATALOG,
+  type Role,
   type RoomPermission,
   type RoomPermissionCategory,
-  type PermissoesDaSala,
+  type RoomPermissions,
   type PermissionValue,
 } from "@/types/roles";
 import type { RoomMember } from "@/types/signaling-internal";
@@ -31,14 +31,14 @@ interface PermissionsState {
   carregando: boolean;
   salvando: boolean;
   erro: string | null;
-  permissoes: PermissoesDaSala;
+  permissoes: RoomPermissions;
   catalogo: {
     chave: RoomPermission;
     rotulo: string;
     descricao: string;
     categoria?: RoomPermissionCategory;
   }[];
-  cargos: Cargo[];
+  cargos: Role[];
   membros: RoomMember[];
 
   abrir: (alvo: PermissionTarget) => void;
@@ -48,14 +48,14 @@ interface PermissionsState {
     permanente?: boolean;
     herdaGrupo?: boolean;
     grupo?: RoomGroupState | null;
-    permissoes: PermissoesDaSala;
+    permissoes: RoomPermissions;
     catalogo?: {
       chave: RoomPermission;
       rotulo: string;
       descricao: string;
       categoria?: RoomPermissionCategory;
     }[];
-    cargos: Cargo[];
+    cargos: Role[];
     membros: RoomMember[];
   }) => void;
   definirSalvando: (salvando: boolean) => void;
@@ -77,7 +77,7 @@ export interface PermissionTarget {
 export interface RoomGroupState {
   id: string;
   nome: string;
-  permissoes: PermissoesDaSala;
+  permissoes: RoomPermissions;
 }
 
 const VAZIO = {
@@ -87,17 +87,17 @@ const VAZIO = {
   carregando: false,
   salvando: false,
   erro: null,
-  permissoes: {} as PermissoesDaSala,
-  cargos: [] as Cargo[],
+  permissoes: {} as RoomPermissions,
+  cargos: [] as Role[],
   membros: [] as RoomMember[],
 };
 
 export const useRoomPermissions = create<PermissionsState>((set) => ({
   alvo: null,
-  catalogo: ROOM_PERMISSIONS,
+  catalogo: ROOM_PERMISSION_CATALOG,
   ...VAZIO,
 
-  abrir: (alvo) => set({ alvo, catalogo: ROOM_PERMISSIONS, ...VAZIO, carregando: true }),
+  abrir: (alvo) => set({ alvo, catalogo: ROOM_PERMISSION_CATALOG, ...VAZIO, carregando: true }),
   fechar: () => set({ alvo: null, ...VAZIO }),
   aplicar: ({ alvo, permanente, herdaGrupo, grupo, permissoes, catalogo, cargos, membros }) =>
     set((state) => {
@@ -125,7 +125,7 @@ export const useRoomPermissions = create<PermissionsState>((set) => ({
  * Target raw exception: "allow" | "deny" | undefined (inherits).
  */
 export const exceptionValue = (
-  permissions: PermissoesDaSala,
+  permissions: RoomPermissions,
   alvo: string,
   key: RoomPermission,
 ): PermissionValue | undefined => permissions?.[alvo]?.[key];

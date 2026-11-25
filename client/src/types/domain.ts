@@ -1,4 +1,4 @@
-import type { CargoResumido } from "@/types/roles";
+import type { RoleSummary } from "@/types/roles";
 // Interface domain types: what the screen shows and what the user adjusts.
 
 export type ChannelType = "voice" | "stream";
@@ -88,8 +88,8 @@ export interface Participant {
   buttons?: BotButton[];
   accountId?: string | null;
   userName?: string;
-  role?: CargoResumido | null;
-  roles?: CargoResumido[];
+  role?: RoleSummary | null;
+  roles?: RoleSummary[];
   /** Server mute/deafen, imposed by a moderator. */
   serverMuted?: boolean;
   serverDeafened?: boolean;

@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useRoles } from "@/stores/roles";
 import { useCall } from "@/stores/call";
-import type { Perfil } from "@/types/roles";
+import type { Profile } from "@/types/roles";
 import { GerenciadorDeCargos } from "./RoleManager";
 
 vi.mock("@/lib/roles/client", () => ({
@@ -19,7 +19,7 @@ vi.mock("@/lib/roles/client", () => ({
 
 const runtime = await import("@/lib/roles/client");
 
-const perfilDono: Perfil = {
+const perfilDono: Profile = {
   id: "conta-dono",
   usuario: "dono",
   email: null,
@@ -29,7 +29,7 @@ const perfilDono: Perfil = {
   permissoes: ["administrador"],
 };
 
-const perfilMembro: Perfil = {
+const perfilMembro: Profile = {
   id: "conta-membro",
   usuario: "marina",
   email: null,

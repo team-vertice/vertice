@@ -7,12 +7,12 @@ import type { Language } from "@/i18n/languages";
 import type { BotButton, Effect } from "./domain";
 import type { PresenceStatus } from "./presence";
 import type {
-  Cargo as Role,
-  CargoResumido as RoleSummary,
-  MembroDoServidor as ServerMember,
-  Perfil as Profile,
+  Role,
+  RoleSummary,
+  ServerMember,
+  Profile,
   RoomPermission,
-  PermissoesDaSala as RoomPermissions,
+  RoomPermissions,
   PermissionValue,
 } from "./roles";
 import type {

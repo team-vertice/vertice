@@ -1,5 +1,5 @@
 import type { TFunction } from "i18next";
-import type { CargoResumido } from "@/types/roles";
+import type { RoleSummary } from "@/types/roles";
 
 const SYSTEM_ROLE_KEYS = {
   administrador: "roles.system.administrador",
@@ -18,7 +18,7 @@ function isSystemRoleId(id: string | undefined): id is SystemRoleId {
  * custom roles keep the name the server stored, exactly as written by people.
  */
 export function roleDisplayName(
-  role: Pick<CargoResumido, "nome" | "id" | "sistema" | "dono">,
+  role: Pick<RoleSummary, "nome" | "id" | "sistema" | "dono">,
   t: TFunction,
 ): string {
   if (role.dono) return t("roles.owner");

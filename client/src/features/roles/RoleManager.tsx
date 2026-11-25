@@ -7,13 +7,13 @@ import { roleDisplayName } from "@/lib/roles/displayName";
 import { Modal } from "@/components/Modal";
 import { UserAvatar } from "@/components/UserAvatar";
 import {
-  CORES_DE_CARGO,
-  PERMISSOES,
-  podeNoPerfil,
-  type Cargo,
-  type MembroDoServidor,
-  type Perfil,
-  type Permissao,
+  ROLE_COLORS,
+  PERMISSION_CATALOG,
+  canInProfile,
+  type Role,
+  type ServerMember,
+  type Profile,
+  type Permission,
 } from "@/types/roles";
 import { useRoles } from "@/stores/roles";
 import { useCall } from "@/stores/call";
@@ -31,15 +31,15 @@ import {
 const OWNER = { cor: "#f0c674" };
 
 interface EditorProps {
-  cargo: Cargo | null;
+  cargo: Role | null;
   novo: boolean;
-  perfil: Perfil;
+  perfil: Profile;
   meuCargoMaximo: number;
   salvando: boolean;
   aoSalvar: (dados: {
     nome: string;
     cor: string;
-    permissoes: Permissao[];
+    permissoes: Permission[];
   }) => void;
   aoApagar: () => void;
 }
@@ -55,8 +55,8 @@ function EditorDeCargo({
 }: EditorProps) {
   const { t } = useTranslation();
   const [name, setNome] = useState(cargo?.nome ?? "");
-  const [cor, setCor] = useState(cargo?.cor ?? CORES_DE_CARGO[0]);
-  const [permissoes, setPermissoes] = useState<Permissao[]>(
+  const [cor, setCor] = useState(cargo?.cor ?? ROLE_COLORS[0]);
+  const [permissoes, setPermissoes] = useState<Permission[]>(
     cargo?.permissoes ?? [],
   );
   const [confirmando, setConfirmando] = useState(false);
@@ -69,14 +69,14 @@ function EditorDeCargo({
   const podeApagar = Boolean(cargo && !cargo.sistema && podeGerir);
   const semNome = name.trim().length === 0;
 
-  const alternarPermissao = (key: Permissao, ativo: boolean) =>
+  const alternarPermissao = (key: Permission, ativo: boolean) =>
     setPermissoes((atuais) =>
       ativo
         ? [...new Set([...atuais, key])]
         : atuais.filter((item) => item !== key),
     );
 
-  const permitidaParaMim = (key: Permissao) =>
+  const permitidaParaMim = (key: Permission) =>
     perfil.dono || perfil.permissoes.includes(key);
 
   return (
@@ -109,7 +109,7 @@ function EditorDeCargo({
         role="group"
         aria-label={t("roles.colorAria")}
       >
-        {CORES_DE_CARGO.map((opcao) => (
+        {ROLE_COLORS.map((opcao) => (
           <button
             key={opcao}
             type="button"
@@ -134,7 +134,7 @@ function EditorDeCargo({
 
       <fieldset className="permissoes" disabled={!podeGerir}>
         <legend>{t("roles.permissions")}</legend>
-        {PERMISSOES.map((item) => (
+        {PERMISSION_CATALOG.map((item) => (
           <label className="interruptor" key={item.chave}>
             <input
               type="checkbox"
@@ -207,8 +207,8 @@ function EditorDeCargo({
 }
 
 interface ListaProps {
-  cargos: Cargo[];
-  membros: MembroDoServidor[];
+  cargos: Role[];
+  membros: ServerMember[];
   selecionadoId: string | null;
   meuCargoMaximo: number;
   dono: boolean;
@@ -232,7 +232,7 @@ function ListaDeCargos({
   const { t } = useTranslation();
   const contagem = (id: string) =>
     membros.filter((member) => member.cargos.some((c) => c.id === id)).length;
-  const gerivel = (role: Cargo) => owner || Number(role.posicao) < meuCargoMaximo;
+  const gerivel = (role: Role) => owner || Number(role.posicao) < meuCargoMaximo;
   const geriveis = cargos.filter(gerivel);
 
   return (
@@ -325,9 +325,9 @@ function ListaDeCargos({
 
 
 interface MembrosProps {
-  membros: MembroDoServidor[];
-  cargos: Cargo[];
-  perfil: Perfil;
+  membros: ServerMember[];
+  cargos: Role[];
+  perfil: Profile;
   meuCargoMaximo: number;
   salvando: boolean;
 }
@@ -353,10 +353,10 @@ function MembrosDoServidor({
     [membros, termo],
   );
 
-  const podeGerirCargo = (role: Cargo) =>
+  const podeGerirCargo = (role: Role) =>
     perfil.dono || Number(role.posicao) < meuCargoMaximo;
-  const podeAtribuir = podeNoPerfil(perfil, "gerenciar_membros");
-  const podeGerirMembro = (member: MembroDoServidor) =>
+  const podeAtribuir = canInProfile(perfil, "gerenciar_membros");
+  const podeGerirMembro = (member: ServerMember) =>
     podeAtribuir &&
     !member.dono &&
     (perfil.dono ||
@@ -504,8 +504,8 @@ export function GerenciadorDeCargos({ aberto, aoFechar }: Props) {
   const [aba, setAba] = useState<"cargos" | "membros">("cargos");
   const [criando, setCriando] = useState(false);
 
-  const gerenciaCargos = podeNoPerfil(perfil, "gerenciar_cargos");
-  const gerenciaMembros = podeNoPerfil(perfil, "gerenciar_membros");
+  const gerenciaCargos = canInProfile(perfil, "gerenciar_cargos");
+  const gerenciaMembros = canInProfile(perfil, "gerenciar_membros");
   const selecionado = cargos.find((role) => role.id === selecionadoId) ?? null;
 
   useEffect(() => {
@@ -524,7 +524,7 @@ export function GerenciadorDeCargos({ aberto, aoFechar }: Props) {
   const save = (data: {
     nome: string;
     cor: string;
-    permissoes: Permissao[];
+    permissoes: Permission[];
   }) => {
     if (criando || !selecionado) {
       createRole(data.nome, data.cor, data.permissoes);

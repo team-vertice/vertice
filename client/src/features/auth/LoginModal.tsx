@@ -26,7 +26,7 @@ import {
 import { useCall } from "@/stores/call";
 import { useIdentity } from "@/stores/identity";
 import { useLocalVpn } from "@/stores/localVpn";
-import { podeNoPerfil } from "@/types/roles";
+import { canInProfile } from "@/types/roles";
 import { BotaoDoGoogle } from "./GoogleButton";
 import { ConfiguracaoDoServidor } from "./ServerSettings";
 import { LocalAccountsModal } from "./LocalAccountsModal";
@@ -239,8 +239,8 @@ export function EntradaModal({
   // accounts, not a role hierarchy.
   const podeGerenciar =
     server &&
-    (podeNoPerfil(perfil, "gerenciar_cargos") ||
-      podeNoPerfil(perfil, "gerenciar_membros"));
+    (canInProfile(perfil, "gerenciar_cargos") ||
+      canInProfile(perfil, "gerenciar_membros"));
 
   return (
     <>

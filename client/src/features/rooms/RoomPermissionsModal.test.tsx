@@ -2,7 +2,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useRoomPermissions } from "@/stores/roomPermissions";
-import type { Cargo } from "@/types/roles";
+import type { Role } from "@/types/roles";
 import { PermissoesDaSalaModal } from "./RoomPermissionsModal";
 
 vi.mock("@/lib/rooms/client", () => ({
@@ -16,7 +16,7 @@ vi.mock("@/lib/rooms/client", () => ({
 }));
 const rooms = await import("@/lib/rooms/client");
 
-const membro: Cargo = {
+const membro: Role = {
   id: "membro",
   nome: "Membro",
   cor: "#c7f277",
@@ -34,7 +34,7 @@ const VAZIO = {
   salvando: false,
   erro: null,
   permissoes: {},
-  cargos: [] as Cargo[],
+  cargos: [] as Role[],
   membros: [],
 };
 

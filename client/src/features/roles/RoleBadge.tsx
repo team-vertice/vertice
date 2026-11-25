@@ -1,11 +1,11 @@
 import "./RoleBadge.css";
 import type { CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
-import type { CargoResumido } from "@/types/roles";
+import type { RoleSummary } from "@/types/roles";
 import { roleDisplayName } from "@/lib/roles/displayName";
 
 interface Props {
-  cargo?: CargoResumido | null;
+  cargo?: RoleSummary | null;
   /** Compact version for the participant list. */
   pequena?: boolean;
 }

@@ -1,11 +1,11 @@
 // role screen status. The person talking to the server is lib/roles; here only if
 // combines what arrives and what the interface selected.
 import { create } from "zustand";
-import type { Cargo, MembroDoServidor } from "@/types/roles";
+import type { Role, ServerMember } from "@/types/roles";
 
 interface RolesState {
-  cargos: Cargo[];
-  membros: MembroDoServidor[];
+  cargos: Role[];
+  membros: ServerMember[];
   /**
  * role of the highest role in my profile; 0 for guest.
  */
@@ -15,9 +15,9 @@ interface RolesState {
   salvando: boolean;
   erro: string | null;
 
-  aplicarLista: (cargos: Cargo[], meuCargoMaximo: number) => void;
-  aplicarMembros: (membros: MembroDoServidor[]) => void;
-  aplicarMembro: (membro: MembroDoServidor) => void;
+  aplicarLista: (cargos: Role[], meuCargoMaximo: number) => void;
+  aplicarMembros: (membros: ServerMember[]) => void;
+  aplicarMembro: (membro: ServerMember) => void;
   selecionar: (id: string | null) => void;
   definirCarregando: (carregando: boolean) => void;
   definirSalvando: (salvando: boolean) => void;
