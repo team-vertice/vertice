@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { i18n, idiomaForcadoPelaUrl } from "./index";
+import { i18n, forcedLanguageFromUrl } from "./index";
 import { normalizeLanguage } from "./languages";
 
 describe("normalizeLanguage", () => {
@@ -9,7 +9,7 @@ describe("normalizeLanguage", () => {
     expect(normalizeLanguage("es-419")).toBe("es");
   });
 
-  it("refuses languages ​​that do not have locale", () => {
+  it("rejects languages without a locale", () => {
     expect(normalizeLanguage("fr")).toBeNull();
     expect(normalizeLanguage("")).toBeNull();
     expect(normalizeLanguage(null)).toBeNull();
@@ -27,9 +27,9 @@ describe("i18n", () => {
 
   it("reads the language forced by URL and ignores an invalid value", () => {
     window.history.replaceState({}, "", "/?lang=en");
-    expect(idiomaForcadoPelaUrl()).toBe("en");
+    expect(forcedLanguageFromUrl()).toBe("en");
     window.history.replaceState({}, "", "/?lang=fr");
-    expect(idiomaForcadoPelaUrl()).toBeNull();
+    expect(forcedLanguageFromUrl()).toBeNull();
     window.history.replaceState({}, "", "/");
   });
 

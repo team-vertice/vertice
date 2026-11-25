@@ -3,7 +3,7 @@
 // It's the only place that knows all the pieces. Features call actions from here
 // and read the stores; none of them talk to lib/ directly.
 import { STORAGE, PADROES } from "@/config";
-import { i18n, idiomaForcadoPelaUrl } from "@/i18n";
+import { i18n, forcedLanguageFromUrl } from "@/i18n";
 import { normalizeLanguage } from "@/i18n/languages";
 import { translateServerMessage } from "@/lib/serverMessages";
 import { useAudio } from "@/stores/audio";
@@ -89,14 +89,14 @@ function renovarAgora(): void {
  * device; the localStorage is updated for the next load already
  * open in the right language, even before the server responds.
  */
-function aplicarIdiomaDoPerfil(
+function applyProfileLanguage(
   perfil: { idioma?: string | null } | null | undefined,
 ): void {
   // `?lang=` is a debugging/testing override and wins over the account choice.
-  if (idiomaForcadoPelaUrl()) return;
+  if (forcedLanguageFromUrl()) return;
   const language = normalizeLanguage(perfil?.idioma);
   if (!language) return;
-  localStorage.setItem(STORAGE.idioma, language);
+  localStorage.setItem(STORAGE.language, language);
   if (normalizeLanguage(i18n.resolvedLanguage) !== language)
     void i18n.changeLanguage(language);
 }
@@ -396,7 +396,7 @@ function tratar(message: ServerMessage): void {
       call.definirSalas(message.rooms);
       return;
     case "authenticated":
-      aplicarIdiomaDoPerfil(message.perfil);
+      applyProfileLanguage(message.perfil);
       call.definirSessao(
         call.meuId ?? "",
         message.perfil?.exibicao ?? message.perfil?.usuario ?? message.name,
@@ -418,7 +418,7 @@ function tratar(message: ServerMessage): void {
       else forgetRefresh();
       if (message.expiraEm)
         cancelarRenovacao = scheduleRenewal(message.expiraEm, renovarAgora);
-      aplicarIdiomaDoPerfil(message.perfil);
+      applyProfileLanguage(message.perfil);
       call.definirSessao(
         call.meuId ?? "",
         message.perfil.exibicao ?? message.perfil.usuario,
@@ -441,7 +441,7 @@ function tratar(message: ServerMessage): void {
       terminarSessao(null);
       return;
     case "conta:perfil":
-      aplicarIdiomaDoPerfil(message.perfil);
+      applyProfileLanguage(message.perfil);
       call.definirPerfil(message.perfil);
       return;
     case "google:desafio":

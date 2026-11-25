@@ -118,7 +118,7 @@ export const PADROES = {
 } as const;
 
 export const STORAGE = {
-  idioma: "vertice-idioma",
+  language: "vertice-idioma",
   nome: "vertice-name",
   volumes: "vertice-volumes",
   volumeGeral: "vertice-volume-geral",

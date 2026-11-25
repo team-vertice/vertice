@@ -3,15 +3,15 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { STORAGE } from "@/config";
 import { i18n } from "@/i18n";
-import { SeletorDeIdioma } from "./LanguageSelector";
+import { LanguageSelector } from "./LanguageSelector";
 
-describe("SeletorDeIdioma", () => {
-  it("change the language, save it on the device and update the document", async () => {
+describe("LanguageSelector", () => {
+  it("changes the language, saves it on the device and updates the document", async () => {
     const user = userEvent.setup();
-    render(<SeletorDeIdioma />);
+    render(<LanguageSelector />);
 
     const select = screen.getByTestId(
-      "seletor-de-idioma",
+      "language-selector",
     ) as HTMLSelectElement;
     expect(select.value).toBe("pt");
     expect(screen.getByLabelText("Idioma")).toBe(select);
@@ -19,7 +19,7 @@ describe("SeletorDeIdioma", () => {
     await user.selectOptions(select, "en");
 
     expect(i18n.resolvedLanguage).toBe("en");
-    expect(localStorage.getItem(STORAGE.idioma)).toBe("en");
+    expect(localStorage.getItem(STORAGE.language)).toBe("en");
     expect(document.documentElement.lang).toBe("en-US");
     expect(screen.getByLabelText("Language")).toBe(select);
   });

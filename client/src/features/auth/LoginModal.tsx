@@ -8,7 +8,7 @@ import { STORAGE } from "@/config";
 import { ConfiguracaoDeAtalhos } from "@/features/shortcuts/ShortcutSettings";
 import { ConfiguracaoDeNotificacoes } from "@/features/notifications/NotificationSettings";
 import { ConfiguracaoDeAtualizacoes } from "@/features/updates/UpdateSettings";
-import { SeletorDeIdioma } from "@/features/language/LanguageSelector";
+import { LanguageSelector } from "@/features/language/LanguageSelector";
 import { EtiquetaDeCargo } from "@/features/roles/RoleBadge";
 import { UserAvatar } from "@/components/UserAvatar";
 import { TabBar } from "@/components/TabBar";
@@ -309,7 +309,7 @@ export function EntradaModal({
 
           {abaAtual === "config" ? (
             <div>
-              <SeletorDeIdioma />
+              <LanguageSelector />
               <ConfiguracaoDeAtalhos />
               <ConfiguracaoDeNotificacoes />
               <ConfiguracaoDeAtualizacoes />
