@@ -40,12 +40,12 @@ function pessoa(extra: Record<string, string> = {}) {
 const gerente = () =>
   ({
     id: "me",
-    usuario: "eu",
-    exibicao: "eu",
-    dono: false,
-    convidado: false,
-    cargos: [],
-    permissoes: ["gerenciar_membros"],
+    userName: "eu",
+    displayName: "eu",
+    owner: false,
+    guest: false,
+    roles: [],
+    permissions: ["gerenciar_membros"],
   }) as never;
 
 beforeEach(() => {

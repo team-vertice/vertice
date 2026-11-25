@@ -21,22 +21,22 @@ const runtime = await import("@/lib/roles/client");
 
 const perfilDono: Profile = {
   id: "conta-dono",
-  usuario: "dono",
+  userName: "dono",
   email: null,
-  dono: true,
-  convidado: false,
-  cargos: [],
-  permissoes: ["administrador"],
+  owner: true,
+  guest: false,
+  roles: [],
+  permissions: ["administrador"],
 };
 
 const perfilMembro: Profile = {
   id: "conta-membro",
-  usuario: "marina",
+  userName: "marina",
   email: null,
-  dono: false,
-  convidado: false,
-  cargos: [],
-  permissoes: ["moderar_chat"],
+  owner: false,
+  guest: false,
+  roles: [],
+  permissions: ["moderar_chat"],
 };
 
 const admin = {
@@ -96,7 +96,7 @@ describe("GerenciadorDeCargos", () => {
 
   it("scrolling on the level appears locked for editing", async () => {
     useCall.setState({
-      perfil: { ...perfilDono, dono: false, permissoes: ["gerenciar_cargos"] },
+      perfil: { ...perfilDono, owner: false, permissions: ["gerenciar_cargos"] },
     });
     useRoles.setState({ meuCargoMaximo: 80 });
     render(<GerenciadorDeCargos aberto aoFechar={() => {}} />);

@@ -90,11 +90,11 @@ function renovarAgora(): void {
  * open in the right language, even before the server responds.
  */
 function applyProfileLanguage(
-  perfil: { idioma?: string | null } | null | undefined,
+  profile: { language?: string | null } | null | undefined,
 ): void {
   // `?lang=` is a debugging/testing override and wins over the account choice.
   if (forcedLanguageFromUrl()) return;
-  const language = normalizeLanguage(perfil?.idioma);
+  const language = normalizeLanguage(profile?.language);
   if (!language) return;
   localStorage.setItem(STORAGE.language, language);
   if (normalizeLanguage(i18n.resolvedLanguage) !== language)
@@ -400,7 +400,7 @@ function tratar(message: ServerMessage): void {
       applyProfileLanguage(message.perfil);
       call.definirSessao(
         call.meuId ?? "",
-        message.perfil?.exibicao ?? message.perfil?.usuario ?? message.name,
+        message.perfil?.displayName ?? message.perfil?.userName ?? message.name,
         message.account,
         message.perfil,
       );
@@ -422,7 +422,7 @@ function tratar(message: ServerMessage): void {
       applyProfileLanguage(message.perfil);
       call.definirSessao(
         call.meuId ?? "",
-        message.perfil.exibicao ?? message.perfil.usuario,
+        message.perfil.displayName ?? message.perfil.userName,
         Boolean(message.perfil.id),
         message.perfil,
       );

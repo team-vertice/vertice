@@ -21,11 +21,11 @@ const identidade = await import("@/lib/identity/client");
 
 const perfil: Profile = {
   id: "conta-1",
-  usuario: "marina",
+  userName: "marina",
   email: "marina@exemplo.com",
-  dono: false,
-  convidado: false,
-  cargos: [
+  owner: false,
+  guest: false,
+  roles: [
     {
       id: "dj",
       name: "DJ",
@@ -35,7 +35,7 @@ const perfil: Profile = {
       system: false,
     },
   ],
-  permissoes: ["gerenciar_cargos"],
+  permissions: ["gerenciar_cargos"],
 };
 
 describe("DentroModal on the published server", () => {
@@ -86,11 +86,11 @@ describe("DentroModal on the published server", () => {
     useCall.setState({
       perfil: {
         id: null,
-        usuario: "visita",
-        dono: false,
-        convidado: true,
-        cargos: [],
-        permissoes: [],
+        userName: "visita",
+        owner: false,
+        guest: true,
+        roles: [],
+        permissions: [],
       },
     });
     render(<EntradaModal aberto aoFechar={() => {}} />);
@@ -122,7 +122,7 @@ describe("DentroModal on the published server", () => {
   });
 
   it("shows nickname and saves display name", async () => {
-    useCall.setState({ perfil: { ...perfil, exibicao: "Marina Costa" } });
+    useCall.setState({ perfil: { ...perfil, displayName: "Marina Costa" } });
     render(<EntradaModal aberto aoFechar={() => {}} />);
 
     expect(screen.getByTestId("conta-resumo")).toHaveTextContent("Marina Costa");
@@ -144,8 +144,8 @@ describe("DentroModal on the published server", () => {
     useCall.setState({
       perfil: {
         ...perfil,
-        comSenha: true,
-        troca: { dias: 30, proximaEm: null, faltamDias: 0 },
+        hasPassword: true,
+        usernameChange: { days: 30, nextChangeAt: null, daysLeft: 0 },
       },
     });
     render(<EntradaModal aberto aoFechar={() => {}} />);
@@ -170,7 +170,7 @@ describe("DentroModal on the published server", () => {
   it("with a deadline in progress, login is stuck and the date appears", () => {
     const proximaEm = new Date("2026-03-10T12:00:00Z").getTime();
     useCall.setState({
-      perfil: { ...perfil, troca: { dias: 30, proximaEm, faltamDias: 12 } },
+      perfil: { ...perfil, usernameChange: { days: 30, nextChangeAt: proximaEm, daysLeft: 12 } },
     });
     render(<EntradaModal aberto aoFechar={() => {}} />);
 
@@ -187,8 +187,8 @@ describe("DentroModal on the published server", () => {
     useCall.setState({
       perfil: {
         ...perfil,
-        comSenha: false,
-        troca: { dias: 30, proximaEm: null, faltamDias: 0 },
+        hasPassword: false,
+        usernameChange: { days: 30, nextChangeAt: null, daysLeft: 0 },
       },
     });
     render(<EntradaModal aberto aoFechar={() => {}} />);

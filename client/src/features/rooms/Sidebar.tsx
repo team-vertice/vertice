@@ -162,11 +162,11 @@ export function BarraLateral({
     ? podeEditarNoServidor
     : modo === "local"
       ? account
-      : Boolean(perfil?.dono || perfil?.permissoes?.includes("administrador"));
+      : Boolean(perfil?.owner || perfil?.permissions?.includes("administrador"));
   const podeMoverMembros = Boolean(
-    perfil?.dono ||
-      perfil?.permissoes?.includes("administrador") ||
-      perfil?.permissoes?.includes("mover_membros"),
+    perfil?.owner ||
+      perfil?.permissions?.includes("administrador") ||
+      perfil?.permissions?.includes("mover_membros"),
   );
 
   // New server layout (login, someone else editing) replaces location.
@@ -714,9 +714,9 @@ export function BarraLateral({
               </strong>
               <EtiquetaDeCargo
                 cargo={
-                  perfil?.dono
+                  perfil?.owner
                     ? { name: t("auth.account.owner"), color: "#f0c674" }
-                    : (perfil?.cargos?.[0] ?? null)
+                    : (perfil?.roles?.[0] ?? null)
                 }
                 pequena
               />

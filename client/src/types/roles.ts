@@ -37,58 +37,58 @@ export interface RoleSummary {
 
 export interface Profile {
   /**
- * Null on guest, who has no account.
- */
+   * Null on guest, who has no account.
+   */
   id: string | null;
   /**
- * Login: this is what you type to enter.
- */
-  usuario: string;
+   * Login: this is what you type to enter.
+   */
+  userName: string;
   /**
- * Name that others see (chat, list of those who can see, `@`).
- */
-  exibicao?: string;
+   * Name that others see (chat, list of those who can see, `@`).
+   */
+  displayName?: string;
   /** Avatar image or GIF, served from the bucket. */
   avatar?: string | null;
   avatarMime?: string | null;
   email?: string | null;
   /**
- * Language chosen in the account; null = inherits the default from the instance.
- */
-  idioma?: Language | null;
-  dono: boolean;
-  convidado: boolean;
+   * Language chosen in the account; null = inherits the default from the instance.
+   */
+  language?: Language | null;
+  owner: boolean;
+  guest: boolean;
   /**
- * The account has its own password (a Google-only account does not).
- */
-  comSenha?: boolean;
+   * The account has its own password (a Google-only account does not).
+   */
+  hasPassword?: boolean;
   /**
- * Deadline for changing login; comes calculated from the server.
- */
-  troca?: UsernameChange;
-  cargos: Role[];
-  permissoes: Permission[];
+   * Deadline for changing login; comes calculated from the server.
+   */
+  usernameChange?: UsernameChange;
+  roles: Role[];
+  permissions: Permission[];
 }
 
 /**
  * When the login may change again. `proximaEm: null` = can now.
  */
 export interface UsernameChange {
-  dias: number;
-  proximaEm: number | null;
-  faltamDias?: number;
+  days: number;
+  nextChangeAt: number | null;
+  daysLeft?: number;
 }
 
 export interface ServerMember {
-  contaId: string;
-  usuario: string;
-  exibicao?: string;
+  accountId: string;
+  userName: string;
+  displayName?: string;
   /** Avatar image or GIF, served from the bucket. */
   avatar?: string | null;
   avatarMime?: string | null;
   email: string | null;
-  dono: boolean;
-  cargos: Role[];
+  owner: boolean;
+  roles: Role[];
 }
 
 /**
@@ -386,9 +386,9 @@ export const ROLE_COLORS = [
 ] as const;
 
 export function canInProfile(
-  perfil: Profile | null,
+  profile: Profile | null,
   key: Permission,
 ): boolean {
-  if (!perfil) return false;
-  return perfil.dono || perfil.permissoes.includes(key);
+  if (!profile) return false;
+  return profile.owner || profile.permissions.includes(key);
 }

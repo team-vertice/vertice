@@ -68,7 +68,7 @@ export function ItemDoChat({ mensagem: message }: { mensagem: ChatMessage | Dele
   // messages from someone else. The account says: the nickname may have changed since
   // the message went out.
   const autorAtual = useCall((state) => state.nome);
-  const meuHandle = useCall((state) => state.perfil?.usuario ?? null);
+  const meuHandle = useCall((state) => state.perfil?.userName ?? null);
   const minhaConta = useCall((state) => state.perfil?.id ?? null);
   const minhaMensagem = message.autorId
     ? message.autorId === minhaConta

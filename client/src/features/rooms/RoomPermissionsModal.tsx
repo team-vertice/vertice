@@ -178,7 +178,7 @@ export function PermissoesDaSalaModal({ code, grupo = null, aoFechar }: Props) {
     [roles, termo, t],
   );
   const membrosVisiveis = useMemo(
-    () => members.filter((member) => !termo || member.usuario.toLowerCase().includes(termo)),
+    () => members.filter((member) => !termo || member.userName.toLowerCase().includes(termo)),
     [members, termo],
   );
 
@@ -193,9 +193,9 @@ export function PermissoesDaSalaModal({ code, grupo = null, aoFechar }: Props) {
         tipo: "cargo" as const,
       })),
       ...members.map((member) => ({
-        id: accountTarget(member.contaId),
-        nome: member.usuario,
-        detalhe: member.dono
+        id: accountTarget(member.accountId),
+        nome: member.userName,
+        detalhe: member.owner
           ? t("rooms.permissions.targetOwner")
           : t("rooms.permissions.targetAccount"),
         tipo: "conta" as const,
@@ -528,14 +528,14 @@ export function PermissoesDaSalaModal({ code, grupo = null, aoFechar }: Props) {
                     <span>{membrosVisiveis.length}</span>
                   </p>
                   {membrosVisiveis.map((member) => {
-                    const id = accountTarget(member.contaId);
+                    const id = accountTarget(member.accountId);
                     return (
                       <BotaoDeAlvo
                         key={id}
                         alvo={{
                           id,
-                          nome: member.usuario,
-                          detalhe: member.dono
+                          nome: member.userName,
+                          detalhe: member.owner
                             ? t("rooms.permissions.targetOwner")
                             : t("rooms.permissions.targetAccount"),
                           tipo: "conta",

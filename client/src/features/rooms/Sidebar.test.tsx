@@ -212,13 +212,13 @@ describe("list of rooms with participants", () => {
     useCall.setState({
       perfil: {
         id: "1",
-        usuario: "ana",
-        exibicao: "Ana",
+        userName: "ana",
+        displayName: "Ana",
         email: null,
-        dono: false,
-        convidado: false,
-        cargos: [],
-        permissoes: [],
+        owner: false,
+        guest: false,
+        roles: [],
+        permissions: [],
         avatar: "/avatar/test.png",
         avatarMime: "image/png",
       },
@@ -296,12 +296,12 @@ describe("list of rooms with participants", () => {
     useCall.setState({
       perfil: {
         id: "1",
-        usuario: "ana",
-        exibicao: "ana",
-        dono: false,
-        convidado: false,
-        cargos: [],
-        permissoes: ["mover_membros"],
+        userName: "ana",
+        displayName: "ana",
+        owner: false,
+        guest: false,
+        roles: [],
+        permissions: ["mover_membros"],
       } as never,
     });
     montar();

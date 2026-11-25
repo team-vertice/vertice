@@ -53,9 +53,9 @@ export const useRoles = create<RolesState>((set) => ({
   aplicarMembros: (members) => set({ membros: members }),
   aplicarMembro: (member) =>
     set((state) => ({
-      membros: state.membros.some((item) => item.contaId === member.contaId)
+      membros: state.membros.some((item) => item.accountId === member.accountId)
         ? state.membros.map((item) =>
-            item.contaId === member.contaId ? member : item,
+            item.accountId === member.accountId ? member : item,
           )
         : [...state.membros, member],
     })),

@@ -22,12 +22,12 @@ const target = () => {
 const profile = (permissions: string[]) =>
   ({
     id: "me",
-    usuario: "eu",
-    exibicao: "eu",
-    dono: false,
-    convidado: false,
-    cargos: [],
-    permissoes: permissions,
+    userName: "eu",
+    displayName: "eu",
+    owner: false,
+    guest: false,
+    roles: [],
+    permissions: permissions,
   }) as never;
 
 beforeEach(() => {

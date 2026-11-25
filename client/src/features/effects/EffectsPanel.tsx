@@ -354,8 +354,8 @@ export function PainelDeEfeitos({ ancora, aoFechar }: Props) {
   const perfil = useCall((e) => e.perfil);
   const podeAdicionar =
     modo === "local" ||
-    Boolean(perfil?.dono) ||
-    Boolean(perfil?.permissoes?.includes("adicionar_efeitos"));
+    Boolean(perfil?.owner) ||
+    Boolean(perfil?.permissions?.includes("adicionar_efeitos"));
   const deafened = useAudio((e) => e.surdo);
   const volume = useAudio((e) => e.volumeDosEfeitos);
   const definirVolume = useAudio((e) => e.definirVolumeDosEfeitos);

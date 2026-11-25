@@ -126,16 +126,16 @@ export function EntradaModal({
   }, [aberto]);
 
   // Account identity (Account tab): free nickname, login with a deadline.
-  const [exibicao, setExibicao] = useState(perfil?.exibicao ?? "");
-  const [novoUsuario, setNovoUsuario] = useState(perfil?.usuario ?? "");
+  const [exibicao, setExibicao] = useState(perfil?.displayName ?? "");
+  const [novoUsuario, setNovoUsuario] = useState(perfil?.userName ?? "");
   const [senhaDaTroca, setSenhaDaTroca] = useState("");
   const salvando = useIdentity((state) => state.salvando);
   const erroDeIdentidade = useIdentity((state) => state.erro);
 
-  const exibicaoAtual = perfil?.exibicao ?? perfil?.usuario ?? "";
-  const proximaTroca = perfil?.troca?.proximaEm ?? null;
+  const exibicaoAtual = perfil?.displayName ?? perfil?.userName ?? "";
+  const proximaTroca = perfil?.usernameChange?.nextChangeAt ?? null;
   const podeTrocarLogin = Boolean(perfil) && !proximaTroca;
-  const diasDaTroca = perfil?.troca?.dias ?? 30;
+  const diasDaTroca = perfil?.usernameChange?.days ?? 30;
   const prazoDoLogin = !perfil
     ? ""
     : proximaTroca
@@ -149,7 +149,7 @@ export function EntradaModal({
   // The profile arrives after the first render and changes again after a
   // exchange: the fields follow what the server confirmed.
   useEffect(() => setExibicao(exibicaoAtual), [exibicaoAtual]);
-  useEffect(() => setNovoUsuario(perfil?.usuario ?? ""), [perfil?.usuario]);
+  useEffect(() => setNovoUsuario(perfil?.userName ?? ""), [perfil?.userName]);
 
   const salvarExibicao = () => {
     const clean = exibicao.trim();
@@ -159,7 +159,7 @@ export function EntradaModal({
 
   const trocarLogin = () => {
     const clean = novoUsuario.trim();
-    if (!podeTrocarLogin || !clean || clean === perfil?.usuario) return;
+    if (!podeTrocarLogin || !clean || clean === perfil?.userName) return;
     trocarUsuario(clean, senhaDaTroca);
   };
 
@@ -172,7 +172,7 @@ export function EntradaModal({
   // The temporary-name tab belongs to entering/keeping a guest. Once a real
   // account is signed in, it disappears; a guest keeps it to edit the name/avatar.
   const mostrarConvidado =
-    (!server || convidados) && (!autenticado || Boolean(perfil?.convidado));
+    (!server || convidados) && (!autenticado || Boolean(perfil?.guest));
   const abas: { id: Aba; rotulo: string }[] = [
     ...(mostrarConvidado
       ? [
@@ -232,9 +232,9 @@ export function EntradaModal({
     entrarComConta(tipo, clean, password, lembrar);
   };
 
-  const cargoDestaque = perfil?.dono
+  const cargoDestaque = perfil?.owner
     ? { name: t("auth.account.owner"), color: "#f0c674" }
-    : (perfil?.cargos[0] ?? null);
+    : (perfil?.roles[0] ?? null);
   // Roles belong to server mode; in local mode the host manages only the local
   // accounts, not a role hierarchy.
   const podeGerenciar =
@@ -260,7 +260,7 @@ export function EntradaModal({
           <span className="eyebrow">
             {contaPropria
               ? t("auth.eyebrow.account")
-              : autenticado && perfil?.convidado
+              : autenticado && perfil?.guest
                 ? t("auth.eyebrow.guest")
                 : server
                   ? t("auth.eyebrow.serverAccount")
@@ -269,7 +269,7 @@ export function EntradaModal({
           <h2>
             {contaPropria
               ? t("auth.title.account")
-              : autenticado && perfil?.convidado
+              : autenticado && perfil?.guest
                 ? t("auth.title.guest")
                 : t("auth.title.login")}
           </h2>
@@ -356,7 +356,7 @@ export function EntradaModal({
                       onClick={() => avatarInput.current?.click()}
                     >
                       <UserAvatar
-                        name={perfil?.exibicao ?? perfil?.usuario ?? name}
+                        name={perfil?.displayName ?? perfil?.userName ?? name}
                         avatar={perfil?.avatar}
                         avatarMime={perfil?.avatarMime}
                       />
@@ -419,7 +419,7 @@ export function EntradaModal({
               {!convidados && server && (
                 <p className="modal-hint">{t("auth.guest.disabled")}</p>
               )}
-              {modo === "local" && !servidorRemoto && perfil?.dono && (
+              {modo === "local" && !servidorRemoto && perfil?.owner && (
                 <button
                   type="button"
                   className="secondary-button"
@@ -443,7 +443,7 @@ export function EntradaModal({
                   onClick={() => avatarInput.current?.click()}
                 >
                   <UserAvatar
-                    name={perfil.exibicao ?? perfil.usuario}
+                    name={perfil.displayName ?? perfil.userName}
                     avatar={perfil.avatar}
                     avatarMime={perfil.avatarMime}
                   />
@@ -456,11 +456,11 @@ export function EntradaModal({
                 </button>
                 <div className="conta-resumo__identidade">
                   <div className="conta-resumo__titulo">
-                    <strong>{perfil.exibicao ?? perfil.usuario}</strong>
+                    <strong>{perfil.displayName ?? perfil.userName}</strong>
                     <EtiquetaDeCargo cargo={cargoDestaque} />
                   </div>
-                  {perfil.exibicao && perfil.exibicao !== perfil.usuario && (
-                    <small>@{perfil.usuario}</small>
+                  {perfil.displayName && perfil.displayName !== perfil.userName && (
+                    <small>@{perfil.userName}</small>
                   )}
                   {perfil.email && <small>{perfil.email}</small>}
                 </div>
@@ -547,14 +547,14 @@ export function EntradaModal({
                       !podeTrocarLogin ||
                       salvando ||
                       !novoUsuario.trim() ||
-                      novoUsuario === perfil.usuario
+                      novoUsuario === perfil.userName
                     }
                     onClick={trocarLogin}
                   >
                     {t("auth.account.change")}
                   </button>
                 </div>
-                {podeTrocarLogin && perfil.comSenha !== false && (
+                {podeTrocarLogin && perfil.hasPassword !== false && (
                   <>
                     <label htmlFor="senhaDaTrocaInput">
                       {t("auth.account.currentPassword")}
@@ -589,7 +589,7 @@ export function EntradaModal({
               </div>
 
               <div className="auth-actions">
-                {modo === "local" && !servidorRemoto && perfil.dono && (
+                {modo === "local" && !servidorRemoto && perfil.owner && (
                   <button
                     type="button"
                     className="secondary-button"

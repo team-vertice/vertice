@@ -35,12 +35,12 @@ function open(text: string, { sou = "zeca" } = {}) {
     nome: sou === "zeca" ? "zeca" : "Marina Costa",
     perfil: {
       id: `conta-${sou}`,
-      usuario: sou,
-      exibicao: sou === "zeca" ? "zeca" : "Marina Costa",
-      dono: false,
-      convidado: false,
-      cargos: [],
-      permissoes: [],
+      userName: sou,
+      displayName: sou === "zeca" ? "zeca" : "Marina Costa",
+      owner: false,
+      guest: false,
+      roles: [],
+      permissions: [],
     },
   });
   useChat.setState({ sala: "PATIO" });

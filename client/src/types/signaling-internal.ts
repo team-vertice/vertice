@@ -122,9 +122,9 @@ export interface Room {
  * Target of the permissions screen: an already registered account.
  */
 export interface RoomMember {
-  contaId: string;
-  usuario: string;
-  dono: boolean;
+  accountId: string;
+  userName: string;
+  owner: boolean;
 }
 
 /**

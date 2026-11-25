@@ -43,7 +43,7 @@ const abrirStore = (extra = {}) =>
     ...VAZIO,
     alvo: { tipo: "sala", id: "PATIO" },
     cargos: [membro],
-    membros: [{ contaId: "c1", usuario: "marina", dono: false }],
+    membros: [{ accountId: "c1", userName: "marina", owner: false }],
     ...extra,
   });
 
@@ -168,7 +168,7 @@ describe("room permissions", () => {
       ...VAZIO,
       alvo: { tipo: "grupo", id: "g-voz", nome: "Salas de voz" },
       cargos: [membro],
-      membros: [{ contaId: "c1", usuario: "marina", dono: false }],
+      membros: [{ accountId: "c1", userName: "marina", owner: false }],
     });
     render(
       <PermissoesDaSalaModal

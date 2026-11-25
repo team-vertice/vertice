@@ -130,15 +130,15 @@ export function CartaoDeUsuario() {
   const salvandoCargo = useRoles((state) => state.salvando);
   const erroDeCargo = useRoles((state) => state.erro);
   const podeGerenciar = Boolean(
-    perfil?.dono ||
-      perfil?.permissoes.includes("administrador") ||
-      perfil?.permissoes.includes("gerenciar_membros"),
+    perfil?.owner ||
+      perfil?.permissions.includes("administrador") ||
+      perfil?.permissions.includes("gerenciar_membros"),
   );
   const cargosAtuais = useMemo(() => {
     if (!aberto) return [];
     const atualizados = membros.find(
-      (membro) => membro.contaId === aberto.contaId,
-    )?.cargos;
+      (membro) => membro.accountId === aberto.contaId,
+    )?.roles;
     return atualizados ?? aberto.cargos;
   }, [aberto, membros]);
   const cargosExibidos = useMemo(() => {
@@ -156,9 +156,9 @@ export function CartaoDeUsuario() {
     return cargosDoSistema.filter(
       (cargo) =>
         !atuais.has(cargo.id) &&
-        (perfil?.dono || meuCargoMaximo === 0 || cargo.position < meuCargoMaximo),
+        (perfil?.owner || meuCargoMaximo === 0 || cargo.position < meuCargoMaximo),
     );
-  }, [cargosDoSistema, cargosAtuais, perfil?.dono, meuCargoMaximo]);
+  }, [cargosDoSistema, cargosAtuais, perfil?.owner, meuCargoMaximo]);
 
   useEffect(() => {
     if (!aberto || !podeGerenciar || aberto.bot || !aberto.contaId) return;

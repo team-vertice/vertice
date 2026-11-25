@@ -62,10 +62,10 @@ function EditorDeCargo({
   const [confirmando, setConfirmando] = useState(false);
 
   const temPermissaoCargos =
-    perfil.dono || perfil.permissoes.includes("gerenciar_cargos");
+    perfil.owner || perfil.permissions.includes("gerenciar_cargos");
   const podeGerir =
     temPermissaoCargos &&
-    (perfil.dono || (cargo ? Number(cargo.position) < meuCargoMaximo : true));
+    (perfil.owner || (cargo ? Number(cargo.position) < meuCargoMaximo : true));
   const podeApagar = Boolean(cargo && !cargo.system && podeGerir);
   const semNome = name.trim().length === 0;
 
@@ -77,7 +77,7 @@ function EditorDeCargo({
     );
 
   const permitidaParaMim = (key: Permission) =>
-    perfil.dono || perfil.permissoes.includes(key);
+    perfil.owner || perfil.permissions.includes(key);
 
   return (
     <section className="cargos__editor" aria-label={t("roles.editorAria")}>
@@ -231,7 +231,7 @@ function ListaDeCargos({
 }: ListaProps) {
   const { t } = useTranslation();
   const contagem = (id: string) =>
-    membros.filter((member) => member.cargos.some((c) => c.id === id)).length;
+    membros.filter((member) => member.roles.some((c) => c.id === id)).length;
   const gerivel = (role: Role) => owner || Number(role.position) < meuCargoMaximo;
   const geriveis = cargos.filter(gerivel);
 
@@ -346,7 +346,7 @@ function MembrosDoServidor({
   const list = useMemo(
     () =>
       membros.filter((member) =>
-        `${member.exibicao ?? ""} ${member.usuario} ${member.email ?? ""}`
+        `${member.displayName ?? ""} ${member.userName} ${member.email ?? ""}`
           .toLowerCase()
           .includes(termo),
       ),
@@ -354,13 +354,13 @@ function MembrosDoServidor({
   );
 
   const podeGerirCargo = (role: Role) =>
-    perfil.dono || Number(role.position) < meuCargoMaximo;
+    perfil.owner || Number(role.position) < meuCargoMaximo;
   const podeAtribuir = canInProfile(perfil, "gerenciar_membros");
   const podeGerirMembro = (member: ServerMember) =>
     podeAtribuir &&
-    !member.dono &&
-    (perfil.dono ||
-      Math.max(0, ...member.cargos.map((role) => Number(role.position))) <
+    !member.owner &&
+    (perfil.owner ||
+      Math.max(0, ...member.roles.map((role) => Number(role.position))) <
         meuCargoMaximo);
 
   return (
@@ -384,17 +384,17 @@ function MembrosDoServidor({
         <ul className="membros" role="list">
           {list.map((member) => {
             const gerivel = podeGerirMembro(member);
-            const expandido = aberto === member.contaId;
-            const nome = member.exibicao?.trim() || member.usuario;
-            const cor = [...member.contaId].reduce(
+            const expandido = aberto === member.accountId;
+            const nome = member.displayName?.trim() || member.userName;
+            const cor = [...member.accountId].reduce(
               (total, letra) => total + letra.charCodeAt(0),
               0,
             );
             return (
               <li
-                key={member.contaId}
+                key={member.accountId}
                 className="membro"
-                data-testid={`membro-${member.contaId}`}
+                data-testid={`membro-${member.accountId}`}
               >
                 <button
                   type="button"
@@ -402,7 +402,7 @@ function MembrosDoServidor({
                   aria-expanded={expandido}
                   disabled={!gerivel}
                   onClick={() =>
-                    setAberto(expandido ? null : member.contaId)
+                    setAberto(expandido ? null : member.accountId)
                   }
                 >
                   <UserAvatar
@@ -413,17 +413,17 @@ function MembrosDoServidor({
                   />
                   <span className="membro__nome">
                     <b>{nome}</b>
-                    {member.exibicao?.trim() &&
-                      member.exibicao.trim() !== member.usuario && (
+                    {member.displayName?.trim() &&
+                      member.displayName.trim() !== member.userName && (
                         <span className="membro__usuario">
-                          @{member.usuario}
+                          @{member.userName}
                         </span>
                       )}
                     <small>
-                      {member.dono
+                      {member.owner
                         ? t("roles.owner")
-                        : member.cargos.length
-                          ? member.cargos
+                        : member.roles.length
+                          ? member.roles
                               .map((c) => roleDisplayName(c, t))
                               .join(" · ")
                           : t("roles.noRole")}
@@ -437,7 +437,7 @@ function MembrosDoServidor({
                 {expandido && gerivel && (
                   <ul className="membro__cargos" role="list">
                     {cargos.map((role) => {
-                      const has = member.cargos.some((c) => c.id === role.id);
+                      const has = member.roles.some((c) => c.id === role.id);
                       const gerivelCargo = podeGerirCargo(role);
                       return (
                         <li key={role.id}>
@@ -446,11 +446,11 @@ function MembrosDoServidor({
                               type="checkbox"
                               checked={has}
                               disabled={!podeAtribuir || !gerivelCargo || salvando}
-                              data-testid={`membro-${member.contaId}-${role.id}`}
+                              data-testid={`membro-${member.accountId}-${role.id}`}
                               onChange={(event) =>
                                 event.target.checked
-                                  ? assignRole(member.contaId, role.id)
-                                  : removeRoleFrom(member.contaId, role.id)
+                                  ? assignRole(member.accountId, role.id)
+                                  : removeRoleFrom(member.accountId, role.id)
                               }
                             />
                             <span
@@ -540,7 +540,7 @@ export function GerenciadorDeCargos({ aberto, aoFechar }: Props) {
 
   const move = (id: string, direcao: -1 | 1) => {
     const geriveis = cargos.filter(
-      (role) => perfil.dono || Number(role.position) < meuCargoMaximo,
+      (role) => perfil.owner || Number(role.position) < meuCargoMaximo,
     );
     const indice = geriveis.findIndex((role) => role.id === id);
     const alvo = indice + direcao;
@@ -611,7 +611,7 @@ export function GerenciadorDeCargos({ aberto, aoFechar }: Props) {
               membros={membros}
               selecionadoId={selecionadoId}
               meuCargoMaximo={meuCargoMaximo}
-              dono={perfil.dono}
+              dono={perfil.owner}
               podeCriar={gerenciaCargos}
               aoSelecionar={(id) => {
                 setCriando(false);

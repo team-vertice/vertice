@@ -165,7 +165,7 @@ export const useCall = create<CallState>((set) => ({
       // The name the interface uses (`@`, "my message") is the display name, and
       // he may have changed now: the new profile is the source of truth.
       ...(perfil?.id
-        ? { nome: perfil.exibicao ?? perfil.usuario }
+        ? { nome: perfil.displayName ?? perfil.userName }
         : { nome: state.nome }),
     })),
   definirSessaoExpirada: (sessaoExpirada) =>

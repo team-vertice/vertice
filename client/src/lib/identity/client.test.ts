@@ -59,12 +59,12 @@ describe("identity client", () => {
       type: "conta:perfil",
       perfil: {
         id: "conta-1",
-        usuario: "marina",
-        exibicao: "Marina",
-        dono: false,
-        convidado: false,
-        cargos: [],
-        permissoes: [],
+        userName: "marina",
+        displayName: "Marina",
+        owner: false,
+        guest: false,
+        roles: [],
+        permissions: [],
       },
     });
 

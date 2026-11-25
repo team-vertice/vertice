@@ -55,25 +55,25 @@ describe("role client", () => {
       type: "membro:lista",
       membros: [
         {
-          contaId: "1",
-          usuario: "marina",
+          accountId: "1",
+          userName: "marina",
           email: null,
-          dono: false,
-          cargos: [{ ...cargo, permissions: ["moderar_chat"] }],
+          owner: false,
+          roles: [{ ...cargo, permissions: ["moderar_chat"] }],
         },
       ],
     });
     falso.receber({
       type: "membro:atualizado",
       membro: {
-        contaId: "1",
-        usuario: "marina",
+        accountId: "1",
+        userName: "marina",
         email: null,
-        dono: false,
-        cargos: [],
+        owner: false,
+        roles: [],
       },
     });
-    expect(useRoles.getState().membros[0]?.cargos).toEqual([]);
+    expect(useRoles.getState().membros[0]?.roles).toEqual([]);
   });
 
   it("server error becomes message on screen", () => {

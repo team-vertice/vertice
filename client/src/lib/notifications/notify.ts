@@ -88,7 +88,7 @@ export function notifyIfNeeded(message: ChatMessage): void {
   // Mention of me, in an account, is notified by the server (`chat:mencao`), who knows
   // where I am and deliver the notice even outside this room. It wouldn't duplicate here.
   // The guest does not have his own `@`: for him the usual path is valid.
-  const meuHandle = perfil?.usuario ?? null;
+  const meuHandle = perfil?.userName ?? null;
   if (
     perfil?.id &&
     message.texto &&

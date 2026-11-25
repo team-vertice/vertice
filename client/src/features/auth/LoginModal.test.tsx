@@ -28,7 +28,7 @@ vi.mock("@/lib/localAccounts/client", () => ({
     {
       id: "host-1",
       username: "cesar",
-      exibicao: "César",
+      displayName: "César",
       current: true,
       online: true,
       avatar: null,
@@ -37,7 +37,7 @@ vi.mock("@/lib/localAccounts/client", () => ({
     {
       id: "conta-2",
       username: "marina",
-      exibicao: "Marina",
+      displayName: "Marina",
       current: false,
       online: false,
       avatar: null,
@@ -159,12 +159,12 @@ describe("EntradaModal", () => {
       nome: "César",
       perfil: {
         id: "host-1",
-        usuario: "cesar",
-        exibicao: "César",
-        dono: true,
-        convidado: false,
-        cargos: [],
-        permissoes: [],
+        userName: "cesar",
+        displayName: "César",
+        owner: true,
+        guest: false,
+        roles: [],
+        permissions: [],
       },
     });
     render(<EntradaModal aberto aoAbrirCargos={() => {}} />);
@@ -201,12 +201,12 @@ describe("EntradaModal", () => {
       nome: "visita",
       perfil: {
         id: null,
-        usuario: "visita",
-        exibicao: "visita",
-        dono: true,
-        convidado: true,
-        cargos: [],
-        permissoes: [],
+        userName: "visita",
+        displayName: "visita",
+        owner: true,
+        guest: true,
+        roles: [],
+        permissions: [],
       },
     });
     render(<EntradaModal aberto />);
@@ -225,14 +225,14 @@ describe("EntradaModal", () => {
       nome: "marina",
       perfil: {
         id: null,
-        usuario: "marina",
-        exibicao: "marina",
+        userName: "marina",
+        displayName: "marina",
         avatar: null,
         avatarMime: null,
-        dono: false,
-        convidado: true,
-        cargos: [],
-        permissoes: [],
+        owner: false,
+        guest: true,
+        roles: [],
+        permissions: [],
       },
     });
     render(<EntradaModal aberto />);

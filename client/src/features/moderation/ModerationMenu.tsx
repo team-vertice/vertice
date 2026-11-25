@@ -28,9 +28,9 @@ const permitido = (
   key: Permission,
 ): boolean =>
   Boolean(
-    perfil?.dono ||
-      perfil?.permissoes.includes("administrador") ||
-      perfil?.permissoes.includes(key),
+    perfil?.owner ||
+      perfil?.permissions.includes("administrador") ||
+      perfil?.permissions.includes(key),
   );
 
 /**
