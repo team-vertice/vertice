@@ -1,76 +1,76 @@
-// role screen status. The person talking to the server is lib/roles; here only if
-// combines what arrives and what the interface selected.
+// Role screen status. The person talking to the server is lib/roles; here only
+// what arrives and what the interface selected are combined.
 import { create } from "zustand";
 import type { Role, ServerMember } from "@/types/roles";
 
 interface RolesState {
-  cargos: Role[];
-  membros: ServerMember[];
+  roles: Role[];
+  members: ServerMember[];
   /**
- * role of the highest role in my profile; 0 for guest.
- */
-  meuCargoMaximo: number;
-  selecionadoId: string | null;
-  carregando: boolean;
-  salvando: boolean;
-  erro: string | null;
+   * role of the highest role in my profile; 0 for guest.
+   */
+  myMaxRole: number;
+  selectedId: string | null;
+  loading: boolean;
+  saving: boolean;
+  error: string | null;
 
-  aplicarLista: (cargos: Role[], meuCargoMaximo: number) => void;
-  aplicarMembros: (membros: ServerMember[]) => void;
-  aplicarMembro: (membro: ServerMember) => void;
-  selecionar: (id: string | null) => void;
-  definirCarregando: (carregando: boolean) => void;
-  definirSalvando: (salvando: boolean) => void;
-  definirErro: (erro: string | null) => void;
-  limpar: () => void;
+  applyList: (roles: Role[], myMaxRole: number) => void;
+  applyMembers: (members: ServerMember[]) => void;
+  applyMember: (member: ServerMember) => void;
+  select: (id: string | null) => void;
+  setLoading: (loading: boolean) => void;
+  setSaving: (saving: boolean) => void;
+  setError: (error: string | null) => void;
+  clear: () => void;
 }
 
 export const useRoles = create<RolesState>((set) => ({
-  cargos: [],
-  membros: [],
-  meuCargoMaximo: 0,
-  selecionadoId: null,
-  carregando: false,
-  salvando: false,
-  erro: null,
+  roles: [],
+  members: [],
+  myMaxRole: 0,
+  selectedId: null,
+  loading: false,
+  saving: false,
+  error: null,
 
-  aplicarLista: (roles, meuCargoMaximo) =>
+  applyList: (roles, myMaxRole) =>
     set((state) => {
-      const ordenados = [...roles].sort(
+      const sorted = [...roles].sort(
         (a, b) => Number(b.position) - Number(a.position),
       );
       return {
-        cargos: ordenados,
-        meuCargoMaximo,
-        carregando: false,
-        selecionadoId:
-          state.selecionadoId && ordenados.some((c) => c.id === state.selecionadoId)
-            ? state.selecionadoId
-            : (ordenados[0]?.id ?? null),
+        roles: sorted,
+        myMaxRole,
+        loading: false,
+        selectedId:
+          state.selectedId && sorted.some((role) => role.id === state.selectedId)
+            ? state.selectedId
+            : (sorted[0]?.id ?? null),
       };
     }),
 
-  aplicarMembros: (members) => set({ membros: members }),
-  aplicarMembro: (member) =>
+  applyMembers: (members) => set({ members }),
+  applyMember: (member) =>
     set((state) => ({
-      membros: state.membros.some((item) => item.accountId === member.accountId)
-        ? state.membros.map((item) =>
+      members: state.members.some((item) => item.accountId === member.accountId)
+        ? state.members.map((item) =>
             item.accountId === member.accountId ? member : item,
           )
-        : [...state.membros, member],
+        : [...state.members, member],
     })),
-  selecionar: (selecionadoId) => set({ selecionadoId, erro: null }),
-  definirCarregando: (carregando) => set({ carregando }),
-  definirSalvando: (salvando) => set({ salvando }),
-  definirErro: (error) => set({ erro: error }),
-  limpar: () =>
+  select: (selectedId) => set({ selectedId, error: null }),
+  setLoading: (loading) => set({ loading }),
+  setSaving: (saving) => set({ saving }),
+  setError: (error) => set({ error }),
+  clear: () =>
     set({
-      cargos: [],
-      membros: [],
-      meuCargoMaximo: 0,
-      selecionadoId: null,
-      carregando: false,
-      salvando: false,
-      erro: null,
+      roles: [],
+      members: [],
+      myMaxRole: 0,
+      selectedId: null,
+      loading: false,
+      saving: false,
+      error: null,
     }),
 }));

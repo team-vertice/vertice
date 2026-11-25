@@ -124,11 +124,11 @@ export function CartaoDeUsuario() {
   }, [aberto]);
 
   const perfil = useCall((state) => state.perfil);
-  const cargosDoSistema = useRoles((state) => state.cargos);
-  const membros = useRoles((state) => state.membros);
-  const meuCargoMaximo = useRoles((state) => state.meuCargoMaximo);
-  const salvandoCargo = useRoles((state) => state.salvando);
-  const erroDeCargo = useRoles((state) => state.erro);
+  const cargosDoSistema = useRoles((state) => state.roles);
+  const membros = useRoles((state) => state.members);
+  const meuCargoMaximo = useRoles((state) => state.myMaxRole);
+  const salvandoCargo = useRoles((state) => state.saving);
+  const erroDeCargo = useRoles((state) => state.error);
   const podeGerenciar = Boolean(
     perfil?.owner ||
       perfil?.permissions.includes("administrador") ||
@@ -251,7 +251,7 @@ export function CartaoDeUsuario() {
               data-testid="adicionar-cargo"
               onClick={() => {
                 if (!menuCargos) {
-                  useRoles.getState().definirErro(null);
+                  useRoles.getState().setError(null);
                   if (!cargosDoSistema.length) listRoles();
                   listMembers();
                 }

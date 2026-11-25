@@ -59,17 +59,17 @@ const member = {
 describe("GerenciadorDeCargos", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    useRoles.getState().limpar();
+    useRoles.getState().clear();
     useCall.setState({
       modo: "servidor",
       autenticado: true,
       perfil: perfilDono,
     });
     useRoles.setState({
-      cargos: [admin, member],
-      membros: [],
-      meuCargoMaximo: 1000,
-      selecionadoId: admin.id,
+      roles: [admin, member],
+      members: [],
+      myMaxRole: 1000,
+      selectedId: admin.id,
     });
   });
 
@@ -98,7 +98,7 @@ describe("GerenciadorDeCargos", () => {
     useCall.setState({
       perfil: { ...perfilDono, owner: false, permissions: ["gerenciar_cargos"] },
     });
-    useRoles.setState({ meuCargoMaximo: 80 });
+    useRoles.setState({ myMaxRole: 80 });
     render(<GerenciadorDeCargos aberto aoFechar={() => {}} />);
     expect(screen.getByTestId("cargo-sem-permissao")).toBeInTheDocument();
     expect(screen.getByTestId("cargo-nome")).toBeDisabled();

@@ -493,13 +493,13 @@ export function GerenciadorDeCargos({ aberto, aoFechar }: Props) {
   const perfil = useCall((state) => state.perfil);
   const modo = useCall((state) => state.modo);
   const {
-    cargos,
-    membros,
-    meuCargoMaximo,
-    selecionadoId,
-    carregando,
-    salvando,
-    erro: failure,
+    roles: cargos,
+    members: membros,
+    myMaxRole: meuCargoMaximo,
+    selectedId: selecionadoId,
+    loading: carregando,
+    saving: salvando,
+    error: failure,
   } = useRoles();
   const [aba, setAba] = useState<"cargos" | "membros">("cargos");
   const [criando, setCriando] = useState(false);
@@ -615,11 +615,11 @@ export function GerenciadorDeCargos({ aberto, aoFechar }: Props) {
               podeCriar={gerenciaCargos}
               aoSelecionar={(id) => {
                 setCriando(false);
-                useRoles.getState().selecionar(id);
+                useRoles.getState().select(id);
               }}
               aoNovo={() => {
                 setCriando(true);
-                useRoles.getState().selecionar(null);
+                useRoles.getState().select(null);
               }}
               aoMover={move}
             />

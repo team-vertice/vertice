@@ -52,11 +52,11 @@ beforeEach(() => {
   vi.clearAllMocks();
   useCall.setState({ perfil: gerente() });
   useRoles.setState({
-    cargos: [CARGO],
-    membros: [],
-    meuCargoMaximo: 1000,
-    salvando: false,
-    erro: null,
+    roles: [CARGO],
+    members: [],
+    myMaxRole: 1000,
+    saving: false,
+    error: null,
   });
 });
 
