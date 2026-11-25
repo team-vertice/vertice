@@ -3,16 +3,16 @@ import "@/styles/actions.css";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
-  atalhoDoEvento,
-  formatarAtalho,
-  problemaDoAtalho,
-  type AcaoDeAtalho,
+  shortcutFromEvent,
+  formatShortcut,
+  shortcutProblem,
+  type ShortcutAction,
 } from "@/lib/shortcuts/shortcuts";
 import { getDesktopBridge } from "@/lib/desktop/bridge";
 import { DEFAULT_SHORTCUTS, useShortcuts } from "@/stores/shortcuts";
 
 const ACTIONS: {
-  action: AcaoDeAtalho;
+  action: ShortcutAction;
   labelKey: "shortcuts.mute" | "shortcuts.deafen" | "shortcuts.both";
   detailKey:
     | "shortcuts.muteDetail"
@@ -41,7 +41,7 @@ export function ShortcutSettings() {
   const shortcuts = useShortcuts((state) => state.shortcuts);
   const rejected = useShortcuts((state) => state.rejected);
   const { setShortcut: set, setCapturing } = useShortcuts.getState();
-  const [recording, setRecording] = useState<AcaoDeAtalho | null>(null);
+  const [recording, setRecording] = useState<ShortcutAction | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const isGlobal = Boolean(getDesktopBridge()?.definirAtalhos);
   // The main process returns the reason in text (old contract); known reasons
@@ -68,9 +68,9 @@ export function ShortcutSettings() {
         setProblem(null);
         return;
       }
-      const shortcut = atalhoDoEvento(event);
+      const shortcut = shortcutFromEvent(event);
       if (!shortcut) return; // only modifiers so far
-      const reason = problemaDoAtalho(shortcut);
+      const reason = shortcutProblem(shortcut);
       if (reason) return setProblem(reason);
       set(recording, shortcut);
       setProblem(null);
@@ -101,7 +101,7 @@ export function ShortcutSettings() {
           >
             {recording === action
               ? t("shortcuts.recording")
-              : formatarAtalho(shortcuts[action])}
+              : formatShortcut(shortcuts[action])}
           </kbd>
           <div className="hotkey-actions">
             <button

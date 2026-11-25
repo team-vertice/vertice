@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { ACOES_DE_ATALHO, atalhoDoEvento, type AcaoDeAtalho } from "@/lib/shortcuts/shortcuts";
+import { SHORTCUT_ACTIONS, shortcutFromEvent, type ShortcutAction } from "@/lib/shortcuts/shortcuts";
 import { getDesktopBridge } from "@/lib/desktop/bridge";
 import { useShortcuts } from "@/stores/shortcuts";
 
@@ -11,7 +11,7 @@ import { useShortcuts } from "@/stores/shortcuts";
  * flame: this hook knows neither microphone nor audio.
  */
 export function useKeyboardShortcuts(
-  executar: (acao: AcaoDeAtalho) => void,
+  executar: (acao: ShortcutAction) => void,
   ativo: boolean,
 ): void {
   const shortcuts = useShortcuts((state) => state.shortcuts);
@@ -23,20 +23,20 @@ export function useKeyboardShortcuts(
     if (ponte?.definirAtalhos && ponte.aoAtalho) {
       const request = enabled
         ? shortcuts
-        : Object.fromEntries(ACOES_DE_ATALHO.map((acao) => [acao, null]));
+        : Object.fromEntries(SHORTCUT_ACTIONS.map((acao) => [acao, null]));
       void ponte.definirAtalhos(request).then((resposta) =>
         useShortcuts.getState().setRejected(resposta?.recusados ?? {}),
       );
       const stop = ponte.aoAtalho((acao) => {
-        if ((ACOES_DE_ATALHO as readonly string[]).includes(acao)) executar(acao as AcaoDeAtalho);
+        if ((SHORTCUT_ACTIONS as readonly string[]).includes(acao)) executar(acao as ShortcutAction);
       });
       return stop;
     }
     if (!enabled) return;
     const aoTeclar = (event: KeyboardEvent) => {
-      const apertado = atalhoDoEvento(event);
+      const apertado = shortcutFromEvent(event);
       if (!apertado) return;
-      const acao = (Object.keys(shortcuts) as AcaoDeAtalho[]).find((a) => shortcuts[a] === apertado);
+      const acao = (Object.keys(shortcuts) as ShortcutAction[]).find((a) => shortcuts[a] === apertado);
       if (!acao) return;
       // Without preventDefault: the key continues doing what it does (the M spells M
       // in chat) and the action happens together, just like on the desktop.

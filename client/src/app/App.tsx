@@ -52,7 +52,7 @@ import { connectGroups, requestGroups } from "@/lib/rooms/groups";
 import { ligarComandos } from "@/lib/rooms/commands";
 import { connectPeople, requestPeople } from "@/lib/rooms/people";
 import { useKeyboardShortcuts } from "@/hooks/useKeyboardShortcuts";
-import type { AcaoDeAtalho } from "@/lib/shortcuts/shortcuts";
+import type { ShortcutAction } from "@/lib/shortcuts/shortcuts";
 import {
   alternarMicrofone,
   alternarSoSom,
@@ -264,7 +264,7 @@ export function App() {
     if (!room) useStreaming.getState().attachStage();
   }, [room]);
 
-  const executarAtalho = useCallback((acao: AcaoDeAtalho) => {
+  const executarAtalho = useCallback((acao: ShortcutAction) => {
     if (acao === "microfone") void alternarMicrofone();
     else if (acao === "som") alternarSoSom();
     else void alternarSurdez();
