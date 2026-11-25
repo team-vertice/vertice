@@ -4,53 +4,53 @@
 import pt from "@shared/i18n/locales/pt/common.json";
 import { i18n } from "@/i18n";
 
-const t = i18n.t as unknown as (
-  chave: string,
-  valores?: Record<string, string>,
+const translate = i18n.t as unknown as (
+  key: string,
+  values?: Record<string, string>,
 ) => string;
 
-const EXATAS: Record<string, string> = {};
+const EXACT: Record<string, string> = {};
 for (const [key, value] of Object.entries(pt.server)) {
   if (typeof value === "string" && !value.includes("{{"))
-    EXATAS[value] = `server.${key}`;
+    EXACT[value] = `server.${key}`;
 }
 
-const MODELOS: {
-  padrao: RegExp;
-  chave: string;
-  nomes: string[];
+const TEMPLATES: {
+  pattern: RegExp;
+  key: string;
+  names: string[];
 }[] = [
   {
-    padrao: /^A senha precisa de (\d+) caracteres ou mais\.$/,
-    chave: "server.passwordMin",
-    nomes: ["min"],
+    pattern: /^A senha precisa de (\d+) caracteres ou mais\.$/,
+    key: "server.passwordMin",
+    names: ["min"],
   },
   {
-    padrao:
+    pattern:
       /^O nome de usuário muda a cada (\d+) dias\. Faltam (\d+) dia\(s\) — a próxima troca é em (.+)\.$/,
-    chave: "server.usernameChangeWait",
-    nomes: ["dias", "restam", "data"],
+    key: "server.usernameChangeWait",
+    names: ["dias", "restam", "data"],
   },
   {
-    padrao: /^Permissão desconhecida: (.+)\.$/,
-    chave: "server.unknownPermission",
-    nomes: ["chave"],
+    pattern: /^Permissão desconhecida: (.+)\.$/,
+    key: "server.unknownPermission",
+    names: ["chave"],
   },
   {
-    padrao: /^Entre com uma conta para (.+)\.$/,
-    chave: "server.accountNeeded",
-    nomes: ["motivo"],
+    pattern: /^Entre com uma conta para (.+)\.$/,
+    key: "server.accountNeeded",
+    names: ["motivo"],
   },
   {
-    padrao: /^Arquivo maior que (\d+) MB\.$/,
-    chave: "server.fileTooLargeMax",
-    nomes: ["max"],
+    pattern: /^Arquivo maior que (\d+) MB\.$/,
+    key: "server.fileTooLargeMax",
+    names: ["max"],
   },
   {
-    padrao:
+    pattern:
       /^Cliente na versão (.+?) \(protocolo (.+?)\) e servidor na (.+?) \(protocolo (.+?)\)\. Atualize o aplicativo\.$/,
-    chave: "server.incompatibleVersion",
-    nomes: ["versao", "protocolo", "versaoServidor", "protocoloServidor"],
+    key: "server.incompatibleVersion",
+    names: ["versao", "protocolo", "versaoServidor", "protocoloServidor"],
   },
 ];
 
@@ -63,16 +63,16 @@ export function translateServerMessage(
   const original = String(text ?? "");
   if (!original) return original;
 
-  const exata = EXATAS[original];
-  if (exata) return t(exata);
+  const exact = EXACT[original];
+  if (exact) return translate(exact);
 
-  for (const modelo of MODELOS) {
-    const achado = original.match(modelo.padrao);
-    if (!achado) continue;
+  for (const template of TEMPLATES) {
+    const match = original.match(template.pattern);
+    if (!match) continue;
     const values = Object.fromEntries(
-      modelo.nomes.map((name, indice) => [name, achado[indice + 1] ?? ""]),
+      template.names.map((name, index) => [name, match[index + 1] ?? ""]),
     );
-    return t(modelo.chave, values);
+    return translate(template.key, values);
   }
 
   return original;
