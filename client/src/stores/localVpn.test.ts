@@ -6,7 +6,7 @@ vi.mock("@/lib/server-url", async (importOriginal) => {
   return {
     ...atual,
     // The real probe opens a WebSocket to the mesh IP, which jsdom cannot.
-    verificarServidorVertice: vi.fn(async () => "ok"),
+    verifyVerticeServer: vi.fn(async () => "ok"),
   };
 });
 

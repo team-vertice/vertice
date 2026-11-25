@@ -13,7 +13,7 @@ import {
 import { useCall } from "@/stores/call";
 import { useRoomPermissions, exceptionValue } from "@/stores/roomPermissions";
 import { roleDisplayName } from "@/lib/roles/displayName";
-import { dispositivoMovel } from "@/lib/device";
+import { isMobileDevice } from "@/lib/device";
 import {
   openRoomPermissions,
   openGroupPermissions,
@@ -384,7 +384,7 @@ export function PermissoesDaSalaModal({ code, grupo = null, aoFechar }: Props) {
         tipoDaSala === "voz" &&
         vpnDisponivel &&
         Boolean(window.vertice?.vpn) &&
-        !dispositivoMovel() &&
+        !isMobileDevice() &&
         (sala?.podeGerenciarRede || sala?.gerenciar) && (
           <section className="sala-permissoes__rede" data-testid="sala-rede">
             <div className="sala-permissoes__rede-cabecalho">

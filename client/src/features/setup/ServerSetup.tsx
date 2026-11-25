@@ -2,10 +2,10 @@ import "./ServerSetup.css";
 import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import {
-  normalizarUrlDoServidor,
-  salvarServidor,
-  servidorPadrao,
-  verificarServidorVertice,
+  normalizeServerUrl,
+  saveServer,
+  defaultServer,
+  verifyVerticeServer,
 } from "@/lib/server-url";
 
 /**
@@ -17,32 +17,32 @@ import {
  */
 export function ServerSetup({ aoConectar }: { aoConectar?: () => void }) {
   const { t } = useTranslation();
-  const [endereco, setEndereco] = useState(() => servidorPadrao());
+  const [endereco, setEndereco] = useState(() => defaultServer());
   const [verificando, setVerificando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
 
   const conectar = async (event: FormEvent) => {
     event.preventDefault();
-    const normalizado = normalizarUrlDoServidor(endereco);
+    const normalizado = normalizeServerUrl(endereco);
     if (!normalizado) {
       setErro(t("serverSetup.invalid"));
       return;
     }
     setVerificando(true);
     setErro(null);
-    const resultado = await verificarServidorVertice(normalizado);
+    const resultado = await verifyVerticeServer(normalizado);
     if (resultado !== "ok") {
       setVerificando(false);
       setErro(
         t(
-          resultado === "tempo"
+          resultado === "timeout"
             ? "serverSetup.timeout"
             : "serverSetup.notVertice",
         ),
       );
       return;
     }
-    salvarServidor(normalizado);
+    saveServer(normalizado);
     (aoConectar ?? (() => location.reload()))();
   };
 

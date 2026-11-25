@@ -16,7 +16,7 @@ import { useAudio } from "@/stores/audio";
 import { useCall } from "@/stores/call";
 import { useStreaming } from "@/stores/streaming";
 import { useCamera } from "@/stores/camera";
-import { dispositivoMovel } from "@/lib/device";
+import { isMobileDevice } from "@/lib/device";
 import { appNativoAndroid } from "@/lib/native/background";
 import { GiMusicalNotes } from "react-icons/gi";
 
@@ -56,7 +56,7 @@ export function ControlesDaChamada({
   const camera = useCamera((state) => state.ligada);
   // Android browsers have no getDisplayMedia; the native app uses
   // MediaProjection. If a share is already running, always keep the stop button.
-  const mostrarTela = !dispositivoMovel() || appNativoAndroid() || sharing;
+  const mostrarTela = !isMobileDevice() || appNativoAndroid() || sharing;
 
   const alternarTela = async () => {
     if (sharing) return stopStreaming();

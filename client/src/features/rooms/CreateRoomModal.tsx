@@ -4,7 +4,7 @@ import "./CreateRoomModal.css";
 import { Modal } from "@/components/Modal";
 import { createRoom } from "@/lib/runtime";
 import { useCall } from "@/stores/call";
-import { dispositivoMovel } from "@/lib/device";
+import { isMobileDevice } from "@/lib/device";
 
 interface Props {
   aberto: boolean;
@@ -130,7 +130,7 @@ export function CriarSalaModal({ aberto, aoFechar }: Props) {
         {tipo === "voz" &&
           vpnDisponivel &&
           Boolean(window.vertice?.vpn) &&
-          !dispositivoMovel() && (
+          !isMobileDevice() && (
           <>
             <label className="panel-check">
               <input

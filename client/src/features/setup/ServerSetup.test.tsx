@@ -8,15 +8,15 @@ const url = vi.hoisted(() => ({
   ),
   salvar: vi.fn(),
   verificar: vi.fn(
-    async (): Promise<"ok" | "invalido" | "tempo"> => "ok",
+    async (): Promise<"ok" | "invalid" | "timeout"> => "ok",
   ),
 }));
 
 vi.mock("@/lib/server-url", () => ({
-  normalizarUrlDoServidor: url.normalizar,
-  servidorPadrao: () => "https://vertice.devcesar.com",
-  salvarServidor: url.salvar,
-  verificarServidorVertice: url.verificar,
+  normalizeServerUrl: url.normalizar,
+  defaultServer: () => "https://vertice.devcesar.com",
+  saveServer: url.salvar,
+  verifyVerticeServer: url.verificar,
 }));
 
 describe("ServerSetup", () => {
@@ -46,7 +46,7 @@ describe("ServerSetup", () => {
   });
 
   it("shows the server refusal without saving", async () => {
-    url.verificar.mockResolvedValue("invalido");
+    url.verificar.mockResolvedValue("invalid");
     render(<ServerSetup />);
     fireEvent.click(screen.getByTestId("conectar-ao-servidor"));
 

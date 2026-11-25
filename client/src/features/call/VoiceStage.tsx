@@ -20,7 +20,7 @@ import { UserAvatar } from "@/components/UserAvatar";
 import { Icon } from "@/components/Icon";
 import { VpnBadge } from "@/features/vpn/VpnBadge";
 import { useVpn } from "@/stores/vpn";
-import { dispositivoMovel } from "@/lib/device";
+import { isMobileDevice } from "@/lib/device";
 import { AiOutlineDisconnect } from "react-icons/ai";
 import { PiVibrate } from "react-icons/pi";
 import { chamarAtencao } from "@/lib/runtime";
@@ -941,7 +941,7 @@ export function PalcoDeVoz({ aoAbrirVolume }: Props) {
         </div>
       )}
 
-      {!dispositivoMovel() && !palcoDestacado && (
+      {!isMobileDevice() && !palcoDestacado && (
         <div
           className="stage-corner-actions"
           onPointerEnter={() => {

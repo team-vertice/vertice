@@ -11,7 +11,7 @@ interface NavigatorLike {
   userAgentData?: { mobile?: boolean };
 }
 
-export function dispositivoMovel(
+export function isMobileDevice(
   nav: NavigatorLike = navigator as unknown as NavigatorLike,
 ): boolean {
   const agent = nav.userAgent ?? "";

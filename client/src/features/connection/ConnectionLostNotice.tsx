@@ -7,7 +7,7 @@ import { getDesktopBridge } from "@/lib/desktop/bridge";
 import { appNativoAndroid } from "@/lib/native/background";
 import { reconectarAgora } from "@/lib/runtime";
 import { serverHttpAddress } from "@/lib/signaling/client";
-import { esquecerServidor } from "@/lib/server-url";
+import { forgetServer } from "@/lib/server-url";
 import { useCall } from "@/stores/call";
 
 /**
@@ -168,7 +168,7 @@ export function AvisoDeServidorFora() {
               className="link-button"
               data-testid="trocar-servidor"
               onClick={() => {
-                esquecerServidor();
+                forgetServer();
                 window.location.reload();
               }}
             >

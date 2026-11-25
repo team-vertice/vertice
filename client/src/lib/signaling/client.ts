@@ -5,7 +5,7 @@
 // they remain alive; (2) when reconnecting, an attempt is made to resume the same seat, and only
 // When that fails, you start again from scratch.
 import { CONNECTION, PROTOCOL, VERSION } from "@/config";
-import { servidorSalvo } from "@/lib/server-url";
+import { savedServer } from "@/lib/server-url";
 import { i18n } from "@/i18n";
 import { translateServerMessage } from "@/lib/serverMessages";
 import { fromWire, toWire } from "@/lib/protocol";
@@ -30,7 +30,7 @@ export interface EstadoDaSinalizacao {
  * port, and VITE_SERVIDOR points to where signaling actually is.
  */
 function enderecoDoServidor(): string {
-  const configurado = servidorSalvo() ?? import.meta.env.VITE_SERVIDOR;
+  const configurado = savedServer() ?? import.meta.env.VITE_SERVIDOR;
   if (configurado) return configurado.replace(/^http/, "ws").replace(/\/$/, "");
   const protocolo = location.protocol === "https:" ? "wss" : "ws";
   return `${protocolo}://${location.host}`;

@@ -8,9 +8,9 @@ import {
 } from "@/lib/desktop/bridge";
 import { i18n } from "@/i18n";
 import {
-  esquecerServidor,
-  salvarServidor,
-  verificarServidorVertice,
+  forgetServer,
+  saveServer,
+  verifyVerticeServer,
 } from "@/lib/server-url";
 
 /**
@@ -113,7 +113,7 @@ function resolverSePronto() {
   }
   if (!atual.serverUrl || atual.testando) return;
   atual.testando = true;
-  void verificarServidorVertice(atual.serverUrl)
+  void verifyVerticeServer(atual.serverUrl)
     .then((resultado) => {
       if (espera !== atual) return;
       atual.testando = false;
@@ -328,7 +328,7 @@ async function conectar(
   try {
     const up = await resultado;
     if (mode === "join" && up.serverUrl) {
-      salvarServidor(up.serverUrl);
+      saveServer(up.serverUrl);
       salvarSalvo({ roomName: address.roomName, password: senha });
     }
     useLocalVpn.setState({
@@ -347,7 +347,7 @@ async function conectar(
     } catch {
       /* room never started */
     }
-    if (mode === "join") esquecerServidor();
+    if (mode === "join") forgetServer();
     useLocalVpn.setState({
       phase: "error",
       error: String((error as Error)?.message ?? error),
@@ -411,7 +411,7 @@ export const useLocalVpn = create<LocalVpnState>((set, get) => ({
         timeoutMs: TIMEOUT_INICIO_MS,
         reuse: reaproveitar,
       });
-      if (!ok) esquecerServidor();
+      if (!ok) forgetServer();
       set({ ready: true });
     })().finally(() => {
       iniciando = null;
@@ -466,7 +466,7 @@ export const useLocalVpn = create<LocalVpnState>((set, get) => ({
     }
     encerrarEspera();
     limparSalvo();
-    if (mode === "join") esquecerServidor();
+    if (mode === "join") forgetServer();
     set({
       mode: "off",
       phase: "off",
