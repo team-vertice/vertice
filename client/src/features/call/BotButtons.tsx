@@ -2,9 +2,9 @@ import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { useFloatingPanel } from "@/hooks/useFloatingPanel";
-import { estilosSeguros } from "@/lib/button-styles";
+import { safeStyles } from "@/lib/button-styles";
 import { acionarBotao } from "@/lib/runtime";
-import { svgSeguro } from "@/lib/svg";
+import { sanitizeSvg } from "@/lib/svg";
 import { textParts } from "@/lib/text-with-buttons";
 import {
   ehBotaoDeTexto,
@@ -31,7 +31,7 @@ const ESPERA_DO_CLIQUE = 1200;
  * Icon of an action (sanitized), when it has one.
  */
 function IconeDaAcao({ acao }: { acao: ButtonAction }) {
-  const svg = svgSeguro(acao.Icone);
+  const svg = sanitizeSvg(acao.Icone);
   if (!svg) return null;
   return (
     <span
@@ -153,7 +153,7 @@ export function BotoesDoBot({ botId, nome: name, botoes }: Props) {
         if (ehBotaoDeTexto(botao)) {
           const keys = Object.values(botao.actions);
           const rotuloDoCard = botao.label;
-          const svgDoCard = svgSeguro(botao.Icone);
+          const svgDoCard = sanitizeSvg(botao.Icone);
           const open = (event: MouseEvent<HTMLButtonElement>) => {
             const ancora = event.currentTarget.getBoundingClientRect();
             setAberto((atual) => (atual ? null : { texto: botao, ancora }));
@@ -199,13 +199,13 @@ export function BotoesDoBot({ botId, nome: name, botoes }: Props) {
               data-testid={`botao-texto-${indice}`}
               onClick={open}
             >
-              {textParts(botao.texto, botao.actions).map((parte, posicao) =>
-                parte.tipo === "texto" ? (
-                  <span key={posicao}>{parte.valor}</span>
+              {textParts(botao.texto, botao.actions).map((part, index) =>
+                part.type === "text" ? (
+                  <span key={index}>{part.value}</span>
                 ) : (
                   // On the card, the badge is just a clue as to what the popup contains.
-                  <span key={posicao} className="participant-botao-chave">
-                    {parte.acao.actionText ?? parte.chave}
+                  <span key={index} className="participant-botao-chave">
+                    {part.action.actionText ?? part.key}
                   </span>
                 ),
               )}
@@ -223,7 +223,7 @@ export function BotoesDoBot({ botId, nome: name, botoes }: Props) {
             aria-label={`${label} — ${name}`}
             data-testid={`botao-${botao.action}`}
             disabled={enviando === botao.action}
-            style={estilosSeguros(botao.styles)}
+            style={safeStyles(botao.styles)}
             onClick={() => acionar(botao.action)}
           >
             <IconeDaAcao acao={botao} />
@@ -300,29 +300,29 @@ function PopupDoTexto({
       data-testid="botoes-do-bot"
     >
       <p className="participant-botoes-texto">
-        {textParts(text.texto, text.actions).map((parte, posicao) => {
-          if (parte.tipo === "texto") return <span key={posicao}>{parte.valor}</span>;
-          const label = parte.acao.actionText ?? parte.acao.action;
+        {textParts(text.texto, text.actions).map((part, index) => {
+          if (part.type === "text") return <span key={index}>{part.value}</span>;
+          const label = part.action.actionText ?? part.action.action;
           const ref = primeiroBotao ? first : undefined;
           primeiroBotao = false;
           return (
             <button
-              key={posicao}
+              key={index}
               ref={ref}
               type="button"
               className="participant-botao-acao"
               title={label}
               aria-label={label}
-              data-testid={`botao-${parte.acao.action}`}
-              disabled={enviando === parte.acao.action}
-              style={estilosSeguros(parte.acao.styles)}
+              data-testid={`botao-${part.action.action}`}
+              disabled={enviando === part.action.action}
+              style={safeStyles(part.action.styles)}
               onClick={() => {
-                aoAcionar(parte.acao.action);
+                aoAcionar(part.action.action);
                 aoFechar();
               }}
             >
-              <IconeDaAcao acao={parte.acao} />
-              {parte.acao.actionText ? <em>{parte.acao.actionText}</em> : null}
+              <IconeDaAcao acao={part.action} />
+              {part.action.actionText ? <em>{part.action.actionText}</em> : null}
             </button>
           );
         })}

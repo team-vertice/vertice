@@ -2,10 +2,10 @@ import type { CSSProperties } from "react";
 
 /**
  * CSS that a bot can apply to the button itself. The list is purposely short:
- * it's button style, not page style — no `role`, `z-index` or whatever
+ * it is button style, not page style — no `role`, `z-index` or anything that
  * could cover the interface.
  */
-export const ESTILOS_ALLOWEDS = [
+export const ALLOWED_STYLES = [
   "background",
   "backgroundColor",
   "color",
@@ -25,43 +25,43 @@ const VALUE = /^[#a-zA-Z0-9 .,%()\-_/]+$/;
 /**
  * `border-radius` (CSS) and `borderRadius` (object) are the same key.
  */
-const camelizar = (key: string): string =>
-  key.replace(/-([a-z])/g, (_, letra: string) => letra.toUpperCase());
+const camelize = (key: string): string =>
+  key.replace(/-([a-z])/g, (_, letter: string) => letter.toUpperCase());
 
-const valorSeguro = (bruto: unknown): string | null => {
-  const value = String(bruto ?? "").trim().slice(0, 60);
+const safeValue = (raw: unknown): string | null => {
+  const value = String(raw ?? "").trim().slice(0, 60);
   if (!value || !VALUE.test(value)) return null;
   if (/url\s*\(|expression|javascript:|@import|[<>]/i.test(value)) return null;
   return value;
 };
 
 /**
- * Button styles, filtered: accepts object (`{ color: "#fff" }`) or string
- * that the bot sends (`"color:#fff;border-radius:999px"`). What doesn't happen in
- * allowlist simply doesn't go in — it never gets to DOM.
+ * Button styles, filtered: accepts an object (`{ color: "#fff" }`) or the
+ * string that the bot sends (`"color:#fff;border-radius:999px"`). What is not
+ * in the allowlist simply does not go in — it never reaches the DOM.
  *
- * @param gross What came in the `styles` of the button.
+ * @param raw What came in the button `styles`.
  * @returns Object ready for React's `style`, or `undefined`.
  */
-export function estilosSeguros(bruto: unknown): CSSProperties | undefined {
-  const pares: [string, string][] = [];
-  if (typeof bruto === "string") {
-    for (const pedaco of bruto.slice(0, 240).split(";")) {
-      const cut = pedaco.indexOf(":");
-      if (cut < 1) continue;
-      const key = camelizar(pedaco.slice(0, cut).trim());
-      const value = valorSeguro(pedaco.slice(cut + 1));
-      if (value && ehPermitido(key)) pares.push([key, value]);
+export function safeStyles(raw: unknown): CSSProperties | undefined {
+  const pairs: [string, string][] = [];
+  if (typeof raw === "string") {
+    for (const piece of raw.slice(0, 240).split(";")) {
+      const colon = piece.indexOf(":");
+      if (colon < 1) continue;
+      const key = camelize(piece.slice(0, colon).trim());
+      const value = safeValue(piece.slice(colon + 1));
+      if (value && isAllowed(key)) pairs.push([key, value]);
     }
-  } else if (bruto && typeof bruto === "object" && !Array.isArray(bruto)) {
-    for (const [key, cru] of Object.entries(bruto as Record<string, unknown>)) {
-      if (!ehPermitido(key)) continue;
-      const value = valorSeguro(cru);
-      if (value) pares.push([key, value]);
+  } else if (raw && typeof raw === "object" && !Array.isArray(raw)) {
+    for (const [key, rawValue] of Object.entries(raw as Record<string, unknown>)) {
+      if (!isAllowed(key)) continue;
+      const value = safeValue(rawValue);
+      if (value) pairs.push([key, value]);
     }
   }
-  return pares.length ? (Object.fromEntries(pares) as CSSProperties) : undefined;
+  return pairs.length ? (Object.fromEntries(pairs) as CSSProperties) : undefined;
 }
 
-const ehPermitido = (key: string): boolean =>
-  (ESTILOS_ALLOWEDS as readonly string[]).includes(key);
+const isAllowed = (key: string): boolean =>
+  (ALLOWED_STYLES as readonly string[]).includes(key);

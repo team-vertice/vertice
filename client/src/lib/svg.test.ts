@@ -1,15 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { svgSeguro } from "./svg";
+import { sanitizeSvg } from "./svg";
 
-describe("svgSeguro", () => {
+describe("sanitizeSvg", () => {
   it("keeps the drawing of a simple svg", () => {
-    const output = svgSeguro('<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>');
+    const output = sanitizeSvg('<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>');
     expect(output).toContain("<path");
     expect(output).toContain('d="M8 5v14l11-7z"');
   });
 
-  it("remove script, event and href out", () => {
-    const output = svgSeguro(
+  it("removes scripts, events and external hrefs", () => {
+    const output = sanitizeSvg(
       '<svg onload="alert(1)"><script>alert(2)</script><a href="javascript:alert(3)"><path d="M0 0h1" onclick="alert(4)"/></a></svg>',
     );
     expect(output).not.toContain("script");
@@ -18,15 +18,15 @@ describe("svgSeguro", () => {
     expect(output).not.toContain("javascript:");
   });
 
-  it("reject what is not svg, the giant and what does not parseia", () => {
-    expect(svgSeguro("<div>oi</div>")).toBe("");
-    expect(svgSeguro(`<svg>${"x".repeat(3000)}</svg>`)).toBe("");
-    expect(svgSeguro("<svg>")).toBe("");
-    expect(svgSeguro(null)).toBe("");
+  it("rejects what is not svg, oversized content and what does not parse", () => {
+    expect(sanitizeSvg("<div>hi</div>")).toBe("");
+    expect(sanitizeSvg(`<svg>${"x".repeat(3000)}</svg>`)).toBe("");
+    expect(sanitizeSvg("<svg>")).toBe("");
+    expect(sanitizeSvg(null)).toBe("");
   });
 
   it("svg with nothing drawable returns empty", () => {
-    expect(svgSeguro("<svg></svg>")).toBe("");
-    expect(svgSeguro("<svg><script>alert(1)</script></svg>")).toBe("");
+    expect(sanitizeSvg("<svg></svg>")).toBe("");
+    expect(sanitizeSvg("<svg><script>alert(1)</script></svg>")).toBe("");
   });
 });

@@ -1,25 +1,25 @@
 /**
- * The text of a button item has buttons inside: each `[chave]` that exists in
- * `actions` becomes a button, and the rest is text. Pure (and tested) parser because the
- * component only draws what comes out of here — no HTML coming from the bot.
+ * The text of a button item has buttons inside: each `[key]` that exists in
+ * `actions` becomes a button, and the rest is text. Pure (and tested) parser because
+ * the component only draws what comes out of here — no HTML coming from the bot.
  */
 import type { ButtonAction } from "@/types/domain";
 
 export type TextPart =
-  | { tipo: "texto"; valor: string }
-  | { tipo: "botao"; chave: string; acao: ButtonAction; indice: number };
+  | { type: "text"; value: string }
+  | { type: "button"; key: string; action: ButtonAction; index: number };
 
 /**
  * Ceiling of buttons by text (the server refuses above this).
  */
-export const MARCAS_MAXIMAS = 3;
+export const MAX_MARKS = 3;
 
 /**
- * The same server normalization: `[Abrir Música]` and the key `abrir musica`
- * they are the same thing (no box, no space left).
+ * The same server normalization: `[Open Music]` and the key `open music`
+ * are the same thing (no case, no extra spaces).
  */
-export const normalizarChave = (bruto: unknown): string =>
-  String(bruto ?? "")
+export const normalizeKey = (raw: unknown): string =>
+  String(raw ?? "")
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
     .replace(/\s+/g, " ")
@@ -34,50 +34,50 @@ export const normalizarChave = (bruto: unknown): string =>
  *
  * @param text Text announced by the bot.
  * @param actions Key → action, of the item.
- * @param maximum How many `[chave]` become buttons.
+ * @param maximum How many `[key]` become buttons.
  */
 export function textParts(
   text: unknown,
   actions: Record<string, ButtonAction> = {},
-  maximo = MARCAS_MAXIMAS,
+  maximum = MAX_MARKS,
 ): TextPart[] {
-  const bruto = String(text ?? "");
-  if (!bruto) return [];
+  const raw = String(text ?? "");
+  if (!raw) return [];
   // The table comes from the server already normalized; normalizing again is cheap and
-  // accepts any origin (a bot that assembles `actions` in the hand, for example).
-  const tabela = new Map<string, ButtonAction>();
-  for (const [key, acao] of Object.entries(actions)) {
-    const normalizada = normalizarChave(key);
-    if (!tabela.has(normalizada)) tabela.set(normalizada, acao);
+  // accepts any origin (a bot that assembles `actions` by hand, for example).
+  const table = new Map<string, ButtonAction>();
+  for (const [key, action] of Object.entries(actions)) {
+    const normalized = normalizeKey(key);
+    if (!table.has(normalized)) table.set(normalized, action);
   }
 
-  const partes: TextPart[] = [];
+  const parts: TextPart[] = [];
   const brand = /\[([^\]\n]{1,32})\]/g;
   let last = 0;
-  let botoes = 0;
-  for (const achado of bruto.matchAll(brand)) {
-    const key = normalizarChave(achado[1]);
-    const start = achado.index ?? 0;
-    const before = bruto.slice(last, start);
-    if (before) partes.push({ tipo: "texto", valor: before });
-    const acao = tabela.get(key);
-    if (!acao || botoes >= maximo) {
-      partes.push({ tipo: "texto", valor: achado[0] });
+  let buttons = 0;
+  for (const match of raw.matchAll(brand)) {
+    const key = normalizeKey(match[1]);
+    const start = match.index ?? 0;
+    const before = raw.slice(last, start);
+    if (before) parts.push({ type: "text", value: before });
+    const action = table.get(key);
+    if (!action || buttons >= maximum) {
+      parts.push({ type: "text", value: match[0] });
     } else {
-      partes.push({ tipo: "botao", chave: key, acao, indice: botoes });
-      botoes += 1;
+      parts.push({ type: "button", key, action, index: buttons });
+      buttons += 1;
     }
-    last = start + achado[0].length;
+    last = start + match[0].length;
   }
-  const resto = bruto.slice(last);
-  if (resto) partes.push({ tipo: "texto", valor: resto });
-  return partes;
+  const rest = raw.slice(last);
+  if (rest) parts.push({ type: "text", value: rest });
+  return parts;
 }
 
 /**
  * How many buttons the text actually has (key with action, inside the ceiling).
  */
-export const contarBotoesDoTexto = (
+export const countTextButtons = (
   text: unknown,
   actions: Record<string, ButtonAction> = {},
-): number => textParts(text, actions).filter((parte) => parte.tipo === "botao").length;
+): number => textParts(text, actions).filter((part) => part.type === "button").length;
