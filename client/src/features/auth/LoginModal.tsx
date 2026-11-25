@@ -17,7 +17,7 @@ import {
   trocarUsuario,
   uploadAvatar,
 } from "@/lib/identity/client";
-import { forgetName, nomeLembrado } from "@/lib/identity/rememberedName";
+import { forgetName, rememberedName } from "@/lib/identity/rememberedName";
 import {
   entrarComConta,
   entrarComoVisitante,
@@ -109,7 +109,7 @@ export function EntradaModal({
   useEffect(() => {
     if (contaPropria && !abaPedida.current) setAba("account");
   }, [contaPropria]);
-  const [lembrado, setLembrado] = useState(() => nomeLembrado());
+  const [lembrado, setLembrado] = useState(() => rememberedName());
   const [name, setNome] = useState(
     () => localStorage.getItem(STORAGE.name) ?? "",
   );

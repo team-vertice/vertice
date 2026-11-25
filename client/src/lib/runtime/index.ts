@@ -36,8 +36,8 @@ import {
 } from "../audio/graph";
 import {
   forgetName,
-  lembrarNome,
-  nomeLembrado,
+  rememberName,
+  rememberedName,
 } from "../identity/rememberedName";
 import {
   scheduleRenewal,
@@ -376,7 +376,7 @@ function tratar(message: ServerMessage): void {
       if (message.modo === "local" && sinalizacao.refreshToken) {
         sinalizacao.refreshToken = null;
         forgetRefresh();
-        const lembradoAgora = nomeLembrado();
+        const lembradoAgora = rememberedName();
         if (lembradoAgora) {
           sinalizacao.credenciais = { type: "guest", name: lembradoAgora };
           sinalizacao.enviar(sinalizacao.credenciais);
@@ -874,7 +874,7 @@ export function start(mostrarAviso: Aviso): void {
   // on first contact, and the input modal waits instead of blinking.
   // In server mode, the remembered session (refresh) has priority.
   const sessaoSalva = readRefresh();
-  const lembrado = nomeLembrado();
+  const lembrado = rememberedName();
   if (sessaoSalva) {
     sinalizacao.refreshToken = sessaoSalva.refresh;
     useCall.setState({ entrandoSozinho: true });
@@ -890,7 +890,7 @@ export function start(mostrarAviso: Aviso): void {
 }
 
 export function entrarComoVisitante(name: string): void {
-  lembrarNome(name);
+  rememberName(name);
   // Entering as a guest means choosing not to use the remembered account.
   sinalizacao.refreshToken = null;
   forgetRefresh();

@@ -13,7 +13,7 @@ import { useCall } from "@/stores/call";
 import { useChat } from "@/stores/chat";
 import { useNotifications } from "@/stores/notifications";
 import type { ChatMessage } from "@/types/chat";
-import { deveNotificar, mencionaAlgum } from "./rules";
+import { shouldNotify, mentionsAny } from "./rules";
 
 function tocarSom(): void {
   const { somDasNotificacoes, surdo } = useAudio.getState();
@@ -92,21 +92,21 @@ export function notifyIfNeeded(message: ChatMessage): void {
   if (
     perfil?.id &&
     message.texto &&
-    mencionaAlgum(message.texto, [name, meuHandle])
+    mentionsAny(message.texto, [name, meuHandle])
   )
     return;
   const names = participantes.map((p) => p.nome);
-  const ok = deveNotificar({
-    meuNome: name,
-    meusNomes: [meuHandle],
-    autor: message.autor,
-    texto: message.texto,
-    participantes: names,
-    lendoEsteChat: chat.aberto,
+  const ok = shouldNotify({
+    myName: name,
+    myNames: [meuHandle],
+    author: message.autor,
+    text: message.texto,
+    participants: names,
+    readingThisChat: chat.aberto,
   });
   if (!ok) return;
   const menciona = Boolean(
-    message.texto && mencionaAlgum(message.texto, [name, meuHandle]),
+    message.texto && mentionsAny(message.texto, [name, meuHandle]),
   );
   const title = menciona
     ? i18n.t("notifications.mentioned", { autor: message.autor })

@@ -2,7 +2,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { STORAGE } from "@/config";
-import { forgetName, lembrarNome, nomeLembrado } from "@/lib/identity/rememberedName";
+import { forgetName, rememberName, rememberedName } from "@/lib/identity/rememberedName";
 import { useCall } from "@/stores/call";
 import { useLocalVpn } from "@/stores/localVpn";
 import { EntradaModal } from "./LoginModal";
@@ -102,13 +102,13 @@ describe("EntradaModal", () => {
   });
 
   it("the Configuration tab shows the shortcuts and lets you forget the name", async () => {
-    lembrarNome("marina");
+    rememberName("marina");
     render(<EntradaModal />);
     await userEvent.click(screen.getByTestId("aba-configuracao"));
     expect(screen.getByTestId("configuracao-de-atalhos")).toBeInTheDocument();
     expect(screen.getByText("marina")).toBeInTheDocument();
     await userEvent.click(screen.getByTestId("esquecer-nome"));
-    expect(nomeLembrado()).toBeNull();
+    expect(rememberedName()).toBeNull();
     expect(screen.queryByTestId("esquecer-nome")).not.toBeInTheDocument();
   });
 

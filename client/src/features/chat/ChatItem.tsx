@@ -6,7 +6,7 @@ import { deleteMessage, pin, fileUrl } from "@/lib/chat/client";
 import { youtubeId } from "@/lib/chat/links";
 import { parse, linksOutsideCode } from "@/lib/chat/markdown";
 import { formatFileSize, formatTime } from "@/lib/format";
-import { mencionaAlgum } from "@/lib/notifications/rules";
+import { mentionsAny } from "@/lib/notifications/rules";
 import { useChat } from "@/stores/chat";
 import { useCall } from "@/stores/call";
 import { usePeople } from "@/stores/people";
@@ -118,7 +118,7 @@ export function ItemDoChat({ mensagem: message }: { mensagem: ChatMessage | Dele
   // display, for those who wrote the name by hand.
   const menciona =
     text !== null &&
-    mencionaAlgum(text, [meuHandle, autorAtual]);
+    mentionsAny(text, [meuHandle, autorAtual]);
   const youtube = useMemo(
     () =>
       [...new Set(linksOutsideCode(blocos).map(youtubeId).filter((id): id is string => Boolean(id)))].slice(
