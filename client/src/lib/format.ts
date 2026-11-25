@@ -11,7 +11,7 @@ const language = () => i18n.resolvedLanguage ?? i18n.language ?? "pt";
 export function initials(name: string): string {
   return name
     .split(" ")
-    .map((palavra) => palavra[0] ?? "")
+    .map((word) => word[0] ?? "")
     .join("")
     .slice(0, 2)
     .toUpperCase();
@@ -20,16 +20,16 @@ export function initials(name: string): string {
 /**
  * Readable file size, with decimal point: "1.5 KB", "25 MB".
  */
-export function formatarTamanho(bytes: number): string {
-  const unidades = ["B", "KB", "MB", "GB"];
+export function formatFileSize(bytes: number): string {
+  const units = ["B", "KB", "MB", "GB"];
   let value = bytes;
-  let indice = 0;
-  while (value >= 1024 && indice < unidades.length - 1) {
+  let index = 0;
+  while (value >= 1024 && index < units.length - 1) {
     value /= 1024;
-    indice += 1;
+    index += 1;
   }
   const text =
-    indice === 0 || value >= 10
+    index === 0 || value >= 10
       ? new Intl.NumberFormat(language(), {
           maximumFractionDigits: 0,
         }).format(Math.round(value))
@@ -37,23 +37,23 @@ export function formatarTamanho(bytes: number): string {
           minimumFractionDigits: 1,
           maximumFractionDigits: 1,
         }).format(value);
-  return `${text} ${unidades[indice]}`;
+  return `${text} ${units[index]}`;
 }
 
 /**
  * Message time; from another day, with the date on the front.
  */
-export function formatarHorario(momento: number, now = Date.now()): string {
-  const data = new Date(momento);
+export function formatTime(moment: number, now = Date.now()): string {
+  const date = new Date(moment);
   const time = new Intl.DateTimeFormat(language(), {
     hour: "2-digit",
     minute: "2-digit",
     hour12: false,
-  }).format(data);
-  if (data.toDateString() === new Date(now).toDateString()) return time;
+  }).format(date);
+  if (date.toDateString() === new Date(now).toDateString()) return time;
   const day = new Intl.DateTimeFormat(language(), {
     day: "2-digit",
     month: "2-digit",
-  }).format(data);
+  }).format(date);
   return `${day} ${time}`;
 }

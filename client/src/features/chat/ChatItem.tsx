@@ -5,7 +5,7 @@ import { Icon } from "@/components/Icon";
 import { deleteMessage, pin, fileUrl } from "@/lib/chat/client";
 import { youtubeId } from "@/lib/chat/links";
 import { parse, linksOutsideCode } from "@/lib/chat/markdown";
-import { formatarHorario, formatarTamanho } from "@/lib/format";
+import { formatFileSize, formatTime } from "@/lib/format";
 import { mencionaAlgum } from "@/lib/notifications/rules";
 import { useChat } from "@/stores/chat";
 import { useCall } from "@/stores/call";
@@ -54,7 +54,7 @@ function Anexo({ anexo, idDaMensagem }: { anexo: ChatAttachment; idDaMensagem: s
     <a className="chat-file" href={url} download={anexo.nome}>
       <Icon name="paperclip" size={16} />
       <span className="chat-file-name">{anexo.nome}</span>
-      <small>{formatarTamanho(anexo.tamanho)}</small>
+      <small>{formatFileSize(anexo.tamanho)}</small>
     </a>
   );
 }
@@ -153,7 +153,7 @@ export function ItemDoChat({ mensagem: message }: { mensagem: ChatMessage | Dele
           </span>
         )}
         <time dateTime={new Date(message.criadaEm).toISOString()}>
-          {formatarHorario(message.criadaEm)}
+          {formatTime(message.criadaEm)}
         </time>
         {(minhaMensagem || podeApagar) && (
           <button
