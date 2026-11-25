@@ -85,7 +85,7 @@ export function expor(): void {
       return internos().telaStream;
     },
     get systemAudioStream() {
-      return internos().somDaTransmissao;
+      return internos().streamSound;
     },
     /**
  * The system sound as captured, before mix-minus and gate.
@@ -100,17 +100,17 @@ export function expor(): void {
       const names = useCall.getState().participantes;
       return new Map(
         internos()
-          .pares.listar()
+          .pares.list()
           .map((par) => [
             par.id,
             {
               id: par.id,
               name: names.find((person) => person.id === par.id)?.name ?? null,
-              connection: par.conexao,
-              remoteStream: par.fluxoRemoto,
+              connection: par.connection,
+              remoteStream: par.remoteStream,
               // Channels negotiated with this person: this is what it says if the channel
               // voice or transmission sound exists on this side.
-              trilhas: internos().pares.trilhasRecebidas(par.id),
+              trilhas: internos().pares.receivedTracks(par.id),
             },
           ]),
       );
@@ -221,7 +221,7 @@ export function expor(): void {
 
   // What's actually coming out, with each track's bandwidth limit: it's like
   // os roteiros conferem qualidade e taxa de envio.
-  alvo.trilhasEnviadas = () => internos().pares.trilhasEnviadas();
+  alvo.trilhasEnviadas = () => internos().pares.sentTracks();
 
   // The list of ICE coming from the server, to the script that proves the TURN.
   alvo.__iceConfig = undefined;

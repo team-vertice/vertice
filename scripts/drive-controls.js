@@ -67,14 +67,14 @@
   // participant. It shows up on the producer.
   for (let i = 0; i < 20; i += 1) {
     r.qualidade.bandaMaxima =
-      trilhasEnviadas().find((t) => t.tipo === "tela")?.maxBitrate ?? null;
+      trilhasEnviadas().find((t) => t.type === "screen")?.maxBitrate ?? null;
     if (r.qualidade.bandaMaxima) break;
     await wait(250);
   }
   // The stream sound bitrate is applied when sending to the SFU; the consumer does
   // not report it back, so this is where it gets verified.
   r.taxaEnviadaDoSom =
-    trilhasEnviadas().find((t) => t.tipo === "somDaTela")?.maxBitrate ?? null;
+    trilhasEnviadas().find((t) => t.type === "screenSound")?.maxBitrate ?? null;
   r.canaisDeAudio = [...playback.saidas.keys()].map((k) => k.split(":")[1]).sort();
 
   // ---- my microphone (separate config) ----

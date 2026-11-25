@@ -54,7 +54,7 @@ function roteiro({ nome: name, sala: room, papel }) {
       sala: state.room?.code ?? null,
       papel: ${JSON.stringify(papel)},
       compartilhando: state.screenSharing,
-      enviando: trilhasEnviadas().map((t) => t.tipo).sort(),
+      enviando: trilhasEnviadas().map((t) => t.type).sort(),
       colegas: colegas.map((c) => c.name).sort(),
       recebendo: colegas.flatMap((c) => (c.trilhas ?? []).map((t) => c.name + ":" + t)).sort(),
       participantesNaTela: document.querySelectorAll(".participant").length,
@@ -155,17 +155,17 @@ const checagens = [
     JSON.stringify(caio?.colegas) === JSON.stringify(["dani"]) &&
     JSON.stringify(dani?.colegas) === JSON.stringify(["caio"])],
   ["the sharer sends screen and system audio",
-    JSON.stringify(ana?.enviando) === JSON.stringify(["somDaTela", "tela"]) &&
-    JSON.stringify(caio?.enviando) === JSON.stringify(["somDaTela", "tela"])],
-  ["quem conversa envia voz", bia?.enviando?.includes("voz") && dani?.enviando?.includes("voz")],
+    JSON.stringify(ana?.enviando) === JSON.stringify(["screenSound", "screen"]) &&
+    JSON.stringify(caio?.enviando) === JSON.stringify(["screenSound", "screen"])],
+  ["quem conversa envia voz", bia?.enviando?.includes("voice") && dani?.enviando?.includes("voice")],
   ["the talker receives the roommate's screen and sound",
-    (bia?.recebendo ?? []).includes("ana:tela") &&
-    (bia?.recebendo ?? []).includes("ana:somDaTela") &&
-    (dani?.recebendo ?? []).includes("caio:tela") &&
-    (dani?.recebendo ?? []).includes("caio:somDaTela")],
+    (bia?.recebendo ?? []).includes("ana:screen") &&
+    (bia?.recebendo ?? []).includes("ana:stream") &&
+    (dani?.recebendo ?? []).includes("caio:screen") &&
+    (dani?.recebendo ?? []).includes("caio:stream")],
   ["quem compartilha ouve quem conversa",
-    (ana?.recebendo ?? []).includes("bia:voz") &&
-    (caio?.recebendo ?? []).includes("dani:voz")],
+    (ana?.recebendo ?? []).includes("bia:voice") &&
+    (caio?.recebendo ?? []).includes("dani:voice")],
   // The point of the test: all rooms go through the same media server.
   ["nothing leaks from one room to the other",
     soDoColega(ana, "bia") && soDoColega(bia, "ana") &&

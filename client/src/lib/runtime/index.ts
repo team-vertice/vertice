@@ -139,7 +139,7 @@ function reentrarNaSalaSePreciso(): void {
 }
 
 function syncCamera(peerId: string): void {
-  const fluxo = pares.obter(peerId)?.fluxoCamera ?? null;
+  const fluxo = pares.get(peerId)?.cameraStream ?? null;
   const tem = Boolean(
     fluxo?.getVideoTracks().some((track) => track.readyState !== "ended"),
   );
@@ -149,36 +149,36 @@ function syncCamera(peerId: string): void {
 const pares = new PeerManager({
   // Bot does not receive media: the list of participants (the `bot`
   // chega junto do par em `room-joined`/`peer-joined`).
-  ehBot: (peerId) =>
+  isBot: (peerId) =>
     Boolean(useCall.getState().participantes.find((p) => p.id === peerId)?.bot),
-  temCameraRemota: (peerId) =>
+  hasRemoteCamera: (peerId) =>
     Boolean(
       useCall.getState().participantes.find((p) => p.id === peerId)?.camera,
     ),
   iceServers: () => iceServers,
-  qualidade: () => useStreaming.getState().quality,
+  quality: () => useStreaming.getState().quality,
   cameraQuality: () => useCamera.getState().quality,
-  meuId: () => useCall.getState().meuId,
-  tracksLocais: () => ({
-    microfone: microphoneState.processed?.getAudioTracks()[0] ?? null,
-    somDaTransmissao: estadoDaTransmissao.som?.getAudioTracks()[0] ?? null,
-    tela: estadoDaTransmissao.telaStream?.getVideoTracks()[0] ?? null,
+  myId: () => useCall.getState().meuId,
+  localTracks: () => ({
+    microphone: microphoneState.processed?.getAudioTracks()[0] ?? null,
+    streamSound: estadoDaTransmissao.som?.getAudioTracks()[0] ?? null,
+    screen: estadoDaTransmissao.telaStream?.getVideoTracks()[0] ?? null,
     camera: cameraState.stream?.getVideoTracks()[0] ?? null,
   }),
-  enviarSinal: (to, sinal) =>
-    sinalizacao.enviar({ type: "signal", to: to, signal: sinal }),
-  aoReceberAudio: (peerId, track, tipo) => {
-    connectRemoteAudio(peerId, track, tipo, () =>
+  sendSignal: (to, signal) =>
+    sinalizacao.enviar({ type: "signal", to, signal }),
+  onRemoteAudio: (peerId, track, type) => {
+    connectRemoteAudio(peerId, track, type, () =>
       avisar(i18n.t("runtime.clickToUnlockAudio")),
     );
     aplicarVolumesDe(peerId);
-    if (tipo === "stream") atualizarTransmissoes();
+    if (type === "stream") atualizarTransmissoes();
   },
-  aoMudarVideo: (peerId) => atualizarTransmissoes(),
-  aoMudarCamera: (peerId) => syncCamera(peerId),
-  aoMudarEstado: (peerId, state) =>
+  onVideoChange: (peerId) => atualizarTransmissoes(),
+  onCameraChange: (peerId) => syncCamera(peerId),
+  onStateChange: (peerId, state) =>
     useCall.getState().alterarParticipante(peerId, { connection: state }),
-  aoFalhar: (peerId) => {
+  onFailure: (peerId) => {
     const name =
       useCall.getState().participantes.find((p) => p.id === peerId)?.name ??
       i18n.t("runtime.aParticipant");
@@ -197,7 +197,7 @@ const acoesDeTransmissao = createStreamingActions({
   avisar: (message) => avisar(message),
   anunciarPresenca,
   som,
-  atualizarTracks: () => pares.atualizarTracks(),
+  atualizarTracks: () => pares.updateTracks(),
   obterPares: () => pares,
 });
 
@@ -206,13 +206,13 @@ const acoesDeAudio = createAudioActions({
   announcePresence: anunciarPresenca,
   sound: som,
   applyVolumesOf: aplicarVolumesDe,
-  updateTracks: () => pares.atualizarTracks(),
+  updateTracks: () => pares.updateTracks(),
 });
 
 const cameraActions = createCameraActions({
   notify: (message) => avisar(message),
   announcePresence: anunciarPresenca,
-  updateTracks: () => pares.atualizarTracks(),
+  updateTracks: () => pares.updateTracks(),
 });
 
 export const toggleCamera = (): Promise<void> =>
@@ -293,8 +293,8 @@ function atualizarTransmissoes(): void {
     id: participante.id,
     sharing: participante.sharing,
     track: pares
-      .obter(participante.id)
-      ?.conexao.getReceivers()
+      .get(participante.id)
+      ?.connection.getReceivers()
       .find((item) => item.track?.kind === "video")?.track,
   }));
   useStreaming
@@ -511,7 +511,7 @@ function tratar(message: ServerMessage): void {
           vpnAoEntrar.ownIp ?? undefined,
         );
       for (const peer of message.peers) {
-        pares.garantir(peer.id, true);
+        pares.ensure(peer.id, true);
         aplicarVolumesDe(peer.id);
       }
       anunciarPresenca();
@@ -638,7 +638,7 @@ function tratar(message: ServerMessage): void {
       if (message.mudo && !audio.mudo) {
         acoesDeAudio.stopMicrophone();
         audio.definirMudo(true);
-        void pares.atualizarTracks();
+        void pares.updateTracks();
         anunciarPresenca();
         avisar(i18n.t("runtime.serverMuted"));
       }
@@ -688,7 +688,7 @@ function tratar(message: ServerMessage): void {
       );
       return;
     case "peer-left":
-      pares.remover(message.id);
+      pares.remove(message.id);
       removerAudioDoParticipante(message.id);
       useCamera.getState().forgetRemote(message.id);
       call.removeParticipant(message.id);
@@ -722,7 +722,7 @@ function tratar(message: ServerMessage): void {
       return;
     }
     case "signal":
-      void pares.tratarSinal(message.from, message.signal);
+      void pares.handleSignal(message.from, message.signal);
       return;
     case "sala-aberta":
       // The server checked the access/password and sent the history; here only if
@@ -814,8 +814,8 @@ function tratar(message: ServerMessage): void {
 
 // Cleaning connections.
 function desmontarPares(): void {
-  for (const par of pares.listar()) removerAudioDoParticipante(par.id);
-  pares.removerTodos();
+  for (const par of pares.list()) removerAudioDoParticipante(par.id);
+  pares.removeAll();
   useCamera.getState().clearRemoteStreams();
   useCall.getState().sincronizarParticipantes([]);
   atualizarTransmissoes();
@@ -1168,7 +1168,7 @@ export async function publicarSomDaTransmissaoParaTeste(
   // to remove and the capture can be treated as "deletion at source".
   estadoDaTransmissao.capturaExcluiProprio = true;
   useStreaming.getState().setSharing(Boolean(stream));
-  await pares.atualizarTracks();
+  await pares.updateTracks();
   anunciarPresenca();
   atualizarTransmissoes();
 }
@@ -1197,7 +1197,7 @@ export const internos = () => ({
   rawMicrophone: microphoneState.raw,
   processedMicrophone: microphoneState.processed,
   telaStream: estadoDaTransmissao.telaStream,
-  somDaTransmissao: estadoDaTransmissao.som,
+  streamSound: estadoDaTransmissao.som,
   somDaTransmissaoBruto: estadoDaTransmissao.somBruto,
   capturaExcluiProprio: estadoDaTransmissao.capturaExcluiProprio,
 });
