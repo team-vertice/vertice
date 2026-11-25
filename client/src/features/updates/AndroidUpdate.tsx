@@ -10,7 +10,7 @@ import {
   infoDoAppAndroid,
   instalarAtualizacaoAndroid,
 } from "@/lib/native/updates";
-import { enderecoHttpDoServidor } from "@/lib/signaling/client";
+import { serverHttpAddress } from "@/lib/signaling/client";
 import { version as versaoDoPacote } from "../../../../package.json";
 
 interface Atualizacao {
@@ -40,7 +40,7 @@ export function AtualizacaoAndroid() {
         const info = await infoDoAppAndroid();
         const atual = info?.versionName ?? versaoDoPacote;
         const dados = await buscarDownloads(
-          enderecoHttpDoServidor(),
+          serverHttpAddress(),
           cancelar.signal,
         );
         if (!ativo || cancelar.signal.aborted || !dados) return;
@@ -48,7 +48,7 @@ export function AtualizacaoAndroid() {
         if (!maisNova?.versao) return;
         setAtualizacao({
           versao: maisNova.versao,
-          url: new URL(maisNova.url, enderecoHttpDoServidor()).href,
+          url: new URL(maisNova.url, serverHttpAddress()).href,
           sha512: maisNova.sha512,
         });
       })();

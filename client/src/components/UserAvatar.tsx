@@ -4,8 +4,8 @@
 // speaking it loops; when silence comes, it is reset to the first frame and
 // frozen. A plain image is just an <img>.
 import { useEffect, useRef, useState } from "react";
-import { iniciais } from "@/lib/format";
-import { enderecoHttpDoServidor } from "@/lib/signaling/client";
+import { initials } from "@/lib/format";
+import { serverHttpAddress } from "@/lib/signaling/client";
 
 const COLORS = ["avatar-lime", "avatar-coral", "avatar-yellow"] as const;
 
@@ -30,7 +30,7 @@ export function UserAvatar({
   className = "",
 }: Props) {
   const src = avatar?.startsWith("/")
-    ? `${enderecoHttpDoServidor()}${avatar}`
+    ? `${serverHttpAddress()}${avatar}`
     : avatar;
   const gif =
     Boolean(src) &&
@@ -41,7 +41,7 @@ export function UserAvatar({
   if (!src || failed) {
     return (
       <span className={`avatar ${color} ${className}`} aria-hidden="true">
-        {iniciais(name)}
+        {initials(name)}
       </span>
     );
   }

@@ -1,22 +1,22 @@
 import { describe, expect, it } from "vitest";
 import { i18n } from "@/i18n";
-import { formatarHorario, formatarTamanho, iniciais } from "./format";
+import { formatarHorario, formatarTamanho, initials } from "./format";
 
-describe("iniciais do avatar", () => {
+describe("avatar initials", () => {
   it("uses the first letter of each word", () => {
-    expect(iniciais("maria clara")).toBe("MC");
+    expect(initials("maria clara")).toBe("MC");
   });
 
   it("for a maximum of two letters", () => {
-    expect(iniciais("ana beatriz costa")).toBe("AB");
+    expect(initials("ana beatriz costa")).toBe("AB");
   });
 
   it("a name without spaces yields just one letter", () => {
-    expect(iniciais("marianadossantosxy")).toBe("M");
+    expect(initials("marianadossantosxy")).toBe("M");
   });
 
   it("does not break with empty name", () => {
-    expect(iniciais("")).toBe("");
+    expect(initials("")).toBe("");
   });
 });
 

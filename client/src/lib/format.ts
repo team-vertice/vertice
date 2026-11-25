@@ -8,7 +8,7 @@ const language = () => i18n.resolvedLanguage ?? i18n.language ?? "pt";
 /**
  * Initials for the avatar: first letter of each word, maximum two.
  */
-export function iniciais(name: string): string {
+export function initials(name: string): string {
   return name
     .split(" ")
     .map((palavra) => palavra[0] ?? "")

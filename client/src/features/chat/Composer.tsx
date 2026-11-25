@@ -6,7 +6,7 @@ import { abrirMicrofone } from "@/lib/audio/microphoneRecording";
 import { uploadFile, sendText } from "@/lib/chat/client";
 import { startRecording, type Recording } from "@/lib/chat/recorder";
 import { openCodeBlock } from "@/lib/chat/markdown";
-import { iniciais } from "@/lib/format";
+import { initials } from "@/lib/format";
 import { pedirComandos } from "@/lib/rooms/commands";
 import { requestPeople } from "@/lib/rooms/people";
 import { useCall } from "@/stores/call";
@@ -288,7 +288,7 @@ export function Compositor() {
                 onClick={() => escolherMencao(sugestao)}
               >
                 <span className="chat-mencao__avatar" aria-hidden="true">
-                  {iniciais(sugestao.nome)}
+                  {initials(sugestao.nome)}
                 </span>
                 <span className="chat-mencao__nome">{sugestao.nome}</span>
                 {/*

@@ -61,7 +61,7 @@ import {
   entrarNaSala,
   start,
 } from "@/lib/runtime";
-import { enderecoHttpDoServidor } from "@/lib/signaling/client";
+import { serverHttpAddress } from "@/lib/signaling/client";
 import { useCall } from "@/stores/call";
 import { useChat } from "@/stores/chat";
 import { useLocalVpn } from "@/stores/localVpn";
@@ -216,7 +216,7 @@ export function App() {
       connectChat({
         canal: canalDeSinalizacao(),
         meuNome: () => useCall.getState().nome,
-        servidor: enderecoHttpDoServidor,
+        servidor: serverHttpAddress,
       }),
     [],
   );
@@ -226,7 +226,7 @@ export function App() {
     () =>
       ligarEfeitos({
         canal: canalDeSinalizacao(),
-        servidor: enderecoHttpDoServidor,
+        servidor: serverHttpAddress,
       }),
     [],
   );

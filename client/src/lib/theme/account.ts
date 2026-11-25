@@ -1,5 +1,5 @@
 import { canalDeSinalizacao } from "@/lib/runtime";
-import { enderecoHttpDoServidor } from "@/lib/signaling/client";
+import { serverHttpAddress } from "@/lib/signaling/client";
 import type { Theme } from "@/types/theme";
 
 function headers(extra: Record<string, string> = {}): Record<string, string> {
@@ -11,7 +11,7 @@ function headers(extra: Record<string, string> = {}): Record<string, string> {
 }
 
 function base(): string {
-  return enderecoHttpDoServidor();
+  return serverHttpAddress();
 }
 
 async function json<T>(response: Response): Promise<T> {

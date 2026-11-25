@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import { enderecoHttpDoServidor } from "@/lib/signaling/client";
+import { serverHttpAddress } from "@/lib/signaling/client";
 import { canalDeSinalizacao } from "@/lib/runtime";
 import { useCall } from "@/stores/call";
 import { getDesktopBridge } from "@/lib/desktop/bridge";
@@ -583,7 +583,7 @@ export const useTheme = create<ThemeStore>((set, get) => {
       }
       set({ accountBusy: true, accountError: null });
       try {
-        const baseUrl = enderecoHttpDoServidor();
+        const baseUrl = serverHttpAddress();
         const remaining = [];
         for (const pending of get().pendingDeletes) {
           if (pending.serverUrl && pending.serverUrl !== baseUrl) {
@@ -653,7 +653,7 @@ export const useTheme = create<ThemeStore>((set, get) => {
             sync: {
               state: "downloaded",
               remoteId: item.id,
-              serverUrl: enderecoHttpDoServidor(),
+              serverUrl: serverHttpAddress(),
               accountId: profile.id ?? undefined,
               version: item.sync?.version,
               downloadedAt: Date.now(),
@@ -732,7 +732,7 @@ export const useTheme = create<ThemeStore>((set, get) => {
                 sync: {
                   state: "synced" as const,
                   remoteId,
-                  serverUrl: enderecoHttpDoServidor(),
+                  serverUrl: serverHttpAddress(),
                   accountId: profile.id ?? undefined,
                   version: Date.now(),
                 },
@@ -1121,7 +1121,7 @@ export const useTheme = create<ThemeStore>((set, get) => {
     },
 
     loadServerThemes: async (serverUrl) => {
-      const target = serverUrl ?? enderecoHttpDoServidor();
+      const target = serverUrl ?? serverHttpAddress();
       const state = get();
       if (state.serverUrl && state.serverUrl !== target) restoreBaseline();
       const cached = state.serverCache[target] ?? null;

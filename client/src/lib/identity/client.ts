@@ -9,7 +9,7 @@
 import { i18n } from "@/i18n";
 import type { Language } from "@/i18n/languages";
 import { translateServerMessage } from "@/lib/serverMessages";
-import { enderecoHttpDoServidor } from "@/lib/signaling/client";
+import { serverHttpAddress } from "@/lib/signaling/client";
 import { useIdentity } from "@/stores/identity";
 import type { ClientMessage, ServerMessage } from "@/types/signaling-internal";
 
@@ -92,7 +92,7 @@ export async function uploadAvatar(file: File): Promise<void> {
   identity.definirSalvando(true);
   identity.definirErro(null);
   try {
-    const response = await fetch(`${enderecoHttpDoServidor()}/conta/avatar`, {
+    const response = await fetch(`${serverHttpAddress()}/conta/avatar`, {
       method: "POST",
       headers: {
         Authorization: `Bearer ${token}`,

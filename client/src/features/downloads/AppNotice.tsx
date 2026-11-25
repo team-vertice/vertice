@@ -10,7 +10,7 @@ import {
 } from "@/lib/downloads/downloads";
 import { getDesktopBridge } from "@/lib/desktop/bridge";
 import { appNativoAndroid } from "@/lib/native/background";
-import { enderecoHttpDoServidor } from "@/lib/signaling/client";
+import { serverHttpAddress } from "@/lib/signaling/client";
 
 // Only once per session (the tab): marked when the warning appears, not when it is
 // closed — reloading the page does not bring it back.
@@ -46,7 +46,7 @@ interface Props {
  * has its own updater and settings, so it never shows this banner.
  */
 export function AvisoDoApp({
-  servidor: server = enderecoHttpDoServidor,
+  servidor: server = serverHttpAddress,
 }: Props) {
   const { t } = useTranslation();
   const [dados, setDados] = useState<DownloadsDoServidor | null>(null);

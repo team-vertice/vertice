@@ -39,7 +39,7 @@ function enderecoDoServidor(): string {
 /**
  * The same server, by HTTP: is where the chat files go up and down.
  */
-export function enderecoHttpDoServidor(): string {
+export function serverHttpAddress(): string {
   return enderecoDoServidor().replace(/^ws/, "http");
 }
 

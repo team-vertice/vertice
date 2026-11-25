@@ -6,7 +6,7 @@ import { useTranslation } from "react-i18next";
 import { getDesktopBridge } from "@/lib/desktop/bridge";
 import { appNativoAndroid } from "@/lib/native/background";
 import { reconectarAgora } from "@/lib/runtime";
-import { enderecoHttpDoServidor } from "@/lib/signaling/client";
+import { serverHttpAddress } from "@/lib/signaling/client";
 import { esquecerServidor } from "@/lib/server-url";
 import { useCall } from "@/stores/call";
 
@@ -64,7 +64,7 @@ export function AvisoDeServidorFora() {
   const exibido =
     emUso ||
     (nativoAndroid
-      ? enderecoHttpDoServidor()
+      ? serverHttpAddress()
       : typeof window === "undefined"
         ? ""
         : window.location.host);
