@@ -174,7 +174,7 @@ export const SOUND_SLOTS: SoundSlot[] = [
 ];
 
 export const MAX_ACCOUNT_THEMES = 10;
-export const MAX_IMAGE_BYTES = 20 * 1024 * 1024;
-export const MAX_GIF_BYTES = 15 * 1024 * 1024;
+export const MAX_IMAGE_BYTES = 30 * 1024 * 1024;
+export const MAX_GIF_BYTES = 30 * 1024 * 1024;
 export const MAX_SOUND_BYTES = 2 * 1024 * 1024;
 export const MAX_ACCOUNT_BYTES = 50 * 1024 * 1024;

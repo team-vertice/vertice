@@ -1300,7 +1300,7 @@
       "angle": "Ángulo",
       "chooseFile": "Elegir archivo",
       "replaceFile": "Cambiar archivo",
-      "imageHint": "PNG, JPEG, WebP, AVIF o GIF. El GIF se repite. Hasta 15 MB para GIF y 20 MB para imagen.",
+      "imageHint": "PNG, JPEG, WebP, AVIF o GIF. El GIF se repite. Hasta 30 MB por imagen.",
       "overlay": "Oscurecer",
       "blur": "Desenfoque",
       "fit": "Ajuste",

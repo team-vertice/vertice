@@ -5,6 +5,7 @@ import { AUDIO } from "@/config";
 import type { SoundNotice } from "@/types/domain";
 import type { SoundSlot, SoundSource } from "@/types/theme";
 import { themeAssetUrl } from "@/lib/theme/storage";
+import { absoluteThemeUrl } from "@/lib/theme/url";
 import { getContext, getMaster } from "./graph";
 import { sourceForSlot } from "./sound-packs";
 
@@ -54,7 +55,7 @@ function builtinSource(slot: SoundSlot): SoundSource {
 
 async function sourceUrl(source: SoundSource): Promise<string | null> {
   if (source.kind === "builtin") return `assets/sounds/${source.file}`;
-  if (source.kind === "url") return source.url;
+  if (source.kind === "url") return absoluteThemeUrl(source.url);
   return themeAssetUrl(source.assetId);
 }
 

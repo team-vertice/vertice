@@ -1300,7 +1300,7 @@
       "angle": "Ângulo",
       "chooseFile": "Escolher arquivo",
       "replaceFile": "Trocar arquivo",
-      "imageHint": "PNG, JPEG, WebP, AVIF ou GIF. GIF anima em loop. Até 15 MB para GIF e 20 MB para imagem.",
+      "imageHint": "PNG, JPEG, WebP, AVIF ou GIF. GIF anima em loop. Até 30 MB de imagem.",
       "overlay": "Escurecer",
       "blur": "Desfoque",
       "fit": "Enquadramento",

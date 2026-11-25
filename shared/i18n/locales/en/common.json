@@ -1300,7 +1300,7 @@
       "angle": "Angle",
       "chooseFile": "Choose file",
       "replaceFile": "Replace file",
-      "imageHint": "PNG, JPEG, WebP, AVIF or GIF. GIF loops. Up to 15 MB for GIF and 20 MB for images.",
+      "imageHint": "PNG, JPEG, WebP, AVIF or GIF. GIF loops. Up to 30 MB per image.",
       "overlay": "Dim",
       "blur": "Blur",
       "fit": "Fit",

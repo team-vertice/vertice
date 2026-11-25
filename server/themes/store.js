@@ -41,8 +41,8 @@ const AUDIO_MIME = new Set([
   "audio/mp4",
 ]);
 
-const MAX_IMAGE_BYTES = 20 * 1024 * 1024;
-const MAX_GIF_BYTES = 15 * 1024 * 1024;
+const MAX_IMAGE_BYTES = 30 * 1024 * 1024;
+const MAX_GIF_BYTES = 30 * 1024 * 1024;
 const MAX_SOUND_BYTES = 2 * 1024 * 1024;
 
 export class ThemeError extends Error {

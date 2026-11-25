@@ -4,6 +4,7 @@ import { canalDeSinalizacao } from "@/lib/runtime";
 import { useCall } from "@/stores/call";
 import { getDesktopBridge } from "@/lib/desktop/bridge";
 import { exportThemePackage, readThemePackage } from "@/lib/theme/package";
+import { absoluteThemeUrl } from "@/lib/theme/url";
 import {
   createAccountTheme,
   deleteAccountTheme,
@@ -1014,7 +1015,7 @@ export const useTheme = create<ThemeStore>((set, get) => {
       let background: ThemeBackground = source.background;
       if (background.kind === "media" && background.url) {
         try {
-          const response = await fetch(background.url);
+          const response = await fetch(absoluteThemeUrl(background.url));
           if (response.ok) {
             const blob = await response.blob();
             const assetId = await saveThemeAsset(blob, {
@@ -1037,7 +1038,7 @@ export const useTheme = create<ThemeStore>((set, get) => {
       )) {
         if (sourceSound.kind === "url") {
           try {
-            const response = await fetch(sourceSound.url);
+            const response = await fetch(absoluteThemeUrl(sourceSound.url));
             if (response.ok) {
               const blob = await response.blob();
               const assetId = await saveThemeAsset(blob, {
@@ -1233,7 +1234,7 @@ export async function backgroundUrl(
   background: ThemeBackground,
 ): Promise<string | null> {
   if (background.kind === "media") {
-    if (background.url) return background.url;
+    if (background.url) return absoluteThemeUrl(background.url);
     if (background.assetId) {
       const { themeAssetUrl } = await import("@/lib/theme/storage");
       return themeAssetUrl(background.assetId);

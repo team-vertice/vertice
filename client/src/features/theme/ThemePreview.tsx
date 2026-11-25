@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { themeAssetUrl } from "@/lib/theme/storage";
+import { absoluteThemeUrl } from "@/lib/theme/url";
 import { resolvePalette } from "@/stores/theme";
 import type { ResolvedThemePalette, Theme } from "@/types/theme";
 
@@ -28,7 +29,9 @@ function accentInk(color: string): string {
 
 function useBackgroundUrl(theme: Theme): string | null {
   const [url, setUrl] = useState<string | null>(
-    theme.background.kind === "media" ? theme.background.url ?? null : null,
+    theme.background.kind === "media" && theme.background.url
+      ? absoluteThemeUrl(theme.background.url)
+      : null,
   );
   useEffect(() => {
     let alive = true;
@@ -37,7 +40,7 @@ function useBackgroundUrl(theme: Theme): string | null {
       return;
     }
     if (theme.background.url) {
-      setUrl(theme.background.url);
+      setUrl(absoluteThemeUrl(theme.background.url));
       return;
     }
     if (!theme.background.assetId) {
