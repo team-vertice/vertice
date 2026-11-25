@@ -70,7 +70,7 @@ function Person({
         <EtiquetaDeCargo
           cargo={
             person.dono
-              ? { nome: t("auth.account.owner"), cor: "#f0c674" }
+              ? { name: t("auth.account.owner"), color: "#f0c674" }
               : (person.cargo ?? null)
           }
           pequena

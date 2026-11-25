@@ -14,11 +14,11 @@ const rolesClient = await import("@/lib/roles/client");
 
 const CARGO = {
   id: "dj",
-  nome: "DJ",
-  cor: "#c58af9",
-  posicao: 20,
-  permissoes: [],
-  sistema: false,
+  name: "DJ",
+  color: "#c58af9",
+  position: 20,
+  permissions: [],
+  system: false,
 };
 
 function pessoa(extra: Record<string, string> = {}) {
@@ -76,7 +76,7 @@ describe("user card", () => {
     fireEvent.click(
       pessoa({
         "data-perfil-cargos": JSON.stringify([
-          { id: "moderador", nome: "Moderador", cor: "#8ab4f8", sistema: true },
+          { id: "moderador", name: "Moderador", color: "#8ab4f8", system: true },
         ]),
       }),
     );

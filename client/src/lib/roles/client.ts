@@ -69,11 +69,17 @@ export function createRole(name: string, color: string, permissions: string[]): 
 
 export function editRole(
   id: string,
-  values: { nome?: string; cor?: string; permissoes?: string[] },
+  values: { name?: string; color?: string; permissions?: string[] },
 ): void {
   useRoles.getState().definirSalvando(true);
   useRoles.getState().definirErro(null);
-  ligacao?.enviar({ type: "cargo:editar", id, ...values });
+  ligacao?.enviar({
+    type: "cargo:editar",
+    id,
+    nome: values.name,
+    cor: values.color,
+    permissoes: values.permissions,
+  });
 }
 
 export function removeRole(id: string): void {

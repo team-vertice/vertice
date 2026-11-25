@@ -23,11 +23,11 @@ function canalFalso() {
 
 const cargo = {
   id: "dj",
-  nome: "DJ",
-  cor: "#c7f277",
-  posicao: 40,
-  permissoes: ["moderar_chat"] as const,
-  sistema: false,
+  name: "DJ",
+  color: "#c7f277",
+  position: 40,
+  permissions: ["moderar_chat"] as const,
+  system: false,
 };
 
 describe("role client", () => {
@@ -40,7 +40,7 @@ describe("role client", () => {
     connectRoles({ canal: falso.canal });
     falso.receber({
       type: "cargo:lista",
-      cargos: [{ ...cargo, permissoes: ["moderar_chat"] }],
+      cargos: [{ ...cargo, permissions: ["moderar_chat"] }],
       meuCargoMaximo: 1000,
     });
     expect(useRoles.getState().cargos).toHaveLength(1);
@@ -59,7 +59,7 @@ describe("role client", () => {
           usuario: "marina",
           email: null,
           dono: false,
-          cargos: [{ ...cargo, permissoes: ["moderar_chat"] }],
+          cargos: [{ ...cargo, permissions: ["moderar_chat"] }],
         },
       ],
     });
@@ -114,7 +114,7 @@ describe("role client", () => {
   it("logging out clears the roles screen", () => {
     const falso = canalFalso();
     connectRoles({ canal: falso.canal });
-    useRoles.setState({ cargos: [{ ...cargo, permissoes: ["moderar_chat"] }] });
+    useRoles.setState({ cargos: [{ ...cargo, permissions: ["moderar_chat"] }] });
     falso.receber({ type: "deslogado" });
     expect(useRoles.getState().cargos).toEqual([]);
   });

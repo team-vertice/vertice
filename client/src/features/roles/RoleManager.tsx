@@ -28,7 +28,7 @@ import {
   removeRoleFrom,
 } from "@/lib/roles/client";
 
-const OWNER = { cor: "#f0c674" };
+const OWNER = { color: "#f0c674" };
 
 interface EditorProps {
   cargo: Role | null;
@@ -36,10 +36,10 @@ interface EditorProps {
   perfil: Profile;
   meuCargoMaximo: number;
   salvando: boolean;
-  aoSalvar: (dados: {
-    nome: string;
-    cor: string;
-    permissoes: Permission[];
+  aoSalvar: (data: {
+    name: string;
+    color: string;
+    permissions: Permission[];
   }) => void;
   aoApagar: () => void;
 }
@@ -54,10 +54,10 @@ function EditorDeCargo({
   aoApagar,
 }: EditorProps) {
   const { t } = useTranslation();
-  const [name, setNome] = useState(cargo?.nome ?? "");
-  const [cor, setCor] = useState(cargo?.cor ?? ROLE_COLORS[0]);
+  const [name, setNome] = useState(cargo?.name ?? "");
+  const [cor, setCor] = useState(cargo?.color ?? ROLE_COLORS[0]);
   const [permissoes, setPermissoes] = useState<Permission[]>(
-    cargo?.permissoes ?? [],
+    cargo?.permissions ?? [],
   );
   const [confirmando, setConfirmando] = useState(false);
 
@@ -65,8 +65,8 @@ function EditorDeCargo({
     perfil.dono || perfil.permissoes.includes("gerenciar_cargos");
   const podeGerir =
     temPermissaoCargos &&
-    (perfil.dono || (cargo ? Number(cargo.posicao) < meuCargoMaximo : true));
-  const podeApagar = Boolean(cargo && !cargo.sistema && podeGerir);
+    (perfil.dono || (cargo ? Number(cargo.position) < meuCargoMaximo : true));
+  const podeApagar = Boolean(cargo && !cargo.system && podeGerir);
   const semNome = name.trim().length === 0;
 
   const alternarPermissao = (key: Permission, ativo: boolean) =>
@@ -85,7 +85,7 @@ function EditorDeCargo({
         {newValue ? t("roles.newEyebrow") : t("roles.editingEyebrow")}
       </span>
       <h3>
-        {newValue ? t("roles.newTitle") : (cargo?.nome ?? t("roles.defaultTitle"))}
+        {newValue ? t("roles.newTitle") : (cargo?.name ?? t("roles.defaultTitle"))}
       </h3>
       {!podeGerir && (
         <p className="panel-note" data-testid="cargo-sem-permissao">
@@ -161,7 +161,7 @@ function EditorDeCargo({
           className="primary-button"
           disabled={!podeGerir || semNome || salvando}
           data-testid="cargo-salvar"
-          onClick={() => aoSalvar({ nome: name.trim(), cor, permissoes })}
+          onClick={() => aoSalvar({ name: name.trim(), color: cor, permissions: permissoes })}
         >
           {salvando
             ? t("roles.saving")
@@ -199,7 +199,7 @@ function EditorDeCargo({
             </button>
           ))}
       </div>
-      {cargo?.sistema && (
+      {cargo?.system && (
         <p className="modal-hint">{t("roles.systemHint")}</p>
       )}
     </section>
@@ -232,7 +232,7 @@ function ListaDeCargos({
   const { t } = useTranslation();
   const contagem = (id: string) =>
     membros.filter((member) => member.cargos.some((c) => c.id === id)).length;
-  const gerivel = (role: Role) => owner || Number(role.posicao) < meuCargoMaximo;
+  const gerivel = (role: Role) => owner || Number(role.position) < meuCargoMaximo;
   const geriveis = cargos.filter(gerivel);
 
   return (
@@ -253,7 +253,7 @@ function ListaDeCargos({
 
       <ul className="cargos__itens" role="list">
         <li className="cargo cargo--dono">
-          <span className="cargo__cor" style={{ backgroundColor: OWNER.cor }} />
+          <span className="cargo__cor" style={{ backgroundColor: OWNER.color }} />
           <span className="cargo__nome">
             <b>{t("roles.owner")}</b>
             <small>{t("roles.aboveAll")}</small>
@@ -281,7 +281,7 @@ function ListaDeCargos({
               >
                 <span
                   className="cargo__cor"
-                  style={{ backgroundColor: role.cor }}
+                  style={{ backgroundColor: role.color }}
                   aria-hidden="true"
                 />
                 <span className="cargo__nome">
@@ -354,13 +354,13 @@ function MembrosDoServidor({
   );
 
   const podeGerirCargo = (role: Role) =>
-    perfil.dono || Number(role.posicao) < meuCargoMaximo;
+    perfil.dono || Number(role.position) < meuCargoMaximo;
   const podeAtribuir = canInProfile(perfil, "gerenciar_membros");
   const podeGerirMembro = (member: ServerMember) =>
     podeAtribuir &&
     !member.dono &&
     (perfil.dono ||
-      Math.max(0, ...member.cargos.map((role) => Number(role.posicao))) <
+      Math.max(0, ...member.cargos.map((role) => Number(role.position))) <
         meuCargoMaximo);
 
   return (
@@ -455,7 +455,7 @@ function MembrosDoServidor({
                             />
                             <span
                               className="cargo__cor"
-                              style={{ backgroundColor: role.cor }}
+                              style={{ backgroundColor: role.color }}
                               aria-hidden="true"
                             />
                             <span>{roleDisplayName(role, t)}</span>
@@ -522,25 +522,25 @@ export function GerenciadorDeCargos({ aberto, aoFechar }: Props) {
   if (!gerenciaCargos && !gerenciaMembros) return null;
 
   const save = (data: {
-    nome: string;
-    cor: string;
-    permissoes: Permission[];
+    name: string;
+    color: string;
+    permissions: Permission[];
   }) => {
     if (criando || !selecionado) {
-      createRole(data.nome, data.cor, data.permissoes);
+      createRole(data.name, data.color, data.permissions);
       setCriando(false);
       return;
     }
     editRole(selecionado.id, {
-      nome: data.nome,
-      cor: data.cor,
-      permissoes: data.permissoes,
+      name: data.name,
+      color: data.color,
+      permissions: data.permissions,
     });
   };
 
   const move = (id: string, direcao: -1 | 1) => {
     const geriveis = cargos.filter(
-      (role) => perfil.dono || Number(role.posicao) < meuCargoMaximo,
+      (role) => perfil.dono || Number(role.position) < meuCargoMaximo,
     );
     const indice = geriveis.findIndex((role) => role.id === id);
     const alvo = indice + direcao;

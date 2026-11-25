@@ -306,7 +306,7 @@ describe("gaveta do chat", () => {
     usePeople.setState({
       listas: {
         PATIO: [
-          { usuario: "ana", online: true, cargo: { nome: "DJ", cor: "#c7f277" } },
+          { usuario: "ana", online: true, cargo: { name: "DJ", color: "#c7f277" } },
           { usuario: "zeca", online: false },
         ],
       },

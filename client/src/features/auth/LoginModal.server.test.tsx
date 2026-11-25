@@ -28,11 +28,11 @@ const perfil: Profile = {
   cargos: [
     {
       id: "dj",
-      nome: "DJ",
-      cor: "#c7f277",
-      posicao: 40,
-      permissoes: ["gerenciar_cargos"],
-      sistema: false,
+      name: "DJ",
+      color: "#c7f277",
+      position: 40,
+      permissions: ["gerenciar_cargos"],
+      system: false,
     },
   ],
   permissoes: ["gerenciar_cargos"],

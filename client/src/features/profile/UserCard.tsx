@@ -34,7 +34,7 @@ function lerCargos(raw: string): RoleSummary[] {
   try {
     const lido = JSON.parse(raw || "[]");
     return Array.isArray(lido)
-      ? lido.filter((item) => item && typeof item.nome === "string")
+      ? lido.filter((item) => item && typeof item.name === "string")
       : [];
   } catch {
     return [];
@@ -44,7 +44,7 @@ function lerCargos(raw: string): RoleSummary[] {
 function lerCargo(raw: string): RoleSummary | null {
   try {
     const lido = JSON.parse(raw || "null");
-    return lido && typeof lido.nome === "string" ? lido : null;
+    return lido && typeof lido.name === "string" ? lido : null;
   } catch {
     return null;
   }
@@ -145,8 +145,8 @@ export function CartaoDeUsuario() {
     if (!aberto) return [];
     const lista = [...cargosAtuais];
     if (
-      aberto.cargo?.dono &&
-      !lista.some((cargo) => "dono" in cargo && cargo.dono)
+      aberto.cargo?.owner &&
+      !lista.some((cargo) => "owner" in cargo && cargo.owner)
     )
       lista.unshift(aberto.cargo);
     return lista;
@@ -156,7 +156,7 @@ export function CartaoDeUsuario() {
     return cargosDoSistema.filter(
       (cargo) =>
         !atuais.has(cargo.id) &&
-        (perfil?.dono || meuCargoMaximo === 0 || cargo.posicao < meuCargoMaximo),
+        (perfil?.dono || meuCargoMaximo === 0 || cargo.position < meuCargoMaximo),
     );
   }, [cargosDoSistema, cargosAtuais, perfil?.dono, meuCargoMaximo]);
 
@@ -213,19 +213,19 @@ export function CartaoDeUsuario() {
           cargosExibidos.map((cargo, indice) => (
             <span
               className="user-card__badge"
-              key={`${cargo.id ?? cargo.nome}:${indice}`}
+              key={`${cargo.id ?? cargo.name}:${indice}`}
             >
               {podeGerenciar &&
                 !aberto.bot &&
                 aberto.contaId &&
                 cargo.id &&
-                !("dono" in cargo && cargo.dono) &&
+                !("owner" in cargo && cargo.owner) &&
                 aberto.contaId !== perfil?.id && (
                   <button
                     type="button"
                     className="user-card__remove"
-                    title={t("profile.removeRole", { nome: cargo.nome })}
-                    aria-label={t("profile.removeRole", { nome: cargo.nome })}
+                    title={t("profile.removeRole", { nome: cargo.name })}
+                    aria-label={t("profile.removeRole", { nome: cargo.name })}
                     data-testid={`remover-cargo-${cargo.id}`}
                     onClick={() =>
                       removeRoleFrom(aberto.contaId, cargo.id as string)

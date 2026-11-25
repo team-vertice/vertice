@@ -18,11 +18,11 @@ const rooms = await import("@/lib/rooms/client");
 
 const membro: Role = {
   id: "membro",
-  nome: "Membro",
-  cor: "#c7f277",
-  posicao: 10,
-  permissoes: [],
-  sistema: true,
+  name: "Membro",
+  color: "#c7f277",
+  position: 10,
+  permissions: [],
+  system: true,
 };
 
 const VAZIO = {

@@ -189,7 +189,7 @@ export function PermissoesDaSalaModal({ code, grupo = null, aoFechar }: Props) {
         id: roleTarget(role.id),
         nome: roleDisplayName(role, t),
         detalhe: t("rooms.permissions.targetRole"),
-        cor: role.cor,
+        cor: role.color,
         tipo: "cargo" as const,
       })),
       ...members.map((member) => ({
@@ -509,7 +509,7 @@ export function PermissoesDaSalaModal({ code, grupo = null, aoFechar }: Props) {
                           id,
                           nome: roleDisplayName(role, t),
                           detalhe: t("rooms.permissions.targetRole"),
-                          cor: role.cor,
+                          cor: role.color,
                           tipo: "cargo",
                         }}
                         ativo={alvo === id}

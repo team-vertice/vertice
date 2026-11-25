@@ -18,10 +18,10 @@ function isSystemRoleId(id: string | undefined): id is SystemRoleId {
  * custom roles keep the name the server stored, exactly as written by people.
  */
 export function roleDisplayName(
-  role: Pick<RoleSummary, "nome" | "id" | "sistema" | "dono">,
+  role: Pick<RoleSummary, "name" | "id" | "system" | "owner">,
   t: TFunction,
 ): string {
-  if (role.dono) return t("roles.owner");
-  if (role.sistema && isSystemRoleId(role.id)) return t(SYSTEM_ROLE_KEYS[role.id]);
-  return role.nome;
+  if (role.owner) return t("roles.owner");
+  if (role.system && isSystemRoleId(role.id)) return t(SYSTEM_ROLE_KEYS[role.id]);
+  return role.name;
 }

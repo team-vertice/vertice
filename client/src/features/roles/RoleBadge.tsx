@@ -16,12 +16,12 @@ interface Props {
  */
 export function EtiquetaDeCargo({ cargo, pequena: small = false }: Props) {
   const { t } = useTranslation();
-  if (!cargo?.nome) return null;
+  if (!cargo?.name) return null;
   const name = roleDisplayName(cargo, t);
   return (
     <span
       className={`etiqueta-cargo${small ? " etiqueta-cargo--pequena" : ""}`}
-      style={{ "--cor-do-cargo": cargo.cor } as CSSProperties}
+      style={{ "--cor-do-cargo": cargo.color } as CSSProperties}
       title={name}
       data-testid="etiqueta-cargo"
     >

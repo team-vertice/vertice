@@ -18,21 +18,21 @@ export type Permission =
 
 export interface Role {
   id: string;
-  nome: string;
-  cor: string;
-  posicao: number;
-  permissoes: Permission[];
-  sistema: boolean;
+  name: string;
+  color: string;
+  position: number;
+  permissions: Permission[];
+  system: boolean;
 }
 
 export interface RoleSummary {
-  nome: string;
-  cor: string;
+  name: string;
+  color: string;
   /** System role identifier, used to localize the default name. */
   id?: string;
-  sistema?: boolean;
+  system?: boolean;
   /** True for the Owner pseudo-role. */
-  dono?: boolean;
+  owner?: boolean;
 }
 
 export interface Profile {

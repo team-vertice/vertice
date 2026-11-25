@@ -715,7 +715,7 @@ export function BarraLateral({
               <EtiquetaDeCargo
                 cargo={
                   perfil?.dono
-                    ? { nome: t("auth.account.owner"), cor: "#f0c674" }
+                    ? { name: t("auth.account.owner"), color: "#f0c674" }
                     : (perfil?.cargos?.[0] ?? null)
                 }
                 pequena

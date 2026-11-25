@@ -233,7 +233,7 @@ export function EntradaModal({
   };
 
   const cargoDestaque = perfil?.dono
-    ? { nome: t("auth.account.owner"), cor: "#f0c674" }
+    ? { name: t("auth.account.owner"), color: "#f0c674" }
     : (perfil?.cargos[0] ?? null);
   // Roles belong to server mode; in local mode the host manages only the local
   // accounts, not a role hierarchy.

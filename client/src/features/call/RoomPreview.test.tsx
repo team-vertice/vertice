@@ -19,7 +19,7 @@ const ROOM: RoomSummary = {
       muted: false,
       screenSharing: false,
       deafened: false,
-      cargo: { nome: "DJ", cor: "#c7f277" },
+      cargo: { name: "DJ", color: "#c7f277" },
     },
     {
       id: "p2",

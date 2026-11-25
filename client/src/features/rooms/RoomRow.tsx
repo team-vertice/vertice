@@ -111,7 +111,7 @@ function Participant({
       data-perfil-conta={person.contaId ?? ""}
       data-perfil-avatar={person.avatar ?? ""}
       data-perfil-avatar-mime={person.avatarMime ?? ""}
-      data-perfil-dono={person.cargo?.dono ? "1" : "0"}
+      data-perfil-dono={person.cargo?.owner ? "1" : "0"}
       data-perfil-bot={person.bot ? "1" : undefined}
       data-perfil-cargo={JSON.stringify(person.cargo ?? null)}
       data-perfil-cargos={JSON.stringify(person.cargos ?? [])}

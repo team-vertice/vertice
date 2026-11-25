@@ -37,7 +37,7 @@ export const useRoles = create<RolesState>((set) => ({
   aplicarLista: (roles, meuCargoMaximo) =>
     set((state) => {
       const ordenados = [...roles].sort(
-        (a, b) => Number(b.posicao) - Number(a.posicao),
+        (a, b) => Number(b.position) - Number(a.position),
       );
       return {
         cargos: ordenados,

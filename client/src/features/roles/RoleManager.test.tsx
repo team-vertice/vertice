@@ -41,19 +41,19 @@ const perfilMembro: Profile = {
 
 const admin = {
   id: "administrador",
-  nome: "Administrador",
-  cor: "#ef806b",
-  posicao: 80,
-  permissoes: ["administrador" as const],
-  sistema: true,
+  name: "Administrador",
+  color: "#ef806b",
+  position: 80,
+  permissions: ["administrador" as const],
+  system: true,
 };
 const member = {
   id: "membro",
-  nome: "Membro",
-  cor: "#c7f277",
-  posicao: 10,
-  permissoes: [],
-  sistema: true,
+  name: "Membro",
+  color: "#c7f277",
+  position: 10,
+  permissions: [],
+  system: true,
 };
 
 describe("GerenciadorDeCargos", () => {

@@ -5,8 +5,8 @@ import type { ChannelPerson } from "@/types/signaling-internal";
 import { ListaDePessoas } from "./PeopleList";
 
 const PEOPLE: ChannelPerson[] = [
-  { usuario: "ana", online: true, cargo: { nome: "DJ", cor: "#c7f277" } },
-  { contaId: "c1", usuario: "dono", online: true, dono: true, cargo: { nome: "Dono", cor: "#f0c674" } },
+  { usuario: "ana", online: true, cargo: { name: "DJ", color: "#c7f277" } },
+  { contaId: "c1", usuario: "dono", online: true, dono: true, cargo: { name: "Dono", color: "#f0c674" } },
   { usuario: "visita", online: true, visitante: true },
   { contaId: "c2", usuario: "zeca", online: false },
 ];
