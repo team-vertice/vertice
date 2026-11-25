@@ -54,7 +54,7 @@ describe("audio panel: devices", () => {
   beforeEach(() => {
     trocas.microfone.mockReset();
     trocas.saida.mockReset();
-    useAudio.setState({ microfoneId: "", saidaId: "" });
+    useAudio.setState({ microphoneId: "", outputId: "" });
     vi.stubGlobal("navigator", {
       ...navigator,
       mediaDevices: {
@@ -84,7 +84,7 @@ describe("audio panel: devices", () => {
   });
 
   it("switches noise suppression between browser and off", async () => {
-    useAudio.setState({ supressaoDeRuido: "web" });
+    useAudio.setState({ noiseSuppressionMode: "web" });
     await open();
     fireEvent.click(screen.getByTestId("supressao-off"));
     expect(trocas.modo).toHaveBeenCalledWith("off");
@@ -103,7 +103,7 @@ describe("audio panel: devices", () => {
   });
 
   it("saved device that disappeared appears as the default", async () => {
-    useAudio.setState({ microfoneId: "mic-desplugado" });
+    useAudio.setState({ microphoneId: "mic-desplugado" });
     await open();
     expect(screen.getByTestId<HTMLSelectElement>("dispositivo-microfone").value).toBe("");
   });

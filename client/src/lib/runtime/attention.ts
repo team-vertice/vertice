@@ -28,7 +28,7 @@ export function createAttentionActions(dependencies: {
   }
 
   function shakeScreen(): void {
-    if (!useAudio.getState().receberShake) return;
+    if (!useAudio.getState().receiveShake) return;
     const target = shakeTarget();
     if (target) shake.shake(target, { duration: 900, intensity: 14 });
     // The warning continues to draw attention even when the person is deafened.

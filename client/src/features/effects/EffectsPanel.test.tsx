@@ -77,16 +77,16 @@ describe("effects panel", () => {
   it("volume control adjusts and stores the local volume of effects", () => {
     render(<PainelDeEfeitos ancora={ancora} aoFechar={() => {}} />);
     fireEvent.change(screen.getByTestId("volume-efeitos"), { target: { value: "40" } });
-    expect(useAudio.getState().volumeDosEfeitos).toBeCloseTo(0.4);
+    expect(useAudio.getState().effectsVolume).toBeCloseTo(0.4);
     expect(screen.getByTestId("valor-volume-efeitos").textContent).toBe("40%");
   });
 
   it("deafened user does not use the effects", () => {
-    useAudio.setState({ surdo: true });
+    useAudio.setState({ deafened: true });
     useEffects.setState({ list: [efeito("a", "Aplausos")] });
     render(<PainelDeEfeitos ancora={ancora} aoFechar={() => {}} />);
     expect((screen.getByTestId("efeito-a") as HTMLButtonElement).disabled).toBe(true);
     expect(screen.getByTestId("efeitos-surdo")).toBeTruthy();
-    useAudio.setState({ surdo: false });
+    useAudio.setState({ deafened: false });
   });
 });

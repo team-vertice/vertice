@@ -15,7 +15,7 @@ const same = (a: ReadonlySet<string>, b: ReadonlySet<string>) =>
  */
 export function useSpeaking(): ReadonlySet<string> {
   const participantes = useCall((state) => state.participantes);
-  const muted = useAudio((state) => state.mudo);
+  const muted = useAudio((state) => state.muted);
   const [speaking, setSpeaking] = useState<ReadonlySet<string>>(new Set());
 
   useEffect(() => {

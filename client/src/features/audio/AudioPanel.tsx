@@ -81,7 +81,7 @@ export function PainelDeAudio({ ancora, aoFechar, controles }: Props) {
   const { t } = useTranslation();
   const aberto = Boolean(ancora);
   const audio = useAudio();
-  const level = useMicrophoneLevel(aberto && !audio.mudo);
+  const level = useMicrophoneLevel(aberto && !audio.muted);
   const dispositivos = useDevices(aberto);
   const [diagnostico, setDiagnostico] = useState("");
   const [numeros, setNumeros] = useState<ReturnType<
@@ -220,7 +220,7 @@ export function PainelDeAudio({ ancora, aoFechar, controles }: Props) {
           <SeletorDeDispositivo
             rotulo={t("audio.panel.microphone")}
             testId="dispositivo-microfone"
-            valor={audio.microfoneId}
+            valor={audio.microphoneId}
             lista={dispositivos.microfones}
             aoEscolher={(id) => void changeMicrophone(id)}
           />
@@ -228,7 +228,7 @@ export function PainelDeAudio({ ancora, aoFechar, controles }: Props) {
             <span>
               {t("audio.panel.gain")}{" "}
               <b data-testid="valor-ganho">
-                {Math.round(audio.ganhoDoMicrofone * 100)}%
+                {Math.round(audio.microphoneGain * 100)}%
               </b>
             </span>
             <input
@@ -236,7 +236,7 @@ export function PainelDeAudio({ ancora, aoFechar, controles }: Props) {
               min={0}
               max={200}
               step={5}
-              value={Math.round(audio.ganhoDoMicrofone * 100)}
+              value={Math.round(audio.microphoneGain * 100)}
               data-testid="ganho-do-microfone"
               onChange={(event) =>
                 adjustMicrophoneGain(Number(event.target.value) / 100)
@@ -248,7 +248,7 @@ export function PainelDeAudio({ ancora, aoFechar, controles }: Props) {
               {t("audio.panel.sensitivity")}{" "}
               <b data-testid="valor-sensibilidade">
                 {descreverSensibilidade(
-                  audio.sensibilidade,
+                  audio.sensitivity,
                   t("audio.panel.alwaysOpen"),
                 )}
               </b>
@@ -258,7 +258,7 @@ export function PainelDeAudio({ ancora, aoFechar, controles }: Props) {
               min={0}
               max={30}
               step={1}
-              value={Math.round(audio.sensibilidade * 100)}
+              value={Math.round(audio.sensitivity * 100)}
               data-testid="sensibilidade"
               onChange={(event) =>
                 adjustSensitivity(Number(event.target.value) / 100)
@@ -267,7 +267,7 @@ export function PainelDeAudio({ ancora, aoFechar, controles }: Props) {
             <span className="mic-meter">
               <i
                 className={
-                  audio.sensibilidade <= 0 || level >= audio.sensibilidade
+                  audio.sensitivity <= 0 || level >= audio.sensitivity
                     ? "passando"
                     : ""
                 }
@@ -289,8 +289,8 @@ export function PainelDeAudio({ ancora, aoFechar, controles }: Props) {
                   key={mode}
                   type="button"
                   role="radio"
-                  aria-checked={audio.supressaoDeRuido === mode}
-                  className={`noise-mode${audio.supressaoDeRuido === mode ? " is-active" : ""}`}
+                  aria-checked={audio.noiseSuppressionMode === mode}
+                  className={`noise-mode${audio.noiseSuppressionMode === mode ? " is-active" : ""}`}
                   data-testid={`supressao-${mode}`}
                   disabled={disabled}
                   title={
@@ -308,7 +308,7 @@ export function PainelDeAudio({ ancora, aoFechar, controles }: Props) {
           <label className="panel-check">
             <input
               type="checkbox"
-              checked={audio.preferenciasDoMicrofone.echoCancellation}
+              checked={audio.microphonePreferences.echoCancellation}
               data-testid="cancelamento-de-eco"
               onChange={(event) =>
                 void changeMicrophonePreferences({
@@ -322,7 +322,7 @@ export function PainelDeAudio({ ancora, aoFechar, controles }: Props) {
             <label className="panel-check">
               <input
                 type="checkbox"
-                checked={audio.preferenciasDoMicrofone.autoGainControl}
+                checked={audio.microphonePreferences.autoGainControl}
                 data-testid="ganho-automatico"
                 onChange={(event) =>
                   void changeMicrophonePreferences({
@@ -340,10 +340,10 @@ export function PainelDeAudio({ ancora, aoFechar, controles }: Props) {
           <label className="panel-check">
             <input
               type="checkbox"
-              checked={audio.protecaoExtra}
+              checked={audio.extraProtection}
               data-testid="protecao-de-retorno"
               onChange={(event) =>
-                audio.definirProtecaoExtra(event.target.checked)
+                audio.setExtraProtection(event.target.checked)
               }
             />
             <span>{t("audio.panel.cutSharedSound")}</span>
@@ -398,17 +398,17 @@ export function PainelDeAudio({ ancora, aoFechar, controles }: Props) {
           <SeletorDeDispositivo
             rotulo={t("audio.panel.output")}
             testId="dispositivo-saida"
-            valor={audio.saidaId}
+            valor={audio.outputId}
             lista={dispositivos.saidas}
             aoEscolher={(id) => void changeOutput(id)}
           />
           <label className="panel-check">
             <input
               type="checkbox"
-              checked={audio.avisosSonoros}
+              checked={audio.soundNotices}
               data-testid="avisos-sonoros"
               onChange={(event) =>
-                audio.definirAvisosSonoros(event.target.checked)
+                audio.setSoundNotices(event.target.checked)
               }
             />
             <span>{t("audio.panel.soundAlerts")}</span>
@@ -416,10 +416,10 @@ export function PainelDeAudio({ ancora, aoFechar, controles }: Props) {
           <label className="panel-check">
             <input
               type="checkbox"
-              checked={audio.receberShake}
+              checked={audio.receiveShake}
               data-testid="receber-shake"
               onChange={(event) =>
-                audio.definirReceberShake(event.target.checked)
+                audio.setReceiveShake(event.target.checked)
               }
             />
             <span>{t("audio.panel.receiveShake")}</span>
@@ -429,7 +429,7 @@ export function PainelDeAudio({ ancora, aoFechar, controles }: Props) {
             <span>
               {t("audio.panel.masterVolume")}{" "}
               <b data-testid="valor-volume-geral">
-                {Math.round(audio.volumeGeral * 100)}%
+                {Math.round(audio.masterVolume * 100)}%
               </b>
             </span>
             <input
@@ -437,7 +437,7 @@ export function PainelDeAudio({ ancora, aoFechar, controles }: Props) {
               min={0}
               max={200}
               step={5}
-              value={Math.round(audio.volumeGeral * 100)}
+              value={Math.round(audio.masterVolume * 100)}
               data-testid="volume-geral"
               onChange={(event) =>
                 adjustMasterVolume(Number(event.target.value) / 100)

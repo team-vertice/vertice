@@ -41,7 +41,7 @@ export function ControlesDaChamada({
   aoAlternarEfeitos,
 }: Props) {
   const { t } = useTranslation();
-  const { mudo, surdo } = useAudio();
+  const { muted: mudo, deafened: surdo } = useAudio();
   const { situacao, sala: room } = useCall();
   const mudoServidor = useCall((state) => state.mudoServidor);
   const surdoServidor = useCall((state) => state.surdoServidor);

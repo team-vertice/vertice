@@ -45,7 +45,7 @@ function carregar(id: string): Promise<AudioBuffer | null> {
 
 async function tocarSom(id: string): Promise<void> {
   // The deafened person does not hear anything about the call, nor does the panel; the icon appears the same way.
-  if (useAudio.getState().surdo) return;
+  if (useAudio.getState().deafened) return;
   const buffer = await carregar(id);
   const contexto = getContext();
   const master = getMaster();
@@ -54,7 +54,7 @@ async function tocarSom(id: string): Promise<void> {
   fonte.buffer = buffer;
   // Volume only of effects, local: applies to mine and others.
   const ganho = contexto.createGain();
-  ganho.gain.value = useAudio.getState().volumeDosEfeitos;
+  ganho.gain.value = useAudio.getState().effectsVolume;
   fonte.connect(ganho);
   ganho.connect(master);
   fonte.start();
@@ -102,7 +102,7 @@ export function ligarEfeitos(newItem: Ligacao): () => void {
 
 export const playEffect = (id: string): void => {
   // Surdo does not use the effects (the server also refuses).
-  if (useAudio.getState().surdo) return;
+  if (useAudio.getState().deafened) return;
   ligacao?.canal.enviar({ type: "efeito:tocar", id });
 };
 

@@ -356,9 +356,9 @@ export function PainelDeEfeitos({ ancora, aoFechar }: Props) {
     modo === "local" ||
     Boolean(perfil?.owner) ||
     Boolean(perfil?.permissions?.includes("adicionar_efeitos"));
-  const deafened = useAudio((e) => e.surdo);
-  const volume = useAudio((e) => e.volumeDosEfeitos);
-  const definirVolume = useAudio((e) => e.definirVolumeDosEfeitos);
+  const deafened = useAudio((e) => e.deafened);
+  const volume = useAudio((e) => e.effectsVolume);
+  const definirVolume = useAudio((e) => e.setEffectsVolume);
   // New screen or more items change height: panel is repositioned.
   const { panel, style } = useFloatingPanel<HTMLElement>(
     ancora,

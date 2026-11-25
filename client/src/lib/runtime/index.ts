@@ -272,7 +272,7 @@ function aplicarVolumesDe(peerId: string): void {
   const audio = useAudio.getState();
   const participante = call.participantes.find((p) => p.id === peerId);
   const name = participante?.name ?? "";
-  const settings = audio.volumesDe(name);
+  const settings = audio.volumesOf(name);
   for (const tipo of ["voice", "stream"] as ChannelType[]) {
     // The server can force "muted" when the room denies speaking; the presence is enough
     // for the voice channel to stay silent even if a client keeps sending audio.
@@ -303,7 +303,7 @@ function atualizarTransmissoes(): void {
 }
 
 function anunciarPresenca(): void {
-  const { mudo, surdo } = useAudio.getState();
+  const { muted: mudo, deafened: surdo } = useAudio.getState();
   sinalizacao.enviar({
     type: "presence",
     muted: mudo,
@@ -314,8 +314,8 @@ function anunciarPresenca(): void {
 }
 
 function som(event: SoundNotice, ligado = false): void {
-  const { avisosSonoros } = useAudio.getState();
-  void playNotice(event, avisosSonoros, ligado);
+  const { soundNotices } = useAudio.getState();
+  void playNotice(event, soundNotices, ligado);
 }
 
 const acoesDeAtencao = createAttentionActions({
@@ -630,21 +630,21 @@ function tratar(message: ServerMessage): void {
       const audio = useAudio.getState();
       // When the moderator removes the punishment, the local state that was forced
       // comes back too. The user can still mute/deafen by themselves afterwards.
-      if (!message.surdo && eraSurdoServidor && audio.surdo) {
+      if (!message.surdo && eraSurdoServidor && audio.deafened) {
         void acoesDeAudio.toggleDeafened();
-      } else if (!message.mudo && eraMudoServidor && audio.mudo) {
+      } else if (!message.mudo && eraMudoServidor && audio.muted) {
         void acoesDeAudio.toggleMicrophone();
       }
-      if (message.mudo && !audio.mudo) {
+      if (message.mudo && !audio.muted) {
         acoesDeAudio.stopMicrophone();
-        audio.definirMudo(true);
+        audio.setMuted(true);
         void pares.updateTracks();
         anunciarPresenca();
         avisar(i18n.t("runtime.serverMuted"));
       }
-      if (message.surdo && !audio.surdo) {
-        audio.definirSurdo(true, audio.mudo);
-        setMasterVolume(audio.volumeGeral, true);
+      if (message.surdo && !audio.deafened) {
+        audio.setDeafened(true, audio.muted);
+        setMasterVolume(audio.masterVolume, true);
         anunciarPresenca();
         avisar(i18n.t("runtime.serverDeafened"));
       }
@@ -697,7 +697,7 @@ function tratar(message: ServerMessage): void {
       return;
     case "shake": {
       const call = useCall.getState();
-      if (useAudio.getState().receberShake) {
+      if (useAudio.getState().receiveShake) {
         const autor = call.participantes.find(
           (pessoa) => pessoa.id === message.from,
         );
@@ -825,7 +825,7 @@ function desmontarPares(): void {
 export function start(mostrarAviso: Aviso): void {
   avisar = mostrarAviso;
   // The saved output is valid from the first sound; the context doesn't even exist yet.
-  void setOutput(useAudio.getState().saidaId);
+  void setOutput(useAudio.getState().outputId);
   sinalizacao.aoReceber(tratar);
   sinalizacao.aoMudarEstado(
     ({ conectado, reconectando, desistiu, incompativel }) => {
@@ -1149,7 +1149,7 @@ export function audioDiagnostics() {
  * Sets the volume saved before creating the audio context.
  */
 export function prepareAudio(): void {
-  setMasterVolume(useAudio.getState().volumeGeral, useAudio.getState().surdo);
+  setMasterVolume(useAudio.getState().masterVolume, useAudio.getState().deafened);
 }
 
 /**

@@ -28,7 +28,7 @@ describe("avisar", () => {
   beforeEach(() => {
     notify = vi.fn();
     playNotice.mockClear();
-    useAudio.setState({ notificacoes: true, somDasNotificacoes: true, avisosSonoros: true, surdo: false } as never);
+    useAudio.setState({ notifications: true, notificationSound: true, soundNotices: true, deafened: false } as never);
     (window as { vertice?: unknown }).vertice = { desktop: true, platform: "linux", notificar: notify };
     useCall.setState({ nome: "ana", sala: { code: "PATIO", name: "Pátio", description: "", icon: "x" } } as never);
     useCall.setState({ participantes: [{ id: "2", name: "bia" }] } as never);
@@ -115,7 +115,7 @@ describe("avisar", () => {
     });
 
     it("with notifications turned off, neither card nor sound", () => {
-      useAudio.setState({ notificacoes: false } as never);
+      useAudio.setState({ notifications: false } as never);
       notifyMention(MENCAO);
       expect(notify).not.toHaveBeenCalled();
       expect(playNotice).not.toHaveBeenCalled();
@@ -169,21 +169,21 @@ describe("avisar", () => {
     });
 
     it("deafened user, the sound stops along with the voices, but the card continues", () => {
-      useAudio.setState({ surdo: true } as never);
+      useAudio.setState({ deafened: true } as never);
       notifyIfNeeded(msg("bia", "oi"));
       expect(playNotice).not.toHaveBeenCalled();
       expect(notify).toHaveBeenCalledTimes(1);
     });
 
     it("with the notification sound turned off, the card appears and does not ring", () => {
-      useAudio.setState({ somDasNotificacoes: false } as never);
+      useAudio.setState({ notificationSound: false } as never);
       notifyIfNeeded(msg("bia", "oi"));
       expect(notify).toHaveBeenCalledTimes(1);
       expect(playNotice).toHaveBeenCalledWith("notification", false);
     });
 
     it("room sound notices do not control the sound of notifications", () => {
-      useAudio.setState({ avisosSonoros: false } as never);
+      useAudio.setState({ soundNotices: false } as never);
       notifyIfNeeded(msg("bia", "oi"));
       expect(playNotice).toHaveBeenCalledWith("notification", true);
     });
@@ -203,7 +203,7 @@ describe("avisar", () => {
   });
 
   describe("notifications turned off", () => {
-    beforeEach(() => useAudio.setState({ notificacoes: false } as never));
+    beforeEach(() => useAudio.setState({ notifications: false } as never));
 
     it("in the installed app, neither card nor sound", () => {
       notifyIfNeeded(msg("bia", "@ana oi"));

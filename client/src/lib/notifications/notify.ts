@@ -16,10 +16,10 @@ import type { ChatMessage } from "@/types/chat";
 import { shouldNotify, mentionsAny } from "./rules";
 
 function tocarSom(): void {
-  const { somDasNotificacoes, surdo } = useAudio.getState();
+  const { notificationSound, deafened } = useAudio.getState();
   // deafened, the sound is silent along with the voices; the card keeps appearing.
-  if (surdo) return;
-  void playNotice("notification", somDasNotificacoes);
+  if (deafened) return;
+  void playNotice("notification", notificationSound);
 }
 
 /**
@@ -46,12 +46,12 @@ function entregar(
     return;
   }
   if (nativeNotificationsAvailable()) {
-    const { somDasNotificacoes, surdo } = useAudio.getState();
+    const { notificationSound, deafened } = useAudio.getState();
     void notifyNative(
       title,
       body,
       room.code,
-      somDasNotificacoes && !surdo,
+      notificationSound && !deafened,
     ).then((shown) => {
       // If Android refused the notification, at least the app sound remains.
       if (!shown) tocarSom();
@@ -80,7 +80,7 @@ export interface MencaoRecebida {
 }
 
 export function notifyIfNeeded(message: ChatMessage): void {
-  if (!useAudio.getState().notificacoes) return;
+  if (!useAudio.getState().notifications) return;
   const { nome: name, sala: room, participantes, perfil } = useCall.getState();
   const chat = useChat.getState();
   // Only what comes from the room I'm in, or what arrived in the chat I'm reading.
@@ -126,7 +126,7 @@ export function notifyIfNeeded(message: ChatMessage): void {
  * all that’s left is the delivery (sound + app card or system notification).
  */
 export function notifyMention({ de, sala: room, texto: text }: MencaoRecebida): void {
-  if (!useAudio.getState().notificacoes) return;
+  if (!useAudio.getState().notifications) return;
   entregar(
     i18n.t("notifications.mentioned", { autor: de }),
     text,

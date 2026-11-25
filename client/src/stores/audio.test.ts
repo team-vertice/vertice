@@ -4,26 +4,26 @@ import { useAudio } from "./audio";
 
 describe("audio store", () => {
   beforeEach(() => {
-    useAudio.setState({ volumes: {}, volumeGeral: 1, ganhoDoMicrofone: 1 });
+    useAudio.setState({ volumes: {}, masterVolume: 1, microphoneGain: 1 });
     localStorage.clear();
   });
 
   it("returns the default for those who have never had the volume adjusted", () => {
-    expect(useAudio.getState().volumesDe("marina")).toEqual(DEFAULTS.volumes);
+    expect(useAudio.getState().volumesOf("marina")).toEqual(DEFAULTS.volumes);
   });
 
   it("saves the volume by name, to survive the ID change", () => {
-    useAudio.getState().ajustarVolume("marina", { voz: 0.4 });
-    expect(useAudio.getState().volumesDe("marina").voz).toBe(0.4);
+    useAudio.getState().adjustVolume("marina", { voz: 0.4 });
+    expect(useAudio.getState().volumesOf("marina").voz).toBe(0.4);
     expect(JSON.parse(localStorage.getItem(STORAGE.volumes) ?? "{}")).toEqual({
       marina: { ...DEFAULTS.volumes, voz: 0.4 },
     });
   });
 
   it("muting does not erase the chosen volume", () => {
-    useAudio.getState().ajustarVolume("ana", { voz: 1.6 });
-    useAudio.getState().ajustarVolume("ana", { silenciado: true });
-    expect(useAudio.getState().volumesDe("ana")).toMatchObject({
+    useAudio.getState().adjustVolume("ana", { voz: 1.6 });
+    useAudio.getState().adjustVolume("ana", { silenciado: true });
+    expect(useAudio.getState().volumesOf("ana")).toMatchObject({
       voz: 1.6,
       silenciado: true,
     });
@@ -35,41 +35,41 @@ describe("audio store", () => {
   });
 
   it("keeps the three-state noise mode and the browser constraint in sync", () => {
-    useAudio.getState().definirSupressaoDeRuido("rnnoise");
-    expect(useAudio.getState().supressaoDeRuido).toBe("rnnoise");
+    useAudio.getState().setNoiseSuppressionMode("rnnoise");
+    expect(useAudio.getState().noiseSuppressionMode).toBe("rnnoise");
     expect(
-      useAudio.getState().preferenciasDoMicrofone.noiseSuppression,
+      useAudio.getState().microphonePreferences.noiseSuppression,
     ).toBe(false);
 
-    useAudio.getState().definirSupressaoDeRuido("web");
+    useAudio.getState().setNoiseSuppressionMode("web");
     expect(
-      useAudio.getState().preferenciasDoMicrofone.noiseSuppression,
+      useAudio.getState().microphonePreferences.noiseSuppression,
     ).toBe(true);
     expect(localStorage.getItem(STORAGE.microphoneMode)).toBe("web");
   });
 });
 
-describe("sensibilidade do microfone", () => {
+describe("microphone sensitivity", () => {
   beforeEach(() => localStorage.clear());
 
-  it("is saved as amplitude, not as control role", () => {
+  it("is saved as amplitude, not as a control value", () => {
     useAudio.getState().setSensitivity(0.12);
     expect(localStorage.getItem(STORAGE.sensitivity)).toBe("0.12");
   });
 
-  it("converts the raw value that a previous version recorded", async () => {
+  it("converts the raw value recorded by a previous version", async () => {
     // 10 as amplitude would keep the microphone closed forever.
     localStorage.setItem(STORAGE.sensitivity, "10");
     vi.resetModules();
-    const { useAudio: recarregada } = await import("./audio");
-    expect(recarregada.getState().sensibilidade).toBeCloseTo(0.1);
+    const { useAudio: reloaded } = await import("./audio");
+    expect(reloaded.getState().sensitivity).toBeCloseTo(0.1);
   });
 
   it("never exceeds the maximum possible range", async () => {
     localStorage.setItem(STORAGE.sensitivity, "5000");
     vi.resetModules();
-    const { useAudio: recarregada } = await import("./audio");
-    expect(recarregada.getState().sensibilidade).toBeLessThanOrEqual(1);
+    const { useAudio: reloaded } = await import("./audio");
+    expect(reloaded.getState().sensitivity).toBeLessThanOrEqual(1);
   });
 });
 
@@ -80,26 +80,26 @@ describe("audio devices", () => {
   });
 
   it("starts at system default", () => {
-    expect(useAudio.getState().microfoneId).toBe("");
-    expect(useAudio.getState().saidaId).toBe("");
+    expect(useAudio.getState().microphoneId).toBe("");
+    expect(useAudio.getState().outputId).toBe("");
   });
 
   it("saves choices and reads them back when opening", async () => {
-    useAudio.getState().definirMicrofoneId("mic-usb");
-    useAudio.getState().definirSaidaId("fone");
+    useAudio.getState().setMicrophoneId("mic-usb");
+    useAudio.getState().setOutputId("headphones");
     expect(localStorage.getItem(STORAGE.microphoneId)).toBe("mic-usb");
-    expect(localStorage.getItem(STORAGE.outputId)).toBe("fone");
+    expect(localStorage.getItem(STORAGE.outputId)).toBe("headphones");
 
-    const { useAudio: reaberto } = await import("./audio");
-    expect(reaberto.getState()).toMatchObject({
-      microfoneId: "mic-usb",
-      saidaId: "fone",
+    const { useAudio: reopened } = await import("./audio");
+    expect(reopened.getState()).toMatchObject({
+      microphoneId: "mic-usb",
+      outputId: "headphones",
     });
   });
 
   it("returning to default deletes the saved choice", () => {
-    useAudio.getState().definirSaidaId("fone");
-    useAudio.getState().definirSaidaId("");
+    useAudio.getState().setOutputId("headphones");
+    useAudio.getState().setOutputId("");
     expect(localStorage.getItem(STORAGE.outputId)).toBeNull();
   });
 });

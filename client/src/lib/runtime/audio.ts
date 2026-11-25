@@ -71,18 +71,18 @@ export function createAudioActions(dependencies: {
   }
 
   async function prepareSuppression(): Promise<NoiseInsert | null> {
-    const requested = useAudio.getState().supressaoDeRuido;
+    const requested = useAudio.getState().noiseSuppressionMode;
     const prepared = await noiseSuppression.prepare(getContext(), requested);
     if (prepared.mode !== requested) {
       // The browser suppressor is the safe fallback; the store keeps the
       // constraint and the UI shows the effective mode.
-      useAudio.getState().definirSupressaoDeRuido(prepared.mode);
+      useAudio.getState().setNoiseSuppressionMode(prepared.mode);
       dependencies.notify(i18n.t("runtime.noiseSuppressionFallback"));
       if (microphoneState.raw) {
         const recaptured = await microphone.applyPreferences(
           microphoneState.raw,
-          useAudio.getState().preferenciasDoMicrofone,
-          useAudio.getState().microfoneId,
+          useAudio.getState().microphonePreferences,
+          useAudio.getState().microphoneId,
         );
         if (recaptured) microphoneState.raw = recaptured;
       }
@@ -91,20 +91,20 @@ export function createAudioActions(dependencies: {
   }
 
   async function reprocessMicrophone(): Promise<void> {
-    if (!microphoneState.raw || useAudio.getState().mudo) return;
+    if (!microphoneState.raw || useAudio.getState().muted) return;
     microphone.closeMicrophone();
     const insert = await prepareSuppression();
-    if (!microphoneState.raw || useAudio.getState().mudo) {
+    if (!microphoneState.raw || useAudio.getState().muted) {
       await insert?.dispose();
       return;
     }
     microphoneState.processed = microphone.processMicrophone(
       microphoneState.raw,
       microphone.compensatedGain(
-        useAudio.getState().ganhoDoMicrofone,
-        useAudio.getState().supressaoDeRuido,
+        useAudio.getState().microphoneGain,
+        useAudio.getState().noiseSuppressionMode,
       ),
-      useAudio.getState().sensibilidade,
+      useAudio.getState().sensitivity,
       insert,
     );
     await dependencies.updateTracks();
@@ -121,18 +121,18 @@ export function createAudioActions(dependencies: {
       const raw = (
         await microphone.captureDevice(
           captureMicrophone,
-          useAudio.getState().preferenciasDoMicrofone,
-          useAudio.getState().microfoneId,
+          useAudio.getState().microphonePreferences,
+          useAudio.getState().microphoneId,
         )
       ).stream;
       microphoneState.raw = raw;
       microphoneState.processed = microphone.processMicrophone(
         raw,
         microphone.compensatedGain(
-          useAudio.getState().ganhoDoMicrofone,
-          useAudio.getState().supressaoDeRuido,
+          useAudio.getState().microphoneGain,
+          useAudio.getState().noiseSuppressionMode,
         ),
-        useAudio.getState().sensibilidade,
+        useAudio.getState().sensitivity,
         insert,
       );
       return true;
@@ -149,9 +149,9 @@ export function createAudioActions(dependencies: {
    */
   async function applyMicrophoneInRoom(): Promise<void> {
     if (useCall.getState().mudoServidor) return;
-    if (useAudio.getState().mudo || !useCall.getState().sala) return;
+    if (useAudio.getState().muted || !useCall.getState().sala) return;
     if (!(await startCapture())) {
-      useAudio.getState().definirMudo(true);
+      useAudio.getState().setMuted(true);
       dependencies.notify(i18n.t("runtime.micPermission"));
       dependencies.announcePresence();
       return;
@@ -166,28 +166,28 @@ export function createAudioActions(dependencies: {
       return;
     }
     const audio = useAudio.getState();
-    if (!audio.mudo) {
+    if (!audio.muted) {
       stopMicrophone();
-      audio.definirMudo(true);
+      audio.setMuted(true);
     } else if (!useCall.getState().sala) {
       // Outside of a call, the button is only a preference: no holding down the
       // microphone (and no asking permission) without talking to someone.
-      audio.definirMudo(false);
+      audio.setMuted(false);
       dependencies.announcePresence();
       dependencies.sound("microphone", true);
       return;
     } else {
       if (!(await startCapture())) {
         dependencies.notify(i18n.t("runtime.micPermission"));
-        audio.definirMudo(true);
+        audio.setMuted(true);
         dependencies.announcePresence();
         return;
       }
-      audio.definirMudo(false);
+      audio.setMuted(false);
     }
     await dependencies.updateTracks();
     dependencies.announcePresence();
-    dependencies.sound("microphone", !useAudio.getState().mudo);
+    dependencies.sound("microphone", !useAudio.getState().muted);
   }
 
   function stopMicrophone(): void {
@@ -204,25 +204,25 @@ export function createAudioActions(dependencies: {
       return;
     }
     const audio = useAudio.getState();
-    const deafened = !audio.surdo;
+    const deafened = !audio.deafened;
     if (deafened) {
-      audio.definirSurdo(true, audio.mudo);
+      audio.setDeafened(true, audio.muted);
       // Like Discord, going deafened also closes the microphone.
       // The microphone warning is muted; it only touches on deafness.
-      if (!audio.mudo) await toggleMicrophone();
+      if (!audio.muted) await toggleMicrophone();
       dependencies.sound("deafened", false);
     } else {
-      audio.definirSurdo(false);
+      audio.setDeafened(false);
       dependencies.sound("deafened", true);
       if (
-        audio.microfoneAntesDaSurdez === false &&
-        useAudio.getState().mudo
+        audio.microphoneBeforeDeafening === false &&
+        useAudio.getState().muted
       )
         await toggleMicrophone();
     }
     setMasterVolume(
-      useAudio.getState().volumeGeral,
-      useAudio.getState().surdo,
+      useAudio.getState().masterVolume,
+      useAudio.getState().deafened,
     );
     dependencies.announcePresence();
   }
@@ -233,17 +233,17 @@ export function createAudioActions(dependencies: {
       return;
     }
     const audio = useAudio.getState();
-    const deafened = !audio.surdo;
+    const deafened = !audio.deafened;
     // This mode does not affect the microphone; there is nothing to reopen later.
-    audio.definirSurdo(deafened, true);
+    audio.setDeafened(deafened, true);
     dependencies.sound("deafened", !deafened);
-    setMasterVolume(audio.volumeGeral, deafened);
+    setMasterVolume(audio.masterVolume, deafened);
     dependencies.announcePresence();
   }
 
   function adjustMasterVolume(value: number): void {
     useAudio.getState().setMasterVolume(value);
-    setMasterVolume(value, useAudio.getState().surdo);
+    setMasterVolume(value, useAudio.getState().deafened);
   }
 
   function adjustParticipantVolume(
@@ -251,15 +251,15 @@ export function createAudioActions(dependencies: {
     name: string,
     change: Partial<{ voz: number; transmissao: number; silenciado: boolean }>,
   ): void {
-    useAudio.getState().ajustarVolume(name, change);
+    useAudio.getState().adjustVolume(name, change);
     dependencies.applyVolumesOf(peerId);
   }
 
   function adjustMicrophoneGain(value: number): void {
     const audio = useAudio.getState();
-    audio.definirGanhoDoMicrofone(value);
+    audio.setMicrophoneGain(value);
     microphone.setGain(
-      microphone.compensatedGain(value, audio.supressaoDeRuido),
+      microphone.compensatedGain(value, audio.noiseSuppressionMode),
     );
   }
 
@@ -276,12 +276,12 @@ export function createAudioActions(dependencies: {
     }>,
   ): Promise<void> {
     const audio = useAudio.getState();
-    audio.definirPreferencias(change);
-    const preferences = useAudio.getState().preferenciasDoMicrofone;
+    audio.setPreferences(change);
+    const preferences = useAudio.getState().microphonePreferences;
     const nextStream = await microphone.applyPreferences(
       microphoneState.raw,
       preferences,
-      useAudio.getState().microfoneId,
+      useAudio.getState().microphoneId,
     );
     if (!nextStream) return;
     microphoneState.raw = nextStream;
@@ -290,8 +290,8 @@ export function createAudioActions(dependencies: {
 
   async function changeMicrophone(id: string): Promise<void> {
     const audio = useAudio.getState();
-    audio.definirMicrofoneId(id);
-    if (audio.mudo) return;
+    audio.setMicrophoneId(id);
+    if (audio.muted) return;
     // Closes the old one before opening the new one: this way the capture does not inherit the previous source.
     stopMicrophone();
     let insert: NoiseInsert | null = null;
@@ -300,7 +300,7 @@ export function createAudioActions(dependencies: {
       const raw = (
         await microphone.captureDevice(
           captureMicrophone,
-          useAudio.getState().preferenciasDoMicrofone,
+          useAudio.getState().microphonePreferences,
           id,
         )
       ).stream;
@@ -308,15 +308,15 @@ export function createAudioActions(dependencies: {
       microphoneState.processed = microphone.processMicrophone(
         raw,
         microphone.compensatedGain(
-          audio.ganhoDoMicrofone,
-          audio.supressaoDeRuido,
+          audio.microphoneGain,
+          audio.noiseSuppressionMode,
         ),
-        audio.sensibilidade,
+        audio.sensitivity,
         insert,
       );
     } catch {
       await insert?.dispose();
-      audio.definirMudo(true);
+      audio.setMuted(true);
       dependencies.notify(i18n.t("runtime.micOpenFailed"));
     }
     await dependencies.updateTracks();
@@ -327,12 +327,12 @@ export function createAudioActions(dependencies: {
     mode: NoiseSuppressionMode,
   ): Promise<void> {
     const audio = useAudio.getState();
-    audio.definirSupressaoDeRuido(mode);
-    if (!microphoneState.raw || audio.mudo) return;
+    audio.setNoiseSuppressionMode(mode);
+    if (!microphoneState.raw || audio.muted) return;
     const recaptured = await microphone.applyPreferences(
       microphoneState.raw,
-      useAudio.getState().preferenciasDoMicrofone,
-      useAudio.getState().microfoneId,
+      useAudio.getState().microphonePreferences,
+      useAudio.getState().microphoneId,
     );
     if (recaptured) microphoneState.raw = recaptured;
     await reprocessMicrophone();
@@ -340,7 +340,7 @@ export function createAudioActions(dependencies: {
   }
 
   async function changeOutput(id: string): Promise<void> {
-    useAudio.getState().definirSaidaId(id);
+    useAudio.getState().setOutputId(id);
     if (!(await setOutput(id)))
       dependencies.notify(i18n.t("runtime.outputUnavailable"));
   }

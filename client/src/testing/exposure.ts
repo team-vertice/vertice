@@ -43,16 +43,16 @@ export function expor(): void {
       return useCall.getState().sala;
     },
     get muted() {
-      return useAudio.getState().mudo;
+      return useAudio.getState().muted;
     },
     get deafened() {
-      return useAudio.getState().surdo;
+      return useAudio.getState().deafened;
     },
-    get avisosSonoros() {
-      return useAudio.getState().avisosSonoros;
+    get soundNotices() {
+      return useAudio.getState().soundNotices;
     },
     get micPrefs() {
-      return useAudio.getState().preferenciasDoMicrofone;
+      return useAudio.getState().microphonePreferences;
     },
     get qualidade() {
       return useStreaming.getState().quality;
@@ -152,10 +152,10 @@ export function expor(): void {
   // isolated warning, for example, that in real life comes from a room event.
   alvo.avisos = {
     tocar: (event: SoundNotice, ligado = false) =>
-      playNotice(event, useAudio.getState().avisosSonoros, ligado),
+      playNotice(event, useAudio.getState().soundNotices, ligado),
     decodificados: () => soundCache(),
     definirAtivos: (ativo: boolean) =>
-      useAudio.getState().definirAvisosSonoros(ativo),
+      useAudio.getState().setSoundNotices(ativo),
   };
 
   alvo.share = {
@@ -191,9 +191,9 @@ export function expor(): void {
       ganhoDoTom = ganho;
       oscilador.start();
       setMicrophoneCapture(async () => destination.stream);
-      if (!useAudio.getState().mudo) await toggleMicrophone();
+      if (!useAudio.getState().muted) await toggleMicrophone();
       await toggleMicrophone();
-      return { tocando: !useAudio.getState().mudo };
+      return { tocando: !useAudio.getState().muted };
     },
     /**
  * Publishes a tone as system sound. There is no browser path

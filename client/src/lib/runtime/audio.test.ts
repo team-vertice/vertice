@@ -64,12 +64,12 @@ describe("microphone in calls", () => {
     microphoneState.raw = null;
     microphoneState.processed = null;
     captureDevice.mockResolvedValue({ stream: STREAM });
-    useAudio.setState({ mudo: false, surdo: false, microfoneAntesDaSurdez: true });
+    useAudio.setState({ muted: false, deafened: false, microphoneBeforeDeafening: true });
     useCall.setState({ sala: null });
   });
 
   it("the default is unmuted — the call is not muted", () => {
-    expect(useAudio.getInitialState().mudo).toBe(false);
+    expect(useAudio.getInitialState().muted).toBe(false);
   });
 
   it("entering unmuted opens the capture: no 'unmuted' and no audio", async () => {
@@ -80,12 +80,12 @@ describe("microphone in calls", () => {
     expect(captureDevice).toHaveBeenCalledTimes(1);
     expect(events.tracks).toBe(1);
     expect(events.presence).toBe(1);
-    expect(useAudio.getState().mudo).toBe(false);
+    expect(useAudio.getState().muted).toBe(false);
   });
 
   it("entering muted does not open the microphone", async () => {
     useCall.setState({ sala: ROOM });
-    useAudio.setState({ mudo: true });
+    useAudio.setState({ muted: true });
     const { actions, events } = create();
     await actions.applyMicrophoneInRoom();
 
@@ -99,17 +99,17 @@ describe("microphone in calls", () => {
     const { actions, events } = create();
     await actions.applyMicrophoneInRoom();
 
-    expect(useAudio.getState().mudo).toBe(true);
+    expect(useAudio.getState().muted).toBe(true);
     expect(events.notices[0]).toMatch(/microfone/i);
     expect(events.presence).toBe(1);
   });
 
   it("outside of the call, the button is just the preference: don't hold the microphone", async () => {
-    useAudio.setState({ mudo: true });
+    useAudio.setState({ muted: true });
     const { actions, events } = create();
     await actions.toggleMicrophone();
 
-    expect(useAudio.getState().mudo).toBe(false);
+    expect(useAudio.getState().muted).toBe(false);
     expect(captureDevice).not.toHaveBeenCalled();
     expect(events.presence).toBe(1);
     expect(events.sounds).toContain("microphone");
@@ -118,12 +118,12 @@ describe("microphone in calls", () => {
 
   it("inside the call, unmuting opens the microphone for real", async () => {
     useCall.setState({ sala: ROOM });
-    useAudio.setState({ mudo: true });
+    useAudio.setState({ muted: true });
     const { actions, events } = create();
     await actions.toggleMicrophone();
 
     expect(captureDevice).toHaveBeenCalledTimes(1);
-    expect(useAudio.getState().mudo).toBe(false);
+    expect(useAudio.getState().muted).toBe(false);
     expect(events.tracks).toBe(1);
     expect(events.sounds).toContain("microphone");
     expect(events.soundOn.at(-1)).toBe(true);
@@ -135,23 +135,23 @@ describe("microphone in calls", () => {
     await actions.applyMicrophoneInRoom();
     await actions.toggleMicrophone();
 
-    expect(useAudio.getState().mudo).toBe(true);
+    expect(useAudio.getState().muted).toBe(true);
     expect(microphoneState.processed).toBeNull();
     expect(events.sounds).toContain("microphone");
     expect(events.soundOn.at(-1)).toBe(false);
   });
 
   it("deafening and undeafening announce opposite sounds", async () => {
-    useAudio.setState({ mudo: true, surdo: false, microfoneAntesDaSurdez: true });
+    useAudio.setState({ muted: true, deafened: false, microphoneBeforeDeafening: true });
     const { actions, events } = create();
 
     await actions.toggleDeafened();
-    expect(useAudio.getState().surdo).toBe(true);
+    expect(useAudio.getState().deafened).toBe(true);
     expect(events.sounds).toContain("deafened");
     expect(events.soundOn.at(-1)).toBe(false);
 
     await actions.toggleDeafened();
-    expect(useAudio.getState().surdo).toBe(false);
+    expect(useAudio.getState().deafened).toBe(false);
     expect(events.soundOn.at(-1)).toBe(true);
   });
 });

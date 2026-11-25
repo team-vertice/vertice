@@ -219,10 +219,10 @@ export function PalcoDeVoz({ aoAbrirVolume }: Props) {
   const tocando = useEffects((state) => state.playing);
   const { streams, mode, setMode } = useStreaming();
   const sharing = useStreaming((state) => state.sharing);
-  const muted = useAudio((state) => state.mudo);
-  const deafened = useAudio((state) => state.surdo);
+  const muted = useAudio((state) => state.muted);
+  const deafened = useAudio((state) => state.deafened);
   const speaking = useSpeaking();
-  const volumesDe = useAudio((state) => state.volumesDe);
+  const volumesOf = useAudio((state) => state.volumesOf);
   useAudio((state) => state.volumes); // monitors local adjustments
   const cameraLigada = useCamera((state) => state.enabled);
   const cameraLocal = useCamera((state) => state.local);
@@ -747,7 +747,7 @@ export function PalcoDeVoz({ aoAbrirVolume }: Props) {
 
         {participantes.map((person, indice) => {
           if (destaque?.id === person.id) return null;
-          const settings = volumesDe(person.name);
+          const settings = volumesOf(person.name);
           const porcentagem = Math.round(settings.voz * 100);
           const detalhe = settings.silenciado
             ? t("call.stage.mutedByYou")

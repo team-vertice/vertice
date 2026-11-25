@@ -17,7 +17,7 @@ interface Props {
 
 export function PainelDeVolume({ alvo, aoFechar }: Props) {
   const { t } = useTranslation();
-  const volumesDe = useAudio((state) => state.volumesDe);
+  const volumesOf = useAudio((state) => state.volumesOf);
   const { panel, style } = useFloatingPanel<HTMLElement>(
     alvo?.ancora ?? null,
     aoFechar,
@@ -26,7 +26,7 @@ export function PainelDeVolume({ alvo, aoFechar }: Props) {
   useAudio((state) => state.volumes);
 
   if (!alvo) return null;
-  const settings = volumesDe(alvo.nome);
+  const settings = volumesOf(alvo.nome);
   const mudar = (mudanca: Parameters<typeof adjustParticipantVolume>[2]) =>
     adjustParticipantVolume(alvo.peerId, alvo.nome, mudanca);
 

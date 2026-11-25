@@ -6,7 +6,7 @@ import { ConfiguracaoDeNotificacoes } from "./NotificationSettings";
 describe("notification configuration", () => {
   beforeEach(() => {
     localStorage.clear();
-    useAudio.setState({ notificacoes: true, somDasNotificacoes: true } as never);
+    useAudio.setState({ notifications: true, notificationSound: true } as never);
   });
 
   it("turn notifications on and off", () => {
@@ -14,20 +14,20 @@ describe("notification configuration", () => {
     const caixa = screen.getByTestId("notificacoes");
     expect(caixa).toBeChecked();
     fireEvent.click(caixa);
-    expect(useAudio.getState().notificacoes).toBe(false);
+    expect(useAudio.getState().notifications).toBe(false);
     fireEvent.click(caixa);
-    expect(useAudio.getState().notificacoes).toBe(true);
+    expect(useAudio.getState().notifications).toBe(true);
   });
 
   it("only turn off the sound of notifications", () => {
     render(<ConfiguracaoDeNotificacoes />);
     fireEvent.click(screen.getByTestId("som-das-notificacoes"));
-    expect(useAudio.getState().somDasNotificacoes).toBe(false);
-    expect(useAudio.getState().notificacoes).toBe(true);
+    expect(useAudio.getState().notificationSound).toBe(false);
+    expect(useAudio.getState().notifications).toBe(true);
   });
 
   it("without notifications, the sound option is disabled", () => {
-    useAudio.setState({ notificacoes: false } as never);
+    useAudio.setState({ notifications: false } as never);
     render(<ConfiguracaoDeNotificacoes />);
     expect(screen.getByTestId("som-das-notificacoes")).toBeDisabled();
   });

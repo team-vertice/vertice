@@ -24,7 +24,7 @@ const room = { code: "PATIO", name: "Pátio", description: "", icon: "⌁" };
 describe("ControlesDaChamada", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    useAudio.setState({ mudo: true, surdo: false });
+    useAudio.setState({ muted: true, deafened: false });
     useCall.setState({ situacao: "conectado", sala: room });
     useStreaming.setState({ sharing: false });
     useCamera.setState({ enabled: false, local: null, remoteStreams: {} });
@@ -37,7 +37,7 @@ describe("ControlesDaChamada", () => {
     await userEvent.click(botao);
     expect(runtime.toggleMicrophone).toHaveBeenCalledOnce();
 
-    act(() => useAudio.setState({ mudo: false }));
+    act(() => useAudio.setState({ muted: false }));
     expect(screen.getByTestId("botao-microfone")).toHaveAccessibleName("Desligar microfone");
   });
 
