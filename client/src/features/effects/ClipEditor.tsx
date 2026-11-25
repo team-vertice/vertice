@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useRef, type KeyboardEvent, type PointerEvent } from "react";
 import { useTranslation } from "react-i18next";
 import {
-  moverFim,
-  moverInicio,
-  moverTrecho,
-  picos,
+  moveEnd,
+  moveStart,
+  moveClip,
+  peaks,
   type Snippet,
 } from "@/lib/effects/audio";
 
@@ -27,14 +27,14 @@ export function EditorDeTrecho({ buffer, trecho, aoMudar }: Props) {
   const screen = useRef<HTMLCanvasElement>(null);
   const caixa = useRef<HTMLDivElement>(null);
   const duracao = buffer.duration;
-  const alturas = useMemo(() => picos(buffer, BARRAS), [buffer]);
+  const alturas = useMemo(() => peaks(buffer, BARRAS), [buffer]);
 
   useEffect(() => {
     const contexto = screen.current?.getContext("2d");
     if (!contexto) return;
     contexto.clearRect(0, 0, BARRAS * 3, ALTURA);
     alturas.forEach((altura, i) => {
-      const dentro = (i + 0.5) / BARRAS >= trecho.inicio / duracao && (i + 0.5) / BARRAS <= trecho.fim / duracao;
+      const dentro = (i + 0.5) / BARRAS >= trecho.start / duracao && (i + 0.5) / BARRAS <= trecho.end / duracao;
       contexto.fillStyle = dentro ? "rgba(199, 242, 119, 0.95)" : "rgba(142, 147, 142, 0.45)";
       const h = Math.max(2, altura * (ALTURA - 6));
       contexto.fillRect(i * 3, (ALTURA - h) / 2, 2, h);
@@ -49,9 +49,9 @@ export function EditorDeTrecho({ buffer, trecho, aoMudar }: Props) {
       const base = trecho;
       const move = (ev: globalThis.PointerEvent) => {
         const delta = ((ev.clientX - x0) / largura) * duracao;
-        if (modo === "inicio") aoMudar(moverInicio(base.inicio + delta, base.fim));
-        else if (modo === "fim") aoMudar(moverFim(base.fim + delta, base.inicio, duracao));
-        else aoMudar(moverTrecho(base, delta, duracao));
+        if (modo === "inicio") aoMudar(moveStart(base.start + delta, base.end));
+        else if (modo === "fim") aoMudar(moveEnd(base.end + delta, base.start, duracao));
+        else aoMudar(moveClip(base, delta, duracao));
       };
       const drop = () => {
         window.removeEventListener("pointermove", move);
@@ -72,14 +72,14 @@ export function EditorDeTrecho({ buffer, trecho, aoMudar }: Props) {
       const passo = sentido * PASSO_DO_TECLADO_S;
       aoMudar(
         modo === "inicio"
-          ? moverInicio(trecho.inicio + passo, trecho.fim)
-          : moverFim(trecho.fim + passo, trecho.inicio, duracao),
+          ? moveStart(trecho.start + passo, trecho.end)
+          : moveEnd(trecho.end + passo, trecho.start, duracao),
       );
     };
   }
 
-  const esquerda = (trecho.inicio / duracao) * 100;
-  const largura = ((trecho.fim - trecho.inicio) / duracao) * 100;
+  const esquerda = (trecho.start / duracao) * 100;
+  const largura = ((trecho.end - trecho.start) / duracao) * 100;
 
   return (
     <div className="trecho" ref={caixa} data-testid="editor-de-trecho">
@@ -96,7 +96,7 @@ export function EditorDeTrecho({ buffer, trecho, aoMudar }: Props) {
           aria-label={t("effects.editor.start")}
           aria-valuemin={0}
           aria-valuemax={duracao}
-          aria-valuenow={Number(trecho.inicio.toFixed(2))}
+          aria-valuenow={Number(trecho.start.toFixed(2))}
           onPointerDown={(e) => {
             e.stopPropagation();
             arrastar("inicio")(e);
@@ -110,7 +110,7 @@ export function EditorDeTrecho({ buffer, trecho, aoMudar }: Props) {
           aria-label={t("effects.editor.end")}
           aria-valuemin={0}
           aria-valuemax={duracao}
-          aria-valuenow={Number(trecho.fim.toFixed(2))}
+          aria-valuenow={Number(trecho.end.toFixed(2))}
           onPointerDown={(e) => {
             e.stopPropagation();
             arrastar("fim")(e);

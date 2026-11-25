@@ -6,13 +6,13 @@ import { useFloatingPanel } from "@/hooks/useFloatingPanel";
 import { abrirMicrofone } from "@/lib/audio/microphoneRecording";
 import { startRecording, type Recording } from "@/lib/chat/recorder";
 import {
-  ajustarImagem,
-  decodificar,
-  DURACAO_MAXIMA_S,
-  recortar,
-  TAMANHO_MAXIMO,
-  playSnippet,
-  trechoInicial,
+  resizeImage,
+  decodeAudio,
+  MAX_DURATION_S,
+  trimAudio,
+  MAX_SIZE,
+  playClip,
+  initialClip,
   type Snippet,
 } from "@/lib/effects/audio";
 import { criarEfeito, removeEffect, playEffect } from "@/lib/effects/client";
@@ -56,7 +56,7 @@ function New({ aoVoltar }: { aoVoltar: () => void }) {
   const [ouvindo, setOuvindo] = useState(false);
   const stop = useRef<(() => void) | null>(null);
   const [gravando, setGravando] = useState<Recording | null>(null);
-  const [restante, setRestante] = useState(DURACAO_MAXIMA_S);
+  const [restante, setRestante] = useState(MAX_DURATION_S);
   const [ocupado, setOcupado] = useState(false);
   const [failure, setErro] = useState<string | null>(null);
   const emCurso = useRef<Recording | null>(null);
@@ -80,10 +80,10 @@ function New({ aoVoltar }: { aoVoltar: () => void }) {
   async function usarAudio(blob: Blob) {
     esquecerAudio();
     try {
-      const decodificado = await decodificar(blob);
+      const decodificado = await decodeAudio(blob);
       setOriginal(blob);
       setBuffer(decodificado);
-      setTrecho(trechoInicial(decodificado.duration));
+      setTrecho(initialClip(decodificado.duration));
     } catch {
       setErro(t("effects.newEffect.errors.readAudio"));
     }
@@ -93,7 +93,7 @@ function New({ aoVoltar }: { aoVoltar: () => void }) {
     if (ouvindo) return stop.current?.();
     if (!buffer || !trecho) return;
     setOuvindo(true);
-    stop.current = playSnippet(buffer, trecho, () => setOuvindo(false));
+    stop.current = playClip(buffer, trecho, () => setOuvindo(false));
   }
 
   async function terminar(gravacao: Recording) {
@@ -110,11 +110,11 @@ function New({ aoVoltar }: { aoVoltar: () => void }) {
       emCurso.current = gravacao;
       setGravando(gravacao);
       esquecerAudio();
-      setRestante(DURACAO_MAXIMA_S);
+      setRestante(MAX_DURATION_S);
       const start = Date.now();
       const relogio = window.setInterval(() => {
         const falta =
-          DURACAO_MAXIMA_S - Math.floor((Date.now() - start) / 1000);
+          MAX_DURATION_S - Math.floor((Date.now() - start) / 1000);
         setRestante(Math.max(0, falta));
         // It went beyond 10 seconds or was stopped in another way: it closes by itself.
         if (falta <= 0 || emCurso.current !== gravacao) {
@@ -131,7 +131,7 @@ function New({ aoVoltar }: { aoVoltar: () => void }) {
     if (!file) return;
     setErro(null);
     try {
-      setIcone(await ajustarImagem(file));
+      setIcone(await resizeImage(file));
     } catch {
       setErro(t("effects.newEffect.errors.readImage"));
     }
@@ -148,13 +148,13 @@ function New({ aoVoltar }: { aoVoltar: () => void }) {
       return;
     setOcupado(true);
     // Entire audio that already fits remains as it is; otherwise, just the section, at WAV.
-    const inteiro = trecho.inicio < 0.01 && trecho.fim > buffer.duration - 0.01;
+    const inteiro = trecho.start < 0.01 && trecho.end > buffer.duration - 0.01;
     const audio =
       inteiro &&
       original.type.startsWith("audio/") &&
-      original.size <= TAMANHO_MAXIMO
+      original.size <= MAX_SIZE
         ? original
-        : await recortar(buffer, trecho);
+        : await trimAudio(buffer, trecho);
     const motivo = await criarEfeito(audio, text.trim(), icone.trim());
     setOcupado(false);
     if (motivo) setErro(motivo);
@@ -242,7 +242,7 @@ function New({ aoVoltar }: { aoVoltar: () => void }) {
 
       <div className="efeitos-campo">
         <span className="efeitos-rotulo">
-          {t("effects.newEffect.sound", { segundos: DURACAO_MAXIMA_S })}
+          {t("effects.newEffect.sound", { segundos: MAX_DURATION_S })}
         </span>
         <div className="efeitos-linha">
           {gravando ? (
@@ -291,10 +291,10 @@ function New({ aoVoltar }: { aoVoltar: () => void }) {
             <div className="efeitos-linha efeitos-trecho-info">
               <span data-testid="trecho-duracao">
                 {t("effects.newEffect.segment", {
-                  inicio: trecho.inicio.toFixed(1),
-                  fim: trecho.fim.toFixed(1),
-                  duracao: (trecho.fim - trecho.inicio).toFixed(1),
-                  maximo: DURACAO_MAXIMA_S,
+                  inicio: trecho.start.toFixed(1),
+                  fim: trecho.end.toFixed(1),
+                  duracao: (trecho.end - trecho.start).toFixed(1),
+                  maximo: MAX_DURATION_S,
                 })}
               </span>
             </div>
