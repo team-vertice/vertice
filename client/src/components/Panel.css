@@ -1,20 +1,7 @@
 /*
- * Floating panels, titles and form selectors. Owner: components/Panel.tsx, audio/effects
- * panels and screen selector. The global CSS is styles/base.css.
+ * Floating panels and form selectors. Owner: audio/effects panels and screen
+ * selector. The global CSS is styles/base.css.
  */
-
-.painel__titulo {
-  margin: 0 0 4px;
-  font-size: 0.82rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--muted);
-}
-.painel__descricao {
-  margin: 0 0 12px;
-  font-size: 0.82rem;
-  color: var(--faint);
-}
 
 /*
  * Floating panel taller than the screen: on a phone in landscape it went past the edge
