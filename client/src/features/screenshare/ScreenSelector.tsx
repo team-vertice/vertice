@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { startStreaming } from "@/lib/runtime";
 import { useStreaming } from "@/stores/streaming";
 
-const resolucoes = [
+const resolutions = [
   { valor: 720, rotuloKey: "share.resolutions.720" },
   { valor: 1080, rotuloKey: "share.resolutions.1080" },
   { valor: 1440, rotuloKey: "share.resolutions.1440" },
@@ -17,24 +17,24 @@ const bitrates = [
   { valor: 256_000, rotuloKey: "share.bitrates.256" },
 ] as const;
 
-const quadros = [
+const frameRates = [
   { valor: 15, rotuloKey: "share.frames.15" },
   { valor: 30, rotuloKey: "share.frames.30" },
   { valor: 60, rotuloKey: "share.frames.60" },
 ] as const;
 
-export function SeletorDeTela() {
+export function ScreenSelector() {
   const { t } = useTranslation();
   const state = useStreaming();
-  if (!state.seletorAberto) return null;
+  if (!state.selectorOpen) return null;
 
-  const fontes = state.fontes.filter(
-    (fonte) => fonte.kind === state.tipoDeFonte,
+  const sources = state.sources.filter(
+    (fonte) => fonte.kind === state.sourceType,
   );
 
   const confirm = () => {
-    if (!state.fonteEscolhida) return;
-    state.fecharSeletor();
+    if (!state.selectedSource) return;
+    state.closeSelector();
     void startStreaming();
   };
 
@@ -52,7 +52,7 @@ export function SeletorDeTela() {
           className="modal-close"
           aria-label={t("share.close")}
           data-testid="fechar-seletor"
-          onClick={state.fecharSeletor}
+          onClick={state.closeSelector}
         >
           {"×"}
         </button>
@@ -64,17 +64,17 @@ export function SeletorDeTela() {
           role="tablist"
           aria-label={t("share.sourceType")}
         >
-          {(["screen", "window"] as const).map((tipo) => (
+          {(["screen", "window"] as const).map((type) => (
             <button
-              key={tipo}
+              key={type}
               type="button"
               role="tab"
-              aria-selected={state.tipoDeFonte === tipo}
-              className={`share-tab ${state.tipoDeFonte === tipo ? "active" : ""}`}
-              data-testid={`aba-${tipo}`}
-              onClick={() => state.definirTipoDeFonte(tipo)}
+              aria-selected={state.sourceType === type}
+              className={`share-tab ${state.sourceType === type ? "active" : ""}`}
+              data-testid={`aba-${type}`}
+              onClick={() => state.setSourceType(type)}
             >
-              {tipo === "screen" ? t("share.screens") : t("share.windows")}
+              {type === "screen" ? t("share.screens") : t("share.windows")}
             </button>
           ))}
         </div>
@@ -85,22 +85,22 @@ export function SeletorDeTela() {
           aria-label={t("share.sources")}
           tabIndex={0}
         >
-          {fontes.map((fonte) => (
+          {sources.map((source) => (
             <button
-              key={fonte.id}
+              key={source.id}
               type="button"
               role="option"
-              aria-selected={state.fonteEscolhida === fonte.id}
-              className={`share-source ${state.fonteEscolhida === fonte.id ? "active" : ""}`}
-              data-testid={`fonte-${fonte.id}`}
-              onClick={() => state.escolherFonte(fonte.id)}
+              aria-selected={state.selectedSource === source.id}
+              className={`share-source ${state.selectedSource === source.id ? "active" : ""}`}
+              data-testid={`fonte-${source.id}`}
+              onClick={() => state.selectSource(source.id)}
               onDoubleClick={confirm}
             >
-              {fonte.thumbnail && <img src={fonte.thumbnail} alt="" />}
-              <span>{fonte.name}</span>
+              {source.thumbnail && <img src={source.thumbnail} alt="" />}
+              <span>{source.name}</span>
             </button>
           ))}
-          {fontes.length === 0 && (
+          {sources.length === 0 && (
             <p className="share-empty">{t("share.empty")}</p>
           )}
         </div>
@@ -109,16 +109,16 @@ export function SeletorDeTela() {
           <label className="share-output">
             <span>{t("share.resolution")}</span>
             <select
-              value={state.qualidade.altura}
+              value={state.quality.altura}
               data-testid="resolucao"
               onChange={(event) =>
-                state.definirQualidade({
-                  ...state.qualidade,
+                state.setQuality({
+                  ...state.quality,
                   altura: Number(event.target.value),
                 })
               }
             >
-              {resolucoes.map((item) => (
+              {resolutions.map((item) => (
                 <option key={item.valor} value={item.valor}>
                   {t(item.rotuloKey)}
                 </option>
@@ -128,11 +128,11 @@ export function SeletorDeTela() {
           <label className="share-output">
             <span>{t("share.audioQuality")}</span>
             <select
-              value={state.qualidade.audio}
+              value={state.quality.audio}
               data-testid="bitrate-do-audio"
               onChange={(event) =>
-                state.definirQualidade({
-                  ...state.qualidade,
+                state.setQuality({
+                  ...state.quality,
                   audio: Number(event.target.value),
                 })
               }
@@ -147,16 +147,16 @@ export function SeletorDeTela() {
           <label className="share-output">
             <span>{t("share.frameRate")}</span>
             <select
-              value={state.qualidade.fps}
+              value={state.quality.fps}
               data-testid="taxa-de-quadros"
               onChange={(event) =>
-                state.definirQualidade({
-                  ...state.qualidade,
+                state.setQuality({
+                  ...state.quality,
                   fps: Number(event.target.value),
                 })
               }
             >
-              {quadros.map((item) => (
+              {frameRates.map((item) => (
                 <option key={item.valor} value={item.valor}>
                   {t(item.rotuloKey)}
                 </option>
@@ -169,11 +169,11 @@ export function SeletorDeTela() {
           <label className="share-switch">
             <input
               type="checkbox"
-              checked={state.comAudio}
-              disabled={!state.audioDisponivel}
+              checked={state.withAudio}
+              disabled={!state.audioAvailable}
               data-testid="com-audio"
               onChange={(event) =>
-                state.definirComAudio(event.target.checked)
+                state.setWithAudio(event.target.checked)
               }
             />
             <span className="share-switch-track" aria-hidden="true">
@@ -182,23 +182,23 @@ export function SeletorDeTela() {
             <span className="share-switch-text">
               <strong>{t("share.systemAudio")}</strong>
               <small data-testid="nota-do-audio">
-                {!state.audioDisponivel
+                {!state.audioAvailable
                   ? t("share.audioUnavailable")
-                  : state.audioExcluiProprio
+                  : state.audioExcludesSelf
                     ? t("share.audioWithoutCall")
                     : t("share.audioWithCut")}
               </small>
             </span>
           </label>
-          {state.comAudio && state.saidas.length > 0 && (
+          {state.withAudio && state.outputs.length > 0 && (
             <label className="share-output">
               <span>{t("share.capturedOutput")}</span>
               <select
-                value={state.saidaEscolhida ?? ""}
+                value={state.selectedOutput ?? ""}
                 data-testid="saida-de-audio"
-                onChange={(event) => state.definirSaida(event.target.value)}
+                onChange={(event) => state.setOutput(event.target.value)}
               >
-                {state.saidas.map((output) => (
+                {state.outputs.map((output) => (
                   <option key={output.id} value={output.id}>
                     {output.name}
                   </option>
@@ -213,14 +213,14 @@ export function SeletorDeTela() {
             type="button"
             className="secondary-button"
             data-testid="cancelar-compartilhamento"
-            onClick={state.fecharSeletor}
+            onClick={state.closeSelector}
           >
             {t("share.cancel")}
           </button>
           <button
             type="button"
             className="primary-button"
-            disabled={!state.fonteEscolhida}
+            disabled={!state.selectedSource}
             data-testid="confirmar-compartilhamento"
             onClick={confirm}
           >

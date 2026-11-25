@@ -153,12 +153,12 @@ export function createStreamingActions(dependencias: {
       dependencias.avisar(i18n.t("runtime.listScreensFailed"));
       return false;
     }
-    useStreaming.getState().abrirSeletor({
-      fontes: fontes.sources,
-      saidas: saidas.outputs ?? [],
-      audioDisponivel: Boolean(saidas.available),
-      audioExcluiProprio: Boolean(saidas.excludesSelf),
-      modoDeAudio: saidas.mode ?? "desconhecido",
+    useStreaming.getState().openSelector({
+      sources: fontes.sources,
+      outputs: saidas.outputs ?? [],
+      audioAvailable: Boolean(saidas.available),
+      audioExcludesSelf: Boolean(saidas.excludesSelf),
+      audioMode: saidas.mode ?? "unknown",
     });
     return false;
   }
@@ -191,7 +191,7 @@ export function createStreamingActions(dependencias: {
         estadoDaTransmissao.som = null;
         estadoDaTransmissao.somBruto = null;
         estadoDaTransmissao.capturaExcluiProprio = false;
-        useStreaming.getState().definirCompartilhando(true);
+        useStreaming.getState().setSharing(true);
         dependencias.som("screen");
         await dependencias.atualizarTracks();
         dependencias.anunciarPresenca();
@@ -212,12 +212,12 @@ export function createStreamingActions(dependencias: {
     }
 
     if (ponte) {
-      if (noWindows() && transmission.comAudio)
+      if (noWindows() && transmission.withAudio)
         fluxoProcessLoopback = await criarFluxoProcessLoopback(ponte);
       const preparo = await ponte.prepareCapture({
-        sourceId: transmission.fonteEscolhida ?? "",
-        withSystemAudio: transmission.comAudio,
-        outputId: transmission.comAudio ? transmission.saidaEscolhida : null,
+        sourceId: transmission.selectedSource ?? "",
+        withSystemAudio: transmission.withAudio,
+        outputId: transmission.withAudio ? transmission.selectedOutput : null,
       });
       erroDoAudioSistema = preparo.error ?? null;
       rotuloDoAudio = preparo.audioLabel ?? null;
@@ -236,7 +236,7 @@ export function createStreamingActions(dependencias: {
       }
       if (
         noWindows() &&
-        transmission.comAudio &&
+        transmission.withAudio &&
         !modoProcessLoopback &&
         !modoLoopbackComCancelamento
       )
@@ -254,14 +254,14 @@ export function createStreamingActions(dependencias: {
         limite,
         navigator.mediaDevices.getDisplayMedia({
           video: ponte
-            ? videoConstraints(transmission.qualidade)
+            ? videoConstraints(transmission.quality)
             : {
-                ...videoConstraints(transmission.qualidade),
+                ...videoConstraints(transmission.quality),
                 displaySurface: "monitor",
               },
           // Windows captures the loopback along with the video; on Linux, the source is separate.
           audio: ponte
-            ? noWindows() && transmission.comAudio && modoLoopbackComCancelamento
+            ? noWindows() && transmission.withAudio && modoLoopbackComCancelamento
             : ({ systemAudio: "include" } as MediaTrackConstraints),
         } as DisplayMediaStreamOptions),
       ]);
@@ -322,12 +322,12 @@ export function createStreamingActions(dependencias: {
           : startGate(cancelado ?? estadoDaTransmissao.som);
     }
 
-    useStreaming.getState().definirCompartilhando(true);
+    useStreaming.getState().setSharing(true);
     dependencias.som("screen");
     await dependencias.atualizarTracks();
     dependencias.anunciarPresenca();
 
-    if (!transmission.comAudio)
+    if (!transmission.withAudio)
       dependencias.avisar(i18n.t("runtime.sharedNoSystemAudio"));
     else if (estadoDaTransmissao.som?.getAudioTracks().length)
       dependencias.avisar(
@@ -364,7 +364,7 @@ export function createStreamingActions(dependencias: {
     estadoDaTransmissao.somBruto = null;
     estadoDaTransmissao.capturaExcluiProprio = false;
     await getDesktopBridge()?.releaseCapture();
-    useStreaming.getState().definirCompartilhando(false);
+    useStreaming.getState().setSharing(false);
     await dependencias.atualizarTracks();
     dependencias.anunciarPresenca();
   }

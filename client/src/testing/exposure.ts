@@ -55,16 +55,16 @@ export function expor(): void {
       return useAudio.getState().preferenciasDoMicrofone;
     },
     get qualidade() {
-      return useStreaming.getState().qualidade;
+      return useStreaming.getState().quality;
     },
     get screenSharing() {
-      return useStreaming.getState().compartilhando;
+      return useStreaming.getState().sharing;
     },
     get modo() {
-      return useStreaming.getState().modo;
+      return useStreaming.getState().mode;
     },
     get transmissoes() {
-      return useStreaming.getState().transmissoes;
+      return useStreaming.getState().streams;
     },
     get microfone() {
       return appliedChain();

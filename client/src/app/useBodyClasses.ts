@@ -11,12 +11,12 @@ import { useStreaming } from "@/stores/streaming";
  */
 export function useBodyClasses(): void {
   const naSala = useCall((state) => Boolean(state.sala));
-  const modo = useStreaming((state) => state.modo);
+  const mode = useStreaming((state) => state.mode);
   // The local preview counts as on-stage video: it is what appears when you
   // shares and no one else is transmitting.
-  const transmissoes = useStreaming((state) => state.transmissoes.length);
-  const sharing = useStreaming((state) => state.compartilhando);
-  const temTransmissao = transmissoes > 0 || sharing;
+  const streams = useStreaming((state) => state.streams.length);
+  const sharing = useStreaming((state) => state.sharing);
+  const temTransmissao = streams > 0 || sharing;
   // Highlighted, the chat is in another window: here there is no drawer to push the
   // room. Outside of a call it also pushes — reading a room's chat shows the
   // room in the center, and the drawer cannot cover what is being read.
@@ -41,8 +41,8 @@ export function useBodyClasses(): void {
 
   useEffect(() => {
     document.body.classList.remove("view-grade", "view-destaque", "view-transmissao");
-    document.body.classList.add(`view-${modo}`);
-  }, [modo]);
+    document.body.classList.add(`view-${mode}`);
+  }, [mode]);
 
   useEffect(() => {
     const sincronizar = () =>

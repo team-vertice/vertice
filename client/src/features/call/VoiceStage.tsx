@@ -217,8 +217,8 @@ export function PalcoDeVoz({ aoAbrirVolume }: Props) {
     room && vpnCode === room.code && vpnPhase === "connected",
   );
   const tocando = useEffects((state) => state.tocando);
-  const { transmissoes, modo, definirModo } = useStreaming();
-  const sharing = useStreaming((state) => state.compartilhando);
+  const { streams, mode, setMode } = useStreaming();
+  const sharing = useStreaming((state) => state.sharing);
   const muted = useAudio((state) => state.mudo);
   const deafened = useAudio((state) => state.surdo);
   const speaking = useSpeaking();
@@ -230,11 +230,11 @@ export function PalcoDeVoz({ aoAbrirVolume }: Props) {
 
   const totalPessoas = participantes.length + 1;
   const total =
-    totalPessoas + (sharing ? 1 : 0) + transmissoes.length;
+    totalPessoas + (sharing ? 1 : 0) + streams.length;
   const meuNome = name || t("call.stage.guest");
-  const telaAtiva = sharing || transmissoes.length > 0;
+  const telaAtiva = sharing || streams.length > 0;
   // In Grid, a screen share is one more tile — not a separate board below the grid.
-  const preencherGrade = modo === "grid" && Boolean(room);
+  const preencherGrade = mode === "grid" && Boolean(room);
   const gradeRef = useRef<HTMLDivElement>(null);
   const [gradeLayout, setGradeLayout] = useState({
     colunas: 1,
@@ -255,7 +255,7 @@ export function PalcoDeVoz({ aoAbrirVolume }: Props) {
   } | null>(null);
   const [controlesOciosos, setControlesOciosos] = useState(false);
   const [emTelaCheia, setEmTelaCheia] = useState(false);
-  const palcoDestacado = useStreaming((state) => state.palcoDestacado);
+  const stageDetached = useStreaming((state) => state.stageDetached);
   const ociosidadeRef = useRef<number | null>(null);
   const sobreControlesRef = useRef(false);
 
@@ -384,7 +384,7 @@ export function PalcoDeVoz({ aoAbrirVolume }: Props) {
   }, [preencherGrade, total, room?.code]);
 
   const temDestaque = Boolean(
-    !telaAtiva && modo !== "grid" && room,
+    !telaAtiva && mode !== "grid" && room,
   );
 
   // The main tile in Focus/Cinema keeps the same 16:10 proportion as the grid
@@ -424,7 +424,7 @@ export function PalcoDeVoz({ aoAbrirVolume }: Props) {
       observador.disconnect();
       janelaDoElemento.removeEventListener("resize", calcular);
     };
-  }, [temDestaque, modo]);
+  }, [temDestaque, mode]);
 
   // The stage controls float over the top of the screen, above the header. They
   // are fixed so the content area (which clips its overflow in the video modes)
@@ -478,7 +478,7 @@ export function PalcoDeVoz({ aoAbrirVolume }: Props) {
       janelaDoElemento.removeEventListener("resize", medir);
       janelaDoElemento.removeEventListener("scroll", medir, true);
     };
-  }, [modo, telaAtiva]);
+  }, [mode, telaAtiva]);
 
   if (!room) return null;
 
@@ -512,7 +512,7 @@ export function PalcoDeVoz({ aoAbrirVolume }: Props) {
   const falanteLocal = falanteId === SELF;
 
   let destaque: DestaqueDoPalcoProps | null = null;
-  if (!telaAtiva && modo !== "grid" && falanteId) {
+  if (!telaAtiva && mode !== "grid" && falanteId) {
     if (falanteLocal) {
       destaque = {
         tipo: cameraPropria && cameraLocal ? "camera" : "pessoa",
@@ -610,11 +610,11 @@ export function PalcoDeVoz({ aoAbrirVolume }: Props) {
               <button
                 key={item.valor}
                 type="button"
-                className={`view-button ${modo === item.valor ? "active" : ""}`}
+                className={`view-button ${mode === item.valor ? "active" : ""}`}
                 title={t(item.rotuloKey)}
                 aria-label={t(item.rotuloKey)}
                 data-testid={`modo-${item.valor}`}
-                onClick={() => definirModo(item.valor)}
+                onClick={() => setMode(item.valor)}
               >
                 {item.icone}
               </button>
@@ -902,7 +902,7 @@ export function PalcoDeVoz({ aoAbrirVolume }: Props) {
           </div>
         )}
         {preencherGrade &&
-          transmissoes.map((peerId, indice) => (
+          streams.map((peerId, indice) => (
             <div
               className="participant grid-media"
               key={`midia-${peerId}`}
@@ -927,7 +927,7 @@ export function PalcoDeVoz({ aoAbrirVolume }: Props) {
           data-testid="grade-de-transmissoes"
         >
           <PreviaLocal />
-          {transmissoes.map((peerId) => (
+          {streams.map((peerId) => (
             <VideoRemoto
               key={peerId}
               peerId={peerId}
@@ -941,7 +941,7 @@ export function PalcoDeVoz({ aoAbrirVolume }: Props) {
         </div>
       )}
 
-      {!isMobileDevice() && !palcoDestacado && (
+      {!isMobileDevice() && !stageDetached && (
         <div
           className="stage-corner-actions"
           onPointerEnter={() => {
@@ -961,7 +961,7 @@ export function PalcoDeVoz({ aoAbrirVolume }: Props) {
               title={t("call.stage.detach")}
               aria-label={t("call.stage.detach")}
               data-testid="destacar-palco"
-              onClick={() => useStreaming.getState().destacarPalco()}
+              onClick={() => useStreaming.getState().detachStage()}
             >
               <Icon name="pop-out" size={15} />
             </button>

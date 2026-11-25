@@ -17,7 +17,7 @@ import { useStreaming } from "@/stores/streaming";
  */
 export function PreviaLocal() {
   const { t } = useTranslation();
-  const sharing = useStreaming((state) => state.compartilhando);
+  const sharing = useStreaming((state) => state.sharing);
   const emFoco = useWindowFocus();
   const video = useRef<HTMLVideoElement>(null);
 

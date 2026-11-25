@@ -20,7 +20,7 @@ export function JanelaDoPalco({ aoAbrirVolume }: Props) {
   const [alvo, setAlvo] = useState<HTMLElement | null>(null);
 
   useEffect(() => {
-    const { recolherPalco } = useStreaming.getState();
+    const { attachStage: recolherPalco } = useStreaming.getState();
     const largura = 960;
     const altura = 620;
     const filha = window.open(
@@ -86,7 +86,7 @@ export function JanelaDoPalco({ aoAbrirVolume }: Props) {
     filha.focus();
 
     // Closing the window (using the system's X) brings the stage back.
-    const aoFechar = () => useStreaming.getState().recolherPalco();
+    const aoFechar = () => useStreaming.getState().attachStage();
     filha.addEventListener("pagehide", aoFechar);
     return () => {
       filha.removeEventListener("pagehide", aoFechar);

@@ -26,7 +26,7 @@ describe("ControlesDaChamada", () => {
     vi.clearAllMocks();
     useAudio.setState({ mudo: true, surdo: false });
     useCall.setState({ situacao: "conectado", sala: room });
-    useStreaming.setState({ compartilhando: false });
+    useStreaming.setState({ sharing: false });
     useCamera.setState({ enabled: false, local: null, remoteStreams: {} });
   });
 
@@ -140,7 +140,7 @@ describe("ControlesDaChamada", () => {
   });
 
   it("sharing, the same button ends the stream", async () => {
-    useStreaming.setState({ compartilhando: true });
+    useStreaming.setState({ sharing: true });
     render(<ControlesDaChamada ajustesAbertos={false} aoAlternarAjustes={() => {}} />);
     await userEvent.click(screen.getByTestId("botao-tela"));
     expect(runtime.stopStreaming).toHaveBeenCalledOnce();

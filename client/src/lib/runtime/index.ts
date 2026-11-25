@@ -116,7 +116,7 @@ function terminarSessao(motivo: string | null): void {
   pararMicrofone();
   void manterChamadaNativa(false);
   void cameraActions.stopCamera();
-  if (useStreaming.getState().compartilhando) void stopStreaming();
+  if (useStreaming.getState().sharing) void stopStreaming();
   const call = useCall.getState();
   call.limparSessao();
   // Who sees a channel (and its bot commands) and who organizes the
@@ -156,7 +156,7 @@ const pares = new PeerManager({
       useCall.getState().participantes.find((p) => p.id === peerId)?.camera,
     ),
   iceServers: () => iceServers,
-  qualidade: () => useStreaming.getState().qualidade,
+  qualidade: () => useStreaming.getState().quality,
   cameraQuality: () => useCamera.getState().quality,
   meuId: () => useCall.getState().meuId,
   tracksLocais: () => ({
@@ -288,7 +288,7 @@ function aplicarVolumesDe(peerId: string): void {
  */
 function atualizarTransmissoes(): void {
   const { participantes } = useCall.getState();
-  const noPalco = useStreaming.getState().transmissoes;
+  const noPalco = useStreaming.getState().streams;
   const candidatos = participantes.map((participante) => ({
     id: participante.id,
     sharing: participante.sharing,
@@ -299,7 +299,7 @@ function atualizarTransmissoes(): void {
   }));
   useStreaming
     .getState()
-    .definirTransmissoes(whoToShowOnStage(candidatos, noPalco));
+    .setStreams(whoToShowOnStage(candidatos, noPalco));
 }
 
 function anunciarPresenca(): void {
@@ -307,7 +307,7 @@ function anunciarPresenca(): void {
   sinalizacao.enviar({
     type: "presence",
     muted: mudo,
-    screenSharing: useStreaming.getState().compartilhando,
+    screenSharing: useStreaming.getState().sharing,
     deafened: surdo,
     camera: useCamera.getState().enabled,
   });
@@ -1091,7 +1091,7 @@ export function sairDaSala(): void {
   useCall.getState().definirSala(null);
   sinalizacao.salaParaRetomar = null;
   void manterChamadaNativa(false);
-  if (useStreaming.getState().compartilhando) void stopStreaming();
+  if (useStreaming.getState().sharing) void stopStreaming();
   pararMicrofone();
   void cameraActions.stopCamera();
   anunciarPresenca();
@@ -1167,7 +1167,7 @@ export async function publicarSomDaTransmissaoParaTeste(
   // The sound is generated inside: nothing from the app enters it, so there is no feedback
   // to remove and the capture can be treated as "deletion at source".
   estadoDaTransmissao.capturaExcluiProprio = true;
-  useStreaming.getState().definirCompartilhando(Boolean(stream));
+  useStreaming.getState().setSharing(Boolean(stream));
   await pares.atualizarTracks();
   anunciarPresenca();
   atualizarTransmissoes();

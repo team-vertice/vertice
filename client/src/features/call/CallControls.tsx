@@ -52,7 +52,7 @@ export function ControlesDaChamada({
   const podeCamera = (resumo ?? room)?.podeCamera !== false;
   const podeTela = (resumo ?? room)?.podeTela !== false;
   const podeEfeitos = (resumo ?? room)?.podeEfeitos !== false;
-  const sharing = useStreaming((state) => state.compartilhando);
+  const sharing = useStreaming((state) => state.sharing);
   const camera = useCamera((state) => state.enabled);
   // Android browsers have no getDisplayMedia; the native app uses
   // MediaProjection. If a share is already running, always keep the stop button.

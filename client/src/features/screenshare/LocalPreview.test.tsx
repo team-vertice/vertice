@@ -17,7 +17,7 @@ beforeEach(() => {
   vi.spyOn(document, "hasFocus").mockImplementation(() => temFoco);
   vi.spyOn(HTMLMediaElement.prototype, "play").mockImplementation(play);
   vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(pause);
-  useStreaming.setState({ compartilhando: true });
+  useStreaming.setState({ sharing: true });
 });
 
 const desfocar = () => {
@@ -36,7 +36,7 @@ const focar = () => {
 
 describe("preview of the share itself", () => {
   it("does not appear when you are not sharing", () => {
-    useStreaming.setState({ compartilhando: false });
+    useStreaming.setState({ sharing: false });
     render(<PreviaLocal />);
     expect(screen.queryByTestId("previa-local")).not.toBeInTheDocument();
   });
@@ -63,7 +63,7 @@ describe("preview of the share itself", () => {
   it("losing focus doesn't stop sharing", () => {
     render(<PreviaLocal />);
     desfocar();
-    expect(useStreaming.getState().compartilhando).toBe(true);
+    expect(useStreaming.getState().sharing).toBe(true);
     expect(screen.getByTestId("previa-pausada")).toHaveTextContent(
       "você continua compartilhando",
     );

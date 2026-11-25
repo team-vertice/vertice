@@ -34,7 +34,7 @@ import { AppNotice } from "@/features/downloads/AppNotice";
 import { MenuDeModeracao } from "@/features/moderation/ModerationMenu";
 import { CartaoDeUsuario } from "@/features/profile/UserCard";
 import { BarraDeTitulo } from "@/features/window/TitleBar";
-import { SeletorDeTela } from "@/features/screenshare/ScreenSelector";
+import { ScreenSelector } from "@/features/screenshare/ScreenSelector";
 import {
   closeTextRoom,
   connectChat,
@@ -110,7 +110,7 @@ export function App() {
   // login modal behind it would only invite an attempt that cannot work.
   const semConexao = useCall((state) => state.situacao === "sem-conexao");
   const chatDestacado = useChat((state) => state.destacado);
-  const palcoDestacado = useStreaming((state) => state.palcoDestacado);
+  const stageDetached = useStreaming((state) => state.stageDetached);
   const lendoDeFora = useChat((state) => state.deFora);
   const codigoLido = useChat((state) => state.sala);
   const onlineNoInicio = useOnlineInChannel(null);
@@ -261,7 +261,7 @@ export function App() {
   }, [room, salaDeTexto, lendoDeFora]);
 
   useEffect(() => {
-    if (!room) useStreaming.getState().recolherPalco();
+    if (!room) useStreaming.getState().attachStage();
   }, [room]);
 
   const executarAtalho = useCallback((acao: AcaoDeAtalho) => {
@@ -507,7 +507,7 @@ export function App() {
                     </div>
 
                     {!inicio && room ? (
-                      palcoDestacado ? (
+                      stageDetached ? (
                         <section
                           className="room-notes palco-destacado"
                           data-testid="palco-em-janela-separada"
@@ -520,7 +520,7 @@ export function App() {
                               type="button"
                               className="shake-all"
                               onClick={() =>
-                                useStreaming.getState().recolherPalco()
+                                useStreaming.getState().attachStage()
                               }
                             >
                               {t("call.stage.bringBack")}
@@ -586,7 +586,7 @@ export function App() {
         aberto={cargosAbertos}
         aoFechar={() => setCargosAbertos(false)}
       />
-      <SeletorDeTela />
+      <ScreenSelector />
       <CriarSalaModal
         aberto={criandoSala}
         aoFechar={() => setCriandoSala(false)}
@@ -620,7 +620,7 @@ export function App() {
         alvo={alvoDoVolume}
         aoFechar={() => setAlvoDoVolume(null)}
       />
-      {room && palcoDestacado && <JanelaDoPalco aoAbrirVolume={abrirVolume} />}
+      {room && stageDetached && <JanelaDoPalco aoAbrirVolume={abrirVolume} />}
       {/*
        * In the text room, the chat is already the center of the screen: no drawer or FAB.
        */}
