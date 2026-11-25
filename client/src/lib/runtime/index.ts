@@ -22,7 +22,7 @@ import type { ServerMessage, RemotePeer } from "@/types/signaling-internal";
 import { createAttentionActions } from "./attention";
 import { createAudioActions, estadoDoMicrofone } from "./audio";
 import { createStreamingActions, estadoDaTransmissao } from "./streaming";
-import { createCameraActions, estadoDaCamera } from "./camera";
+import { createCameraActions, cameraState } from "./camera";
 import { manterChamadaNativa } from "@/lib/native/background";
 import { tocarAviso } from "../audio/notices";
 import {
@@ -115,7 +115,7 @@ function terminarSessao(motivo: string | null): void {
   desmontarPares();
   pararMicrofone();
   void manterChamadaNativa(false);
-  void acoesDeCamera.pararCamera();
+  void cameraActions.stopCamera();
   if (useStreaming.getState().compartilhando) void stopStreaming();
   const call = useCall.getState();
   call.limparSessao();
@@ -138,12 +138,12 @@ function reentrarNaSalaSePreciso(): void {
   });
 }
 
-function sincronizarCamera(peerId: string): void {
+function syncCamera(peerId: string): void {
   const fluxo = pares.obter(peerId)?.fluxoCamera ?? null;
   const tem = Boolean(
     fluxo?.getVideoTracks().some((track) => track.readyState !== "ended"),
   );
-  useCamera.getState().definirRemota(peerId, tem ? fluxo : null);
+  useCamera.getState().setRemote(peerId, tem ? fluxo : null);
 }
 
 const pares = new PeerManager({
@@ -157,13 +157,13 @@ const pares = new PeerManager({
     ),
   iceServers: () => iceServers,
   qualidade: () => useStreaming.getState().qualidade,
-  qualidadeDaCamera: () => useCamera.getState().qualidade,
+  cameraQuality: () => useCamera.getState().quality,
   meuId: () => useCall.getState().meuId,
   tracksLocais: () => ({
     microfone: estadoDoMicrofone.processado?.getAudioTracks()[0] ?? null,
     somDaTransmissao: estadoDaTransmissao.som?.getAudioTracks()[0] ?? null,
     tela: estadoDaTransmissao.telaStream?.getVideoTracks()[0] ?? null,
-    camera: estadoDaCamera.stream?.getVideoTracks()[0] ?? null,
+    camera: cameraState.stream?.getVideoTracks()[0] ?? null,
   }),
   enviarSinal: (to, sinal) =>
     sinalizacao.enviar({ type: "signal", to: to, signal: sinal }),
@@ -175,7 +175,7 @@ const pares = new PeerManager({
     if (tipo === "transmissao") atualizarTransmissoes();
   },
   aoMudarVideo: (peerId) => atualizarTransmissoes(),
-  aoMudarCamera: (peerId) => sincronizarCamera(peerId),
+  aoMudarCamera: (peerId) => syncCamera(peerId),
   aoMudarEstado: (peerId, state) =>
     useCall.getState().alterarParticipante(peerId, { conexao: state }),
   aoFalhar: (peerId) => {
@@ -209,22 +209,22 @@ const acoesDeAudio = createAudioActions({
   atualizarTracks: () => pares.atualizarTracks(),
 });
 
-const acoesDeCamera = createCameraActions({
-  avisar: (message) => avisar(message),
-  anunciarPresenca,
-  atualizarTracks: () => pares.atualizarTracks(),
+const cameraActions = createCameraActions({
+  notify: (message) => avisar(message),
+  announcePresence: anunciarPresenca,
+  updateTracks: () => pares.atualizarTracks(),
 });
 
-export const alternarCamera = (): Promise<void> =>
-  acoesDeCamera.alternarCamera();
-export const pararCamera = (): Promise<void> => acoesDeCamera.pararCamera();
-export const listarCameras = (): Promise<void> =>
-  acoesDeCamera.listarDispositivos();
-export const escolherCamera = (id: string): Promise<void> =>
-  acoesDeCamera.escolherDispositivo(id);
-export const escolherQualidadeDaCamera = (
-  qualidade: CameraQuality,
-): Promise<void> => acoesDeCamera.escolherQualidade(qualidade);
+export const toggleCamera = (): Promise<void> =>
+  cameraActions.toggleCamera();
+export const stopCamera = (): Promise<void> => cameraActions.stopCamera();
+export const listCameras = (): Promise<void> =>
+  cameraActions.listDevices();
+export const selectCamera = (id: string): Promise<void> =>
+  cameraActions.selectDevice(id);
+export const selectCameraQuality = (
+  quality: CameraQuality,
+): Promise<void> => cameraActions.selectQuality(quality);
 
 export const temTurn = (): boolean =>
   iceServers.some((server) =>
@@ -308,7 +308,7 @@ function anunciarPresenca(): void {
     muted: mudo,
     screenSharing: useStreaming.getState().compartilhando,
     deafened: surdo,
-    camera: useCamera.getState().ligada,
+    camera: useCamera.getState().enabled,
   });
 }
 
@@ -613,8 +613,8 @@ function tratar(message: ServerMessage): void {
       if (message.peer.screenSharing && anterior && !anterior.compartilhando)
         som("tela");
       if (message.peer.camera)
-        sincronizarCamera(message.peer.id);
-      else useCamera.getState().esquecerRemota(message.peer.id);
+        syncCamera(message.peer.id);
+      else useCamera.getState().forgetRemote(message.peer.id);
       aplicarVolumesDe(message.peer.id);
       atualizarTransmissoes();
       return;
@@ -689,7 +689,7 @@ function tratar(message: ServerMessage): void {
     case "peer-left":
       pares.remover(message.id);
       removerAudioDoParticipante(message.id);
-      useCamera.getState().esquecerRemota(message.id);
+      useCamera.getState().forgetRemote(message.id);
       call.removeParticipant(message.id);
       atualizarTransmissoes();
       som("saiu");
@@ -791,7 +791,7 @@ function tratar(message: ServerMessage): void {
       desmontarPares();
       sinalizacao.salaParaRetomar = null;
       useCall.getState().definirSala(null);
-      void acoesDeCamera.pararCamera();
+      void cameraActions.stopCamera();
       avisar(translateServerMessage(message.message));
       return;
     case "sala-apagada":
@@ -800,7 +800,7 @@ function tratar(message: ServerMessage): void {
       desmontarPares();
       sinalizacao.salaParaRetomar = null;
       useCall.getState().definirSala(null);
-      void acoesDeCamera.pararCamera();
+      void cameraActions.stopCamera();
       avisar(translateServerMessage(message.message));
       return;
     case "error":
@@ -815,7 +815,7 @@ function tratar(message: ServerMessage): void {
 function desmontarPares(): void {
   for (const par of pares.listar()) removerAudioDoParticipante(par.id);
   pares.removerTodos();
-  useCamera.getState().limparRemotas();
+  useCamera.getState().clearRemoteStreams();
   useCall.getState().sincronizarParticipantes([]);
   atualizarTransmissoes();
 }
@@ -1092,7 +1092,7 @@ export function sairDaSala(): void {
   void manterChamadaNativa(false);
   if (useStreaming.getState().compartilhando) void stopStreaming();
   pararMicrofone();
-  void acoesDeCamera.pararCamera();
+  void cameraActions.stopCamera();
   anunciarPresenca();
 }
 

@@ -7,7 +7,7 @@ import {
   openScreenSelector,
   alternarMicrofone,
   alternarSurdez,
-  alternarCamera,
+  toggleCamera,
   startStreaming,
   stopStreaming,
   sairDaSala,
@@ -53,7 +53,7 @@ export function ControlesDaChamada({
   const podeTela = (resumo ?? room)?.podeTela !== false;
   const podeEfeitos = (resumo ?? room)?.podeEfeitos !== false;
   const sharing = useStreaming((state) => state.compartilhando);
-  const camera = useCamera((state) => state.ligada);
+  const camera = useCamera((state) => state.enabled);
   // Android browsers have no getDisplayMedia; the native app uses
   // MediaProjection. If a share is already running, always keep the stop button.
   const mostrarTela = !isMobileDevice() || appNativoAndroid() || sharing;
@@ -169,7 +169,7 @@ export function ControlesDaChamada({
           aria-pressed={camera}
           disabled={!room || !podeCamera}
           data-testid="botao-camera"
-          onClick={() => void alternarCamera()}
+          onClick={() => void toggleCamera()}
         >
           <span className="control-icon">
             <CameraIcon />

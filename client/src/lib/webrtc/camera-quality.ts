@@ -5,21 +5,21 @@
 
 export interface CameraQuality {
   /** Height in pixels (360, 480, 720, 1080, 1440 or 2160). */
-  altura: number;
+  height: number;
   /** Frames per second. */
   fps: number;
 }
 
 export interface CameraCapabilities {
-  larguraMax: number;
-  alturaMax: number;
-  fpsMax: number;
+  maxWidth: number;
+  maxHeight: number;
+  maxFps: number;
 }
 
-export const QUALIDADE_PADRAO: CameraQuality = { altura: 720, fps: 30 };
+export const DEFAULT_CAMERA_QUALITY: CameraQuality = { height: 720, fps: 30 };
 
-const ALTURAS = [2160, 1440, 1080, 720, 480, 360];
-const QUADROS = [60, 30, 24, 15];
+const HEIGHTS = [2160, 1440, 1080, 720, 480, 360];
+const FRAME_RATES = [60, 30, 24, 15];
 
 /**
  * Qualities the device can actually deliver, from the highest to the lowest.
@@ -27,40 +27,40 @@ const QUADROS = [60, 30, 24, 15];
  * Only the highest resolution gets the extra frame rates: offering 60 fps at
  * every resolution would fill the selector with almost identical options.
  */
-export function qualidadesDisponiveis(
-  capacidades: CameraCapabilities | null,
+export function availableQualities(
+  capabilities: CameraCapabilities | null,
 ): CameraQuality[] {
-  const alturaMax =
-    capacidades && capacidades.alturaMax > 0 ? capacidades.alturaMax : 720;
-  const fpsMax = capacidades && capacidades.fpsMax > 0 ? capacidades.fpsMax : 30;
+  const maxHeight =
+    capabilities && capabilities.maxHeight > 0 ? capabilities.maxHeight : 720;
+  const maxFps = capabilities && capabilities.maxFps > 0 ? capabilities.maxFps : 30;
 
-  const alturas = ALTURAS.filter((altura) => altura <= alturaMax);
-  if (!alturas.length) alturas.push(alturaMax);
+  const heights = HEIGHTS.filter((height) => height <= maxHeight);
+  if (!heights.length) heights.push(maxHeight);
 
-  const base = Math.min(30, fpsMax);
-  const resultado: CameraQuality[] = [];
-  alturas.forEach((altura, indice) => {
-    if (indice === 0 && fpsMax > 30) {
-      for (const fps of QUADROS.filter((item) => item > 30 && item <= fpsMax))
-        resultado.push({ altura, fps });
+  const base = Math.min(30, maxFps);
+  const result: CameraQuality[] = [];
+  heights.forEach((height, index) => {
+    if (index === 0 && maxFps > 30) {
+      for (const fps of FRAME_RATES.filter((item) => item > 30 && item <= maxFps))
+        result.push({ height, fps });
     }
-    resultado.push({ altura, fps: base });
+    result.push({ height, fps: base });
   });
-  return resultado;
+  return result;
 }
 
 /**
  * First quality for a camera: 720p30 when it fits, otherwise the best below it.
  */
-export function qualidadeInicial(
-  capacidades: CameraCapabilities | null,
+export function initialQuality(
+  capabilities: CameraCapabilities | null,
 ): CameraQuality {
-  const lista = qualidadesDisponiveis(capacidades);
+  const list = availableQualities(capabilities);
   return (
-    lista.find((item) => item.altura === 720 && item.fps === 30) ??
-    lista.find((item) => item.altura <= 720 && item.fps <= 30) ??
-    lista[lista.length - 1] ??
-    QUALIDADE_PADRAO
+    list.find((item) => item.height === 720 && item.fps === 30) ??
+    list.find((item) => item.height <= 720 && item.fps <= 30) ??
+    list[list.length - 1] ??
+    DEFAULT_CAMERA_QUALITY
   );
 }
 
@@ -68,35 +68,35 @@ export function qualidadeInicial(
  * Keeps the chosen quality when the new device supports it; otherwise falls back
  * to the closest one it supports (never above the old height).
  */
-export function ajustarQualidadeAoCaps(
-  qualidade: CameraQuality,
-  capacidades: CameraCapabilities | null,
+export function fitQualityToCapabilities(
+  quality: CameraQuality,
+  capabilities: CameraCapabilities | null,
 ): CameraQuality {
-  const lista = qualidadesDisponiveis(capacidades);
-  if (!lista.length) return qualidade;
-  const exata = lista.find(
-    (item) => item.altura === qualidade.altura && item.fps === qualidade.fps,
+  const list = availableQualities(capabilities);
+  if (!list.length) return quality;
+  const exact = list.find(
+    (item) => item.height === quality.height && item.fps === quality.fps,
   );
-  if (exata) return exata;
-  const mesmaAltura = lista.find((item) => item.altura === qualidade.altura);
-  if (mesmaAltura) return mesmaAltura;
+  if (exact) return exact;
+  const sameHeight = list.find((item) => item.height === quality.height);
+  if (sameHeight) return sameHeight;
   return (
-    lista.find((item) => item.altura <= qualidade.altura) ??
-    lista[0] ??
-    qualidade
+    list.find((item) => item.height <= quality.height) ??
+    list[0] ??
+    quality
   );
 }
 
-export function rotuloDaQualidade(qualidade: CameraQuality): string {
-  return `${qualidade.altura}p · ${qualidade.fps} fps`;
+export function qualityLabel(quality: CameraQuality): string {
+  return `${quality.height}p · ${quality.fps} fps`;
 }
 
 /**
  * Sending ceiling for the camera, by image height. Cameras move more than a
  * static screen, so these values are a bit more generous than the screen ones.
  */
-export function maxBandwidthDaCamera(qualidade: CameraQuality): number {
-  const porAltura: Record<number, number> = {
+export function maxCameraBandwidth(quality: CameraQuality): number {
+  const byHeight: Record<number, number> = {
     360: 700_000,
     480: 1_200_000,
     720: 2_500_000,
@@ -104,6 +104,6 @@ export function maxBandwidthDaCamera(qualidade: CameraQuality): number {
     1440: 6_000_000,
     2160: 12_000_000,
   };
-  const base = porAltura[qualidade.altura] ?? 2_500_000;
-  return Math.round(base * (qualidade.fps >= 60 ? 1.4 : 1));
+  const base = byHeight[quality.height] ?? 2_500_000;
+  return Math.round(base * (quality.fps >= 60 ? 1.4 : 1));
 }

@@ -14,7 +14,7 @@ import type { ViewMode, Participant } from "@/types/domain";
 import { PreviaLocal } from "@/features/screenshare/LocalPreview";
 import { VideoRemoto } from "./RemoteVideo";
 import { BotoesDoBot } from "./BotButtons";
-import { AjustesDaCamera } from "./CameraSettings";
+import { CameraSettings } from "./CameraSettings";
 import { StatusIcons } from "@/components/Icons/status";
 import { UserAvatar } from "@/components/UserAvatar";
 import { Icon } from "@/components/Icon";
@@ -152,7 +152,7 @@ function DestaqueDoPalco({
           )}
         </>
       )}
-      {local && camera && <AjustesDaCamera />}
+      {local && camera && <CameraSettings />}
       {!local && person && (
         <div className="stage-featured-actions">
           <button
@@ -224,9 +224,9 @@ export function PalcoDeVoz({ aoAbrirVolume }: Props) {
   const speaking = useSpeaking();
   const volumesDe = useAudio((state) => state.volumesDe);
   useAudio((state) => state.volumes); // monitors local adjustments
-  const cameraLigada = useCamera((state) => state.ligada);
+  const cameraLigada = useCamera((state) => state.enabled);
   const cameraLocal = useCamera((state) => state.local);
-  const camerasRemotas = useCamera((state) => state.remotas);
+  const camerasRemotas = useCamera((state) => state.remoteStreams);
 
   const totalPessoas = participantes.length + 1;
   const total =
@@ -690,7 +690,7 @@ export function PalcoDeVoz({ aoAbrirVolume }: Props) {
           {cameraPropria ? (
             <>
               <CameraFeed stream={cameraLocal} espelhado />
-              <AjustesDaCamera />
+              <CameraSettings />
               <div className="participant-camera-footer">
                 <strong className="participant-name">{meuNome}</strong>
                 <span

@@ -10,7 +10,7 @@ import { ControlesDaChamada } from "./CallControls";
 vi.mock("@/lib/runtime", () => ({
   alternarMicrofone: vi.fn(),
   alternarSurdez: vi.fn(),
-  alternarCamera: vi.fn(),
+  toggleCamera: vi.fn(),
   sairDaSala: vi.fn(),
   stopStreaming: vi.fn(),
   startStreaming: vi.fn(),
@@ -27,7 +27,7 @@ describe("ControlesDaChamada", () => {
     useAudio.setState({ mudo: true, surdo: false });
     useCall.setState({ situacao: "conectado", sala: room });
     useStreaming.setState({ compartilhando: false });
-    useCamera.setState({ ligada: false, local: null, remotas: {} });
+    useCamera.setState({ enabled: false, local: null, remoteStreams: {} });
   });
 
   it("the microphone button tells what will happen when clicked", async () => {
@@ -90,9 +90,9 @@ describe("ControlesDaChamada", () => {
     const camera = screen.getByTestId("botao-camera");
     expect(camera).toHaveAccessibleName("Ligar câmera");
     await userEvent.click(camera);
-    expect(runtime.alternarCamera).toHaveBeenCalledOnce();
+    expect(runtime.toggleCamera).toHaveBeenCalledOnce();
 
-    act(() => useCamera.setState({ ligada: true }));
+    act(() => useCamera.setState({ enabled: true }));
     expect(screen.getByTestId("botao-camera")).toHaveAccessibleName("Desligar câmera");
   });
 

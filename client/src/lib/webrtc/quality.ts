@@ -3,40 +3,40 @@
 import { VIDEO } from "@/config";
 import type { Quality } from "@/types/domain";
 import {
-  maxBandwidthDaCamera,
+  maxCameraBandwidth,
   type CameraQuality,
 } from "./camera-quality";
 
-export function maxBandwidth(qualidade: Quality): number {
-  const base = VIDEO.bandwidthByHeight[qualidade.altura] ?? 4.5e6;
+export function maxBandwidth(quality: Quality): number {
+  const base = VIDEO.bandwidthByHeight[quality.altura] ?? 4.5e6;
   return Math.round(
-    base * (qualidade.fps >= 60 ? VIDEO.highFrameRateFactor : 1),
+    base * (quality.fps >= 60 ? VIDEO.highFrameRateFactor : 1),
   );
 }
 
-export function videoConstraints(qualidade: Quality): MediaTrackConstraints {
-  const restricoes: MediaTrackConstraints = {
-    frameRate: { max: qualidade.fps },
+export function videoConstraints(quality: Quality): MediaTrackConstraints {
+  const constraints: MediaTrackConstraints = {
+    frameRate: { max: quality.fps },
   };
-  if (qualidade.altura) {
-    restricoes.height = { max: qualidade.altura };
-    restricoes.width = { max: Math.round((qualidade.altura * 16) / 9) };
+  if (quality.altura) {
+    constraints.height = { max: quality.altura };
+    constraints.width = { max: Math.round((quality.altura * 16) / 9) };
   }
-  return restricoes;
+  return constraints;
 }
 
-async function ajustar(
+async function adjust(
   sender: RTCRtpSender | undefined,
   values: Partial<RTCRtpEncodingParameters>,
 ): Promise<void> {
   if (!sender) return;
   try {
-    const parametros = sender.getParameters();
-    parametros.encodings = parametros.encodings?.length
-      ? parametros.encodings
+    const parameters = sender.getParameters();
+    parameters.encodings = parameters.encodings?.length
+      ? parameters.encodings
       : [{}];
-    Object.assign(parametros.encodings[0]!, values);
-    await sender.setParameters(parametros);
+    Object.assign(parameters.encodings[0]!, values);
+    await sender.setParameters(parameters);
   } catch (failure) {
     console.warn("Could not apply the quality limit:", failure);
   }
@@ -47,32 +47,32 @@ async function ajustar(
  * and again when the connection is ready: before that the browser sometimes
  * refuses setParameters.
  */
-export async function aplicarQualidadeDeEnvio(
+export async function applySendQuality(
   connection: RTCPeerConnection,
-  qualidade: Quality,
-  canaisDeAudio: RTCRtpTransceiver[],
+  quality: Quality,
+  audioChannels: RTCRtpTransceiver[],
 ): Promise<void> {
   const video = connection
     .getSenders()
     .find((item) => item.track?.kind === "video");
-  await ajustar(video, {
-    maxBitrate: maxBandwidth(qualidade),
-    maxFramerate: qualidade.fps,
+  await adjust(video, {
+    maxBitrate: maxBandwidth(quality),
+    maxFramerate: quality.fps,
   });
-  await ajustar(canaisDeAudio[1]?.sender, { maxBitrate: qualidade.audio });
+  await adjust(audioChannels[1]?.sender, { maxBitrate: quality.audio });
 }
 
 /**
  * Same ceiling for the camera sender, which is the second video channel. The
  * screen keeps its own quality on the first one.
  */
-export async function aplicarQualidadeDaCamera(
+export async function applyCameraQuality(
   connection: RTCPeerConnection,
-  canaisDeVideo: RTCRtpTransceiver[],
-  qualidade: CameraQuality,
+  videoChannels: RTCRtpTransceiver[],
+  quality: CameraQuality,
 ): Promise<void> {
-  await ajustar(canaisDeVideo[1]?.sender, {
-    maxBitrate: maxBandwidthDaCamera(qualidade),
-    maxFramerate: qualidade.fps,
+  await adjust(videoChannels[1]?.sender, {
+    maxBitrate: maxCameraBandwidth(quality),
+    maxFramerate: quality.fps,
   });
 }

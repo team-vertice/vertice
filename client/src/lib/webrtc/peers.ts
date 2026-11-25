@@ -14,8 +14,8 @@ import type { Quality, ChannelType } from "@/types/domain";
 import { adjustAudioSdp } from "./sdp";
 import { usableIceServers } from "./ice";
 import {
-  aplicarQualidadeDaCamera,
-  aplicarQualidadeDeEnvio,
+  applyCameraQuality,
+  applySendQuality,
 } from "./quality";
 import type { CameraQuality } from "./camera-quality";
 
@@ -57,7 +57,7 @@ export interface PeerOptions {
   tracksLocais: () => LocalTracks;
   qualidade: () => Quality;
   /** Camera resolution/fps chosen for the second video channel. */
-  qualidadeDaCamera: () => CameraQuality;
+  cameraQuality: () => CameraQuality;
   enviarSinal: (para: string, sinal: WebRTCSignal) => void;
   meuId: () => string | null;
   aoReceberAudio: (peerId: string, track: MediaStreamTrack, tipo: ChannelType) => void;
@@ -212,7 +212,7 @@ export class PeerManager {
         if (par.relogioDeQueda) clearTimeout(par.relogioDeQueda);
         par.avisouFalha = false;
         if (!this.opcoes.ehBot(id))
-          void aplicarQualidadeDeEnvio(
+          void applySendQuality(
             connection,
             this.opcoes.qualidade(),
             this.canaisDe(connection, "audio"),
@@ -381,13 +381,13 @@ export class PeerManager {
     await this.anexar(video[0], screen, receberSomente);
     await this.anexar(video[1], camera, receberSomente);
     if (camera && !receberSomente)
-      await aplicarQualidadeDaCamera(
+      await applyCameraQuality(
         connection,
         video,
-        this.opcoes.qualidadeDaCamera(),
+        this.opcoes.cameraQuality(),
       );
     if (screen && !receberSomente)
-      await aplicarQualidadeDeEnvio(connection, this.opcoes.qualidade(), audio);
+      await applySendQuality(connection, this.opcoes.qualidade(), audio);
   }
 
   private async anexar(
