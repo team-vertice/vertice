@@ -8,6 +8,7 @@ import { createAdmin } from "./admin.js";
 import { createInstallers } from "./installers.js";
 import { createLog } from "./log.js";
 import { AccountError } from "../accounts/service.js";
+import { createThemeStore } from "../themes/store.js";
 
 const folders = [];
 const openPanels = [];
@@ -33,6 +34,73 @@ async function start(options = {}) {
 const brand = { "x-vertice-admin": "1" };
 
 describe("admin panel", () => {
+  it("manages event themes: create, upload, force and delete", async () => {
+    const folder = mkdtempSync(join(tmpdir(), "admin-themes-"));
+    folders.push(folder);
+    const themes = createThemeStore({ folder });
+    const { request } = await start({ themes });
+
+    const created = await request("/api/themes", {
+      method: "POST",
+      headers: { "content-type": "application/json", ...brand },
+      body: JSON.stringify({ name: "Winter", theme: { background: { kind: "solid", color: "#001122" } } }),
+    });
+    assert.equal(created.status, 201);
+    const { theme } = await created.json();
+
+    const upload = await request(`/api/themes/${theme.id}/asset?kind=background`, {
+      method: "POST",
+      headers: { "content-type": "image/webp", ...brand },
+      body: Buffer.from("image"),
+    });
+    assert.equal(upload.status, 201);
+
+    const list = await (await request("/api/themes")).json();
+    assert.equal(list.themes[0].name, "Winter");
+    assert.equal(list.themes[0].assets.background.mime, "image/webp");
+
+    const forced = await request(`/api/themes/${theme.id}`, {
+      method: "PATCH",
+      headers: { "content-type": "application/json", ...brand },
+      body: JSON.stringify({ forced: true }),
+    });
+    assert.equal((await forced.json()).theme.forced, true);
+
+    const removed = await request(`/api/themes/${theme.id}`, {
+      method: "DELETE",
+      headers: brand,
+    });
+    assert.equal(removed.status, 200);
+  });
+
+  it("duplicates an event theme with a new id", async () => {
+    const folder = mkdtempSync(join(tmpdir(), "admin-themes-copy-"));
+    folders.push(folder);
+    const themes = createThemeStore({ folder });
+    const { request } = await start({ themes });
+    const startsAt = Date.now() + 60_000;
+    const created = await request("/api/themes", {
+      method: "POST",
+      headers: { "content-type": "application/json", ...brand },
+      body: JSON.stringify({
+        name: "Original",
+        startsAt,
+        theme: { background: { kind: "solid", color: "#001122" } },
+      }),
+    });
+    const { theme } = await created.json();
+    const duplicated = await request(`/api/themes/${theme.id}/duplicate`, {
+      method: "POST",
+      headers: { "content-type": "application/json", ...brand },
+      body: JSON.stringify({ name: "Cópia" }),
+    });
+    assert.equal(duplicated.status, 201);
+    const body = await duplicated.json();
+    assert.notEqual(body.theme.id, theme.id);
+    assert.equal(body.theme.name, "Cópia");
+    assert.equal(body.theme.startsAt, startsAt);
+  });
+
   it("without a configured password, it does not even open", () => {
     assert.throws(() => createAdmin({ log: createLog(), installers: {}, password: "" }), /senha/i);
   });
@@ -41,6 +109,7 @@ describe("admin panel", () => {
     const { base, request } = await start();
     const without = await fetch(base + "/");
     assert.equal(without.status, 401);
+    assert.equal(without.headers.get("x-vertice-admin-build"), "2026-11-25-live1");
     assert.match(without.headers.get("www-authenticate"), /Basic/);
     const errada = await fetch(base + "/", { headers: { authorization: "Basic " + Buffer.from("admin:outra").toString("base64") } });
     assert.equal(errada.status, 401);

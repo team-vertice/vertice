@@ -8,7 +8,7 @@
  * not to be confused with someone else's transmission.
  */
 .remote-media-card.is-previa .media-name {
-  color: var(--lime);
+  color: var(--lime-text);
 }
 /*
  * In the grid, the preview is only a check: at full size it would push participants off

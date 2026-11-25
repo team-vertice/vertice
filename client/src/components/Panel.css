@@ -59,7 +59,7 @@
   padding: 3px;
   border: 1px solid var(--line);
   border-radius: 9px;
-  background: rgba(16, 19, 18, 0.55);
+  background: color-mix(in srgb, var(--panel) 55%, transparent);
 }
 .noise-mode {
   flex: 1 1 0;
@@ -76,10 +76,10 @@
 }
 .noise-mode:hover:not(:disabled) {
   color: var(--ink);
-  background: rgba(224, 231, 218, 0.05);
+  background: color-mix(in srgb, var(--ink) 5%, transparent);
 }
 .noise-mode.is-active {
-  color: #10130f;
+  color: var(--on-accent);
   background: var(--lime);
   font-weight: 700;
 }

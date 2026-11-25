@@ -47,6 +47,14 @@ services:
       # One prefix per database: on startup, anything in it that the database
       # does not know is deleted as an orphan.
       VERTICE_CHAT_S3_PREFIXO: ${VERTICE_CHAT_S3_PREFIXO:-chat/}
+      # Theme media has its own bucket, separate from chat/avatars/installers.
+      # Reuses the chat MinIO endpoint/credentials unless overridden.
+      VERTICE_TEMAS_S3_ENDPOINT: ${VERTICE_TEMAS_S3_ENDPOINT:-}
+      VERTICE_TEMAS_S3_BUCKET: ${VERTICE_TEMAS_S3_BUCKET:-vertice-temas}
+      VERTICE_TEMAS_S3_USUARIO: ${VERTICE_TEMAS_S3_USUARIO:-}
+      VERTICE_TEMAS_S3_SENHA: ${VERTICE_TEMAS_S3_SENHA:-}
+      VERTICE_TEMAS_EVENTOS_S3_PREFIXO: ${VERTICE_TEMAS_EVENTOS_S3_PREFIXO:-eventos/}
+      VERTICE_TEMAS_CONTAS_S3_PREFIXO: ${VERTICE_TEMAS_CONTAS_S3_PREFIXO:-contas/}
       # Admin panel effect audio, in the same bucket (only with the endpoint above).
       VERTICE_EFEITOS_S3_PREFIXO: ${VERTICE_EFEITOS_S3_PREFIXO:-efeitos/}
       # Admin panel (live logs and installers to download). It only starts with

@@ -1,0 +1,72 @@
+import { fireEvent, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { useCall } from "@/stores/call";
+import { useTheme } from "@/stores/theme";
+import { ThemeStore } from "./ThemeStore";
+
+vi.mock("@/lib/runtime", () => ({
+  canalDeSinalizacao: () => ({ token: null }),
+}));
+
+describe("theme store modal", () => {
+  beforeEach(async () => {
+    localStorage.clear();
+    useCall.setState({ perfil: null, modo: "local" });
+    useTheme.setState({
+      ready: false,
+      themes: [],
+      packs: [],
+      serverThemes: [],
+      serverPacks: [],
+      serverUrl: null,
+      serverCache: {},
+      activeId: "preset-vertice",
+      selectedPackId: null,
+      dismissedForced: [],
+      baselineId: null,
+      forced: null,
+      pendingDeletes: [],
+      ownerId: null,
+      accountBusy: false,
+      accountError: null,
+    });
+    await useTheme.getState().load();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => ({
+        ok: false,
+        status: 404,
+        json: async () => ({}),
+      })),
+    );
+  });
+
+  it("shows the tabs and creates a theme from scratch", async () => {
+    render(<ThemeStore open onClose={() => {}} />);
+    expect(screen.getByTestId("theme-store")).toBeInTheDocument();
+    expect(screen.getByTestId("theme-tab-mine")).toBeInTheDocument();
+    expect(screen.getByTestId("theme-tab-server")).toBeInTheDocument();
+    expect(screen.getByTestId("theme-tab-packs")).toBeInTheDocument();
+    expect(screen.getByTestId("theme-tab-presets")).toBeInTheDocument();
+
+    await userEvent.click(screen.getByTestId("theme-new"));
+    await userEvent.type(screen.getByTestId("theme-name"), "Blue");
+    await userEvent.click(screen.getByTestId("theme-save"));
+
+    expect(useTheme.getState().themes).toHaveLength(1);
+    expect(useTheme.getState().themes[0]?.name).toBe("Blue");
+  });
+
+  it("applies a preset from the presets tab", async () => {
+    render(<ThemeStore open onClose={() => {}} />);
+    fireEvent.click(screen.getByTestId("theme-tab-presets"));
+    const cards = screen.getAllByText("Nuuvia");
+    expect(cards.length).toBeGreaterThan(0);
+    const applyButtons = screen.getAllByRole("button", { name: /aplicar|apply|aplicar/i });
+    const first = applyButtons[0];
+    expect(first).toBeTruthy();
+    if (first) fireEvent.click(first);
+    expect(useTheme.getState().activeId).toBe("preset-nuuvia");
+  });
+});

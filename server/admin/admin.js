@@ -10,8 +10,12 @@ import { BanError, createBans } from "./bans.js";
 import { AccountError } from "../accounts/service.js";
 import { PAGINA } from "./page.js";
 import { instanceLanguage } from "../config/language.js";
+import { ThemeError } from "../themes/store.js";
 
 const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "::1"]);
+// Visible on every response, including 401: lets an operator check whether the
+// container was actually recreated after an update.
+const ADMIN_BUILD = "2026-11-25-live1";
 const digest = (text) => createHash("sha256").update(String(text)).digest();
 const equal = (a, b) => timingSafeEqual(digest(a), digest(b));
 
@@ -56,6 +60,7 @@ async function readJson(request, limit = 32 * 1024) {
 export function createAdmin({
   log,
   installers,
+  themes = null,
   bans = createBans(),
   bots = null,
   accounts = null,
@@ -131,6 +136,7 @@ export function createAdmin({
   }
 
   async function handle(request, response) {
+    response.setHeader("X-Vertice-Admin-Build", ADMIN_BUILD);
     if (!hosts.has("*") && !hosts.has(hostName(request.headers.host))) {
       log.warning("admin", "request refused: Host not allowed", { host: request.headers.host, ip: ipOf(request) });
       return json(response, 403, { erro: "Host não permitido.", codigo: "host-nao-permitido" });
@@ -165,6 +171,109 @@ export function createAdmin({
       });
     }
     if (request.method === "GET" && pathname === "/api/logs/ao-vivo") return live(request, response);
+
+    if (themes && pathname === "/api/themes" && request.method === "GET")
+      return json(response, 200, await themes.listAll());
+    if (themes && pathname === "/api/themes" && request.method === "POST") {
+      try {
+        const input = await readJson(request);
+        return json(response, 201, { theme: await themes.createTheme(input) });
+      } catch (error) {
+        return json(response, 400, { erro: error.message, codigo: error.code ?? "invalid" });
+      }
+    }
+    const themeDuplicate = /^\/api\/themes\/([^/]+)\/duplicate$/.exec(pathname);
+    if (themes && themeDuplicate && request.method === "POST") {
+      try {
+        const input = await readJson(request).catch(() => ({}));
+        return json(response, 201, {
+          theme: await themes.duplicateTheme(themeDuplicate[1], input),
+        });
+      } catch (error) {
+        return json(response, 400, {
+          erro: error.message,
+          codigo: error.code ?? "invalid",
+        });
+      }
+    }
+    const themeMatch = /^\/api\/themes\/([^/]+)$/.exec(pathname);
+    if (themes && themeMatch && request.method === "PATCH") {
+      try {
+        const input = await readJson(request);
+        return json(response, 200, { theme: await themes.updateTheme(themeMatch[1], input) });
+      } catch (error) {
+        return json(response, 400, { erro: error.message, codigo: error.code ?? "invalid" });
+      }
+    }
+    if (themes && themeMatch && request.method === "DELETE") {
+      const removed = await themes.deleteTheme(themeMatch[1]);
+      return json(response, removed ? 200 : 404, { removed });
+    }
+    const themeUpload = /^\/api\/themes\/([^/]+)\/asset$/.exec(pathname);
+    if (themes && themeUpload && request.method === "POST") {
+      try {
+        const saved = await themes.saveThemeAsset(themeUpload[1], {
+          kind: url.searchParams.get("kind"),
+          slot: url.searchParams.get("slot"),
+          stream: request,
+          mime: request.headers["content-type"],
+          declaredSize: Number(request.headers["content-length"]) || undefined,
+        });
+        return json(response, 201, { asset: saved });
+      } catch (error) {
+        const status = error instanceof ThemeError && error.code === "too-large" ? 413 : 400;
+        return json(response, status, { erro: error.message, codigo: error.code ?? "invalid" });
+      }
+    }
+    if (themes && pathname === "/api/themes/packs" && request.method === "POST") {
+      try {
+        const input = await readJson(request);
+        return json(response, 201, { pack: await themes.createPack(input) });
+      } catch (error) {
+        return json(response, 400, { erro: error.message, codigo: error.code ?? "invalid" });
+      }
+    }
+    const packMatch = /^\/api\/themes\/packs\/([^/]+)$/.exec(pathname);
+    if (themes && packMatch && request.method === "PATCH") {
+      try {
+        const input = await readJson(request);
+        return json(response, 200, { pack: await themes.updatePack(packMatch[1], input) });
+      } catch (error) {
+        return json(response, 400, { erro: error.message, codigo: error.code ?? "invalid" });
+      }
+    }
+    if (themes && packMatch && request.method === "DELETE") {
+      const removed = await themes.deletePack(packMatch[1]);
+      return json(response, removed ? 200 : 404, { removed });
+    }
+    const packUpload = /^\/api\/themes\/packs\/([^/]+)\/asset$/.exec(pathname);
+    if (themes && packUpload && request.method === "POST") {
+      try {
+        const saved = await themes.savePackAsset(packUpload[1], {
+          slot: url.searchParams.get("slot"),
+          stream: request,
+          mime: request.headers["content-type"],
+          declaredSize: Number(request.headers["content-length"]) || undefined,
+        });
+        return json(response, 201, { asset: saved });
+      } catch (error) {
+        const status = error instanceof ThemeError && error.code === "too-large" ? 413 : 400;
+        return json(response, status, { erro: error.message, codigo: error.code ?? "invalid" });
+      }
+    }
+    const adminAsset = /^\/themes\/([^/]+)\/([^/]+)$/.exec(pathname);
+    if (themes && adminAsset && request.method === "GET") {
+      const opened = await themes.openAsset(adminAsset[1], adminAsset[2]);
+      if (!opened) return json(response, 404, { erro: "Not found." });
+      response.writeHead(200, {
+        "Content-Type": opened.mime,
+        "Content-Length": opened.tamanho,
+        "Cache-Control": "no-store",
+      });
+      opened.fluxo.pipe(response);
+      return;
+    }
+
     if (await handleBots(request, response, url)) return;
     if (request.method === "GET" && pathname === "/api/usuarios") {
       if (!accounts)

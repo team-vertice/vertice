@@ -3,19 +3,51 @@
   --barra-de-titulo: 0px;
   --aviso-do-app: 0px;
   --ink: #e9e9e2;
+  --ink-light: #101312;
+  --ink-canvas: var(--ink);
+  --ink-panel: var(--ink);
+  --ink-panel-soft: var(--ink);
+  --ink-field: var(--ink);
+  --field: var(--canvas);
   --muted: #8e938e;
   --faint: #868c87;
-  --line: rgba(224, 231, 218, 0.09);
+  --line: color-mix(in srgb, var(--ink) 9%, transparent);
   --panel: #171a19;
   --panel-soft: #1c201e;
   --canvas: #101312;
   --lime: #c7f277;
+  --lime-text: var(--lime);
   --lime-dark: #849c48;
+  /* Fallback before the theme script runs: follows the applied accent/ink. */
+  --lime-hover: color-mix(in srgb, var(--lime) 85%, var(--ink) 15%);
   /* Nuuvia GUI accent (crates/nuvia-gui/src/theme.rs ACCENT). */
   --nuuvia: #00f5a0;
   --nuuvia-soft: #00c482;
   --coral: #ef806b;
   --yellow: #f0c674;
+  --erro: var(--coral);
+  --on-accent: #0b0d0c;
+  --status-online: #22c55e;
+  --status-away: #f0c674;
+  --status-busy: #ef806b;
+  --status-offline: #8e938e;
+  --avatar-a: var(--lime);
+  --avatar-b: var(--coral);
+  --avatar-c: var(--yellow);
+  --avatar-d: #baa9ee;
+  --avatar-a-ink: #171a19;
+  --avatar-b-ink: #171a19;
+  --avatar-c-ink: #171a19;
+  --avatar-d-ink: #171a19;
+  --bot: #9dc0ff;
+  --on-bot: #0b0d0c;
+  --mention: var(--lime);
+  --on-mention: var(--on-accent);
+  --link: var(--lime-text);
+  --command-prefix: var(--lime-text);
+  --command-name: var(--yellow);
+  --attachment: var(--lime);
+  --preview: var(--lime);
   font-family: "DM Sans", sans-serif;
   color: var(--ink);
   background: var(--canvas);
@@ -27,7 +59,8 @@
 body {
   margin: 0;
   min-width: 320px;
-  background: var(--canvas);
+  /* The theme layer owns the visible background. */
+  background: transparent;
 }
 button,
 input {
@@ -41,13 +74,38 @@ button {
   height: calc(100vh - var(--topo-da-janela));
   margin-top: var(--topo-da-janela);
   overflow: hidden;
-  background:
-    radial-gradient(
-      circle at 74% 8%,
-      rgba(70, 97, 70, 0.18),
-      transparent 32rem
-    ),
-    var(--canvas);
+  background: transparent;
+}
+/* Full-window theme background. It stays behind every app surface. */
+.app-background {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  background: var(--canvas);
+}
+.app-background__image,
+.app-background__overlay {
+  position: absolute;
+  inset: 0;
+}
+.app-background__image {
+  background-color: var(--canvas);
+  transition: filter 160ms ease;
+}
+.app-background__overlay {
+  pointer-events: none;
+}
+/* Text that sits on a themed panel uses the panel's own contrast color. */
+.sidebar,
+.topbar,
+.welcome-block,
+.room-notes,
+.call-controls,
+.participant,
+.stage-featured.is-pessoa {
+  color: var(--ink-panel);
 }
 .sidebar {
   width: 260px;
@@ -56,7 +114,7 @@ button {
   border-right: 1px solid var(--line);
   display: flex;
   flex-direction: column;
-  background: rgba(16, 19, 18, 0.86);
+  background: color-mix(in srgb, var(--panel) 86%, transparent);
 }
 .brand-lockup {
   display: flex;
@@ -74,10 +132,10 @@ button {
 }
 .brand-lockup:hover .brand-name,
 .brand-lockup:focus-visible .brand-name {
-  color: var(--lime);
+  color: var(--lime-text);
 }
 .brand-lockup:focus-visible {
-  outline: 2px solid rgba(199, 242, 119, 0.55);
+  outline: 2px solid color-mix(in srgb, var(--lime) 55%, transparent);
   outline-offset: 2px;
   border-radius: 6px;
 }
@@ -128,7 +186,7 @@ button {
     700 12px/1 "Space Grotesk",
     sans-serif;
   letter-spacing: -0.5px;
-  color: var(--lime);
+  color: var(--lime-text);
 }
 .brand-caption {
   display: block;
@@ -137,6 +195,31 @@ button {
   font-size: 10px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
+}
+.sidebar-store {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  margin: 0 0 18px;
+  padding: 9px 12px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  color: var(--muted);
+  background: rgba(255, 255, 255, 0.02);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  text-align: left;
+}
+.sidebar-store svg {
+  flex: 0 0 auto;
+  font-size: 16px;
+}
+.sidebar-store:hover {
+  color: var(--lime-text);
+  border-color: var(--lime-text);
+  background: color-mix(in srgb, var(--lime) 5%, transparent);
 }
 .sidebar-section-heading {
   display: flex;
@@ -161,19 +244,19 @@ button {
   border: 1px solid var(--line);
   border-radius: 6px;
   outline: 0;
-  color: var(--ink);
-  background: var(--panel);
+  color: var(--ink-field);
+  background: var(--field);
   font-size: 11px;
   text-transform: uppercase;
 }
 .join-room-form input:focus {
-  border-color: var(--lime);
+  border-color: var(--lime-text);
 }
 .join-room-form button {
   width: 29px;
   border: 0;
   border-radius: 6px;
-  color: var(--canvas);
+  color: var(--on-accent);
   background: var(--lime);
   font-weight: 700;
 }
@@ -189,9 +272,9 @@ button {
   transition: 0.2s ease;
 }
 .icon-button:hover {
-  color: var(--lime);
-  border-color: rgba(199, 242, 119, 0.4);
-  background: rgba(199, 242, 119, 0.06);
+  color: var(--lime-text);
+  border-color: color-mix(in srgb, var(--lime) 40%, transparent);
+  background: color-mix(in srgb, var(--lime) 6%, transparent);
 }
 .icon-button.small {
   width: 22px;
@@ -228,25 +311,25 @@ button {
   width: 28px;
   height: 28px;
   border-radius: 8px;
-  color: var(--lime);
-  background: rgba(199, 242, 119, 0.09);
+  color: var(--lime-text);
+  background: color-mix(in srgb, var(--lime) 9%, transparent);
   font-size: 15px;
   line-height: 1;
 }
 /* The color alternates by position in the list: the component supplies the index. */
 .room-glyph[data-cor="1"] {
   color: var(--coral);
-  background: rgba(239, 128, 107, 0.1);
+  background: color-mix(in srgb, var(--coral) 10%, transparent);
 }
 .room-glyph[data-cor="2"] {
   color: var(--yellow);
-  background: rgba(240, 198, 116, 0.1);
+  background: color-mix(in srgb, var(--yellow) 10%, transparent);
 }
 /* Text channel: the "#" and dashed border say "no call here". */
 .room-glyph.is-texto {
-  border: 1px dashed rgba(199, 242, 119, 0.38);
-  color: var(--lime);
-  background: rgba(199, 242, 119, 0.05);
+  border: 1px dashed color-mix(in srgb, var(--lime) 38%, transparent);
+  color: var(--lime-text);
+  background: color-mix(in srgb, var(--lime) 5%, transparent);
   font-size: 13px;
   font-weight: 700;
 }
@@ -274,15 +357,15 @@ button {
 }
 /* Room with people: the count lights up. */
 .room-count.is-cheia {
-  color: var(--lime);
-  background: rgba(199, 242, 119, 0.12);
+  color: var(--lime-text);
+  background: color-mix(in srgb, var(--lime) 12%, transparent);
 }
 .room-vpn {
   flex: 0 0 auto;
   padding: 2px 5px;
   border-radius: 999px;
-  color: var(--lime);
-  background: rgba(199, 242, 119, 0.1);
+  color: var(--lime-text);
+  background: color-mix(in srgb, var(--lime) 10%, transparent);
   font-size: 9px;
   font-weight: 700;
   letter-spacing: 0.04em;
@@ -321,16 +404,20 @@ button {
   overflow: hidden;
 }
 .avatar-coral {
-  background: var(--coral);
+  background: var(--avatar-b);
+  color: var(--avatar-b-ink);
 }
 .avatar-lime {
-  background: var(--lime);
+  background: var(--avatar-a);
+  color: var(--avatar-a-ink);
 }
 .avatar-yellow {
-  background: var(--yellow);
+  background: var(--avatar-c);
+  color: var(--avatar-c-ink);
 }
 .avatar-violet {
-  background: #baa9ee;
+  background: var(--avatar-d);
+  color: var(--avatar-d-ink);
 }
 .profile-details {
   min-width: 0;
@@ -375,16 +462,16 @@ button {
   height: 6px;
   margin-right: 4px;
   border-radius: 50%;
-  background: var(--lime);
+  background: var(--status-online);
 }
 .status-dot--ausente {
-  background: var(--yellow);
+  background: var(--status-away);
 }
 .status-dot--ocupado {
-  background: var(--coral);
+  background: var(--status-busy);
 }
 .status-dot--invisivel {
-  border: 1px solid var(--faint);
+  border: 1px solid var(--status-offline);
   background: transparent;
 }
 .main-content {
@@ -407,6 +494,9 @@ button {
   justify-content: space-between;
   padding: 0 clamp(24px, 5vw, 76px);
   border-bottom: 1px solid var(--line);
+  /* Keep room name, code and ping readable over image/GIF themes. */
+  background: color-mix(in srgb, var(--panel) 92%, transparent);
+  backdrop-filter: blur(10px);
 }
 /* Mobile-only pieces: hidden on the desktop layout. */
 .mobile-brand,
@@ -433,9 +523,9 @@ button {
   height: 38px;
   display: grid;
   place-items: center;
-  border: 1px solid rgba(199, 242, 119, 0.32);
+  border: 1px solid color-mix(in srgb, var(--lime) 32%, transparent);
   border-radius: 10px;
-  color: var(--lime);
+  color: var(--lime-text);
   font-size: 24px;
 }
 h1,
@@ -475,7 +565,7 @@ h1 {
   margin-right: 5px;
   border-radius: 50%;
   background: var(--lime);
-  box-shadow: 0 0 0 3px rgba(199, 242, 119, 0.1);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--lime) 10%, transparent);
 }
 .code-button {
   padding: 6px 9px;
@@ -486,8 +576,8 @@ h1 {
   font-size: 10px;
 }
 .code-button:hover {
-  border-color: rgba(199, 242, 119, 0.4);
-  color: var(--lime);
+  border-color: color-mix(in srgb, var(--lime) 40%, transparent);
+  color: var(--lime-text);
 }
 .code-button strong {
   color: var(--ink);
@@ -503,11 +593,21 @@ h1 {
   scrollbar-width: thin;
 }
 .eyebrow {
-  color: var(--lime);
+  color: var(--lime-text);
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.16em;
   text-transform: uppercase;
+}
+.welcome-block {
+  width: 100%;
+  max-width: none;
+  padding: 18px 20px 20px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--panel) 88%, transparent);
+  backdrop-filter: blur(10px);
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.18);
 }
 .welcome-block h2 {
   max-width: 570px;
@@ -541,8 +641,8 @@ h1 {
 .live-pill {
   padding: 5px 9px;
   border-radius: 100px;
-  color: var(--lime);
-  background: rgba(199, 242, 119, 0.08);
+  color: var(--lime-text);
+  background: color-mix(in srgb, var(--lime) 8%, transparent);
   font-size: 10px;
   font-weight: 700;
   text-transform: uppercase;
@@ -588,8 +688,8 @@ body.view-grade .voice-stage .participant-grid {
   border-radius: 9px;
   background: linear-gradient(
     145deg,
-    rgba(35, 40, 37, 0.75),
-    rgba(23, 26, 25, 0.75)
+    color-mix(in srgb, var(--panel-soft) 75%, transparent),
+    color-mix(in srgb, var(--panel) 75%, transparent)
   );
   overflow: hidden;
 }
@@ -597,8 +697,8 @@ body.view-grade .voice-stage .participant-grid {
   animation: rise 0.35s both;
 }
 .participant.is-speaking {
-  border-color: rgba(199, 242, 119, 0.7);
-  box-shadow: inset 0 0 0 1px rgba(199, 242, 119, 0.15);
+  border-color: color-mix(in srgb, var(--lime) 70%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--lime) 15%, transparent);
 }
 .participant .avatar {
   width: 45px;
@@ -699,8 +799,8 @@ body.view-grade .voice-stage .participant-grid {
   opacity: 1;
 }
 .participant-camera-settings:hover {
-  border-color: var(--lime);
-  color: var(--lime);
+  border-color: var(--lime-text);
+  color: var(--lime-text);
 }
 /* Touch screens have no hover: the gear is always visible there. */
 @media (hover: none) {
@@ -768,12 +868,12 @@ body.view-grade .voice-stage .participant-grid {
   right: 3px;
 }
 .participant-botoes-seta:not(:disabled) {
-  color: var(--lime);
+  color: var(--lime-text);
   cursor: pointer;
 }
 .participant-botoes-seta:not(:disabled):hover,
 .participant-botoes-seta:not(:disabled):focus-visible {
-  background: rgba(199, 242, 119, 0.12);
+  background: color-mix(in srgb, var(--lime) 12%, transparent);
 }
 .participant-botoes-seta:disabled {
   opacity: 0.55;
@@ -832,8 +932,8 @@ body.view-grade .voice-stage .participant-grid {
 }
 .participant-botao:hover,
 .participant-botao:focus-visible {
-  border-color: rgba(199, 242, 119, 0.5);
-  color: var(--lime);
+  border-color: color-mix(in srgb, var(--lime) 50%, transparent);
+  color: var(--lime-text);
 }
 .participant-botao:disabled {
   cursor: progress;
@@ -894,8 +994,8 @@ body.view-grade .voice-stage .participant-grid {
 }
 .participant-botao-rotulo:hover,
 .participant-botao-rotulo:focus-visible {
-  border-color: rgba(199, 242, 119, 0.5);
-  color: var(--lime);
+  border-color: color-mix(in srgb, var(--lime) 50%, transparent);
+  color: var(--lime-text);
 }
 .participant-botao-chave {
   margin: 0 2px;
@@ -935,8 +1035,8 @@ body.view-grade .voice-stage .participant-grid {
 }
 .participant-botao-acao:hover,
 .participant-botao-acao:focus-visible {
-  border-color: var(--lime);
-  color: var(--lime);
+  border-color: var(--lime-text);
+  color: var(--lime-text);
 }
 .participant-botao-acao em {
   font-style: normal;
@@ -986,8 +1086,8 @@ body.tem-transmissao.view-destaque .participant-botao-texto {
   margin-left: 6px;
   padding: 1px 5px;
   border-radius: 4px;
-  background: rgba(120, 170, 255, 0.16);
-  color: #9dc0ff;
+  background: color-mix(in srgb, var(--bot) 16%, transparent);
+  color: var(--bot);
   font-size: 9px;
   font-weight: 700;
   letter-spacing: 0.06em;
@@ -1026,7 +1126,7 @@ body.tem-transmissao.view-destaque .participant-botao-texto {
 }
 .status-icon-screen,
 .status-icon-camera {
-  color: var(--lime);
+  color: var(--lime-text);
 }
 
 .participant-state .is-bot {
@@ -1046,7 +1146,7 @@ body.tem-transmissao.view-destaque .participant-botao-texto {
   position: relative;
   aspect-ratio: 16 / 9;
   overflow: hidden;
-  border: 1px solid rgba(199, 242, 119, 0.35);
+  border: 1px solid color-mix(in srgb, var(--lime) 35%, transparent);
   border-radius: 9px;
   background: #080a09;
   box-shadow: 0 12px 30px rgba(0, 0, 0, 0.18);
@@ -1085,13 +1185,16 @@ body.tem-transmissao.view-destaque .participant-botao-texto {
   display: flex;
   align-items: center;
   gap: 13px;
-  margin-top: 28px;
-  padding: 17px 19px;
-  border-top: 1px solid var(--line);
-  border-bottom: 1px solid var(--line);
+  margin-top: 14px;
+  padding: 15px 17px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--panel) 88%, transparent);
+  backdrop-filter: blur(10px);
+  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.16);
 }
 .note-icon {
-  color: var(--lime);
+  color: var(--lime-text);
   font-size: 24px;
 }
 .room-notes strong {
@@ -1116,8 +1219,10 @@ body.tem-transmissao.view-destaque .participant-botao-texto {
   gap: 16px 24px;
   padding: 18px clamp(24px, 5vw, 76px);
   padding-top: 0px;
+  position: relative;
+  z-index: 2;
   border-top: 1px solid var(--line);
-  background: rgba(20, 24, 22, 0.72);
+  background: var(--panel);
 }
 .voice-status {
   display: flex;
@@ -1170,29 +1275,29 @@ body.tem-transmissao.view-destaque .participant-botao-texto {
   align-items: center;
   gap: 8px;
   padding: 10px 15px;
-  border: 1px solid rgba(199, 242, 119, 0.34);
+  border: 1px solid color-mix(in srgb, var(--lime) 34%, transparent);
   border-radius: 7px;
-  color: var(--canvas);
+  color: var(--on-accent);
   background: var(--lime);
   font-size: 12px;
   font-weight: 700;
   transition: 0.2s ease;
 }
 .control-button:hover {
-  background: #d9ff95;
+  background: var(--lime-hover);
   transform: translateY(-1px);
 }
 .control-button.danger {
   justify-content: center;
   width: 44px;
   padding: 0;
-  border-color: rgba(239, 128, 107, 0.35);
+  border-color: color-mix(in srgb, var(--coral) 35%, transparent);
   border-radius: 50%;
   color: var(--coral);
   background: transparent;
 }
 .control-button.danger:hover {
-  background: rgba(239, 128, 107, 0.1);
+  background: color-mix(in srgb, var(--coral) 10%, transparent);
   transform: none;
 }
 .control-button.screen-button {
@@ -1202,8 +1307,8 @@ body.tem-transmissao.view-destaque .participant-botao-texto {
 }
 .control-button.screen-button:hover,
 .control-button.screen-button.active {
-  color: var(--canvas);
-  border-color: var(--lime);
+  color: var(--on-accent);
+  border-color: var(--lime-text);
   background: var(--lime);
 }
 .control-button.muted {
@@ -1221,10 +1326,10 @@ body.tem-transmissao.view-destaque .participant-botao-texto {
   top: calc(96px + var(--topo-da-janela));
   max-width: 300px;
   padding: 11px 14px;
-  border: 1px solid rgba(199, 242, 119, 0.35);
+  border: 1px solid color-mix(in srgb, var(--lime) 35%, transparent);
   border-radius: 7px;
-  color: var(--ink);
-  background: #202721;
+  color: var(--ink-panel);
+  background: var(--panel);
   font-size: 12px;
   opacity: 0;
   visibility: hidden;
@@ -1257,7 +1362,7 @@ body.tem-transmissao.view-destaque .participant-botao-texto {
   padding: 30px;
   border: 1px solid var(--line);
   border-radius: 12px;
-  background: #1b201d;
+  background: var(--panel);
   box-shadow: 0 24px 90px rgba(0, 0, 0, 0.35);
 }
 .modal h2 {
@@ -1279,12 +1384,12 @@ body.tem-transmissao.view-destaque .participant-botao-texto {
   border: 1px solid var(--line);
   border-radius: 6px;
   outline: 0;
-  color: var(--ink);
-  background: var(--canvas);
+  color: var(--ink-field);
+  background: var(--field);
 }
 .modal input:focus,
 .modal select:focus {
-  border-color: var(--lime);
+  border-color: var(--lime-text);
 }
 .modal select {
   width: 100%;
@@ -1292,8 +1397,8 @@ body.tem-transmissao.view-destaque .participant-botao-texto {
   border: 1px solid var(--line);
   border-radius: 6px;
   outline: 0;
-  color: var(--ink);
-  background: var(--canvas);
+  color: var(--ink-field);
+  background: var(--field);
 }
 .primary-button {
   width: 100%;
@@ -1301,7 +1406,7 @@ body.tem-transmissao.view-destaque .participant-botao-texto {
   padding: 12px;
   border: 0;
   border-radius: 6px;
-  color: var(--canvas);
+  color: var(--on-accent);
   background: var(--lime);
   font-weight: 700;
 }
@@ -1313,28 +1418,6 @@ body.tem-transmissao.view-destaque .participant-botao-texto {
   color: var(--muted);
   background: transparent;
   font-size: 22px;
-}
-.auth-tabs {
-  display: flex;
-  gap: 4px;
-  margin: 0 0 22px;
-  padding: 3px;
-  border-radius: 7px;
-  background: var(--canvas);
-}
-.auth-tab {
-  flex: 1;
-  padding: 8px;
-  border: 0;
-  border-radius: 5px;
-  color: var(--muted);
-  background: transparent;
-  font-size: 11px;
-}
-.auth-tab.active {
-  color: var(--canvas);
-  background: var(--lime);
-  font-weight: 700;
 }
 .modal input + label {
   margin-top: 13px;
@@ -1510,11 +1593,11 @@ audio {
   text-align: left;
 }
 .share-source:hover {
-  border-color: rgba(199, 242, 119, 0.4);
+  border-color: color-mix(in srgb, var(--lime) 40%, transparent);
 }
 .share-source[aria-selected="true"] {
-  border-color: var(--lime);
-  background: rgba(199, 242, 119, 0.12);
+  border-color: var(--lime-text);
+  background: color-mix(in srgb, var(--lime) 12%, transparent);
 }
 .share-source img {
   width: 100%;
@@ -1594,7 +1677,7 @@ audio {
   width: 38px;
   height: 22px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.12);
+  background: color-mix(in srgb, var(--ink) 12%, transparent);
   padding: 3px;
   transition: background 0.18s ease;
 }
@@ -1609,7 +1692,7 @@ audio {
     background 0.18s ease;
 }
 .share-audio .share-switch input:checked + .share-switch-track {
-  background: rgba(199, 242, 119, 0.28);
+  background: color-mix(in srgb, var(--lime) 28%, transparent);
 }
 .share-audio .share-switch input:checked + .share-switch-track i {
   transform: translateX(16px);
@@ -1769,14 +1852,14 @@ body.in-room .voice-stage {
 /* When turned off, it becomes evident: alert color and the line crossing the icon. */
 .control-button.is-off {
   color: var(--coral);
-  border-color: rgba(239, 128, 107, 0.45);
-  background: rgba(239, 128, 107, 0.14);
+  border-color: color-mix(in srgb, var(--coral) 45%, transparent);
+  background: color-mix(in srgb, var(--coral) 14%, transparent);
 }
 .control-button.is-off .control-icon svg .slash {
   opacity: 1;
 }
 .control-button.is-off:hover {
-  background: rgba(239, 128, 107, 0.22);
+  background: color-mix(in srgb, var(--coral) 22%, transparent);
 }
 
 /* ---- floating panels ---- */
@@ -1861,7 +1944,7 @@ body.in-room .voice-stage {
   width: 15px;
   height: 15px;
   padding: 0;
-  accent-color: var(--lime);
+  accent-color: var(--lime-text);
 }
 
 /* ---- volume por participante ---- */
@@ -1900,7 +1983,7 @@ body.in-room .voice-stage {
   opacity: 1;
 }
 .participant-shake:hover {
-  color: var(--lime);
+  color: var(--lime-text);
 }
 .shake-all {
   display: inline-flex;
@@ -1914,7 +1997,7 @@ body.in-room .voice-stage {
   font-size: 0.8rem;
 }
 .shake-all:hover:not(:disabled) {
-  color: var(--lime);
+  color: var(--lime-text);
 }
 .shake-all:disabled {
   opacity: 0.4;
@@ -1925,7 +2008,7 @@ body.in-room .voice-stage {
   opacity: 1;
 }
 .participant.is-silenced {
-  border-color: rgba(239, 128, 107, 0.4);
+  border-color: color-mix(in srgb, var(--coral) 40%, transparent);
 }
 .participant.is-silenced .participant-volume {
   color: var(--coral);
@@ -1955,7 +2038,7 @@ body.in-room .voice-stage {
   line-height: 1;
 }
 .view-button.active {
-  color: var(--canvas);
+  color: var(--on-accent);
   background: var(--lime);
 }
 .view-button:hover:not(.active) {
@@ -1975,7 +2058,7 @@ body.in-room .voice-stage .stage-tools {
   z-index: 50;
   padding: 4px 6px;
   border-radius: 10px;
-  background: rgba(16, 19, 18, 0.66);
+  background: color-mix(in srgb, var(--panel) 66%, transparent);
   opacity: 0;
   pointer-events: none;
   transform: translateX(-50%);
@@ -2008,7 +2091,7 @@ body.in-room .voice-stage .stage-tools:hover {
   position: absolute;
   right: 8px;
   bottom: calc(var(--acoes-bottom, 30px) - 10px);
-  z-index: 3;
+  z-index: 60;
   display: flex;
   gap: 6px;
 }
@@ -2031,8 +2114,8 @@ body.in-room .voice-stage .stage-tools:hover {
 
 .stage-action:hover,
 .stage-action:focus-visible {
-  color: var(--canvas);
-  border-color: var(--lime);
+  color: var(--on-accent);
+  border-color: var(--lime-text);
   background: var(--lime);
 }
 
@@ -2085,7 +2168,19 @@ body.layout-mobile .stage-corner-actions {
 /* Fullscreen in the app: the whole content column goes with the stage so the
    call dock and its controls stay available. */
 body:has(.main-content:fullscreen) .main-content {
-  background: var(--canvas);
+  background: transparent;
+}
+/* The outer background is outside the fullscreen element; this copy travels
+   with it so image/GIF themes stay visible. */
+.main-content__theme {
+  display: none;
+}
+body:has(.main-content:fullscreen) .main-content__theme {
+  display: block;
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
 }
 
 body:has(.main-content:fullscreen) .topbar {
@@ -2104,7 +2199,7 @@ body:has(.main-content:fullscreen) .voice-stage .stage-tools {
 /* Detached stage window: same state, same CSS, no app chrome around it. */
 body.palco-janela {
   overflow: hidden;
-  background: var(--canvas);
+  background: transparent;
 }
 
 .palco-janela-root {
@@ -2113,7 +2208,7 @@ body.palco-janela {
   height: 100dvh;
   min-height: 0;
   padding: 0 12px 12px;
-  background: var(--canvas);
+  background: transparent;
 }
 
 body.palco-janela .voice-stage {
@@ -2200,8 +2295,8 @@ body.in-room .voice-stage .stage-heading .live-pill {
   line-height: 1;
 }
 .media-button:hover {
-  border-color: var(--lime);
-  color: var(--lime);
+  border-color: var(--lime-text);
+  color: var(--lime-text);
 }
 
 /*
@@ -2315,10 +2410,10 @@ body.tem-transmissao.view-transmissao .participant-grid {
 .control-button.subtle:hover,
 .control-button.subtle[aria-expanded="true"] {
   color: var(--ink);
-  background: rgba(255, 255, 255, 0.08);
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
 }
 .control-button.round.screen-button.active {
-  color: var(--canvas);
+  color: var(--on-accent);
   background: var(--lime);
 }
 
@@ -2346,15 +2441,15 @@ body.tem-transmissao.view-transmissao .remote-media-grid {
 .control-group .control-button {
   color: var(--ink);
   border-color: transparent;
-  background: rgba(255, 255, 255, 0.07);
+  background: color-mix(in srgb, var(--ink) 7%, transparent);
 }
 .control-group .control-button:hover {
-  background: rgba(255, 255, 255, 0.13);
+  background: color-mix(in srgb, var(--ink) 13%, transparent);
 }
 .control-group .control-button.is-off,
 .control-group .control-button.is-off:hover {
   color: var(--coral);
-  background: rgba(239, 128, 107, 0.16);
+  background: color-mix(in srgb, var(--coral) 16%, transparent);
 }
 
 /*
@@ -2536,7 +2631,7 @@ body.tem-transmissao.view-transmissao .remote-media-card {
  * just realizes that "he doesn't listen to so-and-so" and doesn't know why.
  */
 .participant.com-problema {
-  border-color: rgba(239, 128, 107, 0.45);
+  border-color: color-mix(in srgb, var(--coral) 45%, transparent);
 }
 .participant.com-problema .participant-state {
   color: var(--coral);
@@ -2573,11 +2668,11 @@ body.tem-transmissao.view-transmissao .remote-media-card {
   border: 1px solid var(--line);
   border-radius: 9px;
   color: var(--ink);
-  background: rgba(255, 255, 255, 0.05);
+  background: color-mix(in srgb, var(--ink) 5%, transparent);
 }
 .efeito-tocar:hover:not(:disabled) {
-  background: rgba(199, 242, 119, 0.12);
-  border-color: rgba(199, 242, 119, 0.4);
+  background: color-mix(in srgb, var(--lime) 12%, transparent);
+  border-color: color-mix(in srgb, var(--lime) 40%, transparent);
 }
 .efeito-tocar:disabled {
   opacity: 0.45;
@@ -2631,10 +2726,10 @@ body.tem-transmissao.view-transmissao .remote-media-card {
   border: 1px solid transparent;
   border-radius: 7px;
   font-size: 17px;
-  background: rgba(255, 255, 255, 0.05);
+  background: color-mix(in srgb, var(--ink) 5%, transparent);
 }
 .efeitos-icones button.ativo {
-  border-color: var(--lime);
+  border-color: var(--lime-text);
 }
 .efeitos-linha {
   display: flex;
@@ -2667,21 +2762,24 @@ body.tem-transmissao.view-transmissao .remote-media-card {
   border: 1px solid var(--line);
   border-radius: 8px;
   color: var(--ink);
-  background: rgba(255, 255, 255, 0.06);
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
   font-size: 12px;
   cursor: pointer;
 }
 .efeitos-botao:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.12);
+  background: color-mix(in srgb, var(--ink) 12%, transparent);
 }
 .efeitos-botao.gravando {
   color: var(--coral);
-  border-color: rgba(239, 128, 107, 0.5);
+  border-color: color-mix(in srgb, var(--coral) 50%, transparent);
 }
 .efeitos-botao.principal {
-  color: #11140f;
+  color: var(--on-accent);
   background: var(--lime);
   border-color: transparent;
+}
+.efeitos-botao.principal:hover:not(:disabled) {
+  background: var(--lime-hover);
 }
 .efeitos-botao:disabled {
   opacity: 0.4;
@@ -2820,7 +2918,7 @@ body.tem-transmissao.view-transmissao .remote-media-card {
   top: 0;
   bottom: 0;
   border-inline: 2px solid var(--lime);
-  background: rgba(199, 242, 119, 0.08);
+  background: color-mix(in srgb, var(--lime) 8%, transparent);
   cursor: grab;
 }
 .trecho-janela:active {
@@ -2883,7 +2981,7 @@ body.layout-mobile .topbar {
   padding: 0 10px;
   gap: 8px;
   flex: 0 0 auto;
-  background: rgba(16, 19, 18, 0.92);
+  background: color-mix(in srgb, var(--panel) 92%, transparent);
 }
 body.layout-mobile .room-heading {
   flex: 1 1 auto;
@@ -2903,14 +3001,14 @@ body.layout-mobile .mobile-brand {
   width: 40px;
   height: 40px;
   padding: 0;
-  border: 1px solid rgba(199, 242, 119, 0.34);
+  border: 1px solid color-mix(in srgb, var(--lime) 34%, transparent);
   border-radius: 50%;
   color: var(--ink);
-  background: rgba(199, 242, 119, 0.07);
+  background: color-mix(in srgb, var(--lime) 7%, transparent);
 }
 body.layout-mobile .mobile-brand.is-open {
-  color: var(--canvas);
-  border-color: var(--lime);
+  color: var(--on-accent);
+  border-color: var(--lime-text);
   background: var(--lime);
 }
 body.layout-mobile .mobile-brand .brand-mark {
@@ -2946,9 +3044,9 @@ body.layout-mobile .mobile-action {
   place-items: center;
   width: 42px;
   height: 42px;
-  border: 1px solid rgba(199, 242, 119, 0.34);
+  border: 1px solid color-mix(in srgb, var(--lime) 34%, transparent);
   border-radius: 50%;
-  color: var(--canvas);
+  color: var(--on-accent);
   background: var(--lime);
 }
 body.layout-mobile .mobile-action[aria-pressed="true"] {
@@ -3004,8 +3102,8 @@ body.layout-mobile .sidebar-close-mobile {
   font-size: 14px;
 }
 body.layout-mobile .sidebar-close-mobile:hover {
-  color: var(--lime);
-  border-color: rgba(199, 242, 119, 0.4);
+  color: var(--lime-text);
+  border-color: color-mix(in srgb, var(--lime) 40%, transparent);
 }
 body.layout-mobile .sidebar .brand-lockup {
   display: flex;
@@ -3130,7 +3228,7 @@ body.layout-mobile .call-controls {
   padding: 8px 10px calc(8px + env(safe-area-inset-bottom));
   gap: 0;
   border-top: 0;
-  background: linear-gradient(180deg, transparent, rgba(16, 19, 18, 0.55));
+  background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--panel) 55%, transparent));
 }
 body.layout-mobile .voice-status {
   display: none;
@@ -3147,7 +3245,7 @@ body.layout-mobile .control-actions {
   gap: 6px;
   border: 1px solid var(--line);
   border-radius: 999px;
-  background: rgba(23, 26, 25, 0.94);
+  background: color-mix(in srgb, var(--panel) 94%, transparent);
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.38);
   overflow-x: auto;
   overscroll-behavior-x: contain;
@@ -3196,7 +3294,7 @@ body:not(.layout-mobile) .control-actions {
   padding: 6px;
   border: 1px solid var(--line);
   border-radius: 999px;
-  background: rgba(23, 26, 25, 0.9);
+  background: color-mix(in srgb, var(--panel) 90%, transparent);
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.3);
 }
 body:not(.layout-mobile) .control-group {
@@ -3228,9 +3326,9 @@ body:not(.layout-mobile) .control-group {
 }
 .notification-bell:hover,
 .notification-bell.is-open {
-  color: var(--lime);
-  border-color: rgba(199, 242, 119, 0.4);
-  background: rgba(199, 242, 119, 0.08);
+  color: var(--lime-text);
+  border-color: color-mix(in srgb, var(--lime) 40%, transparent);
+  background: color-mix(in srgb, var(--lime) 8%, transparent);
 }
 .notification-badge {
   position: absolute;
@@ -3271,7 +3369,7 @@ body:not(.layout-mobile) .control-group {
 }
 .notifications-clear:hover:not(:disabled) {
   color: var(--coral);
-  background: rgba(239, 128, 107, 0.1);
+  background: color-mix(in srgb, var(--coral) 10%, transparent);
 }
 .notifications-clear:disabled {
   opacity: 0.4;
@@ -3306,7 +3404,7 @@ body:not(.layout-mobile) .control-group {
 }
 .notification-item:hover,
 .notification-item:focus-visible {
-  background: rgba(255, 255, 255, 0.06);
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
 }
 .notification-icon {
   display: grid;
@@ -3315,12 +3413,12 @@ body:not(.layout-mobile) .control-group {
   width: 28px;
   height: 28px;
   border-radius: 50%;
-  color: var(--lime);
-  background: rgba(199, 242, 119, 0.1);
+  color: var(--lime-text);
+  background: color-mix(in srgb, var(--lime) 10%, transparent);
 }
 .notification-icon.is-atencao {
   color: var(--yellow);
-  background: rgba(240, 198, 116, 0.12);
+  background: color-mix(in srgb, var(--yellow) 12%, transparent);
 }
 .notification-copy {
   display: flex;
@@ -3473,7 +3571,7 @@ body:has(.voice-stage:not(.previa))
   border-bottom: 0;
   border-radius: 10px 10px 0 0;
   color: var(--faint);
-  background: rgba(23, 26, 25, 0.94);
+  background: color-mix(in srgb, var(--panel) 94%, transparent);
   transition:
     color 0.15s ease,
     border-color 0.15s ease,
@@ -3484,9 +3582,9 @@ body:has(.voice-stage:not(.previa))
 }
 .audio-drawer-pull:hover,
 .audio-drawer-pull:focus-visible {
-  color: var(--lime);
-  border-color: rgba(199, 242, 119, 0.4);
-  background: rgba(199, 242, 119, 0.08);
+  color: var(--lime-text);
+  border-color: color-mix(in srgb, var(--lime) 40%, transparent);
+  background: color-mix(in srgb, var(--lime) 8%, transparent);
 }
 .audio-drawer-pull svg {
   width: 14px;
@@ -3657,8 +3755,8 @@ body.view-transmissao .voice-stage.has-featured {
 .stage-featured.is-pessoa {
   background: linear-gradient(
     145deg,
-    rgba(35, 40, 37, 0.9),
-    rgba(23, 26, 25, 0.9)
+    color-mix(in srgb, var(--panel-soft) 90%, transparent),
+    color-mix(in srgb, var(--panel) 90%, transparent)
   );
 }
 

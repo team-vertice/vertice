@@ -18,6 +18,7 @@ import { createConnection } from "node:net";
 import { WebSocket } from "ws";
 import { appendFileSync, mkdirSync, readFileSync, renameSync, statSync } from "node:fs";
 import { readFile, writeFile } from "node:fs/promises";
+import { Readable } from "node:stream";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import { startVerticeServer } from "../server/server.js";
@@ -867,6 +868,65 @@ function registerBridge() {
       return { maximizada: mainWindow.isMaximized() };
     }),
   );
+
+  ipcMain.handle("vertice:themes-publish", async (event, input) => {
+    if (!fromAppWindow(event)) return { error: "origem não autorizada" };
+    const store = server?.themes;
+    if (!store) return { error: "local server unavailable" };
+    try {
+      const theme = input?.theme ?? {};
+      const payload = {
+        name: String(input?.name ?? theme.name ?? "Theme").slice(0, 64),
+        startsAt: input?.startsAt ?? null,
+        endsAt: input?.endsAt ?? null,
+        forced: Boolean(input?.forced),
+        local: true,
+        theme: {
+          background: theme.background ?? { kind: "solid", color: "#101312" },
+          overlay: theme.overlay,
+          blur: theme.blur,
+          fit: theme.fit,
+          position: theme.position,
+          soundPackId: theme.soundPackId ?? null,
+          soundOverrides: theme.soundOverrides ?? {},
+        },
+      };
+      const item = input?.publishedId
+        ? await store.updateTheme(input.publishedId, payload)
+        : await store.createTheme(payload);
+      if (input?.background?.bytes) {
+        await store.saveThemeAsset(item.id, {
+          kind: "background",
+          stream: Readable.from(Buffer.from(input.background.bytes)),
+          mime: input.background.mime,
+          declaredSize: input.background.bytes.byteLength,
+        });
+      }
+      for (const [slot, asset] of Object.entries(input?.sounds ?? {})) {
+        if (!asset?.bytes) continue;
+        await store.saveThemeAsset(item.id, {
+          kind: "sound",
+          slot,
+          stream: Readable.from(Buffer.from(asset.bytes)),
+          mime: asset.mime,
+          declaredSize: asset.bytes.byteLength,
+        });
+      }
+      return { ok: true, id: item.id };
+    } catch (error) {
+      return { error: String(error?.message ?? error) };
+    }
+  });
+
+  ipcMain.handle("vertice:themes-unpublish", async (event, id) => {
+    if (!fromAppWindow(event)) return { error: "origem não autorizada" };
+    try {
+      await server?.themes?.deleteTheme(id);
+      return { ok: true };
+    } catch (error) {
+      return { error: String(error?.message ?? error) };
+    }
+  });
 
   ipcMain.handle(
     "vertice:servidor",

@@ -12,7 +12,7 @@
   margin-bottom: 6px;
 }
 .slider__valor {
-  color: var(--lime);
+  color: var(--lime-text);
 }
 .slider input {
   width: 100%;

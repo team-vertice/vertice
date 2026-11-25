@@ -10,10 +10,10 @@
   padding: 10px;
   overflow: hidden;
   border: 1px solid var(--line);
-  border-left: 3px solid var(--lime);
+  border-left: 3px solid var(--preview);
   border-radius: 8px;
   color: var(--ink);
-  background: var(--canvas);
+  background: color-mix(in srgb, var(--preview) 6%, var(--canvas));
   text-decoration: none;
 }
 .chat-preview-text {
@@ -28,7 +28,7 @@
   color: var(--faint);
 }
 .chat-preview-text b {
-  color: var(--lime);
+  color: var(--preview);
   font-size: 13px;
 }
 .chat-preview-text span {

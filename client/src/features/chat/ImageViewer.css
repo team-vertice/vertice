@@ -51,7 +51,7 @@
   border: 1px solid var(--line);
   border-radius: 10px;
   color: var(--ink);
-  background: rgba(23, 26, 25, 0.8);
+  background: color-mix(in srgb, var(--panel) 80%, transparent);
   font-size: 28px;
   transform: translateY(-50%);
 }

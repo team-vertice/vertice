@@ -28,14 +28,14 @@
   border: 1px solid var(--line);
   border-radius: 9px;
   color: var(--ink);
-  background: rgba(16, 19, 18, 0.8);
+  background: color-mix(in srgb, var(--panel) 80%, transparent);
   font-size: 12px;
 }
 .sala-permissoes__busca::placeholder {
   color: var(--faint);
 }
 .sala-permissoes__busca:focus {
-  border-color: rgba(199, 242, 119, 0.45);
+  border-color: color-mix(in srgb, var(--lime) 45%, transparent);
   outline: none;
 }
 .sala-permissoes__rolagem {
@@ -47,14 +47,14 @@
   overscroll-behavior: contain;
   padding-right: 4px;
   scrollbar-width: thin;
-  scrollbar-color: rgba(224, 231, 218, 0.18) transparent;
+  scrollbar-color: color-mix(in srgb, var(--ink) 18%, transparent) transparent;
 }
 .sala-permissoes__rolagem::-webkit-scrollbar {
   width: 6px;
 }
 .sala-permissoes__rolagem::-webkit-scrollbar-thumb {
   border-radius: 999px;
-  background: rgba(224, 231, 218, 0.18);
+  background: color-mix(in srgb, var(--ink) 18%, transparent);
 }
 .sala-permissoes__grupo {
   display: flex;
@@ -93,11 +93,11 @@
     border-color 0.14s ease;
 }
 .sala-permissoes__alvo:hover {
-  background: rgba(224, 231, 218, 0.045);
+  background: color-mix(in srgb, var(--ink) 4.5%, transparent);
 }
 .sala-permissoes__alvo.is-ativo {
-  border-color: rgba(199, 242, 119, 0.32);
-  background: rgba(199, 242, 119, 0.08);
+  border-color: color-mix(in srgb, var(--lime) 32%, transparent);
+  background: color-mix(in srgb, var(--lime) 8%, transparent);
   box-shadow: inset 2px 0 0 var(--lime);
 }
 .sala-permissoes__selo {
@@ -113,9 +113,9 @@
     sans-serif;
 }
 .sala-permissoes__selo.is-todos {
-  border: 1px dashed rgba(199, 242, 119, 0.45);
-  color: var(--lime);
-  background: rgba(199, 242, 119, 0.1);
+  border: 1px dashed color-mix(in srgb, var(--lime) 45%, transparent);
+  color: var(--lime-text);
+  background: color-mix(in srgb, var(--lime) 10%, transparent);
 }
 .sala-permissoes__nome {
   min-width: 0;
@@ -130,7 +130,7 @@
   text-transform: uppercase;
 }
 .sala-permissoes__marca {
-  color: var(--lime);
+  color: var(--lime-text);
   font-size: 14px;
   line-height: 1;
 }
@@ -149,9 +149,9 @@
   border-radius: 11px;
   background: linear-gradient(
     90deg,
-    rgba(224, 231, 218, 0.04),
-    rgba(224, 231, 218, 0.09),
-    rgba(224, 231, 218, 0.04)
+    color-mix(in srgb, var(--ink) 4%, transparent),
+    color-mix(in srgb, var(--ink) 9%, transparent),
+    color-mix(in srgb, var(--ink) 4%, transparent)
   );
   background-size: 200% 100%;
   animation: sala-brilho 1.3s linear infinite;
@@ -176,8 +176,8 @@
   border: 1px solid var(--line);
   border-radius: 12px;
   background:
-    linear-gradient(180deg, rgba(224, 231, 218, 0.03), transparent),
-    rgba(16, 19, 18, 0.55);
+    linear-gradient(180deg, color-mix(in srgb, var(--ink) 3%, transparent), transparent),
+    color-mix(in srgb, var(--panel) 55%, transparent);
 }
 .sala-permissoes__avatar {
   flex: none;
@@ -193,9 +193,9 @@
     sans-serif;
 }
 .sala-permissoes__avatar.is-todos {
-  border: 1px dashed rgba(199, 242, 119, 0.5);
-  color: var(--lime);
-  background: rgba(199, 242, 119, 0.1);
+  border: 1px dashed color-mix(in srgb, var(--lime) 50%, transparent);
+  color: var(--lime-text);
+  background: color-mix(in srgb, var(--lime) 10%, transparent);
 }
 .sala-permissoes__identidade {
   display: flex;
@@ -222,7 +222,7 @@
   border: 1px solid var(--line);
   border-radius: 999px;
   color: var(--faint);
-  background: rgba(16, 19, 18, 0.6);
+  background: color-mix(in srgb, var(--panel) 60%, transparent);
   font-size: 10px;
 }
 .sala-permissoes__cartao {
@@ -233,7 +233,7 @@
   padding: 12px 14px;
   border: 1px solid var(--line);
   border-radius: 12px;
-  background: rgba(224, 231, 218, 0.02);
+  background: color-mix(in srgb, var(--ink) 2%, transparent);
 }
 .sala-permissoes__cartao-texto {
   display: flex;
@@ -281,22 +281,22 @@
 }
 .sala-permissoes__segmento button:hover:not(:disabled) {
   color: var(--ink);
-  background: rgba(224, 231, 218, 0.05);
+  background: color-mix(in srgb, var(--ink) 5%, transparent);
 }
 .sala-permissoes__segmento button.is-ativo {
   border-color: var(--line);
   color: var(--ink);
-  background: rgba(224, 231, 218, 0.08);
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
 }
 .sala-permissoes__segmento button.is-ativo[data-valor="permitir"] {
-  border-color: rgba(199, 242, 119, 0.4);
-  color: var(--lime);
-  background: rgba(199, 242, 119, 0.12);
+  border-color: color-mix(in srgb, var(--lime) 40%, transparent);
+  color: var(--lime-text);
+  background: color-mix(in srgb, var(--lime) 12%, transparent);
 }
 .sala-permissoes__segmento button.is-ativo[data-valor="negar"] {
-  border-color: rgba(239, 128, 107, 0.45);
+  border-color: color-mix(in srgb, var(--coral) 45%, transparent);
   color: var(--coral);
-  background: rgba(239, 128, 107, 0.12);
+  background: color-mix(in srgb, var(--coral) 12%, transparent);
 }
 .sala-permissoes__segmento button:disabled {
   opacity: 0.55;
@@ -304,10 +304,10 @@
 .sala-permissoes__legenda {
   margin: 2px 0 0;
   padding: 10px 12px;
-  border-left: 2px solid rgba(199, 242, 119, 0.35);
+  border-left: 2px solid color-mix(in srgb, var(--lime) 35%, transparent);
   border-radius: 0 9px 9px 0;
   color: var(--muted);
-  background: rgba(199, 242, 119, 0.045);
+  background: color-mix(in srgb, var(--lime) 4.5%, transparent);
   font-size: 11px;
   line-height: 1.55;
 }
@@ -333,7 +333,7 @@
   padding: 11px 13px;
   border: 1px solid var(--line);
   border-radius: 12px;
-  background: rgba(224, 231, 218, 0.025);
+  background: color-mix(in srgb, var(--ink) 2.5%, transparent);
 }
 .sala-permissoes__switch {
   flex: none;
@@ -358,8 +358,8 @@
     background 0.16s ease;
 }
 .sala-permissoes__switch.is-ligado {
-  border-color: rgba(199, 242, 119, 0.5);
-  background: rgba(199, 242, 119, 0.16);
+  border-color: color-mix(in srgb, var(--lime) 50%, transparent);
+  background: color-mix(in srgb, var(--lime) 16%, transparent);
 }
 .sala-permissoes__switch.is-ligado > span {
   background: var(--lime);
@@ -378,7 +378,7 @@
   font-size: 12.5px;
 }
 .sala-permissoes__heranca-texto strong b {
-  color: var(--lime);
+  color: var(--lime-text);
   font-weight: 600;
 }
 .sala-permissoes__heranca-texto small {
@@ -400,9 +400,9 @@
   text-transform: uppercase;
 }
 .sala-permissoes__heranca-selo.is-ativa {
-  border-color: rgba(199, 242, 119, 0.4);
-  color: var(--lime);
-  background: rgba(199, 242, 119, 0.1);
+  border-color: color-mix(in srgb, var(--lime) 40%, transparent);
+  color: var(--lime-text);
+  background: color-mix(in srgb, var(--lime) 10%, transparent);
 }
 .sala-permissoes__heranca-vazio {
   margin: 0;
@@ -412,7 +412,7 @@
 }
 /* Value that comes from the group: appears only when the room says nothing about the target. */
 .sala-permissoes__cartao-texto small.sala-permissoes__herdado {
-  color: var(--lime);
+  color: var(--lime-text);
   font-size: 10px;
   letter-spacing: 0.04em;
 }
@@ -512,7 +512,7 @@
 }
 .sala-permissoes__rede-estado {
   flex: 0 0 auto;
-  color: var(--lime);
+  color: var(--lime-text);
   font-size: 11px;
   font-weight: 600;
 }

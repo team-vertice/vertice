@@ -15,7 +15,7 @@
   padding: 4px;
   border: 1px solid var(--line);
   border-radius: 10px;
-  background: rgba(16, 19, 18, 0.6);
+  background: color-mix(in srgb, var(--panel) 60%, transparent);
 }
 
 .vpn-config__modo {
@@ -31,14 +31,14 @@
 }
 
 .vpn-config__modo:hover:not(.is-ativo) {
-  color: var(--ink);
-  background: rgba(224, 231, 218, 0.05);
+  color: var(--ink-panel);
+  background: color-mix(in srgb, var(--ink) 5%, transparent);
 }
 
 .vpn-config__modo.is-ativo {
-  color: #10130f;
+  color: var(--on-accent);
   background: var(--lime);
-  box-shadow: 0 2px 10px rgba(199, 242, 119, 0.16);
+  box-shadow: 0 2px 10px color-mix(in srgb, var(--lime) 16%, transparent);
 }
 
 .vpn-config__descricao {
@@ -55,7 +55,7 @@
   padding: 10px;
   border: 1px solid var(--line);
   border-radius: 10px;
-  background: rgba(16, 19, 18, 0.35);
+  background: color-mix(in srgb, var(--panel) 35%, transparent);
 }
 
 .vpn-config__cabecalho {
@@ -65,7 +65,7 @@
 }
 
 .vpn-config__cabecalho span {
-  color: var(--lime);
+  color: var(--lime-text);
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.08em;
@@ -80,14 +80,14 @@
   height: 26px;
   border: 1px solid var(--line);
   border-radius: 7px;
-  color: var(--lime);
+  color: var(--lime-text);
   font-size: 15px;
   line-height: 1;
 }
 
 .vpn-config__adicionar:hover,
 .vpn-config__remover:hover {
-  background: rgba(199, 242, 119, 0.1);
+  background: color-mix(in srgb, var(--lime) 10%, transparent);
 }
 
 .vpn-config__remover {
@@ -107,8 +107,8 @@
   padding: 7px 8px;
   border: 1px solid var(--line);
   border-radius: 7px;
-  background: rgba(16, 19, 18, 0.6);
-  color: var(--ink);
+  background: color-mix(in srgb, var(--panel) 60%, transparent);
+  color: var(--ink-field);
   font-size: 12px;
 }
 
@@ -122,7 +122,7 @@
   padding: 9px 16px;
   border-radius: 9px;
   background: var(--lime);
-  color: #10130f;
+  color: var(--on-accent);
   font-size: 12px;
   font-weight: 700;
 }
@@ -135,7 +135,7 @@
 .vpn-config__aviso {
   margin: 0;
   padding: 8px 10px;
-  border: 1px solid rgba(239, 128, 107, 0.28);
+  border: 1px solid color-mix(in srgb, var(--coral) 28%, transparent);
   border-radius: 8px;
   color: var(--coral);
   font-size: 11px;
@@ -178,14 +178,14 @@
   padding: 6px 9px;
   border: 1px solid var(--line);
   border-radius: 7px;
-  color: var(--lime);
+  color: var(--lime-text);
   font-size: 9.5px;
   font-weight: 700;
   letter-spacing: 0.06em;
 }
 
 .vpn-config__apps-botao:hover {
-  background: rgba(199, 242, 119, 0.1);
+  background: color-mix(in srgb, var(--lime) 10%, transparent);
 }
 
 /* ---- listening apps dialog ------------------------------------------- */
@@ -208,9 +208,10 @@
   width: min(560px, 100%);
   max-height: min(640px, 86vh);
   padding: 18px;
-  border: 1px solid rgba(199, 242, 119, 0.14);
+  border: 1px solid color-mix(in srgb, var(--lime) 14%, transparent);
   border-radius: 16px;
-  background: linear-gradient(180deg, #1a1f1c, #151917);
+  background: var(--panel);
+  color: var(--ink-panel);
   box-shadow: 0 24px 70px rgba(0, 0, 0, 0.55);
   overflow: hidden;
 }
@@ -230,7 +231,7 @@
 }
 
 .vpn-apps__eyebrow {
-  color: var(--lime);
+  color: var(--lime-text);
   font-size: 9px;
   font-weight: 800;
   letter-spacing: 0.12em;
@@ -256,8 +257,8 @@
 }
 
 .vpn-apps__fechar-icone:hover {
-  background: rgba(224, 231, 218, 0.06);
-  color: var(--ink);
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
+  color: var(--ink-panel);
 }
 
 .vpn-apps .modal-hint {
@@ -277,8 +278,8 @@
   padding: 0 10px;
   border: 1px solid var(--line);
   border-radius: 8px;
-  background: rgba(0, 0, 0, 0.18);
-  color: var(--ink);
+  background: var(--field);
+  color: var(--ink-field);
   font-size: 12px;
 }
 
@@ -292,15 +293,15 @@
   padding: 0 11px;
   border: 1px solid var(--line);
   border-radius: 8px;
-  background: #202623;
-  color: var(--ink);
+  background: var(--panel-soft);
+  color: var(--ink-panel);
   font-size: 10px;
   font-weight: 700;
 }
 
 .vpn-apps__atualizar:hover:not(:disabled) {
-  background: #2a322d;
-  color: var(--ink);
+  background: var(--panel-soft);
+  color: var(--ink-panel);
 }
 
 .vpn-apps__atualizar:disabled {
@@ -376,10 +377,10 @@
 
 .vpn-apps__porta {
   padding: 2px 6px;
-  border: 1px solid rgba(199, 242, 119, 0.14);
+  border: 1px solid color-mix(in srgb, var(--lime) 14%, transparent);
   border-radius: 5px;
-  background: rgba(199, 242, 119, 0.06);
-  color: var(--lime);
+  background: color-mix(in srgb, var(--lime) 6%, transparent);
+  color: var(--lime-text);
   font-size: 9.5px;
   font-weight: 600;
   white-space: nowrap;
@@ -405,21 +406,21 @@
 }
 
 .vpn-apps__adicionar {
-  border: 1px solid rgba(199, 242, 119, 0.45);
-  color: var(--lime);
+  border: 1px solid color-mix(in srgb, var(--lime) 45%, transparent);
+  color: var(--lime-text);
 }
 
 .vpn-apps__adicionar:hover {
-  background: rgba(199, 242, 119, 0.12);
+  background: color-mix(in srgb, var(--lime) 12%, transparent);
 }
 
 .vpn-apps__remover {
-  border: 1px solid rgba(239, 128, 107, 0.4);
+  border: 1px solid color-mix(in srgb, var(--coral) 40%, transparent);
   color: var(--coral);
 }
 
 .vpn-apps__remover:hover {
-  background: rgba(239, 128, 107, 0.1);
+  background: color-mix(in srgb, var(--coral) 10%, transparent);
 }
 
 .vpn-apps__estado {
@@ -447,7 +448,7 @@ body.vpn-apps-aberto .modal__corpo {
   padding: 28px 18px;
   border: 1px dashed var(--line);
   border-radius: 12px;
-  background: rgba(16, 19, 18, 0.35);
+  background: color-mix(in srgb, var(--panel) 35%, transparent);
   text-align: center;
 }
 
@@ -456,9 +457,9 @@ body.vpn-apps-aberto .modal__corpo {
   place-items: center;
   width: 40px;
   height: 40px;
-  border: 1px solid rgba(199, 242, 119, 0.25);
+  border: 1px solid color-mix(in srgb, var(--lime) 25%, transparent);
   border-radius: 50%;
-  color: var(--lime);
+  color: var(--lime-text);
 }
 
 .vpn-desktop-only p {

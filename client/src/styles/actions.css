@@ -7,11 +7,10 @@
   align-self: flex-start;
   padding: 0;
   border: 0;
-  color: var(--lime);
+  color: var(--lime-text);
   background: none;
   font: inherit;
   font-size: 12px;
   text-decoration: underline;
   cursor: pointer;
 }
-

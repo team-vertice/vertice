@@ -27,16 +27,16 @@
   background: currentColor;
 }
 .ping--boa {
-  color: var(--lime);
+  color: var(--status-online);
 }
 .ping--media {
-  color: var(--yellow);
+  color: var(--status-away);
 }
 .ping--ruim {
-  color: var(--coral);
+  color: var(--status-busy);
 }
 .ping--sem-medida {
-  color: var(--faint);
+  color: var(--status-offline);
 }
 /*
  * Without a connection, the last measured number is no longer valid: it is dimmed

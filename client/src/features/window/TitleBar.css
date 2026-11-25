@@ -21,8 +21,8 @@ body.com-barra-de-titulo {
   align-items: stretch;
   height: var(--barra-de-titulo);
   border-bottom: 1px solid var(--line);
-  background: var(--canvas);
-  color: var(--muted);
+  background: var(--panel);
+  color: var(--ink-panel);
   font-size: 12px;
   user-select: none;
 }
@@ -39,24 +39,28 @@ body.com-barra-de-titulo {
 .titlebar-mark {
   flex: 0 0 auto;
   zoom: 0.6;
+  border-color: var(--lime-text);
+}
+.titlebar-mark span {
+  background: var(--lime-text);
 }
 .titlebar-app {
-  color: var(--ink);
+  color: var(--ink-panel);
   font-weight: 700;
   letter-spacing: 0.02em;
 }
 .titlebar-version {
-  color: var(--faint);
+  color: color-mix(in srgb, var(--ink-panel) 62%, transparent);
   font-size: 11px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 .titlebar-sep {
-  color: var(--faint);
+  color: color-mix(in srgb, var(--ink-panel) 62%, transparent);
 }
 .titlebar-room {
   overflow: hidden;
-  color: var(--lime);
+  color: var(--lime-text);
   font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -72,12 +76,12 @@ body.com-barra-de-titulo {
   width: 46px;
   border: 0;
   border-radius: 0;
-  color: var(--muted);
+  color: var(--ink-panel);
   background: transparent;
 }
 .titlebar-button:hover {
-  color: var(--ink);
-  background: rgba(255, 255, 255, 0.06);
+  color: var(--ink-panel);
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
 }
 .titlebar-button.is-close:hover {
   color: #fff;

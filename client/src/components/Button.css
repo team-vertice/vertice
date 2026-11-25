@@ -13,7 +13,7 @@
     background 0.16s ease;
 }
 .botao:hover:not(:disabled) {
-  border-color: rgba(199, 242, 119, 0.4);
+  border-color: color-mix(in srgb, var(--lime) 40%, transparent);
 }
 .botao:disabled {
   opacity: 0.45;
@@ -22,18 +22,21 @@
 .botao--primario {
   background: var(--lime);
   border-color: transparent;
-  color: #10130f;
+  color: var(--on-accent);
   font-weight: 600;
+}
+.botao--primario:hover:not(:disabled) {
+  background: var(--lime-hover);
 }
 .botao--perigo {
   color: var(--coral);
-  border-color: rgba(239, 128, 107, 0.4);
+  border-color: color-mix(in srgb, var(--coral) 40%, transparent);
 }
 .botao--icone {
   padding: 8px;
   border-radius: 50%;
 }
 .botao.is-ativo {
-  border-color: var(--lime);
-  color: var(--lime);
+  border-color: var(--lime-text);
+  color: var(--lime-text);
 }

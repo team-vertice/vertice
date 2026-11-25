@@ -19,10 +19,11 @@
   border: 1px solid var(--line);
   border-radius: 10px;
   background: var(--panel-soft);
+  color: var(--ink-panel-soft);
 }
 .hotkey-label {
   grid-column: 1 / -1;
-  color: var(--ink);
+  color: var(--ink-panel-soft);
   font-size: 13px;
   font-weight: 600;
 }
@@ -37,14 +38,15 @@
   padding: 5px 9px;
   border: 1px solid var(--line);
   border-radius: 7px;
-  color: var(--lime);
-  background: var(--canvas);
+  color: var(--ink-field);
+  border-color: color-mix(in srgb, var(--lime) 45%, transparent);
+  background: var(--field);
   font-family: "Space Grotesk", monospace;
   font-size: 12px;
 }
 .hotkey-keys.is-recording {
-  border-color: var(--lime);
-  color: var(--ink);
+  border-color: var(--lime-text);
+  color: var(--ink-field);
   animation: chat-rec 1s ease-in-out infinite alternate;
 }
 .hotkey-actions {

@@ -37,6 +37,10 @@ import { createInstallers } from "./admin/installers.js";
 import { openPersistence } from "./admin/persistence.js";
 import { createLog } from "./admin/log.js";
 import { createBans, normalizeTag } from "./admin/bans.js";
+import { createThemeStore } from "./themes/store.js";
+import { createAccountThemes } from "./themes/accounts.js";
+import { createThemeStorage } from "./themes/storage.js";
+import { createThemeRoutes } from "./themes/http.js";
 import { createDiskStorage } from "./chat/storage.js";
 import { createS3Storage } from "./chat/storage-s3.js";
 import { createPreviewFetcher } from "./chat/preview.js";
@@ -587,6 +591,9 @@ function readDays(raw) {
 // in the database (Postgres with DATABASE_URL, otherwise SQLite).
 let log = createLog();
 let installers = null;
+let themeStore = null;
+let accountThemes = null;
+let themeRoutes = null;
 let bans = createBans();
 let panelPersistence = null;
 let logPruning = null;
@@ -628,6 +635,13 @@ async function startLog(data) {
         })
       : createDiskStorage(join(folder, "instaladores"));
     installers = createInstallers({ storage, catalog: panelPersistence.catalog, maxBytes });
+    themeStore = createThemeStore({
+      folder: join(folder, "themes"),
+      storage: createThemeStorage({
+        prefix: process.env.VERTICE_TEMAS_EVENTOS_S3_PREFIXO || "eventos/",
+        diskFolder: join(folder, "themes", "assets"),
+      }),
+    });
   } catch (cause) {
     // Without a database, the panel still works: history in memory, installers
     // on disk. They just do not survive recreating the container.
@@ -636,6 +650,13 @@ async function startLog(data) {
     bans = createBans();
     await bans.load();
     installers = createInstallers({ folder: join(folder, "instaladores"), maxBytes });
+    themeStore = createThemeStore({
+      folder: join(folder, "themes"),
+      storage: createThemeStorage({
+        prefix: process.env.VERTICE_TEMAS_EVENTOS_S3_PREFIXO || "eventos/",
+        diskFolder: join(folder, "themes", "assets"),
+      }),
+    });
   }
 }
 
@@ -717,6 +738,18 @@ async function startAccounts({ dataDir, config } = {}) {
       warning: (...args) => log.warning(...args),
       error: (...args) => log.error(...args),
     },
+  });
+  const themeFolder = dataFolder(dataDir);
+  const themeStorage = createThemeStorage({
+    prefix: process.env.VERTICE_TEMAS_CONTAS_S3_PREFIXO || "contas/",
+    diskFolder: join(themeFolder, "themes-user"),
+  });
+  accountThemes = createAccountThemes({
+    db: accounts.db,
+    storage: themeStorage,
+    maxThemes: Number(process.env.VERTICE_TEMAS_CONTA_MAX_TEMAS) || 10,
+    maxBytes:
+      (Number(process.env.VERTICE_TEMAS_CONTA_MAX_MB) || 50) * 1024 * 1024,
   });
   log.info(
     "contas",
@@ -3543,6 +3576,7 @@ const requestHandler = async (request, response) => {
     if (match && request.method === "DELETE")
       return removeLocalAccount(request, response, match[1]);
   }
+  if (themeRoutes && (await themeRoutes(request, response, requestUrl))) return;
   if (requestUrl.pathname.startsWith("/updates/")) {
     if (request.method !== "GET" && request.method !== "HEAD")
       return response.writeHead(405, { Allow: "GET, HEAD" }).end();
@@ -4464,6 +4498,7 @@ async function startAdmin() {
   const admin = createAdmin({
     log: log,
     installers,
+    themes: themeStore,
     bans,
     accounts,
     // The Bots tab only appears when the module is open; rooms feed the form.
@@ -4504,6 +4539,12 @@ export async function startVerticeServer({
   const resolvedConfig = accountsConfig(process.env, auth);
   await startLog(chatOptions?.dataDir);
   await startAccounts({ dataDir: chatOptions?.dataDir, config: resolvedConfig });
+  themeRoutes = createThemeRoutes({
+    themes: themeStore,
+    accountThemes,
+    accounts,
+    log,
+  });
   if (resolvedConfig.mode === "local")
     log.info("contas", "local mode: in-memory accounts; roles disabled");
   // Before chat: chat orphan cleanup uses the room list.
@@ -4534,6 +4575,8 @@ export async function startVerticeServer({
         // The panel, when open: `painel.port` says where (useful in tests and in the
         // packaged app).
         painel: admin,
+        themes: themeStore,
+        accountThemes,
         port: activePort,
         url: `${protocol}://localhost:${activePort}`,
         close: () =>

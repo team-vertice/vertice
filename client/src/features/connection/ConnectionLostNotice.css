@@ -9,7 +9,7 @@
 
 .connection-lost__status {
   margin: 12px 0 0;
-  color: var(--lime);
+  color: var(--lime-text);
   font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.02em;
@@ -18,9 +18,9 @@
 .connection-lost__error {
   margin: 12px 0 0;
   padding: 9px 11px;
-  border: 1px solid rgba(239, 128, 107, 0.34);
+  border: 1px solid color-mix(in srgb, var(--coral) 34%, transparent);
   border-radius: 9px;
-  background: rgba(239, 128, 107, 0.1);
+  background: color-mix(in srgb, var(--coral) 10%, transparent);
   color: var(--coral);
   font-size: 12px;
   line-height: 1.45;
@@ -67,7 +67,7 @@
 }
 
 .connection-lost__change input:focus {
-  border-color: var(--lime);
+  border-color: var(--lime-text);
 }
 
 .connection-lost__change .primary-button {

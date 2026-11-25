@@ -128,16 +128,16 @@
   background: transparent;
 }
 .room-chat:hover {
-  color: var(--lime);
-  background: rgba(199, 242, 119, 0.1);
+  color: var(--lime-text);
+  background: color-mix(in srgb, var(--lime) 10%, transparent);
 }
 /*
  * Room whose chat is open on the side: the icon stays lit, regardless of the mouse — this is
  * what tells you which room is in focus.
  */
 .room-chat.is-lendo {
-  color: var(--lime);
-  background: rgba(199, 242, 119, 0.12);
+  color: var(--lime-text);
+  background: color-mix(in srgb, var(--lime) 12%, transparent);
 }
 /* ---- custom groups, count and sort handle ---- */
 /*
@@ -221,8 +221,8 @@
   font-size: 10px;
 }
 .room-group-acao:hover {
-  color: var(--lime);
-  background: rgba(199, 242, 119, 0.1);
+  color: var(--lime-text);
+  background: color-mix(in srgb, var(--lime) 10%, transparent);
 }
 .room-group-input {
   width: 120px;
@@ -249,8 +249,8 @@
   font-weight: 600;
 }
 .room-group-nova:hover {
-  color: var(--lime);
-  background: rgba(199, 242, 119, 0.08);
+  color: var(--lime-text);
+  background: color-mix(in srgb, var(--lime) 8%, transparent);
 }
 /* Empty group: visible drop target (and a hint for onlookers). */
 .room-group-vazio {
@@ -263,7 +263,7 @@
   text-align: center;
 }
 .room-group-vazio:hover {
-  border-color: rgba(199, 242, 119, 0.3);
+  border-color: color-mix(in srgb, var(--lime) 30%, transparent);
   color: var(--muted);
 }
 
@@ -291,7 +291,7 @@
   opacity: 0.85;
 }
 .room-grip:hover {
-  color: var(--lime);
+  color: var(--lime-text);
 }
 .room-grip:active {
   cursor: grabbing;
@@ -313,7 +313,7 @@
   z-index: 1;
 }
 .room-group.is-movendo .room-group-title {
-  color: var(--lime);
+  color: var(--lime-text);
 }
 @media (hover: none) {
   .room-grip {
@@ -453,8 +453,8 @@
   font-size: 13px;
 }
 .room-members-toggle:hover {
-  color: var(--lime);
-  background: rgba(199, 242, 119, 0.1);
+  color: var(--lime-text);
+  background: color-mix(in srgb, var(--lime) 10%, transparent);
 }
 
 .room-empty {
@@ -468,7 +468,7 @@
   outline: 2px solid var(--lime);
   outline-offset: 2px;
   border-radius: 8px;
-  background: rgba(199, 242, 119, 0.08);
+  background: color-mix(in srgb, var(--lime) 8%, transparent);
 }
 
 /* Participant opens the profile on click and can be dragged to another voice room. */

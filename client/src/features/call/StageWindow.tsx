@@ -35,6 +35,9 @@ export function JanelaDoPalco({ aoAbrirVolume }: Props) {
 
     const doc = filha.document;
     doc.title = "Palco — Vértice";
+    // Theme variables are inline on the main document; the popup needs them
+    // to render the same palette.
+    doc.documentElement.style.cssText = document.documentElement.style.cssText;
 
     // The app's styles go with it. `href` is already absolute, so the page in
     // white finds the same files.
@@ -73,7 +76,11 @@ export function JanelaDoPalco({ aoAbrirVolume }: Props) {
 
     const raiz = doc.createElement("div");
     raiz.className = "palco-janela-root";
-    doc.body.replaceChildren(raiz);
+    doc.body.replaceChildren();
+    // Carry the animated theme background (image/GIF) into the detached window.
+    const fundo = document.querySelector(".app-background");
+    if (fundo) doc.body.append(fundo.cloneNode(true));
+    doc.body.append(raiz);
     registrarRaizDoPalcoDestacado(raiz);
     setAlvo(raiz);
     filha.focus();

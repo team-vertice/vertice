@@ -13,15 +13,15 @@
   background: var(--panel-soft);
 }
 .chat-item.is-pinned {
-  border-color: rgba(240, 198, 116, 0.4);
+  border-color: color-mix(in srgb, var(--yellow) 40%, transparent);
 }
 /* Message that mentions you: highlighted in green, like on Discord. */
 .chat-item.is-mencao {
-  border-color: rgba(199, 242, 119, 0.45);
+  border-color: color-mix(in srgb, var(--mention) 45%, transparent);
   background:
-    linear-gradient(90deg, rgba(199, 242, 119, 0.1), transparent 65%),
+    linear-gradient(90deg, color-mix(in srgb, var(--mention) 10%, transparent), transparent 65%),
     var(--panel-soft);
-  box-shadow: inset 2px 0 0 var(--lime);
+  box-shadow: inset 2px 0 0 var(--mention);
 }
 .chat-item header {
   display: flex;
@@ -31,7 +31,7 @@
 }
 .chat-item header b {
   overflow: hidden;
-  color: var(--ink);
+  color: var(--ink-panel);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -71,8 +71,8 @@
   flex: none;
   padding: 1px 5px;
   border-radius: 4px;
-  background: rgba(120, 170, 255, 0.16);
-  color: #9dc0ff;
+  background: color-mix(in srgb, var(--bot) 16%, transparent);
+  color: var(--bot);
   font-size: 9px;
   font-weight: 700;
   letter-spacing: 0.06em;
@@ -103,12 +103,15 @@ audio.chat-audio,
   gap: 8px;
   min-width: 0;
   padding: 8px 10px;
-  border: 1px solid var(--line);
+  border: 1px solid color-mix(in srgb, var(--attachment) 40%, var(--line));
   border-radius: 8px;
-  color: var(--ink);
-  background: var(--canvas);
+  color: var(--ink-panel);
+  background: color-mix(in srgb, var(--attachment) 8%, var(--canvas));
   font-size: 12px;
   text-decoration: none;
+}
+.chat-file > svg {
+  color: var(--attachment);
 }
 .chat-file small,
 .chat-pending small {
@@ -124,7 +127,7 @@ audio.chat-audio,
 .chat-pending progress {
   flex: 1 1 auto;
   min-width: 60px;
-  accent-color: var(--lime);
+  accent-color: var(--lime-text);
 }
 .chat-pending .chat-pending-error {
   color: var(--coral);
@@ -156,7 +159,7 @@ button.chat-image {
 }
 .chat-delete:hover {
   color: var(--coral);
-  background: rgba(239, 128, 107, 0.1);
+  background: color-mix(in srgb, var(--coral) 10%, transparent);
 }
 .chat-deleted {
   margin: 0;

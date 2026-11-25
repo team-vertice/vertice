@@ -37,10 +37,17 @@ import { useGroups } from "@/stores/groups";
 import { LinhaDaSala, type ArrasteDaSala } from "./RoomRow";
 import { SeletorDeStatus } from "./StatusPicker";
 import { version } from "../../../../package.json";
-import { IoShieldCheckmarkOutline, IoSettingsOutline } from "react-icons/io5";
+import {
+  IoColorPaletteOutline,
+  IoSettingsOutline,
+  IoShieldCheckmarkOutline,
+  IoStorefrontOutline,
+} from "react-icons/io5";
 
 interface Props {
   aoAbrirConta: () => void;
+  /** Open the theme store (Lojinha on a server, Seus temas in local mode). */
+  onOpenThemes?: () => void;
   /** Desktop local mode: open the VPN tab (local Nuuvia room). */
   aoAbrirVpn?: () => void;
   aoCriarSala: () => void;
@@ -94,6 +101,7 @@ function lerRecolhidas(): string[] {
 
 export function BarraLateral({
   aoAbrirConta,
+  onOpenThemes,
   aoAbrirVpn,
   aoCriarSala,
   aoGerenciarSala,
@@ -588,6 +596,26 @@ export function BarraLateral({
           <span className="brand-caption">{t("rooms.brand.caption")}</span>
         </span>
       </button>
+
+      {onOpenThemes && (
+        <button
+          type="button"
+          className="sidebar-store"
+          data-testid="open-themes"
+          onClick={onOpenThemes}
+        >
+          {modo === "servidor" ? (
+            <IoStorefrontOutline aria-hidden="true" />
+          ) : (
+            <IoColorPaletteOutline aria-hidden="true" />
+          )}
+          <span>
+            {modo === "servidor"
+              ? t("rooms.sidebar.store")
+              : t("rooms.sidebar.themes")}
+          </span>
+        </button>
+      )}
 
       <div className="sidebar-section-heading">
         <span>{t("rooms.sidebar.yourRooms")}</span>

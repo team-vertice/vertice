@@ -2,6 +2,7 @@ import "./TextRoom.css";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Icone } from "@/components/Icon";
+import { TabBar } from "@/components/TabBar";
 import { closeTextRoom } from "@/lib/chat/client";
 import { useCall } from "@/stores/call";
 import { useChat } from "@/stores/chat";
@@ -73,27 +74,27 @@ export function SalaDeTexto() {
         </header>
 
         <div className="sala-texto__abas">
-          <div className="chat-tabs" role="tablist">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={abaDaSala === "mensagens"}
-              data-testid="aba-mensagens"
-              onClick={() => escolherAba("mensagens")}
-            >
-              {t("chat.textRoom.messages")}
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={abaDaSala === "fixados"}
-              data-testid="aba-fixados"
-              onClick={() => escolherAba("fixados")}
-            >
-              {t("chat.textRoom.pinned")}
-              {quantosFixados ? ` · ${quantosFixados}` : ""}
-            </button>
-          </div>
+          <TabBar
+            items={[
+              {
+                id: "mensagens" as const,
+                label: t("chat.textRoom.messages"),
+                testId: "aba-mensagens",
+              },
+              {
+                id: "fixados" as const,
+                label: (
+                  <>
+                    {t("chat.textRoom.pinned")}
+                    {quantosFixados ? ` · ${quantosFixados}` : ""}
+                  </>
+                ),
+                testId: "aba-fixados",
+              },
+            ]}
+            value={abaDaSala}
+            onChange={escolherAba}
+          />
         </div>
 
         {notice && (

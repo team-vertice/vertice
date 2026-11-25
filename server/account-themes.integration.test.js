@@ -1,0 +1,114 @@
+import assert from "node:assert/strict";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { after, before, describe, it } from "node:test";
+import { WebSocket } from "ws";
+
+delete process.env.DATABASE_URL;
+delete process.env.VERTICE_CHAT_S3_ENDPOINT;
+delete process.env.VERTICE_ADMIN_PORT;
+delete process.env.GOOGLE_CLIENT_ID;
+delete process.env.VERTICE_CONVIDADOS;
+delete process.env.VERTICE_DONO;
+const folder = mkdtempSync(join(tmpdir(), "vertice-account-themes-"));
+process.env.VERTICE_CHAT_DADOS = folder;
+process.env.VERTICE_AUTH = "servidor";
+process.env.VERTICE_JWT_SEGREDO = "segredo-de-teste-com-mais-de-32-caracteres";
+const { startVerticeServer } = await import("./server.js");
+
+let server;
+let base;
+let token;
+const sockets = [];
+
+before(async () => {
+  server = await startVerticeServer({ port: 0, chat: { dataDir: folder } });
+  base = `http://127.0.0.1:${server.port}`;
+  const ws = new WebSocket(`ws://127.0.0.1:${server.port}`);
+  sockets.push(ws);
+  const messages = [];
+  ws.on("message", (raw) => messages.push(JSON.parse(String(raw))));
+  await new Promise((resolve) => ws.once("open", resolve));
+  ws.send(JSON.stringify({ type: "cliente", protocolo: 1, versao: "teste" }));
+  ws.send(
+    JSON.stringify({
+      type: "register",
+      username: "themeuser",
+      password: "senha-boa-123",
+    }),
+  );
+  const waitFor = async (test) => {
+    for (let index = 0; index < 200; index += 1) {
+      const found = messages.find(test);
+      if (found) return found;
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    }
+    throw new Error("message did not arrive");
+  };
+  const auth = await waitFor((message) => message.type === "auth");
+  token = auth.acesso;
+});
+
+after(async () => {
+  for (const socket of sockets) socket.terminate();
+  server.server.closeAllConnections?.();
+  await server.close();
+  delete process.env.VERTICE_AUTH;
+  delete process.env.VERTICE_JWT_SEGREDO;
+  rmSync(folder, { recursive: true, force: true });
+});
+
+const authHeaders = () => ({ Authorization: `Bearer ${token}` });
+
+describe("account theme routes", () => {
+  it("creates, uploads, lists and deletes a private theme", async () => {
+    const created = await fetch(`${base}/api/themes/account`, {
+      method: "POST",
+      headers: { ...authHeaders(), "Content-Type": "application/json" },
+      body: JSON.stringify({
+        name: "Mine",
+        background: { kind: "solid", color: "#123456" },
+        overlay: 20,
+      }),
+    });
+    assert.equal(created.status, 201);
+    const theme = (await created.json()).theme;
+
+    const uploaded = await fetch(
+      `${base}/api/themes/account/${theme.id}/asset?kind=background`,
+      {
+        method: "POST",
+        headers: { ...authHeaders(), "Content-Type": "image/webp" },
+        body: Buffer.from("image-data"),
+      },
+    );
+    assert.equal(uploaded.status, 201);
+
+    const list = await fetch(`${base}/api/themes/account`, {
+      headers: authHeaders(),
+    });
+    const body = await list.json();
+    const saved = body.themes.find((item) => item.id === theme.id);
+    assert.equal(saved.name, "Mine");
+    assert.equal(saved.background.kind, "media");
+    assert.match(saved.background.url, /\/api\/themes\/account\/.+\/asset\/.+/);
+
+    const asset = await fetch(`${base}${saved.background.url}`, {
+      headers: authHeaders(),
+    });
+    assert.equal(asset.status, 200);
+    assert.equal(Buffer.from(await asset.arrayBuffer()).toString(), "image-data");
+
+    const removed = await fetch(
+      `${base}/api/themes/account/${theme.id}`,
+      { method: "DELETE", headers: authHeaders() },
+    );
+    assert.equal(removed.status, 200);
+  });
+
+  it("requires a real account", async () => {
+    const response = await fetch(`${base}/api/themes/account`);
+    assert.equal(response.status, 401);
+  });
+});

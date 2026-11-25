@@ -44,10 +44,13 @@ export const HTTP_ROUTES = [
  * - `publico`/`jwt`/`assinatura`: documented in the matrix.
  */
 export function httpPolicy(method, pathname) {
+  const themeRoute =
+    pathname === "/api/themes" || pathname.startsWith("/api/themes/");
   if (
     pathname === "/api" ||
     (pathname.startsWith("/api/") &&
       pathname !== "/api/downloads" &&
+      !themeRoute &&
       !pathname.startsWith("/api/bots/"))
   )
     return { acesso: "inexistente" };

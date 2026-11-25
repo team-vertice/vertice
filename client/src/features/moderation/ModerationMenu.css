@@ -26,7 +26,7 @@
 }
 
 .moderation-menu header small {
-  color: var(--muted, #8e938e);
+  color: var(--muted, var(--muted));
   font-size: 11px;
 }
 
@@ -44,14 +44,14 @@
 }
 
 .moderation-menu button:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.07);
+  background: color-mix(in srgb, var(--ink) 7%, transparent);
 }
 
 .moderation-menu button.is-danger {
-  color: #ef806b;
+  color: var(--coral);
 }
 
 .moderation-menu button:disabled {
-  color: var(--muted, #8e938e);
+  color: var(--muted, var(--muted));
   cursor: not-allowed;
 }

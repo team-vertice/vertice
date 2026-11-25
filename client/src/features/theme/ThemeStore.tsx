@@ -1,0 +1,639 @@
+import { useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
+import { useTranslation } from "react-i18next";
+import { previewSound } from "@/lib/audio/notices";
+import {
+  BUILTIN_SOUND_PACK,
+  BUILTIN_THEMES,
+  DEFAULT_PALETTE,
+} from "@/lib/theme/presets";
+import { useTheme } from "@/stores/theme";
+import { useCall } from "@/stores/call";
+import { getDesktopBridge } from "@/lib/desktop/bridge";
+import {
+  SOUND_SLOTS,
+  type SoundPack,
+  type Theme,
+} from "@/types/theme";
+import { ThemeEditor } from "./ThemeEditor";
+import { SoundPackEditor } from "./SoundPackEditor";
+import { ThemePreview } from "./ThemePreview";
+import "./theme.css";
+
+type Tab = "mine" | "server" | "packs" | "presets";
+
+function originLabel(origin: Theme["origin"], t: (key: string) => string): string {
+  switch (origin) {
+    case "builtin":
+      return t("theme.store.originBuiltin");
+    case "account":
+      return t("theme.store.originAccount");
+    case "server-event":
+      return t("theme.store.originServer");
+    case "local-host":
+      return t("theme.store.originLocalHost");
+    default:
+      return t("theme.store.originDevice");
+  }
+}
+
+function ThemeCard({
+  theme,
+  active,
+  onApply,
+  onEdit,
+  onDuplicate,
+  onDelete,
+  onUpload,
+  onRemoveAccount,
+  onPublish,
+  onUnpublish,
+  onExport,
+}: {
+  theme: Theme;
+  active: boolean;
+  onApply: () => void;
+  onEdit?: () => void;
+  onDuplicate: () => void;
+  onDelete?: () => void;
+  onUpload?: () => void;
+  onRemoveAccount?: () => void;
+  onPublish?: (forced: boolean) => void;
+  onUnpublish?: () => void;
+  onExport?: () => void;
+}) {
+  const { t, i18n } = useTranslation();
+  const translate = t as (key: string) => string;
+  const palette = { ...DEFAULT_PALETTE, ...(theme.palette ?? {}) };
+  const until =
+    theme.endsAt && theme.endsAt > Date.now()
+      ? new Intl.DateTimeFormat(i18n.language, { dateStyle: "short" }).format(
+          new Date(theme.endsAt),
+        )
+      : null;
+  return (
+    <article className={`theme-card${active ? " is-active" : ""}`}>
+      <ThemePreview theme={theme} className="theme-preview--card" />
+      <div className="theme-card__body">
+        <div className="theme-card__title">
+          <strong>{theme.name}</strong>
+          {active && <span className="theme-badge is-on">{t("theme.store.active")}</span>}
+        </div>
+        <div className="theme-card__badges">
+          <span className="theme-badge">{originLabel(theme.origin, translate)}</span>
+          {theme.forced && (
+            <span className="theme-badge is-forced">{t("theme.store.forced")}</span>
+          )}
+          {until && (
+            <span className="theme-badge">
+              {t("theme.store.until", { date: until })}
+            </span>
+          )}
+          {theme.sync?.state === "synced" && (
+            <span className="theme-badge is-synced">{t("theme.store.synced")}</span>
+          )}
+          {theme.sync?.state === "downloaded" && (
+            <span className="theme-badge">{t("theme.store.downloaded")}</span>
+          )}
+          {theme.sync?.state === "local" && (
+            <span className="theme-badge">{t("theme.store.localOnly")}</span>
+          )}
+          {theme.sync?.state === "dirty" && (
+            <span className="theme-badge is-forced">{t("theme.store.pending")}</span>
+          )}
+          {theme.published && (
+            <span className="theme-badge">{t("theme.store.published")}</span>
+          )}
+        </div>
+        <div className="theme-swatches" aria-hidden="true">
+          {[palette.accent, palette.ink, palette.panel, palette.canvas].map(
+            (color, index) => (
+              <span key={index} style={{ backgroundColor: color }} />
+            ),
+          )}
+        </div>
+        <div className="theme-card__actions">
+          <button
+            type="button"
+            className="theme-button theme-button--primary"
+            onClick={onApply}
+          >
+            {active ? t("theme.store.applied") : t("theme.store.apply")}
+          </button>
+          {onEdit && (
+            <button type="button" className="theme-button" onClick={onEdit}>
+              {t("theme.store.edit")}
+            </button>
+          )}
+          <button type="button" className="theme-button" onClick={onDuplicate}>
+            {t("theme.store.duplicate")}
+          </button>
+          {onUpload && (
+            <button type="button" className="theme-button" onClick={onUpload}>
+              {t("theme.account.send")}
+            </button>
+          )}
+          {onRemoveAccount && (
+            <button
+              type="button"
+              className="theme-button"
+              onClick={onRemoveAccount}
+            >
+              {t("theme.account.remove")}
+            </button>
+          )}
+          {onPublish && (
+            <>
+              <button
+                type="button"
+                className="theme-button"
+                onClick={() => onPublish(false)}
+              >
+                {t("theme.host.publish")}
+              </button>
+              <button
+                type="button"
+                className="theme-button"
+                onClick={() => onPublish(true)}
+              >
+                {t("theme.host.force")}
+              </button>
+            </>
+          )}
+          {onUnpublish && (
+            <button type="button" className="theme-button" onClick={onUnpublish}>
+              {t("theme.host.unpublish")}
+            </button>
+          )}
+          {onExport && (
+            <button type="button" className="theme-button" onClick={onExport}>
+              {t("theme.store.export")}
+            </button>
+          )}
+          {onDelete && (
+            <button
+              type="button"
+              className="theme-button theme-button--danger"
+              onClick={onDelete}
+            >
+              {t("theme.store.delete")}
+            </button>
+          )}
+        </div>
+      </div>
+    </article>
+  );
+}
+
+function PackCard({
+  pack,
+  selected,
+  onUse,
+  onEdit,
+  onDelete,
+}: {
+  pack: SoundPack;
+  selected: boolean;
+  onUse: () => void;
+  onEdit?: () => void;
+  onDelete?: () => void;
+}) {
+  const { t } = useTranslation();
+  const translate = t as (key: string) => string;
+  return (
+    <article className={`theme-pack${selected ? " is-active" : ""}`}>
+      <div className="theme-pack__head">
+        <div>
+          <strong>{pack.name}</strong>
+          <div className="theme-card__badges">
+            <span className="theme-badge">
+              {pack.origin === "builtin"
+                ? t("theme.store.originBuiltin")
+                : pack.origin === "server"
+                  ? t("theme.store.originServer")
+                  : pack.origin === "account"
+                    ? t("theme.store.originAccount")
+                    : t("theme.store.originDevice")}
+            </span>
+            {selected && (
+              <span className="theme-badge is-on">{t("theme.store.currentPack")}</span>
+            )}
+          </div>
+        </div>
+        <div className="theme-card__actions">
+          <button type="button" className="theme-button" onClick={onUse}>
+            {selected ? t("theme.store.currentPack") : t("theme.store.usePack")}
+          </button>
+          {onEdit && (
+            <button type="button" className="theme-button" onClick={onEdit}>
+              {t("theme.store.edit")}
+            </button>
+          )}
+          {onDelete && (
+            <button
+              type="button"
+              className="theme-button theme-button--danger"
+              onClick={onDelete}
+            >
+              {t("theme.store.delete")}
+            </button>
+          )}
+        </div>
+      </div>
+      <div className="theme-pack__slots">
+        {SOUND_SLOTS.map((slot) => (
+          <button
+            key={slot}
+            type="button"
+            className="theme-pack__slot"
+            title={`${translate(`theme.slots.${slot}`)} · ${t("theme.store.preview")}`}
+            onClick={() => void previewSound(slot, pack.slots[slot])}
+          >
+            <span aria-hidden="true">▶</span>
+            {translate(`theme.slots.${slot}`)}
+          </button>
+        ))}
+      </div>
+    </article>
+  );
+}
+
+export function ThemeStore({
+  open,
+  onClose,
+}: {
+  open: boolean;
+  onClose: () => void;
+}) {
+  const { t } = useTranslation();
+  const [tab, setTab] = useState<Tab>("mine");
+  const [editingTheme, setEditingTheme] = useState<Theme | null | undefined>();
+  const [editingPack, setEditingPack] = useState<SoundPack | null | undefined>();
+  const localThemes = useTheme((state) => state.themes);
+  const serverThemes = useTheme((state) => state.serverThemes);
+  const localPacks = useTheme((state) => state.packs);
+  const serverPacks = useTheme((state) => state.serverPacks);
+  const activeId = useTheme((state) => state.activeId);
+  const selectedPackId = useTheme((state) => state.selectedPackId);
+  const forced = useTheme((state) => state.forced);
+  const applyTheme = useTheme((state) => state.applyTheme);
+  const deleteTheme = useTheme((state) => state.deleteTheme);
+  const duplicateTheme = useTheme((state) => state.duplicateTheme);
+  const deleteSoundPack = useTheme((state) => state.deleteSoundPack);
+  const selectSoundPack = useTheme((state) => state.selectSoundPack);
+  const dismissForced = useTheme((state) => state.dismissForced);
+  const syncAccount = useTheme((state) => state.syncAccount);
+  const loadServerThemes = useTheme((state) => state.loadServerThemes);
+  const uploadTheme = useTheme((state) => state.uploadTheme);
+  const removeThemeFromAccount = useTheme((state) => state.removeThemeFromAccount);
+  const exportTheme = useTheme((state) => state.exportTheme);
+  const importTheme = useTheme((state) => state.importTheme);
+  const publishTheme = useTheme((state) => state.publishTheme);
+  const unpublishTheme = useTheme((state) => state.unpublishTheme);
+  const accountBusy = useTheme((state) => state.accountBusy);
+  const accountError = useTheme((state) => state.accountError);
+  const accountId = useCall((state) => state.perfil?.id ?? null);
+  const modo = useCall((state) => state.modo);
+  const [hostError, setHostError] = useState<string | null>(null);
+  const [importing, setImporting] = useState(false);
+  const canPublish = modo === "local" && Boolean(getDesktopBridge()?.themes);
+
+  const allPacks = useMemo(
+    () => [...localPacks, ...serverPacks, BUILTIN_SOUND_PACK],
+    [localPacks, serverPacks],
+  );
+
+  useEffect(() => {
+    if (!open) {
+      setEditingTheme(undefined);
+      setEditingPack(undefined);
+      return;
+    }
+    void loadServerThemes();
+  }, [open, loadServerThemes]);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onClose();
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [open, onClose]);
+
+  if (!open) return null;
+
+  const tabs: { id: Tab; label: string }[] = [
+    { id: "mine", label: t("theme.tabs.mine") },
+    { id: "server", label: t("theme.tabs.server") },
+    { id: "packs", label: t("theme.tabs.packs") },
+    { id: "presets", label: t("theme.tabs.presets") },
+  ];
+
+  const duplicate = async (theme: Theme) => {
+    await duplicateTheme(theme.id);
+  };
+
+  const confirmDeleteTheme = async (theme: Theme) => {
+    if (!window.confirm(t("theme.store.deleteThemeConfirm", { name: theme.name })))
+      return;
+    await deleteTheme(theme.id);
+  };
+
+  const download = async (theme: Theme) => {
+    try {
+      const blob = await exportTheme(theme.id);
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = `${theme.name.replace(/[^\w .-]+/g, "_")}.vertice-theme`;
+      anchor.click();
+      setTimeout(() => URL.revokeObjectURL(url), 2000);
+    } catch (error) {
+      setHostError(
+        `${t("theme.store.exportFailed")} ${String((error as Error)?.message ?? error)}`,
+      );
+    }
+  };
+
+  const importFile = async (file: File | undefined) => {
+    if (!file) return;
+    setImporting(true);
+    setHostError(null);
+    try {
+      await importTheme(file);
+    } catch (error) {
+      setHostError(
+        `${t("theme.store.importFailed")} ${String((error as Error)?.message ?? error)}`,
+      );
+    } finally {
+      setImporting(false);
+    }
+  };
+
+  const confirmDeletePack = async (pack: SoundPack) => {
+    if (!window.confirm(t("theme.store.deletePackConfirm", { name: pack.name })))
+      return;
+    await deleteSoundPack(pack.id);
+  };
+
+  return createPortal(
+    <div
+      className="theme-store-backdrop"
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget) onClose();
+      }}
+    >
+      <section
+        className="theme-store"
+        role="dialog"
+        aria-modal="true"
+        aria-label={t("theme.store.title")}
+        data-testid="theme-store"
+      >
+        <header className="theme-store__header">
+          <div>
+            <span className="eyebrow">{t("theme.store.eyebrow")}</span>
+            <h2>{t("theme.store.title")}</h2>
+            <p className="theme-hint">{t("theme.store.subtitle")}</p>
+          </div>
+          <button
+            type="button"
+            className="theme-store__icon"
+            aria-label={t("theme.common.close")}
+            data-testid="theme-store-close"
+            onClick={onClose}
+          >
+            ×
+          </button>
+        </header>
+
+        {forced && (
+          <div className="theme-store__forced">
+            <span>{t("theme.store.forcedHint")}</span>
+            <button
+              type="button"
+              className="theme-button"
+              onClick={() => dismissForced()}
+            >
+              {t("theme.store.keepMine")}
+            </button>
+          </div>
+        )}
+
+        <nav className="theme-store__tabs" role="tablist">
+          {tabs.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              role="tab"
+              aria-selected={tab === item.id}
+              className={tab === item.id ? "is-active" : ""}
+              data-testid={`theme-tab-${item.id}`}
+              onClick={() => setTab(item.id)}
+            >
+              {item.label}
+            </button>
+          ))}
+        </nav>
+
+        <div className="theme-store__body">
+          {tab === "mine" && (
+            <>
+              <div className="theme-store__toolbar">
+                <button
+                  type="button"
+                  className="theme-button theme-button--primary"
+                  data-testid="theme-new"
+                  onClick={() => setEditingTheme(null)}
+                >
+                  {t("theme.store.newTheme")}
+                </button>
+                {accountId && (
+                  <button
+                    type="button"
+                    className="theme-button"
+                    disabled={accountBusy}
+                    data-testid="theme-sync-account"
+                    onClick={() => void syncAccount()}
+                  >
+                    {accountBusy
+                      ? t("theme.account.sending")
+                      : t("theme.account.sync")}
+                  </button>
+                )}
+                <label className="theme-button">
+                  <input
+                    type="file"
+                    accept=".vertice-theme,application/vnd.vertice.theme+json"
+                    hidden
+                    data-testid="theme-import"
+                    onChange={(event) => {
+                      void importFile(event.target.files?.[0]);
+                      event.target.value = "";
+                    }}
+                  />
+                  {importing
+                    ? t("theme.account.sending")
+                    : t("theme.store.import")}
+                </label>
+              </div>
+              {(accountError || hostError) && (
+                <p className="theme-error" role="alert">
+                  {hostError ?? accountError}
+                </p>
+              )}
+              {localThemes.length === 0 ? (
+                <p className="theme-empty">{t("theme.store.emptyMine")}</p>
+              ) : (
+                <div className="theme-grid">
+                  {localThemes.map((theme) => (
+                    <ThemeCard
+                      key={theme.id}
+                      theme={theme}
+                      active={activeId === theme.id}
+                      onApply={() => applyTheme(theme.id)}
+                      onEdit={() => setEditingTheme(theme)}
+                      onDuplicate={() => void duplicate(theme)}
+                      onDelete={() => void confirmDeleteTheme(theme)}
+                      onUpload={
+                        accountId
+                          ? () => void uploadTheme(theme.id)
+                          : undefined
+                      }
+                      onRemoveAccount={
+                        accountId && theme.sync?.remoteId
+                          ? () => void removeThemeFromAccount(theme.id)
+                          : undefined
+                      }
+                      onPublish={
+                        canPublish && theme.origin === "device"
+                          ? (forced) => {
+                              setHostError(null);
+                              void publishTheme(theme.id, forced).catch((error) =>
+                                setHostError(
+                                  `${t("theme.host.error")} ${String(
+                                    (error as Error)?.message ?? error,
+                                  )}`,
+                                ),
+                              );
+                            }
+                          : undefined
+                      }
+                      onExport={() => void download(theme)}
+                      onUnpublish={
+                        canPublish && theme.publishedId
+                          ? () => {
+                              setHostError(null);
+                              void unpublishTheme(theme.id).catch((error) =>
+                                setHostError(
+                                  `${t("theme.host.error")} ${String(
+                                    (error as Error)?.message ?? error,
+                                  )}`,
+                                ),
+                              );
+                            }
+                          : undefined
+                      }
+                    />
+                  ))}
+                </div>
+              )}
+            </>
+          )}
+
+          {tab === "server" && (
+            <>
+              {serverThemes.length === 0 ? (
+                <p className="theme-empty">{t("theme.store.emptyServer")}</p>
+              ) : (
+                <div className="theme-grid">
+                  {serverThemes.map((theme) => (
+                    <ThemeCard
+                      key={theme.id}
+                      theme={theme}
+                      active={activeId === theme.id}
+                      onApply={() => applyTheme(theme.id)}
+                      onDuplicate={() => void duplicate(theme)}
+                    />
+                  ))}
+                </div>
+              )}
+            </>
+          )}
+
+          {tab === "packs" && (
+            <>
+              <div className="theme-store__toolbar">
+                <button
+                  type="button"
+                  className="theme-button theme-button--primary"
+                  data-testid="pack-new"
+                  onClick={() => setEditingPack(null)}
+                >
+                  {t("theme.packs.newPack")}
+                </button>
+              </div>
+              {allPacks.length === 0 ? (
+                <p className="theme-empty">{t("theme.store.emptyPacks")}</p>
+              ) : (
+                <div className="theme-pack-list">
+                  {allPacks.map((pack) => {
+                    const editable =
+                      pack.origin === "device" || pack.origin === "account";
+                    return (
+                      <PackCard
+                        key={pack.id}
+                        pack={pack}
+                        selected={selectedPackId === pack.id}
+                        onUse={() => selectSoundPack(pack.id)}
+                        onEdit={editable ? () => setEditingPack(pack) : undefined}
+                        onDelete={
+                          pack.origin === "device"
+                            ? () => void confirmDeletePack(pack)
+                            : undefined
+                        }
+                      />
+                    );
+                  })}
+                </div>
+              )}
+            </>
+          )}
+
+          {tab === "presets" && (
+            <div className="theme-grid">
+              {BUILTIN_THEMES.map((theme) => (
+                <ThemeCard
+                  key={theme.id}
+                  theme={theme}
+                  active={activeId === theme.id}
+                  onApply={() => applyTheme(theme.id)}
+                  onDuplicate={() => void duplicate(theme)}
+                />
+              ))}
+            </div>
+          )}
+        </div>
+
+        {editingTheme !== undefined && (
+          <div className="theme-editor-backdrop">
+            <ThemeEditor
+              theme={editingTheme}
+              onClose={() => setEditingTheme(undefined)}
+            />
+          </div>
+        )}
+        {editingPack !== undefined && (
+          <div className="theme-editor-backdrop">
+            <SoundPackEditor
+              pack={editingPack}
+              onClose={() => setEditingPack(undefined)}
+            />
+          </div>
+        )}
+      </section>
+    </div>,
+    document.body,
+  );
+}

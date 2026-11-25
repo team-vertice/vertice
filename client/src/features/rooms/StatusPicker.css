@@ -47,7 +47,7 @@
   list-style: none;
   border: 1px solid var(--line);
   border-radius: 9px;
-  background: #1b201d;
+  background: var(--panel);
   box-shadow: 0 14px 40px rgba(0, 0, 0, 0.45);
 }
 .status-picker__option {
@@ -69,14 +69,14 @@
 .status-picker__option:hover,
 .status-picker__option:focus-visible,
 .status-picker__option.is-active {
-  background: rgba(224, 231, 218, 0.07);
+  background: color-mix(in srgb, var(--ink) 7%, transparent);
 }
 .status-picker__option .status-dot {
   flex: 0 0 auto;
 }
 .status-picker__check {
   margin-left: auto;
-  color: var(--lime);
+  color: var(--lime-text);
 }
 /* `.profile-details span` in base.css turns every span into a truncated line;
    the menu labels are items, not lines. */
@@ -92,5 +92,5 @@
 }
 .profile-details .status-picker__check {
   margin-left: auto;
-  color: var(--lime);
+  color: var(--lime-text);
 }

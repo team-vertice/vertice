@@ -22,7 +22,7 @@
   background:
     radial-gradient(
       circle at 50% -10%,
-      rgba(78, 112, 74, 0.2),
+      color-mix(in srgb, var(--lime) 14%, transparent),
       transparent 55%
     ),
     rgba(6, 8, 7, 0.78);
@@ -35,15 +35,15 @@
   width: min(100%, 420px);
   max-height: calc(100dvh - 48px - var(--topo-da-janela));
   padding: 26px;
-  border: 1px solid rgba(224, 231, 218, 0.12);
+  border: 1px solid color-mix(in srgb, var(--ink) 12%, transparent);
   border-radius: 18px;
   background:
     radial-gradient(
       circle at 16% -12%,
-      rgba(199, 242, 119, 0.08),
+      color-mix(in srgb, var(--lime) 8%, transparent),
       transparent 44%
     ),
-    linear-gradient(180deg, #232927 0%, #1a1e1c 58%, #171a19 100%);
+    linear-gradient(180deg, var(--panel-soft) 0%, var(--panel) 58%, var(--panel) 100%);
   box-shadow:
     0 40px 120px rgba(0, 0, 0, 0.55),
     0 1px 0 rgba(255, 255, 255, 0.05) inset,
@@ -59,7 +59,7 @@
   background: linear-gradient(
     90deg,
     transparent,
-    rgba(199, 242, 119, 0.5),
+    color-mix(in srgb, var(--lime) 50%, transparent),
     transparent
   );
   pointer-events: none;
@@ -85,8 +85,8 @@
   border-bottom: 1px solid var(--line);
   background: linear-gradient(
     180deg,
-    rgba(40, 47, 43, 0.72),
-    rgba(30, 35, 32, 0.22)
+    var(--panel-soft),
+    color-mix(in srgb, var(--panel) 80%, transparent)
   );
 }
 .modal__titulos {
@@ -97,7 +97,7 @@
   gap: 5px;
 }
 .modal__eyebrow {
-  color: var(--lime);
+  color: var(--lime-text);
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.16em;
@@ -127,7 +127,7 @@
   border: 1px solid var(--line);
   border-radius: 50%;
   color: var(--muted);
-  background: rgba(16, 19, 18, 0.5);
+  background: color-mix(in srgb, var(--panel) 50%, transparent);
   font-size: 13px;
   transition:
     color 0.16s ease,
@@ -135,26 +135,27 @@
     background 0.16s ease;
 }
 .modal__fechar:hover {
-  color: var(--ink);
-  border-color: rgba(239, 128, 107, 0.45);
-  background: rgba(239, 128, 107, 0.1);
+  color: var(--ink-panel);
+  border-color: color-mix(in srgb, var(--coral) 45%, transparent);
+  background: color-mix(in srgb, var(--coral) 10%, transparent);
 }
 .modal__corpo {
   flex: 1 1 auto;
   min-height: 0;
+  color: var(--ink-panel);
   margin: 0;
   padding: 20px 24px 22px;
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
-  scrollbar-color: rgba(224, 231, 218, 0.18) transparent;
+  scrollbar-color: color-mix(in srgb, var(--ink) 18%, transparent) transparent;
 }
 .modal__corpo::-webkit-scrollbar {
   width: 8px;
 }
 .modal__corpo::-webkit-scrollbar-thumb {
   border-radius: 999px;
-  background: rgba(224, 231, 218, 0.18);
+  background: color-mix(in srgb, var(--ink) 18%, transparent);
 }
 .modal__rodape {
   flex: none;
@@ -165,7 +166,7 @@
   margin: 0;
   padding: 14px 24px 18px;
   border-top: 1px solid var(--line);
-  background: rgba(23, 26, 25, 0.9);
+  background: color-mix(in srgb, var(--panel) 90%, transparent);
 }
 .modal__rodape .primary-button,
 .modal__rodape .secondary-button {
@@ -238,9 +239,9 @@
   height: 17px;
   margin: 0;
   padding: 0;
-  border: 1px solid rgba(224, 231, 218, 0.26);
+  border: 1px solid color-mix(in srgb, var(--ink) 26%, transparent);
   border-radius: 5px;
-  background: rgba(16, 19, 18, 0.85);
+  background: color-mix(in srgb, var(--panel) 85%, transparent);
   display: grid;
   place-items: center;
   cursor: pointer;
@@ -257,8 +258,8 @@
   width: 8px;
   height: 4px;
   margin-top: -2px;
-  border-left: 2px solid #10130f;
-  border-bottom: 2px solid #10130f;
+  border-left: 2px solid var(--on-accent);
+  border-bottom: 2px solid var(--on-accent);
   transform: rotate(-45deg) scale(0.3);
   opacity: 0;
   transition:
@@ -266,7 +267,7 @@
     opacity 0.12s ease;
 }
 .modal input[type="checkbox"]:checked {
-  border-color: var(--lime);
+  border-color: var(--lime-text);
   background: var(--lime);
 }
 .modal input[type="checkbox"]:checked::after {
@@ -274,11 +275,11 @@
   opacity: 1;
 }
 .modal input[type="checkbox"]:hover:not(:disabled) {
-  border-color: rgba(199, 242, 119, 0.55);
+  border-color: color-mix(in srgb, var(--lime) 55%, transparent);
 }
 .modal input[type="checkbox"]:focus-visible,
 .modal input[type="radio"]:focus-visible {
-  outline: 2px solid rgba(199, 242, 119, 0.5);
+  outline: 2px solid color-mix(in srgb, var(--lime) 50%, transparent);
   outline-offset: 2px;
 }
 .modal input[type="checkbox"]:disabled {
@@ -317,18 +318,18 @@
     transform 0.15s ease;
 }
 .modal .primary-button {
-  box-shadow: 0 8px 20px -10px rgba(199, 242, 119, 0.7);
+  box-shadow: 0 8px 20px -10px color-mix(in srgb, var(--lime) 70%, transparent);
 }
 .modal .primary-button:hover:not(:disabled) {
-  background: #d3fa8a;
+  background: var(--lime-hover);
 }
 .modal .primary-button:disabled {
   opacity: 0.45;
   cursor: not-allowed;
 }
 .modal .secondary-button:hover:not(:disabled) {
-  border-color: rgba(224, 231, 218, 0.28);
-  background: rgba(224, 231, 218, 0.04);
+  border-color: color-mix(in srgb, var(--ink) 28%, transparent);
+  background: color-mix(in srgb, var(--ink) 4%, transparent);
 }
 
 /* Checkbox with its own card (e.g. "Ask for a password to enter"). */
@@ -340,14 +341,14 @@
   padding: 11px 12px;
   border: 1px solid var(--line);
   border-radius: 9px;
-  color: var(--ink);
-  background: rgba(16, 19, 18, 0.5);
+  color: var(--ink-panel);
+  background: color-mix(in srgb, var(--panel) 50%, transparent);
   font-size: 12px;
   cursor: pointer;
   transition: border-color 0.15s ease;
 }
 .modal .panel-check:hover {
-  border-color: rgba(199, 242, 119, 0.3);
+  border-color: color-mix(in srgb, var(--lime) 30%, transparent);
 }
 .modal .panel-check input[type="checkbox"] {
   flex: none;
@@ -378,7 +379,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   margin-bottom: 0;
-  color: var(--ink);
+  color: var(--ink-panel);
   font-size: inherit;
   cursor: pointer;
 }
@@ -395,6 +396,6 @@
   height: 16px;
   padding: 0;
   margin: 0;
-  accent-color: var(--lime);
+  accent-color: var(--lime-text);
   cursor: inherit;
 }

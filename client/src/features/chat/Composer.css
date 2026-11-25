@@ -18,8 +18,8 @@
   padding: 9px 11px;
   border: 1px solid var(--line);
   border-radius: 9px;
-  color: var(--ink);
-  background: var(--canvas);
+  color: var(--ink-field);
+  background: var(--field);
   font: inherit;
   font-size: 13px;
   resize: none;
@@ -33,14 +33,14 @@
   display: flex;
   border: 1px solid var(--line);
   border-radius: 9px;
-  background: var(--canvas);
+  background: var(--field);
 }
 .chat-composer__campo textarea {
   width: 100%;
   border: 0;
   background: transparent;
   color: transparent;
-  caret-color: var(--ink);
+  caret-color: var(--ink-field);
   position: relative;
   z-index: 1;
 }
@@ -61,7 +61,7 @@
   z-index: 0;
   padding: 9px 11px;
   overflow: hidden;
-  color: var(--ink);
+  color: var(--ink-field);
   font: inherit;
   font-size: 13px;
   line-height: normal;
@@ -105,8 +105,8 @@
   width: 22px;
   height: 22px;
   border-radius: 50%;
-  background: rgba(199, 242, 119, 0.14);
-  color: var(--lime);
+  background: color-mix(in srgb, var(--mention) 14%, transparent);
+  color: var(--mention);
   font-size: 10px;
   font-weight: 700;
 }
@@ -117,7 +117,7 @@
 }
 .chat-mencao.is-ativa,
 .chat-mencao:hover {
-  background: rgba(199, 242, 119, 0.12);
+  background: color-mix(in srgb, var(--mention) 12%, transparent);
   color: var(--ink);
 }
 .chat-composer textarea:focus-visible {
@@ -162,7 +162,7 @@
   padding: 8px 12px;
   border: 0;
   border-radius: 8px;
-  color: var(--canvas);
+  color: var(--on-accent);
   background: var(--lime);
   font-size: 12px;
   font-weight: 700;
@@ -174,8 +174,8 @@
   place-items: center;
   border: 2px dashed var(--lime);
   border-radius: 12px;
-  color: var(--lime);
-  background: rgba(16, 19, 18, 0.88);
+  color: var(--lime-text);
+  background: color-mix(in srgb, var(--panel) 88%, transparent);
   font-weight: 700;
   pointer-events: none;
 }
@@ -193,10 +193,10 @@
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 .chat-comando__prefix {
-  color: var(--lime);
+  color: var(--command-prefix);
 }
 .chat-comando__nome {
-  color: var(--yellow);
+  color: var(--command-name);
 }
 .chat-mencoes--comandos .chat-mencao small {
   font-family: system-ui, sans-serif;

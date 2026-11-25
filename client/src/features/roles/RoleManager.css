@@ -21,7 +21,7 @@
   padding: 4px;
   border: 1px solid var(--line);
   border-radius: 10px;
-  background: rgba(16, 19, 18, 0.6);
+  background: color-mix(in srgb, var(--panel) 60%, transparent);
 }
 .cargos__abas button {
   padding: 8px 18px;
@@ -37,20 +37,20 @@
 }
 .cargos__abas button:hover:not(.is-ativa) {
   color: var(--ink);
-  background: rgba(224, 231, 218, 0.05);
+  background: color-mix(in srgb, var(--ink) 5%, transparent);
 }
 .cargos__abas button.is-ativa {
-  color: #10130f;
+  color: var(--on-accent);
   background: var(--lime);
-  box-shadow: 0 2px 10px rgba(199, 242, 119, 0.16);
+  box-shadow: 0 2px 10px color-mix(in srgb, var(--lime) 16%, transparent);
 }
 .cargos__erro {
   margin: 0;
   padding: 9px 12px;
-  border: 1px solid rgba(239, 128, 107, 0.45);
+  border: 1px solid color-mix(in srgb, var(--coral) 45%, transparent);
   border-radius: 9px;
   color: var(--coral);
-  background: rgba(239, 128, 107, 0.08);
+  background: color-mix(in srgb, var(--coral) 8%, transparent);
   font-size: 11px;
 }
 .cargos__grade {
@@ -69,7 +69,7 @@
   padding: 14px;
   border: 1px solid var(--line);
   border-radius: 12px;
-  background: rgba(16, 19, 18, 0.45);
+  background: color-mix(in srgb, var(--panel) 45%, transparent);
 }
 .cargos__lista-topo {
   display: flex;
@@ -106,8 +106,8 @@
   background: var(--panel-soft);
 }
 .cargo--dono {
-  border-color: rgba(240, 198, 116, 0.25);
-  background: rgba(240, 198, 116, 0.06);
+  border-color: color-mix(in srgb, var(--yellow) 25%, transparent);
+  background: color-mix(in srgb, var(--yellow) 6%, transparent);
 }
 .cargo__corpo {
   flex: 1;
@@ -164,8 +164,8 @@
   font-size: 12px;
 }
 .cargo__mover:hover:not(:disabled) {
-  color: var(--lime);
-  background: rgba(199, 242, 119, 0.1);
+  color: var(--lime-text);
+  background: color-mix(in srgb, var(--lime) 10%, transparent);
 }
 .cargo__mover:disabled {
   opacity: 0.25;
@@ -187,8 +187,8 @@
   padding: 9px 10px;
   border: 1px solid var(--line);
   border-radius: 6px;
-  color: var(--ink);
-  background: var(--canvas);
+  color: var(--ink-field);
+  background: var(--field);
 }
 .cargos__cores {
   display: flex;
@@ -223,7 +223,7 @@
   height: 16px;
   margin: 2px 0 0;
   padding: 0;
-  accent-color: var(--lime);
+  accent-color: var(--lime-text);
 }
 .permissoes {
   margin: 4px 0 0;
@@ -236,7 +236,7 @@
 }
 .permissoes legend {
   padding: 0 6px;
-  color: var(--lime);
+  color: var(--lime-text);
   font-size: 10px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -266,7 +266,7 @@
   flex: none;
   padding: 9px 12px;
   color: var(--coral);
-  border-color: rgba(239, 128, 107, 0.4);
+  border-color: color-mix(in srgb, var(--coral) 40%, transparent);
 }
 .membros {
   max-height: min(52vh, 460px);
@@ -331,7 +331,7 @@
 }
 .membro__cargos {
   padding: 6px 10px 10px 34px;
-  background: rgba(16, 19, 18, 0.5);
+  background: color-mix(in srgb, var(--panel) 50%, transparent);
 }
 .membro__cargo {
   display: flex;
@@ -346,7 +346,7 @@
   width: 16px;
   height: 16px;
   padding: 0;
-  accent-color: var(--lime);
+  accent-color: var(--lime-text);
 }
 .membro__acima {
   margin-left: auto;
@@ -395,8 +395,8 @@
   border-radius: 9px;
 }
 .cargo.is-selecionado {
-  border-color: rgba(199, 242, 119, 0.3);
-  background: rgba(199, 242, 119, 0.07);
+  border-color: color-mix(in srgb, var(--lime) 30%, transparent);
+  background: color-mix(in srgb, var(--lime) 7%, transparent);
   box-shadow: inset 2px 0 0 var(--lime);
 }
 .cargo__corpo {
@@ -408,12 +408,12 @@
 }
 .cargos__editor input:not([type="checkbox"]):not([type="color"]):focus,
 .cargos__membros input[type="search"]:focus {
-  border-color: rgba(199, 242, 119, 0.45);
+  border-color: color-mix(in srgb, var(--lime) 45%, transparent);
   outline: none;
 }
 .permissoes {
   border-radius: 10px;
-  background: rgba(16, 19, 18, 0.45);
+  background: color-mix(in srgb, var(--panel) 45%, transparent);
 }
 .permissoes .interruptor {
   padding: 7px 8px;
@@ -421,7 +421,7 @@
   transition: background 0.14s ease;
 }
 .permissoes .interruptor:hover {
-  background: rgba(224, 231, 218, 0.035);
+  background: color-mix(in srgb, var(--ink) 3.5%, transparent);
 }
 .membro {
   transition:
@@ -429,13 +429,13 @@
     background 0.14s ease;
 }
 .membro:hover {
-  border-color: rgba(199, 242, 119, 0.25);
+  border-color: color-mix(in srgb, var(--lime) 25%, transparent);
 }
 .membro__linha {
   transition: background 0.14s ease;
 }
 .membro__linha:hover:not(:disabled) {
-  background: rgba(224, 231, 218, 0.05);
+  background: color-mix(in srgb, var(--ink) 5%, transparent);
 }
 
 /* `.modal label` is block; the position row within the modal must be flex. */

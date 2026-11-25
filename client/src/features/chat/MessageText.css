@@ -26,7 +26,7 @@
   color: var(--muted);
 }
 .chat-text a {
-  color: var(--lime);
+  color: var(--link);
   overflow-wrap: anywhere;
 }
 /*
@@ -36,21 +36,21 @@
 .chat-mencao-realce {
   padding: 0 3px;
   border-radius: 5px;
-  color: var(--lime);
-  background: rgba(199, 242, 119, 0.12);
+  color: var(--mention);
+  background: color-mix(in srgb, var(--mention) 14%, transparent);
   font-weight: 600;
 }
 .chat-mencao-realce.is-minha {
-  color: #10130f;
-  background: var(--lime);
+  color: var(--on-mention);
+  background: var(--mention);
 }
-/* Bot command at the start of a message: prefix green, name yellow. */
+/* Bot command at the start of a message: prefix and name have their own colors. */
 .chat-comando-realce__prefix {
-  color: var(--lime);
+  color: var(--command-prefix);
   font-weight: 600;
 }
 .chat-comando-realce__name {
-  color: var(--yellow);
+  color: var(--command-name);
   font-weight: 600;
 }
 .chat-code-inline {
@@ -64,7 +64,7 @@
   overflow: hidden;
   border: 1px solid var(--line);
   border-radius: 8px;
-  background: #0d100f;
+  background: var(--panel);
 }
 .chat-code-bar {
   display: flex;
@@ -93,18 +93,18 @@
 .hljs-selector-tag,
 .hljs-built_in,
 .hljs-type {
-  color: #c7f277;
+  color: var(--lime-text);
 }
 .hljs-string,
 .hljs-attr,
 .hljs-regexp,
 .hljs-addition {
-  color: #f0c674;
+  color: var(--yellow);
 }
 .hljs-number,
 .hljs-literal,
 .hljs-symbol {
-  color: #ef806b;
+  color: var(--coral);
 }
 .hljs-comment,
 .hljs-quote,
@@ -121,8 +121,8 @@
 .hljs-variable,
 .hljs-template-variable,
 .hljs-params {
-  color: #e9e9e2;
+  color: var(--ink);
 }
 .hljs-deletion {
-  color: #ef806b;
+  color: var(--coral);
 }

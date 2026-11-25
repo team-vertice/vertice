@@ -120,11 +120,6 @@ export function Topo({
       <div className="topbar-actions">
         <div className="topbar-actions-desktop">
           {convite && (
-            <span className="secure-label">
-              <i className="secure-dot" /> {t("call.top.webrtc")}
-            </span>
-          )}
-          {convite && (
             <>
               <button
                 className="code-button"

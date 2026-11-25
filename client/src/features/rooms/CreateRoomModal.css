@@ -24,7 +24,7 @@
   border: 1px solid var(--line);
   border-radius: 10px;
   color: var(--muted);
-  background: rgba(16, 19, 18, 0.5);
+  background: color-mix(in srgb, var(--panel) 50%, transparent);
   text-align: left;
   transition:
     border-color 0.15s ease,
@@ -35,7 +35,7 @@
   line-height: 1.1;
 }
 .tipo-de-sala button b {
-  color: var(--ink);
+  color: var(--ink-panel);
   font-size: 12.5px;
 }
 .tipo-de-sala button small {
@@ -43,11 +43,11 @@
   font-size: 10.5px;
 }
 .tipo-de-sala button:hover {
-  border-color: rgba(199, 242, 119, 0.3);
+  border-color: color-mix(in srgb, var(--lime) 30%, transparent);
 }
 .tipo-de-sala button.is-ativo {
-  border-color: rgba(199, 242, 119, 0.45);
-  background: rgba(199, 242, 119, 0.08);
+  border-color: color-mix(in srgb, var(--lime) 45%, transparent);
+  background: color-mix(in srgb, var(--lime) 8%, transparent);
   box-shadow: inset 2px 0 0 var(--lime);
 }
 .tipo-de-sala button:disabled {

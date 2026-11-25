@@ -46,7 +46,7 @@
   border-radius: 9px;
 }
 .people-row:hover {
-  background: rgba(199, 242, 119, 0.05);
+  background: color-mix(in srgb, var(--lime) 5%, transparent);
 }
 /* Offline is dimmed but still readable: the list is also a directory. */
 .people-row[data-online="false"] .people-avatar,
@@ -60,7 +60,7 @@
   width: 30px;
   height: 30px;
   border-radius: 50%;
-  color: var(--canvas);
+  color: var(--on-accent);
   background: linear-gradient(140deg, var(--lime), #7ea94a);
   font-size: 11px;
   font-weight: 700;
@@ -96,7 +96,7 @@
   text-transform: uppercase;
 }
 .people-state[data-status="disponivel"] {
-  color: var(--lime);
+  color: var(--lime-text);
 }
 .people-state[data-status="ausente"] {
   color: var(--yellow);
@@ -117,7 +117,7 @@
   background: currentColor;
 }
 .people-state[data-status="disponivel"] .people-dot {
-  box-shadow: 0 0 0 3px rgba(199, 242, 119, 0.16);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--lime) 16%, transparent);
 }
 .people-state[data-status="invisivel"] .people-dot {
   border: 1px solid currentColor;
@@ -129,13 +129,10 @@
  * It is the same `.chat-drawer` as the chat bubble: width, border, shadow, fit and animation
  * come from ChatDrawer.css. Here, only the title replaces the tabs.
  */
-.people-drawer .chat-tabs {
-  padding: 3px;
-}
 .people-drawer__titulo {
   padding: 6px 12px;
   border-radius: 7px;
-  color: var(--canvas);
+  color: var(--on-accent);
   background: var(--lime);
   font-size: 12px;
   font-weight: 600;
@@ -154,8 +151,8 @@
   flex: none;
   padding: 1px 5px;
   border-radius: 4px;
-  background: rgba(120, 170, 255, 0.16);
-  color: #9dc0ff;
+  background: color-mix(in srgb, var(--bot) 16%, transparent);
+  color: var(--bot);
   font-size: 9px;
   font-weight: 700;
   letter-spacing: 0.06em;

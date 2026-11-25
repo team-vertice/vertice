@@ -12,6 +12,7 @@ export const PAGINA = `<!doctype html>
 <style>
   :root { --canvas:#101312; --panel:#171a19; --line:#2a2f2d; --ink:#e9e9e2; --muted:#9aa09a; --lime:#c7f277; --erro:#ef806b; --aviso:#f0c674; }
   * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
   body { margin:0; font:14px/1.45 system-ui, sans-serif; background:var(--canvas); color:var(--ink); }
   header { display:flex; align-items:center; gap:16px; padding:12px 20px; border-bottom:1px solid var(--line); }
   h1 { margin:0; font-size:16px; } h1 span { color:var(--lime); }
@@ -22,7 +23,7 @@ export const PAGINA = `<!doctype html>
   main { padding:16px 20px; } section[hidden] { display:none; }
   .barra { display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin-bottom:12px; }
   input, select, button.acao { padding:6px 10px; border:1px solid var(--line); border-radius:7px; color:var(--ink); background:var(--panel); font:inherit; }
-  button.acao { cursor:pointer; } button.acao:hover { border-color:var(--lime); } button.perigo:hover { border-color:var(--erro); color:var(--erro); }
+  button.acao, label.acao { cursor:pointer; } button.acao:hover, label.acao:hover { border-color:var(--lime); } label.acao { display:inline-block; } button.perigo:hover { border-color:var(--erro); color:var(--erro); }
   #logs { border:1px solid var(--line); border-radius:8px; background:var(--panel); height:calc(100vh - 170px); overflow:auto; font:12px/1.5 ui-monospace, Menlo, monospace; }
   .ev { display:flex; gap:10px; padding:2px 10px; border-bottom:1px solid #1f2321; cursor:default; }
   .ev:hover { background:#1c201e; } .ev .hora { color:var(--muted); flex:none; } .ev .nivel { flex:none; width:44px; text-transform:uppercase; font-size:10px; padding-top:2px; }
@@ -68,9 +69,59 @@ export const PAGINA = `<!doctype html>
     .fila-status { grid-column:1 / 2; }
   }
   .vazio { padding:20px; color:var(--muted); }
+  .tema-preview { position:relative; height:170px; margin:4px 0 14px; border:1px solid var(--line); border-radius:12px; overflow:hidden; background:var(--canvas); }
+  .tema-preview__bg, .tema-preview__shade { position:absolute; inset:0; background-size:cover; background-position:center; background-repeat:no-repeat; }
+  .tema-preview__shade { background:rgba(0,0,0,.12); }
+  .tema-preview__panel { position:absolute; left:18px; bottom:16px; width:min(340px, calc(100% - 36px)); padding:12px 14px; border-radius:10px; box-shadow:0 12px 30px rgba(0,0,0,.28); display:flex; flex-direction:column; gap:8px; }
+  .tema-preview__brand { display:flex; align-items:center; gap:7px; font-weight:700; font-size:13px; }
+  .tema-preview__dot { width:9px; height:9px; border-radius:50%; }
+  .tema-preview__line { font-size:11px; opacity:.72; }
+  .tema-preview__button { align-self:flex-start; padding:6px 12px; border:0; border-radius:7px; font:inherit; font-size:11px; font-weight:700; cursor:default; }
+  .tema-preview__light { align-self:flex-start; padding:4px 8px; border-radius:6px; background:#f3f4f2; font-size:10px; }
+  .tema-preview__row { display:flex; flex-wrap:wrap; align-items:center; gap:6px; }
+  .tema-preview__status { width:8px; height:8px; border:1px solid transparent; border-radius:50%; }
+  .tema-preview__ping { display:inline-flex; align-items:center; gap:3px; margin-left:auto; font-size:9px; font-variant-numeric:tabular-nums; }
+  .tema-preview__ping i { width:5px; height:5px; border-radius:50%; }
+  .tema-preview__avatar { display:grid; place-items:center; width:18px; height:18px; border-radius:50%; font-size:8px; font-weight:700; }
+  .tema-preview__bot { margin-left:auto; padding:1px 5px; border-radius:4px; font-size:7px; font-weight:700; letter-spacing:.06em; }
+  .tema-preview__effect { display:grid; place-items:center; width:24px; height:24px; border-radius:7px; background:rgba(127,127,127,.12); font-size:13px; }
+  .tema-preview__mention { padding:1px 5px; border-radius:5px; font-size:9px; font-weight:600; }
+  .tema-preview__command { display:inline-flex; gap:1px; margin-left:auto; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:9px; }
+  .tema-preview__link { font-size:9px; text-decoration:underline; overflow-wrap:anywhere; }
+  .tema-preview__file { display:inline-flex; align-items:center; gap:3px; margin-left:auto; padding:1px 5px; border:1px solid transparent; border-radius:5px; font-size:8px; }
+  .tema-preview__preview { padding:3px 6px; border-left:2px solid transparent; border-radius:0 5px 5px 0; font-size:9px; }
+  .tema-preview--editor { height:340px; margin:0; }
+  .tema-editor-fundo { position:fixed; inset:0; z-index:200; display:grid; place-items:center; padding:18px; background:rgba(4,6,5,.76); backdrop-filter:blur(8px); }
+  .tema-editor { display:flex; flex-direction:column; width:min(100%, 980px); max-height:92vh; border:1px solid var(--line); border-radius:16px; background:var(--panel); color:var(--ink-panel); box-shadow:0 30px 100px rgba(0,0,0,.55); overflow:hidden; }
+  .tema-editor__cabecalho { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; padding:18px 20px 14px; border-bottom:1px solid var(--line); background:linear-gradient(180deg,var(--panel-soft),var(--panel)); }
+  .tema-editor__cabecalho h2 { margin:4px 0 0; font-size:20px; }
+  .tema-editor__fechar { width:32px; height:32px; border:1px solid var(--line); border-radius:8px; color:var(--muted); background:transparent; font-size:18px; cursor:pointer; }
+  .tema-editor__fechar:hover { color:var(--ink-panel); border-color:var(--lime); }
+  .tema-editor__corpo { display:grid; grid-template-columns:minmax(260px,.9fr) minmax(360px,1.1fr); gap:18px; min-height:0; padding:18px; overflow-y:auto; }
+  .tema-editor__preview-col { position:sticky; top:0; align-self:start; }
+  .tema-editor__campos { display:flex; flex-direction:column; gap:12px; min-width:0; }
+  .tema-grupo { margin:0; padding:12px; border:1px solid var(--line); border-radius:10px; background:color-mix(in srgb,var(--panel-soft) 70%,transparent); }
+  .tema-grupo legend { padding:0 6px; color:var(--lime-text); font-size:11px; font-weight:700; }
+  .tema-grupo label { display:flex; flex-direction:column; gap:4px; margin:0 0 8px; color:var(--muted); font-size:11px; }
+  .tema-grupo input:not([type="checkbox"]):not([type="color"]):not([type="range"]), .tema-grupo select { width:100%; padding:7px 8px; border:1px solid var(--line); border-radius:7px; color:var(--ink-field); background:var(--field); font:inherit; }
+  .tema-grupo input[type="color"] { width:100%; height:30px; padding:0; border:1px solid var(--line); border-radius:7px; background:transparent; }
+  .tema-grupo input[type="range"] { width:100%; accent-color:var(--lime); }
+  .tema-grupo__linha { display:grid; grid-template-columns:repeat(auto-fit,minmax(120px,1fr)); gap:8px; }
+  .tema-grupo__linha label { margin:0; }
+  .tema-check { flex-direction:row !important; align-items:center; gap:6px !important; }
+  .tema-check input { accent-color:var(--lime); }
+  .tema-cores { display:grid; grid-template-columns:repeat(auto-fit,minmax(110px,1fr)); gap:8px; }
+  .tema-cores label { margin:0; }
+  .tema-sons { display:flex; flex-direction:column; gap:5px; }
+  .tema-som { display:grid; grid-template-columns:minmax(90px,1fr) minmax(70px,.8fr) auto auto auto; gap:6px; align-items:center; padding:6px 8px; border:1px solid var(--line); border-radius:7px; font-size:10px; }
+  .tema-som__nome { font-weight:600; color:var(--ink-panel); }
+  .tema-som__valor { color:var(--muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .tema-editor__rodape { display:flex; align-items:center; gap:8px; padding:12px 18px; border-top:1px solid var(--line); background:var(--panel); }
+  .tema-editor__rodape .acao:last-child { background:var(--lime); color:var(--on-accent); border-color:var(--lime); font-weight:700; }
+  @media (max-width: 760px) { .tema-editor__corpo { grid-template-columns:1fr; } .tema-editor__preview-col { position:static; } .tema-som { grid-template-columns:1fr 1fr; } .tema-som__valor { grid-column:1 / -1; } }
 </style>
 </head>
-<body>
+<body data-admin-build="2026-11-25-live1">
 <header>
   <h1><span>Vértice</span> · <span data-i18n="brand">painel</span></h1>
   <nav>
@@ -78,6 +129,7 @@ export const PAGINA = `<!doctype html>
     <button id="aba-instaladores" data-i18n="tabs.installers">Instaladores</button>
     <button id="aba-usuarios" data-i18n="tabs.users">Usuários</button>
     <button id="aba-bots" data-i18n="tabs.bots">Bots</button>
+    <button id="aba-temas" data-i18n="tabs.themes">Temas</button>
     <button id="aba-rede" data-i18n="tabs.network">Rede</button>
   </nav>
   <select id="idioma" aria-label="Idioma" data-i18n-aria-label="language">
@@ -134,6 +186,199 @@ export const PAGINA = `<!doctype html>
       <div style="color:var(--muted);font-size:12px" data-i18n="installers.sendHint">Enviar com o mesmo sistema e rótulo substitui o arquivo anterior. Quem baixa recebe o link por /baixar/… no servidor principal.</div>
       <div style="color:var(--muted);font-size:12px;margin-top:6px" data-i18n="installers.updateHint">O AppImage/.deb (Linux), o .exe (Windows) e o .apk (Android) enviados aqui também alimentam a atualização automática e o download pelo site. No Linux, envie o AppImage e o .deb com rótulos diferentes. No Windows, envie também o .blockmap. No Android, envie o .apk com a mesma versão do app.</div>
     </fieldset>
+  </section>
+  <section id="temas-aba" hidden>
+    <p style="color:var(--muted);font-size:12px;margin-top:0" data-i18n="themes.intro">Temas de evento publicados pelo servidor. Eles aparecem na Lojinha dos clientes; marcar “forçar” aplica o tema ao entrar.</p>
+    <div class="barra">
+      <button class="acao" type="button" id="tema-novo" data-i18n="themes.newTheme">Novo tema</button>
+      <button class="acao" type="button" id="temas-recarregar" data-i18n="themes.refresh">Atualizar</button>
+    </div>
+    <div id="temas-aviso" class="aviso"></div>
+    <table>
+      <thead><tr>
+        <th data-i18n="themes.nameCol">Tema</th>
+        <th data-i18n="themes.window">Janela</th>
+        <th data-i18n="themes.force">Forçar</th>
+        <th data-i18n="themes.disabled">Desativado</th>
+        <th data-i18n="themes.assets">Arquivos</th>
+        <th></th>
+      </tr></thead>
+      <tbody id="temas-lista"></tbody>
+    </table>
+    <p style="color:var(--muted);font-size:12px" data-i18n="themes.hint">Use o editor para escolher fundo, wallpaper/GIF, cores, sons e prévia antes de publicar.</p>
+
+    <h3 style="margin-top:24px" data-i18n="themes.packsTitle">Pacotes de som</h3>
+    <div class="barra">
+      <input id="pack-nome" placeholder="Nome do pacote" data-i18n-placeholder="themes.packName">
+      <button class="acao" id="pack-criar" data-i18n="themes.createPack">Criar pacote</button>
+    </div>
+    <table>
+      <thead><tr>
+        <th data-i18n="themes.packNameCol">Pacote</th>
+        <th data-i18n="themes.packSlots">Sons</th>
+        <th></th>
+      </tr></thead>
+      <tbody id="packs-lista"></tbody>
+    </table>
+
+    <div id="tema-editor-fundo" class="tema-editor-fundo" hidden>
+      <section class="tema-editor" role="dialog" aria-modal="true" aria-label="Editor de tema">
+        <header class="tema-editor__cabecalho">
+          <div>
+            <span class="eyebrow" data-i18n="themes.editor">Editor de tema</span>
+            <h2 id="tema-editor-titulo" data-i18n="themes.newTheme">Novo tema</h2>
+          </div>
+          <button type="button" class="tema-editor__fechar" id="tema-editor-fechar" aria-label="Fechar">×</button>
+        </header>
+
+        <div class="tema-editor__corpo">
+          <div class="tema-editor__preview-col">
+            <div class="tema-preview tema-preview--editor" aria-label="Prévia do tema" data-i18n-aria-label="themes.preview">
+              <div class="tema-preview__bg" id="te-preview-bg"></div>
+              <div class="tema-preview__shade"></div>
+              <div class="tema-preview__panel" id="te-preview-panel">
+                <div class="tema-preview__brand"><span class="tema-preview__dot" id="te-preview-dot"></span> Vértice</div>
+                <div class="tema-preview__line" data-i18n="themes.previewText">Texto de exemplo da interface</div>
+                <div class="tema-preview__light" id="te-preview-light" data-i18n="themes.previewLight">Texto em fundo claro</div>
+                <div class="tema-preview__row">
+                  <span class="tema-preview__status" id="te-preview-online"></span>
+                  <span class="tema-preview__status" id="te-preview-away"></span>
+                  <span class="tema-preview__status" id="te-preview-busy"></span>
+                  <span class="tema-preview__status" id="te-preview-offline"></span>
+                  <span class="tema-preview__ping" id="te-preview-ping"><i></i> 12 ms</span>
+                </div>
+                <div class="tema-preview__row">
+                  <span class="tema-preview__avatar" id="te-preview-avatar-a">A</span>
+                  <span class="tema-preview__avatar" id="te-preview-avatar-b">B</span>
+                  <span class="tema-preview__avatar" id="te-preview-avatar-c">C</span>
+                  <span class="tema-preview__avatar" id="te-preview-avatar-d">D</span>
+                  <span class="tema-preview__bot" id="te-preview-bot">BOT</span>
+                </div>
+                <div class="tema-preview__row">
+                  <span class="tema-preview__effect">✋</span>
+                  <span class="tema-preview__effect">🎧</span>
+                  <span class="tema-preview__effect">✳️</span>
+                </div>
+                <div class="tema-preview__row">
+                  <span class="tema-preview__mention" id="te-preview-mention">@nome</span>
+                  <span class="tema-preview__command"><b id="te-preview-command-prefix">!</b><b id="te-preview-command-name">play</b></span>
+                </div>
+                <div class="tema-preview__row">
+                  <span class="tema-preview__link" id="te-preview-link">https://…</span>
+                  <span class="tema-preview__file" id="te-preview-file">📎 1,1 KB</span>
+                </div>
+                <div class="tema-preview__preview" id="te-preview-preview"><b>Título do link</b></div>
+                <button class="tema-preview__button" id="te-preview-button" type="button" data-i18n="themes.previewAction">Ação</button>
+              </div>
+            </div>
+            <p class="tema-hint" data-i18n="themes.previewHint">A prévia atualiza conforme você escolhe o fundo, as cores e o wallpaper.</p>
+          </div>
+
+          <div class="tema-editor__campos">
+            <fieldset class="tema-grupo">
+              <legend data-i18n="themes.basic">Informações</legend>
+              <label><span data-i18n="themes.name">Nome do tema</span> <input id="te-nome" maxlength="64"></label>
+              <div class="tema-grupo__linha">
+                <label><span data-i18n="themes.start">Início</span> <input id="te-inicio" type="datetime-local"></label>
+                <label><span data-i18n="themes.end">Fim</span> <input id="te-fim" type="datetime-local"></label>
+              </div>
+              <div class="tema-grupo__linha">
+                <label class="tema-check"><input id="te-forcar" type="checkbox"> <span data-i18n="themes.force">Forçar</span></label>
+                <label class="tema-check"><input id="te-desativado" type="checkbox"> <span data-i18n="themes.disabled">Desativado</span></label>
+              </div>
+            </fieldset>
+
+            <fieldset class="tema-grupo">
+              <legend data-i18n="themes.background">Fundo</legend>
+              <label><span data-i18n="themes.backgroundType">Tipo</span>
+                <select id="te-bg-tipo">
+                  <option value="solid" data-i18n="themes.solid">Cor</option>
+                  <option value="gradient" data-i18n="themes.gradient">Gradiente</option>
+                  <option value="media" data-i18n="themes.media">Imagem ou GIF</option>
+                </select>
+              </label>
+              <div id="te-grupo-cor" class="tema-grupo__linha">
+                <label><span data-i18n="themes.color">Cor</span> <input id="te-cor" type="color" value="#101312"></label>
+              </div>
+              <div id="te-grupo-gradiente" class="tema-grupo__linha" hidden>
+                <label><span data-i18n="themes.from">De</span> <input id="te-de" type="color" value="#112b36"></label>
+                <label><span data-i18n="themes.to">Até</span> <input id="te-para" type="color" value="#0b1018"></label>
+                <label><span data-i18n="themes.angle">Ângulo</span> <input id="te-angulo" type="number" min="0" max="360" value="135"></label>
+              </div>
+              <div id="te-grupo-midia" class="tema-grupo__linha" hidden>
+                <button class="acao" type="button" id="te-wallpaper" data-i18n="themes.wallpaper">Wallpaper</button>
+                <input id="te-wallpaper-arquivo" type="file" hidden accept="image/png,image/jpeg,image/webp,image/avif,image/gif">
+                <span id="te-wallpaper-nome" class="tema-hint"></span>
+              </div>
+            </fieldset>
+
+            <fieldset class="tema-grupo">
+              <legend data-i18n="themes.palette">Cores do app</legend>
+              <div class="tema-cores">
+                <label><span data-i18n="themes.accent">Destaque</span> <input id="te-accent" type="color" value="#c7f277"></label>
+                <label><span data-i18n="themes.ink">Texto</span> <input id="te-ink" type="color" value="#e9e9e2"></label>
+                <label><span data-i18n="themes.inkLight">Texto claro</span> <input id="te-ink-light" type="color" value="#101312"></label>
+                <label><span data-i18n="themes.muted">Texto secundário</span> <input id="te-muted" type="color" value="#8e938e"></label>
+                <label><span data-i18n="themes.canvas">Fundo base</span> <input id="te-canvas" type="color" value="#101312"></label>
+                <label><span data-i18n="themes.panel">Painel</span> <input id="te-panel" type="color" value="#171a19"></label>
+                <label><span data-i18n="themes.panelSoft">Painel claro</span> <input id="te-panel-soft" type="color" value="#1c201e"></label>
+                <label><span data-i18n="themes.danger">Perigo</span> <input id="te-danger" type="color" value="#ef806b"></label>
+                <label><span data-i18n="themes.warning">Aviso</span> <input id="te-warning" type="color" value="#f0c674"></label>
+                <label><span data-i18n="themes.online">Disponível</span> <input id="te-online" type="color" value="#22c55e"></label>
+                <label><span data-i18n="themes.away">Ausente</span> <input id="te-away" type="color" value="#f0c674"></label>
+                <label><span data-i18n="themes.busy">Ocupado</span> <input id="te-busy" type="color" value="#ef806b"></label>
+                <label><span data-i18n="themes.offline">Invisível</span> <input id="te-offline" type="color" value="#8e938e"></label>
+                <label><span data-i18n="themes.avatarA">Avatar 1</span> <input id="te-avatar-a" type="color" value="#c7f277"></label>
+                <label><span data-i18n="themes.avatarB">Avatar 2</span> <input id="te-avatar-b" type="color" value="#ef806b"></label>
+                <label><span data-i18n="themes.avatarC">Avatar 3</span> <input id="te-avatar-c" type="color" value="#f0c674"></label>
+                <label><span data-i18n="themes.avatarD">Avatar 4</span> <input id="te-avatar-d" type="color" value="#baa9ee"></label>
+                <label><span data-i18n="themes.bot">Bot</span> <input id="te-bot" type="color" value="#9dc0ff"></label>
+                <label><span data-i18n="themes.mention">Menção</span> <input id="te-mention" type="color" value="#c7f277"></label>
+                <label><span data-i18n="themes.link">Links</span> <input id="te-link" type="color" value="#c7f277"></label>
+                <label><span data-i18n="themes.commandPrefix">Prefixo de comando</span> <input id="te-command-prefix" type="color" value="#c7f277"></label>
+                <label><span data-i18n="themes.commandName">Nome do comando</span> <input id="te-command-name" type="color" value="#f0c674"></label>
+                <label><span data-i18n="themes.attachment">Anexos</span> <input id="te-attachment" type="color" value="#c7f277"></label>
+                <label><span data-i18n="themes.linkPreview">Prévia de link</span> <input id="te-preview" type="color" value="#c7f277"></label>
+              </div>
+            </fieldset>
+
+            <fieldset class="tema-grupo">
+              <legend data-i18n="themes.adjustments">Ajustes</legend>
+              <div class="tema-grupo__linha">
+                <label><span data-i18n="themes.overlay">Escurecer</span> <input id="te-overlay" type="range" min="0" max="80" value="0"></label>
+                <label><span data-i18n="themes.blur">Desfoque</span> <input id="te-blur" type="range" min="0" max="24" value="0"></label>
+              </div>
+              <div class="tema-grupo__linha">
+                <label><span data-i18n="themes.fit">Enquadramento</span>
+                  <select id="te-fit"><option value="cover" data-i18n="themes.cover">Preencher</option><option value="contain" data-i18n="themes.contain">Ajustar</option></select>
+                </label>
+                <label><span data-i18n="themes.position">Posição</span>
+                  <select id="te-position">
+                    <option value="center" data-i18n="themes.center">Centro</option>
+                    <option value="top" data-i18n="themes.top">Topo</option>
+                    <option value="bottom" data-i18n="themes.bottom">Base</option>
+                    <option value="left" data-i18n="themes.left">Esquerda</option>
+                    <option value="right" data-i18n="themes.right">Direita</option>
+                  </select>
+                </label>
+              </div>
+            </fieldset>
+
+            <fieldset class="tema-grupo">
+              <legend data-i18n="themes.sounds">Sons da interface</legend>
+              <p class="tema-hint" data-i18n="themes.soundHint">Cada slot pode ter um som próprio. Use “Ouvir” para conferir antes de salvar.</p>
+              <div id="te-sons" class="tema-sons"></div>
+            </fieldset>
+          </div>
+        </div>
+
+        <footer class="tema-editor__rodape">
+          <span id="tema-editor-aviso" class="aviso" style="margin-right:auto"></span>
+          <button type="button" class="acao" id="tema-editor-cancelar" data-i18n="themes.cancel">Cancelar</button>
+          <button type="button" class="acao" id="tema-editor-salvar" data-i18n="themes.save">Salvar</button>
+        </footer>
+      </section>
+    </div>
   </section>
   <section id="usuarios-aba" hidden>
     <p style="color:var(--muted);font-size:12px;margin-top:0" data-i18n="users.intro">Contas desta instância. Edite o nome de exibição, o login ou defina uma nova senha. Redefinir a senha encerra as sessões abertas da conta.</p>
@@ -245,6 +490,14 @@ export const PAGINA = `<!doctype html>
 </main>
 <script>
 (() => {
+  // If any later initialization throws, the header says why instead of
+  // staying forever on "connecting…".
+  window.addEventListener("error", (event) => {
+    const estado = document.getElementById("estado");
+    if (!estado) return;
+    estado.className = "fora";
+    estado.textContent = "erro: " + (event.message || "script");
+  });
   const $ = (id) => document.getElementById(id);
   const CABECALHO = { "X-Vertice-Admin": "1" };
   const LOCALES = { pt: "pt-BR", en: "en-US", es: "es-ES" };
@@ -256,8 +509,141 @@ export const PAGINA = `<!doctype html>
       "tabs.logs": "Logs",
       "tabs.installers": "Instaladores",
       "tabs.bots": "Bots",
-      "tabs.network": "Rede",
+            "tabs.themes": "Temas",
+      "themes.intro": "Temas de evento publicados pelo servidor. Eles aparecem na Lojinha dos clientes; marcar 'forçar' aplica o tema ao entrar.",
+      "themes.newTheme": "Novo tema",
+      "themes.refresh": "Atualizar",
+      "themes.editor": "Editor de tema",
+      "themes.basic": "Informações",
+      "themes.backgroundType": "Tipo",
+      "themes.solid": "Cor",
+      "themes.gradient": "Gradiente",
+      "themes.media": "Imagem ou GIF",
+      "themes.color": "Cor",
+      "themes.from": "De",
+      "themes.to": "Até",
+      "themes.angle": "Ângulo",
+      "themes.palette": "Cores do app",
+      "themes.muted": "Texto secundário",
+      "themes.panelSoft": "Painel claro",
+      "themes.danger": "Perigo",
+      "themes.warning": "Aviso",
+      "themes.online": "Disponível",
+      "themes.away": "Ausente",
+      "themes.busy": "Ocupado",
+      "themes.offline": "Invisível",
+      "themes.avatarA": "Avatar 1",
+      "themes.avatarB": "Avatar 2",
+      "themes.avatarC": "Avatar 3",
+      "themes.avatarD": "Avatar 4",
+      "themes.bot": "Bot",
+      "themes.mention": "Mención",
+      "themes.link": "Enlaces",
+      "themes.commandPrefix": "Prefijo de comando",
+      "themes.commandName": "Nombre del comando",
+      "themes.attachment": "Adjuntos",
+      "themes.linkPreview": "Vista previa de enlace",
+      "themes.mention": "Mention",
+      "themes.link": "Links",
+      "themes.commandPrefix": "Command prefix",
+      "themes.commandName": "Command name",
+      "themes.attachment": "Attachments",
+      "themes.linkPreview": "Link preview",
+      "themes.mention": "Menção",
+      "themes.link": "Links",
+      "themes.commandPrefix": "Prefixo de comando",
+      "themes.commandName": "Nome do comando",
+      "themes.attachment": "Anexos",
+      "themes.linkPreview": "Prévia de link",
+      "themes.adjustments": "Ajustes",
+      "themes.overlay": "Escurecer",
+      "themes.blur": "Desfoque",
+      "themes.fit": "Enquadramento",
+      "themes.cover": "Preencher",
+      "themes.contain": "Ajustar",
+      "themes.position": "Posição",
+      "themes.center": "Centro",
+      "themes.top": "Topo",
+      "themes.bottom": "Base",
+      "themes.left": "Esquerda",
+      "themes.right": "Direita",
+      "themes.sounds": "Sons da interface",
+      "themes.soundHint": "Cada slot pode ter um som próprio. Use Ouvir para conferir antes de salvar.",
+      "themes.cancel": "Cancelar",
+      "themes.save": "Salvar",
+      "themes.currentWallpaper": "Wallpaper atual",
+      "themes.customSound": "Personalizado",
+      "themes.defaultSound": "Padrão",
+      "themes.listen": "Ouvir",
+      "themes.upload": "Enviar",
+      "themes.useDefault": "Usar padrão",
+      "themes.imageRequired": "Escolha uma imagem ou GIF para o fundo.",
+      "themes.name": "Nome do tema",
+      "themes.start": "Início",
+      "themes.end": "Fim",
+      "themes.force": "Forçar",
+      "themes.create": "Criar tema",
+      "themes.edit": "Editar",
+      "themes.save": "Salvar alterações",
+      "themes.cancelEdit": "Cancelar edição",
+      "themes.saved": "Tema atualizado.",
+      "themes.saveFailed": "Não consegui salvar o tema.",
+      "themes.nameCol": "Tema",
+      "themes.window": "Janela",
+      "themes.windowAlways": "Sempre ativo",
+      "themes.windowInvalid": "O fim precisa ser depois do início.",
+      "themes.duplicate": "Duplicar",
+      "themes.copySuffix": "(cópia)",
+      "themes.duplicated": "Tema duplicado.",
+      "themes.duplicateFailed": "Não foi possível duplicar o tema.",
+      "themes.disabled": "Desativado",
+      "themes.assets": "Arquivos",
+      "themes.hint": "Envie uma imagem/GIF de fundo e um som por slot. O cliente baixa e aplica; o tema fica na aba 'Do servidor'.",
+      "themes.background": "Fundo",
+      "themes.wallpaper": "Wallpaper",
+      "themes.preview": "Prévia do tema",
+      "themes.previewText": "Texto de exemplo da interface",
+      "themes.previewAction": "Ação",
+      "themes.sound": "Som",
+      "themes.delete": "Excluir",
+      "themes.empty": "Nenhum tema de evento.",
+      "themes.nameRequired": "Dê um nome ao tema.",
+      "themes.createFailed": "Não consegui criar o tema.",
+      "themes.created": "Tema criado.",
+      "themes.uploaded": "Arquivo enviado.",
+      "themes.uploadFailed": "Não consegui enviar o arquivo.",
+      "themes.listFailed": "Não consegui listar os temas.",
+      "themes.confirmDelete": "Excluir o tema '{{name}}'?",
+      "themes.slot.join": "Entrou",
+      "themes.slot.move": "Moveu",
+      "themes.slot.leave": "Saiu",
+      "themes.slot.micOn": "Microfone ligado",
+      "themes.slot.micOff": "Microfone desligado",
+      "themes.slot.deafenOn": "Surdez ligada",
+      "themes.slot.deafenOff": "Surdez desligada",
+      "themes.slot.screen": "Transmissão",
+      "themes.slot.shake": "Chamou atenção",
+                  "themes.accent": "Destaque",
+      "themes.canvas": "Fundo",
+      "themes.panel": "Painel",
+      "themes.ink": "Texto",
+      "themes.inkLight": "Texto claro",
+      "themes.previewLight": "Texto en fondo claro",
+      "themes.previewHint": "La vista previa se actualiza al elegir el fondo, los colores y el fondo de pantalla.",
+      "themes.inkLight": "Texto claro",
+      "themes.previewLight": "Texto em fundo claro",
+      "themes.previewHint": "A prévia atualiza conforme você escolhe o fundo, as cores e o wallpaper.",
+"themes.packsTitle": "Pacotes de som",
+      "themes.packName": "Nome do pacote",
+      "themes.packNameCol": "Pacote",
+      "themes.packSlots": "Sons",
+      "themes.createPack": "Criar pacote",
+      "themes.emptyPacks": "Nenhum pacote de som.",
+      "themes.packCreated": "Pacote criado.",
+      "themes.packCreateFailed": "Não consegui criar o pacote.",
+      "themes.packConfirmDelete": "Excluir o pacote '{{name}}'?",
       "tabs.users": "Usuários",
+      "tabs.network": "Rede",
       "users.intro": "Contas desta instância. Edite o nome de exibição, o login ou defina uma nova senha. Redefinir a senha encerra as sessões abertas da conta.",
       "users.login": "Login",
       "users.display": "Nome de exibição",
@@ -306,6 +692,7 @@ export const PAGINA = `<!doctype html>
       "network.connectionLost": "Conexão interrompida.",
       "status.connecting": "conectando…",
       "status.live": "ao vivo",
+      "status.polling": "ao vivo (polling)",
       "status.reconnecting": "reconectando…",
       "logs.all": "Tudo",
       "logs.warnings": "Avisos e erros",
@@ -435,8 +822,120 @@ export const PAGINA = `<!doctype html>
       "tabs.logs": "Logs",
       "tabs.installers": "Installers",
       "tabs.bots": "Bots",
-      "tabs.network": "Network",
+            "tabs.themes": "Themes",
+      "themes.intro": "Event themes published by the server. They appear in the client shop; 'force' applies the theme on entry.",
+      "themes.newTheme": "New theme",
+      "themes.refresh": "Refresh",
+      "themes.editor": "Theme editor",
+      "themes.basic": "Information",
+      "themes.backgroundType": "Type",
+      "themes.solid": "Color",
+      "themes.gradient": "Gradient",
+      "themes.media": "Image or GIF",
+      "themes.color": "Color",
+      "themes.from": "From",
+      "themes.to": "To",
+      "themes.angle": "Angle",
+      "themes.palette": "App colors",
+      "themes.muted": "Secondary text",
+      "themes.panelSoft": "Raised panel",
+      "themes.danger": "Danger",
+      "themes.warning": "Warning",
+      "themes.online": "Available",
+      "themes.away": "Away",
+      "themes.busy": "Busy",
+      "themes.offline": "Invisible",
+      "themes.avatarA": "Avatar 1",
+      "themes.avatarB": "Avatar 2",
+      "themes.avatarC": "Avatar 3",
+      "themes.avatarD": "Avatar 4",
+      "themes.bot": "Bot",
+      "themes.adjustments": "Adjustments",
+      "themes.overlay": "Dim",
+      "themes.blur": "Blur",
+      "themes.fit": "Fit",
+      "themes.cover": "Cover",
+      "themes.contain": "Contain",
+      "themes.position": "Position",
+      "themes.center": "Center",
+      "themes.top": "Top",
+      "themes.bottom": "Bottom",
+      "themes.left": "Left",
+      "themes.right": "Right",
+      "themes.sounds": "Interface sounds",
+      "themes.soundHint": "Each slot can have its own sound. Use Listen to check it before saving.",
+      "themes.cancel": "Cancel",
+      "themes.save": "Save",
+      "themes.currentWallpaper": "Current wallpaper",
+      "themes.customSound": "Custom",
+      "themes.defaultSound": "Default",
+      "themes.listen": "Listen",
+      "themes.upload": "Upload",
+      "themes.useDefault": "Use default",
+      "themes.imageRequired": "Choose an image or GIF for the background.",
+      "themes.name": "Theme name",
+      "themes.start": "Start",
+      "themes.end": "End",
+      "themes.force": "Force",
+      "themes.create": "Create theme",
+      "themes.edit": "Edit",
+      "themes.save": "Save changes",
+      "themes.cancelEdit": "Cancel edit",
+      "themes.saved": "Theme updated.",
+      "themes.saveFailed": "Could not save the theme.",
+      "themes.nameCol": "Theme",
+      "themes.window": "Window",
+      "themes.windowAlways": "Always on",
+      "themes.windowInvalid": "The end must be after the start.",
+      "themes.duplicate": "Duplicate",
+      "themes.copySuffix": "(copy)",
+      "themes.duplicated": "Theme duplicated.",
+      "themes.duplicateFailed": "Could not duplicate the theme.",
+      "themes.disabled": "Disabled",
+      "themes.assets": "Files",
+      "themes.hint": "Upload a background image/GIF and one sound per slot. The client downloads and applies it; the theme shows under 'From the server'.",
+      "themes.background": "Background",
+      "themes.wallpaper": "Wallpaper",
+      "themes.preview": "Theme preview",
+      "themes.previewText": "Sample interface text",
+      "themes.previewAction": "Action",
+      "themes.sound": "Sound",
+      "themes.delete": "Delete",
+      "themes.empty": "No event themes.",
+      "themes.nameRequired": "Give the theme a name.",
+      "themes.createFailed": "Could not create the theme.",
+      "themes.created": "Theme created.",
+      "themes.uploaded": "File uploaded.",
+      "themes.uploadFailed": "Could not upload the file.",
+      "themes.listFailed": "Could not list themes.",
+      "themes.confirmDelete": "Delete the theme '{{name}}'?",
+      "themes.slot.join": "Joined",
+      "themes.slot.move": "Moved",
+      "themes.slot.leave": "Left",
+      "themes.slot.micOn": "Microphone on",
+      "themes.slot.micOff": "Microphone off",
+      "themes.slot.deafenOn": "Deafened",
+      "themes.slot.deafenOff": "Undeafened",
+      "themes.slot.screen": "Screen share",
+      "themes.slot.shake": "Called attention",
+                  "themes.accent": "Accent",
+      "themes.canvas": "Background",
+      "themes.panel": "Panel",
+      "themes.ink": "Text",
+      "themes.inkLight": "Text on light",
+      "themes.previewLight": "Text on light background",
+      "themes.previewHint": "The preview updates as you choose the background, colors and wallpaper.",
+"themes.packsTitle": "Sound packs",
+      "themes.packName": "Pack name",
+      "themes.packNameCol": "Pack",
+      "themes.packSlots": "Sounds",
+      "themes.createPack": "Create pack",
+      "themes.emptyPacks": "No sound packs.",
+      "themes.packCreated": "Pack created.",
+      "themes.packCreateFailed": "Could not create the pack.",
+      "themes.packConfirmDelete": "Delete the pack '{{name}}'?",
       "tabs.users": "Users",
+      "tabs.network": "Network",
       "users.intro": "Accounts on this instance. Edit the display name, the login, or set a new password. Resetting the password ends that account's open sessions.",
       "users.login": "Login",
       "users.display": "Display name",
@@ -485,6 +984,7 @@ export const PAGINA = `<!doctype html>
       "network.connectionLost": "Connection interrupted.",
       "status.connecting": "connecting…",
       "status.live": "live",
+      "status.polling": "live (polling)",
       "status.reconnecting": "reconnecting…",
       "logs.all": "Everything",
       "logs.warnings": "Warnings and errors",
@@ -614,8 +1114,117 @@ export const PAGINA = `<!doctype html>
       "tabs.logs": "Logs",
       "tabs.installers": "Instaladores",
       "tabs.bots": "Bots",
-      "tabs.network": "Red",
+            "tabs.themes": "Temas",
+      "themes.intro": "Temas de evento publicados por el servidor. Aparecen en la tienda del cliente; 'forzar' aplica el tema al entrar.",
+      "themes.newTheme": "Nuevo tema",
+      "themes.refresh": "Actualizar",
+      "themes.editor": "Editor de tema",
+      "themes.basic": "Información",
+      "themes.backgroundType": "Tipo",
+      "themes.solid": "Color",
+      "themes.gradient": "Degradado",
+      "themes.media": "Imagen o GIF",
+      "themes.color": "Color",
+      "themes.from": "Desde",
+      "themes.to": "Hasta",
+      "themes.angle": "Ángulo",
+      "themes.palette": "Colores de la app",
+      "themes.muted": "Texto secundario",
+      "themes.panelSoft": "Panel elevado",
+      "themes.danger": "Peligro",
+      "themes.warning": "Aviso",
+      "themes.online": "Disponible",
+      "themes.away": "Ausente",
+      "themes.busy": "Ocupado",
+      "themes.offline": "Invisible",
+      "themes.avatarA": "Avatar 1",
+      "themes.avatarB": "Avatar 2",
+      "themes.avatarC": "Avatar 3",
+      "themes.avatarD": "Avatar 4",
+      "themes.bot": "Bot",
+      "themes.adjustments": "Ajustes",
+      "themes.overlay": "Oscurecer",
+      "themes.blur": "Desenfoque",
+      "themes.fit": "Ajuste",
+      "themes.cover": "Cubrir",
+      "themes.contain": "Contener",
+      "themes.position": "Posición",
+      "themes.center": "Centro",
+      "themes.top": "Arriba",
+      "themes.bottom": "Abajo",
+      "themes.left": "Izquierda",
+      "themes.right": "Derecha",
+      "themes.sounds": "Sonidos de la interfaz",
+      "themes.soundHint": "Cada ranura puede tener su propio sonido. Usa Escuchar para comprobarlo antes de guardar.",
+      "themes.cancel": "Cancelar",
+      "themes.save": "Guardar",
+      "themes.currentWallpaper": "Fondo actual",
+      "themes.customSound": "Personalizado",
+      "themes.defaultSound": "Predeterminado",
+      "themes.listen": "Escuchar",
+      "themes.upload": "Subir",
+      "themes.useDefault": "Usar predeterminado",
+      "themes.imageRequired": "Elige una imagen o GIF para el fondo.",
+      "themes.name": "Nombre del tema",
+      "themes.start": "Inicio",
+      "themes.end": "Fin",
+      "themes.force": "Forzar",
+      "themes.create": "Crear tema",
+      "themes.edit": "Editar",
+      "themes.save": "Guardar cambios",
+      "themes.cancelEdit": "Cancelar edición",
+      "themes.saved": "Tema actualizado.",
+      "themes.saveFailed": "No se pudo guardar el tema.",
+      "themes.nameCol": "Tema",
+      "themes.window": "Ventana",
+      "themes.windowAlways": "Siempre activo",
+      "themes.windowInvalid": "El fin debe ser posterior al inicio.",
+      "themes.duplicate": "Duplicar",
+      "themes.copySuffix": "(copia)",
+      "themes.duplicated": "Tema duplicado.",
+      "themes.duplicateFailed": "No se pudo duplicar el tema.",
+      "themes.disabled": "Desactivado",
+      "themes.assets": "Archivos",
+      "themes.hint": "Sube una imagen/GIF de fondo y un sonido por ranura. El cliente lo descarga y aplica; el tema aparece en 'Del servidor'.",
+      "themes.background": "Fondo",
+      "themes.wallpaper": "Fondo",
+      "themes.preview": "Vista previa del tema",
+      "themes.previewText": "Texto de ejemplo de la interfaz",
+      "themes.previewAction": "Acción",
+      "themes.sound": "Sonido",
+      "themes.delete": "Eliminar",
+      "themes.empty": "No hay temas de evento.",
+      "themes.nameRequired": "Ponle un nombre al tema.",
+      "themes.createFailed": "No se pudo crear el tema.",
+      "themes.created": "Tema creado.",
+      "themes.uploaded": "Archivo subido.",
+      "themes.uploadFailed": "No se pudo subir el archivo.",
+      "themes.listFailed": "No se pudieron listar los temas.",
+      "themes.confirmDelete": "¿Eliminar el tema '{{name}}'?",
+      "themes.slot.join": "Entró",
+      "themes.slot.move": "Movido",
+      "themes.slot.leave": "Salió",
+      "themes.slot.micOn": "Micrófono activado",
+      "themes.slot.micOff": "Micrófono desactivado",
+      "themes.slot.deafenOn": "Sordera activada",
+      "themes.slot.deafenOff": "Sordera desactivada",
+      "themes.slot.screen": "Transmisión",
+      "themes.slot.shake": "Llamó la atención",
+                  "themes.accent": "Acento",
+      "themes.canvas": "Fondo",
+      "themes.panel": "Panel",
+      "themes.ink": "Texto",
+"themes.packsTitle": "Paquetes de sonido",
+      "themes.packName": "Nombre del paquete",
+      "themes.packNameCol": "Paquete",
+      "themes.packSlots": "Sonidos",
+      "themes.createPack": "Crear paquete",
+      "themes.emptyPacks": "No hay paquetes de sonido.",
+      "themes.packCreated": "Paquete creado.",
+      "themes.packCreateFailed": "No se pudo crear el paquete.",
+      "themes.packConfirmDelete": "¿Eliminar el paquete '{{name}}'?",
       "tabs.users": "Usuarios",
+      "tabs.network": "Red",
       "users.intro": "Cuentas de esta instancia. Edite el nombre de exhibición, el login o defina una nueva contraseña. Restablecer la contraseña cierra las sesiones abiertas de la cuenta.",
       "users.login": "Login",
       "users.display": "Nombre de exhibición",
@@ -664,6 +1273,7 @@ export const PAGINA = `<!doctype html>
       "network.connectionLost": "Conexión interrumpida.",
       "status.connecting": "conectando…",
       "status.live": "en vivo",
+      "status.polling": "en vivo (polling)",
       "status.reconnecting": "reconectando…",
       "logs.all": "Todo",
       "logs.warnings": "Avisos y errores",
@@ -864,11 +1474,12 @@ export const PAGINA = `<!doctype html>
   applyLanguage();
 
   // ---- tabs
-  const tabs = { logs: ["aba-logs", "logs-aba"], instaladores: ["aba-instaladores", "instaladores-aba"], usuarios: ["aba-usuarios", "usuarios-aba"], bots: ["aba-bots", "bots-aba"], rede: ["aba-rede", "rede-aba"] };
+  const tabs = { logs: ["aba-logs", "logs-aba"], instaladores: ["aba-instaladores", "instaladores-aba"], temas: ["aba-temas", "temas-aba"], usuarios: ["aba-usuarios", "usuarios-aba"], bots: ["aba-bots", "bots-aba"], rede: ["aba-rede", "rede-aba"] };
   for (const [nome, [botao, secao]] of Object.entries(tabs))
     $(botao).onclick = () => {
       for (const [b, s] of Object.values(tabs)) { $(b).classList.toggle("ativa", b === botao); $(s).hidden = s !== secao; }
       if (nome === "instaladores") listInstallers();
+      if (nome === "temas") { listTemas(); listPacks(); }
       if (nome === "usuarios") listUsuarios();
       if (nome === "bots") listBots();
       if (nome === "rede") listBans();
@@ -878,6 +1489,7 @@ export const PAGINA = `<!doctype html>
   const LEVELS = { info: 0, aviso: 1, erro: 2 };
   const caixa = $("logs");
   let linhas = 0;
+  const vistos = new Set();
   const hora = (t) => new Date(t).toLocaleTimeString(locale());
   function linha(e) {
     const el = document.createElement("div");
@@ -894,6 +1506,12 @@ export const PAGINA = `<!doctype html>
   const passa = (e) => LEVELS[e.nivel] >= LEVELS[$("nivel").value] &&
     (!$("busca").value || (e.origem + " " + e.mensagem + " " + JSON.stringify(e.dados)).toLowerCase().includes($("busca").value.toLowerCase()));
   function adicionar(e) {
+    // The same event can arrive from the initial load and from the live
+    // stream (or from a reconnect). The id is the stable key.
+    if (e.id !== undefined && e.id !== null) {
+      if (vistos.has(e.id)) return;
+      vistos.add(e.id);
+    }
     const noFim = caixa.scrollTop + caixa.clientHeight >= caixa.scrollHeight - 30;
     caixa.append(linha(e)); linhas++;
     while (caixa.childElementCount > 3000) { caixa.firstChild.remove(); linhas--; }
@@ -903,17 +1521,45 @@ export const PAGINA = `<!doctype html>
   async function load() {
     const q = new URLSearchParams({ nivel: $("nivel").value, busca: $("busca").value, limite: "1000" });
     const r = await fetch("/api/logs?" + q);
-    caixa.replaceChildren(); linhas = 0;
+    caixa.replaceChildren(); linhas = 0; vistos.clear();
     (await r.json()).eventos.forEach(adicionar);
     caixa.scrollTop = caixa.scrollHeight;
   }
   $("nivel").onchange = load; $("busca").oninput = load; $("limpar").onclick = () => { caixa.replaceChildren(); linhas = 0; $("contagem").textContent = ""; };
+  let pollingAoVivo = null;
+  function pararPolling() {
+    if (pollingAoVivo === null) return;
+    clearInterval(pollingAoVivo);
+    pollingAoVivo = null;
+  }
+  function iniciarPolling() {
+    if (pollingAoVivo !== null) return;
+    pollingAoVivo = setInterval(() => {
+      if (!$("pausa").checked) load();
+    }, 3000);
+    $("estado").className = "ok";
+    $("estado").textContent = T("status.polling");
+  }
   function ligar() {
     const fonte = new EventSource("/api/logs/ao-vivo");
-    fonte.onopen = () => { $("estado").className = "ok"; $("estado").textContent = T("status.live"); };
-    fonte.onerror = () => { $("estado").className = "fora"; $("estado").textContent = T("status.reconnecting"); };
+    fonte.onopen = () => {
+      pararPolling();
+      $("estado").className = "ok";
+      $("estado").textContent = T("status.live");
+    };
+    fonte.onerror = () => {
+      $("estado").className = "fora";
+      $("estado").textContent = T("status.reconnecting");
+      // Some browsers/proxies do not reuse Basic credentials for EventSource.
+      // Polling keeps the panel useful even when the stream cannot open.
+      iniciarPolling();
+    };
     fonte.onmessage = (m) => { if (!$("pausa").checked) { const e = JSON.parse(m.data); if (passa(e)) adicionar(e); } };
   }
+  // Start before the newer tabs initialize: a later script error must not
+  // leave the logs screen stuck on "connecting…".
+  load();
+  ligar();
 
   // ---- instaladores
   const tamanho = (b) => b > 1048576 ? (b / 1048576).toFixed(1) + " MB" : Math.ceil(b / 1024) + " KB";
@@ -1252,6 +1898,511 @@ export const PAGINA = `<!doctype html>
     }
   };
 
+  // ---- temas
+  const SLOTS = ["join","move","leave","micOn","micOff","deafenOn","deafenOff","screen","shake","notification"];
+  let temaEditando = null;
+  let temaArquivoFundo = null;
+  let temaPreviewUrl = null;
+  let temaAudio = null;
+  const temaSons = {};
+  const temasAviso = (texto, classe) => { $("temas-aviso").textContent = texto; $("temas-aviso").className = classe || ""; };
+  const temaEditorAviso = (texto, classe) => { $("tema-editor-aviso").textContent = texto; $("tema-editor-aviso").className = "aviso " + (classe || ""); };
+  const temaInputDate = (ms) => {
+    if (!ms) return "";
+    const d = new Date(Number(ms));
+    const p = (n) => String(n).padStart(2, "0");
+    return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()) + "T" + p(d.getHours()) + ":" + p(d.getMinutes());
+  };
+  const temaQuando = (valor) => valor ? new Date(Number(valor)).toLocaleString(locale()) : "—";
+  const temaJanela = (item) => {
+    if (!item.startsAt && !item.endsAt) return T("themes.windowAlways");
+    const inicio = item.startsAt ? temaQuando(item.startsAt) : "…";
+    const fim = item.endsAt ? temaQuando(item.endsAt) : "…";
+    return inicio + " → " + fim;
+  };
+  const temaLuminancia = (cor) => {
+    const h = /^#([0-9a-f]{6})$/i.exec(cor || "");
+    if (!h) return 0.2;
+    const n = parseInt(h[1], 16);
+    const canais = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => {
+      const c = v / 255;
+      return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+    });
+    return 0.2126 * canais[0] + 0.7152 * canais[1] + 0.0722 * canais[2];
+  };
+  function revogarSomUrls() {
+    for (const entrada of Object.values(temaSons)) {
+      if (entrada.file && entrada.url) URL.revokeObjectURL(entrada.url);
+    }
+  }
+  function limparSons() {
+    revogarSomUrls();
+    for (const slot of SLOTS) delete temaSons[slot];
+  }
+  function atualizarGruposFundo() {
+    const tipo = $("te-bg-tipo").value;
+    $("te-grupo-cor").hidden = tipo !== "solid";
+    $("te-grupo-gradiente").hidden = tipo !== "gradient";
+    $("te-grupo-midia").hidden = tipo !== "media";
+  }
+  function updateThemePreview() {
+    const tipo = $("te-bg-tipo").value;
+    const canvas = $("te-canvas").value;
+    const panel = $("te-panel").value;
+    const ink = $("te-ink").value;
+    const inkLight = $("te-ink-light").value;
+    const accent = $("te-accent").value;
+    const online = $("te-online").value;
+    const away = $("te-away").value;
+    const busy = $("te-busy").value;
+    const offline = $("te-offline").value;
+    const bot = $("te-bot").value;
+    const mention = $("te-mention").value;
+    const link = $("te-link").value;
+    const commandPrefix = $("te-command-prefix").value;
+    const commandName = $("te-command-name").value;
+    const attachment = $("te-attachment").value;
+    const preview = $("te-preview").value;
+    const bg = $("te-preview-bg");
+    if (temaPreviewUrl) {
+      URL.revokeObjectURL(temaPreviewUrl);
+      temaPreviewUrl = null;
+    }
+    let url = null;
+    if (tipo === "media") {
+      if (temaArquivoFundo) {
+        temaPreviewUrl = URL.createObjectURL(temaArquivoFundo);
+        url = temaPreviewUrl;
+      } else if (temaEditando?.theme?.background?.kind === "media") {
+        const background = temaEditando.theme.background;
+        url = background.url ?? (background.assetId
+          ? "/themes/" + encodeURIComponent(temaEditando.id) + "/" + encodeURIComponent(background.assetId)
+          : null);
+      }
+    }
+    bg.style.backgroundColor = canvas;
+    if (tipo === "gradient") {
+      bg.style.backgroundImage = "linear-gradient(" + $("te-angulo").value + "deg, " + $("te-de").value + ", " + $("te-para").value + ")";
+    } else if (url) {
+      bg.style.backgroundImage = "url('" + String(url).replace(/'/g, "%27") + "')";
+    } else {
+      bg.style.backgroundImage = "none";
+    }
+    bg.style.backgroundSize = $("te-fit").value;
+    bg.style.backgroundPosition = $("te-position").value;
+    bg.style.backgroundRepeat = "no-repeat";
+    bg.style.filter = Number($("te-blur").value) > 0 ? "blur(" + $("te-blur").value + "px)" : "none";
+    bg.style.transform = Number($("te-blur").value) > 0 ? "scale(1.04)" : "none";
+    const shade = document.querySelector("#tema-editor-fundo .tema-preview__shade");
+    if (shade) shade.style.background = "rgba(0,0,0," + Number($("te-overlay").value) / 100 + ")";
+    $("te-preview-panel").style.background = panel;
+    $("te-preview-panel").style.color = temaLuminancia(panel) > 0.48 ? inkLight : ink;
+    $("te-preview-light").style.color = inkLight;
+    $("te-preview-dot").style.background = accent;
+    $("te-preview-button").style.background = accent;
+    $("te-preview-button").style.color = temaLuminancia(accent) > 0.48 ? "#0b0d0c" : "#ffffff";
+    $("te-preview-online").style.background = online;
+    $("te-preview-away").style.background = away;
+    $("te-preview-busy").style.background = busy;
+    $("te-preview-offline").style.borderColor = offline;
+    $("te-preview-ping").style.color = online;
+    $("te-preview-ping").querySelector("i").style.background = online;
+    const avatarCores = [
+      ["te-avatar-a", "te-preview-avatar-a"],
+      ["te-avatar-b", "te-preview-avatar-b"],
+      ["te-avatar-c", "te-preview-avatar-c"],
+      ["te-avatar-d", "te-preview-avatar-d"],
+    ];
+    for (const [inputId, previewId] of avatarCores) {
+      const cor = $(inputId).value;
+      $(previewId).style.background = cor;
+      $(previewId).style.color = temaLuminancia(cor) > 0.48 ? "#0b0d0c" : "#ffffff";
+    }
+    $("te-preview-bot").style.color = bot;
+    $("te-preview-bot").style.background = "color-mix(in srgb, " + bot + " 16%, transparent)";
+    $("te-preview-mention").style.color = mention;
+    $("te-preview-mention").style.background = "color-mix(in srgb, " + mention + " 14%, transparent)";
+    $("te-preview-command-prefix").style.color = commandPrefix;
+    $("te-preview-command-name").style.color = commandName;
+    $("te-preview-link").style.color = link;
+    $("te-preview-file").style.color = attachment;
+    $("te-preview-file").style.borderColor = "color-mix(in srgb, " + attachment + " 40%, transparent)";
+    $("te-preview-file").style.background = "color-mix(in srgb, " + attachment + " 8%, transparent)";
+    $("te-preview-preview").style.borderLeftColor = preview;
+    $("te-preview-preview").style.background = "color-mix(in srgb, " + preview + " 6%, transparent)";
+    $("te-preview-preview").querySelector("b").style.color = preview;
+  }
+  function renderSons() {
+    const box = $("te-sons");
+    box.replaceChildren();
+    for (const slot of SLOTS) {
+      const entrada = temaSons[slot];
+      const row = document.createElement("div");
+      row.className = "tema-som";
+      const nome = document.createElement("span");
+      nome.className = "tema-som__nome";
+      nome.textContent = T("themes.slot." + slot);
+      const valor = document.createElement("span");
+      valor.className = "tema-som__valor";
+      valor.textContent = entrada?.file ? entrada.file.name : (entrada ? T("themes.customSound") : T("themes.defaultSound"));
+      const ouvir = document.createElement("button");
+      ouvir.type = "button"; ouvir.className = "acao"; ouvir.textContent = T("themes.listen");
+      ouvir.disabled = !entrada?.url;
+      ouvir.onclick = () => {
+        if (!entrada?.url) return;
+        try {
+          if (temaAudio) temaAudio.pause();
+          temaAudio = new Audio(entrada.url);
+          void temaAudio.play().catch(() => {});
+        } catch { /* no preview */ }
+      };
+      const enviar = document.createElement("button");
+      enviar.type = "button"; enviar.className = "acao"; enviar.textContent = T("themes.upload");
+      const arquivo = document.createElement("input");
+      arquivo.type = "file"; arquivo.hidden = true;
+      arquivo.accept = "audio/mpeg,audio/ogg,audio/wav,audio/webm,audio/mp4";
+      arquivo.onchange = () => {
+        const file = arquivo.files?.[0];
+        arquivo.value = "";
+        if (!file) return;
+        if (entrada?.file && entrada.url) URL.revokeObjectURL(entrada.url);
+        temaSons[slot] = { file, url: URL.createObjectURL(file) };
+        renderSons();
+      };
+      enviar.onclick = () => arquivo.click();
+      const padrao = document.createElement("button");
+      padrao.type = "button"; padrao.className = "acao"; padrao.textContent = T("themes.useDefault");
+      padrao.disabled = !entrada;
+      padrao.onclick = () => {
+        const atual = temaSons[slot];
+        if (atual?.file && atual.url) URL.revokeObjectURL(atual.url);
+        delete temaSons[slot];
+        renderSons();
+      };
+      row.append(nome, valor, ouvir, enviar, padrao);
+      row.append(arquivo);
+      box.append(row);
+    }
+  }
+  function abrirEditor(item) {
+    temaEditando = item ?? null;
+    temaArquivoFundo = null;
+    $("te-wallpaper-arquivo").value = "";
+    limparSons();
+    const theme = item?.theme ?? {};
+    const palette = theme.palette ?? {};
+    $("tema-editor-titulo").textContent = item ? T("themes.edit") : T("themes.newTheme");
+    $("tema-editor-salvar").textContent = item ? T("themes.save") : T("themes.create");
+    $("te-nome").value = item?.name ?? "";
+    $("te-inicio").value = temaInputDate(item?.startsAt);
+    $("te-fim").value = temaInputDate(item?.endsAt);
+    $("te-forcar").checked = Boolean(item?.forced);
+    $("te-desativado").checked = Boolean(item?.disabled);
+    const bgKind = theme.background?.kind ?? "solid";
+    $("te-bg-tipo").value = bgKind;
+    $("te-cor").value = theme.background?.kind === "solid" ? theme.background.color : (palette.canvas ?? "#101312");
+    $("te-de").value = theme.background?.kind === "gradient" ? theme.background.from : "#112b36";
+    $("te-para").value = theme.background?.kind === "gradient" ? theme.background.to : "#0b1018";
+    $("te-angulo").value = theme.background?.kind === "gradient" ? theme.background.angle : 135;
+    $("te-accent").value = palette.accent ?? "#c7f277";
+    $("te-ink").value = palette.ink ?? "#e9e9e2";
+    $("te-ink-light").value = palette.inkLight ?? "#101312";
+    $("te-muted").value = palette.muted ?? "#8e938e";
+    $("te-canvas").value = palette.canvas ?? "#101312";
+    $("te-panel").value = palette.panel ?? "#171a19";
+    $("te-panel-soft").value = palette.panelSoft ?? "#1c201e";
+    $("te-danger").value = palette.danger ?? "#ef806b";
+    $("te-warning").value = palette.warning ?? "#f0c674";
+    $("te-online").value = palette.online ?? "#22c55e";
+    $("te-away").value = palette.away ?? "#f0c674";
+    $("te-busy").value = palette.busy ?? "#ef806b";
+    $("te-offline").value = palette.offline ?? "#8e938e";
+    $("te-avatar-a").value = palette.avatarA ?? palette.accent ?? "#c7f277";
+    $("te-avatar-b").value = palette.avatarB ?? palette.danger ?? "#ef806b";
+    $("te-avatar-c").value = palette.avatarC ?? palette.warning ?? "#f0c674";
+    $("te-avatar-d").value = palette.avatarD ?? "#baa9ee";
+    $("te-bot").value = palette.bot ?? "#9dc0ff";
+    $("te-mention").value = palette.mention ?? palette.accent ?? "#c7f277";
+    $("te-link").value = palette.link ?? palette.accent ?? "#c7f277";
+    $("te-command-prefix").value = palette.commandPrefix ?? palette.accent ?? "#c7f277";
+    $("te-command-name").value = palette.commandName ?? palette.warning ?? "#f0c674";
+    $("te-attachment").value = palette.attachment ?? palette.accent ?? "#c7f277";
+    $("te-preview").value = palette.preview ?? palette.accent ?? "#c7f277";
+    $("te-overlay").value = theme.overlay ?? 0;
+    $("te-blur").value = theme.blur ?? 0;
+    $("te-fit").value = theme.fit === "contain" ? "contain" : "cover";
+    $("te-position").value = theme.position ?? "center";
+    $("te-wallpaper-nome").textContent = theme.background?.kind === "media" ? T("themes.currentWallpaper") : "";
+    for (const [slot, source] of Object.entries(theme.soundOverrides ?? {})) {
+      const url = source?.url ?? (source?.assetId && item
+        ? "/themes/" + encodeURIComponent(item.id) + "/" + encodeURIComponent(source.assetId)
+        : null);
+      if (url) temaSons[slot] = { source, url };
+    }
+    atualizarGruposFundo();
+    renderSons();
+    updateThemePreview();
+    $("tema-editor-aviso").textContent = "";
+    $("tema-editor-fundo").hidden = false;
+    $("te-nome").focus();
+  }
+  function fecharEditor() {
+    $("tema-editor-fundo").hidden = true;
+    temaEditando = null;
+    temaArquivoFundo = null;
+    $("te-wallpaper-arquivo").value = "";
+    limparSons();
+    if (temaPreviewUrl) { URL.revokeObjectURL(temaPreviewUrl); temaPreviewUrl = null; }
+    if (temaAudio) { temaAudio.pause(); temaAudio = null; }
+  }
+  async function enviarArquivoTema(id, kind, slot, file) {
+    const q = new URLSearchParams({ kind });
+    if (slot) q.set("slot", slot);
+    const resposta = await fetch("/api/themes/" + encodeURIComponent(id) + "/asset?" + q, {
+      method: "POST",
+      headers: { "Content-Type": file.type || "application/octet-stream", ...CABECALHO },
+      body: file,
+    });
+    if (!resposta.ok) {
+      const erro = await resposta.json().catch(() => ({}));
+      throw new Error(erro.erro || T("themes.uploadFailed"));
+    }
+  }
+  async function listTemas() {
+    const resposta = await fetch("/api/themes");
+    if (!resposta.ok) return temasAviso(T("themes.listFailed"), "erro");
+    const dados = await resposta.json();
+    const corpo = $("temas-lista");
+    corpo.replaceChildren();
+    if (!dados.themes.length) {
+      const tr = document.createElement("tr");
+      const td = document.createElement("td");
+      td.colSpan = 6; td.className = "vazio"; td.textContent = T("themes.empty");
+      tr.append(td); corpo.append(tr); return;
+    }
+    for (const item of dados.themes) {
+      const tr = document.createElement("tr");
+      const celula = (texto, classe) => { const td = document.createElement("td"); td.textContent = texto; if (classe) td.className = classe; tr.append(td); };
+      celula(item.name);
+      celula(temaJanela(item), "tema-janela");
+      const force = document.createElement("input");
+      force.type = "checkbox"; force.checked = Boolean(item.forced);
+      force.onchange = async () => {
+        await fetch("/api/themes/" + encodeURIComponent(item.id), {
+          method: "PATCH", headers: { "Content-Type": "application/json", ...CABECALHO },
+          body: JSON.stringify({ forced: force.checked }),
+        });
+        listTemas();
+      };
+      const tdForce = document.createElement("td"); tdForce.append(force); tr.append(tdForce);
+      const disabled = document.createElement("input");
+      disabled.type = "checkbox"; disabled.checked = Boolean(item.disabled);
+      disabled.onchange = async () => {
+        await fetch("/api/themes/" + encodeURIComponent(item.id), {
+          method: "PATCH", headers: { "Content-Type": "application/json", ...CABECALHO },
+          body: JSON.stringify({ disabled: disabled.checked }),
+        });
+        listTemas();
+      };
+      const tdDisabled = document.createElement("td"); tdDisabled.append(disabled); tr.append(tdDisabled);
+      celula(String(Object.keys(item.assets || {}).length));
+      const td = document.createElement("td");
+      const actions = document.createElement("div");
+      actions.className = "barra"; actions.style.margin = "0";
+      const editar = document.createElement("button");
+      editar.type = "button"; editar.className = "acao"; editar.textContent = T("themes.edit");
+      editar.onclick = () => abrirEditor(item);
+      const duplicar = document.createElement("button");
+      duplicar.type = "button"; duplicar.className = "acao"; duplicar.textContent = T("themes.duplicate");
+      duplicar.onclick = async () => {
+        const resposta = await fetch("/api/themes/" + encodeURIComponent(item.id) + "/duplicate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", ...CABECALHO },
+          body: JSON.stringify({ name: item.name + " " + T("themes.copySuffix") }),
+        });
+        if (!resposta.ok) {
+          const erro = await resposta.json().catch(() => ({}));
+          return temasAviso(erro.erro || T("themes.duplicateFailed"), "erro");
+        }
+        temasAviso(T("themes.duplicated"), "ok");
+        listTemas();
+      };
+      const excluir = document.createElement("button");
+      excluir.type = "button"; excluir.className = "acao perigo"; excluir.textContent = T("themes.delete");
+      excluir.onclick = async () => {
+        if (!confirm(T("themes.confirmDelete", { name: item.name }))) return;
+        await fetch("/api/themes/" + encodeURIComponent(item.id), { method: "DELETE", headers: CABECALHO });
+        listTemas();
+      };
+      actions.append(editar, duplicar, excluir); td.append(actions); tr.append(td);
+      corpo.append(tr);
+    }
+  }
+  async function salvarEditor() {
+    const name = $("te-nome").value.trim();
+    if (!name) return temaEditorAviso(T("themes.nameRequired"), "erro");
+    const tipo = $("te-bg-tipo").value;
+    const existente = temaEditando?.theme ?? {};
+    let background;
+    if (tipo === "solid") background = { kind: "solid", color: $("te-cor").value };
+    else if (tipo === "gradient") background = { kind: "gradient", from: $("te-de").value, to: $("te-para").value, angle: Number($("te-angulo").value) };
+    else if (temaArquivoFundo) background = { kind: "media", mime: temaArquivoFundo.type || "image/*" };
+    else if (existente.background?.kind === "media") background = existente.background;
+    else return temaEditorAviso(T("themes.imageRequired"), "erro");
+    const soundOverrides = {};
+    for (const [slot, entrada] of Object.entries(temaSons)) {
+      if (entrada.source) soundOverrides[slot] = entrada.source;
+    }
+    const theme = {
+      ...existente,
+      background,
+      overlay: Number($("te-overlay").value),
+      blur: Number($("te-blur").value),
+      fit: $("te-fit").value,
+      position: $("te-position").value,
+      palette: {
+        accent: $("te-accent").value,
+        ink: $("te-ink").value,
+        inkLight: $("te-ink-light").value,
+        muted: $("te-muted").value,
+        canvas: $("te-canvas").value,
+        panel: $("te-panel").value,
+        panelSoft: $("te-panel-soft").value,
+        danger: $("te-danger").value,
+        warning: $("te-warning").value,
+        online: $("te-online").value,
+        away: $("te-away").value,
+        busy: $("te-busy").value,
+        offline: $("te-offline").value,
+        avatarA: $("te-avatar-a").value,
+        avatarB: $("te-avatar-b").value,
+        avatarC: $("te-avatar-c").value,
+        avatarD: $("te-avatar-d").value,
+        bot: $("te-bot").value,
+        mention: $("te-mention").value,
+        link: $("te-link").value,
+        commandPrefix: $("te-command-prefix").value,
+        commandName: $("te-command-name").value,
+        attachment: $("te-attachment").value,
+        preview: $("te-preview").value,
+      },
+      soundOverrides,
+    };
+    const inicioMs = $("te-inicio").value ? new Date($("te-inicio").value).getTime() : null;
+    const fimMs = $("te-fim").value ? new Date($("te-fim").value).getTime() : null;
+    if (inicioMs && fimMs && fimMs <= inicioMs) {
+      return temaEditorAviso(T("themes.windowInvalid"), "erro");
+    }
+    const body = {
+      name,
+      startsAt: Number.isFinite(inicioMs) ? inicioMs : null,
+      endsAt: Number.isFinite(fimMs) ? fimMs : null,
+      forced: $("te-forcar").checked,
+      disabled: $("te-desativado").checked,
+      theme,
+    };
+    const url = temaEditando ? "/api/themes/" + encodeURIComponent(temaEditando.id) : "/api/themes";
+    const resposta = await fetch(url, {
+      method: temaEditando ? "PATCH" : "POST",
+      headers: { "Content-Type": "application/json", ...CABECALHO },
+      body: JSON.stringify(body),
+    });
+    if (!resposta.ok) {
+      const erro = await resposta.json().catch(() => ({}));
+      return temaEditorAviso(erro.erro || T("themes.saveFailed"), "erro");
+    }
+    const salvo = await resposta.json();
+    const id = temaEditando?.id ?? salvo?.theme?.id;
+    try {
+      if (temaArquivoFundo && id) await enviarArquivoTema(id, "background", null, temaArquivoFundo);
+      for (const [slot, entrada] of Object.entries(temaSons)) {
+        if (entrada.file && id) await enviarArquivoTema(id, "sound", slot, entrada.file);
+      }
+    } catch (error) {
+      temaEditorAviso(String(error?.message ?? error), "erro");
+      listTemas();
+      return;
+    }
+    const editing = Boolean(temaEditando);
+    fecharEditor();
+    temasAviso(T(editing ? "themes.saved" : "themes.created"), "ok");
+    listTemas();
+  }
+  async function listPacks() {
+    const dados = await (await fetch("/api/themes")).json();
+    const corpo = $("packs-lista");
+    corpo.replaceChildren();
+    if (!dados.packs.length) {
+      const tr = document.createElement("tr");
+      const td = document.createElement("td");
+      td.colSpan = 3; td.className = "vazio"; td.textContent = T("themes.emptyPacks");
+      tr.append(td); corpo.append(tr); return;
+    }
+    for (const item of dados.packs) {
+      const tr = document.createElement("tr");
+      const name = document.createElement("td"); name.textContent = item.name; tr.append(name);
+      const slots = document.createElement("td"); slots.textContent = String(Object.keys(item.slots || {}).length); tr.append(slots);
+      const actionsCell = document.createElement("td");
+      const actions = document.createElement("div"); actions.className = "barra"; actions.style.margin = "0";
+      const slot = document.createElement("select");
+      for (const value of SLOTS) {
+        const option = document.createElement("option"); option.value = value; option.textContent = T("themes.slot." + value); slot.append(option);
+      }
+      const enviar = document.createElement("button"); enviar.type = "button"; enviar.className = "acao"; enviar.textContent = T("themes.upload");
+      const arquivo = document.createElement("input"); arquivo.type = "file"; arquivo.hidden = true;
+      arquivo.accept = "audio/mpeg,audio/ogg,audio/wav,audio/webm,audio/mp4";
+      arquivo.onchange = async () => {
+        const file = arquivo.files?.[0]; arquivo.value = "";
+        if (!file) return;
+        const resposta = await fetch("/api/themes/packs/" + encodeURIComponent(item.id) + "/asset?slot=" + encodeURIComponent(slot.value), {
+          method: "POST", headers: { "Content-Type": file.type || "application/octet-stream", ...CABECALHO }, body: file,
+        });
+        if (!resposta.ok) {
+          const erro = await resposta.json().catch(() => ({}));
+          return temasAviso(erro.erro || T("themes.uploadFailed"), "erro");
+        }
+        temasAviso(T("themes.uploaded"), "ok"); listPacks();
+      };
+      enviar.onclick = () => arquivo.click();
+      const remove = document.createElement("button"); remove.className = "acao perigo"; remove.textContent = T("themes.delete");
+      remove.onclick = async () => {
+        if (!confirm(T("themes.packConfirmDelete", { name: item.name }))) return;
+        await fetch("/api/themes/packs/" + encodeURIComponent(item.id), { method: "DELETE", headers: CABECALHO });
+        listPacks();
+      };
+      actions.append(slot, enviar, arquivo, remove); actionsCell.append(actions); tr.append(actionsCell);
+      corpo.append(tr);
+    }
+  }
+  $("tema-novo").onclick = () => abrirEditor(null);
+  $("temas-recarregar").onclick = () => { listTemas(); listPacks(); };
+  $("tema-editor-fechar").onclick = fecharEditor;
+  $("tema-editor-cancelar").onclick = fecharEditor;
+  $("tema-editor-salvar").onclick = salvarEditor;
+  $("te-bg-tipo").onchange = () => { atualizarGruposFundo(); updateThemePreview(); };
+  $("te-wallpaper").onclick = () => $("te-wallpaper-arquivo").click();
+  $("te-wallpaper-arquivo").onchange = () => {
+    temaArquivoFundo = $("te-wallpaper-arquivo").files?.[0] ?? null;
+    $("te-wallpaper-nome").textContent = temaArquivoFundo ? temaArquivoFundo.name : "";
+    updateThemePreview();
+  };
+  for (const id of ["te-cor","te-de","te-para","te-angulo","te-accent","te-ink","te-ink-light","te-muted","te-canvas","te-panel","te-panel-soft","te-danger","te-warning","te-online","te-away","te-busy","te-offline","te-avatar-a","te-avatar-b","te-avatar-c","te-avatar-d","te-bot","te-mention","te-link","te-command-prefix","te-command-name","te-attachment","te-preview","te-overlay","te-blur","te-fit","te-position"])
+    $(id).oninput = updateThemePreview;
+  $("pack-criar").onclick = async () => {
+    const name = $("pack-nome").value.trim();
+    if (!name) return temasAviso(T("themes.nameRequired"), "erro");
+    const resposta = await fetch("/api/themes/packs", {
+      method: "POST", headers: { "Content-Type": "application/json", ...CABECALHO }, body: JSON.stringify({ name }),
+    });
+    if (!resposta.ok) {
+      const erro = await resposta.json().catch(() => ({}));
+      return temasAviso(erro.erro || T("themes.packCreateFailed"), "erro");
+    }
+    $("pack-nome").value = "";
+    temasAviso(T("themes.packCreated"), "ok");
+    listPacks();
+  };
+
   // ---- usuários
   let usuarios = [];
   let usuarioEditando = null;
@@ -1582,9 +2733,13 @@ export const PAGINA = `<!doctype html>
   function reloadAll() {
     load();
     listInstallers();
+    listTemas();
+    listPacks();
     if (!$("usuarios-aba").hidden) listUsuarios();
     listBots();
   }
+
+  updateThemePreview();
 
 })();
 </script>

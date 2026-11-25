@@ -20,9 +20,9 @@ body.com-aviso-do-app {
   gap: 12px;
   height: var(--aviso-do-app);
   padding: 0 12px;
-  border-bottom: 1px solid rgba(199, 242, 119, 0.3);
-  background: #1b2417;
-  color: var(--ink);
+  border-bottom: 1px solid color-mix(in srgb, var(--lime) 30%, transparent);
+  background: var(--panel);
+  color: var(--ink-panel);
   font-size: 13px;
 }
 .app-notice-text {
@@ -44,7 +44,7 @@ body.com-aviso-do-app {
   flex: 0 0 auto;
   padding: 6px 16px;
   border-radius: 7px;
-  color: var(--canvas);
+  color: var(--on-accent);
   background: var(--lime);
   font-weight: 700;
   text-decoration: none;
@@ -65,7 +65,7 @@ body.com-aviso-do-app {
 }
 .app-notice-close:hover {
   color: var(--ink);
-  background: rgba(255, 255, 255, 0.08);
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
 }
 @media (max-width: 700px) {
   .app-notice-text {

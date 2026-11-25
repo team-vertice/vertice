@@ -154,6 +154,34 @@ describe("list of rooms with participants", () => {
     useChat.setState({ deFora: false, sala: null });
   });
 
+  it("opens the shop on a server and your themes in local mode", () => {
+    const abrir = vi.fn();
+    const { rerender } = render(
+      <BarraLateral
+        aoAbrirConta={() => {}}
+        onOpenThemes={abrir}
+        aoCriarSala={() => {}}
+        aoGerenciarSala={() => {}}
+        aoGerenciarGrupo={() => {}}
+      />,
+    );
+    expect(screen.getByTestId("open-themes")).toHaveTextContent(/lojinha|shop|tienda/i);
+    fireEvent.click(screen.getByTestId("open-themes"));
+    expect(abrir).toHaveBeenCalledOnce();
+
+    useCall.setState({ modo: "local" });
+    rerender(
+      <BarraLateral
+        aoAbrirConta={() => {}}
+        onOpenThemes={abrir}
+        aoCriarSala={() => {}}
+        aoGerenciarSala={() => {}}
+        aoGerenciarGrupo={() => {}}
+      />,
+    );
+    expect(screen.getByTestId("open-themes")).toHaveTextContent(/seus temas|your themes|tus temas/i);
+  });
+
   it("clicking the brand returns to the start", () => {
     const inicio = vi.fn();
     montar(() => {}, () => {}, inicio);

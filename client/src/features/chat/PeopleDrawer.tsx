@@ -2,6 +2,7 @@ import "./PeopleList.css";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Icone } from "@/components/Icon";
+import { TabBar } from "@/components/TabBar";
 import { usePeople } from "@/stores/people";
 import { ListaDePessoas } from "./PeopleList";
 
@@ -52,35 +53,27 @@ export function GavetaDePessoas({
       data-aberta={aberta}
     >
       <header className="chat-header">
-        <div className="chat-tabs" role="tablist">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={aba === "todos"}
-            data-testid="aba-todos"
-            onClick={() => setAba("todos")}
-          >
-            {t("chat.people.todosTab")} · {pessoas.length}
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={aba === "usuarios"}
-            data-testid="aba-usuarios"
-            onClick={() => setAba("usuarios")}
-          >
-            {t("chat.people.usersTab")} · {usuarios}
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={aba === "bots"}
-            data-testid="aba-bots"
-            onClick={() => setAba("bots")}
-          >
-            {t("chat.people.botsTab")} · {bots}
-          </button>
-        </div>
+        <TabBar
+          items={[
+            {
+              id: "todos" as const,
+              label: `${t("chat.people.todosTab")} · ${pessoas.length}`,
+              testId: "aba-todos",
+            },
+            {
+              id: "usuarios" as const,
+              label: `${t("chat.people.usersTab")} · ${usuarios}`,
+              testId: "aba-usuarios",
+            },
+            {
+              id: "bots" as const,
+              label: `${t("chat.people.botsTab")} · ${bots}`,
+              testId: "aba-bots",
+            },
+          ]}
+          value={aba}
+          onChange={setAba}
+        />
         <div className="chat-header-actions">
           <button
             type="button"

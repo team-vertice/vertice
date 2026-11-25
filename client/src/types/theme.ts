@@ -1,0 +1,180 @@
+export type ThemeBackground =
+  | { kind: "solid"; color: string }
+  | { kind: "gradient"; from: string; to: string; angle: number }
+  | { kind: "media"; assetId?: string; url?: string; mime: string };
+
+export type SoundSlot =
+  | "join"
+  | "move"
+  | "leave"
+  | "micOn"
+  | "micOff"
+  | "deafenOn"
+  | "deafenOff"
+  | "screen"
+  | "shake"
+  | "notification";
+
+export type SoundSource =
+  | { kind: "builtin"; file: string }
+  | { kind: "asset"; assetId: string }
+  | { kind: "url"; url: string };
+
+export type ThemeOrigin =
+  | "builtin"
+  | "server-event"
+  | "local-host"
+  | "account"
+  | "device";
+
+export type ThemeSyncState =
+  | "local"
+  | "synced"
+  | "downloaded"
+  | "dirty"
+  | "pending-delete";
+
+export interface ThemeSync {
+  state: ThemeSyncState;
+  serverUrl?: string;
+  accountId?: string;
+  remoteId?: string;
+  version?: number;
+  downloadedAt?: number;
+}
+
+export interface ThemePalette {
+  accent: string;
+  canvas: string;
+  panel: string;
+  panelSoft: string;
+  ink: string;
+  /** Text used on light surfaces; falls back to a contrast choice. */
+  inkLight?: string;
+  muted: string;
+  danger: string;
+  warning: string;
+  /** Presence dots. Fall back to accent/warning/danger/muted. */
+  online?: string;
+  away?: string;
+  busy?: string;
+  offline?: string;
+  /** Initial-avatar colors, in rotation. */
+  avatarA?: string;
+  avatarB?: string;
+  avatarC?: string;
+  avatarD?: string;
+  /** Bot/APP badge accent. */
+  bot?: string;
+  /** Chat mention color (the pill background is derived from it). */
+  mention?: string;
+  /** Raw links inside messages. */
+  link?: string;
+  /** Bot command prefix and name. */
+  commandPrefix?: string;
+  commandName?: string;
+  /** Attachment card and link-preview accents. */
+  attachment?: string;
+  preview?: string;
+}
+
+/** A palette with every optional semantic color resolved. */
+export interface ResolvedThemePalette extends ThemePalette {
+  online: string;
+  away: string;
+  busy: string;
+  offline: string;
+  avatarA: string;
+  avatarB: string;
+  avatarC: string;
+  avatarD: string;
+  bot: string;
+  mention: string;
+  link: string;
+  commandPrefix: string;
+  commandName: string;
+  attachment: string;
+  preview: string;
+}
+
+export interface Theme {
+  id: string;
+  name: string;
+  origin: ThemeOrigin;
+  background: ThemeBackground;
+  overlay: number;
+  blur: number;
+  fit: "cover" | "contain";
+  position: string;
+  palette?: Partial<ThemePalette>;
+  soundPackId?: string | null;
+  soundOverrides?: Partial<Record<SoundSlot, SoundSource>>;
+  sync?: ThemeSync;
+  /** Local host themes may be published to the embedded server. */
+  published?: boolean;
+  publishedId?: string;
+  /** Server themes may be applied automatically while connected. */
+  forced?: boolean;
+  startsAt?: number;
+  endsAt?: number;
+}
+
+export interface SoundPack {
+  id: string;
+  name: string;
+  origin: "builtin" | "server" | "account" | "device";
+  slots: Partial<Record<SoundSlot, SoundSource>>;
+  sync?: ThemeSync;
+}
+
+export interface ForcedTheme {
+  /** serverUrl + event theme id. */
+  key: string;
+  themeId: string;
+  eventId: string;
+  serverUrl: string;
+  baselineId: string;
+  endsAt?: number;
+}
+
+export interface ServerThemeCache {
+  themes: Theme[];
+  packs: SoundPack[];
+  savedAt?: number;
+}
+
+export interface PersistedThemeState {
+  version: 1;
+  activeId: string;
+  themes: Theme[];
+  packs: SoundPack[];
+  selectedPackId: string | null;
+  dismissedForced: string[];
+  baselineId: string | null;
+  forced: ForcedTheme | null;
+  serverCache?: Record<string, ServerThemeCache>;
+  /** Legacy single-server cache, migrated on load. */
+  serverThemes?: Theme[];
+  serverPacks?: SoundPack[];
+  serverUrl?: string | null;
+  pendingDeletes?: Array<{ remoteId: string; serverUrl?: string }>;
+}
+
+export const SOUND_SLOTS: SoundSlot[] = [
+  "join",
+  "move",
+  "leave",
+  "micOn",
+  "micOff",
+  "deafenOn",
+  "deafenOff",
+  "screen",
+  "shake",
+  "notification",
+];
+
+export const MAX_ACCOUNT_THEMES = 10;
+export const MAX_IMAGE_BYTES = 20 * 1024 * 1024;
+export const MAX_GIF_BYTES = 15 * 1024 * 1024;
+export const MAX_SOUND_BYTES = 2 * 1024 * 1024;
+export const MAX_ACCOUNT_BYTES = 50 * 1024 * 1024;

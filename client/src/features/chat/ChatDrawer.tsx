@@ -2,6 +2,7 @@ import "./ChatDrawer.css";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { Icone } from "@/components/Icon";
+import { TabBar } from "@/components/TabBar";
 import { closeChat, requestHistory } from "@/lib/chat/client";
 import { entrarNaSala } from "@/lib/runtime";
 import { useCall } from "@/stores/call";
@@ -82,36 +83,32 @@ export function GavetaDoChat({ destacada = false }: { destacada?: boolean }) {
       {...gestos}
     >
       <header className="chat-header">
-        <div className="chat-tabs" role="tablist">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={aba === "mensagens"}
-            data-testid="aba-mensagens"
-            onClick={() => escolherAba("mensagens")}
-          >
-            {t("chat.drawer.messages")}
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={aba === "fixados"}
-            data-testid="aba-fixados"
-            onClick={() => escolherAba("fixados")}
-          >
-            {t("chat.drawer.pinned")}
-            {quantosFixados ? ` · ${quantosFixados}` : ""}
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={aba === "pessoas"}
-            data-testid="aba-pessoas"
-            onClick={() => escolherAba("pessoas")}
-          >
-            {t("chat.drawer.users")}
-          </button>
-        </div>
+        <TabBar
+          items={[
+            {
+              id: "mensagens" as const,
+              label: t("chat.drawer.messages"),
+              testId: "aba-mensagens",
+            },
+            {
+              id: "fixados" as const,
+              label: (
+                <>
+                  {t("chat.drawer.pinned")}
+                  {quantosFixados ? ` · ${quantosFixados}` : ""}
+                </>
+              ),
+              testId: "aba-fixados",
+            },
+            {
+              id: "pessoas" as const,
+              label: t("chat.drawer.users"),
+              testId: "aba-pessoas",
+            },
+          ]}
+          value={aba}
+          onChange={escolherAba}
+        />
         <div className="chat-header-actions">
           {destacada ? (
             <button

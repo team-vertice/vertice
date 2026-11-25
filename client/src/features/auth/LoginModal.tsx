@@ -11,6 +11,7 @@ import { ConfiguracaoDeAtualizacoes } from "@/features/updates/UpdateSettings";
 import { SeletorDeIdioma } from "@/features/language/LanguageSelector";
 import { EtiquetaDeCargo } from "@/features/roles/RoleBadge";
 import { UserAvatar } from "@/components/UserAvatar";
+import { TabBar } from "@/components/TabBar";
 import {
   setDisplayName,
   trocarUsuario,
@@ -283,32 +284,28 @@ export function EntradaModal({
             </p>
           )}
 
-          <div className="auth-tabs">
-            {abas.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                className={`auth-tab ${abaAtual === item.id ? "active" : ""}`}
-                data-testid={
-                  item.id === "config"
-                    ? "aba-configuracao"
-                    : item.id === "vpn"
-                      ? "aba-vpn"
-                      : item.id === "account"
-                        ? "aba-conta"
-                        : item.id === "guest"
-                          ? "aba-convidado"
-                          : undefined
-                }
-                onClick={() => {
-                  setAba(item.id);
-                  setErroLocal(null);
-                }}
-              >
-                {item.rotulo}
-              </button>
-            ))}
-          </div>
+          <TabBar
+            className="tabs--auth"
+            items={abas.map((item) => ({
+              id: item.id,
+              label: item.rotulo,
+              testId:
+                item.id === "config"
+                  ? "aba-configuracao"
+                  : item.id === "vpn"
+                    ? "aba-vpn"
+                    : item.id === "account"
+                      ? "aba-conta"
+                      : item.id === "guest"
+                        ? "aba-convidado"
+                        : undefined,
+            }))}
+            value={abaAtual}
+            onChange={(id) => {
+              setAba(id);
+              setErroLocal(null);
+            }}
+          />
 
           {abaAtual === "config" ? (
             <div>

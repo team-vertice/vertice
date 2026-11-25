@@ -2,6 +2,7 @@
 // browser it does not exist, and it is this absence that decides between the selector
 // screen and native Chrome.
 import type { CaptureSource, AudioOutput } from "@/types/domain";
+import type { Theme } from "@/types/theme";
 
 interface RespostaDeFontes {
   sources?: CaptureSource[];
@@ -141,6 +142,26 @@ export interface VpnBridge {
   onStatus?(listener: (event: VpnAgentEvent) => void): () => void;
 }
 
+export interface LocalThemeAsset {
+  bytes: Uint8Array;
+  mime: string;
+  name: string;
+}
+
+export interface LocalThemeBridge {
+  publish(input: {
+    publishedId?: string;
+    name: string;
+    theme: Omit<Theme, "id" | "name" | "origin">;
+    background?: LocalThemeAsset | null;
+    sounds?: Record<string, LocalThemeAsset | undefined>;
+    forced?: boolean;
+    startsAt?: number;
+    endsAt?: number;
+  }): Promise<{ ok?: boolean; id?: string; error?: string }>;
+  unpublish(id: string): Promise<{ ok?: boolean; error?: string }>;
+}
+
 export interface PonteDoDesktop {
   desktop: true;
   platform: NodeJS.Platform;
@@ -197,6 +218,8 @@ export interface PonteDoDesktop {
  * component installed.
  */
   vpn?: VpnBridge;
+  /** Local host theme publishing (embedded server). Desktop local mode only. */
+  themes?: LocalThemeBridge;
 }
 
 export interface ControlesDaJanela {

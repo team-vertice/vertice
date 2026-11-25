@@ -10,7 +10,7 @@
  */
 :root {
   scrollbar-width: thin;
-  scrollbar-color: rgba(199, 242, 119, 0.24) transparent;
+  scrollbar-color: color-mix(in srgb, var(--lime) 24%, transparent) transparent;
 }
 
 ::-webkit-scrollbar {
@@ -21,14 +21,14 @@
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(199, 242, 119, 0.22);
+  background: color-mix(in srgb, var(--lime) 22%, transparent);
   border: 3px solid transparent;
   border-radius: 100px;
   /* The cutout makes the handle narrow without shrinking the grip area. */
   background-clip: content-box;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(199, 242, 119, 0.45);
+  background: color-mix(in srgb, var(--lime) 45%, transparent);
   background-clip: content-box;
 }
 ::-webkit-scrollbar-corner {

@@ -65,6 +65,10 @@ import { enderecoHttpDoServidor } from "@/lib/signaling/client";
 import { useCall } from "@/stores/call";
 import { useChat } from "@/stores/chat";
 import { useLocalVpn } from "@/stores/localVpn";
+import { useTheme } from "@/stores/theme";
+import { ThemeStore } from "@/features/theme/ThemeStore";
+import { ForcedThemeBanner } from "@/features/theme/ForcedThemeBanner";
+import { AppBackground } from "./AppBackground";
 import { useStreaming } from "@/stores/streaming";
 import type { AppNotification } from "@/stores/notifications";
 import { useBodyClasses } from "./useBodyClasses";
@@ -79,6 +83,7 @@ export function App() {
     null,
   );
   const [contaAberta, setContaAberta] = useState(false);
+  const [themesOpen, setThemesOpen] = useState(false);
   const [abaDaConta, setAbaDaConta] = useState<"account" | "vpn">("account");
   // Boot gate: the local VPN must be up before signaling starts, otherwise a
   // saved join would try to reach the host virtual IP before the TAP exists.
@@ -171,6 +176,39 @@ export function App() {
   useEffect(() => {
     if (localVpnPronto) start(notify);
   }, [localVpnPronto, notify]);
+
+  useEffect(() => {
+    void useTheme.getState().load();
+  }, []);
+
+  const perfilId = useCall((state) => state.perfil?.id ?? null);
+  useEffect(() => {
+    let alive = true;
+    const refresh = () => {
+      if (alive) void useTheme.getState().loadServerThemes();
+    };
+    void useTheme
+      .getState()
+      .setOwner(perfilId)
+      .then(refresh);
+    // Event themes have a schedule window: refresh often enough for a theme to
+    // start and end while the app stays open.
+    const timer = setInterval(refresh, 60_000);
+    return () => {
+      alive = false;
+      clearInterval(timer);
+    };
+  }, [perfilId]);
+
+  useEffect(() => {
+    if (!localVpnPronto) return;
+    void useTheme.getState().loadServerThemes();
+  }, [localVpnPronto]);
+
+  useEffect(() => {
+    if (!autenticado && useTheme.getState().serverUrl)
+      useTheme.getState().leaveServer();
+  }, [autenticado]);
 
   // The chat chats via the same channel, but alone: ​​the runtime doesn't know about it.
   useEffect(
@@ -340,14 +378,20 @@ export function App() {
 
   return (
     <>
+      <AppBackground />
       <BarraDeTitulo />
       <AvisoDoApp />
+      <ForcedThemeBanner />
       <div className="app-shell">
         <BarraLateral
           aoAbrirConta={() => {
             setMenuAberto(false);
             setAbaDaConta("account");
             setContaAberta(true);
+          }}
+          onOpenThemes={() => {
+            setMenuAberto(false);
+            setThemesOpen(true);
           }}
           aoAbrirVpn={() => {
             setMenuAberto(false);
@@ -389,6 +433,9 @@ export function App() {
         )}
 
         <main className="main-content">
+          <div className="main-content__theme" aria-hidden="true">
+            <AppBackground />
+          </div>
           <Topo
             aoAvisar={notify}
             menuAberto={menuAberto}
@@ -523,6 +570,7 @@ export function App() {
       <AtualizacaoAndroid />
       <AvisoDeIncompatibilidade />
       <AvisoDeServidorFora />
+      <ThemeStore open={themesOpen} onClose={() => setThemesOpen(false)} />
       {!semConexao && (
         <EntradaModal
           aberto={contaAberta}

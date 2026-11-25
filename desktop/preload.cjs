@@ -21,6 +21,10 @@ contextBridge.exposeInMainWorld("vertice", {
   // Temporary fallback when the configured server is down. The saved address
   // remains, so the next launch tries it again.
   iniciarServidorLocal: () => ipcRenderer.invoke("vertice:iniciar-servidor-local"),
+  themes: {
+    publish: (input) => ipcRenderer.invoke("vertice:themes-publish", input),
+    unpublish: (id) => ipcRenderer.invoke("vertice:themes-unpublish", id),
+  },
   // Virtual LAN agent (Nuuvia). The renderer never talks to the agent
   // directly: this is a small JSON-over-IPC bridge.
   vpn: {
