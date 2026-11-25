@@ -368,7 +368,7 @@ export function PainelDeAudio({ ancora, aoFechar, controles }: Props) {
           <p className="panel-note" data-testid="numeros-do-audio">
             {numeros?.contexto
               ? t("audio.panel.playbackAt", {
-                  taxa: (numeros.contexto.taxa / 1000).toFixed(1),
+                  taxa: (numeros.contexto.sampleRate / 1000).toFixed(1),
                 })
               : t("audio.panel.playbackNotStarted")}
             {numeros?.microfone &&
@@ -386,7 +386,7 @@ export function PainelDeAudio({ ancora, aoFechar, controles }: Props) {
           </p>
           {numeros?.contexto &&
             numeros.microfone?.taxa &&
-            numeros.microfone.taxa !== numeros.contexto.taxa && (
+            numeros.microfone.taxa !== numeros.contexto.sampleRate && (
               <p className="panel-note" data-testid="alerta-de-taxa">
                 {t("audio.panel.rateMismatch")}
               </p>

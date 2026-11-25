@@ -52,7 +52,7 @@
   console.error(
     "GANHO " +
       JSON.stringify({
-        aplicado: state.microfone.ganho,
+        aplicado: state.microfone.gain,
         rotulo: ui.texto("valor-ganho"),
       }),
   );

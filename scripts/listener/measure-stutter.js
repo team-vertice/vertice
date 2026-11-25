@@ -15,13 +15,13 @@
     if (!(await waitFor(() => state.peers.size > 0))) return { erro: "nobody in the room" };
 
     const [peerId, peer] = [...state.peers.entries()][0];
-    const key = `${peerId}:transmissao`;
+    const key = `${peerId}:stream`;
     if (!(await waitFor(() => playback.saidas.has(key), 160)))
       return { erro: "the stream sound did not arrive" };
     const output = playback.saidas.get(key);
-    const trilha = output.elemento.srcObject.getAudioTracks()[0];
+    const trilha = output.element.srcObject.getAudioTracks()[0];
     // Estalos no que a pessoa ouviria, medidos no grafo depois do volume.
-    const detector = await instalarDetector(playback.context, output.ganho);
+    const detector = await instalarDetector(playback.context, output.gain);
     await detector.colher(); // discards what came before the measurement
 
     const read = async () => {
@@ -51,7 +51,7 @@
       });
       anterior = atual;
     }
-    return { janelas, ganho: output.ganho?.gain.value ?? null, contexto: playback.context.state };
+    return { janelas, ganho: output.gain?.gain.value ?? null, contexto: playback.context.state };
   } catch (failure) {
     return { erro: String(failure?.message || failure) };
   }

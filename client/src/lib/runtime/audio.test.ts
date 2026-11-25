@@ -16,7 +16,7 @@ vi.mock("@/lib/audio/microphone", () => ({
   setSensitivity: vi.fn(),
 }));
 vi.mock("@/lib/audio/graph", () => ({
-  definirSaida: vi.fn(async () => true),
+  setOutput: vi.fn(async () => true),
   setMasterVolume: vi.fn(),
   getContext: vi.fn(() => null),
 }));

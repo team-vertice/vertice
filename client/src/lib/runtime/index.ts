@@ -29,7 +29,7 @@ import {
   applyVolume,
   connectRemoteAudio,
   contextData,
-  definirSaida,
+  setOutput,
   setMasterVolume,
   releasePlayback,
   removeParticipant as removerAudioDoParticipante,
@@ -825,7 +825,7 @@ function desmontarPares(): void {
 export function start(mostrarAviso: Aviso): void {
   avisar = mostrarAviso;
   // The saved output is valid from the first sound; the context doesn't even exist yet.
-  void definirSaida(useAudio.getState().saidaId);
+  void setOutput(useAudio.getState().saidaId);
   sinalizacao.aoReceber(tratar);
   sinalizacao.aoMudarEstado(
     ({ conectado, reconectando, desistiu, incompativel }) => {

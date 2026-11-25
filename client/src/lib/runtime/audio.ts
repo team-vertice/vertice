@@ -4,7 +4,7 @@ import type { NoiseInsert } from "@/lib/noise";
 import { useAudio } from "@/stores/audio";
 import { useCall } from "@/stores/call";
 import type { NoiseSuppressionMode, SoundNotice } from "@/types/domain";
-import { definirSaida, getContext, setMasterVolume } from "../audio/graph";
+import { setOutput, getContext, setMasterVolume } from "../audio/graph";
 import * as microphone from "../audio/microphone";
 
 export const microphoneState: {
@@ -341,7 +341,7 @@ export function createAudioActions(dependencies: {
 
   async function changeOutput(id: string): Promise<void> {
     useAudio.getState().definirSaidaId(id);
-    if (!(await definirSaida(id)))
+    if (!(await setOutput(id)))
       dependencies.notify(i18n.t("runtime.outputUnavailable"));
   }
 

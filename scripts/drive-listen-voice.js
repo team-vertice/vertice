@@ -12,11 +12,11 @@
   await waitFor(() => state.room);
   if (!(await waitFor(() => state.peers.size > 0))) return { erro: "nobody connected" };
   const peer = [...state.peers.values()][0];
-  if (!(await waitFor(() => playback.saidas.get(`${peer.id}:voz`)?.ganho, 160)))
+  if (!(await waitFor(() => playback.saidas.get(`${peer.id}:voice`)?.gain, 160)))
     return { erro: "voice channel did not appear" };
 
   const ctx = playback.context;
-  const ganho = playback.saidas.get(`${peer.id}:voz`).ganho;
+  const ganho = playback.saidas.get(`${peer.id}:voice`).gain;
   const an = ctx.createAnalyser();
   an.fftSize = 8192;
   an.smoothingTimeConstant = 0;

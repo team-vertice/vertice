@@ -86,7 +86,7 @@
   r.microfoneLigado = !state.muted;
   ui.definir("ganho-do-microfone", 150);
   await wait(200);
-  r.ganhoDoMicrofone = state.microfone.ganho;
+  r.ganhoDoMicrofone = state.microfone.gain;
   ui.clicar("supressao-off");
   // The change may require recapturing the microphone, which takes much longer
   // than a fixed time; waits for the track to reflect the choice.
@@ -153,13 +153,13 @@
   ui.definir("volume-voz", 0);
   ui.definir("volume-transmissao", 150);
   await wait(300);
-  r.ganhoDaVoz = playback.saidas.get(`${peer.id}:voz`)?.ganho?.gain.value ?? null;
+  r.ganhoDaVoz = playback.saidas.get(`${peer.id}:voice`)?.gain?.gain.value ?? null;
   r.ganhoDaTransmissao =
-    playback.saidas.get(`${peer.id}:transmissao`)?.ganho?.gain.value ?? null;
+    playback.saidas.get(`${peer.id}:stream`)?.gain?.gain.value ?? null;
   ui.marcar("silenciar-participante", true);
   await wait(200);
   r.silenciado = {
-    voz: playback.saidas.get(`${peer.id}:voz`)?.ganho?.gain.value,
+    voz: playback.saidas.get(`${peer.id}:voice`)?.gain?.gain.value,
     persistido: JSON.parse(localStorage.getItem("vertice-volumes"))[peer.name]
       ?.silenciado,
   };
