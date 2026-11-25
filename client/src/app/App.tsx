@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Aviso } from "@/components/Notice";
+import { Notice } from "@/components/Notice";
 import { AvisoDeIncompatibilidade } from "@/features/auth/IncompatibilityNotice";
 import { EntradaModal } from "@/features/auth/LoginModal";
 import { AvisoDeServidorFora } from "@/features/connection/ConnectionLostNotice";
@@ -75,7 +75,7 @@ import { useBodyClasses } from "./useBodyClasses";
 
 export function App() {
   const { t } = useTranslation();
-  const [aviso, setAviso] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const [ancoraDosAjustes, setAncoraDosAjustes] = useState<DOMRect | null>(
     null,
   );
@@ -164,7 +164,7 @@ export function App() {
     }
   }, [autenticado, perfil]);
 
-  const notify = useCallback((message: string) => setAviso(message), []);
+  const notify = useCallback((message: string) => setNotice(message), []);
 
   useEffect(() => {
     void useLocalVpn
@@ -564,7 +564,7 @@ export function App() {
 
       <MenuDeModeracao />
       <CartaoDeUsuario />
-      <Aviso mensagem={aviso} aoExpirar={() => setAviso(null)} />
+      <Notice message={notice} onExpire={() => setNotice(null)} />
       <AvisoDeReconexao />
       <AtualizacaoPronta />
       <AtualizacaoAndroid />
