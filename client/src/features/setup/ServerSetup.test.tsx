@@ -3,56 +3,56 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ServerSetup } from "./ServerSetup";
 
 const url = vi.hoisted(() => ({
-  normalizar: vi.fn((valor: string) =>
-    valor.trim() ? "https://vertice.devcesar.com" : null,
+  normalize: vi.fn((value: string) =>
+    value.trim() ? "https://vertice.devcesar.com" : null,
   ),
-  salvar: vi.fn(),
-  verificar: vi.fn(
+  save: vi.fn(),
+  verify: vi.fn(
     async (): Promise<"ok" | "invalid" | "timeout"> => "ok",
   ),
 }));
 
 vi.mock("@/lib/server-url", () => ({
-  normalizeServerUrl: url.normalizar,
+  normalizeServerUrl: url.normalize,
   defaultServer: () => "https://vertice.devcesar.com",
-  saveServer: url.salvar,
-  verifyVerticeServer: url.verificar,
+  saveServer: url.save,
+  verifyVerticeServer: url.verify,
 }));
 
 describe("ServerSetup", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    url.normalizar.mockImplementation((valor) =>
-      valor.trim() ? "https://vertice.devcesar.com" : null,
+    url.normalize.mockImplementation((value) =>
+      value.trim() ? "https://vertice.devcesar.com" : null,
     );
-    url.verificar.mockResolvedValue("ok");
+    url.verify.mockResolvedValue("ok");
   });
 
   it("validates the address, saves it and starts the app", async () => {
-    const conectar = vi.fn();
-    render(<ServerSetup aoConectar={conectar} />);
-    expect(screen.getByTestId<HTMLInputElement>("servidor-inicial").value).toBe(
+    const onConnect = vi.fn();
+    render(<ServerSetup onConnect={onConnect} />);
+    expect(screen.getByTestId<HTMLInputElement>("server-address").value).toBe(
       "https://vertice.devcesar.com",
     );
 
-    fireEvent.change(screen.getByTestId("servidor-inicial"), {
+    fireEvent.change(screen.getByTestId("server-address"), {
       target: { value: "vertice.devcesar.com" },
     });
-    fireEvent.click(screen.getByTestId("conectar-ao-servidor"));
+    fireEvent.click(screen.getByTestId("connect-to-server"));
 
-    await waitFor(() => expect(url.salvar).toHaveBeenCalledOnce());
-    expect(url.salvar).toHaveBeenCalledWith("https://vertice.devcesar.com");
-    expect(conectar).toHaveBeenCalledOnce();
+    await waitFor(() => expect(url.save).toHaveBeenCalledOnce());
+    expect(url.save).toHaveBeenCalledWith("https://vertice.devcesar.com");
+    expect(onConnect).toHaveBeenCalledOnce();
   });
 
   it("shows the server refusal without saving", async () => {
-    url.verificar.mockResolvedValue("invalid");
+    url.verify.mockResolvedValue("invalid");
     render(<ServerSetup />);
-    fireEvent.click(screen.getByTestId("conectar-ao-servidor"));
+    fireEvent.click(screen.getByTestId("connect-to-server"));
 
-    expect(await screen.findByTestId("erro-do-servidor")).toHaveTextContent(
+    expect(await screen.findByTestId("server-error")).toHaveTextContent(
       "não respondeu como um servidor Vértice",
     );
-    expect(url.salvar).not.toHaveBeenCalled();
+    expect(url.save).not.toHaveBeenCalled();
   });
 });
