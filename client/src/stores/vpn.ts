@@ -16,7 +16,7 @@ interface VpnState {
   code: string | null;
   networkId: string | null;
   capacity: number;
-  conectados: number;
+  connected: number;
   secretMode: VpnSecretMode | null;
   credentials: VpnCredentials | null;
   phase: VpnPhase;
@@ -33,42 +33,42 @@ interface VpnState {
    * "custom:tcp:25565,udp:19132-19133,icmp".
    */
   firewall: string;
-  definirFirewall: (profile: string) => void;
-  receberCredenciais: (
+  setFirewall: (profile: string) => void;
+  receiveCredentials: (
     credentials: VpnCredentials,
-    senhaDaSala?: string,
+    roomPassword?: string,
   ) => void;
-  atualizarEstado: (estado: RoomVpn & { code: string }) => void;
-  limpar: () => void;
+  updateState: (state: RoomVpn & { code: string }) => void;
+  clear: () => void;
 }
 
-let cancelarEventos: (() => void) | null = null;
-let ponteAssinada: VpnBridge | null = null;
+let cancelEvents: (() => void) | null = null;
+let signedBridge: VpnBridge | null = null;
 // Two network id changes in a row are a configuration error (replicas with
-// different keys), not a rotation: keep reconnecting would only flap.
-let ultimaTrocaDeRede = 0;
-const JANELA_DE_TROCA = 8000;
+// different keys), not a rotation: reconnecting would only flap.
+let lastNetworkChange = 0;
+const NETWORK_CHANGE_WINDOW = 8000;
 
-function faseDoEvento(evento: VpnAgentEvent): VpnPhase {
-  if (evento.phase === "connected") return "connected";
-  if (evento.phase === "error") return "error";
-  if (evento.phase === "stopped") return "off";
+function phaseFromEvent(event: VpnAgentEvent): VpnPhase {
+  if (event.phase === "connected") return "connected";
+  if (event.phase === "error") return "error";
+  if (event.phase === "stopped") return "off";
   return "connecting";
 }
 
-function relatarEstado(
+function reportState(
   roomCode: string,
-  conectado: boolean,
+  connected: boolean,
   ip?: string | null,
 ): void {
   void import("@/lib/runtime")
     .then(({ reportarConexaoDaRede }) =>
-      reportarConexaoDaRede(roomCode, conectado, ip ?? undefined),
+      reportarConexaoDaRede(roomCode, connected, ip ?? undefined),
     )
     .catch(() => undefined);
 }
 
-function firewallSalvo(): string {
+function savedFirewall(): string {
   try {
     return localStorage.getItem(STORAGE.vpnFirewall) ?? "all";
   } catch {
@@ -76,11 +76,11 @@ function firewallSalvo(): string {
   }
 }
 
-const vazio = {
+const empty = {
   code: null,
   networkId: null,
   capacity: 0,
-  conectados: 0,
+  connected: 0,
   secretMode: null,
   credentials: null,
   phase: "off" as VpnPhase,
@@ -96,15 +96,15 @@ const vazio = {
  * phases. The browser has no bridge and stays "unavailable".
  */
 export const useVpn = create<VpnState>((set, get) => ({
-  ...vazio,
-  firewall: firewallSalvo(),
+  ...empty,
+  firewall: savedFirewall(),
 
-  definirFirewall: (profile) => {
-    const limpo = profile.trim();
-    if (!limpo) return;
-    set({ firewall: limpo });
+  setFirewall: (profile) => {
+    const cleaned = profile.trim();
+    if (!cleaned) return;
+    set({ firewall: cleaned });
     try {
-      localStorage.setItem(STORAGE.vpnFirewall, limpo);
+      localStorage.setItem(STORAGE.vpnFirewall, cleaned);
     } catch {
       /* private mode: the setting still applies for this session */
     }
@@ -112,10 +112,10 @@ export const useVpn = create<VpnState>((set, get) => ({
     // No room connected: the profile travels with the next `connect`. With a
     // live tunnel, the agent applies it to every active room immediately.
     if (get().code && bridge?.setFirewall)
-      void bridge.setFirewall(limpo).catch(() => undefined);
+      void bridge.setFirewall(cleaned).catch(() => undefined);
   },
 
-  receberCredenciais: (credentials, senhaDaSala) => {
+  receiveCredentials: (credentials, roomPassword) => {
     const bridge = getVpnBridge();
     set({
       code: credentials.code,
@@ -130,73 +130,73 @@ export const useVpn = create<VpnState>((set, get) => ({
       peerPings: {},
     });
     if (!bridge) return;
-    if (bridge.onStatus && ponteAssinada !== bridge) {
-      cancelarEventos?.();
-      ponteAssinada = bridge;
-      cancelarEventos =
-        bridge.onStatus((evento) => {
-          const atual = get().code;
+    if (bridge.onStatus && signedBridge !== bridge) {
+      cancelEvents?.();
+      signedBridge = bridge;
+      cancelEvents =
+        bridge.onStatus((event) => {
+          const current = get().code;
           // After leaving, late events from the old tunnel must not revive the
           // badge or report a connection that was already dropped.
-          if (evento.roomCode && !atual) return;
-          if (evento.roomCode && atual && evento.roomCode !== atual) return;
+          if (event.roomCode && !current) return;
+          if (event.roomCode && current && event.roomCode !== current) return;
 
-          if (evento.type === "peers") {
-            const mapa: Record<string, string> = {};
-            for (const peer of evento.peers ?? [])
-              if (peer.tag && peer.ip) mapa[peer.tag] = peer.ip;
+          if (event.type === "peers") {
+            const map: Record<string, string> = {};
+            for (const peer of event.peers ?? [])
+              if (peer.tag && peer.ip) map[peer.tag] = peer.ip;
             set({
-              ownIp: evento.ownIp ?? get().ownIp,
-              peerIps: mapa,
+              ownIp: event.ownIp ?? get().ownIp,
+              peerIps: map,
             });
             // The address may arrive just after `connected`; report it again
             // so the other clients can show it in the badge popover.
-            if (evento.ownIp && get().phase === "connected" && evento.roomCode)
-              relatarEstado(evento.roomCode, true, evento.ownIp);
+            if (event.ownIp && get().phase === "connected" && event.roomCode)
+              reportState(event.roomCode, true, event.ownIp);
             return;
           }
-          if (evento.type === "ping") {
-            if (evento.tag)
-              set((anterior) => ({
+          if (event.type === "ping") {
+            if (event.tag)
+              set((previous) => ({
                 peerPings: {
-                  ...anterior.peerPings,
-                  [evento.tag!]: evento.ms ?? 0,
+                  ...previous.peerPings,
+                  [event.tag!]: event.ms ?? 0,
                 },
               }));
             return;
           }
-          if (evento.type === "peer") return;
+          if (event.type === "peer") return;
 
           // Only status and error own the phase. Otherwise a ping would flip a
           // connected tunnel back to "connecting" (and the spinner never ends).
           if (
-            evento.type &&
-            evento.type !== "status" &&
-            evento.type !== "error"
+            event.type &&
+            event.type !== "status" &&
+            event.type !== "error"
           )
             return;
-          const fase =
-            evento.type === "error"
+          const phase =
+            event.type === "error"
               ? "error"
-              : evento.phase
-                ? faseDoEvento(evento)
+              : event.phase
+                ? phaseFromEvent(event)
                 : null;
-          const mensagem = evento.message ?? evento.error;
-          if (fase || mensagem)
-            set((anterior) => ({
-              ...anterior,
-              ...(fase ? { phase: fase } : {}),
-              ...(mensagem ? { error: mensagem } : {}),
+          const message = event.message ?? event.error;
+          if (phase || message)
+            set((previous) => ({
+              ...previous,
+              ...(phase ? { phase } : {}),
+              ...(message ? { error: message } : {}),
             }));
           if (
-            evento.roomCode &&
-            (evento.phase === "connected" ||
-              evento.phase === "stopped" ||
-              evento.phase === "error")
+            event.roomCode &&
+            (event.phase === "connected" ||
+              event.phase === "stopped" ||
+              event.phase === "error")
           )
-            relatarEstado(
-              evento.roomCode,
-              evento.phase === "connected",
+            reportState(
+              event.roomCode,
+              event.phase === "connected",
               get().ownIp,
             );
         }) ?? null;
@@ -204,7 +204,7 @@ export const useVpn = create<VpnState>((set, get) => ({
     const secret =
       credentials.secretMode === "internal"
         ? credentials.secret
-        : senhaDaSala;
+        : roomPassword;
     if (!secret) {
       set({ phase: "error", error: "vpn.passwordMissing" });
       return;
@@ -222,60 +222,60 @@ export const useVpn = create<VpnState>((set, get) => ({
           ? { secret }
           : { password: secret }),
       })
-      .then((resultado) => {
-        if (resultado?.ok === false)
-          set({ phase: "error", error: resultado.error ?? "vpn.error" });
+      .then((result) => {
+        if (result?.ok === false)
+          set({ phase: "error", error: result.error ?? "vpn.error" });
       })
       .catch((error: unknown) =>
         set({ phase: "error", error: String(error) }),
       );
   },
 
-  atualizarEstado: (estado) => {
-    if (!estado.ativo) {
-      const atual = get().code;
+  updateState: (state) => {
+    if (!state.ativo) {
+      const current = get().code;
       // The server broadcasts the inactive state to the whole room, and each
       // `sala:rede:conexao` report makes it broadcast again. Reporting `false`
       // for an already-off tunnel fed an infinite loop (thousands of
       // disconnects per second). Only close/report a tunnel that was actually
       // up or starting.
-      const anterior = get().phase;
-      const tinhaTunel =
-        anterior === "connecting" ||
-        anterior === "connected" ||
-        anterior === "error";
-      if (atual && tinhaTunel) {
-        void getVpnBridge()?.disconnect(atual);
-        relatarEstado(atual, false);
+      const previousPhase = get().phase;
+      const hadTunnel =
+        previousPhase === "connecting" ||
+        previousPhase === "connected" ||
+        previousPhase === "error";
+      if (current && hadTunnel) {
+        void getVpnBridge()?.disconnect(current);
+        reportState(current, false);
       }
       set({
-        ...vazio,
-        code: estado.code,
-        capacity: estado.capacidade,
-        networkId: estado.networkId ?? null,
+        ...empty,
+        code: state.code,
+        capacity: state.capacidade,
+        networkId: state.networkId ?? null,
       });
       return;
     }
-    const novoNetwork = estado.networkId ?? null;
-    set((anterior) => {
+    const newNetwork = state.networkId ?? null;
+    set((previous) => {
       // The server key changed: the relay room changed with it. A tunnel still
       // open belongs to the previous room and will never meet the new peers, so
       // drop it and ask for fresh credentials instead of pretending to be
       // connected.
-      const trocou =
-        Boolean(anterior.networkId && novoNetwork) &&
-        anterior.networkId !== novoNetwork;
-      const conectado =
-        anterior.phase === "connected" || anterior.phase === "connecting";
-      if (trocou && conectado) {
-        const agora = Date.now();
-        if (agora - ultimaTrocaDeRede < JANELA_DE_TROCA) {
+      const changed =
+        Boolean(previous.networkId && newNetwork) &&
+        previous.networkId !== newNetwork;
+      const connected =
+        previous.phase === "connected" || previous.phase === "connecting";
+      if (changed && connected) {
+        const now = Date.now();
+        if (now - lastNetworkChange < NETWORK_CHANGE_WINDOW) {
           return {
-            ...anterior,
-            code: estado.code,
-            networkId: novoNetwork,
-            capacity: estado.capacidade,
-            conectados: estado.conectados ?? anterior.conectados,
+            ...previous,
+            code: state.code,
+            networkId: newNetwork,
+            capacity: state.capacidade,
+            connected: state.conectados ?? previous.connected,
             credentials: null,
             phase: "error",
             error: "vpn.networkFlapping",
@@ -284,27 +284,27 @@ export const useVpn = create<VpnState>((set, get) => ({
             peerPings: {},
           };
         }
-        ultimaTrocaDeRede = agora;
-        const sala = anterior.code ?? estado.code;
+        lastNetworkChange = now;
+        const roomCode = previous.code ?? state.code;
         void (async () => {
           try {
-            await getVpnBridge()?.disconnect(sala);
+            await getVpnBridge()?.disconnect(roomCode);
           } catch {
             /* the old tunnel may already be gone */
           }
           try {
             const { entrarNaRedeDaSala } = await import("@/lib/runtime");
-            entrarNaRedeDaSala(estado.code);
+            entrarNaRedeDaSala(state.code);
           } catch {
             /* the next state update/reconnect will try again */
           }
         })();
         return {
-          ...anterior,
-          code: estado.code,
-          networkId: novoNetwork,
-          capacity: estado.capacidade,
-          conectados: estado.conectados ?? anterior.conectados,
+          ...previous,
+          code: state.code,
+          networkId: newNetwork,
+          capacity: state.capacidade,
+          connected: state.conectados ?? previous.connected,
           credentials: null,
           phase: "connecting",
           error: null,
@@ -314,36 +314,35 @@ export const useVpn = create<VpnState>((set, get) => ({
         };
       }
       return {
-        ...anterior,
-        code: estado.code,
-        networkId: novoNetwork ?? anterior.networkId,
-        capacity: estado.capacidade,
-        conectados: estado.conectados ?? anterior.conectados,
+        ...previous,
+        code: state.code,
+        networkId: newNetwork ?? previous.networkId,
+        capacity: state.capacidade,
+        connected: state.conectados ?? previous.connected,
       };
     });
   },
 
-  limpar: () => {
-    ultimaTrocaDeRede = 0;
-    const anterior = useVpn.getState();
-    if (anterior.code) {
-      void getVpnBridge()?.disconnect(anterior.code);
-      relatarEstado(anterior.code, false);
+  clear: () => {
+    lastNetworkChange = 0;
+    const previous = useVpn.getState();
+    if (previous.code) {
+      void getVpnBridge()?.disconnect(previous.code);
+      reportState(previous.code, false);
     }
-    set({ ...vazio });
+    set({ ...empty });
   },
 }));
-
 
 /**
  * Mesh ping for one address, matched through the agent's peer tags. The local
  * address has no peer entry, so it resolves to null ("no measurement").
  */
-export function usePingDoIp(ip?: string | null): number | null {
-  return useVpn((estado) => {
+export function usePingForIp(ip?: string | null): number | null {
+  return useVpn((state) => {
     if (!ip) return null;
-    for (const [tag, endereco] of Object.entries(estado.peerIps))
-      if (endereco === ip) return estado.peerPings[tag] ?? null;
+    for (const [tag, address] of Object.entries(state.peerIps))
+      if (address === ip) return state.peerPings[tag] ?? null;
     return null;
   });
 }

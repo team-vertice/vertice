@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { Icon } from "@/components/Icon";
 import { getVpnBridge } from "@/lib/desktop/bridge";
-import { usePingDoIp } from "@/stores/vpn";
+import { usePingForIp } from "@/stores/vpn";
 import "./VpnUi.css";
 
 interface Props {
@@ -21,7 +21,7 @@ const ALTURA_DO_POP = 108;
  */
 export function VpnBadge({ ip }: Props) {
   const { t } = useTranslation();
-  const ping = usePingDoIp(ip);
+  const ping = usePingForIp(ip);
   const [aberto, setAberto] = useState(false);
   const [posicao, setPosicao] = useState<{ left: number; top: number } | null>(
     null,

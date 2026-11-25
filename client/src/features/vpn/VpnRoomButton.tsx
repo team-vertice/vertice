@@ -46,7 +46,7 @@ export function VpnRoomButton() {
   const comErro = code === room.code && phase === "error";
 
   const alternar = () => {
-    if (conectado || conectando) useVpn.getState().limpar();
+    if (conectado || conectando) useVpn.getState().clear();
     else entrarNaRedeDaSala(room.code);
   };
 

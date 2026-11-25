@@ -9,12 +9,12 @@ vi.mock("@/lib/runtime", () => ({
 describe("vpn store", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    useVpn.getState().limpar();
+    useVpn.getState().clear();
     useVpn.setState({
       code: null,
       networkId: null,
       capacity: 0,
-      conectados: 0,
+      connected: 0,
       secretMode: null,
       credentials: null,
       phase: "off",
@@ -30,7 +30,7 @@ describe("vpn store", () => {
       code: "PATIO",
       networkId: "vertice-velho-PATIO",
       capacity: 8,
-      conectados: 2,
+      connected: 2,
       phase: "connected",
       credentials: {
         code: "PATIO",
@@ -41,7 +41,7 @@ describe("vpn store", () => {
       },
     });
 
-    useVpn.getState().atualizarEstado({
+    useVpn.getState().updateState({
       code: "PATIO",
       ativo: true,
       capacidade: 8,
@@ -68,7 +68,7 @@ describe("vpn store", () => {
       phase: "connected",
     });
 
-    useVpn.getState().atualizarEstado({
+    useVpn.getState().updateState({
       code: "PATIO",
       ativo: true,
       capacidade: 8,
@@ -78,7 +78,7 @@ describe("vpn store", () => {
     });
 
     expect(useVpn.getState().phase).toBe("connected");
-    expect(useVpn.getState().conectados).toBe(3);
+    expect(useVpn.getState().connected).toBe(3);
   });
 
   it("hands the relay, UDP endpoint and subnet to the agent", async () => {
@@ -95,7 +95,7 @@ describe("vpn store", () => {
         disconnect: vi.fn(),
       },
     };
-    useVpn.getState().receberCredenciais({
+    useVpn.getState().receiveCredentials({
       code: "PATIO",
       provider: "nuvia",
       networkId: "vertice-abc-PATIO",
@@ -125,7 +125,7 @@ describe("vpn store", () => {
       networkId: "vertice-a-PATIO",
       phase: "connected",
     });
-    useVpn.getState().atualizarEstado({
+    useVpn.getState().updateState({
       code: "PATIO",
       ativo: true,
       capacidade: 8,
@@ -134,7 +134,7 @@ describe("vpn store", () => {
     });
     expect(useVpn.getState().phase).toBe("connecting");
 
-    useVpn.getState().atualizarEstado({
+    useVpn.getState().updateState({
       code: "PATIO",
       ativo: true,
       capacidade: 8,
@@ -162,9 +162,9 @@ describe("vpn store", () => {
       phase: "connected",
     });
     const inativo = { code: "PATIO", ativo: false, capacidade: 0 };
-    useVpn.getState().atualizarEstado(inativo);
-    useVpn.getState().atualizarEstado(inativo);
-    useVpn.getState().atualizarEstado(inativo);
+    useVpn.getState().updateState(inativo);
+    useVpn.getState().updateState(inativo);
+    useVpn.getState().updateState(inativo);
     await vi.waitFor(() =>
       expect(reportarConexaoDaRede).toHaveBeenCalledTimes(1),
     );
@@ -180,7 +180,7 @@ describe("vpn store", () => {
       phase: "connected",
     });
 
-    useVpn.getState().atualizarEstado({
+    useVpn.getState().updateState({
       code: "PATIO",
       ativo: false,
       capacidade: 0,

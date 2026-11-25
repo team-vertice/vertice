@@ -479,7 +479,7 @@ function tratar(message: ServerMessage): void {
       // A server-forced move bypasses `entrarNaSala`: drop the old tunnel too.
       const vpnAoEntrarNaSala = useVpn.getState();
       if (vpnAoEntrarNaSala.code && vpnAoEntrarNaSala.code !== message.room.code)
-        useVpn.getState().limpar();
+        useVpn.getState().clear();
       desmontarPares();
       call.definirSala(message.room);
       void manterChamadaNativa(true);
@@ -493,7 +493,7 @@ function tratar(message: ServerMessage): void {
       // while this client was away, the store drops the stale tunnel and asks
       // for new credentials; otherwise it is only a capacity/count refresh.
       if (message.room.vpn)
-        useVpn.getState().atualizarEstado({
+        useVpn.getState().updateState({
           ...message.room.vpn,
           code: message.room.code,
         });
@@ -541,7 +541,7 @@ function tratar(message: ServerMessage): void {
         message.peers.map((peer) => participanteDe(peer, anteriores.get(peer.id))),
       );
       if (message.room.vpn)
-        useVpn.getState().atualizarEstado({
+        useVpn.getState().updateState({
           ...message.room.vpn,
           code: message.room.code,
         });
@@ -752,11 +752,11 @@ function tratar(message: ServerMessage): void {
         message.secretMode === "room-password"
           ? senhasDasSalas.get(message.code)
           : undefined;
-      useVpn.getState().receberCredenciais(message, senhaDaSala);
+      useVpn.getState().receiveCredentials(message, senhaDaSala);
       return;
     }
     case "sala:rede:estado":
-      useVpn.getState().atualizarEstado(message);
+      useVpn.getState().updateState(message);
       // Keeps the VPN button next to the room name (and the sidebar badge)
       // counting in real time as people join or leave the tunnel.
       call.atualizarRedeDaSala(message.code, {
@@ -775,7 +775,7 @@ function tratar(message: ServerMessage): void {
         const texto = translateServerMessage(message.message);
         // The server refused (full, no permission): do not keep a tunnel it is
         // not counting. The button stays in the error state for a retry.
-        useVpn.getState().limpar();
+        useVpn.getState().clear();
         useVpn.setState({ phase: "error", error: texto });
         avisar(texto);
       }
@@ -788,7 +788,7 @@ function tratar(message: ServerMessage): void {
     case "acesso-removido":
       // Permission was taken with the person inside: leave the call. The App
       // closes the chat alone when `sala` becomes null.
-      useVpn.getState().limpar();
+      useVpn.getState().clear();
       desmontarPares();
       sinalizacao.salaParaRetomar = null;
       useCall.getState().definirSala(null);
@@ -797,7 +797,7 @@ function tratar(message: ServerMessage): void {
       return;
     case "sala-apagada":
       // Same output as "access removed", with its own reason.
-      useVpn.getState().limpar();
+      useVpn.getState().clear();
       desmontarPares();
       sinalizacao.salaParaRetomar = null;
       useCall.getState().definirSala(null);
@@ -960,7 +960,7 @@ let senhaPendenteDaCriacao: string | null = null;
 
 export function entrarNaSala(codigo: string, password?: string): void {
   if (useCall.getState().sala?.code && useCall.getState().sala?.code !== codigo)
-    useVpn.getState().limpar();
+    useVpn.getState().clear();
   if (useCall.getState().salaDeTexto)
     useCall.getState().definirSalaDeTexto(null);
   if (useCall.getState().sala?.code === codigo) return;
@@ -1084,7 +1084,7 @@ export function moderarUsuario(
 }
 
 export function sairDaSala(): void {
-  useVpn.getState().limpar();
+  useVpn.getState().clear();
   som("left");
   sinalizacao.enviar({ type: "leave-room" });
   desmontarPares();

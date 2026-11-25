@@ -37,7 +37,7 @@ const REGRA_VAZIA: FirewallRuleRow = {
 export function ConfiguracaoDaVpn() {
   const { t } = useTranslation();
   const firewall = useVpn((state) => state.firewall);
-  const definirFirewall = useVpn((state) => state.definirFirewall);
+  const setFirewall = useVpn((state) => state.setFirewall);
   const inicial = useMemo(() => parseFirewall(firewall), [firewall]);
   const [modo, setModo] = useState<FirewallMode>(inicial.mode);
   const [regras, setRegras] = useState<FirewallRuleRow[]>(inicial.rules);
@@ -87,7 +87,7 @@ export function ConfiguracaoDaVpn() {
   const aplicar = () => {
     if (!candidato) return;
     setAplicadoComo(candidato);
-    definirFirewall(candidato);
+    setFirewall(candidato);
     setAplicado(true);
     window.setTimeout(() => setAplicado(false), 1600);
   };
