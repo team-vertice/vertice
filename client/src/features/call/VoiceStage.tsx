@@ -23,7 +23,7 @@ import { useVpn } from "@/stores/vpn";
 import { isMobileDevice } from "@/lib/device";
 import { AiOutlineDisconnect } from "react-icons/ai";
 import { PiVibrate } from "react-icons/pi";
-import { chamarAtencao } from "@/lib/runtime";
+import { callAttention } from "@/lib/runtime";
 
 interface Props {
   aoAbrirVolume: (peerId: string, nome: string, ancora: DOMRect) => void;
@@ -175,7 +175,7 @@ function DestaqueDoPalco({
             className="participant-shake"
             title={t("call.stage.callAttention", { nome })}
             aria-label={t("call.stage.callAttention", { nome })}
-            onClick={() => chamarAtencao(id)}
+            onClick={() => callAttention(id)}
           >
             <PiVibrate size="14px" />
           </button>
@@ -627,7 +627,7 @@ export function PalcoDeVoz({ aoAbrirVolume }: Props) {
             aria-label={t("call.stage.callEveryone")}
             data-testid="chamar-atencao-todos"
             disabled={participantes.length === 0}
-            onClick={() => chamarAtencao()}
+            onClick={() => callAttention()}
           >
             <PiVibrate size="16px" /> {t("call.stage.callEveryoneShort")}
           </button>
@@ -848,7 +848,7 @@ export function PalcoDeVoz({ aoAbrirVolume }: Props) {
                       nome: person.name,
                     })}
                     data-testid={`chamar-atencao-${person.id}`}
-                    onClick={() => chamarAtencao(person.id)}
+                    onClick={() => callAttention(person.id)}
                   >
                     <PiVibrate size="14px" />
                   </button>

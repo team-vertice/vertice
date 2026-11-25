@@ -319,11 +319,11 @@ function som(event: SoundNotice, ligado = false): void {
 }
 
 const acoesDeAtencao = createAttentionActions({
-  temSala: () => Boolean(useCall.getState().sala),
-  enviarShake: (peerId) => sinalizacao.enviar({ type: "shake", to: peerId }),
+  hasRoom: () => Boolean(useCall.getState().sala),
+  sendShake: (peerId) => sinalizacao.enviar({ type: "shake", to: peerId }),
 });
 
-export const chamarAtencao = acoesDeAtencao.chamarAtencao;
+export const callAttention = acoesDeAtencao.callAttention;
 
 /**
  * Click on a button on a bot's card: the server checks the room and the button, and the
@@ -718,7 +718,7 @@ function tratar(message: ServerMessage): void {
           authorName: autor?.name,
         });
       }
-      acoesDeAtencao.tremerATela();
+      acoesDeAtencao.shakeScreen();
       return;
     }
     case "signal":

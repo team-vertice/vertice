@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { useStreaming } from "@/stores/streaming";
-import { registrarRaizDoPalcoDestacado } from "@/lib/runtime/stageWindow";
+import { registerDetachedStageRoot } from "@/lib/runtime/stageWindow";
 import { PalcoDeVoz } from "./VoiceStage";
 
 interface Props {
@@ -81,7 +81,7 @@ export function JanelaDoPalco({ aoAbrirVolume }: Props) {
     const fundo = document.querySelector(".app-background");
     if (fundo) doc.body.append(fundo.cloneNode(true));
     doc.body.append(raiz);
-    registrarRaizDoPalcoDestacado(raiz);
+    registerDetachedStageRoot(raiz);
     setAlvo(raiz);
     filha.focus();
 
@@ -91,7 +91,7 @@ export function JanelaDoPalco({ aoAbrirVolume }: Props) {
     return () => {
       filha.removeEventListener("pagehide", aoFechar);
       observador.disconnect();
-      registrarRaizDoPalcoDestacado(null);
+      registerDetachedStageRoot(null);
       setAlvo(null);
       if (!filha.closed) filha.close();
     };

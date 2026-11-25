@@ -1,36 +1,36 @@
 import { useAudio } from "@/stores/audio";
 import { createScreenShake } from "@/features/screenShake";
 import { playNotice } from "../audio/notices";
-import { raizDoPalcoDestacado } from "./stageWindow";
+import { detachedStageRoot } from "./stageWindow";
 
-const ESPERA_DO_SHAKE_MS = 3000;
+const SHAKE_COOLDOWN_MS = 3000;
 
-export function createAttentionActions(dependencias: {
-  temSala: () => boolean;
-  enviarShake: (peerId?: string) => boolean;
+export function createAttentionActions(dependencies: {
+  hasRoom: () => boolean;
+  sendShake: (peerId?: string) => boolean;
 }): {
-  chamarAtencao: (peerId?: string) => boolean;
-  tremerATela: () => void;
+  callAttention: (peerId?: string) => boolean;
+  shakeScreen: () => void;
 } {
-  const tremor = createScreenShake({ sound: false });
-  let ultimoShake = 0;
+  const shake = createScreenShake({ sound: false });
+  let lastShake = 0;
 
   // Shake what the person is actually seeing: the detached stage window, the
   // fullscreen element, or the app root.
-  function alvoDoTremor(): HTMLElement | null {
-    const destacada = raizDoPalcoDestacado();
-    if (destacada) {
-      const cheio = destacada.ownerDocument.fullscreenElement as HTMLElement | null;
-      return cheio ?? destacada;
+  function shakeTarget(): HTMLElement | null {
+    const detached = detachedStageRoot();
+    if (detached) {
+      const fullscreen = detached.ownerDocument.fullscreenElement as HTMLElement | null;
+      return fullscreen ?? detached;
     }
-    const cheio = document.fullscreenElement as HTMLElement | null;
-    return cheio ?? document.getElementById("raiz");
+    const fullscreen = document.fullscreenElement as HTMLElement | null;
+    return fullscreen ?? document.getElementById("raiz");
   }
 
-  function tremerATela(): void {
+  function shakeScreen(): void {
     if (!useAudio.getState().receberShake) return;
-    const alvo = alvoDoTremor();
-    if (alvo) tremor.shake(alvo, { duration: 900, intensity: 14 });
+    const target = shakeTarget();
+    if (target) shake.shake(target, { duration: 900, intensity: 14 });
     // The warning continues to draw attention even when the person is deafened.
     void playNotice("shake", true);
   }
@@ -38,33 +38,33 @@ export function createAttentionActions(dependencias: {
   /**
  * Shakes the target card or all cards when there is no peerId.
  */
-  function tremerCartoes(peerId?: string): void {
-    const seletor = peerId
+  function shakeCards(peerId?: string): void {
+    const selector = peerId
       ? `[data-participante="${CSS.escape(peerId)}"]`
       : "[data-participante]";
-    const documentos = new Set<Document>([document]);
-    const destacada = raizDoPalcoDestacado();
-    if (destacada) documentos.add(destacada.ownerDocument);
-    const cartoes: HTMLElement[] = [];
-    for (const doc of documentos)
-      cartoes.push(...doc.querySelectorAll<HTMLElement>(seletor));
-    cartoes.forEach((cartao) =>
-      tremor.shake(cartao, { duration: 800, intensity: 7, rotation: 1.2 }),
+    const documents = new Set<Document>([document]);
+    const detached = detachedStageRoot();
+    if (detached) documents.add(detached.ownerDocument);
+    const cards: HTMLElement[] = [];
+    for (const doc of documents)
+      cards.push(...doc.querySelectorAll<HTMLElement>(selector));
+    cards.forEach((card) =>
+      shake.shake(card, { duration: 800, intensity: 7, rotation: 1.2 }),
     );
   }
 
   /**
  * It attracts the attention of one participant or everyone, respecting the interval.
  */
-  function chamarAtencao(peerId?: string): boolean {
-    if (!dependencias.temSala()) return false;
+  function callAttention(peerId?: string): boolean {
+    if (!dependencies.hasRoom()) return false;
     const now = Date.now();
-    if (now - ultimoShake < ESPERA_DO_SHAKE_MS) return false;
-    if (!dependencias.enviarShake(peerId)) return false;
-    ultimoShake = now;
-    tremerCartoes(peerId);
+    if (now - lastShake < SHAKE_COOLDOWN_MS) return false;
+    if (!dependencies.sendShake(peerId)) return false;
+    lastShake = now;
+    shakeCards(peerId);
     return true;
   }
 
-  return { chamarAtencao, tremerATela };
+  return { callAttention, shakeScreen };
 }
