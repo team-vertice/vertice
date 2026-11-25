@@ -5,7 +5,7 @@ describe("stream store", () => {
   beforeEach(() => {
     localStorage.clear();
     useStreaming.setState({
-      modo: "grade",
+      modo: "grid",
       modoEscolhidoPeloUsuario: false,
       transmissoes: [],
     });
@@ -13,19 +13,19 @@ describe("stream store", () => {
 
   it("highlights the first stream that appears on its own", () => {
     useStreaming.getState().definirTransmissoes(["par-1"]);
-    expect(useStreaming.getState().modo).toBe("destaque");
+    expect(useStreaming.getState().modo).toBe("spotlight");
   });
 
   it("does not override the mode the user chose", () => {
-    useStreaming.getState().definirModo("grade");
+    useStreaming.getState().definirModo("grid");
     useStreaming.getState().definirTransmissoes(["par-1"]);
-    expect(useStreaming.getState().modo).toBe("grade");
+    expect(useStreaming.getState().modo).toBe("grid");
   });
 
   it("back to the grid when no one else shares", () => {
     useStreaming.getState().definirTransmissoes(["par-1"]);
     useStreaming.getState().definirTransmissoes([]);
-    expect(useStreaming.getState().modo).toBe("grade");
+    expect(useStreaming.getState().modo).toBe("grid");
   });
 
   it("opens the selector with the default output selected", () => {

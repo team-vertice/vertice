@@ -37,9 +37,9 @@ const modos: {
     | "call.stage.highlight"
     | "call.stage.broadcastOnly";
 }[] = [
-  { valor: "grade", icone: "▦", rotuloKey: "call.stage.grid" },
-  { valor: "destaque", icone: "▤", rotuloKey: "call.stage.highlight" },
-  { valor: "transmissao", icone: "▣", rotuloKey: "call.stage.broadcastOnly" },
+  { valor: "grid", icone: "▦", rotuloKey: "call.stage.grid" },
+  { valor: "spotlight", icone: "▤", rotuloKey: "call.stage.highlight" },
+  { valor: "stream", icone: "▣", rotuloKey: "call.stage.broadcastOnly" },
 ];
 
 function descrever(person: Partial<Participant>) {
@@ -234,7 +234,7 @@ export function PalcoDeVoz({ aoAbrirVolume }: Props) {
   const meuNome = name || t("call.stage.guest");
   const telaAtiva = sharing || transmissoes.length > 0;
   // In Grid, a screen share is one more tile — not a separate board below the grid.
-  const preencherGrade = modo === "grade" && Boolean(room);
+  const preencherGrade = modo === "grid" && Boolean(room);
   const gradeRef = useRef<HTMLDivElement>(null);
   const [gradeLayout, setGradeLayout] = useState({
     colunas: 1,
@@ -384,7 +384,7 @@ export function PalcoDeVoz({ aoAbrirVolume }: Props) {
   }, [preencherGrade, total, room?.code]);
 
   const temDestaque = Boolean(
-    !telaAtiva && modo !== "grade" && room,
+    !telaAtiva && modo !== "grid" && room,
   );
 
   // The main tile in Focus/Cinema keeps the same 16:10 proportion as the grid
@@ -512,7 +512,7 @@ export function PalcoDeVoz({ aoAbrirVolume }: Props) {
   const falanteLocal = falanteId === SELF;
 
   let destaque: DestaqueDoPalcoProps | null = null;
-  if (!telaAtiva && modo !== "grade" && falanteId) {
+  if (!telaAtiva && modo !== "grid" && falanteId) {
     if (falanteLocal) {
       destaque = {
         tipo: cameraPropria && cameraLocal ? "camera" : "pessoa",

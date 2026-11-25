@@ -20,8 +20,10 @@ function lerQualidade(): Quality {
 }
 
 function lerModo(): ViewMode {
-  const bruto = localStorage.getItem(STORAGE.view);
-  return bruto === "destaque" || bruto === "transmissao" ? bruto : "grade";
+  const raw = localStorage.getItem(STORAGE.view);
+  if (raw === "spotlight" || raw === "destaque") return "spotlight";
+  if (raw === "stream" || raw === "transmissao") return "stream";
+  return "grid";
 }
 
 interface StreamingState {
@@ -94,11 +96,11 @@ export const useStreaming = create<StreamingState>((set) => ({
       if (
         transmissoes.length &&
         !state.modoEscolhidoPeloUsuario &&
-        state.modo === "grade"
+        state.modo === "grid"
       )
-        return { transmissoes, modo: "destaque" };
-      if (!transmissoes.length && state.modo !== "grade")
-        return { transmissoes, modo: "grade" };
+        return { transmissoes, modo: "spotlight" };
+      if (!transmissoes.length && state.modo !== "grid")
+        return { transmissoes, modo: "grid" };
       return { transmissoes };
     }),
   definirQualidade: (qualidade) => {

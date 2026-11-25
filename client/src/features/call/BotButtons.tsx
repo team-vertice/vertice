@@ -7,7 +7,7 @@ import { acionarBotao } from "@/lib/runtime";
 import { sanitizeSvg } from "@/lib/svg";
 import { textParts } from "@/lib/text-with-buttons";
 import {
-  ehBotaoDeTexto,
+  isTextButton,
   type ButtonAction,
   type BotButton,
   type TextButton,
@@ -150,7 +150,7 @@ export function BotoesDoBot({ botId, nome: name, botoes }: Props) {
         data-testid={`botoes-${botId}`}
       >
       {botoes.map((botao, indice) => {
-        if (ehBotaoDeTexto(botao)) {
+        if (isTextButton(botao)) {
           const keys = Object.values(botao.actions);
           const rotuloDoCard = botao.label;
           const svgDoCard = sanitizeSvg(botao.Icone);

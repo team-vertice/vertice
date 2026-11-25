@@ -172,7 +172,7 @@ const pares = new PeerManager({
       avisar(i18n.t("runtime.clickToUnlockAudio")),
     );
     aplicarVolumesDe(peerId);
-    if (tipo === "transmissao") atualizarTransmissoes();
+    if (tipo === "stream") atualizarTransmissoes();
   },
   aoMudarVideo: (peerId) => atualizarTransmissoes(),
   aoMudarCamera: (peerId) => syncCamera(peerId),
@@ -273,11 +273,12 @@ function aplicarVolumesDe(peerId: string): void {
   const participante = call.participantes.find((p) => p.id === peerId);
   const name = participante?.nome ?? "";
   const settings = audio.volumesDe(name);
-  for (const tipo of ["voz", "transmissao"] as ChannelType[]) {
+  for (const tipo of ["voice", "stream"] as ChannelType[]) {
     // The server can force "muted" when the room denies speaking; the presence is enough
     // for the voice channel to stay silent even if a client keeps sending audio.
-    const semVoz = tipo === "voz" && Boolean(participante?.mudo);
-    applyVolume(peerId, tipo, settings.silenciado || semVoz ? 0 : settings[tipo]);
+    const semVoz = tipo === "voice" && Boolean(participante?.mudo);
+    const volumeKey = tipo === "voice" ? "voz" : "transmissao";
+    applyVolume(peerId, tipo, settings.silenciado || semVoz ? 0 : settings[volumeKey]);
   }
 }
 

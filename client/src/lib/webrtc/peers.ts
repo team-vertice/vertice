@@ -147,8 +147,8 @@ export class PeerManager {
     const audio = this.canaisDe(par.conexao, "audio");
     const video = this.canaisDe(par.conexao, "video");
     const canais: [string, RTCRtpTransceiver | undefined][] = [
-      ["voz", audio[0]],
-      ["transmissao", audio[1]],
+      ["voice", audio[0]],
+      ["stream", audio[1]],
       ["tela", video[0]],
       ["camera", video[1]],
     ];
@@ -237,7 +237,7 @@ export class PeerManager {
         // The order of the m-lines is fixed: voice, then broadcast sound.
         const canais = this.canaisDe(connection, "audio");
         const tipo: ChannelType =
-          canais.indexOf(transceiver) === 1 ? "transmissao" : "voz";
+          canais.indexOf(transceiver) === 1 ? "stream" : "voice";
         this.opcoes.aoReceberAudio(id, track, tipo);
         return;
       }

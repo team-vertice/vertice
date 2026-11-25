@@ -1,7 +1,7 @@
 import type { CargoResumido } from "@/types/roles";
 // Interface domain types: what the screen shows and what the user adjusts.
 
-export type ChannelType = "voz" | "transmissao";
+export type ChannelType = "voice" | "stream";
 
 /**
  * CSS of a button: object or the string that the bot sends.
@@ -60,8 +60,8 @@ export type BotButton = IconButton | TextButton;
 /**
  * Discriminant of the text item (the icon has `action` at the top).
  */
-export const ehBotaoDeTexto = (botao: BotButton): botao is TextButton =>
-  "actions" in botao && Boolean(botao.texto);
+export const isTextButton = (button: BotButton): button is TextButton =>
+  "actions" in button && Boolean(button.texto);
 
 export interface Participant {
   id: string;
@@ -125,7 +125,7 @@ export interface Quality {
   audio: number;
 }
 
-export type ViewMode = "grade" | "destaque" | "transmissao";
+export type ViewMode = "grid" | "spotlight" | "stream";
 
 export interface CaptureSource {
   id: string;

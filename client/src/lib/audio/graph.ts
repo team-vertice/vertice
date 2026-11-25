@@ -137,7 +137,7 @@ export function connectRemoteAudio(
       output.fonte = ctx.createMediaStreamSource(stream);
       output.ganho ??= ctx.createGain();
       output.fonte.connect(output.ganho).connect(vozes);
-      if (tipo === "voz") {
+      if (tipo === "voice") {
         output.medidor ??= ctx.createAnalyser();
         output.medidor.fftSize = 1024;
         output.amostras ??= new Float32Array(
@@ -252,7 +252,7 @@ export function connectChatMedia(element: HTMLMediaElement): () => void {
 }
 
 export function removeParticipant(peerId: string): void {
-  for (const tipo of ["voz", "transmissao"] as const) {
+  for (const tipo of ["voice", "stream"] as const) {
     const output = saidas.get(key(peerId, tipo));
     if (!output) continue;
     output.fonte?.disconnect();
@@ -268,7 +268,7 @@ export function removeParticipant(peerId: string): void {
  * Level of voice coming from someone, from 0 to 1. Zero when there is no channel.
  */
 export function voiceLevelOf(peerId: string): number {
-  const output = saidas.get(key(peerId, "voz"));
+  const output = saidas.get(key(peerId, "voice"));
   if (!output?.medidor || !output.amostras) return 0;
   output.medidor.getFloatTimeDomainData(output.amostras);
   let pico = 0;
@@ -277,7 +277,7 @@ export function voiceLevelOf(peerId: string): number {
 }
 
 export const hasStreamChannel = (peerId: string): boolean =>
-  saidas.has(key(peerId, "transmissao"));
+  saidas.has(key(peerId, "stream"));
 
 export const activeChannels = (): string[] => [...saidas.keys()];
 
