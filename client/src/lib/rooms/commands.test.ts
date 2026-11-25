@@ -39,17 +39,17 @@ describe("channel bot commands", () => {
   });
   beforeEach(() => {
     canal.enviadas.length = 0;
-    useCommands.setState({ listas: {}, carregando: {} });
+    useCommands.setState({ lists: {}, loading: {} });
   });
 
   it("pede e guarda a resposta", () => {
     pedirComandos("MURAL");
     expect(canal.enviadas).toEqual([{ type: "sala:comandos", code: "MURAL" }]);
-    expect(useCommands.getState().carregando.MURAL).toBe(true);
+    expect(useCommands.getState().loading.MURAL).toBe(true);
 
     canal.chegar({ type: "sala:comandos", code: "MURAL", bots: BOTS });
-    expect(useCommands.getState().listas.MURAL).toEqual(BOTS);
-    expect(useCommands.getState().carregando.MURAL).toBe(false);
+    expect(useCommands.getState().lists.MURAL).toEqual(BOTS);
+    expect(useCommands.getState().loading.MURAL).toBe(false);
   });
 
   it("asks again each time it is opened (the list changes when a bot connects)", () => {
@@ -80,12 +80,12 @@ describe("channel bot commands", () => {
   it("a deleted room takes the commands with it", () => {
     canal.chegar({ type: "sala:comandos", code: "MURAL", bots: BOTS });
     canal.chegar({ type: "sala-apagada", code: "MURAL", message: "" });
-    expect(useCommands.getState().listas.MURAL).toBeUndefined();
+    expect(useCommands.getState().lists.MURAL).toBeUndefined();
   });
 
   it("logging out of your account forgets everything", () => {
     canal.chegar({ type: "sala:comandos", code: "MURAL", bots: BOTS });
-    useCommands.getState().limpar();
-    expect(useCommands.getState().listas).toEqual({});
+    useCommands.getState().clear();
+    expect(useCommands.getState().lists).toEqual({});
   });
 });

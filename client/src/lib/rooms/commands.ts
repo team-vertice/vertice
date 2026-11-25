@@ -19,10 +19,10 @@ export function ligarComandos({ canal }: { canal: CanalDosComandos }): () => voi
   const desligar = canal.aoReceber((message) => {
     switch (message.type) {
       case "sala:comandos":
-        comandos().aplicar(message.code, message.bots ?? []);
+        comandos().apply(message.code, message.bots ?? []);
         return;
       case "sala-apagada":
-        comandos().esquecer(message.code);
+        comandos().forget(message.code);
         return;
     }
   });
@@ -46,7 +46,7 @@ export function ligarComandos({ canal }: { canal: CanalDosComandos }): () => voi
  */
 export function pedirComandos(code: string): void {
   if (!code) return;
-  useCommands.getState().carregar(code);
+  useCommands.getState().load(code);
   if (!ligacao) {
     pendente = code;
     return;

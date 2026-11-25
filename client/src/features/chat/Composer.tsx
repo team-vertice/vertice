@@ -64,7 +64,7 @@ export function Compositor() {
       : [];
   // Commands: channel bots say what they know how to do; the prefix is ​​of the channel.
   const botsDoCanal = useCommands((state) =>
-    salaDoChat ? state.listas[salaDoChat] : undefined,
+    salaDoChat ? state.lists[salaDoChat] : undefined,
   );
   const prefixes = channelPrefixes(botsDoCanal);
   const comando = comandoEmCurso(text, caret, prefixes);

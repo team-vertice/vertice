@@ -92,7 +92,7 @@ export function ItemDoChat({ mensagem: message }: { mensagem: ChatMessage | Dele
   // keeping the same React key, and conditional hooks would break this exchange.
   const text = "texto" in message ? message.texto : null;
   const blocos = useMemo(() => (text ? parse(text) : []), [text]);
-  const bots = useCommands((state) => (room ? state.listas[room] : undefined));
+  const bots = useCommands((state) => (room ? state.lists[room] : undefined));
   // A command at the start of the message: prefix green, name yellow.
   const comando = useMemo<ComandoDestacado | undefined>(() => {
     if (!text) return undefined;

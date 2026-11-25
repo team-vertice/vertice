@@ -114,7 +114,7 @@ describe("comandos de bot no compositor", () => {
     vi.clearAllMocks();
     usePeople.setState({ lists: {}, loading: {}, error: {} });
     useCommands.setState({
-      listas: {
+      lists: {
         MURAL: [
           {
             id: "b1",
@@ -128,7 +128,7 @@ describe("comandos de bot no compositor", () => {
           },
         ],
       },
-      carregando: {},
+      loading: {},
     });
     open();
   });
@@ -140,7 +140,7 @@ describe("comandos de bot no compositor", () => {
 
   it("asks again when a prefix is typed with an empty store", async () => {
     vi.clearAllMocks();
-    useCommands.setState({ listas: {}, carregando: {} });
+    useCommands.setState({ lists: {}, loading: {} });
     render(<Compositor />);
     await userEvent.type(screen.getByTestId("campo-do-chat"), "!");
     expect(comandos.pedirComandos).toHaveBeenCalledWith("MURAL");
@@ -180,7 +180,7 @@ describe("comandos de bot no compositor", () => {
   });
 
   it("without bot in the channel, `!` doesn’t open anything", async () => {
-    useCommands.setState({ listas: {}, carregando: {} });
+    useCommands.setState({ lists: {}, loading: {} });
     render(<Compositor />);
     await userEvent.type(screen.getByTestId("campo-do-chat"), "!to");
     expect(screen.queryByTestId("comandos")).toBeNull();

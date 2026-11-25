@@ -122,7 +122,7 @@ function terminarSessao(motivo: string | null): void {
   // Who sees a channel (and its bot commands) and who organizes the
   // groups change with the account.
   usePeople.getState().clear();
-  useCommands.getState().limpar();
+  useCommands.getState().clear();
   useGroups.getState().forget();
   if (motivo) call.definirSessaoExpirada(motivo);
 }
