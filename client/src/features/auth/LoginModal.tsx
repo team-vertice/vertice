@@ -5,7 +5,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { Icon } from "@/components/Icon";
 import { STORAGE } from "@/config";
-import { ConfiguracaoDeAtalhos } from "@/features/shortcuts/ShortcutSettings";
+import { ShortcutSettings } from "@/features/shortcuts/ShortcutSettings";
 import { ConfiguracaoDeNotificacoes } from "@/features/notifications/NotificationSettings";
 import { ConfiguracaoDeAtualizacoes } from "@/features/updates/UpdateSettings";
 import { LanguageSelector } from "@/features/language/LanguageSelector";
@@ -310,7 +310,7 @@ export function EntradaModal({
           {abaAtual === "config" ? (
             <div>
               <LanguageSelector />
-              <ConfiguracaoDeAtalhos />
+              <ShortcutSettings />
               <ConfiguracaoDeNotificacoes />
               <ConfiguracaoDeAtualizacoes />
               {lembrado && (

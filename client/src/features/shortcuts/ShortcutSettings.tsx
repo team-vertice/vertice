@@ -9,140 +9,143 @@ import {
   type AcaoDeAtalho,
 } from "@/lib/shortcuts/shortcuts";
 import { getDesktopBridge } from "@/lib/desktop/bridge";
-import { ATALHOS_PADRAO, useShortcuts } from "@/stores/shortcuts";
+import { DEFAULT_SHORTCUTS, useShortcuts } from "@/stores/shortcuts";
 
-const ACOES: {
-  acao: AcaoDeAtalho;
-  rotuloKey: "shortcuts.mute" | "shortcuts.deafen" | "shortcuts.both";
-  detalheKey:
+const ACTIONS: {
+  action: AcaoDeAtalho;
+  labelKey: "shortcuts.mute" | "shortcuts.deafen" | "shortcuts.both";
+  detailKey:
     | "shortcuts.muteDetail"
     | "shortcuts.deafenDetail"
     | "shortcuts.bothDetail";
 }[] = [
   {
-    acao: "microfone",
-    rotuloKey: "shortcuts.mute",
-    detalheKey: "shortcuts.muteDetail",
+    action: "microfone",
+    labelKey: "shortcuts.mute",
+    detailKey: "shortcuts.muteDetail",
   },
   {
-    acao: "som",
-    rotuloKey: "shortcuts.deafen",
-    detalheKey: "shortcuts.deafenDetail",
+    action: "som",
+    labelKey: "shortcuts.deafen",
+    detailKey: "shortcuts.deafenDetail",
   },
   {
-    acao: "audio",
-    rotuloKey: "shortcuts.both",
-    detalheKey: "shortcuts.bothDetail",
+    action: "audio",
+    labelKey: "shortcuts.both",
+    detailKey: "shortcuts.bothDetail",
   },
 ];
 
-export function ConfiguracaoDeAtalhos() {
+export function ShortcutSettings() {
   const { t } = useTranslation();
-  const atalhos = useShortcuts((state) => state.atalhos);
-  const recusados = useShortcuts((state) => state.recusados);
-  const { definir: set, definirCapturando } = useShortcuts.getState();
-  const [gravando, setGravando] = useState<AcaoDeAtalho | null>(null);
-  const [problema, setProblema] = useState<string | null>(null);
-  const global = Boolean(getDesktopBridge()?.definirAtalhos);
-  // The main process returns the reason in text (old contract); you
-  // acquaintances gain interface translation.
-  const motivoTraduzido = (motivo: string) => {
+  const shortcuts = useShortcuts((state) => state.shortcuts);
+  const rejected = useShortcuts((state) => state.rejected);
+  const { setShortcut: set, setCapturing } = useShortcuts.getState();
+  const [recording, setRecording] = useState<AcaoDeAtalho | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
+  const isGlobal = Boolean(getDesktopBridge()?.definirAtalhos);
+  // The main process returns the reason in text (old contract); known reasons
+  // gain interface translation.
+  const translatedReason = (reason: string) => {
     const key =
-      motivo === "invalid combination" || motivo === "invalid"
+      reason === "invalid combination" || reason === "invalid"
         ? "shortcuts.invalidCombination"
-        : motivo === "in use by another program" || motivo === "inUse"
+        : reason === "in use by another program" || reason === "inUse"
           ? "shortcuts.inUse"
           : null;
-    return key ? t(key) : motivo;
+    return key ? t(key) : reason;
   };
 
   // Recording: the next complete combination becomes the shortcut. Esc gives up.
   useEffect(() => {
-    if (!gravando) return;
-    definirCapturando(true);
-    const aoTeclar = (event: KeyboardEvent) => {
+    if (!recording) return;
+    setCapturing(true);
+    const onKeyDown = (event: KeyboardEvent) => {
       event.preventDefault();
       event.stopPropagation();
       if (event.code === "Escape") {
-        setGravando(null);
-        setProblema(null);
+        setRecording(null);
+        setProblem(null);
         return;
       }
       const shortcut = atalhoDoEvento(event);
       if (!shortcut) return; // only modifiers so far
-      const motivo = problemaDoAtalho(shortcut);
-      if (motivo) return setProblema(motivo);
-      set(gravando, shortcut);
-      setProblema(null);
-      setGravando(null);
+      const reason = problemaDoAtalho(shortcut);
+      if (reason) return setProblem(reason);
+      set(recording, shortcut);
+      setProblem(null);
+      setRecording(null);
     };
     // On capture: arrives before any other listener (including the modal's Esc).
-    document.addEventListener("keydown", aoTeclar, true);
+    document.addEventListener("keydown", onKeyDown, true);
     return () => {
-      document.removeEventListener("keydown", aoTeclar, true);
-      definirCapturando(false);
+      document.removeEventListener("keydown", onKeyDown, true);
+      setCapturing(false);
     };
-  }, [gravando, set, definirCapturando]);
+  }, [recording, set, setCapturing]);
 
   return (
-    <div className="hotkeys" data-testid="configuracao-de-atalhos">
+    <div className="hotkeys" data-testid="shortcut-settings">
       <h3 className="config-titulo">{t("shortcuts.title")}</h3>
       <p className="modal-hint">
-        {global ? t("shortcuts.globalHint") : t("shortcuts.browserHint")}
+        {isGlobal ? t("shortcuts.globalHint") : t("shortcuts.browserHint")}
       </p>
-      {ACOES.map(({ acao, rotuloKey, detalheKey }) => (
-        <div className="hotkey-row" key={acao}>
+      {ACTIONS.map(({ action, labelKey, detailKey }) => (
+        <div className="hotkey-row" key={action}>
           <span className="hotkey-label">
-            {t(rotuloKey)} <small>{t(detalheKey)}</small>
+            {t(labelKey)} <small>{t(detailKey)}</small>
           </span>
-          <kbd className={`hotkey-keys${gravando === acao ? " is-recording" : ""}`} data-testid={`atalho-${acao}`}>
-            {gravando === acao
+          <kbd
+            className={`hotkey-keys${recording === action ? " is-recording" : ""}`}
+            data-testid={`shortcut-${action}`}
+          >
+            {recording === action
               ? t("shortcuts.recording")
-              : formatarAtalho(atalhos[acao])}
+              : formatarAtalho(shortcuts[action])}
           </kbd>
           <div className="hotkey-actions">
             <button
               type="button"
               className="secondary-button"
-              data-testid={`alterar-atalho-${acao}`}
+              data-testid={`change-shortcut-${action}`}
               onClick={() => {
-                setProblema(null);
-                setGravando(gravando === acao ? null : acao);
+                setProblem(null);
+                setRecording(recording === action ? null : action);
               }}
             >
-              {gravando === acao
+              {recording === action
                 ? t("shortcuts.cancel")
                 : t("shortcuts.change")}
             </button>
             <button
               type="button"
               className="secondary-button"
-              disabled={!atalhos[acao]}
-              data-testid={`remover-atalho-${acao}`}
-              onClick={() => set(acao, null)}
+              disabled={!shortcuts[action]}
+              data-testid={`remove-shortcut-${action}`}
+              onClick={() => set(action, null)}
             >
               {t("shortcuts.remove")}
             </button>
           </div>
-          {recusados[acao] && (
+          {rejected[action] && (
             <small className="hotkey-error" role="alert">
               {t("shortcuts.failed", {
-                motivo: motivoTraduzido(recusados[acao]),
+                motivo: translatedReason(rejected[action]),
               })}
             </small>
           )}
         </div>
       ))}
-      {problema && (
-        <p className="hotkey-error" role="alert" data-testid="problema-do-atalho">
-          {problema}
+      {problem && (
+        <p className="hotkey-error" role="alert" data-testid="shortcut-problem">
+          {problem}
         </p>
       )}
       <button
         type="button"
         className="link-button"
         onClick={() => {
-          for (const { acao } of ACOES) set(acao, ATALHOS_PADRAO[acao]);
+          for (const { action } of ACTIONS) set(action, DEFAULT_SHORTCUTS[action]);
         }}
       >
         {t("shortcuts.restoreDefaults")}

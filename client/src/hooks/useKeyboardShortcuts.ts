@@ -14,29 +14,29 @@ export function useKeyboardShortcuts(
   executar: (acao: AcaoDeAtalho) => void,
   ativo: boolean,
 ): void {
-  const atalhos = useShortcuts((state) => state.atalhos);
-  const capturando = useShortcuts((state) => state.capturando);
-  const ligados = ativo && !capturando;
+  const shortcuts = useShortcuts((state) => state.shortcuts);
+  const capturing = useShortcuts((state) => state.capturing);
+  const enabled = ativo && !capturing;
 
   useEffect(() => {
     const ponte = getDesktopBridge();
     if (ponte?.definirAtalhos && ponte.aoAtalho) {
-      const pedido = ligados
-        ? atalhos
+      const request = enabled
+        ? shortcuts
         : Object.fromEntries(ACOES_DE_ATALHO.map((acao) => [acao, null]));
-      void ponte.definirAtalhos(pedido).then((resposta) =>
-        useShortcuts.getState().definirRecusados(resposta?.recusados ?? {}),
+      void ponte.definirAtalhos(request).then((resposta) =>
+        useShortcuts.getState().setRejected(resposta?.recusados ?? {}),
       );
       const stop = ponte.aoAtalho((acao) => {
         if ((ACOES_DE_ATALHO as readonly string[]).includes(acao)) executar(acao as AcaoDeAtalho);
       });
       return stop;
     }
-    if (!ligados) return;
+    if (!enabled) return;
     const aoTeclar = (event: KeyboardEvent) => {
       const apertado = atalhoDoEvento(event);
       if (!apertado) return;
-      const acao = (Object.keys(atalhos) as AcaoDeAtalho[]).find((a) => atalhos[a] === apertado);
+      const acao = (Object.keys(shortcuts) as AcaoDeAtalho[]).find((a) => shortcuts[a] === apertado);
       if (!acao) return;
       // Without preventDefault: the key continues doing what it does (the M spells M
       // in chat) and the action happens together, just like on the desktop.
@@ -44,5 +44,5 @@ export function useKeyboardShortcuts(
     };
     document.addEventListener("keydown", aoTeclar);
     return () => document.removeEventListener("keydown", aoTeclar);
-  }, [atalhos, ligados, executar]);
+  }, [shortcuts, enabled, executar]);
 }

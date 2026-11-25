@@ -1,73 +1,77 @@
-// Chosen shortcut keys. Stored in this machine; who executes them is the
-// hook useShortcuts (global on desktop, on page in browser).
+// Chosen shortcut keys. Stored on this machine; whoever executes them is the
+// useShortcuts hook (global on desktop, on page in browser).
 import { create } from "zustand";
 import { STORAGE } from "@/config";
 import type { AcaoDeAtalho } from "@/lib/shortcuts/shortcuts";
 
-export type MapaDeAtalhos = Record<AcaoDeAtalho, string | null>;
+export type ShortcutMap = Record<AcaoDeAtalho, string | null>;
 
 // The same as Discord: those who come from there already have their fingers trained.
 // "Only the sound" starts without a key: an obvious pattern (Ctrl+Shift+S) would be taken from the
 // entire system, and is the "save as" of almost every program.
-export const ATALHOS_PADRAO: MapaDeAtalhos = {
+export const DEFAULT_SHORTCUTS: ShortcutMap = {
   microfone: "Ctrl+Shift+M",
   som: null,
   audio: "Ctrl+Shift+D",
 };
 
-function lerAtalhos(): MapaDeAtalhos {
+function readShortcuts(): ShortcutMap {
   try {
-    const guardados = JSON.parse(localStorage.getItem(STORAGE.shortcuts) ?? "null");
-    if (guardados && typeof guardados === "object") {
-      const mapa = { ...ATALHOS_PADRAO };
-      for (const acao of Object.keys(mapa) as AcaoDeAtalho[])
-        if (acao in guardados && (typeof guardados[acao] === "string" || guardados[acao] === null))
-          mapa[acao] = guardados[acao];
-      return mapa;
+    const saved = JSON.parse(localStorage.getItem(STORAGE.shortcuts) ?? "null");
+    if (saved && typeof saved === "object") {
+      const map = { ...DEFAULT_SHORTCUTS };
+      for (const action of Object.keys(map) as AcaoDeAtalho[])
+        if (
+          action in saved &&
+          (typeof saved[action] === "string" || saved[action] === null)
+        )
+          map[action] = saved[action];
+      return map;
     }
   } catch {
     /*
- * damaged or without access: the defaults remain
- */
+     * damaged or without access: the defaults remain
+     */
   }
-  return { ...ATALHOS_PADRAO };
+  return { ...DEFAULT_SHORTCUTS };
 }
 
 interface ShortcutsState {
-  atalhos: MapaDeAtalhos;
+  shortcuts: ShortcutMap;
   /**
- * Shortcut that the system refused (in use by another program), by action.
- */
-  recusados: Partial<Record<AcaoDeAtalho, string>>;
+   * Shortcut that the system refused (in use by another program), by action.
+   */
+  rejected: Partial<Record<AcaoDeAtalho, string>>;
   /**
- * Saving a new combination: Shortcuts are suspended in the meantime.
- */
-  capturando: boolean;
-  definirCapturando: (capturando: boolean) => void;
-  definir: (acao: AcaoDeAtalho, atalho: string | null) => void;
-  definirRecusados: (recusados: Partial<Record<AcaoDeAtalho, string>>) => void;
+   * Saving a new combination: shortcuts are suspended in the meantime.
+   */
+  capturing: boolean;
+  setCapturing: (capturing: boolean) => void;
+  setShortcut: (action: AcaoDeAtalho, shortcut: string | null) => void;
+  setRejected: (rejected: Partial<Record<AcaoDeAtalho, string>>) => void;
 }
 
 export const useShortcuts = create<ShortcutsState>((set) => ({
-  atalhos: lerAtalhos(),
-  recusados: {},
-  capturando: false,
-  definirCapturando: (capturando) => set({ capturando }),
-  definir: (acao, shortcut) =>
+  shortcuts: readShortcuts(),
+  rejected: {},
+  capturing: false,
+  setCapturing: (capturing) => set({ capturing }),
+  setShortcut: (action, shortcut) =>
     set((state) => {
-      // The same combination in two actions would make one tighten both.
-      const atalhos = { ...state.atalhos };
-      for (const other of Object.keys(atalhos) as AcaoDeAtalho[])
-        if (other !== acao && shortcut && atalhos[other] === shortcut) atalhos[other] = null;
-      atalhos[acao] = shortcut;
+      // The same combination in two actions would make one trigger both.
+      const shortcuts = { ...state.shortcuts };
+      for (const other of Object.keys(shortcuts) as AcaoDeAtalho[])
+        if (other !== action && shortcut && shortcuts[other] === shortcut)
+          shortcuts[other] = null;
+      shortcuts[action] = shortcut;
       try {
-        localStorage.setItem(STORAGE.shortcuts, JSON.stringify(atalhos));
+        localStorage.setItem(STORAGE.shortcuts, JSON.stringify(shortcuts));
       } catch {
         /*
- * private mode: valid only in this session
- */
+         * private mode: valid only in this session
+         */
       }
-      return { atalhos };
+      return { shortcuts };
     }),
-  definirRecusados: (recusados) => set({ recusados }),
+  setRejected: (rejected) => set({ rejected }),
 }));

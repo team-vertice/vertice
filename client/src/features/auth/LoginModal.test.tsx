@@ -105,7 +105,7 @@ describe("EntradaModal", () => {
     rememberName("marina");
     render(<EntradaModal />);
     await userEvent.click(screen.getByTestId("aba-configuracao"));
-    expect(screen.getByTestId("configuracao-de-atalhos")).toBeInTheDocument();
+    expect(screen.getByTestId("shortcut-settings")).toBeInTheDocument();
     expect(screen.getByText("marina")).toBeInTheDocument();
     await userEvent.click(screen.getByTestId("esquecer-nome"));
     expect(rememberedName()).toBeNull();
