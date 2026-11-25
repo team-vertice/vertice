@@ -1,4 +1,4 @@
-import { enderecoHttpDoServidor } from "@/lib/signaling/client";
+import { serverHttpAddress } from "@/lib/signaling/client";
 
 const ABSOLUTE = /^(?:[a-z][a-z0-9+.-]*:)?\/\//i;
 const INLINE = /^(?:data|blob):/i;
@@ -14,7 +14,7 @@ export function isAbsoluteUrl(url: string): boolean {
  */
 export function absoluteThemeUrl(
   url: string,
-  base: string = enderecoHttpDoServidor(),
+  base: string = serverHttpAddress(),
 ): string {
   if (!url || isAbsoluteUrl(url)) return url;
   return `${base.replace(/\/$/, "")}${url.startsWith("/") ? "" : "/"}${url}`;
