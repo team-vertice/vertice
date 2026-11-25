@@ -8,8 +8,8 @@ import { playbackOutputs, getContext, getMaster, getVoices } from "@/lib/audio/g
 import { appliedChain } from "@/lib/audio/microphone";
 import { gateGain, cancellerReport } from "@/lib/audio/protection";
 import {
-  alternarMicrofone,
-  alternarSurdez,
+  toggleMicrophone,
+  toggleDeafened,
   setMicrophoneCapture,
   internos,
   publicarSomDaTransmissaoParaTeste,
@@ -76,10 +76,10 @@ export function expor(): void {
       return internos().sinalizacao.socket;
     },
     get micStream() {
-      return internos().microfoneProcessado;
+      return internos().processedMicrophone;
     },
     get micSource() {
-      return internos().microfoneBruto;
+      return internos().rawMicrophone;
     },
     get screenStream() {
       return internos().telaStream;
@@ -165,7 +165,7 @@ export function expor(): void {
   };
 
   alvo.acoes = {
-    alternarSurdez,
+    toggleDeafened,
     /**
  * Speaks a pure tone through the actual microphone path: capture is switched by
  * an oscillator and the rest remains the same — gain, gate, transceiver, codec.
@@ -191,8 +191,8 @@ export function expor(): void {
       ganhoDoTom = ganho;
       oscilador.start();
       setMicrophoneCapture(async () => destination.stream);
-      if (!useAudio.getState().mudo) await alternarMicrofone();
-      await alternarMicrofone();
+      if (!useAudio.getState().mudo) await toggleMicrophone();
+      await toggleMicrophone();
       return { tocando: !useAudio.getState().mudo };
     },
     /**

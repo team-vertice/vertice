@@ -40,7 +40,7 @@ export function whoIsSpeaking(
   // sensitivity gate comes into play: if it is closed, no one is
   // listening, no matter how much the meter indicates sound.
   if (microphoneOpen) {
-    const gate = appliedChain().portao ?? 1;
+    const gate = appliedChain().gate ?? 1;
     evaluate(SELF, microphoneLevel() * gate);
   } else lastSound.delete(SELF);
 

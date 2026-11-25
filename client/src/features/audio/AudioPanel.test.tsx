@@ -10,14 +10,14 @@ vi.mock("@/lib/runtime", () => ({
   temTurn: () => turn.tem,
   diagnosticoDeAudio: () => ({ contexto: null, microfone: null, transmissao: null }),
   estadoDaProtecao: () => ({ cancelador: null, cancellationActive: false }),
-  ajustarGanhoDoMicrofone: vi.fn(),
-  ajustarSensibilidade: vi.fn(),
-  ajustarVolumeGeral: vi.fn(),
-  trocarPreferenciasDoMicrofone: vi.fn(),
+  adjustMicrophoneGain: vi.fn(),
+  adjustSensitivity: vi.fn(),
+  adjustMasterVolume: vi.fn(),
+  changeMicrophonePreferences: vi.fn(),
   microphoneLevel: () => 0,
-  trocarMicrofone: trocas.microfone,
-  trocarSaida: trocas.saida,
-  trocarModoDeSupressao: trocas.modo,
+  changeMicrophone: trocas.microfone,
+  changeOutput: trocas.saida,
+  changeSuppressionMode: trocas.modo,
 }));
 
 const ancora = () => new DOMRect(10, 10, 40, 40);

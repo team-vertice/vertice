@@ -5,14 +5,14 @@ import { useTranslation } from "react-i18next";
 import {
   temTurn,
   diagnosticoDeAudio,
-  ajustarGanhoDoMicrofone,
-  ajustarSensibilidade,
-  ajustarVolumeGeral,
+  adjustMicrophoneGain,
+  adjustSensitivity,
+  adjustMasterVolume,
   estadoDaProtecao,
-  trocarMicrofone,
-  trocarModoDeSupressao,
-  trocarPreferenciasDoMicrofone,
-  trocarSaida,
+  changeMicrophone,
+  changeSuppressionMode,
+  changeMicrophonePreferences,
+  changeOutput,
 } from "@/lib/runtime";
 import { noiseModeAvailable } from "@/lib/noise";
 import { AUDIO_EXPERIMENT } from "@/config";
@@ -222,7 +222,7 @@ export function PainelDeAudio({ ancora, aoFechar, controles }: Props) {
             testId="dispositivo-microfone"
             valor={audio.microfoneId}
             lista={dispositivos.microfones}
-            aoEscolher={(id) => void trocarMicrofone(id)}
+            aoEscolher={(id) => void changeMicrophone(id)}
           />
           <label className="panel-slider">
             <span>
@@ -239,7 +239,7 @@ export function PainelDeAudio({ ancora, aoFechar, controles }: Props) {
               value={Math.round(audio.ganhoDoMicrofone * 100)}
               data-testid="ganho-do-microfone"
               onChange={(event) =>
-                ajustarGanhoDoMicrofone(Number(event.target.value) / 100)
+                adjustMicrophoneGain(Number(event.target.value) / 100)
               }
             />
           </label>
@@ -261,7 +261,7 @@ export function PainelDeAudio({ ancora, aoFechar, controles }: Props) {
               value={Math.round(audio.sensibilidade * 100)}
               data-testid="sensibilidade"
               onChange={(event) =>
-                ajustarSensibilidade(Number(event.target.value) / 100)
+                adjustSensitivity(Number(event.target.value) / 100)
               }
             />
             <span className="mic-meter">
@@ -298,7 +298,7 @@ export function PainelDeAudio({ ancora, aoFechar, controles }: Props) {
                       ? t("audio.panel.rnnoiseUnavailable")
                       : t(`audio.panel.noiseMode.${mode}`)
                   }
-                  onClick={() => void trocarModoDeSupressao(mode)}
+                  onClick={() => void changeSuppressionMode(mode)}
                 >
                   {t(`audio.panel.noiseMode.${mode}`)}
                 </button>
@@ -311,7 +311,7 @@ export function PainelDeAudio({ ancora, aoFechar, controles }: Props) {
               checked={audio.preferenciasDoMicrofone.echoCancellation}
               data-testid="cancelamento-de-eco"
               onChange={(event) =>
-                void trocarPreferenciasDoMicrofone({
+                void changeMicrophonePreferences({
                   echoCancellation: event.target.checked,
                 })
               }
@@ -325,7 +325,7 @@ export function PainelDeAudio({ ancora, aoFechar, controles }: Props) {
                 checked={audio.preferenciasDoMicrofone.autoGainControl}
                 data-testid="ganho-automatico"
                 onChange={(event) =>
-                  void trocarPreferenciasDoMicrofone({
+                  void changeMicrophonePreferences({
                     autoGainControl: event.target.checked,
                   })
                 }
@@ -400,7 +400,7 @@ export function PainelDeAudio({ ancora, aoFechar, controles }: Props) {
             testId="dispositivo-saida"
             valor={audio.saidaId}
             lista={dispositivos.saidas}
-            aoEscolher={(id) => void trocarSaida(id)}
+            aoEscolher={(id) => void changeOutput(id)}
           />
           <label className="panel-check">
             <input
@@ -440,7 +440,7 @@ export function PainelDeAudio({ ancora, aoFechar, controles }: Props) {
               value={Math.round(audio.volumeGeral * 100)}
               data-testid="volume-geral"
               onChange={(event) =>
-                ajustarVolumeGeral(Number(event.target.value) / 100)
+                adjustMasterVolume(Number(event.target.value) / 100)
               }
             />
           </label>

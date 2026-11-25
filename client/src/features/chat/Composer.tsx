@@ -2,7 +2,7 @@ import "./Composer.css";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Icon } from "@/components/Icon";
-import { abrirMicrofone } from "@/lib/audio/microphoneRecording";
+import { openMicrophone } from "@/lib/audio/microphoneRecording";
 import { uploadFile, sendText } from "@/lib/chat/client";
 import { startRecording, type Recording } from "@/lib/chat/recorder";
 import { openCodeBlock } from "@/lib/chat/markdown";
@@ -193,7 +193,7 @@ export function Compositor() {
   async function gravar() {
     setErro(null);
     try {
-      const gravacao = await startRecording(abrirMicrofone);
+      const gravacao = await startRecording(openMicrophone);
       emCurso.current = gravacao;
       setGravando(gravacao);
     } catch {

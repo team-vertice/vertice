@@ -54,9 +54,9 @@ import { connectPeople, requestPeople } from "@/lib/rooms/people";
 import { useKeyboardShortcuts } from "@/hooks/useKeyboardShortcuts";
 import type { ShortcutAction } from "@/lib/shortcuts/shortcuts";
 import {
-  alternarMicrofone,
-  alternarSoSom,
-  alternarSurdez,
+  toggleMicrophone,
+  toggleDeafenedOnly,
+  toggleDeafened,
   canalDeSinalizacao,
   entrarNaSala,
   start,
@@ -265,9 +265,9 @@ export function App() {
   }, [room]);
 
   const executarAtalho = useCallback((acao: ShortcutAction) => {
-    if (acao === "microfone") void alternarMicrofone();
-    else if (acao === "som") alternarSoSom();
-    else void alternarSurdez();
+    if (acao === "microfone") void toggleMicrophone();
+    else if (acao === "som") toggleDeafenedOnly();
+    else void toggleDeafened();
   }, []);
   useKeyboardShortcuts(executarAtalho, autenticado);
 

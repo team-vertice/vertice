@@ -3,7 +3,7 @@ import "@/components/Panel.css";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useFloatingPanel } from "@/hooks/useFloatingPanel";
-import { abrirMicrofone } from "@/lib/audio/microphoneRecording";
+import { openMicrophone } from "@/lib/audio/microphoneRecording";
 import { startRecording, type Recording } from "@/lib/chat/recorder";
 import {
   resizeImage,
@@ -106,7 +106,7 @@ function New({ aoVoltar }: { aoVoltar: () => void }) {
   async function gravar() {
     setErro(null);
     try {
-      const gravacao = await startRecording(abrirMicrofone);
+      const gravacao = await startRecording(openMicrophone);
       emCurso.current = gravacao;
       setGravando(gravacao);
       esquecerAudio();

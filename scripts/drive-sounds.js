@@ -40,11 +40,11 @@
   // notification itself plays, as confirmation. Room notifications (someone entered)
   // are muted in the runtime, which is what decides what plays while deaf.
   await wait(300);
-  await acoes.alternarSurdez();
+  await acoes.toggleDeafened();
   result.confirmacaoDaSurdez = await pico(1200);
   result.vozesComSurdez = playback.vozes?.gain.value ?? null;
   result.masterComSurdez = playback.master?.gain.value ?? null;
-  await acoes.alternarSurdez();
+  await acoes.toggleDeafened();
   await wait(1500);
 
   // Turned off in the settings, it does not play either.

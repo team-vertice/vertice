@@ -20,7 +20,7 @@ import type { PresenceStatus } from "@/types/presence";
 import type { CameraQuality } from "@/lib/webrtc/camera-quality";
 import type { ServerMessage, RemotePeer } from "@/types/signaling-internal";
 import { createAttentionActions } from "./attention";
-import { createAudioActions, estadoDoMicrofone } from "./audio";
+import { createAudioActions, microphoneState } from "./audio";
 import { createStreamingActions, estadoDaTransmissao } from "./streaming";
 import { createCameraActions, cameraState } from "./camera";
 import { keepNativeCall } from "@/lib/native/background";
@@ -113,7 +113,7 @@ function terminarSessao(motivo: string | null): void {
   forgetRefresh();
   // Without a session there is no room: loosen the media connections and the microphone.
   desmontarPares();
-  pararMicrofone();
+  stopMicrophone();
   void keepNativeCall(false);
   void cameraActions.stopCamera();
   if (useStreaming.getState().sharing) void stopStreaming();
@@ -160,7 +160,7 @@ const pares = new PeerManager({
   cameraQuality: () => useCamera.getState().quality,
   meuId: () => useCall.getState().meuId,
   tracksLocais: () => ({
-    microfone: estadoDoMicrofone.processado?.getAudioTracks()[0] ?? null,
+    microfone: microphoneState.processed?.getAudioTracks()[0] ?? null,
     somDaTransmissao: estadoDaTransmissao.som?.getAudioTracks()[0] ?? null,
     tela: estadoDaTransmissao.telaStream?.getVideoTracks()[0] ?? null,
     camera: cameraState.stream?.getVideoTracks()[0] ?? null,
@@ -202,11 +202,11 @@ const acoesDeTransmissao = createStreamingActions({
 });
 
 const acoesDeAudio = createAudioActions({
-  avisar: (message) => avisar(message),
-  anunciarPresenca,
-  som,
-  aplicarVolumesDe,
-  atualizarTracks: () => pares.atualizarTracks(),
+  notify: (message) => avisar(message),
+  announcePresence: anunciarPresenca,
+  sound: som,
+  applyVolumesOf: aplicarVolumesDe,
+  updateTracks: () => pares.atualizarTracks(),
 });
 
 const cameraActions = createCameraActions({
@@ -518,7 +518,7 @@ function tratar(message: ServerMessage): void {
       atualizarTransmissoes();
       // The capture was closed when leaving the previous call: it reopens if the person
       // is unmuted, instead of leaving it "unmuted" and without audio.
-      void acoesDeAudio.aplicarMicrofoneNaSala();
+      void acoesDeAudio.applyMicrophoneInRoom();
       som(message.movido ? "moved" : "joined");
       return;
     }
@@ -631,12 +631,12 @@ function tratar(message: ServerMessage): void {
       // When the moderator removes the punishment, the local state that was forced
       // comes back too. The user can still mute/deafen by themselves afterwards.
       if (!message.surdo && eraSurdoServidor && audio.surdo) {
-        void acoesDeAudio.alternarSurdez();
+        void acoesDeAudio.toggleDeafened();
       } else if (!message.mudo && eraMudoServidor && audio.mudo) {
-        void acoesDeAudio.alternarMicrofone();
+        void acoesDeAudio.toggleMicrophone();
       }
       if (message.mudo && !audio.mudo) {
-        acoesDeAudio.pararMicrofone();
+        acoesDeAudio.stopMicrophone();
         audio.definirMudo(true);
         void pares.atualizarTracks();
         anunciarPresenca();
@@ -1092,27 +1092,27 @@ export function sairDaSala(): void {
   sinalizacao.salaParaRetomar = null;
   void keepNativeCall(false);
   if (useStreaming.getState().sharing) void stopStreaming();
-  pararMicrofone();
+  stopMicrophone();
   void cameraActions.stopCamera();
   anunciarPresenca();
 }
 
 // Audio and microphone actions.
 export const setMicrophoneCapture = acoesDeAudio.setMicrophoneCapture;
-export const alternarMicrofone = acoesDeAudio.alternarMicrofone;
-const pararMicrofone = acoesDeAudio.pararMicrofone;
-export const alternarSurdez = acoesDeAudio.alternarSurdez;
-export const alternarSoSom = acoesDeAudio.alternarSoSom;
-export const ajustarVolumeGeral = acoesDeAudio.ajustarVolumeGeral;
-export const ajustarVolumeDoParticipante =
-  acoesDeAudio.ajustarVolumeDoParticipante;
-export const ajustarGanhoDoMicrofone = acoesDeAudio.ajustarGanhoDoMicrofone;
-export const ajustarSensibilidade = acoesDeAudio.ajustarSensibilidade;
-export const trocarPreferenciasDoMicrofone =
-  acoesDeAudio.trocarPreferenciasDoMicrofone;
-export const trocarMicrofone = acoesDeAudio.trocarMicrofone;
-export const trocarSaida = acoesDeAudio.trocarSaida;
-export const trocarModoDeSupressao = acoesDeAudio.trocarModoDeSupressao;
+export const toggleMicrophone = acoesDeAudio.toggleMicrophone;
+const stopMicrophone = acoesDeAudio.stopMicrophone;
+export const toggleDeafened = acoesDeAudio.toggleDeafened;
+export const toggleDeafenedOnly = acoesDeAudio.toggleDeafenedOnly;
+export const adjustMasterVolume = acoesDeAudio.adjustMasterVolume;
+export const adjustParticipantVolume =
+  acoesDeAudio.adjustParticipantVolume;
+export const adjustMicrophoneGain = acoesDeAudio.adjustMicrophoneGain;
+export const adjustSensitivity = acoesDeAudio.adjustSensitivity;
+export const changeMicrophonePreferences =
+  acoesDeAudio.changeMicrophonePreferences;
+export const changeMicrophone = acoesDeAudio.changeMicrophone;
+export const changeOutput = acoesDeAudio.changeOutput;
+export const changeSuppressionMode = acoesDeAudio.changeSuppressionMode;
 export const microphoneLevel = acoesDeAudio.microphoneLevel;
 
 // Screen sharing and system audio.
@@ -1131,7 +1131,7 @@ export const temSomDaTransmissao = acoesDeTransmissao.temSomDaTransmissao;
  */
 export function diagnosticoDeAudio() {
   const doContexto = contextData();
-  const mic = estadoDoMicrofone.bruto?.getAudioTracks()[0]?.getSettings();
+  const mic = microphoneState.raw?.getAudioTracks()[0]?.getSettings();
   const sistema = estadoDaTransmissao.somBruto ?? estadoDaTransmissao.som;
   const sound = sistema?.getAudioTracks()[0]?.getSettings();
   return {
@@ -1194,8 +1194,8 @@ export function reconectarAgora(): void {
 export const internos = () => ({
   pares,
   sinalizacao,
-  microfoneBruto: estadoDoMicrofone.bruto,
-  microfoneProcessado: estadoDoMicrofone.processado,
+  rawMicrophone: microphoneState.raw,
+  processedMicrophone: microphoneState.processed,
   telaStream: estadoDaTransmissao.telaStream,
   somDaTransmissao: estadoDaTransmissao.som,
   somDaTransmissaoBruto: estadoDaTransmissao.somBruto,

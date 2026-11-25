@@ -5,8 +5,8 @@ import { ScreenIcon } from "@/components/Icons/screen";
 import { CameraIcon } from "@/components/Icons/camera";
 import {
   openScreenSelector,
-  alternarMicrofone,
-  alternarSurdez,
+  toggleMicrophone,
+  toggleDeafened,
   toggleCamera,
   startStreaming,
   stopStreaming,
@@ -124,7 +124,7 @@ export function ControlesDaChamada({
             aria-pressed={mudo}
             disabled={!podeFalar || mudoServidor}
             data-testid="botao-microfone"
-            onClick={() => void alternarMicrofone()}
+            onClick={() => void toggleMicrophone()}
           >
             <span className="control-icon">
               <MicIcon isMuted={mudo} />
@@ -150,7 +150,7 @@ export function ControlesDaChamada({
             aria-pressed={surdo}
             disabled={surdoServidor}
             data-testid="botao-surdez"
-            onClick={() => void alternarSurdez()}
+            onClick={() => void toggleDeafened()}
           >
             <span className="control-icon">
               <PhoneIcon isMuted={surdo} />

@@ -8,8 +8,8 @@ import { useCamera } from "@/stores/camera";
 import { ControlesDaChamada } from "./CallControls";
 
 vi.mock("@/lib/runtime", () => ({
-  alternarMicrofone: vi.fn(),
-  alternarSurdez: vi.fn(),
+  toggleMicrophone: vi.fn(),
+  toggleDeafened: vi.fn(),
   toggleCamera: vi.fn(),
   sairDaSala: vi.fn(),
   stopStreaming: vi.fn(),
@@ -35,7 +35,7 @@ describe("ControlesDaChamada", () => {
     const botao = screen.getByTestId("botao-microfone");
     expect(botao).toHaveAccessibleName("Ligar microfone");
     await userEvent.click(botao);
-    expect(runtime.alternarMicrofone).toHaveBeenCalledOnce();
+    expect(runtime.toggleMicrophone).toHaveBeenCalledOnce();
 
     act(() => useAudio.setState({ mudo: false }));
     expect(screen.getByTestId("botao-microfone")).toHaveAccessibleName("Desligar microfone");

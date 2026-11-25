@@ -1,7 +1,7 @@
 import "@/components/Panel.css";
 import { useTranslation } from "react-i18next";
 import { useFloatingPanel } from "@/hooks/useFloatingPanel";
-import { ajustarVolumeDoParticipante, temSomDaTransmissao } from "@/lib/runtime";
+import { adjustParticipantVolume, temSomDaTransmissao } from "@/lib/runtime";
 import { useAudio } from "@/stores/audio";
 
 export interface AlvoDoVolume {
@@ -27,8 +27,8 @@ export function PainelDeVolume({ alvo, aoFechar }: Props) {
 
   if (!alvo) return null;
   const settings = volumesDe(alvo.nome);
-  const mudar = (mudanca: Parameters<typeof ajustarVolumeDoParticipante>[2]) =>
-    ajustarVolumeDoParticipante(alvo.peerId, alvo.nome, mudanca);
+  const mudar = (mudanca: Parameters<typeof adjustParticipantVolume>[2]) =>
+    adjustParticipantVolume(alvo.peerId, alvo.nome, mudanca);
 
   return (
     <section
