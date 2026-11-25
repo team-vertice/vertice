@@ -347,7 +347,7 @@ export function PainelDeEfeitos({ ancora, aoFechar }: Props) {
   const { t } = useTranslation();
   const aberto = Boolean(ancora);
   const [criando, setCriando] = useState(false);
-  const list = useEffects((e) => e.lista);
+  const list = useEffects((e) => e.list);
   const room = useCall((e) => e.sala);
   // Creating effect requires role permission in server mode; on site, everyone creates.
   const modo = useCall((e) => e.modo);

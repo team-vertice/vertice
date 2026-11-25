@@ -25,7 +25,7 @@ const efeito = (id: string, text: string) => ({
 describe("effects panel", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    useEffects.setState({ lista: [], carregada: true, tocando: {} });
+    useEffects.setState({ list: [], loaded: true, playing: {} });
     useCall.setState({ sala: { code: "X", name: "x", description: "", icon: "" } });
   });
 
@@ -35,7 +35,7 @@ describe("effects panel", () => {
   });
 
   it("shows the list and plays the clicked effect", () => {
-    useEffects.setState({ lista: [efeito("a", "Aplausos"), efeito("b", "Buzina")] });
+    useEffects.setState({ list: [efeito("a", "Aplausos"), efeito("b", "Buzina")] });
     render(<PainelDeEfeitos ancora={ancora} aoFechar={() => {}} />);
     expect(screen.getByText("Aplausos")).toBeTruthy();
     fireEvent.click(screen.getByTestId("efeito-b"));
@@ -43,13 +43,13 @@ describe("effects panel", () => {
   });
 
   it("grid has maximum height with scrolling", () => {
-    useEffects.setState({ lista: [efeito("a", "Aplausos")] });
+    useEffects.setState({ list: [efeito("a", "Aplausos")] });
     render(<PainelDeEfeitos ancora={ancora} aoFechar={() => {}} />);
     expect(screen.getByTestId("efeitos-grade").className).toContain("efeitos-grade");
   });
 
   it("remove only after confirming", () => {
-    useEffects.setState({ lista: [efeito("a", "Aplausos")] });
+    useEffects.setState({ list: [efeito("a", "Aplausos")] });
     const confirm = vi.spyOn(window, "confirm");
     render(<PainelDeEfeitos ancora={ancora} aoFechar={() => {}} />);
     confirm.mockReturnValueOnce(false);
@@ -62,7 +62,7 @@ describe("effects panel", () => {
 
   it("without room, effects are disabled", () => {
     useCall.setState({ sala: null });
-    useEffects.setState({ lista: [efeito("a", "Aplausos")] });
+    useEffects.setState({ list: [efeito("a", "Aplausos")] });
     render(<PainelDeEfeitos ancora={ancora} aoFechar={() => {}} />);
     expect((screen.getByTestId("efeito-a") as HTMLButtonElement).disabled).toBe(true);
   });
@@ -83,7 +83,7 @@ describe("effects panel", () => {
 
   it("deafened user does not use the effects", () => {
     useAudio.setState({ surdo: true });
-    useEffects.setState({ lista: [efeito("a", "Aplausos")] });
+    useEffects.setState({ list: [efeito("a", "Aplausos")] });
     render(<PainelDeEfeitos ancora={ancora} aoFechar={() => {}} />);
     expect((screen.getByTestId("efeito-a") as HTMLButtonElement).disabled).toBe(true);
     expect(screen.getByTestId("efeitos-surdo")).toBeTruthy();

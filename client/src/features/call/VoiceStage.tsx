@@ -6,7 +6,7 @@ import { useCall } from "@/stores/call";
 import { IconeDoEfeito } from "@/features/effects/EffectIcon";
 import {
   useEffects,
-  type EfeitoNoCard as EfeitoNoCardTipo,
+  type EffectOnCard as EffectOnCardType,
 } from "@/stores/effects";
 import { useStreaming } from "@/stores/streaming";
 import { useCamera } from "@/stores/camera";
@@ -193,16 +193,16 @@ function DestaqueDoPalco({
   );
 }
 
-function EfeitoNoCard({ efeito }: { efeito?: EfeitoNoCardTipo }) {
-  if (!efeito) return null;
+function EffectOnCard({ effect }: { effect?: EffectOnCardType }) {
+  if (!effect) return null;
   return (
     <span
-      key={efeito.toque}
+      key={effect.tap}
       className="participant-efeito"
-      title={efeito.texto}
+      title={effect.text}
       data-testid="efeito-no-card"
     >
-      <IconeDoEfeito icone={efeito.icone} />
+      <IconeDoEfeito icone={effect.icon} />
     </span>
   );
 }
@@ -216,7 +216,7 @@ export function PalcoDeVoz({ aoAbrirVolume }: Props) {
   const vpnLocal = Boolean(
     room && vpnCode === room.code && vpnPhase === "connected",
   );
-  const tocando = useEffects((state) => state.tocando);
+  const tocando = useEffects((state) => state.playing);
   const { streams, mode, setMode } = useStreaming();
   const sharing = useStreaming((state) => state.sharing);
   const muted = useAudio((state) => state.mudo);
@@ -711,7 +711,7 @@ export function PalcoDeVoz({ aoAbrirVolume }: Props) {
             </>
           ) : (
             <>
-              <EfeitoNoCard efeito={meuId ? tocando[meuId] : undefined} />
+              <EffectOnCard effect={meuId ? tocando[meuId] : undefined} />
               <UserAvatar
                 name={meuNome}
                 avatar={perfil?.avatar}
@@ -807,7 +807,7 @@ export function PalcoDeVoz({ aoAbrirVolume }: Props) {
                 </>
               ) : (
                 <>
-                  <EfeitoNoCard efeito={tocando[person.id]} />
+                  <EffectOnCard effect={tocando[person.id]} />
                   <UserAvatar
                     name={person.name}
                     avatar={person.avatar}

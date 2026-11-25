@@ -71,22 +71,22 @@ export function ligarEfeitos(newItem: Ligacao): () => void {
         pedirLista();
         return;
       case "efeito:lista":
-        useEffects.getState().definirLista(message.efeitos);
+        useEffects.getState().setList(message.efeitos);
         return;
       case "efeito:novo":
-        useEffects.getState().adicionar(message.efeito);
+        useEffects.getState().add(message.efeito);
         void carregar(message.efeito.id); // already leaves it decoded for the first ring
         return;
       case "efeito:removido":
-        useEffects.getState().remover(message.id);
+        useEffects.getState().remove(message.id);
         buffers.delete(message.id);
         return;
       case "efeito:tocou": {
-        const { mostrar: show, esconder: hide } = useEffects.getState();
-        show(message.from, { icone: message.icone, texto: message.texto });
-        const toque = useEffects.getState().tocando[message.from]?.toque;
-        if (toque !== undefined)
-          window.setTimeout(() => hide(message.from, toque), TEMPO_DO_ICONE_MS);
+        const { show, hide } = useEffects.getState();
+        show(message.from, { icon: message.icone, text: message.texto });
+        const tap = useEffects.getState().playing[message.from]?.tap;
+        if (tap !== undefined)
+          window.setTimeout(() => hide(message.from, tap), TEMPO_DO_ICONE_MS);
         void tocarSom(message.id);
         return;
       }

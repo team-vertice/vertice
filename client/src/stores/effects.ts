@@ -3,50 +3,55 @@
 import { create } from "zustand";
 import type { Effect } from "@/types/domain";
 
-export interface EfeitoNoCard {
-  icone: string;
-  texto: string;
+export interface EffectOnCard {
+  icon: string;
+  text: string;
   /**
- * Changes with each tap, even of the same effect, to restart the animation.
- */
-  toque: number;
+   * Changes with each tap, even of the same effect, to restart the animation.
+   */
+  tap: number;
 }
 
 interface EffectsState {
-  lista: Effect[];
-  carregada: boolean;
+  list: Effect[];
+  loaded: boolean;
   /**
- * By participant id.
- */
-  tocando: Record<string, EfeitoNoCard>;
+   * By participant id.
+   */
+  playing: Record<string, EffectOnCard>;
 
-  definirLista: (lista: Effect[]) => void;
-  adicionar: (efeito: Effect) => void;
-  remover: (id: string) => void;
-  mostrar: (peerId: string, efeito: Omit<EfeitoNoCard, "toque">) => void;
-  esconder: (peerId: string, toque: number) => void;
+  setList: (list: Effect[]) => void;
+  add: (effect: Effect) => void;
+  remove: (id: string) => void;
+  show: (peerId: string, effect: Omit<EffectOnCard, "tap">) => void;
+  hide: (peerId: string, tap: number) => void;
 }
 
-let contador = 0;
+let counter = 0;
 
 export const useEffects = create<EffectsState>((set) => ({
-  lista: [],
-  carregada: false,
-  tocando: {},
+  list: [],
+  loaded: false,
+  playing: {},
 
-  definirLista: (list) => set({ lista: list, carregada: true }),
-  adicionar: (effect) =>
-    set((e) => ({
-      lista: e.lista.some((x) => x.id === effect.id) ? e.lista : [...e.lista, effect],
+  setList: (list) => set({ list, loaded: true }),
+  add: (effect) =>
+    set((state) => ({
+      list: state.list.some((item) => item.id === effect.id)
+        ? state.list
+        : [...state.list, effect],
     })),
-  remover: (id) => set((e) => ({ lista: e.lista.filter((x) => x.id !== id) })),
-  mostrar: (peerId, effect) =>
-    set((e) => ({ tocando: { ...e.tocando, [peerId]: { ...effect, toque: ++contador } } })),
-  // It only goes off if it's still the same touch: a second effect does not disappear with the timer of the first.
-  esconder: (peerId, toque) =>
-    set((e) => {
-      if (e.tocando[peerId]?.toque !== toque) return e;
-      const { [peerId]: _, ...resto } = e.tocando;
-      return { tocando: resto };
+  remove: (id) =>
+    set((state) => ({ list: state.list.filter((item) => item.id !== id) })),
+  show: (peerId, effect) =>
+    set((state) => ({
+      playing: { ...state.playing, [peerId]: { ...effect, tap: ++counter } },
+    })),
+  // It only goes off if it's still the same tap: a second effect does not disappear with the timer of the first.
+  hide: (peerId, tap) =>
+    set((state) => {
+      if (state.playing[peerId]?.tap !== tap) return state;
+      const { [peerId]: _, ...rest } = state.playing;
+      return { playing: rest };
     }),
 }));
