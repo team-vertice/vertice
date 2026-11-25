@@ -129,8 +129,8 @@ export function EntradaModal({
   const [exibicao, setExibicao] = useState(perfil?.displayName ?? "");
   const [novoUsuario, setNovoUsuario] = useState(perfil?.userName ?? "");
   const [senhaDaTroca, setSenhaDaTroca] = useState("");
-  const salvando = useIdentity((state) => state.salvando);
-  const erroDeIdentidade = useIdentity((state) => state.erro);
+  const salvando = useIdentity((state) => state.saving);
+  const erroDeIdentidade = useIdentity((state) => state.error);
 
   const exibicaoAtual = perfil?.displayName ?? perfil?.userName ?? "";
   const proximaTroca = perfil?.usernameChange?.nextChangeAt ?? null;

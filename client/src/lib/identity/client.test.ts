@@ -24,7 +24,7 @@ function canalFalso() {
 
 describe("identity client", () => {
   beforeEach(() => {
-    useIdentity.setState({ salvando: false, erro: null });
+    useIdentity.setState({ saving: false, error: null });
   });
 
   it("asks for the display name and badge you are recording", () => {
@@ -36,7 +36,7 @@ describe("identity client", () => {
     expect(falso.enviadas).toEqual([
       { type: "conta:exibicao", exibicao: "Marina Costa" },
     ]);
-    expect(useIdentity.getState().salvando).toBe(true);
+    expect(useIdentity.getState().saving).toBe(true);
   });
 
   it("change login along with password", () => {
@@ -68,8 +68,8 @@ describe("identity client", () => {
       },
     });
 
-    expect(useIdentity.getState().salvando).toBe(false);
-    expect(useIdentity.getState().erro).toBeNull();
+    expect(useIdentity.getState().saving).toBe(false);
+    expect(useIdentity.getState().error).toBeNull();
   });
 
   it("only shows the error that is from the tab account", () => {
@@ -83,8 +83,8 @@ describe("identity client", () => {
       message: "Você não tem permissão para isso.",
       origem: "cargo:criar",
     });
-    expect(useIdentity.getState().erro).toBeNull();
-    expect(useIdentity.getState().salvando).toBe(true);
+    expect(useIdentity.getState().error).toBeNull();
+    expect(useIdentity.getState().saving).toBe(true);
 
     falso.receber({
       type: "conta:erro",
@@ -92,18 +92,18 @@ describe("identity client", () => {
       codigo: "conflito",
       origem: "conta:exibicao",
     });
-    expect(useIdentity.getState().erro).toMatch(/já existe alguém/i);
-    expect(useIdentity.getState().salvando).toBe(false);
+    expect(useIdentity.getState().error).toMatch(/já existe alguém/i);
+    expect(useIdentity.getState().saving).toBe(false);
   });
 
   it("leaving clears the next person's error", () => {
     const falso = canalFalso();
     ligarIdentidade({ canal: falso.canal });
-    useIdentity.setState({ erro: "antigo", salvando: true });
+    useIdentity.setState({ error: "antigo", saving: true });
 
     falso.receber({ type: "deslogado" });
 
-    expect(useIdentity.getState().erro).toBeNull();
-    expect(useIdentity.getState().salvando).toBe(false);
+    expect(useIdentity.getState().error).toBeNull();
+    expect(useIdentity.getState().saving).toBe(false);
   });
 });

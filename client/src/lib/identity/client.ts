@@ -29,19 +29,19 @@ export function ligarIdentidade({ canal }: { canal: CanalDeIdentidade }): () => 
     switch (message.type) {
       // The server resent the profile: it worked, and the form can be returned.
       case "conta:perfil":
-        identidade().definirSalvando(false);
-        identidade().definirErro(null);
+        identidade().setSaving(false);
+        identidade().setError(null);
         return;
       case "conta:erro":
         if (!message.origem?.startsWith("conta:")) return;
-        identidade().definirSalvando(false);
-        identidade().definirErro(
+        identidade().setSaving(false);
+        identidade().setError(
           translateServerMessage(message.message),
         );
         return;
       case "sessao-expirada":
       case "deslogado":
-        identidade().limpar();
+        identidade().clear();
         return;
     }
   });
@@ -56,8 +56,8 @@ export function ligarIdentidade({ canal }: { canal: CanalDeIdentidade }): () => 
  * server refuses repeated name (nickname or login) and returns the reason.
  */
 export function setDisplayName(exibicao: string): void {
-  useIdentity.getState().definirSalvando(true);
-  useIdentity.getState().definirErro(null);
+  useIdentity.getState().setSaving(true);
+  useIdentity.getState().setError(null);
   ligacao?.enviar({ type: "conta:exibicao", exibicao });
 }
 
@@ -66,8 +66,8 @@ export function setDisplayName(exibicao: string): void {
  * her, and the server knows this.
  */
 export function trocarUsuario(user: string, password: string): void {
-  useIdentity.getState().definirSalvando(true);
-  useIdentity.getState().definirErro(null);
+  useIdentity.getState().setSaving(true);
+  useIdentity.getState().setError(null);
   ligacao?.enviar({ type: "conta:usuario", usuario: user, senha: password });
 }
 
@@ -86,11 +86,11 @@ export async function uploadAvatar(file: File): Promise<void> {
   const token = ligacao?.token;
   const identity = useIdentity.getState();
   if (!token) {
-    identity.definirErro(i18n.t("auth.account.avatarOffline"));
+    identity.setError(i18n.t("auth.account.avatarOffline"));
     throw new Error("offline");
   }
-  identity.definirSalvando(true);
-  identity.definirErro(null);
+  identity.setSaving(true);
+  identity.setError(null);
   try {
     const response = await fetch(`${serverHttpAddress()}/conta/avatar`, {
       method: "POST",
@@ -102,10 +102,10 @@ export async function uploadAvatar(file: File): Promise<void> {
     });
     const body = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(body.erro ?? i18n.t("auth.account.avatarError"));
-    identity.definirSalvando(false);
+    identity.setSaving(false);
   } catch (error) {
-    identity.definirSalvando(false);
-    identity.definirErro(
+    identity.setSaving(false);
+    identity.setError(
       error instanceof Error ? error.message : i18n.t("auth.account.avatarError"),
     );
     throw error;

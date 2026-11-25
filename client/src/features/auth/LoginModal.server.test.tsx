@@ -42,7 +42,7 @@ describe("DentroModal on the published server", () => {
   beforeEach(() => {
     localStorage.clear();
     vi.clearAllMocks();
-    useIdentity.setState({ salvando: false, erro: null });
+    useIdentity.setState({ saving: false, error: null });
     useCall.setState({
       modo: "servidor",
       autenticado: true,
@@ -197,7 +197,7 @@ describe("DentroModal on the published server", () => {
   });
 
   it("the identity error appears in the account tab", () => {
-    useIdentity.setState({ erro: "Já existe alguém com esse nome de exibição." });
+    useIdentity.setState({ error: "Já existe alguém com esse nome de exibição." });
     render(<EntradaModal aberto aoFechar={() => {}} />);
     expect(screen.getByTestId("erro-identidade")).toHaveTextContent(
       "Já existe alguém",
