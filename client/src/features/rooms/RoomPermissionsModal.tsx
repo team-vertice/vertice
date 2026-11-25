@@ -118,15 +118,15 @@ function BotaoDeAlvo({
  */
 export function PermissoesDaSalaModal({ code, grupo = null, aoFechar }: Props) {
   const { t } = useTranslation();
-  const alvoAberto = useRoomPermissions((state) => state.alvo);
-  const permanente = useRoomPermissions((state) => state.permanente);
-  const herdaGrupo = useRoomPermissions((state) => state.herdaGrupo);
-  const grupoDaSala = useRoomPermissions((state) => state.grupo);
-  const carregando = useRoomPermissions((state) => state.carregando);
-  const salvando = useRoomPermissions((state) => state.salvando);
-  const error = useRoomPermissions((state) => state.erro);
-  const permissions = useRoomPermissions((state) => state.permissoes);
-  const catalogo = useRoomPermissions((state) => state.catalogo);
+  const openTarget = useRoomPermissions((state) => state.target);
+  const permanent = useRoomPermissions((state) => state.permanent);
+  const inheritsGroup = useRoomPermissions((state) => state.inheritsGroup);
+  const roomGroup = useRoomPermissions((state) => state.group);
+  const loading = useRoomPermissions((state) => state.loading);
+  const saving = useRoomPermissions((state) => state.saving);
+  const error = useRoomPermissions((state) => state.error);
+  const permissions = useRoomPermissions((state) => state.permissions);
+  const catalog = useRoomPermissions((state) => state.catalog);
   const sala = useCall((state) =>
     state.salas.find((item) => item.code === code),
   );
@@ -134,8 +134,8 @@ export function PermissoesDaSalaModal({ code, grupo = null, aoFechar }: Props) {
   const tipoDaSala = sala?.tipo ?? "voz";
   const [vpnAtivo, setVpnAtivo] = useState(false);
   const [vpnCapacidade, setVpnCapacidade] = useState(8);
-  const roles = useRoomPermissions((state) => state.cargos);
-  const members = useRoomPermissions((state) => state.membros);
+  const roles = useRoomPermissions((state) => state.roles);
+  const members = useRoomPermissions((state) => state.members);
   const [alvo, setAlvo] = useState<string>(TARGET_ALL);
   const [busca, setBusca] = useState("");
   const vpn = sala?.vpn;
@@ -143,12 +143,12 @@ export function PermissoesDaSalaModal({ code, grupo = null, aoFechar }: Props) {
 
   const editandoGrupo = Boolean(grupo);
   const identidade = grupo ? `grupo:${grupo.id}` : code ? `sala:${code}` : null;
-  const tipoAberto = grupo ? "grupo" : ("sala" as const);
+  const openType = grupo ? "group" : ("room" as const);
   const aberto = Boolean(
     identidade &&
-      alvoAberto &&
-      alvoAberto.tipo === tipoAberto &&
-      alvoAberto.id === (grupo ? grupo.id : code),
+      openTarget &&
+      openTarget.type === openType &&
+      openTarget.id === (grupo ? grupo.id : code),
   );
 
   useEffect(() => {
@@ -211,7 +211,7 @@ export function PermissoesDaSalaModal({ code, grupo = null, aoFechar }: Props) {
     const porChave = new Map(
       ROOM_PERMISSION_CATALOG.map((item) => [item.key, item] as const),
     );
-    return (catalogo.length > 0 ? catalogo : ROOM_PERMISSION_CATALOG)
+    return (catalog.length > 0 ? catalog : ROOM_PERMISSION_CATALOG)
       // A text room has no call: voice keys would be choices without effect. The group
       // screen keeps the whole catalog because its rooms may be of both kinds.
       .filter(
@@ -232,7 +232,7 @@ export function PermissoesDaSalaModal({ code, grupo = null, aoFechar }: Props) {
             item.category ?? client?.category ?? ("geral" as const),
         };
       });
-  }, [catalogo, t, grupo, tipoDaSala]);
+  }, [catalog, t, grupo, tipoDaSala]);
   const grupos = useMemo(() => {
     const ordem = ["geral", "texto", "voz"] as const;
     return ordem
@@ -260,7 +260,7 @@ export function PermissoesDaSalaModal({ code, grupo = null, aoFechar }: Props) {
  * What the group decides for the chosen target — only when the room inherits.
  */
   const doGrupo = (key: RoomPermission): PermissionValue | undefined =>
-    !editandoGrupo && herdaGrupo ? grupoDaSala?.permissoes?.[alvo]?.[key] : undefined;
+    !editandoGrupo && inheritsGroup ? roomGroup?.permissions?.[alvo]?.[key] : undefined;
 
   return (
     <Modal
@@ -281,7 +281,7 @@ export function PermissoesDaSalaModal({ code, grupo = null, aoFechar }: Props) {
       className="permissoes-sala"
       footer={
         code && !editandoGrupo ? (
-          permanente ? (
+          permanent ? (
             <span className="sala-permissoes__rodape-nota" data-testid="sala-permanente">
               {t("rooms.permissions.permanent")}
             </span>
@@ -325,24 +325,24 @@ export function PermissoesDaSalaModal({ code, grupo = null, aoFechar }: Props) {
         </p>
       )}
 
-      {!editandoGrupo && !carregando && (
+      {!editandoGrupo && !loading && (
         <section
           className="sala-permissoes__heranca"
           aria-label={t("rooms.permissions.inheritAria")}
         >
-          {grupoDaSala ? (
+          {roomGroup ? (
             <>
               <button
                 type="button"
                 role="switch"
-                aria-checked={herdaGrupo}
+                aria-checked={inheritsGroup}
                 aria-label={t("rooms.permissions.inherit", {
-                  grupo: grupoDaSala.nome,
+                  grupo: roomGroup.name,
                 })}
-                className={`sala-permissoes__switch${herdaGrupo ? " is-ligado" : ""}`}
+                className={`sala-permissoes__switch${inheritsGroup ? " is-ligado" : ""}`}
                 data-testid="sala-herdar-grupo"
-                disabled={salvando}
-                onClick={() => code && setRoomInheritance(code, !herdaGrupo)}
+                disabled={saving}
+                onClick={() => code && setRoomInheritance(code, !inheritsGroup)}
               >
                 <span aria-hidden="true" />
               </button>
@@ -350,21 +350,21 @@ export function PermissoesDaSalaModal({ code, grupo = null, aoFechar }: Props) {
                 <strong>
                   <Trans
                     i18nKey="rooms.permissions.inheritTitle"
-                    values={{ grupo: grupoDaSala.nome }}
+                    values={{ grupo: roomGroup.name }}
                     components={{ b: <b /> }}
                   />
                 </strong>
                 <small>
-                  {herdaGrupo
+                  {inheritsGroup
                     ? t("rooms.permissions.inheritOn")
                     : t("rooms.permissions.inheritOff")}
                 </small>
               </span>
               <span
-                className={`sala-permissoes__heranca-selo${herdaGrupo ? " is-ativa" : ""}`}
+                className={`sala-permissoes__heranca-selo${inheritsGroup ? " is-ativa" : ""}`}
                 data-testid="estado-heranca"
               >
-                {herdaGrupo
+                {inheritsGroup
                   ? t("rooms.permissions.inheriting")
                   : t("rooms.permissions.separate")}
               </span>
@@ -438,7 +438,7 @@ export function PermissoesDaSalaModal({ code, grupo = null, aoFechar }: Props) {
                 type="button"
                 className="primary-button"
                 data-testid="salvar-rede-sala"
-                disabled={salvando}
+                disabled={saving}
                 onClick={() =>
                   code &&
                   setRoomVpn(code, {
@@ -457,9 +457,9 @@ export function PermissoesDaSalaModal({ code, grupo = null, aoFechar }: Props) {
           </section>
         )}
 
-      {carregando ? (
+      {loading ? (
         <div
-          className="sala-permissoes__carregando"
+          className="sala-permissoes__loading"
           role="status"
           aria-label={t("rooms.permissions.loading")}
         >
@@ -637,7 +637,7 @@ export function PermissoesDaSalaModal({ code, grupo = null, aoFechar }: Props) {
                           data-valor={chaveDoTeste}
                           className={atual === value ? "is-ativo" : ""}
                           aria-pressed={atual === value}
-                          disabled={salvando}
+                          disabled={saving}
                           data-testid={`sala-permissao-${alvo}-${item.key}-${chaveDoTeste}`}
                           onClick={() => set(item.key as RoomPermission, value)}
                         >

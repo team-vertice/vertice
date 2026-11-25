@@ -26,24 +26,24 @@ const membro: Role = {
 };
 
 const VAZIO = {
-  alvo: null,
-  permanente: false,
-  herdaGrupo: false,
-  grupo: null,
-  carregando: false,
-  salvando: false,
-  erro: null,
-  permissoes: {},
-  cargos: [] as Role[],
-  membros: [],
+  target: null,
+  permanent: false,
+  inheritsGroup: false,
+  group: null,
+  loading: false,
+  saving: false,
+  error: null,
+  permissions: {},
+  roles: [] as Role[],
+  members: [],
 };
 
 const abrirStore = (extra = {}) =>
   useRoomPermissions.setState({
     ...VAZIO,
-    alvo: { tipo: "sala", id: "PATIO" },
-    cargos: [membro],
-    membros: [{ accountId: "c1", userName: "marina", owner: false }],
+    target: { type: "room", id: "PATIO" },
+    roles: [membro],
+    members: [{ accountId: "c1", userName: "marina", owner: false }],
     ...extra,
   });
 
@@ -75,7 +75,7 @@ describe("room permissions", () => {
   });
 
   it("changing targets changes the controls for that role", async () => {
-    abrirStore({ permissoes: { "@all": { acessar: "negar" } } });
+    abrirStore({ permissions: { "@all": { acessar: "negar" } } });
     render(<PermissoesDaSalaModal code="PATIO" aoFechar={() => {}} />);
     // The excepted target is marked.
     expect(screen.getByTestId("alvo-@all")).toHaveTextContent("•");
@@ -90,7 +90,7 @@ describe("room permissions", () => {
   });
 
   it("«inherit» sends null, which deletes the exception", async () => {
-    abrirStore({ permissoes: { "@all": { acessar: "negar" } } });
+    abrirStore({ permissions: { "@all": { acessar: "negar" } } });
     render(<PermissoesDaSalaModal code="PATIO" aoFechar={() => {}} />);
     await userEvent.click(screen.getByTestId("sala-permissao-@all-acessar-herdar"));
     expect(rooms.setRoomPermission).toHaveBeenCalledWith(
@@ -111,14 +111,14 @@ describe("room permissions", () => {
   });
 
   it("room default warns that it cannot be deleted", () => {
-    abrirStore({ permanente: true });
+    abrirStore({ permanent: true });
     render(<PermissoesDaSalaModal code="PATIO" aoFechar={() => {}} />);
     expect(screen.queryByTestId("sala-deleteMessage")).toBeNull();
     expect(screen.getByTestId("sala-permanente")).toBeInTheDocument();
   });
 
   it("shows the error that the server returned", () => {
-    abrirStore({ erro: "Você não pode gerenciar as permissões desta sala." });
+    abrirStore({ error: "Você não pode gerenciar as permissões desta sala." });
     render(<PermissoesDaSalaModal code="PATIO" aoFechar={() => {}} />);
     expect(screen.getByTestId("erro-permissoes-sala")).toHaveTextContent(
       /não pode gerenciar/i,
@@ -126,7 +126,7 @@ describe("room permissions", () => {
   });
 
   it("turns group inheritance on and off (separate option, reversible)", async () => {
-    abrirStore({ grupo: { id: "g-voz", nome: "Salas de voz", permissoes: {} } });
+    abrirStore({ group: { id: "g-voz", name: "Salas de voz", permissions: {} } });
     render(<PermissoesDaSalaModal code="PATIO" aoFechar={() => {}} />);
     const interruptor = screen.getByTestId("sala-herdar-grupo");
     expect(interruptor).toHaveAttribute("aria-checked", "false");
@@ -136,8 +136,8 @@ describe("room permissions", () => {
 
   it("turning off inheritance sends inherit: false", async () => {
     abrirStore({
-      herdaGrupo: true,
-      grupo: { id: "g-voz", nome: "Salas de voz", permissoes: {} },
+      inheritsGroup: true,
+      group: { id: "g-voz", name: "Salas de voz", permissions: {} },
     });
     render(<PermissoesDaSalaModal code="PATIO" aoFechar={() => {}} />);
     expect(screen.getByTestId("sala-herdar-grupo")).toHaveAttribute("aria-checked", "true");
@@ -146,7 +146,7 @@ describe("room permissions", () => {
   });
 
   it("room outside group warns that there is nowhere to inherit from", () => {
-    abrirStore({ grupo: null });
+    abrirStore({ group: null });
     render(<PermissoesDaSalaModal code="PATIO" aoFechar={() => {}} />);
     expect(screen.getByTestId("sem-grupo-para-herdar")).toBeInTheDocument();
     expect(screen.queryByTestId("sala-herdar-grupo")).toBeNull();
@@ -154,8 +154,8 @@ describe("room permissions", () => {
 
   it("when the room inherits, the value that comes from the group appears", () => {
     abrirStore({
-      herdaGrupo: true,
-      grupo: { id: "g-voz", nome: "Salas de voz", permissoes: { "@all": { conversar: "negar" } } },
+      inheritsGroup: true,
+      group: { id: "g-voz", name: "Salas de voz", permissions: { "@all": { conversar: "negar" } } },
     });
     render(<PermissoesDaSalaModal code="PATIO" aoFechar={() => {}} />);
     expect(screen.getByTestId("sala-permissao-conversar-do-grupo")).toHaveTextContent(
@@ -166,9 +166,9 @@ describe("room permissions", () => {
   it("in the group, changes go to the group and not to the room", async () => {
     useRoomPermissions.setState({
       ...VAZIO,
-      alvo: { tipo: "grupo", id: "g-voz", nome: "Salas de voz" },
-      cargos: [membro],
-      membros: [{ accountId: "c1", userName: "marina", owner: false }],
+      target: { type: "group", id: "g-voz", name: "Salas de voz" },
+      roles: [membro],
+      members: [{ accountId: "c1", userName: "marina", owner: false }],
     });
     render(
       <PermissoesDaSalaModal

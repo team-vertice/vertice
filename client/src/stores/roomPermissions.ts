@@ -25,111 +25,146 @@ interface WireCatalogItem {
   categoria?: RoomPermissionCategory;
 }
 
-interface PermissionsState {
-  /**
- * What is open on the screen: a room or a group; null = closed.
- */
-  alvo: PermissionTarget | null;
-  /**
- * Standard room (Courtyard, Studio, Balcony): cannot be deleted.
- */
-  permanente: boolean;
-  /**
- * Does the room inherit its group's exceptions? (group: always false)
- */
-  herdaGrupo: boolean;
-  /**
- * Open Room Group — that's what the legacy switch offers.
- */
-  grupo: RoomGroupState | null;
-  carregando: boolean;
-  salvando: boolean;
-  erro: string | null;
+interface WirePermissionTarget {
+  tipo: "sala" | "grupo";
+  id: string;
+  nome?: string;
+}
+
+interface WireGroupState {
+  id: string;
+  nome: string;
   permissoes: RoomPermissions;
-  catalogo: CatalogItem[];
+}
+
+interface WirePermissionsResponse {
+  alvo: WirePermissionTarget;
+  permanente?: boolean;
+  herdaGrupo?: boolean;
+  grupo?: WireGroupState | null;
+  permissoes: RoomPermissions;
+  catalogo?: WireCatalogItem[];
   cargos: Role[];
   membros: RoomMember[];
+}
 
-  abrir: (alvo: PermissionTarget) => void;
-  fechar: () => void;
-  aplicar: (dados: {
-    alvo: PermissionTarget;
-    permanente?: boolean;
-    herdaGrupo?: boolean;
-    grupo?: RoomGroupState | null;
-    permissoes: RoomPermissions;
-    catalogo?: WireCatalogItem[];
-    cargos: Role[];
-    membros: RoomMember[];
-  }) => void;
-  definirSalvando: (salvando: boolean) => void;
-  definirErro: (erro: string | null) => void;
+interface RoomPermissionsState {
+  /**
+   * What is open on the screen: a room or a group; null = closed.
+   */
+  target: PermissionTarget | null;
+  /**
+   * Standard room (Courtyard, Studio, Balcony): cannot be deleted.
+   */
+  permanent: boolean;
+  /**
+   * Does the room inherit its group's exceptions? (group: always false)
+   */
+  inheritsGroup: boolean;
+  /**
+   * Open Room Group — that's what the legacy switch offers.
+   */
+  group: RoomGroupState | null;
+  loading: boolean;
+  saving: boolean;
+  error: string | null;
+  permissions: RoomPermissions;
+  catalog: CatalogItem[];
+  roles: Role[];
+  members: RoomMember[];
+
+  open: (target: PermissionTarget) => void;
+  close: () => void;
+  apply: (data: WirePermissionsResponse) => void;
+  setSaving: (saving: boolean) => void;
+  setError: (error: string | null) => void;
 }
 
 /**
  * Identity of what is open: room (code) or group (id + name).
  */
 export interface PermissionTarget {
-  tipo: "sala" | "grupo";
+  type: "room" | "group";
   id: string;
   /**
- * Group name; the room is known by code.
- */
-  nome?: string;
+   * Group name; the room is known by code.
+   */
+  name?: string;
 }
 
 export interface RoomGroupState {
   id: string;
-  nome: string;
-  permissoes: RoomPermissions;
+  name: string;
+  permissions: RoomPermissions;
 }
 
-const VAZIO = {
-  permanente: false,
-  herdaGrupo: false,
-  grupo: null,
-  carregando: false,
-  salvando: false,
-  erro: null,
-  permissoes: {} as RoomPermissions,
-  cargos: [] as Role[],
-  membros: [] as RoomMember[],
+const EMPTY = {
+  permanent: false,
+  inheritsGroup: false,
+  group: null,
+  loading: false,
+  saving: false,
+  error: null,
+  permissions: {} as RoomPermissions,
+  roles: [] as Role[],
+  members: [] as RoomMember[],
 };
 
-export const useRoomPermissions = create<PermissionsState>((set) => ({
-  alvo: null,
-  catalogo: ROOM_PERMISSION_CATALOG,
-  ...VAZIO,
+export const useRoomPermissions = create<RoomPermissionsState>((set) => ({
+  target: null,
+  catalog: ROOM_PERMISSION_CATALOG,
+  ...EMPTY,
 
-  abrir: (alvo) => set({ alvo, catalogo: ROOM_PERMISSION_CATALOG, ...VAZIO, carregando: true }),
-  fechar: () => set({ alvo: null, ...VAZIO }),
-  aplicar: ({ alvo, permanente, herdaGrupo, grupo, permissoes, catalogo, cargos, membros }) =>
+  open: (target) =>
+    set({ target, catalog: ROOM_PERMISSION_CATALOG, ...EMPTY, loading: true }),
+  close: () => set({ target: null, ...EMPTY }),
+  apply: ({
+    alvo,
+    permanente,
+    herdaGrupo,
+    grupo,
+    permissoes,
+    catalogo,
+    cargos,
+    membros,
+  }) =>
     set((state) => {
+      const target: PermissionTarget = {
+        type: alvo.tipo === "grupo" ? "group" : "room",
+        id: alvo.id,
+        name: alvo.nome,
+      };
       // Response from another target (screen switched or closed) does not overwrite anything.
-      if (!state.alvo || state.alvo.tipo !== alvo.tipo || state.alvo.id !== alvo.id)
+      if (
+        !state.target ||
+        state.target.type !== target.type ||
+        state.target.id !== target.id
+      )
         return state;
       return {
-        permanente: Boolean(permanente),
-        herdaGrupo: Boolean(herdaGrupo),
-        grupo: grupo ?? null,
-        carregando: false,
-        salvando: false,
-        erro: null,
-        permissoes: permissoes ?? {},
-        catalogo: catalogo?.length
+        permanent: Boolean(permanente),
+        inheritsGroup: Boolean(herdaGrupo),
+        group: grupo
+          ? { id: grupo.id, name: grupo.nome, permissions: grupo.permissoes }
+          : null,
+        loading: false,
+        saving: false,
+        error: null,
+        permissions: permissoes ?? {},
+        catalog: catalogo?.length
           ? catalogo.map((item) => ({
               key: item.chave,
               label: item.rotulo,
               description: item.descricao,
               category: item.categoria ?? "geral",
             }))
-          : state.catalogo,
-        cargos,
-        membros,
+          : state.catalog,
+        roles: cargos,
+        members: membros,
       };
     }),
-  definirSalvando: (salvando) => set({ salvando }),
-  definirErro: (error) => set({ erro: error, carregando: false, salvando: false }),
+  setSaving: (saving) => set({ saving }),
+  setError: (error) => set({ error, loading: false, saving: false }),
 }));
 
 /**
@@ -137,6 +172,6 @@ export const useRoomPermissions = create<PermissionsState>((set) => ({
  */
 export const exceptionValue = (
   permissions: RoomPermissions,
-  alvo: string,
+  target: string,
   key: RoomPermission,
-): PermissionValue | undefined => permissions?.[alvo]?.[key];
+): PermissionValue | undefined => permissions?.[target]?.[key];

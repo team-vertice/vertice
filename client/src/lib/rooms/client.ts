@@ -18,7 +18,7 @@ export function connectRoomPermissions({ canal }: { canal: RoomsChannel }): () =
   const desligar = canal.aoReceber((message) => {
     switch (message.type) {
       case "sala:permissoes":
-        permissions().aplicar({
+        permissions().apply({
           alvo: { tipo: "sala", id: message.code },
           permanente: message.permanente,
           herdaGrupo: message.herdaGrupo,
@@ -30,7 +30,7 @@ export function connectRoomPermissions({ canal }: { canal: RoomsChannel }): () =
         });
         return;
       case "sala:grupo:permissoes":
-        permissions().aplicar({
+        permissions().apply({
           alvo: { tipo: "grupo", id: message.grupoId, nome: message.nome },
           permissoes: message.permissoes,
           catalogo: message.catalogo,
@@ -39,19 +39,19 @@ export function connectRoomPermissions({ canal }: { canal: RoomsChannel }): () =
         });
         return;
       case "sala:erro":
-        permissions().definirErro(
+        permissions().setError(
           translateServerMessage(message.message),
         );
         return;
       case "sala:rede:estado":
         // The network update was accepted; the same message also refreshes
         // the room badge through the regular room list.
-        permissions().definirSalvando(false);
+        permissions().setSaving(false);
         return;
       case "sala-apagada": {
         // The deleted room no longer has permissions to show.
-        const aberto = permissions().alvo;
-        if (aberto?.tipo === "sala" && aberto.id === message.code) permissions().fechar();
+        const aberto = permissions().target;
+        if (aberto?.type === "room" && aberto.id === message.code) permissions().close();
         return;
       }
     }
@@ -66,7 +66,7 @@ export function connectRoomPermissions({ canal }: { canal: RoomsChannel }): () =
  * Open a room screen and ask the server for the exception map.
  */
 export function openRoomPermissions(code: string): void {
-  useRoomPermissions.getState().abrir({ tipo: "sala", id: code });
+  useRoomPermissions.getState().open({ type: "room", id: code });
   ligacao?.enviar({ type: "sala:permissoes", code });
 }
 
@@ -75,12 +75,12 @@ export function openRoomPermissions(code: string): void {
  * Only Owner/Administrator gets here (the server checks again).
  */
 export function openGroupPermissions(grupoId: string, name: string): void {
-  useRoomPermissions.getState().abrir({ tipo: "grupo", id: grupoId, nome: name });
+  useRoomPermissions.getState().open({ type: "group", id: grupoId, name });
   ligacao?.enviar({ type: "sala:grupo:permissoes", grupoId });
 }
 
 export function closeRoomPermissions(): void {
-  useRoomPermissions.getState().fechar();
+  useRoomPermissions.getState().close();
 }
 
 /**
@@ -93,8 +93,8 @@ export function setRoomPermission(
   value: PermissionValue | null,
 ): void {
   const state = useRoomPermissions.getState();
-  state.definirErro(null);
-  state.definirSalvando(true);
+  state.setError(null);
+  state.setSaving(true);
   ligacao?.enviar({ type: "sala:permissao", code, alvo, chave: key, valor: value });
 }
 
@@ -108,8 +108,8 @@ export function setGroupPermission(
   value: PermissionValue | null,
 ): void {
   const state = useRoomPermissions.getState();
-  state.definirErro(null);
-  state.definirSalvando(true);
+  state.setError(null);
+  state.setSaving(true);
   ligacao?.enviar({ type: "sala:grupo:permissao", grupoId, alvo, chave: key, valor: value });
 }
 
@@ -123,8 +123,8 @@ export function setRoomVpn(
   vpn: { ativo: boolean; capacidade: number },
 ): void {
   const state = useRoomPermissions.getState();
-  state.definirErro(null);
-  state.definirSalvando(true);
+  state.setError(null);
+  state.setSaving(true);
   ligacao?.enviar({
     type: "sala:rede:definir",
     code,
@@ -135,8 +135,8 @@ export function setRoomVpn(
 
 export function setRoomInheritance(code: string, herdar: boolean): void {
   const state = useRoomPermissions.getState();
-  state.definirErro(null);
-  state.definirSalvando(true);
+  state.setError(null);
+  state.setSaving(true);
   ligacao?.enviar({ type: "sala:herdar", code, herdar });
 }
 
