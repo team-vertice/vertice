@@ -1,52 +1,52 @@
 import { describe, expect, it } from "vitest";
-import { naoLidas, useNotifications } from "./notifications";
+import { unreadCount, useNotifications } from "./notifications";
 
 const base = {
-  tipo: "mensagem" as const,
-  titulo: "bia",
-  texto: "oi",
-  sala: { code: "PATIO", name: "Pátio" },
-  autorNome: "bia",
+  type: "message" as const,
+  title: "bia",
+  body: "hi",
+  room: { code: "PATIO", name: "Pátio" },
+  authorName: "bia",
 };
 
 describe("notification center", () => {
   it("adds newest first, counts unread and marks all as read", () => {
-    useNotifications.setState({ itens: [] });
+    useNotifications.setState({ items: [] });
     const store = useNotifications.getState();
-    store.adicionar(base);
-    store.adicionar({ ...base, tipo: "atencao", texto: "chamou você" });
+    store.add(base);
+    store.add({ ...base, type: "attention", body: "called you" });
 
-    let itens = useNotifications.getState().itens;
-    expect(itens).toHaveLength(2);
-    expect(itens[0]?.tipo).toBe("atencao");
-    expect(naoLidas(itens)).toBe(2);
+    let items = useNotifications.getState().items;
+    expect(items).toHaveLength(2);
+    expect(items[0]?.type).toBe("attention");
+    expect(unreadCount(items)).toBe(2);
 
-    useNotifications.getState().marcarTodasLidas();
-    itens = useNotifications.getState().itens;
-    expect(naoLidas(itens)).toBe(0);
+    useNotifications.getState().markAllRead();
+    items = useNotifications.getState().items;
+    expect(unreadCount(items)).toBe(0);
   });
 
   it("marks one item and clears the center", () => {
-    useNotifications.setState({ itens: [] });
-    const item = useNotifications.getState().adicionar(base);
-    useNotifications.getState().marcarLida(item.id);
-    expect(useNotifications.getState().itens[0]?.lida).toBe(true);
+    useNotifications.setState({ items: [] });
+    const item = useNotifications.getState().add(base);
+    useNotifications.getState().markRead(item.id);
+    expect(useNotifications.getState().items[0]?.read).toBe(true);
 
-    useNotifications.getState().limpar();
-    expect(useNotifications.getState().itens).toEqual([]);
+    useNotifications.getState().clear();
+    expect(useNotifications.getState().items).toEqual([]);
   });
 
   it("keeps the room and author identifiers", () => {
-    useNotifications.setState({ itens: [] });
-    useNotifications.getState().adicionar({
+    useNotifications.setState({ items: [] });
+    useNotifications.getState().add({
       ...base,
-      tipo: "atencao",
-      autorId: "peer-1",
-      autorNome: "Bia",
+      type: "attention",
+      authorId: "peer-1",
+      authorName: "Bia",
     });
-    const item = useNotifications.getState().itens[0]!;
-    expect(item.sala).toEqual({ code: "PATIO", name: "Pátio" });
-    expect(item.autorId).toBe("peer-1");
-    expect(item.autorNome).toBe("Bia");
+    const item = useNotifications.getState().items[0]!;
+    expect(item.room).toEqual({ code: "PATIO", name: "Pátio" });
+    expect(item.authorId).toBe("peer-1");
+    expect(item.authorName).toBe("Bia");
   });
 });

@@ -317,12 +317,12 @@ export function App() {
   );
 
   const abrirNotificacao = useCallback((item: AppNotification) => {
-    if (!item.sala) return;
+    if (!item.room) return;
     setInicio(false);
-    if (useCall.getState().sala?.code === item.sala.code) return;
+    if (useCall.getState().sala?.code === item.room.code) return;
     const alvo = useCall
       .getState()
-      .salas.find((sala) => sala.code === item.sala?.code);
+      .salas.find((sala) => sala.code === item.room?.code);
     if (alvo?.tipo === "texto") openTextRoom(alvo.code);
     else if (alvo) entrarNaSala(alvo.code);
   }, []);

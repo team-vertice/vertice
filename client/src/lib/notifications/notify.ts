@@ -29,15 +29,15 @@ function entregar(
   title: string,
   body: string,
   room: { code: string; name: string },
-  tipo: "mensagem" | "mencao",
-  autor: string,
+  type: "message" | "mention",
+  author: string,
 ): void {
-  useNotifications.getState().adicionar({
-    tipo,
-    titulo: autor,
-    texto: body,
-    sala: { code: room.code, name: room.name },
-    autorNome: autor,
+  useNotifications.getState().add({
+    type,
+    title: author,
+    body,
+    room: { code: room.code, name: room.name },
+    authorName: author,
   });
   const ponte = getDesktopBridge();
   if (ponte?.notificar) {
@@ -115,7 +115,7 @@ export function notifyIfNeeded(message: ChatMessage): void {
     title,
     message.texto ?? i18n.t("notifications.sentFile"),
     room,
-    menciona ? "mencao" : "mensagem",
+    menciona ? "mention" : "message",
     message.autor,
   );
 }
@@ -131,7 +131,7 @@ export function notifyMention({ de, sala: room, texto: text }: MencaoRecebida): 
     i18n.t("notifications.mentioned", { autor: de }),
     text,
     room,
-    "mencao",
+    "mention",
     de,
   );
 }

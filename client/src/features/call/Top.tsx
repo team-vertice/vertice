@@ -2,7 +2,7 @@ import { useTranslation } from "react-i18next";
 import { Icon } from "@/components/Icon";
 import { MedidorDePing } from "@/features/call/PingMeter";
 import { VpnRoomButton } from "@/features/vpn/VpnRoomButton";
-import { SinoDeNotificacoes } from "@/features/notifications/NotificationBell";
+import { NotificationBell } from "@/features/notifications/NotificationBell";
 import { closeChat } from "@/lib/chat/client";
 import { useCall } from "@/stores/call";
 import { useChat } from "@/stores/chat";
@@ -188,7 +188,7 @@ export function Topo({
           </button>
         )}
 
-        <SinoDeNotificacoes aoAbrir={aoAbrirNotificacao} />
+        <NotificationBell onOpen={aoAbrirNotificacao} />
       </div>
     </header>
   );

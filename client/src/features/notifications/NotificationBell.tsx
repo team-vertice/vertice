@@ -4,16 +4,16 @@ import { useTranslation } from "react-i18next";
 import { Icon } from "@/components/Icon";
 import { useFloatingPanel } from "@/hooks/useFloatingPanel";
 import {
-  naoLidas,
+  unreadCount,
   useNotifications,
   type AppNotification,
 } from "@/stores/notifications";
 import { IoNotificationsOutline } from "react-icons/io5";
 
-const chaveDoTipo = {
-  atencao: "attention",
-  mensagem: "message",
-  mencao: "mention",
+const kindKey = {
+  attention: "attention",
+  message: "message",
+  mention: "mention",
 } as const;
 import { PiVibrate } from "react-icons/pi";
 
@@ -21,91 +21,91 @@ import { PiVibrate } from "react-icons/pi";
  * Bell in the top bar: opens the in-app notification center. It exists on the
  * web too, not only in the Capacitor app.
  */
-export function SinoDeNotificacoes({
-  aoAbrir,
+export function NotificationBell({
+  onOpen,
 }: {
-  aoAbrir?: (item: AppNotification) => void;
+  onOpen?: (item: AppNotification) => void;
 }) {
   const { t } = useTranslation();
-  const itens = useNotifications((state) => state.itens);
-  const total = naoLidas(itens);
-  const [ancora, setAncora] = useState<DOMRect | null>(null);
+  const items = useNotifications((state) => state.items);
+  const total = unreadCount(items);
+  const [anchor, setAnchor] = useState<DOMRect | null>(null);
 
-  const alternar = (event: MouseEvent<HTMLButtonElement>) => {
-    if (ancora) {
-      setAncora(null);
+  const toggle = (event: MouseEvent<HTMLButtonElement>) => {
+    if (anchor) {
+      setAnchor(null);
       return;
     }
-    useNotifications.getState().marcarTodasLidas();
-    setAncora(event.currentTarget.getBoundingClientRect());
+    useNotifications.getState().markAllRead();
+    setAnchor(event.currentTarget.getBoundingClientRect());
   };
 
   return (
     <>
       <button
         type="button"
-        className={`notification-bell${ancora ? " is-open" : ""}`}
+        className={`notification-bell${anchor ? " is-open" : ""}`}
         aria-label={
           total
             ? t("notifications.unreadAria", { count: total })
             : t("notifications.title")
         }
         aria-haspopup="dialog"
-        aria-expanded={Boolean(ancora)}
+        aria-expanded={Boolean(anchor)}
         title={t("notifications.title")}
-        data-testid="sino-notificacoes"
-        onClick={alternar}
+        data-testid="notification-bell"
+        onClick={toggle}
       >
         <IoNotificationsOutline size={20} />
         {total > 0 && (
-          <span className="notification-badge" data-testid="nao-lidas-sino">
+          <span className="notification-badge" data-testid="notification-unread">
             {total > 99 ? "99+" : total}
           </span>
         )}
       </button>
-      {ancora ? (
-        <PainelDeNotificacoes
-          ancora={ancora}
-          itens={itens}
-          aoFechar={() => setAncora(null)}
-          aoAbrir={aoAbrir}
+      {anchor ? (
+        <NotificationPanel
+          anchor={anchor}
+          items={items}
+          onClose={() => setAnchor(null)}
+          onOpen={onOpen}
         />
       ) : null}
     </>
   );
 }
 
-function PainelDeNotificacoes({
-  ancora,
-  itens,
-  aoFechar,
-  aoAbrir,
+function NotificationPanel({
+  anchor,
+  items,
+  onClose,
+  onOpen,
 }: {
-  ancora: DOMRect;
-  itens: AppNotification[];
-  aoFechar: () => void;
-  aoAbrir?: (item: AppNotification) => void;
+  anchor: DOMRect;
+  items: AppNotification[];
+  onClose: () => void;
+  onOpen?: (item: AppNotification) => void;
 }) {
   const { t, i18n } = useTranslation();
   const { painel: panel, estilo } = useFloatingPanel<HTMLDivElement>(
-    ancora,
-    aoFechar,
-    itens.length,
+    anchor,
+    onClose,
+    items.length,
   );
 
   useEffect(() => {
-    const aoTeclar = (event: KeyboardEvent) => {
-      if (event.key === "Escape") aoFechar();
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onClose();
     };
-    document.addEventListener("keydown", aoTeclar);
-    return () => document.removeEventListener("keydown", aoTeclar);
-  }, [aoFechar]);
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [onClose]);
 
-  const hora = (quando: number) =>
+  const time = (when: number) =>
     new Intl.DateTimeFormat(i18n.language, {
       hour: "2-digit",
       minute: "2-digit",
-    }).format(new Date(quando));
+    }).format(new Date(when));
 
   return createPortal(
     <section
@@ -114,49 +114,49 @@ function PainelDeNotificacoes({
       role="dialog"
       aria-label={t("notifications.title")}
       style={estilo}
-      data-testid="painel-notificacoes"
+      data-testid="notifications-panel"
     >
       <header className="notifications-header">
         <h3>{t("notifications.title")}</h3>
         <button
           type="button"
           className="notifications-clear"
-          data-testid="limpar-notificacoes"
-          disabled={!itens.length}
-          onClick={() => useNotifications.getState().limpar()}
+          data-testid="clear-notifications"
+          disabled={!items.length}
+          onClick={() => useNotifications.getState().clear()}
         >
           {t("notifications.clear")}
         </button>
       </header>
 
-      {itens.length === 0 ? (
-        <p className="notifications-empty" data-testid="notificacoes-vazias">
+      {items.length === 0 ? (
+        <p className="notifications-empty" data-testid="notifications-empty">
           {t("notifications.empty")}
         </p>
       ) : (
         <ul className="notifications-list">
-          {itens.map((item) => (
+          {items.map((item) => (
             <li key={item.id}>
               <button
                 type="button"
                 className="notification-item"
-                data-testid={`notificacao-${item.id}`}
-                data-tipo={item.tipo}
-                data-sala={item.sala?.code}
-                data-autor={item.autorId}
+                data-testid={`notification-${item.id}`}
+                data-type={item.type}
+                data-room={item.room?.code}
+                data-author={item.authorId}
                 title={
-                  item.sala
+                  item.room
                     ? t("notifications.openRoom")
                     : t("notifications.title")
                 }
                 onClick={() => {
-                  useNotifications.getState().marcarLida(item.id);
-                  aoAbrir?.(item);
-                  aoFechar();
+                  useNotifications.getState().markRead(item.id);
+                  onOpen?.(item);
+                  onClose();
                 }}
               >
-                <span className={`notification-icon is-${item.tipo}`}>
-                  {item.tipo === "atencao" ? (
+                <span className={`notification-icon is-${item.type}`}>
+                  {item.type === "attention" ? (
                     <PiVibrate size={16} />
                   ) : (
                     <Icon name="chat" size={16} />
@@ -165,18 +165,18 @@ function PainelDeNotificacoes({
                 <span className="notification-copy">
                   <span className="notification-line">
                     <strong>
-                      {item.autorNome ??
-                        item.titulo ??
+                      {item.authorName ??
+                        item.title ??
                         t("notifications.someoneCalledAttention")}
                     </strong>
                     <small>
-                      {t(`notifications.kinds.${chaveDoTipo[item.tipo]}`)}
+                      {t(`notifications.kinds.${kindKey[item.type]}`)}
                     </small>
                   </span>
-                  <span className="notification-text">{item.texto}</span>
+                  <span className="notification-text">{item.body}</span>
                   <span className="notification-meta">
-                    {item.sala?.name ? `${item.sala.name} · ` : ""}
-                    {hora(item.criadaEm)}
+                    {item.room?.name ? `${item.room.name} · ` : ""}
+                    {time(item.createdAt)}
                   </span>
                 </span>
               </button>

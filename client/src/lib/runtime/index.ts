@@ -701,21 +701,21 @@ function tratar(message: ServerMessage): void {
         const autor = call.participantes.find(
           (pessoa) => pessoa.id === message.from,
         );
-        useNotifications.getState().adicionar({
-          tipo: "atencao",
-          titulo:
+        useNotifications.getState().add({
+          type: "attention",
+          title:
             autor?.name ??
             i18n.t("notifications.someoneCalledAttention"),
-          texto: call.sala
+          body: call.sala
             ? i18n.t("notifications.attentionInRoom", {
                 sala: call.sala.name,
               })
             : i18n.t("notifications.attentionText"),
-          sala: call.sala
+          room: call.sala
             ? { code: call.sala.code, name: call.sala.name }
             : undefined,
-          autorId: message.from,
-          autorNome: autor?.name,
+          authorId: message.from,
+          authorName: autor?.name,
         });
       }
       acoesDeAtencao.tremerATela();
