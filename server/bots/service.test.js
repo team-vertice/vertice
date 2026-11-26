@@ -210,7 +210,7 @@ describe("discovery", () => {
     assert.equal(descoberta.bot.id, bot.id);
     assert.equal(descoberta.gateway.url, "wss://vertice.exemplo/bots/gateway");
     assert.deepEqual(descoberta.canais.texto, [
-      { code: "MURAL", nome: "Mural", escutar: true, falar: true, prefix: "!", prefixo: "!" },
+      { code: "MURAL", nome: "Mural", escutar: true, falar: true, prefix: "!" },
     ]);
     assert.deepEqual(descoberta.canais.voz, [{ code: "MUSICA", nome: "Música" }]);
     assert.deepEqual(descoberta.intents, ["MESSAGES", "ROOMS"]);
@@ -239,7 +239,7 @@ describe("discovery", () => {
       "as salas de hoje entram na frente e o curinga fica no fim",
     );
     assert.equal(descoberta.canais.texto[0].prefix, "!");
-    assert.equal(descoberta.canais.texto[0].prefixo, "!");
+    assert.equal(descoberta.canais.texto[0].prefix, "!");
     assert.deepEqual(
       descoberta.canais.voz.map((channel) => channel.code),
       ["MUSICA", "*"],
@@ -284,7 +284,7 @@ describe("discovery", () => {
       origem: "ws://localhost:8080",
     });
     assert.equal(descoberta.canais.texto[0].prefix, "!");
-    assert.equal(descoberta.canais.texto[0].prefixo, "!");
+    assert.equal(descoberta.canais.texto[0].prefix, "!");
     await bots.close();
   });
 });

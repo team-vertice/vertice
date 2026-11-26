@@ -411,9 +411,7 @@ export function createBotService({
       nome: channelName(channel.code),
       escutar: channel.escutar,
       falar: channel.falar,
-      // English canonical name; `prefixo` remains for the previous contract.
       prefix: channel.prefix ?? channel.prefixo ?? null,
-      prefixo: channel.prefix ?? channel.prefixo ?? null,
     }));
     if (hasTextWildcard(bot) && wildcardText) {
       const existing = rooms
@@ -425,7 +423,6 @@ export function createBotService({
           escutar: wildcardText.escutar,
           falar: wildcardText.falar,
           prefix: wildcardText.prefix ?? null,
-          prefixo: wildcardText.prefix ?? null,
         }));
       // Before `*`, so the wildcard stays at the end of the list.
       const position = canaisTexto.findIndex((channel) => channel.code === WILDCARD);

@@ -121,6 +121,3 @@ export function normalizeAction(data) {
   }
   return out;
 }
-
-/** @deprecated use toEnglish */
-export const withEnglishAliases = toEnglish;
