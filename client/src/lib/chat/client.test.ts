@@ -68,14 +68,14 @@ describe("chat client", () => {
   beforeEach(() => {
     canal = canalFalso();
     desligar = connectChat({ canal, meuNome: () => "ana", servidor: () => "http://srv:1" });
-    useChat.getState().entrarNaSala(null);
+    useChat.getState().joinRoom(null);
     useCall.setState({ room: null, textRoom: null });
   });
   afterEach(() => desligar());
 
   it("entering a room asks for its history", () => {
     canal.chegar({ type: "room-joined", room: room, peers: [] });
-    expect(useChat.getState().sala).toBe("PATIO");
+    expect(useChat.getState().room).toBe("PATIO");
     expect(canal.enviadas).toContainEqual({ type: "chat:historico" });
   });
 
@@ -88,7 +88,7 @@ describe("chat client", () => {
     canal.chegar({ type: "room-joined", room: room, peers: [] });
     canal.chegar({ type: "chat:mensagem", mensagem: item("m1", "ana") });
     canal.chegar({ type: "chat:mensagem", mensagem: item("m2", "bia") });
-    expect(useChat.getState().naoLidas).toBe(1);
+    expect(useChat.getState().unread).toBe(1);
   });
 
   // The mention arrives via its own message, coming from the server, precisely to
@@ -101,10 +101,10 @@ describe("chat client", () => {
       sala: { code: "MURAL", name: "Mural" },
       texto: "oi @ana",
     };
-    const before = useChat.getState().mensagens.length;
+    const before = useChat.getState().messages.length;
     canal.chegar(mencao);
     expect(avisar.notifyMention).toHaveBeenCalledWith(mencao);
-    expect(useChat.getState().mensagens).toHaveLength(before);
+    expect(useChat.getState().messages).toHaveLength(before);
   });
 
   it("sends trimmed text and ignores empty", () => {
@@ -117,9 +117,9 @@ describe("chat client", () => {
   it("open text room choose the channel and ask to open it on the server", () => {
     useCall.setState({ room: null, textRoom: null, rooms: [canalDeTexto] });
     openTextRoom("MURAL", "1234");
-    expect(useChat.getState().sala).toBe("MURAL");
-    expect(useChat.getState().deFora).toBe(true);
-    expect(useChat.getState().aberto).toBe(false);
+    expect(useChat.getState().room).toBe("MURAL");
+    expect(useChat.getState().outside).toBe(true);
+    expect(useChat.getState().open).toBe(false);
     expect(canal.enviadas).toContainEqual({
       type: "sala:abrir",
       code: "MURAL",
@@ -129,28 +129,28 @@ describe("chat client", () => {
 
   it("closing text room without call clears the reading and does not leave the drawer", () => {
     useCall.setState({ room: null, textRoom: canalDeTexto });
-    useChat.getState().espiarSala("MURAL");
+    useChat.getState().peekRoom("MURAL");
     closeTextRoom();
     expect(useCall.getState().textRoom).toBeNull();
-    expect(useChat.getState().sala).toBeNull();
-    expect(useChat.getState().deFora).toBe(false);
+    expect(useChat.getState().room).toBeNull();
+    expect(useChat.getState().outside).toBe(false);
     expect(canal.enviadas).toContainEqual({ type: "chat:parar-de-espiar" });
   });
 
   it("closing text room with call returns the chat to the voice room", () => {
     useCall.setState({ room: room, textRoom: canalDeTexto });
-    useChat.getState().espiarSala("MURAL");
+    useChat.getState().peekRoom("MURAL");
     closeTextRoom();
-    expect(useChat.getState().sala).toBe("PATIO");
-    expect(useChat.getState().deFora).toBe(false);
+    expect(useChat.getState().room).toBe("PATIO");
+    expect(useChat.getState().outside).toBe(false);
     expect(canal.enviadas).toContainEqual({ type: "chat:historico" });
   });
 
   it("password requested by a text room undoes local selection", () => {
-    useChat.getState().espiarSala("MURAL");
+    useChat.getState().peekRoom("MURAL");
     canal.chegar({ type: "senha-necessaria", code: "MURAL", tentativaErrada: false, texto: true });
-    expect(useChat.getState().sala).toBeNull();
-    expect(useChat.getState().deFora).toBe(false);
+    expect(useChat.getState().room).toBeNull();
+    expect(useChat.getState().outside).toBe(false);
   });
 
   it("reading the chat from another room closes the text channel that was open", () => {
@@ -162,13 +162,13 @@ describe("chat client", () => {
       tipo: "texto" as const,
     };
     useCall.setState({ room: null, textRoom: MURAL });
-    useChat.getState().espiarSala("MURAL");
+    useChat.getState().peekRoom("MURAL");
 
     peekChat("PATIO");
 
     expect(useCall.getState().textRoom).toBeNull();
-    expect(useChat.getState().sala).toBe("PATIO");
-    expect(useChat.getState().deFora).toBe(true);
+    expect(useChat.getState().room).toBe("PATIO");
+    expect(useChat.getState().outside).toBe(true);
     expect(canal.enviadas).toContainEqual({ type: "chat:espiar", sala: "PATIO" });
   });
 
@@ -181,14 +181,14 @@ describe("chat client", () => {
       tipo: "texto" as const,
     };
     useCall.setState({ room: room, textRoom: MURAL });
-    useChat.getState().espiarSala("MURAL");
+    useChat.getState().peekRoom("MURAL");
 
     peekChat("PATIO");
 
     expect(useCall.getState().textRoom).toBeNull();
-    expect(useChat.getState().sala).toBe("PATIO");
-    expect(useChat.getState().deFora).toBe(false);
-    expect(useChat.getState().aberto).toBe(true);
+    expect(useChat.getState().room).toBe("PATIO");
+    expect(useChat.getState().outside).toBe(false);
+    expect(useChat.getState().open).toBe(true);
     expect(canal.enviadas).toContainEqual({ type: "chat:parar-de-espiar" });
   });
 
@@ -250,7 +250,7 @@ describe("chat client", () => {
         "X-Vertice-Tipo": "arquivo",
       });
       pedido?.upload.onprogress?.({ lengthComputable: true, loaded: 1, total: 4 } as ProgressEvent);
-      expect(useChat.getState().pendentes[0]).toMatchObject({ rotulo: "foto 1.png", progresso: 0.25 });
+      expect(useChat.getState().pending[0]).toMatchObject({ label: "foto 1.png", progress: 0.25 });
     });
 
     it("server refusal becomes a readable error on the pending", async () => {
@@ -260,14 +260,14 @@ describe("chat client", () => {
       pedido!.responseText = JSON.stringify({ erro: "Arquivo grande demais." });
       pedido!.onload?.();
       await envio;
-      expect(useChat.getState().pendentes[0]?.erro).toBe("Arquivo grande demais.");
+      expect(useChat.getState().pending[0]?.error).toBe("Arquivo grande demais.");
     });
 
     it("no session, no trying", async () => {
       canal.token = null;
       await uploadFile(new Blob(["x"]), "a.txt");
       expect(pedidos).toHaveLength(0);
-      expect(useChat.getState().pendentes[0]?.erro).toBeTruthy();
+      expect(useChat.getState().pending[0]?.error).toBeTruthy();
     });
   });
 });

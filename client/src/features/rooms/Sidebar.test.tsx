@@ -151,7 +151,7 @@ describe("list of rooms with participants", () => {
     localStorage.clear();
     useGroups.setState({ layout: LAYOUT, canEdit: true, received: true });
     useCall.setState({ mode: "servidor", rooms: rooms, room: null, name: "ana", myId: "1", profile: null });
-    useChat.setState({ deFora: false, sala: null });
+    useChat.setState({ outside: false, room: null });
   });
 
   it("opens the shop on a server and your themes in local mode", () => {
@@ -439,7 +439,7 @@ describe("list of rooms with participants", () => {
   });
 
   it("the room whose chat is open stays highlighted, even when empty", () => {
-    useChat.setState({ deFora: true, sala: "ESTUDIO" });
+    useChat.setState({ outside: true, room: "ESTUDIO" });
     montar();
     expect(screen.getByTestId("sala-ESTUDIO").closest(".room-row")).toHaveClass("active");
     expect(screen.getByTestId("chat-da-sala-ESTUDIO")).toHaveClass("is-lendo");
@@ -454,7 +454,7 @@ describe("list of rooms with participants", () => {
     useCall.setState({
       room: { code: "PATIO", name: "Pátio", description: "", icon: "⌁", tipo: "voz" },
     });
-    useChat.setState({ deFora: true, sala: "ESTUDIO" });
+    useChat.setState({ outside: true, room: "ESTUDIO" });
     montar();
     expect(screen.getByTestId("sala-PATIO").closest(".room-row")).toHaveClass("active");
     expect(screen.getByTestId("sala-ESTUDIO").closest(".room-row")).toHaveClass("active");

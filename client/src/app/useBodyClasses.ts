@@ -20,7 +20,7 @@ export function useBodyClasses(): void {
   // Highlighted, the chat is in another window: here there is no drawer to push the
   // room. Outside of a call it also pushes — reading a room's chat shows the
   // room in the center, and the drawer cannot cover what is being read.
-  const chatAberto = useChat((state) => state.aberto && !state.destacado);
+  const chatAberto = useChat((state) => state.open && !state.detached);
   const ladoDoChat = useChat((state) => state.lado);
 
   useEffect(() => {

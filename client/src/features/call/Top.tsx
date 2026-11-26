@@ -36,11 +36,11 @@ export function Topo({
   const room = useCall((state) => state.room);
   const salaDeTexto = useCall((state) => state.textRoom);
   const rooms = useCall((state) => state.rooms);
-  const lendoDeFora = useChat((state) => state.deFora);
-  const codigoLido = useChat((state) => state.sala);
-  const chatAberto = useChat((state) => state.aberto);
-  const chatDestacado = useChat((state) => state.destacado);
-  const naoLidas = useChat((state) => state.naoLidas);
+  const lendoDeFora = useChat((state) => state.outside);
+  const codigoLido = useChat((state) => state.room);
+  const chatAberto = useChat((state) => state.open);
+  const chatDestacado = useChat((state) => state.detached);
+  const naoLidas = useChat((state) => state.unread);
   // Same rule as the floating ball: people outside the call (or in the text
   // room), chat while inside a voice room.
   const mostrarPessoas = inicio || !room || salaDeTexto !== null;
@@ -68,9 +68,9 @@ export function Topo({
 
   const alternarConversa = () => {
     const chat = useChat.getState();
-    if (chatDestacado) chat.recolher();
+    if (chatDestacado) chat.collapse();
     else if (chatAberto) closeChat();
-    else chat.alternar();
+    else chat.toggleChat();
   };
 
   return (

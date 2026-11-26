@@ -24,7 +24,7 @@ export function JanelaDoChat() {
   const { t } = useTranslation();
   const [alvo, setAlvo] = useState<HTMLElement | null>(null);
   const appWindow = useRef<Window | null>(null);
-  const destacado = useChat((state) => state.destacado);
+  const destacado = useChat((state) => state.detached);
 
   // Collapse (via the "back" button or by leaving the room) closes the window here
   // even, without depending on who assembled this component.
@@ -33,7 +33,7 @@ export function JanelaDoChat() {
   }, [destacado]);
 
   useEffect(() => {
-    const { recolher, definirAviso } = useChat.getState();
+    const { collapse: recolher, setNotice: definirAviso } = useChat.getState();
     const largura = 420;
     const altura = 640;
     const posicao = ondeAbrir
@@ -65,7 +65,7 @@ export function JanelaDoChat() {
     filha.focus();
 
     // Closing the window (using the system's X) is the way to bring the chat back.
-    const aoFechar = () => useChat.getState().recolher();
+    const aoFechar = () => useChat.getState().collapse();
     filha.addEventListener("pagehide", aoFechar);
     return () => {
       filha.removeEventListener("pagehide", aoFechar);

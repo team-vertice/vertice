@@ -19,18 +19,18 @@ import { useFileDrag } from "./useFileDrag";
  */
 export function GavetaDoChat({ destacada = false }: { destacada?: boolean }) {
   const { t } = useTranslation();
-  const aberto = useChat((state) => state.aberto) || destacada;
-  const aba = useChat((state) => state.aba);
-  const quantosFixados = useChat((state) => state.fixados.length);
-  const notice = useChat((state) => state.aviso);
+  const aberto = useChat((state) => state.open) || destacada;
+  const aba = useChat((state) => state.tab);
+  const quantosFixados = useChat((state) => state.pinned.length);
+  const notice = useChat((state) => state.notice);
   const lado = useChat((state) => state.lado);
-  const deFora = useChat((state) => state.deFora);
-  const codigoLido = useChat((state) => state.sala);
+  const deFora = useChat((state) => state.outside);
+  const codigoLido = useChat((state) => state.room);
   const nomeDaSalaLida = useCall(
     (state) =>
       state.rooms.find((s) => s.code === codigoLido)?.name ?? codigoLido,
   );
-  const { escolherAba, definirAviso, destacar, recolher } = useChat.getState();
+  const { selectTab: escolherAba, setNotice: definirAviso, detach: destacar, collapse: recolher } = useChat.getState();
   // Those who only read from the outside also stop reading when closing.
   const close = closeChat;
   const { arrastando, props: gestos } = useFileDrag();
@@ -67,8 +67,8 @@ export function GavetaDoChat({ destacada = false }: { destacada?: boolean }) {
     if (!aberto) return;
     const chat = useChat.getState();
     const voz = useCall.getState().room?.code ?? null;
-    if (!chat.sala && voz) {
-      chat.entrarNaSala(voz);
+    if (!chat.room && voz) {
+      chat.joinRoom(voz);
       requestHistory();
     }
   }, [aberto]);
@@ -86,12 +86,12 @@ export function GavetaDoChat({ destacada = false }: { destacada?: boolean }) {
         <TabBar
           items={[
             {
-              id: "mensagens" as const,
+              id: "messages" as const,
               label: t("chat.drawer.messages"),
               testId: "aba-mensagens",
             },
             {
-              id: "fixados" as const,
+              id: "pinned" as const,
               label: (
                 <>
                   {t("chat.drawer.pinned")}
@@ -101,7 +101,7 @@ export function GavetaDoChat({ destacada = false }: { destacada?: boolean }) {
               testId: "aba-fixados",
             },
             {
-              id: "pessoas" as const,
+              id: "people" as const,
               label: t("chat.drawer.users"),
               testId: "aba-pessoas",
             },
@@ -150,10 +150,10 @@ export function GavetaDoChat({ destacada = false }: { destacada?: boolean }) {
           {notice}
         </p>
       )}
-      {aba === "mensagens" && <Mensagens />}
-      {aba === "fixados" && <Fixados />}
-      {aba === "pessoas" && codigoLido && <ListaDePessoas code={codigoLido} />}
-      {aba === "mensagens" && deFora && (
+      {aba === "messages" && <Mensagens />}
+      {aba === "pinned" && <Fixados />}
+      {aba === "people" && codigoLido && <ListaDePessoas code={codigoLido} />}
+      {aba === "messages" && deFora && (
         // Those who read from outside also write; it's just not on the voice call.
         <div className="chat-outside" data-testid="chat-fora-da-chamada">
           <span>
@@ -172,7 +172,7 @@ export function GavetaDoChat({ destacada = false }: { destacada?: boolean }) {
           </button>
         </div>
       )}
-      {aba === "mensagens" && <Compositor />}
+      {aba === "messages" && <Compositor />}
       {arrastando && (
         <div className="chat-drop">{t("chat.drawer.drop")}</div>
       )}

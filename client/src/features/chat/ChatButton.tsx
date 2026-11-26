@@ -14,11 +14,11 @@ import { useButtonDrag } from "./useButtonDrag";
  */
 export function BotaoDoChat() {
   const { t } = useTranslation();
-  const aberto = useChat((state) => state.aberto);
-  const naoLidas = useChat((state) => state.naoLidas);
+  const aberto = useChat((state) => state.open);
+  const naoLidas = useChat((state) => state.unread);
   const lado = useChat((state) => state.lado);
   const posicao = useChat((state) => state.posicao);
-  const { alternar, posicionar, destacar } = useChat.getState();
+  const { toggleChat: alternar, position: posicionar, detach: destacar } = useChat.getState();
   const arraste = useButtonDrag((soltura) => {
     if (!soltura.fora) return posicionar(soltura.lado, soltura.posicao);
     openWindowAt({ x: soltura.telaX, y: soltura.telaY });

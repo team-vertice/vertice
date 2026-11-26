@@ -34,7 +34,7 @@ function Midia({ tipo, url }: { tipo: "audio" | "video"; url: string }) {
 
 function Anexo({ anexo, idDaMensagem }: { anexo: ChatAttachment; idDaMensagem: string }) {
   const { t } = useTranslation();
-  const abrirImagem = useChat((state) => state.abrirImagem);
+  const abrirImagem = useChat((state) => state.showImage);
   const url = fileUrl(anexo.url);
   if (IMAGEM.test(anexo.mime))
     return (
@@ -74,7 +74,7 @@ export function ItemDoChat({ mensagem: message }: { mensagem: ChatMessage | Dele
     ? message.autorId === minhaConta
     : message.autor === autorAtual;
   // A room moderator (`apagar_mensagens`) can remove other people's messages too.
-  const codigoDoChat = useChat((state) => state.sala);
+  const codigoDoChat = useChat((state) => state.room);
   const resumoDoChat = useCall((state) =>
     state.rooms.find((sala) => sala.code === codigoDoChat),
   );
@@ -86,7 +86,7 @@ export function ItemDoChat({ mensagem: message }: { mensagem: ChatMessage | Dele
   const podeApagar =
     resumoDoChat?.podeApagar ?? salaAberta?.podeApagar ?? false;
   // Whoever views the channel is who can be mentioned — the same list as in autocomplete.
-  const room = useChat((state) => state.sala);
+  const room = useChat((state) => state.room);
   const people = usePeople((state) => (room ? state.lists[room] : undefined));
   // Hooks are before the tombstone: an active message can become deleted
   // keeping the same React key, and conditional hooks would break this exchange.

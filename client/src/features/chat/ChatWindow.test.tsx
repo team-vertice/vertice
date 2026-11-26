@@ -36,8 +36,8 @@ describe("chat window highlighted", () => {
   beforeEach(() => {
     filha = janelaFalsa();
     vi.spyOn(window, "open").mockReturnValue(filha as unknown as Window);
-    useChat.getState().entrarNaSala("PATIO");
-    useChat.getState().destacar();
+    useChat.getState().joinRoom("PATIO");
+    useChat.getState().detach();
   });
   afterEach(() => vi.restoreAllMocks());
 
@@ -54,19 +54,19 @@ describe("chat window highlighted", () => {
   it("closing the window returns the chat to the app", () => {
     render(<JanelaDoChat />);
     act(() => filha.disparar("pagehide"));
-    expect(useChat.getState().destacado).toBe(false);
+    expect(useChat.getState().detached).toBe(false);
   });
 
   it("collect via the app closes the window", () => {
     render(<JanelaDoChat />);
-    act(() => useChat.getState().recolher());
+    act(() => useChat.getState().collapse());
     expect(filha.close).toHaveBeenCalled();
   });
 
   it("window blocked: the chat remains in the app and a notice explains", () => {
     vi.spyOn(window, "open").mockReturnValue(null);
     render(<JanelaDoChat />);
-    expect(useChat.getState().destacado).toBe(false);
-    expect(useChat.getState().aviso).toMatch(/janela/);
+    expect(useChat.getState().detached).toBe(false);
+    expect(useChat.getState().notice).toMatch(/janela/);
   });
 });

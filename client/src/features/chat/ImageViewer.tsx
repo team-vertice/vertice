@@ -15,9 +15,9 @@ import { IMAGEM } from "./types";
  */
 export function VisualizadorDeImagem({ documento }: { documento: Document }) {
   const { t } = useTranslation();
-  const aberta = useChat((state) => state.imagemAberta);
-  const messages = useChat((state) => state.mensagens);
-  const abrirImagem = useChat((state) => state.abrirImagem);
+  const aberta = useChat((state) => state.openImage);
+  const messages = useChat((state) => state.messages);
+  const abrirImagem = useChat((state) => state.showImage);
   const imagens = useMemo(
     () =>
       messages.filter(

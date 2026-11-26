@@ -21,15 +21,15 @@ import { useFileDrag } from "./useFileDrag";
 export function SalaDeTexto() {
   const { t } = useTranslation();
   const room = useCall((state) => state.textRoom);
-  const aba = useChat((state) => state.aba);
-  const quantosFixados = useChat((state) => state.fixados.length);
-  const notice = useChat((state) => state.aviso);
-  const { escolherAba, definirAviso } = useChat.getState();
+  const aba = useChat((state) => state.tab);
+  const quantosFixados = useChat((state) => state.pinned.length);
+  const notice = useChat((state) => state.notice);
+  const { selectTab: escolherAba, setNotice: definirAviso } = useChat.getState();
   const { arrastando, props } = useFileDrag();
   const area = useRef<HTMLElement>(null);
   // The chat is shared with the drawer: "people" only exists there, so here the
   // conversation remains the default tab.
-  const abaDaSala = aba === "fixados" ? "fixados" : "mensagens";
+  const abaDaSala = aba === "pinned" ? "pinned" : "messages";
   // The viewer opens in the document from here (in the highlighted window is another).
   const [documento, setDocumento] = useState<Document | null>(null);
   useLayoutEffect(() => setDocumento(area.current?.ownerDocument ?? document), []);
@@ -77,12 +77,12 @@ export function SalaDeTexto() {
           <TabBar
             items={[
               {
-                id: "mensagens" as const,
+                id: "messages" as const,
                 label: t("chat.textRoom.messages"),
                 testId: "aba-mensagens",
               },
               {
-                id: "fixados" as const,
+                id: "pinned" as const,
                 label: (
                   <>
                     {t("chat.textRoom.pinned")}
@@ -103,8 +103,8 @@ export function SalaDeTexto() {
           </p>
         )}
 
-        {abaDaSala === "mensagens" ? <Mensagens /> : <Fixados />}
-        {abaDaSala === "mensagens" && <Compositor />}
+        {abaDaSala === "messages" ? <Mensagens /> : <Fixados />}
+        {abaDaSala === "messages" && <Compositor />}
 
         {arrastando && (
           <div className="chat-drop">{t("chat.textRoom.drop")}</div>

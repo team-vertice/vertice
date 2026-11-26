@@ -46,7 +46,7 @@ function open(list = PEOPLE) {
       },
     ],
   });
-  useChat.setState({ aberto: true, sala: "MURAL", deFora: false });
+  useChat.setState({ open: true, room: "MURAL", outside: false });
   usePeople.setState({ lists: { MURAL: list }, loading: {}, error: {} });
 }
 

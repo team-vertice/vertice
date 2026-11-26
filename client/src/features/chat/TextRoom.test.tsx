@@ -54,16 +54,16 @@ function open({ sala = {}, chat = {} }: { sala?: Partial<Room>; chat?: object } 
     ],
   });
   useChat.setState({
-    aberto: false,
-    deFora: false,
-    sala: "MURAL",
-    aba: "mensagens",
-    mensagens: [message()],
-    fixados: [],
-    temMais: false,
-    carregando: false,
-    pendentes: [],
-    aviso: null,
+    open: false,
+    outside: false,
+    room: "MURAL",
+    tab: "messages",
+    messages: [message()],
+    pinned: [],
+    hasMore: false,
+    loading: false,
+    pending: [],
+    notice: null,
     ...chat,
   });
 }
@@ -99,7 +99,7 @@ describe("text room", () => {
 
   it("a aba Fixados mostra as mensagens fixadas", async () => {
     open({
-      chat: { fixados: [message({ id: "f1", texto: "fixada", fixadaEm: 2, fixadaPor: "marina" })] },
+      chat: { pinned: [message({ id: "f1", texto: "fixada", fixadaEm: 2, fixadaPor: "marina" })] },
     });
     render(<SalaDeTexto />);
     await userEvent.click(screen.getByTestId("aba-fixados"));

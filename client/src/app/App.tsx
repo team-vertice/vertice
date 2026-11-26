@@ -109,10 +109,10 @@ export function App() {
   // The recovery screen owns the window while the server is unreachable: the
   // login modal behind it would only invite an attempt that cannot work.
   const semConexao = useCall((state) => state.connection === "sem-conexao");
-  const chatDestacado = useChat((state) => state.destacado);
+  const chatDestacado = useChat((state) => state.detached);
   const stageDetached = useStreaming((state) => state.stageDetached);
-  const lendoDeFora = useChat((state) => state.deFora);
-  const codigoLido = useChat((state) => state.sala);
+  const lendoDeFora = useChat((state) => state.outside);
+  const codigoLido = useChat((state) => state.room);
   const onlineNoInicio = useOnlineInChannel(null);
   // The floating people button is part of the initial screen and the text room,
   // never over the voice stage.
@@ -347,9 +347,9 @@ export function App() {
   const irParaInicio = useCallback(() => {
     const chamada = useCall.getState();
     if (chamada.textRoom) closeTextRoom();
-    else if (useChat.getState().deFora) stopPeeking();
+    else if (useChat.getState().outside) stopPeeking();
     else if (!chamada.room) leaveChat();
-    useChat.getState().fechar();
+    useChat.getState().closeChat();
     setInicio(true);
     document
       .querySelector(".content-scroll")

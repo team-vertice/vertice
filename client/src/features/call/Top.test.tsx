@@ -37,11 +37,11 @@ describe("room header", () => {
   beforeEach(() => {
     useCall.setState({ room: null, textRoom: null, rooms: [PATIO, ESTUDIO] });
     useChat.setState({
-      deFora: false,
-      sala: null,
-      aberto: false,
-      destacado: false,
-      naoLidas: 0,
+      outside: false,
+      room: null,
+      open: false,
+      detached: false,
+      unread: 0,
     });
   });
 
@@ -52,7 +52,7 @@ describe("room header", () => {
   });
 
   it("spy voice room appears with name and invitation code hidden", () => {
-    useChat.setState({ deFora: true, sala: "ESTUDIO" });
+    useChat.setState({ outside: true, room: "ESTUDIO" });
     montar();
     expect(screen.getByTestId("titulo-da-sala")).toHaveTextContent("Estúdio");
     expect(screen.getByText("sala de voz · lendo sem entrar")).toBeInTheDocument();
@@ -61,7 +61,7 @@ describe("room header", () => {
 
   it("reading another room from within a call, shows both", () => {
     useCall.setState({ room: NA_CHAMADA });
-    useChat.setState({ deFora: true, sala: "ESTUDIO" });
+    useChat.setState({ outside: true, room: "ESTUDIO" });
     montar();
     expect(screen.getByTestId("titulo-da-sala")).toHaveTextContent("Estúdio");
     expect(screen.getByText("sala de voz · na voz em Pátio")).toBeInTheDocument();
@@ -115,9 +115,9 @@ describe("room header", () => {
     expect(screen.queryByTestId("acao-mobile-pessoas")).toBeNull();
     const chat = screen.getByTestId("acao-mobile-chat");
     fireEvent.click(chat);
-    expect(useChat.getState().aberto).toBe(true);
+    expect(useChat.getState().open).toBe(true);
 
     fireEvent.click(chat);
-    expect(useChat.getState().aberto).toBe(false);
+    expect(useChat.getState().open).toBe(false);
   });
 });

@@ -122,8 +122,8 @@ export function BarraLateral({
     mode: modo,
     account,
   } = useCall();
-  const lendoDeFora = useChat((state) => state.deFora);
-  const codigoLido = useChat((state) => state.sala);
+  const lendoDeFora = useChat((state) => state.outside);
+  const codigoLido = useChat((state) => state.room);
   const {
     layout: layoutDoServidor,
     canEdit: podeEditarNoServidor,

@@ -49,7 +49,7 @@ export function Compositor() {
   const emCurso = useRef<Recording | null>(null);
   // The server has already decided to "talk" to this socket; Here you just draw.
   // In local mode there are no exceptions and the composer remains as usual.
-  const salaDoChat = useChat((state) => state.sala);
+  const salaDoChat = useChat((state) => state.room);
   // Whoever sees this channel: this is where the autocomplete names come from. THE
   // list is only requested when someone types `@`, so as not to sign the presence of
   // every chat open for nothing.

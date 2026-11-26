@@ -48,8 +48,8 @@ const anexo = (name: string, mime: string, size = 2048) => ({
 
 function abrirCom(messages: ChatMessage[]) {
   const chat = useChat.getState();
-  chat.entrarNaSala("PATIO");
-  chat.aplicarHistorico({
+  chat.joinRoom("PATIO");
+  chat.applyHistory({
     type: "chat:historico",
     sala: "PATIO",
     antesDe: null,
@@ -57,8 +57,8 @@ function abrirCom(messages: ChatMessage[]) {
     fixados: messages.filter((m) => m.fixadaEm),
     temMais: false,
   });
-  chat.abrir();
-  chat.escolherAba("mensagens");
+  chat.openChat();
+  chat.selectTab("messages");
   render(<GavetaDoChat />);
 }
 
@@ -114,7 +114,7 @@ describe("gaveta do chat", () => {
     fireEvent.keyDown(document, { key: "Escape" });
     expect(screen.queryByTestId("visualizador-de-imagem")).toBeNull();
     // Viewer Esc does not close the drawer together.
-    expect(useChat.getState().aberto).toBe(true);
+    expect(useChat.getState().open).toBe(true);
   });
 
   it("YouTube link becomes cover; the player only loads on click, without microphone or camera", () => {
@@ -151,7 +151,7 @@ describe("gaveta do chat", () => {
     abrirCom([item("p", { texto: "https://exemplo.com/a" })]);
     expect(screen.queryByTestId("previa-de-link")).toBeNull();
     act(() =>
-      useChat.getState().aplicarPrevia("p", {
+      useChat.getState().applyPreview("p", {
         url: "https://exemplo.com/a",
         titulo: "Um artigo",
         descricao: "sobre algo",
@@ -218,7 +218,7 @@ describe("gaveta do chat", () => {
 
   it("deletion leaves the track without content or attachments", () => {
     abrirCom([item("m1", { autor: "ana", texto: "segredo", arquivo: anexo("x.png", "image/png") })]);
-    act(() => useChat.getState().aplicarExclusao({ id: "m1", autor: "ana", criadaEm: 1, excluidaEm: 2 }));
+    act(() => useChat.getState().applyDeletion({ id: "m1", autor: "ana", criadaEm: 1, excluidaEm: 2 }));
     const apagada = screen.getByTestId("item-m1");
     // Just a warning: no one who sent it and no time.
     expect(apagada).toHaveTextContent(/^Mensagem excluída$/);
@@ -231,8 +231,8 @@ describe("gaveta do chat", () => {
   describe("conversando de fora, sem entrar na chamada", () => {
     function espiar(messages: ChatMessage[]) {
       const chat = useChat.getState();
-      chat.espiarSala("ESTUDIO");
-      chat.aplicarHistorico({
+      chat.peekRoom("ESTUDIO");
+      chat.applyHistory({
         type: "chat:historico",
         sala: "ESTUDIO",
         antesDe: null,
@@ -368,23 +368,23 @@ describe("gaveta do chat", () => {
 describe("chat button", () => {
   it("shows unread items and opens the drawer", () => {
     const chat = useChat.getState();
-    chat.entrarNaSala("PATIO");
-    chat.fechar();
-    chat.receber(item("m1"), { deOutraPessoa: true });
+    chat.joinRoom("PATIO");
+    chat.closeChat();
+    chat.receive(item("m1"), { fromOtherPerson: true });
     render(<BotaoDoChat />);
     expect(screen.getByTestId("nao-lidas")).toHaveTextContent("1");
     fireEvent.click(screen.getByTestId("botao-chat"));
-    expect(useChat.getState().aberto).toBe(true);
+    expect(useChat.getState().open).toBe(true);
     expect(screen.queryByTestId("nao-lidas")).toBeNull();
   });
 });
 
 describe("drag the chat button", () => {
   beforeEach(() => {
-    useChat.getState().entrarNaSala("PATIO");
-    useChat.getState().recolher();
-    useChat.getState().fechar();
-    useChat.getState().posicionar("direita", 0.8);
+    useChat.getState().joinRoom("PATIO");
+    useChat.getState().collapse();
+    useChat.getState().closeChat();
+    useChat.getState().position("direita", 0.8);
     Object.defineProperty(window, "innerWidth", { value: 1000, configurable: true });
     Object.defineProperty(window, "innerHeight", { value: 800, configurable: true });
   });
@@ -407,14 +407,14 @@ describe("drag the chat button", () => {
     render(<BotaoDoChat />);
     const botao = screen.getByTestId("botao-chat");
     drag(botao, ate);
-    expect(useChat.getState()).toMatchObject({ lado, posicao, aberto: false });
+    expect(useChat.getState()).toMatchObject({ lado, posicao, open: false });
     expect(botao).toHaveClass(`lado-${lado}`);
   });
 
   it("dropped outside the window, highlights the chat instead of switching sides", () => {
     render(<BotaoDoChat />);
     drag(screen.getByTestId("botao-chat"), { x: 1100, y: 300 });
-    expect(useChat.getState()).toMatchObject({ destacado: true, lado: "direita" });
+    expect(useChat.getState()).toMatchObject({ detached: true, lado: "direita" });
   });
 
   it("um toque parado continua abrindo", () => {
@@ -424,13 +424,13 @@ describe("drag the chat button", () => {
     fireEvent.pointerMove(botao, { clientX: 952, clientY: 601, pointerId: 1 });
     fireEvent.pointerUp(botao, { clientX: 952, clientY: 601, pointerId: 1 });
     fireEvent.click(botao);
-    expect(useChat.getState().aberto).toBe(true);
+    expect(useChat.getState().open).toBe(true);
     expect(useChat.getState().lado).toBe("direita");
   });
 
   it.each(["esquerda", "topo", "baixo"] as const)("the drawer opens next to the button (%s)", (lado) => {
-    useChat.getState().posicionar(lado, 0.5);
-    useChat.getState().abrir();
+    useChat.getState().position(lado, 0.5);
+    useChat.getState().openChat();
     render(<GavetaDoChat />);
     expect(screen.getByTestId("gaveta-do-chat")).toHaveClass(`lado-${lado}`);
   });

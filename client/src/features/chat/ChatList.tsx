@@ -13,29 +13,29 @@ import { ItemDoChat } from "./ChatItem";
  * then keep it updated. Ordering again is cheap: the store ignores the repeat order.
  */
 function useDiretorioDoChat(): void {
-  const room = useChat((state) => state.sala);
+  const room = useChat((state) => state.room);
   useEffect(() => {
     if (room) requestPeople(room);
   }, [room]);
 }
 
 export function Pendentes() {
-  const pendentes = useChat((state) => state.pendentes);
-  const descartar = useChat((state) => state.descartarPendente);
+  const pendentes = useChat((state) => state.pending);
+  const descartar = useChat((state) => state.discardPending);
   return (
     <>
       {pendentes.map((pendente) => (
         <div className="chat-pending" key={pendente.idLocal} data-testid="envio-pendente">
-          <span className="chat-file-name">{pendente.rotulo}</span>
-          {pendente.erro ? (
+          <span className="chat-file-name">{pendente.label}</span>
+          {pendente.error ? (
             <>
-              <small className="chat-pending-error">{pendente.erro}</small>
+              <small className="chat-pending-error">{pendente.error}</small>
               <button type="button" className="chat-ghost" onClick={() => descartar(pendente.idLocal)}>
                 ok
               </button>
             </>
           ) : (
-            <progress value={pendente.progresso ?? undefined} max={1} />
+            <progress value={pendente.progress ?? undefined} max={1} />
           )}
         </div>
       ))}
@@ -45,9 +45,9 @@ export function Pendentes() {
 
 export function Mensagens() {
   const { t } = useTranslation();
-  const messages = useChat((state) => state.mensagens);
-  const temMais = useChat((state) => state.temMais);
-  const carregando = useChat((state) => state.carregando);
+  const messages = useChat((state) => state.messages);
+  const temMais = useChat((state) => state.hasMore);
+  const carregando = useChat((state) => state.loading);
   useDiretorioDoChat();
   const list = useRef<HTMLDivElement>(null);
   const ultima = messages.at(-1)?.id;
@@ -88,7 +88,7 @@ export function Mensagens() {
 
 export function Fixados() {
   const { t } = useTranslation();
-  const fixados = useChat((state) => state.fixados);
+  const fixados = useChat((state) => state.pinned);
   useDiretorioDoChat();
   return (
     <div className="chat-list" data-testid="lista-de-fixados">

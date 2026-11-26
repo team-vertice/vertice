@@ -43,7 +43,7 @@ function open(text: string, { sou = "zeca" } = {}) {
       permissions: [],
     },
   });
-  useChat.setState({ sala: "PATIO" });
+  useChat.setState({ room: "PATIO" });
   usePeople.setState({
     lists: { PATIO: QUEM_VE },
     loading: {},

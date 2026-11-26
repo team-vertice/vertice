@@ -84,7 +84,7 @@ export function notifyIfNeeded(message: ChatMessage): void {
   const { name, room, participants: participantes, profile: perfil } = useCall.getState();
   const chat = useChat.getState();
   // Only what comes from the room I'm in, or what arrived in the chat I'm reading.
-  if (!room || chat.sala !== room.code) return;
+  if (!room || chat.room !== room.code) return;
   // Mention of me, in an account, is notified by the server (`chat:mencao`), who knows
   // where I am and deliver the notice even outside this room. It wouldn't duplicate here.
   // The guest does not have his own `@`: for him the usual path is valid.
@@ -102,7 +102,7 @@ export function notifyIfNeeded(message: ChatMessage): void {
     author: message.autor,
     text: message.texto,
     participants: names,
-    readingThisChat: chat.aberto,
+    readingThisChat: chat.open,
   });
   if (!ok) return;
   const menciona = Boolean(

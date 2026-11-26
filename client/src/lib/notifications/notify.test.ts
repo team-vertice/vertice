@@ -44,7 +44,7 @@ describe("avisar", () => {
         permissions: [],
       },
     } as never);
-    useChat.setState({ aberto: false, sala: "PATIO" } as never);
+    useChat.setState({ open: false, room: "PATIO" } as never);
   });
   afterEach(() => {
     delete (window as { vertice?: unknown }).vertice;
@@ -64,14 +64,14 @@ describe("avisar", () => {
   // In an account, the mention is notified by the server (`chat:mencao`), which delivers
   // in any room; the message path does not repeat the warning.
   it("in the account, the mention is not notified this way", () => {
-    useChat.setState({ aberto: false } as never);
+    useChat.setState({ open: false } as never);
     notifyIfNeeded(msg("bia", "@ana olha isso"));
     expect(notify).not.toHaveBeenCalled();
   });
 
   it("no guest (no account, no @), the mention follows the usual path", () => {
     useCall.setState({ profile: null } as never);
-    useChat.setState({ aberto: true } as never);
+    useChat.setState({ open: true } as never);
     notifyIfNeeded(msg("bia", "@ana olha isso"));
     expect(notify).toHaveBeenCalledWith(
       expect.objectContaining({ titulo: "bia mencionou você" }),
@@ -97,7 +97,7 @@ describe("avisar", () => {
     // It's valid even without being in the message room: it's the point of the server's announcement.
     it("does not depend on being in the room or on the call", () => {
       useCall.setState({ room: null, participants: [] } as never);
-      useChat.setState({ aberto: false, sala: null } as never);
+      useChat.setState({ open: false, room: null } as never);
       notifyMention(MENCAO);
       expect(notify).toHaveBeenCalledTimes(1);
     });
