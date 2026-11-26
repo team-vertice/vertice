@@ -45,7 +45,7 @@ async function readJson(request, limit = 64 * 1024) {
 }
 
 /**
- * `Authorization: Bot <token>` or `Bearer <sessão>`.
+ * `Authorization: Bot <token>` or `Bearer <session>`.
  */
 function requestCredential(request) {
   const [kind, value] = String(request.headers.authorization ?? "").split(" ");

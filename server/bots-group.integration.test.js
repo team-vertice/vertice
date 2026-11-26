@@ -82,7 +82,7 @@ before(async () => {
   ).json();
   idDoBot = criado.bot.id;
 
-  // As duas salas dentro de um grupo.
+  // Both rooms inside one group.
   send({
     type: "sala:grupos:salvar",
     layout: {

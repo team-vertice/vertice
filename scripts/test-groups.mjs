@@ -45,7 +45,7 @@ function roteiro({ nome: name, sala: room, papel }) {
         : `await acoes.falarTom(660, 0.3);`
     }
 
-    // Tempo para todo mundo se encontrar e as trilhas circularem.
+    // Time for everyone to meet and the tracks to start flowing.
     await wait(22000);
 
     const colegas = [...state.peers.values()];

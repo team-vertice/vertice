@@ -12,7 +12,7 @@ export function handleClientMessage(socket, message, context) {
   // Auth is the only feature that can be used before identity.
   if (handleAuthMessage(socket, message)) return;
 
-  // Daqui para baixo tudo exige identidade.
+  // From here down everything requires identity.
   if (!socket.name) {
     send(socket, {
       type: "error",

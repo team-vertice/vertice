@@ -1,4 +1,4 @@
-// Prova que o TURN configurado realmente retransmite.
+// Proves the configured TURN really relays.
 //
 // Climbing your combat boots without error is not enough: wrong credential, closed door or
 // Wrong external address leaves the server standing and useless. Here the very WebRTC is

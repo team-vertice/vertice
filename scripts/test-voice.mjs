@@ -108,7 +108,7 @@ const checks = [
     (f?.portao ?? 0) > 0.5],
   ["and voice keeps arriving on the other side", (r.picoMedio ?? 0) > 0.02],
 
-  // Ganho do microfone: muda o que os OUTROS ouvem.
+  // Microphone gain: changes what OTHERS hear.
   ["microphone gain is applied in the graph", g?.aplicado === 2],
   ["doubling the gain doubles what arrives on the other side",
     (r.razaoDoGanho ?? 0) > 1.6 && (r.razaoDoGanho ?? 0) < 2.6],

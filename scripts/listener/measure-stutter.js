@@ -20,7 +20,7 @@
       return { erro: "the stream sound did not arrive" };
     const output = playback.saidas.get(key);
     const trilha = output.element.srcObject.getAudioTracks()[0];
-    // Estalos no que a pessoa ouviria, medidos no grafo depois do volume.
+    // Stutters in what the person would hear, measured in the graph after volume.
     const detector = await instalarDetector(playback.context, output.gain);
     await detector.colher(); // discards what came before the measurement
 

@@ -111,7 +111,7 @@ before(async () => {
   const pronto = await esperar(doBot, (m) => m.t === "ready");
   assert.equal(pronto.d.botoes.length, 2, "an item without icon or text is discarded");
 
-  // O dono entra na VOZ1 para ver o card do bot.
+  // The owner joins VOZ1 to see the bot card.
   send({ type: "join-room", code: "VOZ1" });
   await esperar(doHumano, (m) => m.type === "room-joined" && m.room?.code === "VOZ1");
   gateway.send(JSON.stringify({ op: 4, d: { tipo: "voz.entrar", code: "VOZ1" } }));

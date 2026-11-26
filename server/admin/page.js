@@ -1561,7 +1561,7 @@ export const PAGE = `<!doctype html>
   load();
   connectLive();
 
-  // ---- instaladores
+  // ---- installers
   const formatSize = (b) => b > 1048576 ? (b / 1048576).toFixed(1) + " MB" : Math.ceil(b / 1024) + " KB";
   async function listInstallers() {
     const { instaladores } = await (await fetch("/api/instaladores")).json();
@@ -1898,7 +1898,7 @@ export const PAGE = `<!doctype html>
     }
   };
 
-  // ---- temas
+  // ---- themes
   const SLOTS = ["join","move","leave","micOn","micOff","deafenOn","deafenOff","screen","shake","notification"];
   let editingTheme = null;
   let themeBackgroundFile = null;
@@ -2403,7 +2403,7 @@ export const PAGE = `<!doctype html>
     listPacks();
   };
 
-  // ---- usuários
+  // ---- users
   let users = [];
   let editingUser = null;
 
