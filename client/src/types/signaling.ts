@@ -57,7 +57,7 @@ export interface RoomSummary {
   kind?: "voice" | "text";
   count: number;
   vpn?: RoomVpn;
-  podeGerenciarRede?: boolean;
+  canManageNetwork?: boolean;
   /**
  * Only this is public; the password never leaves the server.
  */
@@ -84,7 +84,7 @@ export interface Room {
   kind?: "voice" | "text";
   protected?: boolean;
   vpn?: RoomVpn;
-  podeGerenciarRede?: boolean;
+  canManageNetwork?: boolean;
   canChat?: boolean;
   manage?: boolean;
 }
@@ -287,7 +287,7 @@ export type ServerMessage =
     }
   | {
       type: "room:group:permissions";
-      grupoId: string;
+      groupId: string;
       name: string;
       permissions: RoomPermissions;
       catalog: { key: RoomPermission; label: string; description: string }[];
@@ -338,7 +338,7 @@ export type ServerMessage =
       /**
  * Only the Owner/Administrator organizes the groups.
  */
-      podeEditar: boolean;
+      canEdit: boolean;
     }
   | { type: "room-joined"; room: Room; peers: RemotePeer[] }
   | {
@@ -427,11 +427,11 @@ export type ClientMessage =
     }
   | {
       type: "room:group:permissions";
-      grupoId: string;
+      groupId: string;
     }
   | {
       type: "room:group:permission";
-      grupoId: string;
+      groupId: string;
       target: string;
       key: RoomPermission;
       /**
