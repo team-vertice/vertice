@@ -5,7 +5,7 @@ import { describe, it } from "node:test";
 
 import { accountsConfig, accountMode } from "./accounts.js";
 
-describe("modo de contas", () => {
+describe("account mode", () => {
   it("without DATABASE_URL it is local", () => {
     assert.equal(accountMode({}), "local");
   });

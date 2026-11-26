@@ -461,7 +461,7 @@ describe("list of rooms with participants", () => {
     expect(screen.getByTestId("chat-da-sala-PATIO")).not.toHaveClass("is-lendo");
   });
 
-  it("cria, renomeia e remove grupos", () => {
+  it("creates, renames and removes groups", () => {
     montar();
     fireEvent.click(screen.getByTestId("novo-grupo"));
     const campo = screen.getByLabelText("Nome do grupo") as HTMLInputElement;

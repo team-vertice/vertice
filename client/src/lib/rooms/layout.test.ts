@@ -75,7 +75,7 @@ describe("room layout", () => {
     expect(lido?.soltas).toEqual([]);
   });
 
-  it("primeira abertura cria os dois grupos, respeitando a ordem antiga", () => {
+  it("first open creates both groups, respecting the old order", () => {
     localStorage.setItem(
       STORAGE.roomOrder,
       JSON.stringify({ voz: ["ESTUDIO"], texto: ["MURAL"] }),
@@ -121,7 +121,7 @@ describe("room layout", () => {
     expect(solta.grupos[1]?.salas).toEqual([]);
   });
 
-  it("moveInList sobe e desce dentro do grupo, respeitando as pontas", () => {
+  it("moveInList moves up and down within the group, stopping at the ends", () => {
     expect(moveInList(LAYOUT, "ESTUDIO", -1).grupos[0]?.salas).toEqual([
       "ESTUDIO",
       "PATIO",
@@ -130,7 +130,7 @@ describe("room layout", () => {
     expect(moveInList(LAYOUT, "ESTUDIO", 1)).toBe(LAYOUT);
   });
 
-  it("moveDeGrupo takes you to the neighboring group and to No group", () => {
+  it("moveGroup takes you to the neighboring group and to No group", () => {
     expect(moveFromGroup(LAYOUT, "PATIO", 1).grupos[1]?.salas).toEqual(["MURAL", "PATIO"]);
     expect(moveFromGroup(LAYOUT, "MURAL", -1).grupos[0]?.salas).toEqual([
       "PATIO",
@@ -179,7 +179,7 @@ describe("room layout", () => {
     expect(moveGroup(comTres, "nao-existe", g1!.id)).toBe(comTres);
   });
 
-  it("moveGrupoNaLista moves up and down one role, stopping at the ends", () => {
+  it("moveGroupInList moves up and down one role, stopping at the ends", () => {
     const comTres = createGroup(LAYOUT, "Música");
     const [g1, g2, g3] = comTres.grupos;
 

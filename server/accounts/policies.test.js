@@ -24,7 +24,7 @@ describe("HTTP routes", () => {
     assert.equal(httpPolicy("GET", "/").acesso, "publico");
   });
 
-  it("uploads exigem JWT e downloads do chat usam assinatura", () => {
+  it("uploads require JWT and chat downloads use a signature", () => {
     assert.equal(httpPolicy("POST", "/chat/arquivos").acesso, "jwt");
     assert.equal(httpPolicy("POST", "/efeitos").acesso, "jwt");
     assert.equal(httpPolicy("GET", "/chat/arquivos/abc").acesso, "assinatura");

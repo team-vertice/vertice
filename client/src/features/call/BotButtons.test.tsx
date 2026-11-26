@@ -175,7 +175,7 @@ describe("BotButtons", () => {
     expect(container.querySelector("path")).not.toBeNull();
   });
 
-  it("aplica os styles permitidos e ignora o resto", () => {
+  it("applies the allowed styles and ignores the rest", () => {
     setup([icon({ styles: "background:#1f2937;position:fixed" })]);
     const button = screen.getByTestId("botao-tocar") as HTMLElement;
     expect(button.style.background).toContain("31, 41, 55");

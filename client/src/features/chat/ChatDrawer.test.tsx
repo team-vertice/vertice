@@ -62,7 +62,7 @@ function abrirCom(messages: ChatMessage[]) {
   render(<ChatDrawer />);
 }
 
-describe("gaveta do chat", () => {
+describe("chat drawer", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     usePeople.setState({ lists: {}, loading: {}, error: {} });
@@ -99,7 +99,7 @@ describe("gaveta do chat", () => {
     expect(screen.getByTestId("item-s").querySelector("img")).toBeNull();
   });
 
-  it("clicar na imagem abre o visualizador; ← → navegam; Esc fecha", () => {
+  it("clicking the image opens the viewer; ← → navigate; Esc closes", () => {
     abrirCom([
       item("i1", { tipo: "arquivo", arquivo: anexo("um.png", "image/png") }),
       item("t", { texto: "no meio" }),
@@ -166,7 +166,7 @@ describe("gaveta do chat", () => {
     expect(cartao.querySelector("img")).toHaveAttribute("referrerpolicy", "no-referrer");
   });
 
-  it("Enter envia; Shift+Enter quebra a linha", () => {
+  it("Enter sends; Shift+Enter breaks the line", () => {
     abrirCom([]);
     const campo = screen.getByTestId("campo-do-chat");
     fireEvent.change(campo, { target: { value: "linha 1" } });
@@ -228,7 +228,7 @@ describe("gaveta do chat", () => {
     expect(screen.queryByTestId("deleteMessage-m1")).toBeNull();
   });
 
-  describe("conversando de fora, sem entrar na chamada", () => {
+  describe("talking from outside, without joining the call", () => {
     function espiar(messages: ChatMessage[]) {
       const chat = useChat.getState();
       chat.peekRoom("ESTUDIO");
@@ -282,7 +282,7 @@ describe("gaveta do chat", () => {
     });
   });
 
-  it("o alfinete fixa e desafixa", () => {
+  it("the pin pins and unpins", () => {
     abrirCom([item("m1", { texto: "a" }), item("m2", { texto: "b", fixadaEm: 1, fixadaPor: "ana" })]);
     fireEvent.click(screen.getByTestId("pin-m1"));
     fireEvent.click(screen.getByTestId("pin-m2"));
@@ -417,7 +417,7 @@ describe("drag the chat button", () => {
     expect(useChat.getState()).toMatchObject({ detached: true, lado: "direita" });
   });
 
-  it("um toque parado continua abrindo", () => {
+  it("a still tap keeps opening", () => {
     render(<ChatButton />);
     const botao = screen.getByTestId("botao-chat");
     fireEvent.pointerDown(botao, { button: 0, clientX: 950, clientY: 600, pointerId: 1 });

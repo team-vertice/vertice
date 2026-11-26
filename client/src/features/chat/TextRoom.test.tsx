@@ -97,7 +97,7 @@ describe("text room", () => {
     expect(chat.closeTextRoom).toHaveBeenCalled();
   });
 
-  it("a aba Fixados mostra as mensagens fixadas", async () => {
+  it("the Pinned tab shows the pinned messages", async () => {
     open({
       chat: { pinned: [message({ id: "f1", texto: "fixada", fixadaEm: 2, fixadaPor: "marina" })] },
     });

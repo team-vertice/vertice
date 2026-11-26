@@ -122,7 +122,7 @@ describe("bots api", () => {
     assert.match((await resposta.json()).erro, /Authorization/);
   });
 
-  it("descoberta entrega contrato, gateway, canais e limites", async () => {
+  it("discovery delivers contract, gateway, channels and limits", async () => {
     const resposta = await fetch(
       `http://127.0.0.1:${server.port}/api/bots/gateway`,
       { headers: { Authorization: `Bot ${token}` } },
@@ -512,7 +512,7 @@ describe("mention of the bot", () => {
 
   after(() => ws?.terminate());
 
-  it("`@sino` atravessa o prefixo do canal", async () => {
+  it("`@sino` crosses the channel prefix", async () => {
     assert.equal((await publicar(notice.token, "oi @sino, tudo bem?")).status, 201);
     const chamado = await esperar((m) => m.t === "mention");
     assert.equal(chamado.d.sala, "PATIO");
@@ -676,7 +676,7 @@ describe("webhook", () => {
   });
 });
 
-describe("comandos no autocompletar", () => {
+describe("commands in autocomplete", () => {
   let bot;
   let humano;
   let ws;

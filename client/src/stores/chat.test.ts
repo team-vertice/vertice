@@ -27,7 +27,7 @@ const historico = (messages: ChatMessage[], extra = {}) => ({
 
 const state = () => useChat.getState();
 
-describe("store do chat", () => {
+describe("chat store", () => {
   beforeEach(() => state().joinRoom("PATIO"));
 
   it("entering a room starts from scratch", () => {
@@ -121,7 +121,7 @@ describe("store do chat", () => {
     expect(state().pinned).toEqual([]);
   });
 
-  it("acompanha o progresso e a falha de um envio", () => {
+  it("tracks the progress and failure of a send", () => {
     state().addPending("l1", "video.mp4");
     state().setProgress("l1", 0.5);
     expect(state().pending[0]?.progress).toBe(0.5);
@@ -146,7 +146,7 @@ describe("chat button role", () => {
     expect(await reabrir()).toMatchObject({ lado: "topo", posicao: 1 });
   });
 
-  it("aceita os quatro lados", async () => {
+  it("accepts all four sides", async () => {
     for (const lado of ["esquerda", "direita", "topo", "baixo"] as const) {
       (await reabrir()).position(lado, 0.5);
       expect((await reabrir()).lado).toBe(lado);

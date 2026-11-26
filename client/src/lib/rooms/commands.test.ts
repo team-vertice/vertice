@@ -42,7 +42,7 @@ describe("channel bot commands", () => {
     useCommands.setState({ lists: {}, loading: {} });
   });
 
-  it("pede e guarda a resposta", () => {
+  it("asks for and stores the response", () => {
     pedirComandos("MURAL");
     expect(canal.enviadas).toEqual([{ type: "sala:comandos", code: "MURAL" }]);
     expect(useCommands.getState().loading.MURAL).toBe(true);

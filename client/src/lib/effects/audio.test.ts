@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { moveEnd, moveStart, moveClip, peaks, initialClip } from "./audio";
 
-describe("trecho do efeito", () => {
+describe("effect clip", () => {
   it("starts with the first 10 s, or the entire audio if it is shorter", () => {
     expect(initialClip(30)).toEqual({ start: 0, end: 10 });
     expect(initialClip(4)).toEqual({ start: 0, end: 4 });
@@ -25,7 +25,7 @@ describe("trecho do efeito", () => {
   });
 });
 
-describe("forma de onda", () => {
+describe("waveform", () => {
   it("normalizes spikes by the largest", () => {
     const data = new Float32Array([0, 0.25, 0, -0.5]);
     const buffer = {

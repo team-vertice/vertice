@@ -159,7 +159,7 @@ describe("session, rotation and revocation", () => {
     await bots.close();
   });
 
-  it("revogar deixa o bot sem token; girar devolve o acesso", async () => {
+  it("revoking leaves the bot without a token; rotating restores access", async () => {
     const bots = await setup();
     const { bot, token } = await createMusic(bots);
     const { sessao } = await bots.service.changeToken(token);

@@ -19,7 +19,7 @@ function montar(people: ChannelPerson[] | undefined, extra: { loading?: boolean;
   });
 }
 
-describe("quem enxerga o canal", () => {
+describe("who can see the channel", () => {
   beforeEach(() => usePeople.setState({ lists: {}, loading: {}, error: {} }));
 
   it("separates online from offline, with role and guest", () => {

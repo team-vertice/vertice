@@ -109,7 +109,7 @@ describe("mentions in the composer", () => {
   });
 });
 
-describe("comandos de bot no compositor", () => {
+describe("bot commands in the composer", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     usePeople.setState({ lists: {}, loading: {}, error: {} });

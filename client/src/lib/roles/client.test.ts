@@ -48,7 +48,7 @@ describe("role client", () => {
     expect(useRoles.getState().myMaxRole).toBe(1000);
   });
 
-  it("aplica membros e atualiza um membro isolado", () => {
+  it("applies members and updates a single member", () => {
     const falso = canalFalso();
     connectRoles({ canal: falso.canal });
     falso.receber({

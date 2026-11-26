@@ -96,7 +96,7 @@ after(async () => {
   rmSync(folder, { recursive: true, force: true });
 });
 
-describe("voz do bot", () => {
+describe("bot voice", () => {
   it("enter the room and the list shows the participant who was already there", async () => {
     gw.send(JSON.stringify({ op: 4, d: { tipo: "voz.entrar", code: "patio" } }));
     const joined = await esperar(doBot, (m) => m.t === "voice.joined");
@@ -235,7 +235,7 @@ describe("voz do bot", () => {
     dono.close();
   });
 
-  it("sair da voz avisa quem ficou", async () => {
+  it("leaving voice notifies whoever stayed", async () => {
     gw.send(JSON.stringify({ op: 4, d: { tipo: "voz.sair" } }));
     const left = await esperar(doBot, (m) => m.t === "voice.left");
     assert.equal(left.d.code, "PATIO");

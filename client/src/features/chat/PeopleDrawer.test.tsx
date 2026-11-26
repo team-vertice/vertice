@@ -20,7 +20,7 @@ describe("people drawer", () => {
     });
   });
 
-  it("opens on Todos with users and bots, then filters Users and Bots", () => {
+  it("opens on All with users and bots, then filters Users and Bots", () => {
     render(<PeopleDrawer code="MURAL" open onClose={() => {}} />);
 
     expect(screen.getByTestId("aba-todos")).toHaveTextContent("Todos · 4");

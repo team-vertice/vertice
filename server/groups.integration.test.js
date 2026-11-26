@@ -81,7 +81,7 @@ async function guest(name) {
 
 const layoutCom = (size) => (m) => m.type === "sala:grupos" && m.layout?.grupos?.length === size;
 
-describe("grupos da barra lateral", () => {
+describe("sidebar groups", () => {
   let owner;
   let marina;
 

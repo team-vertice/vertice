@@ -143,7 +143,7 @@ describe("voice.presence (video streaming)", () => {
     assert.equal(bot.screenSharing, true);
   });
 
-  it("parou de transmitir: volta a falso", async () => {
+  it("stopped transmitting: back to false", async () => {
     const before = doHumano.length;
     gateway.send(JSON.stringify({ op: 4, d: { tipo: "voz.presenca", transmitindo: false } }));
     const updated = await esperar(

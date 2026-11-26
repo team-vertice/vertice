@@ -132,7 +132,7 @@ describe("accounts and sessions", () => {
 
 
 describe("renewal and roles", () => {
-  it("renova o access token e detecta refresh reutilizado", async () => {
+  it("renews the access token and detects a reused refresh", async () => {
     const s = socket("renova");
     await send(s, {
       type: "login",

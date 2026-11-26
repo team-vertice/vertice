@@ -70,7 +70,7 @@ describe("account language", () => {
     assert.equal(auth.perfil.idioma, null);
   });
 
-  it("grava a escolha e devolve o perfil atualizado", async () => {
+  it("stores the choice and returns the updated profile", async () => {
     const { s, auth } = await registerAccount("bruno");
 
     await send(s, { type: "conta:idioma", idioma: "en" });

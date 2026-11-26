@@ -198,7 +198,7 @@ describe("username change", () => {
     assert.equal(await accountsModule.socketByAccess(access), ana);
   });
 
-  it("respeita o intervalo configurado e registra a data da troca", async () => {
+  it("respects the configured interval and records the change date", async () => {
     const dora = await registerAccount("dora", "10.0.1.2");
     await send(dora, {
       type: "conta:usuario",

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { isMobileDevice } from "./device";
 
 describe("isMobileDevice", () => {
-  it("reconhece telefone e tablet pelos user agents mais comuns", () => {
+  it("recognizes phone and tablet from the most common user agents", () => {
     expect(
       isMobileDevice({ userAgent: "Mozilla/5.0 (Linux; Android 14) Mobile" }),
     ).toBe(true);
@@ -17,7 +17,7 @@ describe("isMobileDevice", () => {
     ).toBe(true);
   });
 
-  it("usa userAgentData quando o navegador informa", () => {
+  it("uses userAgentData when the browser provides it", () => {
     expect(
       isMobileDevice({ userAgent: "Mozilla/5.0 (Linux; X11)", userAgentData: { mobile: true } }),
     ).toBe(true);
@@ -26,7 +26,7 @@ describe("isMobileDevice", () => {
     ).toBe(false);
   });
 
-  it("não confunde um desktop comum com celular", () => {
+  it("does not mistake a regular desktop for a phone", () => {
     expect(
       isMobileDevice({ userAgent: "Mozilla/5.0 (X11; Linux x86_64)" }),
     ).toBe(false);
@@ -39,7 +39,7 @@ describe("isMobileDevice", () => {
     ).toBe(false);
   });
 
-  it("reconhece iPad que se apresenta como Mac, mas tem toque", () => {
+  it("recognizes an iPad that presents itself as a Mac but has touch", () => {
     expect(
       isMobileDevice({
         userAgent:

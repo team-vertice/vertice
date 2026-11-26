@@ -13,13 +13,13 @@ describe("name remembered in cookie", () => {
     expect(rememberedName()).toBe("joão silva");
   });
 
-  it("esquecer apaga", () => {
+  it("forgetting clears it", () => {
     rememberName("ana");
     forgetName();
     expect(rememberedName()).toBeNull();
   });
 
-  it("ignora os outros cookies", () => {
+  it("ignores the other cookies", () => {
     document.cookie = "outro=valor; path=/";
     rememberName("bia");
     expect(rememberedName()).toBe("bia");

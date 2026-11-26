@@ -23,7 +23,7 @@ const MENCAO = {
   texto: "oi @ana, olha isso",
 };
 
-describe("avisar", () => {
+describe("notify", () => {
   let notify: ReturnType<typeof vi.fn>;
   beforeEach(() => {
     notify = vi.fn();
@@ -157,7 +157,7 @@ describe("avisar", () => {
     expect(pedir).toHaveBeenCalledTimes(1);
   });
 
-  describe("som", () => {
+  describe("sound", () => {
     it("plays the notice when the notification is shown", () => {
       notifyIfNeeded(msg("bia", "oi"));
       expect(playNotice).toHaveBeenCalledWith("notification", true);
