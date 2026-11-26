@@ -7,6 +7,7 @@
     return false;
   };
   const r = {};
+  await waitFor(() => ui.existe("name-input"), 80);
   ui.definir("name-input", "host");
   ui.clicar("guest-button");
   if (!(await waitFor(() => state.authenticated))) return { error: "did not authenticate" };

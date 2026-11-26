@@ -36,9 +36,19 @@ const a = client(
 );
 let outputA = ""; a.stdout.on("data", (c) => (outputA += c)); a.stderr.on("data", (c) => (outputA += c));
 const deadline = Date.now() + 90000;
-while (!outputA.includes("window ready")) { if (Date.now() > deadline) { console.error("A did not open"); process.exit(1); } await new Promise((r) => setTimeout(r, 300)); }
+let address = null;
+while (Date.now() < deadline && !address) {
+  address = outputA.match(/server at (http:\/\/\S+)/)?.[1] ?? null;
+  if (!address) await new Promise((r) => setTimeout(r, 300));
+}
+if (!address) {
+  console.error("A did not start a server.");
+  console.error(outputA.slice(-2000));
+  try { process.kill(-a.pid, "SIGKILL"); } catch {}
+  process.exit(1);
+}
 await new Promise((r) => setTimeout(r, 5000));
-const b = client("b", { VERTICE_SERVER: `http://localhost:${port}` }, "drive-disconnect.js");
+const b = client("b", { VERTICE_SERVER: address }, "drive-disconnect.js");
 let outputB = ""; b.stdout.on("data", (c) => (outputB += c)); b.stderr.on("data", (c) => (outputB += c));
 const waitFor = async (f, ms) => { const endTime = Date.now() + ms; while (Date.now() < endTime) { const v = f(); if (v) return v; await new Promise((r) => setTimeout(r, 300)); } return null; };
 const lb = await waitFor(() => outputB.split("\n").find((l) => l.includes("RESULT ")), 150000);

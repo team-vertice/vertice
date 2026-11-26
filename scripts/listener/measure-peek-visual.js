@@ -5,6 +5,7 @@
   const q = (id) => document.querySelector(`[data-testid="${id}"]`);
   const r = {};
   try {
+    await waitFor(() => ui.existe("name-input"), 80);
     ui.definir("name-input", "listener"); ui.clicar("guest-button");
     await waitFor(() => state.authenticated);
     await waitFor(() => q("participants-PATIO"));

@@ -30,6 +30,7 @@
   ui.clicar("guest-button"); // without a name: must not enter or break
   await wait(300);
   registrar("entry without a name", ui.existe("login-modal"));
+  await waitFor(() => ui.existe("name-input"), 80);
   ui.definir("name-input", "vistoria");
   ui.clicar("guest-button");
   await waitFor(() => state.authenticated);

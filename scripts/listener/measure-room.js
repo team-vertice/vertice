@@ -4,6 +4,7 @@
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const out = { transicoes: [] };
   try {
+    for (let u = 0; u < 80 && !ui.existe("name-input"); u += 1) await new Promise((r) => setTimeout(r, 250));
     ui.definir("name-input", "listener");
     ui.clicar("guest-button");
     await wait(1200);

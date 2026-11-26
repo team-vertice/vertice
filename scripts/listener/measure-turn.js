@@ -7,6 +7,7 @@
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const waitFor = async (c, n = 80) => { for (let i = 0; i < n; i++) { if (c()) return true; await wait(250); } return false; };
   try {
+    await waitFor(() => ui.existe("name-input"), 80);
     ui.definir("name-input", "prova-turn");
     ui.clicar("guest-button");
     await waitFor(() => state.authenticated);

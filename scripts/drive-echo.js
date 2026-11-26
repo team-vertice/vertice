@@ -5,6 +5,7 @@
   const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
   const result = {};
 
+  for (let u = 0; u < 80 && !ui.existe("name-input"); u += 1) await new Promise((r) => setTimeout(r, 250));
   ui.definir("name-input", "test");
   ui.clicar("guest-button");
   for (let i = 0; i < 40 && !state.authenticated; i += 1) await wait(250);

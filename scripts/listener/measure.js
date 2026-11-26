@@ -16,6 +16,7 @@
   const steps = [];
 
   try {
+    await waitFor(() => ui.existe("name-input"), 80);
     ui.definir("name-input", "listener");
     ui.clicar("guest-button");
     if (!(await waitFor(() => state.authenticated))) return { steps, error: "did not authenticate" };
