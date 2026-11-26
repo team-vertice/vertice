@@ -124,7 +124,7 @@
   background: transparent;
 }
 
-/* ---- gaveta de quem enxerga --------------------------------------------- */
+/* ---- visibility drawer --------------------------------------------- */
 /*
  * It is the same `.chat-drawer` as the chat bubble: width, border, shadow, fit and animation
  * come from ChatDrawer.css. Here, only the title replaces the tabs.

@@ -1525,7 +1525,7 @@ audio {
   }
 }
 
-/* ---- seletor de compartilhamento ---- */
+/* ---- share picker ---- */
 /*
  * The width and scrolling are set to features/screenshare/ScreenSelector.css, to beat shell
  * `.modal`; here is the internal content.
@@ -1766,7 +1766,7 @@ audio {
   }
 }
 
-/* ---- foco de teclado e estados desabilitados ---- */
+/* ---- keyboard focus and disabled states ---- */
 :where(button, select, a, [tabindex]):focus-visible {
   outline: 2px solid var(--lime);
   outline-offset: 2px;
@@ -1823,7 +1823,7 @@ body.in-room .voice-stage {
   margin-top: 0;
 }
 
-/* ---- controles de mic e fone ---- */
+/* ---- mic and headphone controls ---- */
 .control-button.round {
   width: 44px;
   height: 44px;
@@ -1947,7 +1947,7 @@ body.in-room .voice-stage {
   accent-color: var(--lime-text);
 }
 
-/* ---- volume por participante ---- */
+/* ---- per-participant volume ---- */
 .participant-volume {
   position: absolute;
   top: 10px;
@@ -2507,7 +2507,7 @@ body.has-stream.view-stream .remote-media-card {
   background: var(--lime);
 }
 
-/* ---- telas pequenas e deitadas ---- */
+/* ---- small and landscape screens ---- */
 @media (max-width: 720px) {
   .main-content {
     flex: 1 1 auto;
@@ -3302,7 +3302,7 @@ body:not(.layout-mobile) .control-group {
   background: transparent;
 }
 
-/* ---- sino de notificações ---- */
+/* ---- notification bell ---- */
 .notification-bell {
   position: relative;
   display: grid;
@@ -3600,7 +3600,7 @@ body:has(.voice-stage:not(.preview))
   background: var(--panel);
 }
 
-/* ---- gaveta de ajustes de áudio ---- */
+/* ---- audio settings drawer ---- */
 /* The footer stays behind the drawer: the same controls move to its top, so
    the old dock must not receive clicks (or show a second pull) underneath. */
 body.audio-drawer-open .app-shell .main-content > .call-controls {
