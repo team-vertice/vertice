@@ -7,7 +7,7 @@ import { useCall } from "@/stores/call";
 import { useCommands } from "@/stores/commands";
 import { useChat } from "@/stores/chat";
 import { usePeople } from "@/stores/people";
-import { Compositor } from "./Composer";
+import { Composer } from "./Composer";
 
 vi.mock("@/lib/chat/client", () => ({
   sendText: vi.fn(),
@@ -58,7 +58,7 @@ describe("mentions in the composer", () => {
   });
 
   it("opens the list by typing @ and completes with Enter without sending", async () => {
-    render(<Compositor />);
+    render(<Composer />);
     const campo = screen.getByTestId("campo-do-chat");
 
     await userEvent.type(campo, "oi @ma");
@@ -77,7 +77,7 @@ describe("mentions in the composer", () => {
 
   it("the arrows choose and the click also completes", async () => {
     open([...PEOPLE, { usuario: "caio", exibicao: "Caio", online: false }]);
-    render(<Compositor />);
+    render(<Composer />);
     const campo = screen.getByTestId("campo-do-chat");
 
     await userEvent.type(campo, "@");
@@ -90,7 +90,7 @@ describe("mentions in the composer", () => {
   });
 
   it("Esc closes the list and Enter sends again", async () => {
-    render(<Compositor />);
+    render(<Composer />);
     const campo = screen.getByTestId("campo-do-chat");
 
     await userEvent.type(campo, "oi @ma");
@@ -103,7 +103,7 @@ describe("mentions in the composer", () => {
 
   it("with no one on the list, typing @ doesn't open anything", async () => {
     open([]);
-    render(<Compositor />);
+    render(<Composer />);
     await userEvent.type(screen.getByTestId("campo-do-chat"), "oi @ma");
     expect(screen.queryByTestId("mencoes")).toBeNull();
   });
@@ -134,20 +134,20 @@ describe("comandos de bot no compositor", () => {
   });
 
   it("asks for the room commands as soon as the chat opens", () => {
-    render(<Compositor />);
+    render(<Composer />);
     expect(comandos.pedirComandos).toHaveBeenCalledWith("MURAL");
   });
 
   it("asks again when a prefix is typed with an empty store", async () => {
     vi.clearAllMocks();
     useCommands.setState({ lists: {}, loading: {} });
-    render(<Compositor />);
+    render(<Composer />);
     await userEvent.type(screen.getByTestId("campo-do-chat"), "!");
     expect(comandos.pedirComandos).toHaveBeenCalledWith("MURAL");
   });
 
   it("opens the list at `!` and completes with Enter without sending", async () => {
-    render(<Compositor />);
+    render(<Composer />);
     const campo = screen.getByTestId("campo-do-chat");
 
     await userEvent.type(campo, "!to");
@@ -166,7 +166,7 @@ describe("comandos de bot no compositor", () => {
   });
 
   it("the click also completes and maintains what came after", async () => {
-    render(<Compositor />);
+    render(<Composer />);
     const campo = screen.getByTestId("campo-do-chat");
 
     await userEvent.type(campo, "!to triste");
@@ -181,7 +181,7 @@ describe("comandos de bot no compositor", () => {
 
   it("without bot in the channel, `!` doesn’t open anything", async () => {
     useCommands.setState({ lists: {}, loading: {} });
-    render(<Compositor />);
+    render(<Composer />);
     await userEvent.type(screen.getByTestId("campo-do-chat"), "!to");
     expect(screen.queryByTestId("comandos")).toBeNull();
   });

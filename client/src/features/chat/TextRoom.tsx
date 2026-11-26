@@ -6,7 +6,7 @@ import { TabBar } from "@/components/TabBar";
 import { closeTextRoom } from "@/lib/chat/client";
 import { useCall } from "@/stores/call";
 import { useChat } from "@/stores/chat";
-import { Compositor } from "./Composer";
+import { Composer } from "./Composer";
 import { PinnedMessages, Messages } from "./ChatList";
 import { ImageViewer } from "./ImageViewer";
 import { useFileDrag } from "./useFileDrag";
@@ -14,7 +14,7 @@ import { useFileDrag } from "./useFileDrag";
 /**
  * Text-only room: the chat takes center stage instead of the voice stage. The conversation
  * is the same as the drawer (same store, same history) and the room permissions
- * are still valid — `conversar` negated hides the composer in `Compositor`.
+ * are still valid — `conversar` negated hides the composer in `Composer`.
  *
  * The little ball in the corner opens whoever views the channel to a drawer similar to the chat box.
  */
@@ -104,7 +104,7 @@ export function TextRoom() {
         )}
 
         {roomTab === "messages" ? <Messages /> : <PinnedMessages />}
-        {roomTab === "messages" && <Compositor />}
+        {roomTab === "messages" && <Composer />}
 
         {dragging && (
           <div className="chat-drop">{t("chat.textRoom.drop")}</div>

@@ -7,7 +7,7 @@ import { closeChat, requestHistory } from "@/lib/chat/client";
 import { joinRoom } from "@/lib/runtime";
 import { useCall } from "@/stores/call";
 import { useChat } from "@/stores/chat";
-import { Compositor } from "./Composer";
+import { Composer } from "./Composer";
 import { PeopleList } from "./PeopleList";
 import { PinnedMessages, Messages } from "./ChatList";
 import { ImageViewer } from "./ImageViewer";
@@ -172,7 +172,7 @@ export function ChatDrawer({ detached = false }: { detached?: boolean }) {
           </button>
         </div>
       )}
-      {tab === "messages" && <Compositor />}
+      {tab === "messages" && <Composer />}
       {dragging && (
         <div className="chat-drop">{t("chat.drawer.drop")}</div>
       )}

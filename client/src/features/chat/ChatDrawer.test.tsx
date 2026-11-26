@@ -359,7 +359,7 @@ describe("gaveta do chat", () => {
     expect(gravacao.cancelar).not.toHaveBeenCalled();
     expect(client.uploadFile).toHaveBeenCalledWith(
       expect.any(Blob),
-      expect.stringMatching(/^voz-.*\.webm$/),
+      expect.stringMatching(/^voice-.*\.webm$/),
       "voz",
     );
   });
