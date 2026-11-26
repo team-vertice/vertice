@@ -92,17 +92,17 @@ const CLOUDFLARE_BASE_URL =
 let cloudflareCredential = null;
 const CLOUDFLARE_TIMEOUT_MS = 5_000;
 const CLOUDFLARE_RETRY_MS = 60_000;
-let cloudflareFalhaAte = 0;
-let cloudflareAvisado = false;
+let cloudflareFailureUntil = 0;
+let cloudflareWarned = false;
 
 /** Turns the generic "fetch failed" into the real network cause. */
-function descreverFalhaDeRede(cause) {
-  const detalhe = cause?.cause;
-  const primeiro = detalhe?.errors?.[0];
-  const codigo =
-    detalhe?.code ?? detalhe?.errno ?? primeiro?.code ?? primeiro?.errno;
-  const mensagem = detalhe?.message ?? primeiro?.message ?? cause?.message;
-  return [codigo, mensagem].filter(Boolean).join(": ") || "erro desconhecido";
+function describeNetworkFailure(cause) {
+  const detail = cause?.cause;
+  const first = detail?.errors?.[0];
+  const code =
+    detail?.code ?? detail?.errno ?? first?.code ?? first?.errno;
+  const message = detail?.message ?? first?.message ?? cause?.message;
+  return [code, message].filter(Boolean).join(": ") || "unknown error";
 }
 
 /**
@@ -195,12 +195,12 @@ async function cloudflareTurn() {
  * try to connect.
  */
 export async function getIceServers() {
-  if (Date.now() >= cloudflareFalhaAte) {
+  if (Date.now() >= cloudflareFailureUntil) {
     try {
       const cloudflare = await cloudflareTurn();
       if (cloudflare) {
-        if (cloudflareAvisado) {
-          cloudflareAvisado = false;
+        if (cloudflareWarned) {
+          cloudflareWarned = false;
           console.info("Cloudflare TURN available again.");
         }
         return cloudflare;
@@ -209,11 +209,11 @@ export async function getIceServers() {
       // Failing here must not break the call: we move on to the other options.
       // A failure is remembered for a minute: retrying on every connection
       // would flood the log without fixing the network.
-      cloudflareFalhaAte = Date.now() + CLOUDFLARE_RETRY_MS;
-      if (!cloudflareAvisado) {
-        cloudflareAvisado = true;
+      cloudflareFailureUntil = Date.now() + CLOUDFLARE_RETRY_MS;
+      if (!cloudflareWarned) {
+        cloudflareWarned = true;
         console.warn(
-          `Cloudflare TURN unavailable (${descreverFalhaDeRede(cause)}). Using fallback ICE; retrying in ${CLOUDFLARE_RETRY_MS / 1000}s.`,
+          `Cloudflare TURN unavailable (${describeNetworkFailure(cause)}). Using fallback ICE; retrying in ${CLOUDFLARE_RETRY_MS / 1000}s.`,
         );
       }
     }
@@ -333,13 +333,13 @@ const isBot = (socket) => Boolean(socket?.conta?.bot);
 const CLICKS_PER_MINUTE = 30;
 function canClickBot(socket) {
   const nowMs = Date.now();
-  const bucket = socket.cliquesDeBotao;
-  if (!bucket || nowMs - bucket.desde > 60_000) {
-    socket.cliquesDeBotao = { desde: nowMs, usados: 1 };
+  const bucket = socket.botClicks;
+  if (!bucket || nowMs - bucket.since > 60_000) {
+    socket.botClicks = { since: nowMs, used: 1 };
     return true;
   }
-  if (bucket.usados >= CLICKS_PER_MINUTE) return false;
-  bucket.usados += 1;
+  if (bucket.used >= CLICKS_PER_MINUTE) return false;
+  bucket.used += 1;
   return true;
 }
 
@@ -347,7 +347,7 @@ function canClickBot(socket) {
  * Buttons the bot put on its card right now (it announces them through the gateway). Stays
  * `undefined` when there are no buttons, so the payload of non-bots does not grow.
  */
-function botoesDe(socket) {
+function buttonsOf(socket) {
   if (!isBot(socket)) return undefined;
   const list = bots?.buttonsOf?.(socket.conta?.id) ?? [];
   return list.length ? list : undefined;
@@ -358,7 +358,7 @@ function botoesDe(socket) {
  * the usual behavior applies. Without a name on the socket the handshake has not
  * happened yet — the list goes out complete and is filtered again after login.
  */
-function canInRoomDe(socket, key, code = socket?.roomCode) {
+function canInRoomFor(socket, key, code = socket?.roomCode) {
   if (!accounts || !socket?.name || !socket.conta) return true;
   if (!code) return false;
   const room = rooms.get(code);
@@ -381,7 +381,7 @@ function canManageRoom(socket, room) {
   if (!profile) return false;
   if (profile.dono) return true;
   if ((profile.permissoes ?? []).includes("gerenciar_salas")) return true;
-  if (canInRoomDe(socket, "gerenciar_sala", room.code)) return true;
+  if (canInRoomFor(socket, "gerenciar_sala", room.code)) return true;
   return Boolean(room.owner && room.owner === profile.id);
 }
 
@@ -391,21 +391,21 @@ function canManagePermissions(socket, room) {
   if (canManageRoom(socket, room)) return true;
   // Local mode has no profiles or room exceptions: the room owner is the only manager.
   if (!accounts || !socket.conta) return false;
-  return canInRoomDe(socket, "gerenciar_permissoes", room.code);
+  return canInRoomFor(socket, "gerenciar_permissoes", room.code);
 }
 
 /** Deleting other people's messages: global moderation or the room exception. */
 function canDeleteMessages(socket, code) {
   if (!accounts) return true;
   return Boolean(accounts.can(socket, "moderar_chat")) ||
-    canInRoomDe(socket, "apagar_mensagens", code);
+    canInRoomFor(socket, "apagar_mensagens", code);
 }
 
 /** Pinning messages: global moderation or the room exception. */
 function canPinMessages(socket, code) {
   if (!accounts) return true;
   return Boolean(accounts.can(socket, "moderar_chat")) ||
-    canInRoomDe(socket, "fixar_mensagens", code);
+    canInRoomFor(socket, "fixar_mensagens", code);
 }
 
 /**
@@ -418,7 +418,7 @@ const avatarMimeOf = (socket) =>
   socket?.conta?.avatarMime ?? socket?.user?.avatarMime ?? socket?.avatarMime ?? null;
 
 /**
- * Same rule as `canInRoomDe("acessar")`, but for another person's profile:
+ * Same rule as `canInRoomFor("acessar")`, but for another person's profile:
  * the list of who can see the channel asks about every account, not just the
  * current socket.
  */
@@ -441,16 +441,16 @@ const roomsPort = {
   isRoomProtected: (code) => Boolean(rooms.get(code)?.senha),
   // Chat and effects ask here: room exceptions stay on the
   // server, and no module needs to know about roles.
-  canAccess: (socket, code) => canInRoomDe(socket, "acessar", code),
-  canChat: (socket, code) => canInRoomDe(socket, "conversar", code),
-  canRead: (socket, code) => canInRoomDe(socket, "ler_historico", code),
-  canAttach: (socket, code) => canInRoomDe(socket, "anexar_arquivos", code),
-  canEmbed: (socket, code) => canInRoomDe(socket, "incorporar_links", code),
-  canMentionAll: (socket, code) => canInRoomDe(socket, "mencionar_todos", code),
-  canUseBots: (socket, code) => canInRoomDe(socket, "usar_bots", code),
-  canUseEffects: (socket, code) => canInRoomDe(socket, "usar_efeitos", code),
-  canPin: (socket, code) => canInRoomDe(socket, "fixar_mensagens", code),
-  canDelete: (socket, code) => canInRoomDe(socket, "apagar_mensagens", code),
+  canAccess: (socket, code) => canInRoomFor(socket, "acessar", code),
+  canChat: (socket, code) => canInRoomFor(socket, "conversar", code),
+  canRead: (socket, code) => canInRoomFor(socket, "ler_historico", code),
+  canAttach: (socket, code) => canInRoomFor(socket, "anexar_arquivos", code),
+  canEmbed: (socket, code) => canInRoomFor(socket, "incorporar_links", code),
+  canMentionAll: (socket, code) => canInRoomFor(socket, "mencionar_todos", code),
+  canUseBots: (socket, code) => canInRoomFor(socket, "usar_bots", code),
+  canUseEffects: (socket, code) => canInRoomFor(socket, "usar_efeitos", code),
+  canPin: (socket, code) => canInRoomFor(socket, "fixar_mensagens", code),
+  canDelete: (socket, code) => canInRoomFor(socket, "apagar_mensagens", code),
 };
 
 // Voice as seen by bots (server/bots/gateway.js). The bot joins the room like
@@ -464,7 +464,7 @@ const voicePort = {
     if (room.tipo === "texto") return { erro: "Esta sala é só de texto." };
     // No password check: the bot does not type a password, and what grants it
     // entry is the token (the panel's channel list), as for the Owner.
-    if (!canInRoomDe(socket, "acessar", room.code))
+    if (!canInRoomFor(socket, "acessar", room.code))
       return { erro: "O bot não tem acesso a esta sala." };
     // The bot always publishes audio: there is no "muted" on its side.
     socket.presence = { muted: false, screenSharing: false, deafened: false, camera: false };
@@ -587,7 +587,7 @@ function readDays(raw) {
 }
 
 // Everything that happens becomes an event here; the admin panel reads from this
-// log. Before `iniciarRegistro` it only stores in memory; afterwards, also
+// log. Before `startLog` it only stores in memory; afterwards, also
 // in the database (Postgres with DATABASE_URL, otherwise SQLite).
 let log = createLog();
 let installers = null;
@@ -597,15 +597,15 @@ let themeRoutes = null;
 let bans = createBans();
 let panelPersistence = null;
 let logPruning = null;
-let consoleCapturado = false;
+let consoleCaptured = false;
 
 const dataFolder = (data) => process.env.VERTICE_CHAT_DADOS || data || join(process.cwd(), "dados");
 
 async function startLog(data) {
   const folder = dataFolder(data);
   // Whatever the server already writes to console.* (warnings, errors) is captured too.
-  if (!consoleCapturado) {
-    consoleCapturado = true;
+  if (!consoleCaptured) {
+    consoleCaptured = true;
     log.captureConsole(console);
   }
   const maxBytes = (Number(process.env.VERTICE_INSTALADOR_MAX_MB) || 1024) * 1024 * 1024;
@@ -905,7 +905,7 @@ const VERSION = (() => {
       /* try the next one */
     }
   }
-  return "desconhecida";
+  return "unknown";
 })();
 
 const MAX_ROOM_NAME = 40;
@@ -932,7 +932,7 @@ function roomCode(raw) {
  * The three usual rooms exist in every startup. With a database, they enter it on the
  * first time; without a database, they stay in memory only.
  */
-function seedDefaultRooms({ persistir: persist = true } = {}) {
+function seedDefaultRooms({ persist = true } = {}) {
   for (const defaultValue of defaultRooms) {
     if (rooms.has(defaultValue.code)) continue;
     const room = {
@@ -999,7 +999,7 @@ async function startRooms({ dataDir } = {}) {
   // Local mode (desktop) stays in memory, as always: there are no accounts to
   // manage rooms afterwards, and persisting would only create a room impossible to delete.
   if (!accounts) {
-    seedDefaultRooms({ persistir: false });
+    seedDefaultRooms({ persist: false });
     return;
   }
   try {
@@ -1060,7 +1060,7 @@ async function startRooms({ dataDir } = {}) {
   } catch (cause) {
     console.error("Rooms without a database; continuing in memory only:", cause.message);
     roomsDb = null;
-    seedDefaultRooms({ persistir: false });
+    seedDefaultRooms({ persist: false });
   }
 }
 
@@ -1105,7 +1105,7 @@ function roomList(socket = null) {
   // Only rooms the person can access appear: a guest sees what @all allows,
   // and someone with a role also sees the rooms released to them.
   return [...rooms.values()]
-    .filter((room) => canInRoomDe(socket, "acessar", room.code))
+    .filter((room) => canInRoomFor(socket, "acessar", room.code))
     .map((room) => {
       const { code, name, description, icon, members, senha: password, tipo: kind } = room;
       return {
@@ -1119,19 +1119,19 @@ function roomList(socket = null) {
         // Only the fact that there is a password is public; the password itself never leaves the server.
         protegida: Boolean(password),
         // The chat composer and the permissions button are drawn with this.
-        podeConversar: canInRoomDe(socket, "conversar", code),
-        podeAnexar: canInRoomDe(socket, "anexar_arquivos", code),
-        podeLer: canInRoomDe(socket, "ler_historico", code),
-        podeFalar: canInRoomDe(socket, "falar", code),
-        podeCamera: canInRoomDe(socket, "ligar_camera", code),
-        podeTela: canInRoomDe(socket, "compartilhar_tela", code),
-        podeEfeitos: canInRoomDe(socket, "usar_efeitos", code),
+        podeConversar: canInRoomFor(socket, "conversar", code),
+        podeAnexar: canInRoomFor(socket, "anexar_arquivos", code),
+        podeLer: canInRoomFor(socket, "ler_historico", code),
+        podeFalar: canInRoomFor(socket, "falar", code),
+        podeCamera: canInRoomFor(socket, "ligar_camera", code),
+        podeTela: canInRoomFor(socket, "compartilhar_tela", code),
+        podeEfeitos: canInRoomFor(socket, "usar_efeitos", code),
         podeApagar: canDeleteMessages(socket, code),
         podeFixar: canPinMessages(socket, code),
         gerenciar: canManageRoom(socket, room),
         podeGerenciarRede:
           canManageRoom(socket, room) ||
-          canInRoomDe(socket, "gerenciar_rede", room.code),
+          canInRoomFor(socket, "gerenciar_rede", room.code),
         // Who is in the room, for the sidebar — except in password-protected rooms:
         // there only the count is public, as it always was.
         participantes: password
@@ -1168,7 +1168,7 @@ function closeSession(token) {
   const session = sessionList.get(token);
   if (!session) return;
   sessionList.delete(token);
-  clearTimeout(session.relogio);
+  clearTimeout(session.timer);
   const room = rooms.get(session.roomCode);
   if (!room || !room.members.has(session.id)) return;
   room.members.delete(session.id);
@@ -1239,7 +1239,7 @@ function peerPublic(member) {
     avatarMime: avatarMimeOf(socket),
     status: socket?.status ?? "disponivel",
     bot: Boolean(socket?.bot),
-    botoes: botoesDe(socket),
+    botoes: buttonsOf(socket),
     contaId,
     usuario: socket?.conta?.usuario ?? socket?.name ?? "",
     serverMuted: Boolean(socket?.serverMuted),
@@ -1259,7 +1259,7 @@ function sendNetworkCredentials(socket, room) {
   if (!accounts) return;
   if (!room?.network?.enabled || !socket || isBot(socket)) return;
   if (!room.members.has(socket.id)) return;
-  if (!canInRoomDe(socket, "usar_rede", room.code)) return;
+  if (!canInRoomFor(socket, "usar_rede", room.code)) return;
   const credentials = networkCredentials(room);
   if (credentials)
     send(socket, { type: "sala:rede:credenciais", ...credentials });
@@ -1285,7 +1285,7 @@ function setRoomNetwork(socket, message) {
     return send(socket, { type: "sala:erro", message: "Sala não encontrada." });
   if (
     !canManageRoom(socket, room) &&
-    !canInRoomDe(socket, "gerenciar_rede", room.code)
+    !canInRoomFor(socket, "gerenciar_rede", room.code)
   )
     return send(socket, {
       type: "sala:erro",
@@ -1361,7 +1361,7 @@ function joinRoomNetwork(socket, message) {
     send(socket, { type: "sala:rede:estado", code: room.code, ...publicNetwork(room) });
     return;
   }
-  if (!canInRoomDe(socket, "usar_rede", room.code))
+  if (!canInRoomFor(socket, "usar_rede", room.code))
     return send(socket, {
       type: "sala:erro",
       code: room.code,
@@ -1536,12 +1536,12 @@ function createRoom(socket, chatMessage = {}) {
     bots?.onRoomCreated?.(code, "texto");
     // There is no `joinRoom` to notify everyone: the list goes out from here.
     announceRooms();
-    return openTextRoom(socket, { code }, { senhaConferida: true });
+    return openTextRoom(socket, { code }, { passwordChecked: true });
   }
   joinRoom(socket, code, cleanValue);
 }
 
-function joinRoom(socket, code, password, movido = false) {
+function joinRoom(socket, code, password, moved = false) {
   const normalizedCode = text(code, 8).toUpperCase();
   const room = rooms.get(normalizedCode);
   if (!room)
@@ -1571,7 +1571,7 @@ function joinRoom(socket, code, password, movido = false) {
   }
   // An @all/role/account exception can close the room — including for a guest,
   // who is only reached by the @all line.
-  if (!canInRoomDe(socket, "acessar", room.code)) {
+  if (!canInRoomFor(socket, "acessar", room.code)) {
     log.warning("sala", `access denied to room ${room.code}: ${socket.name}`, {
       sala: room.code,
       ip: socket.ip,
@@ -1582,7 +1582,7 @@ function joinRoom(socket, code, password, movido = false) {
       message: "Você não tem acesso a esta sala.",
     });
   }
-  if (!canInRoomDe(socket, "conectar", room.code))
+  if (!canInRoomFor(socket, "conectar", room.code))
     return send(socket, {
       type: "acesso-negado",
       code: room.code,
@@ -1609,13 +1609,13 @@ function joinRoom(socket, code, password, movido = false) {
   // The room can deny speaking, camera or screen; the state we announce is already the
   // effective one, so peers and the stage follow the permission, not the local toggle.
   const effectivePresence = {
-    muted: presence.muted || !canInRoomDe(socket, "falar", room.code),
+    muted: presence.muted || !canInRoomFor(socket, "falar", room.code),
     screenSharing:
       Boolean(presence.screenSharing) &&
-      canInRoomDe(socket, "compartilhar_tela", room.code),
+      canInRoomFor(socket, "compartilhar_tela", room.code),
     deafened: Boolean(presence.deafened) || Boolean(socket.serverDeafened),
     camera:
-      Boolean(presence.camera) && canInRoomDe(socket, "ligar_camera", room.code),
+      Boolean(presence.camera) && canInRoomFor(socket, "ligar_camera", room.code),
   };
   socket.presence = effectivePresence;
   room.members.set(socket.id, {
@@ -1641,19 +1641,19 @@ function joinRoom(socket, code, password, movido = false) {
       tipo: room.tipo === "texto" ? "texto" : "voz",
       protegida: Boolean(room.senha),
       vpn: publicNetwork(room),
-      podeConversar: canInRoomDe(socket, "conversar", room.code),
-      podeAnexar: canInRoomDe(socket, "anexar_arquivos", room.code),
-      podeLer: canInRoomDe(socket, "ler_historico", room.code),
-      podeFalar: canInRoomDe(socket, "falar", room.code),
-      podeCamera: canInRoomDe(socket, "ligar_camera", room.code),
-      podeTela: canInRoomDe(socket, "compartilhar_tela", room.code),
-      podeEfeitos: canInRoomDe(socket, "usar_efeitos", room.code),
+      podeConversar: canInRoomFor(socket, "conversar", room.code),
+      podeAnexar: canInRoomFor(socket, "anexar_arquivos", room.code),
+      podeLer: canInRoomFor(socket, "ler_historico", room.code),
+      podeFalar: canInRoomFor(socket, "falar", room.code),
+      podeCamera: canInRoomFor(socket, "ligar_camera", room.code),
+      podeTela: canInRoomFor(socket, "compartilhar_tela", room.code),
+      podeEfeitos: canInRoomFor(socket, "usar_efeitos", room.code),
       podeApagar: canDeleteMessages(socket, room.code),
       podeFixar: canPinMessages(socket, room.code),
       gerenciar: canManageRoom(socket, room),
       podeGerenciarRede:
         canManageRoom(socket, room) ||
-        canInRoomDe(socket, "gerenciar_rede", room.code),
+        canInRoomFor(socket, "gerenciar_rede", room.code),
     },
     peers: roomSnapshot(room, socket),
   });
@@ -1691,7 +1691,7 @@ function updateMember(socket, values) {
         avatarMime: avatarMimeOf(member.socket),
         status: member.socket?.status ?? "disponivel",
         bot: Boolean(member.socket?.bot),
-        botoes: botoesDe(member.socket),
+        botoes: buttonsOf(member.socket),
         contaId: member.contaId ?? null,
         usuario: member.socket?.conta?.usuario ?? member.name ?? "",
         serverMuted: Boolean(member.socket?.serverMuted),
@@ -1781,7 +1781,7 @@ async function roomPeople(room) {
     }
     for (const client of sockets.values()) {
       if (!client.name || client.conta?.id || client.user?.id) continue;
-      if (!canInRoomDe(client, "acessar", room.code)) continue;
+      if (!canInRoomFor(client, "acessar", room.code)) continue;
       note({
         usuario: client.name,
         visitante: true,
@@ -1940,7 +1940,7 @@ async function serverPeople() {
 }
 
 async function sendServerPeople(socket) {
-  socket.pessoasDoServidor = true;
+  socket.receivesServerPeople = true;
   try {
     send(socket, {
       type: "sala:pessoas",
@@ -1966,15 +1966,15 @@ async function sendServerPeople(socket) {
 async function sendPeople(socket, message) {
   const code = text(message.code, 8).toUpperCase();
   const room = rooms.get(code);
-  if (!room || !canInRoomDe(socket, "acessar", room.code))
+  if (!room || !canInRoomFor(socket, "acessar", room.code))
     return send(socket, {
       type: "sala:pessoas",
       code,
       pessoas: [],
       erro: "Você não enxerga esta sala.",
     });
-  socket.pessoasDe ??= new Set();
-  socket.pessoasDe.add(room.code);
+  socket.peopleRooms ??= new Set();
+  socket.peopleRooms.add(room.code);
   try {
     send(socket, {
       type: "sala:pessoas",
@@ -2004,7 +2004,7 @@ async function announcePeople() {
   const version = ++peopleAnnouncement;
   const byRoom = new Map();
   for (const client of sockets.values()) {
-    for (const watched of client.pessoasDe ?? []) {
+    for (const watched of client.peopleRooms ?? []) {
       const list = byRoom.get(watched) ?? [];
       list.push(client);
       byRoom.set(watched, list);
@@ -2029,7 +2029,7 @@ async function announcePeople() {
   }
 
   const serverClients = [...sockets.values()].filter(
-    (client) => client.pessoasDoServidor,
+    (client) => client.receivesServerPeople,
   );
   if (serverClients.length) {
     let people;
@@ -2169,7 +2169,7 @@ const localAccountVisibleName = (user) => user?.exibicao || user?.username || ""
 function localAccountChange(user) {
   const nextAt = nextUsernameChange(
     { usuario_trocado_em: user?.usuarioTrocadoEm, criada_em: user?.criadaEm },
-    { dias: usernameChangeDays, agora: Date.now() },
+    { days: usernameChangeDays, now: Date.now() },
   );
   return {
     dias: usernameChangeDays,
@@ -2414,14 +2414,14 @@ async function moveMember(socket, message) {
       message: "A sala de destino tem senha; não é possível mover para ela.",
     });
   if (
-    !canInRoomDe(target, "acessar", code) ||
-    !canInRoomDe(target, "conectar", code)
+    !canInRoomFor(target, "acessar", code) ||
+    !canInRoomFor(target, "conectar", code)
   )
     return send(socket, {
       type: "sala:erro",
       message: "A pessoa não pode entrar na sala de destino.",
     });
-  const nome = target.name;
+  const name = target.name;
   if (bot) {
     // The bot's own program receives `voice.joined` and dismantles the old peers.
     const result = await bots?.moveVoice?.(target.id, code);
@@ -2437,11 +2437,11 @@ async function moveMember(socket, message) {
     type: "membro-movido",
     id: target.id,
     sala: code,
-    nome,
+    nome: name,
   });
-  log.info("sala", `${socket.name} moved ${nome} to ${code}`, {
-    de: socket.roomCode,
-    para: code,
+  log.info("sala", `${socket.name} moved ${name} to ${code}`, {
+    from: socket.roomCode,
+    to: code,
     bot,
   });
 }
@@ -2517,11 +2517,11 @@ function canModerateTarget(actor, target) {
   return profilePosition(actor.conta) > profilePosition(target.conta);
 }
 
-function moderationTarget(alvo) {
-  const id = text(alvo?.id, 64);
+function moderationTarget(targetInfo) {
+  const id = text(targetInfo?.id, 64);
   if (id && sockets.has(id)) return sockets.get(id);
-  const accountId = text(alvo?.contaId, 64);
-  const name = text(alvo?.nome, 64);
+  const accountId = text(targetInfo?.contaId, 64);
+  const name = text(targetInfo?.nome, 64);
   for (const client of sockets.values()) {
     if (client.bot) continue;
     if (
@@ -2534,47 +2534,47 @@ function moderationTarget(alvo) {
   return null;
 }
 
-const moderateError = (socket, acao, mensagem) =>
+const moderateError = (socket, action, message) =>
   send(socket, {
     type: "moderacao:resultado",
-    acao,
+    acao: action,
     ok: false,
-    erro: mensagem,
+    erro: message,
   });
 
 async function moderateUser(socket, message) {
-  const acao = String(message.acao ?? "").toLowerCase();
-  if (!MODERATION_PERMISSION[acao])
-    return moderateError(socket, acao, "Ação de moderação desconhecida.");
-  if (!canModerateMembers(socket, acao))
+  const action = String(message.acao ?? "").toLowerCase();
+  if (!MODERATION_PERMISSION[action])
+    return moderateError(socket, action, "Ação de moderação desconhecida.");
+  if (!canModerateMembers(socket, action))
     return moderateError(
       socket,
-      acao,
+      action,
       "Você não tem permissão para moderar membros.",
     );
-  const alvo = message.alvo ?? {};
-  const porTag = acao === "banir" && message.alvoTipo === "tag";
-  const target = moderationTarget(alvo);
-  if (!target && !porTag)
-    return moderateError(socket, acao, "Esse usuário não está online.");
+  const targetInfo = message.alvo ?? {};
+  const byTag = action === "banir" && message.alvoTipo === "tag";
+  const target = moderationTarget(targetInfo);
+  if (!target && !byTag)
+    return moderateError(socket, action, "Esse usuário não está online.");
   if (target && !canModerateTarget(socket, target))
     return moderateError(
       socket,
-      acao,
+      action,
       "Você não pode moderar alguém no seu nível ou acima.",
     );
 
-  if (acao === "banir") {
+  if (action === "banir") {
     // Online target: the tag comes from the account/name itself. Offline target: the
     // tag (and optionally account id) comes from the menu, because a tag ban is exactly
     // what should still work when the person is not connected.
     let tag = target?.conta?.usuario ?? target?.name ?? null;
-    let contaId = target?.conta?.id ?? target?.user?.id ?? null;
-    let nome = target?.name ?? null;
+    let accountId = target?.conta?.id ?? target?.user?.id ?? null;
+    let name = target?.name ?? null;
     let offlineProfile = null;
     if (!target) {
-      const askedTag = normalizeTag(alvo.tag) ?? normalizeTag(alvo.nome);
-      const askedId = text(alvo.contaId, 64) || null;
+      const askedTag = normalizeTag(targetInfo.tag) ?? normalizeTag(targetInfo.name);
+      const askedId = text(targetInfo.contaId, 64) || null;
       if (accounts && askedId) {
         const found = (await accounts.profilesByAccount()).find(
           (entry) => entry.contaId === askedId,
@@ -2582,76 +2582,76 @@ async function moderateUser(socket, message) {
         offlineProfile = found?.perfil ?? null;
         if (offlineProfile) {
           tag = offlineProfile.usuario ?? tag;
-          contaId = offlineProfile.id ?? askedId;
-          nome = offlineProfile.exibicao ?? offlineProfile.usuario ?? askedTag;
+          accountId = offlineProfile.id ?? askedId;
+          name = offlineProfile.exibicao ?? offlineProfile.usuario ?? askedTag;
         }
       }
-      tag = normalizeTag(tag ?? askedTag ?? alvo.nome);
-      contaId = contaId ?? askedId;
-      nome = nome ?? tag;
+      tag = normalizeTag(tag ?? askedTag ?? targetInfo.name);
+      accountId = accountId ?? askedId;
+      name = name ?? tag;
       if (!tag)
-        return moderateError(socket, acao, "Não consegui descobrir a tag da pessoa.");
+        return moderateError(socket, action, "Não consegui descobrir a tag da pessoa.");
       if (accounts && offlineProfile) {
         if (offlineProfile.dono)
-          return moderateError(socket, acao, "O Dono não pode ser banido.");
+          return moderateError(socket, action, "O Dono não pode ser banido.");
         if (
           !socket.conta?.dono &&
           profilePosition(socket.conta) <= profilePosition(offlineProfile)
         )
           return moderateError(
             socket,
-            acao,
+            action,
             "Você não pode moderar alguém no seu nível ou acima.",
           );
       }
     }
-    if (!porTag && (!target?.ip || target.ip === "?"))
-      return moderateError(socket, acao, "Não consegui descobrir o IP da pessoa.");
-    if (porTag && !tag)
-      return moderateError(socket, acao, "Não consegui descobrir a tag da pessoa.");
-    const motivo = text(message.motivo, 200) || `Banido por ${socket.name}`;
+    if (!byTag && (!target?.ip || target.ip === "?"))
+      return moderateError(socket, action, "Não consegui descobrir o IP da pessoa.");
+    if (byTag && !tag)
+      return moderateError(socket, action, "Não consegui descobrir a tag da pessoa.");
+    const reason = text(message.motivo, 200) || `Banido por ${socket.name}`;
     try {
       await bans.set({
-        ...(porTag ? { tag } : { ip: target.ip }),
-        motivo,
+        ...(byTag ? { tag } : { ip: target.ip }),
+        motivo: reason,
         tipo: "ban",
         criadoPor: socket.name,
       });
     } catch (error) {
-      return moderateError(socket, acao, error.message);
+      return moderateError(socket, action, error.message);
     }
     if (target) moderationState.delete(moderationKey(target));
-    let mensagens = 0;
+    let removedMessages = 0;
     try {
-      mensagens = (await chat?.purgeAuthor({
-        accountId: contaId,
-        name: nome,
+      removedMessages = (await chat?.purgeAuthor({
+        accountId: accountId,
+        name: name,
       })) ?? 0;
     } catch (error) {
-      console.error("[moderacao] falha ao apagar mensagens:", error.message);
+      console.error("[moderacao] failed to delete messages:", error.message);
     }
-    let efeitos = 0;
+    let removedEffects = 0;
     try {
-      efeitos = (await effects?.removeByAuthor?.(nome)) ?? 0;
+      removedEffects = (await effects?.removeByAuthor?.(name)) ?? 0;
     } catch (error) {
-      console.error("[moderacao] falha ao apagar efeitos:", error.message);
+      console.error("[moderacao] failed to delete effects:", error.message);
     }
 
     log.warning(
       "moderacao",
-      `${socket.name} banned ${nome} by ${porTag ? `tag ${tag}` : `IP ${target.ip}`}`,
-      { ip: target?.ip ?? null, tag: porTag ? tag : null, contaId, mensagens, efeitos, motivo },
+      `${socket.name} banned ${name} by ${byTag ? `tag ${tag}` : `IP ${target.ip}`}`,
+      { ip: target?.ip ?? null, tag: byTag ? tag : null, accountId, removedMessages, removedEffects, reason },
     );
 
     send(socket, {
       type: "moderacao:resultado",
-      acao,
+      acao: action,
       ok: true,
-      alvo: nome,
+      alvo: name,
       valor: true,
-      alvoTipo: porTag ? "tag" : "ip",
-      removidas: mensagens,
-      efeitos,
+      alvoTipo: byTag ? "tag" : "ip",
+      removidas: removedMessages,
+      efeitos: removedEffects,
     });
 
     // IP ban takes every socket from that IP; tag ban takes every socket of that login
@@ -2664,16 +2664,16 @@ async function moderateUser(socket, message) {
     const targets = [...sockets.values()].filter(
       (client) =>
         client !== socket &&
-        (porTag
+        (byTag
           ? sameTag(client) ||
-            (contaId &&
-              (client.conta?.id === contaId || client.user?.id === contaId))
+            (accountId &&
+              (client.conta?.id === accountId || client.user?.id === accountId))
           : client.ip === target.ip ||
-            (contaId &&
-              (client.conta?.id === contaId || client.user?.id === contaId))),
+            (accountId &&
+              (client.conta?.id === accountId || client.user?.id === accountId))),
     );
     for (const client of targets) {
-      send(client, { type: "banido", motivo, expiraEm: null });
+      send(client, { type: "banido", motivo: reason, expiraEm: null });
       if (client.roomCode) leaveRoom(client, { announce: false });
       try {
         client.close(4003, "banido");
@@ -2686,24 +2686,24 @@ async function moderateUser(socket, message) {
   }
 
   // Mute/deafen toggles. `valor` omitted means "apply".
-  const valor = message.valor === undefined ? true : Boolean(message.valor);
-  if (acao === "mutar") {
-    target.serverMuted = valor;
+  const value = message.valor === undefined ? true : Boolean(message.valor);
+  if (action === "mutar") {
+    target.serverMuted = value;
     target.presence = {
       ...(target.presence ?? {}),
-      muted: valor,
+      muted: value,
     };
   } else {
-    target.serverDeafened = valor;
+    target.serverDeafened = value;
     target.presence = {
       ...(target.presence ?? {}),
-      deafened: valor,
+      deafened: value,
     };
   }
   const key = moderationKey(target);
   const next = {
-    muted: acao === "mutar" ? valor : Boolean(target.serverMuted),
-    deafened: acao === "ensurdecer" ? valor : Boolean(target.serverDeafened),
+    muted: action === "mutar" ? value : Boolean(target.serverMuted),
+    deafened: action === "ensurdecer" ? value : Boolean(target.serverDeafened),
   };
   if (next.muted || next.deafened) moderationState.set(key, next);
   else moderationState.delete(key);
@@ -2721,14 +2721,14 @@ async function moderateUser(socket, message) {
   });
   send(socket, {
     type: "moderacao:resultado",
-    acao,
+    acao: action,
     ok: true,
     alvo: target.name,
-    valor,
+    valor: value,
   });
   log.info(
     "moderacao",
-    `${socket.name} ${acao === "mutar" ? "muted" : "deafened"} ${target.name}: ${valor}`,
+    `${socket.name} ${action === "mutar" ? "muted" : "deafened"} ${target.name}: ${value}`,
   );
 }
 
@@ -2893,18 +2893,18 @@ function setRoomInheritance(socket, message) {
       message: "Você não pode mudar as permissões desta sala.",
     });
 
-  const herdar = Boolean(message.herdar);
-  if (herdar && !groupOfRoom(roomGroups, room.code))
+  const inherit = Boolean(message.herdar);
+  if (inherit && !groupOfRoom(roomGroups, room.code))
     return send(socket, {
       type: "sala:erro",
       code: room.code,
       message: "Esta sala não está em nenhum grupo para herdar.",
     });
 
-  room.herdaGrupo = herdar;
+  room.herdaGrupo = inherit;
   if (roomsDb)
     void roomsDb
-      .update(room.code, { herdaGrupo: herdar })
+      .update(room.code, { herdaGrupo: inherit })
       .catch((error) =>
         console.error(
           `[rooms] could not save inheritance for ${room.code}:`,
@@ -2914,7 +2914,7 @@ function setRoomInheritance(socket, message) {
 
   log.info(
     "sala",
-    `${socket.name} ${herdar ? "enabled" : "disabled"} group inheritance in ${room.code}`,
+    `${socket.name} ${inherit ? "enabled" : "disabled"} group inheritance in ${room.code}`,
     { sala: room.code },
   );
 
@@ -2932,7 +2932,7 @@ function removeLostAccess(code = null) {
   for (const client of sockets.values()) {
     if (!client.roomCode) continue;
     if (code && client.roomCode !== code) continue;
-    if (canInRoomDe(client, "acessar", client.roomCode)) continue;
+    if (canInRoomFor(client, "acessar", client.roomCode)) continue;
     send(client, {
       type: "acesso-removido",
       code: client.roomCode,
@@ -3050,7 +3050,7 @@ function setRoomPermission(socket, message) {
  * Opens a text room for reading and writing, without joining the call. Does not
  * become a member: whoever is already in a voice room stays in it.
  */
-async function openTextRoom(socket, message, { senhaConferida: passwordChecked = false } = {}) {
+async function openTextRoom(socket, message, { passwordChecked = false } = {}) {
   const room = rooms.get(text(message.code, 8).toUpperCase());
   if (!room)
     return send(socket, { type: "sala:erro", texto: true, message: "Sala não encontrada." });
@@ -3061,7 +3061,7 @@ async function openTextRoom(socket, message, { senhaConferida: passwordChecked =
       code: room.code,
       message: "Essa sala é de voz: entre por ela.",
     });
-  if (!canInRoomDe(socket, "acessar", room.code))
+  if (!canInRoomFor(socket, "acessar", room.code))
     return send(socket, {
       type: "acesso-negado",
       code: room.code,
@@ -3111,13 +3111,13 @@ async function openTextRoom(socket, message, { senhaConferida: passwordChecked =
     description: room.description,
     icon: room.icon,
     tipo: "texto",
-    podeConversar: canInRoomDe(socket, "conversar", room.code),
-    podeAnexar: canInRoomDe(socket, "anexar_arquivos", room.code),
-    podeLer: canInRoomDe(socket, "ler_historico", room.code),
-    podeFalar: canInRoomDe(socket, "falar", room.code),
-    podeCamera: canInRoomDe(socket, "ligar_camera", room.code),
-    podeTela: canInRoomDe(socket, "compartilhar_tela", room.code),
-    podeEfeitos: canInRoomDe(socket, "usar_efeitos", room.code),
+    podeConversar: canInRoomFor(socket, "conversar", room.code),
+    podeAnexar: canInRoomFor(socket, "anexar_arquivos", room.code),
+    podeLer: canInRoomFor(socket, "ler_historico", room.code),
+    podeFalar: canInRoomFor(socket, "falar", room.code),
+    podeCamera: canInRoomFor(socket, "ligar_camera", room.code),
+    podeTela: canInRoomFor(socket, "compartilhar_tela", room.code),
+    podeEfeitos: canInRoomFor(socket, "usar_efeitos", room.code),
     podeApagar: canDeleteMessages(socket, room.code),
     podeFixar: canPinMessages(socket, room.code),
     gerenciar: canManageRoom(socket, room),
@@ -3161,7 +3161,7 @@ function deleteRoom(socket, message) {
     send(socket, { type: "sala-apagada", code: room.code, message: "Esta sala foi apagada." });
 
   removeRoom(room);
-  log.info("sala", `${socket.name} apagou ${room.code}`, { sala: room.code });
+  log.info("sala", `${socket.name} deleted ${room.code}`, { sala: room.code });
   announceRooms();
 }
 
@@ -3350,7 +3350,7 @@ function readJsonBody(request, limit = 16 * 1024) {
     request.on("data", (chunk) => {
       size += chunk.length;
       if (size > limit) {
-        reject(new Error("corpo grande demais"));
+        reject(new Error("body too large"));
         request.destroy();
         return;
       }
@@ -3471,7 +3471,7 @@ function disconnectLocalUser(user) {
   }
   for (const [token, session] of [...sessionList]) {
     if (session.user !== user) continue;
-    clearTimeout(session.relogio);
+    clearTimeout(session.timer);
     sessionList.delete(token);
   }
   announceRooms();
@@ -3658,7 +3658,7 @@ const requestHandler = async (request, response) => {
     if (!file) return response.writeHead(404).end("Not found");
     const { fluxo: stream } = file;
     if (!request.headers.range)
-      log.info("download", `${entry.rotulo} ${entry.versao} baixado`, {
+      log.info("download", `${entry.rotulo} ${entry.versao} downloaded`, {
         id: entry.id,
         ip: requestIp(request),
       });
@@ -3755,12 +3755,12 @@ async function handleConnection(socket, request) {
   }
   socket.hostMachine = isHostMachine(request);
   log.info("conexao", "connection opened", { id: socket.id, ip: socket.ip });
-  socket.ultimoSinal = Date.now();
+  socket.lastSignal = Date.now();
   // The protocol pong is automatic in any browser, including
   // clients from older versions. Requiring an application-level response
   // would disconnect exactly those who do not yet have the new code.
   socket.on("pong", () => {
-    socket.ultimoSinal = Date.now();
+    socket.lastSignal = Date.now();
   });
   socket.presence = {
     muted: true,
@@ -3782,7 +3782,7 @@ async function handleConnection(socket, request) {
   });
 
   socket.on("message", async (raw) => {
-    socket.ultimoSinal = Date.now();
+    socket.lastSignal = Date.now();
     let message;
     try {
       message = JSON.parse(raw.toString());
@@ -3807,7 +3807,7 @@ async function handleConnection(socket, request) {
       } else if (message.type === "guest") {
         if (await rejectBannedTag(socket, text(message.name, 20))) return;
       }
-      if (!socket.apresentado) {
+      if (!socket.presented) {
         if (message.type !== "cliente")
           return reject(
             socket,
@@ -3819,7 +3819,7 @@ async function handleConnection(socket, request) {
             `Cliente na versão ${message.versao ?? "desconhecida"} (protocolo ${message.protocolo}) ` +
               `e servidor na ${VERSION} (protocolo ${PROTOCOL}). Atualize o aplicativo.`,
           );
-        socket.apresentado = true;
+        socket.presented = true;
         log.info("conexao", "client introduced", {
           id: socket.id,
           versao: message.versao,
@@ -3916,13 +3916,12 @@ async function handleConnection(socket, request) {
         sid: socket.sid ?? null,
         conta: socket.conta ?? null,
         // The list of who can see the channel stays open after the drop.
-        pessoasDe: socket.pessoasDe ?? null,
-        pessoasDoServidor: Boolean(socket.pessoasDoServidor),
+        peopleRooms: socket.peopleRooms ?? null,
+        receivesServerPeople: Boolean(socket.receivesServerPeople),
         serverMuted: Boolean(socket.serverMuted),
         serverDeafened: Boolean(socket.serverDeafened),
-        expira: Date.now() + resumeTime,
       };
-      session.relogio = setTimeout(() => closeSession(token), resumeTime);
+      session.timer = setTimeout(() => closeSession(token), resumeTime);
       sessionList.set(token, session);
       return;
     }
@@ -3948,7 +3947,7 @@ async function handleClientMessage(socket, message) {
       const member = room?.members.get(session.id);
       if (!session || !member) return send(socket, { type: "retomada-falhou" });
 
-      clearTimeout(session.relogio);
+      clearTimeout(session.timer);
       sessionList.delete(session.token);
       // Resumes the old identity: for others, nothing happened.
       sockets.delete(socket.id);
@@ -3964,8 +3963,8 @@ async function handleClientMessage(socket, message) {
       // to this socket again.
       socket.sid = session.sid ?? null;
       socket.conta = session.conta ?? null;
-      socket.pessoasDe = session.pessoasDe ?? null;
-      socket.pessoasDoServidor = Boolean(session.pessoasDoServidor);
+      socket.peopleRooms = session.peopleRooms ?? null;
+      socket.receivesServerPeople = Boolean(session.receivesServerPeople);
       socket.serverMuted = Boolean(session.serverMuted);
       socket.serverDeafened = Boolean(session.serverDeafened);
       socket.token = randomUUID();
@@ -3973,14 +3972,14 @@ async function handleClientMessage(socket, message) {
       sockets.set(socket.id, socket);
       member.socket = socket;
       await accounts?.onResume(socket);
-      const perfilDaSessao = sessionProfileOf(socket);
+      const sessionProfile = sessionProfileOf(socket);
       send(socket, {
         type: "retomado",
         id: socket.id,
         token: socket.token,
         name: socket.name,
         account: Boolean(socket.user),
-        ...(perfilDaSessao ? { perfil: perfilDaSessao } : {}),
+        ...(sessionProfile ? { perfil: sessionProfile } : {}),
         room: {
           code: room.code,
           name: room.name,
@@ -3988,13 +3987,13 @@ async function handleClientMessage(socket, message) {
           icon: room.icon,
           tipo: room.tipo === "texto" ? "texto" : "voz",
           protegida: Boolean(room.senha),
-          podeConversar: canInRoomDe(socket, "conversar", room.code),
-          podeAnexar: canInRoomDe(socket, "anexar_arquivos", room.code),
-          podeLer: canInRoomDe(socket, "ler_historico", room.code),
-          podeFalar: canInRoomDe(socket, "falar", room.code),
-          podeCamera: canInRoomDe(socket, "ligar_camera", room.code),
-          podeTela: canInRoomDe(socket, "compartilhar_tela", room.code),
-          podeEfeitos: canInRoomDe(socket, "usar_efeitos", room.code),
+          podeConversar: canInRoomFor(socket, "conversar", room.code),
+          podeAnexar: canInRoomFor(socket, "anexar_arquivos", room.code),
+          podeLer: canInRoomFor(socket, "ler_historico", room.code),
+          podeFalar: canInRoomFor(socket, "falar", room.code),
+          podeCamera: canInRoomFor(socket, "ligar_camera", room.code),
+          podeTela: canInRoomFor(socket, "compartilhar_tela", room.code),
+          podeEfeitos: canInRoomFor(socket, "usar_efeitos", room.code),
           podeApagar: canDeleteMessages(socket, room.code),
           podeFixar: canPinMessages(socket, room.code),
           gerenciar: canManageRoom(socket, room),
@@ -4031,7 +4030,7 @@ async function handleClientMessage(socket, message) {
         message.type === "login" &&
         (!existing || !localPasswordMatches(existing, password))
       ) {
-        log.warning("conta", `login recusado: ${username}`, { ip: socket.ip });
+        log.warning("conta", `login refused: ${username}`, { ip: socket.ip });
         return send(socket, {
           type: "auth-error",
           message: "Nome ou senha incorretos.",
@@ -4090,7 +4089,7 @@ async function handleClientMessage(socket, message) {
       socket.user = null;
       socket.name = name;
       syncMemberIdentity(socket);
-      log.info("conta", `visitante entrou: ${name}`, { ip: socket.ip });
+      log.info("conta", `guest joined: ${name}`, { ip: socket.ip });
       send(socket, {
         type: "authenticated",
         name,
@@ -4162,7 +4161,7 @@ async function handleClientMessage(socket, message) {
       }
       const nextAt = nextUsernameChange(
         { usuario_trocado_em: user.usuarioTrocadoEm, criada_em: user.criadaEm },
-        { dias: usernameChangeDays, agora: Date.now() },
+        { days: usernameChangeDays, now: Date.now() },
       );
       if (nextAt)
         return identityError(
@@ -4290,7 +4289,7 @@ async function handleClientMessage(socket, message) {
     if (message.type === "sala:comandos") {
       const code = text(message.code, 8).toUpperCase();
       const room = rooms.get(code);
-      if (!room || !canInRoomDe(socket, "acessar", room.code))
+      if (!room || !canInRoomFor(socket, "acessar", room.code))
         return send(socket, { type: "sala:comandos", code, bots: [] });
       const list = (await bots?.roomCommands?.(code)) ?? [];
       return send(socket, { type: "sala:comandos", code, bots: list });
@@ -4306,7 +4305,7 @@ async function handleClientMessage(socket, message) {
           type: "bot:acao:resultado",
           bot: target,
           sala: code,
-          action: action,
+          acao: action,
           ok,
           ...(error ? { erro: error } : {}),
         });
@@ -4315,9 +4314,9 @@ async function handleClientMessage(socket, message) {
       if (!room) return respond(false, "Sala não encontrada.");
       if (socket.roomCode !== room.code)
         return respond(false, "Você não está nesta sala.");
-      if (!canInRoomDe(socket, "acessar", room.code))
+      if (!canInRoomFor(socket, "acessar", room.code))
         return respond(false, "Você não tem acesso a esta sala.");
-      if (!canInRoomDe(socket, "usar_bots", room.code))
+      if (!canInRoomFor(socket, "usar_bots", room.code))
         return respond(false, "Você não pode usar os bots nesta sala.");
       if (!room.members.has(`bot:${target}`))
         return respond(false, "O bot não está nesta sala.");
@@ -4325,7 +4324,7 @@ async function handleClientMessage(socket, message) {
         return respond(false, "Calma: muitos cliques seguidos.");
       if (!bots?.trigger) return respond(false, "Os bots estão desligados.");
       const result = bots.trigger(target, {
-        action: action,
+        acao: action,
         sala: room.code,
         autor: { id: socket.conta?.id ?? null, nome: socket.name },
       });
@@ -4352,14 +4351,14 @@ async function handleClientMessage(socket, message) {
         muted:
           asked.muted ||
           Boolean(socket.serverMuted) ||
-          !canInRoomDe(socket, "falar", code),
+          !canInRoomFor(socket, "falar", code),
         screenSharing:
           asked.screenSharing &&
-          canInRoomDe(socket, "compartilhar_tela", code),
+          canInRoomFor(socket, "compartilhar_tela", code),
         deafened: asked.deafened || Boolean(socket.serverDeafened),
-        camera: asked.camera && canInRoomDe(socket, "ligar_camera", code),
+        camera: asked.camera && canInRoomFor(socket, "ligar_camera", code),
       };
-      if (code && !canInRoomDe(socket, "falar", code) && !asked.muted)
+      if (code && !canInRoomFor(socket, "falar", code) && !asked.muted)
         send(socket, {
           type: "sala:erro",
           code,
@@ -4413,8 +4412,8 @@ const SHAKE_WAIT_MS = 3000;
 function getAttention(socket, message) {
   if (!socket.roomCode) return;
   const now = Date.now();
-  if (now - (socket.ultimoShake ?? 0) < SHAKE_WAIT_MS) return;
-  socket.ultimoShake = now;
+  if (now - (socket.lastShake ?? 0) < SHAKE_WAIT_MS) return;
+  socket.lastShake = now;
 
   const notice = { type: "shake", from: socket.id };
   // The English wire sends `to`; `fromEnglish` already turned it into `para` by the time
@@ -4465,7 +4464,7 @@ export function createVerticeServer() {
     for (const client of websocket.clients) {
       if (client.readyState !== 1) continue;
       // Three unanswered pings: the connection is dead, not just quiet.
-      if (now - (client.ultimoSinal || now) > pingInterval * 3) {
+      if (now - (client.lastSignal || now) > pingInterval * 3) {
         client.terminate();
         continue;
       }
@@ -4481,7 +4480,7 @@ export function createVerticeServer() {
   }, pingInterval);
   websocket.on("close", () => clearInterval(heartbeat));
 
-  return { server, websocket, protocol: secure ? "https" : "http", batimento: heartbeat };
+  return { server, websocket, protocol: secure ? "https" : "http", heartbeat };
 }
 
 /**
@@ -4552,7 +4551,7 @@ export async function startVerticeServer({
   await startChat(chatOptions);
   await startBots(chatOptions);
   await startEffects(chatOptions);
-  const { server, websocket, protocol, batimento: heartbeat } = createVerticeServer();
+  const { server, websocket, protocol, heartbeat } = createVerticeServer();
   const admin = await startAdmin();
   return new Promise((resolve, reject) => {
     let retried = false;
