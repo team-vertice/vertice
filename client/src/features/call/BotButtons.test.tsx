@@ -194,31 +194,31 @@ describe("BotButtons", () => {
     });
 
     const previous = container.querySelector(
-      ".participant-buttons-arrow.anterior",
+      ".participant-buttons-arrow.previous",
     ) as HTMLButtonElement;
     const next = container.querySelector(
-      ".participant-buttons-arrow.proximo",
+      ".participant-buttons-arrow.next",
     ) as HTMLButtonElement;
     expect(previous.disabled).toBe(true);
     expect(next.disabled).toBe(true);
 
     fireEvent.scroll(row);
-    await waitFor(() => expect(row.className).toContain("tem-proximo"));
-    expect(row.className).not.toContain("tem-anterior");
+    await waitFor(() => expect(row.className).toContain("has-next"));
+    expect(row.className).not.toContain("has-previous");
     expect(previous.disabled).toBe(true);
     expect(next.disabled).toBe(false);
 
     row.scrollLeft = 150;
     fireEvent.scroll(row);
-    await waitFor(() => expect(row.className).toContain("tem-anterior"));
-    expect(row.className).toContain("tem-proximo");
+    await waitFor(() => expect(row.className).toContain("has-previous"));
+    expect(row.className).toContain("has-next");
     expect(previous.disabled).toBe(false);
     expect(next.disabled).toBe(false);
 
     row.scrollLeft = 200;
     fireEvent.scroll(row);
-    await waitFor(() => expect(row.className).not.toContain("tem-proximo"));
-    expect(row.className).toContain("tem-anterior");
+    await waitFor(() => expect(row.className).not.toContain("has-next"));
+    expect(row.className).toContain("has-previous");
     expect(previous.disabled).toBe(false);
     expect(next.disabled).toBe(true);
   });

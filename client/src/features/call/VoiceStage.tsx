@@ -198,7 +198,7 @@ function EffectOnCard({ effect }: { effect?: EffectOnCardType }) {
   return (
     <span
       key={effect.tap}
-      className="participant-efeito"
+      className="participant-effect"
       title={effect.text}
       data-testid="efeito-no-card"
     >
@@ -763,7 +763,7 @@ export function VoiceStage({ onOpenVolume }: Props) {
               className={`participant ${settings.silenciado ? "is-silenced" : ""} ${
                 speaking.has(person.id) ? "is-speaking" : ""
               } ${remoteCamera ? "is-camera" : ""} ${
-                !remoteCamera && person.buttons?.length ? "tem-botoes" : ""
+                !remoteCamera && person.buttons?.length ? "has-buttons" : ""
               }`}
               data-testid={`participante-${person.id}`}
               data-participante={person.id}

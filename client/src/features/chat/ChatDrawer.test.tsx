@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { useChat } from "@/stores/chat";
+import { CHAT_SIDE_CLASS, useChat } from "@/stores/chat";
 import { useCall } from "@/stores/call";
 import { usePeople } from "@/stores/people";
 import type { ChatMessage } from "@/types/chat";
@@ -408,7 +408,7 @@ describe("drag the chat button", () => {
     const botao = screen.getByTestId("botao-chat");
     drag(botao, ate);
     expect(useChat.getState()).toMatchObject({ lado, posicao, open: false });
-    expect(botao).toHaveClass(`side-${lado}`);
+    expect(botao).toHaveClass(`side-${CHAT_SIDE_CLASS[lado as keyof typeof CHAT_SIDE_CLASS]}`);
   });
 
   it("dropped outside the window, highlights the chat instead of switching sides", () => {
@@ -432,6 +432,6 @@ describe("drag the chat button", () => {
     useChat.getState().position(lado, 0.5);
     useChat.getState().openChat();
     render(<ChatDrawer />);
-    expect(screen.getByTestId("gaveta-do-chat")).toHaveClass(`side-${lado}`);
+    expect(screen.getByTestId("gaveta-do-chat")).toHaveClass(`side-${CHAT_SIDE_CLASS[lado as keyof typeof CHAT_SIDE_CLASS]}`);
   });
 });

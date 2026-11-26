@@ -27,7 +27,7 @@
     transform 0.25s ease,
     visibility 0.25s;
 }
-.chat-drawer.side-esquerda {
+.chat-drawer.side-left {
   right: auto;
   left: 0;
   border-right: 1px solid var(--line);
@@ -35,22 +35,22 @@
   box-shadow: 18px 0 40px rgba(0, 0, 0, 0.35);
   transform: translateX(-100%);
 }
-.chat-drawer.side-topo,
-.chat-drawer.side-baixo {
+.chat-drawer.side-top,
+.chat-drawer.side-bottom {
   left: 0;
   right: 0;
   width: auto;
   height: var(--chat-altura);
   border-left: 0;
 }
-.chat-drawer.side-topo {
+.chat-drawer.side-top {
   top: var(--topo-da-janela);
   bottom: auto;
   border-bottom: 1px solid var(--line);
   box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
   transform: translateY(-100%);
 }
-.chat-drawer.side-baixo {
+.chat-drawer.side-bottom {
   top: auto;
   bottom: 0;
   border-top: 1px solid var(--line);
@@ -101,7 +101,7 @@
   body.chat-open .app-shell {
     padding-right: var(--chat-largura);
   }
-  body.chat-open.chat-side-esquerda .app-shell {
+  body.chat-open.chat-side-left .app-shell {
     padding-right: 0;
     padding-left: var(--chat-largura);
   }
@@ -113,21 +113,21 @@
  * At the top or bottom, the strip pushes the room at any width: at the bottom, otherwise
  * it would cover the call controls.
  */
-body.chat-open.chat-side-topo .app-shell,
-body.chat-open.chat-side-baixo .app-shell {
+body.chat-open.chat-side-top .app-shell,
+body.chat-open.chat-side-bottom .app-shell {
   padding-right: 0;
 }
-body.chat-open.chat-side-topo .app-shell {
+body.chat-open.chat-side-top .app-shell {
   padding-top: var(--chat-altura);
 }
-body.chat-open.chat-side-baixo .app-shell {
+body.chat-open.chat-side-bottom .app-shell {
   padding-bottom: var(--chat-altura);
 }
 @media (max-width: 600px) {
-  .chat-fab.side-direita {
+  .chat-fab.side-right {
     right: 16px;
   }
-  .chat-fab.side-esquerda {
+  .chat-fab.side-left {
     left: 16px;
   }
 }
@@ -192,7 +192,7 @@ body.layout-mobile.chat-open .app-shell {
 }
 
 /* Keep the mobile top bar (and its action) visible above the side drawer. */
-body.layout-mobile .chat-drawer.side-esquerda,
-body.layout-mobile .chat-drawer.side-direita {
+body.layout-mobile .chat-drawer.side-left,
+body.layout-mobile .chat-drawer.side-right {
   top: calc(var(--topo-da-janela) + 60px);
 }

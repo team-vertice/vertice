@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { useCall } from "@/stores/call";
-import { useChat } from "@/stores/chat";
+import { CHAT_SIDE_CLASS, useChat } from "@/stores/chat";
 import { useStreaming } from "@/stores/streaming";
 
 /**
@@ -35,8 +35,8 @@ export function useBodyClasses(): void {
   // call (mic, hang out) cannot disappear while chatting via text.
   useEffect(() => {
     document.body.classList.toggle("chat-open", chatOpen);
-    for (const side of ["esquerda", "direita", "topo", "baixo"])
-      document.body.classList.toggle(`chat-side-${side}`, chatOpen && chatSide === side);
+    for (const [side, name] of Object.entries(CHAT_SIDE_CLASS))
+      document.body.classList.toggle(`chat-side-${name}`, chatOpen && chatSide === side);
   }, [chatOpen, chatSide]);
 
   useEffect(() => {

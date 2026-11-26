@@ -6,7 +6,7 @@ import { TabBar } from "@/components/TabBar";
 import { closeChat, requestHistory } from "@/lib/chat/client";
 import { joinRoom } from "@/lib/runtime";
 import { useCall } from "@/stores/call";
-import { useChat } from "@/stores/chat";
+import { CHAT_SIDE_CLASS, useChat } from "@/stores/chat";
 import { Composer } from "./Composer";
 import { PeopleList } from "./PeopleList";
 import { PinnedMessages, Messages } from "./ChatList";
@@ -76,7 +76,7 @@ export function ChatDrawer({ detached = false }: { detached?: boolean }) {
   return (
     <aside
       ref={drawer}
-      className={`chat-drawer ${detached ? "is-detached" : `side-${side}`}${open ? " is-open" : ""}${dragging ? " is-dropping" : ""}`}
+      className={`chat-drawer ${detached ? "is-detached" : `side-${CHAT_SIDE_CLASS[side]}`}${open ? " is-open" : ""}${dragging ? " is-dropping" : ""}`}
       aria-label={t("chat.drawer.aria")}
       aria-hidden={!open}
       data-testid="gaveta-do-chat"

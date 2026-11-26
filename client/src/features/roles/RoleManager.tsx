@@ -132,10 +132,10 @@ function RoleEditor({
         />
       </div>
 
-      <fieldset className="permissoes" disabled={!canEdit}>
+      <fieldset className="permissions" disabled={!canEdit}>
         <legend>{t("roles.permissions")}</legend>
         {PERMISSION_CATALOG.map((item) => (
-          <label className="interruptor" key={item.key}>
+          <label className="switch" key={item.key}>
             <input
               type="checkbox"
               checked={permissions.includes(item.key)}
@@ -145,7 +145,7 @@ function RoleEditor({
                 togglePermission(item.key, event.target.checked)
               }
             />
-            <span className="interruptor__texto">
+            <span className="switch__text">
               {item.labelKey ? t(item.labelKey) : item.label}
               <small>
                 {item.descriptionKey ? t(item.descriptionKey) : item.description}

@@ -237,7 +237,7 @@
   letter-spacing: 0.04em;
   text-transform: none;
 }
-.room-group-nova {
+.room-group-new {
   align-self: flex-start;
   margin: 2px 6px 0;
   padding: 5px 8px;
@@ -248,7 +248,7 @@
   font-size: 11px;
   font-weight: 600;
 }
-.room-group-nova:hover {
+.room-group-new:hover {
   color: var(--lime-text);
   background: color-mix(in srgb, var(--lime) 8%, transparent);
 }
@@ -406,7 +406,7 @@
     display: contents;
   }
   .room-group-title,
-  .room-group-nova,
+  .room-group-new,
   .room-grip {
     display: none;
   }
@@ -428,7 +428,7 @@
     display: contents;
   }
   .room-group-title,
-  .room-group-nova,
+  .room-group-new,
   .room-grip,
   .room-members,
   .room-members-toggle,

@@ -2,7 +2,7 @@ import "./ChatButton.css";
 import { useTranslation } from "react-i18next";
 import { Icon } from "@/components/Icon";
 import { closeChat } from "@/lib/chat/client";
-import { useChat } from "@/stores/chat";
+import { CHAT_SIDE_CLASS, useChat } from "@/stores/chat";
 import { openWindowAt } from "./ChatWindow";
 import { useButtonDrag } from "./useButtonDrag";
 
@@ -37,7 +37,7 @@ export function ChatButton() {
   return (
     <button
       type="button"
-      className={`chat-fab side-${side}${open ? " is-open" : ""}${drag.dragging ? " is-dragging" : ""}`}
+      className={`chat-fab side-${CHAT_SIDE_CLASS[side]}${open ? " is-open" : ""}${drag.dragging ? " is-dragging" : ""}`}
       style={style}
       aria-label={open ? t("chat.fab.close") : t("chat.fab.open")}
       aria-pressed={open}

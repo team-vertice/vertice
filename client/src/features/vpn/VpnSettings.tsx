@@ -70,13 +70,13 @@ export function VpnSettings() {
     if (!appsOpen) return;
     // The dialog covers the settings screen; lock its scroll containers so no
     // second scrollbar stays visible behind the translucent backdrop.
-    document.body.classList.add("vpn-apps-aberto");
+    document.body.classList.add("vpn-apps-open");
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") setAppsOpen(false);
     };
     window.addEventListener("keydown", onKeyDown);
     return () => {
-      document.body.classList.remove("vpn-apps-aberto");
+      document.body.classList.remove("vpn-apps-open");
       window.removeEventListener("keydown", onKeyDown);
     };
   }, [appsOpen]);

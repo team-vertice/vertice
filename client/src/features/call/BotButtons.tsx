@@ -136,7 +136,7 @@ export function BotButtons({ botId, name, buttons }: Props) {
     <>
       <button
         type="button"
-        className="participant-buttons-arrow anterior"
+        className="participant-buttons-arrow previous"
         aria-label={t("call.bot.previousButtons")}
         title={t("call.bot.previousButtons")}
         disabled={!edges.start}
@@ -146,7 +146,7 @@ export function BotButtons({ botId, name, buttons }: Props) {
       </button>
       <div
         ref={row}
-        className={`participant-buttons${edges.start ? " tem-anterior" : ""}${edges.end ? " tem-proximo" : ""}`}
+        className={`participant-buttons${edges.start ? " has-previous" : ""}${edges.end ? " has-next" : ""}`}
         data-testid={`botoes-${botId}`}
       >
       {buttons.map((button, index) => {
@@ -244,7 +244,7 @@ export function BotButtons({ botId, name, buttons }: Props) {
       </div>
       <button
         type="button"
-        className="participant-buttons-arrow proximo"
+        className="participant-buttons-arrow next"
         aria-label={t("call.bot.nextButtons")}
         title={t("call.bot.nextButtons")}
         disabled={!edges.end}

@@ -815,7 +815,7 @@ body.view-grid .voice-stage .participant-grid {
   margin: 0;
 }
 /* Buttons the bot places on the card: an absolute row at the bottom, without pushing the name. */
-.participant.tem-botoes {
+.participant.has-buttons {
   padding-bottom: 44px;
 }
 .participant-buttons {
@@ -861,10 +861,10 @@ body.view-grid .voice-stage .participant-grid {
     color 0.15s ease,
     background 0.15s ease;
 }
-.participant-buttons-arrow.anterior {
+.participant-buttons-arrow.previous {
   left: 3px;
 }
-.participant-buttons-arrow.proximo {
+.participant-buttons-arrow.next {
   right: 3px;
 }
 .participant-buttons-arrow:not(:disabled) {
@@ -879,7 +879,7 @@ body.view-grid .voice-stage .participant-grid {
   opacity: 0.55;
 }
 /* Carousel edges: the item leaving the card fades instead of being cut. */
-.participant-buttons.tem-anterior {
+.participant-buttons.has-previous {
   -webkit-mask-image: linear-gradient(
     to right,
     transparent 0,
@@ -888,7 +888,7 @@ body.view-grid .voice-stage .participant-grid {
   );
   mask-image: linear-gradient(to right, transparent 0, #000 22px, #000 100%);
 }
-.participant-buttons.tem-proximo {
+.participant-buttons.has-next {
   -webkit-mask-image: linear-gradient(
     to right,
     #000 0,
@@ -902,7 +902,7 @@ body.view-grid .voice-stage .participant-grid {
     transparent 100%
   );
 }
-.participant-buttons.tem-anterior.tem-proximo {
+.participant-buttons.has-previous.has-next {
   -webkit-mask-image: linear-gradient(
     to right,
     transparent 0,
@@ -1062,11 +1062,11 @@ body.view-grid .voice-stage .participant-grid {
  * On the compact card (highlight with transmission) the row of buttons remains: the text
  * only becomes `[...]`, which is what opens the popup.
  */
-body.has-stream.view-spotlight .participant.tem-botoes {
+body.has-stream.view-spotlight .participant.has-buttons {
   padding-bottom: 30px;
 }
 
-.tem-botoes {
+.has-buttons {
   min-width: 100px;
 }
 
@@ -2790,7 +2790,7 @@ body.has-stream.view-stream .remote-media-card {
   color: var(--coral);
   font-size: 12px;
 }
-.participant-efeito {
+.participant-effect {
   position: absolute;
   top: 8px;
   left: 50%;
@@ -2820,7 +2820,7 @@ body.has-stream.view-stream .remote-media-card {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .participant-efeito {
+  .participant-effect {
     animation-name: none;
   }
 }
@@ -2836,7 +2836,7 @@ body.has-stream.view-stream .remote-media-card {
   width: 28px;
   height: 28px;
 }
-.participant-efeito .icon-image {
+.participant-effect .icon-image {
   width: 30px;
   height: 30px;
 }
@@ -3150,7 +3150,7 @@ body.layout-mobile .sidebar .room-group {
 body.layout-mobile .sidebar .room-group-title {
   display: flex;
 }
-body.layout-mobile .sidebar .room-group-nova {
+body.layout-mobile .sidebar .room-group-new {
   display: block;
 }
 body.layout-mobile .sidebar .room-grip {
@@ -3887,7 +3887,7 @@ body.view-spotlight .voice-stage.has-featured .participant-state {
 
 body.view-spotlight
   .voice-stage.has-featured
-  .participant.tem-botoes
+  .participant.has-buttons
   .participant-buttons {
   right: 12px;
   bottom: 22px;
@@ -3896,7 +3896,7 @@ body.view-spotlight
 
 body.view-spotlight
   .voice-stage.has-featured
-  .participant.tem-botoes
+  .participant.has-buttons
   .participant-buttons-arrow {
   bottom: 22px;
 }
@@ -4073,7 +4073,7 @@ body.view-grid
 /* The bot card: command row above the name/status stack. */
 body.view-grid
   .voice-stage.has-grid-fill
-  .participant.tem-botoes
+  .participant.has-buttons
   .participant-buttons {
   right: 12px;
   bottom: 52px;
@@ -4082,7 +4082,7 @@ body.view-grid
 
 body.view-grid
   .voice-stage.has-grid-fill
-  .participant.tem-botoes
+  .participant.has-buttons
   .participant-buttons-arrow {
   bottom: 52px;
 }

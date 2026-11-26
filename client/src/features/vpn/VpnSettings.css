@@ -434,8 +434,8 @@
 }
 
 /* While the app picker is open, only its list scrolls. */
-body.vpn-apps-aberto .modal-backdrop,
-body.vpn-apps-aberto .modal__body {
+body.vpn-apps-open .modal-backdrop,
+body.vpn-apps-open .modal__body {
   overflow: hidden;
 }
 

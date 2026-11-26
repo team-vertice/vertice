@@ -18,6 +18,13 @@ export type ChatTab = "messages" | "pinned" | "people";
  */
 export type ChatSide = "esquerda" | "direita" | "topo" | "baixo";
 const SIDES = ["esquerda", "direita", "topo", "baixo"];
+/** CSS class for each persisted side value. */
+export const CHAT_SIDE_CLASS: Record<ChatSide, string> = {
+  esquerda: "left",
+  direita: "right",
+  topo: "top",
+  baixo: "bottom",
+};
 
 const DEFAULT_POSITION = { lado: "direita" as ChatSide, posicao: 0.82 };
 const pin = (value: number) => Math.min(1, Math.max(0, value));

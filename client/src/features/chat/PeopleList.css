@@ -129,15 +129,6 @@
  * It is the same `.chat-drawer` as the chat bubble: width, border, shadow, fit and animation
  * come from ChatDrawer.css. Here, only the title replaces the tabs.
  */
-.people-drawer__titulo {
-  padding: 6px 12px;
-  border-radius: 7px;
-  color: var(--on-accent);
-  background: var(--lime);
-  font-size: 12px;
-  font-weight: 600;
-  white-space: nowrap;
-}
 /* Like the chat drawer, it pushes the room instead of covering it. */
 @media (min-width: 760px) {
   body.people-open .app-shell {

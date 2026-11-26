@@ -689,7 +689,7 @@ export function Sidebar({
         {canEdit && !!rooms.length && (
           <button
             type="button"
-            className="room-group-nova"
+            className="room-group-new"
             title={t("rooms.sidebar.newGroupTitle")}
             data-testid="novo-grupo"
             onClick={newGroup}

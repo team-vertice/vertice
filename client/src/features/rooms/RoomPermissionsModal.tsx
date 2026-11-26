@@ -88,7 +88,7 @@ function TargetButton({
       onClick={aoSelecionar}
     >
       <span
-        className={`room-permissions__badge${alvo.tipo === "todos" ? " is-todos" : ""}`}
+        className={`room-permissions__badge${alvo.tipo === "todos" ? " is-everyone" : ""}`}
         style={alvo.cor ? { backgroundColor: alvo.cor } : undefined}
         aria-hidden="true"
       >
@@ -565,7 +565,7 @@ export function RoomPermissionsModal({ code, group = null, onClose }: Props) {
           >
             <header className="room-permissions__header">
               <span
-                className={`room-permissions__avatar${selected.tipo === "todos" ? " is-todos" : ""}`}
+                className={`room-permissions__avatar${selected.tipo === "todos" ? " is-everyone" : ""}`}
                 style={selected.cor ? { backgroundColor: selected.cor } : undefined}
                 aria-hidden="true"
               >

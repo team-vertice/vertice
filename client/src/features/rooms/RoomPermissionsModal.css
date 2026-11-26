@@ -56,7 +56,7 @@
   border-radius: 999px;
   background: color-mix(in srgb, var(--ink) 18%, transparent);
 }
-.room-permissions__grupo {
+.room-permissions__group {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -68,10 +68,10 @@
   letter-spacing: 0.14em;
   text-transform: uppercase;
 }
-.room-permissions__grupo:first-child {
+.room-permissions__group:first-child {
   margin-top: 0;
 }
-.room-permissions__grupo span {
+.room-permissions__group span {
   color: var(--muted);
   font-weight: 400;
   letter-spacing: 0;
@@ -112,7 +112,7 @@
     700 10px "Space Grotesk",
     sans-serif;
 }
-.room-permissions__badge.is-todos {
+.room-permissions__badge.is-everyone {
   border: 1px dashed color-mix(in srgb, var(--lime) 45%, transparent);
   color: var(--lime-text);
   background: color-mix(in srgb, var(--lime) 10%, transparent);
@@ -192,7 +192,7 @@
     700 13px "Space Grotesk",
     sans-serif;
 }
-.room-permissions__avatar.is-todos {
+.room-permissions__avatar.is-everyone {
   border: 1px dashed color-mix(in srgb, var(--lime) 50%, transparent);
   color: var(--lime-text);
   background: color-mix(in srgb, var(--lime) 10%, transparent);
@@ -438,7 +438,7 @@
     max-height: 240px;
     padding-right: 2px;
   }
-  .room-permissions__grupo {
+  .room-permissions__group {
     grid-column: 1 / -1;
   }
   .room-permissions__empty {
@@ -464,13 +464,13 @@
   }
 }
 @media (max-width: 560px) {
-  .room-permissions__grupo {
+  .room-permissions__group {
     margin-top: 8px;
   }
 }
 
 /* Catalog grouped by general/text/voice, like Discord's channel permissions. */
-.room-permissions__grupo {
+.room-permissions__group {
   display: grid;
   gap: 8px;
 }

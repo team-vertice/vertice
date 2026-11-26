@@ -182,18 +182,6 @@
   padding-top: 12px;
   border-top: 1px solid var(--line);
 }
-.local-accounts__topo {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-.local-accounts__topo strong {
-  font-size: 13px;
-}
-.local-accounts__topo small {
-  color: var(--muted);
-  font-size: 11px;
-}
 .local-accounts__list {
   display: flex;
   flex-direction: column;

@@ -217,7 +217,7 @@
  * `.modal` in front to overcome the default size of the modal checkbox, regardless of the
  * order of the files.
  */
-.modal .permissoes .interruptor input {
+.modal .permissions .switch input {
   flex: none;
   width: 16px;
   height: 16px;
@@ -225,7 +225,7 @@
   padding: 0;
   accent-color: var(--lime-text);
 }
-.permissoes {
+.permissions {
   margin: 4px 0 0;
   padding: 10px;
   border: 1px solid var(--line);
@@ -234,14 +234,14 @@
   flex-direction: column;
   gap: 2px;
 }
-.permissoes legend {
+.permissions legend {
   padding: 0 6px;
   color: var(--lime-text);
   font-size: 10px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
-.permissoes .interruptor {
+.permissions .switch {
   margin: 0;
   padding: 5px 0;
 }
@@ -411,16 +411,16 @@
   border-color: color-mix(in srgb, var(--lime) 45%, transparent);
   outline: none;
 }
-.permissoes {
+.permissions {
   border-radius: 10px;
   background: color-mix(in srgb, var(--panel) 45%, transparent);
 }
-.permissoes .interruptor {
+.permissions .switch {
   padding: 7px 8px;
   border-radius: 7px;
   transition: background 0.14s ease;
 }
-.permissoes .interruptor:hover {
+.permissions .switch:hover {
   background: color-mix(in srgb, var(--ink) 3.5%, transparent);
 }
 .member {

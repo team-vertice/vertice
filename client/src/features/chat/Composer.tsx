@@ -290,7 +290,7 @@ export function Composer() {
                 <span className="chat-mention__avatar" aria-hidden="true">
                   {initials(suggestion.name)}
                 </span>
-                <span className="chat-mention__nome">{suggestion.name}</span>
+                <span className="chat-mention__name">{suggestion.name}</span>
                 {/*
  * The name is what it reads; the handle is what goes into the text — and the
  *                     which remains valid if the nickname changes.
@@ -318,7 +318,7 @@ export function Composer() {
                 onMouseDown={(event) => event.preventDefault()}
                 onClick={() => chooseCommand(suggestion)}
               >
-                <span className="chat-command__nome">
+                <span className="chat-command__name">
                   <span className="chat-command__prefix">{suggestion.prefix}</span>
                   {suggestion.name}
                 </span>

@@ -46,7 +46,7 @@ export function PeopleDrawer({
 
   return (
     <aside
-      className={`chat-drawer side-direita people-drawer${open ? " is-open" : ""}`}
+      className={`chat-drawer side-right people-drawer${open ? " is-open" : ""}`}
       aria-label={t("chat.people.drawerAria")}
       aria-hidden={!open}
       data-testid="pessoas-do-canal"
