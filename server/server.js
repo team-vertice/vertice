@@ -173,11 +173,11 @@ async function cloudflareTurn() {
       ? [body.iceServers]
       : null;
   if (!servers?.length)
-    throw new Error("a Cloudflare respondeu sem servidores de ICE");
+    throw new Error("Cloudflare responded without ICE servers");
 
   const cleanValues = cleanIceServers(servers);
   if (!cleanValues.length)
-    throw new Error("a Cloudflare respondeu sem servidores ICE utilizáveis");
+    throw new Error("Cloudflare responded without usable ICE servers");
   // Renew before expiry: a credential that expires mid-call drops the
   // stream.
   cloudflareCredential = {

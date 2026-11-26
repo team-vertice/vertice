@@ -177,7 +177,7 @@ export function createBotService({
       rotulo: "principal",
       criadoEm: instant,
     });
-    events.info("bot", `bot criado: ${bot.usuario}`, { bot: bot.id });
+    events.info("bot", `bot created: ${bot.usuario}`, { bot: bot.id });
     // The clear token only exists here: whoever lost, spins again.
     return { bot: publicBot(bot), token };
   }
@@ -342,7 +342,7 @@ export function createBotService({
       webhookSegredoHash: tokenHash(secret),
       atualizadoEm: now(),
     });
-    events.info("bot", `webhook criado: ${bot.usuario}`, { bot: bot.id });
+    events.info("bot", `webhook created: ${bot.usuario}`, { bot: bot.id });
     return {
       bot: publicBot(await byId(bot.id)),
       segredo: secret,

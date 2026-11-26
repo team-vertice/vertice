@@ -273,7 +273,7 @@ export function createAccountService({
     }
     account.dono_em = at;
     invalidateProfiles();
-    events.info("conta", `dono definido: ${account.usuario}`, {
+    events.info("conta", `owner set: ${account.usuario}`, {
       conta: account.id,
     });
     return account;
@@ -303,7 +303,7 @@ export function createAccountService({
     await repository.linkRole(account.id, MEMBER_ROLE, now());
     await ensureOwner(account);
     const profile = storeProfile(await buildProfile(account));
-    events.info("conta", `conta criada: ${user}`, { conta: account.id, ip });
+    events.info("conta", `account created: ${user}`, { conta: account.id, ip });
     return openSession(account, profile, { papel: "conta", ip });
   }
 
@@ -319,7 +319,7 @@ export function createAccountService({
       throw new AccountError("Nome ou senha incorretos.", "credencial");
     }
     if (!(await password.verifyHash(rawPassword, account.sal, account.hash))) {
-      events.warning("conta", `login recusado: ${user}`, { ip });
+      events.warning("conta", `login refused: ${user}`, { ip });
       throw new AccountError("Nome ou senha incorretos.", "credencial");
     }
     await ensureOwner(account);
@@ -396,7 +396,7 @@ export function createAccountService({
     try {
       data = await google(credential, { expectedNonce: challenge });
     } catch (cause) {
-      events.warning("conta", "Google recusado", { ip, motivo: cause.message });
+      events.warning("conta", "Google refused", { ip, motivo: cause.message });
       throw new AccountError(
         "Não foi possível entrar com o Google. Tente de novo.",
         "credencial",
@@ -436,7 +436,7 @@ export function createAccountService({
         criada_em: now(),
       });
       await repository.linkRole(account.id, MEMBER_ROLE, now());
-      events.info("conta", `conta Google criada: ${account.usuario}`, {
+      events.info("conta", `Google account created: ${account.usuario}`, {
         conta: account.id,
         ip,
       });
@@ -466,7 +466,7 @@ export function createAccountService({
           await repository.setTokenVersion(account.id, Number(account.tv) + 1);
           invalidateProfiles();
         }
-        events.warning("conta", "refresh reutilizado; sessão revogada", {
+        events.warning("conta", "refresh reused; session revoked", {
           conta: used.conta_id,
           ip,
         });
