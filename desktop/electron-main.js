@@ -56,7 +56,7 @@ const requestedPort = Number(process.env.PORT || 8080);
 
 // Same number as the server and the web client: the handshake only makes sense if
 // all three ends of the project carry the same notion of compatibility.
-const PROTOCOL = 1;
+const PROTOCOL = 2;
 const VERSION = JSON.parse(
   readFileSync(join(currentDir, "..", "package.json"), "utf8"),
 ).version;
@@ -264,7 +264,7 @@ function verifyServer(origin, timeoutMs = 8000) {
 
     socket.on("open", () =>
       socket.send(
-        JSON.stringify({ type: "cliente", protocolo: PROTOCOL, versao: VERSION }),
+        JSON.stringify({ type: "client", protocol: PROTOCOL, version: VERSION }),
       ),
     );
     socket.on("error", (error) => finish({ error: explainFailure(origin, error) }));
@@ -282,27 +282,27 @@ function verifyServer(origin, timeoutMs = 8000) {
           error: translate("setup.notVertice", { origin: origin }, currentLanguage),
         });
       }
-      if (message?.type === "incompativel")
+      if (message?.type === "incompatible")
         return finish({ error: message.message });
       if (message?.type !== "vertice")
         return finish({
           error: translate("setup.notVertice", { origin: origin }, currentLanguage),
         });
-      if (message.protocolo !== PROTOCOL)
+      if (message.protocol !== PROTOCOL)
         return finish({
           error: translate(
             "setup.versionMismatch",
             {
               origin,
-              version: message.versao,
-              protocol: message.protocolo,
+              version: message.version,
+              protocol: message.protocol,
               appVersion: VERSION,
               appProtocol: PROTOCOL,
             },
             currentLanguage,
           ),
         });
-      finish({ ok: true, versao: message.versao });
+      finish({ ok: true, version: message.version });
     });
   });
 }
