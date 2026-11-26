@@ -1441,26 +1441,26 @@ export const PAGE = `<!doctype html>
     "Sessão encerrada (o token foi girado). Troque o token de novo.": "server.botSessionEnded",
     "Webhook inválido ou revogado.": "server.botWebhookInvalid",
   };
-  const translateServerError = (texto, codigo) => {
-    if (!texto) return "";
-    if (texto.startsWith("Sistema inválido (use ")) {
-      const sistemas = texto.slice("Sistema inválido (use ".length, -2);
-      return T("server.invalidSystem", { systems: sistemas });
+  const translateServerError = (text, code) => {
+    if (!text) return "";
+    if (text.startsWith("Sistema inválido (use ")) {
+      const systems = text.slice("Sistema inválido (use ".length, -2);
+      return T("server.invalidSystem", { systems });
     }
-    const key = SERVER_ERRORS[texto];
+    const key = SERVER_ERRORS[text];
     if (key) return T(key);
-    if (codigo === "nao-encontrado") return T("server.notFound");
-    return texto;
+    if (code === "nao-encontrado") return T("server.notFound");
+    return text;
   };
   const locale = () => LOCALES[language];
   const applyLanguage = () => {
     document.documentElement.lang = language === "pt" ? "pt-BR" : language;
-    for (const elemento of document.querySelectorAll("[data-i18n]"))
-      elemento.textContent = T(elemento.dataset.i18n);
-    for (const elemento of document.querySelectorAll("[data-i18n-placeholder]"))
-      elemento.placeholder = T(elemento.dataset.i18nPlaceholder);
-    for (const elemento of document.querySelectorAll("[data-i18n-aria-label]"))
-      elemento.setAttribute("aria-label", T(elemento.dataset.i18nAriaLabel));
+    for (const element of document.querySelectorAll("[data-i18n]"))
+      element.textContent = T(element.dataset.i18n);
+    for (const element of document.querySelectorAll("[data-i18n-placeholder]"))
+      element.placeholder = T(element.dataset.i18nPlaceholder);
+    for (const element of document.querySelectorAll("[data-i18n-aria-label]"))
+      element.setAttribute("aria-label", T(element.dataset.i18nAriaLabel));
     $("idioma").value = language;
   };
   $("idioma").value = language;
@@ -1475,13 +1475,13 @@ export const PAGE = `<!doctype html>
 
   // ---- tabs
   const tabs = { logs: ["aba-logs", "logs-aba"], instaladores: ["aba-instaladores", "instaladores-aba"], temas: ["aba-temas", "temas-aba"], usuarios: ["aba-usuarios", "usuarios-aba"], bots: ["aba-bots", "bots-aba"], rede: ["aba-rede", "rede-aba"] };
-  for (const [nome, [botao, secao]] of Object.entries(tabs))
-    $(botao).onclick = () => {
-      for (const [b, s] of Object.values(tabs)) { $(b).classList.toggle("ativa", b === botao); $(s).hidden = s !== secao; }
-      if (nome === "instaladores") listInstallers();
+  for (const [name, [button, section]] of Object.entries(tabs))
+    $(button).onclick = () => {
+      for (const [b, s] of Object.values(tabs)) { $(b).classList.toggle("ativa", b === button); $(s).hidden = s !== section; }
+      if (name === "instaladores") listInstallers();
       if (nome === "temas") { listThemes(); listPacks(); }
-      if (nome === "usuarios") listUsers();
-      if (nome === "bots") listBots();
+      if (name === "usuarios") listUsers();
+      if (name === "bots") listBots();
       if (nome === "rede") listBans();
     };
 
