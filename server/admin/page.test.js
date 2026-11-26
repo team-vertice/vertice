@@ -63,14 +63,14 @@ describe("admin page", () => {
     assert.match(PAGE, /id="tema-editor-fundo"/);
     assert.match(PAGE, /id="te-bg-tipo"/);
     assert.match(PAGE, /id="te-sons"/);
-    assert.match(PAGE, /function abrirEditor\(item\)/);
-    assert.match(PAGE, /function salvarEditor\(\)/);
+    assert.match(PAGE, /function openEditor\(item\)/);
+    assert.match(PAGE, /function saveEditor\(\)/);
     assert.match(PAGE, /\/api\/themes\/.*\/asset/);
   });
 
   it("deduplicates events that arrive from both load and the live stream", () => {
-    assert.match(PAGE, /const vistos = new Set\(\)/);
-    assert.match(PAGE, /if \(vistos\.has\(e\.id\)\) return;/);
+    assert.match(PAGE, /const seen = new Set\(\)/);
+    assert.match(PAGE, /if \(seen.has\(e\.id\)\) return;/);
   });
 
   it("parses the inline script as real JavaScript", () => {
@@ -80,7 +80,7 @@ describe("admin page", () => {
   it("starts the initial log load and the live stream before newer tabs", () => {
     assert.match(PAGE, /\n  load\(\);\n  ligar\(\);/);
     assert.match(PAGE, /new EventSource\("\/api\/logs\/ao-vivo"\)/);
-    assert.match(PAGE, /iniciarPolling/);
+    assert.match(PAGE, /startPolling/);
     assert.match(PAGE, /status\.polling/);
     assert.ok(
       PAGE.indexOf("\n  load();\n  ligar();") <
