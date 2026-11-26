@@ -39,29 +39,29 @@ function createBucket({ capacity = 1, refillMs = 60_000, now = Date.now }) {
     const instant = now();
     let bucket = buckets.get(key);
     if (!bucket) {
-      bucket = { fichas: capacity, em: instant };
+      bucket = { tokens: capacity, at: instant };
       buckets.set(key, bucket);
     }
-    const refills = Math.floor((instant - bucket.em) / refillMs);
+    const refills = Math.floor((instant - bucket.at) / refillMs);
     if (refills > 0) {
-      bucket.fichas = Math.min(capacity, bucket.fichas + refills);
-      bucket.em = instant;
+      bucket.tokens = Math.min(capacity, bucket.tokens + refills);
+      bucket.at = instant;
     }
-    if (bucket.fichas <= 0) return false;
-    bucket.fichas -= 1;
+    if (bucket.tokens <= 0) return false;
+    bucket.tokens -= 1;
     return true;
   };
 }
 
 /**
  * @param {object} deps
- * @param {ReturnType<import("./repository.js").createRepository>} deps.repositorio
+ * @param {ReturnType<import("./repository.js").createRepository>} deps.repository
  * @param {ReturnType<import("../accounts/jwt.js").createJwt>} deps.jwt
- * @param {(user: string) => Promise<boolean>} [deps.usuarioDeConta]
+ * @param {(user: string) => Promise<boolean>} [deps.accountUsername]
  *   who already uses this name as a login or display name (accounts)
- * @param {(code: string) => ({ code: string, name: string, type?: string } | null)} [deps.resolverSala]
+ * @param {(code: string) => ({ code: string, name: string, type?: string } | null)} [deps.resolveRoom]
  * @param {() => number} [deps.now]
- * @param {{info: Function, warning: Function}} [deps.eventos]
+ * @param {{info: Function, warning: Function}} [deps.events]
  * @param {() => string} [deps.ids]
  */
 export function createBotService({

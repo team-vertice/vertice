@@ -2,7 +2,7 @@
 // conversation only through these hooks — routes `/api/bots/`, the gateway (phase 3), the
 // list of bots for "sighted" and the administrative panel.
 //
-// From the server this module only knows ports: `resolverSala` (name of the room for the
+// From the server this module only knows ports: `resolveRoom` (name of the room for the
 // discovery), `accountUsername` (so the bot login doesn't collide with people) and
 // `iceServers` (the same ICE as customers, for the bot's voice).
 import { join } from "node:path";
@@ -18,19 +18,19 @@ import { createBotService } from "./service.js";
 
 /**
  * @param {object} options
- * @param {string} opcoes.dados SQLite folder
- * @param {string} [options.databaseUrl] Postgres, when there is
- * @param {string} [options.arquivoDoBanco]
- * @param {string} opcoes.segredo the same VERTICE_JWT_SEGREDO as sessions
- * @param {object} [opcoes.contas] accounts module (published mode)
- * @param {object|null} [opcoes.chat] chat module (the bot reads and writes for it)
- * @param {object|null} [opcoes.voz] voice port: enter, exit, enviarPara
- * @param {(socket: object, code: string) => boolean} [options.podeAcessar]
- * @param {(code: string) => object|null} [options.resolverSala]
- * @param {() => object[]} [opcoes.salas] existing rooms (expands wildcard `*`)
+ * @param {string} options.dataDir SQLite folder
+ * @param {string} [options.databaseUrl] Postgres, when present
+ * @param {string} [options.databaseFile]
+ * @param {string} options.secret the same VERTICE_JWT_SEGREDO as sessions
+ * @param {object} [options.accounts] accounts module (published mode)
+ * @param {object|null} [options.chat] chat module (the bot reads and writes for it)
+ * @param {object|null} [options.voice] voice port: join, leave, sendTo
+ * @param {(socket: object, code: string) => boolean} [options.canAccess]
+ * @param {(code: string) => object|null} [options.resolveRoom]
+ * @param {() => object[]} [options.rooms] existing rooms (expands wildcard `*`)
  * @param {() => Promise<object[]>} [options.iceServers]
- * @param {Function} [opcoes.registro]
- * @param {() => number} [opcoes.agora]
+ * @param {Function} [options.log]
+ * @param {() => number} [options.now]
  */
 export async function createBots({
   dataDir,
@@ -60,11 +60,11 @@ export async function createBots({
   // `@nome` in chat must point to just one.
   const accountUsername = async (user) => {
     if (!accounts) return false;
-    const perfis = await accounts.profilesByAccount();
-    return perfis.some(
-      (perfil) =>
-        String(perfil.usuario).toLowerCase() === user ||
-        String(perfil.exibicao ?? "").toLowerCase() === user,
+    const profiles = await accounts.profilesByAccount();
+    return profiles.some(
+      (profile) =>
+        String(profile.usuario).toLowerCase() === user ||
+        String(profile.exibicao ?? "").toLowerCase() === user,
     );
   };
 
@@ -109,7 +109,7 @@ export async function createBots({
     gateway,
 
     /**
- * Bot configuration (administration functions are at `servico`).
+ * Bot configuration (administration functions are at `service`).
  */
     service,
     repository,
@@ -158,7 +158,7 @@ export async function createBots({
     trigger: (botId, data) => gateway.trigger(botId, data),
 
     /** A new text room: whoever has the wildcard starts listening to it. */
-    onRoomCreated: (code, tipo) => gateway.onRoomCreated(code, tipo),
+    onRoomCreated: (code, kind) => gateway.onRoomCreated(code, kind),
 
     /** The bot's virtual socket inside the room (for the signaling relay). */
     socketOf: (memberId) => gateway.socketOf(memberId),

@@ -32,7 +32,7 @@ const EVENT_BUFFER = 200;
 const HEARTBEAT_INTERVAL = 30_000;
 const NO_SIGNAL_FOR = 90_000;
 // Bot blast: the same ceiling that discovery announces.
-const MESSAGES = { capacidade: LIMITS.mensagensPorMinuto, recargaMs: 60_000 };
+const MESSAGES = { capacity: LIMITS.mensagensPorMinuto, refillMs: 60_000 };
 
 /**
  * All clickable bot actions: icon items and actions within
@@ -58,7 +58,7 @@ export const CLOSE_CODES = {
   sessaoEncerrada: 4009,
 };
 
-function bucket({ capacidade: capacity, recargaMs: refillMs }, now) {
+function bucket({ capacity, refillMs }, now) {
   let tokens = capacity;
   let at = now();
   return function consume() {
@@ -73,15 +73,15 @@ function bucket({ capacidade: capacity, recargaMs: refillMs }, now) {
 
 /**
  * @param {object} deps
- * @param {object} deps.servico `createBotService` (authenticate, discover…)
+ * @param {object} deps.service `createBotService` (authenticate, discover…)
  * @param {object|null} [deps.chat] chat module (observe/enviarTextoEm)
  * @param {object|null} [deps.voz] voice port: `entrar`, `sair`, `enviarPara`
- * @param {(socket: object, code: string) => boolean} [deps.podeAcessar]
+ * @param {(socket: object, code: string) => boolean} [deps.canAccess]
  *   Does the room still have access? (checked at each event, not just at registration)
- * @param {() => object[]} [deps.salas] existing rooms (for wildcard `*`)
+ * @param {() => object[]} [deps.rooms] existing rooms (for wildcard `*`)
  * @param {() => Promise<object[]>} [deps.iceServers] ICE to `ready`
- * @param {object} [deps.registro]
- * @param {() => number} [deps.agora]
+ * @param {object} [deps.log]
+ * @param {() => number} [deps.now]
  */
 export function createGateway({
   service,
@@ -112,8 +112,8 @@ export function createGateway({
     const owner = state.botId ? byBot.get(state.botId) : null;
     if (!owner) return;
     const envelope = { op, t, d: withEnglishAliases(d), s: ++owner.seq };
-    owner.eventos.push(envelope);
-    if (owner.eventos.length > EVENT_BUFFER) owner.eventos.shift();
+    owner.events.push(envelope);
+    if (owner.events.length > EVENT_BUFFER) owner.events.shift();
     state.ws.send(JSON.stringify(envelope));
   }
 
@@ -304,7 +304,7 @@ export function createGateway({
     }
 
     // One connection per bot: the old one drops (the process restarted, for example).
-    const previous = byBot.get(bot.id)?.estado;
+    const previous = byBot.get(bot.id)?.connection;
     if (previous && previous !== state) {
       previous.bot = null;
       close(previous, CLOSE_CODES.novaConexao, "outra conexão assumiu");
@@ -323,8 +323,8 @@ export function createGateway({
     state.rajada = bucket(MESSAGES, now);
     bySocket.set(state.socket.id, state);
 
-    const owner = byBot.get(bot.id) ?? { seq: 0, eventos: [], estado: null };
-    owner.estado = state;
+    const owner = byBot.get(bot.id) ?? { seq: 0, events: [], connection: null };
+    owner.connection = state;
     byBot.set(bot.id, owner);
 
     // Listens to the channels it is allowed to; chat decides which exist and grant access.
@@ -388,7 +388,7 @@ export function createGateway({
       });
       return;
     }
-    for (const event of owner.eventos)
+    for (const event of owner.events)
       if (event.s > since && state.ws.readyState === OPEN)
         state.ws.send(JSON.stringify(event));
   }
@@ -573,7 +573,7 @@ export function createGateway({
     }
     const owner = state.botId ? byBot.get(state.botId) : null;
     // The buffer stays: whoever reconnects with `resume` receives what they missed.
-    if (owner && owner.estado === state) owner.estado = null;
+    if (owner && owner.connection === state) owner.connection = null;
     if (state.bot)
       log.info("bot", `desconectado: ${state.bot.usuario}`, {
         bot: state.botId,
@@ -658,9 +658,9 @@ export function createGateway({
     /** Token rotated, revoked, or bot deactivated: the connection drops immediately. */
     disconnect(botId) {
       const owner = byBot.get(String(botId));
-      if (owner?.estado)
+      if (owner?.connection)
         close(
-          owner.estado,
+          owner.connection,
           CLOSE_CODES.sessaoEncerrada,
           "sessão encerrada",
         );
@@ -690,7 +690,7 @@ export function createGateway({
      * A text room was created: whoever has the wildcard starts listening to it. Without this,
      * "all channels" would only apply to rooms that existed at connection time.
      */
-    onRoomCreated(_codigo, _kind) {
+    onRoomCreated(_code, _kind) {
       // The wildcard covers the chat of text and voice rooms alike.
       for (const state of states) {
         if (!state.bot || !hasTextWildcard(state.bot)) continue;
@@ -736,12 +736,12 @@ export function createGateway({
 
     /** Commands announced by a connected bot (empty if it is not connected). */
     commandsOf(botId) {
-      return byBot.get(String(botId))?.estado?.commands ?? [];
+      return byBot.get(String(botId))?.connection?.commands ?? [];
     },
 
     /** Buttons the bot put on its card now (empty if it is not connected). */
     buttonsOf(botId) {
-      return byBot.get(String(botId))?.estado?.botoes ?? [];
+      return byBot.get(String(botId))?.connection?.botoes ?? [];
     },
 
     /**
@@ -752,7 +752,7 @@ export function createGateway({
      */
     trigger(botId, payload = {}) {
       const owner = byBot.get(String(botId));
-      const state = owner?.estado;
+      const state = owner?.connection;
       if (!state?.bot) return { ok: false, erro: "O bot não está conectado." };
       const action = String(payload.action ?? "");
       const button = buttonActions(state.botoes).find((item) => item.action === action);
@@ -764,7 +764,7 @@ export function createGateway({
     /** Is the bot connected now? (used by the room's people list) */
     isConnected(botId) {
       const owner = byBot.get(String(botId));
-      return Boolean(owner?.estado && owner.estado.bot);
+      return Boolean(owner?.connection && owner.connection.bot);
     },
 
     close() {
