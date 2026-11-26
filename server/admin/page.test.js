@@ -42,14 +42,14 @@ describe("admin page", () => {
 
   it("offers the wallpaper picker inside the theme editor", () => {
     assert.match(PAGE, /id="te-wallpaper"/);
-    assert.match(PAGE, /id="te-wallpaper-arquivo" type="file"/);
+    assert.match(PAGE, /id="te-wallpaper-file" type="file"/);
     assert.match(PAGE, /accept="image\/png,image\/jpeg,image\/webp,image\/avif,image\/gif"/);
-    assert.match(PAGE, /te-wallpaper"\)\.onclick = \(\) => \$\("te-wallpaper-arquivo"\)\.click\(\)/);
+    assert.match(PAGE, /te-wallpaper"\)\.onclick = \(\) => \$\("te-wallpaper-file"\)\.click\(\)/);
   });
 
   it("opens theme file pickers from an explicit button click", () => {
-    assert.match(PAGE, /enviar\.onclick = \(\) => arquivo\.click\(\)/);
-    assert.match(PAGE, /arquivo\.value = ""/);
+    assert.match(PAGE, /enviar\.onclick = \(\) => filePicker\.click\(\)/);
+    assert.match(PAGE, /filePicker\.value = ""/);
   });
 
   it("duplicates a theme and explains the schedule window", () => {
@@ -61,7 +61,7 @@ describe("admin page", () => {
 
   it("has the full theme editor with background, palette, adjustments and sounds", () => {
     assert.match(PAGE, /id="tema-editor-fundo"/);
-    assert.match(PAGE, /id="te-bg-tipo"/);
+    assert.match(PAGE, /id="te-bg-kind"/);
     assert.match(PAGE, /id="te-sons"/);
     assert.match(PAGE, /function openEditor\(item\)/);
     assert.match(PAGE, /function saveEditor\(\)/);

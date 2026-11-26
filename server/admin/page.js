@@ -279,8 +279,8 @@ export const PAGE = `<!doctype html>
               <legend data-i18n="themes.basic">Informações</legend>
               <label><span data-i18n="themes.name">Nome do tema</span> <input id="te-nome" maxlength="64"></label>
               <div class="tema-grupo__linha">
-                <label><span data-i18n="themes.start">Início</span> <input id="te-inicio" type="datetime-local"></label>
-                <label><span data-i18n="themes.end">Fim</span> <input id="te-fim" type="datetime-local"></label>
+                <label><span data-i18n="themes.start">Início</span> <input id="te-start" type="datetime-local"></label>
+                <label><span data-i18n="themes.end">Fim</span> <input id="te-end" type="datetime-local"></label>
               </div>
               <div class="tema-grupo__linha">
                 <label class="tema-check"><input id="te-forcar" type="checkbox"> <span data-i18n="themes.force">Forçar</span></label>
@@ -291,14 +291,14 @@ export const PAGE = `<!doctype html>
             <fieldset class="tema-grupo">
               <legend data-i18n="themes.background">Fundo</legend>
               <label><span data-i18n="themes.backgroundType">Tipo</span>
-                <select id="te-bg-tipo">
+                <select id="te-bg-kind">
                   <option value="solid" data-i18n="themes.solid">Cor</option>
                   <option value="gradient" data-i18n="themes.gradient">Gradiente</option>
                   <option value="media" data-i18n="themes.media">Imagem ou GIF</option>
                 </select>
               </label>
               <div id="te-grupo-cor" class="tema-grupo__linha">
-                <label><span data-i18n="themes.color">Cor</span> <input id="te-cor" type="color" value="#101312"></label>
+                <label><span data-i18n="themes.color">Cor</span> <input id="te-color" type="color" value="#101312"></label>
               </div>
               <div id="te-grupo-gradiente" class="tema-grupo__linha" hidden>
                 <label><span data-i18n="themes.from">De</span> <input id="te-de" type="color" value="#112b36"></label>
@@ -307,8 +307,8 @@ export const PAGE = `<!doctype html>
               </div>
               <div id="te-grupo-midia" class="tema-grupo__linha" hidden>
                 <button class="acao" type="button" id="te-wallpaper" data-i18n="themes.wallpaper">Wallpaper</button>
-                <input id="te-wallpaper-arquivo" type="file" hidden accept="image/png,image/jpeg,image/webp,image/avif,image/gif">
-                <span id="te-wallpaper-nome" class="tema-hint"></span>
+                <input id="te-wallpaper-file" type="file" hidden accept="image/png,image/jpeg,image/webp,image/avif,image/gif">
+                <span id="te-wallpaper-name" class="tema-hint"></span>
               </div>
             </fieldset>
 
@@ -1412,8 +1412,8 @@ export const PAGE = `<!doctype html>
 
   const T = (key, values = {}) => {
     const template = TEXTS[language][key] ?? TEXTS.pt[key] ?? key;
-    return template.replace(/\\{\\{(\\w+)\\}\\}/g, (_, nome) =>
-      String(values[nome] ?? ""),
+    return template.replace(/\\{\\{(\\w+)\\}\\}/g, (_, displayName) =>
+      String(values[displayName] ?? ""),
     );
   };
 
@@ -1479,10 +1479,10 @@ export const PAGE = `<!doctype html>
     $(button).onclick = () => {
       for (const [b, s] of Object.values(tabs)) { $(b).classList.toggle("ativa", b === button); $(s).hidden = s !== section; }
       if (name === "instaladores") listInstallers();
-      if (nome === "temas") { listThemes(); listPacks(); }
+      if (displayName === "temas") { listThemes(); listPacks(); }
       if (name === "usuarios") listUsers();
       if (name === "bots") listBots();
-      if (nome === "rede") listBans();
+      if (displayName === "rede") listBans();
     };
 
   // ---- logs
@@ -1589,15 +1589,15 @@ export const PAGE = `<!doctype html>
   let queue = [];
   let sending = false;
 
-  const classify = (nome) => {
-    if (/\\.blockmap$/i.test(nome)) return { sistema: "windows", rotulo: "Windows (blockmap)" };
-    if (/\\.(exe|msi)$/i.test(nome)) return { sistema: "windows", rotulo: "Windows" };
-    if (/\\.AppImage$/i.test(nome)) return { sistema: "linux", rotulo: "Linux (AppImage)" };
-    if (/\\.deb$/i.test(nome)) return { sistema: "linux", rotulo: "Linux (.deb)" };
-    if (/\\.rpm$/i.test(nome)) return { sistema: "linux", rotulo: "Linux (.rpm)" };
-    if (/\\.dmg$/i.test(nome)) return { sistema: "macos", rotulo: "macOS (DMG)" };
-    if (/\\.(pkg|zip)$/i.test(nome)) return { sistema: "macos", rotulo: "macOS" };
-    if (/\\.apk$/i.test(nome)) return { sistema: "android", rotulo: "Android (APK)" };
+  const classify = (displayName) => {
+    if (/\\.blockmap$/i.test(displayName)) return { sistema: "windows", rotulo: "Windows (blockmap)" };
+    if (/\\.(exe|msi)$/i.test(displayName)) return { sistema: "windows", rotulo: "Windows" };
+    if (/\\.AppImage$/i.test(displayName)) return { sistema: "linux", rotulo: "Linux (AppImage)" };
+    if (/\\.deb$/i.test(displayName)) return { sistema: "linux", rotulo: "Linux (.deb)" };
+    if (/\\.rpm$/i.test(displayName)) return { sistema: "linux", rotulo: "Linux (.rpm)" };
+    if (/\\.dmg$/i.test(displayName)) return { sistema: "macos", rotulo: "macOS (DMG)" };
+    if (/\\.(pkg|zip)$/i.test(displayName)) return { sistema: "macos", rotulo: "macOS" };
+    if (/\\.apk$/i.test(displayName)) return { sistema: "android", rotulo: "Android (APK)" };
     return { sistema: "windows", rotulo: "Windows" };
   };
   const key = (file) => file.name + ":" + file.size + ":" + file.lastModified;
@@ -1640,12 +1640,12 @@ export const PAGE = `<!doctype html>
     queueBox.replaceChildren();
     for (const item of queue) {
       const linha = document.createElement("div");
-      const nome = document.createElement("div");
-      nome.className = "fila-nome";
-      nome.textContent = item.file.name;
+      const displayName = document.createElement("div");
+      displayName.className = "fila-nome";
+      displayName.textContent = item.file.name;
       const sizeLabel = document.createElement("small");
       sizeLabel.textContent = formatSize(item.file.size);
-      nome.append(sizeLabel);
+      displayName.append(sizeLabel);
 
       const systemLabel = document.createElement("label");
       systemLabel.textContent = T("installers.system");
@@ -1686,7 +1686,7 @@ export const PAGE = `<!doctype html>
       progress.max = 100;
       progress.value = 0;
 
-      linha.append(nome, systemLabel, labelField, status, removeButton, progress);
+      linha.append(displayName, systemLabel, labelField, status, removeButton, progress);
       item.pecas = { linha, status, progress, sistema, rotulo, removeButton };
       updateRow(item);
       queueBox.append(linha);
@@ -1724,9 +1724,9 @@ export const PAGE = `<!doctype html>
       const x = new XMLHttpRequest();
       x.open("POST", "/api/instaladores?" + q);
       x.setRequestHeader("X-Vertice-Admin", "1");
-      x.upload.onprogress = (evento) => {
-        if (!evento.lengthComputable) return;
-        item.percentual = Math.round((evento.loaded / evento.total) * 100);
+      x.upload.onprogress = (event) => {
+        if (!event.lengthComputable) return;
+        item.percentual = Math.round((event.loaded / event.total) * 100);
         updateRow(item);
       };
       x.onload = () => {
@@ -1783,38 +1783,38 @@ export const PAGE = `<!doctype html>
     renderQueue();
   };
 
-  dropZone.addEventListener("click", (evento) => {
-    if (evento.target !== fileInput) fileInput.click();
+  dropZone.addEventListener("click", (event) => {
+    if (event.target !== fileInput) fileInput.click();
   });
-  fileInput.addEventListener("click", (evento) => evento.stopPropagation());
+  fileInput.addEventListener("click", (event) => event.stopPropagation());
   fileInput.addEventListener("change", () => {
     addFiles(fileInput.files);
     fileInput.value = "";
   });
-  dropZone.addEventListener("keydown", (evento) => {
-    if (evento.key === "Enter" || evento.key === " ") {
-      evento.preventDefault();
+  dropZone.addEventListener("keydown", (event) => {
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
       fileInput.click();
     }
   });
   for (const kind of ["dragenter", "dragover"])
-    dropZone.addEventListener(kind, (evento) => {
-      evento.preventDefault();
-      evento.stopPropagation();
+    dropZone.addEventListener(kind, (event) => {
+      event.preventDefault();
+      event.stopPropagation();
       dropZone.classList.add("arrastando");
     });
   for (const kind of ["dragleave", "dragend"])
     dropZone.addEventListener(kind, () => dropZone.classList.remove("arrastando"));
-  dropZone.addEventListener("drop", (evento) => {
-    evento.preventDefault();
-    evento.stopPropagation();
+  dropZone.addEventListener("drop", (event) => {
+    event.preventDefault();
+    event.stopPropagation();
     dropZone.classList.remove("arrastando");
-    if (evento.dataTransfer?.files) addFiles(evento.dataTransfer.files);
+    if (event.dataTransfer?.files) addFiles(event.dataTransfer.files);
   });
   // A file dropped outside the zone must not navigate away from the panel.
-  document.addEventListener("dragover", (evento) => evento.preventDefault());
-  document.addEventListener("drop", (evento) => {
-    if (!evento.target.closest?.("#zona-arrastar")) evento.preventDefault();
+  document.addEventListener("dragover", (event) => event.preventDefault());
+  document.addEventListener("drop", (event) => {
+    if (!event.target.closest?.("#zona-arrastar")) event.preventDefault();
   });
 
   renderQueue();
@@ -1940,13 +1940,13 @@ export const PAGE = `<!doctype html>
     for (const slot of SLOTS) delete themeSounds[slot];
   }
   function updateBackgroundGroups() {
-    const kind = $("te-bg-tipo").value;
+    const kind = $("te-bg-kind").value;
     $("te-grupo-cor").hidden = kind !== "solid";
     $("te-grupo-gradiente").hidden = kind !== "gradient";
     $("te-grupo-midia").hidden = kind !== "media";
   }
   function updateThemePreview() {
-    const kind = $("te-bg-tipo").value;
+    const kind = $("te-bg-kind").value;
     const canvas = $("te-canvas").value;
     const panel = $("te-panel").value;
     const ink = $("te-ink").value;
@@ -2014,9 +2014,9 @@ export const PAGE = `<!doctype html>
       ["te-avatar-d", "te-preview-avatar-d"],
     ];
     for (const [inputId, previewId] of avatarCores) {
-      const cor = $(inputId).value;
-      $(previewId).style.background = cor;
-      $(previewId).style.color = themeLuminance(cor) > 0.48 ? "#0b0d0c" : "#ffffff";
+      const color = $(inputId).value;
+      $(previewId).style.background = color;
+      $(previewId).style.color = themeLuminance(color) > 0.48 ? "#0b0d0c" : "#ffffff";
     }
     $("te-preview-bot").style.color = bot;
     $("te-preview-bot").style.background = "color-mix(in srgb, " + bot + " 16%, transparent)";
@@ -2039,12 +2039,12 @@ export const PAGE = `<!doctype html>
       const entrada = themeSounds[slot];
       const row = document.createElement("div");
       row.className = "tema-som";
-      const nome = document.createElement("span");
-      nome.className = "tema-som__nome";
-      nome.textContent = T("themes.slot." + slot);
-      const valor = document.createElement("span");
-      valor.className = "tema-som__valor";
-      valor.textContent = entrada?.file ? entrada.file.name : (entrada ? T("themes.customSound") : T("themes.defaultSound"));
+      const displayName = document.createElement("span");
+      displayName.className = "tema-som__nome";
+      displayName.textContent = T("themes.slot." + slot);
+      const value = document.createElement("span");
+      value.className = "tema-som__valor";
+      value.textContent = entrada?.file ? entrada.file.name : (entrada ? T("themes.customSound") : T("themes.defaultSound"));
       const ouvir = document.createElement("button");
       ouvir.type = "button"; ouvir.className = "acao"; ouvir.textContent = T("themes.listen");
       ouvir.disabled = !entrada?.url;
@@ -2058,18 +2058,18 @@ export const PAGE = `<!doctype html>
       };
       const enviar = document.createElement("button");
       enviar.type = "button"; enviar.className = "acao"; enviar.textContent = T("themes.upload");
-      const arquivo = document.createElement("input");
-      arquivo.type = "file"; arquivo.hidden = true;
-      arquivo.accept = "audio/mpeg,audio/ogg,audio/wav,audio/webm,audio/mp4";
-      arquivo.onchange = () => {
-        const file = arquivo.files?.[0];
-        arquivo.value = "";
+      const filePicker = document.createElement("input");
+      filePicker.type = "file"; filePicker.hidden = true;
+      filePicker.accept = "audio/mpeg,audio/ogg,audio/wav,audio/webm,audio/mp4";
+      filePicker.onchange = () => {
+        const file = filePicker.files?.[0];
+        filePicker.value = "";
         if (!file) return;
         if (entrada?.file && entrada.url) URL.revokeObjectURL(entrada.url);
         themeSounds[slot] = { file, url: URL.createObjectURL(file) };
         renderSons();
       };
-      enviar.onclick = () => arquivo.click();
+      enviar.onclick = () => filePicker.click();
       const padrao = document.createElement("button");
       padrao.type = "button"; padrao.className = "acao"; padrao.textContent = T("themes.useDefault");
       padrao.disabled = !entrada;
@@ -2079,8 +2079,8 @@ export const PAGE = `<!doctype html>
         delete themeSounds[slot];
         renderSons();
       };
-      row.append(nome, valor, ouvir, enviar, padrao);
-      row.append(arquivo);
+      row.append(displayName, value, ouvir, enviar, padrao);
+      row.append(filePicker);
       box.append(row);
     }
   }
@@ -2132,7 +2132,7 @@ export const PAGE = `<!doctype html>
     $("te-blur").value = theme.blur ?? 0;
     $("te-fit").value = theme.fit === "contain" ? "contain" : "cover";
     $("te-position").value = theme.position ?? "center";
-    $("te-wallpaper-nome").textContent = theme.background?.kind === "media" ? T("themes.currentWallpaper") : "";
+    $("te-wallpaper-name").textContent = theme.background?.kind === "media" ? T("themes.currentWallpaper") : "";
     for (const [slot, source] of Object.entries(theme.soundOverrides ?? {})) {
       const url = source?.url ?? (source?.assetId && item
         ? "/themes/" + encodeURIComponent(item.id) + "/" + encodeURIComponent(source.assetId)
@@ -2158,33 +2158,33 @@ export const PAGE = `<!doctype html>
   async function enviarArquivoTema(id, kind, slot, file) {
     const q = new URLSearchParams({ kind });
     if (slot) q.set("slot", slot);
-    const resposta = await fetch("/api/themes/" + encodeURIComponent(id) + "/asset?" + q, {
+    const reply = await fetch("/api/themes/" + encodeURIComponent(id) + "/asset?" + q, {
       method: "POST",
       headers: { "Content-Type": file.type || "application/octet-stream", ...HEADERS },
       body: file,
     });
-    if (!resposta.ok) {
-      const erro = await resposta.json().catch(() => ({}));
+    if (!reply.ok) {
+      const erro = await reply.json().catch(() => ({}));
       throw new Error(erro.erro || T("themes.uploadFailed"));
     }
   }
   async function listTemas() {
-    const resposta = await fetch("/api/themes");
-    if (!resposta.ok) return themesNotice(T("themes.listFailed"), "error");
-    const dados = await resposta.json();
-    const corpo = $("temas-lista");
-    corpo.replaceChildren();
-    if (!dados.themes.length) {
+    const reply = await fetch("/api/themes");
+    if (!reply.ok) return themesNotice(T("themes.listFailed"), "error");
+    const payload = await reply.json();
+    const body = $("temas-lista");
+    body.replaceChildren();
+    if (!payload.themes.length) {
       const tr = document.createElement("tr");
       const td = document.createElement("td");
       td.colSpan = 6; td.className = "vazio"; td.textContent = T("themes.empty");
-      tr.append(td); corpo.append(tr); return;
+      tr.append(td); body.append(tr); return;
     }
-    for (const item of dados.themes) {
+    for (const item of payload.themes) {
       const tr = document.createElement("tr");
-      const celula = (texto, classe) => { const td = document.createElement("td"); td.textContent = texto; if (classe) td.className = classe; tr.append(td); };
-      celula(item.name);
-      celula(themeWindow(item), "tema-janela");
+      const cell = (text, className) => { const td = document.createElement("td"); td.textContent = text; if (className) td.className = className; tr.append(td); };
+      cell(item.name);
+      cell(themeWindow(item), "tema-janela");
       const force = document.createElement("input");
       force.type = "checkbox"; force.checked = Boolean(item.forced);
       force.onchange = async () => {
@@ -2205,7 +2205,7 @@ export const PAGE = `<!doctype html>
         listTemas();
       };
       const tdDisabled = document.createElement("td"); tdDisabled.append(disabled); tr.append(tdDisabled);
-      celula(String(Object.keys(item.assets || {}).length));
+      cell(String(Object.keys(item.assets || {}).length));
       const td = document.createElement("td");
       const actions = document.createElement("div");
       actions.className = "barra"; actions.style.margin = "0";
@@ -2215,13 +2215,13 @@ export const PAGE = `<!doctype html>
       const duplicar = document.createElement("button");
       duplicar.type = "button"; duplicar.className = "acao"; duplicar.textContent = T("themes.duplicate");
       duplicar.onclick = async () => {
-        const resposta = await fetch("/api/themes/" + encodeURIComponent(item.id) + "/duplicate", {
+        const reply = await fetch("/api/themes/" + encodeURIComponent(item.id) + "/duplicate", {
           method: "POST",
           headers: { "Content-Type": "application/json", ...HEADERS },
           body: JSON.stringify({ name: item.name + " " + T("themes.copySuffix") }),
         });
-        if (!resposta.ok) {
-          const erro = await resposta.json().catch(() => ({}));
+        if (!reply.ok) {
+          const erro = await reply.json().catch(() => ({}));
           return themesNotice(erro.erro || T("themes.duplicateFailed"), "error");
         }
         themesNotice(T("themes.duplicated"), "ok");
@@ -2235,17 +2235,17 @@ export const PAGE = `<!doctype html>
         listTemas();
       };
       actions.append(editar, duplicar, excluir); td.append(actions); tr.append(td);
-      corpo.append(tr);
+      body.append(tr);
     }
   }
   async function saveEditor() {
     const name = $("te-nome").value.trim();
     if (!name) return themeEditorNotice(T("themes.nameRequired"), "error");
-    const tipo = $("te-bg-kind").value;
+    const kind = $("te-bg-kind").value;
     const existente = editingTheme?.theme ?? {};
     let background;
-    if (tipo === "solid") background = { kind: "solid", color: $("te-color").value };
-    else if (tipo === "gradient") background = { kind: "gradient", from: $("te-de").value, to: $("te-para").value, angle: Number($("te-angulo").value) };
+    if (kind === "solid") background = { kind: "solid", color: $("te-color").value };
+    else if (kind === "gradient") background = { kind: "gradient", from: $("te-de").value, to: $("te-para").value, angle: Number($("te-angulo").value) };
     else if (themeBackgroundFile) background = { kind: "media", mime: themeBackgroundFile.type || "image/*" };
     else if (existente.background?.kind === "media") background = existente.background;
     else return themeEditorNotice(T("themes.imageRequired"), "erro");
@@ -2288,31 +2288,31 @@ export const PAGE = `<!doctype html>
       },
       soundOverrides,
     };
-    const inicioMs = $("te-inicio").value ? new Date($("te-inicio").value).getTime() : null;
-    const fimMs = $("te-fim").value ? new Date($("te-fim").value).getTime() : null;
-    if (inicioMs && fimMs && fimMs <= inicioMs) {
+    const startMs = $("te-start").value ? new Date($("te-start").value).getTime() : null;
+    const endMs = $("te-end").value ? new Date($("te-end").value).getTime() : null;
+    if (startMs && endMs && endMs <= startMs) {
       return themeEditorNotice(T("themes.windowInvalid"), "erro");
     }
     const body = {
       name,
-      startsAt: Number.isFinite(inicioMs) ? inicioMs : null,
-      endsAt: Number.isFinite(fimMs) ? fimMs : null,
+      startsAt: Number.isFinite(startMs) ? startMs : null,
+      endsAt: Number.isFinite(endMs) ? endMs : null,
       forced: $("te-forcar").checked,
       disabled: $("te-desativado").checked,
       theme,
     };
     const url = editingTheme ? "/api/themes/" + encodeURIComponent(editingTheme.id) : "/api/themes";
-    const resposta = await fetch(url, {
+    const reply = await fetch(url, {
       method: editingTheme ? "PATCH" : "POST",
       headers: { "Content-Type": "application/json", ...HEADERS },
       body: JSON.stringify(body),
     });
-    if (!resposta.ok) {
-      const erro = await resposta.json().catch(() => ({}));
+    if (!reply.ok) {
+      const erro = await reply.json().catch(() => ({}));
       return themeEditorNotice(erro.erro || T("themes.saveFailed"), "erro");
     }
-    const salvo = await resposta.json();
-    const id = editingTheme?.id ?? salvo?.theme?.id;
+    const saved = await reply.json();
+    const id = editingTheme?.id ?? saved?.theme?.id;
     try {
       if (themeBackgroundFile && id) await enviarArquivoTema(id, "background", null, themeBackgroundFile);
       for (const [slot, entrada] of Object.entries(themeSounds)) {
@@ -2329,16 +2329,16 @@ export const PAGE = `<!doctype html>
     listTemas();
   }
   async function listPacks() {
-    const dados = await (await fetch("/api/themes")).json();
-    const corpo = $("packs-lista");
-    corpo.replaceChildren();
-    if (!dados.packs.length) {
+    const payload = await (await fetch("/api/themes")).json();
+    const body = $("packs-lista");
+    body.replaceChildren();
+    if (!payload.packs.length) {
       const tr = document.createElement("tr");
       const td = document.createElement("td");
       td.colSpan = 3; td.className = "vazio"; td.textContent = T("themes.emptyPacks");
-      tr.append(td); corpo.append(tr); return;
+      tr.append(td); body.append(tr); return;
     }
-    for (const item of dados.packs) {
+    for (const item of payload.packs) {
       const tr = document.createElement("tr");
       const name = document.createElement("td"); name.textContent = item.name; tr.append(name);
       const slots = document.createElement("td"); slots.textContent = String(Object.keys(item.slots || {}).length); tr.append(slots);
@@ -2349,29 +2349,29 @@ export const PAGE = `<!doctype html>
         const option = document.createElement("option"); option.value = value; option.textContent = T("themes.slot." + value); slot.append(option);
       }
       const enviar = document.createElement("button"); enviar.type = "button"; enviar.className = "acao"; enviar.textContent = T("themes.upload");
-      const arquivo = document.createElement("input"); arquivo.type = "file"; arquivo.hidden = true;
-      arquivo.accept = "audio/mpeg,audio/ogg,audio/wav,audio/webm,audio/mp4";
-      arquivo.onchange = async () => {
-        const file = arquivo.files?.[0]; arquivo.value = "";
+      const filePicker = document.createElement("input"); filePicker.type = "file"; filePicker.hidden = true;
+      filePicker.accept = "audio/mpeg,audio/ogg,audio/wav,audio/webm,audio/mp4";
+      filePicker.onchange = async () => {
+        const file = filePicker.files?.[0]; filePicker.value = "";
         if (!file) return;
-        const resposta = await fetch("/api/themes/packs/" + encodeURIComponent(item.id) + "/asset?slot=" + encodeURIComponent(slot.value), {
+        const reply = await fetch("/api/themes/packs/" + encodeURIComponent(item.id) + "/asset?slot=" + encodeURIComponent(slot.value), {
           method: "POST", headers: { "Content-Type": file.type || "application/octet-stream", ...HEADERS }, body: file,
         });
-        if (!resposta.ok) {
-          const erro = await resposta.json().catch(() => ({}));
+        if (!reply.ok) {
+          const erro = await reply.json().catch(() => ({}));
           return themesNotice(erro.erro || T("themes.uploadFailed"), "erro");
         }
         themesNotice(T("themes.uploaded"), "ok"); listPacks();
       };
-      enviar.onclick = () => arquivo.click();
+      enviar.onclick = () => filePicker.click();
       const remove = document.createElement("button"); remove.className = "acao perigo"; remove.textContent = T("themes.delete");
       remove.onclick = async () => {
         if (!confirm(T("themes.packConfirmDelete", { name: item.name }))) return;
         await fetch("/api/themes/packs/" + encodeURIComponent(item.id), { method: "DELETE", headers: HEADERS });
         listPacks();
       };
-      actions.append(slot, enviar, arquivo, remove); actionsCell.append(actions); tr.append(actionsCell);
-      corpo.append(tr);
+      actions.append(slot, enviar, filePicker, remove); actionsCell.append(actions); tr.append(actionsCell);
+      body.append(tr);
     }
   }
   $("tema-novo").onclick = () => openEditor(null);
@@ -2379,23 +2379,23 @@ export const PAGE = `<!doctype html>
   $("tema-editor-fechar").onclick = closeEditor;
   $("tema-editor-cancelar").onclick = closeEditor;
   $("tema-editor-salvar").onclick = saveEditor;
-  $("te-bg-tipo").onchange = () => { updateBackgroundGroups(); updateThemePreview(); };
-  $("te-wallpaper").onclick = () => $("te-wallpaper-arquivo").click();
-  $("te-wallpaper-arquivo").onchange = () => {
-    themeBackgroundFile = $("te-wallpaper-arquivo").files?.[0] ?? null;
-    $("te-wallpaper-nome").textContent = themeBackgroundFile ? themeBackgroundFile.name : "";
+  $("te-bg-kind").onchange = () => { updateBackgroundGroups(); updateThemePreview(); };
+  $("te-wallpaper").onclick = () => $("te-wallpaper-file").click();
+  $("te-wallpaper-file").onchange = () => {
+    themeBackgroundFile = $("te-wallpaper-file").files?.[0] ?? null;
+    $("te-wallpaper-name").textContent = themeBackgroundFile ? themeBackgroundFile.name : "";
     updateThemePreview();
   };
-  for (const id of ["te-cor","te-de","te-para","te-angulo","te-accent","te-ink","te-ink-light","te-muted","te-canvas","te-panel","te-panel-soft","te-danger","te-warning","te-online","te-away","te-busy","te-offline","te-avatar-a","te-avatar-b","te-avatar-c","te-avatar-d","te-bot","te-mention","te-link","te-command-prefix","te-command-name","te-attachment","te-preview","te-overlay","te-blur","te-fit","te-position"])
+  for (const id of ["te-color","te-de","te-para","te-angulo","te-accent","te-ink","te-ink-light","te-muted","te-canvas","te-panel","te-panel-soft","te-danger","te-warning","te-online","te-away","te-busy","te-offline","te-avatar-a","te-avatar-b","te-avatar-c","te-avatar-d","te-bot","te-mention","te-link","te-command-prefix","te-command-name","te-attachment","te-preview","te-overlay","te-blur","te-fit","te-position"])
     $(id).oninput = updateThemePreview;
   $("pack-criar").onclick = async () => {
     const name = $("pack-nome").value.trim();
     if (!name) return themesNotice(T("themes.nameRequired"), "erro");
-    const resposta = await fetch("/api/themes/packs", {
+    const reply = await fetch("/api/themes/packs", {
       method: "POST", headers: { "Content-Type": "application/json", ...HEADERS }, body: JSON.stringify({ name }),
     });
-    if (!resposta.ok) {
-      const erro = await resposta.json().catch(() => ({}));
+    if (!reply.ok) {
+      const erro = await reply.json().catch(() => ({}));
       return themesNotice(erro.erro || T("themes.packCreateFailed"), "erro");
     }
     $("pack-nome").value = "";
@@ -2407,37 +2407,37 @@ export const PAGE = `<!doctype html>
   let usuarios = [];
   let usuarioEditando = null;
 
-  function avisoDeUsuarios(texto, classe = "") {
+  function usersNotice(text, className = "") {
     const aviso = $("usuarios-aviso");
-    aviso.textContent = texto;
-    aviso.className = "aviso" + (classe ? " " + classe : "");
+    aviso.textContent = text;
+    aviso.className = "aviso" + (className ? " " + className : "");
   }
 
   async function listUsuarios() {
     try {
-      const resposta = await fetch("/api/usuarios");
-      const dados = await resposta.json().catch(() => ({}));
-      if (!resposta.ok) {
-        avisoDeUsuarios(
-          resposta.status === 409
+      const reply = await fetch("/api/usuarios");
+      const payload = await reply.json().catch(() => ({}));
+      if (!reply.ok) {
+        usersNotice(
+          reply.status === 409
             ? T("users.unavailable")
-            : translateServerError(dados.erro, dados.codigo) || T("users.listFailed"),
+            : translateServerError(payload.erro, payload.codigo) || T("users.listFailed"),
           "erro",
         );
         $("usuarios-lista").replaceChildren();
         return;
       }
-      avisoDeUsuarios("");
-      usuarios = dados.usuarios ?? [];
+      usersNotice("");
+      usuarios = payload.usuarios ?? [];
       renderUsuarios();
     } catch (error) {
-      avisoDeUsuarios(error.message, "erro");
+      usersNotice(error.message, "erro");
     }
   }
 
   function renderUsuarios() {
-    const corpo = $("usuarios-lista");
-    corpo.replaceChildren();
+    const body = $("usuarios-lista");
+    body.replaceChildren();
     if (!usuarios.length) {
       const tr = document.createElement("tr");
       const td = document.createElement("td");
@@ -2445,27 +2445,27 @@ export const PAGE = `<!doctype html>
       td.className = "vazio";
       td.textContent = T("users.empty");
       tr.append(td);
-      corpo.append(tr);
+      body.append(tr);
       return;
     }
     for (const usuario of usuarios) {
       const tr = document.createElement("tr");
-      const celula = (texto, classe) => {
+      const cell = (text, className) => {
         const td = document.createElement("td");
-        td.textContent = texto;
-        if (classe) td.className = classe;
+        td.textContent = text;
+        if (className) td.className = className;
         tr.append(td);
       };
-      celula("@" + usuario.usuario);
-      celula(usuario.exibicao);
-      celula(usuario.email || "—");
-      celula(usuario.dono ? T("users.owner") : usuario.cargo?.nome || "—");
-      celula(usuario.comSenha ? T("users.yes") : T("users.no"));
-      celula(
+      cell("@" + usuario.usuario);
+      cell(usuario.exibicao);
+      cell(usuario.email || "—");
+      cell(usuario.dono ? T("users.owner") : usuario.cargo?.displayName || "—");
+      cell(usuario.comSenha ? T("users.yes") : T("users.no"));
+      cell(
         usuario.online ? "●" : "—",
         usuario.online ? "usuario-online" : "usuario-offline",
       );
-      celula(
+      cell(
         usuario.criadaEm
           ? new Date(usuario.criadaEm).toLocaleDateString(locale())
           : "—",
@@ -2477,7 +2477,7 @@ export const PAGE = `<!doctype html>
       editar.onclick = () => abrirUsuario(usuario.id);
       td.append(editar);
       tr.append(td);
-      corpo.append(tr);
+      body.append(tr);
     }
   }
 
@@ -2508,24 +2508,24 @@ export const PAGE = `<!doctype html>
     const usuario = $("u-usuario").value.trim();
     const exibicao = $("u-exibicao").value.trim();
     const senha = $("u-senha").value;
-    const corpo = {};
-    if (usuario !== usuarioEditando.usuario) corpo.usuario = usuario;
-    if (exibicao !== usuarioEditando.exibicao) corpo.exibicao = exibicao;
-    if (senha) corpo.senha = senha;
+    const body = {};
+    if (usuario !== usuarioEditando.usuario) body.usuario = usuario;
+    if (exibicao !== usuarioEditando.exibicao) body.exibicao = exibicao;
+    if (senha) body.senha = senha;
     const aviso = $("u-aviso");
-    if (!Object.keys(corpo).length) {
+    if (!Object.keys(body).length) {
       aviso.textContent = T("users.nothing");
       aviso.className = "aviso erro";
       return;
     }
-    let resposta;
+    let reply;
     try {
-      resposta = await fetch(
+      reply = await fetch(
         "/api/usuarios/" + encodeURIComponent(usuarioEditando.id),
         {
           method: "PATCH",
           headers: { "Content-Type": "application/json", ...HEADERS },
-          body: JSON.stringify(corpo),
+          body: JSON.stringify(body),
         },
       );
     } catch (error) {
@@ -2533,39 +2533,39 @@ export const PAGE = `<!doctype html>
       aviso.className = "aviso erro";
       return;
     }
-    const dados = await resposta.json().catch(() => ({}));
-    if (!resposta.ok) {
+    const payload = await reply.json().catch(() => ({}));
+    if (!reply.ok) {
       aviso.textContent =
-        translateServerError(dados.erro, dados.codigo) ||
-        dados.erro ||
+        translateServerError(payload.erro, payload.codigo) ||
+        payload.erro ||
         T("users.failed");
       aviso.className = "aviso erro";
       return;
     }
     fecharUsuario();
     await listUsuarios();
-    avisoDeUsuarios(T("users.saved"), "ok");
+    usersNotice(T("users.saved"), "ok");
   }
 
   $("u-salvar").onclick = salvarUsuario;
   $("u-cancelar").onclick = fecharUsuario;
 
   // ---- bots
-  const marcar = (caixa, valores, aoMudar) => {
-    caixa.replaceChildren();
-    if (!valores.length) { caixa.textContent = T("bots.noChannels"); return; }
-    for (const sala of valores) {
+  const mark = (box, values, onChange) => {
+    box.replaceChildren();
+    if (!values.length) { box.textContent = T("bots.noChannels"); return; }
+    for (const sala of values) {
       const rotulo = document.createElement("label");
       rotulo.style.cssText = "flex-direction:row;align-items:center;gap:4px;margin:0 10px 4px 0";
       const entrada = document.createElement("input");
       entrada.type = "checkbox"; entrada.value = sala.code;
-      if (aoMudar) entrada.checked = aoMudar(sala);
-      const texto = document.createElement("span");
-      texto.textContent = sala.name + " (" + sala.code + ")";
-      rotulo.append(entrada, texto); caixa.append(rotulo);
+      if (onChange) entrada.checked = onChange(sala);
+      const text = document.createElement("span");
+      text.textContent = sala.name + " (" + sala.code + ")";
+      rotulo.append(entrada, text); box.append(rotulo);
     }
   };
-  const escolhidos = (caixa) => [...caixa.querySelectorAll("input:checked")].map((i) => i.value);
+  const selected = (box) => [...box.querySelectorAll("input:checked")].map((i) => i.value);
   /** "All": clears individual selections (the asterisk already covers them) and disables the list. */
   const toggleAll = (idCaixa, idTodos) => {
     $(idTodos).onchange = () => {
@@ -2607,11 +2607,11 @@ export const PAGE = `<!doctype html>
       const box = document.createElement("div"); box.className = "bot-cell";
       const rotulo = document.createElement("label"); rotulo.className = "bot-avatar"; rotulo.title = T("bots.changeAvatar"); rotulo.setAttribute("aria-label", T("bots.changeAvatar")); rotulo.tabIndex = 0;
       if (bot.avatar) {
-        const imagem = document.createElement("img"); imagem.src = bot.avatar; imagem.alt = ""; rotulo.append(imagem);
+        const image = document.createElement("img"); image.src = bot.avatar; image.alt = ""; rotulo.append(image);
       } else {
-        const inicial = document.createElement("span"); inicial.textContent = (bot.exibicao || bot.usuario || "?").slice(0, 1).toUpperCase(); rotulo.append(inicial);
+        const initial = document.createElement("span"); initial.textContent = (bot.exibicao || bot.usuario || "?").slice(0, 1).toUpperCase(); rotulo.append(initial);
       }
-      const lapis = document.createElement("span"); lapis.className = "bot-avatar-edit"; lapis.textContent = "✎"; rotulo.append(lapis);
+      const pencil = document.createElement("span"); pencil.className = "bot-avatar-edit"; pencil.textContent = "✎"; rotulo.append(pencil);
       const fileInput = document.createElement("input"); fileInput.type = "file"; fileInput.accept = "image/png,image/jpeg,image/gif,image/webp"; fileInput.hidden = true;
       fileInput.onchange = async () => {
         const file = fileInput.files?.[0]; fileInput.value = "";
@@ -2630,9 +2630,9 @@ export const PAGE = `<!doctype html>
         listBots();
       };
       rotulo.append(fileInput);
-      rotulo.onkeydown = (evento) => { if (evento.key === "Enter" || evento.key === " ") { evento.preventDefault(); fileInput.click(); } };
-      const nome = document.createElement("span"); nome.className = "bot-name"; nome.textContent = bot.exibicao + (bot.desativadoEm ? T("bots.disabled") : "");
-      box.append(rotulo, nome); td.append(box);
+      rotulo.onkeydown = (event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); fileInput.click(); } };
+      const displayName = document.createElement("span"); displayName.className = "bot-name"; displayName.textContent = bot.exibicao + (bot.desativadoEm ? T("bots.disabled") : "");
+      box.append(rotulo, displayName); td.append(box);
       return td;
     };
     for (const bot of panelBots) {
