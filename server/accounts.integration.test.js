@@ -102,20 +102,20 @@ describe("published server", () => {
     const authMarina = await marina.esperar((m) => m.type === "auth");
 
     owner.falar({
-      type: "cargo:criar",
-      nome: "DJ",
-      cor: "#c7f277",
-      permissoes: ["moderar_chat"],
+      type: "role:create",
+      name: "DJ",
+      color: "#c7f277",
+      permissions: ["moderar_chat"],
     });
     const list = await owner.esperar(
-      (m) => m.type === "cargo:lista" && m.cargos.some((c) => c.nome === "DJ"),
+      (m) => m.type === "role:listed" && m.roles.some((c) => c.name === "DJ"),
     );
-    const dj = list.cargos.find((c) => c.nome === "DJ");
+    const dj = list.roles.find((c) => c.name === "DJ");
 
     owner.falar({
-      type: "membro:atribuir",
-      contaId: authMarina.perfil.id,
-      cargoId: dj.id,
+      type: "member:assign",
+      accountId: authMarina.perfil.id,
+      roleId: dj.id,
     });
     const perfil = await marina.esperar(
       (m) =>
@@ -139,7 +139,7 @@ describe("published server", () => {
     });
     await marina.esperar((m) => m.type === "auth");
     marina.falar({
-      type: "cargo:remover",
+      type: "role:remove",
       id: "administrador",
     });
     const error = await marina.esperar((m) => m.type === "conta:erro");

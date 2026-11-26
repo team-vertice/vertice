@@ -135,20 +135,20 @@ describe("move member", () => {
 
     // Explicit role permission.
     owner.send({
-      type: "cargo:criar",
-      nome: "Movimentador",
-      cor: "#c7f277",
-      permissoes: ["mover_membros"],
+      type: "role:create",
+      name: "Movimentador",
+      color: "#c7f277",
+      permissions: ["mover_membros"],
     });
     const created = await owner.expect(
-      (message) => message.type === "cargo:criado",
+      (message) => message.type === "role:created",
     );
     owner.send({
-      type: "membro:atribuir",
-      contaId: marina.profile.id,
-      cargoId: created.cargo.id,
+      type: "member:assign",
+      accountId: marina.profile.id,
+      roleId: created.role.id,
     });
-    await owner.expect((message) => message.type === "membro:atualizado");
+    await owner.expect((message) => message.type === "member:updated");
     await wait(500);
 
     marina.send({ type: "move:member", to: targetId, room: "DESTINO" });

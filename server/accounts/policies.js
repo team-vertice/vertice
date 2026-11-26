@@ -150,27 +150,27 @@ export const MESSAGES = {
   },
 
   // Cargos e membros.
-  "cargo:listar": { acesso: "autenticado" },
-  "cargo:criar": { acesso: "autenticado", permissoes: ["gerenciar_cargos"] },
-  "cargo:editar": { acesso: "autenticado", permissoes: ["gerenciar_cargos"] },
-  "cargo:remover": { acesso: "autenticado", permissoes: ["gerenciar_cargos"] },
-  "cargo:reordenar": {
+  "role:list": { acesso: "autenticado" },
+  "role:create": { acesso: "autenticado", permissoes: ["gerenciar_cargos"] },
+  "role:edit": { acesso: "autenticado", permissoes: ["gerenciar_cargos"] },
+  "role:remove": { acesso: "autenticado", permissoes: ["gerenciar_cargos"] },
+  "role:reorder": {
     acesso: "autenticado",
     permissoes: ["gerenciar_cargos"],
   },
-  "membro:listar": {
+  "member:list": {
     acesso: "autenticado",
     permissoes: ["gerenciar_cargos", "gerenciar_membros"],
   },
-  "membro:cargos": {
+  "member:roles": {
     acesso: "autenticado",
     permissoes: ["gerenciar_cargos", "gerenciar_membros"],
   },
-  "membro:atribuir": {
+  "member:assign": {
     acesso: "autenticado",
     permissoes: ["gerenciar_membros"],
   },
-  "membro:retirar": {
+  "member:remove": {
     acesso: "autenticado",
     permissoes: ["gerenciar_membros"],
   },

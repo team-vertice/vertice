@@ -3932,8 +3932,8 @@ async function handleConnection(socket, request) {
         // Roles and members have their own error: the management screen shows
         // the reason in the panel, not as a loose warning.
         if (
-          String(message.type).startsWith("cargo:") ||
-          String(message.type).startsWith("membro:")
+          String(message.type).startsWith("role:") ||
+          String(message.type).startsWith("member:")
         )
           return send(socket, {
             type: "conta:erro",

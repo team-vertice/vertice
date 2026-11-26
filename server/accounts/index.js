@@ -39,15 +39,15 @@ const ACCOUNT_TYPES = new Set([
   "conta:exibicao",
   "conta:usuario",
   "conta:idioma",
-  "cargo:listar",
-  "cargo:criar",
-  "cargo:editar",
-  "cargo:remover",
-  "cargo:reordenar",
-  "membro:listar",
-  "membro:cargos",
-  "membro:atribuir",
-  "membro:retirar",
+  "role:list",
+  "role:create",
+  "role:edit",
+  "role:remove",
+  "role:reorder",
+  "member:list",
+  "member:roles",
+  "member:assign",
+  "member:remove",
 ]);
 
 /**
@@ -259,6 +259,29 @@ export async function createAccounts({
     return service.currentProfile(socket.conta.id);
   }
 
+  const wireRole = (role) =>
+    role && {
+      id: role.id,
+      name: role.nome,
+      color: role.cor,
+      position: role.posicao,
+      permissions: role.permissoes,
+      system: Boolean(role.sistema),
+      ...(role.dono ? { owner: true } : {}),
+    };
+
+  const wireMember = (member) =>
+    member && {
+      accountId: member.contaId,
+      userName: member.usuario,
+      displayName: member.exibicao,
+      email: member.email ?? null,
+      owner: Boolean(member.dono),
+      avatar: member.avatar ?? null,
+      avatarMime: member.avatarMime ?? null,
+      roles: (member.cargos ?? []).map(wireRole).filter(Boolean),
+    };
+
   async function resyncProfiles() {
     for (const [accountId, set] of socketsByAccount) {
       const profile = await service.profileByAccountId(accountId);
@@ -279,9 +302,9 @@ export async function createAccounts({
     for (const socket of connections.all()) {
       if (!socket.conta) continue;
       connections.send(socket, {
-        type: "cargo:lista",
-        cargos: roles,
-        meuCargoMaximo: profilePosition(socket.conta),
+        type: "role:listed",
+        roles: roles.map(wireRole).filter(Boolean),
+        myMaxRole: profilePosition(socket.conta),
       });
     }
   }
@@ -300,7 +323,7 @@ export async function createAccounts({
       if (!managesMembers(socket.conta)) continue;
       try {
         const members = await service.listMembers(socket.conta);
-        connections.send(socket, { type: "membro:lista", membros: members });
+        connections.send(socket, { type: "member:listed", members: members.map(wireMember) });
       } catch {
         /*
          * role/permission changed midway: the next write corrects
@@ -316,8 +339,8 @@ export async function createAccounts({
       ? error.message
       : "Não consegui concluir; tente de novo.";
     if (
-      kind.startsWith("cargo:") ||
-      kind.startsWith("membro:") ||
+      kind.startsWith("role:") ||
+      kind.startsWith("member:") ||
       kind.startsWith("conta:")
     ) {
       // `origem` lets each screen know which error is theirs: roles and identity share the
@@ -473,46 +496,46 @@ export async function createAccounts({
           await resyncProfiles();
           return true;
         }
-        case "cargo:listar": {
+        case "role:list": {
           const roles = await service.listRoles();
           connections.send(socket, {
-            type: "cargo:lista",
-            cargos: roles,
-            meuCargoMaximo: profilePosition(socket.conta),
+            type: "role:listed",
+            roles: roles.map(wireRole).filter(Boolean),
+            myMaxRole: profilePosition(socket.conta),
           });
           return true;
         }
-        case "cargo:criar": {
+        case "role:create": {
           const profile = await profileOfSocket(socket);
           const role = await service.createRole(profile, {
-            nome: message.nome,
-            cor: message.cor,
-            permissoes: message.permissoes,
+            nome: message.name,
+            cor: message.color,
+            permissoes: message.permissions,
           });
-          connections.send(socket, { type: "cargo:criado", cargo: role });
+          connections.send(socket, { type: "role:created", role: wireRole(role) });
           await resyncProfiles();
           await announceRoles();
           return true;
         }
-        case "cargo:editar": {
+        case "role:edit": {
           const profile = await profileOfSocket(socket);
           const role = await service.editRole(profile, {
             id: message.id,
-            nome: message.nome,
-            cor: message.cor,
-            permissoes: message.permissoes,
+            nome: message.name,
+            cor: message.color,
+            permissoes: message.permissions,
           });
-          connections.send(socket, { type: "cargo:atualizado", cargo: role });
+          connections.send(socket, { type: "role:updated", role: wireRole(role) });
           await resyncProfiles();
           await announceRoles();
           await announceMembers();
           return true;
         }
-        case "cargo:remover": {
+        case "role:remove": {
           const profile = await profileOfSocket(socket);
           const result = await service.removeRole(profile, message.id);
           connections.send(socket, {
-            type: "cargo:removido",
+            type: "role:removed",
             id: result.id,
           });
           await resyncProfiles();
@@ -520,7 +543,7 @@ export async function createAccounts({
           await announceMembers();
           return true;
         }
-        case "cargo:reordenar": {
+        case "role:reorder": {
           const profile = await profileOfSocket(socket);
           await service.reorderRoles(profile, message.ids);
           await resyncProfiles();
@@ -530,35 +553,27 @@ export async function createAccounts({
         }
 
 
-        case "membro:listar": {
+        case "member:list": {
           const profile = await profileOfSocket(socket);
           const members = await service.listMembers(profile);
-          connections.send(socket, { type: "membro:lista", membros: members });
+          connections.send(socket, { type: "member:listed", members: members.map(wireMember) });
           return true;
         }
-        case "membro:cargos": {
+        case "member:roles": {
           await profileOfSocket(socket);
-          const member = await service.memberOf(message.contaId);
+          const member = await service.memberOf(message.accountId);
           if (!member) throw new AccountError("Membro não encontrado.");
-          connections.send(socket, { type: "membro:atualizado", membro: member });
+          connections.send(socket, { type: "member:updated", member: wireMember(member) });
           return true;
         }
-        case "membro:atribuir":
-        case "membro:retirar": {
+        case "member:assign":
+        case "member:remove": {
           const profile = await profileOfSocket(socket);
           const member =
-            kind === "membro:atribuir"
-              ? await service.assignRole(
-                  profile,
-                  message.contaId,
-                  message.cargoId,
-                )
-              : await service.removeRoleFrom(
-                  profile,
-                  message.contaId,
-                  message.cargoId,
-                );
-          connections.send(socket, { type: "membro:atualizado", membro: member });
+            kind === "member:assign"
+              ? await service.assignRole(profile, message.accountId, message.roleId)
+              : await service.removeRoleFrom(profile, message.accountId, message.roleId);
+          connections.send(socket, { type: "member:updated", member: wireMember(member) });
           await resyncProfiles();
           await announceRoles();
           await announceMembers();

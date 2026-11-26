@@ -52,15 +52,3 @@ describe("English moderation wire", () => {
     );
   });
 });
-
-describe("English roles", () => {
-  it("uses the canonical role name", () => {
-    const roles = toEnglish({
-      type: "cargo:lista",
-      cargos: [{ id: "dj", nome: "DJ", cor: "#fff", posicao: 1, permissoes: [], sistema: false }],
-      meuCargoMaximo: 1,
-    });
-    assert.equal(roles.roles[0].name, "DJ");
-    assert.equal(roles.roles[0].roleName, undefined);
-  });
-});

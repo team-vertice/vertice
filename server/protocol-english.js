@@ -165,6 +165,8 @@ export function fromEnglish(message) {
   if (
     type.startsWith("chat:") ||
     type.startsWith("effect:") ||
+    type.startsWith("role:") ||
+    type.startsWith("member:") ||
     type === "rooms" ||
     type === "room-created" ||
     type === "room:opened" ||
