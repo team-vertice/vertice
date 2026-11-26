@@ -98,8 +98,8 @@
     await wait(250);
   }
   result.withAppPlaying = await meter.measure(25);
-  result.rawComOAppTocando = raw ? await raw.measure(25) : null;
-  result.referenceComOAppTocando = reference
+  result.rawWithAppPlaying = raw ? await raw.measure(25) : null;
+  result.referenceWithAppPlaying = reference
     ? await reference.measure(25)
     : null;
   result.gainWithAppPlaying = Number((duck.gain?.gain.value ?? 1).toFixed(3));
