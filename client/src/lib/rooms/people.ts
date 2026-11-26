@@ -5,8 +5,8 @@ import { usePeople } from "@/stores/people";
 import type { ClientMessage, ServerMessage } from "@/types/signaling-internal";
 
 export interface PeopleChannel {
-  aoReceber: (ouvinte: (mensagem: ServerMessage) => void) => () => void;
-  enviar: (mensagem: ClientMessage) => void;
+  onMessage: (ouvinte: (mensagem: ServerMessage) => void) => () => void;
+  send: (mensagem: ClientMessage) => void;
 }
 
 let ligacao: PeopleChannel | null = null;
@@ -14,7 +14,7 @@ let ligacao: PeopleChannel | null = null;
 export function connectPeople({ canal }: { canal: PeopleChannel }): () => void {
   ligacao = canal;
   const people = () => usePeople.getState();
-  const desligar = canal.aoReceber((message) => {
+  const desligar = canal.onMessage((message) => {
     switch (message.type) {
       case "sala:pessoas":
         people().apply(message.code, message.pessoas ?? [], message.erro ?? null);
@@ -59,8 +59,8 @@ export function requestPeople(
 /** Sends the request without touching the store (used by the resubscription). */
 function subscribe(key: string): void {
   if (!ligacao) return;
-  if (key) ligacao.enviar({ type: "sala:pessoas", code: key });
-  else ligacao.enviar({ type: "pessoas:servidor" });
+  if (key) ligacao.send({ type: "sala:pessoas", code: key });
+  else ligacao.send({ type: "pessoas:servidor" });
 }
 
 /**

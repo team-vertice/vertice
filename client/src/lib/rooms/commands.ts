@@ -5,8 +5,8 @@ import { useCommands } from "@/stores/commands";
 import type { ClientMessage, ServerMessage } from "@/types/signaling-internal";
 
 export interface CanalDosComandos {
-  aoReceber: (ouvinte: (mensagem: ServerMessage) => void) => () => void;
-  enviar: (mensagem: ClientMessage) => void;
+  onMessage: (ouvinte: (mensagem: ServerMessage) => void) => () => void;
+  send: (mensagem: ClientMessage) => void;
 }
 
 let ligacao: CanalDosComandos | null = null;
@@ -16,7 +16,7 @@ let pendente: string | null = null;
 export function ligarComandos({ canal }: { canal: CanalDosComandos }): () => void {
   ligacao = canal;
   const comandos = () => useCommands.getState();
-  const desligar = canal.aoReceber((message) => {
+  const desligar = canal.onMessage((message) => {
     switch (message.type) {
       case "sala:comandos":
         comandos().apply(message.code, message.bots ?? []);
@@ -51,5 +51,5 @@ export function pedirComandos(code: string): void {
     pendente = code;
     return;
   }
-  ligacao.enviar({ type: "sala:comandos", code });
+  ligacao.send({ type: "sala:comandos", code });
 }

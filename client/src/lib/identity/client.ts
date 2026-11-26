@@ -14,8 +14,8 @@ import { useIdentity } from "@/stores/identity";
 import type { ClientMessage, ServerMessage } from "@/types/signaling-internal";
 
 export interface CanalDeIdentidade {
-  aoReceber: (ouvinte: (mensagem: ServerMessage) => void) => () => void;
-  enviar: (mensagem: ClientMessage) => void;
+  onMessage: (ouvinte: (mensagem: ServerMessage) => void) => () => void;
+  send: (mensagem: ClientMessage) => void;
   /** Access JWT; authenticates the avatar upload. */
   readonly token: string | null;
 }
@@ -25,7 +25,7 @@ let ligacao: CanalDeIdentidade | null = null;
 export function ligarIdentidade({ canal }: { canal: CanalDeIdentidade }): () => void {
   ligacao = canal;
   const identidade = () => useIdentity.getState();
-  const desligar = canal.aoReceber((message) => {
+  const desligar = canal.onMessage((message) => {
     switch (message.type) {
       // The server resent the profile: it worked, and the form can be returned.
       case "conta:perfil":
@@ -58,7 +58,7 @@ export function ligarIdentidade({ canal }: { canal: CanalDeIdentidade }): () => 
 export function setDisplayName(exibicao: string): void {
   useIdentity.getState().setSaving(true);
   useIdentity.getState().setError(null);
-  ligacao?.enviar({ type: "conta:exibicao", exibicao });
+  ligacao?.send({ type: "conta:exibicao", exibicao });
 }
 
 /**
@@ -68,14 +68,14 @@ export function setDisplayName(exibicao: string): void {
 export function trocarUsuario(user: string, password: string): void {
   useIdentity.getState().setSaving(true);
   useIdentity.getState().setError(null);
-  ligacao?.enviar({ type: "conta:usuario", usuario: user, senha: password });
+  ligacao?.send({ type: "conta:usuario", usuario: user, senha: password });
 }
 
 /**
  * Save the preference in the account; the new profile returns to `conta:perfil`.
  */
 export function setLanguage(language: Language): void {
-  ligacao?.enviar({ type: "conta:idioma", idioma: language });
+  ligacao?.send({ type: "conta:idioma", idioma: language });
 }
 
 /**

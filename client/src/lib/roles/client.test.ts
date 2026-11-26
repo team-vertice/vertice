@@ -8,13 +8,13 @@ function canalFalso() {
   const sent: unknown[] = [];
   return {
     canal: {
-      aoReceber: (newItem: (mensagem: ServerMessage) => void) => {
+      onMessage: (newItem: (mensagem: ServerMessage) => void) => {
         listener = newItem;
         return () => {
           listener = null;
         };
       },
-      enviar: (message: unknown) => sent.push(message),
+      send: (message: unknown) => sent.push(message),
     },
     receber: (message: ServerMessage) => listener?.(message),
     enviadas: sent,

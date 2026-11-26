@@ -10,8 +10,8 @@ import type { ChatItemType } from "@/types/chat";
 import type { ClientMessage, ServerMessage } from "@/types/signaling-internal";
 
 export interface ChatChannel {
-  aoReceber: (listener: (message: ServerMessage) => void) => () => void;
-  enviar: (message: ClientMessage) => void;
+  onMessage: (listener: (message: ServerMessage) => void) => () => void;
+  send: (message: ClientMessage) => void;
   /**
  * Current session token; authenticates the upload.
  */
@@ -43,7 +43,7 @@ const newLocalId = () =>
 export function connectChat(newConnection: ChatConnection): () => void {
   connection = newConnection;
   const chat = () => useChat.getState();
-  const disconnect = newConnection.channel.aoReceber((message) => {
+  const disconnect = newConnection.channel.onMessage((message) => {
     switch (message.type) {
       case "room-joined":
         chat().joinRoom(message.room.code);
@@ -64,13 +64,13 @@ export function connectChat(newConnection: ChatConnection): () => void {
           // Text room: reopen the channel (the reading session died with the
           // connection) with the password that has already been used.
           chat().setLoading(true);
-          connection?.channel.enviar({
+          connection?.channel.send({
             type: "sala:abrir",
             code: openRoom.code,
             password: textPasswords.get(openRoom.code),
           });
         } else if (chat().outside && chat().room) {
-          connection?.channel.enviar({ type: "chat:espiar", sala: chat().room! });
+          connection?.channel.send({ type: "chat:espiar", sala: chat().room! });
           chat().setLoading(true);
         } else requestHistory();
         return;
@@ -142,7 +142,7 @@ export function connectChat(newConnection: ChatConnection): () => void {
  * She left the room: her chat disappears from the screen.
  */
 export function leaveChat(): void {
-  if (useChat.getState().outside) connection?.channel.enviar({ type: "chat:parar-de-espiar" });
+  if (useChat.getState().outside) connection?.channel.send({ type: "chat:parar-de-espiar" });
   useChat.getState().joinRoom(null);
   useChat.getState().closeChat();
 }
@@ -159,7 +159,7 @@ export function openTextRoom(code: string, password?: string): void {
   // The history is only included if the room is already chosen on the client's side.
   useChat.getState().peekRoom(code);
   useChat.getState().closeChat();
-  connection?.channel.enviar({ type: "sala:abrir", code, password });
+  connection?.channel.send({ type: "sala:abrir", code, password });
 }
 
 /**
@@ -172,7 +172,7 @@ export function closeTextRoom(): void {
   const voiceRoom = call.room?.code ?? null;
   // Without a voice room, the chat will no longer have a room at all — and the drawer will not
   // reappear showing the channel you just closed.
-  if (useChat.getState().outside) connection?.channel.enviar({ type: "chat:parar-de-espiar" });
+  if (useChat.getState().outside) connection?.channel.send({ type: "chat:parar-de-espiar" });
   useChat.getState().joinRoom(voiceRoom);
   if (voiceRoom) requestHistory();
   else useChat.getState().closeChat();
@@ -195,7 +195,7 @@ export function peekChat(code: string): void {
     return;
   }
   useChat.getState().peekRoom(code);
-  connection?.channel.enviar({ type: "chat:espiar", sala: code });
+  connection?.channel.send({ type: "chat:espiar", sala: code });
 }
 
 /**
@@ -203,7 +203,7 @@ export function peekChat(code: string): void {
  * if they are not in any, close the drawer.
  */
 export function stopPeeking(): void {
-  connection?.channel.enviar({ type: "chat:parar-de-espiar" });
+  connection?.channel.send({ type: "chat:parar-de-espiar" });
   const currentRoom = useCall.getState().room?.code ?? null;
   useChat.getState().joinRoom(currentRoom);
   if (currentRoom) requestHistory();
@@ -222,7 +222,7 @@ export function requestHistory(before?: number): void {
   const { outside, room } = useChat.getState();
   if (before) useChat.getState().setLoading(true);
   const peeking = outside && room ? { sala: room } : {};
-  connection?.channel.enviar(
+  connection?.channel.send(
     before
       ? { type: "chat:historico", antesDe: before, ...peeking }
       : { type: "chat:historico", ...peeking },
@@ -237,18 +237,18 @@ export function loadOlder(): void {
 export function sendText(text: string): void {
   const clean = text.trim();
   if (!clean) return;
-  connection?.channel.enviar({ type: "chat:enviar", texto: clean, idLocal: newLocalId() });
+  connection?.channel.send({ type: "chat:enviar", texto: clean, idLocal: newLocalId() });
 }
 
 export function pin(id: string, pin: boolean): void {
-  connection?.channel.enviar({ type: "chat:pin", id, pin });
+  connection?.channel.send({ type: "chat:pin", id, pin });
 }
 
 /**
  * Only the person who sent it can request deletion; the server confirms the permission.
  */
 export function deleteMessage(id: string): void {
-  connection?.channel.enviar({ type: "chat:deleteMessage", id });
+  connection?.channel.send({ type: "chat:deleteMessage", id });
 }
 
 /**

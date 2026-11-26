@@ -62,8 +62,8 @@ async function playSound(id: string): Promise<void> {
 
 export function connectEffects(newConnection: Connection): () => void {
   connection = newConnection;
-  const requestList = () => newConnection.channel.enviar({ type: "efeito:listar" });
-  const disconnect = newConnection.channel.aoReceber((message) => {
+  const requestList = () => newConnection.channel.send({ type: "efeito:listar" });
+  const disconnect = newConnection.channel.onMessage((message) => {
     switch (message.type) {
       // Once identified (or after returning from a fall), ask for the list.
       case "authenticated":
@@ -103,11 +103,11 @@ export function connectEffects(newConnection: Connection): () => void {
 export const playEffect = (id: string): void => {
   // Surdo does not use the effects (the server also refuses).
   if (useAudio.getState().deafened) return;
-  connection?.channel.enviar({ type: "efeito:tocar", id });
+  connection?.channel.send({ type: "efeito:tocar", id });
 };
 
 export const removeEffect = (id: string): void =>
-  connection?.channel.enviar({ type: "efeito:remover", id });
+  connection?.channel.send({ type: "efeito:remover", id });
 
 function toBase64(blob: Blob): Promise<string> {
   return new Promise((resolve, reject) => {

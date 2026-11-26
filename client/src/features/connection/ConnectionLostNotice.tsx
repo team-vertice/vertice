@@ -5,7 +5,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { getDesktopBridge } from "@/lib/desktop/bridge";
 import { isAndroidNativeApp } from "@/lib/native/background";
-import { reconectarAgora } from "@/lib/runtime";
+import { reconnectNow } from "@/lib/runtime";
 import { serverHttpAddress } from "@/lib/signaling/client";
 import { forgetServer } from "@/lib/server-url";
 import { useCall } from "@/stores/call";
@@ -72,7 +72,7 @@ export function AvisoDeServidorFora() {
 
   const tentar = () => {
     setErro(null);
-    reconectarAgora();
+    reconnectNow();
   };
 
   const salvar = async (event: FormEvent) => {

@@ -6,8 +6,8 @@ import type { RoomPermission, PermissionValue } from "@/types/roles";
 import type { ClientMessage, ServerMessage } from "@/types/signaling-internal";
 
 export interface RoomsChannel {
-  aoReceber: (ouvinte: (mensagem: ServerMessage) => void) => () => void;
-  enviar: (mensagem: ClientMessage) => void;
+  onMessage: (ouvinte: (mensagem: ServerMessage) => void) => () => void;
+  send: (mensagem: ClientMessage) => void;
 }
 
 let ligacao: RoomsChannel | null = null;
@@ -15,7 +15,7 @@ let ligacao: RoomsChannel | null = null;
 export function connectRoomPermissions({ canal }: { canal: RoomsChannel }): () => void {
   ligacao = canal;
   const permissions = () => useRoomPermissions.getState();
-  const desligar = canal.aoReceber((message) => {
+  const desligar = canal.onMessage((message) => {
     switch (message.type) {
       case "sala:permissoes":
         permissions().apply({
@@ -67,7 +67,7 @@ export function connectRoomPermissions({ canal }: { canal: RoomsChannel }): () =
  */
 export function openRoomPermissions(code: string): void {
   useRoomPermissions.getState().open({ type: "room", id: code });
-  ligacao?.enviar({ type: "sala:permissoes", code });
+  ligacao?.send({ type: "sala:permissoes", code });
 }
 
 /**
@@ -76,7 +76,7 @@ export function openRoomPermissions(code: string): void {
  */
 export function openGroupPermissions(grupoId: string, name: string): void {
   useRoomPermissions.getState().open({ type: "group", id: grupoId, name });
-  ligacao?.enviar({ type: "sala:grupo:permissoes", grupoId });
+  ligacao?.send({ type: "sala:grupo:permissoes", grupoId });
 }
 
 export function closeRoomPermissions(): void {
@@ -95,7 +95,7 @@ export function setRoomPermission(
   const state = useRoomPermissions.getState();
   state.setError(null);
   state.setSaving(true);
-  ligacao?.enviar({ type: "sala:permissao", code, alvo, chave: key, valor: value });
+  ligacao?.send({ type: "sala:permissao", code, alvo, chave: key, valor: value });
 }
 
 /**
@@ -110,7 +110,7 @@ export function setGroupPermission(
   const state = useRoomPermissions.getState();
   state.setError(null);
   state.setSaving(true);
-  ligacao?.enviar({ type: "sala:grupo:permissao", grupoId, alvo, chave: key, valor: value });
+  ligacao?.send({ type: "sala:grupo:permissao", grupoId, alvo, chave: key, valor: value });
 }
 
 /**
@@ -125,7 +125,7 @@ export function setRoomVpn(
   const state = useRoomPermissions.getState();
   state.setError(null);
   state.setSaving(true);
-  ligacao?.enviar({
+  ligacao?.send({
     type: "sala:rede:definir",
     code,
     ativo: Boolean(vpn.ativo),
@@ -137,12 +137,12 @@ export function setRoomInheritance(code: string, herdar: boolean): void {
   const state = useRoomPermissions.getState();
   state.setError(null);
   state.setSaving(true);
-  ligacao?.enviar({ type: "sala:herdar", code, herdar });
+  ligacao?.send({ type: "sala:herdar", code, herdar });
 }
 
 /**
  * Erase the room once and for all. Whoever is inside receives `sala-apagada` from the server.
  */
 export function deleteRoom(code: string): void {
-  ligacao?.enviar({ type: "sala:deleteMessage", code });
+  ligacao?.send({ type: "sala:deleteMessage", code });
 }

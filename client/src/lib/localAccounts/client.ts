@@ -2,7 +2,7 @@
 // delete other in-memory accounts; the HTTP routes check the session token and
 // the host mark on the server.
 import { i18n } from "@/i18n";
-import { canalDeSinalizacao } from "@/lib/runtime";
+import { signalingChannel } from "@/lib/runtime";
 import { serverHttpAddress } from "@/lib/signaling/client";
 
 export interface LocalAccountSummary {
@@ -16,7 +16,7 @@ export interface LocalAccountSummary {
 }
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const token = canalDeSinalizacao().token;
+  const token = signalingChannel().token;
   if (!token) throw new Error(i18n.t("auth.account.localOffline"));
   const response = await fetch(`${serverHttpAddress()}${path}`, {
     ...init,

@@ -1,9 +1,9 @@
-import { canalDeSinalizacao } from "@/lib/runtime";
+import { signalingChannel } from "@/lib/runtime";
 import { serverHttpAddress } from "@/lib/signaling/client";
 import type { Theme } from "@/types/theme";
 
 function headers(extra: Record<string, string> = {}): Record<string, string> {
-  const token = canalDeSinalizacao().token;
+  const token = signalingChannel().token;
   return {
     ...(token ? { Authorization: `Bearer ${token}` } : {}),
     ...extra,

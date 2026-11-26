@@ -1,13 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CONNECTION } from "@/config";
-import { ClienteDeSinalizacao } from "./client";
+import { SignalingClient } from "./client";
 
-type Ouvinte = (evento: unknown) => void;
+type Listener = (event: unknown) => void;
 
-const socket = (indice: number) => {
-  const instancia = FakeWebSocket.instances[indice];
-  if (!instancia) throw new Error(`socket ${indice} was not created`);
-  return instancia;
+const socket = (index: number) => {
+  const instance = FakeWebSocket.instances[index];
+  if (!instance) throw new Error(`socket ${index} was not created`);
+  return instance;
 };
 
 class FakeWebSocket {
@@ -19,16 +19,16 @@ class FakeWebSocket {
 
   readyState = FakeWebSocket.CONNECTING;
   sent: string[] = [];
-  private ouvintes = new Map<string, Set<Ouvinte>>();
+  private listeners = new Map<string, Set<Listener>>();
 
   constructor(readonly url: string) {
     FakeWebSocket.instances.push(this);
   }
 
-  addEventListener(tipo: string, ouvinte: Ouvinte) {
-    const lista = this.ouvintes.get(tipo) ?? new Set<Ouvinte>();
-    lista.add(ouvinte);
-    this.ouvintes.set(tipo, lista);
+  addEventListener(type: string, listener: Listener) {
+    const list = this.listeners.get(type) ?? new Set<Listener>();
+    list.add(listener);
+    this.listeners.set(type, list);
   }
 
   send(data: string) {
@@ -56,12 +56,12 @@ class FakeWebSocket {
     this.emit("message", { data: JSON.stringify(payload) });
   }
 
-  private emit(tipo: string, evento: unknown = {}) {
-    for (const ouvinte of this.ouvintes.get(tipo) ?? []) ouvinte(evento);
+  private emit(type: string, event: unknown = {}) {
+    for (const listener of this.listeners.get(type) ?? []) listener(event);
   }
 }
 
-describe("ClienteDeSinalizacao reconnect", () => {
+describe("SignalingClient reconnect", () => {
   beforeEach(() => {
     vi.useFakeTimers();
     FakeWebSocket.instances = [];
@@ -74,8 +74,8 @@ describe("ClienteDeSinalizacao reconnect", () => {
   });
 
   it("doubles the wait between failed attempts", () => {
-    const cliente = new ClienteDeSinalizacao();
-    cliente.conectar();
+    const client = new SignalingClient();
+    client.connect();
     socket(0).open();
 
     socket(0).fail();
@@ -90,102 +90,102 @@ describe("ClienteDeSinalizacao reconnect", () => {
     vi.advanceTimersByTime(1);
     expect(FakeWebSocket.instances).toHaveLength(3);
 
-    cliente.fechar();
+    client.close();
   });
 
   it("keeps the session token after giving up so retry can authenticate", () => {
-    const cliente = new ClienteDeSinalizacao();
-    cliente.token = "jwt";
-    cliente.conectar();
+    const client = new SignalingClient();
+    client.token = "jwt";
+    client.connect();
     socket(0).open();
     socket(0).fail();
 
     vi.advanceTimersByTime(CONNECTION.giveUpTimeout);
 
-    expect(cliente.estado.desistiu).toBe(true);
-    expect(cliente.estado.reconectando).toBe(false);
-    expect(cliente.token).toBe("jwt");
-    cliente.fechar();
+    expect(client.state.gaveUp).toBe(true);
+    expect(client.state.reconnecting).toBe(false);
+    expect(client.token).toBe("jwt");
+    client.close();
   });
 
   it("retries immediately, without duplicating the pending attempt", () => {
-    const cliente = new ClienteDeSinalizacao();
-    cliente.conectar();
+    const client = new SignalingClient();
+    client.connect();
     socket(0).open();
     socket(0).fail();
 
     vi.advanceTimersByTime(CONNECTION.reconnectDelay / 2);
     expect(FakeWebSocket.instances).toHaveLength(1);
 
-    cliente.reconectarAgora();
+    client.reconnectNow();
     expect(FakeWebSocket.instances).toHaveLength(2);
-    expect(cliente.estado.reconectando).toBe(true);
-    expect(cliente.estado.desistiu).toBe(false);
+    expect(client.state.reconnecting).toBe(true);
+    expect(client.state.gaveUp).toBe(false);
 
     // The timer that was pending must not open a third socket.
     vi.advanceTimersByTime(CONNECTION.maxReconnectDelay);
     expect(FakeWebSocket.instances).toHaveLength(2);
 
-    cliente.fechar();
+    client.close();
   });
 
   it("resumes silently after the app comes back from the background", () => {
-    const cliente = new ClienteDeSinalizacao();
-    cliente.conectar();
+    const client = new SignalingClient();
+    client.connect();
     socket(0).open();
     socket(0).fail();
     vi.advanceTimersByTime(CONNECTION.giveUpTimeout);
-    expect(cliente.estado.desistiu).toBe(true);
+    expect(client.state.gaveUp).toBe(true);
 
-    const antes = FakeWebSocket.instances.length;
-    cliente.retomarSilencioso();
+    const before = FakeWebSocket.instances.length;
+    client.resumeSilently();
 
-    expect(FakeWebSocket.instances).toHaveLength(antes + 1);
-    expect(cliente.estado.desistiu).toBe(false);
-    expect(cliente.estado.reconectando).toBe(false);
-    expect(cliente.estado.conectado).toBe(false);
+    expect(FakeWebSocket.instances).toHaveLength(before + 1);
+    expect(client.state.gaveUp).toBe(false);
+    expect(client.state.reconnecting).toBe(false);
+    expect(client.state.connected).toBe(false);
 
-    socket(antes).open();
-    expect(cliente.estado.conectado).toBe(true);
-    cliente.fechar();
+    socket(before).open();
+    expect(client.state.connected).toBe(true);
+    client.close();
   });
 
   it("warns about a silent server and takes it back when news arrives", () => {
-    const cliente = new ClienteDeSinalizacao();
-    cliente.conectar();
+    const client = new SignalingClient();
+    client.connect();
     socket(0).open();
-    expect(cliente.estado.conectado).toBe(true);
+    expect(client.state.connected).toBe(true);
 
     vi.advanceTimersByTime(CONNECTION.warningSilence);
-    expect(cliente.estado.reconectando).toBe(true);
-    expect(cliente.estado.conectado).toBe(false);
-    expect(cliente.estado.desistiu).toBe(false);
+    expect(client.state.reconnecting).toBe(true);
+    expect(client.state.connected).toBe(false);
+    expect(client.state.gaveUp).toBe(false);
 
     socket(0).receive({ type: "eco", t: Date.now() });
-    expect(cliente.estado.conectado).toBe(true);
-    expect(cliente.estado.reconectando).toBe(false);
+    expect(client.state.connected).toBe(true);
+    expect(client.state.reconnecting).toBe(false);
 
-    cliente.fechar();
+    client.close();
   });
 
   it("dismantles a connection that stayed silent past the limit", () => {
-    const cliente = new ClienteDeSinalizacao();
-    cliente.conectar();
+    const client = new SignalingClient();
+    client.connect();
     socket(0).open();
 
     vi.advanceTimersByTime(CONNECTION.acceptableSilence);
-    expect(cliente.estado.desistiu).toBe(true);
-    expect(cliente.estado.reconectando).toBe(false);
+    expect(client.state.gaveUp).toBe(true);
+    expect(client.state.reconnecting).toBe(false);
     expect(socket(0).readyState).toBe(FakeWebSocket.CLOSED);
 
-    cliente.fechar();
+    client.close();
   });
 
   it("never opens a second socket while one is still connecting", () => {
-    const cliente = new ClienteDeSinalizacao();
-    cliente.conectar();
-    cliente.conectar();
+    const client = new SignalingClient();
+    client.connect();
+    client.connect();
     expect(FakeWebSocket.instances).toHaveLength(1);
-    cliente.fechar();
+    client.close();
   });
 });

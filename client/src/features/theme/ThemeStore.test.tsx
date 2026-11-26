@@ -6,7 +6,7 @@ import { useTheme } from "@/stores/theme";
 import { ThemeStore } from "./ThemeStore";
 
 vi.mock("@/lib/runtime", () => ({
-  canalDeSinalizacao: () => ({ token: null }),
+  signalingChannel: () => ({ token: null }),
 }));
 
 describe("theme store modal", () => {

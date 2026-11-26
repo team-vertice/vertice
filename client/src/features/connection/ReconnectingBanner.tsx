@@ -1,6 +1,6 @@
 import "./ReconnectingBanner.css";
 import { useTranslation } from "react-i18next";
-import { reconectarAgora } from "@/lib/runtime";
+import { reconnectNow } from "@/lib/runtime";
 import { useCall } from "@/stores/call";
 
 /**
@@ -25,7 +25,7 @@ export function AvisoDeReconexao() {
       <button
         type="button"
         className="reconnecting-banner__retry"
-        onClick={() => reconectarAgora()}
+        onClick={() => reconnectNow()}
       >
         {t("connection.retry")}
       </button>

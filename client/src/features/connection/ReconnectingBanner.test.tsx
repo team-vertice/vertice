@@ -5,7 +5,7 @@ import { useCall } from "@/stores/call";
 import { AvisoDeReconexao } from "./ReconnectingBanner";
 
 vi.mock("@/lib/runtime", () => ({
-  reconectarAgora: vi.fn(),
+  reconnectNow: vi.fn(),
 }));
 
 const runtime = await import("@/lib/runtime");
@@ -28,7 +28,7 @@ describe("AvisoDeReconexao", () => {
     useCall.setState({ connection: "reconectando" });
     render(<AvisoDeReconexao />);
     await userEvent.click(screen.getByRole("button", { name: "Tentar agora" }));
-    expect(runtime.reconectarAgora).toHaveBeenCalledOnce();
+    expect(runtime.reconnectNow).toHaveBeenCalledOnce();
   });
 
   it("stays out of the way when connected", () => {

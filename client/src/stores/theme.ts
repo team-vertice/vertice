@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import { serverHttpAddress } from "@/lib/signaling/client";
-import { canalDeSinalizacao } from "@/lib/runtime";
+import { signalingChannel } from "@/lib/runtime";
 import { useCall } from "@/stores/call";
 import { getDesktopBridge } from "@/lib/desktop/bridge";
 import { exportThemePackage, readThemePackage } from "@/lib/theme/package";
@@ -577,7 +577,7 @@ export const useTheme = create<ThemeStore>((set, get) => {
 
     syncAccount: async () => {
       const profile = useCall.getState().profile;
-      if (!profile?.id || !canalDeSinalizacao().token) {
+      if (!profile?.id || !signalingChannel().token) {
         set({ accountError: "Sign in to use account themes." });
         return;
       }
@@ -677,7 +677,7 @@ export const useTheme = create<ThemeStore>((set, get) => {
 
     uploadTheme: async (id) => {
       const profile = useCall.getState().profile;
-      if (!profile?.id || !canalDeSinalizacao().token)
+      if (!profile?.id || !signalingChannel().token)
         throw new Error("Sign in to save themes to your account.");
       const state = get();
       const theme = state.themes.find((item) => item.id === id);

@@ -41,11 +41,11 @@ function canalFalso() {
   return {
     enviadas: sent,
     token: "tok" as string | null,
-    aoReceber: (f: (m: ServerMessage) => void) => {
+    onMessage: (f: (m: ServerMessage) => void) => {
       listener = f;
       return () => (listener = null);
     },
-    enviar: (m: ClientMessage) => sent.push(m),
+    send: (m: ClientMessage) => sent.push(m),
     chegar: (m: ServerMessage) => listener?.(m),
   };
 }

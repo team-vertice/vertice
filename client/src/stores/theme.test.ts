@@ -6,7 +6,7 @@ import { useTheme } from "./theme";
 import { useCall } from "./call";
 
 vi.mock("@/lib/runtime", () => ({
-  canalDeSinalizacao: () => ({ token: null }),
+  signalingChannel: () => ({ token: null }),
 }));
 
 const baseDraft = {

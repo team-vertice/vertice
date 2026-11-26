@@ -6,8 +6,8 @@ import { useGroups } from "@/stores/groups";
 import type { ClientMessage, ServerMessage } from "@/types/signaling-internal";
 
 export interface GroupsChannel {
-  aoReceber: (ouvinte: (mensagem: ServerMessage) => void) => () => void;
-  enviar: (mensagem: ClientMessage) => void;
+  onMessage: (ouvinte: (mensagem: ServerMessage) => void) => () => void;
+  send: (mensagem: ClientMessage) => void;
 }
 
 let ligacao: GroupsChannel | null = null;
@@ -15,7 +15,7 @@ let ligacao: GroupsChannel | null = null;
 export function connectGroups({ canal }: { canal: GroupsChannel }): () => void {
   ligacao = canal;
   const groups = () => useGroups.getState();
-  const desligar = canal.aoReceber((message) => {
+  const desligar = canal.onMessage((message) => {
     if (message.type !== "sala:grupos") return;
     groups().apply(message.layout ?? null, Boolean(message.podeEditar));
     // Cache: the next time you open the list, it already contains the right groups.
@@ -31,7 +31,7 @@ export function connectGroups({ canal }: { canal: GroupsChannel }): () => void {
  * Ask for the layout (the server also sends it itself after login).
  */
 export function requestGroups(): void {
-  ligacao?.enviar({ type: "sala:grupos" });
+  ligacao?.send({ type: "sala:grupos" });
 }
 
 /**
@@ -42,5 +42,5 @@ export function saveGroups(layout: RoomLayout): void {
   if (!useGroups.getState().canEdit) return;
   useGroups.getState().set(layout);
   saveLayout(layout);
-  ligacao?.enviar({ type: "sala:grupos:salvar", layout });
+  ligacao?.send({ type: "sala:grupos:salvar", layout });
 }

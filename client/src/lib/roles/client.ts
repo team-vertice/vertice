@@ -6,8 +6,8 @@ import { useRoles } from "@/stores/roles";
 import type { ClientMessage, ServerMessage } from "@/types/signaling-internal";
 
 export interface RolesChannel {
-  aoReceber: (ouvinte: (mensagem: ServerMessage) => void) => () => void;
-  enviar: (mensagem: ClientMessage) => void;
+  onMessage: (ouvinte: (mensagem: ServerMessage) => void) => () => void;
+  send: (mensagem: ClientMessage) => void;
 }
 
 let ligacao: RolesChannel | null = null;
@@ -15,7 +15,7 @@ let ligacao: RolesChannel | null = null;
 export function connectRoles({ canal }: { canal: RolesChannel }): () => void {
   ligacao = canal;
   const roles = () => useRoles.getState();
-  const desligar = canal.aoReceber((message) => {
+  const desligar = canal.onMessage((message) => {
     switch (message.type) {
       case "cargo:lista":
         roles().applyList(message.cargos, message.meuCargoMaximo);
@@ -54,17 +54,17 @@ export function connectRoles({ canal }: { canal: RolesChannel }): () => void {
 
 export function listRoles(): void {
   useRoles.getState().setLoading(true);
-  ligacao?.enviar({ type: "cargo:listar" });
+  ligacao?.send({ type: "cargo:listar" });
 }
 
 export function listMembers(): void {
-  ligacao?.enviar({ type: "membro:listar" });
+  ligacao?.send({ type: "membro:listar" });
 }
 
 export function createRole(name: string, color: string, permissions: string[]): void {
   useRoles.getState().setSaving(true);
   useRoles.getState().setError(null);
-  ligacao?.enviar({ type: "cargo:criar", nome: name, cor: color, permissoes: permissions });
+  ligacao?.send({ type: "cargo:criar", nome: name, cor: color, permissoes: permissions });
 }
 
 export function editRole(
@@ -73,7 +73,7 @@ export function editRole(
 ): void {
   useRoles.getState().setSaving(true);
   useRoles.getState().setError(null);
-  ligacao?.enviar({
+  ligacao?.send({
     type: "cargo:editar",
     id,
     nome: values.name,
@@ -85,21 +85,21 @@ export function editRole(
 export function removeRole(id: string): void {
   useRoles.getState().setSaving(true);
   useRoles.getState().setError(null);
-  ligacao?.enviar({ type: "cargo:remover", id });
+  ligacao?.send({ type: "cargo:remover", id });
 }
 
 export function reorderRoles(ids: string[]): void {
-  ligacao?.enviar({ type: "cargo:reordenar", ids });
+  ligacao?.send({ type: "cargo:reordenar", ids });
 }
 
 export function assignRole(contaId: string, cargoId: string): void {
   useRoles.getState().setError(null);
   useRoles.getState().setSaving(true);
-  ligacao?.enviar({ type: "membro:atribuir", contaId, cargoId });
+  ligacao?.send({ type: "membro:atribuir", contaId, cargoId });
 }
 
 export function removeRoleFrom(contaId: string, cargoId: string): void {
   useRoles.getState().setError(null);
   useRoles.getState().setSaving(true);
-  ligacao?.enviar({ type: "membro:retirar", contaId, cargoId });
+  ligacao?.send({ type: "membro:retirar", contaId, cargoId });
 }

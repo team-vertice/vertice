@@ -5,7 +5,7 @@ import { useCall } from "@/stores/call";
 import { AvisoDeServidorFora } from "./ConnectionLostNotice";
 
 vi.mock("@/lib/runtime", () => ({
-  reconectarAgora: vi.fn(),
+  reconnectNow: vi.fn(),
 }));
 
 const runtime = await import("@/lib/runtime");
@@ -40,7 +40,7 @@ describe("AvisoDeServidorFora", () => {
     ).toBeInTheDocument();
 
     await userEvent.click(screen.getByTestId("reconectar-agora"));
-    expect(runtime.reconectarAgora).toHaveBeenCalledOnce();
+    expect(runtime.reconnectNow).toHaveBeenCalledOnce();
   });
 
   it("does not replace the incompatibility screen", () => {

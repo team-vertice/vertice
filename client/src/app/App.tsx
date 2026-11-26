@@ -57,7 +57,7 @@ import {
   toggleMicrophone,
   toggleDeafenedOnly,
   toggleDeafened,
-  canalDeSinalizacao,
+  signalingChannel,
   entrarNaSala,
   start,
 } from "@/lib/runtime";
@@ -214,7 +214,7 @@ export function App() {
   useEffect(
     () =>
       connectChat({
-        channel: canalDeSinalizacao(),
+        channel: signalingChannel(),
         myName: () => useCall.getState().name,
         server: serverHttpAddress,
       }),
@@ -225,32 +225,32 @@ export function App() {
   useEffect(
     () =>
       connectEffects({
-        channel: canalDeSinalizacao(),
+        channel: signalingChannel(),
         server: serverHttpAddress,
       }),
     [],
   );
 
   // roles too: the module listens to `cargo:*`/`membro:*` on the same channel.
-  useEffect(() => connectRoles({ canal: canalDeSinalizacao() }), []);
+  useEffect(() => connectRoles({ canal: signalingChannel() }), []);
 
   // Permissions per room: same channel, other module.
-  useEffect(() => connectRoomPermissions({ canal: canalDeSinalizacao() }), []);
+  useEffect(() => connectRoomPermissions({ canal: signalingChannel() }), []);
 
   // Who sees each channel: list and presence notices, on the same channel.
-  useEffect(() => connectPeople({ canal: canalDeSinalizacao() }), []);
+  useEffect(() => connectPeople({ canal: signalingChannel() }), []);
   // Home badge: the server-wide list, requested after the people channel is wired.
   useEffect(() => {
     if (autenticado && inicio) requestPeople(null, { force: true });
   }, [autenticado, inicio]);
-  useEffect(() => ligarComandos({ canal: canalDeSinalizacao() }), []);
+  useEffect(() => ligarComandos({ canal: signalingChannel() }), []);
 
   // Identity of the account itself: nickname and login change (Account tab).
-  useEffect(() => ligarIdentidade({ canal: canalDeSinalizacao() }), []);
+  useEffect(() => ligarIdentidade({ canal: signalingChannel() }), []);
 
   // Sidebar groups: arrive from the server (the same for everyone) and only
   // Owner/Administrator may change. It asks again at each login.
-  useEffect(() => connectGroups({ canal: canalDeSinalizacao() }), []);
+  useEffect(() => connectGroups({ canal: signalingChannel() }), []);
   useEffect(() => {
     if (autenticado) requestGroups();
   }, [autenticado]);
