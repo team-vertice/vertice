@@ -1,12 +1,13 @@
 // Chat contracts per room. Mirror server/chat/: the server is JavaScript and
 // does not share types, so the two sides go together by hand.
 
-export type ChatItemType = "texto" | "arquivo" | "voz";
+export type ChatItemType = "text" | "file" | "voice";
 
 export interface ChatAttachment {
-  nome: string;
+  /** Original file name, as uploaded. */
+  fileName: string;
   mime: string;
-  tamanho: number;
+  size: number;
   /**
  * Relative to the server, already signed: valid directly in an <img> or <audio>.
  */
@@ -18,9 +19,9 @@ export interface ChatAttachment {
  */
 export interface LinkPreview {
   url: string;
-  titulo: string | null;
-  descricao: string | null;
-  imagem: string | null;
+  title: string | null;
+  description: string | null;
+  image: string | null;
   site: string;
 }
 
@@ -29,75 +30,75 @@ export interface LinkPreview {
  */
 export interface DeletedChatMessage {
   id: string;
-  autor: string;
+  author: string;
   /**
  * Account of who wrote; null in guest and in old message.
  */
-  autorId?: string | null;
+  authorId?: string | null;
   /**
  * The writer is a bot (server/bots/): the item shows the badge.
  */
-  autorBot?: boolean;
-  criadaEm: number;
-  excluidaEm: number;
+  authorIsBot?: boolean;
+  createdAt: number;
+  deletedAt: number;
 }
 
 export interface ChatMessage {
   id: string;
-  autor: string;
+  author: string;
   /**
  * Account of who wrote; null in guest and in old message.
  */
-  autorId?: string | null;
+  authorId?: string | null;
   /**
  * The writer is a bot (server/bots/): the item shows the badge.
  */
-  autorBot?: boolean;
-  tipo: ChatItemType;
-  texto: string | null;
-  criadaEm: number;
-  fixadaEm: number | null;
-  fixadaPor: string | null;
-  arquivo: ChatAttachment | null;
+  authorIsBot?: boolean;
+  kind: ChatItemType;
+  messageText: string | null;
+  createdAt: number;
+  pinnedAt: number | null;
+  pinnedBy: string | null;
+  attachment: ChatAttachment | null;
   /**
- * Arrives after the message (chat:previa); missing in old messages.
+ * Arrives after the message (chat:preview); missing in old messages.
  */
-  previa?: LinkPreview | null;
-  excluidaEm?: never;
+  preview?: LinkPreview | null;
+  deletedAt?: never;
 }
 
 export type ChatMessageFromServer =
   | {
-      type: "chat:historico";
-      sala: string;
-      antesDe: number | null;
-      mensagens: ChatMessage[];
-      fixados: ChatMessage[];
-      temMais: boolean;
+      type: "chat:history";
+      room: string;
+      before: number | null;
+      messages: ChatMessage[];
+      pinned: ChatMessage[];
+      hasMore: boolean;
     }
-  | { type: "chat:mensagem"; sala?: string; mensagem: ChatMessage; idLocal?: string }
+  | { type: "chat:message"; room?: string; message: ChatMessage; idLocal?: string }
   | {
       /**
  * It only arrives for those who have been marked, wherever they are (another room, no
  * room). The server resolves who views the channel and who is online; here only if
  * deliver the notice.
  */
-      type: "chat:mencao";
+      type: "chat:mention";
       id: string;
-      de: string;
-      sala: { code: string; name: string };
-      texto: string;
+      from: string;
+      room: { code: string; name: string };
+      messageText: string;
     }
-  | { type: "chat:fixacao"; mensagem: ChatMessage }
-  | { type: "chat:excluida"; mensagem: DeletedChatMessage }
-  | { type: "chat:previa"; id: string; previa: LinkPreview }
-  | { type: "chat:removidas"; ids: string[] }
-  | { type: "chat:erro"; message: string };
+  | { type: "chat:pinned"; message: ChatMessage }
+  | { type: "chat:deleted"; message: DeletedChatMessage }
+  | { type: "chat:preview"; id: string; preview: LinkPreview }
+  | { type: "chat:removed"; ids: string[] }
+  | { type: "chat:error"; message: string };
 
 export type ChatMessageToServer =
-  | { type: "chat:historico"; antesDe?: number; sala?: string }
-  | { type: "chat:espiar"; sala: string }
-  | { type: "chat:parar-de-espiar" }
-  | { type: "chat:enviar"; texto: string; idLocal: string }
+  | { type: "chat:history"; before?: number; room?: string }
+  | { type: "chat:peek"; room: string }
+  | { type: "chat:stop-peeking" }
+  | { type: "chat:send"; messageText: string; idLocal: string }
   | { type: "chat:pin"; id: string; pin: boolean }
-  | { type: "chat:deleteMessage"; id: string };
+  | { type: "chat:delete"; id: string };

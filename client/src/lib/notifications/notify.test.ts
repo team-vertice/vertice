@@ -12,15 +12,15 @@ import {
 const playNotice = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/audio/notices", () => ({ playNotice }));
 
-const msg = (autor: string, text: string): ChatMessage => ({
-  id: "m1", autor, tipo: "texto", texto: text, criadaEm: 1, fixadaEm: null, fixadaPor: null, arquivo: null,
+const msg = (author: string, text: string): ChatMessage => ({
+  id: "m1", author, kind: "text", messageText: text, createdAt: 1, pinnedAt: null, pinnedBy: null, attachment: null,
 });
 
 const MENCAO = {
   id: "m1",
-  de: "bia",
-  sala: { code: "MURAL", name: "Mural" },
-  texto: "oi @ana, olha isso",
+  from: "bia",
+  room: { code: "MURAL", name: "Mural" },
+  messageText: "oi @ana, olha isso",
 };
 
 describe("notify", () => {
@@ -61,7 +61,7 @@ describe("notify", () => {
     expect(notify).not.toHaveBeenCalled();
   });
 
-  // In an account, the mention is notified by the server (`chat:mencao`), which delivers
+  // In an account, the mention is notified by the server (`chat:mention`), which delivers
   // in any room; the message path does not repeat the warning.
   it("in the account, the mention is not notified this way", () => {
     useChat.setState({ open: false } as never);
@@ -104,14 +104,14 @@ describe("notify", () => {
 
     it("in the browser, use system notification", () => {
       delete (window as { vertice?: unknown }).vertice;
-      const criadas: { titulo: string }[] = [];
+      const criadas: { title: string }[] = [];
       class NotificationMock {
         static permission = "granted";
-        constructor(public titulo: string) { criadas.push(this); }
+        constructor(public title: string) { criadas.push(this); }
       }
       vi.stubGlobal("Notification", NotificationMock);
       notifyMention(MENCAO);
-      expect(criadas[0]?.titulo).toBe("bia mencionou você");
+      expect(criadas[0]?.title).toBe("bia mencionou você");
     });
 
     it("with notifications turned off, neither card nor sound", () => {
@@ -127,12 +127,12 @@ describe("notify", () => {
     const criadas: unknown[] = [];
     class NotificationMock {
       static permission = "granted";
-      constructor(public titulo: string, public opcoes: unknown) { criadas.push(this); }
+      constructor(public title: string, public opcoes: unknown) { criadas.push(this); }
     }
     vi.stubGlobal("Notification", NotificationMock);
     notifyIfNeeded(msg("bia", "oi"));
     expect(criadas).toHaveLength(1);
-    expect((criadas[0] as NotificationMock).titulo).toBe("bia");
+    expect((criadas[0] as NotificationMock).title).toBe("bia");
   });
 
   it("in the browser without permission, it does nothing", () => {
@@ -193,7 +193,7 @@ describe("notify", () => {
       const criadas: { opcoes: { silent?: boolean } }[] = [];
       class NotificationMock {
         static permission = "granted";
-        constructor(public titulo: string, public opcoes: { silent?: boolean }) { criadas.push(this); }
+        constructor(public title: string, public opcoes: { silent?: boolean }) { criadas.push(this); }
       }
       vi.stubGlobal("Notification", NotificationMock);
       notifyIfNeeded(msg("bia", "oi"));

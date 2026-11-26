@@ -30,19 +30,19 @@ vi.mock("@/lib/chat/recorder", () => ({ startRecording: vi.fn(async () => gravac
 
 const item = (id: string, extra: Partial<ChatMessage> = {}): ChatMessage => ({
   id,
-  autor: "bia",
-  tipo: "texto",
-  texto: null,
-  criadaEm: Date.now(),
-  fixadaEm: null,
-  fixadaPor: null,
-  arquivo: null,
+  author: "bia",
+  kind: "text",
+  messageText: null,
+  createdAt: Date.now(),
+  pinnedAt: null,
+  pinnedBy: null,
+  attachment: null,
   ...extra,
 });
 const anexo = (name: string, mime: string, size = 2048) => ({
-  nome: name,
+  fileName: name,
   mime,
-  tamanho: size,
+  size: size,
   url: `/chat/arquivos/${name}`,
 });
 
@@ -50,12 +50,12 @@ function openWith(messages: ChatMessage[]) {
   const chat = useChat.getState();
   chat.joinRoom("PATIO");
   chat.applyHistory({
-    type: "chat:historico",
-    sala: "PATIO",
-    antesDe: null,
-    mensagens: messages,
-    fixados: messages.filter((m) => m.fixadaEm),
-    temMais: false,
+    type: "chat:history",
+    room: "PATIO",
+    before: null,
+    messages: messages,
+    pinned: messages.filter((m) => m.pinnedAt),
+    hasMore: false,
   });
   chat.openChat();
   chat.selectTab("messages");
@@ -74,12 +74,12 @@ describe("chat drawer", () => {
 
   it("shows each type of item in the right way", () => {
     openWith([
-      item("t", { texto: "olá" }),
-      item("i", { tipo: "arquivo", arquivo: anexo("foto.png", "image/png") }),
-      item("a", { tipo: "voz", arquivo: anexo("voz.webm", "audio/webm") }),
-      item("f", { tipo: "arquivo", arquivo: anexo("musica.mp3", "application/octet-stream") }),
-      item("d", { tipo: "arquivo", arquivo: anexo("notas.pdf", "application/pdf") }),
-      item("s", { tipo: "arquivo", arquivo: anexo("x.svg", "image/svg+xml") }),
+      item("t", { messageText: "olá" }),
+      item("i", { kind: "file", attachment: anexo("foto.png", "image/png") }),
+      item("a", { kind: "voice", attachment: anexo("voz.webm", "audio/webm") }),
+      item("f", { kind: "file", attachment: anexo("musica.mp3", "application/octet-stream") }),
+      item("d", { kind: "file", attachment: anexo("notas.pdf", "application/pdf") }),
+      item("s", { kind: "file", attachment: anexo("x.svg", "image/svg+xml") }),
     ]);
     expect(screen.getByText("olá")).toBeInTheDocument();
     expect(screen.getByAltText("foto.png")).toHaveAttribute("src", "http://srv/chat/arquivos/foto.png");
@@ -101,9 +101,9 @@ describe("chat drawer", () => {
 
   it("clicking the image opens the viewer; ← → navigate; Esc closes", () => {
     openWith([
-      item("i1", { tipo: "arquivo", arquivo: anexo("um.png", "image/png") }),
-      item("t", { texto: "no meio" }),
-      item("i2", { tipo: "arquivo", arquivo: anexo("dois.png", "image/png") }),
+      item("i1", { kind: "file", attachment: anexo("um.png", "image/png") }),
+      item("t", { messageText: "no meio" }),
+      item("i2", { kind: "file", attachment: anexo("dois.png", "image/png") }),
     ]);
     fireEvent.click(screen.getByTestId("open-image-i1"));
     const visor = screen.getByTestId("image-viewer");
@@ -118,7 +118,7 @@ describe("chat drawer", () => {
   });
 
   it("YouTube link becomes cover; the player only loads on click, without microphone or camera", () => {
-    openWith([item("y", { texto: "olha https://youtu.be/dQw4w9WgXcQ" })]);
+    openWith([item("y", { messageText: "olha https://youtu.be/dQw4w9WgXcQ" })]);
     expect(screen.queryByTestId("youtube-dQw4w9WgXcQ")).toBeNull();
     fireEvent.click(screen.getByTestId("youtube-cover-dQw4w9WgXcQ"));
     const player = screen.getByTestId("youtube-dQw4w9WgXcQ");
@@ -127,7 +127,7 @@ describe("chat drawer", () => {
   });
 
   it("markdown: colored code block with copy, and clickable links", () => {
-    openWith([item("c", { texto: "veja https://x.org\n```js\nconst a = 1;\n```" })]);
+    openWith([item("c", { messageText: "veja https://x.org\n```js\nconst a = 1;\n```" })]);
     const link = screen.getByRole("link", { name: "https://x.org" });
     expect(link).toHaveAttribute("target", "_blank");
     const bloco = screen.getByTestId("item-c").querySelector(".chat-code-block");
@@ -148,14 +148,14 @@ describe("chat drawer", () => {
   });
 
   it("link preview appears as a card when it arrives", () => {
-    openWith([item("p", { texto: "https://exemplo.com/a" })]);
+    openWith([item("p", { messageText: "https://exemplo.com/a" })]);
     expect(screen.queryByTestId("link-preview")).toBeNull();
     act(() =>
       useChat.getState().applyPreview("p", {
         url: "https://exemplo.com/a",
-        titulo: "Um artigo",
-        descricao: "sobre algo",
-        imagem: "https://exemplo.com/capa.png",
+        title: "Um artigo",
+        description: "sobre algo",
+        image: "https://exemplo.com/capa.png",
         site: "Exemplo",
       }),
     );
@@ -179,7 +179,7 @@ describe("chat drawer", () => {
 
   it("only the message itself shows delete, and confirms before asking", () => {
     vi.spyOn(window, "confirm").mockReturnValue(true);
-    openWith([item("minha", { autor: "ana", texto: "minha" }), item("outra", { autor: "bia", texto: "outra" })]);
+    openWith([item("minha", { author: "ana", messageText: "minha" }), item("outra", { author: "bia", messageText: "outra" })]);
     expect(screen.getByTestId("deleteMessage-minha")).toBeInTheDocument();
     expect(screen.queryByTestId("deleteMessage-outra")).toBeNull();
     fireEvent.click(screen.getByTestId("deleteMessage-minha"));
@@ -202,7 +202,7 @@ describe("chat drawer", () => {
         },
       ],
     });
-    openWith([item("de-outra", { autor: "bia", texto: "apagável" })]);
+    openWith([item("de-outra", { author: "bia", messageText: "apagável" })]);
     const button = screen.getByTestId("deleteMessage-de-outra");
     expect(button).toBeInTheDocument();
     fireEvent.click(button);
@@ -211,14 +211,14 @@ describe("chat drawer", () => {
 
   it("if you cancel confirmation, it does not delete", () => {
     vi.spyOn(window, "confirm").mockReturnValue(false);
-    openWith([item("minha", { autor: "ana", texto: "minha" })]);
+    openWith([item("minha", { author: "ana", messageText: "minha" })]);
     fireEvent.click(screen.getByTestId("deleteMessage-minha"));
     expect(client.deleteMessage).not.toHaveBeenCalled();
   });
 
   it("deletion leaves the track without content or attachments", () => {
-    openWith([item("m1", { autor: "ana", texto: "segredo", arquivo: anexo("x.png", "image/png") })]);
-    act(() => useChat.getState().applyDeletion({ id: "m1", autor: "ana", criadaEm: 1, excluidaEm: 2 }));
+    openWith([item("m1", { author: "ana", messageText: "segredo", attachment: anexo("x.png", "image/png") })]);
+    act(() => useChat.getState().applyDeletion({ id: "m1", author: "ana", createdAt: 1, deletedAt: 2 }));
     const apagada = screen.getByTestId("item-m1");
     // Just a warning: no one who sent it and no time.
     expect(apagada).toHaveTextContent(/^Mensagem excluída$/);
@@ -233,19 +233,19 @@ describe("chat drawer", () => {
       const chat = useChat.getState();
       chat.peekRoom("ESTUDIO");
       chat.applyHistory({
-        type: "chat:historico",
-        sala: "ESTUDIO",
-        antesDe: null,
-        mensagens: messages,
-        fixados: [],
-        temMais: false,
+        type: "chat:history",
+        room: "ESTUDIO",
+        before: null,
+        messages: messages,
+        pinned: [],
+        hasMore: false,
       });
       render(<ChatDrawer />);
     }
 
     it("shows messages and the writing field, with a notice that you are outside the call", () => {
-      espiar([item("a", { texto: "oi da sala" })]);
-      expect(screen.getByText("oi da sala")).toBeInTheDocument();
+      espiar([item("a", { messageText: "oi da room" })]);
+      expect(screen.getByText("oi da room")).toBeInTheDocument();
       expect(screen.getByTestId("chat-outside-call")).toHaveTextContent("Estúdio");
       expect(screen.getByTestId("chat-field")).toBeInTheDocument();
       expect(screen.getByLabelText("Anexar arquivo")).toBeInTheDocument();
@@ -266,7 +266,7 @@ describe("chat drawer", () => {
 
     it("fix, delete the message itself and upload files, like inside", () => {
       useCall.setState({ name: "bia" });
-      espiar([item("a", { texto: "da bia", autor: "bia" })]);
+      espiar([item("a", { messageText: "da bia", author: "bia" })]);
       expect(screen.getByTestId("pin-a")).toBeInTheDocument();
       expect(screen.getByTestId("deleteMessage-a")).toBeInTheDocument();
       const file = new File(["x"], "x.png", { type: "image/png" });
@@ -283,7 +283,7 @@ describe("chat drawer", () => {
   });
 
   it("the pin pins and unpins", () => {
-    openWith([item("m1", { texto: "a" }), item("m2", { texto: "b", fixadaEm: 1, fixadaPor: "ana" })]);
+    openWith([item("m1", { messageText: "a" }), item("m2", { messageText: "b", pinnedAt: 1, pinnedBy: "ana" })]);
     fireEvent.click(screen.getByTestId("pin-m1"));
     fireEvent.click(screen.getByTestId("pin-m2"));
     expect(client.pin).toHaveBeenCalledWith("m1", true);
@@ -292,7 +292,7 @@ describe("chat drawer", () => {
   });
 
   it("the pinned tab only shows pinned ones", () => {
-    openWith([item("m1", { texto: "comum" }), item("m2", { texto: "importante", fixadaEm: 1 })]);
+    openWith([item("m1", { messageText: "comum" }), item("m2", { messageText: "importante", pinnedAt: 1 })]);
     fireEvent.click(screen.getByTestId("tab-pinned"));
     expect(screen.getByTestId("tab-pinned")).toHaveTextContent("Fixados · 1");
     expect(screen.getByText("importante")).toBeInTheDocument();
@@ -313,7 +313,7 @@ describe("chat drawer", () => {
       loading: {},
       error: {},
     });
-    openWith([item("m1", { texto: "comum" })]);
+    openWith([item("m1", { messageText: "comum" })]);
     fireEvent.click(screen.getByTestId("tab-people"));
     expect(screen.getByTestId("person-PATIO-ana")).toHaveAttribute("data-online", "true");
     expect(screen.getByTestId("person-PATIO-zeca")).toHaveAttribute("data-online", "false");
@@ -360,7 +360,7 @@ describe("chat drawer", () => {
     expect(client.uploadFile).toHaveBeenCalledWith(
       expect.any(Blob),
       expect.stringMatching(/^voice-.*\.webm$/),
-      "voz",
+      "voice",
     );
   });
 });

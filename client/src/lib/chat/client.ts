@@ -70,7 +70,7 @@ export function connectChat(newConnection: ChatConnection): () => void {
             password: textPasswords.get(openRoom.code),
           });
         } else if (chat().outside && chat().room) {
-          connection?.channel.send({ type: "chat:espiar", sala: chat().room! });
+          connection?.channel.send({ type: "chat:peek", room: chat().room! });
           chat().setLoading(true);
         } else requestHistory();
         return;
@@ -86,33 +86,33 @@ export function connectChat(newConnection: ChatConnection): () => void {
         if (chat().outside && !message.rooms.some((r) => r.code === chat().room)) stopPeeking();
         return;
       }
-      case "chat:historico":
+      case "chat:history":
         chat().applyHistory(message);
         return;
-      case "chat:mensagem":
-        chat().receive(message.mensagem, {
+      case "chat:message":
+        chat().receive(message.message, {
           idLocal: message.idLocal,
-          fromOtherPerson: message.mensagem.autor !== newConnection.myName(),
+          fromOtherPerson: message.message.author !== newConnection.myName(),
         });
-        notifyIfNeeded(message.mensagem);
+        notifyIfNeeded(message.message);
         return;
       // Mention: the server notifies you directly of who has been tagged, in any room.
-      case "chat:mencao":
+      case "chat:mention":
         notifyMention(message);
         return;
-      case "chat:fixacao":
-        chat().applyPin(message.mensagem);
+      case "chat:pinned":
+        chat().applyPin(message.message);
         return;
-      case "chat:excluida":
-        chat().applyDeletion(message.mensagem);
+      case "chat:deleted":
+        chat().applyDeletion(message.message);
         return;
-      case "chat:previa":
-        chat().applyPreview(message.id, message.previa);
+      case "chat:preview":
+        chat().applyPreview(message.id, message.preview);
         return;
-      case "chat:removidas":
+      case "chat:removed":
         chat().remove(message.ids);
         return;
-      case "chat:erro":
+      case "chat:error":
         chat().setNotice(translateServerMessage(message.message));
         return;
       // Crashes when opening a text room: local selection cannot stay
@@ -142,7 +142,7 @@ export function connectChat(newConnection: ChatConnection): () => void {
  * She left the room: her chat disappears from the screen.
  */
 export function leaveChat(): void {
-  if (useChat.getState().outside) connection?.channel.send({ type: "chat:parar-de-espiar" });
+  if (useChat.getState().outside) connection?.channel.send({ type: "chat:stop-peeking" });
   useChat.getState().joinRoom(null);
   useChat.getState().closeChat();
 }
@@ -153,7 +153,7 @@ export function leaveChat(): void {
  */
 export function openTextRoom(code: string, password?: string): void {
   const room = useCall.getState().rooms.find((item) => item.code === code);
-  if (!room || room.tipo !== "texto") return;
+if (!room || room.tipo !== "texto") return;
   if (password) textPasswords.set(code, password);
   useCall.getState().closePasswordPrompt();
   // The history is only included if the room is already chosen on the client's side.
@@ -172,7 +172,7 @@ export function closeTextRoom(): void {
   const voiceRoom = call.room?.code ?? null;
   // Without a voice room, the chat will no longer have a room at all — and the drawer will not
   // reappear showing the channel you just closed.
-  if (useChat.getState().outside) connection?.channel.send({ type: "chat:parar-de-espiar" });
+  if (useChat.getState().outside) connection?.channel.send({ type: "chat:stop-peeking" });
   useChat.getState().joinRoom(voiceRoom);
   if (voiceRoom) requestHistory();
   else useChat.getState().closeChat();
@@ -195,7 +195,7 @@ export function peekChat(code: string): void {
     return;
   }
   useChat.getState().peekRoom(code);
-  connection?.channel.send({ type: "chat:espiar", sala: code });
+  connection?.channel.send({ type: "chat:peek", room: code });
 }
 
 /**
@@ -203,7 +203,7 @@ export function peekChat(code: string): void {
  * if they are not in any, close the drawer.
  */
 export function stopPeeking(): void {
-  connection?.channel.send({ type: "chat:parar-de-espiar" });
+  connection?.channel.send({ type: "chat:stop-peeking" });
   const currentRoom = useCall.getState().room?.code ?? null;
   useChat.getState().joinRoom(currentRoom);
   if (currentRoom) requestHistory();
@@ -221,23 +221,23 @@ export function closeChat(): void {
 export function requestHistory(before?: number): void {
   const { outside, room } = useChat.getState();
   if (before) useChat.getState().setLoading(true);
-  const peeking = outside && room ? { sala: room } : {};
+  const peeking = outside && room ? { room: room } : {};
   connection?.channel.send(
     before
-      ? { type: "chat:historico", antesDe: before, ...peeking }
-      : { type: "chat:historico", ...peeking },
+      ? { type: "chat:history", before: before, ...peeking }
+      : { type: "chat:history", ...peeking },
   );
 }
 
 export function loadOlder(): void {
   const first = useChat.getState().messages[0];
-  if (first) requestHistory(first.criadaEm);
+  if (first) requestHistory(first.createdAt);
 }
 
 export function sendText(text: string): void {
   const clean = text.trim();
   if (!clean) return;
-  connection?.channel.send({ type: "chat:enviar", texto: clean, idLocal: newLocalId() });
+  connection?.channel.send({ type: "chat:send", messageText: clean, idLocal: newLocalId() });
 }
 
 export function pin(id: string, pin: boolean): void {
@@ -248,7 +248,7 @@ export function pin(id: string, pin: boolean): void {
  * Only the person who sent it can request deletion; the server confirms the permission.
  */
 export function deleteMessage(id: string): void {
-  connection?.channel.send({ type: "chat:deleteMessage", id });
+  connection?.channel.send({ type: "chat:delete", id });
 }
 
 /**
@@ -266,7 +266,7 @@ export function fileUrl(relative: string): string {
 export function uploadFile(
   file: Blob,
   name: string,
-  type: Exclude<ChatItemType, "texto"> = "arquivo",
+  kind: Exclude<ChatItemType, "text"> = "file",
 ): Promise<void> {
   const chat = useChat.getState();
   const idLocal = newLocalId();
@@ -281,8 +281,8 @@ export function uploadFile(
     request.open("POST", `${current.server()}/chat/arquivos`);
     request.setRequestHeader("Authorization", `Bearer ${current.channel.token}`);
     request.setRequestHeader("Content-Type", file.type || "application/octet-stream");
-    request.setRequestHeader("X-Vertice-Nome", encodeURIComponent(name));
-    request.setRequestHeader("X-Vertice-Tipo", type);
+    request.setRequestHeader("X-Vertice-Name", encodeURIComponent(name));
+    request.setRequestHeader("X-Vertice-Kind", kind);
     request.setRequestHeader("X-Vertice-Id-Local", idLocal);
     request.upload.onprogress = (event) => {
       if (event.lengthComputable)

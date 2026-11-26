@@ -48,11 +48,11 @@ describe("English wire protocol", () => {
 
   it("uses guestName and messageText", () => {
     expect(toWire({ type: "guest", name: "César" } as any)).toMatchObject({ guestName: "César" });
-    expect(toWire({ type: "chat:enviar", texto: "oi", idLocal: "1" } as any)).toMatchObject({ messageText: "oi" });
+    expect(toWire({ type: "chat:send", messageText: "oi", idLocal: "1" } as any)).toMatchObject({ messageText: "oi" });
     expect(fromWire<any>({ type: "chat:message", room: "PATIO", message: { author: "César", messageText: "oi" } })).toMatchObject({
-      type: "chat:mensagem",
-      sala: "PATIO",
-      mensagem: { autor: "César", texto: "oi" },
+      type: "chat:message",
+      room: "PATIO",
+      message: { author: "César", messageText: "oi" },
     });
   });
 });

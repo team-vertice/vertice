@@ -21,7 +21,7 @@ export function ImageViewer({ targetDocument }: { targetDocument: Document }) {
   const images = useMemo(
     () =>
       messages.filter(
-        (m): m is ChatMessage => "arquivo" in m && Boolean(m.arquivo && IMAGE.test(m.arquivo.mime)),
+        (m): m is ChatMessage => "attachment" in m && Boolean(m.attachment && IMAGE.test(m.attachment.mime)),
       ),
     [messages],
   );
@@ -42,13 +42,13 @@ export function ImageViewer({ targetDocument }: { targetDocument: Document }) {
     return () => targetDocument.removeEventListener("keydown", onKeyDown, true);
   }, [current, index, images, showImage, targetDocument]);
 
-  if (!current?.arquivo) return null;
-  const url = fileUrl(current.arquivo.url);
+  if (!current?.attachment) return null;
+  const url = fileUrl(current.attachment.url);
   return createPortal(
     <div
       className="image-viewer"
       role="dialog"
-      aria-label={t("chat.viewer.aria", { nome: current.arquivo.nome })}
+      aria-label={t("chat.viewer.aria", { fileName: current.attachment.fileName })}
       data-testid="image-viewer"
       onClick={(event) => {
         if (event.target === event.currentTarget) showImage(null);
@@ -56,7 +56,7 @@ export function ImageViewer({ targetDocument }: { targetDocument: Document }) {
     >
       <header className="image-viewer-bar">
         <span className="image-viewer-name">
-          {current.arquivo.nome} <small>· {current.autor}</small>
+          {current.attachment.fileName} <small>· {current.author}</small>
         </span>
         <span className="image-viewer-count">
           {t("chat.viewer.counter", {
@@ -67,7 +67,7 @@ export function ImageViewer({ targetDocument }: { targetDocument: Document }) {
         <a
           className="chat-icon-button"
           href={url}
-          download={current.arquivo.nome}
+          download={current.attachment.fileName}
           aria-label={t("chat.viewer.download")}
           title={t("chat.viewer.download")}
         >
@@ -93,7 +93,7 @@ export function ImageViewer({ targetDocument }: { targetDocument: Document }) {
           ‹
         </button>
       )}
-      <img className="image-viewer-img" src={url} alt={current.arquivo.nome} />
+      <img className="image-viewer-img" src={url} alt={current.attachment.fileName} />
       {index < images.length - 1 && (
         <button
           type="button"

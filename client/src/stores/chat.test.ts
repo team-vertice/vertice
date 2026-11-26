@@ -5,23 +5,23 @@ import { useChat } from "./chat";
 
 const item = (id: string, extra: Partial<ChatMessage> = {}): ChatMessage => ({
   id,
-  autor: "ana",
-  tipo: "texto",
-  texto: id,
-  criadaEm: Number(id.replace(/\D/g, "")) || 1,
-  fixadaEm: null,
-  fixadaPor: null,
-  arquivo: null,
+  author: "ana",
+  kind: "text",
+  messageText: id,
+  createdAt: Number(id.replace(/\D/g, "")) || 1,
+  pinnedAt: null,
+  pinnedBy: null,
+  attachment: null,
   ...extra,
 });
 
 const historico = (messages: ChatMessage[], extra = {}) => ({
-  type: "chat:historico" as const,
-  sala: "PATIO",
-  antesDe: null,
-  mensagens: messages,
-  fixados: messages.filter((m) => m.fixadaEm),
-  temMais: false,
+  type: "chat:history" as const,
+  room: "PATIO",
+  before: null,
+  messages: messages,
+  pinned: messages.filter((m) => m.pinnedAt),
+  hasMore: false,
   ...extra,
 });
 
@@ -38,13 +38,13 @@ describe("chat store", () => {
   });
 
   it("history from another room is ignored (delayed response)", () => {
-    state().applyHistory({ ...historico([item("m1")]), sala: "ESTUDIO" });
+    state().applyHistory({ ...historico([item("m1")]), room: "ESTUDIO" });
     expect(state().messages).toEqual([]);
   });
 
   it("old pages come in first, without duplication", () => {
-    state().applyHistory(historico([item("m3"), item("m4")], { temMais: true }));
-    state().applyHistory(historico([item("m1"), item("m2"), item("m3")], { antesDe: 3 }));
+    state().applyHistory(historico([item("m3"), item("m4")], { hasMore: true }));
+    state().applyHistory(historico([item("m1"), item("m2"), item("m3")], { before: 3 }));
     expect(state().messages.map((m) => m.id)).toEqual(["m1", "m2", "m3", "m4"]);
     expect(state().hasMore).toBe(false);
   });
@@ -69,10 +69,10 @@ describe("chat store", () => {
 
   it("pinning puts it in the pinned tab, most recent first; unpinning removes it", () => {
     state().applyHistory(historico([item("m1"), item("m2")]));
-    state().applyPin(item("m1", { fixadaEm: 10, fixadaPor: "bia" }));
-    state().applyPin(item("m2", { fixadaEm: 20, fixadaPor: "bia" }));
+    state().applyPin(item("m1", { pinnedAt: 10, pinnedBy: "bia" }));
+    state().applyPin(item("m2", { pinnedAt: 20, pinnedBy: "bia" }));
     expect(state().pinned.map((m) => m.id)).toEqual(["m2", "m1"]);
-    expect((state().messages[0] as ChatMessage | undefined)?.fixadaPor).toBe("bia");
+    expect((state().messages[0] as ChatMessage | undefined)?.pinnedBy).toBe("bia");
 
     state().applyPin(item("m2"));
     expect(state().pinned.map((m) => m.id)).toEqual(["m1"]);
@@ -81,7 +81,7 @@ describe("chat store", () => {
   it("fixed old, off page loaded, still appears in tab", () => {
     state().applyHistory({
       ...historico([item("m50")]),
-      fixados: [item("m1", { fixadaEm: 5, fixadaPor: "ana" })],
+      pinned: [item("m1", { pinnedAt: 5, pinnedBy: "ana" })],
     });
     expect(state().pinned.map((m) => m.id)).toEqual(["m1"]);
   });
@@ -92,9 +92,9 @@ describe("chat store", () => {
     state().peekRoom("ESTUDIO");
     expect(state()).toMatchObject({ room: "ESTUDIO", outside: true, open: true, messages: [], loading: true });
     // The history of the peeked room is accepted; the one in another room was left behind.
-    state().applyHistory(historico([item("m2")], { sala: "ESTUDIO" }));
+    state().applyHistory(historico([item("m2")], { room: "ESTUDIO" }));
     expect(state().messages.map((m) => m.id)).toEqual(["m2"]);
-    state().applyHistory(historico([item("m3")], { sala: "PATIO" }));
+    state().applyHistory(historico([item("m3")], { room: "PATIO" }));
     expect(state().messages.map((m) => m.id)).toEqual(["m2"]);
   });
 
@@ -108,14 +108,14 @@ describe("chat store", () => {
   });
 
   it("deletion leaves a trace, but removes the file and pinned files", () => {
-    state().applyHistory(historico([item("m1", { texto: "deleteMessage", fixadaEm: 1, arquivo: { nome: "x.png", mime: "image/png", tamanho: 1, url: "/x" } })]));
-    state().applyDeletion({ id: "m1", autor: "ana", criadaEm: 1, excluidaEm: 9 });
-    expect(state().messages).toEqual([{ id: "m1", autor: "ana", criadaEm: 1, excluidaEm: 9 }]);
+    state().applyHistory(historico([item("m1", { messageText: "deleteMessage", pinnedAt: 1, attachment: { fileName: "x.png", mime: "image/png", size: 1, url: "/x" } })]));
+    state().applyDeletion({ id: "m1", author: "ana", createdAt: 1, deletedAt: 9 });
+    expect(state().messages).toEqual([{ id: "m1", author: "ana", createdAt: 1, deletedAt: 9 }]);
     expect(state().pinned).toEqual([]);
   });
 
   it("expired items disappear from both lists", () => {
-    state().applyHistory(historico([item("m1"), item("m2", { fixadaEm: 1 })]));
+    state().applyHistory(historico([item("m1"), item("m2", { pinnedAt: 1 })]));
     state().remove(["m1", "m2"]);
     expect(state().messages).toEqual([]);
     expect(state().pinned).toEqual([]);
@@ -175,7 +175,7 @@ describe("chat highlighted in its own window", () => {
     useChat.getState().detach();
     expect(useChat.getState()).toMatchObject({ detached: true, open: true });
     useChat.getState().receive(
-      { id: "m1", autor: "bia", tipo: "texto", texto: "oi", criadaEm: 1, fixadaEm: null, fixadaPor: null, arquivo: null },
+      { id: "m1", author: "bia", kind: "text", messageText: "oi", createdAt: 1, pinnedAt: null, pinnedBy: null, attachment: null },
       { fromOtherPerson: true },
     );
     expect(useChat.getState().unread).toBe(0);

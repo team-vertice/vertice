@@ -70,13 +70,13 @@ function deliver(
 }
 
 /**
- * What arrives at `chat:mencao`: who scored, from which room and the text.
+ * What arrives at `chat:mention`: who scored, from which room and the text.
  */
 export interface ReceivedMention {
   id: string;
-  de: string;
-  sala: { code: string; name: string };
-  texto: string;
+  from: string;
+  room: { code: string; name: string };
+  messageText: string;
 }
 
 export function notifyIfNeeded(message: ChatMessage): void {
@@ -85,47 +85,47 @@ export function notifyIfNeeded(message: ChatMessage): void {
   const chat = useChat.getState();
   // Only what comes from the room I'm in, or what arrived in the chat I'm reading.
   if (!room || chat.room !== room.code) return;
-  // Mention of me, in an account, is notified by the server (`chat:mencao`), who knows
+  // Mention of me, in an account, is notified by the server (`chat:mention`), who knows
   // where I am and deliver the notice even outside this room. It wouldn't duplicate here.
   // The guest does not have his own `@`: for him the usual path is valid.
   const myHandle = profile?.userName ?? null;
   if (
     profile?.id &&
-    message.texto &&
-    mentionsAny(message.texto, [name, myHandle])
+    message.messageText &&
+    mentionsAny(message.messageText, [name, myHandle])
   )
     return;
   const names = participants.map((p) => p.name);
   const ok = shouldNotify({
     myName: name,
     myNames: [myHandle],
-    author: message.autor,
-    text: message.texto,
+    author: message.author,
+    text: message.messageText,
     participants: names,
     readingThisChat: chat.open,
   });
   if (!ok) return;
   const mentions = Boolean(
-    message.texto && mentionsAny(message.texto, [name, myHandle]),
+    message.messageText && mentionsAny(message.messageText, [name, myHandle]),
   );
   const title = mentions
-    ? i18n.t("notifications.mentioned", { autor: message.autor })
-    : message.autor;
+    ? i18n.t("notifications.mentioned", { autor: message.author })
+    : message.author;
   deliver(
     title,
-    message.texto ?? i18n.t("notifications.sentFile"),
+    message.messageText ?? i18n.t("notifications.sentFile"),
     room,
     mentions ? "mention" : "message",
-    message.autor,
+    message.author,
   );
 }
 
 /**
- * Mention warning: the server sends `chat:mencao` to whoever was tagged,
+ * Mention warning: the server sends `chat:mention` to whoever was tagged,
  * wherever you are — another call, no room, just the app open. Here
  * all that’s left is the delivery (sound + app card or system notification).
  */
-export function notifyMention({ de: author, sala: room, texto: text }: ReceivedMention): void {
+export function notifyMention({ from: author, room: room, messageText: text }: ReceivedMention): void {
   if (!useAudio.getState().notifications) return;
   deliver(
     i18n.t("notifications.mentioned", { autor: author }),

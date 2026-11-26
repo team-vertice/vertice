@@ -21,15 +21,15 @@ const notify = vi.hoisted(() => ({
 }));
 vi.mock("@/lib/notifications/notify", () => notify);
 
-const item = (id: string, autor = "bia"): ChatMessage => ({
+const item = (id: string, author = "bia"): ChatMessage => ({
   id,
-  autor,
-  tipo: "texto",
-  texto: id,
-  criadaEm: 1,
-  fixadaEm: null,
-  fixadaPor: null,
-  arquivo: null,
+  author,
+  kind: "text",
+  messageText: id,
+  createdAt: 1,
+  pinnedAt: null,
+  pinnedBy: null,
+  attachment: null,
 });
 
 /**
@@ -54,7 +54,7 @@ const room = { code: "PATIO", name: "Pátio", description: "", icon: "", tipo: "
 const textRoom = {
   code: "MURAL",
   name: "Mural",
-  description: "sala de texto",
+  description: "room de messageText",
   icon: "✎",
   tipo: "texto" as const,
   count: 0,
@@ -76,18 +76,18 @@ describe("chat client", () => {
   it("entering a room asks for its history", () => {
     channel.deliver({ type: "room-joined", room: room, peers: [] });
     expect(useChat.getState().room).toBe("PATIO");
-    expect(channel.sent).toContainEqual({ type: "chat:historico" });
+    expect(channel.sent).toContainEqual({ type: "chat:history" });
   });
 
   it("coming back from a fall asks for the history again", () => {
     channel.deliver({ type: "retomado" } as ServerMessage);
-    expect(channel.sent).toContainEqual({ type: "chat:historico" });
+    expect(channel.sent).toContainEqual({ type: "chat:history" });
   });
 
   it("own message does not account as unread", () => {
     channel.deliver({ type: "room-joined", room: room, peers: [] });
-    channel.deliver({ type: "chat:mensagem", mensagem: item("m1", "ana") });
-    channel.deliver({ type: "chat:mensagem", mensagem: item("m2", "bia") });
+    channel.deliver({ type: "chat:message", message: item("m1", "ana") });
+    channel.deliver({ type: "chat:message", message: item("m2", "bia") });
     expect(useChat.getState().unread).toBe(1);
   });
 
@@ -95,11 +95,11 @@ describe("chat client", () => {
   // warn anyone who is outside the room: it does not go through the chat list.
   it("mention becomes a notice without needing a message in the list", () => {
     const mencao = {
-      type: "chat:mencao" as const,
+      type: "chat:mention" as const,
       id: "m9",
-      de: "bia",
-      sala: { code: "MURAL", name: "Mural" },
-      texto: "oi @ana",
+      from: "bia",
+      room: { code: "MURAL", name: "Mural" },
+      messageText: "oi @ana",
     };
     const before = useChat.getState().messages.length;
     channel.deliver(mencao);
@@ -111,7 +111,7 @@ describe("chat client", () => {
     sendText("   ");
     sendText("  oi  ");
     expect(channel.sent).toHaveLength(1);
-    expect(channel.sent[0]).toMatchObject({ type: "chat:enviar", texto: "oi" });
+    expect(channel.sent[0]).toMatchObject({ type: "chat:send", messageText: "oi" });
   });
 
   it("open text room choose the channel and ask to open it on the server", () => {
@@ -134,7 +134,7 @@ describe("chat client", () => {
     expect(useCall.getState().textRoom).toBeNull();
     expect(useChat.getState().room).toBeNull();
     expect(useChat.getState().outside).toBe(false);
-    expect(channel.sent).toContainEqual({ type: "chat:parar-de-espiar" });
+    expect(channel.sent).toContainEqual({ type: "chat:stop-peeking" });
   });
 
   it("closing text room with call returns the chat to the voice room", () => {
@@ -143,7 +143,7 @@ describe("chat client", () => {
     closeTextRoom();
     expect(useChat.getState().room).toBe("PATIO");
     expect(useChat.getState().outside).toBe(false);
-    expect(channel.sent).toContainEqual({ type: "chat:historico" });
+    expect(channel.sent).toContainEqual({ type: "chat:history" });
   });
 
   it("password requested by a text room undoes local selection", () => {
@@ -169,7 +169,7 @@ describe("chat client", () => {
     expect(useCall.getState().textRoom).toBeNull();
     expect(useChat.getState().room).toBe("PATIO");
     expect(useChat.getState().outside).toBe(true);
-    expect(channel.sent).toContainEqual({ type: "chat:espiar", sala: "PATIO" });
+    expect(channel.sent).toContainEqual({ type: "chat:peek", room: "PATIO" });
   });
 
   it("reading the room's own chat closes the text channel and returns to it", () => {
@@ -189,7 +189,7 @@ describe("chat client", () => {
     expect(useChat.getState().room).toBe("PATIO");
     expect(useChat.getState().outside).toBe(false);
     expect(useChat.getState().open).toBe(true);
-    expect(channel.sent).toContainEqual({ type: "chat:parar-de-espiar" });
+    expect(channel.sent).toContainEqual({ type: "chat:stop-peeking" });
   });
 
   it("fixed by channel", () => {
@@ -199,7 +199,7 @@ describe("chat client", () => {
 
   it("delete message uses the protocol name", () => {
     deleteMessage("m1");
-    expect(channel.sent).toContainEqual({ type: "chat:deleteMessage", id: "m1" });
+    expect(channel.sent).toContainEqual({ type: "chat:delete", id: "m1" });
   });
 
   it("mount the URL of the file from the server", () => {
@@ -246,8 +246,8 @@ describe("chat client", () => {
       expect(request?.headers).toMatchObject({
         Authorization: "Bearer tok",
         "Content-Type": "image/png",
-        "X-Vertice-Nome": "foto%201.png",
-        "X-Vertice-Tipo": "arquivo",
+        "X-Vertice-Name": "foto%201.png",
+        "X-Vertice-Kind": "file",
       });
       request?.upload.onprogress?.({ lengthComputable: true, loaded: 1, total: 4 } as ProgressEvent);
       expect(useChat.getState().pending[0]).toMatchObject({ label: "foto 1.png", progress: 0.25 });

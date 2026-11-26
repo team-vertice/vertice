@@ -21,13 +21,13 @@ const QUEM_VE = [
 
 const message = (text: string): ChatMessage => ({
   id: "m1",
-  autor: "marina",
-  tipo: "texto",
-  texto: text,
-  criadaEm: 1,
-  fixadaEm: null,
-  fixadaPor: null,
-  arquivo: null,
+  author: "marina",
+  kind: "text",
+  messageText: text,
+  createdAt: 1,
+  pinnedAt: null,
+  pinnedBy: null,
+  attachment: null,
 });
 
 function open(text: string, { sou = "zeca" } = {}) {
@@ -90,9 +90,9 @@ describe("mention in chat", () => {
 describe("bot badge", () => {
   const doBot = (): ChatMessage => ({
     ...message("tocando agora"),
-    autor: "Rádio",
-    autorId: "bot-1",
-    autorBot: true,
+    author: "Rádio",
+    authorId: "bot-1",
+    authorIsBot: true,
   });
 
   it("bot message shows BOT next to name", () => {

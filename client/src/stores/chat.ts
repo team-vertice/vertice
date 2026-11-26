@@ -56,7 +56,7 @@ export interface PendingMessage {
   error: string | null;
 }
 
-type ChatHistory = Extract<ChatMessageFromServer, { type: "chat:historico" }>;
+type ChatHistory = Extract<ChatMessageFromServer, { type: "chat:history" }>;
 
 interface ChatState {
   open: boolean;
@@ -124,9 +124,9 @@ interface ChatState {
 const byCreation = (
   a: ChatMessage | DeletedChatMessage,
   b: ChatMessage | DeletedChatMessage,
-) => a.criadaEm - b.criadaEm || a.id.localeCompare(b.id);
+) => a.createdAt - b.createdAt || a.id.localeCompare(b.id);
 const byPin = (a: ChatMessage, b: ChatMessage) =>
-  (b.fixadaEm ?? 0) - (a.fixadaEm ?? 0);
+  (b.pinnedAt ?? 0) - (a.pinnedAt ?? 0);
 
 function merge(
   currentMessages: (ChatMessage | DeletedChatMessage)[],
@@ -212,12 +212,12 @@ export const useChat = create<ChatState>((set) => ({
   applyHistory: (history) =>
     set((state) => {
       // Response from a room that has already been left behind.
-      if (history.sala !== state.room) return {};
+      if (history.room !== state.room) return {};
       return {
-        messages: merge(state.messages, history.mensagens),
+        messages: merge(state.messages, history.messages),
         // The first page has the complete list of pinned items; the following ones, nothing.
-        pinned: history.antesDe ? state.pinned : [...history.fixados].sort(byPin),
-        hasMore: history.temMais,
+        pinned: history.before ? state.pinned : [...history.pinned].sort(byPin),
+        hasMore: history.hasMore,
         loading: false,
       };
     }),
@@ -236,7 +236,7 @@ export const useChat = create<ChatState>((set) => ({
       const others = state.pinned.filter((m) => m.id !== message.id);
       return {
         messages: state.messages.map((m) => (m.id === message.id ? message : m)),
-        pinned: message.fixadaEm ? [message, ...others].sort(byPin) : others,
+        pinned: message.pinnedAt ? [message, ...others].sort(byPin) : others,
       };
     }),
 
@@ -249,8 +249,8 @@ export const useChat = create<ChatState>((set) => ({
 
   applyPreview: (id, preview) =>
     set((state) => ({
-      messages: state.messages.map((m) => (m.id === id ? { ...m, previa: preview } : m)),
-      pinned: state.pinned.map((m) => (m.id === id ? { ...m, previa: preview } : m)),
+      messages: state.messages.map((m) => (m.id === id ? { ...m, preview: preview } : m)),
+      pinned: state.pinned.map((m) => (m.id === id ? { ...m, preview: preview } : m)),
     })),
 
   remove: (ids) =>

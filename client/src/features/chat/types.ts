@@ -13,7 +13,7 @@ const AUDIO_BY_EXTENSION = /\.(mp3|m4a|aac|ogg|oga|opus|wav|flac|weba|webm)$/i;
 const VIDEO_BY_EXTENSION = /\.(mp4|m4v|webm|ogv)$/i;
 
 export function mediaType(attachment: ChatAttachment): "audio" | "video" | null {
-  if (AUDIO.test(attachment.mime) || AUDIO_BY_EXTENSION.test(attachment.nome)) return "audio";
-  if (VIDEO.test(attachment.mime) || VIDEO_BY_EXTENSION.test(attachment.nome)) return "video";
+  if (AUDIO.test(attachment.mime) || AUDIO_BY_EXTENSION.test(attachment.fileName)) return "audio";
+  if (VIDEO.test(attachment.mime) || VIDEO_BY_EXTENSION.test(attachment.fileName)) return "video";
   return null;
 }

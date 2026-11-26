@@ -50,7 +50,7 @@ const TYPE = {
   "bot:action": "bot:acao",
   "chat:send": "chat:enviar",
   "chat:pin": "chat:fixar",
-  "chat:deleteMessage": "chat:apagar",
+  "chat:delete": "chat:apagar",
   "chat:history": "chat:historico",
   "chat:peek": "chat:espiar",
   "chat:stop-peeking": "chat:parar-de-espiar",
@@ -116,6 +116,9 @@ const BASE = {
   createdAt: "criadaEm",
   pinnedAt: "fixadaEm",
   pinnedBy: "fixadaPor",
+  pinned: "fixados",
+  deletedAt: "excluidaEm",
+  before: "antesDe",
   preview: "previa",
   hasMore: "temMais",
   attachment: "arquivo",
@@ -425,7 +428,17 @@ export function toEnglish(message) {
       room: message.sala,
       before: message.antesDe,
       messages: (message.mensagens ?? []).map(chatEn),
+      pinned: (message.fixados ?? []).map(chatEn),
       hasMore: message.temMais,
+    };
+  }
+  if (type === "chat:mencao") {
+    return {
+      type: "chat:mention",
+      id: message.id,
+      from: message.de,
+      room: baseEn(message.sala),
+      messageText: message.texto,
     };
   }
   if (type === "chat:fixacao")

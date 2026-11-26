@@ -14,7 +14,7 @@ const chat = await import("@/lib/chat/client");
 const ROOM: Room = {
   code: "MURAL",
   name: "Mural",
-  description: "sala de texto",
+  description: "room de messageText",
   icon: "✎",
   tipo: "texto",
   podeConversar: true,
@@ -22,17 +22,17 @@ const ROOM: Room = {
 
 const message = (extra: Partial<ChatMessage> = {}): ChatMessage => ({
   id: "m1",
-  autor: "marina",
-  tipo: "texto",
-  texto: "primeira",
-  criadaEm: 1,
-  fixadaEm: null,
-  fixadaPor: null,
-  arquivo: null,
+  author: "marina",
+  kind: "text",
+  messageText: "primeira",
+  createdAt: 1,
+  pinnedAt: null,
+  pinnedBy: null,
+  attachment: null,
   ...extra,
 });
 
-function open({ sala = {}, chat = {} }: { sala?: Partial<Room>; chat?: object } = {}) {
+function open({ room = {}, chat = {} }: { room?: Partial<Room>; chat?: object } = {}) {
   useCall.setState({
     mode: "server",
     authenticated: true,
@@ -40,7 +40,7 @@ function open({ sala = {}, chat = {} }: { sala?: Partial<Room>; chat?: object } 
     name: "marina",
     myId: "eu",
     room: null,
-    textRoom: { ...ROOM, ...sala },
+    textRoom: { ...ROOM, ...room },
     rooms: [
       {
         code: "MURAL",
@@ -49,7 +49,7 @@ function open({ sala = {}, chat = {} }: { sala?: Partial<Room>; chat?: object } 
         icon: "✎",
         tipo: "texto",
         count: 1,
-        podeConversar: sala.podeConversar !== false,
+        podeConversar: room.podeConversar !== false,
       },
     ],
   });
@@ -84,7 +84,7 @@ describe("text room", () => {
   });
 
   it("respects permission to chat", () => {
-    open({ sala: { podeConversar: false } });
+    open({ room: { podeConversar: false } });
     render(<TextRoom />);
     expect(screen.getByTestId("chat-bloqueado")).toBeInTheDocument();
     expect(screen.queryByTestId("chat-field")).toBeNull();
@@ -99,7 +99,7 @@ describe("text room", () => {
 
   it("the Pinned tab shows the pinned messages", async () => {
     open({
-      chat: { pinned: [message({ id: "f1", texto: "fixada", fixadaEm: 2, fixadaPor: "marina" })] },
+      chat: { pinned: [message({ id: "f1", messageText: "fixada", pinnedAt: 2, pinnedBy: "marina" })] },
     });
     render(<TextRoom />);
     await userEvent.click(screen.getByTestId("tab-pinned"));

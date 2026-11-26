@@ -6,7 +6,7 @@ import type { LinkPreview } from "@/types/chat";
  * the page. The image comes from the website itself (it does not go through the Vértice server).
  */
 export function LinkPreviewCard({ preview }: { preview: LinkPreview }) {
-  const imageOnly = !preview.titulo && !preview.descricao;
+  const imageOnly = !preview.title && !preview.description;
   return (
     <a
       className={`chat-preview${imageOnly ? " is-image" : ""}`}
@@ -18,11 +18,11 @@ export function LinkPreviewCard({ preview }: { preview: LinkPreview }) {
       {!imageOnly && (
         <span className="chat-preview-text">
           <small>{preview.site}</small>
-          {preview.titulo && <b>{preview.titulo}</b>}
-          {preview.descricao && <span>{preview.descricao}</span>}
+          {preview.title && <b>{preview.title}</b>}
+          {preview.description && <span>{preview.description}</span>}
         </span>
       )}
-      {preview.imagem && <img src={preview.imagem} alt="" loading="lazy" referrerPolicy="no-referrer" />}
+      {preview.image && <img src={preview.image} alt="" loading="lazy" referrerPolicy="no-referrer" />}
     </a>
   );
 }

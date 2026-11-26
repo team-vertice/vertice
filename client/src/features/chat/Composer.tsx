@@ -210,7 +210,7 @@ export function Composer() {
     const audio = await current.stop();
     const now = new Date();
     const name = `voice-${now.toISOString().slice(0, 19).replace(/[:T]/g, "-")}.${extensionOf(audio.type)}`;
-    void uploadFile(audio, name, "voz");
+    void uploadFile(audio, name, "voice");
   }
 
   if (!canChat)
