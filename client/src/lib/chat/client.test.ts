@@ -67,7 +67,7 @@ describe("chat client", () => {
 
   beforeEach(() => {
     canal = canalFalso();
-    desligar = connectChat({ canal, meuNome: () => "ana", servidor: () => "http://srv:1" });
+    desligar = connectChat({ channel: canal, myName: () => "ana", server: () => "http://srv:1" });
     useChat.getState().joinRoom(null);
     useCall.setState({ room: null, textRoom: null });
   });

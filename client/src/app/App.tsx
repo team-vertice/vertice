@@ -214,9 +214,9 @@ export function App() {
   useEffect(
     () =>
       connectChat({
-        canal: canalDeSinalizacao(),
-        meuNome: () => useCall.getState().name,
-        servidor: serverHttpAddress,
+        channel: canalDeSinalizacao(),
+        myName: () => useCall.getState().name,
+        server: serverHttpAddress,
       }),
     [],
   );

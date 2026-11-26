@@ -1,5 +1,5 @@
 // The client-side chat: speaks protocol `chat:*` over the channel
-// flag that already exists and uploads files by HTTP. It just depends on the interface
+// flag that already exists and uploads files by HTTP. It only depends on the interface
 // channel — not the runtime, not WebRTC, not the audio.
 import { i18n } from "@/i18n";
 import { translateServerMessage } from "@/lib/serverMessages";
@@ -18,16 +18,16 @@ export interface ChatChannel {
   readonly token: string | null;
 }
 
-interface ChatLink {
-  canal: ChatChannel;
-  meuNome: () => string;
+interface ChatConnection {
+  channel: ChatChannel;
+  myName: () => string;
   /**
  * Server address HTTP, without slash at the end.
  */
-  servidor: () => string;
+  server: () => string;
 }
 
-let link: ChatLink | null = null;
+let connection: ChatConnection | null = null;
 /**
  * Passwords for text rooms opened this session, to reopen after an outage.
  */
@@ -40,10 +40,10 @@ const newLocalId = () =>
  * Connect chat to the channel. Entering a room (or returning to it after a fall)
  * reloads history; the rest are the `chat:*` messages.
  */
-export function connectChat(newItem: ChatLink): () => void {
-  link = newItem;
+export function connectChat(newConnection: ChatConnection): () => void {
+  connection = newConnection;
   const chat = () => useChat.getState();
-  const desligar = newItem.canal.aoReceber((message) => {
+  const disconnect = newConnection.channel.aoReceber((message) => {
     switch (message.type) {
       case "room-joined":
         chat().joinRoom(message.room.code);
@@ -59,26 +59,26 @@ export function connectChat(newItem: ChatLink): () => void {
         return;
       case "retomado": {
         // Messages may have arrived during the fall: ask for everything again.
-        const aberta = useCall.getState().textRoom;
-        if (aberta && chat().room === aberta.code) {
+        const openRoom = useCall.getState().textRoom;
+        if (openRoom && chat().room === openRoom.code) {
           // Text room: reopen the channel (the reading session died with the
           // connection) with the password that has already been used.
           chat().setLoading(true);
-          link?.canal.enviar({
+          connection?.channel.enviar({
             type: "sala:abrir",
-            code: aberta.code,
-            password: textPasswords.get(aberta.code),
+            code: openRoom.code,
+            password: textPasswords.get(openRoom.code),
           });
         } else if (chat().outside && chat().room) {
-          link?.canal.enviar({ type: "chat:espiar", sala: chat().room! });
+          connection?.channel.enviar({ type: "chat:espiar", sala: chat().room! });
           chat().setLoading(true);
         } else requestHistory();
         return;
       }
       case "rooms": {
         // The room I only read in disappeared from the list: there is nothing left to read.
-        const text = useCall.getState().textRoom;
-        if (text && !message.rooms.some((r) => r.code === text.code)) {
+        const textRoom = useCall.getState().textRoom;
+        if (textRoom && !message.rooms.some((r) => r.code === textRoom.code)) {
           useCall.getState().setTextRoom(null);
           if (chat().outside) stopPeeking();
           return;
@@ -92,7 +92,7 @@ export function connectChat(newItem: ChatLink): () => void {
       case "chat:mensagem":
         chat().receive(message.mensagem, {
           idLocal: message.idLocal,
-          fromOtherPerson: message.mensagem.autor !== newItem.meuNome(),
+          fromOtherPerson: message.mensagem.autor !== newConnection.myName(),
         });
         notifyIfNeeded(message.mensagem);
         return;
@@ -133,8 +133,8 @@ export function connectChat(newItem: ChatLink): () => void {
     }
   });
   return () => {
-    desligar();
-    if (link === newItem) link = null;
+    disconnect();
+    if (connection === newConnection) connection = null;
   };
 }
 
@@ -142,7 +142,7 @@ export function connectChat(newItem: ChatLink): () => void {
  * She left the room: her chat disappears from the screen.
  */
 export function leaveChat(): void {
-  if (useChat.getState().outside) link?.canal.enviar({ type: "chat:parar-de-espiar" });
+  if (useChat.getState().outside) connection?.channel.enviar({ type: "chat:parar-de-espiar" });
   useChat.getState().joinRoom(null);
   useChat.getState().closeChat();
 }
@@ -151,15 +151,15 @@ export function leaveChat(): void {
  * Open a text room in the center: read and write without joining the call. The
  * server checks access/password and responds `sala-aberta`.
  */
-export function openTextRoom(codigo: string, password?: string): void {
-  const room = useCall.getState().rooms.find((item) => item.code === codigo);
+export function openTextRoom(code: string, password?: string): void {
+  const room = useCall.getState().rooms.find((item) => item.code === code);
   if (!room || room.tipo !== "texto") return;
-  if (password) textPasswords.set(codigo, password);
+  if (password) textPasswords.set(code, password);
   useCall.getState().closePasswordPrompt();
   // The history is only included if the room is already chosen on the client's side.
-  useChat.getState().peekRoom(codigo);
+  useChat.getState().peekRoom(code);
   useChat.getState().closeChat();
-  link?.canal.enviar({ type: "sala:abrir", code: codigo, password: password });
+  connection?.channel.enviar({ type: "sala:abrir", code, password });
 }
 
 /**
@@ -169,44 +169,44 @@ export function closeTextRoom(): void {
   const call = useCall.getState();
   if (!call.textRoom) return;
   call.setTextRoom(null);
-  const voice = call.room?.code ?? null;
+  const voiceRoom = call.room?.code ?? null;
   // Without a voice room, the chat will no longer have a room at all — and the drawer will not
-  // reappears showing the channel you just closed.
-  if (useChat.getState().outside) link?.canal.enviar({ type: "chat:parar-de-espiar" });
-  useChat.getState().joinRoom(voice);
-  if (voice) requestHistory();
+  // reappear showing the channel you just closed.
+  if (useChat.getState().outside) connection?.channel.enviar({ type: "chat:parar-de-espiar" });
+  useChat.getState().joinRoom(voiceRoom);
+  if (voiceRoom) requestHistory();
   else useChat.getState().closeChat();
 }
 
 /**
  * Open a room's chat without joining the call: read and write, only where the server
- * leaves (rooms without password). The room the person is already in opens the normal chat.
+ * allows (rooms without password). The room the person is already in opens the normal chat.
  */
-export function peekChat(codigo: string): void {
+export function peekChat(code: string): void {
   const call = useCall.getState();
   // The drawer takes the place of the text room, if there was one open: the panel
   // central and the drawer show different chats, and the central one would have the
   // wrong (the title of one and the messages of the other).
   if (call.textRoom) call.setTextRoom(null);
-  if (call.room?.code === codigo) {
-    // It's the room I'm in: her chat instead of any outside reading.
+  if (call.room?.code === code) {
+    // It's the room I'm in: its chat instead of any outside reading.
     if (useChat.getState().outside) stopPeeking();
     useChat.getState().openChat();
     return;
   }
-  useChat.getState().peekRoom(codigo);
-  link?.canal.enviar({ type: "chat:espiar", sala: codigo });
+  useChat.getState().peekRoom(code);
+  connection?.channel.enviar({ type: "chat:espiar", sala: code });
 }
 
 /**
  * End reading from outside: return to the chat room the person is in, or,
- * If it's not in any, close the drawer.
+ * if they are not in any, close the drawer.
  */
 export function stopPeeking(): void {
-  link?.canal.enviar({ type: "chat:parar-de-espiar" });
-  const minha = useCall.getState().room?.code ?? null;
-  useChat.getState().joinRoom(minha);
-  if (minha) requestHistory();
+  connection?.channel.enviar({ type: "chat:parar-de-espiar" });
+  const currentRoom = useCall.getState().room?.code ?? null;
+  useChat.getState().joinRoom(currentRoom);
+  if (currentRoom) requestHistory();
   else useChat.getState().closeChat();
 }
 
@@ -218,96 +218,100 @@ export function closeChat(): void {
   useChat.getState().closeChat();
 }
 
-export function requestHistory(antesDe?: number): void {
-  const { outside: deFora, room } = useChat.getState();
-  if (antesDe) useChat.getState().setLoading(true);
-  const lendo = deFora && room ? { sala: room } : {};
-  link?.canal.enviar(antesDe ? { type: "chat:historico", antesDe, ...lendo } : { type: "chat:historico", ...lendo });
+export function requestHistory(before?: number): void {
+  const { outside, room } = useChat.getState();
+  if (before) useChat.getState().setLoading(true);
+  const peeking = outside && room ? { sala: room } : {};
+  connection?.channel.enviar(
+    before
+      ? { type: "chat:historico", antesDe: before, ...peeking }
+      : { type: "chat:historico", ...peeking },
+  );
 }
 
 export function loadOlder(): void {
-  const primeira = useChat.getState().messages[0];
-  if (primeira) requestHistory(primeira.criadaEm);
+  const first = useChat.getState().messages[0];
+  if (first) requestHistory(first.criadaEm);
 }
 
 export function sendText(text: string): void {
   const clean = text.trim();
   if (!clean) return;
-  link?.canal.enviar({ type: "chat:enviar", texto: clean, idLocal: newLocalId() });
+  connection?.channel.enviar({ type: "chat:enviar", texto: clean, idLocal: newLocalId() });
 }
 
 export function pin(id: string, pin: boolean): void {
-  link?.canal.enviar({ type: "chat:pin", id, pin: pin });
+  connection?.channel.enviar({ type: "chat:pin", id, pin });
 }
 
 /**
  * Only the person who sent it can request deletion; the server confirms the permission.
  */
 export function deleteMessage(id: string): void {
-  link?.canal.enviar({ type: "chat:deleteMessage", id });
+  connection?.channel.enviar({ type: "chat:deleteMessage", id });
 }
 
 /**
  * The URL that comes from the server is relative to it, not the page.
  */
-export function fileUrl(relativa: string): string {
-  return `${link?.servidor() ?? ""}${relativa}`;
+export function fileUrl(relative: string): string {
+  return `${connection?.server() ?? ""}${relative}`;
 }
 
 /**
  * Upload a file (or a voice recording) to the room. Progress appears in
- * drawer as "sending" item; When the server announces the message, it
+ * drawer as "sending" item; when the server announces the message, it
  * replaces the pending with the local id.
  */
 export function uploadFile(
   file: Blob,
   name: string,
-  tipo: Exclude<ChatItemType, "texto"> = "arquivo",
+  type: Exclude<ChatItemType, "texto"> = "arquivo",
 ): Promise<void> {
   const chat = useChat.getState();
   const idLocal = newLocalId();
   chat.addPending(idLocal, name);
-  const atual = link;
-  if (!atual?.canal.token) {
+  const current = connection;
+  if (!current?.channel.token) {
     chat.fail(idLocal, i18n.t("chat.errors.offline"));
     return Promise.resolve();
   }
   return new Promise((resolve) => {
-    const pedido = new XMLHttpRequest();
-    pedido.open("POST", `${atual.servidor()}/chat/arquivos`);
-    pedido.setRequestHeader("Authorization", `Bearer ${atual.canal.token}`);
-    pedido.setRequestHeader("Content-Type", file.type || "application/octet-stream");
-    pedido.setRequestHeader("X-Vertice-Nome", encodeURIComponent(name));
-    pedido.setRequestHeader("X-Vertice-Tipo", tipo);
-    pedido.setRequestHeader("X-Vertice-Id-Local", idLocal);
-    pedido.upload.onprogress = (event) => {
+    const request = new XMLHttpRequest();
+    request.open("POST", `${current.server()}/chat/arquivos`);
+    request.setRequestHeader("Authorization", `Bearer ${current.channel.token}`);
+    request.setRequestHeader("Content-Type", file.type || "application/octet-stream");
+    request.setRequestHeader("X-Vertice-Nome", encodeURIComponent(name));
+    request.setRequestHeader("X-Vertice-Tipo", type);
+    request.setRequestHeader("X-Vertice-Id-Local", idLocal);
+    request.upload.onprogress = (event) => {
       if (event.lengthComputable)
         useChat.getState().setProgress(idLocal, event.loaded / event.total);
     };
-    pedido.onload = () => {
-      if (pedido.status !== 201) {
-        let motivo = i18n.t("chat.errors.upload");
+    request.onload = () => {
+      if (request.status !== 201) {
+        let reason = i18n.t("chat.errors.upload");
         try {
-          const error = JSON.parse(pedido.responseText).erro as
+          const serverError = JSON.parse(request.responseText).erro as
             | string
             | undefined;
-          if (error) motivo = translateServerMessage(error);
+          if (serverError) reason = translateServerMessage(serverError);
         } catch {
           /*
  * disembodied response
  */
         }
-        useChat.getState().fail(idLocal, motivo);
+        useChat.getState().fail(idLocal, reason);
       }
-      // If successful, the person who removes the pendant announces the message in the room.
+      // If successful, the person who removes the pending announces the message in the room.
       resolve();
     };
-    pedido.onerror = () => {
+    request.onerror = () => {
       useChat
         .getState()
         .fail(idLocal, i18n.t("chat.errors.connectionLost"));
       resolve();
     };
-    pedido.send(file);
+    request.send(file);
   });
 }
