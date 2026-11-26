@@ -83,8 +83,8 @@ describe("admin page", () => {
     assert.match(PAGE, /startPolling/);
     assert.match(PAGE, /status\.polling/);
     assert.ok(
-      PAGE.indexOf("\n  load();\n  ligar();") <
-        PAGE.indexOf("// ---- temas"),
+      PAGE.indexOf("\n  load();\n  connectLive();") <
+        PAGE.indexOf("// ---- themes"),
     );
   });
 
