@@ -369,7 +369,7 @@ function chatMessage(value: Record<string, unknown>, direction: Direction): Reco
 function translateMessage(value: Record<string, unknown>, direction: Direction): Record<string, unknown> {
   const type = String(value.type);
   // Chat already speaks the English contract end-to-end.
-  if (type.startsWith("chat:")) return { ...value };
+  if (type.startsWith("chat:") || type.startsWith("effect:")) return { ...value };
   // WebRTC signaling and ICE configuration are opaque: `description`,
   // `candidate`, `username` and `credential` are browser objects/protocol
   // fields. Translating `credential` to `credencial` made the client drop every

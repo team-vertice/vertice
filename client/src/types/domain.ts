@@ -156,9 +156,9 @@ export type SoundNotice =
  */
 export interface Effect {
   id: string;
-  texto: string;
-  icone: string;
-  autor: string;
+  text: string;
+  icon: string;
+  author: string;
   mime: string;
-  criadoEm: number;
+  createdAt: number;
 }

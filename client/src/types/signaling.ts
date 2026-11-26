@@ -384,7 +384,7 @@ export type ServerMessage =
   | { type: "peer-updated"; peer: RemotePeer }
   | { type: "peer-left"; id: string }
   | { type: "shake"; from: string }
-  | { type: "effect:list"; effects: Effect[] }
+  | { type: "effect:listed"; effects: Effect[] }
   | { type: "effect:new"; effect: Effect }
   | { type: "effect:removed"; id: string }
   | { type: "effect:played"; from: string; id: string; icon: string; text: string }

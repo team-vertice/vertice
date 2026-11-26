@@ -441,10 +441,10 @@ export type ServerMessage =
   | { type: "peer-updated"; peer: RemotePeer }
   | { type: "peer-left"; id: string }
   | { type: "shake"; from: string }
-  | { type: "efeito:lista"; efeitos: Effect[] }
-  | { type: "efeito:novo"; efeito: Effect }
-  | { type: "efeito:removido"; id: string }
-  | { type: "efeito:tocou"; from: string; id: string; icone: string; texto: string }
+  | { type: "effect:listed"; effects: Effect[] }
+  | { type: "effect:new"; effect: Effect }
+  | { type: "effect:removed"; id: string }
+  | { type: "effect:played"; from: string; id: string; icon: string; text: string }
   | { type: "signal"; from: string; signal: WebRTCSignal }
   | { type: "member-movido"; id: string; sala: string; nome: string }
   | { type: "moderacao:estado"; mudo: boolean; surdo: boolean }
@@ -563,8 +563,8 @@ export type ClientMessage =
   | { type: "status"; status: PresenceStatus }
   | { type: "signal"; to: string; signal: WebRTCSignal }
   | { type: "shake"; to?: string }
-  | { type: "efeito:listar" }
-  | { type: "efeito:tocar"; id: string }
-  | { type: "efeito:remover"; id: string }
+  | { type: "effect:list" }
+  | { type: "effect:play"; id: string }
+  | { type: "effect:remove"; id: string }
   | { type: "pong" }
   | ChatMessageToServer;

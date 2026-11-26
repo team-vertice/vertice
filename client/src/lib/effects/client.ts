@@ -62,7 +62,7 @@ async function playSound(id: string): Promise<void> {
 
 export function connectEffects(newConnection: Connection): () => void {
   connection = newConnection;
-  const requestList = () => newConnection.channel.send({ type: "efeito:listar" });
+  const requestList = () => newConnection.channel.send({ type: "effect:list" });
   const disconnect = newConnection.channel.onMessage((message) => {
     switch (message.type) {
       // Once identified (or after returning from a fall), ask for the list.
@@ -70,20 +70,20 @@ export function connectEffects(newConnection: Connection): () => void {
       case "retomado":
         requestList();
         return;
-      case "efeito:lista":
-        useEffects.getState().setList(message.efeitos);
+      case "effect:listed":
+        useEffects.getState().setList(message.effects);
         return;
-      case "efeito:novo":
-        useEffects.getState().add(message.efeito);
-        void load(message.efeito.id); // already leaves it decoded for the first ring
+      case "effect:new":
+        useEffects.getState().add(message.effect);
+        void load(message.effect.id); // already leaves it decoded for the first ring
         return;
-      case "efeito:removido":
+      case "effect:removed":
         useEffects.getState().remove(message.id);
         buffers.delete(message.id);
         return;
-      case "efeito:tocou": {
+      case "effect:played": {
         const { show, hide } = useEffects.getState();
-        show(message.from, { icon: message.icone, text: message.texto });
+        show(message.from, { icon: message.icon, text: message.text });
         const tap = useEffects.getState().playing[message.from]?.tap;
         if (tap !== undefined)
           window.setTimeout(() => hide(message.from, tap), ICON_DURATION_MS);
@@ -103,11 +103,11 @@ export function connectEffects(newConnection: Connection): () => void {
 export const playEffect = (id: string): void => {
   // Surdo does not use the effects (the server also refuses).
   if (useAudio.getState().deafened) return;
-  connection?.channel.send({ type: "efeito:tocar", id });
+  connection?.channel.send({ type: "effect:play", id });
 };
 
 export const removeEffect = (id: string): void =>
-  connection?.channel.send({ type: "efeito:remover", id });
+  connection?.channel.send({ type: "effect:remove", id });
 
 function toBase64(blob: Blob): Promise<string> {
   return new Promise((resolve, reject) => {

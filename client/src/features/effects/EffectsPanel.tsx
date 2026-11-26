@@ -434,31 +434,31 @@ export function EffectsPanel({ anchor, onClose }: Props) {
                   type="button"
                   className="effect-play"
                   title={t("effects.playTitle", {
-                    nome: effect.texto,
-                    autor: effect.autor,
+                    nome: effect.text,
+                    autor: effect.author,
                   })}
                   disabled={!room || deafened}
                   data-testid={`effect-${effect.id}`}
                   onClick={() => playEffect(effect.id)}
                 >
                   <EffectIcon
-                    icon={effect.icone}
+                    icon={effect.icon}
                     className="effect-icon"
                   />
-                  <span className="effect-text">{effect.texto}</span>
+                  <span className="effect-text">{effect.text}</span>
                 </button>
                 <button
                   type="button"
                   className="effect-remove"
-                  title={t("effects.removeTitle", { nome: effect.texto })}
+                  title={t("effects.removeTitle", { nome: effect.text })}
                   aria-label={t("effects.removeTitle", {
-                    nome: effect.texto,
+                    nome: effect.text,
                   })}
                   data-testid={`remove-effect-${effect.id}`}
                   onClick={() => {
                     if (
                       window.confirm(
-                        t("effects.removeConfirm", { nome: effect.texto }),
+                        t("effects.removeConfirm", { nome: effect.text }),
                       )
                     )
                       removeEffect(effect.id);

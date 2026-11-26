@@ -15,11 +15,11 @@ vi.mock("@/lib/effects/client", () => client);
 const ancora = new DOMRect(10, 10, 40, 40);
 const efeito = (id: string, text: string) => ({
   id,
-  texto: text,
-  icone: "👏",
-  autor: "ana",
+  text: text,
+  icon: "👏",
+  author: "ana",
   mime: "audio/webm",
-  criadoEm: 1,
+  createdAt: 1,
 });
 
 describe("effects panel", () => {
