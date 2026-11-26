@@ -55,8 +55,8 @@ const rooms: RoomSummary[] = [
 ];
 
 const mount = (
-  onManageRoom: (codigo: string) => void = () => {},
-  onManageGroup: (grupo: { id: string; nome: string }) => void = () => {},
+  onManageRoom: (code: string) => void = () => {},
+  onManageGroup: (group: { id: string; nome: string }) => void = () => {},
   onHome?: () => void,
 ) =>
   render(
@@ -89,36 +89,36 @@ const readLayout = () =>
     soltas: string[];
   };
 
-const groupRooms = (indice: number) => readLayout().grupos[indice]?.salas ?? [];
+const groupRooms = (index: number) => readLayout().grupos[index]?.salas ?? [];
 
 /**
  * Center of simulated range of a room (or any target with date code).
  */
-const centro = (codigo: string) => {
-  const box = document!.querySelector(`[data-code="${codigo}"]`)!.getBoundingClientRect();
+const center = (code: string) => {
+  const box = document!.querySelector(`[data-code="${code}"]`)!.getBoundingClientRect();
   return box.top + (box.bottom - box.top) / 2;
 };
 
 /**
  * jsdom doesn't measure anything: each line becomes a 40 px strip, in the order of DOM.
  */
-const simularAlturas = () => {
-  const linhas = [
+const simulateHeights = () => {
+  const rows = [
     ...document.querySelectorAll<HTMLElement>(
       ".room-item, .room-group-title, .room-group-empty",
     ),
   ];
-  linhas.forEach((linha, indice) => {
-    linha.getBoundingClientRect = () =>
+  rows.forEach((row, index) => {
+    row.getBoundingClientRect = () =>
       ({
-        top: indice * 40,
-        bottom: indice * 40 + 38,
+        top: index * 40,
+        bottom: index * 40 + 38,
         height: 38,
         left: 0,
         right: 200,
         width: 200,
         x: 0,
-        y: indice * 40,
+        y: index * 40,
         toJSON: () => ({}),
       }) as DOMRect;
   });
@@ -127,19 +127,19 @@ const simularAlturas = () => {
 /**
  * jsdom doesn't measure anything: each group becomes a block of 200 px, in the order of DOM.
  */
-const simularGrupos = () => {
+const simulateGroups = () => {
   const groups = [...document.querySelectorAll<HTMLElement>(".room-group[data-group]")];
-  groups.forEach((group, indice) => {
+  groups.forEach((group, index) => {
     group.getBoundingClientRect = () =>
       ({
-        top: indice * 200,
-        bottom: indice * 200 + 200,
+        top: index * 200,
+        bottom: index * 200 + 200,
         height: 200,
         left: 0,
         right: 200,
         width: 200,
         x: 0,
-        y: indice * 200,
+        y: index * 200,
         toJSON: () => ({}),
       }) as DOMRect;
   });
@@ -155,11 +155,11 @@ describe("list of rooms with participants", () => {
   });
 
   it("opens the shop on a server and your themes in local mode", () => {
-    const abrir = vi.fn();
+    const open = vi.fn();
     const { rerender } = render(
       <Sidebar
         onOpenAccount={() => {}}
-        onOpenThemes={abrir}
+        onOpenThemes={open}
         onCreateRoom={() => {}}
         onManageRoom={() => {}}
         onManageGroup={() => {}}
@@ -167,13 +167,13 @@ describe("list of rooms with participants", () => {
     );
     expect(screen.getByTestId("open-themes")).toHaveTextContent(/lojinha|shop|tienda/i);
     fireEvent.click(screen.getByTestId("open-themes"));
-    expect(abrir).toHaveBeenCalledOnce();
+    expect(open).toHaveBeenCalledOnce();
 
     useCall.setState({ mode: "local" });
     rerender(
       <Sidebar
         onOpenAccount={() => {}}
-        onOpenThemes={abrir}
+        onOpenThemes={open}
         onCreateRoom={() => {}}
         onManageRoom={() => {}}
         onManageGroup={() => {}}
@@ -266,10 +266,10 @@ describe("list of rooms with participants", () => {
     expect(within(text).getByTestId("room-MURAL")).toBeInTheDocument();
 
     // Text channel: "#" dashed and uncounted; voice room: icon and pill.
-    const canal = screen.getByTestId("room-MURAL");
-    expect(canal.querySelector(".room-glyph")).toHaveTextContent("#");
-    expect(canal.querySelector(".room-glyph")).toHaveClass("is-text");
-    expect(canal.querySelector(".room-count")).toBeNull();
+    const channel = screen.getByTestId("room-MURAL");
+    expect(channel.querySelector(".room-glyph")).toHaveTextContent("#");
+    expect(channel.querySelector(".room-glyph")).toHaveClass("is-text");
+    expect(channel.querySelector(".room-count")).toBeNull();
 
     expect(screen.getByTestId("room-PATIO").querySelector(".room-glyph")).toHaveTextContent("⌁");
     expect(screen.getByTestId("room-PATIO").querySelector(".room-count")).toHaveClass("is-full");
@@ -335,10 +335,10 @@ describe("list of rooms with participants", () => {
 
   it("dragging the handle puts the room in the other's place, within the group", () => {
     mount();
-    simularAlturas();
-    const alca = screen.getByTestId("handle-ESTUDIO");
+    simulateHeights();
+    const handle = screen.getByTestId("handle-ESTUDIO");
     const patio = document.querySelector('[data-code="PATIO"]')!.getBoundingClientRect();
-    fireEvent.pointerDown(alca, { button: 0, pointerId: 1, clientY: centro("ESTUDIO") });
+    fireEvent.pointerDown(handle, { button: 0, pointerId: 1, clientY: center("ESTUDIO") });
     fireEvent.pointerMove(document.body, { pointerId: 1, clientY: patio.top + 4 });
     fireEvent.pointerUp(document.body, { pointerId: 1, clientY: patio.top + 4 });
 
@@ -353,10 +353,10 @@ describe("list of rooms with participants", () => {
 
   it("dragging to another group mixes voice and text", () => {
     mount();
-    simularAlturas();
-    const alca = screen.getByTestId("handle-MURAL");
+    simulateHeights();
+    const handle = screen.getByTestId("handle-MURAL");
     const patio = document.querySelector('[data-code="PATIO"]')!.getBoundingClientRect();
-    fireEvent.pointerDown(alca, { button: 0, pointerId: 1, clientY: centro("MURAL") });
+    fireEvent.pointerDown(handle, { button: 0, pointerId: 1, clientY: center("MURAL") });
     fireEvent.pointerMove(document.body, { pointerId: 1, clientY: patio.top + 4 });
     fireEvent.pointerUp(document.body, { pointerId: 1, clientY: patio.top + 4 });
 
@@ -369,15 +369,15 @@ describe("list of rooms with participants", () => {
 
   it("the arrows on the handle move up and down the room; Ctrl changes group", () => {
     mount();
-    const alca = screen.getByTestId("handle-ESTUDIO");
-    fireEvent.keyDown(alca, { key: "ArrowUp" });
+    const handle = screen.getByTestId("handle-ESTUDIO");
+    fireEvent.keyDown(handle, { key: "ArrowUp" });
     expect(groupRooms(0)).toEqual(["ESTUDIO", "PATIO", "COFRE"]);
 
-    fireEvent.keyDown(alca, { key: "ArrowDown" });
+    fireEvent.keyDown(handle, { key: "ArrowDown" });
     expect(groupRooms(0)).toEqual(["PATIO", "ESTUDIO", "COFRE"]);
 
     // Ctrl+↓ takes you to the next group at the end.
-    fireEvent.keyDown(alca, { key: "ArrowDown", ctrlKey: true });
+    fireEvent.keyDown(handle, { key: "ArrowDown", ctrlKey: true });
     expect(groupRooms(1)).toEqual(["MURAL", "ESTUDIO"]);
   });
 
@@ -405,8 +405,8 @@ describe("list of rooms with participants", () => {
 
   it("the arrows in the group handle move up and down the entire category", () => {
     mount();
-    const alca = screen.getByTestId("move-group-g-texto");
-    fireEvent.keyDown(alca, { key: "ArrowUp" });
+    const handle = screen.getByTestId("move-group-g-texto");
+    fireEvent.keyDown(handle, { key: "ArrowUp" });
     expect(readLayout().grupos.map((group) => group.id)).toEqual([
       "g-texto",
       "g-voz",
@@ -415,7 +415,7 @@ describe("list of rooms with participants", () => {
     expect(groupRooms(0)).toEqual(["MURAL"]);
     expect(groupRooms(1)).toEqual(["PATIO", "ESTUDIO", "COFRE"]);
 
-    fireEvent.keyDown(alca, { key: "ArrowDown" });
+    fireEvent.keyDown(handle, { key: "ArrowDown" });
     expect(readLayout().grupos.map((group) => group.id)).toEqual([
       "g-voz",
       "g-texto",
@@ -424,9 +424,9 @@ describe("list of rooms with participants", () => {
 
   it("dragging the group handle changes the order of the groups, without touching the rooms", () => {
     mount();
-    simularGrupos();
-    const alca = screen.getByTestId("move-group-g-texto");
-    fireEvent.pointerDown(alca, { button: 0, clientY: 300 });
+    simulateGroups();
+    const handle = screen.getByTestId("move-group-g-texto");
+    fireEvent.pointerDown(handle, { button: 0, clientY: 300 });
     // Pointer in the middle of the first group: the second enters before it.
     fireEvent.pointerMove(window, { clientY: 20 });
     fireEvent.pointerUp(window);
@@ -464,10 +464,10 @@ describe("list of rooms with participants", () => {
   it("creates, renames and removes groups", () => {
     mount();
     fireEvent.click(screen.getByTestId("new-group"));
-    const campo = screen.getByLabelText("Nome do grupo") as HTMLInputElement;
-    expect(campo.value).toBe("Novo grupo");
-    fireEvent.change(campo, { target: { value: "Música" } });
-    fireEvent.keyDown(campo, { key: "Enter" });
+    const field = screen.getByLabelText("Nome do grupo") as HTMLInputElement;
+    expect(field.value).toBe("Novo grupo");
+    fireEvent.change(field, { target: { value: "Música" } });
+    fireEvent.keyDown(field, { key: "Enter" });
     expect(screen.getByText("Música")).toBeInTheDocument();
     expect(readLayout().grupos.map((group) => group.nome)).toEqual([
       "Salas de voz",
@@ -477,9 +477,9 @@ describe("list of rooms with participants", () => {
 
     const voice = screen.getByText("Salas de voz").closest(".room-group") as HTMLElement;
     fireEvent.click(within(voice).getByLabelText("Renomear Salas de voz"));
-    const renomear = screen.getByLabelText("Nome do grupo") as HTMLInputElement;
-    fireEvent.change(renomear, { target: { value: "Conversas" } });
-    fireEvent.keyDown(renomear, { key: "Enter" });
+    const renameInput = screen.getByLabelText("Nome do grupo") as HTMLInputElement;
+    fireEvent.change(renameInput, { target: { value: "Conversas" } });
+    fireEvent.keyDown(renameInput, { key: "Enter" });
     expect(screen.getByText("Conversas")).toBeInTheDocument();
 
     const text = screen.getByText("Canais de texto").closest(".room-group") as HTMLElement;
@@ -583,9 +583,9 @@ describe("list of rooms with participants", () => {
 
   it("the collapse button is on the room row, not inside the list", () => {
     mount();
-    const linha = screen.getByTestId("collapse-participants-PATIO").closest(".room-row");
-    expect(linha).not.toBeNull();
-    expect(linha).toContainElement(screen.getByTestId("room-PATIO"));
+    const row = screen.getByTestId("collapse-participants-PATIO").closest(".room-row");
+    expect(row).not.toBeNull();
+    expect(row).toContainElement(screen.getByTestId("room-PATIO"));
     expect(screen.getByTestId("participants-PATIO").closest(".room-row")).toBeNull();
   });
 
@@ -633,23 +633,23 @@ describe("list of rooms with participants", () => {
       platform: "linux",
     };
     useCall.setState({ mode: "local" });
-    const abrir = vi.fn();
+    const open = vi.fn();
     render(
       <Sidebar
         onOpenAccount={() => {}}
-        onOpenVpn={abrir}
+        onOpenVpn={open}
         onCreateRoom={() => {}}
         onManageRoom={() => {}}
         onManageGroup={() => {}}
       />,
     );
     fireEvent.click(screen.getByTestId("open-vpn"));
-    expect(abrir).toHaveBeenCalledOnce();
+    expect(open).toHaveBeenCalledOnce();
     delete (window as unknown as { vertice?: unknown }).vertice;
   });
 
   it("mobile: opens as a drawer and has its own close button", () => {
-    const fechar = vi.fn();
+    const close = vi.fn();
     render(
       <Sidebar
         onOpenAccount={() => {}}
@@ -657,11 +657,11 @@ describe("list of rooms with participants", () => {
         onManageRoom={() => {}}
         onManageGroup={() => {}}
         mobileOpen
-        onCloseMenu={fechar}
+        onCloseMenu={close}
       />,
     );
     expect(document.querySelector(".sidebar")).toHaveClass("is-mobile-open");
     fireEvent.click(screen.getByTestId("close-menu"));
-    expect(fechar).toHaveBeenCalledOnce();
+    expect(close).toHaveBeenCalledOnce();
   });
 });

@@ -46,7 +46,7 @@ const anexo = (name: string, mime: string, size = 2048) => ({
   url: `/chat/arquivos/${name}`,
 });
 
-function abrirCom(messages: ChatMessage[]) {
+function openWith(messages: ChatMessage[]) {
   const chat = useChat.getState();
   chat.joinRoom("PATIO");
   chat.applyHistory({
@@ -73,7 +73,7 @@ describe("chat drawer", () => {
   });
 
   it("shows each type of item in the right way", () => {
-    abrirCom([
+    openWith([
       item("t", { texto: "olá" }),
       item("i", { tipo: "arquivo", arquivo: anexo("foto.png", "image/png") }),
       item("a", { tipo: "voz", arquivo: anexo("voz.webm", "audio/webm") }),
@@ -100,7 +100,7 @@ describe("chat drawer", () => {
   });
 
   it("clicking the image opens the viewer; ← → navigate; Esc closes", () => {
-    abrirCom([
+    openWith([
       item("i1", { tipo: "arquivo", arquivo: anexo("um.png", "image/png") }),
       item("t", { texto: "no meio" }),
       item("i2", { tipo: "arquivo", arquivo: anexo("dois.png", "image/png") }),
@@ -118,7 +118,7 @@ describe("chat drawer", () => {
   });
 
   it("YouTube link becomes cover; the player only loads on click, without microphone or camera", () => {
-    abrirCom([item("y", { texto: "olha https://youtu.be/dQw4w9WgXcQ" })]);
+    openWith([item("y", { texto: "olha https://youtu.be/dQw4w9WgXcQ" })]);
     expect(screen.queryByTestId("youtube-dQw4w9WgXcQ")).toBeNull();
     fireEvent.click(screen.getByTestId("youtube-cover-dQw4w9WgXcQ"));
     const player = screen.getByTestId("youtube-dQw4w9WgXcQ");
@@ -127,7 +127,7 @@ describe("chat drawer", () => {
   });
 
   it("markdown: colored code block with copy, and clickable links", () => {
-    abrirCom([item("c", { texto: "veja https://x.org\n```js\nconst a = 1;\n```" })]);
+    openWith([item("c", { texto: "veja https://x.org\n```js\nconst a = 1;\n```" })]);
     const link = screen.getByRole("link", { name: "https://x.org" });
     expect(link).toHaveAttribute("target", "_blank");
     const bloco = screen.getByTestId("item-c").querySelector(".chat-code-block");
@@ -137,18 +137,18 @@ describe("chat drawer", () => {
   });
 
   it("with ``` open, Enter breaks the line instead of sending", () => {
-    abrirCom([]);
-    const campo = screen.getByTestId("chat-field");
-    fireEvent.change(campo, { target: { value: "```js\nfunction a() {" } });
-    fireEvent.keyDown(campo, { key: "Enter" });
+    openWith([]);
+    const field = screen.getByTestId("chat-field");
+    fireEvent.change(field, { target: { value: "```js\nfunction a() {" } });
+    fireEvent.keyDown(field, { key: "Enter" });
     expect(client.sendText).not.toHaveBeenCalled();
-    fireEvent.change(campo, { target: { value: "```js\nfunction a() {}\n```" } });
-    fireEvent.keyDown(campo, { key: "Enter" });
+    fireEvent.change(field, { target: { value: "```js\nfunction a() {}\n```" } });
+    fireEvent.keyDown(field, { key: "Enter" });
     expect(client.sendText).toHaveBeenCalledTimes(1);
   });
 
   it("link preview appears as a card when it arrives", () => {
-    abrirCom([item("p", { texto: "https://exemplo.com/a" })]);
+    openWith([item("p", { texto: "https://exemplo.com/a" })]);
     expect(screen.queryByTestId("link-preview")).toBeNull();
     act(() =>
       useChat.getState().applyPreview("p", {
@@ -167,19 +167,19 @@ describe("chat drawer", () => {
   });
 
   it("Enter sends; Shift+Enter breaks the line", () => {
-    abrirCom([]);
-    const campo = screen.getByTestId("chat-field");
-    fireEvent.change(campo, { target: { value: "linha 1" } });
-    fireEvent.keyDown(campo, { key: "Enter", shiftKey: true });
+    openWith([]);
+    const field = screen.getByTestId("chat-field");
+    fireEvent.change(field, { target: { value: "linha 1" } });
+    fireEvent.keyDown(field, { key: "Enter", shiftKey: true });
     expect(client.sendText).not.toHaveBeenCalled();
-    fireEvent.keyDown(campo, { key: "Enter" });
+    fireEvent.keyDown(field, { key: "Enter" });
     expect(client.sendText).toHaveBeenCalledWith("linha 1");
-    expect(campo).toHaveValue("");
+    expect(field).toHaveValue("");
   });
 
   it("only the message itself shows delete, and confirms before asking", () => {
     vi.spyOn(window, "confirm").mockReturnValue(true);
-    abrirCom([item("minha", { autor: "ana", texto: "minha" }), item("outra", { autor: "bia", texto: "outra" })]);
+    openWith([item("minha", { autor: "ana", texto: "minha" }), item("outra", { autor: "bia", texto: "outra" })]);
     expect(screen.getByTestId("deleteMessage-minha")).toBeInTheDocument();
     expect(screen.queryByTestId("deleteMessage-outra")).toBeNull();
     fireEvent.click(screen.getByTestId("deleteMessage-minha"));
@@ -202,22 +202,22 @@ describe("chat drawer", () => {
         },
       ],
     });
-    abrirCom([item("de-outra", { autor: "bia", texto: "apagável" })]);
-    const botao = screen.getByTestId("deleteMessage-de-outra");
-    expect(botao).toBeInTheDocument();
-    fireEvent.click(botao);
+    openWith([item("de-outra", { autor: "bia", texto: "apagável" })]);
+    const button = screen.getByTestId("deleteMessage-de-outra");
+    expect(button).toBeInTheDocument();
+    fireEvent.click(button);
     expect(client.deleteMessage).toHaveBeenCalledWith("de-outra");
   });
 
   it("if you cancel confirmation, it does not delete", () => {
     vi.spyOn(window, "confirm").mockReturnValue(false);
-    abrirCom([item("minha", { autor: "ana", texto: "minha" })]);
+    openWith([item("minha", { autor: "ana", texto: "minha" })]);
     fireEvent.click(screen.getByTestId("deleteMessage-minha"));
     expect(client.deleteMessage).not.toHaveBeenCalled();
   });
 
   it("deletion leaves the track without content or attachments", () => {
-    abrirCom([item("m1", { autor: "ana", texto: "segredo", arquivo: anexo("x.png", "image/png") })]);
+    openWith([item("m1", { autor: "ana", texto: "segredo", arquivo: anexo("x.png", "image/png") })]);
     act(() => useChat.getState().applyDeletion({ id: "m1", autor: "ana", criadaEm: 1, excluidaEm: 2 }));
     const apagada = screen.getByTestId("item-m1");
     // Just a warning: no one who sent it and no time.
@@ -283,7 +283,7 @@ describe("chat drawer", () => {
   });
 
   it("the pin pins and unpins", () => {
-    abrirCom([item("m1", { texto: "a" }), item("m2", { texto: "b", fixadaEm: 1, fixadaPor: "ana" })]);
+    openWith([item("m1", { texto: "a" }), item("m2", { texto: "b", fixadaEm: 1, fixadaPor: "ana" })]);
     fireEvent.click(screen.getByTestId("pin-m1"));
     fireEvent.click(screen.getByTestId("pin-m2"));
     expect(client.pin).toHaveBeenCalledWith("m1", true);
@@ -292,7 +292,7 @@ describe("chat drawer", () => {
   });
 
   it("the pinned tab only shows pinned ones", () => {
-    abrirCom([item("m1", { texto: "comum" }), item("m2", { texto: "importante", fixadaEm: 1 })]);
+    openWith([item("m1", { texto: "comum" }), item("m2", { texto: "importante", fixadaEm: 1 })]);
     fireEvent.click(screen.getByTestId("tab-pinned"));
     expect(screen.getByTestId("tab-pinned")).toHaveTextContent("Fixados · 1");
     expect(screen.getByText("importante")).toBeInTheDocument();
@@ -313,7 +313,7 @@ describe("chat drawer", () => {
       loading: {},
       error: {},
     });
-    abrirCom([item("m1", { texto: "comum" })]);
+    openWith([item("m1", { texto: "comum" })]);
     fireEvent.click(screen.getByTestId("tab-people"));
     expect(screen.getByTestId("person-PATIO-ana")).toHaveAttribute("data-online", "true");
     expect(screen.getByTestId("person-PATIO-zeca")).toHaveAttribute("data-online", "false");
@@ -323,7 +323,7 @@ describe("chat drawer", () => {
   });
 
   it("pasting an image (or a print) sends it as an attachment, with a name and time", () => {
-    abrirCom([]);
+    openWith([]);
     const print = new File(["png"], "image.png", { type: "image/png" });
     fireEvent.paste(screen.getByTestId("chat-field"), {
       clipboardData: { files: [print], types: ["Files"], getData: () => "" },
@@ -336,7 +336,7 @@ describe("chat drawer", () => {
   });
 
   it("file pasted with proper name keeps the name", () => {
-    abrirCom([]);
+    openWith([]);
     const foto = new File(["jpg"], "ferias.jpg", { type: "image/jpeg" });
     fireEvent.paste(screen.getByTestId("chat-list"), {
       clipboardData: { files: [foto], types: ["Files"], getData: () => "" },
@@ -345,7 +345,7 @@ describe("chat drawer", () => {
   });
 
   it("pasted text keeps going to the message box", () => {
-    abrirCom([]);
+    openWith([]);
     fireEvent.paste(screen.getByTestId("chat-field"), {
       clipboardData: { files: [], types: ["text/plain"], getData: () => "oi" },
     });
@@ -353,7 +353,7 @@ describe("chat drawer", () => {
   });
 
   it("record and send the actual voice", async () => {
-    abrirCom([]);
+    openWith([]);
     await act(async () => fireEvent.click(screen.getByTestId("record-voice")));
     await act(async () => fireEvent.click(screen.getByTestId("send-recording")));
     expect(gravacao.cancelar).not.toHaveBeenCalled();
@@ -389,12 +389,12 @@ describe("drag the chat button", () => {
     Object.defineProperty(window, "innerHeight", { value: 800, configurable: true });
   });
 
-  const drag = (botao: HTMLElement, until: { x: number; y: number }) => {
-    fireEvent.pointerDown(botao, { button: 0, clientX: 950, clientY: 600, pointerId: 1 });
-    fireEvent.pointerMove(botao, { clientX: 700, clientY: 500, pointerId: 1 });
-    fireEvent.pointerMove(botao, { clientX: until.x, clientY: until.y, pointerId: 1 });
-    fireEvent.pointerUp(botao, { clientX: until.x, clientY: until.y, pointerId: 1 });
-    fireEvent.click(botao);
+  const drag = (button: HTMLElement, until: { x: number; y: number }) => {
+    fireEvent.pointerDown(button, { button: 0, clientX: 950, clientY: 600, pointerId: 1 });
+    fireEvent.pointerMove(button, { clientX: 700, clientY: 500, pointerId: 1 });
+    fireEvent.pointerMove(button, { clientX: until.x, clientY: until.y, pointerId: 1 });
+    fireEvent.pointerUp(button, { clientX: until.x, clientY: until.y, pointerId: 1 });
+    fireEvent.click(button);
   };
 
   it.each([
@@ -405,10 +405,10 @@ describe("drag the chat button", () => {
     { ate: { x: 750, y: 770 }, lado: "baixo", posicao: 0.75 },
   ])("sticks to the closest edge ($side) and does not open the drawer", ({ ate, lado, posicao }) => {
     render(<ChatButton />);
-    const botao = screen.getByTestId("chat-button");
-    drag(botao, ate);
+    const button = screen.getByTestId("chat-button");
+    drag(button, ate);
     expect(useChat.getState()).toMatchObject({ lado, posicao, open: false });
-    expect(botao).toHaveClass(`side-${CHAT_SIDE_CLASS[lado as keyof typeof CHAT_SIDE_CLASS]}`);
+    expect(button).toHaveClass(`side-${CHAT_SIDE_CLASS[lado as keyof typeof CHAT_SIDE_CLASS]}`);
   });
 
   it("dropped outside the window, highlights the chat instead of switching sides", () => {
@@ -419,11 +419,11 @@ describe("drag the chat button", () => {
 
   it("a still tap keeps opening", () => {
     render(<ChatButton />);
-    const botao = screen.getByTestId("chat-button");
-    fireEvent.pointerDown(botao, { button: 0, clientX: 950, clientY: 600, pointerId: 1 });
-    fireEvent.pointerMove(botao, { clientX: 952, clientY: 601, pointerId: 1 });
-    fireEvent.pointerUp(botao, { clientX: 952, clientY: 601, pointerId: 1 });
-    fireEvent.click(botao);
+    const button = screen.getByTestId("chat-button");
+    fireEvent.pointerDown(button, { button: 0, clientX: 950, clientY: 600, pointerId: 1 });
+    fireEvent.pointerMove(button, { clientX: 952, clientY: 601, pointerId: 1 });
+    fireEvent.pointerUp(button, { clientX: 952, clientY: 601, pointerId: 1 });
+    fireEvent.click(button);
     expect(useChat.getState().open).toBe(true);
     expect(useChat.getState().lado).toBe("direita");
   });

@@ -5,22 +5,22 @@ import {
   installAndroidUpdate,
 } from "./updates";
 
-const remover = vi.fn(async () => undefined);
-const instalar = vi.fn(async () => ({ ready: true }));
-const ouvinte = vi.hoisted(() => ({
-  progresso: null as ((data: { percentual?: number }) => void) | null,
+const removeListener = vi.fn(async () => undefined);
+const install = vi.fn(async () => ({ ready: true }));
+const listener = vi.hoisted(() => ({
+  progress: null as ((data: { percentual?: number }) => void) | null,
 }));
-const adicionar = vi.fn(
+const addListener = vi.fn(
   async (
     _evento: string,
     callback: (data: { percentual?: number }) => void,
   ) => {
-    ouvinte.progresso = callback;
-    return { remove: remover };
+    listener.progress = callback;
+    return { remove: removeListener };
   },
 );
 
-const comCapacitor = (plugin: unknown) => {
+const withCapacitor = (plugin: unknown) => {
   vi.stubGlobal("Capacitor", {
     isNativePlatform: () => true,
     getPlatform: () => "android",
@@ -30,12 +30,12 @@ const comCapacitor = (plugin: unknown) => {
 
 describe("Android app update", () => {
   beforeEach(() => {
-    ouvinte.progresso = null;
+    listener.progress = null;
     vi.clearAllMocks();
-    comCapacitor({
+    withCapacitor({
       info: async () => ({ versionName: "2.7.0", versionCode: 20700 }),
-      install: instalar,
-      addListener: adicionar,
+      install: install,
+      addListener: addListener,
     });
   });
 
@@ -58,16 +58,16 @@ describe("Android app update", () => {
   });
 
   it("listens for progress while installing and removes the listener", async () => {
-    const progresso: number[] = [];
+    const progress: number[] = [];
     const resultado = await installAndroidUpdate(
       "https://vertice.exemplo/vertice.apk",
       "hash",
-      (valor) => progresso.push(valor),
+      (valor) => progress.push(valor),
     );
     expect(resultado.ready).toBe(true);
-    expect(adicionar).toHaveBeenCalledWith("progress", expect.any(Function));
-    ouvinte.progresso?.({ percentual: 42 });
-    expect(progresso).toEqual([42]);
-    expect(remover).toHaveBeenCalledOnce();
+    expect(addListener).toHaveBeenCalledWith("progress", expect.any(Function));
+    listener.progress?.({ percentual: 42 });
+    expect(progress).toEqual([42]);
+    expect(removeListener).toHaveBeenCalledOnce();
   });
 });

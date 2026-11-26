@@ -43,7 +43,7 @@ describe("spy voice room", () => {
     expect(screen.getByTestId("preview-p1")).toHaveTextContent("DJ");
     expect(screen.getByTestId("preview-p2")).toHaveTextContent("zeca");
     // No volume, "drawing attention" or entering: those who read from the outside do not act on it.
-    expect(screen.queryByTestId(/^abrir-volume-/)).toBeNull();
+    expect(screen.queryByTestId(/^open-volume-/)).toBeNull();
     expect(screen.queryByTestId(/^chamar-atencao-/)).toBeNull();
     expect(screen.getByTestId("notice-preview")).toHaveTextContent(/lendo Pátio sem entrar/i);
   });

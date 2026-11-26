@@ -32,9 +32,9 @@ describe("CallControls", () => {
 
   it("the microphone button tells what will happen when clicked", async () => {
     render(<CallControls settingsOpen={false} onToggleSettings={() => {}} />);
-    const botao = screen.getByTestId("microphone-button");
-    expect(botao).toHaveAccessibleName("Ligar microfone");
-    await userEvent.click(botao);
+    const button = screen.getByTestId("microphone-button");
+    expect(button).toHaveAccessibleName("Ligar microfone");
+    await userEvent.click(button);
     expect(runtime.toggleMicrophone).toHaveBeenCalledOnce();
 
     act(() => useAudio.setState({ muted: false }));

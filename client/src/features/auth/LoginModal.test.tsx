@@ -49,8 +49,8 @@ vi.mock("@/lib/localAccounts/client", () => ({
 }));
 
 const runtime = await import("@/lib/runtime");
-const identidade = await import("@/lib/identity/client");
-const contasLocais = await import("@/lib/localAccounts/client");
+const identity = await import("@/lib/identity/client");
+const localAccounts = await import("@/lib/localAccounts/client");
 
 describe("LoginModal", () => {
   beforeEach(() => {
@@ -187,7 +187,7 @@ describe("LoginModal", () => {
       "senha-nova-123",
     );
     await userEvent.click(screen.getByTestId("save-local-password-conta-2"));
-    expect(contasLocais.changeLocalPassword).toHaveBeenCalledWith(
+    expect(localAccounts.changeLocalPassword).toHaveBeenCalledWith(
       "conta-2",
       "senha-nova-123",
     );
@@ -238,7 +238,7 @@ describe("LoginModal", () => {
     render(<LoginModal open />);
     const file = new File(["imagem"], "avatar.png", { type: "image/png" });
     await userEvent.upload(screen.getByTestId("avatar-input"), file);
-    expect(identidade.uploadAvatar).toHaveBeenCalledWith(file);
+    expect(identity.uploadAvatar).toHaveBeenCalledWith(file);
   });
 
   it("refuse short password before disturbing the server", async () => {

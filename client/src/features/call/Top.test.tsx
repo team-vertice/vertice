@@ -83,14 +83,14 @@ describe("room header", () => {
 
   it("mobile: the brand opens the rooms drawer and people is the action outside the call", () => {
     const alternarMenu = vi.fn();
-    const alternarPessoas = vi.fn();
+    const togglePeople = vi.fn();
     render(
       <TopBar
         onNotify={() => {}}
         menuOpen
         onToggleMenu={alternarMenu}
         peopleOpen
-        onTogglePeople={alternarPessoas}
+        onTogglePeople={togglePeople}
         peopleOnline={7}
       />,
     );
@@ -100,11 +100,11 @@ describe("room header", () => {
     fireEvent.click(menu);
     expect(alternarMenu).toHaveBeenCalledOnce();
 
-    const pessoas = screen.getByTestId("mobile-people-action");
-    expect(pessoas).toHaveAttribute("aria-pressed", "true");
-    expect(pessoas).toHaveTextContent("7");
-    fireEvent.click(pessoas);
-    expect(alternarPessoas).toHaveBeenCalledOnce();
+    const people = screen.getByTestId("mobile-people-action");
+    expect(people).toHaveAttribute("aria-pressed", "true");
+    expect(people).toHaveTextContent("7");
+    fireEvent.click(people);
+    expect(togglePeople).toHaveBeenCalledOnce();
     expect(screen.queryByTestId("mobile-chat-action")).toBeNull();
   });
 

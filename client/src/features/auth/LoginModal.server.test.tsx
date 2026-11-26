@@ -17,9 +17,9 @@ vi.mock("@/lib/identity/client", () => ({
 }));
 vi.mock("@/lib/desktop/bridge", () => ({ getDesktopBridge: () => null }));
 
-const identidade = await import("@/lib/identity/client");
+const identity = await import("@/lib/identity/client");
 
-const perfil: Profile = {
+const profile: Profile = {
   id: "conta-1",
   userName: "marina",
   email: "marina@exemplo.com",
@@ -48,7 +48,7 @@ describe("DentroModal on the published server", () => {
       authenticated: true,
       account: true,
       name: "marina",
-      profile: perfil,
+      profile: profile,
       google: false,
       googleClientId: null,
       guests: false,
@@ -122,28 +122,28 @@ describe("DentroModal on the published server", () => {
   });
 
   it("shows nickname and saves display name", async () => {
-    useCall.setState({ profile: { ...perfil, displayName: "Marina Costa" } });
+    useCall.setState({ profile: { ...profile, displayName: "Marina Costa" } });
     render(<LoginModal open onClose={() => {}} />);
 
     expect(screen.getByTestId("account-summary")).toHaveTextContent("Marina Costa");
     expect(screen.getByTestId("account-summary")).toHaveTextContent("@marina");
 
-    const campo = screen.getByTestId("display-name-input");
-    expect(campo).toHaveValue("Marina Costa");
+    const field = screen.getByTestId("display-name-input");
+    expect(field).toHaveValue("Marina Costa");
     // Nothing has changed: the button starts off.
     expect(screen.getByTestId("save-display-name")).toBeDisabled();
 
-    await userEvent.clear(campo);
-    await userEvent.type(campo, "Marina do Pátio");
+    await userEvent.clear(field);
+    await userEvent.type(field, "Marina do Pátio");
     await userEvent.click(screen.getByTestId("save-display-name"));
 
-    expect(identidade.setDisplayName).toHaveBeenCalledWith("Marina do Pátio");
+    expect(identity.setDisplayName).toHaveBeenCalledWith("Marina do Pátio");
   });
 
   it("change login with password, within the deadline", async () => {
     useCall.setState({
       profile: {
-        ...perfil,
+        ...profile,
         hasPassword: true,
         usernameChange: { days: 30, nextChangeAt: null, daysLeft: 0 },
       },
@@ -161,7 +161,7 @@ describe("DentroModal on the published server", () => {
     await userEvent.type(screen.getByTestId("change-password-input"), "senha-boa-123");
     await userEvent.click(screen.getByTestId("save-username"));
 
-    expect(identidade.changeUsername).toHaveBeenCalledWith(
+    expect(identity.changeUsername).toHaveBeenCalledWith(
       "marina-nova",
       "senha-boa-123",
     );
@@ -170,7 +170,7 @@ describe("DentroModal on the published server", () => {
   it("with a deadline in progress, login is stuck and the date appears", () => {
     const proximaEm = new Date("2026-03-10T12:00:00Z").getTime();
     useCall.setState({
-      profile: { ...perfil, usernameChange: { days: 30, nextChangeAt: proximaEm, daysLeft: 12 } },
+      profile: { ...profile, usernameChange: { days: 30, nextChangeAt: proximaEm, daysLeft: 12 } },
     });
     render(<LoginModal open onClose={() => {}} />);
 
@@ -186,7 +186,7 @@ describe("DentroModal on the published server", () => {
   it("account without password (Google only) changes login without asking for password", () => {
     useCall.setState({
       profile: {
-        ...perfil,
+        ...profile,
         hasPassword: false,
         usernameChange: { days: 30, nextChangeAt: null, daysLeft: 0 },
       },

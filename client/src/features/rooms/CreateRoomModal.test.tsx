@@ -157,8 +157,8 @@ describe("room creation", () => {
   });
 
   it("takes code and password to the server", async () => {
-    const aoFechar = vi.fn();
-    render(<CreateRoomModal open onClose={aoFechar} />);
+    const onClose = vi.fn();
+    render(<CreateRoomModal open onClose={onClose} />);
     await userEvent.type(screen.getByTestId("new-room-code"), "ensaio");
     await userEvent.click(screen.getByTestId("room-with-password"));
     await userEvent.type(screen.getByTestId("new-room-password"), "segredo");
@@ -170,6 +170,6 @@ describe("room creation", () => {
       password: "segredo",
       temporary: false,
     });
-    expect(aoFechar).toHaveBeenCalled();
+    expect(onClose).toHaveBeenCalled();
   });
 });

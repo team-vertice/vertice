@@ -4,7 +4,7 @@ import { useAudio } from "@/stores/audio";
 import { AudioPanel } from "./AudioPanel";
 
 const turn = vi.hoisted(() => ({ tem: false }));
-const trocas = vi.hoisted(() => ({ microfone: vi.fn(), saida: vi.fn(), modo: vi.fn() }));
+const switches = vi.hoisted(() => ({ microphone: vi.fn(), output: vi.fn(), mode: vi.fn() }));
 
 vi.mock("@/lib/runtime", () => ({
   hasTurn: () => turn.tem,
@@ -15,9 +15,9 @@ vi.mock("@/lib/runtime", () => ({
   adjustMasterVolume: vi.fn(),
   changeMicrophonePreferences: vi.fn(),
   microphoneLevel: () => 0,
-  changeMicrophone: trocas.microfone,
-  changeOutput: trocas.saida,
-  changeSuppressionMode: trocas.modo,
+  changeMicrophone: switches.microphone,
+  changeOutput: switches.output,
+  changeSuppressionMode: switches.mode,
 }));
 
 const ancora = () => new DOMRect(10, 10, 40, 40);
@@ -52,8 +52,8 @@ describe("audio panel: devices", () => {
   let aoMudar: (() => void) | null = null;
 
   beforeEach(() => {
-    trocas.microfone.mockReset();
-    trocas.saida.mockReset();
+    switches.microphone.mockReset();
+    switches.output.mockReset();
     useAudio.setState({ microphoneId: "", outputId: "" });
     vi.stubGlobal("navigator", {
       ...navigator,
@@ -87,7 +87,7 @@ describe("audio panel: devices", () => {
     useAudio.setState({ noiseSuppressionMode: "web" });
     await open();
     fireEvent.click(screen.getByTestId("suppression-off"));
-    expect(trocas.modo).toHaveBeenCalledWith("off");
+    expect(switches.mode).toHaveBeenCalledWith("off");
   });
 
   it("choosing a device really changes", async () => {
@@ -98,8 +98,8 @@ describe("audio panel: devices", () => {
     fireEvent.change(screen.getByTestId("output-device"), {
       target: { value: "fone" },
     });
-    expect(trocas.microfone).toHaveBeenCalledWith("mic-usb");
-    expect(trocas.saida).toHaveBeenCalledWith("fone");
+    expect(switches.microphone).toHaveBeenCalledWith("mic-usb");
+    expect(switches.output).toHaveBeenCalledWith("fone");
   });
 
   it("saved device that disappeared appears as the default", async () => {
@@ -120,17 +120,17 @@ describe("audio drawer", () => {
   afterEach(() => vi.useRealTimers());
 
   it("brings the call controls with the drawer and closes by the pull", () => {
-    const fechar = vi.fn();
+    const close = vi.fn();
     render(
       <AudioPanel
         anchor={ancora()}
-        onClose={fechar}
+        onClose={close}
         controls={<button data-testid="top-controls">controles</button>}
       />,
     );
     expect(screen.getByTestId("top-controls")).toBeInTheDocument();
     fireEvent.click(screen.getByTestId("close-audio-panel"));
-    expect(fechar).toHaveBeenCalledOnce();
+    expect(close).toHaveBeenCalledOnce();
   });
 
   it("animates out before unmounting", () => {
@@ -146,9 +146,9 @@ describe("audio drawer", () => {
   });
 
   it("closes with Escape", () => {
-    const fechar = vi.fn();
-    render(<AudioPanel anchor={ancora()} onClose={fechar} />);
+    const close = vi.fn();
+    render(<AudioPanel anchor={ancora()} onClose={close} />);
     fireEvent.keyDown(document, { key: "Escape" });
-    expect(fechar).toHaveBeenCalledOnce();
+    expect(close).toHaveBeenCalledOnce();
   });
 });

@@ -59,9 +59,9 @@ describe("mentions in the composer", () => {
 
   it("opens the list by typing @ and completes with Enter without sending", async () => {
     render(<Composer />);
-    const campo = screen.getByTestId("chat-field");
+    const field = screen.getByTestId("chat-field");
 
-    await userEvent.type(campo, "oi @ma");
+    await userEvent.type(field, "oi @ma");
 
     expect(screen.getByTestId("mentions")).toBeInTheDocument();
     expect(screen.getByTestId("mention-marina")).toHaveTextContent("Marina Costa");
@@ -70,7 +70,7 @@ describe("mentions in the composer", () => {
 
     await userEvent.keyboard("{Enter}");
 
-    expect(campo).toHaveValue("oi @marina ");
+    expect(field).toHaveValue("oi @marina ");
     expect(chat.sendText).not.toHaveBeenCalled();
     expect(screen.queryByTestId("mentions")).toBeNull();
   });
@@ -78,22 +78,22 @@ describe("mentions in the composer", () => {
   it("the arrows choose and the click also completes", async () => {
     open([...PEOPLE, { usuario: "caio", exibicao: "Caio", online: false }]);
     render(<Composer />);
-    const campo = screen.getByTestId("chat-field");
+    const field = screen.getByTestId("chat-field");
 
-    await userEvent.type(campo, "@");
+    await userEvent.type(field, "@");
     expect(screen.getAllByRole("option")).toHaveLength(3);
     await userEvent.keyboard("{ArrowDown}");
     expect(screen.getAllByRole("option")[1]).toHaveAttribute("aria-selected", "true");
 
     await userEvent.click(screen.getByTestId("mention-caio"));
-    expect(campo).toHaveValue("@caio ");
+    expect(field).toHaveValue("@caio ");
   });
 
   it("Esc closes the list and Enter sends again", async () => {
     render(<Composer />);
-    const campo = screen.getByTestId("chat-field");
+    const field = screen.getByTestId("chat-field");
 
-    await userEvent.type(campo, "oi @ma");
+    await userEvent.type(field, "oi @ma");
     await userEvent.keyboard("{Escape}");
     expect(screen.queryByTestId("mentions")).toBeNull();
 
@@ -148,9 +148,9 @@ describe("bot commands in the composer", () => {
 
   it("opens the list at `!` and completes with Enter without sending", async () => {
     render(<Composer />);
-    const campo = screen.getByTestId("chat-field");
+    const field = screen.getByTestId("chat-field");
 
-    await userEvent.type(campo, "!to");
+    await userEvent.type(field, "!to");
 
     expect(screen.getByTestId("commands")).toBeInTheDocument();
     expect(screen.getByTestId("command-tocar")).toHaveTextContent("!tocar");
@@ -160,23 +160,23 @@ describe("bot commands in the composer", () => {
 
     await userEvent.keyboard("{Enter}");
 
-    expect(campo).toHaveValue("!tocar ");
+    expect(field).toHaveValue("!tocar ");
     expect(chat.sendText).not.toHaveBeenCalled();
     expect(screen.queryByTestId("commands")).toBeNull();
   });
 
   it("the click also completes and maintains what came after", async () => {
     render(<Composer />);
-    const campo = screen.getByTestId("chat-field");
+    const field = screen.getByTestId("chat-field");
 
-    await userEvent.type(campo, "!to triste");
+    await userEvent.type(field, "!to triste");
     // After the first space there is no more command: the list does not appear.
     expect(screen.queryByTestId("commands")).toBeNull();
 
-    await userEvent.clear(campo);
-    await userEvent.type(campo, "!");
+    await userEvent.clear(field);
+    await userEvent.type(field, "!");
     await userEvent.click(screen.getByTestId("command-parar"));
-    expect(campo).toHaveValue("!parar ");
+    expect(field).toHaveValue("!parar ");
   });
 
   it("without bot in the channel, `!` doesn’t open anything", async () => {

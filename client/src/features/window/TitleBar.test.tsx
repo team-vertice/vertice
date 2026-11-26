@@ -35,8 +35,8 @@ describe("desktop title bar", () => {
   it("shows the app and, within a room, its name", () => {
     fakeBridge();
     render(<TitleBar />);
-    const barra = screen.getByTestId("title-bar");
-    expect(barra).toHaveTextContent("Vértice");
+    const bar = screen.getByTestId("title-bar");
+    expect(bar).toHaveTextContent("Vértice");
     expect(screen.getByTestId("version-title")).toHaveTextContent(`v${version}`);
     expect(screen.queryByTestId("room-window-title")).toBeNull();
     act(() => useCall.setState({ room: room }));

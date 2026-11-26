@@ -17,22 +17,22 @@ import { VpnSettings } from "./VpnSettings";
 
 describe("VPN firewall profile", () => {
   it("parses the canonical custom string into rows", () => {
-    const perfil = parseFirewall(
+    const profile = parseFirewall(
       "custom:tcp:25565,udp:19132-19133,icmp",
     );
-    expect(perfil.mode).toBe("custom");
-    expect(perfil.icmp).toBe(true);
-    expect(perfil.rules).toEqual([
+    expect(profile.mode).toBe("custom");
+    expect(profile.icmp).toBe(true);
+    expect(profile.rules).toEqual([
       { protocol: "tcp", start: "25565", end: "" },
       { protocol: "udp", start: "19132", end: "19133" },
     ]);
   });
 
   it("round-trips a custom profile", () => {
-    const texto = "custom:tcp:25565,udp:19132-19133,icmp";
-    const perfil = parseFirewall(texto);
-    expect(serializeFirewall(perfil.mode, perfil.rules, perfil.icmp)).toBe(
-      texto,
+    const text = "custom:tcp:25565,udp:19132-19133,icmp";
+    const profile = parseFirewall(text);
+    expect(serializeFirewall(profile.mode, profile.rules, profile.icmp)).toBe(
+      text,
     );
   });
 
@@ -66,7 +66,7 @@ describe("VPN firewall profile", () => {
 
 describe("VPN firewall app picker", () => {
   it("groups PIDs of the same process and merges their ports", () => {
-    const grupos = groupApps([
+    const groups = groupApps([
       {
         pid: 10,
         process: "code",
@@ -80,9 +80,9 @@ describe("VPN firewall app picker", () => {
         ports: [{ port: 19132, tcp: false, udp: true }],
       },
     ]);
-    expect(grupos).toHaveLength(1);
-    expect(grupos[0]?.pids).toEqual([10, 11]);
-    expect(grupos[0]?.ports).toEqual([
+    expect(groups).toHaveLength(1);
+    expect(groups[0]?.pids).toEqual([10, 11]);
+    expect(groups[0]?.ports).toEqual([
       { port: 19132, tcp: false, udp: true },
       { port: 25565, tcp: true, udp: false },
     ]);

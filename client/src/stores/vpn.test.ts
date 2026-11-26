@@ -102,16 +102,16 @@ describe("vpn store", () => {
       capacidade: 8,
       secretMode: "internal",
       secret: "segredo",
-      server: "https://relay.exemplo",
-      serverUdp: "relay.exemplo:443",
+      server: "https://relay.example",
+      serverUdp: "relay.example:443",
       subnet: "10.99.0.0/16",
     });
 
     await vi.waitFor(() => expect(connect).toHaveBeenCalled());
     expect(connect).toHaveBeenCalledWith(
       expect.objectContaining({
-        server: "https://relay.exemplo",
-        serverUdp: "relay.exemplo:443",
+        server: "https://relay.example",
+        serverUdp: "relay.example:443",
         subnet: "10.99.0.0/16",
         secret: "segredo",
       }),
