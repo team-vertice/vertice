@@ -22,7 +22,7 @@ export function RoomPreview({ room }: { room: RoomSummary }) {
   return (
     <section
       className="voice-stage preview"
-      aria-labelledby="previaTitulo"
+      aria-labelledby="previewTitle"
       data-testid="previa-da-sala"
     >
       <div className="section-heading">
@@ -30,7 +30,7 @@ export function RoomPreview({ room }: { room: RoomSummary }) {
           <span className="eyebrow">
             {t("call.preview.readingWithoutJoining")}
           </span>
-          <h3 id="previaTitulo">
+          <h3 id="previewTitle">
             <span data-testid="previa-contagem">{room.count}</span>{" "}
             {room.count === 1
               ? t("call.preview.onePerson")

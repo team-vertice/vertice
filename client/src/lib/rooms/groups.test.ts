@@ -8,17 +8,17 @@ import { connectGroups, requestGroups, saveGroups } from "./groups";
 /**
  * Fake channel: saves what was sent and lets the test "receive".
  */
-function canalFalso() {
+function fakeChannel() {
   let listener: ((m: ServerMessage) => void) | null = null;
   const sent: ClientMessage[] = [];
   return {
-    enviadas: sent,
+    sent: sent,
     onMessage: (f: (m: ServerMessage) => void) => {
       listener = f;
       return () => (listener = null);
     },
     send: (m: ClientMessage) => sent.push(m),
-    chegar: (m: ServerMessage) => listener?.(m),
+    deliver: (m: ServerMessage) => listener?.(m),
   };
 }
 
@@ -30,21 +30,21 @@ const LAYOUT: RoomLayout = {
 const cache = () => JSON.parse(localStorage.getItem(STORAGE.roomGroups) ?? "null");
 
 describe("groups by channel", () => {
-  let canal: ReturnType<typeof canalFalso>;
-  let desligar: () => void;
+  let channel: ReturnType<typeof fakeChannel>;
+  let disconnect: () => void;
 
   beforeAll(() => {
-    canal = canalFalso();
-    desligar = connectGroups({ canal });
+    channel = fakeChannel();
+    disconnect = connectGroups({ channel });
   });
   beforeEach(() => {
-    canal.enviadas.length = 0;
+    channel.sent.length = 0;
     localStorage.clear();
     useGroups.setState({ layout: null, canEdit: true, received: false });
   });
 
   it("saves the layout and the right to edit that the server sent", () => {
-    canal.chegar({ type: "sala:grupos", layout: LAYOUT, podeEditar: false });
+    channel.deliver({ type: "sala:grupos", layout: LAYOUT, podeEditar: false });
     expect(useGroups.getState()).toMatchObject({
       layout: LAYOUT,
       canEdit: false,
@@ -56,19 +56,19 @@ describe("groups by channel", () => {
 
   it("server without groups does not clear cache", () => {
     localStorage.setItem(STORAGE.roomGroups, JSON.stringify(LAYOUT));
-    canal.chegar({ type: "sala:grupos", layout: null, podeEditar: true });
+    channel.deliver({ type: "sala:grupos", layout: null, podeEditar: true });
     expect(useGroups.getState().layout).toBeNull();
     expect(cache()).toEqual(LAYOUT);
   });
 
   it("asks the server for the layout", () => {
     requestGroups();
-    expect(canal.enviadas).toContainEqual({ type: "sala:grupos" });
+    expect(channel.sent).toContainEqual({ type: "sala:grupos" });
   });
 
   it("saving sends the entire layout and is already valid on the screen", () => {
     saveGroups(LAYOUT);
-    expect(canal.enviadas).toContainEqual({ type: "sala:grupos:salvar", layout: LAYOUT });
+    expect(channel.sent).toContainEqual({ type: "sala:grupos:salvar", layout: LAYOUT });
     expect(useGroups.getState().layout).toEqual(LAYOUT);
     expect(cache()).toEqual(LAYOUT);
   });
@@ -76,14 +76,14 @@ describe("groups by channel", () => {
   it("without permission, saving does nothing", () => {
     useGroups.setState({ canEdit: false });
     saveGroups(LAYOUT);
-    expect(canal.enviadas).toHaveLength(0);
+    expect(channel.sent).toHaveLength(0);
     expect(useGroups.getState().layout).toBeNull();
     expect(cache()).toBeNull();
   });
 
   it("turning off stops listening", () => {
-    desligar();
-    canal.chegar({ type: "sala:grupos", layout: LAYOUT, podeEditar: true });
+    disconnect();
+    channel.deliver({ type: "sala:grupos", layout: LAYOUT, podeEditar: true });
     expect(useGroups.getState().layout).toBeNull();
   });
 });

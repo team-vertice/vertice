@@ -93,9 +93,9 @@ function RoleEditor({
         </p>
       )}
 
-      <label htmlFor="cargoNome">{t("roles.name")}</label>
+      <label htmlFor="roleName">{t("roles.name")}</label>
       <input
-        id="cargoNome"
+        id="roleName"
         maxLength={32}
         value={name}
         disabled={!canEdit}

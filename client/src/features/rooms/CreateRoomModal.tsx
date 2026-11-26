@@ -75,9 +75,9 @@ export function CreateRoomModal({ open, onClose }: Props) {
       testId="modal-create-room"
     >
       <form onSubmit={create}>
-        <label htmlFor="nomeDaSala">{t("rooms.create.name")}</label>
+        <label htmlFor="roomName">{t("rooms.create.name")}</label>
         <input
-          id="nomeDaSala"
+          id="roomName"
           maxLength={MAX_NAME_LENGTH}
           autoFocus
           autoComplete="off"
@@ -171,9 +171,9 @@ export function CreateRoomModal({ open, onClose }: Props) {
           </>
         )}
 
-        <label htmlFor="codigoDaSala">{t("rooms.create.code")}</label>
+        <label htmlFor="roomCode">{t("rooms.create.code")}</label>
         <input
-          id="codigoDaSala"
+          id="roomCode"
           maxLength={8}
           autoComplete="off"
           placeholder={t("rooms.create.codePlaceholder")}
@@ -224,9 +224,9 @@ export function CreateRoomModal({ open, onClose }: Props) {
 
         {withPassword && (
           <>
-            <label htmlFor="senhaDaSala">{t("rooms.create.password")}</label>
+            <label htmlFor="roomPassword">{t("rooms.create.password")}</label>
             <input
-              id="senhaDaSala"
+              id="roomPassword"
               type="password"
               autoComplete="new-password"
               minLength={MIN_PASSWORD_LENGTH}

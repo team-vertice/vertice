@@ -13,7 +13,7 @@ vi.mock("@/lib/runtime", () => ({
 }));
 vi.mock("@/lib/identity/client", () => ({
   setDisplayName: vi.fn(),
-  trocarUsuario: vi.fn(),
+  changeUsername: vi.fn(),
 }));
 vi.mock("@/lib/desktop/bridge", () => ({ getDesktopBridge: () => null }));
 
@@ -161,7 +161,7 @@ describe("DentroModal on the published server", () => {
     await userEvent.type(screen.getByTestId("entrada-senha-troca"), "senha-boa-123");
     await userEvent.click(screen.getByTestId("salvar-usuario"));
 
-    expect(identidade.trocarUsuario).toHaveBeenCalledWith(
+    expect(identidade.changeUsername).toHaveBeenCalledWith(
       "marina-nova",
       "senha-boa-123",
     );

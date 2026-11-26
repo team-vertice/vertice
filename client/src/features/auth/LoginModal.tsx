@@ -14,7 +14,7 @@ import { UserAvatar } from "@/components/UserAvatar";
 import { TabBar } from "@/components/TabBar";
 import {
   setDisplayName,
-  trocarUsuario,
+  changeUsername,
   uploadAvatar,
 } from "@/lib/identity/client";
 import { forgetName, rememberedName } from "@/lib/identity/rememberedName";
@@ -157,10 +157,10 @@ export function LoginModal({
     setDisplayName(clean);
   };
 
-  const changeUsername = () => {
+  const submitUsernameChange = () => {
     const clean = newUsername.trim();
     if (!canChangeUsername || !clean || clean === profile?.userName) return;
-    trocarUsuario(clean, changePassword);
+    changeUsername(clean, changePassword);
   };
 
   // With an active session, the modal only appears when requested, and then you can close it.
@@ -484,12 +484,12 @@ export function LoginModal({
               </p>
 
               <div className="account-identity" data-testid="conta-identidade">
-                <label htmlFor="exibicaoInput">
+                <label htmlFor="displayNameInput">
                   {t("auth.account.displayName")}
                 </label>
                 <div className="account-identity__row">
                   <input
-                    id="exibicaoInput"
+                    id="displayNameInput"
                     maxLength={20}
                     autoComplete="nickname"
                     placeholder={t("auth.account.displayNamePlaceholder")}
@@ -521,12 +521,12 @@ export function LoginModal({
                   />
                 </p>
 
-                <label htmlFor="novoUsuarioInput">
+                <label htmlFor="newUsernameInput">
                   {t("auth.account.username")}
                 </label>
                 <div className="account-identity__row">
                   <input
-                    id="novoUsuarioInput"
+                    id="newUsernameInput"
                     maxLength={20}
                     autoComplete="username"
                     value={newUsername}
@@ -536,7 +536,7 @@ export function LoginModal({
                     onKeyDown={(event) => {
                       if (event.key !== "Enter") return;
                       event.preventDefault();
-                      changeUsername();
+                      submitUsernameChange();
                     }}
                   />
                   <button
@@ -549,18 +549,18 @@ export function LoginModal({
                       !newUsername.trim() ||
                       newUsername === profile.userName
                     }
-                    onClick={changeUsername}
+                    onClick={submitUsernameChange}
                   >
                     {t("auth.account.change")}
                   </button>
                 </div>
                 {canChangeUsername && profile.hasPassword !== false && (
                   <>
-                    <label htmlFor="senhaDaTrocaInput">
+                    <label htmlFor="changePasswordInput">
                       {t("auth.account.currentPassword")}
                     </label>
                     <input
-                      id="senhaDaTrocaInput"
+                      id="changePasswordInput"
                       type="password"
                       autoComplete="current-password"
                       value={changePassword}
@@ -569,7 +569,7 @@ export function LoginModal({
                       onKeyDown={(event) => {
                         if (event.key !== "Enter") return;
                         event.preventDefault();
-                        changeUsername();
+                        submitUsernameChange();
                       }}
                     />
                   </>

@@ -7,7 +7,7 @@ import { uploadFile, sendText } from "@/lib/chat/client";
 import { startRecording, type Recording } from "@/lib/chat/recorder";
 import { openCodeBlock } from "@/lib/chat/markdown";
 import { initials } from "@/lib/format";
-import { pedirComandos } from "@/lib/rooms/commands";
+import { requestCommands } from "@/lib/rooms/commands";
 import { requestPeople } from "@/lib/rooms/people";
 import { useCall } from "@/stores/call";
 import { useChat } from "@/stores/chat";
@@ -108,14 +108,14 @@ export function Composer() {
   // The first request happens as soon as the room opens: without it the store is
   // empty, so the composer would not even know that `!` is a prefix.
   useEffect(() => {
-    if (chatRoom) pedirComandos(chatRoom);
+    if (chatRoom) requestCommands(chatRoom);
   }, [chatRoom]);
 
   // If the room opened before the bot announced its commands, the store is
   // still empty. Typing `!`/`/` asks again even without a known prefix.
   const typedPrefix = /^[!/]/.test(text);
   useEffect(() => {
-    if (chatRoom && (command || typedPrefix)) pedirComandos(chatRoom);
+    if (chatRoom && (command || typedPrefix)) requestCommands(chatRoom);
   }, [command?.start, command?.prefix, chatRoom, typedPrefix]);
 
   const canChat = useCall((state) => {

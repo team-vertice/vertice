@@ -6,16 +6,16 @@ import type { RoomPermission, PermissionValue } from "@/types/roles";
 import type { ClientMessage, ServerMessage } from "@/types/signaling-internal";
 
 export interface RoomsChannel {
-  onMessage: (ouvinte: (mensagem: ServerMessage) => void) => () => void;
-  send: (mensagem: ClientMessage) => void;
+  onMessage: (listener: (message: ServerMessage) => void) => () => void;
+  send: (message: ClientMessage) => void;
 }
 
-let ligacao: RoomsChannel | null = null;
+let connection: RoomsChannel | null = null;
 
-export function connectRoomPermissions({ canal }: { canal: RoomsChannel }): () => void {
-  ligacao = canal;
+export function connectRoomPermissions({ channel }: { channel: RoomsChannel }): () => void {
+  connection = channel;
   const permissions = () => useRoomPermissions.getState();
-  const desligar = canal.onMessage((message) => {
+  const unsubscribe = channel.onMessage((message) => {
     switch (message.type) {
       case "sala:permissoes":
         permissions().apply({
@@ -57,8 +57,8 @@ export function connectRoomPermissions({ canal }: { canal: RoomsChannel }): () =
     }
   });
   return () => {
-    desligar();
-    if (ligacao === canal) ligacao = null;
+    unsubscribe();
+    if (connection === channel) connection = null;
   };
 }
 
@@ -67,16 +67,16 @@ export function connectRoomPermissions({ canal }: { canal: RoomsChannel }): () =
  */
 export function openRoomPermissions(code: string): void {
   useRoomPermissions.getState().open({ type: "room", id: code });
-  ligacao?.send({ type: "sala:permissoes", code });
+  connection?.send({ type: "sala:permissoes", code });
 }
 
 /**
  * Opens a group's exceptions screen — those that its rooms can inherit.
  * Only Owner/Administrator gets here (the server checks again).
  */
-export function openGroupPermissions(grupoId: string, name: string): void {
-  useRoomPermissions.getState().open({ type: "group", id: grupoId, name });
-  ligacao?.send({ type: "sala:grupo:permissoes", grupoId });
+export function openGroupPermissions(groupId: string, name: string): void {
+  useRoomPermissions.getState().open({ type: "group", id: groupId, name });
+  connection?.send({ type: "sala:grupo:permissoes", grupoId: groupId });
 }
 
 export function closeRoomPermissions(): void {
@@ -95,14 +95,14 @@ export function setRoomPermission(
   const state = useRoomPermissions.getState();
   state.setError(null);
   state.setSaving(true);
-  ligacao?.send({ type: "sala:permissao", code, alvo, chave: key, valor: value });
+  connection?.send({ type: "sala:permissao", code, alvo, chave: key, valor: value });
 }
 
 /**
  * Same thing in the group: it applies to all rooms that inherit from it.
  */
 export function setGroupPermission(
-  grupoId: string,
+  groupId: string,
   alvo: string,
   key: RoomPermission,
   value: PermissionValue | null,
@@ -110,7 +110,7 @@ export function setGroupPermission(
   const state = useRoomPermissions.getState();
   state.setError(null);
   state.setSaving(true);
-  ligacao?.send({ type: "sala:grupo:permissao", grupoId, alvo, chave: key, valor: value });
+  connection?.send({ type: "sala:grupo:permissao", grupoId: groupId, alvo, chave: key, valor: value });
 }
 
 /**
@@ -125,7 +125,7 @@ export function setRoomVpn(
   const state = useRoomPermissions.getState();
   state.setError(null);
   state.setSaving(true);
-  ligacao?.send({
+  connection?.send({
     type: "sala:rede:definir",
     code,
     ativo: Boolean(vpn.ativo),
@@ -137,12 +137,12 @@ export function setRoomInheritance(code: string, herdar: boolean): void {
   const state = useRoomPermissions.getState();
   state.setError(null);
   state.setSaving(true);
-  ligacao?.send({ type: "sala:herdar", code, herdar });
+  connection?.send({ type: "sala:herdar", code, herdar });
 }
 
 /**
  * Erase the room once and for all. Whoever is inside receives `sala-apagada` from the server.
  */
 export function deleteRoom(code: string): void {
-  ligacao?.send({ type: "sala:deleteMessage", code });
+  connection?.send({ type: "sala:deleteMessage", code });
 }

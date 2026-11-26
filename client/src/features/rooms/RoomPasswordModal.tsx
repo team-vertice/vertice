@@ -38,9 +38,9 @@ export function RoomPasswordModal() {
       testId="modal-senha-da-sala"
     >
       <form onSubmit={join}>
-        <label htmlFor="senhaParaEntrar">{t("rooms.password.label")}</label>
+        <label htmlFor="joinPassword">{t("rooms.password.label")}</label>
         <input
-          id="senhaParaEntrar"
+          id="joinPassword"
           type="password"
           autoFocus
           autoComplete="off"

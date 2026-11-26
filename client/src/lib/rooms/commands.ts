@@ -4,38 +4,38 @@
 import { useCommands } from "@/stores/commands";
 import type { ClientMessage, ServerMessage } from "@/types/signaling-internal";
 
-export interface CanalDosComandos {
-  onMessage: (ouvinte: (mensagem: ServerMessage) => void) => () => void;
-  send: (mensagem: ClientMessage) => void;
+export interface CommandsChannel {
+  onMessage: (listener: (message: ServerMessage) => void) => () => void;
+  send: (message: ClientMessage) => void;
 }
 
-let ligacao: CanalDosComandos | null = null;
+let connection: CommandsChannel | null = null;
 /** Room asked before the signaling channel existed (the composer can mount first). */
-let pendente: string | null = null;
+let pending: string | null = null;
 
-export function ligarComandos({ canal }: { canal: CanalDosComandos }): () => void {
-  ligacao = canal;
-  const comandos = () => useCommands.getState();
-  const desligar = canal.onMessage((message) => {
+export function connectCommands({ channel }: { channel: CommandsChannel }): () => void {
+  connection = channel;
+  const commands = () => useCommands.getState();
+  const unsubscribe = channel.onMessage((message) => {
     switch (message.type) {
       case "sala:comandos":
-        comandos().apply(message.code, message.bots ?? []);
+        commands().apply(message.code, message.bots ?? []);
         return;
       case "sala-apagada":
-        comandos().forget(message.code);
+        commands().forget(message.code);
         return;
     }
   });
   // The composer asks when the room opens; if that happened before the socket
   // was registered, the request was queued instead of lost.
-  if (pendente) {
-    const code = pendente;
-    pendente = null;
-    pedirComandos(code);
+  if (pending) {
+    const code = pending;
+    pending = null;
+    requestCommands(code);
   }
   return () => {
-    desligar();
-    if (ligacao === canal) ligacao = null;
+    unsubscribe();
+    if (connection === channel) connection = null;
   };
 }
 
@@ -44,12 +44,12 @@ export function ligarComandos({ canal }: { canal: CanalDosComandos }): () => voi
  * when a bot connects or registers a new command — that's why the request is
  * repeated each time autocomplete is opened, and not just the first time.
  */
-export function pedirComandos(code: string): void {
+export function requestCommands(code: string): void {
   if (!code) return;
   useCommands.getState().load(code);
-  if (!ligacao) {
-    pendente = code;
+  if (!connection) {
+    pending = code;
     return;
   }
-  ligacao.send({ type: "sala:comandos", code });
+  connection.send({ type: "sala:comandos", code });
 }

@@ -13,41 +13,41 @@ import { serverHttpAddress } from "@/lib/signaling/client";
 import { useIdentity } from "@/stores/identity";
 import type { ClientMessage, ServerMessage } from "@/types/signaling-internal";
 
-export interface CanalDeIdentidade {
-  onMessage: (ouvinte: (mensagem: ServerMessage) => void) => () => void;
-  send: (mensagem: ClientMessage) => void;
+export interface IdentityChannel {
+  onMessage: (listener: (message: ServerMessage) => void) => () => void;
+  send: (message: ClientMessage) => void;
   /** Access JWT; authenticates the avatar upload. */
   readonly token: string | null;
 }
 
-let ligacao: CanalDeIdentidade | null = null;
+let connection: IdentityChannel | null = null;
 
-export function ligarIdentidade({ canal }: { canal: CanalDeIdentidade }): () => void {
-  ligacao = canal;
-  const identidade = () => useIdentity.getState();
-  const desligar = canal.onMessage((message) => {
+export function connectIdentity({ channel }: { channel: IdentityChannel }): () => void {
+  connection = channel;
+  const identity = () => useIdentity.getState();
+  const unsubscribe = channel.onMessage((message) => {
     switch (message.type) {
       // The server resent the profile: it worked, and the form can be returned.
       case "conta:perfil":
-        identidade().setSaving(false);
-        identidade().setError(null);
+        identity().setSaving(false);
+        identity().setError(null);
         return;
       case "conta:erro":
         if (!message.origem?.startsWith("conta:")) return;
-        identidade().setSaving(false);
-        identidade().setError(
+        identity().setSaving(false);
+        identity().setError(
           translateServerMessage(message.message),
         );
         return;
       case "sessao-expirada":
       case "deslogado":
-        identidade().clear();
+        identity().clear();
         return;
     }
   });
   return () => {
-    desligar();
-    if (ligacao === canal) ligacao = null;
+    unsubscribe();
+    if (connection === channel) connection = null;
   };
 }
 
@@ -55,27 +55,27 @@ export function ligarIdentidade({ canal }: { canal: CanalDeIdentidade }): () => 
  * Change the name that appears to others. No deadline: the deadline is upon login. O
  * server refuses repeated name (nickname or login) and returns the reason.
  */
-export function setDisplayName(exibicao: string): void {
+export function setDisplayName(displayName: string): void {
   useIdentity.getState().setSaving(true);
   useIdentity.getState().setError(null);
-  ligacao?.send({ type: "conta:exibicao", exibicao });
+  connection?.send({ type: "conta:exibicao", exibicao: displayName });
 }
 
 /**
  * Change login. Asks for the current password — the account without a password (Google only) changes without
  * her, and the server knows this.
  */
-export function trocarUsuario(user: string, password: string): void {
+export function changeUsername(user: string, password: string): void {
   useIdentity.getState().setSaving(true);
   useIdentity.getState().setError(null);
-  ligacao?.send({ type: "conta:usuario", usuario: user, senha: password });
+  connection?.send({ type: "conta:usuario", usuario: user, senha: password });
 }
 
 /**
  * Save the preference in the account; the new profile returns to `conta:perfil`.
  */
 export function setLanguage(language: Language): void {
-  ligacao?.send({ type: "conta:idioma", idioma: language });
+  connection?.send({ type: "conta:idioma", idioma: language });
 }
 
 /**
@@ -83,7 +83,7 @@ export function setLanguage(language: Language): void {
  * updates the profile and re-announces it through `conta:perfil`.
  */
 export async function uploadAvatar(file: File): Promise<void> {
-  const token = ligacao?.token;
+  const token = connection?.token;
   const identity = useIdentity.getState();
   if (!token) {
     identity.setError(i18n.t("auth.account.avatarOffline"));

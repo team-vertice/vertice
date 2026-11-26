@@ -14,7 +14,7 @@ vi.mock("@/lib/runtime", () => ({
 vi.mock("@/lib/identity/client", () => ({
   uploadAvatar: vi.fn().mockResolvedValue(undefined),
   setDisplayName: vi.fn(),
-  trocarUsuario: vi.fn(),
+  changeUsername: vi.fn(),
 }));
 vi.mock("@/lib/desktop/bridge", () => ({
   getDesktopBridge: () =>

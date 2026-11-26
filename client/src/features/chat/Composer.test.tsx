@@ -14,7 +14,7 @@ vi.mock("@/lib/chat/client", () => ({
   uploadFile: vi.fn(),
 }));
 vi.mock("@/lib/rooms/people", () => ({ requestPeople: vi.fn() }));
-vi.mock("@/lib/rooms/commands", () => ({ pedirComandos: vi.fn() }));
+vi.mock("@/lib/rooms/commands", () => ({ requestCommands: vi.fn() }));
 
 const chat = await import("@/lib/chat/client");
 const people = await import("@/lib/rooms/people");
@@ -135,7 +135,7 @@ describe("bot commands in the composer", () => {
 
   it("asks for the room commands as soon as the chat opens", () => {
     render(<Composer />);
-    expect(comandos.pedirComandos).toHaveBeenCalledWith("MURAL");
+    expect(comandos.requestCommands).toHaveBeenCalledWith("MURAL");
   });
 
   it("asks again when a prefix is typed with an empty store", async () => {
@@ -143,7 +143,7 @@ describe("bot commands in the composer", () => {
     useCommands.setState({ lists: {}, loading: {} });
     render(<Composer />);
     await userEvent.type(screen.getByTestId("campo-do-chat"), "!");
-    expect(comandos.pedirComandos).toHaveBeenCalledWith("MURAL");
+    expect(comandos.requestCommands).toHaveBeenCalledWith("MURAL");
   });
 
   it("opens the list at `!` and completes with Enter without sending", async () => {
@@ -156,7 +156,7 @@ describe("bot commands in the composer", () => {
     expect(screen.getByTestId("comando-tocar")).toHaveTextContent("!tocar");
     expect(screen.getByTestId("comando-tocar")).toHaveTextContent("toca uma faixa");
     // The list is requested from the server: a bot may have connected since the last time.
-    expect(comandos.pedirComandos).toHaveBeenCalledWith("MURAL");
+    expect(comandos.requestCommands).toHaveBeenCalledWith("MURAL");
 
     await userEvent.keyboard("{Enter}");
 

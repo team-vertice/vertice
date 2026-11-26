@@ -3,11 +3,11 @@ import { useRoles } from "@/stores/roles";
 import type { ServerMessage } from "@/types/signaling-internal";
 import { createRole, connectRoles, listRoles } from "./client";
 
-function canalFalso() {
+function fakeChannel() {
   let listener: ((mensagem: ServerMessage) => void) | null = null;
   const sent: unknown[] = [];
   return {
-    canal: {
+    channel: {
       onMessage: (newItem: (mensagem: ServerMessage) => void) => {
         listener = newItem;
         return () => {
@@ -16,12 +16,12 @@ function canalFalso() {
       },
       send: (message: unknown) => sent.push(message),
     },
-    receber: (message: ServerMessage) => listener?.(message),
-    enviadas: sent,
+    receive: (message: ServerMessage) => listener?.(message),
+    sent: sent,
   };
 }
 
-const cargo = {
+const role = {
   id: "dj",
   name: "DJ",
   color: "#c7f277",
@@ -36,11 +36,11 @@ describe("role client", () => {
   });
 
   it("apply the list and select the first role", () => {
-    const falso = canalFalso();
-    connectRoles({ canal: falso.canal });
-    falso.receber({
+    const fake = fakeChannel();
+    connectRoles({ channel: fake.channel });
+    fake.receive({
       type: "cargo:lista",
-      cargos: [{ ...cargo, permissions: ["moderar_chat"] }],
+      cargos: [{ ...role, permissions: ["moderar_chat"] }],
       meuCargoMaximo: 1000,
     });
     expect(useRoles.getState().roles).toHaveLength(1);
@@ -49,9 +49,9 @@ describe("role client", () => {
   });
 
   it("applies members and updates a single member", () => {
-    const falso = canalFalso();
-    connectRoles({ canal: falso.canal });
-    falso.receber({
+    const fake = fakeChannel();
+    connectRoles({ channel: fake.channel });
+    fake.receive({
       type: "membro:lista",
       membros: [
         {
@@ -59,11 +59,11 @@ describe("role client", () => {
           userName: "marina",
           email: null,
           owner: false,
-          roles: [{ ...cargo, permissions: ["moderar_chat"] }],
+          roles: [{ ...role, permissions: ["moderar_chat"] }],
         },
       ],
     });
-    falso.receber({
+    fake.receive({
       type: "membro:atualizado",
       membro: {
         accountId: "1",
@@ -77,9 +77,9 @@ describe("role client", () => {
   });
 
   it("server error becomes message on screen", () => {
-    const falso = canalFalso();
-    connectRoles({ canal: falso.canal });
-    falso.receber({
+    const fake = fakeChannel();
+    connectRoles({ channel: fake.channel });
+    fake.receive({
       type: "conta:erro",
       message: "Você não tem permissão para isso.",
       codigo: "permissao",
@@ -91,11 +91,11 @@ describe("role client", () => {
   });
 
   it("create sends the protocol and turns on the saving state", () => {
-    const falso = canalFalso();
-    connectRoles({ canal: falso.canal });
+    const fake = fakeChannel();
+    connectRoles({ channel: fake.channel });
     createRole("DJ", "#c7f277", ["moderar_chat"]);
     expect(useRoles.getState().saving).toBe(true);
-    expect(falso.enviadas.at(-1)).toEqual({
+    expect(fake.sent.at(-1)).toEqual({
       type: "cargo:criar",
       nome: "DJ",
       cor: "#c7f277",
@@ -104,18 +104,18 @@ describe("role client", () => {
   });
 
   it("list asks for the list and marks by loading", () => {
-    const falso = canalFalso();
-    connectRoles({ canal: falso.canal });
+    const fake = fakeChannel();
+    connectRoles({ channel: fake.channel });
     listRoles();
     expect(useRoles.getState().loading).toBe(true);
-    expect(falso.enviadas.at(-1)).toEqual({ type: "cargo:listar" });
+    expect(fake.sent.at(-1)).toEqual({ type: "cargo:listar" });
   });
 
   it("logging out clears the roles screen", () => {
-    const falso = canalFalso();
-    connectRoles({ canal: falso.canal });
-    useRoles.setState({ roles: [{ ...cargo, permissions: ["moderar_chat"] }] });
-    falso.receber({ type: "deslogado" });
+    const fake = fakeChannel();
+    connectRoles({ channel: fake.channel });
+    useRoles.setState({ roles: [{ ...role, permissions: ["moderar_chat"] }] });
+    fake.receive({ type: "deslogado" });
     expect(useRoles.getState().roles).toEqual([]);
   });
 });

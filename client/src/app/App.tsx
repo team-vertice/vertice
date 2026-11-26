@@ -46,10 +46,10 @@ import {
 import { connectRoles } from "@/lib/roles/client";
 import { getDesktopBridge } from "@/lib/desktop/bridge";
 import { connectEffects } from "@/lib/effects/client";
-import { ligarIdentidade } from "@/lib/identity/client";
+import { connectIdentity } from "@/lib/identity/client";
 import { connectRoomPermissions } from "@/lib/rooms/client";
 import { connectGroups, requestGroups } from "@/lib/rooms/groups";
-import { ligarComandos } from "@/lib/rooms/commands";
+import { connectCommands } from "@/lib/rooms/commands";
 import { connectPeople, requestPeople } from "@/lib/rooms/people";
 import { useKeyboardShortcuts } from "@/hooks/useKeyboardShortcuts";
 import type { ShortcutAction } from "@/lib/shortcuts/shortcuts";
@@ -232,25 +232,25 @@ export function App() {
   );
 
   // roles too: the module listens to `cargo:*`/`membro:*` on the same channel.
-  useEffect(() => connectRoles({ canal: signalingChannel() }), []);
+  useEffect(() => connectRoles({ channel: signalingChannel() }), []);
 
   // Permissions per room: same channel, other module.
-  useEffect(() => connectRoomPermissions({ canal: signalingChannel() }), []);
+  useEffect(() => connectRoomPermissions({ channel: signalingChannel() }), []);
 
   // Who sees each channel: list and presence notices, on the same channel.
-  useEffect(() => connectPeople({ canal: signalingChannel() }), []);
+  useEffect(() => connectPeople({ channel: signalingChannel() }), []);
   // Home badge: the server-wide list, requested after the people channel is wired.
   useEffect(() => {
     if (authenticated && home) requestPeople(null, { force: true });
   }, [authenticated, home]);
-  useEffect(() => ligarComandos({ canal: signalingChannel() }), []);
+  useEffect(() => connectCommands({ channel: signalingChannel() }), []);
 
   // Identity of the account itself: nickname and login change (Account tab).
-  useEffect(() => ligarIdentidade({ canal: signalingChannel() }), []);
+  useEffect(() => connectIdentity({ channel: signalingChannel() }), []);
 
   // Sidebar groups: arrive from the server (the same for everyone) and only
   // Owner/Administrator may change. It asks again at each login.
-  useEffect(() => connectGroups({ canal: signalingChannel() }), []);
+  useEffect(() => connectGroups({ channel: signalingChannel() }), []);
   useEffect(() => {
     if (authenticated) requestGroups();
   }, [authenticated]);

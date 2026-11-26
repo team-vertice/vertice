@@ -5,16 +5,16 @@ import { usePeople } from "@/stores/people";
 import type { ClientMessage, ServerMessage } from "@/types/signaling-internal";
 
 export interface PeopleChannel {
-  onMessage: (ouvinte: (mensagem: ServerMessage) => void) => () => void;
-  send: (mensagem: ClientMessage) => void;
+  onMessage: (listener: (message: ServerMessage) => void) => () => void;
+  send: (message: ClientMessage) => void;
 }
 
-let ligacao: PeopleChannel | null = null;
+let connection: PeopleChannel | null = null;
 
-export function connectPeople({ canal }: { canal: PeopleChannel }): () => void {
-  ligacao = canal;
+export function connectPeople({ channel }: { channel: PeopleChannel }): () => void {
+  connection = channel;
   const people = () => usePeople.getState();
-  const desligar = canal.onMessage((message) => {
+  const unsubscribe = channel.onMessage((message) => {
     switch (message.type) {
       case "sala:pessoas":
         people().apply(message.code, message.pessoas ?? [], message.erro ?? null);
@@ -34,8 +34,8 @@ export function connectPeople({ canal }: { canal: PeopleChannel }): () => void {
     }
   });
   return () => {
-    desligar();
-    if (ligacao === canal) ligacao = null;
+    unsubscribe();
+    if (connection === channel) connection = null;
   };
 }
 
@@ -48,7 +48,7 @@ export function requestPeople(
   code: string | null,
   { force = false }: { force?: boolean } = {},
 ): void {
-  if (!ligacao) return;
+  if (!connection) return;
   const key = code ?? "";
   const state = usePeople.getState();
   if (!force && state.lists[key] && !state.error[key]) return;
@@ -58,9 +58,9 @@ export function requestPeople(
 
 /** Sends the request without touching the store (used by the resubscription). */
 function subscribe(key: string): void {
-  if (!ligacao) return;
-  if (key) ligacao.send({ type: "sala:pessoas", code: key });
-  else ligacao.send({ type: "pessoas:servidor" });
+  if (!connection) return;
+  if (key) connection.send({ type: "sala:pessoas", code: key });
+  else connection.send({ type: "pessoas:servidor" });
 }
 
 /**
