@@ -4,7 +4,7 @@ import { useAudio } from "@/stores/audio";
 /**
  * Input modal configuration tab: turn on/off notifications and their sound.
  */
-export function ConfiguracaoDeNotificacoes() {
+export function NotificationSettings() {
   const { t } = useTranslation();
   const notifications = useAudio((state) => state.notifications);
   const notificationSound = useAudio((state) => state.notificationSound);

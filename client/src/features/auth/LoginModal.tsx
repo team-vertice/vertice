@@ -6,7 +6,7 @@ import { Trans, useTranslation } from "react-i18next";
 import { Icon } from "@/components/Icon";
 import { STORAGE } from "@/config";
 import { ShortcutSettings } from "@/features/shortcuts/ShortcutSettings";
-import { ConfiguracaoDeNotificacoes } from "@/features/notifications/NotificationSettings";
+import { NotificationSettings } from "@/features/notifications/NotificationSettings";
 import { ConfiguracaoDeAtualizacoes } from "@/features/updates/UpdateSettings";
 import { LanguageSelector } from "@/features/language/LanguageSelector";
 import { EtiquetaDeCargo } from "@/features/roles/RoleBadge";
@@ -311,7 +311,7 @@ export function EntradaModal({
             <div>
               <LanguageSelector />
               <ShortcutSettings />
-              <ConfiguracaoDeNotificacoes />
+              <NotificationSettings />
               <ConfiguracaoDeAtualizacoes />
               {lembrado && (
                 <p className="modal-hint">
