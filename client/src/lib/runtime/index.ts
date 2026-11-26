@@ -139,11 +139,11 @@ function rejoinRoomSePreciso(): void {
 }
 
 function syncCamera(peerId: string): void {
-  const fluxo = peers.get(peerId)?.cameraStream ?? null;
-  const tem = Boolean(
-    fluxo?.getVideoTracks().some((track) => track.readyState !== "ended"),
+  const stream = peers.get(peerId)?.cameraStream ?? null;
+  const has = Boolean(
+    stream?.getVideoTracks().some((track) => track.readyState !== "ended"),
   );
-  useCamera.getState().setRemote(peerId, tem ? fluxo : null);
+  useCamera.getState().setRemote(peerId, has ? stream : null);
 }
 
 const peers = new PeerManager({
@@ -236,7 +236,7 @@ export const hasTurn = (): boolean =>
 // Participants and remote audio.
 function participantOf(
   peer: RemotePeer,
-  anterior?: Participant,
+  previous?: Participant,
 ): Participant {
   return {
     id: peer.id,
@@ -244,7 +244,7 @@ function participantOf(
     // name we already had instead of renaming the person to "participant".
     name:
       peer.name?.trim() ||
-      anterior?.name?.trim() ||
+      previous?.name?.trim() ||
       peer.usuario?.trim() ||
       i18n.t("call.stage.participant"),
     account: peer.account,
@@ -270,13 +270,13 @@ function participantOf(
 function applyVolumesOf(peerId: string): void {
   const call = useCall.getState();
   const audio = useAudio.getState();
-  const participante = call.participants.find((p) => p.id === peerId);
-  const name = participante?.name ?? "";
+  const participant = call.participants.find((p) => p.id === peerId);
+  const name = participant?.name ?? "";
   const settings = audio.volumesOf(name);
   for (const tipo of ["voice", "stream"] as ChannelType[]) {
     // The server can force "muted" when the room denies speaking; the presence is enough
     // for the voice channel to stay silent even if a client keeps sending audio.
-    const semVoz = tipo === "voice" && Boolean(participante?.muted);
+    const semVoz = tipo === "voice" && Boolean(participant?.muted);
     const volumeKey = tipo === "voice" ? "voz" : "transmissao";
     applyVolume(peerId, tipo, settings.silenciado || semVoz ? 0 : settings[volumeKey]);
   }
@@ -288,18 +288,18 @@ function applyVolumesOf(peerId: string): void {
  */
 function updateStreams(): void {
   const { participants: participantes } = useCall.getState();
-  const noPalco = useStreaming.getState().streams;
-  const candidatos = participantes.map((participante) => ({
-    id: participante.id,
-    sharing: participante.sharing,
+  const onStage = useStreaming.getState().streams;
+  const candidates = participantes.map((participant) => ({
+    id: participant.id,
+    sharing: participant.sharing,
     track: peers
-      .get(participante.id)
+      .get(participant.id)
       ?.connection.getReceivers()
       .find((item) => item.track?.kind === "video")?.track,
   }));
   useStreaming
     .getState()
-    .setStreams(whoToShowOnStage(candidatos, noPalco));
+    .setStreams(whoToShowOnStage(candidates, onStage));
 }
 
 function announcePresence(): void {
@@ -313,17 +313,17 @@ function announcePresence(): void {
   });
 }
 
-function playSound(event: SoundNotice, ligado = false): void {
+function playSound(event: SoundNotice, on = false): void {
   const { soundNotices } = useAudio.getState();
-  void playNotice(event, soundNotices, ligado);
+  void playNotice(event, soundNotices, on);
 }
 
-const acoesDeAtencao = createAttentionActions({
+const attentionActions = createAttentionActions({
   hasRoom: () => Boolean(useCall.getState().room),
   sendShake: (peerId) => signaling.send({ type: "shake", to: peerId }),
 });
 
-export const callAttention = acoesDeAtencao.callAttention;
+export const callAttention = attentionActions.callAttention;
 
 /**
  * Click on a button on a bot's card: the server checks the room and the button, and the
@@ -590,10 +590,10 @@ function handleMessage(message: ServerMessage): void {
         });
       return;
     case "peer-joined": {
-      const anterior = call.participants.find((p) => p.id === message.peer.id);
+      const previous = call.participants.find((p) => p.id === message.peer.id);
       call.syncParticipants([
         ...call.participants.filter((p) => p.id !== message.peer.id),
-        participantOf(message.peer, anterior),
+        participantOf(message.peer, previous),
       ]);
       applyVolumesOf(message.peer.id);
       playSound("joined");
@@ -606,12 +606,12 @@ function handleMessage(message: ServerMessage): void {
         notify(translateServerMessage(message.erro));
       return;
     case "peer-updated": {
-      const anterior = call.participants.find((p) => p.id === message.peer.id);
+      const previous = call.participants.find((p) => p.id === message.peer.id);
       call.updateParticipant(
         message.peer.id,
-        participantOf(message.peer, anterior),
+        participantOf(message.peer, previous),
       );
-      if (message.peer.screenSharing && anterior && !anterior.sharing)
+      if (message.peer.screenSharing && previous && !previous.sharing)
         playSound("screen");
       if (message.peer.camera)
         syncCamera(message.peer.id);
@@ -698,13 +698,13 @@ function handleMessage(message: ServerMessage): void {
     case "shake": {
       const call = useCall.getState();
       if (useAudio.getState().receiveShake) {
-        const autor = call.participants.find(
-          (pessoa) => pessoa.id === message.from,
+        const author = call.participants.find(
+          (person) => person.id === message.from,
         );
         useNotifications.getState().add({
           type: "attention",
           title:
-            autor?.name ??
+            author?.name ??
             i18n.t("notifications.someoneCalledAttention"),
           body: call.room
             ? i18n.t("notifications.attentionInRoom", {
@@ -715,10 +715,10 @@ function handleMessage(message: ServerMessage): void {
             ? { code: call.room.code, name: call.room.name }
             : undefined,
           authorId: message.from,
-          authorName: autor?.name,
+          authorName: author?.name,
         });
       }
-      acoesDeAtencao.shakeScreen();
+      attentionActions.shakeScreen();
       return;
     }
     case "signal":
@@ -748,11 +748,11 @@ function handleMessage(message: ServerMessage): void {
       );
       return;
     case "sala:rede:credenciais": {
-      const senhaDaSala =
+      const roomPassword =
         message.secretMode === "room-password"
           ? roomPasswords.get(message.code)
           : undefined;
-      useVpn.getState().receiveCredentials(message, senhaDaSala);
+      useVpn.getState().receiveCredentials(message, roomPassword);
       return;
     }
     case "sala:rede:estado":
@@ -900,7 +900,7 @@ export function enterAsGuest(name: string): void {
 }
 
 export function signIn(
-  tipo: "login" | "register",
+  kind: "login" | "register",
   username: string,
   password: string,
   lembrar = true,
@@ -914,8 +914,8 @@ export function signIn(
     signaling.refreshToken = null;
   }
   // The password remains only until the response; then the person who reconnects is the refresher.
-  signaling.credentials = { type: tipo, username, password };
-  signaling.send({ type: tipo, username, password });
+  signaling.credentials = { type: kind, username, password };
+  signaling.send({ type: kind, username, password });
 }
 
 /**
@@ -958,93 +958,93 @@ export function signOut(): void {
 const roomPasswords = new Map<string, string>();
 let pendingPasswordForCreation: string | null = null;
 
-export function joinRoom(codigo: string, password?: string): void {
-  if (useCall.getState().room?.code && useCall.getState().room?.code !== codigo)
+export function joinRoom(code: string, password?: string): void {
+  if (useCall.getState().room?.code && useCall.getState().room?.code !== code)
     useVpn.getState().clear();
   if (useCall.getState().textRoom)
     useCall.getState().setTextRoom(null);
-  if (useCall.getState().room?.code === codigo) return;
-  const guardada = password ?? roomPasswords.get(codigo);
-  if (password) roomPasswords.set(codigo, password);
-  signaling.send({ type: "join-room", code: codigo, password: guardada });
+  if (useCall.getState().room?.code === code) return;
+  const saved = password ?? roomPasswords.get(code);
+  if (password) roomPasswords.set(code, password);
+  signaling.send({ type: "join-room", code, password: saved });
 }
 
 export interface CreateRoomOptions {
   /**
    * Code for invitations; blank, leave the name.
    */
-  codigo?: string;
-  nome?: string;
+  code?: string;
+  name?: string;
   /**
    * "text" switches the call to chat in the center of the screen.
    */
-  tipo?: "voz" | "texto";
-  senha?: string;
+  type?: "voz" | "texto";
+  password?: string;
   /**
    * Disappear when the last person leaves.
    */
-  temporaria?: boolean;
+  temporary?: boolean;
   /**
-   * Virtual LAN (Nuuvia). The room becomes limited to `capacidade` people
+   * Virtual LAN (Nuuvia). The room becomes limited to `capacity` people
    * while it is active.
    */
-  vpn?: { ativo: boolean; capacidade: number };
+  vpn?: { active: boolean; capacity: number };
 }
 
 export function createRoom({
-  codigo,
-  nome: name,
-  tipo = "voz",
-  senha: password,
-  temporaria = false,
+  code,
+  name,
+  type = "voz",
+  password,
+  temporary = false,
   vpn,
 }: CreateRoomOptions = {}): void {
-  const codigoLimpo = codigo?.trim();
+  const cleanCode = code?.trim();
   if (password) {
     pendingPasswordForCreation = password;
-    if (codigoLimpo) roomPasswords.set(codigoLimpo.toUpperCase(), password);
+    if (cleanCode) roomPasswords.set(cleanCode.toUpperCase(), password);
   }
   signaling.send({
     type: "create-room",
-    code: codigoLimpo || undefined,
+    code: cleanCode || undefined,
     name: name?.trim() || undefined,
-    kind: tipo === "texto" ? "texto" : "voz",
+    kind: type === "texto" ? "texto" : "voz",
     password: password,
-    temporary: Boolean(temporaria),
-    ...(vpn?.ativo
-      ? { vpn: { ativo: true, capacidade: vpn.capacidade } }
+    temporary: Boolean(temporary),
+    ...(vpn?.active
+      ? { vpn: { ativo: true, capacidade: vpn.capacity } }
       : {}),
   });
 }
 
 /** Enable/disable the room's virtual LAN and change its capacity. */
 export function setRoomNetwork(
-  codigo: string,
-  dados: { ativo: boolean; capacidade: number },
+  code: string,
+  settings: { active: boolean; capacity: number },
 ): void {
   signaling.send({
     type: "sala:rede:definir",
-    code: codigo.toUpperCase(),
-    ativo: Boolean(dados.ativo),
-    capacidade: dados.capacidade,
+    code: code.toUpperCase(),
+    ativo: Boolean(settings.active),
+    capacidade: settings.capacity,
   });
 }
 
 /** Ask for credentials after the consent/install flow is ready. */
-export function joinRoomNetwork(codigo: string): void {
-  signaling.send({ type: "sala:rede:entrar", code: codigo.toUpperCase() });
+export function joinRoomNetwork(code: string): void {
+  signaling.send({ type: "sala:rede:entrar", code: code.toUpperCase() });
 }
 
 /** Tell the server whether this client actually connected to the tunnel. */
 export function reportNetworkConnection(
-  codigo: string,
-  conectado: boolean,
+  code: string,
+  connected: boolean,
   ip?: string,
 ): void {
   signaling.send({
     type: "sala:rede:conexao",
-    code: codigo.toUpperCase(),
-    conectado: Boolean(conectado),
+    code: code.toUpperCase(),
+    conectado: Boolean(connected),
     ...(ip ? { ip } : {}),
   });
 }
@@ -1052,34 +1052,34 @@ export function reportNetworkConnection(
 /**
  * Forget the saved password when it turns out to be wrong.
  */
-export function forgetRoomPassword(codigo: string): void {
-  roomPasswords.delete(codigo);
+export function forgetRoomPassword(code: string): void {
+  roomPasswords.delete(code);
 }
 
 /** Moderation: move a participant to another voice room. */
-export function moveMember(peerId: string, codigo: string): void {
+export function moveMember(peerId: string, roomCode: string): void {
   signaling.send({
     type: "mover-membro",
     para: peerId,
-    sala: codigo.toUpperCase(),
+    sala: roomCode.toUpperCase(),
   });
 }
 
 /** Moderation menu: ban by IP, server mute and server deafen. */
 export function moderateUser(
-  acao: "banir" | "mutar" | "ensurdecer",
-  alvo: { id?: string; contaId?: string; nome?: string; tag?: string },
-  valor?: boolean,
-  motivo?: string,
-  alvoTipo?: "ip" | "tag",
+  action: "banir" | "mutar" | "ensurdecer",
+  target: { id?: string; contaId?: string; nome?: string; tag?: string },
+  value?: boolean,
+  reason?: string,
+  targetType?: "ip" | "tag",
 ): void {
   signaling.send({
     type: "moderacao:usuario",
-    acao,
-    alvo,
-    ...(alvoTipo ? { alvoTipo } : {}),
-    ...(valor === undefined ? {} : { valor }),
-    ...(motivo ? { motivo } : {}),
+    acao: action,
+    alvo: target,
+    ...(targetType ? { alvoTipo: targetType } : {}),
+    ...(value === undefined ? {} : { valor: value }),
+    ...(reason ? { motivo: reason } : {}),
   });
 }
 

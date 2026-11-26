@@ -26,11 +26,11 @@ describe("room creation", () => {
     render(<CriarSalaModal aberto aoFechar={() => {}} />);
     await userEvent.click(screen.getByTestId("confirmar-nova-sala"));
     expect(runtime.createRoom).toHaveBeenCalledWith({
-      nome: undefined,
-      tipo: "voz",
-      codigo: undefined,
-      senha: undefined,
-      temporaria: false,
+      name: undefined,
+      type: "voz",
+      code: undefined,
+      password: undefined,
+      temporary: false,
     });
   });
 
@@ -56,11 +56,11 @@ describe("room creation", () => {
     await userEvent.click(screen.getByTestId("sala-temporaria"));
     await userEvent.click(screen.getByTestId("confirmar-nova-sala"));
     expect(runtime.createRoom).toHaveBeenCalledWith({
-      nome: "Sala do Cesar",
-      tipo: "voz",
-      codigo: undefined,
-      senha: undefined,
-      temporaria: true,
+      name: "Sala do Cesar",
+      type: "voz",
+      code: undefined,
+      password: undefined,
+      temporary: true,
     });
   });
 
@@ -72,11 +72,11 @@ describe("room creation", () => {
     expect(caixa).not.toBeDisabled();
     await userEvent.click(screen.getByTestId("confirmar-nova-sala"));
     expect(runtime.createRoom).toHaveBeenCalledWith({
-      nome: undefined,
-      tipo: "voz",
-      codigo: undefined,
-      senha: undefined,
-      temporaria: false,
+      name: undefined,
+      type: "voz",
+      code: undefined,
+      password: undefined,
+      temporary: false,
     });
   });
 
@@ -87,11 +87,11 @@ describe("room creation", () => {
     expect(caixa).toBeDisabled();
     await userEvent.click(screen.getByTestId("confirmar-nova-sala"));
     expect(runtime.createRoom).toHaveBeenCalledWith({
-      nome: undefined,
-      tipo: "voz",
-      codigo: undefined,
-      senha: undefined,
-      temporaria: true,
+      name: undefined,
+      type: "voz",
+      code: undefined,
+      password: undefined,
+      temporary: true,
     });
   });
 
@@ -101,11 +101,11 @@ describe("room creation", () => {
     await userEvent.type(screen.getByTestId("nome-da-nova-sala"), "Mural");
     await userEvent.click(screen.getByTestId("confirmar-nova-sala"));
     expect(runtime.createRoom).toHaveBeenCalledWith({
-      nome: "Mural",
-      tipo: "texto",
-      codigo: undefined,
-      senha: undefined,
-      temporaria: false,
+      name: "Mural",
+      type: "texto",
+      code: undefined,
+      password: undefined,
+      temporary: false,
     });
   });
 
@@ -129,12 +129,12 @@ describe("room creation", () => {
     await userEvent.selectOptions(screen.getByTestId("limite-da-vpn"), "4");
     await userEvent.click(screen.getByTestId("confirmar-nova-sala"));
     expect(runtime.createRoom).toHaveBeenCalledWith({
-      nome: undefined,
-      tipo: "voz",
-      codigo: undefined,
-      senha: undefined,
-      temporaria: false,
-      vpn: { ativo: true, capacidade: 4 },
+      name: undefined,
+      type: "voz",
+      code: undefined,
+      password: undefined,
+      temporary: false,
+      vpn: { active: true, capacity: 4 },
     });
   });
 
@@ -164,11 +164,11 @@ describe("room creation", () => {
     await userEvent.type(screen.getByTestId("senha-da-nova-sala"), "segredo");
     await userEvent.click(screen.getByTestId("confirmar-nova-sala"));
     expect(runtime.createRoom).toHaveBeenCalledWith({
-      nome: undefined,
-      tipo: "voz",
-      codigo: "ensaio",
-      senha: "segredo",
-      temporaria: false,
+      name: undefined,
+      type: "voz",
+      code: "ensaio",
+      password: "segredo",
+      temporary: false,
     });
     expect(aoFechar).toHaveBeenCalled();
   });

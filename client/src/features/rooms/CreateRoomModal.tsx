@@ -44,14 +44,14 @@ export function CriarSalaModal({ aberto, aoFechar }: Props) {
     event.preventDefault();
     if (comSenha && password.length < MINIMO_DA_SENHA) return;
     createRoom({
-      nome: name.trim() || undefined,
-      tipo,
-      codigo: codigo.trim() || undefined,
-      senha: comSenha ? password : undefined,
-      temporaria: efetivaTemporaria,
+      name: name.trim() || undefined,
+      type: tipo,
+      code: codigo.trim() || undefined,
+      password: comSenha ? password : undefined,
+      temporary: efetivaTemporaria,
       vpn:
         tipo === "voz" && vpnAtivo
-          ? { ativo: true, capacidade: vpnCapacidade }
+          ? { active: true, capacity: vpnCapacidade }
           : undefined,
     });
     setNome("");
