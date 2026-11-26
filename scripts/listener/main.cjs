@@ -20,7 +20,7 @@ app.whenReady().then(async () => {
   if (process.env.VERTICE_UA)
     win.webContents.setUserAgent(process.env.VERTICE_UA);
   // ?test=1 publishes the client inspection surface, which is what measurement scripts read.
-  const query = new URLSearchParams({ test: "1" });
+  const query = new URLSearchParams({ teste: "1" });
   if (process.env.VERTICE_AUDIO_ONLY === "1") query.set("audio-only", "1");
   await win.loadURL(new URL(`?${query}`, process.env.VERTICE_URL).href);
   if (process.env.VERTICE_HOLD_MS)
@@ -29,6 +29,15 @@ app.whenReady().then(async () => {
     );
   // An optional prelude (code shared between scripts) is pasted into the front of the
   // measurement.
+  // The test surface is published by a React effect; wait for it before reading.
+  const readyUntil = Date.now() + 20000;
+  while (Date.now() < readyUntil) {
+    const ready = await win.webContents
+      .executeJavaScript("Boolean(window.ui && window.state)", true)
+      .catch(() => false);
+    if (ready) break;
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  }
   const measure =
     (process.env.VERTICE_PRELUDE
       ? readFileSync(process.env.VERTICE_PRELUDE, "utf8") + "\n"

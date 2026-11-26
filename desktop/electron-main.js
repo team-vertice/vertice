@@ -1252,6 +1252,16 @@ async function runDevHooks() {
   if (app.isPackaged) return;
   const scriptPath = process.env.VERTICE_TEST_SCRIPT;
   if (scriptPath) {
+    // The test surface is published by a React effect; the script must not run
+    // before `ui`/`state` exist.
+    const readyUntil = Date.now() + 20000;
+    while (Date.now() < readyUntil) {
+      const ready = await mainWindow.webContents
+        .executeJavaScript("Boolean(window.ui && window.state)", true)
+        .catch(() => false);
+      if (ready) break;
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    }
     const source = await readFile(scriptPath, "utf8");
     try {
       const result = await mainWindow.webContents.executeJavaScript(
