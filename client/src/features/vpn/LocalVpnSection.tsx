@@ -188,7 +188,7 @@ export function LocalVpnSection() {
         <div className="vpn-local__actions">
           <button
             type="button"
-            className="vpn-local__action perigo"
+            className="vpn-local__action danger"
             onClick={() => void local.disconnect()}
           >
             {isHost ? t("vpn.local.stop") : t("vpn.local.disconnect")}

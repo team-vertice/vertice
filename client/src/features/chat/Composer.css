@@ -115,7 +115,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.chat-mention.is-ativa,
+.chat-mention.is-active,
 .chat-mention:hover {
   background: color-mix(in srgb, var(--mention) 12%, transparent);
   color: var(--ink);

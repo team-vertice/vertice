@@ -83,7 +83,7 @@ function TargetButton({
       type="button"
       role="option"
       aria-selected={ativo}
-      className={`room-permissions__target${ativo ? " is-ativo" : ""}`}
+      className={`room-permissions__target${ativo ? " is-active" : ""}`}
       data-testid={`alvo-${alvo.id}`}
       onClick={aoSelecionar}
     >
@@ -292,7 +292,7 @@ export function RoomPermissionsModal({ code, group = null, onClose }: Props) {
               </span>
               <button
                 type="button"
-                className="secondary-button perigo"
+                className="secondary-button danger"
                 data-testid="sala-deleteMessage-confirmar"
                 onClick={() => deleteRoom(code)}
               >
@@ -309,7 +309,7 @@ export function RoomPermissionsModal({ code, group = null, onClose }: Props) {
           ) : (
             <button
               type="button"
-              className="secondary-button perigo"
+              className="secondary-button danger"
               data-testid="sala-deleteMessage"
               onClick={() => setConfirmingDelete(true)}
             >
@@ -361,7 +361,7 @@ export function RoomPermissionsModal({ code, group = null, onClose }: Props) {
                 </small>
               </span>
               <span
-                className={`room-permissions__inheritance-badge${inheritsGroup ? " is-ativa" : ""}`}
+                className={`room-permissions__inheritance-badge${inheritsGroup ? " is-active" : ""}`}
                 data-testid="estado-heranca"
               >
                 {inheritsGroup
@@ -635,7 +635,7 @@ export function RoomPermissionsModal({ code, group = null, onClose }: Props) {
                           key={testKey}
                           type="button"
                           data-valor={testKey}
-                          className={atual === value ? "is-ativo" : ""}
+                          className={atual === value ? "is-active" : ""}
                           aria-pressed={atual === value}
                           disabled={saving}
                           data-testid={`sala-permissao-${alvo}-${item.key}-${testKey}`}

@@ -146,7 +146,7 @@ export function LocalAccountsModal({
               {!account.current && (
                 <button
                   type="button"
-                  className="link-button perigo"
+                  className="link-button danger"
                   data-testid={`excluir-local-${account.id}`}
                   onClick={() => {
                     setPasswordFor(null);
@@ -201,7 +201,7 @@ export function LocalAccountsModal({
                 <span>{t("auth.account.localDeleteConfirm")}</span>
                 <button
                   type="button"
-                  className="secondary-button perigo"
+                  className="secondary-button danger"
                   data-testid={`confirmar-excluir-local-${account.id}`}
                   disabled={saving}
                   onClick={() => void deleteAccount(account.id)}

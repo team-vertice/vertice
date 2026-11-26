@@ -97,7 +97,7 @@ export function CreateRoomModal({ open, onClose }: Props) {
             type="button"
             role="radio"
             aria-checked={type === "voz"}
-            className={type === "voz" ? "is-ativo" : ""}
+            className={type === "voz" ? "is-active" : ""}
             data-testid="sala-tipo-voz"
             onClick={() => setType("voz")}
           >
@@ -109,7 +109,7 @@ export function CreateRoomModal({ open, onClose }: Props) {
             type="button"
             role="radio"
             aria-checked={type === "texto"}
-            className={type === "texto" ? "is-ativo" : ""}
+            className={type === "texto" ? "is-active" : ""}
             disabled={!canUseText}
             title={
               canUseText ? undefined : t("rooms.create.textRequiresAccount")

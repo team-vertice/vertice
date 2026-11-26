@@ -251,7 +251,7 @@
 .local-account__actions .link-button {
   font-size: 11px;
 }
-.local-account__actions .perigo {
+.local-account__actions .danger {
   color: var(--coral);
 }
 .local-account__password,

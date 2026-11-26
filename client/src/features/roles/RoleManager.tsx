@@ -113,7 +113,7 @@ function RoleEditor({
           <button
             key={option}
             type="button"
-            className={`roles__color${color === option ? " is-ativa" : ""}`}
+            className={`roles__color${color === option ? " is-active" : ""}`}
             style={{ backgroundColor: option }}
             aria-label={t("roles.colorOption", { color: option })}
             aria-pressed={color === option}
@@ -174,7 +174,7 @@ function RoleEditor({
             <span className="roles__confirm">
               <button
                 type="button"
-                className="secondary-button perigo"
+                className="secondary-button danger"
                 data-testid="cargo-deleteMessage-confirmar"
                 onClick={onDelete}
               >
@@ -191,7 +191,7 @@ function RoleEditor({
           ) : (
             <button
               type="button"
-              className="secondary-button perigo"
+              className="secondary-button danger"
               data-testid="cargo-deleteMessage"
               onClick={() => setConfirming(true)}
             >
@@ -572,7 +572,7 @@ export function RoleManager({ open, onClose }: Props) {
             type="button"
             role="tab"
             aria-selected={tab === "roles"}
-            className={tab === "roles" ? "is-ativa" : ""}
+            className={tab === "roles" ? "is-active" : ""}
             data-testid="aba-cargos"
             onClick={() => setTab("roles")}
           >
@@ -582,7 +582,7 @@ export function RoleManager({ open, onClose }: Props) {
             type="button"
             role="tab"
             aria-selected={tab === "members"}
-            className={tab === "members" ? "is-ativa" : ""}
+            className={tab === "members" ? "is-active" : ""}
             disabled={!managesMembers && !managesRoles}
             data-testid="aba-membros"
             onClick={() => {

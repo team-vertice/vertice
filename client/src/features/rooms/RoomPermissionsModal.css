@@ -95,7 +95,7 @@
 .room-permissions__target:hover {
   background: color-mix(in srgb, var(--ink) 4.5%, transparent);
 }
-.room-permissions__target.is-ativo {
+.room-permissions__target.is-active {
   border-color: color-mix(in srgb, var(--lime) 32%, transparent);
   background: color-mix(in srgb, var(--lime) 8%, transparent);
   box-shadow: inset 2px 0 0 var(--lime);
@@ -283,17 +283,17 @@
   color: var(--ink);
   background: color-mix(in srgb, var(--ink) 5%, transparent);
 }
-.room-permissions__segment button.is-ativo {
+.room-permissions__segment button.is-active {
   border-color: var(--line);
   color: var(--ink);
   background: color-mix(in srgb, var(--ink) 8%, transparent);
 }
-.room-permissions__segment button.is-ativo[data-valor="permitir"] {
+.room-permissions__segment button.is-active[data-valor="permitir"] {
   border-color: color-mix(in srgb, var(--lime) 40%, transparent);
   color: var(--lime-text);
   background: color-mix(in srgb, var(--lime) 12%, transparent);
 }
-.room-permissions__segment button.is-ativo[data-valor="negar"] {
+.room-permissions__segment button.is-active[data-valor="negar"] {
   border-color: color-mix(in srgb, var(--coral) 45%, transparent);
   color: var(--coral);
   background: color-mix(in srgb, var(--coral) 12%, transparent);
@@ -399,7 +399,7 @@
   letter-spacing: 0.1em;
   text-transform: uppercase;
 }
-.room-permissions__inheritance-badge.is-ativa {
+.room-permissions__inheritance-badge.is-active {
   border-color: color-mix(in srgb, var(--lime) 40%, transparent);
   color: var(--lime-text);
   background: color-mix(in srgb, var(--lime) 10%, transparent);

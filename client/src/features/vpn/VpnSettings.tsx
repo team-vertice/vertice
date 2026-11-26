@@ -172,7 +172,7 @@ export function VpnSettings() {
           <button
             key={item}
             type="button"
-            className={`vpn-config__mode${mode === item ? " is-ativo" : ""}`}
+            className={`vpn-config__mode${mode === item ? " is-active" : ""}`}
             data-testid={`vpn-modo-${item}`}
             aria-pressed={mode === item}
             onClick={() => changeMode(item)}

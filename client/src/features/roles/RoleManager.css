@@ -35,11 +35,11 @@
     color 0.15s ease,
     background 0.15s ease;
 }
-.roles__tabs button:hover:not(.is-ativa) {
+.roles__tabs button:hover:not(.is-active) {
   color: var(--ink);
   background: color-mix(in srgb, var(--ink) 5%, transparent);
 }
-.roles__tabs button.is-ativa {
+.roles__tabs button.is-active {
   color: var(--on-accent);
   background: var(--lime);
   box-shadow: 0 2px 10px color-mix(in srgb, var(--lime) 16%, transparent);
@@ -202,7 +202,7 @@
   border: 2px solid transparent;
   border-radius: 50%;
 }
-.roles__color.is-ativa {
+.roles__color.is-active {
   border-color: var(--ink);
 }
 .roles__editor .roles__free-color {

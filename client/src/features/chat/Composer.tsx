@@ -280,7 +280,7 @@ export function Composer() {
                 key={`${suggestion.handle}:${suggestion.name}`}
                 role="option"
                 aria-selected={currentIndex === selection}
-                className={`chat-mention${currentIndex === selection ? " is-ativa" : ""}`}
+                className={`chat-mention${currentIndex === selection ? " is-active" : ""}`}
                 data-testid={`mencao-${suggestion.handle}`}
                 // Without this, the click takes focus away from the field before the click
                 // happens, and the cursor is lost.
@@ -313,7 +313,7 @@ export function Composer() {
                 key={suggestion.key}
                 role="option"
                 aria-selected={currentIndex === selection}
-                className={`chat-mention${currentIndex === selection ? " is-ativa" : ""}`}
+                className={`chat-mention${currentIndex === selection ? " is-active" : ""}`}
                 data-testid={`comando-${suggestion.name}`}
                 onMouseDown={(event) => event.preventDefault()}
                 onClick={() => chooseCommand(suggestion)}

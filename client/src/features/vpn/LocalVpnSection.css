@@ -71,7 +71,7 @@
   background: var(--lime);
 }
 .vpn-local__action.primario:hover { filter: brightness(1.06); }
-.vpn-local__action.perigo:hover { border-color: var(--erro); color: var(--erro); }
+.vpn-local__action.danger:hover { border-color: var(--erro); color: var(--erro); }
 .vpn-local__action:disabled { opacity: .45; cursor: default; }
 @media (max-width: 640px) {
   .vpn-local__field { grid-template-columns: 1fr; }

@@ -30,12 +30,12 @@
     background 0.15s ease;
 }
 
-.vpn-config__mode:hover:not(.is-ativo) {
+.vpn-config__mode:hover:not(.is-active) {
   color: var(--ink-panel);
   background: color-mix(in srgb, var(--ink) 5%, transparent);
 }
 
-.vpn-config__mode.is-ativo {
+.vpn-config__mode.is-active {
   color: var(--on-accent);
   background: var(--lime);
   box-shadow: 0 2px 10px color-mix(in srgb, var(--lime) 16%, transparent);
