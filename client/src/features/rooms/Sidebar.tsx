@@ -35,7 +35,7 @@ import { saveGroups } from "@/lib/rooms/groups";
 import { getDesktopBridge } from "@/lib/desktop/bridge";
 import { useGroups } from "@/stores/groups";
 import { LinhaDaSala, type ArrasteDaSala } from "./RoomRow";
-import { SeletorDeStatus } from "./StatusPicker";
+import { StatusPicker } from "./StatusPicker";
 import { version } from "../../../../package.json";
 import {
   IoColorPaletteOutline,
@@ -721,7 +721,7 @@ export function BarraLateral({
                 pequena
               />
             </div>
-            <SeletorDeStatus />
+            <StatusPicker />
           </div>
           {aoAbrirVpn && modo === "local" && getDesktopBridge() && (
             <button

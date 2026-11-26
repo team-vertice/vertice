@@ -26,9 +26,9 @@ import { ChatWindow } from "@/features/chat/ChatWindow";
 import { StageWindow } from "@/features/call/StageWindow";
 import { TopBar } from "@/features/call/Top";
 import { BarraLateral } from "@/features/rooms/Sidebar";
-import { CriarSalaModal } from "@/features/rooms/CreateRoomModal";
+import { CreateRoomModal } from "@/features/rooms/CreateRoomModal";
 import { PermissoesDaSalaModal } from "@/features/rooms/RoomPermissionsModal";
-import { SenhaDaSalaModal } from "@/features/rooms/RoomPasswordModal";
+import { RoomPasswordModal } from "@/features/rooms/RoomPasswordModal";
 import { GerenciadorDeCargos } from "@/features/roles/RoleManager";
 import { AppNotice } from "@/features/downloads/AppNotice";
 import { MenuDeModeracao } from "@/features/moderation/ModerationMenu";
@@ -587,9 +587,9 @@ export function App() {
         aoFechar={() => setCargosAbertos(false)}
       />
       <ScreenSelector />
-      <CriarSalaModal
-        aberto={criandoSala}
-        aoFechar={() => setCriandoSala(false)}
+      <CreateRoomModal
+        open={criandoSala}
+        onClose={() => setCriandoSala(false)}
       />
       <PermissoesDaSalaModal
         code={salaEmPermissoes}
@@ -599,7 +599,7 @@ export function App() {
           setGrupoEmPermissoes(null);
         }}
       />
-      <SenhaDaSalaModal />
+      <RoomPasswordModal />
       <AudioPanel
         anchor={ancoraDosAjustes}
         onClose={() => setAncoraDosAjustes(null)}
