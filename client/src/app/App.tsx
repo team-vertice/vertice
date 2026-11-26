@@ -58,7 +58,7 @@ import {
   toggleDeafenedOnly,
   toggleDeafened,
   signalingChannel,
-  entrarNaSala,
+  joinRoom,
   start,
 } from "@/lib/runtime";
 import { serverHttpAddress } from "@/lib/signaling/client";
@@ -291,7 +291,7 @@ export function App() {
         .rooms.find((item) => item.code === String(codigo).toUpperCase());
       setInicio(false);
       if (alvo?.tipo === "texto") openTextRoom(alvo.code);
-      else entrarNaSala(String(codigo).toUpperCase());
+      else joinRoom(String(codigo).toUpperCase());
     };
     window.addEventListener("vertice:abrir-sala", aoAbrir);
     return () => window.removeEventListener("vertice:abrir-sala", aoAbrir);
@@ -307,7 +307,7 @@ export function App() {
       .rooms.find((item) => item.code === codigo.toUpperCase());
     setInicio(false);
     if (alvo?.tipo === "texto") openTextRoom(alvo.code);
-    else entrarNaSala(codigo.toUpperCase());
+    else joinRoom(codigo.toUpperCase());
   }, [autenticado]);
 
   const abrirVolume = useCallback(
@@ -324,7 +324,7 @@ export function App() {
       .getState()
       .rooms.find((sala) => sala.code === item.room?.code);
     if (alvo?.tipo === "texto") openTextRoom(alvo.code);
-    else if (alvo) entrarNaSala(alvo.code);
+    else if (alvo) joinRoom(alvo.code);
   }, []);
 
   // Opening one panel closes the other: two floating panels cover each other at the same time.

@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { Modal } from "@/components/Modal";
 import { openTextRoom } from "@/lib/chat/client";
-import { entrarNaSala } from "@/lib/runtime";
+import { joinRoom } from "@/lib/runtime";
 import { useCall } from "@/stores/call";
 
 export function SenhaDaSalaModal() {
@@ -25,7 +25,7 @@ export function SenhaDaSalaModal() {
     if (!password) return;
     // Text room is a channel: open to read and write, without joining the call.
     if (pedido.text) openTextRoom(pedido.code, password);
-    else entrarNaSala(pedido.code, password);
+    else joinRoom(pedido.code, password);
   };
 
   return (

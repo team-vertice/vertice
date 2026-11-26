@@ -3,7 +3,7 @@ import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import {
-  temTurn,
+  hasTurn,
   audioDiagnostics,
   adjustMicrophoneGain,
   adjustSensitivity,
@@ -170,7 +170,7 @@ export function PainelDeAudio({ ancora, aoFechar, controles }: Props) {
           : "",
       );
       setNumeros(audioDiagnostics());
-      setTurn(temTurn());
+      setTurn(hasTurn());
     };
     update();
     const id = setInterval(update, 1500);

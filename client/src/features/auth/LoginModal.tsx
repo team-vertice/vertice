@@ -19,9 +19,9 @@ import {
 } from "@/lib/identity/client";
 import { forgetName, rememberedName } from "@/lib/identity/rememberedName";
 import {
-  entrarComConta,
-  entrarComoVisitante,
-  sairDaConta,
+  signIn,
+  enterAsGuest,
+  signOut,
 } from "@/lib/runtime";
 import { useCall } from "@/stores/call";
 import { useIdentity } from "@/stores/identity";
@@ -197,7 +197,7 @@ export function EntradaModal({
     const clean = name.trim();
     if (!clean) return;
     localStorage.setItem(STORAGE.name, clean);
-    if (clean !== nomeAtual) entrarComoVisitante(clean);
+    if (clean !== nomeAtual) enterAsGuest(clean);
     setLembrado(clean);
   };
 
@@ -229,7 +229,7 @@ export function EntradaModal({
     setErroLocal(null);
     // Always calls: even if the name matches a guest, it is now a
     // account attempt (and the server decides).
-    entrarComConta(tipo, clean, password, lembrar);
+    signIn(tipo, clean, password, lembrar);
   };
 
   const cargoDestaque = perfil?.owner
@@ -613,7 +613,7 @@ export function EntradaModal({
                   type="button"
                   className="primary-button"
                   data-testid="sair-da-conta"
-                  onClick={() => sairDaConta()}
+                  onClick={() => signOut()}
                 >
                   {t("auth.account.logout")}
                 </button>

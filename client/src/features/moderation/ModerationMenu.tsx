@@ -2,7 +2,7 @@ import "./ModerationMenu.css";
 import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
-import { moderarUsuario } from "@/lib/runtime";
+import { moderateUser } from "@/lib/runtime";
 import { useCall } from "@/stores/call";
 import type { Permission } from "@/types/roles";
 
@@ -158,7 +158,7 @@ export function MenuDeModeracao() {
     const banPorTag = item.acao === "banir" && item.alvoTipo === "tag";
     if (!alvo.online && !banPorTag) return;
     if (item.confirmacao && !window.confirm(item.confirmacao)) return;
-    moderarUsuario(
+    moderateUser(
       item.acao,
       {
         id: alvo.id,

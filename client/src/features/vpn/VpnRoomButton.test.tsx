@@ -5,7 +5,7 @@ import { useCall } from "@/stores/call";
 import { useVpn } from "@/stores/vpn";
 import { VpnRoomButton } from "./VpnRoomButton";
 
-vi.mock("@/lib/runtime", () => ({ entrarNaRedeDaSala: vi.fn() }));
+vi.mock("@/lib/runtime", () => ({ joinRoomNetwork: vi.fn() }));
 const runtime = await import("@/lib/runtime");
 
 const sala = {
@@ -35,7 +35,7 @@ describe("room VPN button", () => {
     render(<VpnRoomButton />);
 
     await userEvent.click(screen.getByTestId("botao-vpn-sala"));
-    expect(runtime.entrarNaRedeDaSala).toHaveBeenCalledWith("SALA");
+    expect(runtime.joinRoomNetwork).toHaveBeenCalledWith("SALA");
     expect(screen.getByTestId("botao-vpn-sala")).toHaveTextContent("0/4");
   });
 

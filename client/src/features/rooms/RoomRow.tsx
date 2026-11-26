@@ -6,7 +6,7 @@ import { UserAvatar } from "@/components/UserAvatar";
 import { SELF, useSpeaking } from "@/hooks/useSpeaking";
 import { openTextRoom, peekChat } from "@/lib/chat/client";
 import { requestNotificationPermission } from "@/lib/notifications/notify";
-import { entrarNaSala, moverMembro } from "@/lib/runtime";
+import { joinRoom, moveMember } from "@/lib/runtime";
 import type { ListParticipant, RoomSummary } from "@/types/signaling-internal";
 import type {
   KeyboardEvent as KeyboardEventDoReact,
@@ -167,7 +167,7 @@ function Participant({
           // The browser may synthesize a click after the drag: the profile card ignores
           // clicks for a moment so the drop does not open it.
           document.documentElement.dataset.ignorarPerfil = String(Date.now());
-          if (destino && destino !== codigo) moverMembro(person.id, destino);
+          if (destino && destino !== codigo) moveMember(person.id, destino);
         };
         limpando.current?.();
         limpando.current = limpar;
@@ -255,7 +255,7 @@ export function LinhaDaSala({
         if (!peerId) return;
         event.preventDefault();
         event.stopPropagation();
-        moverMembro(peerId, item.code);
+        moveMember(peerId, item.code);
       }}
     >
       <div className={`room-row${ativa ? " active" : ""}${lendo ? " is-lendo" : ""}`}>
@@ -284,7 +284,7 @@ export function LinhaDaSala({
             aoAbrirSala?.();
             // Text room is a channel: opens in the center and maintains the call.
             if (text) openTextRoom(item.code);
-            else entrarNaSala(item.code);
+            else joinRoom(item.code);
           }}
         >
           <span

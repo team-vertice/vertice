@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useCall } from "@/stores/call";
 import { SenhaDaSalaModal } from "./RoomPasswordModal";
 
-vi.mock("@/lib/runtime", () => ({ entrarNaSala: vi.fn() }));
+vi.mock("@/lib/runtime", () => ({ joinRoom: vi.fn() }));
 vi.mock("@/lib/chat/client", () => ({ openTextRoom: vi.fn() }));
 const runtime = await import("@/lib/runtime");
 const chat = await import("@/lib/chat/client");
@@ -42,7 +42,7 @@ describe("room password request", () => {
     render(<SenhaDaSalaModal />);
     await userEvent.type(screen.getByTestId("senha-para-entrar"), "segredo");
     await userEvent.click(screen.getByTestId("confirmar-senha-da-sala"));
-    expect(runtime.entrarNaSala).toHaveBeenCalledWith("ENSAIO", "segredo");
+    expect(runtime.joinRoom).toHaveBeenCalledWith("ENSAIO", "segredo");
   });
 
   it("text room: open the channel instead of joining the call", async () => {
@@ -53,7 +53,7 @@ describe("room password request", () => {
     await userEvent.type(screen.getByTestId("senha-para-entrar"), "segredo");
     await userEvent.click(screen.getByTestId("confirmar-senha-da-sala"));
     expect(chat.openTextRoom).toHaveBeenCalledWith("ENSAIO", "segredo");
-    expect(runtime.entrarNaSala).not.toHaveBeenCalled();
+    expect(runtime.joinRoom).not.toHaveBeenCalled();
   });
 
   it("tells you when the password was wrong and clears the field", () => {

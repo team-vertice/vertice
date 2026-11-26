@@ -62,8 +62,8 @@ function reportState(
   ip?: string | null,
 ): void {
   void import("@/lib/runtime")
-    .then(({ reportarConexaoDaRede }) =>
-      reportarConexaoDaRede(roomCode, connected, ip ?? undefined),
+    .then(({ reportNetworkConnection }) =>
+      reportNetworkConnection(roomCode, connected, ip ?? undefined),
     )
     .catch(() => undefined);
 }
@@ -293,8 +293,8 @@ export const useVpn = create<VpnState>((set, get) => ({
             /* the old tunnel may already be gone */
           }
           try {
-            const { entrarNaRedeDaSala } = await import("@/lib/runtime");
-            entrarNaRedeDaSala(state.code);
+            const { joinRoomNetwork } = await import("@/lib/runtime");
+            joinRoomNetwork(state.code);
           } catch {
             /* the next state update/reconnect will try again */
           }

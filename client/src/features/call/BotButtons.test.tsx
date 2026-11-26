@@ -3,8 +3,8 @@ import { describe, expect, it, vi } from "vitest";
 import type { BotButton, TextButton } from "@/types/domain";
 import { BotoesDoBot } from "./BotButtons";
 
-const acionarBotao = vi.fn();
-vi.mock("@/lib/runtime", () => ({ acionarBotao: (...args: unknown[]) => acionarBotao(...args) }));
+const triggerBotButton = vi.fn();
+vi.mock("@/lib/runtime", () => ({ triggerBotButton: (...args: unknown[]) => triggerBotButton(...args) }));
 
 const SVG = '<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>';
 
@@ -29,7 +29,7 @@ const setup = (botoes: BotButton[]) =>
 
 describe("BotoesDoBot", () => {
   it("draws the icon button and triggers the action on click", () => {
-    acionarBotao.mockClear();
+    triggerBotButton.mockClear();
     const { container } = setup([icon()]);
     const botao = screen.getByTestId("botao-tocar");
     expect(botao.querySelector("svg")).not.toBeNull();
@@ -37,12 +37,12 @@ describe("BotoesDoBot", () => {
     expect(botao).toHaveAttribute("aria-label", "Tocar — Radio");
 
     fireEvent.click(botao);
-    expect(acionarBotao).toHaveBeenCalledWith("abc", "tocar");
+    expect(triggerBotButton).toHaveBeenCalledWith("abc", "tocar");
     expect(container.querySelector(".participant-botoes")).not.toBeNull();
   });
 
   it("text item shows the text on the card, without triggering anything", () => {
-    acionarBotao.mockClear();
+    triggerBotButton.mockClear();
     setup([comTexto()]);
     const linha = screen.getByTestId("botao-texto-0");
     expect(linha.textContent).toContain("texto exemplo que vai dentro");
@@ -50,7 +50,7 @@ describe("BotoesDoBot", () => {
     expect(linha.textContent).toContain("Pedir");
 
     fireEvent.click(linha);
-    expect(acionarBotao).not.toHaveBeenCalled();
+    expect(triggerBotButton).not.toHaveBeenCalled();
     expect(screen.getByTestId("botoes-do-bot")).toBeTruthy();
   });
 
@@ -68,12 +68,12 @@ describe("BotoesDoBot", () => {
   });
 
   it("each popup button triggers its key action and closes", () => {
-    acionarBotao.mockClear();
+    triggerBotButton.mockClear();
     setup([comTexto()]);
     fireEvent.click(screen.getByTestId("botao-texto-0"));
 
     fireEvent.click(screen.getByTestId("botao-fechar"));
-    expect(acionarBotao).toHaveBeenCalledWith("abc", "fechar");
+    expect(triggerBotButton).toHaveBeenCalledWith("abc", "fechar");
     expect(screen.queryByTestId("botoes-do-bot")).toBeNull();
   });
 

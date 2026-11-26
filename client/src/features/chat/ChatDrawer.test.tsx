@@ -18,7 +18,7 @@ const client = vi.hoisted(() => ({
 }));
 vi.mock("@/lib/chat/client", () => client);
 
-vi.mock("@/lib/runtime", () => ({ entrarNaSala: vi.fn() }));
+vi.mock("@/lib/runtime", () => ({ joinRoom: vi.fn() }));
 const runtime = await import("@/lib/runtime");
 
 const gravacao = vi.hoisted(() => ({
@@ -261,7 +261,7 @@ describe("gaveta do chat", () => {
     it("'Enter the room' enters the call", () => {
       espiar([]);
       fireEvent.click(screen.getByRole("button", { name: "Entrar na sala" }));
-      expect(runtime.entrarNaSala).toHaveBeenCalledWith("ESTUDIO");
+      expect(runtime.joinRoom).toHaveBeenCalledWith("ESTUDIO");
     });
 
     it("fix, delete the message itself and upload files, like inside", () => {

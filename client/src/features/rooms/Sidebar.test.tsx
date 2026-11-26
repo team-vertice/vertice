@@ -9,9 +9,9 @@ import type { RoomSummary } from "@/types/signaling-internal";
 import { BarraLateral } from "./Sidebar";
 
 vi.mock("@/lib/runtime", () => ({
-  entrarNaSala: vi.fn(),
-  alterarStatus: vi.fn(),
-  moverMembro: vi.fn(),
+  joinRoom: vi.fn(),
+  changeStatus: vi.fn(),
+  moveMember: vi.fn(),
 }));
 vi.mock("@/lib/chat/client", () => ({ openTextRoom: vi.fn(), peekChat: vi.fn() }));
 vi.mock("@/features/call/PingMeter", () => ({ MedidorDePing: () => null }));
@@ -190,7 +190,7 @@ describe("list of rooms with participants", () => {
   });
 
   it("changes the status and keeps it in the browser", () => {
-    vi.mocked(runtime.alterarStatus).mockImplementation((status) =>
+    vi.mocked(runtime.changeStatus).mockImplementation((status) =>
       useCall.getState().setStatus(status),
     );
     montar();
@@ -200,7 +200,7 @@ describe("list of rooms with participants", () => {
     fireEvent.click(picker);
     fireEvent.click(screen.getByTestId("status-ocupado"));
 
-    expect(runtime.alterarStatus).toHaveBeenCalledWith("ocupado");
+    expect(runtime.changeStatus).toHaveBeenCalledWith("ocupado");
     expect(screen.getByTestId("status-picker")).toHaveAttribute(
       "data-status",
       "ocupado",
@@ -316,7 +316,7 @@ describe("list of rooms with participants", () => {
     fireEvent.pointerMove(window, { pointerId: 1, clientX: 120, clientY: 120 });
     fireEvent.pointerUp(window, { pointerId: 1, clientX: 120, clientY: 120 });
 
-    expect(runtime.moverMembro).toHaveBeenCalledWith("2", "ESTUDIO");
+    expect(runtime.moveMember).toHaveBeenCalledWith("2", "ESTUDIO");
   });
 
   it("anyone can drag themselves to another voice room", () => {
@@ -330,7 +330,7 @@ describe("list of rooms with participants", () => {
     fireEvent.pointerDown(eu, { button: 0, pointerId: 1, clientX: 0, clientY: 0 });
     fireEvent.pointerMove(window, { pointerId: 1, clientX: 120, clientY: 120 });
     fireEvent.pointerUp(window, { pointerId: 1, clientX: 120, clientY: 120 });
-    expect(runtime.moverMembro).toHaveBeenCalledWith("1", "ESTUDIO");
+    expect(runtime.moveMember).toHaveBeenCalledWith("1", "ESTUDIO");
   });
 
   it("dragging the handle puts the room in the other's place, within the group", () => {
@@ -347,7 +347,7 @@ describe("list of rooms with participants", () => {
       [...document.querySelectorAll(".room-item")].map((i) => i.getAttribute("data-codigo")).slice(0, 2),
     ).toEqual(["ESTUDIO", "PATIO"]);
     // Dragging does not enter the room or open the chat.
-    expect(runtime.entrarNaSala).not.toHaveBeenCalled();
+    expect(runtime.joinRoom).not.toHaveBeenCalled();
     expect(client.peekChat).not.toHaveBeenCalled();
   });
 
@@ -548,7 +548,7 @@ describe("list of rooms with participants", () => {
     montar();
     fireEvent.click(screen.getByTestId("sala-MURAL"));
     expect(client.openTextRoom).toHaveBeenCalledWith("MURAL");
-    expect(runtime.entrarNaSala).not.toHaveBeenCalled();
+    expect(runtime.joinRoom).not.toHaveBeenCalled();
   });
 
   it("room with password: just the count, without list and without chat icon", () => {
@@ -562,7 +562,7 @@ describe("list of rooms with participants", () => {
     montar();
     fireEvent.click(screen.getByTestId("chat-da-sala-ESTUDIO"));
     expect(client.peekChat).toHaveBeenCalledWith("ESTUDIO");
-    expect(runtime.entrarNaSala).not.toHaveBeenCalled();
+    expect(runtime.joinRoom).not.toHaveBeenCalled();
   });
 
   it("permissions gear only appears in manageable room", () => {
@@ -571,13 +571,13 @@ describe("list of rooms with participants", () => {
     expect(screen.queryByTestId("permissoes-da-sala-ESTUDIO")).toBeNull();
     fireEvent.click(screen.getByTestId("permissoes-da-sala-PATIO"));
     expect(aoGerenciarSala).toHaveBeenCalledWith("PATIO");
-    expect(runtime.entrarNaSala).not.toHaveBeenCalled();
+    expect(runtime.joinRoom).not.toHaveBeenCalled();
   });
 
   it("clicking on the room keeps entering", () => {
     montar();
     fireEvent.click(screen.getByTestId("sala-PATIO"));
-    expect(runtime.entrarNaSala).toHaveBeenCalledWith("PATIO");
+    expect(runtime.joinRoom).toHaveBeenCalledWith("PATIO");
     expect(client.peekChat).not.toHaveBeenCalled();
   });
 
@@ -595,7 +595,7 @@ describe("list of rooms with participants", () => {
     expect(screen.queryByTestId("participantes-PATIO")).toBeNull();
     expect(screen.getByTestId("recolher-participantes-PATIO")).toHaveAttribute("aria-expanded", "false");
     fireEvent.click(screen.getByTestId("sala-PATIO"));
-    expect(runtime.entrarNaSala).toHaveBeenCalledWith("PATIO");
+    expect(runtime.joinRoom).toHaveBeenCalledWith("PATIO");
   });
 
   it("expanding again shows the list, and the status is saved in the browser", () => {

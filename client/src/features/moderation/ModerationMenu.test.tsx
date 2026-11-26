@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useCall } from "@/stores/call";
 import { MenuDeModeracao } from "./ModerationMenu";
 
-vi.mock("@/lib/runtime", () => ({ moderarUsuario: vi.fn() }));
+vi.mock("@/lib/runtime", () => ({ moderateUser: vi.fn() }));
 const runtime = await import("@/lib/runtime");
 
 const target = () => {
@@ -63,7 +63,7 @@ describe("moderation menu", () => {
     fireEvent.contextMenu(target(), { clientX: 20, clientY: 20 });
     fireEvent.click(screen.getByTestId("moderacao-mutar"));
 
-    expect(runtime.moderarUsuario).toHaveBeenCalledWith(
+    expect(runtime.moderateUser).toHaveBeenCalledWith(
       "mutar",
       { id: "peer-2", contaId: undefined, nome: "Marina", tag: "marina" },
       true,
@@ -84,7 +84,7 @@ describe("moderation menu", () => {
     expect(screen.getByTestId("moderacao-banir-tag")).toBeEnabled();
     expect(screen.getByTestId("moderacao-mutar")).toBeDisabled();
     fireEvent.click(screen.getByTestId("moderacao-banir-tag"));
-    expect(runtime.moderarUsuario).toHaveBeenCalledWith(
+    expect(runtime.moderateUser).toHaveBeenCalledWith(
       "banir",
       {
         id: "peer-2",

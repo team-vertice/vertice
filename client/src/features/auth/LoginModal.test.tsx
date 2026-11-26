@@ -8,8 +8,8 @@ import { useLocalVpn } from "@/stores/localVpn";
 import { EntradaModal } from "./LoginModal";
 
 vi.mock("@/lib/runtime", () => ({
-  entrarComoVisitante: vi.fn(),
-  entrarComConta: vi.fn(),
+  enterAsGuest: vi.fn(),
+  signIn: vi.fn(),
 }));
 vi.mock("@/lib/identity/client", () => ({
   uploadAvatar: vi.fn().mockResolvedValue(undefined),
@@ -129,7 +129,7 @@ describe("EntradaModal", () => {
     render(<EntradaModal />);
     await userEvent.type(screen.getByTestId("entrada-nome"), "marina");
     await userEvent.click(screen.getByTestId("botao-visitante"));
-    expect(runtime.entrarComoVisitante).toHaveBeenCalledWith("marina");
+    expect(runtime.enterAsGuest).toHaveBeenCalledWith("marina");
     expect(localStorage.getItem(STORAGE.name)).toBe("marina");
   });
 
@@ -140,7 +140,7 @@ describe("EntradaModal", () => {
     await userEvent.type(screen.getByTestId("entrada-usuario"), "marina");
     await userEvent.type(screen.getByTestId("entrada-senha"), "12345678");
     await userEvent.click(screen.getByTestId("botao-entrar"));
-    expect(runtime.entrarComConta).toHaveBeenCalled();
+    expect(runtime.signIn).toHaveBeenCalled();
     expect(aoFechar).not.toHaveBeenCalled();
   });
 
@@ -148,7 +148,7 @@ describe("EntradaModal", () => {
     render(<EntradaModal />);
     await userEvent.type(screen.getByTestId("entrada-nome"), "   ");
     await userEvent.click(screen.getByTestId("botao-visitante"));
-    expect(runtime.entrarComoVisitante).not.toHaveBeenCalled();
+    expect(runtime.enterAsGuest).not.toHaveBeenCalled();
   });
 
   it("host manages the local accounts from the Account tab", async () => {
@@ -247,7 +247,7 @@ describe("EntradaModal", () => {
     await userEvent.type(screen.getByTestId("entrada-usuario"), "marina");
     await userEvent.type(screen.getByTestId("entrada-senha"), "123");
     await userEvent.click(screen.getByTestId("botao-entrar"));
-    expect(runtime.entrarComConta).not.toHaveBeenCalled();
+    expect(runtime.signIn).not.toHaveBeenCalled();
   });
 
   it("in local mode it also asks for confirmation and creates the account", async () => {
@@ -257,7 +257,7 @@ describe("EntradaModal", () => {
     await userEvent.type(screen.getByTestId("entrada-senha"), "senha-boa-123");
     await userEvent.type(screen.getByTestId("entrada-senha-confirmacao"), "senha-boa-123");
     await userEvent.click(screen.getByTestId("botao-registrar"));
-    expect(runtime.entrarComConta).toHaveBeenCalledWith(
+    expect(runtime.signIn).toHaveBeenCalledWith(
       "register",
       "ana",
       "senha-boa-123",
@@ -273,7 +273,7 @@ describe("EntradaModal", () => {
     await userEvent.type(screen.getByTestId("entrada-senha-confirmacao"), "outra-senha-1");
     await userEvent.click(screen.getByTestId("botao-registrar"));
     expect(screen.getByTestId("erro-local")).toHaveTextContent(/não conferem/i);
-    expect(runtime.entrarComConta).not.toHaveBeenCalled();
+    expect(runtime.signIn).not.toHaveBeenCalled();
   });
 
   it("shows the reason when the server refuses", async () => {
@@ -310,7 +310,7 @@ describe("modal reopened by gear", () => {
     await userEvent.clear(screen.getByTestId("entrada-nome"));
     await userEvent.type(screen.getByTestId("entrada-nome"), "marina");
     await userEvent.click(screen.getByTestId("botao-visitante"));
-    expect(runtime.entrarComoVisitante).not.toHaveBeenCalled();
+    expect(runtime.enterAsGuest).not.toHaveBeenCalled();
     expect(aoFechar).not.toHaveBeenCalled();
   });
 
@@ -319,6 +319,6 @@ describe("modal reopened by gear", () => {
     await userEvent.clear(screen.getByTestId("entrada-nome"));
     await userEvent.type(screen.getByTestId("entrada-nome"), "ana");
     await userEvent.click(screen.getByTestId("botao-visitante"));
-    expect(runtime.entrarComoVisitante).toHaveBeenCalledWith("ana");
+    expect(runtime.enterAsGuest).toHaveBeenCalledWith("ana");
   });
 });

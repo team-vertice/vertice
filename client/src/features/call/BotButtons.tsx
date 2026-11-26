@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { useFloatingPanel } from "@/hooks/useFloatingPanel";
 import { safeStyles } from "@/lib/button-styles";
-import { acionarBotao } from "@/lib/runtime";
+import { triggerBotButton } from "@/lib/runtime";
 import { sanitizeSvg } from "@/lib/svg";
 import { textParts } from "@/lib/text-with-buttons";
 import {
@@ -100,7 +100,7 @@ export function BotoesDoBot({ botId, nome: name, botoes }: Props) {
 
   const acionar = (action: string) => {
     setEnviando(action);
-    acionarBotao(botId, action);
+    triggerBotButton(botId, action);
     window.setTimeout(
       () => setEnviando((atual) => (atual === action ? null : atual)),
       ESPERA_DO_CLIQUE,

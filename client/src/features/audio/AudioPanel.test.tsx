@@ -7,7 +7,7 @@ const turn = vi.hoisted(() => ({ tem: false }));
 const trocas = vi.hoisted(() => ({ microfone: vi.fn(), saida: vi.fn(), modo: vi.fn() }));
 
 vi.mock("@/lib/runtime", () => ({
-  temTurn: () => turn.tem,
+  hasTurn: () => turn.tem,
   audioDiagnostics: () => ({ context: null, microphone: null, stream: null }),
   protectionState: () => ({ canceller: null, cancellationActive: false }),
   adjustMicrophoneGain: vi.fn(),

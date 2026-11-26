@@ -2,8 +2,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useVpn } from "./vpn";
 
 vi.mock("@/lib/runtime", () => ({
-  entrarNaRedeDaSala: vi.fn(),
-  reportarConexaoDaRede: vi.fn(),
+  joinRoomNetwork: vi.fn(),
+  reportNetworkConnection: vi.fn(),
 }));
 
 describe("vpn store", () => {
@@ -56,8 +56,8 @@ describe("vpn store", () => {
     expect(estado.credentials).toBeNull();
 
     await vi.waitFor(async () => {
-      const { entrarNaRedeDaSala } = await import("@/lib/runtime");
-      expect(entrarNaRedeDaSala).toHaveBeenCalledWith("PATIO");
+      const { joinRoomNetwork } = await import("@/lib/runtime");
+      expect(joinRoomNetwork).toHaveBeenCalledWith("PATIO");
     });
   });
 
@@ -146,7 +146,7 @@ describe("vpn store", () => {
   });
 
   it("reports the disconnect only once while the server repeats the inactive state", async () => {
-    const { reportarConexaoDaRede } = await import("@/lib/runtime");
+    const { reportNetworkConnection } = await import("@/lib/runtime");
     // `relatarEstado` resolves the runtime through a dynamic import; let the
     // previous test's report land before counting this one.
     await new Promise((resolve) => setTimeout(resolve, 30));
@@ -166,10 +166,10 @@ describe("vpn store", () => {
     useVpn.getState().updateState(inativo);
     useVpn.getState().updateState(inativo);
     await vi.waitFor(() =>
-      expect(reportarConexaoDaRede).toHaveBeenCalledTimes(1),
+      expect(reportNetworkConnection).toHaveBeenCalledTimes(1),
     );
     await new Promise((resolve) => setTimeout(resolve, 60));
-    expect(reportarConexaoDaRede).toHaveBeenCalledTimes(1);
+    expect(reportNetworkConnection).toHaveBeenCalledTimes(1);
     delete (window as unknown as { vertice?: unknown }).vertice;
   });
 

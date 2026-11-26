@@ -4,7 +4,7 @@ import "./GoogleButton.css";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { newNonce } from "@/lib/accounts/session";
-import { entrarComGoogle, pedirDesafioGoogle } from "@/lib/runtime";
+import { signInWithGoogle, requestGoogleChallenge } from "@/lib/runtime";
 
 interface ContaGoogle {
   accounts?: {
@@ -73,13 +73,13 @@ export function BotaoDoGoogle({ clientId, lembrar }: Props) {
         // The nonce is generated here and registered on the server before the click; the
         // Google token comes back with it and the server checks the pair.
         const nonce = newNonce();
-        pedirDesafioGoogle(nonce);
+        requestGoogleChallenge(nonce);
         id.initialize({
           client_id: clientId,
           nonce,
           callback: ({ credential }) => {
             if (credential)
-              entrarComGoogle(credential, nonce, lembrarRef.current);
+              signInWithGoogle(credential, nonce, lembrarRef.current);
             else setErro("noCredential");
           },
         });

@@ -11,7 +11,7 @@ import { useTranslation } from "react-i18next";
 import { STORAGE } from "@/config";
 import { EtiquetaDeCargo } from "@/features/roles/RoleBadge";
 import { UserAvatar } from "@/components/UserAvatar";
-import { entrarNaSala } from "@/lib/runtime";
+import { joinRoom } from "@/lib/runtime";
 import type { RoomSummary } from "@/types/signaling-internal";
 import { useCall } from "@/stores/call";
 import { useChat } from "@/stores/chat";
@@ -251,7 +251,7 @@ export function BarraLateral({
     const clean = codigo.trim().toUpperCase();
     if (!clean) return;
     aoAbrirSala?.();
-    entrarNaSala(clean);
+    joinRoom(clean);
     setCodigo("");
   };
 

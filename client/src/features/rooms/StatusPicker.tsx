@@ -1,7 +1,7 @@
 import "./StatusPicker.css";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { alterarStatus } from "@/lib/runtime";
+import { changeStatus } from "@/lib/runtime";
 import { useCall } from "@/stores/call";
 import { PRESENCE_STATUSES } from "@/types/presence";
 
@@ -67,7 +67,7 @@ export function SeletorDeStatus() {
                 className={`status-picker__option${status === option ? " is-active" : ""}`}
                 data-testid={`status-${option}`}
                 onClick={() => {
-                  alterarStatus(option);
+                  changeStatus(option);
                   setOpen(false);
                   toggle.current?.focus();
                 }}

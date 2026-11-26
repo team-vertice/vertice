@@ -7,9 +7,9 @@ import type { Profile } from "@/types/roles";
 import { EntradaModal } from "./LoginModal";
 
 vi.mock("@/lib/runtime", () => ({
-  entrarComConta: vi.fn(),
-  entrarComoVisitante: vi.fn(),
-  sairDaConta: vi.fn(),
+  signIn: vi.fn(),
+  enterAsGuest: vi.fn(),
+  signOut: vi.fn(),
 }));
 vi.mock("@/lib/identity/client", () => ({
   setDisplayName: vi.fn(),

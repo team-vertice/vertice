@@ -11,7 +11,7 @@ vi.mock("@/lib/runtime", () => ({
   toggleMicrophone: vi.fn(),
   toggleDeafened: vi.fn(),
   toggleCamera: vi.fn(),
-  sairDaSala: vi.fn(),
+  leaveRoom: vi.fn(),
   stopStreaming: vi.fn(),
   startStreaming: vi.fn(),
   openScreenSelector: vi.fn(async () => true),

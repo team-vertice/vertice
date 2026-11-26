@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { getVpnBridge } from "@/lib/desktop/bridge";
-import { entrarNaRedeDaSala } from "@/lib/runtime";
+import { joinRoomNetwork } from "@/lib/runtime";
 import { useCall } from "@/stores/call";
 import { useVpn } from "@/stores/vpn";
 import "./VpnUi.css";
@@ -47,7 +47,7 @@ export function VpnRoomButton() {
 
   const alternar = () => {
     if (conectado || conectando) useVpn.getState().clear();
-    else entrarNaRedeDaSala(room.code);
+    else joinRoomNetwork(room.code);
   };
 
   const rotulo = conectado

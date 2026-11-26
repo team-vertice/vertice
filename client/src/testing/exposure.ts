@@ -11,7 +11,7 @@ import {
   toggleMicrophone,
   toggleDeafened,
   setMicrophoneCapture,
-  internos,
+  internals,
   publishStreamSoundForTest,
 } from "@/lib/runtime";
 import { useAudio } from "@/stores/audio";
@@ -73,25 +73,25 @@ export function expor(): void {
       return useCall.getState().connection === "reconectando";
     },
     get socket() {
-      return internos().sinalizacao.socket;
+      return internals().signaling.socket;
     },
     get micStream() {
-      return internos().processedMicrophone;
+      return internals().processedMicrophone;
     },
     get micSource() {
-      return internos().rawMicrophone;
+      return internals().rawMicrophone;
     },
     get screenStream() {
-      return internos().screenStream;
+      return internals().screenStream;
     },
     get systemAudioStream() {
-      return internos().streamSound;
+      return internals().streamSound;
     },
     /**
  * The system sound as captured, before mix-minus and gate.
  */
     get systemAudioRaw() {
-      return internos().rawStreamSound;
+      return internals().rawStreamSound;
     },
     /**
  * Map with the old names (connection/remoteStream) that the routes read.
@@ -99,18 +99,18 @@ export function expor(): void {
     get peers() {
       const names = useCall.getState().participants;
       return new Map(
-        internos()
-          .pares.list()
-          .map((par) => [
-            par.id,
+        internals()
+          .peers.list()
+          .map((peer) => [
+            peer.id,
             {
-              id: par.id,
-              name: names.find((person) => person.id === par.id)?.name ?? null,
-              connection: par.connection,
-              remoteStream: par.remoteStream,
+              id: peer.id,
+              name: names.find((person) => person.id === peer.id)?.name ?? null,
+              connection: peer.connection,
+              remoteStream: peer.remoteStream,
               // Channels negotiated with this person: this is what it says if the channel
               // voice or transmission sound exists on this side.
-              trilhas: internos().pares.receivedTracks(par.id),
+              trilhas: internals().peers.receivedTracks(peer.id),
             },
           ]),
       );
@@ -160,7 +160,7 @@ export function expor(): void {
 
   alvo.share = {
     get audioExcludesSelf() {
-      return internos().captureExcludesSelf;
+      return internals().captureExcludesSelf;
     },
   };
 
@@ -221,7 +221,7 @@ export function expor(): void {
 
   // What's actually coming out, with each track's bandwidth limit: it's like
   // os roteiros conferem qualidade e taxa de envio.
-  alvo.trilhasEnviadas = () => internos().pares.sentTracks();
+  alvo.trilhasEnviadas = () => internals().peers.sentTracks();
 
   // The list of ICE coming from the server, to the script that proves the TURN.
   alvo.__iceConfig = undefined;

@@ -10,7 +10,7 @@ import {
   toggleCamera,
   startStreaming,
   stopStreaming,
-  sairDaSala,
+  leaveRoom,
 } from "@/lib/runtime";
 import { useAudio } from "@/stores/audio";
 import { useCall } from "@/stores/call";
@@ -222,7 +222,7 @@ export function ControlesDaChamada({
           aria-label={t("call.controls.leave")}
           disabled={!room}
           data-testid="botao-sair"
-          onClick={sairDaSala}
+          onClick={leaveRoom}
         >
           <span className="control-icon">
             <svg viewBox="0 0 24 24" aria-hidden="true">

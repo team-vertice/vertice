@@ -4,7 +4,7 @@ import { Trans, useTranslation } from "react-i18next";
 import { Icon } from "@/components/Icon";
 import { TabBar } from "@/components/TabBar";
 import { closeChat, requestHistory } from "@/lib/chat/client";
-import { entrarNaSala } from "@/lib/runtime";
+import { joinRoom } from "@/lib/runtime";
 import { useCall } from "@/stores/call";
 import { useChat } from "@/stores/chat";
 import { Compositor } from "./Composer";
@@ -166,7 +166,7 @@ export function GavetaDoChat({ destacada = false }: { destacada?: boolean }) {
           <button
             type="button"
             className="chat-join"
-            onClick={() => codigoLido && entrarNaSala(codigoLido)}
+            onClick={() => codigoLido && joinRoom(codigoLido)}
           >
             {t("chat.drawer.join")}
           </button>
