@@ -240,11 +240,11 @@ describe("list of rooms with participants", () => {
       expect.stringContaining("caio"),
     ]);
     expect(within(list).getByText("(você)")).toBeInTheDocument();
-    expect(screen.getByTestId("participant-PATIO-2")).toHaveAttribute("data-estado", "mudo");
-    expect(screen.getByTestId("participant-PATIO-3")).toHaveAttribute("data-estado", "surdo transmitindo camera");
+    expect(screen.getByTestId("participant-PATIO-2")).toHaveAttribute("data-state", "muted");
+    expect(screen.getByTestId("participant-PATIO-3")).toHaveAttribute("data-state", "deafened sharing camera");
     const caio = screen.getByTestId("participant-PATIO-3");
     expect(caio.querySelectorAll(".room-member-state svg")).toHaveLength(3);
-    expect(screen.getByTestId("participant-PATIO-1")).toHaveAttribute("data-estado", "");
+    expect(screen.getByTestId("participant-PATIO-1")).toHaveAttribute("data-state", "");
     expect(screen.queryByTestId("participants-ESTUDIO")).toBeNull();
   });
 
@@ -442,7 +442,7 @@ describe("list of rooms with participants", () => {
     useChat.setState({ outside: true, room: "ESTUDIO" });
     montar();
     expect(screen.getByTestId("room-ESTUDIO").closest(".room-row")).toHaveClass("active");
-    expect(screen.getByTestId("room-chat-ESTUDIO")).toHaveClass("is-lendo");
+    expect(screen.getByTestId("room-chat-ESTUDIO")).toHaveClass("is-reading");
     expect(screen.getByTestId("room-chat-ESTUDIO")).toHaveAttribute(
       "title",
       "Chat de Estúdio aberto na lateral",
@@ -458,7 +458,7 @@ describe("list of rooms with participants", () => {
     montar();
     expect(screen.getByTestId("room-PATIO").closest(".room-row")).toHaveClass("active");
     expect(screen.getByTestId("room-ESTUDIO").closest(".room-row")).toHaveClass("active");
-    expect(screen.getByTestId("room-chat-PATIO")).not.toHaveClass("is-lendo");
+    expect(screen.getByTestId("room-chat-PATIO")).not.toHaveClass("is-reading");
   });
 
   it("creates, renames and removes groups", () => {
@@ -622,8 +622,8 @@ describe("list of rooms with participants", () => {
     expect(within(screen.getByTestId("participants-PATIO")).getByText("(you)")).toBeInTheDocument();
     // The CSS reads this attribute; it is not interface text and is stable.
     expect(screen.getByTestId("participant-PATIO-3")).toHaveAttribute(
-      "data-estado",
-      "surdo transmitindo camera",
+      "data-state",
+      "deafened sharing camera",
     );
   });
 

@@ -113,7 +113,7 @@
 }
 .room-row:hover .room-actions,
 .room-row:focus-within .room-actions,
-.room-row.is-lendo .room-actions {
+.room-row.is-reading .room-actions {
   opacity: 1;
   pointer-events: auto;
 }
@@ -135,7 +135,7 @@
  * Room whose chat is open on the side: the icon stays lit, regardless of the mouse — this is
  * what tells you which room is in focus.
  */
-.room-chat.is-lendo {
+.room-chat.is-reading {
   color: var(--lime-text);
   background: color-mix(in srgb, var(--lime) 12%, transparent);
 }
@@ -389,7 +389,7 @@
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-.room-member[data-estado=""] .room-member-state {
+.room-member[data-state=""] .room-member-state {
   display: none;
 }
 
@@ -472,18 +472,18 @@
 }
 
 /* Participant opens the profile on click and can be dragged to another voice room. */
-.room-member[data-mover="1"] {
+.room-member[data-movable="1"] {
   touch-action: none;
   cursor: pointer;
 }
-.room-member[data-mover="1"]:active {
+.room-member[data-movable="1"]:active {
   cursor: grabbing;
 }
 body.move-member-active {
   cursor: grabbing;
   user-select: none;
 }
-.arraste-fantasma {
+.drag-ghost {
   position: fixed;
   z-index: 70;
   pointer-events: none;

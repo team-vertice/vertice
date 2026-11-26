@@ -16,8 +16,8 @@ import { IoSettingsOutline } from "react-icons/io5";
 import { VpnBadge } from "@/features/vpn/VpnBadge";
 
 export interface RoomDrag {
-  start: (evento: PointerEventDoReact<HTMLButtonElement>, code: string) => void;
-  onKey: (evento: KeyboardEventDoReact<HTMLButtonElement>, code: string) => void;
+  start: (event: PointerEventDoReact<HTMLButtonElement>, code: string) => void;
+  onKey: (event: KeyboardEventDoReact<HTMLButtonElement>, code: string) => void;
 }
 
 interface Props {
@@ -48,8 +48,8 @@ interface Props {
  */
 const participantState = (person: ListParticipant): string =>
   [
-    person.deafened ? "surdo" : person.muted ? "mudo" : "",
-    person.screenSharing ? "transmitindo" : "",
+    person.deafened ? "deafened" : person.muted ? "muted" : "",
+    person.screenSharing ? "sharing" : "",
     person.camera ? "camera" : "",
   ]
     .filter(Boolean)
@@ -74,7 +74,7 @@ function RoomMember({
   const talking = speaking.has(selfId ? SELF : person.id);
   // Only voice rooms have participants; text room is a channel and does not go here.
   const state = participantState(person);
-  // `data-estado` is internal contract (the CSS reads "transmitting"); the title is
+  // `data-state` is internal contract (the CSS reads "transmitting"); the title is
   // interface text and follows the language.
   const spokenState = [
     person.deafened
@@ -95,7 +95,7 @@ function RoomMember({
     <li
       className="room-member"
       data-testid={`participant-${code}-${person.id}`}
-      data-estado={state}
+      data-state={state}
       data-moderation=""
       data-target-id={person.id}
       data-target-account-id={person.contaId ?? ""}
@@ -115,7 +115,7 @@ function RoomMember({
       data-profile-bot={person.bot ? "1" : undefined}
       data-profile-role={JSON.stringify(person.cargo ?? null)}
       data-profile-roles={JSON.stringify(person.cargos ?? [])}
-      data-mover={draggable ? "1" : undefined}
+      data-movable={draggable ? "1" : undefined}
       title={draggable ? t("rooms.room.dragMember") : undefined}
       onPointerDown={(event) => {
         if (!draggable || event.button !== 0) return;
@@ -134,27 +134,27 @@ function RoomMember({
           document.body.classList.remove("move-member-active");
           cleanup.current = null;
         };
-        const onMove = (movimento: PointerEvent) => {
+        const onMove = (movement: PointerEvent) => {
           if (!activeDrag) {
-            if (Math.hypot(movimento.clientX - startX, movimento.clientY - startY) < 8)
+            if (Math.hypot(movement.clientX - startX, movement.clientY - startY) < 8)
               return;
             activeDrag = true;
             document.body.classList.add("move-member-active");
             ghost = document.createElement("div");
-            ghost.className = "arraste-fantasma";
+            ghost.className = "drag-ghost";
             ghost.textContent = person.name;
             document.body.append(ghost);
           }
-          movimento.preventDefault();
+          movement.preventDefault();
           if (ghost) {
-            ghost.style.left = `${movimento.clientX + 12}px`;
-            ghost.style.top = `${movimento.clientY + 12}px`;
+            ghost.style.left = `${movement.clientX + 12}px`;
+            ghost.style.top = `${movement.clientY + 12}px`;
           }
           const found = document
-            .elementFromPoint(movimento.clientX, movimento.clientY)
+            .elementFromPoint(movement.clientX, movement.clientY)
             ?.closest<HTMLElement>("[data-code]");
           const destination =
-            found && found.dataset.tipo !== "texto" ? found : null;
+            found && found.dataset.type !== "texto" ? found : null;
           if (target !== destination) target?.classList.remove("is-drop-member");
           target = destination;
           if (target) target.classList.add("is-drop-member");
@@ -230,7 +230,7 @@ export function RoomRow({
     <div
       className={`room-item${dragging ? " is-dragging" : ""}`}
       data-code={item.code}
-      data-tipo={item.tipo ?? "voz"}
+      data-type={item.tipo ?? "voz"}
       onDragOver={(event) => {
         if (!canMoveMembers || item.tipo === "texto") return;
         if (
@@ -258,7 +258,7 @@ export function RoomRow({
         moveMember(peerId, item.code);
       }}
     >
-      <div className={`room-row${active ? " active" : ""}${reading ? " is-lendo" : ""}`}>
+      <div className={`room-row${active ? " active" : ""}${reading ? " is-reading" : ""}`}>
         {canDrag && (
           <button
             type="button"
@@ -350,7 +350,7 @@ export function RoomRow({
           {!item.protegida && !isText && (
             <button
               type="button"
-              className={`room-chat${reading ? " is-lendo" : ""}`}
+              className={`room-chat${reading ? " is-reading" : ""}`}
               title={
                 reading
                   ? t("rooms.room.chatOpenTitle", { nome: item.name })
