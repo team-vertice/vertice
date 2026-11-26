@@ -72,7 +72,7 @@ async function guest(name) {
   return c;
 }
 
-describe("quem enxerga o canal", () => {
+describe("who can see the channel", () => {
   let owner;
   let marina;
   let visita;

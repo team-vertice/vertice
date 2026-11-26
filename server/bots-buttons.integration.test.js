@@ -146,7 +146,7 @@ describe("buttons on the bot card", () => {
     assert.equal(text.actions.fechar.actionText, "Encerrar");
   });
 
-  it("o clique chega ao bot como interaction.created", async () => {
+  it("the click arrives at the bot as interaction.created", async () => {
     clicar("tocar");
     const event = await esperar(
       doBot,
