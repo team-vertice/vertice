@@ -26,7 +26,7 @@ describe("call store", () => {
   });
 
   it("keeps the VPN count of the open room and of the sidebar in sync", () => {
-    const vpn = { ativo: true, capacidade: 8, conectados: 0 };
+    const vpn = { enabled: true, capacity: 8, connected: 0 };
     useCall.setState({
       room: { code: "PATIO", name: "Pátio", vpn } as never,
       rooms: [
@@ -37,11 +37,11 @@ describe("call store", () => {
 
     useCall
       .getState()
-      .updateRoomNetwork("PATIO", { ...vpn, conectados: 3 });
+      .updateRoomNetwork("PATIO", { ...vpn, connected: 3 });
 
-    expect(useCall.getState().room?.vpn?.conectados).toBe(3);
-    expect(useCall.getState().rooms[0]?.vpn?.conectados).toBe(3);
+    expect(useCall.getState().room?.vpn?.connected).toBe(3);
+    expect(useCall.getState().rooms[0]?.vpn?.connected).toBe(3);
     // A broadcast about another room must not touch this one.
-    expect(useCall.getState().rooms[1]?.vpn?.conectados).toBe(0);
+    expect(useCall.getState().rooms[1]?.vpn?.connected).toBe(0);
   });
 });

@@ -401,11 +401,11 @@ export type ServerMessage =
   | {
       type: "sala:rede:estado";
       code: string;
-      ativo: boolean;
-      capacidade: number;
+      enabled: boolean;
+      capacity: number;
       provider?: string;
       networkId?: string;
-      conectados?: number;
+      connected?: number;
     }
   | ({ type: "sala:rede:credenciais" } & VpnCredentials)
   | {
@@ -492,7 +492,7 @@ export type ClientMessage =
   | { type: "retomar"; token: string }
   | { type: "cliente"; protocolo: number; versao: string; wire?: "en" }
   | { type: "eco"; t: number }
-  | { type: "create-room"; code?: string; name?: string; kind?: "voz" | "texto"; password?: string; temporary?: boolean; vpn?: { ativo: boolean; capacidade: number } }
+  | { type: "create-room"; code?: string; name?: string; kind?: "voz" | "texto"; password?: string; temporary?: boolean; vpn?: { enabled: boolean; capacity: number } }
   | { type: "join-room"; code: string; password?: string }
   | { type: "sala:permissoes"; code: string }
   | { type: "sala:deleteMessage"; code: string }
@@ -530,8 +530,8 @@ export type ClientMessage =
   | {
       type: "sala:rede:definir";
       code: string;
-      ativo: boolean;
-      capacidade: number;
+      enabled: boolean;
+      capacity: number;
     }
   | { type: "sala:rede:entrar"; code: string }
   | { type: "sala:rede:conexao"; code: string; conectado: boolean }

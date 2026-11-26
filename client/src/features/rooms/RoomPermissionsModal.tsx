@@ -163,9 +163,9 @@ export function RoomPermissionsModal({ code, group = null, onClose }: Props) {
   }, [identity]);
 
   useEffect(() => {
-    setVpnActive(Boolean(vpn?.ativo));
-    setVpnCapacity(vpn?.capacidade || 8);
-  }, [vpn?.ativo, vpn?.capacidade, code]);
+    setVpnActive(Boolean(vpn?.enabled));
+    setVpnCapacity(vpn?.capacity || 8);
+  }, [vpn?.enabled, vpn?.capacity, code]);
 
   const term = search.trim().toLowerCase();
   const visibleRoles = useMemo(
@@ -393,10 +393,10 @@ export function RoomPermissionsModal({ code, group = null, onClose }: Props) {
                 <small>{t("rooms.permissions.vpnDescription")}</small>
               </div>
               <span className="room-permissions__network-status">
-                {vpn?.ativo
+                {vpn?.enabled
                   ? t("rooms.permissions.vpnConnected", {
-                      conectados: vpn.conectados ?? 0,
-                      capacidade: vpn.capacidade,
+                      connected: vpn.connected ?? 0,
+                      capacity: vpn.capacity,
                     })
                   : t("rooms.permissions.vpnOff")}
               </span>
@@ -442,8 +442,8 @@ export function RoomPermissionsModal({ code, group = null, onClose }: Props) {
                 onClick={() =>
                   code &&
                   setRoomVpn(code, {
-                    ativo: vpnActive,
-                    capacidade: vpnCapacity,
+                    enabled: vpnActive,
+                    capacity: vpnCapacity,
                   })
                 }
               >

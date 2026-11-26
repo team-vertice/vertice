@@ -501,7 +501,7 @@ function handleMessage(message: ServerMessage): void {
       // fresh member starts disconnected, so report the tunnel again.
       const vpnOnJoin = useVpn.getState();
       if (
-        message.room.vpn?.ativo &&
+        message.room.vpn?.enabled &&
         vpnOnJoin.code === message.room.code &&
         vpnOnJoin.phase === "connected"
       )
@@ -547,7 +547,7 @@ function handleMessage(message: ServerMessage): void {
         });
       const vpnAoRetomar = useVpn.getState();
       if (
-        message.room.vpn?.ativo &&
+        message.room.vpn?.enabled &&
         vpnAoRetomar.code === message.room.code &&
         vpnAoRetomar.phase === "connected"
       )
@@ -760,11 +760,11 @@ function handleMessage(message: ServerMessage): void {
       // Keeps the VPN button next to the room name (and the sidebar badge)
       // counting in real time as people join or leave the tunnel.
       call.updateRoomNetwork(message.code, {
-        ativo: message.ativo,
-        capacidade: message.capacidade,
+        enabled: message.enabled,
+        capacity: message.capacity,
         provider: message.provider,
         networkId: message.networkId,
-        conectados: message.conectados,
+        connected: message.connected,
       });
       return;
     case "sala:erro":
@@ -1012,7 +1012,7 @@ export function createRoom({
     password: password,
     temporary: Boolean(temporary),
     ...(vpn?.active
-      ? { vpn: { ativo: true, capacidade: vpn.capacity } }
+      ? { vpn: { enabled: true, capacity: vpn.capacity } }
       : {}),
   });
 }
@@ -1025,8 +1025,8 @@ export function setRoomNetwork(
   signaling.send({
     type: "sala:rede:definir",
     code: code.toUpperCase(),
-    ativo: Boolean(settings.active),
-    capacidade: settings.capacity,
+    enabled: Boolean(settings.active),
+    capacity: settings.capacity,
   });
 }
 

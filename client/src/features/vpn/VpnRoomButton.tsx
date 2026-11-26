@@ -20,7 +20,7 @@ export function VpnRoomButton() {
   // agent (macOS, Windows ARM64, Linux 32-bit). Hiding it beats offering a
   // tunnel that can never start.
   const [installed, setInstalled] = useState<boolean | null>(null);
-  const active = Boolean(room?.vpn?.ativo);
+  const active = Boolean(room?.vpn?.enabled);
 
   useEffect(() => {
     const api = getVpnBridge();
@@ -39,7 +39,7 @@ export function VpnRoomButton() {
   }, [active]);
 
   // The browser/mobile has no agent: the button would only fail.
-  if (!room?.vpn?.ativo || !getVpnBridge() || installed === false) return null;
+  if (!room?.vpn?.enabled || !getVpnBridge() || installed === false) return null;
 
   const connected = code === room.code && phase === "connected";
   const connecting = code === room.code && phase === "connecting";
@@ -76,7 +76,7 @@ export function VpnRoomButton() {
     >
       {t("vpn.button.label")}
       <small>
-        {room.vpn.conectados ?? 0}/{room.vpn.capacidade}
+        {room.vpn.connected ?? 0}/{room.vpn.capacity}
       </small>
     </button>
   );

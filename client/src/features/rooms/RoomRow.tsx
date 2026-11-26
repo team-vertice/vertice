@@ -307,16 +307,16 @@ export function RoomRow({
               </i>
             )}
           </span>
-          {!isText && item.vpn?.ativo && (
+          {!isText && item.vpn?.enabled && (
             <span
               className="room-vpn"
               data-testid={`vpn-${item.code}`}
               title={t("rooms.room.vpnTitle", {
-                conectados: item.vpn.conectados ?? 0,
-                capacidade: item.vpn.capacidade,
+                connected: item.vpn.connected ?? 0,
+                capacity: item.vpn.capacity,
               })}
             >
-              VPN {item.vpn.conectados ?? 0}/{item.vpn.capacidade}
+              VPN {item.vpn.connected ?? 0}/{item.vpn.capacity}
             </span>
           )}
           {!isText && (

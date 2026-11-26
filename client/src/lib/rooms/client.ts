@@ -120,7 +120,7 @@ export function setGroupPermission(
  */
 export function setRoomVpn(
   code: string,
-  vpn: { ativo: boolean; capacidade: number },
+  vpn: { enabled: boolean; capacity: number },
 ): void {
   const state = useRoomPermissions.getState();
   state.setError(null);
@@ -128,8 +128,8 @@ export function setRoomVpn(
   connection?.send({
     type: "sala:rede:definir",
     code,
-    ativo: Boolean(vpn.ativo),
-    capacidade: vpn.capacidade,
+    enabled: Boolean(vpn.enabled),
+    capacity: vpn.capacity,
   });
 }
 

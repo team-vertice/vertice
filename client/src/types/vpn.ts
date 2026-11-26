@@ -4,15 +4,15 @@
  * arrive separately and only for members allowed to use the network.
  */
 export interface RoomVpn {
-  ativo: boolean;
-  capacidade: number;
+  enabled: boolean;
+  capacity: number;
   provider?: string;
   /**
    * Relay room name (`vertice-<key fingerprint>-<CODE>`). It changes when the
    * server key changes; a client already connected must leave and join again.
    */
   networkId?: string;
-  conectados?: number;
+  connected?: number;
 }
 
 /** How the desktop agent gets the tunnel key. */
@@ -26,7 +26,7 @@ export interface VpnCredentials {
   code: string;
   provider: string;
   networkId: string;
-  capacidade: number;
+  capacity: number;
   secretMode: VpnSecretMode;
   /** Optional Nuuvia relay URL chosen by the server (VERTICE_VPN_RELAY). */
   server?: string;

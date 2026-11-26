@@ -120,7 +120,7 @@ export const useVpn = create<VpnState>((set, get) => ({
     set({
       code: credentials.code,
       networkId: credentials.networkId,
-      capacity: credentials.capacidade,
+      capacity: credentials.capacity,
       secretMode: credentials.secretMode,
       credentials,
       phase: bridge ? "connecting" : "unavailable",
@@ -213,7 +213,7 @@ export const useVpn = create<VpnState>((set, get) => ({
       .connect({
         roomCode: credentials.code,
         networkId: credentials.networkId,
-        capacity: credentials.capacidade,
+        capacity: credentials.capacity,
         firewall: get().firewall,
         ...(credentials.server ? { server: credentials.server } : {}),
         ...(credentials.serverUdp ? { serverUdp: credentials.serverUdp } : {}),
@@ -232,7 +232,7 @@ export const useVpn = create<VpnState>((set, get) => ({
   },
 
   updateState: (state) => {
-    if (!state.ativo) {
+    if (!state.enabled) {
       const current = get().code;
       // The server broadcasts the inactive state to the whole room, and each
       // `sala:rede:conexao` report makes it broadcast again. Reporting `false`
@@ -251,7 +251,7 @@ export const useVpn = create<VpnState>((set, get) => ({
       set({
         ...empty,
         code: state.code,
-        capacity: state.capacidade,
+        capacity: state.capacity,
         networkId: state.networkId ?? null,
       });
       return;
@@ -274,8 +274,8 @@ export const useVpn = create<VpnState>((set, get) => ({
             ...previous,
             code: state.code,
             networkId: newNetwork,
-            capacity: state.capacidade,
-            connected: state.conectados ?? previous.connected,
+            capacity: state.capacity,
+            connected: state.connected ?? previous.connected,
             credentials: null,
             phase: "error",
             error: "vpn.networkFlapping",
@@ -303,8 +303,8 @@ export const useVpn = create<VpnState>((set, get) => ({
           ...previous,
           code: state.code,
           networkId: newNetwork,
-          capacity: state.capacidade,
-          connected: state.conectados ?? previous.connected,
+          capacity: state.capacity,
+          connected: state.connected ?? previous.connected,
           credentials: null,
           phase: "connecting",
           error: null,
@@ -317,8 +317,8 @@ export const useVpn = create<VpnState>((set, get) => ({
         ...previous,
         code: state.code,
         networkId: newNetwork ?? previous.networkId,
-        capacity: state.capacidade,
-        connected: state.conectados ?? previous.connected,
+        capacity: state.capacity,
+        connected: state.connected ?? previous.connected,
       };
     });
   },

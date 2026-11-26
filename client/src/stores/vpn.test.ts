@@ -36,17 +36,17 @@ describe("vpn store", () => {
         code: "PATIO",
         provider: "nuvia",
         networkId: "vertice-velho-PATIO",
-        capacidade: 8,
+        capacity: 8,
         secretMode: "internal",
       },
     });
 
     useVpn.getState().updateState({
       code: "PATIO",
-      ativo: true,
-      capacidade: 8,
+      enabled: true,
+      capacity: 8,
       networkId: "vertice-novo-PATIO",
-      conectados: 0,
+      connected: 0,
       provider: "nuvia",
     });
 
@@ -70,10 +70,10 @@ describe("vpn store", () => {
 
     useVpn.getState().updateState({
       code: "PATIO",
-      ativo: true,
-      capacidade: 8,
+      enabled: true,
+      capacity: 8,
       networkId: "vertice-igual-PATIO",
-      conectados: 3,
+      connected: 3,
       provider: "nuvia",
     });
 
@@ -99,7 +99,7 @@ describe("vpn store", () => {
       code: "PATIO",
       provider: "nuvia",
       networkId: "vertice-abc-PATIO",
-      capacidade: 8,
+      capacity: 8,
       secretMode: "internal",
       secret: "segredo",
       server: "https://relay.example",
@@ -127,19 +127,19 @@ describe("vpn store", () => {
     });
     useVpn.getState().updateState({
       code: "PATIO",
-      ativo: true,
-      capacidade: 8,
+      enabled: true,
+      capacity: 8,
       networkId: "vertice-b-PATIO",
-      conectados: 0,
+      connected: 0,
     });
     expect(useVpn.getState().phase).toBe("connecting");
 
     useVpn.getState().updateState({
       code: "PATIO",
-      ativo: true,
-      capacidade: 8,
+      enabled: true,
+      capacity: 8,
       networkId: "vertice-c-PATIO",
-      conectados: 0,
+      connected: 0,
     });
     expect(useVpn.getState().phase).toBe("error");
     expect(useVpn.getState().error).toBe("vpn.networkFlapping");
@@ -161,7 +161,7 @@ describe("vpn store", () => {
       networkId: "vertice-x-PATIO",
       phase: "connected",
     });
-    const inativo = { code: "PATIO", ativo: false, capacidade: 0 };
+    const inativo = { code: "PATIO", enabled: false, capacity: 0 };
     useVpn.getState().updateState(inativo);
     useVpn.getState().updateState(inativo);
     useVpn.getState().updateState(inativo);
@@ -182,8 +182,8 @@ describe("vpn store", () => {
 
     useVpn.getState().updateState({
       code: "PATIO",
-      ativo: false,
-      capacidade: 0,
+      enabled: false,
+      capacity: 0,
     });
 
     expect(useVpn.getState().phase).toBe("off");

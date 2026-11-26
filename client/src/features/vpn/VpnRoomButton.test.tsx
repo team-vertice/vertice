@@ -11,7 +11,7 @@ const runtime = await import("@/lib/runtime");
 const sala = {
   code: "SALA",
   name: "Sala",
-  vpn: { ativo: true, capacidade: 4, conectados: 0 },
+  vpn: { enabled: true, capacity: 4, connected: 0 },
 };
 
 describe("room VPN button", () => {
