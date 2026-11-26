@@ -31,7 +31,7 @@ import { RoomPermissionsModal } from "@/features/rooms/RoomPermissionsModal";
 import { RoomPasswordModal } from "@/features/rooms/RoomPasswordModal";
 import { GerenciadorDeCargos } from "@/features/roles/RoleManager";
 import { AppNotice } from "@/features/downloads/AppNotice";
-import { MenuDeModeracao } from "@/features/moderation/ModerationMenu";
+import { ModerationMenu } from "@/features/moderation/ModerationMenu";
 import { CartaoDeUsuario } from "@/features/profile/UserCard";
 import { BarraDeTitulo } from "@/features/window/TitleBar";
 import { ScreenSelector } from "@/features/screenshare/ScreenSelector";
@@ -562,7 +562,7 @@ export function App() {
         </main>
       </div>
 
-      <MenuDeModeracao />
+      <ModerationMenu />
       <CartaoDeUsuario />
       <Notice message={notice} onExpire={() => setNotice(null)} />
       <AvisoDeReconexao />

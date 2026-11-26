@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useCall } from "@/stores/call";
-import { MenuDeModeracao } from "./ModerationMenu";
+import { ModerationMenu } from "./ModerationMenu";
 
 vi.mock("@/lib/runtime", () => ({ moderateUser: vi.fn() }));
 const runtime = await import("@/lib/runtime");
@@ -43,7 +43,7 @@ describe("moderation menu", () => {
         "ensurdecer_membros",
       ]),
     });
-    render(<MenuDeModeracao />);
+    render(<ModerationMenu />);
     fireEvent.contextMenu(target(), { clientX: 20, clientY: 20 });
 
     expect(screen.getByTestId("menu-moderacao")).toBeInTheDocument();
@@ -59,7 +59,7 @@ describe("moderation menu", () => {
 
   it("sends the toggle the user chose", () => {
     useCall.setState({ profile: profile(["silenciar_membros"]) });
-    render(<MenuDeModeracao />);
+    render(<ModerationMenu />);
     fireEvent.contextMenu(target(), { clientX: 20, clientY: 20 });
     fireEvent.click(screen.getByTestId("moderacao-mutar"));
 
@@ -76,7 +76,7 @@ describe("moderation menu", () => {
   it("keeps the tag ban enabled for an offline account", () => {
     vi.spyOn(window, "confirm").mockReturnValue(true);
     useCall.setState({ profile: profile(["banir_membros", "silenciar_membros"]) });
-    render(<MenuDeModeracao />);
+    render(<ModerationMenu />);
     const offline = target();
     offline.setAttribute("data-alvo-online", "0");
     fireEvent.contextMenu(offline, { clientX: 20, clientY: 20 });
@@ -99,7 +99,7 @@ describe("moderation menu", () => {
   });
 
   it("does not open without a moderation permission", () => {
-    render(<MenuDeModeracao />);
+    render(<ModerationMenu />);
     fireEvent.contextMenu(target(), { clientX: 20, clientY: 20 });
     expect(screen.queryByTestId("menu-moderacao")).not.toBeInTheDocument();
   });

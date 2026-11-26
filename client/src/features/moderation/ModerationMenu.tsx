@@ -6,31 +6,31 @@ import { moderateUser } from "@/lib/runtime";
 import { useCall } from "@/stores/call";
 import type { Permission } from "@/types/roles";
 
-type Acao = "banir" | "mutar" | "ensurdecer";
+type ModerationAction = "banir" | "mutar" | "ensurdecer";
 
-interface Alvo {
+interface ModerationTarget {
   id?: string;
-  contaId?: string;
-  nome: string;
+  accountId?: string;
+  name: string;
   tag: string;
   online: boolean;
-  mudoServidor: boolean;
-  surdoServidor: boolean;
+  serverMuted: boolean;
+  serverDeafened: boolean;
   x: number;
   y: number;
 }
 
-const atributo = (elemento: Element, nome: string) =>
-  elemento.getAttribute(`data-alvo-${nome}`) ?? "";
+const attribute = (element: Element, name: string) =>
+  element.getAttribute(`data-alvo-${name}`) ?? "";
 
-const permitido = (
-  perfil: ReturnType<typeof useCall.getState>["profile"],
+const allowed = (
+  profile: ReturnType<typeof useCall.getState>["profile"],
   key: Permission,
 ): boolean =>
   Boolean(
-    perfil?.owner ||
-      perfil?.permissions.includes("administrador") ||
-      perfil?.permissions.includes(key),
+    profile?.owner ||
+      profile?.permissions.includes("administrador") ||
+      profile?.permissions.includes(key),
   );
 
 /**
@@ -38,168 +38,168 @@ const permitido = (
  * and server deafen. It works by delegation: any element with `data-moderacao` is a
  * target, so the sidebar, the voice stage and the channel people list share it.
  */
-export function MenuDeModeracao() {
+export function ModerationMenu() {
   const { t } = useTranslation();
-  const [alvo, setAlvo] = useState<Alvo | null>(null);
+  const [target, setTarget] = useState<ModerationTarget | null>(null);
 
   useEffect(() => {
-    const abrir = (event: MouseEvent) => {
-      const elemento = (event.target as HTMLElement | null)?.closest(
+    const openMenu = (event: MouseEvent) => {
+      const element = (event.target as HTMLElement | null)?.closest(
         "[data-moderacao]",
       );
-      if (!elemento) return;
-      if (atributo(elemento, "eu") === "1") return;
-      if (atributo(elemento, "bot") === "1") return;
+      if (!element) return;
+      if (attribute(element, "eu") === "1") return;
+      if (attribute(element, "bot") === "1") return;
 
-      const { profile: perfil, name: nome } = useCall.getState();
-      const contaId = atributo(elemento, "conta") || undefined;
-      const alvoNome = atributo(elemento, "nome");
-      if (!alvoNome) return;
-      if (contaId && contaId === perfil?.id) return;
-      if (!contaId && alvoNome === nome) return;
+      const { profile, name } = useCall.getState();
+      const accountId = attribute(element, "conta") || undefined;
+      const targetName = attribute(element, "nome");
+      if (!targetName) return;
+      if (accountId && accountId === profile?.id) return;
+      if (!accountId && targetName === name) return;
 
-      const podeAlguma =
-        permitido(perfil, "banir_membros") ||
-        permitido(perfil, "silenciar_membros") ||
-        permitido(perfil, "ensurdecer_membros");
-      if (!podeAlguma) return;
+      const canDoAny =
+        allowed(profile, "banir_membros") ||
+        allowed(profile, "silenciar_membros") ||
+        allowed(profile, "ensurdecer_membros");
+      if (!canDoAny) return;
 
       event.preventDefault();
-      setAlvo({
-        id: atributo(elemento, "id") || undefined,
-        contaId,
-        nome: alvoNome,
-        tag: atributo(elemento, "tag") || alvoNome,
-        online: atributo(elemento, "online") !== "0",
-        mudoServidor: atributo(elemento, "servidor-mudo") === "1",
-        surdoServidor: atributo(elemento, "servidor-surdo") === "1",
+      setTarget({
+        id: attribute(element, "id") || undefined,
+        accountId,
+        name: targetName,
+        tag: attribute(element, "tag") || targetName,
+        online: attribute(element, "online") !== "0",
+        serverMuted: attribute(element, "servidor-mudo") === "1",
+        serverDeafened: attribute(element, "servidor-surdo") === "1",
         x: event.clientX,
         y: event.clientY,
       });
     };
-    document.addEventListener("contextmenu", abrir);
-    return () => document.removeEventListener("contextmenu", abrir);
+    document.addEventListener("contextmenu", openMenu);
+    return () => document.removeEventListener("contextmenu", openMenu);
   }, []);
 
   useEffect(() => {
-    if (!alvo) return;
-    const fechar = () => setAlvo(null);
-    const teclar = (event: KeyboardEvent) => {
-      if (event.key === "Escape") fechar();
+    if (!target) return;
+    const close = () => setTarget(null);
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") close();
     };
-    document.addEventListener("pointerdown", fechar);
-    document.addEventListener("scroll", fechar, true);
-    document.addEventListener("keydown", teclar);
+    document.addEventListener("pointerdown", close);
+    document.addEventListener("scroll", close, true);
+    document.addEventListener("keydown", onKeyDown);
     return () => {
-      document.removeEventListener("pointerdown", fechar);
-      document.removeEventListener("scroll", fechar, true);
-      document.removeEventListener("keydown", teclar);
+      document.removeEventListener("pointerdown", close);
+      document.removeEventListener("scroll", close, true);
+      document.removeEventListener("keydown", onKeyDown);
     };
-  }, [alvo]);
+  }, [target]);
 
-  const perfil = useCall((state) => state.profile);
-  const itens = useMemo(() => {
-    if (!alvo) return [];
-    const lista: {
-      acao: Acao;
-      rotulo: string;
-      valor?: boolean;
-      alvoTipo?: "ip" | "tag";
-      confirmacao?: string;
-      permissao: Permission;
-      perigo?: boolean;
+  const profile = useCall((state) => state.profile);
+  const items = useMemo(() => {
+    if (!target) return [];
+    const list: {
+      action: ModerationAction;
+      label: string;
+      value?: boolean;
+      targetType?: "ip" | "tag";
+      confirmation?: string;
+      permission: Permission;
+      danger?: boolean;
     }[] = [];
-    if (permitido(perfil, "banir_membros")) {
-      lista.push({
-        acao: "banir",
-        alvoTipo: "ip",
-        rotulo: t("moderation.banIp"),
-        confirmacao: t("moderation.confirmBanIp", { nome: alvo.nome }),
-        permissao: "banir_membros",
-        perigo: true,
+    if (allowed(profile, "banir_membros")) {
+      list.push({
+        action: "banir",
+        targetType: "ip",
+        label: t("moderation.banIp"),
+        confirmation: t("moderation.confirmBanIp", { nome: target.name }),
+        permission: "banir_membros",
+        danger: true,
       });
-      lista.push({
-        acao: "banir",
-        alvoTipo: "tag",
-        rotulo: t("moderation.banTag", { tag: alvo.tag }),
-        confirmacao: t("moderation.confirmBanTag", { tag: alvo.tag }),
-        permissao: "banir_membros",
-        perigo: true,
+      list.push({
+        action: "banir",
+        targetType: "tag",
+        label: t("moderation.banTag", { tag: target.tag }),
+        confirmation: t("moderation.confirmBanTag", { tag: target.tag }),
+        permission: "banir_membros",
+        danger: true,
       });
     }
-    if (permitido(perfil, "silenciar_membros"))
-      lista.push({
-        acao: "mutar",
-        rotulo: alvo.mudoServidor
+    if (allowed(profile, "silenciar_membros"))
+      list.push({
+        action: "mutar",
+        label: target.serverMuted
           ? t("moderation.unmute")
           : t("moderation.mute"),
-        valor: !alvo.mudoServidor,
-        permissao: "silenciar_membros",
+        value: !target.serverMuted,
+        permission: "silenciar_membros",
       });
-    if (permitido(perfil, "ensurdecer_membros"))
-      lista.push({
-        acao: "ensurdecer",
-        rotulo: alvo.surdoServidor
+    if (allowed(profile, "ensurdecer_membros"))
+      list.push({
+        action: "ensurdecer",
+        label: target.serverDeafened
           ? t("moderation.undeafen")
           : t("moderation.deafen"),
-        valor: !alvo.surdoServidor,
-        permissao: "ensurdecer_membros",
+        value: !target.serverDeafened,
+        permission: "ensurdecer_membros",
       });
-    return lista;
-  }, [alvo, perfil, t]);
+    return list;
+  }, [target, profile, t]);
 
-  if (!alvo) return null;
-  const largura = 230;
-  const altura = 44 + itens.length * 38;
-  const esquerda = Math.max(8, Math.min(alvo.x, window.innerWidth - largura - 8));
-  const topo = Math.max(8, Math.min(alvo.y, window.innerHeight - altura - 8));
+  if (!target) return null;
+  const width = 230;
+  const height = 44 + items.length * 38;
+  const left = Math.max(8, Math.min(target.x, window.innerWidth - width - 8));
+  const top = Math.max(8, Math.min(target.y, window.innerHeight - height - 8));
 
-  const escolher = (item: (typeof itens)[number]) => {
-    const banPorTag = item.acao === "banir" && item.alvoTipo === "tag";
-    if (!alvo.online && !banPorTag) return;
-    if (item.confirmacao && !window.confirm(item.confirmacao)) return;
+  const choose = (item: (typeof items)[number]) => {
+    const banByTag = item.action === "banir" && item.targetType === "tag";
+    if (!target.online && !banByTag) return;
+    if (item.confirmation && !window.confirm(item.confirmation)) return;
     moderateUser(
-      item.acao,
+      item.action,
       {
-        id: alvo.id,
-        contaId: alvo.contaId,
-        nome: alvo.nome,
-        tag: alvo.tag,
+        id: target.id,
+        contaId: target.accountId,
+        nome: target.name,
+        tag: target.tag,
       },
-      item.valor,
+      item.value,
       undefined,
-      item.alvoTipo,
+      item.targetType,
     );
-    setAlvo(null);
+    setTarget(null);
   };
 
   return createPortal(
     <div
       className="moderation-menu"
       role="menu"
-      aria-label={t("moderation.menu", { nome: alvo.nome })}
+      aria-label={t("moderation.menu", { nome: target.name })}
       data-testid="menu-moderacao"
-      style={{ left: esquerda, top: topo, width: largura }}
+      style={{ left, top, width }}
       onPointerDown={(event) => event.stopPropagation()}
     >
       <header>
-        <strong>{alvo.nome}</strong>
-        {!alvo.online && <small>{t("moderation.offline")}</small>}
+        <strong>{target.name}</strong>
+        {!target.online && <small>{t("moderation.offline")}</small>}
       </header>
-      {itens.map((item) => (
+      {items.map((item) => (
         <button
-          key={`${item.acao}:${item.alvoTipo ?? ""}`}
+          key={`${item.action}:${item.targetType ?? ""}`}
           type="button"
           role="menuitem"
-          className={item.perigo ? "is-danger" : ""}
+          className={item.danger ? "is-danger" : ""}
           disabled={
-            !alvo.online &&
-            !(item.acao === "banir" && item.alvoTipo === "tag")
+            !target.online &&
+            !(item.action === "banir" && item.targetType === "tag")
           }
-          data-testid={`moderacao-${item.acao}${item.alvoTipo ? `-${item.alvoTipo}` : ""}`}
-          onClick={() => escolher(item)}
+          data-testid={`moderacao-${item.action}${item.targetType ? `-${item.targetType}` : ""}`}
+          onClick={() => choose(item)}
         >
-          {item.rotulo}
+          {item.label}
         </button>
       ))}
     </div>,
