@@ -84,7 +84,7 @@
   text-transform: uppercase;
 }
 .roles__items,
-.membros,
+.members,
 .member__roles {
   margin: 0;
   padding: 0;
@@ -268,7 +268,7 @@
   color: var(--coral);
   border-color: color-mix(in srgb, var(--coral) 40%, transparent);
 }
-.membros {
+.members {
   max-height: min(52vh, 460px);
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -276,10 +276,10 @@
 }
 /* The list is a flex column: without `flex: none` the rows shrink to fit the
    max-height, leaving 50 members squeezed into a few pixels instead of scrolling. */
-.membros > .membro {
+.members > .member {
   flex: 0 0 auto;
 }
-.membro {
+.member {
   border: 1px solid var(--line);
   border-radius: 8px;
   overflow: hidden;
@@ -359,7 +359,7 @@
 @media (min-width: 721px) {
   /* The member tab is full width: two columns keep 50 people readable instead
      of one tall, mostly empty row per member. */
-  .membros {
+  .members {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     grid-auto-rows: max-content;
@@ -367,7 +367,7 @@
     align-items: start;
     gap: 6px;
   }
-  .membros > .membro {
+  .members > .member {
     min-width: 0;
   }
 }
@@ -379,7 +379,7 @@
   .roles__grid {
     grid-template-columns: 1fr;
   }
-  .membros {
+  .members {
     max-height: none;
   }
 }
@@ -423,12 +423,12 @@
 .permissoes .interruptor:hover {
   background: color-mix(in srgb, var(--ink) 3.5%, transparent);
 }
-.membro {
+.member {
   transition:
     border-color 0.14s ease,
     background 0.14s ease;
 }
-.membro:hover {
+.member:hover {
   border-color: color-mix(in srgb, var(--lime) 25%, transparent);
 }
 .member__row {

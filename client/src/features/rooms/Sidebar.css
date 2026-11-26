@@ -297,14 +297,14 @@
   cursor: grabbing;
 }
 /* Group handle: smaller than the room handle, aligned with the category label. */
-.room-group-title .room-grip--grupo {
+.room-group-title .room-grip--group {
   width: 12px;
   height: 16px;
   font-size: 11px;
 }
-.room-group-title:hover .room-grip--grupo,
-.room-grip--grupo:focus-visible,
-.room-group.is-movendo .room-grip--grupo {
+.room-group-title:hover .room-grip--group,
+.room-grip--group:focus-visible,
+.room-group.is-movendo .room-grip--group {
   opacity: 0.85;
 }
 /* Raised group: the label lights up and the block moves above its neighbors. */

@@ -381,7 +381,7 @@ function ServerMembers({
       {filtered.length === 0 ? (
         <p className="panel-note">{t("roles.noMembers")}</p>
       ) : (
-        <ul className="membros" role="list">
+        <ul className="members" role="list">
           {filtered.map((member) => {
             const manageable = canManageMember(member);
             const expanded = expandedMember === member.accountId;
@@ -393,7 +393,7 @@ function ServerMembers({
             return (
               <li
                 key={member.accountId}
-                className="membro"
+                className="member"
                 data-testid={`membro-${member.accountId}`}
               >
                 <button

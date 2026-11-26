@@ -469,7 +469,7 @@ export function Sidebar({
       {canEdit && groupId !== NO_GROUP && editing !== groupId && (
         <button
           type="button"
-          className="room-grip room-grip--grupo"
+          className="room-grip room-grip--group"
           title={t("rooms.group.dragTitle")}
           aria-label={t("rooms.group.move", { nome: groupName })}
           data-testid={`mover-grupo-${groupId}`}
