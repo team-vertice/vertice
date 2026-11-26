@@ -26,7 +26,7 @@ const drop = lb ? JSON.parse(lb.split("RESULTADO ")[1]) : null;
 const observador = la ? JSON.parse(la.split("RESULTADO ")[1]) : null;
 console.log("\n" + JSON.stringify({ queda: drop, observador }, null, 2));
 
-const checagens = [
+const checks = [
   ["whoever dropped keeps the participant", drop?.duranteQueda?.peers === 1],
   ["the call continues during the drop", drop?.depois?.conexao === "connected"],
   // What matters is that the media remains the same, not a fixed number: how many trails exist
@@ -37,9 +37,9 @@ const checagens = [
   ["the other side does not see anyone leave", observador?.viuSair === false],
 ];
 let falhas = 0;
-for (const [name, ok] of checagens) {
+for (const [name, ok] of checks) {
   console.log(`${ok ? "  ok  " : " FAIL"} ${name}`);
   if (!ok) falhas += 1;
 }
-console.log(`\n${checagens.length - falhas}/${checagens.length} checks passed.`);
+console.log(`\n${checks.length - falhas}/${checks.length} checks passed.`);
 process.exit(falhas ? 1 : 0);

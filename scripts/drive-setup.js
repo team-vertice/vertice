@@ -2,7 +2,7 @@
 // that is not Vértice and an address where nobody is — and only then accept the real one.
 (async () => {
   const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-  const campo = document.querySelector("#endereco");
+  const campo = document.querySelector("#address");
   const error = document.querySelector("#erro");
   const connect = document.querySelector("#conectar");
 

@@ -44,7 +44,7 @@
     return { erro: "did not capture system audio" };
   }
 
-  result.modoExclusivo = share.audioExcludesSelf;
+  result.exclusiveMode = share.audioExcludesSelf;
 
   // Measures what is REALLY going out to others (already with the gate, when
   // it exists), in two situations: with the app playing and in silence.
@@ -120,7 +120,7 @@
   const outroAppDb = Number(result.comOAppTocando.outro ?? -Infinity);
   // Residual noise is evaluated by the volume and by the difference from the
   // shared audio, as in the return test between two participants.
-  result.protegido = result.modoExclusivo
+  result.protegido = result.exclusiveMode
     ? chamadaDb < -40 && outroAppDb - chamadaDb > 15
     : chamadaDb < -40 &&
       outroAppDb - chamadaDb > 15 &&

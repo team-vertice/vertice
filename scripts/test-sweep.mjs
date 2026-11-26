@@ -74,16 +74,16 @@ if (r.erros.length) {
   for (const error of r.erros) console.log(`  ${error}`);
 }
 
-const checagens = [
+const checks = [
   ["all screens opened", naoAbriram.length === 0],
   ["the app stayed up the whole time", morreu.length === 0 && r.appVivo],
   ["no JavaScript error appeared", r.erros.length === 0],
 ];
 
 let falhas = 0;
-for (const [name, ok] of checagens) {
+for (const [name, ok] of checks) {
   console.log(`${ok ? "  ok  " : " FAIL"} ${name}`);
   if (!ok) falhas += 1;
 }
-console.log(`\n${checagens.length - falhas}/${checagens.length} checks passed.`);
+console.log(`\n${checks.length - falhas}/${checks.length} checks passed.`);
 process.exit(falhas ? 1 : 0);

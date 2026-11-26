@@ -221,19 +221,19 @@ try {
   recemChegado.close();
 
   // 8c. Integrated chat: the module receives messages from the right room, and only from it.
-  const escritor = await login(url, "escritor");
-  const leitor = await login(url, "leitor");
+  const writer = await login(url, "writer");
+  const reader = await login(url, "reader");
   const vizinho = await login(url, "vizinho");
-  escritor.send({ type: "join-room", code: "VARANDA" });
-  leitor.send({ type: "join-room", code: "VARANDA" });
+  writer.send({ type: "join-room", code: "VARANDA" });
+  reader.send({ type: "join-room", code: "VARANDA" });
   vizinho.send({ type: "join-room", code: "ESTUDIO" });
-  await escritor.expect("room-joined");
-  await leitor.expect("room-joined");
+  await writer.expect("room-joined");
+  await reader.expect("room-joined");
   await vizinho.expect("room-joined");
-  escritor.send({ type: "chat:enviar", texto: "olá, varanda", idLocal: "x1" });
-  const noChat = await leitor.expect("chat:mensagem");
+  writer.send({ type: "chat:enviar", texto: "olá, varanda", idLocal: "x1" });
+  const noChat = await reader.expect("chat:mensagem");
   check("chat delivers the message to those in the room", noChat?.mensagem?.texto === "olá, varanda");
-  check("e diz quem escreveu", noChat?.mensagem?.autor === "escritor");
+  check("e diz quem escreveu", noChat?.mensagem?.autor === "writer");
   await wait(150);
   check(
     "chat does not leak to another room",
@@ -243,8 +243,8 @@ try {
   const fechou = new Promise((resolve) => vizinho.socket.once("close", (code) => resolve(code)));
   vizinho.socket.send("x".repeat(2 * 1024 * 1024));
   check("a giant message on the WebSocket is rejected", (await fechou) === 1009);
-  escritor.close();
-  leitor.close();
+  writer.close();
+  reader.close();
 
   // 9. Handshake: the server identifies themselves and checks who has arrived.
   const cru = client(url);

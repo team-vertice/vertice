@@ -94,7 +94,7 @@ app.on("exit", () => {
   const line = output.split("\n").find((item) => item.includes("RESULTADO "));
   const result = line ? JSON.parse(line.split("RESULTADO ")[1]) : null;
   console.log("\n" + JSON.stringify(result, null, 2));
-  const modoExclusivo = result?.modoExclusivo;
+  const exclusiveMode = result?.exclusiveMode;
   // Absolute silence becomes null at JSON (-Infinity): treat it as -Infinity.
   const dB = (value) => (value === null || value === undefined ? -Infinity : value);
   const tocando = result?.comOAppTocando || {};
@@ -107,7 +107,7 @@ app.on("exit", () => {
     dB(silencio.outro) - dB(tocando.outro) < 3,
   ];
 
-  const checagens = modoExclusivo
+  const checks = exclusiveMode
     ? [
         // Linux with pw-link: the capture does not even see the audio from the app itself.
         ["the other app's sound is shared", dB(tocando.outro) > -70],
@@ -130,12 +130,12 @@ app.on("exit", () => {
               Number(result?.ganhoComOAppTocando) < 0.05]]),
       ];
   let failures = 0;
-  for (const [name, passou] of checagens) {
+  for (const [name, passou] of checks) {
     console.log(`${passou ? "  ok  " : " FAIL"} ${name}`);
     if (!passou) failures += 1;
   }
   console.log(
-    `\nmodo: ${modoExclusivo ? "exclusion at the source" : process.platform === "win32" ? "mix-minus (fallback do Windows)" : "gate (Linux fallback)"}`,
+    `\nmodo: ${exclusiveMode ? "exclusion at the source" : process.platform === "win32" ? "mix-minus (fallback do Windows)" : "gate (Linux fallback)"}`,
   );
   const ok = failures === 0;
   console.log(

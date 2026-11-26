@@ -124,7 +124,7 @@ const dB = (v) => v;
 
 // What decides the criteria is the mode that APP used, not the environment variable: on an IC
 // without pw-link the capture falls on the gate even without VERTICE_SEM_PWLINK.
-const modoExclusivo = r.modoExclusivo === true;
+const exclusiveMode = r.exclusiveMode === true;
 const relatorio = r.relatorio;
 // The gate is only open when the canceller proves the reduction; `protegido` is the same idea
 // that the echo test uses for the undeleted path at the source.
@@ -136,7 +136,7 @@ const portaoFechou =
 // Only the numbers that the mode criterion actually uses need exist: no exclusion at source,
 // the voice may not even touch the device (this is the case with runner with virtual sink),
 // and then there is no reference to measure.
-const medidas = modoExclusivo
+const medidas = exclusiveMode
   ? [r.vozDoOutro_dB, r.vozNaSaida_dB, r.outroApp_dB]
   : [r.vozDoOutro_dB, r.outroApp_dB];
 if (!medidas.every(Number.isFinite)) {
@@ -147,7 +147,7 @@ if (!medidas.every(Number.isFinite)) {
 
 // Measures feedback against the reproduced voice itself: the level of another app varies
 // depending on the audio device and is not a stable reference.
-const checagens = modoExclusivo
+const checks = exclusiveMode
   ? [
       // Linux with pw-link: the capture doesn't even see the app's sound, so the return it has
       // to be truly inaudible.
@@ -165,14 +165,14 @@ const checagens = modoExclusivo
       ["o som compartilhado continua passando", dB(r.outroApp_dB) > -70],
     ];
 let falhas = 0;
-for (const [name, ok] of checagens) {
+for (const [name, ok] of checks) {
   console.log(`${ok ? "  ok  " : " FAIL"} ${name}`);
   if (!ok) falhas += 1;
 }
 console.log(
-  `\nmodo: ${modoExclusivo ? "exclusion at the source" : "gate (Linux fallback)"}`,
+  `\nmodo: ${exclusiveMode ? "exclusion at the source" : "gate (Linux fallback)"}`,
 );
-console.log(`${checagens.length - falhas}/${checagens.length} checks passed.`);
+console.log(`${checks.length - falhas}/${checks.length} checks passed.`);
 spawn("bash", [
   "-c",
   "sleep 2; pkill -9 paplay; pactl list short modules | grep -E 'vertice_system|vertice_mix' | cut -f1 | xargs -r -n1 pactl unload-module",

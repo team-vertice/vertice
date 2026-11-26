@@ -87,6 +87,6 @@
     temAudioDoSistema: Boolean(state.systemAudioStream?.getAudioTracks().length),
     // Without exclusion at the source, the screen sound goes through the playback graph —
     // the path where the defect happens.
-    modoExclusivo: share.audioExcludesSelf,
+    exclusiveMode: share.audioExcludesSelf,
   };
 })();

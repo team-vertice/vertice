@@ -70,34 +70,34 @@ const essenciais = [
   "barraLateral",
 ];
 
-const checagens = [];
+const checks = [];
 for (const size of tamanhos) {
   const m = medidas[size];
   if (!m || m.erro) {
-    checagens.push([`${size}: the measurement happened`, false]);
+    checks.push([`${size}: the measurement happened`, false]);
     continue;
   }
   for (const alvo of essenciais)
-    checagens.push([
+    checks.push([
       `${size}: ${alvo} visible and inside the screen`,
       Boolean(m.medidas?.[alvo]?.visivel && m.medidas[alvo].dentro),
     ]);
-  checagens.push([
+  checks.push([
     `${size}: the audio panel fits on screen`,
     Boolean(m.medidas?.painelDeAudio?.visivel && m.medidas.painelDeAudio.dentro),
   ]);
-  checagens.push([`${size}: o botão de tela fica escondido no celular`, m.telaEscondida === true]);
-  checagens.push([`${size}: nada transborda para o lado`, m.rolagemHorizontal === false]);
-  checagens.push([
+  checks.push([`${size}: o botão de tela fica escondido no celular`, m.telaEscondida === true]);
+  checks.push([`${size}: nada transborda para o lado`, m.rolagemHorizontal === false]);
+  checks.push([
     `${size}: the page is not taller than the screen`,
     m.alturaDoDocumento <= m.janela[1] + 1,
   ]);
 }
 
 let falhas = 0;
-for (const [name, ok] of checagens) {
+for (const [name, ok] of checks) {
   console.log(`${ok ? "  ok  " : " FAIL"} ${name}`);
   if (!ok) falhas += 1;
 }
-console.log(`\n${checagens.length - falhas}/${checagens.length} checks passed.`);
+console.log(`\n${checks.length - falhas}/${checks.length} checks passed.`);
 process.exit(falhas ? 1 : 0);

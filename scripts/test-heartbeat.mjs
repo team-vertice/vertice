@@ -66,21 +66,21 @@ await waitTime(300);
 // Time equivalent to ~6 beats: the mute must be overturned, the live must not.
 await waitTime(interval * 6);
 
-const checagens = [
+const checks = [
   ["the server sends a heartbeat", vivo.estado.pings >= 3],
   ["quem responde continua conectado", vivo.estado.fechado === false],
   ["the old client is not dropped by the heartbeat", antigo.estado.fechado === false],
   ["the old client also receives heartbeats", antigo.estado.pings >= 3],
 ];
 let falhas = 0;
-for (const [name, ok] of checagens) {
+for (const [name, ok] of checks) {
   console.log(`${ok ? "  ok  " : " FAIL"} ${name}`);
   if (!ok) falhas += 1;
 }
 console.log(
   `\nheartbeats received: ${vivo.estado.pings} | old client dropped: ${antigo.estado.fechado}`,
 );
-console.log(`${checagens.length - falhas}/${checagens.length} checks passed.`);
+console.log(`${checks.length - falhas}/${checks.length} checks passed.`);
 vivo.socket.close();
 antigo.socket.close();
 try {

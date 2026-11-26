@@ -142,7 +142,7 @@ console.log("host:", JSON.stringify(doAnfitriao));
 if (
   !doAnfitriao.surdo ||
   !doAnfitriao.temAudioDoSistema ||
-  doAnfitriao.modoExclusivo ||
+  doAnfitriao.exclusiveMode ||
   !(doAnfitriao.picoSurdo > 0.01)
 ) {
   console.error("Failed: the host did not become deaf while streaming sound through the graph.");
@@ -197,7 +197,7 @@ ouvinte.on("exit", () => {
 
   const tarde = r.janelas.filter((j) => j.aos_s >= aPartirDe_s);
   const envioTarde = doEnvio.filter((e) => e.aos_s >= aPartirDe_s);
-  const checagens = [
+  const checks = [
     ["the measurement passed the 30 s when Chromium switches output", tarde.length >= 4],
     ["the host reported what it sent", envioTarde.length >= 4],
     ["the stream sound keeps arriving", tarde.every((j) => j.amplitude > 0.05)],
@@ -208,10 +208,10 @@ ouvinte.on("exit", () => {
     ["the listener receives sound without clicks", tarde.every((j) => j.estalos === 0)],
   ];
   let failures = 0;
-  for (const [name, ok] of checagens) {
+  for (const [name, ok] of checks) {
     console.log(`${ok ? "  ok  " : " FAIL"} ${name}`);
     if (!ok) failures += 1;
   }
-  console.log(`${checagens.length - failures}/${checagens.length} checks passed.`);
+  console.log(`${checks.length - failures}/${checks.length} checks passed.`);
   encerrar(failures ? 1 : 0);
 });

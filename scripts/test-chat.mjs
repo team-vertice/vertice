@@ -82,7 +82,7 @@ ouvinte.on("exit", () => {
   rmSync(dadosDoTeste, { recursive: true, force: true });
   console.log("host:", JSON.stringify(a));
   console.log("ouvinte:", JSON.stringify(b));
-  const checagens = [
+  const checks = [
     ["the host sent text and an image", a?.itens >= 2],
     ["the listener saw unread messages with the drawer closed", b?.naoLidas >= 2],
     ["the text arrived", b?.texto === "olá do anfitrião"],
@@ -91,10 +91,10 @@ ouvinte.on("exit", () => {
     ["and is in the pinned tab", b?.abaDeFixados?.includes("olá do anfitrião")],
   ];
   let failures = 0;
-  for (const [name, ok] of checagens) {
+  for (const [name, ok] of checks) {
     console.log(`${ok ? "  ok  " : " FAIL"} ${name}`);
     if (!ok) failures += 1;
   }
-  console.log(`${checagens.length - failures}/${checagens.length} checks passed.`);
+  console.log(`${checks.length - failures}/${checks.length} checks passed.`);
   process.exit(failures ? 1 : 0);
 });

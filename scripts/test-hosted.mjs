@@ -88,7 +88,7 @@ app.on("exit", async () => {
   matar(server);
   console.log("\n" + JSON.stringify(r, null, 2));
 
-  const checagens = [
+  const checks = [
     ["the app uses the configured server", saida.includes("using the server")],
     ["no local server was started", !saida.includes("[vertice] server at")],
     ["the page came from the external server", r?.origem === `http://localhost:${porta}`],
@@ -99,12 +99,12 @@ app.on("exit", async () => {
     ["the external server stayed up", aindaNoAr],
   ];
   let failures = 0;
-  for (const [name, ok] of checagens) {
+  for (const [name, ok] of checks) {
     console.log(`${ok ? "  ok  " : " FAIL"} ${name}`);
     if (!ok) failures += 1;
   }
   console.log(
-    `\n${checagens.length - failures}/${checagens.length} checks passed.`,
+    `\n${checks.length - failures}/${checks.length} checks passed.`,
   );
   process.exit(failures ? 1 : 0);
 });

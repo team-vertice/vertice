@@ -145,7 +145,7 @@ const soDoColega = (person, colega) =>
   (person?.recebendo ?? []).length > 0 &&
   (person?.recebendo ?? []).every((t) => t.startsWith(colega + ":"));
 
-const checagens = [
+const checks = [
   ["all four joined the right room",
     ana?.sala === "PATIO" && bia?.sala === "PATIO" &&
     caio?.sala === "ESTUDIO" && dani?.sala === "ESTUDIO"],
@@ -175,9 +175,9 @@ const checagens = [
 ];
 
 let falhas = 0;
-for (const [name, ok] of checagens) {
+for (const [name, ok] of checks) {
   console.log(`${ok ? "  ok  " : " FAIL"} ${name}`);
   if (!ok) falhas += 1;
 }
-console.log(`\n${checagens.length - falhas}/${checagens.length} checks passed.`);
+console.log(`\n${checks.length - falhas}/${checks.length} checks passed.`);
 process.exit(falhas ? 1 : 0);

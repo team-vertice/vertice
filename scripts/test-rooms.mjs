@@ -60,12 +60,12 @@ const achar = (text) =>
 // The requested port may be busy — the app then chooses another one and announces which one.
 // Pointing the visitor to the supposed port resulted in a connection being refused.
 const prazoDoDono = Date.now() + 90000;
-let endereco = null;
-while (Date.now() < prazoDoDono && !endereco) {
-  endereco = saidaDono.match(/server at (http:\/\/\S+)/)?.[1] ?? null;
+let address = null;
+while (Date.now() < prazoDoDono && !address) {
+  address = saidaDono.match(/server at (http:\/\/\S+)/)?.[1] ?? null;
   await new Promise((r) => setTimeout(r, 300));
 }
-if (!endereco) {
+if (!address) {
   console.error("Failed: the owner did not announce the server address.");
   console.error(saidaDono.slice(-1500));
   matarTudo();
@@ -76,7 +76,7 @@ const prazoDaSala = Date.now() + 60000;
 while (Date.now() < prazoDaSala && !saidaDono.includes("OWNER "))
   await new Promise((r) => setTimeout(r, 300));
 
-visita = client("visita", { VERTICE_SERVER: endereco }, "drive-join-with-password.js");
+visita = client("visita", { VERTICE_SERVER: address }, "drive-join-with-password.js");
 let saidaVisita = "";
 visita.stdout.on("data", (c) => (saidaVisita += c));
 visita.stderr.on("data", (c) => (saidaVisita += c));
@@ -100,7 +100,7 @@ if (!v) {
   process.exit(1);
 }
 
-const checagens = [
+const checks = [
   ["room creation opens a form", d?.modalDeCriacao === true],
   ["whoever creates the password-protected room joins it", d?.entrouNaSalaCriada === true],
   ["the room appears with a lock for its creator", d?.cadeadoNaLista === true],
@@ -114,9 +114,9 @@ const checagens = [
 ];
 
 let falhas = 0;
-for (const [name, ok] of checagens) {
+for (const [name, ok] of checks) {
   console.log(`${ok ? "  ok  " : " FAIL"} ${name}`);
   if (!ok) falhas += 1;
 }
-console.log(`\n${checagens.length - falhas}/${checagens.length} checks passed.`);
+console.log(`\n${checks.length - falhas}/${checks.length} checks passed.`);
 process.exit(falhas ? 1 : 0);

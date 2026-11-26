@@ -48,7 +48,7 @@ app.on("exit", () => {
 
   const avisos = r?.avisos || {};
   const events = ["entrou", "saiu", "microfone", "surdez", "tela"];
-  const checagens = [
+  const checks = [
     // Alternative names are tried on purpose; what matters is that the existing files decode —
     // one per event.
     ["os arquivos presentes decodificam",
@@ -59,10 +59,10 @@ app.on("exit", () => {
     ["nothing plays with alerts off", (r?.desligado ?? 1) < 0.01],
   ];
   let failures = 0;
-  for (const [name, ok] of checagens) {
+  for (const [name, ok] of checks) {
     console.log(`${ok ? "  ok  " : " FAIL"} ${name}`);
     if (!ok) failures += 1;
   }
-  console.log(`\n${checagens.length - failures}/${checagens.length} checks passed.`);
+  console.log(`\n${checks.length - failures}/${checks.length} checks passed.`);
   process.exit(failures ? 1 : 0);
 });

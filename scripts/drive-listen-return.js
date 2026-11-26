@@ -18,7 +18,7 @@
   ui.marcar("com-audio", true);
   ui.clicar("confirmar-compartilhamento");
   if (!(await waitFor(() => state.screenSharing, 140))) return { erro: "did not share" };
-  r.modoExclusivo = share.audioExcludesSelf;
+  r.exclusiveMode = share.audioExcludesSelf;
 
   if (!(await waitFor(() => state.peers.size > 0, 160))) return { ...r, erro: "nobody connected" };
   // waits for the synthetic voice on the other side to start
@@ -26,7 +26,7 @@
 
   // Without exclusion at the source, mix-minus + gate provide the protection. Measuring before
   // the estimator converges measures its transient, not what the person hears.
-  if (!r.modoExclusivo) {
+  if (!r.exclusiveMode) {
     for (let i = 0; i < 80; i += 1) {
       const relatorio = mixMinus.relatorio;
       if (relatorio?.confiavel && relatorio.reducao_dB >= 10) break;

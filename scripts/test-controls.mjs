@@ -128,7 +128,7 @@ const ouvinte = linhaDoOuvinte
   : null;
 console.log("\n" + JSON.stringify({ anfitriao: r, ouvinte }, null, 2));
 
-const checagens = [
+const checks = [
     ["participante conectado", r?.peerConectado],
     // With SFU there is only a channel for what the person actually produces. The listener
     // speaks and doesn't share, then from him comes voice and that's it — in the old network
@@ -194,12 +194,12 @@ const checagens = [
   ];
 
 let falhas = 0;
-for (const [name, ok] of checagens) {
+for (const [name, ok] of checks) {
   console.log(`${ok ? "  ok  " : " FAIL"} ${name}`);
   if (!ok) falhas += 1;
 }
 console.log(
-  `\n${checagens.length - falhas}/${checagens.length} checks passed.`,
+  `\n${checks.length - falhas}/${checks.length} checks passed.`,
 );
 spawn("bash", [
   "-c",

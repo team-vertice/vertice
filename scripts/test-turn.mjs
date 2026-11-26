@@ -63,16 +63,16 @@ if (!r || r.erro) {
   process.exit(1);
 }
 
-const checagens = [
+const checks = [
   ["the server delivers TURN to the client", r.temTurnNaConfiguracao === true],
   ["WebRTC can allocate a relay", r.relays > 0],
   ["and no ICE error was left hanging", r.erros.length === 0],
 ];
 
 let falhas = 0;
-for (const [name, ok] of checagens) {
+for (const [name, ok] of checks) {
   console.log(`${ok ? "  ok  " : " FAIL"} ${name}`);
   if (!ok) falhas += 1;
 }
-console.log(`\n${checagens.length - falhas}/${checagens.length} checks passed.`);
+console.log(`\n${checks.length - falhas}/${checks.length} checks passed.`);
 process.exit(falhas ? 1 : 0);

@@ -93,7 +93,7 @@ if (!r || r.erro || !f) {
   process.exit(1);
 }
 
-const checagens = [
+const checks = [
   ["voice arrives with signal", r.fundamental_dB > -50],
   ["arrives clean, without audible distortion", r.pureza_dB > 30],
   ["o fundo fica bem abaixo da voz", r.relacaoSinalRuido_dB > 30],
@@ -115,9 +115,9 @@ const checagens = [
 ];
 
 let falhas = 0;
-for (const [name, ok] of checagens) {
+for (const [name, ok] of checks) {
   console.log(`${ok ? "  ok  " : " FAIL"} ${name}`);
   if (!ok) falhas += 1;
 }
-console.log(`\n${checagens.length - falhas}/${checagens.length} checks passed.`);
+console.log(`\n${checks.length - falhas}/${checks.length} checks passed.`);
 process.exit(falhas ? 1 : 0);

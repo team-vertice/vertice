@@ -113,7 +113,7 @@ app.on("exit", () => {
 
   console.log("\n" + JSON.stringify({ setup, resultado: result, gravado }, null, 2));
 
-  const checagens = [
+  const checks = [
     ["the first-run screen appeared", Boolean(setup)],
     ["invalid address is rejected", setup?.recusouInvalido === true],
     ["empty field is rejected", setup?.recusouVazio === true],
@@ -128,11 +128,11 @@ app.on("exit", () => {
     ["a ponte de captura seguiu funcionando", result?.ponteFunciona === true],
   ];
   let failures = 0;
-  for (const [name, ok] of checagens) {
+  for (const [name, ok] of checks) {
     console.log(`${ok ? "  ok  " : " FAIL"} ${name}`);
     if (!ok) failures += 1;
   }
-  console.log(`\n${checagens.length - failures}/${checagens.length} checks passed.`);
+  console.log(`\n${checks.length - failures}/${checks.length} checks passed.`);
   impostor.close();
   process.exit(failures ? 1 : 0);
 });
