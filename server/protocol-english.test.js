@@ -166,31 +166,8 @@ describe("English moderation wire", () => {
   });
 });
 
-describe("English effects and roles", () => {
-  it("uses text/createdAt and the canonical role name", () => {
-    const list = toEnglish({
-      type: "efeito:lista",
-      efeitos: [
-        {
-          id: "e1",
-          texto: "oi",
-          icone: "🎉",
-          autor: "ana",
-          mime: "audio/ogg",
-          criadoEm: 10,
-        },
-      ],
-    });
-    assert.deepEqual(list.effects[0], {
-      id: "e1",
-      icon: "🎉",
-      author: "ana",
-      mime: "audio/ogg",
-      text: "oi",
-      createdAt: 10,
-    });
-    assert.equal(list.efeitos, undefined);
-
+describe("English roles", () => {
+  it("uses the canonical role name", () => {
     const roles = toEnglish({
       type: "cargo:lista",
       cargos: [{ id: "dj", nome: "DJ", cor: "#fff", posicao: 1, permissoes: [], sistema: false }],
@@ -198,29 +175,5 @@ describe("English effects and roles", () => {
     });
     assert.equal(roles.roles[0].name, "DJ");
     assert.equal(roles.roles[0].roleName, undefined);
-  });
-
-  it("announces new and played effects in English", () => {
-    assert.deepEqual(
-      toEnglish({
-        type: "efeito:novo",
-        efeito: { id: "e1", texto: "oi", icone: "🎉", autor: "ana", mime: "x", criadoEm: 1 },
-      }),
-      {
-        type: "effect:new",
-        effect: {
-          id: "e1",
-          icon: "🎉",
-          author: "ana",
-          mime: "x",
-          text: "oi",
-          createdAt: 1,
-        },
-      },
-    );
-    assert.deepEqual(
-      toEnglish({ type: "efeito:tocou", from: "p1", id: "e1", icone: "🎉", texto: "oi" }),
-      { type: "effect:played", from: "p1", id: "e1", icon: "🎉", text: "oi" },
-    );
   });
 });

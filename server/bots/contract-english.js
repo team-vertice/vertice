@@ -69,7 +69,9 @@ function toEnglish(value) {
   if (!value || typeof value !== "object") return value;
   const out = {};
   for (const [key, item] of Object.entries(value)) {
-    const translatedKey = TO_ENGLISH[key] ?? key;
+    // Canonical chat fields that the bot contract spells differently.
+    const translatedKey =
+      TO_ENGLISH[key] ?? (key === "messageText" ? "text" : key === "fileName" ? "name" : key);
     const translated = toEnglish(item);
     out[translatedKey] =
       ENUM_KEYS.has(key) && typeof translated === "string"

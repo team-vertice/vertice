@@ -97,19 +97,19 @@ export async function createChat({
     /** Handles a `chat:*` message from the WebSocket. */
     async onMessage(socket, message) {
       try {
-        if (message.type === "chat:historico")
+        if (message.type === "chat:history")
           await service.history(
             socket,
-            message.antesDe,
-            typeof message.sala === "string" ? message.sala.toUpperCase().slice(0, 8) : undefined,
+            message.before,
+            typeof message.room === "string" ? message.room.toUpperCase().slice(0, 8) : undefined,
           );
-        else if (message.type === "chat:espiar") await service.peek(socket, message.sala);
-        else if (message.type === "chat:parar-de-espiar") service.stopPeeking(socket);
-        else if (message.type === "chat:enviar")
-          await service.sendText(socket, message.texto, message.idLocal);
-        else if (message.type === "chat:fixar")
-          await service.pin(socket, message.id, Boolean(message.fixar));
-        else if (message.type === "chat:apagar") await service.deleteMessage(socket, message.id);
+        else if (message.type === "chat:peek") await service.peek(socket, message.room);
+        else if (message.type === "chat:stop-peeking") service.stopPeeking(socket);
+        else if (message.type === "chat:send")
+          await service.sendText(socket, message.messageText, message.idLocal);
+        else if (message.type === "chat:pin")
+          await service.pin(socket, message.id, Boolean(message.pin));
+        else if (message.type === "chat:delete") await service.deleteMessage(socket, message.id);
       } catch (cause) {
         failed(cause);
         rooms.send(socket, { type: "chat:erro", message: "O chat falhou; tente de novo." });

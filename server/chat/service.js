@@ -68,28 +68,35 @@ export function createChatService({
     if (row.excluida_em)
       return {
         id: row.id,
-        autor: row.autor,
-        autorId: row.autor_conta ?? null,
-        autorBot: authorIsBot,
-        criadaEm: row.criada_em,
-        excluidaEm: row.excluida_em,
+        author: row.autor,
+        authorId: row.autor_conta ?? null,
+        authorIsBot: authorIsBot,
+        createdAt: row.criada_em,
+        deletedAt: row.excluida_em,
       };
     return {
       id: row.id,
-      autor: row.autor,
-      autorId: row.autor_conta ?? null,
-      autorBot: authorIsBot,
-      tipo: row.tipo,
-      texto: row.texto ?? null,
-      criadaEm: row.criada_em,
-      fixadaEm: row.fixada_em ?? null,
-      fixadaPor: row.fixada_por ?? null,
-      previa: readPreview(row.previa),
-      arquivo: row.arquivo_id
+      author: row.autor,
+      authorId: row.autor_conta ?? null,
+      authorIsBot: authorIsBot,
+      kind:
+        row.tipo === "texto"
+          ? "text"
+          : row.tipo === "arquivo"
+            ? "file"
+            : row.tipo === "voz"
+              ? "voice"
+              : row.tipo,
+      messageText: row.texto ?? null,
+      createdAt: row.criada_em,
+      pinnedAt: row.fixada_em ?? null,
+      pinnedBy: row.fixada_por ?? null,
+      preview: readPreview(row.previa),
+      attachment: row.arquivo_id
         ? {
-            nome: row.arquivo_nome,
+            fileName: row.arquivo_nome,
             mime: row.arquivo_mime,
-            tamanho: row.arquivo_tamanho,
+            size: row.arquivo_tamanho,
             url: fileUrl(row.arquivo_id),
           }
         : null,
@@ -149,7 +156,7 @@ export function createChatService({
   }
 
   const reject = (socket, reason) =>
-    rooms.send(socket, { type: "chat:erro", message: reason });
+    rooms.send(socket, { type: "chat:error", message: reason });
 
   function withinBurst(socket) {
     const moment = now();
@@ -188,11 +195,11 @@ export function createChatService({
     const message = toClient(row);
     for (const who of recipients(row.sala))
       rooms.send(who, {
-        type: "chat:mensagem",
+        type: "chat:message",
         // The room goes in the envelope: a subscriber (the bot) receives several
         // channels and needs to know which room each message belongs to.
-        sala: row.sala,
-        mensagem: message,
+        room: row.sala,
+        message,
         // Only the sender recognizes the local ID, to replace the "sending" state.
         ...(who === socket && localId ? { idLocal: localId } : {}),
       });
@@ -236,7 +243,7 @@ export function createChatService({
       const preview = await fetchPreview(link);
       if (!preview) return;
       await repository.setPreview(id, preview);
-      toRoom(room, { type: "chat:previa", id, previa: preview });
+      toRoom(room, { type: "chat:preview", id, preview });
     } catch (cause) {
       console.warn("[chat] link preview failed:", cause.message);
     }
@@ -271,12 +278,12 @@ export function createChatService({
       // Only the first page includes pinned items; later pages are just scrolling.
       const pinned = before ? [] : await repository.pinned(room);
       rooms.send(socket, {
-        type: "chat:historico",
-        sala: room,
-        antesDe: before ?? null,
-        mensagens: rows.reverse().map(toClient),
-        fixados: pinned.map(toClient),
-        temMais: hasMore,
+        type: "chat:history",
+        room,
+        before: before ?? null,
+        messages: rows.reverse().map(toClient),
+        pinned: pinned.map(toClient),
+        hasMore,
       });
     },
 
@@ -453,9 +460,9 @@ export function createChatService({
       await repository.deleteMessage(row.id, deletedAt);
       if (row.arquivo_id) await storage.delete(row.arquivo_id);
       toRoom(room, {
-        type: "chat:excluida",
-        sala: room,
-        mensagem: toClient({ ...row, excluida_em: deletedAt }),
+        type: "chat:deleted",
+        room,
+        message: toClient({ ...row, excluida_em: deletedAt }),
       });
       return { id: row.id };
     },
@@ -472,9 +479,9 @@ export function createChatService({
       const pinnedBy = pin ? socket.name : null;
       await repository.setPinned(row.id, pinnedAt, pinnedBy);
       toRoom(room, {
-        type: "chat:fixacao",
-        sala: room,
-        mensagem: toClient({ ...row, fixada_em: pinnedAt, fixada_por: pinnedBy }),
+        type: "chat:pinned",
+        room,
+        message: toClient({ ...row, fixada_em: pinnedAt, fixada_por: pinnedBy }),
       });
     },
 
@@ -504,8 +511,8 @@ export function createChatService({
       await deleteFilesOf(rows);
       for (const [room, list] of Map.groupBy(rows, (row) => row.sala))
         toRoom(room, {
-          type: "chat:removidas",
-          sala: room,
+          type: "chat:removed",
+          room,
           ids: list.map((row) => row.id),
         });
       return rows.length;
@@ -521,8 +528,8 @@ export function createChatService({
       const byRoom = Map.groupBy(expired, (row) => row.sala);
       for (const [roomCode, rows] of byRoom)
         toRoom(roomCode, {
-          type: "chat:removidas",
-          sala: roomCode,
+          type: "chat:removed",
+          room: roomCode,
           ids: rows.map((row) => row.id),
         });
     },

@@ -131,20 +131,20 @@ export const MESSAGES = {
   "pessoas:servidor": { acesso: "autenticado" },
 
   // Chat.
-  "chat:historico": { acesso: "autenticado" },
-  "chat:espiar": { acesso: "autenticado" },
-  "chat:parar-de-espiar": { acesso: "autenticado" },
-  "chat:enviar": { acesso: "autenticado" },
+  "chat:history": { acesso: "autenticado" },
+  "chat:peek": { acesso: "autenticado" },
+  "chat:stop-peeking": { acesso: "autenticado" },
+  "chat:send": { acesso: "autenticado" },
   // Pin is a room permission: the chat service resolves the global moderator or the
   // room's `fixar_mensagens` exception. Requiring `moderar_chat` here would make the
   // room exception unreachable.
-  "chat:fixar": { acesso: "autenticado" },
-  "chat:apagar": { acesso: "autenticado" },
+  "chat:pin": { acesso: "autenticado" },
+  "chat:delete": { acesso: "autenticado" },
 
   // Efeitos.
-  "efeito:listar": { acesso: "autenticado" },
-  "efeito:tocar": { acesso: "autenticado" },
-  "efeito:remover": {
+  "effect:list": { acesso: "autenticado" },
+  "effect:play": { acesso: "autenticado" },
+  "effect:remove": {
     acesso: "autenticado",
     permissoes: ["gerenciar_efeitos"],
   },

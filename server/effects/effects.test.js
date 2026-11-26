@@ -87,7 +87,7 @@ describe("effects with MinIO", () => {
     const { create, effects, close } = await setup({ storage });
     const { efeito: effect } = await (await create()).json();
     const socket = { id: "s1", name: "ana" };
-    await effects.onMessage(socket, { type: "efeito:remover", id: effect.id });
+    await effects.onMessage(socket, { type: "effect:remove", id: effect.id });
     assert.equal(storage.objects.size, 0);
     assert.equal((await effects.list()).length, 0);
     await close();

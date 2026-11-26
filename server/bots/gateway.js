@@ -181,7 +181,7 @@ export function createGateway({
       }
     }
     if (!state.bot || message?.type === undefined) return;
-    const room = message.sala ? cleanCode(message.sala) : null;
+    const room = message.room ? cleanCode(message.room) : null;
     // Chat subscription is done in `identify`, but **access** is checked on
     // every event: removing the room from the bot in the panel (or closing @all) must take effect
     // immediately, not only on the next connection.
@@ -209,20 +209,20 @@ export function createGateway({
       return;
     }
 
-    if (message.type === "chat:erro") {
+    if (message.type === "chat:error") {
       error(state, String(message.message ?? "O chat recusou."), "chat");
       return;
     }
     if (!state.intents.includes("MESSAGES")) return;
-    if (message.type === "chat:mensagem") {
+    if (message.type === "chat:message") {
       const channel = room ? botChannel(state.bot, room) : null;
       // `escutar` is the hard filter: outside it the bot does not even know the room exists.
       if (!channel || !channel.escutar) return;
-      const item = message.mensagem ?? {};
-      const text = item.texto ?? "";
+      const item = message.message ?? {};
+      const text = item.messageText ?? "";
       // The bot does not mention itself: writing "@myself" in the reply is not being called.
       const called =
-        !(item.autorBot && item.autorId === state.bot.id) &&
+        !(item.authorIsBot && item.authorId === state.bot.id) &&
         mentionsBot(state.bot, text);
       const ofPrefix = passesPrefix(channel, text);
       // A channel with a prefix only delivers what starts with it — but `@bot`
@@ -231,36 +231,36 @@ export function createGateway({
       const data = {
         id: item.id,
         sala: room,
-        autor: item.autor,
-        autorId: item.autorId ?? null,
-        autorBot: Boolean(item.autorBot),
+        autor: item.author,
+        autorId: item.authorId ?? null,
+        autorBot: Boolean(item.authorIsBot),
         // Where the author is in voice right now (null = outside). Without this, the bot
         // would have to ask before replying "I will join your room".
         autorVoz: voice?.whereIs?.({
-          contaId: item.autorId ?? null,
-          nome: item.autor ?? null,
+          contaId: item.authorId ?? null,
+          nome: item.author ?? null,
         }) ?? null,
-        tipo: item.tipo,
-        texto: item.texto ?? null,
-        criadaEm: item.criadaEm,
-        fixadaEm: item.fixadaEm ?? null,
-        arquivo: item.arquivo ?? null,
-        previa: item.previa ?? null,
+        tipo: item.kind,
+        texto: item.messageText ?? null,
+        criadaEm: item.createdAt,
+        fixadaEm: item.pinnedAt ?? null,
+        arquivo: item.attachment ?? null,
+        previa: item.preview ?? null,
       };
       if (ofPrefix) send(state, 0, "message.created", data);
       if (called) send(state, 0, "mention", data);
       return;
     }
-    if (message.type === "chat:excluida") {
+    if (message.type === "chat:deleted") {
       const channel = room ? botChannel(state.bot, room) : null;
       if (!channel || !channel.escutar) return;
       send(state, 0, "message.deleted", {
-        id: message.mensagem?.id,
+        id: message.message?.id,
         sala: room,
       });
       return;
     }
-    if (message.type === "chat:removidas") {
+    if (message.type === "chat:removed") {
       const channel = room ? botChannel(state.bot, room) : null;
       if (!channel || !channel.escutar) return;
       for (const id of message.ids ?? [])
@@ -514,7 +514,7 @@ export function createGateway({
       if (!chat) return error(state, "O chat está desligado.", "chat");
       if (!state.rajada())
         return error(state, "Calma: muitas mensagens seguidas.", "limite");
-      await chat.sendTextTo(state.socket, code, data.texto);
+      await chat.sendTextTo(state.socket, code, data.texto ?? data.messageText);
       return;
     }
 

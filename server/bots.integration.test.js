@@ -886,7 +886,7 @@ describe("all channels (wildcard)", () => {
     const mural = await criarSalaDeTexto("Mural");
     // The room was born after identify: the server reinscribes whoever has the wildcard.
     // The channel has a prefix `!`: only what starts with it becomes `message.created`.
-    humano.send(JSON.stringify({ type: "chat:enviar", texto: "!oi do mural", idLocal: "c1" }));
+    humano.send(JSON.stringify({ type: "chat:send", messageText: "!oi do mural", idLocal: "c1" }));
     const event = await esperar(
       doBot,
       (m) => m.t === "message.created" && m.d.text === "!oi do mural",
@@ -897,7 +897,7 @@ describe("all channels (wildcard)", () => {
 
   it("the bot listens to a text room created after connection", async () => {
     const other = await criarSalaDeTexto("Oficina");
-    humano.send(JSON.stringify({ type: "chat:enviar", texto: "!agora aqui", idLocal: "c2" }));
+    humano.send(JSON.stringify({ type: "chat:send", messageText: "!agora aqui", idLocal: "c2" }));
     const event = await esperar(
       doBot,
       (m) => m.t === "message.created" && m.d.text === "!agora aqui",
@@ -907,9 +907,9 @@ describe("all channels (wildcard)", () => {
 
   it("without the prefix, a common message does not become an event", async () => {
     const before = doBot.filter((m) => m.t === "message.created").length;
-    humano.send(JSON.stringify({ type: "chat:enviar", texto: "conversa solta", idLocal: "c9" }));
+    humano.send(JSON.stringify({ type: "chat:send", messageText: "conversa solta", idLocal: "c9" }));
     // A message with a prefix after ensures that the queue has moved to the end.
-    humano.send(JSON.stringify({ type: "chat:enviar", texto: "!fim", idLocal: "c10" }));
+    humano.send(JSON.stringify({ type: "chat:send", messageText: "!fim", idLocal: "c10" }));
     await esperar(doBot, (m) => m.t === "message.created" && m.d.text === "!fim");
     assert.equal(
       doBot.filter((m) => m.t === "message.created").length,
@@ -919,7 +919,7 @@ describe("all channels (wildcard)", () => {
   });
 
   it("the mention goes through the channel prefix even in the wildcard", async () => {
-    humano.send(JSON.stringify({ type: "chat:enviar", texto: "@tudo chega aí", idLocal: "c3" }));
+    humano.send(JSON.stringify({ type: "chat:send", messageText: "@tudo chega aí", idLocal: "c3" }));
     const chamado = await esperar(doBot, (m) => m.t === "mention");
     assert.equal(chamado.d.text, "@tudo chega aí");
   });
@@ -975,7 +975,7 @@ describe("where the author is in the voice", () => {
  */
   const speak = async (text) => {
     const before = doBot.length;
-    humano.send(JSON.stringify({ type: "chat:enviar", texto: text, idLocal: text }));
+    humano.send(JSON.stringify({ type: "chat:send", messageText: text, idLocal: text }));
     return esperar(
       doBot,
       (m) =>
@@ -1042,10 +1042,10 @@ describe("where the author is in the voice", () => {
       doHumano,
       (m) => m.type === "room-joined" && m.room?.code === "ESTUDIO",
     );
-    humano.send(JSON.stringify({ type: "chat:espiar", sala: "PATIO" }));
+    humano.send(JSON.stringify({ type: "chat:peek", room: "PATIO" }));
     await esperar(
       doHumano,
-      (m) => m.type === "chat:historico" && m.sala === "PATIO",
+      (m) => m.type === "chat:history" && m.room === "PATIO",
     );
 
     const event = await speak("agora do estúdio");
@@ -1055,11 +1055,11 @@ describe("where the author is in the voice", () => {
 
   it("`null` when the author is out of voice (reading the room from outside)", async () => {
     humano.send(JSON.stringify({ type: "leave-room" }));
-    // Outside of the voice, but reading the Pátio: it is written like this by `chat:espiar`.
-    humano.send(JSON.stringify({ type: "chat:espiar", sala: "PATIO" }));
+    // Outside of the voice, but reading the Pátio: it is written like this by `chat:peek`.
+    humano.send(JSON.stringify({ type: "chat:peek", room: "PATIO" }));
     await esperar(
       doHumano,
-      (m) => m.type === "chat:historico" && m.sala === "PATIO",
+      (m) => m.type === "chat:history" && m.room === "PATIO",
     );
     const event = await speak("de fora da voz");
     assert.equal(event.d.room, "PATIO");
@@ -1161,7 +1161,7 @@ describe("wildcard listens to the chat of voice rooms too", () => {
 
   it("the bot receives `!ping` written in the voice room chat", async () => {
     humano.send(
-      JSON.stringify({ type: "chat:enviar", texto: "!ping", idLocal: "wild-1" }),
+      JSON.stringify({ type: "chat:send", messageText: "!ping", idLocal: "wild-1" }),
     );
     const evento = await esperar(
       (m) => m.t === "message.created" && m.d.text === "!ping",

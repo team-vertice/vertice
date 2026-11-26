@@ -129,7 +129,7 @@ after(async () => {
 
 describe("bot with Owner access", () => {
   it("hears the text of a room closed to @all, with no exception for it", async () => {
-    send({ type: "chat:enviar", texto: "!ping", idLocal: "p1" });
+    send({ type: "chat:send", messageText: "!ping", idLocal: "p1" });
     const event = await esperar(
       doBot,
       (m) => m.t === "message.created" && m.d.text === "!ping",
@@ -160,7 +160,7 @@ describe("bot with Owner access", () => {
     permissao("RADIO", `conta:${idDoBot}`, "conversar", "negar");
     await new Promise((r) => setTimeout(r, 300));
 
-    send({ type: "chat:enviar", texto: "!depois", idLocal: "p2" });
+    send({ type: "chat:send", messageText: "!depois", idLocal: "p2" });
     const event = await esperar(
       doBot,
       (m) => m.t === "message.created" && m.d.text === "!depois",
@@ -194,7 +194,7 @@ describe("the token is what limits it (the panel list)", () => {
     const other = await conectarBot(criado);
 
     // It doesn't hear RADIO (it's not on its list).
-    send({ type: "chat:enviar", texto: "!ping", idLocal: "p3" });
+    send({ type: "chat:send", messageText: "!ping", idLocal: "p3" });
     await new Promise((r) => setTimeout(r, 500));
     assert.equal(
       other.caixa.some((m) => m.t === "message.created" && m.d.room === "RADIO"),
@@ -231,7 +231,7 @@ describe("the token is what limits it (the panel list)", () => {
     await editar(idDoBot, { canaisTexto: [{ code: "OUTRO", prefixo: "!" }] });
     await new Promise((r) => setTimeout(r, 300));
 
-    send({ type: "chat:enviar", texto: "!sumiu", idLocal: "p4" });
+    send({ type: "chat:send", messageText: "!sumiu", idLocal: "p4" });
     await new Promise((r) => setTimeout(r, 600));
     assert.equal(doBot.filter((m) => m.t === "message.created").length, before);
   });

@@ -120,8 +120,8 @@ before(async () => {
   // The owner enters the voice of the room he inherits and begins to read the text.
   send({ type: "join-room", code: "EQUIPE" });
   await esperar(doHumano, (m) => m.type === "room-joined" && m.room?.code === "EQUIPE");
-  send({ type: "chat:espiar", sala: "RADIO" });
-  await esperar(doHumano, (m) => m.type === "chat:historico" && m.sala === "RADIO");
+  send({ type: "chat:peek", room: "RADIO" });
+  await esperar(doHumano, (m) => m.type === "chat:history" && m.room === "RADIO");
 });
 
 after(async () => {
@@ -137,7 +137,7 @@ describe("room that inherits group permissions", () => {
     const pronto = await esperar(doBot, (m) => m.t === "ready");
     assert.deepEqual(pronto.d.listening, ["RADIO"]);
 
-    send({ type: "chat:enviar", texto: "!ping", idLocal: "g1" });
+    send({ type: "chat:send", messageText: "!ping", idLocal: "g1" });
     const event = await esperar(
       doBot,
       (m) => m.t === "message.created" && m.d.text === "!ping",
@@ -169,7 +169,7 @@ describe("room that inherits group permissions", () => {
 
     // And the text continues to arrive (the owner continues to be able to speak for the
     // exception).
-    send({ type: "chat:enviar", texto: "!ping2", idLocal: "g2" });
+    send({ type: "chat:send", messageText: "!ping2", idLocal: "g2" });
     const event = await esperar(
       doBot,
       (m) => m.t === "message.created" && m.d.text === "!ping2",

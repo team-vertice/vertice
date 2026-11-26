@@ -22,10 +22,6 @@ const TYPE = {
   "member:roles": "membro:cargos",
   "member:assign": "membro:atribuir",
   "member:remove": "membro:retirar",
-  "effect:list": "efeito:listar",
-  "effect:listed": "efeito:lista",
-  "effect:play": "efeito:tocar",
-  "effect:remove": "efeito:remover",
   "room:permissions": "sala:permissoes",
   "room:permission": "sala:permissao",
   "room:group:permissions": "sala:grupo:permissoes",
@@ -50,12 +46,6 @@ const TYPE = {
   "moderation:state": "moderacao:estado",
   "moderation:result": "moderacao:resultado",
   "bot:action": "bot:acao",
-  "chat:send": "chat:enviar",
-  "chat:pin": "chat:fixar",
-  "chat:delete": "chat:apagar",
-  "chat:history": "chat:historico",
-  "chat:peek": "chat:espiar",
-  "chat:stop-peeking": "chat:parar-de-espiar",
 };
 
 const BASE = {
@@ -171,6 +161,8 @@ export function fromEnglish(message) {
   const type = String(message.type ?? "");
   // WebRTC signaling is opaque; do not translate `description`/`candidate`.
   if (type === "signal") return { ...message };
+  // Chat and effects already speak the English contract natively.
+  if (type.startsWith("chat:") || type.startsWith("effect:")) return message;
   const out = base(message);
   if (TYPE[type]) out.type = TYPE[type];
 
@@ -183,11 +175,6 @@ export function fromEnglish(message) {
   if (type === "guest" && message.guestName !== undefined) {
     out.name = message.guestName;
     delete out.guestName;
-  }
-  if (type === "chat:send" && message.messageText !== undefined) {
-    out.texto = message.messageText;
-    delete out.messageText;
-    if (message.room) out.sala = message.room;
   }
   if ((type === "room:open" || type === "room:created" || type === "create-room") && message.roomName !== undefined) {
     if (message.roomName !== undefined) out.name = message.roomName;
@@ -330,21 +317,6 @@ function personEn(value) {
   return out;
 }
 
-function chatEn(value) {
-  const out = baseEn(value);
-  if (value.texto !== undefined) {
-    out.messageText = value.texto;
-    delete out.texto;
-  }
-  if (value.arquivo && typeof value.arquivo === "object") {
-    out.attachment = baseEn(value.arquivo);
-    if (value.arquivo.nome !== undefined) {
-      out.attachment.fileName = value.arquivo.nome;
-      delete out.attachment.nome;
-    }
-  }
-  return out;
-}
 
 function commandEn(value) {
   const out = baseEn(value);
@@ -364,23 +336,9 @@ function roleEn(value) {
   return out;
 }
 
-function effectEn(value) {
-  const out = baseEn(value);
-  if (value.texto !== undefined) {
-    out.text = value.texto;
-    delete out.texto;
-  }
-  if (value.criadoEm !== undefined) {
-    out.createdAt = value.criadoEm;
-    delete out.criadoEm;
-  }
-  return out;
-}
-
 const ENGLISH_TYPES = new Set([
   "vertice", "rooms", "auth-config", "authenticated", "auth", "room-created",
-  "room-joined", "retomado", "chat:mensagem", "chat:historico", "chat:fixacao",
-  "chat:excluida", "sala:comandos", "sala:pessoas", "cargo:lista", "membro:lista",
+  "room-joined", "retomado", "sala:comandos", "sala:pessoas", "cargo:lista", "membro:lista",
   "cargo:criado", "cargo:atualizado", "cargo:removido", "membro:atualizado",
   "efeito:lista", "sala-aberta",
   "efeito:lista", "peer-joined", "peer-updated", "incompativel", "sessao-expirada",
@@ -389,8 +347,7 @@ const ENGLISH_TYPES = new Set([
   "membro-movido", "moderacao:estado", "moderacao:resultado",
   "google:desafio", "conta:perfil", "conta:erro", "signal", "ping", "shake",
   "sala:rede:estado", "sala:rede:credenciais", "sala:grupos",
-  "sala:permissoes", "sala:grupo:permissoes", "efeito:novo",
-  "efeito:removido", "efeito:tocou", "eco",
+  "sala:permissoes", "sala:grupo:permissoes", "eco",
 ]);
 
 export function toEnglish(message) {
@@ -447,39 +404,6 @@ export function toEnglish(message) {
     delete out.name;
     return out;
   }
-  if (type === "chat:mensagem") {
-    return {
-      ...baseEn(message),
-      type: "chat:message",
-      room: message.sala,
-      message: chatEn(message.mensagem ?? {}),
-      idLocal: message.idLocal,
-    };
-  }
-  if (type === "chat:historico") {
-    return {
-      ...baseEn(message),
-      type: "chat:history",
-      room: message.sala,
-      before: message.antesDe,
-      messages: (message.mensagens ?? []).map(chatEn),
-      pinned: (message.fixados ?? []).map(chatEn),
-      hasMore: message.temMais,
-    };
-  }
-  if (type === "chat:mencao") {
-    return {
-      type: "chat:mention",
-      id: message.id,
-      from: message.de,
-      room: baseEn(message.sala),
-      messageText: message.texto,
-    };
-  }
-  if (type === "chat:fixacao")
-    return { ...baseEn(message), type: "chat:pinned", message: chatEn(message.mensagem ?? {}) };
-  if (type === "chat:excluida")
-    return { ...baseEn(message), type: "chat:deleted", message: chatEn(message.mensagem ?? {}) };
   if (type === "sala:comandos") {
     return {
       ...baseEn(message),
@@ -516,17 +440,7 @@ export function toEnglish(message) {
     return { ...baseEn(message), type: "member:updated", member: personEn(message.membro ?? {}) };
   if (type === "membro:lista")
     return { ...baseEn(message), type: "member:listed", members: (message.membros ?? []).map(personEn) };
-  if (type === "efeito:lista") {
-    const out = { ...baseEn(message), type: "effect:listed", effects: (message.efeitos ?? []).map(effectEn) };
-    delete out.efeitos;
-    return out;
-  }
-  if (type === "efeito:novo")
-    return { type: "effect:new", effect: effectEn(message.efeito ?? {}) };
-  if (type === "efeito:removido")
-    return { type: "effect:removed", id: message.id };
-  if (type === "efeito:tocou")
-    return { type: "effect:played", from: message.from, id: message.id, icon: message.icone, text: message.texto };
+
   if (type === "peer-joined" || type === "peer-updated")
     return { ...baseEn(message), type, peer: personEn(message.peer ?? {}) };
   if (type === "incompativel")

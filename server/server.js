@@ -2339,11 +2339,11 @@ async function notifyMentions({ id, room: roomCode, text, author, authorAccount 
     if (accounts && accountId && !canSeeRoom(account, room)) continue;
     if (!accountId && room.senha) continue;
     send(client, {
-      type: "chat:mencao",
+      type: "chat:mention",
       id,
-      de: author,
-      sala: { code: room.code, name: room.name },
-      texto: text,
+      from: author,
+      room: { code: room.code, name: room.name },
+      messageText: text,
     });
     log.info("chat", `mention notified: ${client.name}`, {
       sala: room.code,
@@ -4242,14 +4242,14 @@ async function handleClientMessage(socket, message) {
     if (typeof message.type === "string" && message.type.startsWith("chat:")) {
       if (!chat)
         return send(socket, {
-          type: "chat:erro",
+          type: "chat:error",
           message: "O chat não está disponível neste servidor.",
         });
       // Only the type and room: the content of the messages does not go into the log.
       log.info("chat", message.type, { sala: socket.roomCode, autor: socket.name });
       return void chat.onMessage(socket, message);
     }
-    if (typeof message.type === "string" && message.type.startsWith("efeito:")) {
+    if (typeof message.type === "string" && message.type.startsWith("effect:")) {
       if (!effects)
         return send(socket, {
           type: "error",

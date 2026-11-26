@@ -1,6 +1,6 @@
 // Mention notifies who has been tagged wherever the person is: the real server
 // (SQLite, VERTICE_AUTH=server) resolves account, presence and room access, and the
-// warning arrives for `chat:mencao` — not for `chat:mensagem`, which only goes to
+// warning arrives for `chat:mention` — not for `chat:message`, which only goes to
 // who is in the room.
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync } from "node:fs";
@@ -119,17 +119,17 @@ describe("a mention notifies wherever the person is", () => {
   });
 
   it("whoever was mentioned receives the notice, even in another room", async () => {
-    bia.falar({ type: "chat:enviar", texto: "oi @ana, dá uma olhada" });
+    bia.falar({ type: "chat:send", messageText: "oi @ana, dá uma olhada" });
 
-    const mencao = await ana.esperar((m) => m.type === "chat:mencao");
-    assert.equal(mencao.de, "bia");
-    assert.equal(mencao.sala.code, MURAL);
-    assert.equal(mencao.sala.name, "Mural");
-    assert.match(mencao.texto, /@ana/);
+    const mencao = await ana.esperar((m) => m.type === "chat:mention");
+    assert.equal(mencao.from, "bia");
+    assert.equal(mencao.room.code, MURAL);
+    assert.equal(mencao.room.name, "Mural");
+    assert.match(mencao.messageText, /@ana/);
     assert.ok(mencao.id, "o aviso carrega o id da mensagem");
 
     // The message itself does not go to those outside the room: the mention is the one who warns.
-    assert.equal(ana.recebidas.some((m) => m.type === "chat:mensagem"), false);
+    assert.equal(ana.recebidas.some((m) => m.type === "chat:message"), false);
   });
 
   it("the display name applies, with a space, typed by hand", async () => {
@@ -137,10 +137,10 @@ describe("a mention notifies wherever the person is", () => {
     await ana.esperar((m) => m.type === "conta:perfil");
     const start = ana.marco();
 
-    bia.falar({ type: "chat:enviar", texto: "@Ana Clara olha isso" });
+    bia.falar({ type: "chat:send", messageText: "@Ana Clara olha isso" });
 
-    const mencao = await ana.esperarDepois((m) => m.type === "chat:mencao", start);
-    assert.match(mencao.texto, /@Ana Clara/);
+    const mencao = await ana.esperarDepois((m) => m.type === "chat:mention", start);
+    assert.match(mencao.messageText, /@Ana Clara/);
   });
 
   it("whoever cannot see the room is not notified", async () => {
@@ -155,9 +155,9 @@ describe("a mention notifies wherever the person is", () => {
     await bia.esperar((m) => m.type === "sala:permissoes");
 
     const start = ana.marco();
-    bia.falar({ type: "chat:enviar", texto: "@ana continua aí?" });
+    bia.falar({ type: "chat:send", messageText: "@ana continua aí?" });
     assert.equal(
-      await ana.silencioDepois((m) => m.type === "chat:mencao", start),
+      await ana.silencioDepois((m) => m.type === "chat:mention", start),
       true,
       "a mention of someone who cannot read the room does not become a notice",
     );
@@ -174,8 +174,8 @@ describe("a mention notifies wherever the person is", () => {
     });
     await bia.esperar((m) => m.type === "sala:permissoes");
 
-    bia.falar({ type: "chat:enviar", texto: "@ana voltou" });
-    await ana.esperarDepois((m) => m.type === "chat:mencao", start);
+    bia.falar({ type: "chat:send", messageText: "@ana voltou" });
+    await ana.esperarDepois((m) => m.type === "chat:mention", start);
   });
 
   it("a guest connected in another room also receives the mention", async () => {
@@ -186,18 +186,18 @@ describe("a mention notifies wherever the person is", () => {
     visita.falar({ type: "join-room", code: OTHER });
     await visita.esperar((m) => m.type === "room-joined" && m.room.code === OTHER);
 
-    bia.falar({ type: "chat:enviar", texto: "@visita olha o mural" });
-    const mencao = await visita.esperar((m) => m.type === "chat:mencao");
-    assert.equal(mencao.de, "bia");
-    assert.equal(mencao.sala.code, MURAL);
-    assert.match(mencao.texto, /@visita/);
+    bia.falar({ type: "chat:send", messageText: "@visita olha o mural" });
+    const mencao = await visita.esperar((m) => m.type === "chat:mention");
+    assert.equal(mencao.from, "bia");
+    assert.equal(mencao.room.code, MURAL);
+    assert.match(mencao.messageText, /@visita/);
   });
 
   it("mentioning yourself notifies no one", async () => {
     const start = bia.marco();
-    bia.falar({ type: "chat:enviar", texto: "@bia e eu com isso" });
+    bia.falar({ type: "chat:send", messageText: "@bia e eu com isso" });
     assert.equal(
-      await bia.silencioDepois((m) => m.type === "chat:mencao", start),
+      await bia.silencioDepois((m) => m.type === "chat:mention", start),
       true,
     );
   });

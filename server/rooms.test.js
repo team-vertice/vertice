@@ -167,11 +167,11 @@ describe("room list with participants", () => {
     const owner = await client("dono2");
     owner.falar({ type: "create-room", code: "TRANCA", password: "abcd" });
     await owner.esperar((m) => m.type === "room-joined");
-    owner.falar({ type: "chat:enviar", texto: "só para dentro" });
+    owner.falar({ type: "chat:send", messageText: "só para dentro" });
     const curioso = await client("curioso2");
-    curioso.falar({ type: "chat:espiar", sala: "TRANCA" });
-    await curioso.esperar((m) => m.type === "chat:erro");
-    assert.equal(curioso.recebidas.some((m) => m.type === "chat:historico"), false);
+    curioso.falar({ type: "chat:peek", room: "TRANCA" });
+    await curioso.esperar((m) => m.type === "chat:error");
+    assert.equal(curioso.recebidas.some((m) => m.type === "chat:history"), false);
   });
 });
 

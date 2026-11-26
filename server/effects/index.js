@@ -67,11 +67,21 @@ migrations["003_english_schema"] = englishSchemaMigration;
 
 const publicEffect = (row) => ({
   id: row.id,
-  texto: row.text,
-  icone: row.icon,
-  autor: row.author,
+  text: row.text,
+  icon: row.icon,
+  author: row.author,
   mime: row.mime,
-  criadoEm: Number(row.created_at),
+  createdAt: Number(row.created_at),
+});
+
+// The HTTP API still keeps the historical Portuguese shape.
+const httpEffect = (effect) => ({
+  id: effect.id,
+  texto: effect.text,
+  icone: effect.icon,
+  autor: effect.author,
+  mime: effect.mime,
+  criadoEm: effect.createdAt,
 });
 
 function clean(raw, max) {
@@ -256,8 +266,8 @@ export async function createEffects({
       throw cause;
     }
     const effect = publicEffect(row);
-    announce({ type: "efeito:novo", efeito: effect });
-    respond(response, 201, { efeito: effect });
+    announce({ type: "effect:new", effect });
+    respond(response, 201, { efeito: httpEffect(effect) });
   }
 
   async function deliver(id, response) {
@@ -309,16 +319,16 @@ export async function createEffects({
             .catch((error) =>
               console.warn("[effects] object not deleted:", error.message),
             );
-        announce({ type: "efeito:removido", id: row.id });
+        announce({ type: "effect:removed", id: row.id });
       }
       return rows.length;
     },
 
-    /** `efeito:*` WebSocket message. */
+    /** `effect:*` WebSocket message. */
     async onMessage(socket, message) {
-      if (message.type === "efeito:listar") {
-        rooms.send(socket, { type: "efeito:lista", efeitos: await list() });
-      } else if (message.type === "efeito:remover") {
+      if (message.type === "effect:list") {
+        rooms.send(socket, { type: "effect:listed", effects: await list() });
+      } else if (message.type === "effect:remove") {
         if (!canRemove(socket)) {
           rooms.send(socket, {
             type: "error",
@@ -342,9 +352,9 @@ export async function createEffects({
             await storage.delete(row.file_id).catch((error) =>
               console.warn("[effects] object not deleted:", error.message),
             );
-          announce({ type: "efeito:removido", id });
+          announce({ type: "effect:removed", id });
         }
-      } else if (message.type === "efeito:tocar") {
+      } else if (message.type === "effect:play") {
         const id = String(message.id ?? "");
         const room = rooms.roomOf(socket);
         if (!room || !UUID.test(id)) return;
@@ -369,11 +379,11 @@ export async function createEffects({
         // The whole room, including the person who triggered it.
         for (const member of rooms.members(room))
           rooms.send(member, {
-            type: "efeito:tocou",
+            type: "effect:played",
             from: socket.id,
             id: row.id,
-            icone: row.icon,
-            texto: row.text,
+            icon: row.icon,
+            text: row.text,
           });
       }
     },
