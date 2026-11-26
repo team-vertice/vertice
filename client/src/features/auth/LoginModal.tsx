@@ -719,8 +719,8 @@ export function EntradaModal({
         </form>
       </div>
       <LocalAccountsModal
-        aberto={aberto && contasAbertas}
-        aoFechar={() => setContasAbertas(false)}
+        open={aberto && contasAbertas}
+        onClose={() => setContasAbertas(false)}
       />
     </>
   );
