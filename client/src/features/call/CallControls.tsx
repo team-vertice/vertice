@@ -21,44 +21,44 @@ import { isAndroidNativeApp } from "@/lib/native/background";
 import { GiMusicalNotes } from "react-icons/gi";
 
 interface Props {
-  ajustesAbertos: boolean;
-  aoAlternarAjustes: (ancora: DOMRect) => void;
-  efeitosAbertos?: boolean;
-  aoAlternarEfeitos?: (ancora: DOMRect) => void;
+  settingsOpen: boolean;
+  onToggleSettings: (ancora: DOMRect) => void;
+  effectsOpen?: boolean;
+  onToggleEffects?: (ancora: DOMRect) => void;
 }
 
-const situacoes = {
+const situations = {
   conectando: "call.status.connecting",
   conectado: "call.status.connected",
   reconectando: "call.status.reconnecting",
   "sem-conexao": "call.status.offline",
 } as const;
 
-export function ControlesDaChamada({
-  ajustesAbertos,
-  aoAlternarAjustes,
-  efeitosAbertos = false,
-  aoAlternarEfeitos,
+export function CallControls({
+  settingsOpen,
+  onToggleSettings,
+  effectsOpen = false,
+  onToggleEffects,
 }: Props) {
   const { t } = useTranslation();
-  const { muted: mudo, deafened: surdo } = useAudio();
-  const { connection: situacao, room } = useCall();
-  const mudoServidor = useCall((state) => state.serverMuted);
-  const surdoServidor = useCall((state) => state.serverDeafened);
-  const resumo = useCall((state) =>
+  const { muted, deafened } = useAudio();
+  const { connection, room } = useCall();
+  const serverMuted = useCall((state) => state.serverMuted);
+  const serverDeafened = useCall((state) => state.serverDeafened);
+  const summary = useCall((state) =>
     state.rooms.find((item) => item.code === state.room?.code),
   );
-  const podeFalar = (resumo ?? room)?.podeFalar !== false;
-  const podeCamera = (resumo ?? room)?.podeCamera !== false;
-  const podeTela = (resumo ?? room)?.podeTela !== false;
-  const podeEfeitos = (resumo ?? room)?.podeEfeitos !== false;
+  const canSpeak = (summary ?? room)?.podeFalar !== false;
+  const canUseCamera = (summary ?? room)?.podeCamera !== false;
+  const canShareScreen = (summary ?? room)?.podeTela !== false;
+  const canUseEffects = (summary ?? room)?.podeEfeitos !== false;
   const sharing = useStreaming((state) => state.sharing);
   const camera = useCamera((state) => state.enabled);
   // Android browsers have no getDisplayMedia; the native app uses
   // MediaProjection. If a share is already running, always keep the stop button.
-  const mostrarTela = !isMobileDevice() || isAndroidNativeApp() || sharing;
+  const showScreen = !isMobileDevice() || isAndroidNativeApp() || sharing;
 
-  const alternarTela = async () => {
+  const toggleScreen = async () => {
     if (sharing) return stopStreaming();
     // In the browser, the selector is that of Chrome itself; on the desktop we open ours.
     if (await openScreenSelector()) await startStreaming();
@@ -74,11 +74,11 @@ export function ControlesDaChamada({
           <i />
         </span>
         <div>
-          <strong data-testid="situacao">{t(situacoes[situacao])}</strong>
+          <strong data-testid="situacao">{t(situations[connection])}</strong>
           <span data-testid="detalhe-da-situacao">
-            {surdo
+            {deafened
               ? t("call.controls.allMuted")
-              : mudo
+              : muted
                 ? t("call.controls.micOff")
                 : t("call.controls.micOn")}
           </span>
@@ -93,10 +93,10 @@ export function ControlesDaChamada({
           className="audio-drawer-pull"
           title={t("call.controls.audioSettings")}
           aria-label={t("call.controls.audioSettings")}
-          aria-expanded={ajustesAbertos}
+          aria-expanded={settingsOpen}
           data-testid="abrir-ajustes-de-audio"
           onClick={(event) =>
-            aoAlternarAjustes(event.currentTarget.getBoundingClientRect())
+            onToggleSettings(event.currentTarget.getBoundingClientRect())
           }
         >
           <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -106,54 +106,54 @@ export function ControlesDaChamada({
         <div className="control-actions">
         <div className="control-group">
           <button
-            className={`control-button round ${mudo ? "is-off" : ""}`}
+            className={`control-button round ${muted ? "is-off" : ""}`}
             title={
-              mudoServidor
+              serverMuted
                 ? t("call.controls.serverMuted")
-                : mudo
+                : muted
                   ? t("call.controls.unmuteMic")
                   : t("call.controls.muteMic")
             }
             aria-label={
-              mudoServidor
+              serverMuted
                 ? t("call.controls.serverMuted")
-                : mudo
+                : muted
                   ? t("call.controls.unmuteMic")
                   : t("call.controls.muteMic")
             }
-            aria-pressed={mudo}
-            disabled={!podeFalar || mudoServidor}
+            aria-pressed={muted}
+            disabled={!canSpeak || serverMuted}
             data-testid="botao-microfone"
             onClick={() => void toggleMicrophone()}
           >
             <span className="control-icon">
-              <MicIcon isMuted={mudo} />
+              <MicIcon isMuted={muted} />
             </span>
           </button>
 
           <button
-            className={`control-button round ${surdo ? "is-off" : ""}`}
+            className={`control-button round ${deafened ? "is-off" : ""}`}
             title={
-              surdoServidor
+              serverDeafened
                 ? t("call.controls.serverDeafened")
-                : surdo
+                : deafened
                   ? t("call.controls.undeafen")
                   : t("call.controls.deafen")
             }
             aria-label={
-              surdoServidor
+              serverDeafened
                 ? t("call.controls.serverDeafened")
-                : surdo
+                : deafened
                   ? t("call.controls.undeafen")
                   : t("call.controls.deafen")
             }
-            aria-pressed={surdo}
-            disabled={surdoServidor}
+            aria-pressed={deafened}
+            disabled={serverDeafened}
             data-testid="botao-surdez"
             onClick={() => void toggleDeafened()}
           >
             <span className="control-icon">
-              <PhoneIcon isMuted={surdo} />
+              <PhoneIcon isMuted={deafened} />
             </span>
           </button>
         </div>
@@ -167,7 +167,7 @@ export function ControlesDaChamada({
               : t("call.controls.turnCameraOn")
           }
           aria-pressed={camera}
-          disabled={!room || !podeCamera}
+          disabled={!room || !canUseCamera}
           data-testid="botao-camera"
           onClick={() => void toggleCamera()}
         >
@@ -176,7 +176,7 @@ export function ControlesDaChamada({
           </span>
         </button>
 
-        {mostrarTela && (
+        {showScreen && (
           <button
             className={`control-button round screen-button ${sharing ? "active" : ""}`}
             title={
@@ -190,9 +190,9 @@ export function ControlesDaChamada({
                 : t("call.controls.shareScreen")
             }
             aria-pressed={sharing}
-            disabled={!room || ajustesAbertos || !podeTela}
+            disabled={!room || settingsOpen || !canShareScreen}
             data-testid="botao-tela"
-            onClick={() => void alternarTela()}
+            onClick={() => void toggleScreen()}
           >
             <span className="control-icon">
               <ScreenIcon sharing={sharing} />
@@ -200,16 +200,16 @@ export function ControlesDaChamada({
           </button>
         )}
 
-        {aoAlternarEfeitos && (
+        {onToggleEffects && (
           <button
             className="control-button round subtle"
             title={t("call.controls.soundEffects")}
             aria-label={t("call.controls.soundEffects")}
-            aria-expanded={efeitosAbertos}
-            disabled={ajustesAbertos || !podeEfeitos}
+            aria-expanded={effectsOpen}
+            disabled={settingsOpen || !canUseEffects}
             data-testid="botao-efeitos"
             onClick={(event) =>
-              aoAlternarEfeitos(event.currentTarget.getBoundingClientRect())
+              onToggleEffects(event.currentTarget.getBoundingClientRect())
             }
           >
             <GiMusicalNotes size="18px" />

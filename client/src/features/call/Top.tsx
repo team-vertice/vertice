@@ -9,67 +9,67 @@ import { useChat } from "@/stores/chat";
 import type { AppNotification } from "@/stores/notifications";
 
 interface Props {
-  aoAvisar: (mensagem: string) => void;
+  onNotify: (mensagem: string) => void;
   /** Mobile drawer with rooms and participants. */
-  menuAberto?: boolean;
-  aoAlternarMenu?: () => void;
+  menuOpen?: boolean;
+  onToggleMenu?: () => void;
   /** Mobile action on the right: people outside the call, chat inside it. */
-  pessoasAbertas?: boolean;
-  aoAlternarPessoas?: () => void;
-  pessoasOnline?: number;
-  aoAbrirNotificacao?: (item: AppNotification) => void;
+  peopleOpen?: boolean;
+  onTogglePeople?: () => void;
+  peopleOnline?: number;
+  onOpenNotification?: (item: AppNotification) => void;
   /** Welcome screen: the people action wins even while a call stays active. */
-  inicio?: boolean;
+  home?: boolean;
 }
 
-export function Topo({
-  aoAvisar,
-  menuAberto = false,
-  aoAlternarMenu,
-  pessoasAbertas = false,
-  aoAlternarPessoas,
-  pessoasOnline = 0,
-  aoAbrirNotificacao,
-  inicio = false,
+export function TopBar({
+  onNotify,
+  menuOpen = false,
+  onToggleMenu,
+  peopleOpen = false,
+  onTogglePeople,
+  peopleOnline = 0,
+  onOpenNotification,
+  home = false,
 }: Props) {
   const { t } = useTranslation();
   const room = useCall((state) => state.room);
-  const salaDeTexto = useCall((state) => state.textRoom);
+  const textRoom = useCall((state) => state.textRoom);
   const rooms = useCall((state) => state.rooms);
-  const lendoDeFora = useChat((state) => state.outside);
-  const codigoLido = useChat((state) => state.room);
-  const chatAberto = useChat((state) => state.open);
-  const chatDestacado = useChat((state) => state.detached);
-  const naoLidas = useChat((state) => state.unread);
+  const readingOutside = useChat((state) => state.outside);
+  const readCode = useChat((state) => state.room);
+  const chatOpen = useChat((state) => state.open);
+  const chatDetached = useChat((state) => state.detached);
+  const unread = useChat((state) => state.unread);
   // Same rule as the floating ball: people outside the call (or in the text
   // room), chat while inside a voice room.
-  const mostrarPessoas = inicio || !room || salaDeTexto !== null;
+  const showPeople = home || !room || textRoom !== null;
   // Voice room whose chat is open in the drawer, without entering it.
-  const espiada =
-    !salaDeTexto && lendoDeFora
+  const peeked =
+    !textRoom && readingOutside
       ? (rooms.find(
-          (item) => item.code === codigoLido && item.tipo !== "texto",
+          (item) => item.code === readCode && item.tipo !== "texto",
         ) ?? null)
       : null;
-  const text = Boolean(salaDeTexto);
+  const isText = Boolean(textRoom);
   // The header talks about the room on the screen — not the call, which can be
   // another (then it appears as "in the voice in …").
-  const mostrada = salaDeTexto ?? espiada ?? room;
-  const convite = !text && !espiada;
+  const shown = textRoom ?? peeked ?? room;
+  const invite = !isText && !peeked;
 
-  const copy = async (text: string, confirmacao: string) => {
+  const copy = async (text: string, confirmation: string) => {
     try {
       await navigator.clipboard.writeText(text);
-      aoAvisar(confirmacao);
+      onNotify(confirmation);
     } catch {
-      aoAvisar(t("call.top.copyFailed"));
+      onNotify(t("call.top.copyFailed"));
     }
   };
 
-  const alternarConversa = () => {
+  const toggleConversation = () => {
     const chat = useChat.getState();
-    if (chatDestacado) chat.collapse();
-    else if (chatAberto) closeChat();
+    if (chatDetached) chat.collapse();
+    else if (chatOpen) closeChat();
     else chat.toggleChat();
   };
 
@@ -78,13 +78,13 @@ export function Topo({
       <div className="room-heading">
         <button
           type="button"
-          className={`mobile-brand${menuAberto ? " is-open" : ""}`}
-          aria-label={t(menuAberto ? "app.closeMenu" : "app.openMenu")}
-          aria-expanded={menuAberto}
+          className={`mobile-brand${menuOpen ? " is-open" : ""}`}
+          aria-label={t(menuOpen ? "app.closeMenu" : "app.openMenu")}
+          aria-expanded={menuOpen}
           aria-controls="menu-lateral"
-          title={t(menuAberto ? "app.closeMenu" : "app.openMenu")}
+          title={t(menuOpen ? "app.closeMenu" : "app.openMenu")}
           data-testid="abrir-menu"
-          onClick={aoAlternarMenu}
+          onClick={onToggleMenu}
         >
           <span className="brand-mark" aria-hidden="true">
             <span />
@@ -93,21 +93,21 @@ export function Topo({
           </span>
         </button>
         <div className="room-symbol" aria-hidden="true">
-          {text ? "✎" : (espiada?.icon ?? "⌁")}
+          {isText ? "✎" : (peeked?.icon ?? "⌁")}
         </div>
         <div className="room-heading-copy">
           <div className="room-heading-top">
             <h1 data-testid="titulo-da-sala">
-              {mostrada?.name ?? t("call.top.noRoom")}
+              {shown?.name ?? t("call.top.noRoom")}
             </h1>
-            {!text && !espiada && <VpnRoomButton />}
+            {!isText && !peeked && <VpnRoomButton />}
           </div>
           <p>
-            {text
+            {isText
               ? room
                 ? t("call.top.textRoomInVoice", { sala: room.name })
                 : t("call.top.textRoom")
-              : espiada
+              : peeked
                 ? room
                   ? t("call.top.voiceRoomInVoice", { sala: room.name })
                   : t("call.top.voiceRoomReading")
@@ -119,7 +119,7 @@ export function Topo({
       </div>
       <div className="topbar-actions">
         <div className="topbar-actions-desktop">
-          {convite && (
+          {invite && (
             <>
               <button
                 className="code-button"
@@ -152,20 +152,20 @@ export function Topo({
           <PingMeter />
         </div>
 
-        {mostrarPessoas ? (
+        {showPeople ? (
           <button
             type="button"
             className="mobile-action"
             aria-label={t("chat.people.serverTitle")}
-            aria-pressed={pessoasAbertas}
+            aria-pressed={peopleOpen}
             title={t("chat.people.serverTitle")}
             data-testid="acao-mobile-pessoas"
-            onClick={aoAlternarPessoas}
+            onClick={onTogglePeople}
           >
             <Icon name="people" size={22} />
-            {pessoasOnline > 0 && (
+            {peopleOnline > 0 && (
               <span className="chat-badge">
-                {pessoasOnline > 99 ? "99+" : pessoasOnline}
+                {peopleOnline > 99 ? "99+" : peopleOnline}
               </span>
             )}
           </button>
@@ -173,22 +173,22 @@ export function Topo({
           <button
             type="button"
             className="mobile-action"
-            aria-label={chatAberto ? t("chat.fab.close") : t("chat.fab.open")}
-            aria-pressed={chatAberto}
+            aria-label={chatOpen ? t("chat.fab.close") : t("chat.fab.open")}
+            aria-pressed={chatOpen}
             title={t("chat.fab.hint")}
             data-testid="acao-mobile-chat"
-            onClick={alternarConversa}
+            onClick={toggleConversation}
           >
             <Icon name="chat" size={22} />
-            {naoLidas > 0 && (
+            {unread > 0 && (
               <span className="chat-badge">
-                {naoLidas > 99 ? "99+" : naoLidas}
+                {unread > 99 ? "99+" : unread}
               </span>
             )}
           </button>
         )}
 
-        <NotificationBell onOpen={aoAbrirNotificacao} />
+        <NotificationBell onOpen={onOpenNotification} />
       </div>
     </header>
   );

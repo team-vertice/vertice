@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useCall } from "@/stores/call";
 import { useChat } from "@/stores/chat";
 import type { Room, RoomSummary } from "@/types/signaling-internal";
-import { Topo } from "./Top";
+import { TopBar } from "./Top";
 
 const PATIO: RoomSummary = {
   code: "PATIO",
@@ -31,7 +31,7 @@ const NA_CHAMADA: Room = {
   tipo: "voz",
 };
 
-const montar = () => render(<Topo aoAvisar={() => {}} />);
+const montar = () => render(<TopBar onNotify={() => {}} />);
 
 describe("room header", () => {
   beforeEach(() => {
@@ -69,7 +69,7 @@ describe("room header", () => {
 
   it("on the welcome screen the people action replaces the chat one, even with an active call", () => {
     useCall.setState({ room: NA_CHAMADA });
-    render(<Topo aoAvisar={() => {}} inicio />);
+    render(<TopBar onNotify={() => {}} home />);
     expect(screen.getByTestId("acao-mobile-pessoas")).toBeInTheDocument();
   });
 
@@ -85,13 +85,13 @@ describe("room header", () => {
     const alternarMenu = vi.fn();
     const alternarPessoas = vi.fn();
     render(
-      <Topo
-        aoAvisar={() => {}}
-        menuAberto
-        aoAlternarMenu={alternarMenu}
-        pessoasAbertas
-        aoAlternarPessoas={alternarPessoas}
-        pessoasOnline={7}
+      <TopBar
+        onNotify={() => {}}
+        menuOpen
+        onToggleMenu={alternarMenu}
+        peopleOpen
+        onTogglePeople={alternarPessoas}
+        peopleOnline={7}
       />,
     );
 
@@ -110,7 +110,7 @@ describe("room header", () => {
 
   it("mobile: inside the voice room the action becomes chat", () => {
     useCall.setState({ room: NA_CHAMADA });
-    render(<Topo aoAvisar={() => {}} />);
+    render(<TopBar onNotify={() => {}} />);
 
     expect(screen.queryByTestId("acao-mobile-pessoas")).toBeNull();
     const chat = screen.getByTestId("acao-mobile-chat");

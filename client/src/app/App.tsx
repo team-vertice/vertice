@@ -13,7 +13,7 @@ import {
   VolumePanel,
   type VolumeTarget,
 } from "@/features/audio/VolumePanel";
-import { ControlesDaChamada } from "@/features/call/CallControls";
+import { CallControls } from "@/features/call/CallControls";
 import { PalcoDeVoz } from "@/features/call/VoiceStage";
 import { RoomPreview } from "@/features/call/RoomPreview";
 import { Icon } from "@/components/Icon";
@@ -24,7 +24,7 @@ import { useOnlineInChannel } from "@/features/chat/PeopleList";
 import { SalaDeTexto } from "@/features/chat/TextRoom";
 import { JanelaDoChat } from "@/features/chat/ChatWindow";
 import { StageWindow } from "@/features/call/StageWindow";
-import { Topo } from "@/features/call/Top";
+import { TopBar } from "@/features/call/Top";
 import { BarraLateral } from "@/features/rooms/Sidebar";
 import { CriarSalaModal } from "@/features/rooms/CreateRoomModal";
 import { PermissoesDaSalaModal } from "@/features/rooms/RoomPermissionsModal";
@@ -436,15 +436,15 @@ export function App() {
           <div className="main-content__theme" aria-hidden="true">
             <AppBackground />
           </div>
-          <Topo
-            aoAvisar={notify}
-            menuAberto={menuAberto}
-            aoAlternarMenu={alternarMenu}
-            pessoasAbertas={pessoasNoInicio}
-            aoAlternarPessoas={() => setPessoasNoInicio((aberto) => !aberto)}
-            pessoasOnline={onlineNoInicio}
-            aoAbrirNotificacao={abrirNotificacao}
-            inicio={inicio}
+          <TopBar
+            onNotify={notify}
+            menuOpen={menuAberto}
+            onToggleMenu={alternarMenu}
+            peopleOpen={pessoasNoInicio}
+            onTogglePeople={() => setPessoasNoInicio((aberto) => !aberto)}
+            peopleOnline={onlineNoInicio}
+            onOpenNotification={abrirNotificacao}
+            home={inicio}
           />
 
           {/* Kept mounted so the main content never remounts when the button
@@ -481,11 +481,11 @@ export function App() {
             <>
               <SalaDeTexto />
               {room && (
-                <ControlesDaChamada
-                  ajustesAbertos={Boolean(ancoraDosAjustes)}
-                  aoAlternarAjustes={alternarAjustes}
-                  efeitosAbertos={Boolean(ancoraDosEfeitos)}
-                  aoAlternarEfeitos={alternarEfeitos}
+                <CallControls
+                  settingsOpen={Boolean(ancoraDosAjustes)}
+                  onToggleSettings={alternarAjustes}
+                  effectsOpen={Boolean(ancoraDosEfeitos)}
+                  onToggleEffects={alternarEfeitos}
                 />
               )}
             </>
@@ -551,11 +551,11 @@ export function App() {
                 )}
               </section>
 
-              <ControlesDaChamada
-                ajustesAbertos={Boolean(ancoraDosAjustes)}
-                aoAlternarAjustes={alternarAjustes}
-                efeitosAbertos={Boolean(ancoraDosEfeitos)}
-                aoAlternarEfeitos={alternarEfeitos}
+              <CallControls
+                settingsOpen={Boolean(ancoraDosAjustes)}
+                onToggleSettings={alternarAjustes}
+                effectsOpen={Boolean(ancoraDosEfeitos)}
+                onToggleEffects={alternarEfeitos}
               />
             </>
           )}
@@ -604,11 +604,11 @@ export function App() {
         anchor={ancoraDosAjustes}
         onClose={() => setAncoraDosAjustes(null)}
         controls={
-          <ControlesDaChamada
-            ajustesAbertos
-            aoAlternarAjustes={alternarAjustes}
-            efeitosAbertos={Boolean(ancoraDosEfeitos)}
-            aoAlternarEfeitos={alternarEfeitos}
+          <CallControls
+            settingsOpen
+            onToggleSettings={alternarAjustes}
+            effectsOpen={Boolean(ancoraDosEfeitos)}
+            onToggleEffects={alternarEfeitos}
           />
         }
       />
