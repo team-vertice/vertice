@@ -34,7 +34,7 @@ export function StageWindow({ onOpenVolume }: Props) {
     }
 
     const doc = popup.document;
-    doc.title = "Palco — Vértice";
+    doc.title = "Stage — Vértice";
     // Theme variables are inline on the main document; the popup needs them
     // to render the same palette.
     doc.documentElement.style.cssText = document.documentElement.style.cssText;
