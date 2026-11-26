@@ -34,7 +34,7 @@ import {
 import { saveGroups } from "@/lib/rooms/groups";
 import { getDesktopBridge } from "@/lib/desktop/bridge";
 import { useGroups } from "@/stores/groups";
-import { LinhaDaSala, type ArrasteDaSala } from "./RoomRow";
+import { RoomRow, type RoomDrag } from "./RoomRow";
 import { StatusPicker } from "./StatusPicker";
 import { version } from "../../../../package.json";
 import {
@@ -334,9 +334,9 @@ export function BarraLateral({
     );
   };
 
-  const arrasteDaSala: ArrasteDaSala = {
-    comecar: comecarArraste,
-    teclar: teclarArraste,
+  const roomDrag: RoomDrag = {
+    start: comecarArraste,
+    onKey: teclarArraste,
   };
 
   /**
@@ -429,21 +429,21 @@ export function BarraLateral({
     const ativa =
       room?.code === item.code || salaDeTexto?.code === item.code || lendo;
     return (
-      <LinhaDaSala
+      <RoomRow
         key={item.code}
         item={item}
-        indice={indice}
-        ativa={ativa}
-        lendo={lendo}
-        arrastando={arrastando === item.code}
-        recolhida={recolhidas.includes(item.code)}
-        eu={meuId}
-        podeArrastar={canEdit}
-        podeMoverMembros={podeMoverMembros}
-        arraste={arrasteDaSala}
-        aoGerenciar={aoGerenciarSala}
-        aoRecolherParticipantes={alternarRecolhida}
-        aoAbrirSala={aoAbrirSala}
+        index={indice}
+        active={ativa}
+        reading={lendo}
+        dragging={arrastando === item.code}
+        collapsed={recolhidas.includes(item.code)}
+        selfId={meuId}
+        canDrag={canEdit}
+        canMoveMembers={podeMoverMembros}
+        drag={roomDrag}
+        onManage={aoGerenciarSala}
+        onToggleParticipants={alternarRecolhida}
+        onOpenRoom={aoAbrirSala}
       />
     );
   };
