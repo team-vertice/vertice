@@ -3,10 +3,10 @@
  * features/call/RoomPreview.tsx. The stage CSS is styles/base.css.
  */
 
-.previa .section-heading {
+.preview .section-heading {
   align-items: end;
 }
-.previa-aviso {
+.preview-notice {
   margin: 14px 0 0;
   padding: 10px 12px;
   border: 1px dashed var(--line);
@@ -14,13 +14,13 @@
   color: var(--muted);
   font-size: 12px;
 }
-.previa-aviso b {
+.preview-notice b {
   color: var(--ink);
 }
-.previa .participant-grid {
+.preview .participant-grid {
   padding-top: 14px;
 }
-.previa-vazia {
+.preview-empty {
   margin-top: 14px;
   padding: 26px 16px;
   border: 1px dashed var(--line);
@@ -30,12 +30,12 @@
   text-align: center;
 }
 /* Nothing is clicked here: the card does not respond to the mouse like the one on the stage. */
-.previa .participant {
+.preview .participant {
   cursor: default;
 }
-.previa .participant .avatar {
+.preview .participant .avatar {
   margin-bottom: 18px;
 }
-.previa .role-badge {
+.preview .role-badge {
   margin-right: 6px;
 }

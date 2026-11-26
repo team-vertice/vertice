@@ -7,17 +7,17 @@
  * Preview of the sharing itself: same box as the videos received, with a discreet mark so as
  * not to be confused with someone else's transmission.
  */
-.remote-media-card.is-previa .media-name {
+.remote-media-card.is-preview .media-name {
   color: var(--lime-text);
 }
 /*
  * In the grid, the preview is only a check: at full size it would push participants off
  * the screen. In video modes it follows the others.
  */
-body.view-grid .remote-media-card.is-previa {
+body.view-grid .remote-media-card.is-preview {
   max-width: 420px;
 }
-.previa-pausada {
+.preview-paused {
   position: absolute;
   inset: 0;
   margin: 0;

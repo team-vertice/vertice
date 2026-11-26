@@ -21,7 +21,7 @@ export function RoomPreview({ room }: { room: RoomSummary }) {
 
   return (
     <section
-      className="voice-stage previa"
+      className="voice-stage preview"
       aria-labelledby="previaTitulo"
       data-testid="previa-da-sala"
     >
@@ -42,7 +42,7 @@ export function RoomPreview({ room }: { room: RoomSummary }) {
         </span>
       </div>
 
-      <p className="previa-aviso" data-testid="previa-aviso">
+      <p className="preview-notice" data-testid="previa-aviso">
         {current
           ? t("call.preview.continuesInVoice", {
               sala: current.name,
@@ -107,7 +107,7 @@ export function RoomPreview({ room }: { room: RoomSummary }) {
           ))}
         </div>
       ) : (
-        <p className="previa-vazia" data-testid="previa-vazia">
+        <p className="preview-empty" data-testid="previa-vazia">
           {t("call.preview.empty")}
         </p>
       )}

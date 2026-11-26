@@ -43,13 +43,13 @@ export function PreviaLocal() {
 
   return (
     <article
-      className="remote-media-card is-previa"
+      className="remote-media-card is-preview"
       data-testid="previa-local"
       aria-label={t("call.screenshare.previewAria")}
     >
       <video ref={video} autoPlay playsInline muted />
       {!emFoco && (
-        <p className="previa-pausada" data-testid="previa-pausada">
+        <p className="preview-paused" data-testid="previa-pausada">
           {t("call.screenshare.paused")}
         </p>
       )}
