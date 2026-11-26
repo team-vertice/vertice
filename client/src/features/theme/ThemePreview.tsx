@@ -111,7 +111,7 @@ export function ThemePreview({
             <span style={{ background: palette.accent }} />
             Vértice
           </div>
-          <span className="theme-preview__mock-text">Texto de exemplo</span>
+          <span className="theme-preview__mock-text">Sample text</span>
           <span
             className="theme-preview__mock-light"
             style={{
@@ -119,7 +119,7 @@ export function ThemePreview({
               color: palette.inkLight ?? "#101312",
             }}
           >
-            Texto em fundo claro
+            Text on light background
           </span>
           <div className="theme-preview__mock-row">
             {(["online", "away", "busy", "offline"] as const).map((key) => (
@@ -185,7 +185,7 @@ export function ThemePreview({
                 background: `color-mix(in srgb, ${palette.mention} 14%, transparent)`,
               }}
             >
-              @nome
+              @name
             </span>
             <span className="theme-preview__mock-command">
               <b style={{ color: palette.commandPrefix }}>!</b>
@@ -207,7 +207,7 @@ export function ThemePreview({
                 background: `color-mix(in srgb, ${palette.attachment} 8%, transparent)`,
               }}
             >
-              📎 1,1 KB
+              📎 1.1 KB
             </span>
           </div>
           <div
@@ -217,7 +217,7 @@ export function ThemePreview({
               background: `color-mix(in srgb, ${palette.preview} 6%, transparent)`,
             }}
           >
-            <b style={{ color: palette.preview }}>Título do link</b>
+            <b style={{ color: palette.preview }}>Link title</b>
           </div>
           <span
             className="theme-preview__mock-button"
@@ -226,7 +226,7 @@ export function ThemePreview({
               color: accentInk(palette.accent),
             }}
           >
-            Ação
+            Action
           </span>
         </div>
       )}
