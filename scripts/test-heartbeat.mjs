@@ -44,7 +44,7 @@ function client(responde) {
   socket.on("open", () => {
     state.open = true;
     // Handshake: without it, the server refuses the connection.
-    socket.send(JSON.stringify({ type: "cliente", protocolo: 1, versao: "test" }));
+    socket.send(JSON.stringify({ type: "client", protocol: 2, version: "test" }));
   });
   socket.on("close", () => (state.closed = true));
   socket.on("message", (raw) => {

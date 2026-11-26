@@ -33,9 +33,9 @@ async function login(url, name) {
     close: () => socket.close(),
   };
   await new Promise((r) => socket.once("open", r));
-  user.send({ type: "cliente", protocolo: 1, versao: "test" });
+  user.send({ type: "client", protocol: 2, version: "test" });
   user.session = await user.expect("session");
-  user.send({ type: "guest", name });
+  user.send({ type: "guest", guestName: name });
   await user.expect("authenticated");
   inbox.length = 0;
   return user;
@@ -85,7 +85,7 @@ try {
   const response = await create(base, ana.session.token, "Aplausos", "👏");
   const { efeito } = await response.json();
   check("creating returns the effect", response.status === 201 && efeito?.texto === "Aplausos" && efeito?.autor === "anaefeito");
-  const newForEveryone = await Promise.all([ana, beto, outside].map((u) => u.expect("efeito:novo")));
+  const newForEveryone = await Promise.all([ana, beto, outside].map((u) => u.expect("effect:new")));
   check("the list is global: everyone is notified, even from another room", newForEveryone.every(Boolean));
 
   const audio = await fetch(`${base}/efeitos/${efeito.id}`);
@@ -94,36 +94,39 @@ try {
     audio.status === 200 && (await audio.text()) === "audio-falso" && audio.headers.get("content-type") === "audio/webm",
   );
 
-  beto.send({ type: "efeito:listar" });
-  const list = await beto.expect("efeito:lista");
-  check("listing returns the effect without embedded audio", list?.efeitos?.length === 2 && !("audio" in list.efeitos[0]));
+  beto.send({ type: "effect:list" });
+  const list = await beto.expect("effect:listed");
+  check(
+    "listing returns the effect without embedded audio",
+    Boolean(list?.effects?.some((e) => e.id === efeito.id && !("audio" in e))),
+  );
 
   [ana, beto, outside].forEach((u) => (u.inbox.length = 0));
-  ana.send({ type: "efeito:tocar", id: efeito.id });
-  const playedForAna = await ana.expect("efeito:tocou");
-  const playedForBeto = await beto.expect("efeito:tocou");
+  ana.send({ type: "effect:play", id: efeito.id });
+  const playedForAna = await ana.expect("effect:played");
+  const playedForBeto = await beto.expect("effect:played");
   await wait(200);
   check("playing reaches the whole room, including the sender", Boolean(playedForAna && playedForBeto));
-  check("playing says who pressed it and the icon", playedForBeto?.from === ana.session.id && playedForBeto?.icone === "👏");
-  check("playing does not cross rooms", !outside.inbox.some((m) => m.type === "efeito:tocou"));
+  check("playing says who pressed it and the icon", playedForBeto?.from === ana.session.id && playedForBeto?.icon === "👏");
+  check("playing does not cross rooms", !outside.inbox.some((m) => m.type === "effect:played"));
 
   beto.inbox.length = 0;
-  ana.send({ type: "efeito:tocar", id: efeito.id });
+  ana.send({ type: "effect:play", id: efeito.id });
   await wait(300);
-  check("playing in quick succession is ignored", !beto.inbox.some((m) => m.type === "efeito:tocou"));
+  check("playing in quick succession is ignored", !beto.inbox.some((m) => m.type === "effect:played"));
 
   // Those who are deaf don't play effects.
   await wait(1100);
   beto.send({ type: "presence", muted: true, screenSharing: false, deafened: true });
   await wait(150);
   [ana, beto].forEach((u) => (u.inbox.length = 0));
-  beto.send({ type: "efeito:tocar", id: efeito.id });
+  beto.send({ type: "effect:play", id: efeito.id });
   await wait(300);
-  check("a deafened person cannot play effects", !ana.inbox.some((m) => m.type === "efeito:tocou"));
+  check("a deafened person cannot play effects", !ana.inbox.some((m) => m.type === "effect:played"));
   beto.send({ type: "presence", muted: true, screenSharing: false, deafened: false });
   await wait(150);
-  beto.send({ type: "efeito:tocar", id: efeito.id });
-  check("and can do it again after undeafening", Boolean(await ana.expect("efeito:tocou")));
+  beto.send({ type: "effect:play", id: efeito.id });
+  check("and can do it again after undeafening", Boolean(await ana.expect("effect:played")));
 
   // Persistence: restarts the server and the effect remains there.
   [ana, beto, outside].forEach((u) => u.close());
@@ -132,16 +135,16 @@ try {
   base = server.url;
   url = base.replace("http", "ws");
   const carla = await login(url, "carlaefeito");
-  carla.send({ type: "efeito:listar" });
-  const after = await carla.expect("efeito:lista");
-  check("effects survive restarting the server", after?.efeitos?.some((e) => e.id === efeito.id));
+  carla.send({ type: "effect:list" });
+  const after = await carla.expect("effect:listed");
+  check("effects survive restarting the server", after?.effects?.some((e) => e.id === efeito.id));
   const audioAfter = await fetch(`${base}/efeitos/${efeito.id}`);
   check("and the audio too", (await audioAfter.text()) === "audio-falso");
 
   const dani = await login(url, "daniefeito");
   carla.inbox.length = 0;
-  dani.send({ type: "efeito:remover", id: efeito.id });
-  const removed = await carla.expect("efeito:removed");
+  dani.send({ type: "effect:remove", id: efeito.id });
+  const removed = await carla.expect("effect:removed");
   check("anyone can remove, and everyone is notified", removed?.id === efeito.id);
   check("removed disappears from the audio", (await fetch(`${base}/efeitos/${efeito.id}`)).status === 404);
   [carla, dani].forEach((u) => u.close());

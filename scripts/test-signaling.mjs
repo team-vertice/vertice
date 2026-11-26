@@ -25,7 +25,7 @@ function client(url) {
       new Promise((resolve, reject) => {
         socket.once("open", () => {
           socket.send(
-            JSON.stringify({ type: "cliente", protocolo: 1, versao: "test" }),
+            JSON.stringify({ type: "client", protocol: 2, version: "test" }),
           );
           resolve();
         });
@@ -54,7 +54,7 @@ const socketId = (user) => ids.get(user);
 async function login(url, name) {
   const user = client(url);
   await user.ready();
-  user.send({ type: "guest", name });
+  user.send({ type: "guest", guestName: name });
   await user.expect("authenticated");
   ids.set(user, user.inbox.find((m) => m.type === "session")?.id);
   user.drain();
@@ -114,8 +114,8 @@ try {
   );
   check(
     "a peer that switched rooms keeps its name",
-    aliceAsPeer?.name === "alice",
-    `name=${aliceAsPeer?.name}`,
+    aliceAsPeer?.displayName === "alice",
+    `name=${aliceAsPeer?.displayName}`,
   );
 
   // 5. Without authentication, you cannot enter the room.
@@ -167,39 +167,40 @@ try {
   alice.drain();
   alice.send({ type: "create-room", code: "COFRE", password: "segredo" });
   const withPassword = await alice.expect("room-created");
-  check("a password-protected room is created", withPassword?.protegida === true);
+  check("a password-protected room is created", withPassword?.protected === true);
   await alice.expect("room-joined");
 
   const listWithVault = await (async () => {
-    const spy = client(url);
-    await spy.ready();
+    const spy = await login(url, "spy");
+    spy.drain();
+    spy.send({ type: "status", status: "online" });
     const listValue = await spy.expect("rooms");
     spy.close();
     return listValue;
   })();
   check(
     "the list shows that the room requires a password, without revealing it",
-    listWithVault?.rooms.some((room) => room.code === "COFRE" && room.protegida) &&
+    listWithVault?.rooms.some((room) => room.code === "COFRE" && room.protected) &&
       !JSON.stringify(listWithVault).includes("segredo"),
   );
 
   const intruder = await login(url, "intruder");
   intruder.drain();
   intruder.send({ type: "join-room", code: "COFRE" });
-  const request = await intruder.expect("senha-necessaria");
+  const request = await intruder.expect("password-required");
   check("joining without a password is blocked", request?.code === "COFRE");
-  check("and the server knows no one has tried yet", request?.tentativaErrada === false);
+  check("and the server knows no one has tried yet", request?.wrongAttempt === false);
 
   intruder.drain();
   intruder.send({ type: "join-room", code: "COFRE", password: "chute" });
-  const refusal = await intruder.expect("senha-necessaria");
-  check("a wrong password does not join", refusal?.tentativaErrada === true);
+  const refusal = await intruder.expect("password-required");
+  check("a wrong password does not join", refusal?.wrongAttempt === true);
 
   intruder.drain();
   intruder.send({ type: "join-room", code: "COFRE", password: "segredo" });
   const joinedRoom = await intruder.expect("room-joined");
   check("the right password joins", joinedRoom?.room?.code === "COFRE");
-  check("and the room announces itself as protected", joinedRoom?.room?.protegida === true);
+  check("and the room announces itself as protected", joinedRoom?.room?.protected === true);
 
   intruder.drain();
   intruder.send({ type: "leave-room" });
@@ -211,8 +212,8 @@ try {
   // using the rooms." every time you open the app.
   const newcomer = client(url);
   await newcomer.ready();
-  newcomer.send({ type: "eco", t: 1234 });
-  const echoBeforeName = await newcomer.expect("eco");
+  newcomer.send({ type: "echo", t: 1234 });
+  const echoBeforeName = await newcomer.expect("echo");
   check("echo responds before login", echoBeforeName?.t === 1234);
   check(
     "and does not send an error to those who have not logged in",
@@ -230,14 +231,14 @@ try {
   await writer.expect("room-joined");
   await reader.expect("room-joined");
   await neighbor.expect("room-joined");
-  writer.send({ type: "chat:enviar", texto: "olá, varanda", idLocal: "x1" });
-  const chatMessage = await reader.expect("chat:mensagem");
-  check("chat delivers the message to those in the room", chatMessage?.mensagem?.texto === "olá, varanda");
-  check("and says who wrote it", chatMessage?.mensagem?.autor === "writer");
+  writer.send({ type: "chat:send", messageText: "olá, varanda", idLocal: "x1" });
+  const chatMessage = await reader.expect("chat:message");
+  check("chat delivers the message to those in the room", chatMessage?.message?.messageText === "olá, varanda");
+  check("and says who wrote it", chatMessage?.message?.author === "writer");
   await wait(150);
   check(
     "chat does not leak to another room",
-    !neighbor.inbox.some((message) => message.type === "chat:mensagem"),
+    !neighbor.inbox.some((message) => message.type === "chat:message"),
   );
   // WebSocket now only accepts small messages; file goes by HTTP.
   const closedPromise = new Promise((resolve) => neighbor.socket.once("close", (code) => resolve(code)));
@@ -253,18 +254,18 @@ try {
     rawClient.socket.once("error", reject);
   });
   const presentation = await rawClient.expect("vertice");
-  check("the server identifies itself in the first message", presentation?.protocolo === 1);
-  check("and says which version it is", typeof presentation?.versao === "string");
+  check("the server identifies itself in the first message", presentation?.protocol === 2);
+  check("and says which version it is", typeof presentation?.version === "string");
   // Without presenting yourself, nothing is released.
   rawClient.send({ type: "join-room", code: "PATIO" });
-  const withoutHello = await rawClient.expect("incompativel");
+  const withoutHello = await rawClient.expect("incompatible");
   check("those who do not introduce themselves are rejected", Boolean(withoutHello?.message));
   rawClient.close();
 
   const fromFuture = client(url);
   await new Promise((resolve) => fromFuture.socket.once("open", resolve));
-  fromFuture.send({ type: "cliente", protocolo: 99, versao: "9.9.9" });
-  const versionRefusal = await fromFuture.expect("incompativel");
+  fromFuture.send({ type: "client", protocol: 99, version: "9.9.9" });
+  const versionRefusal = await fromFuture.expect("incompatible");
   check(
     "a different protocol is rejected, stating both versions",
     versionRefusal?.message?.includes("9.9.9") &&
