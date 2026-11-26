@@ -83,22 +83,22 @@ function TargetButton({
       type="button"
       role="option"
       aria-selected={ativo}
-      className={`sala-permissoes__alvo${ativo ? " is-ativo" : ""}`}
+      className={`room-permissions__target${ativo ? " is-ativo" : ""}`}
       data-testid={`alvo-${alvo.id}`}
       onClick={aoSelecionar}
     >
       <span
-        className={`sala-permissoes__selo${alvo.tipo === "todos" ? " is-todos" : ""}`}
+        className={`room-permissions__badge${alvo.tipo === "todos" ? " is-todos" : ""}`}
         style={alvo.cor ? { backgroundColor: alvo.cor } : undefined}
         aria-hidden="true"
       >
         {alvo.tipo === "todos" ? "@" : alvo.nome.slice(0, 1).toUpperCase()}
       </span>
-      <span className="sala-permissoes__nome">{alvo.nome}</span>
-      <span className="sala-permissoes__tipo">{detail}</span>
+      <span className="room-permissions__name">{alvo.nome}</span>
+      <span className="room-permissions__type">{detail}</span>
       {temExcecao && (
         <span
-          className="sala-permissoes__marca"
+          className="room-permissions__brand"
           aria-label={t("rooms.permissions.hasException")}
         >
           •
@@ -282,12 +282,12 @@ export function RoomPermissionsModal({ code, group = null, onClose }: Props) {
       footer={
         code && !editingGroup ? (
           permanent ? (
-            <span className="sala-permissoes__rodape-nota" data-testid="sala-permanente">
+            <span className="room-permissions__footer-note" data-testid="sala-permanente">
               {t("rooms.permissions.permanent")}
             </span>
           ) : confirmingDelete ? (
             <>
-              <span className="sala-permissoes__rodape-nota">
+              <span className="room-permissions__footer-note">
                 {t("rooms.permissions.deleteConfirm")}
               </span>
               <button
@@ -327,7 +327,7 @@ export function RoomPermissionsModal({ code, group = null, onClose }: Props) {
 
       {!editingGroup && !loading && (
         <section
-          className="sala-permissoes__heranca"
+          className="room-permissions__inheritance"
           aria-label={t("rooms.permissions.inheritAria")}
         >
           {roomGroup ? (
@@ -339,14 +339,14 @@ export function RoomPermissionsModal({ code, group = null, onClose }: Props) {
                 aria-label={t("rooms.permissions.inherit", {
                   grupo: roomGroup.name,
                 })}
-                className={`sala-permissoes__switch${inheritsGroup ? " is-ligado" : ""}`}
+                className={`room-permissions__switch${inheritsGroup ? " is-ligado" : ""}`}
                 data-testid="sala-herdar-group"
                 disabled={saving}
                 onClick={() => code && setRoomInheritance(code, !inheritsGroup)}
               >
                 <span aria-hidden="true" />
               </button>
-              <span className="sala-permissoes__heranca-texto">
+              <span className="room-permissions__inheritance-text">
                 <strong>
                   <Trans
                     i18nKey="rooms.permissions.inheritTitle"
@@ -361,7 +361,7 @@ export function RoomPermissionsModal({ code, group = null, onClose }: Props) {
                 </small>
               </span>
               <span
-                className={`sala-permissoes__heranca-selo${inheritsGroup ? " is-ativa" : ""}`}
+                className={`room-permissions__inheritance-badge${inheritsGroup ? " is-ativa" : ""}`}
                 data-testid="estado-heranca"
               >
                 {inheritsGroup
@@ -371,7 +371,7 @@ export function RoomPermissionsModal({ code, group = null, onClose }: Props) {
             </>
           ) : (
             <p
-              className="sala-permissoes__heranca-vazio"
+              className="room-permissions__inheritance-empty"
               data-testid="sem-group-para-herdar"
             >
               {t("rooms.permissions.noGroup")}
@@ -386,13 +386,13 @@ export function RoomPermissionsModal({ code, group = null, onClose }: Props) {
         Boolean(window.vertice?.vpn) &&
         !isMobileDevice() &&
         (roomItem?.podeGerenciarRede || roomItem?.gerenciar) && (
-          <section className="sala-permissoes__rede" data-testid="sala-rede">
-            <div className="sala-permissoes__rede-cabecalho">
+          <section className="room-permissions__network" data-testid="sala-rede">
+            <div className="room-permissions__network-header">
               <div>
                 <strong>{t("rooms.permissions.vpnTitle")}</strong>
                 <small>{t("rooms.permissions.vpnDescription")}</small>
               </div>
-              <span className="sala-permissoes__rede-estado">
+              <span className="room-permissions__network-status">
                 {vpn?.ativo
                   ? t("rooms.permissions.vpnConnected", {
                       conectados: vpn.conectados ?? 0,
@@ -415,7 +415,7 @@ export function RoomPermissionsModal({ code, group = null, onClose }: Props) {
               </span>
             </label>
 
-            <div className="sala-permissoes__rede-limite">
+            <div className="room-permissions__network-limit">
               <label htmlFor="limite-rede-sala">
                 {t("rooms.permissions.vpnLimit")}
               </label>
@@ -459,7 +459,7 @@ export function RoomPermissionsModal({ code, group = null, onClose }: Props) {
 
       {loading ? (
         <div
-          className="sala-permissoes__loading"
+          className="room-permissions__loading"
           role="status"
           aria-label={t("rooms.permissions.loading")}
         >
@@ -468,11 +468,11 @@ export function RoomPermissionsModal({ code, group = null, onClose }: Props) {
           <span />
         </div>
       ) : (
-        <div className="sala-permissoes">
-          <aside className="sala-permissoes__alvos" data-testid="alvos-permissoes-sala">
+        <div className="room-permissions">
+          <aside className="room-permissions__targets" data-testid="alvos-permissoes-sala">
             <input
               type="search"
-              className="sala-permissoes__busca"
+              className="room-permissions__search"
               placeholder={t("rooms.permissions.search")}
               aria-label={t("rooms.permissions.search")}
               value={busca}
@@ -480,11 +480,11 @@ export function RoomPermissionsModal({ code, group = null, onClose }: Props) {
               onChange={(event) => setBusca(event.target.value)}
             />
             <div
-              className="sala-permissoes__rolagem"
+              className="room-permissions__scroll"
               role="listbox"
               aria-label={t("rooms.permissions.who")}
             >
-              <p className="sala-permissoes__group">
+              <p className="room-permissions__group">
                 {t("rooms.permissions.general")}
               </p>
               <TargetButton
@@ -496,7 +496,7 @@ export function RoomPermissionsModal({ code, group = null, onClose }: Props) {
 
               {visibleRoles.length > 0 && (
                 <>
-                  <p className="sala-permissoes__group">
+                  <p className="room-permissions__group">
                     {t("rooms.permissions.roles")}{" "}
                     <span>{visibleRoles.length}</span>
                   </p>
@@ -523,7 +523,7 @@ export function RoomPermissionsModal({ code, group = null, onClose }: Props) {
 
               {visibleMembers.length > 0 && (
                 <>
-                  <p className="sala-permissoes__group">
+                  <p className="room-permissions__group">
                     {t("rooms.permissions.people")}{" "}
                     <span>{visibleMembers.length}</span>
                   </p>
@@ -550,7 +550,7 @@ export function RoomPermissionsModal({ code, group = null, onClose }: Props) {
               )}
 
               {nothingFound && (
-                <p className="sala-permissoes__vazio">
+                <p className="room-permissions__empty">
                   {t("rooms.permissions.nothingFound", { busca })}
                 </p>
               )}
@@ -558,14 +558,14 @@ export function RoomPermissionsModal({ code, group = null, onClose }: Props) {
           </aside>
 
           <section
-            className="sala-permissoes__detalhe"
+            className="room-permissions__detail"
             aria-label={t("rooms.room.permissions", {
               nome: selected.nome,
             })}
           >
-            <header className="sala-permissoes__cabecalho">
+            <header className="room-permissions__header">
               <span
-                className={`sala-permissoes__avatar${selected.tipo === "todos" ? " is-todos" : ""}`}
+                className={`room-permissions__avatar${selected.tipo === "todos" ? " is-todos" : ""}`}
                 style={selected.cor ? { backgroundColor: selected.cor } : undefined}
                 aria-hidden="true"
               >
@@ -573,7 +573,7 @@ export function RoomPermissionsModal({ code, group = null, onClose }: Props) {
                   ? "@"
                   : selected.nome.slice(0, 1).toUpperCase()}
               </span>
-              <span className="sala-permissoes__identidade">
+              <span className="room-permissions__identity">
                 <strong>{selected.nome}</strong>
                 <small>
                   {selected.tipo === "todos"
@@ -581,7 +581,7 @@ export function RoomPermissionsModal({ code, group = null, onClose }: Props) {
                     : selected.detail}
                 </small>
               </span>
-              <span className="sala-permissoes__contagem" data-testid="excecoes-do-alvo">
+              <span className="room-permissions__count" data-testid="excecoes-do-alvo">
                 {exceptionCount === 0
                   ? t("rooms.permissions.noException")
                   : t("rooms.permissions.exceptions", {
@@ -592,11 +592,11 @@ export function RoomPermissionsModal({ code, group = null, onClose }: Props) {
 
             {groups.map(({ category, items }) => (
               <section
-                className="sala-permissoes__group"
+                className="room-permissions__group"
                 key={category}
                 aria-label={t(`rooms.permissions.categories.${category}`)}
               >
-                <h4 className="sala-permissoes__categoria">
+                <h4 className="room-permissions__category">
                   {t(`rooms.permissions.categories.${category}`)}
                 </h4>
                 {items.map((item) => {
@@ -604,13 +604,13 @@ export function RoomPermissionsModal({ code, group = null, onClose }: Props) {
                 exceptionValue(permissions, alvo, item.key as RoomPermission) ?? null;
               const herdado = fromGroup(item.key);
               return (
-                <article className="sala-permissoes__cartao" key={item.key}>
-                  <div className="sala-permissoes__cartao-texto">
+                <article className="room-permissions__card" key={item.key}>
+                  <div className="room-permissions__card-text">
                     <strong>{item.label}</strong>
                     <small>{item.description}</small>
                     {!atual && herdado && (
                       <small
-                        className="sala-permissoes__herdado"
+                        className="room-permissions__inherited"
                         data-testid={`sala-permissao-${item.key}-do-group`}
                       >
                         {t("rooms.permissions.fromGroup", {
@@ -623,7 +623,7 @@ export function RoomPermissionsModal({ code, group = null, onClose }: Props) {
                     )}
                   </div>
                   <div
-                    className="sala-permissoes__segmento"
+                    className="room-permissions__segment"
                     role="group"
                     aria-label={item.label}
                   >
@@ -653,7 +653,7 @@ export function RoomPermissionsModal({ code, group = null, onClose }: Props) {
               </section>
             ))}
 
-            <p className="sala-permissoes__legenda">
+            <p className="room-permissions__legend">
               <strong>{t("rooms.permissions.legendLabel")}</strong>{" "}
               <Trans
                 i18nKey="rooms.permissions.legend"

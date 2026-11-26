@@ -3,19 +3,19 @@
  * styles/base.css.
  */
 
-.criar-sala__rotulo {
+.create-room__label {
   display: block;
   margin-top: 14px;
   color: var(--muted);
   font-size: 11.5px;
 }
-.tipo-de-sala {
+.room-type {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 8px;
   margin-top: 6px;
 }
-.tipo-de-sala button {
+.room-type button {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -30,27 +30,27 @@
     border-color 0.15s ease,
     background 0.15s ease;
 }
-.tipo-de-sala button > span {
+.room-type button > span {
   font-size: 16px;
   line-height: 1.1;
 }
-.tipo-de-sala button b {
+.room-type button b {
   color: var(--ink-panel);
   font-size: 12.5px;
 }
-.tipo-de-sala button small {
+.room-type button small {
   color: var(--faint);
   font-size: 10.5px;
 }
-.tipo-de-sala button:hover {
+.room-type button:hover {
   border-color: color-mix(in srgb, var(--lime) 30%, transparent);
 }
-.tipo-de-sala button.is-ativo {
+.room-type button.is-ativo {
   border-color: color-mix(in srgb, var(--lime) 45%, transparent);
   background: color-mix(in srgb, var(--lime) 8%, transparent);
   box-shadow: inset 2px 0 0 var(--lime);
 }
-.tipo-de-sala button:disabled {
+.room-type button:disabled {
   opacity: 0.45;
   cursor: not-allowed;
 }

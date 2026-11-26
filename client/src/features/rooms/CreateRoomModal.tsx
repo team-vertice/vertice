@@ -72,7 +72,7 @@ export function CreateRoomModal({ open, onClose }: Props) {
       description={t("rooms.create.description")}
       open={open}
       onClose={onClose}
-      testId="modal-criar-sala"
+      testId="modal-create-room"
     >
       <form onSubmit={create}>
         <label htmlFor="nomeDaSala">{t("rooms.create.name")}</label>
@@ -87,9 +87,9 @@ export function CreateRoomModal({ open, onClose }: Props) {
           onChange={(event) => setName(event.target.value)}
         />
 
-        <span className="criar-sala__rotulo">{t("rooms.create.type")}</span>
+        <span className="create-room__label">{t("rooms.create.type")}</span>
         <div
-          className="tipo-de-sala"
+          className="room-type"
           role="radiogroup"
           aria-label={t("rooms.create.typeAria")}
         >
