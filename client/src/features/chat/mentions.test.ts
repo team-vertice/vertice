@@ -10,9 +10,9 @@ import {
 } from "./mentions";
 
 const PEOPLE: ChannelPerson[] = [
-  { usuario: "marina", exibicao: "Marina Costa", online: true },
-  { usuario: "joao", exibicao: "João", online: false },
-  { usuario: "zeca", online: true },
+  { userName: "marina", displayName: "Marina Costa", online: true },
+  { userName: "joao", displayName: "João", online: false },
+  { userName: "zeca", online: true },
 ];
 
 describe("ongoing mention", () => {

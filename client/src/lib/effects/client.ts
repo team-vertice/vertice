@@ -67,7 +67,7 @@ export function connectEffects(newConnection: Connection): () => void {
     switch (message.type) {
       // Once identified (or after returning from a fall), ask for the list.
       case "authenticated":
-      case "retomado":
+      case "resumed":
         requestList();
         return;
       case "effect:listed":

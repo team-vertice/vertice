@@ -16,8 +16,8 @@ export function connectGroups({ channel }: { channel: GroupsChannel }): () => vo
   connection = channel;
   const groups = () => useGroups.getState();
   const unsubscribe = channel.onMessage((message) => {
-    if (message.type !== "sala:grupos") return;
-    groups().apply(message.layout ?? null, Boolean(message.podeEditar));
+    if (message.type !== "room:groups") return;
+    groups().apply(message.layout ?? null, Boolean(message.canEdit));
     // Cache: the next time you open the list, it already contains the right groups.
     if (message.layout) saveLayout(message.layout);
   });
@@ -31,7 +31,7 @@ export function connectGroups({ channel }: { channel: GroupsChannel }): () => vo
  * Ask for the layout (the server also sends it itself after login).
  */
 export function requestGroups(): void {
-  connection?.send({ type: "sala:grupos" });
+  connection?.send({ type: "room:groups" });
 }
 
 /**
@@ -42,5 +42,5 @@ export function saveGroups(layout: RoomLayout): void {
   if (!useGroups.getState().canEdit) return;
   useGroups.getState().set(layout);
   saveLayout(layout);
-  connection?.send({ type: "sala:grupos:salvar", layout });
+  connection?.send({ type: "room:groups:save", layout });
 }

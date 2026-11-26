@@ -1,4 +1,4 @@
-// The role client: speaks protocol `cargo:*` through the channel that already exists and
+// The role client: speaks protocol `role:*` through the channel that already exists and
 // gather what arrives at the store. It depends only on the channel interface — not the runtime,
 // neither WebRTC nor audio.
 import { translateServerMessage } from "@/lib/serverMessages";

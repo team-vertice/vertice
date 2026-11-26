@@ -10,7 +10,7 @@ const runtime = await import("@/lib/runtime");
 
 const sala = {
   code: "SALA",
-  name: "Sala",
+  roomName: "Sala",
   vpn: { enabled: true, capacity: 4, connected: 0 },
 };
 

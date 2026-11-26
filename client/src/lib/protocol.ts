@@ -12,22 +12,22 @@ const TYPE_TO_WIRE: Record<string, string> = {
   autenticar: "authenticate",
   "conta:perfil": "account:profile",
   "conta:erro": "account:error",
-  "conta:exibicao": "account:display",
-  "conta:usuario": "account:username",
+  "conta:displayName": "account:display",
+  "conta:userName": "account:username",
   "conta:idioma": "account:language",
-  "cargo:lista": "role:listed",
-  "cargo:criado": "role:created",
-  "cargo:atualizado": "role:updated",
-  "cargo:removido": "role:removed",
-  "cargo:listar": "role:list",
-  "cargo:criar": "role:create",
-  "cargo:editar": "role:edit",
-  "cargo:remover": "role:remove",
-  "cargo:reordenar": "role:reorder",
+  "role:lista": "role:listed",
+  "role:criado": "role:created",
+  "role:atualizado": "role:updated",
+  "role:removido": "role:removed",
+  "role:listar": "role:list",
+  "role:criar": "role:create",
+  "role:editar": "role:edit",
+  "role:remover": "role:remove",
+  "role:reordenar": "role:reorder",
   "membro:lista": "member:listed",
   "membro:atualizado": "member:updated",
   "membro:listar": "member:list",
-  "membro:cargos": "member:roles",
+  "membro:roles": "member:roles",
   "membro:atribuir": "member:assign",
   "membro:retirar": "member:remove",
   "efeito:lista": "effect:listed",
@@ -37,34 +37,34 @@ const TYPE_TO_WIRE: Record<string, string> = {
   "efeito:listar": "effect:list",
   "efeito:tocar": "effect:play",
   "efeito:remover": "effect:remove",
-  "sala:permissoes": "room:permissions",
-  "sala:permissao": "room:permission",
-  "sala:grupo:permissoes": "room:group:permissions",
-  "sala:grupo:permissao": "room:group:permission",
-  "sala:grupos": "room:groups",
-  "sala:grupos:salvar": "room:groups:save",
-  "sala:deleteMessage": "room:delete",
-  "sala:abrir": "room:open",
-  "sala:pessoas": "room:people",
-  "pessoas:servidor": "server:people",
-  "sala:comandos": "room:commands",
-  "sala:erro": "room:error",
-  "sala:herdar": "room:inherit",
-  "sala:rede:definir": "room:network:set",
-  "sala:rede:entrar": "room:network:join",
-  "sala:rede:conexao": "room:network:status",
-  "sala:rede:estado": "room:network:state",
-  "sala:rede:credenciais": "room:network:credentials",
-  "mover-membro": "move:member",
-  "member-movido": "member:moved",
+  "room:permissions": "room:permissions",
+  "room:permission": "room:permission",
+  "room:group:permissions": "room:group:permissions",
+  "room:group:permission": "room:group:permission",
+  "room:groups": "room:groups",
+  "room:groups:save": "room:groups:save",
+  "room:delete": "room:delete",
+  "room:open": "room:open",
+  "room:people": "room:people",
+  "server:people": "server:people",
+  "room:commands": "room:commands",
+  "room:error": "room:error",
+  "room:inherit": "room:inherit",
+  "room:network:set": "room:network:set",
+  "room:network:join": "room:network:join",
+  "room:network:status": "room:network:status",
+  "room:network:state": "room:network:state",
+  "room:network:credentials": "room:network:credentials",
+  "move:member": "move:member",
+  "member:moved": "member:moved",
   "moderacao:usuario": "moderation:user",
   "moderacao:estado": "moderation:state",
   "moderacao:resultado": "moderation:result",
-  "room-aberta": "room:opened",
-  "room-apagada": "room-deleted",
-  "senha-necessaria": "password-required",
-  "acesso-negado": "access-denied",
-  "acesso-removido": "access-removed",
+  "room:opened": "room:opened",
+  "room-deleted": "room-deleted",
+  "password-required": "password-required",
+  "access-denied": "access-denied",
+  "access-removed": "access-removed",
   "session-expired": "session-expired",
   "retomada-falhou": "resume-failed",
   retomado: "resumed",
@@ -97,19 +97,19 @@ const BASE_TO_WIRE: Record<string, string> = {
   para: "to",
   movido: "moved",
   salas: "rooms",
-  protegida: "protected",
-  temporaria: "temporary",
-  podeConversar: "canChat",
-  podeAnexar: "canAttach",
-  podeLer: "canReadHistory",
-  podeFalar: "canSpeak",
-  podeCamera: "canCamera",
-  podeTela: "canShareScreen",
-  podeEfeitos: "canUseEffects",
-  gerenciar: "manage",
-  contaId: "accountId",
-  dono: "owner",
-  visitante: "guest",
+  protected: "protected",
+  temporary: "temporary",
+  canChat: "canChat",
+  canAttach: "canAttach",
+  canReadHistory: "canReadHistory",
+  canSpeak: "canSpeak",
+  canCamera: "canCamera",
+  canShareScreen: "canShareScreen",
+  canUseEffects: "canUseEffects",
+  manage: "manage",
+  accountId: "accountId",
+  owner: "owner",
+  guest: "guest",
   permissoes: "permissions",
   herdaGrupo: "inheritsGroup",
   grupo: "group",
@@ -163,16 +163,16 @@ const BASE_TO_WIRE: Record<string, string> = {
   icone: "icon",
   posicao: "position",
   sistema: "system",
-  cargos: "roles",
+  roles: "roles",
   meuCargoMaximo: "myMaxRole",
   membro: "member",
   membros: "members",
   efeito: "effect",
   efeitos: "effects",
-  cargo: "role",
-  usuario: "userName",
+  role: "role",
+  userName: "userName",
   senha: "password",
-  exibicao: "displayName",
+  displayName: "displayName",
   comSenha: "hasPassword",
   troca: "usernameChange",
 };
@@ -253,13 +253,102 @@ function permissionTable(value: unknown, direction: Direction): unknown {
               ? "conversar"
               : key;
       table[translatedKey] =
-        typeof rule === "string" && Object.prototype.hasOwnProperty.call(direction === "wire" ? VALUE_TO_WIRE : VALUE_TO_INTERNAL, rule)
-          ? (direction === "wire" ? VALUE_TO_WIRE : VALUE_TO_INTERNAL)[rule]
+        typeof rule === "string"
+          ? direction === "wire"
+            ? rule === "permitir"
+              ? "allow"
+              : rule === "negar"
+                ? "deny"
+                : rule
+            : rule === "allow"
+              ? "permitir"
+              : rule === "deny"
+                ? "negar"
+                : rule
           : rule;
     }
     out[name] = table;
   }
   return out;
+}
+
+function permissionTarget(value: string, direction: Direction): string {
+  if (direction === "wire")
+    return value.startsWith("cargo:")
+      ? `role:${value.slice(6)}`
+      : value.startsWith("conta:")
+        ? `account:${value.slice(6)}`
+        : value;
+  return value.startsWith("role:")
+    ? `cargo:${value.slice(5)}`
+    : value.startsWith("account:")
+      ? `conta:${value.slice(8)}`
+      : value;
+}
+
+function permissionKey(value: string, direction: Direction): string {
+  if (direction === "wire")
+    return value === "acessar" ? "access" : value === "conversar" ? "chat" : value;
+  return value === "access" ? "acessar" : value === "chat" ? "conversar" : value;
+}
+
+function permissionValue(value: unknown, direction: Direction): unknown {
+  if (typeof value !== "string") return value;
+  if (direction === "wire")
+    return value === "permitir" ? "allow" : value === "negar" ? "deny" : value;
+  return value === "allow" ? "permitir" : value === "deny" ? "negar" : value;
+}
+
+function permissionMessage(
+  value: Record<string, unknown>,
+  direction: Direction,
+): Record<string, unknown> {
+  const out = { ...value };
+  if (typeof value.target === "string")
+    out.target = permissionTarget(value.target, direction);
+  if (typeof value.key === "string") out.key = permissionKey(value.key, direction);
+  if (value.value !== undefined) out.value = permissionValue(value.value, direction);
+  return out;
+}
+
+function layoutTranslation(
+  value: unknown,
+  direction: Direction,
+): unknown {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return value;
+  const layout = value as Record<string, unknown>;
+  if (direction === "wire") {
+    const groups = Array.isArray(layout.grupos) ? layout.grupos : [];
+    return {
+      groups: groups.map((group) => {
+        const item = group as Record<string, unknown>;
+        return {
+          id: item.id,
+          groupName: item.nome,
+          rooms: item.salas ?? [],
+          ...(item.permissoes !== undefined
+            ? { permissions: permissionTable(item.permissoes, direction) }
+            : {}),
+        };
+      }),
+      loose: layout.soltas ?? [],
+    };
+  }
+  const groups = Array.isArray(layout.groups) ? layout.groups : [];
+  return {
+    grupos: groups.map((group) => {
+      const item = group as Record<string, unknown>;
+      return {
+        id: item.id,
+        nome: item.groupName,
+        salas: item.rooms ?? [],
+        ...(item.permissions !== undefined
+          ? { permissoes: permissionTable(item.permissions, direction) }
+          : {}),
+      };
+    }),
+    soltas: layout.loose ?? [],
+  };
 }
 
 function room(value: Record<string, unknown>, direction: Direction): Record<string, unknown> {
@@ -279,9 +368,9 @@ function room(value: Record<string, unknown>, direction: Direction): Record<stri
   if (value.icon !== undefined) out.icon = value.icon;
   if (value.description !== undefined) out.description = value.description;
   if (direction === "internal" && Array.isArray(value.participants))
-    out.participantes = value.participants.map((item) => person(item as Record<string, unknown>, direction));
-  if (direction === "wire" && Array.isArray(value.participantes))
-    out.participants = value.participantes.map((item) => person(item as Record<string, unknown>, direction));
+    out.participants = value.participants.map((item) => person(item as Record<string, unknown>, direction));
+  if (direction === "wire" && Array.isArray(value.participants))
+    out.participants = value.participants.map((item) => person(item as Record<string, unknown>, direction));
   if (value.permissions !== undefined || value.permissoes !== undefined) {
     out[direction === "wire" ? "permissions" : "permissoes"] = permissionTable(
       direction === "wire" ? value.permissoes : value.permissions,
@@ -293,25 +382,25 @@ function room(value: Record<string, unknown>, direction: Direction): Record<stri
 
 function person(value: Record<string, unknown>, direction: Direction): Record<string, unknown> {
   const out = base(value, direction === "wire" ? BASE_TO_WIRE : BASE_TO_INTERNAL, direction === "wire" ? VALUE_TO_WIRE : VALUE_TO_INTERNAL) as Record<string, unknown>;
-  const name = direction === "wire" ? value.name ?? value.nome ?? value.usuario : value.userName;
+  const name = direction === "wire" ? value.name ?? value.nome ?? value.userName : value.userName;
   if (name !== undefined) {
     out[direction === "wire" ? "userName" : "name"] = name;
-    if (direction === "internal") out.usuario = name;
+    if (direction === "internal") out.userName = name;
     delete out[direction === "wire" ? "name" : "userName"];
     delete out[direction === "wire" ? "nome" : "userName"];
-    if (direction === "wire") delete out.usuario;
+    if (direction === "wire") delete out.userName;
   }
-  const display = direction === "wire" ? value.exibicao : value.displayName;
+  const display = direction === "wire" ? value.displayName : value.displayName;
   if (display !== undefined) {
-    out[direction === "wire" ? "displayName" : "exibicao"] = display;
-    delete out[direction === "wire" ? "exibicao" : "displayName"];
+    out[direction === "wire" ? "displayName" : "displayName"] = display;
+    delete out[direction === "wire" ? "displayName" : "displayName"];
   }
-  const roles = direction === "wire" ? value.cargos : value.roles;
+  const roles = direction === "wire" ? value.roles : value.roles;
   if (Array.isArray(roles)) {
-    out[direction === "wire" ? "roles" : "cargos"] = roles.map((item) =>
+    out[direction === "wire" ? "roles" : "roles"] = roles.map((item) =>
       role(item as Record<string, unknown>, direction),
     );
-    delete out[direction === "wire" ? "cargos" : "roles"];
+    delete out[direction === "wire" ? "roles" : "roles"];
   }
   return out;
 }
@@ -379,10 +468,82 @@ const ENGLISH_TYPES = new Set([
   "renew",
 ]);
 
+const ENGLISH_ROOMS = new Set([
+  "rooms",
+  "room-created",
+  "room:opened",
+  "room:joined",
+  "password-required",
+  "access-denied",
+  "access-removed",
+  "room-deleted",
+  "room:permissions",
+  "room:group:permissions",
+  "room:permission",
+  "room:group:permission",
+  "room:groups",
+  "room:groups:save",
+  "room:error",
+  "room:people",
+  "room:commands",
+  "server:people",
+  "bot:action",
+  "bot:action:result",
+  "room:network:state",
+  "room:network:credentials",
+  "room:network:set",
+  "room:network:join",
+  "room:network:status",
+  "room:inherit",
+  "room:delete",
+  "room:open",
+  "join-room",
+  "create-room",
+  "leave-room",
+  "move:member",
+  "member:moved",
+  "presence",
+  "status",
+  "peer-joined",
+  "peer-updated",
+  "peer-left",
+  "shake",
+  "signal",
+  "ice-config",
+  "ping",
+  "pong",
+  "error",
+  "session",
+  "eco",
+]);
+
 function translateMessage(value: Record<string, unknown>, direction: Direction): Record<string, unknown> {
   const type = String(value.type);
   // These messages already speak the English contract end-to-end.
   if (ENGLISH_TYPES.has(type) || type.startsWith("chat:") || type.startsWith("effect:") || type.startsWith("role:") || type.startsWith("member:")) return { ...value };
+  if (ENGLISH_ROOMS.has(type)) {
+    if (type === "room:permissions" || type === "room:group:permissions") {
+      const out = { ...value };
+      if (value.permissions !== undefined)
+        out.permissions = permissionTable(value.permissions, direction);
+      if (value.group && typeof value.group === "object") {
+        const group = value.group as Record<string, unknown>;
+        out.group =
+          group.permissions !== undefined
+            ? {
+                ...group,
+                permissions: permissionTable(group.permissions, direction),
+              }
+            : group;
+      }
+      return out;
+    }
+    if (type === "room:permission" || type === "room:group:permission")
+      return permissionMessage(value, direction);
+    if ((type === "room:groups" || type === "room:groups:save") && value.layout !== undefined)
+      return { ...value, layout: layoutTranslation(value.layout, direction) };
+    return { ...value };
+  }
   // WebRTC signaling and ICE configuration are opaque: `description`,
   // `candidate`, `username` and `credential` are browser objects/protocol
   // fields. Translating `credential` to `credencial` made the client drop every
@@ -403,7 +564,7 @@ function translateMessage(value: Record<string, unknown>, direction: Direction):
   if (type === "rooms" && Array.isArray(value.rooms)) {
     out.rooms = value.rooms.map((item) => room(item as Record<string, unknown>, direction));
   }
-  if (type === "room-created" || type === "room-aberta" || type === "room-open" || type === "room:opened") {
+  if (type === "room-created" || type === "room:opened" || type === "room-open" || type === "room:opened") {
     const name = direction === "wire" ? value.name : value.roomName;
     if (name !== undefined) {
       out[direction === "wire" ? "roomName" : "name"] = name;
@@ -428,7 +589,7 @@ function translateMessage(value: Record<string, unknown>, direction: Direction):
     if (value.perfil && typeof value.perfil === "object") out.profile = person(value.perfil as Record<string, unknown>, direction);
     if (value.profile && typeof value.profile === "object") out[direction === "wire" ? "profile" : "perfil"] = person(value.profile as Record<string, unknown>, direction);
   }
-  if (type === "resumed" || type === "retomado") {
+  if (type === "resumed" || type === "resumed") {
     const name = direction === "wire" ? value.name : value.userName;
     if (name !== undefined) {
       out[direction === "wire" ? "userName" : "name"] = name;
@@ -455,7 +616,7 @@ function translateMessage(value: Record<string, unknown>, direction: Direction):
     if (Array.isArray(value.mensagens)) out.messages = value.mensagens.map((item) => chatMessage(item as Record<string, unknown>, direction));
     if (Array.isArray(value.messages)) out[direction === "wire" ? "messages" : "mensagens"] = value.messages.map((item) => chatMessage(item as Record<string, unknown>, direction));
   }
-  if (type === "sala:comandos" || type === "room:commands") {
+  if (type === "room:commands" || type === "room:commands") {
     if (Array.isArray(value.bots)) {
       out.bots = value.bots.map((bot) => {
         const mapped = person(bot as Record<string, unknown>, direction);
@@ -465,9 +626,9 @@ function translateMessage(value: Record<string, unknown>, direction: Direction):
       });
     }
   }
-  if (type === "cargo:lista" || type === "role:listed") {
-    if (Array.isArray(value.cargos)) out.roles = value.cargos.map((item) => base(item, direction === "wire" ? BASE_TO_WIRE : BASE_TO_INTERNAL, direction === "wire" ? VALUE_TO_WIRE : VALUE_TO_INTERNAL));
-    if (Array.isArray(value.roles)) out[direction === "wire" ? "roles" : "cargos"] = value.roles.map((item) => base(item, direction === "wire" ? BASE_TO_WIRE : BASE_TO_INTERNAL, direction === "wire" ? VALUE_TO_WIRE : VALUE_TO_INTERNAL));
+  if (type === "role:lista" || type === "role:listed") {
+    if (Array.isArray(value.roles)) out.roles = value.roles.map((item) => base(item, direction === "wire" ? BASE_TO_WIRE : BASE_TO_INTERNAL, direction === "wire" ? VALUE_TO_WIRE : VALUE_TO_INTERNAL));
+    if (Array.isArray(value.roles)) out[direction === "wire" ? "roles" : "roles"] = value.roles.map((item) => base(item, direction === "wire" ? BASE_TO_WIRE : BASE_TO_INTERNAL, direction === "wire" ? VALUE_TO_WIRE : VALUE_TO_INTERNAL));
   }
   if (type === "membro:lista" || type === "member:listed") {
     if (Array.isArray(value.membros)) out.members = value.membros.map((item) => person(item as Record<string, unknown>, direction));
@@ -489,22 +650,22 @@ function translateMessage(value: Record<string, unknown>, direction: Direction):
   if (type === "peer-joined" || type === "peer-updated") {
     if (value.peer && typeof value.peer === "object") out.peer = person(value.peer as Record<string, unknown>, direction);
   }
-  if (type === "sala:pessoas" || type === "room:people") {
+  if (type === "room:people" || type === "room:people") {
     if (Array.isArray(value.pessoas)) out.people = value.pessoas.map((item) => person(item as Record<string, unknown>, direction));
     if (Array.isArray(value.people)) out[direction === "wire" ? "people" : "pessoas"] = value.people.map((item) => person(item as Record<string, unknown>, direction));
     const err = direction === "wire" ? value.erro : value.error;
     if (err !== undefined) out[direction === "wire" ? "error" : "erro"] = err;
   }
-  if (type === "cargo:lista" || type === "role:listed") {
-    const list = direction === "wire" ? value.cargos : value.roles;
-    if (Array.isArray(list)) out[direction === "wire" ? "roles" : "cargos"] = list.map((item) => role(item as Record<string, unknown>, direction));
+  if (type === "role:lista" || type === "role:listed") {
+    const list = direction === "wire" ? value.roles : value.roles;
+    if (Array.isArray(list)) out[direction === "wire" ? "roles" : "roles"] = list.map((item) => role(item as Record<string, unknown>, direction));
   }
-  if (type === "cargo:criado" || type === "cargo:atualizado" || type === "role:created" || type === "role:updated") {
-    const item = direction === "wire" ? value.cargo : value.role;
+  if (type === "role:criado" || type === "role:atualizado" || type === "role:created" || type === "role:updated") {
+    const item = direction === "wire" ? value.role : value.role;
     if (item && typeof item === "object")
-      out[direction === "wire" ? "role" : "cargo"] = role(item as Record<string, unknown>, direction);
+      out[direction === "wire" ? "role" : "role"] = role(item as Record<string, unknown>, direction);
   }
-  if (type === "cargo:removido" || type === "role:removed") out.id = value.id;
+  if (type === "role:removido" || type === "role:removed") out.id = value.id;
   if (type === "membro:atualizado" || type === "member:updated") {
     const item = direction === "wire" ? value.membro : value.member;
     if (item && typeof item === "object")
@@ -522,7 +683,7 @@ function translateMessage(value: Record<string, unknown>, direction: Direction):
     const msg = direction === "wire" ? value.mensagem : value.message;
     if (msg && typeof msg === "object") out[direction === "wire" ? "message" : "mensagem"] = chatMessage(msg as Record<string, unknown>, direction);
   }
-  if (type === "error" || type === "auth-error" || type === "sala:erro" || type === "room:error") {
+  if (type === "error" || type === "auth-error" || type === "room:error" || type === "room:error") {
     out.message = value.message;
   }
   if (type === "retomada-falhou" || type === "resume-failed") {

@@ -65,7 +65,7 @@ describe("moderation menu", () => {
 
     expect(runtime.moderateUser).toHaveBeenCalledWith(
       "mutar",
-      { id: "peer-2", contaId: undefined, nome: "Marina", tag: "marina" },
+      { id: "peer-2", accountId: undefined, nome: "Marina", tag: "marina" },
       true,
       undefined,
       undefined,
@@ -88,7 +88,7 @@ describe("moderation menu", () => {
       "banir",
       {
         id: "peer-2",
-        contaId: undefined,
+        accountId: undefined,
         nome: "Marina",
         tag: "marina",
       },

@@ -7,22 +7,22 @@ import { applyCommand, commandInProgress, filterCommands } from "./commands";
 const BOTS: BotWithCommands[] = [
   {
     id: "b1",
-    usuario: "musica",
-    exibicao: "Música",
+    userName: "musica",
+    displayName: "Música",
     prefix: "!",
-    comandos: [
-      { nome: "tocar", descricao: "toca uma faixa" },
-      { nome: "parar" },
+    commands: [
+      { commandName: "tocar", description: "toca uma faixa" },
+      { commandName: "parar" },
     ],
   },
   {
     id: "b2",
-    usuario: "sino",
+    userName: "sino",
     prefix: "!",
-    comandos: [{ nome: "ping", descricao: "responde pong" }],
+    commands: [{ commandName: "ping", description: "responde pong" }],
   },
   // Channel without prefix: does not enter autocomplete.
-  { id: "b3", usuario: "mudo", prefix: null, comandos: [{ nome: "nada" }] },
+  { id: "b3", userName: "mudo", prefix: null, commands: [{ commandName: "nada" }] },
 ];
 
 describe("typing command", () => {

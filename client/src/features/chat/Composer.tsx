@@ -73,14 +73,14 @@ export function Composer() {
     const trimmed = text.trimStart();
     if (!trimmed) return null;
     for (const bot of channelBots ?? []) {
-      const prefix = bot.prefix ?? bot.prefixo;
+      const prefix = bot.prefix;
       if (!prefix || !trimmed.startsWith(prefix)) continue;
       const name = trimmed.slice(prefix.length).split(/\s/)[0] ?? "";
       if (!name) continue;
-      const found = (bot.comandos ?? []).find(
-        (item) => item.nome.toLowerCase() === name.toLowerCase(),
+      const found = (bot.commands ?? []).find(
+        (item) => item.commandName.toLowerCase() === name.toLowerCase(),
       );
-      if (found) return { prefix, name: found.nome };
+      if (found) return { prefix, name: found.commandName };
     }
     return null;
   }, [text, channelBots]);
@@ -123,17 +123,17 @@ export function Composer() {
     // The list is resent with each permission change; the object in the room comes from
     // `room-joined` and may be old. The list rules.
     const summary = state.rooms.find((item) => item.code === chatRoom);
-    if (summary) return summary.podeConversar !== false;
+    if (summary) return summary.canChat !== false;
     if (state.room && state.room.code === chatRoom)
-      return state.room.podeConversar !== false;
+      return state.room.canChat !== false;
     return true;
   });
   const canAttach = useCall((state) => {
     if (state.mode === "local") return true;
     const summary = state.rooms.find((item) => item.code === chatRoom);
-    if (summary) return summary.podeAnexar !== false;
+    if (summary) return summary.canAttach !== false;
     if (state.room && state.room.code === chatRoom)
-      return state.room.podeAnexar !== false;
+      return state.room.canAttach !== false;
     return true;
   });
 

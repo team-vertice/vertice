@@ -15,8 +15,8 @@ vi.mock("@/lib/chat/client", () => ({
 }));
 
 const QUEM_VE = [
-  { usuario: "marina", exibicao: "Marina Costa", online: true },
-  { usuario: "zeca", exibicao: "zeca", online: true },
+  { userName: "marina", displayName: "Marina Costa", online: true },
+  { userName: "zeca", displayName: "zeca", online: true },
 ];
 
 const message = (text: string): ChatMessage => ({

@@ -154,9 +154,9 @@ describe("room VPN over the wire", () => {
     );
     third.send({ type: "room:network:join", code });
     const full = await third.expect(
-      (message) => message.type === "sala:erro" && /cheia|limite/i.test(message.message),
+      (message) => message.type === "room:error" && /cheia|limite/i.test(message.message),
     );
-    assert.equal(full.rede, true);
+    assert.equal(full.network, true);
 
     const list = await owner.expect(
       (message) =>

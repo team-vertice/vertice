@@ -189,7 +189,7 @@ export const useCall = create<CallState>((set) => ({
   setConnection: (connection) => set({ connection }),
   setRooms: (rooms) => set({ rooms }),
   setRoom: (room) => set({ room }),
-  // The server broadcasts `sala:rede:estado` on every VPN connect/disconnect;
+  // The server broadcasts `room:network:state` on every VPN connect/disconnect;
   // the open room and the sidebar entry must follow it immediately instead of
   // waiting for the next room snapshot.
   updateRoomNetwork: (code, vpn) =>

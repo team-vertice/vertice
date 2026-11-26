@@ -51,7 +51,7 @@ export const useCommands = create<CommandsState>((set) => ({
 export const channelPrefixes = (bots: BotWithCommands[] | undefined): string[] => [
   ...new Set(
     (bots ?? [])
-      .map((bot) => bot.prefix ?? bot.prefixo)
+      .map((bot) => bot.prefix)
       .filter((prefix): prefix is string => Boolean(prefix)),
   ),
 ];

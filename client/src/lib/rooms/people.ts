@@ -16,10 +16,10 @@ export function connectPeople({ channel }: { channel: PeopleChannel }): () => vo
   const people = () => usePeople.getState();
   const unsubscribe = channel.onMessage((message) => {
     switch (message.type) {
-      case "sala:pessoas":
-        people().apply(message.code, message.pessoas ?? [], message.erro ?? null);
+      case "room:people":
+        people().apply(message.code, message.people ?? [], message.error ?? null);
         return;
-      case "room-apagada":
+      case "room-deleted":
         people().forget(message.code);
         return;
       // A new socket starts without subscriptions: the server only remembers
@@ -28,7 +28,7 @@ export function connectPeople({ channel }: { channel: PeopleChannel }): () => vo
       // (server restart, expired seat, a connection that stayed on the home).
       case "auth":
       case "authenticated":
-      case "retomado":
+      case "resumed":
         resubscribePeople();
         return;
     }
@@ -41,7 +41,7 @@ export function connectPeople({ channel }: { channel: PeopleChannel }): () => vo
 
 /**
  * Ask for the room list. The server responds and starts notifying you of changes
- * (entered, left, went offline) for the same `sala:pessoas`, so a list already
+ * (entered, left, went offline) for the same `room:people`, so a list already
  * received does not need to be requested again — only when the previous request failed.
  */
 export function requestPeople(
@@ -59,8 +59,8 @@ export function requestPeople(
 /** Sends the request without touching the store (used by the resubscription). */
 function subscribe(key: string): void {
   if (!connection) return;
-  if (key) connection.send({ type: "sala:pessoas", code: key });
-  else connection.send({ type: "pessoas:servidor" });
+  if (key) connection.send({ type: "room:people", code: key });
+  else connection.send({ type: "server:people" });
 }
 
 /**

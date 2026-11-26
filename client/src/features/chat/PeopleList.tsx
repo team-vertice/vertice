@@ -25,30 +25,30 @@ function PersonRow({
   const state = t(`presence.${status}`);
   // The nickname is the name that appears in the chat (and what is typed after the `@`). The
   // login is on the side, small, when it is different.
-  const name = person.exibicao ?? person.usuario;
+  const name = person.displayName ?? person.userName;
   return (
     <li
       className="people-row"
       data-online={online}
       data-status={person.status ?? undefined}
-      data-testid={`person-${code ?? "server"}-${person.usuario}`}
+      data-testid={`person-${code ?? "server"}-${person.userName}`}
       data-moderation=""
-      data-target-account-id={person.contaId ?? ""}
-      data-target-name={person.exibicao ?? person.usuario}
-      data-target-tag={person.usuario}
+      data-target-account-id={person.accountId ?? ""}
+      data-target-name={person.displayName ?? person.userName}
+      data-target-tag={person.userName}
       data-target-online={online ? "1" : "0"}
       data-target-bot={person.bot ? "1" : undefined}
       data-target-server-muted={person.serverMuted ? "1" : "0"}
       data-target-server-deafened={person.serverDeafened ? "1" : "0"}
-      data-profile-user-name={person.usuario}
+      data-profile-user-name={person.userName}
       data-profile-name={name}
-      data-profile-account-id={person.contaId ?? ""}
+      data-profile-account-id={person.accountId ?? ""}
       data-profile-avatar={person.avatar ?? ""}
       data-profile-avatar-mime={person.avatarMime ?? ""}
-      data-profile-owner={person.dono ? "1" : "0"}
+      data-profile-owner={person.owner ? "1" : "0"}
       data-profile-bot={person.bot ? "1" : undefined}
-      data-profile-role={JSON.stringify(person.cargo ?? null)}
-      data-profile-roles={JSON.stringify(person.cargos ?? [])}
+      data-profile-role={JSON.stringify(person.role ?? null)}
+      data-profile-roles={JSON.stringify(person.roles ?? [])}
     >
       <UserAvatar
         name={name}
@@ -58,10 +58,10 @@ function PersonRow({
       />
       <span className="people-name">
         {name}
-        {person.exibicao && person.exibicao !== person.usuario && (
-          <small className="people-login">@{person.usuario}</small>
+        {person.displayName && person.displayName !== person.userName && (
+          <small className="people-login">@{person.userName}</small>
         )}
-        {person.visitante && <small> {t("chat.people.guest")}</small>}
+        {person.guest && <small> {t("chat.people.guest")}</small>}
         {person.bot && (
           <small className="people-bot" title={t("chat.people.bot")}>
             BOT
@@ -69,9 +69,9 @@ function PersonRow({
         )}
         <RoleBadge
           role={
-            person.dono
+            person.owner
               ? { name: t("auth.account.owner"), color: "#f0c674" }
-              : (person.cargo ?? null)
+              : (person.role ?? null)
           }
           small
         />
@@ -102,7 +102,7 @@ function PeopleGroup({
       <ul className="people-list">
         {people.map((person) => (
           <PersonRow
-            key={`${person.visitante ? "v" : "c"}:${person.usuario}`}
+            key={`${person.guest ? "v" : "c"}:${person.userName}`}
             code={code}
             person={person}
           />

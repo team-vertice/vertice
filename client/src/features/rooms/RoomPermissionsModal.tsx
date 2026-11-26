@@ -131,7 +131,7 @@ export function RoomPermissionsModal({ code, group = null, onClose }: Props) {
     state.rooms.find((item) => item.code === code),
   );
   const vpnAvailable = useCall((state) => state.vpnAvailable);
-  const roomType = roomItem?.tipo ?? "voz";
+  const roomType = roomItem?.kind ?? "voice";
   const [vpnActive, setVpnActive] = useState(false);
   const [vpnCapacity, setVpnCapacity] = useState(8);
   const roles = useRoomPermissions((state) => state.roles);
@@ -217,7 +217,7 @@ export function RoomPermissionsModal({ code, group = null, onClose }: Props) {
       .filter(
         (item) =>
           Boolean(group) ||
-          roomType !== "texto" ||
+          roomType !== "text" ||
           (item.category ?? byKey.get(item.key)?.category) !== "voz",
       )
       .map((item) => {
@@ -381,11 +381,11 @@ export function RoomPermissionsModal({ code, group = null, onClose }: Props) {
       )}
 
       {!editingGroup &&
-        roomType === "voz" &&
+        roomType === "voice" &&
         vpnAvailable &&
         Boolean(window.vertice?.vpn) &&
         !isMobileDevice() &&
-        (roomItem?.podeGerenciarRede || roomItem?.gerenciar) && (
+        (roomItem?.canManageNetwork || roomItem?.manage) && (
           <section className="room-permissions__network" data-testid="room-network">
             <div className="room-permissions__network-header">
               <div>

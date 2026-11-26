@@ -162,7 +162,7 @@ export function ModerationMenu() {
       item.action,
       {
         id: target.id,
-        contaId: target.accountId,
+        accountId: target.accountId,
         nome: target.name,
         tag: target.tag,
       },

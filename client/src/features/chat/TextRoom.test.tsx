@@ -13,11 +13,11 @@ const chat = await import("@/lib/chat/client");
 
 const ROOM: Room = {
   code: "MURAL",
-  name: "Mural",
+  roomName: "Mural",
   description: "room de messageText",
   icon: "✎",
-  tipo: "texto",
-  podeConversar: true,
+  kind: "text",
+  canChat: true,
 };
 
 const message = (extra: Partial<ChatMessage> = {}): ChatMessage => ({
@@ -44,12 +44,12 @@ function open({ room = {}, chat = {} }: { room?: Partial<Room>; chat?: object } 
     rooms: [
       {
         code: "MURAL",
-        name: "Mural",
+        roomName: "Mural",
         description: "",
         icon: "✎",
-        tipo: "texto",
+        kind: "text",
         count: 1,
-        podeConversar: room.podeConversar !== false,
+        canChat: room.canChat !== false,
       },
     ],
   });
@@ -84,7 +84,7 @@ describe("text room", () => {
   });
 
   it("respects permission to chat", () => {
-    open({ room: { podeConversar: false } });
+    open({ room: { canChat: false } });
     render(<TextRoom />);
     expect(screen.getByTestId("chat-bloqueado")).toBeInTheDocument();
     expect(screen.queryByTestId("chat-field")).toBeNull();

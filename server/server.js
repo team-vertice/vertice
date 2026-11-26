@@ -1385,7 +1385,7 @@ function updateNetworkConnection(socket, message) {
   const room = rooms.get(socket.roomCode);
   const member = room?.members.get(socket.id);
   if (!member) return;
-  const connected = Boolean(message.conectado);
+  const connected = Boolean(message.conectado ?? message.conectados);
 
   // Two people may race for the last slot: the report is the authoritative
   // point, even though the credentials were handed out after a capacity check.

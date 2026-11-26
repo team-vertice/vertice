@@ -6,29 +6,29 @@ import { RoomPreview } from "./RoomPreview";
 
 const ROOM: RoomSummary = {
   code: "PATIO",
-  name: "Pátio",
+  roomName: "Pátio",
   description: "conversa leve",
   icon: "⌁",
-  tipo: "voz",
+  kind: "voice",
   count: 2,
-  participantes: [
+  participants: [
     {
       id: "p1",
-      name: "ana",
+      userName: "ana",
       account: true,
       muted: false,
       screenSharing: false,
       deafened: false,
-      cargo: { name: "DJ", color: "#c7f277" },
+      role: { name: "DJ", color: "#c7f277" },
     },
     {
       id: "p2",
-      name: "zeca",
+      userName: "zeca",
       account: false,
       muted: true,
       screenSharing: false,
       deafened: false,
-      cargo: null,
+      role: null,
     },
   ],
 };
@@ -49,14 +49,14 @@ describe("spy voice room", () => {
   });
 
   it("an empty room stays highlighted", () => {
-    render(<RoomPreview room={{ ...ROOM, count: 0, participantes: [] }} />);
+    render(<RoomPreview room={{ ...ROOM, count: 0, participants: [] }} />);
     expect(screen.getByTestId("preview-count")).toHaveTextContent("0");
     expect(screen.getByTestId("empty-preview")).toHaveTextContent(/sala vazia/i);
   });
 
   it("remembers which call the person continues on", () => {
     useCall.setState({
-      room: { code: "ESTUDIO", name: "Estúdio", description: "", icon: "◒", tipo: "voz" },
+      room: { code: "ESTUDIO", roomName: "Estúdio", description: "", icon: "◒", kind: "voice" },
     });
     render(<RoomPreview room={ROOM} />);
     expect(screen.getByTestId("notice-preview")).toHaveTextContent(/continua na voz em Estúdio/i);
@@ -70,25 +70,25 @@ describe("bot in the room", () => {
         room={{
           ...ROOM,
           count: 2,
-          participantes: [
+          participants: [
             {
               id: "b1",
-              name: "Rádio",
+              userName: "Rádio",
               account: false,
               muted: false,
               screenSharing: false,
               deafened: false,
-              cargo: null,
+              role: null,
               bot: true,
             },
             {
               id: "p1",
-              name: "ana",
+              userName: "ana",
               account: true,
               muted: false,
               screenSharing: false,
               deafened: false,
-              cargo: null,
+              role: null,
             },
           ],
         }}

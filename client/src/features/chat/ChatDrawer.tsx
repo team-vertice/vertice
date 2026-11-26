@@ -28,7 +28,7 @@ export function ChatDrawer({ detached = false }: { detached?: boolean }) {
   const readCode = useChat((state) => state.room);
   const readRoomName = useCall(
     (state) =>
-      state.rooms.find((s) => s.code === readCode)?.name ?? readCode,
+      state.rooms.find((s) => s.code === readCode)?.roomName ?? readCode,
   );
   const { selectTab, setNotice, detach, collapse } = useChat.getState();
   // Those who only read from the outside also stop reading when closing.

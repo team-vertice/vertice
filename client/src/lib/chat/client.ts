@@ -50,14 +50,14 @@ export function connectChat(newConnection: ChatConnection): () => void {
         requestHistory();
         return;
       case "room-created":
-        // Text room created: the server already opens the channel (`room-aberta`), but
+        // Text room created: the server already opens the channel (`room:opened`), but
         // the history arrives first — the local selection needs to be ready.
-        if (message.tipo === "texto") {
+        if (message.kind === "text") {
           chat().peekRoom(message.code);
           chat().closeChat();
         }
         return;
-      case "retomado": {
+      case "resumed": {
         // Messages may have arrived during the fall: ask for everything again.
         const openRoom = useCall.getState().textRoom;
         if (openRoom && chat().room === openRoom.code) {
@@ -65,7 +65,7 @@ export function connectChat(newConnection: ChatConnection): () => void {
           // connection) with the password that has already been used.
           chat().setLoading(true);
           connection?.channel.send({
-            type: "sala:abrir",
+            type: "room:open",
             code: openRoom.code,
             password: textPasswords.get(openRoom.code),
           });
@@ -117,14 +117,14 @@ export function connectChat(newConnection: ChatConnection): () => void {
         return;
       // Crashes when opening a text room: local selection cannot stay
       // pointing to a room that the server did not open.
-      case "senha-necessaria":
-      case "sala:erro":
-        if (message.texto) {
+      case "password-required":
+      case "room:error":
+        if (message.text) {
           chat().joinRoom(null);
           chat().closeChat();
         }
         return;
-      case "acesso-negado":
+      case "access-denied":
         if (chat().outside && chat().room === message.code) {
           chat().joinRoom(null);
           chat().closeChat();
@@ -149,17 +149,17 @@ export function leaveChat(): void {
 
 /**
  * Open a text room in the center: read and write without joining the call. The
- * server checks access/password and responds `room-aberta`.
+ * server checks access/password and responds `room:opened`.
  */
 export function openTextRoom(code: string, password?: string): void {
   const room = useCall.getState().rooms.find((item) => item.code === code);
-if (!room || room.tipo !== "texto") return;
+if (!room || room.kind !== "text") return;
   if (password) textPasswords.set(code, password);
   useCall.getState().closePasswordPrompt();
   // The history is only included if the room is already chosen on the client's side.
   useChat.getState().peekRoom(code);
   useChat.getState().closeChat();
-  connection?.channel.send({ type: "sala:abrir", code, password });
+  connection?.channel.send({ type: "room:open", code, password });
 }
 
 /**

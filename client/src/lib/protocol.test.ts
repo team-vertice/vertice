@@ -21,19 +21,19 @@ describe("English wire protocol", () => {
     const internal = fromWire<any>(wire);
     expect(internal.rooms[0]).toMatchObject({
       code: "PATIO",
-      name: "Pátio",
+      roomName: "Pátio",
       description: "conversa leve",
       icon: "⌁",
-      tipo: "voz",
-      protegida: false,
+      kind: "voice",
+      protected: false,
     });
-    expect(internal.rooms[0].participantes[0].name).toBe("César");
+    expect(internal.rooms[0].participants[0].userName).toBe("César");
   });
 
   it("keeps the icon and description on the way out", () => {
     const internal = {
       type: "rooms",
-      rooms: [{ code: "PATIO", name: "Pátio", description: "conversa leve", icon: "⌁", tipo: "voz", protegida: false, count: 2 }],
+      rooms: [{ code: "PATIO", roomName: "Pátio", description: "conversa leve", icon: "⌁", kind: "voice", protected: false, count: 2 }],
     };
     const wire = toWire(internal as any) as { rooms: Record<string, unknown>[] };
     expect(wire.rooms[0]).toMatchObject({
@@ -43,6 +43,53 @@ describe("English wire protocol", () => {
       icon: "⌁",
       kind: "voice",
       protected: false,
+    });
+  });
+
+  it("translates the group layout and the exception table", () => {
+    const wire = {
+      type: "room:groups",
+      canEdit: true,
+      layout: {
+        groups: [
+          {
+            id: "g1",
+            groupName: "Salas",
+            rooms: ["PATIO"],
+            permissions: { "@all": { access: "allow" } },
+          },
+        ],
+        loose: ["MURAL"],
+      },
+    };
+    const internal = fromWire<any>(wire);
+    expect(internal.layout).toEqual({
+      grupos: [
+        {
+          id: "g1",
+          nome: "Salas",
+          salas: ["PATIO"],
+          permissoes: { "@all": { acessar: "permitir" } },
+        },
+      ],
+      soltas: ["MURAL"],
+    });
+    expect(toWire(internal as any)).toMatchObject(wire);
+  });
+
+  it("translates a single permission target, key and value", () => {
+    expect(
+      toWire({
+        type: "room:permission",
+        code: "PATIO",
+        target: "cargo:dj",
+        key: "conversar",
+        value: "negar",
+      } as any),
+    ).toMatchObject({
+      target: "role:dj",
+      key: "chat",
+      value: "deny",
     });
   });
 

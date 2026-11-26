@@ -28,10 +28,10 @@ describe("call store", () => {
   it("keeps the VPN count of the open room and of the sidebar in sync", () => {
     const vpn = { enabled: true, capacity: 8, connected: 0 };
     useCall.setState({
-      room: { code: "PATIO", name: "Pátio", vpn } as never,
+      room: { code: "PATIO", roomName: "Pátio", vpn } as never,
       rooms: [
-        { code: "PATIO", name: "Pátio", vpn } as never,
-        { code: "OUTRA", name: "Outra", vpn: { ...vpn } } as never,
+        { code: "PATIO", roomName: "Pátio", vpn } as never,
+        { code: "OUTRA", roomName: "Outra", vpn: { ...vpn } } as never,
       ],
     });
 

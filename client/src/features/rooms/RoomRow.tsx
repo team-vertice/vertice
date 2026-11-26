@@ -98,23 +98,23 @@ function RoomMember({
       data-state={state}
       data-moderation=""
       data-target-id={person.id}
-      data-target-account-id={person.contaId ?? ""}
-      data-target-name={person.name}
-      data-target-tag={person.usuario ?? person.name}
+      data-target-account-id={person.accountId ?? ""}
+      data-target-name={person.displayName ?? person.userName}
+      data-target-tag={person.userName}
       data-target-online="1"
       data-target-bot={person.bot ? "1" : undefined}
       data-target-self={selfId ? "1" : undefined}
       data-target-server-muted={person.serverMuted ? "1" : "0"}
       data-target-server-deafened={person.serverDeafened ? "1" : "0"}
-      data-profile-user-name={person.usuario ?? person.name}
-      data-profile-name={person.name}
-      data-profile-account-id={person.contaId ?? ""}
+      data-profile-user-name={person.userName}
+      data-profile-name={person.displayName ?? person.userName}
+      data-profile-account-id={person.accountId ?? ""}
       data-profile-avatar={person.avatar ?? ""}
       data-profile-avatar-mime={person.avatarMime ?? ""}
-      data-profile-owner={person.cargo?.owner ? "1" : "0"}
+      data-profile-owner={person.role?.owner ? "1" : "0"}
       data-profile-bot={person.bot ? "1" : undefined}
-      data-profile-role={JSON.stringify(person.cargo ?? null)}
-      data-profile-roles={JSON.stringify(person.cargos ?? [])}
+      data-profile-role={JSON.stringify(person.role ?? null)}
+      data-profile-roles={JSON.stringify(person.roles ?? [])}
       data-movable={draggable ? "1" : undefined}
       title={draggable ? t("rooms.room.dragMember") : undefined}
       onPointerDown={(event) => {
@@ -142,7 +142,7 @@ function RoomMember({
             document.body.classList.add("move-member-active");
             ghost = document.createElement("div");
             ghost.className = "drag-ghost";
-            ghost.textContent = person.name;
+            ghost.textContent = person.displayName ?? person.userName;
             document.body.append(ghost);
           }
           movement.preventDefault();
@@ -154,7 +154,7 @@ function RoomMember({
             .elementFromPoint(movement.clientX, movement.clientY)
             ?.closest<HTMLElement>("[data-code]");
           const destination =
-            found && found.dataset.type !== "texto" ? found : null;
+            found && found.dataset.type !== "text" ? found : null;
           if (target !== destination) target?.classList.remove("is-drop-member");
           target = destination;
           if (target) target.classList.add("is-drop-member");
@@ -177,14 +177,14 @@ function RoomMember({
       }}
     >
       <UserAvatar
-        name={person.name}
+        name={person.displayName ?? person.userName}
         avatar={person.avatar}
         avatarMime={person.avatarMime}
         speaking={talking}
         colorIndex={index}
       />
       <span className="room-member-name">
-        {person.name}
+        {person.displayName ?? person.userName}
         {selfId && <small> {t("rooms.room.you")}</small>}
       </span>
       {person.vpn && <VpnBadge ip={person.vpnIp} />}
@@ -225,14 +225,14 @@ export function RoomRow({
 }: Props) {
   const { t } = useTranslation();
   const speaking = useSpeaking();
-  const isText = item.tipo === "texto";
+  const isText = item.kind === "text";
   return (
     <div
       className={`room-item${dragging ? " is-dragging" : ""}`}
       data-code={item.code}
-      data-type={item.tipo ?? "voz"}
+      data-type={item.kind ?? "voice"}
       onDragOver={(event) => {
-        if (!canMoveMembers || item.tipo === "texto") return;
+        if (!canMoveMembers || item.kind === "text") return;
         if (
           !event.dataTransfer.types.includes(
             "application/x-vertice-participante",
@@ -247,7 +247,7 @@ export function RoomRow({
         event.currentTarget.classList.remove("is-drop-member");
       }}
       onDrop={(event) => {
-        if (!canMoveMembers || item.tipo === "texto") return;
+        if (!canMoveMembers || item.kind === "text") return;
         const peerId = event.dataTransfer.getData(
           "application/x-vertice-participante",
         );
@@ -264,7 +264,7 @@ export function RoomRow({
             type="button"
             className="room-grip"
             title={t("rooms.room.dragTitle")}
-            aria-label={t("rooms.room.reorder", { nome: item.name })}
+            aria-label={t("rooms.room.reorder", { nome: item.roomName })}
             data-testid={`handle-${item.code}`}
             onPointerDown={(event) => drag.start(event, item.code)}
             onKeyDown={(event) => drag.onKey(event, item.code)}
@@ -295,8 +295,8 @@ export function RoomRow({
             {isText ? "#" : item.icon}
           </span>
           <span className="room-name">
-            {item.name}
-            {item.protegida && (
+            {item.roomName}
+            {item.protected && (
               <i
                 className="room-lock"
                 title={t("rooms.room.passwordTitle")}
@@ -331,12 +331,12 @@ export function RoomRow({
  * Permissions: only for those who manage it (Owner, Administrator,
  *               `gerenciar_salas` or creator).
  */}
-          {item.gerenciar && (
+          {item.manage && (
             <button
               type="button"
               className="room-chat"
-              title={t("rooms.room.permissions", { nome: item.name })}
-              aria-label={t("rooms.room.permissions", { nome: item.name })}
+              title={t("rooms.room.permissions", { nome: item.roomName })}
+              aria-label={t("rooms.room.permissions", { nome: item.roomName })}
               data-testid={`room-permissions-${item.code}`}
               onClick={() => onManage(item.code)}
             >
@@ -347,16 +347,16 @@ export function RoomRow({
           {/*
  * Read the chat without logging in: only in voice rooms without a password.
  */}
-          {!item.protegida && !isText && (
+          {!item.protected && !isText && (
             <button
               type="button"
               className={`room-chat${reading ? " is-reading" : ""}`}
               title={
                 reading
-                  ? t("rooms.room.chatOpenTitle", { nome: item.name })
-                  : t("rooms.room.readChatTitle", { nome: item.name })
+                  ? t("rooms.room.chatOpenTitle", { nome: item.roomName })
+                  : t("rooms.room.readChatTitle", { nome: item.roomName })
               }
-              aria-label={t("rooms.room.readChatTitle", { nome: item.name })}
+              aria-label={t("rooms.room.readChatTitle", { nome: item.roomName })}
               data-testid={`room-chat-${item.code}`}
               onClick={() => peekChat(item.code)}
             >
@@ -364,15 +364,15 @@ export function RoomRow({
             </button>
           )}
 
-          {!!item.participantes?.length && (
+          {!!item.participants?.length && (
             <button
               type="button"
               className="room-members-toggle"
               aria-expanded={!collapsed}
               aria-label={
                 collapsed
-                  ? t("rooms.room.showParticipants", { nome: item.name })
-                  : t("rooms.room.hideParticipants", { nome: item.name })
+                  ? t("rooms.room.showParticipants", { nome: item.roomName })
+                  : t("rooms.room.hideParticipants", { nome: item.roomName })
               }
               title={
                 collapsed
@@ -388,9 +388,9 @@ export function RoomRow({
         </div>
       </div>
 
-      {!!item.participantes?.length && !collapsed && (
+      {!!item.participants?.length && !collapsed && (
         <ul className="room-members" data-testid={`participants-${item.code}`}>
-          {item.participantes.map((person, index) => (
+          {item.participants.map((person, index) => (
             <RoomMember
               key={person.id}
               code={item.code}

@@ -25,9 +25,9 @@ function fakeWindow() {
       this.closed = true;
     }),
     focus: vi.fn(),
-    addEventListener: (tipo: string, f: () => void) => ouvintes.set(tipo, f),
-    removeEventListener: (tipo: string) => ouvintes.delete(tipo),
-    disparar: (tipo: string) => ouvintes.get(tipo)?.(),
+    addEventListener: (kind: string, f: () => void) => ouvintes.set(kind, f),
+    removeEventListener: (kind: string) => ouvintes.delete(kind),
+    disparar: (kind: string) => ouvintes.get(kind)?.(),
   };
 }
 

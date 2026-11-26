@@ -19,33 +19,33 @@ export interface CatalogItem {
 }
 
 interface WireCatalogItem {
-  chave: RoomPermission;
-  rotulo: string;
-  descricao: string;
-  categoria?: RoomPermissionCategory;
+  key: RoomPermission;
+  label: string;
+  description: string;
+  category?: RoomPermissionCategory;
 }
 
 interface WirePermissionTarget {
-  tipo: "sala" | "grupo";
+  type: "room" | "group";
   id: string;
-  nome?: string;
+  name?: string;
 }
 
 interface WireGroupState {
   id: string;
-  nome: string;
-  permissoes: RoomPermissions;
+  name: string;
+  permissions: RoomPermissions;
 }
 
 interface WirePermissionsResponse {
-  alvo: WirePermissionTarget;
-  permanente?: boolean;
-  herdaGrupo?: boolean;
-  grupo?: WireGroupState | null;
-  permissoes: RoomPermissions;
-  catalogo?: WireCatalogItem[];
-  cargos: Role[];
-  membros: RoomMember[];
+  target: WirePermissionTarget;
+  permanent?: boolean;
+  inheritsGroup?: boolean;
+  group?: WireGroupState | null;
+  permissions: RoomPermissions;
+  catalog?: WireCatalogItem[];
+  roles: Role[];
+  members: RoomMember[];
 }
 
 interface RoomPermissionsState {
@@ -119,20 +119,20 @@ export const useRoomPermissions = create<RoomPermissionsState>((set) => ({
     set({ target, catalog: ROOM_PERMISSION_CATALOG, ...EMPTY, loading: true }),
   close: () => set({ target: null, ...EMPTY }),
   apply: ({
-    alvo,
-    permanente,
-    herdaGrupo,
-    grupo,
-    permissoes,
-    catalogo,
-    cargos,
-    membros,
+    target: wireTarget,
+    permanent,
+    inheritsGroup,
+    group,
+    permissions,
+    catalog,
+    roles,
+    members,
   }) =>
     set((state) => {
       const target: PermissionTarget = {
-        type: alvo.tipo === "grupo" ? "group" : "room",
-        id: alvo.id,
-        name: alvo.nome,
+        type: wireTarget.type,
+        id: wireTarget.id,
+        name: wireTarget.name,
       };
       // Response from another target (screen switched or closed) does not overwrite anything.
       if (
@@ -142,25 +142,23 @@ export const useRoomPermissions = create<RoomPermissionsState>((set) => ({
       )
         return state;
       return {
-        permanent: Boolean(permanente),
-        inheritsGroup: Boolean(herdaGrupo),
-        group: grupo
-          ? { id: grupo.id, name: grupo.nome, permissions: grupo.permissoes }
-          : null,
+        permanent: Boolean(permanent),
+        inheritsGroup: Boolean(inheritsGroup),
+        group,
         loading: false,
         saving: false,
         error: null,
-        permissions: permissoes ?? {},
-        catalog: catalogo?.length
-          ? catalogo.map((item) => ({
-              key: item.chave,
-              label: item.rotulo,
-              description: item.descricao,
-              category: item.categoria ?? "geral",
+        permissions: permissions ?? {},
+        catalog: catalog?.length
+          ? catalog.map((item) => ({
+              key: item.key,
+              label: item.label,
+              description: item.description,
+              category: item.category ?? "geral",
             }))
           : state.catalog,
-        roles: cargos,
-        members: membros,
+        roles,
+        members,
       };
     }),
   setSaving: (saving) => set({ saving }),

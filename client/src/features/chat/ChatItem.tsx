@@ -84,7 +84,7 @@ export function ChatItem({ message }: { message: ChatMessage | DeletedChatMessag
     return null;
   });
   const canDelete =
-    chatSummary?.podeApagar ?? openRoom?.podeApagar ?? false;
+    chatSummary?.canDeleteMessages ?? openRoom?.canDeleteMessages ?? false;
   // Whoever views the channel is who can be mentioned — the same list as in autocomplete.
   const room = useChat((state) => state.room);
   const people = usePeople((state) => (room ? state.lists[room] : undefined));
@@ -97,20 +97,20 @@ export function ChatItem({ message }: { message: ChatMessage | DeletedChatMessag
   const command = useMemo<HighlightedCommand | undefined>(() => {
     if (!text) return undefined;
     for (const bot of bots ?? []) {
-      const prefix = bot.prefix ?? bot.prefixo;
+      const prefix = bot.prefix;
       if (!prefix) continue;
-      for (const item of bot.comandos ?? []) {
-        const complete = `${prefix}${item.nome}`;
+      for (const item of bot.commands ?? []) {
+        const complete = `${prefix}${item.commandName}`;
         if (!text.toLowerCase().startsWith(complete.toLowerCase())) continue;
         const after = text.charAt(complete.length);
         if (after && !/\s/.test(after)) continue;
-        return { prefix, name: item.nome };
+        return { prefix, name: item.commandName };
       }
     }
     return undefined;
   }, [text, bots]);
   const highlights = useMemo<MentionHighlights>(() => {
-    const handles = (people ?? []).map((person) => person.usuario);
+    const handles = (people ?? []).map((person) => person.userName);
     if (myHandle && !handles.includes(myHandle)) handles.push(myHandle);
     return { handles, myHandle };
   }, [people, myHandle]);

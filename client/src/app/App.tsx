@@ -124,7 +124,7 @@ export function App() {
   const peekedRoom =
     !textRoom && readingOutside
       ? (rooms.find(
-          (item) => item.code === readCode && item.tipo !== "texto",
+          (item) => item.code === readCode && item.kind !== "text",
         ) ?? null)
       : null;
 
@@ -231,7 +231,7 @@ export function App() {
     [],
   );
 
-  // roles too: the module listens to `cargo:*`/`membro:*` on the same channel.
+  // roles too: the module listens to `role:*`/`membro:*` on the same channel.
   useEffect(() => connectRoles({ channel: signalingChannel() }), []);
 
   // Permissions per room: same channel, other module.
@@ -290,7 +290,7 @@ export function App() {
         .getState()
         .rooms.find((item) => item.code === String(code).toUpperCase());
       setHome(false);
-      if (targetRoom?.tipo === "texto") openTextRoom(targetRoom.code);
+      if (targetRoom?.kind === "text") openTextRoom(targetRoom.code);
       else joinRoom(String(code).toUpperCase());
     };
     window.addEventListener("vertice:abrir-sala", onOpen);
@@ -306,7 +306,7 @@ export function App() {
       .getState()
       .rooms.find((item) => item.code === code.toUpperCase());
     setHome(false);
-    if (targetRoom?.tipo === "texto") openTextRoom(targetRoom.code);
+    if (targetRoom?.kind === "text") openTextRoom(targetRoom.code);
     else joinRoom(code.toUpperCase());
   }, [authenticated]);
 
@@ -323,7 +323,7 @@ export function App() {
     const targetRoom = useCall
       .getState()
       .rooms.find((roomItem) => roomItem.code === item.room?.code);
-    if (targetRoom?.tipo === "texto") openTextRoom(targetRoom.code);
+    if (targetRoom?.kind === "text") openTextRoom(targetRoom.code);
     else if (targetRoom) joinRoom(targetRoom.code);
   }, []);
 

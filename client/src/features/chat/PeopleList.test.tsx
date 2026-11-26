@@ -5,10 +5,10 @@ import type { ChannelPerson } from "@/types/signaling-internal";
 import { PeopleList } from "./PeopleList";
 
 const PEOPLE: ChannelPerson[] = [
-  { usuario: "ana", online: true, cargo: { name: "DJ", color: "#c7f277" } },
-  { contaId: "c1", usuario: "dono", online: true, dono: true, cargo: { name: "Dono", color: "#f0c674" } },
-  { usuario: "visita", online: true, visitante: true },
-  { contaId: "c2", usuario: "zeca", online: false },
+  { userName: "ana", online: true, role: { name: "DJ", color: "#c7f277" } },
+  { accountId: "c1", userName: "dono", online: true, owner: true, role: { name: "Dono", color: "#f0c674" } },
+  { userName: "visita", online: true, guest: true },
+  { accountId: "c2", userName: "zeca", online: false },
 ];
 
 function mount(people: ChannelPerson[] | undefined, extra: { loading?: boolean; error?: string } = {}) {
@@ -38,10 +38,10 @@ describe("who can see the channel", () => {
 
   it("only invisible goes to offline; away and busy stay online", () => {
     mount([
-      { usuario: "ana", online: true, status: "away" },
-      { usuario: "bia", online: true, status: "busy" },
-      { usuario: "carla", online: true, status: "invisible" },
-      { usuario: "zeca", online: false, status: null },
+      { userName: "ana", online: true, status: "away" },
+      { userName: "bia", online: true, status: "busy" },
+      { userName: "carla", online: true, status: "invisible" },
+      { userName: "zeca", online: false, status: null },
     ]);
     render(<PeopleList code="MURAL" />);
 
@@ -82,8 +82,8 @@ describe("who can see the channel", () => {
 
   it("shows the display name, with the login next to it when different", () => {
     mount([
-      { contaId: "c1", usuario: "marina", exibicao: "Marina Costa", online: true },
-      { contaId: "c2", usuario: "zeca", exibicao: "zeca", online: true },
+      { accountId: "c1", userName: "marina", displayName: "Marina Costa", online: true },
+      { accountId: "c2", userName: "zeca", displayName: "zeca", online: true },
     ]);
     render(<PeopleList code="MURAL" />);
 
@@ -96,7 +96,7 @@ describe("who can see the channel", () => {
   });
 
   it("only the section with people appears", () => {
-    mount([{ usuario: "ana", online: true }]);
+    mount([{ userName: "ana", online: true }]);
     render(<PeopleList code="MURAL" />);
     expect(screen.getByRole("region", { name: "Online" })).toBeInTheDocument();
     expect(screen.queryByRole("region", { name: "Offline" })).toBeNull();

@@ -28,6 +28,8 @@ import type {
 export interface ListParticipant {
   id: string;
   userName: string;
+  displayName?: string;
+  accountId?: string | null;
   avatar?: string | null;
   avatarMime?: string | null;
   status?: PresenceStatus;
@@ -40,10 +42,15 @@ export interface ListParticipant {
  * Higher role, just for the etiquette; null on local/guest server.
  */
   role?: RoleSummary | null;
+  roles?: RoleSummary[];
+  owner?: boolean;
   /**
  * It's a bot (server/bots/): it shows the badge BOT.
  */
   bot?: boolean;
+  buttons?: BotButton[];
+  serverMuted?: boolean;
+  serverDeafened?: boolean;
   vpn?: boolean;
   vpnIp?: string | null;
 }
@@ -72,6 +79,14 @@ export interface RoomSummary {
  * Server-resolved for this socket: composer depends on this.
  */
   canChat?: boolean;
+  canAttach?: boolean;
+  canReadHistory?: boolean;
+  canSpeak?: boolean;
+  canCamera?: boolean;
+  canShareScreen?: boolean;
+  canUseEffects?: boolean;
+  canDeleteMessages?: boolean;
+  canPin?: boolean;
   /**
  * Room owner, Administrator or `gerenciar_salas`.
  */
@@ -88,6 +103,14 @@ export interface Room {
   vpn?: RoomVpn;
   canManageNetwork?: boolean;
   canChat?: boolean;
+  canAttach?: boolean;
+  canReadHistory?: boolean;
+  canSpeak?: boolean;
+  canCamera?: boolean;
+  canShareScreen?: boolean;
+  canUseEffects?: boolean;
+  canDeleteMessages?: boolean;
+  canPin?: boolean;
   manage?: boolean;
 }
 
@@ -152,6 +175,11 @@ export interface ChannelPerson {
  * It's a bot (server/bots/), not a person: the list shows the badge BOT.
  */
   bot?: boolean;
+  avatar?: string | null;
+  avatarMime?: string | null;
+  roles?: RoleSummary[];
+  serverMuted?: boolean;
+  serverDeafened?: boolean;
 }
 
 /**
@@ -180,6 +208,8 @@ export interface BotWithCommands {
 export interface RemotePeer {
   id: string;
   userName: string;
+  displayName?: string;
+  accountId?: string | null;
   avatar?: string | null;
   avatarMime?: string | null;
   status?: PresenceStatus;
@@ -189,6 +219,7 @@ export interface RemotePeer {
   deafened?: boolean;
   camera?: boolean;
   role?: RoleSummary | null;
+  roles?: RoleSummary[];
   /**
  * It's a bot (server/bots/): it shows the badge BOT.
  */
@@ -197,6 +228,8 @@ export interface RemotePeer {
  * Card buttons, announced by the bot at the gateway.
  */
   buttons?: BotButton[];
+  serverMuted?: boolean;
+  serverDeafened?: boolean;
   vpn?: boolean;
   vpnIp?: string | null;
 }
@@ -352,7 +385,7 @@ export type ServerMessage =
     }
   | { type: "room-joined"; room: Room; peers: RemotePeer[]; moved?: boolean }
   | {
-      type: "room-open";
+      type: "room:opened";
       code: string;
       roomName: string;
       description?: string;
@@ -445,7 +478,7 @@ export type ClientMessage =
   | { type: "resume"; token: string }
   | { type: "cliente"; protocol: number; version: string; wire?: "en" }
   | { type: "eco"; t: number }
-  | { type: "create-room"; code?: string; name?: string; kind?: "voice" | "text"; password?: string; temporary?: boolean; vpn?: { enabled: boolean; capacity: number } }
+  | { type: "create-room"; code?: string; roomName?: string; kind?: "voice" | "text"; password?: string; temporary?: boolean; vpn?: { enabled: boolean; capacity: number } }
   | { type: "join-room"; code: string; password?: string }
   | { type: "room:permissions"; code: string }
   | { type: "room:delete"; code: string }

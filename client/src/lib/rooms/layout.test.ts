@@ -19,9 +19,9 @@ import {
 } from "./layout";
 
 const rooms = [
-  { code: "PATIO", tipo: "voz" as const },
-  { code: "ESTUDIO", tipo: "voz" as const },
-  { code: "MURAL", tipo: "texto" as const },
+  { code: "PATIO", kind: "voice" as const },
+  { code: "ESTUDIO", kind: "voice" as const },
+  { code: "MURAL", kind: "text" as const },
 ];
 
 const LAYOUT: RoomLayout = {

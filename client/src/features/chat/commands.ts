@@ -81,16 +81,16 @@ export function filterCommands(
   const search = withoutAccents(command.term.trim());
   const suggestions: CommandSuggestion[] = [];
   for (const bot of bots) {
-    const prefix = bot.prefix ?? bot.prefixo;
+    const prefix = bot.prefix;
     if (!prefix) continue;
-    const botName = bot.exibicao ?? bot.usuario;
-    for (const item of bot.comandos) {
-      if (search && !withoutAccents(item.nome).startsWith(search)) continue;
+    const botName = bot.displayName ?? bot.userName;
+    for (const item of bot.commands) {
+      if (search && !withoutAccents(item.commandName).startsWith(search)) continue;
       suggestions.push({
-        key: `${bot.id}:${item.nome}`,
+        key: `${bot.id}:${item.commandName}`,
         prefix,
-        name: item.nome,
-        ...(item.descricao ? { description: item.descricao } : {}),
+        name: item.commandName,
+        ...(item.description ? { description: item.description } : {}),
         bot: botName,
       });
       if (suggestions.length >= limit) return suggestions;

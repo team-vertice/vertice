@@ -48,10 +48,10 @@ export function CallControls({
   const summary = useCall((state) =>
     state.rooms.find((item) => item.code === state.room?.code),
   );
-  const canSpeak = (summary ?? room)?.podeFalar !== false;
-  const canUseCamera = (summary ?? room)?.podeCamera !== false;
-  const canShareScreen = (summary ?? room)?.podeTela !== false;
-  const canUseEffects = (summary ?? room)?.podeEfeitos !== false;
+  const canSpeak = (summary ?? room)?.canSpeak !== false;
+  const canUseCamera = (summary ?? room)?.canCamera !== false;
+  const canShareScreen = (summary ?? room)?.canShareScreen !== false;
+  const canUseEffects = (summary ?? room)?.canUseEffects !== false;
   const sharing = useStreaming((state) => state.sharing);
   const camera = useCamera((state) => state.enabled);
   // Android browsers have no getDisplayMedia; the native app uses

@@ -50,15 +50,15 @@ function fakeChannel() {
   };
 }
 
-const room = { code: "PATIO", name: "Pátio", description: "", icon: "", tipo: "voz" as const };
+const room = { code: "PATIO", roomName: "Pátio", description: "", icon: "", kind: "voice" as const };
 const textRoom = {
   code: "MURAL",
-  name: "Mural",
+  roomName: "Mural",
   description: "room de messageText",
   icon: "✎",
-  tipo: "texto" as const,
+  kind: "text" as const,
   count: 0,
-  podeConversar: true,
+  canChat: true,
 };
 
 describe("chat client", () => {
@@ -80,7 +80,7 @@ describe("chat client", () => {
   });
 
   it("coming back from a fall asks for the history again", () => {
-    channel.deliver({ type: "retomado" } as ServerMessage);
+    channel.deliver({ type: "resumed" } as ServerMessage);
     expect(channel.sent).toContainEqual({ type: "chat:history" });
   });
 
@@ -121,7 +121,7 @@ describe("chat client", () => {
     expect(useChat.getState().outside).toBe(true);
     expect(useChat.getState().open).toBe(false);
     expect(channel.sent).toContainEqual({
-      type: "sala:abrir",
+      type: "room:open",
       code: "MURAL",
       password: "1234",
     });
@@ -148,7 +148,7 @@ describe("chat client", () => {
 
   it("password requested by a text room undoes local selection", () => {
     useChat.getState().peekRoom("MURAL");
-    channel.deliver({ type: "senha-necessaria", code: "MURAL", tentativaErrada: false, texto: true });
+    channel.deliver({ type: "password-required", code: "MURAL", wrongAttempt: false, text: true });
     expect(useChat.getState().room).toBeNull();
     expect(useChat.getState().outside).toBe(false);
   });
@@ -156,10 +156,10 @@ describe("chat client", () => {
   it("reading the chat from another room closes the text channel that was open", () => {
     const MURAL = {
       code: "MURAL",
-      name: "Mural",
+      roomName: "Mural",
       description: "",
       icon: "✎",
-      tipo: "texto" as const,
+      kind: "text" as const,
     };
     useCall.setState({ room: null, textRoom: MURAL });
     useChat.getState().peekRoom("MURAL");
@@ -175,10 +175,10 @@ describe("chat client", () => {
   it("reading the room's own chat closes the text channel and returns to it", () => {
     const MURAL = {
       code: "MURAL",
-      name: "Mural",
+      roomName: "Mural",
       description: "",
       icon: "✎",
-      tipo: "texto" as const,
+      kind: "text" as const,
     };
     useCall.setState({ room: room, textRoom: MURAL });
     useChat.getState().peekRoom("MURAL");

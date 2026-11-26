@@ -243,9 +243,9 @@ function participantOf(
     // A partial `peer-updated` (or a logout race) may arrive without the name. Keep the
     // name we already had instead of renaming the person to "participant".
     name:
-      peer.name?.trim() ||
+      peer.displayName?.trim() ||
       previous?.name?.trim() ||
-      peer.usuario?.trim() ||
+      peer.userName?.trim() ||
       i18n.t("call.stage.participant"),
     account: peer.account,
     muted: peer.muted,
@@ -255,11 +255,11 @@ function participantOf(
     ...(peer.avatar ? { avatar: peer.avatar } : {}),
     ...(peer.avatarMime ? { avatarMime: peer.avatarMime } : {}),
     ...(peer.bot ? { bot: true } : {}),
-    ...(peer.botoes?.length ? { buttons: peer.botoes } : {}),
-    ...(peer.contaId ? { accountId: peer.contaId } : {}),
-    ...(peer.usuario ? { userName: peer.usuario } : {}),
-    ...(peer.cargo ? { role: peer.cargo } : {}),
-    ...(peer.cargos?.length ? { roles: peer.cargos } : {}),
+    ...(peer.buttons?.length ? { buttons: peer.buttons } : {}),
+    ...(peer.accountId ? { accountId: peer.accountId } : {}),
+    ...(peer.userName ? { userName: peer.userName } : {}),
+    ...(peer.role ? { role: peer.role } : {}),
+    ...(peer.roles?.length ? { roles: peer.roles } : {}),
     serverMuted: Boolean(peer.serverMuted),
     serverDeafened: Boolean(peer.serverDeafened),
     vpn: Boolean(peer.vpn),
@@ -287,9 +287,9 @@ function applyVolumesOf(peerId: string): void {
  *  The rule is in webrtc/stage.ts, with the why and the tests.
  */
 function updateStreams(): void {
-  const { participants: participantes } = useCall.getState();
+  const { participants: participants } = useCall.getState();
   const onStage = useStreaming.getState().streams;
-  const candidates = participantes.map((participant) => ({
+  const candidates = participants.map((participant) => ({
     id: participant.id,
     sharing: participant.sharing,
     track: peers
@@ -336,7 +336,7 @@ export const callAttention = attentionActions.callAttention;
 export function triggerBotButton(botId: string, action: string): void {
   const room = useCall.getState().room?.code;
   if (!room) return;
-  signaling.send({ type: "bot:acao", bot: botId, sala: room, action });
+  signaling.send({ type: "bot:action", bot: botId, room, action });
 }
 
 /** Changes the own status and tells the server (if the socket is open). */
@@ -454,18 +454,18 @@ function handleMessage(message: ServerMessage): void {
       call.setAuthenticationError(translateServerMessage(message.message));
       return;
     case "room-created": {
-      if (message.protegida && pendingPasswordForCreation) {
+      if (message.protected && pendingPasswordForCreation) {
         roomPasswords.set(message.code.toUpperCase(), pendingPasswordForCreation);
         pendingPasswordForCreation = null;
       }
-      const name = message.name ?? message.code;
+      const name = message.roomName ?? message.code;
       const detalhe = [
-        message.protegida ? i18n.t("runtime.roomDetailPassword") : "",
-        message.temporaria ? i18n.t("runtime.roomDetailTemporary") : "",
+        message.protected ? i18n.t("runtime.roomDetailPassword") : "",
+        message.temporary ? i18n.t("runtime.roomDetailTemporary") : "",
       ].join("");
       notify(
         i18n.t(
-          message.tipo === "texto"
+          message.kind === "text"
             ? "runtime.textRoomCreated"
             : "runtime.roomCreated",
           { nome: name, detalhe },
@@ -522,7 +522,7 @@ function handleMessage(message: ServerMessage): void {
       playSound(message.movido ? "moved" : "joined");
       return;
     }
-    case "retomado": {
+    case "resumed": {
       // We returned to the same wave: the media connections remained standing.
       void keepNativeCall(true);
       signaling.seatToken = message.token ?? null;
@@ -530,7 +530,7 @@ function handleMessage(message: ServerMessage): void {
       useCall.setState({ myId: message.id });
       call.setSession(
         message.id,
-        message.name,
+        message.userName,
         message.account,
         message.perfil,
       );
@@ -599,11 +599,11 @@ function handleMessage(message: ServerMessage): void {
       playSound("joined");
       return;
     }
-    case "bot:acao:resultado":
+    case "bot:action:result":
       // The card already disables the button while waiting; here's just what went wrong
       // needs a voice (bot down, action it no longer has…).
-      if (!message.ok && message.erro)
-        notify(translateServerMessage(message.erro));
+      if (!message.ok && message.error)
+        notify(translateServerMessage(message.error));
       return;
     case "peer-updated": {
       const previous = call.participants.find((p) => p.id === message.peer.id);
@@ -679,11 +679,11 @@ function handleMessage(message: ServerMessage): void {
         );
       return;
     }
-    case "member-movido":
+    case "member:moved":
       notify(
         i18n.t("runtime.memberMoved", {
-          nome: message.nome,
-          sala: message.sala,
+          nome: message.name,
+          sala: message.room,
         }),
       );
       return;
@@ -708,11 +708,11 @@ function handleMessage(message: ServerMessage): void {
             i18n.t("notifications.someoneCalledAttention"),
           body: call.room
             ? i18n.t("notifications.attentionInRoom", {
-                sala: call.room.name,
+                sala: call.room.roomName,
               })
             : i18n.t("notifications.attentionText"),
           room: call.room
-            ? { code: call.room.code, name: call.room.name }
+            ? { code: call.room.code, name: call.room.roomName }
             : undefined,
           authorId: message.from,
           authorName: author?.name,
@@ -724,30 +724,30 @@ function handleMessage(message: ServerMessage): void {
     case "signal":
       void peers.handleSignal(message.from, message.signal);
       return;
-    case "room-aberta":
+    case "room:opened":
       // The server checked the access/password and sent the history; here only if
       // opens the central panel (the voice room, if there is one, remains standing).
       call.setTextRoom({
         code: message.code,
-        name: message.name,
+        roomName: message.roomName,
         description: message.description ?? "",
         icon: message.icon ?? "✎",
-        tipo: "texto",
-        podeConversar: message.podeConversar,
-        gerenciar: message.gerenciar,
+        kind: "text",
+        canChat: message.canChat,
+        manage: message.manage,
       });
       return;
-    case "senha-necessaria":
+    case "password-required":
       // A saved password that is no longer useful cannot interfere with
       // next attempts.
-      if (message.tentativaErrada) roomPasswords.delete(message.code);
+      if (message.wrongAttempt) roomPasswords.delete(message.code);
       call.requestRoomPassword(
         message.code,
-        message.tentativaErrada,
-        message.texto,
+        message.wrongAttempt,
+        message.text,
       );
       return;
-    case "sala:rede:credenciais": {
+    case "room:network:credentials": {
       const roomPassword =
         message.secretMode === "room-password"
           ? roomPasswords.get(message.code)
@@ -755,7 +755,7 @@ function handleMessage(message: ServerMessage): void {
       useVpn.getState().receiveCredentials(message, roomPassword);
       return;
     }
-    case "sala:rede:estado":
+    case "room:network:state":
       useVpn.getState().updateState(message);
       // Keeps the VPN button next to the room name (and the sidebar badge)
       // counting in real time as people join or leave the tunnel.
@@ -767,11 +767,11 @@ function handleMessage(message: ServerMessage): void {
         connected: message.connected,
       });
       return;
-    case "sala:erro":
+    case "room:error":
       // Text-room and virtual-LAN errors are shown as a notice; the
       // permissions screen handles its own errors in its store.
-      if (message.texto) notify(translateServerMessage(message.message));
-      if (message.rede) {
+      if (message.text) notify(translateServerMessage(message.message));
+      if (message.network) {
         const texto = translateServerMessage(message.message);
         // The server refused (full, no permission): do not keep a tunnel it is
         // not counting. The button stays in the error state for a retry.
@@ -780,12 +780,12 @@ function handleMessage(message: ServerMessage): void {
         notify(texto);
       }
       return;
-    case "acesso-negado":
+    case "access-denied":
       // The room exists, but the exception of @all/role/account does not allow entry.
       call.closePasswordPrompt();
       notify(translateServerMessage(message.message));
       return;
-    case "acesso-removido":
+    case "access-removed":
       // Permission was taken with the person inside: leave the call. The App
       // closes the chat alone when `sala` becomes null.
       useVpn.getState().clear();
@@ -795,7 +795,7 @@ function handleMessage(message: ServerMessage): void {
       void cameraActions.stopCamera();
       notify(translateServerMessage(message.message));
       return;
-    case "room-apagada":
+    case "room-deleted":
       // Same output as "access removed", with its own reason.
       useVpn.getState().clear();
       teardownPeers();
@@ -1007,8 +1007,8 @@ export function createRoom({
   signaling.send({
     type: "create-room",
     code: cleanCode || undefined,
-    name: name?.trim() || undefined,
-    kind: type === "texto" ? "texto" : "voz",
+    roomName: name?.trim() || undefined,
+    kind: type === "texto" ? "text" : "voice",
     password: password,
     temporary: Boolean(temporary),
     ...(vpn?.active
@@ -1023,7 +1023,7 @@ export function setRoomNetwork(
   settings: { active: boolean; capacity: number },
 ): void {
   signaling.send({
-    type: "sala:rede:definir",
+    type: "room:network:set",
     code: code.toUpperCase(),
     enabled: Boolean(settings.active),
     capacity: settings.capacity,
@@ -1032,7 +1032,7 @@ export function setRoomNetwork(
 
 /** Ask for credentials after the consent/install flow is ready. */
 export function joinRoomNetwork(code: string): void {
-  signaling.send({ type: "sala:rede:entrar", code: code.toUpperCase() });
+  signaling.send({ type: "room:network:join", code: code.toUpperCase() });
 }
 
 /** Tell the server whether this client actually connected to the tunnel. */
@@ -1042,9 +1042,9 @@ export function reportNetworkConnection(
   ip?: string,
 ): void {
   signaling.send({
-    type: "sala:rede:conexao",
+    type: "room:network:status",
     code: code.toUpperCase(),
-    conectado: Boolean(connected),
+    connected: Boolean(connected),
     ...(ip ? { ip } : {}),
   });
 }
@@ -1059,16 +1059,16 @@ export function forgetRoomPassword(code: string): void {
 /** Moderation: move a participant to another voice room. */
 export function moveMember(peerId: string, roomCode: string): void {
   signaling.send({
-    type: "mover-membro",
-    para: peerId,
-    sala: roomCode.toUpperCase(),
+    type: "move:member",
+    to: peerId,
+    room: roomCode.toUpperCase(),
   });
 }
 
 /** Moderation menu: ban by IP, server mute and server deafen. */
 export function moderateUser(
   action: "banir" | "mutar" | "ensurdecer",
-  target: { id?: string; contaId?: string; nome?: string; tag?: string },
+  target: { id?: string; accountId?: string; nome?: string; tag?: string },
   value?: boolean,
   reason?: string,
   targetType?: "ip" | "tag",

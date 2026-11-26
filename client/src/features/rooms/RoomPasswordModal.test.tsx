@@ -11,11 +11,11 @@ const chat = await import("@/lib/chat/client");
 
 const room = {
   code: "ENSAIO",
-  name: "Ensaio",
+  roomName: "Ensaio",
   description: "",
   icon: "🔒",
   count: 0,
-  protegida: true,
+  protected: true,
 };
 
 describe("room password request", () => {

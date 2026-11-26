@@ -4,7 +4,7 @@ import { useCall } from "@/stores/call";
 import { version } from "../../../../package.json";
 import { TitleBar } from "./TitleBar";
 
-const room = { code: "PATIO", name: "Pátio", description: "", icon: "⌁" };
+const room = { code: "PATIO", roomName: "Pátio", description: "", icon: "⌁" };
 
 function fakeBridge() {
   let avisarMaximizada: (maximizada: boolean) => void = () => {};

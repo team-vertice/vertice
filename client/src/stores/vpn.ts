@@ -235,7 +235,7 @@ export const useVpn = create<VpnState>((set, get) => ({
     if (!state.enabled) {
       const current = get().code;
       // The server broadcasts the inactive state to the whole room, and each
-      // `sala:rede:conexao` report makes it broadcast again. Reporting `false`
+      // `room:network:status` report makes it broadcast again. Reporting `false`
       // for an already-off tunnel fed an infinite loop (thousands of
       // disconnects per second). Only close/report a tunnel that was actually
       // up or starting.

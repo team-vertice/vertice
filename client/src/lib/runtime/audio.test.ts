@@ -25,10 +25,10 @@ const { createAudioActions, microphoneState } = await import("./audio");
 
 const ROOM: Room = {
   code: "PATIO",
-  name: "Pátio",
+  roomName: "Pátio",
   description: "",
   icon: "⌁",
-  tipo: "voz",
+  kind: "voice",
 };
 
 const STREAM = { getTracks: () => [], getAudioTracks: () => [] };

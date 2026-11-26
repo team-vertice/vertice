@@ -73,7 +73,7 @@ export function TitleBar() {
               /
             </span>
             <span className="titlebar-room" data-testid="room-window-title">
-              {room.name}
+              {room.roomName}
             </span>
           </>
         )}

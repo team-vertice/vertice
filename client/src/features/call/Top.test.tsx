@@ -7,28 +7,28 @@ import { TopBar } from "./Top";
 
 const PATIO: RoomSummary = {
   code: "PATIO",
-  name: "Pátio",
+  roomName: "Pátio",
   description: "",
   icon: "⌁",
-  tipo: "voz",
+  kind: "voice",
   count: 1,
-  participantes: [],
+  participants: [],
 };
 const ESTUDIO: RoomSummary = {
   code: "ESTUDIO",
-  name: "Estúdio",
+  roomName: "Estúdio",
   description: "",
   icon: "◒",
-  tipo: "voz",
+  kind: "voice",
   count: 0,
-  participantes: [],
+  participants: [],
 };
 const NA_CHAMADA: Room = {
   code: "PATIO",
-  name: "Pátio",
+  roomName: "Pátio",
   description: "",
   icon: "⌁",
-  tipo: "voz",
+  kind: "voice",
 };
 
 const mount = () => render(<TopBar onNotify={() => {}} />);

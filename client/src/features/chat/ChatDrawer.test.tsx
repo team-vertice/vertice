@@ -68,7 +68,7 @@ describe("chat drawer", () => {
     usePeople.setState({ lists: {}, loading: {}, error: {} });
     useCall.setState({
       name: "ana",
-      rooms: [{ code: "ESTUDIO", name: "Estúdio", description: "", icon: "x", count: 0, participantes: [] }],
+      rooms: [{ code: "ESTUDIO", roomName: "Estúdio", description: "", icon: "x", count: 0, participants: [] }],
     });
   });
 
@@ -193,12 +193,12 @@ describe("chat drawer", () => {
       rooms: [
         {
           code: "PATIO",
-          name: "Pátio",
+          roomName: "Pátio",
           description: "",
           icon: "x",
           count: 0,
-          participantes: [],
-          podeApagar: true,
+          participants: [],
+          canDeleteMessages: true,
         },
       ],
     });
@@ -306,8 +306,8 @@ describe("chat drawer", () => {
     usePeople.setState({
       lists: {
         PATIO: [
-          { usuario: "ana", online: true, cargo: { name: "DJ", color: "#c7f277" } },
-          { usuario: "zeca", online: false },
+          { userName: "ana", online: true, role: { name: "DJ", color: "#c7f277" } },
+          { userName: "zeca", online: false },
         ],
       },
       loading: {},

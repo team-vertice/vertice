@@ -69,6 +69,9 @@ const BASE = {
   canCamera: "podeCamera",
   canShareScreen: "podeTela",
   canUseEffects: "podeEfeitos",
+  canDeleteMessages: "podeApagar",
+  canPin: "podeFixar",
+  canManageNetwork: "podeGerenciarRede",
   manage: "gerenciar",
   accountId: "contaId",
   owner: "dono",
@@ -135,6 +138,8 @@ const BASE = {
   roleId: "cargoId",
   member: "membro",
   members: "membros",
+  buttons: "botoes",
+  prefix: "prefixo",
   hasPassword: "comSenha",
   usernameChange: "troca",
 };
@@ -173,6 +178,36 @@ function permissions(value) {
   return out;
 }
 
+/** Internal Portuguese permission table → English wire. */
+function permissionsEn(value) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return value;
+  const out = {};
+  for (const [target, rules] of Object.entries(value)) {
+    const name = target.startsWith("cargo:")
+      ? `role:${target.slice(6)}`
+      : target.startsWith("conta:")
+        ? `account:${target.slice(6)}`
+        : target;
+    if (!rules || typeof rules !== "object" || Array.isArray(rules)) {
+      out[name] = rules;
+      continue;
+    }
+    const table = {};
+    for (const [key, rule] of Object.entries(rules)) {
+      const k = key === "acessar" ? "access" : key === "conversar" ? "chat" : key;
+      table[k] =
+        rule === "permitir" ? "allow" : rule === "negar" ? "deny" : rule;
+    }
+    out[name] = table;
+  }
+  return out;
+}
+
+const permissionKeyEn = (key) =>
+  key === "acessar" ? "access" : key === "conversar" ? "chat" : key;
+const permissionValueEn = (value) =>
+  value === "permitir" ? "allow" : value === "negar" ? "deny" : value;
+
 /** English wire → internal names. A Portuguese message passes through. */
 export function fromEnglish(message) {
   if (!message || typeof message !== "object") return message;
@@ -197,12 +232,38 @@ export function fromEnglish(message) {
     delete out.messageText;
     if (message.room) out.sala = message.room;
   }
-  if ((type === "room:open" || type === "room:created") && message.roomName !== undefined) {
+  if ((type === "room:open" || type === "room:created" || type === "create-room") && message.roomName !== undefined) {
     if (message.roomName !== undefined) out.name = message.roomName;
     delete out.roomName;
   }
   if (type === "room:permissions" || type === "room:group:permissions") {
     if (message.permissions !== undefined) out.permissoes = permissions(message.permissions);
+    if (message.groupId !== undefined) {
+      out.grupoId = message.groupId;
+      delete out.groupId;
+    }
+  }
+  if (type === "room:permission" || type === "room:group:permission") {
+    if (message.groupId !== undefined) {
+      out.grupoId = message.groupId;
+      delete out.groupId;
+    }
+    if (message.target !== undefined) {
+      out.alvo = message.target.startsWith("role:")
+        ? `cargo:${message.target.slice(5)}`
+        : message.target.startsWith("account:")
+          ? `conta:${message.target.slice(8)}`
+          : message.target;
+      delete out.target;
+    }
+    if (message.key !== undefined) {
+      out.chave = message.key === "access" ? "acessar" : message.key === "chat" ? "conversar" : message.key;
+      delete out.key;
+    }
+    if (message.value !== undefined) {
+      out.valor = message.value === "allow" ? "permitir" : message.value === "deny" ? "negar" : message.value;
+      delete out.value;
+    }
   }
   if (type === "room:groups:save" && message.layout && typeof message.layout === "object") {
     const layout = message.layout;
@@ -229,9 +290,9 @@ export function fromEnglish(message) {
     delete out.userName;
     delete out.password;
   }
-  if (type.startsWith("role:") && message.roleName !== undefined) {
-    if (message.roleName !== undefined) out.nome = message.roleName;
-    delete out.roleName;
+  if (type.startsWith("role:") && message.name !== undefined) {
+    out.nome = message.name;
+    delete out.name;
   }
   if (type.startsWith("effect:") && (message.effectName !== undefined || message.effectText !== undefined)) {
     if (message.effectName !== undefined) out.nome = message.effectName;
@@ -276,6 +337,14 @@ function roomEn(value) {
     out.roomName = value.name;
     delete out.name;
   }
+  if (value.protegida !== undefined) {
+    out.protected = value.protegida;
+    delete out.protegida;
+  }
+  if (value.temporaria !== undefined) {
+    out.temporary = value.temporaria;
+    delete out.temporaria;
+  }
   if (value.icon !== undefined) out.icon = value.icon;
   if (value.description !== undefined) out.description = value.description;
   if (Array.isArray(value.participantes)) out.participants = value.participantes.map(personEn);
@@ -285,16 +354,17 @@ function roomEn(value) {
 
 function personEn(value) {
   const out = baseEn(value);
-  const name = value.name ?? value.usuario;
-  if (name !== undefined) {
-    out.userName = name;
-    delete out.name;
+  // `usuario` is the login (or the guest name); `nome`/`exibicao` are what the
+  // screen shows. Keeping them apart is what makes the @ mention and tag bans work.
+  const userName = value.usuario ?? value.name;
+  if (userName !== undefined) {
+    out.userName = userName;
     delete out.usuario;
   }
-  if (value.exibicao !== undefined) {
-    out.displayName = value.exibicao;
-    delete out.exibicao;
-  }
+  const displayName = value.exibicao ?? value.displayName ?? value.name;
+  if (displayName !== undefined) out.displayName = displayName;
+  delete out.name;
+  delete out.exibicao;
   if (Array.isArray(value.cargos)) {
     out.roles = value.cargos.map(roleEn);
     delete out.cargos;
@@ -330,7 +400,7 @@ function commandEn(value) {
 function roleEn(value) {
   const out = baseEn(value);
   if (value.nome !== undefined) {
-    out.roleName = value.nome;
+    out.name = value.nome;
     delete out.nome;
   }
   return out;
@@ -338,13 +408,13 @@ function roleEn(value) {
 
 function effectEn(value) {
   const out = baseEn(value);
-  if (value.nome !== undefined) {
-    out.effectName = value.nome;
-    delete out.nome;
-  }
   if (value.texto !== undefined) {
-    out.effectText = value.texto;
+    out.text = value.texto;
     delete out.texto;
+  }
+  if (value.criadoEm !== undefined) {
+    out.createdAt = value.criadoEm;
+    delete out.criadoEm;
   }
   return out;
 }
@@ -360,7 +430,9 @@ const ENGLISH_TYPES = new Set([
   "auth-error", "sala:erro", "bot:acao:resultado", "retomada-falhou", "deslogado",
   "membro-movido", "moderacao:estado", "moderacao:resultado",
   "google:desafio", "conta:perfil", "conta:erro", "signal", "ping", "shake",
-  "sala:rede:estado", "sala:rede:credenciais",
+  "sala:rede:estado", "sala:rede:credenciais", "sala:grupos",
+  "sala:permissoes", "sala:grupo:permissoes", "efeito:novo",
+  "efeito:removido", "efeito:tocou",
 ]);
 
 export function toEnglish(message) {
@@ -389,10 +461,12 @@ export function toEnglish(message) {
     return { ...baseEn(message), type, profile: message.perfil ? personEn(message.perfil) : undefined };
   }
   if (type === "room-created") {
-    return { ...baseEn(message), type, roomName: message.name };
+    return roomEn({ ...message, type });
   }
   if (type === "sala-aberta") {
-    return { ...baseEn(message), type: "room:opened", roomName: message.name };
+    const out = { ...baseEn(message), type: "room:opened", roomName: message.name };
+    delete out.name;
+    return out;
   }
   if (type === "room-joined") {
     return {
@@ -403,7 +477,7 @@ export function toEnglish(message) {
     };
   }
   if (type === "retomado") {
-    return {
+    const out = {
       ...baseEn(message),
       type: "resumed",
       userName: message.name,
@@ -411,6 +485,8 @@ export function toEnglish(message) {
       peers: (message.peers ?? []).map(personEn),
       profile: message.perfil ? personEn(message.perfil) : undefined,
     };
+    delete out.name;
+    return out;
   }
   if (type === "chat:mensagem") {
     return {
@@ -449,10 +525,14 @@ export function toEnglish(message) {
     return {
       ...baseEn(message),
       type: "room:commands",
-      bots: (message.bots ?? []).map((bot) => ({
-        ...personEn(bot),
-        commands: (bot.comandos ?? []).map(commandEn),
-      })),
+      bots: (message.bots ?? []).map((bot) => {
+        const out = personEn(bot);
+        delete out.comandos;
+        return {
+          ...out,
+          commands: (bot.comandos ?? []).map(commandEn),
+        };
+      }),
     };
   }
   if (type === "sala:pessoas") {
@@ -477,8 +557,17 @@ export function toEnglish(message) {
     return { ...baseEn(message), type: "member:updated", member: personEn(message.membro ?? {}) };
   if (type === "membro:lista")
     return { ...baseEn(message), type: "member:listed", members: (message.membros ?? []).map(personEn) };
-  if (type === "efeito:lista")
-    return { ...baseEn(message), type: "effect:listed", effects: (message.efeitos ?? []).map(effectEn) };
+  if (type === "efeito:lista") {
+    const out = { ...baseEn(message), type: "effect:listed", effects: (message.efeitos ?? []).map(effectEn) };
+    delete out.efeitos;
+    return out;
+  }
+  if (type === "efeito:novo")
+    return { type: "effect:new", effect: effectEn(message.efeito ?? {}) };
+  if (type === "efeito:removido")
+    return { type: "effect:removed", id: message.id };
+  if (type === "efeito:tocou")
+    return { type: "effect:played", from: message.from, id: message.id, icon: message.icone, text: message.texto };
   if (type === "peer-joined" || type === "peer-updated")
     return { ...baseEn(message), type, peer: personEn(message.peer ?? {}) };
   if (type === "incompativel")
@@ -499,6 +588,92 @@ export function toEnglish(message) {
   if (type === "conta:perfil") return { type: "account:profile", profile: personEn(message.perfil ?? {}) };
   if (type === "conta:erro")
     return { type: "account:error", message: message.message, errorCode: message.codigo, origin: message.origem };
+  if (type === "sala:grupos") {
+    const layout = message.layout;
+    const out = {
+      ...baseEn(message),
+      type: "room:groups",
+      canEdit: Boolean(message.podeEditar),
+      layout: layout
+        ? {
+            groups: (layout.grupos ?? []).map((group) => ({
+              id: group.id,
+              groupName: group.nome,
+              rooms: group.salas ?? [],
+              ...(group.permissoes !== undefined
+                ? { permissions: permissionsEn(group.permissoes) }
+                : {}),
+            })),
+            loose: layout.soltas ?? [],
+          }
+        : null,
+    };
+    delete out.podeEditar;
+    return out;
+  }
+  if (type === "sala:permissoes") {
+    const out = {
+      ...baseEn(message),
+      type: "room:permissions",
+      permanent: message.permanente,
+      permissions: permissionsEn(message.permissoes ?? {}),
+      inheritsGroup: message.herdaGrupo,
+      group: message.grupo
+        ? {
+            id: message.grupo.id,
+            name: message.grupo.nome,
+            permissions: permissionsEn(message.grupo.permissoes ?? {}),
+          }
+        : null,
+      catalog: (message.catalogo ?? []).map((item) => ({
+        key: item.chave,
+        label: item.rotulo,
+        description: item.descricao,
+        category: item.categoria,
+      })),
+      roles: (message.cargos ?? []).map(roleEn),
+      members: (message.membros ?? []).map(personEn),
+    };
+    delete out.permanente;
+    delete out.herdaGrupo;
+    return out;
+  }
+  if (type === "sala:grupo:permissoes") {
+    const out = {
+      ...baseEn(message),
+      type: "room:group:permissions",
+      groupId: message.grupoId,
+      name: message.nome,
+      permissions: permissionsEn(message.permissoes ?? {}),
+      catalog: (message.catalogo ?? []).map((item) => ({
+        key: item.chave,
+        label: item.rotulo,
+        description: item.descricao,
+        category: item.categoria,
+      })),
+      roles: (message.cargos ?? []).map(roleEn),
+      members: (message.membros ?? []).map(personEn),
+    };
+    delete out.grupoId;
+    delete out.nome;
+    return out;
+  }
+  if (type === "membro-movido") {
+    const out = { ...baseEn(message), type: "member:moved", name: message.nome };
+    delete out.nome;
+    return out;
+  }
+  if (type === "sala:erro") {
+    const out = {
+      ...baseEn(message),
+      type: "room:error",
+      text: message.texto,
+      network: message.rede,
+    };
+    delete out.texto;
+    delete out.rede;
+    return out;
+  }
   if (type === "sala:rede:estado")
     return { ...baseEn(message), type: "room:network:state" };
   if (type === "sala:rede:credenciais")

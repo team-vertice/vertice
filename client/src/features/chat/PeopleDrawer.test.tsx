@@ -5,10 +5,10 @@ import type { ChannelPerson } from "@/types/signaling-internal";
 import { PeopleDrawer } from "./PeopleDrawer";
 
 const PEOPLE: ChannelPerson[] = [
-  { usuario: "ana", online: true },
-  { usuario: "zeca", online: false },
-  { usuario: "bot-um", online: true, bot: true },
-  { usuario: "bot-dois", online: false, bot: true },
+  { userName: "ana", online: true },
+  { userName: "zeca", online: false },
+  { userName: "bot-um", online: true, bot: true },
+  { userName: "bot-dois", online: false, bot: true },
 ];
 
 describe("people drawer", () => {

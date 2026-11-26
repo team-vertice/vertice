@@ -103,14 +103,14 @@ const bySavedOrder = <T extends { code: string }>(list: T[], saved?: string[]): 
 /**
  * First opening: two categories, voice rooms and text channels.
  */
-export function defaultLayout(rooms: { code: string; tipo?: "voz" | "texto" }[]): RoomLayout {
+export function defaultLayout(rooms: { code: string; kind?: "voice" | "text" }[]): RoomLayout {
   const old = oldOrder();
   const voice = bySavedOrder(
-    rooms.filter((item) => item.tipo !== "texto"),
+    rooms.filter((item) => item.kind !== "text"),
     old?.voz,
   ).map((item) => item.code);
   const text = bySavedOrder(
-    rooms.filter((item) => item.tipo === "texto"),
+    rooms.filter((item) => item.kind === "text"),
     old?.texto,
   ).map((item) => item.code);
   const groups: RoomGroup[] = [];

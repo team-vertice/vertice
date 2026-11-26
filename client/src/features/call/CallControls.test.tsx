@@ -19,7 +19,7 @@ vi.mock("@/lib/runtime", () => ({
 
 const runtime = await import("@/lib/runtime");
 
-const room = { code: "PATIO", name: "Pátio", description: "", icon: "⌁" };
+const room = { code: "PATIO", roomName: "Pátio", description: "", icon: "⌁" };
 
 describe("CallControls", () => {
   beforeEach(() => {

@@ -46,7 +46,7 @@ export function TextRoom() {
     <section
       ref={area}
       className="text-room-area"
-      aria-label={t("chat.textRoom.aria", { nome: room.name })}
+      aria-label={t("chat.textRoom.aria", { nome: room.roomName })}
       data-testid="text-room"
       {...handlers}
     >
@@ -56,7 +56,7 @@ export function TextRoom() {
             ✎
           </span>
           <div className="text-room__identity">
-            <strong>{room.name}</strong>
+            <strong>{room.roomName}</strong>
             <small>
               {t("chat.textRoom.subtitle")} · <code>{room.code}</code>
             </small>

@@ -18,7 +18,7 @@ export function RoomPasswordModal() {
   if (!request) return null;
 
   const name =
-    rooms.find((room) => room.code === request.code)?.name ?? request.code;
+    rooms.find((room) => room.code === request.code)?.roomName ?? request.code;
 
   const join = (event: FormEvent) => {
     event.preventDefault();

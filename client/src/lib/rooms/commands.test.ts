@@ -22,10 +22,10 @@ function fakeChannel() {
 const BOTS = [
   {
     id: "b1",
-    usuario: "musica",
-    exibicao: "Música",
+    userName: "musica",
+    displayName: "Música",
     prefix: "!",
-    comandos: [{ nome: "tocar", descricao: "toca uma faixa" }],
+    commands: [{ commandName: "tocar", description: "toca uma faixa" }],
   },
 ];
 
@@ -44,17 +44,17 @@ describe("channel bot commands", () => {
 
   it("asks for and stores the response", () => {
     requestCommands("MURAL");
-    expect(channel.sent).toEqual([{ type: "sala:comandos", code: "MURAL" }]);
+    expect(channel.sent).toEqual([{ type: "room:commands", code: "MURAL" }]);
     expect(useCommands.getState().loading.MURAL).toBe(true);
 
-    channel.deliver({ type: "sala:comandos", code: "MURAL", bots: BOTS });
+    channel.deliver({ type: "room:commands", code: "MURAL", bots: BOTS });
     expect(useCommands.getState().lists.MURAL).toEqual(BOTS);
     expect(useCommands.getState().loading.MURAL).toBe(false);
   });
 
   it("asks again each time it is opened (the list changes when a bot connects)", () => {
     requestCommands("MURAL");
-    channel.deliver({ type: "sala:comandos", code: "MURAL", bots: BOTS });
+    channel.deliver({ type: "room:commands", code: "MURAL", bots: BOTS });
     requestCommands("MURAL");
     expect(channel.sent).toHaveLength(2);
   });
@@ -65,7 +65,7 @@ describe("channel bot commands", () => {
     requestCommands("MURAL");
     expect(channel.sent).toHaveLength(0);
     disconnect = connectCommands({ channel });
-    expect(channel.sent).toEqual([{ type: "sala:comandos", code: "MURAL" }]);
+    expect(channel.sent).toEqual([{ type: "room:commands", code: "MURAL" }]);
   });
 
   it("no room or no connection, sends nothing", () => {
@@ -78,13 +78,13 @@ describe("channel bot commands", () => {
   });
 
   it("a deleted room takes the commands with it", () => {
-    channel.deliver({ type: "sala:comandos", code: "MURAL", bots: BOTS });
-    channel.deliver({ type: "room-apagada", code: "MURAL", message: "" });
+    channel.deliver({ type: "room:commands", code: "MURAL", bots: BOTS });
+    channel.deliver({ type: "room-deleted", code: "MURAL", message: "" });
     expect(useCommands.getState().lists.MURAL).toBeUndefined();
   });
 
   it("logging out of your account forgets everything", () => {
-    channel.deliver({ type: "sala:comandos", code: "MURAL", bots: BOTS });
+    channel.deliver({ type: "room:commands", code: "MURAL", bots: BOTS });
     useCommands.getState().clear();
     expect(useCommands.getState().lists).toEqual({});
   });

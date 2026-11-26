@@ -28,7 +28,7 @@ function playSound(): void {
 function deliver(
   title: string,
   body: string,
-  room: { code: string; name: string },
+  room: { code: string; roomName?: string; name?: string },
   type: "message" | "mention",
   author: string,
 ): void {
@@ -36,13 +36,13 @@ function deliver(
     type,
     title: author,
     body,
-    room: { code: room.code, name: room.name },
+    room: { code: room.code, name: room.roomName ?? room.name ?? room.code },
     authorName: author,
   });
   const bridge = getDesktopBridge();
   if (bridge?.notificar) {
     playSound();
-    bridge.notificar({ titulo: title, corpo: body, sala: room.name, codigoDaSala: room.code });
+    bridge.notificar({ titulo: title, corpo: body, sala: room.roomName ?? room.name ?? room.code, codigoDaSala: room.code });
     return;
   }
   if (nativeNotificationsAvailable()) {

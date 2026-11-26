@@ -71,8 +71,8 @@ export function filterMentions(
   return people
     .map((person) => ({
       person,
-      name: person.exibicao ?? person.usuario,
-      handle: person.usuario,
+      name: person.displayName ?? person.userName,
+      handle: person.userName,
     }))
     .filter(
       ({ name, handle }) =>

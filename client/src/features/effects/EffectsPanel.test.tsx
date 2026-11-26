@@ -26,7 +26,7 @@ describe("effects panel", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     useEffects.setState({ list: [], loaded: true, playing: {} });
-    useCall.setState({ room: { code: "X", name: "x", description: "", icon: "" } });
+    useCall.setState({ room: { code: "X", roomName: "x", description: "", icon: "" } });
   });
 
   it("closed, does not render anything", () => {

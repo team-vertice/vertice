@@ -1,4 +1,4 @@
-// Permissions per room on the client side: protocol `sala:*` speaks over the channel
+// Permissions per room on the client side: the `room:*` protocol speaks over the channel
 // that already exists and combines what arrives at the store. It just depends on the channel interface.
 import { translateServerMessage } from "@/lib/serverMessages";
 import { useRoomPermissions } from "@/stores/roomPermissions";
@@ -17,38 +17,38 @@ export function connectRoomPermissions({ channel }: { channel: RoomsChannel }): 
   const permissions = () => useRoomPermissions.getState();
   const unsubscribe = channel.onMessage((message) => {
     switch (message.type) {
-      case "sala:permissoes":
+      case "room:permissions":
         permissions().apply({
-          alvo: { tipo: "sala", id: message.code },
-          permanente: message.permanente,
-          herdaGrupo: message.herdaGrupo,
-          grupo: message.grupo,
-          permissoes: message.permissoes,
-          catalogo: message.catalogo,
-          cargos: message.cargos,
-          membros: message.membros,
+          target: { type: "room", id: message.code },
+          permanent: message.permanent,
+          inheritsGroup: message.inheritsGroup,
+          group: message.group,
+          permissions: message.permissions,
+          catalog: message.catalog,
+          roles: message.roles,
+          members: message.members,
         });
         return;
-      case "sala:grupo:permissoes":
+      case "room:group:permissions":
         permissions().apply({
-          alvo: { tipo: "grupo", id: message.grupoId, nome: message.nome },
-          permissoes: message.permissoes,
-          catalogo: message.catalogo,
-          cargos: message.cargos,
-          membros: message.membros,
+          target: { type: "group", id: message.groupId, name: message.name },
+          permissions: message.permissions,
+          catalog: message.catalog,
+          roles: message.roles,
+          members: message.members,
         });
         return;
-      case "sala:erro":
+      case "room:error":
         permissions().setError(
           translateServerMessage(message.message),
         );
         return;
-      case "sala:rede:estado":
+      case "room:network:state":
         // The network update was accepted; the same message also refreshes
         // the room badge through the regular room list.
         permissions().setSaving(false);
         return;
-      case "room-apagada": {
+      case "room-deleted": {
         // The deleted room no longer has permissions to show.
         const aberto = permissions().target;
         if (aberto?.type === "room" && aberto.id === message.code) permissions().close();
@@ -67,7 +67,7 @@ export function connectRoomPermissions({ channel }: { channel: RoomsChannel }): 
  */
 export function openRoomPermissions(code: string): void {
   useRoomPermissions.getState().open({ type: "room", id: code });
-  connection?.send({ type: "sala:permissoes", code });
+  connection?.send({ type: "room:permissions", code });
 }
 
 /**
@@ -76,7 +76,7 @@ export function openRoomPermissions(code: string): void {
  */
 export function openGroupPermissions(groupId: string, name: string): void {
   useRoomPermissions.getState().open({ type: "group", id: groupId, name });
-  connection?.send({ type: "sala:grupo:permissoes", grupoId: groupId });
+  connection?.send({ type: "room:group:permissions", groupId });
 }
 
 export function closeRoomPermissions(): void {
@@ -88,14 +88,14 @@ export function closeRoomPermissions(): void {
  */
 export function setRoomPermission(
   code: string,
-  alvo: string,
+  target: string,
   key: RoomPermission,
   value: PermissionValue | null,
 ): void {
   const state = useRoomPermissions.getState();
   state.setError(null);
   state.setSaving(true);
-  connection?.send({ type: "sala:permissao", code, alvo, chave: key, valor: value });
+  connection?.send({ type: "room:permission", code, target, key, value });
 }
 
 /**
@@ -103,14 +103,14 @@ export function setRoomPermission(
  */
 export function setGroupPermission(
   groupId: string,
-  alvo: string,
+  target: string,
   key: RoomPermission,
   value: PermissionValue | null,
 ): void {
   const state = useRoomPermissions.getState();
   state.setError(null);
   state.setSaving(true);
-  connection?.send({ type: "sala:grupo:permissao", grupoId: groupId, alvo, chave: key, valor: value });
+  connection?.send({ type: "room:group:permission", groupId, target, key, value });
 }
 
 /**
@@ -126,23 +126,23 @@ export function setRoomVpn(
   state.setError(null);
   state.setSaving(true);
   connection?.send({
-    type: "sala:rede:definir",
+    type: "room:network:set",
     code,
     enabled: Boolean(vpn.enabled),
     capacity: vpn.capacity,
   });
 }
 
-export function setRoomInheritance(code: string, herdar: boolean): void {
+export function setRoomInheritance(code: string, inherit: boolean): void {
   const state = useRoomPermissions.getState();
   state.setError(null);
   state.setSaving(true);
-  connection?.send({ type: "sala:herdar", code, herdar });
+  connection?.send({ type: "room:inherit", code, inherit });
 }
 
 /**
- * Erase the room once and for all. Whoever is inside receives `room-apagada` from the server.
+ * Erase the room once and for all. Whoever is inside receives `room-deleted` from the server.
  */
 export function deleteRoom(code: string): void {
-  connection?.send({ type: "sala:deleteMessage", code });
+  connection?.send({ type: "room:delete", code });
 }

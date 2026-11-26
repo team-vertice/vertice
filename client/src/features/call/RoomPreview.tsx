@@ -17,7 +17,7 @@ import type { RoomSummary } from "@/types/signaling-internal";
 export function RoomPreview({ room }: { room: RoomSummary }) {
   const { t } = useTranslation();
   const current = useCall((state) => state.room);
-  const people = room.participantes ?? [];
+  const people = room.participants ?? [];
 
   return (
     <section
@@ -45,10 +45,10 @@ export function RoomPreview({ room }: { room: RoomSummary }) {
       <p className="preview-notice" data-testid="notice-preview">
         {current
           ? t("call.preview.continuesInVoice", {
-              sala: current.name,
-              salaLida: room.name,
+              sala: current.roomName,
+              salaLida: room.roomName,
             })
-          : t("call.preview.reading", { sala: room.name })}
+          : t("call.preview.reading", { sala: room.roomName })}
       </p>
 
       {people.length > 0 ? (
@@ -60,20 +60,20 @@ export function RoomPreview({ room }: { room: RoomSummary }) {
               data-testid={`preview-${person.id}`}
             >
               <UserAvatar
-                name={person.name}
+                name={person.displayName ?? person.userName}
                 avatar={person.avatar}
                 avatarMime={person.avatarMime}
                 speaking={false}
                 colorIndex={index}
               />
-              <strong className="participant-name">{person.name}</strong>
+              <strong className="participant-name">{person.displayName ?? person.userName}</strong>
               {person.bot && (
                 <small className="bot-tag" title={t("call.stage.bot")}>
                   BOT
                 </small>
               )}
               <span className="participant-state">
-                <RoleBadge role={person.cargo ?? null} small />
+                <RoleBadge role={person.role ?? null} small />
                 {(person.deafened ||
                   person.muted ||
                   person.screenSharing ||

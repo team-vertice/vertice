@@ -18,10 +18,10 @@ export function connectCommands({ channel }: { channel: CommandsChannel }): () =
   const commands = () => useCommands.getState();
   const unsubscribe = channel.onMessage((message) => {
     switch (message.type) {
-      case "sala:comandos":
+      case "room:commands":
         commands().apply(message.code, message.bots ?? []);
         return;
-      case "room-apagada":
+      case "room-deleted":
         commands().forget(message.code);
         return;
     }
@@ -51,5 +51,5 @@ export function requestCommands(code: string): void {
     pending = code;
     return;
   }
-  connection.send({ type: "sala:comandos", code });
+  connection.send({ type: "room:commands", code });
 }

@@ -48,7 +48,7 @@ export function TopBar({
   const peeked =
     !textRoom && readingOutside
       ? (rooms.find(
-          (item) => item.code === readCode && item.tipo !== "texto",
+          (item) => item.code === readCode && item.kind !== "text",
         ) ?? null)
       : null;
   const isText = Boolean(textRoom);
@@ -98,18 +98,18 @@ export function TopBar({
         <div className="room-heading-copy">
           <div className="room-heading-top">
             <h1 data-testid="room-title">
-              {shown?.name ?? t("call.top.noRoom")}
+              {shown?.roomName ?? t("call.top.noRoom")}
             </h1>
             {!isText && !peeked && <VpnRoomButton />}
           </div>
           <p>
             {isText
               ? room
-                ? t("call.top.textRoomInVoice", { sala: room.name })
+                ? t("call.top.textRoomInVoice", { sala: room.roomName })
                 : t("call.top.textRoom")
               : peeked
                 ? room
-                  ? t("call.top.voiceRoomInVoice", { sala: room.name })
+                  ? t("call.top.voiceRoomInVoice", { sala: room.roomName })
                   : t("call.top.voiceRoomReading")
                 : room
                   ? t("call.top.voiceRoomActive")

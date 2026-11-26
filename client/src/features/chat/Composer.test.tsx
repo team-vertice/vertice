@@ -21,8 +21,8 @@ const people = await import("@/lib/rooms/people");
 const comandos = await import("@/lib/rooms/commands");
 
 const PEOPLE = [
-  { usuario: "marina", exibicao: "Marina Costa", online: true },
-  { usuario: "zeca", online: true },
+  { userName: "marina", displayName: "Marina Costa", online: true },
+  { userName: "zeca", online: true },
 ];
 
 function open(list = PEOPLE) {
@@ -37,12 +37,12 @@ function open(list = PEOPLE) {
     rooms: [
       {
         code: "MURAL",
-        name: "Mural",
+        roomName: "Mural",
         description: "",
         icon: "✎",
-        tipo: "texto",
+        kind: "text",
         count: 1,
-        podeConversar: true,
+        canChat: true,
       },
     ],
   });
@@ -76,7 +76,7 @@ describe("mentions in the composer", () => {
   });
 
   it("the arrows choose and the click also completes", async () => {
-    open([...PEOPLE, { usuario: "caio", exibicao: "Caio", online: false }]);
+    open([...PEOPLE, { userName: "caio", displayName: "Caio", online: false }]);
     render(<Composer />);
     const field = screen.getByTestId("chat-field");
 
@@ -118,12 +118,12 @@ describe("bot commands in the composer", () => {
         MURAL: [
           {
             id: "b1",
-            usuario: "musica",
-            exibicao: "Música",
+            userName: "musica",
+            displayName: "Música",
             prefix: "!",
-            comandos: [
-              { nome: "tocar", descricao: "toca uma faixa" },
-              { nome: "parar" },
+            commands: [
+              { commandName: "tocar", description: "toca uma faixa" },
+              { commandName: "parar" },
             ],
           },
         ],

@@ -14,19 +14,19 @@ const same = (a: ReadonlySet<string>, b: ReadonlySet<string>) =>
  * talk: without this the entire room would render ten times per second for nothing.
  */
 export function useSpeaking(): ReadonlySet<string> {
-  const participantes = useCall((state) => state.participants);
+  const participants = useCall((state) => state.participants);
   const muted = useAudio((state) => state.muted);
   const [speaking, setSpeaking] = useState<ReadonlySet<string>>(new Set());
 
   useEffect(() => {
-    const ids = participantes.map((person) => person.id);
+    const ids = participants.map((person) => person.id);
     const read = () => {
       const now = whoIsSpeaking(ids, !muted);
       setSpeaking((previous) => (same(previous, now) ? previous : now));
     };
     const timer = window.setInterval(read, AUDIO.speechInterval);
     return () => clearInterval(timer);
-  }, [participantes, muted]);
+  }, [participants, muted]);
 
   useEffect(() => forgetSpeaker, []);
 

@@ -20,7 +20,7 @@ const client = await import("@/lib/chat/client");
 
 const person = (id: string, name: string, extra = {}) => ({
   id,
-  name,
+  userName: name,
   account: false,
   muted: false,
   screenSharing: false,
@@ -30,27 +30,27 @@ const person = (id: string, name: string, extra = {}) => ({
 const rooms: RoomSummary[] = [
   {
     code: "PATIO",
-    name: "Pátio",
+    roomName: "Pátio",
     description: "",
     icon: "⌁",
     count: 3,
-    gerenciar: true,
-    participantes: [
+    manage: true,
+    participants: [
       person("1", "ana"),
       person("2", "bia", { muted: true }),
       person("3", "caio", { deafened: true, muted: true, screenSharing: true, camera: true }),
     ],
   },
-  { code: "ESTUDIO", name: "Estúdio", description: "", icon: "◐", count: 0, participantes: [] },
-  { code: "COFRE", name: "Cofre", description: "", icon: "🔒", count: 2, protegida: true, participantes: [] },
+  { code: "ESTUDIO", roomName: "Estúdio", description: "", icon: "◐", count: 0, participants: [] },
+  { code: "COFRE", roomName: "Cofre", description: "", icon: "🔒", count: 2, protected: true, participants: [] },
   {
     code: "MURAL",
-    name: "Mural",
+    roomName: "Mural",
     description: "",
     icon: "✎",
-    tipo: "texto",
+    kind: "text",
     count: 0,
-    participantes: [],
+    participants: [],
   },
 ];
 
@@ -282,7 +282,7 @@ describe("list of rooms with participants", () => {
     useCall.setState({
       rooms: [
         ...rooms,
-        { code: "NOVA", name: "Nova", description: "", icon: "✦", count: 0 },
+        { code: "NOVA", roomName: "Nova", description: "", icon: "✦", count: 0 },
       ],
     });
     mount();
@@ -452,7 +452,7 @@ describe("list of rooms with participants", () => {
 
   it("the call room and the room being read are both highlighted", () => {
     useCall.setState({
-      room: { code: "PATIO", name: "Pátio", description: "", icon: "⌁", tipo: "voz" },
+      room: { code: "PATIO", roomName: "Pátio", description: "", icon: "⌁", kind: "voice" },
     });
     useChat.setState({ outside: true, room: "ESTUDIO" });
     mount();
