@@ -20,7 +20,7 @@ export function RoleBadge({ role, small = false }: Props) {
   const name = roleDisplayName(role, t);
   return (
     <span
-      className={`etiqueta-cargo${small ? " etiqueta-cargo--pequena" : ""}`}
+      className={`role-badge${small ? " role-badge--small" : ""}`}
       style={{ "--cor-do-cargo": role.color } as CSSProperties}
       title={name}
       data-testid="etiqueta-cargo"

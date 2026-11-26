@@ -80,7 +80,7 @@ function RoleEditor({
     profile.owner || profile.permissions.includes(key);
 
   return (
-    <section className="cargos__editor" aria-label={t("roles.editorAria")}>
+    <section className="roles__editor" aria-label={t("roles.editorAria")}>
       <span className="eyebrow">
         {isNew ? t("roles.newEyebrow") : t("roles.editingEyebrow")}
       </span>
@@ -103,9 +103,9 @@ function RoleEditor({
         onChange={(event) => setName(event.target.value)}
       />
 
-      <span className="cargos__rotulo">{t("roles.color")}</span>
+      <span className="roles__label">{t("roles.color")}</span>
       <div
-        className="cargos__cores"
+        className="roles__colors"
         role="group"
         aria-label={t("roles.colorAria")}
       >
@@ -113,7 +113,7 @@ function RoleEditor({
           <button
             key={option}
             type="button"
-            className={`cargos__cor${color === option ? " is-ativa" : ""}`}
+            className={`roles__color${color === option ? " is-ativa" : ""}`}
             style={{ backgroundColor: option }}
             aria-label={t("roles.colorOption", { color: option })}
             aria-pressed={color === option}
@@ -124,7 +124,7 @@ function RoleEditor({
         ))}
         <input
           type="color"
-          className="cargos__cor-livre"
+          className="roles__free-color"
           aria-label={t("roles.otherColor")}
           value={color}
           disabled={!canEdit}
@@ -155,7 +155,7 @@ function RoleEditor({
         ))}
       </fieldset>
 
-      <div className="cargos__acoes">
+      <div className="roles__actions">
         <button
           type="button"
           className="primary-button"
@@ -171,7 +171,7 @@ function RoleEditor({
         </button>
         {canDelete &&
           (confirming ? (
-            <span className="cargos__confirmar">
+            <span className="roles__confirm">
               <button
                 type="button"
                 className="secondary-button perigo"
@@ -236,9 +236,9 @@ function RoleList({
   const manageableRoles = roles.filter(manageable);
 
   return (
-    <aside className="cargos__lista" aria-label={t("roles.listAria")}>
-      <div className="cargos__lista-topo">
-        <span className="cargos__rotulo">{t("roles.tabRoles")}</span>
+    <aside className="roles__list" aria-label={t("roles.listAria")}>
+      <div className="roles__list-top">
+        <span className="roles__label">{t("roles.tabRoles")}</span>
         {canCreate && (
           <button
             type="button"
@@ -251,14 +251,14 @@ function RoleList({
         )}
       </div>
 
-      <ul className="cargos__itens" role="list">
-        <li className="cargo cargo--dono">
-          <span className="cargo__cor" style={{ backgroundColor: OWNER.color }} />
-          <span className="cargo__nome">
+      <ul className="roles__items" role="list">
+        <li className="role role--owner">
+          <span className="role__color" style={{ backgroundColor: OWNER.color }} />
+          <span className="role__name">
             <b>{t("roles.owner")}</b>
             <small>{t("roles.aboveAll")}</small>
           </span>
-          <span className="cargo__contagem" title={t("roles.ownerTitle")}>
+          <span className="role__count" title={t("roles.ownerTitle")}>
             ♛
           </span>
         </li>
@@ -275,26 +275,26 @@ function RoleList({
             >
               <button
                 type="button"
-                className="cargo__corpo"
+                className="role__body"
                 aria-pressed={role.id === selectedId}
                 onClick={() => onSelect(role.id)}
               >
                 <span
-                  className="cargo__cor"
+                  className="role__color"
                   style={{ backgroundColor: role.color }}
                   aria-hidden="true"
                 />
-                <span className="cargo__nome">
+                <span className="role__name">
                   <b>{roleDisplayName(role, t)}</b>
                   <small>
                     {t("roles.member", { count: count(role.id) })}
                   </small>
                 </span>
               </button>
-              <span className="cargo__acoes">
+              <span className="role__actions">
                 <button
                   type="button"
-                  className="cargo__mover"
+                  className="role__move"
                   aria-label={t("roles.moveUp", { name: roleDisplayName(role, t) })}
                   disabled={!canCreate || !canMoveUp}
                   data-testid={`cargo-subir-${role.id}`}
@@ -304,7 +304,7 @@ function RoleList({
                 </button>
                 <button
                   type="button"
-                  className="cargo__mover"
+                  className="role__move"
                   aria-label={t("roles.moveDown", { name: roleDisplayName(role, t) })}
                   disabled={!canCreate || !canMoveDown}
                   data-testid={`cargo-descer-${role.id}`}
@@ -364,10 +364,10 @@ function ServerMembers({
         myMaxRole);
 
   return (
-    <aside className="cargos__membros" aria-label={t("roles.membersAria")}>
-      <div className="cargos__lista-topo">
-        <span className="cargos__rotulo">{t("roles.members")}</span>
-        <span className="cargo__contagem">{filtered.length}</span>
+    <aside className="roles__members" aria-label={t("roles.membersAria")}>
+      <div className="roles__list-top">
+        <span className="roles__label">{t("roles.members")}</span>
+        <span className="role__count">{filtered.length}</span>
       </div>
       <input
         type="search"
@@ -398,7 +398,7 @@ function ServerMembers({
               >
                 <button
                   type="button"
-                  className="membro__linha"
+                  className="member__row"
                   aria-expanded={expanded}
                   disabled={!manageable}
                   onClick={() =>
@@ -411,11 +411,11 @@ function ServerMembers({
                     avatarMime={member.avatarMime}
                     colorIndex={color}
                   />
-                  <span className="membro__nome">
+                  <span className="member__name">
                     <b>{name}</b>
                     {member.displayName?.trim() &&
                       member.displayName.trim() !== member.userName && (
-                        <span className="membro__usuario">
+                        <span className="member__username">
                           @{member.userName}
                         </span>
                       )}
@@ -429,19 +429,19 @@ function ServerMembers({
                           : t("roles.noRole")}
                     </small>
                   </span>
-                  <span className="membro__seta" aria-hidden="true">
+                  <span className="member__arrow" aria-hidden="true">
                     {manageable ? (expanded ? "▾" : "▸") : "—"}
                   </span>
                 </button>
 
                 {expanded && manageable && (
-                  <ul className="membro__cargos" role="list">
+                  <ul className="member__roles" role="list">
                     {roles.map((role) => {
                       const hasRole = member.roles.some((c) => c.id === role.id);
                       const manageableRole = canManageRole(role);
                       return (
                         <li key={role.id}>
-                          <label className="membro__cargo">
+                          <label className="member__role">
                             <input
                               type="checkbox"
                               checked={hasRole}
@@ -454,13 +454,13 @@ function ServerMembers({
                               }
                             />
                             <span
-                              className="cargo__cor"
+                              className="role__color"
                               style={{ backgroundColor: role.color }}
                               aria-hidden="true"
                             />
                             <span>{roleDisplayName(role, t)}</span>
                             {!manageableRole && (
-                              <small className="membro__acima">
+                              <small className="member__above">
                                 {t("roles.aboveYou")}
                               </small>
                             )}
@@ -560,11 +560,11 @@ export function RoleManager({ open, onClose }: Props) {
       open
       onClose={onClose}
       testId="modal-cargos"
-      className="modal--cargos"
+      className="modal--roles"
     >
-      <div className="cargos">
+      <div className="roles">
         <div
-          className="cargos__abas"
+          className="roles__tabs"
           role="tablist"
           aria-label={t("roles.tabsAria")}
         >
@@ -595,7 +595,7 @@ export function RoleManager({ open, onClose }: Props) {
         </div>
 
         {error && (
-          <p className="cargos__erro" role="alert" data-testid="cargos-erro">
+          <p className="roles__error" role="alert" data-testid="cargos-erro">
             {error}
           </p>
         )}
@@ -605,7 +605,7 @@ export function RoleManager({ open, onClose }: Props) {
             {t("roles.loading")}
           </p>
         ) : tab === "roles" ? (
-          <div className="cargos__grade">
+          <div className="roles__grid">
             <RoleList
               roles={roles}
               members={members}
@@ -650,7 +650,7 @@ export function RoleManager({ open, onClose }: Props) {
           />
         )}
 
-        <p className="modal-hint cargos__rodape">{t("roles.footer")}</p>
+        <p className="modal-hint roles__footer">{t("roles.footer")}</p>
       </div>
     </Modal>
   );

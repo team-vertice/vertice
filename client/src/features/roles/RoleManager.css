@@ -5,16 +5,16 @@
  * Specificity above `.modal` (of shell sheet), for width not depend on the order in which
  * the files enter the bundle.
  */
-.modal.modal--cargos {
+.modal.modal--roles {
   width: min(100%, 960px);
   max-height: min(88dvh, 820px);
 }
-.cargos {
+.roles {
   display: flex;
   flex-direction: column;
   gap: 16px;
 }
-.cargos__abas {
+.roles__tabs {
   align-self: flex-start;
   display: flex;
   gap: 3px;
@@ -23,7 +23,7 @@
   border-radius: 10px;
   background: color-mix(in srgb, var(--panel) 60%, transparent);
 }
-.cargos__abas button {
+.roles__tabs button {
   padding: 8px 18px;
   border: 0;
   border-radius: 7px;
@@ -35,16 +35,16 @@
     color 0.15s ease,
     background 0.15s ease;
 }
-.cargos__abas button:hover:not(.is-ativa) {
+.roles__tabs button:hover:not(.is-ativa) {
   color: var(--ink);
   background: color-mix(in srgb, var(--ink) 5%, transparent);
 }
-.cargos__abas button.is-ativa {
+.roles__tabs button.is-ativa {
   color: var(--on-accent);
   background: var(--lime);
   box-shadow: 0 2px 10px color-mix(in srgb, var(--lime) 16%, transparent);
 }
-.cargos__erro {
+.roles__error {
   margin: 0;
   padding: 9px 12px;
   border: 1px solid color-mix(in srgb, var(--coral) 45%, transparent);
@@ -53,15 +53,15 @@
   background: color-mix(in srgb, var(--coral) 8%, transparent);
   font-size: 11px;
 }
-.cargos__grade {
+.roles__grid {
   display: grid;
   grid-template-columns: minmax(240px, 290px) minmax(0, 1fr);
   gap: 18px;
   align-items: start;
 }
-.cargos__lista,
-.cargos__editor,
-.cargos__membros {
+.roles__list,
+.roles__editor,
+.roles__members {
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -71,21 +71,21 @@
   border-radius: 12px;
   background: color-mix(in srgb, var(--panel) 45%, transparent);
 }
-.cargos__lista-topo {
+.roles__list-top {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
 }
-.cargos__rotulo {
+.roles__label {
   color: var(--faint);
   font-size: 10px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
-.cargos__itens,
+.roles__items,
 .membros,
-.membro__cargos {
+.member__roles {
   margin: 0;
   padding: 0;
   list-style: none;
@@ -93,23 +93,23 @@
   flex-direction: column;
   gap: 4px;
 }
-.cargo {
+.role {
   display: flex;
   align-items: center;
   gap: 4px;
   border: 1px solid transparent;
   border-radius: 8px;
 }
-.cargo:hover,
-.cargo.is-selecionado {
+.role:hover,
+.role.is-selecionado {
   border-color: var(--line);
   background: var(--panel-soft);
 }
-.cargo--dono {
+.role--owner {
   border-color: color-mix(in srgb, var(--yellow) 25%, transparent);
   background: color-mix(in srgb, var(--yellow) 6%, transparent);
 }
-.cargo__corpo {
+.role__body {
   flex: 1;
   min-width: 0;
   display: flex;
@@ -121,40 +121,40 @@
   background: transparent;
   text-align: left;
 }
-.cargo__cor {
+.role__color {
   flex: none;
   width: 10px;
   height: 10px;
   border-radius: 50%;
   box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.18);
 }
-.cargo__nome {
+.role__name {
   display: flex;
   flex-direction: column;
   gap: 1px;
   min-width: 0;
 }
-.cargo__nome b {
+.role__name b {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
   font-size: 12px;
 }
-.cargo__nome small {
+.role__name small {
   color: var(--muted);
   font-size: 10px;
 }
-.cargo__contagem {
+.role__count {
   padding-right: 8px;
   color: var(--muted);
   font-size: 10px;
 }
-.cargo__acoes {
+.role__actions {
   display: flex;
   gap: 1px;
   padding-right: 4px;
 }
-.cargo__mover {
+.role__move {
   width: 22px;
   height: 24px;
   border: 0;
@@ -163,26 +163,26 @@
   background: transparent;
   font-size: 12px;
 }
-.cargo__mover:hover:not(:disabled) {
+.role__move:hover:not(:disabled) {
   color: var(--lime-text);
   background: color-mix(in srgb, var(--lime) 10%, transparent);
 }
-.cargo__mover:disabled {
+.role__move:disabled {
   opacity: 0.25;
 }
 
-.cargos__editor h3 {
+.roles__editor h3 {
   margin: 0 0 2px;
   font:
     600 18px "Space Grotesk",
     sans-serif;
 }
-.cargos__editor > label,
-.cargos__membros > input {
+.roles__editor > label,
+.roles__members > input {
   margin-top: 4px;
 }
-.cargos__editor input:not([type="checkbox"]):not([type="color"]),
-.cargos__membros input[type="search"] {
+.roles__editor input:not([type="checkbox"]):not([type="color"]),
+.roles__members input[type="search"] {
   width: 100%;
   padding: 9px 10px;
   border: 1px solid var(--line);
@@ -190,22 +190,22 @@
   color: var(--ink-field);
   background: var(--field);
 }
-.cargos__cores {
+.roles__colors {
   display: flex;
   align-items: center;
   gap: 6px;
   flex-wrap: wrap;
 }
-.cargos__cor {
+.roles__color {
   width: 22px;
   height: 22px;
   border: 2px solid transparent;
   border-radius: 50%;
 }
-.cargos__cor.is-ativa {
+.roles__color.is-ativa {
   border-color: var(--ink);
 }
-.cargos__editor .cargos__cor-livre {
+.roles__editor .roles__free-color {
   width: 30px;
   height: 26px;
   padding: 0;
@@ -245,24 +245,24 @@
   margin: 0;
   padding: 5px 0;
 }
-.cargos__acoes {
+.roles__actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
 }
-.cargos__acoes .primary-button,
-.cargos__acoes .secondary-button {
+.roles__actions .primary-button,
+.roles__actions .secondary-button {
   width: auto;
   margin-top: 0;
   flex: 1;
 }
-.cargos__confirmar {
+.roles__confirm {
   display: flex;
   align-items: center;
   gap: 8px;
 }
-.cargos__confirmar .secondary-button {
+.roles__confirm .secondary-button {
   flex: none;
   padding: 9px 12px;
   color: var(--coral);
@@ -284,7 +284,7 @@
   border-radius: 8px;
   overflow: hidden;
 }
-.membro__linha {
+.member__row {
   width: 100%;
   display: flex;
   align-items: center;
@@ -295,45 +295,45 @@
   background: var(--panel-soft);
   text-align: left;
 }
-.membro__linha:disabled {
+.member__row:disabled {
   cursor: default;
 }
-.membro__nome {
+.member__name {
   flex: 1;
   min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 1px;
 }
-.membro__nome b,
-.membro__nome small {
+.member__name b,
+.member__name small {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.membro__linha .avatar {
+.member__row .avatar {
   flex: 0 0 auto;
 }
-.membro__nome b {
+.member__name b {
   font-size: 12px;
 }
-.membro__usuario {
+.member__username {
   color: var(--faint);
   font-size: 10px;
 }
-.membro__nome small {
+.member__name small {
   color: var(--muted);
   font-size: 10px;
 }
-.membro__seta {
+.member__arrow {
   color: var(--faint);
   font-size: 11px;
 }
-.membro__cargos {
+.member__roles {
   padding: 6px 10px 10px 34px;
   background: color-mix(in srgb, var(--panel) 50%, transparent);
 }
-.membro__cargo {
+.member__role {
   display: flex;
   align-items: center;
   gap: 7px;
@@ -341,19 +341,19 @@
   color: var(--ink);
   font-size: 11px;
 }
-.membro__cargo input {
+.member__role input {
   flex: none;
   width: 16px;
   height: 16px;
   padding: 0;
   accent-color: var(--lime-text);
 }
-.membro__acima {
+.member__above {
   margin-left: auto;
   color: var(--faint);
   font-size: 9px;
 }
-.cargos__rodape {
+.roles__footer {
   margin-top: 0;
 }
 @media (min-width: 721px) {
@@ -372,11 +372,11 @@
   }
 }
 @media (max-width: 720px) {
-  .modal--cargos {
+  .modal--roles {
     width: 100%;
     max-height: calc(100vh - 24px);
   }
-  .cargos__grade {
+  .roles__grid {
     grid-template-columns: 1fr;
   }
   .membros {
@@ -385,29 +385,29 @@
 }
 
 /* ---- polimento do gerenciador de cargos --------------------------------- */
-.cargos__itens {
+.roles__items {
   max-height: 390px;
   overflow-y: auto;
   overscroll-behavior: contain;
   padding-right: 2px;
 }
-.cargo {
+.role {
   border-radius: 9px;
 }
-.cargo.is-selecionado {
+.role.is-selecionado {
   border-color: color-mix(in srgb, var(--lime) 30%, transparent);
   background: color-mix(in srgb, var(--lime) 7%, transparent);
   box-shadow: inset 2px 0 0 var(--lime);
 }
-.cargo__corpo {
+.role__body {
   border-radius: 8px;
 }
-.cargos__editor h3 {
+.roles__editor h3 {
   font-size: 19px;
   letter-spacing: -0.02em;
 }
-.cargos__editor input:not([type="checkbox"]):not([type="color"]):focus,
-.cargos__membros input[type="search"]:focus {
+.roles__editor input:not([type="checkbox"]):not([type="color"]):focus,
+.roles__members input[type="search"]:focus {
   border-color: color-mix(in srgb, var(--lime) 45%, transparent);
   outline: none;
 }
@@ -431,15 +431,15 @@
 .membro:hover {
   border-color: color-mix(in srgb, var(--lime) 25%, transparent);
 }
-.membro__linha {
+.member__row {
   transition: background 0.14s ease;
 }
-.membro__linha:hover:not(:disabled) {
+.member__row:hover:not(:disabled) {
   background: color-mix(in srgb, var(--ink) 5%, transparent);
 }
 
 /* `.modal label` is block; the position row within the modal must be flex. */
-.modal .membro__cargo {
+.modal .member__role {
   display: flex;
   align-items: center;
   gap: 9px;

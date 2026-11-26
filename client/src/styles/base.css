@@ -451,7 +451,7 @@ button {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.profile-name-row .etiqueta-cargo {
+.profile-name-row .role-badge {
   flex: 0 0 auto;
   margin-top: 0;
   margin-left: 0;

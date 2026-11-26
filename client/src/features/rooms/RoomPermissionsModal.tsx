@@ -320,7 +320,7 @@ export function RoomPermissionsModal({ code, group = null, onClose }: Props) {
       }
     >
       {error && (
-        <p className="cargos__erro" role="alert" data-testid="erro-permissoes-sala">
+        <p className="roles__error" role="alert" data-testid="erro-permissoes-sala">
           {error}
         </p>
       )}
