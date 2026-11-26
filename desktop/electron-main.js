@@ -1139,7 +1139,7 @@ async function createWindow() {
       return {
         action: "allow",
         overrideBrowserWindowOptions: {
-          title: "Palco — Vértice",
+          title: "Stage — Vértice",
           minWidth: 360,
           minHeight: 240,
           backgroundColor: "#171a19",
