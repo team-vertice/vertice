@@ -52,7 +52,7 @@ async function client() {
     }
     throw new Error("the expected message did not arrive");
   };
-  speak({ type: "client", protocolo: 1, versao: "teste" });
+  speak({ type: "client", protocol: 1, version: "teste" });
   await esperar((m) => m.type === "auth-config");
   return { ws, falar: speak, esperar, recebidas: received };
 }
@@ -66,14 +66,14 @@ describe("persistent local accounts", () => {
       password: PASSWORD,
     });
     const auth = await primeiro.esperar((m) => m.type === "authenticated");
-    assert.ok(auth.perfil.id);
-    assert.equal(auth.perfil.dono, true, "an account on the host machine is the host");
-    const id = auth.perfil.id;
+    assert.ok(auth.profile.id);
+    assert.equal(auth.profile.owner, true, "an account on the host machine is the host");
+    const id = auth.profile.id;
 
-    primeiro.falar({ type: "conta:exibicao", exibicao: "César Local" });
+    primeiro.falar({ type: "account:display", displayName: "César Local" });
     await primeiro.esperar(
       (m) =>
-        m.type === "conta:perfil" && m.perfil.exibicao === "César Local",
+        m.type === "account:profile" && m.profile.displayName === "César Local",
     );
     await primeiro.ws.close();
     await stopServer();
@@ -102,10 +102,10 @@ describe("persistent local accounts", () => {
     const depois = await client();
     depois.falar({ type: "login", username: "cesar", password: PASSWORD });
     const autenticado = await depois.esperar(
-      (m) => m.type === "authenticated" && m.perfil?.id === id,
+      (m) => m.type === "authenticated" && m.profile?.id === id,
     );
-    assert.equal(autenticado.perfil.exibicao, "César Local");
-    assert.equal(autenticado.perfil.dono, true);
+    assert.equal(autenticado.profile.displayName, "César Local");
+    assert.equal(autenticado.profile.owner, true);
 
     const errado = await client();
     errado.falar({ type: "login", username: "cesar", password: "senha-errada" });
@@ -137,7 +137,7 @@ describe("host administration", () => {
 
   it("only the host lists, resets and deletes the other accounts", async () => {
     const dono = await entrarConta("cesar", PASSWORD);
-    assert.equal(dono.auth.perfil.dono, true);
+    assert.equal(dono.auth.profile.owner, true);
     const hostToken = dono.session.token;
 
     const marina = await client();
@@ -151,7 +151,7 @@ describe("host administration", () => {
     const marinaAuth = await marina.esperar(
       (m) => m.type === "authenticated",
     );
-    assert.equal(marinaAuth.perfil.dono, true);
+    assert.equal(marinaAuth.profile.owner, true);
 
     const lista = await http("/local/contas", hostToken);
     assert.equal(lista.status, 200);
@@ -175,7 +175,7 @@ describe("host administration", () => {
     assert.equal(listaDaVisita.contas.length, 2);
 
     const senha = await http(
-      `/local/contas/${marinaAuth.perfil.id}/senha`,
+      `/local/contas/${marinaAuth.profile.id}/senha`,
       visitaSession.token,
       {
         method: "POST",
@@ -200,12 +200,12 @@ describe("host administration", () => {
     await nova.esperar((m) => m.type === "authenticated");
 
     const auto = await http(
-      `/local/contas/${marinaAuth.perfil.id}`,
+      `/local/contas/${marinaAuth.profile.id}`,
       visitaSession.token,
       { method: "DELETE" },
     );
     assert.equal(auto.status, 200);
-    await nova.esperar((m) => m.type === "deslogado");
+    await nova.esperar((m) => m.type === "logged-out");
 
     const restante = await http("/local/contas", hostToken);
     const { contas: depois } = await restante.json();
@@ -213,7 +213,7 @@ describe("host administration", () => {
     assert.equal(depois[0].username, "cesar");
 
     const apagarHost = await http(
-      `/local/contas/${dono.auth.perfil.id}`,
+      `/local/contas/${dono.auth.profile.id}`,
       hostToken,
       { method: "DELETE" },
     );

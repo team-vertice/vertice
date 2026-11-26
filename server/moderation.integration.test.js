@@ -47,7 +47,7 @@ async function client() {
         .join(",")}`,
     );
   };
-  send({ type: "client", protocolo: 1, versao: "teste" });
+  send({ type: "client", protocol: 1, version: "teste" });
   await expect((message) => message.type === "auth-config");
   return { ws, send, expect, received, closed: () => closeCode };
 }
@@ -59,7 +59,7 @@ async function register(name) {
   const authenticated = await person.expect(
     (message) => message.type === "authenticated",
   );
-  return { ...person, profile: authenticated.perfil };
+  return { ...person, profile: authenticated.profile };
 }
 
 async function login(name) {
@@ -69,7 +69,7 @@ async function login(name) {
   const authenticated = await person.expect(
     (message) => message.type === "authenticated",
   );
-  return { ...person, profile: authenticated.perfil };
+  return { ...person, profile: authenticated.profile };
 }
 
 async function guest(name) {

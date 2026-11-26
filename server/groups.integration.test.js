@@ -60,7 +60,7 @@ async function client() {
     }
     throw new Error("the expected message did not arrive");
   };
-  speak({ type: "client", protocolo: 1, versao: "teste" });
+  speak({ type: "client", protocol: 1, version: "teste" });
   await esperar((m) => m.type === "auth-config");
   return { ws, falar: speak, esperar, recebidas: received };
 }

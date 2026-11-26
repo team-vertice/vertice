@@ -79,7 +79,7 @@ async function client() {
     await new Promise((r) => setTimeout(r, ms));
     return !received.slice(start).some(teste);
   };
-  speak({ type: "client", protocolo: 1, versao: "teste" });
+  speak({ type: "client", protocol: 1, version: "teste" });
   await esperar((m) => m.type === "auth-config");
   return {
     ws,
@@ -98,7 +98,7 @@ async function registrar(name) {
   c.falar({ type: "register", username: name, password: PASSWORD });
   const auth = await c.esperar((m) => m.type === "auth");
   await c.esperar((m) => m.type === "authenticated");
-  return { ...c, perfil: auth.perfil };
+  return { ...c, profile: auth.profile };
 }
 
 describe("a mention notifies wherever the person is", () => {
@@ -133,8 +133,8 @@ describe("a mention notifies wherever the person is", () => {
   });
 
   it("the display name applies, with a space, typed by hand", async () => {
-    ana.falar({ type: "conta:exibicao", exibicao: "Ana Clara" });
-    await ana.esperar((m) => m.type === "conta:perfil");
+    ana.falar({ type: "account:display", displayName: "Ana Clara" });
+    await ana.esperar((m) => m.type === "account:profile");
     const start = ana.marco();
 
     bia.falar({ type: "chat:send", messageText: "@Ana Clara olha isso" });
@@ -148,7 +148,7 @@ describe("a mention notifies wherever the person is", () => {
     bia.falar({
       type: "room:permission",
       code: MURAL,
-      target: `conta:${ana.perfil.id}`,
+      target: `conta:${ana.profile.id}`,
       key: "acessar",
       value: "negar",
     });
@@ -168,7 +168,7 @@ describe("a mention notifies wherever the person is", () => {
     bia.falar({
       type: "room:permission",
       code: MURAL,
-      target: `conta:${ana.perfil.id}`,
+      target: `conta:${ana.profile.id}`,
       key: "acessar",
       value: "permitir",
     });

@@ -1233,6 +1233,31 @@ const wireRole = (role) =>
     ...(role.dono || role.owner ? { owner: true } : {}),
   };
 
+const wireProfile = (profile) =>
+  profile && {
+    id: profile.id ?? null,
+    userName: profile.usuario,
+    displayName: profile.exibicao,
+    avatar: profile.avatar ?? null,
+    avatarMime: profile.avatarMime ?? null,
+    email: profile.email ?? null,
+    language: profile.idioma ?? null,
+    owner: Boolean(profile.dono),
+    guest: Boolean(profile.convidado),
+    hasPassword: Boolean(profile.comSenha),
+    ...(profile.troca
+      ? {
+          usernameChange: {
+            days: profile.troca.dias,
+            nextChangeAt: profile.troca.proximaEm,
+            daysLeft: profile.troca.faltamDias,
+          },
+        }
+      : {}),
+    roles: (profile.cargos ?? []).map(wireRole).filter(Boolean),
+    permissions: profile.permissoes ?? [],
+  };
+
 const wireMember = (member) => ({
   accountId: member.contaId,
   userName: member.usuario,
@@ -2280,8 +2305,8 @@ async function applyLocalAvatar(user) {
   for (const client of sockets.values()) {
     if (client.user !== user) continue;
     send(client, {
-      type: "conta:perfil",
-      perfil: localProfile(user, client.hostMachine),
+      type: "account:profile",
+      profile: wireProfile(localProfile(user, client.hostMachine)),
     });
     if (client.roomCode) updateMember(client, {});
   }
@@ -2312,8 +2337,8 @@ async function applyLocalName(user) {
       }
     }
     send(client, {
-      type: "conta:perfil",
-      perfil: localProfile(user, client.hostMachine),
+      type: "account:profile",
+      profile: wireProfile(localProfile(user, client.hostMachine)),
     });
   }
   announceRooms();
@@ -2337,7 +2362,7 @@ function syncMemberIdentity(socket) {
 
 /** Account tab error in local mode, in the same format as server mode. */
 const identityError = (socket, origin, message, code = "validacao") =>
-  send(socket, { type: "conta:erro", message, codigo: code, origem: origin });
+  send(socket, { type: "account:error", message, errorCode: code, origin });
 
 // ---- mentions ---------------------------------------------------------------
 
@@ -3394,7 +3419,7 @@ async function uploadAvatar(request, response) {
       socket.avatar = url;
       socket.avatarMime = mime;
       profile = guestProfileOf(socket);
-      send(socket, { type: "conta:perfil", perfil: profile });
+      send(socket, { type: "account:profile", profile: wireProfile(profile) });
       if (socket.roomCode) updateMember(socket, {});
       announceRooms();
     }
@@ -3537,7 +3562,7 @@ function disconnectLocalUser(user) {
     leaveRoom(socket);
     socket.user = null;
     socket.name = null;
-    send(socket, { type: "deslogado" });
+    send(socket, { type: "logged-out" });
     try {
       socket.close(4003, "conta removida");
     } catch {
@@ -3780,10 +3805,10 @@ const requestHandler = async (request, response) => {
 /** Closes the connection saying why, so the client can show the reason. */
 function reject(socket, reason) {
   send(socket, {
-    type: "incompativel",
+    type: "incompatible",
     message: reason,
-    protocolo: PROTOCOL,
-    versao: VERSION,
+    protocol: PROTOCOL,
+    version: VERSION,
   });
   setTimeout(() => {
     try {
@@ -3817,8 +3842,8 @@ async function handleConnection(socket, request) {
     log.warning("conexao", "blocked IP", { id: socket.id, ip: socket.ip });
     send(socket, {
       type: "vertice",
-      protocolo: PROTOCOL,
-      versao: VERSION,
+      protocol: PROTOCOL,
+      version: VERSION,
     });
     send(socket, {
       type: "banido",
@@ -3852,8 +3877,8 @@ async function handleConnection(socket, request) {
   // Vértice server, and not some random site that answered the connection.
   send(socket, {
     type: "vertice",
-    protocolo: PROTOCOL,
-    versao: VERSION,
+    protocol: PROTOCOL,
+    version: VERSION,
   });
 
   socket.on("message", async (raw) => {
@@ -3888,17 +3913,17 @@ async function handleConnection(socket, request) {
             socket,
             "Este servidor precisa de um cliente Vértice atualizado.",
           );
-        if (message.protocolo !== PROTOCOL)
+        if (message.protocol !== PROTOCOL)
           return reject(
             socket,
-            `Cliente na versão ${message.versao ?? "desconhecida"} (protocolo ${message.protocolo}) ` +
+            `Cliente na versão ${message.version ?? "desconhecida"} (protocolo ${message.protocol}) ` +
               `e servidor na ${VERSION} (protocolo ${PROTOCOL}). Atualize o aplicativo.`,
           );
         socket.presented = true;
         log.info("conexao", "client introduced", {
           id: socket.id,
-          versao: message.versao,
-          protocolo: message.protocolo,
+          versao: message.version,
+          protocolo: message.protocol,
         });
         // The client gets its seat token and the login configuration here. The
         // room list waits for the identity: before that the permissions cannot be
@@ -3936,9 +3961,10 @@ async function handleConnection(socket, request) {
           String(message.type).startsWith("member:")
         )
           return send(socket, {
-            type: "conta:erro",
+            type: "account:error",
             message: decision.mensagem,
-            codigo: "permissao",
+            errorCode: "permissao",
+            origin: message.type,
           });
         return send(socket, { type: "error", message: decision.mensagem });
       }
@@ -4013,14 +4039,14 @@ async function handleClientMessage(socket, message) {
     // from different machines are not comparable. This comes before the name
     // requirement: measurement starts at the handshake, and the error became the "Enter
     // a name" notice on every app launch.
-    if (message.type === "eco")
-      return send(socket, { type: "eco", t: message.t });
+    if (message.type === "echo")
+      return send(socket, { type: "echo", t: message.t });
 
-    if (message.type === "retomar") {
+    if (message.type === "resume") {
       const session = sessionList.get(text(message.token, 64));
       const room = session && rooms.get(session.roomCode);
       const member = room?.members.get(session.id);
-      if (!session || !member) return send(socket, { type: "retomada-falhou" });
+      if (!session || !member) return send(socket, { type: "resume-failed" });
 
       clearTimeout(session.timer);
       sessionList.delete(session.token);
@@ -4054,7 +4080,7 @@ async function handleClientMessage(socket, message) {
         token: socket.token,
         userName: socket.name,
         account: Boolean(socket.user),
-        ...(sessionProfile ? { profile: sessionProfile } : {}),
+        ...(sessionProfile ? { profile: wireProfile(sessionProfile) } : {}),
         room: {
           code: room.code,
           roomName: room.name,
@@ -4146,9 +4172,9 @@ async function handleClientMessage(socket, message) {
       });
       send(socket, {
         type: "authenticated",
-        name: socket.name,
+        userName: socket.name,
         account: true,
-        perfil: localProfile(user, socket.hostMachine),
+        profile: wireProfile(localProfile(user, socket.hostMachine)),
       });
       send(socket, { type: "rooms", rooms: roomList(socket) });
       sendGroups(socket);
@@ -4167,9 +4193,9 @@ async function handleClientMessage(socket, message) {
       log.info("conta", `guest joined: ${name}`, { ip: socket.ip });
       send(socket, {
         type: "authenticated",
-        name,
+        userName: name,
         account: false,
-        perfil: guestProfileOf(socket),
+        profile: wireProfile(guestProfileOf(socket)),
       });
       send(socket, { type: "rooms", rooms: roomList(socket) });
       sendGroups(socket);
@@ -4188,7 +4214,7 @@ async function handleClientMessage(socket, message) {
       leaveRoom(socket);
       socket.name = null;
       socket.user = null;
-      send(socket, { type: "deslogado" });
+      send(socket, { type: "logged-out" });
       announceRooms();
       void announcePeople();
       return;
@@ -4196,8 +4222,8 @@ async function handleClientMessage(socket, message) {
     // In-memory account identity. In server mode the accounts module answers these
     // two before the message reaches here.
     if (
-      message.type === "conta:exibicao" ||
-      message.type === "conta:usuario"
+      message.type === "account:display" ||
+      message.type === "account:username"
     ) {
       const user = socket.user;
       if (!user)
@@ -4207,8 +4233,8 @@ async function handleClientMessage(socket, message) {
           "Entre com uma conta para mudar seus dados.",
           "credencial",
         );
-      if (message.type === "conta:exibicao") {
-        const displayName = cleanDisplayName(message.exibicao);
+      if (message.type === "account:display") {
+        const displayName = cleanDisplayName(message.displayName);
         if (!displayName)
           return identityError(
             socket,
@@ -4246,7 +4272,7 @@ async function handleClientMessage(socket, message) {
             `Faltam ${daysUntil(nextAt)} dia(s).`,
           "espera",
         );
-      const username = text(message.usuario, 20).toLowerCase();
+      const username = text(message.username, 20).toLowerCase();
       if (!/^[a-z0-9_.-]{3,20}$/.test(username))
         return identityError(
           socket,
@@ -4260,7 +4286,7 @@ async function handleClientMessage(socket, message) {
           "Esse já é o seu nome de usuário.",
         );
       // The current password, as in server mode: an open socket is not enough.
-      if (!localPasswordMatches(user, message.senha))
+      if (!localPasswordMatches(user, message.password))
         return identityError(
           socket,
           message.type,
@@ -4294,7 +4320,7 @@ async function handleClientMessage(socket, message) {
       await applyLocalName(user);
       return;
     }
-    if (message.type === "conta:idioma") {
+    if (message.type === "account:language") {
       const user = socket.user;
       if (!user)
         return identityError(
@@ -4303,7 +4329,7 @@ async function handleClientMessage(socket, message) {
           "Entre com uma conta para mudar seus dados.",
           "credencial",
         );
-      const language = normalizeLanguage(message.idioma);
+      const language = normalizeLanguage(message.language);
       if (!language)
         return identityError(
           socket,

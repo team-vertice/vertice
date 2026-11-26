@@ -47,7 +47,7 @@ async function client() {
     }
     throw new Error("the expected message did not arrive");
   };
-  speak({ type: "client", protocolo: 1, versao: "teste" });
+  speak({ type: "client", protocol: 1, version: "teste" });
   return { falar: speak, esperar, recebidas: received };
 }
 
@@ -67,9 +67,9 @@ describe("forced local mode", () => {
     c.falar({ type: "guest", name: "visita" });
     const auth = await c.esperar((m) => m.type === "authenticated");
     assert.equal(auth.account, false);
-    assert.equal(auth.perfil.id, null);
-    assert.equal(auth.perfil.convidado, true);
-    assert.equal(auth.perfil.avatar, null);
+    assert.equal(auth.profile.id, null);
+    assert.equal(auth.profile.guest, true);
+    assert.equal(auth.profile.avatar, null);
   });
 
   it("switching an account to a temporary name clears the account on that socket", async () => {
@@ -86,10 +86,10 @@ describe("forced local mode", () => {
     const guest = await c.esperar(
       (m) => m.type === "authenticated" && m.account === false,
     );
-    assert.equal(guest.perfil.convidado, true);
+    assert.equal(guest.profile.guest, true);
 
-    c.falar({ type: "conta:exibicao", exibicao: "Outro nome" });
-    const error = await c.esperar((m) => m.type === "conta:erro");
+    c.falar({ type: "account:display", displayName: "Outro nome" });
+    const error = await c.esperar((m) => m.type === "account:error");
     assert.match(error.message, /Entre com uma conta/i);
 
     c.falar({ type: "create-room", code: "TROCA", roomName: "Troca" });
@@ -129,7 +129,7 @@ describe("local avatars", () => {
     assert.match(perfil.avatar, /^\/avatar\/[0-9a-f-]{36}\.png$/);
     assert.equal(perfil.avatarMime, "image/png");
     await visitante.esperar(
-      (m) => m.type === "conta:perfil" && m.perfil.avatar === perfil.avatar,
+      (m) => m.type === "account:profile" && m.profile.avatar === perfil.avatar,
     );
 
     const imagem = await fetch(
@@ -176,7 +176,7 @@ describe("local avatars", () => {
       password: "senha-boa-123",
     });
     const auth = await conta.esperar((m) => m.type === "authenticated");
-    assert.ok(auth.perfil.id);
+    assert.ok(auth.profile.id);
 
     const resposta = await enviarAvatar(session.token);
     assert.equal(resposta.status, 200);
@@ -184,10 +184,10 @@ describe("local avatars", () => {
     assert.match(perfil.avatar, /^\/avatar\/[0-9a-f-]{36}\.png$/);
 
     const atualizado = await conta.esperar(
-      (m) => m.type === "conta:perfil" && m.perfil.avatar === perfil.avatar,
+      (m) => m.type === "account:profile" && m.profile.avatar === perfil.avatar,
     );
-    assert.equal(atualizado.perfil.id, auth.perfil.id);
-    assert.equal(atualizado.perfil.avatarMime, "image/png");
+    assert.equal(atualizado.profile.id, auth.profile.id);
+    assert.equal(atualizado.profile.avatarMime, "image/png");
   });
 
   it("refuses an image without a valid session", async () => {

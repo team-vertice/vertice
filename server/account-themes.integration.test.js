@@ -30,7 +30,7 @@ before(async () => {
   const messages = [];
   ws.on("message", (raw) => messages.push(JSON.parse(String(raw))));
   await new Promise((resolve) => ws.once("open", resolve));
-  ws.send(JSON.stringify({ type: "client", protocolo: 1, versao: "teste" }));
+  ws.send(JSON.stringify({ type: "client", protocol: 1, version: "teste" }));
   ws.send(
     JSON.stringify({
       type: "register",
@@ -47,7 +47,7 @@ before(async () => {
     throw new Error("message did not arrive");
   };
   const auth = await waitFor((message) => message.type === "auth");
-  token = auth.acesso;
+  token = auth.access;
 });
 
 after(async () => {

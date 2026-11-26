@@ -31,14 +31,14 @@ const ACCOUNT_TYPES = new Set([
   "register",
   "login",
   "guest",
-  "autenticar",
-  "renovar",
-  "google:desafio",
+  "authenticate",
+  "renew",
+  "google:challenge",
   "login:google",
   "logout",
-  "conta:exibicao",
-  "conta:usuario",
-  "conta:idioma",
+  "account:display",
+  "account:username",
+  "account:language",
   "role:list",
   "role:create",
   "role:edit",
@@ -230,9 +230,9 @@ export async function createAccounts({
     connections.announceRoomsTo?.(socket);
     connections.send(socket, {
       type: "authenticated",
-      name: profile.exibicao ?? profile.usuario,
+      userName: profile.exibicao ?? profile.usuario,
       account: Boolean(profile.id),
-      perfil: profile,
+      profile: wireProfile(profile),
     });
   }
 
@@ -241,15 +241,15 @@ export async function createAccounts({
     sendAuthenticated(socket, result.perfil);
     connections.send(socket, {
       type: "auth",
-      acesso: result.acesso,
-      expiraEm: result.expiraEm,
+      access: result.acesso,
+      expiresAt: result.expiraEm,
       ...(result.refresh
         ? {
             refresh: result.refresh,
-            refreshExpiraEm: result.refreshExpiraEm,
+            refreshExpiresAt: result.refreshExpiraEm,
           }
         : {}),
-      perfil: result.perfil,
+      profile: wireProfile(result.perfil),
     });
   }
 
@@ -258,6 +258,31 @@ export async function createAccounts({
       throw new AccountError(`Entre com uma conta para ${reason}.`, "permissao");
     return service.currentProfile(socket.conta.id);
   }
+
+  const wireProfile = (profile) =>
+    profile && {
+      id: profile.id ?? null,
+      userName: profile.usuario,
+      displayName: profile.exibicao,
+      avatar: profile.avatar ?? null,
+      avatarMime: profile.avatarMime ?? null,
+      email: profile.email ?? null,
+      language: profile.idioma ?? null,
+      owner: Boolean(profile.dono),
+      guest: Boolean(profile.convidado),
+      hasPassword: Boolean(profile.comSenha),
+      ...(profile.troca
+        ? {
+            usernameChange: {
+              days: profile.troca.dias,
+              nextChangeAt: profile.troca.proximaEm,
+              daysLeft: profile.troca.faltamDias,
+            },
+          }
+        : {}),
+      roles: (profile.cargos ?? []).map(wireRole).filter(Boolean),
+      permissions: profile.permissoes ?? [],
+    };
 
   const wireRole = (role) =>
     role && {
@@ -288,7 +313,7 @@ export async function createAccounts({
       if (!profile) continue;
       for (const socket of set) {
         socket.conta = profile;
-        connections.send(socket, { type: "conta:perfil", perfil: profile });
+        connections.send(socket, { type: "account:profile", profile: wireProfile(profile) });
         connections.peerUpdated?.(socket);
       }
     }
@@ -341,20 +366,20 @@ export async function createAccounts({
     if (
       kind.startsWith("role:") ||
       kind.startsWith("member:") ||
-      kind.startsWith("conta:")
+      kind.startsWith("account:")
     ) {
       // `origem` lets each screen know which error is theirs: roles and identity share the
       // same `conta:erro` event.
       connections.send(socket, {
-        type: "conta:erro",
-        message: message,
-        codigo: known ? error.code : "interno",
-        origem: kind,
+        type: "account:error",
+        message,
+        errorCode: known ? error.code : "interno",
+        origin: kind,
       });
       return;
     }
     connections.send(socket, { type: "auth-error", message: message });
-    if (kind === "renovar" || kind === "autenticar") {
+    if (kind === "renew" || kind === "authenticate") {
       // A refused refresh/access terminates the socket session as well: whoever ignores
       // the warning does not keep chatting with the old identity.
       connections.onLogout?.(socket);
@@ -365,8 +390,8 @@ export async function createAccounts({
       socket.sid = null;
       socket.token = null;
       connections.send(socket, {
-        type: "sessao-expirada",
-        motivo: known && error.codigo === "reuso" ? "reuso" : "expirada",
+        type: "session-expired",
+        reason: known && error.codigo === "reuso" ? "reuse" : "expired",
       });
     }
   }
@@ -407,10 +432,10 @@ export async function createAccounts({
             }),
           );
           return true;
-        case "google:desafio":
+        case "google:challenge":
           connections.send(socket, {
-            type: "google:desafio",
-            desafio: service.createChallenge(
+            type: "google:challenge",
+            challenge: service.createChallenge(
               socket.ip,
               message.nonce,
               socket.id,
@@ -421,14 +446,14 @@ export async function createAccounts({
           applySession(
             socket,
             await service.loginWithGoogle({
-              credencial: message.credencial,
-              desafio: message.desafio,
+              credencial: message.credential,
+              desafio: message.challenge,
               ip: socket.ip,
               socketId: socket.id,
             }),
           );
           return true;
-        case "autenticar": {
+        case "authenticate": {
           const result = await service.authenticate({
             token: message.token,
           });
@@ -436,7 +461,7 @@ export async function createAccounts({
           sendAuthenticated(socket, result.perfil);
           return true;
         }
-        case "renovar":
+        case "renew":
           applySession(
             socket,
             await service.renew({
@@ -456,14 +481,14 @@ export async function createAccounts({
           socket.conta = null;
           socket.sid = null;
           socket.token = null;
-          connections.send(socket, { type: "deslogado" });
+          connections.send(socket, { type: "logged-out" });
           return true;
         }
-        case "conta:exibicao": {
+        case "account:display": {
           const profile = await profileOfSocket(socket, "mudar seus dados");
           const newItem = await service.setDisplayName(
             profile.id,
-            message.exibicao,
+            message.displayName,
           );
           renameSockets(newItem);
           // The new profile (with the nickname) goes to all sockets in the account — and
@@ -472,11 +497,11 @@ export async function createAccounts({
           await announceMembers();
           return true;
         }
-        case "conta:usuario": {
+        case "account:username": {
           const profile = await profileOfSocket(socket, "mudar seus dados");
           const { perfil: newValue } = await service.changeUsername(profile.id, {
-            usuario: message.usuario,
-            senha: message.senha,
+            usuario: message.username,
+            senha: message.password,
             ip: socket.ip,
           });
           renameSockets(newValue);
@@ -485,11 +510,11 @@ export async function createAccounts({
           await announceMembers();
           return true;
         }
-        case "conta:idioma": {
+        case "account:language": {
           const profile = await profileOfSocket(socket, "mudar seus dados");
           const newItem = await service.setLanguage(
             profile.id,
-            message.idioma,
+            message.language,
           );
           // The new profile (with the language) goes to all sockets in the account.
           renameSockets(newItem);
@@ -623,7 +648,7 @@ export async function createAccounts({
       // only invalidate refresh tokens for the next reconnect.
       for (const socket of [...(socketsByAccount.get(String(accountId)) ?? [])]) {
         connections.onLogout?.(socket);
-        connections.send(socket, { type: "sessao-expirada", motivo: "revogada" });
+        connections.send(socket, { type: "session-expired", reason: "revoked" });
         forgetSocket(socket);
         socket.name = null;
         socket.user = null;

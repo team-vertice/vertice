@@ -55,7 +55,7 @@ async function client(name) {
         .join(",")}`,
     );
   };
-  speak({ type: "client", protocolo: 1, versao: "teste" });
+  speak({ type: "client", protocol: 1, version: "teste" });
   const config = await expect((message) => message.type === "auth-config");
   speak({ type: "guest", name });
   await expect((message) => message.type === "authenticated");

@@ -51,7 +51,7 @@ before(async () => {
   humano = new WebSocket(`ws://127.0.0.1:${server.port}`);
   humano.on("message", (bruto) => doHumano.push(JSON.parse(String(bruto))));
   await new Promise((r) => humano.once("open", r));
-  send({ type: "client", protocolo: 1, versao: "teste" });
+  send({ type: "client", protocol: 1, version: "teste" });
   await esperar(doHumano, (m) => m.type === "session");
   send({ type: "register", username: "maicon", password: "senha-boa-123" });
   await esperar(doHumano, (m) => m.type === "authenticated");

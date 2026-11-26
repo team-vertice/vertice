@@ -187,7 +187,32 @@ export function fromEnglish(message) {
     type === "status" ||
     type === "presence" ||
     type === "shake" ||
-    type === "signal"
+    type === "signal" ||
+    type === "client" ||
+    type === "auth" ||
+    type === "authenticated" ||
+    type === "auth-error" ||
+    type === "account:profile" ||
+    type === "account:error" ||
+    type === "account:display" ||
+    type === "account:username" ||
+    type === "account:language" ||
+    type === "logged-out" ||
+    type === "session-expired" ||
+    type === "google:challenge" ||
+    type === "login:google" ||
+    type === "authenticate" ||
+    type === "renew" ||
+    type === "logout" ||
+    type === "vertice" ||
+    type === "incompatible" ||
+    type === "echo" ||
+    type === "session" ||
+    type === "ice-config" ||
+    type === "ping" ||
+    type === "pong" ||
+    type === "resume" ||
+    type === "resume-failed"
   )
     return message;
   const out = base(message);

@@ -43,7 +43,7 @@ async function client(name) {
     }
     throw new Error("the expected message did not arrive");
   };
-  speak({ type: "client", protocolo: 1, versao: "teste" });
+  speak({ type: "client", protocol: 1, version: "teste" });
   await esperar((m) => m.type === "auth-config");
   speak({ type: "guest", name: name });
   await esperar((m) => m.type === "authenticated");
@@ -56,7 +56,7 @@ const aListaCom = (codigo, teste) => (m) => m.type === "rooms" && teste(room(m, 
 async function contaLocal(name) {
   const c = await client(name);
   c.falar({ type: "logout" });
-  await c.esperar((m) => m.type === "deslogado", 10000);
+  await c.esperar((m) => m.type === "logged-out", 10000);
   c.falar({ type: "register", username: name, password: "senha-boa-123" });
   await c.esperar(
     (m) => m.type === "authenticated" && m.account === true,

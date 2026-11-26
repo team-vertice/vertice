@@ -53,7 +53,7 @@ async function client() {
     }
     throw new Error("the expected message did not arrive");
   };
-  speak({ type: "client", protocolo: 1, versao: "teste" });
+  speak({ type: "client", protocol: 1, version: "teste" });
   await esperar((m) => m.type === "auth-config");
   return { ws, falar: speak, esperar, recebidas: received };
 }
@@ -234,7 +234,7 @@ describe("permissions per room", () => {
     const resposta = await fetch(`http://localhost:${server.port}/chat/arquivos`, {
       method: "POST",
       headers: {
-        Authorization: `Bearer ${marina.auth.acesso}`,
+        Authorization: `Bearer ${marina.auth.access}`,
         "Content-Type": "text/plain",
         "X-Vertice-Nome": "recado.txt",
       },
@@ -247,7 +247,7 @@ describe("permissions per room", () => {
     const doDono = await fetch(`http://localhost:${server.port}/chat/arquivos`, {
       method: "POST",
       headers: {
-        Authorization: `Bearer ${owner.auth.acesso}`,
+        Authorization: `Bearer ${owner.auth.access}`,
         "Content-Type": "text/plain",
         "X-Vertice-Nome": "recado.txt",
       },
@@ -290,7 +290,7 @@ describe("permissions per room", () => {
     const semPermissao = await fetch(`http://localhost:${server.port}/efeitos`, {
       method: "POST",
       headers: {
-        Authorization: `Bearer ${marina.auth.acesso}`,
+        Authorization: `Bearer ${marina.auth.access}`,
         "Content-Type": "application/json",
       },
       body: body,
@@ -301,7 +301,7 @@ describe("permissions per room", () => {
     const comPermissao = await fetch(`http://localhost:${server.port}/efeitos`, {
       method: "POST",
       headers: {
-        Authorization: `Bearer ${owner.auth.acesso}`,
+        Authorization: `Bearer ${owner.auth.access}`,
         "Content-Type": "application/json",
       },
       body: body,
@@ -657,7 +657,7 @@ describe("catalog of text and voice permissions", () => {
     const semAnexo = await fetch(`http://localhost:${server.port}/chat/arquivos`, {
       method: "POST",
       headers: {
-        Authorization: `Bearer ${alvo.auth.acesso}`,
+        Authorization: `Bearer ${alvo.auth.access}`,
         "Content-Type": "text/plain",
         "X-Vertice-Nome": "nota.txt",
       },

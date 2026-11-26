@@ -60,7 +60,7 @@ before(async () => {
     username: "dono",
     password: "senha-boa-123",
   });
-  donoId = last(dono, "auth").perfil.id;
+  donoId = last(dono, "auth").profile.id;
 
   ana = socket("ana");
   await send(ana, {
@@ -68,7 +68,7 @@ before(async () => {
     username: "ana",
     password: "senha-ana-123",
   });
-  anaId = last(ana, "auth").perfil.id;
+  anaId = last(ana, "auth").profile.id;
 });
 
 after(async () => {
@@ -106,8 +106,8 @@ describe("admin account updates", () => {
     assert.ok(
       ana.caixa.some(
         (message) =>
-          message.type === "conta:perfil" &&
-          message.perfil.exibicao === "Ana Maria",
+          message.type === "account:profile" &&
+          message.profile.displayName === "Ana Maria",
       ),
     );
   });
@@ -133,7 +133,7 @@ describe("admin account updates", () => {
       username: "ana-maria",
       password: "senha-ana-123",
     });
-    assert.equal(last(novo, "auth").perfil.usuario, "ana-maria");
+    assert.equal(last(novo, "auth").profile.userName, "ana-maria");
   });
 
   it("refuses a login or display name that collides with another account", async () => {
@@ -156,8 +156,8 @@ describe("admin account updates", () => {
         .slice(antes)
         .some(
           (message) =>
-            message.type === "sessao-expirada" &&
-            message.motivo === "revogada",
+            message.type === "session-expired" &&
+            message.reason === "revoked",
         ),
     );
     assert.ok(logoutCalls.includes("ana"));

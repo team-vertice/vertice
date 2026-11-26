@@ -55,12 +55,12 @@ before(async () => {
   humano = new WebSocket(`ws://127.0.0.1:${server.port}`);
   humano.on("message", (bruto) => doHumano.push(JSON.parse(String(bruto))));
   await new Promise((r) => humano.once("open", r));
-  send({ type: "client", protocolo: 1, versao: "teste" });
+  send({ type: "client", protocol: 1, version: "teste" });
   await esperar(doHumano, (m) => m.type === "session");
   send({ type: "register", username: "maicon", password: "senha-boa-123" });
   const auth = await esperar(doHumano, (m) => m.type === "auth");
   await esperar(doHumano, (m) => m.type === "authenticated");
-  assert.equal(auth.perfil.dono, true, "the owner is the one who changes the group");
+  assert.equal(auth.profile.owner, true, "the owner is the one who changes the group");
 
   // Customized rooms, without your own permission: the group is in charge.
   send({ type: "create-room", code: "RADIO", name: "Radio", kind: "texto" });
@@ -96,8 +96,8 @@ before(async () => {
     send({ type: "room:group:permission", grupoId: GRUPO, alvo, chave: key, valor: value });
   grupoPerm("@all", "acessar", "negar");
   grupoPerm("@all", "conversar", "negar");
-  grupoPerm(`conta:${auth.perfil.id}`, "acessar", "permitir");
-  grupoPerm(`conta:${auth.perfil.id}`, "conversar", "permitir");
+  grupoPerm(`conta:${auth.profile.id}`, "acessar", "permitir");
+  grupoPerm(`conta:${auth.profile.id}`, "conversar", "permitir");
   // No exception for the bot on purpose: it doesn't need any. The room inherits (without this,
   // the group's permissions do not apply to it).
   for (const code of ["RADIO", "EQUIPE"])

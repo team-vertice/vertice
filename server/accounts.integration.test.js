@@ -55,7 +55,7 @@ async function client() {
     }
     throw new Error("the expected message did not arrive");
   };
-  speak({ type: "client", protocolo: 1, versao: "teste" });
+  speak({ type: "client", protocol: 1, version: "teste" });
   await esperar((m) => m.type === "auth-config");
   return { ws, falar: speak, esperar, recebidas: received };
 }
@@ -80,11 +80,11 @@ describe("published server", () => {
 
   it("first account is Owner; the second starts as Member", async () => {
     const owner = await registrar("dono");
-    assert.equal(owner.auth.perfil.dono, true);
+    assert.equal(owner.auth.profile.owner, true);
     const marina = await registrar("marina");
-    assert.equal(marina.auth.perfil.dono, false);
+    assert.equal(marina.auth.profile.owner, false);
     assert.deepEqual(
-      marina.auth.perfil.cargos.map((role) => role.id),
+      marina.auth.profile.roles.map((role) => role.id),
       ["membro"],
     );
   });
@@ -114,20 +114,20 @@ describe("published server", () => {
 
     owner.falar({
       type: "member:assign",
-      accountId: authMarina.perfil.id,
+      accountId: authMarina.profile.id,
       roleId: dj.id,
     });
     const perfil = await marina.esperar(
       (m) =>
-        m.type === "conta:perfil" &&
-        m.perfil.permissoes.includes("moderar_chat"),
+        m.type === "account:profile" &&
+        m.profile.permissions.includes("moderar_chat"),
     );
-    assert.equal(perfil.perfil.cargos[0].nome, "DJ");
+    assert.equal(perfil.profile.roles[0].name, "DJ");
 
     // The Owner's JWT remains valid and so does Marina's (permissions are resolved on the
     // server, not in the token).
-    assert.ok(authDono.acesso);
-    assert.ok(authMarina.acesso);
+    assert.ok(authDono.access);
+    assert.ok(authMarina.access);
   });
 
   it("those without permission receive conta:erro", async () => {
@@ -142,8 +142,8 @@ describe("published server", () => {
       type: "role:remove",
       id: "administrador",
     });
-    const error = await marina.esperar((m) => m.type === "conta:erro");
-    assert.equal(error.codigo, "permissao");
+    const error = await marina.esperar((m) => m.type === "account:error");
+    assert.equal(error.errorCode, "permissao");
   });
 
   it("HTTP: upload without JWT is 401; unknown /api is 404 JSON", async () => {
@@ -178,7 +178,7 @@ describe("published server", () => {
     const resposta = await fetch(`http://localhost:${server.port}/chat/arquivos`, {
       method: "POST",
       headers: {
-        Authorization: `Bearer ${gabi.auth.acesso}`,
+        Authorization: `Bearer ${gabi.auth.access}`,
         "Content-Type": "text/plain",
         "X-Vertice-Nome": "teste.txt",
       },

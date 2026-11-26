@@ -45,7 +45,7 @@ async function client() {
         .join(",")}`,
     );
   };
-  send({ type: "client", protocolo: 1, versao: "teste" });
+  send({ type: "client", protocol: 1, version: "teste" });
   await expect((message) => message.type === "auth-config");
   return { ws, send, expect, received };
 }
@@ -107,7 +107,7 @@ describe("users in the admin panel, end to end", () => {
   });
 
   it("edits the display name and login", async () => {
-    const resposta = await admin(`/api/usuarios/${ana.auth.perfil.id}`, {
+    const resposta = await admin(`/api/usuarios/${ana.auth.profile.id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json", "x-vertice-admin": "1" },
       body: JSON.stringify({ exibicao: "Ana Maria", usuario: "ana-maria" }),
@@ -119,14 +119,14 @@ describe("users in the admin panel, end to end", () => {
   });
 
   it("resets the password, closes the live session and swaps the credential", async () => {
-    const id = ana.auth.perfil.id;
+    const id = ana.auth.profile.id;
     const resposta = await admin(`/api/usuarios/${id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json", "x-vertice-admin": "1" },
       body: JSON.stringify({ senha: "nova-senha-456" }),
     });
     assert.equal(resposta.status, 200);
-    await ana.expect((message) => message.type === "sessao-expirada");
+    await ana.expect((message) => message.type === "session-expired");
 
     const antigo = await client();
     antigo.send({
@@ -143,6 +143,6 @@ describe("users in the admin panel, end to end", () => {
       password: "nova-senha-456",
     });
     const auth = await novo.expect((message) => message.type === "auth");
-    assert.equal(auth.perfil.usuario, "ana-maria");
+    assert.equal(auth.profile.userName, "ana-maria");
   });
 });

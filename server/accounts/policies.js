@@ -75,16 +75,16 @@ export const MESSAGES = {
   guest: { acesso: "publico" },
   autenticar: { acesso: "publico" },
   renovar: { acesso: "publico" },
-  "google:desafio": { acesso: "publico" },
+  "google:challenge": { acesso: "publico" },
   "login:google": { acesso: "publico" },
   retomar: { acesso: "publico" },
   logout: { acesso: "autenticado" },
 
   // Identity of the account itself: nickname and login. Only the person himself moves — there
   // is no target in the message, the server uses the socket account.
-  "conta:exibicao": { acesso: "autenticado" },
-  "conta:usuario": { acesso: "autenticado" },
-  "conta:idioma": { acesso: "autenticado" },
+  "account:display": { acesso: "autenticado" },
+  "account:username": { acesso: "autenticado" },
+  "account:language": { acesso: "autenticado" },
 
   // Rooms and media.
   "create-room": { acesso: "autenticado" },
