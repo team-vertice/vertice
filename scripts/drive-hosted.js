@@ -11,10 +11,10 @@
   for (let i = 0; i < 40 && !state.room; i += 1) await wait(250);
   const fontes = await window.vertice?.listSources();
   return {
-    origem: location.origin,
-    autenticado: state.authenticated,
-    sala: state.room?.code ?? null,
-    socketAberto: state.socket?.readyState === WebSocket.OPEN,
-    ponteFunciona: Boolean(fontes?.sources?.length),
+    origin: location.origin,
+    authenticated: state.authenticated,
+    room: state.room?.code ?? null,
+    socketOpen: state.socket?.readyState === WebSocket.OPEN,
+    bridgeWorks: Boolean(fontes?.sources?.length),
   };
 })();

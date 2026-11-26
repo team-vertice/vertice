@@ -278,7 +278,7 @@
       </div>
 
       <!-- First run and manual change of server. -->
-      <section class="card" id="setup" data-testid="tela-servidor">
+      <section class="card" id="setup" data-testid="server-screen">
         <span class="eyebrow" data-i18n="setup.eyebrow">servidor</span>
         <h1 data-i18n="setup.heading">Onde fica o seu servidor?</h1>
         <p class="help" data-i18n="setup.help">
@@ -289,18 +289,18 @@
           Endereço do servidor
         </label>
         <input
-          id="endereco"
+          id="address"
           type="url"
           placeholder="https://vertice.exemplo.com"
           autofocus
           spellcheck="false"
         />
-        <p class="error" id="erro" role="alert"></p>
+        <p class="error" id="error" role="alert"></p>
         <div class="actions">
-          <button id="conectar" class="primary" data-i18n="setup.connect">
+          <button id="connect" class="primary" data-i18n="setup.connect">
             Conectar
           </button>
-          <button id="embutido" class="secondary" data-i18n="setup.useThisMachine">
+          <button id="builtin" class="secondary" data-i18n="setup.useThisMachine">
             Usar o servidor desta máquina
           </button>
         </div>
@@ -310,7 +310,7 @@
       </section>
 
       <!-- The configured server did not answer at startup. -->
-      <section class="card" id="recuperacao" hidden>
+      <section class="card" id="recovery" hidden>
         <span class="eyebrow" data-i18n="setup.recoveryEyebrow">
           conexão
         </span>
@@ -322,7 +322,7 @@
         </p>
         <p class="address">
           <span data-i18n="setup.addressInUse">Endereço</span>
-          <strong id="endereco-em-uso">—</strong>
+          <strong id="address-in-use">—</strong>
         </p>
         <p class="status">
           <i class="dot" aria-hidden="true"></i>
@@ -330,13 +330,13 @@
             Tentando reconectar…
           </span>
         </p>
-        <p class="error" id="erro-recuperacao" role="alert"></p>
+        <p class="error" id="recovery-error" role="alert"></p>
         <div class="actions">
-          <button id="tentar-agora" class="primary" data-i18n="setup.retryNow">
+          <button id="retry-now" class="primary" data-i18n="setup.retryNow">
             Tentar agora
           </button>
           <button
-            id="iniciar-local"
+            id="start-local"
             class="secondary"
             data-i18n="setup.startLocal"
             hidden
@@ -344,28 +344,28 @@
             Iniciar servidor local
           </button>
         </div>
-        <button id="trocar" class="link" data-i18n="setup.changeServer">
+        <button id="change" class="link" data-i18n="setup.changeServer">
           Trocar servidor
         </button>
-        <div class="change" id="troca" hidden>
+        <div class="change" id="change-panel" hidden>
           <label for="endereco-recuperacao" data-i18n="setup.address">
             Endereço do servidor
           </label>
           <input
-            id="endereco-recuperacao"
+            id="recovery-address"
             type="url"
             placeholder="https://vertice.exemplo.com"
             spellcheck="false"
           />
           <button
-            id="conectar-recuperacao"
+            id="recovery-connect"
             class="primary"
             data-i18n="setup.saveAndConnect"
           >
             Salvar e conectar
           </button>
         </div>
-        <p class="footer" id="dica-local" data-i18n="setup.localHint" hidden>
+        <p class="footer" id="local-hint" data-i18n="setup.localHint" hidden>
           O servidor desta máquina fica ativo até você fechar o Vértice. Seu
           servidor configurado continua salvo.
         </p>
@@ -495,16 +495,16 @@
       const params = new URLSearchParams(location.search);
       const recovery = params.get("recovery") === "1";
       const setupScreen = document.querySelector("#setup");
-      const recoveryScreen = document.querySelector("#recuperacao");
+      const recoveryScreen = document.querySelector("#recovery");
 
       if (recovery) {
         setupScreen.hidden = true;
         recoveryScreen.hidden = false;
       }
 
-      const field = document.querySelector("#endereco");
-      const error = document.querySelector("#erro");
-      const button = document.querySelector("#conectar");
+      const field = document.querySelector("#address");
+      const error = document.querySelector("#error");
+      const button = document.querySelector("#connect");
       const buttonText = button.textContent;
 
       async function save(address) {
@@ -524,7 +524,7 @@
         }
       }
 
-      document.querySelector("#conectar").addEventListener("click", () => {
+      document.querySelector("#connect").addEventListener("click", () => {
         const value = field.value.trim();
         if (!value) {
           error.textContent = window.__t("setup.emptyAddress");
@@ -533,24 +533,24 @@
         save(value);
       });
       field.addEventListener("keydown", (evento) => {
-        if (evento.key === "Enter") document.querySelector("#conectar").click();
+        if (evento.key === "Enter") document.querySelector("#connect").click();
       });
       document
-        .querySelector("#embutido")
+        .querySelector("#builtin")
         .addEventListener("click", () => save(null));
 
       // ---- recovery mode --------------------------------------------------
       if (recovery) {
-        const addressInUse = document.querySelector("#endereco-em-uso");
+        const addressInUse = document.querySelector("#address-em-uso");
         const statusText = document.querySelector("#status-text");
-        const recoveryError = document.querySelector("#erro-recuperacao");
-        const retryButton = document.querySelector("#tentar-agora");
-        const localButton = document.querySelector("#iniciar-local");
-        const localHint = document.querySelector("#dica-local");
-        const changeButton = document.querySelector("#trocar");
-        const change = document.querySelector("#troca");
-        const recoveryField = document.querySelector("#endereco-recuperacao");
-        const recoveryConnect = document.querySelector("#conectar-recuperacao");
+        const recoveryError = document.querySelector("#error-recuperacao");
+        const retryButton = document.querySelector("#retry-now");
+        const localButton = document.querySelector("#start-local");
+        const localHint = document.querySelector("#local-hint");
+        const changeButton = document.querySelector("#change-panelr");
+        const change = document.querySelector("#change-panel");
+        const recoveryField = document.querySelector("#address-recuperacao");
+        const recoveryConnect = document.querySelector("#connect-recuperacao");
 
         let currentAddress =
           window.verticeEndereco || params.get("server") || "";
