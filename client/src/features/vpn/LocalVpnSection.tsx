@@ -5,7 +5,7 @@ import { useCall } from "@/stores/call";
 import { useLocalVpn } from "@/stores/localVpn";
 import "./LocalVpnSection.css";
 
-function Titulo() {
+function Title() {
   const { t } = useTranslation();
   return (
     <h3 className="config-titulo">
@@ -16,12 +16,12 @@ function Titulo() {
   );
 }
 
-function portaDoEndereco(nome: string | null) {
-  const achado = /-(\d{1,5})\.nuuvia\.vpn$/i.exec(nome ?? "");
-  return achado ? Number(achado[1]) : 8080;
+function portFromAddress(name: string | null) {
+  const found = /-(\d{1,5})\.nuuvia\.vpn$/i.exec(name ?? "");
+  return found ? Number(found[1]) : 8080;
 }
 
-function senhaAleatoria() {
+function randomPassword() {
   const bytes = new Uint8Array(9);
   crypto.getRandomValues(bytes);
   return btoa(String.fromCharCode(...bytes))
@@ -29,9 +29,9 @@ function senhaAleatoria() {
     .slice(0, 12);
 }
 
-async function copiar(texto: string) {
+async function copyText(text: string) {
   try {
-    await navigator.clipboard.writeText(texto);
+    await navigator.clipboard.writeText(text);
     return true;
   } catch {
     return false;
@@ -40,98 +40,98 @@ async function copiar(texto: string) {
 
 export function LocalVpnSection() {
   const { t } = useTranslation();
-  const modo = useCall((state) => state.mode);
+  const mode = useCall((state) => state.mode);
   const local = useLocalVpn();
-  const [endereco, setEndereco] = useState(local.roomName ?? "");
-  const [senha, setSenha] = useState(local.password ?? "");
-  const [mostrarSenha, setMostrarSenha] = useState(false);
-  const [erro, setErro] = useState<string | null>(null);
-  const [copiado, setCopiado] = useState<string | null>(null);
-  const [gerando, setGerando] = useState(false);
-  const [entrada, setEntrada] = useState("");
-  const [senhaDeEntrada, setSenhaDeEntrada] = useState("");
-  const [servidorLocal, setServidorLocal] = useState(false);
+  const [address, setAddress] = useState(local.roomName ?? "");
+  const [password, setPassword] = useState(local.password ?? "");
+  const [showPassword, setShowPassword] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [copied, setCopied] = useState<string | null>(null);
+  const [generating, setGenerating] = useState(false);
+  const [joinAddress, setJoinAddress] = useState("");
+  const [joinPassword, setJoinPassword] = useState("");
+  const [localServer, setLocalServer] = useState(false);
 
   useEffect(() => {
     const desktop = getDesktopBridge();
     if (!desktop?.servidor) {
-      setServidorLocal(false);
+      setLocalServer(false);
       return;
     }
-    let vivo = true;
+    let alive = true;
     void desktop
       .servidor()
-      .then((dados) => {
-        if (vivo) setServidorLocal(Boolean(dados.embutido));
+      .then((data) => {
+        if (alive) setLocalServer(Boolean(data.embutido));
       })
       .catch(() => {
-        if (vivo) setServidorLocal(false);
+        if (alive) setLocalServer(false);
       });
     return () => {
-      vivo = false;
+      alive = false;
     };
   }, []);
 
-  const ponte = getVpnBridge();
-  const disponivel =
-    modo === "local" &&
-    servidorLocal &&
-    Boolean(ponte?.status) &&
+  const bridge = getVpnBridge();
+  const available =
+    mode === "local" &&
+    localServer &&
+    Boolean(bridge?.status) &&
     Boolean(getDesktopBridge()?.servidor);
 
   useEffect(() => {
-    if (!disponivel || local.mode !== "off") return;
-    let vivo = true;
-    setGerando(true);
+    if (!available || local.mode !== "off") return;
+    let alive = true;
+    setGenerating(true);
     local
       .prepararHost()
       .then(({ roomName }) => {
-        if (vivo) {
-          setEndereco(roomName);
-          setErro(null);
+        if (alive) {
+          setAddress(roomName);
+          setError(null);
         }
       })
       .catch((error: unknown) => {
-        if (vivo) setErro(String((error as Error)?.message ?? error));
+        if (alive) setError(String((error as Error)?.message ?? error));
       })
       .finally(() => {
-        if (vivo) setGerando(false);
+        if (alive) setGenerating(false);
       });
     return () => {
-      vivo = false;
+      alive = false;
     };
     // `local.prepararHost` is a stable store action.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [disponivel, local.mode]);
+  }, [available, local.mode]);
 
-  if (!disponivel) return null;
+  if (!available) return null;
 
-  const copiarTexto = async (texto: string, chave: string) => {
-    if (await copiar(texto)) {
-      setCopiado(chave);
-      window.setTimeout(() => setCopiado(null), 1600);
+  const copyValue = async (text: string, key: string) => {
+    if (await copyText(text)) {
+      setCopied(key);
+      window.setTimeout(() => setCopied(null), 1600);
     }
   };
 
-  const criar = async () => {
-    setErro(null);
-    const ok = await local.criarHost(endereco.trim(), senha);
-    if (!ok) setErro(useLocalVpn.getState().error);
+  const createHost = async () => {
+    setError(null);
+    const success = await local.criarHost(address.trim(), password);
+    if (!success) setError(useLocalVpn.getState().error);
   };
 
-  const entrar = async () => {
-    setErro(null);
-    const ok = await local.entrar(entrada.trim(), senhaDeEntrada);
-    if (!ok) setErro(useLocalVpn.getState().error);
+  const join = async () => {
+    setError(null);
+    const success = await local.entrar(joinAddress.trim(), joinPassword);
+    if (!success) setError(useLocalVpn.getState().error);
   };
 
   if (local.mode === "host" || (local.mode === "join" && local.phase !== "off")) {
-    const souHost = local.mode === "host";
+    const isHost = local.mode === "host";
     return (
       <section className="vpn-local" data-testid="vpn-local-ativa">
-        <Titulo />
+        <Title />
         <p className="modal-hint">
-          {souHost ? t("vpn.local.hostActiveHint") : t("vpn.local.joinActiveHint")}
+          {isHost ? t("vpn.local.hostActiveHint") : t("vpn.local.joinActiveHint")}
         </p>
         <p style={{ color: "var(--erro)", minHeight: 18 }}>{local.error ?? ""}</p>
         <dl className="vpn-local__dados">
@@ -142,9 +142,9 @@ export function LocalVpnSection() {
               <button
                 type="button"
                 className="vpn-local__copiar"
-                onClick={() => void copiarTexto(local.roomName ?? "", "sala")}
+                onClick={() => void copyValue(local.roomName ?? "", "sala")}
               >
-                {copiado === "sala" ? t("vpn.local.copied") : t("vpn.local.copy")}
+                {copied === "sala" ? t("vpn.local.copied") : t("vpn.local.copy")}
               </button>
             </dd>
           </div>
@@ -156,17 +156,17 @@ export function LocalVpnSection() {
                 <button
                   type="button"
                   className="vpn-local__copiar"
-                  onClick={() => void copiarTexto(local.password, "senha")}
+                  onClick={() => void copyValue(local.password, "senha")}
                 >
-                  {copiado === "senha" ? t("vpn.local.copied") : t("vpn.local.copy")}
+                  {copied === "senha" ? t("vpn.local.copied") : t("vpn.local.copy")}
                 </button>
               )}
             </dd>
           </div>
           <div>
-            <dt>{souHost ? t("vpn.local.ownIp") : t("vpn.local.hostIp")}</dt>
+            <dt>{isHost ? t("vpn.local.ownIp") : t("vpn.local.hostIp")}</dt>
             <dd>
-              <code>{souHost ? local.ownIp ?? "…" : local.hostIp ?? "…"}</code>
+              <code>{isHost ? local.ownIp ?? "…" : local.hostIp ?? "…"}</code>
             </dd>
           </div>
           <div>
@@ -174,8 +174,8 @@ export function LocalVpnSection() {
             <dd>
               <code>
                 {local.serverUrl ??
-                  (souHost && local.ownIp
-                    ? `http://${local.ownIp}:${portaDoEndereco(local.roomName)}`
+                  (isHost && local.ownIp
+                    ? `http://${local.ownIp}:${portFromAddress(local.roomName)}`
                     : "…")}
               </code>
             </dd>
@@ -191,7 +191,7 @@ export function LocalVpnSection() {
             className="vpn-local__acao perigo"
             onClick={() => void local.desconectar()}
           >
-            {souHost ? t("vpn.local.stop") : t("vpn.local.disconnect")}
+            {isHost ? t("vpn.local.stop") : t("vpn.local.disconnect")}
           </button>
         </div>
       </section>
@@ -200,63 +200,63 @@ export function LocalVpnSection() {
 
   return (
     <section className="vpn-local" data-testid="vpn-local">
-      <Titulo />
+      <Title />
       <p className="modal-hint">{t("vpn.local.hint")}</p>
-      <p style={{ color: "var(--erro)", minHeight: 18 }}>{erro ?? local.error ?? ""}</p>
+      <p style={{ color: "var(--erro)", minHeight: 18 }}>{error ?? local.error ?? ""}</p>
 
       <div className="vpn-local__bloco">
         <h4>{t("vpn.local.hostTitle")}</h4>
         <label className="vpn-local__campo">
           <span>{t("vpn.local.address")}</span>
           <input
-            value={endereco}
+            value={address}
             readOnly
             data-testid="vpn-local-endereco"
-            placeholder={gerando ? t("vpn.local.generating") : ""}
+            placeholder={generating ? t("vpn.local.generating") : ""}
           />
           <button
             type="button"
             className="vpn-local__copiar"
-            disabled={!endereco}
-            onClick={() => void copiarTexto(endereco, "host")}
+            disabled={!address}
+            onClick={() => void copyValue(address, "host")}
           >
-            {copiado === "host" ? t("vpn.local.copied") : t("vpn.local.copy")}
+            {copied === "host" ? t("vpn.local.copied") : t("vpn.local.copy")}
           </button>
         </label>
         <label className="vpn-local__campo">
           <span>{t("vpn.local.password")}</span>
           <input
-            type={mostrarSenha ? "text" : "password"}
-            value={senha}
+            type={showPassword ? "text" : "password"}
+            value={password}
             autoComplete="new-password"
             data-testid="vpn-local-senha"
-            onChange={(evento) => setSenha(evento.target.value)}
+            onChange={(event) => setPassword(event.target.value)}
             placeholder={t("vpn.local.passwordOptional")}
           />
           <button
             type="button"
             className="vpn-local__copiar"
-            onClick={() => setMostrarSenha((atual) => !atual)}
+            onClick={() => setShowPassword((current) => !current)}
           >
-            {mostrarSenha ? t("vpn.local.hide") : t("vpn.local.show")}
+            {showPassword ? t("vpn.local.hide") : t("vpn.local.show")}
           </button>
           <button
             type="button"
             className="vpn-local__copiar"
-            onClick={() => setSenha(senhaAleatoria())}
+            onClick={() => setPassword(randomPassword())}
           >
             {t("vpn.local.generatePassword")}
           </button>
         </label>
         <p className="vpn-local__dica">
-          {senha ? t("vpn.local.passwordSet") : t("vpn.local.noPasswordHint")}
+          {password ? t("vpn.local.passwordSet") : t("vpn.local.noPasswordHint")}
         </p>
         <button
           type="button"
           className="vpn-local__acao primario"
-          disabled={!endereco || local.phase === "connecting"}
+          disabled={!address || local.phase === "connecting"}
           data-testid="vpn-local-criar"
-          onClick={() => void criar()}
+          onClick={() => void createHost()}
         >
           {t("vpn.local.host")}
         </button>
@@ -267,29 +267,29 @@ export function LocalVpnSection() {
         <label className="vpn-local__campo">
           <span>{t("vpn.local.address")}</span>
           <input
-            value={entrada}
+            value={joinAddress}
             data-testid="vpn-local-entrada"
             placeholder={t("vpn.local.addressPlaceholder")}
-            onChange={(evento) => setEntrada(evento.target.value)}
+            onChange={(event) => setJoinAddress(event.target.value)}
           />
         </label>
         <label className="vpn-local__campo">
           <span>{t("vpn.local.password")}</span>
           <input
             type="password"
-            value={senhaDeEntrada}
+            value={joinPassword}
             autoComplete="off"
             data-testid="vpn-local-senha-entrada"
             placeholder={t("vpn.local.passwordOptional")}
-            onChange={(evento) => setSenhaDeEntrada(evento.target.value)}
+            onChange={(event) => setJoinPassword(event.target.value)}
           />
         </label>
         <button
           type="button"
           className="vpn-local__acao primario"
-          disabled={!entrada || local.phase === "connecting"}
+          disabled={!joinAddress || local.phase === "connecting"}
           data-testid="vpn-local-entrar"
-          onClick={() => void entrar()}
+          onClick={() => void join()}
         >
           {local.phase === "connecting" && local.mode === "join"
             ? t("vpn.local.connecting")
