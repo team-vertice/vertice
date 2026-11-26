@@ -45,39 +45,39 @@ import {
 } from "react-icons/io5";
 
 interface Props {
-  aoAbrirConta: () => void;
+  onOpenAccount: () => void;
   /** Open the theme store (Lojinha on a server, Seus temas in local mode). */
   onOpenThemes?: () => void;
   /** Desktop local mode: open the VPN tab (local Nuuvia room). */
-  aoAbrirVpn?: () => void;
-  aoCriarSala: () => void;
-  aoGerenciarSala: (codigo: string) => void;
+  onOpenVpn?: () => void;
+  onCreateRoom: () => void;
+  onManageRoom: (roomCode: string) => void;
   /**
    * Group permissions — those that its rooms can inherit.
    */
-  aoGerenciarGrupo: (grupo: { id: string; nome: string }) => void;
+  onManageGroup: (grupo: { id: string; nome: string }) => void;
   /** Brand click: opens the welcome screen, without leaving the voice call. */
-  aoInicio?: () => void;
+  onHome?: () => void;
   /** Any room/channel choice leaves the welcome screen. */
-  aoAbrirSala?: () => void;
+  onOpenRoom?: () => void;
   /** Mobile drawer: open state and close action. */
-  abertaNoCelular?: boolean;
-  aoFecharMenu?: () => void;
+  mobileOpen?: boolean;
+  onCloseMenu?: () => void;
 }
 
 /**
  * Collected groups: this is the preference of the viewer, not the server.
  */
-function lerGruposRecolhidos(): Record<string, boolean> {
+function readCollapsedGroups(): Record<string, boolean> {
   try {
-    const lidos = JSON.parse(
+    const stored = JSON.parse(
       localStorage.getItem(STORAGE.collapsedGroups) ?? "{}",
     ) as Record<string, unknown> | null;
-    if (!lidos || typeof lidos !== "object" || Array.isArray(lidos)) return {};
-    const recolhidos: Record<string, boolean> = {};
-    for (const [key, value] of Object.entries(lidos))
-      if (value === true) recolhidos[key] = true;
-    return recolhidos;
+    if (!stored || typeof stored !== "object" || Array.isArray(stored)) return {};
+    const collapsedGroups: Record<string, boolean> = {};
+    for (const [key, value] of Object.entries(stored))
+      if (value === true) collapsedGroups[key] = true;
+    return collapsedGroups;
   } catch {
     return {};
   }
@@ -86,93 +86,93 @@ function lerGruposRecolhidos(): Record<string, boolean> {
 /**
  * Rooms whose list of participants was collected; saved to survive reloading.
  */
-function lerRecolhidas(): string[] {
+function readCollapsedRooms(): string[] {
   try {
-    const lidas = JSON.parse(
+    const storedRooms = JSON.parse(
       localStorage.getItem(STORAGE.collapsedParticipants) ?? "[]",
     );
-    return Array.isArray(lidas)
-      ? lidas.filter((c): c is string => typeof c === "string")
+    return Array.isArray(storedRooms)
+      ? storedRooms.filter((c): c is string => typeof c === "string")
       : [];
   } catch {
     return [];
   }
 }
 
-export function BarraLateral({
-  aoAbrirConta,
+export function Sidebar({
+  onOpenAccount,
   onOpenThemes,
-  aoAbrirVpn,
-  aoCriarSala,
-  aoGerenciarSala,
-  aoGerenciarGrupo,
-  aoInicio,
-  aoAbrirSala,
-  abertaNoCelular = false,
-  aoFecharMenu,
+  onOpenVpn,
+  onCreateRoom,
+  onManageRoom,
+  onManageGroup,
+  onHome,
+  onOpenRoom,
+  mobileOpen = false,
+  onCloseMenu,
 }: Props) {
   const { t } = useTranslation();
   const {
     rooms,
     room,
-    textRoom: salaDeTexto,
+    textRoom: textRoom,
     name,
-    myId: meuId,
-    profile: perfil,
-    mode: modo,
+    myId: myId,
+    profile: profile,
+    mode: mode,
     account,
   } = useCall();
-  const lendoDeFora = useChat((state) => state.outside);
-  const codigoLido = useChat((state) => state.room);
+  const outsideReading = useChat((state) => state.outside);
+  const readCode = useChat((state) => state.room);
   const {
-    layout: layoutDoServidor,
-    canEdit: podeEditarNoServidor,
+    layout: serverLayout,
+    canEdit: canEditOnServer,
     received,
   } = useGroups();
-  const [codigo, setCodigo] = useState("");
-  const [recolhidas, setRecolhidas] = useState<string[]>(lerRecolhidas);
-  const [recolhidos, setRecolhidos] =
-    useState<Record<string, boolean>>(lerGruposRecolhidos);
+  const [roomCode, setRoomCode] = useState("");
+  const [collapsedRooms, setCollapsedRooms] = useState<string[]>(readCollapsedRooms);
+  const [collapsedGroups, setCollapsedGroups] =
+    useState<Record<string, boolean>>(readCollapsedGroups);
   // While the server did not respond, the local cache (and the right that the
   // profile already counts); Afterwards, the server is in charge.
   const [layout, setLayout] = useState<RoomLayout | null>(
-    () => layoutDoServidor ?? readLayout(),
+    () => serverLayout ?? readLayout(),
   );
-  const [arrastando, setArrastando] = useState<string | null>(null);
+  const [dragging, setDragging] = useState<string | null>(null);
   // Group being dragged (entire header moves, not rooms).
-  const [movendoGrupo, setMovendoGrupo] = useState<string | null>(null);
-  const arrasteDoGrupo = useRef<{
+  const [movingGroup, setMovingGroup] = useState<string | null>(null);
+  const groupDrag = useRef<{
     id: string;
-    inicio: number;
-    moveu: boolean;
+    startY: number;
+    moved: boolean;
   } | null>(null);
-  const [editando, setEditando] = useState<string | null>(null);
-  const [nomeEmEdicao, setNomeEmEdicao] = useState("");
-  const arraste = useRef<{
-    codigo: string;
-    inicio: number;
-    moveu: boolean;
+  const [editing, setEditing] = useState<string | null>(null);
+  const [editingName, setEditingName] = useState("");
+  const drag = useRef<{
+    roomCode: string;
+    startY: number;
+    moved: boolean;
   } | null>(null);
   // Dragging changes the layout several times; the server only receives it at the end.
-  const layoutEmUso = useRef<RoomLayout | null>(null);
+  const activeLayout = useRef<RoomLayout | null>(null);
 
   // Before the server's response: in local mode, the account created in the app applies
   // (guest does not organize); in server mode, Owner/Administrator.
   const canEdit = received
-    ? podeEditarNoServidor
-    : modo === "local"
+    ? canEditOnServer
+    : mode === "local"
       ? account
-      : Boolean(perfil?.owner || perfil?.permissions?.includes("administrador"));
-  const podeMoverMembros = Boolean(
-    perfil?.owner ||
-      perfil?.permissions?.includes("administrador") ||
-      perfil?.permissions?.includes("mover_membros"),
+      : Boolean(profile?.owner || profile?.permissions?.includes("administrador"));
+  const canMoveMembers = Boolean(
+    profile?.owner ||
+      profile?.permissions?.includes("administrador") ||
+      profile?.permissions?.includes("mover_membros"),
   );
 
   // New server layout (login, someone else editing) replaces location.
   useEffect(() => {
-    if (layoutDoServidor) setLayout(layoutDoServidor);
-  }, [layoutDoServidor]);
+    if (serverLayout) setLayout(serverLayout);
+  }, [serverLayout]);
 
   // First opening with rooms: two groups (voice and text) as a starting point.
   useEffect(() => {
@@ -185,12 +185,12 @@ export function BarraLateral({
   // server is left without any layout — and the group, which holds the permissions
   // inheritable, would not exist there.
   useEffect(() => {
-    if (!received || layoutDoServidor || !layout || !canEdit) return;
+    if (!received || serverLayout || !layout || !canEdit) return;
     saveGroups(layout);
-  }, [received, layoutDoServidor, layout, canEdit]);
+  }, [received, serverLayout, layout, canEdit]);
 
   useEffect(() => {
-    layoutEmUso.current = layout;
+    activeLayout.current = layout;
   }, [layout]);
 
   // Room that appeared later — created or released by permission — is left without a group.
@@ -203,22 +203,22 @@ export function BarraLateral({
     saveGroups(encaixado);
   }, [layout, rooms, canEdit]);
 
-  const montado = groupRooms(layout ?? { grupos: [], soltas: [] }, rooms);
+  const mounted = groupRooms(layout ?? { grupos: [], soltas: [] }, rooms);
 
   /**
    * Change made by the editor: it is valid on the screen and goes to the server.
    */
-  const change = (mudanca: (atual: RoomLayout) => RoomLayout) => {
+  const change = (changeFn: (current: RoomLayout) => RoomLayout) => {
     if (!canEdit) return;
-    const next = layout ? mudanca(layout) : layout;
+    const next = layout ? changeFn(layout) : layout;
     if (!next || next === layout) return;
     setLayout(next);
     saveGroups(next);
   };
 
-  const alternarGrupo = (id: string) =>
-    setRecolhidos((atual) => {
-      const next = { ...atual, [id]: !atual[id] };
+  const toggleGroup = (id: string) =>
+    setCollapsedGroups((current) => {
+      const next = { ...current, [id]: !current[id] };
       try {
         localStorage.setItem(STORAGE.collapsedGroups, JSON.stringify(next));
       } catch {
@@ -229,11 +229,11 @@ export function BarraLateral({
       return next;
     });
 
-  const alternarRecolhida = (room: string) => {
-    const proximas = recolhidas.includes(room)
-      ? recolhidas.filter((c) => c !== room)
-      : [...recolhidas, room];
-    setRecolhidas(proximas);
+  const toggleCollapsed = (room: string) => {
+    const proximas = collapsedRooms.includes(room)
+      ? collapsedRooms.filter((c) => c !== room)
+      : [...collapsedRooms, room];
+    setCollapsedRooms(proximas);
     try {
       localStorage.setItem(
         STORAGE.collapsedParticipants,
@@ -246,31 +246,31 @@ export function BarraLateral({
     }
   };
 
-  const entrarPorCodigo = (event: FormEvent) => {
+  const joinByCode = (event: FormEvent) => {
     event.preventDefault();
-    const clean = codigo.trim().toUpperCase();
+    const clean = roomCode.trim().toUpperCase();
     if (!clean) return;
-    aoAbrirSala?.();
+    onOpenRoom?.();
     joinRoom(clean);
-    setCodigo("");
+    setRoomCode("");
   };
 
-  const comecarArraste = (
+  const startDrag = (
     event: PointerEventDoReact<HTMLButtonElement>,
-    codigo: string,
+    roomCode: string,
   ) => {
     if (event.button !== 0 || !canEdit) return;
     // No focus or text selection mid-drag.
     event.preventDefault();
-    arraste.current = { codigo, inicio: event.clientY, moveu: false };
-    setArrastando(codigo);
+    drag.current = { roomCode, startY: event.clientY, moved: false };
+    setDragging(roomCode);
 
     // The pointer is tracked in the window, not in the handle: when changing from group to
     // line is reassembled (another parent), and the old handle leaves the document in the middle
     // of the drag. With listeners at the window, the gesture continues until released.
-    window.addEventListener("pointermove", aoMoverArraste);
-    window.addEventListener("pointerup", aoSoltarArraste);
-    window.addEventListener("pointercancel", aoSoltarArraste);
+    window.addEventListener("pointermove", onDragMove);
+    window.addEventListener("pointerup", onDragEnd);
+    window.addEventListener("pointercancel", onDragEnd);
   };
 
   /**
@@ -278,26 +278,26 @@ export function BarraLateral({
    * before her; on the label or empty group notice, enters at the end. So a
    * empty group also accepts the drag (and shows where).
    */
-  const aoMoverArraste = (event: PointerEvent) => {
-    const atual = arraste.current;
-    if (!atual) return;
-    if (!atual.moveu && Math.abs(event.clientY - atual.inicio) < 4) return;
-    atual.moveu = true;
+  const onDragMove = (event: PointerEvent) => {
+    const current = drag.current;
+    if (!current) return;
+    if (!current.moved && Math.abs(event.clientY - current.startY) < 4) return;
+    current.moved = true;
     const alvos = document.querySelectorAll<HTMLElement>(
       ".room-item, .room-group-title, .room-group-vazio",
     );
-    for (const alvo of alvos) {
-      const caixa = alvo.getBoundingClientRect();
-      if (event.clientY < caixa.top || event.clientY > caixa.bottom) continue;
+    for (const target of alvos) {
+      const box = target.getBoundingClientRect();
+      if (event.clientY < box.top || event.clientY > box.bottom) continue;
       const destination =
-        alvo.closest<HTMLElement>(".room-group")?.dataset.grupo;
+        target.closest<HTMLElement>(".room-group")?.dataset.grupo;
       if (!destination) return;
-      const antesDe = alvo.dataset.codigo;
-      if (antesDe === atual.codigo) return;
-      setLayout((atualLayout) =>
-        atualLayout
-          ? moveRoom(atualLayout, atual.codigo, destination, antesDe)
-          : atualLayout,
+      const before = target.dataset.codigo;
+      if (before === current.roomCode) return;
+      setLayout((currentLayout) =>
+        currentLayout
+          ? moveRoom(currentLayout, current.roomCode, destination, before)
+          : currentLayout,
       );
       return;
     }
@@ -306,37 +306,37 @@ export function BarraLateral({
   /**
    * Letting go is the moment to send: during dragging the layout only changes on the screen.
    */
-  const aoSoltarArraste = () => {
-    window.removeEventListener("pointermove", aoMoverArraste);
-    window.removeEventListener("pointerup", aoSoltarArraste);
-    window.removeEventListener("pointercancel", aoSoltarArraste);
-    const moveu = arraste.current?.moveu;
-    arraste.current = null;
-    setArrastando(null);
-    if (moveu && layoutEmUso.current) saveGroups(layoutEmUso.current);
+  const onDragEnd = () => {
+    window.removeEventListener("pointermove", onDragMove);
+    window.removeEventListener("pointerup", onDragEnd);
+    window.removeEventListener("pointercancel", onDragEnd);
+    const moved = drag.current?.moved;
+    drag.current = null;
+    setDragging(null);
+    if (moved && activeLayout.current) saveGroups(activeLayout.current);
   };
 
   /**
    * Keyboard: ↑/↓ reorders in group; Ctrl+↑/↓ changes group.
    */
-  const teclarArraste = (
+  const onDragKey = (
     event: KeyboardEventDoReact<HTMLButtonElement>,
-    codigo: string,
+    roomCode: string,
   ) => {
     if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return;
     event.preventDefault();
-    const passo: -1 | 1 = event.key === "ArrowUp" ? -1 : 1;
+    const step: -1 | 1 = event.key === "ArrowUp" ? -1 : 1;
     const deGrupo = event.ctrlKey || event.metaKey;
-    change((atual) =>
+    change((current) =>
       deGrupo
-        ? moveFromGroup(atual, codigo, passo)
-        : moveInList(atual, codigo, passo),
+        ? moveFromGroup(current, roomCode, step)
+        : moveInList(current, roomCode, step),
     );
   };
 
   const roomDrag: RoomDrag = {
-    start: comecarArraste,
-    onKey: teclarArraste,
+    start: startDrag,
+    onKey: onDragKey,
   };
 
   /**
@@ -344,106 +344,106 @@ export function BarraLateral({
    * go together). Enter before the group with the middle below the pointer;
    * passing them all, it goes to the end.
    */
-  const comecarArrasteDoGrupo = (
+  const startGroupDrag = (
     event: PointerEventDoReact<HTMLButtonElement>,
     id: string,
   ) => {
     if (event.button !== 0 || !canEdit) return;
     event.preventDefault();
-    arrasteDoGrupo.current = { id, inicio: event.clientY, moveu: false };
-    setMovendoGrupo(id);
-    window.addEventListener("pointermove", aoMoverGrupo);
-    window.addEventListener("pointerup", aoSoltarGrupo);
-    window.addEventListener("pointercancel", aoSoltarGrupo);
+    groupDrag.current = { id, startY: event.clientY, moved: false };
+    setMovingGroup(id);
+    window.addEventListener("pointermove", onGroupMove);
+    window.addEventListener("pointerup", onGroupEnd);
+    window.addEventListener("pointercancel", onGroupEnd);
   };
 
-  const aoMoverGrupo = (event: PointerEvent) => {
-    const atual = arrasteDoGrupo.current;
-    if (!atual) return;
-    if (!atual.moveu && Math.abs(event.clientY - atual.inicio) < 4) return;
-    atual.moveu = true;
+  const onGroupMove = (event: PointerEvent) => {
+    const current = groupDrag.current;
+    if (!current) return;
+    if (!current.moved && Math.abs(event.clientY - current.startY) < 4) return;
+    current.moved = true;
 
-    let antesDe: string | null = null;
+    let before: string | null = null;
     const groups = document.querySelectorAll<HTMLElement>(
       ".room-group[data-grupo]",
     );
-    for (const alvo of groups) {
-      const id = alvo.dataset.grupo;
+    for (const target of groups) {
+      const id = target.dataset.grupo;
       // "No group" is the end of the list: it is not a reference.
-      if (!id || id === NO_GROUP || id === atual.id) continue;
-      const caixa = alvo.getBoundingClientRect();
-      if (event.clientY < caixa.top + caixa.height / 2) {
-        antesDe = id;
+      if (!id || id === NO_GROUP || id === current.id) continue;
+      const box = target.getBoundingClientRect();
+      if (event.clientY < box.top + box.height / 2) {
+        before = id;
         break;
       }
     }
-    setLayout((atualLayout) =>
-      atualLayout ? moveGroup(atualLayout, atual.id, antesDe) : atualLayout,
+    setLayout((currentLayout) =>
+      currentLayout ? moveGroup(currentLayout, current.id, before) : currentLayout,
     );
   };
 
-  const aoSoltarGrupo = () => {
-    window.removeEventListener("pointermove", aoMoverGrupo);
-    window.removeEventListener("pointerup", aoSoltarGrupo);
-    window.removeEventListener("pointercancel", aoSoltarGrupo);
-    const moveu = arrasteDoGrupo.current?.moveu;
-    arrasteDoGrupo.current = null;
-    setMovendoGrupo(null);
-    if (moveu && layoutEmUso.current) saveGroups(layoutEmUso.current);
+  const onGroupEnd = () => {
+    window.removeEventListener("pointermove", onGroupMove);
+    window.removeEventListener("pointerup", onGroupEnd);
+    window.removeEventListener("pointercancel", onGroupEnd);
+    const moved = groupDrag.current?.moved;
+    groupDrag.current = null;
+    setMovingGroup(null);
+    if (moved && activeLayout.current) saveGroups(activeLayout.current);
   };
 
   /**
    * ↑/↓ on the group handle: move up or down one role, without dragging.
    */
-  const teclarGrupo = (
+  const onGroupKey = (
     event: KeyboardEventDoReact<HTMLButtonElement>,
     id: string,
   ) => {
     if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return;
     event.preventDefault();
-    const passo: -1 | 1 = event.key === "ArrowUp" ? -1 : 1;
-    change((atual) => moveGroupInList(atual, id, passo));
+    const step: -1 | 1 = event.key === "ArrowUp" ? -1 : 1;
+    change((current) => moveGroupInList(current, id, step));
   };
 
-  const novoGrupo = () => {
+  const newGroup = () => {
     if (!layout || !canEdit) return;
     const next = createGroup(layout);
-    const criado = next.grupos[next.grupos.length - 1];
+    const created = next.grupos[next.grupos.length - 1];
     setLayout(next);
     saveGroups(next);
-    if (!criado) return;
-    setEditando(criado.id);
-    setNomeEmEdicao(criado.nome);
+    if (!created) return;
+    setEditing(created.id);
+    setEditingName(created.nome);
   };
 
-  const salvarNomeDoGrupo = (id: string) => {
-    const name = nomeEmEdicao.trim();
-    if (name) change((atual) => renameGroup(atual, id, name));
-    setEditando(null);
+  const saveGroupName = (id: string) => {
+    const name = editingName.trim();
+    if (name) change((current) => renameGroup(current, id, name));
+    setEditing(null);
   };
 
-  const montarLinha = (item: RoomSummary, indice: number) => {
-    const lendo = lendoDeFora && codigoLido === item.code;
+  const renderRow = (item: RoomSummary, index: number) => {
+    const reading = outsideReading && readCode === item.code;
     // Highlight: the call room, the open channel in the center or the one that is
     // being read on the side — even empty.
-    const ativa =
-      room?.code === item.code || salaDeTexto?.code === item.code || lendo;
+    const active =
+      room?.code === item.code || textRoom?.code === item.code || reading;
     return (
       <RoomRow
         key={item.code}
         item={item}
-        index={indice}
-        active={ativa}
-        reading={lendo}
-        dragging={arrastando === item.code}
-        collapsed={recolhidas.includes(item.code)}
-        selfId={meuId}
+        index={index}
+        active={active}
+        reading={reading}
+        dragging={dragging === item.code}
+        collapsed={collapsedRooms.includes(item.code)}
+        selfId={myId}
         canDrag={canEdit}
-        canMoveMembers={podeMoverMembros}
+        canMoveMembers={canMoveMembers}
         drag={roomDrag}
-        onManage={aoGerenciarSala}
-        onToggleParticipants={alternarRecolhida}
-        onOpenRoom={aoAbrirSala}
+        onManage={onManageRoom}
+        onToggleParticipants={toggleCollapsed}
+        onOpenRoom={onOpenRoom}
       />
     );
   };
@@ -451,51 +451,51 @@ export function BarraLateral({
   /**
    * Group without rooms: a visible target for anyone who is going to drag one here.
    */
-  const grupoVazio = (grupoId: string) => (
-    <p className="room-group-vazio" data-testid={`grupo-vazio-${grupoId}`}>
+  const emptyGroup = (groupId: string) => (
+    <p className="room-group-vazio" data-testid={`grupo-vazio-${groupId}`}>
       {canEdit ? t("rooms.group.emptyCanDrag") : t("rooms.group.empty")}
     </p>
   );
 
-  const tituloDoGrupo = (
-    grupoId: string,
-    nomeDoGrupo: string,
-    recolhido: boolean,
+  const groupTitle = (
+    groupId: string,
+    groupName: string,
+    collapsed: boolean,
   ) => (
     <h3 className="room-group-title">
       {/*
        * Group handle: drags the entire category, with the rooms inside.
        */}
-      {canEdit && grupoId !== NO_GROUP && editando !== grupoId && (
+      {canEdit && groupId !== NO_GROUP && editing !== groupId && (
         <button
           type="button"
           className="room-grip room-grip--grupo"
           title={t("rooms.group.dragTitle")}
-          aria-label={t("rooms.group.move", { nome: nomeDoGrupo })}
-          data-testid={`mover-grupo-${grupoId}`}
-          onPointerDown={(event) => comecarArrasteDoGrupo(event, grupoId)}
-          onKeyDown={(event) => teclarGrupo(event, grupoId)}
+          aria-label={t("rooms.group.move", { nome: groupName })}
+          data-testid={`mover-grupo-${groupId}`}
+          onPointerDown={(event) => startGroupDrag(event, groupId)}
+          onKeyDown={(event) => onGroupKey(event, groupId)}
         >
           ⠿
         </button>
       )}
-      {editando === grupoId ? (
+      {editing === groupId ? (
         <input
           className="room-group-input"
-          value={nomeEmEdicao}
+          value={editingName}
           maxLength={30}
           autoFocus
           aria-label={t("rooms.group.nameLabel")}
-          data-testid={`nome-do-grupo-${grupoId}`}
+          data-testid={`nome-do-grupo-${groupId}`}
           onFocus={(event) => event.currentTarget.select()}
-          onChange={(event) => setNomeEmEdicao(event.target.value)}
-          onBlur={() => salvarNomeDoGrupo(grupoId)}
+          onChange={(event) => setEditingName(event.target.value)}
+          onBlur={() => saveGroupName(groupId)}
           onKeyDown={(event) => {
             if (event.key === "Enter") {
               event.preventDefault();
-              salvarNomeDoGrupo(grupoId);
+              saveGroupName(groupId);
             } else if (event.key === "Escape") {
-              setEditando(null);
+              setEditing(null);
             }
           }}
         />
@@ -503,43 +503,43 @@ export function BarraLateral({
         <button
           type="button"
           className="room-group-toggle"
-          aria-expanded={!recolhido}
+          aria-expanded={!collapsed}
           aria-label={
-            recolhido
-              ? t("rooms.group.open", { nome: nomeDoGrupo })
-              : t("rooms.group.close", { nome: nomeDoGrupo })
+            collapsed
+              ? t("rooms.group.open", { nome: groupName })
+              : t("rooms.group.close", { nome: groupName })
           }
-          data-testid={`grupo-${grupoId}`}
-          onClick={() => alternarGrupo(grupoId)}
+          data-testid={`grupo-${groupId}`}
+          onClick={() => toggleGroup(groupId)}
         >
           <span className="room-group-caret" aria-hidden="true">
-            {recolhido ? "▸" : "▾"}
+            {collapsed ? "▸" : "▾"}
           </span>
-          <span className="room-group-nome">{nomeDoGrupo}</span>
+          <span className="room-group-nome">{groupName}</span>
         </button>
       )}
       <span className="room-group-linha" aria-hidden="true" />
-      {canEdit && editando !== grupoId && grupoId !== NO_GROUP && (
+      {canEdit && editing !== groupId && groupId !== NO_GROUP && (
         <span className="room-group-acoes">
           <button
             type="button"
             className="room-group-acao"
-            title={t("rooms.group.permissionsTitle", { nome: nomeDoGrupo })}
-            aria-label={t("rooms.group.permissions", { nome: nomeDoGrupo })}
-            data-testid={`permissoes-do-grupo-${grupoId}`}
-            onClick={() => aoGerenciarGrupo({ id: grupoId, nome: nomeDoGrupo })}
+            title={t("rooms.group.permissionsTitle", { nome: groupName })}
+            aria-label={t("rooms.group.permissions", { nome: groupName })}
+            data-testid={`permissoes-do-grupo-${groupId}`}
+            onClick={() => onManageGroup({ id: groupId, nome: groupName })}
           >
             <IoSettingsOutline />
           </button>
           <button
             type="button"
             className="room-group-acao"
-            title={t("rooms.group.rename", { nome: nomeDoGrupo })}
-            aria-label={t("rooms.group.rename", { nome: nomeDoGrupo })}
-            data-testid={`renomear-${grupoId}`}
+            title={t("rooms.group.rename", { nome: groupName })}
+            aria-label={t("rooms.group.rename", { nome: groupName })}
+            data-testid={`renomear-${groupId}`}
             onClick={() => {
-              setEditando(grupoId);
-              setNomeEmEdicao(nomeDoGrupo);
+              setEditing(groupId);
+              setEditingName(groupName);
             }}
           >
             ✎
@@ -547,10 +547,10 @@ export function BarraLateral({
           <button
             type="button"
             className="room-group-acao"
-            title={t("rooms.group.removeTitle", { nome: nomeDoGrupo })}
-            aria-label={t("rooms.group.remove", { nome: nomeDoGrupo })}
-            data-testid={`remover-${grupoId}`}
-            onClick={() => change((atual) => removeGroup(atual, grupoId))}
+            title={t("rooms.group.removeTitle", { nome: groupName })}
+            aria-label={t("rooms.group.remove", { nome: groupName })}
+            data-testid={`remover-${groupId}`}
+            onClick={() => change((current) => removeGroup(current, groupId))}
           >
             ✕
           </button>
@@ -562,17 +562,17 @@ export function BarraLateral({
   return (
     <aside
       id="menu-lateral"
-      className={`sidebar${abertaNoCelular ? " is-mobile-open" : ""}`}
+      className={`sidebar${mobileOpen ? " is-mobile-open" : ""}`}
       aria-label={t("rooms.sidebar.navigation")}
     >
-      {aoFecharMenu && (
+      {onCloseMenu && (
         <button
           type="button"
           className="sidebar-close-mobile"
           aria-label={t("app.closeMenu")}
           title={t("app.closeMenu")}
           data-testid="fechar-menu"
-          onClick={aoFecharMenu}
+          onClick={onCloseMenu}
         >
           ✕
         </button>
@@ -581,7 +581,7 @@ export function BarraLateral({
         type="button"
         className="brand-lockup"
         data-testid="ir-para-inicio"
-        onClick={aoInicio}
+        onClick={onHome}
       >
         <span className="brand-mark" aria-hidden="true">
           <span />
@@ -604,13 +604,13 @@ export function BarraLateral({
           data-testid="open-themes"
           onClick={onOpenThemes}
         >
-          {modo === "servidor" ? (
+          {mode === "servidor" ? (
             <IoStorefrontOutline aria-hidden="true" />
           ) : (
             <IoColorPaletteOutline aria-hidden="true" />
           )}
           <span>
-            {modo === "servidor"
+            {mode === "servidor"
               ? t("rooms.sidebar.store")
               : t("rooms.sidebar.themes")}
           </span>
@@ -624,21 +624,21 @@ export function BarraLateral({
           title={t("rooms.sidebar.createRoom")}
           aria-label={t("rooms.sidebar.createRoom")}
           data-testid="criar-sala"
-          onClick={aoCriarSala}
+          onClick={onCreateRoom}
         >
           +
         </button>
       </div>
 
-      <form className="join-room-form" onSubmit={entrarPorCodigo}>
+      <form className="join-room-form" onSubmit={joinByCode}>
         <input
           maxLength={8}
           autoComplete="off"
           placeholder={t("rooms.sidebar.codePlaceholder")}
           aria-label={t("rooms.sidebar.codeLabel")}
-          value={codigo}
+          value={roomCode}
           data-testid="entrada-codigo"
-          onChange={(event) => setCodigo(event.target.value)}
+          onChange={(event) => setRoomCode(event.target.value)}
         />
         <button
           type="submit"
@@ -650,7 +650,7 @@ export function BarraLateral({
       </form>
 
       <nav
-        className={`room-list${arrastando ? " arrastando" : ""}`}
+        className={`room-list${dragging ? " arrastando" : ""}`}
         aria-label={t("rooms.sidebar.available")}
         data-testid="lista-de-salas"
       >
@@ -658,31 +658,31 @@ export function BarraLateral({
           <p className="room-empty">{t("rooms.sidebar.empty")}</p>
         )}
 
-        {montado.grupos.map(({ grupo, itens }) => {
-          const fechado = Boolean(recolhidos[grupo.id]);
+        {mounted.grupos.map(({ grupo: group, itens }) => {
+          const closed = Boolean(collapsedGroups[group.id]);
           return (
             <div
-              className={`room-group${movendoGrupo === grupo.id ? " is-movendo" : ""}`}
-              key={grupo.id}
-              data-grupo={grupo.id}
+              className={`room-group${movingGroup === group.id ? " is-movendo" : ""}`}
+              key={group.id}
+              data-grupo={group.id}
             >
-              {tituloDoGrupo(grupo.id, grupo.nome, fechado)}
-              {!fechado &&
-                itens.map((item, indice) => montarLinha(item, indice))}
-              {!fechado && itens.length === 0 && grupoVazio(grupo.id)}
+              {groupTitle(group.id, group.nome, closed)}
+              {!closed &&
+                itens.map((item, index) => renderRow(item, index))}
+              {!closed && itens.length === 0 && emptyGroup(group.id)}
             </div>
           );
         })}
 
-        {montado.soltas.length > 0 && (
+        {mounted.soltas.length > 0 && (
           <div className="room-group" data-grupo={NO_GROUP}>
-            {tituloDoGrupo(
+            {groupTitle(
               NO_GROUP,
               t("rooms.sidebar.ungrouped"),
-              Boolean(recolhidos[NO_GROUP]),
+              Boolean(collapsedGroups[NO_GROUP]),
             )}
-            {!recolhidos[NO_GROUP] &&
-              montado.soltas.map((item, indice) => montarLinha(item, indice))}
+            {!collapsedGroups[NO_GROUP] &&
+              mounted.soltas.map((item, index) => renderRow(item, index))}
           </div>
         )}
 
@@ -692,7 +692,7 @@ export function BarraLateral({
             className="room-group-nova"
             title={t("rooms.sidebar.newGroupTitle")}
             data-testid="novo-grupo"
-            onClick={novoGrupo}
+            onClick={newGroup}
           >
             {t("rooms.sidebar.newGroup")}
           </button>
@@ -703,8 +703,8 @@ export function BarraLateral({
         <div className="profile-row">
           <UserAvatar
             name={name || t("rooms.sidebar.guest")}
-            avatar={perfil?.avatar}
-            avatarMime={perfil?.avatarMime}
+            avatar={profile?.avatar}
+            avatarMime={profile?.avatarMime}
             colorIndex={1}
           />
           <div className="profile-details">
@@ -714,22 +714,22 @@ export function BarraLateral({
               </strong>
               <EtiquetaDeCargo
                 cargo={
-                  perfil?.owner
+                  profile?.owner
                     ? { name: t("auth.account.owner"), color: "#f0c674" }
-                    : (perfil?.roles?.[0] ?? null)
+                    : (profile?.roles?.[0] ?? null)
                 }
                 pequena
               />
             </div>
             <StatusPicker />
           </div>
-          {aoAbrirVpn && modo === "local" && getDesktopBridge() && (
+          {onOpenVpn && mode === "local" && getDesktopBridge() && (
             <button
               className="icon-button"
               title={t("rooms.sidebar.vpn")}
               aria-label={t("rooms.sidebar.vpn")}
               data-testid="abrir-vpn"
-              onClick={aoAbrirVpn}
+              onClick={onOpenVpn}
             >
               <IoShieldCheckmarkOutline />
             </button>
@@ -739,7 +739,7 @@ export function BarraLateral({
             title={t("rooms.sidebar.nameAndServer")}
             aria-label={t("rooms.sidebar.nameAndServer")}
             data-testid="abrir-conta"
-            onClick={aoAbrirConta}
+            onClick={onOpenAccount}
           >
             <IoSettingsOutline />
           </button>

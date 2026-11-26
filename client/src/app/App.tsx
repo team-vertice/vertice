@@ -25,7 +25,7 @@ import { TextRoom } from "@/features/chat/TextRoom";
 import { ChatWindow } from "@/features/chat/ChatWindow";
 import { StageWindow } from "@/features/call/StageWindow";
 import { TopBar } from "@/features/call/Top";
-import { BarraLateral } from "@/features/rooms/Sidebar";
+import { Sidebar } from "@/features/rooms/Sidebar";
 import { CreateRoomModal } from "@/features/rooms/CreateRoomModal";
 import { PermissoesDaSalaModal } from "@/features/rooms/RoomPermissionsModal";
 import { RoomPasswordModal } from "@/features/rooms/RoomPasswordModal";
@@ -383,8 +383,8 @@ export function App() {
       <AppNotice />
       <ForcedThemeBanner />
       <div className="app-shell">
-        <BarraLateral
-          aoAbrirConta={() => {
+        <Sidebar
+          onOpenAccount={() => {
             setMenuAberto(false);
             setAbaDaConta("account");
             setContaAberta(true);
@@ -393,34 +393,34 @@ export function App() {
             setMenuAberto(false);
             setThemesOpen(true);
           }}
-          aoAbrirVpn={() => {
+          onOpenVpn={() => {
             setMenuAberto(false);
             setAbaDaConta("vpn");
             setContaAberta(true);
           }}
-          aoCriarSala={() => {
+          onCreateRoom={() => {
             setMenuAberto(false);
             setInicio(false);
             setCriandoSala(true);
           }}
-          aoGerenciarSala={(codigo) => {
+          onManageRoom={(codigo) => {
             setMenuAberto(false);
             setSalaEmPermissoes(codigo);
           }}
-          aoGerenciarGrupo={(grupo) => {
+          onManageGroup={(grupo) => {
             setMenuAberto(false);
             setGrupoEmPermissoes(grupo);
           }}
-          aoInicio={() => {
+          onHome={() => {
             irParaInicio();
             setMenuAberto(false);
           }}
-          aoAbrirSala={() => {
+          onOpenRoom={() => {
             setInicio(false);
             setMenuAberto(false);
           }}
-          abertaNoCelular={menuAberto}
-          aoFecharMenu={fecharMenu}
+          mobileOpen={menuAberto}
+          onCloseMenu={fecharMenu}
         />
         {menuAberto && (
           <button

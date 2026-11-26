@@ -6,7 +6,7 @@ import { useCall } from "@/stores/call";
 import { useChat } from "@/stores/chat";
 import { useGroups } from "@/stores/groups";
 import type { RoomSummary } from "@/types/signaling-internal";
-import { BarraLateral } from "./Sidebar";
+import { Sidebar } from "./Sidebar";
 
 vi.mock("@/lib/runtime", () => ({
   joinRoom: vi.fn(),
@@ -55,17 +55,17 @@ const rooms: RoomSummary[] = [
 ];
 
 const montar = (
-  aoGerenciarSala: (codigo: string) => void = () => {},
-  aoGerenciarGrupo: (grupo: { id: string; nome: string }) => void = () => {},
-  aoInicio?: () => void,
+  onManageRoom: (codigo: string) => void = () => {},
+  onManageGroup: (grupo: { id: string; nome: string }) => void = () => {},
+  onHome?: () => void,
 ) =>
   render(
-    <BarraLateral
-      aoAbrirConta={() => {}}
-      aoCriarSala={() => {}}
-      aoGerenciarSala={aoGerenciarSala}
-      aoGerenciarGrupo={aoGerenciarGrupo}
-      aoInicio={aoInicio}
+    <Sidebar
+      onOpenAccount={() => {}}
+      onCreateRoom={() => {}}
+      onManageRoom={onManageRoom}
+      onManageGroup={onManageGroup}
+      onHome={onHome}
     />,
   );
 
@@ -157,12 +157,12 @@ describe("list of rooms with participants", () => {
   it("opens the shop on a server and your themes in local mode", () => {
     const abrir = vi.fn();
     const { rerender } = render(
-      <BarraLateral
-        aoAbrirConta={() => {}}
+      <Sidebar
+        onOpenAccount={() => {}}
         onOpenThemes={abrir}
-        aoCriarSala={() => {}}
-        aoGerenciarSala={() => {}}
-        aoGerenciarGrupo={() => {}}
+        onCreateRoom={() => {}}
+        onManageRoom={() => {}}
+        onManageGroup={() => {}}
       />,
     );
     expect(screen.getByTestId("open-themes")).toHaveTextContent(/lojinha|shop|tienda/i);
@@ -171,12 +171,12 @@ describe("list of rooms with participants", () => {
 
     useCall.setState({ mode: "local" });
     rerender(
-      <BarraLateral
-        aoAbrirConta={() => {}}
+      <Sidebar
+        onOpenAccount={() => {}}
         onOpenThemes={abrir}
-        aoCriarSala={() => {}}
-        aoGerenciarSala={() => {}}
-        aoGerenciarGrupo={() => {}}
+        onCreateRoom={() => {}}
+        onManageRoom={() => {}}
+        onManageGroup={() => {}}
       />,
     );
     expect(screen.getByTestId("open-themes")).toHaveTextContent(/seus temas|your themes|tus temas/i);
@@ -397,10 +397,10 @@ describe("list of rooms with participants", () => {
   });
 
   it("group gear opens group permissions", () => {
-    const aoGerenciarGrupo = vi.fn();
-    montar(() => {}, aoGerenciarGrupo);
+    const onManageGroup = vi.fn();
+    montar(() => {}, onManageGroup);
     fireEvent.click(screen.getByTestId("permissoes-do-grupo-g-voz"));
-    expect(aoGerenciarGrupo).toHaveBeenCalledWith({ id: "g-voz", nome: "Salas de voz" });
+    expect(onManageGroup).toHaveBeenCalledWith({ id: "g-voz", nome: "Salas de voz" });
   });
 
   it("the arrows in the group handle move up and down the entire category", () => {
@@ -566,11 +566,11 @@ describe("list of rooms with participants", () => {
   });
 
   it("permissions gear only appears in manageable room", () => {
-    const aoGerenciarSala = vi.fn();
-    montar(aoGerenciarSala);
+    const onManageRoom = vi.fn();
+    montar(onManageRoom);
     expect(screen.queryByTestId("permissoes-da-sala-ESTUDIO")).toBeNull();
     fireEvent.click(screen.getByTestId("permissoes-da-sala-PATIO"));
-    expect(aoGerenciarSala).toHaveBeenCalledWith("PATIO");
+    expect(onManageRoom).toHaveBeenCalledWith("PATIO");
     expect(runtime.joinRoom).not.toHaveBeenCalled();
   });
 
@@ -635,12 +635,12 @@ describe("list of rooms with participants", () => {
     useCall.setState({ mode: "local" });
     const abrir = vi.fn();
     render(
-      <BarraLateral
-        aoAbrirConta={() => {}}
-        aoAbrirVpn={abrir}
-        aoCriarSala={() => {}}
-        aoGerenciarSala={() => {}}
-        aoGerenciarGrupo={() => {}}
+      <Sidebar
+        onOpenAccount={() => {}}
+        onOpenVpn={abrir}
+        onCreateRoom={() => {}}
+        onManageRoom={() => {}}
+        onManageGroup={() => {}}
       />,
     );
     fireEvent.click(screen.getByTestId("abrir-vpn"));
@@ -651,13 +651,13 @@ describe("list of rooms with participants", () => {
   it("mobile: opens as a drawer and has its own close button", () => {
     const fechar = vi.fn();
     render(
-      <BarraLateral
-        aoAbrirConta={() => {}}
-        aoCriarSala={() => {}}
-        aoGerenciarSala={() => {}}
-        aoGerenciarGrupo={() => {}}
-        abertaNoCelular
-        aoFecharMenu={fechar}
+      <Sidebar
+        onOpenAccount={() => {}}
+        onCreateRoom={() => {}}
+        onManageRoom={() => {}}
+        onManageGroup={() => {}}
+        mobileOpen
+        onCloseMenu={fechar}
       />,
     );
     expect(document.querySelector(".sidebar")).toHaveClass("is-mobile-open");
