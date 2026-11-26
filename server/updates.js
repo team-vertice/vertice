@@ -113,7 +113,7 @@ export async function serveCatalogUpdate({
       hashed.push(await installers.ensureSha512(entry));
     } catch (error) {
       console.warn(
-        `[atualização] could not read ${entry.nome} from the installer storage: ${error.message}`,
+        `[update] could not read ${entry.nome} from the installer storage: ${error.message}`,
       );
     }
   }

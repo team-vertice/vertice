@@ -8,7 +8,7 @@ import http from "node:http";
 import { createBotRoutes } from "./bots.js";
 import { BanError, createBans } from "./bans.js";
 import { AccountError } from "../accounts/service.js";
-import { PAGINA } from "./page.js";
+import { PAGE } from "./page.js";
 import { instanceLanguage } from "../config/language.js";
 import { ThemeError } from "../themes/store.js";
 
@@ -48,13 +48,13 @@ async function readJson(request, limit = 32 * 1024) {
 
 /**
  * @param {object} deps
- * @param {ReturnType<import("./log.js").createLog>} deps.registro
- * @param {ReturnType<import("./installers.js").createInstallers>} deps.instaladores
+ * @param {ReturnType<import("./log.js").createLog>} deps.log
+ * @param {ReturnType<import("./installers.js").createInstallers>} deps.installers
  * @param {object|null} [deps.bots] bots module (without it, the tab warns that it is turned off)
  * @param {object|null} [deps.accounts] accounts module (without it, the Users tab is unavailable)
- * @param {() => object[]} [deps.salas] server rooms, to choose bot channels
- * @param {string} deps.senha mandatory: without it the panel will not open
- * @param {string[]} [deps.hostsPermitidos] plus localhost; "*" accepts any host
+ * @param {() => object[]} [deps.rooms] server rooms, to choose bot channels
+ * @param {string} deps.password mandatory: without it the panel will not open
+ * @param {string[]} [deps.allowedHosts] plus localhost; "*" accepts any host
  *   (open panel to the network: the password is the only barrier)
  */
 export function createAdmin({
@@ -156,7 +156,7 @@ export function createAdmin({
       // The instance's default language appears on the page without build; the selector
       // stores the choice of the panel user in this browser.
       return response.end(
-        PAGINA.replace('"__VERTICE_IDIOMA__"', JSON.stringify(instanceLanguage())),
+        PAGE.replace('"__VERTICE_IDIOMA__"', JSON.stringify(instanceLanguage())),
       );
     }
     if (request.method === "GET" && pathname === "/api/logs") {

@@ -2,7 +2,7 @@
 // comes from the server (names of those who entered, messages) enters by textContent,
 // never like HTML. The interface labels follow the language chosen in the
 // selector, with the same vocabulary as the client (pt/en/es).
-export const PAGINA = `<!doctype html>
+export const PAGE = `<!doctype html>
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
