@@ -182,10 +182,10 @@ export function createVpnAgent({
   };
 
   const helperInstallerPath = () => {
-    const nome = process.platform === "win32" ? "install-helper.ps1" : "install-helper.sh";
+    const fileName = process.platform === "win32" ? "install-helper.ps1" : "install-helper.sh";
     const candidates = [
-      app.isPackaged ? join(process.resourcesPath, "vpn", nome) : null,
-      join(here, "bin", PLATFORM_DIR, nome),
+      app.isPackaged ? join(process.resourcesPath, "vpn", fileName) : null,
+      join(here, "bin", PLATFORM_DIR, fileName),
     ].filter(Boolean);
     return candidates.find((path) => existsSync(path)) ?? null;
   };
@@ -194,25 +194,25 @@ export function createVpnAgent({
   // missing after a Windows reinstall or an update that replaced the binary.
   // install-helper.ps1 elevates itself (one UAC prompt), installs the service
   // under C:\ProgramData\Vertice and starts it. Then we wait for its port.
-  const waitForPort = (porta, prazo) => {
-    const fim = Date.now() + prazo;
+  const waitForPort = (port, timeout) => {
+    const end = Date.now() + timeout;
     return new Promise((resolve) => {
-      const tentar = () => {
-        const socket = conectarTcp({ port: porta, host: "127.0.0.1" });
+      const attempt = () => {
+        const socket = conectarTcp({ port, host: "127.0.0.1" });
         socket.setTimeout(700);
-        const falhou = () => {
+        const failed = () => {
           socket.destroy();
-          if (Date.now() > fim) resolve(false);
-          else setTimeout(tentar, 600);
+          if (Date.now() > end) resolve(false);
+          else setTimeout(attempt, 600);
         };
         socket.once("connect", () => {
           socket.destroy();
           resolve(true);
         });
-        socket.once("error", falhou);
-        socket.once("timeout", falhou);
+        socket.once("error", failed);
+        socket.once("timeout", failed);
       };
-      tentar();
+      attempt();
     });
   };
 
@@ -251,7 +251,7 @@ export function createVpnAgent({
       log(`reparando o helper com ${scriptToRun} (vai pedir autorização)`);
       return new Promise((resolve) => {
         execFile(pkexec, ["bash", scriptToRun], { timeout: 120000 }, (error) => {
-          if (error) log(`install-helper falhou: ${error.message}`);
+          if (error) log(`install-helper failed: ${error.message}`);
           void waitForPort(4648, 20000).then((ok) => {
             if (staged) {
               try {
@@ -378,7 +378,7 @@ export function createVpnAgent({
         ) {
           log(
             `evento ${message.type}` +
-              (message.room ? ` sala=${message.room}` : "") +
+              (message.room ? ` room=${message.room}` : "") +
               (message.phase ? ` fase=${message.phase}` : "") +
               (message.relay === undefined ? "" : ` relay=${message.relay}`) +
               (message.message ? ` erro=${message.message}` : ""),
@@ -419,8 +419,8 @@ export function createVpnAgent({
 
       proc.on("exit", (code) => {
         log(`encerrou com código ${code ?? "?"}`);
-        const atual = child === proc;
-        if (atual) {
+        const isCurrent = child === proc;
+        if (isCurrent) {
           child = null;
           hello = null;
         }
@@ -433,7 +433,7 @@ export function createVpnAgent({
         }
         if (minhaGeracao === generation) starting = null;
         if (!settled) finish(new Error("o componente VPN encerrou ao iniciar"));
-        if (atual)
+        if (isCurrent)
           emit({
             type: "status",
             phase: "stopped",
@@ -448,7 +448,7 @@ export function createVpnAgent({
 
   const request = async (cmd, payload = {}, timeout = 15000) => {
     await start();
-    log(`comando ${cmd}${payload.room ? ` sala=${payload.room}` : ""}`);
+    log(`command ${cmd}${payload.room ? ` room=${payload.room}` : ""}`);
     const id = nextId++;
     return new Promise((resolve, reject) => {
       const timer = setTimeout(() => {
@@ -491,7 +491,7 @@ export function createVpnAgent({
       log(`network component repair failed: ${error.message}`);
     }
     if (!repaired || lastConnect.get(room) !== payload) return;
-    log(`componente de rede repaired; reconectando a sala ${room}`);
+    log(`network component repaired; reconnecting room ${room}`);
     try {
       await request("connect", payload);
     } catch (error) {
@@ -602,8 +602,8 @@ export function createVpnAgent({
     async listApps() {
       // Listening TCP/UDP sockets owned by local processes; the settings tab
       // imports their ports into the custom firewall allowlist.
-      const resposta = await request("apps", {}, 20000);
-      return { ok: true, apps: resposta.apps ?? [] };
+      const response = await request("apps", {}, 20000);
+      return { ok: true, apps: response.apps ?? [] };
     },
 
     async setFirewall(profile) {
