@@ -47,7 +47,7 @@ async function client() {
     }
     throw new Error("the expected message did not arrive");
   };
-  speak({ type: "client", protocol: 1, version: "teste" });
+  speak({ type: "client", protocol: 2, version: "teste" });
   return { falar: speak, esperar, recebidas: received };
 }
 
@@ -55,8 +55,8 @@ describe("forced local mode", () => {
   it("announces local mode and does not create account tables", async () => {
     const c = await client();
     const config = await c.esperar((m) => m.type === "auth-config");
-    assert.equal(config.modo, "local");
-    assert.equal(config.cargos, false);
+    assert.equal(config.mode, "local");
+    assert.equal(config.roles, false);
     assert.equal(existsSync(join(folder, "contas.sqlite")), false);
   });
 
@@ -64,7 +64,7 @@ describe("forced local mode", () => {
     const c = await client();
     const session = await c.esperar((m) => m.type === "session");
     assert.ok(session.token);
-    c.falar({ type: "guest", name: "visita" });
+    c.falar({ type: "guest", guestName: "visita" });
     const auth = await c.esperar((m) => m.type === "authenticated");
     assert.equal(auth.account, false);
     assert.equal(auth.profile.id, null);
@@ -82,7 +82,7 @@ describe("forced local mode", () => {
     });
     await c.esperar((m) => m.type === "authenticated");
 
-    c.falar({ type: "guest", name: "temporario" });
+    c.falar({ type: "guest", guestName: "temporario" });
     const guest = await c.esperar(
       (m) => m.type === "authenticated" && m.account === false,
     );
@@ -120,7 +120,7 @@ describe("local avatars", () => {
     const visitante = await client();
     await visitante.esperar((m) => m.type === "auth-config");
     const session = await visitante.esperar((m) => m.type === "session");
-    visitante.falar({ type: "guest", name: "com-foto" });
+    visitante.falar({ type: "guest", guestName: "com-foto" });
     await visitante.esperar((m) => m.type === "authenticated");
 
     const resposta = await enviarAvatar(session.token);
@@ -146,7 +146,7 @@ describe("local avatars", () => {
 
     const observadora = await client();
     await observadora.esperar((m) => m.type === "auth-config");
-    observadora.falar({ type: "guest", name: "observadora" });
+    observadora.falar({ type: "guest", guestName: "observadora" });
     await observadora.esperar((m) => m.type === "authenticated");
     observadora.falar({ type: "join-room", code: "PATIO" });
 
@@ -199,7 +199,7 @@ describe("local avatars", () => {
     const visitante = await client();
     await visitante.esperar((m) => m.type === "auth-config");
     const session = await visitante.esperar((m) => m.type === "session");
-    visitante.falar({ type: "guest", name: "sem-imagem" });
+    visitante.falar({ type: "guest", guestName: "sem-imagem" });
     await visitante.esperar((m) => m.type === "authenticated");
     const resposta = await enviarAvatar(
       session.token,

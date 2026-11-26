@@ -74,10 +74,10 @@ before(async () => {
   humano = new WebSocket(`ws://127.0.0.1:${server.port}`);
   await ligar(humano, doHumano);
   // Handshake first and foremost: without it, the server won't even send `session`.
-  humano.send(JSON.stringify({ type: "client", protocol: 1, version: "teste" }));
+  humano.send(JSON.stringify({ type: "client", protocol: 2, version: "teste" }));
   const session = await esperar(doHumano, (m) => m.type === "session");
   // Without a name, the server refuses to enter the room: here he is a visitor.
-  humano.send(JSON.stringify({ type: "guest", name: "Convidado" }));
+  humano.send(JSON.stringify({ type: "guest", guestName: "Convidado" }));
   await esperar(doHumano, (m) => m.type === "authenticated");
   humano.send(JSON.stringify({ type: "join-room", code: "PATIO" }));
   await esperar(doHumano, (m) => m.type === "room-joined");
@@ -189,7 +189,7 @@ describe("bot voice", () => {
     const doDono = [];
     const dono = new WebSocket(`ws://127.0.0.1:${server.port}`);
     await ligar(dono, doDono);
-    dono.send(JSON.stringify({ type: "client", protocol: 1, version: "teste" }));
+    dono.send(JSON.stringify({ type: "client", protocol: 2, version: "teste" }));
     await esperar(doDono, (m) => m.type === "session");
     dono.send(
       JSON.stringify({

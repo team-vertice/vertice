@@ -96,7 +96,7 @@ export class SignalingClient {
     )
       return;
     this.cancelPendingReconnect();
-    const socket = new WebSocket(`${serverAddress()}?wire=en`);
+    const socket = new WebSocket(serverAddress());
     this.socket = socket;
     this.lastMessageAt = Date.now();
 

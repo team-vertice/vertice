@@ -47,7 +47,6 @@ import { createPreviewFetcher } from "./chat/preview.js";
 import { parseByteRange, serveCatalogUpdate } from "./updates.js";
 import { botChannel, canJoinVoice } from "./bots/contract.js";
 import { createBots } from "./bots/index.js";
-import { fromEnglish, toEnglish } from "./protocol-english.js";
 
 // Containers often get IPv6 records from DNS without a working IPv6 route.
 // Node's fetch then fails before trying IPv4; this makes IPv4 come first.
@@ -888,7 +887,7 @@ function removeRoom(room) {
 // between the two ends; the version is only for human reading. Client and server
 // carry the same number, each in its own package — that is exactly why
 // it must be checked instead of assumed.
-const PROTOCOL = 1;
+const PROTOCOL = 2;
 // In the repository the version is in the root package.json; in the hosting
 // package only the server's own exists, next to this file. Reading only one
 // of the two made the server crash at startup in production.
@@ -2602,16 +2601,21 @@ function moderationTarget(targetInfo) {
   return null;
 }
 
+const moderationActionEn = (action) =>
+  ({ banir: "ban", mutar: "mute", ensurdecer: "deafen" })[action] ?? action;
+const moderationActionPt = (action) =>
+  ({ ban: "banir", mute: "mutar", deafen: "ensurdecer" })[action] ?? action;
+
 const moderateError = (socket, action, message) =>
   send(socket, {
-    type: "moderacao:resultado",
-    acao: action,
+    type: "moderation:result",
+    action: moderationActionEn(action),
     ok: false,
-    erro: message,
+    error: message,
   });
 
 async function moderateUser(socket, message) {
-  const action = String(message.acao ?? "").toLowerCase();
+  const action = moderationActionPt(String(message.action ?? "").toLowerCase());
   if (!MODERATION_PERMISSION[action])
     return moderateError(socket, action, "Ação de moderação desconhecida.");
   if (!canModerateMembers(socket, action))
@@ -2620,8 +2624,14 @@ async function moderateUser(socket, message) {
       action,
       "Você não tem permissão para moderar membros.",
     );
-  const targetInfo = message.alvo ?? {};
-  const byTag = action === "banir" && message.alvoTipo === "tag";
+  const rawTarget = message.target ?? {};
+  const targetInfo = {
+    id: rawTarget.id,
+    contaId: rawTarget.accountId,
+    nome: rawTarget.name,
+    tag: rawTarget.tag,
+  };
+  const byTag = action === "banir" && message.targetType === "tag";
   const target = moderationTarget(targetInfo);
   if (!target && !byTag)
     return moderateError(socket, action, "Esse usuário não está online.");
@@ -2677,7 +2687,7 @@ async function moderateUser(socket, message) {
       return moderateError(socket, action, "Não consegui descobrir o IP da pessoa.");
     if (byTag && !tag)
       return moderateError(socket, action, "Não consegui descobrir a tag da pessoa.");
-    const reason = text(message.motivo, 200) || `Banido por ${socket.name}`;
+    const reason = text(message.reason, 200) || `Banido por ${socket.name}`;
     try {
       await bans.set({
         ...(byTag ? { tag } : { ip: target.ip }),
@@ -2712,14 +2722,14 @@ async function moderateUser(socket, message) {
     );
 
     send(socket, {
-      type: "moderacao:resultado",
-      acao: action,
+      type: "moderation:result",
+      action: moderationActionEn(action),
       ok: true,
-      alvo: name,
-      valor: true,
-      alvoTipo: byTag ? "tag" : "ip",
-      removidas: removedMessages,
-      efeitos: removedEffects,
+      target: name,
+      value: true,
+      targetType: byTag ? "tag" : "ip",
+      removed: removedMessages,
+      effects: removedEffects,
     });
 
     // IP ban takes every socket from that IP; tag ban takes every socket of that login
@@ -2754,7 +2764,7 @@ async function moderateUser(socket, message) {
   }
 
   // Mute/deafen toggles. `valor` omitted means "apply".
-  const value = message.valor === undefined ? true : Boolean(message.valor);
+  const value = message.value === undefined ? true : Boolean(message.value);
   if (action === "mutar") {
     target.serverMuted = value;
     target.presence = {
@@ -2783,16 +2793,16 @@ async function moderateUser(socket, message) {
     });
   void announcePeople();
   send(target, {
-    type: "moderacao:estado",
-    mudo: Boolean(target.serverMuted),
-    surdo: Boolean(target.serverDeafened),
+    type: "moderation:state",
+    muted: Boolean(target.serverMuted),
+    deafened: Boolean(target.serverDeafened),
   });
   send(socket, {
-    type: "moderacao:resultado",
-    acao: action,
+    type: "moderation:result",
+    action: moderationActionEn(action),
     ok: true,
-    alvo: target.name,
-    valor: value,
+    target: target.name,
+    value,
   });
   log.info(
     "moderacao",
@@ -3812,7 +3822,7 @@ function reject(socket, reason) {
   });
   setTimeout(() => {
     try {
-      socket.close(4001, "incompativel");
+      socket.close(4001, "incompatible");
     } catch {
       /* already closed */
     }
@@ -3820,21 +3830,6 @@ function reject(socket, reason) {
 }
 
 async function handleConnection(socket, request) {
-  // The client may ask for the English wire; the modules keep internal names.
-  const sendOriginal = socket.send.bind(socket);
-  socket.wireEnglish = request
-    ? new URL(request.url, "http://local").searchParams.get("wire") === "en"
-    : false;
-  socket.send = (data) => {
-    if (!socket.wireEnglish || typeof data !== "string") return sendOriginal(data);
-    try {
-      const english = toEnglish(JSON.parse(data));
-      if (english?.type === "vertice") english.wire = "en";
-      return sendOriginal(JSON.stringify(english));
-    } catch {
-      return sendOriginal(data);
-    }
-  };
   socket.id = randomUUID();
   socket.ip = request ? requestIp(request) : "?";
   const blocked = await bans.active(socket.ip);
@@ -3889,9 +3884,6 @@ async function handleConnection(socket, request) {
     } catch {
       return send(socket, { type: "error", message: "Mensagem inválida." });
     }
-    // English wire → internal names (contextual: guestName, roomName, userName,
-    // messageText). Portuguese messages still pass through.
-    message = fromEnglish(message);
     // A malformed message must not take down the whole server.
     try {
       // Tag bans are checked before the accounts module opens the session, so a banned
@@ -3905,7 +3897,7 @@ async function handleConnection(socket, request) {
         )
           return;
       } else if (message.type === "guest") {
-        if (await rejectBannedTag(socket, text(message.name, 20))) return;
+        if (await rejectBannedTag(socket, text(message.guestName, 20))) return;
       }
       if (!socket.presented) {
         if (message.type !== "client")
@@ -3937,15 +3929,15 @@ async function handleConnection(socket, request) {
         send(socket, {
           type: "auth-config",
           ...(accounts?.capabilities ?? {
-            modo: "local",
+            mode: "local",
             vpn: false,
-            registro: "aberto",
-            senhaMinima: 4,
-            cargos: false,
-            convidados: true,
+            registration: "open",
+            minPassword: 4,
+            roles: false,
+            guests: true,
             google: false,
-            expiracaoAcessoMs: 0,
-            expiracaoRefreshMs: 0,
+            accessExpiryMs: 0,
+            refreshExpiryMs: 0,
           }),
         });
         return;
@@ -3974,8 +3966,8 @@ async function handleConnection(socket, request) {
             "register",
             "login",
             "guest",
-            "autenticar",
-            "renovar",
+            "authenticate",
+            "renew",
             "login:google",
           ].includes(message.type)
         ) {
@@ -4102,9 +4094,9 @@ async function handleClientMessage(socket, message) {
         peers: roomSnapshot(room, socket),
       });
       send(socket, {
-        type: "moderacao:estado",
-        mudo: Boolean(socket.serverMuted),
-        surdo: Boolean(socket.serverDeafened),
+        type: "moderation:state",
+        muted: Boolean(socket.serverMuted),
+        deafened: Boolean(socket.serverDeafened),
       });
       send(socket, { type: "rooms", rooms: roomList(socket) });
       // Back: the account is online again for those viewing the list.
@@ -4181,7 +4173,7 @@ async function handleClientMessage(socket, message) {
       return;
     }
     if (message.type === "guest") {
-      const name = text(message.name, 20);
+      const name = text(message.guestName, 20);
       if (name.length < 2)
         return send(socket, {
           type: "auth-error",
@@ -4514,7 +4506,7 @@ async function handleClientMessage(socket, message) {
     }
     if (message.type === "shake") return getAttention(socket, message);
     if (message.type === "move:member") return moveMember(socket, message);
-    if (message.type === "moderacao:usuario")
+    if (message.type === "moderation:user")
       return void moderateUser(socket, message);
     if (message.type === "leave-room") return leaveRoom(socket);
   }
@@ -4531,9 +4523,7 @@ function getAttention(socket, message) {
   socket.lastShake = now;
 
   const notice = { type: "shake", from: socket.id };
-  // The English wire sends `to`; `fromEnglish` already turned it into `para` by the time
-  // this handler runs. Accept both so an old/raw client also targets one person.
-  const destination = text(message.para ?? message.to, 64);
+  const destination = text(message.to, 64);
   if (destination) {
     const target = sockets.get(destination);
     if (target && target.roomCode === socket.roomCode) send(target, notice);

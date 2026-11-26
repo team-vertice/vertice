@@ -162,21 +162,21 @@ export async function createAccounts({
   cleanupTimer.unref();
 
   const capabilities = {
-    modo: "servidor",
+    mode: "server",
     // Room VPN tunnels only exist on a deployed server (accounts module). The
     // desktop's local mode has no persistent identity to enforce the room limit,
     // so the client hides the feature and the server refuses it.
     vpn: true,
-    registro: "aberto",
-    senhaMinima: minPassword,
-    cargos: true,
-    convidados: guests,
+    registration: "open",
+    minPassword,
+    roles: true,
+    guests,
     google: Boolean(google),
     ...(googleClientId ? { googleClientId } : {}),
-    expiracaoAcessoMs: accessMinutes * 60_000,
-    expiracaoRefreshMs: refreshDays * 86_400_000,
-    expiracaoConvidadoMs: guestHours * 3_600_000,
-    trocaDeUsuarioDias: usernameChangeDays,
+    accessExpiryMs: accessMinutes * 60_000,
+    refreshExpiryMs: refreshDays * 86_400_000,
+    guestExpiryMs: guestHours * 3_600_000,
+    usernameChangeDays,
   };
 
   // ---- socket state --------------------------------------------------
@@ -427,7 +427,7 @@ export async function createAccounts({
           applySession(
             socket,
             await service.loginAsGuest({
-              nome: message.name,
+              nome: message.guestName,
               ip: socket.ip,
             }),
           );

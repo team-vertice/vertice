@@ -24,7 +24,7 @@ const sockets = [];
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 async function client() {
-  const ws = new WebSocket(`ws://localhost:${server.port}?wire=en`);
+  const ws = new WebSocket(`ws://localhost:${server.port}`);
   const received = [];
   ws.on("message", (raw) => received.push(JSON.parse(String(raw))));
   sockets.push(ws);
@@ -44,7 +44,7 @@ async function client() {
         .join(",")}`,
     );
   };
-  send({ type: "client", protocol: 1, version: "teste", wire: "en" });
+  send({ type: "client", protocol: 2, version: "teste", wire: "en" });
   const config = await expect((message) => message.type === "auth-config");
   return { ws, send, expect, received, config };
 }

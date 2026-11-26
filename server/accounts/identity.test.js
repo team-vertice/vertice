@@ -161,7 +161,7 @@ describe("display name", () => {
 
   it("an account's nick reserves the name for a guest", async () => {
     const visit = socket("visita", "10.0.0.4");
-    await send(visit, { type: "guest", name: "marina costa" });
+    await send(visit, { type: "guest", guestName: "marina costa" });
     const error = last(visit, "auth-error");
     assert.ok(error, "o convidado foi recusado");
     assert.match(error.message, /exibição de uma conta/i);

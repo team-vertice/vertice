@@ -52,7 +52,7 @@ async function client() {
     }
     throw new Error("the expected message did not arrive");
   };
-  speak({ type: "client", protocol: 1, version: "teste" });
+  speak({ type: "client", protocol: 2, version: "teste" });
   await esperar((m) => m.type === "auth-config");
   return { ws, falar: speak, esperar, recebidas: received };
 }
@@ -167,7 +167,7 @@ describe("host administration", () => {
     const visita = await client();
     await visita.esperar((m) => m.type === "auth-config");
     const visitaSession = await visita.esperar((m) => m.type === "session");
-    visita.falar({ type: "guest", name: "visita-admin" });
+    visita.falar({ type: "guest", guestName: "visita-admin" });
     await visita.esperar((m) => m.type === "authenticated");
     const daVisita = await http("/local/contas", visitaSession.token);
     assert.equal(daVisita.status, 200, "a guest on the host machine also administers");

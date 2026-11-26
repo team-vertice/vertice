@@ -55,9 +55,9 @@ async function client(name) {
         .join(",")}`,
     );
   };
-  speak({ type: "client", protocol: 1, version: "teste" });
+  speak({ type: "client", protocol: 2, version: "teste" });
   const config = await expect((message) => message.type === "auth-config");
-  speak({ type: "guest", name });
+  speak({ type: "guest", guestName: name });
   await expect((message) => message.type === "authenticated");
   return { speak, expect, received, config };
 }
@@ -65,7 +65,7 @@ async function client(name) {
 describe("room LAN in local mode", () => {
   it("does not announce the feature", async () => {
     const person = await client("sem-rede");
-    assert.equal(person.config.modo, "local");
+    assert.equal(person.config.mode, "local");
     assert.equal(person.config.vpn, false);
   });
 

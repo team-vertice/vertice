@@ -79,7 +79,7 @@ async function client() {
     await new Promise((r) => setTimeout(r, ms));
     return !received.slice(start).some(teste);
   };
-  speak({ type: "client", protocol: 1, version: "teste" });
+  speak({ type: "client", protocol: 2, version: "teste" });
   await esperar((m) => m.type === "auth-config");
   return {
     ws,
@@ -180,7 +180,7 @@ describe("a mention notifies wherever the person is", () => {
 
   it("a guest connected in another room also receives the mention", async () => {
     const visita = await client();
-    visita.falar({ type: "guest", name: "visita" });
+    visita.falar({ type: "guest", guestName: "visita" });
     await visita.esperar((m) => m.type === "auth");
     await visita.esperar((m) => m.type === "authenticated");
     visita.falar({ type: "join-room", code: OTHER });

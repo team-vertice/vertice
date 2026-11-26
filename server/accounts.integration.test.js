@@ -55,7 +55,7 @@ async function client() {
     }
     throw new Error("the expected message did not arrive");
   };
-  speak({ type: "client", protocol: 1, version: "teste" });
+  speak({ type: "client", protocol: 2, version: "teste" });
   await esperar((m) => m.type === "auth-config");
   return { ws, falar: speak, esperar, recebidas: received };
 }
@@ -72,10 +72,10 @@ describe("published server", () => {
   it("announces server mode with Google off due to missing client id", async () => {
     const c = await client();
     const config = c.recebidas.find((m) => m.type === "auth-config");
-    assert.equal(config.modo, "servidor");
-    assert.equal(config.cargos, true);
+    assert.equal(config.mode, "server");
+    assert.equal(config.roles, true);
     assert.equal(config.google, false);
-    assert.equal(config.convidados, true);
+    assert.equal(config.guests, true);
   });
 
   it("first account is Owner; the second starts as Member", async () => {

@@ -6,7 +6,7 @@
  * change breaks the conversation between both ends. Client and server load
  * their own copy — that's precisely why they check each other.
  */
-export const PROTOCOL = 1;
+export const PROTOCOL = 2;
 
 /** Injected at build time from package.json. */
 export const VERSION = __VERSAO__;

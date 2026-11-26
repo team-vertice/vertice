@@ -97,7 +97,7 @@ describe("accounts and sessions", () => {
 
   it("a guest receives a JWT without roles and without refresh", async () => {
     const s = socket("convidado");
-    await send(s, { type: "guest", name: "visita" });
+    await send(s, { type: "guest", guestName: "visita" });
     const auth = last(s, "auth");
     assert.equal(auth.refresh, undefined);
     assert.equal(auth.profile.guest, true);

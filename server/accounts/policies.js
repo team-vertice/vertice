@@ -65,19 +65,19 @@ export function httpPolicy(method, pathname) {
 
 export const MESSAGES = {
   // Handshake and measurement: public on purpose.
-  cliente: { acesso: "publico" },
-  eco: { acesso: "publico" },
+  client: { acesso: "publico" },
+  echo: { acesso: "publico" },
   pong: { acesso: "publico" },
 
   // Prohibited. Rate limit is on the service, not here.
   register: { acesso: "publico" },
   login: { acesso: "publico" },
   guest: { acesso: "publico" },
-  autenticar: { acesso: "publico" },
-  renovar: { acesso: "publico" },
+  authenticate: { acesso: "publico" },
+  renew: { acesso: "publico" },
   "google:challenge": { acesso: "publico" },
   "login:google": { acesso: "publico" },
-  retomar: { acesso: "publico" },
+  resume: { acesso: "publico" },
   logout: { acesso: "autenticado" },
 
   // Identity of the account itself: nickname and login. Only the person himself moves — there
@@ -95,7 +95,7 @@ export const MESSAGES = {
   "move:member": { acesso: "autenticado" },
   // The concrete action decides which permission (ban/mute/deafen); the server checks it
   // after resolving the target and the hierarchy.
-  "moderacao:usuario": { acesso: "autenticado" },
+  "moderation:user": { acesso: "autenticado" },
   presence: { acesso: "autenticado" },
   status: { acesso: "autenticado" },
   // Click on a button on a bot's card: the room and button are checked in the server, which is
