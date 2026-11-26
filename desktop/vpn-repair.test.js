@@ -66,7 +66,7 @@ async function waitFor(check, timeout = 4000) {
 
 const agents = [];
 
-function montarAgente({ alwaysError }) {
+function mountAgent({ alwaysError }) {
   const folder = mkdtempSync(join(tmpdir(), "vertice-vpn-repair-"));
   const commandsFile = join(folder, "commands.log");
   const fake = join(folder, "fake-agent.mjs");
@@ -80,7 +80,7 @@ function montarAgente({ alwaysError }) {
   delete process.env.NUVIA_SERVER_UDP;
   delete process.env.NUVIA_MESH_BASE;
 
-  let reparos = 0;
+  let repairs = 0;
   const agent = createVpnAgent({
     app: {
       isPackaged: false,
@@ -90,7 +90,7 @@ function montarAgente({ alwaysError }) {
     },
     log: () => {},
     repair: async () => {
-      reparos += 1;
+      repairs += 1;
       return true;
     },
   });
@@ -105,20 +105,20 @@ function montarAgente({ alwaysError }) {
       return [];
     }
   };
-  const limpar = () => {
+  const clean = () => {
     agent.stop();
     rmSync(folder, { recursive: true, force: true });
     delete process.env.VERTICE_VPN_AGENT_PATH;
     delete process.env.FAKE_CMDS;
     delete process.env.FAKE_ALWAYS_ERROR;
   };
-  const entrada = { agent, commands, limpar, reparos: () => reparos };
-  agents.push(entrada);
-  return entrada;
+  const entry = { agent, commands, clean, repairs: () => repairs };
+  agents.push(entry);
+  return entry;
 }
 
 afterEach(() => {
-  while (agents.length > 0) agents.pop().limpar();
+  while (agents.length > 0) agents.pop().clean();
 });
 
 describe("installer staging", () => {
@@ -160,7 +160,7 @@ describe("installer staging", () => {
 
 describe("vpn agent helper repair", () => {
   it("repairs once and retries when the TAP error arrives as an event", async () => {
-    const { agent, commands, reparos } = montarAgente({ alwaysError: false });
+    const { agent, commands, repairs } = mountAgent({ alwaysError: false });
     const events = [];
     agent.onEvent((event) => events.push(event));
 
@@ -171,7 +171,7 @@ describe("vpn agent helper repair", () => {
       secret: "segredo",
     });
 
-    await waitFor(() => reparos() === 1);
+    await waitFor(() => repairs() === 1);
     await waitFor(() =>
       events.some(
         (event) =>
@@ -181,17 +181,17 @@ describe("vpn agent helper repair", () => {
       ),
     );
 
-    assert.equal(reparos(), 1);
+    assert.equal(repairs(), 1);
     const connects = commands().filter((item) => item.cmd === "connect");
     assert.equal(connects.length, 2);
     assert.ok(connects.every((item) => item.room === "PATIO"));
-    const erro = events.find((event) => event.type === "error");
-    assert.ok(erro);
-    assert.match(erro.message, /administrator|network component/i);
+    const error = events.find((event) => event.type === "error");
+    assert.ok(error);
+    assert.match(error.message, /administrator|network component/i);
   });
 
   it("does not keep repairing when the retry also fails", async () => {
-    const { agent, commands, reparos } = montarAgente({ alwaysError: true });
+    const { agent, commands, repairs } = mountAgent({ alwaysError: true });
     const events = [];
     agent.onEvent((event) => events.push(event));
 
@@ -202,14 +202,14 @@ describe("vpn agent helper repair", () => {
       secret: "segredo",
     });
 
-    await waitFor(() => reparos() === 1);
+    await waitFor(() => repairs() === 1);
     await waitFor(
       () => events.filter((event) => event.type === "error").length >= 2,
     );
     // Give a hypothetical second repair time to happen.
     await new Promise((resolve) => setTimeout(resolve, 100));
 
-    assert.equal(reparos(), 1);
+    assert.equal(repairs(), 1);
     assert.equal(
       commands().filter((item) => item.cmd === "connect").length,
       2,

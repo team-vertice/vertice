@@ -53,49 +53,49 @@ describe("passive listening key to the shortcut text", () => {
 });
 
 describe("passive listening", () => {
-  const montar = () => {
-    const teclado = new EventEmitter();
-    const acionadas = [];
-    const escuta = createPassiveListener({ keyboard: teclado, onTrigger: (action) => acionadas.push(action) });
-    return { teclado, acionadas, escuta };
+  const mount = () => {
+    const keyboard = new EventEmitter();
+    const triggered = [];
+    const listener = createPassiveListener({ keyboard: keyboard, onTrigger: (action) => triggered.push(action) });
+    return { keyboard, triggered, listener };
   };
 
   it("triggers only what is bound", () => {
-    const { teclado, acionadas, escuta } = montar();
-    escuta.apply({ microfone: "M", som: "Ctrl+Shift+S", audio: null });
-    teclado.emit("keydown", event(COD.M));
-    teclado.emit("keyup", event(COD.M));
-    teclado.emit("keydown", event(COD.S, { ctrlKey: true, shiftKey: true }));
-    teclado.emit("keyup", event(COD.S));
-    teclado.emit("keydown", event(COD.S, { ctrlKey: true }));
-    assert.deepEqual(acionadas, ["microfone", "som"]);
+    const { keyboard, triggered, listener } = mount();
+    listener.apply({ microfone: "M", som: "Ctrl+Shift+S", audio: null });
+    keyboard.emit("keydown", event(COD.M));
+    keyboard.emit("keyup", event(COD.M));
+    keyboard.emit("keydown", event(COD.S, { ctrlKey: true, shiftKey: true }));
+    keyboard.emit("keyup", event(COD.S));
+    keyboard.emit("keydown", event(COD.S, { ctrlKey: true }));
+    assert.deepEqual(triggered, ["microfone", "som"]);
   });
 
   it("a held key (system repeat) triggers once", () => {
-    const { teclado, acionadas, escuta } = montar();
-    escuta.apply({ microfone: "M", som: null, audio: null });
-    for (let i = 0; i < 5; i++) teclado.emit("keydown", event(COD.M));
-    teclado.emit("keyup", event(COD.M));
-    teclado.emit("keydown", event(COD.M));
-    assert.deepEqual(acionadas, ["microfone", "microfone"]);
+    const { keyboard, triggered, listener } = mount();
+    listener.apply({ microfone: "M", som: null, audio: null });
+    for (let i = 0; i < 5; i++) keyboard.emit("keydown", event(COD.M));
+    keyboard.emit("keyup", event(COD.M));
+    keyboard.emit("keydown", event(COD.M));
+    assert.deepEqual(triggered, ["microfone", "microfone"]);
   });
 
   it("changing or removing bindings stops triggering the old one", () => {
-    const { teclado, acionadas, escuta } = montar();
-    escuta.apply({ microfone: "M", som: null, audio: null });
-    escuta.apply({ microfone: "F8", som: null, audio: null });
-    teclado.emit("keydown", event(COD.M));
-    teclado.emit("keyup", event(COD.M));
-    teclado.emit("keydown", event(COD.F8));
-    teclado.emit("keyup", event(COD.F8));
-    escuta.apply({ microfone: null, som: null, audio: null });
-    teclado.emit("keydown", event(COD.F8));
-    assert.deepEqual(acionadas, ["microfone"]);
+    const { keyboard, triggered, listener } = mount();
+    listener.apply({ microfone: "M", som: null, audio: null });
+    listener.apply({ microfone: "F8", som: null, audio: null });
+    keyboard.emit("keydown", event(COD.M));
+    keyboard.emit("keyup", event(COD.M));
+    keyboard.emit("keydown", event(COD.F8));
+    keyboard.emit("keyup", event(COD.F8));
+    listener.apply({ microfone: null, som: null, audio: null });
+    keyboard.emit("keydown", event(COD.F8));
+    assert.deepEqual(triggered, ["microfone"]);
   });
 
   it("an invalid binding is rejected and valid ones keep working", () => {
-    const { escuta } = montar();
-    assert.deepEqual(escuta.apply({ microfone: "Ctrl+", som: "M", audio: null }).recusados, {
+    const { listener } = mount();
+    assert.deepEqual(listener.apply({ microfone: "Ctrl+", som: "M", audio: null }).recusados, {
       microfone: "invalid combination",
     });
   });

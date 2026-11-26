@@ -92,16 +92,16 @@ describe("vpn agent bridge", () => {
       networkId: "vertice-abc-PATIO",
       capacity: 8,
       secret: "segredo",
-      server: "https://relay.exemplo",
-      serverUdp: "relay.exemplo:443",
+      server: "https://relay.example",
+      serverUdp: "relay.example:443",
       subnet: "10.99.0.0/16",
     });
 
-    const [primeiro] = flags();
-    assert.ok(primeiro.some((arg) => arg === "--server=https://relay.exemplo"));
-    assert.ok(primeiro.some((arg) => arg === "--server-udp=relay.exemplo:443"));
-    assert.ok(primeiro.some((arg) => arg === "--subnet=10.99.0.0/16"));
-    assert.ok(primeiro.some((arg) => arg.startsWith("--identity=")));
+    const [first] = flags();
+    assert.ok(first.some((arg) => arg === "--server=https://relay.example"));
+    assert.ok(first.some((arg) => arg === "--server-udp=relay.example:443"));
+    assert.ok(first.some((arg) => arg === "--subnet=10.99.0.0/16"));
+    assert.ok(first.some((arg) => arg.startsWith("--identity=")));
   });
 
   it("restarts the agent when the network configuration changes", async () => {
@@ -110,8 +110,8 @@ describe("vpn agent bridge", () => {
       networkId: "vertice-abc-PATIO",
       capacity: 8,
       secret: "segredo",
-      server: "https://relay.exemplo",
-      serverUdp: "relay.exemplo:443",
+      server: "https://relay.example",
+      serverUdp: "relay.example:443",
       subnet: "10.100.0.0/16",
     });
 
