@@ -6,7 +6,7 @@ import { moderateUser } from "@/lib/runtime";
 import { useCall } from "@/stores/call";
 import type { Permission } from "@/types/roles";
 
-type ModerationAction = "banir" | "mutar" | "ensurdecer";
+type ModerationAction = "ban" | "mute" | "deafen";
 
 interface ModerationTarget {
   id?: string;
@@ -111,15 +111,15 @@ export function ModerationMenu() {
     }[] = [];
     if (allowed(profile, "banir_membros")) {
       list.push({
-        action: "banir",
+        action: "ban",
         targetType: "ip",
         label: t("moderation.banIp"),
-        confirmation: t("moderation.confirmBanIp", { nome: target.name }),
+        confirmation: t("moderation.confirmBanIp", { name: target.name }),
         permission: "banir_membros",
         danger: true,
       });
       list.push({
-        action: "banir",
+        action: "ban",
         targetType: "tag",
         label: t("moderation.banTag", { tag: target.tag }),
         confirmation: t("moderation.confirmBanTag", { tag: target.tag }),
@@ -129,7 +129,7 @@ export function ModerationMenu() {
     }
     if (allowed(profile, "silenciar_membros"))
       list.push({
-        action: "mutar",
+        action: "mute",
         label: target.serverMuted
           ? t("moderation.unmute")
           : t("moderation.mute"),
@@ -138,7 +138,7 @@ export function ModerationMenu() {
       });
     if (allowed(profile, "ensurdecer_membros"))
       list.push({
-        action: "ensurdecer",
+        action: "deafen",
         label: target.serverDeafened
           ? t("moderation.undeafen")
           : t("moderation.deafen"),
@@ -155,7 +155,7 @@ export function ModerationMenu() {
   const top = Math.max(8, Math.min(target.y, window.innerHeight - height - 8));
 
   const choose = (item: (typeof items)[number]) => {
-    const banByTag = item.action === "banir" && item.targetType === "tag";
+    const banByTag = item.action === "ban" && item.targetType === "tag";
     if (!target.online && !banByTag) return;
     if (item.confirmation && !window.confirm(item.confirmation)) return;
     moderateUser(
@@ -163,7 +163,7 @@ export function ModerationMenu() {
       {
         id: target.id,
         accountId: target.accountId,
-        nome: target.name,
+        name: target.name,
         tag: target.tag,
       },
       item.value,
@@ -177,7 +177,7 @@ export function ModerationMenu() {
     <div
       className="moderation-menu"
       role="menu"
-      aria-label={t("moderation.menu", { nome: target.name })}
+      aria-label={t("moderation.menu", { name: target.name })}
       data-testid="moderation-menu"
       style={{ left, top, width }}
       onPointerDown={(event) => event.stopPropagation()}
@@ -194,9 +194,9 @@ export function ModerationMenu() {
           className={item.danger ? "is-danger" : ""}
           disabled={
             !target.online &&
-            !(item.action === "banir" && item.targetType === "tag")
+            !(item.action === "ban" && item.targetType === "tag")
           }
-          data-testid={`moderacao-${item.action}${item.targetType ? `-${item.targetType}` : ""}`}
+          data-testid={`moderation-${item.action}${item.targetType ? `-${item.targetType}` : ""}`}
           onClick={() => choose(item)}
         >
           {item.label}

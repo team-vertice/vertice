@@ -280,6 +280,23 @@ export function fromEnglish(message) {
     delete out.layout.groups;
     delete out.layout.loose;
   }
+  if (type === "moderation:user") {
+    const action = { ban: "banir", mute: "mutar", deafen: "ensurdecer" }[message.action] ?? message.action;
+    out.acao = action;
+    if (message.target && typeof message.target === "object") {
+      out.alvo = base(message.target);
+      if (message.target.name !== undefined) out.alvo.nome = message.target.name;
+      delete out.alvo.name;
+    }
+    if (message.targetType !== undefined) out.alvoTipo = message.targetType;
+    if (message.value !== undefined) out.valor = message.value;
+    if (message.reason !== undefined) out.motivo = message.reason;
+    delete out.action;
+    delete out.target;
+    delete out.targetType;
+    delete out.value;
+    delete out.reason;
+  }
   if (type === "account:display" && message.displayName !== undefined) {
     out.exibicao = message.displayName;
     delete out.displayName;
@@ -673,6 +690,26 @@ export function toEnglish(message) {
     delete out.texto;
     delete out.rede;
     return out;
+  }
+  if (type === "moderacao:estado")
+    return {
+      type: "moderation:state",
+      muted: Boolean(message.mudo),
+      deafened: Boolean(message.surdo),
+    };
+  if (type === "moderacao:resultado") {
+    const action = { banir: "ban", mutar: "mute", ensurdecer: "deafen" }[message.acao] ?? message.acao;
+    return {
+      type: "moderation:result",
+      action,
+      ok: Boolean(message.ok),
+      ...(message.alvo !== undefined ? { target: message.alvo } : {}),
+      ...(message.alvoTipo !== undefined ? { targetType: message.alvoTipo } : {}),
+      ...(message.valor !== undefined ? { value: message.valor } : {}),
+      ...(message.erro !== undefined ? { error: message.erro } : {}),
+      ...(message.removidas !== undefined ? { removed: message.removidas } : {}),
+      ...(message.efeitos !== undefined ? { effects: message.efeitos } : {}),
+    };
   }
   if (type === "sala:rede:estado")
     return { ...baseEn(message), type: "room:network:state" };

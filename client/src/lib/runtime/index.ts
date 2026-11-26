@@ -620,29 +620,29 @@ function handleMessage(message: ServerMessage): void {
       updateStreams();
       return;
     }
-    case "moderacao:estado": {
+    case "moderation:state": {
       const eraMudoServidor = call.serverMuted;
       const eraSurdoServidor = call.serverDeafened;
       call.setServerModeration({
-        muted: message.mudo,
-        deafened: message.surdo,
+        muted: message.muted,
+        deafened: message.deafened,
       });
       const audio = useAudio.getState();
       // When the moderator removes the punishment, the local state that was forced
       // comes back too. The user can still mute/deafen by themselves afterwards.
-      if (!message.surdo && eraSurdoServidor && audio.deafened) {
+      if (!message.deafened && eraSurdoServidor && audio.deafened) {
         void acoesDeAudio.toggleDeafened();
-      } else if (!message.mudo && eraMudoServidor && audio.muted) {
+      } else if (!message.muted && eraMudoServidor && audio.muted) {
         void acoesDeAudio.toggleMicrophone();
       }
-      if (message.mudo && !audio.muted) {
+      if (message.muted && !audio.muted) {
         acoesDeAudio.stopMicrophone();
         audio.setMuted(true);
         void peers.updateTracks();
         announcePresence();
         notify(i18n.t("runtime.serverMuted"));
       }
-      if (message.surdo && !audio.deafened) {
+      if (message.deafened && !audio.deafened) {
         audio.setDeafened(true, audio.muted);
         setMasterVolume(audio.masterVolume, true);
         announcePresence();
@@ -650,30 +650,30 @@ function handleMessage(message: ServerMessage): void {
       }
       return;
     }
-    case "moderacao:resultado": {
+    case "moderation:result": {
       if (!message.ok) {
-        notify(translateServerMessage(message.erro ?? ""));
+        notify(translateServerMessage(message.error ?? ""));
         return;
       }
-      const nome = message.alvo ?? "";
-      if (message.acao === "banir")
+      const nome = message.target ?? "";
+      if (message.action === "ban")
         notify(
           i18n.t("runtime.userBanned", {
             nome,
-            count: message.removidas ?? 0,
+            count: message.removed ?? 0,
           }),
         );
-      else if (message.acao === "mutar")
+      else if (message.action === "mute")
         notify(
           i18n.t(
-            message.valor ? "runtime.userMuted" : "runtime.userUnmuted",
+            message.value ? "runtime.userMuted" : "runtime.userUnmuted",
             { nome },
           ),
         );
       else
         notify(
           i18n.t(
-            message.valor ? "runtime.userDeafened" : "runtime.userUndeafened",
+            message.value ? "runtime.userDeafened" : "runtime.userUndeafened",
             { nome },
           ),
         );
@@ -1067,19 +1067,19 @@ export function moveMember(peerId: string, roomCode: string): void {
 
 /** Moderation menu: ban by IP, server mute and server deafen. */
 export function moderateUser(
-  action: "banir" | "mutar" | "ensurdecer",
-  target: { id?: string; accountId?: string; nome?: string; tag?: string },
+  action: "ban" | "mute" | "deafen",
+  target: { id?: string; accountId?: string; name?: string; tag?: string },
   value?: boolean,
   reason?: string,
   targetType?: "ip" | "tag",
 ): void {
   signaling.send({
-    type: "moderacao:usuario",
-    acao: action,
-    alvo: target,
-    ...(targetType ? { alvoTipo: targetType } : {}),
-    ...(value === undefined ? {} : { valor: value }),
-    ...(reason ? { motivo: reason } : {}),
+    type: "moderation:user",
+    action,
+    target,
+    ...(targetType ? { targetType } : {}),
+    ...(value === undefined ? {} : { value }),
+    ...(reason ? { reason } : {}),
   });
 }
 

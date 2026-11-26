@@ -466,6 +466,9 @@ const ENGLISH_TYPES = new Set([
   "incompatible",
   "authenticate",
   "renew",
+  "moderation:user",
+  "moderation:state",
+  "moderation:result",
 ]);
 
 const ENGLISH_ROOMS = new Set([

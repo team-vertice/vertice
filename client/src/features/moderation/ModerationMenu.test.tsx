@@ -47,12 +47,12 @@ describe("moderation menu", () => {
     fireEvent.contextMenu(target(), { clientX: 20, clientY: 20 });
 
     expect(screen.getByTestId("moderation-menu")).toBeInTheDocument();
-    expect(screen.getByTestId("moderacao-banir-ip")).toBeInTheDocument();
-    expect(screen.getByTestId("moderacao-banir-tag")).toBeInTheDocument();
-    expect(screen.getByTestId("moderacao-mutar")).toHaveTextContent(
+    expect(screen.getByTestId("moderation-ban-ip")).toBeInTheDocument();
+    expect(screen.getByTestId("moderation-ban-tag")).toBeInTheDocument();
+    expect(screen.getByTestId("moderation-mute")).toHaveTextContent(
       "Mutar voz no servidor",
     );
-    expect(screen.getByTestId("moderacao-ensurdecer")).toHaveTextContent(
+    expect(screen.getByTestId("moderation-deafen")).toHaveTextContent(
       "Retirar surdez do usuário",
     );
   });
@@ -61,11 +61,11 @@ describe("moderation menu", () => {
     useCall.setState({ profile: profile(["silenciar_membros"]) });
     render(<ModerationMenu />);
     fireEvent.contextMenu(target(), { clientX: 20, clientY: 20 });
-    fireEvent.click(screen.getByTestId("moderacao-mutar"));
+    fireEvent.click(screen.getByTestId("moderation-mute"));
 
     expect(runtime.moderateUser).toHaveBeenCalledWith(
-      "mutar",
-      { id: "peer-2", accountId: undefined, nome: "Marina", tag: "marina" },
+      "mute",
+      { id: "peer-2", accountId: undefined, name: "Marina", tag: "marina" },
       true,
       undefined,
       undefined,
@@ -81,15 +81,15 @@ describe("moderation menu", () => {
     offline.setAttribute("data-target-online", "0");
     fireEvent.contextMenu(offline, { clientX: 20, clientY: 20 });
 
-    expect(screen.getByTestId("moderacao-banir-tag")).toBeEnabled();
-    expect(screen.getByTestId("moderacao-mutar")).toBeDisabled();
-    fireEvent.click(screen.getByTestId("moderacao-banir-tag"));
+    expect(screen.getByTestId("moderation-ban-tag")).toBeEnabled();
+    expect(screen.getByTestId("moderation-mute")).toBeDisabled();
+    fireEvent.click(screen.getByTestId("moderation-ban-tag"));
     expect(runtime.moderateUser).toHaveBeenCalledWith(
-      "banir",
+      "ban",
       {
         id: "peer-2",
         accountId: undefined,
-        nome: "Marina",
+        name: "Marina",
         tag: "marina",
       },
       undefined,

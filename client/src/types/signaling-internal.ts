@@ -274,17 +274,17 @@ export type ServerMessage =
   | { type: "effect:played"; from: string; id: string; icon: string; text: string }
   | { type: "signal"; from: string; signal: WebRTCSignal }
   | { type: "member:moved"; id: string; room: string; name: string }
-  | { type: "moderacao:estado"; mudo: boolean; surdo: boolean }
+  | { type: "moderation:state"; muted: boolean; deafened: boolean }
   | {
-      type: "moderacao:resultado";
-      acao: "banir" | "mutar" | "ensurdecer";
+      type: "moderation:result";
+      action: "ban" | "mute" | "deafen";
       ok: boolean;
-      alvo?: string;
-      alvoTipo?: "ip" | "tag";
-      valor?: boolean;
-      erro?: string;
-      removidas?: number;
-      efeitos?: number;
+      target?: string;
+      targetType?: "ip" | "tag";
+      value?: boolean;
+      error?: string;
+      removed?: number;
+      effects?: number;
     }
   | { type: "ping" }
   | { type: "error"; message: string }
@@ -372,12 +372,12 @@ export type ClientMessage =
     }
   | { type: "move:member"; to: string; room: string }
   | {
-      type: "moderacao:usuario";
-      acao: "banir" | "mutar" | "ensurdecer";
-      alvo: { id?: string; contaId?: string; nome?: string; tag?: string };
-      alvoTipo?: "ip" | "tag";
-      valor?: boolean;
-      motivo?: string;
+      type: "moderation:user";
+      action: "ban" | "mute" | "deafen";
+      target: { id?: string; accountId?: string; name?: string; tag?: string };
+      targetType?: "ip" | "tag";
+      value?: boolean;
+      reason?: string;
     }
   | { type: "leave-room" }
   | {

@@ -119,6 +119,53 @@ describe("English room wire", () => {
   });
 });
 
+describe("English moderation wire", () => {
+  it("accepts the English actions and targets", () => {
+    const internal = fromEnglish({
+      type: "moderation:user",
+      action: "mute",
+      target: { id: "p1", accountId: "a1", name: "Ana", tag: "ana" },
+      value: false,
+      reason: "spam",
+    });
+    assert.equal(internal.type, "moderacao:usuario");
+    assert.equal(internal.acao, "mutar");
+    assert.deepEqual(internal.alvo, { id: "p1", contaId: "a1", tag: "ana", nome: "Ana" });
+    assert.equal(internal.valor, false);
+    assert.equal(internal.motivo, "spam");
+  });
+
+  it("announces the state and the result in English", () => {
+    assert.deepEqual(toEnglish({ type: "moderacao:estado", mudo: true, surdo: false }), {
+      type: "moderation:state",
+      muted: true,
+      deafened: false,
+    });
+    assert.deepEqual(
+      toEnglish({
+        type: "moderacao:resultado",
+        acao: "banir",
+        ok: true,
+        alvo: "Ana",
+        alvoTipo: "tag",
+        valor: true,
+        removidas: 2,
+        efeitos: 1,
+      }),
+      {
+        type: "moderation:result",
+        action: "ban",
+        ok: true,
+        target: "Ana",
+        targetType: "tag",
+        value: true,
+        removed: 2,
+        effects: 1,
+      },
+    );
+  });
+});
+
 describe("English effects and roles", () => {
   it("uses text/createdAt and the canonical role name", () => {
     const list = toEnglish({
