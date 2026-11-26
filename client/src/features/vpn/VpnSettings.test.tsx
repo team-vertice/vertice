@@ -5,15 +5,15 @@ import { STORAGE } from "@/config";
 import { useCall } from "@/stores/call";
 import { useVpn } from "@/stores/vpn";
 import {
-  adicionarPortasDoApp,
-  agruparApps,
-  appCoberto,
-  faixasDePortas,
+  addAppPorts,
+  groupApps,
+  appCovered,
+  portRanges,
   parseFirewall,
-  removerPortasDoApp,
+  removeAppPorts,
   serializeFirewall,
 } from "./firewall";
-import { ConfiguracaoDaVpn } from "./VpnSettings";
+import { VpnSettings } from "./VpnSettings";
 
 describe("VPN firewall profile", () => {
   it("parses the canonical custom string into rows", () => {
@@ -66,7 +66,7 @@ describe("VPN firewall profile", () => {
 
 describe("VPN firewall app picker", () => {
   it("groups PIDs of the same process and merges their ports", () => {
-    const grupos = agruparApps([
+    const grupos = groupApps([
       {
         pid: 10,
         process: "code",
@@ -90,7 +90,7 @@ describe("VPN firewall app picker", () => {
 
   it("compacts contiguous ports into ranges", () => {
     expect(
-      faixasDePortas(
+      portRanges(
         [
           { port: 19132, tcp: false, udp: true },
           { port: 25565, tcp: true, udp: false },
@@ -107,14 +107,14 @@ describe("VPN firewall app picker", () => {
   };
 
   it("imports an app as one TCP+UDP rule", () => {
-    expect(adicionarPortasDoApp([], app)).toEqual([
+    expect(addAppPorts([], app)).toEqual([
       { protocol: "both", start: "25565", end: "" },
     ]);
   });
 
   it("does not duplicate a protocol already covered", () => {
     expect(
-      adicionarPortasDoApp([{ protocol: "tcp", start: "25565", end: "" }], app),
+      addAppPorts([{ protocol: "tcp", start: "25565", end: "" }], app),
     ).toEqual([
       { protocol: "udp", start: "25565", end: "" },
       { protocol: "tcp", start: "25565", end: "" },
@@ -123,16 +123,16 @@ describe("VPN firewall app picker", () => {
 
   it("only reports the app as covered when TCP and UDP are allowed", () => {
     expect(
-      appCoberto([{ protocol: "tcp", start: "25565", end: "" }], app),
+      appCovered([{ protocol: "tcp", start: "25565", end: "" }], app),
     ).toBe(false);
     expect(
-      appCoberto([{ protocol: "both", start: "25500", end: "25600" }], app),
+      appCovered([{ protocol: "both", start: "25500", end: "25600" }], app),
     ).toBe(true);
   });
 
   it("removes one protocol from a shared range and keeps the rest", () => {
     expect(
-      removerPortasDoApp(
+      removeAppPorts(
         [{ protocol: "both", start: "25500", end: "25600" }],
         { ports: [{ port: 25565, tcp: true, udp: false }] },
       ),
@@ -181,7 +181,7 @@ describe("VPN settings tab", () => {
       },
     };
     useCall.setState({ mode: "local" });
-    render(<ConfiguracaoDaVpn />);
+    render(<VpnSettings />);
     await vi.waitFor(() =>
       expect(screen.getByTestId("vpn-local-endereco")).toHaveValue(
         "a1b2c3d4e5f60708-41237.nuuvia.vpn",
@@ -191,7 +191,7 @@ describe("VPN settings tab", () => {
 
   it("shows the desktop notice in the browser", () => {
     delete (window as unknown as { vertice?: unknown }).vertice;
-    render(<ConfiguracaoDaVpn />);
+    render(<VpnSettings />);
     expect(screen.getByTestId("vpn-desktop-only")).toHaveTextContent(
       /aplicativo desktop|desktop app|aplicación de escritorio/i,
     );
@@ -199,7 +199,7 @@ describe("VPN settings tab", () => {
   });
 
   it("applies a preset globally", async () => {
-    render(<ConfiguracaoDaVpn />);
+    render(<VpnSettings />);
     await userEvent.click(screen.getByTestId("vpn-modo-games"));
     await userEvent.click(screen.getByTestId("vpn-aplicar"));
     expect(useVpn.getState().firewall).toBe("games");
@@ -208,7 +208,7 @@ describe("VPN settings tab", () => {
 
   it("builds a custom rule with TCP+UDP", async () => {
     useVpn.setState({ firewall: "custom:" });
-    render(<ConfiguracaoDaVpn />);
+    render(<VpnSettings />);
     await userEvent.click(screen.getByTestId("vpn-adicionar-regra"));
     await userEvent.type(screen.getByTestId("vpn-regra-0-inicio"), "25565");
     await userEvent.click(screen.getByTestId("vpn-aplicar"));
@@ -237,7 +237,7 @@ describe("VPN settings tab", () => {
     };
     try {
       useVpn.setState({ firewall: "custom:" });
-      render(<ConfiguracaoDaVpn />);
+      render(<VpnSettings />);
       await userEvent.click(screen.getByTestId("vpn-apps"));
       const botao = await screen.findByTestId("vpn-app-0");
       await userEvent.click(botao);
@@ -254,7 +254,7 @@ describe("VPN settings tab", () => {
 
   it("adds a manual port row at the top of the table", async () => {
     useVpn.setState({ firewall: "custom:tcp:25565" });
-    render(<ConfiguracaoDaVpn />);
+    render(<VpnSettings />);
     expect(screen.getByTestId("vpn-regra-0-inicio")).toHaveValue("25565");
     await userEvent.click(screen.getByTestId("vpn-adicionar-regra"));
     expect(screen.getByTestId("vpn-regra-0-inicio")).toHaveValue("");
@@ -263,7 +263,7 @@ describe("VPN settings tab", () => {
 
   it("keeps apply disabled for an invalid port", async () => {
     useVpn.setState({ firewall: "custom:" });
-    render(<ConfiguracaoDaVpn />);
+    render(<VpnSettings />);
     await userEvent.click(screen.getByTestId("vpn-adicionar-regra"));
     await userEvent.type(screen.getByTestId("vpn-regra-0-inicio"), "70000");
     expect(screen.getByTestId("vpn-aplicar")).toBeDisabled();

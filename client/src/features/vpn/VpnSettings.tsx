@@ -8,22 +8,22 @@ import {
 import { Icon } from "@/components/Icon";
 import { useVpn } from "@/stores/vpn";
 import {
-  adicionarPortasDoApp,
-  agruparApps,
-  appCoberto,
-  faixasDePortas,
+  addAppPorts,
+  groupApps,
+  appCovered,
+  portRanges,
   parseFirewall,
-  removerPortasDoApp,
+  removeAppPorts,
   serializeFirewall,
   type FirewallMode,
   type FirewallRuleRow,
-  type GrupoDeApps,
+  type AppGroup,
 } from "./firewall";
 import { LocalVpnSection } from "./LocalVpnSection";
 import "./VpnSettings.css";
 
-const MODOS: FirewallMode[] = ["all", "games", "block", "custom"];
-const REGRA_VAZIA: FirewallRuleRow = {
+const MODES: FirewallMode[] = ["all", "games", "block", "custom"];
+const EMPTY_RULE: FirewallRuleRow = {
   protocol: "both",
   start: "",
   end: "",
@@ -34,117 +34,117 @@ const REGRA_VAZIA: FirewallRuleRow = {
  * this computer (the Nuuvia GUI's global policy), never per room: the room
  * screen only turns the tunnel on or off.
  */
-export function ConfiguracaoDaVpn() {
+export function VpnSettings() {
   const { t } = useTranslation();
   const firewall = useVpn((state) => state.firewall);
   const setFirewall = useVpn((state) => state.setFirewall);
-  const inicial = useMemo(() => parseFirewall(firewall), [firewall]);
-  const [modo, setModo] = useState<FirewallMode>(inicial.mode);
-  const [regras, setRegras] = useState<FirewallRuleRow[]>(inicial.rules);
-  const [icmp, setIcmp] = useState(inicial.icmp);
-  const [aplicado, setAplicado] = useState(false);
+  const initial = useMemo(() => parseFirewall(firewall), [firewall]);
+  const [mode, setMode] = useState<FirewallMode>(initial.mode);
+  const [rules, setRules] = useState<FirewallRuleRow[]>(initial.rules);
+  const [icmp, setIcmp] = useState(initial.icmp);
+  const [applied, setApplied] = useState(false);
   // Canonical string produced by this editor. Without it, the store update
   // would reparse the profile and split a "TCP+UDP" row into two rows.
-  const [aplicadoComo, setAplicadoComo] = useState<string | null>(null);
+  const [appliedAs, setAppliedAs] = useState<string | null>(null);
   // Listening apps modal (custom mode only).
-  const [appsAbertos, setAppsAbertos] = useState(false);
+  const [appsOpen, setAppsOpen] = useState(false);
   const [apps, setApps] = useState<VpnApp[]>([]);
-  const [appsCarregando, setAppsCarregando] = useState(false);
-  const [appsErro, setAppsErro] = useState<string | null>(null);
-  const [filtroDeApps, setFiltroDeApps] = useState("");
+  const [appsLoading, setAppsLoading] = useState(false);
+  const [appsError, setAppsError] = useState<string | null>(null);
+  const [appFilter, setAppFilter] = useState("");
 
   // Another screen (or a reconnect) changed the saved policy: follow it.
   useEffect(() => {
-    if (firewall === aplicadoComo) return;
-    const proximo = parseFirewall(firewall);
-    setModo(proximo.mode);
-    setRegras(proximo.rules);
-    setIcmp(proximo.icmp);
-  }, [firewall, aplicadoComo]);
+    if (firewall === appliedAs) return;
+    const next = parseFirewall(firewall);
+    setMode(next.mode);
+    setRules(next.rules);
+    setIcmp(next.icmp);
+  }, [firewall, appliedAs]);
 
   useEffect(() => {
-    if (modo !== "custom") setAppsAbertos(false);
-  }, [modo]);
+    if (mode !== "custom") setAppsOpen(false);
+  }, [mode]);
 
   useEffect(() => {
-    if (!appsAbertos) return;
+    if (!appsOpen) return;
     // The dialog covers the settings screen; lock its scroll containers so no
     // second scrollbar stays visible behind the translucent backdrop.
     document.body.classList.add("vpn-apps-aberto");
-    const aoTeclar = (evento: KeyboardEvent) => {
-      if (evento.key === "Escape") setAppsAbertos(false);
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setAppsOpen(false);
     };
-    window.addEventListener("keydown", aoTeclar);
+    window.addEventListener("keydown", onKeyDown);
     return () => {
       document.body.classList.remove("vpn-apps-aberto");
-      window.removeEventListener("keydown", aoTeclar);
+      window.removeEventListener("keydown", onKeyDown);
     };
-  }, [appsAbertos]);
+  }, [appsOpen]);
 
-  const candidato = serializeFirewall(modo, regras, icmp);
-  const valido = candidato !== null;
+  const candidate = serializeFirewall(mode, rules, icmp);
+  const valid = candidate !== null;
 
-  const aplicar = () => {
-    if (!candidato) return;
-    setAplicadoComo(candidato);
-    setFirewall(candidato);
-    setAplicado(true);
-    window.setTimeout(() => setAplicado(false), 1600);
+  const apply = () => {
+    if (!candidate) return;
+    setAppliedAs(candidate);
+    setFirewall(candidate);
+    setApplied(true);
+    window.setTimeout(() => setApplied(false), 1600);
   };
 
-  const mudarModo = (proximo: FirewallMode) => {
-    setModo(proximo);
-    setAplicado(false);
+  const changeMode = (next: FirewallMode) => {
+    setMode(next);
+    setApplied(false);
   };
 
-  const mudarRegra = (indice: number, mudanca: Partial<FirewallRuleRow>) => {
-    setRegras((atuais) =>
-      atuais.map((regra, posicao) =>
-        posicao === indice ? { ...regra, ...mudanca } : regra,
+  const changeRule = (index: number, change: Partial<FirewallRuleRow>) => {
+    setRules((current) =>
+      current.map((rule, position) =>
+        position === index ? { ...rule, ...change } : rule,
       ),
     );
-    setAplicado(false);
+    setApplied(false);
   };
 
-  const carregarApps = async () => {
+  const loadApps = async () => {
     const bridge = getVpnBridge();
     if (!bridge?.listApps) {
-      setAppsErro(t("vpn.settings.appsError"));
+      setAppsError(t("vpn.settings.appsError"));
       return;
     }
-    setAppsCarregando(true);
-    setAppsErro(null);
+    setAppsLoading(true);
+    setAppsError(null);
     try {
-      const resposta = await bridge.listApps();
-      if (resposta?.ok === false)
-        throw new Error(resposta.error || "listApps");
-      setApps(resposta?.apps ?? []);
+      const response = await bridge.listApps();
+      if (response?.ok === false)
+        throw new Error(response.error || "listApps");
+      setApps(response?.apps ?? []);
     } catch {
-      setAppsErro(t("vpn.settings.appsError"));
+      setAppsError(t("vpn.settings.appsError"));
     } finally {
-      setAppsCarregando(false);
+      setAppsLoading(false);
     }
   };
 
-  const abrirApps = () => {
-    setAppsAbertos(true);
-    setFiltroDeApps("");
-    void carregarApps();
+  const openApps = () => {
+    setAppsOpen(true);
+    setAppFilter("");
+    void loadApps();
   };
 
-  const alternarApp = (app: GrupoDeApps) => {
-    setRegras((atuais) =>
-      appCoberto(atuais, app)
-        ? removerPortasDoApp(atuais, app)
-        : adicionarPortasDoApp(atuais, app),
+  const toggleApp = (app: AppGroup) => {
+    setRules((current) =>
+      appCovered(current, app)
+        ? removeAppPorts(current, app)
+        : addAppPorts(current, app),
     );
-    setAplicado(false);
+    setApplied(false);
   };
 
-  const grupos = useMemo(() => agruparApps(apps), [apps]);
-  const termo = filtroDeApps.trim().toLowerCase();
-  const appsVisiveis = grupos.filter(
-    (grupo) => !termo || grupo.process.toLowerCase().includes(termo),
+  const groups = useMemo(() => groupApps(apps), [apps]);
+  const term = appFilter.trim().toLowerCase();
+  const visibleApps = groups.filter(
+    (group) => !term || group.process.toLowerCase().includes(term),
   );
 
   if (!getVpnBridge())
@@ -168,14 +168,14 @@ export function ConfiguracaoDaVpn() {
         role="group"
         aria-label={t("vpn.settings.title")}
       >
-        {MODOS.map((item) => (
+        {MODES.map((item) => (
           <button
             key={item}
             type="button"
-            className={`vpn-config__modo${modo === item ? " is-ativo" : ""}`}
+            className={`vpn-config__modo${mode === item ? " is-ativo" : ""}`}
             data-testid={`vpn-modo-${item}`}
-            aria-pressed={modo === item}
-            onClick={() => mudarModo(item)}
+            aria-pressed={mode === item}
+            onClick={() => changeMode(item)}
           >
             {t(`vpn.settings.mode.${item}`)}
           </button>
@@ -183,13 +183,13 @@ export function ConfiguracaoDaVpn() {
       </div>
 
       <p className="vpn-config__descricao">
-        {t(`vpn.settings.desc.${modo}`)}
+        {t(`vpn.settings.desc.${mode}`)}
       </p>
-      {(modo === "games" || modo === "block") && (
+      {(mode === "games" || mode === "block") && (
         <p className="vpn-config__aviso">{t("vpn.settings.warning")}</p>
       )}
 
-      {modo === "custom" && (
+      {mode === "custom" && (
         <div className="vpn-config__regras">
           <div className="vpn-config__cabecalho">
             <span>{t("vpn.settings.ports")}</span>
@@ -199,7 +199,7 @@ export function ConfiguracaoDaVpn() {
                 className="vpn-config__apps-botao"
                 data-testid="vpn-apps"
                 title={t("vpn.settings.appsHint")}
-                onClick={abrirApps}
+                onClick={openApps}
               >
                 {t("vpn.settings.apps")}
               </button>
@@ -210,8 +210,8 @@ export function ConfiguracaoDaVpn() {
                 title={t("vpn.settings.add")}
                 aria-label={t("vpn.settings.add")}
                 onClick={() => {
-                  setRegras((atuais) => [{ ...REGRA_VAZIA }, ...atuais]);
-                  setAplicado(false);
+                  setRules((current) => [{ ...EMPTY_RULE }, ...current]);
+                  setApplied(false);
                 }}
               >
                 +
@@ -219,19 +219,19 @@ export function ConfiguracaoDaVpn() {
             </div>
           </div>
 
-          {regras.length === 0 && (
+          {rules.length === 0 && (
             <p className="modal-hint">{t("vpn.settings.noRules")}</p>
           )}
 
-          {regras.map((regra, indice) => (
-            <div className="vpn-config__linha" key={indice}>
+          {rules.map((rule, index) => (
+            <div className="vpn-config__linha" key={index}>
               <select
-                value={regra.protocol}
-                data-testid={`vpn-regra-${indice}-protocolo`}
+                value={rule.protocol}
+                data-testid={`vpn-regra-${index}-protocolo`}
                 aria-label={t("vpn.settings.protocol")}
-                onChange={(evento) =>
-                  mudarRegra(indice, {
-                    protocol: evento.target.value as FirewallRuleRow["protocol"],
+                onChange={(event) =>
+                  changeRule(index, {
+                    protocol: event.target.value as FirewallRuleRow["protocol"],
                   })
                 }
               >
@@ -242,35 +242,35 @@ export function ConfiguracaoDaVpn() {
               <input
                 inputMode="numeric"
                 placeholder={t("vpn.settings.port")}
-                data-testid={`vpn-regra-${indice}-inicio`}
+                data-testid={`vpn-regra-${index}-inicio`}
                 aria-label={t("vpn.settings.port")}
-                value={regra.start}
-                onChange={(evento) =>
-                  mudarRegra(indice, { start: evento.target.value })
+                value={rule.start}
+                onChange={(event) =>
+                  changeRule(index, { start: event.target.value })
                 }
               />
               <span aria-hidden="true">–</span>
               <input
                 inputMode="numeric"
                 placeholder={t("vpn.settings.end")}
-                data-testid={`vpn-regra-${indice}-fim`}
+                data-testid={`vpn-regra-${index}-fim`}
                 aria-label={t("vpn.settings.end")}
-                value={regra.end}
-                onChange={(evento) =>
-                  mudarRegra(indice, { end: evento.target.value })
+                value={rule.end}
+                onChange={(event) =>
+                  changeRule(index, { end: event.target.value })
                 }
               />
               <button
                 type="button"
                 className="vpn-config__remover"
-                data-testid={`vpn-regra-${indice}-remover`}
+                data-testid={`vpn-regra-${index}-remover`}
                 title={t("vpn.settings.remove")}
                 aria-label={t("vpn.settings.remove")}
                 onClick={() => {
-                  setRegras((atuais) =>
-                    atuais.filter((_, posicao) => posicao !== indice),
+                  setRules((current) =>
+                    current.filter((_, position) => position !== index),
                   );
-                  setAplicado(false);
+                  setApplied(false);
                 }}
               >
                 ×
@@ -284,16 +284,16 @@ export function ConfiguracaoDaVpn() {
               type="checkbox"
               checked={icmp}
               data-testid="vpn-icmp"
-              onChange={(evento) => {
-                setIcmp(evento.target.checked);
-                setAplicado(false);
+              onChange={(event) => {
+                setIcmp(event.target.checked);
+                setApplied(false);
               }}
             />
           </label>
         </div>
       )}
 
-      {!valido && (
+      {!valid && (
         <p className="vpn-config__erro" role="alert">
           {t("vpn.settings.invalid")}
         </p>
@@ -303,13 +303,13 @@ export function ConfiguracaoDaVpn() {
         type="button"
         className="vpn-config__aplicar"
         data-testid="vpn-aplicar"
-        disabled={!valido}
-        onClick={aplicar}
+        disabled={!valid}
+        onClick={apply}
       >
-        {aplicado ? t("vpn.settings.applied") : t("vpn.settings.apply")}
+        {applied ? t("vpn.settings.applied") : t("vpn.settings.apply")}
       </button>
 
-      {appsAbertos &&
+      {appsOpen &&
         createPortal(
         <div
           className="vpn-apps"
@@ -317,8 +317,8 @@ export function ConfiguracaoDaVpn() {
           aria-modal="true"
           aria-label={t("vpn.settings.appsTitle")}
           data-testid="vpn-apps-modal"
-          onClick={(evento) => {
-            if (evento.target === evento.currentTarget) setAppsAbertos(false);
+          onClick={(event) => {
+            if (event.target === event.currentTarget) setAppsOpen(false);
           }}
         >
           <div className="vpn-apps__cartao">
@@ -331,7 +331,7 @@ export function ConfiguracaoDaVpn() {
                 type="button"
                 className="vpn-apps__fechar-icone"
                 aria-label={t("vpn.settings.appsClose")}
-                onClick={() => setAppsAbertos(false)}
+                onClick={() => setAppsOpen(false)}
               >
                 ×
               </button>
@@ -345,70 +345,70 @@ export function ConfiguracaoDaVpn() {
                 placeholder={t("vpn.settings.appsFilter")}
                 aria-label={t("vpn.settings.appsFilter")}
                 data-testid="vpn-apps-filtro"
-                value={filtroDeApps}
-                onChange={(evento) => setFiltroDeApps(evento.target.value)}
+                value={appFilter}
+                onChange={(event) => setAppFilter(event.target.value)}
               />
               <button
                 type="button"
                 className="vpn-apps__atualizar"
                 data-testid="vpn-apps-atualizar"
-                disabled={appsCarregando}
-                onClick={() => void carregarApps()}
+                disabled={appsLoading}
+                onClick={() => void loadApps()}
               >
                 {t("vpn.settings.appsRefresh")}
               </button>
             </div>
 
-            {appsCarregando && (
+            {appsLoading && (
               <p className="vpn-apps__estado">
                 {t("vpn.settings.appsLoading")}
               </p>
             )}
-            {!appsCarregando && appsErro && (
-              <p className="vpn-apps__estado vpn-config__erro">{appsErro}</p>
+            {!appsLoading && appsError && (
+              <p className="vpn-apps__estado vpn-config__erro">{appsError}</p>
             )}
-            {!appsCarregando && !appsErro && appsVisiveis.length === 0 && (
+            {!appsLoading && !appsError && visibleApps.length === 0 && (
               <p className="vpn-apps__estado">
                 {t("vpn.settings.appsEmpty")}
               </p>
             )}
 
-            {!appsCarregando && appsVisiveis.length > 0 && (
+            {!appsLoading && visibleApps.length > 0 && (
               <ul className="vpn-apps__lista">
-                {appsVisiveis.map((grupo, indice) => {
-                  const tcp = faixasDePortas(grupo.ports, "tcp");
-                  const udp = faixasDePortas(grupo.ports, "udp");
+                {visibleApps.map((group, index) => {
+                  const tcp = portRanges(group.ports, "tcp");
+                  const udp = portRanges(group.ports, "udp");
                   const chips = [
-                    ...tcp.slice(0, 4).map((faixa) => `TCP ${faixa}`),
-                    ...udp.slice(0, 4).map((faixa) => `UDP ${faixa}`),
+                    ...tcp.slice(0, 4).map((range) => `TCP ${range}`),
+                    ...udp.slice(0, 4).map((range) => `UDP ${range}`),
                   ];
-                  const restantes = tcp.length + udp.length - chips.length;
-                  const detalhe = [
+                  const remaining = tcp.length + udp.length - chips.length;
+                  const detail = [
                     tcp.length ? `TCP ${tcp.join(", ")}` : "",
                     udp.length ? `UDP ${udp.join(", ")}` : "",
                   ]
                     .filter(Boolean)
                     .join(" · ");
-                  const coberto = appCoberto(regras, grupo);
+                  const covered = appCovered(rules, group);
                   return (
-                    <li className="vpn-apps__item" key={grupo.process}>
+                    <li className="vpn-apps__item" key={group.process}>
                       <div className="vpn-apps__info">
                         <div className="vpn-apps__nome">
-                          <strong>{grupo.process}</strong>
+                          <strong>{group.process}</strong>
                           <small>
                             {t("vpn.settings.appsPids")}{" "}
-                            {grupo.pids.join(", ")}
+                            {group.pids.join(", ")}
                           </small>
                         </div>
-                        <div className="vpn-apps__portas" title={detalhe}>
+                        <div className="vpn-apps__portas" title={detail}>
                           {chips.map((chip) => (
                             <span className="vpn-apps__porta" key={chip}>
                               {chip}
                             </span>
                           ))}
-                          {restantes > 0 && (
+                          {remaining > 0 && (
                             <span className="vpn-apps__porta vpn-apps__porta--mais">
-                              +{restantes}
+                              +{remaining}
                             </span>
                           )}
                         </div>
@@ -416,14 +416,14 @@ export function ConfiguracaoDaVpn() {
                       <button
                         type="button"
                         className={
-                          coberto
+                          covered
                             ? "vpn-apps__remover"
                             : "vpn-apps__adicionar"
                         }
-                        data-testid={`vpn-app-${indice}`}
-                        onClick={() => alternarApp(grupo)}
+                        data-testid={`vpn-app-${index}`}
+                        onClick={() => toggleApp(group)}
                       >
-                        {coberto
+                        {covered
                           ? t("vpn.settings.appRemove")
                           : t("vpn.settings.appAdd")}
                       </button>

@@ -30,7 +30,7 @@ import { canInProfile } from "@/types/roles";
 import { BotaoDoGoogle } from "./GoogleButton";
 import { ConfiguracaoDoServidor } from "./ServerSettings";
 import { LocalAccountsModal } from "./LocalAccountsModal";
-import { ConfiguracaoDaVpn } from "@/features/vpn/VpnSettings";
+import { VpnSettings } from "@/features/vpn/VpnSettings";
 
 interface Props {
   /**
@@ -335,7 +335,7 @@ export function EntradaModal({
               )}
             </div>
           ) : abaAtual === "vpn" ? (
-            <ConfiguracaoDaVpn />
+            <VpnSettings />
           ) : abaAtual === "guest" ? (
             <div className="auth-guest">
               {!server && autenticado && !contaPropria && (
