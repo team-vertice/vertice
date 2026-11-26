@@ -18,8 +18,8 @@ export const PAGE = `<!doctype html>
   h1 { margin:0; font-size:16px; } h1 span { color:var(--lime); }
   nav { display:flex; gap:4px; } nav button { padding:6px 14px; border:1px solid transparent; border-radius:8px; color:var(--muted); background:none; cursor:pointer; font:inherit; }
   nav button.ativa { color:var(--canvas); background:var(--lime); font-weight:600; }
-  #estado { margin-left:auto; font-size:12px; color:var(--muted); } #estado.ok::before { content:"● "; color:var(--lime); } #estado.fora::before { content:"● "; color:var(--erro); }
-  #idioma { padding:5px 8px; border:1px solid var(--line); border-radius:7px; color:var(--ink); background:var(--panel); font:inherit; }
+  #status { margin-left:auto; font-size:12px; color:var(--muted); } #status.ok::before { content:"● "; color:var(--lime); } #status.fora::before { content:"● "; color:var(--erro); }
+  #language { padding:5px 8px; border:1px solid var(--line); border-radius:7px; color:var(--ink); background:var(--panel); font:inherit; }
   main { padding:16px 20px; } section[hidden] { display:none; }
   .barra { display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin-bottom:12px; }
   input, select, button.acao { padding:6px 10px; border:1px solid var(--line); border-radius:7px; color:var(--ink); background:var(--panel); font:inherit; }
@@ -40,10 +40,10 @@ export const PAGE = `<!doctype html>
   .bot-name { min-width:0; overflow:hidden; text-overflow:ellipsis; }
   fieldset { border:1px solid var(--line); border-radius:10px; padding:14px; } legend { padding:0 6px; color:var(--lime); }
   fieldset label { display:inline-flex; flex-direction:column; gap:4px; margin:0 12px 10px 0; font-size:12px; color:var(--muted); }
-  #aviso { min-height:20px; margin-top:8px; } #aviso.erro { color:var(--erro); } #aviso.ok { color:var(--lime); }
+  #notice { min-height:20px; margin-top:8px; } #notice.erro { color:var(--erro); } #notice.ok { color:var(--lime); }
   .aviso { min-height:20px; margin:8px 0; } .aviso.erro { color:var(--erro); } .aviso.ok { color:var(--lime); }
   .usuario-online { color:var(--lime); } .usuario-offline { color:var(--muted); }
-  #f-versao { width:130px; }
+  #f-version { width:130px; }
   .zona-arrastar { margin:8px 0 12px; padding:22px 16px; border:1.5px dashed var(--line); border-radius:12px; background:rgba(255,255,255,.015); color:var(--muted); text-align:center; cursor:pointer; transition:border-color .15s ease, background .15s ease, color .15s ease; }
   .zona-arrastar strong { display:block; margin-bottom:4px; color:var(--ink); font-size:14px; }
   .zona-arrastar.arrastando { border-color:var(--lime); background:rgba(199,242,119,.07); color:var(--ink); }
@@ -62,7 +62,7 @@ export const PAGE = `<!doctype html>
   .fila-remover { padding:2px 6px; border:1px solid var(--line); border-radius:6px; background:none; color:var(--muted); cursor:pointer; }
   .fila-remover:hover { border-color:var(--erro); color:var(--erro); }
   .fila-remover:disabled { opacity:.35; cursor:default; }
-  #fila-contagem { color:var(--muted); font-size:12px; }
+  #queue-contagem { color:var(--muted); font-size:12px; }
   @media (max-width: 720px) {
     .fila-item { grid-template-columns:1fr 1fr; }
     .fila-nome { grid-column:1 / -1; }
@@ -125,36 +125,36 @@ export const PAGE = `<!doctype html>
 <header>
   <h1><span>Vértice</span> · <span data-i18n="brand">painel</span></h1>
   <nav>
-    <button id="aba-logs" class="ativa" data-i18n="tabs.logs">Logs</button>
-    <button id="aba-instaladores" data-i18n="tabs.installers">Instaladores</button>
-    <button id="aba-usuarios" data-i18n="tabs.users">Usuários</button>
-    <button id="aba-bots" data-i18n="tabs.bots">Bots</button>
-    <button id="aba-temas" data-i18n="tabs.themes">Temas</button>
-    <button id="aba-rede" data-i18n="tabs.network">Rede</button>
+    <button id="tab-logs" class="ativa" data-i18n="tabs.logs">Logs</button>
+    <button id="tab-installers" data-i18n="tabs.installers">Instaladores</button>
+    <button id="tab-users" data-i18n="tabs.users">Usuários</button>
+    <button id="tab-bots" data-i18n="tabs.bots">Bots</button>
+    <button id="tab-themes" data-i18n="tabs.themes">Temas</button>
+    <button id="tab-network" data-i18n="tabs.network">Rede</button>
   </nav>
-  <select id="idioma" aria-label="Idioma" data-i18n-aria-label="language">
+  <select id="language" aria-label="Idioma" data-i18n-aria-label="language">
     <option value="pt">Português</option>
     <option value="en">English</option>
     <option value="es">Español</option>
   </select>
-  <span id="estado" data-i18n="status.connecting">conectando…</span>
+  <span id="status" data-i18n="status.connecting">conectando…</span>
 </header>
 <main>
-  <section id="logs-aba">
+  <section id="logs-tab">
     <div class="barra">
-      <select id="nivel">
+      <select id="level">
         <option value="info" data-i18n="logs.all">Tudo</option>
         <option value="aviso" data-i18n="logs.warnings">Avisos e erros</option>
         <option value="erro" data-i18n="logs.errors">Só erros</option>
       </select>
-      <input id="busca" type="search" placeholder="Buscar (nome, sala, mensagem…)" size="34" data-i18n-placeholder="logs.search">
-      <label><input id="pausa" type="checkbox"> <span data-i18n="logs.pause">pausar</span></label>
-      <button class="acao" id="limpar" data-i18n="logs.clear">Limpar a tela</button>
-      <span id="contagem" style="color:var(--muted)"></span>
+      <input id="search" type="search" placeholder="Buscar (nome, sala, mensagem…)" size="34" data-i18n-placeholder="logs.search">
+      <label><input id="pause" type="checkbox"> <span data-i18n="logs.pause">pausar</span></label>
+      <button class="acao" id="clear" data-i18n="logs.clear">Limpar a tela</button>
+      <span id="count" style="color:var(--muted)"></span>
     </div>
     <div id="logs"></div>
   </section>
-  <section id="instaladores-aba" hidden>
+  <section id="installers-tab" hidden>
     <table>
       <thead><tr>
         <th data-i18n="installers.system">Sistema</th>
@@ -166,34 +166,34 @@ export const PAGE = `<!doctype html>
         <th data-i18n="installers.uploaded">Enviado</th>
         <th></th>
       </tr></thead>
-      <tbody id="lista"></tbody>
+      <tbody id="list"></tbody>
     </table>
     <fieldset>
       <legend data-i18n="installers.sendTitle">Enviar instaladores</legend>
-      <label><span data-i18n="installers.versionForAll">Versão para todos os arquivos</span> <input id="f-versao" placeholder="1.4.3" inputmode="text"></label>
-      <div id="zona-arrastar" class="zona-arrastar" role="button" tabindex="0">
+      <label><span data-i18n="installers.versionForAll">Versão para todos os arquivos</span> <input id="f-version" placeholder="1.4.3" inputmode="text"></label>
+      <div id="drop-zone" class="zona-arrastar" role="button" tabindex="0">
         <strong data-i18n="installers.dropTitle">Arraste os instaladores aqui</strong>
         <span data-i18n="installers.dropHint">ou clique para selecionar vários</span>
-        <input id="f-arquivo" type="file" multiple hidden>
+        <input id="f-file" type="file" multiple hidden>
       </div>
-      <div id="fila" class="fila"></div>
+      <div id="queue" class="fila"></div>
       <div class="barra">
-        <button class="acao" id="enviar" data-i18n="installers.send">Enviar</button>
-        <button class="acao" id="limpar-fila" data-i18n="installers.clearQueue">Limpar fila</button>
-        <span id="fila-contagem"></span>
+        <button class="acao" id="send" data-i18n="installers.send">Enviar</button>
+        <button class="acao" id="clear-queue" data-i18n="installers.clearQueue">Limpar fila</button>
+        <span id="queue-count"></span>
       </div>
-      <div id="aviso"></div>
+      <div id="notice"></div>
       <div style="color:var(--muted);font-size:12px" data-i18n="installers.sendHint">Enviar com o mesmo sistema e rótulo substitui o arquivo anterior. Quem baixa recebe o link por /baixar/… no servidor principal.</div>
       <div style="color:var(--muted);font-size:12px;margin-top:6px" data-i18n="installers.updateHint">O AppImage/.deb (Linux), o .exe (Windows) e o .apk (Android) enviados aqui também alimentam a atualização automática e o download pelo site. No Linux, envie o AppImage e o .deb com rótulos diferentes. No Windows, envie também o .blockmap. No Android, envie o .apk com a mesma versão do app.</div>
     </fieldset>
   </section>
-  <section id="temas-aba" hidden>
+  <section id="themes-tab" hidden>
     <p style="color:var(--muted);font-size:12px;margin-top:0" data-i18n="themes.intro">Temas de evento publicados pelo servidor. Eles aparecem na Lojinha dos clientes; marcar “forçar” aplica o tema ao entrar.</p>
     <div class="barra">
-      <button class="acao" type="button" id="tema-novo" data-i18n="themes.newTheme">Novo tema</button>
-      <button class="acao" type="button" id="temas-recarregar" data-i18n="themes.refresh">Atualizar</button>
+      <button class="acao" type="button" id="theme-new" data-i18n="themes.newTheme">Novo tema</button>
+      <button class="acao" type="button" id="themes-reload" data-i18n="themes.refresh">Atualizar</button>
     </div>
-    <div id="temas-aviso" class="aviso"></div>
+    <div id="themes-notice" class="aviso"></div>
     <table>
       <thead><tr>
         <th data-i18n="themes.nameCol">Tema</th>
@@ -203,14 +203,14 @@ export const PAGE = `<!doctype html>
         <th data-i18n="themes.assets">Arquivos</th>
         <th></th>
       </tr></thead>
-      <tbody id="temas-lista"></tbody>
+      <tbody id="themes-list"></tbody>
     </table>
     <p style="color:var(--muted);font-size:12px" data-i18n="themes.hint">Use o editor para escolher fundo, wallpaper/GIF, cores, sons e prévia antes de publicar.</p>
 
     <h3 style="margin-top:24px" data-i18n="themes.packsTitle">Pacotes de som</h3>
     <div class="barra">
-      <input id="pack-nome" placeholder="Nome do pacote" data-i18n-placeholder="themes.packName">
-      <button class="acao" id="pack-criar" data-i18n="themes.createPack">Criar pacote</button>
+      <input id="pack-name" placeholder="Nome do pacote" data-i18n-placeholder="themes.packName">
+      <button class="acao" id="pack-create" data-i18n="themes.createPack">Criar pacote</button>
     </div>
     <table>
       <thead><tr>
@@ -218,17 +218,17 @@ export const PAGE = `<!doctype html>
         <th data-i18n="themes.packSlots">Sons</th>
         <th></th>
       </tr></thead>
-      <tbody id="packs-lista"></tbody>
+      <tbody id="packs-list"></tbody>
     </table>
 
-    <div id="tema-editor-fundo" class="tema-editor-fundo" hidden>
+    <div id="theme-editor-background" class="tema-editor-fundo" hidden>
       <section class="tema-editor" role="dialog" aria-modal="true" aria-label="Editor de tema">
         <header class="tema-editor__cabecalho">
           <div>
             <span class="eyebrow" data-i18n="themes.editor">Editor de tema</span>
-            <h2 id="tema-editor-titulo" data-i18n="themes.newTheme">Novo tema</h2>
+            <h2 id="theme-editor-title" data-i18n="themes.newTheme">Novo tema</h2>
           </div>
-          <button type="button" class="tema-editor__fechar" id="tema-editor-fechar" aria-label="Fechar">×</button>
+          <button type="button" class="tema-editor__fechar" id="theme-editor-close" aria-label="Fechar">×</button>
         </header>
 
         <div class="tema-editor__corpo">
@@ -277,14 +277,14 @@ export const PAGE = `<!doctype html>
           <div class="tema-editor__campos">
             <fieldset class="tema-grupo">
               <legend data-i18n="themes.basic">Informações</legend>
-              <label><span data-i18n="themes.name">Nome do tema</span> <input id="te-nome" maxlength="64"></label>
+              <label><span data-i18n="themes.name">Nome do tema</span> <input id="te-name" maxlength="64"></label>
               <div class="tema-grupo__linha">
                 <label><span data-i18n="themes.start">Início</span> <input id="te-start" type="datetime-local"></label>
                 <label><span data-i18n="themes.end">Fim</span> <input id="te-end" type="datetime-local"></label>
               </div>
               <div class="tema-grupo__linha">
-                <label class="tema-check"><input id="te-forcar" type="checkbox"> <span data-i18n="themes.force">Forçar</span></label>
-                <label class="tema-check"><input id="te-desativado" type="checkbox"> <span data-i18n="themes.disabled">Desativado</span></label>
+                <label class="tema-check"><input id="te-force" type="checkbox"> <span data-i18n="themes.force">Forçar</span></label>
+                <label class="tema-check"><input id="te-disabled" type="checkbox"> <span data-i18n="themes.disabled">Desativado</span></label>
               </div>
             </fieldset>
 
@@ -297,15 +297,15 @@ export const PAGE = `<!doctype html>
                   <option value="media" data-i18n="themes.media">Imagem ou GIF</option>
                 </select>
               </label>
-              <div id="te-grupo-cor" class="tema-grupo__linha">
+              <div id="te-group-color" class="tema-grupo__linha">
                 <label><span data-i18n="themes.color">Cor</span> <input id="te-color" type="color" value="#101312"></label>
               </div>
-              <div id="te-grupo-gradiente" class="tema-grupo__linha" hidden>
-                <label><span data-i18n="themes.from">De</span> <input id="te-de" type="color" value="#112b36"></label>
-                <label><span data-i18n="themes.to">Até</span> <input id="te-para" type="color" value="#0b1018"></label>
-                <label><span data-i18n="themes.angle">Ângulo</span> <input id="te-angulo" type="number" min="0" max="360" value="135"></label>
+              <div id="te-group-gradient" class="tema-grupo__linha" hidden>
+                <label><span data-i18n="themes.from">De</span> <input id="te-from" type="color" value="#112b36"></label>
+                <label><span data-i18n="themes.to">Até</span> <input id="te-to" type="color" value="#0b1018"></label>
+                <label><span data-i18n="themes.angle">Ângulo</span> <input id="te-angle" type="number" min="0" max="360" value="135"></label>
               </div>
-              <div id="te-grupo-midia" class="tema-grupo__linha" hidden>
+              <div id="te-group-media" class="tema-grupo__linha" hidden>
                 <button class="acao" type="button" id="te-wallpaper" data-i18n="themes.wallpaper">Wallpaper</button>
                 <input id="te-wallpaper-file" type="file" hidden accept="image/png,image/jpeg,image/webp,image/avif,image/gif">
                 <span id="te-wallpaper-name" class="tema-hint"></span>
@@ -367,22 +367,22 @@ export const PAGE = `<!doctype html>
             <fieldset class="tema-grupo">
               <legend data-i18n="themes.sounds">Sons da interface</legend>
               <p class="tema-hint" data-i18n="themes.soundHint">Cada slot pode ter um som próprio. Use “Ouvir” para conferir antes de salvar.</p>
-              <div id="te-sons" class="tema-sons"></div>
+              <div id="te-sounds" class="tema-sons"></div>
             </fieldset>
           </div>
         </div>
 
         <footer class="tema-editor__rodape">
-          <span id="tema-editor-aviso" class="aviso" style="margin-right:auto"></span>
-          <button type="button" class="acao" id="tema-editor-cancelar" data-i18n="themes.cancel">Cancelar</button>
-          <button type="button" class="acao" id="tema-editor-salvar" data-i18n="themes.save">Salvar</button>
+          <span id="theme-editor-notice" class="aviso" style="margin-right:auto"></span>
+          <button type="button" class="acao" id="theme-editor-cancel" data-i18n="themes.cancel">Cancelar</button>
+          <button type="button" class="acao" id="theme-editor-save" data-i18n="themes.save">Salvar</button>
         </footer>
       </section>
     </div>
   </section>
-  <section id="usuarios-aba" hidden>
+  <section id="users-tab" hidden>
     <p style="color:var(--muted);font-size:12px;margin-top:0" data-i18n="users.intro">Contas desta instância. Edite o nome de exibição, o login ou defina uma nova senha. Redefinir a senha encerra as sessões abertas da conta.</p>
-    <div id="usuarios-aviso" class="aviso"></div>
+    <div id="users-notice" class="aviso"></div>
     <table>
       <thead><tr>
         <th data-i18n="users.login">Login</th>
@@ -394,22 +394,22 @@ export const PAGE = `<!doctype html>
         <th data-i18n="users.created">Criada</th>
         <th></th>
       </tr></thead>
-      <tbody id="usuarios-lista"></tbody>
+      <tbody id="users-list"></tbody>
     </table>
-    <fieldset id="usuario-editor" hidden>
-      <legend><span data-i18n="users.editTitle">Editar usuário</span> <span id="u-titulo" style="color:var(--lime)"></span></legend>
-      <label><span data-i18n="users.login">Login</span> <input id="u-usuario" size="22" autocomplete="off"></label>
-      <label><span data-i18n="users.display">Nome de exibição</span> <input id="u-exibicao" size="22"></label>
-      <label><span data-i18n="users.newPassword">Nova senha (deixe em branco para manter)</span> <input id="u-senha" type="password" size="22" autocomplete="new-password"></label>
+    <fieldset id="user-editor" hidden>
+      <legend><span data-i18n="users.editTitle">Editar usuário</span> <span id="u-title" style="color:var(--lime)"></span></legend>
+      <label><span data-i18n="users.login">Login</span> <input id="u-username" size="22" autocomplete="off"></label>
+      <label><span data-i18n="users.display">Nome de exibição</span> <input id="u-display" size="22"></label>
+      <label><span data-i18n="users.newPassword">Nova senha (deixe em branco para manter)</span> <input id="u-password" type="password" size="22" autocomplete="new-password"></label>
       <div style="color:var(--muted);font-size:12px;margin:-4px 0 10px" data-i18n="users.passwordHint">Ao definir uma nova senha, as sessões abertas desta conta serão encerradas.</div>
       <div class="barra">
-        <button class="acao" id="u-salvar" data-i18n="users.save">Salvar</button>
-        <button class="acao" id="u-cancelar" data-i18n="users.cancel">Cancelar</button>
-        <span id="u-aviso" class="aviso"></span>
+        <button class="acao" id="u-save" data-i18n="users.save">Salvar</button>
+        <button class="acao" id="u-cancel" data-i18n="users.cancel">Cancelar</button>
+        <span id="u-notice" class="aviso"></span>
       </div>
     </fieldset>
   </section>
-  <section id="rede-aba" hidden>
+  <section id="network-tab" hidden>
     <p style="color:var(--muted);font-size:12px;margin-top:0" data-i18n="network.intro">Bloqueie um IP ou aplique um timeout temporário. A lista fica no banco e vale para o servidor principal.</p>
     <table>
       <thead><tr>
@@ -420,34 +420,34 @@ export const PAGE = `<!doctype html>
         <th data-i18n="network.created">Criado</th>
         <th></th>
       </tr></thead>
-      <tbody id="banidos-lista"></tbody>
+      <tbody id="banned-list"></tbody>
     </table>
     <fieldset>
       <legend data-i18n="network.new">Banir IP ou tag</legend>
       <label><span data-i18n="network.targetType">Tipo de alvo</span>
-        <select id="ban-alvo-tipo">
+        <select id="ban-target-type">
           <option value="ip" data-i18n="network.ip">IP</option>
           <option value="tag" data-i18n="network.tag">Tag</option>
         </select>
       </label>
-      <label><span data-i18n="network.target">Alvo</span> <input id="ban-alvo" size="28" placeholder="203.0.113.7 / @usuario"></label>
-      <label><span data-i18n="network.reason">Motivo</span> <input id="ban-motivo" size="28" data-i18n-placeholder="network.reasonPlaceholder" placeholder="Abuso"></label>
+      <label><span data-i18n="network.target">Alvo</span> <input id="ban-target" size="28" placeholder="203.0.113.7 / @usuario"></label>
+      <label><span data-i18n="network.reason">Motivo</span> <input id="ban-reason" size="28" data-i18n-placeholder="network.reasonPlaceholder" placeholder="Abuso"></label>
       <label><span data-i18n="network.kind">Tipo</span>
-        <select id="ban-tipo">
+        <select id="ban-type">
           <option value="ban" data-i18n="network.ban">Banimento</option>
           <option value="timeout" data-i18n="network.timeout">Timeout</option>
         </select>
       </label>
-      <label><span data-i18n="network.minutes">Minutos (timeout)</span> <input id="ban-minutos" type="number" min="1" value="60"></label>
+      <label><span data-i18n="network.minutes">Minutos (timeout)</span> <input id="ban-minutes" type="number" min="1" value="60"></label>
       <div class="barra">
-        <button class="acao" id="banir" data-i18n="network.apply">Aplicar</button>
-        <span id="ban-aviso"></span>
+        <button class="acao" id="ban" data-i18n="network.apply">Aplicar</button>
+        <span id="ban-notice"></span>
       </div>
     </fieldset>
   </section>
-  <section id="bots-aba" hidden>
+  <section id="bots-tab" hidden>
     <p style="color:var(--muted);font-size:12px;margin-top:0" data-i18n="bots.intro">Um bot é um programa seu (o SDK @vertice/bot-sdk cuida do gateway). Ele não é uma conta: não entra na gestão de membros, não recebe cargo e só vê os canais marcados aqui. O token aparece uma vez; quem perdeu, gira de novo.</p>
-    <div id="bots-aviso" style="min-height:18px;margin-bottom:8px"></div>
+    <div id="bots-notice" style="min-height:18px;margin-bottom:8px"></div>
     <p style="margin:0 0 10px;font-size:12px">
       <span data-i18n="bots.contract">Contrato para o SDK:</span>
       <a href="/api/bots/docs" target="_blank" rel="noopener" style="color:var(--lime)" data-i18n="bots.reference">referência</a> ·
@@ -464,13 +464,13 @@ export const PAGE = `<!doctype html>
         <th data-i18n="bots.lastUse">Último uso</th>
         <th></th>
       </tr></thead>
-      <tbody id="bots-lista"></tbody>
+      <tbody id="bots-list"></tbody>
     </table>
     <fieldset>
       <legend data-i18n="bots.newBot">Novo bot</legend>
-      <label><span data-i18n="bots.name">Nome</span> <input id="b-nome" size="18" placeholder="Música" data-i18n-placeholder="bots.namePlaceholder"></label>
-      <label><span data-i18n="bots.display">Exibição</span> <input id="b-exibicao" size="14" placeholder="(o nome)" data-i18n-placeholder="bots.displayPlaceholder"></label>
-      <label><span data-i18n="bots.login">Login</span> <input id="b-usuario" size="14" placeholder="(do nome)" data-i18n-placeholder="bots.loginPlaceholder"></label>
+      <label><span data-i18n="bots.name">Nome</span> <input id="b-name" size="18" placeholder="Música" data-i18n-placeholder="bots.namePlaceholder"></label>
+      <label><span data-i18n="bots.display">Exibição</span> <input id="b-display" size="14" placeholder="(o nome)" data-i18n-placeholder="bots.displayPlaceholder"></label>
+      <label><span data-i18n="bots.login">Login</span> <input id="b-username" size="14" placeholder="(do nome)" data-i18n-placeholder="bots.loginPlaceholder"></label>
       <label><span data-i18n="bots.prefix">Prefixo</span> <input id="b-prefix" size="4" placeholder="!"></label>
       <div style="margin-bottom:10px">
         <span style="color:var(--muted);font-size:12px">Intents:</span>
@@ -479,12 +479,12 @@ export const PAGE = `<!doctype html>
         <label style="flex-direction:row;align-items:center;gap:4px"><input type="checkbox" class="b-intent" value="MEMBERS"> <span data-i18n="bots.intentMembers">membros</span></label>
         <label style="flex-direction:row;align-items:center;gap:4px"><input type="checkbox" class="b-intent" value="PRESENCE"> <span data-i18n="bots.intentPresence">presença</span></label>
       </div>
-      <div><span style="color:var(--muted);font-size:12px" data-i18n="bots.textChannels">Canais de texto:</span> <span id="b-texto" style="font-size:12px"></span></div>
-      <div style="margin-top:4px"><label style="flex-direction:row;align-items:center;gap:4px;color:var(--lime);font-size:12px"><input type="checkbox" id="b-texto-todos"> <span data-i18n="bots.allText">todos os canais de texto (inclusive os criados depois)</span></label></div>
-      <div style="margin-top:6px"><span style="color:var(--muted);font-size:12px" data-i18n="bots.voiceChannels">Canais de voz:</span> <span id="b-voz" style="font-size:12px"></span></div>
-      <div style="margin-top:4px"><label style="flex-direction:row;align-items:center;gap:4px;color:var(--lime);font-size:12px"><input type="checkbox" id="b-voz-todos"> <span data-i18n="bots.allVoice">todos os canais de voz (inclusive os criados depois)</span></label></div>
-      <div style="margin-top:12px"><button class="acao" id="b-criar" data-i18n="bots.create">Criar bot</button></div>
-      <div id="b-saida" style="margin-top:10px"></div>
+      <div><span style="color:var(--muted);font-size:12px" data-i18n="bots.textChannels">Canais de texto:</span> <span id="b-text" style="font-size:12px"></span></div>
+      <div style="margin-top:4px"><label style="flex-direction:row;align-items:center;gap:4px;color:var(--lime);font-size:12px"><input type="checkbox" id="b-text-all"> <span data-i18n="bots.allText">todos os canais de texto (inclusive os criados depois)</span></label></div>
+      <div style="margin-top:6px"><span style="color:var(--muted);font-size:12px" data-i18n="bots.voiceChannels">Canais de voz:</span> <span id="b-voice" style="font-size:12px"></span></div>
+      <div style="margin-top:4px"><label style="flex-direction:row;align-items:center;gap:4px;color:var(--lime);font-size:12px"><input type="checkbox" id="b-voice-all"> <span data-i18n="bots.allVoice">todos os canais de voz (inclusive os criados depois)</span></label></div>
+      <div style="margin-top:12px"><button class="acao" id="b-create" data-i18n="bots.create">Criar bot</button></div>
+      <div id="b-output" style="margin-top:10px"></div>
     </fieldset>
   </section>
 </main>
@@ -493,7 +493,7 @@ export const PAGE = `<!doctype html>
   // If any later initialization throws, the header says why instead of
   // staying forever on "connecting…".
   window.addEventListener("error", (event) => {
-    const estado = document.getElementById("estado");
+    const estado = document.getElementById("status");
     if (!estado) return;
     estado.className = "fora";
     estado.textContent = "erro: " + (event.message || "script");
@@ -1461,11 +1461,11 @@ export const PAGE = `<!doctype html>
       element.placeholder = T(element.dataset.i18nPlaceholder);
     for (const element of document.querySelectorAll("[data-i18n-aria-label]"))
       element.setAttribute("aria-label", T(element.dataset.i18nAriaLabel));
-    $("idioma").value = language;
+    $("language").value = language;
   };
-  $("idioma").value = language;
-  $("idioma").onchange = () => {
-    language = normalizeLanguage($("idioma").value) ?? "pt";
+  $("language").value = language;
+  $("language").onchange = () => {
+    language = normalizeLanguage($("language").value) ?? "pt";
     localStorage.setItem("vertice-admin-idioma", language);
     applyLanguage();
     // Dates and levels already rendered follow the new language.
@@ -1474,7 +1474,7 @@ export const PAGE = `<!doctype html>
   applyLanguage();
 
   // ---- tabs
-  const tabs = { logs: ["aba-logs", "logs-aba"], instaladores: ["aba-instaladores", "instaladores-aba"], temas: ["aba-temas", "temas-aba"], usuarios: ["aba-usuarios", "usuarios-aba"], bots: ["aba-bots", "bots-aba"], rede: ["aba-rede", "rede-aba"] };
+  const tabs = { logs: ["aba-logs", "logs-tab"], instaladores: ["aba-instaladores", "instaladores-aba"], temas: ["aba-temas", "temas-aba"], usuarios: ["aba-usuarios", "usuarios-aba"], bots: ["aba-bots", "bots-aba"], rede: ["aba-rede", "rede-aba"] };
   for (const [name, [button, section]] of Object.entries(tabs))
     $(button).onclick = () => {
       for (const [b, s] of Object.values(tabs)) { $(b).classList.toggle("ativa", b === button); $(s).hidden = s !== section; }
@@ -1503,8 +1503,8 @@ export const PAGE = `<!doctype html>
     }
     return el;
   }
-  const passes = (e) => LEVELS[e.nivel] >= LEVELS[$("nivel").value] &&
-    (!$("busca").value || (e.origem + " " + e.mensagem + " " + JSON.stringify(e.dados)).toLowerCase().includes($("busca").value.toLowerCase()));
+  const passes = (e) => LEVELS[e.nivel] >= LEVELS[$("level").value] &&
+    (!$("search").value || (e.origem + " " + e.mensagem + " " + JSON.stringify(e.dados)).toLowerCase().includes($("search").value.toLowerCase()));
   function addLog(e) {
     // The same event can arrive from the initial load and from the live
     // stream (or from a reconnect). The id is the stable key.
@@ -1515,17 +1515,17 @@ export const PAGE = `<!doctype html>
     const atEnd = box.scrollTop + box.clientHeight >= box.scrollHeight - 30;
     box.append(linha(e)); lineCount++;
     while (box.childElementCount > 3000) { box.firstChild.remove(); lineCount--; }
-    $("contagem").textContent = T("logs.events", { count: lineCount });
+    $("count").textContent = T("logs.events", { count: lineCount });
     if (atEnd) box.scrollTop = box.scrollHeight;
   }
   async function load() {
-    const q = new URLSearchParams({ nivel: $("nivel").value, busca: $("busca").value, limite: "1000" });
+    const q = new URLSearchParams({ nivel: $("level").value, busca: $("search").value, limite: "1000" });
     const r = await fetch("/api/logs?" + q);
     box.replaceChildren(); lineCount = 0; seen.clear();
     (await r.json()).eventos.forEach(addLog);
     box.scrollTop = box.scrollHeight;
   }
-  $("nivel").onchange = load; $("busca").oninput = load; $("limpar").onclick = () => { box.replaceChildren(); lineCount = 0; $("contagem").textContent = ""; };
+  $("level").onchange = load; $("search").oninput = load; $("clear").onclick = () => { box.replaceChildren(); lineCount = 0; $("count").textContent = ""; };
   let livePolling = null;
   function stopPolling() {
     if (livePolling === null) return;
@@ -1535,26 +1535,26 @@ export const PAGE = `<!doctype html>
   function startPolling() {
     if (livePolling !== null) return;
     livePolling = setInterval(() => {
-      if (!$("pausa").checked) load();
+      if (!$("pause").checked) load();
     }, 3000);
-    $("estado").className = "ok";
-    $("estado").textContent = T("status.polling");
+    $("status").className = "ok";
+    $("status").textContent = T("status.polling");
   }
   function ligar() {
     const source = new EventSource("/api/logs/ao-vivo");
     source.onopen = () => {
       stopPolling();
-      $("estado").className = "ok";
-      $("estado").textContent = T("status.live");
+      $("status").className = "ok";
+      $("status").textContent = T("status.live");
     };
     source.onerror = () => {
-      $("estado").className = "fora";
-      $("estado").textContent = T("status.reconnecting");
+      $("status").className = "fora";
+      $("status").textContent = T("status.reconnecting");
       // Some browsers/proxies do not reuse Basic credentials for EventSource.
       // Polling keeps the panel useful even when the stream cannot open.
       startPolling();
     };
-    source.onmessage = (m) => { if (!$("pausa").checked) { const e = JSON.parse(m.data); if (passes(e)) addLog(e); } };
+    source.onmessage = (m) => { if (!$("pause").checked) { const e = JSON.parse(m.data); if (passes(e)) addLog(e); } };
   }
   // Start before the newer tabs initialize: a later script error must not
   // leave the logs screen stuck on "connecting…".
@@ -1565,7 +1565,7 @@ export const PAGE = `<!doctype html>
   const formatSize = (b) => b > 1048576 ? (b / 1048576).toFixed(1) + " MB" : Math.ceil(b / 1024) + " KB";
   async function listInstallers() {
     const { instaladores } = await (await fetch("/api/instaladores")).json();
-    const body = $("lista"); body.replaceChildren();
+    const body = $("list"); body.replaceChildren();
     if (!instaladores.length) { const td = document.createElement("td"); td.colSpan = 8; td.className = "vazio"; td.textContent = T("installers.empty"); body.append(document.createElement("tr")); body.lastChild.append(td); return; }
     for (const i of instaladores) {
       const tr = document.createElement("tr");
@@ -1577,15 +1577,15 @@ export const PAGE = `<!doctype html>
       td.append(b); tr.append(td); body.append(tr);
     }
   }
-  const notice = (text, className) => { $("aviso").textContent = text; $("aviso").className = className || ""; };
+  const notice = (text, className) => { $("notice").textContent = text; $("notice").className = className || ""; };
 
-  const dropZone = $("zona-arrastar");
-  const fileInput = $("f-arquivo");
-  const queueBox = $("fila");
-  const sendButton = $("enviar");
-  const clearButton = $("limpar-fila");
-  const countLabel = $("fila-contagem");
-  const versionField = $("f-versao");
+  const dropZone = $("drop-zone");
+  const fileInput = $("f-file");
+  const queueBox = $("queue");
+  const sendButton = $("send");
+  const clearButton = $("clear-queue");
+  const countLabel = $("queue-count");
+  const versionField = $("f-version");
   let queue = [];
   let sending = false;
 
@@ -1814,7 +1814,7 @@ export const PAGE = `<!doctype html>
   // A file dropped outside the zone must not navigate away from the panel.
   document.addEventListener("dragover", (event) => event.preventDefault());
   document.addEventListener("drop", (event) => {
-    if (!event.target.closest?.("#zona-arrastar")) event.preventDefault();
+    if (!event.target.closest?.("#drop-zone")) event.preventDefault();
   });
 
   renderQueue();
@@ -1822,7 +1822,7 @@ export const PAGE = `<!doctype html>
   load().then(ligar);
 
   // ---- rede: IP bans and timeouts
-  const banNotice = $("ban-aviso");
+  const banNotice = $("ban-notice");
   const banMessage = (text, className = "") => {
     banNotice.textContent = text || "";
     banNotice.className = className;
@@ -1832,7 +1832,7 @@ export const PAGE = `<!doctype html>
     const response = await fetch("/api/banidos");
     if (!response.ok) return banMessage(T("network.error"), "erro");
     const { banidos = [] } = await response.json();
-    const body = $("banidos-lista");
+    const body = $("banned-list");
     body.replaceChildren();
     if (!banidos.length) {
       const td = document.createElement("td");
@@ -1867,13 +1867,13 @@ export const PAGE = `<!doctype html>
       td.append(button); tr.append(td); body.append(tr);
     }
   }
-  $("banir").onclick = async () => {
+  $("ban").onclick = async () => {
     banMessage("");
-    const alvo = $("ban-alvo").value.trim();
-    const targetType = $("ban-alvo-tipo").value;
-    const reason = $("ban-motivo").value.trim();
-    const kind = $("ban-tipo").value;
-    const minutes = Number($("ban-minutos").value);
+    const alvo = $("ban-target").value.trim();
+    const targetType = $("ban-target-type").value;
+    const reason = $("ban-reason").value.trim();
+    const kind = $("ban-type").value;
+    const minutes = Number($("ban-minutes").value);
     if (!alvo) return banMessage(T("network.needTarget"), "erro");
     try {
       const response = await fetch("/api/banidos", {
@@ -1889,8 +1889,8 @@ export const PAGE = `<!doctype html>
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok) return banMessage(data.erro || T("network.error"), "erro");
-      $("ban-alvo").value = "";
-      $("ban-motivo").value = "";
+      $("ban-target").value = "";
+      $("ban-reason").value = "";
       banMessage(T("network.saved"), "ok");
       listBans();
     } catch {
@@ -1905,8 +1905,8 @@ export const PAGE = `<!doctype html>
   let themePreviewUrl = null;
   let themeAudio = null;
   const themeSounds = {};
-  const themesNotice = (text, className) => { $("temas-aviso").textContent = text; $("temas-aviso").className = className || ""; };
-  const themeEditorNotice = (text, className) => { $("tema-editor-aviso").textContent = text; $("tema-editor-aviso").className = "aviso " + (className || ""); };
+  const themesNotice = (text, className) => { $("themes-notice").textContent = text; $("themes-notice").className = className || ""; };
+  const themeEditorNotice = (text, className) => { $("theme-editor-notice").textContent = text; $("theme-editor-notice").className = "aviso " + (className || ""); };
   const themeInputDate = (ms) => {
     if (!ms) return "";
     const d = new Date(Number(ms));
@@ -1941,9 +1941,9 @@ export const PAGE = `<!doctype html>
   }
   function updateBackgroundGroups() {
     const kind = $("te-bg-kind").value;
-    $("te-grupo-cor").hidden = kind !== "solid";
-    $("te-grupo-gradiente").hidden = kind !== "gradient";
-    $("te-grupo-midia").hidden = kind !== "media";
+    $("te-group-color").hidden = kind !== "solid";
+    $("te-group-gradient").hidden = kind !== "gradient";
+    $("te-group-media").hidden = kind !== "media";
   }
   function updateThemePreview() {
     const kind = $("te-bg-kind").value;
@@ -1982,7 +1982,7 @@ export const PAGE = `<!doctype html>
     }
     bg.style.backgroundColor = canvas;
     if (kind === "gradient") {
-      bg.style.backgroundImage = "linear-gradient(" + $("te-angulo").value + "deg, " + $("te-de").value + ", " + $("te-para").value + ")";
+      bg.style.backgroundImage = "linear-gradient(" + $("te-angle").value + "deg, " + $("te-from").value + ", " + $("te-to").value + ")";
     } else if (url) {
       bg.style.backgroundImage = "url('" + String(url).replace(/'/g, "%27") + "')";
     } else {
@@ -1993,7 +1993,7 @@ export const PAGE = `<!doctype html>
     bg.style.backgroundRepeat = "no-repeat";
     bg.style.filter = Number($("te-blur").value) > 0 ? "blur(" + $("te-blur").value + "px)" : "none";
     bg.style.transform = Number($("te-blur").value) > 0 ? "scale(1.04)" : "none";
-    const shade = document.querySelector("#tema-editor-fundo .tema-preview__shade");
+    const shade = document.querySelector("#theme-editor-background .tema-preview__shade");
     if (shade) shade.style.background = "rgba(0,0,0," + Number($("te-overlay").value) / 100 + ")";
     $("te-preview-panel").style.background = panel;
     $("te-preview-panel").style.color = themeLuminance(panel) > 0.48 ? inkLight : ink;
@@ -2033,7 +2033,7 @@ export const PAGE = `<!doctype html>
     $("te-preview-preview").querySelector("b").style.color = preview;
   }
   function renderSons() {
-    const box = $("te-sons");
+    const box = $("te-sounds");
     box.replaceChildren();
     for (const slot of SLOTS) {
       const entrada = themeSounds[slot];
@@ -2091,19 +2091,19 @@ export const PAGE = `<!doctype html>
     clearSounds();
     const theme = item?.theme ?? {};
     const palette = theme.palette ?? {};
-    $("tema-editor-titulo").textContent = item ? T("themes.edit") : T("themes.newTheme");
-    $("tema-editor-salvar").textContent = item ? T("themes.save") : T("themes.create");
-    $("te-nome").value = item?.name ?? "";
+    $("theme-editor-title").textContent = item ? T("themes.edit") : T("themes.newTheme");
+    $("theme-editor-save").textContent = item ? T("themes.save") : T("themes.create");
+    $("te-name").value = item?.name ?? "";
     $("te-start").value = themeInputDate(item?.startsAt);
     $("te-end").value = themeInputDate(item?.endsAt);
-    $("te-forcar").checked = Boolean(item?.forced);
-    $("te-desativado").checked = Boolean(item?.disabled);
+    $("te-force").checked = Boolean(item?.forced);
+    $("te-disabled").checked = Boolean(item?.disabled);
     const bgKind = theme.background?.kind ?? "solid";
     $("te-bg-kind").value = bgKind;
     $("te-color").value = theme.background?.kind === "solid" ? theme.background.color : (palette.canvas ?? "#101312");
-    $("te-de").value = theme.background?.kind === "gradient" ? theme.background.from : "#112b36";
-    $("te-para").value = theme.background?.kind === "gradient" ? theme.background.to : "#0b1018";
-    $("te-angulo").value = theme.background?.kind === "gradient" ? theme.background.angle : 135;
+    $("te-from").value = theme.background?.kind === "gradient" ? theme.background.from : "#112b36";
+    $("te-to").value = theme.background?.kind === "gradient" ? theme.background.to : "#0b1018";
+    $("te-angle").value = theme.background?.kind === "gradient" ? theme.background.angle : 135;
     $("te-accent").value = palette.accent ?? "#c7f277";
     $("te-ink").value = palette.ink ?? "#e9e9e2";
     $("te-ink-light").value = palette.inkLight ?? "#101312";
@@ -2142,12 +2142,12 @@ export const PAGE = `<!doctype html>
     updateBackgroundGroups();
     renderSons();
     updateThemePreview();
-    $("tema-editor-aviso").textContent = "";
-    $("tema-editor-fundo").hidden = false;
-    $("te-nome").focus();
+    $("theme-editor-notice").textContent = "";
+    $("theme-editor-background").hidden = false;
+    $("te-name").focus();
   }
   function closeEditor() {
-    $("tema-editor-fundo").hidden = true;
+    $("theme-editor-background").hidden = true;
     editingTheme = null;
     themeBackgroundFile = null;
     $("te-wallpaper-file").value = "";
@@ -2172,7 +2172,7 @@ export const PAGE = `<!doctype html>
     const reply = await fetch("/api/themes");
     if (!reply.ok) return themesNotice(T("themes.listFailed"), "error");
     const payload = await reply.json();
-    const body = $("temas-lista");
+    const body = $("themes-list");
     body.replaceChildren();
     if (!payload.themes.length) {
       const tr = document.createElement("tr");
@@ -2239,13 +2239,13 @@ export const PAGE = `<!doctype html>
     }
   }
   async function saveEditor() {
-    const name = $("te-nome").value.trim();
+    const name = $("te-name").value.trim();
     if (!name) return themeEditorNotice(T("themes.nameRequired"), "error");
     const kind = $("te-bg-kind").value;
     const existente = editingTheme?.theme ?? {};
     let background;
     if (kind === "solid") background = { kind: "solid", color: $("te-color").value };
-    else if (kind === "gradient") background = { kind: "gradient", from: $("te-de").value, to: $("te-para").value, angle: Number($("te-angulo").value) };
+    else if (kind === "gradient") background = { kind: "gradient", from: $("te-from").value, to: $("te-to").value, angle: Number($("te-angle").value) };
     else if (themeBackgroundFile) background = { kind: "media", mime: themeBackgroundFile.type || "image/*" };
     else if (existente.background?.kind === "media") background = existente.background;
     else return themeEditorNotice(T("themes.imageRequired"), "erro");
@@ -2297,8 +2297,8 @@ export const PAGE = `<!doctype html>
       name,
       startsAt: Number.isFinite(startMs) ? startMs : null,
       endsAt: Number.isFinite(endMs) ? endMs : null,
-      forced: $("te-forcar").checked,
-      disabled: $("te-desativado").checked,
+      forced: $("te-force").checked,
+      disabled: $("te-disabled").checked,
       theme,
     };
     const url = editingTheme ? "/api/themes/" + encodeURIComponent(editingTheme.id) : "/api/themes";
@@ -2330,7 +2330,7 @@ export const PAGE = `<!doctype html>
   }
   async function listPacks() {
     const payload = await (await fetch("/api/themes")).json();
-    const body = $("packs-lista");
+    const body = $("packs-list");
     body.replaceChildren();
     if (!payload.packs.length) {
       const tr = document.createElement("tr");
@@ -2374,11 +2374,11 @@ export const PAGE = `<!doctype html>
       body.append(tr);
     }
   }
-  $("tema-novo").onclick = () => openEditor(null);
-  $("temas-recarregar").onclick = () => { listTemas(); listPacks(); };
-  $("tema-editor-fechar").onclick = closeEditor;
-  $("tema-editor-cancelar").onclick = closeEditor;
-  $("tema-editor-salvar").onclick = saveEditor;
+  $("theme-new").onclick = () => openEditor(null);
+  $("themes-reload").onclick = () => { listTemas(); listPacks(); };
+  $("theme-editor-close").onclick = closeEditor;
+  $("theme-editor-cancel").onclick = closeEditor;
+  $("theme-editor-save").onclick = saveEditor;
   $("te-bg-kind").onchange = () => { updateBackgroundGroups(); updateThemePreview(); };
   $("te-wallpaper").onclick = () => $("te-wallpaper-file").click();
   $("te-wallpaper-file").onchange = () => {
@@ -2386,10 +2386,10 @@ export const PAGE = `<!doctype html>
     $("te-wallpaper-name").textContent = themeBackgroundFile ? themeBackgroundFile.name : "";
     updateThemePreview();
   };
-  for (const id of ["te-color","te-de","te-para","te-angulo","te-accent","te-ink","te-ink-light","te-muted","te-canvas","te-panel","te-panel-soft","te-danger","te-warning","te-online","te-away","te-busy","te-offline","te-avatar-a","te-avatar-b","te-avatar-c","te-avatar-d","te-bot","te-mention","te-link","te-command-prefix","te-command-name","te-attachment","te-preview","te-overlay","te-blur","te-fit","te-position"])
+  for (const id of ["te-color","te-from","te-to","te-angulo","te-accent","te-ink","te-ink-light","te-muted","te-canvas","te-panel","te-panel-soft","te-danger","te-warning","te-online","te-away","te-busy","te-offline","te-avatar-a","te-avatar-b","te-avatar-c","te-avatar-d","te-bot","te-mention","te-link","te-command-prefix","te-command-name","te-attachment","te-preview","te-overlay","te-blur","te-fit","te-position"])
     $(id).oninput = updateThemePreview;
-  $("pack-criar").onclick = async () => {
-    const name = $("pack-nome").value.trim();
+  $("pack-create").onclick = async () => {
+    const name = $("pack-name").value.trim();
     if (!name) return themesNotice(T("themes.nameRequired"), "erro");
     const reply = await fetch("/api/themes/packs", {
       method: "POST", headers: { "Content-Type": "application/json", ...HEADERS }, body: JSON.stringify({ name }),
@@ -2398,7 +2398,7 @@ export const PAGE = `<!doctype html>
       const erro = await reply.json().catch(() => ({}));
       return themesNotice(erro.erro || T("themes.packCreateFailed"), "erro");
     }
-    $("pack-nome").value = "";
+    $("pack-name").value = "";
     themesNotice(T("themes.packCreated"), "ok");
     listPacks();
   };
@@ -2408,7 +2408,7 @@ export const PAGE = `<!doctype html>
   let usuarioEditando = null;
 
   function usersNotice(text, className = "") {
-    const aviso = $("usuarios-aviso");
+    const aviso = $("users-notice");
     aviso.textContent = text;
     aviso.className = "aviso" + (className ? " " + className : "");
   }
@@ -2424,7 +2424,7 @@ export const PAGE = `<!doctype html>
             : translateServerError(payload.erro, payload.codigo) || T("users.listFailed"),
           "erro",
         );
-        $("usuarios-lista").replaceChildren();
+        $("users-list").replaceChildren();
         return;
       }
       usersNotice("");
@@ -2436,7 +2436,7 @@ export const PAGE = `<!doctype html>
   }
 
   function renderUsuarios() {
-    const body = $("usuarios-lista");
+    const body = $("users-list");
     body.replaceChildren();
     if (!usuarios.length) {
       const tr = document.createElement("tr");
@@ -2485,34 +2485,34 @@ export const PAGE = `<!doctype html>
     const usuario = usuarios.find((item) => item.id === id);
     if (!usuario) return;
     usuarioEditando = usuario;
-    $("u-titulo").textContent = "@" + usuario.usuario;
-    $("u-usuario").value = usuario.usuario;
-    $("u-exibicao").value = usuario.exibicao;
-    $("u-senha").value = "";
-    $("u-aviso").textContent = "";
-    $("u-aviso").className = "aviso";
-    $("usuario-editor").hidden = false;
-    $("usuario-editor").scrollIntoView({ block: "nearest" });
+    $("u-title").textContent = "@" + usuario.usuario;
+    $("u-username").value = usuario.usuario;
+    $("u-display").value = usuario.exibicao;
+    $("u-password").value = "";
+    $("u-notice").textContent = "";
+    $("u-notice").className = "aviso";
+    $("user-editor").hidden = false;
+    $("user-editor").scrollIntoView({ block: "nearest" });
   }
 
   function fecharUsuario() {
     usuarioEditando = null;
-    $("usuario-editor").hidden = true;
-    $("u-senha").value = "";
-    $("u-aviso").textContent = "";
-    $("u-aviso").className = "aviso";
+    $("user-editor").hidden = true;
+    $("u-password").value = "";
+    $("u-notice").textContent = "";
+    $("u-notice").className = "aviso";
   }
 
   async function salvarUsuario() {
     if (!usuarioEditando) return;
-    const usuario = $("u-usuario").value.trim();
-    const exibicao = $("u-exibicao").value.trim();
-    const senha = $("u-senha").value;
+    const usuario = $("u-username").value.trim();
+    const exibicao = $("u-display").value.trim();
+    const senha = $("u-password").value;
     const body = {};
     if (usuario !== usuarioEditando.usuario) body.usuario = usuario;
     if (exibicao !== usuarioEditando.exibicao) body.exibicao = exibicao;
     if (senha) body.senha = senha;
-    const aviso = $("u-aviso");
+    const aviso = $("u-notice");
     if (!Object.keys(body).length) {
       aviso.textContent = T("users.nothing");
       aviso.className = "aviso erro";
@@ -2547,8 +2547,8 @@ export const PAGE = `<!doctype html>
     usersNotice(T("users.saved"), "ok");
   }
 
-  $("u-salvar").onclick = salvarUsuario;
-  $("u-cancelar").onclick = fecharUsuario;
+  $("u-save").onclick = salvarUsuario;
+  $("u-cancel").onclick = fecharUsuario;
 
   // ---- bots
   const mark = (box, values, onChange) => {
@@ -2589,14 +2589,14 @@ export const PAGE = `<!doctype html>
   async function listBots() {
     const r = await fetch("/api/bots");
     const body = await r.json();
-    const aviso = $("bots-aviso");
+    const aviso = $("bots-notice");
     if (!r.ok) { aviso.textContent = translateServerError(body.erro, body.codigo) || T("bots.listFailed"); aviso.className = "erro"; return; }
     aviso.textContent = ""; aviso.className = "";
     panelBots = body.bots; panelRooms = body.salas;
-    mark($("b-texto"), panelRooms.filter((s) => s.tipo === "texto"));
-    mark($("b-voz"), panelRooms.filter((s) => s.tipo !== "texto"));
+    mark($("b-text"), panelRooms.filter((s) => s.tipo === "texto"));
+    mark($("b-voice"), panelRooms.filter((s) => s.tipo !== "texto"));
 
-    const corpoTabela = $("bots-lista"); corpoTabela.replaceChildren();
+    const corpoTabela = $("bots-list"); corpoTabela.replaceChildren();
     if (!panelBots.length) {
       const tr = document.createElement("tr"); const td = document.createElement("td");
       td.colSpan = 7; td.className = "vazio"; td.textContent = T("bots.empty");
@@ -2616,7 +2616,7 @@ export const PAGE = `<!doctype html>
       fileInput.onchange = async () => {
         const file = fileInput.files?.[0]; fileInput.value = "";
         if (!file) return;
-        const aviso = $("bots-aviso");
+        const aviso = $("bots-notice");
         const response = await fetch("/api/bots/" + bot.id + "/avatar", {
           method: "POST",
           headers: { "Content-Type": file.type, ...HEADERS },
@@ -2690,7 +2690,7 @@ export const PAGE = `<!doctype html>
   }
 
   function showToken(titulo, token) {
-    const box = $("b-saida"); box.replaceChildren();
+    const box = $("b-output"); box.replaceChildren();
     const tituloEl = document.createElement("div"); tituloEl.textContent = titulo; box.append(tituloEl);
     if (!token) { box.className = "erro"; return; }
     box.className = "ok";
@@ -2704,7 +2704,7 @@ export const PAGE = `<!doctype html>
 
   /** The webhook is a URL with a secret: show it once and explain how to use it. */
   function showWebhook({ caminho }) {
-    const box = $("b-saida");
+    const box = $("b-output");
     showToken(
       T("bots.webhookCreated"),
       location.origin + caminho + "?canal=PATIO",
@@ -2715,18 +2715,18 @@ export const PAGE = `<!doctype html>
     box.append(dica);
   }
 
-  $("b-criar").onclick = async () => {
+  $("b-create").onclick = async () => {
     const intents = [...document.querySelectorAll(".b-intent:checked")].map((i) => i.value);
     const canaisTexto = selectedChannels("b-texto", "b-texto-todos").map((code) => ({ code, escutar: true, falar: true, prefix: $("b-prefix").value.trim() || null }));
     const body = {
-      nome: $("b-nome").value, exibicao: $("b-exibicao").value, usuario: $("b-usuario").value,
+      nome: $("b-name").value, exibicao: $("b-display").value, usuario: $("b-username").value,
       prefix: $("b-prefix").value, intents, canaisTexto, canaisVoz: selectedChannels("b-voz", "b-voz-todos"),
     };
     const response = await fetch("/api/bots", { method: "POST", headers: { "Content-Type": "application/json", ...HEADERS }, body: JSON.stringify(body) });
     const data = await response.json();
     if (!response.ok) return showToken(translateServerError(data.erro, data.codigo) || T("bots.createFailed"), null);
     showToken(T("bots.created"), data.token);
-    $("b-nome").value = ""; $("b-exibicao").value = ""; $("b-usuario").value = "";
+    $("b-name").value = ""; $("b-display").value = ""; $("b-username").value = "";
     listBots();
   };
 
@@ -2735,7 +2735,7 @@ export const PAGE = `<!doctype html>
     listInstallers();
     listThemes();
     listPacks();
-    if (!$("usuarios-aba").hidden) listUsers();
+    if (!$("users-tab").hidden) listUsers();
     listBots();
   }
 

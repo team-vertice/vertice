@@ -11,8 +11,8 @@ const inlineScript = () => {
 
 describe("admin page", () => {
   it("accepts several installers by selection and by drag-and-drop", () => {
-    assert.match(PAGE, /id="f-arquivo" type="file" multiple/);
-    assert.match(PAGE, /id="zona-arrastar"/);
+    assert.match(PAGE, /id="f-file" type="file" multiple/);
+    assert.match(PAGE, /id="drop-zone"/);
     assert.match(PAGE, /class="fila"/);
     assert.match(PAGE, /installers\.dropTitle/);
   });
@@ -23,11 +23,11 @@ describe("admin page", () => {
   });
 
   it("has a Users tab to edit names and reset passwords", () => {
-    assert.match(PAGE, /id="aba-usuarios"/);
-    assert.match(PAGE, /id="usuarios-lista"/);
-    assert.match(PAGE, /id="u-usuario"/);
-    assert.match(PAGE, /id="u-exibicao"/);
-    assert.match(PAGE, /id="u-senha"/);
+    assert.match(PAGE, /id="tab-users"/);
+    assert.match(PAGE, /id="users-list"/);
+    assert.match(PAGE, /id="u-username"/);
+    assert.match(PAGE, /id="u-display"/);
+    assert.match(PAGE, /id="u-password"/);
     assert.match(PAGE, /\/api\/usuarios/);
   });
 
@@ -60,9 +60,9 @@ describe("admin page", () => {
   });
 
   it("has the full theme editor with background, palette, adjustments and sounds", () => {
-    assert.match(PAGE, /id="tema-editor-fundo"/);
+    assert.match(PAGE, /id="theme-editor-background"/);
     assert.match(PAGE, /id="te-bg-kind"/);
-    assert.match(PAGE, /id="te-sons"/);
+    assert.match(PAGE, /id="te-sounds"/);
     assert.match(PAGE, /function openEditor\(item\)/);
     assert.match(PAGE, /function saveEditor\(\)/);
     assert.match(PAGE, /\/api\/themes\/.*\/asset/);
