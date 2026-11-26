@@ -121,7 +121,7 @@
   "account": {
     "title": "Account",
     "guest": "Guest",
-    "temporaryName": "Temporary name"
+    "temporaryName": "Guest"
   },
   "auth": {
     "close": "Close",
@@ -657,12 +657,12 @@
       "volumeOf": "Volume for {{nome}}",
       "callAttention": "Get {{nome}}'s attention",
       "bot": "Bot",
-        "mention": "Mention",
-        "link": "Links",
-        "commandPrefix": "Command prefix",
-        "commandName": "Command name",
-        "attachment": "Attachments",
-        "preview": "Link preview",
+      "mention": "Mention",
+      "link": "Links",
+      "commandPrefix": "Command prefix",
+      "commandName": "Command name",
+      "attachment": "Attachments",
+      "preview": "Link preview",
       "participant": "participant",
       "detach": "Pop out stage",
       "fullscreen": "Fullscreen stage",

@@ -121,7 +121,7 @@
   "account": {
     "title": "Cuenta",
     "guest": "Invitado",
-    "temporaryName": "Nombre temporal"
+    "temporaryName": "Invitado"
   },
   "auth": {
     "close": "Cerrar",
@@ -657,12 +657,12 @@
       "volumeOf": "Volumen de {{nome}}",
       "callAttention": "Llamar la atención de {{nome}}",
       "bot": "Bot",
-        "mention": "Mención",
-        "link": "Enlaces",
-        "commandPrefix": "Prefijo de comando",
-        "commandName": "Nombre del comando",
-        "attachment": "Adjuntos",
-        "preview": "Vista previa de enlace",
+      "mention": "Mención",
+      "link": "Enlaces",
+      "commandPrefix": "Prefijo de comando",
+      "commandName": "Nombre del comando",
+      "attachment": "Adjuntos",
+      "preview": "Vista previa de enlace",
       "participant": "participante",
       "detach": "Destacar escenario en otra ventana",
       "fullscreen": "Escenario en pantalla completa",
