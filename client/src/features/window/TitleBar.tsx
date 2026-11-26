@@ -41,12 +41,12 @@ export function TitleBar() {
   useEffect(() => {
     if (!appWindow) return;
     // The rest of the app drops the size of the bar (--top-of-window at CSS).
-    document.body.classList.add("com-barra-de-titulo");
+    document.body.classList.add("with-titlebar");
     void appWindow.maximizada().then(setMaximized);
     const stop = appWindow.aoMudarMaximizada(setMaximized);
     return () => {
       stop();
-      document.body.classList.remove("com-barra-de-titulo");
+      document.body.classList.remove("with-titlebar");
     };
   }, [appWindow]);
 

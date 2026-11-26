@@ -479,7 +479,7 @@
 .room-member[data-mover="1"]:active {
   cursor: grabbing;
 }
-body.mover-membro-ativo {
+body.move-member-active {
   cursor: grabbing;
   user-select: none;
 }

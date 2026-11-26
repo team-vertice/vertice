@@ -253,7 +253,7 @@ export function LocalVpnSection() {
         </p>
         <button
           type="button"
-          className="vpn-local__action primario"
+          className="vpn-local__action primary"
           disabled={!address || local.phase === "connecting"}
           data-testid="vpn-local-criar"
           onClick={() => void createHost()}
@@ -286,7 +286,7 @@ export function LocalVpnSection() {
         </label>
         <button
           type="button"
-          className="vpn-local__action primario"
+          className="vpn-local__action primary"
           disabled={!joinAddress || local.phase === "connecting"}
           data-testid="vpn-local-entrar"
           onClick={() => void join()}

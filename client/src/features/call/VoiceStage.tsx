@@ -124,7 +124,7 @@ function FeaturedStage({
   const camera = type === "camera" && Boolean(stream);
   return (
     <article
-      className={`stage-featured ${camera ? "is-camera" : "is-pessoa"}`}
+      className={`stage-featured ${camera ? "is-camera" : "is-person"}`}
       data-testid="destaque-do-palco"
       data-featured-id={id}
     >

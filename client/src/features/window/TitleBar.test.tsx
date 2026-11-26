@@ -23,13 +23,13 @@ describe("desktop title bar", () => {
   beforeEach(() => useCall.setState({ room: null }));
   afterEach(() => {
     delete (window as { vertice?: unknown }).vertice;
-    document.body.classList.remove("com-barra-de-titulo");
+    document.body.classList.remove("with-titlebar");
   });
 
   it("does not appear in the browser", () => {
     render(<TitleBar />);
     expect(screen.queryByTestId("barra-de-titulo")).toBeNull();
-    expect(document.body.classList.contains("com-barra-de-titulo")).toBe(false);
+    expect(document.body.classList.contains("with-titlebar")).toBe(false);
   });
 
   it("shows the app and, within a room, its name", () => {
@@ -42,7 +42,7 @@ describe("desktop title bar", () => {
     act(() => useCall.setState({ room: room }));
     expect(screen.getByTestId("titulo-da-janela-sala")).toHaveTextContent("Pátio");
     // Reserve space: the rest of the app drops down to avoid being under the bar.
-    expect(document.body.classList.contains("com-barra-de-titulo")).toBe(true);
+    expect(document.body.classList.contains("with-titlebar")).toBe(true);
   });
 
   it("buttons minimize, maximize and close; double click maximize", () => {

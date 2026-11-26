@@ -7,7 +7,7 @@
 body {
   --topo-da-janela: calc(var(--barra-de-titulo) + var(--app-notice-height));
 }
-body.com-barra-de-titulo {
+body.with-titlebar {
   --barra-de-titulo: 34px;
 }
 

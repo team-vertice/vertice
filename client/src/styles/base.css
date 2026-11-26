@@ -104,7 +104,7 @@ button {
 .room-notes,
 .call-controls,
 .participant,
-.stage-featured.is-pessoa {
+.stage-featured.is-person {
   color: var(--ink-panel);
 }
 .sidebar {
@@ -2638,15 +2638,15 @@ body.has-stream.view-stream .remote-media-card {
 }
 
 /* ---- sound effects (global panel) ---- */
-.efeitos-panel {
+.effects-panel {
   width: min(340px, calc(100vw - 24px));
 }
-.efeitos-topo {
+.effects-top {
   display: flex;
   align-items: center;
   justify-content: space-between;
 }
-.efeitos-grade {
+.effects-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 8px;
@@ -2655,10 +2655,10 @@ body.has-stream.view-stream .remote-media-card {
   overscroll-behavior: contain;
   padding-right: 2px;
 }
-.efeito {
+.effect {
   position: relative;
 }
-.efeito-tocar {
+.effect-play {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -2670,18 +2670,18 @@ body.has-stream.view-stream .remote-media-card {
   color: var(--ink);
   background: color-mix(in srgb, var(--ink) 5%, transparent);
 }
-.efeito-tocar:hover:not(:disabled) {
+.effect-play:hover:not(:disabled) {
   background: color-mix(in srgb, var(--lime) 12%, transparent);
   border-color: color-mix(in srgb, var(--lime) 40%, transparent);
 }
-.efeito-tocar:disabled {
+.effect-play:disabled {
   opacity: 0.45;
 }
-.efeito-icone {
+.effect-icon {
   font-size: 22px;
   line-height: 1;
 }
-.efeito-texto {
+.effect-text {
   max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -2689,7 +2689,7 @@ body.has-stream.view-stream .remote-media-card {
   font-size: 11px;
   color: var(--muted);
 }
-.efeito-remover {
+.effect-remove {
   position: absolute;
   top: 3px;
   right: 3px;
@@ -2703,24 +2703,24 @@ body.has-stream.view-stream .remote-media-card {
   opacity: 0;
   transition: 0.15s ease;
 }
-.efeito:hover .efeito-remover,
-.efeito-remover:focus-visible {
+.effect:hover .effect-remove,
+.effect-remove:focus-visible {
   opacity: 1;
 }
-.efeito-remover:hover {
+.effect-remove:hover {
   color: var(--coral);
 }
-.efeitos-novo {
+.effects-new {
   display: flex;
   flex-direction: column;
   gap: 10px;
 }
-.efeitos-icones {
+.effects-icons {
   display: flex;
   flex-wrap: wrap;
   gap: 4px;
 }
-.efeitos-icones button {
+.effects-icons button {
   width: 30px;
   height: 30px;
   border: 1px solid transparent;
@@ -2728,33 +2728,33 @@ body.has-stream.view-stream .remote-media-card {
   font-size: 17px;
   background: color-mix(in srgb, var(--ink) 5%, transparent);
 }
-.efeitos-icones button.ativo {
+.effects-icons button.ativo {
   border-color: var(--lime-text);
 }
-.efeitos-linha {
+.effects-row {
   display: flex;
   gap: 8px;
 }
-.efeitos-fim {
+.effects-fim {
   justify-content: flex-end;
 }
-.efeitos-icone-campo {
+.effects-icon-field {
   width: 46px;
   text-align: center;
 }
-.efeitos-texto-campo {
+.effects-text-field {
   flex: 1;
   min-width: 0;
 }
-.efeitos-icone-campo,
-.efeitos-texto-campo {
+.effects-icon-field,
+.effects-text-field {
   padding: 7px 9px;
   border: 1px solid var(--line);
   border-radius: 8px;
   color: var(--ink);
   background: var(--panel-soft, rgba(255, 255, 255, 0.05));
 }
-.efeitos-botao {
+.effects-button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -2766,30 +2766,30 @@ body.has-stream.view-stream .remote-media-card {
   font-size: 12px;
   cursor: pointer;
 }
-.efeitos-botao:hover:not(:disabled) {
+.effects-button:hover:not(:disabled) {
   background: color-mix(in srgb, var(--ink) 12%, transparent);
 }
-.efeitos-botao.gravando {
+.effects-button.gravando {
   color: var(--coral);
   border-color: color-mix(in srgb, var(--coral) 50%, transparent);
 }
-.efeitos-botao.principal {
+.effects-button.principal {
   color: var(--on-accent);
   background: var(--lime);
   border-color: transparent;
 }
-.efeitos-botao.principal:hover:not(:disabled) {
+.effects-button.principal:hover:not(:disabled) {
   background: var(--lime-hover);
 }
-.efeitos-botao:disabled {
+.effects-button:disabled {
   opacity: 0.4;
   cursor: default;
 }
-.efeitos-previa {
+.effects-previa {
   width: 100%;
   height: 32px;
 }
-.efeitos-erro {
+.effects-error {
   margin: 0;
   color: var(--coral);
   font-size: 12px;
@@ -2829,40 +2829,40 @@ body.has-stream.view-stream .remote-media-card {
   }
 }
 
-.icone-imagem {
+.icon-image {
   display: block;
   width: 1em;
   height: 1em;
   object-fit: cover;
   border-radius: 22%;
 }
-.efeito-icone.icone-imagem {
+.effect-icon.icon-image {
   width: 28px;
   height: 28px;
 }
-.participant-efeito .icone-imagem {
+.participant-efeito .icon-image {
   width: 30px;
   height: 30px;
 }
-.efeitos-icone-campo .icone-imagem {
+.effects-icon-field .icon-image {
   width: 24px;
   height: 24px;
   margin: 0 auto;
 }
 
 /* new effect form: compact, to fit next to the button in the footer */
-.efeitos-campo {
+.effects-field {
   display: flex;
   flex-direction: column;
   gap: 6px;
 }
-.efeitos-rotulo {
+.effects-label {
   color: var(--muted);
   font-size: 11px;
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
-.efeitos-grande {
+.effects-large {
   display: grid;
   place-items: center;
   flex: none;
@@ -2873,27 +2873,27 @@ body.has-stream.view-stream .remote-media-card {
   background: rgba(255, 255, 255, 0.05);
   font-size: 28px;
 }
-.efeitos-grande .icone-imagem {
+.effects-large .icon-image {
   width: 36px;
   height: 36px;
 }
-.efeitos-icones {
+.effects-icons {
   display: grid;
   grid-template-columns: repeat(6, 1fr);
   gap: 3px;
   flex: 1;
 }
-.efeitos-icones button {
+.effects-icons button {
   width: auto;
   height: 24px;
   font-size: 14px;
 }
-.efeitos-salvar {
+.effects-save {
   width: 100%;
   padding: 9px;
 }
-.efeitos-novo .efeitos-botao,
-.efeitos-novo .efeitos-texto-campo {
+.effects-new .effects-button,
+.effects-new .effects-text-field {
   flex: 1;
 }
 
@@ -2952,7 +2952,7 @@ body.has-stream.view-stream .remote-media-card {
   outline: 2px solid var(--lime);
   outline-offset: -2px;
 }
-.efeitos-trecho-info {
+.effects-trecho-info {
   color: var(--muted);
   font-size: 12px;
 }
@@ -3752,7 +3752,7 @@ body.view-stream .voice-stage.has-featured {
   background: #000;
 }
 
-.stage-featured.is-pessoa {
+.stage-featured.is-person {
   background: linear-gradient(
     145deg,
     color-mix(in srgb, var(--panel-soft) 90%, transparent),
@@ -3764,7 +3764,7 @@ body.view-stream .voice-stage.has-featured {
   object-fit: cover;
 }
 
-.stage-featured.is-pessoa .avatar {
+.stage-featured.is-person .avatar {
   width: 96px;
   height: 96px;
   font-size: 30px;
@@ -3914,7 +3914,7 @@ body.view-stream .voice-stage.has-featured .participant-grid {
 }
 
 @media (max-width: 640px) {
-  .stage-featured.is-pessoa .avatar {
+  .stage-featured.is-person .avatar {
     width: 72px;
     height: 72px;
     font-size: 24px;

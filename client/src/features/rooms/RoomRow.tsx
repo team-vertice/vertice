@@ -131,7 +131,7 @@ function RoomMember({
           window.removeEventListener("pointercancel", onRelease);
           target?.classList.remove("is-drop-member");
           ghost?.remove();
-          document.body.classList.remove("mover-membro-ativo");
+          document.body.classList.remove("move-member-active");
           cleanup.current = null;
         };
         const onMove = (movimento: PointerEvent) => {
@@ -139,7 +139,7 @@ function RoomMember({
             if (Math.hypot(movimento.clientX - startX, movimento.clientY - startY) < 8)
               return;
             activeDrag = true;
-            document.body.classList.add("mover-membro-ativo");
+            document.body.classList.add("move-member-active");
             ghost = document.createElement("div");
             ghost.className = "arraste-fantasma";
             ghost.textContent = person.name;
