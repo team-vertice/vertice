@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useCall } from "@/stores/call";
 import { version } from "../../../../package.json";
-import { BarraDeTitulo } from "./TitleBar";
+import { TitleBar } from "./TitleBar";
 
 const room = { code: "PATIO", name: "Pátio", description: "", icon: "⌁" };
 
@@ -27,14 +27,14 @@ describe("desktop title bar", () => {
   });
 
   it("does not appear in the browser", () => {
-    render(<BarraDeTitulo />);
+    render(<TitleBar />);
     expect(screen.queryByTestId("barra-de-titulo")).toBeNull();
     expect(document.body.classList.contains("com-barra-de-titulo")).toBe(false);
   });
 
   it("shows the app and, within a room, its name", () => {
     ponteFalsa();
-    render(<BarraDeTitulo />);
+    render(<TitleBar />);
     const barra = screen.getByTestId("barra-de-titulo");
     expect(barra).toHaveTextContent("Vértice");
     expect(screen.getByTestId("titulo-versao")).toHaveTextContent(`v${version}`);
@@ -47,7 +47,7 @@ describe("desktop title bar", () => {
 
   it("buttons minimize, maximize and close; double click maximize", () => {
     const { janela: window } = ponteFalsa();
-    render(<BarraDeTitulo />);
+    render(<TitleBar />);
     fireEvent.click(screen.getByRole("button", { name: "Minimizar" }));
     fireEvent.click(screen.getByRole("button", { name: "Maximizar" }));
     fireEvent.click(screen.getByRole("button", { name: "Fechar" }));
@@ -59,7 +59,7 @@ describe("desktop title bar", () => {
 
   it("maximized, the button becomes restore", async () => {
     const { maximizar } = ponteFalsa();
-    render(<BarraDeTitulo />);
+    render(<TitleBar />);
     await act(async () => {});
     act(() => maximizar(true));
     expect(screen.getByRole("button", { name: "Restaurar" })).toBeInTheDocument();

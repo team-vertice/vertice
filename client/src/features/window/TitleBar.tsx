@@ -9,14 +9,14 @@ import { version } from "../../../../package.json";
 /**
  * The window glyphs, drawn in line with the other app icons.
  */
-function GlifoDeJanela({ tipo }: { tipo: "minimizar" | "maximizar" | "restaurar" }) {
+function WindowGlyph({ type }: { type: "minimize" | "maximize" | "restore" }) {
   return (
     <svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true">
-      {tipo === "minimizar" && <path d="M2 6.5h8" stroke="currentColor" strokeWidth="1.3" />}
-      {tipo === "maximizar" && (
+      {type === "minimize" && <path d="M2 6.5h8" stroke="currentColor" strokeWidth="1.3" />}
+      {type === "maximize" && (
         <rect x="2" y="2" width="8" height="8" rx="1.5" fill="none" stroke="currentColor" strokeWidth="1.3" />
       )}
-      {tipo === "restaurar" && (
+      {type === "restore" && (
         <>
           <rect x="2" y="4" width="6" height="6" rx="1.2" fill="none" stroke="currentColor" strokeWidth="1.3" />
           <path d="M4.5 2.6h4a1.4 1.4 0 0 1 1.4 1.4v4" fill="none" stroke="currentColor" strokeWidth="1.3" />
@@ -32,18 +32,18 @@ function GlifoDeJanela({ tipo }: { tipo: "minimizar" | "maximizar" | "restaurar"
  * (-webkit-app-region at CSS); double click maximizes. In browser and macOS
  * (native frame) there is no window bridge, and it does not appear.
  */
-export function BarraDeTitulo() {
+export function TitleBar() {
   const { t } = useTranslation();
   const appWindow = getDesktopBridge()?.janela ?? null;
   const room = useCall((state) => state.room);
-  const [maximizada, setMaximizada] = useState(false);
+  const [maximized, setMaximized] = useState(false);
 
   useEffect(() => {
     if (!appWindow) return;
     // The rest of the app drops the size of the bar (--top-of-window at CSS).
     document.body.classList.add("com-barra-de-titulo");
-    void appWindow.maximizada().then(setMaximizada);
-    const stop = appWindow.aoMudarMaximizada(setMaximizada);
+    void appWindow.maximizada().then(setMaximized);
+    const stop = appWindow.aoMudarMaximizada(setMaximized);
     return () => {
       stop();
       document.body.classList.remove("com-barra-de-titulo");
@@ -86,18 +86,18 @@ export function BarraDeTitulo() {
           title={t("window.minimize")}
           onClick={() => appWindow.minimizar()}
         >
-          <GlifoDeJanela tipo="minimizar" />
+          <WindowGlyph type="minimize" />
         </button>
         <button
           type="button"
           className="titlebar-button"
           aria-label={
-            maximizada ? t("window.restore") : t("window.maximize")
+            maximized ? t("window.restore") : t("window.maximize")
           }
-          title={maximizada ? t("window.restore") : t("window.maximize")}
+          title={maximized ? t("window.restore") : t("window.maximize")}
           onClick={() => appWindow.alternarMaximizar()}
         >
-          <GlifoDeJanela tipo={maximizada ? "restaurar" : "maximizar"} />
+          <WindowGlyph type={maximized ? "restore" : "maximize"} />
         </button>
         <button
           type="button"

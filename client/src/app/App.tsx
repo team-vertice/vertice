@@ -33,7 +33,7 @@ import { RoleManager } from "@/features/roles/RoleManager";
 import { AppNotice } from "@/features/downloads/AppNotice";
 import { ModerationMenu } from "@/features/moderation/ModerationMenu";
 import { UserCard } from "@/features/profile/UserCard";
-import { BarraDeTitulo } from "@/features/window/TitleBar";
+import { TitleBar } from "@/features/window/TitleBar";
 import { ScreenSelector } from "@/features/screenshare/ScreenSelector";
 import {
   closeTextRoom,
@@ -379,7 +379,7 @@ export function App() {
   return (
     <>
       <AppBackground />
-      <BarraDeTitulo />
+      <TitleBar />
       <AppNotice />
       <ForcedThemeBanner />
       <div className="app-shell">
