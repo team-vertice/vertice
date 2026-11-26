@@ -260,7 +260,7 @@ export type ServerMessage =
       vpn: boolean;
       registro: "aberto" | "fechado";
       senhaMinima: number;
-      cargos: boolean;
+      roles: boolean;
       convidados: boolean;
       google: boolean;
       googleClientId?: string;
@@ -295,11 +295,11 @@ export type ServerMessage =
  */
       origem?: string;
     }
-  | { type: "cargo:lista"; cargos: Role[]; meuCargoMaximo: number }
-  | { type: "cargo:criado" | "cargo:atualizado"; cargo: Role }
-  | { type: "cargo:removido"; id: string }
-  | { type: "membro:lista"; membros: ServerMember[] }
-  | { type: "membro:atualizado"; membro: ServerMember }
+  | { type: "role:listed"; roles: Role[]; myMaxRole: number }
+  | { type: "role:created" | "role:updated"; role: Role }
+  | { type: "role:removed"; id: string }
+  | { type: "member:listed"; members: ServerMember[] }
+  | { type: "member:updated"; member: ServerMember }
   | { type: "room-created"; code: string; name?: string; tipo?: "voz" | "texto"; protegida?: boolean; temporaria?: boolean; vpn?: RoomVpn }
   | { type: "senha-necessaria"; code: string; tentativaErrada: boolean; texto?: boolean }
   | { type: "acesso-negado"; code: string; message: string }
@@ -474,21 +474,21 @@ export type ClientMessage =
   | { type: "conta:exibicao"; exibicao: string }
   | { type: "conta:usuario"; usuario: string; senha: string }
   | { type: "conta:idioma"; idioma: Language }
-  | { type: "cargo:listar" }
-  | { type: "cargo:criar"; nome: string; cor: string; permissoes: string[] }
+  | { type: "role:list" }
+  | { type: "role:create"; name: string; color: string; permissions: string[] }
   | {
-      type: "cargo:editar";
+      type: "role:edit";
       id: string;
-      nome?: string;
-      cor?: string;
-      permissoes?: string[];
+      name?: string;
+      color?: string;
+      permissions?: string[];
     }
-  | { type: "cargo:remover"; id: string }
-  | { type: "cargo:reordenar"; ids: string[] }
-  | { type: "membro:listar" }
-  | { type: "membro:cargos"; contaId: string }
-  | { type: "membro:atribuir"; contaId: string; cargoId: string }
-  | { type: "membro:retirar"; contaId: string; cargoId: string }
+  | { type: "role:remove"; id: string }
+  | { type: "role:reorder"; ids: string[] }
+  | { type: "member:list" }
+  | { type: "member:roles"; accountId: string }
+  | { type: "member:assign"; accountId: string; roleId: string }
+  | { type: "member:remove"; accountId: string; roleId: string }
   | { type: "retomar"; token: string }
   | { type: "cliente"; protocolo: number; versao: string; wire?: "en" }
   | { type: "eco"; t: number }

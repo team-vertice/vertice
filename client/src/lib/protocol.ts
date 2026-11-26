@@ -366,7 +366,7 @@ function chatMessage(value: Record<string, unknown>, direction: Direction): Reco
 function translateMessage(value: Record<string, unknown>, direction: Direction): Record<string, unknown> {
   const type = String(value.type);
   // Chat already speaks the English contract end-to-end.
-  if (type.startsWith("chat:") || type.startsWith("effect:")) return { ...value };
+  if (type.startsWith("chat:") || type.startsWith("effect:") || type.startsWith("role:") || type.startsWith("member:")) return { ...value };
   // WebRTC signaling and ICE configuration are opaque: `description`,
   // `candidate`, `username` and `credential` are browser objects/protocol
   // fields. Translating `credential` to `credencial` made the client drop every
@@ -519,7 +519,7 @@ function translateMessage(value: Record<string, unknown>, direction: Direction):
 export function toWire(message: ClientMessage | ServerMessage): WireClientMessage {
   const type = String((message as { type?: unknown }).type ?? "");
   const out = translateMessage(message as Record<string, unknown>, "wire");
-  if (!type.startsWith("chat:")) out.type = TYPE_TO_WIRE[type] ?? type;
+  if (!type.startsWith("chat:") && !type.startsWith("effect:") && !type.startsWith("role:") && !type.startsWith("member:")) out.type = TYPE_TO_WIRE[type] ?? type;
   return out;
 }
 
@@ -528,6 +528,6 @@ export function fromWire<T extends ServerMessage>(value: unknown): T {
   if (!value || typeof value !== "object") return value as T;
   const type = String((value as { type?: unknown }).type ?? "");
   const out = translateMessage(value as Record<string, unknown>, "internal");
-  if (!type.startsWith("chat:")) out.type = TYPE_TO_INTERNAL[type] ?? type;
+  if (!type.startsWith("chat:") && !type.startsWith("effect:") && !type.startsWith("role:") && !type.startsWith("member:")) out.type = TYPE_TO_INTERNAL[type] ?? type;
   return out as T;
 }

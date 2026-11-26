@@ -17,23 +17,23 @@ export function connectRoles({ channel }: { channel: RolesChannel }): () => void
   const roles = () => useRoles.getState();
   const unsubscribe = channel.onMessage((message) => {
     switch (message.type) {
-      case "cargo:lista":
-        roles().applyList(message.cargos, message.meuCargoMaximo);
+      case "role:listed":
+        roles().applyList(message.roles, message.myMaxRole);
         roles().setError(null);
         return;
-      case "cargo:criado":
-      case "cargo:atualizado":
+      case "role:created":
+      case "role:updated":
         // The full list arrives soon after; here we just remove the "saving".
         roles().setSaving(false);
         return;
-      case "cargo:removido":
+      case "role:removed":
         roles().setSaving(false);
         return;
-      case "membro:lista":
-        roles().applyMembers(message.membros);
+      case "member:listed":
+        roles().applyMembers(message.members);
         return;
-      case "membro:atualizado":
-        roles().applyMember(message.membro);
+      case "member:updated":
+        roles().applyMember(message.member);
         roles().setSaving(false);
         return;
       case "conta:erro":
@@ -54,17 +54,17 @@ export function connectRoles({ channel }: { channel: RolesChannel }): () => void
 
 export function listRoles(): void {
   useRoles.getState().setLoading(true);
-  connection?.send({ type: "cargo:listar" });
+  connection?.send({ type: "role:list" });
 }
 
 export function listMembers(): void {
-  connection?.send({ type: "membro:listar" });
+  connection?.send({ type: "member:list" });
 }
 
 export function createRole(name: string, color: string, permissions: string[]): void {
   useRoles.getState().setSaving(true);
   useRoles.getState().setError(null);
-  connection?.send({ type: "cargo:criar", nome: name, cor: color, permissoes: permissions });
+  connection?.send({ type: "role:create", name, color, permissions: permissions });
 }
 
 export function editRole(
@@ -74,32 +74,32 @@ export function editRole(
   useRoles.getState().setSaving(true);
   useRoles.getState().setError(null);
   connection?.send({
-    type: "cargo:editar",
+    type: "role:edit",
     id,
-    nome: values.name,
-    cor: values.color,
-    permissoes: values.permissions,
+    name: values.name,
+    color: values.color,
+    permissions: values.permissions,
   });
 }
 
 export function removeRole(id: string): void {
   useRoles.getState().setSaving(true);
   useRoles.getState().setError(null);
-  connection?.send({ type: "cargo:remover", id });
+  connection?.send({ type: "role:remove", id });
 }
 
 export function reorderRoles(ids: string[]): void {
-  connection?.send({ type: "cargo:reordenar", ids });
+  connection?.send({ type: "role:reorder", ids });
 }
 
-export function assignRole(contaId: string, cargoId: string): void {
+export function assignRole(accountId: string, roleId: string): void {
   useRoles.getState().setError(null);
   useRoles.getState().setSaving(true);
-  connection?.send({ type: "membro:atribuir", contaId, cargoId });
+  connection?.send({ type: "member:assign", accountId, roleId });
 }
 
-export function removeRoleFrom(contaId: string, cargoId: string): void {
+export function removeRoleFrom(accountId: string, roleId: string): void {
   useRoles.getState().setError(null);
   useRoles.getState().setSaving(true);
-  connection?.send({ type: "membro:retirar", contaId, cargoId });
+  connection?.send({ type: "member:remove", accountId, roleId });
 }

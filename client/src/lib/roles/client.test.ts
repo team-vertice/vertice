@@ -39,9 +39,9 @@ describe("role client", () => {
     const fake = fakeChannel();
     connectRoles({ channel: fake.channel });
     fake.receive({
-      type: "cargo:lista",
-      cargos: [{ ...role, permissions: ["moderar_chat"] }],
-      meuCargoMaximo: 1000,
+      type: "role:listed",
+      roles: [{ ...role, permissions: ["moderar_chat"] }],
+      myMaxRole: 1000,
     });
     expect(useRoles.getState().roles).toHaveLength(1);
     expect(useRoles.getState().selectedId).toBe("dj");
@@ -52,8 +52,8 @@ describe("role client", () => {
     const fake = fakeChannel();
     connectRoles({ channel: fake.channel });
     fake.receive({
-      type: "membro:lista",
-      membros: [
+      type: "member:listed",
+      members: [
         {
           accountId: "1",
           userName: "marina",
@@ -64,8 +64,8 @@ describe("role client", () => {
       ],
     });
     fake.receive({
-      type: "membro:atualizado",
-      membro: {
+      type: "member:updated",
+      member: {
         accountId: "1",
         userName: "marina",
         email: null,
@@ -96,10 +96,10 @@ describe("role client", () => {
     createRole("DJ", "#c7f277", ["moderar_chat"]);
     expect(useRoles.getState().saving).toBe(true);
     expect(fake.sent.at(-1)).toEqual({
-      type: "cargo:criar",
-      nome: "DJ",
-      cor: "#c7f277",
-      permissoes: ["moderar_chat"],
+      type: "role:create",
+      name: "DJ",
+      color: "#c7f277",
+      permissions: ["moderar_chat"],
     });
   });
 
@@ -108,7 +108,7 @@ describe("role client", () => {
     connectRoles({ channel: fake.channel });
     listRoles();
     expect(useRoles.getState().loading).toBe(true);
-    expect(fake.sent.at(-1)).toEqual({ type: "cargo:listar" });
+    expect(fake.sent.at(-1)).toEqual({ type: "role:list" });
   });
 
   it("logging out clears the roles screen", () => {

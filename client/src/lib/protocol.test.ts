@@ -85,41 +85,20 @@ describe("account profile", () => {
   });
 });
 
-describe("member list", () => {  it("translates the roles nested in each member", () => {
-    const internal = fromWire<any>({
-      type: "member:listed",
+describe("member list", () => {
+  it("passes the English member contract through", () => {
+    const message = {
+      type: "member:listed" as const,
       members: [
         {
           accountId: "a1",
           userName: "mock01",
           displayName: "Alice Bennett",
-          roles: [{ id: "membro", roleName: "Membro", color: "#c7f277" }],
+          roles: [{ id: "membro", name: "Membro", color: "#c7f277" }],
         },
       ],
-    });
-    expect(internal.membros[0].cargos[0]).toMatchObject({
-      id: "membro",
-      nome: "Membro",
-      cor: "#c7f277",
-    });
-    expect(internal.membros[0].cargos[0].roleName).toBeUndefined();
-
-    const wire = toWire({
-      type: "membro:lista",
-      membros: [
-        {
-          contaId: "a1",
-          usuario: "mock01",
-          exibicao: "Alice Bennett",
-          cargos: [{ id: "membro", nome: "Membro", cor: "#c7f277" }],
-        },
-      ],
-    } as any) as any;
-    expect(wire.members[0].roles[0]).toMatchObject({
-      id: "membro",
-      roleName: "Membro",
-      color: "#c7f277",
-    });
+    };
+    expect(fromWire<any>(message)).toMatchObject(message);
   });
 });
 
