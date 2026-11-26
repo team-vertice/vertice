@@ -16,7 +16,7 @@
   border-color: color-mix(in srgb, var(--yellow) 40%, transparent);
 }
 /* Message that mentions you: highlighted in green, like on Discord. */
-.chat-item.is-mencao {
+.chat-item.is-mention {
   border-color: color-mix(in srgb, var(--mention) 45%, transparent);
   background:
     linear-gradient(90deg, color-mix(in srgb, var(--mention) 10%, transparent), transparent 65%),

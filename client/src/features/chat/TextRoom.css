@@ -3,13 +3,13 @@
  * features/chat/TextRoom.tsx. The global CSS is styles/base.css.
  */
 
-.sala-texto-area {
+.text-room-area {
   flex: 1 1 auto;
   min-height: 0;
   display: flex;
   padding: 18px clamp(14px, 3.5vw, 36px);
 }
-.sala-texto {
+.text-room {
   position: relative;
   display: flex;
   flex: 1 1 auto;
@@ -25,7 +25,7 @@
     linear-gradient(180deg, color-mix(in srgb, var(--panel-soft) 60%, transparent), color-mix(in srgb, var(--panel) 86%, transparent));
   box-shadow: 0 22px 60px rgba(0, 0, 0, 0.28);
 }
-.sala-texto__topo {
+.text-room__top {
   display: flex;
   flex: none;
   align-items: center;
@@ -34,7 +34,7 @@
   border-bottom: 1px solid var(--line);
   background: color-mix(in srgb, var(--panel) 35%, transparent);
 }
-.sala-texto__icone {
+.text-room__icon {
   flex: none;
   width: 36px;
   height: 36px;
@@ -46,49 +46,49 @@
   background: color-mix(in srgb, var(--lime) 10%, transparent);
   font-size: 17px;
 }
-.sala-texto__identidade {
+.text-room__identity {
   display: flex;
   flex: 1;
   flex-direction: column;
   gap: 2px;
   min-width: 0;
 }
-.sala-texto__identidade strong {
+.text-room__identity strong {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
   font-size: 15px;
 }
-.sala-texto__identidade small {
+.text-room__identity small {
   color: var(--muted);
   font-size: 10px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
-.sala-texto__identidade code {
+.text-room__identity code {
   color: var(--lime-text);
   font-size: 10px;
   letter-spacing: 0.04em;
 }
-.sala-texto__abas {
+.text-room__tabs {
   display: flex;
   flex: none;
   padding: 10px 14px 0;
 }
-.sala-texto .chat-list {
+.text-room .chat-list {
   padding: 14px 18px 6px;
 }
-.sala-texto .chat-notice {
+.text-room .chat-notice {
   margin: 8px 18px 0;
 }
-.sala-texto .chat-composer {
+.text-room .chat-composer {
   padding: 10px 14px 14px;
 }
 /* The locked composer (without `conversar`) is also inside the panel. */
-.sala-texto .chat-composer-bloqueado {
+.text-room .chat-composer-bloqueado {
   padding: 12px 18px 16px;
 }
-.sala-texto .chat-drop {
+.text-room .chat-drop {
   position: absolute;
 }
 /*
@@ -130,13 +130,13 @@
   }
 }
 @media (max-width: 720px) {
-  .sala-texto-area {
+  .text-room-area {
     padding: 10px;
   }
-  .sala-texto {
+  .text-room {
     border-radius: 14px;
   }
-  .sala-texto__topo {
+  .text-room__top {
     padding: 12px 14px;
   }
 }

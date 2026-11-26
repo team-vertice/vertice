@@ -45,17 +45,17 @@ export function TextRoom() {
   return (
     <section
       ref={area}
-      className="sala-texto-area"
+      className="text-room-area"
       aria-label={t("chat.textRoom.aria", { nome: room.name })}
       data-testid="sala-de-texto"
       {...handlers}
     >
-      <div className="sala-texto">
-        <header className="sala-texto__topo">
-          <span className="sala-texto__icone" aria-hidden="true">
+      <div className="text-room">
+        <header className="text-room__top">
+          <span className="text-room__icon" aria-hidden="true">
             ✎
           </span>
-          <div className="sala-texto__identidade">
+          <div className="text-room__identity">
             <strong>{room.name}</strong>
             <small>
               {t("chat.textRoom.subtitle")} · <code>{room.code}</code>
@@ -73,7 +73,7 @@ export function TextRoom() {
           </button>
         </header>
 
-        <div className="sala-texto__abas">
+        <div className="text-room__tabs">
           <TabBar
             items={[
               {

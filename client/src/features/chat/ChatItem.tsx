@@ -137,7 +137,7 @@ export function ChatItem({ message }: { message: ChatMessage | DeletedChatMessag
   const pinned = Boolean(message.fixadaEm);
   return (
     <article
-      className={`chat-item${pinned ? " is-pinned" : ""}${mentions ? " is-mencao" : ""}`}
+      className={`chat-item${pinned ? " is-pinned" : ""}${mentions ? " is-mention" : ""}`}
       data-testid={`item-${message.id}`}
       data-mencao={mentions ? "sim" : undefined}
     >

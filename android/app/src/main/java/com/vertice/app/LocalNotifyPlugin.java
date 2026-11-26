@@ -69,14 +69,14 @@ public class LocalNotifyPlugin extends Plugin {
         if (manager == null) return;
         NotificationChannel sound = new NotificationChannel(
             CHANNEL_SOUND,
-            "Mensagens do Vértice",
+            "Vértice messages",
             NotificationManager.IMPORTANCE_HIGH
         );
-        sound.setDescription("Mensagens e menções nas salas");
+        sound.setDescription("Messages and mentions in rooms");
         manager.createNotificationChannel(sound);
         NotificationChannel silent = new NotificationChannel(
             CHANNEL_SILENT,
-            "Mensagens do Vértice (sem som)",
+            "Vértice messages (silent)",
             NotificationManager.IMPORTANCE_DEFAULT
         );
         silent.setSound(null, null);

@@ -266,11 +266,11 @@ export function Composer() {
           <Icon name="paperclip" size={18} />
         </button>
       )}
-      <div className="chat-composer__campo">
+      <div className="chat-composer__field">
         {suggestions.length > 0 && (
           <ul
             id="mencoes-do-chat"
-            className="chat-mencoes"
+            className="chat-mentions"
             role="listbox"
             aria-label={t("chat.composer.mentionAria")}
             data-testid="mencoes"
@@ -280,17 +280,17 @@ export function Composer() {
                 key={`${suggestion.handle}:${suggestion.name}`}
                 role="option"
                 aria-selected={currentIndex === selection}
-                className={`chat-mencao${currentIndex === selection ? " is-ativa" : ""}`}
+                className={`chat-mention${currentIndex === selection ? " is-ativa" : ""}`}
                 data-testid={`mencao-${suggestion.handle}`}
                 // Without this, the click takes focus away from the field before the click
                 // happens, and the cursor is lost.
                 onMouseDown={(event) => event.preventDefault()}
                 onClick={() => chooseMention(suggestion)}
               >
-                <span className="chat-mencao__avatar" aria-hidden="true">
+                <span className="chat-mention__avatar" aria-hidden="true">
                   {initials(suggestion.name)}
                 </span>
-                <span className="chat-mencao__nome">{suggestion.name}</span>
+                <span className="chat-mention__nome">{suggestion.name}</span>
                 {/*
  * The name is what it reads; the handle is what goes into the text — and the
  *                     which remains valid if the nickname changes.
@@ -303,7 +303,7 @@ export function Composer() {
         {suggestions.length === 0 && commandSuggestions.length > 0 && (
           <ul
             id="comandos-do-chat"
-            className="chat-mencoes chat-mencoes--comandos"
+            className="chat-mentions chat-mentions--commands"
             role="listbox"
             aria-label={t("chat.composer.commandsAria")}
             data-testid="comandos"
@@ -313,13 +313,13 @@ export function Composer() {
                 key={suggestion.key}
                 role="option"
                 aria-selected={currentIndex === selection}
-                className={`chat-mencao${currentIndex === selection ? " is-ativa" : ""}`}
+                className={`chat-mention${currentIndex === selection ? " is-ativa" : ""}`}
                 data-testid={`comando-${suggestion.name}`}
                 onMouseDown={(event) => event.preventDefault()}
                 onClick={() => chooseCommand(suggestion)}
               >
-                <span className="chat-comando__nome">
-                  <span className="chat-comando__prefix">{suggestion.prefix}</span>
+                <span className="chat-command__nome">
+                  <span className="chat-command__prefix">{suggestion.prefix}</span>
                   {suggestion.name}
                 </span>
                 <small>
@@ -330,14 +330,14 @@ export function Composer() {
             ))}
           </ul>
         )}
-        <div className="chat-composer__destaque" ref={highlightMirror} aria-hidden="true">
+        <div className="chat-composer__highlight" ref={highlightMirror} aria-hidden="true">
           {typedCommand ? (
             <>
               {text.slice(0, text.length - text.trimStart().length)}
-              <span className="chat-comando-realce__prefix">
+              <span className="chat-command-highlight__prefix">
                 {typedCommand.prefix}
               </span>
-              <span className="chat-comando-realce__name">
+              <span className="chat-command-highlight__name">
                 {text.slice(
                   text.length - text.trimStart().length + typedCommand.prefix.length,
                   text.length - text.trimStart().length +

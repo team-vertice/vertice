@@ -39,7 +39,7 @@ function TextWithMentions({
     piece.mention ? (
       <span
         key={i}
-        className={`chat-mencao-realce${piece.mention === "mine" ? " is-minha" : ""}`}
+        className={`chat-mention-highlight${piece.mention === "mine" ? " is-minha" : ""}`}
         data-testid={`mencao-no-texto-${piece.mention}`}
       >
         {piece.text}
@@ -70,10 +70,10 @@ function TextWithCommand({
   }
   return (
     <>
-      <span className="chat-comando-realce__prefix">
+      <span className="chat-command-highlight__prefix">
         {value.slice(0, command.prefix.length)}
       </span>
-      <span className="chat-comando-realce__name">
+      <span className="chat-command-highlight__name">
         {value.slice(command.prefix.length, complete.length)}
       </span>
       <TextWithMentions value={value.slice(complete.length)} highlights={highlights} />

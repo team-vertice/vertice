@@ -33,23 +33,23 @@
  * Mention of someone in the channel: green in the text, as in autocomplete. A mention of
  * you also changes the background — it is the one that needs to stand out.
  */
-.chat-mencao-realce {
+.chat-mention-highlight {
   padding: 0 3px;
   border-radius: 5px;
   color: var(--mention);
   background: color-mix(in srgb, var(--mention) 14%, transparent);
   font-weight: 600;
 }
-.chat-mencao-realce.is-minha {
+.chat-mention-highlight.is-minha {
   color: var(--on-mention);
   background: var(--mention);
 }
 /* Bot command at the start of a message: prefix and name have their own colors. */
-.chat-comando-realce__prefix {
+.chat-command-highlight__prefix {
   color: var(--command-prefix);
   font-weight: 600;
 }
-.chat-comando-realce__name {
+.chat-command-highlight__name {
   color: var(--command-name);
   font-weight: 600;
 }
