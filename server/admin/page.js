@@ -1678,7 +1678,7 @@ export const PAGE = `<!doctype html>
       removeButton.setAttribute("aria-label", T("installers.remove"));
       removeButton.onclick = () => {
         if (sending) return;
-        queue = queue.filter((outro) => outro !== item);
+        queue = queue.filter((otherItem) => otherItem !== item);
         renderQueue();
       };
       const progress = document.createElement("progress");
@@ -2074,8 +2074,8 @@ export const PAGE = `<!doctype html>
       resetButton.type = "button"; resetButton.className = "action"; resetButton.textContent = T("themes.useDefault");
       resetButton.disabled = !entry;
       resetButton.onclick = () => {
-        const atual = themeSounds[slot];
-        if (atual?.file && atual.url) URL.revokeObjectURL(atual.url);
+        const current = themeSounds[slot];
+        if (current?.file && current.url) URL.revokeObjectURL(current.url);
         delete themeSounds[slot];
         renderSons();
       };
@@ -2506,11 +2506,11 @@ export const PAGE = `<!doctype html>
   async function saveUser() {
     if (!editingUser) return;
     const accountUser = $("u-username").value.trim();
-    const exibicao = $("u-display").value.trim();
+    const displayValue = $("u-display").value.trim();
     const newPassword = $("u-password").value;
     const body = {};
     if (accountUser !== editingUser.usuario) body.usuario = accountUser;
-    if (exibicao !== editingUser.exibicao) body.exibicao = exibicao;
+    if (displayValue !== editingUser.exibicao) body.exibicao = displayValue;
     if (newPassword) body.senha = newPassword;
     const noticeBox = $("u-notice");
     if (!Object.keys(body).length) {
@@ -2554,14 +2554,14 @@ export const PAGE = `<!doctype html>
   const mark = (box, values, onChange) => {
     box.replaceChildren();
     if (!values.length) { box.textContent = T("bots.noChannels"); return; }
-    for (const sala of values) {
+    for (const room of values) {
       const labelInput = document.createElement("label");
       labelInput.style.cssText = "flex-direction:row;align-items:center;gap:4px;margin:0 10px 4px 0";
       const entry = document.createElement("input");
-      entry.type = "checkbox"; entry.value = sala.code;
-      if (onChange) entry.checked = onChange(sala);
+      entry.type = "checkbox"; entry.value = room.code;
+      if (onChange) entry.checked = onChange(room);
       const text = document.createElement("span");
-      text.textContent = sala.name + " (" + sala.code + ")";
+      text.textContent = room.name + " (" + room.code + ")";
       labelInput.append(entry, text); box.append(labelInput);
     }
   };
@@ -2569,12 +2569,12 @@ export const PAGE = `<!doctype html>
   /** "All": clears individual selections (the asterisk already covers them) and disables the list. */
   const toggleAll = (boxId, allId) => {
     $(allId).onchange = () => {
-      const todos = $(allId).checked;
+      const allChecked = $(allId).checked;
       const box = $(boxId);
-      box.style.opacity = todos ? "0.45" : "";
+      box.style.opacity = allChecked ? "0.45" : "";
       for (const fileInput of box.querySelectorAll("input")) {
-        fileInput.disabled = todos;
-        if (todos) fileInput.checked = false;
+        fileInput.disabled = allChecked;
+        if (allChecked) fileInput.checked = false;
       }
     };
   };
@@ -2645,9 +2645,9 @@ export const PAGE = `<!doctype html>
       cell(bot.intents.join(", "));
       cell(bot.ultimoUsoEm ? new Date(bot.ultimoUsoEm).toLocaleString(locale()) : T("bots.never"));
       const td = document.createElement("td");
-      const button = (text, className, aoClicar) => {
+      const button = (text, className, onClick) => {
         const b = document.createElement("button"); b.className = "action " + (className || ""); b.textContent = text;
-        b.style.marginRight = "6px"; b.onclick = aoClicar; td.append(b);
+        b.style.marginRight = "6px"; b.onclick = onClick; td.append(b);
       };
       button(T("bots.rotate"), "", async () => {
         if (!confirm(T("bots.rotateConfirm", { usuario: bot.usuario }))) return;
@@ -2689,17 +2689,17 @@ export const PAGE = `<!doctype html>
     }
   }
 
-  function showToken(titulo, token) {
+  function showToken(titleText, token) {
     const box = $("b-output"); box.replaceChildren();
-    const tituloEl = document.createElement("div"); tituloEl.textContent = titulo; box.append(tituloEl);
+    const titleElement = document.createElement("div"); titleElement.textContent = titleText; box.append(titleElement);
     if (!token) { box.className = "erro"; return; }
     box.className = "ok";
-    const codigo = document.createElement("code");
-    codigo.textContent = token;
-    codigo.style.cssText = "display:block;padding:8px;margin:6px 0;background:var(--canvas);border:1px solid var(--line);border-radius:6px;overflow-wrap:anywhere";
+    const codeElement = document.createElement("code");
+    codeElement.textContent = token;
+    codeElement.style.cssText = "display:block;padding:8px;margin:6px 0;background:var(--canvas);border:1px solid var(--line);border-radius:6px;overflow-wrap:anywhere";
     const copyButton = document.createElement("button"); copyButton.className = "action"; copyButton.textContent = T("bots.copy");
     copyButton.onclick = () => navigator.clipboard.writeText(token).then(() => { copyButton.textContent = T("bots.copied"); setTimeout(() => { copyButton.textContent = T("bots.copy"); }, 1500); });
-    box.append(codigo, copyButton);
+    box.append(codeElement, copyButton);
   }
 
   /** The webhook is a URL with a secret: show it once and explain how to use it. */
@@ -2717,10 +2717,10 @@ export const PAGE = `<!doctype html>
 
   $("b-create").onclick = async () => {
     const intents = [...document.querySelectorAll(".b-intent:checked")].map((i) => i.value);
-    const canaisTexto = selectedChannels("b-texto", "b-texto-todos").map((code) => ({ code, escutar: true, falar: true, prefix: $("b-prefix").value.trim() || null }));
+    const textChannels = selectedChannels("b-texto", "b-texto-todos").map((code) => ({ code, escutar: true, falar: true, prefix: $("b-prefix").value.trim() || null }));
     const body = {
       nome: $("b-name").value, exibicao: $("b-display").value, usuario: $("b-username").value,
-      prefix: $("b-prefix").value, intents, canaisTexto, canaisVoz: selectedChannels("b-voz", "b-voz-todos"),
+      prefix: $("b-prefix").value, intents, canaisTexto: textChannels, canaisVoz: selectedChannels("b-voz", "b-voz-todos"),
     };
     const response = await fetch("/api/bots", { method: "POST", headers: { "Content-Type": "application/json", ...HEADERS }, body: JSON.stringify(body) });
     const data = await response.json();
