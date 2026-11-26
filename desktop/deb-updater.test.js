@@ -7,238 +7,238 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, it } from "node:test";
 
-import { criarAtualizadorDeb } from "./deb-updater.js";
+import { createDebUpdater } from "./deb-updater.js";
 
-const BYTES = Buffer.from("pacote deb falso");
+const BYTES = Buffer.from("fake deb package");
 const SHA = createHash("sha512").update(BYTES).digest("base64");
 
 let folder;
-const ativos = [];
+const active = [];
 
 beforeEach(async () => {
   folder = await mkdtemp(join(tmpdir(), "vertice-deb-"));
 });
 
 afterEach(async () => {
-  for (const atualizador of ativos.splice(0)) atualizador.parar();
+  for (const updater of active.splice(0)) updater.stop();
   await rm(folder, { recursive: true, force: true });
 });
 
-function app(versao = "2.4.2") {
+function app(version = "2.4.2") {
   return {
-    versao,
-    relancou: 0,
-    saiu: null,
+    version,
+    relaunched: 0,
+    exited: null,
     getVersion() {
-      return this.versao;
+      return this.version;
     },
     getPath() {
       return folder;
     },
     relaunch() {
-      this.relancou += 1;
+      this.relaunched += 1;
     },
-    exit(codigo) {
-      this.saiu = codigo;
+    exit(code) {
+      this.exited = code;
     },
   };
 }
 
-function feed(versao = "2.5.2", { deb = true } = {}) {
+function feed(version = "2.5.2", { deb = true } = {}) {
   return [
-    `version: "${versao}"`,
+    `version: "${version}"`,
     "files:",
-    '  - url: "/baixar/app-1/Vertice-' + versao + '-x86_64.AppImage"',
+    '  - url: "/baixar/app-1/Vertice-' + version + '-x86_64.AppImage"',
     '    sha512: "hash-do-appimage"',
     "    size: 10",
     ...(deb
       ? [
-          '  - url: "/baixar/deb-1/Vertice-' + versao + '-amd64.deb"',
+          '  - url: "/baixar/deb-1/Vertice-' + version + '-amd64.deb"',
           `    sha512: "${SHA}"`,
           `    size: ${BYTES.length}`,
         ]
       : []),
-    'path: "/baixar/app-1/Vertice-' + versao + '-x86_64.AppImage"',
+    'path: "/baixar/app-1/Vertice-' + version + '-x86_64.AppImage"',
     "",
   ].join("\n");
 }
 
-function fetchFake(texto = feed()) {
-  const chamadas = [];
+function fakeFetch(text = feed()) {
+  const calls = [];
   const impl = async (url) => {
-    chamadas.push(String(url));
+    calls.push(String(url));
     if (String(url).includes("/updates/latest-linux.yml"))
-      return new Response(texto, { status: 200 });
+      return new Response(text, { status: 200 });
     return new Response(BYTES, { status: 200 });
   };
-  impl.chamadas = chamadas;
+  impl.calls = calls;
   return impl;
 }
 
-function spawnFake(codigo = 0, stderr = "") {
-  let chamada = null;
-  const impl = (comando, argumentos, opcoes) => {
-    chamada = { comando, argumentos, opcoes };
-    const filho = new EventEmitter();
-    filho.stderr = new EventEmitter();
+function fakeSpawn(code = 0, stderr = "") {
+  let call = null;
+  const impl = (command, args, options) => {
+    call = { command, args, options };
+    const child = new EventEmitter();
+    child.stderr = new EventEmitter();
     queueMicrotask(() => {
-      if (stderr) filho.stderr.emit("data", stderr);
-      filho.emit("exit", codigo);
+      if (stderr) child.stderr.emit("data", stderr);
+      child.emit("exit", code);
     });
-    return filho;
+    return child;
   };
-  impl.chamada = () => chamada;
+  impl.call = () => call;
   return impl;
 }
 
-function spawnSequencia(resultados) {
-  const chamadas = [];
-  const impl = (comando, argumentos, opcoes) => {
-    chamadas.push({ comando, argumentos, opcoes });
-    const passo = resultados[Math.min(chamadas.length - 1, resultados.length - 1)];
-    const filho = new EventEmitter();
-    filho.stderr = new EventEmitter();
+function spawnSequence(results) {
+  const calls = [];
+  const impl = (command, args, options) => {
+    calls.push({ command, args, options });
+    const step = results[Math.min(calls.length - 1, results.length - 1)];
+    const child = new EventEmitter();
+    child.stderr = new EventEmitter();
     queueMicrotask(() => {
-      if (passo.stderr) filho.stderr.emit("data", passo.stderr);
-      filho.emit("exit", passo.codigo ?? 0);
+      if (step.stderr) child.stderr.emit("data", step.stderr);
+      child.emit("exit", step.code ?? 0);
     });
-    return filho;
+    return child;
   };
-  impl.chamadas = () => chamadas;
+  impl.calls = () => calls;
   return impl;
 }
 
-function montar({
-  versaoApp = "2.4.2",
-  texto = feed(),
-  codigo = 0,
+function setup({
+  appVersion = "2.4.2",
+  text = feed(),
+  code = 0,
   stderr = "",
-  resultados = null,
+  results = null,
 } = {}) {
-  const aplicativo = app(versaoApp);
-  const buscar = fetchFake(texto);
-  const executar = resultados
-    ? spawnSequencia(resultados)
-    : spawnFake(codigo, stderr);
-  const atualizador = criarAtualizadorDeb({
-    app: aplicativo,
-    fetch: buscar,
-    spawn: executar,
+  const application = app(appVersion);
+  const fetchFeed = fakeFetch(text);
+  const run = results
+    ? spawnSequence(results)
+    : fakeSpawn(code, stderr);
+  const updater = createDebUpdater({
+    app: application,
+    fetch: fetchFeed,
+    spawn: run,
     tempDir: folder,
-    esperaInicial: 60_000,
-    intervalo: 60_000,
+    initialWait: 60_000,
+    interval: 60_000,
   });
-  atualizador.iniciar("https://vertice.test");
-  ativos.push(atualizador);
-  return { aplicativo, buscar, executar, atualizador };
+  updater.start("https://vertice.test");
+  active.push(updater);
+  return { application, fetchFeed, run, updater };
 }
 
-describe("atualizador .deb", () => {
+describe(".deb updater", () => {
   it("downloads, verifies SHA-512 and installs with pkexec", async () => {
-    const { aplicativo, executar, atualizador } = montar();
-    const status = await atualizador.verificar();
+    const { application, run, updater } = setup();
+    const status = await updater.check();
 
     assert.equal(status.estado, "pronta");
     assert.equal(status.versao, "2.5.2");
     assert.equal(status.percentual, 100);
     assert.equal(status.motivo, "deb");
 
-    const resultado = await atualizador.instalar();
-    assert.deepEqual(resultado, { ok: true });
-    assert.equal(executar.chamada().comando, "pkexec");
-    assert.deepEqual(executar.chamada().argumentos.slice(0, 3), [
+    const result = await updater.install();
+    assert.deepEqual(result, { ok: true });
+    assert.equal(run.call().command, "pkexec");
+    assert.deepEqual(run.call().args.slice(0, 3), [
       "apt-get",
       "install",
       "-y",
     ]);
-    const pacote = executar.chamada().argumentos[3];
-    assert.ok(pacote.startsWith(folder));
-    assert.deepEqual(await readFile(pacote), BYTES);
-    assert.equal(aplicativo.relancou, 1);
-    assert.equal(aplicativo.saiu, 0);
-    atualizador.parar();
+    const packageFile = run.call().args[3];
+    assert.ok(packageFile.startsWith(folder));
+    assert.deepEqual(await readFile(packageFile), BYTES);
+    assert.equal(application.relaunched, 1);
+    assert.equal(application.exited, 0);
+    updater.stop();
   });
 
   it("says it is up to date when the feed is not newer", async () => {
-    const { atualizador } = montar({
-      versaoApp: "2.5.2",
-      texto: feed("2.5.2"),
+    const { updater } = setup({
+      appVersion: "2.5.2",
+      text: feed("2.5.2"),
     });
-    const status = await atualizador.verificar();
+    const status = await updater.check();
     assert.equal(status.estado, "atualizada");
-    atualizador.parar();
+    updater.stop();
   });
 
   it("does not accept a package with another hash", async () => {
-    const texto = feed().replace(SHA, "hash-errado");
-    const { atualizador } = montar({ texto });
-    const status = await atualizador.verificar();
+    const text = feed().replace(SHA, "wrong-hash");
+    const { updater } = setup({ text });
+    const status = await updater.check();
     assert.equal(status.estado, "erro");
     assert.match(status.erro, /hash/i);
-    atualizador.parar();
+    updater.stop();
   });
 
   it("is unavailable when the server publishes no .deb", async () => {
-    const { atualizador } = montar({ texto: feed("2.5.2", { deb: false }) });
-    const status = await atualizador.verificar();
+    const { updater } = setup({ text: feed("2.5.2", { deb: false }) });
+    const status = await updater.check();
     assert.equal(status.estado, "indisponivel");
-    atualizador.parar();
+    updater.stop();
   });
 
   it("falls back to sudo askpass when pkexec is not setuid root", async () => {
-    const { aplicativo, executar, atualizador } = montar({
-      resultados: [
-        { codigo: 127, stderr: "pkexec must be setuid root" },
-        { codigo: 0 },
+    const { application, run, updater } = setup({
+      results: [
+        { code: 127, stderr: "pkexec must be setuid root" },
+        { code: 0 },
       ],
     });
-    await atualizador.verificar();
-    const resultado = await atualizador.instalar();
+    await updater.check();
+    const result = await updater.install();
 
-    assert.deepEqual(resultado, { ok: true });
-    const chamadas = executar.chamadas();
+    assert.deepEqual(result, { ok: true });
+    const chamadas = run.calls();
     assert.equal(chamadas.length, 2);
-    assert.equal(chamadas[0].comando, "pkexec");
-    assert.equal(chamadas[1].comando, "sudo");
-    assert.deepEqual(chamadas[1].argumentos.slice(0, 4), [
+    assert.equal(chamadas[0].command, "pkexec");
+    assert.equal(chamadas[1].command, "sudo");
+    assert.deepEqual(chamadas[1].args.slice(0, 4), [
       "-A",
       "apt-get",
       "install",
       "-y",
     ]);
-    assert.ok(chamadas[1].opcoes.env.SUDO_ASKPASS);
-    assert.equal(chamadas[1].opcoes.env.SUDO_ASKPASS_REQUIRE, "force");
-    assert.equal(aplicativo.relancou, 1);
-    assert.equal(aplicativo.saiu, 0);
-    atualizador.parar();
+    assert.ok(chamadas[1].options.env.SUDO_ASKPASS);
+    assert.equal(chamadas[1].options.env.SUDO_ASKPASS_REQUIRE, "force");
+    assert.equal(application.relaunched, 1);
+    assert.equal(application.exited, 0);
+    updater.stop();
   });
 
   it("explains the setuid problem when the sudo fallback also fails", async () => {
-    const { aplicativo, atualizador } = montar({
-      resultados: [
-        { codigo: 127, stderr: "pkexec must be setuid root" },
-        { codigo: 1, stderr: "sudo: a password is required" },
+    const { application, updater } = setup({
+      results: [
+        { code: 127, stderr: "pkexec must be setuid root" },
+        { code: 1, stderr: "sudo: a password is required" },
       ],
     });
-    await atualizador.verificar();
-    const resultado = await atualizador.instalar();
+    await updater.check();
+    const result = await updater.install();
 
-    assert.match(resultado.error, /setuid root/i);
-    assert.match(resultado.error, /apt-get install/);
-    assert.equal(aplicativo.relancou, 0);
-    atualizador.parar();
+    assert.match(result.error, /setuid root/i);
+    assert.match(result.error, /apt-get install/);
+    assert.equal(application.relaunched, 0);
+    updater.stop();
   });
 
   it("reports cancelled authorization without closing the app", async () => {
-    const { aplicativo, atualizador } = montar({
-      codigo: 126,
+    const { application, updater } = setup({
+      code: 126,
       stderr: "not authorized",
     });
-    await atualizador.verificar();
-    const resultado = await atualizador.instalar();
-    assert.equal(resultado.error, "Autorização cancelada.");
-    assert.equal(aplicativo.relancou, 0);
-    assert.equal(aplicativo.saiu, null);
-    atualizador.parar();
+    await updater.check();
+    const result = await updater.install();
+    assert.equal(result.error, "Authorization cancelled.");
+    assert.equal(application.relaunched, 0);
+    assert.equal(application.exited, null);
+    updater.stop();
   });
 });

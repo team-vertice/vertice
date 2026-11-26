@@ -46,7 +46,7 @@ describe("audio panel: devices", () => {
     { kind: "audiooutput", deviceId: "fone", label: "Fone" },
     { kind: "videoinput", deviceId: "cam", label: "Câmera" },
     // Virtual PC sound capture devices are not microphones.
-    { kind: "audioinput", deviceId: "virtual", label: "Vertice-audio-do-sistema" },
+    { kind: "audioinput", deviceId: "virtual", label: "Vertice-system-audio" },
     { kind: "audiooutput", deviceId: "mix", label: "Vertice-mix" },
   ];
   let aoMudar: (() => void) | null = null;

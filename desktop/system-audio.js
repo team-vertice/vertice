@@ -23,16 +23,16 @@ const sourceName = "vertice_system";
 const mixSinkName = "vertice_mix";
 // No spaces and no accents: this text is matched literally against the
 // device `label` in the renderer.
-export const systemAudioLabel = "Vertice-audio-do-sistema";
+export const systemAudioLabel = "Vertice-system-audio";
 
 let sourceModuleId = null;
 let mixModuleId = null;
 let teeTimer = null;
 // Accumulated during sharing: a single scan only shows what
 // was playing at that moment and hides what has already passed.
-let ultimoDiagnostico = null;
-const espelhadosNaSessao = new Set();
-const ignoradosNaSessao = new Set();
+let lastDiagnostic = null;
+const mirroredThisSession = new Set();
+const ignoredThisSession = new Set();
 const linkedNodes = new Set();
 
 // `pactl` and `pw-link` sometimes get stuck talking to the audio server and
@@ -41,27 +41,27 @@ const linkedNodes = new Set();
 // for dozens of seconds.
 function run(command, args, timeout = 4000) {
   return new Promise((resolve, reject) => {
-    let encerrado = false;
-    const filho = execFile(
+    let finished = false;
+    const child = execFile(
       command,
       args,
       { timeout, killSignal: "SIGKILL" },
       (error, stdout, stderr) => {
-        if (encerrado) return;
-        encerrado = true;
-        clearTimeout(guarda);
+        if (finished) return;
+        finished = true;
+        clearTimeout(guard);
         if (error) {
-          error.message = `${command} ${args[0]} falhou: ${stderr.trim() || error.message}`;
+          error.message = `${command} ${args[0]} failed: ${stderr.trim() || error.message}`;
           return reject(error);
         }
         resolve(stdout.trim());
       },
     );
-    const guarda = setTimeout(() => {
-      if (encerrado) return;
-      encerrado = true;
+    const guard = setTimeout(() => {
+      if (finished) return;
+      finished = true;
       try {
-        filho.kill("SIGKILL");
+        child.kill("SIGKILL");
       } catch {
         /* already dead */
       }
@@ -96,24 +96,24 @@ function parentPid(pid) {
 // When the stream does not report a PID (happens with some clients), we are left
 // comparing the executable: better to reject someone else's stream than to send
 // the voice of whoever is watching back to them.
-const nossoBinario = basename(process.execPath);
+const ourBinary = basename(process.execPath);
 
-function isOwnProcess(propriedades) {
+function isOwnProcess(properties) {
   // Same executable = same application, and its audio is the call. This holds
   // even for another Vértice window on the same machine, whose sound is
   // exactly what must not go back to whoever is watching. The PID alone
   // is not enough: under sandbox it may come from another namespace and not match
   // anything in /proc.
-  if (propriedades["application.process.binary"] === nossoBinario) return true;
+  if (properties["application.process.binary"] === ourBinary) return true;
 
-  let atual = Number(propriedades["application.process.id"]) || 0;
+  let current = Number(properties["application.process.id"]) || 0;
   for (
-    let profundidade = 0;
-    atual > 1 && profundidade < 16;
-    profundidade += 1
+    let depth = 0;
+    current > 1 && depth < 16;
+    depth += 1
   ) {
-    if (atual === process.pid) return true;
-    atual = parentPid(atual);
+    if (current === process.pid) return true;
+    current = parentPid(current);
   }
   return false;
 }
@@ -140,7 +140,7 @@ async function sinkIndexOf(name) {
 // any moment (a video starting, a notification sound).
 async function teeOtherApps(sinkIndex) {
   const inputs = parseJson(await pactl(["-f", "json", "list", "sink-inputs"]));
-  const tarefas = [];
+  const tasks = [];
   const apps = [];
   const ignoredApps = [];
   for (const input of inputs) {
@@ -160,7 +160,7 @@ async function teeOtherApps(sinkIndex) {
     if (sinkIndex !== null && input.sink !== sinkIndex) continue;
     linkedNodes.add(key);
     apps.push(properties["application.name"] || node);
-    tarefas.push(
+    tasks.push(
       run("pw-link", [String(node), mixSinkName], 1200)
         .then(() =>
           console.log(
@@ -177,13 +177,13 @@ async function teeOtherApps(sinkIndex) {
         }),
     );
   }
-  await Promise.allSettled(tarefas);
-  apps.forEach((name) => espelhadosNaSessao.add(String(name)));
-  ignoredApps.forEach((name) => ignoradosNaSessao.add(String(name)));
-  ultimoDiagnostico = {
+  await Promise.allSettled(tasks);
+  apps.forEach((name) => mirroredThisSession.add(String(name)));
+  ignoredApps.forEach((name) => ignoredThisSession.add(String(name)));
+  lastDiagnostic = {
     modo: "exclusao",
-    espelhados: [...espelhadosNaSessao],
-    ignorados: [...ignoradosNaSessao],
+    espelhados: [...mirroredThisSession],
+    ignorados: [...ignoredThisSession],
     em: new Date().toISOString(),
   };
   if (apps.length || ignoredApps.length)
@@ -259,8 +259,8 @@ export async function start(sinkId) {
     };
   await stop();
   await unloadLeftovers();
-  espelhadosNaSessao.clear();
-  ignoradosNaSessao.clear();
+  mirroredThisSession.clear();
+  ignoredThisSession.clear();
   const sink = sinkId || (await pactl(["get-default-sink"]));
 
   if (await canTeeStreams()) {
@@ -339,7 +339,7 @@ export async function stop() {
 
 export function diagnostico() {
   return (
-    ultimoDiagnostico || {
+    lastDiagnostic || {
       modo: "desconhecido",
       espelhados: [],
       ignorados: [],

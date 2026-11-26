@@ -2,7 +2,7 @@ import { app } from "electron";
 import { spawn } from "node:child_process";
 import { existsSync } from "node:fs";
 import { release } from "node:os";
-import { traduzir } from "./i18n.js";
+import { translate } from "./i18n.js";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -59,7 +59,7 @@ export function createWindowsSystemAudio({ onFrame, onSpawn = () => {} }) {
         mode: "loopback-cancel",
         label: null,
         excludesSelf: false,
-        error: traduzir("audio.processLoopbackUnavailable", {
+        error: translate("audio.processLoopbackUnavailable", {
           build: requiredBuild,
         }),
       };
@@ -81,7 +81,7 @@ export function createWindowsSystemAudio({ onFrame, onSpawn = () => {} }) {
     return new Promise((resolve) => {
       let settled = false;
       const timer = setTimeout(
-        () => finish(false, traduzir("audio.timeout")),
+        () => finish(false, translate("audio.timeout")),
         5000,
       );
       const finish = (ok, error) => {
@@ -102,7 +102,7 @@ export function createWindowsSystemAudio({ onFrame, onSpawn = () => {} }) {
           if (relay(chunk)) finish(true);
         } catch (error) {
           console.error("[vertice] did not forward the WASAPI PCM:", error);
-          finish(false, traduzir("audio.pcm"));
+          finish(false, translate("audio.pcm"));
         }
       });
       childProcess.stderr.on("data", (chunk) => {
@@ -115,7 +115,7 @@ export function createWindowsSystemAudio({ onFrame, onSpawn = () => {} }) {
       childProcess.once("exit", (code) => {
         if (code && !settled)
           console.error(`[vertice] WASAPI capture ended with code ${code}.`);
-        finish(false, traduzir("audio.stopped"));
+        finish(false, translate("audio.stopped"));
       });
     });
   }

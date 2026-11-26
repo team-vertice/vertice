@@ -8,10 +8,10 @@ import { createHash } from "node:crypto";
 import { chmod, mkdir, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 
-const INTERVALO_PADRAO = 4 * 60 * 60 * 1000;
-const ESPERA_INICIAL = 2500;
+const DEFAULT_INTERVAL = 4 * 60 * 60 * 1000;
+const INITIAL_WAIT = 2500;
 
-export function compararVersoes(a, b) {
+export function compareVersions(a, b) {
   const parts = (value) =>
     /^(\d+)\.(\d+)\.(\d+)/.exec(String(value ?? ""))?.slice(1).map(Number) ??
     [0, 0, 0];
@@ -27,7 +27,7 @@ export function compararVersoes(a, b) {
  * and the first .deb entry (url + sha512), so a small parser avoids another
  * dependency.
  */
-function pacoteDoFeed(texto) {
+function packageFromFeed(texto) {
   const versao = /^version:\s*"([^"]+)"/m.exec(String(texto ?? ""))?.[1];
   const deb = /-\s*url:\s*"([^"]+\.deb)"\s*\n\s*sha512:\s*"([^"]+)"/i.exec(
     String(texto ?? ""),
@@ -42,148 +42,148 @@ function pacoteDoFeed(texto) {
  * @param {string} [options.tempDir]
  * @param {Function} [options.fetch]
  * @param {Function} [options.spawn]
- * @param {Function} [options.aoMudar]
+ * @param {Function} [options.onChange]
  */
-export function criarAtualizadorDeb({
+export function createDebUpdater({
   app,
-  aoMudar = () => {},
-  fetch: buscar = globalThis.fetch,
-  spawn: executar = spawn,
+  onChange = () => {},
+  fetch: fetchFeed = globalThis.fetch,
+  spawn: run = spawn,
   tempDir = app.getPath("temp"),
-  intervalo = INTERVALO_PADRAO,
-  esperaInicial = ESPERA_INICIAL,
+  interval = DEFAULT_INTERVAL,
+  initialWait = INITIAL_WAIT,
 }) {
-  let estado = {
+  let state = {
     estado: "indisponivel",
     motivo: "sem-feed",
     versaoAtual: app.getVersion(),
   };
   let base = null;
-  let relogio = null;
+  let timer = null;
   let inicial = null;
-  let ocupado = false;
-  let arquivo = null;
+  let busy = false;
+  let file = null;
 
-  const publicar = (mudanca) => {
-    estado = { ...estado, ...mudanca };
-    aoMudar(estado);
-    return estado;
+  const publish = (mudanca) => {
+    state = { ...state, ...mudanca };
+    onChange(state);
+    return state;
   };
 
-  const parar = () => {
-    if (relogio) clearInterval(relogio);
+  const stop = () => {
+    if (timer) clearInterval(timer);
     if (inicial) clearTimeout(inicial);
-    relogio = null;
+    timer = null;
     inicial = null;
   };
 
-  const verificar = async () => {
-    if (!base || ocupado) return estado;
+  const check = async () => {
+    if (!base || busy) return state;
     if (
-      estado.estado === "baixando" ||
-      estado.estado === "instalando" ||
-      estado.estado === "pronta"
+      state.estado === "baixando" ||
+      state.estado === "instalando" ||
+      state.estado === "pronta"
     )
-      return estado;
-    ocupado = true;
-    publicar({ estado: "verificando", erro: undefined });
+      return state;
+    busy = true;
+    publish({ estado: "verificando", erro: undefined });
     try {
-      const resposta = await buscar(
+      const response = await fetchFeed(
         new URL("/updates/latest-linux.yml", base).href,
         { cache: "no-store" },
       );
-      if (resposta.status === 404)
-        return publicar({
+      if (response.status === 404)
+        return publish({
           estado: "indisponivel",
           motivo: "sem-feed",
           erro: undefined,
         });
-      if (!resposta.ok) throw new Error(`HTTP ${resposta.status}`);
-      const pacote = pacoteDoFeed(await resposta.text());
-      if (!pacote)
-        return publicar({
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const pkg = packageFromFeed(await response.text());
+      if (!pkg)
+        return publish({
           estado: "indisponivel",
           motivo: "sem-feed",
           erro: undefined,
         });
-      if (compararVersoes(pacote.versao, app.getVersion()) <= 0)
-        return publicar({
+      if (compareVersions(pkg.versao, app.getVersion()) <= 0)
+        return publish({
           estado: "atualizada",
-          versao: pacote.versao,
+          versao: pkg.versao,
           erro: undefined,
         });
 
-      publicar({
+      publish({
         estado: "disponivel",
-        versao: pacote.versao,
+        versao: pkg.versao,
         percentual: 0,
         motivo: "deb",
         erro: undefined,
       });
-      const url = new URL(pacote.url, base).href;
-      const download = await buscar(url, { cache: "no-store" });
+      const url = new URL(pkg.url, base).href;
+      const download = await fetchFeed(url, { cache: "no-store" });
       if (!download.ok) throw new Error(`HTTP ${download.status}`);
-      publicar({ estado: "baixando", percentual: 0 });
+      publish({ estado: "baixando", percentual: 0 });
       const bytes = Buffer.from(await download.arrayBuffer());
-      if (!pacote.sha512)
-        throw new Error("O servidor não publicou o hash SHA-512 do pacote.");
+      if (!pkg.sha512)
+        throw new Error("O servidor não publicou o hash SHA-512 do pkg.");
       const hash = createHash("sha512").update(bytes).digest("base64");
-      if (hash !== pacote.sha512)
-        throw new Error("A imagem baixada não confere com o hash publicado.");
+      if (hash !== pkg.sha512)
+        throw new Error("The downloaded image does not match the published hash.");
       await mkdir(tempDir, { recursive: true });
-      arquivo = join(
+      file = join(
         tempDir,
-        `vertice-${pacote.versao}-${Date.now()}.deb`,
+        `vertice-${pkg.versao}-${Date.now()}.deb`,
       );
-      await writeFile(arquivo, bytes);
-      publicar({
+      await writeFile(file, bytes);
+      publish({
         estado: "pronta",
-        versao: pacote.versao,
+        versao: pkg.versao,
         percentual: 100,
         motivo: "deb",
         erro: undefined,
       });
     } catch (error) {
-      publicar({ estado: "erro", erro: String(error?.message || error) });
+      publish({ estado: "erro", erro: String(error?.message || error) });
     } finally {
-      ocupado = false;
+      busy = false;
     }
-    return estado;
+    return state;
   };
 
-  const executarProcesso = (comando, argumentos, opcoes = {}) =>
+  const runProcess = (command, args, options = {}) =>
     new Promise((resolve) => {
-      let detalhe = "";
-      let terminou = false;
-      const finalizar = (resultado) => {
-        if (terminou) return;
-        terminou = true;
-        resolve(resultado);
+      let detail = "";
+      let finished = false;
+      const finalize = (result) => {
+        if (finished) return;
+        finished = true;
+        resolve(result);
       };
-      let filho;
+      let child;
       try {
-        filho = executar(comando, argumentos, {
+        child = run(command, args, {
           stdio: ["ignore", "ignore", "pipe"],
-          ...opcoes,
+          ...options,
         });
       } catch (error) {
-        finalizar({ erro: String(error.message) });
+        finalize({ error: String(error.message) });
         return;
       }
-      filho.stderr?.on("data", (chunk) => {
-        detalhe += String(chunk);
-        if (detalhe.length > 4000) detalhe = detalhe.slice(-4000);
+      child.stderr?.on("data", (chunk) => {
+        detail += String(chunk);
+        if (detail.length > 4000) detail = detail.slice(-4000);
       });
-      filho.on("error", (error) => {
-        finalizar({
-          erro:
+      child.on("error", (error) => {
+        finalize({
+          error:
             error?.code === "ENOENT"
-              ? `${comando} não encontrado.`
+              ? `${command} not found.`
               : String(error.message),
         });
       });
-      filho.on("exit", (codigo) => {
-        finalizar({ codigo, detalhe: detalhe.trim() });
+      child.on("exit", (code) => {
+        finalize({ code, detail: detail.trim() });
       });
     });
 
@@ -192,7 +192,7 @@ export function criarAtualizadorDeb({
    * sudo with a graphical askpass is the fallback: the password goes straight
    * to sudo, never through the app.
    */
-  const criarPedidoDeSenha = async () => {
+  const createPasswordPrompt = async () => {
     const script = join(tempDir, `vertice-askpass-${Date.now()}.sh`);
     await writeFile(
       script,
@@ -211,17 +211,17 @@ exit 1
     return script;
   };
 
-  const instalarComSenha = async () => {
+  const installWithPassword = async () => {
     let script;
     try {
-      script = await criarPedidoDeSenha();
+      script = await createPasswordPrompt();
     } catch (error) {
-      return { erro: String(error?.message || error) };
+      return { error: String(error?.message || error) };
     }
     try {
-      return await executarProcesso(
+      return await runProcess(
         "sudo",
-        ["-A", "apt-get", "install", "-y", arquivo],
+        ["-A", "apt-get", "install", "-y", file],
         {
           env: {
             ...process.env,
@@ -235,68 +235,68 @@ exit 1
     }
   };
 
-  const concluir = () => {
-    publicar({ estado: "pronta", percentual: 100 });
+  const finish = () => {
+    publish({ estado: "pronta", percentual: 100 });
     app.relaunch();
     app.exit(0);
     return { ok: true };
   };
 
-  const instalar = async () => {
-    if (estado.estado !== "pronta" || !arquivo)
-      return { error: "Nenhuma atualização pronta para instalar." };
-    publicar({ estado: "instalando", erro: undefined });
+  const install = async () => {
+    if (state.estado !== "pronta" || !file)
+      return { error: "No update ready to install." };
+    publish({ estado: "instalando", erro: undefined });
 
-    const resultado = await executarProcesso("pkexec", [
+    const result = await runProcess("pkexec", [
       "apt-get",
       "install",
       "-y",
-      arquivo,
+      file,
     ]);
-    if (resultado.codigo === 0) return concluir();
+    if (result.code === 0) return finish();
 
-    const detalhe = resultado.detalhe ?? "";
-    const erro = resultado.erro ?? "";
-    const semSetuid = /must be setuid root/i.test(`${detalhe}\n${erro}`);
-    const semPkexec = /pkexec não encontrado/i.test(erro);
+    const detail = result.detail ?? "";
+    const error = result.error ?? "";
+    const missingSetuid = /must be setuid root/i.test(`${detail}\n${error}`);
+    const missingPkexec = /pkexec not found/i.test(error);
 
-    if (semSetuid || semPkexec) {
-      const alternativa = await instalarComSenha();
-      if (alternativa.codigo === 0) return concluir();
-      if (/cancel|not authorized|authentication/i.test(alternativa.detalhe ?? "")) {
-        publicar({ estado: "erro", erro: "Autorização cancelada." });
-        return { error: "Autorização cancelada." };
+    if (missingSetuid || missingPkexec) {
+      const alternative = await installWithPassword();
+      if (alternative.code === 0) return finish();
+      if (/cancel|not authorized|authentication/i.test(alternative.detail ?? "")) {
+        publish({ estado: "erro", erro: "Authorization cancelled." });
+        return { error: "Authorization cancelled." };
       }
-      const motivo = semPkexec
-        ? "pkexec não encontrado"
-        : "pkexec não está configurado como setuid root";
-      const mensagem = `${motivo}. Instale manualmente: sudo apt-get install -y "${arquivo}"`;
-      publicar({ estado: "erro", erro: mensagem });
-      return { error: mensagem };
+      const reason = missingPkexec
+        ? "pkexec not found"
+        : "pkexec is not configured as setuid root";
+      const message = `${reason}. Install manually: sudo apt-get install -y "${file}"`;
+      publish({ estado: "erro", erro: message });
+      return { error: message };
     }
 
-    if (erro) {
-      publicar({ estado: "erro", erro });
-      return { error: erro };
+    if (error) {
+      publish({ estado: "erro", erro: error });
+      return { error: error };
     }
 
-    const mensagem = /cancel|not authorized|authentication/i.test(detalhe)
-      ? "Autorização cancelada."
-      : detalhe || `Não consegui instalar (código ${resultado.codigo}).`;
-    publicar({ estado: "erro", erro: mensagem });
-    return { error: mensagem };
+    const message = /cancel|not authorized|authentication/i.test(detail)
+      ? "Authorization cancelled."
+      : detail || `Could not install (code ${result.code}).`;
+    publish({ estado: "erro", erro: message });
+    return { error: message };
   };
 
-  const iniciar = (origem) => {
-    base = origem;
-    if (relogio) return estado;
+  const start = (origin) => {
+    base = origin;
+    if (timer) return state;
     inicial = setTimeout(() => {
       inicial = null;
-      void verificar();
-    }, esperaInicial);
-    relogio = setInterval(() => void verificar(), intervalo);
-    return estado;
+      void check();
+    }, initialWait);
+    timer = setInterval(() => void check(), interval);
+    return state;
   };
 
-  return { status: () => estado, iniciar, verificar, instalar, parar };
+  return { status: () => state, start, check, install, stop };
 }

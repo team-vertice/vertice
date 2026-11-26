@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { EventEmitter } from "node:events";
 import { describe, it } from "node:test";
-import { criarAtualizador, estadoIndisponivel } from "./updater.js";
+import { createUpdater, unavailableState } from "./updater.js";
 
 function fakeUpdater() {
   const updater = new EventEmitter();
@@ -10,85 +10,85 @@ function fakeUpdater() {
   };
   updater.checkForUpdates = async () => ({});
   updater.quitAndInstall = (...args) => {
-    updater.instalou = args;
+    updater.installed = args;
   };
   return updater;
 }
 
-function montar(opcoes = {}) {
+function setup(options = {}) {
   const app = { getVersion: () => "2.3.0" };
   const autoUpdater = fakeUpdater();
-  const estados = [];
-  const atualizador = criarAtualizador({
+  const states = [];
+  const updater = createUpdater({
     app,
     autoUpdater,
-    estaEmpacotado: true,
-    aoMudar: (estado) => estados.push(estado),
-    ...opcoes,
+    isPackaged: true,
+    onChange: (state) => states.push(state),
+    ...options,
   });
-  return { app, autoUpdater, atualizador, estados };
+  return { app, autoUpdater, updater, states };
 }
 
 describe("updater", () => {
   it("does not check in development", async () => {
-    const { atualizador, autoUpdater } = montar({ estaEmpacotado: false });
-    assert.equal(atualizador.status().estado, "indisponivel");
-    assert.equal(atualizador.status().motivo, "desenvolvimento");
-    assert.equal(await atualizador.verificar(), atualizador.status());
+    const { updater, autoUpdater } = setup({ isPackaged: false });
+    assert.equal(updater.status().estado, "indisponivel");
+    assert.equal(updater.status().motivo, "desenvolvimento");
+    assert.equal(await updater.check(), updater.status());
     assert.equal(autoUpdater.feed, undefined);
   });
 
   it("uses the configured server as the generic feed", () => {
-    const { atualizador, autoUpdater } = montar();
-    atualizador.iniciar("https://vertice.test/");
+    const { updater, autoUpdater } = setup();
+    updater.start("https://vertice.test/");
     assert.deepEqual(autoUpdater.feed, {
       provider: "generic",
       url: "https://vertice.test/updates",
     });
-    atualizador.parar();
+    updater.stop();
   });
 
   it("tracks download and becomes installable only when ready", async () => {
-    const { atualizador, autoUpdater } = montar();
-    atualizador.iniciar("https://vertice.test");
+    const { updater, autoUpdater } = setup();
+    updater.start("https://vertice.test");
 
     autoUpdater.emit("checking-for-update");
-    assert.equal(atualizador.status().estado, "verificando");
+    assert.equal(updater.status().estado, "verificando");
 
     autoUpdater.emit("update-available", { version: "2.4.0" });
-    assert.equal(atualizador.status().versao, "2.4.0");
+    assert.equal(updater.status().versao, "2.4.0");
 
     autoUpdater.emit("download-progress", { percent: 41.7 });
-    assert.equal(atualizador.status().percentual, 42);
+    assert.equal(updater.status().percentual, 42);
 
-    assert.deepEqual(atualizador.instalar(), {
-      error: "Nenhuma atualização pronta para instalar.",
+    assert.deepEqual(updater.install(), {
+      error: "No update ready to install.",
     });
-    assert.equal(autoUpdater.instalou, undefined);
+    assert.equal(autoUpdater.installed, undefined);
 
     autoUpdater.emit("update-downloaded", { version: "2.4.0" });
-    assert.equal(atualizador.status().estado, "pronta");
-    assert.deepEqual(atualizador.instalar(), { ok: true });
+    assert.equal(updater.status().estado, "pronta");
+    assert.deepEqual(updater.install(), { ok: true });
     // Like Discord/Steam: no NSIS wizard on restart.
     await new Promise((resolve) => setImmediate(resolve));
-    assert.deepEqual(autoUpdater.instalou, [true, true]);
+    assert.deepEqual(autoUpdater.installed, [true, true]);
 
-    atualizador.parar();
+    updater.stop();
   });
 
   it("maps a missing feed to unavailable instead of a scary error", () => {
-    const { atualizador, autoUpdater } = montar();
-    atualizador.iniciar("https://vertice.test");
+    const { updater, autoUpdater } = setup();
+    updater.start("https://vertice.test");
     autoUpdater.emit("error", new Error("404 Not Found"));
-    assert.equal(atualizador.status().estado, "indisponivel");
-    assert.equal(atualizador.status().motivo, "sem-feed");
-    atualizador.parar();
+    assert.equal(updater.status().estado, "indisponivel");
+    assert.equal(updater.status().motivo, "sem-feed");
+    updater.stop();
   });
 
   it("exports the reason used before the updater starts", () => {
-    assert.deepEqual(estadoIndisponivel("falha", "2.3.0"), {
+    assert.deepEqual(unavailableState("failure", "2.3.0"), {
       estado: "indisponivel",
-      motivo: "falha",
+      motivo: "failure",
       versaoAtual: "2.3.0",
     });
   });

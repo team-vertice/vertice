@@ -1,28 +1,28 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { MAXIMO_NA_PILHA, posicaoDaPilha } from "./notifications.js";
+import { MAX_STACK, stackPosition } from "./notifications.js";
 
-const area = { x: 0, y: 0, largura: 1920, altura: 1080 };
-const size = { largura: 340, altura: 84 };
+const area = { x: 0, y: 0, width: 1920, height: 1080 };
+const size = { width: 340, height: 84 };
 
 describe("notification stack", () => {
   it("the first sits in the bottom-right corner, with a margin", () => {
-    assert.deepEqual(posicaoDaPilha({ indice: 0, area, ...size }), { x: 1920 - 340 - 16, y: 1080 - 84 - 16 });
+    assert.deepEqual(stackPosition({ index: 0, area, ...size }), { x: 1920 - 340 - 16, y: 1080 - 84 - 16 });
   });
 
-  it("as seguintes sobem, sem sobrepor", () => {
-    const a = posicaoDaPilha({ indice: 0, area, ...size });
-    const b = posicaoDaPilha({ indice: 1, area, ...size });
+  it("the following ones move up without overlapping", () => {
+    const a = stackPosition({ index: 0, area, ...size });
+    const b = stackPosition({ index: 1, area, ...size });
     assert.equal(a.x, b.x);
     assert.equal(a.y - b.y, 84 + 10);
   });
 
   it("respects a work area that does not start at zero (second monitor)", () => {
-    const deslocada = { x: 1920, y: 0, largura: 1920, altura: 1080 };
-    assert.equal(posicaoDaPilha({ indice: 0, area: deslocada, ...size }).x, 1920 + 1920 - 340 - 16);
+    const shifted = { x: 1920, y: 0, width: 1920, height: 1080 };
+    assert.equal(stackPosition({ index: 0, area: shifted, ...size }).x, 1920 + 1920 - 340 - 16);
   });
 
   it("there is a limit on how many appear at once", () => {
-    assert.equal(MAXIMO_NA_PILHA, 4);
+    assert.equal(MAX_STACK, 4);
   });
 });
