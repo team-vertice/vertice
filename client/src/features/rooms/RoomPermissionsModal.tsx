@@ -39,10 +39,10 @@ interface Props {
 
 interface PermissionTarget {
   id: string;
-  nome: string;
+  name: string;
   detail: string;
-  cor?: string;
-  tipo: "todos" | "cargo" | "conta";
+  color?: string;
+  type: "all" | "role" | "account";
 }
 
 /**
@@ -57,46 +57,46 @@ const APPEARANCE = {
 
 const ALL_TARGET: PermissionTarget = {
   id: TARGET_ALL,
-  nome: "@todos",
+  name: "@todos",
   detail: "",
-  tipo: "todos",
+  type: "all",
 };
 
 function TargetButton({
-  alvo,
-  ativo,
-  temExcecao,
-  aoSelecionar,
+  target,
+  active,
+  hasException,
+  onSelect,
 }: {
-  alvo: PermissionTarget;
-  ativo: boolean;
-  temExcecao: boolean;
-  aoSelecionar: () => void;
+  target: PermissionTarget;
+  active: boolean;
+  hasException: boolean;
+  onSelect: () => void;
 }) {
   const { t } = useTranslation();
   const detail =
-    alvo.tipo === "todos"
+    target.type === "all"
       ? t("rooms.permissions.targetDefault")
-      : alvo.detail;
+      : target.detail;
   return (
     <button
       type="button"
       role="option"
-      aria-selected={ativo}
-      className={`room-permissions__target${ativo ? " is-active" : ""}`}
-      data-testid={`alvo-${alvo.id}`}
-      onClick={aoSelecionar}
+      aria-selected={active}
+      className={`room-permissions__target${active ? " is-active" : ""}`}
+      data-testid={`target-${target.id}`}
+      onClick={onSelect}
     >
       <span
-        className={`room-permissions__badge${alvo.tipo === "todos" ? " is-everyone" : ""}`}
-        style={alvo.cor ? { backgroundColor: alvo.cor } : undefined}
+        className={`room-permissions__badge${target.type === "all" ? " is-everyone" : ""}`}
+        style={target.color ? { backgroundColor: target.color } : undefined}
         aria-hidden="true"
       >
-        {alvo.tipo === "todos" ? "@" : alvo.nome.slice(0, 1).toUpperCase()}
+        {target.type === "all" ? "@" : target.name.slice(0, 1).toUpperCase()}
       </span>
-      <span className="room-permissions__name">{alvo.nome}</span>
+      <span className="room-permissions__name">{target.name}</span>
       <span className="room-permissions__type">{detail}</span>
-      {temExcecao && (
+      {hasException && (
         <span
           className="room-permissions__brand"
           aria-label={t("rooms.permissions.hasException")}
@@ -136,8 +136,8 @@ export function RoomPermissionsModal({ code, group = null, onClose }: Props) {
   const [vpnCapacity, setVpnCapacity] = useState(8);
   const roles = useRoomPermissions((state) => state.roles);
   const members = useRoomPermissions((state) => state.members);
-  const [alvo, setAlvo] = useState<string>(TARGET_ALL);
-  const [busca, setBusca] = useState("");
+  const [targetId, setTargetId] = useState<string>(TARGET_ALL);
+  const [search, setSearch] = useState("");
   const vpn = roomItem?.vpn;
   const [confirmingDelete, setConfirmingDelete] = useState(false);
 
@@ -153,8 +153,8 @@ export function RoomPermissionsModal({ code, group = null, onClose }: Props) {
 
   useEffect(() => {
     if (!identity) return;
-    setAlvo(TARGET_ALL);
-    setBusca("");
+    setTargetId(TARGET_ALL);
+    setSearch("");
     setConfirmingDelete(false);
     if (group) openGroupPermissions(group.id, group.nome);
     else if (code) openRoomPermissions(code);
@@ -167,7 +167,7 @@ export function RoomPermissionsModal({ code, group = null, onClose }: Props) {
     setVpnCapacity(vpn?.capacidade || 8);
   }, [vpn?.ativo, vpn?.capacidade, code]);
 
-  const term = busca.trim().toLowerCase();
+  const term = search.trim().toLowerCase();
   const visibleRoles = useMemo(
     () =>
       roles.filter(
@@ -187,24 +187,24 @@ export function RoomPermissionsModal({ code, group = null, onClose }: Props) {
       ALL_TARGET,
       ...roles.map((role) => ({
         id: roleTarget(role.id),
-        nome: roleDisplayName(role, t),
+        name: roleDisplayName(role, t),
         detail: t("rooms.permissions.targetRole"),
-        cor: role.color,
-        tipo: "cargo" as const,
+        color: role.color,
+        type: "role" as const,
       })),
       ...members.map((member) => ({
         id: accountTarget(member.accountId),
-        nome: member.userName,
+        name: member.userName,
         detail: member.owner
           ? t("rooms.permissions.targetOwner")
           : t("rooms.permissions.targetAccount"),
-        tipo: "conta" as const,
+        type: "account" as const,
       })),
     ],
     [roles, members, t],
   );
 
-  const selected = allTargets.find((item) => item.id === alvo) ?? ALL_TARGET;
+  const selected = allTargets.find((item) => item.id === targetId) ?? ALL_TARGET;
   // The server sends the catalog with texts in Portuguese (old contract).
   // When the key is known, the text leaves the client's locale.
   const keys = useMemo(() => {
@@ -234,15 +234,15 @@ export function RoomPermissionsModal({ code, group = null, onClose }: Props) {
       });
   }, [catalog, t, group, roomType]);
   const groups = useMemo(() => {
-    const ordem = ["geral", "texto", "voz"] as const;
-    return ordem
+    const order = ["geral", "texto", "voz"] as const;
+    return order
       .map((category) => ({
         category,
         items: keys.filter((item) => item.category === category),
       }))
       .filter((item) => item.items.length > 0);
   }, [keys]);
-  const exceptionCount = Object.keys(permissions?.[alvo] ?? {}).length;
+  const exceptionCount = Object.keys(permissions?.[targetId] ?? {}).length;
   // It only makes sense to complain about a search without results: server without roles (mode
   // local) only shows @todos, and that is "nothing found".
   const nothingFound =
@@ -252,15 +252,15 @@ export function RoomPermissionsModal({ code, group = null, onClose }: Props) {
  * Send the change to the room or group, depending on the open screen.
  */
   const applyPermission = (key: RoomPermission, value: PermissionValue | null) => {
-    if (group) setGroupPermission(group.id, alvo, key, value);
-    else if (code) setRoomPermission(code, alvo, key, value);
+    if (group) setGroupPermission(group.id, targetId, key, value);
+    else if (code) setRoomPermission(code, targetId, key, value);
   };
 
   /**
  * What the group decides for the chosen target — only when the room inherits.
  */
   const fromGroup = (key: RoomPermission): PermissionValue | undefined =>
-    !editingGroup && inheritsGroup ? roomGroup?.permissions?.[alvo]?.[key] : undefined;
+    !editingGroup && inheritsGroup ? roomGroup?.permissions?.[targetId]?.[key] : undefined;
 
   return (
     <Modal
@@ -339,7 +339,7 @@ export function RoomPermissionsModal({ code, group = null, onClose }: Props) {
                 aria-label={t("rooms.permissions.inherit", {
                   grupo: roomGroup.name,
                 })}
-                className={`room-permissions__switch${inheritsGroup ? " is-ligado" : ""}`}
+                className={`room-permissions__switch${inheritsGroup ? " is-on" : ""}`}
                 data-testid="room-inherit-group"
                 disabled={saving}
                 onClick={() => code && setRoomInheritance(code, !inheritsGroup)}
@@ -416,11 +416,11 @@ export function RoomPermissionsModal({ code, group = null, onClose }: Props) {
             </label>
 
             <div className="room-permissions__network-limit">
-              <label htmlFor="limite-rede-sala">
+              <label htmlFor="room-network-limit-input">
                 {t("rooms.permissions.vpnLimit")}
               </label>
               <select
-                id="limite-rede-sala"
+                id="room-network-limit-input"
                 className="modal-select"
                 data-testid="room-network-limit"
                 value={vpnCapacity}
@@ -475,9 +475,9 @@ export function RoomPermissionsModal({ code, group = null, onClose }: Props) {
               className="room-permissions__search"
               placeholder={t("rooms.permissions.search")}
               aria-label={t("rooms.permissions.search")}
-              value={busca}
+              value={search}
               data-testid="room-permissions-search"
-              onChange={(event) => setBusca(event.target.value)}
+              onChange={(event) => setSearch(event.target.value)}
             />
             <div
               className="room-permissions__scroll"
@@ -488,10 +488,10 @@ export function RoomPermissionsModal({ code, group = null, onClose }: Props) {
                 {t("rooms.permissions.general")}
               </p>
               <TargetButton
-                alvo={ALL_TARGET}
-                ativo={alvo === ALL_TARGET.id}
-                temExcecao={Boolean(permissions?.[ALL_TARGET.id])}
-                aoSelecionar={() => setAlvo(ALL_TARGET.id)}
+                target={ALL_TARGET}
+                active={targetId === ALL_TARGET.id}
+                hasException={Boolean(permissions?.[ALL_TARGET.id])}
+                onSelect={() => setTargetId(ALL_TARGET.id)}
               />
 
               {visibleRoles.length > 0 && (
@@ -505,16 +505,16 @@ export function RoomPermissionsModal({ code, group = null, onClose }: Props) {
                     return (
                       <TargetButton
                         key={id}
-                        alvo={{
+                        target={{
                           id,
-                          nome: roleDisplayName(role, t),
+                          name: roleDisplayName(role, t),
                           detail: t("rooms.permissions.targetRole"),
-                          cor: role.color,
-                          tipo: "cargo",
+                          color: role.color,
+                          type: "role",
                         }}
-                        ativo={alvo === id}
-                        temExcecao={Boolean(permissions?.[id])}
-                        aoSelecionar={() => setAlvo(id)}
+                        active={targetId === id}
+                        hasException={Boolean(permissions?.[id])}
+                        onSelect={() => setTargetId(id)}
                       />
                     );
                   })}
@@ -532,17 +532,17 @@ export function RoomPermissionsModal({ code, group = null, onClose }: Props) {
                     return (
                       <TargetButton
                         key={id}
-                        alvo={{
+                        target={{
                           id,
-                          nome: member.userName,
+                          name: member.userName,
                           detail: member.owner
                             ? t("rooms.permissions.targetOwner")
                             : t("rooms.permissions.targetAccount"),
-                          tipo: "conta",
+                          type: "account",
                         }}
-                        ativo={alvo === id}
-                        temExcecao={Boolean(permissions?.[id])}
-                        aoSelecionar={() => setAlvo(id)}
+                        active={targetId === id}
+                        hasException={Boolean(permissions?.[id])}
+                        onSelect={() => setTargetId(id)}
                       />
                     );
                   })}
@@ -551,7 +551,7 @@ export function RoomPermissionsModal({ code, group = null, onClose }: Props) {
 
               {nothingFound && (
                 <p className="room-permissions__empty">
-                  {t("rooms.permissions.nothingFound", { busca })}
+                  {t("rooms.permissions.nothingFound", { busca: search })}
                 </p>
               )}
             </div>
@@ -560,23 +560,23 @@ export function RoomPermissionsModal({ code, group = null, onClose }: Props) {
           <section
             className="room-permissions__detail"
             aria-label={t("rooms.room.permissions", {
-              nome: selected.nome,
+              nome: selected.name,
             })}
           >
             <header className="room-permissions__header">
               <span
-                className={`room-permissions__avatar${selected.tipo === "todos" ? " is-everyone" : ""}`}
-                style={selected.cor ? { backgroundColor: selected.cor } : undefined}
+                className={`room-permissions__avatar${selected.type === "all" ? " is-everyone" : ""}`}
+                style={selected.color ? { backgroundColor: selected.color } : undefined}
                 aria-hidden="true"
               >
-                {selected.tipo === "todos"
+                {selected.type === "all"
                   ? "@"
-                  : selected.nome.slice(0, 1).toUpperCase()}
+                  : selected.name.slice(0, 1).toUpperCase()}
               </span>
               <span className="room-permissions__identity">
-                <strong>{selected.nome}</strong>
+                <strong>{selected.name}</strong>
                 <small>
-                  {selected.tipo === "todos"
+                  {selected.type === "all"
                     ? t("rooms.permissions.targetDefault")
                     : selected.detail}
                 </small>
@@ -600,22 +600,22 @@ export function RoomPermissionsModal({ code, group = null, onClose }: Props) {
                   {t(`rooms.permissions.categories.${category}`)}
                 </h4>
                 {items.map((item) => {
-              const atual =
-                exceptionValue(permissions, alvo, item.key as RoomPermission) ?? null;
-              const herdado = fromGroup(item.key);
+              const current =
+                exceptionValue(permissions, targetId, item.key as RoomPermission) ?? null;
+              const inherited = fromGroup(item.key);
               return (
                 <article className="room-permissions__card" key={item.key}>
                   <div className="room-permissions__card-text">
                     <strong>{item.label}</strong>
                     <small>{item.description}</small>
-                    {!atual && herdado && (
+                    {!current && inherited && (
                       <small
                         className="room-permissions__inherited"
-                        data-testid={`room-permission-${item.key}-do-group`}
+                        data-testid={`room-permission-${item.key}-of-group`}
                       >
                         {t("rooms.permissions.fromGroup", {
                           valor:
-                            herdado === "permitir"
+                            inherited === "permitir"
                               ? t("rooms.permissions.allow")
                               : t("rooms.permissions.deny"),
                         })}
@@ -634,11 +634,11 @@ export function RoomPermissionsModal({ code, group = null, onClose }: Props) {
                         <button
                           key={testKey}
                           type="button"
-                          data-valor={testKey}
-                          className={atual === value ? "is-active" : ""}
-                          aria-pressed={atual === value}
+                          data-value={testKey}
+                          className={current === value ? "is-active" : ""}
+                          aria-pressed={current === value}
                           disabled={saving}
-                          data-testid={`room-permission-${alvo}-${item.key}-${testKey}`}
+                          data-testid={`room-permission-${targetId}-${item.key}-${testKey}`}
                           onClick={() => applyPermission(item.key as RoomPermission, value)}
                         >
                           <span aria-hidden="true">{appearance.icon}</span>

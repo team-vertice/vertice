@@ -57,9 +57,9 @@ describe("room permissions", () => {
     abrirStore();
     render(<RoomPermissionsModal code="PATIO" onClose={() => {}} />);
     expect(rooms.openRoomPermissions).toHaveBeenCalledWith("PATIO");
-    expect(screen.getByTestId("alvo-@all")).toBeInTheDocument();
-    expect(screen.getByTestId("alvo-cargo:membro")).toBeInTheDocument();
-    expect(screen.getByTestId("alvo-conta:c1")).toBeInTheDocument();
+    expect(screen.getByTestId("target-@all")).toBeInTheDocument();
+    expect(screen.getByTestId("target-cargo:membro")).toBeInTheDocument();
+    expect(screen.getByTestId("target-conta:c1")).toBeInTheDocument();
   });
 
   it("deny access in @all goes to the server with the target and key", async () => {
@@ -78,8 +78,8 @@ describe("room permissions", () => {
     abrirStore({ permissions: { "@all": { acessar: "negar" } } });
     render(<RoomPermissionsModal code="PATIO" onClose={() => {}} />);
     // The excepted target is marked.
-    expect(screen.getByTestId("alvo-@all")).toHaveTextContent("•");
-    await userEvent.click(screen.getByTestId("alvo-cargo:membro"));
+    expect(screen.getByTestId("target-@all")).toHaveTextContent("•");
+    await userEvent.click(screen.getByTestId("target-cargo:membro"));
     await userEvent.click(screen.getByTestId("room-permission-cargo:membro-conversar-permitir"));
     expect(rooms.setRoomPermission).toHaveBeenCalledWith(
       "PATIO",
@@ -158,7 +158,7 @@ describe("room permissions", () => {
       group: { id: "g-voz", name: "Salas de voz", permissions: { "@all": { conversar: "negar" } } },
     });
     render(<RoomPermissionsModal code="PATIO" onClose={() => {}} />);
-    expect(screen.getByTestId("room-permission-conversar-do-group")).toHaveTextContent(
+    expect(screen.getByTestId("room-permission-conversar-of-group")).toHaveTextContent(
       /do grupo: negar/i,
     );
   });
