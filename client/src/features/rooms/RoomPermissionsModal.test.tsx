@@ -173,7 +173,7 @@ describe("room permissions", () => {
     render(
       <RoomPermissionsModal
         code={null}
-        group={{ id: "g-voz", nome: "Salas de voz" }}
+        group={{ id: "g-voz", name: "Salas de voz" }}
         onClose={() => {}}
       />,
     );

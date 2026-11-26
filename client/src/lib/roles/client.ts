@@ -3,7 +3,7 @@
 // neither WebRTC nor audio.
 import { translateServerMessage } from "@/lib/serverMessages";
 import { useRoles } from "@/stores/roles";
-import type { ClientMessage, ServerMessage } from "@/types/signaling-internal";
+import type { ClientMessage, ServerMessage } from "@/types/signaling";
 
 export interface RolesChannel {
   onMessage: (listener: (message: ServerMessage) => void) => () => void;

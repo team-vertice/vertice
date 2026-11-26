@@ -9,7 +9,7 @@ import {
   type RoomPermissions,
   type PermissionValue,
 } from "@/types/roles";
-import type { RoomMember } from "@/types/signaling-internal";
+import type { RoomMember } from "@/types/signaling";
 
 export interface CatalogItem {
   key: RoomPermission;

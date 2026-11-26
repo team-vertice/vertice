@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
 import { useCall } from "@/stores/call";
-import type { RoomSummary } from "@/types/signaling-internal";
+import type { RoomSummary } from "@/types/signaling";
 import { RoomPreview } from "./RoomPreview";
 
 const ROOM: RoomSummary = {

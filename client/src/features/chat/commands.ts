@@ -1,7 +1,7 @@
 // Bot commands in composer: discover the `!cmd` part in typing,
 // filter what the channel bots announce and exchange it for the chosen command.
 // Pure functions — the component only draws, and the test does not need DOM.
-import type { BotWithCommands } from "@/types/signaling-internal";
+import type { BotWithCommands } from "@/types/signaling";
 
 export interface CommandInProgress {
   /**

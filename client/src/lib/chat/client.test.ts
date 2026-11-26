@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useCall } from "@/stores/call";
 import { useChat } from "@/stores/chat";
 import type { ChatMessage } from "@/types/chat";
-import type { ClientMessage, ServerMessage } from "@/types/signaling-internal";
+import type { ClientMessage, ServerMessage } from "@/types/signaling";
 import {
   openTextRoom,
   uploadFile,

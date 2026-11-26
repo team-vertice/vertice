@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { useRoles } from "@/stores/roles";
-import type { ServerMessage } from "@/types/signaling-internal";
+import type { ServerMessage } from "@/types/signaling";
 import { createRole, connectRoles, listRoles } from "./client";
 
 function fakeChannel() {

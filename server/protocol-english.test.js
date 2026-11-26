@@ -62,7 +62,7 @@ describe("English room wire", () => {
           id: "g1",
           groupName: "Salas",
           rooms: ["PATIO"],
-          permissions: { "@all": { access: "allow" } },
+          permissions: { "@all": { acessar: "permitir" } },
         },
       ],
       loose: ["MURAL"],
@@ -88,8 +88,8 @@ describe("English room wire", () => {
     assert.equal(wire.type, "room:permissions");
     assert.equal(wire.permanent, false);
     assert.equal(wire.inheritsGroup, true);
-    assert.deepEqual(wire.permissions, { "role:dj": { access: "allow" } });
-    assert.deepEqual(wire.group.permissions, { "@all": { chat: "deny" } });
+    assert.deepEqual(wire.permissions, { "cargo:dj": { acessar: "permitir" } });
+    assert.deepEqual(wire.group.permissions, { "@all": { conversar: "negar" } });
     assert.deepEqual(wire.catalog, [
       { key: "acessar", label: "Ver", description: "Ver a sala", category: "geral" },
     ]);
@@ -97,13 +97,13 @@ describe("English room wire", () => {
     assert.equal(wire.members[0].userName, "ana");
   });
 
-  it("accepts the English permission updates", () => {
+  it("accepts the opaque permission updates", () => {
     const internal = fromEnglish({
       type: "room:permission",
       code: "PATIO",
-      target: "role:dj",
-      key: "access",
-      value: "allow",
+      target: "cargo:dj",
+      key: "acessar",
+      value: "permitir",
     });
     assert.equal(internal.type, "sala:permissao");
     assert.equal(internal.alvo, "cargo:dj");

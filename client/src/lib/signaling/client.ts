@@ -8,8 +8,7 @@ import { CONNECTION, PROTOCOL, VERSION } from "@/config";
 import { savedServer } from "@/lib/server-url";
 import { i18n } from "@/i18n";
 import { translateServerMessage } from "@/lib/serverMessages";
-import { fromWire, toWire } from "@/lib/protocol";
-import type { ClientMessage, ServerMessage } from "@/types/signaling-internal";
+import type { ClientMessage, ServerMessage } from "@/types/signaling";
 
 type Listener = (message: ServerMessage) => void;
 
@@ -85,8 +84,6 @@ export class SignalingClient {
  */
   server: { protocol: number; version: string } | null = null;
   private presented = false;
-  /** The server accepted `?wire=en` and speaks English. */
-  private wireEnglish = false;
   private latencyTimer: number | null = null;
   private latency: number | null = null;
   private onMeasure: ((ms: number | null) => void) | null = null;
@@ -115,11 +112,11 @@ export class SignalingClient {
       // after knowing who arrived, and we only trust after knowing where
       // we landed.
       this.presented = false;
-      this.send({ type: "cliente", protocolo: PROTOCOL, versao: VERSION, wire: "en" });
+      this.send({ type: "client", protocol: PROTOCOL, version: VERSION });
       this.measureLatency();
 
       if (this.seatToken && this.roomToResume) {
-        this.send({ type: "retomar", token: this.seatToken });
+        this.send({ type: "resume", token: this.seatToken });
         return;
       }
       // Published server: first tries the session that survived the reload.
@@ -152,21 +149,19 @@ export class SignalingClient {
         this.update({ connected: true, reconnecting: false, gaveUp: false });
       let message: ServerMessage;
       try {
-        const raw = JSON.parse(String(data)) as ServerMessage & { wire?: string };
-        if (raw.type === "vertice" && raw.wire === "en") this.wireEnglish = true;
-        message = this.wireEnglish ? fromWire<ServerMessage>(raw) : raw;
+        message = JSON.parse(String(data)) as ServerMessage;
       } catch (failure) {
         console.error("Ignored server message:", failure);
         return;
       }
       if (message.type === "vertice") {
-        this.server = { protocol: message.protocolo, version: message.versao };
-        this.presented = message.protocolo === PROTOCOL;
+        this.server = { protocol: message.protocol, version: message.version };
+        this.presented = message.protocol === PROTOCOL;
         if (!this.presented) {
           this.refuse(
             i18n.t("incompatibility.versionMismatch", {
-              versaoServidor: message.versao,
-              protocoloServidor: message.protocolo,
+              versaoServidor: message.version,
+              protocoloServidor: message.protocol,
               versaoApp: VERSION,
               protocoloApp: PROTOCOL,
             }),
@@ -178,7 +173,7 @@ export class SignalingClient {
         this.refuse(translateServerMessage(message.message));
         return;
       }
-      if (message.type === "eco") {
+      if (message.type === "echo") {
         this.recordLatency(Date.now() - message.t);
         return;
       }
@@ -355,7 +350,7 @@ export class SignalingClient {
     this.stopMeasuring();
     const measure = () => {
       if (this.socket?.readyState !== WebSocket.OPEN) return;
-      this.send({ type: "eco", t: Date.now() });
+      this.send({ type: "echo", t: Date.now() });
     };
     measure();
     this.latencyTimer = window.setInterval(
@@ -387,7 +382,7 @@ export class SignalingClient {
 
   send(message: ClientMessage): boolean {
     if (this.socket?.readyState !== WebSocket.OPEN) return false;
-    this.socket.send(JSON.stringify(toWire(message)));
+    this.socket.send(JSON.stringify(message));
     return true;
   }
 

@@ -2,6 +2,8 @@
 // ambiguous cases apart: guestName, roomName, userName, messageText.
 const TYPE = {
   resume: "retomar",
+  client: "cliente",
+  echo: "eco",
   renew: "renovar",
   authenticate: "autenticar",
   "account:profile": "conta:perfil",
@@ -162,51 +164,6 @@ function base(value) {
   return out;
 }
 
-function permissions(value) {
-  if (!value || typeof value !== "object" || Array.isArray(value)) return value;
-  const out = {};
-  for (const [target, rules] of Object.entries(value)) {
-    const name = target.startsWith("role:") ? `cargo:${target.slice(5)}` : target.startsWith("account:") ? `conta:${target.slice(8)}` : target;
-    if (!rules || typeof rules !== "object" || Array.isArray(rules)) { out[name] = rules; continue; }
-    const table = {};
-    for (const [key, rule] of Object.entries(rules)) {
-      const k = key === "access" ? "acessar" : key === "chat" ? "conversar" : key;
-      table[k] = typeof rule === "string" && VALUE[rule] ? VALUE[rule] : rule;
-    }
-    out[name] = table;
-  }
-  return out;
-}
-
-/** Internal Portuguese permission table → English wire. */
-function permissionsEn(value) {
-  if (!value || typeof value !== "object" || Array.isArray(value)) return value;
-  const out = {};
-  for (const [target, rules] of Object.entries(value)) {
-    const name = target.startsWith("cargo:")
-      ? `role:${target.slice(6)}`
-      : target.startsWith("conta:")
-        ? `account:${target.slice(6)}`
-        : target;
-    if (!rules || typeof rules !== "object" || Array.isArray(rules)) {
-      out[name] = rules;
-      continue;
-    }
-    const table = {};
-    for (const [key, rule] of Object.entries(rules)) {
-      const k = key === "acessar" ? "access" : key === "conversar" ? "chat" : key;
-      table[k] =
-        rule === "permitir" ? "allow" : rule === "negar" ? "deny" : rule;
-    }
-    out[name] = table;
-  }
-  return out;
-}
-
-const permissionKeyEn = (key) =>
-  key === "acessar" ? "access" : key === "conversar" ? "chat" : key;
-const permissionValueEn = (value) =>
-  value === "permitir" ? "allow" : value === "negar" ? "deny" : value;
 
 /** English wire → internal names. A Portuguese message passes through. */
 export function fromEnglish(message) {
@@ -217,7 +174,7 @@ export function fromEnglish(message) {
   const out = base(message);
   if (TYPE[type]) out.type = TYPE[type];
 
-  if (type === "cliente" && message.protocol !== undefined) {
+  if ((type === "cliente" || type === "client") && message.protocol !== undefined) {
     out.protocolo = message.protocol;
     out.versao = message.version;
     delete out.protocol;
@@ -237,7 +194,7 @@ export function fromEnglish(message) {
     delete out.roomName;
   }
   if (type === "room:permissions" || type === "room:group:permissions") {
-    if (message.permissions !== undefined) out.permissoes = permissions(message.permissions);
+    if (message.permissions !== undefined) out.permissoes = message.permissions;
     if (message.groupId !== undefined) {
       out.grupoId = message.groupId;
       delete out.groupId;
@@ -248,22 +205,6 @@ export function fromEnglish(message) {
       out.grupoId = message.groupId;
       delete out.groupId;
     }
-    if (message.target !== undefined) {
-      out.alvo = message.target.startsWith("role:")
-        ? `cargo:${message.target.slice(5)}`
-        : message.target.startsWith("account:")
-          ? `conta:${message.target.slice(8)}`
-          : message.target;
-      delete out.target;
-    }
-    if (message.key !== undefined) {
-      out.chave = message.key === "access" ? "acessar" : message.key === "chat" ? "conversar" : message.key;
-      delete out.key;
-    }
-    if (message.value !== undefined) {
-      out.valor = message.value === "allow" ? "permitir" : message.value === "deny" ? "negar" : message.value;
-      delete out.value;
-    }
   }
   if (type === "room:groups:save" && message.layout && typeof message.layout === "object") {
     const layout = message.layout;
@@ -273,7 +214,7 @@ export function fromEnglish(message) {
         ...base(group),
         ...(group.groupName !== undefined ? { nome: group.groupName } : {}),
         ...(Array.isArray(group.rooms) ? { salas: group.rooms } : {}),
-        ...(group.permissions !== undefined ? { permissoes: permissions(group.permissions) } : {}),
+        ...(group.permissions !== undefined ? { permissoes: group.permissions } : {}),
       }));
     }
     if (Array.isArray(layout.loose)) out.layout.soltas = layout.loose;
@@ -449,7 +390,7 @@ const ENGLISH_TYPES = new Set([
   "google:desafio", "conta:perfil", "conta:erro", "signal", "ping", "shake",
   "sala:rede:estado", "sala:rede:credenciais", "sala:grupos",
   "sala:permissoes", "sala:grupo:permissoes", "efeito:novo",
-  "efeito:removido", "efeito:tocou",
+  "efeito:removido", "efeito:tocou", "eco",
 ]);
 
 export function toEnglish(message) {
@@ -460,6 +401,7 @@ export function toEnglish(message) {
 
   if (type === "vertice")
     return { type, protocol: message.protocolo, version: message.versao };
+  if (type === "eco") return { type: "echo", t: message.t };
   if (type === "rooms")
     return { ...baseEn(message), rooms: (message.rooms ?? []).map(roomEn) };
   if (type === "auth-config") {
@@ -618,7 +560,7 @@ export function toEnglish(message) {
               groupName: group.nome,
               rooms: group.salas ?? [],
               ...(group.permissoes !== undefined
-                ? { permissions: permissionsEn(group.permissoes) }
+                ? { permissions: group.permissoes }
                 : {}),
             })),
             loose: layout.soltas ?? [],
@@ -633,13 +575,13 @@ export function toEnglish(message) {
       ...baseEn(message),
       type: "room:permissions",
       permanent: message.permanente,
-      permissions: permissionsEn(message.permissoes ?? {}),
+      permissions: message.permissoes ?? {},
       inheritsGroup: message.herdaGrupo,
       group: message.grupo
         ? {
             id: message.grupo.id,
             name: message.grupo.nome,
-            permissions: permissionsEn(message.grupo.permissoes ?? {}),
+            permissions: message.grupo.permissoes ?? {},
           }
         : null,
       catalog: (message.catalogo ?? []).map((item) => ({
@@ -661,7 +603,7 @@ export function toEnglish(message) {
       type: "room:group:permissions",
       groupId: message.grupoId,
       name: message.nome,
-      permissions: permissionsEn(message.permissoes ?? {}),
+      permissions: message.permissoes ?? {},
       catalog: (message.catalogo ?? []).map((item) => ({
         key: item.chave,
         label: item.rotulo,

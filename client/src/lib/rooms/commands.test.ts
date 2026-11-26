@@ -2,7 +2,7 @@
 // when the room disappears. The dummy channel imitates the signaling socket.
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { useCommands } from "@/stores/commands";
-import type { ClientMessage, ServerMessage } from "@/types/signaling-internal";
+import type { ClientMessage, ServerMessage } from "@/types/signaling";
 import { connectCommands, requestCommands } from "./commands";
 
 function fakeChannel() {

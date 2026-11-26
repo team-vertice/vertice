@@ -5,7 +5,7 @@ import { i18n } from "@/i18n";
 import { useCall } from "@/stores/call";
 import { useChat } from "@/stores/chat";
 import { useGroups } from "@/stores/groups";
-import type { RoomSummary } from "@/types/signaling-internal";
+import type { RoomSummary } from "@/types/signaling";
 import { Sidebar } from "./Sidebar";
 
 vi.mock("@/lib/runtime", () => ({
@@ -56,7 +56,7 @@ const rooms: RoomSummary[] = [
 
 const mount = (
   onManageRoom: (code: string) => void = () => {},
-  onManageGroup: (group: { id: string; nome: string }) => void = () => {},
+  onManageGroup: (group: { id: string; name: string }) => void = () => {},
   onHome?: () => void,
 ) =>
   render(
@@ -73,23 +73,32 @@ const mount = (
  * Layout with fixed ids: everyday groups, with voice and text already separated.
  */
 const LAYOUT = {
-  grupos: [
-    { id: "g-voz", nome: "Salas de voz", salas: ["PATIO", "ESTUDIO", "COFRE"] },
-    { id: "g-texto", nome: "Canais de texto", salas: ["MURAL"] },
+  groups: [
+    { id: "g-voz", groupName: "Salas de voz", rooms: ["PATIO", "ESTUDIO", "COFRE"] },
+    { id: "g-texto", groupName: "Canais de texto", rooms: ["MURAL"] },
   ],
-  soltas: [] as string[],
+  loose: [] as string[],
 };
 
 /**
  * Layout that went to the server (here, to the local cache).
  */
-const readLayout = () =>
-  JSON.parse(localStorage.getItem(STORAGE.roomGroups) ?? "{}") as {
-    grupos: { id: string; nome: string; salas: string[] }[];
-    soltas: string[];
+const readLayout = () => {
+  const raw = JSON.parse(localStorage.getItem(STORAGE.roomGroups) ?? "{}");
+  return {
+    groups: (raw.grupos ?? raw.groups ?? []).map((group: any) => ({
+      id: group.id,
+      groupName: group.nome ?? group.groupName,
+      rooms: group.salas ?? group.rooms ?? [],
+    })),
+    loose: raw.soltas ?? raw.loose ?? [],
+  } as {
+    groups: { id: string; groupName: string; rooms: string[] }[];
+    loose: string[];
   };
+};
 
-const groupRooms = (index: number) => readLayout().grupos[index]?.salas ?? [];
+const groupRooms = (index: number) => readLayout().groups[index]?.rooms ?? [];
 
 /**
  * Center of simulated range of a room (or any target with date code).
@@ -361,8 +370,8 @@ describe("list of rooms with participants", () => {
     fireEvent.pointerUp(document.body, { pointerId: 1, clientY: patio.top + 4 });
 
     const layout = readLayout();
-    expect(layout.grupos[0]?.salas).toEqual(["MURAL", "PATIO", "ESTUDIO", "COFRE"]);
-    expect(layout.grupos[1]?.salas).toEqual([]);
+    expect(layout.groups[0]?.rooms).toEqual(["MURAL", "PATIO", "ESTUDIO", "COFRE"]);
+    expect(layout.groups[1]?.rooms).toEqual([]);
     const voice = document.querySelector('[data-group="g-voz"]') as HTMLElement;
     expect(within(voice).getByTestId("room-MURAL")).toBeInTheDocument();
   });
@@ -386,8 +395,8 @@ describe("list of rooms with participants", () => {
     mount();
     // Default groups exist on the screen and go to the server — they are where the
     // rooms will be able to inherit permissions.
-    expect(readLayout().grupos.map((group) => group.id)).toHaveLength(2);
-    expect(readLayout().grupos[0]?.salas.length).toBeGreaterThan(0);
+    expect(readLayout().groups.map((group) => group.id)).toHaveLength(2);
+    expect(readLayout().groups[0]?.rooms.length).toBeGreaterThan(0);
   });
 
   it("guest does not send any layout to the server", () => {
@@ -400,14 +409,14 @@ describe("list of rooms with participants", () => {
     const onManageGroup = vi.fn();
     mount(() => {}, onManageGroup);
     fireEvent.click(screen.getByTestId("group-permissions-g-voz"));
-    expect(onManageGroup).toHaveBeenCalledWith({ id: "g-voz", nome: "Salas de voz" });
+    expect(onManageGroup).toHaveBeenCalledWith({ id: "g-voz", name: "Salas de voz" });
   });
 
   it("the arrows in the group handle move up and down the entire category", () => {
     mount();
     const handle = screen.getByTestId("move-group-g-texto");
     fireEvent.keyDown(handle, { key: "ArrowUp" });
-    expect(readLayout().grupos.map((group) => group.id)).toEqual([
+    expect(readLayout().groups.map((group) => group.id)).toEqual([
       "g-texto",
       "g-voz",
     ]);
@@ -416,7 +425,7 @@ describe("list of rooms with participants", () => {
     expect(groupRooms(1)).toEqual(["PATIO", "ESTUDIO", "COFRE"]);
 
     fireEvent.keyDown(handle, { key: "ArrowDown" });
-    expect(readLayout().grupos.map((group) => group.id)).toEqual([
+    expect(readLayout().groups.map((group) => group.id)).toEqual([
       "g-voz",
       "g-texto",
     ]);
@@ -430,7 +439,7 @@ describe("list of rooms with participants", () => {
     // Pointer in the middle of the first group: the second enters before it.
     fireEvent.pointerMove(window, { clientY: 20 });
     fireEvent.pointerUp(window);
-    expect(readLayout().grupos.map((group) => group.id)).toEqual([
+    expect(readLayout().groups.map((group) => group.id)).toEqual([
       "g-texto",
       "g-voz",
     ]);
@@ -469,7 +478,7 @@ describe("list of rooms with participants", () => {
     fireEvent.change(field, { target: { value: "Música" } });
     fireEvent.keyDown(field, { key: "Enter" });
     expect(screen.getByText("Música")).toBeInTheDocument();
-    expect(readLayout().grupos.map((group) => group.nome)).toEqual([
+    expect(readLayout().groups.map((group) => group.groupName)).toEqual([
       "Salas de voz",
       "Canais de texto",
       "Música",
@@ -517,7 +526,7 @@ describe("list of rooms with participants", () => {
 
   it("empty group shows a target for dragging", () => {
     useGroups.setState({
-      layout: { grupos: [...LAYOUT.grupos, { id: "g-vazio", nome: "Vazio", salas: [] }], soltas: [] },
+      layout: { groups: [...LAYOUT.groups, { id: "g-vazio", groupName: "Vazio", rooms: [] }], loose: [] },
       canEdit: true,
       received: true,
     });

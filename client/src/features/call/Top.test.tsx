@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useCall } from "@/stores/call";
 import { useChat } from "@/stores/chat";
-import type { Room, RoomSummary } from "@/types/signaling-internal";
+import type { Room, RoomSummary } from "@/types/signaling";
 import { TopBar } from "./Top";
 
 const PATIO: RoomSummary = {

@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
 import { usePeople } from "@/stores/people";
-import type { ChannelPerson } from "@/types/signaling-internal";
+import type { ChannelPerson } from "@/types/signaling";
 import { PeopleList } from "./PeopleList";
 
 const PEOPLE: ChannelPerson[] = [

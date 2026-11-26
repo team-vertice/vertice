@@ -243,7 +243,7 @@ export type ServerMessage =
   | { type: "session"; id: string; token?: string }
   | { type: "ice-config"; servers: RTCIceServer[] }
   | { type: "vertice"; protocol: number; version: string }
-  | { type: "eco"; t: number }
+  | { type: "echo"; t: number }
   | { type: "incompatible"; message: string; protocol: number; version: string }
   | { type: "rooms"; rooms: RoomSummary[] }
   | {
@@ -288,10 +288,10 @@ export type ServerMessage =
  */
       origin?: string;
     }
-  | { type: "role:list"; roles: Role[]; myMaxRole: number }
+  | { type: "role:listed"; roles: Role[]; myMaxRole: number }
   | { type: "role:created" | "role:updated"; role: Role }
   | { type: "role:removed"; id: string }
-  | { type: "member:list"; members: ServerMember[] }
+  | { type: "member:listed"; members: ServerMember[] }
   | { type: "member:updated"; member: ServerMember }
   | { type: "room-created"; code: string; roomName?: string; kind?: "voice" | "text"; protected?: boolean; temporary?: boolean; vpn?: RoomVpn }
   | { type: "password-required"; code: string; wrongAttempt: boolean; text?: boolean }
@@ -475,9 +475,17 @@ export type ClientMessage =
   | { type: "member:roles"; accountId: string }
   | { type: "member:assign"; accountId: string; roleId: string }
   | { type: "member:remove"; accountId: string; roleId: string }
+  | {
+      type: "moderation:user";
+      action: "ban" | "mute" | "deafen";
+      target: { id?: string; accountId?: string; name?: string; tag?: string };
+      targetType?: "ip" | "tag";
+      value?: boolean;
+      reason?: string;
+    }
   | { type: "resume"; token: string }
-  | { type: "cliente"; protocol: number; version: string; wire?: "en" }
-  | { type: "eco"; t: number }
+  | { type: "client"; protocol: number; version: string }
+  | { type: "echo"; t: number }
   | { type: "create-room"; code?: string; roomName?: string; kind?: "voice" | "text"; password?: string; temporary?: boolean; vpn?: { enabled: boolean; capacity: number } }
   | { type: "join-room"; code: string; password?: string }
   | { type: "room:permissions"; code: string }
@@ -489,6 +497,15 @@ export type ClientMessage =
   | { type: "bot:action"; bot: string; room: string; action: string }
   | { type: "room:groups" }
   | { type: "room:groups:save"; layout: RoomLayout }
+  | {
+      type: "room:network:set";
+      code: string;
+      enabled: boolean;
+      capacity: number;
+    }
+  | { type: "room:network:join"; code: string }
+  | { type: "room:network:status"; code: string; connected: boolean }
+  | { type: "move:member"; to: string; room: string }
   | {
       type: "room:permission";
       code: string;

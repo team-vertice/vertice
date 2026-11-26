@@ -25,11 +25,11 @@ const rooms = [
 ];
 
 const LAYOUT: RoomLayout = {
-  grupos: [
-    { id: "g1", nome: "Voz", salas: ["PATIO", "ESTUDIO"] },
-    { id: "g2", nome: "Texto", salas: ["MURAL"] },
+  groups: [
+    { id: "g1", groupName: "Voz", rooms: ["PATIO", "ESTUDIO"] },
+    { id: "g2", groupName: "Texto", rooms: ["MURAL"] },
   ],
-  soltas: [],
+  loose: [],
 };
 
 describe("room layout", () => {
@@ -39,40 +39,40 @@ describe("room layout", () => {
     expect(readLayout()).toBeNull();
     localStorage.setItem(STORAGE.roomGroups, "{não é json");
     expect(readLayout()).toBeNull();
-    localStorage.setItem(STORAGE.roomGroups, JSON.stringify({ grupos: "x" }));
+    localStorage.setItem(STORAGE.roomGroups, JSON.stringify({ groups: "x" }));
     expect(readLayout()).toBeNull();
   });
 
   it("writes and rereads the local cache, cleaning what is not useful", () => {
-    saveLayout({ grupos: LAYOUT.grupos, soltas: ["MURAL"] });
+    saveLayout({ groups: LAYOUT.groups, loose: ["MURAL"] });
     expect(readLayout()).toEqual({
-      grupos: [
-        { id: "g1", nome: "Voz", salas: ["PATIO", "ESTUDIO"] },
-        { id: "g2", nome: "Texto", salas: ["MURAL"] },
+      groups: [
+        { id: "g1", groupName: "Voz", rooms: ["PATIO", "ESTUDIO"] },
+        { id: "g2", groupName: "Texto", rooms: ["MURAL"] },
       ],
-      soltas: ["MURAL"],
+      loose: ["MURAL"],
     });
 
     localStorage.setItem(
       STORAGE.roomGroups,
       JSON.stringify({
-        grupos: [
-          { id: "g1", nome: "  Voz  ", salas: ["PATIO", 3, "ESTUDIO"], recolhido: 1 },
-          { id: "g1", nome: "repetido", salas: [] },
-          { id: NO_GROUP, nome: "Sem grupo", salas: ["X"] },
+        groups: [
+          { id: "g1", groupName: "  Voz  ", rooms: ["PATIO", 3, "ESTUDIO"], recolhido: 1 },
+          { id: "g1", groupName: "repetido", rooms: [] },
+          { id: NO_GROUP, groupName: "Sem grupo", rooms: ["X"] },
         ],
-        soltas: "nada",
+        loose: "nada",
       }),
     );
     const lido = readLayout();
-    expect(lido?.grupos).toHaveLength(2);
-    expect(lido?.grupos[0]).toMatchObject({
+    expect(lido?.groups).toHaveLength(2);
+    expect(lido?.groups[0]).toMatchObject({
       id: "g1",
-      nome: "Voz",
-      salas: ["PATIO", "ESTUDIO"],
+      groupName: "Voz",
+      rooms: ["PATIO", "ESTUDIO"],
     });
-    expect(lido?.grupos[1]?.id).not.toBe(NO_GROUP);
-    expect(lido?.soltas).toEqual([]);
+    expect(lido?.groups[1]?.id).not.toBe(NO_GROUP);
+    expect(lido?.loose).toEqual([]);
   });
 
   it("first open creates both groups, respecting the old order", () => {
@@ -81,24 +81,24 @@ describe("room layout", () => {
       JSON.stringify({ voz: ["ESTUDIO"], texto: ["MURAL"] }),
     );
     const padrao = defaultLayout(rooms);
-    expect(padrao.grupos.map((group) => group.nome)).toEqual([
+    expect(padrao.groups.map((group) => group.groupName)).toEqual([
       "Salas de voz",
       "Canais de texto",
     ]);
-    expect(padrao.grupos[0]?.salas).toEqual(["ESTUDIO", "PATIO"]);
-    expect(padrao.grupos[1]?.salas).toEqual(["MURAL"]);
-    expect(padrao.soltas).toEqual([]);
+    expect(padrao.groups[0]?.rooms).toEqual(["ESTUDIO", "PATIO"]);
+    expect(padrao.groups[1]?.rooms).toEqual(["MURAL"]);
+    expect(padrao.loose).toEqual([]);
   });
 
   it("new room joins No group; nothing new, the layout is the same object", () => {
     const withNew = fitNewRooms(LAYOUT, [...rooms, { code: "NOVA" }]);
-    expect(withNew.soltas).toEqual(["NOVA"]);
+    expect(withNew.loose).toEqual(["NOVA"]);
     expect(fitNewRooms(withNew, [...rooms, { code: "NOVA" }])).toBe(withNew);
   });
 
   it("groups in saved order and ignores code that no longer exists", () => {
     const { groups, loose } = groupRooms(
-      { ...LAYOUT, soltas: ["MURAL", "SUMIU"] },
+      { ...LAYOUT, loose: ["MURAL", "SUMIU"] },
       rooms,
     );
     expect(groups[0]?.items.map((item) => item.code)).toEqual(["PATIO", "ESTUDIO"]);
@@ -109,20 +109,20 @@ describe("room layout", () => {
 
   it("moveRoom changes group, enters before the other and does not repeat work", () => {
     const misturado = moveRoom(LAYOUT, "MURAL", "g1", "PATIO");
-    expect(misturado.grupos[0]?.salas).toEqual(["MURAL", "PATIO", "ESTUDIO"]);
-    expect(misturado.grupos[1]?.salas).toEqual([]);
+    expect(misturado.groups[0]?.rooms).toEqual(["MURAL", "PATIO", "ESTUDIO"]);
+    expect(misturado.groups[1]?.rooms).toEqual([]);
     expect(moveRoom(misturado, "MURAL", "g1", "PATIO")).toBe(misturado);
 
     const fim = moveRoom(LAYOUT, "PATIO", "g2");
-    expect(fim.grupos[1]?.salas).toEqual(["MURAL", "PATIO"]);
+    expect(fim.groups[1]?.rooms).toEqual(["MURAL", "PATIO"]);
 
     const solta = moveRoom(LAYOUT, "MURAL", NO_GROUP);
-    expect(solta.soltas).toEqual(["MURAL"]);
-    expect(solta.grupos[1]?.salas).toEqual([]);
+    expect(solta.loose).toEqual(["MURAL"]);
+    expect(solta.groups[1]?.rooms).toEqual([]);
   });
 
   it("moveInList moves up and down within the group, stopping at the ends", () => {
-    expect(moveInList(LAYOUT, "ESTUDIO", -1).grupos[0]?.salas).toEqual([
+    expect(moveInList(LAYOUT, "ESTUDIO", -1).groups[0]?.rooms).toEqual([
       "ESTUDIO",
       "PATIO",
     ]);
@@ -131,64 +131,64 @@ describe("room layout", () => {
   });
 
   it("moveGroup takes you to the neighboring group and to No group", () => {
-    expect(moveFromGroup(LAYOUT, "PATIO", 1).grupos[1]?.salas).toEqual(["MURAL", "PATIO"]);
-    expect(moveFromGroup(LAYOUT, "MURAL", -1).grupos[0]?.salas).toEqual([
+    expect(moveFromGroup(LAYOUT, "PATIO", 1).groups[1]?.rooms).toEqual(["MURAL", "PATIO"]);
+    expect(moveFromGroup(LAYOUT, "MURAL", -1).groups[0]?.rooms).toEqual([
       "PATIO",
       "ESTUDIO",
       "MURAL",
     ]);
     const paraSoltas = moveFromGroup(LAYOUT, "MURAL", 1);
-    expect(paraSoltas.soltas).toEqual(["MURAL"]);
+    expect(paraSoltas.loose).toEqual(["MURAL"]);
   });
 
   it("create, rename and remove groups without losing rooms", () => {
     const created = createGroup(LAYOUT, "Música");
-    const newItem = created.grupos[2];
-    expect(newItem?.nome).toBe("Música");
-    expect(newItem?.salas).toEqual([]);
+    const newItem = created.groups[2];
+    expect(newItem?.groupName).toBe("Música");
+    expect(newItem?.rooms).toEqual([]);
 
     const renamed = renameGroup(created, newItem!.id, "  Shows  ");
-    expect(renamed.grupos[2]?.nome).toBe("Shows");
-    expect(renameGroup(renamed, newItem!.id, "   ").grupos[2]?.nome).toBe("Shows");
+    expect(renamed.groups[2]?.groupName).toBe("Shows");
+    expect(renameGroup(renamed, newItem!.id, "   ").groups[2]?.groupName).toBe("Shows");
 
     const removed = removeGroup(LAYOUT, "g1");
-    expect(removed.grupos.map((group) => group.id)).toEqual(["g2"]);
-    expect(removed.soltas).toEqual(["PATIO", "ESTUDIO"]);
+    expect(removed.groups.map((group) => group.id)).toEqual(["g2"]);
+    expect(removed.loose).toEqual(["PATIO", "ESTUDIO"]);
     expect(removeGroup(LAYOUT, "nao-existe")).toBe(LAYOUT);
   });
 
   it("moveGroup changes the order of categories without moving rooms", () => {
     const comTres = createGroup(LAYOUT, "Música");
-    const [g1, g2, g3] = comTres.grupos;
+    const [g1, g2, g3] = comTres.groups;
 
     // To the end (no reference).
-    expect(moveGroup(comTres, g1!.id).grupos.map((group) => group.id)).toEqual([
+    expect(moveGroup(comTres, g1!.id).groups.map((group) => group.id)).toEqual([
       g2!.id,
       g3!.id,
       g1!.id,
     ]);
     // Before another group.
-    expect(moveGroup(comTres, g3!.id, g1!.id).grupos.map((group) => group.id)).toEqual([
+    expect(moveGroup(comTres, g3!.id, g1!.id).groups.map((group) => group.id)).toEqual([
       g3!.id,
       g1!.id,
       g2!.id,
     ]);
     // The rooms follow within each group.
     const moved = moveGroup(comTres, g2!.id, g1!.id);
-    expect(moved.grupos[0]?.salas).toEqual(comTres.grupos[1]?.salas);
+    expect(moved.groups[0]?.rooms).toEqual(comTres.groups[1]?.rooms);
     expect(moveGroup(comTres, "nao-existe", g1!.id)).toBe(comTres);
   });
 
   it("moveGroupInList moves up and down one role, stopping at the ends", () => {
     const comTres = createGroup(LAYOUT, "Música");
-    const [g1, g2, g3] = comTres.grupos;
+    const [g1, g2, g3] = comTres.groups;
 
-    expect(moveGroupInList(comTres, g2!.id, -1).grupos.map((group) => group.id)).toEqual([
+    expect(moveGroupInList(comTres, g2!.id, -1).groups.map((group) => group.id)).toEqual([
       g2!.id,
       g1!.id,
       g3!.id,
     ]);
-    expect(moveGroupInList(comTres, g2!.id, 1).grupos.map((group) => group.id)).toEqual([
+    expect(moveGroupInList(comTres, g2!.id, 1).groups.map((group) => group.id)).toEqual([
       g1!.id,
       g3!.id,
       g2!.id,

@@ -2,7 +2,7 @@
 // store. It is next to `people.ts` because the path is the same — whoever sees
 // the room asks, and the server responds via the same signaling channel.
 import { useCommands } from "@/stores/commands";
-import type { ClientMessage, ServerMessage } from "@/types/signaling-internal";
+import type { ClientMessage, ServerMessage } from "@/types/signaling";
 
 export interface CommandsChannel {
   onMessage: (listener: (message: ServerMessage) => void) => () => void;

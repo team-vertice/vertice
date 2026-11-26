@@ -12,7 +12,7 @@ import { STORAGE } from "@/config";
 import { RoleBadge } from "@/features/roles/RoleBadge";
 import { UserAvatar } from "@/components/UserAvatar";
 import { joinRoom } from "@/lib/runtime";
-import type { RoomSummary } from "@/types/signaling-internal";
+import type { RoomSummary } from "@/types/signaling";
 import { useCall } from "@/stores/call";
 import { useChat } from "@/stores/chat";
 import {
@@ -55,7 +55,7 @@ interface Props {
   /**
    * Group permissions — those that its rooms can inherit.
    */
-  onManageGroup: (group: { id: string; nome: string }) => void;
+  onManageGroup: (group: { id: string; name: string }) => void;
   /** Brand click: opens the welcome screen, without leaving the voice call. */
   onHome?: () => void;
   /** Any room/channel choice leaves the welcome screen. */
@@ -203,7 +203,7 @@ export function Sidebar({
     saveGroups(encaixado);
   }, [layout, rooms, canEdit]);
 
-  const mounted = groupRooms(layout ?? { grupos: [], soltas: [] }, rooms);
+  const mounted = groupRooms(layout ?? { groups: [], loose: [] }, rooms);
 
   /**
    * Change made by the editor: it is valid on the screen and goes to the server.
@@ -408,12 +408,12 @@ export function Sidebar({
   const newGroup = () => {
     if (!layout || !canEdit) return;
     const next = createGroup(layout);
-    const created = next.grupos[next.grupos.length - 1];
+    const created = next.groups[next.groups.length - 1];
     setLayout(next);
     saveGroups(next);
     if (!created) return;
     setEditing(created.id);
-    setEditingName(created.nome);
+    setEditingName(created.groupName);
   };
 
   const saveGroupName = (id: string) => {
@@ -527,7 +527,7 @@ export function Sidebar({
             title={t("rooms.group.permissionsTitle", { nome: groupName })}
             aria-label={t("rooms.group.permissions", { nome: groupName })}
             data-testid={`group-permissions-${groupId}`}
-            onClick={() => onManageGroup({ id: groupId, nome: groupName })}
+            onClick={() => onManageGroup({ id: groupId, name: groupName })}
           >
             <IoSettingsOutline />
           </button>
@@ -666,7 +666,7 @@ export function Sidebar({
               key={group.id}
               data-group={group.id}
             >
-              {groupTitle(group.id, group.nome, closed)}
+              {groupTitle(group.id, group.groupName, closed)}
               {!closed &&
                 items.map((item, index) => renderRow(item, index))}
               {!closed && items.length === 0 && emptyGroup(group.id)}

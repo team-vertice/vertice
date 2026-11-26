@@ -1,7 +1,7 @@
 // Mentions `@` in composer: discover the passage being typed and
 // filter who can be called. Pure functions — the component only draws, and the
 // test does not need DOM.
-import type { ChannelPerson } from "@/types/signaling-internal";
+import type { ChannelPerson } from "@/types/signaling";
 
 export interface MentionInProgress {
   /**

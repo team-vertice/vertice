@@ -7,7 +7,7 @@ import { SELF, useSpeaking } from "@/hooks/useSpeaking";
 import { openTextRoom, peekChat } from "@/lib/chat/client";
 import { requestNotificationPermission } from "@/lib/notifications/notify";
 import { joinRoom, moveMember } from "@/lib/runtime";
-import type { ListParticipant, RoomSummary } from "@/types/signaling-internal";
+import type { ListParticipant, RoomSummary } from "@/types/signaling";
 import type {
   KeyboardEvent as KeyboardEventDoReact,
   PointerEvent as PointerEventDoReact,

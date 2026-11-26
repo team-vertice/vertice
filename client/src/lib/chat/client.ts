@@ -7,7 +7,7 @@ import { notifyMention, notifyIfNeeded } from "@/lib/notifications/notify";
 import { useCall } from "@/stores/call";
 import { useChat } from "@/stores/chat";
 import type { ChatItemType } from "@/types/chat";
-import type { ClientMessage, ServerMessage } from "@/types/signaling-internal";
+import type { ClientMessage, ServerMessage } from "@/types/signaling";
 
 export interface ChatChannel {
   onMessage: (listener: (message: ServerMessage) => void) => () => void;

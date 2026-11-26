@@ -5,7 +5,7 @@ import { STORAGE } from "@/config";
 import type { Profile } from "@/types/roles";
 import type { Participant } from "@/types/domain";
 import { isPresenceStatus, type PresenceStatus } from "@/types/presence";
-import type { Room, RoomSummary } from "@/types/signaling-internal";
+import type { Room, RoomSummary } from "@/types/signaling";
 import type { RoomVpn } from "@/types/vpn";
 
 export type ConnectionStatus = "connecting" | "connected" | "reconnecting" | "offline";

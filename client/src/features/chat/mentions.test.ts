@@ -1,7 +1,7 @@
 // Mentions: the section around the cursor, who matches it, the text that comes out
 // after the choice and the green highlighting of what has already been written. Everything pure.
 import { describe, expect, it } from "vitest";
-import type { ChannelPerson } from "@/types/signaling-internal";
+import type { ChannelPerson } from "@/types/signaling";
 import {
   applyMention,
   filterMentions,

@@ -92,7 +92,7 @@ export function App() {
   const [roomInPermissions, setRoomInPermissions] = useState<string | null>(null);
   const [groupInPermissions, setGroupInPermissions] = useState<{
     id: string;
-    nome: string;
+    name: string;
   } | null>(null);
   const [creatingRoom, setCreatingRoom] = useState(false);
   // Mobile drawer with rooms and participants: opened by the brand icon.

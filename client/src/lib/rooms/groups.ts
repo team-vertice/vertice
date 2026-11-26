@@ -3,7 +3,7 @@
 // location is updated together, for the next opening already design the groups.
 import { saveLayout, type RoomLayout } from "@/lib/rooms/layout";
 import { useGroups } from "@/stores/groups";
-import type { ClientMessage, ServerMessage } from "@/types/signaling-internal";
+import type { ClientMessage, ServerMessage } from "@/types/signaling";
 
 export interface GroupsChannel {
   onMessage: (listener: (message: ServerMessage) => void) => () => void;

@@ -3,7 +3,7 @@
 import { translateServerMessage } from "@/lib/serverMessages";
 import { useRoomPermissions } from "@/stores/roomPermissions";
 import type { RoomPermission, PermissionValue } from "@/types/roles";
-import type { ClientMessage, ServerMessage } from "@/types/signaling-internal";
+import type { ClientMessage, ServerMessage } from "@/types/signaling";
 
 export interface RoomsChannel {
   onMessage: (listener: (message: ServerMessage) => void) => () => void;

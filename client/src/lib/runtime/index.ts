@@ -18,7 +18,7 @@ import { useNotifications } from "@/stores/notifications";
 import type { SoundNotice, Participant, ChannelType } from "@/types/domain";
 import type { PresenceStatus } from "@/types/presence";
 import type { CameraQuality } from "@/lib/webrtc/camera-quality";
-import type { ServerMessage, RemotePeer } from "@/types/signaling-internal";
+import type { ServerMessage, RemotePeer } from "@/types/signaling";
 import { createAttentionActions } from "./attention";
 import { createAudioActions, microphoneState } from "./audio";
 import { createStreamingActions, streamingState } from "./streaming";
@@ -379,7 +379,7 @@ function handleMessage(message: ServerMessage): void {
         forgetRefresh();
         const lembradoAgora = rememberedName();
         if (lembradoAgora) {
-          signaling.credentials = { type: "guest", name: lembradoAgora };
+          signaling.credentials = { type: "guest", guestName: lembradoAgora };
           signaling.send(signaling.credentials);
         } else {
           useCall.setState({ enteringAlone: false });
@@ -519,7 +519,7 @@ function handleMessage(message: ServerMessage): void {
       // The capture was closed when leaving the previous call: it reopens if the person
       // is unmuted, instead of leaving it "unmuted" and without audio.
       void acoesDeAudio.applyMicrophoneInRoom();
-      playSound(message.movido ? "moved" : "joined");
+      playSound(message.moved ? "moved" : "joined");
       return;
     }
     case "resumed": {
@@ -532,7 +532,7 @@ function handleMessage(message: ServerMessage): void {
         message.id,
         message.userName,
         message.account,
-        message.perfil,
+        message.profile,
       );
       call.setRoom(message.room);
       signaling.roomToResume = message.room.code;
@@ -880,7 +880,7 @@ export function start(showNotice: NoticeHandler): void {
     signaling.refreshToken = sessaoSalva.refresh;
     useCall.setState({ enteringAlone: true });
   } else if (lembrado) {
-    signaling.credentials = { type: "guest", name: lembrado };
+    signaling.credentials = { type: "guest", guestName: lembrado };
     useCall.setState({ enteringAlone: true });
   }
   signaling.connect();
@@ -895,7 +895,7 @@ export function enterAsGuest(name: string): void {
   // Entering as a guest means choosing not to use the remembered account.
   signaling.refreshToken = null;
   forgetRefresh();
-  signaling.credentials = { type: "guest", name: name };
+  signaling.credentials = { type: "guest", guestName: name };
   signaling.send(signaling.credentials);
 }
 

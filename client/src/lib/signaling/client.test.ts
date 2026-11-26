@@ -161,7 +161,7 @@ describe("SignalingClient reconnect", () => {
     expect(client.state.connected).toBe(false);
     expect(client.state.gaveUp).toBe(false);
 
-    socket(0).receive({ type: "eco", t: Date.now() });
+    socket(0).receive({ type: "echo", t: Date.now() });
     expect(client.state.connected).toBe(true);
     expect(client.state.reconnecting).toBe(false);
 

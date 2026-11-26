@@ -33,7 +33,7 @@ interface Props {
   /**
  * Open group — the exceptions that its rooms can inherit.
  */
-  group?: { id: string; nome: string } | null;
+  group?: { id: string; name: string } | null;
   onClose: () => void;
 }
 
@@ -156,7 +156,7 @@ export function RoomPermissionsModal({ code, group = null, onClose }: Props) {
     setTargetId(TARGET_ALL);
     setSearch("");
     setConfirmingDelete(false);
-    if (group) openGroupPermissions(group.id, group.nome);
+    if (group) openGroupPermissions(group.id, group.name);
     else if (code) openRoomPermissions(code);
     return () => closeRoomPermissions();
     // The identity summarizes what changes the screen: room/group and the id of the turn.
@@ -269,7 +269,7 @@ export function RoomPermissionsModal({ code, group = null, onClose }: Props) {
           ? t("rooms.permissions.titleGroup")
           : t("rooms.permissions.titleRoom")
       }
-      eyebrow={editingGroup ? group?.nome : code ?? undefined}
+      eyebrow={editingGroup ? group?.name : code ?? undefined}
       description={
         editingGroup
           ? t("rooms.permissions.descriptionGroup")

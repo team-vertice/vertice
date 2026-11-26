@@ -2,7 +2,7 @@
 // composer. Same idea as the people store: a list per room, and whoever talks
 // to the socket is lib/rooms/commands.
 import { create } from "zustand";
-import type { BotWithCommands } from "@/types/signaling-internal";
+import type { BotWithCommands } from "@/types/signaling";
 
 interface CommandsState {
   /**

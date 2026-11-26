@@ -4,7 +4,7 @@ import { StatusIcons } from "@/components/Icons/status";
 import { RoleBadge } from "@/features/roles/RoleBadge";
 import { UserAvatar } from "@/components/UserAvatar";
 import { useCall } from "@/stores/call";
-import type { RoomSummary } from "@/types/signaling-internal";
+import type { RoomSummary } from "@/types/signaling";
 
 /**
  * The voice room whose chat is open in the drawer, designed for reading only.

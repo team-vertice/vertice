@@ -11,7 +11,7 @@ import type { Language } from "@/i18n/languages";
 import { translateServerMessage } from "@/lib/serverMessages";
 import { serverHttpAddress } from "@/lib/signaling/client";
 import { useIdentity } from "@/stores/identity";
-import type { ClientMessage, ServerMessage } from "@/types/signaling-internal";
+import type { ClientMessage, ServerMessage } from "@/types/signaling";
 
 export interface IdentityChannel {
   onMessage: (listener: (message: ServerMessage) => void) => () => void;

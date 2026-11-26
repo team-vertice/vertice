@@ -5,7 +5,7 @@ import { UserAvatar } from "@/components/UserAvatar";
 import { RoleBadge } from "@/features/roles/RoleBadge";
 import { requestPeople } from "@/lib/rooms/people";
 import { countOnline, usePeople } from "@/stores/people";
-import type { ChannelPerson } from "@/types/signaling-internal";
+import type { ChannelPerson } from "@/types/signaling";
 
 function PersonRow({
   code,
