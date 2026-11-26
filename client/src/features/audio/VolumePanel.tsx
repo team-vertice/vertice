@@ -4,43 +4,43 @@ import { useFloatingPanel } from "@/hooks/useFloatingPanel";
 import { adjustParticipantVolume, hasStreamSound } from "@/lib/runtime";
 import { useAudio } from "@/stores/audio";
 
-export interface AlvoDoVolume {
+export interface VolumeTarget {
   peerId: string;
-  nome: string;
-  ancora: DOMRect;
+  name: string;
+  anchor: DOMRect;
 }
 
 interface Props {
-  alvo: AlvoDoVolume | null;
-  aoFechar: () => void;
+  target: VolumeTarget | null;
+  onClose: () => void;
 }
 
-export function PainelDeVolume({ alvo, aoFechar }: Props) {
+export function VolumePanel({ target, onClose }: Props) {
   const { t } = useTranslation();
   const volumesOf = useAudio((state) => state.volumesOf);
   const { panel, style } = useFloatingPanel<HTMLElement>(
-    alvo?.ancora ?? null,
-    aoFechar,
+    target?.anchor ?? null,
+    onClose,
   );
   // Subscribing to the map keeps the dashboard up to date when the value changes.
   useAudio((state) => state.volumes);
 
-  if (!alvo) return null;
-  const settings = volumesOf(alvo.nome);
-  const mudar = (mudanca: Parameters<typeof adjustParticipantVolume>[2]) =>
-    adjustParticipantVolume(alvo.peerId, alvo.nome, mudanca);
+  if (!target) return null;
+  const settings = volumesOf(target.name);
+  const change = (value: Parameters<typeof adjustParticipantVolume>[2]) =>
+    adjustParticipantVolume(target.peerId, target.name, value);
 
   return (
     <section
       className="floating-panel volume-panel"
       role="dialog"
-      aria-label={t("audio.volume.aria", { nome: alvo.nome })}
+      aria-label={t("audio.volume.aria", { nome: target.name })}
       ref={panel}
       style={style}
       data-testid="painel-de-volume"
-      onPointerLeave={aoFechar}
+      onPointerLeave={onClose}
     >
-      <h3>{alvo.nome}</h3>
+      <h3>{target.name}</h3>
       <p className="panel-note">{t("audio.volume.onlyForYou")}</p>
       <label className="panel-slider">
         <span>
@@ -53,10 +53,10 @@ export function PainelDeVolume({ alvo, aoFechar }: Props) {
           step={5}
           value={Math.round(settings.voz * 100)}
           data-testid="volume-voz"
-          onChange={(event) => mudar({ voz: Number(event.target.value) / 100 })}
+          onChange={(event) => change({ voz: Number(event.target.value) / 100 })}
         />
       </label>
-      {hasStreamSound(alvo.peerId) && (
+      {hasStreamSound(target.peerId) && (
         <label className="panel-slider">
           <span>
             {t("audio.volume.stream")}{" "}
@@ -69,7 +69,7 @@ export function PainelDeVolume({ alvo, aoFechar }: Props) {
             step={5}
             value={Math.round(settings.transmissao * 100)}
             data-testid="volume-transmissao"
-            onChange={(event) => mudar({ transmissao: Number(event.target.value) / 100 })}
+            onChange={(event) => change({ transmissao: Number(event.target.value) / 100 })}
           />
         </label>
       )}
@@ -78,7 +78,7 @@ export function PainelDeVolume({ alvo, aoFechar }: Props) {
           type="checkbox"
           checked={settings.silenciado}
           data-testid="silenciar-participante"
-          onChange={(event) => mudar({ silenciado: event.target.checked })}
+          onChange={(event) => change({ silenciado: event.target.checked })}
         />
         <span>{t("audio.volume.mutePerson")}</span>
       </label>

@@ -24,52 +24,52 @@ interface Props {
   /**
  * Rectangle of the button that opened the panel; null when it is closed.
  */
-  ancora: DOMRect | null;
-  aoFechar: () => void;
+  anchor: DOMRect | null;
+  onClose: () => void;
   /** The call controls travel with the drawer, at its top. */
-  controles?: ReactNode;
+  controls?: ReactNode;
 }
 
 /**
  * The control shows percentage; below the threshold is range from 0 to 1.
  */
-function descreverSensibilidade(value: number, sempreAberto: string): string {
-  return value > 0 ? `${Math.round(value * 100)}%` : sempreAberto;
+function describeSensitivity(value: number, alwaysOpen: string): string {
+  return value > 0 ? `${Math.round(value * 100)}%` : alwaysOpen;
 }
 
 /**
  * Stored device that is not plugged in now appears as the default — and the
  *  choice remains saved, to be valid again when he returns.
  */
-const escolhaVisivel = (id: string, list: Device[]): string =>
+const visibleChoice = (id: string, list: Device[]): string =>
   list.some((device) => device.id === id) ? id : "";
 
-function SeletorDeDispositivo({
-  rotulo,
+function DeviceSelector({
+  label,
   testId,
-  valor: value,
-  lista: list,
-  aoEscolher,
+  value,
+  list,
+  onSelect,
 }: {
-  rotulo: string;
+  label: string;
   testId: string;
-  valor: string;
-  lista: Device[];
-  aoEscolher: (id: string) => void;
+  value: string;
+  list: Device[];
+  onSelect: (id: string) => void;
 }) {
   const { t } = useTranslation();
   return (
     <label className="panel-select">
-      <span>{rotulo}</span>
+      <span>{label}</span>
       <select
-        value={escolhaVisivel(value, list)}
+        value={visibleChoice(value, list)}
         data-testid={testId}
-        onChange={(event) => aoEscolher(event.target.value)}
+        onChange={(event) => onSelect(event.target.value)}
       >
         <option value="">{t("audio.panel.systemDefault")}</option>
         {list.map((device) => (
           <option key={device.id} value={device.id}>
-            {device.nome}
+            {device.name}
           </option>
         ))}
       </select>
@@ -77,24 +77,24 @@ function SeletorDeDispositivo({
   );
 }
 
-export function PainelDeAudio({ ancora, aoFechar, controles }: Props) {
+export function AudioPanel({ anchor, onClose, controls }: Props) {
   const { t } = useTranslation();
-  const aberto = Boolean(ancora);
+  const open = Boolean(anchor);
   const audio = useAudio();
-  const level = useMicrophoneLevel(aberto && !audio.muted);
-  const dispositivos = useDevices(aberto);
-  const [diagnostico, setDiagnostico] = useState("");
-  const [numeros, setNumeros] = useState<ReturnType<
+  const level = useMicrophoneLevel(open && !audio.muted);
+  const devices = useDevices(open);
+  const [diagnostic, setDiagnostic] = useState("");
+  const [numbers, setNumbers] = useState<ReturnType<
     typeof audioDiagnostics
   > | null>(null);
   const [turn, setTurn] = useState(false);
-  const [montado, setMontado] = useState(false);
-  const [saindo, setSaindo] = useState(false);
-  const [centroDoDock, setCentroDoDock] = useState<number | null>(null);
+  const [mounted, setMounted] = useState(false);
+  const [leaving, setLeaving] = useState(false);
+  const [dockCenter, setDockCenter] = useState<number | null>(null);
 
   // Fullscreen is drawn only inside the fullscreen element. The drawer lives in
   // a portal, so it has to follow that element to remain visible.
-  const [alvoDoPortal, setAlvoDoPortal] = useState<HTMLElement>(() =>
+  const [portalTarget, setPortalTarget] = useState<HTMLElement>(() =>
     document.fullscreenElement instanceof HTMLElement &&
     document.fullscreenElement.classList.contains("main-content")
       ? document.fullscreenElement
@@ -102,65 +102,65 @@ export function PainelDeAudio({ ancora, aoFechar, controles }: Props) {
   );
 
   useEffect(() => {
-    const sincronizar = () => {
+    const sync = () => {
       const cheio = document.fullscreenElement;
-      setAlvoDoPortal(
+      setPortalTarget(
         cheio instanceof HTMLElement && cheio.classList.contains("main-content")
           ? cheio
           : document.body,
       );
     };
-    document.addEventListener("fullscreenchange", sincronizar);
-    return () => document.removeEventListener("fullscreenchange", sincronizar);
+    document.addEventListener("fullscreenchange", sync);
+    return () => document.removeEventListener("fullscreenchange", sync);
   }, []);
 
   // The drawer opens over the control dock: it follows the dock's center, which
   // moves with the stage (and with the window) instead of staying at the right
   // edge of the screen.
   useEffect(() => {
-    if (!aberto) return;
-    const medir = () => {
-      const puxador = document.querySelector<HTMLElement>(
+    if (!open) return;
+    const measure = () => {
+      const handle = document.querySelector<HTMLElement>(
         ".app-shell .main-content > .call-controls .control-dock .audio-drawer-pull",
       );
-      const retangulo = puxador?.getBoundingClientRect();
-      setCentroDoDock(
-        retangulo ? retangulo.left + retangulo.width / 2 : null,
+      const rect = handle?.getBoundingClientRect();
+      setDockCenter(
+        rect ? rect.left + rect.width / 2 : null,
       );
     };
-    medir();
-    window.addEventListener("resize", medir);
-    return () => window.removeEventListener("resize", medir);
-  }, [aberto]);
+    measure();
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
+  }, [open]);
 
   // Close keeps the drawer mounted for the exit animation; opening cancels a
   // pending exit if the person reopens it quickly.
   useEffect(() => {
-    if (aberto) {
-      setMontado(true);
-      setSaindo(false);
+    if (open) {
+      setMounted(true);
+      setLeaving(false);
       return;
     }
-    if (!montado) return;
-    setSaindo(true);
-    const reduzido =
+    if (!mounted) return;
+    setLeaving(true);
+    const reduced =
       typeof window !== "undefined" &&
       window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
     const id = window.setTimeout(
       () => {
-        setMontado(false);
-        setSaindo(false);
+        setMounted(false);
+        setLeaving(false);
       },
-      reduzido ? 0 : 220,
+      reduced ? 0 : 220,
     );
     return () => window.clearTimeout(id);
-  }, [aberto, montado]);
+  }, [open, mounted]);
 
   useEffect(() => {
-    if (!aberto) return;
+    if (!open) return;
     const update = () => {
       const { canceller, cancellationActive } = protectionState();
-      setDiagnostico(
+      setDiagnostic(
         cancellationActive
           ? t("audio.panel.mixMinusActive", {
               estado: canceller?.confiavel
@@ -169,35 +169,35 @@ export function PainelDeAudio({ ancora, aoFechar, controles }: Props) {
             })
           : "",
       );
-      setNumeros(audioDiagnostics());
+      setNumbers(audioDiagnostics());
       setTurn(hasTurn());
     };
     update();
     const id = setInterval(update, 1500);
     return () => clearInterval(id);
-  }, [aberto]);
+  }, [open]);
 
   useEffect(() => {
-    if (!aberto) return;
-    const aoTeclar = (event: KeyboardEvent) => {
-      if (event.key === "Escape") aoFechar();
+    if (!open) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onClose();
     };
-    document.addEventListener("keydown", aoTeclar);
-    return () => document.removeEventListener("keydown", aoTeclar);
-  }, [aberto, aoFechar]);
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [open, onClose]);
 
-  if (!montado) return null;
+  if (!mounted) return null;
 
   return createPortal(
     <section
-      className={`audio-drawer${saindo ? " is-closing" : ""}`}
+      className={`audio-drawer${leaving ? " is-closing" : ""}`}
       role="dialog"
       aria-label={t("audio.panel.title")}
       data-testid="painel-de-audio"
       style={
-        centroDoDock === null
+        dockCenter === null
           ? undefined
-          : ({ "--drawer-centro": `${centroDoDock}px` } as CSSProperties)
+          : ({ "--drawer-centro": `${dockCenter}px` } as CSSProperties)
       }
     >
       <button
@@ -206,23 +206,23 @@ export function PainelDeAudio({ ancora, aoFechar, controles }: Props) {
         aria-label={t("audio.panel.close")}
         title={t("audio.panel.close")}
         data-testid="fechar-painel-de-audio"
-        onClick={aoFechar}
+        onClick={onClose}
       >
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <path d="m6 15 6-6 6 6" />
         </svg>
       </button>
-      {controles ? <div className="audio-drawer-controls">{controles}</div> : null}
+      {controls ? <div className="audio-drawer-controls">{controls}</div> : null}
       <div className="audio-drawer-body">
         <div className="panel-group">
           <h3>{t("audio.panel.myMic")}</h3>
           <p className="panel-note">{t("audio.panel.myMicNote")}</p>
-          <SeletorDeDispositivo
-            rotulo={t("audio.panel.microphone")}
+          <DeviceSelector
+            label={t("audio.panel.microphone")}
             testId="dispositivo-microfone"
-            valor={audio.microphoneId}
-            lista={dispositivos.microfones}
-            aoEscolher={(id) => void changeMicrophone(id)}
+            value={audio.microphoneId}
+            list={devices.microphones}
+            onSelect={(id) => void changeMicrophone(id)}
           />
           <label className="panel-slider">
             <span>
@@ -247,7 +247,7 @@ export function PainelDeAudio({ ancora, aoFechar, controles }: Props) {
             <span>
               {t("audio.panel.sensitivity")}{" "}
               <b data-testid="valor-sensibilidade">
-                {descreverSensibilidade(
+                {describeSensitivity(
                   audio.sensitivity,
                   t("audio.panel.alwaysOpen"),
                 )}
@@ -349,9 +349,9 @@ export function PainelDeAudio({ ancora, aoFechar, controles }: Props) {
             <span>{t("audio.panel.cutSharedSound")}</span>
           </label>
           <p className="panel-note">{t("audio.panel.cutSharedHint")}</p>
-          {diagnostico && (
-            <p className="panel-note" data-testid="diagnostico-de-audio">
-              {diagnostico}
+          {diagnostic && (
+            <p className="panel-note" data-testid="diagnostic-de-audio">
+              {diagnostic}
             </p>
           )}
           {/*
@@ -365,28 +365,28 @@ export function PainelDeAudio({ ancora, aoFechar, controles }: Props) {
 
         <div className="panel-group">
           <h3>{t("audio.panel.howAudioRuns")}</h3>
-          <p className="panel-note" data-testid="numeros-do-audio">
-            {numeros?.context
+          <p className="panel-note" data-testid="numbers-do-audio">
+            {numbers?.context
               ? t("audio.panel.playbackAt", {
-                  taxa: (numeros.context.sampleRate / 1000).toFixed(1),
+                  taxa: (numbers.context.sampleRate / 1000).toFixed(1),
                 })
               : t("audio.panel.playbackNotStarted")}
-            {numeros?.microphone &&
+            {numbers?.microphone &&
               ` · ${t("audio.panel.micAt", {
-                taxa: ((numeros.microphone.sampleRate ?? 0) / 1000).toFixed(1),
+                taxa: ((numbers.microphone.sampleRate ?? 0) / 1000).toFixed(1),
               })}`}
-            {numeros?.stream &&
+            {numbers?.stream &&
               ` · ${t("audio.panel.streamAt", {
-                taxa: ((numeros.stream.sampleRate ?? 0) / 1000).toFixed(1),
+                taxa: ((numbers.stream.sampleRate ?? 0) / 1000).toFixed(1),
                 canais:
-                  numeros.stream.channels === 2
+                  numbers.stream.channels === 2
                     ? t("audio.panel.stereo")
                     : t("audio.panel.mono"),
               })}`}
           </p>
-          {numeros?.context &&
-            numeros.microphone?.sampleRate &&
-            numeros.microphone.sampleRate !== numeros.context.sampleRate && (
+          {numbers?.context &&
+            numbers.microphone?.sampleRate &&
+            numbers.microphone.sampleRate !== numbers.context.sampleRate && (
               <p className="panel-note" data-testid="alerta-de-taxa">
                 {t("audio.panel.rateMismatch")}
               </p>
@@ -395,12 +395,12 @@ export function PainelDeAudio({ ancora, aoFechar, controles }: Props) {
 
         <div className="panel-group">
           <h3>{t("audio.panel.whatIHear")}</h3>
-          <SeletorDeDispositivo
-            rotulo={t("audio.panel.output")}
+          <DeviceSelector
+            label={t("audio.panel.output")}
             testId="dispositivo-saida"
-            valor={audio.outputId}
-            lista={dispositivos.saidas}
-            aoEscolher={(id) => void changeOutput(id)}
+            value={audio.outputId}
+            list={devices.outputs}
+            onSelect={(id) => void changeOutput(id)}
           />
           <label className="panel-check">
             <input
@@ -447,6 +447,6 @@ export function PainelDeAudio({ ancora, aoFechar, controles }: Props) {
         </div>
       </div>
     </section>,
-    alvoDoPortal,
+    portalTarget,
   );
 }

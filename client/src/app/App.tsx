@@ -8,10 +8,10 @@ import { AvisoDeReconexao } from "@/features/connection/ReconnectingBanner";
 import { AtualizacaoPronta } from "@/features/updates/UpdateReadyBanner";
 import { AndroidUpdate } from "@/features/updates/AndroidUpdate";
 import { PainelDeEfeitos } from "@/features/effects/EffectsPanel";
-import { PainelDeAudio } from "@/features/audio/AudioPanel";
+import { AudioPanel } from "@/features/audio/AudioPanel";
 import {
-  PainelDeVolume,
-  type AlvoDoVolume,
+  VolumePanel,
+  type VolumeTarget,
 } from "@/features/audio/VolumePanel";
 import { ControlesDaChamada } from "@/features/call/CallControls";
 import { PalcoDeVoz } from "@/features/call/VoiceStage";
@@ -100,7 +100,7 @@ export function App() {
   // The welcome screen is the default start, even when a saved session resumes a voice room.
   const [inicio, setInicio] = useState(true);
   const [pessoasNoInicio, setPessoasNoInicio] = useState(false);
-  const [alvoDoVolume, setAlvoDoVolume] = useState<AlvoDoVolume | null>(null);
+  const [alvoDoVolume, setAlvoDoVolume] = useState<VolumeTarget | null>(null);
   const room = useCall((state) => state.room);
   const salaDeTexto = useCall((state) => state.textRoom);
   const rooms = useCall((state) => state.rooms);
@@ -312,7 +312,7 @@ export function App() {
 
   const abrirVolume = useCallback(
     (peerId: string, name: string, ancora: DOMRect) =>
-      setAlvoDoVolume({ peerId, nome: name, ancora }),
+      setAlvoDoVolume({ peerId, name, anchor: ancora }),
     [],
   );
 
@@ -600,10 +600,10 @@ export function App() {
         }}
       />
       <SenhaDaSalaModal />
-      <PainelDeAudio
-        ancora={ancoraDosAjustes}
-        aoFechar={() => setAncoraDosAjustes(null)}
-        controles={
+      <AudioPanel
+        anchor={ancoraDosAjustes}
+        onClose={() => setAncoraDosAjustes(null)}
+        controls={
           <ControlesDaChamada
             ajustesAbertos
             aoAlternarAjustes={alternarAjustes}
@@ -616,9 +616,9 @@ export function App() {
         ancora={ancoraDosEfeitos}
         aoFechar={() => setAncoraDosEfeitos(null)}
       />
-      <PainelDeVolume
-        alvo={alvoDoVolume}
-        aoFechar={() => setAlvoDoVolume(null)}
+      <VolumePanel
+        target={alvoDoVolume}
+        onClose={() => setAlvoDoVolume(null)}
       />
       {room && stageDetached && <JanelaDoPalco aoAbrirVolume={abrirVolume} />}
       {/*

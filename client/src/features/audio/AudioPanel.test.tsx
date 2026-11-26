@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useAudio } from "@/stores/audio";
-import { PainelDeAudio } from "./AudioPanel";
+import { AudioPanel } from "./AudioPanel";
 
 const turn = vi.hoisted(() => ({ tem: false }));
 const trocas = vi.hoisted(() => ({ microfone: vi.fn(), saida: vi.fn(), modo: vi.fn() }));
@@ -28,7 +28,7 @@ describe("audio panel: connection status", () => {
 
   it("and confirms when TURN is configured", () => {
     turn.tem = true;
-    render(<PainelDeAudio ancora={ancora()} aoFechar={() => {}} />);
+    render(<AudioPanel anchor={ancora()} onClose={() => {}} />);
     expect(screen.getByTestId("situacao-do-turn")).toHaveTextContent(
       "TURN configurado",
     );
@@ -67,7 +67,7 @@ describe("audio panel: devices", () => {
   afterEach(() => vi.unstubAllGlobals());
 
   const open = async () => {
-    render(<PainelDeAudio ancora={ancora()} aoFechar={() => {}} />);
+    render(<AudioPanel anchor={ancora()} onClose={() => {}} />);
     await act(async () => {});
   };
   const opcoes = (testId: string) =>
@@ -122,10 +122,10 @@ describe("audio drawer", () => {
   it("brings the call controls with the drawer and closes by the pull", () => {
     const fechar = vi.fn();
     render(
-      <PainelDeAudio
-        ancora={ancora()}
-        aoFechar={fechar}
-        controles={<button data-testid="controles-no-topo">controles</button>}
+      <AudioPanel
+        anchor={ancora()}
+        onClose={fechar}
+        controls={<button data-testid="controles-no-topo">controles</button>}
       />,
     );
     expect(screen.getByTestId("controles-no-topo")).toBeInTheDocument();
@@ -136,9 +136,9 @@ describe("audio drawer", () => {
   it("animates out before unmounting", () => {
     vi.useFakeTimers();
     const { rerender } = render(
-      <PainelDeAudio ancora={ancora()} aoFechar={() => {}} />,
+      <AudioPanel anchor={ancora()} onClose={() => {}} />,
     );
-    rerender(<PainelDeAudio ancora={null} aoFechar={() => {}} />);
+    rerender(<AudioPanel anchor={null} onClose={() => {}} />);
     expect(screen.getByTestId("painel-de-audio")).toHaveClass("is-closing");
 
     act(() => vi.advanceTimersByTime(250));
@@ -147,7 +147,7 @@ describe("audio drawer", () => {
 
   it("closes with Escape", () => {
     const fechar = vi.fn();
-    render(<PainelDeAudio ancora={ancora()} aoFechar={fechar} />);
+    render(<AudioPanel anchor={ancora()} onClose={fechar} />);
     fireEvent.keyDown(document, { key: "Escape" });
     expect(fechar).toHaveBeenCalledOnce();
   });
