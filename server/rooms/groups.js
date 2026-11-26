@@ -58,7 +58,7 @@ export function cleanLayout(raw, previousList = []) {
     const permissions = groupPermissions(item, byId.get(id));
     groups.push({
       id,
-      nome: text(item?.nome) || "Grupo",
+      nome: text(item?.nome) || "Group",
       salas: rooms,
       // A group with no exceptions does not carry the key: the layout stays lean and
       // whoever only wants to move rooms does not need to know this exists.
