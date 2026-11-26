@@ -13,7 +13,7 @@ import { useCamera } from "@/stores/camera";
 import type { ViewMode, Participant } from "@/types/domain";
 import { PreviaLocal } from "@/features/screenshare/LocalPreview";
 import { RemoteVideo } from "./RemoteVideo";
-import { BotoesDoBot } from "./BotButtons";
+import { BotButtons } from "./BotButtons";
 import { CameraSettings } from "./CameraSettings";
 import { StatusIcons } from "@/components/Icons/status";
 import { UserAvatar } from "@/components/UserAvatar";
@@ -770,7 +770,7 @@ export function PalcoDeVoz({ onOpenVolume }: Props) {
               data-moderacao=""
               data-alvo-id={person.id}
               data-alvo-conta={person.accountId ?? ""}
-              data-alvo-nome={person.name}
+              data-alvo-name={person.name}
               data-alvo-tag={person.userName ?? person.name}
               data-alvo-online="1"
               data-alvo-bot={person.bot ? "1" : undefined}
@@ -862,10 +862,10 @@ export function PalcoDeVoz({ onOpenVolume }: Props) {
                   </strong>
 
                   {person.bot && person.buttons?.length ? (
-                    <BotoesDoBot
+                    <BotButtons
                       botId={person.id.replace(/^bot:/, "")}
-                      nome={person.name}
-                      botoes={person.buttons}
+                      name={person.name}
+                      buttons={person.buttons}
                     />
                   ) : null}
 
