@@ -7,26 +7,26 @@ export interface CommandInProgress {
   /**
  * Where the prefix begins, in the text.
  */
-  inicio: number;
+  start: number;
   /**
  * What has already been typed after the prefix (empty right after it).
  */
-  termo: string;
+  term: string;
   /**
  * The prefix that opened the command (`!`).
  */
   prefix: string;
 }
 
-// Command name is short: besides, it's not a command, it's text.
-const TERMO_MAXIMO = 24;
+// Command name is short: beyond that, it's not a command, it's text.
+const MAX_TERM = 24;
 
 /**
- * The command in typing, or `null`. It only applies **at the beginning of the message** — that's there
- * that the bot reads the command — and only with one of the channel prefixes. A `!` in the middle of
+ * The command in typing, or `null`. It only applies **at the beginning of the message** — that's where
+ * the bot reads the command — and only with one of the channel prefixes. A `!` in the middle of
  * "hi! how are you" doesn't open anything.
  */
-export function comandoEmCurso(
+export function commandInProgress(
   text: string,
   caret: number,
   prefixes: readonly string[],
@@ -40,13 +40,13 @@ export function comandoEmCurso(
   for (const prefix of ordered) {
     if (!before.startsWith(prefix)) continue;
     const term = before.slice(prefix.length);
-    if (/\s/.test(term) || term.length > TERMO_MAXIMO) return null;
-    return { inicio: 0, termo: term, prefix };
+    if (/\s/.test(term) || term.length > MAX_TERM) return null;
+    return { start: 0, term, prefix };
   }
   return null;
 }
 
-const semAcento = (value: string) =>
+const withoutAccents = (value: string) =>
   value
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
@@ -54,15 +54,15 @@ const semAcento = (value: string) =>
 
 export interface CommandSuggestion {
   /**
- * Unique key in the list (`bot:comando`).
+ * Unique key in the list (`bot:command`).
  */
-  chave: string;
+  key: string;
   /**
  * The bot channel prefix — this is what goes before the name.
  */
   prefix: string;
-  nome: string;
-  descricao?: string;
+  name: string;
+  description?: string;
   /**
  * Bot that answers; appears next to the list.
  */
@@ -73,43 +73,43 @@ export interface CommandSuggestion {
  * Which matches the term, in the order in which the bots came. An empty term shows
  * everything: it's `!` alone, when you still don't know what to ask for.
  */
-export function filtrarComandos(
+export function filterCommands(
   bots: BotWithCommands[],
-  emCurso: CommandInProgress,
-  limite = 8,
+  command: CommandInProgress,
+  limit = 8,
 ): CommandSuggestion[] {
-  const busca = semAcento(emCurso.termo.trim());
-  const sugestoes: CommandSuggestion[] = [];
+  const search = withoutAccents(command.term.trim());
+  const suggestions: CommandSuggestion[] = [];
   for (const bot of bots) {
     const prefix = bot.prefix ?? bot.prefixo;
     if (!prefix) continue;
-    const nomeDoBot = bot.exibicao ?? bot.usuario;
-    for (const comando of bot.comandos) {
-      if (busca && !semAcento(comando.nome).startsWith(busca)) continue;
-      sugestoes.push({
-        chave: `${bot.id}:${comando.nome}`,
+    const botName = bot.exibicao ?? bot.usuario;
+    for (const item of bot.comandos) {
+      if (search && !withoutAccents(item.nome).startsWith(search)) continue;
+      suggestions.push({
+        key: `${bot.id}:${item.nome}`,
         prefix,
-        nome: comando.nome,
-        ...(comando.descricao ? { descricao: comando.descricao } : {}),
-        bot: nomeDoBot,
+        name: item.nome,
+        ...(item.descricao ? { description: item.descricao } : {}),
+        bot: botName,
       });
-      if (sugestoes.length >= limite) return sugestoes;
+      if (suggestions.length >= limit) return suggestions;
     }
   }
-  return sugestoes;
+  return suggestions;
 }
 
 /**
  * Swap what was typed with the chosen command. The space at the end already leaves the
  * cursor ready for arguments — and doesn't duplicate what was already there.
  */
-export function aplicarComando(
+export function applyCommand(
   text: string,
-  emCurso: CommandInProgress,
-  sugestao: CommandSuggestion,
-): { texto: string; caret: number } {
-  const after = text.slice(emCurso.prefix.length + emCurso.termo.length);
+  command: CommandInProgress,
+  suggestion: CommandSuggestion,
+): { text: string; caret: number } {
+  const after = text.slice(command.prefix.length + command.term.length);
   const space = after.startsWith(" ") ? "" : " ";
-  const inserted = `${sugestao.prefix}${sugestao.nome}${space}`;
-  return { texto: `${inserted}${after}`, caret: inserted.length };
+  const inserted = `${suggestion.prefix}${suggestion.name}${space}`;
+  return { text: `${inserted}${after}`, caret: inserted.length };
 }

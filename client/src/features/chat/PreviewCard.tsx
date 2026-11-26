@@ -3,26 +3,26 @@ import type { LinkPreview } from "@/types/chat";
 
 /**
  * Link card: website, title, description and image, as the server found it in
- * page. The image comes from the website itself (it does not go through the Vértice server).
+ * the page. The image comes from the website itself (it does not go through the Vértice server).
  */
-export function CartaoDePrevia({ previa }: { previa: LinkPreview }) {
-  const soImagem = !previa.titulo && !previa.descricao;
+export function LinkPreviewCard({ preview }: { preview: LinkPreview }) {
+  const imageOnly = !preview.titulo && !preview.descricao;
   return (
     <a
-      className={`chat-preview${soImagem ? " is-image" : ""}`}
-      href={previa.url}
+      className={`chat-preview${imageOnly ? " is-image" : ""}`}
+      href={preview.url}
       target="_blank"
       rel="noreferrer noopener"
       data-testid="previa-de-link"
     >
-      {!soImagem && (
+      {!imageOnly && (
         <span className="chat-preview-text">
-          <small>{previa.site}</small>
-          {previa.titulo && <b>{previa.titulo}</b>}
-          {previa.descricao && <span>{previa.descricao}</span>}
+          <small>{preview.site}</small>
+          {preview.titulo && <b>{preview.titulo}</b>}
+          {preview.descricao && <span>{preview.descricao}</span>}
         </span>
       )}
-      {previa.imagem && <img src={previa.imagem} alt="" loading="lazy" referrerPolicy="no-referrer" />}
+      {preview.imagem && <img src={preview.imagem} alt="" loading="lazy" referrerPolicy="no-referrer" />}
     </a>
   );
 }

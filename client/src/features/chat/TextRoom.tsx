@@ -8,7 +8,7 @@ import { useCall } from "@/stores/call";
 import { useChat } from "@/stores/chat";
 import { Compositor } from "./Composer";
 import { PinnedMessages, Messages } from "./ChatList";
-import { VisualizadorDeImagem } from "./ImageViewer";
+import { ImageViewer } from "./ImageViewer";
 import { useFileDrag } from "./useFileDrag";
 
 /**
@@ -25,7 +25,7 @@ export function SalaDeTexto() {
   const quantosPinnedMessages = useChat((state) => state.pinned.length);
   const notice = useChat((state) => state.notice);
   const { selectTab: escolherAba, setNotice: definirAviso } = useChat.getState();
-  const { arrastando, props } = useFileDrag();
+  const { dragging, handlers } = useFileDrag();
   const area = useRef<HTMLElement>(null);
   // The chat is shared with the drawer: "people" only exists there, so here the
   // conversation remains the default tab.
@@ -48,7 +48,7 @@ export function SalaDeTexto() {
       className="sala-texto-area"
       aria-label={t("chat.textRoom.aria", { nome: room.name })}
       data-testid="sala-de-texto"
-      {...props}
+      {...handlers}
     >
       <div className="sala-texto">
         <header className="sala-texto__topo">
@@ -106,10 +106,10 @@ export function SalaDeTexto() {
         {abaDaSala === "messages" ? <Messages /> : <PinnedMessages />}
         {abaDaSala === "messages" && <Compositor />}
 
-        {arrastando && (
+        {dragging && (
           <div className="chat-drop">{t("chat.textRoom.drop")}</div>
         )}
-        {documento && <VisualizadorDeImagem documento={documento} />}
+        {documento && <ImageViewer targetDocument={documento} />}
       </div>
 
     </section>

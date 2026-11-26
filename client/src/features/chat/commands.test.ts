@@ -2,7 +2,7 @@
 // how the text looks after choosing. Without DOM — the component only draws.
 import { describe, expect, it } from "vitest";
 import type { BotWithCommands } from "@/types/signaling-internal";
-import { aplicarComando, comandoEmCurso, filtrarComandos } from "./commands";
+import { applyCommand, commandInProgress, filterCommands } from "./commands";
 
 const BOTS: BotWithCommands[] = [
   {
@@ -27,38 +27,38 @@ const BOTS: BotWithCommands[] = [
 
 describe("typing command", () => {
   it("only valid at the beginning of the message and with the channel prefix", () => {
-    expect(comandoEmCurso("!to", 3, ["!"])).toEqual({ inicio: 0, termo: "to", prefix: "!" });
-    expect(comandoEmCurso("!", 1, ["!"])).toEqual({ inicio: 0, termo: "", prefix: "!" });
+    expect(commandInProgress("!to", 3, ["!"])).toEqual({ start: 0, term: "to", prefix: "!" });
+    expect(commandInProgress("!", 1, ["!"])).toEqual({ start: 0, term: "", prefix: "!" });
     // After the first space there is no more command.
-    expect(comandoEmCurso("!tocar agora", 12, ["!"])).toBeNull();
+    expect(commandInProgress("!tocar agora", 12, ["!"])).toBeNull();
     // In the middle of the text, `!` is punctuation.
-    expect(comandoEmCurso("oi! tudo", 8, ["!"])).toBeNull();
-    expect(comandoEmCurso("to", 2, ["!"])).toBeNull();
-    expect(comandoEmCurso("!to", 3, [])).toBeNull();
+    expect(commandInProgress("oi! tudo", 8, ["!"])).toBeNull();
+    expect(commandInProgress("to", 2, ["!"])).toBeNull();
+    expect(commandInProgress("!to", 3, [])).toBeNull();
   });
 
   it("without channel prefix, nothing appears", () => {
-    expect(comandoEmCurso("!to", 3, [])).toBeNull();
+    expect(commandInProgress("!to", 3, [])).toBeNull();
   });
 
   it("longest prefix wins", () => {
-    expect(comandoEmCurso("!!to", 4, ["!", "!!"])).toEqual({
-      inicio: 0,
-      termo: "to",
+    expect(commandInProgress("!!to", 4, ["!", "!!"])).toEqual({
+      start: 0,
+      term: "to",
       prefix: "!!",
     });
   });
 });
 
 describe("suggestions", () => {
-  it("matches the beginning of the name, without accent and without box", () => {
-    const emCurso = comandoEmCurso("!to", 3, ["!"])!;
-    expect(filtrarComandos(BOTS, emCurso).map((s) => s.nome)).toEqual(["tocar"]);
+  it("matches the beginning of the name, without accent and without case", () => {
+    const command = commandInProgress("!to", 3, ["!"])!;
+    expect(filterCommands(BOTS, command).map((s) => s.name)).toEqual(["tocar"]);
   });
 
   it("`!` alone shows everything, in the order of the bots", () => {
-    const emCurso = comandoEmCurso("!", 1, ["!"])!;
-    expect(filtrarComandos(BOTS, emCurso).map((s) => `${s.bot}:${s.nome}`)).toEqual([
+    const command = commandInProgress("!", 1, ["!"])!;
+    expect(filterCommands(BOTS, command).map((s) => `${s.bot}:${s.name}`)).toEqual([
       "Música:tocar",
       "Música:parar",
       "sino:ping",
@@ -66,27 +66,27 @@ describe("suggestions", () => {
   });
 
   it("description and bot accompany the suggestion", () => {
-    const emCurso = comandoEmCurso("!pi", 3, ["!"])!;
-    const [ping] = filtrarComandos(BOTS, emCurso);
-    expect(ping!).toMatchObject({ nome: "ping", descricao: "responde pong", bot: "sino" });
+    const command = commandInProgress("!pi", 3, ["!"])!;
+    const [ping] = filterCommands(BOTS, command);
+    expect(ping!).toMatchObject({ name: "ping", description: "responde pong", bot: "sino" });
   });
 });
 
 describe("choose the command", () => {
   it("changes the typed part and leaves the cursor for the arguments", () => {
-    const emCurso = comandoEmCurso("!to", 3, ["!"])!;
-    const [play] = filtrarComandos(BOTS, emCurso);
+    const command = commandInProgress("!to", 3, ["!"])!;
+    const [play] = filterCommands(BOTS, command);
     expect(play).toBeDefined();
-    expect(aplicarComando("!to", emCurso, play!)).toEqual({
-      texto: "!tocar ",
+    expect(applyCommand("!to", command, play!)).toEqual({
+      text: "!tocar ",
       caret: 7,
     });
   });
 
   it("don't lose what was already there after the command", () => {
-    const emCurso = comandoEmCurso("!to", 3, ["!"])!;
-    const [play] = filtrarComandos(BOTS, emCurso);
-    expect(aplicarComando("!to agora mesmo", emCurso, play!).texto).toBe(
+    const command = commandInProgress("!to", 3, ["!"])!;
+    const [play] = filterCommands(BOTS, command);
+    expect(applyCommand("!to agora mesmo", command, play!).text).toBe(
       "!tocar agora mesmo",
     );
   });

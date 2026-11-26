@@ -12,14 +12,14 @@ import { useCall } from "@/stores/call";
 import { usePeople } from "@/stores/people";
 import { useCommands } from "@/stores/commands";
 import type { ChatAttachment, ChatMessage, DeletedChatMessage } from "@/types/chat";
-import { CartaoDePrevia } from "./PreviewCard";
-import { EmbedDoYoutube } from "./YouTubeEmbed";
+import { LinkPreviewCard } from "./PreviewCard";
+import { YouTubeEmbed } from "./YouTubeEmbed";
 import {
   MessageText,
   type HighlightedCommand,
   type MentionHighlights,
 } from "./MessageText";
-import { IMAGEM, tipoDeMidia } from "./types";
+import { IMAGE, mediaType } from "./types";
 import { useChosenOutput } from "./useChosenOutput";
 
 function Midia({ tipo, url }: { tipo: "audio" | "video"; url: string }) {
@@ -36,7 +36,7 @@ function Anexo({ anexo, idDaMensagem }: { anexo: ChatAttachment; idDaMensagem: s
   const { t } = useTranslation();
   const abrirImagem = useChat((state) => state.showImage);
   const url = fileUrl(anexo.url);
-  if (IMAGEM.test(anexo.mime))
+  if (IMAGE.test(anexo.mime))
     return (
       <button
         type="button"
@@ -48,7 +48,7 @@ function Anexo({ anexo, idDaMensagem }: { anexo: ChatAttachment; idDaMensagem: s
         <img src={url} alt={anexo.nome} loading="lazy" />
       </button>
     );
-  const tipo = tipoDeMidia(anexo);
+  const tipo = mediaType(anexo);
   if (tipo) return <Midia tipo={tipo} url={url} />;
   return (
     <a className="chat-file" href={url} download={anexo.nome}>
@@ -188,9 +188,9 @@ export function ItemDoChat({ mensagem: message }: { mensagem: ChatMessage | Dele
         <MessageText blocks={blocos} highlights={destaques} command={comando} />
       )}
       {youtube.map((id) => (
-        <EmbedDoYoutube key={id} id={id} />
+        <YouTubeEmbed key={id} id={id} />
       ))}
-      {message.previa && <CartaoDePrevia previa={message.previa} />}
+      {message.previa && <LinkPreviewCard preview={message.previa} />}
       {message.arquivo && <Anexo anexo={message.arquivo} idDaMensagem={message.id} />}
       {pinned && message.fixadaPor && (
         <small className="chat-pinned-by">

@@ -14,9 +14,9 @@ import { useChat } from "@/stores/chat";
 import { channelPrefixes, useCommands } from "@/stores/commands";
 import { usePeople } from "@/stores/people";
 import {
-  aplicarComando,
-  comandoEmCurso,
-  filtrarComandos,
+  applyCommand,
+  commandInProgress,
+  filterCommands,
   type CommandSuggestion,
 } from "./commands";
 import type { HighlightedCommand } from "./MessageText";
@@ -67,7 +67,7 @@ export function Compositor() {
     salaDoChat ? state.lists[salaDoChat] : undefined,
   );
   const prefixes = channelPrefixes(botsDoCanal);
-  const comando = comandoEmCurso(text, caret, prefixes);
+  const comando = commandInProgress(text, caret, prefixes);
   // Command in the field: the first word already matches a command from the room.
   const comandoDigitado = useMemo<HighlightedCommand | null>(() => {
     const trimmed = text.trimStart();
@@ -84,10 +84,10 @@ export function Compositor() {
     }
     return null;
   }, [text, botsDoCanal]);
-  const chaveDoComando = comando ? `c:${comando.inicio}:${comando.termo}` : null;
+  const chaveDoComando = comando ? `c:${comando.start}:${comando.term}` : null;
   const sugestoesDeComando =
     comando && chaveDoComando !== ignorada
-      ? filtrarComandos(botsDoCanal ?? [], comando)
+      ? filterCommands(botsDoCanal ?? [], comando)
       : [];
   // One list at a time: mention has priority (`@` is more specific).
   const menu = sugestoes.length
@@ -116,7 +116,7 @@ export function Compositor() {
   const typedPrefix = /^[!/]/.test(text);
   useEffect(() => {
     if (salaDoChat && (comando || typedPrefix)) pedirComandos(salaDoChat);
-  }, [comando?.inicio, comando?.prefix, salaDoChat, typedPrefix]);
+  }, [comando?.start, comando?.prefix, salaDoChat, typedPrefix]);
 
   const podeConversar = useCall((state) => {
     if (state.mode === "local") return true;
@@ -178,8 +178,8 @@ export function Compositor() {
  */
   const escolherComando = (sugestao: CommandSuggestion) => {
     if (!comando) return;
-    const resultado = aplicarComando(text, comando, sugestao);
-    setTexto(resultado.texto);
+    const resultado = applyCommand(text, comando, sugestao);
+    setTexto(resultado.text);
     setCaret(resultado.caret);
     setIndice(0);
     requestAnimationFrame(() => {
@@ -310,20 +310,20 @@ export function Compositor() {
           >
             {sugestoesDeComando.map((sugestao, posicaoAtual) => (
               <li
-                key={sugestao.chave}
+                key={sugestao.key}
                 role="option"
                 aria-selected={posicaoAtual === posicao}
                 className={`chat-mencao${posicaoAtual === posicao ? " is-ativa" : ""}`}
-                data-testid={`comando-${sugestao.nome}`}
+                data-testid={`comando-${sugestao.name}`}
                 onMouseDown={(event) => event.preventDefault()}
                 onClick={() => escolherComando(sugestao)}
               >
                 <span className="chat-comando__nome">
                   <span className="chat-comando__prefix">{sugestao.prefix}</span>
-                  {sugestao.nome}
+                  {sugestao.name}
                 </span>
                 <small>
-                  {sugestao.descricao ? `${sugestao.descricao} · ` : ""}
+                  {sugestao.description ? `${sugestao.description} · ` : ""}
                   {sugestao.bot}
                 </small>
               </li>

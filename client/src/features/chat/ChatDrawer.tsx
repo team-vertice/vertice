@@ -10,7 +10,7 @@ import { useChat } from "@/stores/chat";
 import { Compositor } from "./Composer";
 import { ListaDePessoas } from "./PeopleList";
 import { PinnedMessages, Messages } from "./ChatList";
-import { VisualizadorDeImagem } from "./ImageViewer";
+import { ImageViewer } from "./ImageViewer";
 import { useFileDrag } from "./useFileDrag";
 
 /**
@@ -33,7 +33,7 @@ export function GavetaDoChat({ destacada = false }: { destacada?: boolean }) {
   const { selectTab: escolherAba, setNotice: definirAviso, detach: destacar, collapse: recolher } = useChat.getState();
   // Those who only read from the outside also stop reading when closing.
   const close = closeChat;
-  const { arrastando, props: gestos } = useFileDrag();
+  const { dragging, handlers: gestos } = useFileDrag();
   const gaveta = useRef<HTMLElement>(null);
   // The viewer opens in the drawer document: in the highlighted window, it is hers.
   const [documento, setDocumento] = useState<Document | null>(null);
@@ -76,7 +76,7 @@ export function GavetaDoChat({ destacada = false }: { destacada?: boolean }) {
   return (
     <aside
       ref={gaveta}
-      className={`chat-drawer ${destacada ? "is-detached" : `lado-${lado}`}${aberto ? " is-open" : ""}${arrastando ? " is-dropping" : ""}`}
+      className={`chat-drawer ${destacada ? "is-detached" : `lado-${lado}`}${aberto ? " is-open" : ""}${dragging ? " is-dropping" : ""}`}
       aria-label={t("chat.drawer.aria")}
       aria-hidden={!aberto}
       data-testid="gaveta-do-chat"
@@ -173,10 +173,10 @@ export function GavetaDoChat({ destacada = false }: { destacada?: boolean }) {
         </div>
       )}
       {aba === "messages" && <Compositor />}
-      {arrastando && (
+      {dragging && (
         <div className="chat-drop">{t("chat.drawer.drop")}</div>
       )}
-      {documento && <VisualizadorDeImagem documento={documento} />}
+      {documento && <ImageViewer targetDocument={documento} />}
     </aside>
   );
 }
