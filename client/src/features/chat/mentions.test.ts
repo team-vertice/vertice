@@ -3,10 +3,10 @@
 import { describe, expect, it } from "vitest";
 import type { ChannelPerson } from "@/types/signaling-internal";
 import {
-  aplicarMencao,
-  filtrarMencoes,
-  mencaoEmCurso,
-  realcarMencoes,
+  applyMention,
+  filterMentions,
+  highlightMentions,
+  mentionInProgress,
 } from "./mentions";
 
 const PEOPLE: ChannelPerson[] = [
@@ -17,102 +17,102 @@ const PEOPLE: ChannelPerson[] = [
 
 describe("ongoing mention", () => {
   it("finds the part typed after @", () => {
-    expect(mencaoEmCurso("oi @ma", 6)).toEqual({ inicio: 3, termo: "ma" });
-    expect(mencaoEmCurso("@", 1)).toEqual({ inicio: 0, termo: "" });
+    expect(mentionInProgress("oi @ma", 6)).toEqual({ start: 3, term: "ma" });
+    expect(mentionInProgress("@", 1)).toEqual({ start: 0, term: "" });
   });
 
-  it("do not confuse email or words with mention", () => {
-    expect(mencaoEmCurso("email@ana.com", 13)).toBeNull();
-    expect(mencaoEmCurso("oi @marina costa", 15)).toBeNull();
+  it("do not confuse email or words with a mention", () => {
+    expect(mentionInProgress("email@ana.com", 13)).toBeNull();
+    expect(mentionInProgress("oi @marina costa", 15)).toBeNull();
   });
 
   it("look at the cursor, not the end of the text", () => {
-    expect(mencaoEmCurso("oi @marina", 4)).toEqual({ inicio: 3, termo: "" });
-    expect(mencaoEmCurso("sem arroba", 10)).toBeNull();
+    expect(mentionInProgress("oi @marina", 4)).toEqual({ start: 3, term: "" });
+    expect(mentionInProgress("sem arroba", 10)).toBeNull();
   });
 });
 
 describe("who can be mentioned", () => {
   it("whoever is online comes first", () => {
-    expect(filtrarMencoes(PEOPLE, "").map((item) => item.nome)).toEqual([
+    expect(filterMentions(PEOPLE, "").map((item) => item.name)).toEqual([
       "Marina Costa",
       "zeca",
       "João",
     ]);
   });
 
-  it("search for nickname and login, without accent and without box", () => {
-    expect(filtrarMencoes(PEOPLE, "joao").map((item) => item.handle)).toEqual([
+  it("search for nickname and login, without accent and without case", () => {
+    expect(filterMentions(PEOPLE, "joao").map((item) => item.handle)).toEqual([
       "joao",
     ]);
-    expect(filtrarMencoes(PEOPLE, "zec").map((item) => item.handle)).toEqual([
+    expect(filterMentions(PEOPLE, "zec").map((item) => item.handle)).toEqual([
       "zeca",
     ]);
-    expect(filtrarMencoes(PEOPLE, "marina").map((item) => item.nome)).toEqual([
+    expect(filterMentions(PEOPLE, "marina").map((item) => item.name)).toEqual([
       "Marina Costa",
     ]);
   });
 
   it("nothing matches, nothing appears", () => {
-    expect(filtrarMencoes(PEOPLE, "xyz")).toEqual([]);
+    expect(filterMentions(PEOPLE, "xyz")).toEqual([]);
   });
 });
 
 describe("apply the mention", () => {
   it("uses @login, even when the display name is different", () => {
-    const mencao = mencaoEmCurso("oi @ma", 6);
-    expect(mencao).not.toBeNull();
-    const resultado = aplicarMencao("oi @ma", mencao!, 6, "marina");
-    expect(resultado).toEqual({ texto: "oi @marina ", caret: 11 });
+    const mention = mentionInProgress("oi @ma", 6);
+    expect(mention).not.toBeNull();
+    const result = applyMention("oi @ma", mention!, 6, "marina");
+    expect(result).toEqual({ text: "oi @marina ", caret: 11 });
   });
 
   it("does not duplicate the space that already existed", () => {
-    const resultado = aplicarMencao("oi @ma tudo", mencaoEmCurso("oi @ma tudo", 6)!, 6, "ana");
-    expect(resultado.texto).toBe("oi @ana tudo");
+    const result = applyMention("oi @ma tudo", mentionInProgress("oi @ma tudo", 6)!, 6, "ana");
+    expect(result.text).toBe("oi @ana tudo");
   });
 
   it("the end of the passage is the next space, not the cursor", () => {
-    const resultado = aplicarMencao("@jo da silva", mencaoEmCurso("@jo da silva", 3)!, 3, "joao");
-    expect(resultado.texto).toBe("@joao da silva");
+    const result = applyMention("@jo da silva", mentionInProgress("@jo da silva", 3)!, 3, "joao");
+    expect(result.text).toBe("@joao da silva");
   });
 });
 
 describe("highlighting mentions", () => {
   it("separates common text from existing mentions", () => {
-    expect(realcarMencoes("oi @marina, tudo bem?", ["marina"])).toEqual([
-      { texto: "oi ", mencao: null },
-      { texto: "@marina", mencao: "outro" },
-      { texto: ", tudo bem?", mencao: null },
+    expect(highlightMentions("oi @marina, tudo bem?", ["marina"])).toEqual([
+      { text: "oi ", mention: null },
+      { text: "@marina", mention: "other" },
+      { text: ", tudo bem?", mention: null },
     ]);
   });
 
   it("a mention of me is marked as mine", () => {
-    expect(realcarMencoes("@zeca olha isso", ["marina", "zeca"], "zeca")).toEqual([
-      { texto: "@zeca", mencao: "minha" },
-      { texto: " olha isso", mencao: null },
+    expect(highlightMentions("@zeca olha isso", ["marina", "zeca"], "zeca")).toEqual([
+      { text: "@zeca", mention: "mine" },
+      { text: " olha isso", mention: null },
     ]);
   });
 
   it("email is not mentioned", () => {
-    expect(realcarMencoes("email@marina.com", ["marina"])).toEqual([
-      { texto: "email@marina.com", mencao: null },
+    expect(highlightMentions("email@marina.com", ["marina"])).toEqual([
+      { text: "email@marina.com", mention: null },
     ]);
   });
 
-  it("doesn't cut a name in half or miss the box", () => {
+  it("doesn't cut a name in half or miss the case", () => {
     // "@marinas" is not "@marina" followed by "s".
-    expect(realcarMencoes("@marinas", ["marina"])).toEqual([
-      { texto: "@marinas", mencao: null },
+    expect(highlightMentions("@marinas", ["marina"])).toEqual([
+      { text: "@marinas", mention: null },
     ]);
-    expect(realcarMencoes("@Marina!", ["marina"])).toEqual([
-      { texto: "@Marina", mencao: "outro" },
-      { texto: "!", mencao: null },
+    expect(highlightMentions("@Marina!", ["marina"])).toEqual([
+      { text: "@Marina", mention: "other" },
+      { text: "!", mention: null },
     ]);
   });
 
   it("without a list of names, the text goes through in full", () => {
-    expect(realcarMencoes("oi @marina", [])).toEqual([
-      { texto: "oi @marina", mencao: null },
+    expect(highlightMentions("oi @marina", [])).toEqual([
+      { text: "oi @marina", mention: null },
     ]);
   });
 });

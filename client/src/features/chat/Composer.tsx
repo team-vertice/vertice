@@ -19,11 +19,11 @@ import {
   filtrarComandos,
   type CommandSuggestion,
 } from "./commands";
-import type { ComandoDestacado } from "./MessageText";
+import type { HighlightedCommand } from "./MessageText";
 import {
-  aplicarMencao,
-  filtrarMencoes,
-  mencaoEmCurso,
+  applyMention,
+  filterMentions,
+  mentionInProgress,
   type MentionSuggestion,
 } from "./mentions";
 
@@ -56,11 +56,11 @@ export function Compositor() {
   const pessoasDoCanal = usePeople((state) =>
     salaDoChat ? state.lists[salaDoChat] : undefined,
   );
-  const mencao = mencaoEmCurso(text, caret);
-  const chaveDaMencao = mencao ? `${mencao.inicio}:${mencao.termo}` : null;
+  const mencao = mentionInProgress(text, caret);
+  const chaveDaMencao = mencao ? `${mencao.start}:${mencao.term}` : null;
   const sugestoes =
     mencao && chaveDaMencao !== ignorada
-      ? filtrarMencoes(pessoasDoCanal ?? [], mencao.termo)
+      ? filterMentions(pessoasDoCanal ?? [], mencao.term)
       : [];
   // Commands: channel bots say what they know how to do; the prefix is ​​of the channel.
   const botsDoCanal = useCommands((state) =>
@@ -69,7 +69,7 @@ export function Compositor() {
   const prefixes = channelPrefixes(botsDoCanal);
   const comando = comandoEmCurso(text, caret, prefixes);
   // Command in the field: the first word already matches a command from the room.
-  const comandoDigitado = useMemo<ComandoDestacado | null>(() => {
+  const comandoDigitado = useMemo<HighlightedCommand | null>(() => {
     const trimmed = text.trimStart();
     if (!trimmed) return null;
     for (const bot of botsDoCanal ?? []) {
@@ -80,7 +80,7 @@ export function Compositor() {
       const found = (bot.comandos ?? []).find(
         (item) => item.nome.toLowerCase() === name.toLowerCase(),
       );
-      if (found) return { prefix, nome: found.nome };
+      if (found) return { prefix, name: found.nome };
     }
     return null;
   }, [text, botsDoCanal]);
@@ -101,7 +101,7 @@ export function Compositor() {
 
   useEffect(() => {
     if (mencao && salaDoChat) requestPeople(salaDoChat);
-  }, [mencao?.inicio, salaDoChat]);
+  }, [mencao?.start, salaDoChat]);
 
   // The list of commands is requested when opening `!` — and again with each opening,
   // because a bot may have connected (or registered command) since the last one.
@@ -158,9 +158,9 @@ export function Compositor() {
  */
   const escolherMencao = (sugestao: MentionSuggestion) => {
     if (!mencao) return;
-    const fim = Math.max(caret, mencao.inicio + 1 + mencao.termo.length);
-    const resultado = aplicarMencao(text, mencao, fim, sugestao.handle);
-    setTexto(resultado.texto);
+    const end = Math.max(caret, mencao.start + 1 + mencao.term.length);
+    const resultado = applyMention(text, mencao, end, sugestao.handle);
+    setTexto(resultado.text);
     setCaret(resultado.caret);
     setIndice(0);
     // The focus returns to the field with the cursor after the mention: who was
@@ -277,7 +277,7 @@ export function Compositor() {
           >
             {sugestoes.map((sugestao, posicaoAtual) => (
               <li
-                key={`${sugestao.handle}:${sugestao.nome}`}
+                key={`${sugestao.handle}:${sugestao.name}`}
                 role="option"
                 aria-selected={posicaoAtual === posicao}
                 className={`chat-mencao${posicaoAtual === posicao ? " is-ativa" : ""}`}
@@ -288,9 +288,9 @@ export function Compositor() {
                 onClick={() => escolherMencao(sugestao)}
               >
                 <span className="chat-mencao__avatar" aria-hidden="true">
-                  {initials(sugestao.nome)}
+                  {initials(sugestao.name)}
                 </span>
-                <span className="chat-mencao__nome">{sugestao.nome}</span>
+                <span className="chat-mencao__nome">{sugestao.name}</span>
                 {/*
  * The name is what it reads; the handle is what goes into the text — and the
  *                     which remains valid if the nickname changes.
@@ -342,13 +342,13 @@ export function Compositor() {
                   text.length - text.trimStart().length + comandoDigitado.prefix.length,
                   text.length - text.trimStart().length +
                     comandoDigitado.prefix.length +
-                    comandoDigitado.nome.length,
+                    comandoDigitado.name.length,
                 )}
               </span>
               {text.slice(
                 text.length - text.trimStart().length +
                   comandoDigitado.prefix.length +
-                  comandoDigitado.nome.length,
+                  comandoDigitado.name.length,
               )}
             </>
           ) : (
