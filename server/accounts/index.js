@@ -369,7 +369,7 @@ export async function createAccounts({
       kind.startsWith("account:")
     ) {
       // `origem` lets each screen know which error is theirs: roles and identity share the
-      // same `conta:erro` event.
+      // same `account:error` event.
       connections.send(socket, {
         type: "account:error",
         message,

@@ -83,6 +83,7 @@ describe("role client", () => {
       type: "account:error",
       message: "Você não tem permissão para isso.",
       errorCode: "permissao",
+      origin: "role:create",
     });
     expect(useRoles.getState().error).toBe(
       "Você não tem permissão para isso.",

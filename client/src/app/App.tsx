@@ -231,7 +231,7 @@ export function App() {
     [],
   );
 
-  // roles too: the module listens to `role:*`/`membro:*` on the same channel.
+  // roles too: the module listens to `role:*`/`member:*` on the same channel.
   useEffect(() => connectRoles({ channel: signalingChannel() }), []);
 
   // Permissions per room: same channel, other module.

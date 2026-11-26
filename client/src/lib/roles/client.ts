@@ -37,6 +37,11 @@ export function connectRoles({ channel }: { channel: RolesChannel }): () => void
         roles().setSaving(false);
         return;
       case "account:error":
+        if (
+          !message.origin?.startsWith("role:") &&
+          !message.origin?.startsWith("member:")
+        )
+          return;
         roles().setError(translateServerMessage(message.message));
         roles().setSaving(false);
         return;

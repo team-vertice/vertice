@@ -81,7 +81,7 @@ describe("identity client", () => {
     fake.receive({
       type: "account:error",
       message: "Você não tem permissão para isso.",
-      origin: "cargo:criar",
+      origin: "role:create",
     });
     expect(useIdentity.getState().error).toBeNull();
     expect(useIdentity.getState().saving).toBe(true);
@@ -90,7 +90,7 @@ describe("identity client", () => {
       type: "account:error",
       message: "Já existe alguém com esse nome de exibição.",
       errorCode: "conflito",
-      origin: "conta:exibicao",
+      origin: "account:display",
     });
     expect(useIdentity.getState().error).toMatch(/já existe alguém/i);
     expect(useIdentity.getState().saving).toBe(false);

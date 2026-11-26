@@ -1,11 +1,11 @@
-// The client's own account identity: nickname and login change. Speak the
-// protocol `conta:*` over the channel that already exists. It just depends on the interface
-// channel — not from the runtime, not from WebRTC.
+// The client's own account identity: nickname and login change. Speaks the
+// `account:*` protocol over the channel that already exists. It depends only on the
+// channel interface — not on the runtime, not on WebRTC.
 //
-// The new profile for this account arrives via `conta:perfil` (the same route as a
-// change of role) and the call store is the one who stores it. Here are just the
-// "recording" and the Account tab error: `conta:erro` is divided with the roles, and
-// `origem` says who the message is from.
+// The new profile arrives via `account:profile` (the same route as a role change)
+// and the call store keeps it. Here we only track the "saving" state and the
+// Account tab error: `account:error` is shared with roles, and `origin` says who
+// the message belongs to.
 import { i18n } from "@/i18n";
 import type { Language } from "@/i18n/languages";
 import { translateServerMessage } from "@/lib/serverMessages";
@@ -33,7 +33,7 @@ export function connectIdentity({ channel }: { channel: IdentityChannel }): () =
         identity().setError(null);
         return;
       case "account:error":
-        if (!message.origin?.startsWith("conta:")) return;
+        if (!message.origin?.startsWith("account:")) return;
         identity().setSaving(false);
         identity().setError(
           translateServerMessage(message.message),

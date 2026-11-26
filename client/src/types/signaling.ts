@@ -284,7 +284,7 @@ export type ServerMessage =
       message: string;
       errorCode?: string;
       /**
- * Which message failed (`role:*`, `member:*`, `conta:*`).
+ * Which message failed (`role:*`, `member:*`, `account:*`).
  */
       origin?: string;
     }
