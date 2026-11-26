@@ -52,20 +52,20 @@ export const PAGE = `<!doctype html>
   .queue-item { display:grid; grid-template-columns:minmax(0,1.6fr) 120px minmax(110px,1fr) 94px 30px; gap:8px; align-items:center; padding:9px 10px; border:1px solid var(--line); border-radius:9px; background:var(--panel); }
   .queue-item.ok { border-color:rgba(199,242,119,.34); }
   .queue-item.erro { border-color:rgba(239,128,107,.42); }
-  .queue-nome { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-  .queue-nome small { display:block; color:var(--muted); font-size:11px; }
+  .queue-name { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .queue-name small { display:block; color:var(--muted); font-size:11px; }
   .queue-item label { display:flex; flex-direction:column; gap:3px; margin:0; font-size:11px; }
   .queue-item select, .queue-item input { width:100%; padding:4px 6px; font-size:12px; }
   .queue-status { font-size:11px; color:var(--muted); }
   .queue-status.ok { color:var(--lime); } .queue-status.erro { color:var(--erro); }
-  .queue-progresso { grid-column:1 / -1; width:100%; height:5px; margin:0; }
-  .queue-remover { padding:2px 6px; border:1px solid var(--line); border-radius:6px; background:none; color:var(--muted); cursor:pointer; }
-  .queue-remover:hover { border-color:var(--erro); color:var(--erro); }
-  .queue-remover:disabled { opacity:.35; cursor:default; }
-  #queue-contagem { color:var(--muted); font-size:12px; }
+  .queue-progress { grid-column:1 / -1; width:100%; height:5px; margin:0; }
+  .queue-remove { padding:2px 6px; border:1px solid var(--line); border-radius:6px; background:none; color:var(--muted); cursor:pointer; }
+  .queue-remove:hover { border-color:var(--erro); color:var(--erro); }
+  .queue-remove:disabled { opacity:.35; cursor:default; }
+  #queue-count { color:var(--muted); font-size:12px; }
   @media (max-width: 720px) {
     .queue-item { grid-template-columns:1fr 1fr; }
-    .queue-nome { grid-column:1 / -1; }
+    .queue-name { grid-column:1 / -1; }
     .queue-status { grid-column:1 / 2; }
   }
   .empty { padding:20px; color:var(--muted); }
@@ -91,7 +91,7 @@ export const PAGE = `<!doctype html>
   .theme-preview__file { display:inline-flex; align-items:center; gap:3px; margin-left:auto; padding:1px 5px; border:1px solid transparent; border-radius:5px; font-size:8px; }
   .theme-preview__preview { padding:3px 6px; border-left:2px solid transparent; border-radius:0 5px 5px 0; font-size:9px; }
   .theme-preview--editor { height:340px; margin:0; }
-  .theme-editor-fundo { position:fixed; inset:0; z-index:200; display:grid; place-items:center; padding:18px; background:rgba(4,6,5,.76); backdrop-filter:blur(8px); }
+  .theme-editor-background { position:fixed; inset:0; z-index:200; display:grid; place-items:center; padding:18px; background:rgba(4,6,5,.76); backdrop-filter:blur(8px); }
   .theme-editor { display:flex; flex-direction:column; width:min(100%, 980px); max-height:92vh; border:1px solid var(--line); border-radius:16px; background:var(--panel); color:var(--ink-panel); box-shadow:0 30px 100px rgba(0,0,0,.55); overflow:hidden; }
   .theme-editor__header { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; padding:18px 20px 14px; border-bottom:1px solid var(--line); background:linear-gradient(180deg,var(--panel-soft),var(--panel)); }
   .theme-editor__header h2 { margin:4px 0 0; font-size:20px; }
@@ -493,10 +493,10 @@ export const PAGE = `<!doctype html>
   // If any later initialization throws, the header says why instead of
   // staying forever on "connecting…".
   window.addEventListener("error", (event) => {
-    const estado = document.getElementById("status");
-    if (!estado) return;
-    estado.className = "offline";
-    estado.textContent = "erro: " + (event.message || "script");
+    const statusIndicator = document.getElementById("status");
+    if (!statusIndicator) return;
+    statusIndicator.className = "offline";
+    statusIndicator.textContent = "erro: " + (event.message || "script");
   });
   const $ = (id) => document.getElementById(id);
   const HEADERS = { "X-Vertice-Admin": "1" };
@@ -685,7 +685,7 @@ export const PAGE = `<!doctype html>
       "network.apply": "Aplicar",
       "network.remove": "Liberar",
       "network.confirmRemove": "Liberar {{alvo}}?",
-      "network.empty": "Nenhum IP ou tag banido.",
+      "network.empty": "Nenhum IP ou tag bannedEntry.",
       "network.needTarget": "Informe um IP ou uma tag válida.",
       "network.saved": "Alvo bloqueado.",
       "network.error": "Não consegui concluir.",
@@ -1474,7 +1474,7 @@ export const PAGE = `<!doctype html>
   applyLanguage();
 
   // ---- tabs
-  const tabs = { logs: ["aba-logs", "logs-tab"], instaladores: ["aba-instaladores", "instaladores-aba"], temas: ["aba-temas", "temas-aba"], usuarios: ["aba-usuarios", "usuarios-aba"], bots: ["aba-bots", "bots-aba"], rede: ["aba-rede", "rede-aba"] };
+  const tabs = { logs: ["aba-logs", "logs-tab"], instaladores: ["aba-instaladores", "instaladores-aba"], temas: ["aba-temas", "themes-tab"], usuarios: ["aba-usuarios", "usuarios-aba"], bots: ["aba-bots", "bots-aba"], rede: ["aba-rede", "rede-aba"] };
   for (const [name, [button, section]] of Object.entries(tabs))
     $(button).onclick = () => {
       for (const [b, s] of Object.values(tabs)) { $(b).classList.toggle("active", b === button); $(s).hidden = s !== section; }
@@ -1491,7 +1491,7 @@ export const PAGE = `<!doctype html>
   let lineCount = 0;
   const seen = new Set();
   const time = (t) => new Date(t).toLocaleTimeString(locale());
-  function linha(e) {
+  function logLine(e) {
     const el = document.createElement("div");
     el.className = "ev " + e.nivel;
     for (const [className, text] of [["time", time(e.quando)], ["level", T("logs.level." + e.nivel)], ["source", e.origem], ["message", e.mensagem]]) {
@@ -1513,7 +1513,7 @@ export const PAGE = `<!doctype html>
       seen.add(e.id);
     }
     const atEnd = box.scrollTop + box.clientHeight >= box.scrollHeight - 30;
-    box.append(linha(e)); lineCount++;
+    box.append(logLine(e)); lineCount++;
     while (box.childElementCount > 3000) { box.firstChild.remove(); lineCount--; }
     $("count").textContent = T("logs.events", { count: lineCount });
     if (atEnd) box.scrollTop = box.scrollHeight;
@@ -1540,7 +1540,7 @@ export const PAGE = `<!doctype html>
     $("status").className = "ok";
     $("status").textContent = T("status.polling");
   }
-  function ligar() {
+  function connectLive() {
     const source = new EventSource("/api/logs/ao-vivo");
     source.onopen = () => {
       stopPolling();
@@ -1559,7 +1559,7 @@ export const PAGE = `<!doctype html>
   // Start before the newer tabs initialize: a later script error must not
   // leave the logs screen stuck on "connecting…".
   load();
-  ligar();
+  connectLive();
 
   // ---- instaladores
   const formatSize = (b) => b > 1048576 ? (b / 1048576).toFixed(1) + " MB" : Math.ceil(b / 1024) + " KB";
@@ -1639,7 +1639,7 @@ export const PAGE = `<!doctype html>
   const renderQueue = () => {
     queueBox.replaceChildren();
     for (const item of queue) {
-      const linha = document.createElement("div");
+      const logLine = document.createElement("div");
       const displayName = document.createElement("div");
       displayName.className = "queue-name";
       displayName.textContent = item.file.name;
@@ -1686,10 +1686,10 @@ export const PAGE = `<!doctype html>
       progress.max = 100;
       progress.value = 0;
 
-      linha.append(displayName, systemLabel, labelField, status, removeButton, progress);
-      item.pecas = { linha, status, progress, sistema, rotulo, removeButton };
+      logLine.append(displayName, systemLabel, labelField, status, removeButton, progress);
+      item.pecas = { linha: logLine, status, progress, sistema, rotulo, removeButton };
       updateRow(item);
-      queueBox.append(linha);
+      queueBox.append(logLine);
     }
     updateButtons();
   };
@@ -1819,7 +1819,7 @@ export const PAGE = `<!doctype html>
 
   renderQueue();
 
-  load().then(ligar);
+  load().then(connectLive);
 
   // ---- rede: IP bans and timeouts
   const banNotice = $("ban-notice");
@@ -1843,25 +1843,25 @@ export const PAGE = `<!doctype html>
       body.lastChild.append(td);
       return;
     }
-    for (const banido of banidos) {
+    for (const bannedEntry of banidos) {
       const tr = document.createElement("tr");
       const cell = (text) => { const td = document.createElement("td"); td.textContent = text; tr.append(td); };
-      cell(banido.alvoTipo === "tag" ? "@" + banido.tag : banido.ip);
-      cell(T(banido.tipo === "timeout" ? "network.timeout" : "network.ban"));
-      cell(banido.motivo || "—");
-      cell(banido.expiraEm ? new Date(banido.expiraEm).toLocaleString(locale()) : T("network.permanent"));
-      cell(new Date(banido.criadoEm).toLocaleString(locale()));
+      cell(bannedEntry.alvoTipo === "tag" ? "@" + bannedEntry.tag : bannedEntry.ip);
+      cell(T(bannedEntry.tipo === "timeout" ? "network.timeout" : "network.ban"));
+      cell(bannedEntry.motivo || "—");
+      cell(bannedEntry.expiraEm ? new Date(bannedEntry.expiraEm).toLocaleString(locale()) : T("network.permanent"));
+      cell(new Date(bannedEntry.criadoEm).toLocaleString(locale()));
       const td = document.createElement("td");
       const button = document.createElement("button");
       button.className = "action danger";
       button.textContent = T("network.remove");
       button.onclick = async () => {
-        const alvo = banido.alvoTipo === "tag" ? "@" + banido.tag : banido.ip;
-        if (!confirm(T("network.confirmRemove", { alvo }))) return;
-        const caminho = banido.alvoTipo === "tag"
-          ? "/api/banidos/tag/" + encodeURIComponent(banido.tag)
-          : "/api/banidos/" + encodeURIComponent(banido.ip);
-        await fetch(caminho, { method: "DELETE", headers: HEADERS });
+        const targetValue = bannedEntry.alvoTipo === "tag" ? "@" + bannedEntry.tag : bannedEntry.ip;
+        if (!confirm(T("network.confirmRemove", { alvo: targetValue }))) return;
+        const webhookPath = bannedEntry.alvoTipo === "tag"
+          ? "/api/banidos/tag/" + encodeURIComponent(bannedEntry.tag)
+          : "/api/banidos/" + encodeURIComponent(bannedEntry.ip);
+        await fetch(webhookPath, { method: "DELETE", headers: HEADERS });
         listBans();
       };
       td.append(button); tr.append(td); body.append(tr);
@@ -1869,18 +1869,18 @@ export const PAGE = `<!doctype html>
   }
   $("ban").onclick = async () => {
     banMessage("");
-    const alvo = $("ban-target").value.trim();
+    const targetValue = $("ban-target").value.trim();
     const targetType = $("ban-target-type").value;
     const reason = $("ban-reason").value.trim();
     const kind = $("ban-type").value;
     const minutes = Number($("ban-minutes").value);
-    if (!alvo) return banMessage(T("network.needTarget"), "erro");
+    if (!targetValue) return banMessage(T("network.needTarget"), "erro");
     try {
       const response = await fetch("/api/banidos", {
         method: "POST",
         headers: { "Content-Type": "application/json", ...HEADERS },
         body: JSON.stringify({
-          ...(targetType === "tag" ? { tag: alvo } : { ip: alvo }),
+          ...(targetType === "tag" ? { tag: targetValue } : { ip: targetValue }),
           targetType,
           reason,
           kind,
@@ -2036,7 +2036,7 @@ export const PAGE = `<!doctype html>
     const box = $("te-sounds");
     box.replaceChildren();
     for (const slot of SLOTS) {
-      const entrada = themeSounds[slot];
+      const entry = themeSounds[slot];
       const row = document.createElement("div");
       row.className = "theme-sound";
       const displayName = document.createElement("span");
@@ -2044,20 +2044,20 @@ export const PAGE = `<!doctype html>
       displayName.textContent = T("themes.slot." + slot);
       const value = document.createElement("span");
       value.className = "theme-sound__value";
-      value.textContent = entrada?.file ? entrada.file.name : (entrada ? T("themes.customSound") : T("themes.defaultSound"));
-      const ouvir = document.createElement("button");
-      ouvir.type = "button"; ouvir.className = "action"; ouvir.textContent = T("themes.listen");
-      ouvir.disabled = !entrada?.url;
-      ouvir.onclick = () => {
-        if (!entrada?.url) return;
+      value.textContent = entry?.file ? entry.file.name : (entry ? T("themes.customSound") : T("themes.defaultSound"));
+      const listenButton = document.createElement("button");
+      listenButton.type = "button"; listenButton.className = "action"; listenButton.textContent = T("themes.listen");
+      listenButton.disabled = !entry?.url;
+      listenButton.onclick = () => {
+        if (!entry?.url) return;
         try {
           if (themeAudio) themeAudio.pause();
-          themeAudio = new Audio(entrada.url);
+          themeAudio = new Audio(entry.url);
           void themeAudio.play().catch(() => {});
         } catch { /* no preview */ }
       };
-      const enviar = document.createElement("button");
-      enviar.type = "button"; enviar.className = "action"; enviar.textContent = T("themes.upload");
+      const sendButton = document.createElement("button");
+      sendButton.type = "button"; sendButton.className = "action"; sendButton.textContent = T("themes.upload");
       const filePicker = document.createElement("input");
       filePicker.type = "file"; filePicker.hidden = true;
       filePicker.accept = "audio/mpeg,audio/ogg,audio/wav,audio/webm,audio/mp4";
@@ -2065,21 +2065,21 @@ export const PAGE = `<!doctype html>
         const file = filePicker.files?.[0];
         filePicker.value = "";
         if (!file) return;
-        if (entrada?.file && entrada.url) URL.revokeObjectURL(entrada.url);
+        if (entry?.file && entry.url) URL.revokeObjectURL(entry.url);
         themeSounds[slot] = { file, url: URL.createObjectURL(file) };
         renderSons();
       };
-      enviar.onclick = () => filePicker.click();
-      const padrao = document.createElement("button");
-      padrao.type = "button"; padrao.className = "action"; padrao.textContent = T("themes.useDefault");
-      padrao.disabled = !entrada;
-      padrao.onclick = () => {
+      sendButton.onclick = () => filePicker.click();
+      const resetButton = document.createElement("button");
+      resetButton.type = "button"; resetButton.className = "action"; resetButton.textContent = T("themes.useDefault");
+      resetButton.disabled = !entry;
+      resetButton.onclick = () => {
         const atual = themeSounds[slot];
         if (atual?.file && atual.url) URL.revokeObjectURL(atual.url);
         delete themeSounds[slot];
         renderSons();
       };
-      row.append(displayName, value, ouvir, enviar, padrao);
+      row.append(displayName, value, listenButton, sendButton, resetButton);
       row.append(filePicker);
       box.append(row);
     }
@@ -2164,11 +2164,11 @@ export const PAGE = `<!doctype html>
       body: file,
     });
     if (!reply.ok) {
-      const erro = await reply.json().catch(() => ({}));
-      throw new Error(erro.erro || T("themes.uploadFailed"));
+      const problem = await reply.json().catch(() => ({}));
+      throw new Error(problem.erro || T("themes.uploadFailed"));
     }
   }
-  async function listTemas() {
+  async function listThemes() {
     const reply = await fetch("/api/themes");
     if (!reply.ok) return themesNotice(T("themes.listFailed"), "erro");
     const payload = await reply.json();
@@ -2192,7 +2192,7 @@ export const PAGE = `<!doctype html>
           method: "PATCH", headers: { "Content-Type": "application/json", ...HEADERS },
           body: JSON.stringify({ forced: force.checked }),
         });
-        listTemas();
+        listThemes();
       };
       const tdForce = document.createElement("td"); tdForce.append(force); tr.append(tdForce);
       const disabled = document.createElement("input");
@@ -2202,39 +2202,39 @@ export const PAGE = `<!doctype html>
           method: "PATCH", headers: { "Content-Type": "application/json", ...HEADERS },
           body: JSON.stringify({ disabled: disabled.checked }),
         });
-        listTemas();
+        listThemes();
       };
       const tdDisabled = document.createElement("td"); tdDisabled.append(disabled); tr.append(tdDisabled);
       cell(String(Object.keys(item.assets || {}).length));
       const td = document.createElement("td");
       const actions = document.createElement("div");
       actions.className = "bar"; actions.style.margin = "0";
-      const editar = document.createElement("button");
-      editar.type = "button"; editar.className = "action"; editar.textContent = T("themes.edit");
-      editar.onclick = () => openEditor(item);
-      const duplicar = document.createElement("button");
-      duplicar.type = "button"; duplicar.className = "action"; duplicar.textContent = T("themes.duplicate");
-      duplicar.onclick = async () => {
+      const editButton = document.createElement("button");
+      editButton.type = "button"; editButton.className = "action"; editButton.textContent = T("themes.edit");
+      editButton.onclick = () => openEditor(item);
+      const duplicateButton = document.createElement("button");
+      duplicateButton.type = "button"; duplicateButton.className = "action"; duplicateButton.textContent = T("themes.duplicate");
+      duplicateButton.onclick = async () => {
         const reply = await fetch("/api/themes/" + encodeURIComponent(item.id) + "/duplicate", {
           method: "POST",
           headers: { "Content-Type": "application/json", ...HEADERS },
           body: JSON.stringify({ name: item.name + " " + T("themes.copySuffix") }),
         });
         if (!reply.ok) {
-          const erro = await reply.json().catch(() => ({}));
-          return themesNotice(erro.erro || T("themes.duplicateFailed"), "erro");
+          const problem = await reply.json().catch(() => ({}));
+          return themesNotice(problem.erro || T("themes.duplicateFailed"), "erro");
         }
         themesNotice(T("themes.duplicated"), "ok");
-        listTemas();
+        listThemes();
       };
-      const excluir = document.createElement("button");
-      excluir.type = "button"; excluir.className = "action danger"; excluir.textContent = T("themes.delete");
-      excluir.onclick = async () => {
+      const deleteButton = document.createElement("button");
+      deleteButton.type = "button"; deleteButton.className = "action danger"; deleteButton.textContent = T("themes.delete");
+      deleteButton.onclick = async () => {
         if (!confirm(T("themes.confirmDelete", { name: item.name }))) return;
         await fetch("/api/themes/" + encodeURIComponent(item.id), { method: "DELETE", headers: HEADERS });
-        listTemas();
+        listThemes();
       };
-      actions.append(editar, duplicar, excluir); td.append(actions); tr.append(td);
+      actions.append(editButton, duplicateButton, deleteButton); td.append(actions); tr.append(td);
       body.append(tr);
     }
   }
@@ -2308,8 +2308,8 @@ export const PAGE = `<!doctype html>
       body: JSON.stringify(body),
     });
     if (!reply.ok) {
-      const erro = await reply.json().catch(() => ({}));
-      return themeEditorNotice(erro.erro || T("themes.saveFailed"), "erro");
+      const problem = await reply.json().catch(() => ({}));
+      return themeEditorNotice(problem.erro || T("themes.saveFailed"), "erro");
     }
     const saved = await reply.json();
     const id = editingTheme?.id ?? saved?.theme?.id;
@@ -2320,13 +2320,13 @@ export const PAGE = `<!doctype html>
       }
     } catch (error) {
       themeEditorNotice(String(error?.message ?? error), "erro");
-      listTemas();
+      listThemes();
       return;
     }
     const editing = Boolean(editingTheme);
     closeEditor();
     themesNotice(T(editing ? "themes.saved" : "themes.created"), "ok");
-    listTemas();
+    listThemes();
   }
   async function listPacks() {
     const payload = await (await fetch("/api/themes")).json();
@@ -2348,7 +2348,7 @@ export const PAGE = `<!doctype html>
       for (const value of SLOTS) {
         const option = document.createElement("option"); option.value = value; option.textContent = T("themes.slot." + value); slot.append(option);
       }
-      const enviar = document.createElement("button"); enviar.type = "button"; enviar.className = "action"; enviar.textContent = T("themes.upload");
+      const sendButton = document.createElement("button"); sendButton.type = "button"; sendButton.className = "action"; sendButton.textContent = T("themes.upload");
       const filePicker = document.createElement("input"); filePicker.type = "file"; filePicker.hidden = true;
       filePicker.accept = "audio/mpeg,audio/ogg,audio/wav,audio/webm,audio/mp4";
       filePicker.onchange = async () => {
@@ -2358,24 +2358,24 @@ export const PAGE = `<!doctype html>
           method: "POST", headers: { "Content-Type": file.type || "application/octet-stream", ...HEADERS }, body: file,
         });
         if (!reply.ok) {
-          const erro = await reply.json().catch(() => ({}));
-          return themesNotice(erro.erro || T("themes.uploadFailed"), "erro");
+          const problem = await reply.json().catch(() => ({}));
+          return themesNotice(problem.erro || T("themes.uploadFailed"), "erro");
         }
         themesNotice(T("themes.uploaded"), "ok"); listPacks();
       };
-      enviar.onclick = () => filePicker.click();
+      sendButton.onclick = () => filePicker.click();
       const remove = document.createElement("button"); remove.className = "action danger"; remove.textContent = T("themes.delete");
       remove.onclick = async () => {
         if (!confirm(T("themes.packConfirmDelete", { name: item.name }))) return;
         await fetch("/api/themes/packs/" + encodeURIComponent(item.id), { method: "DELETE", headers: HEADERS });
         listPacks();
       };
-      actions.append(slot, enviar, filePicker, remove); actionsCell.append(actions); tr.append(actionsCell);
+      actions.append(slot, sendButton, filePicker, remove); actionsCell.append(actions); tr.append(actionsCell);
       body.append(tr);
     }
   }
   $("theme-new").onclick = () => openEditor(null);
-  $("themes-reload").onclick = () => { listTemas(); listPacks(); };
+  $("themes-reload").onclick = () => { listThemes(); listPacks(); };
   $("theme-editor-close").onclick = closeEditor;
   $("theme-editor-cancel").onclick = closeEditor;
   $("theme-editor-save").onclick = saveEditor;
@@ -2395,8 +2395,8 @@ export const PAGE = `<!doctype html>
       method: "POST", headers: { "Content-Type": "application/json", ...HEADERS }, body: JSON.stringify({ name }),
     });
     if (!reply.ok) {
-      const erro = await reply.json().catch(() => ({}));
-      return themesNotice(erro.erro || T("themes.packCreateFailed"), "erro");
+      const problem = await reply.json().catch(() => ({}));
+      return themesNotice(problem.erro || T("themes.packCreateFailed"), "erro");
     }
     $("pack-name").value = "";
     themesNotice(T("themes.packCreated"), "ok");
@@ -2413,7 +2413,7 @@ export const PAGE = `<!doctype html>
     aviso.className = "aviso" + (className ? " " + className : "");
   }
 
-  async function listUsuarios() {
+  async function listUsers() {
     try {
       const reply = await fetch("/api/usuarios");
       const payload = await reply.json().catch(() => ({}));
@@ -2429,13 +2429,13 @@ export const PAGE = `<!doctype html>
       }
       usersNotice("");
       usuarios = payload.usuarios ?? [];
-      renderUsuarios();
+      renderUsers();
     } catch (error) {
       usersNotice(error.message, "erro");
     }
   }
 
-  function renderUsuarios() {
+  function renderUsers() {
     const body = $("users-list");
     body.replaceChildren();
     if (!usuarios.length) {
@@ -2471,17 +2471,17 @@ export const PAGE = `<!doctype html>
           : "—",
       );
       const td = document.createElement("td");
-      const editar = document.createElement("button");
-      editar.className = "action";
-      editar.textContent = T("users.edit");
-      editar.onclick = () => abrirUsuario(usuario.id);
-      td.append(editar);
+      const editButton = document.createElement("button");
+      editButton.className = "action";
+      editButton.textContent = T("users.edit");
+      editButton.onclick = () => openUser(usuario.id);
+      td.append(editButton);
       tr.append(td);
       body.append(tr);
     }
   }
 
-  function abrirUsuario(id) {
+  function openUser(id) {
     const usuario = usuarios.find((item) => item.id === id);
     if (!usuario) return;
     usuarioEditando = usuario;
@@ -2495,7 +2495,7 @@ export const PAGE = `<!doctype html>
     $("user-editor").scrollIntoView({ block: "nearest" });
   }
 
-  function fecharUsuario() {
+  function closeUser() {
     usuarioEditando = null;
     $("user-editor").hidden = true;
     $("u-password").value = "";
@@ -2503,7 +2503,7 @@ export const PAGE = `<!doctype html>
     $("u-notice").className = "aviso";
   }
 
-  async function salvarUsuario() {
+  async function saveUser() {
     if (!usuarioEditando) return;
     const usuario = $("u-username").value.trim();
     const exibicao = $("u-display").value.trim();
@@ -2542,13 +2542,13 @@ export const PAGE = `<!doctype html>
       aviso.className = "aviso erro";
       return;
     }
-    fecharUsuario();
-    await listUsuarios();
+    closeUser();
+    await listUsers();
     usersNotice(T("users.saved"), "ok");
   }
 
-  $("u-save").onclick = salvarUsuario;
-  $("u-cancel").onclick = fecharUsuario;
+  $("u-save").onclick = saveUser;
+  $("u-cancel").onclick = closeUser;
 
   // ---- bots
   const mark = (box, values, onChange) => {
@@ -2557,12 +2557,12 @@ export const PAGE = `<!doctype html>
     for (const sala of values) {
       const rotulo = document.createElement("label");
       rotulo.style.cssText = "flex-direction:row;align-items:center;gap:4px;margin:0 10px 4px 0";
-      const entrada = document.createElement("input");
-      entrada.type = "checkbox"; entrada.value = sala.code;
-      if (onChange) entrada.checked = onChange(sala);
+      const entry = document.createElement("input");
+      entry.type = "checkbox"; entry.value = sala.code;
+      if (onChange) entry.checked = onChange(sala);
       const text = document.createElement("span");
       text.textContent = sala.name + " (" + sala.code + ")";
-      rotulo.append(entrada, text); box.append(rotulo);
+      rotulo.append(entry, text); box.append(rotulo);
     }
   };
   const selected = (box) => [...box.querySelectorAll("input:checked")].map((i) => i.value);
@@ -2596,11 +2596,11 @@ export const PAGE = `<!doctype html>
     mark($("b-text"), panelRooms.filter((s) => s.tipo === "texto"));
     mark($("b-voice"), panelRooms.filter((s) => s.tipo !== "texto"));
 
-    const corpoTabela = $("bots-list"); corpoTabela.replaceChildren();
+    const tableBody = $("bots-list"); tableBody.replaceChildren();
     if (!panelBots.length) {
       const tr = document.createElement("tr"); const td = document.createElement("td");
       td.colSpan = 7; td.className = "empty"; td.textContent = T("bots.empty");
-      tr.append(td); corpoTabela.append(tr); return;
+      tr.append(td); tableBody.append(tr); return;
     }
     const botCell = (bot) => {
       const td = document.createElement("td");
@@ -2685,7 +2685,7 @@ export const PAGE = `<!doctype html>
         await fetch("/api/bots/" + bot.id, { method: "DELETE", headers: HEADERS });
         listBots();
       });
-      tr.append(td); corpoTabela.append(tr);
+      tr.append(td); tableBody.append(tr);
     }
   }
 
@@ -2697,22 +2697,22 @@ export const PAGE = `<!doctype html>
     const codigo = document.createElement("code");
     codigo.textContent = token;
     codigo.style.cssText = "display:block;padding:8px;margin:6px 0;background:var(--canvas);border:1px solid var(--line);border-radius:6px;overflow-wrap:anywhere";
-    const copiar = document.createElement("button"); copiar.className = "action"; copiar.textContent = T("bots.copy");
-    copiar.onclick = () => navigator.clipboard.writeText(token).then(() => { copiar.textContent = T("bots.copied"); setTimeout(() => { copiar.textContent = T("bots.copy"); }, 1500); });
-    box.append(codigo, copiar);
+    const copyButton = document.createElement("button"); copyButton.className = "action"; copyButton.textContent = T("bots.copy");
+    copyButton.onclick = () => navigator.clipboard.writeText(token).then(() => { copyButton.textContent = T("bots.copied"); setTimeout(() => { copyButton.textContent = T("bots.copy"); }, 1500); });
+    box.append(codigo, copyButton);
   }
 
   /** The webhook is a URL with a secret: show it once and explain how to use it. */
-  function showWebhook({ caminho }) {
+  function showWebhook({ caminho: webhookPath }) {
     const box = $("b-output");
     showToken(
       T("bots.webhookCreated"),
-      location.origin + caminho + "?canal=PATIO",
+      location.origin + webhookPath + "?canal=PATIO",
     );
-    const dica = document.createElement("div");
-    dica.style.cssText = "margin-top:8px;color:var(--muted);font-size:12px";
-    dica.textContent = T("bots.webhookHint");
-    box.append(dica);
+    const hint = document.createElement("div");
+    hint.style.cssText = "margin-top:8px;color:var(--muted);font-size:12px";
+    hint.textContent = T("bots.webhookHint");
+    box.append(hint);
   }
 
   $("b-create").onclick = async () => {

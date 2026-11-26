@@ -48,7 +48,7 @@ describe("admin page", () => {
   });
 
   it("opens theme file pickers from an explicit button click", () => {
-    assert.match(PAGE, /enviar\.onclick = \(\) => filePicker\.click\(\)/);
+    assert.match(PAGE, /sendButton\.onclick = \(\) => filePicker\.click\(\)/);
     assert.match(PAGE, /filePicker\.value = ""/);
   });
 
@@ -78,7 +78,7 @@ describe("admin page", () => {
   });
 
   it("starts the initial log load and the live stream before newer tabs", () => {
-    assert.match(PAGE, /\n  load\(\);\n  ligar\(\);/);
+    assert.match(PAGE, /\n  load\(\);\n  connectLive\(\);/);
     assert.match(PAGE, /new EventSource\("\/api\/logs\/ao-vivo"\)/);
     assert.match(PAGE, /startPolling/);
     assert.match(PAGE, /status\.polling/);
