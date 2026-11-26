@@ -1632,7 +1632,7 @@ function joinRoom(socket, code, password, moved = false) {
   });
   send(socket, {
     type: "room-joined",
-    ...(movido ? { movido: true } : {}),
+    ...(moved ? { movido: true } : {}),
     room: {
       code: room.code,
       name: room.name,
@@ -4305,7 +4305,7 @@ async function handleClientMessage(socket, message) {
           type: "bot:acao:resultado",
           bot: target,
           sala: code,
-          acao: action,
+          action: action,
           ok,
           ...(error ? { erro: error } : {}),
         });
@@ -4324,7 +4324,7 @@ async function handleClientMessage(socket, message) {
         return respond(false, "Calma: muitos cliques seguidos.");
       if (!bots?.trigger) return respond(false, "Os bots estão desligados.");
       const result = bots.trigger(target, {
-        acao: action,
+        action: action,
         sala: room.code,
         autor: { id: socket.conta?.id ?? null, nome: socket.name },
       });
