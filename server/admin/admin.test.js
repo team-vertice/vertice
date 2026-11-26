@@ -347,7 +347,7 @@ describe("bots contract on the admin port", () => {
     assert.equal(openapi.status, 200);
     const spec = await openapi.json();
     assert.equal(spec.openapi, "3.1.0");
-    assert.equal(spec.info.version, "2026-10");
+    assert.equal(spec.info.version, "2026-11");
     assert.ok(spec.paths["/api/bots/channels/{code}/messages"]);
     // The documentation is not the bot's API route: it does not appear in the contract.
     assert.equal(spec.paths["/api/bots/docs"], undefined);

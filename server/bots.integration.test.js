@@ -119,7 +119,7 @@ describe("bots api", () => {
       `http://127.0.0.1:${server.port}/api/bots/gateway`,
     );
     assert.equal(resposta.status, 401);
-    assert.match((await resposta.json()).erro, /Authorization/);
+    assert.match((await resposta.json()).error, /Authorization/);
   });
 
   it("discovery delivers contract, gateway, channels and limits", async () => {
@@ -129,27 +129,27 @@ describe("bots api", () => {
     );
     assert.equal(resposta.status, 200);
     const body = await resposta.json();
-    assert.equal(body.contrato, "2026-10");
-    assert.equal(body.bot.usuario, "musica");
+    assert.equal(body.contract, "2026-11");
+    assert.equal(body.bot.username, "musica");
     assert.equal(
       body.gateway.url,
       `ws://127.0.0.1:${server.port}/bots/gateway`,
     );
     assert.equal(body.gateway.heartbeatMs, 30_000);
     // The room actually exists: the name comes from the server, not the code.
-    assert.partialDeepStrictEqual(body.canais.voz, [{ code: "PATIO", nome: "Pátio" }]);
-    assert.partialDeepStrictEqual(body.canais.texto, [
+    assert.partialDeepStrictEqual(body.channels.voice, [{ code: "PATIO", name: "Pátio" }]);
+    assert.partialDeepStrictEqual(body.channels.text, [
       {
         code: "MURAL",
-        nome: "MURAL",
-        escutar: true,
-        falar: true,
-        prefixo: "!",
+        name: "MURAL",
+        listen: true,
+        speak: true,
+        prefix: "!",
       },
     ]);
     assert.deepEqual(body.intents, ["MESSAGES", "ROOMS"]);
     assert.ok(Array.isArray(body.iceServers));
-    assert.equal(body.limites.sessaoSegundos, 900);
+    assert.equal(body.limits.sessionSeconds, 900);
   });
 
   it("the token becomes a session, and the session opens at API", async () => {
@@ -158,19 +158,19 @@ describe("bots api", () => {
       { method: "POST", headers: { Authorization: `Bot ${token}` } },
     );
     assert.equal(resposta.status, 200);
-    const { sessao, expiraEm, gateway } = await resposta.json();
-    assert.ok(expiraEm > Date.now());
-    assert.equal(gateway.versao, 1);
+    const { session: gatewaySession, expiresAt, gateway } = await resposta.json();
+    assert.ok(expiresAt > Date.now());
+    assert.equal(gateway.version, 1);
     const eu = await fetch(`http://127.0.0.1:${server.port}/api/bots/me`, {
-      headers: { Authorization: `Bearer ${sessao}` },
+      headers: { Authorization: `Bearer ${gatewaySession}` },
     });
     assert.equal(eu.status, 200);
     const body = await eu.json();
-    assert.equal(body.configuracao.usuario, "musica");
-    assert.partialDeepStrictEqual(body.limites, {
-      mensagensPorMinuto: 30,
-      identifyPorMinuto: 1,
-      sessaoSegundos: 900,
+    assert.equal(body.configuracao.username, "musica");
+    assert.partialDeepStrictEqual(body.limits, {
+      messagesPerMinute: 30,
+      identifyPerMinute: 1,
+      sessionSeconds: 900,
     });
   });
 
@@ -254,13 +254,13 @@ describe("gateway", () => {
     const hello = await esperar((m) => m.op === 10);
     assert.equal(hello.d.heartbeatMs, 30_000);
     ws.send(
-      JSON.stringify({ op: 2, d: { sessao: session.sessao, intents: ["MESSAGES"] } }),
+      JSON.stringify({ op: 2, d: { session: session.session, intents: ["MESSAGES"] } }),
     );
     const ready = await esperar((m) => m.t === "ready");
     assert.equal(ready.d.bot.id, bot.id);
-    assert.deepEqual(ready.d.ouvindo, ["PATIO"]);
+    assert.deepEqual(ready.d.listening, ["PATIO"]);
     assert.deepEqual(ready.d.intents, ["MESSAGES"]);
-    assert.equal(ready.d.sessao, session.sessao);
+    assert.equal(ready.d.session, session.session);
     assert.ok(ready.s >= 1);
   });
 
@@ -272,34 +272,34 @@ describe("gateway", () => {
 
   it("message in a released channel arrives as message.created, with autorBot", async () => {
     ws.send(
-      JSON.stringify({ op: 4, d: { tipo: "mensagem", code: "patio", texto: "oi do bot" } }),
+      JSON.stringify({ op: 4, d: { kind: "message", code: "patio", text: "oi do bot" } }),
     );
     const event = await esperar(
-      (m) => m.t === "message.created" && m.d.texto === "oi do bot",
+      (m) => m.t === "message.created" && m.d.text === "oi do bot",
     );
-    assert.equal(event.d.sala, "PATIO");
-    assert.equal(event.d.autorBot, true);
-    assert.equal(event.d.autorId, bot.id);
+    assert.equal(event.d.room, "PATIO");
+    assert.equal(event.d.authorIsBot, true);
+    assert.equal(event.d.authorId, bot.id);
   });
 
   it("the channel history shows the bot message with the badge", async () => {
     const resposta = await fetch(
       `http://127.0.0.1:${server.port}/api/bots/channels/PATIO/messages`,
-      { headers: { Authorization: `Bearer ${session.sessao}` } },
+      { headers: { Authorization: `Bearer ${session.session}` } },
     );
     assert.equal(resposta.status, 200);
     const body = await resposta.json();
-    assert.equal(body.sala, "PATIO");
-    const minha = body.mensagens.find((m) => m.texto === "oi do bot");
-    assert.equal(minha.autorBot, true);
+    assert.equal(body.room, "PATIO");
+    const minha = body.messages.find((m) => m.text === "oi do bot");
+    assert.equal(minha.authorIsBot, true);
   });
 
   it("channel out of scope is refused without dropping the connection", async () => {
     ws.send(
-      JSON.stringify({ op: 4, d: { tipo: "mensagem", code: "VARANDA", texto: "x" } }),
+      JSON.stringify({ op: 4, d: { kind: "message", code: "VARANDA", text: "x" } }),
     );
     const error = await esperar((m) => m.t === "error");
-    assert.equal(error.d.codigo, "canal");
+    assert.equal(error.d.code, "canal");
     ws.send(JSON.stringify({ op: 1, d: null }));
     assert.ok(await esperar((m) => m.op === 11));
   });
@@ -307,7 +307,7 @@ describe("gateway", () => {
   it("invalid session closes with 4002", async () => {
     const other = await open();
     const fechada = new Promise((r) => other.once("close", (codigo) => r(codigo)));
-    other.send(JSON.stringify({ op: 2, d: { sessao: "nao-e-sessao" } }));
+    other.send(JSON.stringify({ op: 2, d: { session: "nao-e-sessao" } }));
     assert.equal(await fechada, 4002);
   });
 
@@ -315,7 +315,7 @@ describe("gateway", () => {
     const other = await open();
     const fechada = new Promise((r) => other.once("close", (codigo) => r(codigo)));
     other.send(
-      JSON.stringify({ op: 2, d: { sessao: session.sessao, intents: ["MEMBERS"] } }),
+      JSON.stringify({ op: 2, d: { session: session.session, intents: ["MEMBERS"] } }),
     );
     assert.equal(await fechada, 4003);
   });
@@ -372,7 +372,7 @@ describe("voice message", () => {
           headers: { Authorization: `Bot ${token}` },
         })
       ).json()
-    ).sessao;
+    ).session;
   });
 
   const send = (canal, body, cabecalhos = {}) =>
@@ -381,8 +381,8 @@ describe("voice message", () => {
       headers: {
         Authorization: `Bearer ${session}`,
         "Content-Type": "audio/wav",
-        "X-Vertice-Nome": "recado.wav",
-        "X-Vertice-Tipo": "voz",
+        "X-Vertice-Name": "recado.wav",
+        "X-Vertice-Kind": "voice",
         ...cabecalhos,
       },
       body: body,
@@ -391,14 +391,14 @@ describe("voice message", () => {
   it("send audio as a voice message, with the right file and type", async () => {
     const resposta = await send("PATIO", wav);
     assert.equal(resposta.status, 201, await resposta.clone().text());
-    const { mensagem: message } = await resposta.json();
-    assert.equal(message.tipo, "voz");
-    assert.equal(message.sala, "PATIO");
-    assert.equal(message.autorBot, true);
-    assert.equal(message.arquivo.nome, "recado.wav");
-    assert.equal(message.arquivo.mime, "audio/wav");
-    assert.equal(message.arquivo.tamanho, wav.length);
-    assert.match(message.arquivo.url, /^\/chat\/arquivos\//);
+    const { message } = await resposta.json();
+    assert.equal(message.kind, "voice");
+    assert.equal(message.room, "PATIO");
+    assert.equal(message.authorIsBot, true);
+    assert.equal(message.attachment.name, "recado.wav");
+    assert.equal(message.attachment.mime, "audio/wav");
+    assert.equal(message.attachment.size, wav.length);
+    assert.match(message.attachment.url, /^\/chat\/arquivos\//);
   });
 
   it("history delivers a playable voice message", async () => {
@@ -408,12 +408,12 @@ describe("voice message", () => {
     );
     assert.equal(resposta.status, 200);
     const body = await resposta.json();
-    const recado = body.mensagens.find((m) => m.tipo === "voz");
+    const recado = body.messages.find((m) => m.kind === "voice");
     assert.ok(recado, "the voice message must be in the history");
 
     // The signed URL is what the client uses in <audio>: it downloads the same bytes.
     const baixado = await fetch(
-      `http://127.0.0.1:${server.port}${recado.arquivo.url}`,
+      `http://127.0.0.1:${server.port}${recado.attachment.url}`,
     );
     assert.equal(baixado.status, 200);
     assert.equal(baixado.headers.get("content-type"), "audio/wav");
@@ -426,18 +426,18 @@ describe("voice message", () => {
     const resposta = await send("ESTUDIO", wav);
     assert.equal(resposta.status, 403);
     const body = await resposta.json();
-    assert.match(body.erro, /ESTUDIO/);
+    assert.match(body.error, /ESTUDIO/);
   });
 
   it("different type of voice enters as common file", async () => {
     const resposta = await send("PATIO", wav, {
-      "X-Vertice-Tipo": "arquivo",
-      "X-Vertice-Nome": "tom.wav",
+      "X-Vertice-Kind": "file",
+      "X-Vertice-Name": "tom.wav",
     });
     assert.equal(resposta.status, 201);
-    const { mensagem: message } = await resposta.json();
-    assert.equal(message.tipo, "arquivo");
-    assert.equal(message.arquivo.nome, "tom.wav");
+    const { message } = await resposta.json();
+    assert.equal(message.kind, "file");
+    assert.equal(message.attachment.name, "tom.wav");
   });
 
   it("without token it doesn't record anything", async () => {
@@ -499,15 +499,15 @@ describe("mention of the bot", () => {
           headers: { Authorization: `Bot ${sino.token}` },
         })
       ).json()
-    ).sessao;
+    ).session;
 
     ws = new WebSocket(`ws://127.0.0.1:${server.port}/bots/gateway`);
     ws.on("message", (bruto) => received.push(JSON.parse(String(bruto))));
     await new Promise((r) => ws.once("open", r));
-    ws.send(JSON.stringify({ op: 2, d: { sessao: session, intents: ["MESSAGES"] } }));
+    ws.send(JSON.stringify({ op: 2, d: { session, intents: ["MESSAGES"] } }));
     const pronto = await esperar((m) => m.t === "ready");
     // Without subscribing to the channel, none of the tests below would have anything to look forward to.
-    assert.deepEqual(pronto.d.ouvindo, ["PATIO"]);
+    assert.deepEqual(pronto.d.listening, ["PATIO"]);
   });
 
   after(() => ws?.terminate());
@@ -515,10 +515,10 @@ describe("mention of the bot", () => {
   it("`@sino` crosses the channel prefix", async () => {
     assert.equal((await publicar(notice.token, "oi @sino, tudo bem?")).status, 201);
     const chamado = await esperar((m) => m.t === "mention");
-    assert.equal(chamado.d.sala, "PATIO");
-    assert.equal(chamado.d.autor, "Aviso");
-    assert.equal(chamado.d.autorBot, true);
-    assert.equal(chamado.d.texto, "oi @sino, tudo bem?");
+    assert.equal(chamado.d.room, "PATIO");
+    assert.equal(chamado.d.author, "Aviso");
+    assert.equal(chamado.d.authorIsBot, true);
+    assert.equal(chamado.d.text, "oi @sino, tudo bem?");
     // Without the prefix, it doesn't come as a regular message: just the mention notice.
     assert.equal(
       received.filter((m) => m.t === "message.created").length,
@@ -530,17 +530,17 @@ describe("mention of the bot", () => {
   it("message with prefix keeps coming as message.created", async () => {
     assert.equal((await publicar(notice.token, "!ping")).status, 201);
     const event = await esperar((m) => m.t === "message.created");
-    assert.equal(event.d.texto, "!ping");
+    assert.equal(event.d.text, "!ping");
   });
 
   it("prefix with mention delivers both events", async () => {
     assert.equal((await publicar(notice.token, "!ping @sino")).status, 201);
     const event = await esperar(
-      (m) => m.t === "message.created" && m.d.texto === "!ping @sino",
+      (m) => m.t === "message.created" && m.d.text === "!ping @sino",
     );
     assert.ok(event);
     const chamado = await esperar(
-      (m) => m.t === "mention" && m.d.texto === "!ping @sino",
+      (m) => m.t === "mention" && m.d.text === "!ping @sino",
     );
     assert.equal(chamado.d.id, event.d.id, "it is the same message, two events");
   });
@@ -550,7 +550,7 @@ describe("mention of the bot", () => {
     assert.equal((await publicar(sino.token, "aqui é o @sino")).status, 201);
     // A subsequent event ensures that the queue has moved to the end of what was sent.
     assert.equal((await publicar(sino.token, "!depois")).status, 201);
-    await esperar((m) => m.t === "message.created" && m.d.texto === "!depois");
+    await esperar((m) => m.t === "message.created" && m.d.text === "!depois");
     assert.equal(received.filter((m) => m.t === "mention").length, before);
   });
 });
@@ -600,11 +600,11 @@ describe("webhook", () => {
   it("a POST with the secret publishes like the bot", async () => {
     const resposta = await postar("vindo de fora");
     assert.equal(resposta.status, 201, await resposta.clone().text());
-    const { mensagem: message } = await resposta.json();
-    assert.equal(message.texto, "vindo de fora");
-    assert.equal(message.autorBot, true);
-    assert.equal(message.autorId, bot.id);
-    assert.equal(message.sala, "PATIO");
+    const { message } = await resposta.json();
+    assert.equal(message.text, "vindo de fora");
+    assert.equal(message.authorIsBot, true);
+    assert.equal(message.authorId, bot.id);
+    assert.equal(message.room, "PATIO");
   });
 
   it("JSON also works, for those who prefer", async () => {
@@ -612,7 +612,7 @@ describe("webhook", () => {
       cabecalhos: { "Content-Type": "application/json" },
     });
     assert.equal(resposta.status, 201);
-    assert.equal((await resposta.json()).mensagem.texto, "via json");
+    assert.equal( (await resposta.json()).message.text, "via json");
   });
 
   it("wrong secret is refused", async () => {
@@ -620,7 +620,7 @@ describe("webhook", () => {
       url: "/api/bots/webhook/vtw_nao-e-este-segredo-de-ninguem",
     });
     assert.equal(resposta.status, 401);
-    assert.match((await resposta.json()).erro, /Webhook/);
+    assert.match((await resposta.json()).error, /Webhook/);
   });
 
   it("channel without `falar` is refused", async () => {
@@ -629,7 +629,7 @@ describe("webhook", () => {
       { method: "POST", body: "oi" },
     );
     assert.equal(resposta.status, 403);
-    assert.match((await resposta.json()).erro, /ESTUDIO/);
+    assert.match((await resposta.json()).error, /ESTUDIO/);
   });
 
   it("no channel means validation error", async () => {
@@ -717,7 +717,7 @@ describe("commands in autocomplete", () => {
           headers: { Authorization: `Bot ${criado.token}` },
         })
       ).json()
-    ).sessao;
+    ).session;
 
     ws = new WebSocket(`ws://127.0.0.1:${server.port}/bots/gateway`);
     ws.on("message", () => {});
@@ -856,14 +856,14 @@ describe("all channels (wildcard)", () => {
           headers: { Authorization: `Bot ${criado.token}` },
         })
       ).json()
-    ).sessao;
+    ).session;
     ws = new WebSocket(`ws://127.0.0.1:${server.port}/bots/gateway`);
     ws.on("message", (bruto) => doBot.push(JSON.parse(String(bruto))));
     await new Promise((r) => ws.once("open", r));
     ws.send(
       JSON.stringify({
         op: 2,
-        d: { sessao: session, intents: ["MESSAGES"], comandos: [{ nome: "ping" }] },
+        d: { session: session, intents: ["MESSAGES"], comandos: [{ nome: "ping" }] },
       }),
     );
     await esperar(doBot, (m) => m.t === "ready");
@@ -889,10 +889,10 @@ describe("all channels (wildcard)", () => {
     humano.send(JSON.stringify({ type: "chat:enviar", texto: "!oi do mural", idLocal: "c1" }));
     const event = await esperar(
       doBot,
-      (m) => m.t === "message.created" && m.d.texto === "!oi do mural",
+      (m) => m.t === "message.created" && m.d.text === "!oi do mural",
     );
-    assert.equal(event.d.sala, mural);
-    assert.equal(event.d.autorBot, false);
+    assert.equal(event.d.room, mural);
+    assert.equal(event.d.authorIsBot, false);
   });
 
   it("the bot listens to a text room created after connection", async () => {
@@ -900,9 +900,9 @@ describe("all channels (wildcard)", () => {
     humano.send(JSON.stringify({ type: "chat:enviar", texto: "!agora aqui", idLocal: "c2" }));
     const event = await esperar(
       doBot,
-      (m) => m.t === "message.created" && m.d.texto === "!agora aqui",
+      (m) => m.t === "message.created" && m.d.text === "!agora aqui",
     );
-    assert.equal(event.d.sala, other);
+    assert.equal(event.d.room, other);
   });
 
   it("without the prefix, a common message does not become an event", async () => {
@@ -910,7 +910,7 @@ describe("all channels (wildcard)", () => {
     humano.send(JSON.stringify({ type: "chat:enviar", texto: "conversa solta", idLocal: "c9" }));
     // A message with a prefix after ensures that the queue has moved to the end.
     humano.send(JSON.stringify({ type: "chat:enviar", texto: "!fim", idLocal: "c10" }));
-    await esperar(doBot, (m) => m.t === "message.created" && m.d.texto === "!fim");
+    await esperar(doBot, (m) => m.t === "message.created" && m.d.text === "!fim");
     assert.equal(
       doBot.filter((m) => m.t === "message.created").length,
       before + 1,
@@ -921,7 +921,7 @@ describe("all channels (wildcard)", () => {
   it("the mention goes through the channel prefix even in the wildcard", async () => {
     humano.send(JSON.stringify({ type: "chat:enviar", texto: "@tudo chega aí", idLocal: "c3" }));
     const chamado = await esperar(doBot, (m) => m.t === "mention");
-    assert.equal(chamado.d.texto, "@tudo chega aí");
+    assert.equal(chamado.d.text, "@tudo chega aí");
   });
 
   it("enter the voice chat from any room, even outside the discovery list", async () => {
@@ -981,7 +981,7 @@ describe("where the author is in the voice", () => {
       (m) =>
         doBot.indexOf(m) >= before &&
         m.t === "message.created" &&
-        m.d.texto === text,
+        m.d.text === text,
     );
   };
 
@@ -1001,12 +1001,12 @@ describe("where the author is in the voice", () => {
           headers: { Authorization: `Bot ${criado.token}` },
         })
       ).json()
-    ).sessao;
+    ).session;
 
     ws = new WebSocket(`ws://127.0.0.1:${server.port}/bots/gateway`);
     ws.on("message", (bruto) => doBot.push(JSON.parse(String(bruto))));
     await new Promise((r) => ws.once("open", r));
-    ws.send(JSON.stringify({ op: 2, d: { sessao: session, intents: ["MESSAGES"] } }));
+    ws.send(JSON.stringify({ op: 2, d: { session, intents: ["MESSAGES"] } }));
     await esperar(doBot, (m) => m.t === "ready");
 
     // A person with an account: they are the ones who speak in the chat and enter the voice.
@@ -1031,7 +1031,7 @@ describe("where the author is in the voice", () => {
 
   it("says which voice room the author is in, at the event itself", async () => {
     const event = await speak("oi de dentro da voz");
-    assert.partialDeepStrictEqual(event.d.autorVoz, { code: "PATIO", nome: "Pátio" });
+    assert.partialDeepStrictEqual(event.d.authorVoice, { code: "PATIO", name: "Pátio" });
   });
 
   it("accompanies the person when they change voice rooms", async () => {
@@ -1049,8 +1049,8 @@ describe("where the author is in the voice", () => {
     );
 
     const event = await speak("agora do estúdio");
-    assert.equal(event.d.sala, "PATIO");
-    assert.partialDeepStrictEqual(event.d.autorVoz, { code: "ESTUDIO", nome: "Estúdio" });
+    assert.equal(event.d.room, "PATIO");
+    assert.partialDeepStrictEqual(event.d.authorVoice, { code: "ESTUDIO", name: "Estúdio" });
   });
 
   it("`null` when the author is out of voice (reading the room from outside)", async () => {
@@ -1062,8 +1062,8 @@ describe("where the author is in the voice", () => {
       (m) => m.type === "chat:historico" && m.sala === "PATIO",
     );
     const event = await speak("de fora da voz");
-    assert.equal(event.d.sala, "PATIO");
-    assert.equal(event.d.autorVoz, null);
+    assert.equal(event.d.room, "PATIO");
+    assert.equal(event.d.authorVoice, null);
   });
 });
 
@@ -1136,12 +1136,12 @@ describe("wildcard listens to the chat of voice rooms too", () => {
           headers: { Authorization: `Bot ${criado.token}` },
         })
       ).json()
-    ).sessao;
+    ).session;
 
     ws = new WebSocket(`ws://127.0.0.1:${server.port}/bots/gateway`);
     ws.on("message", (bruto) => eventos.push(JSON.parse(String(bruto))));
     await new Promise((r) => ws.once("open", r));
-    ws.send(JSON.stringify({ op: 2, d: { sessao: session, intents: ["MESSAGES"] } }));
+    ws.send(JSON.stringify({ op: 2, d: { session, intents: ["MESSAGES"] } }));
     await esperar((m) => m.t === "ready");
 
     humano = new WebSocket(`ws://127.0.0.1:${server.port}`);
@@ -1164,10 +1164,10 @@ describe("wildcard listens to the chat of voice rooms too", () => {
       JSON.stringify({ type: "chat:enviar", texto: "!ping", idLocal: "wild-1" }),
     );
     const evento = await esperar(
-      (m) => m.t === "message.created" && m.d.texto === "!ping",
+      (m) => m.t === "message.created" && m.d.text === "!ping",
     );
-    assert.equal(evento.d.sala, "PATIO");
-    assert.equal(evento.d.autor, "Convidado");
-    assert.equal(evento.d.autorBot, false);
+    assert.equal(evento.d.room, "PATIO");
+    assert.equal(evento.d.author, "Convidado");
+    assert.equal(evento.d.authorIsBot, false);
   });
 });
