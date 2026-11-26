@@ -166,15 +166,15 @@ function NewEffect({ onBack }: { onBack: () => void }) {
   const hasImage = icon.startsWith("data:image/");
 
   return (
-    <div className="efeitos-novo" data-testid="efeitos-novo">
-      <div className="efeitos-campo">
-        <span className="efeitos-rotulo">{t("effects.newEffect.icon")}</span>
-        <div className="efeitos-linha">
-          <div className="efeitos-grande" aria-hidden="true">
+    <div className="effects-new" data-testid="efeitos-novo">
+      <div className="effects-field">
+        <span className="effects-label">{t("effects.newEffect.icon")}</span>
+        <div className="effects-row">
+          <div className="effects-large" aria-hidden="true">
             <EffectIcon icon={icon} />
           </div>
           <div
-            className="efeitos-icones"
+            className="effects-icons"
             role="group"
             aria-label={t("effects.newEffect.suggestedIcons")}
           >
@@ -191,11 +191,11 @@ function NewEffect({ onBack }: { onBack: () => void }) {
             ))}
           </div>
         </div>
-        <div className="efeitos-linha">
+        <div className="effects-row">
           {hasImage ? (
             <button
               type="button"
-              className="efeitos-botao"
+              className="effects-button"
               data-testid="efeito-icone-imagem"
               onClick={() => setIcon("🔊")}
             >
@@ -203,7 +203,7 @@ function NewEffect({ onBack }: { onBack: () => void }) {
             </button>
           ) : (
             <input
-              className="efeitos-texto-campo"
+              className="effects-text-field"
               aria-label={t("effects.newEffect.otherEmoji")}
               placeholder={t("effects.newEffect.otherEmojiPlaceholder")}
               data-testid="efeito-icone"
@@ -212,7 +212,7 @@ function NewEffect({ onBack }: { onBack: () => void }) {
               onChange={(e) => setIcon(e.target.value)}
             />
           )}
-          <label className="efeitos-botao">
+          <label className="effects-button">
             {t("effects.newEffect.useImage")}
             <input
               type="file"
@@ -228,10 +228,10 @@ function NewEffect({ onBack }: { onBack: () => void }) {
         </div>
       </div>
 
-      <label className="efeitos-campo">
-        <span className="efeitos-rotulo">{t("effects.newEffect.name")}</span>
+      <label className="effects-field">
+        <span className="effects-label">{t("effects.newEffect.name")}</span>
         <input
-          className="efeitos-texto-campo"
+          className="effects-text-field"
           placeholder={t("effects.newEffect.namePlaceholder")}
           data-testid="efeito-texto"
           value={text}
@@ -240,15 +240,15 @@ function NewEffect({ onBack }: { onBack: () => void }) {
         />
       </label>
 
-      <div className="efeitos-campo">
-        <span className="efeitos-rotulo">
+      <div className="effects-field">
+        <span className="effects-label">
           {t("effects.newEffect.sound", { segundos: MAX_DURATION_S })}
         </span>
-        <div className="efeitos-linha">
+        <div className="effects-row">
           {recording ? (
             <button
               type="button"
-              className="efeitos-botao recording"
+              className="effects-button recording"
               data-testid="efeito-parar"
               onClick={() => void finish(recording)}
             >
@@ -257,14 +257,14 @@ function NewEffect({ onBack }: { onBack: () => void }) {
           ) : (
             <button
               type="button"
-              className="efeitos-botao"
+              className="effects-button"
               data-testid="efeito-gravar"
               onClick={() => void record()}
             >
               {t("effects.newEffect.record")}
             </button>
           )}
-          <label className="efeitos-botao">
+          <label className="effects-button">
             {t("effects.newEffect.upload")}
             <input
               type="file"
@@ -288,7 +288,7 @@ function NewEffect({ onBack }: { onBack: () => void }) {
                 setClip(newItem);
               }}
             />
-            <div className="efeitos-linha efeitos-clip-info">
+            <div className="effects-row effects-clip-info">
               <span data-testid="clip-duration">
                 {t("effects.newEffect.segment", {
                   inicio: clip.start.toFixed(1),
@@ -298,10 +298,10 @@ function NewEffect({ onBack }: { onBack: () => void }) {
                 })}
               </span>
             </div>
-            <div className="efeitos-linha">
+            <div className="effects-row">
               <button
                 type="button"
-                className="efeitos-botao"
+                className="effects-button"
                 data-testid="efeito-listen"
                 onClick={listen}
               >
@@ -311,7 +311,7 @@ function NewEffect({ onBack }: { onBack: () => void }) {
               </button>
               <button
                 type="button"
-                className="efeitos-botao"
+                className="effects-button"
                 data-testid="efeito-resetar"
                 onClick={forgetAudio}
               >
@@ -323,14 +323,14 @@ function NewEffect({ onBack }: { onBack: () => void }) {
       </div>
 
       {error && (
-        <p className="efeitos-erro" role="alert">
+        <p className="effects-error" role="alert">
           {error}
         </p>
       )}
 
       <button
         type="button"
-        className="efeitos-botao principal efeitos-salvar"
+        className="effects-button principal effects-save"
         disabled={!ready}
         data-testid="efeito-salvar"
         onClick={() => void save()}
@@ -380,17 +380,17 @@ export function EffectsPanel({ anchor, onClose }: Props) {
   return (
     <section
       ref={panel}
-      className="floating-panel efeitos-panel"
+      className="floating-panel effects-panel"
       role="dialog"
       aria-label={t("effects.panelAria")}
       style={style}
       data-testid="painel-de-efeitos"
     >
-      <div className="efeitos-topo">
+      <div className="effects-top">
         {creating ? (
           <button
             type="button"
-            className="efeitos-botao"
+            className="effects-button"
             data-testid="efeito-voltar"
             onClick={() => setCreating(false)}
           >
@@ -404,14 +404,14 @@ export function EffectsPanel({ anchor, onClose }: Props) {
         ) : canAdd ? (
           <button
             type="button"
-            className="efeitos-botao"
+            className="effects-button"
             data-testid="efeito-novo"
             onClick={() => setCreating(true)}
           >
             {t("effects.new")}
           </button>
         ) : (
-          <span className="efeitos-sem-permissao" data-testid="efeito-sem-permissao">
+          <span className="effects-no-permission" data-testid="efeito-sem-permissao">
             {t("effects.noPermission")}
           </span>
         )}
@@ -427,12 +427,12 @@ export function EffectsPanel({ anchor, onClose }: Props) {
         </p>
       ) : (
         <>
-          <div className="efeitos-grade" data-testid="efeitos-grade">
+          <div className="effects-grid" data-testid="efeitos-grade">
             {effects.map((effect) => (
-              <div key={effect.id} className="efeito">
+              <div key={effect.id} className="effect">
                 <button
                   type="button"
-                  className="efeito-tocar"
+                  className="effect-play"
                   title={t("effects.playTitle", {
                     nome: effect.texto,
                     autor: effect.autor,
@@ -443,13 +443,13 @@ export function EffectsPanel({ anchor, onClose }: Props) {
                 >
                   <EffectIcon
                     icon={effect.icone}
-                    className="efeito-icone"
+                    className="effect-icon"
                   />
-                  <span className="efeito-texto">{effect.texto}</span>
+                  <span className="effect-text">{effect.texto}</span>
                 </button>
                 <button
                   type="button"
-                  className="efeito-remover"
+                  className="effect-remove"
                   title={t("effects.removeTitle", { nome: effect.texto })}
                   aria-label={t("effects.removeTitle", {
                     nome: effect.texto,
@@ -481,7 +481,7 @@ export function EffectsPanel({ anchor, onClose }: Props) {
         </>
       )}
 
-      <label className="panel-slider efeitos-volume">
+      <label className="panel-slider effects-volume">
         <span>
           {t("effects.volume")}{" "}
           <b data-testid="valor-volume-efeitos">{Math.round(volume * 100)}%</b>

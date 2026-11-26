@@ -45,7 +45,7 @@ describe("effects panel", () => {
   it("grid has maximum height with scrolling", () => {
     useEffects.setState({ list: [efeito("a", "Aplausos")] });
     render(<EffectsPanel anchor={ancora} onClose={() => {}} />);
-    expect(screen.getByTestId("efeitos-grade").className).toContain("efeitos-grade");
+    expect(screen.getByTestId("efeitos-grade").className).toContain("effects-grid");
   });
 
   it("remove only after confirming", () => {

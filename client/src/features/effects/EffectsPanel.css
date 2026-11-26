@@ -3,7 +3,7 @@
  * styles/base.css.
  */
 
-.efeitos-sem-permissao {
+.effects-no-permission {
   color: var(--muted);
   font-size: 10px;
   letter-spacing: 0.06em;
