@@ -677,7 +677,7 @@ h1 {
  * card with the optional volume line (159 px), with a little slack.
  * Scoped to the stage so the room preview keeps its compact cards.
  */
-body.view-grade .voice-stage .participant-grid {
+body.view-grid .voice-stage .participant-grid {
   grid-auto-rows: 160px;
 }
 .participant {
@@ -1062,7 +1062,7 @@ body.view-grade .voice-stage .participant-grid {
  * On the compact card (highlight with transmission) the row of buttons remains: the text
  * only becomes `[...]`, which is what opens the popup.
  */
-body.tem-transmissao.view-destaque .participant.tem-botoes {
+body.has-stream.view-spotlight .participant.tem-botoes {
   padding-bottom: 30px;
 }
 
@@ -1070,13 +1070,13 @@ body.tem-transmissao.view-destaque .participant.tem-botoes {
   min-width: 100px;
 }
 
-body.tem-transmissao.view-destaque .participant-botoes {
+body.has-stream.view-spotlight .participant-botoes {
   bottom: 4px;
   left: 25px;
   right: 25px;
   gap: 4px;
 }
-body.tem-transmissao.view-destaque .participant-botao-texto {
+body.has-stream.view-spotlight .participant-botao-texto {
   font-size: 10px;
 }
 
@@ -2156,7 +2156,7 @@ body.in-room .voice-stage:fullscreen .stage-tools {
 }
 
 /* Detached window: the stage already has its own window. */
-body.palco-janela .stage-corner-actions {
+body.stage-window .stage-corner-actions {
   display: none;
 }
 
@@ -2197,12 +2197,12 @@ body:has(.main-content:fullscreen) .voice-stage .stage-tools {
 }
 
 /* Detached stage window: same state, same CSS, no app chrome around it. */
-body.palco-janela {
+body.stage-window {
   overflow: hidden;
   background: transparent;
 }
 
-.palco-janela-root {
+.stage-window-root {
   display: flex;
   flex-direction: column;
   height: 100dvh;
@@ -2211,22 +2211,22 @@ body.palco-janela {
   background: transparent;
 }
 
-body.palco-janela .voice-stage {
+body.stage-window .voice-stage {
   flex: 1 1 auto;
   min-height: 0;
 }
 
-body.palco-janela.in-room .voice-stage .stage-tools {
+body.stage-window.in-room .voice-stage .stage-tools {
   top: 8px;
 }
 
 /* The popup is for watching: these popovers would open in the main window. */
-body.palco-janela .participant-volume,
-body.palco-janela .participant-shake,
-body.palco-janela .participant-camera-settings,
-body.palco-janela .participant-botoes,
-body.palco-janela .participant-botoes-seta,
-body.palco-janela .stage-featured-actions {
+body.stage-window .participant-volume,
+body.stage-window .participant-shake,
+body.stage-window .participant-camera-settings,
+body.stage-window .participant-botoes,
+body.stage-window .participant-botoes-seta,
+body.stage-window .stage-featured-actions {
   display: none;
 }
 
@@ -2303,19 +2303,19 @@ body.in-room .voice-stage .stage-heading .live-pill {
  * Highlight mode: the broadcast rises to the top and participants view a compact track.
  * Transmission mode: video only.
  */
-body.tem-transmissao.view-destaque .voice-stage,
-body.tem-transmissao.view-transmissao .voice-stage {
+body.has-stream.view-spotlight .voice-stage,
+body.has-stream.view-stream .voice-stage {
   display: flex;
   flex-direction: column;
   height: 100%;
   min-height: 0;
 }
-body.tem-transmissao.view-destaque .content-scroll,
-body.tem-transmissao.view-transmissao .content-scroll {
+body.has-stream.view-spotlight .content-scroll,
+body.has-stream.view-stream .content-scroll {
   overflow: hidden;
 }
-body.tem-transmissao.view-destaque .remote-media-grid,
-body.tem-transmissao.view-transmissao .remote-media-grid {
+body.has-stream.view-spotlight .remote-media-grid,
+body.has-stream.view-stream .remote-media-grid {
   order: -1;
   flex: 1 1 auto;
   min-height: 0;
@@ -2326,12 +2326,12 @@ body.tem-transmissao.view-transmissao .remote-media-grid {
    */
   grid-auto-rows: minmax(0, 1fr);
 }
-body.tem-transmissao.view-destaque .remote-media-card,
-body.tem-transmissao.view-transmissao .remote-media-card {
+body.has-stream.view-spotlight .remote-media-card,
+body.has-stream.view-stream .remote-media-card {
   aspect-ratio: auto;
   min-height: 0;
 }
-body.tem-transmissao.view-destaque .participant-grid {
+body.has-stream.view-spotlight .participant-grid {
   flex: 0 0 auto;
   grid-auto-flow: column;
   grid-template-columns: none;
@@ -2341,26 +2341,26 @@ body.tem-transmissao.view-destaque .participant-grid {
   scrollbar-width: thin;
 }
 
-body.tem-transmissao.view-destaque .participant {
+body.has-stream.view-spotlight .participant {
   min-height: 0;
   padding: 8px 10px;
 }
-body.tem-transmissao.view-destaque .participant.is-camera {
+body.has-stream.view-spotlight .participant.is-camera {
   min-height: 120px;
   padding: 0;
 }
-body.tem-transmissao.view-destaque .participant .avatar {
+body.has-stream.view-spotlight .participant .avatar {
   width: 24px;
   height: 24px;
   font-size: 10px;
 }
-body.tem-transmissao.view-destaque .participant-state {
+body.has-stream.view-spotlight .participant-state {
   display: none;
 }
-body.tem-transmissao.view-destaque .speaking-wave {
+body.has-stream.view-spotlight .speaking-wave {
   display: none;
 }
-body.tem-transmissao.view-transmissao .participant-grid {
+body.has-stream.view-stream .participant-grid {
   display: none;
 }
 
@@ -2421,16 +2421,16 @@ body.tem-transmissao.view-transmissao .participant-grid {
  * In video modes the stage uses the entire width and the framing is tight: what matters
  * there is the transmission, not the margin.
  */
-body.tem-transmissao.view-destaque .content-scroll,
-body.tem-transmissao.view-transmissao .content-scroll {
+body.has-stream.view-spotlight .content-scroll,
+body.has-stream.view-stream .content-scroll {
   width: 100%;
   padding: 14px clamp(16px, 2.5vw, 32px) 16px;
 }
-body.tem-transmissao.view-destaque .section-heading,
-body.tem-transmissao.view-transmissao .section-heading {
+body.has-stream.view-spotlight .section-heading,
+body.has-stream.view-stream .section-heading {
   padding-bottom: 10px;
 }
-body.tem-transmissao.view-transmissao .remote-media-grid {
+body.has-stream.view-stream .remote-media-grid {
   padding-top: 0;
 }
 
@@ -2456,13 +2456,13 @@ body.tem-transmissao.view-transmissao .remote-media-grid {
  * The card fits into the free area maintaining the proportion: no black stripes left around
  * the video.
  */
-body.tem-transmissao.view-destaque .remote-media-grid,
-body.tem-transmissao.view-transmissao .remote-media-grid {
+body.has-stream.view-spotlight .remote-media-grid,
+body.has-stream.view-stream .remote-media-grid {
   justify-items: center;
   align-items: center;
 }
-body.tem-transmissao.view-destaque .remote-media-card,
-body.tem-transmissao.view-transmissao .remote-media-card {
+body.has-stream.view-spotlight .remote-media-card,
+body.has-stream.view-stream .remote-media-card {
   aspect-ratio: 16 / 9;
   width: auto;
   height: 100%;
@@ -2559,12 +2559,12 @@ body.tem-transmissao.view-transmissao .remote-media-card {
   .content-scroll {
     padding: 10px clamp(12px, 3vw, 24px) 12px;
   }
-  body.tem-transmissao .participant-grid,
-  body.tem-transmissao .welcome-block,
-  body.tem-transmissao .room-notes {
+  body.has-stream .participant-grid,
+  body.has-stream .welcome-block,
+  body.has-stream .room-notes {
     display: none;
   }
-  body.tem-transmissao .remote-media-grid {
+  body.has-stream .remote-media-grid {
     padding-top: 0;
     min-height: 140px;
   }
@@ -3716,13 +3716,13 @@ body:not(.layout-mobile) .audio-drawer.is-closing {
  * or active speaker) and the participants in a compact horizontal strip.
  * Cinema: only the large tile.
  */
-body.view-destaque .content-scroll,
-body.view-transmissao .content-scroll {
+body.view-spotlight .content-scroll,
+body.view-stream .content-scroll {
   overflow: hidden;
 }
 
-body.view-destaque .voice-stage.has-featured,
-body.view-transmissao .voice-stage.has-featured {
+body.view-spotlight .voice-stage.has-featured,
+body.view-stream .voice-stage.has-featured {
   display: flex;
   flex-direction: column;
   height: 100%;
@@ -3822,7 +3822,7 @@ body.view-transmissao .voice-stage.has-featured {
   opacity: 1;
 }
 
-body.view-destaque .voice-stage.has-featured .participant-grid {
+body.view-spotlight .voice-stage.has-featured .participant-grid {
   flex: 0 0 auto;
   display: flex;
   gap: 10px;
@@ -3831,14 +3831,14 @@ body.view-destaque .voice-stage.has-featured .participant-grid {
   scrollbar-width: thin;
 }
 
-body.view-destaque .voice-stage.has-featured .participant {
+body.view-spotlight .voice-stage.has-featured .participant {
   flex: 0 0 160px;
   height: 100px;
   min-height: 0;
   padding: 8px 10px;
 }
 
-body.view-destaque .voice-stage.has-featured .participant:not(.is-camera) {
+body.view-spotlight .voice-stage.has-featured .participant:not(.is-camera) {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -3846,14 +3846,14 @@ body.view-destaque .voice-stage.has-featured .participant:not(.is-camera) {
   text-align: center;
 }
 
-body.view-destaque .voice-stage.has-featured .participant .avatar {
+body.view-spotlight .voice-stage.has-featured .participant .avatar {
   width: 32px;
   height: 32px;
   margin-bottom: 0;
   font-size: 11px;
 }
 
-body.view-destaque .voice-stage.has-featured .participant .participant-name {
+body.view-spotlight .voice-stage.has-featured .participant .participant-name {
   position: absolute;
   right: auto;
   bottom: 6px;
@@ -3862,13 +3862,13 @@ body.view-destaque .voice-stage.has-featured .participant .participant-name {
   text-align: left;
 }
 
-body.view-destaque .voice-stage.has-featured .participant.is-camera {
+body.view-spotlight .voice-stage.has-featured .participant.is-camera {
   height: 100px;
   min-height: 0;
   padding: 0;
 }
 
-body.view-destaque
+body.view-spotlight
   .voice-stage.has-featured
   .participant.is-camera
   .participant-camera-footer {
@@ -3876,7 +3876,7 @@ body.view-destaque
   justify-content: flex-start;
 }
 
-body.view-destaque
+body.view-spotlight
   .voice-stage.has-featured
   .participant.is-camera
   .participant-name {
@@ -3885,11 +3885,11 @@ body.view-destaque
   text-align: left;
 }
 
-body.view-destaque .voice-stage.has-featured .participant-state {
+body.view-spotlight .voice-stage.has-featured .participant-state {
   display: none;
 }
 
-body.view-destaque
+body.view-spotlight
   .voice-stage.has-featured
   .participant.tem-botoes
   .participant-botoes {
@@ -3898,18 +3898,18 @@ body.view-destaque
   left: 12px;
 }
 
-body.view-destaque
+body.view-spotlight
   .voice-stage.has-featured
   .participant.tem-botoes
   .participant-botoes-seta {
   bottom: 22px;
 }
 
-body.view-destaque .voice-stage.has-featured .speaking-wave {
+body.view-spotlight .voice-stage.has-featured .speaking-wave {
   display: none;
 }
 
-body.view-transmissao .voice-stage.has-featured .participant-grid {
+body.view-stream .voice-stage.has-featured .participant-grid {
   display: none;
 }
 
@@ -3920,7 +3920,7 @@ body.view-transmissao .voice-stage.has-featured .participant-grid {
     font-size: 24px;
   }
 
-  body.view-grade
+  body.view-grid
     .voice-stage.has-grid-fill
     .participant:not(.is-camera)
     .avatar {
@@ -3929,7 +3929,7 @@ body.view-transmissao .voice-stage.has-featured .participant-grid {
     font-size: 18px;
   }
 
-  body.view-destaque .voice-stage.has-featured .participant {
+  body.view-spotlight .voice-stage.has-featured .participant {
     flex-basis: 132px;
     height: 83px;
     min-height: 0;
@@ -3948,18 +3948,18 @@ body.in-room .content-scroll:not(.is-inicio) {
   padding-left: clamp(12px, 2vw, 24px);
 }
 
-body.view-grade .content-scroll {
+body.view-grid .content-scroll {
   overflow: hidden;
 }
 
-body.view-grade .voice-stage.has-grid-fill {
+body.view-grid .voice-stage.has-grid-fill {
   display: flex;
   flex-direction: column;
   height: 100%;
   min-height: 0;
 }
 
-body.view-grade .voice-stage.has-grid-fill .participant-grid {
+body.view-grid .voice-stage.has-grid-fill .participant-grid {
   display: flex;
   flex: 1 1 auto;
   flex-wrap: wrap;
@@ -3974,7 +3974,7 @@ body.view-grade .voice-stage.has-grid-fill .participant-grid {
   padding-top: 0;
 }
 
-body.view-grade .voice-stage.has-grid-fill .participant {
+body.view-grid .voice-stage.has-grid-fill .participant {
   flex: 0 0 var(--card-largura);
   width: var(--card-largura);
   height: var(--card-altura);
@@ -3982,7 +3982,7 @@ body.view-grade .voice-stage.has-grid-fill .participant {
 }
 
 /* Keep the same avatar/name pattern as the other modes, centered in the taller tile. */
-body.view-grade .voice-stage.has-grid-fill .participant:not(.is-camera) {
+body.view-grid .voice-stage.has-grid-fill .participant:not(.is-camera) {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -3990,7 +3990,7 @@ body.view-grade .voice-stage.has-grid-fill .participant:not(.is-camera) {
   text-align: center;
 }
 
-body.view-grade
+body.view-grid
   .voice-stage.has-grid-fill
   .participant:not(.is-camera)
   .avatar {
@@ -4000,14 +4000,14 @@ body.view-grade
   font-size: 22px;
 }
 
-body.view-grade .voice-stage.has-grid-fill .participant-name,
-body.view-grade .voice-stage.has-grid-fill .participant-state {
+body.view-grid .voice-stage.has-grid-fill .participant-name,
+body.view-grid .voice-stage.has-grid-fill .participant-state {
   max-width: 100%;
   text-align: center;
 }
 
 /* Grid view: name bottom-left, status icons bottom-right, volume above the name. */
-body.view-grade
+body.view-grid
   .voice-stage.has-grid-fill
   .participant:not(.is-camera)
   .participant-name {
@@ -4019,7 +4019,7 @@ body.view-grade
   text-align: left;
 }
 
-body.view-grade
+body.view-grid
   .voice-stage.has-grid-fill
   .participant:not(.is-camera)
   .participant-state {
@@ -4037,7 +4037,7 @@ body.view-grade
   text-align: right;
 }
 
-body.view-grade
+body.view-grid
   .voice-stage.has-grid-fill
   .participant:not(.is-camera)
   .participant-state
@@ -4046,7 +4046,7 @@ body.view-grade
   display: inline-flex;
 }
 
-body.view-grade
+body.view-grid
   .voice-stage.has-grid-fill
   .participant.is-camera
   .participant-camera-footer {
@@ -4057,7 +4057,7 @@ body.view-grade
   padding: 10px 12px;
 }
 
-body.view-grade
+body.view-grid
   .voice-stage.has-grid-fill
   .participant.is-camera
   .participant-name {
@@ -4066,7 +4066,7 @@ body.view-grade
   text-align: left;
 }
 
-body.view-grade
+body.view-grid
   .voice-stage.has-grid-fill
   .participant.is-camera
   .participant-state {
@@ -4075,7 +4075,7 @@ body.view-grade
 }
 
 /* The bot card: command row above the name/status stack. */
-body.view-grade
+body.view-grid
   .voice-stage.has-grid-fill
   .participant.tem-botoes
   .participant-botoes {
@@ -4084,7 +4084,7 @@ body.view-grade
   left: 12px;
 }
 
-body.view-grade
+body.view-grid
   .voice-stage.has-grid-fill
   .participant.tem-botoes
   .participant-botoes-seta {
@@ -4092,18 +4092,18 @@ body.view-grade
 }
 
 /* Screen share as one more tile in the responsive Grid view. */
-body.view-grade .voice-stage.has-grid-fill .participant.grid-media {
+body.view-grid .voice-stage.has-grid-fill .participant.grid-media {
   display: block;
   min-height: 0;
   padding: 0;
   background: #080a09;
 }
 
-body.view-grade
+body.view-grid
   .voice-stage.has-grid-fill
   .participant.grid-media
   .remote-media-card,
-body.view-grade
+body.view-grid
   .voice-stage.has-grid-fill
   .participant.grid-media
   .remote-media-card.is-previa {
@@ -4118,7 +4118,7 @@ body.view-grade
   box-shadow: none;
 }
 
-body.view-grade
+body.view-grid
   .voice-stage.has-grid-fill
   .participant.grid-media
   .remote-media-card
@@ -4131,7 +4131,7 @@ body.view-grade
   display: none;
 }
 
-body.view-grade .voice-stage.has-grid-fill .participant-volume-info {
+body.view-grid .voice-stage.has-grid-fill .participant-volume-info {
   position: absolute;
   right: auto;
   bottom: 30px;

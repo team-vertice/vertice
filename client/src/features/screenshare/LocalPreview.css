@@ -14,7 +14,7 @@
  * In the grid, the preview is only a check: at full size it would push participants off
  * the screen. In video modes it follows the others.
  */
-body.view-grade .remote-media-card.is-previa {
+body.view-grid .remote-media-card.is-previa {
   max-width: 420px;
 }
 .previa-pausada {

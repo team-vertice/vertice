@@ -55,11 +55,11 @@ export function StageWindow({ onOpenVolume }: Props) {
     // The layout classes live on the app's <body>; mirror the ones that govern
     // the stage so the same CSS rules keep working in the new window.
     const applyClasses = () => {
-      const classNames = ["palco-janela"];
+      const classNames = ["stage-window"];
       for (const name of document.body.classList) {
         if (
           name === "in-room" ||
-          name === "tem-transmissao" ||
+          name === "has-stream" ||
           name === "layout-mobile" ||
           name.startsWith("view-")
         )
@@ -75,7 +75,7 @@ export function StageWindow({ onOpenVolume }: Props) {
     });
 
     const root = doc.createElement("div");
-    root.className = "palco-janela-root";
+    root.className = "stage-window-root";
     doc.body.replaceChildren();
     // Carry the animated theme background (image/GIF) into the detached window.
     const background = document.querySelector(".app-background");

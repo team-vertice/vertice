@@ -28,26 +28,26 @@ export function useBodyClasses(): void {
   }, [inRoom]);
 
   useEffect(() => {
-    document.body.classList.toggle("tem-transmissao", hasStream);
+    document.body.classList.toggle("has-stream", hasStream);
   }, [hasStream]);
 
   // The chat drawer pushes the room instead of covering it: the chat controls
   // call (mic, hang out) cannot disappear while chatting via text.
   useEffect(() => {
-    document.body.classList.toggle("chat-aberto", chatOpen);
+    document.body.classList.toggle("chat-open", chatOpen);
     for (const side of ["esquerda", "direita", "topo", "baixo"])
-      document.body.classList.toggle(`chat-lado-${side}`, chatOpen && chatSide === side);
+      document.body.classList.toggle(`chat-side-${side}`, chatOpen && chatSide === side);
   }, [chatOpen, chatSide]);
 
   useEffect(() => {
-    document.body.classList.remove("view-grade", "view-destaque", "view-transmissao");
+    document.body.classList.remove("view-grid", "view-spotlight", "view-stream");
     document.body.classList.add(`view-${mode}`);
   }, [mode]);
 
   useEffect(() => {
     const sync = () =>
       document.body.classList.toggle(
-        "em-tela-cheia",
+        "fullscreen",
         Boolean(document.fullscreenElement),
       );
     document.addEventListener("fullscreenchange", sync);

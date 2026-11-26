@@ -7,8 +7,8 @@ interface Props {
 }
 
 interface State {
-  erro: Error | null;
-  copiado: boolean;
+  error: Error | null;
+  copied: boolean;
 }
 
 /**
@@ -18,42 +18,42 @@ interface State {
  * through console.error (logs/pagina.log).
  */
 export class ErrorBoundary extends Component<Props, State> {
-  state: State = { erro: null, copiado: false };
+  state: State = { error: null, copied: false };
 
-  static getDerivedStateFromError(erro: Error): State {
-    return { erro, copiado: false };
+  static getDerivedStateFromError(error: Error): State {
+    return { error, copied: false };
   }
 
-  componentDidCatch(erro: Error, info: ErrorInfo): void {
+  componentDidCatch(error: Error, info: ErrorInfo): void {
     console.error(
-      `[vertice] erro na interface: ${erro?.stack || erro}\n${
+      `[vertice] interface error: ${error?.stack || error}\n${
         info.componentStack ?? ""
       }`,
     );
   }
 
-  private copiar = (): void => {
-    const detalhe = String(this.state.erro?.stack || this.state.erro);
+  private copy = (): void => {
+    const details = String(this.state.error?.stack || this.state.error);
     void navigator.clipboard
-      ?.writeText(detalhe)
-      .then(() => this.setState({ copiado: true }))
+      ?.writeText(details)
+      .then(() => this.setState({ copied: true }))
       .catch(() => undefined);
   };
 
   render(): ReactNode {
-    if (!this.state.erro) return this.props.children;
+    if (!this.state.error) return this.props.children;
     return (
-      <div className="tela-de-erro" role="alert">
-        <div className="tela-de-erro__cartao">
+      <div className="error-screen" role="alert">
+        <div className="error-screen__card">
           <h1>{i18n.t("app.crash.title")}</h1>
           <p>{i18n.t("app.crash.description")}</p>
-          <pre>{this.state.erro.message || String(this.state.erro)}</pre>
-          <div className="tela-de-erro__acoes">
+          <pre>{this.state.error.message || String(this.state.error)}</pre>
+          <div className="error-screen__actions">
             <button type="button" onClick={() => location.reload()}>
               {i18n.t("app.crash.reload")}
             </button>
-            <button type="button" onClick={this.copiar}>
-              {this.state.copiado
+            <button type="button" onClick={this.copy}>
+              {this.state.copied
                 ? i18n.t("app.crash.copied")
                 : i18n.t("app.crash.copy")}
             </button>

@@ -30,8 +30,8 @@ export function PeopleDrawer({
   // Like the chat drawer: pushes the room, rather than covering it, into the conversation
   // and call controls remain at hand.
   useEffect(() => {
-    document.body.classList.toggle("pessoas-aberto", open);
-    return () => document.body.classList.remove("pessoas-aberto");
+    document.body.classList.toggle("people-open", open);
+    return () => document.body.classList.remove("people-open");
   }, [open]);
 
   // Esc closes, just like the chat drawer.

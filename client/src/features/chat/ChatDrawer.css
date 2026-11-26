@@ -98,10 +98,10 @@
 }
 @media (min-width: 760px) {
   /* When there is room, the drawer pushes the room: microphone and leave stay at hand. */
-  body.chat-aberto .app-shell {
+  body.chat-open .app-shell {
     padding-right: var(--chat-largura);
   }
-  body.chat-aberto.chat-lado-esquerda .app-shell {
+  body.chat-open.chat-side-esquerda .app-shell {
     padding-right: 0;
     padding-left: var(--chat-largura);
   }
@@ -113,14 +113,14 @@
  * At the top or bottom, the strip pushes the room at any width: at the bottom, otherwise
  * it would cover the call controls.
  */
-body.chat-aberto.chat-lado-topo .app-shell,
-body.chat-aberto.chat-lado-baixo .app-shell {
+body.chat-open.chat-side-topo .app-shell,
+body.chat-open.chat-side-baixo .app-shell {
   padding-right: 0;
 }
-body.chat-aberto.chat-lado-topo .app-shell {
+body.chat-open.chat-side-topo .app-shell {
   padding-top: var(--chat-altura);
 }
-body.chat-aberto.chat-lado-baixo .app-shell {
+body.chat-open.chat-side-baixo .app-shell {
   padding-bottom: var(--chat-altura);
 }
 @media (max-width: 600px) {
@@ -187,7 +187,7 @@ body.chat-janela {
 
 /* Compact layout: the drawer (any side) floats over the room instead of
  * shrinking it — the top bar and the call controls stay on the screen. */
-body.layout-mobile.chat-aberto .app-shell {
+body.layout-mobile.chat-open .app-shell {
   padding: 0;
 }
 
