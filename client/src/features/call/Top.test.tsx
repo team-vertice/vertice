@@ -31,7 +31,7 @@ const NA_CHAMADA: Room = {
   tipo: "voz",
 };
 
-const montar = () => render(<TopBar onNotify={() => {}} />);
+const mount = () => render(<TopBar onNotify={() => {}} />);
 
 describe("room header", () => {
   beforeEach(() => {
@@ -46,14 +46,14 @@ describe("room header", () => {
   });
 
   it("no room, invites you to choose one", () => {
-    montar();
+    mount();
     expect(screen.getByTestId("room-title")).toHaveTextContent("Nenhuma sala");
     expect(screen.getByText(/escolha uma sala na barra lateral/i)).toBeInTheDocument();
   });
 
   it("spy voice room appears with name and invitation code hidden", () => {
     useChat.setState({ outside: true, room: "ESTUDIO" });
-    montar();
+    mount();
     expect(screen.getByTestId("room-title")).toHaveTextContent("Estúdio");
     expect(screen.getByText("sala de voz · lendo sem entrar")).toBeInTheDocument();
     expect(screen.queryByTestId("room-code")).toBeNull();
@@ -62,7 +62,7 @@ describe("room header", () => {
   it("reading another room from within a call, shows both", () => {
     useCall.setState({ room: NA_CHAMADA });
     useChat.setState({ outside: true, room: "ESTUDIO" });
-    montar();
+    mount();
     expect(screen.getByTestId("room-title")).toHaveTextContent("Estúdio");
     expect(screen.getByText("sala de voz · na voz em Pátio")).toBeInTheDocument();
   });
@@ -75,7 +75,7 @@ describe("room header", () => {
 
   it("in the call itself, it shows the code to invite", () => {
     useCall.setState({ room: NA_CHAMADA });
-    montar();
+    mount();
     expect(screen.getByTestId("room-title")).toHaveTextContent("Pátio");
     expect(screen.getByText("sala de voz ativa")).toBeInTheDocument();
     expect(screen.getByTestId("room-code")).toHaveTextContent("PATIO");

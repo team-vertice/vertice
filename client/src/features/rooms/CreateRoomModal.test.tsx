@@ -67,9 +67,9 @@ describe("room creation", () => {
   it("local account can choose a permanent voice room", async () => {
     useCall.setState({ mode: "local", account: true });
     render(<CreateRoomModal open onClose={() => {}} />);
-    const caixa = screen.getByTestId("temporary-room");
-    expect(caixa).not.toBeChecked();
-    expect(caixa).not.toBeDisabled();
+    const box = screen.getByTestId("temporary-room");
+    expect(box).not.toBeChecked();
+    expect(box).not.toBeDisabled();
     await userEvent.click(screen.getByTestId("confirm-new-room"));
     expect(runtime.createRoom).toHaveBeenCalledWith({
       name: undefined,
@@ -82,9 +82,9 @@ describe("room creation", () => {
 
   it("guest does not choose: the room is already temporary", async () => {    useCall.setState({ mode: "servidor", account: false });
     render(<CreateRoomModal open onClose={() => {}} />);
-    const caixa = screen.getByTestId("temporary-room");
-    expect(caixa).toBeChecked();
-    expect(caixa).toBeDisabled();
+    const box = screen.getByTestId("temporary-room");
+    expect(box).toBeChecked();
+    expect(box).toBeDisabled();
     await userEvent.click(screen.getByTestId("confirm-new-room"));
     expect(runtime.createRoom).toHaveBeenCalledWith({
       name: undefined,
@@ -112,9 +112,9 @@ describe("room creation", () => {
   it("text room is not temporary: the box is locked and unchecked", async () => {
     render(<CreateRoomModal open onClose={() => {}} />);
     await userEvent.click(screen.getByTestId("room-type-text"));
-    const caixa = screen.getByTestId("temporary-room");
-    expect(caixa).not.toBeChecked();
-    expect(caixa).toBeDisabled();
+    const box = screen.getByTestId("temporary-room");
+    expect(box).not.toBeChecked();
+    expect(box).toBeDisabled();
   });
 
   it("guest does not create text room (no way to delete it)", () => {

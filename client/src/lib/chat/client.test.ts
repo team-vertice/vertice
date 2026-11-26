@@ -35,7 +35,7 @@ const item = (id: string, autor = "bia"): ChatMessage => ({
 /**
  * Fake channel: saves what the chat sent and lets the test "receive".
  */
-function canalFalso() {
+function fakeChannel() {
   let listener: ((m: ServerMessage) => void) | null = null;
   const sent: ClientMessage[] = [];
   return {
@@ -62,11 +62,11 @@ const canalDeTexto = {
 };
 
 describe("chat client", () => {
-  let canal: ReturnType<typeof canalFalso>;
+  let canal: ReturnType<typeof fakeChannel>;
   let desligar: () => void;
 
   beforeEach(() => {
-    canal = canalFalso();
+    canal = fakeChannel();
     desligar = connectChat({ channel: canal, myName: () => "ana", server: () => "http://srv:1" });
     useChat.getState().joinRoom(null);
     useCall.setState({ room: null, textRoom: null });
@@ -207,8 +207,8 @@ describe("chat client", () => {
   });
 
   describe("upload", () => {
-    let pedidos: XhrFalso[];
-    class XhrFalso {
+    let pedidos: FakeXhr[];
+    class FakeXhr {
       cabecalhos: Record<string, string> = {};
       metodo = "";
       url = "";
@@ -234,7 +234,7 @@ describe("chat client", () => {
     }
     beforeEach(() => {
       pedidos = [];
-      vi.stubGlobal("XMLHttpRequest", XhrFalso);
+      vi.stubGlobal("XMLHttpRequest", FakeXhr);
     });
     afterEach(() => vi.unstubAllGlobals());
 

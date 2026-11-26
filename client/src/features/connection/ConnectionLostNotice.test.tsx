@@ -71,12 +71,12 @@ describe("ConnectionLostNotice", () => {
   });
 
   it("on the desktop starts the embedded server and keeps the remote setting", async () => {
-    const ponte = desktopBridge();
-    (window as unknown as Record<string, unknown>).vertice = ponte;
+    const bridge = desktopBridge();
+    (window as unknown as Record<string, unknown>).vertice = bridge;
     render(<ConnectionLostNotice />);
 
     await userEvent.click(screen.getByTestId("start-local-server"));
-    expect(ponte.iniciarServidorLocal).toHaveBeenCalledOnce();
+    expect(bridge.iniciarServidorLocal).toHaveBeenCalledOnce();
     expect(screen.getByText(/configuração remota continua salva/)).toBeInTheDocument();
   });
 
@@ -98,12 +98,12 @@ describe("ConnectionLostNotice", () => {
   });
 
   it("on the desktop changes the address", async () => {
-    const ponte = desktopBridge();
-    (window as unknown as Record<string, unknown>).vertice = ponte;
+    const bridge = desktopBridge();
+    (window as unknown as Record<string, unknown>).vertice = bridge;
     render(<ConnectionLostNotice />);
 
     await waitFor(() =>
-      expect(ponte.servidor).toHaveBeenCalledOnce(),
+      expect(bridge.servidor).toHaveBeenCalledOnce(),
     );
     await userEvent.click(screen.getByTestId("open-server-switch"));
     const field = screen.getByTestId("server-address");
@@ -112,7 +112,7 @@ describe("ConnectionLostNotice", () => {
     await userEvent.type(field, "https://outro.exemplo.com");
     await userEvent.click(screen.getByTestId("save-server-address"));
 
-    expect(ponte.definirServidor).toHaveBeenCalledWith(
+    expect(bridge.definirServidor).toHaveBeenCalledWith(
       "https://outro.exemplo.com",
     );
   });

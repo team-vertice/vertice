@@ -15,7 +15,7 @@ vi.mock("@/lib/chat/client", () => ({
 /**
  * A false child window: own document, listeners and close().
  */
-function janelaFalsa() {
+function fakeWindow() {
   const doc = document.implementation.createHTMLDocument("filha");
   const ouvintes = new Map<string, () => void>();
   return {
@@ -32,9 +32,9 @@ function janelaFalsa() {
 }
 
 describe("chat window highlighted", () => {
-  let filha: ReturnType<typeof janelaFalsa>;
+  let filha: ReturnType<typeof fakeWindow>;
   beforeEach(() => {
-    filha = janelaFalsa();
+    filha = fakeWindow();
     vi.spyOn(window, "open").mockReturnValue(filha as unknown as Window);
     useChat.getState().joinRoom("PATIO");
     useChat.getState().detach();

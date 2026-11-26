@@ -19,7 +19,7 @@ vi.mock("@/lib/roles/client", () => ({
 
 const runtime = await import("@/lib/roles/client");
 
-const perfilDono: Profile = {
+const ownerProfile: Profile = {
   id: "conta-dono",
   userName: "dono",
   email: null,
@@ -29,7 +29,7 @@ const perfilDono: Profile = {
   permissions: ["administrador"],
 };
 
-const perfilMembro: Profile = {
+const memberProfile: Profile = {
   id: "conta-membro",
   userName: "marina",
   email: null,
@@ -63,7 +63,7 @@ describe("RoleManager", () => {
     useCall.setState({
       mode: "servidor",
       authenticated: true,
-      profile: perfilDono,
+      profile: ownerProfile,
     });
     useRoles.setState({
       roles: [admin, member],
@@ -89,14 +89,14 @@ describe("RoleManager", () => {
   });
 
   it("those who don't manage roles don't open the screen", () => {
-    useCall.setState({ profile: perfilMembro });
+    useCall.setState({ profile: memberProfile });
     render(<RoleManager open onClose={() => {}} />);
     expect(screen.queryByTestId("roles-modal")).not.toBeInTheDocument();
   });
 
   it("scrolling on the level appears locked for editing", async () => {
     useCall.setState({
-      profile: { ...perfilDono, owner: false, permissions: ["gerenciar_cargos"] },
+      profile: { ...ownerProfile, owner: false, permissions: ["gerenciar_cargos"] },
     });
     useRoles.setState({ myMaxRole: 80 });
     render(<RoleManager open onClose={() => {}} />);

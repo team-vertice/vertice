@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { UpdateStatus } from "@/lib/desktop/bridge";
 import { UpdateReadyBanner } from "./UpdateReadyBanner";
 
-function montarPonte(status: UpdateStatus) {
+function mountBridge(status: UpdateStatus) {
   return {
     desktop: true,
     platform: "linux",
@@ -23,8 +23,8 @@ describe("UpdateReadyBanner", () => {
   });
 
   it("announces a downloaded update and restarts", async () => {
-    const ponte = montarPonte({ estado: "pronta", versao: "2.4.0" });
-    (window as unknown as Record<string, unknown>).vertice = ponte;
+    const bridge = mountBridge({ estado: "pronta", versao: "2.4.0" });
+    (window as unknown as Record<string, unknown>).vertice = bridge;
     render(<UpdateReadyBanner />);
 
     expect(await screen.findByTestId("update-ready")).toHaveTextContent(
@@ -33,11 +33,11 @@ describe("UpdateReadyBanner", () => {
     await userEvent.click(
       screen.getByRole("button", { name: "Reiniciar para atualizar" }),
     );
-    expect(ponte.atualizacao.instalar).toHaveBeenCalledOnce();
+    expect(bridge.atualizacao.instalar).toHaveBeenCalledOnce();
   });
 
   it("stays hidden while there is nothing to install", async () => {
-    (window as unknown as Record<string, unknown>).vertice = montarPonte({
+    (window as unknown as Record<string, unknown>).vertice = mountBridge({
       estado: "baixando",
       versao: "2.4.0",
       percentual: 20,

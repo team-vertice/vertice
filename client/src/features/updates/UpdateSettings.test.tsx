@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { UpdateStatus } from "@/lib/desktop/bridge";
 import { UpdateSettings } from "./UpdateSettings";
 
-function montarPonte(status: UpdateStatus, extra = {}) {
+function mountBridge(status: UpdateStatus, extra = {}) {
   return {
     desktop: true,
     platform: "linux",
@@ -24,7 +24,7 @@ describe("UpdateSettings", () => {
   });
 
   it("shows the installed version when there is nothing new", async () => {
-    (window as unknown as Record<string, unknown>).vertice = montarPonte({
+    (window as unknown as Record<string, unknown>).vertice = mountBridge({
       estado: "atualizada",
       versaoAtual: "2.3.0",
     });
@@ -37,7 +37,7 @@ describe("UpdateSettings", () => {
   });
 
   it("shows progress while downloading", async () => {
-    (window as unknown as Record<string, unknown>).vertice = montarPonte({
+    (window as unknown as Record<string, unknown>).vertice = mountBridge({
       estado: "baixando",
       versao: "2.4.0",
       percentual: 42,
@@ -53,30 +53,30 @@ describe("UpdateSettings", () => {
   });
 
   it("restarts to install a downloaded update", async () => {
-    const ponte = montarPonte({ estado: "pronta", versao: "2.4.0" });
-    (window as unknown as Record<string, unknown>).vertice = ponte;
+    const bridge = mountBridge({ estado: "pronta", versao: "2.4.0" });
+    (window as unknown as Record<string, unknown>).vertice = bridge;
     render(<UpdateSettings />);
 
     await userEvent.click(
       await screen.findByTestId("install-update"),
     );
-    expect(ponte.atualizacao.instalar).toHaveBeenCalledOnce();
+    expect(bridge.atualizacao.instalar).toHaveBeenCalledOnce();
   });
 
   it("checks again on demand", async () => {
-    const ponte = montarPonte({ estado: "atualizada", versaoAtual: "2.3.0" });
-    (window as unknown as Record<string, unknown>).vertice = ponte;
+    const bridge = mountBridge({ estado: "atualizada", versaoAtual: "2.3.0" });
+    (window as unknown as Record<string, unknown>).vertice = bridge;
     render(<UpdateSettings />);
 
     await waitFor(() =>
-      expect(ponte.atualizacao.status).toHaveBeenCalledOnce(),
+      expect(bridge.atualizacao.status).toHaveBeenCalledOnce(),
     );
     await userEvent.click(screen.getByTestId("check-update"));
-    expect(ponte.atualizacao.verificar).toHaveBeenCalledOnce();
+    expect(bridge.atualizacao.verificar).toHaveBeenCalledOnce();
   });
 
   it("explains that development builds cannot update", async () => {
-    (window as unknown as Record<string, unknown>).vertice = montarPonte({
+    (window as unknown as Record<string, unknown>).vertice = mountBridge({
       estado: "indisponivel",
       motivo: "desenvolvimento",
     });

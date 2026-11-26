@@ -12,7 +12,7 @@ vi.mock("@/lib/roles/client", () => ({
 }));
 const rolesClient = await import("@/lib/roles/client");
 
-const CARGO = {
+const ROLE = {
   id: "dj",
   name: "DJ",
   color: "#c58af9",
@@ -21,7 +21,7 @@ const CARGO = {
   system: false,
 };
 
-function pessoa(extra: Record<string, string> = {}) {
+function person(extra: Record<string, string> = {}) {
   const element = document.createElement("li");
   element.setAttribute("data-profile-user-name", "marina");
   element.setAttribute("data-profile-name", "Marina");
@@ -52,7 +52,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   useCall.setState({ profile: gerente() });
   useRoles.setState({
-    roles: [CARGO],
+    roles: [ROLE],
     members: [],
     myMaxRole: 1000,
     saving: false,
@@ -63,7 +63,7 @@ beforeEach(() => {
 describe("user card", () => {
   it("opens with avatar, name and the quick add-role button", () => {
     render(<UserCard />);
-    fireEvent.click(pessoa());
+    fireEvent.click(person());
 
     const card = screen.getByTestId("user-card");
     expect(card).toHaveTextContent("Marina");
@@ -74,7 +74,7 @@ describe("user card", () => {
   it("shows the current role badges next to the + button", () => {
     render(<UserCard />);
     fireEvent.click(
-      pessoa({
+      person({
         "data-profile-roles": JSON.stringify([
           { id: "moderador", name: "Moderador", color: "#8ab4f8", system: true },
         ]),
@@ -89,8 +89,8 @@ describe("user card", () => {
   it("removes a badge through the x on its left", () => {
     render(<UserCard />);
     fireEvent.click(
-      pessoa({
-        "data-profile-roles": JSON.stringify([CARGO]),
+      person({
+        "data-profile-roles": JSON.stringify([ROLE]),
       }),
     );
 
@@ -100,7 +100,7 @@ describe("user card", () => {
 
   it("adds a role from the + menu", () => {
     render(<UserCard />);
-    fireEvent.click(pessoa());
+    fireEvent.click(person());
     fireEvent.click(screen.getByTestId("add-role"));
 
     expect(rolesClient.listMembers).toHaveBeenCalled();
@@ -110,7 +110,7 @@ describe("user card", () => {
 
   it("closes on an outside click", () => {
     render(<UserCard />);
-    fireEvent.click(pessoa());
+    fireEvent.click(person());
     expect(screen.getByTestId("user-card")).toBeInTheDocument();
 
     fireEvent.pointerDown(document.body);
@@ -119,7 +119,7 @@ describe("user card", () => {
 
   it("does not open from a button inside the row", () => {
     render(<UserCard />);
-    const row = pessoa();
+    const row = person();
     const button = document.createElement("button");
     row.append(button);
     fireEvent.click(button);

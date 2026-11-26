@@ -105,11 +105,11 @@ describe("notify", () => {
     it("in the browser, use system notification", () => {
       delete (window as { vertice?: unknown }).vertice;
       const criadas: { titulo: string }[] = [];
-      class Notificacao {
+      class NotificationMock {
         static permission = "granted";
         constructor(public titulo: string) { criadas.push(this); }
       }
-      vi.stubGlobal("Notification", Notificacao);
+      vi.stubGlobal("Notification", NotificationMock);
       notifyMention(MENCAO);
       expect(criadas[0]?.titulo).toBe("bia mencionou você");
     });
@@ -125,34 +125,34 @@ describe("notify", () => {
   it("in the browser, uses system notification when permission has been given", () => {
     delete (window as { vertice?: unknown }).vertice;
     const criadas: unknown[] = [];
-    class Notificacao {
+    class NotificationMock {
       static permission = "granted";
       constructor(public titulo: string, public opcoes: unknown) { criadas.push(this); }
     }
-    vi.stubGlobal("Notification", Notificacao);
+    vi.stubGlobal("Notification", NotificationMock);
     notifyIfNeeded(msg("bia", "oi"));
     expect(criadas).toHaveLength(1);
-    expect((criadas[0] as Notificacao).titulo).toBe("bia");
+    expect((criadas[0] as NotificationMock).titulo).toBe("bia");
   });
 
   it("in the browser without permission, it does nothing", () => {
     delete (window as { vertice?: unknown }).vertice;
-    class Notificacao {
+    class NotificationMock {
       static permission = "denied";
       constructor() { throw new Error("should not be created"); }
     }
-    vi.stubGlobal("Notification", Notificacao);
+    vi.stubGlobal("Notification", NotificationMock);
     expect(() => notifyIfNeeded(msg("bia", "oi"))).not.toThrow();
   });
 
   it("ask for permission only when it has not yet been decided", async () => {
     delete (window as { vertice?: unknown }).vertice;
     const pedir = vi.fn(async () => "granted");
-    class Notificacao {
+    class NotificationMock {
       static permission = "default";
       static requestPermission = pedir;
     }
-    vi.stubGlobal("Notification", Notificacao);
+    vi.stubGlobal("Notification", NotificationMock);
     await requestNotificationPermission();
     expect(pedir).toHaveBeenCalledTimes(1);
   });
@@ -191,11 +191,11 @@ describe("notify", () => {
     it("in the browser, the system notification will change: the sound is that of the app", () => {
       delete (window as { vertice?: unknown }).vertice;
       const criadas: { opcoes: { silent?: boolean } }[] = [];
-      class Notificacao {
+      class NotificationMock {
         static permission = "granted";
         constructor(public titulo: string, public opcoes: { silent?: boolean }) { criadas.push(this); }
       }
-      vi.stubGlobal("Notification", Notificacao);
+      vi.stubGlobal("Notification", NotificationMock);
       notifyIfNeeded(msg("bia", "oi"));
       expect(criadas[0]?.opcoes.silent).toBe(true);
       expect(playNotice).toHaveBeenCalledWith("notification", true);
@@ -213,11 +213,11 @@ describe("notify", () => {
 
     it("in the browser, neither system notification nor sound", () => {
       delete (window as { vertice?: unknown }).vertice;
-      class Notificacao {
+      class NotificationMock {
         static permission = "granted";
         constructor() { throw new Error("should not be created"); }
       }
-      vi.stubGlobal("Notification", Notificacao);
+      vi.stubGlobal("Notification", NotificationMock);
       expect(() => notifyIfNeeded(msg("bia", "oi"))).not.toThrow();
       expect(playNotice).not.toHaveBeenCalled();
     });

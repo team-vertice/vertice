@@ -2,9 +2,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { STORAGE } from "@/config";
 
 vi.mock("@/lib/server-url", async (importOriginal) => {
-  const atual = await importOriginal<typeof import("@/lib/server-url")>();
+  const current = await importOriginal<typeof import("@/lib/server-url")>();
   return {
-    ...atual,
+    ...current,
     // The real probe opens a WebSocket to the mesh IP, which jsdom cannot.
     verifyVerticeServer: vi.fn(async () => "ok"),
   };

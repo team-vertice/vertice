@@ -11,11 +11,11 @@ describe("notification configuration", () => {
 
   it("turn notifications on and off", () => {
     render(<NotificationSettings />);
-    const caixa = screen.getByTestId("notifications");
-    expect(caixa).toBeChecked();
-    fireEvent.click(caixa);
+    const box = screen.getByTestId("notifications");
+    expect(box).toBeChecked();
+    fireEvent.click(box);
     expect(useAudio.getState().notifications).toBe(false);
-    fireEvent.click(caixa);
+    fireEvent.click(box);
     expect(useAudio.getState().notifications).toBe(true);
   });
 

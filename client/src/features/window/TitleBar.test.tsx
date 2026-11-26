@@ -6,7 +6,7 @@ import { TitleBar } from "./TitleBar";
 
 const room = { code: "PATIO", name: "Pátio", description: "", icon: "⌁" };
 
-function ponteFalsa() {
+function fakeBridge() {
   let avisarMaximizada: (maximizada: boolean) => void = () => {};
   const appWindow = {
     minimizar: vi.fn(),
@@ -33,7 +33,7 @@ describe("desktop title bar", () => {
   });
 
   it("shows the app and, within a room, its name", () => {
-    ponteFalsa();
+    fakeBridge();
     render(<TitleBar />);
     const barra = screen.getByTestId("title-bar");
     expect(barra).toHaveTextContent("Vértice");
@@ -46,7 +46,7 @@ describe("desktop title bar", () => {
   });
 
   it("buttons minimize, maximize and close; double click maximize", () => {
-    const { janela: window } = ponteFalsa();
+    const { janela: window } = fakeBridge();
     render(<TitleBar />);
     fireEvent.click(screen.getByRole("button", { name: "Minimizar" }));
     fireEvent.click(screen.getByRole("button", { name: "Maximizar" }));
@@ -58,7 +58,7 @@ describe("desktop title bar", () => {
   });
 
   it("maximized, the button becomes restore", async () => {
-    const { maximizar } = ponteFalsa();
+    const { maximizar } = fakeBridge();
     render(<TitleBar />);
     await act(async () => {});
     act(() => maximizar(true));

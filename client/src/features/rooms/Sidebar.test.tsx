@@ -54,7 +54,7 @@ const rooms: RoomSummary[] = [
   },
 ];
 
-const montar = (
+const mount = (
   onManageRoom: (codigo: string) => void = () => {},
   onManageGroup: (grupo: { id: string; nome: string }) => void = () => {},
   onHome?: () => void,
@@ -83,20 +83,20 @@ const LAYOUT = {
 /**
  * Layout that went to the server (here, to the local cache).
  */
-const leituraDeLayout = () =>
+const readLayout = () =>
   JSON.parse(localStorage.getItem(STORAGE.roomGroups) ?? "{}") as {
     grupos: { id: string; nome: string; salas: string[] }[];
     soltas: string[];
   };
 
-const salasDoGrupo = (indice: number) => leituraDeLayout().grupos[indice]?.salas ?? [];
+const groupRooms = (indice: number) => readLayout().grupos[indice]?.salas ?? [];
 
 /**
  * Center of simulated range of a room (or any target with date code).
  */
 const centro = (codigo: string) => {
-  const caixa = document!.querySelector(`[data-code="${codigo}"]`)!.getBoundingClientRect();
-  return caixa.top + (caixa.bottom - caixa.top) / 2;
+  const box = document!.querySelector(`[data-code="${codigo}"]`)!.getBoundingClientRect();
+  return box.top + (box.bottom - box.top) / 2;
 };
 
 /**
@@ -184,7 +184,7 @@ describe("list of rooms with participants", () => {
 
   it("clicking the brand returns to the start", () => {
     const inicio = vi.fn();
-    montar(() => {}, () => {}, inicio);
+    mount(() => {}, () => {}, inicio);
     fireEvent.click(screen.getByTestId("go-home"));
     expect(inicio).toHaveBeenCalled();
   });
@@ -193,7 +193,7 @@ describe("list of rooms with participants", () => {
     vi.mocked(runtime.changeStatus).mockImplementation((status) =>
       useCall.getState().setStatus(status),
     );
-    montar();
+    mount();
     const picker = screen.getByTestId("status-picker");
     expect(picker).toHaveAttribute("data-status", "disponivel");
 
@@ -223,7 +223,7 @@ describe("list of rooms with participants", () => {
         avatarMime: "image/png",
       },
     });
-    montar();
+    mount();
     const image = document.querySelector(
       ".profile-row .avatar img",
     ) as HTMLImageElement | null;
@@ -232,7 +232,7 @@ describe("list of rooms with participants", () => {
   });
 
   it("each room lists who is in it, with the status of each one", () => {
-    montar();
+    mount();
     const list = screen.getByTestId("participants-PATIO");
     expect(within(list).getAllByRole("listitem").map((li) => li.textContent)).toEqual([
       expect.stringContaining("ana"),
@@ -249,13 +249,13 @@ describe("list of rooms with participants", () => {
   });
 
   it("text room is channel: no participants and no icon to read from outside", () => {
-    montar();
+    mount();
     expect(screen.queryByTestId("participants-MURAL")).toBeNull();
     expect(screen.queryByTestId("room-chat-MURAL")).toBeNull();
   });
 
   it("draws groups with the same kind of row, mixing voice and text", () => {
-    montar();
+    mount();
     expect(screen.getByText("Salas de voz")).toBeInTheDocument();
     expect(screen.getByText("Canais de texto")).toBeInTheDocument();
 
@@ -285,10 +285,10 @@ describe("list of rooms with participants", () => {
         { code: "NOVA", name: "Nova", description: "", icon: "✦", count: 0 },
       ],
     });
-    montar();
-    const semGrupo = document.querySelector('[data-group="sem-grupo"]') as HTMLElement;
-    expect(semGrupo).not.toBeNull();
-    expect(within(semGrupo).getByTestId("room-NOVA")).toBeInTheDocument();
+    mount();
+    const noGroup = document.querySelector('[data-group="sem-grupo"]') as HTMLElement;
+    expect(noGroup).not.toBeNull();
+    expect(within(noGroup).getByTestId("room-NOVA")).toBeInTheDocument();
     expect(screen.getByText("Sem grupo")).toBeInTheDocument();
   });
 
@@ -304,15 +304,15 @@ describe("list of rooms with participants", () => {
         permissions: ["mover_membros"],
       } as never,
     });
-    montar();
-    const pessoa = screen.getByTestId("participant-PATIO-2");
+    mount();
+    const person = screen.getByTestId("participant-PATIO-2");
     const destino = document.querySelector('[data-code="ESTUDIO"]') as HTMLElement;
     Object.defineProperty(document, "elementFromPoint", {
       configurable: true,
       value: () => destino,
     });
 
-    fireEvent.pointerDown(pessoa, { button: 0, pointerId: 1, clientX: 0, clientY: 0 });
+    fireEvent.pointerDown(person, { button: 0, pointerId: 1, clientX: 0, clientY: 0 });
     fireEvent.pointerMove(window, { pointerId: 1, clientX: 120, clientY: 120 });
     fireEvent.pointerUp(window, { pointerId: 1, clientX: 120, clientY: 120 });
 
@@ -320,7 +320,7 @@ describe("list of rooms with participants", () => {
   });
 
   it("anyone can drag themselves to another voice room", () => {
-    montar();
+    mount();
     const eu = screen.getByTestId("participant-PATIO-1");
     const destino = document.querySelector('[data-code="ESTUDIO"]') as HTMLElement;
     Object.defineProperty(document, "elementFromPoint", {
@@ -334,7 +334,7 @@ describe("list of rooms with participants", () => {
   });
 
   it("dragging the handle puts the room in the other's place, within the group", () => {
-    montar();
+    mount();
     simularAlturas();
     const alca = screen.getByTestId("handle-ESTUDIO");
     const patio = document.querySelector('[data-code="PATIO"]')!.getBoundingClientRect();
@@ -342,7 +342,7 @@ describe("list of rooms with participants", () => {
     fireEvent.pointerMove(document.body, { pointerId: 1, clientY: patio.top + 4 });
     fireEvent.pointerUp(document.body, { pointerId: 1, clientY: patio.top + 4 });
 
-    expect(salasDoGrupo(0)).toEqual(["ESTUDIO", "PATIO", "COFRE"]);
+    expect(groupRooms(0)).toEqual(["ESTUDIO", "PATIO", "COFRE"]);
     expect(
       [...document.querySelectorAll(".room-item")].map((i) => i.getAttribute("data-code")).slice(0, 2),
     ).toEqual(["ESTUDIO", "PATIO"]);
@@ -352,7 +352,7 @@ describe("list of rooms with participants", () => {
   });
 
   it("dragging to another group mixes voice and text", () => {
-    montar();
+    mount();
     simularAlturas();
     const alca = screen.getByTestId("handle-MURAL");
     const patio = document.querySelector('[data-code="PATIO"]')!.getBoundingClientRect();
@@ -360,7 +360,7 @@ describe("list of rooms with participants", () => {
     fireEvent.pointerMove(document.body, { pointerId: 1, clientY: patio.top + 4 });
     fireEvent.pointerUp(document.body, { pointerId: 1, clientY: patio.top + 4 });
 
-    const layout = leituraDeLayout();
+    const layout = readLayout();
     expect(layout.grupos[0]?.salas).toEqual(["MURAL", "PATIO", "ESTUDIO", "COFRE"]);
     expect(layout.grupos[1]?.salas).toEqual([]);
     const voice = document.querySelector('[data-group="g-voz"]') as HTMLElement;
@@ -368,79 +368,79 @@ describe("list of rooms with participants", () => {
   });
 
   it("the arrows on the handle move up and down the room; Ctrl changes group", () => {
-    montar();
+    mount();
     const alca = screen.getByTestId("handle-ESTUDIO");
     fireEvent.keyDown(alca, { key: "ArrowUp" });
-    expect(salasDoGrupo(0)).toEqual(["ESTUDIO", "PATIO", "COFRE"]);
+    expect(groupRooms(0)).toEqual(["ESTUDIO", "PATIO", "COFRE"]);
 
     fireEvent.keyDown(alca, { key: "ArrowDown" });
-    expect(salasDoGrupo(0)).toEqual(["PATIO", "ESTUDIO", "COFRE"]);
+    expect(groupRooms(0)).toEqual(["PATIO", "ESTUDIO", "COFRE"]);
 
     // Ctrl+↓ takes you to the next group at the end.
     fireEvent.keyDown(alca, { key: "ArrowDown", ctrlKey: true });
-    expect(salasDoGrupo(1)).toEqual(["MURAL", "ESTUDIO"]);
+    expect(groupRooms(1)).toEqual(["MURAL", "ESTUDIO"]);
   });
 
   it("server without groups: whoever organizes sends the layout that is on the screen", () => {
     useGroups.setState({ layout: null, canEdit: true, received: true });
-    montar();
+    mount();
     // Default groups exist on the screen and go to the server — they are where the
     // rooms will be able to inherit permissions.
-    expect(leituraDeLayout().grupos.map((group) => group.id)).toHaveLength(2);
-    expect(leituraDeLayout().grupos[0]?.salas.length).toBeGreaterThan(0);
+    expect(readLayout().grupos.map((group) => group.id)).toHaveLength(2);
+    expect(readLayout().grupos[0]?.salas.length).toBeGreaterThan(0);
   });
 
   it("guest does not send any layout to the server", () => {
     useGroups.setState({ layout: null, canEdit: false, received: true });
-    montar();
+    mount();
     expect(localStorage.getItem(STORAGE.roomGroups)).toBeNull();
   });
 
   it("group gear opens group permissions", () => {
     const onManageGroup = vi.fn();
-    montar(() => {}, onManageGroup);
+    mount(() => {}, onManageGroup);
     fireEvent.click(screen.getByTestId("group-permissions-g-voz"));
     expect(onManageGroup).toHaveBeenCalledWith({ id: "g-voz", nome: "Salas de voz" });
   });
 
   it("the arrows in the group handle move up and down the entire category", () => {
-    montar();
+    mount();
     const alca = screen.getByTestId("move-group-g-texto");
     fireEvent.keyDown(alca, { key: "ArrowUp" });
-    expect(leituraDeLayout().grupos.map((group) => group.id)).toEqual([
+    expect(readLayout().grupos.map((group) => group.id)).toEqual([
       "g-texto",
       "g-voz",
     ]);
     // The rooms go together: nothing changes within each group.
-    expect(salasDoGrupo(0)).toEqual(["MURAL"]);
-    expect(salasDoGrupo(1)).toEqual(["PATIO", "ESTUDIO", "COFRE"]);
+    expect(groupRooms(0)).toEqual(["MURAL"]);
+    expect(groupRooms(1)).toEqual(["PATIO", "ESTUDIO", "COFRE"]);
 
     fireEvent.keyDown(alca, { key: "ArrowDown" });
-    expect(leituraDeLayout().grupos.map((group) => group.id)).toEqual([
+    expect(readLayout().grupos.map((group) => group.id)).toEqual([
       "g-voz",
       "g-texto",
     ]);
   });
 
   it("dragging the group handle changes the order of the groups, without touching the rooms", () => {
-    montar();
+    mount();
     simularGrupos();
     const alca = screen.getByTestId("move-group-g-texto");
     fireEvent.pointerDown(alca, { button: 0, clientY: 300 });
     // Pointer in the middle of the first group: the second enters before it.
     fireEvent.pointerMove(window, { clientY: 20 });
     fireEvent.pointerUp(window);
-    expect(leituraDeLayout().grupos.map((group) => group.id)).toEqual([
+    expect(readLayout().grupos.map((group) => group.id)).toEqual([
       "g-texto",
       "g-voz",
     ]);
-    expect(salasDoGrupo(0)).toEqual(["MURAL"]);
-    expect(salasDoGrupo(1)).toEqual(["PATIO", "ESTUDIO", "COFRE"]);
+    expect(groupRooms(0)).toEqual(["MURAL"]);
+    expect(groupRooms(1)).toEqual(["PATIO", "ESTUDIO", "COFRE"]);
   });
 
   it("the room whose chat is open stays highlighted, even when empty", () => {
     useChat.setState({ outside: true, room: "ESTUDIO" });
-    montar();
+    mount();
     expect(screen.getByTestId("room-ESTUDIO").closest(".room-row")).toHaveClass("active");
     expect(screen.getByTestId("room-chat-ESTUDIO")).toHaveClass("is-reading");
     expect(screen.getByTestId("room-chat-ESTUDIO")).toHaveAttribute(
@@ -455,21 +455,21 @@ describe("list of rooms with participants", () => {
       room: { code: "PATIO", name: "Pátio", description: "", icon: "⌁", tipo: "voz" },
     });
     useChat.setState({ outside: true, room: "ESTUDIO" });
-    montar();
+    mount();
     expect(screen.getByTestId("room-PATIO").closest(".room-row")).toHaveClass("active");
     expect(screen.getByTestId("room-ESTUDIO").closest(".room-row")).toHaveClass("active");
     expect(screen.getByTestId("room-chat-PATIO")).not.toHaveClass("is-reading");
   });
 
   it("creates, renames and removes groups", () => {
-    montar();
+    mount();
     fireEvent.click(screen.getByTestId("new-group"));
     const campo = screen.getByLabelText("Nome do grupo") as HTMLInputElement;
     expect(campo.value).toBe("Novo grupo");
     fireEvent.change(campo, { target: { value: "Música" } });
     fireEvent.keyDown(campo, { key: "Enter" });
     expect(screen.getByText("Música")).toBeInTheDocument();
-    expect(leituraDeLayout().grupos.map((group) => group.nome)).toEqual([
+    expect(readLayout().grupos.map((group) => group.nome)).toEqual([
       "Salas de voz",
       "Canais de texto",
       "Música",
@@ -486,12 +486,12 @@ describe("list of rooms with participants", () => {
     fireEvent.click(within(text).getByLabelText("Remover Canais de texto"));
     expect(screen.queryByText("Canais de texto")).toBeNull();
     // Without the group, the room does not disappear: it goes to "No group".
-    const semGrupo = document.querySelector('[data-group="sem-grupo"]') as HTMLElement;
-    expect(within(semGrupo).getByTestId("room-MURAL")).toBeInTheDocument();
+    const noGroup = document.querySelector('[data-group="sem-grupo"]') as HTMLElement;
+    expect(within(noGroup).getByTestId("room-MURAL")).toBeInTheDocument();
   });
 
   it("collapsing the group hides the rooms without deleting anything", () => {
-    montar();
+    mount();
     const voice = document.querySelector('[data-group="g-voz"]') as HTMLElement;
     fireEvent.click(within(voice).getByRole("button", { name: "Recolher Salas de voz" }));
     expect(screen.queryByTestId("room-PATIO")).toBeNull();
@@ -501,7 +501,7 @@ describe("list of rooms with participants", () => {
 
   it("whoever is not an Owner or Administrator only watches: without handle and without group controls", () => {
     useGroups.setState({ layout: LAYOUT, canEdit: false, received: true });
-    montar();
+    mount();
     expect(screen.queryByTestId("handle-PATIO")).toBeNull();
     expect(screen.queryByTestId("new-group")).toBeNull();
     expect(screen.queryByLabelText("Renomear Salas de voz")).toBeNull();
@@ -521,7 +521,7 @@ describe("list of rooms with participants", () => {
       canEdit: true,
       received: true,
     });
-    montar();
+    mount();
     expect(screen.getByTestId("empty-group-g-vazio")).toHaveTextContent(
       "Arraste uma sala para cá",
     );
@@ -531,7 +531,7 @@ describe("list of rooms with participants", () => {
     // Before the server response, the right comes from the profile.
     useGroups.setState({ layout: LAYOUT, canEdit: false, received: false });
     useCall.setState({ mode: "local", account: false });
-    montar();
+    mount();
     expect(screen.queryByTestId("handle-PATIO")).toBeNull();
     expect(screen.queryByTestId("new-group")).toBeNull();
   });
@@ -539,27 +539,27 @@ describe("list of rooms with participants", () => {
   it("in local mode, the account created in the app can organize", () => {
     useGroups.setState({ layout: LAYOUT, canEdit: false, received: false });
     useCall.setState({ mode: "local", account: true });
-    montar();
+    mount();
     expect(screen.getByTestId("handle-PATIO")).toBeInTheDocument();
     expect(screen.getByTestId("new-group")).toBeInTheDocument();
   });
 
   it("clicking on the text room opens the channel, without entering the call", () => {
-    montar();
+    mount();
     fireEvent.click(screen.getByTestId("room-MURAL"));
     expect(client.openTextRoom).toHaveBeenCalledWith("MURAL");
     expect(runtime.joinRoom).not.toHaveBeenCalled();
   });
 
   it("room with password: just the count, without list and without chat icon", () => {
-    montar();
+    mount();
     expect(screen.getByTestId("room-COFRE")).toHaveTextContent("2");
     expect(screen.queryByTestId("participants-COFRE")).toBeNull();
     expect(screen.queryByTestId("room-chat-COFRE")).toBeNull();
   });
 
   it("the icon opens the room chat without entering it", () => {
-    montar();
+    mount();
     fireEvent.click(screen.getByTestId("room-chat-ESTUDIO"));
     expect(client.peekChat).toHaveBeenCalledWith("ESTUDIO");
     expect(runtime.joinRoom).not.toHaveBeenCalled();
@@ -567,7 +567,7 @@ describe("list of rooms with participants", () => {
 
   it("permissions gear only appears in manageable room", () => {
     const onManageRoom = vi.fn();
-    montar(onManageRoom);
+    mount(onManageRoom);
     expect(screen.queryByTestId("room-permissions-ESTUDIO")).toBeNull();
     fireEvent.click(screen.getByTestId("room-permissions-PATIO"));
     expect(onManageRoom).toHaveBeenCalledWith("PATIO");
@@ -575,14 +575,14 @@ describe("list of rooms with participants", () => {
   });
 
   it("clicking on the room keeps entering", () => {
-    montar();
+    mount();
     fireEvent.click(screen.getByTestId("room-PATIO"));
     expect(runtime.joinRoom).toHaveBeenCalledWith("PATIO");
     expect(client.peekChat).not.toHaveBeenCalled();
   });
 
   it("the collapse button is on the room row, not inside the list", () => {
-    montar();
+    mount();
     const linha = screen.getByTestId("collapse-participants-PATIO").closest(".room-row");
     expect(linha).not.toBeNull();
     expect(linha).toContainElement(screen.getByTestId("room-PATIO"));
@@ -590,7 +590,7 @@ describe("list of rooms with participants", () => {
   });
 
   it("collapsing the list of participants only hides it, and the room remains clickable", () => {
-    montar();
+    mount();
     fireEvent.click(screen.getByTestId("collapse-participants-PATIO"));
     expect(screen.queryByTestId("participants-PATIO")).toBeNull();
     expect(screen.getByTestId("collapse-participants-PATIO")).toHaveAttribute("aria-expanded", "false");
@@ -599,7 +599,7 @@ describe("list of rooms with participants", () => {
   });
 
   it("expanding again shows the list, and the status is saved in the browser", () => {
-    montar();
+    mount();
     fireEvent.click(screen.getByTestId("collapse-participants-PATIO"));
     fireEvent.click(screen.getByTestId("collapse-participants-PATIO"));
     expect(screen.getByTestId("participants-PATIO")).toBeInTheDocument();
@@ -609,13 +609,13 @@ describe("list of rooms with participants", () => {
 
   it("the choice survives remounting the bar (reload the page)", () => {
     localStorage.setItem("vertice-participantes-recolhidos", JSON.stringify(["PATIO"]));
-    montar();
+    mount();
     expect(screen.queryByTestId("participants-PATIO")).toBeNull();
   });
 
   it("change interface texts without changing the data-state contract", async () => {
     await i18n.changeLanguage("en");
-    montar();
+    mount();
 
     expect(screen.getByText("Your rooms")).toBeInTheDocument();
     expect(screen.getByLabelText("Main navigation")).toBeInTheDocument();

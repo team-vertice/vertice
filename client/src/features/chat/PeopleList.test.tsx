@@ -11,7 +11,7 @@ const PEOPLE: ChannelPerson[] = [
   { contaId: "c2", usuario: "zeca", online: false },
 ];
 
-function montar(people: ChannelPerson[] | undefined, extra: { loading?: boolean; error?: string } = {}) {
+function mount(people: ChannelPerson[] | undefined, extra: { loading?: boolean; error?: string } = {}) {
   usePeople.setState({
     lists: people ? { MURAL: people } : {},
     loading: extra.loading ? { MURAL: true } : {},
@@ -23,7 +23,7 @@ describe("who can see the channel", () => {
   beforeEach(() => usePeople.setState({ lists: {}, loading: {}, error: {} }));
 
   it("separates online from offline, with role and guest", () => {
-    montar(PEOPLE);
+    mount(PEOPLE);
     render(<PeopleList code="MURAL" />);
 
     expect(screen.getByRole("region", { name: "Online" })).toHaveTextContent("Online · 3");
@@ -37,7 +37,7 @@ describe("who can see the channel", () => {
   });
 
   it("only invisible goes to offline; away and busy stay online", () => {
-    montar([
+    mount([
       { usuario: "ana", online: true, status: "ausente" },
       { usuario: "bia", online: true, status: "ocupado" },
       { usuario: "carla", online: true, status: "invisivel" },
@@ -81,7 +81,7 @@ describe("who can see the channel", () => {
   });
 
   it("shows the display name, with the login next to it when different", () => {
-    montar([
+    mount([
       { contaId: "c1", usuario: "marina", exibicao: "Marina Costa", online: true },
       { contaId: "c2", usuario: "zeca", exibicao: "zeca", online: true },
     ]);
@@ -96,20 +96,20 @@ describe("who can see the channel", () => {
   });
 
   it("only the section with people appears", () => {
-    montar([{ usuario: "ana", online: true }]);
+    mount([{ usuario: "ana", online: true }]);
     render(<PeopleList code="MURAL" />);
     expect(screen.getByRole("region", { name: "Online" })).toBeInTheDocument();
     expect(screen.queryByRole("region", { name: "Offline" })).toBeNull();
   });
 
   it("says it is searching while the server does not respond", () => {
-    montar(undefined, { loading: true });
+    mount(undefined, { loading: true });
     render(<PeopleList code="MURAL" />);
     expect(screen.getByText(/procurando quem enxerga/i)).toBeInTheDocument();
   });
 
   it("shows the server error instead of the list", () => {
-    montar(undefined, { error: "Não consegui listar quem vê esta sala." });
+    mount(undefined, { error: "Não consegui listar quem vê esta sala." });
     render(<PeopleList code="MURAL" />);
     const panel = screen.getByTestId("people-MURAL");
     expect(panel).toHaveTextContent(/não consegui listar/i);

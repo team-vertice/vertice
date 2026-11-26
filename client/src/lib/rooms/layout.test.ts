@@ -91,9 +91,9 @@ describe("room layout", () => {
   });
 
   it("new room joins No group; nothing new, the layout is the same object", () => {
-    const comNova = fitNewRooms(LAYOUT, [...rooms, { code: "NOVA" }]);
-    expect(comNova.soltas).toEqual(["NOVA"]);
-    expect(fitNewRooms(comNova, [...rooms, { code: "NOVA" }])).toBe(comNova);
+    const withNew = fitNewRooms(LAYOUT, [...rooms, { code: "NOVA" }]);
+    expect(withNew.soltas).toEqual(["NOVA"]);
+    expect(fitNewRooms(withNew, [...rooms, { code: "NOVA" }])).toBe(withNew);
   });
 
   it("groups in saved order and ignores code that no longer exists", () => {
@@ -142,18 +142,18 @@ describe("room layout", () => {
   });
 
   it("create, rename and remove groups without losing rooms", () => {
-    const criado = createGroup(LAYOUT, "Música");
-    const newItem = criado.grupos[2];
+    const created = createGroup(LAYOUT, "Música");
+    const newItem = created.grupos[2];
     expect(newItem?.nome).toBe("Música");
     expect(newItem?.salas).toEqual([]);
 
-    const renomeado = renameGroup(criado, newItem!.id, "  Shows  ");
-    expect(renomeado.grupos[2]?.nome).toBe("Shows");
-    expect(renameGroup(renomeado, newItem!.id, "   ").grupos[2]?.nome).toBe("Shows");
+    const renamed = renameGroup(created, newItem!.id, "  Shows  ");
+    expect(renamed.grupos[2]?.nome).toBe("Shows");
+    expect(renameGroup(renamed, newItem!.id, "   ").grupos[2]?.nome).toBe("Shows");
 
-    const removido = removeGroup(LAYOUT, "g1");
-    expect(removido.grupos.map((group) => group.id)).toEqual(["g2"]);
-    expect(removido.soltas).toEqual(["PATIO", "ESTUDIO"]);
+    const removed = removeGroup(LAYOUT, "g1");
+    expect(removed.grupos.map((group) => group.id)).toEqual(["g2"]);
+    expect(removed.soltas).toEqual(["PATIO", "ESTUDIO"]);
     expect(removeGroup(LAYOUT, "nao-existe")).toBe(LAYOUT);
   });
 
@@ -174,8 +174,8 @@ describe("room layout", () => {
       g2!.id,
     ]);
     // The rooms follow within each group.
-    const movido = moveGroup(comTres, g2!.id, g1!.id);
-    expect(movido.grupos[0]?.salas).toEqual(comTres.grupos[1]?.salas);
+    const moved = moveGroup(comTres, g2!.id, g1!.id);
+    expect(moved.grupos[0]?.salas).toEqual(comTres.grupos[1]?.salas);
     expect(moveGroup(comTres, "nao-existe", g1!.id)).toBe(comTres);
   });
 
