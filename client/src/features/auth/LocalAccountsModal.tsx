@@ -89,39 +89,39 @@ export function LocalAccountsModal({
       open={open}
       onClose={onClose}
       testId="modal-contas-locais"
-      className="contas-locais-modal"
+      className="local-accounts-modal"
     >
-      <div className="contas-locais" data-testid="contas-locais">
+      <div className="local-accounts" data-testid="contas-locais">
       {loading && (
         <p className="modal-hint" role="status">
           {t("auth.account.localLoading")}
         </p>
       )}
       {error && (
-        <p className="modal-hint conta-identidade__erro" role="alert">
+        <p className="modal-hint account-identity__error" role="alert">
           {error}
         </p>
       )}
       {notice && (
-        <p className="modal-hint conta-identidade__aviso" role="status">
+        <p className="modal-hint account-identity__notice" role="status">
           {notice}
         </p>
       )}
-      <ul className="contas-locais__lista">
+      <ul className="local-accounts__list">
         {accounts.map((account, index) => (
           <li
-            className="conta-local"
+            className="local-account"
             key={account.id}
             data-testid={`conta-local-${account.id}`}
           >
-            <div className="conta-local__pessoa">
+            <div className="local-account__person">
               <UserAvatar
                 name={account.exibicao ?? account.username}
                 avatar={account.avatar}
                 avatarMime={account.avatarMime}
                 colorIndex={index}
               />
-              <div className="conta-local__identidade">
+              <div className="local-account__identity">
                 <strong>{account.exibicao ?? account.username}</strong>
                 <small>
                   @{account.username}
@@ -130,7 +130,7 @@ export function LocalAccountsModal({
                 </small>
               </div>
             </div>
-            <div className="conta-local__acoes">
+            <div className="local-account__actions">
               <button
                 type="button"
                 className="link-button"
@@ -160,7 +160,7 @@ export function LocalAccountsModal({
 
             {passwordFor === account.id && (
               <form
-                className="conta-local__senha"
+                className="local-account__password"
                 onSubmit={(event) => {
                   event.preventDefault();
                   if (password.length >= 4) void savePassword(account.id);
@@ -197,7 +197,7 @@ export function LocalAccountsModal({
             )}
 
             {confirming === account.id && (
-              <div className="conta-local__confirmar">
+              <div className="local-account__confirm">
                 <span>{t("auth.account.localDeleteConfirm")}</span>
                 <button
                   type="button"

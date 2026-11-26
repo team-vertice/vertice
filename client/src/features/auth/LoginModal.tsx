@@ -340,13 +340,13 @@ export function LoginModal({
             <div className="auth-guest">
               {!server && authenticated && !ownAccount && (
                 <div
-                  className="conta-resumo"
+                  className="account-summary"
                   data-testid="conta-resumo-convidado"
                 >
                   <p className="modal-hint conta-resumo__avatar-hint">
                     {t("auth.account.avatarHint")}
                   </p>
-                  <div className="conta-resumo__pessoa">
+                  <div className="account-summary__person">
                     <button
                       type="button"
                       className="conta-resumo__avatar"
@@ -386,7 +386,7 @@ export function LoginModal({
 
                   {identityError && (
                     <p
-                      className="modal-hint conta-identidade__erro"
+                      className="modal-hint account-identity__error"
                       role="alert"
                       data-testid="erro-identidade"
                     >
@@ -432,8 +432,8 @@ export function LoginModal({
               )}
             </div>
           ) : ownAccount && profile ? (
-            <div className="conta-resumo" data-testid="conta-resumo">
-              <div className="conta-resumo__pessoa">
+            <div className="account-summary" data-testid="conta-resumo">
+              <div className="account-summary__person">
                 <button
                   type="button"
                   className="conta-resumo__avatar"
@@ -454,8 +454,8 @@ export function LoginModal({
                     <Icon name="pencil" size={20} />
                   </span>
                 </button>
-                <div className="conta-resumo__identidade">
-                  <div className="conta-resumo__titulo">
+                <div className="account-summary__identity">
+                  <div className="account-summary__title">
                     <strong>{profile.displayName ?? profile.userName}</strong>
                     <RoleBadge role={featuredRole} />
                   </div>
@@ -483,11 +483,11 @@ export function LoginModal({
                 {t("auth.account.avatarHint")}
               </p>
 
-              <div className="conta-identidade" data-testid="conta-identidade">
+              <div className="account-identity" data-testid="conta-identidade">
                 <label htmlFor="exibicaoInput">
                   {t("auth.account.displayName")}
                 </label>
-                <div className="conta-identidade__linha">
+                <div className="account-identity__row">
                   <input
                     id="exibicaoInput"
                     maxLength={20}
@@ -524,7 +524,7 @@ export function LoginModal({
                 <label htmlFor="novoUsuarioInput">
                   {t("auth.account.username")}
                 </label>
-                <div className="conta-identidade__linha">
+                <div className="account-identity__row">
                   <input
                     id="novoUsuarioInput"
                     maxLength={20}
@@ -579,7 +579,7 @@ export function LoginModal({
                 </p>
                 {identityError && (
                   <p
-                    className="modal-hint conta-identidade__erro"
+                    className="modal-hint account-identity__error"
                     role="alert"
                     data-testid="erro-identidade"
                   >
