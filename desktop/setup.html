@@ -516,7 +516,7 @@
           ? window.__t("setup.checking")
           : buttonText;
         try {
-          const response = await window.verticeSetup.salvar(address);
+          const response = await window.verticeSetup.save(address);
           if (response?.error) error.textContent = response.error;
         } finally {
           button.disabled = false;
@@ -581,7 +581,7 @@
           statusText.textContent = window.__t("setup.retrying");
           if (manual) retryButton.disabled = true;
           try {
-            const response = await window.verticeSetup.salvar(currentAddress);
+            const response = await window.verticeSetup.save(currentAddress);
             if (response?.error) {
               statusText.textContent = window.__t("setup.retryingSoon");
               if (manual) recoveryError.textContent = response.error;
@@ -631,8 +631,8 @@
           // relaunches with the remote server and there is nothing left to do.
           while (trying) await new Promise((resolve) => setTimeout(resolve, 100));
           try {
-            if (window.verticeSetup.iniciarLocal) {
-              const response = await window.verticeSetup.iniciarLocal();
+            if (window.verticeSetup.startLocal) {
+              const response = await window.verticeSetup.startLocal();
               if (response?.error)
                 recoveryError.textContent = window.__t(
                   "setup.localError",

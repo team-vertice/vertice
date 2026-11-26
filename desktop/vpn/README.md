@@ -1,82 +1,82 @@
-# Rede local do Vértice (agente + helper)
+# Vértice local network (agent + helper)
 
-A LAN virtual usa o mesh/relay do Nuuvia, mas **sem** a GUI do Nuuvia. Dois
-processos e um serviço privilegiado:
+The virtual LAN uses Nuuvia's mesh/relay, but **without** the Nuuvia GUI. Two
+processes and one privileged service:
 
-| peça | onde roda | o que faz |
+| piece | where it runs | what it does |
 |---|---|---|
-| `nuvia-agent` | processo separado, sem privilégios | mesh, relay, identidade e protocolo JSON por stdio com o Electron |
-| `vertice-helper` | serviço root/Administrador | cria o adaptador `vertice0`, IP/rotas e firewall; entrega os quadros ao agente |
-| `agent.js` | processo principal do Electron | inicia o agente, fala JSON e reemite eventos para o renderer |
+| `nuvia-agent` | separate, unprivileged process | mesh, relay, identity and JSON-over-stdio protocol with Electron |
+| `vertice-helper` | root/Administrator service | creates the `vertice0` adapter, IP/routes and firewall; delivers frames to the agent |
+| `agent.js` | Electron main process | starts the agent, speaks JSON and re-emits events to the renderer |
 
-O helper do Vértice é **separado** do helper do Nuuvia:
+The Vértice helper is **separate** from the Nuuvia helper:
 
 | | Nuuvia | Vértice |
 |---|---|---|
-| binário | `/usr/bin/nuvia-helper` | `/usr/bin/vertice-helper` |
-| serviço | `nuvia-helper` | `vertice-helper` |
-| estado/token | `/etc/nuvia/helper.json` | `/etc/vertice/helper.json` |
-| porta loopback | 4647 | 4648 |
-| adaptador | `nuvia0` / `nuvia-vpn0` | `vertice0` |
-| regras de firewall (Windows) | `nuvia-*` | `vertice-*` |
+| binary | `/usr/bin/nuvia-helper` | `/usr/bin/vertice-helper` |
+| service | `nuvia-helper` | `vertice-helper` |
+| state/token | `/etc/nuvia/helper.json` | `/etc/vertice/helper.json` |
+| loopback port | 4647 | 4648 |
+| adapter | `nuvia0` / `nuvia-vpn0` | `vertice0` |
+| firewall rules (Windows) | `nuvia-*` | `vertice-*` |
 
-Assim o cliente Nuuvia pode continuar instalado e conectado: nenhum dos dois
-substitui, para ou reconfigura o outro. Para descoberta de LAN (Minecraft), use
-uma VPN por vez — as rotas multicast são do kernel.
+This way the Nuuvia client can stay installed and connected: neither one
+replaces, stops or reconfigures the other. For LAN discovery (Minecraft), use
+one VPN at a time — multicast routes belong to the kernel.
 
-## Entrar na VPN
+## Joining the VPN
 
-A sala **não tem limite de pessoas**; o limite de 2–8 vale só para quem está
-conectado à VPN. A entrada é explícita: o botão **VPN** ao lado do nome da sala
-manda `sala:rede:entrar` e só então o servidor entrega as credenciais (e recusa
-se a VPN estiver cheia). Cada cliente reporta o IP do mesh em
-`sala:rede:conexao`; a badge ao lado do nome, na sala e no canto do card do
-palco, mostra IP e ping do agente (copiável).
+The room **has no people limit**; the 2–8 limit only applies to those connected
+to the VPN. Joining is explicit: the **VPN** button next to the room name sends
+`sala:rede:entrar`, and only then does the server hand out credentials (and
+refuse if the VPN is full). Each client reports its mesh IP in
+`sala:rede:conexao`; the badge next to the name, in the room and in the corner
+of the stage card, shows the agent's IP and ping (copyable).
 
-## Firewall global
+## Global firewall
 
-A aba **VPN** da configuração controla uma única política para todas as salas
-deste computador (como a política global do GUI do Nuuvia): `all`, `games`,
-`block` ou `custom:tcp:25565,udp:19132-19133,icmp`. O renderer persiste a
-escolha no `localStorage`, envia em cada `connect` e, com a VPN conectada,
-manda `firewall` ao agente; ele aplica na hora em todos os meshes ativos pelo
-canal `watch`, sem reconectar.
+The **VPN** tab in settings controls a single policy for every room on this
+machine (like Nuuvia GUI's global policy): `all`, `games`, `block` or
+`custom:tcp:25565,udp:19132-19133,icmp`. The renderer persists the choice in
+`localStorage`, sends it on every `connect` and, while the VPN is connected,
+sends `firewall` to the agent; it applies the change immediately to every active
+mesh through the `watch` channel, without reconnecting.
 
-No modo personalizado, o botão **APPS** lista os processos com portas TCP/UDP
-em escuta neste computador (comando `apps` do agente, via `nuvia-core::apps`)
-e importa/remove as portas de cada app como regras.
+In custom mode, the **APPS** button lists processes with listening TCP/UDP ports
+on this machine (agent `apps` command, via `nuvia-core::apps`) and imports/removes
+each app's ports as rules.
 
-## Instalação
+## Installation
 
 ### Debian/Ubuntu (`.deb`)
 
-O `postinst` detecta a arquitetura (`amd64`/`arm64`), instala o helper certo e
-registra o serviço no init system disponível (systemd, OpenRC, runit ou
-sysvinit). O `postrm` remove tudo apenas em `remove`/`purge`; atualização
-preserva o serviço e o token.
+`postinst` detects the architecture (`amd64`/`arm64`), installs the right helper
+and registers the service in the available init system (systemd, OpenRC, runit or
+sysvinit). `postrm` removes everything only on `remove`/`purge`; an upgrade keeps
+the service and the token.
 
 ```bash
-sudo dpkg -i Vertice-2.9.2-amd64.deb   # ou ...-arm64.deb
+sudo dpkg -i Vertice-2.9.2-amd64.deb   # or ...-arm64.deb
 ```
 
-### AppImage ou checkout de desenvolvimento
+### AppImage or development checkout
 
-O AppImage é portátil e não instala serviços sozinho. Ao primeiro erro de VPN o
-app copia o instalador para `/tmp/vertice-installer-*` e o chama via **polkit**
-(`pkexec`) — o root não consegue ler o mount FUSE do AppImage. Se preferir (ou se
-não houver polkit), rode uma vez:
+The AppImage is portable and installs no services by itself. On the first VPN
+error the app copies the installer to `/tmp/vertice-installer-*` and runs it
+through **polkit** (`pkexec`) — root cannot read the AppImage FUSE mount. If you
+prefer (or if polkit is unavailable), run once:
 
 ```bash
-# no repositório
+# in the repository
 sudo scripts/install-vpn-helper.sh
 
-# AppImage: extraia primeiro (sudo/pkexec não lê o mount FUSE como root)
+# AppImage: extract first (sudo/pkexec cannot read the FUSE mount as root)
 cd /tmp
 /path/Vertice-*.AppImage --appimage-extract
 sudo /tmp/squashfs-root/resources/vpn/install-helper.sh
 ```
 
-O instalador escolhe `x64/` ou `arm64/` pelo `uname -m`. Confira:
+The installer picks `x64/` or `arm64/` from `uname -m`. Check:
 
 ```bash
 systemctl status vertice-helper.socket --no-pager | head -4   # systemd
@@ -87,159 +87,158 @@ ip -brief addr show vertice0
 
 ### Windows
 
-Depois de instalar o Vértice, rode como administrador:
+After installing Vértice, run as administrator:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File "$env:LOCALAPPDATA\Programs\Vertice\resources\vpn\install-helper.ps1"
 ```
 
-O driver TAP é o `tap-windows6` compartilhado. O pacote desktop já traz o
-driver assinado em `resources/vpn/driver`; o `install-helper.ps1` instala o
-driver **e** cria/renomeia um adaptador `vertice0` quando a máquina não tem um
-adaptador TAP livre. Ele também copia o driver para
-`C:\ProgramData\Vertice\driver`, para o serviço conseguir se auto-reparar.
-Só é preciso `-DriverDir` para apontar para outra pasta.
+The TAP driver is the shared `tap-windows6`. The desktop package already ships
+the signed driver in `resources/vpn/driver`; `install-helper.ps1` installs the
+driver **and** creates/renames a `vertice0` adapter when the machine has no free
+TAP adapter. It also copies the driver to `C:\ProgramData\Vertice\driver` so the
+service can self-repair. `-DriverDir` is only needed to point at another folder.
 
-## Requisitos do sistema
+## System requirements
 
-| Sistema | Situação |
+| System | Status |
 |---|---|
-| Windows 10 1809+ / 11 x64 | suportado; o pacote traz o driver `tap-windows6` e o helper (UAC) |
-| Windows 11 ARM64 | o app x64 roda em emulação (chat, voz, tela); a VPN é escondida porque não existe driver TAP de kernel ARM64 |
-| Linux x86_64 (glibc >= 2.25) | piso técnico do Electron 38 (Debian 10 / Ubuntu 18.04); recomendado Ubuntu 20.04+/Debian 11+; agente/helper estáticos (musl) |
-| Linux ARM64 (glibc >= 2.25) | suportado pelo pacote/AppImage `arm64`; agente/helper estáticos |
-| Linux com OpenRC, runit ou sysvinit | suportado: `setup-service.sh` registra o helper em vez de exigir systemd |
-| Alpine/musl puro | o app Electron é glibc: não roda sem `gcompat`. O agente/helper estáticos funcionam quando o app roda |
-| Linux 32-bit (ia32/armhf) | não suportado: o Electron 38 não publica esses binários |
-| macOS | não suportado; a UI esconde a VPN |
-| Navegador / mobile | sem VPN por design |
+| Windows 10 1809+ / 11 x64 | supported; the package ships the `tap-windows6` driver and the helper (UAC) |
+| Windows 11 ARM64 | the x64 app runs under emulation (chat, voice, screen); VPN is hidden because there is no ARM64 kernel TAP driver |
+| Linux x86_64 (glibc >= 2.25) | Electron 38 technical floor (Debian 10 / Ubuntu 18.04); Ubuntu 20.04+/Debian 11+ recommended; static agent/helper (musl) |
+| Linux ARM64 (glibc >= 2.25) | supported by the `arm64` package/AppImage; static agent/helper |
+| Linux with OpenRC, runit or sysvinit | supported: `setup-service.sh` registers the helper instead of requiring systemd |
+| Pure Alpine/musl | the Electron app is glibc: it does not run without `gcompat`. The static agent/helper work when the app runs |
+| 32-bit Linux (ia32/armhf) | not supported: Electron 38 does not publish those binaries |
+| macOS | not supported; the UI hides the VPN |
+| Browser / mobile | no VPN by design |
 
-O helper é um serviço: o `.deb` instala no `postinst`; Windows e AppImage/dev
-precisam do `install-helper` (UAC/root). O app tenta `sc start` antes de conectar
-e, se o helper/TAP falhar, roda o instalador elevado (Windows) ou via `pkexec`
-(Linux). Precisa de `/dev/net/tun` no host/container.
+The helper is a service: the `.deb` installs it in `postinst`; Windows and
+AppImage/dev need `install-helper` (UAC/root). The app tries `sc start` before
+connecting and, if the helper/TAP fails, runs the installer elevated (Windows) or
+through `pkexec` (Linux). `/dev/net/tun` must exist on the host/container.
 
-### Limites conhecidos (com alternativa)
+### Known limits (with alternatives)
 
-- **AppImage**: precisa de FUSE 2; sem ele use `--appimage-extract-and-run` ou
-  o `.deb`. No Ubuntu 24.04+ prefira o `.deb`, que instala o perfil AppArmor e
-  o `chrome-sandbox` com as permissões certas.
-- **Wayland**: captura de tela usa PipeWire via `xdg-desktop-portal`; atalhos
-  globais usam o portal (`GlobalShortcutsPortal`). Sem o portal, os atalhos
-  ficam no modo exclusivo do Electron.
-- **Alpine/musl puro**: o Electron é glibc; precisa de `gcompat` ou de uma
-  distro glibc. O agente/helper estáticos não têm essa limitação.
-- **Linux ARM64**: atalhos globais usam o modo exclusivo porque o
-  `uiohook-napi` 1.5.5 publica um binário x64 dentro de `prebuilds/linux-arm64`
-  (bug upstream). O resto da VPN e da voz funciona.
-- **Windows ARM64**: o app x64 roda em emulação, mas não há driver TAP de
-  kernel ARM64; a VPN é escondida e o restante funciona.
-- **Windows 7/8.1 e Linux 32-bit**: o Electron 38 não os suporta.
+- **AppImage**: requires FUSE 2; without it use `--appimage-extract-and-run` or
+  the `.deb`. On Ubuntu 24.04+ prefer the `.deb`, which installs the AppArmor
+  profile and `chrome-sandbox` with the right permissions.
+- **Wayland**: screen capture uses PipeWire through `xdg-desktop-portal`; global
+  shortcuts use the portal (`GlobalShortcutsPortal`). Without the portal,
+  shortcuts fall back to Electron's exclusive mode.
+- **Pure Alpine/musl**: Electron is glibc; it needs `gcompat` or a glibc distro.
+  The static agent/helper do not have that limitation.
+- **Linux ARM64**: global shortcuts use exclusive mode because
+  `uiohook-napi` 1.5.5 publishes an x64 binary inside `prebuilds/linux-arm64`
+  (upstream bug). The rest of the VPN and voice works.
+- **Windows ARM64**: the x64 app runs under emulation, but there is no ARM64
+  kernel TAP driver; the VPN is hidden and the rest works.
+- **Windows 7/8.1 and 32-bit Linux**: Electron 38 does not support them.
 
-## Chave, fingerprint e réplicas
+## Key, fingerprint and replicas
 
-- `VERTICE_VPN_SECRET` (env) ou `/app/dados/vpn.key` (volume) é a chave mestra
-  do servidor. Só as salas **públicas** dependem dela; salas com senha usam a
-  própria senha como segredo.
-- O `networkId` no relay é `vertice-<fingerprint da chave>-<CÓDIGO>`. O servidor
-  loga `[vpn] network key fingerprint ...` no startup.
-- **Mais de uma réplica**: todas precisam do **mesmo** `VERTICE_VPN_SECRET` (ou
-  do mesmo volume). Fingerprints diferentes = peers nunca se encontram; o
-  cliente 2.8.15+ para de reconectar e mostra `vpn.networkFlapping`.
-- Trocar a chave rotaciona as salas públicas. O cliente 2.8.15+ percebe o novo
-  `networkId` (estado da sala) e reconecta sozinho; clientes antigos precisam
-  sair e entrar.
-- `VERTICE_VPN_SECRET` com menos de 16 bytes é ignorado com aviso; o arquivo é
-  usado.
-- `/app/dados` precisa ser gravável pelo usuário do container (`node`). Se o
-  `vpn.key` não puder ser gravado, a chave muda a cada restart.
+- `VERTICE_VPN_SECRET` (env) or `/app/dados/vpn.key` (volume) is the server's
+  master key. Only **public** rooms depend on it; password-protected rooms use
+  their own password as the secret.
+- The relay `networkId` is `vertice-<key fingerprint>-<CODE>`. The server logs
+  `[vpn] network key fingerprint ...` at startup.
+- **More than one replica**: all of them need the **same** `VERTICE_VPN_SECRET`
+  (or the same volume). Different fingerprints = peers never meet; client
+  2.8.15+ stops reconnecting and shows `vpn.networkFlapping`.
+- Rotating the key rotates public rooms. Client 2.8.15+ notices the new
+  `networkId` (room state) and reconnects by itself; older clients must leave
+  and rejoin.
+- A `VERTICE_VPN_SECRET` shorter than 16 bytes is ignored with a warning; the
+  file is used instead.
+- `/app/dados` must be writable by the container user (`node`). If `vpn.key`
+  cannot be written, the key changes on every restart.
 
-## Relay e rede
+## Relay and network
 
-- A VPN usa o relay do Nuuvia (`167.234.237.6:8443`, HTTP + UDP). Rede que
-  bloqueia 8443/UDP, faz inspeção TLS ou só libera 443 não conecta com o relay
-  padrão.
-- O relay é configurável **no servidor** e viaja nas credenciais:
+- The VPN uses the Nuuvia relay (`167.234.237.6:8443`, HTTP + UDP). A network
+  that blocks 8443/UDP, inspects TLS or only allows 443 cannot connect to the
+  default relay.
+- The relay is configurable **on the server** and travels in the credentials:
 
   ```bash
-  VERTICE_VPN_RELAY=https://relay.exemplo      # HTTP (e host do UDP)
-  VERTICE_VPN_UDP=relay.exemplo:443            # endpoint UDP explícito
-  VERTICE_VPN_SUBNET=10.99.0.0/16              # base /16 da mesh
+  VERTICE_VPN_RELAY=https://relay.example      # HTTP (and UDP host)
+  VERTICE_VPN_UDP=relay.example:443            # explicit UDP endpoint
+  VERTICE_VPN_SUBNET=10.99.0.0/16              # mesh /16 base
   ```
 
-  `NUVIA_SERVER_URL`/`NUVIA_SERVER_UDP`/`NUVIA_MESH_BASE` também são aceitos
-  como variáveis de ambiente do desktop. O agente reinicia sozinho quando
-  qualquer uma muda.
-- `VERTICE_VPN_UDP` é o que permite relay em **443/UDP** (ou qualquer porta):
-  trocar só a URL HTTP não muda o UDP, que sem override continua em 8443.
-- A mesh usa `10.240.0.0/16` por padrão. Se a LAN do cliente ou outra VPN já
-  usa esse range, defina `VERTICE_VPN_SUBNET=10.99.0.0/16`; **todos os clientes**
-  da sala precisam receber a mesma credencial (o servidor entrega).
-- O Vértice **não** transporta o tráfego: o servidor só emite credenciais e
-  conta os conectados.
+  `NUVIA_SERVER_URL`/`NUVIA_SERVER_UDP`/`NUVIA_MESH_BASE` are also accepted as
+  desktop environment variables. The agent restarts by itself when any of them
+  changes.
+- `VERTICE_VPN_UDP` is what allows a relay on **443/UDP** (or any port): changing
+  only the HTTP URL does not change UDP, which stays on 8443 without an override.
+- The mesh uses `10.240.0.0/16` by default. If the client's LAN or another VPN
+  already uses that range, set `VERTICE_VPN_SUBNET=10.99.0.0/16`; **every client**
+  in the room must receive the same credential (the server provides it).
+- Vértice does **not** carry the traffic: the server only issues credentials and
+  counts connected peers.
 
-## VPN local do desktop
+## Desktop local VPN
 
-O modo local não usa o servidor publicado: o host abre a aba **VPN** e cria uma
-sala Nuuvia direto no mesh.
+Local mode does not use the published server: the host opens the **VPN** tab and
+creates a Nuuvia room directly on the mesh.
 
-- nome: `<tag-da-identidade>[-porta].nuuvia.vpn`. A tag é os 8 primeiros bytes
-  da chave pública do `identity.toml`; a porta é a do servidor embutido (sem
-  sufixo quando 8080, porque Steam e outros programas costumam ocupar 8080).
-- senha: opcional, definida pelo host; o joiner digita a mesma. A senha é o
-  segredo da sala Nuuvia, não a senha de conta do servidor.
-- o joiner entra com `create=false`: nome/senha errados falham em vez de criar
-  uma sala fantasma.
-- o app descobre o IP virtual do host casando a tag com o peer `tag` e aponta o
-  signaling para `http://<ip-do-host>:<porta>`. A página continua sendo servida
-  pelo servidor local; só a sinalização/chat vão pelo TAP.
-- capacidade: 32 peers na sala Nuuvia. O agente envia `max_peers=32`; o relay
-  precisa aceitar esse limite.
-- a sala é persistida no `localStorage` para reconectar no boot; falha de boot
-  cai no servidor local e pode ser tentada de novo pela aba VPN.
+- name: `<identity-tag>[-port].nuuvia.vpn`. The tag is the first 8 bytes of the
+  `identity.toml` public key; the port is the embedded server's port (no suffix
+  when 8080, because Steam and other programs usually occupy 8080).
+- password: optional, set by the host; the joiner types the same one. The
+  password is the Nuuvia room secret, not the server account password.
+- the joiner enters with `create=false`: wrong name/password fail instead of
+  creating a ghost room.
+- the app discovers the host's virtual IP by matching the tag against the `tag`
+  peer and points signaling at `http://<host-ip>:<port>`. The page is still
+  served by the local server; only signaling/chat go over the TAP.
+- capacity: 32 peers in the Nuuvia room. The agent sends `max_peers=32`; the
+  relay must accept that limit.
+- the room is persisted in `localStorage` to reconnect on boot; a boot failure
+  falls back to the local server and can be retried from the VPN tab.
 
-## TAP e porta
+## TAP and port
 
-- O helper usa a porta **4648** e o adaptador **`vertice0`**. Outro serviço na
-  porta ou um adaptador com nome diferente gera “helper is not installed” ou
-  “unexpected TAP name”.
-- No Windows o serviço é criado com `start= auto` (2.8.15+); o app também faz
-  `sc start` antes de cada conexão.
-- Ao sair da **última** sala, o agente fecha o link com o helper: o adaptador
-  `vertice0` é removido na hora (no Windows o `tap-windows6` apaga a instância;
-  no Linux o kernel remove a interface) e o `RouteGuard` devolve as rotas. O
-  driver e o serviço continuam; a próxima conexão recria o adaptador. Fechar o
-  app não é necessário.
+- The helper uses port **4648** and adapter **`vertice0`**. Another service on
+  the port or an adapter with a different name produces "helper is not
+  installed" or "unexpected TAP name".
+- On Windows the service is created with `start= auto` (2.8.15+); the app also
+  runs `sc start` before every connection.
+- When leaving the **last** room, the agent closes the link with the helper: the
+  `vertice0` adapter is removed immediately (on Windows `tap-windows6` deletes
+  the instance; on Linux the kernel removes the interface) and `RouteGuard`
+  restores the routes. The driver and service remain; the next connection
+  recreates the adapter. Closing the app is not necessary.
 
-## Atualizar os binários
+## Updating the binaries
 
-Os binários são pinados no repositório Nuuvia (`crates/nuvia-agent` e
-`crates/vertice-helper`) e copiados para `desktop/vpn/bin/<plataforma>/<arch>/`.
+The binaries are pinned in the Nuuvia repository (`crates/nuvia-agent` and
+`crates/vertice-helper`) and copied to `desktop/vpn/bin/<platform>/<arch>/`.
 
-Os binários Linux são **estáticos (musl)**: não dependem da glibc da máquina de
-build nem da do usuário. Isso cobre Debian 10, Ubuntu 18.04 e qualquer distro
-com glibc >= 2.25 (o piso do Electron), além de ARM64.
+Linux binaries are **static (musl)**: they do not depend on the build machine's
+glibc or the user's. This covers Debian 10, Ubuntu 18.04 and any distro with
+glibc >= 2.25 (Electron's floor), plus ARM64.
 
 ```bash
-# Linux x86_64 (estático, musl)
+# Linux x86_64 (static, musl)
 CC_x86_64_unknown_linux_musl=musl-gcc AR_x86_64_unknown_linux_musl=ar \
   cargo build --release --locked --target x86_64-unknown-linux-musl \
   -p nuvia-agent -p vertice-helper
 
-# Linux ARM64 (estático, musl; toolchain cruzada em container)
+# Linux ARM64 (static, musl; cross toolchain in a container)
 docker run --rm -v "$PWD":/src -w /src -v /tmp/nuvia-arm64:/target \
   -e CARGO_TARGET_DIR=/target messense/rust-musl-cross:aarch64-musl \
   cargo build --release --locked -p nuvia-agent -p vertice-helper
 
-# Windows x64 (host com mingw)
+# Windows x64 (host with mingw)
 cargo build --release --locked -p nuvia-agent -p vertice-helper \
   --target x86_64-pc-windows-gnu
 ```
 
-Copie os executáveis para `desktop/vpn/bin/linux/{x64,arm64}/` ou
-`desktop/vpn/bin/win32/`, rode `npm run check` e gere os instaladores com
-`npm run build:linux` (x64 + arm64) e `npm run build:windows`.
+Copy the executables to `desktop/vpn/bin/linux/{x64,arm64}/` or
+`desktop/vpn/bin/win32/`, run `npm run check` and build the installers with
+`npm run build:linux` (x64 + arm64) and `npm run build:windows`.
 
-O agente aceita `--server=`, `--server-udp=`, `--subnet=` e `--identity=`; o
-helper aceita `--foreground`/`--init-state` no Linux e
-`--install-service`/`--uninstall-service`/`--service` no Windows.
+The agent accepts `--server=`, `--server-udp=`, `--subnet=` and `--identity=`;
+the helper accepts `--foreground`/`--init-state` on Linux and
+`--install-service`/`--uninstall-service`/`--service` on Windows.
