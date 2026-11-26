@@ -72,7 +72,7 @@ describe("WebSocket messages", () => {
     const withoutProfile = authorizeMessage(
       { name: "marina", conta: { permissoes: [], dono: false } },
       { type: "cargo:criar" },
-      { contas: accounts },
+      { accounts },
     );
     assert.equal(withoutProfile.negado, true);
 
@@ -82,7 +82,7 @@ describe("WebSocket messages", () => {
         conta: { permissoes: ["gerenciar_cargos"], dono: false },
       },
       { type: "cargo:criar" },
-      { contas: accounts },
+      { accounts },
     );
     assert.equal(withProfile.negado, false);
   });
@@ -99,7 +99,7 @@ describe("WebSocket messages", () => {
     const decision = authorizeMessage(
       { name: "dono", conta: { permissoes: [], dono: true } },
       { type: "cargo:remover" },
-      { contas: { pode: () => false } },
+      { accounts: { can: () => false } },
     );
     assert.equal(decision.negado, false);
   });

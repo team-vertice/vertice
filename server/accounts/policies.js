@@ -184,7 +184,7 @@ export const KNOWN_MESSAGES = Object.keys(MESSAGES);
  * sends the error. Authentication is by socket identity, already established in the
  * login — JWT is not renewed for each message.
  */
-export function authorizeMessage(socket, message, { contas: accounts = null } = {}) {
+export function authorizeMessage(socket, message, { accounts = null } = {}) {
   const rule = MESSAGES[String(message?.type ?? "")];
   if (!rule)
     return { negado: true, mensagem: "Não entendi essa mensagem." };

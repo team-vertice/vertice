@@ -36,14 +36,14 @@ before(async () => {
     databaseFile: ":memory:",
     secret: SECRET,
     googleClientId: "cliente-de-teste.apps.googleusercontent.com",
-    googleVerifier: async (credential, { nonceEsperado: expectedNonce }) => {
-      if (credential !== "credencial-valida") throw new Error("inválida");
+    googleVerifier: async (credential, { expectedNonce }) => {
+      if (credential !== "credencial-valida") throw new Error("invalid");
       if (!String(expectedNonce).startsWith("nonce-de-teste-"))
         throw new Error("nonce");
       return {
-        sujeito: "google-123",
+        subject: "google-123",
         email: "gabi@exemplo.com",
-        nome: "Gabi",
+        name: "Gabi",
       };
     },
   });

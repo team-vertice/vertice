@@ -1,16 +1,16 @@
 // Accounts, roles and sessions module. Single entry point: the server assembles it
 // with `createAccounts` and talks only through these hooks:
 //
-//   aoMensagem(socket, message)   handles login, refresh, identity, roles and members
-//   aoDesconectar(socket)         forgets the socket from active sessions
-//   aoRetomar(socket)             returns the socket to the session after a disconnect
-//   socketPorAcesso(token)        validates the JWT on HTTP routes and finds the socket
-//   pode(socket, permissao)       query used by chat and effects
-//   cargoPrincipalDe(contaId)     label shown in the sidebar
-//   capacidades                   what the client needs to know to draw the screen
+//   onMessage(socket, message)   handles login, refresh, identity, roles and members
+//   onDisconnect(socket)         forgets the socket from active sessions
+//   onResume(socket)             returns the socket to the session after a disconnect
+//   socketByAccess(token)        validates the JWT on HTTP routes and finds the socket
+//   can(socket, permission)      query used by chat and effects
+//   mainRoleOf(accountId)        label shown in the sidebar
+//   capabilities                 what the client needs to know to draw the screen
 //
 // From the server, this module only knows the `connections` port (send, all,
-// aoDeslogar, aoTrocarNome, anunciarSalas, anunciarSalasPara). It does not import
+// onLogout, onNameChange, announceRooms, announceRoomsTo). It does not import
 // rooms, chat, effects or WebSocket.
 import { mkdir, readFile, writeFile, chmod } from "node:fs/promises";
 import { join } from "node:path";
@@ -73,7 +73,7 @@ export async function resolveSecret({ secret, dataDir, databaseUrl }) {
     const read = (await readFile(file, "utf8")).trim();
     if (read.length >= 32) return read;
   } catch {
-    /* primeira partida */
+    /* first run */
   }
   const newItem = randomBytes(48).toString("base64url");
   await mkdir(dataDir, { recursive: true });
@@ -92,7 +92,7 @@ export async function resolveSecret({ secret, dataDir, databaseUrl }) {
  * @param {string} [options.databaseUrl]
  * @param {string} [options.secret]
  * @param {string} [options.googleClientId]
- * @param {Function|null} [options.googleVerificador] alternative verifier (tests)
+ * @param {Function|null} [options.googleVerifier] alternative verifier (tests)
  */
 export async function createAccounts({
   connections,

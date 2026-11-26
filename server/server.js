@@ -3852,7 +3852,7 @@ async function handleConnection(socket, request) {
       }
       // Route coverage: every known message has a policy; anything not
       // in the matrix is refused before reaching any module.
-      const decision = authorizeMessage(socket, message, { contas: accounts });
+      const decision = authorizeMessage(socket, message, { accounts });
       if (decision.negado) {
         // Roles and members have their own error: the management screen shows
         // the reason in the panel, not as a loose warning.

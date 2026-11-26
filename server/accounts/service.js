@@ -394,7 +394,7 @@ export function createAccountService({
     consumeChallenge(challenge, socketId);
     let data;
     try {
-      data = await google(credential, { nonceEsperado: challenge });
+      data = await google(credential, { expectedNonce: challenge });
     } catch (cause) {
       events.warning("conta", "Google recusado", { ip, motivo: cause.message });
       throw new AccountError(
@@ -403,13 +403,13 @@ export function createAccountService({
       );
     }
 
-    const identity = await repository.identity("google", data.sujeito);
+    const identity = await repository.identity("google", data.subject);
     let account = identity ? await repository.byId(identity.conta_id) : null;
 
     if (!account) {
       // No automatic email link: one password account with the same
       // Email is not hijacked by whoever controls the Google account.
-      let user = googleUsername(data.email, data.nome);
+      let user = googleUsername(data.email, data.name);
       let attempt = 2;
       while (await repository.byUsername(user)) {
         const suffix = `-${attempt++}`;
@@ -429,10 +429,10 @@ export function createAccountService({
       await repository.insertAccount(account);
       await repository.insertIdentity({
         provedor: "google",
-        sujeito: data.sujeito,
+        sujeito: data.subject,
         conta_id: account.id,
         email: data.email,
-        nome: data.nome,
+        nome: data.name,
         criada_em: now(),
       });
       await repository.vincular(account.id, MEMBER_ROLE, now());
