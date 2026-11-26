@@ -1649,24 +1649,24 @@ export const PAGE = `<!doctype html>
 
       const systemLabel = document.createElement("label");
       systemLabel.textContent = T("installers.system");
-      const sistema = document.createElement("select");
+      const systemSelect = document.createElement("select");
       for (const value of ["windows", "linux", "macos", "android"]) {
         const option = document.createElement("option");
         option.value = value;
         option.textContent = value === "macos" ? "macOS" : value === "android" ? "Android" : value[0].toUpperCase() + value.slice(1);
-        sistema.append(option);
+        systemSelect.append(option);
       }
-      sistema.value = item.sistema;
-      sistema.onchange = () => { item.sistema = sistema.value; };
-      systemLabel.append(sistema);
+      systemSelect.value = item.sistema;
+      systemSelect.onchange = () => { item.sistema = systemSelect.value; };
+      systemLabel.append(systemSelect);
 
       const labelField = document.createElement("label");
       labelField.textContent = T("installers.label");
-      const rotulo = document.createElement("input");
-      rotulo.value = item.rotulo;
-      rotulo.size = 16;
-      rotulo.oninput = () => { item.rotulo = rotulo.value; };
-      labelField.append(rotulo);
+      const labelInput = document.createElement("input");
+      labelInput.value = item.rotulo;
+      labelInput.size = 16;
+      labelInput.oninput = () => { item.rotulo = labelInput.value; };
+      labelField.append(labelInput);
 
       const status = document.createElement("span");
       status.className = "queue-status";
@@ -1687,19 +1687,19 @@ export const PAGE = `<!doctype html>
       progress.value = 0;
 
       logLine.append(displayName, systemLabel, labelField, status, removeButton, progress);
-      item.pecas = { linha: logLine, status, progress, sistema, rotulo, removeButton };
+      item.pecas = { linha: logLine, status, progress, sistema: systemSelect, rotulo: labelInput, removeButton };
       updateRow(item);
       queueBox.append(logLine);
     }
     updateButtons();
   };
 
-  const addFiles = (arquivos) => {
+  const addFiles = (fileList) => {
     let added = 0;
-    for (const file of arquivos) {
+    for (const file of fileList) {
       if (queue.some((item) => key(item.file) === key(file))) continue;
-      const { sistema, rotulo } = classify(file.name);
-      queue.push({ file: file, sistema, rotulo, status: "fila", percentual: 0, erro: "" });
+      const { sistema: systemSelect, rotulo: labelInput } = classify(file.name);
+      queue.push({ file: file, sistema: systemSelect, rotulo: labelInput, status: "fila", percentual: 0, erro: "" });
       added += 1;
     }
     if (added) {
@@ -1708,17 +1708,17 @@ export const PAGE = `<!doctype html>
     }
   };
 
-  const uploadFile = (item, versao) =>
+  const uploadFile = (item, versionValue) =>
     new Promise((resolve) => {
       // A blockmap belongs to one version; keeping the version in the label
       // preserves older blockmaps for differential downloads.
-      const rotulo = item.file.name.toLowerCase().endsWith(".blockmap")
-        ? "Windows (blockmap " + versao + ")"
+      const labelInput = item.file.name.toLowerCase().endsWith(".blockmap")
+        ? "Windows (blockmap " + versionValue + ")"
         : item.rotulo;
       const q = new URLSearchParams({
         sistema: item.sistema,
-        rotulo,
-        versao,
+        rotulo: labelInput,
+        versao: versionValue,
         nome: item.file.name,
       });
       const x = new XMLHttpRequest();
@@ -1743,8 +1743,8 @@ export const PAGE = `<!doctype html>
     });
 
   sendButton.onclick = async () => {
-    const versao = versionField.value.trim();
-    if (!versao) return notice(T("installers.needVersion"), "erro");
+    const versionValue = versionField.value.trim();
+    if (!versionValue) return notice(T("installers.needVersion"), "erro");
     const pending = queue.filter((item) => item.status !== "enviado");
     if (!pending.length) return notice(T("installers.noFiles"), "erro");
     sending = true;
@@ -1756,7 +1756,7 @@ export const PAGE = `<!doctype html>
       item.percentual = 0;
       item.erro = "";
       updateRow(item);
-      const response = await uploadFile(item, versao);
+      const response = await uploadFile(item, versionValue);
       if (response.ok) {
         item.status = "enviado";
         item.percentual = 100;
@@ -2007,13 +2007,13 @@ export const PAGE = `<!doctype html>
     $("te-preview-offline").style.borderColor = offline;
     $("te-preview-ping").style.color = online;
     $("te-preview-ping").querySelector("i").style.background = online;
-    const avatarCores = [
+    const avatarColors = [
       ["te-avatar-a", "te-preview-avatar-a"],
       ["te-avatar-b", "te-preview-avatar-b"],
       ["te-avatar-c", "te-preview-avatar-c"],
       ["te-avatar-d", "te-preview-avatar-d"],
     ];
-    for (const [inputId, previewId] of avatarCores) {
+    for (const [inputId, previewId] of avatarColors) {
       const color = $(inputId).value;
       $(previewId).style.background = color;
       $(previewId).style.color = themeLuminance(color) > 0.48 ? "#0b0d0c" : "#ffffff";
@@ -2155,7 +2155,7 @@ export const PAGE = `<!doctype html>
     if (themePreviewUrl) { URL.revokeObjectURL(themePreviewUrl); themePreviewUrl = null; }
     if (themeAudio) { themeAudio.pause(); themeAudio = null; }
   }
-  async function enviarArquivoTema(id, kind, slot, file) {
+  async function uploadThemeAsset(id, kind, slot, file) {
     const q = new URLSearchParams({ kind });
     if (slot) q.set("slot", slot);
     const reply = await fetch("/api/themes/" + encodeURIComponent(id) + "/asset?" + q, {
@@ -2314,9 +2314,9 @@ export const PAGE = `<!doctype html>
     const saved = await reply.json();
     const id = editingTheme?.id ?? saved?.theme?.id;
     try {
-      if (themeBackgroundFile && id) await enviarArquivoTema(id, "background", null, themeBackgroundFile);
+      if (themeBackgroundFile && id) await uploadThemeAsset(id, "background", null, themeBackgroundFile);
       for (const [slot, entrada] of Object.entries(themeSounds)) {
-        if (entrada.file && id) await enviarArquivoTema(id, "sound", slot, entrada.file);
+        if (entrada.file && id) await uploadThemeAsset(id, "sound", slot, entrada.file);
       }
     } catch (error) {
       themeEditorNotice(String(error?.message ?? error), "erro");
@@ -2404,13 +2404,13 @@ export const PAGE = `<!doctype html>
   };
 
   // ---- usuários
-  let usuarios = [];
-  let usuarioEditando = null;
+  let users = [];
+  let editingUser = null;
 
   function usersNotice(text, className = "") {
-    const aviso = $("users-notice");
-    aviso.textContent = text;
-    aviso.className = "aviso" + (className ? " " + className : "");
+    const noticeBox = $("users-notice");
+    noticeBox.textContent = text;
+    noticeBox.className = "aviso" + (className ? " " + className : "");
   }
 
   async function listUsers() {
@@ -2428,7 +2428,7 @@ export const PAGE = `<!doctype html>
         return;
       }
       usersNotice("");
-      usuarios = payload.usuarios ?? [];
+      users = payload.usuarios ?? [];
       renderUsers();
     } catch (error) {
       usersNotice(error.message, "erro");
@@ -2438,7 +2438,7 @@ export const PAGE = `<!doctype html>
   function renderUsers() {
     const body = $("users-list");
     body.replaceChildren();
-    if (!usuarios.length) {
+    if (!users.length) {
       const tr = document.createElement("tr");
       const td = document.createElement("td");
       td.colSpan = 8;
@@ -2448,7 +2448,7 @@ export const PAGE = `<!doctype html>
       body.append(tr);
       return;
     }
-    for (const usuario of usuarios) {
+    for (const accountUser of users) {
       const tr = document.createElement("tr");
       const cell = (text, className) => {
         const td = document.createElement("td");
@@ -2456,25 +2456,25 @@ export const PAGE = `<!doctype html>
         if (className) td.className = className;
         tr.append(td);
       };
-      cell("@" + usuario.usuario);
-      cell(usuario.exibicao);
-      cell(usuario.email || "—");
-      cell(usuario.dono ? T("users.owner") : usuario.cargo?.displayName || "—");
-      cell(usuario.comSenha ? T("users.yes") : T("users.no"));
+      cell("@" + accountUser.usuario);
+      cell(accountUser.exibicao);
+      cell(accountUser.email || "—");
+      cell(accountUser.dono ? T("users.owner") : accountUser.cargo?.nome || "—");
+      cell(accountUser.comSenha ? T("users.yes") : T("users.no"));
       cell(
-        usuario.online ? "●" : "—",
-        usuario.online ? "user-online" : "user-offline",
+        accountUser.online ? "●" : "—",
+        accountUser.online ? "user-online" : "user-offline",
       );
       cell(
-        usuario.criadaEm
-          ? new Date(usuario.criadaEm).toLocaleDateString(locale())
+        accountUser.criadaEm
+          ? new Date(accountUser.criadaEm).toLocaleDateString(locale())
           : "—",
       );
       const td = document.createElement("td");
       const editButton = document.createElement("button");
       editButton.className = "action";
       editButton.textContent = T("users.edit");
-      editButton.onclick = () => openUser(usuario.id);
+      editButton.onclick = () => openUser(accountUser.id);
       td.append(editButton);
       tr.append(td);
       body.append(tr);
@@ -2482,12 +2482,12 @@ export const PAGE = `<!doctype html>
   }
 
   function openUser(id) {
-    const usuario = usuarios.find((item) => item.id === id);
-    if (!usuario) return;
-    usuarioEditando = usuario;
-    $("u-title").textContent = "@" + usuario.usuario;
-    $("u-username").value = usuario.usuario;
-    $("u-display").value = usuario.exibicao;
+    const accountUser = users.find((item) => item.id === id);
+    if (!accountUser) return;
+    editingUser = accountUser;
+    $("u-title").textContent = "@" + accountUser.usuario;
+    $("u-username").value = accountUser.usuario;
+    $("u-display").value = accountUser.exibicao;
     $("u-password").value = "";
     $("u-notice").textContent = "";
     $("u-notice").className = "aviso";
@@ -2496,7 +2496,7 @@ export const PAGE = `<!doctype html>
   }
 
   function closeUser() {
-    usuarioEditando = null;
+    editingUser = null;
     $("user-editor").hidden = true;
     $("u-password").value = "";
     $("u-notice").textContent = "";
@@ -2504,24 +2504,24 @@ export const PAGE = `<!doctype html>
   }
 
   async function saveUser() {
-    if (!usuarioEditando) return;
-    const usuario = $("u-username").value.trim();
+    if (!editingUser) return;
+    const accountUser = $("u-username").value.trim();
     const exibicao = $("u-display").value.trim();
-    const senha = $("u-password").value;
+    const newPassword = $("u-password").value;
     const body = {};
-    if (usuario !== usuarioEditando.usuario) body.usuario = usuario;
-    if (exibicao !== usuarioEditando.exibicao) body.exibicao = exibicao;
-    if (senha) body.senha = senha;
-    const aviso = $("u-notice");
+    if (accountUser !== editingUser.usuario) body.usuario = accountUser;
+    if (exibicao !== editingUser.exibicao) body.exibicao = exibicao;
+    if (newPassword) body.senha = newPassword;
+    const noticeBox = $("u-notice");
     if (!Object.keys(body).length) {
-      aviso.textContent = T("users.nothing");
-      aviso.className = "aviso erro";
+      noticeBox.textContent = T("users.nothing");
+      noticeBox.className = "aviso erro";
       return;
     }
     let reply;
     try {
       reply = await fetch(
-        "/api/usuarios/" + encodeURIComponent(usuarioEditando.id),
+        "/api/usuarios/" + encodeURIComponent(editingUser.id),
         {
           method: "PATCH",
           headers: { "Content-Type": "application/json", ...HEADERS },
@@ -2529,17 +2529,17 @@ export const PAGE = `<!doctype html>
         },
       );
     } catch (error) {
-      aviso.textContent = error.message;
-      aviso.className = "aviso erro";
+      noticeBox.textContent = error.message;
+      noticeBox.className = "aviso erro";
       return;
     }
     const payload = await reply.json().catch(() => ({}));
     if (!reply.ok) {
-      aviso.textContent =
+      noticeBox.textContent =
         translateServerError(payload.erro, payload.codigo) ||
         payload.erro ||
         T("users.failed");
-      aviso.className = "aviso erro";
+      noticeBox.className = "aviso erro";
       return;
     }
     closeUser();
@@ -2555,22 +2555,22 @@ export const PAGE = `<!doctype html>
     box.replaceChildren();
     if (!values.length) { box.textContent = T("bots.noChannels"); return; }
     for (const sala of values) {
-      const rotulo = document.createElement("label");
-      rotulo.style.cssText = "flex-direction:row;align-items:center;gap:4px;margin:0 10px 4px 0";
+      const labelInput = document.createElement("label");
+      labelInput.style.cssText = "flex-direction:row;align-items:center;gap:4px;margin:0 10px 4px 0";
       const entry = document.createElement("input");
       entry.type = "checkbox"; entry.value = sala.code;
       if (onChange) entry.checked = onChange(sala);
       const text = document.createElement("span");
       text.textContent = sala.name + " (" + sala.code + ")";
-      rotulo.append(entry, text); box.append(rotulo);
+      labelInput.append(entry, text); box.append(labelInput);
     }
   };
   const selected = (box) => [...box.querySelectorAll("input:checked")].map((i) => i.value);
   /** "All": clears individual selections (the asterisk already covers them) and disables the list. */
-  const toggleAll = (idCaixa, idTodos) => {
-    $(idTodos).onchange = () => {
-      const todos = $(idTodos).checked;
-      const box = $(idCaixa);
+  const toggleAll = (boxId, allId) => {
+    $(allId).onchange = () => {
+      const todos = $(allId).checked;
+      const box = $(boxId);
       box.style.opacity = todos ? "0.45" : "";
       for (const fileInput of box.querySelectorAll("input")) {
         fileInput.disabled = todos;
@@ -2581,17 +2581,17 @@ export const PAGE = `<!doctype html>
   toggleAll("b-texto", "b-texto-todos");
   toggleAll("b-voz", "b-voz-todos");
   /** Channels to send to: the asterisk when "all" is checked. */
-  const selectedChannels = (idCaixa, idTodos) =>
-    $(idTodos).checked ? ["*"] : selected($(idCaixa));
+  const selectedChannels = (boxId, allId) =>
+    $(allId).checked ? ["*"] : selected($(boxId));
   let panelRooms = [];
   let panelBots = [];
 
   async function listBots() {
     const r = await fetch("/api/bots");
     const body = await r.json();
-    const aviso = $("bots-notice");
-    if (!r.ok) { aviso.textContent = translateServerError(body.erro, body.codigo) || T("bots.listFailed"); aviso.className = "erro"; return; }
-    aviso.textContent = ""; aviso.className = "";
+    const noticeBox = $("bots-notice");
+    if (!r.ok) { noticeBox.textContent = translateServerError(body.erro, body.codigo) || T("bots.listFailed"); noticeBox.className = "erro"; return; }
+    noticeBox.textContent = ""; noticeBox.className = "";
     panelBots = body.bots; panelRooms = body.salas;
     mark($("b-text"), panelRooms.filter((s) => s.tipo === "texto"));
     mark($("b-voice"), panelRooms.filter((s) => s.tipo !== "texto"));
@@ -2605,18 +2605,18 @@ export const PAGE = `<!doctype html>
     const botCell = (bot) => {
       const td = document.createElement("td");
       const box = document.createElement("div"); box.className = "bot-cell";
-      const rotulo = document.createElement("label"); rotulo.className = "bot-avatar"; rotulo.title = T("bots.changeAvatar"); rotulo.setAttribute("aria-label", T("bots.changeAvatar")); rotulo.tabIndex = 0;
+      const labelInput = document.createElement("label"); labelInput.className = "bot-avatar"; labelInput.title = T("bots.changeAvatar"); labelInput.setAttribute("aria-label", T("bots.changeAvatar")); labelInput.tabIndex = 0;
       if (bot.avatar) {
-        const image = document.createElement("img"); image.src = bot.avatar; image.alt = ""; rotulo.append(image);
+        const image = document.createElement("img"); image.src = bot.avatar; image.alt = ""; labelInput.append(image);
       } else {
-        const initial = document.createElement("span"); initial.textContent = (bot.exibicao || bot.usuario || "?").slice(0, 1).toUpperCase(); rotulo.append(initial);
+        const initial = document.createElement("span"); initial.textContent = (bot.exibicao || bot.usuario || "?").slice(0, 1).toUpperCase(); labelInput.append(initial);
       }
-      const pencil = document.createElement("span"); pencil.className = "bot-avatar-edit"; pencil.textContent = "✎"; rotulo.append(pencil);
+      const pencil = document.createElement("span"); pencil.className = "bot-avatar-edit"; pencil.textContent = "✎"; labelInput.append(pencil);
       const fileInput = document.createElement("input"); fileInput.type = "file"; fileInput.accept = "image/png,image/jpeg,image/gif,image/webp"; fileInput.hidden = true;
       fileInput.onchange = async () => {
         const file = fileInput.files?.[0]; fileInput.value = "";
         if (!file) return;
-        const aviso = $("bots-notice");
+        const noticeBox = $("bots-notice");
         const response = await fetch("/api/bots/" + bot.id + "/avatar", {
           method: "POST",
           headers: { "Content-Type": file.type, ...HEADERS },
@@ -2624,15 +2624,15 @@ export const PAGE = `<!doctype html>
         });
         const data = await response.json().catch(() => ({}));
         if (!response.ok) {
-          aviso.textContent = translateServerError(data.erro, data.codigo) || T("bots.avatarFailed"); aviso.className = "erro";
+          noticeBox.textContent = translateServerError(data.erro, data.codigo) || T("bots.avatarFailed"); noticeBox.className = "erro";
           return;
         }
         listBots();
       };
-      rotulo.append(fileInput);
-      rotulo.onkeydown = (event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); fileInput.click(); } };
+      labelInput.append(fileInput);
+      labelInput.onkeydown = (event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); fileInput.click(); } };
       const displayName = document.createElement("span"); displayName.className = "bot-name"; displayName.textContent = bot.exibicao + (bot.desativadoEm ? T("bots.disabled") : "");
-      box.append(rotulo, displayName); td.append(box);
+      box.append(labelInput, displayName); td.append(box);
       return td;
     };
     for (const bot of panelBots) {
