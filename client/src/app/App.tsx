@@ -19,7 +19,7 @@ import { RoomPreview } from "@/features/call/RoomPreview";
 import { Icon } from "@/components/Icon";
 import { ChatButton } from "@/features/chat/ChatButton";
 import { ChatDrawer } from "@/features/chat/ChatDrawer";
-import { GavetaDePessoas } from "@/features/chat/PeopleDrawer";
+import { PeopleDrawer } from "@/features/chat/PeopleDrawer";
 import { useOnlineInChannel } from "@/features/chat/PeopleList";
 import { TextRoom } from "@/features/chat/TextRoom";
 import { ChatWindow } from "@/features/chat/ChatWindow";
@@ -467,10 +467,10 @@ export function App() {
                   </span>
                 )}
               </button>
-              <GavetaDePessoas
+              <PeopleDrawer
                 code={room?.code}
-                aberta={pessoasNoInicio}
-                aoFechar={() => setPessoasNoInicio(false)}
+                open={pessoasNoInicio}
+                onClose={() => setPessoasNoInicio(false)}
               />
             </>
           </div>

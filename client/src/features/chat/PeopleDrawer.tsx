@@ -4,65 +4,65 @@ import { useTranslation } from "react-i18next";
 import { Icon } from "@/components/Icon";
 import { TabBar } from "@/components/TabBar";
 import { usePeople } from "@/stores/people";
-import { ListaDePessoas } from "./PeopleList";
+import { PeopleList } from "./PeopleList";
 
 /**
  * Who sees the channel in a drawer like the chat: same width, same
  * snap to the edge, same animation and the same header (title instead of
  * tabs). In the text room it opens through the ball; inside a voice room, the
- * The same list appears in the People tab of `GavetaDoChat`.
+ * same list appears in the People tab of `ChatDrawer`.
  */
-export function GavetaDePessoas({
+export function PeopleDrawer({
   code,
-  aberta,
-  aoFechar,
+  open,
+  onClose,
 }: {
   code?: string;
-  aberta: boolean;
-  aoFechar: () => void;
+  open: boolean;
+  onClose: () => void;
 }) {
   const { t } = useTranslation();
-  const [aba, setAba] = useState<"todos" | "usuarios" | "bots">("todos");
-  const pessoas = usePeople((state) => state.lists[code ?? ""]) ?? [];
-  const usuarios = pessoas.filter((pessoa) => !pessoa.bot).length;
-  const bots = pessoas.filter((pessoa) => pessoa.bot).length;
+  const [tab, setTab] = useState<"all" | "users" | "bots">("all");
+  const people = usePeople((state) => state.lists[code ?? ""]) ?? [];
+  const users = people.filter((person) => !person.bot).length;
+  const bots = people.filter((person) => person.bot).length;
 
   // Like the chat drawer: pushes the room, rather than covering it, into the conversation
   // and call controls remain at hand.
   useEffect(() => {
-    document.body.classList.toggle("pessoas-aberto", aberta);
+    document.body.classList.toggle("pessoas-aberto", open);
     return () => document.body.classList.remove("pessoas-aberto");
-  }, [aberta]);
+  }, [open]);
 
   // Esc closes, just like the chat drawer.
   useEffect(() => {
-    if (!aberta) return;
-    const aoTeclar = (event: KeyboardEvent) => {
-      if (event.key === "Escape") aoFechar();
+    if (!open) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onClose();
     };
-    document.addEventListener("keydown", aoTeclar);
-    return () => document.removeEventListener("keydown", aoTeclar);
-  }, [aberta, aoFechar]);
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [open, onClose]);
 
   return (
     <aside
-      className={`chat-drawer lado-direita people-drawer${aberta ? " is-open" : ""}`}
+      className={`chat-drawer lado-direita people-drawer${open ? " is-open" : ""}`}
       aria-label={t("chat.people.drawerAria")}
-      aria-hidden={!aberta}
+      aria-hidden={!open}
       data-testid="pessoas-do-canal"
-      data-aberta={aberta}
+      data-aberta={open}
     >
       <header className="chat-header">
         <TabBar
           items={[
             {
-              id: "todos" as const,
-              label: `${t("chat.people.todosTab")} · ${pessoas.length}`,
+              id: "all" as const,
+              label: `${t("chat.people.todosTab")} · ${people.length}`,
               testId: "aba-todos",
             },
             {
-              id: "usuarios" as const,
-              label: `${t("chat.people.usersTab")} · ${usuarios}`,
+              id: "users" as const,
+              label: `${t("chat.people.usersTab")} · ${users}`,
               testId: "aba-usuarios",
             },
             {
@@ -71,8 +71,8 @@ export function GavetaDePessoas({
               testId: "aba-bots",
             },
           ]}
-          value={aba}
-          onChange={setAba}
+          value={tab}
+          onChange={setTab}
         />
         <div className="chat-header-actions">
           <button
@@ -81,13 +81,13 @@ export function GavetaDePessoas({
             title={t("chat.people.closeTitle")}
             aria-label={t("chat.people.closeAria")}
             data-testid="fechar-pessoas-do-canal"
-            onClick={aoFechar}
+            onClick={onClose}
           >
             <Icon name="close" size={18} />
           </button>
         </div>
       </header>
-      {aberta && <ListaDePessoas code={code} filtro={aba} />}
+      {open && <PeopleList code={code} filter={tab} />}
     </aside>
   );
 }

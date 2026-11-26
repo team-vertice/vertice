@@ -7,12 +7,12 @@ import { requestPeople } from "@/lib/rooms/people";
 import { countOnline, usePeople } from "@/stores/people";
 import type { ChannelPerson } from "@/types/signaling-internal";
 
-function Person({
+function PersonRow({
   code,
-  pessoa: person,
+  person,
 }: {
   code?: string | null;
-  pessoa: ChannelPerson;
+  person: ChannelPerson;
 }) {
   const { t } = useTranslation();
   // Invisible is connected, but appears with the offline people.
@@ -23,7 +23,7 @@ function Person({
       ? "offline"
       : (person.status ?? (person.online ? "disponivel" : "offline"));
   const state = t(`presence.${status}`);
-  // The nickname is the name that appears in the chat (and what is typed after the `@`). THE
+  // The nickname is the name that appears in the chat (and what is typed after the `@`). The
   // login is on the side, small, when it is different.
   const name = person.exibicao ?? person.usuario;
   return (
@@ -84,27 +84,27 @@ function Person({
   );
 }
 
-function Grupo({
+function PeopleGroup({
   code,
-  titulo,
-  pessoas: people,
+  title,
+  people,
 }: {
   code?: string | null;
-  titulo: string;
-  pessoas: ChannelPerson[];
+  title: string;
+  people: ChannelPerson[];
 }) {
   if (!people.length) return null;
   return (
-    <section className="people-group" aria-label={titulo}>
+    <section className="people-group" aria-label={title}>
       <h4 className="people-title">
-        {titulo} · {people.length}
+        {title} · {people.length}
       </h4>
       <ul className="people-list">
         {people.map((person) => (
-          <Person
+          <PersonRow
             key={`${person.visitante ? "v" : "c"}:${person.usuario}`}
             code={code}
-            pessoa={person}
+            person={person}
           />
         ))}
       </ul>
@@ -113,17 +113,17 @@ function Grupo({
 }
 
 /**
- * Who sees the channel: the entire list, with those online at the top. Ask for
- * list when opening; After that, the server notifies you of the changes (entered, left,
+ * Who sees the channel: the entire list, with those online at the top. Ask for the
+ * list when opening; after that, the server notifies you of the changes (entered, left,
  * went offline), so the list updates itself.
  */
-export function ListaDePessoas({
+export function PeopleList({
   code,
-  filtro,
+  filter,
 }: {
   code?: string | null;
-  /** "usuarios" hides bots; "bots" shows only them; "todos"/absent shows everyone. */
-  filtro?: "todos" | "usuarios" | "bots";
+  /** "users" hides bots; "bots" shows only them; "all"/absent shows everyone. */
+  filter?: "all" | "users" | "bots";
 }) {
   const { t } = useTranslation();
   const key = code ?? "";
@@ -134,9 +134,9 @@ export function ListaDePessoas({
   useEffect(() => requestPeople(code ?? null, { force: true }), [code]);
 
   const list = (people ?? []).filter((person) =>
-    filtro === "bots"
+    filter === "bots"
       ? Boolean(person.bot)
-      : filtro === "usuarios"
+      : filter === "users"
         ? !person.bot
         : true,
   );
@@ -156,20 +156,20 @@ export function ListaDePessoas({
         <p className="people-empty" role="status">
           {loading
             ? t(code ? "chat.people.loading" : "chat.people.serverLoading")
-            : filtro === "bots"
+            : filter === "bots"
               ? t("chat.people.botsEmpty")
               : t(code ? "chat.people.empty" : "chat.people.serverEmpty")}
         </p>
       )}
-      <Grupo
+      <PeopleGroup
         code={code}
-        titulo={t("chat.people.groupOnline")}
-        pessoas={online}
+        title={t("chat.people.groupOnline")}
+        people={online}
       />
-      <Grupo
+      <PeopleGroup
         code={code}
-        titulo={t("chat.people.groupOffline")}
-        pessoas={offline}
+        title={t("chat.people.groupOffline")}
+        people={offline}
       />
     </div>
   );

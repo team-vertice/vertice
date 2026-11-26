@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
 import { usePeople } from "@/stores/people";
 import type { ChannelPerson } from "@/types/signaling-internal";
-import { GavetaDePessoas } from "./PeopleDrawer";
+import { PeopleDrawer } from "./PeopleDrawer";
 
 const PEOPLE: ChannelPerson[] = [
   { usuario: "ana", online: true },
@@ -21,7 +21,7 @@ describe("people drawer", () => {
   });
 
   it("opens on Todos with users and bots, then filters Users and Bots", () => {
-    render(<GavetaDePessoas code="MURAL" aberta aoFechar={() => {}} />);
+    render(<PeopleDrawer code="MURAL" open onClose={() => {}} />);
 
     expect(screen.getByTestId("aba-todos")).toHaveTextContent("Todos · 4");
     expect(screen.getByTestId("aba-usuarios")).toHaveTextContent("Usuários · 2");

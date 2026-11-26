@@ -8,7 +8,7 @@ import { joinRoom } from "@/lib/runtime";
 import { useCall } from "@/stores/call";
 import { useChat } from "@/stores/chat";
 import { Compositor } from "./Composer";
-import { ListaDePessoas } from "./PeopleList";
+import { PeopleList } from "./PeopleList";
 import { PinnedMessages, Messages } from "./ChatList";
 import { ImageViewer } from "./ImageViewer";
 import { useFileDrag } from "./useFileDrag";
@@ -152,7 +152,7 @@ export function ChatDrawer({ detached = false }: { detached?: boolean }) {
       )}
       {tab === "messages" && <Messages />}
       {tab === "pinned" && <PinnedMessages />}
-      {tab === "people" && readCode && <ListaDePessoas code={readCode} />}
+      {tab === "people" && readCode && <PeopleList code={readCode} />}
       {tab === "messages" && outside && (
         // Those who read from outside also write; it's just not on the voice call.
         <div className="chat-outside" data-testid="chat-fora-da-chamada">
