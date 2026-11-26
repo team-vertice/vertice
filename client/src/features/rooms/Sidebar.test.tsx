@@ -128,7 +128,7 @@ const simularAlturas = () => {
  * jsdom doesn't measure anything: each group becomes a block of 200 px, in the order of DOM.
  */
 const simularGrupos = () => {
-  const groups = [...document.querySelectorAll<HTMLElement>(".room-group[data-grupo]")];
+  const groups = [...document.querySelectorAll<HTMLElement>(".room-group[data-group]")];
   groups.forEach((group, indice) => {
     group.getBoundingClientRect = () =>
       ({
@@ -259,8 +259,8 @@ describe("list of rooms with participants", () => {
     expect(screen.getByText("Salas de voz")).toBeInTheDocument();
     expect(screen.getByText("Canais de texto")).toBeInTheDocument();
 
-    const voice = document.querySelector('[data-grupo="g-voz"]') as HTMLElement;
-    const text = document.querySelector('[data-grupo="g-texto"]') as HTMLElement;
+    const voice = document.querySelector('[data-group="g-voz"]') as HTMLElement;
+    const text = document.querySelector('[data-group="g-texto"]') as HTMLElement;
     expect(within(voice).getByTestId("sala-PATIO")).toBeInTheDocument();
     expect(within(voice).queryByTestId("sala-MURAL")).toBeNull();
     expect(within(text).getByTestId("sala-MURAL")).toBeInTheDocument();
@@ -286,7 +286,7 @@ describe("list of rooms with participants", () => {
       ],
     });
     montar();
-    const semGrupo = document.querySelector('[data-grupo="sem-grupo"]') as HTMLElement;
+    const semGrupo = document.querySelector('[data-group="sem-grupo"]') as HTMLElement;
     expect(semGrupo).not.toBeNull();
     expect(within(semGrupo).getByTestId("sala-NOVA")).toBeInTheDocument();
     expect(screen.getByText("Sem grupo")).toBeInTheDocument();
@@ -363,7 +363,7 @@ describe("list of rooms with participants", () => {
     const layout = leituraDeLayout();
     expect(layout.grupos[0]?.salas).toEqual(["MURAL", "PATIO", "ESTUDIO", "COFRE"]);
     expect(layout.grupos[1]?.salas).toEqual([]);
-    const voice = document.querySelector('[data-grupo="g-voz"]') as HTMLElement;
+    const voice = document.querySelector('[data-group="g-voz"]') as HTMLElement;
     expect(within(voice).getByTestId("sala-MURAL")).toBeInTheDocument();
   });
 
@@ -486,13 +486,13 @@ describe("list of rooms with participants", () => {
     fireEvent.click(within(text).getByLabelText("Remover Canais de texto"));
     expect(screen.queryByText("Canais de texto")).toBeNull();
     // Without the group, the room does not disappear: it goes to "No group".
-    const semGrupo = document.querySelector('[data-grupo="sem-grupo"]') as HTMLElement;
+    const semGrupo = document.querySelector('[data-group="sem-grupo"]') as HTMLElement;
     expect(within(semGrupo).getByTestId("sala-MURAL")).toBeInTheDocument();
   });
 
   it("collapsing the group hides the rooms without deleting anything", () => {
     montar();
-    const voice = document.querySelector('[data-grupo="g-voz"]') as HTMLElement;
+    const voice = document.querySelector('[data-group="g-voz"]') as HTMLElement;
     fireEvent.click(within(voice).getByRole("button", { name: "Recolher Salas de voz" }));
     expect(screen.queryByTestId("sala-PATIO")).toBeNull();
     fireEvent.click(within(voice).getByRole("button", { name: "Abrir Salas de voz" }));
@@ -510,7 +510,7 @@ describe("list of rooms with participants", () => {
     expect(screen.queryByTestId("mover-grupo-g-voz")).toBeNull();
     // The list is still there, and collecting the group is up to those who look.
     expect(screen.getByTestId("sala-PATIO")).toBeInTheDocument();
-    const voice = document.querySelector('[data-grupo="g-voz"]') as HTMLElement;
+    const voice = document.querySelector('[data-group="g-voz"]') as HTMLElement;
     fireEvent.click(within(voice).getByRole("button", { name: "Recolher Salas de voz" }));
     expect(screen.queryByTestId("sala-PATIO")).toBeNull();
   });

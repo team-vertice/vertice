@@ -304,15 +304,15 @@
 }
 .room-group-title:hover .room-grip--group,
 .room-grip--group:focus-visible,
-.room-group.is-movendo .room-grip--group {
+.room-group.is-moving .room-grip--group {
   opacity: 0.85;
 }
 /* Raised group: the label lights up and the block moves above its neighbors. */
-.room-group.is-movendo {
+.room-group.is-moving {
   position: relative;
   z-index: 1;
 }
-.room-group.is-movendo .room-group-title {
+.room-group.is-moving .room-group-title {
   color: var(--lime-text);
 }
 @media (hover: none) {

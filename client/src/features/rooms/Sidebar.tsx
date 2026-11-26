@@ -290,7 +290,7 @@ export function Sidebar({
       const box = target.getBoundingClientRect();
       if (event.clientY < box.top || event.clientY > box.bottom) continue;
       const destination =
-        target.closest<HTMLElement>(".room-group")?.dataset.grupo;
+        target.closest<HTMLElement>(".room-group")?.dataset.group;
       if (!destination) return;
       const before = target.dataset.codigo;
       if (before === current.roomCode) return;
@@ -365,10 +365,10 @@ export function Sidebar({
 
     let before: string | null = null;
     const groups = document.querySelectorAll<HTMLElement>(
-      ".room-group[data-grupo]",
+      ".room-group[data-group]",
     );
     for (const target of groups) {
-      const id = target.dataset.grupo;
+      const id = target.dataset.group;
       // "No group" is the end of the list: it is not a reference.
       if (!id || id === NO_GROUP || id === current.id) continue;
       const box = target.getBoundingClientRect();
@@ -658,31 +658,31 @@ export function Sidebar({
           <p className="room-empty">{t("rooms.sidebar.empty")}</p>
         )}
 
-        {mounted.grupos.map(({ grupo: group, itens }) => {
+        {mounted.groups.map(({ group, items }) => {
           const closed = Boolean(collapsedGroups[group.id]);
           return (
             <div
-              className={`room-group${movingGroup === group.id ? " is-movendo" : ""}`}
+              className={`room-group${movingGroup === group.id ? " is-moving" : ""}`}
               key={group.id}
-              data-grupo={group.id}
+              data-group={group.id}
             >
               {groupTitle(group.id, group.nome, closed)}
               {!closed &&
-                itens.map((item, index) => renderRow(item, index))}
-              {!closed && itens.length === 0 && emptyGroup(group.id)}
+                items.map((item, index) => renderRow(item, index))}
+              {!closed && items.length === 0 && emptyGroup(group.id)}
             </div>
           );
         })}
 
-        {mounted.soltas.length > 0 && (
-          <div className="room-group" data-grupo={NO_GROUP}>
+        {mounted.loose.length > 0 && (
+          <div className="room-group" data-group={NO_GROUP}>
             {groupTitle(
               NO_GROUP,
               t("rooms.sidebar.ungrouped"),
               Boolean(collapsedGroups[NO_GROUP]),
             )}
             {!collapsedGroups[NO_GROUP] &&
-              mounted.soltas.map((item, index) => renderRow(item, index))}
+              mounted.loose.map((item, index) => renderRow(item, index))}
           </div>
         )}
 

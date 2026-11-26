@@ -97,14 +97,14 @@ describe("room layout", () => {
   });
 
   it("groups in saved order and ignores code that no longer exists", () => {
-    const { grupos, soltas } = groupRooms(
+    const { groups, loose } = groupRooms(
       { ...LAYOUT, soltas: ["MURAL", "SUMIU"] },
       rooms,
     );
-    expect(grupos[0]?.itens.map((item) => item.code)).toEqual(["PATIO", "ESTUDIO"]);
+    expect(groups[0]?.items.map((item) => item.code)).toEqual(["PATIO", "ESTUDIO"]);
     // MURAL is already in a group: it does not appear twice.
-    expect(grupos[1]?.itens.map((item) => item.code)).toEqual(["MURAL"]);
-    expect(soltas).toEqual([]);
+    expect(groups[1]?.items.map((item) => item.code)).toEqual(["MURAL"]);
+    expect(loose).toEqual([]);
   });
 
   it("moveRoom changes group, enters before the other and does not repeat work", () => {
