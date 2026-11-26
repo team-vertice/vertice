@@ -62,16 +62,16 @@ import {
   VPN_DEFAULT_CAPACITY,
   VPN_MAX_CAPACITY,
   VPN_MIN_CAPACITY,
-  criarRedeDaSala,
-  assinaturaDaRede,
-  contarConectados,
-  credenciaisDeRede,
-  definirSegredoInterno,
-  normalizarCapacidade,
-  redeParaBanco,
-  redePublica,
-  subRedeDaMesh,
-  temEspacoNaVpn,
+  createRoomNetwork,
+  networkFingerprint,
+  countConnected,
+  networkCredentials,
+  setInternalSecret,
+  normalizeCapacity,
+  networkForDatabase,
+  publicNetwork,
+  meshSubnet,
+  hasVpnSpace,
 } from "./vpn/index.js";
 import { groupOfRoom, effectivePermissions } from "./rooms/inheritance.js";
 
@@ -945,7 +945,7 @@ function seedDefaultRooms({ persistir: persist = true } = {}) {
       temporaria: false,
       criadaEm: Date.now(),
     };
-    room.rede = criarRedeDaSala(room);
+    room.network = createRoomNetwork(room);
     rooms.set(room.code, { ...room, members: new Map() });
     if (persist)
       void roomsDb?.save(room).catch((error) =>
@@ -959,28 +959,28 @@ function seedDefaultRooms({ persistir: persist = true } = {}) {
  * compares messages with `existingRooms()` and would delete the history of
  * a room that has not yet returned to memory.
  */
-async function prepararSegredoVpn(dataDir) {
+async function prepareVpnSecret(dataDir) {
   const fromEnv = process.env.VERTICE_VPN_SECRET;
   if (fromEnv) {
-    definirSegredoInterno(fromEnv);
+    setInternalSecret(fromEnv);
     return;
   }
-  const pasta = dataFolder(dataDir);
-  const arquivo = join(pasta, "vpn.key");
+  const folder = dataFolder(dataDir);
+  const file = join(folder, "vpn.key");
   try {
-    definirSegredoInterno(await readFile(arquivo));
+    setInternalSecret(await readFile(file));
     return;
   } catch {
     /* first run: create it below */
   }
   try {
-    await mkdir(pasta, { recursive: true });
-    const chave = randomBytes(32);
-    await writeFile(arquivo, chave, { mode: 0o600 });
-    definirSegredoInterno(chave);
+    await mkdir(folder, { recursive: true });
+    const key = randomBytes(32);
+    await writeFile(file, key, { mode: 0o600 });
+    setInternalSecret(key);
   } catch (cause) {
     console.error(
-      `[vpn] could not persist the internal key at ${arquivo}: ${cause.message}. ` +
+      `[vpn] could not persist the internal key at ${file}: ${cause.message}. ` +
         "The key will be random on every start (check the data volume permissions).",
     );
   }
@@ -988,14 +988,14 @@ async function prepararSegredoVpn(dataDir) {
 
 async function startRooms({ dataDir } = {}) {
   if (roomsDb) return;
-  await prepararSegredoVpn(dataDir);
+  await prepareVpnSecret(dataDir);
   // Operators with more than one replica must see the same fingerprint;
   // different values mean different keys and disjoint relay rooms.
-  log.info("vpn", `network key fingerprint ${assinaturaDaRede()}`);
-  console.log(`[vpn] network key fingerprint ${assinaturaDaRede()}`);
-  const malha = subRedeDaMesh() ?? "10.240.0.0/16";
-  log.info("vpn", `mesh subnet ${malha}`);
-  console.log(`[vpn] mesh subnet ${malha}`);
+  log.info("vpn", `network key fingerprint ${networkFingerprint()}`);
+  console.log(`[vpn] network key fingerprint ${networkFingerprint()}`);
+  const subnet = meshSubnet() ?? "10.240.0.0/16";
+  log.info("vpn", `mesh subnet ${subnet}`);
+  console.log(`[vpn] mesh subnet ${subnet}`);
   // Local mode (desktop) stays in memory, as always: there are no accounts to
   // manage rooms afterwards, and persisting would only create a room impossible to delete.
   if (!accounts) {
@@ -1028,20 +1028,20 @@ async function startRooms({ dataDir } = {}) {
     }
     seedDefaultRooms();
     try {
-      for (const rede of await roomsDb.listNetworks()) {
-        const room = rooms.get(rede.roomCode);
+      for (const network of await roomsDb.listNetworks()) {
+        const room = rooms.get(network.roomCode);
         if (!room) {
           void roomsDb
-            .deleteNetwork(rede.roomCode)
+            .deleteNetwork(network.roomCode)
             .catch((error) =>
-              console.error(`[vpn] could not discard network ${rede.roomCode}:`, error.message),
+              console.error(`[vpn] could not discard network ${network.roomCode}:`, error.message),
             );
           continue;
         }
-        room.rede = criarRedeDaSala(room, {
-          ativo: rede.enabled,
-          capacidade: rede.capacity,
-          provider: rede.provider,
+        room.network = createRoomNetwork(room, {
+          enabled: network.enabled,
+          capacity: network.capacity,
+          provider: network.provider,
         });
       }
     } catch (cause) {
@@ -1050,7 +1050,7 @@ async function startRooms({ dataDir } = {}) {
     // Rooms saved before the VPN feature (or without a network row) still need
     // a state object so enabling it later is a single write.
     for (const room of rooms.values())
-      if (!room.rede) room.rede = criarRedeDaSala(room);
+      if (!room.network) room.network = createRoomNetwork(room);
     log.info("salas", `${rooms.size} room(s) loaded from the database`);
     try {
       roomGroups = readSavedLayout(await roomsDb.readGroups());
@@ -1115,7 +1115,7 @@ function roomList(socket = null) {
         icon,
         tipo: kind === "texto" ? "texto" : "voz",
         count: members.size,
-        vpn: redePublica(room),
+        vpn: publicNetwork(room),
         // Only the fact that there is a password is public; the password itself never leaves the server.
         protegida: Boolean(password),
         // The chat composer and the permissions button are drawn with this.
@@ -1155,7 +1155,7 @@ function roomList(socket = null) {
                 usuario: socket?.conta?.usuario ?? socket?.name ?? "",
                 serverMuted: Boolean(socket?.serverMuted),
                 serverDeafened: Boolean(socket?.serverDeafened),
-                vpn: Boolean(member.vpnConectado),
+                vpn: Boolean(member.onVpn),
                 vpnIp: member.vpnIp ?? null,
               };
             }),
@@ -1173,11 +1173,11 @@ function closeSession(token) {
   if (!room || !room.members.has(session.id)) return;
   room.members.delete(session.id);
   broadcast(room, { type: "peer-left", id: session.id });
-  if (room.rede?.ativo)
+  if (room.network?.enabled)
     broadcast(room, {
       type: "sala:rede:estado",
       code: room.code,
-      ...redePublica(room),
+      ...publicNetwork(room),
     });
   removeIfEmpty(room);
   announceRooms();
@@ -1202,14 +1202,14 @@ function leaveRoom(socket, { announce = true } = {}) {
   socket.roomCode = null;
   if (!room) return;
   room.members.delete(socket.id);
-  socket.vpnConectado = false;
+  socket.onVpn = false;
   log.info("sala", `${socket.name} left ${room.code}`, { sala: room.code, id: socket.id });
   broadcast(room, { type: "peer-left", id: socket.id });
-  if (room.rede?.ativo)
+  if (room.network?.enabled)
     broadcast(room, {
       type: "sala:rede:estado",
       code: room.code,
-      ...redePublica(room),
+      ...publicNetwork(room),
     });
   // A user-created room that is now empty: it disappears from the list instead of accumulating.
   removeIfEmpty(room);
@@ -1244,7 +1244,7 @@ function peerPublic(member) {
     usuario: socket?.conta?.usuario ?? socket?.name ?? "",
     serverMuted: Boolean(socket?.serverMuted),
     serverDeafened: Boolean(socket?.serverDeafened),
-    vpn: Boolean(member?.vpnConectado),
+    vpn: Boolean(member?.onVpn),
     vpnIp: member?.vpnIp ?? null,
   };
 }
@@ -1255,26 +1255,26 @@ function roomSnapshot(room, socket) {
     .map(peerPublic);
 }
 
-function enviarCredenciaisDeRede(socket, room) {
+function sendNetworkCredentials(socket, room) {
   if (!accounts) return;
-  if (!room?.rede?.ativo || !socket || isBot(socket)) return;
+  if (!room?.network?.enabled || !socket || isBot(socket)) return;
   if (!room.members.has(socket.id)) return;
   if (!canInRoomDe(socket, "usar_rede", room.code)) return;
-  const credenciais = credenciaisDeRede(room);
-  if (credenciais)
-    send(socket, { type: "sala:rede:credenciais", ...credenciais });
+  const credentials = networkCredentials(room);
+  if (credentials)
+    send(socket, { type: "sala:rede:credenciais", ...credentials });
 }
 
-function broadcastRedeDaSala(room) {
-  if (!room?.rede) return;
+function broadcastRoomNetwork(room) {
+  if (!room?.network) return;
   broadcast(room, {
     type: "sala:rede:estado",
     code: room.code,
-    ...redePublica(room),
+    ...publicNetwork(room),
   });
 }
 
-function definirRedeDaSala(socket, message) {
+function setRoomNetwork(socket, message) {
   if (!accounts)
     return send(socket, {
       type: "error",
@@ -1299,49 +1299,49 @@ function definirRedeDaSala(socket, message) {
       message: "Só salas de voz podem ter LAN virtual.",
     });
 
-  const ativo = Boolean(message.ativo);
-  const capacidade = normalizarCapacidade(
+  const enabled = Boolean(message.ativo);
+  const capacity = normalizeCapacity(
     message.capacidade,
-    room.rede?.capacidade ?? VPN_DEFAULT_CAPACITY,
+    room.network?.capacity ?? VPN_DEFAULT_CAPACITY,
   );
-  if (ativo) {
-    const conectados = contarConectados(room);
-    if (capacidade < conectados)
+  if (enabled) {
+    const connected = countConnected(room);
+    if (capacity < connected)
       return send(socket, {
         type: "sala:erro",
         code: room.code,
         rede: true,
-        message: `O limite não pode ser menor que as ${conectados} pessoas conectadas à VPN.`,
+        message: `O limite não pode ser menor que as ${connected} pessoas conectadas à VPN.`,
       });
   }
 
-  if (!room.rede) room.rede = criarRedeDaSala(room);
+  if (!room.network) room.network = createRoomNetwork(room);
   // Keeping the same internal key across disable/enable avoids an old Nuuvia
   // relay room still holding the previous token. The network changes when the
   // room is deleted; a manual rotation can be added later with a new network id.
-  room.rede.ativo = ativo;
-  room.rede.capacidade = capacidade;
+  room.network.enabled = enabled;
+  room.network.capacity = capacity;
 
   if (roomsDb)
     void roomsDb
-      .saveNetwork(redeParaBanco(room))
+      .saveNetwork(networkForDatabase(room))
       .catch((error) =>
         console.error(`[vpn] could not save network for ${room.code}:`, error.message),
       );
 
   log.info(
     "sala",
-    `${socket.name} ${ativo ? "enabled" : "disabled"} virtual LAN in ${room.code} (limit ${capacidade})`,
+    `${socket.name} ${enabled ? "enabled" : "disabled"} virtual LAN in ${room.code} (limit ${capacity})`,
     { sala: room.code },
   );
 
   // Turning the network off drops everyone from the tunnel; the renderer
   // disconnects its agent when it sees the inactive state. The room itself
   // stays exactly as it was.
-  if (!ativo) {
+  if (!enabled) {
     for (const member of room.members.values()) {
-      if (!member.vpnConectado && !member.vpnIp) continue;
-      member.vpnConectado = false;
+      if (!member.onVpn && !member.vpnIp) continue;
+      member.onVpn = false;
       member.vpnIp = null;
       broadcast(room, { type: "peer-updated", peer: peerPublic(member) });
     }
@@ -1349,16 +1349,16 @@ function definirRedeDaSala(socket, message) {
 
   // Enabling does not connect anyone automatically: each member clicks the
   // VPN button, and only then receives the credentials.
-  broadcastRedeDaSala(room);
+  broadcastRoomNetwork(room);
   announceRooms();
 }
 
-function entrarNaRedeDaSala(socket, message) {
+function joinRoomNetwork(socket, message) {
   const room = rooms.get(socket.roomCode);
   if (!room) return;
   if (message.code && text(message.code, 8).toUpperCase() !== room.code) return;
-  if (!room.rede?.ativo) {
-    send(socket, { type: "sala:rede:estado", code: room.code, ...redePublica(room) });
+  if (!room.network?.enabled) {
+    send(socket, { type: "sala:rede:estado", code: room.code, ...publicNetwork(room) });
     return;
   }
   if (!canInRoomDe(socket, "usar_rede", room.code))
@@ -1370,58 +1370,58 @@ function entrarNaRedeDaSala(socket, message) {
     });
   const member = room.members.get(socket.id);
   if (!member) return;
-  if (!temEspacoNaVpn(room, member))
+  if (!hasVpnSpace(room, member))
     return send(socket, {
       type: "sala:erro",
       code: room.code,
       rede: true,
-      message: `A VPN desta sala está cheia (${contarConectados(room)}/${room.rede.capacidade}).`,
+      message: `A VPN desta sala está cheia (${countConnected(room)}/${room.network.capacity}).`,
     });
-  enviarCredenciaisDeRede(socket, room);
+  sendNetworkCredentials(socket, room);
 }
 
-function atualizarConexaoDaRede(socket, message) {
+function updateNetworkConnection(socket, message) {
   if (!accounts) return;
   const room = rooms.get(socket.roomCode);
   const member = room?.members.get(socket.id);
   if (!member) return;
-  const conectado = Boolean(message.conectado);
+  const connected = Boolean(message.conectado);
 
   // Two people may race for the last slot: the report is the authoritative
   // point, even though the credentials were handed out after a capacity check.
-  if (conectado && !member.vpnConectado && !temEspacoNaVpn(room, member)) {
-    const tinha = member.vpnConectado || Boolean(member.vpnIp);
-    member.vpnConectado = false;
+  if (connected && !member.onVpn && !hasVpnSpace(room, member)) {
+    const had = member.onVpn || Boolean(member.vpnIp);
+    member.onVpn = false;
     member.vpnIp = null;
-    socket.vpnConectado = false;
+    socket.onVpn = false;
     send(socket, {
       type: "sala:erro",
       code: room.code,
       rede: true,
-      message: `A VPN desta sala está cheia (${contarConectados(room)}/${room.rede.capacidade}).`,
+      message: `A VPN desta sala está cheia (${countConnected(room)}/${room.network.capacity}).`,
     });
-    if (tinha) {
-      broadcastRedeDaSala(room);
+    if (had) {
+      broadcastRoomNetwork(room);
       announceRooms();
     }
     return;
   }
 
   const ip = String(message.ip ?? "").trim().slice(0, 45);
-  const novoIp = conectado && /^10\.240\.\d{1,3}\.\d{1,3}$/.test(ip) ? ip : null;
+  const newIp = connected && /^10\.240\.\d{1,3}\.\d{1,3}$/.test(ip) ? ip : null;
   // A client reports its state on every `sala:rede:estado` it receives, so
   // rebroadcasting an unchanged state created a feedback loop that flooded
   // the room (and `announceRooms` sent the whole room list to every socket).
   // Only broadcast when something actually changed.
-  const mudou =
-    Boolean(member.vpnConectado) !== conectado ||
-    (member.vpnIp ?? null) !== novoIp;
-  member.vpnConectado = conectado;
-  member.vpnIp = novoIp;
-  socket.vpnConectado = conectado;
-  if (!mudou) return;
+  const changed =
+    Boolean(member.onVpn) !== connected ||
+    (member.vpnIp ?? null) !== newIp;
+  member.onVpn = connected;
+  member.vpnIp = newIp;
+  socket.onVpn = connected;
+  if (!changed) return;
   broadcast(room, { type: "peer-updated", peer: peerPublic(member) });
-  broadcastRedeDaSala(room);
+  broadcastRoomNetwork(room);
   announceRooms();
 }
 
@@ -1460,7 +1460,7 @@ function createRoom(socket, chatMessage = {}) {
   // room limit, so VPN requests are ignored instead of becoming a half-working
   // tunnel. Deployed servers report `vpn: true` and the client shows the option.
   const wantsVpn = Boolean(accounts) && kind === "voz" && Boolean(chatMessage.vpn?.ativo);
-  const vpnCapacity = normalizarCapacidade(
+  const vpnCapacity = normalizeCapacity(
     chatMessage.vpn?.capacidade,
     VPN_DEFAULT_CAPACITY,
   );
@@ -1497,9 +1497,9 @@ function createRoom(socket, chatMessage = {}) {
     temporaria: temporary,
     criadaEm: Date.now(),
   };
-  room.rede = criarRedeDaSala(room, {
-    ativo: wantsVpn,
-    capacidade: vpnCapacity,
+  room.network = createRoomNetwork(room, {
+    enabled: wantsVpn,
+    capacity: vpnCapacity,
   });
 
   rooms.set(code, { ...room, members: new Map() });
@@ -1507,9 +1507,9 @@ function createRoom(socket, chatMessage = {}) {
     void roomsDb
       .save(room)
       .catch((error) => console.error(`[rooms] could not save ${code}:`, error.message));
-    if (room.rede.ativo)
+    if (room.network.enabled)
       void roomsDb
-        .saveNetwork(redeParaBanco(room))
+        .saveNetwork(networkForDatabase(room))
         .catch((error) =>
           console.error(`[vpn] could not save network for ${code}:`, error.message),
         );
@@ -1527,7 +1527,7 @@ function createRoom(socket, chatMessage = {}) {
     tipo: kind,
     protegida: Boolean(cleanValue),
     temporaria: temporary,
-    vpn: redePublica(room),
+    vpn: publicNetwork(room),
   });
   // The creator already has the room at hand: for voice, they join it; for text,
   // they open the channel (without a password: the creator already proved they know it).
@@ -1640,7 +1640,7 @@ function joinRoom(socket, code, password, movido = false) {
       icon: room.icon,
       tipo: room.tipo === "texto" ? "texto" : "voz",
       protegida: Boolean(room.senha),
-      vpn: redePublica(room),
+      vpn: publicNetwork(room),
       podeConversar: canInRoomDe(socket, "conversar", room.code),
       podeAnexar: canInRoomDe(socket, "anexar_arquivos", room.code),
       podeLer: canInRoomDe(socket, "ler_historico", room.code),
@@ -4275,11 +4275,11 @@ async function handleClientMessage(socket, message) {
       return setGroupPermission(socket, message);
     if (message.type === "sala:apagar") return deleteRoom(socket, message);
     if (message.type === "sala:rede:definir")
-      return definirRedeDaSala(socket, message);
+      return setRoomNetwork(socket, message);
     if (message.type === "sala:rede:entrar")
-      return entrarNaRedeDaSala(socket, message);
+      return joinRoomNetwork(socket, message);
     if (message.type === "sala:rede:conexao")
-      return atualizarConexaoDaRede(socket, message);
+      return updateNetworkConnection(socket, message);
     if (message.type === "sala:abrir") return openTextRoom(socket, message);
     if (message.type === "sala:grupos") return sendGroups(socket);
     if (message.type === "sala:grupos:salvar") return setGroups(socket, message);
