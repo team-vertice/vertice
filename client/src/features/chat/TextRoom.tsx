@@ -18,27 +18,27 @@ import { useFileDrag } from "./useFileDrag";
  *
  * The little ball in the corner opens whoever views the channel to a drawer similar to the chat box.
  */
-export function SalaDeTexto() {
+export function TextRoom() {
   const { t } = useTranslation();
   const room = useCall((state) => state.textRoom);
-  const aba = useChat((state) => state.tab);
-  const quantosPinnedMessages = useChat((state) => state.pinned.length);
+  const tab = useChat((state) => state.tab);
+  const pinnedCount = useChat((state) => state.pinned.length);
   const notice = useChat((state) => state.notice);
-  const { selectTab: escolherAba, setNotice: definirAviso } = useChat.getState();
+  const { selectTab, setNotice } = useChat.getState();
   const { dragging, handlers } = useFileDrag();
   const area = useRef<HTMLElement>(null);
   // The chat is shared with the drawer: "people" only exists there, so here the
   // conversation remains the default tab.
-  const abaDaSala = aba === "pinned" ? "pinned" : "messages";
+  const roomTab = tab === "pinned" ? "pinned" : "messages";
   // The viewer opens in the document from here (in the highlighted window is another).
-  const [documento, setDocumento] = useState<Document | null>(null);
-  useLayoutEffect(() => setDocumento(area.current?.ownerDocument ?? document), []);
+  const [targetDocument, setTargetDocument] = useState<Document | null>(null);
+  useLayoutEffect(() => setTargetDocument(area.current?.ownerDocument ?? document), []);
 
   useEffect(() => {
     if (!notice) return;
-    const relogio = window.setTimeout(() => definirAviso(null), 4000);
-    return () => clearTimeout(relogio);
-  }, [notice, definirAviso]);
+    const timer = window.setTimeout(() => setNotice(null), 4000);
+    return () => clearTimeout(timer);
+  }, [notice, setNotice]);
 
   if (!room) return null;
 
@@ -86,14 +86,14 @@ export function SalaDeTexto() {
                 label: (
                   <>
                     {t("chat.textRoom.pinned")}
-                    {quantosPinnedMessages ? ` · ${quantosPinnedMessages}` : ""}
+                    {pinnedCount ? ` · ${pinnedCount}` : ""}
                   </>
                 ),
                 testId: "aba-fixados",
               },
             ]}
-            value={abaDaSala}
-            onChange={escolherAba}
+            value={roomTab}
+            onChange={selectTab}
           />
         </div>
 
@@ -103,13 +103,13 @@ export function SalaDeTexto() {
           </p>
         )}
 
-        {abaDaSala === "messages" ? <Messages /> : <PinnedMessages />}
-        {abaDaSala === "messages" && <Compositor />}
+        {roomTab === "messages" ? <Messages /> : <PinnedMessages />}
+        {roomTab === "messages" && <Compositor />}
 
         {dragging && (
           <div className="chat-drop">{t("chat.textRoom.drop")}</div>
         )}
-        {documento && <ImageViewer targetDocument={documento} />}
+        {targetDocument && <ImageViewer targetDocument={targetDocument} />}
       </div>
 
     </section>

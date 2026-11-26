@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 import { loadOlder } from "@/lib/chat/client";
 import { requestPeople } from "@/lib/rooms/people";
 import { useChat } from "@/stores/chat";
-import { ItemDoChat } from "./ChatItem";
+import { ChatItem } from "./ChatItem";
 
 /**
  * The list of those who view the channel is the source of the mentions (the green in the text and the
@@ -79,7 +79,7 @@ export function Messages() {
         <p className="chat-empty">{t("chat.list.empty")}</p>
       )}
       {messages.map((message) => (
-        <ItemDoChat key={message.id} mensagem={message} />
+        <ChatItem key={message.id} message={message} />
       ))}
       <PendingMessages />
     </div>
@@ -96,7 +96,7 @@ export function PinnedMessages() {
         <p className="chat-empty">{t("chat.list.pinnedEmpty")}</p>
       )}
       {pinned.map((message) => (
-        <ItemDoChat key={message.id} mensagem={message} />
+        <ChatItem key={message.id} message={message} />
       ))}
     </div>
   );

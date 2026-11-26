@@ -5,7 +5,7 @@ import { useCall } from "@/stores/call";
 import { usePeople } from "@/stores/people";
 import type { ChatMessage } from "@/types/chat";
 import { ChatButton } from "./ChatButton";
-import { GavetaDoChat } from "./ChatDrawer";
+import { ChatDrawer } from "./ChatDrawer";
 
 const client = vi.hoisted(() => ({
   pin: vi.fn(),
@@ -59,7 +59,7 @@ function abrirCom(messages: ChatMessage[]) {
   });
   chat.openChat();
   chat.selectTab("messages");
-  render(<GavetaDoChat />);
+  render(<ChatDrawer />);
 }
 
 describe("gaveta do chat", () => {
@@ -240,7 +240,7 @@ describe("gaveta do chat", () => {
         fixados: [],
         temMais: false,
       });
-      render(<GavetaDoChat />);
+      render(<ChatDrawer />);
     }
 
     it("shows messages and the writing field, with a notice that you are outside the call", () => {
@@ -431,7 +431,7 @@ describe("drag the chat button", () => {
   it.each(["esquerda", "topo", "baixo"] as const)("the drawer opens next to the button (%s)", (lado) => {
     useChat.getState().position(lado, 0.5);
     useChat.getState().openChat();
-    render(<GavetaDoChat />);
+    render(<ChatDrawer />);
     expect(screen.getByTestId("gaveta-do-chat")).toHaveClass(`lado-${lado}`);
   });
 });

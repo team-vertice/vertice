@@ -14,73 +14,73 @@ import { ImageViewer } from "./ImageViewer";
 import { useFileDrag } from "./useFileDrag";
 
 /**
- * The chat drawer. `destacada` is the same drawer drawn in its own window
+ * The chat drawer. `detached` is the same drawer drawn in its own window
  * (see ChatWindow): occupies the entire window and replaces "highlight" with "back".
  */
-export function GavetaDoChat({ destacada = false }: { destacada?: boolean }) {
+export function ChatDrawer({ detached = false }: { detached?: boolean }) {
   const { t } = useTranslation();
-  const aberto = useChat((state) => state.open) || destacada;
-  const aba = useChat((state) => state.tab);
-  const quantosPinnedMessages = useChat((state) => state.pinned.length);
+  const open = useChat((state) => state.open) || detached;
+  const tab = useChat((state) => state.tab);
+  const pinnedCount = useChat((state) => state.pinned.length);
   const notice = useChat((state) => state.notice);
-  const lado = useChat((state) => state.lado);
-  const deFora = useChat((state) => state.outside);
-  const codigoLido = useChat((state) => state.room);
-  const nomeDaSalaLida = useCall(
+  const side = useChat((state) => state.lado);
+  const outside = useChat((state) => state.outside);
+  const readCode = useChat((state) => state.room);
+  const readRoomName = useCall(
     (state) =>
-      state.rooms.find((s) => s.code === codigoLido)?.name ?? codigoLido,
+      state.rooms.find((s) => s.code === readCode)?.name ?? readCode,
   );
-  const { selectTab: escolherAba, setNotice: definirAviso, detach: destacar, collapse: recolher } = useChat.getState();
+  const { selectTab, setNotice, detach, collapse } = useChat.getState();
   // Those who only read from the outside also stop reading when closing.
-  const close = closeChat;
-  const { dragging, handlers: gestos } = useFileDrag();
-  const gaveta = useRef<HTMLElement>(null);
+  const closeDrawer = closeChat;
+  const { dragging, handlers: dragHandlers } = useFileDrag();
+  const drawer = useRef<HTMLElement>(null);
   // The viewer opens in the drawer document: in the highlighted window, it is hers.
-  const [documento, setDocumento] = useState<Document | null>(null);
+  const [targetDocument, setDocumento] = useState<Document | null>(null);
   useLayoutEffect(
-    () => setDocumento(gaveta.current?.ownerDocument ?? document),
+    () => setDocumento(drawer.current?.ownerDocument ?? document),
     [],
   );
 
   // Esc closes the drawer in the app. Not in the highlighted window: the X is the one who closes it there
   // from the window itself, and the document is another.
   useEffect(() => {
-    if (!aberto || destacada) return;
-    const aoTeclar = (event: KeyboardEvent) => {
+    if (!open || detached) return;
+    const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") closeChat();
     };
-    const doc = gaveta.current?.ownerDocument ?? document;
-    doc.addEventListener("keydown", aoTeclar);
-    return () => doc.removeEventListener("keydown", aoTeclar);
-  }, [aberto, destacada]);
+    const doc = drawer.current?.ownerDocument ?? document;
+    doc.addEventListener("keydown", onKeyDown);
+    return () => doc.removeEventListener("keydown", onKeyDown);
+  }, [open, detached]);
 
   useEffect(() => {
     if (!notice) return;
-    const relogio = window.setTimeout(() => definirAviso(null), 4000);
-    return () => clearTimeout(relogio);
-  }, [notice, definirAviso]);
+    const timer = window.setTimeout(() => setNotice(null), 4000);
+    return () => clearTimeout(timer);
+  }, [notice, setNotice]);
 
   // Safety net: the brand closes the drawer without dropping the call, and a
   // window/room change may leave the chat unbound. Opening it while a voice
   // room is active must always show that room's messages, pinned and people.
   useEffect(() => {
-    if (!aberto) return;
+    if (!open) return;
     const chat = useChat.getState();
-    const voz = useCall.getState().room?.code ?? null;
-    if (!chat.room && voz) {
-      chat.joinRoom(voz);
+    const voiceRoom = useCall.getState().room?.code ?? null;
+    if (!chat.room && voiceRoom) {
+      chat.joinRoom(voiceRoom);
       requestHistory();
     }
-  }, [aberto]);
+  }, [open]);
 
   return (
     <aside
-      ref={gaveta}
-      className={`chat-drawer ${destacada ? "is-detached" : `lado-${lado}`}${aberto ? " is-open" : ""}${dragging ? " is-dropping" : ""}`}
+      ref={drawer}
+      className={`chat-drawer ${detached ? "is-detached" : `lado-${side}`}${open ? " is-open" : ""}${dragging ? " is-dropping" : ""}`}
       aria-label={t("chat.drawer.aria")}
-      aria-hidden={!aberto}
+      aria-hidden={!open}
       data-testid="gaveta-do-chat"
-      {...gestos}
+      {...dragHandlers}
     >
       <header className="chat-header">
         <TabBar
@@ -95,7 +95,7 @@ export function GavetaDoChat({ destacada = false }: { destacada?: boolean }) {
               label: (
                 <>
                   {t("chat.drawer.pinned")}
-                  {quantosPinnedMessages ? ` · ${quantosPinnedMessages}` : ""}
+                  {pinnedCount ? ` · ${pinnedCount}` : ""}
                 </>
               ),
               testId: "aba-fixados",
@@ -106,18 +106,18 @@ export function GavetaDoChat({ destacada = false }: { destacada?: boolean }) {
               testId: "aba-pessoas",
             },
           ]}
-          value={aba}
-          onChange={escolherAba}
+          value={tab}
+          onChange={selectTab}
         />
         <div className="chat-header-actions">
-          {destacada ? (
+          {detached ? (
             <button
               type="button"
               className="chat-icon-button"
               title={t("chat.drawer.back")}
               aria-label={t("chat.drawer.back")}
-              data-testid="recolher-chat"
-              onClick={recolher}
+              data-testid="collapse-chat"
+              onClick={collapse}
             >
               <Icon name="collapse" size={18} />
             </button>
@@ -128,8 +128,8 @@ export function GavetaDoChat({ destacada = false }: { destacada?: boolean }) {
                 className="chat-icon-button"
                 title={t("chat.drawer.detach")}
                 aria-label={t("chat.drawer.detach")}
-                data-testid="destacar-chat"
-                onClick={destacar}
+                data-testid="detach-chat"
+                onClick={detach}
               >
                 <Icon name="expand" size={18} />
               </button>
@@ -137,7 +137,7 @@ export function GavetaDoChat({ destacada = false }: { destacada?: boolean }) {
                 type="button"
                 className="chat-icon-button"
                 aria-label={t("chat.drawer.close")}
-                onClick={close}
+                onClick={closeDrawer}
               >
                 <Icon name="close" size={18} />
               </button>
@@ -150,33 +150,33 @@ export function GavetaDoChat({ destacada = false }: { destacada?: boolean }) {
           {notice}
         </p>
       )}
-      {aba === "messages" && <Messages />}
-      {aba === "pinned" && <PinnedMessages />}
-      {aba === "people" && codigoLido && <ListaDePessoas code={codigoLido} />}
-      {aba === "messages" && deFora && (
+      {tab === "messages" && <Messages />}
+      {tab === "pinned" && <PinnedMessages />}
+      {tab === "people" && readCode && <ListaDePessoas code={readCode} />}
+      {tab === "messages" && outside && (
         // Those who read from outside also write; it's just not on the voice call.
         <div className="chat-outside" data-testid="chat-fora-da-chamada">
           <span>
             <Trans
               i18nKey="chat.drawer.outside"
-              values={{ sala: nomeDaSalaLida }}
+              values={{ sala: readRoomName }}
               components={{ b: <b /> }}
             />
           </span>
           <button
             type="button"
             className="chat-join"
-            onClick={() => codigoLido && joinRoom(codigoLido)}
+            onClick={() => readCode && joinRoom(readCode)}
           >
             {t("chat.drawer.join")}
           </button>
         </div>
       )}
-      {aba === "messages" && <Compositor />}
+      {tab === "messages" && <Compositor />}
       {dragging && (
         <div className="chat-drop">{t("chat.drawer.drop")}</div>
       )}
-      {documento && <ImageViewer targetDocument={documento} />}
+      {targetDocument && <ImageViewer targetDocument={targetDocument} />}
     </aside>
   );
 }

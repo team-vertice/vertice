@@ -6,7 +6,7 @@ import { useChat } from "@/stores/chat";
 import { usePeople } from "@/stores/people";
 import type { ChatMessage } from "@/types/chat";
 import type { Room } from "@/types/signaling-internal";
-import { SalaDeTexto } from "./TextRoom";
+import { TextRoom } from "./TextRoom";
 
 vi.mock("@/lib/chat/client", () => ({ closeTextRoom: vi.fn() }));
 const chat = await import("@/lib/chat/client");
@@ -76,7 +76,7 @@ describe("text room", () => {
 
   it("shows the chat in the center, with the name of the room and the composer", () => {
     open();
-    render(<SalaDeTexto />);
+    render(<TextRoom />);
     expect(screen.getByTestId("sala-de-texto")).toBeInTheDocument();
     expect(screen.getByText("Mural")).toBeInTheDocument();
     expect(screen.getByText("primeira")).toBeInTheDocument();
@@ -85,14 +85,14 @@ describe("text room", () => {
 
   it("respects permission to chat", () => {
     open({ sala: { podeConversar: false } });
-    render(<SalaDeTexto />);
+    render(<TextRoom />);
     expect(screen.getByTestId("chat-bloqueado")).toBeInTheDocument();
     expect(screen.queryByTestId("campo-do-chat")).toBeNull();
   });
 
   it("close the text room using the top button, without leaving the call", async () => {
     open();
-    render(<SalaDeTexto />);
+    render(<TextRoom />);
     await userEvent.click(screen.getByTestId("fechar-sala-de-texto"));
     expect(chat.closeTextRoom).toHaveBeenCalled();
   });
@@ -101,7 +101,7 @@ describe("text room", () => {
     open({
       chat: { pinned: [message({ id: "f1", texto: "fixada", fixadaEm: 2, fixadaPor: "marina" })] },
     });
-    render(<SalaDeTexto />);
+    render(<TextRoom />);
     await userEvent.click(screen.getByTestId("aba-fixados"));
     expect(screen.getByText("fixada")).toBeInTheDocument();
   });

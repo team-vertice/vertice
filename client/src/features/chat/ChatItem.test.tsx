@@ -6,7 +6,7 @@ import { useCall } from "@/stores/call";
 import { useChat } from "@/stores/chat";
 import { usePeople } from "@/stores/people";
 import type { ChatMessage } from "@/types/chat";
-import { ItemDoChat } from "./ChatItem";
+import { ChatItem } from "./ChatItem";
 
 vi.mock("@/lib/chat/client", () => ({
   deleteMessage: vi.fn(),
@@ -49,7 +49,7 @@ function open(text: string, { sou = "zeca" } = {}) {
     loading: {},
     error: {},
   });
-  render(<ItemDoChat mensagem={message(text)} />);
+  render(<ChatItem message={message(text)} />);
 }
 
 describe("mention in chat", () => {
@@ -96,12 +96,12 @@ describe("bot badge", () => {
   });
 
   it("bot message shows BOT next to name", () => {
-    render(<ItemDoChat mensagem={doBot()} />);
+    render(<ChatItem message={doBot()} />);
     expect(screen.getByTestId("bot-m1")).toHaveTextContent("BOT");
   });
 
   it("message from person does not show badge", () => {
-    render(<ItemDoChat mensagem={message("oi")} />);
+    render(<ChatItem message={message("oi")} />);
     expect(screen.queryByTestId("bot-m1")).toBeNull();
   });
 });

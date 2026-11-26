@@ -18,10 +18,10 @@ import { VoiceStage } from "@/features/call/VoiceStage";
 import { RoomPreview } from "@/features/call/RoomPreview";
 import { Icon } from "@/components/Icon";
 import { ChatButton } from "@/features/chat/ChatButton";
-import { GavetaDoChat } from "@/features/chat/ChatDrawer";
+import { ChatDrawer } from "@/features/chat/ChatDrawer";
 import { GavetaDePessoas } from "@/features/chat/PeopleDrawer";
 import { useOnlineInChannel } from "@/features/chat/PeopleList";
-import { SalaDeTexto } from "@/features/chat/TextRoom";
+import { TextRoom } from "@/features/chat/TextRoom";
 import { ChatWindow } from "@/features/chat/ChatWindow";
 import { StageWindow } from "@/features/call/StageWindow";
 import { TopBar } from "@/features/call/Top";
@@ -479,7 +479,7 @@ export function App() {
             // Text room: channel in the center. If the person is also in a room
             // voice, the call continues — the controls are still at hand on the footer.
             <>
-              <SalaDeTexto />
+              <TextRoom />
               {room && (
                 <CallControls
                   settingsOpen={Boolean(ancoraDosAjustes)}
@@ -632,7 +632,7 @@ export function App() {
             {/*
              * Outside a room there is only the reading drawer, opened by the list icon.
              */}
-            {(room || lendoDeFora) && <GavetaDoChat />}
+            {(room || lendoDeFora) && <ChatDrawer />}
             {room && !mostrarPessoas && <ChatButton />}
           </>
         ))}

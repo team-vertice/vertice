@@ -22,110 +22,110 @@ import {
 import { IMAGE, mediaType } from "./types";
 import { useChosenOutput } from "./useChosenOutput";
 
-function Midia({ tipo, url }: { tipo: "audio" | "video"; url: string }) {
+function MediaPlayer({ type, url }: { type: "audio" | "video"; url: string }) {
   const element = useRef<HTMLMediaElement>(null);
   useChosenOutput(element);
-  return tipo === "audio" ? (
+  return type === "audio" ? (
     <audio ref={element} className="chat-audio" src={url} controls preload="metadata" />
   ) : (
     <video ref={element as React.RefObject<HTMLVideoElement>} className="chat-video" src={url} controls preload="metadata" />
   );
 }
 
-function Anexo({ anexo, idDaMensagem }: { anexo: ChatAttachment; idDaMensagem: string }) {
+function Attachment({ attachment, messageId }: { attachment: ChatAttachment; messageId: string }) {
   const { t } = useTranslation();
-  const abrirImagem = useChat((state) => state.showImage);
-  const url = fileUrl(anexo.url);
-  if (IMAGE.test(anexo.mime))
+  const showImage = useChat((state) => state.showImage);
+  const url = fileUrl(attachment.url);
+  if (IMAGE.test(attachment.mime))
     return (
       <button
         type="button"
         className="chat-image"
-        aria-label={t("chat.item.openImage", { nome: anexo.nome })}
-        data-testid={`abrir-imagem-${idDaMensagem}`}
-        onClick={() => abrirImagem(idDaMensagem)}
+        aria-label={t("chat.item.openImage", { nome: attachment.nome })}
+        data-testid={`abrir-imagem-${messageId}`}
+        onClick={() => showImage(messageId)}
       >
-        <img src={url} alt={anexo.nome} loading="lazy" />
+        <img src={url} alt={attachment.nome} loading="lazy" />
       </button>
     );
-  const tipo = mediaType(anexo);
-  if (tipo) return <Midia tipo={tipo} url={url} />;
+  const type = mediaType(attachment);
+  if (type) return <MediaPlayer type={type} url={url} />;
   return (
-    <a className="chat-file" href={url} download={anexo.nome}>
+    <a className="chat-file" href={url} download={attachment.nome}>
       <Icon name="paperclip" size={16} />
-      <span className="chat-file-name">{anexo.nome}</span>
-      <small>{formatFileSize(anexo.tamanho)}</small>
+      <span className="chat-file-name">{attachment.nome}</span>
+      <small>{formatFileSize(attachment.tamanho)}</small>
     </a>
   );
 }
 
 // More than this, a message just becomes a video wall.
-const MAXIMO_DE_EMBEDS = 3;
+const MAX_EMBEDS = 3;
 
-export function ItemDoChat({ mensagem: message }: { mensagem: ChatMessage | DeletedChatMessage }) {
+export function ChatItem({ message }: { message: ChatMessage | DeletedChatMessage }) {
   const { t } = useTranslation();
-  // The server is the authority; This just avoids showing the delete button in
+  // The server is the authority; this just avoids showing the delete button on
   // messages from someone else. The account says: the nickname may have changed since
   // the message went out.
-  const autorAtual = useCall((state) => state.name);
-  const meuHandle = useCall((state) => state.profile?.userName ?? null);
-  const minhaConta = useCall((state) => state.profile?.id ?? null);
-  const minhaMensagem = message.autorId
-    ? message.autorId === minhaConta
-    : message.autor === autorAtual;
+  const currentAuthor = useCall((state) => state.name);
+  const myHandle = useCall((state) => state.profile?.userName ?? null);
+  const myAccount = useCall((state) => state.profile?.id ?? null);
+  const myMessage = message.autorId
+    ? message.autorId === myAccount
+    : message.autor === currentAuthor;
   // A room moderator (`apagar_mensagens`) can remove other people's messages too.
-  const codigoDoChat = useChat((state) => state.room);
-  const resumoDoChat = useCall((state) =>
-    state.rooms.find((sala) => sala.code === codigoDoChat),
+  const chatCode = useChat((state) => state.room);
+  const chatSummary = useCall((state) =>
+    state.rooms.find((roomItem) => roomItem.code === chatCode),
   );
-  const salaAberta = useCall((state) => {
-    if (state.room?.code === codigoDoChat) return state.room;
-    if (state.textRoom?.code === codigoDoChat) return state.textRoom;
+  const openRoom = useCall((state) => {
+    if (state.room?.code === chatCode) return state.room;
+    if (state.textRoom?.code === chatCode) return state.textRoom;
     return null;
   });
-  const podeApagar =
-    resumoDoChat?.podeApagar ?? salaAberta?.podeApagar ?? false;
+  const canDelete =
+    chatSummary?.podeApagar ?? openRoom?.podeApagar ?? false;
   // Whoever views the channel is who can be mentioned — the same list as in autocomplete.
   const room = useChat((state) => state.room);
   const people = usePeople((state) => (room ? state.lists[room] : undefined));
   // Hooks are before the tombstone: an active message can become deleted
   // keeping the same React key, and conditional hooks would break this exchange.
   const text = "texto" in message ? message.texto : null;
-  const blocos = useMemo(() => (text ? parse(text) : []), [text]);
+  const blocks = useMemo(() => (text ? parse(text) : []), [text]);
   const bots = useCommands((state) => (room ? state.lists[room] : undefined));
   // A command at the start of the message: prefix green, name yellow.
-  const comando = useMemo<HighlightedCommand | undefined>(() => {
+  const command = useMemo<HighlightedCommand | undefined>(() => {
     if (!text) return undefined;
     for (const bot of bots ?? []) {
       const prefix = bot.prefix ?? bot.prefixo;
       if (!prefix) continue;
       for (const item of bot.comandos ?? []) {
-        const completo = `${prefix}${item.nome}`;
-        if (!text.toLowerCase().startsWith(completo.toLowerCase())) continue;
-        const depois = text.charAt(completo.length);
-        if (depois && !/\s/.test(depois)) continue;
+        const complete = `${prefix}${item.nome}`;
+        if (!text.toLowerCase().startsWith(complete.toLowerCase())) continue;
+        const after = text.charAt(complete.length);
+        if (after && !/\s/.test(after)) continue;
         return { prefix, name: item.nome };
       }
     }
     return undefined;
   }, [text, bots]);
-  const destaques = useMemo<MentionHighlights>(() => {
+  const highlights = useMemo<MentionHighlights>(() => {
     const handles = (people ?? []).map((person) => person.usuario);
-    if (meuHandle && !handles.includes(meuHandle)) handles.push(meuHandle);
-    return { handles, myHandle: meuHandle };
-  }, [people, meuHandle]);
-  // Mention me: by `@handle` (what autocomplete inserts) or by name
-  // display, for those who wrote the name by hand.
-  const menciona =
+    if (myHandle && !handles.includes(myHandle)) handles.push(myHandle);
+    return { handles, myHandle };
+  }, [people, myHandle]);
+  // Mention me: by `@handle` (what autocomplete inserts) or by display
+  // name, for those who wrote the name by hand.
+  const mentions =
     text !== null &&
-    mentionsAny(text, [meuHandle, autorAtual]);
+    mentionsAny(text, [myHandle, currentAuthor]);
   const youtube = useMemo(
     () =>
-      [...new Set(linksOutsideCode(blocos).map(youtubeId).filter((id): id is string => Boolean(id)))].slice(
+      [...new Set(linksOutsideCode(blocks).map(youtubeId).filter((id): id is string => Boolean(id)))].slice(
         0,
-        MAXIMO_DE_EMBEDS,
+        MAX_EMBEDS,
       ),
-    [blocos],
+    [blocks],
   );
   if ("excluidaEm" in message) {
     return (
@@ -137,9 +137,9 @@ export function ItemDoChat({ mensagem: message }: { mensagem: ChatMessage | Dele
   const pinned = Boolean(message.fixadaEm);
   return (
     <article
-      className={`chat-item${pinned ? " is-pinned" : ""}${menciona ? " is-mencao" : ""}`}
+      className={`chat-item${pinned ? " is-pinned" : ""}${mentions ? " is-mencao" : ""}`}
       data-testid={`item-${message.id}`}
-      data-mencao={menciona ? "sim" : undefined}
+      data-mencao={mentions ? "sim" : undefined}
     >
       <header>
         <b>{message.autor}</b>
@@ -155,7 +155,7 @@ export function ItemDoChat({ mensagem: message }: { mensagem: ChatMessage | Dele
         <time dateTime={new Date(message.criadaEm).toISOString()}>
           {formatTime(message.criadaEm)}
         </time>
-        {(minhaMensagem || podeApagar) && (
+        {(myMessage || canDelete) && (
           <button
             type="button"
             className="chat-delete"
@@ -184,14 +184,14 @@ export function ItemDoChat({ mensagem: message }: { mensagem: ChatMessage | Dele
       {message.tipo === "voz" && (
         <span className="chat-tag">{t("chat.item.voice")}</span>
       )}
-      {blocos.length > 0 && (
-        <MessageText blocks={blocos} highlights={destaques} command={comando} />
+      {blocks.length > 0 && (
+        <MessageText blocks={blocks} highlights={highlights} command={command} />
       )}
       {youtube.map((id) => (
         <YouTubeEmbed key={id} id={id} />
       ))}
       {message.previa && <LinkPreviewCard preview={message.previa} />}
-      {message.arquivo && <Anexo anexo={message.arquivo} idDaMensagem={message.id} />}
+      {message.arquivo && <Attachment attachment={message.arquivo} messageId={message.id} />}
       {pinned && message.fixadaPor && (
         <small className="chat-pinned-by">
           {t("chat.item.pinnedBy", { nome: message.fixadaPor })}
