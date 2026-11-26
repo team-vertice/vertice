@@ -15,7 +15,7 @@ import { useNotifications } from "@/stores/notifications";
 import type { ChatMessage } from "@/types/chat";
 import { shouldNotify, mentionsAny } from "./rules";
 
-function tocarSom(): void {
+function playSound(): void {
   const { notificationSound, deafened } = useAudio.getState();
   // deafened, the sound is silent along with the voices; the card keeps appearing.
   if (deafened) return;
@@ -25,7 +25,7 @@ function tocarSom(): void {
 /**
  * The app card (when installed) or system notification.
  */
-function entregar(
+function deliver(
   title: string,
   body: string,
   room: { code: string; name: string },
@@ -39,10 +39,10 @@ function entregar(
     room: { code: room.code, name: room.name },
     authorName: author,
   });
-  const ponte = getDesktopBridge();
-  if (ponte?.notificar) {
-    tocarSom();
-    ponte.notificar({ titulo: title, corpo: body, sala: room.name, codigoDaSala: room.code });
+  const bridge = getDesktopBridge();
+  if (bridge?.notificar) {
+    playSound();
+    bridge.notificar({ titulo: title, corpo: body, sala: room.name, codigoDaSala: room.code });
     return;
   }
   if (nativeNotificationsAvailable()) {
@@ -54,11 +54,11 @@ function entregar(
       notificationSound && !deafened,
     ).then((shown) => {
       // If Android refused the notification, at least the app sound remains.
-      if (!shown) tocarSom();
+      if (!shown) playSound();
     });
     return;
   }
-  tocarSom();
+  playSound();
   if (typeof Notification === "undefined" || Notification.permission !== "granted")
     return;
   // Change: the sound was already that of the app, and the system notification does not add anything else.
@@ -72,7 +72,7 @@ function entregar(
 /**
  * What arrives at `chat:mencao`: who scored, from which room and the text.
  */
-export interface MencaoRecebida {
+export interface ReceivedMention {
   id: string;
   de: string;
   sala: { code: string; name: string };
@@ -81,41 +81,41 @@ export interface MencaoRecebida {
 
 export function notifyIfNeeded(message: ChatMessage): void {
   if (!useAudio.getState().notifications) return;
-  const { name, room, participants: participantes, profile: perfil } = useCall.getState();
+  const { name, room, participants, profile } = useCall.getState();
   const chat = useChat.getState();
   // Only what comes from the room I'm in, or what arrived in the chat I'm reading.
   if (!room || chat.room !== room.code) return;
   // Mention of me, in an account, is notified by the server (`chat:mencao`), who knows
   // where I am and deliver the notice even outside this room. It wouldn't duplicate here.
   // The guest does not have his own `@`: for him the usual path is valid.
-  const meuHandle = perfil?.userName ?? null;
+  const myHandle = profile?.userName ?? null;
   if (
-    perfil?.id &&
+    profile?.id &&
     message.texto &&
-    mentionsAny(message.texto, [name, meuHandle])
+    mentionsAny(message.texto, [name, myHandle])
   )
     return;
-  const names = participantes.map((p) => p.name);
+  const names = participants.map((p) => p.name);
   const ok = shouldNotify({
     myName: name,
-    myNames: [meuHandle],
+    myNames: [myHandle],
     author: message.autor,
     text: message.texto,
     participants: names,
     readingThisChat: chat.open,
   });
   if (!ok) return;
-  const menciona = Boolean(
-    message.texto && mentionsAny(message.texto, [name, meuHandle]),
+  const mentions = Boolean(
+    message.texto && mentionsAny(message.texto, [name, myHandle]),
   );
-  const title = menciona
+  const title = mentions
     ? i18n.t("notifications.mentioned", { autor: message.autor })
     : message.autor;
-  entregar(
+  deliver(
     title,
     message.texto ?? i18n.t("notifications.sentFile"),
     room,
-    menciona ? "mention" : "message",
+    mentions ? "mention" : "message",
     message.autor,
   );
 }
@@ -125,21 +125,21 @@ export function notifyIfNeeded(message: ChatMessage): void {
  * wherever you are — another call, no room, just the app open. Here
  * all that’s left is the delivery (sound + app card or system notification).
  */
-export function notifyMention({ de, sala: room, texto: text }: MencaoRecebida): void {
+export function notifyMention({ de: author, sala: room, texto: text }: ReceivedMention): void {
   if (!useAudio.getState().notifications) return;
-  entregar(
-    i18n.t("notifications.mentioned", { autor: de }),
+  deliver(
+    i18n.t("notifications.mentioned", { autor: author }),
     text,
     room,
     "mention",
-    de,
+    author,
   );
 }
 
 /**
  * Asks browser for permission once (only works within one click).
  */
-export async function pedirPermissaoDeNotificacao(): Promise<void> {
+export async function requestNotificationPermission(): Promise<void> {
   if (getDesktopBridge()?.notificar) return;
   if (nativeNotificationsAvailable()) {
     await requestNativeNotificationPermission();

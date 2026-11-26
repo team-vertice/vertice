@@ -6,7 +6,7 @@ import type { ChatMessage } from "@/types/chat";
 import {
   notifyMention,
   notifyIfNeeded,
-  pedirPermissaoDeNotificacao,
+  requestNotificationPermission,
 } from "./notify";
 
 const playNotice = vi.hoisted(() => vi.fn());
@@ -153,7 +153,7 @@ describe("avisar", () => {
       static requestPermission = pedir;
     }
     vi.stubGlobal("Notification", Notificacao);
-    await pedirPermissaoDeNotificacao();
+    await requestNotificationPermission();
     expect(pedir).toHaveBeenCalledTimes(1);
   });
 

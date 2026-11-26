@@ -5,7 +5,7 @@ import { StatusIcons } from "@/components/Icons/status";
 import { UserAvatar } from "@/components/UserAvatar";
 import { SELF, useSpeaking } from "@/hooks/useSpeaking";
 import { openTextRoom, peekChat } from "@/lib/chat/client";
-import { pedirPermissaoDeNotificacao } from "@/lib/notifications/notify";
+import { requestNotificationPermission } from "@/lib/notifications/notify";
 import { entrarNaSala, moverMembro } from "@/lib/runtime";
 import type { ListParticipant, RoomSummary } from "@/types/signaling-internal";
 import type {
@@ -280,7 +280,7 @@ export function LinhaDaSala({
           data-testid={`sala-${item.code}`}
           onClick={() => {
             // Click is the gesture that the browser accepts to ask for warning permission.
-            void pedirPermissaoDeNotificacao();
+            void requestNotificationPermission();
             aoAbrirSala?.();
             // Text room is a channel: opens in the center and maintains the call.
             if (text) openTextRoom(item.code);
