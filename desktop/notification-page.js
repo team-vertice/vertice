@@ -1,19 +1,19 @@
 // Renders the notification. All text goes in through textContent: nothing becomes HTML.
-const DURACAO_MS = 6000;
+const DURATION_MS = 6000;
 const $ = (id) => document.getElementById(id);
 
-window.notificacao.aoDados((data) => {
-  $("titulo").textContent = data.titulo;
-  $("corpo").textContent = data.corpo;
-  $("sala").textContent = data.sala;
-  $("inicial").textContent = (data.titulo || "?").trim().charAt(0).toUpperCase();
-  const barra = $("barra");
-  barra.animate([{ width: "100%" }, { width: "0%" }], { duration: DURACAO_MS, fill: "forwards" });
-  const relogio = setTimeout(() => window.notificacao.fechar(), DURACAO_MS);
+window.notification.onData((data) => {
+  $("title").textContent = data.titulo;
+  $("body").textContent = data.corpo;
+  $("room").textContent = data.sala;
+  $("initial").textContent = (data.titulo || "?").trim().charAt(0).toUpperCase();
+  const bar = $("bar");
+  bar.animate([{ width: "100%" }, { width: "0%" }], { duration: DURATION_MS, fill: "forwards" });
+  const timer = setTimeout(() => window.notification.close(), DURATION_MS);
   // Hovering holds the notification: whoever is reading does not lose it.
-  const cartao = $("cartao");
-  cartao.addEventListener("mouseenter", () => { clearTimeout(relogio); barra.getAnimations().forEach((a) => a.pause()); });
-  cartao.addEventListener("mouseleave", () => window.notificacao.fechar());
-  cartao.addEventListener("click", (e) => { if (e.target.id !== "fechar") window.notificacao.clicar(); });
-  $("fechar").addEventListener("click", (e) => { e.stopPropagation(); window.notificacao.fechar(); });
+  const card = $("card");
+  card.addEventListener("mouseenter", () => { clearTimeout(timer); bar.getAnimations().forEach((a) => a.pause()); });
+  card.addEventListener("mouseleave", () => window.notification.close());
+  card.addEventListener("click", (e) => { if (e.target.id !== "close") window.notification.click(); });
+  $("close").addEventListener("click", (e) => { e.stopPropagation(); window.notification.close(); });
 });

@@ -20,4 +20,4 @@ const language =
   "pt";
 
 document.documentElement.lang = language === "pt" ? "pt-BR" : language;
-document.querySelector("#fechar").setAttribute("aria-label", TEXTS[language]);
+document.querySelector("#close").setAttribute("aria-label", TEXTS[language]);
