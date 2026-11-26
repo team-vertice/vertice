@@ -26,6 +26,7 @@
     screens.push({ screen: name, opened: Boolean(presente), appAlive: alive() });
 
   // 1. Entry
+  await waitFor(() => ui.existe("login-modal"), 80);
   registrar("entry", ui.existe("login-modal"));
   ui.clicar("guest-button"); // without a name: must not enter or break
   await wait(300);
@@ -57,7 +58,7 @@
   ui.clicar("room-with-password");
   await wait(200);
   registrar("create room without password", !ui.existe("new-room-password"));
-  document.querySelector(".modal__fechar")?.click();
+  document.querySelector(".modal__close")?.click();
   await wait(300);
   registrar("creation closed", !ui.existe("modal-create-room"));
 

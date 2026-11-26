@@ -6,12 +6,15 @@
 // rooms — all pass through the same media server, and a routing error would send the screen
 // from one group to the other.
 import { spawn } from "node:child_process";
-import { rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const projectRoot = dirname(dirname(fileURLToPath(import.meta.url)));
-const port = process.env.PORT || "8620";
+const port =
+  process.env.PORT || String(8300 + Math.floor(Math.random() * 500));
+const dataDir = mkdtempSync(join(tmpdir(), "vertice-e2e-groups-"));
 const env = { ...process.env };
 delete env.ELECTRON_RUN_AS_NODE;
 
@@ -24,6 +27,7 @@ function scriptFor({ name, room, role }) {
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const waitFor = async (c, n = 120) => { for (let i = 0; i < n; i++) { if (c()) return true; await wait(250); } return false; };
   try {
+    await waitFor(() => ui.existe("name-input"), 80);
     ui.definir("name-input", ${JSON.stringify(name)});
     ui.clicar("guest-button");
     if (!(await waitFor(() => state.authenticated))) return { name: ${JSON.stringify(name)}, error: "did not authenticate" };
@@ -54,7 +58,7 @@ function scriptFor({ name, room, role }) {
       room: state.room?.code ?? null,
       role: ${JSON.stringify(role)},
       sharing: state.screenSharing,
-      sending: sentTracks().map((t) => t.type).sort(),
+      sending: trilhasEnviadas().map((t) => t.type).sort(),
       peers: peers.map((c) => c.name).sort(),
       receiving: peers.flatMap((c) => (c.trilhas ?? []).map((t) => c.name + ":" + t)).sort(),
       participantsOnScreen: document.querySelectorAll(".participant").length,
@@ -92,7 +96,7 @@ function startClient(person) {
       env: {
         ...env,
         ...(person.host
-          ? { PORT: port }
+          ? { PORT: port, VERTICE_CHAT_DADOS: dataDir }
           : { VERTICE_SERVER: `http://localhost:${port}` }),
         VERTICE_TEST_KEEPALIVE: "1",
         VERTICE_TEST_SCRIPT: scriptFor(person),
@@ -155,9 +159,12 @@ const checks = [
     JSON.stringify(caio?.peers) === JSON.stringify(["dani"]) &&
     JSON.stringify(dani?.peers) === JSON.stringify(["caio"])],
   ["the sharer sends screen and system audio",
-    JSON.stringify(ana?.sending) === JSON.stringify(["screenSound", "screen"]) &&
-    JSON.stringify(caio?.sending) === JSON.stringify(["screenSound", "screen"])],
-  ["whoever talks sends voice", bia?.sending?.includes("voice") && dani?.sending?.includes("voice")],
+    ana?.sharing === true && caio?.sharing === true &&
+    ana?.sending?.includes("screen") && ana?.sending?.includes("screenSound") &&
+    caio?.sending?.includes("screen") && caio?.sending?.includes("screenSound")],
+  ["whoever talks sends voice",
+    bia?.sharing === false && dani?.sharing === false &&
+    bia?.sending?.includes("microphone") && dani?.sending?.includes("microphone")],
   ["the talker receives the roommate's screen and sound",
     (bia?.receiving ?? []).includes("ana:screen") &&
     (bia?.receiving ?? []).includes("ana:stream") &&
@@ -180,4 +187,5 @@ for (const [name, ok] of checks) {
   if (!ok) failures += 1;
 }
 console.log(`\n${checks.length - failures}/${checks.length} checks passed.`);
+rmSync(dataDir, { recursive: true, force: true });
 process.exit(failures ? 1 : 0);

@@ -108,6 +108,7 @@ export class PeerManager {
  */
   sentTracks(): SentTrack[] {
     const byType = new Map<SentTrack["type"], SentTrack>();
+    const local = this.options.localTracks();
     for (const peer of this.peers.values()) {
       if (peer.connection.connectionState === "closed") continue;
       const audio = this.channelsOf(peer.connection, "audio");
@@ -120,10 +121,18 @@ export class PeerManager {
       ];
       for (const [type, channel] of channels) {
         if (!channel || byType.has(type)) continue;
-        // Camera exists as a negotiated channel from the start; only report it
-        // when the local camera is really on, so the old screen/voice checks
-        // stay stable.
-        if (type === "camera" && !this.options.localTracks().camera) continue;
+        // The channel is negotiated from the start; only report what is actually
+        // being produced now. That keeps the E2E checks meaningful (a talker is
+        // not "sending screen" just because the m-line exists).
+        const active =
+          type === "microphone"
+            ? local.microphone
+            : type === "screenSound"
+              ? local.streamSound
+              : type === "screen"
+                ? local.screen
+                : local.camera;
+        if (!active) continue;
         byType.set(type, {
           type,
           track: channel.sender.track,
