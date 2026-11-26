@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Notice } from "@/components/Notice";
 import { IncompatibilityNotice } from "@/features/auth/IncompatibilityNotice";
-import { EntradaModal } from "@/features/auth/LoginModal";
+import { LoginModal } from "@/features/auth/LoginModal";
 import { ConnectionLostNotice } from "@/features/connection/ConnectionLostNotice";
 import { ReconnectingBanner } from "@/features/connection/ReconnectingBanner";
 import { UpdateReadyBanner } from "@/features/updates/UpdateReadyBanner";
@@ -572,11 +572,11 @@ export function App() {
       <ConnectionLostNotice />
       <ThemeStore open={themesOpen} onClose={() => setThemesOpen(false)} />
       {!semConexao && (
-        <EntradaModal
-          aberto={contaAberta}
-          abaInicial={abaDaConta}
-          aoFechar={() => setContaAberta(false)}
-          aoAbrirCargos={() => {
+        <LoginModal
+          open={contaAberta}
+          initialTab={abaDaConta}
+          onClose={() => setContaAberta(false)}
+          onOpenRoles={() => {
             setContaAberta(false);
             setCargosAbertos(true);
           }}

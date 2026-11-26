@@ -5,7 +5,7 @@ import { STORAGE } from "@/config";
 import { forgetName, rememberName, rememberedName } from "@/lib/identity/rememberedName";
 import { useCall } from "@/stores/call";
 import { useLocalVpn } from "@/stores/localVpn";
-import { EntradaModal } from "./LoginModal";
+import { LoginModal } from "./LoginModal";
 
 vi.mock("@/lib/runtime", () => ({
   enterAsGuest: vi.fn(),
@@ -52,7 +52,7 @@ const runtime = await import("@/lib/runtime");
 const identidade = await import("@/lib/identity/client");
 const contasLocais = await import("@/lib/localAccounts/client");
 
-describe("EntradaModal", () => {
+describe("LoginModal", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     localStorage.clear();
@@ -67,12 +67,12 @@ describe("EntradaModal", () => {
 
   it("does not appear while logging in alone with name remembered", () => {
     useCall.setState({ enteringAlone: true });
-    render(<EntradaModal />);
+    render(<LoginModal />);
     expect(screen.queryByTestId("modal-entrada")).not.toBeInTheDocument();
   });
 
   it("opens directly on the VPN tab when the sidebar asks for it", () => {
-    render(<EntradaModal aberto abaInicial="vpn" />);
+    render(<LoginModal open initialTab="vpn" />);
     expect(screen.getByTestId("vpn-desktop-only")).toBeInTheDocument();
     expect(screen.getByTestId("aba-vpn")).toHaveClass("active");
   });
@@ -88,22 +88,22 @@ describe("EntradaModal", () => {
       })),
     };
     useLocalVpn.setState({ mode: "host", phase: "connected" });
-    const { rerender } = render(<EntradaModal aberto abaInicial="account" />);
+    const { rerender } = render(<LoginModal open initialTab="account" />);
     expect(screen.getByTestId("entrada-usuario")).toBeInTheDocument();
     expect(screen.queryByTestId("config-servidor")).not.toBeInTheDocument();
 
     useLocalVpn.setState({ mode: "join", phase: "connected" });
-    rerender(<EntradaModal aberto abaInicial="account" />);
+    rerender(<LoginModal open initialTab="account" />);
     expect(screen.queryByTestId("config-servidor")).not.toBeInTheDocument();
 
     useLocalVpn.setState({ mode: "off", phase: "off" });
-    rerender(<EntradaModal aberto abaInicial="account" />);
+    rerender(<LoginModal open initialTab="account" />);
     expect(await screen.findByTestId("config-servidor")).toBeInTheDocument();
   });
 
   it("the Configuration tab shows the shortcuts and lets you forget the name", async () => {
     rememberName("marina");
-    render(<EntradaModal />);
+    render(<LoginModal />);
     await userEvent.click(screen.getByTestId("aba-configuracao"));
     expect(screen.getByTestId("shortcut-settings")).toBeInTheDocument();
     expect(screen.getByText("marina")).toBeInTheDocument();
@@ -113,7 +113,7 @@ describe("EntradaModal", () => {
   });
 
   it("the Configuration tab brings notification options", async () => {
-    render(<EntradaModal />);
+    render(<LoginModal />);
     await userEvent.click(screen.getByTestId("aba-configuracao"));
     expect(screen.getByTestId("notificacoes")).toBeInTheDocument();
     expect(screen.getByTestId("som-das-notificacoes")).toBeInTheDocument();
@@ -121,12 +121,12 @@ describe("EntradaModal", () => {
 
   it("disappears as soon as the session is accepted", () => {
     useCall.setState({ authenticated: true });
-    render(<EntradaModal />);
+    render(<LoginModal />);
     expect(screen.queryByTestId("modal-entrada")).not.toBeInTheDocument();
   });
 
   it("enter as a guest and remember the name for next time", async () => {
-    render(<EntradaModal />);
+    render(<LoginModal />);
     await userEvent.type(screen.getByTestId("entrada-nome"), "marina");
     await userEvent.click(screen.getByTestId("botao-visitante"));
     expect(runtime.enterAsGuest).toHaveBeenCalledWith("marina");
@@ -134,18 +134,18 @@ describe("EntradaModal", () => {
   });
 
   it("does not close the modal before the server answers", async () => {
-    const aoFechar = vi.fn();
-    render(<EntradaModal aoFechar={aoFechar} />);
+    const onClose = vi.fn();
+    render(<LoginModal onClose={onClose} />);
     await userEvent.click(screen.getByTestId("aba-conta"));
     await userEvent.type(screen.getByTestId("entrada-usuario"), "marina");
     await userEvent.type(screen.getByTestId("entrada-senha"), "12345678");
     await userEvent.click(screen.getByTestId("botao-entrar"));
     expect(runtime.signIn).toHaveBeenCalled();
-    expect(aoFechar).not.toHaveBeenCalled();
+    expect(onClose).not.toHaveBeenCalled();
   });
 
   it("do not enter a blank name", async () => {
-    render(<EntradaModal />);
+    render(<LoginModal />);
     await userEvent.type(screen.getByTestId("entrada-nome"), "   ");
     await userEvent.click(screen.getByTestId("botao-visitante"));
     expect(runtime.enterAsGuest).not.toHaveBeenCalled();
@@ -167,7 +167,7 @@ describe("EntradaModal", () => {
         permissions: [],
       },
     });
-    render(<EntradaModal aberto aoAbrirCargos={() => {}} />);
+    render(<LoginModal open onOpenRoles={() => {}} />);
     await userEvent.click(screen.getByTestId("aba-conta"));
     expect(screen.queryByTestId("aba-convidado")).not.toBeInTheDocument();
     expect(screen.queryByTestId("abrir-cargos")).not.toBeInTheDocument();
@@ -209,7 +209,7 @@ describe("EntradaModal", () => {
         permissions: [],
       },
     });
-    render(<EntradaModal aberto />);
+    render(<LoginModal open />);
     await userEvent.click(screen.getByTestId("abrir-contas-locais"));
     await screen.findByTestId("modal-contas-locais");
     await screen.findByTestId("contas-locais");
@@ -235,14 +235,14 @@ describe("EntradaModal", () => {
         permissions: [],
       },
     });
-    render(<EntradaModal aberto />);
+    render(<LoginModal open />);
     const file = new File(["imagem"], "avatar.png", { type: "image/png" });
     await userEvent.upload(screen.getByTestId("entrada-avatar"), file);
     expect(identidade.uploadAvatar).toHaveBeenCalledWith(file);
   });
 
   it("refuse short password before disturbing the server", async () => {
-    render(<EntradaModal />);
+    render(<LoginModal />);
     await userEvent.click(screen.getByText("Conta"));
     await userEvent.type(screen.getByTestId("entrada-usuario"), "marina");
     await userEvent.type(screen.getByTestId("entrada-senha"), "123");
@@ -251,7 +251,7 @@ describe("EntradaModal", () => {
   });
 
   it("in local mode it also asks for confirmation and creates the account", async () => {
-    render(<EntradaModal />);
+    render(<LoginModal />);
     await userEvent.click(screen.getByText("Conta"));
     await userEvent.type(screen.getByTestId("entrada-usuario"), "ana");
     await userEvent.type(screen.getByTestId("entrada-senha"), "senha-boa-123");
@@ -266,7 +266,7 @@ describe("EntradaModal", () => {
   });
 
   it("different passwords do not become an account", async () => {
-    render(<EntradaModal />);
+    render(<LoginModal />);
     await userEvent.click(screen.getByText("Conta"));
     await userEvent.type(screen.getByTestId("entrada-usuario"), "ana");
     await userEvent.type(screen.getByTestId("entrada-senha"), "senha-boa-123");
@@ -278,7 +278,7 @@ describe("EntradaModal", () => {
 
   it("shows the reason when the server refuses", async () => {
     useCall.setState({ authenticationError: "Senha incorreta." });
-    render(<EntradaModal />);
+    render(<LoginModal />);
     // The server warning appears in the Account tab; in local mode the home tab is
     // that of a guest.
     await userEvent.click(screen.getByText("Conta"));
@@ -294,28 +294,28 @@ describe("modal reopened by gear", () => {
   });
 
   it("stays out of the way while nobody asks", () => {
-    render(<EntradaModal />);
+    render(<LoginModal />);
     expect(screen.queryByTestId("modal-entrada")).not.toBeInTheDocument();
   });
 
   it("opens when requested, even with an active session", () => {
-    render(<EntradaModal aberto aoFechar={() => {}} />);
+    render(<LoginModal open onClose={() => {}} />);
     expect(screen.getByTestId("modal-entrada")).toBeInTheDocument();
     expect(screen.getByTestId("fechar-entrada")).toBeInTheDocument();
   });
 
   it("does not close when the name has not changed", async () => {
-    const aoFechar = vi.fn();
-    render(<EntradaModal aberto aoFechar={aoFechar} />);
+    const onClose = vi.fn();
+    render(<LoginModal open onClose={onClose} />);
     await userEvent.clear(screen.getByTestId("entrada-nome"));
     await userEvent.type(screen.getByTestId("entrada-nome"), "marina");
     await userEvent.click(screen.getByTestId("botao-visitante"));
     expect(runtime.enterAsGuest).not.toHaveBeenCalled();
-    expect(aoFechar).not.toHaveBeenCalled();
+    expect(onClose).not.toHaveBeenCalled();
   });
 
   it("change the name by entering it again", async () => {
-    render(<EntradaModal aberto aoFechar={() => {}} />);
+    render(<LoginModal open onClose={() => {}} />);
     await userEvent.clear(screen.getByTestId("entrada-nome"));
     await userEvent.type(screen.getByTestId("entrada-nome"), "ana");
     await userEvent.click(screen.getByTestId("botao-visitante"));

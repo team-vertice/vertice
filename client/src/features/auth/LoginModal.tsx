@@ -36,169 +36,169 @@ interface Props {
   /**
    * Reopened by the sidebar gear, already with an active session.
    */
-  aberto?: boolean;
-  aoFechar?: () => void;
+  open?: boolean;
+  onClose?: () => void;
   /**
    * Open the job manager (only appears with permission).
    */
-  aoAbrirCargos?: () => void;
+  onOpenRoles?: () => void;
   /** Direct entry: the sidebar VPN button opens the VPN tab. */
-  abaInicial?: "guest" | "account" | "config" | "vpn";
+  initialTab?: "guest" | "account" | "config" | "vpn";
 }
 
-type Aba = "guest" | "account" | "config" | "vpn";
+type Tab = "guest" | "account" | "config" | "vpn";
 
-export function EntradaModal({
-  aberto = false,
-  abaInicial,
-  aoFechar,
-  aoAbrirCargos,
+export function LoginModal({
+  open = false,
+  initialTab,
+  onClose,
+  onOpenRoles,
 }: Props) {
   const { t, i18n } = useTranslation();
-  const autenticado = useCall((state) => state.authenticated);
-  const nomeAtual = useCall((state) => state.name);
+  const authenticated = useCall((state) => state.authenticated);
+  const currentName = useCall((state) => state.name);
   const error = useCall((state) => state.authenticationError);
-  const entrandoSozinho = useCall((state) => state.enteringAlone);
-  const modo = useCall((state) => state.mode);
-  const perfil = useCall((state) => state.profile);
+  const enteringAlone = useCall((state) => state.enteringAlone);
+  const mode = useCall((state) => state.mode);
+  const profile = useCall((state) => state.profile);
   const google = useCall((state) => state.google);
   const googleClientId = useCall((state) => state.googleClientId);
-  const convidados = useCall((state) => state.guests);
-  const senhaMinima = useCall((state) => state.minimumPasswordLength);
-  const sessaoExpirada = useCall((state) => state.sessionExpired);
+  const guests = useCall((state) => state.guests);
+  const minimumPasswordLength = useCall((state) => state.minimumPasswordLength);
+  const sessionExpired = useCall((state) => state.sessionExpired);
   // With the local VPN on (host) or joined, the embedded server is no longer
   // the address this machine should use: joining points at the host and
   // hosting must stay put, so the Server section is hidden while it is up.
-  const vpnLocalAtiva = useLocalVpn(
+  const localVpnActive = useLocalVpn(
     (state) =>
       state.mode !== "off" &&
       (state.phase === "connecting" || state.phase === "connected"),
   );
   // Local VPN join: the page is served by our local server but the data comes
   // from the host. Its local accounts belong to the host, not to this screen.
-  const servidorRemoto = (() => {
+  const remoteServer = (() => {
     try {
-      const salvo = localStorage.getItem(STORAGE.server);
+      const saved = localStorage.getItem(STORAGE.server);
       return Boolean(
-        salvo && salvo.replace(/\/$/, "") !== location.origin.replace(/\/$/, ""),
+        saved && saved.replace(/\/$/, "") !== location.origin.replace(/\/$/, ""),
       );
     } catch {
       return false;
     }
   })();
 
-  const server = modo === "servidor";
+  const server = mode === "servidor";
   // Real account (guest also has a profile, but without `id`): this is the one
   // get the summary with nickname and login in the Account tab.
-  const contaPropria = autenticado && Boolean(perfil?.id);
-  const [aba, setAba] = useState<Aba>(server ? "account" : "guest");
+  const ownAccount = authenticated && Boolean(profile?.id);
+  const [tab, setTab] = useState<Tab>(server ? "account" : "guest");
   // The sidebar opens the VPN tab; an explicit request must win over the
   // "account" auto-selection below while the modal stays open.
-  const abaPedida = useRef<Aba | null>(null);
+  const requestedTab = useRef<Tab | null>(null);
   useEffect(() => {
-    if (!aberto) {
-      abaPedida.current = null;
+    if (!open) {
+      requestedTab.current = null;
       return;
     }
-    if (!abaInicial) return;
-    abaPedida.current = abaInicial;
-    setAba(abaInicial);
-  }, [aberto, abaInicial]);
+    if (!initialTab) return;
+    requestedTab.current = initialTab;
+    setTab(initialTab);
+  }, [open, initialTab]);
   // A local host/account reopens the modal on the Account tab so the local
   // account administration is at hand; a guest stays on the guest tab.
   useEffect(() => {
-    if (contaPropria && !abaPedida.current) setAba("account");
-  }, [contaPropria]);
-  const [lembrado, setLembrado] = useState(() => rememberedName());
+    if (ownAccount && !requestedTab.current) setTab("account");
+  }, [ownAccount]);
+  const [remembered, setRemembered] = useState(() => rememberedName());
   const [name, setNome] = useState(
     () => localStorage.getItem(STORAGE.name) ?? "",
   );
-  const [usuario, setUsuario] = useState("");
-  const [password, setSenha] = useState("");
-  const [confirmacao, setConfirmacao] = useState("");
-  const [lembrar, setLembrar] = useState(true);
-  const [erroLocal, setErroLocal] = useState<string | null>(null);
-  const [contasAbertas, setContasAbertas] = useState(false);
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
+  const [confirmation, setConfirmation] = useState("");
+  const [remember, setRemember] = useState(true);
+  const [localError, setLocalError] = useState<string | null>(null);
+  const [localAccountsOpen, setLocalAccountsOpen] = useState(false);
   const avatarInput = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    if (!aberto) setContasAbertas(false);
-  }, [aberto]);
+    if (!open) setLocalAccountsOpen(false);
+  }, [open]);
 
   // Account identity (Account tab): free nickname, login with a deadline.
-  const [exibicao, setExibicao] = useState(perfil?.displayName ?? "");
-  const [novoUsuario, setNovoUsuario] = useState(perfil?.userName ?? "");
-  const [senhaDaTroca, setSenhaDaTroca] = useState("");
-  const salvando = useIdentity((state) => state.saving);
-  const erroDeIdentidade = useIdentity((state) => state.error);
+  const [displayName, setDisplayNameValue] = useState(profile?.displayName ?? "");
+  const [newUsername, setNewUsername] = useState(profile?.userName ?? "");
+  const [changePassword, setChangePassword] = useState("");
+  const saving = useIdentity((state) => state.saving);
+  const identityError = useIdentity((state) => state.error);
 
-  const exibicaoAtual = perfil?.displayName ?? perfil?.userName ?? "";
-  const proximaTroca = perfil?.usernameChange?.nextChangeAt ?? null;
-  const podeTrocarLogin = Boolean(perfil) && !proximaTroca;
-  const diasDaTroca = perfil?.usernameChange?.days ?? 30;
-  const prazoDoLogin = !perfil
+  const currentDisplayName = profile?.displayName ?? profile?.userName ?? "";
+  const nextChange = profile?.usernameChange?.nextChangeAt ?? null;
+  const canChangeUsername = Boolean(profile) && !nextChange;
+  const changeDays = profile?.usernameChange?.days ?? 30;
+  const usernameDeadline = !profile
     ? ""
-    : proximaTroca
+    : nextChange
       ? t("auth.account.changeAvailableOn", {
           data: new Intl.DateTimeFormat(i18n.language, {
             dateStyle: "short",
-          }).format(new Date(proximaTroca)),
+          }).format(new Date(nextChange)),
         })
-      : t("auth.account.changeCooldown", { count: diasDaTroca });
+      : t("auth.account.changeCooldown", { count: changeDays });
 
   // The profile arrives after the first render and changes again after a
   // exchange: the fields follow what the server confirmed.
-  useEffect(() => setExibicao(exibicaoAtual), [exibicaoAtual]);
-  useEffect(() => setNovoUsuario(perfil?.userName ?? ""), [perfil?.userName]);
+  useEffect(() => setDisplayNameValue(currentDisplayName), [currentDisplayName]);
+  useEffect(() => setNewUsername(profile?.userName ?? ""), [profile?.userName]);
 
-  const salvarExibicao = () => {
-    const clean = exibicao.trim();
-    if (!clean || clean === exibicaoAtual) return;
+  const saveDisplayName = () => {
+    const clean = displayName.trim();
+    if (!clean || clean === currentDisplayName) return;
     setDisplayName(clean);
   };
 
-  const trocarLogin = () => {
-    const clean = novoUsuario.trim();
-    if (!podeTrocarLogin || !clean || clean === perfil?.userName) return;
-    trocarUsuario(clean, senhaDaTroca);
+  const changeUsername = () => {
+    const clean = newUsername.trim();
+    if (!canChangeUsername || !clean || clean === profile?.userName) return;
+    trocarUsuario(clean, changePassword);
   };
 
   // With an active session, the modal only appears when requested, and then you can close it.
-  if (autenticado && !aberto) return null;
+  if (authenticated && !open) return null;
   // Entering the name/session remembered: nothing to ask.
-  if (!autenticado && entrandoSozinho) return null;
-  const podeFechar = autenticado && Boolean(aoFechar);
+  if (!authenticated && enteringAlone) return null;
+  const canClose = authenticated && Boolean(onClose);
 
   // The temporary-name tab belongs to entering/keeping a guest. Once a real
   // account is signed in, it disappears; a guest keeps it to edit the name/avatar.
-  const mostrarConvidado =
-    (!server || convidados) && (!autenticado || Boolean(perfil?.guest));
-  const abas: { id: Aba; rotulo: string }[] = [
-    ...(mostrarConvidado
+  const showGuest =
+    (!server || guests) && (!authenticated || Boolean(profile?.guest));
+  const tabs: { id: Tab; label: string }[] = [
+    ...(showGuest
       ? [
           {
             id: "guest" as const,
-            rotulo: t(server ? "account.guest" : "account.temporaryName"),
+            label: t(server ? "account.guest" : "account.temporaryName"),
           },
         ]
       : []),
-    { id: "account", rotulo: t("account.title") },
-    { id: "config", rotulo: t("config.title") },
+    { id: "account", label: t("account.title") },
+    { id: "config", label: t("config.title") },
     // Always present: the browser/mobile sees the "download the desktop app"
     // notice instead of controls that cannot work there.
-    { id: "vpn", rotulo: t("config.vpn") },
+    { id: "vpn", label: t("config.vpn") },
   ];
-  const abaAtual = abas.some((item) => item.id === aba)
-    ? aba
-    : (abas[0]?.id ?? "account");
+  const currentTab = tabs.some((item) => item.id === tab)
+    ? tab
+    : (tabs[0]?.id ?? "account");
 
-  const entrarVisitante = (event: FormEvent) => {
+  const enterGuest = (event: FormEvent) => {
     event.preventDefault();
     const clean = name.trim();
     if (!clean) return;
     localStorage.setItem(STORAGE.name, clean);
-    if (clean !== nomeAtual) enterAsGuest(clean);
-    setLembrado(clean);
+    if (clean !== currentName) enterAsGuest(clean);
+    setRemembered(clean);
   };
 
   // Entering the form respects the tab: he tries to enter the account, does not turn
@@ -206,89 +206,89 @@ export function EntradaModal({
   // action has its button — Enter should not try to enter again.
   const send = (event: FormEvent) => {
     event.preventDefault();
-    if (autenticado && perfil?.id) return;
-    if (abaAtual === "guest") entrarVisitante(event);
-    else if (abaAtual === "account" && !(server && autenticado))
-      comConta("login");
+    if (authenticated && profile?.id) return;
+    if (currentTab === "guest") enterGuest(event);
+    else if (currentTab === "account" && !(server && authenticated))
+      withAccount("login");
   };
 
-  const comConta = (tipo: "login" | "register") => {
-    const clean = usuario.trim();
+  const withAccount = (type: "login" | "register") => {
+    const clean = username.trim();
     if (!clean) {
-      setErroLocal(t("auth.errors.usernameRequired"));
+      setLocalError(t("auth.errors.usernameRequired"));
       return;
     }
-    if (password.length < senhaMinima) {
-      setErroLocal(t("auth.errors.passwordMin", { min: senhaMinima }));
+    if (password.length < minimumPasswordLength) {
+      setLocalError(t("auth.errors.passwordMin", { min: minimumPasswordLength }));
       return;
     }
-    if (tipo === "register" && password !== confirmacao) {
-      setErroLocal(t("auth.errors.passwordMismatch"));
+    if (type === "register" && password !== confirmation) {
+      setLocalError(t("auth.errors.passwordMismatch"));
       return;
     }
-    setErroLocal(null);
+    setLocalError(null);
     // Always calls: even if the name matches a guest, it is now a
     // account attempt (and the server decides).
-    signIn(tipo, clean, password, lembrar);
+    signIn(type, clean, password, remember);
   };
 
-  const cargoDestaque = perfil?.owner
+  const featuredRole = profile?.owner
     ? { name: t("auth.account.owner"), color: "#f0c674" }
-    : (perfil?.roles[0] ?? null);
+    : (profile?.roles[0] ?? null);
   // Roles belong to server mode; in local mode the host manages only the local
   // accounts, not a role hierarchy.
-  const podeGerenciar =
+  const canManage =
     server &&
-    (canInProfile(perfil, "gerenciar_cargos") ||
-      canInProfile(perfil, "gerenciar_membros"));
+    (canInProfile(profile, "gerenciar_cargos") ||
+      canInProfile(profile, "gerenciar_membros"));
 
   return (
     <>
       <div className="modal-backdrop" data-testid="modal-entrada">
         <form className="modal" onSubmit={send}>
-          {podeFechar && (
+          {canClose && (
             <button
               type="button"
               className="modal-close"
               aria-label={t("auth.close")}
               data-testid="fechar-entrada"
-              onClick={aoFechar}
+              onClick={onClose}
             >
               ×
             </button>
           )}
           <span className="eyebrow">
-            {contaPropria
+            {ownAccount
               ? t("auth.eyebrow.account")
-              : autenticado && perfil?.guest
+              : authenticated && profile?.guest
                 ? t("auth.eyebrow.guest")
                 : server
                   ? t("auth.eyebrow.serverAccount")
                   : t("auth.eyebrow.enter")}
           </span>
           <h2>
-            {contaPropria
+            {ownAccount
               ? t("auth.title.account")
-              : autenticado && perfil?.guest
+              : authenticated && profile?.guest
                 ? t("auth.title.guest")
                 : t("auth.title.login")}
           </h2>
 
-          {sessaoExpirada && (
+          {sessionExpired && (
             <p
               className="modal-hint"
               role="alert"
               data-testid="sessao-expirada"
             >
-              {sessaoExpirada}
+              {sessionExpired}
             </p>
           )}
 
           <TabBar
             className="tabs--auth"
-            items={abas.map((item) => ({
+            items={tabs.map((item) => ({
               id: item.id,
-              label: item.rotulo,
+              label: item.label,
               testId:
                 item.id === "config"
                   ? "aba-configuracao"
@@ -300,24 +300,24 @@ export function EntradaModal({
                         ? "aba-convidado"
                         : undefined,
             }))}
-            value={abaAtual}
+            value={currentTab}
             onChange={(id) => {
-              setAba(id);
-              setErroLocal(null);
+              setTab(id);
+              setLocalError(null);
             }}
           />
 
-          {abaAtual === "config" ? (
+          {currentTab === "config" ? (
             <div>
               <LanguageSelector />
               <ShortcutSettings />
               <NotificationSettings />
               <UpdateSettings />
-              {lembrado && (
+              {remembered && (
                 <p className="modal-hint">
                   <Trans
                     i18nKey="auth.rememberedDevice"
-                    values={{ nome: lembrado }}
+                    values={{ nome: remembered }}
                     components={{ b: <b /> }}
                   />{" "}
                   <button
@@ -326,7 +326,7 @@ export function EntradaModal({
                     data-testid="esquecer-nome"
                     onClick={() => {
                       forgetName();
-                      setLembrado(null);
+                      setRemembered(null);
                     }}
                   >
                     {t("auth.forgetName")}
@@ -334,11 +334,11 @@ export function EntradaModal({
                 </p>
               )}
             </div>
-          ) : abaAtual === "vpn" ? (
+          ) : currentTab === "vpn" ? (
             <VpnSettings />
-          ) : abaAtual === "guest" ? (
+          ) : currentTab === "guest" ? (
             <div className="auth-guest">
-              {!server && autenticado && !contaPropria && (
+              {!server && authenticated && !ownAccount && (
                 <div
                   className="conta-resumo"
                   data-testid="conta-resumo-convidado"
@@ -352,13 +352,13 @@ export function EntradaModal({
                       className="conta-resumo__avatar"
                       data-testid="botao-avatar"
                       aria-label={t("auth.account.avatarUpload")}
-                      disabled={salvando}
+                      disabled={saving}
                       onClick={() => avatarInput.current?.click()}
                     >
                       <UserAvatar
-                        name={perfil?.displayName ?? perfil?.userName ?? name}
-                        avatar={perfil?.avatar}
-                        avatarMime={perfil?.avatarMime}
+                        name={profile?.displayName ?? profile?.userName ?? name}
+                        avatar={profile?.avatar}
+                        avatarMime={profile?.avatarMime}
                       />
                       <span
                         className="conta-resumo__avatar-overlay"
@@ -375,7 +375,7 @@ export function EntradaModal({
                     type="file"
                     accept="image/png,image/jpeg,image/gif,image/webp"
                     hidden
-                    disabled={salvando}
+                    disabled={saving}
                     data-testid="entrada-avatar"
                     onChange={(event) => {
                       const file = event.target.files?.[0];
@@ -384,13 +384,13 @@ export function EntradaModal({
                     }}
                   />
 
-                  {erroDeIdentidade && (
+                  {identityError && (
                     <p
                       className="modal-hint conta-identidade__erro"
                       role="alert"
                       data-testid="erro-identidade"
                     >
-                      {erroDeIdentidade}
+                      {identityError}
                     </p>
                   )}
                 </div>
@@ -412,26 +412,26 @@ export function EntradaModal({
                 type="submit"
                 data-testid="botao-visitante"
               >
-                {autenticado
+                {authenticated
                   ? t("auth.guest.saveName")
                   : t("auth.guest.continue")}
               </button>
-              {!convidados && server && (
+              {!guests && server && (
                 <p className="modal-hint">{t("auth.guest.disabled")}</p>
               )}
-              {modo === "local" && !servidorRemoto && perfil?.owner && (
+              {mode === "local" && !remoteServer && profile?.owner && (
                 <button
                   type="button"
                   className="secondary-button"
                   data-testid="abrir-contas-locais"
-                  onClick={() => setContasAbertas(true)}
+                  onClick={() => setLocalAccountsOpen(true)}
                   style={{ width: "100%" }}
                 >
                   {t("auth.account.localAccounts")}
                 </button>
               )}
             </div>
-          ) : contaPropria && perfil ? (
+          ) : ownAccount && profile ? (
             <div className="conta-resumo" data-testid="conta-resumo">
               <div className="conta-resumo__pessoa">
                 <button
@@ -439,13 +439,13 @@ export function EntradaModal({
                   className="conta-resumo__avatar"
                   data-testid="botao-avatar"
                   aria-label={t("auth.account.avatarUpload")}
-                  disabled={salvando}
+                  disabled={saving}
                   onClick={() => avatarInput.current?.click()}
                 >
                   <UserAvatar
-                    name={perfil.displayName ?? perfil.userName}
-                    avatar={perfil.avatar}
-                    avatarMime={perfil.avatarMime}
+                    name={profile.displayName ?? profile.userName}
+                    avatar={profile.avatar}
+                    avatarMime={profile.avatarMime}
                   />
                   <span
                     className="conta-resumo__avatar-overlay"
@@ -456,13 +456,13 @@ export function EntradaModal({
                 </button>
                 <div className="conta-resumo__identidade">
                   <div className="conta-resumo__titulo">
-                    <strong>{perfil.displayName ?? perfil.userName}</strong>
-                    <RoleBadge role={cargoDestaque} />
+                    <strong>{profile.displayName ?? profile.userName}</strong>
+                    <RoleBadge role={featuredRole} />
                   </div>
-                  {perfil.displayName && perfil.displayName !== perfil.userName && (
-                    <small>@{perfil.userName}</small>
+                  {profile.displayName && profile.displayName !== profile.userName && (
+                    <small>@{profile.userName}</small>
                   )}
-                  {perfil.email && <small>{perfil.email}</small>}
+                  {profile.email && <small>{profile.email}</small>}
                 </div>
               </div>
               <input
@@ -471,7 +471,7 @@ export function EntradaModal({
                 type="file"
                 accept="image/png,image/jpeg,image/gif,image/webp"
                 hidden
-                disabled={salvando}
+                disabled={saving}
                 data-testid="entrada-avatar"
                 onChange={(event) => {
                   const file = event.target.files?.[0];
@@ -493,13 +493,13 @@ export function EntradaModal({
                     maxLength={20}
                     autoComplete="nickname"
                     placeholder={t("auth.account.displayNamePlaceholder")}
-                    value={exibicao}
+                    value={displayName}
                     data-testid="entrada-exibicao"
-                    onChange={(event) => setExibicao(event.target.value)}
+                    onChange={(event) => setDisplayNameValue(event.target.value)}
                     onKeyDown={(event) => {
                       if (event.key !== "Enter") return;
                       event.preventDefault();
-                      salvarExibicao();
+                      saveDisplayName();
                     }}
                   />
                   <button
@@ -507,9 +507,9 @@ export function EntradaModal({
                     className="secondary-button"
                     data-testid="salvar-exibicao"
                     disabled={
-                      salvando || !exibicao.trim() || exibicao === exibicaoAtual
+                      saving || !displayName.trim() || displayName === currentDisplayName
                     }
-                    onClick={salvarExibicao}
+                    onClick={saveDisplayName}
                   >
                     {t("common.save")}
                   </button>
@@ -529,14 +529,14 @@ export function EntradaModal({
                     id="novoUsuarioInput"
                     maxLength={20}
                     autoComplete="username"
-                    value={novoUsuario}
+                    value={newUsername}
                     data-testid="entrada-novo-usuario"
-                    disabled={!podeTrocarLogin}
-                    onChange={(event) => setNovoUsuario(event.target.value)}
+                    disabled={!canChangeUsername}
+                    onChange={(event) => setNewUsername(event.target.value)}
                     onKeyDown={(event) => {
                       if (event.key !== "Enter") return;
                       event.preventDefault();
-                      trocarLogin();
+                      changeUsername();
                     }}
                   />
                   <button
@@ -544,17 +544,17 @@ export function EntradaModal({
                     className="secondary-button"
                     data-testid="salvar-usuario"
                     disabled={
-                      !podeTrocarLogin ||
-                      salvando ||
-                      !novoUsuario.trim() ||
-                      novoUsuario === perfil.userName
+                      !canChangeUsername ||
+                      saving ||
+                      !newUsername.trim() ||
+                      newUsername === profile.userName
                     }
-                    onClick={trocarLogin}
+                    onClick={changeUsername}
                   >
                     {t("auth.account.change")}
                   </button>
                 </div>
-                {podeTrocarLogin && perfil.hasPassword !== false && (
+                {canChangeUsername && profile.hasPassword !== false && (
                   <>
                     <label htmlFor="senhaDaTrocaInput">
                       {t("auth.account.currentPassword")}
@@ -563,48 +563,48 @@ export function EntradaModal({
                       id="senhaDaTrocaInput"
                       type="password"
                       autoComplete="current-password"
-                      value={senhaDaTroca}
+                      value={changePassword}
                       data-testid="entrada-senha-troca"
-                      onChange={(event) => setSenhaDaTroca(event.target.value)}
+                      onChange={(event) => setChangePassword(event.target.value)}
                       onKeyDown={(event) => {
                         if (event.key !== "Enter") return;
                         event.preventDefault();
-                        trocarLogin();
+                        changeUsername();
                       }}
                     />
                   </>
                 )}
                 <p className="modal-hint" data-testid="prazo-do-usuario">
-                  {prazoDoLogin}
+                  {usernameDeadline}
                 </p>
-                {erroDeIdentidade && (
+                {identityError && (
                   <p
                     className="modal-hint conta-identidade__erro"
                     role="alert"
                     data-testid="erro-identidade"
                   >
-                    {erroDeIdentidade}
+                    {identityError}
                   </p>
                 )}
               </div>
 
               <div className="auth-actions">
-                {modo === "local" && !servidorRemoto && perfil.owner && (
+                {mode === "local" && !remoteServer && profile.owner && (
                   <button
                     type="button"
                     className="secondary-button"
                     data-testid="abrir-contas-locais"
-                    onClick={() => setContasAbertas(true)}
+                    onClick={() => setLocalAccountsOpen(true)}
                   >
                     {t("auth.account.localAccounts")}
                   </button>
                 )}
-                {podeGerenciar && aoAbrirCargos && (
+                {canManage && onOpenRoles && (
                   <button
                     type="button"
                     className="secondary-button"
                     data-testid="abrir-cargos"
-                    onClick={aoAbrirCargos}
+                    onClick={onOpenRoles}
                   >
                     {t("auth.account.manageRoles")}
                   </button>
@@ -627,22 +627,22 @@ export function EntradaModal({
                 maxLength={20}
                 autoComplete="username"
                 placeholder={t("auth.login.usernamePlaceholder")}
-                value={usuario}
+                value={username}
                 data-testid="entrada-usuario"
-                onChange={(event) => setUsuario(event.target.value)}
+                onChange={(event) => setUsername(event.target.value)}
               />
               <label htmlFor="passwordInput">{t("auth.login.password")}</label>
               <input
                 id="passwordInput"
                 type="password"
-                minLength={senhaMinima}
+                minLength={minimumPasswordLength}
                 autoComplete="current-password"
                 placeholder={t("auth.login.passwordPlaceholder", {
-                  min: senhaMinima,
+                  min: minimumPasswordLength,
                 })}
                 value={password}
                 data-testid="entrada-senha"
-                onChange={(event) => setSenha(event.target.value)}
+                onChange={(event) => setPassword(event.target.value)}
               />
               {/*
                * Always, in both modes: "Create account" checks both passwords —
@@ -655,18 +655,18 @@ export function EntradaModal({
                 id="passwordConfirm"
                 type="password"
                 autoComplete="new-password"
-                value={confirmacao}
+                value={confirmation}
                 data-testid="entrada-senha-confirmacao"
-                onChange={(event) => setConfirmacao(event.target.value)}
+                onChange={(event) => setConfirmation(event.target.value)}
               />
               {server && (
                 <>
                   <label className="panel-check">
                     <input
                       type="checkbox"
-                      checked={lembrar}
+                      checked={remember}
                       data-testid="manter-conectado"
-                      onChange={(event) => setLembrar(event.target.checked)}
+                      onChange={(event) => setRemember(event.target.checked)}
                     />
                     <span>{t("auth.login.keepConnected")}</span>
                   </label>
@@ -677,7 +677,7 @@ export function EntradaModal({
                   className="secondary-button"
                   type="button"
                   data-testid="botao-registrar"
-                  onClick={() => comConta("register")}
+                  onClick={() => withAccount("register")}
                 >
                   {t("auth.login.createAccount")}
                 </button>
@@ -685,18 +685,18 @@ export function EntradaModal({
                   className="primary-button"
                   type="button"
                   data-testid="botao-entrar"
-                  onClick={() => comConta("login")}
+                  onClick={() => withAccount("login")}
                 >
                   {t("auth.login.signIn")}
                 </button>
               </div>
               {server && google && googleClientId && (
-                <GoogleButton clientId={googleClientId} remember={lembrar} />
+                <GoogleButton clientId={googleClientId} remember={remember} />
               )}
 
-              {erroLocal && (
+              {localError && (
                 <p className="modal-hint" data-testid="erro-local" role="alert">
-                  {erroLocal}
+                  {localError}
                 </p>
               )}
               {error && (
@@ -713,14 +713,14 @@ export function EntradaModal({
                   ? t("auth.login.serverHint")
                   : t("auth.login.localHint")}
               </p>
-              {!vpnLocalAtiva && <ServerSettings />}
+              {!localVpnActive && <ServerSettings />}
             </div>
           )}
         </form>
       </div>
       <LocalAccountsModal
-        open={aberto && contasAbertas}
-        onClose={() => setContasAbertas(false)}
+        open={open && localAccountsOpen}
+        onClose={() => setLocalAccountsOpen(false)}
       />
     </>
   );
